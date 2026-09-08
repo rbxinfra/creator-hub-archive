@@ -7,26 +7,18 @@ import type {
 import { V1PermissionsActionAllowedForItemTypeGetActionEnum } from '@rbx/client-itemconfiguration/v1';
 import { uuidService } from '@rbx/core';
 import { getProductionCreatorHubUrl } from '@rbx/env-utils';
-import { useTranslation } from '@rbx/intl';
 import {
   Button,
   Dialog,
-  DialogActions,
+  DialogBody,
   DialogContent,
-  DialogContentText,
+  DialogFooter,
   DialogTitle,
-  DialogTemplate,
   Divider,
-  Grid,
-  InfoOutlinedIcon,
+  Icon,
   Link,
-  RobuxIcon,
-  Typography,
-  useSnackbar,
-  useTheme,
-  alpha,
-  makeStyles,
-} from '@rbx/ui';
+} from '@rbx/foundation-ui';
+import { useTranslation } from '@rbx/intl';
 import { useAuthentication } from '@modules/authentication/providers';
 import itemconfigurationClient from '@modules/clients/itemconfiguration';
 import tryParseResponseError from '@modules/clients/utils/tryParseResponseError';
@@ -37,6 +29,7 @@ import {
   PUBLISHING_ADVANCE,
   ROBLOX_COMMUNITY_STANDARDS,
 } from '@modules/miscellaneous/common/constants/linkConstants';
+import { useSnackbarAlert } from '@modules/miscellaneous/hooks';
 import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import type { DurationOptionsEnum } from '../helper/UnifiedFeeSystemConstants';
 import {
@@ -50,15 +43,19 @@ import {
   getIsRentableType,
 } from '../helper/UnifiedFeeSystemHelper';
 
-const useStyles = makeStyles()((theme) => ({
-  fieldValue: {
-    color: alpha(theme.palette.actionV2.primary.fill, 200),
-  },
-}));
-
 const formatPublishingFees = (fees: number | undefined) => {
   return fees ? fees.toString().replaceAll(/\B(?=(\d{3})+(?!\d))/g, ',') : '-';
 };
+
+const renderDetailRow = (label: React.ReactNode, value: React.ReactNode) => (
+  <>
+    <div className='grid items-center padding-[16px] [grid-template-columns:1fr_1fr]'>
+      <span className='text-body-medium'>{label}</span>
+      <span className='text-body-medium content-muted flex flex-col'>{value}</span>
+    </div>
+    <Divider />
+  </>
+);
 
 const marketplacePolicyLink = {
   opening: 'policyLinkStart',
@@ -163,11 +160,9 @@ function PublishPanel(props: PublishPanelProps) {
   const [isPublishAllowedForItemType, setIsPublishAllowedForItemType] = useState(true);
   const [isMetadataAllowed, setIsMetadataAllowed] = useState(true);
   const { user } = useAuthentication();
-  const { enqueue } = useSnackbar();
   const { translate, translateHTML } = useTranslation();
-  const theme = useTheme();
   const { settings } = useSettings();
-  const { classes } = useStyles();
+  const showSnackbarMessage = useSnackbarAlert();
 
   /* oxlint-disable typescript/no-unsafe-type-assertion -- itemType is the mapped Asset/BundleType display string used throughout UFS */
   const isDurableType = getIsDurableType(
@@ -276,20 +271,13 @@ function PublishPanel(props: PublishPanelProps) {
   }, [quantity, isBundle, targetId, isLimited, saleLocation, isResellable, isFree]);
 
   const showSuccessToast = useCallback(() => {
-    enqueue(
-      {
-        message: (
-          <span data-testid='success-message'>
-            {translate('Message.assetUpdateSuccess', {
-              assetType: itemType,
-            })}
-          </span>
-        ),
-        autoHide: true,
-      },
-      (reason) => reason === 'timeout',
+    showSnackbarMessage(
+      'success',
+      translate('Message.assetUpdateSuccess', {
+        assetType: itemType,
+      }),
     );
-  }, [enqueue, translate, itemType]);
+  }, [showSnackbarMessage, translate, itemType]);
 
   const navigateToConfigurePage = useCallback(() => {
     const itemTypePath = isBundle ? ItemType.Bundle : ItemType.CatalogAsset;
@@ -508,26 +496,29 @@ function PublishPanel(props: PublishPanelProps) {
   return (
     <div>
       {isOnSale || isScheduled ? (
-        <Grid container item XSmall={12} rowGap={2} marginTop='32px' alignItems='center'>
-          <Grid item XSmall={12} Large={9} alignItems='center' container paddingRight={12}>
-            <Typography
-              variant='h5'
-              style={{ fontSize: '24px', fontWeight: '450', marginRight: '12px' }}>
-              {translate(isFree ? 'Label.PublishFeeInfoDialogTitle' : 'Label.PublishingAdvance')}
-            </Typography>
-
-            <RobuxIcon />
-            <Typography style={{ fontSize: '24px', fontWeight: '425', margin: '0 8px' }}>
-              {formatPublishingFees(publishingFees)}
-            </Typography>
-            <Button
-              onClick={() =>
-                isFree ? setShowPublishFeeInfoDialog(true) : setShowPublishAdvanceInfoDialog(true)
-              }>
-              <InfoOutlinedIcon color='secondary' />
-            </Button>
-            <br />
-            <Typography variant='body2' style={{ marginTop: '8px' }} className={classes.fieldValue}>
+        <div className='grid items-center gap-y-[16px] margin-top-[32px] large:[grid-template-columns:3fr_1fr]'>
+          <div className='flex [flex-wrap:wrap] items-center gap-x-[16px] padding-right-[12px]'>
+            <div className='flex items-center'>
+              <span className='text-heading-medium margin-right-[12px]'>
+                {translate(isFree ? 'Label.PublishFeeInfoDialogTitle' : 'Label.PublishingAdvance')}
+              </span>
+              <Icon name='icon-filled-robux' />
+              <span className='text-heading-medium margin-left-[8px]'>
+                {formatPublishingFees(publishingFees)}
+              </span>
+              <button
+                type='button'
+                aria-label={translate(
+                  isFree ? 'Label.PublishFeeInfoDialogTitle' : 'Label.PublishingAdvance',
+                )}
+                onClick={() =>
+                  isFree ? setShowPublishFeeInfoDialog(true) : setShowPublishAdvanceInfoDialog(true)
+                }
+                className='bg-none [border:none] padding-[0] margin-left-[8px] cursor-pointer flex items-center'>
+                <Icon name='icon-regular-circle-i' size='Medium' />
+              </button>
+            </div>
+            <div className='text-body-medium content-muted margin-top-[8px]'>
               {translateHTML(
                 'Message.PolicyDisclaimer',
                 [marketplacePolicyLink, communityStandardsLink],
@@ -535,315 +526,263 @@ function PublishPanel(props: PublishPanelProps) {
                   lineBreak: <br />,
                 },
               )}
-            </Typography>
-          </Grid>
-          <Grid item XSmall={12} Large={3}>
+            </div>
+          </div>
+          <div>
             <Button
-              variant='contained'
+              variant='Emphasis'
               onClick={() => setShowPrepublishDialog(true)}
-              disabled={!isPublishAllowed}
-              style={{ padding: '8px 50px' }}>
+              isDisabled={!isPublishAllowed}>
               {translate('Action.PublishItem')}
             </Button>
-          </Grid>
-        </Grid>
+          </div>
+        </div>
       ) : (
-        <Button variant='contained' onClick={handleSaveChanges} style={{ padding: '8px 50px' }}>
+        <Button
+          variant='Emphasis'
+          onClick={() => {
+            void handleSaveChanges();
+          }}>
           {translate('Action.SaveChanges')}
         </Button>
       )}
-      <Dialog open={showPrepublishDialog}>
-        <DialogTemplate
-          onConfirm={publishCollectibleItem}
-          onCancel={() => setShowPrepublishDialog(false)}
-          title=''
-          content={
-            <div
-              style={{
-                minWidth: '580px',
-                padding: '0 10px 10px 10px',
-                color: theme.palette.mode === 'light' ? 'black' : 'white',
-              }}>
-              <div style={{ textAlign: 'center' }}>
-                <Typography style={{ fontSize: '20px', fontWeight: '450' }}>
-                  {translate('Label.ConfirmPublish')}
-                </Typography>
+      <Dialog
+        open={showPrepublishDialog}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) {
+            setShowPrepublishDialog(false);
+          }
+        }}
+        size='Medium'
+        isModal
+        hasCloseAffordance={false}>
+        <DialogContent className='min-width-[580px]'>
+          <DialogBody>
+            <DialogTitle className='text-heading-medium margin-y-none padding-bottom-small'>
+              {translate('Label.ConfirmPublish')}
+            </DialogTitle>
+            <span className='text-body-medium'>
+              {translate('Label.PrepublishDialogDescription')}
+            </span>
+            <div className='margin-top-[24px]'>
+              {renderDetailRow(
+                translate('Label.ItemType'),
+                translate(isLimited ? 'Label.Limited' : 'Label.NonLimited'),
+              )}
+              {isRentablesEnabled &&
+                isRentableType &&
+                renderDetailRow(
+                  translate('Title.TimedOptions'),
+                  translate(isRentableOptIn ? 'Label.Enabled' : 'Label.Disabled'),
+                )}
+              {isDurableType &&
+                renderDetailRow(translate('Label.Duration'), translate(`Action.${wearTime}`))}
+              {isLimited && renderDetailRow(translate('Label.Quantity'), quantity)}
+              {isLimited &&
+                limit !== undefined &&
+                renderDetailRow(
+                  translate('Label.LimitCopiesPerUser'),
+                  `${limit} (${translate('Label.CanOnlyBeIncreased')})`,
+                )}
+              {renderDetailRow(
+                translate('Label.FreeItem'),
+                translate(isFree ? 'Action.Yes' : 'Action.No'),
+              )}
+              {isResellable &&
+                renderDetailRow(translate('Label.Resellable'), translate('Action.Yes'))}
+              {saleLocation === SaleLocationEnum.MarketplaceAndAllExperiences &&
+                renderDetailRow(
+                  translate('Label.SaleLocation'),
+                  translate('Label.MarketplaceAndAllExperiences'),
+                )}
+              {isScheduled &&
+                renderDetailRow(
+                  translate('Label.ScheduledSale'),
+                  <>
+                    {scheduledStartDate && (
+                      <span>
+                        {translate('Message.ScheduledStartDate', {
+                          date: scheduledStartDate.toLocaleString(),
+                        })}
+                      </span>
+                    )}
+                    {scheduledEndDate && (
+                      <span>
+                        {translate('Message.ScheduledEndDate', {
+                          date: scheduledEndDate.toLocaleString(),
+                        })}
+                      </span>
+                    )}
+                  </>,
+                )}
+            </div>
+            {itemPrice * PUBLISHING_ADVANCE_THRESHOLD > (publishingFees ?? 0) && (
+              <div className='text-body-medium margin-top-[20px]'>
+                {translateHTML('Message.PublishingAdvanceDisclaimer', [publishingAdvanceLink])}
               </div>
-              <Divider style={{ margin: '24px 0' }} />
-              <Typography>{translate('Label.PrepublishDialogDescription')}</Typography>
-
-              <Grid container item XSmall={12} alignItems='center' marginTop='24px' padding='16px'>
-                <Grid item XSmall={6}>
-                  <Typography style={{ fontSize: '14px', fontWeight: '400' }}>
-                    {translate('Label.ItemType')}
-                  </Typography>
-                </Grid>
-                <Grid item XSmall={6}>
-                  <Typography variant='body2' className={classes.fieldValue}>
-                    {translate(isLimited ? 'Label.Limited' : 'Label.NonLimited')}
-                  </Typography>
-                </Grid>
-              </Grid>
-              <Divider />
-
-              {isRentablesEnabled && isRentableType && (
-                <>
-                  <Grid container item XSmall={12} alignItems='center' padding='16px'>
-                    <Grid item XSmall={6}>
-                      <Typography style={{ fontSize: '14px', fontWeight: '400' }}>
-                        {translate('Title.TimedOptions')}
-                      </Typography>
-                    </Grid>
-                    <Grid item XSmall={6}>
-                      <Typography variant='body2' className={classes.fieldValue}>
-                        {translate(isRentableOptIn ? 'Label.Enabled' : 'Label.Disabled')}
-                      </Typography>
-                    </Grid>
-                  </Grid>
-                  <Divider />
-                </>
-              )}
-
-              {isDurableType && (
-                <>
-                  <Grid container item XSmall={12} alignItems='center' padding='16px'>
-                    <Grid item XSmall={6}>
-                      <Typography style={{ fontSize: '14px', fontWeight: '400' }}>
-                        {translate('Label.Duration')}
-                      </Typography>
-                    </Grid>
-                    <Grid item XSmall={6}>
-                      <Typography variant='body2' className={classes.fieldValue}>
-                        {translate(`Action.${wearTime}`)}
-                      </Typography>
-                    </Grid>
-                  </Grid>
-                  <Divider />
-                </>
-              )}
-
-              {isLimited && (
-                <>
-                  <Grid container item XSmall={12} alignItems='center' padding='16px'>
-                    <Grid item XSmall={6}>
-                      <Typography style={{ fontSize: '14px', fontWeight: '400' }}>
-                        {translate('Label.Quantity')}
-                      </Typography>
-                    </Grid>
-                    <Grid item XSmall={6}>
-                      <Typography variant='body2' className={classes.fieldValue}>
-                        {quantity}
-                      </Typography>
-                    </Grid>
-                  </Grid>
-                  <Divider />
-                </>
-              )}
-
-              {isLimited && limit !== undefined && (
-                <>
-                  <Grid container item XSmall={12} alignItems='center' padding='16px'>
-                    <Grid item XSmall={6}>
-                      <Typography style={{ fontSize: '14px', fontWeight: '400' }}>
-                        {translate('Label.LimitCopiesPerUser')}
-                      </Typography>
-                    </Grid>
-                    <Grid item XSmall={6}>
-                      <Typography variant='body2' className={classes.fieldValue}>
-                        {limit} ({translate('Label.CanOnlyBeIncreased')})
-                      </Typography>
-                    </Grid>
-                  </Grid>
-                  <Divider />
-                </>
-              )}
-
-              <Grid container item XSmall={12} alignItems='center' padding='16px'>
-                <Grid item XSmall={6}>
-                  <Typography style={{ fontSize: '14px', fontWeight: '400' }}>
-                    {translate('Label.FreeItem')}
-                  </Typography>
-                </Grid>
-                <Grid item XSmall={6}>
-                  <Typography variant='body2' className={classes.fieldValue}>
-                    {translate(isFree ? 'Action.Yes' : 'Action.No')}
-                  </Typography>
-                </Grid>
-              </Grid>
-              <Divider />
-
-              {isResellable && (
-                <>
-                  <Grid container item XSmall={12} alignItems='center' padding='16px'>
-                    <Grid item XSmall={6}>
-                      <Typography style={{ fontSize: '14px', fontWeight: '400' }}>
-                        {translate('Label.Resellable')}
-                      </Typography>
-                    </Grid>
-                    <Grid item XSmall={6}>
-                      <Typography variant='body2' className={classes.fieldValue}>
-                        {translate('Action.Yes')}
-                      </Typography>
-                    </Grid>
-                  </Grid>
-                  <Divider />
-                </>
-              )}
-
-              {saleLocation === SaleLocationEnum.MarketplaceAndAllExperiences && (
-                <>
-                  <Grid container item XSmall={12} alignItems='center' padding='16px'>
-                    <Grid item XSmall={6}>
-                      <Typography style={{ fontSize: '14px', fontWeight: '400' }}>
-                        {translate('Label.SaleLocation')}
-                      </Typography>
-                    </Grid>
-                    <Grid item XSmall={6}>
-                      <Typography variant='body2' className={classes.fieldValue}>
-                        {translate('Label.MarketplaceAndAllExperiences')}
-                      </Typography>
-                    </Grid>
-                  </Grid>
-                  <Divider />
-                </>
-              )}
-
-              {isScheduled && (
-                <>
-                  <Grid container item XSmall={12} alignItems='center' padding='16px'>
-                    <Grid item XSmall={6}>
-                      <Typography style={{ fontSize: '14px', fontWeight: '400' }}>
-                        {translate('Label.ScheduledSale')}
-                      </Typography>
-                    </Grid>
-                    <Grid container item XSmall={6}>
-                      <Grid item>
-                        {scheduledStartDate && (
-                          <Typography variant='body2' className={classes.fieldValue}>
-                            {translate('Message.ScheduledStartDate', {
-                              date: scheduledStartDate.toLocaleString(),
-                            })}
-                          </Typography>
-                        )}
-                      </Grid>
-                      <Grid item>
-                        {scheduledEndDate && (
-                          <Typography variant='body2' className={classes.fieldValue}>
-                            {translate('Message.ScheduledEndDate', {
-                              date: scheduledEndDate.toLocaleString(),
-                            })}
-                          </Typography>
-                        )}
-                      </Grid>
-                    </Grid>
-                  </Grid>
-                  <Divider />
-                </>
-              )}
-
-              {itemPrice * PUBLISHING_ADVANCE_THRESHOLD > (publishingFees ?? 0) && (
-                <div style={{ marginTop: '20px' }}>
-                  <Typography variant='body2' color='primary' style={{ marginTop: '8px' }}>
-                    {translateHTML('Message.PublishingAdvanceDisclaimer', [publishingAdvanceLink])}
-                  </Typography>
-                </div>
-              )}
-            </div>
-          }
-          confirmText={translate('Action.PayAndPublish')}
-          cancelText={translate('Action.Cancel')}
-        />
-      </Dialog>
-      <Dialog open={showPublishErrorDialog}>
-        <DialogTitle>
-          {translate(isOnSale ? 'Message.PublishingUnsuccessful' : 'Message.SavingUnsuccessful')}
-        </DialogTitle>
-        <DialogContent>
-          <DialogContentText>
-            <Typography variant='body1'>
-              {translate('Message.PublishErrorMsgPrefix')} {translate(publishErrorMessage)}
-            </Typography>
-          </DialogContentText>
-        </DialogContent>
-        <DialogActions>
-          <Grid container item direction='column'>
-            {publishErrorCode !== undefined && (
-              <>
-                <Grid item>
-                  <Typography variant='body2' color='disabled'>
-                    {translate('Label.ErrorCode', { errorCode: publishErrorCode.toString() })}
-                  </Typography>
-                </Grid>
-                <Grid item>
-                  <Typography variant='body2' color='disabled'>
-                    {publishErrorTimestamp?.toISOString()}
-                  </Typography>
-                </Grid>
-              </>
             )}
-          </Grid>
-          <Button
-            size='large'
-            variant='contained'
-            aria-label={translate('Action.Ok')}
-            color='primaryBrand'
-            onClick={() => setShowPublishErrorDialog(false)}>
-            {translate('Action.Ok')}
-          </Button>
-        </DialogActions>
-      </Dialog>
-      <Dialog open={showPublishFeeInfoDialog}>
-        <DialogTemplate
-          onConfirm={() => setShowPublishFeeInfoDialog(false)}
-          onCancel={() => {
-            window.open(
-              `${getProductionCreatorHubUrl(process.env.buildTarget)}/docs/en-us/art/marketplace/marketplace-fees-and-commissions#per-unit-fee`,
-              '_blank',
-            );
-            setShowPublishFeeInfoDialog(false);
-          }}
-          title={translate('Label.PublishFeeInfoDialogTitle')}
-          content={translate('Label.PublishFeeInfoDialogDescription')}
-          confirmText={translate('Action.Ok')}
-          cancelText={translate('Action.LearnMore')}
-        />
-      </Dialog>
-      <Dialog open={showPublishAdvanceInfoDialog}>
-        <DialogTemplate
-          onConfirm={() => setShowPublishAdvanceInfoDialog(false)}
-          onCancel={() => {
-            window.open(
-              `${getProductionCreatorHubUrl(process.env.buildTarget)}/docs/en-us/art/marketplace/marketplace-fees-and-commissions#publishing-advance`,
-              '_blank',
-            );
-            setShowPublishAdvanceInfoDialog(false);
-          }}
-          title=''
-          content={
-            <div
-              style={{
-                minWidth: '580px',
-                padding: '0 10px 10px 10px',
-                color: theme.palette.mode === 'light' ? 'black' : 'white',
-              }}>
-              <Typography style={{ fontWeight: '450', fontSize: '20px' }}>
-                {translate('Label.PublishAdvanceInfoDialogTitle')}
-              </Typography>
-              <Divider style={{ margin: '24px 0' }} />
-              <Typography>{translate('Label.PublishAdvanceInfoDialogInfo')}</Typography>
-              <br />
-              <br />
-              <Typography>{translate('Label.PublishAdvanceInfoDialogExample')}</Typography>
-              <img
-                src={`${process.env.assetPathPrefix}/unifiedFeeSystem/PublishAdvanceInfoTable.png`}
-                alt='publish-advance-info-table'
-                style={{ maxWidth: '100%', height: 'auto', marginTop: '16px' }}
-              />
+          </DialogBody>
+          <DialogFooter>
+            <div className='flex justify-end gap-small'>
+              <Button
+                variant='Standard'
+                type='button'
+                onClick={() => setShowPrepublishDialog(false)}>
+                {translate('Action.Cancel')}
+              </Button>
+              <Button
+                variant='Emphasis'
+                type='button'
+                onClick={() => {
+                  void publishCollectibleItem();
+                }}>
+                {translate('Action.PayAndPublish')}
+              </Button>
             </div>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <Dialog
+        open={showPublishErrorDialog}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) {
+            setShowPublishErrorDialog(false);
           }
-          confirmText={translate('Action.Done')}
-          cancelText={translate('Action.LearnMore')}
-        />
+        }}
+        size='Medium'
+        isModal
+        hasCloseAffordance={false}>
+        <DialogContent>
+          <DialogBody>
+            <DialogTitle className='text-heading-medium margin-y-none padding-bottom-small'>
+              {translate(
+                isOnSale ? 'Message.PublishingUnsuccessful' : 'Message.SavingUnsuccessful',
+              )}
+            </DialogTitle>
+            <span className='text-body-medium'>
+              {translate('Message.PublishErrorMsgPrefix')} {translate(publishErrorMessage)}
+            </span>
+          </DialogBody>
+          <DialogFooter>
+            <div className='flex items-center justify-between gap-medium'>
+              <div className='flex flex-col'>
+                {publishErrorCode !== undefined && (
+                  <>
+                    <span className='text-body-small content-muted'>
+                      {translate('Label.ErrorCode', { errorCode: publishErrorCode.toString() })}
+                    </span>
+                    <span className='text-body-small content-muted'>
+                      {publishErrorTimestamp?.toISOString()}
+                    </span>
+                  </>
+                )}
+              </div>
+              <Button
+                variant='Emphasis'
+                type='button'
+                aria-label={translate('Action.Ok')}
+                onClick={() => setShowPublishErrorDialog(false)}>
+                {translate('Action.Ok')}
+              </Button>
+            </div>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <Dialog
+        open={showPublishFeeInfoDialog}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) {
+            setShowPublishFeeInfoDialog(false);
+          }
+        }}
+        size='Medium'
+        isModal
+        hasCloseAffordance={false}>
+        <DialogContent>
+          <DialogBody>
+            <DialogTitle className='text-heading-medium margin-y-none padding-bottom-small'>
+              {translate('Label.PublishFeeInfoDialogTitle')}
+            </DialogTitle>
+            <span className='text-body-medium'>
+              {translate('Label.PublishFeeInfoDialogDescription')}
+            </span>
+          </DialogBody>
+          <DialogFooter>
+            <div className='flex justify-end gap-small'>
+              <Button
+                variant='Standard'
+                type='button'
+                onClick={() => {
+                  window.open(
+                    `${getProductionCreatorHubUrl(process.env.buildTarget)}/docs/en-us/art/marketplace/marketplace-fees-and-commissions#per-unit-fee`,
+                    '_blank',
+                  );
+                  setShowPublishFeeInfoDialog(false);
+                }}>
+                {translate('Action.LearnMore')}
+              </Button>
+              <Button
+                variant='Emphasis'
+                type='button'
+                onClick={() => setShowPublishFeeInfoDialog(false)}>
+                {translate('Action.Ok')}
+              </Button>
+            </div>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <Dialog
+        open={showPublishAdvanceInfoDialog}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) {
+            setShowPublishAdvanceInfoDialog(false);
+          }
+        }}
+        size='Medium'
+        isModal
+        hasCloseAffordance={false}>
+        <DialogContent className='min-width-[580px]'>
+          <DialogBody>
+            <DialogTitle className='text-heading-medium margin-y-none padding-bottom-small'>
+              {translate('Label.PublishAdvanceInfoDialogTitle')}
+            </DialogTitle>
+            <span className='text-body-medium'>
+              {translate('Label.PublishAdvanceInfoDialogInfo')}
+            </span>
+            <br />
+            <br />
+            <span className='text-body-medium'>
+              {translate('Label.PublishAdvanceInfoDialogExample')}
+            </span>
+            <img
+              src={`${process.env.assetPathPrefix}/unifiedFeeSystem/PublishAdvanceInfoTable.png`}
+              alt='publish-advance-info-table'
+              className='max-width-full margin-top-[16px] [height:auto]'
+            />
+          </DialogBody>
+          <DialogFooter>
+            <div className='flex justify-end gap-small'>
+              <Button
+                variant='Standard'
+                type='button'
+                onClick={() => {
+                  window.open(
+                    `${getProductionCreatorHubUrl(process.env.buildTarget)}/docs/en-us/art/marketplace/marketplace-fees-and-commissions#publishing-advance`,
+                    '_blank',
+                  );
+                  setShowPublishAdvanceInfoDialog(false);
+                }}>
+                {translate('Action.LearnMore')}
+              </Button>
+              <Button
+                variant='Emphasis'
+                type='button'
+                onClick={() => setShowPublishAdvanceInfoDialog(false)}>
+                {translate('Action.Done')}
+              </Button>
+            </div>
+          </DialogFooter>
+        </DialogContent>
       </Dialog>
     </div>
   );

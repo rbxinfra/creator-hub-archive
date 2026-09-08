@@ -16,7 +16,7 @@ import {
   RobloxItemConfigurationApiMarketplaceItemSaleStatusEnum,
   RobloxItemConfigurationApiMarketplaceItemCollectibleItemTypeEnum,
 } from '@rbx/client-itemconfiguration/v1';
-import { Divider, useMediaQuery, useTheme } from '@rbx/ui';
+import { Divider } from '@rbx/foundation-ui';
 import developClient from '@modules/clients/develop';
 import type { ItemConfigurationCollectiblesMetadataResponse } from '@modules/clients/itemconfiguration';
 import itemconfigurationClient from '@modules/clients/itemconfiguration';
@@ -182,9 +182,6 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
 
   const router = useRouter();
   const isPublishPage = router.pathname.includes('/publish');
-
-  const theme = useTheme();
-  const isXlScreen = useMediaQuery(theme.breakpoints.up('XXLarge'));
 
   useEffect(() => {
     void getValidWearTimeTypes();
@@ -448,7 +445,7 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
 
     return (
       <div>
-        <Divider style={{ margin: '40px 0' }} />
+        <Divider className='margin-y-[40px]' />
 
         {!is2dAsset && (
           <>
@@ -515,7 +512,7 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
                 setIsRentableOptIn={setIsRentableOptIn}
               />
             )}
-            <Divider style={{ margin: '40px 0' }} />
+            <Divider className='margin-y-[40px]' />
           </>
         )}
 
@@ -546,7 +543,7 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
             regionalRentalPricingData={regionalRentalPricingData}
             setShowTimedOptionsDialog={setShowTimedOptionsDialog}
           />
-          <Divider style={{ margin: '40px 0' }} />
+          <Divider className='margin-y-[40px]' />
           <SaleLocationAndRevenue
             isBundle={isBundle}
             targetId={targetId.toString()}
@@ -566,7 +563,7 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
             licenseId={selectedAgreement?.licenseId ?? undefined}
           />
         </div>
-        <Divider style={{ margin: '40px 0' }} />
+        <Divider className='margin-y-[40px]' />
 
         {!isCollectible ? (
           <PublishPanel
@@ -699,7 +696,7 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
   ]);
 
   return (
-    <div style={{ width: '100%', maxWidth: '1800px', paddingRight: isXlScreen ? '10%' : '0%' }}>
+    <div className='xxlarge:padding-right-[10%] width-full max-width-[1800px]'>
       {!isCollectible &&
         !cannotBeSold &&
         (is2dAsset ? <ClassicItemVerificationAlert /> : <VerificationAlert />)}

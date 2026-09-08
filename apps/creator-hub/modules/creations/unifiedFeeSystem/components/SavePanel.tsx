@@ -1,20 +1,19 @@
-import React, { useCallback, useState } from 'react';
-import { useTranslation } from '@rbx/intl';
+import { useCallback, useState } from 'react';
 import {
   Button,
   Dialog,
-  DialogTemplate,
+  DialogBody,
+  DialogContent,
+  DialogFooter,
+  DialogTitle,
   Divider,
-  Grid,
-  makeStyles,
-  RobuxIcon,
-  Typography,
-  useSnackbar,
-  useTheme,
-} from '@rbx/ui';
+  Icon,
+} from '@rbx/foundation-ui';
+import { useTranslation } from '@rbx/intl';
 import type { ItemConfigurationCollectiblesMetadataResponse } from '@modules/clients/itemconfiguration';
 import itemConfigurationClient from '@modules/clients/itemconfiguration';
 import tryParseResponseError from '@modules/clients/utils/tryParseResponseError';
+import { useSnackbarAlert } from '@modules/miscellaneous/hooks';
 import { buildSaleLocationModel, computePriceInRobux } from '../helper/savePanelRequestBuilder';
 import { DefaultMaxCollectiblePrice, SaleLocationEnum } from '../helper/UnifiedFeeSystemConstants';
 import RestockConfirmDialog, { CONFIRM_DIALOG_MIN_WIDTH } from './RestockConfirmDialog';
@@ -55,13 +54,6 @@ interface SavePanelProps {
   setLastRestockedTime?: (time: string) => void;
   maxRestockQuantityPerOp?: number;
 }
-
-const useStyles = makeStyles()(() => ({
-  saveButton: {
-    whiteSpace: 'nowrap',
-    minWidth: '130px',
-  },
-}));
 
 function SavePanel(props: SavePanelProps) {
   const {
@@ -105,23 +97,11 @@ function SavePanel(props: SavePanelProps) {
   const [showRestockDialog, setShowRestockDialog] = useState(false);
   const [isRestocking, setIsRestocking] = useState(false);
   const { translate } = useTranslation();
-  const theme = useTheme();
-  const {
-    classes: { saveButton },
-  } = useStyles();
 
-  const { enqueue } = useSnackbar();
+  const showSnackbarMessage = useSnackbarAlert();
   const showSuccessToast = useCallback(() => {
-    enqueue(
-      {
-        message: (
-          <span data-testid='success-message'>{translate('Message.ChangesSuccessfullySaved')}</span>
-        ),
-        autoHide: true,
-      },
-      (reason) => reason === 'timeout',
-    );
-  }, [enqueue, translate]);
+    showSnackbarMessage('success', translate('Message.ChangesSuccessfullySaved'));
+  }, [showSnackbarMessage, translate]);
 
   const maxCollectiblePrice =
     collectiblesMetadata?.maxCollectiblePrice ?? DefaultMaxCollectiblePrice;
@@ -310,114 +290,137 @@ function SavePanel(props: SavePanelProps) {
     }
   };
 
+  const handleSaveClick = () => {
+    if (pendingRestock) {
+      setShowRestockDialog(true);
+    } else if (originalIsResellable !== isResellable) {
+      setShowPresaveDialog(true);
+    } else {
+      void handleSaveChanges();
+    }
+  };
+
+  const saveButtonLabel = isRestocking
+    ? translate('Action.Restocking')
+    : translate('Action.SaveChanges');
+
   return (
     <div>
-      <Grid container item XSmall={12} marginTop='40px' alignItems='center'>
+      <div className='grid items-center margin-top-[40px] large:[grid-template-columns:3fr_1fr]'>
         {pendingRestock ? (
           <>
-            <Grid item XSmall={12} Large={9} alignItems='center' container paddingRight={12}>
-              <Typography
-                variant='h5'
-                style={{ fontSize: '24px', fontWeight: '450', marginRight: '12px' }}>
+            <div className='flex items-center padding-right-[12px]'>
+              <span className='text-heading-medium margin-right-[12px]'>
                 {translate('Label.RestockingFee')}
-              </Typography>
-              <RobuxIcon />
-              <Typography style={{ fontSize: '24px', fontWeight: '425', margin: '0 8px' }}>
+              </span>
+              <Icon name='icon-filled-robux' />
+              <span className='text-heading-medium margin-x-[8px]'>
                 {restockingFee !== undefined
                   ? restockingFee.toLocaleString()
                   : translate('Label.Calculating')}
-              </Typography>
-            </Grid>
-            <Grid item XSmall={12} Large={3}>
+              </span>
+            </div>
+            <div>
               <Button
-                variant='contained'
-                disabled={!isSaveAllowed || isRestocking || restockingFee === undefined}
-                onClick={() => {
-                  if (pendingRestock) {
-                    setShowRestockDialog(true);
-                  } else if (originalIsResellable !== isResellable) {
-                    setShowPresaveDialog(true);
-                  } else {
-                    void handleSaveChanges();
-                  }
-                }}
-                classes={{ root: saveButton }}>
-                {isRestocking ? translate('Action.Restocking') : translate('Action.SaveChanges')}
+                variant='Emphasis'
+                className='text-no-wrap min-width-[130px]'
+                isDisabled={!isSaveAllowed || isRestocking || restockingFee === undefined}
+                onClick={handleSaveClick}>
+                {saveButtonLabel}
               </Button>
-            </Grid>
+            </div>
           </>
         ) : (
-          <Grid item XSmall={9} alignItems='center' container paddingRight={12}>
+          <div className='flex items-center padding-right-[12px]'>
             <Button
-              variant='contained'
-              disabled={!isSaveAllowed || isRestocking}
-              onClick={() => {
-                if (pendingRestock) {
-                  setShowRestockDialog(true);
-                } else if (originalIsResellable !== isResellable) {
-                  setShowPresaveDialog(true);
-                } else {
-                  void handleSaveChanges();
-                }
-              }}
-              classes={{ root: saveButton }}>
-              {isRestocking ? translate('Action.Restocking') : translate('Action.SaveChanges')}
+              variant='Emphasis'
+              className='text-no-wrap min-width-[130px]'
+              isDisabled={!isSaveAllowed || isRestocking}
+              onClick={handleSaveClick}>
+              {saveButtonLabel}
             </Button>
-          </Grid>
+          </div>
         )}
-      </Grid>
-      <Dialog open={showSaveErrorDialog}>
-        <DialogTemplate
-          onConfirm={() => setShowSaveErrorDialog(false)}
-          onCancel={() => setShowSaveErrorDialog(false)}
-          title={translate('Message.SavingUnsuccessful')}
-          content={`${translate('Message.SaveErrorMsgPrefix')} ${translate(saveErrorMessage)}`}
-          confirmText={translate('Action.Ok')}
-          cancelText={translate('Action.Cancel')}
-        />
-      </Dialog>
-      <Dialog open={showPresaveDialog}>
-        <DialogTemplate
-          onConfirm={handleSaveChanges}
-          onCancel={() => setShowPresaveDialog(false)}
-          title=''
-          content={
-            <div
-              style={{
-                minWidth: CONFIRM_DIALOG_MIN_WIDTH,
-                padding: '0 10px 10px 10px',
-                color: theme.palette.mode === 'light' ? 'black' : 'white',
-              }}>
-              <div style={{ textAlign: 'center' }}>
-                <Typography style={{ fontSize: '20px', fontWeight: '450' }}>
-                  {translate('Label.ConfirmChanges')}
-                </Typography>
-              </div>
-              <Divider style={{ margin: '24px 0' }} />
-              <Typography>{translate('Message.PresaveDialogInfo')}</Typography>
-
-              {isResellable && (
-                <>
-                  <Grid container item XSmall={12} alignItems='center' padding='16px'>
-                    <Grid item XSmall={6}>
-                      <Typography style={{ fontSize: '14px', fontWeight: '400' }}>
-                        {translate('Label.Resellable')}
-                      </Typography>
-                    </Grid>
-                    <Grid item XSmall={6}>
-                      <Typography variant='body2' style={{ color: theme.palette.content.muted }}>
-                        {translate('Action.Yes')}
-                      </Typography>
-                    </Grid>
-                  </Grid>
-                  <Divider />
-                </>
-              )}
-            </div>
+      </div>
+      <Dialog
+        open={showSaveErrorDialog}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) {
+            setShowSaveErrorDialog(false);
           }
-          confirmText={translate('Action.SaveChanges')}
-          cancelText={translate('Action.Cancel')}
-        />
+        }}
+        size='Medium'
+        isModal
+        hasCloseAffordance={false}>
+        <DialogContent>
+          <DialogBody>
+            <DialogTitle className='text-heading-small margin-none'>
+              {translate('Message.SavingUnsuccessful')}
+            </DialogTitle>
+            <Divider className='margin-y-[24px]' />
+            <span className='text-body-medium'>{`${translate('Message.SaveErrorMsgPrefix')} ${translate(saveErrorMessage)}`}</span>
+          </DialogBody>
+          <DialogFooter>
+            <div className='flex gap-small'>
+              <Button
+                variant='Emphasis'
+                type='button'
+                onClick={() => setShowSaveErrorDialog(false)}>
+                {translate('Action.Ok')}
+              </Button>
+              <Button
+                variant='Standard'
+                type='button'
+                onClick={() => setShowSaveErrorDialog(false)}>
+                {translate('Action.Cancel')}
+              </Button>
+            </div>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <Dialog
+        open={showPresaveDialog}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) {
+            setShowPresaveDialog(false);
+          }
+        }}
+        size='Medium'
+        isModal
+        hasCloseAffordance={false}>
+        <DialogContent style={{ minWidth: CONFIRM_DIALOG_MIN_WIDTH }}>
+          <DialogBody>
+            <DialogTitle className='text-heading-small text-align-x-center margin-none'>
+              {translate('Label.ConfirmChanges')}
+            </DialogTitle>
+            <Divider className='margin-y-[24px]' />
+            <span className='text-body-medium'>{translate('Message.PresaveDialogInfo')}</span>
+            {isResellable && (
+              <>
+                <div className='grid items-center padding-[16px] [grid-template-columns:1fr_1fr]'>
+                  <span className='text-body-medium'>{translate('Label.Resellable')}</span>
+                  <span className='text-body-medium content-muted'>{translate('Action.Yes')}</span>
+                </div>
+                <Divider />
+              </>
+            )}
+          </DialogBody>
+          <DialogFooter>
+            <div className='flex gap-small'>
+              <Button
+                variant='Emphasis'
+                type='button'
+                onClick={() => {
+                  void handleSaveChanges();
+                }}>
+                {translate('Action.SaveChanges')}
+              </Button>
+              <Button variant='Standard' type='button' onClick={() => setShowPresaveDialog(false)}>
+                {translate('Action.Cancel')}
+              </Button>
+            </div>
+          </DialogFooter>
+        </DialogContent>
       </Dialog>
       <RestockConfirmDialog
         open={showRestockDialog}

@@ -1,7 +1,6 @@
-import React from 'react';
 import { useRouter } from 'next/router';
+import { Button } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
-import { useMediaQuery, useTheme, Grid, Button } from '@rbx/ui';
 import { SaleLocationEnum } from '../helper/UnifiedFeeSystemConstants';
 import SavePanel from './SavePanel';
 
@@ -18,26 +17,19 @@ function NonSellableSavePanel(props: NonSellableSavePanelProps) {
   const { translate } = useTranslation();
   const router = useRouter();
 
-  const theme = useTheme();
-  const isXlScreen = useMediaQuery(theme.breakpoints.up('XXLarge'));
-
   const handleCancelChanges = () => {
     router.back();
   };
 
   return (
-    <div style={{ width: '100%', maxWidth: '1800px', paddingRight: isXlScreen ? '10%' : '0%' }}>
-      <Grid container>
-        <Grid item marginTop='40px'>
-          <Button
-            color='primary'
-            onClick={handleCancelChanges}
-            variant='outlined'
-            style={{ padding: '12px' }}>
+    <div className='xxlarge:padding-right-[10%] width-full max-width-[1800px]'>
+      <div className='flex'>
+        <div className='margin-top-[40px]'>
+          <Button variant='Standard' onClick={handleCancelChanges}>
             {translate('Action.Cancel')}
           </Button>
-        </Grid>
-        <Grid item style={{ marginLeft: '20px' }}>
+        </div>
+        <div className='margin-left-[20px]'>
           <SavePanel
             updateDisplayInfoOnly
             isBundle={isBundle}
@@ -60,8 +52,8 @@ function NonSellableSavePanel(props: NonSellableSavePanelProps) {
             isRentableOptIn={false}
             displayInfoChanged={displayInfoChanged}
           />
-        </Grid>
-      </Grid>
+        </div>
+      </div>
     </div>
   );
 }
