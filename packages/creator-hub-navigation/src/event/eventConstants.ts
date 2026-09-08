@@ -70,6 +70,10 @@ enum EventName {
   SwitchAccountsFailed = 'SwitchAccountsFailed',
   RefreshDialogImpression = 'RefreshDialogImpression',
   ClickRefreshButton = 'ClickRefreshButton',
+  // Studio launch events (fired from notification-tray "Open in Studio" CTAs)
+  StudioStartAttempt = 'studioStartAttempt',
+  StudioStartSuccess = 'studioStartSuccess',
+  DownloadStudioOpenOrDownload = 'downloadStudioOpenOrDownload',
 }
 
 const NOTIFICATION_PRODUCT_TEAM = 'knowledge';
@@ -439,4 +443,24 @@ export const clickRefreshButtonEventModel = ({
     switchedFromUserId: switchedFromUserId.toString(),
     switchedToUserId: switchedToUserId?.toString() ?? '',
   },
+});
+
+export const studioStartAttemptEventModel = (task: string): TrackerClientRequest => ({
+  eventType: EventName.StudioStartAttempt,
+  context: EventContext.Click,
+  parameters: { task },
+});
+
+export const studioStartSuccessEventModel = (task: string): TrackerClientRequest => ({
+  eventType: EventName.StudioStartSuccess,
+  context: EventContext.Click,
+  parameters: { task },
+});
+
+export const downloadStudioOpenOrDownloadEventModel = (
+  downloadCode?: string,
+): TrackerClientRequest => ({
+  eventType: EventName.DownloadStudioOpenOrDownload,
+  context: EventContext.Click,
+  ...(downloadCode ? { parameters: { downloadCode } } : {}),
 });

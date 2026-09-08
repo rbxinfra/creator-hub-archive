@@ -9,30 +9,10 @@ import type {
   AnalyticsQueryGatewayExecuteDagRequest,
   AnalyticsQueryGatewayExecuteDagResult,
 } from '@modules/clients/analytics/analyticsQueryGateway';
-import AceDagExecutionError, { type AceDagExecutionErrorDetails } from './AceDagExecutionError';
+import AceDagExecutionError, { type AceDagExecutionErrorSource } from './AceDagExecutionError';
 import type { RAQIV2QueryResponses } from './combineRAQIV2QueryResponses';
 import adaptExecuteDagResponseToRAQIV2Result from './computedMetrics/adaptExecuteDagResponseToRAQIV2Result';
-import getComputedMetricDagExecutionError from './computedMetrics/getComputedMetricDagExecutionError';
-
-// Maps structured DAG error fields to a typed, kind-specific ACE error. The
-// default produces the generic base class so a caller that forgets to pass a
-// factory gets the safe generic "request failed" copy rather than the
-// computed-metric "Unable to compute this formula …" message, which only
-// applies to user-authored formulas. Surface-specific paths opt in to a
-// subclass for accurate operator/Sentry routing (DSA-5784 variant fanout,
-// DSA-6052 TopN/rank). See `genericChartStateToChartAbnormalState` for the
-// mapper hierarchy: `ComputedMetricDagExecutionError` is matched first
-// (formula copy); the generic base falls through to `requestFailed`.
-export type AceDagExecutionErrorFactory = (
-  details: AceDagExecutionErrorDetails,
-) => AceDagExecutionError;
-
-const defaultExecutionErrorFactory: AceDagExecutionErrorFactory = (details) =>
-  new AceDagExecutionError(
-    `ACE DAG execution failed: ${details.message}`,
-    'AceDagExecutionError',
-    details,
-  );
+import getAceDagExecutionError from './getAceDagExecutionError';
 
 const aceDagExecutionPollOptions: RAQIClientOptions = {
   maxAttempts: 6,
@@ -50,12 +30,11 @@ export type DagResultAdapter<TResult> = (
 
 export type MakeACERequestOptions = {
   /**
-   * Labels DAG execution failures for the calling surface. Defaults to
-   * the generic base class so a caller that forgets to pass a factory
-   * gets the safe "request failed" copy. Surface-specific paths opt in
-   * to a subclass for accurate operator/Sentry routing.
+   * Labels DAG execution failures for the calling surface. Defaults to the
+   * generic source so a caller that forgets to opt in gets the safe "request
+   * failed" copy.
    */
-  createExecutionError?: AceDagExecutionErrorFactory;
+  executionErrorSource?: AceDagExecutionErrorSource;
   /** Projects a successful DAG response into the RAQI-shaped response. */
   adaptResult?: DagResultAdapter<RAQIV2QueryResponses>;
 };
@@ -106,7 +85,7 @@ const makeACERequest = async (
   clients: ACERequestClients,
   dagRequest: AnalyticsQueryGatewayExecuteDagRequest,
   {
-    createExecutionError = defaultExecutionErrorFactory,
+    executionErrorSource = 'generic',
     adaptResult = adaptExecuteDagResponseToRAQIV2Result,
   }: MakeACERequestOptions = {},
 ): Promise<RAQIV2QueryResponses> => {
@@ -119,12 +98,12 @@ const makeACERequest = async (
       // and that propagated through `useApiRequest` as an "unknown error",
       // surfacing as a Next.js runtime error overlay (page crash) rather
       // than a graceful chart abnormal state. The typed subclass routes
-      // through `useApiRequest`'s `isComputedMetricDagExecutionError`
-      // branch (Sentry tags + `setResponseFailure`) and the chart
-      // abnormal-state mapper renders ACE-specific copy.
-      const executionError = getComputedMetricDagExecutionError(response);
+      // through `useApiRequest`'s `isAceDagExecutionError` branch (Sentry
+      // tags + `setResponseFailure`) and the chart abnormal-state mapper
+      // renders ACE-specific copy.
+      const executionError = getAceDagExecutionError(response);
       if (executionError) {
-        throw createExecutionError(executionError);
+        throw new AceDagExecutionError(executionError, executionErrorSource);
       }
       return adaptResult(response);
     });
@@ -137,14 +116,17 @@ const makeACERequest = async (
     // typed ACE error rather than letting an opaque `RAQIQueryError` reach the
     // UI layer.
     if (err instanceof RAQIQueryError) {
-      throw createExecutionError({
-        message: err.message,
-        code: undefined,
-        severity: undefined,
-        nodeId: undefined,
-        suggestion: undefined,
-        operationId: err.operationPath,
-      });
+      throw new AceDagExecutionError(
+        {
+          message: err.message,
+          code: undefined,
+          severity: undefined,
+          nodeId: undefined,
+          suggestion: undefined,
+          operationId: err.operationPath,
+        },
+        executionErrorSource,
+      );
     }
     throw err;
   }

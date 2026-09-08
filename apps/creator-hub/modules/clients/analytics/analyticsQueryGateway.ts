@@ -23,6 +23,8 @@ import type {
   StatusConfigResponse,
   ValidateDagRequest as AnalyticsQueryGatewayAPIValidateDagRequest,
   ValidateDagResponse as AnalyticsQueryGatewayAPIValidateDagResponse,
+  ErrorCode as AnalyticsQueryGatewayDagErrorCode,
+  DagError as AnalyticsQueryGatewayDagError,
 } from '@rbx/client-analytics-query-gateway/v1';
 import {
   AnalyticsQueryGatewayAPIApi,
@@ -55,6 +57,16 @@ export type {
   OperationMetadata as AnalyticsQueryGatewayAPIOperationMetadata,
   QueryError as AnalyticsQueryGatewayAPIQueryError,
 } from '@rbx/client-analytics-query-gateway/v1';
+
+// Typed wire contract for ACE DAG errors. Sourced from the same `/v1`
+// openapi-generator surface as `executeDag` so `code` is the bounded
+// `ErrorCode` union (not a free string) and `context` matches the response
+// shape callers actually receive. Re-export here so ACE error types don't
+// need the deep client import.
+export type { AnalyticsQueryGatewayDagErrorCode };
+export type AnalyticsQueryGatewayDagErrorContext = NonNullable<
+  AnalyticsQueryGatewayDagError['context']
+>;
 export type {
   AnalyticsQueryGatewayAPIDataPoint,
   AnalyticsQueryGatewayAPIBreakdownValue,

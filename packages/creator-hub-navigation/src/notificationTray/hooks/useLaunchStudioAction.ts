@@ -1,7 +1,8 @@
+import type { ReactElement } from 'react';
 import { useCallback } from 'react';
 import type { NotificationButtonAction } from '@rbx/client-creator-notification-streams-api/v1';
 import { EStudioTaskType } from '@rbx/studio';
-import { useNavigationStudioLauncher } from '../../providers/NavigationStudioLauncherProvider';
+import useStudio from '../../studio/useStudio';
 
 // Backend action types that map onto Studio launch tasks.
 const StudioActionType = {
@@ -11,21 +12,27 @@ const StudioActionType = {
   OpenStudioEditPlace: 'OpenStudioEditPlace',
 } as const;
 
-// Returns a callback that maps a notification action to a Studio launch and fires the injected
-// launcher. Missing required params mean a malformed action, so we no-op (OpenStudioDefault is
-// the dedicated "no place" action, so there's nothing to fall back to).
-const useLaunchStudioAction = (): ((action: NotificationButtonAction) => void) => {
-  const { openStudio } = useNavigationStudioLauncher();
+type TUseLaunchStudioAction = {
+  // Maps a notification action to a Studio launch.
+  launchStudioAction: (action: NotificationButtonAction) => void;
+  // The Studio launch dialog (loading/download/error). The caller must render it.
+  dialog: ReactElement;
+};
 
-  return useCallback(
+// Returns a callback that maps a notification action to a Studio launch, plus the Studio dialog the
+// caller must render. Relies on the host's ambient `@rbx/studio` `StudioResourcesProvider`.
+const useLaunchStudioAction = (): TUseLaunchStudioAction => {
+  const { open: openStudio, dialog } = useStudio();
+
+  const launchStudioAction = useCallback(
     (action: NotificationButtonAction) => {
       const { actionType, parameters } = action;
       switch (actionType) {
         case StudioActionType.OpenStudioDefault:
-          openStudio({ task: EStudioTaskType.Default });
+          void openStudio({ task: EStudioTaskType.Default });
           return;
         case StudioActionType.OpenStudioReturnFromLogin:
-          openStudio({ task: EStudioTaskType.ReturnFromLogin });
+          void openStudio({ task: EStudioTaskType.ReturnFromLogin });
           return;
         case StudioActionType.OpenStudioViewAsset: {
           const assetId = parameters?.assetId;
@@ -33,7 +40,7 @@ const useLaunchStudioAction = (): ((action: NotificationButtonAction) => void) =
             console.error('OpenStudioViewAsset notification action missing assetId', action);
             return;
           }
-          openStudio({ task: EStudioTaskType.ViewAsset, assetId });
+          void openStudio({ task: EStudioTaskType.ViewAsset, assetId });
           return;
         }
         case StudioActionType.OpenStudioEditPlace: {
@@ -46,7 +53,7 @@ const useLaunchStudioAction = (): ((action: NotificationButtonAction) => void) =
             );
             return;
           }
-          openStudio({ task: EStudioTaskType.EditPlace, placeId, universeId });
+          void openStudio({ task: EStudioTaskType.EditPlace, placeId, universeId });
           return;
         }
         default:
@@ -55,6 +62,8 @@ const useLaunchStudioAction = (): ((action: NotificationButtonAction) => void) =
     },
     [openStudio],
   );
+
+  return { launchStudioAction, dialog };
 };
 
 export default useLaunchStudioAction;

@@ -85,7 +85,6 @@ import {
 } from './computedMetrics/topNPseudoDimensionToAceConfig';
 import getComparisonRange, { type ComparisonRangeSpec } from './getComparisonRange';
 import makeACERequest, { type ACERequestClients, type DagResultAdapter } from './makeACERequest';
-import RankDagExecutionError from './RankDagExecutionError';
 import sliceRAQIV2QueryResultByTimeRange from './sliceRAQIV2QueryResultByTimeRange';
 import { processUngroupedOtherResponse } from './topNResponseUtils';
 
@@ -486,7 +485,7 @@ const executeStandardRankAceRequest = async ({
         fetchTotalSeries,
       }),
       {
-        createExecutionError: (details) => new RankDagExecutionError(details),
+        executionErrorSource: 'rank',
       },
     );
   }
@@ -515,7 +514,7 @@ const executeStandardRankAceRequest = async ({
       useDynamicFilterBindings: true,
     }),
     {
-      createExecutionError: (details) => new RankDagExecutionError(details),
+      executionErrorSource: 'rank',
       adaptResult: adaptStandardRankDagResponseToRAQIV2Result(
         getOtherRemainderDimensions(topNConfigs),
       ),

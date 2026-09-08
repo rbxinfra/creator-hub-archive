@@ -12,11 +12,14 @@ import {
 } from '@modules/clients/analytics';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { isAceDagExecutionError } from '../../utils/AceDagExecutionError';
-import { isComputedMetricDagExecutionError } from '../../utils/computedMetrics/ComputedMetricDagExecutionError';
 import {
   RAQIV2ValidationError,
   RAQIV2ValidationErrorType,
 } from '../../utils/validateRAQIV2Request';
+import {
+  computedMetricComplexityExceeded,
+  computedMetricExecutionFailed,
+} from './computedMetricChartAbnormalState';
 
 /**
  * Compile-time exhaustiveness guard for switch statements. Called from a
@@ -161,23 +164,13 @@ const genericChartStateToChartAbnormalState = ({
           return requestFailed(tPendingTranslation);
       }
     }
-    if (isComputedMetricDagExecutionError(error)) {
-      // Generic ACE execution error copy. Per-kind copy (formula too deep
-      // vs too many nodes vs too costly) lands in a follow-up PR after the
-      // typed `ComplexityExceededDetails` proto sub-message arrives on the
-      // wire (DSA-5742); shipping a single recoverable error message now
-      // is enough to prevent the page crash from DSA-5741 without coupling
-      // the user-visible fix to backend codegen.
-      return {
-        status: ChartAbnormalStatus.Error,
-        description: tPendingTranslation(
-          'Unable to compute this formula. Check the formula and metric sources, then try again.',
-          'Chart error message when computed metric formula execution fails',
-          translationKey('Message.ComputedMetricExecutionFailed', TranslationNamespace.Analytics),
-        ),
-      };
-    }
     if (isAceDagExecutionError(error)) {
+      if (error.source === 'computed-metric') {
+        if (error.code === 'ERROR_CODE_COMPLEXITY_EXCEEDED') {
+          return computedMetricComplexityExceeded(error.context, tPendingTranslation);
+        }
+        return computedMetricExecutionFailed(tPendingTranslation);
+      }
       // Any other ACE DAG execution failure (e.g. metric variant fanout,
       // DSA-5784, TopN / rank (DSA-6052), L7 smoothing, or a caller that
       // inherited the generic default factory from `makeACERequest`). Falls

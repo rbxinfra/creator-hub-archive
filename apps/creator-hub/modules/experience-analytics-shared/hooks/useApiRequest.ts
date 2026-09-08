@@ -171,25 +171,28 @@ const useApiRequest = <ResponseType>(
             },
           });
         } else if (isAceDagExecutionError(e)) {
+          const limitKind = e.context?.complexity?.kind;
           // Known ACE DAG execution failure (computed metric, variant fanout,
           // TopN / rank, L7 smoothing, or the generic base for callers that
           // don't specialize). The chart abnormal-state mapper renders
           // ACE-specific copy; Sentry gets structured fields for triage. Tags
           // stay bounded-cardinality (safe to aggregate); identifiers go on
-          // `extra`. `errorType` uses the concrete subclass name so the ACE
-          // failure kinds stay distinguishable in Sentry.
+          // `extra`. `errorType` and `aceLimitKind` are bounded fields that
+          // keep the ACE failure kinds distinguishable in Sentry.
           captureException(e, {
             tags: {
               module: 'analytics',
               errorType: e.name,
               aceErrorCode: e.code ?? 'none',
               aceErrorSeverity: e.severity ?? 'none',
+              aceLimitKind: limitKind ?? 'none',
             },
             extra: {
               operationId: e.operationId,
               nodeId: e.nodeId,
               suggestion: e.suggestion,
               backendMessage: e.message,
+              context: e.rawContext,
             },
           });
         } else if (isFetchError(e)) {

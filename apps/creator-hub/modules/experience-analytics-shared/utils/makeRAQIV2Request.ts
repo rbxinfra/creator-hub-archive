@@ -75,7 +75,6 @@ import {
   buildComputedMetricDag,
   MAIN_OUTPUT_NODE_ID,
 } from './computedMetrics/buildComputedMetricDag';
-import ComputedMetricDagExecutionError from './computedMetrics/ComputedMetricDagExecutionError';
 import { PRESET_DATE_RANGE_DURATION_MS } from './dateRangeUtils';
 import { getAPIMetricFromUIMetric } from './getAPIMetricFromUIMetric';
 import getComparisonRange, { type ComparisonRangeSpec } from './getComparisonRange';
@@ -96,7 +95,6 @@ import sliceRAQIV2QueryResultByTimeRange from './sliceRAQIV2QueryResultByTimeRan
 import { snapToLatestEndTime, snapToLatestStartTime } from './snapToLatestTimestep';
 import { processUngroupedOtherResponse } from './topNResponseUtils';
 import { RAQIV2ValidationError, RAQIV2ValidationErrorType } from './validateRAQIV2Request';
-import VariantFanoutDagExecutionError from './VariantFanoutDagExecutionError';
 
 export const enum FetchComparisonSeriesMode {
   Separate = 'Separate',
@@ -1610,9 +1608,7 @@ const makeComputedMetricRequest = async ({
       // computed-metric error because the DAG builder evaluates the formula
       // before the rolling window — formula failures (division by zero,
       // complexity exceeded) can still occur on those.
-      createExecutionError: isIdentityFormulaComputedMetric(metric)
-        ? undefined
-        : (details) => new ComputedMetricDagExecutionError(details),
+      executionErrorSource: isIdentityFormulaComputedMetric(metric) ? undefined : 'computed-metric',
     });
   };
 
@@ -1718,7 +1714,7 @@ const makeStandardMetricVariantFanoutRequest = async ({
         // Tag failures as variant fanout (not computed metric) for accurate
         // operator/Sentry routing; still handled gracefully via the shared
         // `isAceDagExecutionError` path.
-        createExecutionError: (details) => new VariantFanoutDagExecutionError(details),
+        executionErrorSource: 'variant-fanout',
       },
     );
 

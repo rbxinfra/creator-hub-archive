@@ -1,5 +1,6 @@
 import type { FunctionComponent } from 'react';
 import React, { useCallback } from 'react';
+import { ErrorBoundary } from '@sentry/nextjs';
 import type { NotificationButton } from '@rbx/client-creator-notification-streams-api/v1';
 import { Button, Snackbar } from '@rbx/foundation-ui';
 import useSendNotificationCtaRequest from '../../queries/useSendNotificationCtaRequest';
@@ -9,10 +10,12 @@ type TNotificationCtaButtonProps = {
   button: NotificationButton;
 };
 
-const NotificationCtaButton: FunctionComponent<TNotificationCtaButtonProps> = ({ button }) => {
+const NotificationCtaButtonContent: FunctionComponent<TNotificationCtaButtonProps> = ({
+  button,
+}) => {
   const { action, httpRequest, timeoutMs, buttonText, successText, errorText } = button;
 
-  const launchStudioAction = useLaunchStudioAction();
+  const { launchStudioAction, dialog: studioDialog } = useLaunchStudioAction();
   const { mutate, reset, isPending, isSuccess, isError } = useSendNotificationCtaRequest();
 
   const handleClick = useCallback(
@@ -55,9 +58,23 @@ const NotificationCtaButton: FunctionComponent<TNotificationCtaButtonProps> = ({
       {isError && errorText ? (
         <Snackbar title={errorText} shouldAutoDismiss onClose={reset} />
       ) : null}
+      {studioDialog}
     </>
   );
 };
+
+NotificationCtaButtonContent.displayName = 'NotificationCtaButtonContent';
+
+const HiddenFallback: FunctionComponent = () => null;
+HiddenFallback.displayName = 'HiddenFallback';
+
+// `useLaunchStudioAction` throws at render when the host lacks an ambient `StudioResourcesProvider`.
+// The boundary contains that to this button instead of unmounting the surrounding tray/host app.
+const NotificationCtaButton: FunctionComponent<TNotificationCtaButtonProps> = ({ button }) => (
+  <ErrorBoundary fallback={<HiddenFallback />}>
+    <NotificationCtaButtonContent button={button} />
+  </ErrorBoundary>
+);
 
 NotificationCtaButton.displayName = 'NotificationCtaButton';
 
