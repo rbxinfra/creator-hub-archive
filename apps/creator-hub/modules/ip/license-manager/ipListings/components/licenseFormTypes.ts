@@ -18,3 +18,10 @@ export const MinimumDAU = {
 };
 
 export type MinimumDAUValue = (typeof MinimumDAU)[keyof typeof MinimumDAU];
+
+export const LICENSE_CATEGORY = {
+  FullGame: 'FullGame',
+  Collab: 'Collab',
+} as const;
+
+export type LicenseCategory = (typeof LICENSE_CATEGORY)[keyof typeof LICENSE_CATEGORY];

@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback, useEffect, useMemo } from 'react';
 import type { FieldErrors } from 'react-hook-form';
 import { useForm, Controller, useFormState, useWatch } from 'react-hook-form';
 import type {
@@ -53,6 +53,10 @@ import {
 } from '../../constants';
 import { CONTENT_MATURITY_LABELS_HREF } from '../../urls';
 import {
+  filterContentStandardsAnswers,
+  hasAllContentStandardsAnswers,
+} from '../../utils/guidelinesAndRestrictions';
+import {
   LicenseManagerClickEvent,
   LicenseManagerImpressionEvent,
   useLicenseManagerLogger,
@@ -72,8 +76,8 @@ import { shouldRevShareOnActivation } from '../utils/shouldRevShareOnActivation'
 import ContentStandardsDropdownSelectionModal from './ContentStandardsDropdownSelectionModal';
 import useLicenseFormStyles from './LicenseForm.styles';
 import { DropdownOptionContent, LicenseFormControlledSelect } from './LicenseFormControlledSelect';
-import type { MinimumDAUValue } from './licenseFormTypes';
-import { MonitorType, MinimumDAU } from './licenseFormTypes';
+import type { LicenseCategory, MinimumDAUValue } from './licenseFormTypes';
+import { MonitorType, MinimumDAU, LICENSE_CATEGORY } from './licenseFormTypes';
 
 const LICENSE_VISIBILITY_FROM_RADIO_VALUE: Record<string, LicenseVisibility> = {
   [LicenseVisibility.Public]: LicenseVisibility.Public,
@@ -107,13 +111,6 @@ export interface LicenseFormData {
   resellPreference?: ResellPreference;
   minimumCreatorEarningsBucket?: CreatorEarningsBucket;
 }
-
-const LICENSE_CATEGORY = {
-  FullGame: 'FullGame',
-  Collab: 'Collab',
-} as const;
-
-type LicenseCategory = (typeof LICENSE_CATEGORY)[keyof typeof LICENSE_CATEGORY];
 
 export const RESELL_PREFERENCE = {
   Yes: 'Yes',
@@ -159,6 +156,12 @@ interface Props {
   cancelButtonText?: string;
   isSubmitting: boolean;
   mode?: LicenseFormMode;
+  /**
+   * The license's persisted type, used in edit mode to resolve the content standards question set.
+   * `defaultValues.licenseType` can be coerced to `FullExperience` when license creation flags are
+   * off, which would mismatch the stored answers of a collaboration license.
+   */
+  savedLicenseType?: LicenseType | null;
   /** Whether there are pending edits awaiting moderation (disables moderated fields) */
   hasPendingEdits?: boolean;
   /**
@@ -459,6 +462,7 @@ const LicenseForm = ({
   cancelButtonText,
   isSubmitting,
   mode = CREATE_MODE,
+  savedLicenseType,
   hasPendingEdits = false,
   onBeforeSubmitModeratedChanges,
   analyticsContext,
@@ -497,11 +501,24 @@ const LicenseForm = ({
     [resellPreferenceNoLabel, resellPreferenceYesLabel],
   );
 
+  // The type cannot be changed in edit mode, so the saved type is authoritative for the answers
+  const defaultContentStandardsLicenseType =
+    mode.type === 'edit'
+      ? (savedLicenseType ?? defaultValues.licenseType)
+      : defaultValues.licenseType;
+  const defaultLicenseCategory = getLicenseCategory(
+    defaultContentStandardsLicenseType ?? undefined,
+  );
   const { control, handleSubmit, setValue, register, formState, getValues, setError, clearErrors } =
     useForm<LicenseFormData>({
       defaultValues: {
         ...defaultValues,
-        licenseCategory: getLicenseCategory(defaultValues.licenseType ?? undefined),
+        licenseCategory: defaultLicenseCategory,
+        contentStandardAnswers: filterContentStandardsAnswers(
+          defaultValues.contentStandardAnswers,
+          defaultContentStandardsLicenseType,
+          defaultLicenseCategory,
+        ),
       },
       mode: 'onSubmit',
     });
@@ -613,6 +630,37 @@ const LicenseForm = ({
     DocumentValidationError[]
   >([]);
 
+  const filteredContentStandardAnswers = useMemo(
+    () =>
+      filterContentStandardsAnswers(
+        contentStandardDropdownSelections,
+        licenseType,
+        licenseCategory,
+      ),
+    [contentStandardDropdownSelections, licenseType, licenseCategory],
+  );
+
+  const resetContentStandardAnswersForLicense = useCallback(
+    (nextLicenseType: LicenseType | null, nextLicenseCategory: LicenseCategory) => {
+      const nextAnswers = filterContentStandardsAnswers(
+        contentStandardDropdownSelections,
+        nextLicenseType,
+        nextLicenseCategory,
+      );
+      const currentAnswers = getValues('contentStandardAnswers');
+      const isUnchanged =
+        nextAnswers.length === currentAnswers.length &&
+        nextAnswers.every((answer, index) => answer === currentAnswers[index]);
+      if (isUnchanged) {
+        return;
+      }
+      setValue('contentStandardAnswers', nextAnswers, { shouldValidate: true });
+      // Dropped answers can leave the kept ones incomplete, so let that error surface again
+      setHideContentStandardsAnswerError(false);
+    },
+    [contentStandardDropdownSelections, getValues, setValue],
+  );
+
   useEffect(() => {
     if (!isFetched || !isLicenseCreationFlagReady || !analyticsContext) {
       return;
@@ -628,6 +676,7 @@ const LicenseForm = ({
   }, [
     analyticsContext,
     defaultValues,
+    licenseCategory,
     isFetched,
     isLicenseCreationEnabled,
     isLicenseCreationFlagReady,
@@ -820,9 +869,14 @@ const LicenseForm = ({
                       if (selectedCategory === LICENSE_CATEGORY.FullGame) {
                         setValue('licenseType', LicenseType.FullExperience);
                         clearErrors('licenseType');
+                        resetContentStandardAnswersForLicense(
+                          LicenseType.FullExperience,
+                          LICENSE_CATEGORY.FullGame,
+                        );
                       } else if (selectedCategory === LICENSE_CATEGORY.Collab) {
                         setValue('licenseType', null);
                         clearErrors('licenseType');
+                        resetContentStandardAnswersForLicense(null, LICENSE_CATEGORY.Collab);
                       }
                       setValue('resellPreference', undefined);
                       clearErrors('resellPreference');
@@ -1501,7 +1555,17 @@ const LicenseForm = ({
                 {...register('contentStandardAnswers', {
                   required: translate('Label.FieldIsRequired'),
                   validate: (value: ContentStandardsQuestionAnswer[]) => {
-                    return (value && value.length > 0) || translate('Label.FieldIsRequired');
+                    if (!value || value.length === 0) {
+                      return translate('Label.FieldIsRequired');
+                    }
+                    // Read the live values so a license type change validates against its own question set
+                    return (
+                      hasAllContentStandardsAnswers(
+                        value,
+                        getValues('licenseType'),
+                        getValues('licenseCategory'),
+                      ) || translate('Error.SelectAllContentStandards')
+                    );
                   },
                 })}
               />
@@ -1535,7 +1599,7 @@ const LicenseForm = ({
                     onClick={openDropdownSelectionModal}
                     disabled={isSubmitting}
                     className={classes.contentStandardsButton}>
-                    {(contentStandardDropdownSelections?.length || 0) === 0
+                    {(filteredContentStandardAnswers?.length || 0) === 0
                       ? translate('Action.Select')
                       : translate('Heading.Edit')}
                   </Button>
@@ -1789,7 +1853,9 @@ const LicenseForm = ({
         isOpen={isDropdownSelectionModalOpen}
         setOpen={setIsDropdownSelectionModalOpen}
         setSelections={handleNewContentStandardSelections}
-        selections={contentStandardDropdownSelections}
+        selections={filteredContentStandardAnswers}
+        licenseType={licenseType}
+        licenseCategory={licenseCategory}
       />
     </>
   );

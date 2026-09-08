@@ -1,7 +1,10 @@
 import type { FunctionComponent } from 'react';
 import { useState, useMemo, useCallback } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import type { ContentStandardsQuestionAnswer } from '@rbx/client-content-licensing-api/v1';
+import type {
+  ContentStandardsQuestionAnswer,
+  LicenseType,
+} from '@rbx/client-content-licensing-api/v1';
 import { ContentStandardAnswer } from '@rbx/client-content-licensing-api/v1';
 import { Dialog, DialogBody, DialogContent, DialogFooter, DialogTitle } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
@@ -11,9 +14,10 @@ import GenericStandardsAccordion from '../../components/GenericStandardsAccordio
 import useGuidelinesAndRestrictionsModalStyles from '../../components/GuidelinesAndRestrictionsSummaryModal.styles';
 import { COMMUNITY_STANDARDS_HREF } from '../../urls';
 import {
-  ContentStandardsStatements,
+  getContentStandardsForLicense,
   getLabelFromContentStandardQuestion,
 } from '../../utils/guidelinesAndRestrictions';
+import type { LicenseCategory } from './licenseFormTypes';
 
 enum Steps {
   Selection = 0,
@@ -29,13 +33,6 @@ type ContentStandardsStatementFormRow = ContentStandardsQuestionAnswer & {
   questionId: NonNullable<ContentStandardsQuestionAnswer['questionId']>;
 };
 
-const statements: ContentStandardsStatementFormRow[] = Object.values(
-  ContentStandardsStatements,
-).map((value) => ({
-  questionId: value,
-  answer: undefined as string | undefined,
-}));
-
 /** Keep select menus inside the dialog DOM so Foundation Dialog focus/overlay state is not left blocking clicks. */
 const contentStandardsSelectMenuProps = {
   disablePortal: true,
@@ -50,6 +47,8 @@ interface ContentStandardsDropdownSelectionModalProps {
   setOpen: (open: boolean) => void;
   setSelections: (selections: ContentStandardsQuestionAnswer[]) => void;
   selections: ContentStandardsQuestionAnswer[];
+  licenseType?: LicenseType | null;
+  licenseCategory?: LicenseCategory | null;
 }
 
 interface ContentStandardsDropdownSelectionModalBodyProps extends ContentStandardsDropdownSelectionModalProps {
@@ -59,13 +58,22 @@ interface ContentStandardsDropdownSelectionModalBodyProps extends ContentStandar
 /** Form body remounts when the dialog opens so step state resets without an effect. */
 const ContentStandardsDropdownSelectionModalBody: FunctionComponent<
   ContentStandardsDropdownSelectionModalBodyProps
-> = ({ setOpen, setSelections, selections, classes }) => {
+> = ({ setOpen, setSelections, selections, licenseType, licenseCategory, classes }) => {
   const { translate, translateHTML } = useTranslation();
 
   const [formError, setFormError] = useState<string | null>(null);
   const [activeStep, setActiveStep] = useState<Steps>(Steps.Selection);
   const [isAllowedExpanded, setIsAllowedExpanded] = useState<boolean>(true);
   const [isNotAllowedExpanded, setIsNotAllowedExpanded] = useState<boolean>(true);
+
+  const statements: ContentStandardsStatementFormRow[] = useMemo(
+    () =>
+      getContentStandardsForLicense(licenseType, licenseCategory).map((questionId) => ({
+        questionId,
+        answer: undefined as string | undefined,
+      })),
+    [licenseType, licenseCategory],
+  );
 
   const defaultValues: FormStore = useMemo(() => {
     return statements.reduce((acc, statement) => {
@@ -78,7 +86,7 @@ const ContentStandardsDropdownSelectionModalBody: FunctionComponent<
       acc[statement.questionId] = existingSelection?.answer ?? null;
       return acc;
     }, {} as FormStore);
-  }, [selections]);
+  }, [selections, statements]);
 
   const { control, handleSubmit, reset, getValues } = useForm({
     defaultValues,
@@ -100,7 +108,7 @@ const ContentStandardsDropdownSelectionModalBody: FunctionComponent<
       setSelections(newSelections);
       setOpen(false);
     }
-  }, [activeStep, getValues, setOpen, setSelections]);
+  }, [activeStep, getValues, setOpen, setSelections, statements]);
 
   const onFormSuccess = useCallback(() => {
     onNext();
@@ -194,6 +202,7 @@ const ContentStandardsDropdownSelectionModalBody: FunctionComponent<
     setIsAllowedExpanded,
     isNotAllowedExpanded,
     setIsNotAllowedExpanded,
+    statements,
     translate,
     translateHTML,
   ]);

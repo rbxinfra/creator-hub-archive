@@ -5,7 +5,9 @@ import type {
 import {
   ContentStandardAnswer,
   ContentStandardAnswerFromJSON,
+  LicenseType,
 } from '@rbx/client-content-licensing-api/v1';
+import { LICENSE_CATEGORY, type LicenseCategory } from '../ipListings/components/licenseFormTypes';
 
 // Defined in content-licensing BE - services/ip-licensing-service/src/Implementation/ContentStandardsValidator.cs
 export enum ContentStandardsStatements {
@@ -26,6 +28,73 @@ export enum ContentStandardsStatements {
 }
 
 const CONTENT_STANDARDS_STATEMENT_IDS = new Set<string>(Object.values(ContentStandardsStatements));
+
+export const FULL_EXPERIENCE_CONTENT_STANDARDS: readonly ContentStandardsStatements[] = [
+  ContentStandardsStatements.CharacterInclusion,
+  ContentStandardsStatements.ThemeIntegration,
+  ContentStandardsStatements.LogoUsage,
+  ContentStandardsStatements.CosmeticItemCreation,
+  ContentStandardsStatements.CombiningIp,
+  ContentStandardsStatements.MixingIp,
+  ContentStandardsStatements.LicensedBranding,
+  ContentStandardsStatements.AlteringIp,
+  ContentStandardsStatements.DerivativeIpUsage,
+  ContentStandardsStatements.RealWorldLikeness,
+  ContentStandardsStatements.ExternalIp,
+  ContentStandardsStatements.VideoCreation,
+];
+
+export const COLLABORATION_CONTENT_STANDARDS: readonly ContentStandardsStatements[] = [
+  ContentStandardsStatements.LogoUsageDirect,
+  ContentStandardsStatements.RealWorldLikeness,
+  ContentStandardsStatements.PromoteLicensedContent,
+];
+
+export function getContentStandardsForLicense(
+  licenseType?: LicenseType | null,
+  licenseCategory?: LicenseCategory | null,
+): readonly ContentStandardsStatements[] {
+  if (
+    licenseCategory === LICENSE_CATEGORY.Collab ||
+    licenseType === LicenseType.MarketplaceSale ||
+    licenseType === LicenseType.CollaborationInExperienceSale
+  ) {
+    return COLLABORATION_CONTENT_STANDARDS;
+  }
+  return FULL_EXPERIENCE_CONTENT_STANDARDS;
+}
+
+export function filterContentStandardsAnswers(
+  answers: ContentStandardsQuestionAnswer[],
+  licenseType?: LicenseType | null,
+  licenseCategory?: LicenseCategory | null,
+): ContentStandardsQuestionAnswer[] {
+  const allowedQuestionIds = new Set<string>(
+    getContentStandardsForLicense(licenseType, licenseCategory),
+  );
+
+  return answers.filter(
+    (answer) => answer.questionId != null && allowedQuestionIds.has(answer.questionId),
+  );
+}
+
+/** The two question sets overlap, so filtering alone can leave a partially answered set. */
+export function hasAllContentStandardsAnswers(
+  answers: ContentStandardsQuestionAnswer[],
+  licenseType?: LicenseType | null,
+  licenseCategory?: LicenseCategory | null,
+): boolean {
+  const answeredQuestionIds = new Set<string>();
+  answers.forEach((answer) => {
+    if (answer.questionId != null && answer.answer != null) {
+      answeredQuestionIds.add(answer.questionId);
+    }
+  });
+
+  return getContentStandardsForLicense(licenseType, licenseCategory).every((questionId) =>
+    answeredQuestionIds.has(questionId),
+  );
+}
 
 function isContentStandardsStatement(questionId: string): questionId is ContentStandardsStatements {
   return CONTENT_STANDARDS_STATEMENT_IDS.has(questionId);

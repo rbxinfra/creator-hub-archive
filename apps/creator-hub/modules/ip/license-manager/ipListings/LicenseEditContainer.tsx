@@ -161,6 +161,7 @@ const LicenseEditContainer = ({ licenseId }: Props) => {
         <Grid item>
           <LicenseForm
             mode={hasAgreements ? EDIT_WITH_AGREEMENTS_MODE : EDIT_MODE}
+            savedLicenseType={license.licenseType}
             hasPendingEdits={areModeratedFieldsLocked}
             onBeforeSubmitModeratedChanges={handleBeforeSubmitModeratedChanges}
             defaultValues={{
