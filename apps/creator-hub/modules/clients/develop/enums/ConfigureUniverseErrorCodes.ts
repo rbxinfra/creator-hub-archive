@@ -7,6 +7,8 @@ enum ConfigureUniverseErrorCodes {
   NoRootPlace = 12, // This universe does not have a root place.
   MissingLuobuTerms = 29, // Luobu app terms of service user agreement is missing.
   CreatorAccountTooYoung = 40, // Creator account is too young to activate this universe.
+  PromotionalTextRejected = 52, // Promotional text was rejected by safety validation.
+  PromotionalTextSafetyUnavailable = 53, // Promotional text safety validation is unavailable.
 }
 
 export default ConfigureUniverseErrorCodes;

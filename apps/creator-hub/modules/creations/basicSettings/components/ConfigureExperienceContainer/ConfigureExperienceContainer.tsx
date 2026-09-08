@@ -113,6 +113,7 @@ const ConfigureExperienceContainer: FunctionComponent<React.PropsWithChildren> =
             genre,
             subgenre,
             description: gameDetails.description ?? '',
+            promotionalText: developResponse.promotionalText,
             privacy,
             audiences: parseAudiences(developResponse.audiences),
             isStudioAccessToApisAllowed: developResponse.isStudioAccessToApisAllowed,
@@ -180,6 +181,7 @@ const ConfigureExperienceContainer: FunctionComponent<React.PropsWithChildren> =
   }, [isGetUniverseDetailFailed, gameDetails, getUniverseDetails, refreshGameDetails]);
 
   useEffect(() => {
+    // oxlint-disable-next-line react/react-compiler -- these async initializers update state
     void getUniverseDetails();
     void getOwnershipStatus();
     void getAmpStatus();

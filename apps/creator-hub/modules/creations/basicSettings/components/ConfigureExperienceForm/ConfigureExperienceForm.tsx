@@ -1,9 +1,10 @@
 import type { FunctionComponent } from 'react';
 import React, { Fragment, useCallback, useMemo, useState, useEffect } from 'react';
+import NextLink from 'next/link';
 import { useRouter } from 'next/router';
 import { useQueryClient } from '@tanstack/react-query';
 import type { ControllerRenderProps, SubmitHandler } from 'react-hook-form';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { CreatorTierEnum } from '@rbx/client-core-content-api/v1';
 import { ReleaseStatus, ReleaseTransitionError } from '@rbx/client-experience-releases-api/v1';
 import { UniversePlayerHostingStatus } from '@rbx/client-player-hosted-events-api/v1';
@@ -77,6 +78,7 @@ import {
 import { useUpdateExperienceGenre } from '@modules/react-query/experienceGenre';
 import StepsToGoPublicModal from '../../../common/components/StepsToGoPublicModal';
 import UniverseHostingPolicyToggle from '../../../event/components/common/UniverseHostingPolicyToggle';
+import usePromotionalTextEnabled from '../../hooks/usePromotionalTextEnabled';
 import {
   useUniverseHostingPolicy,
   useUpdateUniverseHostingPolicy,
@@ -104,10 +106,20 @@ const EditableImageEngineDocURL = `${getProductionCreatorHubUrl(process.env.buil
 const DailyPublishLimitReachedDocURL = `${getProductionCreatorHubUrl(process.env.buildTarget)}/docs/production/publishing/publish-experiences-and-places#make-experience-public`;
 const SelectEligibilityDocsURL = `${getProductionCreatorHubUrl(process.env.buildTarget)}/docs/production/publishing/kids-and-select#publishing-requirements`;
 
+const PromotionalTextMaxLength = 25;
+const ExperienceTitleMaxLength = 50;
+const ExperienceNameMaxLength = 50;
+const hasValidPromotionalTextLength = (value?: string) =>
+  (value ?? '').length <= PromotionalTextMaxLength;
+const hasValidExperienceTitleLength = (name?: string, promotionalText?: string) =>
+  (name ?? '').length + (promotionalText ?? '').length <= ExperienceTitleMaxLength;
+const getRemainingNameLength = (promotionalText?: string) =>
+  Math.max(0, ExperienceTitleMaxLength - (promotionalText ?? '').length);
+
 const ConfigureExperienceRegisterOptions = {
   name: {
     required: 'Error.Required',
-    maxLength: 50,
+    maxLength: ExperienceNameMaxLength,
   },
   privacy: { required: true },
 };
@@ -238,10 +250,17 @@ const ConfigureExperienceForm: FunctionComponent<
     true,
   );
 
+  const isPromotionalTextEnabled = usePromotionalTextEnabled(universeConfiguration.promotionalText);
+  const promotionalTextLengthError = translate('Error.PromotionalTextTooLong');
+  const experienceTitleLengthError = translate('Error.ExperienceTitleTooLong');
+
   const configureExperienceFormDefaultValue = useMemo(() => {
     return {
       name: universeConfiguration.name,
       description: universeConfiguration.description,
+      ...(isPromotionalTextEnabled
+        ? { promotionalText: universeConfiguration.promotionalText }
+        : {}),
       genre: universeConfiguration.genre,
       subgenre: universeConfiguration.subgenre,
       privacy: universeConfiguration.privacy,
@@ -250,15 +269,29 @@ const ConfigureExperienceForm: FunctionComponent<
       isMeshTextureApiAccessAllowed: universeConfiguration.isMeshTextureApiAccessAllowed,
       isReleaseStatusEnabled,
     };
-  }, [universeConfiguration, isReleaseStatusEnabled]);
+  }, [universeConfiguration, isPromotionalTextEnabled, isReleaseStatusEnabled]);
 
-  const { handleSubmit, control, watch, setValue, formState, reset, resetField } =
-    useForm<ConfigureExperienceFormType>({
-      mode: FormMode.OnChange,
-      reValidateMode: FormMode.OnChange,
-      defaultValues: configureExperienceFormDefaultValue,
-      shouldUnregister: true,
-    });
+  const {
+    handleSubmit,
+    control,
+    watch,
+    setValue,
+    formState,
+    reset,
+    resetField,
+    trigger,
+    getValues,
+  } = useForm<ConfigureExperienceFormType>({
+    mode: FormMode.OnChange,
+    reValidateMode: FormMode.OnChange,
+    defaultValues: configureExperienceFormDefaultValue,
+    shouldUnregister: true,
+  });
+  const currentPromotionalText = useWatch({
+    control,
+    name: 'promotionalText',
+    disabled: !isPromotionalTextEnabled,
+  });
   const { isSubmitting, errors, isValid, isValidating, isDirty, dirtyFields } = formState;
 
   useEffect(() => {
@@ -270,6 +303,9 @@ const ConfigureExperienceForm: FunctionComponent<
   const selectedAudiences = watch('audiences');
 
   const currentPrivacy = watch('privacy');
+  const nameCharacterLimit = isPromotionalTextEnabled
+    ? getRemainingNameLength(currentPromotionalText)
+    : ExperienceNameMaxLength;
 
   const isAudiencePublic = selectedAudiences?.includes(Audience.Public) ?? false;
 
@@ -483,12 +519,14 @@ const ConfigureExperienceForm: FunctionComponent<
       isMeshTextureApiAccessAllowed: boolean,
       isFriendsOnly?: boolean,
       audiences?: Audience[],
+      promotionalText?: string,
     ) => {
       if (
         !dirtyFields.name &&
         !dirtyFields.isStudioAccessToApisAllowed &&
         !dirtyFields.isMeshTextureApiAccessAllowed &&
         !dirtyFields.description &&
+        !dirtyFields.promotionalText &&
         !dirtyFields.privacy &&
         !dirtyFields.audiences
       ) {
@@ -510,6 +548,8 @@ const ConfigureExperienceForm: FunctionComponent<
           undefined, // fiatBasePriceId
           undefined, // fiatProductChangeType
           audiences,
+          undefined, // demoModeEnabled
+          promotionalText,
         );
         return { updated: true };
       } catch (errRes) {
@@ -664,6 +704,11 @@ const ConfigureExperienceForm: FunctionComponent<
 
       const audiencesForPatch = enableAudienceControls ? data.audiences : undefined;
       const isFriendsOnlyForPatch = enableAudienceControls ? undefined : isFriendsOnly;
+      // Leaving this undefined keeps the key out of the PATCH body entirely; an emptied field
+      // still has to send '' so the stored text is cleared.
+      const promotionalTextForPatch = dirtyFields.promotionalText
+        ? (data.promotionalText ?? '')
+        : undefined;
 
       const isGoingPrivate = enableAudienceControls
         ? isPrivateAudienceSelection(data.audiences)
@@ -690,6 +735,7 @@ const ConfigureExperienceForm: FunctionComponent<
           data.isMeshTextureApiAccessAllowed,
           isFriendsOnlyForPatch,
           audiencesForPatch,
+          promotionalTextForPatch,
         );
         updateReleaseStatusResponse = await updateReleaseStatus(
           universeConfiguration.id,
@@ -711,6 +757,7 @@ const ConfigureExperienceForm: FunctionComponent<
           data.isMeshTextureApiAccessAllowed,
           isFriendsOnlyForPatch,
           audiencesForPatch,
+          promotionalTextForPatch,
         );
         updateGenreResponse = await updateGenre(universeConfiguration.id, genre);
         updatePrivacyResponse = await updatePrivacy(
@@ -727,16 +774,21 @@ const ConfigureExperienceForm: FunctionComponent<
         updateReleaseStatusResponse.errorMsgKey;
 
       if (!configureExperienceResponse.updated || !updatePrivacyResponse.updated) {
+        const isPromotionalTextApiError =
+          errorMsgKey === 'Error.PromotionalTextRejected' ||
+          errorMsgKey === 'Error.PromotionalTextSafetyUnavailable';
         setFormSubmissionErrorMsg(
-          translateHTML(errorMsgKey ?? 'Error.UnknownError', [
-            {
-              opening: 'publicEligibilityLinkStart',
-              closing: 'publicEligibilityLinkEnd',
-              content: (content) => (
-                <Link href={creatorHub.docs.getMakeExperiencePublicUrl()}>{content}</Link>
-              ),
-            },
-          ]),
+          isPromotionalTextApiError
+            ? translate(errorMsgKey)
+            : translateHTML(errorMsgKey ?? 'Error.UnknownError', [
+                {
+                  opening: 'publicEligibilityLinkStart',
+                  closing: 'publicEligibilityLinkEnd',
+                  content: (content) => (
+                    <Link href={creatorHub.docs.getMakeExperiencePublicUrl()}>{content}</Link>
+                  ),
+                },
+              ]),
         );
         formSubmissionAnalytics.failed();
         return;
@@ -758,6 +810,9 @@ const ConfigureExperienceForm: FunctionComponent<
       if (configureExperienceResponse.updated) {
         resetField('name', { defaultValue: data.name });
         resetField('description', { defaultValue: data.description });
+        if (data.promotionalText !== undefined) {
+          resetField('promotionalText', { defaultValue: data.promotionalText });
+        }
         resetField('isStudioAccessToApisAllowed', {
           defaultValue: data.isStudioAccessToApisAllowed,
         });
@@ -890,6 +945,7 @@ const ConfigureExperienceForm: FunctionComponent<
       dirtyFields.privacy,
       dirtyFields.audiences,
       dirtyFields.description,
+      dirtyFields.promotionalText,
       dirtyFields.genre,
       dirtyFields.isMeshTextureApiAccessAllowed,
       dirtyFields.isStudioAccessToApisAllowed,
@@ -1119,28 +1175,83 @@ const ConfigureExperienceForm: FunctionComponent<
           <Controller
             name='name'
             control={control}
-            rules={ConfigureExperienceRegisterOptions.name}
+            rules={{
+              ...ConfigureExperienceRegisterOptions.name,
+              validate: {
+                experienceTitleLength: (value) =>
+                  !isPromotionalTextEnabled ||
+                  hasValidExperienceTitleLength(value, getValues('promotionalText')) ||
+                  experienceTitleLengthError,
+              },
+            }}
             render={({ field }) => (
               <TextField
                 {...field}
+                onChange={(event) => {
+                  field.onChange(event);
+                  if (errors.promotionalText?.type === 'experienceTitleLength') {
+                    void trigger('promotionalText');
+                  }
+                }}
                 error={!!errors.name}
                 fullWidth
                 multiline
                 required
                 id='name'
-                inputProps={{ maxLength: 50 }}
+                inputProps={{ maxLength: nameCharacterLimit }}
                 label={translate('Label.Name')}
                 helperText={
                   errors.name && errors.name.message
-                    ? translate(errors.name.message)
+                    ? errors.name.type === 'experienceTitleLength'
+                      ? errors.name.message
+                      : translate(errors.name.message)
                     : translate('Message.CharacterLimit', {
-                        limit: '50',
+                        limit: nameCharacterLimit.toString(),
                       })
                 }
               />
             )}
           />
         </Grid>
+
+        {isPromotionalTextEnabled && (
+          <Grid item XSmall={12}>
+            <Controller
+              name='promotionalText'
+              control={control}
+              rules={{
+                validate: {
+                  promotionalTextLength: (value) =>
+                    hasValidPromotionalTextLength(value) || promotionalTextLengthError,
+                  experienceTitleLength: (value) =>
+                    hasValidExperienceTitleLength(getValues('name'), value) ||
+                    experienceTitleLengthError,
+                },
+              }}
+              render={({ field }) => (
+                <TextField
+                  {...field}
+                  value={field.value ?? ''}
+                  onChange={(event) => {
+                    field.onChange(event);
+                    if (errors.name?.type === 'experienceTitleLength') {
+                      void trigger('name');
+                    }
+                  }}
+                  error={!!errors.promotionalText}
+                  fullWidth
+                  id='promotionalText'
+                  label={translate('Label.PromotionalText')}
+                  helperText={
+                    errors.promotionalText && errors.promotionalText.message
+                      ? errors.promotionalText.message
+                      : translate('Description.PromotionalText')
+                  }
+                />
+              )}
+            />
+          </Grid>
+        )}
 
         {isQuestionnaireV2 && isDescriptionOrGenreMissing && (
           <Grid item XSmall={12}>
@@ -1452,6 +1563,8 @@ const ConfigureExperienceForm: FunctionComponent<
                         size='small'
                         color='secondary'
                         variant='contained'
+                        component={NextLink}
+                        href='/settings/eligibility/publishing-permissions'
                         onClick={() => {
                           unifiedLoggerClient.logClickEvent({
                             eventName: 'checkPublishingEligibilityClicked',
@@ -1460,7 +1573,6 @@ const ConfigureExperienceForm: FunctionComponent<
                               currentPrivacy,
                             },
                           });
-                          void router.push('/settings/eligibility/publishing-permissions');
                         }}>
                         {translate('Action.CheckEligibility')}
                       </Button>

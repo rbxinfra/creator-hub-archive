@@ -11,6 +11,11 @@ export enum Privacy {
 export type ConfigureExperienceFormType = {
   name: string;
   description: string;
+  /**
+   * Undefined when the Develop API omits the field, which means the backend flag is off and the
+   * control must stay hidden. An empty string means the flag is on with no stored text.
+   */
+  promotionalText?: string;
   genre: string;
   subgenre: string;
   privacy: Privacy;

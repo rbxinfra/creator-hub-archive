@@ -394,6 +394,7 @@ export class DevelopClient {
     fiatProductChangeType?: RobloxApiDevelopModelsUniverseSettingsRequestV2FiatProductChangeTypeEnum,
     audiences?: Array<RobloxApiDevelopModelsUniverseSettingsRequestV2AudiencesEnum>,
     demoModeEnabled?: boolean,
+    promotionalText?: string,
   ): Promise<RobloxApiDevelopModelsUniverseSettingsResponseV2> {
     const request: V2UniversesUniverseIdConfigurationPatchRequest = {
       universeId,
@@ -412,6 +413,7 @@ export class DevelopClient {
         fiatProductChangeType,
         audiences,
         demoModeEnabled,
+        promotionalText,
       },
     };
     return this.universeSettingsApiV2.v2UniversesUniverseIdConfigurationPatch(request);
@@ -482,6 +484,7 @@ export class DevelopClient {
 
     q += ` creator:${creatorType}`;
 
+    // oxlint-disable-next-line typescript/no-unsafe-enum-comparison
     if (creatorType === UniverseCreator.Group && typeof creatorId !== 'undefined') {
       q += ` groups:${creatorId}`;
     }

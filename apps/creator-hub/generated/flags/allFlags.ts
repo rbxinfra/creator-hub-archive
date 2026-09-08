@@ -4,6 +4,7 @@ import * as avatarMarketplaceFlags from './avatarMarketplace';
 import * as communitiesFlags from './communities';
 import * as contentAccessAndInventoryFlags from './contentAccessAndInventory';
 import * as contentLicensingFlags from './contentLicensing';
+import * as contentPublishingFlags from './contentPublishing';
 import * as contentSuitabilityFlags from './contentSuitability';
 import * as creatorAnalyticsFlags from './creatorAnalytics';
 import * as creatorBusinessFlags from './creatorBusiness';
@@ -227,6 +228,16 @@ export const generatedFlags = [
       metadata: {
         namespace: 'content-licensing',
         name: 'isIphInGameSalesAvatarMarketplaceSalesLicenseCreationEnabled',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
+      flag: contentPublishingFlags.isPromotionalTextEnabled,
+      metadata: {
+        namespace: 'content-publishing',
+        name: 'isPromotionalTextEnabled',
         defaultValue: false,
         valueType: 'boolean',
         contextType: 'static',
