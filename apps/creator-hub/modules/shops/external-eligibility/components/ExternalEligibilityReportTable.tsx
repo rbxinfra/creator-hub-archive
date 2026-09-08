@@ -2,8 +2,15 @@ import { memo, useMemo } from 'react';
 import { withTranslation } from '@rbx/intl';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { MAX_DISPLAYED_COUNT } from '@modules/monetization-shared/display-count';
+import {
+  TableSelectionProvider,
+  useTableSelectionStoreInstance,
+} from '@modules/monetization-shared/table-selection/context';
+import { useSelectionStats } from '@modules/monetization-shared/table-selection/hooks';
 import { useSortItems } from '@modules/monetization-shared/table-sort/useSortItems';
-import TableControls from '@modules/monetization-shared/table-v1/TableControls';
+import TableControls, {
+  type TTableControlsProps,
+} from '@modules/monetization-shared/table-v1/TableControls';
 import TableFilterEmptyState from '@modules/monetization-shared/table-v1/TableFilterEmptyState';
 import { useCurrentPage } from '@modules/monetization-shared/table-v1/useCurrentPage';
 import { useTablePagination } from '@modules/monetization-shared/table-v1/useTablePagination';
@@ -16,12 +23,26 @@ import ExternalEligibilityReportTableRow from './ExternalEligibilityReportTableR
 
 type Props = {
   items: ShopItem[];
+  isAllItemsLoaded: boolean;
+  selectionLimit?: number;
 };
 
 const SEARCH_FIELDS = ['name', 'id'] as const satisfies readonly (keyof ShopItem)[];
 const ROWS_PER_PAGE_OPTIONS = [10, 20, 50, 100];
+const DEFAULT_SELECTION_LIMIT = 1000;
 
-function ExternalEligibilityReportTable({ items }: Props) {
+function ExternalEligibilityReportTableControls(
+  props: Omit<TTableControlsProps, 'numSelected' | 'maxSelectable'>,
+) {
+  const { numSelected } = useSelectionStats<string, ShopItem>();
+  return <TableControls numSelected={numSelected} {...props} />;
+}
+
+function ExternalEligibilityReportTable({
+  items,
+  isAllItemsLoaded,
+  selectionLimit = DEFAULT_SELECTION_LIMIT,
+}: Props) {
   const {
     searchQuery,
     setSearchQuery,
@@ -36,6 +57,15 @@ function ExternalEligibilityReportTable({ items }: Props) {
     resetKey: searchQuery,
   });
   const { currentPage: visibleItems } = useCurrentPage(sortedItems, { page, rowsPerPage });
+  const selectionStore = useTableSelectionStoreInstance(
+    { identifier: getShopItemKey },
+    {
+      currentPage: visibleItems,
+      items: searchedItems,
+      mode: searchedItems.length <= selectionLimit ? 'all' : 'page',
+      limit: selectionLimit,
+    },
+  );
   const showNoMatchingItemsEmptyState =
     items.length > 0 && searchedItems.length === 0 && searchQuery.trim().length > 0;
 
@@ -48,28 +78,32 @@ function ExternalEligibilityReportTable({ items }: Props) {
   );
 
   return (
-    <section className='width-full'>
-      <ExternalEligibilityReportActionBar
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-      />
-      <ExternalEligibilityReportTableBase
-        sortColumn={sortColumn}
-        sortOrder={sortOrder}
-        onSort={onSort}>
-        {showNoMatchingItemsEmptyState ? <TableFilterEmptyState /> : rows}
-      </ExternalEligibilityReportTableBase>
-      <TableControls
-        count={searchedItems.length}
-        maxDisplayedCount={MAX_DISPLAYED_COUNT}
-        page={page}
-        rowsPerPage={rowsPerPage}
-        rowsPerPageOptions={ROWS_PER_PAGE_OPTIONS}
-        onPageChange={onPageChange}
-        onRowsPerPageChange={onRowsPerPageChange}
-        className='padding-y-small'
-      />
-    </section>
+    <TableSelectionProvider store={selectionStore}>
+      <section className='width-full'>
+        <ExternalEligibilityReportActionBar
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+          isSearchDisabled={!isAllItemsLoaded}
+        />
+        <ExternalEligibilityReportTableBase
+          disableSort={!isAllItemsLoaded}
+          sortColumn={sortColumn}
+          sortOrder={sortOrder}
+          onSort={onSort}>
+          {showNoMatchingItemsEmptyState ? <TableFilterEmptyState /> : rows}
+        </ExternalEligibilityReportTableBase>
+        <ExternalEligibilityReportTableControls
+          count={searchedItems.length}
+          maxDisplayedCount={MAX_DISPLAYED_COUNT}
+          page={page}
+          rowsPerPage={rowsPerPage}
+          rowsPerPageOptions={ROWS_PER_PAGE_OPTIONS}
+          onPageChange={onPageChange}
+          onRowsPerPageChange={onRowsPerPageChange}
+          className='padding-y-small'
+        />
+      </section>
+    </TableSelectionProvider>
   );
 }
 

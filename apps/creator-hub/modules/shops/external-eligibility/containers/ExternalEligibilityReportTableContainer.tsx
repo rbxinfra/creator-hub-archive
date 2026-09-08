@@ -13,7 +13,8 @@ type Props = {
 function ExternalEligibilityReportTableContainer({ universeId }: Props) {
   const router = useRouter();
   const { translate } = useTranslation();
-  const { items, isLoading, isError } = useExternallyIneligibleShopItems(universeId);
+  const { items, isLoading, isAllItemsLoaded, isError } =
+    useExternallyIneligibleShopItems(universeId);
 
   if (isLoading) {
     return <ProgressCircleLoader />;
@@ -41,7 +42,7 @@ function ExternalEligibilityReportTableContainer({ universeId }: Props) {
     );
   }
 
-  return <ExternalEligibilityReportTable items={items} />;
+  return <ExternalEligibilityReportTable items={items} isAllItemsLoaded={isAllItemsLoaded} />;
 }
 
 export default ExternalEligibilityReportTableContainer;

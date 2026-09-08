@@ -1,10 +1,12 @@
 import type { FunctionComponent } from 'react';
 import { useEffect, useState, useCallback } from 'react';
 import type { DisputeReason } from '@rbx/client-content-licensing-api/v1';
-import { AgreementStatus } from '@rbx/client-content-licensing-api/v1';
+import { AgreementStatus, LicenseType } from '@rbx/client-content-licensing-api/v1';
 import { StatusCodes } from '@rbx/core';
+import { useFlag } from '@rbx/flags';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { Typography, Tabs, Tab } from '@rbx/ui';
+import { isAvatarItemLicensingEnabled } from '@generated/flags/contentLicensing';
 import { getResponseFromError } from '@modules/clients/utils';
 import { isCreatorPitchAttachmentsRequired } from '@modules/licenses/utils/creatorPitchAttachmentTypes';
 import { PageLoading } from '@modules/miscellaneous/components';
@@ -28,6 +30,7 @@ import { isNextDisputeFinal } from '../utils/disputeReason';
 import { licenseUsesUniverseAgreementTarget } from '../utils/licenseUsesUniverseAgreementTarget';
 import { LicenseManagerClickEvent, useLicenseManagerLogger } from '../utils/logger';
 import CreatorAgreementAlert from './components/CreatorAgreementAlert';
+import CreatorAgreementAnalyticsTab from './components/CreatorAgreementAnalyticsTab';
 import CreatorAgreementBreadcrumbs from './components/CreatorAgreementBreadcrumbs';
 import CreatorAgreementDetailsTabContent from './components/CreatorAgreementDetailsTabContent';
 import CreatorAgreementStatusLabel from './components/CreatorAgreementStatusLabel';
@@ -56,7 +59,11 @@ interface CreatorAgreementDetailsContainerProps {
 }
 
 function isCreatorAgreementDetailsTab(value: string | undefined): value is AgreementDetailsTabs {
-  return value === AgreementDetailsTabs.Details || value === AgreementDetailsTabs.Activity;
+  return (
+    value === AgreementDetailsTabs.Details ||
+    value === AgreementDetailsTabs.Activity ||
+    value === AgreementDetailsTabs.Analytics
+  );
 }
 
 const CreatorAgreementDetailsContainer: FunctionComponent<
@@ -69,12 +76,10 @@ const CreatorAgreementDetailsContainer: FunctionComponent<
   const accountId = account?.id;
   const { settings, isFetched } = useSettings();
   const { enableIpPlatformConditionalOffers } = settings;
+  const { value: avatarItemLicensingEnabled } = useFlag(isAvatarItemLicensingEnabled);
   const [queryParams, setQueryParams] = useQueryParams(['tab']);
   const rawTab = queryParams.tab;
   const tabParam = Array.isArray(rawTab) ? rawTab[0] : (rawTab ?? undefined);
-  const currentTab = isCreatorAgreementDetailsTab(tabParam)
-    ? tabParam
-    : AgreementDetailsTabs.Details;
   const [isCreatorConfirmCompleteActionModalOpen, setIsCreatorConfirmCompleteActionModalOpen] =
     useState<boolean>(false);
   const [confirmationType, setConfirmationType] = useState<CreatorConfirmationType>(
@@ -266,6 +271,17 @@ const CreatorAgreementDetailsContainer: FunctionComponent<
       ? universeRequest.data
       : undefined;
   const activityLog = agreement.activityLog ?? [];
+  const isAvatarAnalyticsAvailable =
+    avatarItemLicensingEnabled &&
+    agreement.status === AgreementStatus.Active &&
+    license.licenseType === LicenseType.MarketplaceSale;
+  const currentTab =
+    isCreatorAgreementDetailsTab(tabParam) &&
+    (tabParam !== AgreementDetailsTabs.Analytics || isAvatarAnalyticsAvailable)
+      ? tabParam
+      : isAvatarAnalyticsAvailable
+        ? AgreementDetailsTabs.Analytics
+        : AgreementDetailsTabs.Details;
 
   const experienceGuidelines =
     experienceGuidelinesRequest.error || !experienceGuidelinesRequest.data
@@ -297,6 +313,9 @@ const CreatorAgreementDetailsContainer: FunctionComponent<
 
       <Flex flexDirection='column'>
         <Tabs value={currentTab} onChange={handleTabChange}>
+          {isAvatarAnalyticsAvailable && (
+            <Tab label={translate('Label.Analytics')} value={AgreementDetailsTabs.Analytics} />
+          )}
           <Tab label={translate('Label.Details')} value={AgreementDetailsTabs.Details} />
           <Tab label={translate('Label.Activity')} value={AgreementDetailsTabs.Activity} />
         </Tabs>
@@ -324,6 +343,10 @@ const CreatorAgreementDetailsContainer: FunctionComponent<
           creatorType={normalizeCreatorType(universe?.creator?.type) ?? creator?.creatorType}
           listingName={listing.name ?? undefined}
         />
+      )}
+
+      {currentTab === AgreementDetailsTabs.Analytics && isAvatarAnalyticsAvailable && (
+        <CreatorAgreementAnalyticsTab agreementId={agreementId} />
       )}
 
       <CreatorDisputeModal

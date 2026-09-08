@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect } from 'react';
 import Link from 'next/link';
-import { AgreementStatus } from '@rbx/client-content-licensing-api/v1';
+import { AgreementStatus, LicenseType } from '@rbx/client-content-licensing-api/v1';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { Typography, Tabs, Tab, Button } from '@rbx/ui';
 import { PageLoading } from '@modules/miscellaneous/components';
@@ -22,6 +22,7 @@ import AgreementActivityTab from './components/AgreementActivityTab';
 import AgreementBreadcrumbs from './components/AgreementBreadcrumbs';
 import AgreementDetailsAnalytics from './components/AgreementDetailsAnalytics';
 import AgreementDetailsTab from './components/AgreementDetailsTab';
+import AgreementEarningsOverview from './components/AgreementEarningsOverview';
 import { RevenueShareRateDisplay } from './components/IphAcceptRequestContent';
 import IphAgreementActions from './components/IphAgreementActions';
 import IphAgreementAlerts from './components/IphAgreementAlerts';
@@ -356,16 +357,19 @@ const IphAgreementDetailsContainer: React.FunctionComponent<IphAgreementDetailsC
             listingName={listing.name ?? undefined}
           />
         )}
-        {currentTab === AgreementDetailsTabs.Analytics && (
-          <AgreementDetailsAnalytics
-            agreement={agreement}
-            ipFamily={ipFamily}
-            ipListing={listing}
-            license={license}
-            universe={universe}
-            transactionsCard={transactionsCard}
-          />
-        )}
+        {currentTab === AgreementDetailsTabs.Analytics &&
+          (license.licenseType === LicenseType.MarketplaceSale ? (
+            <AgreementEarningsOverview agreementId={agreementId} audience='iph' />
+          ) : (
+            <AgreementDetailsAnalytics
+              agreement={agreement}
+              ipFamily={ipFamily}
+              ipListing={listing}
+              license={license}
+              universe={universe}
+              transactionsCard={transactionsCard}
+            />
+          ))}
       </Flex>
       {monetizationConfirmationContent}
       {conditionalChangeRequestConfirmationContent}

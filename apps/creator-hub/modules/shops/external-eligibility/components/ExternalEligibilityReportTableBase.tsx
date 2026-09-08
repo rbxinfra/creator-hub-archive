@@ -1,30 +1,44 @@
 import { memo, type ReactNode } from 'react';
 import { useTranslation } from '@rbx/intl';
-import { TableBody, TableHead, TableRow } from '@rbx/ui';
+import { TableBody, TableCell, TableHead, TableRow } from '@rbx/ui';
 import SortableTableHeader from '@modules/monetization-shared/table-sort/SortableTableHeader';
 import type { SortOrder } from '@modules/monetization-shared/table-sort/types';
 import TableBase from '@modules/monetization-shared/table-v1/TableBase';
 import type { ExternalEligibilityReportSortColumn } from '../utils/sortExternalEligibilityReportItems';
+import { ExternalEligibilityReportTableHeaderCheckbox } from './ExternalEligibilityReportTableCheckbox';
 
 type Props = {
+  disableSort: boolean;
   sortColumn?: ExternalEligibilityReportSortColumn;
   sortOrder: SortOrder;
   onSort: (column: ExternalEligibilityReportSortColumn) => void;
   children: ReactNode;
 };
 
-function ExternalEligibilityReportTableBase({ sortColumn, sortOrder, onSort, children }: Props) {
+function ExternalEligibilityReportTableBase({
+  disableSort,
+  sortColumn,
+  sortOrder,
+  onSort,
+  children,
+}: Props) {
   const { translate } = useTranslation();
 
   return (
     <TableBase>
       <TableHead>
         <TableRow>
+          <TableCell padding='checkbox' align='center' className='padding-x-xlarge padding-y-large'>
+            <ExternalEligibilityReportTableHeaderCheckbox
+              aria-label={translate('Label.AriaLabel.SelectAllProducts')}
+            />
+          </TableCell>
           <SortableTableHeader
             column='name'
             label={translate('Label.Name')}
             width='50%'
             className='min-width-[240px]'
+            disabled={disableSort}
             activeColumn={sortColumn}
             sortOrder={sortOrder}
             onSort={onSort}
@@ -33,6 +47,7 @@ function ExternalEligibilityReportTableBase({ sortColumn, sortOrder, onSort, chi
             column='id'
             label={translate('Label.ProductID')}
             className='min-width-[160px]'
+            disabled={disableSort}
             activeColumn={sortColumn}
             sortOrder={sortOrder}
             onSort={onSort}

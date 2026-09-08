@@ -1,15 +1,23 @@
 import { memo, useCallback, type ChangeEvent } from 'react';
-import { SearchInput } from '@rbx/foundation-ui';
+import { Button, SearchInput } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
+import { useSelectionStats } from '@modules/monetization-shared/table-selection/hooks';
+import type { ShopItem } from '../../types';
 
 type Props = {
   searchQuery: string;
   onSearchChange: (value: string) => void;
+  isSearchDisabled: boolean;
 };
 
-function ExternalEligibilityReportActionBar({ searchQuery, onSearchChange }: Props) {
+function ExternalEligibilityReportActionBar({
+  searchQuery,
+  onSearchChange,
+  isSearchDisabled,
+}: Props) {
   const { translate } = useTranslation();
-  const searchLabel = translate('Label.Search');
+  const { numSelected } = useSelectionStats<string, ShopItem>();
+
   const handleSearchChange = useCallback(
     (event: ChangeEvent<HTMLInputElement>) => onSearchChange(event.target.value),
     [onSearchChange],
@@ -20,13 +28,21 @@ function ExternalEligibilityReportActionBar({ searchQuery, onSearchChange }: Pro
       <div className='width-full medium:width-[305px]'>
         <SearchInput
           className='width-full'
-          aria-label={searchLabel}
-          placeholder={searchLabel}
+          aria-label={translate('Label.Search')}
+          placeholder={translate('Label.Search')}
           size='Medium'
           value={searchQuery}
+          isDisabled={isSearchDisabled}
           onChange={handleSearchChange}
         />
       </div>
+      <Button
+        className='self-start'
+        variant='Emphasis'
+        size='Medium'
+        isDisabled={numSelected === 0}>
+        {translate('Action.MarkAsFixed')}
+      </Button>
     </div>
   );
 }

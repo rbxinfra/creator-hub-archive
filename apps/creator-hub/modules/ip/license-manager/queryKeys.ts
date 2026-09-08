@@ -90,6 +90,20 @@ export const GET_REVENUE_TARGETS_BY_AGREEMENT_QUERY_KEY = (
   accountId?: string,
   agreementId?: string,
 ) => [rootAgreementsKey, 'revenueTargetsByAgreement', accountId, agreementId] as const;
+export const GET_REVENUE_TARGET_EARNINGS_BY_AGREEMENT_QUERY_KEY = (
+  accountId?: string,
+  agreementId?: string,
+  startDate?: string,
+  endDate?: string,
+) =>
+  [
+    rootAgreementsKey,
+    'revenueTargetEarningsByAgreement',
+    accountId,
+    agreementId,
+    startDate,
+    endDate,
+  ] as const;
 export const GET_AGREEMENTS_BY_LICENSE_QUERY_KEY = (accountId?: string, licenseId?: string) => [
   rootAgreementsKey,
   'agreementsByLicense',

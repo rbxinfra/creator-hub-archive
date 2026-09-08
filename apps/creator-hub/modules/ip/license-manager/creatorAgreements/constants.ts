@@ -6,6 +6,7 @@ import { LicenseManagerImpressionEvent } from '../utils/logger';
 export enum AgreementDetailsTabs {
   Details = 'Details',
   Activity = 'Activity',
+  Analytics = 'Analytics',
 }
 
 export interface EmptyStateKeys {

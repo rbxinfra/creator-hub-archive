@@ -2031,6 +2031,10 @@
   width: 32px;
   height: 32px;
 }
+.size-\[36px\] {
+  width: 36px;
+  height: 36px;
+}
 .size-\[40px\] {
   width: 40px;
   height: 40px;
@@ -4721,6 +4725,9 @@
 }
 .\[grid-template-columns\:repeat\(auto-fill\2c minmax\(min\(290px\2c 100\%\)\2c 1fr\)\)\] {
   grid-template-columns: repeat(auto-fill,minmax(min(290px, 100%),1fr));
+}
+.\[grid-template-columns\:repeat\(auto-fit\2c minmax\(min\(100\%\2c 280px\)\2c 1fr\)\)\] {
+  grid-template-columns: repeat(auto-fit,minmax(min(100%, 280px),1fr));
 }
 .\[grid-template-columns\:repeat\(auto-fit\2c minmax\(var\(--card-min-width\)\2c 1fr\)\)\] {
   grid-template-columns: repeat(auto-fit,minmax(var(--card-min-width),1fr));

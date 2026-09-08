@@ -19,20 +19,16 @@ function ExternalEligibilityWarningBanner({ universeId }: ExternalEligibilityWar
     return null;
   }
 
-  const heading = translate('Heading.ExternalEligibilityWarning');
-  const description = translate('Description.ExternalEligibilityWarning');
-  const viewReportLabel = translate('Action.ViewExternalEligibilityReport');
-
   return (
     <Alert variant='Feedback' severity='Warning' hasCloseAffordance={false}>
       <div className='flex items-start gap-x-large gap-y-medium large:gap-y-none width-full wrap large:no-wrap'>
         <div className='flex flex-col gap-xsmall grow-1 min-width-0'>
-          <strong>{heading}</strong>
-          <span>{description}</span>
+          <strong>{translate('Heading.ExternalEligibilityWarning')}</strong>
+          <span>{translate('Description.ExternalEligibilityWarning')}</span>
         </div>
         <Button asChild className='shrink-0' variant='Standard' size='Medium'>
           <NextLink href={dashboard.getExternallyHiddenDeveloperProductsUrl(universeId)}>
-            {viewReportLabel}
+            {translate('Action.ViewExternalEligibilityReport')}
           </NextLink>
         </Button>
       </div>

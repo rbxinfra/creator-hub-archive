@@ -219,12 +219,11 @@ export function createSelectionStore<K extends string | number, T>(
       emit();
     },
 
-    /** Toggles bulk selection based on the current 'mode' configuration.
+    /** Toggles bulk selection using the provided mode or the current mode configuration.
      *  Select path filters through `selectable`; deselect path removes all items in the target. */
-    toggleBulk: (isChecked: boolean) => {
+    toggleBulk: (isChecked: boolean, mode = state.data.mode) => {
       const nextMap = new Map(state.selectedMap);
-      const { mode, items, currentPage, limit } = state.data;
-
+      const { items, currentPage, limit } = state.data;
       const targetArray = mode === 'all' ? items : currentPage;
 
       if (isChecked) {
@@ -237,8 +236,11 @@ export function createSelectionStore<K extends string | number, T>(
         targetArray.forEach((item) => nextMap.delete(identifier(item)));
       }
 
-      const viewableSelectedCount = computeViewableSelectedCount(nextMap, viewableIds);
-      state = { ...state, selectedMap: nextMap, viewableSelectedCount };
+      state = {
+        ...state,
+        selectedMap: nextMap,
+        viewableSelectedCount: computeViewableSelectedCount(nextMap, viewableIds),
+      };
       emit();
     },
 

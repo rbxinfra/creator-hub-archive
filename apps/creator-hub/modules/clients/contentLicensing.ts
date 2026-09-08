@@ -25,6 +25,7 @@ import type {
   AgreementCandidateResponse,
   AgreementStatus,
   GetAgreementCountByStatusResponse,
+  ListRevenueTargetEarningsResponse,
   ListRevenueTargetsResponse,
   RequestedScanCandidatesCreateRequestedScanCandidateRequest,
   RequestedScanCandidateResponse,
@@ -667,6 +668,27 @@ export class ContentLicensingApiClient {
       pageSize: pageSize ?? DEFAULT_PAGE_SIZE,
       pageToken,
       filter,
+    });
+  }
+
+  /**
+   * Fetches revenue-target-level earnings for an agreement within a date range.
+   */
+  async listRevenueTargetEarningsByAgreement(
+    accountId: string,
+    agreementId: string,
+    startDate: string,
+    endDate: string,
+  ): Promise<ListRevenueTargetEarningsResponse> {
+    if (!agreementId || agreementId.trim().length === 0) {
+      throw new Error('Agreement ID is required');
+    }
+
+    return this.agreementsApi.agreementsListRevenueTargetEarningsByAgreement({
+      accountId,
+      agreementId: agreementId.trim(),
+      startDate,
+      endDate,
     });
   }
 

@@ -15,9 +15,6 @@ function ExternalEligibilityReportPageTitle() {
   const { launch, dialog, isCompatible } = useStudioEditPlaceLauncher();
   const { translate } = useTranslation();
 
-  const title = translate('Heading.ExternalEligibility');
-  const subtitle = translate('Description.ExternalEligibility');
-
   const handleOpenStudio = useCallback(() => {
     const placeId = gameDetails?.rootPlaceId;
     if (universeId !== undefined && placeId !== undefined && isCompatible) {
@@ -27,10 +24,14 @@ function ExternalEligibilityReportPageTitle() {
 
   return (
     <PageTitle
-      title={<h1 className='text-heading-large margin-none'>{title}</h1>}
+      title={
+        <h1 className='text-heading-large margin-none'>
+          {translate('Heading.ExternalEligibility')}
+        </h1>
+      }
       subtitle={
         <span className='text-body-medium content-default'>
-          {subtitle}{' '}
+          {translate('Description.ExternalEligibility')}{' '}
           <Link
             href={docs.getExternalEligibilityReferenceUrl()}
             target='_blank'
