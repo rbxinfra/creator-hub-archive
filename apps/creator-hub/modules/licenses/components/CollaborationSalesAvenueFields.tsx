@@ -326,7 +326,7 @@ const CollaborationSalesAvenueFields: FunctionComponent<CollaborationSalesAvenue
             fullWidth
           />
         </Grid>
-        {salesAvenues.developerProducts.map((entry) => (
+        {salesAvenues.developerProducts.toReversed().map((entry) => (
           <Grid item key={`developer-product-${entry.id}`}>
             <SalesAvenueResolvedListItem
               entry={entry}
@@ -365,7 +365,7 @@ const CollaborationSalesAvenueFields: FunctionComponent<CollaborationSalesAvenue
             fullWidth
           />
         </Grid>
-        {salesAvenues.gamePasses.map((entry) => (
+        {salesAvenues.gamePasses.toReversed().map((entry) => (
           <Grid item key={`game-pass-${entry.id}`}>
             <SalesAvenueResolvedListItem
               entry={entry}

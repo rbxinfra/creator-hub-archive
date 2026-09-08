@@ -36,7 +36,7 @@ export type CollaborationSalesAvenues = {
   gamePasses: SalesAvenueSelection[];
 };
 
-export const MAX_COLLABORATION_SALES_AVENUES = 5;
+export const MAX_COLLABORATION_SALES_AVENUES = 20;
 
 export const EMPTY_COLLABORATION_SALES_AVENUES: CollaborationSalesAvenues = {
   developerProducts: [],
