@@ -1,8 +1,9 @@
 import type { FunctionComponent } from 'react';
 import { Icon, ProgressCircle, VisuallyHidden } from '@rbx/foundation-ui';
 import { AssetThumbnailSize, ReturnPolicy, Thumbnail2d, ThumbnailTypes } from '@rbx/thumbnails';
+import { notApprovedPlaceholderIconPath } from '@modules/creations/common/constants/thumbnailConstants';
 import useCreatorPitchAttachmentLabels from '../hooks/useCreatorPitchAttachmentLabels';
-import { CreatorPitchAttachmentStatus } from '../utils/constants';
+import { CreatorPitchAttachmentErrorType, CreatorPitchAttachmentStatus } from '../utils/constants';
 import type { CreatorPitchAttachment } from '../utils/creatorPitchAttachmentTypes';
 
 // oxlint-disable-next-line no-underscore-dangle -- Swagger generated enum has underscore
@@ -41,21 +42,35 @@ const CreatorPitchAttachmentPreview: FunctionComponent<CreatorPitchAttachmentPre
   }
 
   if (attachment.status === CreatorPitchAttachmentStatus.Error) {
+    const isModerated = attachment.errorType === CreatorPitchAttachmentErrorType.Moderated;
+    let errorPreviewTestId = 'creator-pitch-attachment-error-preview';
+    if (showErrorHighlight) {
+      errorPreviewTestId = 'creator-pitch-attachment-error-highlighted';
+    } else if (isModerated) {
+      errorPreviewTestId = 'creator-pitch-attachment-moderated-preview';
+    }
+
     return (
       <div
-        className={`flex items-center justify-center width-[190px] aspect-16-9 radius-xsmall shrink-0 bg-surface-200 ${showErrorHighlight ? 'stroke-standard stroke-system-alert' : ''}`}
-        data-testid={
-          showErrorHighlight
-            ? 'creator-pitch-attachment-error-highlighted'
-            : 'creator-pitch-attachment-error-preview'
-        }>
-        <VisuallyHidden>{errorLabel}</VisuallyHidden>
-        <Icon
-          name='icon-regular-triangle-exclamation'
-          size='Medium'
-          className='content-emphasis'
-          aria-hidden
-        />
+        className={`flex items-center justify-center width-[190px] aspect-16-9 radius-xsmall shrink-0 bg-surface-200 ${showErrorHighlight ? 'stroke-standard stroke-system-alert' : ''} ${isModerated ? 'relative clip' : ''}`}
+        data-testid={errorPreviewTestId}>
+        {isModerated ? (
+          <img
+            src={notApprovedPlaceholderIconPath}
+            alt={errorLabel}
+            className='absolute inset-[0] width-full height-full [object-fit:cover] block radius-xsmall'
+          />
+        ) : (
+          <>
+            <VisuallyHidden>{errorLabel}</VisuallyHidden>
+            <Icon
+              name='icon-regular-triangle-exclamation'
+              size='Medium'
+              className='content-emphasis'
+              aria-hidden
+            />
+          </>
+        )}
       </div>
     );
   }
