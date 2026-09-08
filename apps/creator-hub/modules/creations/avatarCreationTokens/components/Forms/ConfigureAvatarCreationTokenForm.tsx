@@ -1,8 +1,8 @@
 import type { FC } from 'react';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/router';
+import { Divider } from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
-import { Divider, Grid } from '@rbx/ui';
 import { useAuthentication } from '@modules/authentication/providers';
 import itemconfigurationClient from '@modules/clients/itemconfiguration';
 import { Asset } from '@modules/miscellaneous/common';
@@ -13,9 +13,9 @@ import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { dashboard } from '@modules/miscellaneous/urls/creatorHub';
 import useGetMetadata from '@modules/react-query/itemConfiguration/itemConfigurationQueries';
 import {
-  GetPricingPolicy,
-  GetTokenDetails,
-  UpdateAvatarCreationToken,
+  useGetPricingPolicy,
+  useGetTokenDetails,
+  useUpdateAvatarCreationToken,
 } from '@modules/react-query/openCloudAvatarCreationTokens';
 import type { AvatarCreationTokenPricingPolicy } from '@modules/react-query/openCloudAvatarCreationTokens/openCloudAvatarCreationTokensRequests';
 import type { BundleType } from '../../../avatarItem/constants/avatarItemConstants';
@@ -28,8 +28,8 @@ import type {
 import { defaultPricingPolicy } from '../../constants/AvatarCreationTokenConstants';
 import {
   ConvertOcToTokenData,
+  makeGetTokenDetailsRequest,
   MakeGetPricingPolicyRequest,
-  MakeGetTokenDetailsRequest,
   MakeUpdateAvatarCreationTokenRequest,
   validateForm,
 } from '../../utils/formHelpers';
@@ -38,7 +38,6 @@ import DisplayInformationComponent from '../DisplayInformationComponent';
 import ErrorToast from '../ErrorToast';
 import PublishingDisclaimerComponent from '../PublishingDisclaimerComponent';
 import SaleInformationComponent from '../SaleInformationComponent';
-import useAvatarCreationTokenStyles from '../Styles/AvatarCreationTokenStyles.styles';
 import SubmitButtonComponent from '../SubmitButtonComponent';
 import TokenIdComponent from '../TokenIdComponent';
 
@@ -49,9 +48,6 @@ export type TConfigureAvatarCreationTokenFormProps = {
 const ConfigureAvatarCreationTokenForm: FC<
   React.PropsWithChildren<TConfigureAvatarCreationTokenFormProps>
 > = ({ tokenId }) => {
-  const {
-    classes: { inputForm },
-  } = useAvatarCreationTokenStyles();
   const router = useRouter();
   const { translate } = useTranslation();
   const { user } = useAuthentication();
@@ -74,31 +70,27 @@ const ConfigureAvatarCreationTokenForm: FC<
     window.open(dashboard.getMonetizationAvatarCreationTokensUrl(Number(id)), '_self');
   }, [id]);
 
-  const { mutateAsync: GetTokenDetailsAsync } = GetTokenDetails(
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- guarded by `router.isReady && id` upstream
-    MakeGetTokenDetailsRequest(id as string, tokenId),
+  const getTokenDetailsRequest = useMemo(
+    () => makeGetTokenDetailsRequest(typeof id === 'string' ? id : '', tokenId),
+    [id, tokenId],
   );
+  const { mutateAsync: getTokenDetailsAsync } = useGetTokenDetails(getTokenDetailsRequest);
 
-  // Form validation
-  const [formValid, setFormValid] = useState(false);
-  useEffect(() => {
-    const valid = validateForm({ displayInformation, saleInformation });
-    setFormValid(valid);
-  }, [displayInformation, saleInformation]);
+  const formValid = validateForm({ displayInformation, saleInformation });
 
-  const { mutateAsync: GetPricingPolicyAsync } = GetPricingPolicy();
+  const { mutateAsync: getPricingPolicyAsync } = useGetPricingPolicy();
   const [PricingPolicy, setPricingPolicy] =
     useState<AvatarCreationTokenPricingPolicy>(defaultPricingPolicy);
   const [failedToLoad, setFailedToLoad] = useState(false);
   useEffect(() => {
-    async function PopulateTokenData() {
+    async function populateTokenData() {
       if (router.isReady) {
         try {
-          const tokenDetails = await GetTokenDetailsAsync();
+          const tokenDetails = await getTokenDetailsAsync();
           const tokenData = ConvertOcToTokenData(tokenDetails);
           setDisplayInformation(tokenData.displayInformation);
           setSaleInformation(tokenData.saleInformation);
-          const pricingPolicies = await GetPricingPolicyAsync(
+          const pricingPolicies = await getPricingPolicyAsync(
             // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- guarded by `router.isReady && id` upstream
             MakeGetPricingPolicyRequest(id as string),
           );
@@ -131,12 +123,12 @@ const ConfigureAvatarCreationTokenForm: FC<
       }
     }
     // oxlint-disable-next-line typescript/no-floating-promises -- effects can't be async; preserve master form
-    PopulateTokenData();
-  }, [id, GetTokenDetailsAsync, router.isReady, GetPricingPolicyAsync]);
+    populateTokenData();
+  }, [id, getTokenDetailsAsync, router.isReady, getPricingPolicyAsync]);
 
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const { mutateAsync: updateAvatarCreationToken } = UpdateAvatarCreationToken();
+  const { mutateAsync: updateAvatarCreationToken } = useUpdateAvatarCreationToken();
   const onSubmit = useCallback(async () => {
     const request = MakeUpdateAvatarCreationTokenRequest(
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- guarded by `router.isReady && id` upstream
@@ -201,7 +193,10 @@ const ConfigureAvatarCreationTokenForm: FC<
   }
 
   return (
-    <Grid container item direction='column' className={inputForm} XSmall={12} XLarge={10}>
+    <div className='flex flex-col width-full xlarge:[max-width:calc(10/12*100%)]'>
+      <h1 className='text-heading-large content-emphasis margin-none margin-bottom-large'>
+        {translate('Heading.Configure')}
+      </h1>
       <DisplayInformationComponent
         value={displayInformation}
         onChange={(e) => setDisplayInformation(e)}
@@ -210,7 +205,7 @@ const ConfigureAvatarCreationTokenForm: FC<
         enabledItemTypesMetadata={enabledItemTypesMetadata}
       />
       <TokenIdComponent tokenId={tokenId} />
-      <Divider style={{ margin: '10px 0' }} />
+      <Divider className='margin-y-medium margin-x-none' />
       <SaleInformationComponent
         value={saleInformation}
         onChange={(e) => setSaleInformation(e)}
@@ -223,8 +218,8 @@ const ConfigureAvatarCreationTokenForm: FC<
         itemType={displayInformation.itemType}
         enabledItemTypesMetadata={enabledItemTypesMetadata}
       />
-      <Divider style={{ margin: '10px 0' }} />
-      <Grid container item style={{ marginTop: '30px' }}>
+      <Divider className='margin-y-medium margin-x-none' />
+      <div className='flex wrap gap-medium [margin-top:30px]'>
         <CancelButtonComponent
           clickFunction={returnToMonetizationAvatarCreationTokens}
           disabled={submitting}
@@ -235,7 +230,7 @@ const ConfigureAvatarCreationTokenForm: FC<
           disabled={!formValid}
           loading={submitting}
         />
-      </Grid>
+      </div>
       <PublishingDisclaimerComponent />
       {submitError !== null ? (
         <ErrorToast
@@ -245,11 +240,12 @@ const ConfigureAvatarCreationTokenForm: FC<
           onClose={() => setSubmitError(null)}
         />
       ) : null}
-    </Grid>
+    </div>
   );
 };
 
 export default withTranslation(ConfigureAvatarCreationTokenForm, [
   TranslationNamespace.ConfigureItem,
   TranslationNamespace.Error,
+  TranslationNamespace.Navigation,
 ]);

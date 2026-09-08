@@ -29,7 +29,7 @@ import type {
 // the dropdown render snappy.
 const LIST_TOKENS_PAGE_SIZE = 30;
 
-export function CreateAvatarCreationToken() {
+export function useCreateAvatarCreationToken() {
   return useMutation({
     mutationKey: ['createAvatarCreationToken'],
     mutationFn: async (request: CreateAvatarCreationTokenParams) => {
@@ -63,30 +63,28 @@ export function useListAvatarCreationTokens(
         });
 
         const formattedData =
-          response.avatarCreationTokens?.map(
-            (token: AvatarCreationToken): CreationData => ({
-              itemType: Item.AvatarCreationToken,
-              name: token.displayName ?? '',
-              // OpenCloud returns Robux fields as strings on the wire; coerce
-              // so downstream price math never silently concatenates strings.
-              // oxlint-disable-next-line typescript/no-unnecessary-type-conversion -- runtime payload may be a string despite typed as `number`
-              price: Number(token.dynamicPrice?.currentPriceRobux ?? 0),
-              hidePricingInfo: false,
-              assetId: getTokenIdFromPath(token.path),
-              isClickable: true,
-              assetType: token.itemType?.assetType
-                ? // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- discriminated by the assetType branch above
-                  (getEnabledItemType(token.itemType) as Asset)
-                : undefined,
-              bundleType: token.itemType?.bundleType
-                ? translateBundleDetailsToBundleInfoType(
-                    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- discriminated by the bundleType branch above
-                    getEnabledItemType(token.itemType) as BundleType,
-                  )
-                : undefined,
-              universeId: getUniverseIdFromPath(token.path),
-            }),
-          ) ?? [];
+          response.avatarCreationTokens?.map((token: AvatarCreationToken): CreationData => ({
+            itemType: Item.AvatarCreationToken,
+            name: token.displayName ?? '',
+            // OpenCloud returns Robux fields as strings on the wire; coerce
+            // so downstream price math never silently concatenates strings.
+            // oxlint-disable-next-line typescript/no-unnecessary-type-conversion -- runtime payload may be a string despite typed as `number`
+            price: Number(token.dynamicPrice?.currentPriceRobux ?? 0),
+            hidePricingInfo: false,
+            assetId: getTokenIdFromPath(token.path),
+            isClickable: true,
+            assetType: token.itemType?.assetType
+              ? // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- discriminated by the assetType branch above
+                (getEnabledItemType(token.itemType) as Asset)
+              : undefined,
+            bundleType: token.itemType?.bundleType
+              ? translateBundleDetailsToBundleInfoType(
+                  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- discriminated by the bundleType branch above
+                  getEnabledItemType(token.itemType) as BundleType,
+                )
+              : undefined,
+            universeId: getUniverseIdFromPath(token.path),
+          })) ?? [];
 
         return { items: formattedData };
       } catch (error) {
@@ -104,14 +102,14 @@ export function useListAvatarCreationTokens(
   });
 }
 
-export function GetTokenDetails(request: GetAvatarCreationTokenParams) {
+export function useGetTokenDetails(request: GetAvatarCreationTokenParams) {
   return useMutation({
     mutationKey: ['getTokenDetails'],
     mutationFn: () => getAvatarCreationToken(request),
   });
 }
 
-export function UpdateAvatarCreationToken() {
+export function useUpdateAvatarCreationToken() {
   return useMutation({
     mutationKey: ['updateAvatarCreationToken'],
     mutationFn: async (request: UpdateAvatarCreationTokenParams) => {
@@ -125,7 +123,7 @@ export function UpdateAvatarCreationToken() {
   });
 }
 
-export function GetPricingPolicy() {
+export function useGetPricingPolicy() {
   return useMutation({
     mutationKey: ['getPricingPolicy'],
     mutationFn: (request: GetPricingPolicyParams) => getPricingPolicy(request),

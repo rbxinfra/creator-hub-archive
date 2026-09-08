@@ -1,10 +1,10 @@
 import type { FC } from 'react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import Router, { useRouter } from 'next/router';
 import { uuidService } from '@rbx/core';
+import { Divider } from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
-import { Divider, Grid } from '@rbx/ui';
 import { useAuthentication } from '@modules/authentication/providers';
 import itemconfigurationClient from '@modules/clients/itemconfiguration';
 import { Asset } from '@modules/miscellaneous/common';
@@ -15,8 +15,8 @@ import { dashboard } from '@modules/miscellaneous/urls/creatorHub';
 import useAppBreadcrumbsData from '@modules/navigation/layout/hooks/useAppBreadcrumbsData';
 import useGetMetadata from '@modules/react-query/itemConfiguration/itemConfigurationQueries';
 import {
-  CreateAvatarCreationToken,
-  GetPricingPolicy,
+  useCreateAvatarCreationToken,
+  useGetPricingPolicy,
 } from '@modules/react-query/openCloudAvatarCreationTokens';
 import type { AvatarCreationTokenPricingPolicy } from '@modules/react-query/openCloudAvatarCreationTokens/openCloudAvatarCreationTokensRequests';
 import type { BundleType } from '../../../avatarItem/constants/avatarItemConstants';
@@ -38,13 +38,9 @@ import DisplayInformationComponent from '../DisplayInformationComponent';
 import ErrorToast from '../ErrorToast';
 import PublishingDisclaimerComponent from '../PublishingDisclaimerComponent';
 import SaleInformationComponent from '../SaleInformationComponent';
-import useAvatarCreationTokenStyles from '../Styles/AvatarCreationTokenStyles.styles';
 import SubmitButtonComponent from '../SubmitButtonComponent';
 
 const CreateAvatarCreationTokenForm: FC<object> = () => {
-  const {
-    classes: { inputForm },
-  } = useAvatarCreationTokenStyles();
   const router = useRouter();
   const searchParams = useSearchParams();
   const pathname = usePathname();
@@ -65,28 +61,19 @@ const CreateAvatarCreationTokenForm: FC<object> = () => {
     minimumPrice: undefined,
   });
 
-  const [formValid, setFormValid] = useState(false);
-  useEffect(() => {
-    const valid = validateForm({ displayInformation, saleInformation });
-    setFormValid(valid);
-  }, [displayInformation, saleInformation]);
+  const formValid = validateForm({ displayInformation, saleInformation });
 
   const { id } = router.query;
-  const [routerReady, setRouterReady] = useState(false);
-  useEffect(() => {
-    setRouterReady(router.isReady);
-  }, [router.isReady]);
+  const routerReady = router.isReady;
 
   const [PricingPolicyMap, setPricingPolicyMap] = useState<{
     [key: string]: AvatarCreationTokenPricingPolicy;
   }>({});
-  const { mutateAsync: GetPricingPolicyAsync } = GetPricingPolicy();
-  const [PricingPolicy, setPricingPolicy] =
-    useState<AvatarCreationTokenPricingPolicy>(defaultPricingPolicy);
+  const { mutateAsync: getPricingPolicyAsync } = useGetPricingPolicy();
   useEffect(() => {
-    async function PopulatePricingPolicyDictionary() {
+    async function populatePricingPolicyDictionary() {
       if (router.isReady) {
-        const pricingPolicies = await GetPricingPolicyAsync(
+        const pricingPolicies = await getPricingPolicyAsync(
           // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- guarded by `router.isReady` upstream
           MakeGetPricingPolicyRequest(id as string),
         );
@@ -97,15 +84,37 @@ const CreateAvatarCreationTokenForm: FC<object> = () => {
       }
     }
     // oxlint-disable-next-line typescript/no-floating-promises -- effects can't be async; preserve master form
-    PopulatePricingPolicyDictionary();
-  }, [GetPricingPolicyAsync, id, router]);
+    populatePricingPolicyDictionary();
+  }, [getPricingPolicyAsync, id, router]);
+
+  const PricingPolicy = useMemo<AvatarCreationTokenPricingPolicy>(() => {
+    let itemType = displayInformation.itemType?.toString();
+
+    if (itemType === 'TShirtAccessory') {
+      itemType = 'TshirtAccessory';
+    }
+
+    // If it's a bundle type, convert the number to the string (e.g. 1 -> 'Body')
+    // since PricingPolicy expects it as 'Body'
+    if (displayInformation.itemType && !(displayInformation.itemType in Asset)) {
+      itemType = translateBundleTypeToBundleTypeString(
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- discriminated by `!(itemType in Asset)` so it is a BundleType
+        displayInformation.itemType as BundleType,
+      );
+    }
+
+    if (itemType === undefined || PricingPolicyMap[itemType] === undefined) {
+      return defaultPricingPolicy;
+    }
+    return PricingPolicyMap[itemType];
+  }, [PricingPolicyMap, displayInformation]);
 
   // Handle form submission.
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const { user } = useAuthentication();
   const currentGroup = useAppBreadcrumbsData();
-  const { mutateAsync: createAvatarCreationTokenAsync } = CreateAvatarCreationToken();
+  const { mutateAsync: createAvatarCreationTokenAsync } = useCreateAvatarCreationToken();
   const handleSubmitButtonClick = useCallback(async () => {
     const data = { displayInformation, saleInformation };
     let curIdempotencyKey = searchParams.get(idempotencyKeyParamName);
@@ -161,29 +170,6 @@ const CreateAvatarCreationTokenForm: FC<object> = () => {
     translate,
   ]);
 
-  useEffect(() => {
-    let itemType = displayInformation.itemType?.toString();
-
-    if (itemType === 'TShirtAccessory') {
-      itemType = 'TshirtAccessory';
-    }
-
-    // If it's a bundle type, convert the number to the string (e.g. 1 -> 'Body')
-    // since PricingPolicy expects it as 'Body'
-    if (displayInformation.itemType && !(displayInformation.itemType in Asset)) {
-      itemType = translateBundleTypeToBundleTypeString(
-        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- discriminated by `!(itemType in Asset)` so it is a BundleType
-        displayInformation.itemType as BundleType,
-      );
-    }
-
-    if (itemType === undefined || PricingPolicyMap[itemType] === undefined) {
-      setPricingPolicy(defaultPricingPolicy);
-      return;
-    }
-    setPricingPolicy(PricingPolicyMap[itemType]);
-  }, [PricingPolicyMap, displayInformation]);
-
   function getCreationPrice() {
     // OpenCloud returns Robux fields as strings on the wire (the openapi-fetch
     // type says `number` but the runtime payload is string to avoid JS large-int
@@ -215,32 +201,30 @@ const CreateAvatarCreationTokenForm: FC<object> = () => {
   }
 
   return (
-    <Grid container item direction='column' className={inputForm} XSmall={12} XLarge={10}>
+    <div className='flex flex-col width-full xlarge:[max-width:calc(10/12*100%)]'>
+      <h1 className='text-heading-large content-emphasis margin-none margin-bottom-large'>
+        {translate('Heading.Create', { itemType: translate('Label.AvatarCreationToken') })}
+      </h1>
       <DisplayInformationComponent
         value={displayInformation}
         onChange={(e) => setDisplayInformation(e)}
         enabledItemTypes={enabledItemTypes}
         enabledItemTypesMetadata={enabledItemTypesMetadata}
       />
-      <Divider style={{ margin: '10px 0' }} />
+      <Divider className='margin-y-medium margin-x-none' />
       <SaleInformationComponent
         value={saleInformation}
         onChange={(e) => setSaleInformation(e)}
-        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- preserve master form; runtime coercion happens downstream
-        priceFloor={PricingPolicy.priceFloorRobux as number}
+        priceFloor={PricingPolicy.priceFloorRobux}
         itemType={displayInformation.itemType}
         enabledItemTypesMetadata={enabledItemTypesMetadata}
       />
-      <Divider style={{ margin: '10px 0' }} />
-      <div style={{ margin: '20px 0 0 0' }}>
-        <CreationAdvanceComponent
-          // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- preserve master form; runtime coercion happens downstream
-          publishingAdvance={PricingPolicy.creationCosts?.creationAdvanceRobux as number}
-          // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- preserve master form; runtime coercion happens downstream
-          creationFee={PricingPolicy.creationCosts?.creationFeeRobux as number}
-        />
-      </div>
-      <Grid container item rowGap={2} style={{ marginTop: '0' }}>
+      <Divider className='margin-y-medium margin-x-none' />
+      <CreationAdvanceComponent
+        publishingAdvance={PricingPolicy.creationCosts?.creationAdvanceRobux}
+        creationFee={PricingPolicy.creationCosts?.creationFeeRobux}
+      />
+      <div className='flex wrap gap-medium [margin-top:40px]'>
         <CancelButtonComponent
           clickFunction={returnToMonetizationAvatarCreationTokens}
           disabled={submitting}
@@ -252,7 +236,7 @@ const CreateAvatarCreationTokenForm: FC<object> = () => {
           loading={submitting}
           price={getCreationPrice()}
         />
-      </Grid>
+      </div>
       <PublishingDisclaimerComponent />
       {submitError !== null ? (
         <ErrorToast
@@ -262,8 +246,11 @@ const CreateAvatarCreationTokenForm: FC<object> = () => {
           onClose={() => setSubmitError(null)}
         />
       ) : null}
-    </Grid>
+    </div>
   );
 };
 
-export default withTranslation(CreateAvatarCreationTokenForm, [TranslationNamespace.ConfigureItem]);
+export default withTranslation(CreateAvatarCreationTokenForm, [
+  TranslationNamespace.ConfigureItem,
+  TranslationNamespace.Navigation,
+]);

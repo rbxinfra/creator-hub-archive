@@ -1,8 +1,7 @@
 import type { FC } from 'react';
 import React from 'react';
+import { Button, Icon } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
-import { Button, Grid, RobuxIcon } from '@rbx/ui';
-import useAvatarCreationTokenStyles from './Styles/AvatarCreationTokenStyles.styles';
 
 export type TSubmitButtonComponentProps = {
   clickFunction: () => void;
@@ -17,29 +16,30 @@ const SubmitButtonComponent: FC<React.PropsWithChildren<TSubmitButtonComponentPr
   loading,
   price,
 }) => {
-  const {
-    classes: { submitButton },
-  } = useAvatarCreationTokenStyles();
   const { translate } = useTranslation();
   const CreateJsx =
     price === undefined ? (
       <div />
     ) : (
-      <Grid alignItems='center' container>
+      <span className='flex items-center'>
         {translate('Action.CreateToken', { price: '' })}
-        <RobuxIcon style={{ margin: '0px 5px 0px 10px' }} />
+        <Icon
+          name='icon-filled-robux'
+          size='Small'
+          data-testid='robux-icon'
+          className='[margin:0_5px_0_10px]'
+        />
         {price.toLocaleString()}
-      </Grid>
+      </span>
     );
 
   return (
     <Button
       data-testid='save-button'
-      variant='contained'
-      size='large'
-      disabled={disabled}
-      className={submitButton}
-      loading={loading}
+      variant='Emphasis'
+      size='Large'
+      isDisabled={disabled || loading}
+      isLoading={loading}
       onClick={() => clickFunction()}>
       {price !== undefined ? CreateJsx : translate('Action.SaveChanges')}
     </Button>

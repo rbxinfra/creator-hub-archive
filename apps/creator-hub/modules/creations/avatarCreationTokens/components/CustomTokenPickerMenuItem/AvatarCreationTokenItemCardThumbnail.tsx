@@ -1,13 +1,11 @@
 import type { FC } from 'react';
 import React, { useMemo } from 'react';
 import type { Thumbnail2d } from '@rbx/thumbnails';
-import { Grid } from '@rbx/ui';
 import type { Asset } from '@modules/miscellaneous/common';
 import type { BundleType } from '../../../avatarItem/constants/avatarItemConstants';
 import type CreationData from '../../../common/interfaces/CreationData';
 import { translateBundleInfoTypeToBundleType } from '../../../unifiedFeeSystem/helper/UnifiedFeeSystemHelper';
 import { getAvatarCreationTokenIconPath } from '../../utils/getAvatarCreationTokenIconPath';
-import useAvatarCreationTokenItemCardThumbnailStyles from '../Styles/AvatarCreationTokenItemCardThumbnail.styles';
 
 type AvatarCreationTokenItemCardThumbnailProps = {
   avatarCreationTokenItem: CreationData;
@@ -16,10 +14,6 @@ type AvatarCreationTokenItemCardThumbnailProps = {
 const AvatarCreationTokenItemCardThumbnail: FC<
   React.PropsWithChildren<AvatarCreationTokenItemCardThumbnailProps>
 > = ({ avatarCreationTokenItem }) => {
-  const {
-    classes: { thumbnailContainer, imgWrapper, img },
-  } = useAvatarCreationTokenItemCardThumbnailStyles();
-
   const tokenIcon = useMemo(() => {
     // Determine the token type from the item data
     let tokenType: Asset | BundleType | undefined;
@@ -34,23 +28,16 @@ const AvatarCreationTokenItemCardThumbnail: FC<
     return getAvatarCreationTokenIconPath(tokenType);
   }, [avatarCreationTokenItem.assetType, avatarCreationTokenItem.bundleType]);
 
-  const thumbnailImageComponent = useMemo(() => {
-    return (
-      <div className={imgWrapper}>
+  return (
+    <div className='width-full relative'>
+      <div className='flex items-center justify-center clip aspect-16-9 [border-radius:12px] bg-shift-300'>
         <img
           src={tokenIcon}
           alt='Avatar Creation Token Thumbnail'
-          className={img}
-          style={{ height: '50%' }}
+          className='width-full [height:50%]'
         />
       </div>
-    );
-  }, [imgWrapper, img, tokenIcon]);
-
-  return (
-    <Grid item className={thumbnailContainer}>
-      {thumbnailImageComponent}
-    </Grid>
+    </div>
   );
 };
 

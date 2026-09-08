@@ -1,9 +1,8 @@
 import type { FunctionComponent } from 'react';
 import React, { useMemo, useState } from 'react';
-import type { PageResponse } from '@rbx/core';
 import { AccessDeniedError } from '@rbx/creator-hub-error';
+import { MenuItem, ProgressCircle } from '@rbx/foundation-ui';
 import { withTranslation, useTranslation } from '@rbx/intl';
-import { CircularProgress, Grid, MenuItem, Typography } from '@rbx/ui';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { analyticsAvatarCreationTokensNavigationItem } from '@modules/charts-generic/constants/analyticsNavigationItems';
@@ -12,7 +11,6 @@ import AvatarCreationTokensPageAvatarCreationsContent from '@modules/creations/a
 import AvatarCreationTokensPageTokenContent from '@modules/creations/avatarCreationTokens/components/AvatarCreationTokensGridComponent';
 import { BundleType } from '@modules/creations/avatarItem/constants/avatarItemConstants';
 import { useCreationsCustomSettings } from '@modules/creations/common/implementations/creationsCustomSettings';
-import type CreationData from '@modules/creations/common/interfaces/CreationData';
 import { ExperienceAnalyticsTabbedPageLayout } from '@modules/experience-analytics-shared/layout/NonConfigurationBasedExperienceAnalyticsTabbedPageLayout';
 import type { Asset } from '@modules/miscellaneous/common';
 import { EmptyGrid } from '@modules/miscellaneous/components';
@@ -39,7 +37,11 @@ const AvatarCreationTokensPageContent: FunctionComponent<React.PropsWithChildren
     if (queryListTokens.isPending) {
       return (
         <EmptyGrid>
-          <CircularProgress color='secondary' />
+          <ProgressCircle
+            variant='Indeterminate'
+            size='Medium'
+            ariaLabel={translate('Label.Loading')}
+          />
         </EmptyGrid>
       );
     }
@@ -61,9 +63,9 @@ const AvatarCreationTokensPageContent: FunctionComponent<React.PropsWithChildren
     ) {
       return (
         <EmptyGrid>
-          <Typography color='secondary' align='center'>
+          <div className='text-body-large content-muted text-align-x-center'>
             {translate('Message.UserMissingGroupPermissions')}
-          </Typography>
+          </div>
         </EmptyGrid>
       );
     }
@@ -75,16 +77,25 @@ const AvatarCreationTokensPageContent: FunctionComponent<React.PropsWithChildren
       return <AccessDeniedError />;
     }
 
-    const tokens = queryListTokens.data as PageResponse<CreationData>;
+    const tokensData = queryListTokens?.data;
+    if (tokensData == null || typeof tokensData !== 'object' || !('items' in tokensData)) {
+      return (
+        <FailureView
+          title={translate('Heading.FailedToLoadPage')}
+          message={translate('Message.FailedToLoadPage')}
+          buttonText={translate('Action.FailedToLoadPage')}
+          onReload={queryListTokens.refetch}
+        />
+      );
+    }
+    const tokens = tokensData;
 
     const tokenMenuItems = tokens.items.map((item) => (
-      <MenuItem key={item.assetId} value={item.assetId}>
-        {item.name}
-      </MenuItem>
+      <MenuItem key={String(item.assetId)} value={String(item.assetId)} title={item.name ?? ''} />
     ));
 
     return (
-      <Grid container>
+      <div className='flex flex-col gap-xxlarge'>
         <AvatarCreationTokensPageTokenContent
           tokens={tokens}
           setItemType={setItemType}
@@ -97,7 +108,7 @@ const AvatarCreationTokensPageContent: FunctionComponent<React.PropsWithChildren
           setCurrToken={setCurrToken}
           universeId={gameDetails?.id}
         />
-      </Grid>
+      </div>
     );
   }, [
     canConfigure,
@@ -139,12 +150,17 @@ const AvatarCreationTokensPageContent: FunctionComponent<React.PropsWithChildren
   if (!isFetched || isLoadingGame) {
     return (
       <EmptyGrid>
-        <CircularProgress color='secondary' />
+        <ProgressCircle
+          variant='Indeterminate'
+          size='Medium'
+          ariaLabel={translate('Label.Loading')}
+        />
       </EmptyGrid>
     );
   }
 
   return (
+    // oxlint-disable-next-line typescript/no-deprecated -- deprecated layout retained; migrating this page off it is tracked separately
     <ExperienceAnalyticsTabbedPageLayout
       title={title}
       description={undefined}

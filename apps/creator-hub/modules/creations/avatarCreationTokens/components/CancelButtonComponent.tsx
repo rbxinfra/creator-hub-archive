@@ -1,7 +1,6 @@
 import React from 'react';
+import { Button } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
-import { Button } from '@rbx/ui';
-import useAvatarCreationTokenStyles from './Styles/AvatarCreationTokenStyles.styles';
 
 function CancelButtonComponent({
   clickFunction,
@@ -12,19 +11,14 @@ function CancelButtonComponent({
   disabled: boolean;
   loading: boolean;
 }) {
-  const {
-    classes: { submitButton },
-  } = useAvatarCreationTokenStyles();
   const { translate } = useTranslation();
   return (
     <Button
-      color='secondary'
+      variant='Standard'
       data-testid='cancel-button'
-      variant='contained'
-      size='large'
-      disabled={disabled}
-      className={submitButton}
-      loading={loading}
+      size='Large'
+      isDisabled={disabled}
+      isLoading={loading}
       onClick={() => clickFunction()}>
       {translate('Action.Cancel')}
     </Button>

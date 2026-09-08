@@ -1,7 +1,7 @@
 import type { FC } from 'react';
 import React from 'react';
+import { Link } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
-import { Link, Typography } from '@rbx/ui';
 import {
   MARKETPLACE_POLICY,
   ROBLOX_COMMUNITY_STANDARDS,
@@ -12,7 +12,12 @@ const marketplacePolicyLink = {
   closing: 'policyLinkEnd',
   content: function PolicyLinkContent(chunks: React.ReactNode) {
     return (
-      <Link href={MARKETPLACE_POLICY} target='_blank'>
+      <Link
+        href={MARKETPLACE_POLICY}
+        target='_blank'
+        variant='Inline'
+        underline='always'
+        isExternal={false}>
         {chunks}
       </Link>
     );
@@ -24,7 +29,12 @@ const communityStandardsLink = {
   closing: 'standardsLinkEnd',
   content: function StandardsLinkContent(chunks: React.ReactNode) {
     return (
-      <Link href={ROBLOX_COMMUNITY_STANDARDS} target='_blank'>
+      <Link
+        href={ROBLOX_COMMUNITY_STANDARDS}
+        target='_blank'
+        variant='Inline'
+        underline='always'
+        isExternal={false}>
         {chunks}
       </Link>
     );
@@ -35,11 +45,11 @@ const PublishingDisclaimerComponent: FC = () => {
   const { translateHTML } = useTranslation();
 
   return (
-    <Typography variant='body2' style={{ color: '#CBCBCB', marginTop: '8px' }}>
+    <div className='text-body-medium content-muted margin-top-medium'>
       {translateHTML('Message.PolicyDisclaimer', [marketplacePolicyLink, communityStandardsLink], {
         lineBreak: <br />,
       })}
-    </Typography>
+    </div>
   );
 };
 

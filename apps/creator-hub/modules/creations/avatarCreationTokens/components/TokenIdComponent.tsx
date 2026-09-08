@@ -1,9 +1,9 @@
 import type { FC } from 'react';
 import React, { useCallback } from 'react';
+import { IconButton, TextInput } from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
-import { Button, InputAdornment, TextField, Typography, useSnackbar } from '@rbx/ui';
-import { toastDurationTime } from '@modules/miscellaneous/common';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import { toast } from '@modules/monetization-shared/snackbar/actions';
 
 export type TTokenIdComponentProps = {
   tokenId: string;
@@ -12,48 +12,32 @@ export type TTokenIdComponentProps = {
 const TokenIdComponent: FC<React.PropsWithChildren<TTokenIdComponentProps>> = ({ tokenId }) => {
   const { translate } = useTranslation();
 
-  const { enqueue, close: closeSnackbar } = useSnackbar();
-  const showBottomMsg = useCallback(
-    (msg: string) => {
-      enqueue({
-        message: <span data-testid='success-message'>{msg}</span>,
-        anchorOrigin: { vertical: 'bottom', horizontal: 'center' },
-        autoHideDuration: toastDurationTime,
-        autoHide: true,
-        onClose: closeSnackbar,
-      });
-    },
-    [enqueue, closeSnackbar],
-  );
+  const handleCopy = useCallback(() => {
+    void navigator.clipboard.writeText(tokenId);
+    toast({
+      title: translate('Message.CopySuccess', { item: translate('Label.TokenId') }),
+      icon: 'icon-regular-circle-check',
+    });
+  }, [tokenId, translate]);
 
   return (
-    <div>
-      <Typography variant='h6'>{translate('Label.TokenId')}</Typography>
-      <br />
-      <TextField
-        style={{ marginTop: '20px' }}
-        fullWidth
-        id='tokenId'
-        label=''
-        disabled
-        value={tokenId}
-        InputProps={{
-          endAdornment: (
-            <InputAdornment position='end'>
-              <Button
-                color='secondary'
-                variant='contained'
-                onClick={() => {
-                  navigator.clipboard.writeText(tokenId);
-                  showBottomMsg(
-                    translate('Message.CopySuccess', { item: translate('Label.TokenId') }),
-                  );
-                }}>
-                {translate('Action.CopyItem', { item: '' })}
-              </Button>
-            </InputAdornment>
-          ),
-        }}
+    <div className='margin-top-small flex items-end gap-small'>
+      <div className='grow'>
+        <TextInput
+          id='tokenId'
+          label={translate('Label.TokenId')}
+          isDisabled
+          value={tokenId}
+          size='Large'
+          className='width-full'
+        />
+      </div>
+      <IconButton
+        icon='icon-regular-two-stacked-squares'
+        ariaLabel={translate('Action.CopyItem', { item: '' })}
+        variant='Utility'
+        size='Large'
+        onClick={handleCopy}
       />
     </div>
   );

@@ -1,15 +1,17 @@
 import type { FC } from 'react';
 import React from 'react';
+import { Dropdown, Menu, MenuItem, TextArea, TextInput } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
-import { Grid, MenuItem, Select, TextField } from '@rbx/ui';
-import type { Asset } from '@modules/miscellaneous/common';
+import { Asset } from '@modules/miscellaneous/common';
 import type { BundleType } from '../../avatarItem/constants/avatarItemConstants';
 import type {
   TAvatarCreationTokenDisplayInformation,
   TItemTypeMetadata,
 } from '../constants/AvatarCreationTokenConstants';
 import { descriptionMaxLength, nameMaxLength } from '../utils/formHelpers';
-import useAvatarCreationTokenStyles from './Styles/AvatarCreationTokenStyles.styles';
+
+const assetTypeValues: string[] = Object.values(Asset);
+const isAsset = (value: string): value is Asset => assetTypeValues.includes(value);
 
 export type TDisplayInformationComponentProps = {
   onChange: (inputs: TAvatarCreationTokenDisplayInformation) => void;
@@ -28,10 +30,6 @@ const DisplayInformationComponent: FC<
   enabledItemTypes,
   enabledItemTypesMetadata,
 }) => {
-  const {
-    classes: { inputForm },
-  } = useAvatarCreationTokenStyles();
-
   const { name, description, itemType } = value;
 
   const handleValueChange = (newValues: TAvatarCreationTokenDisplayInformation) => {
@@ -50,60 +48,58 @@ const DisplayInformationComponent: FC<
     handleValueChange({ ...value, description: newDescription });
   };
 
-  const handleEnabledItemTypeChange = (e: React.ChangeEvent<{ value: string }>) => {
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Select options are sourced from enabledItemTypes; MUI emits an untyped value.
-    const newItemType = e.target.value as Asset | BundleType;
+  const handleEnabledItemTypeChange = (selectedType: string) => {
+    const newItemType = isAsset(selectedType) ? selectedType : Number(selectedType);
     handleValueChange({ ...value, itemType: newItemType });
   };
 
   const { translate } = useTranslation();
 
   return (
-    <Grid container item direction='column' XSmall={12} XLarge={6} className={inputForm}>
-      <Grid item XSmall={12}>
-        <TextField
-          value={name}
-          fullWidth
-          required
-          id='name'
-          label={translate('Label.Name')}
-          FormHelperTextProps={{ 'aria-live': 'polite' }}
-          helperText={`${name.length}/${nameMaxLength}`}
-          error={name.length > nameMaxLength}
-          onChange={handleNameChange}
-        />
-      </Grid>
-      <Grid item XSmall={12}>
-        <TextField
-          value={description}
-          fullWidth
-          required
-          multiline
-          minRows={6}
-          id='description'
-          label={translate('Label.Description')}
-          FormHelperTextProps={{ 'aria-live': 'polite' }}
-          helperText={`${description.length}/${descriptionMaxLength}`}
-          error={description.length > descriptionMaxLength}
-          onChange={handleDescriptionChange}
-        />
-      </Grid>
-      <Grid item XSmall={12}>
-        <Select
-          fullWidth
-          label={translate('Label.ItemType')}
-          onChange={handleEnabledItemTypeChange}
-          required
-          value={itemType ?? ''}
-          disabled={isItemTypeDisabled}>
+    <div className='flex flex-col gap-xxlarge width-full'>
+      <TextInput
+        value={name}
+        isRequired
+        id='name'
+        label={translate('Label.Name')}
+        helperText={`${name.length}/${nameMaxLength}`}
+        hasError={name.length > nameMaxLength}
+        onChange={handleNameChange}
+        className='width-full'
+        size='Large'
+      />
+      <TextArea
+        value={description}
+        required
+        rows={6}
+        id='description'
+        label={translate('Label.Description')}
+        helperText={`${description.length}/${descriptionMaxLength}`}
+        hasError={description.length > descriptionMaxLength}
+        onChange={handleDescriptionChange}
+        className='width-full'
+        textareaClassName='[resize:none]'
+        size='Large'
+      />
+      <Dropdown
+        label={translate('Label.ItemType')}
+        placeholder={translate('Label.ItemType')}
+        size='Large'
+        className='width-full'
+        value={itemType != null ? String(itemType) : undefined}
+        isDisabled={isItemTypeDisabled}
+        onValueChange={handleEnabledItemTypeChange}>
+        <Menu>
           {Array.from(enabledItemTypes).map((key) => (
-            <MenuItem key={key} value={key}>
-              {translate(enabledItemTypesMetadata[key].displayName)}
-            </MenuItem>
+            <MenuItem
+              key={String(key)}
+              value={String(key)}
+              title={translate(enabledItemTypesMetadata[key].displayName)}
+            />
           ))}
-        </Select>
-      </Grid>
-    </Grid>
+        </Menu>
+      </Dropdown>
+    </div>
   );
 };
 

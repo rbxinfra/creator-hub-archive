@@ -83,7 +83,7 @@ const OC_TO_BUNDLE: Partial<Record<BundleTypeEnum, BundleType>> = Object.fromEnt
   // `BundleType` is a numeric enum, so `Object.entries` stringifies the key —
   // coerce back to a number so `OC_TO_BUNDLE['BODY']` returns `BundleType.Body`
   // (`1`) and not the string `'1'`.
-  Object.entries(BUNDLE_TO_OC).map(([bundle, oc]) => [oc, Number(bundle) as BundleType]),
+  Object.entries(BUNDLE_TO_OC).map(([bundle, oc]) => [oc, Number(bundle)]),
 );
 
 function isBundleType(itemType: Asset | BundleType): itemType is BundleType {
@@ -172,7 +172,7 @@ export function ConvertOcToTokenData(token: AvatarCreationToken): TAvatarCreatio
   };
 }
 
-export function MakeGetTokenDetailsRequest(
+export function makeGetTokenDetailsRequest(
   universeId: string,
   tokenId: string,
 ): GetAvatarCreationTokenParams {

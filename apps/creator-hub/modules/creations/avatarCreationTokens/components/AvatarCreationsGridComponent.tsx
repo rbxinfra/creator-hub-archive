@@ -1,10 +1,9 @@
-import type { FunctionComponent, ReactNode } from 'react';
+import type { FunctionComponent } from 'react';
 import React, { useMemo, useCallback } from 'react';
 import type { PageResponse } from '@rbx/core';
 import { SortOrder } from '@rbx/core';
+import { Dropdown, Menu } from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
-import { Grid, Typography, Select, makeStyles } from '@rbx/ui';
-import useAnalyticsPageControlBarStyles from '@modules/experience-analytics-shared/layout/ExperienceAnalyticsPageControlBar/ExperienceAnalyticsPageControlBar.styles';
 import { Item } from '@modules/miscellaneous/common';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import ItemCardContainer from '../../common/containers/ItemCardContainer';
@@ -20,11 +19,9 @@ export interface AvatarCreationsGridComponentProps {
   universeId: number | undefined;
 }
 
-const useStyles = makeStyles()(() => ({
-  dropdown: {
-    marginTop: 10,
-  },
-}));
+function getKey(item: CreationData) {
+  return item.itemType === Item.Bundle ? `Bundle:${item.bundleId}` : `Asset:${item.assetId}`;
+}
 
 const AvatarCreationsGridComponent: FunctionComponent<AvatarCreationsGridComponentProps> = ({
   currToken,
@@ -33,92 +30,51 @@ const AvatarCreationsGridComponent: FunctionComponent<AvatarCreationsGridCompone
   universeId,
 }) => {
   const { translate } = useTranslation();
-  const {
-    classes: { dropdown },
-  } = useStyles();
-
-  const {
-    classes: { controlBarSelector },
-  } = useAnalyticsPageControlBarStyles();
   const sortOrder = SortOrder.Desc;
 
-  const pagingParameters = useMemo(() => {
-    if (universeId === undefined) {
-      return {};
-    }
-    return { itemType: Item.Bundle, universeId, sortOrder };
-  }, [sortOrder, universeId]);
+  const pagingParameters = useMemo<AssociatedItemsGridPagingParameters>(
+    // universeId is not used by getAvatarCreations (it pages by token + cursor); it only needs to
+    // satisfy the AssociatedItemsGridPagingParameters shape ItemGridContainer is generic over.
+    () => ({ itemType: Item.Bundle, universeId: universeId ?? 0, sortOrder }),
+    [sortOrder, universeId],
+  );
 
   const loadAvatarCreations = useCallback(
-    async (
-      parameters: AssociatedItemsGridPagingParameters | object,
-    ): Promise<PageResponse<CreationData>> => {
-      return getAvatarCreations(currToken, parameters as AssociatedItemsGridPagingParameters);
-    },
+    (parameters: AssociatedItemsGridPagingParameters): Promise<PageResponse<CreationData>> =>
+      getAvatarCreations(currToken, parameters),
     [currToken],
   );
 
-  const onChangeToken = useCallback(
+  const onTokenChange = useCallback(
     (newToken: string) => {
       setCurrToken(newToken);
     },
     [setCurrToken],
   );
 
-  const onTokenChange = useCallback(
-    (event: React.ChangeEvent<{ value: string }>) => {
-      const newToken = event.target.value;
-      onChangeToken(newToken);
-    },
-    [onChangeToken],
-  );
-
-  const getTextFieldValueForToken = useCallback(
-    (tokenId: unknown): ReactNode => {
-      const tokenIdToNameMap = new Map<string, string>();
-      tokenMenuItems.forEach((item) => {
-        tokenIdToNameMap.set(item.key as string, item.props.children as string);
-      });
-      return tokenIdToNameMap.get(tokenId as string) ?? '';
-    },
-    [tokenMenuItems],
-  );
-
-  function getKey(item: CreationData) {
-    return item.itemType === Item.Bundle ? `Bundle:${item.bundleId}` : `Asset:${item.assetId}`;
-  }
-
   const selectTokenDropdown = useMemo(() => {
     return (
-      <Select
-        SelectProps={{
-          renderValue: getTextFieldValueForToken,
-        }}
-        label={translate('Label.SelectToken')}
-        variant='outlined'
-        className={controlBarSelector}
-        data-testid='tokenSelector'
-        value={currToken}
-        onChange={onTokenChange}>
-        {tokenMenuItems}
-      </Select>
+      <div data-testid='tokenSelector'>
+        <Dropdown
+          label={translate('Label.SelectToken')}
+          placeholder={translate('Label.SelectToken')}
+          size='Large'
+          className='width-[220px]'
+          value={currToken}
+          onValueChange={onTokenChange}>
+          <Menu>{tokenMenuItems}</Menu>
+        </Dropdown>
+      </div>
     );
-  }, [
-    controlBarSelector,
-    currToken,
-    getTextFieldValueForToken,
-    onTokenChange,
-    tokenMenuItems,
-    translate,
-  ]);
+  }, [currToken, onTokenChange, tokenMenuItems, translate]);
 
   const avatarCreationsHeaderAndTokenDropdown = useMemo(() => {
     return (
-      <Grid container direction='column'>
-        <Typography variant='h4'>{translate('Label.AvatarCreations')}</Typography>
+      <div className='flex flex-col'>
+        <div className='text-heading-medium'>{translate('Label.AvatarCreations')}</div>
         <br />
         {selectTokenDropdown}
-      </Grid>
+      </div>
     );
   }, [selectTokenDropdown, translate]);
 
@@ -132,16 +88,16 @@ const AvatarCreationsGridComponent: FunctionComponent<AvatarCreationsGridCompone
 
   if (!currToken) {
     return (
-      <Grid container direction='column' spacing={2} classes={{ root: dropdown }}>
-        <Grid item>{avatarCreationsHeaderAndTokenDropdown}</Grid>
-      </Grid>
+      <div className='flex flex-col width-full gap-large margin-top-[10px]'>
+        <div>{avatarCreationsHeaderAndTokenDropdown}</div>
+      </div>
     );
   }
 
   return (
-    <Grid container direction='column' spacing={2} classes={{ root: dropdown }}>
-      <Grid item>{avatarCreationsHeaderAndTokenDropdown}</Grid>
-      <Grid item>
+    <div className='flex flex-col width-full gap-large margin-top-[10px]'>
+      <div>{avatarCreationsHeaderAndTokenDropdown}</div>
+      <div>
         <ItemGridContainer
           pagingParameters={pagingParameters}
           loadItems={loadAvatarCreations}
@@ -152,8 +108,8 @@ const AvatarCreationsGridComponent: FunctionComponent<AvatarCreationsGridCompone
           onLoad={undefined}
           useWideIcons={false}
         />
-      </Grid>
-    </Grid>
+      </div>
+    </div>
   );
 };
 
