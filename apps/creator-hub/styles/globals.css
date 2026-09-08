@@ -2027,6 +2027,10 @@
   width: 110px;
   height: 110px;
 }
+.size-\[12px\] {
+  width: 12px;
+  height: 12px;
+}
 .size-\[1em\] {
   width: 1em;
   height: 1em;
@@ -3134,6 +3138,9 @@
 }
 .padding-\[24px\] {
   padding: 24px;
+}
+.padding-\[30px\] {
+  padding: 30px;
 }
 .padding-\[32px\] {
   padding: 32px;
@@ -4513,6 +4520,9 @@
 .\[border-radius\:12px\] {
   border-radius: 12px;
 }
+.\[border-radius\:4px\] {
+  border-radius: 4px;
+}
 .\[border-radius\:5px\] {
   border-radius: 5px;
 }
@@ -4775,6 +4785,9 @@
 }
 .\[height\:50\%\] {
   height: 50%;
+}
+.\[height\:6px\] {
+  height: 6px;
 }
 .\[height\:80px\] {
   height: 80px;

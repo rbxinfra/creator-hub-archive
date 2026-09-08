@@ -1,110 +1,57 @@
-import React from 'react';
 import { useTranslation } from '@rbx/intl';
-import { Grid, LinearProgress, useTheme } from '@rbx/ui';
-import { useSaleLocationAndRevenueStyles } from '../helper/StyleHooks';
 
 interface SplitBarProps {
   percentages: number[];
   names: string[];
 }
 
+// Map each segment to a fixed Foundation fill by its translation key so colors stay stable
+// regardless of order (e.g. when the green IP Holder Share segment is prepended for licensed
+// items). Falls back to position-based colors for any other segment.
+const BG_CLASS_BY_NAME_KEY: Record<string, string> = {
+  'Label.IPHolderShare': 'bg-system-success',
+  'Label.YourShare': 'bg-action-emphasis',
+  'Label.Experiences': 'bg-system-neutral',
+  'Label.Roblox': 'bg-shift-300',
+};
+
+const FALLBACK_BG_CLASSES = [
+  'bg-action-emphasis',
+  'bg-system-neutral',
+  'bg-system-contrast',
+  'bg-system-warning',
+];
+
+function getBgClass(index: number, nameLabel: string): string {
+  return BG_CLASS_BY_NAME_KEY[nameLabel] ?? FALLBACK_BG_CLASSES[index] ?? 'bg-system-neutral';
+}
+
 function SplitBar(props: SplitBarProps) {
   const { percentages, names } = props;
-  const { classes } = useSaleLocationAndRevenueStyles();
-  const theme = useTheme();
   const { translate } = useTranslation();
 
-  interface progressBarStyle {
-    color: 'primary' | 'secondary';
-    colorCode: string;
-  }
-
-  const linearProgressStyles: progressBarStyle[] = [
-    {
-      color: 'primary',
-      colorCode: theme.palette.actionV2.primaryBrand.fill,
-    },
-    {
-      color: 'secondary',
-      colorCode: theme.palette.content.muted,
-    },
-    {
-      color: 'secondary',
-      colorCode: theme.palette.states.focus,
-    },
-    {
-      color: 'primary',
-      colorCode: theme.palette.states.disabledBackground,
-    },
-  ];
-
-  // Map each revenue-share segment to a fixed color by its translation key so the
-  // colors stay stable regardless of segment order — e.g. when the green IP Holder
-  // Share segment is prepended for licensed items. Falls back to position-based
-  // styling for any other segments.
-  const styleByNameKey: Record<string, progressBarStyle> = {
-    'Label.IPHolderShare': {
-      color: 'primary',
-      // oxlint-disable-next-line typescript/no-deprecated -- no non-deprecated green token in the palette yet; IP Holder Share segment is intentionally green
-      colorCode: theme.palette.success.main,
-    },
-    'Label.YourShare': {
-      color: 'primary',
-      colorCode: theme.palette.actionV2.primaryBrand.fill,
-    },
-    'Label.Experiences': {
-      color: 'secondary',
-      colorCode: theme.palette.content.muted,
-    },
-    'Label.Roblox': {
-      color: 'secondary',
-      colorCode: theme.palette.states.focus,
-    },
-  };
-
-  function getStyle(index: number, nameLabel: string) {
-    return styleByNameKey[nameLabel] ?? linearProgressStyles[index];
-  }
-
   return (
-    <div className={classes.splitBarContainer}>
-      <Grid container className={classes.gridContainer} direction='row' spacing={1}>
+    <div className='width-full radius-medium stroke-standard stroke-muted padding-[30px]'>
+      <div className='flex flex-row gap-small width-full [height:6px] [border-radius:4px] clip'>
         {percentages.map((percentage, index) => (
-          <Grid
-            item
+          <div
             key={`${names[index]}-${percentage}`}
+            className={getBgClass(index, names[index])}
             style={{ width: `${percentage}%` }}
-            className={classes.percentageItem}>
-            <LinearProgress
-              className={`${classes.percentageLinearProgress} ${index === 0 ? classes.leftPercentageBar : null} ${index === percentages.length - 1 ? classes.rightPercentageBar : null}`}
-              style={{ backgroundColor: getStyle(index, names[index]).colorCode }}
-              title={`${names[index]} (${percentages[index]}%)`}
-              variant='determinate'
-              color={getStyle(index, names[index]).color}
-              value={-20} // at 0 sometimes a pixel is shown, setting to -20 is safer (translateX(-120%)).
-            />
-          </Grid>
+            title={`${translate(names[index])} (${percentages[index]}%)`}
+          />
         ))}
-      </Grid>
-      <br />
-      <Grid
-        container
-        className={classes.legendContainer}
-        direction='row'
-        justifyContent='flex-end'
-        spacing={1}>
+      </div>
+      <div className='flex flex-row [flex-wrap:wrap] justify-end gap-medium width-full margin-top-[16px]'>
         {names.map((name, index) => (
-          <Grid item key={name} className={classes.legendItem}>
+          <div key={name} className='flex items-center gap-xsmall'>
             <div
-              className={classes.colorIndicator}
-              style={{
-                backgroundColor: getStyle(index, name).colorCode,
-              }}
+              className={`${getBgClass(index, name)} size-[12px] shrink-0 [border-radius:4px]`}
             />
-            <span>{`${translate(name)} (${percentages[index]}%)`}</span>
-          </Grid>
+            <span className='text-body-medium'>{`${translate(name)} (${percentages[index]}%)`}</span>
+          </div>
         ))}
-      </Grid>
+      </div>
     </div>
   );
 }

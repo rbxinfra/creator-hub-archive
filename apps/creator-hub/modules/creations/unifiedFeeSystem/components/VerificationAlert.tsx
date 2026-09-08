@@ -1,7 +1,7 @@
 import type { FunctionComponent, ReactNode } from 'react';
 import React, { useState } from 'react';
+import { Alert } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
-import { Alert, AlertTitle, Button, makeStyles } from '@rbx/ui';
 import useVerificationMetadata from '../../verification/hooks/useVerificationMetadata';
 import {
   hasPremiumSubscription,
@@ -17,44 +17,44 @@ export interface GenericVerificationAlertProps {
   allowCloseDialog: boolean;
 }
 
-const useVerificationStyles = makeStyles()(() => ({
-  alertStyle: {
-    width: '100%',
-  },
-}));
+const SEVERITY_MAP = {
+  info: 'Info',
+  warning: 'Warning',
+  error: 'Error',
+} as const;
 
 const GenericVerificationAlert: FunctionComponent<
   React.PropsWithChildren<GenericVerificationAlertProps>
 > = ({ alertTitle, alertDescription, severity, externalLink, linkLabel, allowCloseDialog }) => {
-  const {
-    classes: { alertStyle },
-  } = useVerificationStyles();
+  const { translate } = useTranslation();
   const [showAlert, setShowAlert] = useState<boolean>(true);
 
-  if (showAlert) {
-    return (
-      <Alert
-        severity={severity}
-        onClose={undefined}
-        className={alertStyle}
-        action={
-          <>
-            <Button color='inherit' size='small' href={externalLink}>
-              {linkLabel}
-            </Button>
-            {allowCloseDialog && (
-              <Button size='small' onClick={() => setShowAlert(false)}>
-                x
-              </Button>
-            )}
-          </>
-        }>
-        <AlertTitle>{alertTitle}</AlertTitle>
-        {alertDescription}
-      </Alert>
-    );
+  if (!showAlert) {
+    return null;
   }
-  return null;
+
+  const closeProps = allowCloseDialog
+    ? {
+        hasCloseAffordance: true as const,
+        closeLabel: translate('Action.Close'),
+        onDismiss: () => setShowAlert(false),
+      }
+    : { hasCloseAffordance: false as const };
+
+  return (
+    <Alert
+      variant='Feedback'
+      severity={SEVERITY_MAP[severity]}
+      className='width-full'
+      primaryActionLabel={linkLabel}
+      primaryActionHref={externalLink}
+      {...closeProps}>
+      <div className='flex flex-col gap-xxsmall'>
+        <span className='text-body-medium content-emphasis'>{alertTitle}</span>
+        {alertDescription != null && <span className='text-body-small'>{alertDescription}</span>}
+      </div>
+    </Alert>
+  );
 };
 
 function VerificationAlert() {
@@ -71,7 +71,7 @@ function VerificationAlert() {
   }
 
   return (
-    <div style={{ marginBottom: '32px' }}>
+    <div className='margin-bottom-[32px]'>
       <div>
         {!hasPremium && !isIdVerified ? (
           <GenericVerificationAlert
