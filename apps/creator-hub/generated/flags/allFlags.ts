@@ -553,6 +553,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: creatorAnalyticsFlags.isExperimentSegmentationEnabled,
+      metadata: {
+        namespace: 'creator-analytics',
+        name: 'isExperimentSegmentationEnabled',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
       flag: creatorBusinessFlags.isRevenueShareAgreementsEnabled,
       metadata: {
         namespace: 'creator-business',

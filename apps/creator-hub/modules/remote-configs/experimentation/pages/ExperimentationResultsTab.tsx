@@ -5,13 +5,17 @@ import { RAQIV2Dimension, RAQIV2MetricGranularity } from '@rbx/creator-hub-analy
 import { useFlag } from '@rbx/flags';
 import { useTranslation } from '@rbx/intl';
 import { CircularProgress, Grid } from '@rbx/ui';
-import { isEhdResultsEnabled as isEhdResultsEnabledFlag } from '@generated/flags/creatorAnalytics';
+import {
+  isEhdResultsEnabled as isEhdResultsEnabledFlag,
+  isExperimentSegmentationEnabled as isExperimentSegmentationEnabledFlag,
+} from '@generated/flags/creatorAnalytics';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { isNonEmptyArray } from '@modules/charts-generic/types/NonEmptyArray';
 import { useRAQIV2Client } from '@modules/experience-analytics-shared/context/RAQIV2ClientProvider';
 import { useUniverseResource } from '@modules/experience-analytics-shared/hooks/useChartResourceProvider';
 import useMappedApiRequest from '@modules/experience-analytics-shared/hooks/useMappedApiRequest';
+import useRAQIV2TranslationDependencies from '@modules/experience-analytics-shared/hooks/useRAQIV2TranslationDependencies';
 import makeRAQIV2Request from '@modules/experience-analytics-shared/utils/makeRAQIV2Request';
 import { EmptyGrid } from '@modules/miscellaneous/components';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
@@ -25,13 +29,19 @@ import type {
   ValidExperimentVariantBase,
   ValidExperimentVariantsResults,
 } from '../../api/validExperimentationTypes';
+import TargetingCriteriaChips from '../../components/TargetingCriteriaChips';
 import {
   hasExperimentStarted,
   isExperimentHarmDetected,
   isExperimentRunningAndDurationMet,
   isExperimentStoppable,
 } from '../../utils/experimentProperties';
+import {
+  apiRpnTokensToRpnRuleTokens,
+  hasTargetingCriteriaTokens,
+} from '../../utils/experimentTargetingTransforms';
 import getExperimentTimeSpec from '../../utils/experimentTimeSpec';
+import { getRpnTokenChipSegments } from '../../utils/getRpnTokenChipSegments';
 import EarlyHarmBanner from '../components/EarlyHarmBanner';
 import EmptyExperimentResultsCard from '../components/EmptyExperimentResultsCard';
 import ExperimentMetricsResultChart from '../components/ExperimentMetricsResultChart';
@@ -90,11 +100,19 @@ type ExperimentationResultsTabProps = {
 
 const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({ experimentId }) => {
   const { translate } = useTranslationWrapper(useTranslation());
+  const translationDependencies = useRAQIV2TranslationDependencies();
   const { client: raqiClient } = useRAQIV2Client(false);
   const resource = useUniverseResource();
   const { ready: isEhdResultsFlagReady, value: isEhdResultsFlagValue } =
     useFlag(isEhdResultsEnabledFlag);
   const isEhdResultsEnabled = isEhdResultsFlagReady && (isEhdResultsFlagValue ?? false);
+  const {
+    ready: isExperimentationSegmentationEnabledFlagReady,
+    value: isExperimentationSegmentationEnabledFlagValue,
+  } = useFlag(isExperimentSegmentationEnabledFlag);
+  const isExperimentSegmentationEnabled =
+    isExperimentationSegmentationEnabledFlagReady &&
+    (isExperimentationSegmentationEnabledFlagValue ?? false);
   const { experiment, isDataLoading: isExperimentLoading } = useExperiment({
     experimentId,
   });
@@ -324,6 +342,20 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({ experim
     isHarmDetected,
   ]);
 
+  const targetingSegments = useMemo(() => {
+    if (!isExperimentSegmentationEnabled) {
+      return null;
+    }
+
+    const targetingCriteria = experiment?.targetingCriteria;
+    if (!targetingCriteria || !hasTargetingCriteriaTokens(targetingCriteria)) {
+      return null;
+    }
+
+    const tokens = apiRpnTokensToRpnRuleTokens(targetingCriteria.rule?.tokens ?? []);
+    return getRpnTokenChipSegments(tokens, translationDependencies);
+  }, [experiment, translationDependencies, isExperimentSegmentationEnabled]);
+
   if (isExperimentLoading || isLoadingExperimentVariantsResults || isSRMLoading) {
     return (
       <EmptyGrid>
@@ -343,6 +375,23 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({ experim
   return (
     <Grid container item XSmall={12} gap='40px'>
       {banner}
+      {isExperimentSegmentationEnabled && (
+        <div className='flex flex-col gap-small width-full'>
+          {targetingSegments && (
+            <>
+              <div className='text-heading-small'>
+                {translate(
+                  translationKey(
+                    'Label.Targeting',
+                    TranslationNamespace.UniverseConfigAndExperimentation,
+                  ),
+                )}
+              </div>
+              <TargetingCriteriaChips segments={targetingSegments} />
+            </>
+          )}
+        </div>
+      )}
       <ExperimentMetricsResultTable
         orderedExperimentVariants={orderedVariants}
         state={goalMetricState}

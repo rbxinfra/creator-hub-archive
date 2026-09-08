@@ -7,20 +7,10 @@ import {
   RobloxItemConfigurationApiAssetDetailsAssetTypeEnum,
   RobloxItemConfigurationApiBundleDetailsBundleTypeEnum,
 } from '@rbx/client-itemconfiguration/v1';
-import { Toggle } from '@rbx/foundation-ui';
+import { Icon, TextArea, TextInput, Toggle } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import { ThumbnailTypes, ReturnPolicy } from '@rbx/thumbnails';
-import {
-  TextField,
-  FormControlLabel,
-  Typography,
-  Grid,
-  Chip,
-  Tooltip,
-  InfoOutlinedIcon,
-  makeStyles,
-  useTheme,
-} from '@rbx/ui';
+import { Chip, Tooltip, useTheme } from '@rbx/ui';
 import {
   itemTypeToThumbnailType,
   itemTypeToReturnPolicyType,
@@ -30,7 +20,6 @@ import {
 import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import ItemThumbnail from '../../common/components/ItemThumbnail';
 import ScheduleReleaseToggle from '../../itemConfiguration/components/ScheduleReleaseToggle';
-import { useItemConfigureFormStyles } from '../helper/StyleHooks';
 import { mapAssetTypeToString, mapBundleTypeToString } from '../helper/UnifiedFeeSystemConstants';
 import { getItemTypeChipIconSrc, getTaxonomyDisplayName } from '../helper/UnifiedFeeSystemHelper';
 import CoreContentGatedBanner from './CoreContentGatedBanner';
@@ -58,19 +47,7 @@ interface ItemDetailsProps {
   isHd?: boolean;
 }
 
-const useStyles = makeStyles()(() => ({
-  iecInfoIcon: {
-    marginLeft: 5,
-  },
-  chipItemTypeIconImg: {
-    padding: '5px',
-  },
-}));
-
 function ItemDetails(props: ItemDetailsProps) {
-  const {
-    classes: { itemCardImg, moderatedCardImg },
-  } = useItemConfigureFormStyles();
   const { translate } = useTranslation();
   const {
     cannotBeSold,
@@ -111,64 +88,47 @@ function ItemDetails(props: ItemDetailsProps) {
     ? assetTypeToItemType[Asset.Hat]
     : assetTypeToItemType[assetType];
   const isGroup = itemDetails && itemDetails?.item?.creator?.group !== undefined;
-  const {
-    classes: { iecInfoIcon, chipItemTypeIconImg },
-  } = useStyles();
 
   const onSaleToggle = useCallback(() => {
     if (cannotBeSold) {
       return (
-        <Grid item XSmall={2}>
-          <Grid container>
-            <Typography variant='body2' color='secondary'>
-              {translate('Label.CannotBeSold')}
-            </Typography>
-            <InfoOutlinedIcon classes={{ root: iecInfoIcon }} />
-          </Grid>
-        </Grid>
+        <div className='flex items-center'>
+          <span className='text-body-medium content-muted'>{translate('Label.CannotBeSold')}</span>
+          <Icon name='icon-regular-circle-i' size='Small' className='margin-left-[5px]' />
+        </div>
       );
     }
     if (!collectiblesMetadata?.isScheduledPublishingEnabled) {
       return (
-        <Grid item XSmall={2}>
-          <FormControlLabel
-            control={
-              <Toggle
-                label=''
-                placement='Start'
-                size='Medium'
-                aria-label={translate('Label.OnSale')}
-                isChecked={isOnSale}
-                onCheckedChange={() => setIsOnSale(!isOnSale)}
-              />
-            }
-            label={translate('Label.OnSale')}
-          />
-        </Grid>
+        <Toggle
+          label={translate('Label.OnSale')}
+          placement='Start'
+          size='Medium'
+          aria-label={translate('Label.OnSale')}
+          isChecked={isOnSale}
+          onCheckedChange={() => setIsOnSale(!isOnSale)}
+        />
       );
     }
 
     return (
-      <Grid item XSmall={8} Medium={2} marginTop='8px'>
-        <ScheduleReleaseToggle
-          isOnSale={isOnSale}
-          setIsOnSale={setIsOnSale}
-          scheduledSaleChanged={scheduledSaleChanged}
-          setScheduledSaleChanged={setScheduledSaleChanged}
-          collectiblesMetadata={collectiblesMetadata}
-          setStartDate={setStartDate}
-          setEndDate={setEndDate}
-          startDate={startDate}
-          endDate={endDate}
-          isCollectible={isCollectible}
-        />
-      </Grid>
+      <ScheduleReleaseToggle
+        isOnSale={isOnSale}
+        setIsOnSale={setIsOnSale}
+        scheduledSaleChanged={scheduledSaleChanged}
+        setScheduledSaleChanged={setScheduledSaleChanged}
+        collectiblesMetadata={collectiblesMetadata}
+        setStartDate={setStartDate}
+        setEndDate={setEndDate}
+        startDate={startDate}
+        endDate={endDate}
+        isCollectible={isCollectible}
+      />
     );
   }, [
     cannotBeSold,
     collectiblesMetadata,
     endDate,
-    iecInfoIcon,
     isCollectible,
     isOnSale,
     scheduledSaleChanged,
@@ -198,33 +158,31 @@ function ItemDetails(props: ItemDetailsProps) {
   return (
     <div>
       {showMarketplaceVisibilityBanner && (
-        <Grid marginBottom={2}>
+        <div className='margin-bottom-[16px]'>
           <MarketplaceVisibilityBanner />
-        </Grid>
+        </div>
       )}
       {showCoreContentGatedBanner && (
-        <Grid marginBottom={2}>
+        <div className='margin-bottom-[16px]'>
           <CoreContentGatedBanner />
-        </Grid>
+        </div>
       )}
-      <Grid
-        container
-        alignItems='center'
-        marginBottom={!collectiblesMetadata?.isScheduledPublishingEnabled ? 2 : 4}>
-        <Grid item XSmall={8} Medium={3.5}>
-          <Typography variant='h1' style={{ fontSize: '40px', fontWeight: '550' }}>
-            {translate('Label.ManageItem')}
-          </Typography>
-        </Grid>
-        <Grid item XSmall={6.5} sx={{ display: { xs: 'none', md: 'block' } }}>
-          <div style={{ display: 'flex', gap: '8px' }}>
+      <div
+        className={`flex wrap items-center justify-between gap-y-[16px] large:grid large:gap-medium large:[grid-template-columns:3fr_8fr] ${
+          !collectiblesMetadata?.isScheduledPublishingEnabled
+            ? 'margin-bottom-[16px]'
+            : 'margin-bottom-[32px]'
+        }`}>
+        <div className='text-display-small'>{translate('Label.ManageItem')}</div>
+        <div className='flex items-center justify-between gap-small'>
+          <div className='flex items-center gap-small max-large:[display:none]'>
             <Tooltip title={translate('Label.ItemTypeDescription')} placement='top'>
               <Chip
                 icon={
                   <img
                     src={getItemTypeChipIconSrc(itemType, theme.palette.mode === 'dark')}
                     alt=''
-                    className={chipItemTypeIconImg}
+                    className='padding-[5px]'
                   />
                 }
                 variant='outlined'
@@ -241,15 +199,15 @@ function ItemDetails(props: ItemDetailsProps) {
               </Tooltip>
             )}
           </div>
-        </Grid>
-        {onSaleToggle()}
-      </Grid>
-      <Grid container spacing={2}>
-        <Grid item Large={4} XLarge={3.5}>
-          <div style={{ maxWidth: '248px', maxHeight: '248px', marginTop: '15px' }}>
+          {onSaleToggle()}
+        </div>
+      </div>
+      <div className='grid gap-medium large:[grid-template-columns:3fr_8fr]'>
+        <div>
+          <div className='[max-width:248px] [max-height:248px]'>
             <ItemThumbnail
-              containerClass={itemCardImg}
-              moderatedContainerClass={moderatedCardImg}
+              containerClass='inline-block size-[250px] radius-medium max-[1343px]:size-[200px]'
+              moderatedContainerClass='relative inline-block size-[200px] radius-medium'
               type={
                 isBundle
                   ? ThumbnailTypes.bundleThumbnail
@@ -264,32 +222,29 @@ function ItemDetails(props: ItemDetailsProps) {
               isPendingNewTarget={false}
             />
           </div>
-        </Grid>
-        <Grid item Large={7} XLarge={8}>
-          <TextField
+        </div>
+        <div className='flex flex-col gap-medium'>
+          <TextInput
             id='name'
             label={translate('Label.ItemName')}
-            fullWidth
-            margin='normal'
-            inputProps={{ maxLength: 50 }}
+            maxLength={50}
             value={name}
             onChange={(event) => setName(event.target.value)}
             helperText={`${name.length}/50`}
           />
-          <TextField
+          <TextArea
             id='description'
             label={translate('Label.ItemDescription')}
-            fullWidth
-            multiline
-            margin='normal'
-            inputProps={{ maxLength: 1000 }}
+            textareaClassName='[resize:none] [field-sizing:content]'
+            maxLength={1000}
             value={description}
             onChange={(event) => setDescription(event.target.value)}
             helperText={`${description.length}/1000`}
-            error={!description}
+            hasError={!description}
+            aria-invalid={!description}
           />
-        </Grid>
-      </Grid>
+        </div>
+      </div>
     </div>
   );
 }

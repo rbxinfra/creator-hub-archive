@@ -147,3 +147,8 @@ export const isMetricVariantChartStateEnabled = defineFlag({
     name: 'isMetricVariantChartStateEnabled',
     defaultValue: false,
   });
+export const isExperimentSegmentationEnabled = defineFlag({
+    namespace: 'creator-analytics',
+    name: 'isExperimentSegmentationEnabled',
+    defaultValue: false,
+  });

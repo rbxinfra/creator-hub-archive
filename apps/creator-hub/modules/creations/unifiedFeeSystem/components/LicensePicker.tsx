@@ -1,4 +1,4 @@
-import type { ChangeEvent, FunctionComponent, ReactNode } from 'react';
+import type { FunctionComponent } from 'react';
 import { useCallback, useMemo } from 'react';
 import type {
   CreatorType,
@@ -6,10 +6,9 @@ import type {
 } from '@rbx/client-content-licensing-api/v1';
 import { AgreementStatus } from '@rbx/client-content-licensing-api/v1';
 import { getProductionCreatorHubUrl } from '@rbx/env-utils';
-import { Badge } from '@rbx/foundation-ui';
+import { Badge, Dropdown, Link, Menu, MenuItem } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import { ReturnPolicy, Thumbnail2d, ThumbnailTypes, AssetThumbnailSize } from '@rbx/thumbnails';
-import { Select, MenuItem, ListItemText, Link, Typography, Grid } from '@rbx/ui';
 import { formatRoyaltyRate } from '@modules/licenses/utils/format';
 import useSelectableLicenseAgreements from '../hooks/useSelectableLicenseAgreements';
 
@@ -80,12 +79,23 @@ const LicensePicker: FunctionComponent<LicensePickerProps> = ({
     [translate],
   );
 
-  const handleChange = useCallback(
-    (event: ChangeEvent<{ value: string }>) => {
-      const agreementId = event.target.value;
-      onSelect(agreements.find((agreement) => agreement.id === agreementId));
+  // Keep the selected agreement in the option list so the closed dropdown can display its name
+  // even when the fetch is skipped (published items) or the query cache has dropped the row.
+  const optionAgreements = useMemo(() => {
+    if (
+      selectedAgreement &&
+      !agreements.some((agreement) => agreement.id === selectedAgreement.id)
+    ) {
+      return [selectedAgreement, ...agreements];
+    }
+    return agreements;
+  }, [agreements, selectedAgreement]);
+
+  const handleValueChange = useCallback(
+    (value: string) => {
+      onSelect(optionAgreements.find((agreement) => agreement.id === value));
     },
-    [agreements, onSelect],
+    [optionAgreements, onSelect],
   );
 
   const helperText = useMemo(() => {
@@ -98,62 +108,41 @@ const LicensePicker: FunctionComponent<LicensePickerProps> = ({
     return undefined;
   }, [disabled, isEmpty, translate]);
 
-  const renderSelectedValue = useCallback(
-    (value: unknown): ReactNode => {
-      // Prefer the selectedAgreement prop so the display stays authoritative even when the
-      // fetch is skipped (published items) or the query cache has dropped the row.
-      const agreement =
-        selectedAgreement?.id === value
-          ? selectedAgreement
-          : agreements.find((item) => item.id === value);
-      if (!agreement) {
-        return (
-          <Typography variant='body2' color='secondary'>
-            {translate('Placeholder.SelectLicenseAgreement')}
-          </Typography>
-        );
-      }
-      return getAgreementName(agreement);
-    },
-    [selectedAgreement, agreements, getAgreementName, translate],
-  );
-
   return (
-    <Grid container item XSmall={12} rowGap={2} alignItems='center'>
-      <Grid item XSmall={12} Large={5}>
-        <Typography display='block' style={{ fontSize: '18px', fontWeight: '450' }}>
-          {translate('Label.LicenseAgreements')}
-        </Typography>
-        <Typography display='block' variant='body2' color='secondary' style={{ marginTop: 4 }}>
+    <div className='grid items-center gap-y-[16px] large:[grid-template-columns:5fr_7fr]'>
+      <div className='flex flex-col gap-xsmall padding-right-[20px]'>
+        <div className='text-label-large'>{translate('Label.LicenseAgreements')}</div>
+        <div className='text-body-medium content-muted'>
           {translate('Description.LicenseAgreements')}{' '}
           <Link
             href={`${getProductionCreatorHubUrl(process.env.buildTarget)}${LICENSE_LEARN_MORE_PATH}`}
             target='_blank'>
             {translate('Action.LearnMore')}
           </Link>
-        </Typography>
-      </Grid>
-      <Grid item XSmall={12} Large={7}>
-        <Select
-          fullWidth
-          size='medium'
-          margin='dense'
-          displayEmpty
-          disabled={isDisabled}
+        </div>
+      </div>
+      <div>
+        <Dropdown
+          size='Large'
+          ariaLabel={translate('Label.LicenseAgreements')}
+          placeholder={translate('Placeholder.SelectLicenseAgreement')}
           value={selectedAgreement?.id ?? ''}
-          onChange={handleChange}
-          renderValue={renderSelectedValue}
-          helperText={helperText}
-          SelectProps={{ 'aria-label': translate('Label.LicenseAgreements') }}>
-          {agreements.map((agreement) => {
-            const statusPresentation =
-              agreement.status != null ? STATUS_PRESENTATION[agreement.status] : undefined;
-            const thumbnailAssetId = agreement.listing?.thumbnailAssetIds?.[0];
-            return (
-              <MenuItem key={agreement.id ?? ''} value={agreement.id ?? ''}>
-                <div className='flex items-center justify-between gap-small width-full'>
-                  <div className='flex items-center gap-medium min-width-0'>
-                    {thumbnailAssetId != null && (
+          onValueChange={handleValueChange}
+          isDisabled={isDisabled}
+          hint={helperText}>
+          <Menu>
+            {optionAgreements.map((agreement) => {
+              const statusPresentation =
+                agreement.status != null ? STATUS_PRESENTATION[agreement.status] : undefined;
+              const thumbnailAssetId = agreement.listing?.thumbnailAssetIds?.[0];
+              return (
+                <MenuItem
+                  key={agreement.id ?? ''}
+                  value={agreement.id ?? ''}
+                  title={getAgreementName(agreement)}
+                  description={getRoyaltyText(agreement)}
+                  leading={
+                    thumbnailAssetId != null ? (
                       <div className='relative size-[32px] radius-circle clip shrink-0'>
                         <Thumbnail2d
                           targetId={thumbnailAssetId}
@@ -169,27 +158,25 @@ const LicensePicker: FunctionComponent<LicensePickerProps> = ({
                           imgClassName='size-full [object-fit:cover]'
                         />
                       </div>
-                    )}
-                    <ListItemText
-                      primary={getAgreementName(agreement)}
-                      secondary={getRoyaltyText(agreement)}
-                    />
-                  </div>
-                  {statusPresentation != null && (
-                    <Badge
-                      label={translate(statusPresentation.labelKey)}
-                      variant={statusPresentation.variant}
-                      size='Small'
-                      shape='Pill'
-                    />
-                  )}
-                </div>
-              </MenuItem>
-            );
-          })}
-        </Select>
-      </Grid>
-    </Grid>
+                    ) : undefined
+                  }
+                  trailing={
+                    statusPresentation != null ? (
+                      <Badge
+                        label={translate(statusPresentation.labelKey)}
+                        variant={statusPresentation.variant}
+                        size='Small'
+                        shape='Pill'
+                      />
+                    ) : undefined
+                  }
+                />
+              );
+            })}
+          </Menu>
+        </Dropdown>
+      </div>
+    </div>
   );
 };
 

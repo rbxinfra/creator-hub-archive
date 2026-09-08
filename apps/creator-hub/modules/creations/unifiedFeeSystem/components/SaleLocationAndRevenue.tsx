@@ -2,29 +2,23 @@ import type { FunctionComponent } from 'react';
 import React, { useEffect, useState } from 'react';
 import type { RobloxApiDevelopModelsUniverseModel } from '@rbx/client-develop/v1';
 import type { RobloxGamesApiModelsResponsePlaceDetails } from '@rbx/client-games/v1';
-import { Toggle } from '@rbx/foundation-ui';
-import { useTranslation } from '@rbx/intl';
-import { useLocalStorage } from '@rbx/react-utilities';
 import {
   Alert,
   Autocomplete,
-  CloseIcon,
-  FormControlLabel,
-  Grid,
-  IconButton,
+  AutocompleteOption,
+  Icon,
   Radio,
   RadioGroup,
-  TextField,
-  Typography,
-  WarningIcon,
-} from '@rbx/ui';
+  Toggle,
+} from '@rbx/foundation-ui';
+import { useTranslation } from '@rbx/intl';
+import { useLocalStorage } from '@rbx/react-utilities';
 import developClient from '@modules/clients/develop';
 import gamesClient from '@modules/clients/games';
 import itemConfigurationClient from '@modules/clients/itemconfiguration';
 import { IXPLayers } from '@modules/clients/ixpExperiments';
 import useIXPParameters from '@modules/miscellaneous/hooks/useIXPParameters';
 import { Audience } from '../../common/audiences';
-import { useSaleLocationAndRevenueStyles } from '../helper/StyleHooks';
 import { PurchasePlatformEnum, SaleLocationEnum } from '../helper/UnifiedFeeSystemConstants';
 import SplitBar from './SplitBar';
 
@@ -33,19 +27,8 @@ interface TPlaceSelectorInputs {
   disabled: boolean;
   selectedPlaces: Array<string>;
   availablePlaces: Array<string>;
-  handleChange: (
-    event: React.SyntheticEvent,
-    value: string[],
-    /* eslint-disable-next-line @typescript-eslint/no-explicit-any -- NOTE (jcountryman, 6/10/24): Turned off to check in text field consolidation work. Codeowners is
-     * responsible for triaging issue. */
-    reason: any,
-    /* eslint-disable-next-line @typescript-eslint/no-explicit-any -- NOTE (jcountryman, 6/10/24): Turned off to check in text field consolidation work. Codeowners is
-     * responsible for triaging issue. */
-    details?: any,
-  ) => void;
-  /* eslint-disable-next-line @typescript-eslint/no-explicit-any -- NOTE (jcountryman, 6/10/24): Turned off to check in text field consolidation work. Codeowners is
-   * responsible for triaging issue. */
-  handleInputChange: (event: React.SyntheticEvent, value: string, reason: any) => void;
+  onValueChange: (value: string[]) => void;
+  onInputValueChange: (value: string) => void;
 }
 
 const PlaceIdSelector: FunctionComponent<React.PropsWithChildren<TPlaceSelectorInputs>> = ({
@@ -53,12 +36,13 @@ const PlaceIdSelector: FunctionComponent<React.PropsWithChildren<TPlaceSelectorI
   disabled,
   selectedPlaces,
   availablePlaces,
-  handleChange,
-  handleInputChange,
+  onValueChange,
+  onInputValueChange,
 }) => {
   const { translate } = useTranslation();
-  const { classes } = useSaleLocationAndRevenueStyles();
   const [placeIdError, setPlaceIdError] = useState('');
+  const [inputValue, setInputValue] = useState('');
+  const inputRef = React.useRef<HTMLInputElement>(null);
   const {
     params: { enableAudiencesReplacement },
   } = useIXPParameters(IXPLayers.CreatorHubCreationsPermission);
@@ -137,40 +121,52 @@ const PlaceIdSelector: FunctionComponent<React.PropsWithChildren<TPlaceSelectorI
   }, [selectedPlaces, audiencesReplacementOn]);
 
   return (
-    <Grid item XSmall={12}>
+    <div className='width-full'>
       <Autocomplete
+        ref={inputRef}
         multiple
-        disabled={disabled}
+        multiSelectLayout='None'
+        isDisabled={disabled}
+        label={translate('Label.PlaceID')}
+        hasError={selectedPlaces.length === 0}
         value={selectedPlaces}
-        options={availablePlaces}
-        onChange={handleChange}
-        onInputChange={handleInputChange}
-        noOptionsText={translate('Label.InvalidPlaceID')}
-        getOptionLabel={(option) => option}
-        renderInput={(params) => (
-          <TextField
-            {...params}
-            error={selectedPlaces.length === 0}
-            label={translate('Label.PlaceID')}
-            className={classes.placeIdTextField}
-          />
-        )}
-      />
-      <Typography variant='body2' color='secondary'>
+        inputValue={inputValue}
+        onValueChange={(value) => {
+          // Clear the typed text once a chip is committed so it doesn't linger in the field,
+          // and return focus to the input (Foundation doesn't refocus after a multi-select commit).
+          setInputValue('');
+          onInputValueChange('');
+          onValueChange(value);
+          setTimeout(() => inputRef.current?.focus(), 0);
+        }}
+        onInputValueChange={(value) => {
+          setInputValue(value);
+          onInputValueChange(value);
+        }}
+        emptyState={translate('Label.InvalidPlaceID')}>
+        {availablePlaces.map((place) => (
+          <AutocompleteOption key={place} value={place} title={place} />
+        ))}
+      </Autocomplete>
+      <div className='text-body-medium content-muted margin-top-[5px]'>
         {translate('Label.ExperienceCount', {
           experienceCount: `${selectedPlaces.length}`,
           totalExperiences: `${numAllowedPlaces}`,
         })}
         {'. '}
         {translate('Label.ExperienceSelectorHelperText')}
-      </Typography>
+      </div>
       {placeIdError !== '' && (
-        <Typography variant='body2' color='warning' className={classes.placeIdWarningContainer}>
-          <WarningIcon fontSize='small' color='inherit' className={classes.placeIdWarningIcon} />
+        <div className='inline-flex items-center content-system-warning text-body-medium margin-top-[5px]'>
+          <Icon
+            name='icon-filled-triangle-exclamation'
+            size='Small'
+            className='margin-right-[5px]'
+          />
           {translate(placeIdError)}
-        </Typography>
+        </div>
       )}
-    </Grid>
+    </div>
   );
 };
 
@@ -210,7 +206,6 @@ function SaleLocationAndRevenue(props: TSaleLocationAndRevenueProps) {
     licenseId,
   } = props;
   const { translate } = useTranslation();
-  const { classes } = useSaleLocationAndRevenueStyles();
   const [marketplaceEnabled, setMarketplaceEnabled] = useState(true);
   const [experiencesEnabled, setExperiencesEnabled] = useState(true);
   const [marketplaceRevenueSplit, setMarketplaceRevenueSplit] = useState<number[]>([]);
@@ -223,6 +218,7 @@ function SaleLocationAndRevenue(props: TSaleLocationAndRevenueProps) {
     false,
   );
 
+  /* oxlint-disable react/react-compiler -- pre-existing two-way sync between saleLocation and the marketplace/experiences toggles; preserved verbatim during the Foundation visual migration */
   useEffect(() => {
     if (saleLocation === SaleLocationEnum.ExperiencesAndDevAPIOnly) {
       // oxlint-disable-next-line react/react-compiler -- pre-existing EffectSetState pattern: syncing marketplace/experiences toggles from the saleLocation prop
@@ -242,6 +238,7 @@ function SaleLocationAndRevenue(props: TSaleLocationAndRevenueProps) {
       setAllExperiencesEnabled(false);
     }
   }, [saleLocation, selectedPlaces.length]);
+  /* oxlint-enable react/react-compiler */
 
   useEffect(() => {
     // Update saleLocation based on changes to marketplaceEnabled and experiencesEnabled
@@ -344,21 +341,16 @@ function SaleLocationAndRevenue(props: TSaleLocationAndRevenueProps) {
 
   return (
     <div>
-      <Typography variant='h5' className={classes.saleLocationSectionTitle}>
-        {translate('Label.SaleLocationAndRevenue')}
-      </Typography>
-      <Grid container item XSmall={12} rowGap={4} className={classes.saleLocationMarginTop32}>
-        <Grid container alignItems='flex-start' spacing={2}>
-          <Grid item XSmall={12} Large={5}>
-            <Typography className={classes.saleLocationSubsectionTitle}>
-              {translate('Label.SellInMarketplace')}
-            </Typography>
-            <br />
-            <Typography variant='body2' className={classes.saleLocationHelperText}>
+      <div className='text-heading-medium'>{translate('Label.SaleLocationAndRevenue')}</div>
+      <div className='flex flex-col gap-[32px] margin-top-[32px]'>
+        <div className='grid items-start gap-y-[16px] large:[grid-template-columns:5fr_1fr_6fr]'>
+          <div className='flex flex-col gap-xsmall'>
+            <div className='text-label-large'>{translate('Label.SellInMarketplace')}</div>
+            <div className='text-body-medium content-muted'>
               {translate('Message.ShareDependsOnPrice')}
-            </Typography>
-          </Grid>
-          <Grid item Medium={12} Large={1}>
+            </div>
+          </div>
+          <div>
             <Toggle
               aria-label='Enable Marketplace Toggle'
               isChecked={marketplaceEnabled}
@@ -369,39 +361,27 @@ function SaleLocationAndRevenue(props: TSaleLocationAndRevenueProps) {
               placement='Start'
               label=''
             />
-          </Grid>
+          </div>
           {marketplaceEnabled && !isFree && (
-            <Grid item XSmall={12} Large={6}>
-              <Grid container direction='column' rowGap={2}>
-                <SplitBar percentages={marketplaceSplitPercentages} names={marketplaceSplitNames} />
-                {!increaseSplitBannerDismissed && (
-                  <Alert
-                    severity='info'
-                    className={classes.increaseSplitBanner}
-                    action={
-                      <IconButton
-                        aria-label='Close'
-                        onClick={() => setIncreaseSplitBannerDismissed(true)}
-                        className={classes.closeIconButton}>
-                        <CloseIcon fontSize='small' color='action' />
-                      </IconButton>
-                    }>
-                    <div className={classes.increaseSplitAlert}>
-                      {translate('Message.HigherPriceIncreasesShare')}
-                    </div>
-                  </Alert>
-                )}
-              </Grid>
-            </Grid>
+            <div className='flex flex-col gap-large'>
+              <SplitBar percentages={marketplaceSplitPercentages} names={marketplaceSplitNames} />
+              {!increaseSplitBannerDismissed && (
+                <Alert
+                  variant='Feedback'
+                  severity='Info'
+                  className='width-full'
+                  hasCloseAffordance
+                  closeLabel={translate('Action.Close')}
+                  onDismiss={() => setIncreaseSplitBannerDismissed(true)}>
+                  {translate('Message.HigherPriceIncreasesShare')}
+                </Alert>
+              )}
+            </div>
           )}
-        </Grid>
-        <Grid container alignItems='flex-start' spacing={2}>
-          <Grid item XSmall={12} Large={5}>
-            <Typography className={classes.saleLocationSubsectionTitle}>
-              {translate('Label.SellInExperiences')}
-            </Typography>
-          </Grid>
-          <Grid item Medium={12} Large={1}>
+        </div>
+        <div className='grid items-start gap-y-[16px] large:[grid-template-columns:5fr_1fr_6fr]'>
+          <div className='text-label-large'>{translate('Label.SellInExperiences')}</div>
+          <div>
             <Toggle
               aria-label='Enable Experiences Toggle'
               isChecked={experiencesEnabled}
@@ -412,92 +392,81 @@ function SaleLocationAndRevenue(props: TSaleLocationAndRevenueProps) {
               placement='Start'
               label=''
             />
-          </Grid>
+          </div>
           {experiencesEnabled && !isFree && (
-            <Grid item XSmall={12} Large={6}>
+            <div>
               <SplitBar percentages={experiencesSplitPercentages} names={experiencesSplitNames} />
-            </Grid>
+            </div>
           )}
-        </Grid>
+        </div>
         {experiencesEnabled && (
-          <Grid container alignItems='flex-start' spacing={2}>
-            <Grid item XSmall={12} Large={5}>
-              <Typography className={classes.saleLocationSubsectionTitle}>
-                {translate('Label.ExperienceLocations')}
-              </Typography>
-              <br />
-              <Typography variant='body2' className={classes.saleLocationHelperText}>
+          <div className='grid items-start gap-y-[16px] large:[grid-template-columns:5fr_7fr]'>
+            <div className='flex flex-col gap-xsmall'>
+              <div className='text-label-large'>{translate('Label.ExperienceLocations')}</div>
+              <div className='text-body-medium content-muted'>
                 {translate('Label.CanSellAllOrSpecificExperiences')}
-              </Typography>
-            </Grid>
-            <Grid item XSmall={12} Large={6}>
+              </div>
+            </div>
+            <div>
               <RadioGroup
+                orientation='horizontal'
+                className='!flex-row gap-x-large'
+                size='Medium'
                 aria-label='Experience Locations Radio Group'
                 value={allExperiencesEnabled ? 'all' : 'specific'}
-                onChange={(event) => setAllExperiencesEnabled(event.target.value === 'all')}
-                row>
-                <FormControlLabel
+                onValueChange={(value) => setAllExperiencesEnabled(value === 'all')}>
+                <Radio
                   value='all'
-                  control={<Radio aria-label='AllExperiencesRadioButton' />}
                   label={translate('Label.AllExperiences')}
-                  disabled={!marketplaceEnabled} // need to disable if marketplace is disabled
+                  aria-label='AllExperiencesRadioButton'
+                  isDisabled={!marketplaceEnabled}
                 />
-                <FormControlLabel
+                <Radio
                   value='specific'
-                  control={<Radio aria-label='SpecificExperiencesRadioButton' />}
                   label={translate('Label.SpecificExperiences')}
+                  aria-label='SpecificExperiencesRadioButton'
                 />
               </RadioGroup>
-            </Grid>
-          </Grid>
+            </div>
+          </div>
         )}
         {experiencesEnabled && !allExperiencesEnabled && (
-          <Grid container alignItems='flex-start' spacing={2}>
-            <Grid item XSmall={5} className={classes.experiencesDescriptionPadding}>
-              <Typography className={classes.saleLocationSubsectionTitle}>
-                {translate('Label.ExperiencesbyPlaceId')}
-              </Typography>
-              <br />
-              <Typography variant='body2' className={classes.saleLocationHelperText}>
+          <div className='grid items-start gap-y-[16px] large:[grid-template-columns:5fr_7fr]'>
+            <div className='padding-right-[20px] flex flex-col gap-xsmall'>
+              <div className='text-label-large'>{translate('Label.ExperiencesbyPlaceId')}</div>
+              <div className='text-body-medium content-muted'>
                 {translate('Label.ExperiencesbyPlaceIdDescription')}
-              </Typography>
-            </Grid>
-            <Grid item XSmall={7}>
+              </div>
+            </div>
+            <div>
               <PlaceIdSelector
                 numAllowedPlaces={5}
                 disabled={false}
                 selectedPlaces={selectedPlaces}
                 availablePlaces={availablePlaces}
-                handleChange={(event: object, value: string[], reason: string) => {
-                  if (reason === 'selectOption' || reason === 'removeOption') {
-                    const removeDupes: string[] = [];
-                    value.forEach((v) => {
-                      if (!removeDupes.some((p) => p === v)) {
-                        removeDupes.push(v);
-                      }
-                    });
-                    if (removeDupes.length <= 5) {
-                      setSelectedPlaces(removeDupes);
+                onValueChange={(value) => {
+                  const removeDupes: string[] = [];
+                  value.forEach((v) => {
+                    if (!removeDupes.some((p) => p === v)) {
+                      removeDupes.push(v);
                     }
-                  } else if (reason === 'clear') {
-                    setSelectedPlaces([]);
+                  });
+                  if (removeDupes.length <= 5) {
+                    setSelectedPlaces(removeDupes);
                   }
                 }}
-                handleInputChange={(event: object, value: string, reason: string) => {
-                  if (reason === 'input') {
-                    if (/^\d+$/.test(value)) {
-                      // if numeric
-                      setAvailablePlaces([value]);
-                    } else {
-                      setAvailablePlaces([]);
-                    }
+                onInputValueChange={(value) => {
+                  if (/^\d+$/.test(value)) {
+                    setAvailablePlaces([value]);
+                  } else {
+                    setAvailablePlaces([]);
                   }
                 }}
               />
-            </Grid>
-          </Grid>
+            </div>
+          </div>
         )}
-      </Grid>
+      </div>
     </div>
   );
 }

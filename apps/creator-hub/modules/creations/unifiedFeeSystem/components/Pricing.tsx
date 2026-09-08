@@ -5,37 +5,12 @@ import type {
   RobloxItemConfigurationApiRentalOption,
 } from '@rbx/client-itemconfiguration/v1';
 import { getProductionCreatorHubUrl } from '@rbx/env-utils';
+import { Checkbox, Icon, Link, TextInput, Tooltip, TooltipTrigger } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
-import {
-  Button,
-  Checkbox,
-  Grid,
-  IconButton,
-  InfoOutlinedIcon,
-  Link,
-  makeStyles,
-  RobuxIcon,
-  TextField,
-  Tooltip,
-  Typography,
-} from '@rbx/ui';
 import type { ItemConfigurationCollectiblesMetadataResponse } from '@modules/clients/itemconfiguration';
 import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
-import { useItemConfigureFormStyles } from '../helper/StyleHooks';
 import { DefaultMaxCollectiblePrice } from '../helper/UnifiedFeeSystemConstants';
 import RegionalPricingPreviewPanel from './RegionalPricingPreviewPanel';
-
-const useStyles = makeStyles()((theme) => ({
-  description: {
-    color: theme.palette.content.muted,
-  },
-  iconButton: {
-    color: theme.palette.content.muted,
-  },
-  freePriceLabel: {
-    color: theme.palette.actionV2.active.fill,
-  },
-}));
 
 interface PricingProps {
   isBundle: boolean;
@@ -60,6 +35,25 @@ interface PricingProps {
   regionalRentalPricingData?: RobloxItemConfigurationApiModelsMarketplaceItemRegionalRentalPrice[];
   setShowTimedOptionsDialog: (show: boolean) => void;
 }
+
+const infoAdornment = (title: string) => (
+  <Tooltip position='top-center' title={title} contentClassName='max-width-[280px]'>
+    <TooltipTrigger asChild>
+      <Icon
+        name='icon-regular-circle-i'
+        size='Small'
+        className='content-muted cursor-pointer flex items-center'
+      />
+    </TooltipTrigger>
+  </Tooltip>
+);
+
+const priceValue = (amount: number | string) => (
+  <div className='flex items-center gap-xsmall text-label-large'>
+    <Icon name='icon-filled-robux' size='Large' />
+    {amount}
+  </div>
+);
 
 // TODO @mryumae: durables - pass wear time to pricing
 function Pricing(props: PricingProps) {
@@ -87,16 +81,10 @@ function Pricing(props: PricingProps) {
     setShowTimedOptionsDialog,
   } = props;
   const { translate } = useTranslation();
-  const { classes } = useItemConfigureFormStyles();
   const [isRegionalPricingPanelOpen, setIsRegionalPricingPanelOpen] = useState(false);
   const { settings } = useSettings();
-  const { classes: styles } = useStyles();
 
   const isRentablesEnabled = settings?.enableRentables;
-  const showItemPrice = is2dAsset || !isFree;
-  const showRegionalPricing =
-    is2dAsset || (!isLimited && collectiblesMetadata?.isRegionalPricingEnabled);
-  const showTimedOptions = !is2dAsset && isRentablesEnabled && isRentableOptIn;
 
   // Returns the price floor type, which is used in
   // "Current Price Floor of {Type}"
@@ -128,210 +116,193 @@ function Pricing(props: PricingProps) {
     return `${minPrice} - ${maxPrice}`;
   };
 
+  const learnMoreDescription = (message: string) => (
+    <div className='text-body-medium content-muted'>
+      {message}{' '}
+      <Link
+        href={`${getProductionCreatorHubUrl(process.env.buildTarget)}/dashboard/creations/pricing`}
+        target='_blank'>
+        {translate('Action.LearnMore')}
+      </Link>
+    </div>
+  );
+
+  const priceInputs = () => (
+    <>
+      <TextInput
+        id='amountAbovePriceFloor'
+        label={translate('Label.AmountAbovePriceFloor')}
+        value={
+          // oxlint-disable-next-line typescript-eslint/prefer-nullish-coalescing -- intentional falsy coalescing: 0 should render as an empty field
+          (priceOffset || '').toString()
+        }
+        onChange={(event) => {
+          const value = +event.target.value;
+          if (value >= 0 && value <= maxCollectiblePrice) {
+            setPriceOffset(value);
+          }
+        }}
+        isDisabled={isFree}
+        trailingIconNode={infoAdornment(translate('Message.PriceOffsetDescription'))}
+      />
+      <TextInput
+        id='price floor'
+        label={translate('Label.DoNotPriceBelow')}
+        value={
+          // oxlint-disable-next-line typescript-eslint/prefer-nullish-coalescing -- intentional falsy coalescing: 0 should render as an empty field
+          (optionalPriceFloor || '').toString()
+        }
+        onChange={(event) => {
+          const value = +event.target.value;
+          if (value >= 0 && value <= maxCollectiblePrice) {
+            setOptionalPriceFloor(value);
+          }
+        }}
+        isDisabled={isFree}
+        trailingIconNode={infoAdornment(translate('Message.OptionalPriceFloorDescription'))}
+      />
+    </>
+  );
+
+  const regionalPricingRow = () => (
+    <div className='grid large:[grid-template-columns:5fr_7fr] gap-y-[16px] margin-top-[32px]'>
+      <div className='padding-right-[20px] flex flex-col gap-xsmall'>
+        <div className='text-label-large'>{translate('Label.RegionalPricing')}</div>
+        <div className='text-body-medium content-muted'>
+          {translate('Message.RegionalPricePreviewDescription')}{' '}
+          <Link as='button' variant='Inline' onClick={() => setIsRegionalPricingPanelOpen(true)}>
+            {translate('Action.ViewDetails')}
+          </Link>
+        </div>
+      </div>
+      <div className='flex items-center'>
+        <Checkbox
+          size='Large'
+          placement='Start'
+          label={translate('Label.EnableRegionalPricing')}
+          isChecked={!isOptOutRegionalPricing}
+          onCheckedChange={(isChecked) => setIsOptOutRegionalPricing(!isChecked)}
+        />
+      </div>
+    </div>
+  );
+
+  const get2DPricingUI = () => {
+    return (
+      <div>
+        <div className='text-heading-medium'>{translate('Label.Pricing')}</div>
+        <div className='grid large:[grid-template-columns:5fr_7fr] gap-y-[16px] margin-top-[32px]'>
+          <div className='padding-right-[20px] flex flex-col gap-xsmall'>
+            <div className='text-label-large'>
+              {translate('Label.CurrentTypePriceFloor', { type: getPriceFloorType() })}
+            </div>
+            {learnMoreDescription(translate('Message.ItemMinimumPrice'))}
+          </div>
+          <div className='flex items-center'>{priceValue(priceFloor)}</div>
+        </div>
+
+        <div className='grid large:[grid-template-columns:5fr_7fr] gap-y-[16px] margin-top-[40px]'>
+          <div className='padding-right-[64px] flex flex-col gap-xsmall'>
+            <div className='text-label-large'>{translate('Label.PriceConfigurations')}</div>
+            <div className='text-body-medium content-muted'>{translate('Message.SetPrice')}</div>
+          </div>
+          <div className='flex flex-col gap-medium'>{priceInputs()}</div>
+        </div>
+
+        <div className='grid large:[grid-template-columns:5fr_7fr] items-center gap-y-[16px] margin-top-[40px]'>
+          <div className='text-label-large'>{translate('Label.ItemPriceTitle')}</div>
+          <div className='flex flex-col gap-xxsmall'>
+            {priceValue(
+              Math.max(
+                optionalPriceFloor ?? 1,
+                priceOffset ? priceFloor + priceOffset : priceFloor,
+              ),
+            )}
+            <div className='text-body-medium content-muted'>
+              {translate('Label.PriceFloorBreakdown')}
+            </div>
+          </div>
+        </div>
+
+        {regionalPricingRow()}
+      </div>
+    );
+  };
+
   return (
     <div>
-      <div style={{ opacity: showItemPrice ? '100%' : '24%' }}>
-        <Typography variant='h5' style={{ fontSize: '24px', fontWeight: '450' }}>
-          {translate('Label.Pricing')}
-        </Typography>
+      {is2dAsset ? (
+        get2DPricingUI()
+      ) : (
+        <div className={isFree ? 'opacity-[0.24]' : undefined}>
+          <div className='text-heading-medium'>{translate('Label.Pricing')}</div>
 
-        <Grid container item XSmall={12} rowGap={2} style={{ marginTop: '32px' }}>
-          <Grid item XSmall={12} Large={5} style={{ paddingRight: '20px' }}>
-            <Typography style={{ fontSize: '18px', fontWeight: '450' }}>
-              {translate('Label.CurrentTypePriceFloor', {
-                type: getPriceFloorType(),
-              })}
-            </Typography>
-            <br />
-            <Typography variant='body2' className={styles.description}>
-              {translate('Message.ItemMinimumPrice')}{' '}
-              <Link
-                href={`${getProductionCreatorHubUrl(process.env.buildTarget)}/dashboard/creations/pricing`}
-                target='_blank'>
-                {translate('Action.LearnMore')}
-              </Link>
-            </Typography>
-          </Grid>
-          <Grid item XSmall={12} Large={7} alignItems='center' container>
-            <RobuxIcon />
-            <Typography style={{ fontSize: '18px', fontWeight: '425', marginLeft: '6px' }}>
-              {priceFloor}
-            </Typography>
-          </Grid>
-        </Grid>
+          <div className='grid large:[grid-template-columns:5fr_7fr] gap-y-[16px] margin-top-[32px]'>
+            <div className='padding-right-[20px] flex flex-col gap-xsmall'>
+              <div className='text-label-large'>
+                {translate('Label.CurrentTypePriceFloor', { type: getPriceFloorType() })}
+              </div>
+              {learnMoreDescription(translate('Message.ItemMinimumPrice'))}
+            </div>
+            <div className='flex items-center'>{priceValue(priceFloor)}</div>
+          </div>
 
-        <Grid container item XSmall={12} rowGap={2} style={{ marginTop: '40px', color: 'inherit' }}>
-          <Grid item XSmall={12} Large={5} style={{ paddingRight: '64px' }}>
-            <Typography style={{ fontSize: '18px', fontWeight: '450' }}>
-              {translate('Label.PriceConfigurations')}
-            </Typography>
-            <br />
-            <Typography variant='body2' className={styles.description}>
-              {translate('Message.SetPrice')}
-            </Typography>
-          </Grid>
-          <Grid item XSmall={12} Large={7}>
-            <TextField
-              id='amountAbovePriceFloor'
-              fullWidth
-              label={translate('Label.AmountAbovePriceFloor')}
-              value={
-                // oxlint-disable-next-line typescript-eslint/prefer-nullish-coalescing -- intentional falsy coalescing: 0 should render as an empty field
-                priceOffset || ''
-              }
-              onChange={(event) => {
-                const value = +event.target.value;
-                if (value >= 0 && value <= maxCollectiblePrice) {
-                  setPriceOffset(value);
-                }
-              }}
-              disabled={isFree}
-              InputProps={{
-                endAdornment: (
-                  <Tooltip title={translate('Message.PriceOffsetDescription')} placement='top'>
-                    <IconButton aria-label='iconbutton' className={styles.iconButton}>
-                      <InfoOutlinedIcon />
-                    </IconButton>
-                  </Tooltip>
-                ),
-              }}
-            />
+          <div className='grid large:[grid-template-columns:5fr_7fr] gap-y-[16px] margin-top-[40px]'>
+            <div className='padding-right-[64px] flex flex-col gap-xsmall'>
+              <div className='text-label-large'>{translate('Label.PriceConfigurations')}</div>
+              <div className='text-body-medium content-muted'>{translate('Message.SetPrice')}</div>
+            </div>
+            <div className='flex flex-col gap-medium'>{priceInputs()}</div>
+          </div>
 
-            <TextField
-              id='price floor'
-              fullWidth
-              label={translate('Label.DoNotPriceBelow')}
-              value={
-                // oxlint-disable-next-line typescript-eslint/prefer-nullish-coalescing -- intentional falsy coalescing: 0 should render as an empty field
-                optionalPriceFloor || ''
-              }
-              onChange={(event) => {
-                const value = +event.target.value;
-                if (value >= 0 && value <= maxCollectiblePrice) {
-                  setOptionalPriceFloor(value);
-                }
-              }}
-              disabled={isFree}
-              style={{ marginTop: '16px' }}
-              InputProps={{
-                endAdornment: (
-                  <Tooltip title={translate('Message.OptionalPriceFloorDescription')}>
-                    <IconButton aria-label='iconbutton' className={styles.iconButton}>
-                      <InfoOutlinedIcon />
-                    </IconButton>
-                  </Tooltip>
-                ),
-              }}
-            />
-          </Grid>
-        </Grid>
-
-        {showItemPrice && (
-          <Grid container item XSmall={12} rowGap={2} alignItems='center' marginTop='40px'>
-            <Grid item XSmall={12} Large={5}>
-              <Typography style={{ fontSize: '18px', fontWeight: '450' }}>
-                {translate('Label.ItemPriceTitle')}
-              </Typography>
-            </Grid>
-
-            <Grid item XSmall={12} Large={7}>
-              <Grid item XSmall={12} Large={7} alignItems='center' marginBottom='3px' container>
-                <RobuxIcon />
-                <Typography style={{ fontSize: '18px', fontWeight: '425', marginLeft: '6px' }}>
-                  {Math.max(
+          {!isFree && (
+            <div className='grid large:[grid-template-columns:5fr_7fr] items-center gap-y-[16px] margin-top-[40px]'>
+              <div className='text-label-large'>{translate('Label.ItemPriceTitle')}</div>
+              <div className='flex flex-col gap-xxsmall'>
+                {priceValue(
+                  Math.max(
                     optionalPriceFloor ?? 1,
                     priceOffset ? priceFloor + priceOffset : priceFloor,
-                  )}
-                </Typography>
-              </Grid>
-              <Typography variant='body2' className={styles.description}>
-                {translate('Label.PriceFloorBreakdown')}
-              </Typography>
-            </Grid>
-          </Grid>
-        )}
+                  ),
+                )}
+                <div className='text-body-medium content-muted'>
+                  {translate('Label.PriceFloorBreakdown')}
+                </div>
+              </div>
+            </div>
+          )}
 
-        {showTimedOptions && (
-          <Grid container item XSmall={12} rowGap={2} style={{ marginTop: '32px' }}>
-            <Grid item XSmall={12} Large={5} style={{ paddingRight: '64px' }}>
-              <Typography style={{ fontSize: '18px', fontWeight: '450' }}>
-                {translate('Title.TimedOptions')}
-              </Typography>
-              <br />
-              <Typography variant='body2' className={styles.description}>
-                {translate('Label.BasedOnTheSalePrice')}
-              </Typography>
-            </Grid>
-            <Grid item XSmall={12} Large={7}>
-              <Grid item XSmall={12} Large={7} alignItems='center' marginBottom='3px' container>
-                <RobuxIcon />
-                <Typography style={{ fontSize: '18px', fontWeight: '425', marginLeft: '6px' }}>
-                  {getRentalPricingDisplayText()}
-                </Typography>
-                <IconButton
-                  aria-label='iconbutton'
-                  className={styles.iconButton}
-                  onClick={() => setShowTimedOptionsDialog(true)}>
-                  <InfoOutlinedIcon />
-                </IconButton>
-              </Grid>
-            </Grid>
-          </Grid>
-        )}
+          {isRentablesEnabled && isRentableOptIn && (
+            <div className='grid large:[grid-template-columns:5fr_7fr] gap-y-[16px] margin-top-[32px]'>
+              <div className='padding-right-[64px] flex flex-col gap-xsmall'>
+                <div className='text-label-large'>{translate('Title.TimedOptions')}</div>
+                <div className='text-body-medium content-muted'>
+                  {translate('Label.BasedOnTheSalePrice')}
+                </div>
+              </div>
+              <div className='flex items-center gap-xxsmall'>
+                {priceValue(getRentalPricingDisplayText())}
+                <button
+                  type='button'
+                  aria-label={translate('Title.TimedOptions')}
+                  onClick={() => setShowTimedOptionsDialog(true)}
+                  className='bg-none [border:none] padding-[0] margin-left-[8px] cursor-pointer flex items-center'>
+                  <Icon name='icon-regular-circle-i' size='Medium' />
+                </button>
+              </div>
+            </div>
+          )}
 
-        {showRegionalPricing && (
-          <Grid container item XSmall={12} rowGap={2} style={{ marginTop: '32px' }}>
-            <Grid item XSmall={12} Large={5} style={{ paddingRight: '20px' }}>
-              <Typography style={{ fontSize: '18px', fontWeight: '450' }}>
-                {translate('Label.RegionalPricing')}
-              </Typography>
-              <br />
-              <Typography variant='body2' className={styles.description}>
-                {translate('Message.RegionalPricePreviewDescription')}{' '}
-                <Button
-                  onClick={() => setIsRegionalPricingPanelOpen(true)}
-                  variant='text'
-                  color='primary'
-                  size='small'
-                  className={classes.viewDetailsButton}
-                  style={{ textDecoration: 'underline' }}>
-                  {translate('Action.ViewDetails')}
-                </Button>
-              </Typography>
-            </Grid>
-            <Grid
-              item
-              XSmall={12}
-              Large={7}
-              alignItems='center'
-              container
-              className={classes.regionalPricingCheckbox}>
-              <Checkbox
-                size='large'
-                color='secondary'
-                checked={!isOptOutRegionalPricing}
-                onChange={(event) => setIsOptOutRegionalPricing(!event.target.checked)}
-              />
-              <Typography>{translate('Label.EnableRegionalPricing')}</Typography>
-            </Grid>
-          </Grid>
-        )}
-      </div>
+          {!isLimited && collectiblesMetadata?.isRegionalPricingEnabled && regionalPricingRow()}
+        </div>
+      )}
       {isFree && (
-        <Grid container item XSmall={12} rowGap={2} style={{ marginTop: '40px' }}>
-          <Grid item XSmall={5}>
-            <Typography style={{ fontSize: '18px', fontWeight: '450' }}>
-              {translate('Label.ItemSalePriceToday')}
-            </Typography>
-          </Grid>
-          <Grid item XSmall={7} alignItems='center' container>
-            <Typography
-              className={styles.freePriceLabel}
-              style={{ fontSize: '18px', fontWeight: '425' }}>
-              {translate('Label.Free')}
-            </Typography>
-          </Grid>
-        </Grid>
+        <div className='grid large:[grid-template-columns:5fr_7fr] gap-y-[16px] margin-top-[40px]'>
+          <div className='text-label-large'>{translate('Label.ItemSalePriceToday')}</div>
+          <div className='flex items-center text-label-large content-system-success'>
+            {translate('Label.Free')}
+          </div>
+        </div>
       )}
       {isRegionalPricingPanelOpen && (
         <RegionalPricingPreviewPanel

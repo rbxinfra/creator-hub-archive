@@ -1,21 +1,8 @@
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { getProductionCreatorHubUrl } from '@rbx/env-utils';
-import { Toggle } from '@rbx/foundation-ui';
+import { Button, Icon, Radio, RadioGroup, TextInput, Toggle } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
-import {
-  Grid,
-  Typography,
-  TextField,
-  FormControl,
-  RadioGroup,
-  FormControlLabel,
-  Radio,
-  Button,
-  alpha,
-  makeStyles,
-  WarningIcon,
-} from '@rbx/ui';
 import type { ItemConfigurationCollectiblesMetadataResponse } from '@modules/clients/itemconfiguration';
 import { Item as ItemType } from '@modules/miscellaneous/common';
 import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
@@ -23,18 +10,6 @@ import AddVariantDialog from '../../itemConfiguration/components/AddVariantDialo
 import type { DurationOptionsEnum } from '../helper/UnifiedFeeSystemConstants';
 import { mapDurationToString } from '../helper/UnifiedFeeSystemConstants';
 import LicensePicker, { type LicensePickerProps } from './LicensePicker';
-
-const useStyles = makeStyles()((theme) => ({
-  limited: {
-    color: 'inherit',
-  },
-  nonLimited: {
-    color: alpha(theme.palette.actionV2.primary.fill, 100),
-  },
-  description: {
-    color: alpha(theme.palette.actionV2.primary.fill, 200),
-  },
-}));
 
 interface ItemAttributesPostPublishProps {
   isLimited: boolean;
@@ -96,7 +71,6 @@ function ItemAttributesPostPublish(props: ItemAttributesPostPublishProps) {
     licensePickerProps,
   } = props;
   const { translate } = useTranslation();
-  const { classes } = useStyles();
   const { settings } = useSettings();
   const isRentablesEnabled = settings?.enableRentables;
 
@@ -154,56 +128,33 @@ function ItemAttributesPostPublish(props: ItemAttributesPostPublishProps) {
 
   return (
     <div>
-      <Grid container justifyContent='space-between' alignItems='center'>
-        <Grid item>
-          <Typography variant='h5' style={{ fontSize: '24px', fontWeight: '450' }}>
-            {translate('Label.ItemAttributes')}
-          </Typography>
-        </Grid>
-        <Grid item>
-          <Link
-            href={`${getProductionCreatorHubUrl(process.env.buildTarget)}/docs/art/marketplace/marketplace-fees-and-commissions#limiteds`}
-            target='_blank'>
-            {translate('Action.LearnMore')}
-          </Link>
-        </Grid>
-      </Grid>
-      <Grid container marginTop={2} spacing={3}>
+      <div className='flex justify-between items-center'>
+        <div className='text-heading-medium'>{translate('Label.ItemAttributes')}</div>
+        <Link
+          href={`${getProductionCreatorHubUrl(process.env.buildTarget)}/docs/art/marketplace/marketplace-fees-and-commissions#limiteds`}
+          target='_blank'>
+          {translate('Action.LearnMore')}
+        </Link>
+      </div>
+      <div className='flex flex-col gap-[24px] margin-top-[16px]'>
         {licensePickerProps ? <LicensePicker {...licensePickerProps} /> : null}
-        <Grid container item XSmall={12} rowGap={2} alignItems='center'>
-          <Grid item XSmall={12} Large={5}>
-            <Typography style={{ fontSize: '18px', fontWeight: '450' }}>
-              {translate('Label.Availability')}
-            </Typography>
-          </Grid>
-          <Grid item XSmall={12} Large={7}>
-            <Typography style={{ fontSize: '16px', fontWeight: '450' }}>
-              {isLimited ? translate('Label.Limited') : translate('Label.NonLimited')}
-            </Typography>
-          </Grid>
-        </Grid>
+        <div className='grid items-center gap-y-[16px] large:[grid-template-columns:5fr_7fr]'>
+          <div className='text-label-large'>{translate('Label.Availability')}</div>
+          <div className='text-body-large'>
+            {isLimited ? translate('Label.Limited') : translate('Label.NonLimited')}
+          </div>
+        </div>
 
         {isRentablesEnabled && isRentableType && !isLimited && (
-          <Grid
-            container
-            item
-            XSmall={12}
-            rowGap={2}
-            alignItems='center'
-            className={isLimited ? classes.nonLimited : classes.limited}
-            style={{
-              opacity: enableItemAttributes ? '100%' : '24%',
-            }}>
-            <Grid item XSmall={12} Large={5}>
-              <Typography style={{ fontSize: '18px', fontWeight: '450' }}>
-                {translate('Title.TimedOptions')}
-              </Typography>
-              <br />
-              <Typography variant='body2' className={classes.description}>
+          <div
+            className={`grid items-center gap-y-[16px] large:[grid-template-columns:5fr_7fr] ${isLimited ? 'content-muted' : ''} ${enableItemAttributes ? '' : 'opacity-[0.24]'}`}>
+            <div className='flex flex-col gap-xsmall'>
+              <div className='text-label-large'>{translate('Title.TimedOptions')}</div>
+              <div className='text-body-medium content-muted'>
                 {translate('Description.TimedOptions')}
-              </Typography>
-            </Grid>
-            <Grid item XSmall={12} Large={7}>
+              </div>
+            </div>
+            <div>
               <Toggle
                 label=''
                 size='Medium'
@@ -212,103 +163,84 @@ function ItemAttributesPostPublish(props: ItemAttributesPostPublishProps) {
                 onCheckedChange={setIsRentableOptIn}
                 aria-label='rentable toggle'
               />
-            </Grid>
-          </Grid>
+            </div>
+          </div>
         )}
 
         {isDurableType && !isLimited && (
-          <Grid container item XSmall={12} rowGap={2} alignItems='center'>
-            <Grid item XSmall={12} Large={5}>
-              <Typography style={{ fontSize: '18px', fontWeight: '450' }}>
-                {/* oxlint-disable-next-line rbx/no-hardcoded-translation-string -- TODO @mryumae: replace with translation */}
-                Lorem ipsum
-              </Typography>
-              <br />
-              <Typography variant='body2' className={classes.description}>
-                {/* oxlint-disable-next-line rbx/no-hardcoded-translation-string -- TODO @mryumae: replace with translation */}
-                Lorem ipsum
-              </Typography>
-            </Grid>
-            <Grid item XSmall={12} Large={7}>
-              <Typography style={{ fontSize: '16px', fontWeight: '450' }}>
+          <div className='grid items-center gap-y-[16px] large:[grid-template-columns:5fr_7fr]'>
+            <div className='flex flex-col gap-xsmall'>
+              {/* oxlint-disable-next-line rbx/no-hardcoded-translation-string -- TODO @mryumae: replace with translation */}
+              <div className='text-label-large'>Lorem ipsum</div>
+              {/* oxlint-disable-next-line rbx/no-hardcoded-translation-string -- TODO @mryumae: replace with translation */}
+              <div className='text-body-medium content-muted'>Lorem ipsum</div>
+            </div>
+            <div className='flex items-center'>
+              <span className='text-body-large'>
                 {translate(`Action.${mapDurationToString(wearTime)}`)}
-              </Typography>
+              </span>
               <Button
-                variant='outlined'
-                color='primary'
-                style={{ marginLeft: '16px' }}
+                variant='Standard'
+                className='margin-left-[16px]'
                 onClick={() => setShowAddVariantDialog(true)}>
                 {/* oxlint-disable-next-line rbx/no-hardcoded-translation-string -- TODO @mryumae: replace with translation */}
-                <Typography>Lorem ipsum</Typography>
+                Lorem ipsum
               </Button>
-            </Grid>
-          </Grid>
+            </div>
+          </div>
         )}
 
         {isLimited && (
           <>
-            <Grid container item XSmall={12} rowGap={2} alignItems='center'>
-              <Grid item XSmall={12} Large={5}>
-                <Typography style={{ fontSize: '18px', fontWeight: '450' }}>
-                  {translate('Label.Quantity')}
-                </Typography>
+            <div className='grid items-center gap-y-[16px] large:[grid-template-columns:5fr_7fr]'>
+              <div className='flex flex-col gap-xsmall'>
+                <div className='text-label-large'>{translate('Label.Quantity')}</div>
                 {isRestockEnabled && isResellable ? (
-                  <>
-                    <br />
-                    <Typography variant='body2' className={classes.description}>
-                      {translate('Message.RestockDisabledResellable')}
-                    </Typography>
-                  </>
+                  <div className='text-body-medium content-muted'>
+                    {translate('Message.RestockDisabledResellable')}
+                  </div>
                 ) : !isRestockEnabled && restockIneligibilityReason ? (
-                  <>
-                    <br />
-                    <Typography variant='body2' className={classes.description}>
-                      {restockIneligibilityReason
-                        ? translate(`Message.RestockIneligible.${restockIneligibilityReason}`)
-                        : translate('Message.ItemNotEligibleForRestocking')}
-                    </Typography>
-                  </>
+                  <div className='text-body-medium content-muted'>
+                    {restockIneligibilityReason
+                      ? translate(`Message.RestockIneligible.${restockIneligibilityReason}`)
+                      : translate('Message.ItemNotEligibleForRestocking')}
+                  </div>
                 ) : null}
-              </Grid>
-              <Grid item XSmall={12} Large={7}>
+              </div>
+              <div>
                 {isRestockEnabled && !isResellable ? (
-                  <TextField
+                  <TextInput
                     id='quantity'
                     label={translate('Label.Quantity')}
-                    value={quantity}
-                    error={quantityFieldHasError}
-                    helperText={quantityFieldHelperText}
-                    InputLabelProps={{ shrink: true }}
+                    value={quantity?.toString() ?? ''}
+                    hasError={quantityFieldHasError}
+                    error={quantityFieldHasError ? quantityFieldHelperText : undefined}
+                    helperText={
+                      !quantityFieldHasError ? quantityFieldHelperText || undefined : undefined
+                    }
                     onChange={(event) => {
                       const value = +event.target.value;
                       if (setQuantity && !Number.isNaN(value) && value >= 0) {
                         setQuantity(value);
                       }
                     }}
-                    fullWidth
                   />
                 ) : (
-                  <Typography style={{ fontSize: '16px', fontWeight: '450' }}>
-                    {quantity}
-                  </Typography>
+                  <span className='text-body-large'>{quantity}</span>
                 )}
-              </Grid>
-            </Grid>
+              </div>
+            </div>
 
-            <Grid container item XSmall={12} rowGap={2} alignItems='center'>
-              <Grid item XSmall={12} Large={5}>
-                <Typography style={{ fontSize: '18px', fontWeight: '450' }}>
-                  {translate('Label.LimitCopiesPerUser')}
-                </Typography>
-              </Grid>
-              <Grid item XSmall={12} Large={7}>
+            <div className='grid items-center gap-y-[16px] large:[grid-template-columns:5fr_7fr]'>
+              <div className='text-label-large'>{translate('Label.LimitCopiesPerUser')}</div>
+              <div>
                 {initialLimit ? (
-                  <TextField
+                  <TextInput
                     id='limit'
                     label={translate('Label.LimitOptional')}
-                    disabled={!isLimited}
-                    value={limit}
-                    error={
+                    isDisabled={!isLimited}
+                    value={limit?.toString() ?? ''}
+                    hasError={
                       (limit !== undefined && initialLimit !== undefined && limit < initialLimit) ||
                       (isLimited &&
                         limit !== undefined &&
@@ -316,138 +248,94 @@ function ItemAttributesPostPublish(props: ItemAttributesPostPublishProps) {
                         limit > quantity) ||
                       (limit !== undefined && limit > 500)
                     }
-                    helperText={helperText}
+                    error={helperText || undefined}
                     onChange={(event) => setLimit(+event.target.value)}
-                    fullWidth
                   />
                 ) : (
-                  <Typography style={{ fontSize: '16px', fontWeight: '450' }}>
-                    {translate('Label.NoLimit')}
-                  </Typography>
+                  <span className='text-body-large'>{translate('Label.NoLimit')}</span>
                 )}
-              </Grid>
-            </Grid>
-            <Grid
-              container
-              item
-              XSmall={12}
-              rowGap={2}
-              alignItems='center'
-              style={{
-                opacity: enableItemAttributes ? '100%' : '24%',
-              }}>
-              <Grid item XSmall={12} Large={5}>
-                <Typography style={{ fontSize: '18px', fontWeight: '450' }}>
-                  {translate('Label.FreeItem')}
-                </Typography>
-              </Grid>
-              <Grid item XSmall={12} Large={7}>
-                <Typography style={{ fontSize: '16px', fontWeight: '450' }}>
-                  {isFree ? translate('Action.Yes') : translate('Action.No')}
-                </Typography>
-              </Grid>
-            </Grid>
+              </div>
+            </div>
+            <div
+              className={`grid items-center gap-y-[16px] large:[grid-template-columns:5fr_7fr] ${enableItemAttributes ? '' : 'opacity-[0.24]'}`}>
+              <div className='text-label-large'>{translate('Label.FreeItem')}</div>
+              <div className='text-body-large'>
+                {isFree ? translate('Action.Yes') : translate('Action.No')}
+              </div>
+            </div>
 
-            <Grid
-              container
-              item
-              XSmall={12}
-              rowGap={2}
-              alignItems='center'
-              style={{
-                color:
-                  collectiblesMetadata?.isResellabilityEnabled === false
-                    ? classes.limited
-                    : classes.nonLimited,
-                opacity: enableItemAttributes ? '100%' : '24%',
-              }}>
-              <Grid item XSmall={12} Large={5}>
-                <Typography style={{ fontSize: '18px', fontWeight: '450' }}>
-                  {translate('Label.Resellable')}
-                </Typography>
-                <br />
-                <Typography variant='body2' className={classes.description}>
+            <div
+              className={`grid items-center gap-y-[16px] large:[grid-template-columns:5fr_7fr] ${enableItemAttributes ? '' : 'opacity-[0.24]'}`}>
+              <div className='flex flex-col gap-xsmall'>
+                <div className='text-label-large'>{translate('Label.Resellable')}</div>
+                <div className='text-body-medium content-muted'>
                   {translate('Message.ResaleEligibility')}
-                </Typography>
-              </Grid>
+                </div>
+              </div>
               {isLimited && !originalIsResellable ? (
-                <Grid item XSmall={12} Large={7}>
-                  <FormControl
-                    component='fieldset'
-                    disabled={
+                <div>
+                  <RadioGroup
+                    orientation='horizontal'
+                    className='!flex-row gap-x-large'
+                    size='Medium'
+                    isDisabled={
                       resaleLocked || collectiblesMetadata?.isResellabilityEnabled === false
-                    }>
-                    <RadioGroup
-                      row
-                      name='resellable'
-                      value={resaleLocked ? 'no' : isResellable ? 'yes' : 'no'}
-                      onChange={(event) => {
-                        const enableResale = event.target.value === 'yes';
-                        setIsResellable(enableResale);
-                        if (!setQuantity) {
-                          return;
+                    }
+                    value={resaleLocked ? 'no' : isResellable ? 'yes' : 'no'}
+                    onValueChange={(value) => {
+                      const enableResale = value === 'yes';
+                      setIsResellable(enableResale);
+                      if (!setQuantity) {
+                        return;
+                      }
+                      if (enableResale) {
+                        setStashedQuantity(quantity);
+                        if (originalQuantity !== undefined) {
+                          setQuantity(originalQuantity);
                         }
-                        if (enableResale) {
-                          setStashedQuantity(quantity);
-                          if (originalQuantity !== undefined) {
-                            setQuantity(originalQuantity);
-                          }
-                        } else if (stashedQuantity !== undefined) {
-                          setQuantity(stashedQuantity);
-                        }
-                      }}>
-                      <FormControlLabel
-                        value='no'
-                        control={<Radio aria-label='resellable-no' />}
-                        label={translate('Action.No')}
-                      />
-                      <FormControlLabel
-                        value='yes'
-                        control={<Radio aria-label='resellable-yes' />}
-                        label={translate('Action.Yes')}
-                      />
-                    </RadioGroup>
-                  </FormControl>
+                      } else if (stashedQuantity !== undefined) {
+                        setQuantity(stashedQuantity);
+                      }
+                    }}>
+                    <Radio value='no' label={translate('Action.No')} aria-label='resellable-no' />
+                    <Radio
+                      value='yes'
+                      label={translate('Action.Yes')}
+                      aria-label='resellable-yes'
+                    />
+                  </RadioGroup>
                   {resaleLocked && (
-                    <Typography
-                      variant='body2'
-                      color='warning'
-                      style={{ display: 'flex', marginTop: '5px' }}>
-                      <WarningIcon
-                        fontSize='small'
-                        color='inherit'
-                        style={{ marginRight: '5px' }}
+                    <div className='flex items-center content-system-warning text-body-medium margin-top-[5px]'>
+                      <Icon
+                        name='icon-filled-triangle-exclamation'
+                        size='Small'
+                        className='margin-right-[5px]'
                       />
                       {translate('Message.ResaleLockedUntil', {
                         unlockAt: new Date(resaleUnlockTime ?? '').toLocaleString(),
                       })}
-                    </Typography>
+                    </div>
                   )}
                   {!resaleLocked && isResellable && (isRestockEnabled || hasBeenRestocked) && (
-                    <Typography
-                      variant='body2'
-                      color='warning'
-                      style={{ display: 'flex', marginTop: '5px' }}>
-                      <WarningIcon
-                        fontSize='small'
-                        color='inherit'
-                        style={{ marginRight: '5px' }}
+                    <div className='flex items-center content-system-warning text-body-medium margin-top-[5px]'>
+                      <Icon
+                        name='icon-filled-triangle-exclamation'
+                        size='Small'
+                        className='margin-right-[5px]'
                       />
                       {translate('Message.ResaleWarningLosesRestock')}
-                    </Typography>
+                    </div>
                   )}
-                </Grid>
+                </div>
               ) : (
-                <Grid item XSmall={12} Large={7}>
-                  <Typography style={{ fontSize: '16px', fontWeight: '450' }}>
-                    {isResellable ? translate('Action.Yes') : translate('Action.No')}
-                  </Typography>
-                </Grid>
+                <div className='text-body-large'>
+                  {isResellable ? translate('Action.Yes') : translate('Action.No')}
+                </div>
               )}
-            </Grid>
+            </div>
           </>
         )}
-      </Grid>
+      </div>
 
       {isDurableType && (
         <AddVariantDialog
