@@ -1,7 +1,6 @@
 import type { FunctionComponent } from 'react';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
-  RobloxItemConfigurationApiModelsResponseBundleBundleInfoBundleTypeEnum,
   V1ItemsPriceFloorGetCollectibleItemTypeEnum,
   V1ItemsPriceFloorGetCreationTypeEnum,
   V1PermissionsActionAllowedForItemTypeGetActionEnum,
@@ -24,87 +23,28 @@ import itemConfigurationClient, {
   CategoryDomain,
   type CategoryNode,
 } from '@modules/clients/itemconfiguration';
-import { Asset } from '@modules/miscellaneous/common';
 import FailureView from '@modules/miscellaneous/components/FailureView/FailureView';
 import { useQueryParams } from '@modules/miscellaneous/hooks';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import {
   getTaxonomyDisplayName,
-  itemTypeStringToLabelKey,
   translateAssetType,
   translateBundleInfoTypeToBundleType,
 } from '../../unifiedFeeSystem/helper/UnifiedFeeSystemHelper';
-
-function isAssetItemType(value: string): value is Asset {
-  return Object.values(Asset).some((assetValue) => {
-    const assetAsString: string = assetValue;
-    return assetAsString === value;
-  });
-}
-
-function isBundleInfoBundleType(
-  value: string,
-): value is RobloxItemConfigurationApiModelsResponseBundleBundleInfoBundleTypeEnum {
-  return Object.values(RobloxItemConfigurationApiModelsResponseBundleBundleInfoBundleTypeEnum).some(
-    (bundleValue) => {
-      const bundleAsString: string = bundleValue;
-      return bundleAsString === value;
-    },
-  );
-}
+import {
+  buildCategoryToItemTypeMap,
+  buildPricingCalculatorCategories,
+  isAssetItemType,
+  isBundleInfoBundleType,
+  parseAllowedItemTypes,
+  type CategoryToItemTypeMap,
+} from '../utils/pricingCalculatorCategoryUtils';
 
 enum LoadingStatus {
   LOADING = 0,
   FAILED = 1,
   SUCCESS = 2,
-}
-
-type PricingCalculatorCategory = {
-  id: string;
-  name: string;
-};
-
-function flattenPublishableCategories(nodes: CategoryNode[]): PricingCalculatorCategory[] {
-  const result: PricingCalculatorCategory[] = [];
-
-  nodes.forEach((node) => {
-    if (node.id && node.name && node.isPublishable === true) {
-      result.push({ id: node.id, name: node.name });
-    }
-    if (node.children?.length) {
-      result.push(...flattenPublishableCategories(node.children));
-    }
-  });
-
-  return result;
-}
-
-function parseAllowedItemTypes(
-  allowedAssetTypes: string[] | undefined,
-  allowedBundleTypes: string[] | undefined,
-): string[] {
-  const itemTypes: string[] = [];
-
-  allowedAssetTypes?.forEach((assetType) => {
-    let parsedAssetType = assetType;
-
-    if (parsedAssetType === 'TshirtAccessory') {
-      parsedAssetType = 'TShirtAccessory';
-    }
-
-    if (isAssetItemType(parsedAssetType)) {
-      itemTypes.push(parsedAssetType);
-    }
-  });
-
-  allowedBundleTypes?.forEach((bundleType) => {
-    if (isBundleInfoBundleType(bundleType)) {
-      itemTypes.push(bundleType);
-    }
-  });
-
-  return itemTypes;
 }
 
 const fetchPricingCalculatorOptions = async () => {
@@ -119,23 +59,20 @@ const fetchPricingCalculatorOptions = async () => {
     ),
   ]);
 
-  const categories = flattenPublishableCategories(categoriesResponse.categories ?? []);
-  const itemTypes = parseAllowedItemTypes(
+  const categoryNodes = categoriesResponse.categories ?? [];
+  const allowedItemTypes = parseAllowedItemTypes(
     allowedItemTypesResponse.allowedAssetTypes,
     allowedItemTypesResponse.allowedBundleTypes,
   );
 
-  return { itemTypes, categories };
+  return {
+    categoryNodes,
+    categoryToItemType: buildCategoryToItemTypeMap(categoryNodes),
+    allowedItemTypes,
+  };
 };
 
-const QUERY_PARAM_KEYS = [
-  'itemType',
-  'category',
-  'isPbr',
-  'isEmissive',
-  'isLimited',
-  'isIec',
-] as const;
+const QUERY_PARAM_KEYS = ['category', 'isPbr', 'isEmissive', 'isLimited', 'isIec'] as const;
 
 const parseBoolParam = (v: string | string[] | undefined): boolean => v === 'true' || v === '1';
 
@@ -147,21 +84,10 @@ const PricingCalculator: FunctionComponent<React.PropsWithChildren> = () => {
   const [priceFloor, setPriceFloor] = useState<number | undefined>(undefined);
   const [errorMessage, setErrorMessage] = useState<string | undefined>(undefined);
 
-  const [itemTypes, setItemTypes] = useState<string[]>([]);
-  const [categories, setCategories] = useState<PricingCalculatorCategory[]>([]);
+  const [categoryNodes, setCategoryNodes] = useState<CategoryNode[]>([]);
+  const [categoryToItemType, setCategoryToItemType] = useState<CategoryToItemTypeMap>(new Map());
+  const [allowedItemTypes, setAllowedItemTypes] = useState<string[]>([]);
 
-  const itemType =
-    typeof queryParams.itemType === 'string' && itemTypes.includes(queryParams.itemType)
-      ? queryParams.itemType
-      : undefined;
-  const categoryCanonicalName =
-    typeof queryParams.category === 'string' &&
-    categories.some((c) => c.name === queryParams.category)
-      ? queryParams.category
-      : undefined;
-  const categoryId = categoryCanonicalName
-    ? categories.find((c) => c.name === categoryCanonicalName)?.id
-    : undefined;
   const isIec = parseBoolParam(queryParams.isIec ?? undefined);
   const isLimited = parseBoolParam(queryParams.isLimited ?? undefined);
   const isPbr = parseBoolParam(queryParams.isPbr ?? undefined);
@@ -170,18 +96,34 @@ const PricingCalculator: FunctionComponent<React.PropsWithChildren> = () => {
   const isEmissiveEnabled = settings?.enableEmissive && isEmissivePermitted;
   const isEmissive = isEmissiveEnabled && parseBoolParam(queryParams.isEmissive ?? undefined);
 
-  const showCategorySelect = !isIec;
-  const showItemTypeSelect = isIec;
+  const categories = useMemo(() => {
+    if (!isIec) {
+      return buildPricingCalculatorCategories(categoryNodes);
+    }
 
-  const itemTypeForPriceFloor = showItemTypeSelect ? itemType : undefined;
-  const categoryIdForPriceFloor = showCategorySelect ? categoryId : undefined;
+    return buildPricingCalculatorCategories(categoryNodes, new Set(allowedItemTypes));
+  }, [categoryNodes, allowedItemTypes, isIec]);
+
+  const categoryCanonicalName =
+    typeof queryParams.category === 'string' &&
+    categories.some((c) => c.name === queryParams.category)
+      ? queryParams.category
+      : undefined;
+  const categoryId = categoryCanonicalName
+    ? categories.find((c) => c.name === categoryCanonicalName)?.id
+    : undefined;
+
+  const itemTypeForPriceFloor =
+    isIec && categoryId !== undefined ? categoryToItemType.get(categoryId) : undefined;
+  const categoryIdForPriceFloor = !isIec ? categoryId : undefined;
 
   useEffect(() => {
     const loadPricingCalculatorOptions = async () => {
       try {
         const response = await fetchPricingCalculatorOptions();
-        setItemTypes(response.itemTypes);
-        setCategories(response.categories);
+        setCategoryNodes(response.categoryNodes);
+        setCategoryToItemType(response.categoryToItemType);
+        setAllowedItemTypes(response.allowedItemTypes);
         setLoadingStatus(LoadingStatus.SUCCESS);
       } catch {
         setLoadingStatus(LoadingStatus.FAILED);
@@ -210,35 +152,21 @@ const PricingCalculator: FunctionComponent<React.PropsWithChildren> = () => {
   }, [settings?.enableEmissive]);
 
   useEffect(() => {
-    const hasItemTypeParam =
-      queryParams.itemType != null &&
-      queryParams.itemType !== '' &&
-      !(Array.isArray(queryParams.itemType) && queryParams.itemType.length === 0);
+    if (loadingStatus !== LoadingStatus.SUCCESS) {
+      return;
+    }
+
     const hasCategoryParam =
       queryParams.category != null &&
       queryParams.category !== '' &&
       !(Array.isArray(queryParams.category) && queryParams.category.length === 0);
 
-    const updates: {
-      itemType?: undefined;
-      category?: undefined;
-    } = {};
-    if (!showItemTypeSelect && hasItemTypeParam) {
-      updates.itemType = undefined;
+    if (!hasCategoryParam || categoryCanonicalName !== undefined) {
+      return;
     }
-    if (!showCategorySelect && hasCategoryParam) {
-      updates.category = undefined;
-    }
-    if (Object.keys(updates).length > 0) {
-      setQueryParamValues(updates, { skipHistory: true });
-    }
-  }, [
-    showItemTypeSelect,
-    showCategorySelect,
-    queryParams.itemType,
-    queryParams.category,
-    setQueryParamValues,
-  ]);
+
+    setQueryParamValues({ category: undefined }, { skipHistory: true });
+  }, [loadingStatus, categoryCanonicalName, queryParams.category, setQueryParamValues]);
 
   useEffect(() => {
     const limitedInUrl = queryParams.isLimited === 'true' || queryParams.isLimited === '1';
@@ -255,17 +183,11 @@ const PricingCalculator: FunctionComponent<React.PropsWithChildren> = () => {
 
   useEffect(() => {
     const fetchPriceFloor = async () => {
-      const needsCategory = !isIec;
-      const needsItemType = !needsCategory;
+      if (categoryId === undefined) {
+        setPriceFloor(undefined);
+        return;
+      }
 
-      if (needsCategory && categoryIdForPriceFloor === undefined) {
-        setPriceFloor(undefined);
-        return;
-      }
-      if (needsItemType && itemTypeForPriceFloor === undefined) {
-        setPriceFloor(undefined);
-        return;
-      }
       try {
         const assetType =
           itemTypeForPriceFloor !== undefined && isAssetItemType(itemTypeForPriceFloor)
@@ -301,6 +223,7 @@ const PricingCalculator: FunctionComponent<React.PropsWithChildren> = () => {
     translate,
     isIec,
     itemTypeForPriceFloor,
+    categoryId,
     categoryIdForPriceFloor,
     isLimited,
     isPbr,
@@ -353,62 +276,32 @@ const PricingCalculator: FunctionComponent<React.PropsWithChildren> = () => {
       <Divider />
       <div className='flex flex-col gap-xxlarge'>
         <div className='flex wrap items-end gap-medium'>
-          {showItemTypeSelect ? (
-            <Dropdown
-              ariaLabel={translate('Label.ItemType')}
-              className='[width:240px] max-width-full'
-              label={translate('Label.ItemType')}
-              onValueChange={(value) =>
-                setQueryParamValues({ itemType: value || undefined }, { skipHistory: true })
-              }
-              placeholder={translate('Label.ItemType')}
-              size='Large'
-              value={itemType ?? ''}>
-              <Menu>
-                {itemTypes
-                  .map((type) => ({
-                    type,
-                    localizedName: translate(itemTypeStringToLabelKey(type)) || type,
-                  }))
-                  .sort((a, b) =>
-                    a.localizedName.localeCompare(b.localizedName, undefined, {
-                      sensitivity: 'base',
-                    }),
-                  )
-                  .map(({ type, localizedName }) => {
-                    return <MenuItem key={type} title={localizedName} value={type} />;
-                  })}
-              </Menu>
-            </Dropdown>
-          ) : undefined}
-          {showCategorySelect ? (
-            <Dropdown
-              ariaLabel={translate('Label.Category')}
-              className='[width:240px] max-width-full'
-              label={translate('Label.Category')}
-              onValueChange={(value) =>
-                setQueryParamValues({ category: value || undefined }, { skipHistory: true })
-              }
-              placeholder={translate('Label.Category')}
-              size='Large'
-              value={categoryCanonicalName ?? ''}>
-              <Menu>
-                {categories
-                  .map((cat) => ({
-                    name: cat.name,
-                    localizedName: getTaxonomyDisplayName(cat.name, translate),
-                  }))
-                  .sort((a, b) =>
-                    a.localizedName.localeCompare(b.localizedName, undefined, {
-                      sensitivity: 'base',
-                    }),
-                  )
-                  .map(({ name, localizedName }) => {
-                    return <MenuItem key={name} title={localizedName} value={name} />;
-                  })}
-              </Menu>
-            </Dropdown>
-          ) : undefined}
+          <Dropdown
+            ariaLabel={translate('Label.Category')}
+            className='[width:240px] max-width-full'
+            label={translate('Label.Category')}
+            onValueChange={(value) =>
+              setQueryParamValues({ category: value || undefined }, { skipHistory: true })
+            }
+            placeholder={translate('Label.Category')}
+            size='Large'
+            value={categoryCanonicalName ?? ''}>
+            <Menu>
+              {categories
+                .map((cat) => ({
+                  name: cat.name,
+                  localizedName: getTaxonomyDisplayName(cat.name, translate),
+                }))
+                .sort((a, b) =>
+                  a.localizedName.localeCompare(b.localizedName, undefined, {
+                    sensitivity: 'base',
+                  }),
+                )
+                .map(({ name, localizedName }) => {
+                  return <MenuItem key={name} title={localizedName} value={name} />;
+                })}
+            </Menu>
+          </Dropdown>
         </div>
         <div className='flex wrap gap-medium'>
           <Checkbox
