@@ -21,6 +21,8 @@ export enum ContentStandardsStatements {
   RealWorldLikeness = 'use_actor_likeness',
   ExternalIp = 'associate_external_brands',
   VideoCreation = 'use_video_clips',
+  LogoUsageDirect = 'use_official_logos_direct',
+  PromoteLicensedContent = 'promote_licensed_content_social_media',
 }
 
 const CONTENT_STANDARDS_STATEMENT_IDS = new Set<string>(Object.values(ContentStandardsStatements));
@@ -89,6 +91,12 @@ export const getLabelFromContentStandardQuestion = (questionId: string) => {
     }
     case ContentStandardsStatements.VideoCreation: {
       return 'Label.ContentStandardsStatementVideoCreation';
+    }
+    case ContentStandardsStatements.PromoteLicensedContent: {
+      return 'Label.ContentStandardsStatementPromoteLicensed';
+    }
+    case ContentStandardsStatements.LogoUsageDirect: {
+      return 'Label.ContentStandardsStatementLogoUsageDirect';
     }
     default: {
       return 'Label.Unknown';
@@ -168,6 +176,16 @@ export const getLabelFromContentStandardQuestionAnswer = (
         ? 'Label.ContentStandardsStatementVideoCreationAllowed'
         : 'Label.ContentStandardsStatementVideoCreationNotAllowed';
     }
+    case ContentStandardsStatements.PromoteLicensedContent: {
+      return isAllowed
+        ? 'Label.ContentStandardsStatementPromoteLicensedAllowed'
+        : 'Label.ContentStandardsStatementPromoteLicensedNotAllowed';
+    }
+    case ContentStandardsStatements.LogoUsageDirect: {
+      return isAllowed
+        ? 'Label.ContentStandardsStatementLogoUsageDirectAllowed'
+        : 'Label.ContentStandardsStatementLogoUsageDirectNotAllowed';
+    }
     default: {
       return 'Label.Unknown';
     }
@@ -223,6 +241,14 @@ export const mockContentStandardsStatements: ContentStandardsQuestionAnswer[] = 
     questionId: ContentStandardsStatements.VideoCreation,
     answer: ContentStandardAnswer.NotApplicable,
   },
+  {
+    questionId: ContentStandardsStatements.PromoteLicensedContent,
+    answer: ContentStandardAnswer.Yes,
+  },
+  {
+    questionId: ContentStandardsStatements.LogoUsageDirect,
+    answer: ContentStandardAnswer.No,
+  },
 ];
 
 export const mockContentStandardsStatementsAllNotApplicable: ContentStandardsQuestionAnswer[] = [
@@ -272,6 +298,14 @@ export const mockContentStandardsStatementsAllNotApplicable: ContentStandardsQue
   },
   {
     questionId: ContentStandardsStatements.VideoCreation,
+    answer: ContentStandardAnswer.NotApplicable,
+  },
+  {
+    questionId: ContentStandardsStatements.PromoteLicensedContent,
+    answer: ContentStandardAnswer.NotApplicable,
+  },
+  {
+    questionId: ContentStandardsStatements.LogoUsageDirect,
     answer: ContentStandardAnswer.NotApplicable,
   },
 ];
