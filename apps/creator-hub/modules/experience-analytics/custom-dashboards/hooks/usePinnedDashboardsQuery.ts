@@ -35,16 +35,7 @@ export function usePinnedDashboardsQuery(
       if (!service) {
         throw new Error('Custom dashboard service is unavailable.');
       }
-      if (service.listPinned) {
-        return service.listPinned(universeId);
-      }
-      return service
-        .list(universeId)
-        .then((result) =>
-          result.items
-            .filter((dashboard) => dashboard.isPinned)
-            .map(({ id, name }) => ({ id, name })),
-        );
+      return service.listPinned(universeId);
     },
     staleTime: LIST_STALE_TIME_MS,
     enabled:

@@ -8,13 +8,13 @@ import useTranslationWrapper from '@modules/analytics-translations/useTranslatio
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { customDashboardConfigFromUntabbed } from '@modules/experience-analytics/custom-dashboards/adapters/customDashboardFromUntabbed';
 import AddToDashboardPickerCta from '@modules/experience-analytics/custom-dashboards/components/AddToDashboardPickerCta';
-import { useDashboardsListQuery } from '@modules/experience-analytics/custom-dashboards/hooks/useDashboardsListQuery';
 import { getChartRows } from '@modules/experience-analytics/custom-dashboards/layout/dashboardLayout';
 import {
   useOptionalCanMutateCustomDashboards,
   useOptionalCustomDashboardsBackendState,
 } from '@modules/experience-analytics/custom-dashboards/service/CustomDashboardServiceProvider';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import { useAnalyticsExperiencePermissions } from '../../hooks/useAnalyticsPermissions';
 import { isMultiMetricChartConfig, type ChartConfig } from '../../types/RAQIV2ChartConfig';
 import type RAQIV2ChartSpec from '../../types/RAQIV2ChartSpec';
 import {
@@ -95,12 +95,11 @@ export function useAddChartToDashboardAction({
   const { ready, value: isEnabled } = useFlag(isCustomDashboardsEnabledFlag, { universeId });
   const canMutateDashboards = useOptionalCanMutateCustomDashboards();
   const { isApiBacked } = useOptionalCustomDashboardsBackendState();
-  const dashboardsListQuery = useDashboardsListQuery(universeId, {
-    allowMissingProvider: true,
-    enabled: isApiBacked,
-  });
-  const canEditCustomDashboards =
-    isApiBacked && dashboardsListQuery.data?.canEditCustomDashboards === true;
+  // Server-side edit capability comes from the creator-hub-wide feature
+  // permissions endpoint (already fetched, cached with staleTime Infinity),
+  // so the menu no longer sweeps `ListDashboards` on every chart render.
+  const { canSaveCustomDashboards } = useAnalyticsExperiencePermissions(universeId);
+  const canEditCustomDashboards = isApiBacked && canSaveCustomDashboards;
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
   const label = tPendingTranslation(
     'Add to dashboard',

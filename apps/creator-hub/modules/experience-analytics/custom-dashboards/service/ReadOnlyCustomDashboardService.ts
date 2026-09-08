@@ -35,12 +35,8 @@ class ReadOnlyCustomDashboardService implements CustomDashboardService {
     return this.inner.list(universeId, options);
   }
 
-  async listPinned(universeId: number): Promise<ReadonlyArray<PinnedCustomDashboard>> {
-    if (this.inner.listPinned) {
-      return this.inner.listPinned(universeId);
-    }
-    const result = await this.inner.list(universeId);
-    return result.items.filter((item) => item.isPinned).map(({ id, name }) => ({ id, name }));
+  listPinned(universeId: number): Promise<ReadonlyArray<PinnedCustomDashboard>> {
+    return this.inner.listPinned(universeId);
   }
 
   get(universeId: number, dashboardId: string): Promise<CustomDashboardDocument> {

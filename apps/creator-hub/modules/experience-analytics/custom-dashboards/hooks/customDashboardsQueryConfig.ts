@@ -26,6 +26,14 @@ export const customDashboardQueryKeys = {
       : root;
   },
 
+  /**
+   * Cursor-paginated list used by the add-to-dashboard picker. Nested under the
+   * same `…, 'list'` prefix as `list(universeId)` so mutation invalidation of
+   * that prefix also refreshes the infinite query.
+   */
+  listInfinite: (universeId: number, pageSize?: number) =>
+    ['custom-dashboards', 'universe', universeId, 'list', 'infinite', pageSize ?? null] as const,
+
   pinned: (universeId: number) => ['custom-dashboards', 'universe', universeId, 'pinned'] as const,
 
   detail: (universeId: number, dashboardId: string) =>

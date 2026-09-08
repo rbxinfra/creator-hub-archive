@@ -1,4 +1,5 @@
 import { type ChangeEvent, type FC, type ReactNode, useCallback, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useRouter } from 'next/router';
 import { useQueryClient } from '@tanstack/react-query';
 import { OverflowTitle } from '@rbx/analytics-ui';
@@ -22,7 +23,7 @@ import { translationKey } from '@modules/analytics-translations/wrapperFunctions
 import { useAuthentication } from '@modules/authentication/providers';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { customDashboardQueryKeys } from '../hooks/customDashboardsQueryConfig';
-import { useDashboardsListQuery } from '../hooks/useDashboardsListQuery';
+import { useDashboardsInfiniteListQuery } from '../hooks/useDashboardsInfiniteListQuery';
 import {
   useCanMutateCustomDashboards,
   useCustomDashboardService,
@@ -129,7 +130,6 @@ export const AddToDashboardPickerCtaInner: FC<AddToDashboardPickerCtaProps> = ({
   const { isApiBacked } = useCustomDashboardsBackendState();
   const queryClient = useQueryClient();
   const { user } = useAuthentication();
-  const listQuery = useDashboardsListQuery(universeId);
   const [isOpenState, setIsOpenState] = useState(false);
   const [selectedDashboardIds, setSelectedDashboardIds] = useState<readonly string[]>([]);
   const [createNewDashboard, setCreateNewDashboard] = useState(false);
@@ -139,6 +139,9 @@ export const AddToDashboardPickerCtaInner: FC<AddToDashboardPickerCtaProps> = ({
   const [toast, setToast] = useState<AddDashboardToast | null>(null);
   const isOpen = open ?? isOpenState;
   const setIsOpen = onOpenChange ?? setIsOpenState;
+  // Cursor-paginated and gated on the dialog being open, so the picker never
+  // fetches `ListDashboards` until the creator actually opens it.
+  const listQuery = useDashboardsInfiniteListQuery(universeId, { enabled: isOpen });
 
   const addLabel = tPendingTranslation(
     'Add to dashboard',
@@ -225,16 +228,16 @@ export const AddToDashboardPickerCtaInner: FC<AddToDashboardPickerCtaProps> = ({
     translationKey('Message.CustomDashboards.PermissionDenied', TranslationNamespace.Analytics),
   );
 
-  const serverDashboards = listQuery.data?.items ?? [];
-  const dashboards = listQuery.data?.localItems
-    ? [...listQuery.data.localItems, ...serverDashboards]
-    : serverDashboards;
+  const dashboards =
+    listQuery.localItems.length > 0
+      ? [...listQuery.localItems, ...listQuery.serverItems]
+      : listQuery.serverItems;
   // API-backed lists carry the server's `canEdit` capability. In hybrid mode,
   // browser-local copies remain writable even when server dashboards are not.
   const canEditDashboard = (dashboard: CustomDashboardListItem): boolean =>
     !isApiBacked ||
     dashboard.hybridOrigin === 'localCopy' ||
-    listQuery.data?.canEditCustomDashboards === true;
+    listQuery.canEditCustomDashboards === true;
   const canSubmit = !!capturedTile && !!user && !isDisabled && canMutateDashboards;
   const trimmedNewDashboardName = newDashboardName.trim();
   const willCreateNewDashboard = createNewDashboard || trimmedNewDashboardName.length > 0;
@@ -483,7 +486,7 @@ export const AddToDashboardPickerCtaInner: FC<AddToDashboardPickerCtaProps> = ({
                 </DialogTitle>
                 <p className='text-body-medium content-default margin-none'>{dialogDescription}</p>
               </div>
-              {listQuery.isPending ? <output>{loadingLabel}</output> : null}
+              {listQuery.isLoading ? <output>{loadingLabel}</output> : null}
               {listQuery.isError ? (
                 <p className='text-body-medium content-muted margin-none' role='alert'>
                   {errorLabel}
@@ -494,7 +497,7 @@ export const AddToDashboardPickerCtaInner: FC<AddToDashboardPickerCtaProps> = ({
                   {addFailedLabel}
                 </p>
               ) : null}
-              {!listQuery.isPending && !listQuery.isError && dashboards.length === 0 ? (
+              {!listQuery.isLoading && !listQuery.isError && dashboards.length === 0 ? (
                 <p className='text-body-small content-muted margin-none'>{emptyLabel}</p>
               ) : null}
               <div className='flex flex-col gap-medium'>
@@ -544,6 +547,18 @@ export const AddToDashboardPickerCtaInner: FC<AddToDashboardPickerCtaProps> = ({
                       );
                     })}
                   </div>
+                ) : null}
+                {listQuery.hasNextPage ? (
+                  <Button
+                    type='button'
+                    variant='Standard'
+                    size='Medium'
+                    className='self-start'
+                    isLoading={listQuery.isFetchingNextPage}
+                    isDisabled={listQuery.isFetchingNextPage}
+                    onClick={listQuery.fetchNextPage}>
+                    {translate(translationKey('Action.More', TranslationNamespace.Controls))}
+                  </Button>
                 ) : null}
                 <div className='flex flex-col gap-small shrink-0'>
                   <Checkbox
@@ -597,17 +612,20 @@ export const AddToDashboardPickerCtaInner: FC<AddToDashboardPickerCtaProps> = ({
           </form>
         </DialogContent>
       </Dialog>
-      {toast ? (
-        <Snackbar
-          title={toast.title}
-          actionLabel={toast.actionLabel}
-          onAction={handleToastAction}
-          closeIconAriaLabel={closeLabel}
-          shouldAutoDismiss
-          autoDismissDurationMs={SnackbarDismissMs}
-          onClose={handleToastClose}
-        />
-      ) : null}
+      {toast && typeof document !== 'undefined'
+        ? createPortal(
+            <Snackbar
+              title={toast.title}
+              actionLabel={toast.actionLabel}
+              onAction={handleToastAction}
+              closeIconAriaLabel={closeLabel}
+              shouldAutoDismiss
+              autoDismissDurationMs={SnackbarDismissMs}
+              onClose={handleToastClose}
+            />,
+            document.body,
+          )
+        : null}
     </>
   );
 };

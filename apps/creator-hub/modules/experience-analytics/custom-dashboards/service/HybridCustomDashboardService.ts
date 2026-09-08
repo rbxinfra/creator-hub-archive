@@ -105,12 +105,8 @@ class HybridCustomDashboardService implements CustomDashboardService {
     };
   }
 
-  async listPinned(universeId: number): Promise<ReadonlyArray<PinnedCustomDashboard>> {
-    if (this.apiService.listPinned) {
-      return this.apiService.listPinned(universeId);
-    }
-    const result = await this.apiService.list(universeId);
-    return result.items.filter((item) => item.isPinned).map(({ id, name }) => ({ id, name }));
+  listPinned(universeId: number): Promise<ReadonlyArray<PinnedCustomDashboard>> {
+    return this.apiService.listPinned(universeId);
   }
 
   async get(universeId: number, dashboardId: string): Promise<CustomDashboardDocument> {

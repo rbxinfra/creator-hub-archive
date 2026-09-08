@@ -27,6 +27,7 @@ import {
   LOCAL_DASHBOARD_LIST_CAPABILITIES,
   MAX_DASHBOARDS_PER_UNIVERSE,
   MAX_PINNED_DASHBOARDS,
+  type PinnedCustomDashboard,
   type UpdateCustomDashboardInput,
 } from '../types';
 import { addChartTileToConfig } from '../utils/addChartTileToConfig';
@@ -586,6 +587,13 @@ class LocalStorageCustomDashboardService implements CustomDashboardService {
       capabilities: LOCAL_DASHBOARD_LIST_CAPABILITIES,
       migrationFailedCount,
     };
+  }
+
+  async listPinned(universeId: number): Promise<ReadonlyArray<PinnedCustomDashboard>> {
+    const { records } = this.readMaterialised(universeId);
+    return sortDashboardsForList(Object.values(records).map((r) => r.document))
+      .filter((document) => document.isPinned)
+      .map(({ id, name }) => ({ id, name }));
   }
 
   async get(universeId: number, dashboardId: string): Promise<CustomDashboardDocument> {

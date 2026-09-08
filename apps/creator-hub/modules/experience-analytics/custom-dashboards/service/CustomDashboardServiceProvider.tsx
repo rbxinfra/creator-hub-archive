@@ -38,6 +38,9 @@ const noopCustomDashboardService: CustomDashboardService = {
   async list() {
     return { items: [], migrationFailedCount: 0 };
   },
+  async listPinned() {
+    return [];
+  },
   async get() {
     throw new CustomDashboardNotAvailableError();
   },
