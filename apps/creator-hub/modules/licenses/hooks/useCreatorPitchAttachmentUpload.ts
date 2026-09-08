@@ -1,11 +1,10 @@
 import type { ChangeEvent } from 'react';
 import { createElement, useCallback, useEffect, useMemo, useRef } from 'react';
-import { useTranslationWithNamespace } from '@rbx/intl';
 import { Alert } from '@rbx/ui';
 import useIpSnackbar from '@modules/ip/hooks/useIpSnackbar';
-import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { AssetsUploadOperationStatus } from '@modules/react-query/assetsUpload/assetsUploadOperationStatusTypes';
 import useAssetsUploadOperationStatusPolling from '@modules/react-query/assetsUpload/useAssetsUploadOperationStatusPolling';
+import useCreatorPitchAttachmentLabels from '../hooks/useCreatorPitchAttachmentLabels';
 import useUploadCreatorPitchImageMutation from '../hooks/useUploadCreatorPitchImageMutation';
 import {
   CreatorPitchAttachmentErrorType,
@@ -41,26 +40,30 @@ const useCreatorPitchAttachmentUpload = ({
   userId,
 }: UseCreatorPitchAttachmentUploadParams) => {
   const { mutateAsync: createUploadOperation } = useUploadCreatorPitchImageMutation();
-  const { translate } = useTranslationWithNamespace(TranslationNamespace.Licenses);
+  const { getAttachmentErrorTextForType } = useCreatorPitchAttachmentLabels();
   const { enqueueWithDefaults } = useIpSnackbar();
   const { addOperationId, getUploadStatus, uploadingOperationIds, moderatingOperationIds } =
     useAssetsUploadOperationStatusPolling();
   const pendingUploadAttachmentIds = useRef(new Set<string>());
   const reportedFailedAttachmentIds = useRef(new Set<string>());
-  const uploadFailedText = translate('Error.PitchAttachmentUploadFailed');
 
-  const reportUploadFailure = useCallback(
-    (attachmentId: string) => {
+  // Failed images are dropped from the list, so the error is only surfaced as a toast.
+  const reportAttachmentError = useCallback(
+    (attachmentId: string, errorType: CreatorPitchAttachmentErrorType) => {
       if (reportedFailedAttachmentIds.current.has(attachmentId)) {
         return;
       }
 
       reportedFailedAttachmentIds.current.add(attachmentId);
       enqueueWithDefaults({
-        children: createElement(Alert, { severity: 'error' }, uploadFailedText),
+        children: createElement(
+          Alert,
+          { severity: 'error' },
+          getAttachmentErrorTextForType(errorType),
+        ),
       });
     },
-    [enqueueWithDefaults, uploadFailedText],
+    [enqueueWithDefaults, getAttachmentErrorTextForType],
   );
 
   const operationIdsToResume = useMemo(
@@ -80,29 +83,36 @@ const useCreatorPitchAttachmentUpload = ({
   }, [addOperationId, operationIdsToResume]);
 
   useEffect(() => {
-    const failedAttachmentIds = new Set(
-      attachments.flatMap((attachment) => {
-        if (attachment.operationId == null) {
-          return [];
-        }
+    const failedAttachments = new Map<string, CreatorPitchAttachmentErrorType>();
 
-        const { status } = getUploadStatus(attachment.operationId);
-        return status === AssetsUploadOperationStatus.UploadFailed ||
-          status === AssetsUploadOperationStatus.UploadTimedOut
-          ? [attachment.id]
-          : [];
-      }),
-    );
+    attachments.forEach((attachment) => {
+      if (attachment.operationId == null) {
+        return;
+      }
 
-    failedAttachmentIds.forEach((attachmentId) => {
-      reportUploadFailure(attachmentId);
+      const { status } = getUploadStatus(attachment.operationId);
+      if (
+        status === AssetsUploadOperationStatus.UploadFailed ||
+        status === AssetsUploadOperationStatus.UploadTimedOut
+      ) {
+        failedAttachments.set(attachment.id, CreatorPitchAttachmentErrorType.UploadFailed);
+        return;
+      }
+
+      if (status === AssetsUploadOperationStatus.Rejected) {
+        failedAttachments.set(attachment.id, CreatorPitchAttachmentErrorType.Moderated);
+      }
+    });
+
+    failedAttachments.forEach((errorType, attachmentId) => {
+      reportAttachmentError(attachmentId, errorType);
       pendingUploadAttachmentIds.current.delete(attachmentId);
     });
 
     onChange((previousAttachments) => {
       let hasChanges = false;
       const nextAttachments = previousAttachments.flatMap((attachment) => {
-        if (failedAttachmentIds.has(attachment.id)) {
+        if (failedAttachments.has(attachment.id)) {
           hasChanges = true;
           return [];
         }
@@ -131,7 +141,7 @@ const useCreatorPitchAttachmentUpload = ({
     getUploadStatus,
     moderatingOperationIds,
     onChange,
-    reportUploadFailure,
+    reportAttachmentError,
     uploadingOperationIds,
   ]);
 
@@ -162,7 +172,7 @@ const useCreatorPitchAttachmentUpload = ({
       } catch {
         if (pendingUploadAttachmentIds.current.has(attachmentId)) {
           pendingUploadAttachmentIds.current.delete(attachmentId);
-          reportUploadFailure(attachmentId);
+          reportAttachmentError(attachmentId, CreatorPitchAttachmentErrorType.UploadFailed);
         }
 
         onChange((previousAttachments) => {
@@ -174,41 +184,46 @@ const useCreatorPitchAttachmentUpload = ({
         });
       }
     },
-    [addOperationId, createUploadOperation, onChange, reportUploadFailure],
+    [addOperationId, createUploadOperation, onChange, reportAttachmentError],
   );
 
   const addAndUploadAttachment = useCallback(
     async (file: File, authenticatedUserId: number) => {
       const attachment = createCreatorPitchAttachmentFromFile(file);
-      pendingUploadAttachmentIds.current.add(attachment.id);
-      onChange((previousAttachments) => [...previousAttachments, attachment]);
 
       if (attachment.status === CreatorPitchAttachmentStatus.Error) {
+        reportAttachmentError(
+          attachment.id,
+          attachment.errorType ?? CreatorPitchAttachmentErrorType.UploadFailed,
+        );
         return;
       }
 
+      pendingUploadAttachmentIds.current.add(attachment.id);
+      onChange((previousAttachments) => [...previousAttachments, attachment]);
+
       const dimensions = await getPitchAttachmentImageDimensions(file);
+
+      // The creator can delete the row while the image is being decoded.
+      if (!pendingUploadAttachmentIds.current.has(attachment.id)) {
+        return;
+      }
+
       if (
         dimensions != null &&
         !isPitchAttachmentWithinResolutionLimit(dimensions.width, dimensions.height)
       ) {
+        pendingUploadAttachmentIds.current.delete(attachment.id);
+        reportAttachmentError(attachment.id, CreatorPitchAttachmentErrorType.ResolutionTooLarge);
         onChange((previousAttachments) =>
-          previousAttachments.map((item) =>
-            item.id === attachment.id
-              ? {
-                  ...item,
-                  status: CreatorPitchAttachmentStatus.Error,
-                  errorType: CreatorPitchAttachmentErrorType.ResolutionTooLarge,
-                }
-              : item,
-          ),
+          previousAttachments.filter((item) => item.id !== attachment.id),
         );
         return;
       }
 
       void uploadAttachmentFile(attachment.id, file, authenticatedUserId);
     },
-    [onChange, uploadAttachmentFile],
+    [onChange, reportAttachmentError, uploadAttachmentFile],
   );
 
   const handleFilesSelected = useCallback(

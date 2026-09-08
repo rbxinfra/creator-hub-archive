@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import type {
   ColumnDef,
   ExpandedState,
@@ -25,8 +25,6 @@ import type {
   AdaptiveDataTableValueColumnId,
 } from './types/AdaptiveDataTable';
 import { AdaptiveDataTableExpandedRows } from './types/AdaptiveDataTable';
-
-/* oxlint-disable react/react-compiler -- TanStack Table returns intentionally non-memoizable callbacks. */
 
 const ColumnWidthSampleSize = 50;
 const EmptyMeasurementRows: readonly never[] = [];
@@ -105,6 +103,8 @@ export const useAdaptiveDataTable = <
   sort,
   textStyles,
 }: UseAdaptiveDataTableOptions<TRow, TExpandedRow>) => {
+  'use no memo'; // TanStack Table and Virtual return intentionally non-memoizable callbacks.
+
   const firstRow = rows[0];
   const [cachedTableShape, setCachedTableShape] = useState<CachedTableShape<TRow> | undefined>(
     () =>
@@ -116,14 +116,12 @@ export const useAdaptiveDataTable = <
         : undefined,
   );
 
-  useEffect(() => {
-    if (!cachedTableShape && firstRow) {
-      setCachedTableShape({
-        columnRow: firstRow,
-        measurementRows: rows.slice(0, ColumnWidthSampleSize),
-      });
-    }
-  }, [cachedTableShape, firstRow, rows]);
+  if (!cachedTableShape && firstRow) {
+    setCachedTableShape({
+      columnRow: firstRow,
+      measurementRows: rows.slice(0, ColumnWidthSampleSize),
+    });
+  }
 
   const columnBlueprints = useMemo(
     () => getColumnBlueprints(cachedTableShape?.columnRow),

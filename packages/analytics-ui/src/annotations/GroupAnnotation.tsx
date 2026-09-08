@@ -1,5 +1,5 @@
 import type { FC, CSSProperties } from 'react';
-import React, { useCallback, useMemo, useRef, useEffect, useState } from 'react';
+import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { makeStyles, Tooltip, Typography } from '@rbx/ui';
 import { useActivatedAnnotation } from '../context/ActivatedAnnotationContext';
 import type { ChartPlotPosition } from '../highchart-options/annotationsOptions';
@@ -80,6 +80,12 @@ type GroupAnnotationProps = {
   formatXForAnnotationTooltip?: FormatXForAnnotationTooltip;
 };
 
+type GroupGeometry = {
+  offsetHeight: number;
+  offsetTop: number;
+  offsetWidth: number;
+};
+
 const GroupAnnotation: FC<GroupAnnotationProps> = ({
   group,
   chartPlotPosition,
@@ -104,12 +110,17 @@ const GroupAnnotation: FC<GroupAnnotationProps> = ({
     width: chartPlotWidth,
   } = chartPlotPosition;
   const groupContainerRef = useRef<HTMLDivElement>(null);
+  const wasActiveRef = useRef(false);
 
   const groupId = useMemo(() => group.map(({ id }) => id).join('-'), [group]);
   const active = useMemo(
     () => activeAnnotationId === groupId || group.some(({ id }) => id === activeAnnotationId),
     [activeAnnotationId, groupId, group],
   );
+  const [groupTransitionStatus, setGroupTransitionStatus] = useState<GroupTransitionStatus>(
+    GroupTransitionStatus.Ended,
+  );
+  const [groupGeometry, setGroupGeometry] = useState<GroupGeometry>();
 
   const groupLeft = getViewPositionLeft({
     annotationPosition: group[0],
@@ -142,6 +153,7 @@ const GroupAnnotation: FC<GroupAnnotationProps> = ({
   }, [chartPlotLeft, chartPlotTop, numOfColumns, groupLeft]);
 
   const onGroupMouseEnter = useCallback(() => {
+    setGroupTransitionStatus(GroupTransitionStatus.InTransition);
     updateActiveAnnotationId?.(groupId);
   }, [groupId, updateActiveAnnotationId]);
   const onGroupMouseLeave = useCallback(() => {
@@ -208,19 +220,54 @@ const GroupAnnotation: FC<GroupAnnotationProps> = ({
   // Transition for unfolding collapsed icons takes time, plotLines rely on group container element's
   // position to draw. Have a separate state helps to prevent reading group container's position before
   // transition ends.
-  const [groupTransitionStatus, setGroupTransitionStatus] = useState<GroupTransitionStatus>(
-    GroupTransitionStatus.Ended,
-  );
-  const onTransitionEnd: React.TransitionEventHandler<HTMLDivElement> = useCallback((event) => {
-    if (event.propertyName === 'transform') {
-      setGroupTransitionStatus(GroupTransitionStatus.Ended);
-    }
+  const updateGroupGeometry = useCallback((element: HTMLDivElement) => {
+    const nextGeometry: GroupGeometry = {
+      offsetHeight: element.offsetHeight,
+      offsetTop: element.offsetTop,
+      offsetWidth: element.offsetWidth,
+    };
+    setGroupGeometry((currentGeometry) =>
+      currentGeometry?.offsetHeight === nextGeometry.offsetHeight &&
+      currentGeometry.offsetTop === nextGeometry.offsetTop &&
+      currentGeometry.offsetWidth === nextGeometry.offsetWidth
+        ? currentGeometry
+        : nextGeometry,
+    );
   }, []);
-  useEffect(() => {
-    if (active) {
+  const onGroupContainerRef = useCallback(
+    (element: HTMLDivElement | null) => {
+      groupContainerRef.current = element;
+      if (element) {
+        updateGroupGeometry(element);
+      }
+    },
+    [updateGroupGeometry],
+  );
+  useLayoutEffect(() => {
+    const becameActive = active && !wasActiveRef.current;
+    wasActiveRef.current = active;
+    if (becameActive) {
       setGroupTransitionStatus(GroupTransitionStatus.InTransition);
     }
-  }, [active]);
+    const element = groupContainerRef.current;
+    if (active && element) {
+      updateGroupGeometry(element);
+    }
+  }, [active, chartPlotHeight, chartPlotWidth, group, groupPositionStyle, updateGroupGeometry]);
+  const onTransitionStart: React.TransitionEventHandler<HTMLDivElement> = useCallback((event) => {
+    if (event.propertyName === 'transform') {
+      setGroupTransitionStatus(GroupTransitionStatus.InTransition);
+    }
+  }, []);
+  const onTransitionEnd: React.TransitionEventHandler<HTMLDivElement> = useCallback(
+    (event) => {
+      if (event.propertyName === 'transform') {
+        updateGroupGeometry(event.currentTarget);
+        setGroupTransitionStatus(GroupTransitionStatus.Ended);
+      }
+    },
+    [updateGroupGeometry],
+  );
 
   /** Curtain is for range annotations */
   const curtain = useMemo(() => {
@@ -256,8 +303,7 @@ const GroupAnnotation: FC<GroupAnnotationProps> = ({
 
   /** Plot lines are for non-range annotations */
   const plotLines = useMemo(() => {
-    const groupContainerElement = groupContainerRef.current;
-    if (!groupContainerElement || !active) {
+    if (!groupGeometry || !active) {
       return null;
     }
 
@@ -281,9 +327,7 @@ const GroupAnnotation: FC<GroupAnnotationProps> = ({
       annotationPosition: activeAnnotation,
       upperBound: chartPlotWidth,
     });
-    const numOfIconsPerRow = Math.floor(
-      (groupContainerElement.offsetWidth - gap) / (gap + iconSize),
-    );
+    const numOfIconsPerRow = Math.floor((groupGeometry.offsetWidth - gap) / (gap + iconSize));
     const columnIndex = activeAnnotationIndex % numOfIconsPerRow;
 
     const commonStyle: CSSProperties = {
@@ -295,7 +339,7 @@ const GroupAnnotation: FC<GroupAnnotationProps> = ({
     const segmentOneStyle = {
       ...commonStyle,
       height: 4,
-      top: groupContainerElement.offsetTop + groupContainerElement.offsetHeight - gap,
+      top: groupGeometry.offsetTop + groupGeometry.offsetHeight - gap,
       left: chartPlotLeft + groupLeft + (gap + iconSize) * columnIndex,
     };
 
@@ -329,6 +373,7 @@ const GroupAnnotation: FC<GroupAnnotationProps> = ({
     );
   }, [
     active,
+    groupGeometry,
     groupTransitionStatus,
     group,
     chartPlotWidth,
@@ -344,7 +389,8 @@ const GroupAnnotation: FC<GroupAnnotationProps> = ({
   return (
     <>
       <div
-        ref={groupContainerRef}
+        ref={onGroupContainerRef}
+        data-testid='annotation-group'
         className={cx(annotationGroup, {
           [dimmedAnnotationGroup]: !active && activeAnnotationId !== null,
           [annotationGroupActive]: active,
@@ -352,6 +398,7 @@ const GroupAnnotation: FC<GroupAnnotationProps> = ({
         style={groupPositionStyle}
         onMouseEnter={onGroupMouseEnter}
         onMouseLeave={onGroupMouseLeave}
+        onTransitionStart={onTransitionStart}
         onTransitionEnd={onTransitionEnd}>
         {stackedAnnotations}
       </div>

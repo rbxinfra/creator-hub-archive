@@ -51,8 +51,6 @@ import { AdaptiveDataTableExpandedRows } from './types/AdaptiveDataTable';
 import type { AdaptiveTableFeatures } from './useAdaptiveDataTable';
 import { useAdaptiveDataTable } from './useAdaptiveDataTable';
 
-/* oxlint-disable react/react-compiler -- TanStack Table and Virtual return intentionally non-memoizable callbacks. */
-
 const DefaultInfiniteTableHeight = 480;
 const InfiniteLoadDistance = 500;
 const VirtualRowOverscan = 8;
@@ -928,6 +926,8 @@ const AdaptiveDataTable = <
   sort,
   variant = 'Divided',
 }: AdaptiveDataTableProps<TRow, TExpandedRow>) => {
+  'use no memo'; // TanStack Table and Virtual return intentionally non-memoizable callbacks.
+
   const [expanded, setExpanded] = useState<ExpandedState>({});
   const isSmallScreen = useSyncExternalStore(
     subscribeToSmallScreen,

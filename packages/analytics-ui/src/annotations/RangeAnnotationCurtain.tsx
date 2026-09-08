@@ -36,10 +36,11 @@ const RangeAnnotationCurtain: FC<RangeAnnotationCurtainProps> = ({
   } = chartPlotPosition;
 
   const { rangeAnnotationConfig, startLeft, endLeft } = annotation;
+  const curtainColor = rangeAnnotationConfig?.curtainColor;
 
   const style: CSSProperties = useMemo(() => {
-    const color = rangeAnnotationConfig?.curtainColor
-      ? getChartColorHexString(rangeAnnotationConfig.curtainColor, theme)
+    const color = curtainColor
+      ? getChartColorHexString(curtainColor, theme)
       : getChartThemedColors(theme).annotationVerticalRange;
     const borderStyle = `1px dashed ${color}`;
     const left = Math.max(chartPlotLeft + startLeft, chartPlotLeft);
@@ -56,7 +57,7 @@ const RangeAnnotationCurtain: FC<RangeAnnotationCurtainProps> = ({
       backgroundColor: `${color}${Math.round(opacity * 255).toString(16)}`,
     };
   }, [
-    rangeAnnotationConfig?.curtainColor,
+    curtainColor,
     theme,
     chartPlotLeft,
     startLeft,

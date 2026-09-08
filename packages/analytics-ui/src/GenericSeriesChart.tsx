@@ -13,6 +13,7 @@ import type {
 } from './types/BaseChart';
 
 // Highcharts v12: modules self-register on import (client-side only)
+const isTestEnvironment = typeof process !== 'undefined' && process.env?.NODE_ENV === 'test';
 let highchartsModulesPromise: Promise<void> | null = null;
 let modulesLoaded = false;
 const moduleLoadListeners = new Set<() => void>();
@@ -44,11 +45,7 @@ const loadHighchartsModules = (): Promise<void> => {
 // Kick off module loading once during module init (client-only, not in tests)
 // Note: Jest's jsdom has window defined, so we also check NODE_ENV to avoid
 // dynamic import issues with Jest (requires --experimental-vm-modules otherwise)
-if (
-  typeof window !== 'undefined' &&
-  typeof process !== 'undefined' &&
-  process.env?.NODE_ENV !== 'test'
-) {
+if (typeof window !== 'undefined' && !isTestEnvironment) {
   void loadHighchartsModules().catch(() => undefined);
 }
 
@@ -61,6 +58,7 @@ export const langOptions: LangOptions = {
   // render as the unfamiliar `2.5G` (giga) instead of `2.5B`.
   numericSymbols: ['K', 'M', 'B', 'T'],
 };
+Highcharts.setOptions({ lang: langOptions });
 
 type GenericSeriesChartProps = {
   options: Highcharts.Options;
@@ -109,6 +107,35 @@ export const applyChartUpdatePolicyToOptions = (
       },
     },
   };
+};
+
+export const createChartOptions = (
+  options: Highcharts.Options,
+  colors: NonNullable<Highcharts.Options['colors']>,
+  showLocalizedTime: boolean | undefined,
+  chartUpdatePolicy: ChartUpdatePolicy,
+): Highcharts.Options => {
+  const cloneBase = clone(options);
+  return applyChartUpdatePolicyToOptions(
+    {
+      ...cloneBase,
+      lang: {
+        ...langOptions,
+        ...cloneBase.lang,
+      },
+      colors: cloneBase.colors ?? colors,
+      time: {
+        timezone: showLocalizedTime ? undefined : 'UTC',
+        ...cloneBase.time,
+      },
+      boost: {
+        useGPUTranslations: false,
+        // Chart-level boost when there are more than 100 series in the chart
+        seriesThreshold: 100,
+      },
+    },
+    chartUpdatePolicy,
+  );
 };
 
 // DO NOT DIRECTLY USE THIS CHART COMPONENT
@@ -174,35 +201,11 @@ const GenericSeriesChart: FC<GenericSeriesChartProps> = ({
     };
   }, []);
 
-  // INFO(gperkins@ 20220907): Need to setOptions when dependencies change due to Highcharts singleton.
-  // Using useMemo to ensure it runs synchronously before render but only when deps change. This is
-  // intentionally a side effect rather than a computed value: `useEffect` would run too late
-  // (HighchartsReact creates the chart in its own mount effect, which fires before this parent
-  // effect), so the global options would not be applied to the first render.
-  // oxlint-disable-next-line react/react-compiler -- intentional synchronous-before-render side effect; see note above.
-  useMemo(() => {
-    Highcharts.setOptions({
-      lang: langOptions,
-      colors,
-      time: showLocalizedTime ? { timezone: undefined } : { timezone: 'UTC' },
-    });
-  }, [colors, showLocalizedTime]);
-
   // INFO(yhe-cn@20240319): Deep copy the options to avoid the original data mutation
-  const optionsCopy: Highcharts.Options = useMemo(() => {
-    const cloneBase = clone(options);
-    return applyChartUpdatePolicyToOptions(
-      {
-        ...cloneBase,
-        boost: {
-          useGPUTranslations: false,
-          // Chart-level boost when there are more than 100 series in the chart
-          seriesThreshold: 100,
-        },
-      },
-      chartUpdatePolicy,
-    );
-  }, [chartUpdatePolicy, options]);
+  const optionsCopy = useMemo(
+    () => createChartOptions(options, colors, showLocalizedTime, chartUpdatePolicy),
+    [chartUpdatePolicy, colors, options, showLocalizedTime],
+  );
   const updateArgs = useMemo(
     () => getHighchartsReactUpdateArgs(chartUpdatePolicy),
     [chartUpdatePolicy],

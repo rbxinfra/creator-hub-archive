@@ -149,90 +149,90 @@ const LineChart = <X extends number, Y extends number, RangeTag>({
     const zoneTypes = new Set<SeriesDataTypes>();
     const results: Array<SeriesSplineOptions | SeriesAreasplinerangeOptions> = [];
 
-    givenSeries.forEach(
-      (
-        {
-          id,
-          name,
-          dataPoints,
-          type,
-          zones,
-          custom,
-          yAxisId,
-          color,
-          showMarker,
-          opacity,
-          showInLegend,
-        },
-        idx,
-      ) => {
-        minDataPoint = Math.min(
-          minDataPoint,
-          ...dataPoints.map((point) => point[1]).filter((point) => point !== null),
-        );
+    for (const [
+      idx,
+      {
+        id,
+        name,
+        dataPoints,
+        type,
+        zones,
+        custom,
+        yAxisId,
+        color,
+        showMarker,
+        opacity,
+        showInLegend,
+      },
+    ] of givenSeries.entries()) {
+      minDataPoint = Math.min(
+        minDataPoint,
+        ...dataPoints.map((point) => point[1]).filter((point) => point !== null),
+      );
 
-        // Expand zones for styling: include line segments connecting to noisy points
-        const expandedZones = zones?.map((zone) => {
-          const timestamps = dataPoints.map((point) => point[0]);
-          const startIdx = timestamps.findIndex((t) => t === zone.start);
-          const endIdx =
-            zone.end === null ? timestamps.length - 1 : timestamps.findIndex((t) => t === zone.end);
+      // Expand zones for styling: include line segments connecting to noisy points
+      const expandedZones = zones?.map((zone) => {
+        const timestamps = dataPoints.map((point) => point[0]);
+        const startIdx = timestamps.findIndex((t) => t === zone.start);
+        const endIdx =
+          zone.end === null ? timestamps.length - 1 : timestamps.findIndex((t) => t === zone.end);
 
-          // Safety check: if zone timestamps not found in dataPoints, return with numeric end
-          if (startIdx === -1 || endIdx === -1) {
-            return {
-              ...zone,
-              end: zone.end ?? timestamps[timestamps.length - 1],
-            };
-          }
-
-          // Extend zone to include line segment before (if not first point)
-          const expandedStart = startIdx > 0 ? timestamps[startIdx - 1] : zone.start;
-
-          // Extend zone to include line segment after (if not last point)
-          const expandedEnd =
-            endIdx < timestamps.length - 1
-              ? timestamps[endIdx + 1]
-              : (zone.end ?? timestamps[timestamps.length - 1]);
-
+        // Safety check: if zone timestamps not found in dataPoints, return with numeric end
+        if (startIdx === -1 || endIdx === -1) {
           return {
             ...zone,
-            start: expandedStart,
-            end: expandedEnd,
+            end: zone.end ?? timestamps[timestamps.length - 1],
           };
-        });
-
-        // 1. Create series options for each provided series
-        const result: SeriesSplineOptions = {
-          id,
-          name,
-          data: dataPoints,
-          custom: {
-            ...custom,
-            seriesType: type, // Add series type to custom metadata
-            zones, // Keep original zones for tooltip formatter (unexpanded)
-          },
-          type: ChartType.Spline,
-          zIndex: givenSeries.length - idx,
-          ...getLineStyleOptionsByDataType(theme, type, color, showMarker, opacity),
-          ...(expandedZones ? getLineChartZonesOptions(theme, expandedZones, type) : {}),
-          tooltip: {
-            pointFormatter: perSeriesPointFormatter,
-          },
-          yAxis: yAxisId,
-          ...(showInLegend === undefined ? {} : { showInLegend }),
-        };
-        results.push(result);
-
-        // 2. If zones are defined, gather all zone types from the series that will be included in the final results.
-        zones?.forEach(({ type: zoneType }) => {
-          zoneTypes.add(zoneType);
-        });
-        if (zoneTypes.size) {
-          zoneTypes.add(type);
         }
-      },
-    );
+
+        // Extend zone to include line segment before (if not first point)
+        const expandedStart = startIdx > 0 ? timestamps[startIdx - 1] : zone.start;
+
+        // Extend zone to include line segment after (if not last point)
+        const expandedEnd =
+          endIdx < timestamps.length - 1
+            ? timestamps[endIdx + 1]
+            : (zone.end ?? timestamps[timestamps.length - 1]);
+
+        return {
+          ...zone,
+          start: expandedStart,
+          end: expandedEnd,
+        };
+      });
+
+      // 1. Create series options for each provided series
+      const result: SeriesSplineOptions = {
+        id,
+        name,
+        data: dataPoints,
+        custom: {
+          ...custom,
+          seriesType: type, // Add series type to custom metadata
+          zones, // Keep original zones for tooltip formatter (unexpanded)
+        },
+        type: ChartType.Spline,
+        zIndex: givenSeries.length - idx,
+        ...getLineStyleOptionsByDataType(theme, type, color, showMarker, opacity),
+        ...(expandedZones ? getLineChartZonesOptions(theme, expandedZones, type) : {}),
+        tooltip: {
+          pointFormatter: perSeriesPointFormatter,
+        },
+        yAxis: yAxisId,
+        ...(showInLegend === undefined ? {} : { showInLegend }),
+      };
+      results.push(result);
+
+      // 2. If zones are defined, gather all zone types from the series that will be included in the final results.
+      if (zones) {
+        for (const { type: zoneType } of zones) {
+          zoneTypes.add(zoneType);
+        }
+      }
+      if (zoneTypes.size) {
+        zoneTypes.add(type);
+      }
+    }
 
     // To display legends for zones, we add a dummy series with no data points for each
     // zone type. Each dummy series uses the empty path symbol defined above and renders

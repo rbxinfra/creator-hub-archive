@@ -72,15 +72,15 @@ const useCreatorPitchAttachmentLabels = () => {
 
   const requiredErrorText = translateAgreements('Label.FieldIsRequired');
 
-  const getAttachmentErrorText = useCallback(
-    (attachment: CreatorPitchAttachment): string => {
-      if (attachment.errorType === CreatorPitchAttachmentErrorType.Moderated) {
+  const getAttachmentErrorTextForType = useCallback(
+    (errorType: CreatorPitchAttachmentErrorType | undefined): string => {
+      if (errorType === CreatorPitchAttachmentErrorType.Moderated) {
         return moderatedText;
       }
-      if (attachment.errorType === CreatorPitchAttachmentErrorType.FileTooLarge) {
+      if (errorType === CreatorPitchAttachmentErrorType.FileTooLarge) {
         return fileTooLargeText;
       }
-      if (attachment.errorType === CreatorPitchAttachmentErrorType.ResolutionTooLarge) {
+      if (errorType === CreatorPitchAttachmentErrorType.ResolutionTooLarge) {
         return resolutionTooLargeText;
       }
       return uploadFailedText;
@@ -88,10 +88,17 @@ const useCreatorPitchAttachmentLabels = () => {
     [fileTooLargeText, moderatedText, resolutionTooLargeText, uploadFailedText],
   );
 
+  const getAttachmentErrorText = useCallback(
+    (attachment: CreatorPitchAttachment): string =>
+      getAttachmentErrorTextForType(attachment.errorType),
+    [getAttachmentErrorTextForType],
+  );
+
   return {
     deleteAriaLabel,
     descriptionText,
     getAttachmentErrorText,
+    getAttachmentErrorTextForType,
     limitsText,
     pendingModerationLabel,
     previewAlt,
