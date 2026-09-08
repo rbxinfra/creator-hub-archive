@@ -6,8 +6,10 @@ import {
   logDevelopmentItemClick,
   logDevelopmentItemImpression,
 } from '../developmentItemsAnalytics';
-import { hasDevelopmentItemThumbnail } from '../developmentItemsInventoryUtils';
-import type { DevelopmentItemsInventoryItem } from '../developmentItemsInventoryUtils';
+import {
+  hasDevelopmentItemThumbnail,
+  type DevelopmentItemsInventoryItem,
+} from '../developmentItemsInventoryUtils';
 import type { DevelopmentItemToolboxIds } from '../useDevelopmentItemToolboxIds';
 import DevelopmentItemActionsMenu, {
   type DevelopmentItemArchiveStateChangeHandler,
@@ -18,11 +20,11 @@ import DevelopmentItemPackageBadge from './DevelopmentItemPackageBadge';
 
 export type DevelopmentItemsGridProps = {
   archivableAssetIds: ReadonlySet<number>;
+  getConfigureAssetUrl: (item: DevelopmentItemsInventoryItem) => string;
+  getItemUrl: (item: DevelopmentItemsInventoryItem) => string;
   items: readonly DevelopmentItemsInventoryItem[];
   onArchiveStateChange: DevelopmentItemArchiveStateChangeHandler;
-  onConfigureAsset: (item: DevelopmentItemsInventoryItem) => void;
   onSelectItem: (item: DevelopmentItemsInventoryItem) => void;
-  onViewAssetDetails: (item: DevelopmentItemsInventoryItem) => void;
   packageLabel: string;
   pageNumber: number;
   pageSize: number;
@@ -31,12 +33,12 @@ export type DevelopmentItemsGridProps = {
 };
 
 type DevelopmentItemsGridItemProps = {
+  getConfigureAssetUrl: (item: DevelopmentItemsInventoryItem) => string;
+  getItemUrl: (item: DevelopmentItemsInventoryItem) => string;
   isArchivable: boolean;
   item: DevelopmentItemsInventoryItem;
   onArchiveStateChange: DevelopmentItemArchiveStateChangeHandler;
-  onConfigureAsset: (item: DevelopmentItemsInventoryItem) => void;
   onSelectItem: (item: DevelopmentItemsInventoryItem) => void;
-  onViewAssetDetails: (item: DevelopmentItemsInventoryItem) => void;
   packageLabel: string;
   pageNumber: number;
   pageSize: number;
@@ -47,12 +49,12 @@ type DevelopmentItemsGridItemProps = {
 
 const DevelopmentItemsGridItem: FunctionComponent<DevelopmentItemsGridItemProps> = memo(
   ({
+    getConfigureAssetUrl,
+    getItemUrl,
     isArchivable,
     item,
     onArchiveStateChange,
-    onConfigureAsset,
     onSelectItem,
-    onViewAssetDetails,
     packageLabel,
     pageNumber,
     pageSize,
@@ -73,16 +75,29 @@ const DevelopmentItemsGridItem: FunctionComponent<DevelopmentItemsGridItemProps>
       });
     }, [item, pageNumber, pageSize, position]);
     const itemRef = useVisibleImpression<HTMLDivElement>(logImpression);
-    const handleSelect = useCallback(() => {
-      logDevelopmentItemClick({
-        item,
-        pageNumber,
-        pageSize,
-        position,
-        view: 'grid',
-      });
-      onSelectItem(item);
-    }, [item, onSelectItem, pageNumber, pageSize, position]);
+    const handleSelect = useCallback(
+      (event: MouseEvent<HTMLAnchorElement>) => {
+        logDevelopmentItemClick({
+          item,
+          pageNumber,
+          pageSize,
+          position,
+          view: 'grid',
+        });
+        if (
+          event.altKey ||
+          event.ctrlKey ||
+          event.metaKey ||
+          event.shiftKey ||
+          event.button !== 0
+        ) {
+          return;
+        }
+        event.preventDefault();
+        onSelectItem(item);
+      },
+      [item, onSelectItem, pageNumber, pageSize, position],
+    );
     const handleContextMenu = useCallback((event: MouseEvent<HTMLDivElement>) => {
       event.preventDefault();
       event.stopPropagation();
@@ -97,11 +112,11 @@ const DevelopmentItemsGridItem: FunctionComponent<DevelopmentItemsGridItemProps>
         className='group relative min-width-0 width-full'
         onContextMenu={handleContextMenu}
         ref={itemRef}>
-        <button
+        <a
           aria-label={item.name}
-          className='flex flex-col gap-small min-width-0 width-full bg-none stroke-none padding-none cursor-pointer text-align-x-left focus-visible:outline-focus'
-          onClick={handleSelect}
-          type='button'>
+          className='flex flex-col gap-small min-width-0 width-full cursor-pointer text-align-x-left content-inherit no-underline focus-visible:outline-focus'
+          href={getItemUrl(item)}
+          onClick={handleSelect}>
           {/* Asset types with no visual representation omit the tile image entirely rather than
               showing an empty square, matching the list view. */}
           {hasDevelopmentItemThumbnail(item.assetType) && (
@@ -128,15 +143,14 @@ const DevelopmentItemsGridItem: FunctionComponent<DevelopmentItemsGridItemProps>
               </span>
             )}
           </div>
-        </button>
+        </a>
         <div className='absolute inset-[0] [z-index:1] flex items-start justify-end padding-small pointer-events-none'>
           <div className='pointer-events-auto'>
             <DevelopmentItemActionsMenu
               isArchivable={isArchivable}
               item={item}
+              getConfigureAssetUrl={getConfigureAssetUrl}
               onArchiveStateChange={onArchiveStateChange}
-              onConfigureAsset={onConfigureAsset}
-              onViewAssetDetails={onViewAssetDetails}
               toolboxIds={toolboxIds}
               variant='OverMedia'
             />
@@ -145,10 +159,9 @@ const DevelopmentItemsGridItem: FunctionComponent<DevelopmentItemsGridItemProps>
         <DevelopmentItemContextMenu
           isArchivable={isArchivable}
           item={item}
+          getConfigureAssetUrl={getConfigureAssetUrl}
           onArchiveStateChange={onArchiveStateChange}
           onClose={handleCloseContextMenu}
-          onConfigureAsset={onConfigureAsset}
-          onViewAssetDetails={onViewAssetDetails}
           position={contextMenuPosition}
           toolboxIds={toolboxIds}
         />
@@ -159,11 +172,11 @@ const DevelopmentItemsGridItem: FunctionComponent<DevelopmentItemsGridItemProps>
 
 const DevelopmentItemsGrid: FunctionComponent<DevelopmentItemsGridProps> = ({
   archivableAssetIds,
+  getConfigureAssetUrl,
+  getItemUrl,
   items,
   onArchiveStateChange,
-  onConfigureAsset,
   onSelectItem,
-  onViewAssetDetails,
   packageLabel,
   pageNumber,
   pageSize,
@@ -173,13 +186,13 @@ const DevelopmentItemsGrid: FunctionComponent<DevelopmentItemsGridProps> = ({
   <div className='grid gap-large width-full min-width-0 [grid-template-columns:repeat(auto-fill,minmax(min(150px,100%),1fr))]'>
     {items.map((item, index) => (
       <DevelopmentItemsGridItem
+        getConfigureAssetUrl={getConfigureAssetUrl}
+        getItemUrl={getItemUrl}
         isArchivable={archivableAssetIds.has(item.assetId)}
         item={item}
         key={item.id}
         onArchiveStateChange={onArchiveStateChange}
-        onConfigureAsset={onConfigureAsset}
         onSelectItem={onSelectItem}
-        onViewAssetDetails={onViewAssetDetails}
         packageLabel={packageLabel}
         pageNumber={pageNumber}
         pageSize={pageSize}

@@ -17,8 +17,10 @@ import {
   logDevelopmentItemImpression,
   logDevelopmentItemsMenuAction,
 } from '../developmentItemsAnalytics';
-import { hasDevelopmentItemThumbnail } from '../developmentItemsInventoryUtils';
-import type { DevelopmentItemsInventoryItem } from '../developmentItemsInventoryUtils';
+import {
+  hasDevelopmentItemThumbnail,
+  type DevelopmentItemsInventoryItem,
+} from '../developmentItemsInventoryUtils';
 import type { DevelopmentItemToolboxIds } from '../useDevelopmentItemToolboxIds';
 import DevelopmentItemActionsMenu, {
   type DevelopmentItemArchiveStateChangeHandler,
@@ -43,13 +45,13 @@ export type DevelopmentItemsListLabels = {
 
 export type DevelopmentItemsListProps = {
   archivableAssetIds: ReadonlySet<number>;
+  getConfigureAssetUrl: (item: DevelopmentItemsInventoryItem) => string;
   getSourceLabel: (item: DevelopmentItemsInventoryItem) => string;
+  getItemUrl: (item: DevelopmentItemsInventoryItem) => string;
   items: readonly DevelopmentItemsInventoryItem[];
   labels: DevelopmentItemsListLabels;
   onArchiveStateChange: DevelopmentItemArchiveStateChangeHandler;
-  onConfigureAsset: (item: DevelopmentItemsInventoryItem) => void;
   onSelectItem: (item: DevelopmentItemsInventoryItem) => void;
-  onViewAssetDetails: (item: DevelopmentItemsInventoryItem) => void;
   pagination: DevelopmentItemsPaginationProps;
   thumbnailUrls: ReadonlyMap<number, string>;
   toolboxIdsByAssetId: ReadonlyMap<number, DevelopmentItemToolboxIds>;
@@ -62,14 +64,14 @@ const STICKY_ACTIONS_CELL_CLASS =
 const NO_WRAP_CELL_CLASS = 'text-no-wrap';
 
 type DevelopmentItemsListRowProps = {
+  getConfigureAssetUrl: (item: DevelopmentItemsInventoryItem) => string;
   getSourceLabel: (item: DevelopmentItemsInventoryItem) => string;
+  getItemUrl: (item: DevelopmentItemsInventoryItem) => string;
   isArchivable: boolean;
   item: DevelopmentItemsInventoryItem;
   labels: Pick<DevelopmentItemsListLabels, 'assetIdCopied' | 'assetIdWithValue' | 'package'>;
   onArchiveStateChange: DevelopmentItemArchiveStateChangeHandler;
-  onConfigureAsset: (item: DevelopmentItemsInventoryItem) => void;
   onSelectItem: (item: DevelopmentItemsInventoryItem) => void;
-  onViewAssetDetails: (item: DevelopmentItemsInventoryItem) => void;
   pageNumber: number;
   pageSize: number;
   position: number;
@@ -79,14 +81,14 @@ type DevelopmentItemsListRowProps = {
 
 const DevelopmentItemsListRow: FunctionComponent<DevelopmentItemsListRowProps> = memo(
   ({
+    getConfigureAssetUrl,
     getSourceLabel,
+    getItemUrl,
     isArchivable,
     item,
     labels,
     onArchiveStateChange,
-    onConfigureAsset,
     onSelectItem,
-    onViewAssetDetails,
     pageNumber,
     pageSize,
     position,
@@ -105,19 +107,52 @@ const DevelopmentItemsListRow: FunctionComponent<DevelopmentItemsListRowProps> =
       });
     }, [item, pageNumber, pageSize, position]);
     const itemRef = useVisibleImpression<HTMLTableRowElement>(logImpression);
-    const handleSelect = useCallback(() => {
-      if (window.getSelection()?.isCollapsed === false) {
-        return;
-      }
-      logDevelopmentItemClick({
-        item,
-        pageNumber,
-        pageSize,
-        position,
-        view: 'list',
-      });
-      onSelectItem(item);
-    }, [item, onSelectItem, pageNumber, pageSize, position]);
+    const handleSelect = useCallback(
+      (event?: MouseEvent<HTMLElement>) => {
+        if (
+          event?.defaultPrevented ||
+          (event?.button != null && event.button !== 0) ||
+          event?.altKey ||
+          event?.ctrlKey ||
+          event?.metaKey ||
+          event?.shiftKey
+        ) {
+          return;
+        }
+        if (window.getSelection()?.isCollapsed === false) {
+          return;
+        }
+        logDevelopmentItemClick({
+          item,
+          pageNumber,
+          pageSize,
+          position,
+          view: 'list',
+        });
+        onSelectItem(item);
+      },
+      [item, onSelectItem, pageNumber, pageSize, position],
+    );
+    const handleItemLinkClick = useCallback(
+      (event: MouseEvent<HTMLAnchorElement>) => {
+        if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
+          logDevelopmentItemClick({
+            item,
+            pageNumber,
+            pageSize,
+            position,
+            view: 'list',
+          });
+          return;
+        }
+        event.preventDefault();
+        handleSelect();
+      },
+      [handleSelect, item, pageNumber, pageSize, position],
+    );
+    const handleNonNavigatingCellClick = useCallback((event: MouseEvent<HTMLTableCellElement>) => {
+      event.stopPropagation();
+    }, []);
     const handleCopyAssetId = useCallback(
       (event: MouseEvent<HTMLButtonElement>) => {
         event.stopPropagation();
@@ -147,8 +182,18 @@ const DevelopmentItemsListRow: FunctionComponent<DevelopmentItemsListRowProps> =
         onClick={handleSelect}
         onContextMenu={handleContextMenu}
         ref={itemRef}>
-        <TableCell>
-          <div className='flex items-center gap-medium min-width-0'>
+        <TableCell className='relative'>
+          <a
+            aria-hidden
+            className='absolute inset-[0] [z-index:1] focus-visible:outline-focus'
+            href={getItemUrl(item)}
+            onClick={handleItemLinkClick}
+            tabIndex={-1}
+          />
+          <a
+            className='relative [z-index:2] flex items-center gap-medium min-width-0 content-inherit no-underline hover:underline focus-visible:outline-focus'
+            href={getItemUrl(item)}
+            onClick={handleItemLinkClick}>
             {/* Asset types with no visual representation omit the slot entirely rather than showing
                 an empty tile. Every row on such a tab omits it, so the column stays aligned. */}
             {hasDevelopmentItemThumbnail(item.assetType) && (
@@ -168,9 +213,9 @@ const DevelopmentItemsListRow: FunctionComponent<DevelopmentItemsListRowProps> =
             <span className='text-body-medium content-emphasis text-no-wrap text-truncate-split'>
               {item.name}
             </span>
-          </div>
+          </a>
         </TableCell>
-        <TableCell className={NO_WRAP_CELL_CLASS}>
+        <TableCell className={NO_WRAP_CELL_CLASS} onClick={handleNonNavigatingCellClick}>
           <button
             aria-label={labels.assetIdWithValue(item.assetId)}
             className='text-body-medium content-inherit bg-none stroke-none padding-none margin-none cursor-pointer [user-select:text] radius-small focus-visible:outline-focus'
@@ -179,21 +224,46 @@ const DevelopmentItemsListRow: FunctionComponent<DevelopmentItemsListRowProps> =
             {item.assetId}
           </button>
         </TableCell>
-        <TableCell className={NO_WRAP_CELL_CLASS}>{getSourceLabel(item)}</TableCell>
-        <TableCell className={NO_WRAP_CELL_CLASS}>
+        <TableCell className={`relative ${NO_WRAP_CELL_CLASS}`}>
+          <a
+            aria-hidden
+            className='absolute inset-[0] [z-index:1] focus-visible:outline-focus'
+            href={getItemUrl(item)}
+            onClick={handleItemLinkClick}
+            tabIndex={-1}
+          />
+          {getSourceLabel(item)}
+        </TableCell>
+        <TableCell className={`relative ${NO_WRAP_CELL_CLASS}`}>
+          <a
+            aria-hidden
+            className='absolute inset-[0] [z-index:1] focus-visible:outline-focus'
+            href={getItemUrl(item)}
+            onClick={handleItemLinkClick}
+            tabIndex={-1}
+          />
           {item.created == null ? undefined : getInternationalizedFormattedDate(item.created)}
         </TableCell>
-        <TableCell className={NO_WRAP_CELL_CLASS}>
+        <TableCell className={`relative ${NO_WRAP_CELL_CLASS}`}>
+          <a
+            aria-hidden
+            className='absolute inset-[0] [z-index:1] focus-visible:outline-focus'
+            href={getItemUrl(item)}
+            onClick={handleItemLinkClick}
+            tabIndex={-1}
+          />
           {item.updated == null ? undefined : getInternationalizedFormattedDate(item.updated)}
         </TableCell>
-        <TableCell align='end' className={STICKY_ACTIONS_CELL_CLASS}>
+        <TableCell
+          align='end'
+          className={STICKY_ACTIONS_CELL_CLASS}
+          onClick={handleNonNavigatingCellClick}>
           <div className='flex justify-end'>
             <DevelopmentItemActionsMenu
               isArchivable={isArchivable}
               item={item}
+              getConfigureAssetUrl={getConfigureAssetUrl}
               onArchiveStateChange={onArchiveStateChange}
-              onConfigureAsset={onConfigureAsset}
-              onViewAssetDetails={onViewAssetDetails}
               toolboxIds={toolboxIds}
               variant='OverMedia'
             />
@@ -201,10 +271,9 @@ const DevelopmentItemsListRow: FunctionComponent<DevelopmentItemsListRowProps> =
           <DevelopmentItemContextMenu
             isArchivable={isArchivable}
             item={item}
+            getConfigureAssetUrl={getConfigureAssetUrl}
             onArchiveStateChange={onArchiveStateChange}
             onClose={handleCloseContextMenu}
-            onConfigureAsset={onConfigureAsset}
-            onViewAssetDetails={onViewAssetDetails}
             position={contextMenuPosition}
             toolboxIds={toolboxIds}
           />
@@ -216,13 +285,13 @@ const DevelopmentItemsListRow: FunctionComponent<DevelopmentItemsListRowProps> =
 
 const DevelopmentItemsList: FunctionComponent<DevelopmentItemsListProps> = ({
   archivableAssetIds,
+  getConfigureAssetUrl,
   getSourceLabel,
+  getItemUrl,
   items,
   labels,
   onArchiveStateChange,
-  onConfigureAsset,
   onSelectItem,
-  onViewAssetDetails,
   pagination,
   thumbnailUrls,
   toolboxIdsByAssetId,
@@ -248,15 +317,15 @@ const DevelopmentItemsList: FunctionComponent<DevelopmentItemsListProps> = ({
         <TableBody>
           {items.map((item, index) => (
             <DevelopmentItemsListRow
+              getConfigureAssetUrl={getConfigureAssetUrl}
               getSourceLabel={getSourceLabel}
+              getItemUrl={getItemUrl}
               isArchivable={archivableAssetIds.has(item.assetId)}
               item={item}
               key={item.id}
               labels={labels}
               onArchiveStateChange={onArchiveStateChange}
-              onConfigureAsset={onConfigureAsset}
               onSelectItem={onSelectItem}
-              onViewAssetDetails={onViewAssetDetails}
               pageNumber={pagination.page + 1}
               pageSize={pagination.pageSize}
               position={pagination.page * pagination.pageSize + index + 1}

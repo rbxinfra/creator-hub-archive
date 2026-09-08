@@ -1,5 +1,6 @@
-import type { FunctionComponent } from 'react';
+import type { FunctionComponent, MouseEvent } from 'react';
 import { useCallback, useState } from 'react';
+import { useRouter } from 'next/router';
 import { Icon, Menu, MenuItem, MenuSection } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
@@ -8,6 +9,7 @@ import { CreatorInventoryAssetType } from '@modules/clients/creatorInventory';
 import developClient from '@modules/clients/develop';
 import tryParseResponseError from '@modules/clients/utils/tryParseResponseError';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import { creatorHub } from '@modules/miscellaneous/urls';
 import { toast } from '@modules/monetization-shared/snackbar/actions';
 import {
   logDevelopmentItemsMenuAction,
@@ -29,11 +31,10 @@ export type DevelopmentItemArchiveStateChangeHandler = (
 ) => void;
 
 export type DevelopmentItemActionsProps = {
+  getConfigureAssetUrl: (item: DevelopmentItemsInventoryItem) => string;
   isArchivable: boolean;
   item: DevelopmentItemsInventoryItem;
   onArchiveStateChange: DevelopmentItemArchiveStateChangeHandler;
-  onConfigureAsset: (item: DevelopmentItemsInventoryItem) => void;
-  onViewAssetDetails: (item: DevelopmentItemsInventoryItem) => void;
   toolboxIds?: DevelopmentItemToolboxIds;
 };
 
@@ -45,15 +46,15 @@ export type DevelopmentItemActionsMenuContentProps = DevelopmentItemActionsProps
 const DevelopmentItemActionsMenuContent: FunctionComponent<
   DevelopmentItemActionsMenuContentProps
 > = ({
+  getConfigureAssetUrl,
   isArchivable,
   item,
   menuSource,
   onArchiveStateChange,
   onClose,
-  onConfigureAsset,
-  onViewAssetDetails,
   toolboxIds,
 }) => {
+  const router = useRouter();
   const intl = useTranslation();
   const { translate } = intl;
   const { tPendingTranslation } = useTranslationWrapper(intl);
@@ -93,6 +94,8 @@ const DevelopmentItemActionsMenuContent: FunctionComponent<
   const isArchived = item.state === 'Archived';
   const isConfigurable = canConfigureDevelopmentItem(item);
   const hasCreatorStorePage = hasDevelopmentItemCreatorStorePage(item.assetType);
+  const assetDetailsUrl = creatorHub.creatorStore.getAssetUrl(item.assetId);
+  const configureAssetUrl = getConfigureAssetUrl(item);
   const archiveActionLabel = translate(isArchived ? 'Action.Restore' : 'Action.Archive');
   const meshId =
     item.assetType === CreatorInventoryAssetType.MeshPart ? toolboxIds?.meshId : undefined;
@@ -105,13 +108,21 @@ const DevelopmentItemActionsMenuContent: FunctionComponent<
   const handleConfigureAsset = useCallback(() => {
     logDevelopmentItemsMenuAction(item, 'configure_asset', menuSource);
     onClose();
-    onConfigureAsset(item);
-  }, [item, menuSource, onClose, onConfigureAsset]);
-  const handleViewAssetDetails = useCallback(() => {
+  }, [item, menuSource, onClose]);
+  const handleConfigureAssetClick = useCallback(
+    (event: MouseEvent<HTMLAnchorElement>) => {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.button !== 0) {
+        return;
+      }
+      event.preventDefault();
+      void router.push(configureAssetUrl);
+    },
+    [configureAssetUrl, router],
+  );
+  const handleOpenAssetDetails = useCallback(() => {
     logDevelopmentItemsMenuAction(item, 'open_asset_details', menuSource);
     onClose();
-    onViewAssetDetails(item);
-  }, [item, menuSource, onClose, onViewAssetDetails]);
+  }, [item, menuSource, onClose]);
   const copyId = useCallback(
     (value: number, itemName: string, action: DevelopmentItemsMenuAction) => {
       logDevelopmentItemsMenuAction(item, action, menuSource);
@@ -160,7 +171,10 @@ const DevelopmentItemActionsMenuContent: FunctionComponent<
       <MenuSection>
         {isConfigurable && (
           <MenuItem
+            as='a'
+            href={configureAssetUrl}
             leading={<Icon name='icon-regular-pencil' size='Medium' />}
+            onClick={handleConfigureAssetClick}
             onSelect={handleConfigureAsset}
             title={configureAssetLabel}
             value='configure-asset'
@@ -168,8 +182,12 @@ const DevelopmentItemActionsMenuContent: FunctionComponent<
         )}
         {hasCreatorStorePage && (
           <MenuItem
+            as='a'
+            href={assetDetailsUrl}
             leading={<Icon name='icon-regular-arrow-up-right-from-square' size='Medium' />}
-            onSelect={handleViewAssetDetails}
+            onSelect={handleOpenAssetDetails}
+            rel='noreferrer'
+            target='_blank'
             title={viewAssetDetailsLabel}
             value='view-asset-details'
           />

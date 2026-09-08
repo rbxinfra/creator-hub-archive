@@ -453,34 +453,30 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
     [sourceLabels, translate],
   );
 
-  const handleConfigureAsset = useCallback(
+  const getConfigureAssetUrl = useCallback(
     (item: DevelopmentItemsInventoryItem) => {
       const configureUrl = creatorHub.dashboard.getConfigureCreatorStoreItemUrl(item.assetId);
-      void router.push(addPublishingConsolidationReturnTo(configureUrl, router.asPath));
+      return addPublishingConsolidationReturnTo(configureUrl, router.asPath);
     },
-    [router],
+    [router.asPath],
   );
-  const handleViewAssetDetails = useCallback(
+  const getItemUrl = useCallback(
     (item: DevelopmentItemsInventoryItem) => {
-      void router.push(creatorHub.creatorStore.getAssetUrl(item.assetId));
-    },
-    [router],
-  );
-  const handleSelectItem = useCallback(
-    (item: DevelopmentItemsInventoryItem) => {
-      // Falling back to Creator Store only helps when the asset is listed there. Text documents are
-      // not, so they go to their Creator Hub asset details page whatever the source — matching the
-      // legacy text document row, which links there unconditionally.
       if (
         canConfigureDevelopmentItem(item) ||
         !hasDevelopmentItemCreatorStorePage(item.assetType)
       ) {
-        handleConfigureAsset(item);
-        return;
+        return getConfigureAssetUrl(item);
       }
-      handleViewAssetDetails(item);
+      return creatorHub.creatorStore.getAssetUrl(item.assetId);
     },
-    [handleConfigureAsset, handleViewAssetDetails],
+    [getConfigureAssetUrl],
+  );
+  const handleSelectItem = useCallback(
+    (item: DevelopmentItemsInventoryItem) => {
+      void router.push(getItemUrl(item));
+    },
+    [getItemUrl, router],
   );
 
   const availableAssetTypes = useMemo(
@@ -686,8 +682,6 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
     },
     [setStoredView, updateQuery, view],
   );
-  // A search or non-default filter returning nothing is a "no results" state; an untouched view
-  // returning nothing means the creator has no items of this asset type yet.
   const hasActiveFilters = hasActiveDevelopmentItemsInventoryFilters({
     query,
     showArchived: isArchived,
@@ -911,11 +905,11 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
       {scope != null && inventoryQuery.isSuccess && items.length > 0 && view === 'grid' && (
         <DevelopmentItemsGrid
           archivableAssetIds={archivableAssetIds}
+          getConfigureAssetUrl={getConfigureAssetUrl}
+          getItemUrl={getItemUrl}
           items={items}
           onArchiveStateChange={handleArchiveStateChange}
-          onConfigureAsset={handleConfigureAsset}
           onSelectItem={handleSelectItem}
-          onViewAssetDetails={handleViewAssetDetails}
           packageLabel={translations.package}
           pageNumber={currentPage + 1}
           pageSize={effectivePageSize}
@@ -928,12 +922,12 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
         <DevelopmentItemsList
           archivableAssetIds={archivableAssetIds}
           getSourceLabel={getSourceLabel}
+          getConfigureAssetUrl={getConfigureAssetUrl}
+          getItemUrl={getItemUrl}
           items={items}
           labels={listLabels}
           onArchiveStateChange={handleArchiveStateChange}
-          onConfigureAsset={handleConfigureAsset}
           onSelectItem={handleSelectItem}
-          onViewAssetDetails={handleViewAssetDetails}
           pagination={inventoryPagination}
           thumbnailUrls={thumbnailUrls}
           toolboxIdsByAssetId={toolboxIdsByAssetId}

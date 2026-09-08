@@ -23,11 +23,10 @@ export type DevelopmentItemActionsMenuProps = DevelopmentItemActionsProps & {
 };
 
 const DevelopmentItemActionsMenu: FunctionComponent<DevelopmentItemActionsMenuProps> = ({
+  getConfigureAssetUrl,
   isArchivable,
   item,
   onArchiveStateChange,
-  onConfigureAsset,
-  onViewAssetDetails,
   toolboxIds,
   variant = 'Utility',
 }) => {
@@ -93,13 +92,12 @@ const DevelopmentItemActionsMenu: FunctionComponent<DevelopmentItemActionsMenuPr
         </PopoverTrigger>
         <PopoverContent align='end' ariaLabel={assetActionsLabel} side='bottom'>
           <DevelopmentItemActionsMenuContent
+            getConfigureAssetUrl={getConfigureAssetUrl}
             isArchivable={isArchivable}
             item={item}
             menuSource='overflow'
             onArchiveStateChange={onArchiveStateChange}
             onClose={() => handleOpenChange(false)}
-            onConfigureAsset={onConfigureAsset}
-            onViewAssetDetails={onViewAssetDetails}
             toolboxIds={toolboxIds}
           />
         </PopoverContent>
