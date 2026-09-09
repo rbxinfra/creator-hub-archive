@@ -44,11 +44,18 @@ export const isTransientPitchImageThumbnailState = (
   state === RobloxWebResponsesThumbnailsThumbnailBatchResponseStateEnum.InReview ||
   state === RobloxWebResponsesThumbnailsThumbnailBatchResponseStateEnum.TemporarilyUnavailable;
 
+const isPitchImageThumbnailDisplayable = (
+  state: RobloxWebResponsesThumbnailsThumbnailBatchResponseStateEnum | undefined,
+): boolean =>
+  state === RobloxWebResponsesThumbnailsThumbnailBatchResponseStateEnum.Completed ||
+  state === RobloxWebResponsesThumbnailsThumbnailBatchResponseStateEnum.Blocked;
+
 /**
  * Resolves pitch image asset IDs to contextual thumbnail URLs for a rights holder.
  *
  * The access context is required: these assets are creator-owned, so the thumbnails
- * batch request must carry the agreement permission.
+ * batch request must carry the agreement permission. `Blocked` still returns the
+ * not-approved placeholder URL; IPH cannot load that art through `Thumbnail2d`.
  *
  * @returns URLs for thumbnails that are ready to display, plus the batch state for each asset.
  */
@@ -75,10 +82,7 @@ export const resolvePitchImageThumbnailUrls = async (
       if (item.state != null) {
         acc.states.set(item.targetId, item.state);
       }
-      if (
-        item.imageUrl &&
-        item.state === RobloxWebResponsesThumbnailsThumbnailBatchResponseStateEnum.Completed
-      ) {
+      if (item.imageUrl && isPitchImageThumbnailDisplayable(item.state)) {
         acc.urls.set(item.targetId, item.imageUrl);
       }
       return acc;

@@ -58,6 +58,7 @@ const PresetChatPageContent: FunctionComponent = () => {
     mutate: publish,
     isPending: isPublishPending,
     isError: isPublishError,
+    error: publishError,
   } = usePublish(gameDetails?.id);
   const {
     mutate: saveDraft,
@@ -69,6 +70,8 @@ const PresetChatPageContent: FunctionComponent = () => {
   const [isSaveErrorDismissed, setIsSaveErrorDismissed] = useState(false);
   const [isPublishSuccessDismissed, setIsPublishSuccessDismissed] = useState(false);
   const [isPublishErrorDismissed, setIsPublishErrorDismissed] = useState(false);
+  const isPublishRateLimited =
+    publishError instanceof PresetChatApiError && publishError.status === 429;
 
   const handlePublish = useCallback(() => {
     setIsPublishSuccessDismissed(false);
@@ -310,7 +313,26 @@ const PresetChatPageContent: FunctionComponent = () => {
                   )}
                 </Alert>
               )}
+            {isPublishError && isPublishRateLimited && (
+              <Alert
+                severity='Warning'
+                variant='Feedback'
+                hasCloseAffordance={false}
+                primaryActionLabel={tPendingTranslation(
+                  'Learn more',
+                  'A link to the Preset system guidelines.',
+                  translationKey('Action.LearnMore', TranslationNamespace.PresetChat),
+                )}
+                primaryActionHref='https://create.roblox.com/docs/chat/preset-system-guidelines'>
+                {tPendingTranslation(
+                  "You've reached your publishing limit. Please wait 24 hours before publishing your next set.",
+                  'Warning banner shown when publishing Quick Words is rate limited',
+                  translationKey('Warning.PublishRateLimited', TranslationNamespace.PresetChat),
+                )}
+              </Alert>
+            )}
             {(isPublishError || presetChatState?.overallStatus === 'FAILED_PIPELINE') &&
+              !isPublishRateLimited &&
               !isPublishErrorDismissed &&
               !isPublishPending &&
               presetChatState?.overallStatus !== 'PUBLISHING' && (

@@ -3664,6 +3664,9 @@
 .bg-\[var\(--color-common-shimmer\)\] {
   background-color: var(--color-common-shimmer);
 }
+.bg-\[var\(--color-extended-gray-700\)\] {
+  background-color: var(--color-extended-gray-700);
+}
 .bg-\[var\(--color-extended-orange-600\)\] {
   background-color: var(--color-extended-orange-600);
 }
@@ -4642,6 +4645,9 @@
 .\[filter\:grayscale\(100\%\)\] {
   filter: grayscale(100%);
 }
+.\[filter\:invert\(1\)_brightness\(3\.5\)_contrast\(12\)\] {
+  filter: invert(1) brightness(3.5) contrast(12);
+}
 .\[flex-direction\:column\] {
   flex-direction: column;
 }
@@ -4797,6 +4803,9 @@
 }
 .\[inset\:0\] {
   inset: 0;
+}
+.\[isolation\:isolate\] {
+  isolation: isolate;
 }
 .\[justify-content\:space-between\] {
   justify-content: space-between;
@@ -5043,6 +5052,9 @@
 }
 .\[min-width\:calc\(var\(--size-3000\)\*2\)\] {
   min-width: calc(var(--size-3000) * 2);
+}
+.\[mix-blend-mode\:screen\] {
+  mix-blend-mode: screen;
 }
 .\[object-fit\:contain\] {
   object-fit: contain;
