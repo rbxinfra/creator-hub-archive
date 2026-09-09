@@ -70,7 +70,7 @@ const RevShareOnActivationNotice: FunctionComponent<RevShareOnActivationNoticePr
     }
     if (descriptionKey === 'Description.CollaborationRevShareTimingWithValue') {
       return tPendingTranslation(
-        'This license requires revenue share of {value} upon rights holder’s acceptance of your request. This applies only on sales related to the asset IDs you provide below.',
+        'This license requires revenue share of {value} upon rights holder’s acceptance of your request. The license and revenue share only applies on sales related to the asset IDs you provide below.',
         'Description text shown to Creators applying for a In-game sales license (meaning that the creator derivatives of an IP can be used in an experience as long as it is gated by the sale of a game pass or developer product) and that this license has a specified revenue share of {value} percentage that begins as soon as the the license is active but applies only to the asset IDs of the specified game pass or developer product (can be multiple)',
         translationKey(
           'Description.CollaborationRevShareTimingWithValue',

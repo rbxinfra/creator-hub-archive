@@ -180,7 +180,7 @@ const ReviewTermsStep: FunctionComponent<ReviewTermsStepProps> = ({
           <Grid item>
             <Typography variant='body2'>
               {tPendingHtmlTranslation(
-                "{boldStart}Licensed IP.{boldEnd} This license only allows you to use the specific IP licensed and no other IP. As a reminder, you are required to only upload content that you have the rights or permission to use. Remember to treat any IP you're using with respect and conduct yourself professionally on/off platform.",
+                '{boldStart}Scope.{boldEnd} This license only allows you to use the specific IP under agreement. As a reminder, you are required to only upload or use content that you have the rights or permission to use.',
                 'Terms specific to Licensed IP that is shown to Creator\'s in the "Acknowledge Terms" step when they are requesting a license. An approved license request would allow the Creator to use the rights holder\'s IP (intellectual property) in their creation.',
                 translationKey('Label.TermsLicensedIpV2', TranslationNamespace.Licenses),
                 termTags,
@@ -200,17 +200,7 @@ const ReviewTermsStep: FunctionComponent<ReviewTermsStepProps> = ({
           <Grid item>
             <Typography variant='body2'>
               {tPendingHtmlTranslation(
-                '{boldStart}Time-Limited Licenses.{boldEnd} If you enter into a time-limited license you agree to only use the IP during the duration specified by the agreement and to take steps to remove the IP following the expiration of the license.',
-                'Terms specific to Time-Limited Licenses that is shown to Creator\'s in the "Acknowledge Terms" step when they are requesting a license. An approved license request would allow the Creator to use the rights holder\'s IP (intellectual property) in their creation.',
-                translationKey('Label.TermsTimeLimitedLicenses', TranslationNamespace.Licenses),
-                termTags,
-              )}
-            </Typography>
-          </Grid>
-          <Grid item>
-            <Typography variant='body2'>
-              {tPendingHtmlTranslation(
-                '{boldStart}Termination.{boldEnd} In the scenario that the license is terminated (by you, the rights holder, or Roblox), you may be required to stop using the IP, including removing the licensed IP from your content or halting sales of the content if the content cannot be modified. Learn more here.',
+                '{boldStart}License Expiration and Termination.{boldEnd} In the scenario that the time-limited license expires or the license is terminated (by you, the rights holder, or Roblox), you may be required to stop using the IP, including removing the licensed IP from your content or halting sales of the content if the content cannot be modified. Learn more here.',
                 'Terms specific to Termination that is shown to Creator\'s in the "Acknowledge Terms" step when they are requesting a license. An approved license request would allow the Creator to use the rights holder\'s IP (intellectual property) in their creation.',
                 translationKey('Label.TermsTerminationV2', TranslationNamespace.Licenses),
                 termTags,

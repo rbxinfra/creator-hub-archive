@@ -248,7 +248,7 @@ const DurationOptions: React.FC<DurationOptionsProps> = ({ isPerpetual, simple }
               ),
             )
           : tPendingTranslation(
-              'Time-limited licenses allows use (if full game license) or sale (if collab license) of your IP within defined date boundaries',
+              'Time-limited licenses allows use of your IP (if full game license) or sale of IP-based items (if collab license) within defined date boundaries',
               'Description text shown as part of the Perpetual Option for the Duration Type Dropdown List.',
               translationKey(
                 'Description.DurationTypeTimeLimited',
@@ -341,7 +341,7 @@ const SaleLocationOptions: React.FC<SaleLocationOptionsProps> = ({ licenseType, 
         translationKey('Label.AvatarMarketplace', TranslationNamespace.AgreementsManager),
       )}
       description={tPendingTranslation(
-        'Creators can sell IP-based items on the Roblox Marketplace including games that include Marketplace sales.',
+        'Creators can sell IP-based items on the Roblox Marketplace including games that enable Marketplace sales.',
         'Description for the Avatar Marketplace sale location option.',
         translationKey(
           'Description.SaleLocationAvatarMarketplace',
@@ -583,7 +583,7 @@ const LicenseForm = ({
     }
     if (licenseType === LicenseType.CollaborationInExperienceSale) {
       return tPendingTranslation(
-        'For in-game sales licenses, revenue share will only start when the asset associated with the license has been sold or otherwise distributed in the game. The creator will designate, and you will be able to see, the asset ID that will be used in connection with the sublicense.',
+        'For in-game sales licenses, revenue share will only apply to sales associated with the license. The creator will designate, and you will be able to see, the asset ID that will be used in connection with the sublicense.',
         'Explanatory text shown in the revenue share timing section when the rights holder has selected their license type to be In-game sales type',
         translationKey(
           'Description.CollaborationRevenueShareTiming',
