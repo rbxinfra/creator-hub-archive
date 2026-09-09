@@ -11,6 +11,7 @@ const IMPORT_FILE_TYPES = new Set<string>(['image', 'audio', 'video', 'unknown']
 const IMPORT_FILE_STATUSES = new Set<string>([
   'queued',
   'invalid',
+  'invalid_file_type',
   'ready',
   'importing',
   'processing',

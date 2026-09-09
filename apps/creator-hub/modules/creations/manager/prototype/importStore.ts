@@ -49,6 +49,7 @@ export interface ImportFileErrorParameters {
 export type ImportFileStatus =
   | 'queued'
   | 'invalid'
+  | 'invalid_file_type'
   | 'ready'
   | 'importing'
   | 'processing'
@@ -107,6 +108,7 @@ export interface UploadFeeInfo {
 export interface LastImportStats {
   completed: number;
   failed: number;
+  skippedUnaffordable: number;
 }
 
 export interface ImportProgress {
@@ -222,6 +224,10 @@ function getDisplayNameFromFile(fileName: string): string {
   return name.slice(0, MAX_ASSET_NAME_LENGTH);
 }
 
+function isInvalidQueueStatus(status: ImportFileStatus): boolean {
+  return status === 'invalid' || status === 'invalid_file_type';
+}
+
 function isAlreadyImported(status: ImportFileStatus): boolean {
   return (
     status === 'processing' ||
@@ -308,6 +314,47 @@ function isUnpaidFeeFile(file: ImportFile): boolean {
   );
 }
 
+function getFileUploadFee(file: ImportFile, uploadFees: Record<string, UploadFeeInfo>): number {
+  const feeKey = ASSET_TYPE_FOR_FEE[file.fileType];
+  if (!feeKey) {
+    return 0;
+  }
+  const fee = uploadFees[feeKey];
+  if (fee) {
+    return fee.price;
+  }
+  if (file.fileType === 'video') {
+    return VIDEO_UPLOAD_FEE_FALLBACK;
+  }
+  return 0;
+}
+
+function hasConsumedUploadFee(file: ImportFile): boolean {
+  if (ASSET_TYPE_FOR_FEE[file.fileType] == null) {
+    return false;
+  }
+  if (file.operationId != null) {
+    return true;
+  }
+  return file.status === 'importing' || isAlreadyImported(file.status);
+}
+
+function getConsumedUploadFeeTotal(
+  files: ImportFile[],
+  uploadFees: Record<string, UploadFeeInfo>,
+): number {
+  return files.reduce((sum, file) => {
+    if (!hasConsumedUploadFee(file)) {
+      return sum;
+    }
+    return sum + getFileUploadFee(file, uploadFees);
+  }, 0);
+}
+
+function sumUploadFees(files: ImportFile[], uploadFees: Record<string, UploadFeeInfo>): number {
+  return files.reduce((sum, file) => sum + getFileUploadFee(file, uploadFees), 0);
+}
+
 type UploadChargeSession = {
   operationId: string;
   canAbortMultipart: boolean;
@@ -378,6 +425,52 @@ function isImportCandidate(file: ImportFile): boolean {
   return file.status === 'ready' || isRetryableFailedImportFile(file);
 }
 
+function isReadyImportFile(file: ImportFile, unaffordableFileIds: Set<string>): boolean {
+  return file.status === 'ready' && !unaffordableFileIds.has(file.id);
+}
+
+function getUnaffordableFileIds(
+  files: ImportFile[],
+  uploadFees: Record<string, UploadFeeInfo>,
+  availableRobux: number | null,
+  consumedFeeTotalAtBalanceSnapshot = 0,
+): Set<string> {
+  const paidFiles = files.filter((file) => file.status === 'ready' && isUnpaidFeeFile(file));
+  const feesAvailable = paidFiles.every((file) => {
+    const feeKey = ASSET_TYPE_FOR_FEE[file.fileType];
+    const fee = feeKey == null ? undefined : uploadFees[feeKey];
+    return fee?.isAvailable ?? false;
+  });
+  const unaffordableFileIds = new Set<string>();
+  if (!feesAvailable) {
+    return unaffordableFileIds;
+  }
+
+  const consumedSinceBalanceSnapshot = Math.max(
+    0,
+    getConsumedUploadFeeTotal(files, uploadFees) - consumedFeeTotalAtBalanceSnapshot,
+  );
+  let remainingRobux =
+    availableRobux == null ? null : Math.max(0, availableRobux - consumedSinceBalanceSnapshot);
+  for (const file of paidFiles) {
+    const feeKey = ASSET_TYPE_FOR_FEE[file.fileType];
+    const fee = feeKey == null ? undefined : uploadFees[feeKey];
+    if (fee == null) {
+      continue;
+    }
+    if (fee.canAfford === false) {
+      unaffordableFileIds.add(file.id);
+    } else if (remainingRobux != null) {
+      if (fee.price > remainingRobux) {
+        unaffordableFileIds.add(file.id);
+      } else {
+        remainingRobux -= fee.price;
+      }
+    }
+  }
+  return unaffordableFileIds;
+}
+
 function isIgnoredOperatingSystemFile(fileName: string): boolean {
   const normalizedName = fileName.toLowerCase();
   return (
@@ -432,6 +525,67 @@ function isFileSystemDirectoryEntry(entry: FileSystemEntry): entry is FileSystem
   return entry.isDirectory;
 }
 
+type FileSystemAccessFileHandle = {
+  kind: 'file';
+  getFile: () => Promise<File>;
+};
+
+type FileSystemAccessDirectoryHandle = {
+  kind: 'directory';
+  values: () => AsyncIterable<FileSystemAccessFileHandle | FileSystemAccessDirectoryHandle>;
+};
+
+type DirectoryPickerWindow = Window & {
+  showDirectoryPicker: (options?: {
+    mode?: 'read' | 'readwrite';
+  }) => Promise<FileSystemAccessDirectoryHandle>;
+};
+
+function isDirectoryPickerWindow(currentWindow: Window): currentWindow is DirectoryPickerWindow {
+  return typeof Reflect.get(currentWindow, 'showDirectoryPicker') === 'function';
+}
+
+function isDirectoryPickerCancellation(error: unknown): boolean {
+  return (
+    error instanceof DOMException &&
+    (error.name === 'AbortError' || error.name === 'NotAllowedError')
+  );
+}
+
+async function readDirectoryHandle(
+  directory: FileSystemAccessDirectoryHandle,
+  maxFiles: number,
+): Promise<File[]> {
+  const files: File[] = [];
+  for await (const entry of directory.values()) {
+    if (files.length >= maxFiles) {
+      break;
+    }
+    if (entry.kind === 'file') {
+      files.push(await entry.getFile());
+      continue;
+    }
+    files.push(...(await readDirectoryHandle(entry, maxFiles - files.length)));
+  }
+  return files;
+}
+
+export async function pickDirectoryFiles(maxFiles = MAX_BATCH_SIZE): Promise<File[] | undefined> {
+  if (typeof window === 'undefined' || !isDirectoryPickerWindow(window)) {
+    return undefined;
+  }
+
+  try {
+    const directory = await window.showDirectoryPicker({ mode: 'read' });
+    return await readDirectoryHandle(directory, maxFiles);
+  } catch (error) {
+    if (isDirectoryPickerCancellation(error)) {
+      return [];
+    }
+    throw error;
+  }
+}
+
 export async function resolveDroppedItems(
   dataTransfer: DataTransfer,
   maxFiles = MAX_BATCH_SIZE,
@@ -482,6 +636,7 @@ export function useImportStore(persistenceOwner?: ImportQueuePersistenceOwner) {
   const [feePricesLoading, setFeePricesLoading] = useState(false);
   const [balanceLoading, setBalanceLoading] = useState(false);
   const [availableRobux, setAvailableRobux] = useState<number | null>(null);
+  const [consumedFeeTotalAtBalanceSnapshot, setConsumedFeeTotalAtBalanceSnapshot] = useState(0);
   const [lastImportStats, setLastImportStats] = useState<LastImportStats | null>(null);
   const [importProgress, setImportProgress] = useState<ImportProgress>({ completed: 0, total: 0 });
   const [statusAlertDismissed, setStatusAlertDismissed] = useState(false);
@@ -755,14 +910,14 @@ export function useImportStore(persistenceOwner?: ImportQueuePersistenceOwner) {
       result = result.filter((f) => f.displayName.toLowerCase().includes(q));
     }
     return [...result].sort(
-      (left, right) => Number(left.status === 'invalid') - Number(right.status === 'invalid'),
+      (left, right) =>
+        Number(isInvalidQueueStatus(left.status)) - Number(isInvalidQueueStatus(right.status)),
     );
   }, [files, typeFilter, searchFilter]);
 
   const batchStats = useMemo(() => {
     const total = files.length;
-    const ready = files.filter((f) => f.status === 'ready').length;
-    const invalid = files.filter((f) => f.status === 'invalid').length;
+    const invalid = files.filter((f) => isInvalidQueueStatus(f.status)).length;
     const importing = files.filter((f) => f.status === 'importing').length;
     const processing = files.filter((f) => f.status === 'processing').length;
     const uploaded = files.filter((f) => f.status === 'uploaded').length;
@@ -770,25 +925,24 @@ export function useImportStore(persistenceOwner?: ImportQueuePersistenceOwner) {
     const approved = files.filter((f) => f.status === 'approved').length;
     const failed = files.filter((f) => f.status === 'failed').length;
     const retryableFailed = files.filter(isRetryableFailedImportFile).length;
-    const importCandidates = files.filter(isImportCandidate);
-    const importable = importCandidates.length;
+    const unaffordableFileIds = getUnaffordableFileIds(
+      files,
+      uploadFees,
+      availableRobux,
+      consumedFeeTotalAtBalanceSnapshot,
+    );
+    const importableFiles = files.filter((file) => isReadyImportFile(file, unaffordableFileIds));
+    const ready = importableFiles.length;
+    const importable = importableFiles.length;
     const completed = processing + uploaded + moderationPending + approved;
-    const paidFiles = files.filter(isUnpaidFeeFile);
+    const paidFiles = importableFiles.filter(isUnpaidFeeFile);
+    const queuedFeeFiles = files.filter(isUnpaidFeeFile);
     const chargeableVideo = paidFiles.filter((file) => file.fileType === 'video').length;
-    const totalCost = paidFiles.reduce((sum, f) => {
-      const feeKey = ASSET_TYPE_FOR_FEE[f.fileType];
-      if (!feeKey) {
-        return sum;
-      }
-      const fee = uploadFees[feeKey];
-      if (fee) {
-        return sum + fee.price;
-      }
-      if (f.fileType === 'video') {
-        return sum + VIDEO_UPLOAD_FEE_FALLBACK;
-      }
-      return sum;
-    }, 0);
+    const totalCost = sumUploadFees(paidFiles, uploadFees);
+    const queuedFeeTotal = sumUploadFees(queuedFeeFiles, uploadFees);
+    const invalidFileType = files.filter((file) => file.status === 'invalid_file_type').length;
+    const fileTooLarge = files.filter((file) => file.errorType === 'file_too_large').length;
+    const emptyFile = files.filter((file) => file.errorType === 'empty_file').length;
 
     const feesAvailable = paidFiles.every((file) => {
       const feeKey = ASSET_TYPE_FOR_FEE[file.fileType];
@@ -813,9 +967,13 @@ export function useImportStore(persistenceOwner?: ImportQueuePersistenceOwner) {
         (totalCost === 0 || availableRobux == null || availableRobux >= totalCost));
 
     return {
+      unaffordableFileIds,
       total,
       ready,
       invalid,
+      invalidFileType,
+      fileTooLarge,
+      emptyFile,
       importing,
       processing,
       uploaded,
@@ -827,11 +985,12 @@ export function useImportStore(persistenceOwner?: ImportQueuePersistenceOwner) {
       chargeableVideo,
       completed,
       totalCost,
+      queuedFeeTotal,
       costsUnavailable,
       balanceUnavailable,
       canAfford,
     };
-  }, [availableRobux, files, uploadFees]);
+  }, [availableRobux, consumedFeeTotalAtBalanceSnapshot, files, uploadFees]);
 
   const batchStatus: ImportBatchStatus = useMemo(() => {
     if (files.length === 0) {
@@ -842,19 +1001,19 @@ export function useImportStore(persistenceOwner?: ImportQueuePersistenceOwner) {
     }
     const allDone = files.every(
       (f) =>
-        f.status === 'processing' ||
-        f.status === 'uploaded' ||
-        f.status === 'moderation_pending' ||
-        f.status === 'approved' ||
+        isAlreadyImported(f.status) ||
         f.status === 'failed' ||
-        f.status === 'invalid',
+        isInvalidQueueStatus(f.status) ||
+        batchStats.unaffordableFileIds.has(f.id),
     );
-    if (allDone && files.some((f) => f.status !== 'invalid')) {
+    if (allDone && files.some((f) => isAlreadyImported(f.status) || f.status === 'failed')) {
       const completedCount =
         lastImportStats?.completed ?? files.filter((f) => isAlreadyImported(f.status)).length;
       const failedCount =
         lastImportStats?.failed ?? files.filter((f) => f.status === 'failed').length;
-      if (completedCount > 0 && failedCount > 0) {
+      const skippedUnaffordableCount =
+        lastImportStats?.skippedUnaffordable ?? batchStats.unaffordableFileIds.size;
+      if (completedCount > 0 && (failedCount > 0 || skippedUnaffordableCount > 0)) {
         return 'complete_partial';
       }
       if (failedCount > 0 && completedCount === 0) {
@@ -862,11 +1021,11 @@ export function useImportStore(persistenceOwner?: ImportQueuePersistenceOwner) {
       }
       return 'complete_success';
     }
-    if (files.some((f) => f.status === 'invalid')) {
+    if (files.some((f) => isInvalidQueueStatus(f.status))) {
       return 'has_invalid';
     }
     return 'ready';
-  }, [files, importInProgress, lastImportStats]);
+  }, [batchStats.unaffordableFileIds, files, importInProgress, lastImportStats]);
 
   // --- Fetch upload fees from the real API ---
 
@@ -923,30 +1082,40 @@ export function useImportStore(persistenceOwner?: ImportQueuePersistenceOwner) {
     [uploadFees],
   );
 
-  const fetchCreatorBalance = useCallback(async (scope: InventoryScope | null) => {
-    const requestId = ++balanceRequestIdRef.current;
-    const ownerId = scope?.ownerId ?? authenticatedUserIdRef.current;
-    setBalanceLoading(true);
-    setAvailableRobux(null);
-
-    try {
-      const response =
-        scope?.ownerType === 'groups'
-          ? await economyClient.getGroupCurrency(scope.groupId ?? ownerId)
-          : await economyClient.getUserCurrency(ownerId);
-      if (balanceRequestIdRef.current === requestId) {
-        setAvailableRobux(response.robux ?? null);
-      }
-    } catch {
-      if (balanceRequestIdRef.current === requestId) {
+  const fetchCreatorBalance = useCallback(
+    async (scope: InventoryScope | null, options?: { keepCurrentBalance?: boolean }) => {
+      const requestId = ++balanceRequestIdRef.current;
+      const ownerId = scope?.ownerId ?? authenticatedUserIdRef.current;
+      setBalanceLoading(true);
+      if (!options?.keepCurrentBalance) {
         setAvailableRobux(null);
       }
-    } finally {
-      if (balanceRequestIdRef.current === requestId) {
-        setBalanceLoading(false);
+
+      try {
+        const response =
+          scope?.ownerType === 'groups'
+            ? await economyClient.getGroupCurrency(scope.groupId ?? ownerId)
+            : await economyClient.getUserCurrency(ownerId);
+        if (balanceRequestIdRef.current === requestId) {
+          if (!options?.keepCurrentBalance) {
+            setConsumedFeeTotalAtBalanceSnapshot(
+              getConsumedUploadFeeTotal(filesRef.current, uploadFeesRef.current),
+            );
+          }
+          setAvailableRobux(response.robux ?? null);
+        }
+      } catch {
+        if (balanceRequestIdRef.current === requestId) {
+          setAvailableRobux(null);
+        }
+      } finally {
+        if (balanceRequestIdRef.current === requestId) {
+          setBalanceLoading(false);
+        }
       }
-    }
-  }, []);
+    },
+    [],
+  );
 
   // --- Actions ---
 
@@ -979,6 +1148,7 @@ export function useImportStore(persistenceOwner?: ImportQueuePersistenceOwner) {
     setFeePricesLoading(false);
     setBalanceLoading(false);
     setAvailableRobux(null);
+    setConsumedFeeTotalAtBalanceSnapshot(0);
     balanceRequestIdRef.current += 1;
     setLastImportStats(null);
     setImportProgress({ completed: 0, total: 0 });
@@ -1026,7 +1196,11 @@ export function useImportStore(persistenceOwner?: ImportQueuePersistenceOwner) {
           fileSize: file.size,
           fileType,
           extension,
-          status: validation.valid ? 'ready' : 'invalid',
+          status: validation.valid
+            ? 'ready'
+            : validation.errorType === 'unsupported_file_type'
+              ? 'invalid_file_type'
+              : 'invalid',
           errorType: validation.errorType,
           errorParameters: validation.errorParameters,
           targetCreator: defaultCreator ?? undefined,
@@ -1077,8 +1251,17 @@ export function useImportStore(persistenceOwner?: ImportQueuePersistenceOwner) {
   }, [fetchCreatorBalance, fetchUploadFees]);
 
   const confirmCosts = useCallback(() => {
+    const unaffordableFileIds = getUnaffordableFileIds(
+      filesRef.current,
+      uploadFeesRef.current,
+      availableRobux,
+      consumedFeeTotalAtBalanceSnapshot,
+    );
     const confirmedFiles = filesRef.current.map((f) => {
-      if ((f.fileType === 'audio' || f.fileType === 'video') && isImportCandidate(f)) {
+      if (
+        (f.fileType === 'audio' || f.fileType === 'video') &&
+        isReadyImportFile(f, unaffordableFileIds)
+      ) {
         return { ...f, settings: { ...f.settings, costConfirmed: true } };
       }
       return f;
@@ -1086,7 +1269,7 @@ export function useImportStore(persistenceOwner?: ImportQueuePersistenceOwner) {
     filesRef.current = confirmedFiles;
     setFiles(confirmedFiles);
     setShowConfirmation(false);
-  }, []);
+  }, [availableRobux, consumedFeeTotalAtBalanceSnapshot]);
 
   // Real import using Assets Upload API.
   const startImport = useCallback(async () => {
@@ -1098,8 +1281,21 @@ export function useImportStore(persistenceOwner?: ImportQueuePersistenceOwner) {
     const currentFiles = filesRef.current;
     const currentCreator = defaultCreatorRef.current;
     const currentUploadFees = uploadFeesRef.current;
+    const unaffordableFileIds = getUnaffordableFileIds(
+      currentFiles,
+      currentUploadFees,
+      availableRobux,
+      consumedFeeTotalAtBalanceSnapshot,
+    );
+    const filesToImport = currentFiles.filter((file) =>
+      isReadyImportFile(file, unaffordableFileIds),
+    );
 
-    const paidFiles = currentFiles.filter(isUnpaidFeeFile);
+    if (filesToImport.length === 0) {
+      return;
+    }
+
+    const paidFiles = filesToImport.filter(isUnpaidFeeFile);
     const paidFilesCost = paidFiles.reduce((total, file) => {
       const feeKey = ASSET_TYPE_FOR_FEE[file.fileType];
       return total + (feeKey == null ? 0 : (currentUploadFees[feeKey]?.price ?? 0));
@@ -1145,19 +1341,12 @@ export function useImportStore(persistenceOwner?: ImportQueuePersistenceOwner) {
     setImportInProgress(true);
     setStatusAlertDismissed(false);
 
-    const filesToImport = currentFiles.filter(isImportCandidate);
-
-    if (filesToImport.length === 0) {
-      importAbortControllerRef.current = null;
-      setImportInProgress(false);
-      return;
-    }
     setImportProgress({ completed: 0, total: filesToImport.length });
 
-    // Stage new files and retryable failures together.
+    const filesToImportIds = new Set(filesToImport.map((file) => file.id));
     setFiles((prev) =>
       prev.map((f) =>
-        isImportCandidate(f) ? { ...f, status: 'importing' as const, progress: 0 } : f,
+        filesToImportIds.has(f.id) ? { ...f, status: 'importing' as const, progress: 0 } : f,
       ),
     );
 
@@ -1178,7 +1367,7 @@ export function useImportStore(persistenceOwner?: ImportQueuePersistenceOwner) {
             : f,
         ),
       );
-      setLastImportStats({ completed: 0, failed: filesToImport.length });
+      setLastImportStats({ completed: 0, failed: filesToImport.length, skippedUnaffordable: 0 });
       if (importAbortControllerRef.current === abortController) {
         importAbortControllerRef.current = null;
       }
@@ -1479,12 +1668,24 @@ export function useImportStore(persistenceOwner?: ImportQueuePersistenceOwner) {
       return;
     }
 
-    setLastImportStats({ completed: lastCompleted, failed: lastFailed });
+    setLastImportStats({
+      completed: lastCompleted,
+      failed: lastFailed,
+      skippedUnaffordable: getUnaffordableFileIds(
+        filesRef.current,
+        uploadFeesRef.current,
+        availableRobux,
+        consumedFeeTotalAtBalanceSnapshot,
+      ).size,
+    });
     setImportInProgress(false);
+    void fetchCreatorBalance(defaultCreatorRef.current, { keepCurrentBalance: true });
   }, [
     availableRobux,
+    consumedFeeTotalAtBalanceSnapshot,
     balanceLoading,
     feePricesLoading,
+    fetchCreatorBalance,
     importInProgress,
     queuePersistenceOwner,
     startProcessingPoll,

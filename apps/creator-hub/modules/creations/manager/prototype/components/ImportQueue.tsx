@@ -11,6 +11,7 @@ import {
 import {
   Alert,
   Button,
+  Divider,
   Dropdown,
   Icon,
   IconButton,
@@ -25,15 +26,19 @@ import {
   SheetRoot,
   SheetTitle,
   TextInput,
+  Tooltip,
+  TooltipTrigger,
   clsx,
 } from '@rbx/foundation-ui';
 import Asset from '@modules/miscellaneous/common/enums/Asset';
-import { dashboard } from '@modules/miscellaneous/urls/creatorHub';
+import useStudio, { EStudioTaskType } from '@modules/miscellaneous/hooks/useStudio';
+import { dashboard, docs } from '@modules/miscellaneous/urls/creatorHub';
 import { useSnackbar } from '@modules/monetization-shared/snackbar/actions';
 import { useImport } from '../ImportContext';
 import {
   IMPORT_LIMITS,
   SUPPORTED_EXTENSIONS,
+  pickDirectoryFiles,
   resolveDroppedItems,
   type ImportableFileType,
 } from '../importStore';
@@ -51,6 +56,7 @@ const ImportQueue: FunctionComponent = () => {
   const translations = useImportQueueTranslations();
   const { enqueue } = useSnackbar();
   const importStore = useImport();
+  const { isCompatible: isStudioCompatible, open: openStudio, dialog: studioDialog } = useStudio();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const folderInputRef = useRef<HTMLInputElement>(null);
   // Tracked as state so the observer below re-attaches whenever the sheet mounts a new list node.
@@ -102,6 +108,18 @@ const ImportQueue: FunctionComponent = () => {
   const hasCompletedImportDuringBatch = importInProgress && batchStats.completed > 0;
   const showStatusAlert =
     (hasCompletedBatch || hasCompletedImportDuringBatch) && !statusAlertDismissed;
+  const footerInvalidCount = batchStats.invalid + batchStats.unaffordableFileIds.size;
+  const invalidIssueLabels = [
+    batchStats.invalidFileType > 0
+      ? translations.invalidFileTypeIssue(batchStats.invalidFileType)
+      : undefined,
+    batchStats.fileTooLarge > 0
+      ? translations.fileTooLargeIssue(batchStats.fileTooLarge)
+      : undefined,
+    batchStats.emptyFile > 0 ? translations.emptyFileIssue(batchStats.emptyFile) : undefined,
+    batchStats.unaffordableFileIds.size > 0 ? translations.insufficientRobux : undefined,
+  ].flatMap((label) => (label == null ? [] : [label]));
+  const invalidIssuesSummary = invalidIssueLabels.join(', ');
 
   useEffect(() => {
     if (refreshCanceledUploadCount === 0) {
@@ -115,10 +133,6 @@ const ImportQueue: FunctionComponent = () => {
 
   const handleFileSelect = useCallback(() => {
     fileInputRef.current?.click();
-  }, []);
-
-  const handleFolderSelect = useCallback(() => {
-    folderInputRef.current?.click();
   }, []);
 
   const handleFolderInputRef = useCallback((element: HTMLInputElement | null) => {
@@ -195,6 +209,26 @@ const ImportQueue: FunctionComponent = () => {
     [addFiles],
   );
 
+  // The directory picker avoids the extra "Upload N files?" confirmation that Chrome forces on
+  // `<input webkitdirectory>`. Browsers without it (Safari, Firefox) fall back to that input.
+  const handleFolderSelect = useCallback(() => {
+    void (async () => {
+      let selectedFiles: File[] | undefined;
+      try {
+        selectedFiles = await pickDirectoryFiles(remainingBatchSlots + 1);
+      } catch {
+        selectedFiles = undefined;
+      }
+      if (selectedFiles == null) {
+        folderInputRef.current?.click();
+        return;
+      }
+      if (selectedFiles.length > 0) {
+        addFilesWithFeedback(selectedFiles);
+      }
+    })();
+  }, [addFilesWithFeedback, remainingBatchSlots]);
+
   const handleFilesChosen = useCallback(
     (event: ChangeEvent<HTMLInputElement>) => {
       const selectedFiles = Array.from(event.target.files ?? []);
@@ -236,7 +270,16 @@ const ImportQueue: FunctionComponent = () => {
     [addFilesWithFeedback, remainingBatchSlots],
   );
 
+  const handleOpenStudio = useCallback(() => {
+    openStudio({ task: EStudioTaskType.Default });
+  }, [openStudio]);
+
   const supportedExtensions = Object.values(SUPPORTED_EXTENSIONS).flat().join(',');
+  const supportedAssetTypeEntries = [
+    { label: translations.decalsAssetType, extensions: SUPPORTED_EXTENSIONS.image },
+    { label: translations.fileTypeLabels.audio, extensions: SUPPORTED_EXTENSIONS.audio },
+    { label: translations.fileTypeLabels.video, extensions: SUPPORTED_EXTENSIONS.video },
+  ];
   const videoCount = batchStats.chargeableVideo;
 
   return (
@@ -280,16 +323,15 @@ const ImportQueue: FunctionComponent = () => {
                     <div className='flex items-center justify-between gap-medium'>
                       <Button
                         variant='Standard'
-                        size='Small'
+                        size='Medium'
                         className='shrink-0'
-                        icon='icon-regular-plus-small'
                         isDisabled={importInProgress || batchStatus === 'importing'}
                         onClick={handleFileSelect}>
                         {translations.addFiles}
                       </Button>
                       <Button
                         variant='Utility'
-                        size='Small'
+                        size='Medium'
                         className='shrink-0'
                         icon='icon-regular-trash-can'
                         isDisabled={importInProgress || batchStatus === 'importing'}
@@ -362,46 +404,97 @@ const ImportQueue: FunctionComponent = () => {
                   {files.length === 0 ? (
                     <div
                       className={clsx(
-                        'flex grow-1 flex-col items-center justify-center gap-medium padding-xlarge radius-medium stroke-standard [border-style:dashed] bg-surface-100 transition-colors [margin-bottom:var(--gap-xlarge)]',
+                        'flex grow-1 flex-col justify-center gap-xlarge padding-xlarge radius-medium stroke-standard [border-style:dashed] bg-surface-100 transition-colors [margin-bottom:var(--gap-xlarge)]',
                         isDragOver ? 'stroke-emphasis bg-shift-200' : 'stroke-default',
                       )}>
-                      <Icon
-                        name='icon-regular-folder'
-                        size='Large'
-                        className='content-muted'
-                        aria-hidden
-                      />
-                      <span className='text-title-large content-emphasis'>
-                        {isDragOver ? translations.dropFilesHere : translations.addFilesToImport}
-                      </span>
-                      <span className='text-body-medium content-muted text-align-x-center max-width-[400px]'>
-                        {translations.supportedFilesDescription}
-                      </span>
-                      <span className='text-body-medium content-muted text-align-x-center max-width-[400px]'>
-                        {translations.supportedFormats}
-                      </span>
-                      <div className='flex gap-medium'>
-                        <Button variant='Emphasis' size='Medium' onClick={handleFileSelect}>
-                          {translations.browseFiles}
-                        </Button>
-                        <Button variant='Standard' size='Medium' onClick={handleFolderSelect}>
-                          {translations.browseFolder}
-                        </Button>
+                      <div className='flex flex-col gap-medium'>
+                        <Icon
+                          name='icon-regular-folder'
+                          size='Large'
+                          className='content-muted self-start'
+                          aria-hidden
+                        />
+                        <span className='text-heading-small content-emphasis'>
+                          {isDragOver ? translations.dropFilesHere : translations.addFilesToImport}
+                        </span>
+                        <p className='text-body-medium margin-top-none content-muted'>
+                          {translations.supportedFilesDescription}
+                          <br />
+                          {translations.maxBatchSize(IMPORT_LIMITS.maxBatchSize)}
+                        </p>
+                        <div className='flex gap-medium width-full'>
+                          <div className='grow-1 min-width-0'>
+                            <Button
+                              variant='Emphasis'
+                              size='Medium'
+                              className='width-full'
+                              onClick={handleFileSelect}>
+                              {translations.browseFiles}
+                            </Button>
+                          </div>
+                          <div className='grow-1 min-width-0'>
+                            <Button
+                              variant='Standard'
+                              size='Medium'
+                              className='width-full'
+                              onClick={handleFolderSelect}>
+                              {translations.browseFolder}
+                            </Button>
+                          </div>
+                        </div>
                       </div>
-                      <span className='text-caption-medium content-muted'>
-                        {translations.maxBatchSize(IMPORT_LIMITS.maxBatchSize)}
-                      </span>
-                      <span className='text-body-medium content-muted text-align-x-center max-width-[400px]'>
-                        {translations.uploadAssetPage((chunks) => (
-                          <Link
-                            href={dashboard.getUploadUrl(Asset.Decal)}
-                            isExternal={false}
-                            underline='always'
-                            variant='Inline'>
-                            {chunks}
-                          </Link>
-                        ))}
-                      </span>
+
+                      <Divider />
+
+                      <div className='flex flex-col gap-medium'>
+                        <span className='text-label-medium content-emphasis'>
+                          {translations.supportedAssetTypes}
+                        </span>
+                        <div className='flex flex-col gap-xxsmall'>
+                          {supportedAssetTypeEntries.map(({ label, extensions }) => (
+                            <span key={label} className='text-body-medium content-muted'>
+                              {translations.supportedAssetType(label, extensions.join(', '))}
+                            </span>
+                          ))}
+                        </div>
+                        <span className='text-body-medium content-muted'>
+                          {translations.modelsAndPluginsInStudio(
+                            (chunks) => (
+                              <span className='text-label-medium content-emphasis'>{chunks}</span>
+                            ),
+                            (chunks) =>
+                              isStudioCompatible ? (
+                                <Link
+                                  as='button'
+                                  type='button'
+                                  isExternal
+                                  underline='always'
+                                  variant='Inline'
+                                  onClick={handleOpenStudio}>
+                                  {chunks}
+                                </Link>
+                              ) : (
+                                <Link
+                                  href={docs.getSettingUpStudioUrl()}
+                                  underline='always'
+                                  variant='Inline'>
+                                  {chunks}
+                                </Link>
+                              ),
+                          )}
+                        </span>
+                        <span className='text-body-medium content-muted'>
+                          {translations.uploadAssetPage((chunks) => (
+                            <Link
+                              href={dashboard.getUploadUrl(Asset.Decal)}
+                              isExternal={false}
+                              underline='always'
+                              variant='Inline'>
+                              {chunks}
+                            </Link>
+                          ))}
+                        </span>
+                      </div>
                     </div>
                   ) : (
                     <div
@@ -413,6 +506,7 @@ const ImportQueue: FunctionComponent = () => {
                           key={file.id}
                           disabled={importInProgress}
                           file={file}
+                          isUnaffordable={batchStats.unaffordableFileIds.has(file.id)}
                           onRemoveFile={removeFile}
                           translations={translations}
                         />
@@ -468,34 +562,46 @@ const ImportQueue: FunctionComponent = () => {
                         {translations.failedCount(batchStats.failed)}
                       </span>
                     )}
-                    {batchStats.invalid > 0 && (
-                      <span className='content-system-alert'>
-                        {translations.invalidCount(batchStats.invalid)}
-                      </span>
+                    {footerInvalidCount > 0 && (
+                      <Tooltip
+                        ariaLabel={invalidIssuesSummary}
+                        delayDurationMs={0}
+                        position='top-center'
+                        title={
+                          <span className='flex flex-col gap-xxsmall'>
+                            {invalidIssueLabels.map((label) => (
+                              <span key={label}>{label}</span>
+                            ))}
+                          </span>
+                        }>
+                        <TooltipTrigger asChild>
+                          <button
+                            type='button'
+                            className='text-body-medium content-system-alert bg-none stroke-none padding-none cursor-pointer'>
+                            {translations.invalidCount(footerInvalidCount)}
+                          </button>
+                        </TooltipTrigger>
+                      </Tooltip>
                     )}
-                    {batchStats.totalCost > 0 && (
+                    {batchStats.queuedFeeTotal > 0 && (
                       <span className='inline-flex items-center gap-xxsmall content-default'>
                         <Icon
                           name='icon-filled-robux'
                           size='XSmall'
                           aria-label={translations.robux}
                         />
-                        {batchStats.totalCost.toLocaleString()}
+                        {batchStats.queuedFeeTotal.toLocaleString()}
                       </span>
                     )}
                     {!feesLoading && batchStats.costsUnavailable ? (
                       <span className='content-system-alert'>
                         {translations.unableToVerifyUploadCosts}
                       </span>
-                    ) : !feesLoading && batchStats.balanceUnavailable ? (
-                      <span className='content-system-warning'>
-                        {translations.unableToVerifyRobuxBalance}
-                      </span>
                     ) : (
                       !feesLoading &&
-                      !batchStats.canAfford && (
-                        <span className='content-system-alert'>
-                          {translations.insufficientRobux}
+                      batchStats.balanceUnavailable && (
+                        <span className='content-system-warning'>
+                          {translations.unableToVerifyRobuxBalance}
                         </span>
                       )
                     )}
@@ -522,17 +628,23 @@ const ImportQueue: FunctionComponent = () => {
                         onClick={retryCostCheck}>
                         {translations.retryCostCheck}
                       </Button>
+                    ) : (batchStatus === 'ready' || batchStatus === 'has_invalid') &&
+                      batchStats.unaffordableFileIds.size > 0 &&
+                      batchStats.importable === 0 &&
+                      !feesLoading ? (
+                      <Button
+                        variant='Standard'
+                        size='Medium'
+                        className='shrink-0 min-width-fit text-no-wrap'
+                        onClick={retryCostCheck}>
+                        {translations.retryCostCheck}
+                      </Button>
                     ) : batchStatus === 'ready' || batchStatus === 'has_invalid' ? (
                       <Button
                         variant='Emphasis'
                         size='Medium'
                         className='shrink-0 min-width-fit text-no-wrap'
-                        isDisabled={
-                          batchStats.importable === 0 ||
-                          importInProgress ||
-                          feesLoading ||
-                          !batchStats.canAfford
-                        }
+                        isDisabled={batchStats.importable === 0 || importInProgress || feesLoading}
                         isLoading={feesLoading}
                         onClick={() => {
                           void startImport();
@@ -568,6 +680,28 @@ const ImportQueue: FunctionComponent = () => {
                         onClick={retryFailed}>
                         {translations.retryFailed}
                       </Button>
+                    ) : statusAlertDismissed &&
+                      batchStats.unaffordableFileIds.size > 0 &&
+                      !feesLoading ? (
+                      <Button
+                        variant='Standard'
+                        size='Medium'
+                        className='shrink-0 min-width-fit text-no-wrap'
+                        onClick={retryCostCheck}>
+                        {translations.retryCostCheck}
+                      </Button>
+                    ) : statusAlertDismissed && batchStats.importable > 0 ? (
+                      <Button
+                        variant='Emphasis'
+                        size='Medium'
+                        className='shrink-0 min-width-fit text-no-wrap'
+                        isDisabled={importInProgress || feesLoading}
+                        isLoading={feesLoading}
+                        onClick={() => {
+                          void startImport();
+                        }}>
+                        {translations.importAssetCount(batchStats.importable)}
+                      </Button>
                     ) : null)}
                 </div>
               </SheetActions>
@@ -575,6 +709,8 @@ const ImportQueue: FunctionComponent = () => {
           </SheetContent>
         )}
       </SheetRoot>
+
+      {studioDialog}
 
       <ImportCostConfirmation
         open={showConfirmation}

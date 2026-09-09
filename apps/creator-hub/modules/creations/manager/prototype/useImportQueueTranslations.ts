@@ -10,39 +10,39 @@ import type {
   ImportableFileType,
 } from './importStore';
 
-const CREATIONS_NAMESPACE = TranslationNamespace.Creations;
 const BYTES_PER_KILOBYTE = 1024;
 const BYTES_PER_MEGABYTE = BYTES_PER_KILOBYTE * BYTES_PER_KILOBYTE;
 
 type ImportQueueTranslationFunctions = Pick<
   ReturnType<typeof useTranslationWrapper>,
-  'tPendingHtmlTranslation' | 'tPendingTranslation'
+  'tPendingHtmlTranslation' | 'tPendingTranslation' | 'translateWithNamespace'
 >;
 
 const buildImportQueueTranslations = ({
   tPendingHtmlTranslation,
   tPendingTranslation,
+  translateWithNamespace,
 }: ImportQueueTranslationFunctions) => {
   const fileTypeLabels: Record<ImportableFileType, string> = {
     image: tPendingTranslation(
       'Image',
       'File type label for an image in the bulk asset upload queue.',
-      translationKey('Label.BulkUpload.FileType.Image', CREATIONS_NAMESPACE),
+      translationKey('Label.BulkUpload.FileType.Image', TranslationNamespace.Creations),
     ),
     audio: tPendingTranslation(
       'Audio',
       'File type label for audio in the bulk asset upload queue.',
-      translationKey('Label.BulkUpload.FileType.Audio', CREATIONS_NAMESPACE),
+      translationKey('Label.BulkUpload.FileType.Audio', TranslationNamespace.Creations),
     ),
     video: tPendingTranslation(
       'Video',
       'File type label for video in the bulk asset upload queue.',
-      translationKey('Label.BulkUpload.FileType.Video', CREATIONS_NAMESPACE),
+      translationKey('Label.BulkUpload.FileType.Video', TranslationNamespace.Creations),
     ),
     unknown: tPendingTranslation(
       'Unknown',
       'File type label for an unsupported file in the bulk asset upload queue.',
-      translationKey('Label.BulkUpload.FileType.Unknown', CREATIONS_NAMESPACE),
+      translationKey('Label.BulkUpload.FileType.Unknown', TranslationNamespace.Creations),
     ),
   };
 
@@ -51,32 +51,32 @@ const buildImportQueueTranslations = ({
       tPendingTranslation(
         'No creator/inventory scope specified. Ensure you are logged in.',
         'Error shown when a file cannot be uploaded because no creator scope is available.',
-        translationKey('Message.BulkUpload.MissingCreatorScope', CREATIONS_NAMESPACE),
+        translationKey('Message.BulkUpload.MissingCreatorScope', TranslationNamespace.Creations),
       ),
     unsupported_asset_type: () =>
       tPendingTranslation(
         'Unsupported asset type for upload',
         'Error shown when a file maps to an unsupported asset type.',
-        translationKey('Message.BulkUpload.UnsupportedAssetType', CREATIONS_NAMESPACE),
+        translationKey('Message.BulkUpload.UnsupportedAssetType', TranslationNamespace.Creations),
       ),
     missing_asset_id: () =>
       tPendingTranslation(
         'Upload completed but no asset ID returned.',
         'Error shown when an upload operation completes without returning an asset ID.',
-        translationKey('Message.BulkUpload.MissingAssetId', CREATIONS_NAMESPACE),
+        translationKey('Message.BulkUpload.MissingAssetId', TranslationNamespace.Creations),
       ),
     unsupported_file_type: (parameters) =>
       tPendingTranslation(
         'Unsupported file type: {extension}',
         'Error shown for a file extension that bulk asset upload does not support.',
-        translationKey('Message.BulkUpload.UnsupportedFileType', CREATIONS_NAMESPACE),
+        translationKey('Message.BulkUpload.UnsupportedFileType', TranslationNamespace.Creations),
         { extension: parameters?.extension ?? '—' },
       ),
     file_too_large: (parameters) =>
       tPendingTranslation(
         'File too large ({fileSizeMB} MB). Maximum is {maxFileSizeMB} MB.',
         'Error shown when a file exceeds the size limit for its asset type.',
-        translationKey('Message.BulkUpload.FileTooLarge', CREATIONS_NAMESPACE),
+        translationKey('Message.BulkUpload.FileTooLarge', TranslationNamespace.Creations),
         {
           fileSizeMB: new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 }).format(
             parameters?.fileSizeMB ?? 0,
@@ -88,13 +88,13 @@ const buildImportQueueTranslations = ({
       tPendingTranslation(
         'File is empty (0 bytes).',
         'Error shown when an empty file is added to the bulk asset upload queue.',
-        translationKey('Message.BulkUpload.EmptyFile', CREATIONS_NAMESPACE),
+        translationKey('Message.BulkUpload.EmptyFile', TranslationNamespace.Creations),
       ),
     upload_failed: () =>
       tPendingTranslation(
         'Upload failed. Try again.',
         'Error shown when a bulk asset upload request fails.',
-        translationKey('Message.BulkUpload.UploadFailed', CREATIONS_NAMESPACE),
+        translationKey('Message.BulkUpload.UploadFailed', TranslationNamespace.Creations),
       ),
   };
 
@@ -102,17 +102,17 @@ const buildImportQueueTranslations = ({
     bytes: tPendingTranslation(
       'B',
       'Abbreviated byte unit in bulk upload file metadata.',
-      translationKey('Label.BulkUpload.FileSizeUnit.Bytes', CREATIONS_NAMESPACE),
+      translationKey('Label.BulkUpload.FileSizeUnit.Bytes', TranslationNamespace.Creations),
     ),
     kilobytes: tPendingTranslation(
       'KB',
       'Abbreviated kilobyte unit in bulk upload file metadata.',
-      translationKey('Label.BulkUpload.FileSizeUnit.Kilobytes', CREATIONS_NAMESPACE),
+      translationKey('Label.BulkUpload.FileSizeUnit.Kilobytes', TranslationNamespace.Creations),
     ),
     megabytes: tPendingTranslation(
       'MB',
       'Abbreviated megabyte unit in bulk upload file metadata.',
-      translationKey('Label.BulkUpload.FileSizeUnit.Megabytes', CREATIONS_NAMESPACE),
+      translationKey('Label.BulkUpload.FileSizeUnit.Megabytes', TranslationNamespace.Creations),
     ),
   };
 
@@ -120,47 +120,52 @@ const buildImportQueueTranslations = ({
     queued: tPendingTranslation(
       'Queued',
       'Status for a file waiting in the bulk asset upload queue.',
-      translationKey('Label.BulkUpload.Status.Queued', CREATIONS_NAMESPACE),
+      translationKey('Label.BulkUpload.Status.Queued', TranslationNamespace.Creations),
     ),
     invalid: tPendingTranslation(
       'Invalid',
       'Status for an invalid file in the bulk asset upload queue.',
-      translationKey('Label.BulkUpload.Status.Invalid', CREATIONS_NAMESPACE),
+      translationKey('Label.BulkUpload.Status.Invalid', TranslationNamespace.Creations),
+    ),
+    invalid_file_type: tPendingTranslation(
+      'Invalid file type',
+      'Status for a file whose type is not supported by bulk asset upload.',
+      translationKey('Label.BulkUpload.Status.InvalidFileType', TranslationNamespace.Creations),
     ),
     ready: tPendingTranslation(
       'Ready',
       'Status for a file ready to upload.',
-      translationKey('Label.BulkUpload.Status.Ready', CREATIONS_NAMESPACE),
+      translationKey('Label.BulkUpload.Status.Ready', TranslationNamespace.Creations),
     ),
     importing: tPendingTranslation(
-      'Importing...',
+      'Uploading',
       'Status for a file that is currently uploading.',
-      translationKey('Label.BulkUpload.Status.Importing', CREATIONS_NAMESPACE),
+      translationKey('Label.BulkUpload.Status.Uploading', TranslationNamespace.Creations),
     ),
     processing: tPendingTranslation(
       'Processing',
       'Status for an accepted upload that is still processing.',
-      translationKey('Label.BulkUpload.Status.Processing', CREATIONS_NAMESPACE),
+      translationKey('Label.BulkUpload.Status.Processing', TranslationNamespace.Creations),
     ),
     uploaded: tPendingTranslation(
       'Uploaded',
       'Status for a file that finished uploading.',
-      translationKey('Label.BulkUpload.Status.Uploaded', CREATIONS_NAMESPACE),
+      translationKey('Label.BulkUpload.Status.Uploaded', TranslationNamespace.Creations),
     ),
     moderation_pending: tPendingTranslation(
       'Moderation pending',
       'Status for an uploaded asset awaiting moderation.',
-      translationKey('Label.BulkUpload.Status.ModerationPending', CREATIONS_NAMESPACE),
+      translationKey('Label.BulkUpload.Status.ModerationPending', TranslationNamespace.Creations),
     ),
     approved: tPendingTranslation(
       'Available',
       'Status for an uploaded asset that is available.',
-      translationKey('Label.BulkUpload.Status.Available', CREATIONS_NAMESPACE),
+      translationKey('Label.BulkUpload.Status.Available', TranslationNamespace.Creations),
     ),
     failed: tPendingTranslation(
       'Failed',
       'Status for a file that failed to upload.',
-      translationKey('Label.BulkUpload.Status.Failed', CREATIONS_NAMESPACE),
+      translationKey('Label.BulkUpload.Status.Failed', TranslationNamespace.Creations),
     ),
   };
 
@@ -168,79 +173,80 @@ const buildImportQueueTranslations = ({
     addFiles: tPendingTranslation(
       'Add files',
       'Button that adds more files to the bulk asset upload queue.',
-      translationKey('Action.BulkUpload.AddFiles', CREATIONS_NAMESPACE),
+      translationKey('Action.BulkUpload.AddFiles', TranslationNamespace.Creations),
     ),
     addFilesToImport: tPendingTranslation(
       'Add files to import',
       'Heading for an empty bulk asset upload drop zone.',
-      translationKey('Heading.BulkUpload.AddFiles', CREATIONS_NAMESPACE),
+      translationKey('Heading.BulkUpload.AddFiles', TranslationNamespace.Creations),
     ),
     allTypes: tPendingTranslation(
       'All types',
       'Dropdown option that shows all file types in the bulk asset upload queue.',
-      translationKey('Label.BulkUpload.AllTypes', CREATIONS_NAMESPACE),
+      translationKey('Label.BulkUpload.AllTypes', TranslationNamespace.Creations),
     ),
     applySettingsToMatchingFiles: tPendingTranslation(
       'Apply settings to matching files',
       'Accessible label for applying one file configuration to matching files.',
-      translationKey('Action.BulkUpload.ApplySettingsToMatching', CREATIONS_NAMESPACE),
+      translationKey('Action.BulkUpload.ApplySettingsToMatching', TranslationNamespace.Creations),
     ),
     assetId: (assetId: number) =>
       tPendingTranslation(
         'ID {assetId}',
         'Asset ID shown after a file finishes uploading; {assetId} is the numeric identifier.',
-        translationKey('Label.BulkUpload.AssetIdValue', CREATIONS_NAMESPACE),
+        translationKey('Label.BulkUpload.AssetIdValue', TranslationNamespace.Creations),
         { assetId: String(assetId) },
       ),
     browseFiles: tPendingTranslation(
       'Browse files',
       'Button that opens a file picker for bulk asset upload.',
-      translationKey('Action.BulkUpload.BrowseFiles', CREATIONS_NAMESPACE),
+      translationKey('Action.BulkUpload.BrowseFiles', TranslationNamespace.Creations),
     ),
     browseFolder: tPendingTranslation(
       'Browse folder',
       'Button that opens a folder picker for bulk asset upload.',
-      translationKey('Action.BulkUpload.BrowseFolder', CREATIONS_NAMESPACE),
+      translationKey('Action.BulkUpload.BrowseFolder', TranslationNamespace.Creations),
     ),
     clearFileSearch: tPendingTranslation(
       'Clear file search',
       'Accessible label for clearing the file search.',
-      translationKey('Action.BulkUpload.ClearSearch', CREATIONS_NAMESPACE),
+      translationKey('Action.BulkUpload.ClearSearch', TranslationNamespace.Creations),
     ),
     clearQueue: tPendingTranslation(
       'Clear queue',
       'Button that removes all files from the bulk asset upload queue.',
-      translationKey('Action.BulkUpload.ClearQueue', CREATIONS_NAMESPACE),
+      translationKey('Action.BulkUpload.ClearQueue', TranslationNamespace.Creations),
     ),
     clickToCopyAssetId: tPendingTranslation(
       'Click to copy asset ID',
       'Tooltip for an uploaded asset ID that can be copied.',
-      translationKey('Label.BulkUpload.CopyAssetIdTooltip', CREATIONS_NAMESPACE),
+      translationKey('Label.BulkUpload.CopyAssetIdTooltip', TranslationNamespace.Creations),
     ),
+    configure: translateWithNamespace(TranslationNamespace.Controls, 'Action.Configure'),
     closeAssetImporter: tPendingTranslation(
       'Close asset importer',
       'Accessible label for closing the bulk asset importer.',
-      translationKey('Action.BulkUpload.Close', CREATIONS_NAMESPACE),
+      translationKey('Action.BulkUpload.Close', TranslationNamespace.Creations),
     ),
     confirmAndImport: tPendingTranslation(
       'Confirm and import',
       'Button that confirms upload fees and starts importing assets.',
-      translationKey('Action.BulkUpload.ConfirmAndImport', CREATIONS_NAMESPACE),
+      translationKey('Action.BulkUpload.ConfirmAndImport', TranslationNamespace.Creations),
     ),
     confirmUploadCosts: tPendingTranslation(
       'Confirm upload costs',
       'Heading for the upload fee confirmation sheet.',
-      translationKey('Heading.BulkUpload.ConfirmCosts', CREATIONS_NAMESPACE),
+      translationKey('Heading.BulkUpload.ConfirmCosts', TranslationNamespace.Creations),
     ),
     costConfirmationDescription: tPendingTranslation(
       'Some assets in your queue require Robux to upload.',
       'Description shown before confirming bulk asset upload fees.',
-      translationKey('Description.BulkUpload.ConfirmCosts', CREATIONS_NAMESPACE),
+      translationKey('Description.BulkUpload.ConfirmCosts', TranslationNamespace.Creations),
     ),
     dropFilesHere: tPendingTranslation(
       'Drop files here',
       'Drop-zone heading while files are dragged over the bulk asset importer.',
-      translationKey('Heading.BulkUpload.DropFilesHere', CREATIONS_NAMESPACE),
+      translationKey('Heading.BulkUpload.DropFilesHere', TranslationNamespace.Creations),
     ),
     fileTypeLabels,
     errorLabels,
@@ -262,135 +268,206 @@ const buildImportQueueTranslations = ({
       return tPendingTranslation(
         '{fileType} • {extension} • {fileSize} {unit}',
         'File metadata in the bulk upload queue; values identify its type, extension, localized size, and size unit.',
-        translationKey('Label.BulkUpload.FileMetadata', CREATIONS_NAMESPACE),
+        translationKey('Label.BulkUpload.FileMetadata', TranslationNamespace.Creations),
         { fileType, extension, fileSize, unit },
       );
     },
     filterByFileType: tPendingTranslation(
       'Filter by file type',
       'Accessible label for the file type filter.',
-      translationKey('Label.BulkUpload.FilterByFileType', CREATIONS_NAMESPACE),
+      translationKey('Label.BulkUpload.FilterByFileType', TranslationNamespace.Creations),
     ),
     importAssetCount: (count: number) =>
       count === 1
         ? tPendingTranslation(
             'Import 1 asset',
             'Button that starts importing one enabled asset.',
-            translationKey('Action.BulkUpload.ImportOneAsset', CREATIONS_NAMESPACE),
+            translationKey('Action.BulkUpload.ImportOneAsset', TranslationNamespace.Creations),
           )
         : tPendingTranslation(
             'Import {count} assets',
             'Button that starts importing multiple enabled assets.',
-            translationKey('Action.BulkUpload.ImportMultipleAssets', CREATIONS_NAMESPACE),
+            translationKey(
+              'Action.BulkUpload.ImportMultipleAssets',
+              TranslationNamespace.Creations,
+            ),
             { count: String(count) },
           ),
     importAssets: tPendingTranslation(
       'Import assets',
       'Heading for the bulk asset importer.',
-      translationKey('Heading.BulkUpload.ImportAssets', CREATIONS_NAMESPACE),
+      translationKey('Heading.BulkUpload.ImportAssets', TranslationNamespace.Creations),
     ),
     importFailedAll: (count: number) =>
       tPendingTranslation(
         'Import failed for all {count} files',
         'Error heading when every file in a bulk upload fails.',
-        translationKey('Heading.BulkUpload.AllFailed', CREATIONS_NAMESPACE),
+        translationKey('Heading.BulkUpload.AllFailed', TranslationNamespace.Creations),
         { count: String(count) },
       ),
     importPartial: (completed: number, failed: number) =>
       tPendingTranslation(
         '{completed} imported, {failed} failed',
         'Warning heading when only some files in a bulk upload succeed.',
-        translationKey('Heading.BulkUpload.PartialSuccess', CREATIONS_NAMESPACE),
+        translationKey('Heading.BulkUpload.PartialSuccess', TranslationNamespace.Creations),
         { completed: String(completed), failed: String(failed) },
+      ),
+    importPartialInsufficientRobux: (completed: number, skipped: number) =>
+      tPendingTranslation(
+        '{completed} imported, {skipped} not imported due to insufficient Robux',
+        'Warning heading when some files imported and others were skipped because the creator could not afford upload fees.',
+        translationKey('Heading.BulkUpload.PartialInsufficient', TranslationNamespace.Creations),
+        { completed: String(completed), skipped: String(skipped) },
+      ),
+    importPartialFailedAndSkipped: (completed: number, failed: number, skipped: number) =>
+      tPendingTranslation(
+        '{completed} imported, {failed} failed, {skipped} not imported due to insufficient Robux',
+        'Warning heading when a bulk upload has successes, failures, and files skipped for insufficient Robux.',
+        translationKey('Heading.BulkUpload.PartialFailedSkipped', TranslationNamespace.Creations),
+        { completed: String(completed), failed: String(failed), skipped: String(skipped) },
       ),
     importProgress: tPendingTranslation(
       'Import progress',
       'Accessible label for overall bulk asset import progress.',
-      translationKey('Label.BulkUpload.ImportProgress', CREATIONS_NAMESPACE),
+      translationKey('Label.BulkUpload.ImportProgress', TranslationNamespace.Creations),
     ),
     refreshCanceledUploads: tPendingTranslation(
       "Upload canceled. You won't be charged for incomplete video uploads.",
       'Confirmation after interrupted video uploads are canceled following a page refresh.',
-      translationKey('Message.BulkUpload.UploadCanceledAfterRefresh', CREATIONS_NAMESPACE),
+      translationKey(
+        'Message.BulkUpload.UploadCanceledAfterRefresh',
+        TranslationNamespace.Creations,
+      ),
     ),
     importedCount: (count: number) =>
       tPendingTranslation(
         '{count} imported',
         'Number of files imported successfully.',
-        translationKey('Label.BulkUpload.ImportedCount', CREATIONS_NAMESPACE),
+        translationKey('Label.BulkUpload.ImportedCount', TranslationNamespace.Creations),
         { count: String(count) },
       ),
     insufficientRobux: tPendingTranslation(
       'Insufficient Robux',
       'Message shown when the creator cannot afford the asset upload fees.',
-      translationKey('Label.BulkUpload.InsufficientRobux', CREATIONS_NAMESPACE),
+      translationKey('Label.BulkUpload.InsufficientRobux', TranslationNamespace.Creations),
     ),
     unableToVerifyUploadCosts: tPendingTranslation(
       'Unable to verify upload costs.',
       'Message shown when bulk asset upload fees cannot be loaded.',
-      translationKey('Message.BulkUpload.UnableToVerifyCosts', CREATIONS_NAMESPACE),
+      translationKey('Message.BulkUpload.UnableToVerifyCosts', TranslationNamespace.Creations),
     ),
     unableToVerifyRobuxBalance: tPendingTranslation(
       'Unable to verify Robux balance. The upload may fail if there are insufficient funds.',
       'Warning shown when the creator balance cannot be read before a paid bulk asset upload.',
-      translationKey('Message.BulkUpload.UnableToVerifyBalance', CREATIONS_NAMESPACE),
+      translationKey('Message.BulkUpload.UnableToVerifyBalance', TranslationNamespace.Creations),
     ),
     failedCount: (count: number) =>
       tPendingTranslation(
         '{count} failed',
         'Number of files that failed to import.',
-        translationKey('Label.BulkUpload.FailedCount', CREATIONS_NAMESPACE),
+        translationKey('Label.BulkUpload.FailedCount', TranslationNamespace.Creations),
         { count: String(count) },
       ),
     importing: tPendingTranslation(
       'Importing...',
       'Disabled button label while assets are importing.',
-      translationKey('Action.BulkUpload.Importing', CREATIONS_NAMESPACE),
+      translationKey('Action.BulkUpload.Importing', TranslationNamespace.Creations),
     ),
     stopImport: tPendingTranslation(
       'Stop import',
       'Button that stops an in-progress bulk asset import without clearing the queue.',
-      translationKey('Action.BulkUpload.StopImport', CREATIONS_NAMESPACE),
+      translationKey('Action.BulkUpload.StopImport', TranslationNamespace.Creations),
     ),
     stoppingImport: tPendingTranslation(
       'Stopping',
       'Button status shown while an in-progress bulk asset import is being stopped.',
-      translationKey('Action.BulkUpload.StoppingImport', CREATIONS_NAMESPACE),
+      translationKey('Action.BulkUpload.StoppingImport', TranslationNamespace.Creations),
     ),
     importingCount: (count: number) =>
       tPendingTranslation(
         '{count} importing...',
         'Number of files currently importing.',
-        translationKey('Label.BulkUpload.ImportingCount', CREATIONS_NAMESPACE),
+        translationKey('Label.BulkUpload.ImportingCount', TranslationNamespace.Creations),
         { count: String(count) },
       ),
     importSuccessAll: (count: number) =>
       tPendingTranslation(
         'All {count} files imported successfully',
         'Success heading when every file in a bulk upload succeeds.',
-        translationKey('Heading.BulkUpload.AllSucceeded', CREATIONS_NAMESPACE),
+        translationKey('Heading.BulkUpload.AllSucceeded', TranslationNamespace.Creations),
         { count: String(count) },
       ),
     invalidCount: (count: number) =>
       tPendingTranslation(
         '{count} invalid',
-        'Number of invalid files in the bulk asset upload queue.',
-        translationKey('Label.BulkUpload.InvalidCount', CREATIONS_NAMESPACE),
+        'Number of invalid files in the bulk asset upload queue, including unaffordable uploads.',
+        translationKey('Label.BulkUpload.InvalidCount', TranslationNamespace.Creations),
         { count: String(count) },
       ),
+    invalidFileTypeIssue: (count: number) =>
+      count === 1
+        ? tPendingTranslation(
+            '1 invalid file type',
+            'Tooltip line when one queued file has an unsupported type.',
+            translationKey(
+              'Label.BulkUpload.Issue.OneInvalidFileType',
+              TranslationNamespace.Creations,
+            ),
+          )
+        : tPendingTranslation(
+            '{count} invalid file types',
+            'Tooltip line when multiple queued files have an unsupported type.',
+            translationKey(
+              'Label.BulkUpload.Issue.InvalidFileTypes',
+              TranslationNamespace.Creations,
+            ),
+            { count: String(count) },
+          ),
+    fileTooLargeIssue: (count: number) =>
+      count === 1
+        ? tPendingTranslation(
+            '1 file too large',
+            'Tooltip line when one queued file exceeds the size limit.',
+            translationKey(
+              'Label.BulkUpload.Issue.OneFileTooLarge',
+              TranslationNamespace.Creations,
+            ),
+          )
+        : tPendingTranslation(
+            '{count} files too large',
+            'Tooltip line when multiple queued files exceed the size limit.',
+            translationKey('Label.BulkUpload.Issue.FilesTooLarge', TranslationNamespace.Creations),
+            { count: String(count) },
+          ),
+    emptyFileIssue: (count: number) =>
+      count === 1
+        ? tPendingTranslation(
+            '1 empty file',
+            'Tooltip line when one queued file has no contents.',
+            translationKey('Label.BulkUpload.Issue.OneEmptyFile', TranslationNamespace.Creations),
+          )
+        : tPendingTranslation(
+            '{count} empty files',
+            'Tooltip line when multiple queued files have no contents.',
+            translationKey('Label.BulkUpload.Issue.EmptyFiles', TranslationNamespace.Creations),
+            { count: String(count) },
+          ),
     unsupportedFilesSkipped: (count: number) =>
       count === 1
         ? tPendingTranslation(
             '1 unsupported file skipped.',
             'Completion summary when one unsupported file was excluded from a bulk upload.',
-            translationKey('Description.BulkUpload.OneUnsupportedFileSkipped', CREATIONS_NAMESPACE),
+            translationKey(
+              'Description.BulkUpload.OneUnsupportedFileSkipped',
+              TranslationNamespace.Creations,
+            ),
           )
         : tPendingTranslation(
             '{count} unsupported files skipped.',
             'Completion summary when multiple unsupported files were excluded from a bulk upload.',
             translationKey(
               'Description.BulkUpload.MultipleUnsupportedFilesSkipped',
-              CREATIONS_NAMESPACE,
+              TranslationNamespace.Creations,
             ),
             { count: String(count) },
           ),
@@ -398,85 +475,126 @@ const buildImportQueueTranslations = ({
       tPendingTranslation(
         'Up to {count} files per batch',
         'Maximum number of files allowed in one bulk upload batch.',
-        translationKey('Label.BulkUpload.MaxBatchSize', CREATIONS_NAMESPACE),
+        translationKey('Label.BulkUpload.MaxBatchSize', TranslationNamespace.Creations),
         { count: String(count) },
       ),
     batchLimitExceeded: (count: number) =>
       tPendingTranslation(
         'Some files were not added. Up to {count} files can be added per batch.',
         'Warning shown after files are skipped because the bulk upload queue reached its limit.',
-        translationKey('Message.BulkUpload.BatchLimitExceeded', CREATIONS_NAMESPACE),
+        translationKey('Message.BulkUpload.BatchLimitExceeded', TranslationNamespace.Creations),
         { count: String(count) },
       ),
     pendingModerationDescription: tPendingTranslation(
       'Assets are pending moderation and will appear in your inventory once approved.',
       'Description shown after uploaded assets enter moderation.',
-      translationKey('Description.BulkUpload.PendingModeration', CREATIONS_NAMESPACE),
+      translationKey('Description.BulkUpload.PendingModeration', TranslationNamespace.Creations),
     ),
     readyCount: (count: number) =>
       count === 1
         ? tPendingTranslation(
             '1 file ready',
             'Footer count when one file is ready to import.',
-            translationKey('Label.BulkUpload.OneFileReady', CREATIONS_NAMESPACE),
+            translationKey('Label.BulkUpload.OneFileReady', TranslationNamespace.Creations),
           )
         : tPendingTranslation(
             '{count} files ready',
             'Footer count of files ready to import.',
-            translationKey('Label.BulkUpload.MultipleFilesReady', CREATIONS_NAMESPACE),
+            translationKey('Label.BulkUpload.MultipleFilesReady', TranslationNamespace.Creations),
             { count: String(count) },
           ),
     removeFromQueue: tPendingTranslation(
       'Remove from queue',
       'Accessible label for removing one file from the upload queue.',
-      translationKey('Action.BulkUpload.RemoveFromQueue', CREATIONS_NAMESPACE),
+      translationKey('Action.BulkUpload.RemoveFromQueue', TranslationNamespace.Creations),
     ),
     retryAll: tPendingTranslation(
       'Retry all',
       'Button that retries every failed file upload.',
-      translationKey('Action.BulkUpload.RetryAll', CREATIONS_NAMESPACE),
+      translationKey('Action.BulkUpload.RetryAll', TranslationNamespace.Creations),
     ),
     retryFailed: tPendingTranslation(
       'Retry failed',
       'Button that retries failed file uploads.',
-      translationKey('Action.BulkUpload.RetryFailed', CREATIONS_NAMESPACE),
+      translationKey('Action.BulkUpload.RetryFailed', TranslationNamespace.Creations),
     ),
     retryCostCheck: tPendingTranslation(
       'Try again',
       'Button that retries loading bulk asset upload fees and the creator Robux balance.',
-      translationKey('Action.BulkUpload.RetryCostCheck', CREATIONS_NAMESPACE),
+      translationKey('Action.BulkUpload.RetryCostCheck', TranslationNamespace.Creations),
     ),
     robux: tPendingTranslation(
       'Robux',
       'Accessible label for the Robux currency icon.',
-      translationKey('Label.Robux', CREATIONS_NAMESPACE),
+      translationKey('Label.Robux', TranslationNamespace.Creations),
     ),
     search: tPendingTranslation(
       'Search',
       'Placeholder for searching files in the bulk asset upload queue.',
-      translationKey('Label.BulkUpload.Search', CREATIONS_NAMESPACE),
+      translationKey('Label.BulkUpload.Search', TranslationNamespace.Creations),
     ),
     searchFiles: tPendingTranslation(
       'Search files',
       'Accessible label for searching files in the bulk asset upload queue.',
-      translationKey('Label.BulkUpload.SearchFiles', CREATIONS_NAMESPACE),
+      translationKey('Label.BulkUpload.SearchFiles', TranslationNamespace.Creations),
     ),
     statusLabels,
     supportedFilesDescription: tPendingTranslation(
       'Drag and drop files or folders here, or browse your device. Files selected from folders are added as individual Development Items.',
       'Instructions shown in the empty bulk asset upload drop zone.',
-      translationKey('Description.BulkUpload.DropZone', CREATIONS_NAMESPACE),
+      translationKey('Description.BulkUpload.DropZone', TranslationNamespace.Creations),
     ),
-    supportedFormats: tPendingTranslation(
-      'Supports images (.png, .jpg, .jpeg, .tga, .bmp), audio (.ogg, .mp3, .flac, .wav), and video (.mp4, .mov).',
-      'Supported file formats shown in the bulk asset importer.',
-      translationKey('Description.BulkUpload.SupportedFormats', CREATIONS_NAMESPACE),
+    supportedAssetTypes: tPendingTranslation(
+      'Supported asset types:',
+      'Heading above the supported file formats in the bulk asset upload drop zone.',
+      translationKey('Heading.BulkUpload.SupportedAssetTypes', TranslationNamespace.Creations),
     ),
+    supportedAssetType: (label: string, extensions: string) =>
+      tPendingTranslation(
+        '{label} ({extensions})',
+        'One supported asset type and its file extensions; {label} is the asset type name.',
+        translationKey('Label.BulkUpload.SupportedAssetType', TranslationNamespace.Creations),
+        { label, extensions },
+      ),
+    decalsAssetType: tPendingTranslation(
+      'Decals',
+      'Asset type name for images uploaded as decals in the bulk asset upload drop zone.',
+      translationKey('Label.BulkUpload.AssetType.Decals', TranslationNamespace.Creations),
+    ),
+    modelsAndPluginsInStudio: (
+      bold: (chunks: ReactNode) => ReactNode,
+      studioLink: (chunks: ReactNode) => ReactNode,
+    ) =>
+      tPendingHtmlTranslation(
+        '{modelsStart}Models{modelsEnd} and {pluginsStart}Plugins{pluginsEnd} can be imported in {linkStart}Studio{linkEnd}.',
+        'Note in the bulk importer that models and plugins are imported in Studio; Studio is a link that launches Studio.',
+        translationKey(
+          'Description.BulkUpload.ModelsAndPluginsInStudio',
+          TranslationNamespace.Creations,
+        ),
+        [
+          {
+            opening: 'modelsStart',
+            closing: 'modelsEnd',
+            content: bold,
+          },
+          {
+            opening: 'pluginsStart',
+            closing: 'pluginsEnd',
+            content: bold,
+          },
+          {
+            opening: 'linkStart',
+            closing: 'linkEnd',
+            content: studioLink,
+          },
+        ],
+      ),
     uploadAssetPage: (link: (chunks: ReactNode) => ReactNode) =>
       tPendingHtmlTranslation(
-        'Upload individual assets on the {linkStart}Upload Asset page{linkEnd}.',
+        'Upload individual assets on the {linkStart}Create asset page{linkEnd}.',
         'Link to the single-asset upload page from the bulk importer empty state.',
-        translationKey('Description.BulkUpload.UploadAssetPage', CREATIONS_NAMESPACE),
+        translationKey('Description.BulkUpload.UploadAssetPage', TranslationNamespace.Creations),
         [
           {
             opening: 'linkStart',
@@ -489,7 +607,7 @@ const buildImportQueueTranslations = ({
       tPendingHtmlTranslation(
         'Total: {icon} {cost}',
         'Total Robux fee on the bulk upload confirmation; {icon} is the Robux icon and {cost} is the formatted amount.',
-        translationKey('Label.BulkUpload.TotalCost', CREATIONS_NAMESPACE),
+        translationKey('Label.BulkUpload.TotalCost', TranslationNamespace.Creations),
         null,
         { cost, icon },
       ),
@@ -497,7 +615,7 @@ const buildImportQueueTranslations = ({
       tPendingTranslation(
         '{completed} / {total} uploaded',
         'Completed and total file counts while a bulk upload is running.',
-        translationKey('Label.BulkUpload.UploadProgressCount', CREATIONS_NAMESPACE),
+        translationKey('Label.BulkUpload.UploadProgressCount', TranslationNamespace.Creations),
         { completed: String(completed), total: String(total) },
       ),
     uploadFeeBreakdown: (videoCount: number) => {
@@ -505,20 +623,26 @@ const buildImportQueueTranslations = ({
         return tPendingTranslation(
           '1 video file requires an upload fee.',
           'Video file count shown in the upload fee confirmation when one video is selected.',
-          translationKey('Description.BulkUpload.FeeBreakdown.OneVideo', CREATIONS_NAMESPACE),
+          translationKey(
+            'Description.BulkUpload.FeeBreakdown.OneVideo',
+            TranslationNamespace.Creations,
+          ),
         );
       }
       return tPendingTranslation(
         '{videoCount} video files require upload fees.',
         'Video file count shown in the upload fee confirmation when multiple videos are selected.',
-        translationKey('Description.BulkUpload.FeeBreakdown.MultipleVideos', CREATIONS_NAMESPACE),
+        translationKey(
+          'Description.BulkUpload.FeeBreakdown.MultipleVideos',
+          TranslationNamespace.Creations,
+        ),
         { videoCount: String(videoCount) },
       );
     },
     fileUploadProgress: tPendingTranslation(
       'File upload progress',
       'Accessible label for one file upload progress bar.',
-      translationKey('Label.BulkUpload.FileProgress', CREATIONS_NAMESPACE),
+      translationKey('Label.BulkUpload.FileProgress', TranslationNamespace.Creations),
     ),
   };
 };
