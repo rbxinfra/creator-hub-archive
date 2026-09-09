@@ -1,29 +1,21 @@
-import type { UniverseSessionPlace } from '@modules/clients/analytics/universeSessionMetadataApi';
 import sortPlaceVersionFilterOptionsDescending from '@modules/experience-analytics-shared/utils/sortPlaceVersionFilterOptionsDescending';
-
-export const indexSessionPlacesById = (
-  places: readonly UniverseSessionPlace[],
-): ReadonlyMap<string, UniverseSessionPlace> =>
-  new Map(places.map((place) => [place.placeId, place]));
+import type { SessionPlacesWithVersions } from '../types/SessionPlacesWithVersions';
 
 export const getSelectedPlaceVersionOptions = (
-  places: readonly UniverseSessionPlace[],
+  places: SessionPlacesWithVersions,
   selectedPlaceIds: readonly string[] | undefined,
 ): string[] => {
   if (selectedPlaceIds === undefined || selectedPlaceIds.length === 0) {
     return [];
   }
 
-  const selectedPlaceIdSet = new Set(selectedPlaceIds);
   const versions = new Set<number>();
-  places.forEach((place) => {
-    if (selectedPlaceIdSet.has(place.placeId)) {
-      place.versions.forEach((version) => {
-        if (Number.isInteger(version)) {
-          versions.add(version);
-        }
-      });
-    }
+  selectedPlaceIds.forEach((placeId) => {
+    places[placeId]?.versions.forEach((version) => {
+      if (Number.isInteger(version)) {
+        versions.add(version);
+      }
+    });
   });
 
   return sortPlaceVersionFilterOptionsDescending([...versions].map(String));

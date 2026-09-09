@@ -1,5 +1,5 @@
 import { useMemo, type FC } from 'react';
-import { useController, useFormContext } from 'react-hook-form';
+import { useController } from 'react-hook-form';
 import {
   RAQIV2APIMetric,
   RAQIV2Dimension,
@@ -19,7 +19,7 @@ import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import useSessionBrowserRaqiDimensionValues, {
   type SessionBrowserRaqiDimensionValueSort,
 } from '../hooks/useSessionBrowserRaqiDimensionValues';
-import type { SessionBrowserDrawerFilters } from '../types/SessionBrowserFilters';
+import useSessionFilterFormContext from '../hooks/useSessionFilterFormContext';
 
 const EMPTY_SELECTED_OPTIONS: string[] = [];
 const FUNNEL_CONTEXT_METRICS: readonly TRAQIV2APIMetric[] = [RAQIV2Metric.FunnelUserTotalCount];
@@ -64,7 +64,7 @@ const ClientSessionBrowserDynamicRaqiFilterField: FC<
 > = ({ name, universeId, label, searchPlaceholder, noValuesAvailableLabel, loadErrorLabel }) => {
   const { translate } = useTranslationWrapper(useTranslation());
   const retryLabel = translate(translationKey('Action.TryAgain', TranslationNamespace.Analytics));
-  const { control } = useFormContext<SessionBrowserDrawerFilters>();
+  const { control } = useSessionFilterFormContext();
   const {
     field: { value: selectedValues, onChange },
   } = useController({ control, name });

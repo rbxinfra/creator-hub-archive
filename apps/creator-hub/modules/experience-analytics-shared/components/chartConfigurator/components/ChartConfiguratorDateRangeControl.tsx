@@ -27,6 +27,8 @@ import {
 type ChartConfiguratorDateRangeControlProps = {
   dateRangeOptions: readonly RAQIV2DateRangeType[];
   className?: string;
+  onChangePreset?: (rangeType: RAQIV2DateRangeType) => void;
+  onChangeCustomRange?: (startDate: Date, endDate: Date) => void;
 };
 
 const isSupportedDateTimePickerLocale = (locale: string): locale is TSupportedLocale =>
@@ -53,6 +55,8 @@ const toDateTimePickerDate = (date: Date): Date =>
 const ChartConfiguratorDateRangeControl: FC<ChartConfiguratorDateRangeControlProps> = ({
   dateRangeOptions,
   className,
+  onChangePreset,
+  onChangeCustomRange,
 }) => {
   const locale = useLocale();
   const { translate } = useRAQIV2TranslationDependencies();
@@ -93,9 +97,9 @@ const ChartConfiguratorDateRangeControl: FC<ChartConfiguratorDateRangeControlPro
         key: type,
         label: translate(dateRangeStrings[type]),
         selected: rangeType === type,
-        onSelect: () => onChangeRangeType(type),
+        onSelect: () => (onChangePreset ?? onChangeRangeType)(type),
       })),
-    [presetOptions, translate, rangeType, onChangeRangeType],
+    [presetOptions, translate, rangeType, onChangePreset, onChangeRangeType],
   );
 
   const pickerPresets = useMemo<TDateRangePresetOption[]>(
@@ -148,12 +152,23 @@ const ChartConfiguratorDateRangeControl: FC<ChartConfiguratorDateRangeControlPro
         );
       });
       if (matchingPreset) {
-        onChangeRangeType(matchingPreset);
+        (onChangePreset ?? onChangeRangeType)(matchingPreset);
       } else {
+        if (onChangeCustomRange) {
+          onChangeCustomRange(normalizedStart, normalizedEnd);
+          return;
+        }
         onChangeDateRangeParams(normalizedStart, normalizedEnd, RAQIV2DateRangeType.Custom);
       }
     },
-    [presetOptions, maxEndDate, onChangeRangeType, onChangeDateRangeParams],
+    [
+      presetOptions,
+      maxEndDate,
+      onChangePreset,
+      onChangeCustomRange,
+      onChangeRangeType,
+      onChangeDateRangeParams,
+    ],
   );
 
   const dateRangeLabel =

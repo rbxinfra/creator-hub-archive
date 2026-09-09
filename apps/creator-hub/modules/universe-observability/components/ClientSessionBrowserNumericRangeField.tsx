@@ -1,19 +1,20 @@
 import type { ChangeEvent, FC } from 'react';
 import { useCallback, useState } from 'react';
-import { useController, useFormContext } from 'react-hook-form';
+import { useController } from 'react-hook-form';
 import { TextInput } from '@rbx/foundation-ui';
 import type { FormattedText } from '@modules/analytics-translations/types';
+import useSessionFilterFormContext from '../hooks/useSessionFilterFormContext';
 import {
-  EMPTY_SESSION_BROWSER_NUMERIC_RANGE,
-  type SessionBrowserDrawerFilters,
-} from '../types/SessionBrowserFilters';
-import { compactNumericRange } from '../utils/sessionBrowserFilters';
+  EMPTY_SESSION_FILTER_NUMERIC_RANGE,
+  SessionFilterNumericRangeSchema,
+  type SessionFilterFormValues,
+} from '../types/Filters';
 
 const DECIMAL_INPUT_PATTERN = /^\d*\.?\d*$/;
 
 export type SessionBrowserNumericRangeFieldName = keyof Pick<
-  SessionBrowserDrawerFilters,
-  'deviceRamMegabytes' | 'durationMinutes' | 'minFps' | 'usedMemoryMegabytes'
+  SessionFilterFormValues,
+  'clientDeviceRamMegabytes' | 'durationMinutes' | 'minFps' | 'clientUsedMemoryMegabytes'
 >;
 
 export type ClientSessionBrowserNumericRangeFieldProps = {
@@ -44,22 +45,22 @@ const ClientSessionBrowserNumericRangeField: FC<ClientSessionBrowserNumericRange
   maxPlaceholder,
   unitSuffix,
 }) => {
-  const { control } = useFormContext<SessionBrowserDrawerFilters>();
+  const { control } = useSessionFilterFormContext();
   const {
     field: { value: rangeValue, onChange },
   } = useController({ control, name });
-  const range = rangeValue ?? EMPTY_SESSION_BROWSER_NUMERIC_RANGE;
+  const range = rangeValue ?? EMPTY_SESSION_FILTER_NUMERIC_RANGE;
   const [focusedBound, setFocusedBound] = useState<NumericRangeBound | null>(null);
   const [draftInput, setDraftInput] = useState('');
   const heading = unitSuffix === undefined ? label : `${label} (${unitSuffix})`;
 
   const updateRange = useCallback(
     (bound: NumericRangeBound, nextValue: number | null) => {
-      const nextRange = compactNumericRange({
+      const nextRange = SessionFilterNumericRangeSchema.parse({
         min: bound === 'min' ? (nextValue ?? undefined) : range.min,
         max: bound === 'max' ? (nextValue ?? undefined) : range.max,
       });
-      onChange(nextRange ?? EMPTY_SESSION_BROWSER_NUMERIC_RANGE);
+      onChange(nextRange ?? EMPTY_SESSION_FILTER_NUMERIC_RANGE);
     },
     [onChange, range],
   );
@@ -85,7 +86,7 @@ const ClientSessionBrowserNumericRangeField: FC<ClientSessionBrowserNumericRange
   );
 
   const handleBlur = useCallback(() => {
-    onChange(compactNumericRange(range) ?? EMPTY_SESSION_BROWSER_NUMERIC_RANGE);
+    onChange(SessionFilterNumericRangeSchema.parse(range) ?? EMPTY_SESSION_FILTER_NUMERIC_RANGE);
     setFocusedBound(null);
   }, [onChange, range]);
 

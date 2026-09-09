@@ -153,6 +153,7 @@ import type {
 import { RAQIV2SpecialLayoutType } from '@modules/experience-analytics-shared/types/RAQIV2SpecialLayoutConfig';
 import type RAQIV2TableContext from '@modules/experience-analytics-shared/types/RAQIV2TableContext';
 import computeRAQIV2SpecOverride from '@modules/experience-analytics-shared/utils/computeRAQIV2SpecOverride';
+import { calculateDatesFromRangeType } from '@modules/experience-analytics-shared/utils/dateRangeUtils';
 import extractPseudoDimensionsFromFilters, {
   hasPseudoDimensionValues,
 } from '@modules/experience-analytics-shared/utils/extractPseudoDimensionsFromFilters';
@@ -168,7 +169,10 @@ import {
   metricVariantAllowedForFilterOnlyDimensions,
   supportedMetricVariantForDimensions,
 } from '@modules/experience-analytics-shared/utils/metricVariant';
-import type { TUIGranularity } from '@modules/experience-analytics-shared/utils/seriesGranularities';
+import {
+  getSeriesDefaultGranularity,
+  type TUIGranularity,
+} from '@modules/experience-analytics-shared/utils/seriesGranularities';
 import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLoggerProvider';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { creatorHub } from '@modules/miscellaneous/urls';
@@ -452,6 +456,8 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
     setComputedMetric: setControlledComputedMetric,
     setChartType,
     setChartTypeWithGranularity: setControlledChartTypeWithGranularity,
+    setCustomDateRangeWithGranularity,
+    setDateRangeTypeWithGranularity,
     setGranularity: setControlledGranularity,
     setOperationsToggle,
     setSmoothingOption,
@@ -651,7 +657,7 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
     [],
   );
 
-  const onSelectChartRegion = useOnSelectChartRegion();
+  const dateRangeBundle = useAnalyticsCurrentDateRangeBundle();
   const chartContextFromProvider = useCurrentChartContext({
     resource,
     dimensions,
@@ -662,18 +668,21 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
     metric: displayMetric,
     constraintMetrics: displaySourceMetrics,
   });
+  const requestedGranularity = controlledConfigurator.isGranularityExplicit
+    ? controlledGranularity
+    : chartContextFromProvider.granularity;
   const requestedChartContext = useMemo(
     () => ({
       ...chartContextFromProvider,
-      granularity: controlledGranularity,
+      granularity: requestedGranularity,
     }),
-    [chartContextFromProvider, controlledGranularity],
+    [chartContextFromProvider, requestedGranularity],
   );
   const granularitySelection = useMemo(
     () =>
       resolveGranularitySelection({
         metrics: displaySourceMetrics,
-        requestedGranularity: controlledGranularity,
+        requestedGranularity,
         startDate: chartContextFromProvider.timeSpec.startTime,
         endDate: chartContextFromProvider.timeSpec.endTime,
         breakdown: chartContextFromProvider.breakdown,
@@ -682,8 +691,8 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
       chartContextFromProvider.breakdown,
       chartContextFromProvider.timeSpec.endTime,
       chartContextFromProvider.timeSpec.startTime,
-      controlledGranularity,
       displaySourceMetrics,
+      requestedGranularity,
     ],
   );
   const chartContext = useMemo(
@@ -716,7 +725,7 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
       }
       const selection = resolveGranularitySelection({
         metrics: [nextMetric],
-        requestedGranularity: controlledGranularity,
+        requestedGranularity,
         startDate: chartContextFromProvider.timeSpec.startTime,
         endDate: chartContextFromProvider.timeSpec.endTime,
         breakdown: chartContextFromProvider.breakdown,
@@ -732,7 +741,7 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
       chartContextFromProvider.timeSpec.endTime,
       chartContextFromProvider.timeSpec.startTime,
       clearPreset,
-      controlledGranularity,
+      requestedGranularity,
       setControlledMetric,
       setControlledMetricWithGranularity,
     ],
@@ -814,7 +823,64 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
     },
     [setControlledGranularity, unifiedLogger],
   );
-
+  const handleDateRangePresetChange = useCallback(
+    (rangeType: RAQIV2DateRangeType) => {
+      const { startDate, endDate } = calculateDatesFromRangeType({
+        rangeType,
+        maxEndDate: dateRangeBundle.maxEndDate,
+        minStartDate: dateRangeBundle.minStartDate,
+        maxRangeDays: dateRangeBundle.maxRangeDays,
+      });
+      const selection = resolveGranularitySelection({
+        metrics: displaySourceMetrics,
+        requestedGranularity: getSeriesDefaultGranularity(startDate, endDate),
+        startDate,
+        endDate,
+        breakdown: chartContextFromProvider.breakdown,
+      });
+      setDateRangeTypeWithGranularity(rangeType, selection.effectiveGranularity);
+      if (selection.effectiveGranularity !== controlledGranularity) {
+        logGranularityChange(unifiedLogger, {
+          newGranularity: uiGranularityToQueryGranularity[selection.effectiveGranularity],
+        });
+      }
+    },
+    [
+      chartContextFromProvider.breakdown,
+      controlledGranularity,
+      dateRangeBundle.maxEndDate,
+      dateRangeBundle.maxRangeDays,
+      dateRangeBundle.minStartDate,
+      displaySourceMetrics,
+      setDateRangeTypeWithGranularity,
+      unifiedLogger,
+    ],
+  );
+  const handleCustomDateRangeChange = useCallback(
+    (startDate: Date, endDate: Date) => {
+      const selection = resolveGranularitySelection({
+        metrics: displaySourceMetrics,
+        requestedGranularity: getSeriesDefaultGranularity(startDate, endDate),
+        startDate,
+        endDate,
+        breakdown: chartContextFromProvider.breakdown,
+      });
+      setCustomDateRangeWithGranularity(startDate, endDate, selection.effectiveGranularity);
+      if (selection.effectiveGranularity !== controlledGranularity) {
+        logGranularityChange(unifiedLogger, {
+          newGranularity: uiGranularityToQueryGranularity[selection.effectiveGranularity],
+        });
+      }
+    },
+    [
+      chartContextFromProvider.breakdown,
+      controlledGranularity,
+      displaySourceMetrics,
+      setCustomDateRangeWithGranularity,
+      unifiedLogger,
+    ],
+  );
+  const onSelectChartRegion = useOnSelectChartRegion(handleCustomDateRangeChange);
   useEffect(() => {
     if (controlledChartTypeOverride && !supportedChartTypes.includes(controlledChartTypeOverride)) {
       setChartType(null, { skipHistory: true });
@@ -874,7 +940,7 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
   // When that window is empty (pathological retention setup) treat the custom
   // value as unusable and fall back to the legacy previous-period comparison.
   const { startDate: dateRangeBundleStartDate, minStartDate: dateRangeBundleMinStartDate } =
-    useAnalyticsCurrentDateRangeBundle();
+    dateRangeBundle;
   const comparisonCustomStartDate = useMemo(() => {
     if (!comparisonCustomStartDateFromUrl) {
       return undefined;
@@ -2330,7 +2396,11 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
   const topBarSlot = (
     <div className={`${topBar} gap-medium padding-y-large`}>
       <div className={`${topBarLeft} gap-medium`}>
-        <ChartConfiguratorDateRangeControl dateRangeOptions={dateRangeOptions} />
+        <ChartConfiguratorDateRangeControl
+          dateRangeOptions={dateRangeOptions}
+          onChangePreset={handleDateRangePresetChange}
+          onChangeCustomRange={handleCustomDateRangeChange}
+        />
         {filterDrawerDimensions.length > 0 && (
           <SourceMetricContextProvider metrics={chartContextApiMetrics}>
             <ExplorePageFilterButton

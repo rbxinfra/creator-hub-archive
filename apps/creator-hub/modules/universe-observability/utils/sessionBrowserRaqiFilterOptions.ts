@@ -1,14 +1,12 @@
 import { RAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
 import {
-  UniverseSessionOperatingSystem,
-  UniverseSessionPlatform,
-} from '@modules/clients/analytics/universeSessionMetadataApi';
-import {
   getRAQIFilterConfig,
   OptionType,
 } from '@modules/experience-analytics-shared/constants/FilterDimensionConfig';
 import type { EnumType } from '@modules/miscellaneous/utils/enumUtils';
 import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
+import { OperatingSystem } from '../types/OperatingSystem';
+import { Platform } from '../types/Platform';
 
 export type SessionBrowserRaqiEnumDimension =
   | typeof RAQIV2Dimension.Platform
@@ -37,10 +35,9 @@ export const getSessionBrowserRaqiEnumOptions = <TEnum extends string>(
 };
 
 export const getSessionBrowserPlatformFilterOptions = (): ReturnType<
-  typeof getSessionBrowserRaqiEnumOptions<UniverseSessionPlatform>
-> => getSessionBrowserRaqiEnumOptions(RAQIV2Dimension.Platform, UniverseSessionPlatform);
+  typeof getSessionBrowserRaqiEnumOptions<Platform>
+> => getSessionBrowserRaqiEnumOptions(RAQIV2Dimension.Platform, Platform);
 
 export const getSessionBrowserOperatingSystemFilterOptions = (): ReturnType<
-  typeof getSessionBrowserRaqiEnumOptions<UniverseSessionOperatingSystem>
-> =>
-  getSessionBrowserRaqiEnumOptions(RAQIV2Dimension.OperatingSystem, UniverseSessionOperatingSystem);
+  typeof getSessionBrowserRaqiEnumOptions<OperatingSystem>
+> => getSessionBrowserRaqiEnumOptions(RAQIV2Dimension.OperatingSystem, OperatingSystem);

@@ -65,6 +65,9 @@ export const ExploreCustomEventAggregationTypeQueryKey =
 export const ExploreL7SmoothingQueryKey = AnalyticsQueryParams.Smoothing;
 
 type ExploreControlledCoreUrlParamKey =
+  | AnalyticsQueryParams.MinTime
+  | AnalyticsQueryParams.MaxTime
+  | AnalyticsQueryParams.RangeType
   | AnalyticsQueryParams.Metric
   | AnalyticsQueryParams.ComputedMetric
   | AnalyticsQueryParams.ChartType

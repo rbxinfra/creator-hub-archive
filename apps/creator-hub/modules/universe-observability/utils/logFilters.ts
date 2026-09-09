@@ -1,4 +1,4 @@
-import type { DateRangeSelection, LogFilter } from '../types/Filters';
+import { LogFilterSchema, type DateRangeSelection, type LogFilter } from '../types/Filters';
 import type { LogSeverity } from '../types/LogSeverity';
 import { getDateRangeBounds } from './filterUtils';
 
@@ -7,18 +7,12 @@ export const getLogFilter = (
   severity?: LogSeverity,
   logSearchKey?: string,
 ): LogFilter | undefined => {
-  const dateRange = getDateRangeBounds(dateRangeSelection);
-  const normalizedLogSearchKey = logSearchKey?.trim();
-
-  if (!dateRange && severity === undefined && !normalizedLogSearchKey) {
-    return undefined;
-  }
-
-  return {
-    ...(dateRange ? { dateRange } : {}),
-    ...(severity !== undefined ? { severities: [severity] } : {}),
-    ...(normalizedLogSearchKey ? { logSearchKey: normalizedLogSearchKey } : {}),
-  };
+  const filter = LogFilterSchema.parse({
+    dateRange: getDateRangeBounds(dateRangeSelection),
+    severities: severity === undefined ? undefined : [severity],
+    logSearchKey,
+  });
+  return Object.keys(filter).length > 0 ? filter : undefined;
 };
 
 export const clientLogFilterToQuery = (filter: LogFilter | undefined): string | undefined => {

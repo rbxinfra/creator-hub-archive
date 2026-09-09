@@ -6,11 +6,6 @@ import useTranslationWrapper from '@modules/analytics-translations/useTranslatio
 import withNamespaceSwitchedTranslation from '@modules/analytics-translations/withNamespaceSwitchedTranslation';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import FilterChip from '@modules/charts-generic/components/FilterChip';
-import type {
-  UniverseSessionExitReason,
-  UniverseSessionOperatingSystem,
-  UniverseSessionPlatform,
-} from '@modules/clients/analytics/universeSessionMetadataApi';
 import getDimensionRenderer from '@modules/experience-analytics-shared/components/getDimensionRenderer';
 import useRAQIV2TranslationDependencies from '@modules/experience-analytics-shared/hooks/useRAQIV2TranslationDependencies';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
@@ -19,7 +14,10 @@ import useSessionBrowserFilterLabels from '../hooks/useSessionBrowserFilterLabel
 import useSessionPlacesWithVersions, {
   EMPTY_SESSION_PLACES,
 } from '../hooks/useSessionPlacesWithVersions';
-import type { SessionBrowserFilters } from '../types/SessionBrowserFilters';
+import type { ClientSessionExitReason } from '../types/ClientSessionExitReason';
+import type { SessionFilters } from '../types/Filters';
+import type { OperatingSystem } from '../types/OperatingSystem';
+import type { Platform } from '../types/Platform';
 import {
   formatClientSessionOperatingSystem,
   formatClientSessionPlaceOption,
@@ -34,8 +32,8 @@ import {
 
 export type ClientSessionBrowserFilterChipsProps = {
   readonly universeId: number;
-  readonly filters: SessionBrowserFilters;
-  readonly onChange: (filters: SessionBrowserFilters) => void;
+  readonly filters: SessionFilters;
+  readonly onChange: (filters: SessionFilters) => void;
 };
 
 function formatMappedList<T>(values: readonly T[], formatItem: (value: T) => string): string {
@@ -62,7 +60,7 @@ const ClientSessionBrowserFilterChips: FC<ClientSessionBrowserFilterChipsProps> 
     usedMemoryLabel,
     exitReasonLabel,
   } = useSessionBrowserFilterLabels();
-  const { data: { placesById } = EMPTY_SESSION_PLACES } = useSessionPlacesWithVersions(universeId);
+  const { data: places = EMPTY_SESSION_PLACES } = useSessionPlacesWithVersions(universeId);
   const platformRenderer = getDimensionRenderer(RAQIV2Dimension.Platform);
   const operatingSystemRenderer = getDimensionRenderer(RAQIV2Dimension.OperatingSystem);
 
@@ -78,9 +76,9 @@ const ClientSessionBrowserFilterChips: FC<ClientSessionBrowserFilterChipsProps> 
   const formatPlaceIds = useCallback(
     (placeIds: readonly string[]) =>
       formatMappedList(placeIds, (placeId) =>
-        formatClientSessionPlaceOption(placeId, placesById, translationDependencies),
+        formatClientSessionPlaceOption(placeId, places, translationDependencies),
       ),
-    [placesById, translationDependencies],
+    [places, translationDependencies],
   );
 
   const formatPlaceVersions = useCallback(
@@ -92,7 +90,7 @@ const ClientSessionBrowserFilterChips: FC<ClientSessionBrowserFilterChipsProps> 
   );
 
   const formatPlatforms = useCallback(
-    (platforms: readonly UniverseSessionPlatform[]) =>
+    (platforms: readonly Platform[]) =>
       formatMappedList(platforms, (platform) =>
         formatClientSessionPlatform(platform, translationDependencies),
       ),
@@ -100,7 +98,7 @@ const ClientSessionBrowserFilterChips: FC<ClientSessionBrowserFilterChipsProps> 
   );
 
   const formatOperatingSystems = useCallback(
-    (operatingSystems: readonly UniverseSessionOperatingSystem[]) =>
+    (operatingSystems: readonly OperatingSystem[]) =>
       formatMappedList(operatingSystems, (operatingSystem) =>
         formatClientSessionOperatingSystem(operatingSystem, translationDependencies),
       ),
@@ -108,7 +106,7 @@ const ClientSessionBrowserFilterChips: FC<ClientSessionBrowserFilterChipsProps> 
   );
 
   const formatExitReasons = useCallback(
-    (exitReasons: readonly UniverseSessionExitReason[]) =>
+    (exitReasons: readonly ClientSessionExitReason[]) =>
       formatMappedList(exitReasons, (exitReason) => statusLabels[exitReason]),
     [statusLabels],
   );

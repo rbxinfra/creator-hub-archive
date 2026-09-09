@@ -1,16 +1,14 @@
 import type { FC } from 'react';
 import { useCallback } from 'react';
-import { useController, useFormContext } from 'react-hook-form';
+import { useController } from 'react-hook-form';
 import { RAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
 import ControlledFilterEnumChoice from '@modules/charts-generic/components/ControlledFilterEnumChoice';
-import {
-  UniverseSessionOperatingSystem,
-  UniverseSessionPlatform,
-} from '@modules/clients/analytics/universeSessionMetadataApi';
 import getDimensionRenderer from '@modules/experience-analytics-shared/components/getDimensionRenderer';
 import useRAQIV2TranslationDependencies from '@modules/experience-analytics-shared/hooks/useRAQIV2TranslationDependencies';
 import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
-import type { SessionBrowserDrawerFilters } from '../types/SessionBrowserFilters';
+import useSessionFilterFormContext from '../hooks/useSessionFilterFormContext';
+import { OperatingSystem } from '../types/OperatingSystem';
+import { Platform } from '../types/Platform';
 import {
   getSessionBrowserOperatingSystemFilterOptions,
   getSessionBrowserPlatformFilterOptions,
@@ -22,12 +20,12 @@ const FILTER_OVERFLOW_CLASS_NAME = 'min-width-0';
 const RAQI_ENUM_FILTER_FIELDS = {
   platforms: {
     dimension: RAQIV2Dimension.Platform,
-    allowedEnum: UniverseSessionPlatform,
+    allowedEnum: Platform,
     ...getSessionBrowserPlatformFilterOptions(),
   },
   operatingSystems: {
     dimension: RAQIV2Dimension.OperatingSystem,
-    allowedEnum: UniverseSessionOperatingSystem,
+    allowedEnum: OperatingSystem,
     ...getSessionBrowserOperatingSystemFilterOptions(),
   },
 } as const;
@@ -40,7 +38,7 @@ const ClientSessionBrowserRaqiEnumFilterField: FC<ClientSessionBrowserRaqiEnumFi
   name,
 }) => {
   const translationDependencies = useRAQIV2TranslationDependencies();
-  const { control } = useFormContext<SessionBrowserDrawerFilters>();
+  const { control } = useSessionFilterFormContext();
   const {
     field: { value: selectedValues, onChange },
   } = useController({ control, name });
@@ -56,7 +54,11 @@ const ClientSessionBrowserRaqiEnumFilterField: FC<ClientSessionBrowserRaqiEnumFi
 
   const handleChange = useCallback(
     (nextValues: string[]) => {
-      onChange(nextValues.filter((value) => isValidEnumValue(allowedEnum, value)));
+      onChange(
+        nextValues.filter((value) =>
+          isValidEnumValue<Platform | OperatingSystem>(allowedEnum, value),
+        ),
+      );
     },
     [allowedEnum, onChange],
   );

@@ -1,33 +1,15 @@
-import type {
-  UniverseSessionExitReason,
-  UniverseSessionOperatingSystem,
-  UniverseSessionPlatform,
-} from '@modules/clients/analytics/universeSessionMetadataApi';
-import type {
-  SessionBrowserDrawerFilters,
-  SessionBrowserFilters,
-  SessionBrowserNumericRange,
-} from '../types/SessionBrowserFilters';
+import type { ClientSessionExitReason } from '../types/ClientSessionExitReason';
 import {
-  compactDrawerFilters,
-  compactNumericRange,
-  pickDrawerFilters,
-} from './sessionBrowserFilters';
+  SessionFilterFormSchema,
+  SessionFilterNumericRangeSchema,
+  type SessionFilterFormValues,
+  type SessionFilterNumericRange,
+  type SessionFilters,
+} from '../types/Filters';
+import type { OperatingSystem } from '../types/OperatingSystem';
+import type { Platform } from '../types/Platform';
 
-export enum SessionBrowserFilterChipKey {
-  PlaceIds = 'placeIds',
-  PlaceVersions = 'placeVersions',
-  FunnelTags = 'funnelTags',
-  CustomTags = 'customTags',
-  HasBugReport = 'hasBugReport',
-  Platforms = 'platforms',
-  OperatingSystems = 'operatingSystems',
-  DeviceRamMegabytes = 'deviceRamMegabytes',
-  DurationMinutes = 'durationMinutes',
-  MinFps = 'minFps',
-  UsedMemoryMegabytes = 'usedMemoryMegabytes',
-  ExitReasons = 'exitReasons',
-}
+export type SessionBrowserFilterChipKey = keyof SessionFilterFormValues;
 
 export type SessionBrowserFilterChipDescriptor = {
   readonly key: SessionBrowserFilterChipKey;
@@ -50,11 +32,9 @@ export type SessionBrowserFilterChipLabels = {
   readonly formatPlaceIds: (placeIds: readonly string[]) => string;
   readonly formatPlaceVersions: (placeVersions: readonly number[]) => string;
   readonly formatEventTags: (tags: readonly string[]) => string;
-  readonly formatPlatforms: (platforms: readonly UniverseSessionPlatform[]) => string;
-  readonly formatOperatingSystems: (
-    operatingSystems: readonly UniverseSessionOperatingSystem[],
-  ) => string;
-  readonly formatExitReasons: (exitReasons: readonly UniverseSessionExitReason[]) => string;
+  readonly formatPlatforms: (platforms: readonly Platform[]) => string;
+  readonly formatOperatingSystems: (operatingSystems: readonly OperatingSystem[]) => string;
+  readonly formatExitReasons: (exitReasons: readonly ClientSessionExitReason[]) => string;
 };
 
 const GREATER_THAN_OR_EQUAL_SIGN = '\u2265';
@@ -72,7 +52,7 @@ const formatListChip = <T>(
   return `${fieldLabel}: ${formatValues(values)}`;
 };
 
-const formatSessionBrowserNumericRangeChipValue = (range: SessionBrowserNumericRange): string => {
+const formatSessionBrowserNumericRangeChipValue = (range: SessionFilterNumericRange): string => {
   const hasMin = range.min !== undefined;
   const hasMax = range.max !== undefined;
   if (hasMin && hasMax) {
@@ -86,9 +66,9 @@ const formatSessionBrowserNumericRangeChipValue = (range: SessionBrowserNumericR
 
 const formatRangeChip = (
   fieldLabel: string,
-  range: SessionBrowserNumericRange | undefined,
+  range: SessionFilterNumericRange | undefined,
 ): string | undefined => {
-  const compacted = compactNumericRange(range);
+  const compacted = SessionFilterNumericRangeSchema.parse(range);
   if (compacted === undefined) {
     return undefined;
   }
@@ -96,7 +76,7 @@ const formatRangeChip = (
 };
 
 export const getSessionBrowserFilterChipDescriptors = (
-  filters: SessionBrowserDrawerFilters,
+  filters: SessionFilterFormValues,
   labels: SessionBrowserFilterChipLabels,
 ): readonly SessionBrowserFilterChipDescriptor[] => {
   const chips: SessionBrowserFilterChipDescriptor[] = [];
@@ -106,31 +86,28 @@ export const getSessionBrowserFilterChipDescriptors = (
     }
   };
 
+  pushChip('placeIds', formatListChip(labels.placeLabel, filters.placeIds, labels.formatPlaceIds));
   pushChip(
-    SessionBrowserFilterChipKey.PlaceIds,
-    formatListChip(labels.placeLabel, filters.placeIds, labels.formatPlaceIds),
-  );
-  pushChip(
-    SessionBrowserFilterChipKey.PlaceVersions,
+    'placeVersions',
     formatListChip(labels.placeVersionLabel, filters.placeVersions, labels.formatPlaceVersions),
   );
   pushChip(
-    SessionBrowserFilterChipKey.FunnelTags,
+    'funnelTags',
     formatListChip(labels.funnelEventsLabel, filters.funnelTags, labels.formatEventTags),
   );
   pushChip(
-    SessionBrowserFilterChipKey.CustomTags,
+    'customTags',
     formatListChip(labels.customEventsLabel, filters.customTags, labels.formatEventTags),
   );
   if (filters.hasBugReport === true) {
-    chips.push({ key: SessionBrowserFilterChipKey.HasBugReport, label: labels.hasBugReportLabel });
+    chips.push({ key: 'hasBugReport', label: labels.hasBugReportLabel });
   }
   pushChip(
-    SessionBrowserFilterChipKey.Platforms,
+    'platforms',
     formatListChip(labels.platformLabel, filters.platforms, labels.formatPlatforms),
   );
   pushChip(
-    SessionBrowserFilterChipKey.OperatingSystems,
+    'operatingSystems',
     formatListChip(
       labels.operatingSystemLabel,
       filters.operatingSystems,
@@ -138,20 +115,17 @@ export const getSessionBrowserFilterChipDescriptors = (
     ),
   );
   pushChip(
-    SessionBrowserFilterChipKey.DeviceRamMegabytes,
-    formatRangeChip(labels.deviceRamLabel, filters.deviceRamMegabytes),
+    'clientDeviceRamMegabytes',
+    formatRangeChip(labels.deviceRamLabel, filters.clientDeviceRamMegabytes),
+  );
+  pushChip('durationMinutes', formatRangeChip(labels.durationLabel, filters.durationMinutes));
+  pushChip('minFps', formatRangeChip(labels.minFpsLabel, filters.minFps));
+  pushChip(
+    'clientUsedMemoryMegabytes',
+    formatRangeChip(labels.usedMemoryLabel, filters.clientUsedMemoryMegabytes),
   );
   pushChip(
-    SessionBrowserFilterChipKey.DurationMinutes,
-    formatRangeChip(labels.durationLabel, filters.durationMinutes),
-  );
-  pushChip(SessionBrowserFilterChipKey.MinFps, formatRangeChip(labels.minFpsLabel, filters.minFps));
-  pushChip(
-    SessionBrowserFilterChipKey.UsedMemoryMegabytes,
-    formatRangeChip(labels.usedMemoryLabel, filters.usedMemoryMegabytes),
-  );
-  pushChip(
-    SessionBrowserFilterChipKey.ExitReasons,
+    'exitReasons',
     formatListChip(labels.exitReasonLabel, filters.exitReasons, labels.formatExitReasons),
   );
 
@@ -159,27 +133,24 @@ export const getSessionBrowserFilterChipDescriptors = (
 };
 
 const omitDrawerField = (
-  filters: SessionBrowserDrawerFilters,
+  filters: SessionFilters,
   key: SessionBrowserFilterChipKey,
-): SessionBrowserDrawerFilters => {
+): SessionFilters => {
   const { [key]: _removed, ...rest } = filters;
   return rest;
 };
 
 export const clearSessionBrowserFilterChip = (
-  filters: SessionBrowserFilters,
+  filters: SessionFilters,
   chipKey: SessionBrowserFilterChipKey,
-): SessionBrowserFilters => {
-  let remaining = pickDrawerFilters(filters);
-  if (chipKey === SessionBrowserFilterChipKey.PlaceIds) {
-    remaining = omitDrawerField(remaining, SessionBrowserFilterChipKey.PlaceIds);
-    remaining = omitDrawerField(remaining, SessionBrowserFilterChipKey.PlaceVersions);
+): SessionFilters => {
+  let remaining = SessionFilterFormSchema.parse(filters);
+  if (chipKey === 'placeIds') {
+    remaining = omitDrawerField(remaining, 'placeIds');
+    remaining = omitDrawerField(remaining, 'placeVersions');
   } else {
     remaining = omitDrawerField(remaining, chipKey);
   }
 
-  return {
-    dateRange: filters.dateRange,
-    ...compactDrawerFilters(remaining),
-  };
+  return SessionFilterFormSchema.parse(remaining);
 };

@@ -1,19 +1,19 @@
 import type { FC } from 'react';
 import { useCallback } from 'react';
-import { useController, useFormContext } from 'react-hook-form';
+import { useController } from 'react-hook-form';
 import type { FormattedText } from '@modules/analytics-translations/types';
 import ControlledFilterEnumChoice from '@modules/charts-generic/components/ControlledFilterEnumChoice';
-import { UniverseSessionExitReason } from '@modules/clients/analytics/universeSessionMetadataApi';
 import useClientSessionStatusLabels from '../hooks/useClientSessionStatusLabels';
-import type { SessionBrowserDrawerFilters } from '../types/SessionBrowserFilters';
+import useSessionFilterFormContext from '../hooks/useSessionFilterFormContext';
+import { ClientSessionExitReason } from '../types/ClientSessionExitReason';
 
-const EXIT_REASON_FILTER_OPTIONS: UniverseSessionExitReason[] = [
-  UniverseSessionExitReason.Crashed,
-  UniverseSessionExitReason.Ended,
-  UniverseSessionExitReason.Active,
+const EXIT_REASON_FILTER_OPTIONS: ClientSessionExitReason[] = [
+  ClientSessionExitReason.Crashed,
+  ClientSessionExitReason.Ended,
+  ClientSessionExitReason.Active,
 ];
 
-const EMPTY_SELECTED_OPTIONS: UniverseSessionExitReason[] = [];
+const EMPTY_SELECTED_OPTIONS: ClientSessionExitReason[] = [];
 
 export type ClientSessionBrowserExitReasonFilterFieldsProps = {
   readonly label: FormattedText;
@@ -23,13 +23,13 @@ const ClientSessionBrowserExitReasonFilterFields: FC<
   ClientSessionBrowserExitReasonFilterFieldsProps
 > = ({ label }) => {
   const statusLabels = useClientSessionStatusLabels();
-  const { control } = useFormContext<SessionBrowserDrawerFilters>();
+  const { control } = useSessionFilterFormContext();
   const {
     field: { value: selectedValues, onChange },
   } = useController({ control, name: 'exitReasons' });
 
   const formatOption = useCallback(
-    (exitReason: UniverseSessionExitReason) => statusLabels[exitReason],
+    (exitReason: ClientSessionExitReason) => statusLabels[exitReason],
     [statusLabels],
   );
 

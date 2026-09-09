@@ -1,19 +1,42 @@
 // TODO: Replace Date with Temporal after https://github.rbx.com/Roblox/creator-hub/pull/13197 merges.
 // https://roblox.atlassian.net/browse/DSA-6049
 import { z } from 'zod';
+import { ClientSessionExitReason } from './ClientSessionExitReason';
 import { LogSeverity } from './LogSeverity';
+import { OperatingSystem } from './OperatingSystem';
+import { Platform } from './Platform';
+
+export const ClientSessionSchema = z.object({
+  id: z.string(),
+  exitReason: z.enum(ClientSessionExitReason),
+  os: z.enum(OperatingSystem),
+  // RAM capacity is not reported by every client.
+  clientDeviceRamMegabytes: z.preprocess((val) => val ?? null, z.number().nonnegative().nullable()),
+  placeId: z.string(),
+  placeName: z.string().default(''),
+  placeVersion: z.int().nonnegative(),
+  startedTime: z.date(),
+  // duration might not be available for active sessions
+  durationMilliseconds: z.preprocess((val) => val ?? null, z.number().nonnegative().nullable()),
+  minFps: z.number().nonnegative(),
+  clientUsedMemoryMegabytes: z.preprocess(
+    (val) => val ?? null,
+    z.number().nonnegative().nullable(),
+  ),
+  platform: z.enum(Platform),
+});
+export type ClientSession = z.infer<typeof ClientSessionSchema>;
 
 export const ClientSessionLogSchema = z.object({
   // Client-generated id (the API does not return one). Used for React keys.
-  id: z.string(),
-  sessionId: z.string(),
+  id: z.uuid().default(() => crypto.randomUUID()),
+  sessionId: ClientSessionSchema.shape.id,
   severity: z.enum(LogSeverity),
-  message: z.string(),
-  skipped: z.int().nonnegative(),
-  createTime: z.date(),
+  message: z.string().default(''),
+  skippedCount: z.number().nonnegative().default(0),
+  messageTimestampMs: z.date(),
   // TODO: stackTrace might also be structured
   // so it has clickable lines. but that part is TBD on the GSM side
-  stackTrace: z.string().optional(),
+  stackTrace: z.preprocess((val) => val ?? null, z.string().nullable()),
 });
-
 export type ClientSessionLog = z.infer<typeof ClientSessionLogSchema>;

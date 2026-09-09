@@ -1,44 +1,53 @@
 import { useQuery } from '@tanstack/react-query';
-import type { UniverseSessionPlace } from '@modules/clients/analytics/universeSessionMetadataApi';
-import { useUniverseSessionMetadataClient } from '../components/UniverseSessionMetadataClientProvider';
-import { indexSessionPlacesById } from '../utils/sessionBrowserPlaceFilterOptions';
+import type { Place } from '@rbx/client-universe-session-metadata-service/v1';
+import { placeApi } from '../clients/universeSessionMetadataApi';
+import {
+  SessionPlaceSchema,
+  type SessionPlacesWithVersions,
+} from '../types/SessionPlacesWithVersions';
 
 export const getSessionPlacesWithVersionsQueryKey = (universeId: number | undefined) =>
   ['universe-observability', 'session-places-with-versions', { universeId }] as const;
 
-export type SessionPlacesWithVersions = {
-  readonly places: readonly UniverseSessionPlace[];
-  readonly placesById: ReadonlyMap<string, UniverseSessionPlace>;
-};
+export {
+  EMPTY_SESSION_PLACES,
+  type SessionPlacesWithVersions,
+} from '../types/SessionPlacesWithVersions';
 
-export const EMPTY_SESSION_PLACES: SessionPlacesWithVersions = {
-  places: [],
-  placesById: new Map(),
-};
+const parseSessionPlacesWithVersions = (
+  places: readonly Place[] | undefined,
+): SessionPlacesWithVersions => {
+  const parsedPlaces: SessionPlacesWithVersions = {};
+  (places ?? []).forEach((place) => {
+    const parseResult = SessionPlaceSchema.safeParse(place);
+    if (!parseResult.success) {
+      console.error('Failed to parse session place response.', {
+        error: parseResult.error,
+        placeId: place.placeId,
+      });
+      return;
+    }
 
-// Module scope keeps the reference stable so react-query reuses the derived map
-// instead of rebuilding it on every render.
-const toSessionPlacesWithVersions = (
-  places: readonly UniverseSessionPlace[],
-): SessionPlacesWithVersions => ({
-  places,
-  placesById: indexSessionPlacesById(places),
-});
+    const { placeId, placeName, versions } = parseResult.data;
+    parsedPlaces[placeId] = { placeName, versions };
+  });
+
+  return parsedPlaces;
+};
 
 const useSessionPlacesWithVersions = (universeId: number | undefined) => {
-  const client = useUniverseSessionMetadataClient();
-
   return useQuery({
     queryKey: getSessionPlacesWithVersionsQueryKey(universeId),
     queryFn: async ({ signal }) => {
-      if (!universeId) {
+      if (universeId == null) {
         throw new Error('A universe ID is required to load session places.');
       }
 
-      return client.getSessionPlacesWithVersions(universeId, signal);
+      const response = await placeApi.placeGetSessionPlacesWithVersions({ universeId }, { signal });
+      return response.places ?? [];
     },
     enabled: universeId != null && universeId > 0,
-    select: toSessionPlacesWithVersions,
+    select: parseSessionPlacesWithVersions,
   });
 };
 

@@ -12,15 +12,13 @@ import useLocalPaginatedAdapter from '@modules/charts-generic/tables/hooks/useLo
 import type { TableColumnConfig } from '@modules/charts-generic/tables/types/GenericColumnType';
 import { ColumnType } from '@modules/charts-generic/tables/types/GenericColumnType';
 import type { CellDataType } from '@modules/charts-generic/tables/types/GenericTableType';
-import type {
-  PlaySessionQueryOptions,
-  UniversePlaySession,
-} from '@modules/clients/analytics/universeSessionMetadataApi';
 import useRAQIV2TranslationDependencies from '@modules/experience-analytics-shared/hooks/useRAQIV2TranslationDependencies';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { dashboard } from '@modules/miscellaneous/urls/creatorHub';
 import useClientSessions from '../hooks/useClientSessions';
 import useClientSessionStatusLabels from '../hooks/useClientSessionStatusLabels';
+import type { ClientSession } from '../types/ClientSession';
+import type { SessionFilterOptions } from '../types/Filters';
 import {
   CLIENT_SESSION_DURATION_FORMATTING_SPEC,
   CLIENT_SESSION_MEMORY_USAGE_FORMATTING_SPEC,
@@ -34,11 +32,6 @@ import { getClientSessionStatusBadge } from '../utils/clientSessionStatusBadgeVa
 
 const DEFAULT_PAGE_SIZE = 10;
 const ROWS_PER_PAGE_OPTIONS = [10, 25, 50];
-
-// GenericTableV2 throws when a cell's type differs from its column's, so absent numbers and
-// timestamps are signalled with the sentinels formatCellContent already renders as empty:
-// NaN for numbers and an unparseable date for timestamps.
-const MISSING_TIMESTAMP = new Date(Number.NaN);
 
 enum ClientSessionBrowserColumnKey {
   Status = 'status',
@@ -55,7 +48,7 @@ type ClientSessionBrowserRow = Map<ClientSessionBrowserColumnKey, CellDataType>;
 
 type ClientSessionBrowserTableProps = {
   readonly universeId: number;
-  readonly queryOptions: PlaySessionQueryOptions;
+  readonly queryOptions: SessionFilterOptions;
 };
 
 const numberCell = (value: number | null): CellDataType => ({
@@ -180,7 +173,7 @@ const ClientSessionBrowserTable: FC<ClientSessionBrowserTableProps> = ({
     [columnLabels],
   );
 
-  const sessions = useMemo<UniversePlaySession[]>(() => [...(data ?? [])], [data]);
+  const sessions = useMemo<ClientSession[]>(() => [...(data ?? [])], [data]);
   const {
     paginatedData,
     page,
@@ -195,18 +188,15 @@ const ClientSessionBrowserTable: FC<ClientSessionBrowserTableProps> = ({
 
   const rowData = useMemo<ClientSessionBrowserRow[]>(
     () =>
-      paginatedData.map((session: UniversePlaySession) => {
+      paginatedData.map((session: ClientSession) => {
         const statusBadge = getClientSessionStatusBadge(session.exitReason, statusLabels);
         const deviceLabel = formatDeviceLabel(session, raqiTranslationDependencies);
         const placeLabel = formatPlaceLabel(
-          session.placeName,
+          session.placeName === '' ? null : session.placeName,
           session.placeVersion,
           raqiTranslationDependencies,
         );
-        const sessionDetailsHref = dashboard.getClientSessionDetailsUrl(
-          universeId,
-          session.playSessionId,
-        );
+        const sessionDetailsHref = dashboard.getClientSessionDetailsUrl(universeId, session.id);
         const durationMinutes = durationMillisecondsToMinutes(session.durationMilliseconds);
 
         return new Map<ClientSessionBrowserColumnKey, CellDataType>([
@@ -227,7 +217,7 @@ const ClientSessionBrowserTable: FC<ClientSessionBrowserTableProps> = ({
                 <NextLink
                   href={sessionDetailsHref}
                   className='content-inherit no-underline hover:underline'>
-                  {session.playSessionId}
+                  {session.id}
                 </NextLink>
               ),
             },
@@ -243,7 +233,7 @@ const ClientSessionBrowserTable: FC<ClientSessionBrowserTableProps> = ({
             ClientSessionBrowserColumnKey.SessionStart,
             {
               type: ColumnType.Timestamp,
-              value: session.startedTime ?? MISSING_TIMESTAMP,
+              value: session.startedTime,
               format: CLIENT_SESSION_START_TIME_FORMAT_OPTIONS,
             },
           ],
@@ -266,8 +256,7 @@ const ClientSessionBrowserTable: FC<ClientSessionBrowserTableProps> = ({
   );
 
   const getRowKey = useCallback(
-    (_rowInfo: ClientSessionBrowserRow, index: number) =>
-      paginatedData[index]?.playSessionId ?? String(index),
+    (_rowInfo: ClientSessionBrowserRow, index: number) => paginatedData[index]?.id ?? String(index),
     [paginatedData],
   );
 

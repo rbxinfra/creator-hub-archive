@@ -13,9 +13,8 @@ import useClientSessionStatusLabels from '../hooks/useClientSessionStatusLabels'
 import useUniverseRelatedSession from '../hooks/useUniverseRelatedSession';
 import { getClientSessionStatusBadge } from '../utils/clientSessionStatusBadgeVariants';
 import ClientSessionMetadata from './ClientSessionMetadata';
-import ClientSessionsMetadataClientProvider from './ClientSessionsMetadataClientProvider';
 
-const ClientSessionsPageTitleInner = () => {
+const ClientSessionsPageTitle = () => {
   const { isErrorLoadingUniverse, isLoadingUniverse, sessionId, universeId } =
     useUniverseRelatedSession();
   const { ready, value: isClientSessionsEnabled } = useFlag(isClientSessionsEnabledFlag, {
@@ -80,17 +79,7 @@ const ClientSessionsPageTitleInner = () => {
   );
 };
 
-const TranslatedClientSessionsPageTitleInner = withNamespaceSwitchedTranslation(
-  ClientSessionsPageTitleInner,
-  [TranslationNamespace.Analytics, TranslationNamespace.ServerManagement],
-);
-
-// The page title renders in the layout's title slot, a separate React tree from the page body,
-// so it provides its own session metadata client rather than inheriting one from page content.
-const ClientSessionsPageTitle = () => (
-  <ClientSessionsMetadataClientProvider>
-    <TranslatedClientSessionsPageTitleInner />
-  </ClientSessionsMetadataClientProvider>
-);
-
-export default ClientSessionsPageTitle;
+export default withNamespaceSwitchedTranslation(ClientSessionsPageTitle, [
+  TranslationNamespace.Analytics,
+  TranslationNamespace.ServerManagement,
+]);

@@ -1,20 +1,21 @@
 import type { NextRouter } from 'next/router';
 import { RAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
-import {
-  UniverseSessionExitReason,
-  UniverseSessionOperatingSystem,
-  UniverseSessionPlatform,
-} from '@modules/clients/analytics/universeSessionMetadataApi';
 import { getQueryForDimension } from '@modules/experience-analytics-shared/layout/ExperienceAnalyticsPageControlBar/filterUtils';
 import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
-import { DateRangePreset, type DateRangeSelection } from '../types/Filters';
+import { ClientSessionExitReason } from '../types/ClientSessionExitReason';
 import {
-  DEFAULT_SESSION_BROWSER_FILTERS,
-  type SessionBrowserDrawerFilters,
-  type SessionBrowserFilters,
-  type SessionBrowserNumericRange,
-} from '../types/SessionBrowserFilters';
-import { compactNumericRange, normalizeNumericRange } from './sessionBrowserFilters';
+  DEFAULT_DATE_RANGE_SELECTION,
+  DateRangeSelectionSchema,
+  DateRangePreset,
+  SessionFilterFormSchema,
+  SessionFilterNumericRangeSchema,
+  type DateRangeSelection,
+  type SessionFilterFormValues,
+  type SessionFilterNumericRange,
+  type SessionFilters,
+} from '../types/Filters';
+import { OperatingSystem } from '../types/OperatingSystem';
+import { Platform } from '../types/Platform';
 
 const RANGE_TYPE_QUERY_KEY = 'rangeType';
 const MIN_TIME_QUERY_KEY = 'minTime';
@@ -44,7 +45,7 @@ type QueryValue = string | string[];
 
 type UrlListField<TValue> = {
   readonly kind: 'list';
-  readonly formKey: keyof SessionBrowserDrawerFilters;
+  readonly formKey: keyof SessionFilterFormValues;
   readonly queryKey: string;
   readonly parse: (values: readonly string[]) => readonly TValue[] | undefined;
   readonly requiresPlaceIds?: boolean;
@@ -59,8 +60,8 @@ type UrlBooleanField = {
 type UrlRangeField = {
   readonly kind: 'range';
   readonly formKey: keyof Pick<
-    SessionBrowserDrawerFilters,
-    'deviceRamMegabytes' | 'durationMinutes' | 'minFps' | 'usedMemoryMegabytes'
+    SessionFilterFormValues,
+    'clientDeviceRamMegabytes' | 'durationMinutes' | 'minFps' | 'clientUsedMemoryMegabytes'
   >;
   readonly minQueryKey: string;
   readonly maxQueryKey: string;
@@ -120,7 +121,7 @@ const parseDate = (value: string | undefined): Date | undefined => {
 const parseDateRange = (query: QueryRecord): DateRangeSelection => {
   const preset = parsePreset(getQueryString(query, RANGE_TYPE_QUERY_KEY));
   if (!preset || preset === DateRangePreset.Last1Day) {
-    return DEFAULT_SESSION_BROWSER_FILTERS.dateRange;
+    return DEFAULT_DATE_RANGE_SELECTION;
   }
   if (preset !== DateRangePreset.Custom) {
     return { preset };
@@ -129,7 +130,7 @@ const parseDateRange = (query: QueryRecord): DateRangeSelection => {
   const customStart = parseDate(getQueryString(query, MIN_TIME_QUERY_KEY));
   const customEnd = parseDate(getQueryString(query, MAX_TIME_QUERY_KEY));
   if (!customStart || !customEnd) {
-    return DEFAULT_SESSION_BROWSER_FILTERS.dateRange;
+    return DEFAULT_DATE_RANGE_SELECTION;
   }
   return {
     preset,
@@ -176,8 +177,8 @@ const parseNumericRangeFromQuery = (
   query: QueryRecord,
   minQueryKey: string,
   maxQueryKey: string,
-): SessionBrowserNumericRange | undefined =>
-  normalizeNumericRange({
+): SessionFilterNumericRange | undefined =>
+  SessionFilterNumericRangeSchema.parse({
     min: parseFiniteNumber(getQueryString(query, minQueryKey)),
     max: parseFiniteNumber(getQueryString(query, maxQueryKey)),
   });
@@ -212,13 +213,13 @@ const SESSION_BROWSER_URL_FILTER_FIELDS: readonly UrlFilterField[] = [
     kind: 'list',
     formKey: 'platforms',
     queryKey: PLATFORM_QUERY_KEY,
-    parse: (values) => parseEnumList(values, UniverseSessionPlatform),
+    parse: (values) => parseEnumList(values, Platform),
   },
   {
     kind: 'list',
     formKey: 'operatingSystems',
     queryKey: OPERATING_SYSTEM_QUERY_KEY,
-    parse: (values) => parseEnumList(values, UniverseSessionOperatingSystem),
+    parse: (values) => parseEnumList(values, OperatingSystem),
   },
   {
     kind: 'boolean',
@@ -227,7 +228,7 @@ const SESSION_BROWSER_URL_FILTER_FIELDS: readonly UrlFilterField[] = [
   },
   {
     kind: 'range',
-    formKey: 'deviceRamMegabytes',
+    formKey: 'clientDeviceRamMegabytes',
     minQueryKey: DEVICE_RAM_MIN_QUERY_KEY,
     maxQueryKey: DEVICE_RAM_MAX_QUERY_KEY,
   },
@@ -245,7 +246,7 @@ const SESSION_BROWSER_URL_FILTER_FIELDS: readonly UrlFilterField[] = [
   },
   {
     kind: 'range',
-    formKey: 'usedMemoryMegabytes',
+    formKey: 'clientUsedMemoryMegabytes',
     minQueryKey: USED_MEMORY_MIN_QUERY_KEY,
     maxQueryKey: USED_MEMORY_MAX_QUERY_KEY,
   },
@@ -253,7 +254,7 @@ const SESSION_BROWSER_URL_FILTER_FIELDS: readonly UrlFilterField[] = [
     kind: 'list',
     formKey: 'exitReasons',
     queryKey: EXIT_REASON_QUERY_KEY,
-    parse: (values) => parseEnumList(values, UniverseSessionExitReason),
+    parse: (values) => parseEnumList(values, ClientSessionExitReason),
   },
 ];
 
@@ -283,7 +284,7 @@ const parseListField = (
   field: UrlListField<string> | UrlListField<number>,
   query: QueryRecord,
   hasPlaceIds: boolean,
-): Partial<SessionBrowserDrawerFilters> => {
+): Partial<SessionFilterFormValues> => {
   if (field.requiresPlaceIds && !hasPlaceIds) {
     return {};
   }
@@ -294,7 +295,7 @@ const parseListField = (
 const parseBooleanField = (
   field: UrlBooleanField,
   query: QueryRecord,
-): Partial<SessionBrowserDrawerFilters> => {
+): Partial<SessionFilterFormValues> => {
   const value = getQueryString(query, field.queryKey);
   return value === HAS_BUG_REPORT_QUERY_VALUE ? { hasBugReport: true } : {};
 };
@@ -302,7 +303,7 @@ const parseBooleanField = (
 const parseRangeField = (
   field: UrlRangeField,
   query: QueryRecord,
-): Partial<SessionBrowserDrawerFilters> => {
+): Partial<SessionFilterFormValues> => {
   const range = parseNumericRangeFromQuery(query, field.minQueryKey, field.maxQueryKey);
   return range === undefined ? {} : { [field.formKey]: range };
 };
@@ -311,7 +312,7 @@ const parseField = (
   field: UrlFilterField,
   query: QueryRecord,
   hasPlaceIds: boolean,
-): Partial<SessionBrowserDrawerFilters> => {
+): Partial<SessionFilterFormValues> => {
   if (field.kind === 'list') {
     return parseListField(field, query, hasPlaceIds);
   }
@@ -321,20 +322,21 @@ const parseField = (
   return parseRangeField(field, query);
 };
 
-const parseDrawerFilters = (query: QueryRecord): SessionBrowserDrawerFilters => {
+const parseDrawerFilters = (query: QueryRecord): SessionFilters => {
   const hasPlaceIds = parseIntegerIdStrings(getQueryStrings(query, PLACE_QUERY_KEY)) !== undefined;
-  const parsed: SessionBrowserDrawerFilters = {};
+  const parsed: SessionFilterFormValues = {};
 
   SESSION_BROWSER_URL_FILTER_FIELDS.forEach((field) => {
     Object.assign(parsed, parseField(field, query, hasPlaceIds));
   });
 
-  return parsed;
+  const parseResult = SessionFilterFormSchema.safeParse(parsed);
+  return parseResult.success ? parseResult.data : {};
 };
 
 const writeListField = (
   field: UrlListField<string> | UrlListField<number>,
-  filters: SessionBrowserDrawerFilters,
+  filters: SessionFilters,
   queryParams: Record<string, QueryValue>,
   hasPlaceIds: boolean,
 ): void => {
@@ -350,7 +352,7 @@ const writeListField = (
 
 const writeBooleanField = (
   field: UrlBooleanField,
-  filters: SessionBrowserDrawerFilters,
+  filters: SessionFilters,
   queryParams: Record<string, QueryValue>,
 ): void => {
   if (filters.hasBugReport === true) {
@@ -360,10 +362,10 @@ const writeBooleanField = (
 
 const writeRangeField = (
   field: UrlRangeField,
-  filters: SessionBrowserDrawerFilters,
+  filters: SessionFilters,
   queryParams: Record<string, QueryValue>,
 ): void => {
-  const range = compactNumericRange(filters[field.formKey]);
+  const range = SessionFilterNumericRangeSchema.parse(filters[field.formKey]);
   if (range === undefined) {
     return;
   }
@@ -375,9 +377,7 @@ const writeRangeField = (
   }
 };
 
-const drawerFiltersToQueryParams = (
-  filters: SessionBrowserDrawerFilters,
-): Record<string, QueryValue> => {
+const drawerFiltersToQueryParams = (filters: SessionFilters): Record<string, QueryValue> => {
   const queryParams: Record<string, QueryValue> = {};
   const hasPlaceIds = filters.placeIds !== undefined && filters.placeIds.length > 0;
 
@@ -396,20 +396,26 @@ const drawerFiltersToQueryParams = (
   return queryParams;
 };
 
-/** URL query → applied `SessionBrowserFilters`. */
-export const urlParamsToSessionBrowserFilters = (query: QueryRecord): SessionBrowserFilters => ({
-  dateRange: parseDateRange(query),
-  ...parseDrawerFilters(query),
-});
+/** URL query → validated date range and applied session filters. */
+export const urlParamsToSessionBrowserFilters = (query: QueryRecord) => {
+  const dateRangeResult = DateRangeSelectionSchema.safeParse(parseDateRange(query));
+  return {
+    dateRange: dateRangeResult.success ? dateRangeResult.data : DEFAULT_DATE_RANGE_SELECTION,
+    ...parseDrawerFilters(query),
+  };
+};
 
-/** Applied `SessionBrowserFilters` → URL query (shallow replace). */
+/** Applied date range and session filters → URL query (shallow replace). */
 export const syncSessionBrowserFiltersToUrl = (
   router: Pick<NextRouter, 'query' | 'pathname' | 'replace'>,
-  filters: SessionBrowserFilters,
+  dateRange: DateRangeSelection,
+  sessionFilters: SessionFilters,
 ): void => {
+  const parsedDateRange = DateRangeSelectionSchema.parse(dateRange);
+  const parsedSessionFilters = SessionFilterFormSchema.parse(sessionFilters);
   const newParams: Record<string, QueryValue> = {
-    ...dateRangeToQueryParams(filters.dateRange),
-    ...drawerFiltersToQueryParams(filters),
+    ...dateRangeToQueryParams(parsedDateRange),
+    ...drawerFiltersToQueryParams(parsedSessionFilters),
   };
   const query = { ...router.query };
   let changed = false;

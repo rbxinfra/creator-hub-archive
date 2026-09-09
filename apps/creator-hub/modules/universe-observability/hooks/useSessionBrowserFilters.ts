@@ -1,9 +1,11 @@
 import { useCallback, useMemo } from 'react';
 import { useRouter } from 'next/router';
 import {
-  DEFAULT_SESSION_BROWSER_FILTERS,
-  type SessionBrowserFilters,
-} from '../types/SessionBrowserFilters';
+  DEFAULT_DATE_RANGE_SELECTION,
+  SessionFilterFormSchema,
+  type DateRangeSelection,
+  type SessionFilters,
+} from '../types/Filters';
 import {
   syncSessionBrowserFiltersToUrl,
   urlParamsToSessionBrowserFilters,
@@ -12,22 +14,40 @@ import {
 const useSessionBrowserFilters = () => {
   const router = useRouter();
 
-  const filters = useMemo(
+  const browserFilters = useMemo(
     () =>
       router.isReady
         ? urlParamsToSessionBrowserFilters(router.query)
-        : DEFAULT_SESSION_BROWSER_FILTERS,
+        : { dateRange: DEFAULT_DATE_RANGE_SELECTION },
     [router.isReady, router.query],
   );
+  const { dateRange } = browserFilters;
+  const sessionFilters = useMemo(() => {
+    const parseResult = SessionFilterFormSchema.safeParse(browserFilters);
+    return parseResult.success ? parseResult.data : {};
+  }, [browserFilters]);
 
-  const updateFilters = useCallback(
-    (nextFilters: SessionBrowserFilters) => {
-      syncSessionBrowserFiltersToUrl(router, nextFilters);
+  const updateDateRange = useCallback(
+    (nextDateRange: DateRangeSelection) => {
+      syncSessionBrowserFiltersToUrl(router, nextDateRange, sessionFilters);
     },
-    [router],
+    [router, sessionFilters],
   );
 
-  return { filters, updateFilters, isUrlReady: router.isReady };
+  const updateSessionFilters = useCallback(
+    (nextSessionFilters: SessionFilters) => {
+      syncSessionBrowserFiltersToUrl(router, dateRange, nextSessionFilters);
+    },
+    [dateRange, router],
+  );
+
+  return {
+    dateRange,
+    sessionFilters,
+    updateDateRange,
+    updateSessionFilters,
+    isUrlReady: router.isReady,
+  };
 };
 
 export default useSessionBrowserFilters;

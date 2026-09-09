@@ -1,4 +1,4 @@
-import { DateRangePreset, type DateRangeSelection, type LogDateRange } from '../types/Filters';
+import { DateRangePreset, type DateRangeSelection, type LogFilter } from '../types/Filters';
 
 const MILLISECONDS_PER_HOUR = 60 * 60 * 1000;
 const MILLISECONDS_PER_DAY = 24 * MILLISECONDS_PER_HOUR;
@@ -14,7 +14,7 @@ const getEndOfUtcDay = (date: Date): Date =>
 export const getDateRangeBounds = (
   dateRangeSelection: DateRangeSelection,
   now: Date = new Date(),
-): LogDateRange | undefined => {
+): LogFilter['dateRange'] => {
   switch (dateRangeSelection.preset) {
     case DateRangePreset.Last1Hour:
       return {

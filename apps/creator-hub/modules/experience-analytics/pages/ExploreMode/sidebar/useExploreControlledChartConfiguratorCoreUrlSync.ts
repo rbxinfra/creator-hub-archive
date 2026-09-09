@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2DateRangeType, RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
 import AnalyticsQueryParams from '@modules/charts-generic/enums/AnalyticsQueryParams';
 import type { ChartConfiguratorChartType } from '@modules/experience-analytics-shared/chartConfigurator/ChartConfiguratorChartTypes';
 import type { TChartConfiguratorMetrics } from '@modules/experience-analytics-shared/chartConfigurator/chartConfiguratorMetricsConfig';
@@ -64,6 +64,9 @@ const withL7Smoothing = (
 };
 
 const exploreControlledCoreQueryKeys = [
+  AnalyticsQueryParams.MinTime,
+  AnalyticsQueryParams.MaxTime,
+  AnalyticsQueryParams.RangeType,
   AnalyticsQueryParams.Metric,
   AnalyticsQueryParams.ComputedMetric,
   AnalyticsQueryParams.ChartType,
@@ -217,14 +220,22 @@ export default function useExploreControlledChartConfiguratorCoreUrlSync({
     [allowedMetrics, seed.initialState],
   );
   const reseedKey = useMemo(
-    () => JSON.stringify({ seedKey: seed.seedKey, allowedMetrics: [...allowedMetrics] }),
-    [allowedMetrics, seed.seedKey],
+    () =>
+      JSON.stringify({
+        seedKey: seed.seedKey,
+        allowedMetrics: [...allowedMetrics],
+        queryGranularity: queryParams[AnalyticsQueryParams.Granularity],
+      }),
+    [allowedMetrics, queryParams, seed.seedKey],
   );
   const [state, dispatch] = useReducer(
     controlledChartConfiguratorReducer,
     stateSeed,
     createInitialControlledChartConfiguratorState,
   );
+  const [hasLocalExplicitGranularity, setHasLocalExplicitGranularity] = useState(false);
+  const isGranularityExplicit =
+    queryParams[AnalyticsQueryParams.Granularity] != null || hasLocalExplicitGranularity;
   const previousReseedKeyRef = useRef(reseedKey);
   const pendingComputedMetricUrlSyncRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -306,6 +317,7 @@ export default function useExploreControlledChartConfiguratorCoreUrlSync({
       return;
     }
     previousReseedKeyRef.current = reseedKey;
+    setHasLocalExplicitGranularity(false);
     dispatch({
       type: ControlledChartConfiguratorActionType.ResetFromSeed,
       seed: stateSeed,
@@ -405,6 +417,7 @@ export default function useExploreControlledChartConfiguratorCoreUrlSync({
   const setGranularity = useCallback(
     (granularity: TUIGranularity) => {
       dispatch({ type: ControlledChartConfiguratorActionType.SetGranularity, granularity });
+      setHasLocalExplicitGranularity(true);
       setQueryParams(
         serializeExploreChartTypeGranularityParams({
           chartType: state.chartTypeOverride,
@@ -429,6 +442,38 @@ export default function useExploreControlledChartConfiguratorCoreUrlSync({
       setQueryParams(serializeExploreChartTypeGranularityParams({ chartType, granularity }));
     },
     [setQueryParams],
+  );
+
+  const setDateRangeTypeWithGranularity = useCallback(
+    (rangeType: RAQIV2DateRangeType, granularity: TUIGranularity) => {
+      dispatch({ type: ControlledChartConfiguratorActionType.SetGranularity, granularity });
+      setQueryParams({
+        [AnalyticsQueryParams.MinTime]: null,
+        [AnalyticsQueryParams.MaxTime]: null,
+        [AnalyticsQueryParams.RangeType]: rangeType,
+        ...serializeExploreChartTypeGranularityParams({
+          chartType: state.chartTypeOverride,
+          granularity,
+        }),
+      });
+    },
+    [setQueryParams, state.chartTypeOverride],
+  );
+
+  const setCustomDateRangeWithGranularity = useCallback(
+    (startDate: Date, endDate: Date, granularity: TUIGranularity) => {
+      dispatch({ type: ControlledChartConfiguratorActionType.SetGranularity, granularity });
+      setQueryParams({
+        [AnalyticsQueryParams.MinTime]: startDate.getTime(),
+        [AnalyticsQueryParams.MaxTime]: endDate.getTime(),
+        [AnalyticsQueryParams.RangeType]: RAQIV2DateRangeType.Custom,
+        ...serializeExploreChartTypeGranularityParams({
+          chartType: state.chartTypeOverride,
+          granularity,
+        }),
+      });
+    },
+    [setQueryParams, state.chartTypeOverride],
   );
 
   const setOperationsToggle = useCallback(
@@ -607,6 +652,7 @@ export default function useExploreControlledChartConfiguratorCoreUrlSync({
 
   return {
     state,
+    isGranularityExplicit,
     seedKey: seed.seedKey,
     smoothingOption: state.smoothingOption,
     setSmoothingOption,
@@ -622,6 +668,8 @@ export default function useExploreControlledChartConfiguratorCoreUrlSync({
     setChartType,
     setGranularity,
     setChartTypeWithGranularity,
+    setDateRangeTypeWithGranularity,
+    setCustomDateRangeWithGranularity,
     setOperationsToggle,
     setOverlayOption,
     setBenchmarkOverlayType,

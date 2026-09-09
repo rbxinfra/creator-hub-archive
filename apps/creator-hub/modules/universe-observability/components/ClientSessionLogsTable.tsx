@@ -17,7 +17,7 @@ import useCommonAdaptiveDataTableLabels from '@modules/charts-generic/constants/
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import useClientLogs from '../hooks/useClientLogs';
 import type { ClientSessionLog } from '../types/ClientSession';
-import { DateRangePreset, type DateRangeSelection } from '../types/Filters';
+import { DEFAULT_DATE_RANGE_SELECTION, type DateRangeSelection } from '../types/Filters';
 import { LogSeverity } from '../types/LogSeverity';
 import { getLogFilter } from '../utils/logFilters';
 import DateRangeControl from './DateRangeControl';
@@ -78,9 +78,9 @@ const getRowId = (row: ClientLogRow): string => row.time.value;
 const ClientSessionLogsTable: FC<ClientSessionLogsTableProps> = ({ universeId, sessionId }) => {
   const { locale } = useLocalization();
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
-  const [dateRangeSelection, setDateRangeSelection] = useState<DateRangeSelection>({
-    preset: DateRangePreset.All,
-  });
+  const [dateRangeSelection, setDateRangeSelection] = useState<DateRangeSelection>(
+    DEFAULT_DATE_RANGE_SELECTION,
+  );
   const [severity, setSeverity] = useState<LogSeverity>();
   const [logSearchKey, setLogSearchKey] = useState('');
   const filter = useMemo(
@@ -198,7 +198,7 @@ const ClientSessionLogsTable: FC<ClientSessionLogsTableProps> = ({ universeId, s
     const rowIdOccurrences = new Map<string, number>();
     return logs.map((log: ClientSessionLog) => {
       const severityLabel = severityLabels[log.severity];
-      const formattedTime = timeFormatter.format(log.createTime);
+      const formattedTime = timeFormatter.format(log.messageTimestampMs);
       const rowIdOccurrence = rowIdOccurrences.get(log.id) ?? 0;
       rowIdOccurrences.set(log.id, rowIdOccurrence + 1);
       return {

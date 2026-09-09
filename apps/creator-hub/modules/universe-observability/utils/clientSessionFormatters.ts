@@ -10,15 +10,12 @@ import {
   type TFormattingSpec,
 } from '@modules/charts-generic/charts/numberFormatters';
 import { oneDecimalFormattingSpec } from '@modules/charts-generic/constants/analyticsNumberFormattingSpec';
-import type {
-  UniversePlaySession,
-  UniverseSessionOperatingSystem,
-  UniverseSessionPlace,
-  UniverseSessionPlatform,
-} from '@modules/clients/analytics/universeSessionMetadataApi';
 import { getSingleDimensionBreakdownLabel } from '@modules/experience-analytics-shared/adapters/genericRAQIV2ChartAdapter';
 import type { RAQIV2TranslationDependencies } from '@modules/experience-analytics-shared/types/RAQIV2DimensionRenderer';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import type { OperatingSystem } from '../types/OperatingSystem';
+import type { Platform } from '../types/Platform';
+import type { SessionPlacesWithVersions } from '../types/SessionPlacesWithVersions';
 
 const MEGABYTES_PER_GIGABYTE = 1024;
 export const MILLISECONDS_PER_MINUTE = 60_000;
@@ -128,7 +125,7 @@ export const formatClientSessionDeviceMemory = (
   );
 
 export const formatClientSessionPlatform = (
-  platform: UniverseSessionPlatform | null,
+  platform: Platform | null,
   translationDependencies: RAQIV2TranslationDependencies,
 ): FormattedText =>
   getSingleDimensionBreakdownLabel(
@@ -140,7 +137,7 @@ export const formatClientSessionPlatform = (
   ).name;
 
 export const formatClientSessionOperatingSystem = (
-  operatingSystem: UniverseSessionOperatingSystem,
+  operatingSystem: OperatingSystem,
   translationDependencies: RAQIV2TranslationDependencies,
 ): FormattedText =>
   getSingleDimensionBreakdownLabel(
@@ -180,12 +177,12 @@ export const formatClientSessionPlaceWithId = (
 
 export const formatClientSessionPlaceOption = (
   placeId: string,
-  placesById: ReadonlyMap<string, Pick<UniverseSessionPlace, 'placeName'>>,
+  places: SessionPlacesWithVersions,
   translationDependencies: RAQIV2TranslationDependencies,
 ): FormattedText =>
   formatClientSessionPlaceWithId(
     placeId,
-    placesById.get(placeId)?.placeName ?? null,
+    places[placeId]?.placeName ?? null,
     translationDependencies,
   );
 
@@ -212,7 +209,11 @@ export const formatPlaceLabel = (
 };
 
 export const formatDeviceLabel = (
-  session: UniversePlaySession,
+  session: {
+    readonly os: OperatingSystem;
+    readonly platform: Platform | null;
+    readonly clientDeviceRamMegabytes: number | null;
+  },
   translationDependencies: RAQIV2TranslationDependencies,
 ): string => {
   const deviceMemory = formatClientSessionDeviceMemory(

@@ -3,13 +3,13 @@ import { useTranslation } from '@rbx/intl';
 import type { FormattedText } from '@modules/analytics-translations/types';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
-import { UniverseSessionExitReason } from '@modules/clients/analytics/universeSessionMetadataApi';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import { ClientSessionExitReason } from '../types/ClientSessionExitReason';
 
 export type ClientSessionStatusLabels = {
-  readonly [UniverseSessionExitReason.Active]: FormattedText;
-  readonly [UniverseSessionExitReason.Ended]: FormattedText;
-  readonly [UniverseSessionExitReason.Crashed]: FormattedText;
+  readonly [ClientSessionExitReason.Active]: FormattedText;
+  readonly [ClientSessionExitReason.Ended]: FormattedText;
+  readonly [ClientSessionExitReason.Crashed]: FormattedText;
 };
 
 // Consumers must register TranslationNamespace.ServerManagement.
@@ -18,17 +18,17 @@ const useClientSessionStatusLabels = (): ClientSessionStatusLabels => {
 
   return useMemo(
     () => ({
-      [UniverseSessionExitReason.Active]: tPendingTranslation(
+      [ClientSessionExitReason.Active]: tPendingTranslation(
         'Active',
         'Client session status when the session is ongoing.',
         translationKey('Label.ClientSessionStatus.Active', TranslationNamespace.ServerManagement),
       ),
-      [UniverseSessionExitReason.Ended]: tPendingTranslation(
+      [ClientSessionExitReason.Ended]: tPendingTranslation(
         'Ended',
         'Client session status when the session has finished.',
         translationKey('Label.ClientSessionStatus.Ended', TranslationNamespace.ServerManagement),
       ),
-      [UniverseSessionExitReason.Crashed]: tPendingTranslation(
+      [ClientSessionExitReason.Crashed]: tPendingTranslation(
         'Crashed',
         'Client session status when the session crashed.',
         translationKey('Label.ClientSessionStatus.Crashed', TranslationNamespace.ServerManagement),

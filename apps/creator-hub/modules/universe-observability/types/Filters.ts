@@ -1,4 +1,10 @@
-import type { LogSeverity } from './LogSeverity';
+import { z } from 'zod';
+import { MILLISECONDS_PER_MINUTE } from '../utils/clientSessionFormatters';
+import { ClientSessionSchema } from './ClientSession';
+import { ClientSessionExitReason } from './ClientSessionExitReason';
+import { LogSeverity } from './LogSeverity';
+import { OperatingSystem } from './OperatingSystem';
+import { Platform } from './Platform';
 
 export enum DateRangePreset {
   All = 'all',
@@ -8,25 +14,201 @@ export enum DateRangePreset {
   Custom = 'custom',
 }
 
-type PresetDateRangeSelection = {
-  readonly preset: Exclude<DateRangePreset, DateRangePreset.Custom>;
+export const DateRangeSelectionSchema = z
+  .discriminatedUnion('preset', [
+    z.object({ preset: z.literal(DateRangePreset.All) }),
+    z.object({ preset: z.literal(DateRangePreset.Last1Hour) }),
+    z.object({ preset: z.literal(DateRangePreset.Last1Day) }),
+    z.object({ preset: z.literal(DateRangePreset.Last7Days) }),
+    z.object({
+      preset: z.literal(DateRangePreset.Custom),
+      customStart: z.date(),
+      customEnd: z.date(),
+    }),
+  ])
+  .refine(
+    (selection) =>
+      selection.preset !== DateRangePreset.Custom ||
+      selection.customEnd.getTime() >= selection.customStart.getTime(),
+    {
+      message: 'Custom date range end must not be before start',
+      path: ['customEnd'],
+    },
+  );
+
+export type DateRangeSelection = z.infer<typeof DateRangeSelectionSchema>;
+
+export const DEFAULT_DATE_RANGE_SELECTION: DateRangeSelection = {
+  preset: DateRangePreset.Last1Day,
 };
 
-type CustomDateRangeSelection = {
-  readonly preset: DateRangePreset.Custom;
-  readonly customStart: Date;
-  readonly customEnd: Date;
+const SessionFilterNumericRangeBoundsSchema = z.object({
+  min: z.number().optional(),
+  max: z.number().optional(),
+});
+
+export type SessionFilterNumericRange = z.input<typeof SessionFilterNumericRangeBoundsSchema>;
+
+/** Compacts empty ranges without changing bounds while the creator is editing. */
+export const SessionFilterNumericRangeSchema =
+  SessionFilterNumericRangeBoundsSchema.optional().transform((range) => {
+    if (range?.min === undefined && range?.max === undefined) {
+      return undefined;
+    }
+    if (range.min === undefined) {
+      return { max: range.max };
+    }
+    if (range.max === undefined) {
+      return { min: range.min };
+    }
+    return range;
+  });
+
+const NormalizedSessionFilterNumericRangeSchema = SessionFilterNumericRangeSchema.transform(
+  (range) =>
+    range?.min != null && range.max != null && range.min > range.max
+      ? { min: range.max, max: range.min }
+      : range,
+).refine(
+  (range) => range == null || range.min == null || range.max == null || range.max >= range.min,
+  {
+    message: 'Session query range max must not be less than min',
+    path: ['max'],
+  },
+);
+
+/** Treats `[]` as omitted, so an unset multi-select drops out of the query instead of matching nothing. */
+const optionalArray = <Item extends z.ZodType>(itemSchema: Item) =>
+  z
+    .array(itemSchema)
+    .optional()
+    .transform((values) => (values !== undefined && values.length > 0 ? values : undefined));
+
+/** Place IDs are free text in the drawer; keep only the well-formed integers. */
+const toPlaceIds = (placeIds: string[] | undefined): number[] | undefined => {
+  const parsedPlaceIds = (placeIds ?? []).flatMap((placeId) => {
+    const trimmedPlaceId = placeId.trim();
+    const parsedPlaceId = Number(trimmedPlaceId);
+    return trimmedPlaceId !== '' && Number.isInteger(parsedPlaceId) ? [parsedPlaceId] : [];
+  });
+  return parsedPlaceIds.length > 0 ? parsedPlaceIds : undefined;
 };
 
-export type DateRangeSelection = PresetDateRangeSelection | CustomDateRangeSelection;
-
-export type LogDateRange = {
-  readonly min?: Date;
-  readonly max?: Date;
+/** Drops unset keys so the request body only carries filters the creator actually chose. */
+const omitUndefined = <Fields extends Record<string, unknown>>(fields: Fields): Partial<Fields> => {
+  const definedFields: Partial<Fields> = {};
+  Object.keys(fields).forEach((key) => {
+    const fieldKey = key as keyof Fields;
+    if (fields[fieldKey] !== undefined) {
+      definedFields[fieldKey] = fields[fieldKey];
+    }
+  });
+  return definedFields;
 };
 
-export type LogFilter = {
-  readonly dateRange?: LogDateRange;
-  readonly severities?: Array<LogSeverity>;
-  readonly logSearchKey?: string;
+const LogDateRangeSchema = z
+  .object({
+    min: z.date().optional(),
+    max: z.date().optional(),
+  })
+  .refine(({ min, max }) => min == null || max == null || max.getTime() > min.getTime(), {
+    message: 'Log filter date range max must be after min',
+    path: ['max'],
+  });
+
+/** Client-log filters, normalized into sparse endpoint-filter state. */
+export const LogFilterSchema = z
+  .object({
+    dateRange: LogDateRangeSchema.optional(),
+    severities: optionalArray(z.enum(LogSeverity)),
+    logSearchKey: z
+      .string()
+      .optional()
+      .transform((value) => {
+        const normalizedValue = value?.trim();
+        return normalizedValue === '' ? undefined : normalizedValue;
+      }),
+  })
+  .transform(omitUndefined);
+
+export type LogFilter = z.infer<typeof LogFilterSchema>;
+
+const scaleRange = (range: SessionFilterNumericRange | undefined, factor: number) =>
+  range === undefined
+    ? undefined
+    : omitUndefined({
+        min: range.min === undefined ? undefined : range.min * factor,
+        max: range.max === undefined ? undefined : range.max * factor,
+      });
+
+/** Session browser drawer fields, normalized into sparse applied-filter state. */
+export const SessionFilterFormSchema = z
+  .object({
+    placeIds: optionalArray(z.string()),
+    placeVersions: optionalArray(z.number()),
+    platforms: optionalArray(z.enum(Platform)),
+    operatingSystems: optionalArray(z.enum(OperatingSystem)),
+    exitReasons: optionalArray(z.enum(ClientSessionExitReason)),
+    customTags: optionalArray(z.string()),
+    funnelTags: optionalArray(z.string()),
+    hasBugReport: z
+      .boolean()
+      .optional()
+      .transform((hasBugReport) => (hasBugReport === true ? true : undefined)),
+    clientDeviceRamMegabytes: NormalizedSessionFilterNumericRangeSchema,
+    durationMinutes: NormalizedSessionFilterNumericRangeSchema,
+    minFps: NormalizedSessionFilterNumericRangeSchema,
+    clientUsedMemoryMegabytes: NormalizedSessionFilterNumericRangeSchema,
+  })
+  .transform(omitUndefined);
+
+/** Values React Hook Form holds, before the schema normalizes them. */
+export type SessionFilterFormValues = z.input<typeof SessionFilterFormSchema>;
+export type SessionFilters = z.output<typeof SessionFilterFormSchema>;
+
+/** RHF must receive concrete empty values because `undefined` restores prior defaults. */
+export const EMPTY_SESSION_FILTER_NUMERIC_RANGE: SessionFilterNumericRange = {};
+
+export const DEFAULT_SESSION_FILTER_FORM_VALUES: SessionFilterFormValues = {
+  placeIds: [],
+  placeVersions: [],
+  funnelTags: [],
+  customTags: [],
+  hasBugReport: false,
+  platforms: [],
+  operatingSystems: [],
+  clientDeviceRamMegabytes: EMPTY_SESSION_FILTER_NUMERIC_RANGE,
+  durationMinutes: EMPTY_SESSION_FILTER_NUMERIC_RANGE,
+  minFps: EMPTY_SESSION_FILTER_NUMERIC_RANGE,
+  clientUsedMemoryMegabytes: EMPTY_SESSION_FILTER_NUMERIC_RANGE,
+  exitReasons: [],
 };
+
+/**
+ * `PlaySessionQueryPlaySessionsRequest` derived from the form schema: the date range and session
+ * IDs come from outside the drawer, and only the rescaled fields are mapped here.
+ */
+export const SessionFilterOptionsSchema = SessionFilterFormSchema.and(
+  z.object({
+    startTime: z.date().optional(),
+    endTime: z.date().optional(),
+    playSessionIds: optionalArray(ClientSessionSchema.shape.id),
+  }),
+)
+  .transform(({ placeIds, placeVersions, durationMinutes, ...queryOptions }) => {
+    const parsedPlaceIds = toPlaceIds(placeIds);
+    return omitUndefined({
+      ...queryOptions,
+      placeIds: parsedPlaceIds,
+      // Versions are only meaningful alongside the place they belong to.
+      placeVersions: parsedPlaceIds === undefined ? undefined : placeVersions,
+      durationMilliseconds: scaleRange(durationMinutes, MILLISECONDS_PER_MINUTE),
+    });
+  })
+  .refine(
+    ({ startTime, endTime }) =>
+      startTime == null || endTime == null || endTime.getTime() >= startTime.getTime(),
+    { message: 'Session query endTime must not be before startTime', path: ['endTime'] },
+  );
+
+export type SessionFilterOptions = z.infer<typeof SessionFilterOptionsSchema>;

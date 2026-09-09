@@ -1,6 +1,6 @@
 import type { FC } from 'react';
 import { useCallback, useEffect, useMemo } from 'react';
-import { useController, useFormContext } from 'react-hook-form';
+import { useController } from 'react-hook-form';
 import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
@@ -9,10 +9,10 @@ import FilterStringChoice, {
 } from '@modules/charts-generic/components/FilterStringChoice';
 import useRAQIV2TranslationDependencies from '@modules/experience-analytics-shared/hooks/useRAQIV2TranslationDependencies';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import useSessionFilterFormContext from '../hooks/useSessionFilterFormContext';
 import useSessionPlacesWithVersions, {
   EMPTY_SESSION_PLACES,
 } from '../hooks/useSessionPlacesWithVersions';
-import type { SessionBrowserDrawerFilters } from '../types/SessionBrowserFilters';
 import {
   formatClientSessionPlaceOption,
   formatClientSessionPlaceVersion,
@@ -33,7 +33,7 @@ const ClientSessionBrowserPlaceFilterFields: FC<ClientSessionBrowserPlaceFilterF
 }) => {
   const { translate, tPendingTranslation } = useTranslationWrapper(useTranslation());
   const translationDependencies = useRAQIV2TranslationDependencies();
-  const { control } = useFormContext<SessionBrowserDrawerFilters>();
+  const { control } = useSessionFilterFormContext();
   const {
     field: { value: selectedPlaceIds, onChange: onPlaceIdsChange },
   } = useController({ control, name: 'placeIds' });
@@ -41,13 +41,13 @@ const ClientSessionBrowserPlaceFilterFields: FC<ClientSessionBrowserPlaceFilterF
     field: { value: selectedPlaceVersions, onChange: onPlaceVersionsChange },
   } = useController({ control, name: 'placeVersions' });
   const {
-    data: { places, placesById } = EMPTY_SESSION_PLACES,
+    data: places = EMPTY_SESSION_PLACES,
     isLoading,
     isSuccess,
     error,
   } = useSessionPlacesWithVersions(universeId);
 
-  const placeIds = useMemo(() => places.map((place) => place.placeId), [places]);
+  const placeIds = useMemo(() => Object.keys(places), [places]);
   const versionOptions = useMemo(
     () => getSelectedPlaceVersionOptions(places, selectedPlaceIds),
     [places, selectedPlaceIds],
@@ -87,9 +87,8 @@ const ClientSessionBrowserPlaceFilterFields: FC<ClientSessionBrowserPlaceFilterF
   );
 
   const formatPlaceOption = useCallback(
-    (placeId: string) =>
-      formatClientSessionPlaceOption(placeId, placesById, translationDependencies),
-    [placesById, translationDependencies],
+    (placeId: string) => formatClientSessionPlaceOption(placeId, places, translationDependencies),
+    [places, translationDependencies],
   );
 
   const formatPlaceVersionOption = useCallback(

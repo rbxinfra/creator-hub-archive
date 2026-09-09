@@ -9,6 +9,7 @@ import TriggerSheet from '@modules/charts-generic/components/TriggerSheet/Trigge
 import useRAQIV2TranslationDependencies from '@modules/experience-analytics-shared/hooks/useRAQIV2TranslationDependencies';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import useClientSessionMetadata from '../hooks/useClientSessionMetadata';
+import type { ClientSession } from '../types/ClientSession';
 import {
   formatClientSessionDeviceMemory,
   formatClientSessionDuration,
@@ -25,8 +26,6 @@ type MetadataEntry = {
   readonly label: string;
   readonly value: ReactNode;
 };
-
-type ClientSessionMetadataData = NonNullable<ReturnType<typeof useClientSessionMetadata>['data']>;
 
 type ClientSessionMetadataProps = {
   readonly universeId: number | undefined;
@@ -130,9 +129,7 @@ const ClientSessionMetadata: FC<ClientSessionMetadataProps> = ({ universeId, ses
     [tPendingTranslation],
   );
 
-  const buildEntries = (
-    metadata: ClientSessionMetadataData | undefined,
-  ): readonly MetadataEntry[] => {
+  const buildEntries = (metadata: ClientSession | undefined): readonly MetadataEntry[] => {
     if (!metadata) {
       return [];
     }

@@ -51,7 +51,7 @@ const FinanceRail: React.FC = () => {
           key: 'revenue-share-agreements',
           href: `${baseUrl}/group/revenue-share-agreements`,
           label: tPendingTranslation(
-            'Revenue Share',
+            'Revenue share',
             'Finance nav entry for the revenue-share page.',
             translationKey('Heading.RevenueShare', TranslationNamespace.RevenueShareAgreements),
           ),
@@ -65,7 +65,7 @@ const FinanceRail: React.FC = () => {
         key: 'revenue-share-agreements',
         href: `${baseUrl}/revenue-share-agreements`,
         label: tPendingTranslation(
-          'Revenue Share',
+          'Revenue share',
           'Finance nav entry for the revenue-share page.',
           translationKey('Heading.RevenueShare', TranslationNamespace.RevenueShareAgreements),
         ),

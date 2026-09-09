@@ -1,5 +1,6 @@
 import type { FC } from 'react';
 import { useCallback, useMemo } from 'react';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { Controller, FormProvider, useForm } from 'react-hook-form';
 import {
   Accordion,
@@ -19,11 +20,10 @@ import RAQIV2ClientProvider from '@modules/experience-analytics-shared/context/R
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import useSessionBrowserFilterLabels from '../hooks/useSessionBrowserFilterLabels';
 import {
-  DEFAULT_SESSION_BROWSER_DRAWER_FILTERS,
-  type SessionBrowserDrawerFilters,
-  type SessionBrowserFilters,
-} from '../types/SessionBrowserFilters';
-import { compactDrawerFilters, toDrawerFormValues } from '../utils/sessionBrowserFilters';
+  DEFAULT_SESSION_FILTER_FORM_VALUES,
+  SessionFilterFormSchema,
+  type SessionFilters,
+} from '../types/Filters';
 import ClientSessionBrowserDynamicRaqiFilterField from './ClientSessionBrowserDynamicRaqiFilterField';
 import ClientSessionBrowserExitReasonFilterFields from './ClientSessionBrowserExitReasonFilterFields';
 import ClientSessionBrowserNumericRangeField from './ClientSessionBrowserNumericRangeField';
@@ -31,9 +31,9 @@ import ClientSessionBrowserPlaceFilterFields from './ClientSessionBrowserPlaceFi
 import ClientSessionBrowserRaqiEnumFilterField from './ClientSessionBrowserRaqiEnumFilterField';
 
 export type ClientSessionBrowserFilterDrawerProps = {
-  readonly filters: SessionBrowserFilters;
+  readonly filters: SessionFilters;
   readonly universeId: number;
-  readonly onApply: (drawerFilters: SessionBrowserDrawerFilters) => void;
+  readonly onApply: (formValues: SessionFilters) => void;
 };
 
 const ClientSessionBrowserFilterDrawer: FC<ClientSessionBrowserFilterDrawerProps> = ({
@@ -107,28 +107,32 @@ const ClientSessionBrowserFilterDrawer: FC<ClientSessionBrowserFilterDrawerProps
     maxPlaceholder,
   };
 
-  const form = useForm<SessionBrowserDrawerFilters>({
-    defaultValues: DEFAULT_SESSION_BROWSER_DRAWER_FILTERS,
+  const form = useForm({
+    defaultValues: DEFAULT_SESSION_FILTER_FORM_VALUES,
+    resolver: zodResolver(SessionFilterFormSchema),
   });
   const { reset, handleSubmit, control } = form;
 
   const handleOpenChange = useCallback(
     (open: boolean) => {
       if (open) {
-        reset(toDrawerFormValues(filters));
+        reset({
+          ...DEFAULT_SESSION_FILTER_FORM_VALUES,
+          ...SessionFilterFormSchema.parse(filters),
+        });
       }
     },
     [filters, reset],
   );
 
   const handleApply = useCallback(() => {
-    void handleSubmit((drawerFilters) => {
-      onApply(compactDrawerFilters(drawerFilters));
+    void handleSubmit((formValues) => {
+      onApply(formValues);
     })();
   }, [handleSubmit, onApply]);
 
   const handleReset = useCallback(() => {
-    reset(DEFAULT_SESSION_BROWSER_DRAWER_FILTERS);
+    reset(DEFAULT_SESSION_FILTER_FORM_VALUES);
   }, [reset]);
 
   const actions = useMemo<readonly TriggerSheetAction[]>(
@@ -193,7 +197,7 @@ const ClientSessionBrowserFilterDrawer: FC<ClientSessionBrowserFilterDrawerProps
                 <ClientSessionBrowserRaqiEnumFilterField name='platforms' />
                 <ClientSessionBrowserRaqiEnumFilterField name='operatingSystems' />
                 <ClientSessionBrowserNumericRangeField
-                  name='deviceRamMegabytes'
+                  name='clientDeviceRamMegabytes'
                   label={deviceRamLabel}
                   unitSuffix={megabytesSuffix}
                   {...rangeFieldPlaceholders}
@@ -215,7 +219,7 @@ const ClientSessionBrowserFilterDrawer: FC<ClientSessionBrowserFilterDrawerProps
                   {...rangeFieldPlaceholders}
                 />
                 <ClientSessionBrowserNumericRangeField
-                  name='usedMemoryMegabytes'
+                  name='clientUsedMemoryMegabytes'
                   label={usedMemoryLabel}
                   unitSuffix={megabytesSuffix}
                   {...rangeFieldPlaceholders}

@@ -1,8 +1,7 @@
 import { useMemo } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import type { ListClientLogsResponse } from '@rbx/client-server-management-service/v1';
 import { gameObservabilityApi } from '../clients/gameObservabilityApi';
-import { ClientSessionLogSchema, type ClientSessionLog } from '../types/ClientSession';
+import { ClientSessionLogSchema } from '../types/ClientSession';
 import type { LogFilter } from '../types/Filters';
 import { clientLogFilterToQuery } from '../utils/logFilters';
 
@@ -10,32 +9,6 @@ const DEFAULT_PAGE_SIZE = 50;
 const DEFAULT_ORDER_BY = 'message_timestamp desc';
 const DEFAULT_RETRIES = 3;
 const DEFAULT_STALE_TIME_MS = 10 * 60 * 1000;
-const EMPTY_CLIENT_LOGS: readonly ClientSessionLog[] = [];
-
-const mapResponseLogs = (
-  response: ListClientLogsResponse,
-  pageToken: string | undefined,
-): readonly ClientSessionLog[] =>
-  (response.clientLogs ?? []).flatMap((log, logIndex) => {
-    const parseResult = ClientSessionLogSchema.safeParse({
-      id: crypto.randomUUID(),
-      sessionId: log.sessionId,
-      severity: log.severity,
-      message: log.message ?? '',
-      skipped: log.skippedCount ?? 0,
-      createTime: log.messageTimestampMs,
-      stackTrace: log.stackTrace ?? undefined,
-    });
-    if (!parseResult.success) {
-      console.error('Failed to parse client log response.', {
-        error: parseResult.error,
-        logIndex,
-        pageToken,
-      });
-      return [];
-    }
-    return [parseResult.data];
-  });
 
 export type UseClientLogsParams = {
   readonly universeId: number | undefined;
@@ -77,7 +50,7 @@ const useClientLogs = ({
     queryKey: getClientLogsQueryKey({ universeId, sessionId, pageSize, orderBy, filter }),
     queryFn: async ({ pageParam: pageToken, signal }) => {
       if (!universeId || !sessionId) {
-        return { logs: EMPTY_CLIENT_LOGS, nextPageToken: undefined };
+        return { logs: [], nextPageToken: undefined };
       }
 
       const response = await gameObservabilityApi.gameServersListClientLogs(
@@ -93,7 +66,18 @@ const useClientLogs = ({
       );
 
       return {
-        logs: mapResponseLogs(response, pageToken || undefined),
+        logs: (response.clientLogs ?? []).flatMap((log, logIndex) => {
+          const parseResult = ClientSessionLogSchema.safeParse(log);
+          if (!parseResult.success) {
+            console.error('Failed to parse client log response.', {
+              error: parseResult.error,
+              logIndex,
+              pageToken: pageToken || undefined,
+            });
+            return [];
+          }
+          return [parseResult.data];
+        }),
         nextPageToken: response.nextPageToken ?? undefined,
       };
     },

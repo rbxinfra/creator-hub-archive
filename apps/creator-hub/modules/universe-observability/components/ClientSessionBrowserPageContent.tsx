@@ -1,51 +1,46 @@
-import { useCallback, useMemo, type FC } from 'react';
+import { useMemo, type FC } from 'react';
 import useSessionBrowserFilters from '../hooks/useSessionBrowserFilters';
-import type { DateRangeSelection } from '../types/Filters';
-import type { SessionBrowserDrawerFilters } from '../types/SessionBrowserFilters';
-import { toPlaySessionQueryOptions } from '../utils/sessionBrowserFilters';
+import { SessionFilterOptionsSchema } from '../types/Filters';
+import { getDateRangeBounds } from '../utils/filterUtils';
 import ClientSessionBrowserFilterChips from './ClientSessionBrowserFilterChips';
 import ClientSessionBrowserFilterDrawer from './ClientSessionBrowserFilterDrawer';
 import ClientSessionBrowserTable from './ClientSessionBrowserTable';
-import ClientSessionsMetadataClientProvider from './ClientSessionsMetadataClientProvider';
 import DateRangeControl from './DateRangeControl';
 
 const ClientSessionBrowserPageContent: FC<{ universeId: number }> = ({ universeId }) => {
-  const { filters, updateFilters, isUrlReady } = useSessionBrowserFilters();
-  const queryOptions = useMemo(() => toPlaySessionQueryOptions(filters), [filters]);
-  const handleDateRangeChange = useCallback(
-    (dateRange: DateRangeSelection) => {
-      updateFilters({ ...filters, dateRange });
-    },
-    [filters, updateFilters],
-  );
-  const handleDrawerApply = useCallback(
-    (drawerFilters: SessionBrowserDrawerFilters) => {
-      updateFilters({ dateRange: filters.dateRange, ...drawerFilters });
-    },
-    [filters.dateRange, updateFilters],
-  );
+  const { dateRange, sessionFilters, updateDateRange, updateSessionFilters, isUrlReady } =
+    useSessionBrowserFilters();
+  const queryOptions = useMemo(() => {
+    const bounds = getDateRangeBounds(dateRange);
+    const parseResult = SessionFilterOptionsSchema.safeParse({
+      ...sessionFilters,
+      startTime: bounds?.min,
+      endTime: bounds?.max,
+    });
+    return parseResult.success ? parseResult.data : {};
+  }, [dateRange, sessionFilters]);
+
+  if (!isUrlReady) {
+    return null;
+  }
 
   return (
-    <ClientSessionsMetadataClientProvider>
-      {isUrlReady && (
-        <div className='flex flex-col gap-medium padding-top-small'>
-          <div className='flex flex-col gap-medium width-full large:flex-row large:items-end'>
-            <DateRangeControl value={filters.dateRange} onChange={handleDateRangeChange} />
-            <ClientSessionBrowserFilterDrawer
-              filters={filters}
-              universeId={universeId}
-              onApply={handleDrawerApply}
-            />
-          </div>
-          <ClientSessionBrowserFilterChips
-            universeId={universeId}
-            filters={filters}
-            onChange={updateFilters}
-          />
-          <ClientSessionBrowserTable universeId={universeId} queryOptions={queryOptions} />
-        </div>
-      )}
-    </ClientSessionsMetadataClientProvider>
+    <div className='flex flex-col gap-medium padding-top-small'>
+      <div className='flex flex-col gap-medium width-full large:flex-row large:items-end'>
+        <DateRangeControl value={dateRange} onChange={updateDateRange} />
+        <ClientSessionBrowserFilterDrawer
+          filters={sessionFilters}
+          universeId={universeId}
+          onApply={updateSessionFilters}
+        />
+      </div>
+      <ClientSessionBrowserFilterChips
+        universeId={universeId}
+        filters={sessionFilters}
+        onChange={updateSessionFilters}
+      />
+      <ClientSessionBrowserTable universeId={universeId} queryOptions={queryOptions} />
+    </div>
   );
 };
 

@@ -40,6 +40,10 @@ const ExperimentOperationErrorTranslationKey: Record<ExperimentApiErrorType, Tra
     'Label.Error.ExperimentOperation.ConfigsKeyAlreadyInUse',
     TranslationNamespace.UniverseConfigAndExperimentation,
   ),
+  [ExperimentApiErrorType.ConfigsKeyHasReservedPrefix]: translationKey(
+    'Label.Error.ExperimentOperation.ConfigsKeyHasReservedPrefix',
+    TranslationNamespace.UniverseConfigAndExperimentation,
+  ),
 
   // MM errors handling: (@matchmaking)
   // specific backend errors to show to users
