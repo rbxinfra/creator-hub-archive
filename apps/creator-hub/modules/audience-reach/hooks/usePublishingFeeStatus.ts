@@ -5,6 +5,7 @@ import { getResponseFromError } from '@modules/clients/utils';
 import useUniversePublishStatus from '@modules/creations-overview/hooks/useUniversePublishStatus';
 import { useGetOrganizationPermissionsByGroupId } from '@modules/react-query/organizations/organizationsQueries';
 import { ReachLevel } from '../types/audienceReach';
+import { useAllowlistSelfEnrollmentEligibility } from './useAllowlistSelfEnrollment';
 import { useContentRatingDetails } from './useContentRatingDetails';
 import { useCoreContentTransactionStatus } from './useCoreContentTransactionStatus';
 import { useUniverseCreatorEligibility } from './useUniverseCreatorEligibility';
@@ -69,6 +70,12 @@ export const usePublishingFeeStatus = ({
     isLoading: isUniversePublishEligibilityLoading,
     error: universePublishEligibilityError,
   } = useUniversePublishEligibility(universeId);
+  const {
+    data: selfEnrollmentEligibility,
+    // Eligibility loading/errors must not block the pay/refund upsell path: treat unknown as
+    // ineligible until a successful response arrives.
+    isError: isSelfEnrollmentEligibilityError,
+  } = useAllowlistSelfEnrollmentEligibility(universeId);
 
   const { data: groupPermissions, isLoading: isGroupPermissionsLoading } =
     useGetOrganizationPermissionsByGroupId(isGroupOwned ? creatorId : undefined);
@@ -83,6 +90,8 @@ export const usePublishingFeeStatus = ({
   const canPay = isCreator || canConfigureGroupRevenue;
   const hasPublishingFeeDeposit = publishingFeeTransactionStatus?.hasDeposit === true;
   const hasExpeditedDeposit = expeditedTransactionStatus?.hasDeposit === true;
+  const isSelfEnrollmentEligible =
+    !isSelfEnrollmentEligibilityError && selfEnrollmentEligibility?.isEligible === true;
 
   const canView = !(isForbidden(publishingFeeError) || isForbidden(expeditedFeeError));
 
@@ -116,12 +125,14 @@ export const usePublishingFeeStatus = ({
   const shouldShowExpediteUpsell =
     !isLoading &&
     !error &&
-    // Eligible to pay expedited fee
-    ((!isAllowlistedExempt &&
-      isBelowThreshold && // Creators above threshold can just pay the normal fee
-      canPay &&
-      audienceReach !== ReachLevel.AllAges &&
-      !(isRated && is16Plus)) ||
+    // Free self-enrollment path (publish / view-analytics users on the Obelix list).
+    (isSelfEnrollmentEligible ||
+      // Eligible to pay expedited fee
+      (!isAllowlistedExempt &&
+        isBelowThreshold && // Creators above threshold can just pay the normal fee
+        canPay &&
+        audienceReach !== ReachLevel.AllAges &&
+        !(isRated && is16Plus)) ||
       // Or already paid fee.  This supercedes the allowlist so they can request a refund.
       hasExpeditedDeposit);
 
