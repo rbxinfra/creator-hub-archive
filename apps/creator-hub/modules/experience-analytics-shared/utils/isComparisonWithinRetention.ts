@@ -1,9 +1,10 @@
-import { RAQIV2MetricDisplayConfig, type TRAQIV2UIMetric } from '@rbx/creator-hub-analytics-config';
+import type { TRAQIV2UIMetric } from '@rbx/creator-hub-analytics-config';
 import type { TExplicitTimeRangeSpec } from '@modules/charts-generic/charts/types/ChartTypes';
 import { isNumericUIMetric } from '../constants/AnalyticsMetricDisplayConfig';
 import { DAY_MS } from '../constants/timeConstants';
 import { getAtomicMetricsFromMetricLike, type MetricLike } from '../types/ComputedMetric';
 import getComparisonRange, { type ComparisonRangeSpec } from './getComparisonRange';
+import getStrictestRetentionDurationDays from './getStrictestRetentionDurationDays';
 
 /**
  * Checks whether the comparison time range for a given date range falls within
@@ -26,7 +27,8 @@ const isComparisonWithinRetention = (
 ): boolean => {
   const atomicMetrics = getAtomicMetricsFromMetricLike(metric);
   const numericMetrics = atomicMetrics.filter(isNumericUIMetric);
-  if (numericMetrics.length === 0) {
+  const minRetentionDays = getStrictestRetentionDurationDays(numericMetrics);
+  if (minRetentionDays === undefined) {
     return true;
   }
 
@@ -35,10 +37,6 @@ const isComparisonWithinRetention = (
     comparison.granularity,
     comparison.relativeOffset,
     comparison.customStartDate,
-  );
-
-  const minRetentionDays = Math.min(
-    ...numericMetrics.map((m) => RAQIV2MetricDisplayConfig[m].retentionDurationDays),
   );
 
   const retentionCutoff = new Date(Date.now() - minRetentionDays * DAY_MS);

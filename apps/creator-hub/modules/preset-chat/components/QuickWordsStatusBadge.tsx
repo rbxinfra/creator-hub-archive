@@ -43,6 +43,7 @@ const QuickWordsStatusBadge: FunctionComponent<QuickWordsStatusBadgeProps> = ({
         />
       );
     case 'FAILED_PUBLISH':
+    case 'FAILED_PIPELINE':
       return (
         <StatusBadge
           size='Small'
@@ -79,7 +80,6 @@ const QuickWordsStatusBadge: FunctionComponent<QuickWordsStatusBadgeProps> = ({
         />
       );
     case 'DRAFT':
-    case 'RESET_TO_DEFAULTS':
     default:
       return (
         <StatusBadge

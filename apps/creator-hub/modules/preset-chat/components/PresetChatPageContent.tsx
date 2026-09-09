@@ -283,11 +283,18 @@ const PresetChatPageContent: FunctionComponent = () => {
                 </Popover>
               </div>
             </div>
-            <PublishStatusBanner
-              overallStatus={
-                isPublishPending ? 'PUBLISHING' : (presetChatState?.overallStatus ?? 'DRAFT')
-              }
-            />
+            {!(
+              (isPublishError || presetChatState?.overallStatus === 'FAILED_PIPELINE') &&
+              !isPublishErrorDismissed &&
+              !isPublishPending &&
+              presetChatState?.overallStatus !== 'PUBLISHING'
+            ) && (
+              <PublishStatusBanner
+                overallStatus={
+                  isPublishPending ? 'PUBLISHING' : (presetChatState?.overallStatus ?? 'DRAFT')
+                }
+              />
+            )}
             {presetChatState?.overallStatus === 'APPROVED' &&
               !isPublishPending &&
               !isPublishSuccessDismissed && (
@@ -303,19 +310,22 @@ const PresetChatPageContent: FunctionComponent = () => {
                   )}
                 </Alert>
               )}
-            {isPublishError && !isPublishErrorDismissed && (
-              <Alert
-                severity='Warning'
-                variant='Feedback'
-                hasCloseAffordance
-                onDismiss={handleDismissPublishError}>
-                {tPendingTranslation(
-                  "Your Quick Words weren't published. Try again.",
-                  'Warning banner shown when publishing Quick Words fails',
-                  translationKey('Warning.PublishFailed', TranslationNamespace.PresetChat),
-                )}
-              </Alert>
-            )}
+            {(isPublishError || presetChatState?.overallStatus === 'FAILED_PIPELINE') &&
+              !isPublishErrorDismissed &&
+              !isPublishPending &&
+              presetChatState?.overallStatus !== 'PUBLISHING' && (
+                <Alert
+                  severity='Warning'
+                  variant='Feedback'
+                  hasCloseAffordance
+                  onDismiss={handleDismissPublishError}>
+                  {tPendingTranslation(
+                    "Your Quick Words weren't published. Try again.",
+                    'Warning banner shown when publishing Quick Words fails',
+                    translationKey('Warning.PublishFailed', TranslationNamespace.PresetChat),
+                  )}
+                </Alert>
+              )}
             {isSaveError && !isSaveErrorDismissed && (
               <Alert
                 severity='Warning'

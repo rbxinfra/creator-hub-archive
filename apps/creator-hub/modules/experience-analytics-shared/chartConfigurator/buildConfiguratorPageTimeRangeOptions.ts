@@ -1,9 +1,11 @@
 import { RAQIV2DateRangeType } from '@rbx/creator-hub-analytics-config';
 import getAnalyticsMetricDisplayConfig from '../constants/AnalyticsMetricDisplayConfig';
 import type { AnalyticsPageConfigDateOptions } from '../types/RAQIV2PageConfig';
+import getStrictestRetentionDurationDays from '../utils/getStrictestRetentionDurationDays';
 import type { TChartConfiguratorMetrics } from './chartConfiguratorMetricsConfig';
 
 const EXPLORE_MODE_MIN_START_DATE = new Date('06/01/2023');
+const DISABLED_SOURCE_MAX_START_OFFSET_DAYS = 365;
 
 type BuildConfiguratorPageTimeRangeOptionsArgs = {
   readonly dateRangeOptions: readonly RAQIV2DateRangeType[];
@@ -19,6 +21,10 @@ type BuildConfiguratorPageTimeRangeOptionsArgs = {
  *
  * Dashboard canvas pickers keep a shared superset (`DefaultExploreModeDateRanges`)
  * instead — one range for every tile.
+ *
+ * Calendar min-start is the later of the page floor (`EXPLORE_MODE_MIN_START_DATE`
+ * or 365 days for disabled sources) and the strictest metric `retentionDurationDays`.
+ * `PageConfigAwareDateRangeProvider` intersects those via `laterDate`.
  */
 export function buildConfiguratorPageTimeRangeOptions({
   dateRangeOptions,
@@ -40,15 +46,21 @@ export function buildConfiguratorPageTimeRangeOptions({
   const hasDisabledSourceMetric = displaySourceMetrics.some(
     (metricToCheck) => getAnalyticsMetricDisplayConfig(metricToCheck).exploreMode?.disabled,
   );
+  const strictestRetentionDays = getStrictestRetentionDurationDays(displaySourceMetrics);
 
   if (hasDisabledSourceMetric) {
+    const maxStartDateOffsetDays =
+      strictestRetentionDays === undefined
+        ? DISABLED_SOURCE_MAX_START_OFFSET_DAYS
+        : Math.min(DISABLED_SOURCE_MAX_START_OFFSET_DAYS, strictestRetentionDays);
     return {
       type: 'dateRange',
       supportedRanges,
       defaultRange,
       excludeEndDateInRange: false,
       maxEndDateOffset: 0,
-      maxStartDateOffsetDays: 365,
+      minStartDate: EXPLORE_MODE_MIN_START_DATE,
+      maxStartDateOffsetDays,
     };
   }
   return {
@@ -56,5 +68,8 @@ export function buildConfiguratorPageTimeRangeOptions({
     supportedRanges,
     defaultRange,
     minStartDate: EXPLORE_MODE_MIN_START_DATE,
+    ...(strictestRetentionDays !== undefined
+      ? { maxStartDateOffsetDays: strictestRetentionDays }
+      : {}),
   };
 }

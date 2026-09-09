@@ -5,7 +5,12 @@ import { PUBLISH_POLL_INTERVAL_MS } from '../constants/presetChatConstants';
 import type { PresetChatStateResponse, PresetStatus } from '../types';
 import { presetChatQueryKeys } from './queryKeys';
 
-const PUBLISH_TERMINAL_STATUSES = new Set(['PUBLISHING', 'FAILED_PUBLISH', 'APPROVED']);
+const PUBLISH_TERMINAL_STATUSES = new Set([
+  'PUBLISHING',
+  'FAILED_PUBLISH',
+  'FAILED_PIPELINE',
+  'APPROVED',
+]);
 
 // TODO: Remove parseStatus once BE adds `required` + `enum` to the OpenAPI schema — the generated types will be non-optional PresetStatus directly.
 const VALID_STATUSES: Set<string> = new Set([
@@ -14,7 +19,7 @@ const VALID_STATUSES: Set<string> = new Set([
   'PUBLISHING',
   'APPROVED',
   'FAILED_PUBLISH',
-  'RESET_TO_DEFAULTS',
+  'FAILED_PIPELINE',
   'INELIGIBLE',
 ]);
 
