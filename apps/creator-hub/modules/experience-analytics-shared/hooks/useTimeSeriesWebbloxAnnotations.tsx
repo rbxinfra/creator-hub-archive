@@ -294,6 +294,13 @@ const useTimeSeriesWebbloxAnnotations = ({
         }
         case AnnotationType.Announcement: {
           validAnnotation.Icon = InfoOutlinedIcon;
+          if (annotation.endUtc) {
+            validAnnotation.end = annotation.endUtc.getTime();
+            validAnnotation.rangeAnnotationConfig = {
+              curtainColor: ChartColor.Yellow,
+              curtainStayOnChart: true,
+            };
+          }
           const link = annotation.links && annotation.links.length > 0 ? annotation.links[0] : null;
           const translatedContent = translateHTML(
             annotation.translationKey,

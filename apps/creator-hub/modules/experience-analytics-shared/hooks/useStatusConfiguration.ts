@@ -146,27 +146,37 @@ const isValidAnnotationDimensionTarget = (target: string): target is TRAQIV2Dime
 };
 
 /**
- * Validates and parses a start time string.
+ * Validates and parses an annotation time string.
  * Supports both Unix timestamps (numeric strings) and ISO date strings.
  */
-const parseStartTime = (startTime: string | undefined): Date | null => {
-  if (startTime === undefined) {
+const parseAnnotationTime = (time: string | undefined): Date | null => {
+  if (time === undefined) {
     return null;
   }
 
   // Try parsing as a Unix timestamp (numeric string)
-  const numericValue = Number(startTime);
+  const numericValue = Number(time);
   if (!Number.isNaN(numericValue)) {
     return new Date(numericValue);
   }
 
   // Try parsing as an ISO date string
-  const parsedDate = new Date(startTime);
+  const parsedDate = new Date(time);
   if (!Number.isNaN(parsedDate.getTime())) {
     return parsedDate;
   }
 
   return null;
+};
+
+/**
+ * The generated analytics-query-gateway client will expose this field after
+ * the updated service contract is published. Read it safely at runtime so
+ * range annotations can ship without an unsafe assertion in the interim.
+ */
+const getUnixEndTime = (config: AnnotationConfiguration): string | undefined => {
+  const value: unknown = Reflect.get(config, 'unixEndTime');
+  return typeof value === 'string' ? value : undefined;
 };
 
 type AnnotationConfigurationResult = {
@@ -221,15 +231,21 @@ export const useAnnotationConfiguration = (universeId?: number): AnnotationConfi
 
       annotationConfigurations?.forEach((config) => {
         const { key, targets, unixStartTime, dimensions: dimensionTargets } = config;
+        const unixEndTime = getUnixEndTime(config);
 
         if (!isValidAnnotationKey(key)) {
           return;
         }
 
-        const parsedStartTime = parseStartTime(unixStartTime);
+        const parsedStartTime = parseAnnotationTime(unixStartTime);
         if (parsedStartTime === null) {
           return;
         }
+        const parsedEndTime = parseAnnotationTime(unixEndTime);
+        const validEndTime =
+          parsedEndTime && parsedEndTime.getTime() > parsedStartTime.getTime()
+            ? parsedEndTime
+            : undefined;
 
         const validMetricTargets = targets?.filter(isValidAnnotationMetricTarget) ?? [];
         const validDimensionTargets =
@@ -247,7 +263,9 @@ export const useAnnotationConfiguration = (universeId?: number): AnnotationConfi
           return;
         }
 
-        const annotationId = toAnnotationId(`${key}-${validTargets.join('-')}-${unixStartTime}`);
+        const annotationId = toAnnotationId(
+          `${key}-${validTargets.join('-')}-${unixStartTime}-${unixEndTime ?? ''}`,
+        );
 
         annotations.push({
           id: annotationId,
@@ -255,6 +273,7 @@ export const useAnnotationConfiguration = (universeId?: number): AnnotationConfi
           translationKey: annotationConfig[key].translationKey,
           links: annotationConfig[key].links,
           startUtc: parsedStartTime,
+          ...(validEndTime ? { endUtc: validEndTime } : {}),
         });
 
         targetsMap.set(annotationId, {

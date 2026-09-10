@@ -94,6 +94,7 @@ export const bannerConfig: Record<BannerKey, BannerConfigurationWithoutKeyAndCat
 
 // Annotations
 export enum AnnotationKey {
+  GenericDataIssue = 'GenericDataIssue',
   QPlays202512 = 'QPlays202512',
   AgeCheck20260107 = 'AgeCheck20260107',
   AgeCheck20260415 = 'AgeCheck20260415',
@@ -110,6 +111,13 @@ export const annotationConfig: Record<
     links: string[];
   }
 > = {
+  [AnnotationKey.GenericDataIssue]: {
+    translationKey: translationKey(
+      'Label.Annotation.GenericDataIssue',
+      TranslationNamespace.Analytics,
+    ),
+    links: [],
+  },
   [AnnotationKey.QPlays202512]: {
     translationKey: translationKey(
       'Label.Annotation.MetricChange.QPlays202512',

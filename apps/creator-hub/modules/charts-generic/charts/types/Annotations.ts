@@ -118,6 +118,8 @@ type AnnouncementAnnotationContent = {
   type: AnnotationType.Announcement;
   translationKey: TranslationKey;
   links: string[];
+  /** Present for configured range announcements; omitted for point-in-time announcements. */
+  endUtc?: Date;
 };
 
 type ExtendedServicesEnablementAnnotationContent = {
