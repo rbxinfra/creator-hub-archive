@@ -73,6 +73,7 @@ export type CreationsFeatureSettings = TSettings &
     showVideoServiceDashboard: boolean;
     isJourneysEnabled: boolean;
     canViewMonitoringNavigation: boolean;
+    isOwnershipTransferTarget: boolean;
     isUpdatedPublishingFlowEnabled: boolean;
   } & Pick<
     AnalyticsExperiencePermissions,
@@ -105,10 +106,14 @@ export const creationsFeatureManager = new NavigationFeatureManager<CreationsFea
   '/dashboard/creations/experiences/[id]',
 );
 
-const overviewFeature: Feature = {
+const overviewFeature: Feature<CreationsFeatureSettings> = {
   key: 'overview',
   nameKey: 'Heading.Overview',
   path: '/overview',
+  isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
+    (settings?.canConfigure ?? false) ||
+    (settings?.userCanViewAnalyticsForUniverse ?? false) ||
+    (settings?.isOwnershipTransferTarget ?? false),
 };
 
 // Settings

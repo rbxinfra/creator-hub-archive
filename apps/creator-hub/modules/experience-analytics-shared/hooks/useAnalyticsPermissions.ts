@@ -1,7 +1,9 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { StatusCodes } from '@rbx/core';
 import type { FeaturePermissionsResponse } from '@modules/clients/analytics';
 import { developerAnalyticsAggregationsClient } from '@modules/clients/analytics';
+import { getResponseFromError } from '@modules/clients/utils';
 
 const ANALYTICS_PERMISSIONS_QUERY_KEY = 'analytics-permissions';
 const INVALID_ANALYTICS_EXPERIENCE_PERMISSIONS_QUERY_SCOPE = 'invalid-experience';
@@ -62,10 +64,18 @@ export const useAnalyticsExperiencePermissions = (
       ANALYTICS_PERMISSIONS_QUERY_KEY,
       validUniverseId ?? INVALID_ANALYTICS_EXPERIENCE_PERMISSIONS_QUERY_SCOPE,
     ],
-    queryFn: (): Promise<FeaturePermissionsResponse> =>
-      developerAnalyticsAggregationsClient.getfeaturePermissionsGetFeaturePermission(
-        validUniverseId === undefined ? {} : { universeId: validUniverseId },
-      ),
+    queryFn: async (): Promise<Partial<FeaturePermissionsResponse>> => {
+      try {
+        return await developerAnalyticsAggregationsClient.getfeaturePermissionsGetFeaturePermission(
+          validUniverseId === undefined ? {} : { universeId: validUniverseId },
+        );
+      } catch (error) {
+        if (getResponseFromError(error)?.status === StatusCodes.FORBIDDEN) {
+          return defaultAnalyticsExperiencePermissions;
+        }
+        throw error;
+      }
+    },
     select: selectAnalyticsExperiencePermissions,
     enabled: validUniverseId !== undefined,
     staleTime: Infinity,

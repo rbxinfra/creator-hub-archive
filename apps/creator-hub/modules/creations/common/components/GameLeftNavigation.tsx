@@ -2,6 +2,7 @@ import type { FunctionComponent } from 'react';
 import React, { useMemo, useCallback } from 'react';
 import { useRouter } from 'next/router';
 import { useQuery } from '@tanstack/react-query';
+import { HoldState } from '@rbx/client-ownership-transfer-api/v1';
 import { useFlag } from '@rbx/flags';
 import { useLocalization, useTranslation, withTranslation } from '@rbx/intl';
 import { useLocalStorage } from '@rbx/react-utilities';
@@ -19,6 +20,7 @@ import { isLeaderboardConfigsEnabled as isLeaderboardConfigsEnabledFlag } from '
 import { presetChatEnabled as presetChatEnabledFlag } from '@generated/flags/presetChat';
 import { useAuthentication } from '@modules/authentication/providers';
 import coreContentClient from '@modules/clients/coreContent';
+import { TransferCreatorType, TransferResourceType } from '@modules/clients/ownershipTransferApi';
 import { useAnalyticsExperiencePermissions } from '@modules/experience-analytics-shared/hooks/useAnalyticsPermissions';
 import { usePinnedDashboardsQuery } from '@modules/experience-analytics/custom-dashboards/hooks/usePinnedDashboardsQuery';
 import useQuestionnaireV2Gate from '@modules/experience-questionnaire/hooks/useQuestionnaireV2Gate';
@@ -33,7 +35,9 @@ import Features from '@modules/navigation/leftNavigation/components/Features';
 import { useCreatorGameopsFlags } from '@modules/player-support/flags/useCreatorGameopsFlags';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
 import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
+import { useGetGroupInfo } from '@modules/react-query/groupMembers';
 import { useUniversePermissions } from '@modules/react-query/organizations';
+import { useGetLatestTransfer } from '@modules/react-query/ownershipTransfer/ownershipTransferQueries';
 import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import useSocialLinksBehavior from '@modules/social-links/hooks/useSocialLinksBehavior';
 import GameStatus from '../../game/components/GameStatus';
@@ -105,6 +109,19 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
     experienceHasNoInGameExperiment: _experienceHasNoInGameExperiment,
     ...analyticsUserPermissions
   } = useAnalyticsExperiencePermissions(gameDetails?.id ?? uninitializedUniverseId);
+  const shouldCheckTransferTarget =
+    canConfigure === false && !analyticsUserPermissions.userCanViewAnalyticsForUniverse;
+  const { data: latestTransfer } = useGetLatestTransfer(
+    TransferResourceType.Universe,
+    shouldCheckTransferTarget ? gameDetails?.id : undefined,
+  );
+  const isPendingTransferToGroup =
+    latestTransfer?.targetCreator.creatorType === TransferCreatorType.Group &&
+    (latestTransfer.holdState === HoldState.Pending ||
+      latestTransfer.holdState === HoldState.Accepted);
+  const { data: transferTargetGroup } = useGetGroupInfo(
+    isPendingTransferToGroup ? latestTransfer.targetCreator.creatorId.toString() : undefined,
+  );
   const { enablePlayerSupport } = useCreatorGameopsFlags('enablePlayerSupport', {
     universeId: gameDetails?.id ?? 0,
   });
@@ -194,6 +211,7 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
               analyticsUserPermissions.userCanViewAnalyticsForUniverse ||
               (isLimitedAnalyticsAdminMonitoringNavigationReady &&
                 isLimitedAnalyticsAdminMonitoringNavigationEnabled),
+            isOwnershipTransferTarget: transferTargetGroup?.ownerId === user?.id,
             showVideoServiceDashboard:
               showVideoServiceDashboardReady && showVideoServiceDashboardValue,
             isClientSessionsEnabled: isClientSessionsReady && isClientSessionsEnabledValue,
@@ -274,6 +292,7 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
     creationsCustomSettings,
     analyticsUserPermissions,
     isPendingAnalyticsExperiencePermissions,
+    transferTargetGroup,
     isAnalyticsAssistantChatReady,
     isAnalyticsAssistantChatEnabledValue,
     isCustomDashboardsReady,
