@@ -715,6 +715,10 @@ function validateChartTileMetric(
           )
         : undefined,
     aggregation: validateOptionalChartAggregation(record.aggregation, `${field}.aggregation`),
+    filters:
+      record.filters === undefined
+        ? undefined
+        : validateRequiredTileFilters(record.filters, `${field}.filters`),
   };
 }
 

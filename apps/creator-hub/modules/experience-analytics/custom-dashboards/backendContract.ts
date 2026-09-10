@@ -929,6 +929,7 @@ function toProtoChartTileMetric(metric: ChartTileMetric): ApiChartTileMetric {
   return {
     metric: toProtoMetricReference(metric.metric),
     seriesKey: metric.seriesKey,
+    ...(metric.filters ? { filters: toProtoFilters(metric.filters) } : {}),
     ...(metric.aggregation
       ? {
           aggregation: mapEnumOrThrow(metric.aggregation, AGGREGATION_TO_PROTO, 'aggregation'),
@@ -948,6 +949,9 @@ function fromProtoChartTileMetric(raw: unknown, field: string): ChartTileMetric 
   return {
     metric: fromProtoMetricReference(raw.metric, `${field}.metric`),
     seriesKey,
+    ...(raw.filters === undefined
+      ? {}
+      : { filters: fromProtoFilters(raw.filters, `${field}.filters`) }),
     ...(raw.aggregation !== undefined
       ? {
           aggregation: (() => {

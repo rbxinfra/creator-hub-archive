@@ -489,6 +489,10 @@ function buildTableMetricColumnInput(
   if (!metric) {
     return null;
   }
+  const columnFilters = [
+    ...buildTileQueryFilters(metricColumn.filters ?? []),
+    ...buildMetricVariantFilters(metricColumn.metric),
+  ];
   return {
     key: metricColumn.seriesKey || `${tile.tileId}-${index}`,
     metric:
@@ -496,9 +500,9 @@ function buildTableMetricColumnInput(
       getMetricForL7Smoothing(
         metric,
         tile.chartSpec.smoothing === 'weekly',
-        getMetricMappingOptions([...filters, ...buildMetricVariantFilters(metricColumn.metric)]),
+        getMetricMappingOptions([...filters, ...columnFilters]),
       ),
-    filter: buildMetricVariantFilters(metricColumn.metric),
+    filter: columnFilters,
   };
 }
 

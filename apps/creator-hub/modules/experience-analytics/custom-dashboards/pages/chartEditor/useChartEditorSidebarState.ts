@@ -1,7 +1,10 @@
 import { useCallback, useMemo, useState } from 'react';
 import { ChartType } from '@modules/charts-generic/charts/types/ChartTypes';
 import type { AnalyticsDateRangeBundle } from '@modules/charts-generic/context/AnalyticsQueryDateRangeBundleContext';
-import type { ChartResource as RAQIV2ChartResource } from '@modules/clients/analytics/analyticsRAQIShared';
+import type {
+  ChartResource as RAQIV2ChartResource,
+  TQueryFilter,
+} from '@modules/clients/analytics/analyticsRAQIShared';
 import type { TChartConfiguratorMetrics } from '@modules/experience-analytics-shared/chartConfigurator/chartConfiguratorMetricsConfig';
 import type { OverlayOption } from '@modules/experience-analytics-shared/components/chartConfigurator/ChartConfiguratorOverlaysControl';
 import type {
@@ -23,7 +26,8 @@ import { filterBarDimensionToQueryKey } from '@modules/experience-analytics-shar
 import getOverlayAvailability, {
   type OverlayAvailability,
 } from '@modules/experience-analytics-shared/utils/getOverlayAvailability';
-import type { CustomDashboardTile } from '../../types';
+import { buildTileQueryFilters } from '../../synthesis/tileSpecBuilders';
+import type { ChartTileMetric, CustomDashboardTile } from '../../types';
 import { tileChartTypeToExploreChartType } from '../../utils/chartTypeMapping';
 import {
   chartTileOverlaysToEditorState,
@@ -64,6 +68,13 @@ function toUIFilters(tile: CustomDashboardTile | null): UIFilters {
   });
 }
 
+function toTableAdditionalColumnFilters(
+  filters: ChartTileMetric['filters'],
+): readonly TQueryFilter[] | undefined {
+  const queryFilters = filters ? buildTileQueryFilters(filters) : undefined;
+  return queryFilters && queryFilters.length > 0 ? queryFilters : undefined;
+}
+
 function toTableAdditionalColumns(
   tile: CustomDashboardTile | null,
   allowedMetrics: readonly TChartConfiguratorMetrics[],
@@ -73,6 +84,7 @@ function toTableAdditionalColumns(
   }
   return tile.dataSpec.metrics.slice(1).flatMap((metricColumn, index) => {
     const metric = metricColumn.metric.metricKey;
+    const filters = toTableAdditionalColumnFilters(metricColumn.filters);
     if (!metric || !allowedMetrics.includes(metric)) {
       return [];
     }
@@ -81,6 +93,7 @@ function toTableAdditionalColumns(
         type: 'metric' as const,
         key: metricColumn.seriesKey || `tableMetric_${index}_${metric}`,
         metric,
+        ...(filters ? { filters } : {}),
       },
     ];
   });

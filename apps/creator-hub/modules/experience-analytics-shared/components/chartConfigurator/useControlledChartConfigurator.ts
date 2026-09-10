@@ -18,6 +18,7 @@ import { isValidArrayEnumValue, isValidEnumValue } from '@modules/miscellaneous/
 import type { ChartConfiguratorChartType } from '../../chartConfigurator/ChartConfiguratorChartTypes';
 import {
   getChartConfiguratorFilterOnlyDimensions,
+  getChartConfiguratorSourceFilterDimensionsByMetric,
   getSharedChartConfiguratorDimensions,
   toSelectableBreakdownDimension,
   toSelectableBreakdownDimensions,
@@ -497,6 +498,10 @@ export function useControlledChartConfiguratorFromDraft({
     : smoothingOption;
 
   const availableMetrics = useMemo(() => [...stableAllowedMetrics], [stableAllowedMetrics]);
+  const sourceFilterDimensionsByMetric = useMemo(
+    () => getChartConfiguratorSourceFilterDimensionsByMetric(availableMetrics),
+    [availableMetrics],
+  );
   const onCustomEventFiltersChange = useCallback(
     (filters: UIFilters) => {
       dispatch({
@@ -788,6 +793,7 @@ export function useControlledChartConfiguratorFromDraft({
             availableMetrics,
             constraintMetrics: displaySourceMetrics,
             sourceFilterResource: resource,
+            sourceFilterDimensionsByMetric,
           }
         : sourceSelection.isCustomEventsMode
           ? {
@@ -799,6 +805,7 @@ export function useControlledChartConfiguratorFromDraft({
               sourceFilter: sourceSelection.sourceFilter,
               customEventResource: resource,
               sourceFilterResource: resource,
+              sourceFilterDimensionsByMetric,
               filters: customEventFilters,
             }
           : {
@@ -810,6 +817,7 @@ export function useControlledChartConfiguratorFromDraft({
               sourceFilter: sourceSelection.sourceFilter,
               filteredMetrics: sourceSelection.filteredMetrics,
               sourceFilterResource: resource,
+              sourceFilterDimensionsByMetric,
             },
       chartControls: {
         chartType: selectedChartType,
@@ -861,6 +869,7 @@ export function useControlledChartConfiguratorFromDraft({
       selectedChartType,
       sidebarChartContext,
       smoothingOption,
+      sourceFilterDimensionsByMetric,
       sourceSelection.filteredMetrics,
       sourceSelection.isCustomEventsMode,
       sourceSelection.sourceFilter,

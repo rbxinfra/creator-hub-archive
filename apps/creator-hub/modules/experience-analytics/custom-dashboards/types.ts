@@ -195,6 +195,8 @@ export type ChartTileMetric = {
   readonly seriesKey: string;
   readonly displayName?: string;
   readonly aggregation?: ChartAggregation;
+  /** Per-column filters for table charts. */
+  readonly filters?: ReadonlyArray<TileFilter>;
 };
 
 export type ChartTileDataSpec = {

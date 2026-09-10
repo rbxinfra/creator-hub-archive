@@ -52,6 +52,7 @@ import {
 import {
   getChartConfiguratorDimensions,
   getChartConfiguratorFilterOnlyDimensions,
+  getChartConfiguratorSourceFilterDimensionsByMetric,
   getSharedChartConfiguratorDimensions,
   toSelectableBreakdownDimensions,
 } from '@modules/experience-analytics-shared/chartConfigurator/ChartConfiguratorDimensions';
@@ -2622,35 +2623,10 @@ const ExploreModeSidebarPage: FC = () => {
   // Aggregation control in ChartConfiguratorCustomEventControls; other metrics that
   // happen to support AggregationType still get it as a regular filter
   // dimension because they have no equivalent dedicated control.
-  const sourceFilterDimensionsByMetric = useMemo<SourceFilterDimensionsByMetric>(() => {
-    const chartConfiguratorDimensions = getChartConfiguratorDimensions();
-
-    return allowedMetrics.reduce((acc, allowedMetric) => {
-      const metricDimensions = chartConfiguratorDimensions[allowedMetric] || [];
-      const filterDimensions = [
-        ...new Set(
-          metricDimensions
-            .filter((dim) => {
-              if (dim === RAQIV2Dimension.CustomEventName) {
-                return false;
-              }
-              if (
-                dim === RAQIV2UIPseudoDimension.AggregationType &&
-                allowedMetric === RAQIV2UIMetric.CustomEventsV2
-              ) {
-                return false;
-              }
-              return true;
-            })
-            .flatMap((dimension) => getFilterBarDimensionForRAQIV2Dimension(dimension) ?? []),
-        ),
-      ];
-      if (filterDimensions.length > 0) {
-        acc[allowedMetric] = filterDimensions;
-      }
-      return acc;
-    }, {} as SourceFilterDimensionsByMetric);
-  }, [allowedMetrics]);
+  const sourceFilterDimensionsByMetric = useMemo<SourceFilterDimensionsByMetric>(
+    () => getChartConfiguratorSourceFilterDimensionsByMetric(allowedMetrics),
+    [allowedMetrics],
+  );
 
   const resource = useUniverseResource();
   const surfaceAnnotationOptions = useMemo(() => getExploreSurfaceAnnotationOptions(), []);

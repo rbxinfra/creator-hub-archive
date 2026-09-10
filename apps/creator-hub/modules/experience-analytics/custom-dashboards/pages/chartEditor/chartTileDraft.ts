@@ -562,6 +562,7 @@ export function buildChartTileFromEditor({
             {
               metric: { metricKey: column.metric },
               seriesKey: column.key,
+              ...(column.filters ? { filters: [...column.filters] } : {}),
             },
           ];
         })

@@ -2,11 +2,16 @@ import type { TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
 import {
   RAQIV2Dimension,
   RAQIV2UIPseudoDimension,
+  RAQIV2UIMetric,
   RAQIV2MetricToSupportedDimensions as RAQIV2MetricToSupportedDimensionsFromCodegenConfig,
   RAQIV2DimensionDisplayConfig,
 } from '@rbx/creator-hub-analytics-config';
 import { ChartType } from '@modules/charts-generic/charts/types/ChartTypes';
 import { isValidArrayEnumValue } from '@modules/miscellaneous/utils/enumUtils';
+import {
+  getFilterBarDimensionForRAQIV2Dimension,
+  type TRAQISupportedFilterBarDimensions,
+} from '../constants/FilterDimensionConfig';
 import type { ChartConfiguratorChartType } from './ChartConfiguratorChartTypes';
 import type { TChartConfiguratorMetrics } from './chartConfiguratorMetricsConfig';
 
@@ -101,6 +106,45 @@ const getChartConfiguratorDimensions = (): Record<
 > => ({
   ...RAQIV2MetricToSupportedDimensions,
 });
+
+export type ChartConfiguratorSourceFilterDimensionsByMetric = Partial<
+  Record<TChartConfiguratorMetrics, readonly TRAQISupportedFilterBarDimensions[]>
+>;
+
+/**
+ * Returns the filter dimensions available to each operations-mode source card.
+ * Source cards provide their own metric context, so dynamic dimensions remain
+ * available and resolve options against the correct source metric.
+ */
+export const getChartConfiguratorSourceFilterDimensionsByMetric = (
+  metrics: readonly TChartConfiguratorMetrics[],
+): ChartConfiguratorSourceFilterDimensionsByMetric => {
+  const chartConfiguratorDimensions = getChartConfiguratorDimensions();
+  const result: ChartConfiguratorSourceFilterDimensionsByMetric = {};
+
+  metrics.forEach((metric) => {
+    const dimensions = [
+      ...new Set(
+        (chartConfiguratorDimensions[metric] ?? [])
+          .filter((dimension) => {
+            if (dimension === RAQIV2Dimension.CustomEventName) {
+              return false;
+            }
+            return !(
+              dimension === RAQIV2UIPseudoDimension.AggregationType &&
+              metric === RAQIV2UIMetric.CustomEventsV2
+            );
+          })
+          .flatMap((dimension) => getFilterBarDimensionForRAQIV2Dimension(dimension) ?? []),
+      ),
+    ];
+    if (dimensions.length > 0) {
+      result[metric] = dimensions;
+    }
+  });
+
+  return result;
+};
 
 const getSharedChartConfiguratorDimensions = (
   metrics: readonly TChartConfiguratorMetrics[],
