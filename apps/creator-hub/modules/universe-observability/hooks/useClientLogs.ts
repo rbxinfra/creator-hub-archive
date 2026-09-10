@@ -4,6 +4,7 @@ import { gameObservabilityApi } from '../clients/gameObservabilityApi';
 import { ClientSessionLogSchema } from '../types/ClientSession';
 import type { LogFilter } from '../types/Filters';
 import { clientLogFilterToQuery } from '../utils/logFilters';
+import useClientSessionMetadata from './useClientSessionMetadata';
 
 const DEFAULT_PAGE_SIZE = 50;
 const DEFAULT_ORDER_BY = 'message_timestamp desc';
@@ -18,19 +19,30 @@ export type UseClientLogsParams = {
   readonly filter?: LogFilter;
 };
 
+// The job and place a session ran on come from session metadata rather than the caller, but they
+// still belong in the key so each scope caches its own pages.
+type ClientLogsQueryScope = {
+  readonly jobId?: string;
+  readonly placeId?: number;
+};
+
 export const getClientLogsQueryKey = ({
   universeId,
   sessionId,
+  jobId,
+  placeId,
   pageSize = DEFAULT_PAGE_SIZE,
   orderBy = DEFAULT_ORDER_BY,
   filter,
-}: UseClientLogsParams) =>
+}: UseClientLogsParams & ClientLogsQueryScope) =>
   [
     'universe-observability',
     'client-logs',
     {
       universeId,
       sessionId,
+      jobId,
+      placeId,
       pageSize,
       orderBy,
       filter: clientLogFilterToQuery(filter),
@@ -45,11 +57,35 @@ const useClientLogs = ({
   filter,
 }: UseClientLogsParams) => {
   const filterString = useMemo(() => clientLogFilterToQuery(filter), [filter]);
+  const {
+    data: sessionMetadata,
+    error: sessionMetadataError,
+    isError: isMetadataError,
+    isSuccess: isMetadataSuccess,
+  } = useClientSessionMetadata({ universeId, sessionId });
+  // Logs are much cheaper to fetch when the request names the job and place the session ran on, so
+  // hold the first request until metadata settles.
+  const jobId = sessionMetadata?.jobId;
+  const placeId =
+    sessionMetadata?.placeId === undefined ? undefined : Number(sessionMetadata.placeId);
+  const hasSessionIdentity =
+    universeId != null && universeId > 0 && sessionId != null && sessionId.length > 0;
 
   return useInfiniteQuery({
-    queryKey: getClientLogsQueryKey({ universeId, sessionId, pageSize, orderBy, filter }),
+    queryKey: getClientLogsQueryKey({
+      universeId,
+      sessionId,
+      jobId,
+      placeId,
+      pageSize,
+      orderBy,
+      filter,
+    }),
     queryFn: async ({ pageParam: pageToken, signal }) => {
-      if (!universeId || !sessionId) {
+      if (isMetadataError) {
+        throw sessionMetadataError;
+      }
+      if (!universeId || !sessionId || !jobId || placeId === undefined) {
         return { logs: [], nextPageToken: undefined };
       }
 
@@ -57,6 +93,8 @@ const useClientLogs = ({
         {
           universeId,
           sessionId,
+          jobId,
+          placeId,
           maxPageSize: pageSize,
           pageToken: pageToken || undefined,
           orderBy,
@@ -83,8 +121,8 @@ const useClientLogs = ({
     },
     initialPageParam: '',
     getNextPageParam: (lastPage) => lastPage.nextPageToken,
-    enabled: universeId != null && universeId > 0 && sessionId != null && sessionId.length > 0,
-    retry: DEFAULT_RETRIES,
+    enabled: hasSessionIdentity && (isMetadataSuccess || isMetadataError),
+    retry: isMetadataError ? false : DEFAULT_RETRIES,
     staleTime: DEFAULT_STALE_TIME_MS,
   });
 };

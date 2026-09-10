@@ -19,7 +19,7 @@ import { ITEM_PICKER_PAGE_SIZE, MAX_SHOWCASE_ITEMS } from '../constants';
 import useResolveShowcaseItems from '../queries/useResolveShowcaseItems';
 import useShowcaseEligibleItems from '../queries/useShowcaseEligibleItems';
 import type { ShowcaseItem, ShowcaseItemRejectionReason } from '../types';
-import { parseAssetIdInput } from '../utils/showcaseValidation';
+import { getRemainingItemSlots, parseAssetIdInput } from '../utils/showcaseValidation';
 
 type ShowcaseItemPickerDialogProps = {
   isOpen: boolean;
@@ -90,13 +90,14 @@ const ShowcaseItemPickerDialog = ({
         onSuccess: (resolved) => {
           const accepted = resolved.flatMap((entry) => (entry.ok ? [entry.item] : []));
           const reasons = resolved.flatMap((entry) => (entry.ok ? [] : [entry.reason]));
-          setSelected((current) => [...current, ...accepted].slice(0, MAX_SHOWCASE_ITEMS));
+          const slots = getRemainingItemSlots(existingItems);
+          setSelected((current) => [...current, ...accepted].slice(0, slots));
           setRejections(reasons);
           setIdInput('');
         },
       },
     );
-  }, [existingIds, idInput, resolveItems, selected]);
+  }, [existingIds, existingItems, idInput, resolveItems, selected]);
 
   const handleClose = useCallback(() => {
     setSelected([]);

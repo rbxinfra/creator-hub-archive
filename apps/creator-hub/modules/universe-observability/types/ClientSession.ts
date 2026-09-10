@@ -12,6 +12,8 @@ export const ClientSessionSchema = z.object({
   os: z.enum(OperatingSystem),
   // RAM capacity is not reported by every client.
   clientDeviceRamMegabytes: z.preprocess((val) => val ?? null, z.number().nonnegative().nullable()),
+  // Identifies the game server the session connected to.
+  jobId: z.string(),
   placeId: z.string(),
   placeName: z.string().default(''),
   placeVersion: z.int().nonnegative(),
