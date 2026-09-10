@@ -1,7 +1,8 @@
+import { useEffect } from 'react';
 import { useRouter } from 'next/router';
 import { useTranslation } from '@rbx/intl';
-import EmptyState from '@modules/miscellaneous/components/EmptyState/EmptyState';
 import FailureView from '@modules/miscellaneous/components/FailureView/FailureView';
+import { dashboard } from '@modules/miscellaneous/urls/creatorHub';
 import { ProgressCircleLoader } from '@modules/monetization-shared/loaders';
 import { useExternallyIneligibleShopItems } from '../../hooks/useExternallyIneligibleShopItems';
 import ExternalEligibilityReportTable from '../components/ExternalEligibilityReportTable';
@@ -13,8 +14,17 @@ type Props = {
 function ExternalEligibilityReportTableContainer({ universeId }: Props) {
   const router = useRouter();
   const { translate } = useTranslation();
-  const { items, isLoading, isAllItemsLoaded, isError } =
+  const { shopId, items, isLoading, isAllItemsLoaded, isError } =
     useExternallyIneligibleShopItems(universeId);
+  const shouldRedirectToShop =
+    !isLoading && !isError && (shopId === undefined || items.length === 0);
+  const shopUrl = dashboard.getPersonalizedShopsUrl(universeId);
+
+  useEffect(() => {
+    if (shouldRedirectToShop && router.asPath !== shopUrl) {
+      void router.replace(shopUrl);
+    }
+  }, [router, shopUrl, shouldRedirectToShop]);
 
   if (isLoading) {
     return <ProgressCircleLoader />;
@@ -31,18 +41,17 @@ function ExternalEligibilityReportTableContainer({ universeId }: Props) {
     );
   }
 
-  if (items.length === 0) {
-    return (
-      <EmptyState
-        title={translate('Heading.ExternalEligibilityReport')}
-        description={translate('Label.NoIneligibleItemsFound')}
-        size='small'
-        illustration='chart'
-      />
-    );
+  if (shopId === undefined || items.length === 0) {
+    return <ProgressCircleLoader />;
   }
 
-  return <ExternalEligibilityReportTable items={items} isAllItemsLoaded={isAllItemsLoaded} />;
+  return (
+    <ExternalEligibilityReportTable
+      shopId={shopId}
+      items={items}
+      isAllItemsLoaded={isAllItemsLoaded}
+    />
+  );
 }
 
 export default ExternalEligibilityReportTableContainer;

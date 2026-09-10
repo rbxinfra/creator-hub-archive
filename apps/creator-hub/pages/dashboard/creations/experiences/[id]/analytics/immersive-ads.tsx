@@ -1,6 +1,5 @@
 import type { NextLayoutPage } from 'next';
 import { analyticsImmersiveAdsNavigationItem } from '@modules/charts-generic/constants/analyticsNavigationItems';
-import { OnboardingTipsProvider } from '@modules/experience-analytics-shared/context/OnboardingTipsProvider';
 import UrlRedirectProvider from '@modules/experience-analytics-shared/context/UrlRedirectProvider';
 import getAnalyticsPageLayout from '@modules/experience-analytics-shared/pages/getUniverseAnalyticsPageLayout';
 import ImmersiveAdsPageContentV2 from '@modules/immersive-ads/pages/ImmersiveAdsPageContentV2';
@@ -8,9 +7,7 @@ import ImmersiveAdsPageContentV2 from '@modules/immersive-ads/pages/ImmersiveAds
 const ImmersiveAdsAnalyticsPage: NextLayoutPage = () => {
   return (
     <UrlRedirectProvider>
-      <OnboardingTipsProvider>
-        <ImmersiveAdsPageContentV2 />
-      </OnboardingTipsProvider>
+      <ImmersiveAdsPageContentV2 />
     </UrlRedirectProvider>
   );
 };

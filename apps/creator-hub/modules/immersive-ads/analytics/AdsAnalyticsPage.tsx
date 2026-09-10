@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
 import { withTranslation } from '@rbx/intl';
-import { OnboardingTipsProvider } from '@modules/experience-analytics-shared/context/OnboardingTipsProvider';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import AnalyticsDataBanner from './components/AnalyticsDataBanner';
 import AnalyticsPageContentV2 from './components/AnalyticsPageContentV2';
@@ -20,6 +19,7 @@ const AdsAnalyticsPage = () => {
     if (router.isReady) {
       const { adType } = router.query;
       if (isAnalyticsViewType(adType)) {
+        // oxlint-disable-next-line react/react-compiler -- pre-existing synchronization of local tab state after router hydration
         setAnalyticsViewType(adType);
       }
     }
@@ -40,13 +40,13 @@ const AdsAnalyticsPage = () => {
   };
 
   return (
-    <OnboardingTipsProvider>
+    <>
       <AnalyticsDataBanner />
       <AnalyticsPageContentV2
         analyticsViewType={analyticsViewType}
         setAnalyticsViewType={handleAnalyticsViewTypeChange}
       />
-    </OnboardingTipsProvider>
+    </>
   );
 };
 

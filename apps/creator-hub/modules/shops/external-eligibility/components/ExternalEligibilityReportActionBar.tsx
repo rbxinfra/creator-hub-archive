@@ -8,12 +8,16 @@ type Props = {
   searchQuery: string;
   onSearchChange: (value: string) => void;
   isSearchDisabled: boolean;
+  onMarkAsFixed: () => void;
+  isMarkAsFixedDisabled: boolean;
 };
 
 function ExternalEligibilityReportActionBar({
   searchQuery,
   onSearchChange,
   isSearchDisabled,
+  onMarkAsFixed,
+  isMarkAsFixedDisabled,
 }: Props) {
   const { translate } = useTranslation();
   const { numSelected } = useSelectionStats<string, ShopItem>();
@@ -40,7 +44,8 @@ function ExternalEligibilityReportActionBar({
         className='self-start'
         variant='Emphasis'
         size='Medium'
-        isDisabled={numSelected === 0}>
+        isDisabled={isMarkAsFixedDisabled || numSelected === 0}
+        onClick={onMarkAsFixed}>
         {translate('Action.MarkAsFixed')}
       </Button>
     </div>

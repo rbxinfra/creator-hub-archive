@@ -21,6 +21,7 @@ import { analyticsImmersiveAdsNavigationItem } from '@modules/charts-generic/con
 import type { GetEstimatedAdsEarningsResponse } from '@modules/clients/developerAdsStats';
 import developerAdsStatsClient, { ModerationStatus } from '@modules/clients/developerAdsStats';
 import { getErrorStatus } from '@modules/clients/utils/errorHelpers';
+import { OnboardingTipsProvider } from '@modules/experience-analytics-shared/context/OnboardingTipsProvider';
 import { useAnalyticsExperiencePermissions } from '@modules/experience-analytics-shared/hooks/useAnalyticsPermissions';
 import { useUniverseResource } from '@modules/experience-analytics-shared/hooks/useChartResourceProvider';
 import { ExperienceAnalyticsTabbedPageLayout } from '@modules/experience-analytics-shared/layout/NonConfigurationBasedExperienceAnalyticsTabbedPageLayout';
@@ -612,11 +613,13 @@ const ImmersiveAdsPage = () => {
   const { id: universeId } = useUniverseResource();
 
   return (
-    <EligibilityProvider universeId={universeId}>
-      <UniverseAdsSettingsProvider universeId={universeId}>
-        <ImmersiveAdsPageContent />
-      </UniverseAdsSettingsProvider>
-    </EligibilityProvider>
+    <OnboardingTipsProvider>
+      <EligibilityProvider universeId={universeId}>
+        <UniverseAdsSettingsProvider universeId={universeId}>
+          <ImmersiveAdsPageContent />
+        </UniverseAdsSettingsProvider>
+      </EligibilityProvider>
+    </OnboardingTipsProvider>
   );
 };
 

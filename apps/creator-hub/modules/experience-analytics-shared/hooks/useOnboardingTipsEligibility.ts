@@ -1,15 +1,17 @@
 import { useCallback, useMemo, useState } from 'react';
 import { modelHistoryClient } from '@modules/clients/analytics';
-import { OnboardingFeatureKey } from '../constants/onboardingTipsConfigs';
+import { featureKeyToStepKeyOrder, OnboardingFeatureKey } from '../constants/onboardingTipsConfigs';
 import singleToMappedRequest from './singleToMappedRequest';
 import useMappedApiRequest from './useMappedApiRequest';
 
-const featureToEligibilityDefaultMap = Object.values(OnboardingFeatureKey).reduce((maps, value) => {
+const featureKeys = Object.values(OnboardingFeatureKey).filter(
+  (featureKey) => featureKeyToStepKeyOrder[featureKey] !== undefined,
+);
+
+const featureToEligibilityDefaultMap = featureKeys.reduce((maps, value) => {
   maps.set(value, false);
   return maps;
 }, new Map<OnboardingFeatureKey, boolean>());
-
-const featureKeys: OnboardingFeatureKey[] = Object.values(OnboardingFeatureKey);
 
 const useOnboardingTipsEligibility = () => {
   const [eligibilityOverrides, setEligibilityOverrides] = useState<

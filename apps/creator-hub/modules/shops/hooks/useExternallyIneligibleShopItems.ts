@@ -5,6 +5,7 @@ import { isListedButExternallyIneligible, type ShopItem } from '../types';
 import { usePersonalizedShop } from './usePersonalizedShop';
 
 type UseExternallyIneligibleShopItemsReturn = {
+  shopId: number | undefined;
   /** Listed items that cannot surface out of experience. */
   items: ShopItem[];
   /** True when at least one item needs an external eligibility fix. Gates the report surfaces. */
@@ -51,6 +52,7 @@ export function useExternallyIneligibleShopItems(
   const isCatalogFullyLoaded = isFlagReady && (isMocked || (!isLoadingShop && isAllItemsLoaded));
 
   return {
+    shopId: shop?.shopId,
     items: reportItems,
     hasIneligibleItems: reportItems.length > 0,
     isLoading: !isFlagReady || (!isMocked && (isLoadingShop || !hasLoadedInitialReportItems)),

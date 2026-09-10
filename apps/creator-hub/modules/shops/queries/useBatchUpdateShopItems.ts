@@ -1,5 +1,5 @@
 import { useMutation, type UseMutationOptions } from '@tanstack/react-query';
-import type { BatchUpdateShopItemsResponse } from '@rbx/client-shops-api/v1';
+import type { BatchUpdateShopItemsResponse, UpdateReason } from '@rbx/client-shops-api/v1';
 import shopsApiClient from '@modules/clients/shops';
 import { getResponseFromError } from '@modules/clients/utils';
 import { applyOptimisticShopItemEdits } from '../item-catalog/utils/applyOptimisticShopItemEdits';
@@ -9,7 +9,10 @@ import {
 } from '../item-catalog/utils/transformBatchUpdateShopItemsRequest';
 import { DEFAULT_RETRIES, shopsKeys } from './constants';
 
-type MutationVariables = { shopId: number } & PendingShopItemEdits;
+type MutationVariables = {
+  shopId: number;
+  reason?: UpdateReason;
+} & PendingShopItemEdits;
 
 type Options = Omit<
   UseMutationOptions<BatchUpdateShopItemsResponse, Error, MutationVariables>,
@@ -34,8 +37,11 @@ function shouldRetryBatchUpdate(failureCount: number, error: Error): boolean {
  */
 export function useBatchUpdateShopItems({ onSuccess, onError, ...options }: Options = {}) {
   return useMutation({
-    mutationFn: ({ shopId, ...edits }: MutationVariables) =>
-      shopsApiClient.batchUpdateShopItems(shopId, transformBatchUpdateShopItemsRequest(edits)),
+    mutationFn: ({ shopId, reason, ...edits }: MutationVariables) =>
+      shopsApiClient.batchUpdateShopItems(shopId, {
+        ...transformBatchUpdateShopItemsRequest(edits),
+        ...(reason === undefined ? {} : { reason }),
+      }),
     // Retry up to the default limit, but skip retries for 4xx errors
     retry: shouldRetryBatchUpdate,
     onSuccess: (data, variables, onMutateResult, context) => {

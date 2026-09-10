@@ -1,7 +1,8 @@
-import { memo, useMemo } from 'react';
+import { memo, useCallback, useMemo } from 'react';
 import { withTranslation } from '@rbx/intl';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { MAX_DISPLAYED_COUNT } from '@modules/monetization-shared/display-count';
+import { openRequestErrorDialog } from '@modules/monetization-shared/error-dialogs';
 import {
   TableSelectionProvider,
   useTableSelectionStoreInstance,
@@ -15,13 +16,16 @@ import TableFilterEmptyState from '@modules/monetization-shared/table-v1/TableFi
 import { useCurrentPage } from '@modules/monetization-shared/table-v1/useCurrentPage';
 import { useTablePagination } from '@modules/monetization-shared/table-v1/useTablePagination';
 import { useTokenizedSearch } from '@modules/monetization-shared/useTokenizedSearch';
+import { useBatchUpdateShopItems } from '../../queries/useBatchUpdateShopItems';
 import { getShopItemKey, type ShopItem } from '../../types';
+import { openMarkAsFixedDialog } from '../dialogs/MarkAsFixedDialog';
 import { sortExternalEligibilityReportItems } from '../utils/sortExternalEligibilityReportItems';
 import ExternalEligibilityReportActionBar from './ExternalEligibilityReportActionBar';
 import ExternalEligibilityReportTableBase from './ExternalEligibilityReportTableBase';
 import ExternalEligibilityReportTableRow from './ExternalEligibilityReportTableRow';
 
 type Props = {
+  shopId: number;
   items: ShopItem[];
   isAllItemsLoaded: boolean;
   selectionLimit?: number;
@@ -39,6 +43,7 @@ function ExternalEligibilityReportTableControls(
 }
 
 function ExternalEligibilityReportTable({
+  shopId,
   items,
   isAllItemsLoaded,
   selectionLimit = DEFAULT_SELECTION_LIMIT,
@@ -57,6 +62,9 @@ function ExternalEligibilityReportTable({
     resetKey: searchQuery,
   });
   const { currentPage: visibleItems } = useCurrentPage(sortedItems, { page, rowsPerPage });
+  const { mutate: markAsFixed, isPending: isMarkingAsFixed } = useBatchUpdateShopItems({
+    onError: openRequestErrorDialog,
+  });
   const selectionStore = useTableSelectionStoreInstance(
     { identifier: getShopItemKey },
     {
@@ -64,10 +72,35 @@ function ExternalEligibilityReportTable({
       items: searchedItems,
       mode: searchedItems.length <= selectionLimit ? 'all' : 'page',
       limit: selectionLimit,
+      disabled: isMarkingAsFixed,
     },
   );
   const showNoMatchingItemsEmptyState =
     items.length > 0 && searchedItems.length === 0 && searchQuery.trim().length > 0;
+
+  const handleMarkAsFixed = useCallback(() => {
+    const selectedItems = selectionStore.getSelectedViewableItems();
+    if (selectedItems.length === 0) {
+      return;
+    }
+    openMarkAsFixedDialog({
+      items: selectedItems,
+      onConfirm: () => {
+        markAsFixed(
+          {
+            shopId,
+            reason: 'ConfirmFix',
+            pendingEdits: new Map(
+              selectedItems.map((item) => [getShopItemKey(item), { isVisibleInShop: true }]),
+            ),
+            pendingCategoryRenames: new Map<string, string>(),
+            pendingNewCategories: new Map<string, ShopItem['category']>(),
+          },
+          { onSuccess: selectionStore.reset },
+        );
+      },
+    });
+  }, [markAsFixed, selectionStore, shopId]);
 
   const rows = useMemo(
     () =>
@@ -83,10 +116,12 @@ function ExternalEligibilityReportTable({
         <ExternalEligibilityReportActionBar
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
-          isSearchDisabled={!isAllItemsLoaded}
+          isSearchDisabled={!isAllItemsLoaded || isMarkingAsFixed}
+          onMarkAsFixed={handleMarkAsFixed}
+          isMarkAsFixedDisabled={isMarkingAsFixed}
         />
         <ExternalEligibilityReportTableBase
-          disableSort={!isAllItemsLoaded}
+          disableSort={!isAllItemsLoaded || isMarkingAsFixed}
           sortColumn={sortColumn}
           sortOrder={sortOrder}
           onSort={onSort}>
