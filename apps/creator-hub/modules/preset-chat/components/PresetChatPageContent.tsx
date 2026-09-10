@@ -73,11 +73,25 @@ const PresetChatPageContent: FunctionComponent = () => {
   const isPublishRateLimited =
     publishError instanceof PresetChatApiError && publishError.status === 429;
 
+  const getSaveCategories = useCallback(() => {
+    return categoryManager.categories.map((category) => ({
+      name: category.name.trim(),
+      state: category.state,
+      presets: category.presets
+        .map((preset) => ({
+          content: preset.text.replaceAll(/[^a-zA-Z\s'-]/g, '').trim(),
+          state: preset.state,
+        }))
+        .filter((preset) => preset.content.length > 0),
+    }));
+  }, [categoryManager.categories]);
+
   const handlePublish = useCallback(() => {
     setIsPublishSuccessDismissed(false);
     setIsPublishErrorDismissed(false);
-    publish();
-  }, [publish]);
+    setIsSaveErrorDismissed(false);
+    saveDraft(getSaveCategories(), { onSuccess: () => publish() });
+  }, [publish, saveDraft, getSaveCategories]);
 
   const handleDismissPublishSuccess = useCallback(() => {
     setIsPublishSuccessDismissed(true);
@@ -90,18 +104,8 @@ const PresetChatPageContent: FunctionComponent = () => {
   const handleSave = useCallback(() => {
     setShowSaveSnackbar(false);
     setIsSaveErrorDismissed(false);
-    const categories = categoryManager.categories.map((category) => ({
-      name: category.name.trim(),
-      state: category.state,
-      presets: category.presets
-        .map((preset) => ({
-          content: preset.text.replaceAll(/[^a-zA-Z\s'-]/g, '').trim(),
-          state: preset.state,
-        }))
-        .filter((preset) => preset.content.length > 0),
-    }));
-    saveDraft(categories, { onSuccess: () => setShowSaveSnackbar(true) });
-  }, [categoryManager.categories, saveDraft]);
+    saveDraft(getSaveCategories(), { onSuccess: () => setShowSaveSnackbar(true) });
+  }, [getSaveCategories, saveDraft]);
 
   const handleDismissSaveError = useCallback(() => {
     setIsSaveErrorDismissed(true);
@@ -109,9 +113,10 @@ const PresetChatPageContent: FunctionComponent = () => {
 
   // TODO: Add confirmation dialog before reverting — this will immediately replace the most recent creator draft with the Roblox defaults
   const handleRevert = useCallback(() => {
-    revert();
+    setIsSaveErrorDismissed(false);
+    saveDraft(getSaveCategories(), { onSuccess: () => revert() });
     setMoreMenuOpen(false);
-  }, [revert]);
+  }, [revert, saveDraft, getSaveCategories]);
 
   const handleSelectTab = useCallback((value: ChatTabOptions) => {
     setCurrentTab(value);
@@ -216,6 +221,7 @@ const PresetChatPageContent: FunctionComponent = () => {
                   isDisabled={
                     presetChatState?.overallStatus === 'PUBLISHING' ||
                     isPublishPending ||
+                    isSavePending ||
                     isRevertPending
                   }>
                   {tPendingTranslation(
