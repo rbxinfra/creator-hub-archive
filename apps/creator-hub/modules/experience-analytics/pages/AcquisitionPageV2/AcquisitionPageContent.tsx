@@ -8,7 +8,10 @@ import {
 import { useFlag } from '@rbx/flags';
 import { withTranslation } from '@rbx/intl';
 import { acquisitionMigrationMetricsEnabled as acquisitionMigrationMetricsEnabledFlag } from '@generated/flags/creatorAnalytics';
-import { isHomeAcquisitionSignalsEnabled as isHomeAcquisitionSignalsEnabledFlag } from '@generated/flags/gameDiscoveryServing';
+import {
+  isAcquisitionThumbnailUpsellEnabled as isAcquisitionThumbnailUpsellEnabledFlag,
+  isHomeAcquisitionSignalsEnabled as isHomeAcquisitionSignalsEnabledFlag,
+} from '@generated/flags/gameDiscoveryServing';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { analyticsUserAcquisitionNavigationItem } from '@modules/charts-generic/constants/analyticsNavigationItems';
 import type { AnalyticsDocLink } from '@modules/charts-generic/types/AnalyticsDocLink';
@@ -67,7 +70,10 @@ import {
 import { RAQIV2SpecialLayoutType } from '@modules/experience-analytics-shared/types/RAQIV2SpecialLayoutConfig';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { creatorHub } from '@modules/miscellaneous/urls';
-import { arbitraryComponentConfigSimilarExperiencesCards } from './acquisitionPageComponentConfigs';
+import {
+  arbitraryComponentConfigSimilarExperiencesCards,
+  arbitraryComponentConfigThumbnailUpsell,
+} from './acquisitionPageComponentConfigs';
 import AcquisitionPageVideoBanner from './AcquisitionPageVideoBanner';
 
 const userAcquisitionDocLink: AnalyticsDocLink = '/docs/production/analytics/acquisition';
@@ -241,6 +247,7 @@ const orderedAcquisitionTabKeys = [
 export const getTabbedPageConfig = (
   overallPageConfig: CreatorAnalyticsUntabbedPageConfig,
   isHomeAcquisitionSignalsEnabled: boolean,
+  thumbnailUpsellEnabled = false,
 ): CreatorAnalyticsFixedTabPageConfig<AcquisitionTabKey> => {
   const homeRecommendationsSummaryCards: RAQIV2UIComponent = {
     type: RAQIV2SpecialLayoutType.TwoPerRowLayout,
@@ -370,6 +377,15 @@ export const getTabbedPageConfig = (
         granularity: { fixed: RAQIV2MetricGranularity.OneDay },
         timeRangeOptions: homeRecommendationsTimeRangeOptions,
         surfaceAnnotationOptions: homeRecommendationsSurfaceAnnotationOptions,
+        preControlCharts: thumbnailUpsellEnabled
+          ? [
+              {
+                type: RAQIV2SpecialLayoutType.FullWidthLayout,
+                items: [arbitraryComponentConfigThumbnailUpsell],
+                stylingOverride: { style: { paddingTop: 0 } },
+              },
+            ]
+          : undefined,
         body: homeRecommendationsBody,
       },
     },
@@ -387,6 +403,8 @@ const AcquisitionPageContent: FC = () => {
   } = useFlag(acquisitionMigrationMetricsEnabledFlag);
   const acquisitionMigrationMetricsEnabled =
     acquisitionMigrationMetricsReady && acquisitionMigrationMetricsEnabledValue;
+  const thumbnailUpsellFlag = useFlag(isAcquisitionThumbnailUpsellEnabledFlag, { universeId });
+  const thumbnailUpsellEnabled = thumbnailUpsellFlag.ready && thumbnailUpsellFlag.value;
   const pageConfig = useMemo(() => {
     if (acquisitionMigrationMetricsEnabled) {
       return getTabbedPageConfig(
@@ -394,6 +412,7 @@ const AcquisitionPageContent: FC = () => {
           ...getAcquisitionMigrationPageConfig(),
         },
         isHomeAcquisitionSignalsEnabled,
+        thumbnailUpsellEnabled,
       );
     }
     return getTabbedPageConfig(
@@ -401,8 +420,9 @@ const AcquisitionPageContent: FC = () => {
         ...getAcquisitionPageConfig(isHomeAcquisitionSignalsEnabled),
       },
       isHomeAcquisitionSignalsEnabled,
+      thumbnailUpsellEnabled,
     );
-  }, [acquisitionMigrationMetricsEnabled, isHomeAcquisitionSignalsEnabled]);
+  }, [acquisitionMigrationMetricsEnabled, isHomeAcquisitionSignalsEnabled, thumbnailUpsellEnabled]);
   return <CreatorAnalyticsLayout config={pageConfig} />;
 };
 

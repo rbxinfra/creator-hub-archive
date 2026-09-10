@@ -755,6 +755,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: gameDiscoveryServingFlags.isAcquisitionThumbnailUpsellEnabled,
+      metadata: {
+        namespace: 'game-discovery-serving',
+        name: 'isAcquisitionThumbnailUpsellEnabled',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'universe',
+      },
+    },
+    {
       flag: groupsFlags.isUnifiedUiEnabled,
       metadata: {
         namespace: 'groups',

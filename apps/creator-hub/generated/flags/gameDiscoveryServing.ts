@@ -7,3 +7,8 @@ export const isHomeAcquisitionSignalsEnabled = defineFlag({
     name: 'isHomeAcquisitionSignalsEnabled',
     defaultValue: true,
   });
+export const isAcquisitionThumbnailUpsellEnabled = defineFlag({
+    namespace: 'game-discovery-serving',
+    name: 'isAcquisitionThumbnailUpsellEnabled',
+    defaultValue: false,
+  });
