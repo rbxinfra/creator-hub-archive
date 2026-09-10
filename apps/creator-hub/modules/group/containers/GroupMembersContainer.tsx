@@ -16,12 +16,11 @@ const GroupMembersContainer: FunctionComponent<React.PropsWithChildren> = () => 
   const { user } = useAuthentication();
   const { showBottomToast } = useBottomToast();
   const groupId = organization?.groupId ? Number(organization.groupId) : undefined;
-  const { data: productFeatures, isLoading: isProductFeaturesLoading } =
-    useGetGroupProductFeatures(groupId);
+  const { data: productFeatures } = useGetGroupProductFeatures(groupId);
 
   const isUnifiedUIEnabled = productFeatures?.isUnifiedUIEnabled === true;
 
-  if (!organization || isProductFeaturesLoading) {
+  if (!organization) {
     return (
       <Grid container justifyContent='center'>
         <CircularProgress />
