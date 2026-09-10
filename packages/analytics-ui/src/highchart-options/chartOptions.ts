@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import type { ChartOptions } from 'highcharts';
 import type { TTheme } from '@rbx/ui';
 import { useTheme } from '@rbx/ui';
+import { resetZoomButtonZIndex } from '../annotations/z-index';
 import { ChartStyleMode, ChartType } from '../types/BaseChart';
 import type { SelectionCallback } from '../useOnSelectChartRegion';
 import useOnSelectChartRegion from '../useOnSelectChartRegion';
@@ -40,6 +41,11 @@ const getBaseChartOptions = ({
   return {
     type: chartType,
     zoomType: chartType === ChartType.Map || chartType === ChartType.Bar ? 'none' : 'x',
+    zooming: {
+      resetButton: {
+        theme: { zIndex: resetZoomButtonZIndex },
+      },
+    },
     backgroundColor: 'transparent',
     style: {
       fontFamily: theme.typography.fontFamily,

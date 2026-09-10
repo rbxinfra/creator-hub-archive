@@ -3,10 +3,15 @@ import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from '
 import { makeStyles, Tooltip, Typography } from '@rbx/ui';
 import { useActivatedAnnotation } from '../context/ActivatedAnnotationContext';
 import type { ChartPlotPosition } from '../highchart-options/annotationsOptions';
-import type { FormatXForAnnotationTooltip, GroupAnnotationWithPosition } from '../types/Annotation';
+import type {
+  AnnotationTooltipClickHandler,
+  FormatXForAnnotationTooltip,
+  GroupAnnotationWithPosition,
+} from '../types/Annotation';
 import AnnotationIconWithTooltip, { iconSize } from './AnnotationIconWithTooltip';
 import getViewPositionLeft from './getViewPositionLeft';
 import getXAxisTooltipProps from './getXAxisTooltipProps';
+import { dimmedAnnotationOpacity } from './opacity';
 import RangeAnnotationCurtain, { isRangeAnnotation } from './RangeAnnotationCurtain';
 import { annotationZIndex } from './z-index';
 
@@ -69,7 +74,7 @@ const useStyles = makeStyles<void, 'annotationIconContainer'>()((theme, _params,
       },
     },
     dimmedAnnotationGroup: {
-      opacity: 0.2,
+      opacity: dimmedAnnotationOpacity,
     },
   };
 });
@@ -78,6 +83,7 @@ type GroupAnnotationProps = {
   group: GroupAnnotationWithPosition;
   chartPlotPosition: ChartPlotPosition;
   formatXForAnnotationTooltip?: FormatXForAnnotationTooltip;
+  onAnnotationTooltipClick?: AnnotationTooltipClickHandler;
 };
 
 type GroupGeometry = {
@@ -90,6 +96,7 @@ const GroupAnnotation: FC<GroupAnnotationProps> = ({
   group,
   chartPlotPosition,
   formatXForAnnotationTooltip,
+  onAnnotationTooltipClick,
 }) => {
   const {
     classes: {
@@ -102,7 +109,8 @@ const GroupAnnotation: FC<GroupAnnotationProps> = ({
     cx,
     theme,
   } = useStyles();
-  const { activeAnnotationId, updateActiveAnnotationId } = useActivatedAnnotation();
+  const { activeAnnotationId, interactionDisabled, updateActiveAnnotationId } =
+    useActivatedAnnotation();
   const {
     left: chartPlotLeft,
     top: chartPlotTop,
@@ -149,16 +157,19 @@ const GroupAnnotation: FC<GroupAnnotationProps> = ({
       left: chartPlotLeft + groupLeft,
       top: chartPlotTop,
       gridTemplateColumns: `repeat(${numOfColumns}, ${iconSize}px)`,
+      pointerEvents: interactionDisabled ? 'none' : undefined,
     };
-  }, [chartPlotLeft, chartPlotTop, numOfColumns, groupLeft]);
+  }, [chartPlotLeft, chartPlotTop, interactionDisabled, numOfColumns, groupLeft]);
 
   const onGroupMouseEnter = useCallback(() => {
     setGroupTransitionStatus(GroupTransitionStatus.InTransition);
     updateActiveAnnotationId?.(groupId);
   }, [groupId, updateActiveAnnotationId]);
   const onGroupMouseLeave = useCallback(() => {
-    updateActiveAnnotationId?.(null);
-  }, [updateActiveAnnotationId]);
+    if (activeAnnotationId === groupId) {
+      updateActiveAnnotationId?.(null);
+    }
+  }, [activeAnnotationId, groupId, updateActiveAnnotationId]);
   const onMouseEnterIcon = useCallback(
     (event: React.MouseEvent<HTMLDivElement>) => {
       updateActiveAnnotationId?.(event.currentTarget.id);
@@ -192,7 +203,7 @@ const GroupAnnotation: FC<GroupAnnotationProps> = ({
           id={item.id}
           onMouseEnter={active ? onMouseEnterIcon : undefined}
           className={cx(annotationIconContainer, className)}>
-          <AnnotationIconWithTooltip annotation={item} />
+          <AnnotationIconWithTooltip annotation={item} onTooltipClick={onAnnotationTooltipClick} />
         </div>
       );
     });
@@ -215,6 +226,7 @@ const GroupAnnotation: FC<GroupAnnotationProps> = ({
     onMouseEnterIcon,
     cx,
     annotationIconContainer,
+    onAnnotationTooltipClick,
   ]);
 
   // Transition for unfolding collapsed icons takes time, plotLines rely on group container element's
@@ -392,7 +404,7 @@ const GroupAnnotation: FC<GroupAnnotationProps> = ({
         ref={onGroupContainerRef}
         data-testid='annotation-group'
         className={cx(annotationGroup, {
-          [dimmedAnnotationGroup]: !active && activeAnnotationId !== null,
+          [dimmedAnnotationGroup]: interactionDisabled || (!active && activeAnnotationId !== null),
           [annotationGroupActive]: active,
         })}
         style={groupPositionStyle}

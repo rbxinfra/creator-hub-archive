@@ -5,6 +5,7 @@ import { getChartColorHexString, getChartThemedColors } from '../color';
 import { useActivatedAnnotation } from '../context/ActivatedAnnotationContext';
 import type { ChartPlotPosition } from '../highchart-options/annotationsOptions';
 import type { AnnotationWithPosition } from '../types/Annotation';
+import { dimmedAnnotationOpacity } from './opacity';
 
 type TRangeAnnotation = AnnotationWithPosition & {
   end: number;
@@ -26,7 +27,7 @@ const RangeAnnotationCurtain: FC<RangeAnnotationCurtainProps> = ({
   annotation,
   chartPlotPosition,
 }) => {
-  const { activeAnnotationId } = useActivatedAnnotation();
+  const { activeAnnotationId, interactionDisabled } = useActivatedAnnotation();
   const theme = useTheme();
   const {
     left: chartPlotLeft,
@@ -55,6 +56,11 @@ const RangeAnnotationCurtain: FC<RangeAnnotationCurtainProps> = ({
       borderLeft: startLeft >= 0 ? borderStyle : undefined, // only render left border if start is within chart plot area
       borderRight: endLeft <= chartPlotWidth ? borderStyle : undefined, // only render right border if end is within chart plot area
       backgroundColor: `${color}${Math.round(opacity * 255).toString(16)}`,
+      // The curtain covers the plot, so it has to stop swallowing pointer
+      // events as well, not just recede visually.
+      ...(interactionDisabled
+        ? { opacity: dimmedAnnotationOpacity, pointerEvents: 'none' as const }
+        : undefined),
     };
   }, [
     curtainColor,
@@ -67,6 +73,7 @@ const RangeAnnotationCurtain: FC<RangeAnnotationCurtainProps> = ({
     chartPlotTop,
     endLeft,
     chartPlotWidth,
+    interactionDisabled,
   ]);
 
   return <div style={style} />;

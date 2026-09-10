@@ -1,5 +1,10 @@
 import React, { useMemo } from 'react';
-import type { Options, SeriesAreasplinerangeOptions, SeriesSplineOptions } from 'highcharts';
+import type {
+  Options,
+  SeriesAreasplinerangeOptions,
+  SeriesSplineOptions,
+  SeriesXrangeOptions,
+} from 'highcharts';
 import Highcharts from 'highcharts';
 import { makeStyles, useTheme } from '@rbx/ui';
 import type { AnnotationProps } from './annotations/WithAnnnotations';
@@ -12,6 +17,7 @@ import type {
   SeriesValueForPointFormatter,
 } from './formatters/tooltipFormatters';
 import {
+  getHorizontalBlockPointFormatter,
   getRangePointFormatter,
   usePerSeriesTooltipPointFormatter,
 } from './formatters/tooltipFormatters';
@@ -27,6 +33,7 @@ import {
   useNarrowWidthResponsiveRulesOptions,
   useSmallHeightResponsiveRulesOptions,
 } from './highchart-options/responsiveRulesOptions';
+import buildSeriesHorizontalBlocksOptions from './highchart-options/seriesHorizontalBlocksOptions';
 import buildSeriesRangeOptions from './highchart-options/seriesRangeOptions';
 import { getLineStyleOptionsByDataType } from './highchart-options/seriesStylesOptions';
 import { useLineChartTooltipOptions } from './highchart-options/tooltipOptions';
@@ -38,7 +45,7 @@ import getLineChartZonesOptions from './highchart-options/zonesOptions';
 import showLocalizedTime from './showLocalizedTimeForGranularity';
 import { ChartStyleMode, ChartType, SeriesDataTypes } from './types/BaseChart';
 import type { ChartDependencyStatus, ChartUpdatePolicy } from './types/BaseChart';
-import type { SingleLineSeries, LineRange } from './types/LineChart';
+import type { SingleLineSeries, LineRange, HorizontalBlock } from './types/LineChart';
 import useCombinedChartRenderCallback from './useCombinedChartRenderCallback';
 import useCyclingTimeSeriesLegendItemClickHandler from './useCyclingTimeSeriesLegendItemClickHandler';
 import type { SelectionCallback } from './useOnSelectChartRegion';
@@ -62,6 +69,7 @@ type LineChartProps<X extends number, Y extends number, RangeTag> = {
   data: {
     series: Array<SingleLineSeries<X, Y>>;
     range?: LineRange<X, Y, RangeTag>;
+    horizontalBlocks?: Array<HorizontalBlock<X>>;
   };
 
   /**
@@ -136,18 +144,19 @@ const LineChart = <X extends number, Y extends number, RangeTag>({
     series,
     minYAxisOverride,
   }: {
-    series: Array<SeriesSplineOptions | SeriesAreasplinerangeOptions>;
+    series: Array<SeriesSplineOptions | SeriesAreasplinerangeOptions | SeriesXrangeOptions>;
     minYAxisOverride?: number;
   } = useMemo(() => {
     if (isChartInAbnormalState) {
       return { series: [] };
     }
 
-    const { series: givenSeries, range } = data;
+    const { series: givenSeries, range, horizontalBlocks } = data;
 
     let minDataPoint = Infinity;
     const zoneTypes = new Set<SeriesDataTypes>();
-    const results: Array<SeriesSplineOptions | SeriesAreasplinerangeOptions> = [];
+    const results: Array<SeriesSplineOptions | SeriesAreasplinerangeOptions | SeriesXrangeOptions> =
+      [];
 
     for (const [
       idx,
@@ -298,6 +307,18 @@ const LineChart = <X extends number, Y extends number, RangeTag>({
       results.push(rangeResult);
     }
 
+    if (horizontalBlocks) {
+      const horizontalBlocksResults = buildSeriesHorizontalBlocksOptions({
+        horizontalBlocks,
+        theme,
+        blockFormatter: getHorizontalBlockPointFormatter({
+          formatX: tooltipFormatters.formatXForPoint,
+          theme,
+        }),
+      });
+      results.push(...horizontalBlocksResults);
+    }
+
     return {
       series: results.concat(zoneSeriesResults),
       minYAxisOverride: minDataPoint !== Infinity && minDataPoint < 0 ? minDataPoint : undefined,
@@ -331,6 +352,7 @@ const LineChart = <X extends number, Y extends number, RangeTag>({
     yAxisConfigs,
     minYAxisOverride,
     isAnnotationOn: !!annotations?.length,
+    hasHorizontalBlocks: series.some(({ type }) => type === 'xrange'),
   });
 
   const onAnnotationsChartRender = useAnnotationsCallback({

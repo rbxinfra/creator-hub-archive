@@ -1,10 +1,13 @@
 import type { FC } from 'react';
-import React from 'react';
+import React, { useCallback } from 'react';
 import { makeStyles, Tooltip } from '@rbx/ui';
 import { useActivatedAnnotation } from '../context/ActivatedAnnotationContext';
-import type { AnnotationWithPosition } from '../types/Annotation';
+import type { AnnotationTooltipClickHandler, AnnotationWithPosition } from '../types/Annotation';
 
 export const iconSize = 28;
+
+/** Elements that make tooltip content read as imagery rather than text. */
+const mediaContentSelector = 'img, svg, video, picture, canvas, [style*="background-image"]';
 
 const useStyles = makeStyles()((theme) => ({
   tooltipContainer: {
@@ -25,28 +28,87 @@ const useStyles = makeStyles()((theme) => ({
     backgroundColor: theme.palette.content.standard,
     color: theme.palette.content.inverse,
   },
+  clickableTooltipContent: {
+    appearance: 'none',
+    background: 'none',
+    border: 0,
+    borderRadius: 'inherit',
+    color: 'inherit',
+    cursor: 'pointer',
+    display: 'block',
+    font: 'inherit',
+    padding: 0,
+    position: 'relative',
+    textAlign: 'inherit',
+    // An underline reads as "clickable" for text, but there is nothing to underline in a
+    // thumbnail, and underlining every line of a card that mixes text with imagery is noise.
+    [`&:not(:has(${mediaContentSelector}))`]: {
+      // The tooltip clips to its rounded corners, so text needs room for the underline.
+      paddingBottom: '3px',
+      '&:hover, &:focus-visible': {
+        textDecoration: 'underline',
+        textUnderlineOffset: '2px',
+      },
+    },
+    // Tooltip content frequently covers the whole surface (a thumbnail, say), so the
+    // hover state is an overlay on top of the content rather than a background behind it.
+    '&::after': {
+      content: '""',
+      inset: 0,
+      pointerEvents: 'none',
+      position: 'absolute',
+      transition: 'background-color 0.1s ease',
+    },
+    '&:hover::after, &:focus-visible::after': {
+      backgroundColor: 'color-mix(in srgb, currentColor 18%, transparent)',
+    },
+  },
 }));
 
 type AnnotationIconWithTooltipProps = {
   annotation: AnnotationWithPosition;
+  onTooltipClick?: AnnotationTooltipClickHandler;
 };
 
-const AnnotationIconWithTooltip: FC<AnnotationIconWithTooltipProps> = ({ annotation }) => {
+const AnnotationIconWithTooltip: FC<AnnotationIconWithTooltipProps> = ({
+  annotation,
+  onTooltipClick,
+}) => {
   const {
-    classes: { tooltipContainer, icon, iconActive },
+    classes: { tooltipContainer, icon, iconActive, clickableTooltipContent },
     cx,
   } = useStyles();
 
-  const { activeAnnotationId } = useActivatedAnnotation();
+  const { activeAnnotationId, updateActiveAnnotationId } = useActivatedAnnotation();
   const active = activeAnnotationId === annotation.id;
+  const handleTooltipClick = useCallback(() => {
+    onTooltipClick?.(annotation);
+  }, [annotation, onTooltipClick]);
+  const handleTooltipClose = useCallback(() => {
+    updateActiveAnnotationId?.(null);
+  }, [updateActiveAnnotationId]);
+  const handleTooltipOpen = useCallback(() => {
+    updateActiveAnnotationId?.(annotation.id);
+  }, [annotation.id, updateActiveAnnotationId]);
+  const title =
+    annotation.tooltip && onTooltipClick ? (
+      <button className={clickableTooltipContent} onClick={handleTooltipClick} type='button'>
+        {annotation.tooltip}
+      </button>
+    ) : (
+      annotation.tooltip
+    );
 
   return (
     <Tooltip
-      title={annotation.tooltip}
+      title={title}
       placement='top'
+      disableInteractive={!onTooltipClick}
       classes={{
         tooltip: tooltipContainer,
       }}
+      onClose={handleTooltipClose}
+      onOpen={handleTooltipOpen}
       open={activeAnnotationId === annotation.id}>
       <annotation.Icon classes={{ root: cx(icon, { [iconActive]: active }) }} />
     </Tooltip>

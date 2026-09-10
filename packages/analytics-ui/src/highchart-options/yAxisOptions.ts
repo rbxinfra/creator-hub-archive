@@ -8,6 +8,20 @@ import { useTheme } from '@rbx/ui';
 import { getChartThemedColors } from '../color';
 import { ChartStyleMode } from '../types/BaseChart';
 
+export const horizontalBlocksYAxisId = 'horizontal-blocks-lane';
+
+// Blocks live on their own hidden axis spanning 0-1 so a block's `y` reads as a
+// fraction of the plot height, independent of whatever the line series measure.
+const horizontalBlocksYAxisOptions: YAxisOptions = {
+  id: horizontalBlocksYAxisId,
+  min: 0,
+  max: 1,
+  // Keep the 0-1 range exact; ticks would otherwise round the extremes out.
+  startOnTick: false,
+  endOnTick: false,
+  visible: false,
+};
+
 export type YAxisConfig = {
   id?: string;
   yAxisFormatter?: YAxisFormatter;
@@ -78,11 +92,13 @@ export const useLineChartYAxisOptions = ({
   yAxisConfigs,
   isAnnotationOn,
   minYAxisOverride,
+  hasHorizontalBlocks,
 }: {
   chartStyleMode: ChartStyleMode;
   yAxisConfigs?: YAxisConfig[];
   isAnnotationOn?: boolean;
   minYAxisOverride?: number;
+  hasHorizontalBlocks?: boolean;
 }): YAxisOptions[] => {
   const defaultYAxisOptions = useDefaultYAxisOptions({
     chartStyleMode,
@@ -132,11 +148,16 @@ export const useLineChartYAxisOptions = ({
   );
 
   return useMemo(() => {
-    if (!yAxisConfigs || yAxisConfigs.length === 0) {
-      return [defaultYAxisOptions];
-    }
-    return yAxisConfigs.map(getYAxisOptionsByConfig);
-  }, [defaultYAxisOptions, getYAxisOptionsByConfig, yAxisConfigs]);
+    const options =
+      !yAxisConfigs || yAxisConfigs.length === 0
+        ? [defaultYAxisOptions]
+        : yAxisConfigs.map(getYAxisOptionsByConfig);
+
+    // Horizontal blocks are positioned as a fraction of the plot height rather
+    // than in the units of the series, so they get their own hidden axis. It is
+    // appended so the configured axes keep the indexes consumers reference.
+    return hasHorizontalBlocks ? [...options, horizontalBlocksYAxisOptions] : options;
+  }, [defaultYAxisOptions, getYAxisOptionsByConfig, hasHorizontalBlocks, yAxisConfigs]);
 };
 
 export const useAreaChartYAxisOptions = ({

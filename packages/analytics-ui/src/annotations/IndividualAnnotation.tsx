@@ -4,10 +4,15 @@ import { makeStyles, Tooltip } from '@rbx/ui';
 import { getChartThemedColors } from '../color';
 import { useActivatedAnnotation } from '../context/ActivatedAnnotationContext';
 import type { ChartPlotPosition } from '../highchart-options/annotationsOptions';
-import type { AnnotationWithPosition, FormatXForAnnotationTooltip } from '../types/Annotation';
+import type {
+  AnnotationTooltipClickHandler,
+  AnnotationWithPosition,
+  FormatXForAnnotationTooltip,
+} from '../types/Annotation';
 import AnnotationIconWithTooltip from './AnnotationIconWithTooltip';
 import getViewPositionLeft from './getViewPositionLeft';
 import getXAxisTooltipProps from './getXAxisTooltipProps';
+import { dimmedAnnotationOpacity } from './opacity';
 import RangeAnnotationCurtain, { isRangeAnnotation } from './RangeAnnotationCurtain';
 import { annotationZIndex } from './z-index';
 
@@ -21,7 +26,7 @@ const useStyles = makeStyles()(() => {
       zIndex: annotationZIndex,
     },
     dimmed: {
-      opacity: 0.2,
+      opacity: dimmedAnnotationOpacity,
     },
   };
 });
@@ -30,19 +35,22 @@ type IndividualAnnotationProps = {
   annotation: AnnotationWithPosition;
   chartPlotPosition: ChartPlotPosition;
   formatXForAnnotationTooltip?: FormatXForAnnotationTooltip;
+  onAnnotationTooltipClick?: AnnotationTooltipClickHandler;
 };
 
 const IndividualAnnotation: FC<IndividualAnnotationProps> = ({
   annotation,
   chartPlotPosition,
   formatXForAnnotationTooltip,
+  onAnnotationTooltipClick,
 }) => {
   const {
     classes: { annotationContainer, dimmed },
     cx,
     theme,
   } = useStyles();
-  const { activeAnnotationId, updateActiveAnnotationId } = useActivatedAnnotation();
+  const { activeAnnotationId, interactionDisabled, updateActiveAnnotationId } =
+    useActivatedAnnotation();
   const active = annotation.id === activeAnnotationId;
 
   const {
@@ -59,8 +67,9 @@ const IndividualAnnotation: FC<IndividualAnnotationProps> = ({
         getViewPositionLeft({ annotationPosition: annotation, upperBound: chartPlotWidth }),
       top: chartPlotTop,
       transform: 'translateX(-50%)',
+      pointerEvents: interactionDisabled ? 'none' : undefined,
     }),
-    [annotation, chartPlotLeft, chartPlotTop, chartPlotWidth],
+    [annotation, chartPlotLeft, chartPlotTop, chartPlotWidth, interactionDisabled],
   );
 
   const curtain = useMemo(() => {
@@ -113,21 +122,19 @@ const IndividualAnnotation: FC<IndividualAnnotationProps> = ({
     updateActiveAnnotationId?.(annotation.id);
   }, [annotation.id, updateActiveAnnotationId]);
 
-  const onMouseLeave = useCallback(() => {
-    updateActiveAnnotationId?.(null);
-  }, [updateActiveAnnotationId]);
-
   return (
     <>
       {curtain}
       <div
         className={cx(annotationContainer, {
-          [dimmed]: activeAnnotationId !== null && !active,
+          [dimmed]: interactionDisabled || (activeAnnotationId !== null && !active),
         })}
         style={containerPositionStyle}
-        onMouseEnter={onMouseEnter}
-        onMouseLeave={onMouseLeave}>
-        <AnnotationIconWithTooltip annotation={annotation} />
+        onMouseEnter={onMouseEnter}>
+        <AnnotationIconWithTooltip
+          annotation={annotation}
+          onTooltipClick={onAnnotationTooltipClick}
+        />
       </div>
     </>
   );

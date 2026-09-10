@@ -7,6 +7,7 @@ import type {
   ChartPlotPosition,
 } from '../highchart-options/annotationsOptions';
 import type {
+  AnnotationTooltipClickHandler,
   TAnnotation,
   AnnotationPosition,
   FormatXForAnnotationTooltip,
@@ -46,6 +47,13 @@ const areAnnotationPositionsEqual = (a: AnnotationPosition[], b: AnnotationPosit
 
 export type AnnotationProps = {
   annotations?: TAnnotation[];
+  /**
+   * Dims every annotation and stops it responding to the pointer. Set this when
+   * a control layered over the chart owns the pointer, e.g. a timeline scrubber.
+   */
+  annotationsInteractionDisabled?: boolean;
+  /** Makes annotation tooltip content interactive and delegates clicks to the chart consumer. */
+  onAnnotationTooltipClick?: AnnotationTooltipClickHandler;
   onAnnotationsPositionsUpdated?: AnnotationsPositionsUpdatedCallback;
   formatXForAnnotationTooltip?: FormatXForAnnotationTooltip;
 };
@@ -59,6 +67,8 @@ const WithAnnotations = <ChartComponentProps extends object & AnnotationProps>(
     } = useStyles();
     const {
       annotations,
+      annotationsInteractionDisabled,
+      onAnnotationTooltipClick,
       onAnnotationsPositionsUpdated: givenOnAnnotationsPositionsUpdated,
       formatXForAnnotationTooltip,
     } = props;
@@ -115,6 +125,7 @@ const WithAnnotations = <ChartComponentProps extends object & AnnotationProps>(
               group={group}
               chartPlotPosition={chartPlotPosition}
               formatXForAnnotationTooltip={formatXForAnnotationTooltip}
+              onAnnotationTooltipClick={onAnnotationTooltipClick}
             />,
           );
         } else {
@@ -124,15 +135,21 @@ const WithAnnotations = <ChartComponentProps extends object & AnnotationProps>(
               annotation={group}
               chartPlotPosition={chartPlotPosition}
               formatXForAnnotationTooltip={formatXForAnnotationTooltip}
+              onAnnotationTooltipClick={onAnnotationTooltipClick}
             />,
           );
         }
       });
       return labels;
-    }, [annotationGroups, chartPlotPosition, formatXForAnnotationTooltip]);
+    }, [
+      annotationGroups,
+      chartPlotPosition,
+      formatXForAnnotationTooltip,
+      onAnnotationTooltipClick,
+    ]);
 
     return (
-      <ActivatedAnnotationProvider>
+      <ActivatedAnnotationProvider interactionDisabled={annotationsInteractionDisabled}>
         <div className={chartWithAnnotationsContainer}>
           {annotationsLabel}
           <div className={chartContainer}>

@@ -352,6 +352,53 @@ export const getRangePointFormatter = <RangeTag, X>({
   return tooltipFormatter;
 };
 
+/**
+ * Horizontal blocks describe an interval rather than a value at an x, so their
+ * tooltip pairs the category name with the block's formatted start and end.
+ */
+export const getHorizontalBlockPointFormatter = ({
+  formatX,
+  theme,
+}: {
+  formatX: (x: string | number) => string;
+  theme: TTheme;
+}): FormatterCallbackFunction<Point> => {
+  function horizontalBlockPointFormatter(this: Point & { x2?: number }) {
+    const { x, x2, color, series } = this;
+    if (x2 === undefined) {
+      return highchartsSkipTooltipToken;
+    }
+
+    const { WhiteSpace, EnDash } = UnicodeTokensForChartFormatters;
+    const formatXForBlock = escapeHtmlFn(formatX);
+    return perSeriesHTML({
+      key: escapeHtmlString(series.name),
+      value: `${formatXForBlock(x)}${WhiteSpace}${EnDash}${WhiteSpace}${formatXForBlock(x2)}`,
+      shouldRenderDot: true,
+      theme,
+      color,
+    });
+  }
+  return horizontalBlockPointFormatter;
+};
+
+// Horizontal blocks are the only `xrange` series a line chart draws.
+const isHorizontalBlockPoint = (point?: Point): boolean => point?.series.type === 'xrange';
+
+/**
+ * Takes down the x-value callout of a split tooltip.
+ *
+ * A blank header entry only stops Highcharts from drawing a new one — the
+ * callout lives on the tooltip rather than on a series, and `cleanSplit` walks
+ * only the series labels, so the one left over from a previous hover stays on
+ * screen. Highcharts does not expose the reference, hence the structural type;
+ * clearing it lets Highcharts build a fresh callout when one is next needed.
+ */
+const removeSplitTooltipHeader = (tooltip: Tooltip & { tt?: { destroy: () => void } }): void => {
+  tooltip.tt?.destroy();
+  tooltip.tt = undefined;
+};
+
 const maxNumberOfPerSeriesTooltip = 11;
 
 export const useTooltipContainerStyle = () => {
@@ -380,25 +427,38 @@ export const useLineChartTooltipFormatter = ({
   return useCallback(
     function tooltipFormatter(this: Point, tooltip: Tooltip) {
       const { x } = this;
-      const points = tooltip.chart.hoverPoints ?? undefined;
+      // Highcharts refreshes a split tooltip with every point sharing the
+      // hovered x, and with the hovered point alone when the tooltip is neither
+      // split nor shared.
+      const points = tooltip.chart.hoverPoints ?? [this];
+
+      // A horizontal block is a labelled interval, not a value at an x, so it
+      // does not belong in the list of series values: its entry there carries
+      // no value, and a block start that lines up with a data point drags the
+      // whole series list into the hovered block's tooltip. A hovered block
+      // gets a callout of its own instead, and blocks stay out of the tooltip
+      // the rest of the time.
+      const hoveredBlockIndex = points.findIndex(
+        (point) => point === tooltip.chart.hoverPoint && isHorizontalBlockPoint(point),
+      );
+      const hasHoveredBlock = hoveredBlockIndex !== -1;
+      if (hasHoveredBlock) {
+        removeSplitTooltipHeader(tooltip);
+      }
 
       // 1. Identify the number of categories in the chart
-      const numberOfCategories =
-        points?.filter((point: Point) => {
-          const { seriesType } = readSeriesCustomFields(point.series.userOptions.custom);
-          return seriesType === SeriesDataTypes.Total || seriesType === SeriesDataTypes.Normal;
-        }).length ?? 0;
-      const shouldRenderPerSeriesTooltipInOneCallout = inLargeViewPort && numberOfCategories > 6;
+      const numberOfCategories = points.filter((point: Point) => {
+        const { seriesType } = readSeriesCustomFields(point.series.userOptions.custom);
+        return seriesType === SeriesDataTypes.Total || seriesType === SeriesDataTypes.Normal;
+      }).length;
+      const shouldRenderPerSeriesTooltipInOneCallout =
+        !hasHoveredBlock && inLargeViewPort && numberOfCategories > 6;
 
       // 2. If it should render in shared tooltip, sort the points by y value so that they are not jumbled in
       //    shared tooltip container.
-      // `defaultFormatter` only reads own data properties off its `this`, so the
-      // dropped `Point` prototype is intentional here; preserving it would change
-      // what Highcharts sees.
-      // eslint-disable-next-line typescript/no-misused-spread -- see above
-      let tooltipFormatterContext = { ...this, points };
-      if (shouldRenderPerSeriesTooltipInOneCallout && points?.length) {
-        const sortedPoints = [...points].sort((a: Point, b: Point) => {
+      let formatterPoints = points;
+      if (shouldRenderPerSeriesTooltipInOneCallout && points.length) {
+        formatterPoints = [...points].sort((a: Point, b: Point) => {
           if (a.y == null && b.y == null) {
             return 0;
           }
@@ -407,16 +467,21 @@ export const useLineChartTooltipFormatter = ({
           }
           return a.y == null ? 1 : -1;
         });
-        tooltipFormatterContext = {
-          ...tooltipFormatterContext,
-          points: sortedPoints,
-        };
       }
 
       // 3. call tooltip.defaultFormatter to get per-Series formatted tooltip
-      const currentFormattedTooltips = tooltip.defaultFormatter
-        .call(tooltipFormatterContext, tooltip)
-        .slice(0, maxNumberOfPerSeriesTooltip);
+      // `defaultFormatter` only reads own data properties off its `this`, so the
+      // dropped `Point` prototype is intentional here; preserving it would change
+      // what Highcharts sees.
+      // eslint-disable-next-line typescript/no-misused-spread -- see above
+      const tooltipFormatterContext = { ...this, points: formatterPoints };
+      const formattedTooltips = tooltip.defaultFormatter.call(tooltipFormatterContext, tooltip);
+      // The cap keeps a crowded x from stacking callouts down the chart. A
+      // hovered block renders a single callout, so it keeps every entry and
+      // stays visible however many series share its position.
+      const currentFormattedTooltips = hasHoveredBlock
+        ? formattedTooltips
+        : formattedTooltips.slice(0, maxNumberOfPerSeriesTooltip);
 
       if (Array.isArray(currentFormattedTooltips)) {
         const formattedX = x === undefined ? highchartsSkipTooltipToken : escapeHtmlFn(formatX)(x);
@@ -427,16 +492,29 @@ export const useLineChartTooltipFormatter = ({
 
         if (!shouldRenderPerSeriesTooltipInOneCallout) {
           return [
-            formattedXWithBackground,
-            ...tooltipWithoutX
-              .filter(Boolean)
-              .map((t) => `<div style="${tooltipBackgroundStyle}">${t}</div>`),
+            // The x value belongs to the series list, so a hovered block shows
+            // its own interval instead.
+            hasHoveredBlock ? highchartsSkipTooltipToken : formattedXWithBackground,
+            // Highcharts pairs callout `i` with point `i - 1` and skips the
+            // empty ones, so blanking an entry drops its callout while the rest
+            // stay anchored to their own point.
+            ...tooltipWithoutX.map((perSeriesTooltip, idx) => {
+              const shouldRender = hasHoveredBlock
+                ? idx === hoveredBlockIndex
+                : !isHorizontalBlockPoint(formatterPoints[idx]);
+              return perSeriesTooltip && shouldRender
+                ? `<div style="${tooltipBackgroundStyle}">${perSeriesTooltip}</div>`
+                : highchartsSkipTooltipToken;
+            }),
           ];
         }
 
-        const boundary = Math.floor(tooltipWithoutX.length / 2);
-        const firstColumn = `<div>${tooltipWithoutX.slice(0, boundary).join('')}</div>`;
-        const secondColumn = `<div>${tooltipWithoutX.slice(boundary).join('')}</div>`;
+        const seriesTooltips = tooltipWithoutX.filter(
+          (_perSeriesTooltip, idx) => !isHorizontalBlockPoint(formatterPoints[idx]),
+        );
+        const boundary = Math.floor(seriesTooltips.length / 2);
+        const firstColumn = `<div>${seriesTooltips.slice(0, boundary).join('')}</div>`;
+        const secondColumn = `<div>${seriesTooltips.slice(boundary).join('')}</div>`;
 
         return [
           formattedXWithBackground,

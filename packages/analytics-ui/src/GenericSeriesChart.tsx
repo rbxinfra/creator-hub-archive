@@ -34,6 +34,7 @@ const loadHighchartsModules = (): Promise<void> => {
     import('highcharts/modules/annotations'),
     import('highcharts/modules/treemap'),
     import('highcharts/modules/sankey'),
+    import('highcharts/modules/xrange'),
   ]).then(() => {
     modulesLoaded = true;
     moduleLoadListeners.forEach((listener) => listener());
