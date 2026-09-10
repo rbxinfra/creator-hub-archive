@@ -34,10 +34,7 @@ import {
   isNumericUIMetric,
   type TRAQIV2NumericUIMetric,
 } from '../../constants/AnalyticsMetricDisplayConfig';
-import {
-  getFilterValueForDimension,
-  type UIFilters,
-} from '../../layout/ExperienceAnalyticsPageControlBar/filterUtils';
+import type { UIFilters } from '../../layout/ExperienceAnalyticsPageControlBar/filterUtils';
 import useTextFilterValidation from '../../text-filter/useTextFilterValidation';
 import type {
   AtomicMetricLike,
@@ -199,6 +196,103 @@ const nextVariableKey = (sources: MetricSource[]): string | null => {
   return available ?? null;
 };
 
+const createInitialSources = (
+  initialComputedMetric: ComputedMetric | null | undefined,
+  defaultMetric: TChartConfiguratorMetrics | null | undefined,
+): MetricSource[] =>
+  initialComputedMetric
+    ? initialComputedMetric.sources.slice(0, COMPUTED_METRIC_VARIABLE_KEYS.length).map((source) => {
+        const uiMetric = getUIMetricFromAtomicMetricLike(source.metric);
+        return {
+          key: source.key,
+          metric: isChartConfiguratorMetric(uiMetric) ? uiMetric : null,
+          filters: source.filters,
+          customEventName: isCustomEventsAtomicMetricLike(source.metric)
+            ? source.metric.customEventName
+            : undefined,
+          pseudoDimensionValues: {
+            aggregationType: isCustomEventsAtomicMetricLike(source.metric)
+              ? (source.metric.aggregationType ??
+                source.pseudoDimensionValues?.aggregationType ??
+                null)
+              : (source.pseudoDimensionValues?.aggregationType ?? null),
+            percentile: source.pseudoDimensionValues?.percentile ?? null,
+          },
+        };
+      })
+    : [{ key: 'A', metric: defaultMetric ?? null }];
+
+export type ComputedMetricValidation = {
+  computedMetric: ComputedMetric | null;
+  semanticErrors: readonly ComputedMetricSemanticError[];
+  hasValidationError: boolean;
+  formulaLabel: string | undefined;
+};
+
+export const deriveComputedMetricValidation = ({
+  sources,
+  formula,
+  confirmedFormulaName,
+  availableMetrics,
+  chartContext,
+}: {
+  sources: readonly MetricSource[];
+  formula: string;
+  confirmedFormulaName: string;
+  availableMetrics: readonly TChartConfiguratorMetrics[];
+  chartContext?: ComputedMetricSemanticsChartContext;
+}): ComputedMetricValidation => {
+  const formulaLabel = confirmedFormulaName.trim() || undefined;
+  const { parseResult, referencedSources } = getReferencedMetricSourcesForFormula(sources, formula);
+  const referencedSourcesComplete = areMetricSourcesComplete(referencedSources);
+  const hasDurationSource = referencedSources.some(
+    (source) => source.metric && isDurationChartMetric(source.metric),
+  );
+
+  if (!formula.trim() || !parseResult?.ok || !referencedSourcesComplete || hasDurationSource) {
+    return {
+      computedMetric: null,
+      semanticErrors: [],
+      hasValidationError: false,
+      formulaLabel,
+    };
+  }
+
+  const hasUnreadyCustomEventSource = referencedSources.some(
+    (source) => source.metric === customEventsMetric && !source.customEventName,
+  );
+  if (hasUnreadyCustomEventSource) {
+    return {
+      computedMetric: null,
+      semanticErrors: [],
+      hasValidationError: true,
+      formulaLabel,
+    };
+  }
+
+  const [firstSource, ...otherSources] = referencedSources;
+  const computedMetric: ComputedMetric = {
+    sources: [
+      buildComputedMetricSourceFromMetricSource(firstSource),
+      ...otherSources.map(buildComputedMetricSourceFromMetricSource),
+    ],
+    name: formulaLabel,
+    formula,
+  };
+  const semanticsResult = validateComputedMetricSemantics(
+    computedMetric,
+    availableMetrics,
+    chartContext,
+  );
+
+  return {
+    computedMetric: semanticsResult.isValid ? computedMetric : null,
+    semanticErrors: semanticsResult.errors,
+    hasValidationError: false,
+    formulaLabel,
+  };
+};
+
 const useStyles = makeStyles()(() => ({
   root: {
     display: 'flex',
@@ -235,31 +329,9 @@ const ChartConfiguratorEquationBuilder: FC<ChartConfiguratorEquationBuilderProps
     translationKey('Error.ExploreMode.FormulaNameBlocked', TranslationNamespace.Analytics),
   );
 
-  const [sources, setSources] = useState<MetricSource[]>(() => {
-    if (initialComputedMetric) {
-      return initialComputedMetric.sources
-        .slice(0, COMPUTED_METRIC_VARIABLE_KEYS.length)
-        .map((s) => {
-          const uiMetric = getUIMetricFromAtomicMetricLike(s.metric);
-          return {
-            key: s.key,
-            metric: isChartConfiguratorMetric(uiMetric) ? uiMetric : null,
-            filters: s.filters,
-            customEventName: isCustomEventsAtomicMetricLike(s.metric)
-              ? s.metric.customEventName
-              : undefined,
-            pseudoDimensionValues: {
-              aggregationType: isCustomEventsAtomicMetricLike(s.metric)
-                ? (s.metric.aggregationType ?? s.pseudoDimensionValues?.aggregationType ?? null)
-                : (s.pseudoDimensionValues?.aggregationType ?? null),
-              percentile: s.pseudoDimensionValues?.percentile ?? null,
-            },
-          };
-        });
-    }
-    return [{ key: 'A', metric: defaultMetric ?? null }];
-  });
-
+  const [sources, setSources] = useState<MetricSource[]>(() =>
+    createInitialSources(initialComputedMetric, defaultMetric),
+  );
   const [formula, setFormula] = useState(
     () => initialComputedMetric?.formula ?? (defaultMetric ? 'A' : ''),
   );
@@ -268,8 +340,7 @@ const ChartConfiguratorEquationBuilder: FC<ChartConfiguratorEquationBuilderProps
   // is empty, so we never thread the raw formula expression — or any
   // placeholder seed value — into the saved metric or the chart title.
   const [formulaName, setFormulaName] = useState(() => initialComputedMetric?.name ?? '');
-  const [semanticErrors, setSemanticErrors] = useState<readonly ComputedMetricSemanticError[]>([]);
-  const [expandedCardIndex, setExpandedCardIndex] = useState<number | null>(null);
+  const [expandedCardIndex, setExpandedCardIndex] = useState<number | null>(() => null);
   const lastEmittedComputedMetricRef = useRef<string | null>(
     initialComputedMetric ? serializeComputedMetricToQueryParam(initialComputedMetric) : null,
   );
@@ -299,7 +370,6 @@ const ChartConfiguratorEquationBuilder: FC<ChartConfiguratorEquationBuilderProps
 
   const nameError = isFormulaNameBlocked ? formulaNameBlockedError : undefined;
 
-  /* oxlint-disable react/react-compiler -- existing effect derives computed-metric validation state from formula/source inputs */
   useEffect(() => {
     return () => {
       setComputedMetricValidationError(false);
@@ -307,47 +377,69 @@ const ChartConfiguratorEquationBuilder: FC<ChartConfiguratorEquationBuilderProps
     };
   }, []);
 
+  const validation = useMemo(
+    () =>
+      deriveComputedMetricValidation({
+        sources,
+        formula,
+        confirmedFormulaName,
+        availableMetrics,
+        chartContext,
+      }),
+    [sources, formula, confirmedFormulaName, availableMetrics, chartContext],
+  );
+
+  // Publish from one synchronization point after state, moderation, or parent
+  // context changes. Publication is idempotent, including the computed-metric
+  // callback.
+  useEffect(() => {
+    setComputedMetricFormulaLabel(validation.formulaLabel);
+    setComputedMetricValidationError(validation.hasValidationError);
+
+    const serializedComputedMetric = validation.computedMetric
+      ? serializeComputedMetricToQueryParam(validation.computedMetric)
+      : null;
+    if (lastEmittedComputedMetricRef.current !== serializedComputedMetric) {
+      lastEmittedComputedMetricRef.current = serializedComputedMetric;
+      onComputedMetricChange(validation.computedMetric);
+    }
+  }, [onComputedMetricChange, validation]);
+
   const handleAddSource = useCallback(() => {
-    setSources((prev) => {
-      const key = nextVariableKey(prev);
-      if (!key) {
-        return prev;
-      }
-      return [...prev, { key, metric: null }];
+    setSources((previousSources) => {
+      const key = nextVariableKey(previousSources);
+      return key ? [...previousSources, { key, metric: null }] : previousSources;
     });
   }, []);
 
   const handleRemoveSource = useCallback((index: number) => {
-    setSources((prev) => {
-      if (prev.length <= 1) {
-        return prev;
-      }
-      return prev.filter((_, i) => i !== index);
-    });
+    setSources((previousSources) =>
+      previousSources.length <= 1
+        ? previousSources
+        : previousSources.filter((_, sourceIndex) => sourceIndex !== index),
+    );
     setExpandedCardIndex(null);
   }, []);
 
   const handleMetricChange = useCallback(
     (index: number, metric: TChartConfiguratorMetrics | null) => {
-      setSources((prev) =>
-        prev.map((s, i) => {
-          if (i !== index) {
-            return s;
+      setSources((previousSources) =>
+        previousSources.map((source, sourceIndex) => {
+          if (sourceIndex !== index) {
+            return source;
           }
-          const wasCustomEvents = s.metric === customEventsMetric;
+          const wasCustomEvents = source.metric === customEventsMetric;
           const isCustomEvents = metric === customEventsMetric;
           if (wasCustomEvents && !isCustomEvents) {
-            // Drop custom-event-specific state (CustomEventName source identity
-            // and the AggregationType fanout selection) when switching away.
             return {
-              ...s,
+              ...source,
               metric,
               filters: undefined,
               customEventName: undefined,
               pseudoDimensionValues: undefined,
             };
           }
-          return { ...s, metric };
+          return { ...source, metric };
         }),
       );
     },
@@ -357,7 +449,7 @@ const ChartConfiguratorEquationBuilder: FC<ChartConfiguratorEquationBuilderProps
   // the flat `UIFilters` shape the drawer expects. The drawer is oblivious
   // to the split — it keeps rendering an AggregationType / PercentileType
   // chip alongside real filter chips.
-  const sourceStateToUIFilters = useCallback(
+  const sourceStateToUIFiltersForDisplay = useCallback(
     (
       source: Pick<MetricSource, 'filters' | 'customEventName' | 'pseudoDimensionValues'>,
     ): UIFilters => {
@@ -413,8 +505,8 @@ const ChartConfiguratorEquationBuilder: FC<ChartConfiguratorEquationBuilderProps
         (filter): filter is ComputedMetricSourceFilter =>
           filter.dimension !== RAQIV2Dimension.CustomEventName && filter.values.length > 0,
       );
-      setSources((prev) =>
-        prev.map((source, sourceIndex) =>
+      setSources((previousSources) =>
+        previousSources.map((source, sourceIndex) =>
           sourceIndex === index
             ? {
                 ...source,
@@ -455,20 +547,20 @@ const ChartConfiguratorEquationBuilder: FC<ChartConfiguratorEquationBuilderProps
 
   const handleClearSourceFilters = useCallback(
     (index: number) => {
-      setSources((prev) =>
-        prev.map((s, i) =>
-          i === index
+      setSources((previousSources) =>
+        previousSources.map((source, sourceIndex) =>
+          sourceIndex === index
             ? {
-                ...s,
+                ...source,
                 filters: undefined,
                 customEventName: undefined,
                 pseudoDimensionValues: mergeSourcePseudoDimensionValuesPreservingBreakdownOwned(
-                  s.pseudoDimensionValues,
+                  source.pseudoDimensionValues,
                   { aggregationType: null, percentile: null },
                   breakdown,
                 ),
               }
-            : s,
+            : source,
         ),
       );
     },
@@ -476,20 +568,22 @@ const ChartConfiguratorEquationBuilder: FC<ChartConfiguratorEquationBuilderProps
   );
 
   const handleToggleSourceExpand = useCallback((index: number) => {
-    setExpandedCardIndex((prev) => (prev === index ? null : index));
+    setExpandedCardIndex((previousIndex) => (previousIndex === index ? null : index));
   }, []);
 
   const formulaCardIndex = sources.length;
   const isFormulaExpanded = expandedCardIndex === formulaCardIndex;
   const handleToggleFormulaExpand = useCallback(() => {
-    setExpandedCardIndex((prev) => (prev === formulaCardIndex ? null : formulaCardIndex));
+    setExpandedCardIndex((previousIndex) =>
+      previousIndex === formulaCardIndex ? null : formulaCardIndex,
+    );
   }, [formulaCardIndex]);
 
   const semanticErrorMessages = useMemo(() => {
-    if (semanticErrors.length === 0) {
+    if (validation.semanticErrors.length === 0) {
       return [];
     }
-    return semanticErrors.map((error) => {
+    return validation.semanticErrors.map((error) => {
       switch (error.type) {
         case ComputedMetricSemanticErrorType.UnsupportedSource:
           return tPendingTranslation(
@@ -526,108 +620,12 @@ const ChartConfiguratorEquationBuilder: FC<ChartConfiguratorEquationBuilderProps
           );
       }
     });
-  }, [semanticErrors, tPendingTranslation]);
-
-  const emitComputedMetricIfChanged = useCallback(
-    (nextComputedMetric: ComputedMetric | null) => {
-      const nextValue = nextComputedMetric
-        ? serializeComputedMetricToQueryParam(nextComputedMetric)
-        : null;
-      if (lastEmittedComputedMetricRef.current === nextValue) {
-        return;
-      }
-      lastEmittedComputedMetricRef.current = nextValue;
-      onComputedMetricChange(nextComputedMetric);
-    },
-    [onComputedMetricChange],
-  );
-
-  useEffect(() => {
-    // Only thread an explicit, *moderation-confirmed* user-set formula name
-    // through to the chart title. Never use the raw formula expression, and
-    // never use the still-typing input value — `confirmedFormulaName` only
-    // updates after a successful text-filter response. When the user has not
-    // explicitly named the formula, leave the label undefined and let the
-    // chart fall back to its "Untitled formula" empty-state title.
-    const explicitName = confirmedFormulaName.trim();
-    setComputedMetricFormulaLabel(explicitName || undefined);
-    const { parseResult, referencedSources } = getReferencedMetricSourcesForFormula(
-      sources,
-      formula,
-    );
-    const referencedSourcesComplete = areMetricSourcesComplete(referencedSources);
-    const hasDurationSource = referencedSources.some(
-      (s) => s.metric && isDurationChartMetric(s.metric),
-    );
-
-    if (!formula.trim() || !parseResult?.ok || !referencedSourcesComplete || hasDurationSource) {
-      setSemanticErrors([]);
-      emitComputedMetricIfChanged(null);
-      setComputedMetricValidationError(false);
-      return;
-    }
-
-    const hasUnreadyCustomEventSource = referencedSources.some((s) => {
-      if (s.metric !== customEventsMetric) {
-        return false;
-      }
-      const eventName = getFilterValueForDimension(
-        sourceStateToUIFilters(s),
-        RAQIV2Dimension.CustomEventName,
-        null,
-      );
-      return eventName == null || eventName.length === 0;
-    });
-    if (hasUnreadyCustomEventSource) {
-      setSemanticErrors([]);
-      emitComputedMetricIfChanged(null);
-      setComputedMetricValidationError(true);
-      return;
-    }
-
-    const [firstSource, ...otherSources] = referencedSources;
-
-    const computedMetric: ComputedMetric = {
-      sources: [
-        buildComputedMetricSourceFromMetricSource(firstSource),
-        ...otherSources.map(buildComputedMetricSourceFromMetricSource),
-      ],
-      name: explicitName || undefined,
-      formula,
-    };
-
-    const semanticsResult = validateComputedMetricSemantics(
-      computedMetric,
-      availableMetrics,
-      chartContext,
-    );
-    setSemanticErrors(semanticsResult.errors);
-
-    if (!semanticsResult.isValid) {
-      emitComputedMetricIfChanged(null);
-      setComputedMetricValidationError(false);
-      return;
-    }
-
-    emitComputedMetricIfChanged(computedMetric);
-    setComputedMetricValidationError(false);
-  }, [
-    sources,
-    formula,
-    confirmedFormulaName,
-    variableKeys,
-    availableMetrics,
-    chartContext,
-    emitComputedMetricIfChanged,
-    sourceStateToUIFilters,
-    breakdown,
-  ]);
-  /* oxlint-enable react/react-compiler */
+  }, [validation.semanticErrors, tPendingTranslation]);
 
   return (
     <div className={root}>
       {sources.map((source, index) => {
-        const uiFiltersForSource = sourceStateToUIFilters(source);
+        const uiFiltersForSource = sourceStateToUIFiltersForDisplay(source);
         const filterSummary =
           uiFiltersForSource.length > 0
             ? uiFiltersForSource.map((f) => `${f.dimension}: ${f.values.join(', ')}`).join(' | ')

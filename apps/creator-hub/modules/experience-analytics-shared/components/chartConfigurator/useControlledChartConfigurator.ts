@@ -517,7 +517,6 @@ export function useControlledChartConfiguratorFromDraft({
     availableMetrics,
     translate,
     filters: customEventFilters,
-    onFiltersChange: onCustomEventFiltersChange,
   });
   const { handleSourceChange } = sourceSelection;
 

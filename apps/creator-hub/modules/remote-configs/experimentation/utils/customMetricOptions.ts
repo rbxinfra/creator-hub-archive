@@ -77,3 +77,34 @@ export const FILTER_DIMENSIONS_BY_CATEGORY: Record<
 // value-less filter rows.
 export const getDisplayableFilters = (metric: CustomMetric): RAQIMetricFilter<RAQIV2Dimension>[] =>
   metric.filters.filter((filter) => filter.values.length > 0);
+
+// The dimension + value a metric is primarily built on (currency / funnel /
+// custom event), used to render the "<dimension>: <value>" source line on a
+// metric in the "Add from past experiment" modal. Derived from the discriminated
+// union so each category surfaces its own leading primary selection.
+export const getMetricPrimaryValue = (
+  metric: CustomMetric,
+): { dimension: RAQIV2Dimension; value: string | null } => {
+  switch (metric.category) {
+    case CustomMetricCategory.Economy:
+      return { dimension: RAQIV2Dimension.CurrencyType, value: metric.currency };
+    case CustomMetricCategory.Funnel:
+      return { dimension: RAQIV2Dimension.FunnelName, value: metric.funnel };
+    case CustomMetricCategory.Custom:
+      return { dimension: RAQIV2Dimension.CustomEventName, value: metric.customEvent };
+    default: {
+      const exhaustiveCheck: never = metric;
+      throw new Error(`Unhandled custom metric category: ${String(exhaustiveCheck)}`);
+    }
+  }
+};
+
+// Deep-copies a metric under a new client id, so a metric copied from a past
+// experiment is fully independent of its source (filters/values are cloned, not
+// shared). The spread preserves the metric's concrete union variant and its
+// category-specific fields.
+export const cloneCustomMetric = (metric: CustomMetric, id: string): CustomMetric => ({
+  ...metric,
+  id,
+  filters: metric.filters.map((filter) => ({ ...filter, values: [...filter.values] })),
+});

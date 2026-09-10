@@ -10,7 +10,6 @@ import {
 } from '@modules/experience-analytics-shared/exploreMode/exploreModeLastSourceStorage';
 import {
   getFilterValueForDimension,
-  updateFilterValues,
   type UIFilters,
 } from '@modules/experience-analytics-shared/layout/ExperienceAnalyticsPageControlBar/filterUtils';
 import {
@@ -24,9 +23,9 @@ export type ExploreModeLastSourcePersistenceArgs = {
   universeId: number | string;
   metric: TChartConfiguratorMetrics | null;
   setMetric: (metric: TChartConfiguratorMetrics | null) => void;
+  setCustomEventSource: (customEventName: string) => void;
   computedMetric: ComputedMetric | null;
   filters: UIFilters;
-  onFiltersChange: (filters: UIFilters) => void;
   hasCustomEvents: HasCustomEventsState;
   /**
    * Set to `true` once feature flags have resolved and the URL has had a
@@ -140,18 +139,13 @@ const useExploreModeLastSourcePersistence = ({
   universeId,
   metric,
   setMetric,
+  setCustomEventSource,
   computedMetric,
   filters,
-  onFiltersChange,
   hasCustomEvents,
   isReady,
 }: ExploreModeLastSourcePersistenceArgs): ExploreModeLastSourcePersistenceResult => {
   const restoredRef = useRef(false);
-  // State (not ref) so consumers re-render when this flips. Refs don't
-  // trigger re-renders, which made the previous version rely on the
-  // coincidence that every `didAutoSelectCustomEventsRef.current = true`
-  // happened immediately before a `setMetric(customEventsMetric)` — fragile
-  // if a future code path flips the flag without changing metric.
   const [didAutoSelectCustomEvents, setDidAutoSelectCustomEvents] = useState(false);
   const lastPersistedRef = useRef<LastSelectedExploreSource | null>(null);
 
@@ -180,23 +174,18 @@ const useExploreModeLastSourcePersistence = ({
         return;
       }
       // Custom event branch.
-      setMetric(customEventsMetric);
+      // The value comes from browser storage, so it cannot be derived during render.
+      // oxlint-disable-next-line react/react-compiler -- synchronize the externally persisted restore result for the autofocus consumer
       setDidAutoSelectCustomEvents(true);
-      const existingEventName = getFilterValueForDimension(
-        filters,
-        RAQIV2Dimension.CustomEventName,
-        null,
-      );
-      if (existingEventName !== remembered.eventName) {
-        onFiltersChange(
-          updateFilterValues(filters, RAQIV2Dimension.CustomEventName, [remembered.eventName]),
-        );
-      }
+      setCustomEventSource(remembered.eventName);
       return;
     }
 
     if (hasCustomEvents === 'yes') {
       restoredRef.current = true;
+      // The value comes from an asynchronous existence probe, so it cannot be
+      // derived from the current metric before this effect applies the default.
+      // oxlint-disable-next-line react/react-compiler -- synchronize the external probe result for the autofocus consumer
       setDidAutoSelectCustomEvents(true);
       setMetric(customEventsMetric);
       return;
@@ -211,8 +200,7 @@ const useExploreModeLastSourcePersistence = ({
     computedMetric,
     universeId,
     setMetric,
-    filters,
-    onFiltersChange,
+    setCustomEventSource,
     hasCustomEvents,
   ]);
 

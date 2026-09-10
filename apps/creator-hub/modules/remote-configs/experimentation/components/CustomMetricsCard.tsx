@@ -1,20 +1,21 @@
 import type { FunctionComponent } from 'react';
 import { useCallback, useRef, useState } from 'react';
 import { useFieldArray, useFormContext } from 'react-hook-form';
-import { RAQIV2DimensionDisplayConfig } from '@rbx/creator-hub-analytics-config';
-import type { RAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
 import { Badge, Button, Divider, IconButton } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import usePastExperimentsWithCustomMetrics from '../hooks/usePastExperimentsWithCustomMetrics';
 import type { CustomMetric } from '../types/CustomMetric';
 import { MAX_CUSTOM_METRICS } from '../types/CustomMetric';
 import type { SetupStepFormData } from '../types/FormData';
 import { draftToMetric } from '../utils/customMetricDraft';
 import type { CustomMetricDraft } from '../utils/customMetricDraft';
-import { getDisplayableFilters } from '../utils/customMetricOptions';
+import { cloneCustomMetric, getDisplayableFilters } from '../utils/customMetricOptions';
+import AddMetricFromPastExperimentModal from './AddMetricFromPastExperimentModal';
 import CustomMetricDrawer from './CustomMetricDrawer';
+import useCustomMetricBadges from './useCustomMetricBadges';
 
 type CustomMetricsCardProps = {
   disabled?: boolean;
@@ -36,7 +37,8 @@ type DrawerState = { mode: 'add' } | { mode: 'edit'; index: number; metric: Cust
  * phase of the custom metrics & experiment templates work).
  */
 const CustomMetricsCard: FunctionComponent<CustomMetricsCardProps> = ({ disabled = false }) => {
-  const { translate, tPendingTranslation } = useTranslationWrapper(useTranslation());
+  const { tPendingTranslation } = useTranslationWrapper(useTranslation());
+  const { dimensionValueLabel } = useCustomMetricBadges();
   const { control } = useFormContext<SetupStepFormData>();
   const { fields, append, remove, update } = useFieldArray<
     SetupStepFormData,
@@ -48,7 +50,25 @@ const CustomMetricsCard: FunctionComponent<CustomMetricsCardProps> = ({ disabled
     keyName: 'fieldId',
   });
 
+  // Past experiments the creator can copy custom metrics from. Currently a
+  // UI-only stub — see the hook for the backend/client work needed to wire real
+  // data. The "Add from past experiment" affordance is hidden when there are
+  // none to copy from.
+  const {
+    experiments: pastExperiments,
+    isLoading: isPastExperimentsLoading,
+    isError: isPastExperimentsError,
+  } = usePastExperimentsWithCustomMetrics();
+  // Offer the "add from past experiment" affordance unless we've confirmed the
+  // creator has no past experiments to copy from (a successful, empty load).
+  // Staying visible during loading / on error keeps the modal's own loading and
+  // error states reachable once the mock hook is replaced by a real query
+  // (today the stub is always loaded, non-empty, and error-free).
+  const canOfferPastExperiments =
+    isPastExperimentsLoading || isPastExperimentsError || pastExperiments.length > 0;
+
   const [drawerState, setDrawerState] = useState<DrawerState | null>(null);
+  const [isPastExperimentModalOpen, setIsPastExperimentModalOpen] = useState(false);
 
   // Monotonic counter for generating stable, unique client-side ids for newly
   // created metrics (Date.now()/Math.random() are intentionally avoided so
@@ -91,6 +111,35 @@ const CustomMetricsCard: FunctionComponent<CustomMetricsCardProps> = ({ disabled
     [drawerState, append, update],
   );
 
+  const handleOpenPastExperimentModal = useCallback(() => {
+    if (hasReachedLimit) {
+      return;
+    }
+    setIsPastExperimentModalOpen(true);
+  }, [hasReachedLimit]);
+
+  const handleClosePastExperimentModal = useCallback(() => {
+    setIsPastExperimentModalOpen(false);
+  }, []);
+
+  // Copy the selected past-experiment metrics into the form, cloning each under
+  // a fresh client id (the source ids are only unique within their experiment)
+  // and never exceeding the metric limit.
+  const handleAddFromPast = useCallback(
+    (metrics: CustomMetric[]) => {
+      const availableSlots = Math.max(0, MAX_CUSTOM_METRICS - fields.length);
+      const toAppend = metrics.slice(0, availableSlots).map((metric) => {
+        const newId = `custom-metric-${nextIdRef.current}`;
+        nextIdRef.current += 1;
+        return cloneCustomMetric(metric, newId);
+      });
+      if (toAppend.length > 0) {
+        append(toAppend);
+      }
+    },
+    [append, fields.length],
+  );
+
   const title = tPendingTranslation(
     'Custom metrics',
     'Heading for the custom metrics panel in the experiment create flow.',
@@ -128,6 +177,15 @@ const CustomMetricsCard: FunctionComponent<CustomMetricsCardProps> = ({ disabled
     ),
   );
 
+  const addFromPastLabel = tPendingTranslation(
+    '+ Add from past experiment',
+    'Button label to copy custom metrics from a past experiment in the experiment create flow.',
+    translationKey(
+      'Action.ExperimentCreation.AddCustomMetricFromPastExperiment',
+      TranslationNamespace.UniverseConfigAndExperimentation,
+    ),
+  );
+
   const editLabel = tPendingTranslation(
     'Edit metric',
     'Accessible label for the edit button on a custom metric row.',
@@ -156,25 +214,6 @@ const CustomMetricsCard: FunctionComponent<CustomMetricsCardProps> = ({ disabled
     { count: String(fields.length), max: String(MAX_CUSTOM_METRICS) },
   );
 
-  // Localized label for a filter dimension chip, reusing the analytics config's
-  // dimension display names (the same source the explore-mode and economy /
-  // funnel pages label their dimensions with) instead of a bespoke copy table.
-  const filterDimensionLabel = (dimension: RAQIV2Dimension): string =>
-    translate(RAQIV2DimensionDisplayConfig[dimension].name);
-
-  // Single translation unit for the filter chip so translators control the
-  // "<dimension>: <values>" formatting rather than it being concatenated here.
-  const filterBadgeLabel = (dimension: RAQIV2Dimension, values: string[]): string =>
-    tPendingTranslation(
-      '{dimension}: {values}',
-      'Filter chip on a custom metric row: a dimension name followed by its selected values.',
-      translationKey(
-        'Label.ExperimentCreation.CustomMetricFilterBadge',
-        TranslationNamespace.UniverseConfigAndExperimentation,
-      ),
-      { dimension: filterDimensionLabel(dimension), values: values.join(', ') },
-    );
-
   return (
     <section
       data-testid='custom-metrics-card'
@@ -200,7 +239,7 @@ const CustomMetricsCard: FunctionComponent<CustomMetricsCardProps> = ({ disabled
                           // a stable, unique key across the filter chips.
                           key={filter.dimension}
                           variant='Neutral'
-                          label={filterBadgeLabel(filter.dimension, filter.values)}
+                          label={dimensionValueLabel(filter.dimension, filter.values)}
                         />
                       ))}
                     </div>
@@ -232,15 +271,27 @@ const CustomMetricsCard: FunctionComponent<CustomMetricsCardProps> = ({ disabled
         </div>
       )}
 
-      <div className='flex flex-row items-center gap-medium'>
-        <Button
-          type='button'
-          variant='Standard'
-          size='Small'
-          isDisabled={disabled || hasReachedLimit}
-          onClick={handleAdd}>
-          {addLabel}
-        </Button>
+      <div className='flex flex-row items-center justify-between gap-medium'>
+        <div className='flex flex-row items-center gap-small'>
+          <Button
+            type='button'
+            variant='Standard'
+            size='Small'
+            isDisabled={disabled || hasReachedLimit}
+            onClick={handleAdd}>
+            {addLabel}
+          </Button>
+          {canOfferPastExperiments && (
+            <Button
+              type='button'
+              variant='Utility'
+              size='Small'
+              isDisabled={disabled || hasReachedLimit}
+              onClick={handleOpenPastExperimentModal}>
+              {addFromPastLabel}
+            </Button>
+          )}
+        </div>
         {fields.length > 0 && <span className='text-body-medium content-muted'>{countLabel}</span>}
       </div>
 
@@ -250,6 +301,17 @@ const CustomMetricsCard: FunctionComponent<CustomMetricsCardProps> = ({ disabled
         initialMetric={drawerState?.mode === 'edit' ? drawerState.metric : undefined}
         onClose={handleCloseDrawer}
         onSave={handleSaveMetric}
+        disabled={disabled}
+      />
+
+      <AddMetricFromPastExperimentModal
+        open={isPastExperimentModalOpen}
+        experiments={pastExperiments}
+        isLoading={isPastExperimentsLoading}
+        isError={isPastExperimentsError}
+        existingCount={fields.length}
+        onClose={handleClosePastExperimentModal}
+        onAdd={handleAddFromPast}
         disabled={disabled}
       />
     </section>

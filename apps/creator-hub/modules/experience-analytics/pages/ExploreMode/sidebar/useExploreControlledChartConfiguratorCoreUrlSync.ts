@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { RAQIV2DateRangeType, RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
+import {
+  RAQIV2DateRangeType,
+  RAQIV2MetricGranularity,
+  RAQIV2UIMetric,
+} from '@rbx/creator-hub-analytics-config';
 import AnalyticsQueryParams from '@modules/charts-generic/enums/AnalyticsQueryParams';
 import type { ChartConfiguratorChartType } from '@modules/experience-analytics-shared/chartConfigurator/ChartConfiguratorChartTypes';
 import type { TChartConfiguratorMetrics } from '@modules/experience-analytics-shared/chartConfigurator/chartConfiguratorMetricsConfig';
@@ -324,14 +328,51 @@ export default function useExploreControlledChartConfiguratorCoreUrlSync({
     });
   }, [reseedKey, stateSeed]);
 
+  // Metric and source-owned filters share one URL owner. In particular,
+  // leaving Custom Events must not issue separate router writes from metric
+  // and filter providers because each write would clone the same stale query.
   const setMetric = useCallback(
     (nextMetric: TChartConfiguratorMetrics | null) => {
       const metric = nextMetric && allowedMetrics.includes(nextMetric) ? nextMetric : null;
       clearPendingComputedMetricUrlSync();
       dispatch({ type: ControlledChartConfiguratorActionType.SetMetric, metric });
-      setMetricQueryParams(metric, null);
+      const metricParams = serializeExploreMetricParams({
+        metric,
+        computedMetric: null,
+        smoothingOption: state.smoothingOption,
+      });
+      setQueryParams(
+        metric === RAQIV2UIMetric.CustomEventsV2
+          ? metricParams
+          : {
+              ...metricParams,
+              ...serializeExploreCustomEventsSourceParams({
+                enabled: false,
+                currentMetric: metric,
+              }),
+            },
+      );
     },
-    [allowedMetrics, clearPendingComputedMetricUrlSync, setMetricQueryParams],
+    [allowedMetrics, clearPendingComputedMetricUrlSync, setQueryParams, state.smoothingOption],
+  );
+
+  const setCustomEventSource = useCallback(
+    (customEventName: string) => {
+      const metric = allowedMetrics.includes(RAQIV2UIMetric.CustomEventsV2)
+        ? RAQIV2UIMetric.CustomEventsV2
+        : null;
+      clearPendingComputedMetricUrlSync();
+      dispatch({ type: ControlledChartConfiguratorActionType.SetMetric, metric });
+      setQueryParams({
+        ...serializeExploreMetricParams({
+          metric,
+          computedMetric: null,
+          smoothingOption: state.smoothingOption,
+        }),
+        [ExploreCustomEventNameQueryKey]: metric ? customEventName : null,
+      });
+    },
+    [allowedMetrics, clearPendingComputedMetricUrlSync, setQueryParams, state.smoothingOption],
   );
 
   const setMetricWithGranularity = useCallback(
@@ -350,6 +391,12 @@ export default function useExploreControlledChartConfiguratorCoreUrlSync({
           chartType: state.chartTypeOverride,
           granularity,
         }),
+        ...(metric === RAQIV2UIMetric.CustomEventsV2
+          ? {}
+          : serializeExploreCustomEventsSourceParams({
+              enabled: false,
+              currentMetric: metric,
+            })),
       });
     },
     [
@@ -625,14 +672,15 @@ export default function useExploreControlledChartConfiguratorCoreUrlSync({
 
   const setCustomEventsSourceEnabled = useCallback(
     (enabled: boolean) => {
-      setQueryParams(
-        serializeExploreCustomEventsSourceParams({
-          enabled,
-          currentMetric: state.metric,
-        }),
+      setMetric(
+        enabled
+          ? RAQIV2UIMetric.CustomEventsV2
+          : state.metric === RAQIV2UIMetric.CustomEventsV2
+            ? null
+            : state.metric,
       );
     },
-    [setQueryParams, state.metric],
+    [setMetric, state.metric],
   );
 
   const l7SmoothingDisabledReason = state.chartTypeOverride
@@ -663,6 +711,7 @@ export default function useExploreControlledChartConfiguratorCoreUrlSync({
     annotationOptions,
     sourceUrlState,
     setMetric,
+    setCustomEventSource,
     setMetricWithGranularity,
     setComputedMetric,
     setChartType,

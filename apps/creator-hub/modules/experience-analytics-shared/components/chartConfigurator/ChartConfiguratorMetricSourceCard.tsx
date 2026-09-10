@@ -231,22 +231,28 @@ const ChartConfiguratorMetricSourceCard: FC<ChartConfiguratorMetricSourceCardPro
   const isSourceCustomEvents = isCustomEventsSource(selectedSourceCategory);
 
   const filteredMetrics = useMemo(
-    () =>
-      filterMetricsForSource(
-        availableMetrics,
-        selectedSourceCategory,
-        isSourceCustomEvents,
-        translate,
-      ),
-    [availableMetrics, selectedSourceCategory, isSourceCustomEvents, translate],
+    () => filterMetricsForSource(availableMetrics, selectedSourceCategory, translate),
+    [availableMetrics, selectedSourceCategory, translate],
   );
 
   const handleSourceChange = useCallback(
     (newSource: TranslationKey | null) => {
       const result = computeSourceChange(newSource, metric, translate);
       setSelectedSourceCategory(newSource);
-      if (result.nextMetric !== 'keep') {
-        onMetricChange(result.nextMetric);
+      switch (result.kind) {
+        case 'keep':
+          return;
+        case 'setMetric':
+          onMetricChange(result.metric);
+          return;
+        case 'clearMetric':
+        case 'clearMetricAndFilters':
+          onMetricChange(null);
+          return;
+        default: {
+          const exhaustiveCheck: never = result;
+          throw new Error(`Unhandled source change ${String(exhaustiveCheck)}`);
+        }
       }
     },
     [metric, translate, onMetricChange],

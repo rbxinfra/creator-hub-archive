@@ -1,9 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  RAQIV2Dimension,
-  RAQIV2UIMetric,
-  RAQIV2UIPseudoDimension,
-} from '@rbx/creator-hub-analytics-config';
+import { useCallback, useMemo, useState } from 'react';
+import { RAQIV2Dimension, RAQIV2UIMetric } from '@rbx/creator-hub-analytics-config';
 import type {
   TranslationKey,
   TranslationKeyToFormattedText,
@@ -13,7 +9,6 @@ import type { TChartConfiguratorMetrics } from '../../chartConfigurator/chartCon
 import { codegenChartConfiguratorMetricToGroup } from '../../chartConfigurator/codegenChartConfiguratorMetricGrouping';
 import {
   getFilterValueForDimension,
-  updateFilterValues,
   type UIFilters,
 } from '../../layout/ExperienceAnalyticsPageControlBar/filterUtils';
 
@@ -64,15 +59,14 @@ function initSourceFromMetricAndFilters(
   );
 }
 
-export type SourceChangeResult = {
-  nextMetric: TChartConfiguratorMetrics | null | 'keep';
-  clearCustomEventFilters: boolean;
-};
+export type SourceChangeResult =
+  | { kind: 'keep' }
+  | { kind: 'setMetric'; metric: TChartConfiguratorMetrics }
+  | { kind: 'clearMetric' }
+  | { kind: 'clearMetricAndFilters' };
 
 /**
  * Computes the side-effects of a source change without mutating any state.
- * The returned `nextMetric` is either a concrete value to set, or `'keep'`
- * when the current metric should remain unchanged.
  */
 export function computeSourceChange(
   newSource: TranslationKey | null,
@@ -80,32 +74,31 @@ export function computeSourceChange(
   translate: TranslationKeyToFormattedText,
 ): SourceChangeResult {
   if (isCustomEventsSource(newSource)) {
-    return { nextMetric: customEventsMetric, clearCustomEventFilters: false };
+    return { kind: 'setMetric', metric: customEventsMetric };
   }
 
   if (currentMetric === customEventsMetric) {
-    return { nextMetric: null, clearCustomEventFilters: true };
+    return { kind: 'clearMetricAndFilters' };
   }
 
   if (newSource && currentMetric) {
     const newSourceLabel = translate(newSource);
     const currentGroupLabel = translate(codegenChartConfiguratorMetricToGroup(currentMetric));
     if (currentGroupLabel !== newSourceLabel) {
-      return { nextMetric: null, clearCustomEventFilters: false };
+      return { kind: 'clearMetric' };
     }
   }
 
-  return { nextMetric: 'keep', clearCustomEventFilters: false };
+  return { kind: 'keep' };
 }
 
 export function filterMetricsForSource(
   availableMetrics: readonly TChartConfiguratorMetrics[],
   sourceFilter: TranslationKey | null,
-  isCustomEvents: boolean,
   translate: TranslationKeyToFormattedText,
 ): TChartConfiguratorMetrics[] {
   const nonCustom = availableMetrics.filter((m) => m !== customEventsMetric);
-  if (!sourceFilter || isCustomEvents) {
+  if (!sourceFilter || isCustomEventsSource(sourceFilter)) {
     return nonCustom;
   }
   const sourceLabel = translate(sourceFilter);
@@ -115,14 +108,6 @@ export function filterMetricsForSource(
   });
 }
 
-export function clearCustomEventFilters(filters: UIFilters): UIFilters {
-  return updateFilterValues(
-    updateFilterValues(filters, RAQIV2Dimension.CustomEventName, null),
-    RAQIV2UIPseudoDimension.AggregationType,
-    null,
-  );
-}
-
 /**
  * Determines whether the chart query should proceed given the current
  * custom-events mode, the async context metric, and the active filters.
@@ -130,6 +115,7 @@ export function clearCustomEventFilters(filters: UIFilters): UIFilters {
  * Returns `false` to block the chart when:
  * - The local source mode and async context metric disagree (transition in progress)
  * - Custom events mode is active but no CustomEventName filter has been selected
+ * - Custom events mode is inactive but a stale CustomEventName filter remains
  */
 export function isCustomEventsQueryReady(
   isCustomEventsMode: boolean,
@@ -137,15 +123,15 @@ export function isCustomEventsQueryReady(
   filters: UIFilters | undefined,
 ): boolean {
   const metricIsCustom = metric === customEventsMetric;
+  const hasCustomEventNameFilter =
+    getFilterValueForDimension(filters ?? [], RAQIV2Dimension.CustomEventName, null) !== null;
   if (isCustomEventsMode !== metricIsCustom) {
     return false;
   }
   if (isCustomEventsMode) {
-    return (
-      getFilterValueForDimension(filters ?? [], RAQIV2Dimension.CustomEventName, null) !== null
-    );
+    return hasCustomEventNameFilter;
   }
-  return true;
+  return !hasCustomEventNameFilter;
 }
 
 export type UseChartConfiguratorSourceSelectionArgs = {
@@ -154,7 +140,6 @@ export type UseChartConfiguratorSourceSelectionArgs = {
   availableMetrics: readonly TChartConfiguratorMetrics[];
   translate: TranslationKeyToFormattedText;
   filters: UIFilters;
-  onFiltersChange: (filters: UIFilters) => void;
 };
 
 export type UseChartConfiguratorSourceSelectionResult = {
@@ -164,15 +149,69 @@ export type UseChartConfiguratorSourceSelectionResult = {
   handleSourceChange: (source: TranslationKey | null) => void;
 };
 
+type SourceSelectionState =
+  | { kind: 'idle'; selectedSource: TranslationKey | null }
+  | {
+      kind: 'awaitingMetric';
+      selectedSource: TranslationKey | null;
+      metric: TChartConfiguratorMetrics;
+    }
+  | { kind: 'awaitingMetricClear'; selectedSource: TranslationKey | null }
+  | { kind: 'awaitingMetricAndFilterClear'; selectedSource: TranslationKey | null };
+
+const getSynchronizedSource = (
+  metric: TChartConfiguratorMetrics | null,
+  hasCustomEventNameFilter: boolean,
+  selectedSource: TranslationKey | null,
+): TranslationKey | null => {
+  if (metric === customEventsMetric || hasCustomEventNameFilter) {
+    return customEventsSourceKey;
+  }
+  return isCustomEventsSource(selectedSource) ? null : selectedSource;
+};
+
+const hasPendingSourceCaughtUp = (
+  selection: SourceSelectionState,
+  metric: TChartConfiguratorMetrics | null,
+  hasCustomEventNameFilter: boolean,
+): boolean => {
+  switch (selection.kind) {
+    case 'idle':
+      return false;
+    case 'awaitingMetric':
+      return metric === selection.metric;
+    case 'awaitingMetricClear':
+      return metric === null;
+    case 'awaitingMetricAndFilterClear':
+      return metric !== customEventsMetric && !hasCustomEventNameFilter;
+    default: {
+      const exhaustiveCheck: never = selection;
+      return exhaustiveCheck;
+    }
+  }
+};
+
+const toIdleSelection = (selectedSource: TranslationKey | null): SourceSelectionState => ({
+  kind: 'idle',
+  selectedSource,
+});
+
 /**
- * Manages the source selector state and its relationship with custom events mode.
+ * Manages the source selector and its relationship with custom events mode.
  *
- * `isCustomEventsMode` is derived solely from the local `sourceFilter` state
- * (not from `metric`) to avoid circular effects where an async metric update
- * from the context provider races with a synchronous source filter change.
+ * `sourceFilter` is derived during render:
+ * - While a source change is awaiting metric or filter catch-up, use the user's
+ *   `selectedSource` so an async metric or URL-filter prop cannot snap the UI
+ *   back mid-transition.
+ * - Otherwise follow `metric` / CustomEventName (URL restore, external filters).
  *
- * The initial `sourceFilter` is seeded from `metric` (for URL-based navigation)
- * via the `useState` initializer, which only runs on mount.
+ * `isCustomEventsMode` is derived from that `sourceFilter`.
+ *
+ * `setMetric` owns the complete metric transition, including clearing
+ * source-specific filters when leaving Custom Events. URL-backed owners must
+ * commit those values in one router update. The pending selection only keeps
+ * the selector responsive while controlled props catch up; it does not issue
+ * a second external write.
  */
 export function useChartConfiguratorSourceSelection({
   metric,
@@ -180,66 +219,88 @@ export function useChartConfiguratorSourceSelection({
   availableMetrics,
   translate,
   filters,
-  onFiltersChange,
 }: UseChartConfiguratorSourceSelectionArgs): UseChartConfiguratorSourceSelectionResult {
-  const [sourceFilter, setSourceFilter] = useState<TranslationKey | null>(() =>
-    initSourceFromMetricAndFilters(metric, filters),
-  );
-  const pendingMetricFromSourceChangeRef = useRef<TChartConfiguratorMetrics | null | undefined>(
-    undefined,
+  const [sourceSelection, setSourceSelection] = useState<SourceSelectionState>(() =>
+    toIdleSelection(initSourceFromMetricAndFilters(metric, filters)),
   );
 
+  const hasCustomEventNameFilter = Boolean(
+    getFilterValueForDimension(filters, RAQIV2Dimension.CustomEventName, null),
+  );
+  const synchronizedSource = getSynchronizedSource(
+    metric,
+    hasCustomEventNameFilter,
+    sourceSelection.selectedSource,
+  );
+  const sourceFilter =
+    sourceSelection.kind === 'idle' ? synchronizedSource : sourceSelection.selectedSource;
   const isCustomEventsMode = isCustomEventsSource(sourceFilter);
 
-  useEffect(() => {
-    if (pendingMetricFromSourceChangeRef.current !== undefined) {
-      if (metric === pendingMetricFromSourceChangeRef.current) {
-        pendingMetricFromSourceChangeRef.current = undefined;
-      }
-      return;
-    }
-    if (metric === customEventsMetric && !isCustomEventsSource(sourceFilter)) {
-      setSourceFilter(customEventsSourceKey);
-      return;
-    }
-    const hasCustomEventNameFilter = Boolean(
-      getFilterValueForDimension(filters, RAQIV2Dimension.CustomEventName, null),
+  if (hasPendingSourceCaughtUp(sourceSelection, metric, hasCustomEventNameFilter)) {
+    setSourceSelection((currentSelection) =>
+      currentSelection.kind === 'idle'
+        ? currentSelection
+        : toIdleSelection(currentSelection.selectedSource),
     );
-    if (
-      metric !== customEventsMetric &&
-      hasCustomEventNameFilter &&
-      !isCustomEventsSource(sourceFilter)
-    ) {
-      setSourceFilter(customEventsSourceKey);
-      return;
-    }
-    if (
-      metric !== customEventsMetric &&
-      !hasCustomEventNameFilter &&
-      isCustomEventsSource(sourceFilter)
-    ) {
-      setSourceFilter(null);
-    }
-  }, [filters, metric, sourceFilter]);
+  } else if (
+    sourceSelection.kind === 'idle' &&
+    synchronizedSource !== sourceSelection.selectedSource
+  ) {
+    setSourceSelection((currentSelection) => {
+      if (
+        currentSelection.kind !== 'idle' ||
+        currentSelection.selectedSource === synchronizedSource
+      ) {
+        return currentSelection;
+      }
+      return toIdleSelection(synchronizedSource);
+    });
+  }
 
   const filteredMetrics = useMemo(
-    () => filterMetricsForSource(availableMetrics, sourceFilter, isCustomEventsMode, translate),
-    [availableMetrics, sourceFilter, isCustomEventsMode, translate],
+    () => filterMetricsForSource(availableMetrics, sourceFilter, translate),
+    [availableMetrics, sourceFilter, translate],
   );
 
   const handleSourceChange = useCallback(
     (newSource: TranslationKey | null) => {
       const result = computeSourceChange(newSource, metric, translate);
-      setSourceFilter(newSource);
-      if (result.nextMetric !== 'keep') {
-        pendingMetricFromSourceChangeRef.current = result.nextMetric;
-        setMetric(result.nextMetric);
-      }
-      if (result.clearCustomEventFilters) {
-        onFiltersChange(clearCustomEventFilters(filters));
+      switch (result.kind) {
+        case 'keep':
+          setSourceSelection((currentSelection) => ({
+            ...currentSelection,
+            selectedSource: newSource,
+          }));
+          return;
+        case 'setMetric':
+          setSourceSelection({
+            kind: 'awaitingMetric',
+            selectedSource: newSource,
+            metric: result.metric,
+          });
+          setMetric(result.metric);
+          return;
+        case 'clearMetric':
+          setSourceSelection({
+            kind: 'awaitingMetricClear',
+            selectedSource: newSource,
+          });
+          setMetric(null);
+          return;
+        case 'clearMetricAndFilters':
+          setSourceSelection({
+            kind: 'awaitingMetricAndFilterClear',
+            selectedSource: newSource,
+          });
+          setMetric(null);
+          return;
+        default: {
+          const exhaustiveCheck: never = result;
+          throw new Error(`Unhandled source change ${String(exhaustiveCheck)}`);
+        }
       }
     },
-    [metric, setMetric, translate, filters, onFiltersChange],
+    [metric, setMetric, translate],
   );
 
   return { sourceFilter, isCustomEventsMode, filteredMetrics, handleSourceChange };

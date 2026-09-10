@@ -453,6 +453,7 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
     tableAdditionalColumns,
     annotationOptions,
     setMetric: setControlledMetric,
+    setCustomEventSource: setControlledCustomEventSource,
     setMetricWithGranularity: setControlledMetricWithGranularity,
     setComputedMetric: setControlledComputedMetric,
     setChartType,
@@ -746,6 +747,14 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
       setControlledMetric,
       setControlledMetricWithGranularity,
     ],
+  );
+
+  const setCustomEventSource = useCallback(
+    (customEventName: string) => {
+      clearPreset();
+      setControlledCustomEventSource(customEventName);
+    },
+    [clearPreset, setControlledCustomEventSource],
   );
 
   const hasComputedMetricExecution = Boolean(executionMetric && isComputedMetric(executionMetric));
@@ -1068,7 +1077,6 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
       availableMetrics,
       translate,
       filters,
-      onFiltersChange,
     });
 
   // Probe for custom-events existence only while the page has nothing
@@ -1086,9 +1094,9 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
     universeId: resource.id,
     metric,
     setMetric,
+    setCustomEventSource,
     computedMetric,
     filters,
-    onFiltersChange,
     hasCustomEvents: hasCustomEventsState,
     isReady: areFeatureFlagsFetched,
   });

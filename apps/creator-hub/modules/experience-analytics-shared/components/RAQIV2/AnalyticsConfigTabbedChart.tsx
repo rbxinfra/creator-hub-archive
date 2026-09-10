@@ -85,71 +85,92 @@ const AnalyticsConfigTabbedChart = ({
   }, [resource]);
   const { id: resourceId } = resource;
 
-  const tabSpecs: NonEmptyArray<GenericRAQIV2TabbedChartSpec<UniqueKeyForAnalyticsComponent>> =
-    mapNonEmptyArray(tabs, (tabSpec) => {
-      const { chart, tabLabel, action } = tabSpec;
-      const uniqueKey = getUniqueKeyForAnalyticsComponent(chart);
-      const partialPredefinedChartConfig = getNonMetricRelatedConfigFromPredefinedChart(chart);
-      const [{ metric, computedMetric, overrides: predefinedChartSpecOverride }] =
-        getMetricRelatedConfigFromPredefinedChart(chart);
-      const chartSpec = computeRAQIV2SpecOverride(
-        { ...chartContext, metric: computedMetric ?? metric },
-        predefinedChartSpecOverride,
-      );
+  /* oxlint-disable react/react-compiler -- Preserve tab spec identity for warning memoization across unrelated renders. */
+  const tabSpecs = useMemo(
+    (): NonEmptyArray<GenericRAQIV2TabbedChartSpec<UniqueKeyForAnalyticsComponent>> =>
+      mapNonEmptyArray(tabs, (tabSpec) => {
+        const { chart, tabLabel, action } = tabSpec;
+        const uniqueKey = getUniqueKeyForAnalyticsComponent(chart);
+        const partialPredefinedChartConfig = getNonMetricRelatedConfigFromPredefinedChart(chart);
+        const [{ metric, computedMetric, overrides: predefinedChartSpecOverride }] =
+          getMetricRelatedConfigFromPredefinedChart(chart);
+        const chartSpec = computeRAQIV2SpecOverride(
+          { ...chartContext, metric: computedMetric ?? metric },
+          predefinedChartSpecOverride,
+        );
 
-      const footerProps = action
-        ? {
-            actionLink: {
-              onClick: () => {
-                const { loggingMetricOverride } = getAnalyticsMetricDisplayConfig(metric);
-                const loggingMetric = computeRAQIV2LoggingMetricOverride(
-                  metric,
-                  loggingMetricOverride,
-                );
-                if (action.actionEventName && loggingMetric) {
-                  unifiedLogger.logClickEvent({
-                    eventName: action.actionEventName,
-                    parameters: {
-                      ...resourceLoggingFields,
-                      metric: loggingMetric,
-                    },
-                  });
-                }
+        const footerProps = action
+          ? {
+              actionLink: {
+                onClick: () => {
+                  const { loggingMetricOverride } = getAnalyticsMetricDisplayConfig(metric);
+                  const loggingMetric = computeRAQIV2LoggingMetricOverride(
+                    metric,
+                    loggingMetricOverride,
+                  );
+                  if (action.actionEventName && loggingMetric) {
+                    unifiedLogger.logClickEvent({
+                      eventName: action.actionEventName,
+                      parameters: {
+                        ...resourceLoggingFields,
+                        metric: loggingMetric,
+                      },
+                    });
+                  }
+                },
+                url: buildExperienceAnalyticsUrlWithParams(
+                  action.actionTargetNavigationItem,
+                  buildSearchParamsWithTimeRange(startDate, endDate, rangeType),
+                  resourceId,
+                ),
+                label: action.actionLabel,
               },
-              url: buildExperienceAnalyticsUrlWithParams(
-                action.actionTargetNavigationItem,
-                buildSearchParamsWithTimeRange(startDate, endDate, rangeType),
-                resourceId,
-              ),
-              label: action.actionLabel,
-            },
-          }
-        : undefined;
+            }
+          : undefined;
 
-      const overlays = getOverlays(partialPredefinedChartConfig);
-      const displayOptions = getDisplayOptions(partialPredefinedChartConfig);
+        const overlays = getOverlays(partialPredefinedChartConfig);
+        const displayOptions = getDisplayOptions(partialPredefinedChartConfig);
 
-      const genericTabSpec: GenericRAQIV2TabbedChartSpec<UniqueKeyForAnalyticsComponent> = {
-        key: uniqueKey,
-        chartKeyOrConfig: chart,
-        tabLabel: translate(tabLabel),
-        ...partialPredefinedChartConfig,
-        spec: chartSpec,
-        onSelectChartRegion,
-        footerProps,
-        eventLogging,
-        overlays,
-        displayOptions,
-        chartLocation,
-        chartUpdatePolicy,
-      };
-      return genericTabSpec;
-    });
+        const genericTabSpec: GenericRAQIV2TabbedChartSpec<UniqueKeyForAnalyticsComponent> = {
+          key: uniqueKey,
+          chartKeyOrConfig: chart,
+          tabLabel: translate(tabLabel),
+          ...partialPredefinedChartConfig,
+          spec: chartSpec,
+          onSelectChartRegion,
+          footerProps,
+          eventLogging,
+          overlays,
+          displayOptions,
+          chartLocation,
+          chartUpdatePolicy,
+        };
+        return genericTabSpec;
+      }),
+    [
+      tabs,
+      chartContext,
+      startDate,
+      endDate,
+      rangeType,
+      resourceId,
+      translate,
+      onSelectChartRegion,
+      eventLogging,
+      unifiedLogger,
+      resourceLoggingFields,
+      chartLocation,
+      chartUpdatePolicy,
+    ],
+  );
+  /* oxlint-enable react/react-compiler */
 
   const definitionTooltip = definitionTooltipKey ? translate(definitionTooltipKey) : undefined;
   const title = translate(titleKey);
 
-  const allChartSpecs = tabSpecs.map((tab) => tab.spec);
+  const allChartSpecs = useMemo(() => {
+    return tabSpecs.map((tab) => tab.spec);
+  }, [tabSpecs]);
   const chartWarnings = useRAQIV2PredefinedWarnings(allChartSpecs);
   const footerContent = useMemo(() => {
     return chartWarnings?.length > 0 ? <ChartFooter warnings={chartWarnings} /> : undefined;

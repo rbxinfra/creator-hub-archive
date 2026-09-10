@@ -1,5 +1,4 @@
-import type { FC } from 'react';
-import { useMemo } from 'react';
+import { createElement, type FC, useMemo } from 'react';
 import { ChartType } from '@modules/charts-generic/charts/types/ChartTypes';
 import useRAQIV2PredefinedWarnings from '../../hooks/useRAQIV2PredefinedWarnings';
 import type { GenericRAQIV2MultiMetricChartProps } from '../../types/GenericRAQIV2ChartProps';
@@ -39,24 +38,22 @@ const RAQIV2GenericChart: FC<RAQIV2GenericChartProps> = (chartProps) => {
   const resolvedOverlays = overlays ?? spec.overlays;
   const resolvedDisplayOptions = displayOptions ?? spec.displayOptions;
 
-  if (ChartType.MultipleMetricSpline !== chartType) {
-    const Chart = chartTypeToGenericRAQIV2Chart(chartType);
+  if (chartProps.chartType === ChartType.MultipleMetricSpline) {
     return (
-      <Chart
-        chartWarnings={chartWarnings}
+      <GenericRAQIV2MetricComparisonChart
         {...chartProps}
         overlays={resolvedOverlays}
         displayOptions={resolvedDisplayOptions}
       />
     );
   }
-  return (
-    <GenericRAQIV2MetricComparisonChart
-      {...chartProps}
-      overlays={resolvedOverlays}
-      displayOptions={resolvedDisplayOptions}
-    />
-  );
+  const { chartType: singleMetricChartType, ...singleMetricChartProps } = chartProps;
+  return createElement(chartTypeToGenericRAQIV2Chart(singleMetricChartType), {
+    ...singleMetricChartProps,
+    chartWarnings,
+    overlays: resolvedOverlays,
+    displayOptions: resolvedDisplayOptions,
+  });
 };
 
 export default RAQIV2GenericChart;
