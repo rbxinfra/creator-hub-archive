@@ -26,6 +26,7 @@ import type {
 } from '@modules/charts-generic/charts/types/TimeSeriesTypes';
 import useLocale from '@modules/charts-generic/context/useLocale';
 import { AnnotationType } from '@modules/clients/analytics';
+import constantBandAdapter from '../../adapters/constantBandAdapter';
 import genericAnalyticsBenchmarksAdapter from '../../adapters/genericAnalyticsBenchmarksAdapter';
 import {
   getDefaultSummarySpec,
@@ -112,6 +113,7 @@ const GenericRAQIV2SplineChartV2: FC<GenericRAQIV2SplineChartV2Props> = ({
   onChartDataUpdated,
   quotaConfig,
   showQuotaWithBreakdown,
+  constantBand,
   customExporter,
   chartBanner,
   chartLocation,
@@ -400,13 +402,27 @@ const GenericRAQIV2SplineChartV2: FC<GenericRAQIV2SplineChartV2Props> = ({
   );
   const getBreakdownColor = useBreakdownColors(breakdown, seriesBreakdownValues);
 
+  const constantBandSpec = useMemo(
+    () => constantBandAdapter(chart, constantBand, translationDependencies),
+    [chart, constantBand, translationDependencies],
+  );
+
+  // The chart has a single range slot. A fetched benchmark wins when both are
+  // present, since its bounds describe this universe and a constant band's do
+  // not.
+  const rangeSpec = rangeBenchmarkSpec ?? constantBandSpec;
+
   const dataForLineChart: {
     series: Array<SingleLineSeries<number, number>>;
     range?: LineRange<number, number, TagFormatterFn>;
   } = useMemo(() => {
     let { series } = chart;
 
-    // only include total and comparison series if we show range benchmark
+    // Only include total and comparison series if we show range benchmark.
+    // Deliberately keyed on the fetched benchmark rather than on `rangeSpec`: a
+    // percentile band is an aggregate statement that reads as nonsense next to
+    // a fan of breakdown lines, whereas a constant band is the same threshold
+    // for every series and stays legible behind all of them.
     if (rangeBenchmarkSpec?.range) {
       series = series.filter(
         (s) => s.type === SeriesDataTypes.Comparison || s.type === SeriesDataTypes.Total,
@@ -423,9 +439,9 @@ const GenericRAQIV2SplineChartV2: FC<GenericRAQIV2SplineChartV2Props> = ({
 
     return {
       series: seriesForChart,
-      range: rangeBenchmarkSpec?.range,
+      range: rangeSpec?.range,
     };
-  }, [chart, rangeBenchmarkSpec, getBreakdownColor]);
+  }, [chart, rangeBenchmarkSpec, rangeSpec, getBreakdownColor]);
 
   const timeAxisSpec = useTimeAxisSpecFromChartContext({
     chartContext: spec,
@@ -505,7 +521,7 @@ const GenericRAQIV2SplineChartV2: FC<GenericRAQIV2SplineChartV2Props> = ({
     useTimeSeriesChartTooltipFormatters({
       chartUnitSpec: chart.unit,
       granularity,
-      rangeBenchmarkSpec,
+      rangeBenchmarkSpec: rangeSpec,
       series: dataForLineChart.series,
       timeAxisSpec,
       seriesMetadata: benchmarkSeriesMetadata,

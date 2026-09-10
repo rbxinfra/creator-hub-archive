@@ -9,7 +9,10 @@ import { RAQIV2SpecialLayoutType } from '@modules/experience-analytics-shared/ty
 import cardConfigs from './configs/cardConfigs';
 import chartConfigs from './configs/chartConfigs';
 import configConstants from './configs/configConstants';
-import managedRewardedChartConfigs from './configs/managedRewardedChartConfigs';
+import managedRewardedChartConfigs, {
+  defaultCtrBenchmarkBounds,
+} from './configs/managedRewardedChartConfigs';
+import type { CtrBenchmarkBounds } from './configs/managedRewardedChartConfigs';
 import rewardedVideoChartConfigs from './configs/rewardedVideoChartConfigs';
 import { AnalyticsViewType } from './utils';
 
@@ -140,6 +143,10 @@ export const rewardedVideoPageLayout: RAQIV2UIComponent[] = [
 // video tab this is a short page — one summary row, earnings and impressions
 // side by side, then CTR — and it carries no section titles.
 //
+// The summary row deliberately carries no CTR card. CTR keeps its full-width
+// chart below, and that chart's own average is where the aggregate number
+// lives, so the card was a duplicate of it.
+//
 // Two pieces of the design are missing because both key on the individual reward
 // item, and the ads publisher reporting namespace exposes no reward dimension:
 // the per-reward series on the CTR chart, and the "Top reward items" table. Both
@@ -153,14 +160,15 @@ export const rewardedVideoPageLayout: RAQIV2UIComponent[] = [
 // earnings and impressions can reuse the shared configs rather than needing
 // Managed-Rewarded-specific copies. The layout stays behind
 // `isManagedRewardedTabEnabled` until the reward dimension lands.
-export const managedRewardedPageLayout: RAQIV2UIComponent[] = [
+//
+// Takes the CTR benchmark bounds as an argument because they come from flags
+// resolved in `AnalyticsPageContentV2`; everything else here is static.
+export const makeManagedRewardedPageLayout = (
+  ctrBenchmark: CtrBenchmarkBounds,
+): RAQIV2UIComponent[] => [
   {
     type: RAQIV2SpecialLayoutType.RowLayout,
-    items: [
-      cardConfigs.totalEarningsCardConfig,
-      cardConfigs.totalImpressionsCardConfig,
-      cardConfigs.ctrCardConfig,
-    ],
+    items: [cardConfigs.totalEarningsCardConfig, cardConfigs.totalImpressionsCardConfig],
   },
   {
     type: RAQIV2SpecialLayoutType.TwoPerRowLayout,
@@ -172,9 +180,12 @@ export const managedRewardedPageLayout: RAQIV2UIComponent[] = [
   },
   {
     type: RAQIV2SpecialLayoutType.FullWidthLayout,
-    items: [managedRewardedChartConfigs.managedRewardedCtrChartConfig],
+    items: [managedRewardedChartConfigs.makeManagedRewardedCtrChartConfig(ctrBenchmark)],
   },
 ];
+
+export const managedRewardedPageLayout: RAQIV2UIComponent[] =
+  makeManagedRewardedPageLayout(defaultCtrBenchmarkBounds);
 
 export const immersiveVideoPageLayout: RAQIV2UIComponent[] = [
   {

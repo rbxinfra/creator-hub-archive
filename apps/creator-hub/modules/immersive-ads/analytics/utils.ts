@@ -44,3 +44,4 @@ const analyticsViewItems: AnalyticsView[] = [
 ];
 
 export { AnalyticsViewType, analyticsViewItems };
+export type { AnalyticsView };

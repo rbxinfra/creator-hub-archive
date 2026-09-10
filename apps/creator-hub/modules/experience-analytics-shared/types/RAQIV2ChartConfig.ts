@@ -2,7 +2,7 @@ import type { ChartColor, ChartStyleMode } from '@rbx/analytics-ui';
 import type { RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
 import type { TSystemBannerProps } from '@rbx/foundation-ui';
 import type AnalyticsComponentType from '@modules/analytics-configurations/AnalyticsComponentType';
-import type { TranslationKey } from '@modules/analytics-translations/types';
+import type { FormattedText, TranslationKey } from '@modules/analytics-translations/types';
 import { ChartType } from '@modules/charts-generic/charts/types/ChartTypes';
 import type { NonEmptyArray } from '@modules/charts-generic/types/NonEmptyArray';
 import type { RAQIV2SummarySpec } from '../adapters/genericRAQIV2ChartSummaryAdapter';
@@ -11,6 +11,7 @@ import type { SpecOverride } from '../utils/computeRAQIV2SpecOverride';
 import type { ComparisonConfig } from './ComparisonConfig';
 import type { ComputedMetric } from './ComputedMetric';
 import type { ChartOverlays } from './RAQIV2ChartSpec';
+import type { RAQIV2TranslationDependencies } from './RAQIV2DimensionRenderer';
 
 export type TGenericRAQIV2Sort = {
   byBreakdownTotal?: boolean;
@@ -113,6 +114,38 @@ export type QuotaConfig =
       hideLegend?: boolean;
     };
 
+/**
+ * A fixed shaded band drawn behind a spline chart's series, e.g. the expected
+ * 1–5% range for a click-through rate.
+ *
+ * This is deliberately *not* `ChartOverlay.benchmark()`. That overlay renders
+ * percentiles fetched per universe from the analytics-benchmark service, and
+ * `allowBenchmarks` refuses to run it on a chart with a breakdown. A constant
+ * band has no such constraint: its bounds are the same for every experience
+ * and every date, so it stays meaningful behind a fan of breakdown series.
+ *
+ * `low` and `high` are in the metric's own storage unit, which is rarely the
+ * unit the axis displays. A metric declared `Percentage01` stores a fraction,
+ * so a 1–5% band is `{ low: 0.01, high: 0.05 }`, not `{ low: 1, high: 5 }`.
+ *
+ * The two strings are resolvers rather than plain values because the
+ * translation sync check requires the English text and its translator
+ * description to be string literals at the `tPendingTranslation` call site. A
+ * resolver keeps that call — and therefore the copy — in the feature's own
+ * config file instead of hoisting it into this shared module.
+ */
+export type ConstantBandConfig = {
+  low: number;
+  high: number;
+  /** Legend entry and tooltip heading for the band. */
+  label: (translationDependencies: RAQIV2TranslationDependencies) => FormattedText;
+  /** Tooltip body, given the already-formatted bounds. */
+  tooltip: (
+    translationDependencies: RAQIV2TranslationDependencies,
+    bounds: { bottom: FormattedText; top: FormattedText },
+  ) => FormattedText;
+};
+
 export type SplineChartConfig = {
   chartType: ChartType.Spline;
   hideTotalSeriesInChart?: boolean;
@@ -123,6 +156,8 @@ export type SplineChartConfig = {
    * every displayed breakdown series.
    */
   showQuotaWithBreakdown?: boolean;
+  /** @see ConstantBandConfig */
+  constantBand?: ConstantBandConfig;
 };
 
 export type AreaChartConfig = {

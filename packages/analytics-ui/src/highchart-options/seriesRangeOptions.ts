@@ -17,7 +17,7 @@ const buildSeriesRangeOptions = <X extends number, Y extends number, Tag>({
   theme: TTheme;
   rangeFormatter?: FormatterCallbackFunction<Point>;
 }): SeriesAreasplinerangeOptions => {
-  const { topDataPoints, bottomDataPoints, tags, id, name } = range;
+  const { topDataPoints, bottomDataPoints, tags, id, name, linkToPreviousSeries = true } = range;
   const data: PointOptionsObject[] = [];
   bottomDataPoints.forEach(([ts, bottomVal], idx) => {
     if (idx >= topDataPoints.length) {
@@ -44,7 +44,7 @@ const buildSeriesRangeOptions = <X extends number, Y extends number, Tag>({
     color: getChartThemedColors(theme).benchmarkLineColor,
     marker: { enabled: false, symbol: 'circle' },
     fillOpacity: 0.08,
-    linkedTo: ':previous', // ensure they highlight together
+    ...(linkToPreviousSeries ? { linkedTo: ':previous' } : {}), // ensure they highlight together
     showInLegend: true,
     zIndex: 0,
     tooltip: {

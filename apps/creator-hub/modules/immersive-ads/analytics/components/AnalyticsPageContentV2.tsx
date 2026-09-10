@@ -7,6 +7,8 @@ import { Chip, Typography } from '@rbx/ui';
 import {
   isAdsPageRedesignEnabled,
   isManagedRewardedTabEnabled,
+  managedRewardedCtrBenchmarkHigh,
+  managedRewardedCtrBenchmarkLow,
 } from '@generated/flags/immersiveAds';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
@@ -22,8 +24,10 @@ import { CreatorAnalyticsPageMode } from '@modules/experience-analytics-shared/t
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import usePlayWithRewardPlacementIds from '../../hooks/usePlayWithRewardPlacementIds';
 import useAdsAnalyticsStyles from '../AdsAnalytics.styles';
+import { defaultCtrBenchmarkBounds } from '../configs/managedRewardedChartConfigs';
 import {
   analyticsViewTypeToPageLayoutMap,
+  makeManagedRewardedPageLayout,
   overviewPageLayoutRedesign,
   rewardedVideoPageLayout,
   viewTypeDefaultBreakdownDimension,
@@ -31,6 +35,11 @@ import {
   viewTypeSpecificFilters,
 } from '../pageLayouts';
 import { AnalyticsViewType, analyticsViewItems } from '../utils';
+import type { AnalyticsView } from '../utils';
+
+// Placement ids are positive, so filtering on this matches no rows. It stands in
+// for "include nothing" on a filter that only supports IN.
+const NO_PLACEMENT_ID = '0';
 
 const filterDimensions = [
   RAQIV2Dimension.Gender,
@@ -82,7 +91,7 @@ const AnalyticsPageContentV2 = ({
   setAnalyticsViewType,
 }: AnalyticsPageContentV2Props) => {
   const { classes } = useAdsAnalyticsStyles();
-  const { translate } = useTranslationWrapper(useTranslation());
+  const { translate, tPendingTranslation } = useTranslationWrapper(useTranslation());
 
   const { value: adsPageRedesignFlagValue } = useFlag(isAdsPageRedesignEnabled);
   const isAdsPageRedesignOn = adsPageRedesignFlagValue ?? false;
@@ -92,8 +101,18 @@ const AnalyticsPageContentV2 = ({
   );
   const isManagedRewardedTabOn = managedRewardedTabFlagValue ?? false;
 
-  const { placementIds: playWithRewardPlacementIds, isLoading: arePlacementIdsLoading } =
-    usePlayWithRewardPlacementIds(isManagedRewardedTabOn);
+  // The CTR benchmark band is a product judgement rather than a measured
+  // statistic, so its bounds are flag-driven and can be retuned without a
+  // deploy. They fall back to the flags' own defaults until they resolve, which
+  // just means the band renders at 1%-5% for the first frame.
+  const { value: ctrBenchmarkLow } = useFlag(managedRewardedCtrBenchmarkLow);
+  const { value: ctrBenchmarkHigh } = useFlag(managedRewardedCtrBenchmarkHigh);
+
+  const {
+    placementIds: playWithRewardPlacementIds,
+    otherPlacementIds: customRewardedPlacementIds,
+    isLoading: arePlacementIdsLoading,
+  } = usePlayWithRewardPlacementIds(isManagedRewardedTabOn);
 
   // The tab has nothing to say about a universe with no Play with Reward
   // placements, and cannot even be scoped for one: the ids are what scopes it,
@@ -101,6 +120,14 @@ const AnalyticsPageContentV2 = ({
   // empty set would report all rewarded video as Play with Reward.
   const isManagedRewardedTabAvailable =
     isManagedRewardedTabOn && playWithRewardPlacementIds.length > 0;
+
+  // Splitting rewarded video into Managed and Custom is one change, so the
+  // Custom side only takes effect once the Managed tab is actually live for this
+  // universe. Until then the tab keeps its old name and every placement, which
+  // is also the safe outcome when the placement lookup fails or the flag is off:
+  // both leave `playWithRewardPlacementIds` empty, so this is false and the
+  // Play with Reward data stays visible here rather than nowhere at all.
+  const isRewardedVideoSplitActive = isManagedRewardedTabAvailable;
 
   const visibleAnalyticsViewItems = useMemo(
     () =>
@@ -118,17 +145,40 @@ const AnalyticsPageContentV2 = ({
       ? AnalyticsViewType.Overview
       : analyticsViewType;
 
-  // Both the flag and the placement ids resolve asynchronously, so a deep link to
-  // the gated tab would otherwise mount the Overview layout and fire its queries
-  // on the first render, then swap once the answers arrive. Neither layout is the
-  // right one to mount while they are unknown, so hold the layout back.
-  const isManagedRewardedTabPending =
-    analyticsViewType === AnalyticsViewType.ManagedRewarded &&
+  // Both the flag and the placement ids resolve asynchronously, and neither
+  // rewarded view can be mounted correctly until they have. A Managed Rewarded
+  // deep link would otherwise mount the Overview layout and fire its queries on
+  // the first render, then swap once the answers arrive. Custom Rewarded has the
+  // mirror problem: its filter is the complement of the Play with Reward ids, so
+  // rendering early queries every placement, managed ones included, and then
+  // refetches. Hold both views back until the answers are in.
+  //
+  // Safe when the flag is off: the placement query is disabled, and a disabled
+  // query is pending but not fetching, so `isLoading` is false and this never
+  // holds back the Custom Rewarded view for creators who have no Managed tab.
+  const isPlacementScopingPending =
+    (analyticsViewType === AnalyticsViewType.ManagedRewarded ||
+      analyticsViewType === AnalyticsViewType.RewardedAds) &&
     (!isManagedRewardedTabFlagReady || arePlacementIdsLoading);
 
   // Implied non-empty: `activeAnalyticsViewType` only stays on this tab when
   // `isManagedRewardedTabAvailable`, which requires at least one placement id.
   const isManagedRewardedTabActive = activeAnalyticsViewType === AnalyticsViewType.ManagedRewarded;
+
+  const isCustomRewardedScoped =
+    activeAnalyticsViewType === AnalyticsViewType.RewardedAds && isRewardedVideoSplitActive;
+
+  // A universe can have Play with Reward placements and no custom ones, which
+  // leaves nothing to include here. The filter cannot just be dropped in that
+  // case: `sanitizeFilterValuesForBackend` removes a filter with no values, so
+  // the tab would widen back to every placement and report the Managed Rewarded
+  // earnings a second time. Filtering on an id no placement can have reports
+  // nothing instead, which is the honest answer for a universe with no custom
+  // rewarded placements.
+  const customRewardedFilterValues = useMemo(
+    () => (customRewardedPlacementIds.length > 0 ? customRewardedPlacementIds : [NO_PLACEMENT_ID]),
+    [customRewardedPlacementIds],
+  );
 
   const getPageLayout = useMemo(() => {
     if (activeAnalyticsViewType === AnalyticsViewType.Overview && isAdsPageRedesignOn) {
@@ -137,8 +187,14 @@ const AnalyticsPageContentV2 = ({
     if (activeAnalyticsViewType === AnalyticsViewType.RewardedAds) {
       return rewardedVideoPageLayout;
     }
+    if (activeAnalyticsViewType === AnalyticsViewType.ManagedRewarded) {
+      return makeManagedRewardedPageLayout({
+        low: ctrBenchmarkLow ?? defaultCtrBenchmarkBounds.low,
+        high: ctrBenchmarkHigh ?? defaultCtrBenchmarkBounds.high,
+      });
+    }
     return analyticsViewTypeToPageLayoutMap[activeAnalyticsViewType] || [];
-  }, [activeAnalyticsViewType, isAdsPageRedesignOn]);
+  }, [activeAnalyticsViewType, isAdsPageRedesignOn, ctrBenchmarkLow, ctrBenchmarkHigh]);
 
   const analyticsPageConfig: CreatorAnalyticsEmbeddedSurfaceConfig = useMemo(
     () => ({
@@ -148,7 +204,9 @@ const AnalyticsPageContentV2 = ({
       surfaceAnnotationOptions: immersiveAdsSurfaceAnnotationOptions,
       filterDimensions: [...filterDimensions, ...viewTypeSpecificFilters[activeAnalyticsViewType]],
       // Not listed in `filterDimensions`, so no filter chip appears for it — the
-      // scoping is a property of the tab, not something a creator picks.
+      // scoping is a property of the tab, not something a creator picks. The two
+      // rewarded tabs are complements of one another: Managed includes the Play
+      // with Reward placements, Custom includes every other placement.
       defaultFilters: isManagedRewardedTabActive
         ? [
             {
@@ -156,7 +214,14 @@ const AnalyticsPageContentV2 = ({
               values: playWithRewardPlacementIds,
             },
           ]
-        : [],
+        : isCustomRewardedScoped
+          ? [
+              {
+                dimension: RAQIV2Dimension.AdPlacementId,
+                values: customRewardedFilterValues,
+              },
+            ]
+          : [],
       breakdownDimensions: [
         ...breakdownDimensions,
         ...viewTypeSpecificBreakdownDimensions[activeAnalyticsViewType],
@@ -169,8 +234,23 @@ const AnalyticsPageContentV2 = ({
       getPageLayout,
       isManagedRewardedTabActive,
       playWithRewardPlacementIds,
+      isCustomRewardedScoped,
+      customRewardedFilterValues,
     ],
   );
+
+  // "Rewarded Video" only needs the "Custom" qualifier once Managed Rewarded is
+  // there to be distinguished from; on its own it would be qualifying against
+  // nothing. The key is new, so it goes through `tPendingTranslation` to render
+  // the English string until the Translations Hub picks it up.
+  const getAnalyticsViewLabel = ({ type, nameKey }: AnalyticsView) =>
+    type === AnalyticsViewType.RewardedAds && isRewardedVideoSplitActive
+      ? tPendingTranslation(
+          'Custom Rewarded',
+          'Tab label. Rewarded ad placements the creator implements and controls inside their own experience.',
+          translationKey('Heading.CustomRewarded', TranslationNamespace.ImmersiveAdsAnalytics),
+        )
+      : translate(nameKey);
 
   return (
     <div>
@@ -179,7 +259,7 @@ const AnalyticsPageContentV2 = ({
           {visibleAnalyticsViewItems.map((analyticsViewItem) => (
             <Chip
               key={analyticsViewItem.type}
-              label={translate(analyticsViewItem.nameKey)}
+              label={getAnalyticsViewLabel(analyticsViewItem)}
               clickable
               color={activeAnalyticsViewType === analyticsViewItem.type ? 'primary' : 'secondary'}
               onClick={() => setAnalyticsViewType(analyticsViewItem.type)}
@@ -196,7 +276,7 @@ const AnalyticsPageContentV2 = ({
         </Typography>
       </div>
 
-      {!isManagedRewardedTabPending && <CreatorAnalyticsLayout config={analyticsPageConfig} />}
+      {!isPlacementScopingPending && <CreatorAnalyticsLayout config={analyticsPageConfig} />}
     </div>
   );
 };

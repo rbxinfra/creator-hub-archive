@@ -23,15 +23,27 @@ const usePlayWithRewardPlacementIds = (isEnabled: boolean) => {
     enabled: isEnabled && universeId > 0,
   });
 
-  const placementIds = useMemo(
-    () =>
-      normalizePlacements(data ?? [])
-        .filter((placement) => placement.type === PlacementType.PlayWithReward)
-        .map((placement) => String(placement.id)),
-    [data],
-  );
+  // `otherPlacementIds` is the complement, used to keep Play with Reward out of
+  // the Custom Rewarded tab. It has to be an explicit id list rather than a
+  // negation because `RAQIV2QueryFilter` is `{ dimension, values }` with no
+  // operator — every filter is an IN, so the only way to exclude is to include
+  // everything else. Same empty-set caveat as above: an empty list means
+  // "cannot scope", not "no filter".
+  const { placementIds, otherPlacementIds } = useMemo(() => {
+    const placements = normalizePlacements(data ?? []);
+    const toId = (placement: { id: number | string }) => String(placement.id);
 
-  return { placementIds, isError, isLoading };
+    return {
+      placementIds: placements
+        .filter((placement) => placement.type === PlacementType.PlayWithReward)
+        .map(toId),
+      otherPlacementIds: placements
+        .filter((placement) => placement.type !== PlacementType.PlayWithReward)
+        .map(toId),
+    };
+  }, [data]);
+
+  return { placementIds, otherPlacementIds, isError, isLoading };
 };
 
 export default usePlayWithRewardPlacementIds;
