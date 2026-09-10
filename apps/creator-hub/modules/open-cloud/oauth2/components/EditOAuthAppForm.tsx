@@ -12,6 +12,7 @@ import {
 import type {
   PartialScopeInfo,
   ApplicationResponse,
+  ScopesConfigurationResponse,
 } from '@modules/clients/applicationAuthorization';
 import applicationAuthorizationClient from '@modules/clients/applicationAuthorization';
 import { getResponseFromError } from '@modules/clients/utils';
@@ -65,6 +66,10 @@ const EditOAuthAppForm = ({ id, onHideForm, isEdit = false }: EditOAuthAppFormPr
       isEditActive,
       publishErrors,
       entryPointUri,
+      requestedCategory,
+      videoUri,
+      categoryJustification,
+      isFirstParty,
     },
     dispatch,
   ] = useReducer(oAuthEditFormReducer, {
@@ -77,7 +82,6 @@ const EditOAuthAppForm = ({ id, onHideForm, isEdit = false }: EditOAuthAppFormPr
   const [isLoading, setIsLoading] = useState<boolean>(Boolean(id));
   const [initialName, setInitialName] = useState<string>(name);
   const [imageAssetId, setImageAssetId] = useState<number | null>(null);
-  const [isFirstPartyApp, setIsFirstPartyApp] = useState<boolean>(false);
   const onNameChangeHandler = useCallback((newName: string) => {
     dispatch({ type: OAuthEditActionTypes.SetName, payload: newName });
   }, []);
@@ -100,6 +104,28 @@ const EditOAuthAppForm = ({ id, onHideForm, isEdit = false }: EditOAuthAppFormPr
 
   const onEntryPointUriChangeHandler = useCallback((newEntryPointUri: string) => {
     dispatch({ type: OAuthEditActionTypes.SetEntryPointUri, payload: newEntryPointUri });
+  }, []);
+
+  const onRequestedCategoryChangeHandler = useCallback((category: string) => {
+    dispatch({ type: OAuthEditActionTypes.SetRequestedCategory, payload: category });
+  }, []);
+
+  const onScopeConfigurationLoadedHandler = useCallback(
+    (scopeConfiguration: ScopesConfigurationResponse) => {
+      dispatch({
+        type: OAuthEditActionTypes.SetScopeConfiguration,
+        payload: scopeConfiguration,
+      });
+    },
+    [],
+  );
+
+  const onVideoUriChangeHandler = useCallback((newVideoUri: string) => {
+    dispatch({ type: OAuthEditActionTypes.SetVideoUri, payload: newVideoUri });
+  }, []);
+
+  const onCategoryJustificationChangeHandler = useCallback((justification: string) => {
+    dispatch({ type: OAuthEditActionTypes.SetCategoryJustification, payload: justification });
   }, []);
 
   const onAllowedScopesChangeHandler = useCallback(
@@ -133,7 +159,6 @@ const EditOAuthAppForm = ({ id, onHideForm, isEdit = false }: EditOAuthAppFormPr
         payload: appResponse,
       });
       setInitialName(appResponse.name);
-      setIsFirstPartyApp(appResponse.isFirstParty ?? false);
       const imageId = appResponse.imageAssetId ? parseInt(appResponse.imageAssetId, 10) : null;
       setImageAssetId(imageId);
     } catch {
@@ -261,6 +286,13 @@ const EditOAuthAppForm = ({ id, onHideForm, isEdit = false }: EditOAuthAppFormPr
               tosUri,
               privacyUri: privacyPolicyUri,
               entryPointUri,
+              reviewSubmission: isFirstParty
+                ? undefined
+                : {
+                    requestedCategory,
+                    videoUri,
+                    categoryJustification,
+                  },
             },
           });
 
@@ -456,8 +488,15 @@ const EditOAuthAppForm = ({ id, onHideForm, isEdit = false }: EditOAuthAppFormPr
         redirectUris={redirectUris}
         setRedirectUrisHandler={onRedirectUrisChangeHandler}
         setAppEntryPointUriHandler={onEntryPointUriChangeHandler}
+        requestedCategory={requestedCategory}
+        videoUri={videoUri}
+        categoryJustification={categoryJustification}
+        setRequestedCategoryHandler={onRequestedCategoryChangeHandler}
+        setScopeConfigurationHandler={onScopeConfigurationLoadedHandler}
+        setVideoUriHandler={onVideoUriChangeHandler}
+        setCategoryJustificationHandler={onCategoryJustificationChangeHandler}
         isEditActive={isEditActive}
-        isFirstPartyApp={isFirstPartyApp}
+        isFirstPartyApp={isFirstParty}
       />
       <Divider className={divider} />
     </Grid>

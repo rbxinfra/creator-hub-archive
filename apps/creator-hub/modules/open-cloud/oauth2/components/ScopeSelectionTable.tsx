@@ -13,7 +13,9 @@ import {
   TablePagination,
   CircularProgress,
   Button,
+  WarningIcon,
 } from '@rbx/ui';
+import IconButtonWithTooltip from '@modules/miscellaneous/components/IconButtonWithTooltip';
 import {
   DEFAULT_OAUTH_SCOPES_TABLE_ROWS_PER_PAGE,
   OAUTH_SCOPES_TABLE_ROWS_PER_PAGE_OPTIONS,
@@ -26,6 +28,7 @@ interface ScopeSelectionTableProps {
   isEditActive?: boolean;
   isLoading: boolean;
   selectedScopeOptions: ScopeOption[];
+  incompatibleScopeKeys?: Set<string>;
   onScopeDelete: (option: ScopeOption) => void;
 }
 
@@ -33,11 +36,12 @@ const ScopeSelectionTable = ({
   isEditActive,
   isLoading,
   selectedScopeOptions,
+  incompatibleScopeKeys,
   onScopeDelete,
 }: ScopeSelectionTableProps) => {
   const { translate } = useTranslation();
   const {
-    classes: { table, pagination, paginationToolbar },
+    classes: { table, pagination, paginationToolbar, warningIcon },
   } = useScopeSelectionTableStyles();
 
   const [page, setPage] = useState<number>(0);
@@ -69,29 +73,41 @@ const ScopeSelectionTable = ({
         <TableBody>
           {selectedScopeOptions
             .slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage)
-            .map((option) => (
-              <TableRow key={getDeveloperFacingScopes(option.scopeType, option.operation)}>
-                <TableCell align='left'>
-                  <Typography variant='smallLabel2' color='primary'>
-                    {getDeveloperFacingScopes(option.scopeType, option.operation)}
-                  </Typography>
-                </TableCell>
-                <TableCell align='left'>
-                  <Typography variant='body2' color='secondary'>
-                    {option.description}
-                  </Typography>
-                </TableCell>
-                <TableCell align='right'>
-                  <Button
-                    color='destructive'
-                    disabled={!isEditActive}
-                    onClick={() => onScopeDelete(option)}
-                    variant='text'>
-                    {translate('Action.Remove')}
-                  </Button>
-                </TableCell>
-              </TableRow>
-            ))}
+            .map((option) => {
+              const scope = getDeveloperFacingScopes(option.scopeType, option.operation);
+              return (
+                <TableRow key={scope}>
+                  <TableCell align='left'>
+                    <Grid container alignItems='center' wrap='nowrap'>
+                      <Typography variant='smallLabel2' color='primary'>
+                        {scope}
+                      </Typography>
+                      {incompatibleScopeKeys?.has(scope) === true && (
+                        <IconButtonWithTooltip
+                          className={warningIcon}
+                          icon={<WarningIcon color='warning' fontSize='small' />}
+                          tooltipMsg={translate('Message.ScopeOutsideSelectedCategory')}
+                        />
+                      )}
+                    </Grid>
+                  </TableCell>
+                  <TableCell align='left'>
+                    <Typography variant='body2' color='secondary'>
+                      {option.description}
+                    </Typography>
+                  </TableCell>
+                  <TableCell align='right'>
+                    <Button
+                      color='destructive'
+                      disabled={!isEditActive}
+                      onClick={() => onScopeDelete(option)}
+                      variant='text'>
+                      {translate('Action.Remove')}
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              );
+            })}
         </TableBody>
       </Table>
       <TableFooter>

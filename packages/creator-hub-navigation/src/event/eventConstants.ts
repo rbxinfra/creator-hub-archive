@@ -1,4 +1,7 @@
-import type { CreatorStreamNotification } from '@rbx/client-creator-notification-streams-api/v1';
+import type {
+  CreatorStreamNotification,
+  NotificationButton,
+} from '@rbx/client-creator-notification-streams-api/v1';
 
 // Events logged through unified logger, it will have composite event name in format of `${currentProduct}.${eventType}.${eventValue}`
 // where `currentProduct` is prefixed automatically( in function logEventToUnifiedLogger).
@@ -56,6 +59,10 @@ enum EventName {
   // Check detail in https://roblox.atlassian.net/wiki/spaces/CREATORSUCCESS/pages/3972661250/Creator+Notifications+Measurement
   NotificationBellIconImpression = 'NotificationBellIconImpression',
   ClickNotification = 'clickNotification',
+  ClickNotificationCtaButton = 'clickNotificationCtaButton',
+  OpenNotificationOverflowMenu = 'openNotificationOverflowMenu',
+  ClickNotificationMarkAsRead = 'clickNotificationMarkAsRead',
+  ClickNotificationMarkAsUnread = 'clickNotificationMarkAsUnread',
   MarkAllNotificationsRead = 'MarkAllNotificationsRead',
   ClickNotificationSettingsButton = 'ClickNotificationSettingsButton',
   OpenNotificationTray = 'OpenNotificationTray',
@@ -201,22 +208,67 @@ export const clickDropdownMenuItemEventModel = (
   eventValue: `${productName}.${itemName}`,
 });
 
+const getNotificationEngagementParameters = (
+  notification: CreatorStreamNotification,
+  notificationGroupIndex?: number,
+): Record<string, string> => ({
+  id: notification.notificationId,
+  type: notification.notificationType,
+  title: notification.creatorStreamNotificationContent?.title ?? '',
+  notificationGroupIndex: notificationGroupIndex?.toString() ?? '',
+  clickAction: notification.creatorStreamNotificationContent?.clickAction ?? '',
+  referenceId: notification.referenceId ?? '',
+  read: notification.read?.toString() ?? 'false',
+  productTeam: NOTIFICATION_PRODUCT_TEAM,
+});
+
 export const clickNotificationEventModel = (
   notification: CreatorStreamNotification,
   notificationGroupIndex?: number,
 ): TrackerClientRequest => ({
   eventType: EventName.ClickNotification,
   context: EventContext.Click,
+  parameters: getNotificationEngagementParameters(notification, notificationGroupIndex),
+});
+
+export const clickNotificationCtaButtonEventModel = (
+  notification: CreatorStreamNotification,
+  button: NotificationButton,
+  notificationGroupIndex?: number,
+): TrackerClientRequest => ({
+  eventType: EventName.ClickNotificationCtaButton,
+  context: EventContext.Click,
   parameters: {
-    id: notification.notificationId,
-    type: notification.notificationType,
-    title: notification.creatorStreamNotificationContent?.title ?? '',
-    notificationGroupIndex: notificationGroupIndex?.toString() ?? '',
-    clickAction: notification.creatorStreamNotificationContent?.clickAction ?? '',
-    referenceId: notification.referenceId ?? '',
-    read: notification.read?.toString() ?? 'false',
-    productTeam: NOTIFICATION_PRODUCT_TEAM,
+    ...getNotificationEngagementParameters(notification, notificationGroupIndex),
+    buttonText: button.buttonText ?? '',
   },
+});
+
+export const openNotificationOverflowMenuEventModel = (
+  notification: CreatorStreamNotification,
+  notificationGroupIndex?: number,
+): TrackerClientRequest => ({
+  eventType: EventName.OpenNotificationOverflowMenu,
+  context: EventContext.Click,
+  parameters: getNotificationEngagementParameters(notification, notificationGroupIndex),
+});
+
+export const clickNotificationMarkAsReadEventModel = (
+  notification: CreatorStreamNotification,
+  notificationGroupIndex?: number,
+): TrackerClientRequest => ({
+  eventType: EventName.ClickNotificationMarkAsRead,
+  context: EventContext.Click,
+  parameters: getNotificationEngagementParameters(notification, notificationGroupIndex),
+});
+
+export const clickNotificationMarkAsUnreadEventModel = (
+  notification: CreatorStreamNotification,
+  notificationGroupIndex?: number,
+): TrackerClientRequest => ({
+  eventType: EventName.ClickNotificationMarkAsUnread,
+  context: EventContext.Click,
+  parameters: getNotificationEngagementParameters(notification, notificationGroupIndex),
 });
 
 export const markAllNotificationsReadEventModel = (

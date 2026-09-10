@@ -1,7 +1,9 @@
+import { snakeToPascalCase } from '@modules/miscellaneous/utils/helperUtils';
 import type { TErrorFieldTranslation } from '../constants/errorTranslationKeyConstants';
 import errorCodeTranslationKeys from '../constants/errorTranslationKeyConstants';
 
 const operationDescriptionPrefix = 'OperationDescription.';
+const appCategoryPrefix = 'Label.AppCategory.';
 const read = 'Read';
 
 // Look-ups are keyed by raw strings from the error response body, so use Maps to
@@ -12,6 +14,10 @@ const errorCodeTranslationMap = new Map<string, TErrorFieldTranslation>(
 
 export function getOidcScopeOperationDescriptionTranslationKey(scope: string) {
   return `${operationDescriptionPrefix}${scope}${read}`;
+}
+
+export function getAppCategoryTranslationKey(category: string) {
+  return `${appCategoryPrefix}${snakeToPascalCase(category)}`;
 }
 
 export async function getErrorTranslationKey(errorResponse: Response): Promise<string | undefined> {

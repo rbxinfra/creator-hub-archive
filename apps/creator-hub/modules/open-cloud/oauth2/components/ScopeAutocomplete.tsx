@@ -9,6 +9,8 @@ type ScopeAutocompleteProps = {
   scopeOptions: ScopeOption[];
   selectedScopeOptions: ScopeOption[];
   onScopeAdd: (option: ScopeOption) => void;
+  error?: boolean;
+  helperText?: string;
 };
 
 const ScopeAutocomplete = ({
@@ -17,6 +19,8 @@ const ScopeAutocomplete = ({
   scopeOptions,
   selectedScopeOptions,
   onScopeAdd,
+  error,
+  helperText,
 }: ScopeAutocompleteProps) => {
   const { translate } = useTranslation();
 
@@ -48,6 +52,8 @@ const ScopeAutocomplete = ({
             }}
             label={params.inputProps.value ? translate('Label.ScopeSearch') : ''}
             placeholder={translate('Label.ScopeSearch')}
+            error={error}
+            helperText={helperText}
           />
         )}
         renderOption={(props, option) => (

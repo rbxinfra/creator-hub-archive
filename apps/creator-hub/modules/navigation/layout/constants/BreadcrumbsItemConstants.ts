@@ -1129,6 +1129,24 @@ export const RouterParseItemToBreadcrumbItemDetails: { [key: string]: Breadcrumb
       return `/dashboard/creations/experiences/${getLinkPathParams.baseId}/audience-reach`;
     },
   },
+  'game-details': {
+    displayName: ({ translate }) => {
+      return createNameWithTranslate({ key: 'Heading.GameDetails' }, translate);
+    },
+    breadcrumbType: BreadcrumbItemType.GameDetails,
+  },
+  'content-rating': {
+    displayName: ({ translate }) => {
+      return createNameWithTranslate({ key: 'Heading.ContentRatings' }, translate);
+    },
+    breadcrumbType: BreadcrumbItemType.ContentRating,
+  },
+  'game-join': {
+    displayName: ({ translate }) => {
+      return createNameWithTranslate({ key: 'Title.GameJoin' }, translate);
+    },
+    breadcrumbType: BreadcrumbItemType.GameJoin,
+  },
   'player-support': {
     displayName: ({ translate }) => {
       return createNameWithTranslate({ key: 'Heading.PlayerSupport' }, translate);

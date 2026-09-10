@@ -15,7 +15,7 @@ import type {
   ApplicationAuthorizationsApiModelsResponseApplicationSecretResponse as ApplicationSecretResponse,
   RobloxOpenCloudScopeManagementModelsScopeType,
   RobloxOpenCloudScopeManagementModelsOperation,
-  ApplicationAuthorizationsApiModelsResponseApplicationManagementMetadataResponse,
+  ApplicationAuthorizationsApiModelsResponseApplicationManagementMetadataResponse as ApplicationManagementMetadataResponse,
   ApplicationAuthorizationsApiModelsResponseTarget as ApplicationOwnerTarget,
   ApplicationCreateApplicationForGroupRequest,
   ApplicationListApplicationsForGroupRequest,
@@ -59,6 +59,7 @@ export type {
   ApplicationErrorResponse,
   ApplicationPublishApplicationRequest,
   ApplicationAuthorizationsApiModelsResponseApplicationVersionInfo as AppVersionInfo,
+  ApplicationManagementMetadataResponse,
 };
 
 export enum EApplicationErrorResponseFields {
@@ -66,6 +67,9 @@ export enum EApplicationErrorResponseFields {
   TermsOfServiceUri = 'termsOfServiceUri',
   Summary = 'summary',
   Name = 'name',
+  CategoryJustification = 'categoryJustification',
+  VideoUri = 'videoUri',
+  RequestedCategory = 'requestedCategory',
 }
 
 export { RobloxOpenCloudScopeManagementModelsAuthenticationSystem, ApplicationErrorResponseCode };
@@ -133,7 +137,7 @@ export class ApplicationAuthorizationClient {
     return this.applicationApi.applicationRegenerateApplicationSecret(request);
   }
 
-  getMetadataInformation(): Promise<ApplicationAuthorizationsApiModelsResponseApplicationManagementMetadataResponse> {
+  getMetadataInformation(): Promise<ApplicationManagementMetadataResponse> {
     return this.applicationApi.applicationGetApplicationManagementMetadata();
   }
 

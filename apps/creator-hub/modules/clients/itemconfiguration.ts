@@ -28,10 +28,6 @@ import type {
   V1PermissionsItemTypesGetRequest,
   V1PermissionsItemTypesGetActionEnum,
   V1PermissionsItemTypesGetTargetTypesEnum,
-  // Content Metadata Appeal types from version 4.137.0+
-  RobloxItemConfigurationApiModelsRequestCreateContentMetadataAppealRequest,
-  RobloxItemConfigurationApiModelsResponseCreateContentMetadataAppealResponse,
-  RobloxItemConfigurationApiGetAppealStatusResponse,
   RobloxItemConfigurationApiModelsRequestFolderAddItemsRequest,
   RobloxItemConfigurationApiModelsRequestFolderCreateFolderRequest,
   RobloxItemConfigurationApiModelsRequestFolderDeleteItemsRequest,
@@ -107,7 +103,6 @@ import {
   V1ItemsGetItemTypeEnum,
   V1ItemsCategoriesGetCategoryDomainEnum,
   PermissionsApi,
-  ContentMetadataApi,
   FoldersApi,
   PublishingPreferencesApi,
 } from '@rbx/client-itemconfiguration/v1';
@@ -126,11 +121,6 @@ export type { RobloxItemConfigurationApiModelsResponseCollectiblesRestockCollect
 export type { RobloxItemConfigurationApiModelsResponseCollectiblesRestockingFeeResponse as RestockingFeeResponse };
 export type { RobloxItemConfigurationApiModelsResponseCollectiblesRestockEligibilityResponse as RestockEligibilityResponse };
 
-export type CreateContentMetadataAppealRequest =
-  RobloxItemConfigurationApiModelsRequestCreateContentMetadataAppealRequest;
-export type CreateContentMetadataAppealResponse =
-  RobloxItemConfigurationApiModelsResponseCreateContentMetadataAppealResponse;
-export type GetAppealStatusResponse = RobloxItemConfigurationApiGetAppealStatusResponse;
 export type CreateFolderResponse =
   RobloxItemConfigurationApiModelsResponseFolderCreateFolderResponse;
 export type GetFolderItemsResponse =
@@ -158,8 +148,6 @@ export class ItemConfigurationClient {
 
   private permissionsApi: PermissionsApi;
 
-  private contentMetadataApi: ContentMetadataApi;
-
   private foldersApi: FoldersApi;
 
   private publishingPreferencesApi: PublishingPreferencesApi;
@@ -176,8 +164,6 @@ export class ItemConfigurationClient {
     this.marketplaceItemApi = new MarketplaceItemApi(configuration);
 
     this.permissionsApi = new PermissionsApi(configuration);
-
-    this.contentMetadataApi = new ContentMetadataApi(configuration);
 
     this.foldersApi = new FoldersApi(configuration);
 
@@ -622,27 +608,6 @@ export class ItemConfigurationClient {
     };
 
     return this.collectiblesApi.v1CollectiblesRevenueSplitGet(request);
-  }
-
-  // Content Metadata Appeal Methods
-  getContentMetadataAppealStatus(
-    targetType: 0 | 1,
-    targetId: string,
-    appealType: 1, // Default to BodysuitAppeal
-  ): Promise<GetAppealStatusResponse> {
-    return this.contentMetadataApi.v1ContentMetadataAppealStatusGet({
-      targetType,
-      targetId,
-      appealType,
-    });
-  }
-
-  createContentMetadataAppeal(
-    request: CreateContentMetadataAppealRequest,
-  ): Promise<CreateContentMetadataAppealResponse> {
-    return this.contentMetadataApi.v1ContentMetadataAppealPost({
-      request,
-    });
   }
 
   getFolder(folderId: string): Promise<Folder> {

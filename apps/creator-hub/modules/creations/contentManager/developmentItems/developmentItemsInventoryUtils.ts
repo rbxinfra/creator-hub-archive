@@ -78,6 +78,14 @@ const directlyArchivableDevelopmentItemsAssetTypes = new Set<CreatorInventoryAss
   CreatorInventoryAssetType.Video,
 ]);
 
+// Viewing archived inventory is a separate capability from directly changing archive state.
+// Images are archived through their associated Decals, but the legacy UI still allowed creators to
+// browse those archived Images. Meshes were not included in the legacy archived view.
+const archivedViewDevelopmentItemsAssetTypes = new Set<CreatorInventoryAssetType>([
+  ...directlyArchivableDevelopmentItemsAssetTypes,
+  CreatorInventoryAssetType.Image,
+]);
+
 const developmentItemsAssetTypeSet = new Set<string>(allDevelopmentItemsAssetTypes);
 const textDocumentAssetTypeSet = new Set<string>([CreatorInventoryAssetType.TextDocument]);
 const developmentItemsSourceSet = new Set<string>([
@@ -234,6 +242,10 @@ export const hasDevelopmentItemThumbnail = (
 export const isDevelopmentItemDirectlyArchivable = (
   assetType: CreatorInventoryAssetType | undefined,
 ): boolean => assetType != null && directlyArchivableDevelopmentItemsAssetTypes.has(assetType);
+
+export const isDevelopmentItemArchivedViewAvailable = (
+  assetType: CreatorInventoryAssetType | undefined,
+): boolean => assetType != null && archivedViewDevelopmentItemsAssetTypes.has(assetType);
 
 /**
  * Whether an item's asset type has a Creator Store page worth linking to.

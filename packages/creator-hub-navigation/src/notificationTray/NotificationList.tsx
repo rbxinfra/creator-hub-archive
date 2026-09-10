@@ -17,7 +17,7 @@ import LoadNotificationsType from './utils/LoadNotifications';
 
 type TNotificationListProps = {
   failedToLoad: boolean;
-  listRef: React.MutableRefObject<HTMLDivElement | null>;
+  listRef: React.RefObject<HTMLDivElement | null>;
   loadingTray: boolean;
   markAllAsRead: () => void;
   newNotificationExists: boolean;
@@ -37,7 +37,7 @@ type TNotificationListProps = {
   setNewUnseenNotifFrontier: ReturnType<
     typeof useNotificationsM2Tracking
   >['setNewUnseenNotifFrontier'];
-  listScrollRef: React.MutableRefObject<{
+  listScrollRef: React.RefObject<{
     scrollTop: number;
     scrollHeight: number;
   }> | null;
@@ -144,6 +144,8 @@ const NotificationList = React.forwardRef<HTMLDivElement, TNotificationListProps
             };
           await notificationClient?.creatorStreamNotificationsMarkCreatorStreamNotificationsRead(
             args,
+            // Sometimes this request is made right before a redirect, so we need to keep it alive.
+            { keepalive: true },
           );
           setNotificationReadStatus(readStatus, notificationId);
           setFailedMarkingNotification(false);

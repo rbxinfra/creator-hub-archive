@@ -49,6 +49,7 @@ const AudienceReachCard: FC<AudienceReachCardProps> = ({
 }) => (
   <div className='flex flex-col gap-medium padding-large radius-medium stroke-standard stroke-emphasis'>
     {message ? (
+      // eslint-disable-next-line typescript/no-deprecated -- v1 is frozen and deleted when V2 ships
       <FeedbackBanner
         title={message.title}
         description={message.description}

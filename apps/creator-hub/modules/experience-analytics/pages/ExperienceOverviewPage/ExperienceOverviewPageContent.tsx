@@ -2,7 +2,7 @@ import type { FC } from 'react';
 import React, { useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import { makeStyles, useMediaQuery } from '@rbx/ui';
-import AudienceReachGrowthOpportunitiesBanner from '@modules/audience-reach/components/AudienceReachGrowthOpportunitiesBanner';
+import AudienceReachGrowthOpportunitiesBanner from '@modules/audience-reach/v1/components/AudienceReachGrowthOpportunitiesBanner';
 import { OverviewVariant } from '@modules/creations-overview/hooks/useOverviewVariant';
 import type { ExperienceAnalyticsPageControl } from '@modules/experience-analytics-shared/layout/ExperienceAnalyticsPageControlBar/ExperienceAnalyticsPageControlBar';
 import NonConfigurationBasedSpecialExperienceAnalyticsPageLayout from '@modules/experience-analytics-shared/layout/NonConfigurationBasedSpecialExperienceAnalyticsPageLayout';

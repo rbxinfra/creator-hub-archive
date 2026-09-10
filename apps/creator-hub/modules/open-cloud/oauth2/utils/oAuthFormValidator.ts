@@ -1,5 +1,6 @@
 import { IDENTITY_SCOPES } from '../constants/oAuthConstants';
 import type { OAuthEditFormState } from '../reducers/oAuthEditFormReducer';
+import { selectedScopesSupportAppCategory } from './getEligibleAppCategories';
 import { isUserAccessedLinkValid, isRedirectUriValid } from './urlValidator';
 
 export function isNameValid(name: string) {
@@ -49,6 +50,28 @@ export function canPublish(state: OAuthEditFormState): string[] {
     publishErrors.push('Message.InsufficientScopeForPublish');
   }
 
+  if (!state.isFirstParty) {
+    if (state.requestedCategory === '') {
+      publishErrors.push('Label.AppCategory');
+    }
+    if (state.videoUri === '' || !isUserAccessedLinkValid(state.videoUri)) {
+      publishErrors.push('Label.ReviewVideoUrl');
+    }
+    if (state.categoryJustification === '') {
+      publishErrors.push('Label.CategoryJustification');
+    }
+    if (
+      !selectedScopesSupportAppCategory(
+        state.scopeConfiguration,
+        state.allowedScopes,
+        state.requestedCategory,
+        state.isFirstParty,
+      )
+    ) {
+      publishErrors.push('Message.ScopesOutsideSelectedCategory');
+    }
+  }
+
   return publishErrors;
 }
 
@@ -67,7 +90,8 @@ export default function isValid(state: OAuthEditFormState): boolean {
   if (
     !isUserAccessedLinkValid(state.tosUri) ||
     !isUserAccessedLinkValid(state.privacyPolicyUri) ||
-    !isUserAccessedLinkValid(state.entryPointUri)
+    !isUserAccessedLinkValid(state.entryPointUri) ||
+    !isUserAccessedLinkValid(state.videoUri)
   ) {
     return false;
   }
@@ -79,16 +103,27 @@ export default function isValid(state: OAuthEditFormState): boolean {
 
   // check scopes
   const scopes = state.allowedScopes;
-  return !IDENTITY_SCOPES.some((identityScope) => {
-    // if an identity scope is selected and openid is not selected
-    if (
-      scopes.openid !== undefined &&
-      scopes.openid.size === 0 &&
-      scopes[identityScope] !== undefined &&
-      scopes[identityScope].size !== 0
-    ) {
-      return true;
-    }
+  if (
+    IDENTITY_SCOPES.some((identityScope) => {
+      // if an identity scope is selected and openid is not selected
+      if (
+        scopes.openid !== undefined &&
+        scopes.openid.size === 0 &&
+        scopes[identityScope] !== undefined &&
+        scopes[identityScope].size !== 0
+      ) {
+        return true;
+      }
+      return false;
+    })
+  ) {
     return false;
-  });
+  }
+
+  return selectedScopesSupportAppCategory(
+    state.scopeConfiguration,
+    state.allowedScopes,
+    state.requestedCategory,
+    state.isFirstParty,
+  );
 }

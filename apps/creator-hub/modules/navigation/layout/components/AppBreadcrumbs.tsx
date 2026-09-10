@@ -389,4 +389,5 @@ export default withTranslation(AppBreadcrumbs, [
   TranslationNamespace.ExperienceAlerts,
   TranslationNamespace.PlayerFeedback,
   TranslationNamespace.DevEx,
+  TranslationNamespace.Publishing,
 ]);

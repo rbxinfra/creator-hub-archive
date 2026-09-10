@@ -116,6 +116,9 @@ enum BreadcrumbItemType {
   AudienceReach = 'audience-reach',
   PlayerSupport = 'player-support',
   PlayerSupportTicket = 'player-support-ticket',
+  GameDetails = 'game-details',
+  ContentRating = 'content-rating',
+  GameJoin = 'game-join',
 }
 
 export default BreadcrumbItemType;

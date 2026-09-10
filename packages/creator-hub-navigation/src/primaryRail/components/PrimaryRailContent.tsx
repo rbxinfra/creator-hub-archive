@@ -30,7 +30,6 @@ import { FinanceFillIcon, FinanceIcon } from '../icons/FinanceIcon';
 import useRailStyles from './Rail.styles';
 import RailHeader from './RailHeader';
 import RailItem from './RailItem';
-import SidebarToggleTooltip from './SidebarToggleTooltip';
 import UnauthSignInTransition from './UnauthSignInTransition';
 
 const FINANCES_PATHS = [
@@ -414,22 +413,15 @@ export const PrimaryRailContent: React.FC<TPrimaryRailContentProps> = ({
         />
       )}
       {drawerVariant === 'persistent' && (
-        <SidebarToggleTooltip enabled collapsed={iconOnly}>
-          <RailItem
-            enableAnimation={isReady && shouldAnimate}
-            compact={compact}
-            icon={
-              <Icon
-                name={iconOnly ? 'icon-regular-sidebar' : 'icon-filled-sidebar'}
-                size='Medium'
-              />
-            }
-            label={translate(
-              iconOnly && !shouldAnimate ? 'Label.ShowSidebar' : 'Label.HideSidebar',
-            )}
-            onClick={onSidebarToggleClick}
-          />
-        </SidebarToggleTooltip>
+        <RailItem
+          enableAnimation={isReady && shouldAnimate}
+          compact={compact}
+          icon={
+            <Icon name={iconOnly ? 'icon-regular-sidebar' : 'icon-filled-sidebar'} size='Medium' />
+          }
+          label={translate(iconOnly && !shouldAnimate ? 'Label.ShowSidebar' : 'Label.HideSidebar')}
+          onClick={onSidebarToggleClick}
+        />
       )}
     </Grid>
   );

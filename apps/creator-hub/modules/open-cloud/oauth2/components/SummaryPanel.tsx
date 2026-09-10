@@ -1,7 +1,9 @@
 import { useTranslation } from '@rbx/intl';
 import { Accordion, AccordionDetails, Grid, Typography, AccordionSummary } from '@rbx/ui';
+import type { ScopesConfigurationResponse } from '@modules/clients/applicationAuthorization';
 import PermissionsPanel from './PermissionsPanel';
 import RedirectUrisPanel from './RedirectUrisPanel';
+import ReviewSubmissionPanel from './ReviewSubmissionPanel';
 import SummaryGeneralInformationPanel from './SummaryGeneralInformationPanel';
 import useSummaryPanelStyles from './SummaryPanel.styles';
 
@@ -24,6 +26,13 @@ interface SummaryPanelProps {
   setAppTosUriHandler: (tosUri: string) => void;
   setAppPrivacyPolicyUriHandler: (privacyPolicyUri: string) => void;
   setAppEntryPointUriHandler: (privacyPolicyUri: string) => void;
+  requestedCategory: string;
+  videoUri: string;
+  categoryJustification: string;
+  setRequestedCategoryHandler: (category: string) => void;
+  setScopeConfigurationHandler: (scopeConfiguration: ScopesConfigurationResponse) => void;
+  setVideoUriHandler: (videoUri: string) => void;
+  setCategoryJustificationHandler: (justification: string) => void;
   redirectUris: string[];
   setRedirectUrisHandler: (redirectUris: string[]) => void;
   isEditActive?: boolean;
@@ -48,6 +57,13 @@ const SummaryPanel = ({
   redirectUris,
   setRedirectUrisHandler,
   setAppEntryPointUriHandler,
+  requestedCategory,
+  videoUri,
+  categoryJustification,
+  setRequestedCategoryHandler,
+  setScopeConfigurationHandler,
+  setVideoUriHandler,
+  setCategoryJustificationHandler,
   isEditActive,
   isFirstPartyApp,
 }: SummaryPanelProps) => {
@@ -95,6 +111,9 @@ const SummaryPanel = ({
             <PermissionsPanel
               allowedScopes={allowedScopes}
               setAllowedScopesHandler={setAllowedScopesHandler}
+              requestedCategory={requestedCategory}
+              setRequestedCategoryHandler={setRequestedCategoryHandler}
+              setScopeConfigurationHandler={setScopeConfigurationHandler}
               isEditActive={isEditActive}
               isFirstPartyApp={isFirstPartyApp}
             />
@@ -117,6 +136,26 @@ const SummaryPanel = ({
           </AccordionDetails>
         </Accordion>
       </Grid>
+      {!isFirstPartyApp && (
+        <Grid classes={{ root: accordionPanel }}>
+          <Accordion defaultExpanded>
+            <AccordionSummary>
+              <Typography classes={{ root: header }} variant='h6'>
+                {translate('Label.ReviewSubmission')}
+              </Typography>
+            </AccordionSummary>
+            <AccordionDetails>
+              <ReviewSubmissionPanel
+                videoUri={videoUri}
+                categoryJustification={categoryJustification}
+                setVideoUriHandler={setVideoUriHandler}
+                setCategoryJustificationHandler={setCategoryJustificationHandler}
+                isEditActive={isEditActive}
+              />
+            </AccordionDetails>
+          </Accordion>
+        </Grid>
+      )}
     </>
   );
 };

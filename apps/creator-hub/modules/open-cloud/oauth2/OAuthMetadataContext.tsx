@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
-import type { ApplicationAuthorizationsApiModelsResponseApplicationManagementMetadataResponse as OAuthMetadataResponse } from '@rbx/client-application-authorizations-api/v1';
+import type { ApplicationManagementMetadataResponse as OAuthMetadataResponse } from '@modules/clients/applicationAuthorization';
 import applicationAuthorizationClient from '@modules/clients/applicationAuthorization';
 
 export type TOAuthMetadataContext = {
@@ -19,6 +19,8 @@ const defaultMetadata = {
   maxRedirectUriCount: 0,
   maxRedirectUriLength: 0,
   maxActiveApplications: 0,
+  maxVideoUriLength: 0,
+  maxCategoryJustificationLength: 0,
   actions: [],
 };
 
@@ -48,7 +50,7 @@ export const OAuthMetadataProvider = ({ children }: React.PropsWithChildren) => 
       }
       setIsLoading(false);
     };
-    fetchOAuthMetadata();
+    void fetchOAuthMetadata();
   }, []);
 
   const contextValue = useMemo(

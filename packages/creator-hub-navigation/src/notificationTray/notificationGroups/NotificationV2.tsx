@@ -1,7 +1,10 @@
 import type { FunctionComponent } from 'react';
 import React, { useCallback, useMemo, useState, useRef, useEffect, forwardRef } from 'react';
 import Dompurify, { type Config as DompurifyConfig } from 'dompurify';
-import type { CreatorStreamNotification } from '@rbx/client-creator-notification-streams-api/v1';
+import type {
+  CreatorStreamNotification,
+  NotificationButton,
+} from '@rbx/client-creator-notification-streams-api/v1';
 import {
   IconButton,
   Popover,
@@ -12,7 +15,13 @@ import {
 } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import { Grid, Typography, Badge, Card, CardActionArea, Link, Menu, MenuItem } from '@rbx/ui';
-import { clickNotificationEventModel } from '../../event/eventConstants';
+import {
+  clickNotificationCtaButtonEventModel,
+  clickNotificationEventModel,
+  clickNotificationMarkAsReadEventModel,
+  clickNotificationMarkAsUnreadEventModel,
+  openNotificationOverflowMenuEventModel,
+} from '../../event/eventConstants';
 import useNavigationConfigs from '../../hooks/useNavigationConfigs';
 import type useNotificationsM2Tracking from '../hooks/useNotificationsM2Tracking';
 import useElapsedTime from '../utils/useElapsedTime';
@@ -110,9 +119,30 @@ const Notification = forwardRef<HTMLDivElement | HTMLAnchorElement, TNotificatio
       [ref],
     );
 
+    const markAsReadIfUnread = useCallback(() => {
+      if (markReadStatus && notificationContent.notificationId && !notificationContent.read) {
+        markReadStatus(notificationContent.notificationId, true);
+      }
+    }, [markReadStatus, notificationContent.notificationId, notificationContent.read]);
+
     const onNotificationClick = useCallback(() => {
       sendEvent(clickNotificationEventModel(notificationContent, notificationGroupIndex));
-    }, [notificationContent, sendEvent, notificationGroupIndex]);
+    }, [notificationContent, notificationGroupIndex, sendEvent]);
+
+    const onM2ClickAction = useCallback(() => {
+      onNotificationClick();
+      markAsReadIfUnread();
+    }, [markAsReadIfUnread, onNotificationClick]);
+
+    const onCtaClick = useCallback(
+      (button: NotificationButton) => {
+        sendEvent(
+          clickNotificationCtaButtonEventModel(notificationContent, button, notificationGroupIndex),
+        );
+        markAsReadIfUnread();
+      },
+      [markAsReadIfUnread, notificationContent, notificationGroupIndex, sendEvent],
+    );
 
     const elapsedTime = useElapsedTime(
       (notificationContent.createdUtcTimeInMs ?? 0) / 1000,
@@ -130,6 +160,18 @@ const Notification = forwardRef<HTMLDivElement | HTMLAnchorElement, TNotificatio
       notificationGroupIndex,
     );
 
+    const handleOverflowMenuOpenChange = useCallback(
+      (open: boolean) => {
+        if (open && !isOverflowMenuOpen) {
+          sendEvent(
+            openNotificationOverflowMenuEventModel(notificationContent, notificationGroupIndex),
+          );
+        }
+        setIsOverflowMenuOpen(open);
+      },
+      [isOverflowMenuOpen, notificationContent, notificationGroupIndex, sendEvent],
+    );
+
     const handleMenuClose = useCallback(() => {
       setMenuAnchor(null);
     }, []);
@@ -145,12 +187,17 @@ const Notification = forwardRef<HTMLDivElement | HTMLAnchorElement, TNotificatio
 
     const handleMarkReadStatus = useCallback(
       (readStatus: boolean) => {
+        sendEvent(
+          readStatus
+            ? clickNotificationMarkAsReadEventModel(notificationContent, notificationGroupIndex)
+            : clickNotificationMarkAsUnreadEventModel(notificationContent, notificationGroupIndex),
+        );
         if (markReadStatus && notificationContent.notificationId) {
           markReadStatus(notificationContent.notificationId, readStatus);
         }
         setIsOverflowMenuOpen(false);
       },
-      [markReadStatus, notificationContent.notificationId],
+      [markReadStatus, notificationContent, notificationGroupIndex, sendEvent],
     );
 
     const notifIsUnread = !notificationContent.read;
@@ -267,7 +314,11 @@ const Notification = forwardRef<HTMLDivElement | HTMLAnchorElement, TNotificatio
             {!!notificationContent?.creatorStreamNotificationContent?.buttons?.length && (
               <div className='flex gap-small padding-top-medium'>
                 {notificationContent.creatorStreamNotificationContent.buttons.map((button) => (
-                  <NotificationCtaButton key={button.buttonText} button={button} />
+                  <NotificationCtaButton
+                    key={button.buttonText}
+                    button={button}
+                    onCtaClick={onCtaClick}
+                  />
                 ))}
               </div>
             )}
@@ -277,7 +328,7 @@ const Notification = forwardRef<HTMLDivElement | HTMLAnchorElement, TNotificatio
       // note: PopoverTrigger needs to pass props to a DOM element. wrap custom
       // OverflowBtn in a div to meet this requirement.
       const overflowBtn = (
-        <Popover open={isOverflowMenuOpen} onOpenChange={setIsOverflowMenuOpen}>
+        <Popover open={isOverflowMenuOpen} onOpenChange={handleOverflowMenuOpenChange}>
           <PopoverTrigger asChild>
             <div className={styles.overflowBtnClickableWrapper}>
               <OverflowBtn
@@ -361,7 +412,8 @@ const Notification = forwardRef<HTMLDivElement | HTMLAnchorElement, TNotificatio
                 href={notificationContent.creatorStreamNotificationContent?.clickAction}
                 underline='none'
                 className='focus-visible:block focus-visible:bg-surface-200 focus-visible:outline-focus'
-                color='inherit'>
+                color='inherit'
+                onClick={onM2ClickAction}>
                 {content}
               </Link>
               {overflowBtn}

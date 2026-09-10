@@ -14,6 +14,7 @@ import {
   isLimitedAnalyticsAdminMonitoringNavigationEnabled as isLimitedAnalyticsAdminMonitoringNavigationEnabledFlag,
   showVideoServiceDashboard as showVideoServiceDashboardFlag,
 } from '@generated/flags/creatorAnalytics';
+import { isUpdatedPublishingFlowEnabled as isUpdatedPublishingFlowEnabledFlag } from '@generated/flags/creatorPlatform';
 import { isLeaderboardConfigsEnabled as isLeaderboardConfigsEnabledFlag } from '@generated/flags/leaderboards';
 import { presetChatEnabled as presetChatEnabledFlag } from '@generated/flags/presetChat';
 import { useAuthentication } from '@modules/authentication/providers';
@@ -131,6 +132,8 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
     ready: isLimitedAnalyticsAdminMonitoringNavigationReady,
     value: isLimitedAnalyticsAdminMonitoringNavigationEnabled,
   } = useFlag(isLimitedAnalyticsAdminMonitoringNavigationEnabledFlag);
+  const { ready: isUpdatedPublishingFlowEnabledReady, value: isUpdatedPublishingFlowEnabled } =
+    useFlag(isUpdatedPublishingFlowEnabledFlag);
   const { ready: showVideoServiceDashboardReady, value: showVideoServiceDashboardValue } = useFlag(
     showVideoServiceDashboardFlag,
   );
@@ -208,6 +211,8 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
             shouldUseQuestionnaireV2,
             shouldHideSocialLinksSection,
             canGetSelectEligibilityData,
+            isUpdatedPublishingFlowEnabled:
+              isUpdatedPublishingFlowEnabledReady && isUpdatedPublishingFlowEnabled,
           };
     const filterFeatures = filterDisabledItems(allFeatures, mergedSettings);
 
@@ -296,6 +301,8 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
     shouldHideSocialLinksSection,
     canGetSelectEligibilityData,
     pinnedDashboardFeatures,
+    isUpdatedPublishingFlowEnabledReady,
+    isUpdatedPublishingFlowEnabled,
   ]);
 
   const activeFeature = useMemo(() => {
@@ -415,4 +422,6 @@ export default withTranslation(GameLeftNavigationWithProvider, [
   TranslationNamespace.Environments,
   TranslationNamespace.ServerManagement,
   TranslationNamespace.PlayerFeedback,
+  TranslationNamespace.Publishing,
+  TranslationNamespace.UnifiedNavigation,
 ]);

@@ -54,6 +54,7 @@ import {
   hasActiveDevelopmentItemsInventoryFilters,
   hasDevelopmentItemCreatorStorePage,
   hasDevelopmentItemThumbnail,
+  isDevelopmentItemArchivedViewAvailable,
   isDevelopmentItemDirectlyArchivable,
   isDevelopmentItemsAssetTypeSelection,
   isDevelopmentItemsSourceSelection,
@@ -214,7 +215,7 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
   )
     ? queryAssetType
     : CreatorInventoryAssetType.Model;
-  const isArchiveFilterAvailable = isDevelopmentItemDirectlyArchivable(assetType);
+  const isArchiveFilterAvailable = isDevelopmentItemArchivedViewAvailable(assetType);
 
   const querySource = getQueryValue(queryParams.inventorySource);
   const source: DevelopmentItemsSourceSelection = isDevelopmentItemsSourceSelection(querySource)

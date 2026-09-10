@@ -1,9 +1,9 @@
 import { makeStyles } from '@rbx/ui';
 
-const useScopeSelectionTableStyles = makeStyles()(() => ({
+const useScopeSelectionTableStyles = makeStyles()((theme) => ({
   table: {
-    paddingTop: '32px',
-    paddingBottom: '32px',
+    paddingTop: theme.spacing(4),
+    paddingBottom: theme.spacing(4),
   },
 
   pagination: {
@@ -14,6 +14,10 @@ const useScopeSelectionTableStyles = makeStyles()(() => ({
 
   paginationToolbar: {
     padding: '0px',
+  },
+
+  warningIcon: {
+    marginLeft: theme.spacing(1),
   },
 }));
 

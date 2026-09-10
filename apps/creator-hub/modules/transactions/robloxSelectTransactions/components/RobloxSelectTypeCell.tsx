@@ -4,7 +4,7 @@ import { Skeleton } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
-import { useCoreContentTransactionMetadata } from '@modules/audience-reach/hooks/useCoreContentTransactionMetadata';
+import { useCoreContentTransactionMetadata } from '@modules/audience-reach/v1/hooks/useCoreContentTransactionMetadata';
 import type { TransactionRecord } from '@modules/clients/transactionRecords';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import VirtualProductItem from '../../virtualTransactions/components/VirtualProductItem';

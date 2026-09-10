@@ -4,8 +4,8 @@ import { numberFormatter } from '@rbx/core';
 import { useTranslation } from '@rbx/intl';
 import { Grid, Link, PeopleIcon, ThumbUpIcon, Typography } from '@rbx/ui';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
-import { useAudienceReachData } from '@modules/audience-reach/hooks/useAudienceReachData';
-import { ReachLevel } from '@modules/audience-reach/types/audienceReach';
+import { useAudienceReachData } from '@modules/audience-reach/v1/hooks/useAudienceReachData';
+import { ReachLevel } from '@modules/audience-reach/v1/types/audienceReach';
 import type { GameDetailResponse } from '@modules/clients/games';
 import { Audience } from '@modules/creations/common/audiences';
 import useRAQIV2TranslationDependencies from '@modules/experience-analytics-shared/hooks/useRAQIV2TranslationDependencies';
@@ -37,6 +37,7 @@ const OverviewHeaderInfoSection: FC<OverviewHeaderInfoSectionProps> = ({
   );
   const audiences = data?.audiences;
   const isPublic = audiences?.includes(Audience.Public) ?? false;
+  // eslint-disable-next-line typescript/no-unsafe-enum-comparison -- develop returns the numeric audience values
   const isEditorsOnly = audiences?.length === 1 && audiences[0] === Audience.Editors;
   const { variant } = useOverviewVariant(universeDetails.id ?? 0);
   const showInsightsV2Overview = variant === OverviewVariant.Insights;

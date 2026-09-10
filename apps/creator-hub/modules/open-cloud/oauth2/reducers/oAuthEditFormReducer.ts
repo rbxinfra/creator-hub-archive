@@ -2,6 +2,7 @@ import type {
   ApplicationResponse,
   ApplicationSecretResponse,
   AppVersionInfo,
+  ScopesConfigurationResponse,
 } from '@modules/clients/applicationAuthorization';
 import isValid, { canPublish } from '../utils/oAuthFormValidator';
 
@@ -14,6 +15,11 @@ export interface OAuthEditFormState {
   tosUri: string;
   privacyPolicyUri: string;
   entryPointUri: string;
+  requestedCategory: string;
+  videoUri: string;
+  categoryJustification: string;
+  isFirstParty: boolean;
+  scopeConfiguration?: ScopesConfigurationResponse;
   isValid: boolean;
   isDirty: boolean;
   updated: Date | null;
@@ -34,6 +40,10 @@ export const initialEditFormState: OAuthEditFormState = {
   tosUri: '',
   privacyPolicyUri: '',
   entryPointUri: '',
+  requestedCategory: '',
+  videoUri: '',
+  categoryJustification: '',
+  isFirstParty: false,
   isValid: true,
   isDirty: false,
   updated: null,
@@ -61,6 +71,10 @@ export enum OAuthEditActionTypes {
   RegenerateAppSecret,
   SetIsEditActive,
   SetEntryPointUri,
+  SetRequestedCategory,
+  SetVideoUri,
+  SetCategoryJustification,
+  SetScopeConfiguration,
 }
 
 type OAuthEditAction =
@@ -76,6 +90,10 @@ type OAuthEditAction =
   | { type: OAuthEditActionTypes.SetTosUri; payload: string }
   | { type: OAuthEditActionTypes.SetPrivacyPolicyUri; payload: string }
   | { type: OAuthEditActionTypes.SetEntryPointUri; payload: string }
+  | { type: OAuthEditActionTypes.SetRequestedCategory; payload: string }
+  | { type: OAuthEditActionTypes.SetVideoUri; payload: string }
+  | { type: OAuthEditActionTypes.SetCategoryJustification; payload: string }
+  | { type: OAuthEditActionTypes.SetScopeConfiguration; payload: ScopesConfigurationResponse }
   | {
       type: OAuthEditActionTypes.SetAppDetails;
       payload: ApplicationResponse;
@@ -157,6 +175,26 @@ function reducer(state: OAuthEditFormState, action: OAuthEditAction): OAuthEditF
       };
     }
 
+    case OAuthEditActionTypes.SetRequestedCategory:
+      return setReviewField(state, 'requestedCategory', action.payload);
+    case OAuthEditActionTypes.SetVideoUri:
+      return setReviewField(state, 'videoUri', action.payload);
+    case OAuthEditActionTypes.SetCategoryJustification:
+      return setReviewField(state, 'categoryJustification', action.payload);
+
+    case OAuthEditActionTypes.SetScopeConfiguration: {
+      const newState = {
+        ...state,
+        redirectUris: [...state.redirectUris],
+        scopeConfiguration: action.payload,
+      };
+      return {
+        ...newState,
+        isValid: isValid(newState),
+        publishErrors: canPublish(newState),
+      };
+    }
+
     case OAuthEditActionTypes.SetTosUri: {
       const { payload } = action;
 
@@ -188,6 +226,7 @@ function reducer(state: OAuthEditFormState, action: OAuthEditAction): OAuthEditF
       return {
         ...newState,
         isValid: isValid(newState),
+        publishErrors: canPublish(newState),
       };
     }
 
@@ -236,10 +275,15 @@ function reducer(state: OAuthEditFormState, action: OAuthEditAction): OAuthEditF
         versionInfo: payload.versionInfo,
         isBanned: payload.isBanned,
         entryPointUri: payload.entryPointUri ?? '',
+        requestedCategory: payload.reviewSubmission?.requestedCategory ?? '',
+        videoUri: payload.reviewSubmission?.videoUri ?? '',
+        categoryJustification: payload.reviewSubmission?.categoryJustification ?? '',
+        isFirstParty: payload.isFirstParty ?? false,
         isDirty: false,
       };
       return {
         ...newState,
+        isValid: isValid(newState),
         publishErrors: canPublish(newState),
       };
     }
@@ -258,6 +302,24 @@ function reducer(state: OAuthEditFormState, action: OAuthEditAction): OAuthEditF
       return state;
     }
   }
+}
+
+function setReviewField(
+  state: OAuthEditFormState,
+  field: 'requestedCategory' | 'videoUri' | 'categoryJustification',
+  payload: string,
+): OAuthEditFormState {
+  const newState = {
+    ...state,
+    redirectUris: [...state.redirectUris],
+    [field]: payload,
+    isDirty: true,
+  };
+  return {
+    ...newState,
+    isValid: isValid(newState),
+    publishErrors: canPublish(newState),
+  };
 }
 
 export default reducer;

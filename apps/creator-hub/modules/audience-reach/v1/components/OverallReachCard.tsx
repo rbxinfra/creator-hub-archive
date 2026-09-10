@@ -16,6 +16,7 @@ const OverallReachCard: FC<OverallReachCardProps> = ({ reachLevel, universeId })
     useGetUniverseConfiguration(universeId);
 
   const audiences = universeConfig?.audiences;
+  // eslint-disable-next-line typescript/no-unsafe-enum-comparison -- develop returns the numeric audience values
   const isEditorsOnly = audiences?.length === 1 && audiences[0] === Audience.Editors;
 
   let valueLabel = undefined;

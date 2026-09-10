@@ -73,6 +73,7 @@ export type CreationsFeatureSettings = TSettings &
     showVideoServiceDashboard: boolean;
     isJourneysEnabled: boolean;
     canViewMonitoringNavigation: boolean;
+    isUpdatedPublishingFlowEnabled: boolean;
   } & Pick<
     AnalyticsExperiencePermissions,
     'userCanViewAnalyticsForUniverse' | 'userCanManageAnalyticsAlertForUniverse'
@@ -110,6 +111,59 @@ const overviewFeature: Feature = {
   path: '/overview',
 };
 
+// Settings
+
+const canViewAudienceReach = (settings?: CreationsFeatureSettings) =>
+  (settings?.userCanViewAnalyticsForUniverse ?? false) || (settings?.permissions?.publish ?? false);
+
+const gameDetailsFeature: Feature<CreationsFeatureSettings> = {
+  key: 'gameDetails',
+  nameKey: 'Heading.GameDetails',
+  path: '/game-details',
+  sectionTitleKey: 'Heading.Settings',
+  isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
+    (settings?.canConfigure ?? false) && (settings?.isUpdatedPublishingFlowEnabled ?? false),
+};
+
+const contentRatingFeature: Feature<CreationsFeatureSettings> = {
+  key: 'contentRating',
+  nameKey: 'Heading.ContentRatings',
+  path: '/content-rating',
+  sectionTitleKey: 'Heading.Settings',
+  isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
+    (settings?.canConfigure ?? false) && (settings?.isUpdatedPublishingFlowEnabled ?? false),
+};
+
+const gameJoinFeature: Feature<CreationsFeatureSettings> = {
+  key: 'gameJoin',
+  nameKey: 'Title.GameJoin',
+  path: '/game-join',
+  sectionTitleKey: 'Heading.Settings',
+  isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
+    (settings?.canConfigure ?? false) && (settings?.isUpdatedPublishingFlowEnabled ?? false),
+};
+
+const audienceReachFeature: Feature<CreationsFeatureSettings> = {
+  key: 'audienceReach',
+  nameKey: 'Heading.AudienceReach',
+  path: '/audience-reach',
+  sectionTitleKey: 'Heading.Settings',
+  isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
+    (settings?.canConfigure ?? false) &&
+    (settings?.isUpdatedPublishingFlowEnabled ?? false) &&
+    canViewAudienceReach(settings),
+};
+
+const settingsPlacesFeature: Feature<CreationsFeatureSettings> = {
+  key: 'settingsPlaces',
+  nameKey: 'Heading.Places',
+  path: '/places',
+  subPath: '/places/manage',
+  sectionTitleKey: 'Heading.Settings',
+  isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
+    (settings?.canConfigure ?? false) && (settings?.isUpdatedPublishingFlowEnabled ?? false),
+};
+
 // Content
 
 const contentSettingsFeature: Feature<CreationsFeatureSettings> = {
@@ -126,7 +180,8 @@ const placesFeature: Feature<CreationsFeatureSettings> = {
   path: '/places',
   subPath: '/places/manage',
   sectionTitleKey: 'Heading.Content',
-  isEnabledOnSettings: (settings?: CreationsFeatureSettings) => settings?.canConfigure ?? false,
+  isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
+    (settings?.canConfigure ?? false) && !(settings?.isUpdatedPublishingFlowEnabled ?? false),
 };
 
 const environmentsFeature: Feature<CreationsFeatureSettings> = {
@@ -722,6 +777,23 @@ const safetyCollaboratorsFeature: Feature<CreationsFeatureSettings> = {
 // ============= V2 Nav Layout ========================================
 // Overview
 creationsFeatureManager.addFeature(overviewFeature);
+
+// Settings
+const topLevelSettingsFeature = {
+  key: 'settings',
+  nameKey: 'Heading.Settings',
+  subFeatures: [
+    gameDetailsFeature,
+    gameJoinFeature,
+    contentRatingFeature,
+    audienceReachFeature,
+    settingsPlacesFeature,
+  ],
+  isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
+    (settings?.canConfigure ?? false) && (settings?.isUpdatedPublishingFlowEnabled ?? false),
+};
+creationsFeatureManager.addFeature(topLevelSettingsFeature);
+
 // Configure
 const contentSettingsFeatureV2 = { ...contentSettingsFeature, nameKey: 'Heading.Settings' };
 
@@ -869,8 +941,7 @@ const reachFeature: Feature<CreationsFeatureSettings> = {
   nameKey: 'Heading.Reach',
   path: '/audience-reach',
   isEnabledOnSettings: (settings) =>
-    (settings?.userCanViewAnalyticsForUniverse ?? false) ||
-    (settings?.permissions?.publish ?? false),
+    !(settings?.isUpdatedPublishingFlowEnabled ?? false) && canViewAudienceReach(settings),
 };
 
 const audienceCategoryFeature: Feature<CreationsFeatureSettings> = {

@@ -33,6 +33,7 @@ const RestrictedExperienceBanner: FC<RestrictedExperienceBannerProps> = ({
 
   if (isRestricted) {
     return (
+      // eslint-disable-next-line typescript/no-deprecated -- v1 is frozen and deleted when V2 ships
       <FeedbackBanner
         title={translate('Heading.GameUnplayable')}
         description={translate('Description.GameUnplayable')}
@@ -55,6 +56,7 @@ const RestrictedExperienceBanner: FC<RestrictedExperienceBannerProps> = ({
   }
 
   return (
+    // eslint-disable-next-line typescript/no-deprecated -- v1 is frozen and deleted when V2 ships
     <FeedbackBanner
       title={translate('Heading.NonDiscoverableExperience')}
       description={translate('Description.NonDiscoverableExperience')}

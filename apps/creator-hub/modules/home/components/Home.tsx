@@ -6,7 +6,7 @@ import { useRobloxAuthentication } from '@rbx/auth';
 import { GenericCreatorSettingType } from '@rbx/client-creator-settings/v1';
 import KnowledgeFeed from '@rbx/knowledge-feed';
 import { useMediaQuery } from '@rbx/ui';
-import AudienceReachGrowthOpportunitiesBanner from '@modules/audience-reach/components/AudienceReachGrowthOpportunitiesBanner';
+import AudienceReachGrowthOpportunitiesBanner from '@modules/audience-reach/v1/components/AudienceReachGrowthOpportunitiesBanner';
 import {
   getChangelogPosts,
   type CreatorUpdatesChangelogPost,

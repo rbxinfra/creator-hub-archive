@@ -21,8 +21,6 @@ export const COLUMN_WIDTH = 190;
 export const ASSISTANT_PRODUCTS: TProductKey[] = ['Documentation', 'Assistant'] as const;
 
 export const RAIL_ICON_ONLY_STORAGE_KEY = 'creator-hub-rail-icon-only';
-/** Bump suffix if the announcement needs to re-show after a prior dismiss. */
-export const RAIL_SIDEBAR_TOGGLE_TOOLTIP_SEEN_KEY = 'creator-hub-sidebar-toggle-tooltip-seen-v2';
 
 export const REQUIRED_TRANSLATION_NAMESPACES = [
   'CreatorDashboard.Navigation',

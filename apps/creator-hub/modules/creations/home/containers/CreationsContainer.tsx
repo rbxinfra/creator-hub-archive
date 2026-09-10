@@ -10,7 +10,7 @@ import {
   AgeVerificationUpsellBanner,
   AgeVerificationUpsellPage,
 } from '@modules/age-verification-upsell/components/AgeVerificationUpsellBanner';
-import AudienceReachGrowthOpportunitiesBanner from '@modules/audience-reach/components/AudienceReachGrowthOpportunitiesBanner';
+import AudienceReachGrowthOpportunitiesBanner from '@modules/audience-reach/v1/components/AudienceReachGrowthOpportunitiesBanner';
 import type { TGroup, TUser } from '@modules/authentication/types';
 import { Asset } from '@modules/miscellaneous/common';
 import { useQueryParams } from '@modules/miscellaneous/hooks';

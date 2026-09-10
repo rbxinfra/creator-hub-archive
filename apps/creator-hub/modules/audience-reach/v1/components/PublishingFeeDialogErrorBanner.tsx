@@ -23,6 +23,7 @@ const PublishingFeeDialogErrorBanner: FC<PublishingFeeDialogErrorBannerProps> = 
       return undefined;
     case PublishingFeeDialogErrorState.InsufficientFunds:
       return (
+        // eslint-disable-next-line typescript/no-deprecated -- v1 is frozen and deleted when V2 ships
         <FeedbackBanner
           title={translate(
             translationKey('Heading.InsufficientRobux', TranslationNamespace.AudienceReach),
@@ -48,6 +49,7 @@ const PublishingFeeDialogErrorBanner: FC<PublishingFeeDialogErrorBannerProps> = 
     case PublishingFeeDialogErrorState.Unknown:
     default:
       return (
+        // eslint-disable-next-line typescript/no-deprecated -- v1 is frozen and deleted when V2 ships
         <FeedbackBanner
           title={translate(
             translationKey('Heading.PaymentFailed', TranslationNamespace.AudienceReach),

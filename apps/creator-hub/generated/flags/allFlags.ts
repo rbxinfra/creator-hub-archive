@@ -10,6 +10,7 @@ import * as creatorAnalyticsFlags from './creatorAnalytics';
 import * as creatorBusinessFlags from './creatorBusiness';
 import * as creatorCreationsFlags from './creatorCreations';
 import * as creatorGameopsFlags from './creatorGameops';
+import * as creatorPlatformFlags from './creatorPlatform';
 import * as creatorRoadmapFlags from './creatorRoadmap';
 import * as creatorServicesInsightsFlags from './creatorServicesInsights';
 import * as devexFlags from './devex';
@@ -678,6 +679,16 @@ export const generatedFlags = [
       metadata: {
         namespace: 'creator-gameops',
         name: 'enablePlayerSupportCreatorTicketReroute',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
+      flag: creatorPlatformFlags.isUpdatedPublishingFlowEnabled,
+      metadata: {
+        namespace: 'creator-platform',
+        name: 'isUpdatedPublishingFlowEnabled',
         defaultValue: false,
         valueType: 'boolean',
         contextType: 'static',

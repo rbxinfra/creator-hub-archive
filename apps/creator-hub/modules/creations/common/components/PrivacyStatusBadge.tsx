@@ -5,7 +5,7 @@ import type { TTailwindIconClass } from '@rbx/foundation-tailwind/classes';
 import type { TBadgeVariant } from '@rbx/foundation-ui';
 import { Badge, Tooltip, TooltipTrigger } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
-import { useCoreContentTransactionStatus } from '@modules/audience-reach/hooks/useCoreContentTransactionStatus';
+import { useCoreContentTransactionStatus } from '@modules/audience-reach/v1/hooks/useCoreContentTransactionStatus';
 import { TransactionVariantEnum } from '@modules/clients/coreContentTransactions';
 import { IXPLayers } from '@modules/clients/ixpExperiments';
 import CreatorDashboardEventType from '@modules/eventStream/enum/CreatorDashboardEventType';

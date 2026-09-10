@@ -7,8 +7,15 @@ import ExperienceCreatorHubLayout from '../components/ExperienceCreatorHubLayout
 import GameLeftNavigation from '../components/GameLeftNavigation';
 import { CreationsCustomSettingsProvider } from './creationsCustomSettings';
 
+export type TCreationsPageLayoutOptions = {
+  title?: ReactNode;
+  beta?: boolean;
+  omitPageTitle?: boolean;
+  noBreadCrumbs?: boolean;
+};
+
 export type TGetCreationsPageLayoutContext =
-  | { title?: ReactNode; beta?: boolean; omitPageTitle?: boolean }
+  | TCreationsPageLayoutOptions
   | { query: ParsedUrlQuery };
 
 export default function getCreationsPageLayout(

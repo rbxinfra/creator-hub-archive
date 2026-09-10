@@ -12,10 +12,10 @@ import type { TButtonProps } from '@rbx/foundation-ui';
 import { Button, FeedbackBanner } from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { useMediaQuery } from '@rbx/ui';
-import { useAudienceReachData } from '@modules/audience-reach/hooks/useAudienceReachData';
-import { useContentRatingDetails } from '@modules/audience-reach/hooks/useContentRatingDetails';
-import { useCoreContentTransactionStatus } from '@modules/audience-reach/hooks/useCoreContentTransactionStatus';
-import { ThresholdBarColor } from '@modules/audience-reach/types/audienceReach';
+import { useAudienceReachData } from '@modules/audience-reach/v1/hooks/useAudienceReachData';
+import { useContentRatingDetails } from '@modules/audience-reach/v1/hooks/useContentRatingDetails';
+import { useCoreContentTransactionStatus } from '@modules/audience-reach/v1/hooks/useCoreContentTransactionStatus';
+import { ThresholdBarColor } from '@modules/audience-reach/v1/types/audienceReach';
 import useLocale from '@modules/charts-generic/context/useLocale';
 import useExperienceOwner from '@modules/commerce/hooks/useExperienceOwner';
 import { Audience } from '@modules/creations/common/audiences';
@@ -54,6 +54,7 @@ const AudienceReachBanner: FC = () => {
   const { data: universeConfig, isLoading: isUniverseConfigLoading } =
     useGetUniverseConfiguration(universeId);
   const audiences = universeConfig?.audiences;
+  // eslint-disable-next-line typescript/no-unsafe-enum-comparison -- develop returns the numeric audience values
   const isEditorsOnly = audiences?.length === 1 && audiences[0] === Audience.Editors;
 
   //
@@ -240,6 +241,7 @@ const AudienceReachBanner: FC = () => {
   // Variant: Universe is unrated
   if (contentRating?.isUnrated) {
     return (
+      // eslint-disable-next-line typescript/no-deprecated -- pre-existing FeedbackBanner usage, migrated separately
       <FeedbackBanner
         title={translate('Heading.GameUnplayable')}
         description={translate('Description.GameUnplayableUnrated')}
@@ -257,6 +259,7 @@ const AudienceReachBanner: FC = () => {
     safetyStatus === ExperienceSafetyStatus.Orange
   ) {
     return (
+      // eslint-disable-next-line typescript/no-deprecated -- pre-existing FeedbackBanner usage, migrated separately
       <FeedbackBanner
         title={translate('Heading.GameUnplayable')}
         description={translate('Description.GameUnplayablePolicyViolation')}
@@ -271,6 +274,7 @@ const AudienceReachBanner: FC = () => {
   // Variant: Universe is sequestered, undiscoverable
   if (safetyStatus === ExperienceSafetyStatus.Yellow) {
     return (
+      // eslint-disable-next-line typescript/no-deprecated -- pre-existing FeedbackBanner usage, migrated separately
       <FeedbackBanner
         title={translate('Heading.GameNotDiscoverable')}
         description={translate('Description.GameNotDiscoverablePolicyViolation')}
@@ -302,6 +306,7 @@ const AudienceReachBanner: FC = () => {
     !audienceReach.selectReasons.includes(ReasonEnum.Threshold)
   ) {
     return (
+      // eslint-disable-next-line typescript/no-deprecated -- pre-existing FeedbackBanner usage, migrated separately
       <FeedbackBanner
         title={translate('Heading.ReachMorePlayers')}
         description={translate('Description.ReachMorePlayers')}
@@ -324,6 +329,7 @@ const AudienceReachBanner: FC = () => {
     !expeditedIsPaid
   ) {
     return (
+      // eslint-disable-next-line typescript/no-deprecated -- pre-existing FeedbackBanner usage, migrated separately
       <FeedbackBanner
         title={translate('Heading.ReachAtRisk')}
         description={translate('Description.ReachAtRisk', {

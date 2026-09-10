@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
-import { useContentRatingDetails } from '@modules/audience-reach/hooks/useContentRatingDetails';
-import { useUniverseCreatorEligibility } from '@modules/audience-reach/hooks/useUniverseCreatorEligibility';
-import { useUniversePublishEligibility } from '@modules/audience-reach/hooks/useUniversePublishEligibility';
+import { useContentRatingDetails } from '@modules/audience-reach/v1/hooks/useContentRatingDetails';
+import { useUniverseCreatorEligibility } from '@modules/audience-reach/v1/hooks/useUniverseCreatorEligibility';
+import { useUniversePublishEligibility } from '@modules/audience-reach/v1/hooks/useUniversePublishEligibility';
 import {
   CreatorHubCreationsPermissionParameters,
   IXPLayers,
@@ -118,6 +118,7 @@ export const useAudienceValidation = (
     universeEligibility,
     contentRating,
     audiences,
+    // eslint-disable-next-line react/react-compiler -- invariant in the compiler's analysis of the IXP param destructure
     enableAtRiskAnnotation,
     isPublicConnectionsDisabled,
   ]);

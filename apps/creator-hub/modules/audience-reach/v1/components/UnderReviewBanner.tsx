@@ -19,6 +19,7 @@ const UnderReviewBanner: FC<UnderReviewBannerProps> = ({ selectStatus, underRevi
   }
 
   return (
+    // eslint-disable-next-line typescript/no-deprecated -- v1 is frozen and deleted when V2 ships
     <FeedbackBanner
       title={translateWithNamespace(
         TranslationNamespace.AudienceReach,

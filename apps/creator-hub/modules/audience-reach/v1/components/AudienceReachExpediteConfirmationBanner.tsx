@@ -18,6 +18,7 @@ const AudienceReachExpediteConfirmationBanner: FC<AudienceReachExpediteConfirmat
   // is not complete yet.
   if (isUnderReview === false) {
     return (
+      // eslint-disable-next-line typescript/no-deprecated -- v1 is frozen and deleted when V2 ships
       <FeedbackBanner
         title={translateWithNamespace(
           TranslationNamespace.AudienceReach,
@@ -44,6 +45,7 @@ const AudienceReachExpediteConfirmationBanner: FC<AudienceReachExpediteConfirmat
   }
 
   return (
+    // eslint-disable-next-line typescript/no-deprecated -- v1 is frozen and deleted when V2 ships
     <FeedbackBanner
       title={translateWithNamespace(
         TranslationNamespace.AudienceReach,
