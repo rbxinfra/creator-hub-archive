@@ -2,7 +2,7 @@ import type { FC, ReactNode } from 'react';
 import type { NextLayoutPage } from 'next';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { Typography } from '@rbx/ui';
-import AudienceReachPage from '@modules/audience-reach/v1/components/AudienceReachPage';
+import AudienceReach from '@modules/audience-reach/AudienceReach';
 import getCreationsPageLayout from '@modules/creations/common/implementations/getCreationsPageLayout';
 import { useAnalyticsExperiencePermissions } from '@modules/experience-analytics-shared/hooks/useAnalyticsPermissions';
 import { uninitializedUniverseId } from '@modules/miscellaneous/common';
@@ -40,7 +40,7 @@ const AudienceReachPageRoute: NextLayoutPage = () => {
     return <AccessDeniedPage />;
   }
 
-  return <AudienceReachPage />;
+  return <AudienceReach />;
 };
 
 AudienceReachPageRoute.getPageLayout = (page: ReactNode) =>

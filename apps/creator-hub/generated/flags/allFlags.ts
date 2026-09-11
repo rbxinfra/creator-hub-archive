@@ -685,6 +685,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: creatorGameopsFlags.enableAudienceReachV2,
+      metadata: {
+        namespace: 'creator-gameops',
+        name: 'enableAudienceReachV2',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
       flag: creatorPlatformFlags.isUpdatedPublishingFlowEnabled,
       metadata: {
         namespace: 'creator-platform',

@@ -20,6 +20,7 @@ import coreContentTransactionClient from '@modules/clients/coreContentTransactio
 import getResponseFromError from '@modules/clients/utils/getResponseFromError';
 import useGetUserBalanceQuery from '@modules/creations/placeThumbnails/hooks/useGetUserBalanceQuery';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import { audienceReachQueryKey } from '../../v2/hooks/useUniverseAudienceReach';
 import { transactionStatusQueryKey } from '../hooks/useCoreContentTransactionStatus';
 import useGetGroupBalanceQuery from '../hooks/useGetGroupBalanceQuery';
 import PublishingFeeDialogErrorBanner, {
@@ -82,9 +83,12 @@ const TransactionDepositDialog: FC<TransactionDepositDialogProps> = ({
         translateWithNamespace(TranslationNamespace.AudienceReach, 'Description.PublishingFeePaid'),
       );
       onOpenChange(false);
-      await queryClient.invalidateQueries({
-        queryKey: transactionStatusQueryKey(universeId, variant),
-      });
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: transactionStatusQueryKey(universeId, variant),
+        }),
+        queryClient.invalidateQueries({ queryKey: audienceReachQueryKey(universeId) }),
+      ]);
     } catch (e) {
       const status = getResponseFromError(e)?.status;
       if (status === StatusCodes.PAYMENT_REQUIRED) {

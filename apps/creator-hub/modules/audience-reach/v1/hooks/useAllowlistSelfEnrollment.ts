@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { GetAllowlistSelfEnrollmentEligibilityResponse } from '@rbx/client-core-content-api/v1';
 import coreContentClient from '@modules/clients/coreContent';
+import { audienceReachQueryKey } from '../../v2/hooks/useUniverseAudienceReach';
 import { universePublishEligibilityQueryKey } from './useUniversePublishEligibility';
 
 export const allowlistSelfEnrollmentEligibilityQueryKey = (universeId: number) =>
@@ -33,6 +34,7 @@ export const useEnrollAllowlistSelfEnrollment = (universeId: number) => {
         queryClient.invalidateQueries({
           queryKey: universePublishEligibilityQueryKey(universeId),
         }),
+        queryClient.invalidateQueries({ queryKey: audienceReachQueryKey(universeId) }),
       ]);
     },
   });

@@ -15,6 +15,7 @@ import { translationKey } from '@modules/analytics-translations/wrapperFunctions
 import { TransactionVariantEnum } from '@modules/clients/coreContentTransactions';
 import coreContentTransactionClient from '@modules/clients/coreContentTransactions';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import { audienceReachQueryKey } from '../../v2/hooks/useUniverseAudienceReach';
 import { useCoreContentTransactionMetadata } from '../hooks/useCoreContentTransactionMetadata';
 import { transactionStatusQueryKey } from '../hooks/useCoreContentTransactionStatus';
 
@@ -53,9 +54,12 @@ const TransactionRefundDialog: FC<TransactionRefundDialogProps> = ({
         ),
       );
       onOpenChange(false);
-      await queryClient.invalidateQueries({
-        queryKey: transactionStatusQueryKey(universeId, TransactionVariantEnum.Expedited),
-      });
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: transactionStatusQueryKey(universeId, TransactionVariantEnum.Expedited),
+        }),
+        queryClient.invalidateQueries({ queryKey: audienceReachQueryKey(universeId) }),
+      ]);
     } catch {
       setError(true);
     } finally {
