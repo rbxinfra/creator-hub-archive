@@ -1,5 +1,5 @@
 import type { FunctionComponent } from 'react';
-import { clsx, Icon } from '@rbx/foundation-ui';
+import { clsx, IconButton } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import styles from './GridListViewToggle.module.css';
 
@@ -35,34 +35,40 @@ const GridListViewToggle: FunctionComponent<GridListViewToggleProps> = ({
       aria-label={browseLayoutGroupLabel}
       className='items-center gap-small inline-flex'
       data-testid={testId}>
-      <button
+      <IconButton
+        variant='Utility'
+        size='Medium'
         type='button'
+        icon='icon-regular-grid'
         // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Icon toggle buttons need radio selection semantics.
         role='radio'
         aria-checked={value === 'grid'}
-        aria-label={translate('Label.Grid')}
+        ariaLabel={translate('Label.Grid')}
         className={clsx(
           TOGGLE_BUTTON_CLASS,
+          '!size-1100 !radius-large !padding-medium',
           value === 'grid' ? styles.toggleButtonActive : styles.toggleButtonInactive,
         )}
         style={BUTTON_CHROME_RESET}
-        onClick={() => onChange('grid')}>
-        <Icon name='icon-regular-grid' size='Medium' aria-hidden />
-      </button>
-      <button
+        onClick={() => onChange('grid')}
+      />
+      <IconButton
+        variant='Utility'
+        size='Medium'
         type='button'
+        icon='icon-regular-list-bulleted'
         // eslint-disable-next-line jsx-a11y/prefer-tag-over-role -- Icon toggle buttons need radio selection semantics.
         role='radio'
         aria-checked={value === 'list'}
-        aria-label={translate('Label.List')}
+        ariaLabel={translate('Label.List')}
         className={clsx(
           TOGGLE_BUTTON_CLASS,
+          '!size-1100 !radius-large !padding-medium',
           value === 'list' ? styles.toggleButtonActive : styles.toggleButtonInactive,
         )}
         style={BUTTON_CHROME_RESET}
-        onClick={() => onChange('list')}>
-        <Icon name='icon-regular-list-bulleted' size='Medium' aria-hidden />
-      </button>
+        onClick={() => onChange('list')}
+      />
     </div>
   );
 };

@@ -3104,6 +3104,9 @@
 .\!radius-circle {
   border-radius: var(--radius-circle) !important;
 }
+.\!radius-large {
+  border-radius: var(--radius-large) !important;
+}
 .\!radius-small {
   border-radius: var(--radius-small) !important;
 }
