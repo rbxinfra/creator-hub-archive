@@ -15,6 +15,7 @@ export const ANALYTICS_EXPERIENCE_PERMISSIONS = [
   'canSaveCustomDashboards',
   'experienceHasExperimentationMinDau',
   'experienceHasNoInGameExperiment',
+  'experienceHasInsightsAccess',
 ] as const;
 
 export type AnalyticsExperiencePermission = (typeof ANALYTICS_EXPERIENCE_PERMISSIONS)[number];
@@ -28,6 +29,7 @@ const defaultAnalyticsExperiencePermissions: AnalyticsExperiencePermissions = {
   canSaveCustomDashboards: false,
   experienceHasExperimentationMinDau: false,
   experienceHasNoInGameExperiment: false,
+  experienceHasInsightsAccess: false,
 };
 
 export type UseAnalyticsExperiencePermissionsResult = AnalyticsExperiencePermissions & {
@@ -51,6 +53,7 @@ const selectAnalyticsExperiencePermissions = (
     canSaveCustomDashboards: response.canSaveCustomDashboards === true,
     experienceHasExperimentationMinDau: response.experienceHasExperimentationMinDau === true,
     experienceHasNoInGameExperiment: response.experienceHasNoInGameExperiment === true,
+    experienceHasInsightsAccess: response.experienceHasInsightsAccess === true,
   };
 };
 
@@ -65,9 +68,12 @@ export const useAnalyticsExperiencePermissions = (
       validUniverseId ?? INVALID_ANALYTICS_EXPERIENCE_PERMISSIONS_QUERY_SCOPE,
     ],
     queryFn: async (): Promise<Partial<FeaturePermissionsResponse>> => {
+      if (validUniverseId === undefined) {
+        throw new Error('Feature permissions require a valid universe id.');
+      }
       try {
         return await developerAnalyticsAggregationsClient.getfeaturePermissionsGetFeaturePermission(
-          validUniverseId === undefined ? {} : { universeId: validUniverseId },
+          { universeId: validUniverseId },
         );
       } catch (error) {
         if (getResponseFromError(error)?.status === StatusCodes.FORBIDDEN) {
