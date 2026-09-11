@@ -6571,16 +6571,12 @@ html.studio-webview.dark-theme,
   border-color: var(--color-stroke-default) !important;
 }
 
-.\[\&\>div\:first-child\>span\:first-child\]\:grow-0>div:first-child>span:first-child {
-  flex-grow: 0;
-}
-
-.\[\&\>div\:first-child\>span\:first-child\]\:height-200>div:first-child>span:first-child {
-  height: var(--size-200);
-}
-
 .\[\&\>div\:first-child\]\:gap-medium>div:first-child {
   gap: var(--gap-medium);
+}
+
+.\[\&\>div\:last-child\>div\:last-child\]\:padding-bottom-\[40px\]>div:last-child>div:last-child {
+  padding-bottom: 40px;
 }
 
 .\[\&\>div\:last-child\>div\:last-child\]\:padding-top-none>div:last-child>div:last-child {
@@ -6589,10 +6585,6 @@ html.studio-webview.dark-theme,
 
 .\[\&\>div\:last-child\]\:hidden>div:last-child {
   display: none;
-}
-
-.\[\&\>div\:last-child\]\:padding-bottom-\[40px\]>div:last-child {
-  padding-bottom: 40px;
 }
 
 .\[\&\>div\>div\>div\]\:height-200>div>div>div {
@@ -6816,6 +6808,10 @@ html.studio-webview.dark-theme,
 .\[\&_label\]\:text-body-large label {
   font: var(--typography-body-large-font);
   letter-spacing: var(--typography-body-large-letter-spacing);
+}
+
+.\[\&_li\>div\>div\:first-child\]\:width-500 li>div>div:first-child {
+  width: var(--size-500);
 }
 
 .\[\&_li\]\:\!inline-flex li {

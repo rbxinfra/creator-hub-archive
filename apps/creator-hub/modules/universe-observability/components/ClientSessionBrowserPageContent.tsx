@@ -39,7 +39,11 @@ const ClientSessionBrowserPageContent: FC<{ universeId: number }> = ({ universeI
         filters={sessionFilters}
         onChange={updateSessionFilters}
       />
-      <ClientSessionBrowserTable universeId={universeId} queryOptions={queryOptions} />
+      <ClientSessionBrowserTable
+        universeId={universeId}
+        queryOptions={queryOptions}
+        dateRange={dateRange}
+      />
     </div>
   );
 };

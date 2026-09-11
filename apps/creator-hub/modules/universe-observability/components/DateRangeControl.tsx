@@ -4,6 +4,7 @@ import { DatePresetPopoverControl } from '@rbx/date-range-picker';
 import type { TDatePresetOption } from '@rbx/date-range-picker';
 import { DateTimePicker, supportedLocales } from '@rbx/foundation-ui';
 import type {
+  TDateRange,
   TDateTimePickerDualProps,
   TDateTimePickerLabelsDualActions,
   TSupportedLocale,
@@ -44,6 +45,10 @@ const CUSTOM_DATE_FORMAT_OPTIONS: Intl.DateTimeFormatOptions = {
   timeZone: 'UTC',
 };
 
+// Session metadata and client logs share a 31-day retention window, so both pages use this
+// component-level bound for custom ranges. The All preset still requests all retained data.
+const MAX_CUSTOM_DATE_RANGE_AGE_DAYS = 31;
+
 const isSupportedLocale = (locale: string): locale is TSupportedLocale =>
   supportedLocales.some((supportedLocale) => supportedLocale === locale);
 
@@ -54,6 +59,17 @@ const toPickerDate = (date: Date): Date =>
 
 const fromPickerDate = (date: Date): Date =>
   new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+
+const getDefaultSelectableDateRange = (): TDateRange => {
+  const now = new Date();
+  const utcToday = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  const utcStart = new Date(utcToday);
+  utcStart.setUTCDate(utcStart.getUTCDate() - MAX_CUSTOM_DATE_RANGE_AGE_DAYS);
+  return {
+    startDate: toPickerDate(utcStart),
+    endDate: toPickerDate(utcToday),
+  };
+};
 
 const DateRangeControl: FC<DateRangeControlProps> = ({
   value,
@@ -112,12 +128,10 @@ const DateRangeControl: FC<DateRangeControlProps> = ({
   }, [value]);
 
   const selectableDateRange = useMemo<TDateTimePickerDualProps['selectableDateRange']>(() => {
-    if (!minDate || !maxDate) {
-      return undefined;
-    }
+    const defaultRange = getDefaultSelectableDateRange();
     return {
-      startDate: toPickerDate(minDate),
-      endDate: toPickerDate(maxDate),
+      startDate: minDate ? toPickerDate(minDate) : defaultRange.startDate,
+      endDate: maxDate ? toPickerDate(maxDate) : defaultRange.endDate,
     };
   }, [maxDate, minDate]);
 

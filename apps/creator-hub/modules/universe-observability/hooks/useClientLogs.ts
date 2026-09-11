@@ -17,6 +17,7 @@ export type UseClientLogsParams = {
   readonly pageSize?: number;
   readonly orderBy?: string;
   readonly filter?: LogFilter;
+  readonly enabled?: boolean;
 };
 
 // The job and place a session ran on come from session metadata rather than the caller, but they
@@ -55,6 +56,7 @@ const useClientLogs = ({
   pageSize = DEFAULT_PAGE_SIZE,
   orderBy = DEFAULT_ORDER_BY,
   filter,
+  enabled = true,
 }: UseClientLogsParams) => {
   const filterString = useMemo(() => clientLogFilterToQuery(filter), [filter]);
   const {
@@ -121,7 +123,7 @@ const useClientLogs = ({
     },
     initialPageParam: '',
     getNextPageParam: (lastPage) => lastPage.nextPageToken,
-    enabled: hasSessionIdentity && (isMetadataSuccess || isMetadataError),
+    enabled: enabled && hasSessionIdentity && (isMetadataSuccess || isMetadataError),
     retry: isMetadataError ? false : DEFAULT_RETRIES,
     staleTime: DEFAULT_STALE_TIME_MS,
   });

@@ -15,8 +15,6 @@ import {
   ProgressCircle,
   Timeline,
   TimelineItem,
-  Tooltip,
-  TooltipTrigger,
 } from '@rbx/foundation-ui';
 import type { Locale } from '@rbx/intl';
 import { useTranslation, withTranslation } from '@rbx/intl';
@@ -225,6 +223,7 @@ const TicketCaptures: React.FunctionComponent<{
                 : null;
           return (
             <div key={assetId} className='gap-xxsmall width-3000 flex flex-col'>
+              {/* oxlint-disable-next-line react/forbid-elements -- Foundation has no unstyled clickable wrapper for a bare thumbnail; Tile requires a title and IconButton requires an icon. */}
               <button
                 type='button'
                 aria-label={captureAltText(index)}
@@ -335,12 +334,16 @@ const ActivitySection: React.FunctionComponent<{
           {translate('Label.Activity.OldestToNewest')}
         </span>
       </div>
-      <Timeline placement='Start'>
+      {/* Foundation sizes the separator column to the connector line (width-50), so the
+          Medium icon overflows it and eats into the row's gap-medium. Widening the column to
+          the icon's own width leaves the full 12px between icon and title; the line stays
+          centered, so it does not move. */}
+      <Timeline placement='Start' className='[&_li>div>div:first-child]:width-500'>
         <TimelineItem
           title={translate('Label.Activity.PlayerSubmitted', { categoryLabel })}
           description={summary?.createTime ? formatDate(summary.createTime, locale) : ''}
           icon='icon-regular-hand-two-arrows-horizontal'
-          className='gap-xlarge [&>div:last-child]:padding-bottom-[40px] [&>div:first-child>span:first-child]:grow-0 [&>div:first-child>span:first-child]:height-200'>
+          className='[&>div:last-child>div:last-child]:padding-bottom-[40px]'>
           {firstComment && (
             <div className='padding-top-xsmall gap-xsmall flex flex-col'>
               <div className='items-center gap-xsmall flex'>
@@ -375,7 +378,7 @@ const ActivitySection: React.FunctionComponent<{
               title={title}
               description={comment.createTime ? formatDate(comment.createTime, locale) : ''}
               icon='icon-regular-speech-bubble-align-center'
-              className='gap-xlarge [&>div:last-child]:padding-bottom-[40px] [&>div:first-child>span:first-child]:grow-0 [&>div:first-child>span:first-child]:height-200'>
+              className='[&>div:last-child>div:last-child]:padding-bottom-[40px]'>
               <div className='padding-top-xsmall gap-xsmall flex flex-col'>
                 <div className='items-center gap-xsmall flex'>
                   <CommentIcon author={comment.author} universeId={summary?.universeId} />
@@ -399,7 +402,7 @@ const ActivitySection: React.FunctionComponent<{
             title={translate(categoryActivityTranslationKey, { categoryLabel })}
             description={archivedDate ? formatDate(archivedDate, locale) : ''}
             icon='icon-regular-circle-check'
-            className='gap-xlarge [&>div:last-child]:padding-bottom-[40px] [&>div:first-child>span:first-child]:grow-0 [&>div:first-child>span:first-child]:height-200'
+            className='[&>div:last-child>div:last-child]:padding-bottom-[40px]'
           />
         )}
         {ticketId && (
@@ -568,27 +571,11 @@ const ReplySelector: React.FunctionComponent<{
 
   return (
     <TimelineItem
-      title=''
+      title={translate('Label.ReplySelector.SelectReply')}
+      description={translate('Action.ReplySelector.Tooltip')}
       icon='icon-regular-speech-bubble-align-center'
-      className='gap-xlarge [&>div:first-child>span:first-child]:grow-0 [&>div:first-child>span:first-child]:height-200 [&>div:last-child>div:last-child]:padding-top-none'>
+      className='[&>div:last-child>div:last-child]:padding-top-none'>
       <div className='gap-medium flex flex-col'>
-        <div className='items-center gap-xsmall flex'>
-          <span className='content-emphasis text-title-medium'>
-            {translate('Label.ReplySelector.SelectReply')}
-          </span>
-          <Tooltip
-            position='top-center'
-            delayDurationMs={0}
-            title={translate('Action.ReplySelector.Tooltip')}>
-            <TooltipTrigger asChild>
-              <Icon
-                name='icon-regular-circle-question'
-                size='Small'
-                className='cursor-pointer items-center content-emphasis flex'
-              />
-            </TooltipTrigger>
-          </Tooltip>
-        </div>
         <div className='gap-small flex flex-col'>
           {visibleReplies.map((reply) => {
             const isSelected = selectedReply === reply.value;
@@ -600,6 +587,7 @@ const ReplySelector: React.FunctionComponent<{
                 ? 'Message.CannedResponse.ForwardedToCustomerService'
                 : reply.labelKey;
             return (
+              // oxlint-disable-next-line react/forbid-elements -- Foundation Button fixes the height and truncates to one line; migrating these cards to OptionSelector is a visual change tracked separately.
               <button
                 key={reply.value}
                 type='button'

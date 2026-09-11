@@ -4,9 +4,7 @@ import { getQueryForDimension } from '@modules/experience-analytics-shared/layou
 import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import { ClientSessionExitReason } from '../types/ClientSessionExitReason';
 import {
-  DEFAULT_DATE_RANGE_SELECTION,
   DateRangeSelectionSchema,
-  DateRangePreset,
   SessionFilterFormSchema,
   SessionFilterNumericRangeSchema,
   type DateRangeSelection,
@@ -16,10 +14,16 @@ import {
 } from '../types/Filters';
 import { OperatingSystem } from '../types/OperatingSystem';
 import { Platform } from '../types/Platform';
+import {
+  DATE_RANGE_QUERY_KEYS,
+  dateRangeToQueryParams,
+  getQueryString,
+  replaceManagedQueryParams,
+  urlParamsToDateRange,
+  type QueryRecord,
+  type QueryValue,
+} from './urlDateRangeParams';
 
-const RANGE_TYPE_QUERY_KEY = 'rangeType';
-const MIN_TIME_QUERY_KEY = 'minTime';
-const MAX_TIME_QUERY_KEY = 'maxTime';
 const PLACE_QUERY_KEY = getQueryForDimension(RAQIV2Dimension.Place);
 const PLACE_VERSION_QUERY_KEY = getQueryForDimension(RAQIV2Dimension.PlaceVersion);
 const FUNNEL_NAME_QUERY_KEY = getQueryForDimension(RAQIV2Dimension.FunnelName);
@@ -37,11 +41,6 @@ const USED_MEMORY_MIN_QUERY_KEY = 'filter_UsedMemoryMin';
 const USED_MEMORY_MAX_QUERY_KEY = 'filter_UsedMemoryMax';
 const EXIT_REASON_QUERY_KEY = 'filter_ExitReason';
 const HAS_BUG_REPORT_QUERY_VALUE = 'true';
-
-const DATE_QUERY_KEYS = [RANGE_TYPE_QUERY_KEY, MIN_TIME_QUERY_KEY, MAX_TIME_QUERY_KEY] as const;
-
-type QueryRecord = Record<string, string | string[] | undefined>;
-type QueryValue = string | string[];
 
 type UrlListField<TValue> = {
   readonly kind: 'list';
@@ -69,11 +68,6 @@ type UrlRangeField = {
 
 type UrlFilterField = UrlListField<string> | UrlListField<number> | UrlBooleanField | UrlRangeField;
 
-const getQueryString = (query: QueryRecord, key: string): string | undefined => {
-  const value = query[key];
-  return Array.isArray(value) ? value[0] : value;
-};
-
 const getQueryStrings = (query: QueryRecord, key: string): string[] => {
   const value = query[key];
   if (value === undefined) {
@@ -86,58 +80,6 @@ const getQueryStrings = (query: QueryRecord, key: string): string[] => {
 
 const toQueryValue = (values: readonly string[]): QueryValue =>
   values.length === 1 ? values[0] : [...values];
-
-const toStringList = (value: string | string[] | undefined): string[] => {
-  if (value === undefined) {
-    return [];
-  }
-  return Array.isArray(value) ? value : [value];
-};
-
-const areQueryValuesEqual = (current: string | string[] | undefined, next: QueryValue): boolean => {
-  const currentValues = toStringList(current);
-  const nextValues = toStringList(next);
-  return (
-    currentValues.length === nextValues.length &&
-    currentValues.every((entry, index) => entry === nextValues[index])
-  );
-};
-
-const parsePreset = (value: string | undefined): DateRangePreset | undefined =>
-  value !== undefined && isValidEnumValue(DateRangePreset, value) ? value : undefined;
-
-const parseDate = (value: string | undefined): Date | undefined => {
-  if (value === undefined || value.trim() === '') {
-    return undefined;
-  }
-  const milliseconds = Number(value);
-  if (!Number.isFinite(milliseconds)) {
-    return undefined;
-  }
-  const date = new Date(milliseconds);
-  return Number.isNaN(date.getTime()) ? undefined : date;
-};
-
-const parseDateRange = (query: QueryRecord): DateRangeSelection => {
-  const preset = parsePreset(getQueryString(query, RANGE_TYPE_QUERY_KEY));
-  if (!preset || preset === DateRangePreset.Last1Day) {
-    return DEFAULT_DATE_RANGE_SELECTION;
-  }
-  if (preset !== DateRangePreset.Custom) {
-    return { preset };
-  }
-
-  const customStart = parseDate(getQueryString(query, MIN_TIME_QUERY_KEY));
-  const customEnd = parseDate(getQueryString(query, MAX_TIME_QUERY_KEY));
-  if (!customStart || !customEnd) {
-    return DEFAULT_DATE_RANGE_SELECTION;
-  }
-  return {
-    preset,
-    customStart,
-    customEnd,
-  };
-};
 
 const parseNonEmptyStrings = (values: readonly string[]): readonly string[] | undefined => {
   const parsed = values.filter((value) => value !== '');
@@ -264,21 +206,7 @@ const DRAWER_QUERY_KEYS = SESSION_BROWSER_URL_FILTER_FIELDS.flatMap((field) => {
   }
   return [field.queryKey];
 });
-const MANAGED_QUERY_KEYS = [...DATE_QUERY_KEYS, ...DRAWER_QUERY_KEYS];
-
-const dateRangeToQueryParams = (dateRange: DateRangeSelection): Record<string, string> => {
-  if (dateRange.preset === DateRangePreset.Last1Day) {
-    return {};
-  }
-  if (dateRange.preset !== DateRangePreset.Custom) {
-    return { [RANGE_TYPE_QUERY_KEY]: dateRange.preset };
-  }
-  return {
-    [RANGE_TYPE_QUERY_KEY]: dateRange.preset,
-    [MIN_TIME_QUERY_KEY]: String(dateRange.customStart.getTime()),
-    [MAX_TIME_QUERY_KEY]: String(dateRange.customEnd.getTime()),
-  };
-};
+const MANAGED_QUERY_KEYS = [...DATE_RANGE_QUERY_KEYS, ...DRAWER_QUERY_KEYS];
 
 const parseListField = (
   field: UrlListField<string> | UrlListField<number>,
@@ -397,13 +325,10 @@ const drawerFiltersToQueryParams = (filters: SessionFilters): Record<string, Que
 };
 
 /** URL query → validated date range and applied session filters. */
-export const urlParamsToSessionBrowserFilters = (query: QueryRecord) => {
-  const dateRangeResult = DateRangeSelectionSchema.safeParse(parseDateRange(query));
-  return {
-    dateRange: dateRangeResult.success ? dateRangeResult.data : DEFAULT_DATE_RANGE_SELECTION,
-    ...parseDrawerFilters(query),
-  };
-};
+export const urlParamsToSessionBrowserFilters = (query: QueryRecord) => ({
+  dateRange: urlParamsToDateRange(query),
+  ...parseDrawerFilters(query),
+});
 
 /** Applied date range and session filters → URL query (shallow replace). */
 export const syncSessionBrowserFiltersToUrl = (
@@ -417,23 +342,6 @@ export const syncSessionBrowserFiltersToUrl = (
     ...dateRangeToQueryParams(parsedDateRange),
     ...drawerFiltersToQueryParams(parsedSessionFilters),
   };
-  const query = { ...router.query };
-  let changed = false;
 
-  MANAGED_QUERY_KEYS.forEach((key) => {
-    if (key in newParams) {
-      const nextValue = newParams[key];
-      if (nextValue !== undefined && !areQueryValuesEqual(query[key], nextValue)) {
-        query[key] = nextValue;
-        changed = true;
-      }
-    } else if (key in query) {
-      delete query[key];
-      changed = true;
-    }
-  });
-
-  if (changed) {
-    void router.replace({ pathname: router.pathname, query }, undefined, { shallow: true });
-  }
+  replaceManagedQueryParams(router, MANAGED_QUERY_KEYS, newParams);
 };

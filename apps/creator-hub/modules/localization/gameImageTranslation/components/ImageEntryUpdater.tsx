@@ -8,6 +8,7 @@ import useShowToastMessage from '../../common/hooks/useShowToastMessage';
 import useEntryManagementMetadata from '../../translation/hooks/useEntryManagementMetadata';
 import { imageTranslationFeedbackReasons } from '../constants';
 import useTranslationHistory from '../hooks/useTranslationHistory';
+import localeToLanguageCode from '../implementations/localeToLanguageCode';
 import type { ImageTranslationInfo } from '../types';
 import AssetImage from './AssetImage';
 import useImageEntryUpdaterStyles from './ImageEntryUpdater.styles';
@@ -55,9 +56,12 @@ const ImageEntryUpdater: FunctionComponent<React.PropsWithChildren<ImageEntryUpd
       if (reason === undefined) {
         return;
       }
+      if (currentLanguageOrLocaleCode == null) {
+        return;
+      }
       try {
         await feedbackClient.createLocalizationFeedback({
-          locale: currentLanguageOrLocaleCode,
+          language: localeToLanguageCode(currentLanguageOrLocaleCode),
           reasonType: reason.reasonType,
           comments: additionalDetails,
           feedbackTarget: {

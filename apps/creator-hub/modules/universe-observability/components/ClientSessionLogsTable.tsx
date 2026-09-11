@@ -16,8 +16,8 @@ import { translationKey } from '@modules/analytics-translations/wrapperFunctions
 import useCommonAdaptiveDataTableLabels from '@modules/charts-generic/constants/useCommonAdaptiveDataTableLabels';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import useClientLogs from '../hooks/useClientLogs';
+import useUrlDateRange from '../hooks/useUrlDateRange';
 import type { ClientSessionLog } from '../types/ClientSession';
-import { DEFAULT_DATE_RANGE_SELECTION, type DateRangeSelection } from '../types/Filters';
 import { LogSeverity } from '../types/LogSeverity';
 import { getLogFilter } from '../utils/logFilters';
 import DateRangeControl from './DateRangeControl';
@@ -78,14 +78,12 @@ const getRowId = (row: ClientLogRow): string => row.time.value;
 const ClientSessionLogsTable: FC<ClientSessionLogsTableProps> = ({ universeId, sessionId }) => {
   const { locale } = useLocalization();
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
-  const [dateRangeSelection, setDateRangeSelection] = useState<DateRangeSelection>(
-    DEFAULT_DATE_RANGE_SELECTION,
-  );
+  const { dateRange, updateDateRange, isUrlReady } = useUrlDateRange();
   const [severity, setSeverity] = useState<LogSeverity>();
   const [logSearchKey, setLogSearchKey] = useState('');
   const filter = useMemo(
-    () => getLogFilter(dateRangeSelection, severity, logSearchKey),
-    [dateRangeSelection, logSearchKey, severity],
+    () => getLogFilter(dateRange, severity, logSearchKey),
+    [dateRange, logSearchKey, severity],
   );
   const {
     data,
@@ -100,6 +98,7 @@ const ClientSessionLogsTable: FC<ClientSessionLogsTableProps> = ({ universeId, s
     sessionId,
     pageSize: PAGE_SIZE,
     filter,
+    enabled: isUrlReady,
   });
 
   const timeFormatter = useMemo(
@@ -288,9 +287,6 @@ const ClientSessionLogsTable: FC<ClientSessionLogsTableProps> = ({ universeId, s
     emptyState: emptyStateLabel,
   });
 
-  const handleDateRangeChange = useCallback((selection: DateRangeSelection) => {
-    setDateRangeSelection(selection);
-  }, []);
   const handleSeverityChange = useCallback((nextSeverity: LogSeverity | undefined) => {
     setSeverity(nextSeverity);
   }, []);
@@ -321,7 +317,7 @@ const ClientSessionLogsTable: FC<ClientSessionLogsTableProps> = ({ universeId, s
   return (
     <div className='flex flex-col gap-medium'>
       <div className='flex flex-col gap-medium width-full large:flex-row'>
-        <DateRangeControl value={dateRangeSelection} onChange={handleDateRangeChange} />
+        <DateRangeControl value={dateRange} onChange={updateDateRange} />
         <SeveritySelector
           allowedSeverities={CLIENT_LOG_SEVERITIES}
           value={severity}
@@ -334,7 +330,7 @@ const ClientSessionLogsTable: FC<ClientSessionLogsTableProps> = ({ universeId, s
         getRowId={getRowId}
         height={TABLE_HEIGHT}
         isError={isError}
-        isLoading={isPending || !sessionId || universeId == null || universeId <= 0}
+        isLoading={isPending || !isUrlReady || !sessionId || universeId == null || universeId <= 0}
         labels={tableLabels}
         navigation={navigation}
         rows={rows}
