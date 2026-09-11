@@ -48,6 +48,7 @@ import {
   CustomDashboardServiceProvider,
   UniverseFlaggedCustomDashboardProvider,
 } from '@modules/experience-analytics/custom-dashboards/service/CustomDashboardServiceProvider';
+import { parseExperienceUniverseIdFromRouter } from '@modules/experience-analytics/custom-dashboards/utils/parseExperienceUniverseIdFromRouter';
 import FeatureFlagLocalOverrideWidget from '@modules/feature-flag-local-overrides/FeatureFlagLocalOverrideWidget';
 import OrganizationProvider from '@modules/group/providers/OrganizationProvider';
 import MultiProvider from '@modules/miscellaneous/components/MultiProvider/MultiProvider';
@@ -165,8 +166,9 @@ const queryClient = new QueryClient({
 const authStore = initializeAuthStore();
 
 export const CustomApp: CustomAppFC = ({ Component, pageProps, cache }) => {
-  const { query } = useRouter();
-  const universeId = typeof query.id === 'string' ? Number(query.id) : 0;
+  const router = useRouter();
+  const { query } = router;
+  const universeId = parseExperienceUniverseIdFromRouter(router);
   const emotionCache = cache ?? clientSideEmotionCache;
   const getPageLayout = Component.getPageLayout ?? getDefaultPageLayout;
   const openGraphMetadata = useMemo(

@@ -9,6 +9,7 @@ import {
 import { useAnalyticsExperiencePermissions } from '@modules/experience-analytics-shared/hooks/useAnalyticsPermissions';
 import { uninitializedUniverseId } from '@modules/miscellaneous/common';
 import { CustomDashboardNotAvailableError } from '../errors';
+import { parseExperienceUniverseIdFromRouter } from '../utils/parseExperienceUniverseIdFromRouter';
 import ApiCustomDashboardService from './ApiCustomDashboardService';
 import { createDefaultCustomDashboardsApiClient } from './customDashboardsApiClient';
 import type { CustomDashboardService } from './CustomDashboardService';
@@ -222,15 +223,7 @@ export const CustomDashboardServiceProvider: React.FC<ProviderProps> = ({
 };
 
 function useUniverseIdFromRouter(): number {
-  const router = useRouter();
-  const rawId = router.query.id;
-  if (typeof rawId === 'string') {
-    const parsed = Number.parseInt(rawId, 10);
-    if (Number.isFinite(parsed) && parsed > 0) {
-      return parsed;
-    }
-  }
-  return uninitializedUniverseId;
+  return parseExperienceUniverseIdFromRouter(useRouter());
 }
 
 export const UniverseFlaggedCustomDashboardProvider: React.FC<React.PropsWithChildren> = ({
