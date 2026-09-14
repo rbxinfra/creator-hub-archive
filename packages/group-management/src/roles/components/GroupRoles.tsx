@@ -50,6 +50,7 @@ import {
 import { getRandomRoleColorType, getRoleIconName, getRoleStyle } from '../../utils/groupUtils';
 import { ConfigureRoleTab } from '../../utils/types';
 import type { RoleCreationMetadata, RoleMetadataForNewRole } from '../../utils/types';
+import { deleteRoleAndWaitForCompletion } from '../utils/roleDeletion';
 import CreateRoleModal from './CreateRoleModal';
 import RoleIdCopyRow from './RoleIdCopyRow';
 import RoleMembers from './RoleMembers';
@@ -242,6 +243,7 @@ const GroupRoles: FunctionComponent<React.PropsWithChildren<GroupRolesProps>> = 
   const [selectedRole, setSelectedRole] = useState<RoleCreationMetadata>();
   const [selectedTab, setSelectedTab] = useState<ConfigureRoleTab>();
   const [isCreateModalOpen, setIsCreateModalOpen] = useState<boolean>(false);
+  const [deletingRoleId, setDeletingRoleId] = useState<number>();
 
   const isMobile = useMediaQuery((theme) => theme.breakpoints.down('Medium'));
 
@@ -254,7 +256,7 @@ const GroupRoles: FunctionComponent<React.PropsWithChildren<GroupRolesProps>> = 
 
   const { mutateAsync: updateRoleMetadataAsync } = useUpdateRoleMetadata();
   const { mutateAsync: createRoleAsync } = useCreateRole();
-  const { mutate: deleteRole } = useDeleteRole();
+  const { mutateAsync: deleteRoleAsync } = useDeleteRole();
 
   const [prevFetchedRoles, setPrevFetchedRoles] = useState<typeof fetchedRoles | null>(null);
   if (fetchedRoles !== prevFetchedRoles) {
@@ -462,45 +464,60 @@ const GroupRoles: FunctionComponent<React.PropsWithChildren<GroupRolesProps>> = 
   );
 
   const handleDeleteRole = useCallback(
-    (role: GroupRoleMetadata) => {
+    async (role: GroupRoleMetadata) => {
       if (!organization?.id || role.id === undefined) {
         return;
       }
 
-      setIsRoleSaving(true);
-
-      deleteRole(
-        {
-          groupId: Number.parseInt(organization.groupId, 10),
-          rolesetId: role.id,
+      const roleIdToDelete = role.id;
+      setDeletingRoleId(roleIdToDelete);
+      const roleWasDeleted = await deleteRoleAndWaitForCompletion({
+        roleId: roleIdToDelete,
+        deleteRole: () =>
+          deleteRoleAsync({
+            groupId: Number.parseInt(organization.groupId, 10),
+            rolesetId: roleIdToDelete,
+          }),
+        getRoles: async () => {
+          const result = await refetchRoles();
+          if (result.error) {
+            throw result.error;
+          }
+          return result.data;
         },
-        {
-          onError: () => {
-            showToast(
-              translateWithNamespace(TranslationNamespace.Organization, 'Error.DeletingRole'),
-              true,
-            );
-          },
-          onSuccess: () => {
-            if (isMobile) {
-              setSelectedTab(undefined);
-              setSelectedRole(undefined);
-            }
+      });
 
-            logOrganizationsEvent(unifiedLogger, OrganizationsEventName.ClickOrgsDeleteRole, {
-              group_id: organization.groupId ?? '',
-              role_id: role.id?.toString() ?? '',
-            });
-            setLocalRoles((prev) => prev?.filter((r) => r.metadata?.id !== role.id));
-            setSelectedRole(undefined);
-          },
-          onSettled: () => {
-            setIsRoleSaving(false);
-          },
-        },
-      );
+      if (roleWasDeleted) {
+        if (isMobile) {
+          setSelectedTab(undefined);
+          setSelectedRole(undefined);
+        }
+
+        logOrganizationsEvent(unifiedLogger, OrganizationsEventName.ClickOrgsDeleteRole, {
+          group_id: organization.groupId ?? '',
+          role_id: roleIdToDelete.toString(),
+        });
+        setLocalRoles((prev) => prev?.filter((r) => r.metadata?.id !== roleIdToDelete));
+        setSelectedRole(undefined);
+        showToast(translateWithNamespace(TranslationNamespace.Groups, 'Message.RoleDeleteSuccess'));
+      } else {
+        showToast(
+          translateWithNamespace(TranslationNamespace.Organization, 'Error.DeletingRole'),
+          true,
+        );
+      }
+
+      setDeletingRoleId(undefined);
     },
-    [organization, unifiedLogger, isMobile, showToast, translateWithNamespace, deleteRole],
+    [
+      organization,
+      deleteRoleAsync,
+      refetchRoles,
+      isMobile,
+      unifiedLogger,
+      showToast,
+      translateWithNamespace,
+    ],
   );
 
   const handleSelectRole = useCallback(
@@ -661,6 +678,7 @@ const GroupRoles: FunctionComponent<React.PropsWithChildren<GroupRolesProps>> = 
                 onSave={handleUpdateRoleSettings}
                 onDelete={handleDeleteRole}
                 saving={isRoleSaving}
+                deleting={deletingRoleId === selectedRole.metadata.id}
               />
             )}
           </>
@@ -670,6 +688,7 @@ const GroupRoles: FunctionComponent<React.PropsWithChildren<GroupRolesProps>> = 
   }, [
     handleDeleteRole,
     handleUpdateRoleSettings,
+    deletingRoleId,
     isRoleSaving,
     isOwner,
     permissions,
@@ -712,7 +731,7 @@ const GroupRoles: FunctionComponent<React.PropsWithChildren<GroupRolesProps>> = 
                 selectedRole={selectedRole}
                 onSelectedRole={handleSelectRole}
                 loading={isLoading}
-                disabled={disabled}
+                disabled={disabled || deletingRoleId !== undefined}
                 isMobile={isMobile}
               />
             </Grid>
@@ -835,7 +854,7 @@ const GroupRoles: FunctionComponent<React.PropsWithChildren<GroupRolesProps>> = 
             selectedRole={selectedRole}
             onSelectedRole={handleSelectRole}
             loading={isLoading}
-            disabled={disabled}
+            disabled={disabled || deletingRoleId !== undefined}
             isMobile={isMobile}
           />
         </Grid>

@@ -32,6 +32,7 @@ export type RoleSettingsProps = {
   onSave: (role: GroupRoleMetadata) => Promise<void>;
   onDelete: (role: GroupRoleMetadata) => void;
   saving?: boolean;
+  deleting?: boolean;
   disabled?: boolean;
 };
 
@@ -40,6 +41,7 @@ const RoleSettings: FunctionComponent<React.PropsWithChildren<RoleSettingsProps>
   onSave,
   onDelete,
   saving = false,
+  deleting = false,
   disabled = false,
 }) => {
   const { translate, translateWithNamespace } = useTranslation();
@@ -63,6 +65,7 @@ const RoleSettings: FunctionComponent<React.PropsWithChildren<RoleSettingsProps>
   const maxRank = roleConfig?.maxRank ?? DefaultRoleMaxRank;
 
   const isBaseMemberRole = role.id === DefaultMemberRoleIdNumber;
+  const isBusy = saving || deleting;
 
   const [name, setName] = useState<string>(role?.name ?? '');
   const [rank, setRank] = useState<number>(role?.rank ?? minRank);
@@ -146,12 +149,12 @@ const RoleSettings: FunctionComponent<React.PropsWithChildren<RoleSettingsProps>
 
   const handleSelectColor = useCallback(
     (newColor: GroupRoleColorType) => {
-      if (disabled || saving) {
+      if (disabled || isBusy) {
         return;
       }
       setColor(newColor);
     },
-    [setColor, disabled, saving],
+    [setColor, disabled, isBusy],
   );
 
   const onNameChanged = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
@@ -195,7 +198,7 @@ const RoleSettings: FunctionComponent<React.PropsWithChildren<RoleSettingsProps>
           ? translateWithNamespace(
               TranslationNamespace.GroupManagement,
               'Message.RoleWithUsersAllowDeletion',
-              { numUsers: memberCount.toString(), role: role.name ?? '' },
+              { numUsers: new Intl.NumberFormat().format(memberCount), role: role.name ?? '' },
             )
           : translateWithNamespace(TranslationNamespace.Groups, 'Message.DeleteRoleset', {
               role: role.name ?? '',
@@ -245,7 +248,7 @@ const RoleSettings: FunctionComponent<React.PropsWithChildren<RoleSettingsProps>
             label={translateWithNamespace(TranslationNamespace.GroupManagement, 'Label.RoleName')}
             maxLength={nameMaxLength}
             value={name}
-            isDisabled={disabled || saving}
+            isDisabled={disabled || isBusy}
             onChange={onNameChanged}
           />
           <span className='block text-caption-medium text-align-x-end'>
@@ -259,7 +262,7 @@ const RoleSettings: FunctionComponent<React.PropsWithChildren<RoleSettingsProps>
               textareaStyle={{ resize: 'vertical', minHeight: '150px' }}
               maxLength={descriptionMaxLength}
               value={description}
-              isDisabled={disabled || saving}
+              isDisabled={disabled || isBusy}
               onChange={onDescriptionChanged}
             />
             <span className='block text-caption-medium text-align-x-end'>
@@ -287,7 +290,7 @@ const RoleSettings: FunctionComponent<React.PropsWithChildren<RoleSettingsProps>
                     key={roleColorType}
                     type='button'
                     data-role-color={roleColorType}
-                    className={`flex radius-circle outline-none padding-none${!disabled && !saving ? ' cursor-pointer' : ''}`}
+                    className={`flex radius-circle outline-none padding-none${!disabled && !isBusy ? ' cursor-pointer' : ''}`}
                     style={{
                       width: 32,
                       height: 32,
@@ -325,7 +328,7 @@ const RoleSettings: FunctionComponent<React.PropsWithChildren<RoleSettingsProps>
           min={minRank}
           max={maxRank}
           value={rank.toString()}
-          isDisabled={disabled || saving || isBaseMemberRole}
+          isDisabled={disabled || isBusy || isBaseMemberRole}
           hasError={rankHasError}
           onChange={onRankChanged}
           helperText={
@@ -342,7 +345,7 @@ const RoleSettings: FunctionComponent<React.PropsWithChildren<RoleSettingsProps>
           <RadioGroup
             size='Medium'
             value={isPrivate ? RoleVisibility.Private : RoleVisibility.Public}
-            isDisabled={disabled || saving}
+            isDisabled={disabled || isBusy}
             onValueChange={onVisibilityChanged}>
             <Radio
               value={RoleVisibility.Public}
@@ -374,7 +377,7 @@ const RoleSettings: FunctionComponent<React.PropsWithChildren<RoleSettingsProps>
           <Button
             variant='Emphasis'
             size='Medium'
-            isDisabled={isSaveButtonDisabled}
+            isDisabled={isSaveButtonDisabled || deleting}
             onClick={handleSave}
             isLoading={saving}>
             {translateWithNamespace(TranslationNamespace.GroupManagement, 'Action.Save')}
@@ -383,7 +386,7 @@ const RoleSettings: FunctionComponent<React.PropsWithChildren<RoleSettingsProps>
             variant='Standard'
             size='Medium'
             onClick={handleCancel}
-            isDisabled={saving || !hasUnsavedChanges}>
+            isDisabled={isBusy || !hasUnsavedChanges}>
             {translateWithNamespace(TranslationNamespace.GroupManagement, 'Action.Cancel')}
           </Button>
           {showDeleteRole && (
@@ -391,7 +394,9 @@ const RoleSettings: FunctionComponent<React.PropsWithChildren<RoleSettingsProps>
               variant='Alert'
               size='Medium'
               aria-label='delete-role'
-              isDisabled={disabled || saving}
+              aria-busy={deleting}
+              isDisabled={disabled || isBusy}
+              isLoading={deleting}
               onClick={handleOpenDialog}>
               {translateWithNamespace(TranslationNamespace.GroupManagement, 'Action.DeleteRole')}
             </Button>
