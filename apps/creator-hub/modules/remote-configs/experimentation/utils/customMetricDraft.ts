@@ -3,7 +3,6 @@ import type { TRAQIV2APIMetric } from '@rbx/creator-hub-analytics-config';
 import type { RAQIMetricFilter } from '@modules/clients/analytics';
 import type { CustomMetric } from '../types/CustomMetric';
 import { CustomMetricCategory, MAX_CUSTOM_METRIC_NAME_LENGTH } from '../types/CustomMetric';
-import { CUSTOM_METRIC_CALCULATION_LABELS } from '../types/CustomMetricCalculation';
 import type { CustomMetricCalculation } from '../types/CustomMetricCalculation';
 
 // Draft fields that hold a category's "primary" (dimension-value) selection.
@@ -162,20 +161,61 @@ export const draftToMetric = (draft: CustomMetricDraft, id: string): CustomMetri
   }
 };
 
-// Suggested metric name derived from the current selections, e.g.
-// "HerbsCollected (average) - PowerHerb". Used to keep the name field in sync
-// with the selections until the creator edits it manually. Returns '' when
-// there isn't enough selected to form a meaningful name.
-export const buildAutoMetricName = (draft: CustomMetricDraft): string => {
+// How many filter values are listed inline in the auto-generated name before
+// the remainder is collapsed into a "+N more" suffix (see the auto-naming
+// spec). Keeps long names readable while still surfacing the leading filters.
+export const AUTO_METRIC_NAME_MAX_SHOWN_FILTERS = 2;
+
+// Localized copy needed to build a metric name. Injected (rather than resolved
+// inside this util) so the generated name is localized to the creator's locale
+// and this stays a pure, testable function. Supplied by the drawer from
+// `useCustomMetricDrawerLabels`.
+export type AutoMetricNameLabels = {
+  // Short, localized label for each calculation (e.g. "Avg", "Net avg",
+  // "Funnel session conversion") — the abbreviated form used inside the name.
+  calculationLabels: Record<CustomMetricCalculation, string>;
+  // Localized "+N more" suffix listing how many filter values were truncated.
+  // Only called with a positive `overflowCount`.
+  formatMoreFilters: (overflowCount: number) => string;
+};
+
+// The trailing " - filter, filter +N more" clause of the auto-generated name.
+// Filter values are flattened across every filter row (in order), the first
+// {@link AUTO_METRIC_NAME_MAX_SHOWN_FILTERS} are listed, and any remainder is
+// collapsed into a localized "+N more". Empty when there are no filter values.
+const buildFilterClause = (
+  filterValues: string[],
+  formatMoreFilters: AutoMetricNameLabels['formatMoreFilters'],
+): string => {
+  if (filterValues.length === 0) {
+    return '';
+  }
+  const shown = filterValues.slice(0, AUTO_METRIC_NAME_MAX_SHOWN_FILTERS);
+  const overflowCount = filterValues.length - shown.length;
+  const overflowPart = overflowCount > 0 ? ` ${formatMoreFilters(overflowCount)}` : '';
+  return ` - ${shown.join(', ')}${overflowPart}`;
+};
+
+// Suggested metric name derived from the current selections, following the
+// auto-naming spec: `[Event] ([calculation]) - [filter], [filter] +[n] more`.
+// Examples: "PowerHerb (Avg) - MeadowMap1",
+// "HerbsCollected (All-user avg) - PowerHerb, HealthHerb +1 more",
+// "OnboardingComplete (Participation)". Used to keep the name field in sync with
+// the selections until the creator edits it manually. Returns '' when there
+// isn't enough selected (no primary selection) to form a meaningful name.
+export const buildAutoMetricName = (
+  draft: CustomMetricDraft,
+  labels: AutoMetricNameLabels,
+): string => {
   const primary = getPrimaryValue(draft);
   if (!primary) {
     return '';
   }
   const calculationPart = draft.calculation
-    ? ` (${CUSTOM_METRIC_CALCULATION_LABELS[draft.calculation]})`
+    ? ` (${labels.calculationLabels[draft.calculation]})`
     : '';
-  const firstFilterValue = draft.filters.find((filter) => filter.values.length > 0)?.values[0];
-  const filterPart = firstFilterValue ? ` - ${firstFilterValue}` : '';
+  const filterValues = draft.filters.flatMap((filter) => filter.values);
+  const filterPart = buildFilterClause(filterValues, labels.formatMoreFilters);
   return `${primary}${calculationPart}${filterPart}`;
 };
 

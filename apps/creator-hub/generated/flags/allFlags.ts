@@ -595,6 +595,26 @@ export const generatedFlags = [
       },
     },
     {
+      flag: creatorBusinessFlags.newCreatorWallets,
+      metadata: {
+        namespace: 'creator-business',
+        name: 'newCreatorWallets',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
+      flag: creatorBusinessFlags.newTransactionsFlag,
+      metadata: {
+        namespace: 'creator-business',
+        name: 'newTransactionsFlag',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
       flag: creatorCreationsFlags.isBadgeDefaultIconEnabled,
       metadata: {
         namespace: 'creator-creations',

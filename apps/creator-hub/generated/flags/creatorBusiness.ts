@@ -12,3 +12,13 @@ export const enableVirtualTransactionsTab = defineFlag({
     name: 'enableVirtualTransactionsTab',
     defaultValue: true,
   });
+export const newCreatorWallets = defineFlag({
+    namespace: 'creator-business',
+    name: 'newCreatorWallets',
+    defaultValue: false,
+  });
+export const newTransactionsFlag = defineFlag({
+    namespace: 'creator-business',
+    name: 'newTransactionsFlag',
+    defaultValue: false,
+  });

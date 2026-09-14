@@ -42,17 +42,9 @@ export enum CustomMetricCalculation {
   PerInstanceFunnelConversion = 'PerInstanceFunnelConversion',
 }
 
-// Plain-English label per calculation, used to build the auto-generated metric
-// NAME (a stored value, not localized per viewer). The drawer's Calculation
-// dropdown uses its own per-calculation `tPendingTranslation` labels so each
-// option can be localized independently.
-export const CUSTOM_METRIC_CALCULATION_LABELS: Record<CustomMetricCalculation, string> = {
-  [CustomMetricCalculation.AverageCustomValue]: 'Average Custom Value',
-  [CustomMetricCalculation.AverageCustomValueAllUsers]: 'Average Custom Value over all Users',
-  [CustomMetricCalculation.CustomPenetration]: 'Custom Penetration %',
-  [CustomMetricCalculation.AverageNetCurrencyDelta]: 'Average Net Currency Delta',
-  [CustomMetricCalculation.AverageCurrencySourceDelta]: 'Average Currency Source Delta',
-  [CustomMetricCalculation.AverageCurrencySinkDelta]: 'Average Currency Sink Delta',
-  [CustomMetricCalculation.PerUserFunnelConversion]: 'Per-User Funnel Conversion %',
-  [CustomMetricCalculation.PerInstanceFunnelConversion]: 'Per-Instance Funnel Conversion %',
-};
+// NOTE: the auto-generated metric name uses a SHORT, localized label per
+// calculation (e.g. "Avg", "Net avg", "Funnel session conversion") rather than
+// the full dropdown label. Those short labels are `calculationShortLabel` in
+// `useCustomMetricDrawerLabels` and are fed into `buildAutoMetricName`
+// (see `customMetricDraft.ts`) so the generated name is localized to the
+// creator's locale, matching the auto-naming spec.

@@ -31,7 +31,7 @@ import {
   metricToDraft,
   PRIMARY_SELECTIONS_BY_CATEGORY,
 } from '../utils/customMetricDraft';
-import type { CustomMetricDraft } from '../utils/customMetricDraft';
+import type { AutoMetricNameLabels, CustomMetricDraft } from '../utils/customMetricDraft';
 import {
   CALCULATIONS_BY_CATEGORY,
   CUSTOM_METRIC_CATEGORY_ORDER,
@@ -90,6 +90,18 @@ const CustomMetricDrawerContent: FC<CustomMetricDrawerContentProps> = ({
   const draft = watch();
   const category = draft.category;
 
+  // Localized copy for the auto-generated name, mirrored into a ref so the
+  // form-change subscription below (created once) always reads the latest
+  // translations without needing to re-subscribe on every render.
+  const autoNameLabelsRef = useRef<AutoMetricNameLabels>({
+    calculationLabels: labels.calculationShortLabel,
+    formatMoreFilters: labels.formatMoreFilters,
+  });
+  autoNameLabelsRef.current = {
+    calculationLabels: labels.calculationShortLabel,
+    formatMoreFilters: labels.formatMoreFilters,
+  };
+
   // Keep the name in sync with the selections until the creator edits it. Driven
   // by a form-change subscription (an event, not render-derived state) so the
   // name is recomputed only when a field actually changes.
@@ -99,7 +111,7 @@ const CustomMetricDrawerContent: FC<CustomMetricDrawerContentProps> = ({
       if (changedField === 'name' || nameManuallyEditedRef.current) {
         return;
       }
-      const nextName = buildAutoMetricName(getValues());
+      const nextName = buildAutoMetricName(getValues(), autoNameLabelsRef.current);
       if (getValues('name') !== nextName) {
         setValue('name', nextName);
       }

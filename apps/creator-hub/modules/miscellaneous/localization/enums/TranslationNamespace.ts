@@ -8,6 +8,7 @@ enum TranslationNamespace {
   LogIn = 'CreatorDashboard.LogIn',
   SignUp = 'CreatorDashboard.SignUp',
   DevEx = 'CreatorDashboard.DevEx',
+  Wallet = 'CreatorDashboard.Wallet',
   TaxDocumentation = 'CreatorDashboard.TaxDocumentation',
   Controls = 'CreatorDashboard.Controls',
   Error = 'CreatorDashboard.Error',
