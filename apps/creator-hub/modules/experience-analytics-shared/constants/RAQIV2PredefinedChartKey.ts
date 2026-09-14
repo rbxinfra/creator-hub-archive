@@ -109,6 +109,7 @@ enum RAQIV2PredefinedChartKey {
   RFYL7RobuxSpentDays = 'RFYL7RobuxSpentDays',
   RFYL7IntentionalCoplayDays = 'RFYL7IntentionalCoplayDays',
   RFYDeepEngagementRate = 'RFYDeepEngagementRate',
+  RFYDurationGreaterThan600 = 'RFYDurationGreaterThan600',
   RFYQualifiedPTR = 'RFYQualifiedPTR',
   QualifiedPTRAndImpressionComparison = 'QualifiedPTRAndImpressionComparison',
 

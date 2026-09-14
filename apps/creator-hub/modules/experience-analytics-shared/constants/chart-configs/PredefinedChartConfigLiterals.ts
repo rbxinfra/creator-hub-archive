@@ -2002,6 +2002,22 @@ export const chartConfigRFYDeepEngagementRate = {
   chartType: ChartType.Spline,
 } as const satisfies ChartConfig;
 
+export const chartConfigRFYDurationGreaterThan600 = {
+  type: AnalyticsComponentType.Chart,
+  chartKey: RAQIV2PredefinedChartKey.RFYDurationGreaterThan600,
+  titleKey: translationKey(
+    'Label.Metric.RFYDurationGreaterThan600',
+    TranslationNamespace.Analytics,
+  ),
+  definitionTooltipKey: translationKey(
+    'Description.RFYDurationGreaterThan600',
+    TranslationNamespace.Analytics,
+  ),
+  metric: RAQIV2Metric.RFYDurationGreaterThan600,
+  overrides: {},
+  chartType: ChartType.Spline,
+} as const satisfies ChartConfig;
+
 export const chartConfigRFYL7PlaySessionsPerUser = {
   type: AnalyticsComponentType.Chart,
   titleKey: translationKey('Label.Metric.RFYL7PlaySessionsPerUser', TranslationNamespace.Analytics),

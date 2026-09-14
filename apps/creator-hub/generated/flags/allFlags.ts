@@ -796,6 +796,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: gameDiscoveryServingFlags.isHomeAcquisitionSignalsLayoutRefreshEnabled,
+      metadata: {
+        namespace: 'game-discovery-serving',
+        name: 'isHomeAcquisitionSignalsLayoutRefreshEnabled',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'universe',
+      },
+    },
+    {
       flag: groupsFlags.isUnifiedUiEnabled,
       metadata: {
         namespace: 'groups',

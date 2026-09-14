@@ -99,6 +99,7 @@ import {
   chartConfigRFYL7RobuxSpentDays,
   chartConfigRFYL7IntentionalCoplayDays,
   chartConfigRFYDeepEngagementRate,
+  chartConfigRFYDurationGreaterThan600,
   chartConfigRFYQualifiedPTR,
   chartConfigPlayerFeedbackVotesCountByVoteType,
   chartConfigQualifiedPTRAndImpressionComparison,
@@ -292,6 +293,7 @@ const RAQIV2PredefinedChartConfig: Record<TRAQIV2PredefinedChartKey, ChartConfig
   [RAQIV2PredefinedChartKey.RFYL7RobuxSpentDays]: chartConfigRFYL7RobuxSpentDays,
   [RAQIV2PredefinedChartKey.RFYL7IntentionalCoplayDays]: chartConfigRFYL7IntentionalCoplayDays,
   [RAQIV2PredefinedChartKey.RFYDeepEngagementRate]: chartConfigRFYDeepEngagementRate,
+  [RAQIV2PredefinedChartKey.RFYDurationGreaterThan600]: chartConfigRFYDurationGreaterThan600,
   [RAQIV2PredefinedChartKey.RFYQualifiedPTR]: chartConfigRFYQualifiedPTR,
   [RAQIV2PredefinedChartKey.PlayerFeedbackVotesCountByVoteType]:
     chartConfigPlayerFeedbackVotesCountByVoteType,
