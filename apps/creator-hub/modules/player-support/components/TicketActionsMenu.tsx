@@ -1,4 +1,5 @@
 import React, { useCallback, useState } from 'react';
+import { useFlag } from '@rbx/flags';
 import {
   Button,
   clsx,
@@ -17,8 +18,10 @@ import {
   PopoverTrigger,
 } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
+import { enablePlayerSupportArchive } from '@generated/flags/creatorGameops';
 import unifiedLoggerClient from '@modules/eventStream/unifiedLoggerClient';
 import useSnackbarAlert from '@modules/miscellaneous/hooks/useSnackbarAlert';
+import useArchiveTicketMutation from '../hooks/useArchiveTicketMutation';
 import useReportTicketMutation from '../hooks/useReportTicketMutation';
 
 export interface TicketActionsMenuProps {
@@ -34,6 +37,7 @@ export interface TicketActionsMenuProps {
   /** Surface this menu is rendered on, used to disambiguate analytics events. */
   surface?: 'list' | 'detail';
   onReported?: () => void;
+  onArchived?: () => void;
 }
 
 /**
@@ -48,11 +52,25 @@ const TicketActionsMenu: React.FunctionComponent<TicketActionsMenuProps> = ({
   alwaysVisible = false,
   surface,
   onReported,
+  onArchived,
 }) => {
   const { translate } = useTranslation();
+  const { value: isArchiveEnabled } = useFlag(enablePlayerSupportArchive, { universeId });
   const showSnackbarMessage = useSnackbarAlert();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
+
+  const { mutate: archiveTicket, isPending: isArchiving } = useArchiveTicketMutation({
+    universeId,
+    ticketId,
+    onSuccess: () => onArchived?.(),
+    onError: () => {
+      showSnackbarMessage('error', translate('Message.PlayerSupport.ArchiveFailure'), 'standard', {
+        vertical: 'bottom',
+        horizontal: 'center',
+      });
+    },
+  });
 
   const { mutate: reportTicket, isPending: isReporting } = useReportTicketMutation({
     universeId,
@@ -101,9 +119,24 @@ const TicketActionsMenu: React.FunctionComponent<TicketActionsMenuProps> = ({
     setIsConfirmOpen(false);
   }, []);
 
+  const handleArchiveSelected = useCallback(() => {
+    unifiedLoggerClient.logClickEvent({
+      eventName: 'playerSupport.selectArchive',
+      parameters: {
+        universeId: String(universeId),
+        ticketId,
+        surface: surface ?? '',
+      },
+    });
+    setIsMenuOpen(false);
+    archiveTicket();
+  }, [archiveTicket, universeId, ticketId, surface]);
+
   const stopPropagation = useCallback((e: React.SyntheticEvent) => {
     e.stopPropagation();
   }, []);
+
+  const archiveLabel = translate('Action.PlayerSupport.Archive');
 
   // Foundation Tailwind exposes `opacity` only via arbitrary values, so use
   // the first-class `invisible`/`visible` utilities instead.
@@ -127,7 +160,7 @@ const TicketActionsMenu: React.FunctionComponent<TicketActionsMenuProps> = ({
             size='Small'
             variant='Utility'
             isCircular
-            isDisabled={isReporting}
+            isDisabled={isReporting || isArchiving}
             ariaLabel={translate('Action.MoreOptions')}
           />
         </PopoverTrigger>
@@ -138,9 +171,18 @@ const TicketActionsMenu: React.FunctionComponent<TicketActionsMenuProps> = ({
                 value='report'
                 title={translate('Action.Report')}
                 leading={<Icon name='icon-regular-flag' size='Small' />}
-                disabled={isReporting}
+                disabled={isReporting || isArchiving}
                 onSelect={handleReportSelected}
               />
+              {isArchiveEnabled && (
+                <MenuItem
+                  value='archive'
+                  title={archiveLabel}
+                  leading={<Icon name='icon-regular-file-box' size='Small' />}
+                  disabled={isReporting || isArchiving}
+                  onSelect={handleArchiveSelected}
+                />
+              )}
             </MenuSection>
           </Menu>
         </PopoverContent>

@@ -13,6 +13,7 @@ import {
   Divider,
   Icon,
   ProgressCircle,
+  Snackbar,
   Timeline,
   TimelineItem,
 } from '@rbx/foundation-ui';
@@ -59,6 +60,11 @@ import useTicketCaptureUrlsQuery from '../hooks/useTicketCaptureUrlsQuery';
 import useTicketDetailQuery from '../hooks/useTicketDetailQuery';
 import useTicketUsernamesQuery, { type UsernameMap } from '../hooks/useTicketUsernamesQuery';
 import { getPlayerSupportTicketDetailQueryKey } from '../queryKeys';
+import {
+  ARCHIVE_TOAST_CLASS,
+  ARCHIVE_TOAST_LIFETIME_MS,
+  getArchiveToastMessage,
+} from '../utils/archiveToast';
 import TicketActionsMenu from './TicketActionsMenu';
 
 const TICKET_METADATA_ENTRIES: ReadonlyArray<{
@@ -686,6 +692,9 @@ const DetailsSidebar: React.FunctionComponent<{
   usernameMap: UsernameMap;
 }> = ({ ticket, locale, usernameMap }) => {
   const { translate } = useTranslation();
+  const [archiveToastId, setArchiveToastId] = useState(0);
+  const handleArchived = useCallback(() => setArchiveToastId((previous) => previous + 1), []);
+  const handleArchiveToastClose = useCallback(() => setArchiveToastId(0), []);
   const { summary, metadata } = ticket;
 
   const communityPostUrl = useMemo(() => {
@@ -774,6 +783,7 @@ const DetailsSidebar: React.FunctionComponent<{
               ticketId={ticketId}
               alwaysVisible
               surface='detail'
+              onArchived={handleArchived}
             />
           )}
       </div>
@@ -863,6 +873,16 @@ const DetailsSidebar: React.FunctionComponent<{
           </DetailRow>
         )}
       </div>
+      {archiveToastId > 0 && (
+        <Snackbar
+          key={archiveToastId}
+          title={getArchiveToastMessage(translate, 1)}
+          className={ARCHIVE_TOAST_CLASS}
+          shouldAutoDismiss
+          autoDismissDurationMs={ARCHIVE_TOAST_LIFETIME_MS}
+          onClose={handleArchiveToastClose}
+        />
+      )}
     </div>
   );
 };
@@ -886,12 +906,12 @@ const TicketDetailsPage: React.FunctionComponent = () => {
 
   const loadedTicketId = ticket?.summary?.creatorTicketId;
   const alreadyViewed = ticket?.summary?.viewedByCreator === true;
-  const isArchivedTicket = ticket?.summary?.status === TicketStatus.Archived;
+  // Archived requests still show the unread dot, so opening one has to clear it too.
   useEffect(() => {
-    if (loadedTicketId && !alreadyViewed && !isArchivedTicket) {
+    if (loadedTicketId && !alreadyViewed) {
       markAsViewed(loadedTicketId);
     }
-  }, [loadedTicketId, alreadyViewed, isArchivedTicket, markAsViewed]);
+  }, [loadedTicketId, alreadyViewed, markAsViewed]);
 
   const handleMutationSuccess = useCallback(
     (response: UpdateTicketAsCreatorResponse) => {

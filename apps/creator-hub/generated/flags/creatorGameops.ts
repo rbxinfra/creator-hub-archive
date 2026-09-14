@@ -22,3 +22,8 @@ export const enableAudienceReachV2 = defineFlag({
     name: 'enableAudienceReachV2',
     defaultValue: false,
   });
+export const enablePlayerSupportArchive = defineFlag({
+    namespace: 'creator-gameops',
+    name: 'enablePlayerSupportArchive',
+    defaultValue: false,
+  });

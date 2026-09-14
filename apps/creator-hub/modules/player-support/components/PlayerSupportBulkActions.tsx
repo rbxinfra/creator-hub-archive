@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState, type FunctionComponent } from 'react';
+import { useFlag } from '@rbx/flags';
 import {
   Button,
   IconButton,
@@ -12,6 +13,7 @@ import {
   TooltipTrigger,
 } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
+import { enablePlayerSupportArchive } from '@generated/flags/creatorGameops';
 import {
   BulkManageCreatorTicketResultStatus,
   BulkManageCreatorTicketsAction,
@@ -43,6 +45,7 @@ interface PlayerSupportBulkActionsProps {
   isMobile: boolean;
   /** Exits the card layout's selection mode, which the caller owns. */
   onExitSelectionMode: () => void;
+  onArchived: (archivedCount: number) => void;
 }
 
 const SNACKBAR_ANCHOR = { vertical: 'bottom', horizontal: 'center' } as const;
@@ -52,8 +55,10 @@ const PlayerSupportBulkActions: FunctionComponent<PlayerSupportBulkActionsProps>
   selectedStatus,
   isMobile,
   onExitSelectionMode,
+  onArchived,
 }) => {
   const { translate } = useTranslation();
+  const { value: isArchiveEnabled } = useFlag(enablePlayerSupportArchive, { universeId });
   const showSnackbarMessage = useSnackbarAlert();
   const selectionStore = useTableSelectionContext<string, CreatorTicketSummary>();
   const selectionState = useSelectionStore<string, CreatorTicketSummary>();
@@ -88,7 +93,10 @@ const PlayerSupportBulkActions: FunctionComponent<PlayerSupportBulkActionsProps>
 
   const reconcileSelection = useCallback(
     (response: BulkManageCreatorTicketsResponse, action: BulkManageCreatorTicketsAction) => {
-      if (action !== BulkManageCreatorTicketsAction.BulkReply) {
+      if (
+        action !== BulkManageCreatorTicketsAction.BulkReply &&
+        action !== BulkManageCreatorTicketsAction.Archive
+      ) {
         return;
       }
 
@@ -204,6 +212,8 @@ const PlayerSupportBulkActions: FunctionComponent<PlayerSupportBulkActionsProps>
 
         if (action === BulkManageCreatorTicketsAction.BulkReply) {
           showBulkReplySuccessMessage(succeededCount || creatorTicketIds.length);
+        } else if (action === BulkManageCreatorTicketsAction.Archive) {
+          onArchived(succeededCount || creatorTicketIds.length);
         }
         return true;
       } catch {
@@ -213,6 +223,7 @@ const PlayerSupportBulkActions: FunctionComponent<PlayerSupportBulkActionsProps>
     },
     [
       manageTickets,
+      onArchived,
       reconcileSelection,
       selectedCategory,
       selectionStore,
@@ -235,6 +246,8 @@ const PlayerSupportBulkActions: FunctionComponent<PlayerSupportBulkActionsProps>
   const markAsReadLabel = translate('Action.PlayerSupport.MarkAsRead');
   const markAsUnreadLabel = translate('Action.PlayerSupport.MarkAsUnread');
   const replyLabel = translate('Action.PlayerSupport.Reply');
+  const archiveLabel = translate('Action.PlayerSupport.Archive');
+  const canArchive = isArchiveEnabled && selectedStatus !== TicketStatus.Archived;
   const bulkReplyButton = (
     <Button
       variant='Emphasis'
@@ -329,6 +342,16 @@ const PlayerSupportBulkActions: FunctionComponent<PlayerSupportBulkActionsProps>
                       void handleBulkAction(BulkManageCreatorTicketsAction.MarkAsUnread);
                     }}
                   />
+                  {canArchive && (
+                    <MenuItem
+                      value='archive'
+                      title={archiveLabel}
+                      disabled={selectedCount === 0 || isPending}
+                      onSelect={() => {
+                        void handleBulkAction(BulkManageCreatorTicketsAction.Archive);
+                      }}
+                    />
+                  )}
                 </MenuSection>
               </Menu>
             </PopoverContent>
@@ -375,6 +398,17 @@ const PlayerSupportBulkActions: FunctionComponent<PlayerSupportBulkActionsProps>
         }}>
         {markAsUnreadLabel}
       </Button>
+      {canArchive && (
+        <Button
+          variant='Standard'
+          size='Medium'
+          isDisabled={isPending}
+          onClick={() => {
+            void handleBulkAction(BulkManageCreatorTicketsAction.Archive);
+          }}>
+          {archiveLabel}
+        </Button>
+      )}
       {bulkReplyDialog}
     </div>
   );

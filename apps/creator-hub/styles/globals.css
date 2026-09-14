@@ -1729,6 +1729,9 @@
 .\!gap-medium {
   gap: var(--gap-medium) !important;
 }
+.\!gap-none {
+  gap: var(--gap-none) !important;
+}
 .gap-\[0px\] {
   gap: 0px;
 }
@@ -2168,6 +2171,10 @@
 }
 .\!min-width-\[280px\] {
   min-width: 280px !important;
+}
+.\!min-width-\[fit-content\] {
+  min-width: -moz-fit-content !important;
+  min-width: fit-content !important;
 }
 .\!width-\[608px\] {
   width: 608px !important;

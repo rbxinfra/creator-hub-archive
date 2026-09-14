@@ -37,6 +37,7 @@ interface PlayerSupportTableProps {
   trailingActions?: ReactNode;
   updateTimeSortOrder: CreatorTicketUpdateTimeSortOrder;
   onSortOrderChange: () => void;
+  onTicketArchived: () => void;
 }
 
 interface TicketRowProps {
@@ -46,6 +47,7 @@ interface TicketRowProps {
   isBulkManagementEnabled: boolean;
   isSelectionDisabled: boolean;
   onClick: (ticketId: string, category?: string) => void;
+  onArchived: () => void;
 }
 
 const TicketRow = ({
@@ -55,6 +57,7 @@ const TicketRow = ({
   isBulkManagementEnabled,
   isSelectionDisabled,
   onClick,
+  onArchived,
 }: TicketRowProps) => {
   const { translate } = useTranslation();
   const categoryKey =
@@ -95,7 +98,7 @@ const TicketRow = ({
       <td className='content-default text-body-medium max-width-0 padding-x-medium'>
         <div className='items-center min-width-0 gap-small flex'>
           <span className='items-center justify-center size-200 shrink-0 flex'>
-            {!ticket.viewedByCreator && ticket.status !== TicketStatus.Archived && (
+            {!ticket.viewedByCreator && (
               <span className='bg-action-emphasis size-200 radius-circle' />
             )}
           </span>
@@ -141,6 +144,7 @@ const TicketRow = ({
               universeId={universeId}
               ticketId={ticket.creatorTicketId}
               surface='list'
+              onArchived={onArchived}
             />
           )}
       </td>
@@ -155,6 +159,7 @@ interface MobileTicketCardProps {
   isSelectionMode: boolean;
   isSelectionDisabled: boolean;
   onClick: (ticketId: string, category?: string) => void;
+  onArchived: () => void;
 }
 
 const MobileTicketCard = ({
@@ -164,6 +169,7 @@ const MobileTicketCard = ({
   isSelectionMode,
   isSelectionDisabled,
   onClick,
+  onArchived,
 }: MobileTicketCardProps) => {
   const { translate } = useTranslation();
   const categoryKey =
@@ -245,7 +251,7 @@ const MobileTicketCard = ({
                 <span className='content-emphasis text-body-medium min-width-0 clip [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2]'>
                   {displayTitle}
                 </span>
-                {!ticket.viewedByCreator && ticket.status !== TicketStatus.Archived && (
+                {!ticket.viewedByCreator && (
                   <span
                     className='bg-action-emphasis size-200 radius-circle shrink-0'
                     aria-hidden='true'
@@ -262,6 +268,7 @@ const MobileTicketCard = ({
               ticketId={ticket.creatorTicketId}
               alwaysVisible
               surface='list'
+              onArchived={onArchived}
             />
           ) : (
             <span className='size-800 shrink-0' aria-hidden />
@@ -301,6 +308,7 @@ const PlayerSupportTable = ({
   trailingActions,
   updateTimeSortOrder,
   onSortOrderChange,
+  onTicketArchived,
 }: PlayerSupportTableProps) => {
   const { translate } = useTranslation();
   // Selection freezes until a bulk action settles. The actions live outside this table,
@@ -336,6 +344,7 @@ const PlayerSupportTable = ({
               isSelectionMode={isCardSelectionMode}
               isSelectionDisabled={isBulkActionPending}
               onClick={onTicketClick}
+              onArchived={onTicketArchived}
             />
           ))}
         </div>
@@ -375,6 +384,7 @@ const PlayerSupportTable = ({
               }>
               <div className='items-center gap-xsmall flex flex-row no-wrap'>
                 {translate('Label.DetailsSidebar.LastUpdated')}
+                {/* oxlint-disable-next-line react/forbid-elements -- IconButton adds a circular hover background and its own arrow, this sort control needs a bare arrow inline with the header text. */}
                 <button
                   type='button'
                   className='items-center bg-none stroke-none padding-none margin-none cursor-pointer content-inherit flex focus-visible:outline-focus'
@@ -405,6 +415,7 @@ const PlayerSupportTable = ({
               isBulkManagementEnabled={isBulkManagementEnabled}
               isSelectionDisabled={isBulkActionPending}
               onClick={onTicketClick}
+              onArchived={onTicketArchived}
             />
           ))}
         </tbody>

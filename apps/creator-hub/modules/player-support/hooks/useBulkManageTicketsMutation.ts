@@ -24,7 +24,7 @@ export interface BulkManageTicketsVariables {
 const PLAYER_SUPPORT_QUERY_STATUS_INDEX = 2;
 const PLAYER_SUPPORT_QUERY_READ_FILTER_INDEX = 4;
 
-const isTicketVisibleAfterBulkReply = (
+const isTicketVisibleAfterStatusChange = (
   ticket: CreatorTicketSummary,
   queryKey: readonly unknown[],
 ): boolean => {
@@ -122,8 +122,11 @@ const useBulkManageTicketsMutation = (): UseMutationResult<
               }
 
               const updatedTicket = updateTicketFromBulkResult(ticket, result, action);
-              if (action === BulkManageCreatorTicketsAction.BulkReply) {
-                return isTicketVisibleAfterBulkReply(updatedTicket, queryKey)
+              if (
+                action === BulkManageCreatorTicketsAction.BulkReply ||
+                action === BulkManageCreatorTicketsAction.Archive
+              ) {
+                return isTicketVisibleAfterStatusChange(updatedTicket, queryKey)
                   ? [updatedTicket]
                   : [];
               }

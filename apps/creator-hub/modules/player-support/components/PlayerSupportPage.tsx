@@ -9,7 +9,7 @@ import React, {
 import { useRouter } from 'next/router';
 import { downloadBlob } from '@rbx/core';
 import { useFlag } from '@rbx/flags';
-import { Icon, ProgressCircle, Tabs, TabsList, TabsTrigger } from '@rbx/foundation-ui';
+import { Icon, ProgressCircle, Snackbar, Tabs, TabsList, TabsTrigger } from '@rbx/foundation-ui';
 import { withTranslation, useTranslation } from '@rbx/intl';
 import { useDebounce } from '@rbx/react-utilities';
 import { useMediaQuery, type TTheme } from '@rbx/ui';
@@ -43,6 +43,11 @@ import {
 } from '../constants/ticketFilters';
 import usePlayerSupportExportMutation from '../hooks/usePlayerSupportExportMutation';
 import usePlayerSupportTicketsQuery from '../hooks/usePlayerSupportTicketsQuery';
+import {
+  ARCHIVE_TOAST_CLASS,
+  ARCHIVE_TOAST_LIFETIME_MS,
+  getArchiveToastMessage,
+} from '../utils/archiveToast';
 import {
   generatePlayerSupportCsv,
   getPlayerSupportExportFilename,
@@ -146,6 +151,7 @@ const PlayerSupportPage: React.FunctionComponent = () => {
     queryParams.sortOrder === CreatorTicketUpdateTimeSortOrder.Asc
       ? CreatorTicketUpdateTimeSortOrder.Asc
       : CreatorTicketUpdateTimeSortOrder.Desc;
+  const [archiveToast, setArchiveToast] = useState<{ id: number; count: number }>();
   const [searchState, setSearchState] = useState(() => ({
     externalValue: query,
     inputValue: query,
@@ -561,14 +567,31 @@ const PlayerSupportPage: React.FunctionComponent = () => {
       onExport={handleExport}
     />
   );
+  const showArchiveToast = useCallback((count: number) => {
+    setArchiveToast((previous) => ({ id: (previous?.id ?? 0) + 1, count }));
+  }, []);
+  const handleTicketArchived = useCallback(() => showArchiveToast(1), [showArchiveToast]);
+  const handleArchiveToastClose = useCallback(() => setArchiveToast(undefined), []);
   const bulkActions = (
     <PlayerSupportBulkActions
       universeId={universeId}
       selectedStatus={selectedStatus}
       isMobile={isMobile}
       onExitSelectionMode={handleExitSelectionMode}
+      onArchived={showArchiveToast}
     />
   );
+  const archiveConfirmationToast =
+    archiveToast !== undefined ? (
+      <Snackbar
+        key={archiveToast.id}
+        title={getArchiveToastMessage(translate, archiveToast.count)}
+        className={ARCHIVE_TOAST_CLASS}
+        shouldAutoDismiss
+        autoDismissDurationMs={ARCHIVE_TOAST_LIFETIME_MS}
+        onClose={handleArchiveToastClose}
+      />
+    ) : null;
 
   const noRequestsFoundTitle = translate('Description.PlayerSupport.NoFilteredSupportRequests');
   const noRequestsFoundDescription = translate(
@@ -677,6 +700,7 @@ const PlayerSupportPage: React.FunctionComponent = () => {
                   trailingActions={isMobile ? exportMenu : undefined}
                   updateTimeSortOrder={updateTimeSortOrder}
                   onSortOrderChange={handleSortOrderChange}
+                  onTicketArchived={handleTicketArchived}
                 />
                 <table className='width-full'>
                   <tfoot>
@@ -738,6 +762,7 @@ const PlayerSupportPage: React.FunctionComponent = () => {
           </div>
         </TableSelectionProvider>
       )}
+      {archiveConfirmationToast}
     </>
   );
 };

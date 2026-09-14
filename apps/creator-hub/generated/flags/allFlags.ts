@@ -716,6 +716,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: creatorGameopsFlags.enablePlayerSupportArchive,
+      metadata: {
+        namespace: 'creator-gameops',
+        name: 'enablePlayerSupportArchive',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'universe',
+      },
+    },
+    {
       flag: creatorPlatformFlags.isUpdatedPublishingFlowEnabled,
       metadata: {
         namespace: 'creator-platform',
