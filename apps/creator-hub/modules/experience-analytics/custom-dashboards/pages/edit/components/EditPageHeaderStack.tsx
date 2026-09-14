@@ -1,6 +1,6 @@
 import { type FC, type KeyboardEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { OverflowTitle } from '@rbx/analytics-ui';
-import { Button, IconButton } from '@rbx/foundation-ui';
+import { Button, IconButton, TextInput } from '@rbx/foundation-ui';
 import useTextFilterValidation from '@modules/experience-analytics-shared/text-filter/useTextFilterValidation';
 import DashboardTitleActionHeader, {
   DASHBOARD_TITLE_ACTION_HEADER_ACTION_GROUP_CLASS,
@@ -244,18 +244,14 @@ const EditPageHeaderStack: FC<EditPageHeaderStackProps> = ({
           <>
             <div className='flex items-center gap-small min-width-0 max-width-full'>
               {isEditingTitle ? (
-                <input
+                <TextInput
                   ref={inputRef}
-                  type='text'
+                  size='Large'
+                  variant='Utility'
                   dir='auto'
                   aria-label={t.renameDashboardLabel}
-                  className='text-heading-large content-emphasis margin-none padding-none max-width-full min-width-0 bg-none stroke-none outline-none'
-                  // Auto-size the field to its content so the pencil stays next to
-                  // the text (matching the static title) instead of the input
-                  // stretching to fill the row. `ch`-based sizing is approximate
-                  // for proportional fonts but tracks closely enough; max-width
-                  // keeps long titles from overflowing.
-                  size={Math.max(draftTitle.length, 1)}
+                  className='![width:auto] max-width-full min-width-0 [&_input]:![width:auto] [&_input]:max-width-full [&_input]:[field-sizing:content] [&_input]:text-heading-large'
+                  inputContainerClassName='![width:auto] max-width-full [height:auto] !padding-none radius-none'
                   value={draftTitle}
                   maxLength={MAX_DASHBOARD_NAME_LENGTH}
                   onChange={(event) => setDraftTitle(event.target.value)}

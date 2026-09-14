@@ -2,7 +2,7 @@ import type { FC } from 'react';
 import { useCallback, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Controller, useFieldArray, useFormContext, useWatch } from 'react-hook-form';
-import { Button, IconButton, Snackbar, TextInput } from '@rbx/foundation-ui';
+import { Button, IconButton, Link, Snackbar, TextInput } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
@@ -443,8 +443,7 @@ const ConfigCreationAddTargetingStep: FC<ConfigCreationAddTargetingStepProps> = 
       className='margin-top-large'
       onSubmit={handleSubmit(handleAddTargetingSubmit)}>
       {conditionFields.map((conditionField, index) => {
-        const conditionValue =
-          conditions?.[index] ?? (conditionField as TargetingConditionFormData);
+        const conditionValue = conditions?.[index] ?? conditionField;
         const isEmptyCondition = isEmptyConditionValue(conditionValue);
         const conditionalValueValidation = validateConfigValue({
           overrideType,
@@ -519,10 +518,12 @@ const ConfigCreationAddTargetingStep: FC<ConfigCreationAddTargetingStepProps> = 
                 {!hasSelectedExistingCondition ? (
                   <div className='margin-top-[var(--size-150)] text-body-small content-muted'>
                     {createNewConditionHint}{' '}
-                    <button
-                      type='button'
+                    <Link
+                      as='button'
+                      variant='Inline'
+                      underline='always'
                       disabled={isMutationPending}
-                      className='text-body-small underline cursor-pointer padding-none bg-none [border:none] [font-family:inherit] [color:inherit]'
+                      className='[color:inherit]'
                       onClick={() =>
                         updateConditionValue(index, (currentValue) => ({
                           ...currentValue,
@@ -534,7 +535,7 @@ const ConfigCreationAddTargetingStep: FC<ConfigCreationAddTargetingStepProps> = 
                         }))
                       }>
                       {createNewConditionLabel}
-                    </button>
+                    </Link>
                   </div>
                 ) : null}
               </div>

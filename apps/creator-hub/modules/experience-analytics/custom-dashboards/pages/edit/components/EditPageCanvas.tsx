@@ -456,20 +456,23 @@ const SummaryCardAddPlaceholder: FC<{
   readonly label: string;
   readonly onClick: () => void;
 }> = ({ label, onClick }) => (
-  <button
-    type='button'
+  <Button
+    variant='Utility'
+    size='XSmall'
     aria-label={label}
     onClick={onClick}
-    className='flex flex-col items-start content-default outline-none focus-visible:outline-focus'
+    className='flex-col items-start [&>span>span]:!padding-none'
     style={summaryAddPlaceholderStyle}>
-    <span className='text-body-large'>{label}</span>
-    <span
-      aria-hidden='true'
-      className='bg-action-standard content-action-standard'
-      style={summaryAddPlaceholderIconStyle}>
-      <Icon name='icon-filled-plus-large' size='Medium' />
+    <span className='flex flex-col items-start gap-small'>
+      <span className='text-body-large'>{label}</span>
+      <span
+        aria-hidden='true'
+        className='bg-action-standard content-action-standard'
+        style={summaryAddPlaceholderIconStyle}>
+        <Icon name='icon-filled-plus-large' size='Medium' />
+      </span>
     </span>
-  </button>
+  </Button>
 );
 
 const SummaryCardSkeleton: FC = () => <div aria-hidden='true' style={summarySkeletonStyle} />;

@@ -4723,9 +4723,6 @@
 .\[font-family\:\'Builder_Mono\'\] {
   font-family: 'Builder Mono';
 }
-.\[font-family\:inherit\] {
-  font-family: inherit;
-}
 .\[font-family\:monospace\] {
   font-family: monospace;
 }
@@ -5417,6 +5414,9 @@
 }
 .\[width\:80px\] {
   width: 80px;
+}
+.\!\[width\:auto\] {
+  width: auto !important;
 }
 .\[width\:calc\(\(100\%_-_var\(--size-800\)\)\/3\)\] {
   width: calc((100% - var(--size-800)) / 3);
@@ -6800,9 +6800,18 @@ html.studio-webview.dark-theme,
   object-fit: contain;
 }
 
+.\[\&_input\]\:max-width-full input {
+  max-width: 100%;
+}
+
 .\[\&_input\]\:text-body-medium input {
   font: var(--typography-body-medium-font);
   letter-spacing: var(--typography-body-medium-letter-spacing);
+}
+
+.\[\&_input\]\:text-heading-large input {
+  font: var(--typography-heading-large-font);
+  letter-spacing: var(--typography-heading-large-letter-spacing);
 }
 
 .\[\&_input\]\:content-emphasis input {
@@ -6817,6 +6826,10 @@ html.studio-webview.dark-theme,
   cursor: text;
 }
 
+.\[\&_input\]\:\[field-sizing\:content\] input {
+  field-sizing: content;
+}
+
 .\[\&_input\]\:\[font-weight\:600\] input {
   font-weight: 600;
 }
@@ -6827,6 +6840,10 @@ html.studio-webview.dark-theme,
 
 .\[\&_input\]\:\[width\:6ch\] input {
   width: 6ch;
+}
+
+.\[\&_input\]\:\!\[width\:auto\] input {
+  width: auto !important;
 }
 
 .\[\&_label\]\:text-body-large label {

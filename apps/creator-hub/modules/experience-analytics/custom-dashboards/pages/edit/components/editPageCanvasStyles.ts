@@ -81,7 +81,6 @@ export const summaryAddPlaceholderStyle: CSSProperties = {
   ...addPlaceholderBorderStyle,
   background: 'var(--color-surface-0)',
   padding: '21px 26px',
-  gap: 8,
   justifyContent: 'center',
   cursor: 'pointer',
   appearance: 'none',
