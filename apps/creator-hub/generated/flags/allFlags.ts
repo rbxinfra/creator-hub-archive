@@ -19,6 +19,7 @@ import * as gameDiscoveryServingFlags from './gameDiscoveryServing';
 import * as groupsFlags from './groups';
 import * as immersiveAdsFlags from './immersiveAds';
 import * as leaderboardsFlags from './leaderboards';
+import * as localizationFlags from './localization';
 import * as monetizationFlags from './monetization';
 import * as payoutsFlags from './payouts';
 import * as presetChatFlags from './presetChat';
@@ -850,6 +851,16 @@ export const generatedFlags = [
         namespace: 'leaderboards',
         name: 'isLeaderboardConfigsEnabled',
         defaultValue: true,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
+      flag: localizationFlags.imageLocalizationSettingsEnabled,
+      metadata: {
+        namespace: 'localization',
+        name: 'imageLocalizationSettingsEnabled',
+        defaultValue: false,
         valueType: 'boolean',
         contextType: 'static',
       },

@@ -1,8 +1,10 @@
 import type { FunctionComponent } from 'react';
 import React, { useCallback, useEffect, useState } from 'react';
 import { getProductionCreatorHubUrl } from '@rbx/env-utils';
+import { useFlag } from '@rbx/flags';
 import { useTranslation } from '@rbx/intl';
 import { Grid, Typography, Switch, Divider, Select, MenuItem, Button, Link } from '@rbx/ui';
+import { imageLocalizationSettingsEnabled } from '@generated/flags/localization';
 import localizationTableClient from '@modules/clients/localizationTables';
 import { getErrorStatus } from '@modules/clients/utils/errorHelpers';
 import {
@@ -58,16 +60,29 @@ const LocalizationSettingsContainer: FunctionComponent<
   const [TranslatedContentToggleLoading, setTranslatedContentToggleLoading] =
     useState<boolean>(false);
   const [ButtonLoading, setButtonLoading] = useState<boolean>(false);
+  const [isAutoLocalizationForImageEnabled, setIsAutoLocalizationForImageEnabled] =
+    useState<boolean>(false);
+  const [shouldUseImageLocalizationTable, setShouldUseImageLocalizationTable] =
+    useState<boolean>(false);
+  const [assetCaptureToggleLoading, setAssetCaptureToggleLoading] = useState<boolean>(false);
+  const [imageTranslationToggleLoading, setImageTranslationToggleLoading] =
+    useState<boolean>(false);
+
+  const { value: enableImageLocalizationSettings } = useFlag(imageLocalizationSettingsEnabled);
 
   const getAutoTranslationStatus = useCallback(async (id: number) => {
     try {
       setTranslatedContentToggleLoading(true);
       setAutoEntriesToggleLoading(true);
       setAutoEntriesDeletionsToggleLoading(true);
+      setAssetCaptureToggleLoading(true);
+      setImageTranslationToggleLoading(true);
       const res = await localizationTableClient.getAutoLocalizationTable({ gameId: id });
       setShouldUseLocalizationTable(res.shouldUseLocalizationTable ?? false);
       setIsAutomaticEntriesSettingEnabled(res.isAutomaticEntriesSettingEnabled ?? false);
       setIsAutomaticDeletionsEnabled(res.isAutomaticEntriesDeletionEnabled ?? false);
+      setIsAutoLocalizationForImageEnabled(res.isAutoLocalizationForImageEnabled ?? false);
+      setShouldUseImageLocalizationTable(res.shouldUseImageLocalizationTable ?? false);
     } catch {
       // do nothing - sometimes the API returns 500 when a table already exists
       // but it tries to create a new one anyway
@@ -75,6 +90,8 @@ const LocalizationSettingsContainer: FunctionComponent<
       setTranslatedContentToggleLoading(false);
       setAutoEntriesToggleLoading(false);
       setAutoEntriesDeletionsToggleLoading(false);
+      setAssetCaptureToggleLoading(false);
+      setImageTranslationToggleLoading(false);
     }
   }, []);
 
@@ -83,43 +100,93 @@ const LocalizationSettingsContainer: FunctionComponent<
     void getAutoTranslationStatus(universeId);
   }, [universeId, getAutoTranslationStatus]);
 
-  const onTranslatedContentToggleChange = useCallback(
-    async (checked: boolean) => {
+  const runToggleUpdate = useCallback(
+    async ({
+      checked,
+      eventType,
+      request,
+      setValue,
+      setLoading,
+      metricName,
+    }: {
+      checked: boolean;
+      eventType: CreatorDashboardEventType;
+      request: Parameters<
+        typeof localizationTableClient.patchAutolocalizationSettings
+      >[0]['request'];
+      setValue: (value: boolean) => void;
+      setLoading: (loading: boolean) => void;
+      metricName: string;
+    }) => {
+      const userResponse = checked
+        ? CreatorDashboardUserResponse.TurnOn
+        : CreatorDashboardUserResponse.TurnOff;
       try {
-        setTranslatedContentToggleLoading(true);
+        setLoading(true);
         await localizationTableClient.patchAutolocalizationSettings({
           gameId: universeId,
-          request: {
-            shouldUseLocalizationTable: checked,
-          },
+          request,
         });
         trackerClient.sendEvent(
-          localizationSettingsToggledEventModel(
-            CreatorDashboardEventType.UseTranslatedContentToggled,
-            universeId,
-            checked ? CreatorDashboardUserResponse.TurnOn : CreatorDashboardUserResponse.TurnOff,
-            200,
-          ),
+          localizationSettingsToggledEventModel(eventType, universeId, userResponse, 200),
         );
-        setShouldUseLocalizationTable(checked);
+        setValue(checked);
         showSuccessToast(translate('Toast.ToggleSuccess'));
-      } catch (exception) {
-        const errorStatus = getErrorStatus(exception, 500);
+      } catch (ex) {
         trackerClient.sendEvent(
           localizationSettingsToggledEventModel(
-            CreatorDashboardEventType.UseTranslatedContentToggled,
+            eventType,
             universeId,
-            checked ? CreatorDashboardUserResponse.TurnOn : CreatorDashboardUserResponse.TurnOff,
-            errorStatus,
+            userResponse,
+            getErrorStatus(ex, 500),
           ),
         );
-        error('Localization - Settings - patchAutolocalizationSettings failed');
+        error(metricName);
         showFailureToast(translate('Toast.GenericError'));
       } finally {
-        setTranslatedContentToggleLoading(false);
+        setLoading(false);
       }
     },
     [universeId, showSuccessToast, showFailureToast, translate, error, trackerClient],
+  );
+
+  const onTranslatedContentToggleChange = useCallback(
+    (checked: boolean) =>
+      runToggleUpdate({
+        checked,
+        eventType: CreatorDashboardEventType.UseTranslatedContentToggled,
+        request: { shouldUseLocalizationTable: checked },
+        setValue: setShouldUseLocalizationTable,
+        setLoading: setTranslatedContentToggleLoading,
+        metricName: 'Localization - Settings - patchAutolocalizationSettings failed',
+      }),
+    [runToggleUpdate],
+  );
+
+  const onAssetCaptureToggleChange = useCallback(
+    (checked: boolean) =>
+      runToggleUpdate({
+        checked,
+        eventType: CreatorDashboardEventType.AutomaticAssetCaptureToggled,
+        request: { isAutoLocalizationForImageEnabled: checked },
+        setValue: setIsAutoLocalizationForImageEnabled,
+        setLoading: setAssetCaptureToggleLoading,
+        metricName: 'Localization - Settings - patch automatic asset capture failed',
+      }),
+    [runToggleUpdate],
+  );
+
+  const onUseImageTranslationToggleChange = useCallback(
+    (checked: boolean) =>
+      runToggleUpdate({
+        checked,
+        eventType: CreatorDashboardEventType.UseTranslatedImagesToggled,
+        request: { shouldUseImageLocalizationTable: checked },
+        setValue: setShouldUseImageLocalizationTable,
+        setLoading: setImageTranslationToggleLoading,
+        metricName: 'Localization - Settings - patch use image translation failed',
+      }),
+    [runToggleUpdate],
   );
 
   const onAutomaticEntriesSettingsChange = useCallback(
@@ -231,6 +298,9 @@ const LocalizationSettingsContainer: FunctionComponent<
     },
   ]);
 
+  const automaticAssetCaptureTitle = translate('Title.AutomaticAssetCapture');
+  const useImageTranslationTitle = translate('Title.UseImageTranslation');
+
   return (
     <Grid>
       <Grid item container direction='row'>
@@ -310,6 +380,76 @@ const LocalizationSettingsContainer: FunctionComponent<
           </Grid>
         </Grid>
       </Grid>
+      {enableImageLocalizationSettings && (
+        <>
+          <Divider className={divider} />
+          <Grid item container direction='row'>
+            <Grid item container direction='column' XSmall={3}>
+              <Typography variant='subtitle2'>{automaticAssetCaptureTitle}</Typography>
+            </Grid>
+            <Grid item container direction='column' XSmall={8}>
+              <Grid className={descriptionText}>
+                <Typography variant='captionBody'>
+                  {translate('Description.AutomaticAssetCapture')}
+                </Typography>
+              </Grid>
+            </Grid>
+            <Grid
+              item
+              container
+              direction='column'
+              XSmall={1}
+              display='flex'
+              justifyContent='space-between'
+              alignItems='end'>
+              <Grid item>
+                <Switch
+                  className={toggleButton}
+                  aria-label={automaticAssetCaptureTitle}
+                  size='medium'
+                  checked={isAutoLocalizationForImageEnabled}
+                  onChange={() => onAssetCaptureToggleChange(!isAutoLocalizationForImageEnabled)}
+                  loading={assetCaptureToggleLoading}
+                />
+              </Grid>
+            </Grid>
+          </Grid>
+          <Divider className={divider} />
+          <Grid item container direction='row'>
+            <Grid item container direction='column' XSmall={3}>
+              <Typography variant='subtitle2'>{useImageTranslationTitle}</Typography>
+            </Grid>
+            <Grid item container direction='column' XSmall={8}>
+              <Grid className={descriptionText}>
+                <Typography variant='captionBody'>
+                  {translate('Description.UseImageTranslation')}
+                </Typography>
+              </Grid>
+            </Grid>
+            <Grid
+              item
+              container
+              direction='column'
+              XSmall={1}
+              display='flex'
+              justifyContent='space-between'
+              alignItems='end'>
+              <Grid item>
+                <Switch
+                  className={toggleButton}
+                  aria-label={useImageTranslationTitle}
+                  size='medium'
+                  checked={shouldUseImageLocalizationTable}
+                  onChange={() =>
+                    onUseImageTranslationToggleChange(!shouldUseImageLocalizationTable)
+                  }
+                  loading={imageTranslationToggleLoading}
+                />
+              </Grid>
+            </Grid>
+          </Grid>
+        </>
+      )}
       <Divider className={divider} />
       <Panel title={translate('Title.ClearUntranslatedAutoCapture')} className={panelStyle}>
         <Grid container wrap='nowrap' className={container}>

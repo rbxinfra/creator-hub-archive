@@ -30,6 +30,8 @@ enum CreatorDashboardEventType {
   DownloadContributorReport = 'downloadContributorReport',
   AutomaticTextCaptureToggled = 'automaticTextCaptureToggled',
   UseTranslatedContentToggled = 'useTranslatedContentToggled',
+  AutomaticAssetCaptureToggled = 'automaticAssetCaptureToggled',
+  UseTranslatedImagesToggled = 'useTranslatedImagesToggled',
   ClearAutoCapturedTable = 'clearAutoCapturedTable',
   OpenSwitchOffAutomaticTranslationConfirmDialogue = 'openSwitchOffAutomaticTranslationConfirmDialogue',
   SwitchOffAutomaticTranslation = 'switchOffAutomaticTranslation',
