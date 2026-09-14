@@ -9,11 +9,9 @@ import { precomputedL7Metrics } from './l7MetricMapping';
 
 const getEnabledChartConfiguratorMetrics = ({
   isRotraceMetricEnabled,
-  isHomeAcquisitionSignalsEnabled,
   isTelemetryMigrationEnabled,
 }: {
   isRotraceMetricEnabled: boolean;
-  isHomeAcquisitionSignalsEnabled: boolean;
   isTelemetryMigrationEnabled: boolean;
 }): readonly TChartConfiguratorMetrics[] => {
   const disabledMetrics = [
@@ -27,9 +25,8 @@ const getEnabledChartConfiguratorMetrics = ({
           RAQIV2UIMetric.SessionDurationSecondsMigration,
         ]
       : []),
-    ...(isHomeAcquisitionSignalsEnabled
-      ? [RAQIV2Metric.QualifiedEndToEndCVR, RAQIV2Metric.RFYQualifiedPTR]
-      : [RAQIV2Metric.L7AverageRFYPlayThroughRate, RAQIV2Metric.EndToEndCVR]),
+    RAQIV2Metric.QualifiedEndToEndCVR,
+    RAQIV2Metric.RFYQualifiedPTR,
   ].filter(isChartConfiguratorMetric);
 
   return getAllChartConfiguratorMetrics().filter(

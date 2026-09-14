@@ -7,7 +7,6 @@ import {
   isRotraceMetricEnabled as isRotraceMetricEnabledFlag,
   isTelemetryMigrationEnabled as isTelemetryMigrationEnabledFlag,
 } from '@generated/flags/creatorAnalytics';
-import { isHomeAcquisitionSignalsEnabled as isHomeAcquisitionSignalsEnabledFlag } from '@generated/flags/gameDiscoveryServing';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import getEnabledChartConfiguratorMetrics from '@modules/experience-analytics-shared/chartConfigurator/getEnabledChartConfiguratorMetrics';
 import { customEventsMetric } from '@modules/experience-analytics-shared/components/chartConfigurator/useChartConfiguratorSourceSelection';
@@ -160,12 +159,6 @@ const EditPageContent: FC<EditPageContentProps> = ({
     },
   );
   const isRotraceMetricEnabled = isRotraceMetricReady && isRotraceMetricEnabledValue;
-  const { ready: isHomeAcquisitionSignalsReady, value: isHomeAcquisitionSignalsEnabledValue } =
-    useFlag(isHomeAcquisitionSignalsEnabledFlag, {
-      universeId,
-    });
-  const isHomeAcquisitionSignalsEnabled =
-    isHomeAcquisitionSignalsReady && isHomeAcquisitionSignalsEnabledValue;
   const { ready: isTelemetryMigrationReady, value: isTelemetryMigrationEnabledValue } = useFlag(
     isTelemetryMigrationEnabledFlag,
     {
@@ -176,14 +169,13 @@ const EditPageContent: FC<EditPageContentProps> = ({
   const allowedMetrics = useMemo(() => {
     const metrics = getEnabledChartConfiguratorMetrics({
       isRotraceMetricEnabled,
-      isHomeAcquisitionSignalsEnabled,
       isTelemetryMigrationEnabled,
     });
     if (!metrics.includes(customEventsMetric)) {
       return [...metrics, customEventsMetric];
     }
     return metrics;
-  }, [isRotraceMetricEnabled, isHomeAcquisitionSignalsEnabled, isTelemetryMigrationEnabled]);
+  }, [isRotraceMetricEnabled, isTelemetryMigrationEnabled]);
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
   const duplicateNameSuffixes = useMemo(
     () => createDuplicateDashboardNameSuffixes({ tPendingTranslation }),

@@ -29,9 +29,7 @@ import {
   tableColumnConfigAcquisitionD30RetentionMigration,
   tableColumnConfigAcquisitionD7Retention,
   tableColumnConfigAcquisitionD7RetentionMigration,
-  tableColumnConfigAcquisitionQualifiedConversionRate,
   tableColumnConfigAcquisitionQualifiedConversionRateMigration,
-  tableColumnConfigAcquisitionQualifiedUsersWithPlays,
   tableColumnConfigAcquisitionQualifiedUsersWithPlaysMigration,
   tableColumnConfigAcquisitionUsersDetailPageCTR,
   tableColumnConfigAcquisitionUsersDetailPageCTRMigration,
@@ -151,31 +149,26 @@ export const tableConfigNewUsersFunnelOverview = {
   pagination: null,
 } as const satisfies TAnalyticsSerializableTableConfig;
 
-export const getTableConfigNewUsersFunnelOverviewV2 = (isHomeAcquisitionSignalsEnabled: boolean) =>
-  ({
-    type: AnalyticsComponentType.Table,
-    tableKey: TableKeys.NewUsersFunnelOverviewV2,
-    tableConfig: {
-      tableBorder: false,
-      defaultActiveSort: tableColumnConfigAcquisitionUsersWithPlays.key,
-    },
-    dataColumns: [
-      tableColumnConfigAcquisitionUsersWithPlays,
-      isHomeAcquisitionSignalsEnabled
-        ? tableColumnConfigAcquisitionConversionRate
-        : tableColumnConfigAcquisitionQualifiedConversionRate,
-      tableColumnConfigAcquisitionD7Retention,
-      tableColumnConfigAcquisition7DPlaytimePerUser,
-      tableColumnConfigAcquisition30DPayerConversion,
-      tableColumnConfigAcquisition30DRevenuePerUser,
-    ],
-    breakdowns: [RAQIV2Dimension.AcquisitionSource],
-    isTotalRowIncluded: true,
-    requiredBreakdownRows: exhaustiveAcquisitionSources,
-    pagination: null,
-  }) as const satisfies TAnalyticsSerializableTableConfig;
-
-export const tableConfigNewUsersFunnelOverviewV2 = getTableConfigNewUsersFunnelOverviewV2(false);
+export const tableConfigNewUsersFunnelOverviewV2 = {
+  type: AnalyticsComponentType.Table,
+  tableKey: TableKeys.NewUsersFunnelOverviewV2,
+  tableConfig: {
+    tableBorder: false,
+    defaultActiveSort: tableColumnConfigAcquisitionUsersWithPlays.key,
+  },
+  dataColumns: [
+    tableColumnConfigAcquisitionUsersWithPlays,
+    tableColumnConfigAcquisitionConversionRate,
+    tableColumnConfigAcquisitionD7Retention,
+    tableColumnConfigAcquisition7DPlaytimePerUser,
+    tableColumnConfigAcquisition30DPayerConversion,
+    tableColumnConfigAcquisition30DRevenuePerUser,
+  ],
+  breakdowns: [RAQIV2Dimension.AcquisitionSource],
+  isTotalRowIncluded: true,
+  requiredBreakdownRows: exhaustiveAcquisitionSources,
+  pagination: null,
+} as const satisfies TAnalyticsSerializableTableConfig;
 
 export const tableConfigNewUsersFunnelOverviewV2Migration = {
   type: AnalyticsComponentType.Table,
@@ -219,37 +212,26 @@ export const tableConfigNewUsersFunnelAcquisition = {
   pagination: null,
 } as const satisfies TAnalyticsSerializableTableConfig;
 
-export const getTableConfigNewUsersFunnelAcquisitionV2 = (
-  isHomeAcquisitionSignalsEnabled: boolean,
-) =>
-  ({
-    type: AnalyticsComponentType.Table,
-    tableKey: TableKeys.NewUsersFunnelAcquisitionV2,
-    tableConfig: {
-      tableBorder: false,
-      defaultActiveSort: tableColumnConfigAcquisitionUsersWithImpressions.key,
-    },
-    dataColumns: [
-      tableColumnConfigAcquisitionUsersWithImpressions,
-      tableColumnConfigAcquisitionUsersImpressionCTR,
-      tableColumnConfigAcquisitionUsersWithDetailPageVisits,
-      tableColumnConfigAcquisitionUsersDetailPageCTR,
-      tableColumnConfigAcquisitionUsersWithPlays,
-      ...(isHomeAcquisitionSignalsEnabled
-        ? [tableColumnConfigAcquisitionConversionRate]
-        : [
-            tableColumnConfigAcquisitionQualifiedUsersWithPlays,
-            tableColumnConfigAcquisitionQualifiedConversionRate,
-          ]),
-    ],
-    breakdowns: [RAQIV2Dimension.AcquisitionSource],
-    isTotalRowIncluded: true,
-    requiredBreakdownRows: exhaustiveAcquisitionSources,
-    pagination: null,
-  }) as const satisfies TAnalyticsSerializableTableConfig;
-
-export const tableConfigNewUsersFunnelAcquisitionV2 =
-  getTableConfigNewUsersFunnelAcquisitionV2(false);
+export const tableConfigNewUsersFunnelAcquisitionV2 = {
+  type: AnalyticsComponentType.Table,
+  tableKey: TableKeys.NewUsersFunnelAcquisitionV2,
+  tableConfig: {
+    tableBorder: false,
+    defaultActiveSort: tableColumnConfigAcquisitionUsersWithImpressions.key,
+  },
+  dataColumns: [
+    tableColumnConfigAcquisitionUsersWithImpressions,
+    tableColumnConfigAcquisitionUsersImpressionCTR,
+    tableColumnConfigAcquisitionUsersWithDetailPageVisits,
+    tableColumnConfigAcquisitionUsersDetailPageCTR,
+    tableColumnConfigAcquisitionUsersWithPlays,
+    tableColumnConfigAcquisitionConversionRate,
+  ],
+  breakdowns: [RAQIV2Dimension.AcquisitionSource],
+  isTotalRowIncluded: true,
+  requiredBreakdownRows: exhaustiveAcquisitionSources,
+  pagination: null,
+} as const satisfies TAnalyticsSerializableTableConfig;
 
 export const tableConfigNewUsersFunnelAcquisitionV2Migration = {
   type: AnalyticsComponentType.Table,

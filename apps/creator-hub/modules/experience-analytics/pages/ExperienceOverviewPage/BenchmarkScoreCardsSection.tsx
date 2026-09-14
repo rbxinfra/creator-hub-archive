@@ -6,7 +6,6 @@ import { useQueries } from '@tanstack/react-query';
 import { BenchmarkType } from '@rbx/client-universe-analytics-insights/v1';
 import { StatusCodes } from '@rbx/core';
 import { RAQIV2DateRangeType, RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
-import { useFlag } from '@rbx/flags';
 import {
   Button,
   Collapse,
@@ -17,7 +16,6 @@ import {
   Skeleton,
   Typography,
 } from '@rbx/ui';
-import { isHomeAcquisitionSignalsEnabled } from '@generated/flags/gameDiscoveryServing';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import useComponentSize from '@modules/charts-generic/components/useComponentSize';
 import { analyticsExploreNavigationItem } from '@modules/charts-generic/constants/analyticsNavigationItems';
@@ -45,9 +43,7 @@ import {
   chartConfigL7AveragePlayTimePerDAU,
   chartConfigL7AverageRevenuePerPayingUser,
   chartConfigL7AverageRFYPTR,
-  chartConfigL7AverageRFYQualifiedPTR,
   chartConfigRFYPlayThroughRate,
-  chartConfigRFYQualifiedPTR,
 } from '@modules/experience-analytics-shared/constants/chart-configs/PredefinedChartConfigLiterals';
 import {
   OnboardingFeatureKey,
@@ -96,11 +92,6 @@ const l7ChartConfigsBase = [
 
 const l7ChartConfigs = [
   ...l7ChartConfigsBase,
-  chartConfigL7AverageRFYQualifiedPTR,
-] as const satisfies readonly ChartConfig[];
-
-const l7ChartConfigsWithRFYPTR = [
-  ...l7ChartConfigsBase,
   chartConfigL7AverageRFYPTR,
 ] as const satisfies readonly ChartConfig[];
 
@@ -113,18 +104,11 @@ const regularChartConfigsBase = [
 ] as const satisfies readonly ChartConfig[];
 const regularChartConfigs = [
   ...regularChartConfigsBase,
-  chartConfigRFYQualifiedPTR,
-] as const satisfies readonly ChartConfig[];
-const regularChartConfigsWithRFYPTR = [
-  ...regularChartConfigsBase,
   chartConfigRFYPlayThroughRate,
 ] as const satisfies readonly ChartConfig[];
 
 const BenchmarkScoreCardsSection: FC = () => {
   const { id: universeId, isLoading: isUniverseLoading } = useUniverseResource();
-  const { value: isHomeAcquisitionSignalsEnabledValue } = useFlag(isHomeAcquisitionSignalsEnabled, {
-    universeId,
-  });
   const { unifiedLogger } = useUnifiedLoggerProvider();
   const { translate, translateHTML } = useRAQIV2TranslationDependencies();
   const locale = useLocale();
@@ -133,11 +117,9 @@ const BenchmarkScoreCardsSection: FC = () => {
 
   const useL7Metrics = metricAverageType === MetricAverageType.L7Average;
 
-  let chartConfigs: readonly ChartConfig[] = isHomeAcquisitionSignalsEnabledValue
-    ? regularChartConfigsWithRFYPTR
-    : regularChartConfigs;
+  let chartConfigs: readonly ChartConfig[] = regularChartConfigs;
   if (useL7Metrics) {
-    chartConfigs = isHomeAcquisitionSignalsEnabledValue ? l7ChartConfigsWithRFYPTR : l7ChartConfigs;
+    chartConfigs = l7ChartConfigs;
   }
 
   // State for benchmark type selection
@@ -430,14 +412,9 @@ const BenchmarkScoreCardsSection: FC = () => {
               };
               const url =
                 creatorHub.dashboard.getAnalyticAcquisitionHomeRecommendationsUrl(universeId);
-              // default to L28Days if isHomeAcquisitionSignalsEnabledValue is on
               const urlWithRangeType = `${url}&${AnalyticsQueryParams.RangeType}=${RAQIV2DateRangeType.Last28Days}`;
               return (
-                <Link
-                  href={isHomeAcquisitionSignalsEnabledValue ? urlWithRangeType : url}
-                  target='_blank'
-                  onClick={logClick}
-                  color='inherit'>
+                <Link href={urlWithRangeType} target='_blank' onClick={logClick} color='inherit'>
                   <span style={{ fontWeight: 700, textDecoration: 'underline' }}>{chunks}</span>
                 </Link>
               );
@@ -446,7 +423,7 @@ const BenchmarkScoreCardsSection: FC = () => {
         ])}
       </Typography>
     );
-  }, [translateHTML, unifiedLogger, universeId, isHomeAcquisitionSignalsEnabledValue]);
+  }, [translateHTML, unifiedLogger, universeId]);
 
   const benchmarkOnboardingConfig = {
     featureKey: OnboardingFeatureKey.CreatorHubAnalyticsOverviewL7Metrics,

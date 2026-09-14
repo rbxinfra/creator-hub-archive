@@ -776,16 +776,6 @@ export const generatedFlags = [
       },
     },
     {
-      flag: gameDiscoveryServingFlags.isHomeAcquisitionSignalsEnabled,
-      metadata: {
-        namespace: 'game-discovery-serving',
-        name: 'isHomeAcquisitionSignalsEnabled',
-        defaultValue: true,
-        valueType: 'boolean',
-        contextType: 'universe',
-      },
-    },
-    {
       flag: gameDiscoveryServingFlags.isAcquisitionThumbnailUpsellEnabled,
       metadata: {
         namespace: 'game-discovery-serving',

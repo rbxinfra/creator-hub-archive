@@ -6,8 +6,6 @@ import {
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import type { AnalyticsTabbedTableConfig } from '../RAQIV2PredefinedTabbedTableConfigs';
 import {
-  getTableConfigNewUsersFunnelAcquisitionV2,
-  getTableConfigNewUsersFunnelOverviewV2,
   tableConfigFunnelsProgressionBySessionRealtime,
   tableConfigFunnelsProgressionByUserRealtime,
   tableConfigJourneyByNodeChurnSessions,
@@ -34,45 +32,41 @@ export enum RAQIV2PredefinedTabbedTableKey {
   JourneyUsers = 'JourneyUsers',
 }
 
-export const getTabbedTableConfigNewUsersFunnelV2 = (isHomeAcquisitionSignalsEnabled: boolean) =>
-  ({
-    type: AnalyticsComponentType.TabbedTable,
-    tableKey: RAQIV2PredefinedTabbedTableKey.NewUsersFunnelV2,
-    tabs: [
-      {
-        key: tableConfigNewUsersFunnelOverviewV2.tableKey,
-        config: getTableConfigNewUsersFunnelOverviewV2(isHomeAcquisitionSignalsEnabled),
-        labelKey: translationKeyWithoutNamespace('Label.TableTab.NewUsersFunnelOverview'),
-        footerKey: translationKey('Footer.Table.NewUsersFunnel', TranslationNamespace.Analytics),
-      },
-      {
-        key: tableConfigNewUsersFunnelAcquisitionV2.tableKey,
-        config: getTableConfigNewUsersFunnelAcquisitionV2(isHomeAcquisitionSignalsEnabled),
-        labelKey: translationKeyWithoutNamespace('Label.TableTab.NewUsersFunnelAcquisition'),
-      },
-      {
-        key: tableConfigNewUsersFunnelEngagement.tableKey,
-        config: tableConfigNewUsersFunnelEngagement,
-        labelKey: translationKeyWithoutNamespace('Label.TableTab.NewUsersFunnelEngagement'),
-        footerKey: translationKey('Footer.Table.NewUsersFunnel', TranslationNamespace.Analytics),
-      },
-      {
-        key: tableConfigNewUsersFunnelMonetization.tableKey,
-        config: tableConfigNewUsersFunnelMonetization,
-        labelKey: translationKeyWithoutNamespace('Label.TableTab.NewUsersFunnelMonetization'),
-        footerKey: translationKey('Footer.Table.NewUsersFunnel', TranslationNamespace.Analytics),
-      },
-    ],
-    tabMobileLabelKey: translationKey(
-      'Label.TableMobileTab.NewUsersFunnelV2',
-      TranslationNamespace.Analytics,
-    ),
-    titleKey: translationKey('Title.Table.NewUsersFunnelV2', TranslationNamespace.Analytics),
-    tooltipKey: translationKey(
-      'Description.Table.NewUsersFunnelV2',
-      TranslationNamespace.Analytics,
-    ),
-  }) as const satisfies AnalyticsTabbedTableConfig;
+export const tabbedTableConfigNewUsersFunnelV2 = {
+  type: AnalyticsComponentType.TabbedTable,
+  tableKey: RAQIV2PredefinedTabbedTableKey.NewUsersFunnelV2,
+  tabs: [
+    {
+      key: tableConfigNewUsersFunnelOverviewV2.tableKey,
+      config: tableConfigNewUsersFunnelOverviewV2,
+      labelKey: translationKeyWithoutNamespace('Label.TableTab.NewUsersFunnelOverview'),
+      footerKey: translationKey('Footer.Table.NewUsersFunnel', TranslationNamespace.Analytics),
+    },
+    {
+      key: tableConfigNewUsersFunnelAcquisitionV2.tableKey,
+      config: tableConfigNewUsersFunnelAcquisitionV2,
+      labelKey: translationKeyWithoutNamespace('Label.TableTab.NewUsersFunnelAcquisition'),
+    },
+    {
+      key: tableConfigNewUsersFunnelEngagement.tableKey,
+      config: tableConfigNewUsersFunnelEngagement,
+      labelKey: translationKeyWithoutNamespace('Label.TableTab.NewUsersFunnelEngagement'),
+      footerKey: translationKey('Footer.Table.NewUsersFunnel', TranslationNamespace.Analytics),
+    },
+    {
+      key: tableConfigNewUsersFunnelMonetization.tableKey,
+      config: tableConfigNewUsersFunnelMonetization,
+      labelKey: translationKeyWithoutNamespace('Label.TableTab.NewUsersFunnelMonetization'),
+      footerKey: translationKey('Footer.Table.NewUsersFunnel', TranslationNamespace.Analytics),
+    },
+  ],
+  tabMobileLabelKey: translationKey(
+    'Label.TableMobileTab.NewUsersFunnelV2',
+    TranslationNamespace.Analytics,
+  ),
+  titleKey: translationKey('Title.Table.NewUsersFunnelV2', TranslationNamespace.Analytics),
+  tooltipKey: translationKey('Description.Table.NewUsersFunnelV2', TranslationNamespace.Analytics),
+} as const satisfies AnalyticsTabbedTableConfig;
 
 export const tabbedTableConfigNewUsersFunnelV2Migration = {
   type: AnalyticsComponentType.TabbedTable,

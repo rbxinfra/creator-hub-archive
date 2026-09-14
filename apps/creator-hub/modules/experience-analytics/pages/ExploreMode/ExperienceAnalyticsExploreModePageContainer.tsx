@@ -5,7 +5,6 @@ import {
   isRotraceMetricEnabled as isRotraceMetricEnabledFlag,
   isTelemetryMigrationEnabled as isTelemetryMigrationEnabledFlag,
 } from '@generated/flags/creatorAnalytics';
-import { isHomeAcquisitionSignalsEnabled as isHomeAcquisitionSignalsEnabledFlag } from '@generated/flags/gameDiscoveryServing';
 import gameUpdateNotificationsClient from '@modules/clients/gameUpdateNotifications';
 import getEnabledChartConfiguratorMetrics from '@modules/experience-analytics-shared/chartConfigurator/getEnabledChartConfiguratorMetrics';
 import { customEventsMetric } from '@modules/experience-analytics-shared/components/chartConfigurator/useChartConfiguratorSourceSelection';
@@ -39,29 +38,23 @@ const ExperienceAnalyticsExploreModePageWithFlags: FC<{ universeId: number }> = 
       universeId,
     },
   );
-  const { ready: isHomeAcquisitionSignalsReady, value: isHomeAcquisitionSignalsEnabledValue } =
-    useFlag(isHomeAcquisitionSignalsEnabledFlag, { universeId });
   const { ready: isTelemetryMigrationReady, value: isTelemetryMigrationEnabledValue } = useFlag(
     isTelemetryMigrationEnabledFlag,
     { universeId },
   );
   const isRotraceMetricEnabled = isRotraceMetricReady && isRotraceMetricEnabledValue;
-  const isHomeAcquisitionSignalsEnabled =
-    isHomeAcquisitionSignalsReady && isHomeAcquisitionSignalsEnabledValue;
   const isTelemetryMigrationEnabled = isTelemetryMigrationReady && isTelemetryMigrationEnabledValue;
-  const featureFlagsFetched =
-    isRotraceMetricReady && isHomeAcquisitionSignalsReady && isTelemetryMigrationReady;
+  const featureFlagsFetched = isRotraceMetricReady && isTelemetryMigrationReady;
   const allowedMetrics = useMemo(() => {
     const metrics = getEnabledChartConfiguratorMetrics({
       isRotraceMetricEnabled,
-      isHomeAcquisitionSignalsEnabled,
       isTelemetryMigrationEnabled,
     });
     if (!metrics.includes(customEventsMetric)) {
       return [...metrics, customEventsMetric];
     }
     return metrics;
-  }, [isRotraceMetricEnabled, isHomeAcquisitionSignalsEnabled, isTelemetryMigrationEnabled]);
+  }, [isRotraceMetricEnabled, isTelemetryMigrationEnabled]);
 
   // Do not initialize URL-backed configurator state against the default flag
   // values. Otherwise a gated metric can be treated as unavailable during the

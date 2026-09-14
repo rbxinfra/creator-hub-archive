@@ -8,27 +8,16 @@ import {
 import { useFlag } from '@rbx/flags';
 import { withTranslation } from '@rbx/intl';
 import { acquisitionMigrationMetricsEnabled as acquisitionMigrationMetricsEnabledFlag } from '@generated/flags/creatorAnalytics';
-import {
-  isAcquisitionThumbnailUpsellEnabled as isAcquisitionThumbnailUpsellEnabledFlag,
-  isHomeAcquisitionSignalsEnabled as isHomeAcquisitionSignalsEnabledFlag,
-} from '@generated/flags/gameDiscoveryServing';
+import { isAcquisitionThumbnailUpsellEnabled as isAcquisitionThumbnailUpsellEnabledFlag } from '@generated/flags/gameDiscoveryServing';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { analyticsUserAcquisitionNavigationItem } from '@modules/charts-generic/constants/analyticsNavigationItems';
 import type { AnalyticsDocLink } from '@modules/charts-generic/types/AnalyticsDocLink';
 import { AnnotationType, RAQIV2ChartResourceType } from '@modules/clients/analytics';
 import CreatorAnalyticsLayout from '@modules/experience-analytics-shared/components/RAQIV2/layout/CreatorAnalyticsLayout';
 import {
-  chartConfigRFYDeepEngagementRate,
-  chartConfigRFYL7IntentionalCoplayDays,
-  chartConfigRFYL7PlayDays,
-  chartConfigRFYL7PlaySessionsPerUser,
-  chartConfigRFYL7PlayTime,
-  chartConfigRFYL7RobuxSpent,
-  chartConfigRFYL7RobuxSpentDays,
   chartConfigHomeRecommendationImpressions,
   chartConfigHomeRecommendationPlays,
   chartConfigRFYPlayThroughRate,
-  chartConfigRFYQualifiedPTR,
   chartConfigTopSourcesBy30DRevenuePerUser,
   chartConfigTopSourcesBy30DRevenuePerUserMigration,
   chartConfigTopSourcesByNewUsersWithPlays,
@@ -49,7 +38,7 @@ import {
   tabbedChartConfigRFYSpendDays,
 } from '@modules/experience-analytics-shared/constants/chart-configs/PredefinedTabbedChartConfigLiterals';
 import {
-  getTabbedTableConfigNewUsersFunnelV2,
+  tabbedTableConfigNewUsersFunnelV2,
   tabbedTableConfigNewUsersFunnelV2Migration,
 } from '@modules/experience-analytics-shared/constants/chart-configs/PredefinedTabbedTableConfigLiterals';
 import { tableConfigShareLinkAcquisitionOverview } from '@modules/experience-analytics-shared/constants/chart-configs/PredefinedTableConfigLiterals';
@@ -117,9 +106,7 @@ const acquisitionSurfaceAnnotationOptions: CreatorAnalyticsUntabbedPageConfig['s
     showAnnotationsControl: true,
   };
 
-const getAcquisitionPageConfig = (
-  isHomeAcquisitionSignalsEnabled: boolean,
-): CreatorAnalyticsUntabbedPageConfig => ({
+const getAcquisitionPageConfig = (): CreatorAnalyticsUntabbedPageConfig => ({
   mode: CreatorAnalyticsPageMode.Untabbed,
   debugPageName: 'UserAcquisition',
   docLinks: [userAcquisitionDocLink],
@@ -149,7 +136,7 @@ const getAcquisitionPageConfig = (
       items: [
         {
           label: translationKey('Label.ViewByChannels', TranslationNamespace.Analytics),
-          value: getTabbedTableConfigNewUsersFunnelV2(isHomeAcquisitionSignalsEnabled),
+          value: tabbedTableConfigNewUsersFunnelV2,
         },
         {
           label: translationKey('Label.ViewByExternalLinks', TranslationNamespace.Analytics),
@@ -246,7 +233,6 @@ const orderedAcquisitionTabKeys = [
 
 export const getTabbedPageConfig = (
   overallPageConfig: CreatorAnalyticsUntabbedPageConfig,
-  isHomeAcquisitionSignalsEnabled: boolean,
   thumbnailUpsellEnabled = false,
 ): CreatorAnalyticsFixedTabPageConfig<AcquisitionTabKey> => {
   const homeRecommendationsSummaryCards: RAQIV2UIComponent = {
@@ -300,47 +286,12 @@ export const getTabbedPageConfig = (
     type: RAQIV2SpecialLayoutType.FullWidthLayout,
     items: [arbitraryComponentConfigSimilarExperiencesCards],
   };
-  const legacyHomeRecommendationsSignalsSection: RAQIV2UIComponent = {
-    type: RAQIV2SpecialLayoutType.SectionTitle,
-    titleKey: translationKey('Title.HomeRecommendationSignals', TranslationNamespace.Analytics),
-    tooltipKey: translationKey(
-      'Description.HomeRecommendationSignals',
-      TranslationNamespace.Analytics,
-    ),
-    description: [
-      {
-        key: translationKey('Disclaimer.HomeRecommendationSignals', TranslationNamespace.Analytics),
-        link: creatorHub.docs.getDiscoveryUrl(),
-      },
-    ],
-    onboardingTipsConfig: {
-      featureKey: OnboardingFeatureKey.CreatorHubAnalyticsAcquisitionRfy,
-      stepKey: OnboardingStepKey.HomeRecommendationSignalsSectionTitle,
-    },
-  };
-  const legacyHomeRecommendationsBody: RAQIV2UIComponent[] = [
-    chartConfigHomeRecommendationImpressions,
-    chartConfigHomeRecommendationPlays,
-    legacyHomeRecommendationsSignalsSection,
-    chartConfigRFYQualifiedPTR,
-    chartConfigRFYDeepEngagementRate,
-    chartConfigRFYL7PlayTime,
-    chartConfigRFYL7PlayDays,
-    chartConfigRFYL7IntentionalCoplayDays,
-    chartConfigRFYL7RobuxSpentDays,
-    chartConfigRFYL7RobuxSpent,
-    chartConfigRFYL7PlaySessionsPerUser,
-    similarExperiencesCards,
-  ];
-  const redesignedHomeRecommendationsBody: RAQIV2UIComponent[] = [
+  const homeRecommendationsBody: RAQIV2UIComponent[] = [
     homeRecommendationsSummaryCards,
     homeRecommendationsSignalsHeader,
     homeRecommendationsSignalsGrid,
     similarExperiencesCards,
   ];
-  const homeRecommendationsBody = isHomeAcquisitionSignalsEnabled
-    ? redesignedHomeRecommendationsBody
-    : legacyHomeRecommendationsBody;
 
   return {
     mode: CreatorAnalyticsPageMode.FixedTab,
@@ -393,10 +344,6 @@ export const getTabbedPageConfig = (
 };
 const AcquisitionPageContent: FC = () => {
   const { id: universeId } = useUniverseResource();
-  const { ready: isHomeAcquisitionSignalsReady, value: isHomeAcquisitionSignalsEnabledValue } =
-    useFlag(isHomeAcquisitionSignalsEnabledFlag, { universeId });
-  const isHomeAcquisitionSignalsEnabled =
-    isHomeAcquisitionSignalsReady && isHomeAcquisitionSignalsEnabledValue;
   const {
     ready: acquisitionMigrationMetricsReady,
     value: acquisitionMigrationMetricsEnabledValue,
@@ -411,18 +358,16 @@ const AcquisitionPageContent: FC = () => {
         {
           ...getAcquisitionMigrationPageConfig(),
         },
-        isHomeAcquisitionSignalsEnabled,
         thumbnailUpsellEnabled,
       );
     }
     return getTabbedPageConfig(
       {
-        ...getAcquisitionPageConfig(isHomeAcquisitionSignalsEnabled),
+        ...getAcquisitionPageConfig(),
       },
-      isHomeAcquisitionSignalsEnabled,
       thumbnailUpsellEnabled,
     );
-  }, [acquisitionMigrationMetricsEnabled, isHomeAcquisitionSignalsEnabled, thumbnailUpsellEnabled]);
+  }, [acquisitionMigrationMetricsEnabled, thumbnailUpsellEnabled]);
   return <CreatorAnalyticsLayout config={pageConfig} />;
 };
 

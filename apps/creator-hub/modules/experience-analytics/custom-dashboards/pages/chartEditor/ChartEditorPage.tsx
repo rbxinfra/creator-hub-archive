@@ -5,7 +5,6 @@ import {
   isRotraceMetricEnabled as isRotraceMetricEnabledFlag,
   isTelemetryMigrationEnabled as isTelemetryMigrationEnabledFlag,
 } from '@generated/flags/creatorAnalytics';
-import { isHomeAcquisitionSignalsEnabled as isHomeAcquisitionSignalsEnabledFlag } from '@generated/flags/gameDiscoveryServing';
 import getEnabledChartConfiguratorMetrics from '@modules/experience-analytics-shared/chartConfigurator/getEnabledChartConfiguratorMetrics';
 import { customEventsMetric } from '@modules/experience-analytics-shared/components/chartConfigurator/useChartConfiguratorSourceSelection';
 import { useUniverseResource } from '@modules/experience-analytics-shared/hooks/useChartResourceProvider';
@@ -41,12 +40,6 @@ const ChartEditorPage: FC = () => {
     },
   );
   const isRotraceMetricEnabled = isRotraceMetricReady && isRotraceMetricEnabledValue;
-  const { ready: isHomeAcquisitionSignalsReady, value: isHomeAcquisitionSignalsEnabledValue } =
-    useFlag(isHomeAcquisitionSignalsEnabledFlag, {
-      universeId,
-    });
-  const isHomeAcquisitionSignalsEnabled =
-    isHomeAcquisitionSignalsReady && isHomeAcquisitionSignalsEnabledValue;
   const { ready: isTelemetryMigrationReady, value: isTelemetryMigrationEnabledValue } = useFlag(
     isTelemetryMigrationEnabledFlag,
     {
@@ -58,14 +51,13 @@ const ChartEditorPage: FC = () => {
   const allowedMetrics = useMemo(() => {
     const metrics = getEnabledChartConfiguratorMetrics({
       isRotraceMetricEnabled,
-      isHomeAcquisitionSignalsEnabled,
       isTelemetryMigrationEnabled,
     });
     if (!metrics.includes(customEventsMetric)) {
       return [...metrics, customEventsMetric];
     }
     return metrics;
-  }, [isRotraceMetricEnabled, isHomeAcquisitionSignalsEnabled, isTelemetryMigrationEnabled]);
+  }, [isRotraceMetricEnabled, isTelemetryMigrationEnabled]);
 
   const handleBackToEditor = useCallback(
     (nextDraftId?: string) => {

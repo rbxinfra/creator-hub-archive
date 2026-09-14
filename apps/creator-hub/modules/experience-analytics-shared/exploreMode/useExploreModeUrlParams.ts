@@ -5,7 +5,6 @@ import {
   isRotraceMetricEnabled as isRotraceMetricEnabledFlag,
   isTelemetryMigrationEnabled as isTelemetryMigrationEnabledFlag,
 } from '@generated/flags/creatorAnalytics';
-import { isHomeAcquisitionSignalsEnabled as isHomeAcquisitionSignalsEnabledFlag } from '@generated/flags/gameDiscoveryServing';
 import type { TimeSeriesAnnotation } from '@modules/charts-generic/charts/types/Annotations';
 import type { AnalyticsSearchParams } from '@modules/charts-generic/utils/analyticsUrlBuilder';
 import { AnnotationType } from '@modules/clients/analytics';
@@ -44,27 +43,21 @@ const useExploreModeUrlParams = (
       universeId: resource.id ?? 0,
     },
   );
-  const { ready: isHomeAcquisitionSignalsReady, value: isHomeAcquisitionSignalsEnabledValue } =
-    useFlag(isHomeAcquisitionSignalsEnabledFlag, { universeId: resource.id });
   const { ready: isTelemetryMigrationReady, value: isTelemetryMigrationEnabledValue } = useFlag(
     isTelemetryMigrationEnabledFlag,
     { universeId: resource.id ?? 0 },
   );
   const isRotraceMetricEnabled = isRotraceMetricReady && isRotraceMetricEnabledValue;
-  const isHomeAcquisitionSignalsEnabled =
-    isHomeAcquisitionSignalsReady && isHomeAcquisitionSignalsEnabledValue;
   const isTelemetryMigrationEnabled = isTelemetryMigrationReady && isTelemetryMigrationEnabledValue;
   const allowedMetrics = useMemo(
     () =>
       getEnabledExploreModeMetrics({
         isRotraceMetricEnabled,
-        isHomeAcquisitionSignalsEnabled,
         isTelemetryMigrationEnabled,
       }),
-    [isRotraceMetricEnabled, isHomeAcquisitionSignalsEnabled, isTelemetryMigrationEnabled],
+    [isRotraceMetricEnabled, isTelemetryMigrationEnabled],
   );
-  const featureFlagsFetched =
-    isRotraceMetricReady && isHomeAcquisitionSignalsReady && isTelemetryMigrationReady;
+  const featureFlagsFetched = isRotraceMetricReady && isTelemetryMigrationReady;
 
   const metric = useMemo(() => {
     if (!preset || !featureFlagsFetched) {
