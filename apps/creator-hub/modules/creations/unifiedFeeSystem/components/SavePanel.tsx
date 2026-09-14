@@ -35,6 +35,10 @@ interface SavePanelProps {
   saleLocation: SaleLocationEnum;
   selectedPlaces: string[];
   isSaveDisabled: boolean;
+  /** The linked license agreement hasn't resolved yet — still loading, the lookup failed even
+   * after retries, or it settled without finding this agreement. Block Save rather than risk
+   * submitting a resale value whose agreement-imposed restriction can't be confirmed. */
+  licenseAgreementUnresolved?: boolean;
   collectiblesMetadata?: ItemConfigurationCollectiblesMetadataResponse;
   scheduledStartDate?: Date | null;
   scheduledEndDate?: Date | null;
@@ -73,6 +77,7 @@ function SavePanel(props: SavePanelProps) {
     saleLocation,
     selectedPlaces,
     isSaveDisabled,
+    licenseAgreementUnresolved = false,
     collectiblesMetadata,
     scheduledStartDate,
     scheduledEndDate,
@@ -114,7 +119,8 @@ function SavePanel(props: SavePanelProps) {
     additionalQty <= 0 ||
     maxRestockQuantityPerOp === undefined ||
     additionalQty <= maxRestockQuantityPerOp;
-  const isSaveAllowed = !isSaveDisabled && priceValid && restockQuantityValid;
+  const isSaveAllowed =
+    !isSaveDisabled && priceValid && restockQuantityValid && !licenseAgreementUnresolved;
 
   const pendingRestock =
     quantity !== undefined && originalQuantity !== undefined && quantity > originalQuantity;

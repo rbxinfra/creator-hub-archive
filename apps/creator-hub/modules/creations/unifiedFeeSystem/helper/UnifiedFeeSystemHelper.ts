@@ -1,3 +1,4 @@
+import type { HydratedListAgreementResponse } from '@rbx/client-content-licensing-api/v1';
 import type { RobloxItemConfigurationApiAssetDetailsAssetTypeEnum } from '@rbx/client-itemconfiguration/v1';
 import {
   RobloxItemConfigurationApiBundleDetailsBundleTypeEnum,
@@ -403,3 +404,24 @@ export function getItemTypeChipIconSrc(itemType: string, isDarkMode: boolean): s
   const fileName = isDarkMode ? `${stem}.svg` : `${stem}_black.svg`;
   return `${unifiedFeeSystemIconBase()}/${fileName}`;
 }
+
+/**
+ * Display / brand name for a license agreement's IP listing (e.g. "Nike").
+ * `listing.name` is only present when the endpoint hydrates the full listing object;
+ * `license.listingName` is a denormalized copy of the same value some (lighter) endpoints
+ * resolve instead — fall back between the two rather than assuming either is always set.
+ */
+export const getAgreementDisplayName = (
+  agreement?: Pick<HydratedListAgreementResponse, 'listing' | 'license'>,
+): string | undefined => agreement?.listing?.name ?? agreement?.license?.listingName ?? undefined;
+
+/** Whether an agreement has already registered its maximum number of collectibles. */
+export const isAgreementQuotaExceeded = (
+  revenueTargetCounts?: Pick<
+    NonNullable<HydratedListAgreementResponse['revenueTargetCounts']>,
+    'revenueTargetsCount' | 'maxRevenueTargets'
+  > | null,
+): boolean =>
+  revenueTargetCounts?.revenueTargetsCount != null &&
+  revenueTargetCounts.maxRevenueTargets != null &&
+  revenueTargetCounts.revenueTargetsCount >= revenueTargetCounts.maxRevenueTargets;

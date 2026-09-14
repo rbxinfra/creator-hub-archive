@@ -9,27 +9,44 @@ import contentLicensingClient from '@modules/clients/contentLicensing';
 
 export const listAgreementsByCreatorKey = 'contentLicensingApiClient/listAgreementsByCreator';
 
-// The creator-facing endpoint only supports a single status filter, so eligibility is
-// resolved on the client: an agreement is selectable only if it is a marketplace-sale
-// license the creator can currently publish under (Active, or Accepted — which schedules
-// the item on sale at agreement activation time). "Quota remaining" is intentionally not
-// applied: Content Licensing exposes no quota concept yet (tracked as a CL follow-up).
+// The creator-facing endpoint only supports a single status filter, so both eligibility and
+// relevance are resolved on the client from one unfiltered fetch (same precedent as
+// useGetCreatorAgreementsByStatus). "Quota remaining" is intentionally not applied to
+// eligibility: Content Licensing exposes no quota concept yet (tracked as a CL follow-up).
 const ELIGIBLE_STATUSES: ReadonlySet<AgreementStatus> = new Set([
   AgreementStatus.Active,
   AgreementStatus.Accepted,
+]);
+
+// Broader than ELIGIBLE_STATUSES: also keeps Expired/Terminated agreements around (but not
+// selectable in the dropdown) so useAgreementById can still resolve/display an already-
+// licensed item's agreement after it lapses (UCP-1793/UCP-1794 read path).
+const RELEVANT_STATUSES: ReadonlySet<AgreementStatus> = new Set([
+  AgreementStatus.Active,
+  AgreementStatus.Accepted,
+  AgreementStatus.Expired,
+  AgreementStatus.Terminated,
 ]);
 
 // Marketplace-sale agreements per creator are few; a single generous page covers them.
 // If a creator ever exceeds this, pagination would need to be added (CL follow-up).
 const PAGE_SIZE = 100;
 
-export function isSelectableAgreement(agreement: HydratedListAgreementResponse): boolean {
+export function isRelevantAgreement(agreement: HydratedListAgreementResponse): boolean {
   return (
     agreement.id != null &&
     agreement.id !== '' &&
     agreement.status != null &&
-    ELIGIBLE_STATUSES.has(agreement.status) &&
+    RELEVANT_STATUSES.has(agreement.status) &&
     agreement.license?.licenseType === LicenseType.MarketplaceSale
+  );
+}
+
+export function isSelectableAgreement(agreement: HydratedListAgreementResponse): boolean {
+  return (
+    isRelevantAgreement(agreement) &&
+    agreement.status != null &&
+    ELIGIBLE_STATUSES.has(agreement.status)
   );
 }
 

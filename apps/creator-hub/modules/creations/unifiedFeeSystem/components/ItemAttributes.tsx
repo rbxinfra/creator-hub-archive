@@ -9,7 +9,10 @@ import {
   Toggle,
 } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
+import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
+import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import type { ItemConfigurationCollectiblesMetadataResponse } from '@modules/clients/itemconfiguration';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import type { DurationOptionsEnum } from '../helper/UnifiedFeeSystemConstants';
 import { mapDurationToString, DurationOptions } from '../helper/UnifiedFeeSystemConstants';
@@ -43,6 +46,10 @@ interface ItemAttributesProps {
   setIsRentableOptIn: (isRentableOptIn: boolean) => void;
   /** License picker props; rendered as the first row when present. Null when licensing is off. */
   licensePickerProps?: LicensePickerProps | null;
+  /** True for 2D/Classic assets (TShirt/Shirt/Pants) — only the License Picker row applies. */
+  is2dAsset?: boolean;
+  /** The selected license agreement's terms disallow reselling (UCP-1793/UCP-1794). */
+  resaleDisallowedByAgreement?: boolean;
 }
 
 function ItemAttributes(props: ItemAttributesProps) {
@@ -70,8 +77,14 @@ function ItemAttributes(props: ItemAttributesProps) {
     isRentableOptIn,
     setIsRentableOptIn,
     licensePickerProps,
+    is2dAsset = false,
+    resaleDisallowedByAgreement = false,
   } = props;
-  const { translate } = useTranslation();
+  const intl = useTranslation();
+  const { translate } = intl;
+  // Message.ResaleDisallowedByAgreement isn't registered under this component's namespace
+  // (CreatorDashboard.ConfigureItem) yet — see the translation manifest in the PR description.
+  const { tPendingTranslation } = useTranslationWrapper(intl);
   const { settings } = useSettings();
 
   // Only show "Non-limited" for availability if publishing a variant and the item has been published before
@@ -97,209 +110,245 @@ function ItemAttributes(props: ItemAttributesProps) {
       </div>
       <div className='flex flex-col gap-[24px] margin-top-[32px]'>
         {licensePickerProps ? <LicensePicker {...licensePickerProps} /> : null}
-        <div className='grid items-center gap-y-[16px] large:[grid-template-columns:5fr_7fr]'>
-          <div className='text-label-large'>{translate('Label.Availability')}</div>
-          {displayNonLimited ? (
-            <div className='text-body-large'>
-              {isLimited ? translate('Label.Limited') : translate('Label.NonLimited')}
-            </div>
-          ) : (
-            <div className='flex gap-medium' role='radiogroup' aria-label='availability'>
-              <OptionSelector
-                layout='Vertical'
-                size='Medium'
-                type='Checkmark'
-                label={translate('Label.NonLimited')}
-                description={translate('Label.UnlimitedQuantity')}
-                isSelected={!isLimited}
-                onSelect={() => {
-                  setIsLimited(false);
-                  setQuantity(undefined);
-                  setLimit(undefined);
-                  setIsFree(false);
-                  setIsResellable(false);
-                }}
-              />
-              <OptionSelector
-                layout='Vertical'
-                size='Medium'
-                type='Checkmark'
-                label={translate('Label.Limited')}
-                description={translate('Label.FixedQuantity')}
-                isSelected={isLimited}
-                isDisabled={
-                  isBundle && !collectiblesMetadata?.isLimitedCollectibleBundlesPublishingEnabled
-                }
-                onSelect={() => setIsLimited(true)}
-              />
-            </div>
-          )}
-        </div>
-
-        {isRentablesEnabled && isRentableType && !isLimited && (
-          <div className='grid items-center gap-y-[16px] large:[grid-template-columns:5fr_7fr]'>
-            <div className='flex flex-col gap-xsmall'>
-              <div className='text-label-large'>{translate('Title.TimedOptions')}</div>
-              <div className='text-body-medium content-muted'>
-                {translate('Description.TimedOptions')}
-              </div>
-            </div>
-            <div>
-              <Toggle
-                label=''
-                size='Medium'
-                placement='Start'
-                isChecked={isRentableOptIn ?? false}
-                onCheckedChange={setIsRentableOptIn}
-                aria-label='rentable toggle'
-                isDisabled={isLimited}
-              />
-            </div>
-          </div>
-        )}
-
-        {isDurableType && (
-          <div className='grid items-center gap-y-[16px] large:[grid-template-columns:5fr_7fr]'>
-            <div className='flex flex-col gap-xsmall'>
-              {/* oxlint-disable-next-line rbx/no-hardcoded-translation-string -- TODO @mryumae: replace with translation */}
-              <div className='text-label-large'>Lorem ipsum</div>
-              {/* oxlint-disable-next-line rbx/no-hardcoded-translation-string -- TODO @mryumae: replace with translation */}
-              <div className='text-body-medium content-muted'>Lorem ipsum</div>
-            </div>
-            <div>
-              <RadioGroup
-                orientation='horizontal'
-                className='!flex-row gap-x-large'
-                size='Medium'
-                value={wearTime}
-                onValueChange={(value) => {
-                  if (isDurationOption(value)) {
-                    setWearTime(value);
-                  }
-                }}>
-                {DurationOptions.map((option) => (
-                  <Radio
-                    key={option}
-                    value={option}
-                    isDisabled={usedWearTimes.includes(option) || isLimited}
-                    label={translate(`Action.${mapDurationToString(option)}`)}
-                    aria-label={`wearTime-${option.toLowerCase()}`}
-                  />
-                ))}
-              </RadioGroup>
-            </div>
-          </div>
-        )}
-
-        {isLimited ? (
+        {!is2dAsset && (
           <>
-            <div className='grid gap-y-[16px] large:[grid-template-columns:5fr_7fr]'>
-              <div className='flex flex-col gap-xsmall'>
-                {/* oxlint-disable-next-line rbx/no-hardcoded-translation-string -- pre-existing; should use translate('Label.Quantity') */}
-                <div className='text-label-large'>Quantity</div>
-                <div className='text-body-medium content-muted'>
-                  {translate('Message.TotalStockAvailable')}
+            <div className='grid items-center gap-y-[16px] large:[grid-template-columns:5fr_7fr]'>
+              <div className='text-label-large'>{translate('Label.Availability')}</div>
+              {displayNonLimited ? (
+                <div className='text-body-large'>
+                  {isLimited ? translate('Label.Limited') : translate('Label.NonLimited')}
                 </div>
-              </div>
-              <div>
-                <TextInput
-                  id='quantity'
-                  label={translate('Label.QuantityAvailable')}
-                  isDisabled={!isLimited}
-                  value={isLimited ? (quantity?.toString() ?? '') : ''}
-                  hasError={quantityHasError}
-                  error={quantityErrorMessage}
-                  onChange={(event) => {
-                    const value = +event.target.value;
-                    if (value >= 0 && value <= 1000000) {
-                      setQuantity(value);
+              ) : (
+                <div className='flex gap-medium' role='radiogroup' aria-label='availability'>
+                  <OptionSelector
+                    layout='Vertical'
+                    size='Medium'
+                    type='Checkmark'
+                    label={translate('Label.NonLimited')}
+                    description={translate('Label.UnlimitedQuantity')}
+                    isSelected={!isLimited}
+                    onSelect={() => {
+                      setIsLimited(false);
+                      setQuantity(undefined);
+                      setLimit(undefined);
+                      setIsFree(false);
+                      setIsResellable(false);
+                    }}
+                  />
+                  <OptionSelector
+                    layout='Vertical'
+                    size='Medium'
+                    type='Checkmark'
+                    label={translate('Label.Limited')}
+                    description={translate('Label.FixedQuantity')}
+                    isSelected={isLimited}
+                    isDisabled={
+                      isBundle &&
+                      !collectiblesMetadata?.isLimitedCollectibleBundlesPublishingEnabled
                     }
-                  }}
-                />
-              </div>
+                    onSelect={() => setIsLimited(true)}
+                  />
+                </div>
+              )}
             </div>
 
-            <div className='grid items-center gap-y-[16px] large:[grid-template-columns:5fr_7fr]'>
-              <div className='text-label-large'>{translate('Label.LimitCopiesPerUser')}</div>
-              <div>
-                <TextInput
-                  id='limit'
-                  label={translate('Label.LimitOptional')}
-                  isDisabled={!isLimited}
-                  hasError={limitHasError}
-                  value={isLimited && (limit ?? 0) > 0 ? (limit?.toString() ?? '') : ''}
-                  error={limitHasError ? translate('Label.LimitHelperQuantity') : undefined}
-                  onChange={(event) => {
-                    const value = +event.target.value;
-                    if (value >= 0) {
-                      setLimit(value);
-                    }
-                  }}
-                />
-              </div>
-            </div>
-
-            <div className='grid items-center gap-y-[16px] large:[grid-template-columns:5fr_7fr]'>
-              <div className='flex flex-col gap-xsmall'>
-                <div className='text-label-large'>{translate('Label.FreeItem')}</div>
-                {isBundle && (
+            {isRentablesEnabled && isRentableType && !isLimited && (
+              <div className='grid items-center gap-y-[16px] large:[grid-template-columns:5fr_7fr]'>
+                <div className='flex flex-col gap-xsmall'>
+                  <div className='text-label-large'>{translate('Title.TimedOptions')}</div>
                   <div className='text-body-medium content-muted'>
-                    {translate('Message.BundleCannotBeFree')}
+                    {translate('Description.TimedOptions')}
                   </div>
-                )}
-              </div>
-              <div>
-                <RadioGroup
-                  orientation='horizontal'
-                  className='!flex-row gap-x-large'
-                  size='Medium'
-                  isDisabled={!isLimited || (isLimited && isBundle)}
-                  value={isFree ? 'yes' : 'no'}
-                  onValueChange={(value) => {
-                    setIsFree(value === 'yes');
-                    if (value === 'yes') {
-                      setPriceOffset(undefined);
-                      setOptionalPriceFloor(undefined);
-                    }
-                  }}>
-                  <Radio value='no' label={translate('Action.No')} aria-label='free-item-no' />
-                  <Radio value='yes' label={translate('Action.Yes')} aria-label='free-item-yes' />
-                </RadioGroup>
-              </div>
-            </div>
-
-            <div className='grid items-center gap-y-[16px] large:[grid-template-columns:5fr_7fr]'>
-              <div className='flex flex-col gap-xsmall'>
-                <div className='text-label-large'>{translate('Label.Resellable')}</div>
-                <div className='text-body-medium content-muted'>
-                  {translate('Message.ResaleEligibility')}
+                </div>
+                <div>
+                  <Toggle
+                    label=''
+                    size='Medium'
+                    placement='Start'
+                    isChecked={isRentableOptIn ?? false}
+                    onCheckedChange={setIsRentableOptIn}
+                    aria-label='rentable toggle'
+                    isDisabled={isLimited}
+                  />
                 </div>
               </div>
-              <div>
-                <RadioGroup
-                  orientation='horizontal'
-                  className='!flex-row gap-x-large'
-                  size='Medium'
-                  isDisabled={!isLimited || collectiblesMetadata?.isResellabilityEnabled === false}
-                  value={isResellable ? 'yes' : 'no'}
-                  onValueChange={(value) => setIsResellable(value === 'yes')}>
-                  <Radio value='no' label={translate('Action.No')} aria-label='resellable-no' />
-                  <Radio value='yes' label={translate('Action.Yes')} aria-label='resellable-yes' />
-                </RadioGroup>
-                {isFree && isResellable && (
-                  <div className='flex items-center content-system-warning text-body-medium margin-top-[5px]'>
-                    <Icon
-                      name='icon-filled-triangle-exclamation'
-                      size='Small'
-                      className='margin-right-[5px]'
-                    />
-                    {translate('Message.ResaleWarningLosesRestock')}
-                  </div>
-                )}
+            )}
+
+            {isDurableType && (
+              <div className='grid items-center gap-y-[16px] large:[grid-template-columns:5fr_7fr]'>
+                <div className='flex flex-col gap-xsmall'>
+                  {/* oxlint-disable-next-line rbx/no-hardcoded-translation-string -- TODO @mryumae: replace with translation */}
+                  <div className='text-label-large'>Lorem ipsum</div>
+                  {/* oxlint-disable-next-line rbx/no-hardcoded-translation-string -- TODO @mryumae: replace with translation */}
+                  <div className='text-body-medium content-muted'>Lorem ipsum</div>
+                </div>
+                <div>
+                  <RadioGroup
+                    orientation='horizontal'
+                    className='!flex-row gap-x-large'
+                    size='Medium'
+                    value={wearTime}
+                    onValueChange={(value) => {
+                      if (isDurationOption(value)) {
+                        setWearTime(value);
+                      }
+                    }}>
+                    {DurationOptions.map((option) => (
+                      <Radio
+                        key={option}
+                        value={option}
+                        isDisabled={usedWearTimes.includes(option) || isLimited}
+                        label={translate(`Action.${mapDurationToString(option)}`)}
+                        aria-label={`wearTime-${option.toLowerCase()}`}
+                      />
+                    ))}
+                  </RadioGroup>
+                </div>
               </div>
-            </div>
+            )}
+
+            {isLimited ? (
+              <>
+                <div className='grid gap-y-[16px] large:[grid-template-columns:5fr_7fr]'>
+                  <div className='flex flex-col gap-xsmall'>
+                    {/* oxlint-disable-next-line rbx/no-hardcoded-translation-string -- pre-existing; should use translate('Label.Quantity') */}
+                    <div className='text-label-large'>Quantity</div>
+                    <div className='text-body-medium content-muted'>
+                      {translate('Message.TotalStockAvailable')}
+                    </div>
+                  </div>
+                  <div>
+                    <TextInput
+                      id='quantity'
+                      label={translate('Label.QuantityAvailable')}
+                      isDisabled={!isLimited}
+                      value={isLimited ? (quantity?.toString() ?? '') : ''}
+                      hasError={quantityHasError}
+                      error={quantityErrorMessage}
+                      onChange={(event) => {
+                        const value = +event.target.value;
+                        if (value >= 0 && value <= 1000000) {
+                          setQuantity(value);
+                        }
+                      }}
+                    />
+                  </div>
+                </div>
+
+                <div className='grid items-center gap-y-[16px] large:[grid-template-columns:5fr_7fr]'>
+                  <div className='text-label-large'>{translate('Label.LimitCopiesPerUser')}</div>
+                  <div>
+                    <TextInput
+                      id='limit'
+                      label={translate('Label.LimitOptional')}
+                      isDisabled={!isLimited}
+                      hasError={limitHasError}
+                      value={isLimited && (limit ?? 0) > 0 ? (limit?.toString() ?? '') : ''}
+                      error={limitHasError ? translate('Label.LimitHelperQuantity') : undefined}
+                      onChange={(event) => {
+                        const value = +event.target.value;
+                        if (value >= 0) {
+                          setLimit(value);
+                        }
+                      }}
+                    />
+                  </div>
+                </div>
+
+                <div className='grid items-center gap-y-[16px] large:[grid-template-columns:5fr_7fr]'>
+                  <div className='flex flex-col gap-xsmall'>
+                    <div className='text-label-large'>{translate('Label.FreeItem')}</div>
+                    {isBundle && (
+                      <div className='text-body-medium content-muted'>
+                        {translate('Message.BundleCannotBeFree')}
+                      </div>
+                    )}
+                  </div>
+                  <div>
+                    <RadioGroup
+                      orientation='horizontal'
+                      className='!flex-row gap-x-large'
+                      size='Medium'
+                      isDisabled={!isLimited || (isLimited && isBundle)}
+                      value={isFree ? 'yes' : 'no'}
+                      onValueChange={(value) => {
+                        setIsFree(value === 'yes');
+                        if (value === 'yes') {
+                          setPriceOffset(undefined);
+                          setOptionalPriceFloor(undefined);
+                        }
+                      }}>
+                      <Radio value='no' label={translate('Action.No')} aria-label='free-item-no' />
+                      <Radio
+                        value='yes'
+                        label={translate('Action.Yes')}
+                        aria-label='free-item-yes'
+                      />
+                    </RadioGroup>
+                  </div>
+                </div>
+
+                <div className='grid items-center gap-y-[16px] large:[grid-template-columns:5fr_7fr]'>
+                  <div className='flex flex-col gap-xsmall'>
+                    <div className='text-label-large'>{translate('Label.Resellable')}</div>
+                    <div className='text-body-medium content-muted'>
+                      {translate('Message.ResaleEligibility')}
+                    </div>
+                  </div>
+                  <div>
+                    <RadioGroup
+                      orientation='horizontal'
+                      className='!flex-row gap-x-large'
+                      size='Medium'
+                      isDisabled={
+                        !isLimited ||
+                        collectiblesMetadata?.isResellabilityEnabled === false ||
+                        resaleDisallowedByAgreement
+                      }
+                      value={resaleDisallowedByAgreement ? 'no' : isResellable ? 'yes' : 'no'}
+                      onValueChange={(value) => setIsResellable(value === 'yes')}>
+                      <Radio value='no' label={translate('Action.No')} aria-label='resellable-no' />
+                      <Radio
+                        value='yes'
+                        label={translate('Action.Yes')}
+                        aria-label='resellable-yes'
+                      />
+                    </RadioGroup>
+                    {resaleDisallowedByAgreement && (
+                      <div className='flex items-center gap-xsmall radius-medium bg-shift-200 padding-[12px] margin-top-[5px]'>
+                        <Icon
+                          name='icon-filled-lock-closed'
+                          size='Small'
+                          className='content-muted shrink-0'
+                        />
+                        <span className='text-body-medium content-default'>
+                          {tPendingTranslation(
+                            'This agreement has not allowed resale of licensed items',
+                            "Message shown under the Resellable toggle when the selected license agreement's terms disallow reselling",
+                            translationKey(
+                              'Message.ResaleDisallowedByAgreement',
+                              TranslationNamespace.ConfigureItem,
+                            ),
+                          )}
+                        </span>
+                      </div>
+                    )}
+                    {!resaleDisallowedByAgreement && isFree && isResellable && (
+                      <div className='flex items-center content-system-warning text-body-medium margin-top-[5px]'>
+                        <Icon
+                          name='icon-filled-triangle-exclamation'
+                          size='Small'
+                          className='margin-right-[5px]'
+                        />
+                        {translate('Message.ResaleWarningLosesRestock')}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </>
+            ) : null}
           </>
-        ) : null}
+        )}
       </div>
     </div>
   );

@@ -2,7 +2,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/router';
 import type { HydratedListAgreementResponse } from '@rbx/client-content-licensing-api/v1';
-import { CreatorType } from '@rbx/client-content-licensing-api/v1';
+import { CreatorType, ResellingPermission } from '@rbx/client-content-licensing-api/v1';
 import type { RobloxApiDevelopModelsUniverseModel } from '@rbx/client-develop/v1';
 import type {
   RobloxItemConfigurationApiGetItemResponse,
@@ -15,6 +15,7 @@ import {
   RobloxItemConfigurationApiMarketplaceItemCannotBePublishedReasonEnum,
   RobloxItemConfigurationApiMarketplaceItemSaleStatusEnum,
   RobloxItemConfigurationApiMarketplaceItemCollectibleItemTypeEnum,
+  RobloxItemConfigurationApiModelsMarketplaceItemLicensingInfoStateEnum,
 } from '@rbx/client-itemconfiguration/v1';
 import { Divider } from '@rbx/foundation-ui';
 import developClient from '@modules/clients/develop';
@@ -32,7 +33,13 @@ import {
   DurationOptionsEnum,
   DurationOptions,
 } from '../helper/UnifiedFeeSystemConstants';
-import { getIsDurableType, getIsRentableType } from '../helper/UnifiedFeeSystemHelper';
+import {
+  getAgreementDisplayName,
+  getIsDurableType,
+  getIsRentableType,
+  isAgreementQuotaExceeded,
+} from '../helper/UnifiedFeeSystemHelper';
+import useAgreementById from '../hooks/useAgreementById';
 import { useRestockState } from '../hooks/useRestockState';
 import ItemAttributes from './ItemAttributes';
 import ItemAttributesPostPublish from './ItemAttributesPostPublish';
@@ -58,6 +65,15 @@ const SALE_LOCATION_TYPE_SHOP_AND_ALL_EXPERIENCES = 1;
 const SALE_LOCATION_EXPERIENCES_AND_DEV_API_ONLY = 2;
 const SALE_LOCATION_TYPE_SHOP_ONLY = 3;
 const SALE_LOCATION_TYPE_SHOP_AND_EXPERIENCES_BY_ID = 4;
+
+// States where licensingInfo.agreementId is populated. A lapsed agreement (Expired/Terminated)
+// still needs to hydrate so its resale terms keep applying to the published item.
+const LICENSING_STATES_WITH_AGREEMENT: ReadonlySet<RobloxItemConfigurationApiModelsMarketplaceItemLicensingInfoStateEnum> =
+  new Set([
+    RobloxItemConfigurationApiModelsMarketplaceItemLicensingInfoStateEnum.NUMBER_2, // Licensed
+    RobloxItemConfigurationApiModelsMarketplaceItemLicensingInfoStateEnum.NUMBER_3, // Expired
+    RobloxItemConfigurationApiModelsMarketplaceItemLicensingInfoStateEnum.NUMBER_4, // Terminated
+  ]);
 
 function getUsedWearTimes() {
   // TODO @mryumae: durables - The used options will be retrieved from itemDetails's new RelatedItems field
@@ -117,12 +133,69 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
   const [scheduledStartDate, setScheduledStartDate] = useState<Date | null>(null);
   const [scheduledEndDate, setScheduledEndDate] = useState<Date | null>(null);
   const [isOptOutRegionalPricing, setIsOptOutRegionalPricing] = useState(false);
-  // Selected IP licensing agreement (UCP-1808). Held here so the revenue-split preview
-  // (UCP-1809, via selectedAgreement.licenseId) and publish (UCP-1799, via
-  // selectedAgreement.id) can consume it; this ticket only populates and displays it.
+  // Selected IP licensing agreement. Also feeds the revenue-split preview and publish request.
   const [selectedAgreement, setSelectedAgreement] = useState<
     HydratedListAgreementResponse | undefined
   >(undefined);
+
+  // An already-licensed item carries its agreement id on collectibleDetails.licensingInfo.
+  // Hydrate selectedAgreement from it so the picker pre-selects/locks and the resale gating
+  // below applies on edits too, not just at publish time.
+  const isAvatarItemLicensingEnabled = collectiblesMetadata?.isAvatarItemLicensingEnabled ?? false;
+  const licensingInfo = itemDetails?.item?.collectibleDetails?.licensingInfo;
+  const hasLinkedAgreementFromReadPath =
+    isAvatarItemLicensingEnabled &&
+    licensingInfo?.state != null &&
+    LICENSING_STATES_WITH_AGREEMENT.has(licensingInfo.state);
+  const { agreement: agreementFromReadPathQuery } = useAgreementById({
+    creatorType: isGroup ? CreatorType.Group : CreatorType.User,
+    creatorId: creatorTargetId != null ? creatorTargetId.toString() : '',
+    agreementId: licensingInfo?.agreementId,
+    enabled: hasLinkedAgreementFromReadPath,
+  });
+  // The query shares its cache key with the picker's own agreement list, so it can still
+  // resolve stale cached data even when disabled above — only trust it when the read path is
+  // actually active.
+  const hydratedAgreementFromReadPath = hasLinkedAgreementFromReadPath
+    ? agreementFromReadPathQuery
+    : undefined;
+
+  useEffect(() => {
+    if (hydratedAgreementFromReadPath) {
+      setSelectedAgreement(hydratedAgreementFromReadPath);
+    }
+  }, [hydratedAgreementFromReadPath]);
+
+  // No confirmed resale terms yet — still loading, the lookup failed, or the agreement wasn't
+  // found. Used to fail the UI closed below; must never force a save value on its own.
+  const isReadPathAgreementUnresolved =
+    hasLinkedAgreementFromReadPath && !hydratedAgreementFromReadPath;
+  // The agreement's resale terms override the creator's own choice once resolved. Read
+  // hydratedAgreementFromReadPath directly (falling back to selectedAgreement) instead of only
+  // selectedAgreement, which is one render behind via the effect above — using it alone would
+  // let a Save click slip through in that gap with a stale, unenforced value. Any value other
+  // than the agreement's explicit Allowed counts as restrictive. selectedAgreement can only be
+  // set while the picker is rendered (i.e. the flag is on), so ignore it once the flag is off
+  // rather than enforce terms from a pick made before it was turned off.
+  const relevantAgreement = isAvatarItemLicensingEnabled
+    ? (hydratedAgreementFromReadPath ?? selectedAgreement)
+    : undefined;
+  const isResaleKnownDisallowedByAgreement =
+    relevantAgreement != null &&
+    relevantAgreement.license?.licenseTerms?.reselling !== ResellingPermission.Allowed;
+  // Locks the UI while unresolved too, unlike the save value above.
+  const resaleDisallowedByAgreement =
+    isReadPathAgreementUnresolved || isResaleKnownDisallowedByAgreement;
+  // Derived rather than mirrored into isResellable state, so a later effect re-applying the
+  // raw value can't clobber it. Only gates new opt-ins — an item that's already resellable
+  // keeps that value, since this can't retroactively revoke resale on a published item.
+  const effectiveIsResellable =
+    isResaleKnownDisallowedByAgreement && !originalIsResellable ? false : isResellable;
+
+  // Block publishing a new collectible once the agreement has hit its registered-item limit.
+  const licenseAgreementQuotaExceeded = isAgreementQuotaExceeded(
+    relevantAgreement?.revenueTargetCounts,
+  );
 
   // Restocking state (consolidated in custom hook)
   const [restockState, restockActions] = useRestockState({
@@ -447,10 +520,11 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
       <div>
         <Divider className='margin-y-[40px]' />
 
-        {!is2dAsset && (
+        {(!is2dAsset || licensePickerBaseProps) && (
           <>
             {displayItemAttributes ? (
               <ItemAttributes
+                is2dAsset={is2dAsset}
                 licensePickerProps={
                   licensePickerBaseProps
                     ? { ...licensePickerBaseProps, disabled: isItemCollectible }
@@ -469,6 +543,7 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
                 setOptionalPriceFloor={setOptionalPriceFloor}
                 isResellable={isResellable}
                 setIsResellable={setIsResellable}
+                resaleDisallowedByAgreement={resaleDisallowedByAgreement}
                 collectiblesMetadata={collectiblesMetadata}
                 wearTime={wearTime}
                 setWearTime={setWearTime}
@@ -481,6 +556,7 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
               />
             ) : (
               <ItemAttributesPostPublish
+                is2dAsset={is2dAsset}
                 licensePickerProps={
                   licensePickerBaseProps ? { ...licensePickerBaseProps, disabled: true } : null
                 }
@@ -494,6 +570,7 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
                 isFree={isFree}
                 isResellable={isResellable}
                 setIsResellable={setIsResellable}
+                resaleDisallowedByAgreement={resaleDisallowedByAgreement}
                 originalIsResellable={originalIsResellable}
                 collectiblesMetadata={collectiblesMetadata}
                 wearTime={wearTime}
@@ -557,10 +634,8 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
             priceOffset={priceOffset ?? 0}
             minimumPrice={optionalPriceFloor ?? 1}
             isFree={isFree}
-            isAvatarItemLicensingEnabled={
-              collectiblesMetadata?.isAvatarItemLicensingEnabled ?? false
-            }
-            licenseId={selectedAgreement?.licenseId ?? undefined}
+            isAvatarItemLicensingEnabled={isAvatarItemLicensingEnabled}
+            licenseId={relevantAgreement?.licenseId ?? undefined}
           />
         </div>
         <Divider className='margin-y-[40px]' />
@@ -576,7 +651,7 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
             targetId={targetId}
             quantity={quantity}
             limit={limit}
-            isResellable={isResellable}
+            isResellable={effectiveIsResellable}
             priceOffset={priceOffset}
             optionalPriceFloor={optionalPriceFloor}
             isFree={isFree}
@@ -591,7 +666,9 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
             isRentableOptIn={isRentableOptIn}
             priceFloor={priceFloor}
             itemDetails={itemDetails}
-            agreementId={selectedAgreement?.id ?? undefined}
+            agreementId={relevantAgreement?.id ?? undefined}
+            licenseAgreementName={getAgreementDisplayName(relevantAgreement)}
+            licenseAgreementQuotaExceeded={licenseAgreementQuotaExceeded}
           />
         ) : (
           <SavePanel
@@ -603,7 +680,7 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
             collectibleItemId={collectibleItemId}
             isOnSale={isOnSale}
             limit={limit}
-            isResellable={isResellable}
+            isResellable={effectiveIsResellable}
             originalIsResellable={originalIsResellable}
             optionalPriceFloor={optionalPriceFloor}
             priceOffset={priceOffset}
@@ -611,6 +688,7 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
             saleLocation={saleLocation}
             selectedPlaces={selectedPlaces}
             isSaveDisabled={isSaveDisabled}
+            licenseAgreementUnresolved={isReadPathAgreementUnresolved}
             collectiblesMetadata={collectiblesMetadata}
             scheduledStartDate={scheduledStartDate}
             scheduledEndDate={scheduledEndDate}
@@ -654,6 +732,7 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
     limit,
     isFree,
     isResellable,
+    effectiveIsResellable,
     collectiblesMetadata,
     wearTime,
     usedWearTimes,
@@ -693,6 +772,11 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
     maxRestockQuantityPerOp,
     selectedAgreement,
     setSelectedAgreement,
+    relevantAgreement,
+    isAvatarItemLicensingEnabled,
+    resaleDisallowedByAgreement,
+    licenseAgreementQuotaExceeded,
+    isReadPathAgreementUnresolved,
   ]);
 
   return (

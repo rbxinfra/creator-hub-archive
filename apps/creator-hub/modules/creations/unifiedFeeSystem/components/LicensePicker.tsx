@@ -6,14 +6,25 @@ import type {
 } from '@rbx/client-content-licensing-api/v1';
 import { AgreementStatus } from '@rbx/client-content-licensing-api/v1';
 import { getProductionCreatorHubUrl } from '@rbx/env-utils';
-import { Badge, Dropdown, Link, Menu, MenuItem } from '@rbx/foundation-ui';
+import { Badge, Dropdown, Link, Menu, MenuItem, MenuLabel } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import { ReturnPolicy, Thumbnail2d, ThumbnailTypes, AssetThumbnailSize } from '@rbx/thumbnails';
+import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
+import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { formatRoyaltyRate } from '@modules/licenses/utils/format';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import {
+  getAgreementDisplayName,
+  isAgreementQuotaExceeded,
+} from '../helper/UnifiedFeeSystemHelper';
 import useSelectableLicenseAgreements from '../hooks/useSelectableLicenseAgreements';
 
 // Creator Hub IP-licensing docs (https://create.roblox.com/docs/ip-licensing).
 const LICENSE_LEARN_MORE_PATH = '/docs/ip-licensing';
+
+// Sentinel MenuItem value for the "no agreement selected" option (Radix Select item values
+// can't be an empty string). Selecting it is equivalent to clearing the picker.
+const NO_AGREEMENT_VALUE = '__no_agreement__';
 
 interface StatusPresentation {
   labelKey: string;
@@ -49,7 +60,13 @@ const LicensePicker: FunctionComponent<LicensePickerProps> = ({
   onSelect,
   disabled = false,
 }) => {
-  const { translate } = useTranslation();
+  const intl = useTranslation();
+  const { translate } = intl;
+  // Message.LicenseAgreementRegisteredCount isn't registered under this component's namespace
+  // (CreatorDashboard.ConfigureItem) yet — see the translation manifest in the PR description.
+  // tPendingTranslation shows an English fallback locally/in sitetest until Translations Hub
+  // registration lands; plain translate() renders blank for it.
+  const { tPendingTranslation } = useTranslationWrapper(intl);
 
   const { agreements, isPending } = useSelectableLicenseAgreements({
     creatorType,
@@ -59,14 +76,14 @@ const LicensePicker: FunctionComponent<LicensePickerProps> = ({
   });
 
   const isEmpty = !isPending && agreements.length === 0;
-  // Keep the field visible (per design, licensing is surfaced to all creators) but inert
-  // when there is nothing selectable or the item is already published.
-  const isDisabled = disabled || isEmpty || isPending;
+  // Per the "If no IP agreements" mock, the field stays open/clickable even when there's
+  // nothing to select — opening it shows the empty-state message inside the Menu instead of
+  // disabling the whole control. Only a locked (published) or still-loading field is disabled.
+  const isDisabled = disabled || isPending;
 
   // Display the brand / IP-listing name (e.g. "Nike"), per the Marketplace Licensing mock.
   const getAgreementName = useCallback(
-    (agreement: HydratedListAgreementResponse): string =>
-      agreement.listing?.name ?? agreement.license?.listingName ?? '',
+    (agreement: HydratedListAgreementResponse): string => getAgreementDisplayName(agreement) ?? '',
     [],
   );
 
@@ -93,20 +110,61 @@ const LicensePicker: FunctionComponent<LicensePickerProps> = ({
 
   const handleValueChange = useCallback(
     (value: string) => {
+      if (value === NO_AGREEMENT_VALUE) {
+        onSelect(undefined);
+        return;
+      }
       onSelect(optionAgreements.find((agreement) => agreement.id === value));
     },
     [optionAgreements, onSelect],
   );
 
+  // isEmpty is surfaced inside the opened Menu itself (mock), not as a hint under a
+  // disabled field, so it's intentionally excluded here.
   const helperText = useMemo(() => {
     if (disabled) {
       return translate('Message.LicenseFieldLockedAfterPublish');
     }
-    if (isEmpty) {
-      return translate('Message.NoEligibleLicenseAgreements');
-    }
     return undefined;
-  }, [disabled, isEmpty, translate]);
+  }, [disabled, translate]);
+
+  // Registered-collectible count for the selected agreement. The container disables Publish
+  // client-side using this same predicate (see licenseAgreementQuotaExceeded).
+  const revenueTargetCounts = selectedAgreement?.revenueTargetCounts;
+  const isQuotaExceeded = isAgreementQuotaExceeded(revenueTargetCounts);
+  // A locked (already-published) field can't register a new collectible under this agreement
+  // regardless of quota, so the quota error/styling only applies while the field is editable.
+  const showQuotaExceededError = !disabled && isQuotaExceeded;
+
+  const registeredCountText = useMemo(() => {
+    if (
+      revenueTargetCounts?.revenueTargetsCount == null ||
+      revenueTargetCounts.maxRevenueTargets == null
+    ) {
+      return undefined;
+    }
+    return tPendingTranslation(
+      '{count} of {max} items published under this license agreement',
+      'Caption under the license picker showing how many collectibles are already published under the selected license agreement',
+      translationKey('Message.LicenseAgreementRegisteredCount', TranslationNamespace.ConfigureItem),
+      {
+        count: revenueTargetCounts.revenueTargetsCount.toString(),
+        max: revenueTargetCounts.maxRevenueTargets.toString(),
+      },
+    );
+  }, [revenueTargetCounts, tPendingTranslation]);
+
+  const quotaExceededText = useMemo(() => {
+    if (!isQuotaExceeded) {
+      return undefined;
+    }
+    return tPendingTranslation(
+      "You've reached the limit of {max} items for this license agreement",
+      'Error shown under the license picker when the selected agreement has no room left to register another collectible; Publish is disabled while this is true',
+      translationKey('Message.LicenseAgreementQuotaExceeded', TranslationNamespace.ConfigureItem),
+      { max: revenueTargetCounts?.maxRevenueTargets?.toString() ?? '' },
+    );
+  }, [isQuotaExceeded, revenueTargetCounts?.maxRevenueTargets, tPendingTranslation]);
 
   return (
     <div className='grid items-center gap-y-[16px] large:[grid-template-columns:5fr_7fr]'>
@@ -121,7 +179,7 @@ const LicensePicker: FunctionComponent<LicensePickerProps> = ({
           </Link>
         </div>
       </div>
-      <div>
+      <div className='flex flex-col gap-xsmall'>
         <Dropdown
           size='Large'
           ariaLabel={translate('Label.LicenseAgreements')}
@@ -129,8 +187,22 @@ const LicensePicker: FunctionComponent<LicensePickerProps> = ({
           value={selectedAgreement?.id ?? ''}
           onValueChange={handleValueChange}
           isDisabled={isDisabled}
-          hint={helperText}>
+          hasError={showQuotaExceededError}
+          hint={showQuotaExceededError ? quotaExceededText : helperText}>
           <Menu>
+            {isEmpty ? (
+              <MenuLabel title={translate('Message.NoEligibleLicenseAgreements')} disabled />
+            ) : (
+              <MenuItem
+                value={NO_AGREEMENT_VALUE}
+                title={translate('Placeholder.SelectLicenseAgreement')}
+                // Radix auto-focuses this (the first) item when the Select opens with nothing
+                // selected, which otherwise draws Foundation's focus-visible ring around it —
+                // its outline-offset makes the row visually larger than its unfocused siblings.
+                // MenuItem hardcodes `style`, so a class (forced via `!`) is used instead.
+                className='focus-visible:!outline-none'
+              />
+            )}
             {optionAgreements.map((agreement) => {
               const statusPresentation =
                 agreement.status != null ? STATUS_PRESENTATION[agreement.status] : undefined;
@@ -175,6 +247,9 @@ const LicensePicker: FunctionComponent<LicensePickerProps> = ({
             })}
           </Menu>
         </Dropdown>
+        {registeredCountText && !showQuotaExceededError && (
+          <div className='text-body-medium content-muted'>{registeredCountText}</div>
+        )}
       </div>
     </div>
   );

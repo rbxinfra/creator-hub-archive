@@ -16,6 +16,7 @@ import {
   DialogTitle,
   Divider,
   Icon,
+  IconButton,
   Link,
 } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
@@ -119,6 +120,12 @@ interface PublishPanelProps {
   priceFloor: number;
   itemDetails?: RobloxItemConfigurationApiGetItemResponse;
   agreementId?: string;
+  /** Display name of the selected license agreement's brand/IP, for the confirm-publish
+   * dialog (UCP-1793/UCP-1794) — shown alongside the other choices the creator is locking in. */
+  licenseAgreementName?: string;
+  /** The selected agreement has already registered its maximum number of collectibles
+   * (UCP-1961) — blocks publishing a new one under it. */
+  licenseAgreementQuotaExceeded?: boolean;
 }
 
 function PublishPanel(props: PublishPanelProps) {
@@ -148,6 +155,8 @@ function PublishPanel(props: PublishPanelProps) {
     priceFloor,
     itemDetails,
     agreementId,
+    licenseAgreementName,
+    licenseAgreementQuotaExceeded = false,
   } = props;
   const [publishingFees, setPublishingFees] = useState<number | undefined>();
   const [showPrepublishDialog, setShowPrepublishDialog] = useState(false);
@@ -157,6 +166,13 @@ function PublishPanel(props: PublishPanelProps) {
   const [showPublishErrorDialog, setShowPublishErrorDialog] = useState(false);
   const [showPublishFeeInfoDialog, setShowPublishFeeInfoDialog] = useState(false);
   const [showPublishAdvanceInfoDialog, setShowPublishAdvanceInfoDialog] = useState(false);
+  const handleOpenPublishFeeInfoDialog = useCallback(() => {
+    if (isFree) {
+      setShowPublishFeeInfoDialog(true);
+    } else {
+      setShowPublishAdvanceInfoDialog(true);
+    }
+  }, [isFree]);
   const [isPublishAllowedForItemType, setIsPublishAllowedForItemType] = useState(true);
   const [isMetadataAllowed, setIsMetadataAllowed] = useState(true);
   const { user } = useAuthentication();
@@ -186,7 +202,11 @@ function PublishPanel(props: PublishPanelProps) {
   );
 
   const isPublishAllowed =
-    !(isLimited && !quantity) && !!description && isPublishAllowedForItemType && isMetadataAllowed;
+    !(isLimited && !quantity) &&
+    !!description &&
+    isPublishAllowedForItemType &&
+    isMetadataAllowed &&
+    !licenseAgreementQuotaExceeded;
 
   const itemAssetType = itemDetails?.item?.marketplaceItemDetails?.assetDetails?.assetType;
   const itemBundleType = itemDetails?.item?.marketplaceItemDetails?.bundleDetails?.bundleType;
@@ -506,17 +526,17 @@ function PublishPanel(props: PublishPanelProps) {
               <span className='text-heading-medium margin-left-[8px]'>
                 {formatPublishingFees(publishingFees)}
               </span>
-              <button
-                type='button'
-                aria-label={translate(
+              <IconButton
+                as='button'
+                icon='icon-regular-circle-i'
+                size='Small'
+                variant='Utility'
+                className='margin-left-[8px]'
+                ariaLabel={translate(
                   isFree ? 'Label.PublishFeeInfoDialogTitle' : 'Label.PublishingAdvance',
                 )}
-                onClick={() =>
-                  isFree ? setShowPublishFeeInfoDialog(true) : setShowPublishAdvanceInfoDialog(true)
-                }
-                className='bg-none [border:none] padding-[0] margin-left-[8px] cursor-pointer flex items-center'>
-                <Icon name='icon-regular-circle-i' size='Medium' />
-              </button>
+                onClick={handleOpenPublishFeeInfoDialog}
+              />
             </div>
             <div className='text-body-medium content-muted margin-top-[8px]'>
               {translateHTML(
@@ -565,6 +585,8 @@ function PublishPanel(props: PublishPanelProps) {
               {translate('Label.PrepublishDialogDescription')}
             </span>
             <div className='margin-top-[24px]'>
+              {licenseAgreementName &&
+                renderDetailRow(translate('Label.LicenseAgreements'), licenseAgreementName)}
               {renderDetailRow(
                 translate('Label.ItemType'),
                 translate(isLimited ? 'Label.Limited' : 'Label.NonLimited'),
