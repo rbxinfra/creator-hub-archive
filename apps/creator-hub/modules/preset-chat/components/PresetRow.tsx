@@ -85,6 +85,7 @@ const PresetRow: FunctionComponent<PresetRowProps> = ({
         <TextInput
           variant='Contrast'
           size='XSmall'
+          inputContainerClassName={hasInvalidInput ? 'stroke-standard' : undefined}
           placeholder={tPendingTranslation(
             'Placeholder',
             'Placeholder text for the preset text input',

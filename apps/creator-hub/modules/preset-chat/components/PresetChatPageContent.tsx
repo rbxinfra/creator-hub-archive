@@ -79,7 +79,7 @@ const PresetChatPageContent: FunctionComponent = () => {
       state: category.state,
       presets: category.presets
         .map((preset) => ({
-          content: preset.text.replaceAll(/[^a-zA-Z\s'-]/g, '').trim(),
+          content: preset.text.trim(),
           state: preset.state,
         }))
         .filter((preset) => preset.content.length > 0),

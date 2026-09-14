@@ -2,7 +2,9 @@ export const MaxCustomCategories = 3;
 
 export const DefaultPresetsPerCategory = 5;
 
-export const MaxCategoryNameLength = 24;
+export const MinCategoryNameLength = 2;
+
+export const MaxCategoryNameLength = 25;
 
 export const MinPresetLength = 2;
 
