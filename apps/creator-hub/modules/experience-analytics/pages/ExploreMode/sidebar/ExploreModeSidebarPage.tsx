@@ -1,41 +1,23 @@
 import type { FC } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ChartStyleMode } from '@rbx/analytics-ui';
-import type {
-  RAQIV2DateRangeType,
-  TRAQIV2APIMetric,
-  TRAQIV2Dimension,
-} from '@rbx/creator-hub-analytics-config';
+import type { RAQIV2DateRangeType, TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
 import {
   RAQIV2Dimension,
   RAQIV2MetricToSupportedGranularities,
-  RAQIV2UIMetric,
   RAQIV2UIPseudoDimension,
 } from '@rbx/creator-hub-analytics-config';
 import { useFlag } from '@rbx/flags';
 import { IconButton, Tooltip, TooltipTrigger } from '@rbx/foundation-ui';
 import { withTranslation, useTranslation } from '@rbx/intl';
-import {
-  Button as MuiButton,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  FileCopyOutlinedIcon,
-  makeStyles,
-  useMediaQuery,
-} from '@rbx/ui';
+import { makeStyles, useMediaQuery } from '@rbx/ui';
 import { isCustomDashboardsEnabled as isCustomDashboardsEnabledFlag } from '@generated/flags/creatorAnalytics';
 import type { FormattedText } from '@modules/analytics-translations/types';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import wellKnownAnalyticsTranslationNamespaces from '@modules/analytics-translations/wellKnownAnalyticsTranslationNamespaces';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
-import type GenericCsvExporter from '@modules/charts-generic/charts/exporters/GenericCsvExporter';
 import { ChartType } from '@modules/charts-generic/charts/types/ChartTypes';
-import CodeEditor from '@modules/charts-generic/components/CodeEditors/CodeEditor';
-import CodeEditorSupportedLanguages from '@modules/charts-generic/components/CodeEditors/CodeEditorSupportedLanguages';
 import { useAnalyticsCurrentDateRangeBundle } from '@modules/charts-generic/context/AnalyticsQueryDateRangeBundleContext';
-import { alignToUTCMidnight } from '@modules/charts-generic/utils/datePickerUtilities';
 import logAnalyticsError from '@modules/charts-generic/utils/logAnalyticsError';
 import type { ChartResource as RAQIV2ChartResource } from '@modules/clients/analytics/analyticsRAQIShared';
 import { AnnotationType } from '@modules/clients/analytics/annotations/annotations';
@@ -64,7 +46,6 @@ import {
 import {
   ChartConfiguratorChartTypeOrder,
   deriveChartTypeAvailability,
-  deriveControlledChartConfiguratorMetrics,
   isChartTypeCompatibleWithGranularity,
   resolveGranularitySelection,
 } from '@modules/experience-analytics-shared/chartConfigurator/controlledChartConfiguratorState';
@@ -76,7 +57,6 @@ import { getMetricForL7Smoothing } from '@modules/experience-analytics-shared/ch
 import { useActiveMetricForQuery } from '@modules/experience-analytics-shared/chartConfigurator/useActiveMetricForQuery';
 import ChartConfigurator from '@modules/experience-analytics-shared/components/chartConfigurator/ChartConfigurator';
 import type { SourceFilterDimensionsByMetric } from '@modules/experience-analytics-shared/components/chartConfigurator/ChartConfiguratorEquationBuilder';
-import type { OverlayOption } from '@modules/experience-analytics-shared/components/chartConfigurator/ChartConfiguratorOverlaysControl';
 import ChartConfiguratorSidebar from '@modules/experience-analytics-shared/components/chartConfigurator/ChartConfiguratorSidebar';
 import {
   assertUnhandledSidebarAction,
@@ -119,18 +99,15 @@ import { uiGranularityToQueryGranularity } from '@modules/experience-analytics-s
 import { UniversePerformanceRaqiClientProvider } from '@modules/experience-analytics-shared/context/UniversePerformanceRaqiClientProvider';
 import useQueryBasedMetricVariant from '@modules/experience-analytics-shared/context/useQueryBasedMetricVariant';
 import useCreateAlertAction from '@modules/experience-analytics-shared/createAlert/useCreateAlertAction';
-import { useExperienceAnalyticsExploreModeContext } from '@modules/experience-analytics-shared/exploreMode/ExperienceAnalyticsExploreModeContextProvider';
 import { ExploreModeAlertSelectionProvider } from '@modules/experience-analytics-shared/exploreMode/ExploreModeAlertSelectionContext';
 import {
   getL7SmoothingDisabledReason,
   isL7SmoothingDisabled,
 } from '@modules/experience-analytics-shared/exploreMode/l7SmoothingEligibility';
 import useCurrentChartContext from '@modules/experience-analytics-shared/exploreMode/useCurrentChartContext';
-import useAvailableBenchmarkTypes from '@modules/experience-analytics-shared/hooks/useAvailableBenchmarkTypes';
 import { useUniverseResource } from '@modules/experience-analytics-shared/hooks/useChartResourceProvider';
 import useOnSelectChartRegion from '@modules/experience-analytics-shared/hooks/useOnSelectChartRegion';
 import useRAQIV2TranslationDependencies from '@modules/experience-analytics-shared/hooks/useRAQIV2TranslationDependencies';
-import useStableArray from '@modules/experience-analytics-shared/hooks/useStableArray';
 import ExperienceAnalyticsFilterChipsWithPlaceLock from '@modules/experience-analytics-shared/layout/ExperienceAnalyticsFilterChipsWithPlaceLock';
 import { getFilterValueForDimension } from '@modules/experience-analytics-shared/layout/ExperienceAnalyticsPageControlBar/filterUtils';
 import { logGranularityChange } from '@modules/experience-analytics-shared/logging/experienceAnalyticsUnifiedLogger';
@@ -138,15 +115,9 @@ import {
   getMetricCacheKeyFromMetricLike,
   getUIMetricFromAtomicMetricLike,
   isComputedMetric,
-  isCustomEventsAtomicMetricLike,
   type ComputedMetric,
   type MetricLike,
 } from '@modules/experience-analytics-shared/types/ComputedMetric';
-import {
-  ChartOverlay,
-  type ChartOverlays,
-  type OverlayType,
-} from '@modules/experience-analytics-shared/types/RAQIV2ChartSpec';
 import type {
   AnalyticsPageConfigAnnotationOptions,
   CreatorAnalyticsPageSurfaceConfig,
@@ -158,10 +129,7 @@ import { calculateDatesFromRangeType } from '@modules/experience-analytics-share
 import extractPseudoDimensionsFromFilters, {
   hasPseudoDimensionValues,
 } from '@modules/experience-analytics-shared/utils/extractPseudoDimensionsFromFilters';
-import { getAPIMetricFromUIMetric } from '@modules/experience-analytics-shared/utils/getAPIMetricFromUIMetric';
-import getOverlayAvailability, {
-  type OverlayAvailability,
-} from '@modules/experience-analytics-shared/utils/getOverlayAvailability';
+import getApiMetricsForMetricLike from '@modules/experience-analytics-shared/utils/getApiMetricsForMetricLike';
 import { getQuotaConfigForMetric } from '@modules/experience-analytics-shared/utils/getQuotaConfigForMetric';
 import isMetricFanoutDimension from '@modules/experience-analytics-shared/utils/isMetricFanoutDimension';
 import {
@@ -177,7 +145,6 @@ import {
 import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLoggerProvider';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { creatorHub } from '@modules/miscellaneous/urls';
-import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import AddToDashboardPickerCta from '../../../custom-dashboards/components/AddToDashboardPickerCta';
 import {
   buildChartTileFromEditor,
@@ -185,16 +152,20 @@ import {
 } from '../../../custom-dashboards/pages/chartEditor/chartTileDraft';
 import type { ChartTileConfig } from '../../../custom-dashboards/types';
 import { createTileId } from '../../../custom-dashboards/utils/createTileId';
+import type { ExploreModeLaunchIntent } from '../useExploreModeLaunchIntent';
 import ExplorePageFilterButton from './components/ExploreFilterButton';
 import ExploreModeAnnotationsControl from './components/ExploreModeAnnotationsControl';
 import ExploreModeChartEmptyState from './components/ExploreModeChartEmptyState';
 import ExploreModeCTAs, { type ExploreModeCtaAction } from './components/ExploreModeCTAs';
 import ExploreModeMobileWrapper from './components/ExploreModeMobileWrapper';
+import ExploreModeSourceQueryDialog from './ExploreModeSourceQueryDialog';
 import useCollapsedPrimaryRail from './useCollapsedPrimaryRail';
 import useCollapseNux from './useCollapseNux';
 import useExploreControlledChartConfiguratorCoreUrlSync from './useExploreControlledChartConfiguratorCoreUrlSync';
+import useExploreModeExport from './useExploreModeExport';
 import useExploreModeHasCustomEventsProbe from './useExploreModeHasCustomEventsProbe';
 import useExploreModeLastSourcePersistence from './useExploreModeLastSourcePersistence';
+import useExploreModeOverlayState from './useExploreModeOverlayState';
 import { copyShareLinkToClipboard } from './utils/copyShareLink';
 import { getDefaultEventTypeForMetric } from './utils/getDefaultEventTypeForMetric';
 
@@ -572,33 +543,6 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
     translationKey('Label.ExploreMode.Smoothing.ChartTitleFormat', TranslationNamespace.Analytics),
   );
 
-  // Holds a getter rather than the exporter itself so that the (table)
-  // exporter is only allocated when the user actually triggers a download.
-  // The chart path doesn't have the same allocation concern (it computes the
-  // exporter as part of normal chart rendering anyway), so we just wrap the
-  // already-built instance in a `() => chartExporter` closure to keep a
-  // single uniform shape.
-  const exporterGetterRef = useRef<(() => GenericCsvExporter) | null>(null);
-  const [hasExportData, setHasExportData] = useState(false);
-  const onChartDataUpdated = useCallback(
-    ({ exporter: chartExporter }: { exporter: GenericCsvExporter }) => {
-      exporterGetterRef.current = chartExporter.hasEmptyData ? null : () => chartExporter;
-      setHasExportData(!chartExporter.hasEmptyData);
-    },
-    [],
-  );
-  // When the user clears the displayed metric there is no chart to publish an
-  // exporter, so we drop the cached getter and the export-availability flag.
-  // This is an effect (not derived state) because the exporter getter lives in
-  // a ref that only the chart's `onChartDataUpdated` callback can repopulate;
-  // there is no render-time value to derive `hasExportData` from.
-  useEffect(() => {
-    if (!displayMetric) {
-      exporterGetterRef.current = null;
-      // oxlint-disable-next-line react/react-compiler -- the export flag mirrors the ref-backed exporter, which only the chart callback can repopulate, so it can't be derived during render
-      setHasExportData(false);
-    }
-  }, [displayMetric]);
   const closeHref = useMemo(() => {
     if (priorUri) {
       return priorUri;
@@ -625,39 +569,14 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
   // swallowed + logged any failure.
   const handleShare = useCallback(() => copyShareLinkToClipboard(), []);
 
-  const canExport = Boolean(displayMetric && hasExportData);
-  const handleExport = useCallback(() => {
-    const getExporter = exporterGetterRef.current;
-    if (!getExporter) {
-      return;
-    }
-    const exp = getExporter();
-    if (exp.hasEmptyData) {
-      return;
-    }
-    exp.download({});
-  }, []);
-
   const [sourceDialogOpen, setSourceDialogOpen] = useState(false);
-  const [isCopied, setIsCopied] = useState(false);
-  const copiedResetTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const handleOpenSourceDialog = useCallback(() => {
     setSourceDialogOpen(true);
   }, []);
   const handleCloseSourceDialog = useCallback(() => {
     setSourceDialogOpen(false);
-    setIsCopied(false);
   }, []);
-
-  useEffect(
-    () => () => {
-      if (copiedResetTimeoutRef.current) {
-        clearTimeout(copiedResetTimeoutRef.current);
-      }
-    },
-    [],
-  );
 
   const dateRangeBundle = useAnalyticsCurrentDateRangeBundle();
   const chartContextFromProvider = useCurrentChartContext({
@@ -673,13 +592,6 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
   const requestedGranularity = controlledConfigurator.isGranularityExplicit
     ? controlledGranularity
     : chartContextFromProvider.granularity;
-  const requestedChartContext = useMemo(
-    () => ({
-      ...chartContextFromProvider,
-      granularity: requestedGranularity,
-    }),
-    [chartContextFromProvider, requestedGranularity],
-  );
   const granularitySelection = useMemo(
     () =>
       resolveGranularitySelection({
@@ -704,20 +616,6 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
     }),
     [chartContextFromProvider, granularitySelection.effectiveGranularity],
   );
-  // The granularity dropdown always shows the coerced (effective) granularity so
-  // the control matches the rendered chart. Selecting a metric commits that
-  // fallback, while unsupported URL state from other changes can be retained.
-  // Computed charts additionally surface an inline notice
-  // (shouldShowUnsupportedGranularityWarning) explaining that the source metrics
-  // don't share the requested interval; single-metric charts coerce silently.
-  const sidebarChartContext = useMemo(
-    () => ({
-      ...requestedChartContext,
-      granularity: granularitySelection.effectiveGranularity,
-    }),
-    [granularitySelection.effectiveGranularity, requestedChartContext],
-  );
-
   const setMetric = useCallback(
     (nextMetric: TChartConfiguratorMetrics | null) => {
       clearPreset();
@@ -912,69 +810,6 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
     granularity: chartContext.granularity,
   });
 
-  // Reset the exporter whenever we toggle between chart/table modes — and
-  // between chart sub-types (spline ↔ bar/pie/etc.) — so the download-CSV
-  // control doesn't surface stale data from the previous view. Each chart
-  // component owns its own exporter (TimeSeries vs SingleDate, with
-  // different shapes), and re-publishes it via `onChartDataUpdated` after
-  // mount; clearing the ref synchronously here avoids a one-render window
-  // where the menu would still hand out the previous chart's exporter.
-  // Sync during render when `selectedChartType` flips (covers URL/default
-  // chart type changes, not only sidebar chart-type setters) instead of
-  // mirroring via useEffect.
-  const prevSelectedChartTypeRef = useRef(selectedChartType);
-  if (prevSelectedChartTypeRef.current !== selectedChartType) {
-    /* oxlint-disable react/react-compiler -- writing these refs during render is deliberate: clearing the exporter synchronously on a chart-type flip avoids a one-render window where the menu hands out the previous chart's exporter (see comment above) */
-    prevSelectedChartTypeRef.current = selectedChartType;
-    exporterGetterRef.current = null;
-    /* oxlint-enable react/react-compiler */
-    setHasExportData(false);
-  }
-
-  const {
-    overlayOption: overlayOptionRaw,
-    benchmarkType: benchmarkOverlayType,
-    comparisonOffset,
-    comparisonCustomStartDate: comparisonCustomStartDateFromUrl,
-  } = overlayState;
-
-  // Reconcile any URL-supplied `comparisonCustomStartDate` against the current
-  // main date range. The picker clamps only when the user emits `onChange`, so
-  // the URL/state can still carry a value that is now after the new main
-  // window's start (or before the retention floor) after the user adjusts the
-  // primary date range. Without reconciliation that stale value flows directly
-  // into `ChartOverlay.comparison` and the fetch range can overlap incorrectly
-  // or even produce `startTime > endTime` for the combined request.
-  //
-  // Match the picker's clamp range: `[minStartDate, mainStart - 1 bucket]`.
-  // When that window is empty (pathological retention setup) treat the custom
-  // value as unusable and fall back to the legacy previous-period comparison.
-  const { startDate: dateRangeBundleStartDate, minStartDate: dateRangeBundleMinStartDate } =
-    dateRangeBundle;
-  const comparisonCustomStartDate = useMemo(() => {
-    if (!comparisonCustomStartDateFromUrl) {
-      return undefined;
-    }
-    const ONE_DAY_MS = 24 * 60 * 60 * 1000;
-    // Snap the clamp bounds to UTC midnight to match the picker and the
-    // `defaultCustomStartDate` path in `ChartConfiguratorOverlaysControl`. For preset
-    // ranges (Last7Days/Last28Days etc.) the bundle's `startDate` carries
-    // `maxEndDate`'s time-of-day; without alignment a stale URL value that
-    // clamps to `maxTime` would serialize a non-midnight timestamp back to the
-    // URL and the request would slice against a non-UTC-midnight custom start.
-    const minTime = alignToUTCMidnight(dateRangeBundleMinStartDate).getTime();
-    const maxTime = alignToUTCMidnight(
-      new Date(dateRangeBundleStartDate.getTime() - ONE_DAY_MS),
-    ).getTime();
-    if (maxTime < minTime) {
-      return undefined;
-    }
-    const rawTime = comparisonCustomStartDateFromUrl.getTime();
-    if (rawTime >= minTime && rawTime <= maxTime) {
-      return alignToUTCMidnight(comparisonCustomStartDateFromUrl);
-    }
-    return new Date(Math.min(maxTime, Math.max(minTime, rawTime)));
-  }, [comparisonCustomStartDateFromUrl, dateRangeBundleMinStartDate, dateRangeBundleStartDate]);
   const isL7SmoothingEnabled =
     !isL7SmoothingDisabledFlag && controlledConfigurator.isL7SmoothingEnabled;
 
@@ -1220,99 +1055,27 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
     benchmarkEligibilitySpec?.breakdown ?? chartContext.breakdown,
     benchmarkEligibilitySpec?.metricVariant ?? chartContext.metricVariant,
   );
+  const { benchmarkType: benchmarkOverlayType, comparisonOffset } = overlayState;
 
-  const overlayAvailability = useMemo(
-    () =>
-      getOverlayAvailability(benchmarkEligibilitySpec, {
-        isComputedMetric: isActiveMetricComputed,
-        hasBreakdown: hasOverlayEligibilityBreakdown,
-        chartType: selectedChartType,
-        hasQuota,
-      }),
-    [
-      benchmarkEligibilitySpec,
-      hasOverlayEligibilityBreakdown,
-      isActiveMetricComputed,
-      selectedChartType,
-      hasQuota,
-    ],
-  );
-
-  const benchmarkSpec = overlayAvailability.benchmark.applicable ? benchmarkEligibilitySpec : null;
   const {
     availableBenchmarkTypes,
-    isLoading: isBenchmarksLoading,
-    hasAnyBenchmarkData,
-  } = useAvailableBenchmarkTypes(benchmarkSpec);
+    comparisonCustomStartDate,
+    effectiveOverlayAvailability,
+    overlayChartOptions,
+    overlayOption,
+  } = useExploreModeOverlayState({
+    dateRangeBundleStartDate: dateRangeBundle.startDate,
+    dateRangeBundleMinStartDate: dateRangeBundle.minStartDate,
+    overlayState,
+    benchmarkEligibilitySpec,
+    isActiveMetricComputed,
+    selectedChartType,
+    hasQuota,
+    hasBreakdown: hasOverlayEligibilityBreakdown,
+    setBenchmarkOverlayType,
+    setComparisonCustomStartDate,
+  });
 
-  const effectiveOverlayAvailability = useMemo(() => {
-    if (
-      overlayAvailability.benchmark.applicable &&
-      !overlayAvailability.benchmark.disabled &&
-      !isBenchmarksLoading &&
-      !hasAnyBenchmarkData
-    ) {
-      return {
-        ...overlayAvailability,
-        benchmark: {
-          applicable: true,
-          disabled: true,
-          reason: 'noBenchmarkData',
-        },
-      } satisfies OverlayAvailability;
-    }
-    return overlayAvailability;
-  }, [overlayAvailability, isBenchmarksLoading, hasAnyBenchmarkData]);
-
-  // Persist the reconciled `comparisonCustomStartDate` back into the URL when
-  // the clamp produced a different value than what's stored. This keeps the
-  // URL consistent with what the fetch/picker actually use and prevents a
-  // stale custom start from being re-serialized verbatim by `setOverlayOption`
-  // when other overlay params change. Uses `skipHistory` so silent
-  // self-corrections don't pollute the browser back/forward stack.
-  useEffect(() => {
-    if (
-      comparisonCustomStartDateFromUrl?.getTime() === comparisonCustomStartDate?.getTime() ||
-      (!comparisonCustomStartDateFromUrl && !comparisonCustomStartDate)
-    ) {
-      return;
-    }
-    setComparisonCustomStartDate(comparisonCustomStartDate, { skipHistory: true });
-  }, [comparisonCustomStartDate, comparisonCustomStartDateFromUrl, setComparisonCustomStartDate]);
-
-  const overlayOption: OverlayOption = useMemo(() => {
-    if (overlayOptionRaw === 'none') {
-      return 'none';
-    }
-    const statusMap = {
-      benchmarks: effectiveOverlayAvailability.benchmark,
-      'period-over-period': effectiveOverlayAvailability.comparison,
-      quota: effectiveOverlayAvailability.quota,
-    } as Record<string, (typeof effectiveOverlayAvailability)[OverlayType] | undefined>;
-    const status = statusMap[overlayOptionRaw];
-    if (status && (!status.applicable || status.disabled)) {
-      return 'none';
-    }
-    return overlayOptionRaw;
-  }, [overlayOptionRaw, effectiveOverlayAvailability]);
-
-  const overlayChartOptions: ChartOverlays = useMemo(() => {
-    switch (overlayOption) {
-      case 'benchmarks':
-        return [ChartOverlay.benchmark(benchmarkOverlayType ?? undefined)];
-      case 'period-over-period':
-        return [
-          ChartOverlay.comparison({
-            relativeOffset: comparisonOffset,
-            customStartDate: comparisonCustomStartDate,
-          }),
-        ];
-      case 'quota':
-      case 'none':
-      default:
-        return [];
-    }
-  }, [benchmarkOverlayType, comparisonOffset, comparisonCustomStartDate, overlayOption]);
   const chartContextWithPresentation = useMemo(
     () => ({
       ...chartContext,
@@ -1461,29 +1224,12 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
     [chartSpec],
   );
 
-  const handleCopySpec = useCallback(async () => {
-    try {
-      await navigator.clipboard.writeText(specJson);
-      setIsCopied(true);
-      if (copiedResetTimeoutRef.current) {
-        clearTimeout(copiedResetTimeoutRef.current);
-      }
-      copiedResetTimeoutRef.current = setTimeout(() => {
-        setIsCopied(false);
-      }, 2000);
-    } catch {
-      // clipboard unavailable
-    }
-  }, [specJson]);
-
-  useEffect(() => {
-    if (overlayOption !== 'benchmarks' || benchmarkOverlayType === null) {
-      return;
-    }
-    if (!availableBenchmarkTypes.includes(benchmarkOverlayType)) {
-      setBenchmarkOverlayType(null);
-    }
-  }, [availableBenchmarkTypes, overlayOption, benchmarkOverlayType, setBenchmarkOverlayType]);
+  const { canExport, handleExport, onChartDataUpdated, onTableExporterReady } =
+    useExploreModeExport({
+      displayMetric,
+      specJson,
+      selectedChartType,
+    });
 
   const chart = useMemo(() => {
     if (isTableMode) {
@@ -1624,108 +1370,53 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
   //     extractPseudoDimensionsFromFilters).
   //   - Table-mode additional columns: each column scopes its own filters,
   //     so honour any per-column fanout selection.
-  const chartContextApiMetrics = useMemo<TRAQIV2APIMetric[]>(() => {
-    const seen = new Set<TRAQIV2APIMetric>();
-    const out: TRAQIV2APIMetric[] = [];
-
+  const chartContextApiMetrics = useMemo(() => {
     const { pseudoDimensionValues: pagePseudoValues } =
       extractPseudoDimensionsFromFilters(raqiFilters);
+    const apiMetrics = new Set(
+      getApiMetricsForMetricLike(executionMetric, {
+        fallbackPseudoDimensionValues: pagePseudoValues,
+        allowedSourceMetrics: displaySourceMetrics,
+      }),
+    );
 
-    const collect = (
-      sourceMetric: TChartConfiguratorMetrics,
-      pseudoDimensionValues: typeof pagePseudoValues,
-    ) => {
-      const apiMetric = isValidEnumValue(RAQIV2UIMetric, sourceMetric)
-        ? getAPIMetricFromUIMetric(sourceMetric, pseudoDimensionValues)
-        : sourceMetric;
-      if (!seen.has(apiMetric)) {
-        seen.add(apiMetric);
-        out.push(apiMetric);
-      }
-    };
+    if (!executionMetric || !isComputedMetric(executionMetric)) {
+      displaySourceMetrics.forEach((sourceMetric) => {
+        getApiMetricsForMetricLike(sourceMetric, {
+          fallbackPseudoDimensionValues: pagePseudoValues,
+        }).forEach((apiMetric) => apiMetrics.add(apiMetric));
+      });
+    }
 
     if (isTableMode && tableConstraintMetrics.length > 0) {
-      // When the primary is a computed metric, derivedSourceColumns is empty
-      // by design; expand the formula's sources here so dynamic filter
-      // options can be fetched for every source metric in the union.
-      if (executionMetric && isComputedMetric(executionMetric)) {
-        executionMetric.sources.forEach((source) => {
-          const sourceMetric = getUIMetricFromAtomicMetricLike(source.metric);
-          if (!isNumericUIMetric(sourceMetric)) {
-            return;
-          }
-          if (!displaySourceMetrics.includes(sourceMetric)) {
-            return;
-          }
-          collect(
-            sourceMetric,
-            isCustomEventsAtomicMetricLike(source.metric)
-              ? {
-                  aggregationType:
-                    source.metric.aggregationType ??
-                    source.pseudoDimensionValues?.aggregationType ??
-                    pagePseudoValues.aggregationType,
-                  percentile:
-                    source.pseudoDimensionValues?.percentile ?? pagePseudoValues.percentile,
-                }
-              : (source.pseudoDimensionValues ?? pagePseudoValues),
-          );
-        });
-      } else if (displayMetric) {
-        collect(displayMetric, pagePseudoValues);
-      }
-      derivedSourceColumns.forEach((col) => {
-        if (col.type === 'metric' && col.metric) {
-          collect(col.metric, pagePseudoValues);
-        }
-      });
-      tableAdditionalColumns.forEach((col) => {
-        if (col.type === 'metric' && col.metric) {
-          const { pseudoDimensionValues: columnPseudoValues } = extractPseudoDimensionsFromFilters(
-            col.filters,
-          );
-          collect(col.metric, columnPseudoValues);
-        }
-      });
-      return out;
-    }
-
-    if (executionMetric && isComputedMetric(executionMetric)) {
-      executionMetric.sources.forEach((source) => {
-        const sourceMetric = getUIMetricFromAtomicMetricLike(source.metric);
-        if (!isNumericUIMetric(sourceMetric)) {
+      derivedSourceColumns.forEach((column) => {
+        if (column.type !== 'metric' || !column.metric) {
           return;
         }
-        if (!displaySourceMetrics.includes(sourceMetric)) {
+        getApiMetricsForMetricLike(column.metric, {
+          fallbackPseudoDimensionValues: pagePseudoValues,
+        }).forEach((apiMetric) => apiMetrics.add(apiMetric));
+      });
+      tableAdditionalColumns.forEach((column) => {
+        if (column.type !== 'metric' || !column.metric) {
           return;
         }
-        collect(
-          sourceMetric,
-          isCustomEventsAtomicMetricLike(source.metric)
-            ? {
-                aggregationType:
-                  source.metric.aggregationType ??
-                  source.pseudoDimensionValues?.aggregationType ??
-                  pagePseudoValues.aggregationType,
-                percentile: source.pseudoDimensionValues?.percentile ?? pagePseudoValues.percentile,
-              }
-            : (source.pseudoDimensionValues ?? pagePseudoValues),
-        );
+        const { pseudoDimensionValues } = extractPseudoDimensionsFromFilters(column.filters);
+        getApiMetricsForMetricLike(column.metric, {
+          fallbackPseudoDimensionValues: pseudoDimensionValues,
+        }).forEach((apiMetric) => apiMetrics.add(apiMetric));
       });
-      return out;
     }
 
-    displaySourceMetrics.forEach((m) => collect(m, pagePseudoValues));
-    return out;
+    return Array.from(apiMetrics);
   }, [
-    isTableMode,
-    tableConstraintMetrics,
-    displayMetric,
     derivedSourceColumns,
-    tableAdditionalColumns,
-    executionMetric,
     displaySourceMetrics,
+    executionMetric,
+    isTableMode,
     raqiFilters,
+    tableAdditionalColumns,
+    tableConstraintMetrics.length,
   ]);
 
   const breakdownDimensions = useMemo(() => {
@@ -1837,18 +1528,6 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
       return changed ? next : prev;
     });
   }, [breakdownForPicker, isTableMode, setTableAdditionalColumns, tableGranularity]);
-
-  const handleTableExporterReady = useCallback(
-    (getTableExporter: (() => GenericCsvExporter) | null) => {
-      exporterGetterRef.current = getTableExporter;
-      // The table-side getter contract guarantees `null` when there's no data
-      // to export, so its presence alone is sufficient to drive the
-      // download-CSV affordance — we don't need to construct the exporter
-      // here just to read `hasEmptyData`.
-      setHasExportData(getTableExporter !== null);
-    },
-    [],
-  );
 
   const noTableMetricLabel = tPendingTranslation(
     'Select a metric to populate the table',
@@ -1964,7 +1643,7 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
       <AnalyticsConfigTable
         config={tableConfig}
         tableContext={tableContext}
-        onExporterReady={handleTableExporterReady}
+        onExporterReady={onTableExporterReady}
       />
     );
   }, [
@@ -1982,7 +1661,7 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
     breakdownForPicker,
     derivedSourceColumns,
     tableAdditionalColumns,
-    handleTableExporterReady,
+    onTableExporterReady,
     noTableMetricLabel,
   ]);
 
@@ -2123,7 +1802,7 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
         chartTypeSupport,
       },
       granularityControls: {
-        chartContext: sidebarChartContext,
+        chartContext,
         granularitySelection,
       },
       breakdownControls: {
@@ -2184,7 +1863,7 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
       overlayOption,
       resource,
       selectedChartType,
-      sidebarChartContext,
+      chartContext,
       smoothingOption,
       sourceFilter,
       sourceFilterDimensionsByMetric,
@@ -2340,14 +2019,13 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
     }
 
     items.push({
-      kind: 'button',
+      kind: 'link',
       id: 'close',
       variant: 'Standard',
       label: closeLabel,
       href: closeHref,
     });
 
-    // oxlint-disable-next-line react/react-compiler -- `handleExport` reads the exporter getter from a ref, but only inside the onSelect callback (at click time, not during render), which is the intended ref usage
     items.push({
       kind: 'menu-item',
       id: 'download-csv',
@@ -2538,73 +2216,40 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
   return (
     <>
       {pageContent}
-      <Dialog
+      <ExploreModeSourceQueryDialog
         open={sourceDialogOpen}
+        specJson={specJson}
+        viewSourceQueryLabel={viewSourceQueryLabel}
+        copyLabel={copyLabel}
+        copiedLabel={copiedLabel}
+        closeLabel={closeLabel}
         onClose={handleCloseSourceDialog}
-        maxWidth='Medium'
-        fullWidth
-        data-testid='explore-mode-source-query-dialog'>
-        <DialogTitle>{viewSourceQueryLabel}</DialogTitle>
-        <DialogContent>
-          <CodeEditor
-            value={specJson}
-            readOnly
-            language={CodeEditorSupportedLanguages.Json}
-            height='400px'
-          />
-        </DialogContent>
-        <DialogActions>
-          <MuiButton
-            onClick={handleCopySpec}
-            variant='contained'
-            color='primary'
-            startIcon={<FileCopyOutlinedIcon />}
-            data-testid='explore-mode-source-query-copy'>
-            {isCopied ? copiedLabel : copyLabel}
-          </MuiButton>
-          <MuiButton onClick={handleCloseSourceDialog} variant='contained' color='secondary'>
-            {closeLabel}
-          </MuiButton>
-        </DialogActions>
-      </Dialog>
+      />
     </>
   );
 };
 
-const ExploreModeSidebarPage: FC = () => {
-  const { preset, allowedMetrics, featureFlagsFetched, priorUri, clearPreset } =
-    useExperienceAnalyticsExploreModeContext();
+type ExploreModeSidebarPageProps = {
+  readonly allowedMetrics: readonly TChartConfiguratorMetrics[];
+  readonly launchIntent: ExploreModeLaunchIntent;
+};
+
+const ExploreModeSidebarPage: FC<ExploreModeSidebarPageProps> = ({
+  allowedMetrics,
+  launchIntent,
+}) => {
+  const { preset, priorUri, clearPreset } = launchIntent;
   const controlledConfigurator = useExploreControlledChartConfiguratorCoreUrlSync({
     allowedMetrics,
     availableChartTypes: ChartConfiguratorChartTypeOrder,
-    featureFlagsFetched,
   });
-  const { metric, computedMetric } = controlledConfigurator.state;
-  const executionMetric: MetricLike | null = computedMetric ?? metric;
-  const metricDerivation = useMemo(
-    () =>
-      deriveControlledChartConfiguratorMetrics({
-        executionMetric,
-        fallbackMetric: metric,
-        allowedMetrics,
-      }),
-    [allowedMetrics, executionMetric, metric],
-  );
-  // Stabilize the array reference: the shared derivation returns a new array on
-  // every call even when contents are identical. Without this, every
-  // formula-name keystroke cascades through useCurrentChartContext → chartSpec
-  // → chart useMemo.
-  const displaySourceMetrics = useStableArray(metricDerivation.displaySourceMetrics);
-  const displayMetric = useMemo((): TChartConfiguratorMetrics | null => {
-    if (!displaySourceMetrics.length) {
-      return null;
-    }
-    if (metric && displaySourceMetrics.some((sourceMetric) => sourceMetric === metric)) {
-      return metric;
-    }
-    return displaySourceMetrics[0];
-  }, [displaySourceMetrics, metric]);
-  const { hasUnsupportedSourceMetrics, hasSharedDateRanges, dateRangeOptions } = metricDerivation;
+  const {
+    displayMetric,
+    displaySourceMetrics,
+    dateRangeOptions,
+    hasUnsupportedSourceMetrics,
+    hasSharedDateRanges,
+  } = controlledConfigurator;
 
   const dimensions = useMemo(() => {
     return getSharedChartConfiguratorDimensions(displaySourceMetrics);

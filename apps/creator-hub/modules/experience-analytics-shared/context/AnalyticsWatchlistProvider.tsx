@@ -1,13 +1,5 @@
 import type { FunctionComponent } from 'react';
-import React, {
-  useState,
-  createContext,
-  useContext,
-  useCallback,
-  useMemo,
-  useRef,
-  useEffect,
-} from 'react';
+import React, { useState, createContext, useContext, useCallback, useMemo, useRef } from 'react';
 import type { Watchlist, WatchlistType } from '@rbx/client-analytics-watchlists/v1';
 import type { GenericChartState } from '@modules/charts-generic/charts/types/ChartTypes';
 import useApiRequest from '../hooks/useApiRequest';
@@ -62,10 +54,6 @@ const AnalyticsWatchlistProvider: FunctionComponent<
     isResponseFailed,
     isUserForbidden,
   } = useApiRequest(fetchWatchlist);
-  const fetchWatchlistResultRef = useRef(fetchWatchlistResult);
-  useEffect(() => {
-    fetchWatchlistResultRef.current = fetchWatchlistResult;
-  });
   const currentWatchlist =
     watchlistMutation?.requestOwner === fetchWatchlist
       ? watchlistMutation.watchlist
@@ -77,21 +65,15 @@ const AnalyticsWatchlistProvider: FunctionComponent<
       const mutationGeneration = mutationGenerationRef.current;
       // update watchlist first for reorders
       if (skipAwaitResponse) {
-        setWatchlistMutation((previousMutation) => {
-          const previousWatchlist =
-            previousMutation?.requestOwner === fetchWatchlist
-              ? previousMutation.watchlist
-              : fetchWatchlistResultRef.current;
-          return {
-            requestOwner: fetchWatchlist,
-            watchlist: {
-              id: previousWatchlist?.id,
-              watchlistType: previousWatchlist?.watchlistType,
-              watchlistItems: {
-                itemIds,
-              },
+        setWatchlistMutation({
+          requestOwner: fetchWatchlist,
+          watchlist: {
+            id: currentWatchlist?.id,
+            watchlistType: currentWatchlist?.watchlistType,
+            watchlistItems: {
+              itemIds,
             },
-          };
+          },
         });
       }
       const upsertResult = await analyticsWatchlistsClient.upsertWatchlist({
@@ -103,7 +85,7 @@ const AnalyticsWatchlistProvider: FunctionComponent<
       }
       setWatchlistMutation({ requestOwner: fetchWatchlist, watchlist: upsertResult });
     },
-    [analyticsWatchlistsClient, fetchWatchlist, watchlistType],
+    [analyticsWatchlistsClient, currentWatchlist, fetchWatchlist, watchlistType],
   );
 
   const addItem = useCallback(

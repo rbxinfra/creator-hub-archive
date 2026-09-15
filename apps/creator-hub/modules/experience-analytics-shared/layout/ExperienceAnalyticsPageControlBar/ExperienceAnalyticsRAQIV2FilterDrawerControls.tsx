@@ -23,12 +23,8 @@ import type { FilterBarControlProps } from './ExperienceAnalyticsPageFilterBarCo
 import ExperienceAnalyticsPageFilterChoice from './ExperienceAnalyticsPageFilterChoice';
 import ExperienceAnalyticsPageFilterDrawerButton from './ExperienceAnalyticsPageFilterDrawerButton';
 import ExperienceAnalyticsRAQIV2RightSideControls from './ExperienceAnalyticsRAQIV2RightSideControls';
-import {
-  clearDependentFiltersOnDimensionChange,
-  updateFilterValues,
-  type NonRAQIUIDimension,
-  type UIFilterChangeOptions,
-} from './filterUtils';
+import { clearDependentFiltersOnDimensionChange, updateFilterValues } from './filterUtils';
+import type { NonRAQIUIDimension, UIFilterChangeOptions } from './filterUtils';
 
 type ExperienceAnalyticsFilterDrawerControlsProps = {
   controls: Array<ExperienceAnalyticsPageControl>;

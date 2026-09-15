@@ -476,7 +476,6 @@ export const useTimeSeriesAnnotations = ({
       ) {
         return;
       }
-
       if (!isValidAlertRAQIRequest(context.breakdown, context.filter)) {
         return;
       }

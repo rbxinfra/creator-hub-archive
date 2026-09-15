@@ -76,8 +76,9 @@ export type ExploreModeAlertsSubmenuPopoverProps = {
   onToggleAlertId: (alertId: string) => void;
 };
 
-const ExploreModeAlertsSubmenuPopover: FC<ExploreModeAlertsSubmenuPopoverProps> = ({
-  open,
+type OpenExploreModeAlertsSubmenuPopoverProps = Omit<ExploreModeAlertsSubmenuPopoverProps, 'open'>;
+
+const OpenExploreModeAlertsSubmenuPopover: FC<OpenExploreModeAlertsSubmenuPopoverProps> = ({
   anchorRef,
   contentRef,
   availableAlerts,
@@ -96,10 +97,6 @@ const ExploreModeAlertsSubmenuPopover: FC<ExploreModeAlertsSubmenuPopoverProps> 
   }, [anchorRef]);
 
   useEffect(() => {
-    if (!open) {
-      setPosition(null);
-      return undefined;
-    }
     updatePosition();
     window.addEventListener('scroll', updatePosition, true);
     window.addEventListener('resize', updatePosition);
@@ -107,7 +104,7 @@ const ExploreModeAlertsSubmenuPopover: FC<ExploreModeAlertsSubmenuPopoverProps> 
       window.removeEventListener('scroll', updatePosition, true);
       window.removeEventListener('resize', updatePosition);
     };
-  }, [open, updatePosition]);
+  }, [updatePosition]);
 
   const handleSelect = useCallback(
     (menuValue: string) => {
@@ -131,7 +128,7 @@ const ExploreModeAlertsSubmenuPopover: FC<ExploreModeAlertsSubmenuPopoverProps> 
     [selectedAlertIds, handleSelect],
   );
 
-  if (!open || position === null || typeof document === 'undefined') {
+  if (position === null || typeof document === 'undefined') {
     return null;
   }
 
@@ -171,6 +168,16 @@ const ExploreModeAlertsSubmenuPopover: FC<ExploreModeAlertsSubmenuPopoverProps> 
     </div>,
     document.body,
   );
+};
+
+const ExploreModeAlertsSubmenuPopover: FC<ExploreModeAlertsSubmenuPopoverProps> = ({
+  open,
+  ...props
+}) => {
+  if (!open) {
+    return null;
+  }
+  return <OpenExploreModeAlertsSubmenuPopover {...props} />;
 };
 
 export default ExploreModeAlertsSubmenuPopover;

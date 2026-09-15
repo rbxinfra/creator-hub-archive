@@ -6,15 +6,17 @@ import {
   isTelemetryMigrationEnabled as isTelemetryMigrationEnabledFlag,
 } from '@generated/flags/creatorAnalytics';
 import gameUpdateNotificationsClient from '@modules/clients/gameUpdateNotifications';
+import type { TChartConfiguratorMetrics } from '@modules/experience-analytics-shared/chartConfigurator/chartConfiguratorMetricsConfig';
 import getEnabledChartConfiguratorMetrics from '@modules/experience-analytics-shared/chartConfigurator/getEnabledChartConfiguratorMetrics';
 import { customEventsMetric } from '@modules/experience-analytics-shared/components/chartConfigurator/useChartConfiguratorSourceSelection';
 import RecommendedEventsLiveStatsClientProvider from '@modules/experience-analytics-shared/context/RecommendedEventsLiveStatsClientProvider';
-import ExperienceAnalyticsExploreModeContextProvider from '@modules/experience-analytics-shared/exploreMode/ExperienceAnalyticsExploreModeContextProvider';
 import { useUniverseResource } from '@modules/experience-analytics-shared/hooks/useChartResourceProvider';
 import {
   TextFilterProvider,
   type TextFilterFn,
 } from '@modules/experience-analytics-shared/text-filter/TextFilterContext';
+import type { ExploreModeLaunchIntent } from './useExploreModeLaunchIntent';
+import useExploreModeLaunchIntent from './useExploreModeLaunchIntent';
 
 const ExploreModeSidebarPage = lazy(() => import('./sidebar/ExploreModeSidebarPage'));
 
@@ -27,6 +29,18 @@ const filterTextThroughGameUpdateNotifications: TextFilterFn = async (text) => {
   // flag as not-filtered (fail open) so a malformed response can't strand
   // the user. Real moderation hits always populate the field.
   return { isFiltered: response.isFiltered === true };
+};
+
+const ExperienceAnalyticsExploreModePageContent: FC<{
+  allowedMetrics: readonly TChartConfiguratorMetrics[];
+}> = ({ allowedMetrics }) => {
+  const launchIntent: ExploreModeLaunchIntent = useExploreModeLaunchIntent();
+
+  return (
+    <Suspense fallback={null}>
+      <ExploreModeSidebarPage allowedMetrics={allowedMetrics} launchIntent={launchIntent} />
+    </Suspense>
+  );
 };
 
 const ExperienceAnalyticsExploreModePageWithFlags: FC<{ universeId: number }> = ({
@@ -67,13 +81,7 @@ const ExperienceAnalyticsExploreModePageWithFlags: FC<{ universeId: number }> = 
   return (
     <TextFilterProvider filterText={filterTextThroughGameUpdateNotifications}>
       <RecommendedEventsLiveStatsClientProvider>
-        <ExperienceAnalyticsExploreModeContextProvider
-          allowedMetrics={allowedMetrics}
-          featureFlagsFetched={featureFlagsFetched}>
-          <Suspense fallback={null}>
-            <ExploreModeSidebarPage />
-          </Suspense>
-        </ExperienceAnalyticsExploreModeContextProvider>
+        <ExperienceAnalyticsExploreModePageContent allowedMetrics={allowedMetrics} />
       </RecommendedEventsLiveStatsClientProvider>
     </TextFilterProvider>
   );

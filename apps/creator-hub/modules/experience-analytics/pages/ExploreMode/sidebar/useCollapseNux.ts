@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect } from 'react';
 import { useLocalStorage } from '@rbx/react-utilities';
 
 /** Auto-dismiss the NUX tooltip after this many milliseconds */
@@ -20,51 +20,26 @@ const useCollapseNux = (): CollapseNuxResult => {
     'exploreModeSidebarCollapseNuxSeen',
     false,
   );
-  const [showCollapseNux, setShowCollapseNux] = useState(false);
-  const nuxTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(
-    () => () => {
-      if (nuxTimeoutRef.current) {
-        clearTimeout(nuxTimeoutRef.current);
-      }
-    },
-    [],
-  );
-
-  const startNuxTimer = useCallback(() => {
-    if (nuxTimeoutRef.current) {
-      clearTimeout(nuxTimeoutRef.current);
-    }
-    nuxTimeoutRef.current = setTimeout(() => {
-      setShowCollapseNux(false);
-      setHasSeenCollapseNux(true);
-    }, COLLAPSE_NUX_AUTO_DISMISS_MS);
-  }, [setHasSeenCollapseNux]);
+  const showCollapseNux = isSidebarCollapsed && !hasSeenCollapseNux;
 
   useEffect(() => {
-    if (isSidebarCollapsed && !hasSeenCollapseNux && !showCollapseNux) {
-      setShowCollapseNux(true);
-      startNuxTimer();
+    if (!showCollapseNux) {
+      return undefined;
     }
-  }, [isSidebarCollapsed, hasSeenCollapseNux, showCollapseNux, startNuxTimer]);
+    const timeout = setTimeout(() => {
+      setHasSeenCollapseNux(true);
+    }, COLLAPSE_NUX_AUTO_DISMISS_MS);
+    return () => clearTimeout(timeout);
+  }, [showCollapseNux, setHasSeenCollapseNux]);
 
   const handleCollapseSidebar = useCallback(() => {
     setIsSidebarCollapsed(true);
-    if (!hasSeenCollapseNux) {
-      setShowCollapseNux(true);
-      startNuxTimer();
-    }
-  }, [hasSeenCollapseNux, setIsSidebarCollapsed, startNuxTimer]);
+  }, [setIsSidebarCollapsed]);
 
   const handleExpandSidebar = useCallback(() => {
     setIsSidebarCollapsed(false);
-    setShowCollapseNux(false);
     if (!hasSeenCollapseNux) {
       setHasSeenCollapseNux(true);
-    }
-    if (nuxTimeoutRef.current) {
-      clearTimeout(nuxTimeoutRef.current);
     }
   }, [hasSeenCollapseNux, setHasSeenCollapseNux, setIsSidebarCollapsed]);
 

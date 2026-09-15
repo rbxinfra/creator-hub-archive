@@ -1,12 +1,11 @@
 import AnalyticsQueryParams from '@modules/charts-generic/enums/AnalyticsQueryParams';
 import { isValidArrayEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import {
-  getAllChartConfiguratorMetrics,
   isChartConfiguratorMetric,
   type TChartConfiguratorMetrics,
 } from '../chartConfigurator/chartConfiguratorMetricsConfig';
 import { getBaseMetricFromL7 } from '../chartConfigurator/l7MetricMapping';
-import resolveChartConfiguratorComputedMetricSources from '../chartConfigurator/resolveChartConfiguratorComputedMetricSources';
+import { isComputedMetricAllowedForChartConfigurator } from '../chartConfigurator/resolveChartConfiguratorComputedMetricSources';
 import type { ComputedMetric } from '../types/ComputedMetric';
 import { deserializeComputedMetricFromQueryParam } from '../types/ComputedMetricQueryParam';
 
@@ -35,34 +34,16 @@ export type ExploreModeQueryStateResolution = {
   l7SmoothingFromUrl: boolean;
 };
 
-const hasUnsupportedComputedMetricSourcesForAllowedMetrics = (
-  computedMetric: ComputedMetric,
-  allowedMetrics: readonly TChartConfiguratorMetrics[],
-): boolean =>
-  resolveChartConfiguratorComputedMetricSources({
-    executionMetric: computedMetric,
-    fallbackMetric: null,
-    allowedMetrics,
-  }).hasUnsupportedSourceMetrics;
-
-const hasUnknownComputedMetricSources = (computedMetric: ComputedMetric): boolean =>
-  hasUnsupportedComputedMetricSourcesForAllowedMetrics(
-    computedMetric,
-    getAllChartConfiguratorMetrics(),
-  );
-
 const resolveExploreModeQueryState = ({
   queryMetric,
   queryComputedMetric,
   querySmoothing,
   allowedMetrics,
-  featureFlagsFetched,
 }: {
   queryMetric: string | string[] | null | undefined;
   queryComputedMetric: string | string[] | null | undefined;
   querySmoothing?: string | string[] | null | undefined;
   allowedMetrics: readonly TChartConfiguratorMetrics[];
-  featureFlagsFetched: boolean;
 }): ExploreModeQueryStateResolution => {
   const metricQueryParam = typeof queryMetric === 'string' ? queryMetric : null;
   const computedMetricQueryParam =
@@ -99,7 +80,7 @@ const resolveExploreModeQueryState = ({
     } else if (!isKnownMetric) {
       hasInvalidMetricQueryParam = true;
       cleanupQueryParams[AnalyticsQueryParams.Metric] = null;
-    } else if (featureFlagsFetched && !isValidArrayEnumValue(allowedMetrics, metricQueryParam)) {
+    } else if (!isValidArrayEnumValue(allowedMetrics, metricQueryParam)) {
       hasInvalidMetricQueryParam = true;
       cleanupQueryParams[AnalyticsQueryParams.Metric] = null;
     } else {
@@ -112,12 +93,11 @@ const resolveExploreModeQueryState = ({
     if (!parsedComputedMetric) {
       hasInvalidComputedMetricQueryParam = true;
       cleanupQueryParams[AnalyticsQueryParams.ComputedMetric] = null;
-    } else if (hasUnknownComputedMetricSources(parsedComputedMetric)) {
-      hasInvalidComputedMetricQueryParam = true;
-      cleanupQueryParams[AnalyticsQueryParams.ComputedMetric] = null;
     } else if (
-      featureFlagsFetched &&
-      hasUnsupportedComputedMetricSourcesForAllowedMetrics(parsedComputedMetric, allowedMetrics)
+      !isComputedMetricAllowedForChartConfigurator({
+        computedMetric: parsedComputedMetric,
+        allowedMetrics,
+      })
     ) {
       hasInvalidComputedMetricQueryParam = true;
       cleanupQueryParams[AnalyticsQueryParams.ComputedMetric] = null;
@@ -143,15 +123,5 @@ const resolveExploreModeQueryState = ({
     l7SmoothingFromUrl,
   };
 };
-
-export const isComputedMetricAllowedForExploreMode = ({
-  computedMetric,
-  allowedMetrics,
-}: {
-  computedMetric: ComputedMetric;
-  allowedMetrics: readonly TChartConfiguratorMetrics[];
-}): boolean =>
-  !hasUnknownComputedMetricSources(computedMetric) &&
-  !hasUnsupportedComputedMetricSourcesForAllowedMetrics(computedMetric, allowedMetrics);
 
 export default resolveExploreModeQueryState;

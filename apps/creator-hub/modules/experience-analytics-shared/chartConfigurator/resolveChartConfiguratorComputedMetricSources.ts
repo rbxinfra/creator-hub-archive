@@ -12,6 +12,7 @@ import getAnalyticsMetricDisplayConfig from '../constants/AnalyticsMetricDisplay
 import {
   getUIMetricFromAtomicMetricLike,
   isComputedMetric,
+  type ComputedMetric,
   type MetricLike,
 } from '../types/ComputedMetric';
 import getReferencedComputedMetricSources from '../utils/computedMetrics/getReferencedComputedMetricSources';
@@ -22,9 +23,24 @@ import {
 import { DefaultExploreModeDateRanges } from './defaultExploreModeDateRanges';
 import isDurationChartMetric from './isDurationChartMetric';
 
-export type ExploreModeComputedMetricSourcesResolution = {
+export type ChartConfiguratorComputedMetricSourcesResolution = {
   displaySourceMetrics: readonly TChartConfiguratorMetrics[];
   hasUnsupportedSourceMetrics: boolean;
+};
+
+export const isComputedMetricAllowedForChartConfigurator = ({
+  computedMetric,
+  allowedMetrics,
+}: {
+  computedMetric: ComputedMetric;
+  allowedMetrics: readonly TChartConfiguratorMetrics[];
+}): boolean => {
+  const resolution = resolveChartConfiguratorComputedMetricSources({
+    executionMetric: computedMetric,
+    fallbackMetric: null,
+    allowedMetrics,
+  });
+  return !resolution.hasUnsupportedSourceMetrics;
 };
 
 const recommendedEventsExploreModeDateRanges = [
@@ -87,7 +103,7 @@ const resolveChartConfiguratorComputedMetricSources = ({
   executionMetric: MetricLike | null;
   fallbackMetric: TChartConfiguratorMetrics | null;
   allowedMetrics?: readonly TChartConfiguratorMetrics[];
-}): ExploreModeComputedMetricSourcesResolution => {
+}): ChartConfiguratorComputedMetricSourcesResolution => {
   const isAllowedMetric = (metric: TRAQIV2NumericUIMetric): metric is TChartConfiguratorMetrics =>
     isValidArrayEnumValue(allowedMetrics, metric);
 

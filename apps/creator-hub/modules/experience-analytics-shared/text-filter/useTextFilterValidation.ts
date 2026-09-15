@@ -150,10 +150,9 @@ const useTextFilterValidation = (
       requestIdRef.current += 1;
       // Reset stored confirmation so a value retyped after clearing is
       // re-checked. Callers already see `confirmedValue: ''` at render time
-      // for empty input; this write exists so the next keystroke does not
+      // for empty input; this write ensures the next keystroke does not
       // compare against the previous confirmed value and skip moderation.
-      // Deferred a microtask so we don't setState synchronously in the effect
-      // (the compiler treats that as a cascading render).
+      // Defer a microtask so we do not set state synchronously in this effect.
       void Promise.resolve().then(() => {
         setValidationState((previousState) =>
           previousState.confirmedValue === '' &&

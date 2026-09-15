@@ -81,6 +81,8 @@ type ExploreControlledCoreUrlParamKey =
   | AnalyticsQueryParams.TableMetricFilters
   | AnalyticsQueryParams.Annotation
   | AnalyticsQueryParams.FilterAnnotation
+  | AnalyticsQueryParams.Preset
+  | AnalyticsQueryParams.Referrer
   | typeof ExploreCustomEventNameQueryKey
   | typeof ExploreCustomEventAggregationTypeQueryKey
   | typeof ExploreL7SmoothingQueryKey;
@@ -95,7 +97,6 @@ export type ExploreControlledCoreUrlInput = {
   readonly allowedMetrics: readonly TChartConfiguratorMetrics[];
   readonly availableChartTypes: readonly ChartConfiguratorChartType[];
   readonly defaultGranularity?: TUIGranularity;
-  readonly featureFlagsFetched?: boolean;
   readonly isMetricVariantChartStateEnabled?: boolean;
 };
 
@@ -161,6 +162,14 @@ export type ExploreControlledSourceUrlState = {
 export type ExploreControlledCoreUrlParams = Partial<
   Record<ExploreControlledCoreUrlParamKey, string | string[] | number | boolean | null | undefined>
 >;
+
+export const serializeExploreLaunchIntentCleanupParams = (): Pick<
+  ExploreControlledCoreUrlParams,
+  AnalyticsQueryParams.Preset | AnalyticsQueryParams.Referrer
+> => ({
+  [AnalyticsQueryParams.Preset]: null,
+  [AnalyticsQueryParams.Referrer]: null,
+});
 
 const queryGranularityToUiGranularity: Record<QueryParamGranularity, TUIGranularity> = {
   [QueryParamGranularity.Monthly]: RAQIV2MetricGranularity.OneMonth,
@@ -363,7 +372,6 @@ export function buildExploreControlledSeedFromUrlInput({
   allowedMetrics,
   availableChartTypes,
   defaultGranularity = RAQIV2MetricGranularity.OneDay,
-  featureFlagsFetched = true,
   isMetricVariantChartStateEnabled = false,
 }: ExploreControlledCoreUrlInput): ExploreControlledConfiguratorSeed {
   const { metric, computedMetric, cleanupQueryParams, l7SmoothingFromUrl } =
@@ -372,7 +380,6 @@ export function buildExploreControlledSeedFromUrlInput({
       queryComputedMetric,
       querySmoothing: queryL7Smoothing,
       allowedMetrics,
-      featureFlagsFetched,
     });
   const computedMetricOwnsSmoothing = computedMetric !== null;
   const topLevelSmoothingFromUrl =

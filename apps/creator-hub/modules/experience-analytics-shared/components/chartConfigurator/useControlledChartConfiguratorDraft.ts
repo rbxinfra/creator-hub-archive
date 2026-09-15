@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useReducer, useRef, type Dispatch } from 'react';
+import { useCallback, useMemo, useReducer, type Dispatch } from 'react';
 import type { RAQIV2DateRangeType } from '@rbx/creator-hub-analytics-config';
 import type { TChartConfiguratorMetrics } from '../../chartConfigurator/chartConfiguratorMetricsConfig';
 import {
@@ -10,7 +10,7 @@ import {
   type ControlledChartConfiguratorInitialState,
   type ControlledChartConfiguratorState,
 } from '../../chartConfigurator/controlledChartConfiguratorState';
-import { isComputedMetricAllowedForExploreMode } from '../../exploreMode/resolveExploreModeQueryState';
+import { isComputedMetricAllowedForChartConfigurator } from '../../chartConfigurator/resolveChartConfiguratorComputedMetricSources';
 import useStableArray from '../../hooks/useStableArray';
 import type { ComputedMetric, MetricLike } from '../../types/ComputedMetric';
 
@@ -40,6 +40,8 @@ export type ControlledChartConfiguratorDraft = {
   readonly displaySourceMetrics: readonly TChartConfiguratorMetrics[];
   readonly displayMetric: TChartConfiguratorMetrics | null;
   readonly dateRangeOptions: readonly RAQIV2DateRangeType[];
+  readonly hasUnsupportedSourceMetrics: boolean;
+  readonly hasSharedDateRanges: boolean;
   readonly setMetric: (nextMetric: TChartConfiguratorMetrics | null) => void;
   readonly setComputedMetric: (nextComputedMetric: ComputedMetric | null) => void;
 };
@@ -50,9 +52,13 @@ export default function useControlledChartConfiguratorDraft({
   seedKey = 'default',
 }: UseControlledChartConfiguratorDraftArgs): ControlledChartConfiguratorDraft {
   const stableAllowedMetrics = useStableArray(allowedMetrics);
+  const reseedKey = useMemo(
+    () => JSON.stringify({ seedKey, allowedMetrics: [...stableAllowedMetrics] }),
+    [seedKey, stableAllowedMetrics],
+  );
   const stateSeed = useMemo(
-    () => ({ allowedMetrics: stableAllowedMetrics, initialState }),
-    [stableAllowedMetrics, initialState],
+    () => ({ allowedMetrics: stableAllowedMetrics, initialState, reseedKey }),
+    [stableAllowedMetrics, initialState, reseedKey],
   );
   const [state, dispatch] = useReducer(
     controlledChartConfiguratorReducer,
@@ -60,25 +66,15 @@ export default function useControlledChartConfiguratorDraft({
     createInitialControlledChartConfiguratorState,
   );
 
-  // Reset draft state only when the seed boundary actually changes (a new
-  // seedKey or allowed-metric set), not when a caller rebuilds an equivalent
-  // `initialState` object. Depending on `stateSeed` identity here would wipe
-  // in-progress edits whenever a parent re-created the seed with equal content.
-  const reseedKey = useMemo(
-    () => JSON.stringify({ seedKey, allowedMetrics: [...stableAllowedMetrics] }),
-    [seedKey, stableAllowedMetrics],
-  );
-  const previousReseedKeyRef = useRef(reseedKey);
-  useEffect(() => {
-    if (previousReseedKeyRef.current === reseedKey) {
-      return;
-    }
-    previousReseedKeyRef.current = reseedKey;
+  // Reset before committing children when the semantic seed changes. This
+  // prevents a stale frame while preserving local edits across equivalent
+  // allowlist/initial-state object identities.
+  if (state.reseedKey !== reseedKey) {
     dispatch({
       type: ControlledChartConfiguratorActionType.ResetFromSeed,
       seed: stateSeed,
     });
-  }, [reseedKey, stateSeed]);
+  }
 
   const { metric, computedMetric } = state;
 
@@ -89,7 +85,7 @@ export default function useControlledChartConfiguratorDraft({
         metric: nextMetric && stableAllowedMetrics.includes(nextMetric) ? nextMetric : null,
       });
     },
-    [stableAllowedMetrics],
+    [dispatch, stableAllowedMetrics],
   );
 
   const setComputedMetric = useCallback(
@@ -101,7 +97,7 @@ export default function useControlledChartConfiguratorDraft({
         });
         return;
       }
-      const isAllowed = isComputedMetricAllowedForExploreMode({
+      const isAllowed = isComputedMetricAllowedForChartConfigurator({
         computedMetric: nextComputedMetric,
         allowedMetrics: stableAllowedMetrics,
       });
@@ -110,7 +106,7 @@ export default function useControlledChartConfiguratorDraft({
         computedMetric: isAllowed ? nextComputedMetric : null,
       });
     },
-    [stableAllowedMetrics],
+    [dispatch, stableAllowedMetrics],
   );
 
   const executionMetric = useMemo<MetricLike | null>(() => {
@@ -153,6 +149,8 @@ export default function useControlledChartConfiguratorDraft({
     displaySourceMetrics,
     displayMetric,
     dateRangeOptions: metricDerivation.dateRangeOptions,
+    hasUnsupportedSourceMetrics: metricDerivation.hasUnsupportedSourceMetrics,
+    hasSharedDateRanges: metricDerivation.hasSharedDateRanges,
     setMetric,
     setComputedMetric,
   };

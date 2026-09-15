@@ -1,11 +1,4 @@
-import {
-  useCallback,
-  useContext,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useSyncExternalStore,
-} from 'react';
+import { useContext, useEffect, useLayoutEffect, useMemo, useSyncExternalStore } from 'react';
 import { OrderedChartColors, type ChartColor } from '@rbx/analytics-ui';
 import type { TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
 import type { RAQIV2BreakdownValue } from '@modules/clients/analytics';
@@ -24,6 +17,15 @@ export type BreakdownColorLookup = (
 
 const noopLookup: BreakdownColorLookup = () => {};
 const noopSubscribe = (): (() => void) => () => {};
+const getEmptySnapshot = () => EMPTY_BREAKDOWN_COLOR_SNAPSHOT;
+type BreakdownColorExternalStore = {
+  subscribe: (listener: () => void) => () => void;
+  getSnapshot: () => BreakdownColorSnapshot;
+};
+const emptyBreakdownColorExternalStore: BreakdownColorExternalStore = {
+  subscribe: noopSubscribe,
+  getSnapshot: getEmptySnapshot,
+};
 
 /**
  * Returns true when every dimension in `breakdownValues` is a member of
@@ -69,25 +71,19 @@ const useBreakdownColors = (
     () => getDimensionSetKey(breakdownDimensions),
     [breakdownDimensions],
   );
-  const subscribe = useCallback(
-    (onStoreChange: () => void) => {
-      if (!store || !dimensionSetKey) {
-        return noopSubscribe();
-      }
-      return store.subscribe(dimensionSetKey, onStoreChange);
-    },
-    [dimensionSetKey, store],
-  );
-  const getDimensionSetSnapshot = useCallback((): BreakdownColorSnapshot => {
+  const externalStore = useMemo<BreakdownColorExternalStore>(() => {
     if (!store || !dimensionSetKey) {
-      return EMPTY_BREAKDOWN_COLOR_SNAPSHOT;
+      return emptyBreakdownColorExternalStore;
     }
-    return store.getSnapshot(dimensionSetKey);
+    return {
+      subscribe: (listener) => store.subscribe(dimensionSetKey, listener),
+      getSnapshot: () => store.getSnapshot(dimensionSetKey),
+    };
   }, [dimensionSetKey, store]);
   const snapshot = useSyncExternalStore(
-    subscribe,
-    getDimensionSetSnapshot,
-    getDimensionSetSnapshot,
+    externalStore.subscribe,
+    externalStore.getSnapshot,
+    externalStore.getSnapshot,
   );
   const dimensionSet = useMemo(
     () => new Set<string>(breakdownDimensions ?? []),
@@ -131,9 +127,7 @@ const useBreakdownColors = (
       if (!valueKey) {
         return undefined;
       }
-      const latestSnapshot = store.getSnapshot(dimensionSetKey);
-      const lookupSnapshot = latestSnapshot === snapshot ? snapshot : latestSnapshot;
-      const colorIndex = store.getColorIndex(lookupSnapshot, valueKey);
+      const colorIndex = store.getColorIndex(snapshot, valueKey);
       return colorIndex === undefined ? undefined : OrderedChartColors[colorIndex];
     };
   }, [dimensionSetKey, dimensionSet, snapshot, store]);

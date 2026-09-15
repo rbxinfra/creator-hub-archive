@@ -1,5 +1,5 @@
 import type { FC, ReactNode } from 'react';
-import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Button,
@@ -80,10 +80,10 @@ type CtaButtonShared = {
 // `menu-item` actions collect into the overflow popover at the right
 // edge.
 //
-// `button` is the declarative shape — use it for plain CTAs whose UI is
-// exhausted by a label + click handler (or a routed `href`). `feedback`
-// adds a hover/post-click tooltip without any extra plumbing at the call
-// site. `view-events` is the built-in live-events dialog trigger (returns
+// `button` is a click handler (optional hover/post-click `feedback`).
+// `link` is a navigational href; it cannot carry click-feedback because
+// navigation leaves the page before a tooltip would matter.
+// `view-events` is the built-in live-events dialog trigger (returns
 // null when the metric has no live-events counterpart). `custom-button`
 // is the escape hatch for any future affordance that doesn't reduce to
 // those shapes; the render closure receives `variant`.
@@ -91,10 +91,15 @@ export type ExploreModeCtaAction =
   | (CtaButtonShared & {
       kind: 'button';
       label: FormattedText;
-      onClick?: CtaActionCallback;
-      href?: string;
+      onClick: CtaActionCallback;
       disabled?: boolean;
       feedback?: ExploreModeCtaButtonFeedback;
+    })
+  | (CtaButtonShared & {
+      kind: 'link';
+      label: FormattedText;
+      href: string;
+      disabled?: boolean;
     })
   | (CtaButtonShared & {
       kind: 'view-events';
@@ -114,6 +119,11 @@ export type ExploreModeCtaAction =
       onSelect: CtaActionCallback;
       feedback?: ExploreModeCtaMenuItemFeedback;
     };
+
+type ExploreModeCtaInlineAction = Extract<
+  ExploreModeCtaAction,
+  { kind: 'button' | 'link' | 'view-events' | 'custom-button' }
+>;
 
 type ExploreModeCTAsProps = {
   actions: readonly ExploreModeCtaAction[];
@@ -163,14 +173,14 @@ const FeedbackButton: FC<{
   variant: ExploreModeCtaButtonVariant;
   label: FormattedText;
   disabled?: boolean;
-  onClick?: CtaActionCallback;
+  onClick: CtaActionCallback;
   feedback: ExploreModeCtaButtonFeedback;
 }> = ({ variant, label, disabled, onClick, feedback }) => {
   const { activeLabel: activeFeedbackLabel, trigger: triggerFeedback } = useTransientFeedback();
   const [isHover, setIsHover] = useState(false);
 
   const handleClick = useCallback(async () => {
-    const result = await onClick?.();
+    const result = await onClick();
     if (result === false) {
       return;
     }
@@ -193,53 +203,49 @@ const FeedbackButton: FC<{
   );
 };
 
-function renderInlineButton(
-  action: Extract<ExploreModeCtaAction, { kind: 'button' | 'view-events' | 'custom-button' }>,
-): ReactNode {
-  if (action.kind === 'view-events') {
-    return <ExploreModeViewEventsCta metric={action.metric} variant={action.variant} />;
+function renderInlineButton(action: ExploreModeCtaInlineAction): ReactNode {
+  switch (action.kind) {
+    case 'view-events':
+      return <ExploreModeViewEventsCta metric={action.metric} variant={action.variant} />;
+    case 'custom-button':
+      return action.render({ variant: action.variant });
+    case 'link':
+      return (
+        <Button
+          variant={action.variant}
+          size='Medium'
+          as='a'
+          href={action.href}
+          isDisabled={action.disabled}>
+          {action.label}
+        </Button>
+      );
+    case 'button':
+      if (action.feedback) {
+        return (
+          <FeedbackButton
+            variant={action.variant}
+            label={action.label}
+            disabled={action.disabled}
+            onClick={action.onClick}
+            feedback={action.feedback}
+          />
+        );
+      }
+      return (
+        <Button
+          variant={action.variant}
+          size='Medium'
+          onClick={action.onClick}
+          isDisabled={action.disabled}>
+          {action.label}
+        </Button>
+      );
+    default: {
+      const exhaustiveCheck: never = action;
+      throw new Error(`Unhandled explore mode CTA kind ${String(exhaustiveCheck)}`);
+    }
   }
-  if (action.kind === 'custom-button') {
-    return action.render({ variant: action.variant });
-  }
-  // Foundation's Button has separate type unions for `as='a'` (link) and
-  // the default `as='button'` shape. Branch on whether the action carries
-  // an `href` so each renders against the correct prop set without an
-  // `any`. `href` actions can't host click-feedback (we navigate away
-  // before the tooltip would matter), so the feedback config is ignored
-  // for them.
-  if (action.href !== undefined) {
-    return (
-      <Button
-        variant={action.variant}
-        size='Medium'
-        as='a'
-        href={action.href}
-        isDisabled={action.disabled}>
-        {action.label}
-      </Button>
-    );
-  }
-  if (action.feedback) {
-    return (
-      <FeedbackButton
-        variant={action.variant}
-        label={action.label}
-        disabled={action.disabled}
-        onClick={action.onClick}
-        feedback={action.feedback}
-      />
-    );
-  }
-  return (
-    <Button
-      variant={action.variant}
-      size='Medium'
-      onClick={action.onClick}
-      isDisabled={action.disabled}>
-      {action.label}
-    </Button>
-  );
 }
 
 const ExploreModeCTAs: FC<ExploreModeCTAsProps> = ({ actions, moreOptionsLabel }) => {
@@ -252,13 +258,11 @@ const ExploreModeCTAs: FC<ExploreModeCTAsProps> = ({ actions, moreOptionsLabel }
   const [overflowMenuOpen, setOverflowMenuOpen] = useState(false);
 
   const buttonActions = actions.filter(
-    (
-      action,
-    ): action is Extract<
-      ExploreModeCtaAction,
-      { kind: 'button' | 'view-events' | 'custom-button' }
-    > =>
-      action.kind === 'button' || action.kind === 'view-events' || action.kind === 'custom-button',
+    (action): action is ExploreModeCtaInlineAction =>
+      action.kind === 'button' ||
+      action.kind === 'link' ||
+      action.kind === 'view-events' ||
+      action.kind === 'custom-button',
   );
   const menuActions = actions.filter(
     (action): action is Extract<ExploreModeCtaAction, { kind: 'menu-item' }> =>
@@ -274,18 +278,6 @@ const ExploreModeCTAs: FC<ExploreModeCTAsProps> = ({ actions, moreOptionsLabel }
 
   const overflowMenuTriggerRef = useRef<HTMLButtonElement | null>(null);
   const [menuFeedbackAnchorRect, setMenuFeedbackAnchorRect] = useState<DOMRect | null>(null);
-
-  useLayoutEffect(() => {
-    if (activeMenuFeedbackLabel === null) {
-      setMenuFeedbackAnchorRect(null);
-      return;
-    }
-    const el = overflowMenuTriggerRef.current;
-    if (!el) {
-      return;
-    }
-    setMenuFeedbackAnchorRect(el.getBoundingClientRect());
-  }, [activeMenuFeedbackLabel]);
 
   const menuFeedbackDelayTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(
@@ -313,6 +305,9 @@ const ExploreModeCTAs: FC<ExploreModeCTAsProps> = ({ actions, moreOptionsLabel }
         }
         menuFeedbackDelayTimeoutRef.current = setTimeout(() => {
           menuFeedbackDelayTimeoutRef.current = null;
+          setMenuFeedbackAnchorRect(
+            overflowMenuTriggerRef.current?.getBoundingClientRect() ?? null,
+          );
           triggerMenuFeedback(label, duration);
         }, MENU_FEEDBACK_OPEN_DELAY_MS);
       }
@@ -377,7 +372,7 @@ const ExploreModeCTAs: FC<ExploreModeCTAsProps> = ({ actions, moreOptionsLabel }
                     transform: 'translateX(-50%)',
                     zIndex: MENU_FEEDBACK_Z_INDEX,
                   }}
-                  className='pointer-events-none min-width-max-content whitespace-nowrap radius-small bg-inverse-surface-0 padding-y-xsmall padding-x-small text-caption-medium content-inverse-default shadow-transient-low'>
+                  className='pointer-events-none min-width-max text-no-wrap radius-small bg-inverse-surface-0 padding-y-xsmall padding-x-small text-caption-medium content-inverse-default'>
                   {activeMenuFeedbackLabel}
                 </output>,
                 document.body,

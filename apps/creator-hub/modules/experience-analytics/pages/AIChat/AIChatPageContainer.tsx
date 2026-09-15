@@ -1,6 +1,5 @@
-/* oxlint-disable react/react-compiler -- pre-existing query-param hook destructuring is not React Compiler compatible */
 import type { FC } from 'react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
 import { useFlag } from '@rbx/flags';
 import { isAnalyticsAssistantChatEnabled as isAnalyticsAssistantChatEnabledFlag } from '@generated/flags/creatorAnalytics';
@@ -14,44 +13,53 @@ import { useUniverseResource } from '@modules/experience-analytics-shared/hooks/
 import { PageLoading } from '@modules/miscellaneous/components';
 import { ErrorPage } from '@modules/miscellaneous/error';
 import { useQueryParams } from '@modules/miscellaneous/hooks';
+import {
+  createAnalyticsAssistantChatSession,
+  getAnalyticsAssistantProviderKey,
+  recordCreatedAnalyticsAssistantConversation,
+  resolveAnalyticsAssistantChatSession,
+} from './resolveAnalyticsAssistantChatSession';
 
 const EMPTY_MESSAGES: AnalyticsChatMessage[] = [];
 
 const ExperienceAnalyticsAIChatPageContainer: FC = () => {
   const router = useRouter();
   const { id: universeId } = useUniverseResource();
-  const [hasUniverseMismatch, setHasUniverseMismatch] = useState(false);
-
   const { ready: isFetched, value: isAnalyticsAssistantChatEnabledValue } = useFlag(
     isAnalyticsAssistantChatEnabledFlag,
   );
-  const isAnalyticsAssistantChatEnabled = isFetched && isAnalyticsAssistantChatEnabledValue;
+  const shouldRedirectToNotFound = isFetched && !isAnalyticsAssistantChatEnabledValue;
 
-  const [{ [AnalyticsQueryParams.ConversationId]: conversationId }, setQueryParamValues] =
-    useQueryParams([AnalyticsQueryParams.ConversationId]);
+  const [queryParamValues, setQueryParamValues] = useQueryParams([
+    AnalyticsQueryParams.ConversationId,
+  ]);
+  const conversationId = queryParamValues[AnalyticsQueryParams.ConversationId];
 
   const normalizedConversationId = Array.isArray(conversationId)
     ? conversationId[0]
     : (conversationId ?? undefined);
 
-  // Track if we had a conversationId on mount (loading existing convo)
-  const initialConversationIdRef = useRef(normalizedConversationId);
-
-  // Only fetch history if we're loading an existing conversation. Once a universe
-  // mismatch is detected we treat the page as a fresh chat, so we stop loading the
-  // (other universe's) conversation and avoid re-fetching when the recovered chat
-  // creates its own conversation.
-  const shouldLoadExistingConversation =
-    Boolean(initialConversationIdRef.current) && !hasUniverseMismatch;
+  const [chatSession, setChatSession] = useState(() =>
+    createAnalyticsAssistantChatSession(normalizedConversationId),
+  );
+  const urlSynchronizedChatSession = resolveAnalyticsAssistantChatSession({
+    session: chatSession,
+    normalizedConversationId,
+    detectedUniverseMismatch: false,
+  });
+  if (urlSynchronizedChatSession !== chatSession) {
+    setChatSession(urlSynchronizedChatSession);
+  }
+  const existingConversationId =
+    urlSynchronizedChatSession.kind === 'existing'
+      ? urlSynchronizedChatSession.conversationId
+      : undefined;
 
   const {
     isLoading: isConversationLoading,
     error: conversationError,
     data: conversationData,
-  } = useGetConversation(
-    shouldLoadExistingConversation ? normalizedConversationId : undefined,
-    universeId,
-  );
+  } = useGetConversation(existingConversationId, universeId);
 
   const {
     isLoading: isHistoryLoading,
@@ -59,56 +67,67 @@ const ExperienceAnalyticsAIChatPageContainer: FC = () => {
     initialMessages,
     inProgressMessageId,
     shouldResume,
-  } = useGetConversationHistory(
-    shouldLoadExistingConversation ? normalizedConversationId : undefined,
-    universeId,
-  );
-
-  const isLoading = shouldLoadExistingConversation && (isConversationLoading || isHistoryLoading);
-  const error = conversationError ?? historyError;
+  } = useGetConversationHistory(existingConversationId, universeId);
 
   const metaUniverseId = conversationData?.conversation?.metadata?.universeId;
   const detectedUniverseMismatch =
-    shouldLoadExistingConversation &&
+    existingConversationId !== undefined &&
     universeId > 0 &&
     metaUniverseId != null &&
     metaUniverseId !== universeId;
+  const resolvedChatSession = resolveAnalyticsAssistantChatSession({
+    session: urlSynchronizedChatSession,
+    normalizedConversationId,
+    detectedUniverseMismatch,
+  });
+  if (resolvedChatSession !== urlSynchronizedChatSession) {
+    setChatSession(resolvedChatSession);
+  }
+
+  const shouldLoadExistingConversation = resolvedChatSession.kind === 'existing';
+  const isLoading = shouldLoadExistingConversation && (isConversationLoading || isHistoryLoading);
+  const error = shouldLoadExistingConversation ? (conversationError ?? historyError) : null;
+  const shouldClearMismatchedConversationId =
+    resolvedChatSession.kind === 'fresh' &&
+    resolvedChatSession.ignoredConversationId === normalizedConversationId;
 
   useEffect(() => {
-    if (!detectedUniverseMismatch) {
+    if (!shouldClearMismatchedConversationId) {
       return;
     }
-    setHasUniverseMismatch(true);
     setQueryParamValues(
       { [AnalyticsQueryParams.ConversationId]: undefined },
       { skipHistory: true },
     );
-  }, [detectedUniverseMismatch, setQueryParamValues]);
+  }, [setQueryParamValues, shouldClearMismatchedConversationId]);
 
-  const universeMismatch = detectedUniverseMismatch || hasUniverseMismatch;
-  const effectiveConversationId = universeMismatch ? undefined : normalizedConversationId;
-  const effectiveInitialMessages = universeMismatch ? EMPTY_MESSAGES : initialMessages;
-  const effectiveInProgressMessageId = universeMismatch ? undefined : inProgressMessageId;
-  const effectiveShouldResume = universeMismatch ? false : shouldResume;
-  const effectiveCanSendMessage = universeMismatch
+  useEffect(() => {
+    if (!shouldRedirectToNotFound) {
+      return;
+    }
+    void router.replace('/404');
+  }, [shouldRedirectToNotFound, router]);
+
+  const isFreshChat = resolvedChatSession.kind === 'fresh';
+  const effectiveInitialMessages = isFreshChat ? EMPTY_MESSAGES : initialMessages;
+  const effectiveInProgressMessageId = isFreshChat ? undefined : inProgressMessageId;
+  const effectiveShouldResume = isFreshChat ? false : shouldResume;
+  const effectiveCanSendMessage = isFreshChat
     ? true
-    : (conversationData?.conversation?.permissions?.canSendMessage ??
-      !shouldLoadExistingConversation);
+    : (conversationData?.conversation?.permissions?.canSendMessage ?? false);
 
   const handleConversationCreated = useCallback(
     (newConversationId: string) => {
+      setChatSession((currentSession) =>
+        recordCreatedAnalyticsAssistantConversation(currentSession, newConversationId),
+      );
       setQueryParamValues({ [AnalyticsQueryParams.ConversationId]: newConversationId });
     },
     [setQueryParamValues],
   );
 
-  if (!isFetched || isLoading) {
+  if (!isFetched || isLoading || shouldRedirectToNotFound) {
     return <PageLoading />;
-  }
-
-  if (!isAnalyticsAssistantChatEnabled && isFetched) {
-    void router.replace('/404');
-    return null;
   }
 
   if (error) {
@@ -117,8 +136,14 @@ const ExperienceAnalyticsAIChatPageContainer: FC = () => {
 
   return (
     <AIChatProvider
+      // Remount when switching from an existing conversation to a fresh chat so
+      // useAnalyticsChat reinitializes its internal conversation id. Keep the
+      // key stable after a newly created id is written back to the URL.
+      key={getAnalyticsAssistantProviderKey(resolvedChatSession)}
       universeId={universeId}
-      conversationId={effectiveConversationId}
+      conversationId={
+        resolvedChatSession.kind === 'existing' ? resolvedChatSession.conversationId : undefined
+      }
       initialMessages={effectiveInitialMessages}
       inProgressMessageId={effectiveInProgressMessageId}
       shouldResume={effectiveShouldResume}

@@ -1,11 +1,5 @@
 import React, { type FC, useCallback, useMemo, useState } from 'react';
-import {
-  RAQIV2Dimension,
-  RAQIV2UIPseudoDimension,
-  RAQIV2UIMetric,
-  type TRAQIV2APIMetric,
-  type TRAQIV2UIMetricFanoutDimensionValues,
-} from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Dimension, RAQIV2UIPseudoDimension } from '@rbx/creator-hub-analytics-config';
 import { Button, IconButton } from '@rbx/foundation-ui';
 import { useAnalyticsCurrentDateRangeBundle } from '@modules/charts-generic/context/AnalyticsQueryDateRangeBundleContext';
 import {
@@ -20,7 +14,6 @@ import useControlledChartConfiguratorDraft, {
   type ControlledChartConfiguratorDraft,
 } from '@modules/experience-analytics-shared/components/chartConfigurator/useControlledChartConfiguratorDraft';
 import { SourceMetricContextProvider } from '@modules/experience-analytics-shared/components/RAQIV2/layout/RAQIV2ConfigurablePageContext';
-import { isNumericUIMetric } from '@modules/experience-analytics-shared/constants/AnalyticsMetricDisplayConfig';
 import {
   getFilterBarDimensionForRAQIV2Dimension,
   type TSupportedFilterBarDimensions,
@@ -34,14 +27,7 @@ import type {
   UIFilters,
 } from '@modules/experience-analytics-shared/layout/ExperienceAnalyticsPageControlBar/filterUtils';
 import useTextFilterValidation from '@modules/experience-analytics-shared/text-filter/useTextFilterValidation';
-import {
-  getUIMetricFromAtomicMetricLike,
-  isComputedMetric,
-  isCustomEventsAtomicMetricLike,
-  type MetricLike,
-} from '@modules/experience-analytics-shared/types/ComputedMetric';
-import { getAPIMetricFromUIMetric } from '@modules/experience-analytics-shared/utils/getAPIMetricFromUIMetric';
-import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
+import getApiMetricsForMetricLike from '@modules/experience-analytics-shared/utils/getApiMetricsForMetricLike';
 import CustomDashboardBreadcrumbRegistration from '../../components/CustomDashboardBreadcrumbRegistration';
 import { CUSTOM_DASHBOARD_SURFACE_ANNOTATION_OPTIONS } from '../../constants/customDashboardSurfaceAnnotationOptions';
 import { CustomDashboardNotFoundError } from '../../errors';
@@ -74,60 +60,6 @@ import useChartEditorSidebarState, {
   buildChartEditorSidebarInitialState,
 } from './useChartEditorSidebarState';
 import styles from './ChartEditorPageContent.module.css';
-
-const resolveApiMetric = (
-  sourceMetric: TChartConfiguratorMetrics,
-  pseudoDimensionValues: TRAQIV2UIMetricFanoutDimensionValues,
-): TRAQIV2APIMetric =>
-  isValidEnumValue(RAQIV2UIMetric, sourceMetric)
-    ? getAPIMetricFromUIMetric(sourceMetric, pseudoDimensionValues)
-    : sourceMetric;
-
-const getChartContextApiMetrics = (metricLike: MetricLike | null): TRAQIV2APIMetric[] => {
-  if (!metricLike) {
-    return [];
-  }
-  const seen = new Set<TRAQIV2APIMetric>();
-  const out: TRAQIV2APIMetric[] = [];
-  const collect = (
-    sourceMetric: TChartConfiguratorMetrics,
-    pseudoDimensionValues: TRAQIV2UIMetricFanoutDimensionValues,
-  ) => {
-    const apiMetric = resolveApiMetric(sourceMetric, pseudoDimensionValues);
-    if (!seen.has(apiMetric)) {
-      seen.add(apiMetric);
-      out.push(apiMetric);
-    }
-  };
-  if (isComputedMetric(metricLike)) {
-    metricLike.sources.forEach((source) => {
-      const sourceMetric = getUIMetricFromAtomicMetricLike(source.metric);
-      if (!isNumericUIMetric(sourceMetric)) {
-        return;
-      }
-      const pseudoDimensionValues = isCustomEventsAtomicMetricLike(source.metric)
-        ? {
-            aggregationType:
-              source.metric.aggregationType ??
-              source.pseudoDimensionValues?.aggregationType ??
-              null,
-            percentile: source.pseudoDimensionValues?.percentile ?? null,
-          }
-        : (source.pseudoDimensionValues ?? { aggregationType: null, percentile: null });
-      collect(sourceMetric, pseudoDimensionValues);
-    });
-    return out;
-  }
-  const sourceMetric = getUIMetricFromAtomicMetricLike(metricLike);
-  if (!isNumericUIMetric(sourceMetric)) {
-    return out;
-  }
-  const pseudoDimensionValues = isCustomEventsAtomicMetricLike(metricLike)
-    ? { aggregationType: metricLike.aggregationType ?? null, percentile: null }
-    : { aggregationType: null, percentile: null };
-  collect(sourceMetric, pseudoDimensionValues);
-  return out;
-};
 
 type ChartEditorPageContentProps = {
   readonly universeId: number;
@@ -463,8 +395,11 @@ const ChartEditorSurface: FC<ChartEditorSurfaceProps> = ({
     [existingChartTile, sidebarProps],
   );
 
-  const chartContextApiMetrics = useMemo<TRAQIV2APIMetric[]>(
-    () => getChartContextApiMetrics(chartPreview.chartSpec?.metric ?? null),
+  const chartContextApiMetrics = useMemo(
+    () =>
+      getApiMetricsForMetricLike(chartPreview.chartSpec?.metric ?? null, {
+        fallbackPseudoDimensionValues: { aggregationType: null, percentile: null },
+      }),
     [chartPreview.chartSpec],
   );
 

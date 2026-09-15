@@ -37,6 +37,7 @@ import type {
   ComparisonCustomStartDateValue,
   ComparisonOffsetValue,
 } from '../../chartConfigurator/overlayUrlParams';
+import { isComputedMetricAllowedForChartConfigurator } from '../../chartConfigurator/resolveChartConfiguratorComputedMetricSources';
 import {
   SmoothingOptionValue,
   type SmoothingOption,
@@ -46,7 +47,6 @@ import getAnalyticsMetricDisplayConfig, {
   isNumericUIMetric,
 } from '../../constants/AnalyticsMetricDisplayConfig';
 import { getL7SmoothingDisabledReason } from '../../exploreMode/l7SmoothingEligibility';
-import { isComputedMetricAllowedForExploreMode } from '../../exploreMode/resolveExploreModeQueryState';
 import useCurrentChartContext from '../../exploreMode/useCurrentChartContext';
 import type { BenchmarkOverlayType } from '../../hooks/useAnalyticsBenchmarks';
 import useRAQIV2TranslationDependencies from '../../hooks/useRAQIV2TranslationDependencies';
@@ -635,7 +635,7 @@ export function useControlledChartConfiguratorFromDraft({
         setComputedMetric(null);
         return;
       }
-      const isAllowed = isComputedMetricAllowedForExploreMode({
+      const isAllowed = isComputedMetricAllowedForChartConfigurator({
         computedMetric: nextComputedMetric,
         allowedMetrics: stableAllowedMetrics,
       });

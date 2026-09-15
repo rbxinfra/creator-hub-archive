@@ -12,30 +12,36 @@ import { useRailContext } from '@rbx/creator-hub-navigation';
  * insights tile so the chart gets the full canvas.
  *
  * Implementation note:
- *   - The rail context is read through a ref so the effect's deps stay
- *     `[enabled]`. The actual value that would otherwise re-trigger the
- *     effect is `primaryRailOpen` (which we need to read to capture the
- *     pre-collapse snapshot). Subscribing to it directly would re-snapshot
- *     and re-collapse on every rail-state transition, clobbering our own
- *     saved value and risking a "Maximum update depth exceeded" loop.
+ *   - The entry/cleanup effect depends only on `enabled`, so it snapshots the
+ *     user's pre-Explore state exactly once and restores that same state on
+ *     exit. A separate effect re-closes a rail another owner reopens while
+ *     Explore remains active.
  */
 const useCollapsedPrimaryRail = (enabled: boolean): void => {
   const railContext = useRailContext();
   const railContextRef = useRef(railContext);
-  railContextRef.current = railContext;
 
-  const railOpenBeforeRef = useRef(false);
+  // Keep the event-like cleanup path pointed at the latest committed context
+  // without mutating a ref during render.
+  useEffect(() => {
+    railContextRef.current = railContext;
+  }, [railContext]);
 
   useEffect(() => {
     if (!enabled) {
-      return;
+      return undefined;
     }
-    railOpenBeforeRef.current = railContextRef.current.primaryRailOpen;
-    railContextRef.current.setPrimaryRailOpen(false);
+    const railOpenBefore = railContextRef.current.primaryRailOpen;
     return () => {
-      railContextRef.current.setPrimaryRailOpen(railOpenBeforeRef.current);
+      railContextRef.current.setPrimaryRailOpen(railOpenBefore);
     };
   }, [enabled]);
+
+  useEffect(() => {
+    if (enabled && railContext.primaryRailOpen) {
+      railContext.setPrimaryRailOpen(false);
+    }
+  }, [enabled, railContext]);
 };
 
 export default useCollapsedPrimaryRail;

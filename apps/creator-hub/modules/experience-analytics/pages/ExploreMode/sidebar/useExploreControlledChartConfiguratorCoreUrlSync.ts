@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   RAQIV2DateRangeType,
   RAQIV2MetricGranularity,
@@ -7,27 +7,21 @@ import {
 import AnalyticsQueryParams from '@modules/charts-generic/enums/AnalyticsQueryParams';
 import type { ChartConfiguratorChartType } from '@modules/experience-analytics-shared/chartConfigurator/ChartConfiguratorChartTypes';
 import type { TChartConfiguratorMetrics } from '@modules/experience-analytics-shared/chartConfigurator/chartConfiguratorMetricsConfig';
-import {
-  ControlledChartConfiguratorActionType,
-  controlledChartConfiguratorReducer,
-  createInitialControlledChartConfiguratorState,
-} from '@modules/experience-analytics-shared/chartConfigurator/controlledChartConfiguratorState';
+import { ControlledChartConfiguratorActionType } from '@modules/experience-analytics-shared/chartConfigurator/controlledChartConfiguratorState';
 import type {
   ComparisonCustomStartDateValue,
   ComparisonOffsetValue,
 } from '@modules/experience-analytics-shared/chartConfigurator/overlayUrlParams';
+import { isComputedMetricAllowedForChartConfigurator } from '@modules/experience-analytics-shared/chartConfigurator/resolveChartConfiguratorComputedMetricSources';
 import {
   SmoothingOptionValue,
   type SmoothingOption,
 } from '@modules/experience-analytics-shared/chartConfigurator/smoothingOptions';
 import type { OverlayOption } from '@modules/experience-analytics-shared/components/chartConfigurator/ChartConfiguratorOverlaysControl';
 import type { ExploreModeTableMetricColumn } from '@modules/experience-analytics-shared/components/chartConfigurator/chartConfiguratorTableColumns';
+import useControlledChartConfiguratorDraft from '@modules/experience-analytics-shared/components/chartConfigurator/useControlledChartConfiguratorDraft';
 import type { AnnotationOptions } from '@modules/experience-analytics-shared/constants/annotationConfig';
-import {
-  getL7SmoothingDisabledReason,
-  isL7SmoothingDisabled,
-} from '@modules/experience-analytics-shared/exploreMode/l7SmoothingEligibility';
-import { isComputedMetricAllowedForExploreMode } from '@modules/experience-analytics-shared/exploreMode/resolveExploreModeQueryState';
+import { isL7SmoothingDisabled } from '@modules/experience-analytics-shared/exploreMode/l7SmoothingEligibility';
 import type { BenchmarkOverlayType } from '@modules/experience-analytics-shared/hooks/useAnalyticsBenchmarks';
 import useMetricVariantChartStateEnabled from '@modules/experience-analytics-shared/hooks/useMetricVariantChartStateEnabled';
 import type { ComputedMetric } from '@modules/experience-analytics-shared/types/ComputedMetric';
@@ -37,12 +31,12 @@ import {
   ExploreCustomEventAggregationTypeQueryKey,
   ExploreL7SmoothingQueryKey,
   ExploreCustomEventNameQueryKey,
-  buildExploreControlledSourceStateFromUrlInput,
   buildExploreControlledOverlayStateFromUrlInput,
   buildExploreControlledSeedFromUrlInput,
   type ExploreControlledOverlayState,
   deserializeExploreAnnotationParams,
   deserializeExploreTableAdditionalColumnsParams,
+  serializeExploreLaunchIntentCleanupParams,
   serializeExploreBenchmarkTypeParams,
   serializeExploreChartTypeGranularityParams,
   serializeExploreAnnotationParams,
@@ -84,6 +78,8 @@ const exploreControlledCoreQueryKeys = [
   AnalyticsQueryParams.TableMetricFilters,
   AnalyticsQueryParams.Annotation,
   AnalyticsQueryParams.FilterAnnotation,
+  AnalyticsQueryParams.Preset,
+  AnalyticsQueryParams.Referrer,
   ExploreCustomEventNameQueryKey,
   ExploreCustomEventAggregationTypeQueryKey,
   ExploreL7SmoothingQueryKey,
@@ -91,6 +87,7 @@ const exploreControlledCoreQueryKeys = [
 const ComputedMetricUrlSyncDebounceMs = 500;
 
 type SetQueryParamsOptions = Parameters<ReturnType<typeof useQueryParams>[1]>[1];
+export type ExploreModeQueryParamsOptions = SetQueryParamsOptions;
 type TableAdditionalColumnsUpdate =
   | readonly ExploreModeTableMetricColumn[]
   | ((
@@ -125,17 +122,29 @@ export type UseExploreControlledChartConfiguratorCoreUrlSyncArgs = {
   readonly allowedMetrics: readonly TChartConfiguratorMetrics[];
   readonly availableChartTypes: readonly ChartConfiguratorChartType[];
   readonly defaultGranularity?: TUIGranularity;
-  readonly featureFlagsFetched?: boolean;
 };
 
 export default function useExploreControlledChartConfiguratorCoreUrlSync({
   allowedMetrics,
   availableChartTypes,
   defaultGranularity = RAQIV2MetricGranularity.OneDay,
-  featureFlagsFetched = true,
 }: UseExploreControlledChartConfiguratorCoreUrlSyncArgs) {
   const isMetricVariantChartStateEnabled = useMetricVariantChartStateEnabled();
-  const [queryParams, setQueryParams] = useQueryParams(exploreControlledCoreQueryKeys);
+  const [queryParams, setCoreQueryParams] = useQueryParams(exploreControlledCoreQueryKeys);
+  const setQueryParams = useCallback(
+    (values: Parameters<typeof setCoreQueryParams>[0], options?: SetQueryParamsOptions) => {
+      const params = {
+        ...serializeExploreLaunchIntentCleanupParams(),
+        ...values,
+      };
+      if (options) {
+        setCoreQueryParams(params, options);
+        return;
+      }
+      setCoreQueryParams(params);
+    },
+    [setCoreQueryParams],
+  );
   const seed = useMemo(
     () =>
       buildExploreControlledSeedFromUrlInput({
@@ -148,14 +157,12 @@ export default function useExploreControlledChartConfiguratorCoreUrlSync({
         allowedMetrics,
         availableChartTypes,
         defaultGranularity,
-        featureFlagsFetched,
         isMetricVariantChartStateEnabled,
       }),
     [
       allowedMetrics,
       availableChartTypes,
       defaultGranularity,
-      featureFlagsFetched,
       isMetricVariantChartStateEnabled,
       queryParams,
     ],
@@ -202,7 +209,15 @@ export default function useExploreControlledChartConfiguratorCoreUrlSync({
   const tableAdditionalColumnsPersistenceKeyRef = useRef(
     getTableAdditionalColumnsPersistenceKey(persistedTableAdditionalColumns),
   );
-  const previousTableAdditionalColumnsUrlKeyRef = useRef(tableAdditionalColumnsUrlKey);
+  const [tableAdditionalColumnsUrlKeyState, setTableAdditionalColumnsUrlKeyState] = useState(
+    tableAdditionalColumnsUrlKey,
+  );
+  useEffect(() => {
+    draftTableAdditionalColumnsRef.current = draftTableAdditionalColumns;
+    tableAdditionalColumnsPersistenceKeyRef.current = getTableAdditionalColumnsPersistenceKey(
+      draftTableAdditionalColumns,
+    );
+  }, [draftTableAdditionalColumns]);
   const annotationOptions = useMemo(
     () =>
       deserializeExploreAnnotationParams({
@@ -211,36 +226,41 @@ export default function useExploreControlledChartConfiguratorCoreUrlSync({
       }),
     [queryParams],
   );
-  const sourceUrlState = useMemo(
-    () =>
-      buildExploreControlledSourceStateFromUrlInput({
-        queryMetric: queryParams[AnalyticsQueryParams.Metric],
-        queryCustomEventName: queryParams[ExploreCustomEventNameQueryKey],
-      }),
-    [queryParams],
-  );
-  const stateSeed = useMemo(
-    () => ({ allowedMetrics, initialState: seed.initialState }),
-    [allowedMetrics, seed.initialState],
-  );
-  const reseedKey = useMemo(
-    () =>
-      JSON.stringify({
-        seedKey: seed.seedKey,
-        allowedMetrics: [...allowedMetrics],
-        queryGranularity: queryParams[AnalyticsQueryParams.Granularity],
-      }),
-    [allowedMetrics, queryParams, seed.seedKey],
-  );
-  const [state, dispatch] = useReducer(
-    controlledChartConfiguratorReducer,
-    stateSeed,
-    createInitialControlledChartConfiguratorState,
-  );
-  const [hasLocalExplicitGranularity, setHasLocalExplicitGranularity] = useState(false);
+  const {
+    state,
+    dispatch,
+    displayMetric,
+    displaySourceMetrics,
+    dateRangeOptions,
+    hasUnsupportedSourceMetrics,
+    hasSharedDateRanges,
+  } = useControlledChartConfiguratorDraft({
+    allowedMetrics,
+    initialState: seed.initialState,
+    seedKey: seed.seedKey,
+  });
+  const queryGranularity = queryParams[AnalyticsQueryParams.Granularity];
+  const [granularityExplicitState, setGranularityExplicitState] = useState(() => ({
+    seedKey: seed.seedKey,
+    queryGranularity,
+    hasLocalExplicitGranularity: false,
+  }));
+  if (
+    granularityExplicitState.seedKey !== seed.seedKey ||
+    granularityExplicitState.queryGranularity !== queryGranularity
+  ) {
+    setGranularityExplicitState({
+      seedKey: seed.seedKey,
+      queryGranularity,
+      hasLocalExplicitGranularity: false,
+    });
+  }
+  if (tableAdditionalColumnsUrlKeyState !== tableAdditionalColumnsUrlKey) {
+    setTableAdditionalColumnsUrlKeyState(tableAdditionalColumnsUrlKey);
+    setDraftTableAdditionalColumns([...persistedTableAdditionalColumns]);
+  }
   const isGranularityExplicit =
-    queryParams[AnalyticsQueryParams.Granularity] != null || hasLocalExplicitGranularity;
-  const previousReseedKeyRef = useRef(reseedKey);
+    queryGranularity != null || granularityExplicitState.hasLocalExplicitGranularity;
   const pendingComputedMetricUrlSyncRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const clearPendingComputedMetricUrlSync = useCallback(() => {
@@ -250,12 +270,12 @@ export default function useExploreControlledChartConfiguratorCoreUrlSync({
     }
   }, []);
 
-  useEffect(
-    () => () => {
-      clearPendingComputedMetricUrlSync();
-    },
-    [clearPendingComputedMetricUrlSync],
-  );
+  useEffect(() => {
+    // A changed URL seed is an external navigation boundary. Do not let a
+    // formula edit queued against the previous URL overwrite that navigation.
+    clearPendingComputedMetricUrlSync();
+    return clearPendingComputedMetricUrlSync;
+  }, [clearPendingComputedMetricUrlSync, seed.seedKey]);
 
   const setMetricQueryParams = useCallback(
     (
@@ -298,35 +318,15 @@ export default function useExploreControlledChartConfiguratorCoreUrlSync({
     [clearPendingComputedMetricUrlSync, setQueryParams, state.smoothingOption],
   );
 
+  const hasLaunchIntentQuery =
+    queryParams[AnalyticsQueryParams.Preset] != null ||
+    queryParams[AnalyticsQueryParams.Referrer] != null;
   useEffect(() => {
-    if (seed.cleanupQueryParams) {
-      setQueryParams(seed.cleanupQueryParams, { skipHistory: true });
-    }
-  }, [seed.cleanupQueryParams, setQueryParams]);
-
-  useEffect(() => {
-    if (previousTableAdditionalColumnsUrlKeyRef.current === tableAdditionalColumnsUrlKey) {
+    if (!seed.cleanupQueryParams && !hasLaunchIntentQuery) {
       return;
     }
-    previousTableAdditionalColumnsUrlKeyRef.current = tableAdditionalColumnsUrlKey;
-    const nextColumns = [...persistedTableAdditionalColumns];
-    draftTableAdditionalColumnsRef.current = nextColumns;
-    tableAdditionalColumnsPersistenceKeyRef.current =
-      getTableAdditionalColumnsPersistenceKey(nextColumns);
-    setDraftTableAdditionalColumns(nextColumns);
-  }, [persistedTableAdditionalColumns, tableAdditionalColumnsUrlKey]);
-
-  useEffect(() => {
-    if (previousReseedKeyRef.current === reseedKey) {
-      return;
-    }
-    previousReseedKeyRef.current = reseedKey;
-    setHasLocalExplicitGranularity(false);
-    dispatch({
-      type: ControlledChartConfiguratorActionType.ResetFromSeed,
-      seed: stateSeed,
-    });
-  }, [reseedKey, stateSeed]);
+    setQueryParams(seed.cleanupQueryParams ?? {}, { skipHistory: true });
+  }, [hasLaunchIntentQuery, seed.cleanupQueryParams, setQueryParams]);
 
   // Metric and source-owned filters share one URL owner. In particular,
   // leaving Custom Events must not issue separate router writes from metric
@@ -353,7 +353,13 @@ export default function useExploreControlledChartConfiguratorCoreUrlSync({
             },
       );
     },
-    [allowedMetrics, clearPendingComputedMetricUrlSync, setQueryParams, state.smoothingOption],
+    [
+      allowedMetrics,
+      clearPendingComputedMetricUrlSync,
+      dispatch,
+      setQueryParams,
+      state.smoothingOption,
+    ],
   );
 
   const setCustomEventSource = useCallback(
@@ -372,7 +378,13 @@ export default function useExploreControlledChartConfiguratorCoreUrlSync({
         [ExploreCustomEventNameQueryKey]: metric ? customEventName : null,
       });
     },
-    [allowedMetrics, clearPendingComputedMetricUrlSync, setQueryParams, state.smoothingOption],
+    [
+      allowedMetrics,
+      clearPendingComputedMetricUrlSync,
+      dispatch,
+      setQueryParams,
+      state.smoothingOption,
+    ],
   );
 
   const setMetricWithGranularity = useCallback(
@@ -402,6 +414,7 @@ export default function useExploreControlledChartConfiguratorCoreUrlSync({
     [
       allowedMetrics,
       clearPendingComputedMetricUrlSync,
+      dispatch,
       setQueryParams,
       state.chartTypeOverride,
       state.smoothingOption,
@@ -420,7 +433,7 @@ export default function useExploreControlledChartConfiguratorCoreUrlSync({
       );
       const computedMetric =
         nextComputedMetricWithSmoothing &&
-        isComputedMetricAllowedForExploreMode({
+        isComputedMetricAllowedForChartConfigurator({
           computedMetric: nextComputedMetricWithSmoothing,
           allowedMetrics,
         })
@@ -441,6 +454,7 @@ export default function useExploreControlledChartConfiguratorCoreUrlSync({
     },
     [
       allowedMetrics,
+      dispatch,
       setComputedMetricQueryParams,
       state.isOperationsToggleOn,
       state.metric,
@@ -458,13 +472,16 @@ export default function useExploreControlledChartConfiguratorCoreUrlSync({
       }
       setQueryParams(params);
     },
-    [setQueryParams],
+    [dispatch, setQueryParams],
   );
 
   const setGranularity = useCallback(
     (granularity: TUIGranularity) => {
       dispatch({ type: ControlledChartConfiguratorActionType.SetGranularity, granularity });
-      setHasLocalExplicitGranularity(true);
+      setGranularityExplicitState((previousState) => ({
+        ...previousState,
+        hasLocalExplicitGranularity: true,
+      }));
       setQueryParams(
         serializeExploreChartTypeGranularityParams({
           chartType: state.chartTypeOverride,
@@ -472,7 +489,7 @@ export default function useExploreControlledChartConfiguratorCoreUrlSync({
         }),
       );
     },
-    [setQueryParams, state.chartTypeOverride],
+    [dispatch, setQueryParams, state.chartTypeOverride],
   );
 
   const setChartTypeWithGranularity = useCallback(
@@ -488,12 +505,16 @@ export default function useExploreControlledChartConfiguratorCoreUrlSync({
       }
       setQueryParams(serializeExploreChartTypeGranularityParams({ chartType, granularity }));
     },
-    [setQueryParams],
+    [dispatch, setQueryParams],
   );
 
   const setDateRangeTypeWithGranularity = useCallback(
     (rangeType: RAQIV2DateRangeType, granularity: TUIGranularity) => {
       dispatch({ type: ControlledChartConfiguratorActionType.SetGranularity, granularity });
+      setGranularityExplicitState((previousState) => ({
+        ...previousState,
+        hasLocalExplicitGranularity: false,
+      }));
       setQueryParams({
         [AnalyticsQueryParams.MinTime]: null,
         [AnalyticsQueryParams.MaxTime]: null,
@@ -504,12 +525,16 @@ export default function useExploreControlledChartConfiguratorCoreUrlSync({
         }),
       });
     },
-    [setQueryParams, state.chartTypeOverride],
+    [dispatch, setQueryParams, state.chartTypeOverride],
   );
 
   const setCustomDateRangeWithGranularity = useCallback(
     (startDate: Date, endDate: Date, granularity: TUIGranularity) => {
       dispatch({ type: ControlledChartConfiguratorActionType.SetGranularity, granularity });
+      setGranularityExplicitState((previousState) => ({
+        ...previousState,
+        hasLocalExplicitGranularity: false,
+      }));
       setQueryParams({
         [AnalyticsQueryParams.MinTime]: startDate.getTime(),
         [AnalyticsQueryParams.MaxTime]: endDate.getTime(),
@@ -520,7 +545,7 @@ export default function useExploreControlledChartConfiguratorCoreUrlSync({
         }),
       });
     },
-    [setQueryParams, state.chartTypeOverride],
+    [dispatch, setQueryParams, state.chartTypeOverride],
   );
 
   const setOperationsToggle = useCallback(
@@ -532,7 +557,7 @@ export default function useExploreControlledChartConfiguratorCoreUrlSync({
       const computedMetric =
         enabled &&
         seededComputedMetricWithSmoothing &&
-        isComputedMetricAllowedForExploreMode({
+        isComputedMetricAllowedForChartConfigurator({
           computedMetric: seededComputedMetricWithSmoothing,
           allowedMetrics,
         })
@@ -545,7 +570,7 @@ export default function useExploreControlledChartConfiguratorCoreUrlSync({
       });
       setComputedMetricQueryParams(state.metric, computedMetric);
     },
-    [allowedMetrics, setComputedMetricQueryParams, state.metric, state.smoothingOption],
+    [allowedMetrics, dispatch, setComputedMetricQueryParams, state.metric, state.smoothingOption],
   );
 
   const setSmoothingOption = useCallback(
@@ -566,6 +591,7 @@ export default function useExploreControlledChartConfiguratorCoreUrlSync({
     },
     [
       clearPendingComputedMetricUrlSync,
+      dispatch,
       setMetricQueryParams,
       setQueryParams,
       state.computedMetric,
@@ -670,25 +696,6 @@ export default function useExploreControlledChartConfiguratorCoreUrlSync({
     [setQueryParams],
   );
 
-  const setCustomEventsSourceEnabled = useCallback(
-    (enabled: boolean) => {
-      setMetric(
-        enabled
-          ? RAQIV2UIMetric.CustomEventsV2
-          : state.metric === RAQIV2UIMetric.CustomEventsV2
-            ? null
-            : state.metric,
-      );
-    },
-    [setMetric, state.metric],
-  );
-
-  const l7SmoothingDisabledReason = state.chartTypeOverride
-    ? getL7SmoothingDisabledReason({
-        selectedChartType: state.chartTypeOverride,
-        granularity: state.granularity,
-      })
-    : null;
   const isL7SmoothingDisabledFlag =
     state.chartTypeOverride !== null &&
     isL7SmoothingDisabled({
@@ -700,16 +707,19 @@ export default function useExploreControlledChartConfiguratorCoreUrlSync({
 
   return {
     state,
+    displayMetric,
+    displaySourceMetrics,
+    dateRangeOptions,
+    hasUnsupportedSourceMetrics,
+    hasSharedDateRanges,
     isGranularityExplicit,
     seedKey: seed.seedKey,
     smoothingOption: state.smoothingOption,
     setSmoothingOption,
-    l7SmoothingDisabledReason,
     isL7SmoothingEnabled,
     overlayState,
     tableAdditionalColumns: draftTableAdditionalColumns,
     annotationOptions,
-    sourceUrlState,
     setMetric,
     setCustomEventSource,
     setMetricWithGranularity,
@@ -726,6 +736,5 @@ export default function useExploreControlledChartConfiguratorCoreUrlSync({
     setComparisonCustomStartDate,
     setTableAdditionalColumns,
     setAnnotationOptions,
-    setCustomEventsSourceEnabled,
   };
 }

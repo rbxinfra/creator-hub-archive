@@ -9,7 +9,7 @@ export type AnalyticsLabeledDateRangesBundle = {
 };
 
 const labeledTimeRangeQueryKeys = [AnalyticsQueryParams.LabeledTimeRanges] as const;
-const MinTimeRangeSegments = 2;
+const MinimumTimeRangeSegments = 2;
 
 const parseTimeRangeQueryString = (queryToParse: TQueryParamValue): LabeledDateRange[] => {
   if (!queryToParse) {
@@ -18,17 +18,17 @@ const parseTimeRangeQueryString = (queryToParse: TQueryParamValue): LabeledDateR
   const queryArray = Array.isArray(queryToParse) ? queryToParse : [queryToParse];
   return queryArray.map((queryString) => {
     const splitString = queryString.split('-');
-    if (splitString.length < MinTimeRangeSegments) {
+    if (splitString.length < MinimumTimeRangeSegments) {
       throw new Error(
-        `Invalid labeled time range query string: expected at least ${MinTimeRangeSegments} segments`,
+        `Invalid labeled time range query string: expected at least ${MinimumTimeRangeSegments} segments`,
       );
     }
     return {
       startTime: new Date(parseInt(splitString[0], 10)),
       endTime: new Date(parseInt(splitString[1], 10)),
       label:
-        splitString.length > MinTimeRangeSegments
-          ? splitString.slice(MinTimeRangeSegments).join('-')
+        splitString.length > MinimumTimeRangeSegments
+          ? splitString.slice(MinimumTimeRangeSegments).join('-')
           : '',
     };
   });

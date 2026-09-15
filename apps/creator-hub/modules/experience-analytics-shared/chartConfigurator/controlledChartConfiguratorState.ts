@@ -7,7 +7,6 @@ import { ChartType } from '@modules/charts-generic/charts/types/ChartTypes';
 import type { OverlayOption } from '../components/chartConfigurator/ChartConfiguratorOverlaysControl';
 import type { ExploreModeTableMetricColumn } from '../components/chartConfigurator/chartConfiguratorTableColumns';
 import { getPreferredChartType } from '../constants/AnalyticsMetricDisplayConfig';
-import { isComputedMetricAllowedForExploreMode } from '../exploreMode/resolveExploreModeQueryState';
 import type { BenchmarkOverlayType } from '../hooks/useAnalyticsBenchmarks';
 import type { UIFilters } from '../layout/ExperienceAnalyticsPageControlBar/filterUtils';
 import type { ComputedMetric, MetricLike } from '../types/ComputedMetric';
@@ -28,6 +27,7 @@ import isDurationChartMetric, { isDurationChartType } from './isDurationChartMet
 import type { ComparisonCustomStartDateValue, ComparisonOffsetValue } from './overlayUrlParams';
 import resolveChartConfiguratorComputedMetricSources, {
   getIntersectedExploreModeDateRangesForMetrics,
+  isComputedMetricAllowedForChartConfigurator,
 } from './resolveChartConfiguratorComputedMetricSources';
 import { SmoothingOptionValue, type SmoothingOption } from './smoothingOptions';
 
@@ -170,6 +170,7 @@ export function buildControlledChartConfiguratorInitialState({
 }
 
 export type ControlledChartConfiguratorState = {
+  readonly reseedKey: string;
   readonly metric: TChartConfiguratorMetrics | null;
   readonly computedMetric: ComputedMetric | null;
   readonly chartTypeOverride: ChartConfiguratorChartType | null;
@@ -188,6 +189,7 @@ export type ControlledChartConfiguratorState = {
 export type ControlledChartConfiguratorStateSeed = {
   readonly allowedMetrics: readonly TChartConfiguratorMetrics[];
   readonly initialState?: ControlledChartConfiguratorInitialState;
+  readonly reseedKey?: string;
 };
 
 export type ControlledChartConfiguratorMetricDerivation = {
@@ -316,7 +318,7 @@ function sanitizeComputedMetric(
   if (!computedMetric) {
     return null;
   }
-  return isComputedMetricAllowedForExploreMode({
+  return isComputedMetricAllowedForChartConfigurator({
     computedMetric,
     allowedMetrics,
   })
@@ -327,6 +329,7 @@ function sanitizeComputedMetric(
 export function createInitialControlledChartConfiguratorState({
   allowedMetrics,
   initialState,
+  reseedKey = 'default',
 }: ControlledChartConfiguratorStateSeed): ControlledChartConfiguratorState {
   const chartTypeOverride = initialState?.chartType ?? null;
   const granularity = initialState?.granularity ?? RAQIV2MetricGranularity.OneDay;
@@ -347,6 +350,7 @@ export function createInitialControlledChartConfiguratorState({
 
   if (!initialState) {
     return {
+      reseedKey,
       metric: null,
       computedMetric: null,
       chartTypeOverride,
@@ -370,6 +374,7 @@ export function createInitialControlledChartConfiguratorState({
         allowedMetrics,
       );
       return {
+        reseedKey,
         metric: sanitizeMetric(initialState.metric, allowedMetrics),
         computedMetric: sanitizedComputedMetric,
         chartTypeOverride,
@@ -387,6 +392,7 @@ export function createInitialControlledChartConfiguratorState({
     }
     case ControlledChartConfiguratorInitialMetricMode.Atomic:
       return {
+        reseedKey,
         metric: sanitizeMetric(initialState.metric, allowedMetrics),
         computedMetric: null,
         chartTypeOverride,
@@ -404,6 +410,7 @@ export function createInitialControlledChartConfiguratorState({
     case ControlledChartConfiguratorInitialMetricMode.Empty:
     default:
       return {
+        reseedKey,
         metric: null,
         computedMetric: null,
         chartTypeOverride,
