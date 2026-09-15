@@ -276,6 +276,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: contentSuitabilityFlags.questionnaireUsePackage,
+      metadata: {
+        namespace: 'content-suitability',
+        name: 'questionnaireUsePackage',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
       flag: creatorAnalyticsFlags.analyticsChartLoadEventstreamEnabled,
       metadata: {
         namespace: 'creator-analytics',

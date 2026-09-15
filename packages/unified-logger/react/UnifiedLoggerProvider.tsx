@@ -119,3 +119,12 @@ export function useUnifiedLoggerProvider(): UnifiedLoggerProviderState {
   }
   return context;
 }
+
+/**
+ * Non-throwing variant of {@link useUnifiedLoggerProvider}: returns `null` when no provider is
+ * mounted instead of throwing. Use this when a component can run in a host that may not supply a
+ * provider (e.g. a shared package rendered inside Studio) and can fall back to its own logger.
+ */
+export function useOptionalUnifiedLoggerProvider(): UnifiedLoggerProviderState | null {
+  return useContext(UnifiedLoggerProviderContext);
+}

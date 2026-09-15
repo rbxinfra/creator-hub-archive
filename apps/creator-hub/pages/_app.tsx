@@ -14,9 +14,11 @@ import { useReportWebVitals } from 'next/web-vitals';
 import { ErrorBoundary } from '@sentry/nextjs';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { initializeAuthStore } from '@rbx/auth';
+import { registerMrRouterDevConsole } from '@rbx/clients-core/mr-router';
 import { CookieConsentProvider } from '@rbx/cookie-banner';
 import { useMaintenanceObserver } from '@rbx/creator-hub-error';
 import { NavigationConfigsProvider } from '@rbx/creator-hub-navigation';
+import { configureQuestionnaireClients } from '@rbx/creator-publishing/Questionnaire';
 import { LocalizationProvider } from '@rbx/intl';
 // Starts the download at module scope; rendering is gated in `Authenticated`, which
 // already has a loading state matching the prerendered HTML.
@@ -83,6 +85,18 @@ const { usersApi } = UsersClient;
 
 // reports custom NextJS metrics (Next.js-hydration, Next.js-route-change-to-render, Next.js-render)
 export const reportWebVitals = createWebVitalsReporter(unifiedLoggerClient);
+
+// Inject the host Unified Logger into the shared `@rbx/creator-publishing` questionnaire clients so
+// their requests emit api-vitals telemetry. Runs at app startup, before those (lazily-built)
+// clients are first used.
+configureQuestionnaireClients({ unifiedLogger: unifiedLoggerClient });
+
+// Register the MrRouter dev console (`window.MrRouter.setEnvName()` / `getEnvName()`) once at host
+// startup in non-production. The shared package preserves MrRouter routing but does not register the
+// console itself, so the host owns it explicitly.
+if (process.env.targetEnvironment !== 'production') {
+  registerMrRouterDevConsole();
+}
 
 // NOTE: (jcountryman, 10/04/22): Client-side cache, shared for the whole session of the user in the browser.
 const clientSideEmotionCache = createCache();

@@ -2,8 +2,10 @@ import type { FunctionComponent } from 'react';
 import React from 'react';
 import { useRouter } from 'next/router';
 import { StatusCodes } from '@rbx/core';
+import { useFlag } from '@rbx/flags';
 import { withTranslation } from '@rbx/intl';
 import { Grid } from '@rbx/ui';
+import { questionnaireUsePackage } from '@generated/flags/contentSuitability';
 import { PageLoading } from '@modules/miscellaneous/components';
 import { ErrorPage } from '@modules/miscellaneous/error';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
@@ -16,6 +18,7 @@ import QuestionnaireState from '../constants/questionnaireState';
 import useQuestionnaireFeature from '../hooks/useQuestionnaireFeature';
 import useQuestionnaireV2Gate from '../hooks/useQuestionnaireV2Gate';
 import useExperienceQuestionnaireStyles from './ExperienceQuestionnaireContainer.styles';
+import PackageExperienceQuestionnaire from './PackageExperienceQuestionnaire';
 
 /**
  * Owns every gate in front of the questionnaire so the page shows one loading state. The feature
@@ -29,6 +32,9 @@ const ExperienceQuestionnaireContainer: FunctionComponent<React.PropsWithChildre
   const { data: statusData, isPending: isStatusPending } = useQuestionnaireStatus();
   const { currentQuestionnaireState } = useQuestionnaireFeature(universeIdNumber);
   const { shouldUseV2, isFetched } = useQuestionnaireV2Gate();
+  // Temporary safety switch: render the shared `@rbx/creator-publishing` questionnaire instead of
+  // the local module. Remove once package parity is confirmed in production.
+  const { ready: isUsePackageReady, value: usePackage } = useFlag(questionnaireUsePackage);
   const {
     classes: { root },
   } = useExperienceQuestionnaireStyles();
@@ -41,6 +47,7 @@ const ExperienceQuestionnaireContainer: FunctionComponent<React.PropsWithChildre
 
   const isLoading =
     isStatusPending ||
+    !isUsePackageReady ||
     currentQuestionnaireState === QuestionnaireState.Loading ||
     (currentQuestionnaireState === QuestionnaireState.Enabled && !isFetched);
 
@@ -67,7 +74,9 @@ const ExperienceQuestionnaireContainer: FunctionComponent<React.PropsWithChildre
       return (
         <Grid className={root} container direction='column'>
           <Grid item>
-            {shouldUseV2 ? (
+            {usePackage ? (
+              <PackageExperienceQuestionnaire universeId={universeIdNumber} />
+            ) : shouldUseV2 ? (
               <QuestionnaireContainerV2 universeId={universeIdNumber} />
             ) : (
               <QuestionnaireContainer universeId={universeIdNumber} />
