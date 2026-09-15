@@ -3015,9 +3015,6 @@
 .width-full {
   width: 100%;
 }
-.width-max {
-  width: max-content;
-}
 .aspect-1-1 {
   aspect-ratio: 1;
 }
@@ -5029,9 +5026,6 @@
 .\[max-width\:248px\] {
   max-width: 248px;
 }
-.\[max-width\:384px\] {
-  max-width: 384px;
-}
 .\!\[max-width\:460px\] {
   max-width: 460px !important;
 }
@@ -5088,9 +5082,6 @@
 }
 .\[min-width\:190px\] {
   min-width: 190px;
-}
-.\[min-width\:192px\] {
-  min-width: 192px;
 }
 .\[min-width\:200px\] {
   min-width: 200px;
