@@ -30,7 +30,8 @@ const FUNNEL_NAME_QUERY_KEY = getQueryForDimension(RAQIV2Dimension.FunnelName);
 const CUSTOM_EVENT_NAME_QUERY_KEY = getQueryForDimension(RAQIV2Dimension.CustomEventName);
 const PLATFORM_QUERY_KEY = getQueryForDimension(RAQIV2Dimension.Platform);
 const OPERATING_SYSTEM_QUERY_KEY = getQueryForDimension(RAQIV2Dimension.OperatingSystem);
-const HAS_BUG_REPORT_QUERY_KEY = 'filter_HasBugReport';
+const HAS_PLAYER_SUPPORT_REQUEST_QUERY_KEY = 'filter_HasPlayerSupportRequest';
+const HAS_SESSION_LOG_QUERY_KEY = 'filter_HasSessionLog';
 const DEVICE_RAM_MIN_QUERY_KEY = 'filter_DeviceRamMin';
 const DEVICE_RAM_MAX_QUERY_KEY = 'filter_DeviceRamMax';
 const DURATION_MIN_QUERY_KEY = 'filter_DurationMin';
@@ -40,7 +41,7 @@ const MIN_FPS_MAX_QUERY_KEY = 'filter_MinFpsMax';
 const USED_MEMORY_MIN_QUERY_KEY = 'filter_UsedMemoryMin';
 const USED_MEMORY_MAX_QUERY_KEY = 'filter_UsedMemoryMax';
 const EXIT_REASON_QUERY_KEY = 'filter_ExitReason';
-const HAS_BUG_REPORT_QUERY_VALUE = 'true';
+const TRUE_QUERY_VALUE = 'true';
 
 type UrlListField<TValue> = {
   readonly kind: 'list';
@@ -52,7 +53,10 @@ type UrlListField<TValue> = {
 
 type UrlBooleanField = {
   readonly kind: 'boolean';
-  readonly formKey: 'hasBugReport';
+  readonly formKey: keyof Pick<
+    SessionFilterFormValues,
+    'hasPlayerSupportRequest' | 'hasSessionLog'
+  >;
   readonly queryKey: string;
 };
 
@@ -165,8 +169,13 @@ const SESSION_BROWSER_URL_FILTER_FIELDS: readonly UrlFilterField[] = [
   },
   {
     kind: 'boolean',
-    formKey: 'hasBugReport',
-    queryKey: HAS_BUG_REPORT_QUERY_KEY,
+    formKey: 'hasPlayerSupportRequest',
+    queryKey: HAS_PLAYER_SUPPORT_REQUEST_QUERY_KEY,
+  },
+  {
+    kind: 'boolean',
+    formKey: 'hasSessionLog',
+    queryKey: HAS_SESSION_LOG_QUERY_KEY,
   },
   {
     kind: 'range',
@@ -225,7 +234,7 @@ const parseBooleanField = (
   query: QueryRecord,
 ): Partial<SessionFilterFormValues> => {
   const value = getQueryString(query, field.queryKey);
-  return value === HAS_BUG_REPORT_QUERY_VALUE ? { hasBugReport: true } : {};
+  return value === TRUE_QUERY_VALUE ? { [field.formKey]: true } : {};
 };
 
 const parseRangeField = (
@@ -283,8 +292,8 @@ const writeBooleanField = (
   filters: SessionFilters,
   queryParams: Record<string, QueryValue>,
 ): void => {
-  if (filters.hasBugReport === true) {
-    queryParams[field.queryKey] = HAS_BUG_REPORT_QUERY_VALUE;
+  if (filters[field.formKey] === true) {
+    queryParams[field.queryKey] = TRUE_QUERY_VALUE;
   }
 };
 

@@ -8,7 +8,8 @@ import { TranslationNamespace } from '@modules/miscellaneous/localization';
 export type SessionBrowserFilterLabels = {
   readonly funnelEventsLabel: FormattedText;
   readonly customEventsLabel: FormattedText;
-  readonly hasBugReportLabel: FormattedText;
+  readonly hasPlayerSupportRequestLabel: FormattedText;
+  readonly hasSessionLogLabel: FormattedText;
   readonly deviceRamLabel: FormattedText;
   readonly durationLabel: FormattedText;
   readonly minFpsLabel: FormattedText;
@@ -31,10 +32,15 @@ const useSessionBrowserFilterLabels = (): SessionBrowserFilterLabels => {
         'Filter for client sessions that include selected custom events.',
         translationKey('Label.ContainsCustomEvents', TranslationNamespace.ServerManagement),
       ),
-      hasBugReportLabel: tPendingTranslation(
-        'Has bug report',
-        'Filter for client sessions that include a bug report.',
-        translationKey('Label.HasBugReport', TranslationNamespace.ServerManagement),
+      hasPlayerSupportRequestLabel: tPendingTranslation(
+        'Has player support request',
+        'Filter for client sessions that include a player support request.',
+        translationKey('Label.HasPlayerSupportRequest', TranslationNamespace.ServerManagement),
+      ),
+      hasSessionLogLabel: tPendingTranslation(
+        'Has session log',
+        'Filter for client sessions that include a session log.',
+        translationKey('Label.HasSessionLog', TranslationNamespace.ServerManagement),
       ),
       deviceRamLabel: tPendingTranslation(
         'Memory capacity',

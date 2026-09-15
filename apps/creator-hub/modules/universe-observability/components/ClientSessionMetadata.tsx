@@ -19,6 +19,7 @@ import {
   formatClientSessionPlaceName,
   formatClientSessionPlaceVersion,
   formatClientSessionPlatform,
+  formatClientSessionPlayerRequestIds,
   formatClientSessionStartTime,
 } from '../utils/clientSessionFormatters';
 
@@ -125,6 +126,14 @@ const ClientSessionMetadata: FC<ClientSessionMetadataProps> = ({ universeId, ses
           TranslationNamespace.ServerManagement,
         ),
       ),
+      playerSupportRequests: tPendingTranslation(
+        'Player support requests',
+        'Label for player support requests filed during a client session.',
+        translationKey(
+          'Label.ClientSessionMetadataPlayerSupportRequests',
+          TranslationNamespace.ServerManagement,
+        ),
+      ),
     }),
     [tPendingTranslation],
   );
@@ -179,6 +188,10 @@ const ClientSessionMetadata: FC<ClientSessionMetadataProps> = ({ universeId, ses
           metadata.clientDeviceRamMegabytes,
           raqiTranslationDependencies,
         ),
+      },
+      {
+        label: labels.playerSupportRequests,
+        value: formatClientSessionPlayerRequestIds(metadata.playerSupportRequestIds),
       },
     ];
   };

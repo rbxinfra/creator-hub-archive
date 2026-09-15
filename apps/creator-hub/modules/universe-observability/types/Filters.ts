@@ -151,10 +151,16 @@ export const SessionFilterFormSchema = z
     exitReasons: optionalArray(z.enum(ClientSessionExitReason)),
     customTags: optionalArray(z.string()),
     funnelTags: optionalArray(z.string()),
-    hasBugReport: z
+    hasPlayerSupportRequest: z
       .boolean()
       .optional()
-      .transform((hasBugReport) => (hasBugReport === true ? true : undefined)),
+      .transform((hasPlayerSupportRequest) =>
+        hasPlayerSupportRequest === true ? true : undefined,
+      ),
+    hasSessionLog: z
+      .boolean()
+      .optional()
+      .transform((hasSessionLog) => (hasSessionLog === true ? true : undefined)),
     clientDeviceRamMegabytes: NormalizedSessionFilterNumericRangeSchema,
     durationMinutes: NormalizedSessionFilterNumericRangeSchema,
     minFps: NormalizedSessionFilterNumericRangeSchema,
@@ -174,7 +180,8 @@ export const DEFAULT_SESSION_FILTER_FORM_VALUES: SessionFilterFormValues = {
   placeVersions: [],
   funnelTags: [],
   customTags: [],
-  hasBugReport: false,
+  hasPlayerSupportRequest: false,
+  hasSessionLog: false,
   platforms: [],
   operatingSystems: [],
   clientDeviceRamMegabytes: EMPTY_SESSION_FILTER_NUMERIC_RANGE,

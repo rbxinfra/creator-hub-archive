@@ -45,7 +45,8 @@ const ClientSessionBrowserFilterDrawer: FC<ClientSessionBrowserFilterDrawerProps
   const {
     funnelEventsLabel,
     customEventsLabel,
-    hasBugReportLabel,
+    hasPlayerSupportRequestLabel,
+    hasSessionLogLabel,
     deviceRamLabel,
     durationLabel,
     minFpsLabel,
@@ -177,13 +178,26 @@ const ClientSessionBrowserFilterDrawer: FC<ClientSessionBrowserFilterDrawerProps
                   loadErrorLabel={customEventsLoadErrorLabel}
                 />
                 <Controller
-                  name='hasBugReport'
+                  name='hasPlayerSupportRequest'
                   control={control}
                   render={({ field }) => (
                     <Toggle
                       size='Medium'
                       placement='Start'
-                      label={hasBugReportLabel}
+                      label={hasPlayerSupportRequestLabel}
+                      isChecked={field.value === true}
+                      onCheckedChange={field.onChange}
+                    />
+                  )}
+                />
+                <Controller
+                  name='hasSessionLog'
+                  control={control}
+                  render={({ field }) => (
+                    <Toggle
+                      size='Medium'
+                      placement='Start'
+                      label={hasSessionLogLabel}
                       isChecked={field.value === true}
                       onCheckedChange={field.onChange}
                     />

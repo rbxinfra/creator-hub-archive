@@ -21,7 +21,8 @@ export type SessionBrowserFilterChipLabels = {
   readonly placeVersionLabel: string;
   readonly funnelEventsLabel: string;
   readonly customEventsLabel: string;
-  readonly hasBugReportLabel: string;
+  readonly hasPlayerSupportRequestLabel: string;
+  readonly hasSessionLogLabel: string;
   readonly platformLabel: string;
   readonly operatingSystemLabel: string;
   readonly deviceRamLabel: string;
@@ -99,8 +100,11 @@ export const getSessionBrowserFilterChipDescriptors = (
     'customTags',
     formatListChip(labels.customEventsLabel, filters.customTags, labels.formatEventTags),
   );
-  if (filters.hasBugReport === true) {
-    chips.push({ key: 'hasBugReport', label: labels.hasBugReportLabel });
+  if (filters.hasPlayerSupportRequest === true) {
+    chips.push({ key: 'hasPlayerSupportRequest', label: labels.hasPlayerSupportRequestLabel });
+  }
+  if (filters.hasSessionLog === true) {
+    chips.push({ key: 'hasSessionLog', label: labels.hasSessionLogLabel });
   }
   pushChip(
     'platforms',

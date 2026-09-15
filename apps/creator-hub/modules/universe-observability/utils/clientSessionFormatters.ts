@@ -208,6 +208,9 @@ export const formatPlaceLabel = (
   return `${name}, ${version}`;
 };
 
+export const formatClientSessionPlayerRequestIds = (ids: readonly string[]): string =>
+  ids.length === 0 ? MISSING_VALUE_PLACEHOLDER : ids.join(', ');
+
 export const formatDeviceLabel = (
   session: {
     readonly os: OperatingSystem;
