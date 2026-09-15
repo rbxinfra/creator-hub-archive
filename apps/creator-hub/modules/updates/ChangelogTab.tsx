@@ -2,7 +2,7 @@
 import type { FunctionComponent } from 'react';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { captureException } from '@sentry/nextjs';
-import { Chip, Icon } from '@rbx/foundation-ui';
+import { Chip, Icon, IconButton, Menu, MenuItem, SearchInput } from '@rbx/foundation-ui';
 import { Locale, withTranslation, useLocalization, useTranslation } from '@rbx/intl';
 import { Typography } from '@rbx/ui';
 import { getChangelogPosts, getPinnedChangelogPosts } from '@modules/clients/creatorUpdatesApi';
@@ -362,79 +362,68 @@ const ChangelogTab: FunctionComponent = () => {
       {/* Filters Section */}
       <div className={classes.filtersSection}>
         <div className={classes.filterDropdownWrapper} ref={filterWrapperRef}>
-          <button
-            className={classes.filterDropdownButton}
-            onClick={() => setIsFilterOpen((prev) => !prev)}
-            type='button'>
-            <Chip
-              variant='Standard'
-              size='Medium'
-              text={filterLabel}
-              isChecked={isFilterOpen}
-              trailingIconName='icon-filled-chevron-large-down'
-              className='pointer-events-none'
-              tabIndex={-1}
-            />
-          </button>
+          <Chip
+            variant='Standard'
+            size='Medium'
+            text={filterLabel}
+            isChecked={isFilterOpen}
+            trailingIconName='icon-filled-chevron-large-down'
+            onCheckedChange={setIsFilterOpen}
+            aria-haspopup='listbox'
+            aria-expanded={isFilterOpen}
+          />
           {isFilterOpen && (
-            <div className={classes.filterDropdownMenu}>
+            <Menu size='XSmall' className={classes.filterDropdownMenu}>
               {tagFilterOptions.map((option) => {
                 const isActive = option.value === selectedFilter;
                 return (
-                  <button
+                  <MenuItem
                     key={option.value}
-                    className={classes.filterDropdownMenuItem}
-                    type='button'
-                    onClick={() => {
+                    value={option.value}
+                    title={option.label}
+                    trailing={
+                      isActive ? <Icon name='icon-filled-check-large' size='XSmall' /> : undefined
+                    }
+                    onSelect={() => {
                       captureUpdatesPageEvent('clickFilter', EUpdatesPageSection.ChangelogFilters, {
                         filter: option.value,
                       });
                       setSelectedFilter(option.value);
                       setIsFilterOpen(false);
-                    }}>
-                    <span>{option.label}</span>
-                    {isActive && (
-                      <Icon
-                        name='icon-filled-check-large'
-                        size='XSmall'
-                        className={classes.filterDropdownMenuIcon}
-                      />
-                    )}
-                  </button>
+                    }}
+                  />
                 );
               })}
-            </div>
+            </Menu>
           )}
         </div>
-        <div className={classes.searchContainer}>
-          <button
-            type='button'
-            className={classes.searchButton}
-            onClick={() => {
-              void handleSearch();
-            }}
-            disabled={isSearching}
-            aria-label={translate('Label.SearchUpdates')}>
-            <Icon
-              name='icon-regular-magnifying-glass'
-              size='Small'
-              className={classes.searchIcon}
-            />
-          </button>
-          <input
-            type='text'
-            aria-label={translate('Label.SearchUpdates')}
-            placeholder={translate('Label.SearchUpdates')}
-            className={classes.searchInput}
-            value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') {
+        <SearchInput
+          size='Small'
+          shape='Pill'
+          aria-label={translate('Label.SearchUpdates')}
+          placeholder={translate('Label.SearchUpdates')}
+          className={classes.searchContainer}
+          leadingIconNode={
+            <IconButton
+              type='button'
+              variant='Utility'
+              size='XSmall'
+              icon='icon-regular-magnifying-glass'
+              onClick={() => {
                 void handleSearch();
-              }
-            }}
-          />
-        </div>
+              }}
+              isDisabled={isSearching}
+              ariaLabel={translate('Label.SearchUpdates')}
+            />
+          }
+          value={searchInput}
+          onChange={(event) => setSearchInput(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') {
+              void handleSearch();
+            }
+          }}
+        />
       </div>
 
       {/* Timeline */}

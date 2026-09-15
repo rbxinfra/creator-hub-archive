@@ -347,7 +347,11 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
   // Wait for settings/permissions before painting the feature tree so ungated
   // items (Overview, Activity, Safety) don't flash before gated sections appear.
   const isNavLoading =
-    !isFetched || isPendingAnalyticsExperiencePermissions || isLoadingGame || canConfigure === null;
+    !isFetched ||
+    isPendingAnalyticsExperiencePermissions ||
+    isLoadingGame ||
+    canConfigure === null ||
+    !isClientSessionsReady;
 
   return (
     <>

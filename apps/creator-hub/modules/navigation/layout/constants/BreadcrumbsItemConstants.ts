@@ -91,6 +91,16 @@ export const RouterParseItemToBreadcrumbItemDetails: { [key: string]: Breadcrumb
     },
     breadcrumbType: BreadcrumbItemType.Catalog,
   },
+  observability: {
+    displayName: ({ translate }) => {
+      // `Heading.Observability` is still pending registration in Translations Hub, and an
+      // unresolved key translates to an empty string, which AppBreadcrumbs drops entirely.
+      return (
+        createNameWithTranslate({ key: 'Heading.Observability' }, translate) || 'Observability'
+      );
+    },
+    breadcrumbType: BreadcrumbItemType.Observability,
+  },
   creations: {
     displayName: ({ translate }) => {
       return createNameWithTranslate({ key: 'Heading.Creations' }, translate);

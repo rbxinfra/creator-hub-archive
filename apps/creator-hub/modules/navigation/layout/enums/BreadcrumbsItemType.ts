@@ -105,6 +105,7 @@ enum BreadcrumbItemType {
   AnalyticsJourneys = 'analytics-journeys',
   AnalyticsJourneyDetail = 'analytics-journey-detail',
   RecommendationService = 'recommendation-service',
+  Observability = 'observability',
   ServerManagement = 'server-management-service',
   ClientSessions = 'client-sessions',
   ClientSession = 'client-session',

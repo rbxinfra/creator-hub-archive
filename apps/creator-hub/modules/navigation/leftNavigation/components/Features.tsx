@@ -31,11 +31,13 @@ const featureToMenuItem = <T,>(
   feature: Feature<T>,
   translate: (key: string) => string,
 ): MenuItem<Feature<T>> => {
+  const translatedName = translate(feature.nameKey);
+
   return {
     icon: feature.icon,
     activeIcon: feature.activeIcon,
     key: feature.key,
-    title: feature.displayName ?? translate(feature.nameKey), // TODO @mryumae: ensure translation is correct once public
+    title: translatedName || (feature.displayName ?? translatedName),
     adornment: feature.adornment,
     subItems: feature.subFeatures?.map((subFeature) => featureToMenuItem(subFeature, translate)),
     content: feature,

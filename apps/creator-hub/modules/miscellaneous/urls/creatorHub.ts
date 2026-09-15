@@ -265,9 +265,9 @@ export const dashboard = {
   getServerManagementUrl: (universeId: number) =>
     `/dashboard/creations/experiences/${universeId}/server-management`,
   getClientSessionsUrl: (universeId: number) =>
-    `/dashboard/creations/experiences/${universeId}/client-sessions`,
+    `/dashboard/creations/experiences/${universeId}/observability/client-sessions`,
   getClientSessionDetailsUrl: (universeId: number, sessionId: string) =>
-    `/dashboard/creations/experiences/${universeId}/client-sessions/${sessionId}`,
+    `/dashboard/creations/experiences/${universeId}/observability/client-sessions/${sessionId}`,
   getPlayerSupportUrl: (universeId: number) =>
     `/dashboard/creations/experiences/${universeId}/player-support`,
 };
