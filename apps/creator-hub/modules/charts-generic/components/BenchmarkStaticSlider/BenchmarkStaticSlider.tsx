@@ -1,4 +1,4 @@
-import type { ComponentPropsWithoutRef, FC } from 'react';
+import type { ComponentPropsWithoutRef, FC, ReactNode } from 'react';
 import { useCallback, useMemo } from 'react';
 import type { SliderOwnerState } from '@mui/material/Slider';
 import { Container, Slider } from '@rbx/ui';
@@ -13,6 +13,21 @@ import useBenchmarkStaticSliderStyles from './BenchmarkStaticSlider.styles';
 import type { BenchmarkStaticSliderProps } from './types';
 
 const defaultValueFormatter = (value: number): FormattedText => brandUntranslatableText(`${value}`);
+
+declare module '@mui/material/Slider' {
+  interface SliderComponentsPropsOverrides {
+    thumbGradientColor?: string;
+    valueLabelDisplayFormatter?: () => ReactNode;
+  }
+}
+
+const benchmarkGradientColors = [
+  benchmarkSliderColor.red,
+  benchmarkSliderColor.yellow,
+  benchmarkSliderColor.lightGreen,
+  benchmarkSliderColor.spacer,
+  benchmarkSliderColor.green,
+];
 
 const gapSvg = `
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 12">
@@ -91,41 +106,27 @@ const BenchmarkStaticSlider: FC<BenchmarkStaticSliderProps> = ({
   } = useBenchmarkStaticSliderStyles();
   const locale = useLocale();
 
-  // Red-yellow-green gradient for default behavior
-  const redYellowGreenGradientColors = useMemo(
-    () => [
-      benchmarkSliderColor.red,
-      benchmarkSliderColor.yellow,
-      benchmarkSliderColor.lightGreen,
-      benchmarkSliderColor.spacer,
-      benchmarkSliderColor.green,
-    ],
-    [],
+  const percentile = record.percentile;
+  const interpolatedColor = useMemo(
+    () => getGradientColorAtPercentile(benchmarkGradientColors, percentile),
+    [percentile],
   );
-
-  const thumbGradientColor = useMemo(() => {
-    // Use red-yellow-green solid color when flag is enabled
-    return getGradientColorAtPercentile(redYellowGreenGradientColors, record.percentile);
-  }, [record.percentile, redYellowGreenGradientColors]);
 
   // Create marks at segment boundaries
   const marks = useMemo(() => {
-    return stops.map(({ value, percentile }) => ({
-      value: percentile,
+    return stops.map(({ value, percentile: stopPercentile }) => ({
+      value: stopPercentile,
       label: (
         <Container
           classes={{ root: markLabelContainer }}
           disableGutters
           data-testid='benchmark-slider-mark'>
-          <div>{ordinalizePercentileByLocale(percentile, locale)}</div>
+          <div>{ordinalizePercentileByLocale(stopPercentile, locale)}</div>
           {valueFormatter(value)}
         </Container>
       ),
     }));
   }, [stops, markLabelContainer, locale, valueFormatter]);
-
-  // Use single value for track positioning - always the current record
-  const value = record.percentile;
 
   // Simplified formatter - no conditional logic needed in V2
   const valueLabelDisplayFormatter = useCallback(
@@ -134,29 +135,20 @@ const BenchmarkStaticSlider: FC<BenchmarkStaticSliderProps> = ({
   );
   const thumbContextValue = useMemo(
     () => ({
-      thumbGradientColor,
+      thumbGradientColor: interpolatedColor,
       valueLabelDisplayFormatter,
     }),
-    [thumbGradientColor, valueLabelDisplayFormatter],
+    [interpolatedColor, valueLabelDisplayFormatter],
   );
 
-  // Generate track style based on feature flag
+  // Use a single solid color for the track based on the current percentile.
   const trackStyle = useMemo(() => {
-    const baseStyle = {
-      left: 0,
-      width: `${value}%`,
-    };
-
-    // Use solid red-yellow-green color when flag is enabled
-    const solidColor = getGradientColorAtPercentile(
-      redYellowGreenGradientColors,
-      record.percentile,
-    );
     return {
-      ...baseStyle,
-      background: solidColor,
+      left: 0,
+      width: `${percentile}%`,
+      background: interpolatedColor,
     };
-  }, [value, redYellowGreenGradientColors, record.percentile]);
+  }, [percentile, interpolatedColor]);
 
   return (
     <Container classes={{ root: benchmarkSliderContainer }} disableGutters maxWidth={false}>
@@ -165,7 +157,7 @@ const BenchmarkStaticSlider: FC<BenchmarkStaticSliderProps> = ({
           <Slider
             data-testid='benchmark-slider-v2'
             aria-label='benchmark-slider-v2'
-            value={value}
+            value={percentile}
             track='normal'
             classes={{
               thumb,

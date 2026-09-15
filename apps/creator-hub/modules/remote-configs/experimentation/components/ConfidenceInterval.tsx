@@ -9,6 +9,16 @@ import {
 } from '@modules/charts-generic/charts/numberFormatters';
 import useLocale from '@modules/charts-generic/context/useLocale';
 
+declare module '@mui/material/Slider' {
+  interface SliderComponentsPropsOverrides {
+    metricValueLiftPercentage?: number;
+    valueLabelFormat?: ({ value }: { value: number }) => string;
+    isMinUnbounded?: boolean;
+    isMaxUnbounded?: boolean;
+    statSigThreshold?: number;
+  }
+}
+
 const useStyles = makeStyles()((theme) => ({
   hidden: {
     display: 'none',
