@@ -9,6 +9,7 @@ type UseLoadInitialManagedProductsParams = {
   universeId: number;
   initialTotal?: number;
   pageSize?: number;
+  enabled?: boolean;
 };
 
 const hasAnyEligiblePasses = (passes: GamePassConfigV2[]) =>
@@ -28,18 +29,22 @@ export function useLoadInitialManagedProducts({
   universeId,
   initialTotal = INITIAL_FETCH_TOTAL,
   pageSize = DEFAULT_PAGE_SIZE,
+  enabled = true,
 }: UseLoadInitialManagedProductsParams) {
   const {
     isEmpty: isDevProductsEmpty,
     isInitialLoading: isDevProductsLoading,
     isInitialError: isDevProductsError,
-  } = useLoadInitialDeveloperProducts({
-    universeId,
-    initialTotal,
-    pageSize,
-    getPageCount: getEligibleProductCount,
-    shouldShortCircuit: (acc) => acc >= initialTotal,
-  });
+  } = useLoadInitialDeveloperProducts(
+    {
+      universeId,
+      initialTotal,
+      pageSize,
+      getPageCount: getEligibleProductCount,
+      shouldShortCircuit: (acc) => acc >= initialTotal,
+    },
+    { enabled },
+  );
 
   // Note: the difference between this and dev products is that we upfront load all passes.
   // Loading initial dev products uses an infinite query, so we check a different condition for
@@ -48,7 +53,7 @@ export function useLoadInitialManagedProducts({
     data: hasEligiblePasses,
     isLoading: isPassesLoading,
     isError: isPassesError,
-  } = useListAllPassesForUniverse(universeId, { select: hasAnyEligiblePasses });
+  } = useListAllPassesForUniverse(universeId, { enabled, select: hasAnyEligiblePasses });
 
   const isEmpty = isDevProductsEmpty && !hasEligiblePasses;
   const isLoading = isDevProductsLoading || isPassesLoading;

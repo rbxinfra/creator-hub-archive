@@ -16,6 +16,8 @@ type UseManagedProductsParams = {
   pageSize?: number;
   /** When false, skips fetching and pagination. Defaults to true. */
   enabled?: boolean;
+  /** When true, leaves pagination to the caller. Defaults to false. */
+  disableBackgroundLoader?: boolean;
 };
 
 /** Stable empty array to avoid referential instability on re-renders */
@@ -41,6 +43,7 @@ export function useManagedProducts({
   universeId,
   pageSize = DEFAULT_PAGE_SIZE,
   enabled = true,
+  disableBackgroundLoader,
 }: UseManagedProductsParams) {
   const flattenEligibleDeveloperProducts = useInfiniteFlatMap(selectEligibleDeveloperProducts);
 
@@ -70,7 +73,7 @@ export function useManagedProducts({
   }, [fetchNextPage]);
 
   useBackgroundPageLoader({
-    hasNextPage: enabled && hasNextDevProductsPage,
+    hasNextPage: enabled && !disableBackgroundLoader && hasNextDevProductsPage,
     fetchNextPage: fetchNextDevProductsPage,
   });
 
