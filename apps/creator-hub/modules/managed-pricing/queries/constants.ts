@@ -1,3 +1,5 @@
+import type { ManagedProductReference } from '../types';
+
 /** The initial number of products to prefetch on first load. */
 export const INITIAL_FETCH_TOTAL = 3000 as number;
 
@@ -6,8 +8,30 @@ export const DEFAULT_PAGE_SIZE = 400 as number;
 
 export const DEFAULT_RETRIES = 3 as number;
 
-/** Stale time for managed pricing event list queries. One hour so the tab refetches periodically. */
+/** Default stale time for managed pricing queries. */
 export const DEFAULT_STALE_TIME = 60 * 60 * 1000;
+
+export const PRODUCT_TRANSACTION_VOLUME_BATCH_SIZE = 400;
+export const PRODUCT_TRANSACTION_VOLUME_REQUESTS_PER_SECOND = 6;
+export const PRODUCT_TRANSACTION_VOLUME_REQUEST_INTERVAL_MS = Math.ceil(
+  1000 / PRODUCT_TRANSACTION_VOLUME_REQUESTS_PER_SECOND,
+);
+export const PRODUCT_TRANSACTION_VOLUME_GC_TIME = 2 * DEFAULT_STALE_TIME;
+
+function normalizeManagedProductReferences(
+  products: ReadonlyArray<ManagedProductReference>,
+): ManagedProductReference[] {
+  const uniqueProducts = new Map(
+    products.map(({ id, type }) => [`${type}:${id}`, { id, type }] as const),
+  );
+
+  return [...uniqueProducts.values()].sort((first, second) => {
+    if (first.type === second.type) {
+      return first.id - second.id;
+    }
+    return first.type < second.type ? -1 : 1;
+  });
+}
 
 /** Base query keys for managed pricing */
 export const managedPricingKeys = {
@@ -20,6 +44,25 @@ export const managedPricingKeys = {
     [...managedPricingKeys.base(universeId), 'summary', params] as const,
   managedPricingMetadata: (universeId: number) =>
     [...managedPricingKeys.base(universeId), 'metadata'] as const,
+} as const;
+
+/** Query keys for managed pricing product transaction volumes */
+export const managedPricingProductTransactionVolumeKeys = {
+  all: (universeId: number) =>
+    [...managedPricingKeys.base(universeId), 'product-transaction-volumes'] as const,
+  product: (universeId: number, product: ManagedProductReference) =>
+    [
+      ...managedPricingProductTransactionVolumeKeys.all(universeId),
+      'product',
+      product.type,
+      product.id,
+    ] as const,
+  batch: (universeId: number, products: ReadonlyArray<ManagedProductReference>) =>
+    [
+      ...managedPricingProductTransactionVolumeKeys.all(universeId),
+      'batch',
+      normalizeManagedProductReferences(products),
+    ] as const,
 } as const;
 
 /** Query keys for managed pricing events */

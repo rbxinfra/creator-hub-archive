@@ -38,6 +38,8 @@ export type ManagedProduct = {
   updatedTimestamp: Date;
 };
 
+export type ManagedProductReference = Pick<ManagedProduct, 'id' | 'type'>;
+
 export type ManagedProductWithRevenue = ManagedProduct & {
   revenueLast30Days: number;
 };

@@ -7,6 +7,7 @@ import type {
   PriceExperimentationApiListExperimentsRequest,
   PriceExperimentationApiListHoldoutMetricsRequest,
   PriceExperimentationApiStopHoldoutRequest,
+  PriceExperimentationApiV2BatchGetProductTransactionVolumesRequest,
   PriceExperimentationApiV2GetExperimentSummaryRequest,
   PriceExperimentationApiV2ListExperimentProductDetailsRequest,
 } from '@rbx/client-price-experimentation-api/v1';
@@ -65,6 +66,22 @@ export class PriceExperimentationApiClient {
     options: RequestInit = {},
   ) {
     return this.apiV2.priceExperimentationApiV2GetExperimentSummary(request, options);
+  }
+
+  batchGetProductTransactionVolumes(
+    request: {
+      universeId: number;
+      body: PriceExperimentationApiV2BatchGetProductTransactionVolumesRequest;
+    },
+    options: RequestInit = {},
+  ) {
+    return this.apiV2.priceExperimentationApiV2BatchGetProductTransactionVolumes(
+      {
+        universeId: request.universeId,
+        priceExperimentationApiV2BatchGetProductTransactionVolumesRequest: request.body,
+      },
+      options,
+    );
   }
 }
 
