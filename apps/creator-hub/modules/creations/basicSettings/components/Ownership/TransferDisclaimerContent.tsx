@@ -197,6 +197,23 @@ const TransferDisclaimerContent: FunctionComponent<
           </Grid>
         </Grid>
       )}
+      {!showReceiverContent && !isGroupOwned && (
+        <Grid container>
+          <Grid item className={icon}>
+            <LockIcon />
+          </Grid>
+          <Grid item XSmall>
+            <Grid container>
+              <Typography variant='h6' className={heading}>
+                {translate('Heading.PermissionsReset')}
+              </Typography>
+              <Typography variant='captionBody' color='secondary' className={description}>
+                {translate('Description.PermissionsReset')}
+              </Typography>
+            </Grid>
+          </Grid>
+        </Grid>
+      )}
       <FormControlLabel
         control={
           <Checkbox
