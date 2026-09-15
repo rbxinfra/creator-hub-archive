@@ -1,5 +1,6 @@
-import { Fragment, memo, useMemo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { useWatch, type Control } from 'react-hook-form';
+import { Button } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
 import AllCountriesModal from '@modules/regional-pricing/components/AllCountriesModal/AllCountriesModal';
@@ -26,7 +27,11 @@ function SubscriptionRegionalPricesDisplay({ control }: SubscriptionRegionalPric
   const universeId = gameDetails?.id;
 
   const { data: regionalPrices } = useGetRegionalPricingPreview(
-    { universeId: universeId!, productType: 'DeveloperSubscriptionProduct', price: priceInRobux },
+    {
+      universeId: universeId ?? 0,
+      productType: 'DeveloperSubscriptionProduct',
+      price: priceInRobux,
+    },
     { enabled: isValidPrice && isRegionalPricingEnabled && !!universeId },
   );
 
@@ -50,14 +55,22 @@ function SubscriptionRegionalPricesDisplay({ control }: SubscriptionRegionalPric
 
   return (
     <>
-      <button
+      <Button
+        variant='Utility'
+        size='XSmall'
         type='button'
-        disabled={!isValidPrice}
+        isDisabled={!isValidPrice}
         onClick={() => setIsModalOpen(true)}
-        className='text-body-small content-default underline cursor-pointer disabled:opacity-50 disabled:cursor-default'
-        style={{ background: 'none', border: 'none', padding: 0, outline: 'none' }}>
+        className='text-body-small content-default cursor-pointer disabled:cursor-default'
+        style={{
+          background: 'none',
+          border: 'none',
+          padding: 0,
+          outline: 'none',
+          textDecoration: 'underline',
+        }}>
         {translate('Label.TopCountriesTableViewAllCountries')}
-      </button>
+      </Button>
       <AllCountriesModal
         isOpen={isModalOpen}
         setOpen={setIsModalOpen}

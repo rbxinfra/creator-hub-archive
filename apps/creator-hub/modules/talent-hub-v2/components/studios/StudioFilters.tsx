@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { Button, Chip } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import { Menu, MenuItem } from '@rbx/ui';
@@ -35,12 +35,13 @@ function FilterMenuChip<T extends string | number>({
   onSelect,
 }: FilterMenuChipProps<T>) {
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
+  const chipRef = useRef<HTMLButtonElement>(null);
   const open = Boolean(anchorEl);
   const selectedOption = options.find((option) => option.value === selected);
   const displayLabel = selectedOption?.label ?? allLabel;
 
-  const handleOpen = (event: React.MouseEvent<HTMLElement>) => {
-    setAnchorEl(event.currentTarget);
+  const handleOpen = () => {
+    setAnchorEl(chipRef.current);
   };
 
   const handleClose = () => {
@@ -54,23 +55,25 @@ function FilterMenuChip<T extends string | number>({
 
   return (
     <>
-      <button
-        type='button'
-        className={styles.chipTrigger}
-        onClick={handleOpen}
+      <Chip
+        ref={chipRef}
+        className='shrink-0'
+        text={displayLabel}
+        size='Medium'
+        variant='Standard'
+        isChecked={selected != null}
+        trailingIconName='icon-filled-chevron-large-down'
+        onCheckedChange={() => {
+          if (open) {
+            handleClose();
+          } else {
+            handleOpen();
+          }
+        }}
         aria-haspopup='listbox'
         aria-expanded={open}
-        aria-label={label}>
-        <Chip
-          text={displayLabel}
-          size='Medium'
-          variant='Standard'
-          isChecked={selected != null}
-          trailingIconName='icon-filled-chevron-large-down'
-          className='pointer-events-none'
-          tabIndex={-1}
-        />
-      </button>
+        aria-label={label}
+      />
       <Menu
         open={open}
         anchorEl={anchorEl}

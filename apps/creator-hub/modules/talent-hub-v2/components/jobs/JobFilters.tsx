@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { Button, Chip } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import { Menu, MenuItem } from '@rbx/ui';
@@ -45,6 +45,7 @@ function MultiFilterMenuChip<T extends string | number>({
   onClear,
 }: MultiFilterMenuChipProps<T>) {
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
+  const chipRef = useRef<HTMLButtonElement>(null);
   const open = Boolean(anchorEl);
 
   const selectedSet = new Set(selected);
@@ -58,8 +59,8 @@ function MultiFilterMenuChip<T extends string | number>({
     displayLabel = `${label} (${selected.length})`;
   }
 
-  const handleOpen = (event: React.MouseEvent<HTMLElement>) => {
-    setAnchorEl(event.currentTarget);
+  const handleOpen = () => {
+    setAnchorEl(chipRef.current);
   };
 
   const handleClose = () => {
@@ -68,22 +69,25 @@ function MultiFilterMenuChip<T extends string | number>({
 
   return (
     <>
-      <button
-        type='button'
-        className={styles.chipTrigger}
-        onClick={handleOpen}
+      <Chip
+        ref={chipRef}
+        className='shrink-0'
+        text={displayLabel}
+        size='Medium'
+        variant='Standard'
+        isChecked={hasSelection}
+        trailingIconName='icon-filled-chevron-large-down'
+        onCheckedChange={() => {
+          if (open) {
+            handleClose();
+          } else {
+            handleOpen();
+          }
+        }}
         aria-haspopup='listbox'
         aria-expanded={open}
-        aria-label={label}>
-        <Chip
-          text={displayLabel}
-          size='Medium'
-          variant='Standard'
-          isChecked={hasSelection}
-          trailingIconName='icon-filled-chevron-large-down'
-          className='pointer-events-none'
-        />
-      </button>
+        aria-label={label}
+      />
       <Menu
         open={open}
         anchorEl={anchorEl}
