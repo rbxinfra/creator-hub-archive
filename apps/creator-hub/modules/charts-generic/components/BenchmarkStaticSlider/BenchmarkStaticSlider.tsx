@@ -1,16 +1,64 @@
-import type { FC } from 'react';
+import type { ComponentPropsWithoutRef, FC } from 'react';
 import { useCallback, useMemo } from 'react';
+import type { SliderOwnerState } from '@mui/material/Slider';
 import { Container, Slider } from '@rbx/ui';
 import type { FormattedText } from '@modules/analytics-translations/types';
+import { brandUntranslatableText } from '@modules/analytics-translations/wrapperFunctions';
 import { benchmarkSliderColor } from '../../charts/constants';
 import useLocale from '../../context/useLocale';
 import { getGradientColorAtPercentile } from '../../utils/gradientColorInterpolation';
 import ordinalizePercentileByLocale from '../../utils/ordinalizePercentileByLocale';
-import BenchmarkSliderThumb from './BenchmarkSliderThumb';
+import BenchmarkSliderThumb, { BenchmarkSliderThumbContext } from './BenchmarkSliderThumb';
 import useBenchmarkStaticSliderStyles from './BenchmarkStaticSlider.styles';
 import type { BenchmarkStaticSliderProps } from './types';
 
-const defaultValueFormatter = (value: number) => `${value}` as FormattedText;
+const defaultValueFormatter = (value: number): FormattedText => brandUntranslatableText(`${value}`);
+
+const gapSvg = `
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 12">
+    <defs>
+      <mask id="gapMask">
+        <rect width="16" height="12" fill="white"/>
+        <circle cx="0" cy="6" r="5" fill="black"/>
+        <circle cx="16" cy="6" r="5" fill="black"/>
+      </mask>
+    </defs>
+    <rect width="16" height="12" mask="url(#gapMask)" fill="white"/>
+  </svg>
+`;
+
+const gapMask = `url("data:image/svg+xml,${encodeURIComponent(gapSvg)}")`;
+
+type BenchmarkSliderGapProps = ComponentPropsWithoutRef<'span'> & {
+  markActive: boolean;
+  ownerState: SliderOwnerState;
+};
+
+const BenchmarkSliderGap: FC<BenchmarkSliderGapProps> = ({
+  className,
+  markActive: _markActive,
+  ownerState: _ownerState,
+  style,
+  ...props
+}) => {
+  const {
+    classes: { gapElement },
+    cx,
+  } = useBenchmarkStaticSliderStyles();
+
+  return (
+    <span
+      {...props}
+      className={cx(className, gapElement)}
+      style={{
+        ...style,
+        maskImage: gapMask,
+        WebkitMaskImage: gapMask,
+      }}
+      data-testid='benchmark-slider-gap'
+    />
+  );
+};
 
 /**
  * V2 Benchmark slider component using a single MUI Slider with visual segments.
@@ -34,11 +82,9 @@ const BenchmarkStaticSlider: FC<BenchmarkStaticSliderProps> = ({
       benchmarkSliderContainer,
       markLabelContainer,
       benchmarkSlider,
-      gapElement,
       thumb,
       rail,
       track,
-      mark,
       markLabel,
       colorPrimary,
     },
@@ -86,30 +132,13 @@ const BenchmarkStaticSlider: FC<BenchmarkStaticSliderProps> = ({
     () => <div>{ordinalizePercentileByLocale(record.percentile, locale)}</div>,
     [record.percentile, locale],
   );
-
-  // Generate gap positions for SVG mask approach
-  const gapPositions = useMemo(() => stops.map(({ percentile }) => percentile), [stops]);
-
-  // Generate SUBTRACTIVE SVG mask to replicate separate segments with border radius
-  // Control the gap size by changing the SVG shapes and viewBox
-  // ex. for a 5px border radius and a 6px gap we need 5 + 5 + 6 = 16px width for the SVG viewBox,
-  //     rect 16px wide, and two circles at 0 and 16px respectively, each with a radius of 5px.
-  const gapMask = useMemo(() => {
-    const svgMask = `data:image/svg+xml,${encodeURIComponent(`
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 12">
-        <defs>
-          <mask id="gapMask">
-            <rect width="16" height="12" fill="white"/>
-            <circle cx="0" cy="6" r="5" fill="black"/>
-            <circle cx="16" cy="6" r="5" fill="black"/>
-          </mask>
-        </defs>
-        <rect width="16" height="12" mask="url(#gapMask)" fill="white"/>
-      </svg>
-    `)}`;
-
-    return `url("${svgMask}")`;
-  }, []);
+  const thumbContextValue = useMemo(
+    () => ({
+      thumbGradientColor,
+      valueLabelDisplayFormatter,
+    }),
+    [thumbGradientColor, valueLabelDisplayFormatter],
+  );
 
   // Generate track style based on feature flag
   const trackStyle = useMemo(() => {
@@ -132,50 +161,33 @@ const BenchmarkStaticSlider: FC<BenchmarkStaticSliderProps> = ({
   return (
     <Container classes={{ root: benchmarkSliderContainer }} disableGutters maxWidth={false}>
       <div className={benchmarkSlider}>
-        <Slider
-          data-testid='benchmark-slider-v2'
-          aria-label='benchmark-slider-v2'
-          value={value}
-          track='normal'
-          classes={{
-            thumb,
-            rail,
-            track,
-            colorPrimary,
-            mark,
-            markLabel,
-          }}
-          slots={{
-            thumb: BenchmarkSliderThumb,
-          }}
-          slotProps={{
-            track: {
-              style: trackStyle,
-            },
-            thumb: {
-              thumbGradientColor,
-              valueLabelDisplayFormatter,
-              // eslint-disable-next-line @typescript-eslint/no-explicit-any -- MUI will inject missing props at runtime
-            } as any,
-          }}
-          marks={marks}
-          max={100}
-          min={0}
-        />
-
-        {/* Dynamically generated gap elements - positioned to align with track/rail */}
-        {gapPositions.map((position) => (
-          <div
-            key={`gap-${position}`}
-            className={gapElement}
-            style={{
-              left: `${position}%`,
-              maskImage: gapMask,
-              WebkitMaskImage: gapMask,
+        <BenchmarkSliderThumbContext.Provider value={thumbContextValue}>
+          <Slider
+            data-testid='benchmark-slider-v2'
+            aria-label='benchmark-slider-v2'
+            value={value}
+            track='normal'
+            classes={{
+              thumb,
+              rail,
+              track,
+              colorPrimary,
+              markLabel,
             }}
-            data-testid='benchmark-slider-gap'
+            slots={{
+              thumb: BenchmarkSliderThumb,
+              mark: BenchmarkSliderGap,
+            }}
+            slotProps={{
+              track: {
+                style: trackStyle,
+              },
+            }}
+            marks={marks}
+            max={100}
+            min={0}
           />
-        ))}
+        </BenchmarkSliderThumbContext.Provider>
       </div>
     </Container>
   );

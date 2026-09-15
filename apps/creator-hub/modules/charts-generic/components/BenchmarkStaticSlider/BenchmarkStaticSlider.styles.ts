@@ -3,6 +3,8 @@ import { makeStyles } from '@rbx/ui';
 import { benchmarkSliderColor } from '../../charts/constants';
 import { getChartThemedColors } from '../../charts/options';
 
+const hexColor = (hex: string, opacity = 1) => `${hex}${Math.round(opacity * 255).toString(16)}`;
+
 const useBenchmarkStaticSliderStyles = makeStyles()((theme: TTheme) => {
   const thumbHueWidth = 3;
   const thumbTotalSize = 23;
@@ -11,8 +13,6 @@ const useBenchmarkStaticSliderStyles = makeStyles()((theme: TTheme) => {
   const markLabelMarginTop = 8;
   const isDarkTheme = theme.palette.mode === 'dark';
   const chartThemedColors = getChartThemedColors(theme);
-
-  const hexColor = (hex: string, opacity = 1) => `${hex}${Math.round(opacity * 255).toString(16)}`;
 
   const labelFontStyle = {
     ...theme.typography.smallLabel2,
@@ -35,8 +35,8 @@ const useBenchmarkStaticSliderStyles = makeStyles()((theme: TTheme) => {
     },
     gapElement: {
       position: 'absolute',
-      top: 'calc(50% - 11.5px)', // Center vertically within the slider container
-      transform: 'translate(-50%, -50%)', // Center both horizontally and vertically
+      top: '50%',
+      transform: 'translate(-50%, -50%)',
       width: '18px',
       height: '12px',
       background: theme.palette.surface[0],
@@ -115,9 +115,6 @@ const useBenchmarkStaticSliderStyles = makeStyles()((theme: TTheme) => {
       height: `${railOrTrackHeight}px`,
       ...theme.border.radius.medium,
       color: theme.palette.surface.outline,
-    },
-    mark: {
-      display: 'none',
     },
     markLabel: {
       pointerEvents: 'none',

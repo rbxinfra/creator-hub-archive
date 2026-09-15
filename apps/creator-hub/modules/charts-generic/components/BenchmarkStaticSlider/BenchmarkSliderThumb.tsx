@@ -1,16 +1,27 @@
 import type { FC } from 'react';
-import React, { useEffect, useRef } from 'react';
+import React, { createContext, useContext, useEffect, useRef } from 'react';
+import type { SliderOwnerState } from '@mui/material/Slider';
 import { Tooltip } from '@rbx/ui';
 import useBenchmarkStaticSliderStyles from './BenchmarkStaticSlider.styles';
 
-export type BenchmarkSliderThumbProps = {
+type BenchmarkSliderThumbContextValue = {
   thumbGradientColor?: string;
   valueLabelDisplayFormatter: () => React.ReactNode;
+};
 
+const defaultThumbContextValue: BenchmarkSliderThumbContextValue = {
+  valueLabelDisplayFormatter: () => null,
+};
+
+export const BenchmarkSliderThumbContext =
+  createContext<BenchmarkSliderThumbContextValue>(defaultThumbContextValue);
+
+export type BenchmarkSliderThumbProps = {
   /** thumb props injected by mui Slider */
   children: React.ReactNode;
   'data-index': number;
   className: string;
+  ownerState: SliderOwnerState;
 };
 
 /**
@@ -22,17 +33,19 @@ export type BenchmarkSliderThumbProps = {
  * see BenchmarkStaticSlider.tsx for more details.
  */
 const BenchmarkSliderThumb: FC<BenchmarkSliderThumbProps> = ({
-  thumbGradientColor,
   className,
   children,
   'data-index': dataIndex,
-  valueLabelDisplayFormatter,
+  ownerState: _ownerState,
   ...rest
 }: BenchmarkSliderThumbProps) => {
+  const thumbContext = useContext(BenchmarkSliderThumbContext);
   const {
     classes: { thumbRecordLabel },
   } = useBenchmarkStaticSliderStyles();
   const benchmarkSliderThumbRef = useRef<HTMLSpanElement>(null);
+
+  const { thumbGradientColor, valueLabelDisplayFormatter } = thumbContext;
 
   useEffect(() => {
     if (thumbGradientColor && benchmarkSliderThumbRef.current) {

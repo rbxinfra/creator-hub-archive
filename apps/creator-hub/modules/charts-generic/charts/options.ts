@@ -58,7 +58,7 @@ export const getChartThemedColors = (theme: TTheme): TChartThemedColors => {
     // for the background and content.inverse for the text naturally inverts.
     tooltipText: theme.palette.content.inverse,
     tooltipBackground: theme.palette.content.standard,
-    benchmarkMarkLabelBackground: theme.palette.surface[400],
+    benchmarkMarkLabelBackground: theme.palette.surface[300],
     ...annotationColors,
   };
 };
