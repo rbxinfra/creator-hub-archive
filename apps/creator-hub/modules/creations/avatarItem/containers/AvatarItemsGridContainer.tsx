@@ -25,7 +25,6 @@ import useCreationsFilters from '../../common/hooks/useCreationsFilters';
 import type CreationData from '../../common/interfaces/CreationData';
 import type { AssetSorts } from '../../common/interfaces/CreationsFilters';
 import useCreationsGridContainerStyles from '../../home/containers/CreationsGridContainer.styles';
-import useAvatarLooksGate from '../../home/hooks/useAvatarLooksGate';
 import {
   getAllowedMarketplaceItemTypes,
   getDefaultAllowedMarketplaceItemTypes,
@@ -97,7 +96,6 @@ const AvatarItemsGridContainer: FunctionComponent<
   const { sort, sortOrder, isArchived, isPublicOnly } = useCreationsFilters();
   const { translate } = useTranslation();
   const { settings } = useSettings();
-  const isAvatarLooksEnabled = useAvatarLooksGate();
   const { user } = useAuthentication();
   const [{ filterIndex }, setFilterIndexParams] = useQueryParams(['filterIndex']);
   const [{ activeTab }, setTaxonomyTabParams] = useQueryParams(['activeTab', 'filterIndex']);
@@ -450,10 +448,7 @@ const AvatarItemsGridContainer: FunctionComponent<
     return (creationsParameters: AvatarItemsGridPagingParameters) => {
       if (creationsParameters.avatarItem.lookType !== undefined) {
         const rowLookType = creationsParameters.avatarItem.lookType;
-        const looksEnabled =
-          rowLookType === Look.Avatar
-            ? (isAvatarLooksEnabled ?? false)
-            : settings?.enableMakeupAssets;
+        const looksEnabled = rowLookType === Look.Avatar ? true : settings?.enableMakeupAssets;
         if (looksEnabled) {
           if (groupId !== undefined) {
             return loadLooksByGroup(groupId, creationsParameters);
@@ -470,7 +465,6 @@ const AvatarItemsGridContainer: FunctionComponent<
     isTaxonomyView,
     isAvatarLooksView,
     settings.enableMakeupAssets,
-    isAvatarLooksEnabled,
     user?.id,
     groupId,
   ]);

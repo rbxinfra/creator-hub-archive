@@ -3,7 +3,6 @@ import React, { useCallback } from 'react';
 import { Chip } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import { useQueryParams } from '@modules/miscellaneous/hooks';
-import useAvatarLooksGate from '../../home/hooks/useAvatarLooksGate';
 import useUGCFoldersGate from '../../home/hooks/useUGCFoldersGate';
 import useTaxonomySelection from '../hooks/useTaxonomySelection';
 import { taxonomyOptionLabel } from '../utils/taxonomyCategoriesUtils';
@@ -22,7 +21,6 @@ import {
 const TaxonomyL1Chips: FunctionComponent = () => {
   const { translate } = useTranslation();
   const isUGCFoldersEnabled = useUGCFoldersGate();
-  const isAvatarLooksEnabled = useAvatarLooksGate() ?? false;
   const [{ activeTab }, setActiveTabParams] = useQueryParams(['activeTab', 'filterIndex']);
   // Shared with the grid so the chips and the listing can never disagree about which L1 is active.
   const { l1Options, activeL1Key } = useTaxonomySelection(true);
@@ -74,15 +72,13 @@ const TaxonomyL1Chips: FunctionComponent = () => {
       className='flex wrap items-center gap-small stroke-none margin-none padding-none [min-inline-size:auto]'
       aria-label={categoriesLabel}>
       {/* First, as in the item-type submenu. */}
-      {isAvatarLooksEnabled && (
-        <Chip
-          text={translate('Label.Avatars')}
-          size='Medium'
-          variant='Standard'
-          isChecked={isAvatarLooksTab}
-          onCheckedChange={handleSelectAvatarLooks}
-        />
-      )}
+      <Chip
+        text={translate('Label.Avatars')}
+        size='Medium'
+        variant='Standard'
+        isChecked={isAvatarLooksTab}
+        onCheckedChange={handleSelectAvatarLooks}
+      />
       {l1Options.map((option) => (
         <Chip
           key={option.taxonomyKey ?? option.nameKey}

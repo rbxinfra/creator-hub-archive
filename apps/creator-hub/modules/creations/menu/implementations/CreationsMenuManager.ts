@@ -54,7 +54,6 @@ const creationsMenuManager: MenuManager = {
     allowedAssetTypes?: Set<Asset>,
     isMomentsTabEnabled?: boolean,
     isUGCFoldersEnabled?: boolean,
-    showAvatarLooksInCreations?: boolean | null,
     isShowcasesEnabled?: boolean | null,
     isTextDocumentEnabled?: boolean,
   ): boolean {
@@ -75,7 +74,7 @@ const creationsMenuManager: MenuManager = {
       return true;
     }
     if (menuItem?.type === AVATAR_LOOKS_ASSET_TYPE) {
-      return showAvatarLooksInCreations ?? false;
+      return true;
     }
     if (menuItem?.type === AVATAR_BACKGROUND_ASSET_TYPE) {
       return settings.enableAvatarBackgrounds && (allowedAssetTypes?.has(menuItem.type) ?? false);
@@ -112,7 +111,6 @@ const creationsMenuManager: MenuManager = {
     allowedAssetTypes?: Set<Asset>,
     isMomentsTabEnabled?: boolean,
     isUGCFoldersEnabled?: boolean,
-    showAvatarLooksInCreations?: boolean | null,
     isShowcasesEnabled?: boolean | null,
     isTextDocumentEnabled?: boolean,
   ): MenuState {
@@ -137,7 +135,6 @@ const creationsMenuManager: MenuManager = {
         allowedAssetTypes,
         isMomentsTabEnabled,
         isUGCFoldersEnabled,
-        showAvatarLooksInCreations,
         isShowcasesEnabled,
         isTextDocumentEnabled,
       )
@@ -155,7 +152,6 @@ const creationsMenuManager: MenuManager = {
         allowedAssetTypes,
         isMomentsTabEnabled,
         isUGCFoldersEnabled,
-        showAvatarLooksInCreations,
         isShowcasesEnabled,
         isTextDocumentEnabled,
       )
@@ -173,7 +169,6 @@ const creationsMenuManager: MenuManager = {
               allowedAssetTypes,
               isMomentsTabEnabled,
               isUGCFoldersEnabled,
-              showAvatarLooksInCreations,
               isShowcasesEnabled,
               isTextDocumentEnabled,
             )

@@ -7,7 +7,6 @@ import Look from '@modules/miscellaneous/common/enums/Look';
 import FailureView from '@modules/miscellaneous/components/FailureView/FailureView';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
-import useAvatarLooksGate from '../../home/hooks/useAvatarLooksGate';
 import VerificationAlert from '../../unifiedFeeSystem/components/VerificationAlert';
 import useCurrentLook from '../hooks/useCurrentLook';
 import LookItemDetails from './LookItemDetails';
@@ -21,7 +20,6 @@ const LookConfigureContainer: FunctionComponent<React.PropsWithChildren> = () =>
   const { settings } = useSettings();
 
   const enableMakeupAssets = settings?.enableMakeupAssets;
-  const avatarLooksEnabled = useAvatarLooksGate();
   const router = useRouter();
 
   const [name, setName] = useState(lookDetail?.name ?? '');
@@ -33,7 +31,7 @@ const LookConfigureContainer: FunctionComponent<React.PropsWithChildren> = () =>
     router.reload();
   }, [router]);
 
-  if (isLoadingLook || avatarLooksEnabled === undefined) {
+  if (isLoadingLook) {
     return (
       <div className='flex justify-center items-center [min-height:450px]'>
         <ProgressCircle
@@ -45,8 +43,7 @@ const LookConfigureContainer: FunctionComponent<React.PropsWithChildren> = () =>
     );
   }
 
-  const looksFeatureEnabled =
-    lookDetail?.lookType === Look.Avatar ? (avatarLooksEnabled ?? false) : enableMakeupAssets;
+  const looksFeatureEnabled = lookDetail?.lookType === Look.Avatar ? true : enableMakeupAssets;
 
   // IEC looks have no independent marketplace pricing/availability — gate the
   // Pricing section and the LookItems "Unavailable" subsection.

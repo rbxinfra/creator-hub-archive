@@ -36,10 +36,12 @@ interface AvatarItemsHeaderProps {
   onGroupChange: (groupId: string) => void;
 }
 
+const isBundleTypeOption = (value: string): value is BundleTypeOption =>
+  (Object.values(BundleTypeOption) as string[]).includes(value);
+
 const mapMenuBundleToApiBundle = (bundleType?: BundleType): BundleTypeOption => {
-  return translateBundleTypeToBundleTypeString(
-    bundleType ?? BundleType.Unknown,
-  ) as BundleTypeOption;
+  const bundleString = translateBundleTypeToBundleTypeString(bundleType ?? BundleType.Unknown);
+  return isBundleTypeOption(bundleString) ? bundleString : BundleTypeOption.Unknown;
 };
 
 const mapAvatarItemDropdownToAssetOrBundleType = (dropdownItem: AvatarItemDropdown) => {
@@ -69,7 +71,7 @@ const AvatarItemsHeader: FC<AvatarItemsHeaderProps> = ({
   const [pillSelection, setPillSelection] = useState<MenuItem | undefined>(undefined);
   const [allowedAssetTypes, setAllowedAssetTypes] = useState<Set<Asset>>(new Set<Asset>());
   useEffect(() => {
-    (async () => {
+    void (async () => {
       try {
         const { assetTypes } = await getAllowedMarketplaceItemTypes();
         setAllowedAssetTypes(assetTypes);
@@ -79,15 +81,6 @@ const AvatarItemsHeader: FC<AvatarItemsHeaderProps> = ({
     })();
   }, []);
 
-  const setPillState = useCallback(
-    (state: MenuItem) => {
-      setPillSelection(state);
-      const firstDropdownOption = AvatarMenuMap[state.type]![0];
-      setItemType(mapAvatarItemDropdownToAssetOrBundleType(firstDropdownOption)!);
-    },
-    [setItemType, setPillSelection],
-  );
-
   const avatarMenuItems = useMemo(() => {
     if (allowedAssetTypes.size === 0) {
       return [];
@@ -95,9 +88,10 @@ const AvatarItemsHeader: FC<AvatarItemsHeaderProps> = ({
 
     const avatarItemsMenuSubmenuItems =
       menuItems.find((menuItem) => menuItem.type === Asset.TShirt)?.submenuItems ?? [];
-    const filteredAvatarItemsMenuSubmenuItems = avatarItemsMenuSubmenuItems.filter(
+    return avatarItemsMenuSubmenuItems.filter(
       (menuItem) =>
         menuItem.type !== Asset.AllCatalogAsset &&
+        menuItem.type !== Asset.AvatarLooks &&
         creationsMenuManager.isMenuItemEnabled(
           menuItem,
           settings,
@@ -105,19 +99,42 @@ const AvatarItemsHeader: FC<AvatarItemsHeaderProps> = ({
           allowedAssetTypes.has(menuItem.type),
         ),
     );
-
-    return filteredAvatarItemsMenuSubmenuItems;
   }, [allowedAssetTypes, settings, group]);
 
+  // Until the user picks a pill, the first available item is the active one.
+  const selectedPill = pillSelection ?? avatarMenuItems[0];
+
+  const applyItemTypeFromPill = useCallback(
+    (pill: MenuItem | undefined) => {
+      const firstDropdownOption = pill ? AvatarMenuMap[pill.type]?.[0] : undefined;
+      const mappedType = firstDropdownOption
+        ? mapAvatarItemDropdownToAssetOrBundleType(firstDropdownOption)
+        : undefined;
+      if (mappedType !== undefined) {
+        setItemType(mappedType);
+      }
+    },
+    [setItemType],
+  );
+
+  // Sync the parent's item type to the default pill until the user makes a selection.
   useEffect(() => {
-    if (avatarMenuItems.length > 0) {
-      setPillState(avatarMenuItems[0]);
+    if (!pillSelection) {
+      applyItemTypeFromPill(avatarMenuItems[0]);
     }
-  }, [avatarMenuItems, setPillState]);
+  }, [avatarMenuItems, pillSelection, applyItemTypeFromPill]);
+
+  const handlePillClick = useCallback(
+    (pill: MenuItem) => {
+      setPillSelection(pill);
+      applyItemTypeFromPill(pill);
+    },
+    [applyItemTypeFromPill],
+  );
 
   const pills: ReactNode = useMemo(() => {
     return avatarMenuItems.map((menuItem) => {
-      const isSelected = pillSelection?.nameKey === menuItem.nameKey;
+      const isSelected = selectedPill?.nameKey === menuItem.nameKey;
       return (
         <Grid item key={menuItem.type}>
           <Chip
@@ -126,21 +143,21 @@ const AvatarItemsHeader: FC<AvatarItemsHeaderProps> = ({
             clickable
             color={isSelected ? 'primary' : 'secondary'}
             onClick={() => {
-              setPillState(menuItem);
+              handlePillClick(menuItem);
             }}
             data-testid='chip-bodies'
           />
         </Grid>
       );
     });
-  }, [avatarMenuItems, pillSelection, translate, setPillState]);
+  }, [avatarMenuItems, selectedPill, translate, handlePillClick]);
 
   const dropdownOptions = useMemo(() => {
-    if (!pillSelection) {
+    if (!selectedPill) {
       return [];
     }
-    return AvatarMenuMap[pillSelection.type] ?? [];
-  }, [pillSelection]);
+    return AvatarMenuMap[selectedPill.type] ?? [];
+  }, [selectedPill]);
 
   const dropdownSelection = useMemo(() => {
     return dropdownOptions.find(
@@ -164,15 +181,21 @@ const AvatarItemsHeader: FC<AvatarItemsHeaderProps> = ({
           size='small'
           selectionValue={dropdownSelection?.nameKey ?? ''}
           label={translate('Label.CategoryType', {
-            categoryNameSingular: translate(pillSelection?.nameKey ?? ''),
+            categoryNameSingular: translate(selectedPill?.nameKey ?? ''),
           })}
           listOfInputs={dropdownOptions?.map((dropdownItem) => dropdownItem.nameKey)}
           handleChange={(event: ChangeEvent<{ value: string }>) => {
             const selectedItemNameKey = event.target.value;
-            const selectedDropdownItem: AvatarItemDropdown = dropdownOptions.find(
+            const selectedDropdownItem = dropdownOptions.find(
               (dropdownItem) => dropdownItem.nameKey === selectedItemNameKey,
-            )!;
-            setItemType(mapAvatarItemDropdownToAssetOrBundleType(selectedDropdownItem)!);
+            );
+            if (!selectedDropdownItem) {
+              return;
+            }
+            const mappedType = mapAvatarItemDropdownToAssetOrBundleType(selectedDropdownItem);
+            if (mappedType !== undefined) {
+              setItemType(mappedType);
+            }
           }}
         />
       </div>

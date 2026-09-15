@@ -45,7 +45,6 @@ import useMomentsGate from '../../moments/hooks/useMomentsGate';
 import useShowcasesGate from '../../showcase/hooks/useShowcasesGate';
 import type { VerificationMetadataContextValue } from '../../verification/hooks/VerificationMetadataContext';
 import useCreationsStyles from '../components/Creations.styles';
-import useAvatarLooksGate from '../hooks/useAvatarLooksGate';
 import useTaxonomyDashboardGate from '../hooks/useTaxonomyDashboardGate';
 import useTextDocumentGate from '../hooks/useTextDocumentGate';
 import useUGCFoldersGate from '../hooks/useUGCFoldersGate';
@@ -129,7 +128,6 @@ const CreationsContainer: FunctionComponent<React.PropsWithChildren<CreationsCon
   const isMomentsTabEnabled = useMomentsGate();
   const isTextDocumentEnabled = useTextDocumentGate();
   const isUGCFoldersEnabled = useUGCFoldersGate();
-  const isAvatarLooksEnabled = useAvatarLooksGate();
   const isShowcasesEnabled = useShowcasesGate();
   const { translate } = useTranslation();
   const isTaxonomyEnabled = useTaxonomyDashboardGate();
@@ -224,7 +222,6 @@ const CreationsContainer: FunctionComponent<React.PropsWithChildren<CreationsCon
     const isGateResolvingForActiveTab =
       (isMomentsTabEnabled === undefined && activeTab === Asset.Moments) ||
       (isUGCFoldersEnabled === undefined && activeTab === Asset.AllCatalogAsset) ||
-      (isAvatarLooksEnabled === undefined && activeTab === Asset.AvatarLooks) ||
       (isShowcasesEnabled === undefined && activeTab === Asset.Showcase);
 
     if (isGateResolvingForActiveTab) {
@@ -247,7 +244,6 @@ const CreationsContainer: FunctionComponent<React.PropsWithChildren<CreationsCon
       undefined,
       isMomentsTabEnabled,
       isUGCFoldersEnabled,
-      isAvatarLooksEnabled,
       isShowcasesEnabled,
       isTextDocumentEnabled,
     );
@@ -274,7 +270,6 @@ const CreationsContainer: FunctionComponent<React.PropsWithChildren<CreationsCon
     isMomentsTabEnabled,
     isTextDocumentEnabled,
     isUGCFoldersEnabled,
-    isAvatarLooksEnabled,
     isShowcasesEnabled,
     setQueryParams,
   ]);
