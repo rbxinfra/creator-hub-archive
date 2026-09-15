@@ -402,7 +402,10 @@ const NotificationListM2 = React.forwardRef<HTMLDivElement, TNotificationListM2P
         title={translate('Message.NotificationsHasNewLookTitle')}
         description={translate('Message.NotificationsHasNewLookDescription')}
         position='left-start'
-        contentClassName={styles.tooltipContent}>
+        contentClassName={cx(
+          'padding-top-[var(--size-150)] padding-bottom-small',
+          styles.tooltipContent,
+        )}>
         <TooltipTrigger asChild>{trayContent}</TooltipTrigger>
       </Tooltip>
     );

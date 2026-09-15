@@ -5,6 +5,8 @@ export const HEADER_GRID_AREA = 'header';
 export const CONTENT_GRID_AREA = 'content';
 
 export const MAX_CONTENT_WIDTH = 1920;
+/** Only mark content whose header is capped to the same width, or the tray opens away from the bell. */
+export const MAIN_CONTENT_ELEMENT_ID = 'creator-hub-main-content';
 export const PRIMARY_RAIL_WIDTH = 216;
 export const PRIMARY_RAIL_COLLAPSE_WIDTH = 72;
 /** Horizontal inset for primary + secondary rail content (matches Figma). */

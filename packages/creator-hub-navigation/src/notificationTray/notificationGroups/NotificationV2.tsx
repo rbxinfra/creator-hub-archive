@@ -65,7 +65,8 @@ const NotificationLinkWrapper: FunctionComponent<{
 };
 
 const M2NotificationContainerClassName =
-  'relative content-default flex hover:bg-surface-200 focus-visible:bg-surface-200 focus-visible:outline-focus -margin-top-xsmall margin-bottom-xsmall';
+  'relative content-default flex focus-visible:bg-surface-200 focus-visible:outline-focus -margin-top-xsmall margin-bottom-xsmall';
+const M2NotificationHoverableClassName = 'hover:bg-surface-200';
 const OverflowBtn: React.FC<{ className: string; ariaHidden: boolean }> = ({
   className,
   ariaHidden,
@@ -262,6 +263,7 @@ const Notification = forwardRef<HTMLDivElement | HTMLAnchorElement, TNotificatio
     if (enableNotificationsM2) {
       const showNotifDot = !notificationContent.read;
       const hasClickAction = !!notificationContent?.creatorStreamNotificationContent?.clickAction;
+      const isTitleOnly = !plainNotificationBody;
       const content = (
         <div ref={impressionRef} className={cx('flex', styles.contentWrapper)}>
           <NotificationThumbnail
@@ -273,6 +275,7 @@ const Notification = forwardRef<HTMLDivElement | HTMLAnchorElement, TNotificatio
             <div className='flex relative'>
               <h4
                 className={cx(styles.title, styles.truncatedText, 'text-title-medium', {
+                  [styles.titleOnly]: isTitleOnly,
                   'content-emphasis': notifIsUnread,
                   'content-muted': !notifIsUnread,
                 })}
@@ -282,21 +285,23 @@ const Notification = forwardRef<HTMLDivElement | HTMLAnchorElement, TNotificatio
                   __html: sanitizedNotificationTitle,
                 }}
               />
-              <div
-                className={cx(
-                  'padding-left-small padding-right-small no-wrap text-no-wrap text-body-small',
-                  {
-                    'content-default': notifIsUnread,
-                    'content-muted': !notifIsUnread,
-                  },
-                )}>
-                {elapsedTime}
+              <div className={cx('flex items-center shrink-0', styles.titleMeta)}>
+                <div
+                  className={cx(
+                    'padding-left-small padding-right-small no-wrap text-no-wrap text-body-small',
+                    {
+                      'content-default': notifIsUnread,
+                      'content-muted': !notifIsUnread,
+                    },
+                  )}>
+                  {elapsedTime}
+                </div>
+                {showNotifDot && <Badge className={styles.readIndicator} variant='dot' />}
+                <OverflowBtn
+                  className={cx(styles.overflowBtnHidden, styles.overflowBtn)}
+                  ariaHidden
+                />
               </div>
-              {showNotifDot && <Badge className={styles.readIndicator} variant='dot' />}
-              <OverflowBtn
-                className={cx(styles.overflowBtnHidden, styles.overflowBtn)}
-                ariaHidden
-              />
             </div>
             {plainNotificationBody && (
               <p
@@ -402,9 +407,14 @@ const Notification = forwardRef<HTMLDivElement | HTMLAnchorElement, TNotificatio
       if (hasClickAction) {
         return (
           <div
-            className={cx(M2NotificationContainerClassName, styles.root, {
-              [styles.isOnOverflowingList]: isListOverflowing,
-            })}>
+            className={cx(
+              M2NotificationContainerClassName,
+              M2NotificationHoverableClassName,
+              styles.root,
+              {
+                [styles.isOnOverflowingList]: isListOverflowing,
+              },
+            )}>
             <div className='relative width-full'>
               <Link
                 tabIndex={0}

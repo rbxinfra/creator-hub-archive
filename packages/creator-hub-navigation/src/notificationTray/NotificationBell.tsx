@@ -37,8 +37,9 @@ import {
   useNotificationClient,
 } from './contexts/NotificationClientProvider';
 import signalREventEmitter from './contexts/SignalREventEmitter';
+import useContentAlignedTrayOffset from './hooks/useContentAlignedTrayOffset';
 import useNotificationsM2Tracking from './hooks/useNotificationsM2Tracking';
-import useNotificationBellStyles from './NotificationBell.styles';
+import useNotificationBellStyles, { m2TrayMobileBreakpoint } from './NotificationBell.styles';
 import NotificationList from './NotificationList';
 import type TNotificationGroup from './types/TNotificationGroup';
 import type { User } from './types/user';
@@ -184,6 +185,11 @@ const NotificationBellContent: FunctionComponent<NotificationBellContentProps> =
     userId,
   });
   const isCompact = useMediaQuery((theme) => theme.breakpoints.down('Medium'));
+  // The full-width mobile tray already spans the screen, so it has no content edge to follow.
+  const isTrayFullWidth = useMediaQuery((theme) => theme.breakpoints.down(m2TrayMobileBreakpoint));
+  const trayRightOffset = useContentAlignedTrayOffset(
+    !!enableNotificationsM2 && expanded && !isTrayFullWidth,
+  );
 
   const markAllAsRead = useCallback(() => {
     setNotifications((oldNotifications) => {
@@ -776,6 +782,7 @@ const NotificationBellContent: FunctionComponent<NotificationBellContentProps> =
             }}
             style={{
               display: expanded ? 'block' : 'none',
+              right: trayRightOffset,
             }}>
             <NotificationList
               ref={containerRef}

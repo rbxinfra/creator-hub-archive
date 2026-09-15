@@ -5,6 +5,12 @@ import { m2TrayMobileBreakpoint } from '../NotificationBell.styles';
 import { m2TrayDesktopDefaultWidth } from '../NotificationList.styles';
 
 const MAX_LINES = 2;
+const TITLE_ONLY_MAX_LINES = 4;
+// `text-title-medium`, the title's typography: font-size-350 at line-height 140%
+const TITLE_LINE_HEIGHT = 'calc(var(--font-size-350) * 1.4)';
+const CONTENT_PADDING_Y = 16;
+const CONTENT_PADDING_X = 20;
+const OVERFLOW_BTN_SIZE = 20;
 const useNotificationStyles = makeStyles()((theme) => ({
   card: {
     borderRadius: 8,
@@ -93,7 +99,7 @@ const useNotificationStyles = makeStyles()((theme) => ({
   },
   contentWrapper: {
     display: 'flex',
-    padding: '16px 20px',
+    padding: `${CONTENT_PADDING_Y}px ${CONTENT_PADDING_X}px`,
   },
   linkWrapper: {
     maxWidth: 360,
@@ -110,9 +116,16 @@ const useNotificationStyles = makeStyles()((theme) => ({
     marginTop: 0,
     marginBottom: 2,
   },
+  // the title stands in for a missing body, so it gets the body's taller clamp
+  titleOnly: {
+    WebkitLineClamp: TITLE_ONLY_MAX_LINES,
+  },
+  // one line tall, so its contents center on the title's first line rather than on a wrapped title
+  titleMeta: {
+    height: TITLE_LINE_HEIGHT,
+  },
   readIndicator: {
     position: 'relative',
-    top: 8,
     marginRight: 8,
     width: 4,
     marginLeft: 0,
@@ -122,15 +135,15 @@ const useNotificationStyles = makeStyles()((theme) => ({
     marginRight: -11,
   },
   overflowBtn: {
-    height: '20px !important',
-    width: '20px !important',
+    height: `${OVERFLOW_BTN_SIZE}px !important`,
+    width: `${OVERFLOW_BTN_SIZE}px !important`,
     position: 'relative',
   },
   overflowBtnClickable: {
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- TODO: 2026/06/17 packages/creator-hub-navigation/src/notificationTray/notificationGroups/NotificationV2.styles.ts
     position: 'absolute !important' as CSSProperties['position'],
-    top: 15,
-    right: 20,
+    top: `calc(${CONTENT_PADDING_Y}px + (${TITLE_LINE_HEIGHT} - ${OVERFLOW_BTN_SIZE}px) / 2)`,
+    right: CONTENT_PADDING_X,
     pointerEvents: 'auto',
     cursor: 'pointer',
     zIndex: 2,
@@ -143,7 +156,6 @@ const useNotificationStyles = makeStyles()((theme) => ({
   overflowBtnHidden: {
     visibility: 'hidden',
     opacity: 0,
-    top: 5,
     right: 0,
     transition: 'visibility 0s, opacity 0.3s ease-in-out',
     pointerEvents: 'none',

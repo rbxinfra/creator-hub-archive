@@ -4,7 +4,7 @@ import PrivateFooter from '../../footer/PrivateFooter';
 import PublicFooter from '../../footer/PublicFooter';
 import useFooterBehavior from '../../hooks/useFooterBehavior';
 import useScrollStyles from '../../hooks/useScrollStyles';
-import { CONTENT_GRID_AREA, MAX_CONTENT_WIDTH } from '../constants';
+import { CONTENT_GRID_AREA, MAIN_CONTENT_ELEMENT_ID, MAX_CONTENT_WIDTH } from '../constants';
 
 type TPageContentProps = {
   usePublicFooter?: boolean;
@@ -73,7 +73,9 @@ const PageContent = React.forwardRef<HTMLDivElement, React.PropsWithChildren<TPa
       <Grid ref={ref} id={id} classes={{ root: cx(root, scroll) }}>
         {stickyContent && <Grid classes={{ root: sticky }}>{stickyContent}</Grid>}
         {banner && <Grid classes={{ root: bannerClass }}>{banner}</Grid>}
-        <Grid classes={{ root: content }}>{children}</Grid>
+        <Grid id={MAIN_CONTENT_ELEMENT_ID} classes={{ root: content }}>
+          {children}
+        </Grid>
         {usePublicFooter && <PublicFooter />}
         <PrivateFooter behavior={footerBehavior} additionalLinks={additionalLinks} />
       </Grid>
