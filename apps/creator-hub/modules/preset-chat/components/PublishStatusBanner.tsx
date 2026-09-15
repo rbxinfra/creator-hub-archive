@@ -38,6 +38,28 @@ export function PublishStatusBanner({ overallStatus }: PublishStatusBannerProps)
     );
   }
 
+  if (overallStatus === 'REVOKED_SAFETY') {
+    return (
+      <Alert
+        severity='Warning'
+        variant='Feedback'
+        hasCloseAffordance={false}
+        className='[&>div:nth-child(2)>div:first-child]:self-center'
+        primaryActionLabel={tPendingTranslation(
+          'Learn more',
+          'A link to the Preset system guidelines.',
+          translationKey('Action.LearnMore', TranslationNamespace.PresetChat),
+        )}
+        onPrimaryAction={openGuidelinesDoc}>
+        {tPendingTranslation(
+          'Our content rules have changed. Some of your Quick Words are no longer approved. Rewrite or delete those and publish again. Until then, your game will use Roblox default Quick Words.',
+          "Warning banner shown when content rules change and the creator's custom presets are no longer approved",
+          translationKey('Info.ContentRulesChanged', TranslationNamespace.PresetChat),
+        )}
+      </Alert>
+    );
+  }
+
   if (overallStatus === 'FAILED_PUBLISH') {
     return (
       <Alert

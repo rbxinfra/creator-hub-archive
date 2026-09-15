@@ -68,6 +68,7 @@ const QuickWordsStatusBadge: FunctionComponent<QuickWordsStatusBadgeProps> = ({
         />
       );
     case 'INELIGIBLE':
+    case 'REVOKED_SAFETY':
       return (
         <StatusBadge
           size='Small'

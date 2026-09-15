@@ -10,6 +10,7 @@ const PUBLISH_TERMINAL_STATUSES = new Set([
   'FAILED_PUBLISH',
   'FAILED_PIPELINE',
   'APPROVED',
+  'REVOKED_SAFETY',
 ]);
 
 // TODO: Remove parseStatus once BE adds `required` + `enum` to the OpenAPI schema — the generated types will be non-optional PresetStatus directly.
@@ -21,6 +22,7 @@ const VALID_STATUSES: Set<string> = new Set([
   'FAILED_PUBLISH',
   'FAILED_PIPELINE',
   'INELIGIBLE',
+  'REVOKED_SAFETY',
 ]);
 
 function parseStatus(value: string | null | undefined): PresetStatus {
