@@ -5,7 +5,6 @@ import {
   LicenseVisibility,
   type LicenseResponse,
 } from '@rbx/client-content-licensing-api/v1';
-import { useFlag } from '@rbx/flags';
 import { useTranslation } from '@rbx/intl';
 import {
   Table,
@@ -21,7 +20,6 @@ import {
   MenuItem,
   MoreVertIcon,
 } from '@rbx/ui';
-import { isIphInGameSalesAvatarMarketplaceSalesLicenseCreationEnabled } from '@generated/flags/contentLicensing';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { formatRoyaltyRate } from '@modules/licenses/utils/format';
 import { PageLoading } from '@modules/miscellaneous/components';
@@ -38,6 +36,7 @@ import { LicenseManagerClickEvent, useLicenseManagerLogger } from '../../utils/l
 import { getMaturityRatingLabel } from '../../utils/maturityRating';
 import { getDurationRangeLabel } from '../../utils/timeLimitedLicense';
 import { useArchiveLicenseMutation, useSetLicenseVisibilityMutation } from '../hooks/ipListings';
+import useCollabCreationEnabled from '../hooks/useCollabCreationEnabled';
 import LicenseStatusValue from './LicenseStatusValue';
 
 const useStyles = makeStyles<void, 'actionCell' | 'rowForcedHover'>()((theme, _, classes) => ({
@@ -248,10 +247,8 @@ const LicenseTable = ({ licenses, ipListingId }: LicenseTableProps) => {
   const { logEvent } = useLicenseManagerLogger();
   const [openMenuLicenseId, setOpenMenuLicenseId] = React.useState<string | undefined>();
   const { isFetched } = useSettings();
-  const { ready: isLicenseCreationFlagReady, value: licenseCreationFlagValue } = useFlag(
-    isIphInGameSalesAvatarMarketplaceSalesLicenseCreationEnabled,
-  );
-  const isLicenseCreationEnabled = licenseCreationFlagValue ?? false;
+  const { isCollabLicenseCreationFlagReady, isCollabLicenseCreationEnabled } =
+    useCollabCreationEnabled();
   const editLicenseLabel = translate('Action.Edit');
 
   const sortedLicenses = useMemo(() => {
@@ -262,7 +259,7 @@ const LicenseTable = ({ licenses, ipListingId }: LicenseTableProps) => {
     });
   }, [licenses]);
 
-  if (!isFetched || !isLicenseCreationFlagReady) {
+  if (!isFetched || !isCollabLicenseCreationFlagReady) {
     return <PageLoading />;
   }
 
@@ -272,12 +269,12 @@ const LicenseTable = ({ licenses, ipListingId }: LicenseTableProps) => {
         <TableHead>
           <TableRow>
             <TableCell>{translate('Heading.Name')}</TableCell>
-            {isLicenseCreationEnabled && (
+            {isCollabLicenseCreationEnabled && (
               <TableCell>{translate(LICENSE_TYPE_TABLE_HEADER_KEY)}</TableCell>
             )}
             <TableCell>{translate('Heading.Status')}</TableCell>
             <TableCell>{translate('Label.RevenueShare')}</TableCell>
-            {!isLicenseCreationEnabled && (
+            {!isCollabLicenseCreationEnabled && (
               <>
                 <TableCell>{translate('Label.MinimumAverageL7DAU')}</TableCell>
                 <TableCell>{translate('Label.MaxMaturityRating')}</TableCell>
@@ -306,7 +303,7 @@ const LicenseTable = ({ licenses, ipListingId }: LicenseTableProps) => {
                   [classes.rowForcedHover]: openMenuLicenseId === licenseId,
                 })}>
                 <TableCell>{license.name}</TableCell>
-                {isLicenseCreationEnabled && (
+                {isCollabLicenseCreationEnabled && (
                   <TableCell>
                     {getLicenseTypeTableLabel(license.licenseType, translate, tPendingTranslation)}
                   </TableCell>
@@ -319,7 +316,7 @@ const LicenseTable = ({ licenses, ipListingId }: LicenseTableProps) => {
                   />
                 </TableCell>
                 <TableCell>{formatRoyaltyRate(license.royaltyRate)}</TableCell>
-                {!isLicenseCreationEnabled && (
+                {!isCollabLicenseCreationEnabled && (
                   <>
                     <TableCell>
                       {translate(getDauLicenseLabelFromEnum(license.dau7DayThreshold))}

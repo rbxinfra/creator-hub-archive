@@ -8,10 +8,8 @@ import {
   ResellingPermission,
   UniverseContentMaturity,
 } from '@rbx/client-content-licensing-api/v1';
-import { useFlag } from '@rbx/flags';
 import { withTranslation, useTranslation } from '@rbx/intl';
 import { Grid, Typography, CircularProgress } from '@rbx/ui';
-import { isIphInGameSalesAvatarMarketplaceSalesLicenseCreationEnabled } from '@generated/flags/contentLicensing';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import useIpSnackbar from '../../hooks/useIpSnackbar';
@@ -29,6 +27,7 @@ import LicenseForm, {
 } from './components/LicenseForm';
 import { MinimumDAU } from './components/licenseFormTypes';
 import { useAddLicenseMutation, useIpListingQuery, useLicenseQuery } from './hooks/ipListings';
+import useCollabCreationEnabled from './hooks/useCollabCreationEnabled';
 import mapLicenseResponseToFormDefaults from './utils/mapLicenseResponseToFormDefaults';
 import { resolveEnableMonetization } from './utils/shouldRevShareOnActivation';
 
@@ -54,10 +53,8 @@ const LicenseCreateContainer = () => {
   const { logEvent } = useLicenseManagerLogger();
   const { confirm, confirmationContent } = useConfirmation();
   const { isFetched } = useSettings();
-  const { ready: isLicenseCreationFlagReady, value: licenseCreationFlagValue } = useFlag(
-    isIphInGameSalesAvatarMarketplaceSalesLicenseCreationEnabled,
-  );
-  const isLicenseCreationEnabled = licenseCreationFlagValue ?? false;
+  const { isCollabLicenseCreationFlagReady, isCollabLicenseCreationEnabled } =
+    useCollabCreationEnabled();
 
   const rawCopyFrom = router.query.copyFrom;
   const copyFromLicenseId: string | undefined = (() => {
@@ -108,10 +105,10 @@ const LicenseCreateContainer = () => {
     }
     return mapLicenseResponseToFormDefaults(
       licenseQuery.data,
-      isLicenseCreationEnabled,
-      isLicenseCreationEnabled,
+      isCollabLicenseCreationEnabled,
+      isCollabLicenseCreationEnabled,
     );
-  }, [copyFromLicenseId, licenseQuery.data, ipListingId, isLicenseCreationEnabled]);
+  }, [copyFromLicenseId, licenseQuery.data, ipListingId, isCollabLicenseCreationEnabled]);
 
   const licenseFormKey = `${ipListingId}-${copyFromLicenseId ?? 'new'}`;
   const licenseFormAnalyticsContext = useMemo(
@@ -166,7 +163,7 @@ const LicenseCreateContainer = () => {
       }
     }
 
-    const licenseType = isLicenseCreationEnabled
+    const licenseType = isCollabLicenseCreationEnabled
       ? (data.licenseType ?? undefined)
       : LicenseType.FullExperience;
     const isMarketplaceSaleLicense = licenseType === LicenseType.MarketplaceSale;
@@ -192,8 +189,8 @@ const LicenseCreateContainer = () => {
           durationType: data.durationType,
           licenseType,
           monitorType: data.monitorType,
-          enableCollaborationLicensing: isLicenseCreationEnabled,
-          enableMarketplaceSalesLicensing: isLicenseCreationEnabled,
+          enableCollaborationLicensing: isCollabLicenseCreationEnabled,
+          enableMarketplaceSalesLicensing: isCollabLicenseCreationEnabled,
         }),
         contentStandardsDocument: data.contentStandardsFile,
         ...contentStandardsDocumentIdField,
@@ -245,7 +242,7 @@ const LicenseCreateContainer = () => {
     void router.push(IP_LISTING_DETAILS_HREF(ipListingId));
   };
 
-  if (!isFetched || !isLicenseCreationFlagReady || isIpListingLoading || isCopyLoading) {
+  if (!isFetched || !isCollabLicenseCreationFlagReady || isIpListingLoading || isCopyLoading) {
     return <CircularProgress />;
   }
 

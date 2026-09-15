@@ -12,7 +12,6 @@ import {
   LicenseVisibility,
   LicenseDurationType,
 } from '@rbx/client-content-licensing-api/v1';
-import { useFlag } from '@rbx/flags';
 import { Radio, RadioGroup } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import {
@@ -29,7 +28,6 @@ import {
   ExpandMoreIcon,
   AccordionDetails,
 } from '@rbx/ui';
-import { isIphInGameSalesAvatarMarketplaceSalesLicenseCreationEnabled } from '@generated/flags/contentLicensing';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { CONTENT_STANDARDS_HREF } from '@modules/licenses/urls';
@@ -72,6 +70,7 @@ import {
 } from '../../utils/timeLimitedLicense';
 import type { DocumentValidationError } from '../../utils/validateDocumentPdf';
 import { validateDocumentPdf } from '../../utils/validateDocumentPdf';
+import useCollabCreationEnabled from '../hooks/useCollabCreationEnabled';
 import { shouldRevShareOnActivation } from '../utils/shouldRevShareOnActivation';
 import ContentStandardsDropdownSelectionModal from './ContentStandardsDropdownSelectionModal';
 import useLicenseFormStyles from './LicenseForm.styles';
@@ -475,10 +474,8 @@ const LicenseForm = ({
   const { logEvent } = useLicenseManagerLogger();
   const { logOnce } = useLicenseManagerLoggerLogOnce();
   const { isFetched } = useSettings();
-  const { ready: isLicenseCreationFlagReady, value: licenseCreationFlagValue } = useFlag(
-    isIphInGameSalesAvatarMarketplaceSalesLicenseCreationEnabled,
-  );
-  const isLicenseCreationEnabled = licenseCreationFlagValue ?? false;
+  const { isCollabLicenseCreationFlagReady, isCollabLicenseCreationEnabled } =
+    useCollabCreationEnabled();
   const unknownDurationLabel = translate('Label.Unknown');
   const resellPreferenceYesLabel = translateWithNamespace(
     TranslationNamespace.Controls,
@@ -572,13 +569,13 @@ const LicenseForm = ({
   });
   const isTimeLimitedLicense = durationType === LicenseDurationType.TimeLimited;
   const shouldShowExperienceEligibility =
-    !isLicenseCreationEnabled ||
+    !isCollabLicenseCreationEnabled ||
     licenseType === LicenseType.FullExperience ||
     licenseType === LicenseType.CollaborationInExperienceSale;
   const shouldShowCreatorEligibility =
-    isLicenseCreationEnabled && licenseType === LicenseType.MarketplaceSale;
+    isCollabLicenseCreationEnabled && licenseType === LicenseType.MarketplaceSale;
   const licenseTypeRevenueShareTimingDescription = (() => {
-    if (!isLicenseCreationEnabled) {
+    if (!isCollabLicenseCreationEnabled) {
       return null;
     }
     if (licenseType === LicenseType.CollaborationInExperienceSale) {
@@ -606,8 +603,8 @@ const LicenseForm = ({
   const shouldEnforceRevShareOnActivation = shouldRevShareOnActivation({
     durationType,
     licenseType: licenseType ?? undefined,
-    enableCollaborationLicensing: isLicenseCreationEnabled,
-    enableMarketplaceSalesLicensing: isLicenseCreationEnabled,
+    enableCollaborationLicensing: isCollabLicenseCreationEnabled,
+    enableMarketplaceSalesLicensing: isCollabLicenseCreationEnabled,
   });
 
   useEffect(() => {
@@ -662,14 +659,14 @@ const LicenseForm = ({
   );
 
   useEffect(() => {
-    if (!isFetched || !isLicenseCreationFlagReady || !analyticsContext) {
+    if (!isFetched || !isCollabLicenseCreationFlagReady || !analyticsContext) {
       return;
     }
     logOnce(
       LicenseManagerImpressionEvent.IphLicenseFormImpressionEvent,
       {
         ...buildLicenseFormAnalyticsParameters(analyticsContext, defaultValues),
-        isLicenseCreationEnabled,
+        isCollabLicenseCreationEnabled,
       },
       `${analyticsContext.formAction}:${analyticsContext.licenseId ?? analyticsContext.sourceLicenseId ?? analyticsContext.listingId ?? 'new'}`,
     );
@@ -678,8 +675,8 @@ const LicenseForm = ({
     defaultValues,
     licenseCategory,
     isFetched,
-    isLicenseCreationEnabled,
-    isLicenseCreationFlagReady,
+    isCollabLicenseCreationEnabled,
+    isCollabLicenseCreationFlagReady,
     logOnce,
   ]);
 
@@ -812,7 +809,7 @@ const LicenseForm = ({
     onCancel();
   }, [analyticsContext, getValues, logEvent, onCancel]);
 
-  if (!isFetched || !isLicenseCreationFlagReady) {
+  if (!isFetched || !isCollabLicenseCreationFlagReady) {
     return <PageLoading />;
   }
 
@@ -828,7 +825,7 @@ const LicenseForm = ({
         maxWidth={708}
         component='form'
         onSubmit={handleSubmit(handleFormSubmit, handleInvalidSubmit)}>
-        {isLicenseCreationEnabled && (
+        {isCollabLicenseCreationEnabled && (
           <Grid item>
             <Typography variant='h5' component='h2' gutterBottom>
               {tPendingTranslation(
@@ -1079,7 +1076,7 @@ const LicenseForm = ({
             control={control}
             render={({ field, fieldState: { error } }) => (
               <TextFieldWithEnhancedHelperText
-                className={isLicenseCreationEnabled ? '' : classes.semanticGapLargerBottom}
+                className={isCollabLicenseCreationEnabled ? '' : classes.semanticGapLargerBottom}
                 {...field}
                 id='license-create-description'
                 label={translate('Label.Description')}
@@ -1103,7 +1100,7 @@ const LicenseForm = ({
             }}
           />
 
-          {!isLicenseCreationEnabled && (
+          {!isCollabLicenseCreationEnabled && (
             <FormControl fullWidth>
               <Select
                 id='license-type-select'
@@ -1550,6 +1547,7 @@ const LicenseForm = ({
             <FormControl
               fullWidth
               error={!!formState.errors.contentStandardAnswers && !hideContentStandardsAnswerError}>
+              {/* oxlint-disable-next-line react/forbid-elements -- React Hook Form needs a hidden native input to register this non-visual field. */}
               <input
                 type='hidden'
                 {...register('contentStandardAnswers', {
@@ -1671,6 +1669,7 @@ const LicenseForm = ({
                                       ? translate('Action.Replace')
                                       : translate('Action.UploadFile')}
                                   </span>
+                                  {/* oxlint-disable-next-line react/forbid-elements -- The visible WebBlox Button delegates file selection to this hidden native input. */}
                                   <input
                                     type='file'
                                     hidden
@@ -1754,7 +1753,7 @@ const LicenseForm = ({
             control={control}
             rules={{ required: translate('Label.FieldIsRequired') }}
             render={({ field, fieldState: { error } }) =>
-              isLicenseCreationEnabled ? (
+              isCollabLicenseCreationEnabled ? (
                 <FormControl fullWidth>
                   <LicenseFormControlledSelect
                     field={field}

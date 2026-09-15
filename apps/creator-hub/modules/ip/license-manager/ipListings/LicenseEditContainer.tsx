@@ -9,10 +9,8 @@ import {
   ResellingPermission,
   UniverseContentMaturity,
 } from '@rbx/client-content-licensing-api/v1';
-import { useFlag } from '@rbx/flags';
 import { withTranslation, useTranslation } from '@rbx/intl';
 import { Grid, Typography } from '@rbx/ui';
-import { isIphInGameSalesAvatarMarketplaceSalesLicenseCreationEnabled } from '@generated/flags/contentLicensing';
 import { PageLoading } from '@modules/miscellaneous/components';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
@@ -44,6 +42,7 @@ import {
   useUpdateLicenseMutation,
   useAgreementsByLicenseQuery,
 } from './hooks/ipListings';
+import useCollabCreationEnabled from './hooks/useCollabCreationEnabled';
 import mapLicenseResponseToFormDefaults from './utils/mapLicenseResponseToFormDefaults';
 import { resolveEnableMonetization } from './utils/shouldRevShareOnActivation';
 
@@ -59,10 +58,8 @@ const LicenseEditContainer = ({ licenseId }: Props) => {
   const { logEvent } = useLicenseManagerLogger();
   const { confirm, confirmationContent } = useConfirmation();
   const { isFetched } = useSettings();
-  const { ready: isLicenseCreationFlagReady, value: licenseCreationFlagValue } = useFlag(
-    isIphInGameSalesAvatarMarketplaceSalesLicenseCreationEnabled,
-  );
-  const isLicenseCreationEnabled = licenseCreationFlagValue ?? false;
+  const { isCollabLicenseCreationFlagReady, isCollabLicenseCreationEnabled } =
+    useCollabCreationEnabled();
 
   const licenseReq = useLicenseQuery(licenseId);
   const ipListingReq = useIpListingQuery(licenseReq.data?.listingId ?? undefined);
@@ -119,7 +116,7 @@ const LicenseEditContainer = ({ licenseId }: Props) => {
 
   if (
     !isFetched ||
-    !isLicenseCreationFlagReady ||
+    !isCollabLicenseCreationFlagReady ||
     licenseReq.isPending ||
     ipListingReq.isPending ||
     agreementsReq.isPending
@@ -167,8 +164,8 @@ const LicenseEditContainer = ({ licenseId }: Props) => {
             defaultValues={{
               ...mapLicenseResponseToFormDefaults(
                 license,
-                isLicenseCreationEnabled,
-                isLicenseCreationEnabled,
+                isCollabLicenseCreationEnabled,
+                isCollabLicenseCreationEnabled,
               ),
               contentStandardsFile: undefined, // Rely on contentStandardsDocumentId for existing PDF UI
             }}
@@ -210,12 +207,12 @@ const LicenseEditContainer = ({ licenseId }: Props) => {
                       data.durationType ??
                       license.licenseDuration?.durationType ??
                       LicenseDurationType.Perpetual,
-                    licenseType: isLicenseCreationEnabled
+                    licenseType: isCollabLicenseCreationEnabled
                       ? (data.licenseType ?? license.licenseType)
                       : license.licenseType,
                     monitorType: data.monitorType,
-                    enableCollaborationLicensing: isLicenseCreationEnabled,
-                    enableMarketplaceSalesLicensing: isLicenseCreationEnabled,
+                    enableCollaborationLicensing: isCollabLicenseCreationEnabled,
+                    enableMarketplaceSalesLicensing: isCollabLicenseCreationEnabled,
                   }),
                   contentStandardsDocumentId: getContentStandardsDocumentId(),
                   countries: license.countries ?? [],
@@ -245,7 +242,7 @@ const LicenseEditContainer = ({ licenseId }: Props) => {
                         data.maxDuration ?? license.licenseDuration?.timeBounds?.minMax?.maxDays,
                     },
                   ),
-                  ...(isLicenseCreationEnabled &&
+                  ...(isCollabLicenseCreationEnabled &&
                     !hasAgreements &&
                     isMarketplaceSaleLicense &&
                     data.resellPreference != null && {
