@@ -125,10 +125,6 @@ const DashboardsTableRow: FC<DashboardsTableRowProps> = ({
     lastModified: (
       <span className='text-body-medium content-muted text-no-wrap'>{lastModified}</span>
     ),
-    // Placeholder: v1 ships a static "Private" stub until the sharing flag lands.
-    permissions: (
-      <span className='text-body-medium content-default'>{t.permissionsPrivateLabel}</span>
-    ),
     pinToSidebar: pinDisabledTooltip ? (
       <Tooltip title={pinDisabledTooltip} position='top-center'>
         <TooltipTrigger asChild>
@@ -161,7 +157,6 @@ const DashboardsTableRow: FC<DashboardsTableRowProps> = ({
     createdBy: t.columnCreatedBy,
     modifiedBy: t.columnModifiedBy,
     lastModified: t.columnLastModified,
-    permissions: t.columnPermissions,
     pinToSidebar: t.columnPinToSidebar,
   };
 
@@ -170,7 +165,6 @@ const DashboardsTableRow: FC<DashboardsTableRowProps> = ({
     createdBy: tableStyles.createdByCell,
     modifiedBy: tableStyles.modifiedByCell,
     lastModified: tableStyles.lastModifiedCell,
-    permissions: tableStyles.permissionsCell,
     pinToSidebar: tableStyles.pinToSidebarCell,
     actions: tableStyles.actionsCell,
   };

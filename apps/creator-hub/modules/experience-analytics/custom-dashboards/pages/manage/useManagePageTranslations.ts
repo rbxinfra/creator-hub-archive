@@ -90,17 +90,6 @@ export function useManagePageTranslations() {
         TranslationNamespace.Analytics,
       ),
     ),
-    columnPermissions: tPendingTranslation(
-      'Permissions',
-      'Column header for the dashboard permissions/sharing column. Placeholder for a future sharing flag; v1 ships a static Private stub for every row.',
-      translationKey('Column.CustomDashboards.Permissions', TranslationNamespace.Analytics),
-    ),
-    permissionsPrivateLabel: tPendingTranslation(
-      'Private',
-      'Static permissions label shown for every dashboard row while sharing is not yet supported. Placeholder for a future sharing flag.',
-      translationKey('Label.CustomDashboards.PermissionsPrivate', TranslationNamespace.Analytics),
-    ),
-
     pinToggleAriaLabel: (args: { name: string }) =>
       tPendingTranslation(
         'Pin {name} to sidebar',
