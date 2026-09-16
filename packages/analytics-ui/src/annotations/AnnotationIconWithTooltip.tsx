@@ -68,11 +68,18 @@ const useStyles = makeStyles()((theme) => ({
 type AnnotationIconWithTooltipProps = {
   annotation: AnnotationWithPosition;
   onTooltipClick?: AnnotationTooltipClickHandler;
+  /**
+   * Called when the pointer leaves this icon. Deactivating the annotation is left to the caller:
+   * a grouped icon is only one of several the pointer travels across, so the group keeps itself
+   * active instead of clearing, while a standalone annotation clears.
+   */
+  onTooltipClose: () => void;
 };
 
 const AnnotationIconWithTooltip: FC<AnnotationIconWithTooltipProps> = ({
   annotation,
   onTooltipClick,
+  onTooltipClose,
 }) => {
   const {
     classes: { tooltipContainer, icon, iconActive, clickableTooltipContent },
@@ -84,9 +91,6 @@ const AnnotationIconWithTooltip: FC<AnnotationIconWithTooltipProps> = ({
   const handleTooltipClick = useCallback(() => {
     onTooltipClick?.(annotation);
   }, [annotation, onTooltipClick]);
-  const handleTooltipClose = useCallback(() => {
-    updateActiveAnnotationId?.(null);
-  }, [updateActiveAnnotationId]);
   const handleTooltipOpen = useCallback(() => {
     updateActiveAnnotationId?.(annotation.id);
   }, [annotation.id, updateActiveAnnotationId]);
@@ -107,7 +111,7 @@ const AnnotationIconWithTooltip: FC<AnnotationIconWithTooltipProps> = ({
       classes={{
         tooltip: tooltipContainer,
       }}
-      onClose={handleTooltipClose}
+      onClose={onTooltipClose}
       onOpen={handleTooltipOpen}
       open={activeAnnotationId === annotation.id}>
       <annotation.Icon classes={{ root: cx(icon, { [iconActive]: active }) }} />

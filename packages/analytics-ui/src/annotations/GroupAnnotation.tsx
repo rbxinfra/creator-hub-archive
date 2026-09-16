@@ -161,15 +161,27 @@ const GroupAnnotation: FC<GroupAnnotationProps> = ({
     };
   }, [chartPlotLeft, chartPlotTop, interactionDisabled, numOfColumns, groupLeft]);
 
+  const pointerInsideGroupRef = useRef(false);
   const onGroupMouseEnter = useCallback(() => {
+    pointerInsideGroupRef.current = true;
     setGroupTransitionStatus(GroupTransitionStatus.InTransition);
     updateActiveAnnotationId?.(groupId);
   }, [groupId, updateActiveAnnotationId]);
   const onGroupMouseLeave = useCallback(() => {
-    if (activeAnnotationId === groupId) {
+    pointerInsideGroupRef.current = false;
+    if (activeAnnotationId === groupId || !onAnnotationTooltipClick) {
       updateActiveAnnotationId?.(null);
     }
-  }, [activeAnnotationId, groupId, updateActiveAnnotationId]);
+  }, [activeAnnotationId, groupId, onAnnotationTooltipClick, updateActiveAnnotationId]);
+  // An icon's tooltip closes whenever the pointer leaves that icon, which includes crossing the
+  // gap to the next icon of an expanded group. Do not enqueue another activation while the
+  // pointer remains inside: that update could commit after a subsequent group exit. When the
+  // pointer is outside, closing the tooltip owns deactivation for interactive tooltip content.
+  const onIconTooltipClose = useCallback(() => {
+    if (!pointerInsideGroupRef.current) {
+      updateActiveAnnotationId?.(null);
+    }
+  }, [updateActiveAnnotationId]);
   const onMouseEnterIcon = useCallback(
     (event: React.MouseEvent<HTMLDivElement>) => {
       updateActiveAnnotationId?.(event.currentTarget.id);
@@ -203,7 +215,11 @@ const GroupAnnotation: FC<GroupAnnotationProps> = ({
           id={item.id}
           onMouseEnter={active ? onMouseEnterIcon : undefined}
           className={cx(annotationIconContainer, className)}>
-          <AnnotationIconWithTooltip annotation={item} onTooltipClick={onAnnotationTooltipClick} />
+          <AnnotationIconWithTooltip
+            annotation={item}
+            onTooltipClick={onAnnotationTooltipClick}
+            onTooltipClose={onIconTooltipClose}
+          />
         </div>
       );
     });
@@ -224,6 +240,7 @@ const GroupAnnotation: FC<GroupAnnotationProps> = ({
     active,
     css,
     onMouseEnterIcon,
+    onIconTooltipClose,
     cx,
     annotationIconContainer,
     onAnnotationTooltipClick,

@@ -121,6 +121,9 @@ const IndividualAnnotation: FC<IndividualAnnotationProps> = ({
   const onMouseEnter = useCallback(() => {
     updateActiveAnnotationId?.(annotation.id);
   }, [annotation.id, updateActiveAnnotationId]);
+  const onTooltipClose = useCallback(() => {
+    updateActiveAnnotationId?.(null);
+  }, [updateActiveAnnotationId]);
 
   return (
     <>
@@ -134,6 +137,7 @@ const IndividualAnnotation: FC<IndividualAnnotationProps> = ({
         <AnnotationIconWithTooltip
           annotation={annotation}
           onTooltipClick={onAnnotationTooltipClick}
+          onTooltipClose={onTooltipClose}
         />
       </div>
     </>
