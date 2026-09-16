@@ -1,8 +1,5 @@
-import {
-  RAQIV2BenchmarkVariantId,
-  RAQIV2Metric,
-  type TRAQIV2UIMetric,
-} from '@rbx/creator-hub-analytics-config';
+import { RAQIV2BenchmarkVariantId, RAQIV2Metric } from '@rbx/creator-hub-analytics-config';
+import type { RAQIV2BenchmarkDatasetKey, TRAQIV2UIMetric } from '@rbx/creator-hub-analytics-config';
 import type { FormattedText, TranslationKey } from '@modules/analytics-translations/types';
 import {
   brandUntranslatableText,
@@ -16,7 +13,6 @@ import {
   getPrecomputedL7MetricFromBase,
   isPrecomputedL7Metric,
   isPureL7SmoothingComputedMetric,
-  type PrecomputedL7Metric,
 } from '../chartConfigurator/l7MetricMapping';
 import getAnalyticsMetricDisplayConfig from '../constants/AnalyticsMetricDisplayConfig';
 import {
@@ -132,8 +128,15 @@ export const getMetricTitleKeyFromMetricLike = (
  * instead. Do not POST this leftover name as `metric`.
  */
 export const getRAQIV2BenchmarkMetricFromMetricLike = <TMetric extends TRAQIV2UIMetric>(
-  metricLike: MetricLike<TMetric>,
-): RAQIV2Metric | PrecomputedL7Metric | null => {
+  metricLike: MetricLike<TMetric> | RAQIV2BenchmarkDatasetKey,
+): RAQIV2Metric | RAQIV2BenchmarkDatasetKey | null => {
+  if (typeof metricLike === 'string') {
+    if (isPrecomputedL7Metric(metricLike)) {
+      return metricLike;
+    }
+    return isRAQIV2Metric(metricLike) ? metricLike : null;
+  }
+
   if (isComputedMetric(metricLike)) {
     if (!isPureL7SmoothingComputedMetric(metricLike)) {
       return null;
@@ -143,10 +146,7 @@ export const getRAQIV2BenchmarkMetricFromMetricLike = <TMetric extends TRAQIV2UI
   }
 
   const uiMetric = getUIMetricFromAtomicMetricLike(metricLike);
-  if (!isRAQIV2Metric(uiMetric)) {
-    return null;
-  }
-  return uiMetric;
+  return isRAQIV2Metric(uiMetric) ? uiMetric : null;
 };
 
 /**
@@ -166,8 +166,22 @@ export type AnalyticsBenchmarkRequestIdentity = {
 };
 
 export const getBenchmarkRequestIdentityFromMetricLike = <TMetric extends TRAQIV2UIMetric>(
-  metricLike: MetricLike<TMetric>,
+  metricLike: MetricLike<TMetric> | RAQIV2BenchmarkDatasetKey,
 ): AnalyticsBenchmarkRequestIdentity | null => {
+  if (typeof metricLike === 'string') {
+    if (isPrecomputedL7Metric(metricLike)) {
+      const mapping = getBenchmarkVariantByDatasetKey(metricLike);
+      if (mapping == null) {
+        return null;
+      }
+      return {
+        metric: mapping.metric,
+        benchmarkVariantId: mapping.variantId,
+      };
+    }
+    return isRAQIV2Metric(metricLike) ? { metric: metricLike } : null;
+  }
+
   if (isComputedMetric(metricLike)) {
     if (!isPureL7SmoothingComputedMetric(metricLike)) {
       return null;
@@ -186,16 +200,6 @@ export const getBenchmarkRequestIdentityFromMetricLike = <TMetric extends TRAQIV
   }
 
   const uiMetric = getUIMetricFromAtomicMetricLike(metricLike);
-  if (isPrecomputedL7Metric(uiMetric)) {
-    const mapping = getBenchmarkVariantByDatasetKey(uiMetric);
-    if (mapping == null) {
-      return null;
-    }
-    return {
-      metric: mapping.metric,
-      benchmarkVariantId: mapping.variantId,
-    };
-  }
   if (!isRAQIV2Metric(uiMetric)) {
     return null;
   }

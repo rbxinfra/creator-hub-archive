@@ -10,9 +10,9 @@ import type {
   DimensionValuesResult as AnalyticsQueryGatewayAPIDimensionValuesResult,
   V1MetricsResourceResourceTypeIdResourceIdPostRequest,
   V1DimensionsResourceResourceTypeIdResourceIdPostRequest,
-  V1DagExecutePostRequest,
-  V1DagValidatePostRequest,
-  V1MetricsMetadataPostRequest,
+  V1DagExecutePostOperationRequest,
+  V1DagValidatePostOperationRequest,
+  V1MetricsMetadataPostOperationRequest,
   MetricMetadataResult as AnalyticsQueryGatewayAPIMetricMetadataResult,
   MetricValue as AnalyticsQueryGatewayAPIMetricValue,
   BreakdownValue as AnalyticsQueryGatewayAPIBreakdownValue,
@@ -203,7 +203,7 @@ const analyticsQueryGatewayGetMetricMetadataResponseToResult = ({
 
 const analyticsQueryGatewayMakeGetMetricMetadataRequest = async (
   api: AnalyticsQueryGatewayAPIApi,
-  request: V1MetricsMetadataPostRequest,
+  request: V1MetricsMetadataPostOperationRequest,
 ): Promise<AnalyticsQueryGatewayAPIOperation> => {
   const { operation } = await api.v1MetricsMetadataPost(request);
 
@@ -215,14 +215,14 @@ const analyticsQueryGatewayMakeGetMetricMetadataRequest = async (
 
 const analyticsQueryGatewayMakeExecuteDagRequest = async (
   api: AnalyticsQueryGatewayAPIApi,
-  request: V1DagExecutePostRequest,
+  request: V1DagExecutePostOperationRequest,
 ): Promise<AnalyticsQueryGatewayExecuteDagResult> => {
   return api.v1DagExecutePost(request);
 };
 
 const analyticsQueryGatewayMakeValidateDagRequest = async (
   api: AnalyticsQueryGatewayAPIApi,
-  request: V1DagValidatePostRequest,
+  request: V1DagValidatePostOperationRequest,
 ): Promise<AnalyticsQueryGatewayValidateDagResult> => {
   return api.v1DagValidatePost(request);
 };
@@ -295,8 +295,8 @@ export const makeAnalyticsQueryGatewayClient = (
   };
 
   const getMetricMetadata = async (request: AnalyticsQueryGatewayGetMetricMetadataRequest) => {
-    const metricMetadataRequest: V1MetricsMetadataPostRequest = {
-      metricMetadataRequest: {
+    const metricMetadataRequest: V1MetricsMetadataPostOperationRequest = {
+      v1MetricsMetadataPostRequest: {
         query: {
           metrics: request.metrics,
         },
@@ -317,7 +317,7 @@ export const makeAnalyticsQueryGatewayClient = (
     request: AnalyticsQueryGatewayExecuteDagRequest,
   ): Promise<AnalyticsQueryGatewayExecuteDagResult> => {
     return analyticsQueryGatewayMakeExecuteDagRequest(api, {
-      executeDagRequest: sanitizeDagRequest(request),
+      v1DagExecutePostRequest: sanitizeDagRequest(request),
     });
   };
 
@@ -325,7 +325,7 @@ export const makeAnalyticsQueryGatewayClient = (
     request: AnalyticsQueryGatewayValidateDagRequest,
   ): Promise<AnalyticsQueryGatewayValidateDagResult> => {
     return analyticsQueryGatewayMakeValidateDagRequest(api, {
-      validateDagRequest: sanitizeDagRequest(request),
+      v1DagValidatePostRequest: sanitizeDagRequest(request),
     });
   };
 

@@ -1,9 +1,10 @@
 import { RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
-import type { TRAQIV2UIMetric } from '@rbx/creator-hub-analytics-config';
+import type { RAQIV2BenchmarkDatasetKey, TRAQIV2UIMetric } from '@rbx/creator-hub-analytics-config';
 import type { TranslationKey } from '@modules/analytics-translations/types';
 import { ChartType } from '@modules/charts-generic/charts/types/ChartTypes';
 import { mapNonEmptyArray, type NonEmptyArray } from '@modules/charts-generic/types/NonEmptyArray';
 import { isValidEnumValue, isValidArrayEnumValue } from '@modules/miscellaneous/utils/enumUtils';
+import { isPrecomputedL7Metric } from '../chartConfigurator/l7MetricMapping';
 import type { ComputedMetric, MetricLike } from '../types/ComputedMetric';
 import type { ChartDisplayContext, QuotaConfig } from '../types/RAQIV2ChartConfig';
 import {
@@ -367,11 +368,14 @@ export const getExecutionMetricFromPredefinedChart = (
  */
 export const getBenchmarkIdentityFromPredefinedChart = (
   chartKeyOrConfig: ChartConfigOrPredefinedKey,
-): TRAQIV2NumericUIMetric => {
+): TRAQIV2NumericUIMetric | RAQIV2BenchmarkDatasetKey => {
   const overlayIdentity = getRAQIV2BenchmarkMetricFromMetricLike(
     getExecutionMetricFromPredefinedChart(chartKeyOrConfig),
   );
-  if (overlayIdentity && isNumericUIMetric(overlayIdentity)) {
+  if (
+    overlayIdentity &&
+    (isPrecomputedL7Metric(overlayIdentity) || isNumericUIMetric(overlayIdentity))
+  ) {
     return overlayIdentity;
   }
   return getFirstMetricFromPredefinedChart(chartKeyOrConfig);

@@ -1,5 +1,8 @@
+import type { RAQIV2BenchmarkDatasetKey } from '@rbx/creator-hub-analytics-config';
 import type { UnifiedLogger } from '@rbx/unified-logger';
+import { isPrecomputedL7Metric } from '@modules/experience-analytics-shared/chartConfigurator/l7MetricMapping';
 import getAnalyticsMetricDisplayConfig, {
+  isNumericUIMetric,
   type TRAQIV2NumericUIMetric,
 } from '@modules/experience-analytics-shared/constants/AnalyticsMetricDisplayConfig';
 import computeRAQIV2LoggingMetricOverride from '@modules/experience-analytics-shared/utils/computeRAQIV2LoggingMetricOverride';
@@ -33,15 +36,22 @@ export const logClickRealtimeSeeMore = (client: UnifiedLogger, universeId: numbe
 export const logClickBenchmarkScoreCard = (
   client: UnifiedLogger,
   universeId: number,
-  metric: TRAQIV2NumericUIMetric,
+  metric: TRAQIV2NumericUIMetric | RAQIV2BenchmarkDatasetKey,
 ) => {
   const eventName = OverviewEventName.ClickBenchmarkScoreCard;
-  const { loggingMetricOverride } = getAnalyticsMetricDisplayConfig(metric);
+  const loggingMetric = isPrecomputedL7Metric(metric)
+    ? metric
+    : isNumericUIMetric(metric)
+      ? computeRAQIV2LoggingMetricOverride(
+          metric,
+          getAnalyticsMetricDisplayConfig(metric).loggingMetricOverride,
+        )
+      : metric;
   client.logClickEvent({
     eventName,
     parameters: {
       universe_id: `${universeId}`,
-      metric: computeRAQIV2LoggingMetricOverride(metric, loggingMetricOverride),
+      metric: loggingMetric,
     },
   });
 };

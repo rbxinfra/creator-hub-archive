@@ -46,10 +46,7 @@ import {
   type RAQIV2CombinedAPIQueryRequest,
 } from '@modules/clients/analytics/analyticsRAQIShared';
 import { isValidEnumValue, isValidArrayEnumValue } from '@modules/miscellaneous/utils/enumUtils';
-import {
-  isIdentityFormulaComputedMetric,
-  rewritePrecomputedL7MetricForRequest,
-} from '../chartConfigurator/l7MetricMapping';
+import { isIdentityFormulaComputedMetric } from '../chartConfigurator/l7MetricMapping';
 import getAnalyticsMetricDisplayConfig from '../constants/AnalyticsMetricDisplayConfig';
 import type { TComparisonOffset } from '../constants/comparisonOffset';
 import type { TDurationBucketDimension } from '../constants/RAQIV2DurationBucketDimensions';
@@ -1740,16 +1737,15 @@ type RequestMetricSelection =
 const resolveRequestMetricSelection = (
   metric: MetricLike<TRAQIV2UIMetric>,
 ): RequestMetricSelection => {
-  const requestMetric = rewritePrecomputedL7MetricForRequest(metric) ?? metric;
-  if (isComputedMetric(requestMetric)) {
+  if (isComputedMetric(metric)) {
     return {
       kind: 'computed',
-      metric: requestMetric,
+      metric,
     };
   }
   return {
     kind: 'standard',
-    metric: requestMetric,
+    metric,
   };
 };
 

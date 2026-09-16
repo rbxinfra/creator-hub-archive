@@ -1,14 +1,12 @@
 import {
+  RAQIV2BenchmarkDatasetKey,
   RAQIV2BenchmarkVariantId,
   RAQIV2BenchmarkVariantsByMetric,
   RAQIV2BenchmarkDatasetKeyToVariant,
   RAQIV2Metric,
   RAQIV2UIMetric,
 } from '@rbx/creator-hub-analytics-config';
-import type {
-  TRAQIV2UIMetric,
-  TRAQIV2UIMetricFanoutDimensionValues,
-} from '@rbx/creator-hub-analytics-config';
+import type { TRAQIV2UIMetricFanoutDimensionValues } from '@rbx/creator-hub-analytics-config';
 import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import {
   isNumericUIMetric,
@@ -23,41 +21,19 @@ import type {
 import { hasPseudoDimensionValues } from '../utils/extractPseudoDimensionsFromFilters';
 
 /**
- * Leftover L7 overlay dataset keys. The published reverse index is typed
- * `Record<RAQIV2BenchmarkDatasetKey, ...>`, a separate enum from `RAQIV2Metric`,
- * so Hub keeps this list as the leftover-name union. `Extract` keeps those
- * names assignable to `RAQIV2Metric` while 0.1.466 still ships the matching
- * enum members. Insights, titles, and URL ingest use these names. Benchmark
- * API requests use `{ base metric, benchmarkVariantId }` from
- * `getBenchmarkRequestIdentityFromMetricLike` instead.
+ * Returns whether a benchmark dataset key represents the legacy L7 overlay.
+ * Dataset keys can represent other variants, so enum membership alone is not
+ * sufficient.
  */
-export const leftoverL7DatasetNames = [
-  'L7AverageDailyActiveUsers',
-  'L7AverageDailyRevenue',
-  'L7AverageForwardD1Retention',
-  'L7AverageForwardD7Retention',
-  'L7AveragePayingUsersCVR',
-  'L7AveragePlayTimeMinutesPerDAU',
-  'L7AverageRFYPlayThroughRate',
-  'L7AverageRFYQualifiedPTR',
-  'L7AverageRevenuePerPayingUser',
-  'L7AverageUniqueUsersWithPlaySessions',
-] as const;
-
-export type LeftoverL7DatasetName = (typeof leftoverL7DatasetNames)[number];
-
-export type PrecomputedL7Metric = Extract<RAQIV2Metric, LeftoverL7DatasetName>;
-
-const leftoverL7DatasetNameSet: ReadonlySet<string> = new Set(leftoverL7DatasetNames);
-
-export const isPrecomputedL7Metric = (metric: string): metric is PrecomputedL7Metric =>
-  Object.hasOwn(RAQIV2BenchmarkDatasetKeyToVariant, metric) && leftoverL7DatasetNameSet.has(metric);
+export const isPrecomputedL7Metric = (metric: string): metric is RAQIV2BenchmarkDatasetKey =>
+  isValidEnumValue(RAQIV2BenchmarkDatasetKey, metric) &&
+  RAQIV2BenchmarkDatasetKeyToVariant[metric]?.variantId === RAQIV2BenchmarkVariantId.L7Average;
 
 /** Reverse map: leftover L7 dataset key -> its base metric. */
 export const reverseL7SmoothingMetricMap: Partial<
-  Record<PrecomputedL7Metric, TRAQIV2NumericUIMetric>
+  Record<RAQIV2BenchmarkDatasetKey, TRAQIV2NumericUIMetric>
 > = Object.entries(RAQIV2BenchmarkDatasetKeyToVariant).reduce<
-  Partial<Record<PrecomputedL7Metric, TRAQIV2NumericUIMetric>>
+  Partial<Record<RAQIV2BenchmarkDatasetKey, TRAQIV2NumericUIMetric>>
 >((metricMap, [leftoverName, mapping]) => {
   if (!isPrecomputedL7Metric(leftoverName) || !isNumericUIMetric(mapping.metric)) {
     return metricMap;
@@ -68,7 +44,7 @@ export const reverseL7SmoothingMetricMap: Partial<
 
 /** Set of leftover L7 dataset keys. Overlay identity, not ACE smoothing eligibility. */
 export const precomputedL7Metrics: ReadonlySet<string> = new Set(
-  Object.keys(RAQIV2BenchmarkDatasetKeyToVariant),
+  Object.keys(RAQIV2BenchmarkDatasetKeyToVariant).filter(isPrecomputedL7Metric),
 );
 
 /**
@@ -78,14 +54,9 @@ export const precomputedL7Metrics: ReadonlySet<string> = new Set(
  * have already been narrowed by {@link isPrecomputedL7Metric}.
  */
 export const getBenchmarkVariantByDatasetKey = (
-  datasetKey: PrecomputedL7Metric,
+  datasetKey: RAQIV2BenchmarkDatasetKey,
 ): { metric: RAQIV2Metric; variantId: RAQIV2BenchmarkVariantId } | undefined =>
-  (
-    RAQIV2BenchmarkDatasetKeyToVariant as Record<
-      string,
-      { metric: RAQIV2Metric; variantId: RAQIV2BenchmarkVariantId } | undefined
-    >
-  )[datasetKey];
+  RAQIV2BenchmarkDatasetKeyToVariant[datasetKey];
 
 type L7SmoothingComputedMetricSourceOptions = {
   customEventName?: string;
@@ -215,38 +186,13 @@ export const getBaseMetricFromL7 = (metric: string): TRAQIV2NumericUIMetric | nu
  * Overlay eligibility comes from the CAaaS registry leftover name. ACE
  * smoothing can still apply to metrics with no leftover dataset.
  */
-export const getPrecomputedL7MetricFromBase = (metric: string): PrecomputedL7Metric | null => {
+export const getPrecomputedL7MetricFromBase = (
+  metric: string,
+): RAQIV2BenchmarkDatasetKey | null => {
   if (!isValidEnumValue(RAQIV2Metric, metric)) {
     return null;
   }
   const leftoverName =
     RAQIV2BenchmarkVariantsByMetric[metric]?.[RAQIV2BenchmarkVariantId.L7Average]?.datasetKey;
   return leftoverName && isPrecomputedL7Metric(leftoverName) ? leftoverName : null;
-};
-
-/**
- * Request-boundary compatibility rewrite for leftover `L7Average*` identities.
- *
- * Old Explore URLs and leftover ingest still carry the precomputed L7 name.
- * Query execution cannot: those CAaaS definitions are gone, so this converts
- * the leftover name into the ACE seven-day rolling-window {@link ComputedMetric}
- * that now backs it. Predefined L7 charts already put that ComputedMetric on
- * `spec.metric` and do not go through this rewrite.
- *
- * Returns `null` for everything else (computed metrics, custom-event atomics,
- * and non-L7 strings). The lookup is a small-set check, so calling this on
- * every request metric is cheap. Add additional identity rewrites here rather
- * than inlining them into request dispatch.
- */
-export const rewritePrecomputedL7MetricForRequest = (
-  metric: MetricLike<TRAQIV2UIMetric> | LeftoverL7DatasetName,
-): ComputedMetric | null => {
-  if (typeof metric !== 'string') {
-    return null;
-  }
-  const baseMetric = getBaseMetricFromL7(metric);
-  if (!baseMetric) {
-    return null;
-  }
-  return buildL7SmoothingComputedMetric(baseMetric, undefined);
 };

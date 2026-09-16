@@ -21,10 +21,7 @@ import {
   getChartConfiguratorDimensions,
   toSelectableBreakdownDimensions,
 } from '@modules/experience-analytics-shared/chartConfigurator/ChartConfiguratorDimensions';
-import {
-  getBaseMetricFromL7,
-  getMetricForL7Smoothing,
-} from '@modules/experience-analytics-shared/chartConfigurator/l7MetricMapping';
+import { getMetricForL7Smoothing } from '@modules/experience-analytics-shared/chartConfigurator/l7MetricMapping';
 import {
   formatEnglishSmoothingChartTitleLabel,
   resolveChartConfiguratorPreviewTitleLabel,
@@ -230,11 +227,8 @@ function chartTileTitleRevision(
   const primaryMetric = getPrimaryChartMetric(tile);
   const primaryMetricKey = primaryMetric ? getPrimaryMetricKey(primaryMetric.metric) : null;
   const metric = primaryMetricKey ? tryResolveMetric(primaryMetricKey) : null;
-  const titleMetric = metric ? (getBaseMetricFromL7(metric) ?? metric) : null;
-  const metricDisplayName = titleMetric
-    ? chartTitleResolution.translateTitleKey(
-        getAnalyticsMetricDisplayConfig(titleMetric).localizedName,
-      )
+  const metricDisplayName = metric
+    ? chartTitleResolution.translateTitleKey(getAnalyticsMetricDisplayConfig(metric).localizedName)
     : '';
   return `${chartTitleResolution.revision}:${metricDisplayName}`;
 }
@@ -557,8 +551,7 @@ function synthesizeTableTile(
       },
     };
   }
-  const titleMetric = getBaseMetricFromL7(metric) ?? metric;
-  const { localizedName } = getAnalyticsMetricDisplayConfig(titleMetric);
+  const { localizedName } = getAnalyticsMetricDisplayConfig(metric);
   const customTitle = tile.title?.trim();
   const computedMetric = primaryMetric?.metric.computedMetric;
   const computedMetricName = computedMetric?.name?.trim();
@@ -629,8 +622,7 @@ function synthesizeChartTile(
   }
   const effectiveFilters = buildEffectiveTileFilters(tile, inheritedFilters);
   const overrides = buildSpecOverride(tile, inheritedFilters);
-  const titleMetric = getBaseMetricFromL7(metric) ?? metric;
-  const { localizedName } = getAnalyticsMetricDisplayConfig(titleMetric);
+  const { localizedName } = getAnalyticsMetricDisplayConfig(metric);
   const customTitle = tile.title?.trim();
   const computedMetric = primaryMetric?.metric.computedMetric;
   const computedMetricName = computedMetric?.name?.trim();
@@ -656,8 +648,6 @@ function synthesizeChartTile(
     : isComputedMetric(smoothedMetric)
       ? smoothedMetric
       : undefined;
-  const isPrecomputedL7MetricChart =
-    renderedComputedMetric == null && getBaseMetricFromL7(metric) !== null;
   const resolvedTitleLabel = resolveChartConfiguratorPreviewTitleLabel({
     authoredChartTitleLabel: customTitle,
     computedMetricChart: renderedComputedMetric ?? computedMetric ?? null,
@@ -666,7 +656,6 @@ function synthesizeChartTile(
     fallbackChartTitleLabel: customEventName,
     formatSmoothingTitleLabel:
       chartTitleResolution?.formatSmoothingTitleLabel ?? formatEnglishSmoothingChartTitleLabel,
-    isPrecomputedL7MetricChart,
     untitledFormulaLabel: chartTitleResolution?.untitledFormulaLabel,
   });
   const titleLabel = resolvedTitleLabel?.trim() ? resolvedTitleLabel : undefined;

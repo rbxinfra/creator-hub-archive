@@ -169,16 +169,6 @@ const parseAnnotationTime = (time: string | undefined): Date | null => {
   return null;
 };
 
-/**
- * The generated analytics-query-gateway client will expose this field after
- * the updated service contract is published. Read it safely at runtime so
- * range annotations can ship without an unsafe assertion in the interim.
- */
-const getUnixEndTime = (config: AnnotationConfiguration): string | undefined => {
-  const value: unknown = Reflect.get(config, 'unixEndTime');
-  return typeof value === 'string' ? value : undefined;
-};
-
 type AnnotationConfigurationResult = {
   announcementAnnotations: TimeSeriesAnnotation[];
   isAnnotationTargetingMetric: (annotationId: TAnnotationId, metric: TRAQIV2UIMetric) => boolean;
@@ -230,8 +220,7 @@ export const useAnnotationConfiguration = (universeId?: number): AnnotationConfi
       const warnings: string[] = [];
 
       annotationConfigurations?.forEach((config) => {
-        const { key, targets, unixStartTime, dimensions: dimensionTargets } = config;
-        const unixEndTime = getUnixEndTime(config);
+        const { key, targets, unixStartTime, unixEndTime, dimensions: dimensionTargets } = config;
 
         if (!isValidAnnotationKey(key)) {
           return;

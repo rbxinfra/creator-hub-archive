@@ -671,13 +671,6 @@ const RAQIV2NumericMetricDisplayConfig: Partial<Record<TRAQIV2Metric, NumericMet
 
       loggingMetricOverride: 'Robux',
     },
-    [RAQIV2Metric.L7AverageDailyRevenue]: {
-      defaultTotalSummaryTypes: [
-        { type: RAQIV2SummaryType.Average },
-        { type: RAQIV2SummaryType.Total },
-      ],
-      loggingMetricOverride: 'Robux',
-    },
     [RAQIV2Metric.ItemMonetizationRevenue]: {
       defaultTotalSummaryTypes: totalSummationSummary,
     },

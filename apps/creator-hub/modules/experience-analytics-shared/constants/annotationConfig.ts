@@ -127,15 +127,7 @@ const AnnotationConfigInternal = {
         type: MetricAnnotationType.DateRangeShifted,
         shiftValue: -1 * hourInMilliseconds * 24, // 1 day
       },
-      [RAQIV2Metric.L7AverageForwardD1Retention]: {
-        type: MetricAnnotationType.DateRangeShifted,
-        shiftValue: -1 * hourInMilliseconds * 24, // 1 day
-      },
       [RAQIV2Metric.ForwardD7Retention]: {
-        type: MetricAnnotationType.DateRangeShifted,
-        shiftValue: -7 * hourInMilliseconds * 24, // 7 days
-      },
-      [RAQIV2Metric.L7AverageForwardD7Retention]: {
         type: MetricAnnotationType.DateRangeShifted,
         shiftValue: -7 * hourInMilliseconds * 24, // 7 days
       },
@@ -264,21 +256,7 @@ const AnnotationConfigInternal = {
           TranslationNamespace.Analytics,
         ),
       },
-      [RAQIV2Metric.L7AverageForwardD1Retention]: {
-        type: MetricAnnotationType.DateRangeWithLatestDataTimestampToTimeAxisEnd,
-        annotationTooltipKey: translationKey(
-          'Description.RetentionCohortDisclaimer.D1Retention',
-          TranslationNamespace.Analytics,
-        ),
-      },
       [RAQIV2Metric.ForwardD7Retention]: {
-        type: MetricAnnotationType.DateRangeWithLatestDataTimestampToTimeAxisEnd,
-        annotationTooltipKey: translationKey(
-          'Description.RetentionCohortDisclaimer.D7Retention',
-          TranslationNamespace.Analytics,
-        ),
-      },
-      [RAQIV2Metric.L7AverageForwardD7Retention]: {
         type: MetricAnnotationType.DateRangeWithLatestDataTimestampToTimeAxisEnd,
         annotationTooltipKey: translationKey(
           'Description.RetentionCohortDisclaimer.D7Retention',

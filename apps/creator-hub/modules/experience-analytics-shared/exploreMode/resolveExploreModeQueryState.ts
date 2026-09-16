@@ -4,7 +4,6 @@ import {
   isChartConfiguratorMetric,
   type TChartConfiguratorMetrics,
 } from '../chartConfigurator/chartConfiguratorMetricsConfig';
-import { getBaseMetricFromL7 } from '../chartConfigurator/l7MetricMapping';
 import { isComputedMetricAllowedForChartConfigurator } from '../chartConfigurator/resolveChartConfiguratorComputedMetricSources';
 import type { ComputedMetric } from '../types/ComputedMetric';
 import { deserializeComputedMetricFromQueryParam } from '../types/ComputedMetricQueryParam';
@@ -65,19 +64,8 @@ const resolveExploreModeQueryState = ({
 
   if (metricQueryParam) {
     const isKnownMetric = isChartConfiguratorMetric(metricQueryParam);
-    const l7BaseMetric = getBaseMetricFromL7(metricQueryParam);
 
-    if (l7BaseMetric && isValidArrayEnumValue(allowedMetrics, l7BaseMetric)) {
-      metric = l7BaseMetric;
-      l7SmoothingFromUrl = true;
-      cleanupQueryParams[AnalyticsQueryParams.Metric] = l7BaseMetric;
-      // Migrate legacy L7-metric URLs (e.g. `metric=L7AverageDailyActiveUsers`)
-      // to the new dedicated `smoothing` param so subsequent shares from
-      // this view use the canonical representation.
-      if (smoothingQueryParam !== L7_SMOOTHING_QUERY_VALUE) {
-        cleanupQueryParams[AnalyticsQueryParams.Smoothing] = L7_SMOOTHING_QUERY_VALUE;
-      }
-    } else if (!isKnownMetric) {
+    if (!isKnownMetric) {
       hasInvalidMetricQueryParam = true;
       cleanupQueryParams[AnalyticsQueryParams.Metric] = null;
     } else if (!isValidArrayEnumValue(allowedMetrics, metricQueryParam)) {

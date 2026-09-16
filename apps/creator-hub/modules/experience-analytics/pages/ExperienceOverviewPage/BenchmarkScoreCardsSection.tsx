@@ -175,8 +175,11 @@ const BenchmarkScoreCardsSection: FC = () => {
 
   const onClickCard = useCallback(
     (chartConfig: ChartConfig) => {
-      const metric = getBenchmarkIdentityFromPredefinedChart(chartConfig);
-      logClickBenchmarkScoreCard(unifiedLogger, universeId, metric);
+      logClickBenchmarkScoreCard(
+        unifiedLogger,
+        universeId,
+        getBenchmarkIdentityFromPredefinedChart(chartConfig),
+      );
 
       const queryParams = getExploreModeUrlParams({
         preset: chartConfig,

@@ -50,28 +50,21 @@ const useScoreCardSuggestions = ({
     switch (metric) {
       case RAQIV2Metric.D1Retention:
       case RAQIV2Metric.ForwardD1Retention:
-      case RAQIV2Metric.L7AverageForwardD1Retention:
         return LowestBenchmarkRecommendationType.LowestBenchmarkD1Retention;
       case RAQIV2Metric.AverageSessionLengthMinutes:
         return LowestBenchmarkRecommendationType.LowestBenchmarkSessionTime;
       case RAQIV2Metric.AveragePlayTimeMinutesPerDAU:
-      case RAQIV2Metric.L7AveragePlayTimeMinutesPerDAU:
         return LowestBenchmarkRecommendationType.LowestBenchmarkSessionTime;
       case RAQIV2Metric.D7Retention:
       case RAQIV2Metric.ForwardD7Retention:
-      case RAQIV2Metric.L7AverageForwardD7Retention:
         return LowestBenchmarkRecommendationType.LowestBenchmarkD7Retention;
       case RAQIV2Metric.PayingUsersCVR:
-      case RAQIV2Metric.L7AveragePayingUsersCVR:
         return LowestBenchmarkRecommendationType.LowestBenchmarkPayerConversion;
       case RAQIV2Metric.AverageRevenuePerPayingUser:
-      case RAQIV2Metric.L7AverageRevenuePerPayingUser:
         return LowestBenchmarkRecommendationType.LowestBenchmarkArppu;
       case RAQIV2Metric.RFYQualifiedPTR:
-      case RAQIV2Metric.L7AverageRFYQualifiedPTR:
         return LowestBenchmarkRecommendationType.LowestBenchmarkRFYQualifiedPTR;
       case RAQIV2Metric.RFYPlayThroughRate:
-      case RAQIV2Metric.L7AverageRFYPlayThroughRate:
         return LowestBenchmarkRecommendationType.LowestBenchmarkRFYPTR;
       case RAQIV2Metric.EndToEndCVR:
       case RAQIV2Metric.QualifiedEndToEndCVR:
