@@ -4640,6 +4640,9 @@
 .\[border-top\:var\(--stroke-thin\)_solid_var\(--color-stroke-default\)\] {
   border-top: var(--stroke-thin) solid var(--color-stroke-default);
 }
+.\!\[border-width\:0\] {
+  border-width: 0 !important;
+}
 .\[border-width\:1px\] {
   border-width: 1px;
 }
@@ -6604,6 +6607,18 @@ html.studio-webview.dark-theme,
   box-shadow: none !important;
 }
 
+.\[\&\:not\(\:last-child\)\]\:stroke-emphasis:not(:last-child) {
+  border-color: var(--color-stroke-emphasis);
+}
+
+.\[\&\:not\(\:last-child\)\]\:\[border-bottom-style\:solid\]:not(:last-child) {
+  border-bottom-style: solid;
+}
+
+.\[\&\:not\(\:last-child\)\]\:\[border-bottom-width\:var\(--stroke-standard\)\]:not(:last-child) {
+  border-bottom-width: var(--stroke-standard);
+}
+
 .\[\&\>\*\+\*\]\:\[border-top\:var\(--stroke-thin\)_solid_var\(--color-stroke-default\)\]>*+* {
   border-top: var(--stroke-thin) solid var(--color-stroke-default);
 }
@@ -6639,6 +6654,10 @@ html.studio-webview.dark-theme,
 
 .\[\&\>div\:first-child\]\:gap-medium>div:first-child {
   gap: var(--gap-medium);
+}
+
+.\[\&\>div\:first-child\]\:radius-none>div:first-child {
+  border-radius: var(--radius-none);
 }
 
 .\[\&\>div\:last-child\>div\:last-child\]\:padding-bottom-\[40px\]>div:last-child>div:last-child {
