@@ -1,17 +1,47 @@
 /* istanbul ignore file */
+import { useMemo } from 'react';
 import type { GiftingTradingStatus } from '@rbx/client-developer-products-api/v1';
-import { useTranslation, withTranslation } from '@rbx/intl';
+import type { GetManagedPricingSummaryResponse } from '@rbx/client-price-configuration-api/v1';
+import { useLocalization, useTranslationWithNamespace, withTranslation } from '@rbx/intl';
 import SingleDateType from '@modules/charts-generic/enums/SingleDateType';
 import { RAQIV2ChartResourceType } from '@modules/clients/analytics';
 import { AnalyticsContextLayerInnerProvider } from '@modules/experience-analytics-shared/context/AnalyticsContextLayerProvider';
 import getUniverseAnalyticsTabLayout from '@modules/experience-analytics-shared/pages/getUniverseAnalyticsTabLayout';
 import type { CreatorAnalyticsPageSurfaceConfig } from '@modules/experience-analytics-shared/types/RAQIV2PageConfig';
+import { useGetHardCodedPricesSummary } from '@modules/hard-coded-prices/queries/useGetHardCodedPricesSummary';
 import EmptyState from '@modules/miscellaneous/components/EmptyState/EmptyState';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import { dashboard } from '@modules/miscellaneous/urls/creatorHub';
+import MultiFeedbackBanner, {
+  type MultiFeedbackBannerItem,
+} from '@modules/monetization-shared/multi-feedback-banner/MultiFeedbackBanner';
 import AnalyticsCharts from '../components/AnalyticsCharts';
 import OverviewSummaryContainer from '../components/OverviewSummaryContainer';
 import TopProductsTable from '../components/TopProductsTable';
 import { useProductCountSummary } from '../hooks/useProductCountSummary';
+import { useTransactionVolumeSummary } from '../hooks/useTransactionVolumeSummary';
+import { getExperimentEligibilityWarning } from '../utils/experiment-eligibility';
+
+type Props = {
+  universeId: number;
+  giftingTradingStatus?: GiftingTradingStatus;
+  isExperimentEligibilityEnabled: boolean;
+  managedPricingSummary?: GetManagedPricingSummaryResponse;
+};
+
+const getHardCodedPricesUrl = dashboard.getMonetizationHardCodedPricesUrl;
+const getManageItemsUrl = (universeId: number) =>
+  dashboard.getManagedPricingUrl(universeId, 'manage-items');
+
+const COMPACT_NUMBER_FORMAT_OPTIONS = {
+  notation: 'compact',
+  maximumFractionDigits: 1,
+} as const satisfies Intl.NumberFormatOptions;
+
+const CANCELLATION_DATE_FORMAT_OPTIONS = {
+  month: 'short',
+  day: 'numeric',
+} as const satisfies Intl.DateTimeFormatOptions;
 
 const pageConfig: CreatorAnalyticsPageSurfaceConfig = {
   resourceTypes: [RAQIV2ChartResourceType.Universe],
@@ -41,13 +71,104 @@ function AnalyticsProviders({ children }: { children: React.ReactNode }) {
 function OverviewTabContainer({
   universeId,
   giftingTradingStatus,
-}: {
-  universeId: number;
-  giftingTradingStatus?: GiftingTradingStatus;
-}) {
-  const { translate } = useTranslation();
+  isExperimentEligibilityEnabled,
+  managedPricingSummary,
+}: Props) {
+  const { translate } = useTranslationWithNamespace(TranslationNamespace.ManagedPricing);
+  const { locale } = useLocalization();
+
   const { hasEligibleProducts, isLoading, isError, isLocalError } =
     useProductCountSummary(universeId);
+
+  const { data: isHardCodedPricesDetected, isLoading: isLoadingHardCodedPrices } =
+    useGetHardCodedPricesSummary({ universeId }, { select: (data) => data.hasViolations });
+
+  const {
+    totalEnabledTransactionVolumeLast30Days,
+    isLoading: isTransactionVolumeSummaryLoading,
+    isError: isTransactionVolumeSummaryError,
+  } = useTransactionVolumeSummary(universeId, {
+    enabled: isExperimentEligibilityEnabled,
+  });
+
+  const warningBannerItems: MultiFeedbackBannerItem[] = useMemo(() => {
+    const items: MultiFeedbackBannerItem[] = [];
+
+    // Warning 1: hard coded prices detected
+    if (isHardCodedPricesDetected) {
+      items.push({
+        title: translate('Heading.HardCodedPricesDetected'),
+        description: translate('Description.HardCodedPricesDetected'),
+        actionProps: {
+          as: 'a',
+          href: getHardCodedPricesUrl(universeId),
+          children: translate('Action.ViewReport'),
+        },
+      });
+    }
+
+    // Derive experiment eligibility warning from managed pricing summary and transaction volume summary
+    const experimentEligibilityWarning =
+      isExperimentEligibilityEnabled && !isTransactionVolumeSummaryError
+        ? getExperimentEligibilityWarning({
+            managedPricingSummary,
+            totalEnabledTransactionVolumeLast30Days,
+          })
+        : undefined;
+
+    if (experimentEligibilityWarning) {
+      const minimumTransactionVolume = new Intl.NumberFormat(
+        locale ?? undefined,
+        COMPACT_NUMBER_FORMAT_OPTIONS,
+      ).format(experimentEligibilityWarning.minimumTransactionVolume);
+
+      const actionProps: MultiFeedbackBannerItem['actionProps'] = {
+        as: 'a',
+        href: getManageItemsUrl(universeId),
+        children: translate('Heading.ManageItems'),
+      };
+
+      // The price test cannot be scheduled: total universe volume meets the schedule threshold,
+      // there is no current event, and enabled-product volume is below the schedule threshold.
+      if (experimentEligibilityWarning.type === 'UnderThresholdToSchedule') {
+        items.push({
+          title: translate('Heading.UnderThresholdToSchedule'),
+          description: translate('Description.UnderThresholdToSchedule', {
+            minimumTransactionVolume,
+          }),
+          actionProps,
+        });
+      }
+
+      // The upcoming price test will be canceled: total universe volume meets the schedule
+      // threshold, an upcoming event exists, and enabled-product volume is below the start threshold.
+      if (experimentEligibilityWarning.type === 'UnderThresholdToStart') {
+        const date = experimentEligibilityWarning.cancellationDate.toLocaleDateString(
+          locale ?? undefined,
+          CANCELLATION_DATE_FORMAT_OPTIONS,
+        );
+
+        items.push({
+          title: translate('Heading.UnderThresholdToStart', { date }),
+          description: translate('Description.UnderThresholdToStart', {
+            minimumTransactionVolume,
+          }),
+          actionProps,
+        });
+      }
+    }
+
+    return items;
+  }, [
+    isExperimentEligibilityEnabled,
+    isHardCodedPricesDetected,
+    isTransactionVolumeSummaryError,
+    locale,
+    managedPricingSummary,
+    totalEnabledTransactionVolumeLast30Days,
+    translate,
+    universeId,
+  ]);
 
   // Individual components will handle their loading state respectively,
   // so we only need to show empty state when data is loaded and there are no eligible products.
@@ -62,9 +183,17 @@ function OverviewTabContainer({
     );
   }
 
+  const isWarningsLoading =
+    isLoadingHardCodedPrices ||
+    (isExperimentEligibilityEnabled && isTransactionVolumeSummaryLoading);
+
   return (
     <AnalyticsProviders>
       <div className='flex flex-col gap-xxlarge'>
+        {!isWarningsLoading && warningBannerItems.length > 0 && (
+          <MultiFeedbackBanner severity='Warning' variant='Emphasis' items={warningBannerItems} />
+        )}
+
         <OverviewSummaryContainer universeId={universeId} />
         <TopProductsTable universeId={universeId} giftingTradingStatus={giftingTradingStatus} />
         <AnalyticsCharts universeId={universeId} />

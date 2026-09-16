@@ -1,16 +1,12 @@
 /* istanbul ignore file */
 import { useRouter } from 'next/router';
 import { useTranslation, withTranslation } from '@rbx/intl';
-import { useGetHardCodedPricesSummary } from '@modules/hard-coded-prices/queries/useGetHardCodedPricesSummary';
 import FailureView from '@modules/miscellaneous/components/FailureView/FailureView';
 import AccessDeniedPage from '@modules/miscellaneous/error/components/AccessDeniedPage';
 import PageNotFound from '@modules/miscellaneous/error/components/PageNotFound';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import { dashboard } from '@modules/miscellaneous/urls/creatorHub';
+import { useMonetizationFlags } from '@modules/monetization-shared/flags/useMonetizationFlags';
 import { ProgressCircleLoader } from '@modules/monetization-shared/loaders';
-import MultiFeedbackBanner, {
-  type MultiFeedbackBannerItem,
-} from '@modules/monetization-shared/multi-feedback-banner/MultiFeedbackBanner';
 import GenericTabbedPageLayout, {
   type TabConfig,
 } from '@modules/monetization-shared/tabs/GenericTabbedPageLayout';
@@ -24,9 +20,8 @@ import OverviewTabContainer from '../overview/containers/OverviewTabContainer';
 import PricingActivityTabContainer from '../pricing-activity/containers/PricingActivityTabContainer';
 import { useGetGiftingTradingStatus } from '../queries/useGetGiftingTradingStatus';
 import { useGetManagedPricingStatus } from '../queries/useGetManagedPricingStatus';
+import { useGetManagedPricingSummary } from '../queries/useGetManagedPricingSummary';
 import type { ManagedPricingTab } from '../types';
-
-const getHardCodedPricesUrl = dashboard.getMonetizationHardCodedPricesUrl;
 
 function ManagedPricingPageContent({ universeId }: { universeId: number }) {
   const router = useRouter();
@@ -51,14 +46,18 @@ function ManagedPricingPageContent({ universeId }: { universeId: number }) {
       select: (data) => data.giftingTradingStatus,
     });
 
-  const { data: isHardCodedPricesDetected, isLoading: isLoadingHardCodedPrices } =
-    useGetHardCodedPricesSummary({ universeId }, { select: (data) => data.hasViolations });
+  const { isExperimentEligibilityEnabled, ready: isExperimentEligibilityFlagReady } =
+    useMonetizationFlags('isExperimentEligibilityEnabled');
+
+  const { data: managedPricingSummary, isLoading: isLoadingManagedPricingSummary } =
+    useGetManagedPricingSummary(universeId);
 
   const isLoading =
     isLoadingManagedPricingStatus ||
     isLoadingPermissions ||
     isLoadingGiftingTradingStatus ||
-    isLoadingHardCodedPrices;
+    isLoadingManagedPricingSummary ||
+    !isExperimentEligibilityFlagReady;
   if (isLoading) {
     return <ProgressCircleLoader />;
   }
@@ -101,7 +100,12 @@ function ManagedPricingPageContent({ universeId }: { universeId: number }) {
       key: 'overview' satisfies ManagedPricingTab,
       label: translate('Heading.Overview'),
       content: (
-        <OverviewTabContainer universeId={universeId} giftingTradingStatus={giftingTradingStatus} />
+        <OverviewTabContainer
+          universeId={universeId}
+          giftingTradingStatus={giftingTradingStatus}
+          isExperimentEligibilityEnabled={isExperimentEligibilityEnabled === true}
+          managedPricingSummary={managedPricingSummary}
+        />
       ),
     },
     {
@@ -121,22 +125,6 @@ function ManagedPricingPageContent({ universeId }: { universeId: number }) {
     },
   ];
 
-  const warningBannerItems: MultiFeedbackBannerItem[] = [];
-
-  if (isHardCodedPricesDetected) {
-    warningBannerItems.push({
-      title: translate('Heading.HardCodedPricesDetected' /* TranslationNamespace.ManagedPricing */),
-      description: translate(
-        'Description.HardCodedPricesDetected' /* TranslationNamespace.ManagedPricing */,
-      ),
-      actionProps: {
-        as: 'a',
-        href: getHardCodedPricesUrl(universeId),
-        children: translate('Action.ViewReport' /* TranslationNamespace.ManagedPricing */),
-      },
-    });
-  }
-
   return (
     <div className='flex flex-col gap-xxlarge margin-bottom-large'>
       <ManagedPricingPromotionBanner
@@ -144,10 +132,6 @@ function ManagedPricingPageContent({ universeId }: { universeId: number }) {
         page='managed-pricing/overview'
         fromRegionalPricing={hasRegionalPricingSource}
       />
-
-      {warningBannerItems.length > 0 && (
-        <MultiFeedbackBanner severity='Warning' variant='Emphasis' items={warningBannerItems} />
-      )}
 
       <GenericTabbedPageLayout tabs={tabs} defaultTab='overview' />
     </div>
