@@ -1,6 +1,7 @@
 import {
   CollectibleItemType,
   ItemTargetType,
+  ProductSaleStatus,
   ResaleRestriction,
 } from '@rbx/client-marketplace-items-api/v1';
 import { AssetThumbnailSize, BundleThumbnailSize, ThumbnailTypes } from '@rbx/thumbnails';
@@ -21,6 +22,59 @@ export interface CollectibleMatchPresentation {
   thumbnailTargetId: number;
   type: ThumbnailTypes;
 }
+
+/**
+ * The generated `ProductSaleStatus` members are named `NUMBER_0`…`NUMBER_4` because the OpenAPI
+ * schema declares `enum: [0, 1, 2, 3, 4]` with no names for the generator to use. The meanings
+ * come from the service enum in `Roblox/catalog-core`,
+ * `Roblox.Catalog.Api/Enums/Hydration/ProductSaleStatus.cs`.
+ */
+const MarketplaceSaleStatus = {
+  Invalid: ProductSaleStatus.NUMBER_0,
+  Draft: ProductSaleStatus.NUMBER_1,
+  OffSale: ProductSaleStatus.NUMBER_2,
+  OnSale: ProductSaleStatus.NUMBER_3,
+  PendingSale: ProductSaleStatus.NUMBER_4,
+} as const;
+
+const isMarketplaceProductOnSale = (
+  productSaleStatus: ProductSaleStatus | undefined,
+): boolean | undefined => {
+  switch (productSaleStatus) {
+    case MarketplaceSaleStatus.OnSale:
+      return true;
+    case MarketplaceSaleStatus.Draft:
+    case MarketplaceSaleStatus.OffSale:
+    case MarketplaceSaleStatus.PendingSale:
+      return false;
+    // `Invalid` is the zero value the service sends when the status was never populated, which is
+    // the same case this resolver exists to handle. Report it as unknown so Catalog still gets a
+    // turn instead of labelling an unset status as off sale.
+    case MarketplaceSaleStatus.Invalid:
+    case undefined:
+    default:
+      return undefined;
+  }
+};
+
+/**
+ * Sale status lives on Marketplace collectibles. Catalog `isOffSale` is optional enrichment and is
+ * often omitted, which previously left the analytics table with a dash next to a populated name.
+ */
+export const getCollectibleIsOnSale = (
+  details: CollectibleMatchItemDetails,
+): boolean | undefined => {
+  const marketplaceIsOnSale = isMarketplaceProductOnSale(details.collectible.productSaleStatus);
+  if (marketplaceIsOnSale != null) {
+    return marketplaceIsOnSale;
+  }
+
+  if (details.catalogItem?.isOffSale != null) {
+    return !details.catalogItem.isOffSale;
+  }
+
+  return undefined;
+};
 
 /**
  * Resolves the values shared by Collectible table rows and content tiles.

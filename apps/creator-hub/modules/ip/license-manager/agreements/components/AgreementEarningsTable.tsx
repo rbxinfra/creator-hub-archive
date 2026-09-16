@@ -19,7 +19,10 @@ import { translationKey } from '@modules/analytics-translations/wrapperFunctions
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import useCollectibleMatchItemDetails from '../hooks/useCollectibleMatchItemDetails';
 import useGetRevenueTargetEarningsByAgreement from '../hooks/useGetRevenueTargetEarningsByAgreement';
-import { getCollectibleMatchPresentation } from './collectibleMatchPresentation';
+import {
+  getCollectibleIsOnSale,
+  getCollectibleMatchPresentation,
+} from './collectibleMatchPresentation';
 
 export type AgreementEarningsAudience = 'creator' | 'iph';
 
@@ -144,8 +147,7 @@ const AgreementEarningsTable: FC<AgreementEarningsTableProps> = ({ agreementId, 
             const presentation =
               details == null ? undefined : getCollectibleMatchPresentation(details);
             const name = presentation?.name ?? row.revenueTargetId;
-            const isOnSale =
-              details?.catalogItem?.isOffSale == null ? undefined : !details.catalogItem.isOffSale;
+            const isOnSale = details == null ? undefined : getCollectibleIsOnSale(details);
 
             const saleStatus =
               isOnSale == null
