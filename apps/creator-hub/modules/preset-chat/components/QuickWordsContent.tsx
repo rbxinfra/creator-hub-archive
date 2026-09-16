@@ -5,6 +5,10 @@ import useTranslationWrapper from '@modules/analytics-translations/useTranslatio
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
+import {
+  DefaultMaxPresetsPerCategory,
+  DefaultMinPresetsPerCategory,
+} from '../constants/presetChatConstants';
 import type { UseCategoryManagerReturn } from '../hooks/useCategoryManager';
 import type { CategoryFormState, PresetStatus } from '../types';
 import CategoryGroup from './CategoryGroup';
@@ -15,9 +19,6 @@ type QuickWordsContentProps = {
   overallStatus?: PresetStatus;
   isPublishPending?: boolean;
 };
-
-const DEFAULT_MIN_PRESETS = 3;
-const DEFAULT_MAX_PRESETS = 10;
 
 type CategoryItemProps = {
   category: CategoryFormState;
@@ -118,11 +119,11 @@ const QuickWordsContent: FunctionComponent<QuickWordsContentProps> = ({
   const minPresetsPerCategory =
     settings.presetChatMinPresetsPerCategory > 0
       ? settings.presetChatMinPresetsPerCategory
-      : DEFAULT_MIN_PRESETS;
+      : DefaultMinPresetsPerCategory;
   const maxPresetsPerCategory =
     settings.presetChatMaxPresetsPerCategory > 0
       ? settings.presetChatMaxPresetsPerCategory
-      : DEFAULT_MAX_PRESETS;
+      : DefaultMaxPresetsPerCategory;
 
   if (categories.length === 0) {
     return (

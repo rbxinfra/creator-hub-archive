@@ -1,5 +1,5 @@
 import type { ChangeEvent, FocusEvent, FunctionComponent } from 'react';
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { TextInput } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
@@ -29,6 +29,7 @@ const CategoryNameField: FunctionComponent<CategoryNameFieldProps> = ({
   overrideStatus,
 }) => {
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
+  const [touched, setTouched] = useState(false);
 
   const handleChange = useCallback(
     (event: ChangeEvent<HTMLInputElement>) => {
@@ -39,6 +40,7 @@ const CategoryNameField: FunctionComponent<CategoryNameFieldProps> = ({
 
   const handleBlur = useCallback(
     (event: FocusEvent<HTMLInputElement>) => {
+      setTouched(true);
       const trimmed = event.target.value.trim();
       if (trimmed !== event.target.value) {
         onChange(trimmed);
@@ -48,9 +50,11 @@ const CategoryNameField: FunctionComponent<CategoryNameFieldProps> = ({
   );
 
   const trimmedValue = value.trim();
-  const hasInvalidInput =
-    trimmedValue.length > 0 &&
-    (trimmedValue.length < MinCategoryNameLength || !VALID_PRESET_TEXT_REGEX.test(trimmedValue));
+  const isInvalid =
+    trimmedValue.length === 0 ||
+    trimmedValue.length < MinCategoryNameLength ||
+    !VALID_PRESET_TEXT_REGEX.test(trimmedValue);
+  const hasInvalidInput = isInvalid && (touched || trimmedValue.length > 0);
 
   return (
     <div className='flex flex-col gap-small'>

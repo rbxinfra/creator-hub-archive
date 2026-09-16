@@ -1,5 +1,5 @@
 import type { ChangeEvent, FocusEvent, FunctionComponent } from 'react';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { RestrictToVerticalAxis } from '@dnd-kit/abstract/modifiers';
 import { closestCenter } from '@dnd-kit/collision';
 import { RestrictToElement } from '@dnd-kit/dom/modifiers';
@@ -60,8 +60,11 @@ const PresetRow: FunctionComponent<PresetRowProps> = ({
     [onTextChange, preset.id],
   );
 
+  const [touched, setTouched] = useState(false);
+
   const handleBlur = useCallback(
     (event: FocusEvent<HTMLInputElement>) => {
+      setTouched(true);
       const trimmed = event.target.value.trim();
       if (trimmed !== event.target.value) {
         onTextChange(preset.id, trimmed);
@@ -75,9 +78,11 @@ const PresetRow: FunctionComponent<PresetRowProps> = ({
   }, [onDelete, preset.id]);
 
   const trimmedText = preset.text.trim();
-  const hasInvalidInput =
-    trimmedText.length > 0 &&
-    (trimmedText.length < MinPresetLength || !VALID_PRESET_TEXT_REGEX.test(trimmedText));
+  const isInvalid =
+    trimmedText.length === 0 ||
+    trimmedText.length < MinPresetLength ||
+    !VALID_PRESET_TEXT_REGEX.test(trimmedText);
+  const hasInvalidInput = isInvalid && (touched || trimmedText.length > 0);
 
   return (
     <TableRow ref={ref} className={isDragging ? 'opacity-[0.5]' : ''}>

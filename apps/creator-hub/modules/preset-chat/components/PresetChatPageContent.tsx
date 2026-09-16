@@ -26,12 +26,15 @@ import { EmptyGrid } from '@modules/miscellaneous/components/EmptyGrid';
 import { ErrorPage } from '@modules/miscellaneous/error';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
+import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
+import { DefaultMinPresetsPerCategory } from '../constants/presetChatConstants';
 import ChatTabOptions from '../enums/ChatTabOptions';
 import useCategoryManager from '../hooks/useCategoryManager';
 import { useGetPresetChatState } from '../queries/useGetPresetChatState';
 import { usePublish } from '../queries/usePublish';
 import { useRevertToDefaults } from '../queries/useRevertToDefaults';
 import { useUpsertDraft } from '../queries/useUpsertDraft';
+import { areCategoriesValid } from '../utils/validateCategories';
 import ChatNavigation from './ChatNavigation';
 import { PublishStatusBanner } from './PublishStatusBanner';
 import QuickWordsContent from './QuickWordsContent';
@@ -53,6 +56,13 @@ const PresetChatPageContent: FunctionComponent = () => {
     presetChatState?.categoryGroups,
     presetChatState?.overallStatus,
   );
+
+  const { settings } = useSettings();
+  const minPresetsPerCategory =
+    settings.presetChatMinPresetsPerCategory > 0
+      ? settings.presetChatMinPresetsPerCategory
+      : DefaultMinPresetsPerCategory;
+  const hasValidCategories = areCategoriesValid(categoryManager.categories, minPresetsPerCategory);
 
   const {
     mutate: publish,
@@ -219,6 +229,7 @@ const PresetChatPageContent: FunctionComponent = () => {
                   size='Medium'
                   onClick={handlePublish}
                   isDisabled={
+                    !hasValidCategories ||
                     presetChatState?.overallStatus === 'PUBLISHING' ||
                     isPublishPending ||
                     isSavePending ||
