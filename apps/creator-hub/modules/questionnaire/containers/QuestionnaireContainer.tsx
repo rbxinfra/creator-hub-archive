@@ -6,6 +6,10 @@ import { withTranslation, useLocalization } from '@rbx/intl';
 import { Grid } from '@rbx/ui';
 import { questionnaireSectionStepperEnabled } from '@generated/flags/contentSuitability';
 import { SCROLL_CONTAINER_ID } from '@modules/creator-hub-layout/CreatorHubLayoutInner';
+import {
+  QuestionnaireSectionStepperIxpCache,
+  QuestionnaireSectionStepperIxpEnrollment,
+} from '@modules/experience-questionnaire/hooks/useQuestionnaireSectionStepperGate';
 import { PageLoading } from '@modules/miscellaneous/components';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import QuestionnaireAccordions from '../components/QuestionnaireAccordions';
@@ -16,10 +20,6 @@ import { QUESTIONNAIRE_TRANSLATION_KEYS } from '../constants/questionnaireConsta
 import { QuestionnaireTelemetryProvider } from '../contexts/QuestionnaireTelemetryContext';
 import useQuestionnaireAttemptTiming from '../hooks/useQuestionnaireAttemptTiming';
 import useQuestionnaireFunnelAttempt from '../hooks/useQuestionnaireFunnelAttempt';
-import {
-  QuestionnaireSectionStepperIxpCache,
-  QuestionnaireSectionStepperIxpEnrollment,
-} from '../hooks/useQuestionnaireSectionStepperGate';
 import useQuestionnaireTelemetry from '../hooks/useQuestionnaireTelemetry';
 import useQuestionnaireToast from '../hooks/useQuestionnaireToast';
 import networkRequestManager from '../implementations/QuestionnaireNetworkRequestManager';

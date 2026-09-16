@@ -13,11 +13,11 @@ import { questionnaireSectionStepperEnabled } from '@generated/flags/contentSuit
 import { IXPLayers } from '@modules/clients/ixpExperiments';
 import { SCROLL_CONTAINER_ID } from '@modules/creator-hub-layout/CreatorHubLayoutInner';
 import { useIXPParameters } from '@modules/miscellaneous/hooks';
+import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import {
   QuestionnaireSectionStepperIxpCache,
   QuestionnaireSectionStepperIxpEnrollment,
-} from '@modules/questionnaire/hooks/useQuestionnaireSectionStepperGate';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
+} from '../hooks/useQuestionnaireSectionStepperGate';
 import useQuestionnaireV2Gate from '../hooks/useQuestionnaireV2Gate';
 
 interface PackageExperienceQuestionnaireProps {
