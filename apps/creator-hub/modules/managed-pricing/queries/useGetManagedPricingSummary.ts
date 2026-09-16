@@ -30,6 +30,14 @@ async function getManagedPricingSummary(params: {
     const previous = MOCK_PRICING_EVENTS.find((e) => e.status === 'Completed') ?? null;
 
     return {
+      experimentEligibility: {
+        status: 'Eligible',
+        metadata: {
+          minimumTransactionVolumeLast30DaysToSchedule: 100_000,
+          minimumTransactionVolumeLast30DaysToStart: 30_000,
+        },
+        universeTransactionVolumeLast30Days: 200_000,
+      },
       productCounts: null, // Always defer to local count
       managedPricingImpact: {
         revenueLiftRobux: 102000,

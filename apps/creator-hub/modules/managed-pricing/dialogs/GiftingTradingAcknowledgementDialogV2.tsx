@@ -50,6 +50,7 @@ function GiftingTradingAcknowledgementDialogContentV2({
 
   useEffect(() => {
     trackImpressionEvent();
+    // oxlint-disable-next-line react-compiler -- only need to run on mount
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- only need to run on mount
   }, []);
 

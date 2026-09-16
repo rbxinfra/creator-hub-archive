@@ -1,5 +1,6 @@
 import { useFlag } from '@rbx/flags';
 import {
+  isExperimentEligibilityEnabled,
   isProductArchiveEnabled,
   mockHardCodedPrices,
   mockManagedPricingEvents,
@@ -9,6 +10,7 @@ import {
 } from '@generated/flags/monetization';
 
 const monetizationFlags = {
+  isExperimentEligibilityEnabled,
   isProductArchiveEnabled,
   mockHardCodedPrices,
   mockManagedPricingEvents,

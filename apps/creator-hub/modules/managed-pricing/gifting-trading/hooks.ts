@@ -35,11 +35,6 @@ export function useGiftingTradingAcknowledgementSelection(universeId: number) {
     }
   }, [setGiftingTradingStatus, tradingGiftingAck, universeId]);
 
-  const reset = useCallback(() => {
-    setHasViewedDocumentation(false);
-    setTradingGiftingAck(null);
-  }, []);
-
   return {
     hasViewedDocumentation,
     setHasViewedDocumentation,
@@ -47,7 +42,6 @@ export function useGiftingTradingAcknowledgementSelection(universeId: number) {
     setTradingGiftingAck,
     accept,
     isPending,
-    reset,
   } as const;
 }
 

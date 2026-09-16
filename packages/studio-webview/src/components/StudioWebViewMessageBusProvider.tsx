@@ -7,6 +7,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import { Locale } from '@rbx/intl';
 import { useSessionStorage } from '@rbx/react-utilities';
 import StudioTheme, { DEFAULT_STUDIO_THEME } from '../enums/StudioTheme';
 import type { StudioWebViewMessageBusEvent } from '../enums/StudioWebViewMessageBusEvent';
@@ -29,7 +30,11 @@ import {
 import BaseMessageBus from './BaseMessageBus';
 
 const WEB_VIEW_THEME_OVERRIDE_KEY = 'web_view_theme_override';
+const WEB_VIEW_LOCALE_OVERRIDE_KEY = 'web_view_locale_override';
 const MOCK_WEB_VIEW_KEY = 'mock_web_view';
+
+const getSupportedLocale = (locale: string | null): Locale | null =>
+  Object.values(Locale).find((supportedLocale) => supportedLocale === locale) ?? null;
 
 // This is a hack to force the Studio WebView to render while hidden in development mode using SSR.
 // It replaces the first requestAnimationFrame function with a setTimeout to force the WebView to render.
@@ -195,6 +200,12 @@ const makeStudioWebViewMessageBusProvider = <
       WEB_VIEW_THEME_OVERRIDE_KEY,
       null,
     );
+    const [studioLocaleOverride, setStudioLocaleOverride] = useSessionStorage<Locale | null>(
+      WEB_VIEW_LOCALE_OVERRIDE_KEY,
+      null,
+    );
+    const mockLocaleSearchParam = searchParams.get('locale');
+    const mockLocaleSearchParamOverride = getSupportedLocale(mockLocaleSearchParam);
 
     useEffect(() => {
       // NOTE: This is the one case where we need to capitalize "Webview" as such (as opposed to "WebView")
@@ -223,11 +234,20 @@ const makeStudioWebViewMessageBusProvider = <
             : StudioTheme.DarkFoundation;
           setStudioThemeOverride(studioTheme);
         }
+
+        if (mockLocaleSearchParamOverride) {
+          setStudioLocaleOverride(mockLocaleSearchParamOverride);
+        } else if (mockLocaleSearchParam) {
+          console.warn(`Ignoring unsupported mocked Studio locale: ${mockLocaleSearchParam}`);
+        }
       }
     }, [
       hasRealWebView,
       searchParams,
       setMockedWebViewPreference,
+      mockLocaleSearchParam,
+      mockLocaleSearchParamOverride,
+      setStudioLocaleOverride,
       setStudioThemeOverride,
       isUsingMockedWebView,
     ]);
@@ -241,9 +261,31 @@ const makeStudioWebViewMessageBusProvider = <
       return studioThemeOverride ?? studioTheme;
     }, [getStudioConfiguration, isWebViewAvailable, studioThemeOverride]);
 
+    const currentStudioLocale = useMemo(() => {
+      const studioLocale =
+        isWebViewAvailable && typeof window !== 'undefined'
+          ? getStudioConfiguration().locale
+          : Locale.English;
+
+      if (!isUsingMockedWebView) {
+        return studioLocale;
+      }
+
+      return (
+        mockLocaleSearchParamOverride ?? getSupportedLocale(studioLocaleOverride) ?? studioLocale
+      );
+    }, [
+      getStudioConfiguration,
+      isUsingMockedWebView,
+      isWebViewAvailable,
+      mockLocaleSearchParamOverride,
+      studioLocaleOverride,
+    ]);
+
     const value: StudioWebViewMessageBusContextType<TEventTypes> = useMemo(() => {
       return {
         call,
+        currentStudioLocale,
         currentStudioTheme,
         fire,
         getStudioConfiguration,
@@ -261,6 +303,7 @@ const makeStudioWebViewMessageBusProvider = <
       };
     }, [
       call,
+      currentStudioLocale,
       fire,
       getStudioConfiguration,
       initHandshake,
