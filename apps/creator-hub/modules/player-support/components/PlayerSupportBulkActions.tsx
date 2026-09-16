@@ -63,7 +63,8 @@ const PlayerSupportBulkActions: FunctionComponent<PlayerSupportBulkActionsProps>
   const selectionStore = useTableSelectionContext<string, CreatorTicketSummary>();
   const selectionState = useSelectionStore<string, CreatorTicketSummary>();
   const { reset, toggleItem } = useSelectionActions<string, CreatorTicketSummary>();
-  const { mutateAsync: manageTickets, isPending } = useBulkManageTicketsMutation();
+  const { mutateAsync: manageTickets, isPending, variables } = useBulkManageTicketsMutation();
+  const isArchiving = isPending && variables?.action === BulkManageCreatorTicketsAction.Archive;
   const [isBulkReplyOpen, setIsBulkReplyOpen] = useState(false);
 
   const selectedTickets = useMemo(
@@ -403,6 +404,7 @@ const PlayerSupportBulkActions: FunctionComponent<PlayerSupportBulkActionsProps>
           variant='Standard'
           size='Medium'
           isDisabled={isPending}
+          isLoading={isArchiving}
           onClick={() => {
             void handleBulkAction(BulkManageCreatorTicketsAction.Archive);
           }}>

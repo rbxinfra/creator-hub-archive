@@ -413,7 +413,7 @@ const ActivitySection: React.FunctionComponent<{
     ? 'Label.Activity.CategoryArchivedAwaitingPlayerResponse'
     : 'Label.Activity.CategoryArchived';
 
-  const archivedDate = lastCreatorComment?.createTime ?? summary?.updateTime;
+  const archivedDate = summary?.updateTime;
 
   const resolveAuthor = (author?: string) => {
     if (author === '' || !author) {
