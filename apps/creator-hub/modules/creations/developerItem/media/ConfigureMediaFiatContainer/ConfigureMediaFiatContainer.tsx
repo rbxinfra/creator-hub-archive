@@ -98,11 +98,12 @@ const ConfigureMediaFiatContainer: FunctionComponent<
   const { fetchProduct } = useMarketplaceFiatServiceProvider();
 
   const loadVerificationAndFiatStatus = useCallback(
-    async (assetId: string) => {
+    async (assetId: string, force = false) => {
       try {
         return await fetchAssetConfigurationRestrictions(
           assetToMprsAsset(assetType),
           parseInt(assetId, 10),
+          force,
         );
       } catch {
         const errorMsg = `Failed to fetch asset configuration restrictions for asset ${assetId}`;
@@ -112,6 +113,22 @@ const ConfigureMediaFiatContainer: FunctionComponent<
     },
     [assetType, fetchAssetConfigurationRestrictions],
   );
+
+  /*
+   * Re-reads just the publishing restrictions. Needed after a publish, since they are computed
+   * server-side and this page holds them in state rather than in a React Query cache. Forced,
+   * because the provider caches per (assetType, assetId) and would otherwise return the old value.
+   */
+  const refetchRestrictions = useCallback(async () => {
+    try {
+      const response = await loadVerificationAndFiatStatus(developerItemDetails.id, true);
+      if (response) {
+        setAssetConfigurationRestrictions(response);
+      }
+    } catch {
+      // loadVerificationAndFiatStatus already logs. Leave the current restrictions in place.
+    }
+  }, [developerItemDetails.id, loadVerificationAndFiatStatus]);
 
   const loadFiatProduct = useCallback(
     async (assetId: string) => {
@@ -231,6 +248,7 @@ const ConfigureMediaFiatContainer: FunctionComponent<
     return (
       <ConfigureMediaFiatForm
         assetConfigurationRestrictions={assetConfigurationRestrictions}
+        refetchRestrictions={refetchRestrictions}
         assetType={assetType}
         audioIsModerated={audioModerationDetails?.isModerated}
         audioReviewStatus={audioModerationDetails?.reviewStatus}

@@ -1,19 +1,34 @@
 import { md5 } from 'js-md5';
 import type {
   Asset,
+  AssetVersion,
   Operation,
   AssetApiAssetsUpdateAssetRequest,
   MultipartUploadStartRequest,
   PreSignedUploadUrl,
 } from '@rbx/client-assets-upload-api/v1';
-import { AssetApi, UploadStatusApi, MultipartUploadApi } from '@rbx/client-assets-upload-api/v1';
+import {
+  AssetApi,
+  AssetVersionApi,
+  AssetVersionState,
+  UploadStatusApi,
+  MultipartUploadApi,
+  RobloxAssetsManagementAssetsUploadApiAssetVersionState,
+} from '@rbx/client-assets-upload-api/v1';
 import type { AssetsUploadOperationWithMetadata } from './assetsUploadOperationError';
 import { MultipartUploadError, MultipartUploadStage } from './multipartUploadError';
 import { getBEDEV2ServiceBasePath } from './utils';
 import { createClientConfiguration } from './utils/createClientConfiguration';
 
 export type { CreationContext, Creator, Operation, Asset } from '@rbx/client-assets-upload-api/v1';
-export { AssetType } from '@rbx/client-assets-upload-api/v1';
+export { AssetType, AssetVersionState } from '@rbx/client-assets-upload-api/v1';
+
+// The publish state of an asset's latest version, for two-stage publishing gates.
+export type AssetPublishState = {
+  latestVersionNumber: number;
+  latestVersionState: AssetVersionState;
+};
+
 export { getAssetsUploadOperationErrorMessage } from './assetsUploadOperationError';
 // TODO STM-8914: remove this export once Operation.metadata is available from the client package.
 export type { AssetsUploadOperationWithMetadata } from './assetsUploadOperationError';
@@ -27,6 +42,8 @@ export enum FieldMask {
   ICON = 'icon',
   MODERATION_RESULT = 'moderationResult',
   PREVIEWS = 'previews',
+  // The asset's latest version number.
+  REVISION_ID = 'revisionId',
   FACEBOOK_SOCIAL_LINK = 'facebookSocialLink',
   TWITTER_SOCIAL_LINK = 'twitterSocialLink',
   YOUTUBE_SOCIAL_LINK = 'youtubeSocialLink',
@@ -37,6 +54,8 @@ export enum FieldMask {
   DEVFORUM_SOCIAL_LINK = 'devForumSocialLink',
   TRY_ASSET_SOCIAL_LINK = 'tryAssetSocialLink',
 }
+
+const PUBLISH_STATE_READ_MASK: Array<FieldMask> = [FieldMask.REVISION_ID];
 
 const BASE_PATH = getBEDEV2ServiceBasePath('assets/user-auth');
 const CSRF_TOKEN_HEADER = 'x-csrf-token';
@@ -121,6 +140,8 @@ const getCSRFToken = async (signal?: AbortSignal) => {
 export class AssetsUploadApiClient {
   public assetsUploadApi: AssetApi;
 
+  public assetVersionApi: AssetVersionApi;
+
   public uploadStatusApi: UploadStatusApi;
 
   public multipartUploadApi: MultipartUploadApi;
@@ -129,6 +150,7 @@ export class AssetsUploadApiClient {
     const defaultConfiguration = createClientConfiguration('assets/user-auth', 'bedev2');
 
     this.assetsUploadApi = new AssetApi(defaultConfiguration);
+    this.assetVersionApi = new AssetVersionApi(defaultConfiguration);
     this.uploadStatusApi = new UploadStatusApi(defaultConfiguration);
     this.multipartUploadApi = new MultipartUploadApi(defaultConfiguration);
   }
@@ -483,6 +505,63 @@ export class AssetsUploadApiClient {
     };
     const res = await this.assetsUploadApi.assetsGetAsset(request);
     return res;
+  }
+
+  async getAssetVersion(assetId: number, revisionId: number): Promise<AssetVersion> {
+    return this.assetVersionApi.assetsGetAssetVersion({ assetId, revisionId });
+  }
+
+  /*
+   * TODO: Two-state only. `AssetVersion.versionState` is not served, so Rejected reads as Draft
+   * and we attempt a publish the backend refuses. Fixed by the batch publish-state endpoint.
+   */
+  async getAssetPublishState(assetId: number): Promise<AssetPublishState> {
+    const asset = await this.getAsset(assetId, PUBLISH_STATE_READ_MASK);
+
+    const latestVersionNumber = Number(asset.revisionId);
+    if (!Number.isSafeInteger(latestVersionNumber) || latestVersionNumber <= 0) {
+      throw new Error(`Could not resolve latest version number for asset ${assetId}`);
+    }
+
+    const version = await this.getAssetVersion(assetId, latestVersionNumber);
+
+    return {
+      latestVersionNumber,
+      latestVersionState:
+        version.published === true ? AssetVersionState.Published : AssetVersionState.Draft,
+    };
+  }
+
+  /**
+   * Returns a long-running operation id to poll with `pollForCompletedOperation`.
+   *
+   * `childAssetsMode` is not sent: assets-management rejects any explicit value, and no mode is
+   * implemented in assets-registry, so composites publish parent-only and children stay Draft.
+   */
+  async publishAssetVersionAndGetOperationId(
+    assetId: number,
+    versionNumber: number,
+    signal?: AbortSignal,
+  ): Promise<string> {
+    const requestInit: RequestInit = { signal };
+    const token = await getCSRFToken(signal);
+
+    requestInit.headers = {
+      'Content-Type': 'application/json',
+      ...(token ? { [CSRF_TOKEN_HEADER]: token } : {}),
+    };
+
+    const res = await this.assetsUploadApi.assetsChangeAssetVersionState(
+      {
+        assetId,
+        versionNumber,
+        changeAssetVersionStateRequest: {
+          intendedVersionState: RobloxAssetsManagementAssetsUploadApiAssetVersionState.Published,
+        },
+      },
+      requestInit,
+    );
+    return AssetsUploadApiClient.parseOperationId(res.path);
   }
 
   async getOperationStatus(operationId: string): Promise<Operation | undefined> {

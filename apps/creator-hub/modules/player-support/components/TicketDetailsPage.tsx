@@ -27,6 +27,7 @@ import {
   ThumbnailTypes,
 } from '@rbx/thumbnails';
 import { Alert, Avatar, useMediaQuery, useSnackbar, type TTheme } from '@rbx/ui';
+import { isClientSessionsEnabled as isClientSessionsEnabledFlag } from '@generated/flags/creatorAnalytics';
 import { enablePlayerSupportCreatorTicketReroute } from '@generated/flags/creatorGameops';
 import useLocale from '@modules/charts-generic/context/useLocale';
 import {
@@ -44,8 +45,11 @@ import ImageInspector from '@modules/ip/license-manager/agreements/components/Im
 import { toastDurationTime } from '@modules/miscellaneous/common';
 import LoadError from '@modules/miscellaneous/error/LoadError';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import { dashboard } from '@modules/miscellaneous/urls/creatorHub';
 import { formatDate } from '@modules/miscellaneous/utils/dateUtils';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
+import { DateRangePreset } from '@modules/universe-observability/types/Filters';
+import { appendDateRangeToHref } from '@modules/universe-observability/utils/urlDateRangeParams';
 import { getCannedRepliesForCategory } from '../constants/cannedReplies';
 import {
   hasTicketCategoryTranslationKey,
@@ -67,6 +71,14 @@ import {
 } from '../utils/archiveToast';
 import TicketActionsMenu from './TicketActionsMenu';
 
+const PLAY_SESSION_METADATA_KEY = 'play_session_id';
+const COMMUNITY_POST_METADATA_KEY = 'community_post';
+const COMMUNITY_POST_EXPECTED_PARTS = 3;
+// Matches the session-browser / client-log custom range bound in DateRangeControl.
+const CLIENT_SESSION_LOG_RETENTION_DAYS = 31;
+const CLIENT_SESSION_LOG_RETENTION_MS = CLIENT_SESSION_LOG_RETENTION_DAYS * SECONDS_PER_DAY * 1000;
+const SNACKBAR_ANCHOR = { vertical: 'bottom', horizontal: 'center' } as const;
+
 const TICKET_METADATA_ENTRIES: ReadonlyArray<{
   key: string;
   translationKey: string;
@@ -81,7 +93,19 @@ const TICKET_METADATA_ENTRIES: ReadonlyArray<{
     translationKey: 'Label.TicketMetadata.ClientVersion',
   },
   { key: 'device_type', translationKey: 'Label.TicketMetadata.DeviceType' },
+  { key: PLAY_SESSION_METADATA_KEY, translationKey: 'Label.TicketMetadata.AvailableData' },
+  { key: COMMUNITY_POST_METADATA_KEY, translationKey: 'Label.DetailsSidebar.ForumPost' },
 ];
+
+type TicketMetadataContent =
+  | { kind: 'empty' }
+  | { kind: 'text'; value: string }
+  | {
+      kind: 'link';
+      href: string;
+      labelKey: string;
+      eventName?: string;
+    };
 
 function parseAuthorId(author?: string): number | null {
   if (!author) {
@@ -90,10 +114,6 @@ function parseAuthorId(author?: string): number | null {
   const parsed = Number(author);
   return Number.isNaN(parsed) ? null : parsed;
 }
-
-const COMMUNITY_POST_METADATA_KEY = 'community_post';
-const COMMUNITY_POST_EXPECTED_PARTS = 3;
-const SNACKBAR_ANCHOR = { vertical: 'bottom', horizontal: 'center' } as const;
 
 // `community_post` is the underscore-joined `{groupId}_{categoryId}_{postId}`; `c-`/`p-` prefix the short ids and `g` is a community-slug placeholder.
 function buildCommunityPostUrl(rawValue?: string): string | null {
@@ -109,6 +129,83 @@ function buildCommunityPostUrl(rawValue?: string): string | null {
     return null;
   }
   return `https://www.${process.env.robloxSiteDomain}/communities/${groupId}/g#!/forums/c-${categoryId}/post/p-${postId}`;
+}
+
+function getTicketMetadataValue(
+  metadata: CreatorTicket['metadata'],
+  key: string,
+): string | undefined {
+  if (!metadata) {
+    return undefined;
+  }
+  // Case-insensitive lookup against backend-provided keys so minor
+  // casing drift (e.g. `Platform_Type`) still resolves.
+  const matchedEntry = Object.entries(metadata).find(([k]) => k.toLowerCase() === key);
+  const value = matchedEntry?.[1];
+  if (value == null || value === '') {
+    return undefined;
+  }
+  return value;
+}
+
+function isWithinClientSessionLogRetention(
+  ticketCreateTime: string | undefined,
+  now: Date = new Date(),
+): boolean {
+  if (!ticketCreateTime) {
+    return true;
+  }
+  const createdAt = new Date(ticketCreateTime);
+  if (Number.isNaN(createdAt.getTime())) {
+    return true;
+  }
+  return now.getTime() - createdAt.getTime() <= CLIENT_SESSION_LOG_RETENTION_MS;
+}
+
+function resolveTicketMetadataContent(
+  key: string,
+  value: string,
+  {
+    universeId,
+    isClientSessionsEnabled,
+    ticketCreateTime,
+  }: {
+    universeId?: number;
+    isClientSessionsEnabled: boolean;
+    ticketCreateTime?: string;
+  },
+): TicketMetadataContent {
+  if (key === PLAY_SESSION_METADATA_KEY) {
+    if (
+      isClientSessionsEnabled &&
+      universeId != null &&
+      isWithinClientSessionLogRetention(ticketCreateTime)
+    ) {
+      return {
+        kind: 'link',
+        href: appendDateRangeToHref(dashboard.getClientSessionDetailsUrl(universeId, value), {
+          preset: DateRangePreset.All,
+        }),
+        labelKey: 'Action.DetailsSidebar.ClientLogs',
+      };
+    }
+    return { kind: 'text', value };
+  }
+
+  if (key === COMMUNITY_POST_METADATA_KEY) {
+    const href = buildCommunityPostUrl(value);
+    if (!href) {
+      return { kind: 'empty' };
+    }
+    return {
+      kind: 'link',
+      href,
+      labelKey: 'Action.DetailsSidebar.ViewForumPost',
+      eventName: 'playerSupport.viewForumPost',
+    };
+  }
+
+  return { kind: 'text', value };
 }
 
 function isReporterIdentified(ticket: CreatorTicket): boolean {
@@ -686,6 +783,29 @@ const DetailRow: React.FunctionComponent<{
   </div>
 );
 
+const MetadataLink: React.FunctionComponent<{
+  href: string;
+  onClick?: () => void;
+  children: React.ReactNode;
+}> = ({ href, onClick, children }) => (
+  <Button
+    as='a'
+    href={href}
+    target='_blank'
+    rel='noopener noreferrer'
+    variant='Standard'
+    size='Medium'
+    onClick={onClick}>
+    <span className='flex items-center gap-xsmall'>
+      {children}
+      <Icon
+        name='icon-regular-arrow-up-right-from-square'
+        className='content-emphasis size-500 shrink-0'
+      />
+    </span>
+  </Button>
+);
+
 const DetailsSidebar: React.FunctionComponent<{
   ticket: CreatorTicket;
   locale: Locale;
@@ -696,16 +816,10 @@ const DetailsSidebar: React.FunctionComponent<{
   const handleArchived = useCallback(() => setArchiveToastId((previous) => previous + 1), []);
   const handleArchiveToastClose = useCallback(() => setArchiveToastId(0), []);
   const { summary, metadata } = ticket;
-
-  const communityPostUrl = useMemo(() => {
-    if (!metadata) {
-      return null;
-    }
-    const matchedEntry = Object.entries(metadata).find(
-      ([k]) => k.toLowerCase() === COMMUNITY_POST_METADATA_KEY,
-    );
-    return buildCommunityPostUrl(matchedEntry?.[1]);
-  }, [metadata]);
+  const universeId = summary?.universeId;
+  const { value: isClientSessionsEnabled } = useFlag(isClientSessionsEnabledFlag, {
+    universeId: universeId ?? 0,
+  });
 
   const categoryKey =
     summary?.category && hasTicketCategoryTranslationKey(summary.category)
@@ -765,7 +879,6 @@ const DetailsSidebar: React.FunctionComponent<{
   };
 
   const ticketId = summary?.creatorTicketId;
-  const universeId = summary?.universeId;
 
   return (
     <div className='stroke-default stroke-thin radius-large flex flex-col'>
@@ -815,14 +928,14 @@ const DetailsSidebar: React.FunctionComponent<{
                 ? translate('Label.TicketStatus.Archived')
                 : translate('Label.TicketStatus.NeedsAttention')
             }
-            variant='Neutral'
+            variant='Standard'
             className='!height-800 !padding-x-medium'
           />
         </DetailRow>
         <DetailRow label={translate('Label.PlayerSupport.Filter.Category')}>
           <Badge
             label={categoryLabel}
-            variant='Neutral'
+            variant='Standard'
             className='!height-800 !padding-x-medium'
           />
         </DetailRow>
@@ -836,42 +949,47 @@ const DetailsSidebar: React.FunctionComponent<{
             {formatRelativeDateTime(summary.updateTime)}
           </DetailRow>
         )}
-        {metadata &&
-          TICKET_METADATA_ENTRIES.map(({ key, translationKey: metadataTranslationKey }) => {
-            // Case-insensitive lookup against backend-provided keys so minor
-            // casing drift (e.g. `Platform_Type`) still resolves.
-            const matchedEntry = Object.entries(metadata).find(([k]) => k.toLowerCase() === key);
-            const value = matchedEntry?.[1];
-            if (value == null || value === '') {
-              return null;
-            }
-            return (
-              <DetailRow key={key} label={translate(metadataTranslationKey)}>
-                {value}
-              </DetailRow>
-            );
-          })}
-        {communityPostUrl && (
-          <DetailRow label={translate('Label.DetailsSidebar.ForumPost')}>
-            <a
-              href={communityPostUrl}
-              target='_blank'
-              rel='noopener noreferrer'
-              className='content-link text-title-medium no-underline hover:underline'
-              onClick={() => {
-                unifiedLoggerClient.logClickEvent({
-                  eventName: 'playerSupport.viewForumPost',
-                  parameters: {
-                    universeId: String(universeId ?? ''),
-                    ticketId: ticketId ?? '',
-                    ticketCategory: summary?.category ?? '',
-                  },
-                });
-              }}>
-              {translate('Action.DetailsSidebar.ViewForumPost')}
-            </a>
-          </DetailRow>
-        )}
+        {TICKET_METADATA_ENTRIES.map(({ key, translationKey: metadataTranslationKey }) => {
+          const value = getTicketMetadataValue(metadata, key);
+          if (value == null) {
+            return null;
+          }
+          const content = resolveTicketMetadataContent(key, value, {
+            universeId,
+            isClientSessionsEnabled: isClientSessionsEnabled === true,
+            ticketCreateTime: summary?.createTime,
+          });
+          if (content.kind === 'empty') {
+            return null;
+          }
+          const eventName = content.kind === 'link' ? content.eventName : undefined;
+          return (
+            <DetailRow key={key} label={translate(metadataTranslationKey)}>
+              {content.kind === 'text' ? (
+                content.value
+              ) : (
+                <MetadataLink
+                  href={content.href}
+                  onClick={
+                    eventName
+                      ? () => {
+                          unifiedLoggerClient.logClickEvent({
+                            eventName,
+                            parameters: {
+                              universeId: String(universeId ?? ''),
+                              ticketId: ticketId ?? '',
+                              ticketCategory: summary?.category ?? '',
+                            },
+                          });
+                        }
+                      : undefined
+                  }>
+                  {translate(content.labelKey)}
+                </MetadataLink>
+              )}
+            </DetailRow>
+          );
+        })}
       </div>
       {archiveToastId > 0 && (
         <Snackbar

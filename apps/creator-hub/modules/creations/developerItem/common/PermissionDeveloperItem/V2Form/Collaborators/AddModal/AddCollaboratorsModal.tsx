@@ -22,6 +22,7 @@ import CollaboratorsTable from '../Table/CollaboratorsTable';
 import useAddCollaboratorsModalStyles from './AddCollaboratorsModal.styles';
 
 export type AddCollaboratorsModalProps = {
+  isPublishing?: boolean;
   editPermissionAccessLevelEnabled: boolean;
   potentialCollaborators: {
     proposed: SharedSubjectDetails[];
@@ -47,6 +48,7 @@ const AddCollaboratorsModal: FunctionComponent<
   handleUpdateProposedCollaboratorAccess,
   handleUpdateStoredCollaboratorsAccess,
   open,
+  isPublishing,
 }) => {
   const {
     classes: { autocomplete, input, titleContainer },
@@ -140,7 +142,7 @@ const AddCollaboratorsModal: FunctionComponent<
         />
       </DialogContent>
       <DialogActions>
-        <Button variant='contained' onClick={handleClickDone}>
+        <Button variant='contained' loading={isPublishing} onClick={handleClickDone}>
           {translate('Button.Done')}
         </Button>
       </DialogActions>

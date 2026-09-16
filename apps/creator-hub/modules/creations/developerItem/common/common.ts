@@ -126,13 +126,25 @@ export const getExperienceDetails = async (universeIds: number[]) => {
   const universeDetails = await gamesClient.getDetails(universeIds);
   if (universeDetails.data && universeDetails.data.length > 0) {
     return universeDetails.data
-      .filter((item) => item && item.id && item.name && item.creator && item.creator.name)
+      .filter(
+        (item) =>
+          item &&
+          item.id &&
+          item.name &&
+          item.creator &&
+          item.creator.name &&
+          // Needed to tell same-account from cross-account sharing
+          item.creator.id &&
+          item.creator.type,
+      )
       .map((universe) => {
         // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- pre-existing: filter guarantees fields exist
         return {
           universeId: universe.id,
           experienceName: universe.name,
           creatorName: universe.creator?.name,
+          creatorId: universe.creator?.id,
+          creatorType: universe.creator?.type,
         } as PermissionAllowedUniverseDetailsType;
       });
   }

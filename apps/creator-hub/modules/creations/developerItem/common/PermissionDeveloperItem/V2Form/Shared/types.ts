@@ -27,4 +27,7 @@ export type SharedSubjectDetails = {
   // For groups and experiences, only the name is needed
   subjectUsername?: string;
   subjectType: SubjectType;
+  // Universe subjects only. Decides whether sharing here crosses an account boundary.
+  ownerId?: number;
+  ownerType?: string;
 };

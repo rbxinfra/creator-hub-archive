@@ -1,6 +1,6 @@
-import { useRef } from 'react';
+import { useCallback, useRef } from 'react';
 import type { UseQueryResult } from '@tanstack/react-query';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
   AssetType,
   GetRequirementsResponse,
@@ -48,6 +48,16 @@ const fetchCreatorStoreAssetRequirementsShared = async (
     assetId,
   );
 };
+
+// Restrictions are server-computed, so resolving one only clears the alert after a refetch.
+export function useInvalidateCreatorStoreAssetConfigurationRequirements() {
+  const queryClient = useQueryClient();
+  return useCallback(async () => {
+    await queryClient.invalidateQueries({
+      queryKey: [`${KEY_PREFIX}fetchCreatorStoreAssetConfigurationRequirements`],
+    });
+  }, [queryClient]);
+}
 
 export function useFetchCreatorStoreAssetConfigurationRequirements(
   assetType: AssetType,

@@ -95,6 +95,8 @@ export type ConfigureMediaFiatFormType = BasicInfoDefaultFormType & DefaultSetti
 
 export type TConfigureMediaFiatFormProps = {
   assetConfigurationRestrictions: AssetConfigurationRestrictions;
+  /** Re-reads the publishing restrictions after a publish. */
+  refetchRestrictions?: () => Promise<void>;
   assetType: Asset;
   audioIsModerated?: boolean;
   audioReviewStatus?: RobloxApiDevelopAssetModelReviewStatusEnum;
@@ -116,6 +118,7 @@ const ConfigureMediaFiatForm: FunctionComponent<
   React.PropsWithChildren<TConfigureMediaFiatFormProps>
 > = ({
   assetConfigurationRestrictions,
+  refetchRestrictions,
   assetType,
   audioIsModerated,
   audioReviewStatus,
@@ -700,6 +703,7 @@ const ConfigureMediaFiatForm: FunctionComponent<
                   isSfx={isSfx}
                   quota={quota}
                   shouldDisableDistribution={shouldDisableDistribution}
+                  onAssetPublished={refetchRestrictions}
                 />
               </Grid>
               <Grid item XSmall={12}>

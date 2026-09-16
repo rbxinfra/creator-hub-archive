@@ -21,6 +21,7 @@ import CollaboratorsTableAccessMenu from './CollaboratorsTableAccessMenu';
 
 export interface CollaboratorsTableProps {
   changedCount?: number;
+  isPublishing?: boolean;
   collaborators: SharedSubjectDetails[];
   editPermissionAccessLevelEnabled: boolean;
   handleCancelProposedCollaboratorsAccess?: () => void;
@@ -35,6 +36,7 @@ export interface CollaboratorsTableProps {
 
 const CollaboratorsTable: FunctionComponent<React.PropsWithChildren<CollaboratorsTableProps>> = ({
   changedCount,
+  isPublishing,
   collaborators,
   editPermissionAccessLevelEnabled,
   handleCancelProposedCollaboratorsAccess,
@@ -140,7 +142,7 @@ const CollaboratorsTable: FunctionComponent<React.PropsWithChildren<Collaborator
           <Button
             color='secondary'
             variant='outlined'
-            disabled={changedCount === 0}
+            disabled={changedCount === 0 || isPublishing === true}
             onClick={handleCancelProposedCollaboratorsAccess}
             classes={{ root: button }}>
             {translate('Action.Cancel')}
@@ -149,6 +151,7 @@ const CollaboratorsTable: FunctionComponent<React.PropsWithChildren<Collaborator
             color='primaryBrand'
             variant='contained'
             disabled={changedCount === 0}
+            loading={isPublishing}
             onClick={() => handleUpdateStoredCollaboratorsAccess(false)}
             classes={{ root: button }}>
             {translate('Action.SaveChanges')}

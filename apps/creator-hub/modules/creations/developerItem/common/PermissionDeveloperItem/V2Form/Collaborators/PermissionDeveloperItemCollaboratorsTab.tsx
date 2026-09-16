@@ -37,6 +37,7 @@ const PermissionDeveloperItemCollaboratorsTab: FunctionComponent<
   const {
     fetchExistingAndPotentialCollaborators,
     submitProposedCollaboratorAccess,
+    isPublishing,
     removeStoredCollaboratorAccess,
   } = useAssetPermissions(developerItemDetails, user);
 
@@ -281,6 +282,7 @@ const PermissionDeveloperItemCollaboratorsTab: FunctionComponent<
             handleUpdateStoredCollaboratorsAccess={handleUpdateStoredCollaboratorsAccess}
             handleRemoveStoredCollaboratorAccess={handleRemoveStoredCollaboratorAccess}
             handleRemoveProposedCollaboratorAccess={handleRemoveProposedCollaboratorAccess}
+            isPublishing={isPublishing}
           />
         )}
       </Grid>

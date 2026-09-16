@@ -36,6 +36,8 @@ export type MarketplacePublishingRequirementsProviderContext = {
   fetchAssetConfigurationRestrictions: (
     assetType: AssetType,
     assetId: number,
+    /** Skips the cache. Needed after something changes the restrictions, such as publishing. */
+    force?: boolean,
   ) => Promise<AssetConfigurationRestrictions>;
   fetchOnboardingRestrictions: () => Promise<OnboardingRestrictions>;
   fetchSellerRestrictions: () => Promise<SellerRestrictions>;
@@ -60,9 +62,18 @@ const MarketplacePublishingRequirementsProvider = ({
   const [sellerRestrictions, setSellerRestrictions] = useState<SellerRestrictions | null>(null);
 
   const fetchAssetConfigurationRestrictions = useCallback(
-    async (assetType: AssetType, assetId: number): Promise<AssetConfigurationRestrictions> => {
+    async (
+      assetType: AssetType,
+      assetId: number,
+      force = false,
+    ): Promise<AssetConfigurationRestrictions> => {
       // If a call has already been made for this user + assetType, use cached result
-      if (cachedAsset && assetType === cachedAsset.assetType && assetId === cachedAsset.assetId) {
+      if (
+        !force &&
+        cachedAsset &&
+        assetType === cachedAsset.assetType &&
+        assetId === cachedAsset.assetId
+      ) {
         if (assetConfigurationRestrictions === null) {
           throw new Error('assetConfigurationRestrictions object cannot be null.');
         }
@@ -231,6 +242,7 @@ export const assetToMprsAsset = (asset: Asset | undefined): AssetType => {
     return AssetType.Invalid;
   }
 
+  // oxlint-disable-next-line typescript/switch-exhaustiveness-check -- default maps every type MPRS does not support
   switch (asset) {
     case Asset.Plugin:
       return AssetType.Plugin;

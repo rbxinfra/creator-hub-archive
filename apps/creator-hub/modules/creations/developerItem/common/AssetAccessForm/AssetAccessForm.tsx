@@ -21,6 +21,7 @@ import {
   USER_UPDATABLE_ACCESS_STATUS_ASSET_TYPES,
   NON_AAC_ASSET_TYPES,
 } from '@modules/react-query/assetPermissions';
+import useEnsurePublishedThenExpose from '@modules/react-query/assetPermissions/useEnsurePublishedThenExpose';
 import OverviewInlineUrlTranslationLabel from '../../../common/components/OverviewInlineUrlTranslationLabel';
 import type { DeveloperItemDetails } from '../types';
 import AssetAccessCallToAction from './AssetAccessCallToAction/AssetAccessCallToAction';
@@ -51,6 +52,9 @@ const AssetAccessForm: FunctionComponent<React.PropsWithChildren<AssetAccessForm
   const { data: assetIsOpenUse } = useGetAssetIsOpenUse(assetId, true, developerItemDetails.type);
   const { mutateAsync: setAssetOpenUse, isPending: setAssetOpenUseLoading } =
     useSetAssetOpenUse(assetId);
+  // Open Use exposes the asset, so a draft latest version is published first.
+  const { ensurePublishedThenExpose, isPending: publishThenSetOpenUseLoading } =
+    useEnsurePublishedThenExpose<boolean | undefined>({ assetId });
   const { translate } = useTranslation();
   const showSnackbarMessage = useSnackbarAlert();
 
@@ -108,7 +112,17 @@ const AssetAccessForm: FunctionComponent<React.PropsWithChildren<AssetAccessForm
   }, []);
 
   const onConfirmOpenUse = useCallback(async () => {
-    const wasSuccessful = await setAssetOpenUse();
+    /*
+     * Caught because the read and the mutation can both throw, leaving the dialog open.
+     * TODO: Give each PublishBlockedReason its own message, which needs translation keys.
+     */
+    let wasSuccessful = false;
+    try {
+      const outcome = await ensurePublishedThenExpose(setAssetOpenUse);
+      wasSuccessful = outcome.status === 'exposed' && outcome.result === true;
+    } catch {
+      wasSuccessful = false;
+    }
     if (wasSuccessful) {
       showSnackbarMessage(
         'success',
@@ -121,7 +135,13 @@ const AssetAccessForm: FunctionComponent<React.PropsWithChildren<AssetAccessForm
       );
     }
     setIsConfirmationDialogOpen(false);
-  }, [developerItemDetails.name, setAssetOpenUse, showSnackbarMessage, translate]);
+  }, [
+    developerItemDetails.name,
+    ensurePublishedThenExpose,
+    setAssetOpenUse,
+    showSnackbarMessage,
+    translate,
+  ]);
 
   const permanentAccessLevelLabel = useMemo(() => {
     if (
@@ -232,7 +252,7 @@ const AssetAccessForm: FunctionComponent<React.PropsWithChildren<AssetAccessForm
       )}
       <OpenUseConfirmationDialog
         developerItemDetails={developerItemDetails}
-        isLoading={setAssetOpenUseLoading}
+        isLoading={setAssetOpenUseLoading || publishThenSetOpenUseLoading}
         open={isConfirmationDialogOpen}
         openUseRestrictions={openUseRestrictions}
         onCancel={onCancelOpenUse}

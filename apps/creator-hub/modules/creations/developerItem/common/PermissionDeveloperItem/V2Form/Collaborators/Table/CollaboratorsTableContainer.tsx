@@ -19,6 +19,7 @@ export interface CollaboratorsTableContainerProps {
     proposedAccessLevel: PermissionAccessLevel,
   ) => void;
   handleUpdateStoredCollaboratorsAccess: (newCollaboratorsOnly: boolean) => void;
+  isPublishing?: boolean;
 }
 
 const CollaboratorsTableContainer: FunctionComponent<
@@ -31,6 +32,7 @@ const CollaboratorsTableContainer: FunctionComponent<
   handleRemoveStoredCollaboratorAccess,
   handleUpdateProposedCollaboratorAccess,
   handleUpdateStoredCollaboratorsAccess,
+  isPublishing,
 }) => {
   const [filteredExistingCollaborators, setFilteredExistingCollaborators] = useState(
     existingCollaborators.all,
@@ -62,6 +64,7 @@ const CollaboratorsTableContainer: FunctionComponent<
           handleUpdateStoredCollaboratorsAccess={handleUpdateStoredCollaboratorsAccess}
           handleRemoveCollaboratorAccess={handleRemoveStoredCollaboratorAccess}
           isModalView={false}
+          isPublishing={isPublishing}
         />
       </Grid>
     </Grid>

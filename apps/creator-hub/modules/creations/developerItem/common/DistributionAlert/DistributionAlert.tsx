@@ -3,8 +3,11 @@ import React, { useMemo } from 'react';
 import { clsx } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import { useLocalStorage } from '@rbx/react-utilities';
-import { Alert, AlertTitle, CloseIcon, IconButton, Link, Typography } from '@rbx/ui';
+import { Alert, AlertTitle, Button, CloseIcon, IconButton, Link, Typography } from '@rbx/ui';
 import type { TTypographyProps } from '@rbx/ui';
+import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
+import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { creatorHub, www } from '@modules/miscellaneous/urls';
 import OverviewInlineUrlTranslationLabel from '../../../common/components/OverviewInlineUrlTranslationLabel';
 import type { OverviewInlineUrlTranslationLabelProps } from '../../../common/components/OverviewInlineUrlTranslationLabel';
@@ -35,6 +38,9 @@ export type DistributionAlertProps = {
   assetId: number;
   isSfx?: boolean;
   isDistributed?: boolean;
+  /** Hides the publish CTA when absent. */
+  onPublishAsset?: () => void;
+  isPublishing?: boolean;
 };
 
 const DistributionAlert: FunctionComponent<React.PropsWithChildren<DistributionAlertProps>> = ({
@@ -42,8 +48,12 @@ const DistributionAlert: FunctionComponent<React.PropsWithChildren<DistributionA
   assetId,
   isSfx,
   isDistributed,
+  onPublishAsset,
+  isPublishing,
 }) => {
-  const { translate } = useTranslation();
+  const translation = useTranslation();
+  const { translate } = translation;
+  const { tPendingTranslation } = useTranslationWrapper(translation);
   const {
     classes: { distributionAlert, alertTitle },
   } = useSettingsFormStyles();
@@ -108,7 +118,20 @@ const DistributionAlert: FunctionComponent<React.PropsWithChildren<DistributionA
         };
       case DistributionErrorState.NoPublishedVersion:
         return {
-          link: undefined,
+          link: onPublishAsset ? (
+            <Button
+              color='inherit'
+              size='small'
+              loading={isPublishing}
+              onClick={onPublishAsset}
+              data-testid='publish-asset-button'>
+              {tPendingTranslation(
+                'Publish',
+                'Button that publishes a draft asset so it can be listed on the Creator Store.',
+                translationKey('Action.Publish', TranslationNamespace.ConfigureItem),
+              )}
+            </Button>
+          ) : undefined,
           message: translate('Message.AssetNotPublishedYet'),
           severity: 'error',
           title: translate('Label.AssetCannotBeDistributed'),
@@ -235,7 +258,7 @@ const DistributionAlert: FunctionComponent<React.PropsWithChildren<DistributionA
           title: undefined,
         };
     }
-  }, [assetId, distributionState, translate]);
+  }, [assetId, distributionState, isPublishing, onPublishAsset, tPendingTranslation, translate]);
 
   const distributionAlertStyles: DistributionAlertStyles = useMemo(() => {
     switch (distributionState) {

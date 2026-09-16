@@ -5,9 +5,11 @@ import { Locale, useLocalization, useTranslation } from '@rbx/intl';
 import { FormControlLabel, Grid, Link, Switch, Typography } from '@rbx/ui';
 import type { DeveloperItemDistributionQuota } from '@modules/clients/publish';
 import { QuotaDurationToDaysCount } from '@modules/clients/publish';
+import { useInvalidateCreatorStoreAssetConfigurationRequirements } from '@modules/marketplacePublishingRequirements/MarketplacePublishingRequirementsQueries';
 import type { CreatorType } from '@modules/miscellaneous/common';
 import useConversionTracker from '@modules/miscellaneous/hooks/useConversionTracker';
 import { creatorHub, terms, www } from '@modules/miscellaneous/urls';
+import useEnsurePublishedThenExpose from '@modules/react-query/assetPermissions/useEnsurePublishedThenExpose';
 import { FrontendFlagName } from '@modules/toolboxService/toolboxFeatureManagement';
 import { useToolboxServiceApiProvider } from '@modules/toolboxService/ToolboxServiceApiProvider';
 import { DistributionErrorState } from '../common';
@@ -43,6 +45,12 @@ export type SettingsFormProps = {
   isSfx?: boolean;
   quota?: DeveloperItemDistributionQuota;
   shouldDisableDistribution?: boolean;
+  /*
+   * Refreshes the publishing restrictions after a publish. Defaults to invalidating the React Query
+   * cache, which is where the Creator Store page keeps them. The media page holds them in local
+   * state instead and passes its own refetch.
+   */
+  onAssetPublished?: () => Promise<void>;
 };
 
 const SettingsForm: FunctionComponent<React.PropsWithChildren<SettingsFormProps>> = ({
@@ -55,6 +63,7 @@ const SettingsForm: FunctionComponent<React.PropsWithChildren<SettingsFormProps>
   isSfx = false,
   quota,
   shouldDisableDistribution = false,
+  onAssetPublished,
 }) => {
   const { translate, translateHTML } = useTranslation();
   const { locale } = useLocalization();
@@ -161,6 +170,29 @@ const SettingsForm: FunctionComponent<React.PropsWithChildren<SettingsFormProps>
     return translate('Message.ShareExceed', { date: dateFormatter(quota.expirationTime) });
   }, [quota, translate, dateFormatter]);
 
+  /*
+   * TODO: Make this implicit, matching sharing and Open Use. Listing is an exposure action, so it
+   * should publish on the creator's behalf rather than offering a CTA after the block.
+   */
+  const invalidateRequirements = useInvalidateCreatorStoreAssetConfigurationRequirements();
+  const {
+    ensurePublishedThenExpose,
+    isPublishBeforeExposeEnabled: canPublishFromAlert,
+    isPending: isPublishingAsset,
+  } = useEnsurePublishedThenExpose<void>({ assetId });
+  const onPublishAsset = React.useCallback(async () => {
+    /*
+     * Empty thunk: the refetch below must run whether the publish succeeded, was blocked, or threw.
+     * TODO: Give a blocked outcome its own message, which needs a translation key.
+     */
+    try {
+      await ensurePublishedThenExpose(async () => {});
+    } catch {
+      // Handled by the refetch below.
+    }
+    await (onAssetPublished ?? invalidateRequirements)();
+  }, [ensurePublishedThenExpose, invalidateRequirements, onAssetPublished]);
+
   const distributionAlert = useMemo(() => {
     if (
       distributionErrorState === DistributionErrorState.HiddenFromSearch &&
@@ -232,6 +264,8 @@ const SettingsForm: FunctionComponent<React.PropsWithChildren<SettingsFormProps>
           assetId={assetId}
           isSfx={isSfx}
           isDistributed={isDistributed}
+          onPublishAsset={canPublishFromAlert ? onPublishAsset : undefined}
+          isPublishing={isPublishingAsset}
         />
       );
     }
@@ -242,9 +276,12 @@ const SettingsForm: FunctionComponent<React.PropsWithChildren<SettingsFormProps>
     creator,
     distributionErrorState,
     enableHiddenFromSearchVisibilityAlert,
+    canPublishFromAlert,
     isBackendFiatProductDistributed,
+    isPublishingAsset,
     isSfx,
     isDistributed,
+    onPublishAsset,
   ]);
 
   return (

@@ -27,6 +27,7 @@ export type CollaboratorAccessActiveViewProps = {
   handleUpdateStoredCollaboratorsAccess: (newCollaboratorsOnly?: boolean) => Promise<void>;
   handleRemoveStoredCollaboratorAccess: (collaborator: SharedSubjectDetails) => Promise<void>;
   handleRemoveProposedCollaboratorAccess: (collaborator: SharedSubjectDetails) => void;
+  isPublishing?: boolean;
 };
 
 const CollaboratorAccessActiveView: FC<CollaboratorAccessActiveViewProps> = ({
@@ -41,6 +42,7 @@ const CollaboratorAccessActiveView: FC<CollaboratorAccessActiveViewProps> = ({
   handleUpdateStoredCollaboratorsAccess,
   handleRemoveStoredCollaboratorAccess,
   handleRemoveProposedCollaboratorAccess,
+  isPublishing,
 }) => (
   <>
     {existingCollaborators.all.length === 0 ? (
@@ -57,6 +59,7 @@ const CollaboratorAccessActiveView: FC<CollaboratorAccessActiveViewProps> = ({
         handleUpdateProposedCollaboratorAccess={handleUpdateProposedCollaboratorAccess}
         handleUpdateStoredCollaboratorsAccess={handleUpdateStoredCollaboratorsAccess}
         handleRemoveStoredCollaboratorAccess={handleRemoveStoredCollaboratorAccess}
+        isPublishing={isPublishing}
       />
     )}
     <AddCollaboratorsModal
@@ -66,6 +69,7 @@ const CollaboratorAccessActiveView: FC<CollaboratorAccessActiveViewProps> = ({
       handleRemoveProposedCollaboratorAccess={handleRemoveProposedCollaboratorAccess}
       handleUpdateProposedCollaboratorAccess={handleUpdateProposedCollaboratorAccess}
       handleUpdateStoredCollaboratorsAccess={handleUpdateStoredCollaboratorsAccess}
+      isPublishing={isPublishing}
       open={openAddPermissionsModal}
     />
   </>

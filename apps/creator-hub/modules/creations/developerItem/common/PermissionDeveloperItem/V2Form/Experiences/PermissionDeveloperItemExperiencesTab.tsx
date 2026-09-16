@@ -22,10 +22,8 @@ const PermissionDeveloperItemExperiencesTab: FunctionComponent<
   const {
     classes: { container },
   } = usePermissionDeveloperItemExperiencesTabStyles();
-  const { validateProposedExperiences, submitProposedExperienceAccess } = useAssetPermissions(
-    developerItemDetails,
-    user,
-  );
+  const { validateProposedExperiences, submitProposedExperienceAccess, isPublishing } =
+    useAssetPermissions(developerItemDetails, user);
 
   const [proposedExperiences, setProposedExperiences] = useState<SharedSubjectDetails[]>([]);
   const [openAddPermissionsModal, setOpenAddPermissionsModal] = useState(false);
@@ -92,6 +90,7 @@ const PermissionDeveloperItemExperiencesTab: FunctionComponent<
         handleProposeExperiences={handleProposeExperiences}
         handleRemoveProposedExperience={handleRemoveProposedExperience}
         handleSubmitProposedExperienceAccess={handleSubmitProposedExperienceAccess}
+        isPublishing={isPublishing}
       />
     </Grid>
   );

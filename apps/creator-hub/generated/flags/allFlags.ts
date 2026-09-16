@@ -146,6 +146,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: contentAccessAndInventoryFlags.isPublishBeforeExposeEnabled,
+      metadata: {
+        namespace: 'content-access-and-inventory',
+        name: 'isPublishBeforeExposeEnabled',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
       flag: contentLicensingFlags.isExperiencePreviewEnabled,
       metadata: {
         namespace: 'content-licensing',

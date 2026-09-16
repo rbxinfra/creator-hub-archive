@@ -26,6 +26,7 @@ export type AddExperiencesModalProps = {
   handleProposeExperiences: (search: string) => Promise<void>;
   handleRemoveProposedExperience: (experience: SharedSubjectDetails) => void;
   handleSubmitProposedExperienceAccess: () => void;
+  isPublishing?: boolean;
 };
 
 const AddExperiencesModal: FunctionComponent<React.PropsWithChildren<AddExperiencesModalProps>> = ({
@@ -36,6 +37,7 @@ const AddExperiencesModal: FunctionComponent<React.PropsWithChildren<AddExperien
   handleProposeExperiences,
   handleRemoveProposedExperience,
   handleSubmitProposedExperienceAccess,
+  isPublishing,
 }) => {
   const {
     classes: { addButton, searchContainer, searchFieldErrored, titleContainer },
@@ -139,7 +141,10 @@ const AddExperiencesModal: FunctionComponent<React.PropsWithChildren<AddExperien
         )}
       </DialogContent>
       <DialogActions>
-        <Button variant='contained' onClick={handleSubmitProposedExperienceAccess}>
+        <Button
+          variant='contained'
+          loading={isPublishing}
+          onClick={handleSubmitProposedExperienceAccess}>
           {translate('Button.Done')}
         </Button>
       </DialogActions>

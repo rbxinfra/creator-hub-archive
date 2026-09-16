@@ -13,22 +13,23 @@ import friendsApiClient from '@modules/clients/friends';
 import groupsClient from '@modules/clients/groups';
 import userProfileApiClient, { COMBINED_NAME_FIELD_MASK } from '@modules/clients/userProfile';
 import usersClient from '@modules/clients/users';
+import { CreatorType } from '@modules/miscellaneous/common';
 import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLoggerProvider';
+import useEnsurePublishedThenExpose from '@modules/react-query/assetPermissions/useEnsurePublishedThenExpose';
 import { MAX_PAGE_SIZE } from '../../../../../asset/components/asset-permissions/common';
 import {
   getAssetPermissions,
   getExperienceDetails,
   getUniverseHasPermission,
 } from '../../../common';
-import type {
-  AssetPermissionResponseModel,
-  PermissionAllowedUniverseDetailsType,
-} from '../../../types';
+import type { AssetPermissionResponseModel } from '../../../types';
 import type { DeveloperItemDetails } from '../../../types';
 import type { PermissionToastMessage, SharedSubjectDetails } from './types';
 import { PermissionAccessLevel, PermissionProcessType } from './types';
 
 export interface AssetPermissionsContext {
+  /** True while a share is publishing, so callers can block re-submits. */
+  isPublishing: boolean;
   fetchExistingAndPotentialCollaborators: (
     enableSharingWithGroups: boolean,
   ) => Promise<SharedSubjectDetails[]>;
@@ -57,6 +58,7 @@ const permissionAccessLevelToAssetGrantableAction = (
       return AssetGrantableAction.Edit;
     case PermissionAccessLevel.USE:
       return AssetGrantableAction.Use;
+    case PermissionAccessLevel.NONE:
     default:
       throw new Error('Invalid permission access level');
   }
@@ -70,6 +72,10 @@ const assetGrantableActionToPermissionAccessLevel = (
       return PermissionAccessLevel.EDIT;
     case AssetGrantableAction.Use:
       return PermissionAccessLevel.USE;
+    case AssetGrantableAction.CopyFromRcc:
+    case AssetGrantableAction.Download:
+    case AssetGrantableAction.Invalid:
+    case AssetGrantableAction.UpdateFromRcc:
     default:
       throw new Error('Invalid asset grantable action');
   }
@@ -116,13 +122,17 @@ const useAssetPermissions = (
 ): AssetPermissionsContext => {
   const { translate } = useTranslation();
   const { unifiedLogger } = useUnifiedLoggerProvider();
+  // Sharing exposes the asset, so a draft latest version is published before the grant.
+  const { ensurePublishedThenExpose, isPending: isPublishing } = useEnsurePublishedThenExpose<void>(
+    { assetId: Number(developerItemDetails.id) },
+  );
 
   // SHARED HELPER CALLBACKS
 
   const groupIsCreator = useCallback(
     (groupId: number) => {
       return (
-        developerItemDetails.creator.type === SubjectType.Group &&
+        developerItemDetails.creator.type === CreatorType.Group &&
         groupId === developerItemDetails.creator.id
       );
     },
@@ -144,6 +154,9 @@ const useAssetPermissions = (
           case SubjectType.Universe:
             // Revoke experience permission is not supported
             return 'clickSaveChanges.asset.permissions.experienceGrantSuccess';
+          case SubjectType.All:
+          case SubjectType.GroupRoleset:
+          case SubjectType.Invalid:
           default:
             throw new Error('Invalid subject type');
         }
@@ -157,6 +170,25 @@ const useAssetPermissions = (
       });
     },
     [unifiedLogger],
+  );
+
+  /*
+   * Both id and type must match: a user-owned asset in a group's experience is cross-account even
+   * when the user is in that group. Unknown ownership counts as cross-account, the safer default.
+   */
+  const isCrossAccountExperience = useCallback(
+    (experience: SharedSubjectDetails) => {
+      if (experience.ownerId === undefined || experience.ownerType === undefined) {
+        return true;
+      }
+      // Widened to string because the games API reports the experience owner's type as one.
+      const assetOwnerType: string = developerItemDetails.creator.type;
+      return (
+        experience.ownerId !== developerItemDetails.creator.id ||
+        experience.ownerType !== assetOwnerType
+      );
+    },
+    [developerItemDetails.creator],
   );
 
   const emitFailureEvent = useCallback(() => {
@@ -252,6 +284,7 @@ const useAssetPermissions = (
               storedAccessLevel: PermissionAccessLevel.NONE,
               subjectId: friend.userId,
               subjectName: friend.names.combinedName || '',
+              // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- an empty name must fall through, which ?? would keep
               subjectUsername: friend.names.username || friend.names.combinedName || '',
               subjectType: SubjectType.User,
             });
@@ -309,7 +342,9 @@ const useAssetPermissions = (
               storedAccessLevel: currentAccess,
               subjectId: subject.id,
               // For the name and username, we fallback to the other field if one is missing
+              // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- an empty name must fall through, which ?? would keep
               subjectName: subject.displayName || subject.name || '',
+              // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- an empty name must fall through, which ?? would keep
               subjectUsername: subject.name || subject.displayName || '',
               subjectType: SubjectType.User,
             });
@@ -390,44 +425,78 @@ const useAssetPermissions = (
         }
       });
 
-      if (usersGrantRequest.length > 0) {
-        const { succeeded, toastMessage } = await processPermissions(
-          SubjectType.User,
-          PermissionProcessType.Grant,
-          usersGrantRequest,
-          chooseSingularOrPluralTranslation(
-            translate('Message.PermissionGivenCreator', {
-              number: usersGrantRequest.length.toString(),
-            }),
-            translate('Message.PermissionGivenCreators', {
-              number: usersGrantRequest.length.toString(),
-            }),
-            usersGrantRequest.length,
-          ),
-        );
+      // Gated here, not in processPermissions, so a save touching users and groups publishes once.
+      const writeGrants = async () => {
+        if (usersGrantRequest.length > 0) {
+          const { succeeded, toastMessage } = await processPermissions(
+            SubjectType.User,
+            PermissionProcessType.Grant,
+            usersGrantRequest,
+            chooseSingularOrPluralTranslation(
+              translate('Message.PermissionGivenCreator', {
+                number: usersGrantRequest.length.toString(),
+              }),
+              translate('Message.PermissionGivenCreators', {
+                number: usersGrantRequest.length.toString(),
+              }),
+              usersGrantRequest.length,
+            ),
+          );
 
-        usersGrantSucceeded = succeeded;
-        toastMessages.push(toastMessage);
+          usersGrantSucceeded = succeeded;
+          toastMessages.push(toastMessage);
+        }
+
+        if (groupsGrantRequest.length > 0) {
+          const { succeeded, toastMessage } = await processPermissions(
+            SubjectType.Group,
+            PermissionProcessType.Grant,
+            groupsGrantRequest,
+            chooseSingularOrPluralTranslation(
+              translate('Message.PermissionGivenGroup', {
+                number: groupsGrantRequest.length.toString(),
+              }),
+              translate('Message.PermissionGivenGroups', {
+                number: groupsGrantRequest.length.toString(),
+              }),
+              groupsGrantRequest.length,
+            ),
+          );
+
+          groupsGrantSucceeded = succeeded;
+          toastMessages.push(toastMessage);
+        }
+      };
+
+      // Nothing to grant means nothing is exposed, so do not irreversibly publish.
+      if (usersGrantRequest.length === 0 && groupsGrantRequest.length === 0) {
+        return { usersGrantSucceeded, groupsGrantSucceeded, toastMessages };
       }
 
-      if (groupsGrantRequest.length > 0) {
-        const { succeeded, toastMessage } = await processPermissions(
-          SubjectType.Group,
-          PermissionProcessType.Grant,
-          groupsGrantRequest,
-          chooseSingularOrPluralTranslation(
-            translate('Message.PermissionGivenGroup', {
-              number: groupsGrantRequest.length.toString(),
-            }),
-            translate('Message.PermissionGivenGroups', {
-              number: groupsGrantRequest.length.toString(),
-            }),
-            groupsGrantRequest.length,
-          ),
-        );
+      const publishFailure = {
+        usersGrantSucceeded: false,
+        groupsGrantSucceeded: false,
+        toastMessages: [
+          {
+            isSuccess: false,
+            title: translate('Error.PermissionNotSaved'),
+            description: translate('Error.FieldsNotSaved'),
+          },
+        ],
+      };
 
-        groupsGrantSucceeded = succeeded;
-        toastMessages.push(toastMessage);
+      // Rejects, rather than returning blocked, when the read itself fails. Callers do not await.
+      let outcome;
+      try {
+        outcome = await ensurePublishedThenExpose(writeGrants);
+      } catch {
+        emitFailureEvent();
+        return publishFailure;
+      }
+
+      if (outcome.status !== 'exposed') {
+        emitFailureEvent();
+        return publishFailure;
       }
 
       return {
@@ -436,7 +505,7 @@ const useAssetPermissions = (
         toastMessages,
       };
     },
-    [processPermissions, translate],
+    [emitFailureEvent, ensurePublishedThenExpose, processPermissions, translate],
   );
 
   const removeStoredCollaboratorAccess = useCallback(
@@ -590,9 +659,11 @@ const useAssetPermissions = (
             const permissionAlreadyExists =
               experienceAccess?.at(index)?.value?.status === ApiPermissionStatus.HasPermission;
 
-            const details = experienceDetails?.find(
-              (detail) => detail.universeId === value,
-            ) as PermissionAllowedUniverseDetailsType;
+            // Always present, since experiencesWithPermission was derived from experienceDetails.
+            const details = experienceDetails?.find((detail) => detail.universeId === value);
+            if (!details) {
+              return;
+            }
 
             validProposedExperiences.push({
               proposedAccessLevel: PermissionAccessLevel.USE,
@@ -605,6 +676,8 @@ const useAssetPermissions = (
               subjectId: details.universeId,
               subjectName: details.experienceName,
               subjectType: SubjectType.Universe,
+              ownerId: details.creatorId,
+              ownerType: details.creatorType,
             });
           });
         }
@@ -628,28 +701,66 @@ const useAssetPermissions = (
         };
       });
 
-      const { succeeded, toastMessage } = await processPermissions(
-        SubjectType.Universe,
-        PermissionProcessType.Grant,
-        experienceGrantRequest,
-        chooseSingularOrPluralTranslation(
-          translate('Message.PermissionGivenExperience', {
-            number: experienceGrantRequest.length.toString(),
-          }),
-          // TODO: Change "ids" to "number" for consistency after redesign migration
-          translate('Message.PermissionGivenExperiences', {
-            ids: experienceGrantRequest.length.toString(),
-          }),
-          experienceGrantRequest.length,
-        ),
-      );
+      let succeeded = false;
+      let toastMessage: PermissionToastMessage = {
+        isSuccess: false,
+        title: translate('Error.PermissionNotSaved'),
+        description: translate('Error.FieldsNotSaved'),
+      };
+
+      const writeGrant = async () => {
+        const result = await processPermissions(
+          SubjectType.Universe,
+          PermissionProcessType.Grant,
+          experienceGrantRequest,
+          chooseSingularOrPluralTranslation(
+            translate('Message.PermissionGivenExperience', {
+              number: experienceGrantRequest.length.toString(),
+            }),
+            // TODO: Change "ids" to "number" for consistency after redesign migration
+            translate('Message.PermissionGivenExperiences', {
+              ids: experienceGrantRequest.length.toString(),
+            }),
+            experienceGrantRequest.length,
+          ),
+        );
+        succeeded = result.succeeded;
+        toastMessage = result.toastMessage;
+      };
+
+      // A creator may use their own drafts in their own experiences, so only gate cross-account.
+      if (!proposedExperiences.some(isCrossAccountExperience)) {
+        await writeGrant();
+        return { succeeded, toastMessage };
+      }
+
+      // Caught for the same reason as the collaborator path above.
+      let outcome;
+      try {
+        outcome = await ensurePublishedThenExpose(writeGrant);
+      } catch {
+        emitFailureEvent();
+        return { succeeded: false, toastMessage };
+      }
+
+      if (outcome.status !== 'exposed') {
+        emitFailureEvent();
+        return { succeeded: false, toastMessage };
+      }
 
       return { succeeded, toastMessage };
     },
-    [processPermissions, translate],
+    [
+      emitFailureEvent,
+      ensurePublishedThenExpose,
+      isCrossAccountExperience,
+      processPermissions,
+      translate,
+    ],
   );
 
   return {
+    isPublishing,
     fetchExistingAndPotentialCollaborators,
     submitProposedCollaboratorAccess,
     removeStoredCollaboratorAccess,

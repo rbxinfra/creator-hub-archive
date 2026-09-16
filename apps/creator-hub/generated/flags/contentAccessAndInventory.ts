@@ -32,3 +32,8 @@ export const isPricingEligibilityV2Enabled = defineFlag({
     name: 'isPricingEligibilityV2Enabled',
     defaultValue: false,
   });
+export const isPublishBeforeExposeEnabled = defineFlag({
+    namespace: 'content-access-and-inventory',
+    name: 'isPublishBeforeExposeEnabled',
+    defaultValue: false,
+  });
