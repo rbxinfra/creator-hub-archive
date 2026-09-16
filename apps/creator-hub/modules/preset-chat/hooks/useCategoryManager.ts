@@ -129,20 +129,43 @@ const useCategoryManager = (
     );
   }, []);
 
-  const reorderPresets = useCallback((categoryId: string, presetIds: string[]) => {
-    setCategories((prev) =>
-      prev.map((category) => {
-        if (category.id !== categoryId) {
-          return category;
+  const reorderPresets = useCallback(
+    (categoryId: string, presetIds: string[]) => {
+      const serverPresets = new Map<string, Map<string, { index: number; state: PresetStatus }>>();
+      for (const group of prevData ?? []) {
+        for (const cat of group.categories) {
+          serverPresets.set(
+            cat.id,
+            new Map(cat.presets.map((p, i) => [p.id, { index: i, state: p.state }])),
+          );
         }
-        const presetMap = new Map(category.presets.map((p) => [p.id, p]));
-        const reordered = presetIds
-          .map((id) => presetMap.get(id))
-          .filter((p): p is Preset => p !== undefined);
-        return { ...category, presets: reordered };
-      }),
-    );
-  }, []);
+      }
+
+      setCategories((prev) =>
+        prev.map((category) => {
+          if (category.id !== categoryId) {
+            return category;
+          }
+          const presetMap = new Map(category.presets.map((p) => [p.id, p]));
+          const serverCat = serverPresets.get(category.id);
+          const reordered = presetIds
+            .map((id) => presetMap.get(id))
+            .filter((p): p is Preset => p !== undefined);
+          return {
+            ...category,
+            presets: reordered.map((p, i) => {
+              const server = serverCat?.get(p.id);
+              if (server != null && server.index === i) {
+                return { ...p, state: server.state };
+              }
+              return { ...p, state: 'DRAFT' as const };
+            }),
+          };
+        }),
+      );
+    },
+    [prevData],
+  );
 
   const canAddCategory = categories.length < MaxCustomCategories;
 
