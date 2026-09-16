@@ -1,0 +1,213 @@
+import {
+  CreatorWalletsAPIApi,
+  type InitializeBeneficiaryEmbeddingResponse as GeneratedInitializeBeneficiaryEmbeddingResponse,
+  type SaveBeneficiaryResponse,
+} from '@rbx/client-creator-wallets-api/v1';
+import {
+  wrapError,
+  type CreatorWalletsClient,
+  type GetOnboardingStateResponse,
+  type GetWalletBalanceResponse,
+  type InitializeBeneficiaryEmbeddingRequest,
+  type InitializeBeneficiaryEmbeddingResponse,
+  type InitializeKycEmbeddingRequest,
+  type InitializeKycEmbeddingResponse,
+  type InitializeKycRfiEmbeddingRequest,
+  type InitializeKycRfiEmbeddingResponse,
+  type InitiateWithdrawalRequest,
+  type InitiateWithdrawalResponse,
+  type ListBeneficiariesResponse,
+  type SaveBeneficiaryRequest,
+  type WalletBeneficiary,
+} from '@rbx/creator-wallets/core';
+import { createClientConfiguration } from './utils/createClientConfiguration';
+
+export type {
+  CreatorWalletBalance,
+  CreatorWalletId,
+  CreatorWalletOnboardingState,
+  Eligible,
+  EmailVerificationStatus,
+  GetOnboardingStateResponse,
+  GetWalletBalanceResponse,
+  InitializeBeneficiaryEmbeddingRequest,
+  InitializeBeneficiaryEmbeddingResponse,
+  InitializeKycEmbeddingRequest,
+  InitializeKycEmbeddingResponse,
+  InitializeKycRfiEmbeddingRequest,
+  InitializeKycRfiEmbeddingResponse,
+  InitiateWithdrawalRequest,
+  InitiateWithdrawalResponse,
+  ListBeneficiariesResponse,
+  MoneyAttos,
+  OnboardingEligibility,
+  OnboardingRequestedForInformation,
+  SaveBeneficiaryRequest,
+  WalletBeneficiary,
+  WalletTarget,
+} from '@rbx/creator-wallets/core';
+export { AgeGroup, Currency, IneligibilityReason } from '@rbx/creator-wallets/core';
+
+export function createCreatorWalletsApi(): CreatorWalletsAPIApi {
+  return new CreatorWalletsAPIApi(createClientConfiguration('creator-wallets', 'bedev2'));
+}
+
+const api = createCreatorWalletsApi();
+
+function parseGroupId(groupId?: string): number | undefined {
+  if (groupId === undefined) {
+    return undefined;
+  }
+  if (!/^[1-9]\d*$/.test(groupId)) {
+    throw new TypeError('Creator Wallet group id must be a positive integer');
+  }
+  const parsed = Number(groupId);
+  if (!Number.isSafeInteger(parsed)) {
+    throw new TypeError('Creator Wallet group id must be a safe integer');
+  }
+  return parsed;
+}
+
+function narrowBeneficiaryEmbeddingResponse(
+  response: GeneratedInitializeBeneficiaryEmbeddingResponse,
+): InitializeBeneficiaryEmbeddingResponse {
+  const { clientId, authCode } = response;
+  if (typeof clientId !== 'string' || typeof authCode !== 'string') {
+    throw new TypeError('InitializeBeneficiaryEmbedding returned an unexpected payload');
+  }
+  return { clientId, authCode };
+}
+
+function narrowSavedBeneficiary(response: SaveBeneficiaryResponse): WalletBeneficiary {
+  const { beneficiary } = response;
+  if (!beneficiary || typeof beneficiary.beneficiaryId !== 'string') {
+    throw new TypeError('SaveBeneficiary returned an unexpected payload');
+  }
+  return beneficiary;
+}
+
+const creatorWalletsClient: CreatorWalletsClient = {
+  getOnboardingState(groupId, init): Promise<GetOnboardingStateResponse> {
+    const creatorWalletIdGroupId = parseGroupId(groupId);
+    return wrapError(
+      creatorWalletIdGroupId === undefined
+        ? api.v1SelfOnboardingStateGet({}, init)
+        : api.v1GroupCreatorWalletIdGroupIdOnboardingStateGet({ creatorWalletIdGroupId }, init),
+    );
+  },
+
+  getWalletBalance(groupId, init): Promise<GetWalletBalanceResponse> {
+    const creatorWalletIdGroupId = parseGroupId(groupId);
+    return wrapError(
+      creatorWalletIdGroupId === undefined
+        ? api.v1SelfWalletBalanceGet({}, init)
+        : api.v1GroupCreatorWalletIdGroupIdWalletBalanceGet({ creatorWalletIdGroupId }, init),
+    );
+  },
+
+  listBeneficiaries(groupId, init): Promise<ListBeneficiariesResponse> {
+    const creatorWalletIdGroupId = parseGroupId(groupId);
+    return wrapError(
+      creatorWalletIdGroupId === undefined
+        ? api.v1SelfWalletBeneficiariesGet({}, init)
+        : api.v1GroupCreatorWalletIdGroupIdWalletBeneficiariesGet({ creatorWalletIdGroupId }, init),
+    );
+  },
+
+  initializeKycEmbedding(
+    request: InitializeKycEmbeddingRequest,
+    groupId,
+  ): Promise<InitializeKycEmbeddingResponse> {
+    const creatorWalletIdGroupId = parseGroupId(groupId);
+    return wrapError(
+      creatorWalletIdGroupId === undefined
+        ? api.v1SelfOnboardingKycEmbeddinginitializePost({
+            initializeKycEmbeddingRequest: request,
+          })
+        : api.v1GroupCreatorWalletIdGroupIdOnboardingKycEmbeddinginitializePost({
+            creatorWalletIdGroupId,
+            initializeKycEmbeddingRequest: request,
+          }),
+    );
+  },
+
+  initializeKycRfiEmbedding(
+    request: InitializeKycRfiEmbeddingRequest,
+    groupId,
+  ): Promise<InitializeKycRfiEmbeddingResponse> {
+    const creatorWalletIdGroupId = parseGroupId(groupId);
+    return wrapError(
+      creatorWalletIdGroupId === undefined
+        ? api.v1SelfOnboardingKycRfiEmbeddinginitializePost({
+            initializeKycRfiEmbeddingRequest: request,
+          })
+        : api.v1GroupCreatorWalletIdGroupIdOnboardingKycRfiEmbeddinginitializePost({
+            creatorWalletIdGroupId,
+            initializeKycRfiEmbeddingRequest: request,
+          }),
+    );
+  },
+
+  async initializeBeneficiaryEmbedding(
+    request: InitializeBeneficiaryEmbeddingRequest,
+    groupId,
+  ): Promise<InitializeBeneficiaryEmbeddingResponse> {
+    const creatorWalletIdGroupId = parseGroupId(groupId);
+    const response = await wrapError(
+      creatorWalletIdGroupId === undefined
+        ? api.v1SelfWalletBeneficiaryEmbeddinginitializePost({
+            initializeBeneficiaryEmbeddingRequest: request,
+          })
+        : api.v1GroupCreatorWalletIdGroupIdWalletBeneficiaryEmbeddinginitializePost({
+            creatorWalletIdGroupId,
+            initializeBeneficiaryEmbeddingRequest: request,
+          }),
+    );
+    return narrowBeneficiaryEmbeddingResponse(response);
+  },
+
+  async saveBeneficiary(request: SaveBeneficiaryRequest, groupId): Promise<WalletBeneficiary> {
+    const creatorWalletIdGroupId = parseGroupId(groupId);
+    const response = await wrapError(
+      creatorWalletIdGroupId === undefined
+        ? api.v1SelfWalletBeneficiariesPost({ saveBeneficiaryRequest: request })
+        : api.v1GroupCreatorWalletIdGroupIdWalletBeneficiariesPost({
+            creatorWalletIdGroupId,
+            saveBeneficiaryRequest: request,
+          }),
+    );
+    return narrowSavedBeneficiary(response);
+  },
+
+  archiveBeneficiary(beneficiaryId, groupId): Promise<object> {
+    const creatorWalletIdGroupId = parseGroupId(groupId);
+    return wrapError(
+      creatorWalletIdGroupId === undefined
+        ? api.v1SelfWalletBeneficiariesBeneficiaryIdDelete({ beneficiaryId })
+        : api.v1GroupCreatorWalletIdGroupIdWalletBeneficiariesBeneficiaryIdDelete({
+            creatorWalletIdGroupId,
+            beneficiaryId,
+          }),
+    );
+  },
+
+  initiateWithdrawal(
+    request: InitiateWithdrawalRequest,
+    groupId,
+  ): Promise<InitiateWithdrawalResponse> {
+    const groupIdNumber = parseGroupId(groupId);
+    return wrapError(
+      api.v1WalletWithdrawalsPost({
+        initiateWithdrawalRequest: {
+          ...request,
+          creatorWalletId:
+            groupIdNumber === undefined
+              ? request.creatorWalletId
+              : { ...request.creatorWalletId, groupId: groupIdNumber },
+        },
+      }),
+    );
+  },
+};
+
+export default creatorWalletsClient;

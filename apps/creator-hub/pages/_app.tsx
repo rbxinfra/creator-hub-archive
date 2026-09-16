@@ -19,6 +19,7 @@ import { CookieConsentProvider } from '@rbx/cookie-banner';
 import { useMaintenanceObserver } from '@rbx/creator-hub-error';
 import { NavigationConfigsProvider } from '@rbx/creator-hub-navigation';
 import { configureQuestionnaireClients } from '@rbx/creator-publishing/Questionnaire';
+import { CreatorWalletsProvider } from '@rbx/creator-wallets/react';
 import { LocalizationProvider } from '@rbx/intl';
 // Starts the download at module scope; rendering is gated in `Authenticated`, which
 // already has a loading state matching the prerendered HTML.
@@ -36,6 +37,7 @@ import { AgeVerificationUpsellProvider } from '@modules/age-verification-upsell/
 import { AuthenticationProvider } from '@modules/authentication/providers';
 import { ApplicationAuthorizationsClient } from '@modules/clients/applicationAuthorization';
 import { AuthClient } from '@modules/clients/auth';
+import creatorWalletsClient from '@modules/clients/creatorWallets';
 import { UsersClient } from '@modules/clients/users';
 import { getBEDEV1ServiceBasePath } from '@modules/clients/utils';
 import PreloadL2TranslationNamespaces from '@modules/creator-hub-layout/PreloadL2TranslationNamespaces';
@@ -208,6 +210,7 @@ export const CustomApp: CustomAppFC = ({ Component, pageProps, cache }) => {
 not change */
             <BreadcrumbItemNameProvider />,
             <QueryClientProvider client={queryClient} />, // NOTE: QueryClientProvider must be ordered above anything using react-query
+            <CreatorWalletsProvider client={creatorWalletsClient} />, // NOTE: must be below QueryClientProvider; its hooks use react-query
             <CustomDashboardServiceProvider />,
             <UniverseFlaggedCustomDashboardProvider />,
             <CustomDashboardServiceSubscriptionProvider universeId={universeId} />,

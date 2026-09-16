@@ -1,0 +1,254 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { UseMutationOptions, UseQueryOptions } from '@tanstack/react-query';
+import { useCreatorWalletsClient } from './CreatorWalletsProvider';
+import type { CreatorWalletsApiError } from './errors';
+import { withInvalidation } from './queryCompat';
+import type {
+  GetOnboardingStateResponse,
+  GetWalletBalanceResponse,
+  InitializeBeneficiaryEmbeddingRequest,
+  InitializeBeneficiaryEmbeddingResponse,
+  InitializeKycEmbeddingRequest,
+  InitializeKycEmbeddingResponse,
+  InitializeKycRfiEmbeddingRequest,
+  InitializeKycRfiEmbeddingResponse,
+  InitiateWithdrawalRequest,
+  InitiateWithdrawalResponse,
+  ListBeneficiariesResponse,
+  SaveBeneficiaryRequest,
+  WalletBeneficiary,
+  WalletTarget,
+} from './types';
+
+// =============================================================================
+// Query Keys
+// =============================================================================
+
+export const creatorWalletsKeys = {
+  all: ['creatorWallets'] as const,
+  onboardingState: (groupId?: string) =>
+    ['creatorWallets', 'onboardingState', groupId ?? 'self'] as const,
+  walletBalance: (groupId?: string) =>
+    ['creatorWallets', 'walletBalance', groupId ?? 'self'] as const,
+  robuxBalance: (scopeType?: 'user' | 'group', scopeId?: number) =>
+    ['creatorWallets', 'robuxBalance', scopeType, scopeId] as const,
+  beneficiaries: (groupId?: string) =>
+    ['creatorWallets', 'beneficiaries', groupId ?? 'self'] as const,
+};
+
+// =============================================================================
+// Query Hooks
+// =============================================================================
+
+type OnboardingStateQueryOptions = Omit<
+  UseQueryOptions<GetOnboardingStateResponse, CreatorWalletsApiError>,
+  'queryKey' | 'queryFn'
+>;
+
+type WalletBalanceQueryOptions = Omit<
+  UseQueryOptions<GetWalletBalanceResponse, CreatorWalletsApiError>,
+  'queryKey' | 'queryFn'
+>;
+
+type BeneficiariesQueryOptions = Omit<
+  UseQueryOptions<ListBeneficiariesResponse, CreatorWalletsApiError>,
+  'queryKey' | 'queryFn'
+>;
+
+/**
+ * Single source of truth for both the onboarding state oneof and the
+ * eligibility verdict. The response carries `onboardingState` (the proto
+ * state oneof) and `eligibility` (canStartKyc, ageGroup,
+ * emailVerificationStatus) together, so every consumer reads from this one
+ * query to share a cache entry and a single round-trip per refetch.
+ */
+export function useOnboardingState(target?: WalletTarget, options?: OnboardingStateQueryOptions) {
+  const client = useCreatorWalletsClient();
+  const groupId = target?.groupId;
+
+  return useQuery<GetOnboardingStateResponse, CreatorWalletsApiError>({
+    queryKey: creatorWalletsKeys.onboardingState(groupId),
+    queryFn: ({ signal }) => client.getOnboardingState(groupId, { signal }),
+    ...options,
+  });
+}
+
+export function useWalletBalance(target?: WalletTarget, options?: WalletBalanceQueryOptions) {
+  const client = useCreatorWalletsClient();
+  const groupId = target?.groupId;
+
+  return useQuery<GetWalletBalanceResponse, CreatorWalletsApiError>({
+    queryKey: creatorWalletsKeys.walletBalance(groupId),
+    queryFn: ({ signal }) => client.getWalletBalance(groupId, { signal }),
+    ...options,
+  });
+}
+
+export function useBeneficiaries(target?: WalletTarget, options?: BeneficiariesQueryOptions) {
+  const client = useCreatorWalletsClient();
+  const groupId = target?.groupId;
+
+  return useQuery<ListBeneficiariesResponse, CreatorWalletsApiError>({
+    queryKey: creatorWalletsKeys.beneficiaries(groupId),
+    queryFn: ({ signal }) => client.listBeneficiaries(groupId, { signal }),
+    ...options,
+  });
+}
+
+// =============================================================================
+// Mutation Hooks
+// =============================================================================
+
+type KycEmbeddingMutationOptions = Omit<
+  UseMutationOptions<
+    InitializeKycEmbeddingResponse,
+    CreatorWalletsApiError,
+    InitializeKycEmbeddingRequest
+  >,
+  'mutationFn'
+>;
+
+type KycRfiEmbeddingMutationOptions = Omit<
+  UseMutationOptions<
+    InitializeKycRfiEmbeddingResponse,
+    CreatorWalletsApiError,
+    InitializeKycRfiEmbeddingRequest
+  >,
+  'mutationFn'
+>;
+
+type BeneficiaryEmbeddingMutationOptions = Omit<
+  UseMutationOptions<
+    InitializeBeneficiaryEmbeddingResponse,
+    CreatorWalletsApiError,
+    InitializeBeneficiaryEmbeddingRequest
+  >,
+  'mutationFn'
+>;
+
+type SaveBeneficiaryMutationOptions = Omit<
+  UseMutationOptions<WalletBeneficiary, CreatorWalletsApiError, SaveBeneficiaryRequest>,
+  'mutationFn'
+>;
+
+type InitiateWithdrawalMutationOptions = Omit<
+  UseMutationOptions<InitiateWithdrawalResponse, CreatorWalletsApiError, InitiateWithdrawalRequest>,
+  'mutationFn'
+>;
+
+type ArchiveBeneficiaryMutationOptions = Omit<
+  UseMutationOptions<object, CreatorWalletsApiError, string>,
+  'mutationFn'
+>;
+
+export function useInitializeKycEmbedding(
+  target?: WalletTarget,
+  options?: KycEmbeddingMutationOptions,
+) {
+  const client = useCreatorWalletsClient();
+  const groupId = target?.groupId;
+
+  return useMutation<
+    InitializeKycEmbeddingResponse,
+    CreatorWalletsApiError,
+    InitializeKycEmbeddingRequest
+  >({
+    mutationFn: (request) => client.initializeKycEmbedding(request, groupId),
+    ...options,
+  });
+}
+
+export function useInitializeKycRfiEmbedding(
+  target?: WalletTarget,
+  options?: KycRfiEmbeddingMutationOptions,
+) {
+  const client = useCreatorWalletsClient();
+  const groupId = target?.groupId;
+
+  return useMutation<
+    InitializeKycRfiEmbeddingResponse,
+    CreatorWalletsApiError,
+    InitializeKycRfiEmbeddingRequest
+  >({
+    mutationFn: (request) => client.initializeKycRfiEmbedding(request, groupId),
+    ...options,
+  });
+}
+
+export function useInitializeBeneficiaryEmbedding(
+  target?: WalletTarget,
+  options?: BeneficiaryEmbeddingMutationOptions,
+) {
+  const client = useCreatorWalletsClient();
+  const groupId = target?.groupId;
+
+  return useMutation<
+    InitializeBeneficiaryEmbeddingResponse,
+    CreatorWalletsApiError,
+    InitializeBeneficiaryEmbeddingRequest
+  >({
+    mutationFn: (request) => client.initializeBeneficiaryEmbedding(request, groupId),
+    ...options,
+  });
+}
+
+/**
+ * Called once the embedded form yields a provider-minted `beneficiaryId`,
+ * which the request is keyed on.
+ */
+export function useSaveBeneficiary(
+  target?: WalletTarget,
+  options?: SaveBeneficiaryMutationOptions,
+) {
+  const client = useCreatorWalletsClient();
+  const queryClient = useQueryClient();
+  const groupId = target?.groupId;
+
+  return useMutation<WalletBeneficiary, CreatorWalletsApiError, SaveBeneficiaryRequest>({
+    ...options,
+    mutationFn: (request) => client.saveBeneficiary(request, groupId),
+    onSuccess: withInvalidation(
+      () => queryClient.invalidateQueries({ queryKey: creatorWalletsKeys.beneficiaries(groupId) }),
+      options?.onSuccess,
+    ),
+  });
+}
+
+export function useArchiveBeneficiary(
+  target?: WalletTarget,
+  options?: ArchiveBeneficiaryMutationOptions,
+) {
+  const client = useCreatorWalletsClient();
+  const queryClient = useQueryClient();
+  const groupId = target?.groupId;
+
+  return useMutation<object, CreatorWalletsApiError, string>({
+    ...options,
+    mutationFn: (beneficiaryId) => client.archiveBeneficiary(beneficiaryId, groupId),
+    onSuccess: withInvalidation(
+      () => queryClient.invalidateQueries({ queryKey: creatorWalletsKeys.beneficiaries(groupId) }),
+      options?.onSuccess,
+    ),
+  });
+}
+
+export function useInitiateWithdrawal(
+  target?: WalletTarget,
+  options?: InitiateWithdrawalMutationOptions,
+) {
+  const client = useCreatorWalletsClient();
+  const queryClient = useQueryClient();
+  const groupId = target?.groupId;
+
+  return useMutation<InitiateWithdrawalResponse, CreatorWalletsApiError, InitiateWithdrawalRequest>(
+    {
+      ...options,
+      mutationFn: (request) => client.initiateWithdrawal(request, groupId),
+      onSuccess: withInvalidation(
+        () =>
+          queryClient.invalidateQueries({ queryKey: creatorWalletsKeys.walletBalance(groupId) }),
+        options?.onSuccess,
+      ),
+    },
+  );
+}
