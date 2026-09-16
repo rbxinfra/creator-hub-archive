@@ -342,7 +342,7 @@ export default class UnifiedLogger {
       tags,
     });
 
-    this.events.emit('webvitals', event);
+    this.events.emit('apivitals', event);
     this.logEventToLogger(event);
   }
 
