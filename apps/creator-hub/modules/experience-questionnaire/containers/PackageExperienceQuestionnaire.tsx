@@ -1,11 +1,14 @@
 import type { FunctionComponent } from 'react';
-import React from 'react';
+import React, { useCallback } from 'react';
 import {
   QuestionnaireContainer,
   QuestionnaireContainerV2,
   QuestionnaireHostProvider,
+  type QuestionnaireNotification,
+  type QuestionnaireNotificationHandler,
 } from '@rbx/creator-publishing/Questionnaire';
 import { useFlag } from '@rbx/flags';
+import { Alert, AlertTitle, useSnackbar } from '@rbx/ui';
 import { questionnaireSectionStepperEnabled } from '@generated/flags/contentSuitability';
 import { IXPLayers } from '@modules/clients/ixpExperiments';
 import { SCROLL_CONTAINER_ID } from '@modules/creator-hub-layout/CreatorHubLayoutInner';
@@ -21,13 +24,18 @@ interface PackageExperienceQuestionnaireProps {
   universeId: number;
 }
 
+interface PackageQuestionnaireProps extends PackageExperienceQuestionnaireProps {
+  onNotify: QuestionnaireNotificationHandler;
+}
+
 /**
  * V2 branch. Mounts the hooks the v2 loading gate needs — the `CreatorHubNavigationUser` IXP layer
  * and host settings — and exposes their combined readiness as `isHostReady`. Kept in this child (not
  * the parent) so enabling the package for a v1 user does not enroll them in this v2-only IXP layer.
  */
-const PackageQuestionnaireV2: FunctionComponent<PackageExperienceQuestionnaireProps> = ({
+const PackageQuestionnaireV2: FunctionComponent<PackageQuestionnaireProps> = ({
   universeId,
+  onNotify,
 }) => {
   const { isFetched: isIXPFetched } = useIXPParameters(IXPLayers.CreatorHubNavigationUser, {
     restoreInitialValueFromCache: true,
@@ -38,6 +46,7 @@ const PackageQuestionnaireV2: FunctionComponent<PackageExperienceQuestionnairePr
     <QuestionnaireHostProvider
       scrollContainerId={SCROLL_CONTAINER_ID}
       isHostReady={isIXPFetched && isSettingsFetched}
+      onNotify={onNotify}
       questionnaireVersion={{ shouldUseV2: true, isFetched: true }}>
       <QuestionnaireContainerV2 universeId={universeId} />
     </QuestionnaireHostProvider>
@@ -50,8 +59,9 @@ const PackageQuestionnaireV2: FunctionComponent<PackageExperienceQuestionnairePr
  * `CreatorHubNavigationUser` layer or host settings, so v1 users keep their prior experiment
  * exposure.
  */
-const PackageQuestionnaireV1: FunctionComponent<PackageExperienceQuestionnaireProps> = ({
+const PackageQuestionnaireV1: FunctionComponent<PackageQuestionnaireProps> = ({
   universeId,
+  onNotify,
 }) => {
   const { ready: isStepperReady, value: isStepperEnabled } = useFlag(
     questionnaireSectionStepperEnabled,
@@ -60,6 +70,7 @@ const PackageQuestionnaireV1: FunctionComponent<PackageExperienceQuestionnairePr
   return (
     <QuestionnaireHostProvider
       scrollContainerId={SCROLL_CONTAINER_ID}
+      onNotify={onNotify}
       questionnaireVersion={{ shouldUseV2: false, isFetched: true }}
       sectionStepper={{
         isExperimentReady: isStepperReady,
@@ -85,11 +96,31 @@ const PackageExperienceQuestionnaire: FunctionComponent<PackageExperienceQuestio
   universeId,
 }) => {
   const { shouldUseV2 } = useQuestionnaireV2Gate();
+  const { enqueue, close: closeSnackbar } = useSnackbar();
+  const onNotify = useCallback(
+    ({ severity, title, message }: QuestionnaireNotification) => {
+      enqueue({
+        anchorOrigin: {
+          vertical: 'top',
+          horizontal: 'center',
+        },
+        children: (
+          <Alert severity={severity}>
+            <AlertTitle>{title}</AlertTitle>
+            {message}
+          </Alert>
+        ),
+        autoHide: true,
+        onClose: closeSnackbar,
+      });
+    },
+    [closeSnackbar, enqueue],
+  );
 
   return shouldUseV2 ? (
-    <PackageQuestionnaireV2 universeId={universeId} />
+    <PackageQuestionnaireV2 universeId={universeId} onNotify={onNotify} />
   ) : (
-    <PackageQuestionnaireV1 universeId={universeId} />
+    <PackageQuestionnaireV1 universeId={universeId} onNotify={onNotify} />
   );
 };
 

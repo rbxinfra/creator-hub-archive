@@ -4,8 +4,9 @@ import React, { createContext, useContext, useMemo } from 'react';
 /**
  * The single seam for everything the questionnaire needs from its host application that cannot live
  * in a shared package: feature-flag / experiment decisions (`@rbx/flags`, IXP), host environment
- * readiness, and layout constants. Creator-hub supplies real values from its flag/IXP/settings
- * providers; Studio (no flags, no IXP) relies on the Studio-safe defaults below.
+ * readiness, layout constants, and notification presentation. Creator-hub supplies real values
+ * from its flag/IXP/settings/UI providers; Studio (no flags, no IXP) relies on the Studio-safe
+ * defaults below.
  *
  * Keeping this out of the package is a hard Studio constraint — the shared module must not import
  * `@rbx/flags`, `@modules/*` IXP, or app layout internals.
@@ -21,6 +22,16 @@ export type QuestionnaireSectionStepperGate = {
 export type QuestionnaireSectionStepperGateComponent = FunctionComponent<{
   children: (gate: QuestionnaireSectionStepperGate) => ReactNode;
 }>;
+
+export type QuestionnaireNotificationSeverity = 'error' | 'success';
+
+export interface QuestionnaireNotification {
+  severity: QuestionnaireNotificationSeverity;
+  title: string;
+  message: string;
+}
+
+export type QuestionnaireNotificationHandler = (notification: QuestionnaireNotification) => void;
 
 export interface QuestionnaireHostContextValue {
   /** DOM id of the host scroll container, used for scroll-to-top. */
@@ -42,6 +53,8 @@ export interface QuestionnaireHostContextValue {
     Enrollment: QuestionnaireSectionStepperGateComponent;
     Cache: QuestionnaireSectionStepperGateComponent;
   };
+  /** Displays translated questionnaire feedback using the host application's notification UI. */
+  onNotify?: QuestionnaireNotificationHandler;
 }
 
 const DISABLED_SECTION_STEPPER_GATE: QuestionnaireSectionStepperGate = {
@@ -52,6 +65,8 @@ const DISABLED_SECTION_STEPPER_GATE: QuestionnaireSectionStepperGate = {
 const DisabledSectionStepperGateComponent: QuestionnaireSectionStepperGateComponent = ({
   children,
 }) => <>{children(DISABLED_SECTION_STEPPER_GATE)}</>;
+
+const ignoreNotification: QuestionnaireNotificationHandler = () => undefined;
 
 // Studio-safe defaults: no experiments, v2 flow, environment always ready.
 const DEFAULT_HOST_VALUE: QuestionnaireHostContextValue = {
@@ -67,6 +82,7 @@ const DEFAULT_HOST_VALUE: QuestionnaireHostContextValue = {
     Enrollment: DisabledSectionStepperGateComponent,
     Cache: DisabledSectionStepperGateComponent,
   },
+  onNotify: ignoreNotification,
 };
 
 const QuestionnaireHostContext = createContext<QuestionnaireHostContextValue>(DEFAULT_HOST_VALUE);

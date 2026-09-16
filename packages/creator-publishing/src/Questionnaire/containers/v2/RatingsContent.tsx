@@ -25,7 +25,7 @@ import useCommonTableStyles from '../../utils/commonTableStyles';
 
 export type BadgeStatus = 'NotStarted' | 'Assigned' | 'Pending' | 'Rejected';
 
-interface RatingsContentProps {
+export interface RatingsContentProps {
   ratingsStatus: BadgeStatus;
   nonCompliantRegionStatus: BadgeStatus;
   detailedGuidelines?: GetDetailedGuidelinesResponseV2;
