@@ -860,7 +860,7 @@ const ConfigureExperienceForm: FunctionComponent<
       } else {
         // eslint-disable-next-line no-lonely-if -- i want to keep the code structure similar to the previous code for readability
         if (dirtyFields.isReleaseStatusEnabled) {
-          errorFields.push(translate('Label.EnableBetaMode'));
+          errorFields.push(translate('Label.Unlisted'));
         }
       }
       if (updateHostingPolicyUpdated === true) {
@@ -1619,11 +1619,11 @@ const ConfigureExperienceForm: FunctionComponent<
         {isBetaToggleVisible && (
           <Grid container item XSmall={12}>
             <Grid item XSmall={12}>
-              <FormLabel>{translate('Label.EnableBetaMode')}</FormLabel>
+              <FormLabel>{translate('Label.Unlisted')}</FormLabel>
             </Grid>
             <Grid item XSmall={12}>
               <Typography variant='smallLabel1' color='secondary'>
-                {translate('Message.BetaModeNarrowDescription')}
+                {translate('Description.Unlisted')}
               </Typography>
             </Grid>
 
@@ -1635,7 +1635,7 @@ const ConfigureExperienceForm: FunctionComponent<
                   <FormControlLabel
                     control={
                       <Switch
-                        aria-label={translate('Label.EnableBetaMode')}
+                        aria-label={translate('Label.Unlisted')}
                         onChange={(e) => field.onChange(e.target.checked)}
                         checked={field.value}
                         size='medium'
@@ -1644,7 +1644,7 @@ const ConfigureExperienceForm: FunctionComponent<
                         }
                       />
                     }
-                    label={translate('Label.EnableBetaMode')}
+                    label={translate('Label.Unlisted')}
                   />
                 )}
               />
@@ -1676,7 +1676,7 @@ const ConfigureExperienceForm: FunctionComponent<
                     {translate('Label.CreateCampaign')}
                   </Button>
                 }>
-                <AlertTitle>{translate('Heading.AdsAlertTitle')}</AlertTitle>
+                <AlertTitle>{translate('Heading.UnlistedAdsAlertTitle')}</AlertTitle>
                 {translate('Message.BetaAdsReminder')}
               </Alert>
             </Grid>
@@ -1686,7 +1686,7 @@ const ConfigureExperienceForm: FunctionComponent<
           !watch('isReleaseStatusEnabled') && (
             <Grid item XSmall={12}>
               <Alert severity='info' variant='standard'>
-                {translate('Message.Cooldown')}
+                {translate('Message.CooldownUnlisted')}
               </Alert>
             </Grid>
           )}
