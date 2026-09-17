@@ -7,7 +7,7 @@ import ManagedProductsActionBar from './ManagedProductsActionBar';
 
 const DEFAULT_ROW_COUNT = 10;
 
-function SkeletonRow() {
+function SkeletonRow({ showTransactionVolume }: { showTransactionVolume: boolean }) {
   return (
     <TableRow>
       <TableCell padding='checkbox' align='center' className='padding-xlarge'>
@@ -46,6 +46,12 @@ function SkeletonRow() {
         </div>
       </TableCell>
 
+      {showTransactionVolume && (
+        <TableCell>
+          <Skeleton variant='Text' width={64} height={16} />
+        </TableCell>
+      )}
+
       {/* Last Updated */}
       <TableCell>
         <Skeleton variant='Text' width={80} height={16} />
@@ -54,7 +60,13 @@ function SkeletonRow() {
   );
 }
 
-function ManagedProductsTableSkeleton({ rowCount = DEFAULT_ROW_COUNT }: { rowCount?: number }) {
+function ManagedProductsTableSkeleton({
+  rowCount = DEFAULT_ROW_COUNT,
+  showTransactionVolume = false,
+}: {
+  rowCount?: number;
+  showTransactionVolume?: boolean;
+}) {
   const { translate } = useTranslation();
 
   return (
@@ -101,6 +113,12 @@ function ManagedProductsTableSkeleton({ rowCount = DEFAULT_ROW_COUNT }: { rowCou
               </span>
             </TableCell>
 
+            {showTransactionVolume && (
+              <TableCell sx={{ minWidth: '160px' }}>
+                <Skeleton variant='Text' width={140} height={16} />
+              </TableCell>
+            )}
+
             <TableCell sx={{ minWidth: '145px' }}>
               <span className='text-label-medium'>
                 {translate('Label.LastUpdated' /* TranslationNamespace.ManagedPricing */)}
@@ -111,7 +129,7 @@ function ManagedProductsTableSkeleton({ rowCount = DEFAULT_ROW_COUNT }: { rowCou
 
         <TableBody>
           {Array.from({ length: rowCount }, (_, i) => (
-            <SkeletonRow key={i} />
+            <SkeletonRow key={i} showTransactionVolume={showTransactionVolume} />
           ))}
         </TableBody>
       </TableBase>

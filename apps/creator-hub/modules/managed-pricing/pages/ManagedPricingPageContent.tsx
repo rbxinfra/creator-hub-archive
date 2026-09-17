@@ -95,6 +95,11 @@ function ManagedPricingPageContent({ universeId }: { universeId: number }) {
 
   const hasRegionalPricingSource = managedPricingStatus?.sources?.includes('RegionalPricing');
 
+  // Only show product transaction volumes when the eligibility pipeline has volume data for this universe.
+  const showTransactionVolume =
+    isExperimentEligibilityEnabled === true &&
+    managedPricingSummary?.experimentEligibility.universeTransactionVolumeLast30Days != null;
+
   const tabs: TabConfig<ManagedPricingTab>[] = [
     {
       key: 'overview' satisfies ManagedPricingTab,
@@ -120,6 +125,7 @@ function ManagedPricingPageContent({ universeId }: { universeId: number }) {
         <ManageItemsTabContainer
           universeId={universeId}
           giftingTradingStatus={giftingTradingStatus}
+          showTransactionVolume={showTransactionVolume}
         />
       ),
     },

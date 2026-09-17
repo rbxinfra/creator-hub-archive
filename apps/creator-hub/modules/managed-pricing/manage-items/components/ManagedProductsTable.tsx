@@ -27,6 +27,8 @@ import { useTokenizedSearch } from '@modules/monetization-shared/useTokenizedSea
 import { withDisableManagedPricingWarningDialog } from '../../dialogs/DisableManagedPricingWarningDialog';
 import { openGiftingTradingAcknowledgementDialogV2 } from '../../dialogs/GiftingTradingAcknowledgementDialogV2';
 import { requiresGiftingTradingAcknowledgement } from '../../gifting-trading/utils';
+import { getProductTransactionVolumeIdentity } from '../../queries/loadProductTransactionVolumes';
+import { useBatchGetProductTransactionVolumes } from '../../queries/useBatchGetProductTransactionVolumes';
 import { ITEM_IN_PRICE_TEST_REASON, type ManagedProduct } from '../../types';
 import { useBatchUpdateManagedProductsStatus } from '../hooks/useBatchUpdateManagedProductsStatus';
 import { useManagedProducts } from '../hooks/useManagedProducts';
@@ -44,6 +46,7 @@ const SEARCH_FIELDS = ['name', 'id'] as const satisfies readonly (keyof ManagedP
 type Props = {
   universeId: number;
   giftingTradingStatus?: GiftingTradingStatus;
+  showTransactionVolume?: boolean;
   initialRowsPerPage?: number;
   rowsPerPageOptions?: number[];
   selectionLimit?: number;
@@ -65,6 +68,7 @@ function ManagedProductsTableControls(
 function ManagedProductsTable({
   universeId,
   giftingTradingStatus,
+  showTransactionVolume = false,
   initialRowsPerPage = INITIAL_ROWS_PER_PAGE,
   rowsPerPageOptions = ROWS_PER_PAGE_OPTIONS,
   selectionLimit = MAX_SELECTABLE_LIMIT,
@@ -117,6 +121,12 @@ function ManagedProductsTable({
     fetchNextPage: fetchNextDevProductsPage,
     fetchLimit: perFetchPageSize,
   });
+
+  const { data: transactionVolumes, isLoading: isTransactionVolumeLoading } =
+    useBatchGetProductTransactionVolumes(
+      { universeId, products: currentPage },
+      { enabled: showTransactionVolume },
+    );
 
   const { mutateAsync: updateManagedProductsStatus, isPending } =
     useBatchUpdateManagedProductsStatus(
@@ -217,14 +227,27 @@ function ManagedProductsTable({
       return <TableFilterEmptyState />;
     }
 
-    return currentPage.map((product) => (
-      <ManagedProductsTableRow
-        key={getManagedProductId(product)}
-        product={product}
-        universeId={universeId}
-      />
-    ));
-  }, [currentPage, showNoMatchingItemsEmptyState, universeId]);
+    return currentPage.map((product) => {
+      const volume = transactionVolumes?.[getProductTransactionVolumeIdentity(product)];
+      return (
+        <ManagedProductsTableRow
+          key={getManagedProductId(product)}
+          product={product}
+          universeId={universeId}
+          showTransactionVolume={showTransactionVolume}
+          transactionVolume={volume?.transactionVolumeLast30Days}
+          isTransactionVolumeLoading={isTransactionVolumeLoading && volume === undefined}
+        />
+      );
+    });
+  }, [
+    currentPage,
+    isTransactionVolumeLoading,
+    showTransactionVolume,
+    showNoMatchingItemsEmptyState,
+    transactionVolumes,
+    universeId,
+  ]);
 
   return (
     <TableSelectionProvider store={selectionStore}>
@@ -246,7 +269,8 @@ function ManagedProductsTable({
           sortColumn={sortColumn}
           sortOrder={sortOrder}
           disableSort={!isAllProductsLoaded}
-          onSort={onSort}>
+          onSort={onSort}
+          showTransactionVolume={showTransactionVolume}>
           {rows}
         </ManagedProductsTableBase>
 

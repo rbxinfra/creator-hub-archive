@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import NextLink from 'next/link';
-import { Badge, Icon } from '@rbx/foundation-ui';
+import { Badge, Icon, Skeleton } from '@rbx/foundation-ui';
 import type { Locale } from '@rbx/intl';
 import { useLocalization, useTranslation } from '@rbx/intl';
 import { ReturnPolicy, Thumbnail2d, ThumbnailTypes } from '@rbx/thumbnails';
@@ -14,12 +14,18 @@ type PropsWithRevenue = {
   universeId: number;
   product: ManagedProductWithRevenue;
   showRevenue: true;
+  showTransactionVolume?: never;
+  transactionVolume?: never;
+  isTransactionVolumeLoading?: never;
 };
 
 type PropsWithoutRevenue = {
   universeId: number;
   product: ManagedProduct;
   showRevenue?: false;
+  showTransactionVolume?: boolean;
+  transactionVolume?: number;
+  isTransactionVolumeLoading?: boolean;
 };
 
 type Props = PropsWithRevenue | PropsWithoutRevenue;
@@ -43,7 +49,14 @@ function getProductConfigureLink(universeId: number, product: ManagedProduct) {
   return getConfigurePassSalesLink(universeId, product.id);
 }
 
-function ManagedProductsTableRow({ product, universeId, showRevenue }: Props) {
+function ManagedProductsTableRow({
+  product,
+  universeId,
+  showRevenue,
+  showTransactionVolume,
+  transactionVolume,
+  isTransactionVolumeLoading,
+}: Props) {
   const { translate } = useTranslation();
   const { locale } = useLocalization();
 
@@ -103,6 +116,18 @@ function ManagedProductsTableRow({ product, universeId, showRevenue }: Props) {
           {product.defaultPriceInRobux}
         </span>
       </TableCell>
+
+      {!showRevenue && showTransactionVolume && (
+        <TableCell>
+          {isTransactionVolumeLoading ? (
+            <Skeleton variant='Text' width={64} height={16} />
+          ) : transactionVolume === undefined ? (
+            '--'
+          ) : (
+            numberFormatter.format(transactionVolume)
+          )}
+        </TableCell>
+      )}
 
       {showRevenue && (
         <TableCell>

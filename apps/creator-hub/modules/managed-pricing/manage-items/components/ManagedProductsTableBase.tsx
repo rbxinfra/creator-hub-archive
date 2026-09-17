@@ -12,6 +12,7 @@ type TableBaseContainerProps = {
   borderless?: boolean;
   /** Whether to show the last 30 day revenue column */
   showRevenue?: boolean;
+  showTransactionVolume?: boolean;
 };
 
 // When sort is permanently disabled, we don't need to pass in any sort props
@@ -40,6 +41,7 @@ function ManagedProductsTableBase({
   children,
   borderless,
   showRevenue,
+  showTransactionVolume,
 }: TableBaseProps) {
   const { translate } = useTranslation();
 
@@ -87,6 +89,16 @@ function ManagedProductsTableBase({
             activeColumn={sortColumn}
             sortOrder={sortOrder}
           />
+
+          {!showRevenue && showTransactionVolume && (
+            <TableCell sx={{ minWidth: '160px' }}>
+              <span className='text-label-medium'>
+                {translate(
+                  'Label.TransactionVolumeLast30Days' /* TranslationNamespace.ManagedPricing */,
+                )}
+              </span>
+            </TableCell>
+          )}
 
           {showRevenue && (
             // We will not support sorting in this column

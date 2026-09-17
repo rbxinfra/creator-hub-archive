@@ -12,12 +12,14 @@ import { useLoadInitialManagedProducts } from '../hooks/useLoadInitialManagedPro
 type Props = {
   universeId: number;
   giftingTradingStatus?: GiftingTradingStatus;
+  showTransactionVolume?: boolean;
   perFetchPageSize?: number;
 };
 
 function ManageItemsTabContainer({
   universeId,
   giftingTradingStatus,
+  showTransactionVolume = false,
   perFetchPageSize = DEFAULT_PAGE_SIZE,
 }: Props) {
   const router = useRouter();
@@ -29,7 +31,7 @@ function ManageItemsTabContainer({
   });
 
   if (isLoading) {
-    return <ManagedProductsTableSkeleton />;
+    return <ManagedProductsTableSkeleton showTransactionVolume={showTransactionVolume} />;
   }
 
   if (isError) {
@@ -58,6 +60,7 @@ function ManageItemsTabContainer({
     <ManagedProductsTable
       universeId={universeId}
       giftingTradingStatus={giftingTradingStatus}
+      showTransactionVolume={showTransactionVolume}
       perFetchPageSize={perFetchPageSize}
     />
   );
