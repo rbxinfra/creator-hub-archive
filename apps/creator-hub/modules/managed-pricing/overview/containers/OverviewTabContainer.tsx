@@ -18,6 +18,7 @@ import MultiFeedbackBanner, {
 import AnalyticsCharts from '../components/AnalyticsCharts';
 import OverviewSummaryContainer from '../components/OverviewSummaryContainer';
 import TopProductsTable from '../components/TopProductsTable';
+import { useManagedPricingAlerts } from '../hooks/useManagedPricingAlerts';
 import { useProductCountSummary } from '../hooks/useProductCountSummary';
 import { useTransactionVolumeSummary } from '../hooks/useTransactionVolumeSummary';
 import { getExperimentEligibilityWarning } from '../utils/experiment-eligibility';
@@ -76,6 +77,8 @@ function OverviewTabContainer({
 }: Props) {
   const { translate } = useTranslationWithNamespace(TranslationNamespace.ManagedPricing);
   const { locale } = useLocalization();
+  const { dismiss: dismissAlert, isDismissed: isAlertDismissed } =
+    useManagedPricingAlerts(universeId);
 
   const { hasEligibleProducts, isLoading, isError, isLocalError } =
     useProductCountSummary(universeId);
@@ -95,7 +98,7 @@ function OverviewTabContainer({
     const items: MultiFeedbackBannerItem[] = [];
 
     // Warning 1: hard coded prices detected
-    if (isHardCodedPricesDetected) {
+    if (isHardCodedPricesDetected && !isAlertDismissed('DetectedHardCodedPrices')) {
       items.push({
         title: translate('Heading.HardCodedPricesDetected'),
         description: translate('Description.HardCodedPricesDetected'),
@@ -103,6 +106,9 @@ function OverviewTabContainer({
           as: 'a',
           href: getHardCodedPricesUrl(universeId),
           children: translate('Action.ViewReport'),
+        },
+        onDismiss: () => {
+          dismissAlert('DetectedHardCodedPrices');
         },
       });
     }
@@ -130,19 +136,28 @@ function OverviewTabContainer({
 
       // The price test cannot be scheduled: total universe volume meets the schedule threshold,
       // there is no current event, and enabled-product volume is below the schedule threshold.
-      if (experimentEligibilityWarning.type === 'UnderThresholdToSchedule') {
+      if (
+        experimentEligibilityWarning.type === 'UnderThresholdToSchedule' &&
+        !isAlertDismissed(experimentEligibilityWarning.type)
+      ) {
         items.push({
           title: translate('Heading.UnderThresholdToSchedule'),
           description: translate('Description.UnderThresholdToSchedule', {
             minimumTransactionVolume,
           }),
           actionProps,
+          onDismiss: () => {
+            dismissAlert(experimentEligibilityWarning.type);
+          },
         });
       }
 
       // The upcoming price test will be canceled: total universe volume meets the schedule
       // threshold, an upcoming event exists, and enabled-product volume is below the start threshold.
-      if (experimentEligibilityWarning.type === 'UnderThresholdToStart') {
+      if (
+        experimentEligibilityWarning.type === 'UnderThresholdToStart' &&
+        !isAlertDismissed(experimentEligibilityWarning.type)
+      ) {
         const date = experimentEligibilityWarning.cancellationDate.toLocaleDateString(
           locale ?? undefined,
           CANCELLATION_DATE_FORMAT_OPTIONS,
@@ -154,15 +169,20 @@ function OverviewTabContainer({
             minimumTransactionVolume,
           }),
           actionProps,
+          onDismiss: () => {
+            dismissAlert(experimentEligibilityWarning.type);
+          },
         });
       }
     }
 
     return items;
   }, [
+    dismissAlert,
     isExperimentEligibilityEnabled,
     isHardCodedPricesDetected,
     isTransactionVolumeSummaryError,
+    isAlertDismissed,
     locale,
     managedPricingSummary,
     totalEnabledTransactionVolumeLast30Days,
@@ -191,7 +211,7 @@ function OverviewTabContainer({
     <AnalyticsProviders>
       <div className='flex flex-col gap-xxlarge'>
         {!isWarningsLoading && warningBannerItems.length > 0 && (
-          <MultiFeedbackBanner severity='Warning' variant='Emphasis' items={warningBannerItems} />
+          <MultiFeedbackBanner severity='Warning' items={warningBannerItems} />
         )}
 
         <OverviewSummaryContainer universeId={universeId} />

@@ -1,13 +1,6 @@
-import { memo, useCallback, useId, useState } from 'react';
+import { memo, useId } from 'react';
 import NextLink from 'next/link';
-import {
-  Alert,
-  Button,
-  Link,
-  type TAlertSeverity,
-  type TButtonProps,
-  type TFeedbackBannerVariant,
-} from '@rbx/foundation-ui';
+import { Alert, Button, Link, type TAlertSeverity, type TButtonProps } from '@rbx/foundation-ui';
 import { useTranslation, type UseTranslationResult } from '@rbx/intl';
 
 type ItemTitleProps =
@@ -19,8 +12,8 @@ type ItemDescriptionProps =
   | { description?: React.ReactNode; descriptionKey?: never };
 
 type ItemActionProps =
-  | { action?: React.ReactNode; actionProps?: never }
-  | { actionProps?: TButtonProps; action?: never };
+  | { action?: React.ReactNode; actionProps?: never; onDismiss?: () => void }
+  | { actionProps?: TButtonProps; action?: never; onDismiss?: () => void };
 
 export type MultiFeedbackBannerItem = ItemTitleProps & ItemDescriptionProps & ItemActionProps;
 
@@ -31,12 +24,8 @@ export type MultiFeedbackBannerProps = {
   items: MultiFeedbackBannerItem[];
   /** Severity of the banner. @see {@link TAlertSeverity} */
   severity?: TAlertSeverity;
-  /** Legacy FeedbackBanner variant, retained for backwards compatibility and intentionally ignored. */
-  variant?: TFeedbackBannerVariant;
   /** Aria label for the dismiss icon. */
   dismissIconAriaLabel?: string;
-  /** Dismisses a single-item banner or enables local dismissal for grouped items. */
-  onDismiss?: () => void;
 };
 
 function ItemAction(props: TButtonProps) {
@@ -92,7 +81,6 @@ type MultiFeedbackBannerItemAlertProps = {
   item: MultiFeedbackBannerItem;
   severity: TAlertSeverity;
   dismissIconAriaLabel: string;
-  onDismiss?: () => void;
   isGrouped?: boolean;
 };
 
@@ -100,19 +88,18 @@ function MultiFeedbackBannerItemAlert({
   item,
   severity,
   dismissIconAriaLabel,
-  onDismiss,
   isGrouped = false,
 }: MultiFeedbackBannerItemAlertProps) {
   const { translate } = useTranslation();
   const { titleNode, descriptionNode, actionNode } = getBannerItemNodes(item, translate);
 
   const dismissProps =
-    onDismiss === undefined
+    item.onDismiss === undefined
       ? ({ hasCloseAffordance: false } as const)
       : ({
           hasCloseAffordance: true,
           closeLabel: dismissIconAriaLabel,
-          onDismiss,
+          onDismiss: item.onDismiss,
         } as const);
 
   return (
@@ -136,27 +123,17 @@ function MultiFeedbackBannerItemAlert({
   );
 }
 
-type GroupedBannerItemProps = MultiFeedbackBannerItemAlertProps & {
-  onDismissItem?: (item: MultiFeedbackBannerItem) => void;
-};
-
 function GroupedBannerItem({
   item,
   severity,
   dismissIconAriaLabel,
-  onDismissItem,
-}: GroupedBannerItemProps) {
-  const handleDismiss = useCallback(() => {
-    onDismissItem?.(item);
-  }, [item, onDismissItem]);
-
+}: MultiFeedbackBannerItemAlertProps) {
   return (
     <div className='[&:not(:last-child)]:stroke-emphasis [&:not(:last-child)]:[border-bottom-style:solid] [&:not(:last-child)]:[border-bottom-width:var(--stroke-standard)]'>
       <MultiFeedbackBannerItemAlert
         item={item}
         severity={severity}
         dismissIconAriaLabel={dismissIconAriaLabel}
-        onDismiss={onDismissItem === undefined ? undefined : handleDismiss}
         isGrouped
       />
     </div>
@@ -178,18 +155,10 @@ function MultiFeedbackBanner({
   items,
   severity = 'Info',
   dismissIconAriaLabel,
-  onDismiss,
 }: MultiFeedbackBannerProps) {
   const { translate } = useTranslation();
 
   const id = useId();
-  // TODO: Revisit local dismissal when item-level persistence is available.
-  const [dismissedItems, setDismissedItems] = useState<ReadonlySet<MultiFeedbackBannerItem>>(
-    () => new Set(),
-  );
-  const handleDismissItem = useCallback((item: MultiFeedbackBannerItem) => {
-    setDismissedItems((current) => new Set(current).add(item));
-  }, []);
 
   if (items.length === 0) {
     return null;
@@ -203,35 +172,24 @@ function MultiFeedbackBanner({
         item={items[0]}
         severity={severity}
         dismissIconAriaLabel={closeLabel}
-        onDismiss={onDismiss}
       />
     );
   }
 
-  const visibleItems = items
-    .map((item, index) => ({ item, index }))
-    .filter(({ item }) => !dismissedItems.has(item));
-
-  if (visibleItems.length === 0) {
-    return null;
-  }
-
   const bannerTitle =
-    title ??
-    translate('Heading.AlertCountMultiple', { alertCount: visibleItems.length.toString() });
+    title ?? translate('Heading.AlertCountMultiple', { alertCount: items.length.toString() });
 
   return (
     <section
       aria-label={bannerTitle}
       className={`clip radius-medium stroke-standard ${GROUP_STROKE_CLASS_BY_SEVERITY[severity]}`}>
-      {visibleItems.map(({ item, index }) => (
+      {items.map((item, index) => (
         <GroupedBannerItem
           // oxlint-disable-next-line react/no-array-index-key -- using exclusive id, ordering should be stable
           key={`${id}-item-${index}`}
           item={item}
           severity={severity}
           dismissIconAriaLabel={closeLabel}
-          onDismissItem={onDismiss === undefined ? undefined : handleDismissItem}
         />
       ))}
     </section>
