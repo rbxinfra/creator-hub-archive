@@ -436,6 +436,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: creatorAnalyticsFlags.isAnalyticsAssistantStreamSilenceRecoveryEnabled,
+      metadata: {
+        namespace: 'creator-analytics',
+        name: 'isAnalyticsAssistantStreamSilenceRecoveryEnabled',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
       flag: creatorAnalyticsFlags.isAnalyticsAssistantIssueBannerEnabled,
       metadata: {
         namespace: 'creator-analytics',

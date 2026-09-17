@@ -9,10 +9,31 @@ import { logStreamTransportDiagnostic } from './streamTransportDiagnostics';
 
 type StreamController = ReadableStreamDefaultController<UIMessageChunk>;
 
+/**
+ * Transport-only liveness signal. It participates in sequence ordering but is
+ * never forwarded to the AI SDK because it does not represent message content.
+ */
+export interface StreamKeepaliveChunk {
+  type: 'stream-keepalive';
+}
+
+/**
+ * Every payload understood by the SignalR transport. `[DONE]` and keepalives
+ * are handled at the transport boundary; only UIMessageChunk reaches the SDK.
+ */
+export type ParsedStreamPayload = UIMessageChunk | StreamKeepaliveChunk | '[DONE]';
+
+/**
+ * Sequenced payloads that may wait behind an out-of-order gap. `[DONE]` closes
+ * the stream immediately and therefore is never buffered.
+ */
+type BufferedStreamChunk = Exclude<ParsedStreamPayload, '[DONE]'>;
+
 interface ConversationStreamState {
   controller: StreamController;
   expectedSequenceNumber: number;
-  bufferedChunks: Map<number, UIMessageChunk>;
+  bufferedChunks: Map<number, BufferedStreamChunk>;
+  lastChunkAtMs: number;
   finishTimeoutId: ReturnType<typeof setTimeout> | null;
   firstBufferedAtMs: number | null;
   stallTimeoutId: ReturnType<typeof setTimeout> | null;
@@ -87,13 +108,13 @@ export abstract class BaseSignalRTransport<
   };
 
   /**
-   * Parse the envelope payload into a UIMessageChunk or '[DONE]' marker
+   * Parse the envelope payload into an SDK message chunk or transport control payload
    *
    * @param envelope - Validated SignalR envelope
-   * @returns Parsed chunk or done marker
+   * @returns Parsed SDK chunk, keepalive, or done marker
    * @throws Error if payload format is invalid
    */
-  protected abstract parsePayload(envelope: TEnvelope): UIMessageChunk | '[DONE]';
+  protected abstract parsePayload(envelope: TEnvelope): ParsedStreamPayload;
 
   /**
    * Send message to the backend HTTP API (triggers streaming response via SignalR)
@@ -125,6 +146,12 @@ export abstract class BaseSignalRTransport<
   ): Promise<TEnvelope[]> {
     return [];
   }
+
+  /**
+   * Clear subclass state that belongs only to a page-load resume before a
+   * newly submitted turn opens its stream.
+   */
+  protected prepareForNewTurnStream(): void {}
 
   /**
    * Handle incoming SignalR message
@@ -173,7 +200,7 @@ export abstract class BaseSignalRTransport<
       return;
     }
 
-    let chunk: UIMessageChunk | '[DONE]';
+    let chunk: ParsedStreamPayload;
     try {
       chunk = this.parsePayload(envelope);
     } catch (error) {
@@ -182,6 +209,8 @@ export abstract class BaseSignalRTransport<
       this.cleanup();
       return;
     }
+
+    this.activeStream.lastChunkAtMs = Date.now();
 
     if (chunk === '[DONE]') {
       this.finishStream();
@@ -193,7 +222,7 @@ export abstract class BaseSignalRTransport<
     }
 
     if (sequenceNumber === this.activeStream.expectedSequenceNumber) {
-      this.activeStream.controller.enqueue(chunk);
+      this.enqueueStreamChunk(chunk);
       this.activeStream.expectedSequenceNumber += 1;
       this.flushBuffer();
       if (this.activeStream.bufferedChunks.size === 0) {
@@ -270,6 +299,10 @@ export abstract class BaseSignalRTransport<
     return this.activeStream !== null;
   }
 
+  public getLastChunkAtMs(): number | null {
+    return this.activeStream?.lastChunkAtMs ?? null;
+  }
+
   /**
    * In-place recovery for a still-live turn. After a connection failure
    * recovers, live chunks emitted during the outage were never delivered;
@@ -334,6 +367,7 @@ export abstract class BaseSignalRTransport<
       this.finishStream();
     }
 
+    this.prepareForNewTurnStream();
     const stream = this.createActiveReadableStream();
 
     try {
@@ -412,7 +446,7 @@ export abstract class BaseSignalRTransport<
       if (this.activeStream && seqNum === this.activeStream.expectedSequenceNumber) {
         const chunk = this.activeStream.bufferedChunks.get(seqNum);
         if (chunk) {
-          this.activeStream.controller.enqueue(chunk);
+          this.enqueueStreamChunk(chunk);
           this.activeStream.bufferedChunks.delete(seqNum);
           this.activeStream.expectedSequenceNumber += 1;
         }
@@ -443,6 +477,12 @@ export abstract class BaseSignalRTransport<
 
     this.activeStream = null;
     console.log(`[BaseSignalRTransport] Stream finished for ${this.conversationId}`);
+  }
+
+  private enqueueStreamChunk(chunk: BufferedStreamChunk): void {
+    if (chunk.type !== 'stream-keepalive') {
+      this.activeStream?.controller.enqueue(chunk);
+    }
   }
 
   private clearStallTimer(): void {
@@ -525,6 +565,7 @@ export abstract class BaseSignalRTransport<
           controller,
           expectedSequenceNumber: 0,
           bufferedChunks: new Map(),
+          lastChunkAtMs: Date.now(),
           finishTimeoutId: null,
           firstBufferedAtMs: null,
           stallTimeoutId: null,

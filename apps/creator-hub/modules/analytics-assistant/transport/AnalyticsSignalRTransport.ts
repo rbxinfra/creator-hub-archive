@@ -6,7 +6,11 @@ import {
 } from '@modules/react-query/analyticsAssistant/analyticsAssistantRequests';
 import { isAskQuestionAnswerPart } from '../adapters/streamingProtocol/adaptAskQuestionPart';
 import { AnalyticsChatDataPartType, type AnalyticsChatMessage } from '../types/AnalyticsChatTypes';
-import type { BaseSignalRTransportConfig } from './BaseSignalRTransport';
+import type {
+  BaseSignalRTransportConfig,
+  ParsedStreamPayload,
+  StreamKeepaliveChunk,
+} from './BaseSignalRTransport';
 import { BaseSignalRTransport } from './BaseSignalRTransport';
 import { logStreamTransportDiagnostic } from './streamTransportDiagnostics';
 import type { SignalRMessageEnvelope } from './types';
@@ -14,6 +18,12 @@ import type { SignalRMessageEnvelope } from './types';
 // Prefix of sandbox parent thinking-step ids (`tool-{toolName}_{agenticRound}`).
 // https://sourcegraph.rbx.com/github.rbx.com/Roblox/creator-analytics-assistant/-/blob/services/analytics-assistant-workflows/src/common/models/streaming_data.py?L144
 const SANDBOX_PARENT_STEP_ID_PREFIX = 'tool-ExecuteCodeInSandbox_';
+
+const isStreamKeepaliveChunk = (value: unknown): value is StreamKeepaliveChunk =>
+  typeof value === 'object' &&
+  value !== null &&
+  'type' in value &&
+  value.type === 'stream-keepalive';
 
 export interface AnalyticsSignalRTransportConfig extends BaseSignalRTransportConfig {
   universeId: number;
@@ -34,6 +44,10 @@ class AnalyticsSignalRTransport extends BaseSignalRTransport<
 
   public setInProgressMessageId(messageId: string): void {
     this.inProgressMessageId = messageId;
+  }
+
+  public getActiveMessageId(): string | null {
+    return this.liveMessageId ?? this.inProgressMessageId;
   }
 
   protected override async loadBacklogChunks({
@@ -64,6 +78,10 @@ class AnalyticsSignalRTransport extends BaseSignalRTransport<
       sandboxParentStepPresent,
     });
     return chunks;
+  }
+
+  protected override prepareForNewTurnStream(): void {
+    this.inProgressMessageId = null;
   }
 
   /**
@@ -110,14 +128,16 @@ class AnalyticsSignalRTransport extends BaseSignalRTransport<
   }
 
   /**
-   * Parse the string payload into a UIMessageChunk or '[DONE]' marker
+   * Parse the string payload into an SDK message chunk or transport control payload
    *
-   * Expected format: "data: <json>" where <json> is either a UIMessageChunk or "[DONE]"
+   * Expected format: "data: <json>" where the payload is an SDK chunk, a
+   * stream keepalive, or "[DONE]".
    * Examples:
    * - "data: {\"type\": \"text-delta\", \"delta\": \"Hello\", \"id\": \"123\"}"
+   * - "data: {\"type\": \"stream-keepalive\"}"
    * - "data: [DONE]"
    */
-  protected parsePayload(envelope: SignalRMessageEnvelope): UIMessageChunk | '[DONE]' {
+  protected parsePayload(envelope: SignalRMessageEnvelope): ParsedStreamPayload {
     const payloadStr = envelope.payload;
     if (typeof payloadStr !== 'string') {
       throw new TypeError('Invalid SignalR envelope payload');
@@ -135,6 +155,9 @@ class AnalyticsSignalRTransport extends BaseSignalRTransport<
 
     try {
       const parsed: unknown = JSON.parse(dataStr);
+      if (isStreamKeepaliveChunk(parsed)) {
+        return parsed;
+      }
       // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the SSE data payload is a serialized UIMessageChunk produced by the backend stream; the shape is validated by the AI SDK consumer downstream.
       return parsed as UIMessageChunk;
     } catch (error) {

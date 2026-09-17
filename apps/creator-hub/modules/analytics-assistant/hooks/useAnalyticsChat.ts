@@ -3,6 +3,7 @@ import { useChat } from '@ai-sdk/react';
 import { LogLevel } from '@microsoft/signalr';
 import type { AbstractChat } from 'ai';
 import { useNavigationConfigs } from '@rbx/creator-hub-navigation';
+import { useFlag } from '@rbx/flags';
 import {
   getRealTimeNotificationsBasePath,
   useSignalR,
@@ -10,6 +11,7 @@ import {
   type SignalRConnectionState,
   type SignalRConnectionStateMeta,
 } from '@rbx/signalr-userhub-client';
+import { isAnalyticsAssistantStreamSilenceRecoveryEnabled as isAnalyticsAssistantStreamSilenceRecoveryEnabledFlag } from '@generated/flags/creatorAnalytics';
 import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLoggerProvider';
 import {
   cancelMessage,
@@ -20,7 +22,11 @@ import {
   MessageStatus,
 } from '@modules/react-query/analyticsAssistant';
 import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
-import { ANALYTICS_ASSISTANT_NAMESPACE } from '../constants/signalr';
+import {
+  ANALYTICS_ASSISTANT_NAMESPACE,
+  STREAM_SILENCE_CHECK_INTERVAL_MS,
+  STREAM_SILENCE_TIMEOUT_MS,
+} from '../constants/signalr';
 import AnalyticsSignalRTransport from '../transport/AnalyticsSignalRTransport';
 import {
   AnalyticsChatDataPartType,
@@ -252,6 +258,9 @@ export function useAnalyticsChat({
   canSendMessage = true,
 }: UseAnalyticsChatOptions) {
   const { settings, isFetched } = useSettings();
+  const { value: isStreamSilenceRecoveryEnabled } = useFlag(
+    isAnalyticsAssistantStreamSilenceRecoveryEnabledFlag,
+  );
   const { environment } = useNavigationConfigs();
   const basePath = getRealTimeNotificationsBasePath(environment);
   const { unifiedLogger } = useUnifiedLoggerProvider();
@@ -287,6 +296,7 @@ export function useAnalyticsChat({
   const prevConnectionStateRef = useRef<SignalRConnectionState>('connected');
   const definitiveDeathCountRef = useRef(0);
   const isRecoveringRef = useRef(false);
+  const isStreamSilenceRecoveryEnabledRef = useRef(isStreamSilenceRecoveryEnabled);
 
   // Telemetry refs: latest messages for envelope/summary, per-turn timing anchors
   // for latency (client-side FE estimate), and per-turn terminal-state flags.
@@ -470,7 +480,131 @@ export function useAnalyticsChat({
     setMessagesRef.current = setMessages;
     stopRef.current = stop;
     messagesRef.current = restOfChat.messages;
+    isStreamSilenceRecoveryEnabledRef.current = isStreamSilenceRecoveryEnabled;
   });
+
+  const reconcileSilentStream = useCallback(async () => {
+    const activeTransport = transportRef.current;
+    const lastChunkAtMs = activeTransport?.getLastChunkAtMs();
+    if (
+      !activeTransport ||
+      lastChunkAtMs == null ||
+      Date.now() - lastChunkAtMs < STREAM_SILENCE_TIMEOUT_MS ||
+      !isTurnInProgress(statusRef.current) ||
+      !isStreamSilenceRecoveryEnabledRef.current ||
+      isRecoveringRef.current
+    ) {
+      return;
+    }
+
+    isRecoveringRef.current = true;
+    try {
+      if (activeTransport.hasActiveStream()) {
+        try {
+          await activeTransport.reconcileActiveStream();
+        } catch (streamError: unknown) {
+          console.error('[useAnalyticsChat] Silent-stream replay failed', streamError);
+        }
+      }
+
+      if (!isTurnInProgress(statusRef.current) || !activeTransport.hasActiveStream()) {
+        return;
+      }
+
+      const refreshedLastChunkAtMs = activeTransport.getLastChunkAtMs();
+      if (
+        refreshedLastChunkAtMs != null &&
+        Date.now() - refreshedLastChunkAtMs < STREAM_SILENCE_TIMEOUT_MS
+      ) {
+        return;
+      }
+
+      const activeMessageId = activeTransport.getActiveMessageId();
+      const targetConversationId = conversationIdRef.current;
+      const applyMessages = setMessagesRef.current;
+      const abortInFlightTurn = stopRef.current;
+      if (!activeMessageId || !targetConversationId || !applyMessages || !abortInFlightTurn) {
+        return;
+      }
+
+      const response = await listConversationItems(targetConversationId, {
+        order: ConversationOrder.Descending,
+        limit: 1,
+      });
+      const latestItem = response.data?.[0];
+      if (
+        latestItem?.type !== 'message' ||
+        latestItem.message?.role !== 'assistant' ||
+        latestItem.message.status !== MessageStatus.Completed ||
+        latestItem.id !== activeMessageId
+      ) {
+        return;
+      }
+
+      if (
+        transportRef.current !== activeTransport ||
+        !isTurnInProgress(statusRef.current) ||
+        !isStreamSilenceRecoveryEnabledRef.current ||
+        !activeTransport.hasActiveStream() ||
+        activeTransport.getActiveMessageId() !== activeMessageId ||
+        activeTransport.getLastChunkAtMs() !== refreshedLastChunkAtMs
+      ) {
+        return;
+      }
+
+      const [recoveredMessage] = transformConversationItemsToUIMessages([latestItem]);
+      if (!recoveredMessage) {
+        return;
+      }
+
+      stopRequestedRef.current = true;
+      try {
+        await abortInFlightTurn();
+      } catch (stopError: unknown) {
+        console.error('[useAnalyticsChat] Failed to stop silent stream', stopError);
+      }
+      applyMessages((currentMessages) => {
+        const hasMatchingMessage = currentMessages.some(
+          (message) => message.id === activeMessageId,
+        );
+        if (hasMatchingMessage) {
+          return currentMessages.map((message) =>
+            message.id === activeMessageId ? recoveredMessage : message,
+          );
+        }
+
+        return currentMessages.at(-1)?.role === 'user'
+          ? [...currentMessages, recoveredMessage]
+          : currentMessages;
+      });
+    } catch (reconcileError: unknown) {
+      console.error('[useAnalyticsChat] Failed to reconcile silent stream', reconcileError);
+    } finally {
+      isRecoveringRef.current = false;
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!isStreamSilenceRecoveryEnabled || !isTurnInProgress(status)) {
+      return undefined;
+    }
+
+    const checkForSilence = () => {
+      void reconcileSilentStream();
+    };
+    const intervalId = window.setInterval(checkForSilence, STREAM_SILENCE_CHECK_INTERVAL_MS);
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        checkForSilence();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      window.clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [status, isStreamSilenceRecoveryEnabled, reconcileSilentStream]);
 
   // Emit the completed-response performance event (apivitals). Fires only on a
   // natural streaming→ready settle; stop() and error terminals are covered by

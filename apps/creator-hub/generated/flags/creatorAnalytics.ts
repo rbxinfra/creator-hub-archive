@@ -67,6 +67,11 @@ export const isAnalyticsAssistantChatEnabled = defineFlag({
     name: 'isAnalyticsAssistantChatEnabled',
     defaultValue: false,
   });
+export const isAnalyticsAssistantStreamSilenceRecoveryEnabled = defineFlag({
+    namespace: 'creator-analytics',
+    name: 'isAnalyticsAssistantStreamSilenceRecoveryEnabled',
+    defaultValue: false,
+  });
 export const isAnalyticsAssistantIssueBannerEnabled = defineFlag({
     namespace: 'creator-analytics',
     name: 'isAnalyticsAssistantIssueBannerEnabled',
