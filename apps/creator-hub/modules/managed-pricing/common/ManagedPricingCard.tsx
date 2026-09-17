@@ -7,21 +7,22 @@ type BadgeProps =
   | { badgeProps?: TBadgeProps; badge?: never }
   | { badgeProps?: never; badge: React.ReactNode };
 
-type Props = BadgeProps & {
-  label: string;
-  content: string;
-  icon?: TIconProps;
-  hint?: string;
-  tooltip?: string;
-  className?: string;
-  href?: string;
-  loading?: boolean;
-};
+type InteractionProps = { href?: string; tooltip?: never } | { href?: never; tooltip?: string };
+
+type Props = BadgeProps &
+  InteractionProps & {
+    label: string;
+    content: string;
+    icon?: TIconProps;
+    hint?: React.ReactNode;
+    className?: string;
+    loading?: boolean;
+  };
 
 const outerContainerClassName = 'bg-surface-100 !padding-large radius-medium';
 // Button comes with custom styling, some if which needs to be overridden
 const buttonOverrideClassName = 'height-min !justify-start [&_span_span]:padding-y-none';
-const innerContainerClassName = 'inline-flex flex-col gap-small';
+const innerContainerClassName = 'inline-flex flex-col';
 
 function ManagedPricingCard({
   label,
@@ -38,7 +39,7 @@ function ManagedPricingCard({
   if (loading) {
     return (
       <div className={clsx(outerContainerClassName, innerContainerClassName, className)}>
-        <Skeleton variant='Text' height={14} width={140} />
+        <Skeleton variant='Text' height={14} width={140} className='padding-bottom-medium' />
         <Skeleton variant='Rectangle' height={28} width={badgeProps || badge ? 180 : 120} />
         {hint && <Skeleton variant='Text' height={20} width={160} />}
       </div>
@@ -47,10 +48,9 @@ function ManagedPricingCard({
 
   const cardContent = (
     <>
-      <div className='flex items-center gap-xsmall'>
-        <span className={clsx('text-label-medium content-default', href && 'underline')}>
-          {label}
-        </span>
+      <div className='flex items-center gap-xsmall padding-bottom-medium'>
+        <span className='text-title-medium content-default'>{label}</span>
+        {href && <Icon size='Small' name='icon-filled-chevron-small-right' />}
         {tooltip && (
           <Tooltip
             title={label}
@@ -67,7 +67,11 @@ function ManagedPricingCard({
         <span className='text-heading-medium content-emphasis'>{content}</span>
         {badgeProps ? <Badge {...badgeProps} /> : badge}
       </div>
-      {hint && <span className='text-body-medium content-default'>{hint}</span>}
+      {typeof hint === 'string' && hint ? (
+        // Need to override the padding in case of various styling overrides (buttons/links). Really should revisit that behavior...
+        <span className='text-body-small content-default !padding-y-xsmall'>{hint}</span>
+      ) : null}
+      {typeof hint === 'object' && hint ? hint : null}
     </>
   );
 

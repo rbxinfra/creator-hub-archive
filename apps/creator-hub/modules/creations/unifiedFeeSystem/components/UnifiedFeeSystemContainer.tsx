@@ -35,9 +35,13 @@ import {
 } from '../helper/UnifiedFeeSystemConstants';
 import {
   getAgreementDisplayName,
+  getAgreementWindow,
+  getEffectiveAgreementWindow,
   getIsDurableType,
   getIsRentableType,
   isAgreementQuotaExceeded,
+  isAgreementSaleBlocked,
+  isImmediateOnSaleAllowed,
 } from '../helper/UnifiedFeeSystemHelper';
 import useAgreementById from '../hooks/useAgreementById';
 import { useRestockState } from '../hooks/useRestockState';
@@ -197,6 +201,130 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
     relevantAgreement?.revenueTargetCounts,
   );
 
+  // Caps the scheduled-sale window to the linked/selected agreement's own start/end time.
+  // Mount-once, matching ScheduleReleaseDialog's own `new Date(Date.now())` convention.
+  const now = useMemo(() => new Date(Date.now()), []);
+  const agreementWindow = useMemo(() => getAgreementWindow(relevantAgreement), [relevantAgreement]);
+  // Disables On Sale and Schedule Sale entirely — the agreement can no longer carry a sale.
+  // Fails closed while the linked agreement is still resolving too (mirrors
+  // resaleDisallowedByAgreement above), so the off-to-on toggle isn't briefly permissive during
+  // that gap only to have Save/Publish rejected once the agreement resolves to blocked.
+  const isLicensedSaleBlocked =
+    isReadPathAgreementUnresolved || isAgreementSaleBlocked(relevantAgreement, now);
+  // Gates only the instant on toggle; delisting (on -> off) always stays allowed.
+  const canImmediateOnSale = isImmediateOnSaleAllowed(relevantAgreement, now);
+
+  // Re-derives the sale status and schedule from every freshly-picked agreement, per the
+  // Unpublished-item state table: blocked statuses can't sell at all; a Perpetual agreement (or
+  // no agreement) resets to the same default, unconstrained state as an unlicensed item (on sale,
+  // no schedule); a Time Based agreement populates (clamped to now) from its own window. Computed
+  // from the `agreement` argument, not the memoized relevantAgreement, since that hasn't updated
+  // yet at call time. Blocked-status agreements are checked before the window - an agreement
+  // whose window has already lapsed but hasn't yet flipped to Expired (isAgreementSaleBlocked's
+  // endTime<=now fallback) must not fall through to the "no window" reset below.
+  const handleAgreementSelect = useCallback(
+    (agreement: HydratedListAgreementResponse | undefined) => {
+      setSelectedAgreement(agreement);
+      if (isAgreementSaleBlocked(agreement, now)) {
+        setScheduledStartDate(null);
+        setScheduledEndDate(null);
+        setIsOnSale(false);
+        return;
+      }
+      const window = getAgreementWindow(agreement);
+      if (window == null) {
+        // No agreement, or a Perpetual one (no end time) - no agreement-driven schedule
+        // constraint applies, so reset to the same default, unconstrained state as an
+        // unlicensed item. Still gated on isImmediateOnSaleAllowed, though: an Accepted (not yet
+        // started) Perpetual agreement must not be forced on sale immediately, same as the
+        // time-based branch below.
+        setScheduledStartDate(null);
+        setScheduledEndDate(null);
+        setIsOnSale(isImmediateOnSaleAllowed(agreement, now));
+        return;
+      }
+      const immediate = isImmediateOnSaleAllowed(agreement, now);
+      const effective = getEffectiveAgreementWindow(window, now);
+      setScheduledStartDate(immediate ? null : (effective?.startTime ?? null));
+      setScheduledEndDate(effective?.endTime ?? null);
+      setIsOnSale(immediate);
+    },
+    [now],
+  );
+
+  // Single call site both instant-toggle surfaces (ItemDetails' plain Toggle and
+  // ScheduleReleaseToggle's Toggle) go through, since both receive setIsOnSale from here.
+  // Backend requires an off-sale bound whenever the agreement has one; default to the
+  // agreement's own end time on the transition to on-sale when the creator hasn't chosen one via
+  // Schedule Sale. Only defaults - never overwrites an already-chosen end date. Uses a functional
+  // update rather than reading scheduledEndDate directly: ScheduleReleaseDialog.handleSaveChanges
+  // calls setEndDate(displayEndDate) and setIsOnSale(true) back to back in the same batch, so a
+  // direct read here would see the pre-batch (stale) scheduledEndDate and could clobber the date
+  // the dialog just queued.
+  const handleSetIsOnSale = useCallback(
+    (nextIsOnSale: boolean) => {
+      const requiredEndTime = agreementWindow?.endTime;
+      if (nextIsOnSale && requiredEndTime != null) {
+        setScheduledEndDate((prevEndDate) => prevEndDate ?? requiredEndTime);
+      }
+      setIsOnSale(nextIsOnSale);
+    },
+    [agreementWindow],
+  );
+
+  // Defensive clamp for an already-published item whose stored schedule doesn't fit its linked
+  // agreement's own window (shouldn't happen in practice, but the agreement can be renegotiated
+  // to a narrower window after the item was scheduled). Compares against the agreement's actual
+  // bounds (agreementWindow), not the now-floored effectiveAgreementWindow - an already-started
+  // sale's past start date is not a violation to correct, and a schedule that's simply fully
+  // elapsed (both dates in the past) but still fits within the agreement's own window is left
+  // alone rather than resurrected into a new live window; only a date that's actually outside the
+  // agreement's bounds gets pulled in to the nearest one. Only clamps an existing out-of-range
+  // value - never fills in a null, so Cancel Scheduled Sale's clear-to-null isn't immediately
+  // undone by this effect. Skipped entirely once the agreement can no longer carry a sale
+  // (isLicensedSaleBlocked): a lapsed/blocked agreement's schedule is left untouched rather than
+  // clamped into a window that no longer applies. Updates the pre-save baseline alongside the
+  // clamp so this normalization is never mistaken for a user-made change on the next unrelated
+  // Save (see SavePanel, which resends whatever scheduledStartDate/scheduledEndDate currently
+  // are on every save regardless of scheduledSaleChanged). Never touches isOnSale - that keeps
+  // reflecting the real backend sale status set by applyCollectibleDataFromGetItem below.
+  useEffect(() => {
+    if (!agreementWindow || isLicensedSaleBlocked) {
+      return;
+    }
+    const { startTime, endTime } = agreementWindow;
+    const clampedStart =
+      startTime != null && scheduledStartDate != null && scheduledStartDate < startTime
+        ? startTime
+        : scheduledStartDate;
+    const clampedEnd =
+      endTime != null && scheduledEndDate != null && scheduledEndDate > endTime
+        ? endTime
+        : scheduledEndDate;
+
+    // Clamping can still invert the range when the agreement's own window is narrower than the
+    // stored schedule's duration - clear both rather than guess a replacement, since this is
+    // already a defensive case that shouldn't happen. Deliberately leaves the pre-save baseline
+    // untouched here (unlike the plain-clamp case below): this schedule is being discarded
+    // outright, not renormalized to a still-valid value, so scheduledSaleChanged must flip true
+    // and let the next Save actually cancel it on the backend (see SavePanel, which only calls
+    // cancelScheduledSaleStatus when scheduledSaleChanged is true) - syncing the baseline here
+    // would silently leave the stale, out-of-window schedule live server-side.
+    if (clampedStart != null && clampedEnd != null && clampedStart > clampedEnd) {
+      setScheduledStartDate(null);
+      setScheduledEndDate(null);
+      return;
+    }
+    if (clampedStart !== scheduledStartDate) {
+      setScheduledStartDate(clampedStart);
+      setPreSaveScheduledStartDate(clampedStart);
+    }
+    if (clampedEnd !== scheduledEndDate) {
+      setScheduledEndDate(clampedEnd);
+      setPreSaveScheduledEndDate(clampedEnd);
+    }
+  }, [agreementWindow, isLicensedSaleBlocked, scheduledStartDate, scheduledEndDate]);
+
   // Restocking state (consolidated in custom hook)
   const [restockState, restockActions] = useRestockState({
     collectibleItemId,
@@ -276,8 +404,20 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
 
     setScheduledSaleChanged(saleChanged);
     if (!saleChanged) {
-      // Used to reset the on sale toggle if a scheduled sale is canceled before saving the changes
-      setIsOnSale(isCollectible ? originalSaleStatus : true);
+      // Used to reset the on sale toggle if a scheduled sale is canceled before saving the
+      // changes. For a fresh (not yet collectible) item that default is "on sale immediately" -
+      // but only when the agreement actually allows it. Uses the raw setIsOnSale, not
+      // handleSetIsOnSale - this revert-to-baseline path must not auto-refill a required off-sale
+      // time the creator just canceled; Publish/Save is disabled instead until they set one
+      // (directly, or by reopening Schedule Sale, which prefills from the agreement). Otherwise
+      // leave it off rather than force a transition the agreement can't carry.
+      if (isCollectible) {
+        setIsOnSale(originalSaleStatus);
+      } else if (canImmediateOnSale) {
+        setIsOnSale(true);
+      } else {
+        setIsOnSale(false);
+      }
     }
   }, [
     preSaveScheduledStartDate,
@@ -286,6 +426,7 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
     scheduledEndDate,
     isCollectible,
     originalSaleStatus,
+    canImmediateOnSale,
   ]);
 
   useEffect(() => {
@@ -512,7 +653,7 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
             creatorType: isGroup ? CreatorType.Group : CreatorType.User,
             creatorId: creatorTargetId != null ? creatorTargetId.toString() : '',
             selectedAgreement,
-            onSelect: setSelectedAgreement,
+            onSelect: handleAgreementSelect,
           }
         : null;
 
@@ -669,6 +810,8 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
             agreementId={relevantAgreement?.id ?? undefined}
             licenseAgreementName={getAgreementDisplayName(relevantAgreement)}
             licenseAgreementQuotaExceeded={licenseAgreementQuotaExceeded}
+            isLicensedSaleBlocked={isLicensedSaleBlocked}
+            agreementWindow={agreementWindow}
           />
         ) : (
           <SavePanel
@@ -689,6 +832,8 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
             selectedPlaces={selectedPlaces}
             isSaveDisabled={isSaveDisabled}
             licenseAgreementUnresolved={isReadPathAgreementUnresolved}
+            isLicensedSaleBlocked={isLicensedSaleBlocked}
+            agreementWindow={agreementWindow}
             collectiblesMetadata={collectiblesMetadata}
             scheduledStartDate={scheduledStartDate}
             scheduledEndDate={scheduledEndDate}
@@ -771,12 +916,14 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
     resaleUnlockTime,
     maxRestockQuantityPerOp,
     selectedAgreement,
-    setSelectedAgreement,
+    handleAgreementSelect,
     relevantAgreement,
     isAvatarItemLicensingEnabled,
     resaleDisallowedByAgreement,
     licenseAgreementQuotaExceeded,
     isReadPathAgreementUnresolved,
+    isLicensedSaleBlocked,
+    agreementWindow,
   ]);
 
   return (
@@ -789,7 +936,7 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
         isBundle={isBundle}
         isCollectible={isCollectible}
         isOnSale={isOnSale}
-        setIsOnSale={setIsOnSale}
+        setIsOnSale={handleSetIsOnSale}
         name={name}
         setName={setName}
         description={description}
@@ -804,6 +951,9 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
         scheduledSaleChanged={scheduledSaleChanged}
         setScheduledSaleChanged={setScheduledSaleChanged}
         isHd={isHd}
+        agreementWindow={agreementWindow}
+        isLicensedSaleBlocked={isLicensedSaleBlocked}
+        canImmediateOnSale={canImmediateOnSale}
       />
       {itemAttributes}
     </div>

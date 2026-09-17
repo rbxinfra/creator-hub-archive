@@ -81,7 +81,8 @@ const LicensePicker: FunctionComponent<LicensePickerProps> = ({
   // disabling the whole control. Only a locked (published) or still-loading field is disabled.
   const isDisabled = disabled || isPending;
 
-  // Display the brand / IP-listing name (e.g. "Nike"), per the Marketplace Licensing mock.
+  // Display the license's own name (e.g. "Nike Q3 2026"); see getAgreementDisplayName for
+  // its brand-name fallback.
   const getAgreementName = useCallback(
     (agreement: HydratedListAgreementResponse): string => getAgreementDisplayName(agreement) ?? '',
     [],

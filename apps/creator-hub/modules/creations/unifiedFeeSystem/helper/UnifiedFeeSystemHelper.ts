@@ -1,4 +1,5 @@
 import type { HydratedListAgreementResponse } from '@rbx/client-content-licensing-api/v1';
+import { AgreementStatus } from '@rbx/client-content-licensing-api/v1';
 import type { RobloxItemConfigurationApiAssetDetailsAssetTypeEnum } from '@rbx/client-itemconfiguration/v1';
 import {
   RobloxItemConfigurationApiBundleDetailsBundleTypeEnum,
@@ -406,14 +407,84 @@ export function getItemTypeChipIconSrc(itemType: string, isDarkMode: boolean): s
 }
 
 /**
- * Display / brand name for a license agreement's IP listing (e.g. "Nike").
- * `listing.name` is only present when the endpoint hydrates the full listing object;
- * `license.listingName` is a denormalized copy of the same value some (lighter) endpoints
- * resolve instead — fall back between the two rather than assuming either is always set.
+ * Display name for a license agreement — the license's own name (e.g. "Nike Q3 2026").
+ * Falls back to the IP listing's brand name (`listing.name`, or its denormalized copy
+ * `license.listingName`) for the rare agreement whose license record has no name set.
  */
 export const getAgreementDisplayName = (
   agreement?: Pick<HydratedListAgreementResponse, 'listing' | 'license'>,
-): string | undefined => agreement?.listing?.name ?? agreement?.license?.listingName ?? undefined;
+): string | undefined =>
+  agreement?.license?.name ??
+  agreement?.listing?.name ??
+  agreement?.license?.listingName ??
+  undefined;
+
+export interface AgreementWindow {
+  startTime: Date | null;
+  endTime: Date | null;
+}
+
+/**
+ * The sale window an agreement constrains a collectible to, or undefined when the agreement is
+ * Perpetual (no end time) — a Perpetual agreement never constrains the schedule, even if it has
+ * a start time. Sourced from the agreement's own startTime/endTime — not license.licenseDuration's
+ * template bounds, which neither backend licensing validator (AvatarItemLicensingValidator,
+ * AvatarItemLicensingRelistValidator) reads to decide the window.
+ */
+export const getAgreementWindow = (
+  agreement?: Pick<HydratedListAgreementResponse, 'startTime' | 'endTime'>,
+): AgreementWindow | undefined => {
+  const endTime = agreement?.endTime ?? null;
+  if (endTime == null) {
+    return undefined;
+  }
+  return { startTime: agreement?.startTime ?? null, endTime };
+};
+
+/** Floors startTime at `now` so callers never populate/bound against an already-past start. */
+export const getEffectiveAgreementWindow = (
+  window: AgreementWindow | undefined,
+  now: Date,
+): AgreementWindow | undefined =>
+  window
+    ? {
+        startTime:
+          window.startTime != null
+            ? new Date(Math.max(window.startTime.getTime(), now.getTime()))
+            : null,
+        endTime: window.endTime,
+      }
+    : undefined;
+
+/**
+ * Mirrors AvatarItemLicensingValidator / AvatarItemLicensingRelistValidator: only an Active or
+ * Accepted agreement can carry a sale at all. endTime<=now is checked independently as a
+ * defensive fallback for the window between an agreement's end passing and its status actually
+ * transitioning to Expired.
+ */
+export const isAgreementSaleBlocked = (
+  agreement: Pick<HydratedListAgreementResponse, 'status' | 'endTime'> | undefined,
+  now: Date,
+): boolean => {
+  if (agreement == null) {
+    return false;
+  }
+  const statusBlocksSale =
+    agreement.status !== AgreementStatus.Active && agreement.status !== AgreementStatus.Accepted;
+  const windowHasLapsed = agreement.endTime != null && agreement.endTime.getTime() <= now.getTime();
+  return statusBlocksSale || windowHasLapsed;
+};
+
+/**
+ * Instant (non-scheduled) on-sale is only allowed once the agreement is actually Active — an
+ * Accepted agreement (start time not yet reached) can only be used to schedule a future on-sale.
+ */
+export const isImmediateOnSaleAllowed = (
+  agreement: Pick<HydratedListAgreementResponse, 'status' | 'endTime'> | undefined,
+  now: Date,
+): boolean =>
+  agreement == null ||
+  (agreement.status === AgreementStatus.Active && !isAgreementSaleBlocked(agreement, now));
 
 /** Whether an agreement has already registered its maximum number of collectibles. */
 export const isAgreementQuotaExceeded = (

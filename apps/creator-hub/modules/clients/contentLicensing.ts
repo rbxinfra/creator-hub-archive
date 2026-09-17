@@ -38,8 +38,10 @@ import type {
   ListPublicLicensesResponse,
   CancellationReason,
   BatchGetAgreementStatusByIdsResponse,
+  BatchGetAgreementsByRevenueTargetsResponse,
   PlacefileImagesResponse,
   RevenueTargetReference,
+  RevenueTargetReferenceRequest,
   AgreementContentReference,
   AgreementCandidatePromotionType,
   GetLicenseRecommendationsRequest,
@@ -70,6 +72,7 @@ import {
   AgreementCandidateType,
   RecommendationsApi,
 } from '@rbx/client-content-licensing-api/v1';
+import type { Middleware } from '@rbx/clients-core';
 import { createClientConfiguration } from './utils/createClientConfiguration';
 
 const DEFAULT_PAGE_SIZE = 10;
@@ -91,6 +94,25 @@ export type LicenseRecommendationResponse = GeneratedLicenseRecommendationRespon
 export type ListingShowcaseContentWithETag = ListingShowcaseContentResponse & {
   eTag?: string;
 };
+
+/** Temporary compatibility type until the generated client includes PR 1134's universe field. */
+export type RevenueTargetReferenceRequestWithUniverse = RevenueTargetReferenceRequest & {
+  universeId?: number | null;
+};
+
+/**
+ * Client v1.22.0 serializes only revenueTargetType and revenueTargetId, dropping the universe a
+ * game pass or developer product belongs to. Middleware runs after the client has serialized the
+ * body, so rewriting it here sends the field without it being encoded twice.
+ */
+function createRevenueTargetBodyMiddleware(
+  revenueTargets: RevenueTargetReferenceRequestWithUniverse[],
+): NonNullable<Middleware['pre']> {
+  return async ({ url, init }) => ({
+    url,
+    init: { ...init, body: JSON.stringify({ revenueTargets }) },
+  });
+}
 
 /**
  * Client for the Content Licensing API service
@@ -459,6 +481,26 @@ export class ContentLicensingApiClient {
       pageToken,
       filter,
     });
+  }
+
+  /**
+   * Resolves agreements associated with revenue targets for an authorized user or group creator.
+   * A target with no matching agreement is represented by an empty agreements list.
+   */
+  async batchGetAgreementsByRevenueTargetsForCreator(
+    creatorType: CreatorType,
+    creatorId: string,
+    revenueTargets: RevenueTargetReferenceRequestWithUniverse[],
+  ): Promise<BatchGetAgreementsByRevenueTargetsResponse> {
+    return this.agreementsApi
+      .withPreMiddleware(createRevenueTargetBodyMiddleware(revenueTargets))
+      .agreementsBatchGetAgreementsByRevenueTargetsForCreator({
+        creatorType,
+        creatorId,
+        agreementsBatchGetAgreementsByRevenueTargetsForCreatorRequest: {
+          revenueTargets,
+        },
+      });
   }
 
   /**

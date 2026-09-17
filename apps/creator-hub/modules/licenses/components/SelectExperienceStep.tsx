@@ -1,5 +1,5 @@
 import type { FunctionComponent } from 'react';
-import { useState, useCallback, useContext, useEffect, useMemo } from 'react';
+import { useState, useCallback, useContext, useMemo } from 'react';
 import type { LicenseResponse } from '@rbx/client-content-licensing-api/v1';
 import { useTranslation } from '@rbx/intl';
 import { Button, FormHelperText, Grid, Typography } from '@rbx/ui';
@@ -15,6 +15,7 @@ import { CreatorType } from '@modules/miscellaneous/common';
 import { PageLoading } from '@modules/miscellaneous/components';
 import Flex from '@modules/miscellaneous/components/Flex';
 import useApplyToLicenseContainerStyles from '../containers/ApplyToLicenseContainer.styles';
+import SelectedCreatorContext from '../context/SelectedCreatorContext';
 import SelectedExperienceContext from '../context/SelectedExperienceContext';
 import { useGetUsersGroupRolesV2 } from '../hooks/useGetGroupsDetails';
 import { GROUP_OWNER_ROLESET_RANK } from '../utils/constants';
@@ -36,6 +37,7 @@ const SelectExperienceStep: FunctionComponent<SelectExperienceStepProps> = ({
   const { translate } = useTranslation();
   const { classes } = useApplyToLicenseContainerStyles();
   const { selectedExperienceId, setSelectedExperienceId } = useContext(SelectedExperienceContext);
+  const { selectedCreator, setSelectedCreator } = useContext(SelectedCreatorContext);
   const { user: authenticatedUser } = useAuthentication();
   const { data: groupMemberships, isPending: isGroupsPending } = useGetUsersGroupRolesV2({
     userId: authenticatedUser?.id,
@@ -44,12 +46,15 @@ const SelectExperienceStep: FunctionComponent<SelectExperienceStepProps> = ({
   const { logOnce } = useLicenseManagerLoggerLogOnce();
   logOnce(LicenseManagerImpressionEvent.SelectExperienceStepImpressionEvent);
 
-  const [errorMessage, setErrorMessage] = useState<string>('');
-  const [currentCreator, setCurrentCreator] = useState<Creator>({
-    creatorId: authenticatedUser?.id,
-    creatorName: authenticatedUser?.name,
-    creatorType: CreatorType.User,
-  });
+  const [hasAttemptedNext, setHasAttemptedNext] = useState(false);
+  const [currentCreator, setCurrentCreator] = useState<Creator>(
+    () =>
+      selectedCreator ?? {
+        creatorId: authenticatedUser?.id,
+        creatorName: authenticatedUser?.name,
+        creatorType: CreatorType.User,
+      },
+  );
 
   const ownedGroups = useMemo(() => {
     const filteredGroups =
@@ -64,13 +69,18 @@ const SelectExperienceStep: FunctionComponent<SelectExperienceStepProps> = ({
     }));
   }, [groupMemberships]);
 
+  const errorMessage =
+    hasAttemptedNext && selectedExperienceId === null
+      ? translate('Label.ErrorExperienceNotSelected')
+      : '';
+
   const onClickNext = useCallback(() => {
     if (selectedExperienceId === null) {
-      setErrorMessage(translate('Label.ErrorExperienceNotSelected'));
+      setHasAttemptedNext(true);
       return;
     }
     onNext();
-  }, [selectedExperienceId, onNext, translate]);
+  }, [selectedExperienceId, onNext]);
 
   const onSelectCreator = useCallback(
     (creator: Creator) => {
@@ -78,15 +88,10 @@ const SelectExperienceStep: FunctionComponent<SelectExperienceStepProps> = ({
         setSelectedExperienceId(null);
       }
       setCurrentCreator(creator);
+      setSelectedCreator?.(creator);
     },
-    [setSelectedExperienceId],
+    [setSelectedCreator, setSelectedExperienceId],
   );
-
-  useEffect(() => {
-    if (selectedExperienceId !== null) {
-      setErrorMessage('');
-    }
-  }, [selectedExperienceId]);
 
   if (isGroupsPending || !currentCreator.creatorId) {
     return <PageLoading />;
@@ -103,7 +108,7 @@ const SelectExperienceStep: FunctionComponent<SelectExperienceStepProps> = ({
         <Grid item>
           <Typography variant='body2' color='secondary'>
             {translate('Label.LicenseNameValue', {
-              name: license.name!,
+              name: license.name ?? '',
             })}
           </Typography>
         </Grid>
@@ -146,7 +151,7 @@ const SelectExperienceStep: FunctionComponent<SelectExperienceStepProps> = ({
       </Grid>
       <Grid item container>
         <ExperienceSelector
-          licenseId={license.id!}
+          licenseId={license.id ?? ''}
           creatorId={currentCreator.creatorId}
           creatorType={currentCreator.creatorType}
           loadPageSize={50}

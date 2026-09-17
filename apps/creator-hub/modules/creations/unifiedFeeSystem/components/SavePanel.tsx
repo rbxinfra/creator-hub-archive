@@ -16,6 +16,7 @@ import tryParseResponseError from '@modules/clients/utils/tryParseResponseError'
 import { useSnackbarAlert } from '@modules/miscellaneous/hooks';
 import { buildSaleLocationModel, computePriceInRobux } from '../helper/savePanelRequestBuilder';
 import { DefaultMaxCollectiblePrice, SaleLocationEnum } from '../helper/UnifiedFeeSystemConstants';
+import type { AgreementWindow } from '../helper/UnifiedFeeSystemHelper';
 import RestockConfirmDialog, { CONFIRM_DIALOG_MIN_WIDTH } from './RestockConfirmDialog';
 
 interface SavePanelProps {
@@ -39,6 +40,13 @@ interface SavePanelProps {
    * after retries, or it settled without finding this agreement. Block Save rather than risk
    * submitting a resale value whose agreement-imposed restriction can't be confirmed. */
   licenseAgreementUnresolved?: boolean;
+  /** The selected agreement can no longer carry a sale at all (status/window). Combined with
+   * isOnSale below to block saving on-sale under it - saving not-for-sale stays allowed
+   * regardless, the same "delisting" carve-out the update-time licensing validator applies. */
+  isLicensedSaleBlocked?: boolean;
+  /** The selected agreement's sale window, if any. Whenever it has an end time, the backend
+   * requires an off-sale bound before allowing an on-sale save under it. */
+  agreementWindow?: AgreementWindow;
   collectiblesMetadata?: ItemConfigurationCollectiblesMetadataResponse;
   scheduledStartDate?: Date | null;
   scheduledEndDate?: Date | null;
@@ -78,6 +86,8 @@ function SavePanel(props: SavePanelProps) {
     selectedPlaces,
     isSaveDisabled,
     licenseAgreementUnresolved = false,
+    isLicensedSaleBlocked = false,
+    agreementWindow,
     collectiblesMetadata,
     scheduledStartDate,
     scheduledEndDate,
@@ -119,8 +129,19 @@ function SavePanel(props: SavePanelProps) {
     additionalQty <= 0 ||
     maxRestockQuantityPerOp === undefined ||
     additionalQty <= maxRestockQuantityPerOp;
+  // Whenever the agreement has an end time, the backend requires an off-sale bound before an
+  // on-sale save under it - mirrors AvatarItemLicensingValidator's
+  // OffSaleTimeRequiredForAgreement check.
+  const isMissingRequiredOffSaleTime =
+    isOnSale && agreementWindow?.endTime != null && scheduledEndDate == null;
+
   const isSaveAllowed =
-    !isSaveDisabled && priceValid && restockQuantityValid && !licenseAgreementUnresolved;
+    !isSaveDisabled &&
+    priceValid &&
+    restockQuantityValid &&
+    !licenseAgreementUnresolved &&
+    !(isLicensedSaleBlocked && isOnSale) &&
+    !isMissingRequiredOffSaleTime;
 
   const pendingRestock =
     quantity !== undefined && originalQuantity !== undefined && quantity > originalQuantity;

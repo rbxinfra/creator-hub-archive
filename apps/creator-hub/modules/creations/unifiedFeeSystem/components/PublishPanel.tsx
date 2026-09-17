@@ -38,6 +38,7 @@ import {
   SaleLocationEnum,
   mapSaleLocationToType,
 } from '../helper/UnifiedFeeSystemConstants';
+import type { AgreementWindow } from '../helper/UnifiedFeeSystemHelper';
 import {
   getConfigurePageUrl,
   getIsDurableType,
@@ -126,6 +127,13 @@ interface PublishPanelProps {
   /** The selected agreement has already registered its maximum number of collectibles
    * (UCP-1961) — blocks publishing a new one under it. */
   licenseAgreementQuotaExceeded?: boolean;
+  /** The selected agreement can no longer carry a sale at all (status/window). Combined with
+   * isOnSale below to block publishing on-sale under it - publishing not-for-sale stays allowed
+   * regardless, the same "delisting" carve-out the update-time licensing validator applies. */
+  isLicensedSaleBlocked?: boolean;
+  /** The selected agreement's sale window, if any. Whenever it has an end time, the backend
+   * requires an off-sale bound before allowing an on-sale publish under it. */
+  agreementWindow?: AgreementWindow;
 }
 
 function PublishPanel(props: PublishPanelProps) {
@@ -157,6 +165,8 @@ function PublishPanel(props: PublishPanelProps) {
     agreementId,
     licenseAgreementName,
     licenseAgreementQuotaExceeded = false,
+    isLicensedSaleBlocked = false,
+    agreementWindow,
   } = props;
   const [publishingFees, setPublishingFees] = useState<number | undefined>();
   const [showPrepublishDialog, setShowPrepublishDialog] = useState(false);
@@ -201,12 +211,20 @@ function PublishPanel(props: PublishPanelProps) {
     priceOffset ? priceFloor + priceOffset : priceFloor,
   );
 
+  // Whenever the agreement has an end time, the backend requires an off-sale bound before an
+  // on-sale publish under it - mirrors AvatarItemLicensingValidator's
+  // OffSaleTimeRequiredForAgreement check.
+  const isMissingRequiredOffSaleTime =
+    isOnSale && agreementWindow?.endTime != null && scheduledEndDate == null;
+
   const isPublishAllowed =
     !(isLimited && !quantity) &&
     !!description &&
     isPublishAllowedForItemType &&
     isMetadataAllowed &&
-    !licenseAgreementQuotaExceeded;
+    !licenseAgreementQuotaExceeded &&
+    !(isLicensedSaleBlocked && isOnSale) &&
+    !isMissingRequiredOffSaleTime;
 
   const itemAssetType = itemDetails?.item?.marketplaceItemDetails?.assetDetails?.assetType;
   const itemBundleType = itemDetails?.item?.marketplaceItemDetails?.bundleDetails?.bundleType;

@@ -21,6 +21,7 @@ import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider
 import ItemThumbnail from '../../common/components/ItemThumbnail';
 import ScheduleReleaseToggle from '../../itemConfiguration/components/ScheduleReleaseToggle';
 import { mapAssetTypeToString, mapBundleTypeToString } from '../helper/UnifiedFeeSystemConstants';
+import type { AgreementWindow } from '../helper/UnifiedFeeSystemHelper';
 import { getItemTypeChipIconSrc, getTaxonomyDisplayName } from '../helper/UnifiedFeeSystemHelper';
 import CoreContentGatedBanner from './CoreContentGatedBanner';
 import MarketplaceVisibilityBanner from './MarketplaceVisibilityBanner';
@@ -45,6 +46,13 @@ interface ItemDetailsProps {
   scheduledSaleChanged: boolean;
   setScheduledSaleChanged: (scheduledSaleChanged: boolean) => void;
   isHd?: boolean;
+  /** The linked/selected license agreement's sale window, if any. */
+  agreementWindow?: AgreementWindow;
+  /** Disables the off-to-on transition — the agreement can no longer carry a sale. Turning off
+   * (delisting) always stays allowed, even once blocked. */
+  isLicensedSaleBlocked?: boolean;
+  /** Whether the instant (non-scheduled) on-sale toggle is allowed; delisting is always allowed. */
+  canImmediateOnSale?: boolean;
 }
 
 function ItemDetails(props: ItemDetailsProps) {
@@ -69,6 +77,9 @@ function ItemDetails(props: ItemDetailsProps) {
     scheduledSaleChanged,
     setScheduledSaleChanged,
     isHd,
+    agreementWindow,
+    isLicensedSaleBlocked = false,
+    canImmediateOnSale = true,
   } = props;
   const { settings } = useSettings();
   const theme = useTheme();
@@ -107,6 +118,7 @@ function ItemDetails(props: ItemDetailsProps) {
           aria-label={translate('Label.OnSale')}
           isChecked={isOnSale}
           onCheckedChange={() => setIsOnSale(!isOnSale)}
+          isDisabled={!isOnSale && (isLicensedSaleBlocked || !canImmediateOnSale)}
         />
       );
     }
@@ -123,13 +135,19 @@ function ItemDetails(props: ItemDetailsProps) {
         startDate={startDate}
         endDate={endDate}
         isCollectible={isCollectible}
+        agreementWindow={agreementWindow}
+        isLicensedSaleBlocked={isLicensedSaleBlocked}
+        canImmediateOnSale={canImmediateOnSale}
       />
     );
   }, [
+    agreementWindow,
+    canImmediateOnSale,
     cannotBeSold,
     collectiblesMetadata,
     endDate,
     isCollectible,
+    isLicensedSaleBlocked,
     isOnSale,
     scheduledSaleChanged,
     setEndDate,

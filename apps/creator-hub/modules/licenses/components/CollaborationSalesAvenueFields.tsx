@@ -1,5 +1,5 @@
 import type { FunctionComponent } from 'react';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useContext, useMemo, useRef, useState } from 'react';
 import { Link } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import { Grid, Typography } from '@rbx/ui';
@@ -7,11 +7,15 @@ import useTranslationWrapper from '@modules/analytics-translations/useTranslatio
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { dashboard } from '@modules/miscellaneous/urls/creatorHub';
+import SelectedCreatorContext from '../context/SelectedCreatorContext';
+import useCheckSalesAvenueLicenseRegistration from '../hooks/useCheckSalesAvenueLicenseRegistration';
+import { toContentLicensingCreatorType } from '../utils/creatorContentType';
 import {
   getTotalResolvedSalesAvenues,
   hasResolvedSalesAvenue,
   isDuplicateSalesAvenueWithinType,
   MAX_COLLABORATION_SALES_AVENUES,
+  SalesAvenueProductType,
   type CollaborationSalesAvenues,
   type SalesAvenueSelection,
 } from '../utils/salesAvenue';
@@ -23,10 +27,42 @@ type SalesAvenueInputStatuses = {
   gamePass: SalesAvenueInputStatus;
 };
 
+type SalesAvenueFieldError = { kind: 'duplicate' } | { kind: 'registered'; licenseName: string };
+
+type SalesAvenueFieldErrors = {
+  developerProduct: SalesAvenueFieldError | null;
+  gamePass: SalesAvenueFieldError | null;
+};
+
 const EMPTY_INPUT_STATUSES: SalesAvenueInputStatuses = {
   developerProduct: 'empty',
   gamePass: 'empty',
 };
+
+const EMPTY_FIELD_ERRORS: SalesAvenueFieldErrors = {
+  developerProduct: null,
+  gamePass: null,
+};
+
+function getSalesAvenueStatusKey(
+  productType: SalesAvenueProductType,
+): keyof SalesAvenueInputStatuses {
+  return productType === SalesAvenueProductType.GamePass ? 'gamePass' : 'developerProduct';
+}
+
+function getSalesAvenueFieldErrorMessage(
+  fieldError: SalesAvenueFieldError | null,
+  duplicateMessage: string,
+  getRegisteredMessage: (licenseName: string) => string,
+): string | undefined {
+  if (fieldError?.kind === 'duplicate') {
+    return duplicateMessage;
+  }
+  if (fieldError?.kind === 'registered') {
+    return getRegisteredMessage(fieldError.licenseName);
+  }
+  return undefined;
+}
 
 interface SalesAvenueSectionHeaderProps {
   label: string;
@@ -77,12 +113,18 @@ const CollaborationSalesAvenueFields: FunctionComponent<CollaborationSalesAvenue
   const translation = useTranslation();
   const { translate } = translation;
   const { tPendingTranslation } = useTranslationWrapper(translation);
+  const { selectedCreator } = useContext(SelectedCreatorContext);
+  const { mutateAsync: checkSalesAvenueLicenseRegistration } =
+    useCheckSalesAvenueLicenseRegistration();
+  const registrationRequestIdRef = useRef(0);
+  const salesAvenuesRef = useRef(salesAvenues);
+  // oxlint-disable-next-line react/react-compiler -- in-flight registration lookup must append onto the latest list after a concurrent remove
+  salesAvenuesRef.current = salesAvenues;
   const [inputStatuses, setInputStatuses] =
     useState<SalesAvenueInputStatuses>(EMPTY_INPUT_STATUSES);
   const [developerProductInputKey, setDeveloperProductInputKey] = useState(0);
   const [gamePassInputKey, setGamePassInputKey] = useState(0);
-  const [developerProductDuplicateError, setDeveloperProductDuplicateError] = useState(false);
-  const [gamePassDuplicateError, setGamePassDuplicateError] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<SalesAvenueFieldErrors>(EMPTY_FIELD_ERRORS);
   const totalResolved = getTotalResolvedSalesAvenues(salesAvenues);
   const inputsDisabled = totalResolved >= MAX_COLLABORATION_SALES_AVENUES;
   const developerProductPending = inputStatuses.developerProduct === 'resolving';
@@ -90,6 +132,9 @@ const CollaborationSalesAvenueFields: FunctionComponent<CollaborationSalesAvenue
   const developerProductHasUnsubmittedInput = inputStatuses.developerProduct === 'dirty';
   const gamePassHasUnsubmittedInput = inputStatuses.gamePass === 'dirty';
   const showRequiredError = showRequiredErrors && !hasResolvedSalesAvenue(salesAvenues);
+  const isLookupPending = developerProductPending || gamePassPending;
+  const developerProductFieldError = fieldErrors.developerProduct;
+  const gamePassFieldError = fieldErrors.gamePass;
   const unsubmittedErrorMessage = tPendingTranslation(
     'Did you mean to add this ID?',
     'Error shown beneath a sales avenue ID field when the user tries to continue without adding the typed ID.',
@@ -98,6 +143,16 @@ const CollaborationSalesAvenueFields: FunctionComponent<CollaborationSalesAvenue
       TranslationNamespace.Licenses,
     ),
   );
+  const alreadyRegisteredErrorMessage = (licenseName: string) =>
+    tPendingTranslation(
+      'This item is already attached to "{licenseName}". Please add another one.',
+      'Error shown to the user underneath the game pass or development product input when the inputted item has already been attached to a previous agreement. {licenseName} refers to the name of the license associated the previous agreement.',
+      translationKey(
+        'Error.CollaborationLicenseRevenueTargetAlreadyLinked',
+        TranslationNamespace.Licenses,
+      ),
+      { licenseName },
+    );
   const developerProductsHref = useMemo(
     () =>
       universeId != null
@@ -113,9 +168,9 @@ const CollaborationSalesAvenueFields: FunctionComponent<CollaborationSalesAvenue
     [universeId],
   );
 
-  const clearDuplicateErrors = useCallback(() => {
-    setDeveloperProductDuplicateError(false);
-    setGamePassDuplicateError(false);
+  const clearFieldErrors = useCallback(() => {
+    registrationRequestIdRef.current += 1;
+    setFieldErrors(EMPTY_FIELD_ERRORS);
     onUnsubmittedErrorReset?.();
   }, [onUnsubmittedErrorReset]);
 
@@ -124,8 +179,7 @@ const CollaborationSalesAvenueFields: FunctionComponent<CollaborationSalesAvenue
     // field the user can no longer clear.
     setDeveloperProductInputKey((current) => current + 1);
     setGamePassInputKey((current) => current + 1);
-    setDeveloperProductDuplicateError(false);
-    setGamePassDuplicateError(false);
+    setFieldErrors(EMPTY_FIELD_ERRORS);
     setInputStatuses(EMPTY_INPUT_STATUSES);
     onStateChange?.({
       isPending: false,
@@ -153,72 +207,122 @@ const CollaborationSalesAvenueFields: FunctionComponent<CollaborationSalesAvenue
     [inputStatuses, onStateChange, salesAvenues],
   );
 
+  const remountSalesAvenueInput = useCallback((productType: SalesAvenueProductType) => {
+    if (productType === SalesAvenueProductType.GamePass) {
+      setGamePassInputKey((current) => current + 1);
+      return;
+    }
+    setDeveloperProductInputKey((current) => current + 1);
+  }, []);
+
+  const handleSalesAvenueResolved = useCallback(
+    (productType: SalesAvenueProductType, selection: SalesAvenueSelection | undefined) => {
+      const statusKey = getSalesAvenueStatusKey(productType);
+      setFieldErrors((current) => ({ ...current, [statusKey]: null }));
+
+      if (!selection) {
+        return;
+      }
+
+      if (isDuplicateSalesAvenueWithinType(productType, selection.id, salesAvenues)) {
+        setFieldErrors((current) => ({ ...current, [statusKey]: { kind: 'duplicate' } }));
+        remountSalesAvenueInput(productType);
+        return;
+      }
+
+      const requestId = registrationRequestIdRef.current + 1;
+      registrationRequestIdRef.current = requestId;
+      const resolvingStatuses = { ...inputStatuses, [statusKey]: 'resolving' as const };
+      setInputStatuses(resolvingStatuses);
+      notifyStateChange({ statuses: resolvingStatuses });
+
+      void (async () => {
+        let occupyingLicenseName: string | null = null;
+        const creatorId = selectedCreator?.creatorId;
+        const creatorType = selectedCreator?.creatorType;
+
+        if (creatorId != null && creatorType != null && universeId != null) {
+          try {
+            occupyingLicenseName = await checkSalesAvenueLicenseRegistration({
+              creatorType: toContentLicensingCreatorType(creatorType),
+              creatorId: String(creatorId),
+              universeId,
+              productType,
+              productId: selection.id,
+            });
+          } catch {
+            occupyingLicenseName = null;
+          }
+        }
+
+        if (registrationRequestIdRef.current !== requestId) {
+          return;
+        }
+
+        if (occupyingLicenseName != null) {
+          const emptyStatuses = { ...resolvingStatuses, [statusKey]: 'empty' as const };
+          setFieldErrors((current) => ({
+            ...current,
+            [statusKey]: { kind: 'registered', licenseName: occupyingLicenseName },
+          }));
+          setInputStatuses(emptyStatuses);
+          notifyStateChange({ statuses: emptyStatuses });
+          remountSalesAvenueInput(productType);
+          return;
+        }
+
+        const currentSalesAvenues = salesAvenuesRef.current;
+        const nextSalesAvenues =
+          productType === SalesAvenueProductType.GamePass
+            ? {
+                ...currentSalesAvenues,
+                gamePasses: [...currentSalesAvenues.gamePasses, selection],
+              }
+            : {
+                ...currentSalesAvenues,
+                developerProducts: [...currentSalesAvenues.developerProducts, selection],
+              };
+        onChange(nextSalesAvenues);
+
+        if (getTotalResolvedSalesAvenues(nextSalesAvenues) >= MAX_COLLABORATION_SALES_AVENUES) {
+          resetInputsAfterReachingCap();
+          return;
+        }
+
+        const emptyStatuses = { ...resolvingStatuses, [statusKey]: 'empty' as const };
+        setInputStatuses(emptyStatuses);
+        notifyStateChange({
+          statuses: emptyStatuses,
+          salesAvenues: nextSalesAvenues,
+        });
+        remountSalesAvenueInput(productType);
+      })();
+    },
+    [
+      checkSalesAvenueLicenseRegistration,
+      inputStatuses,
+      notifyStateChange,
+      onChange,
+      remountSalesAvenueInput,
+      resetInputsAfterReachingCap,
+      salesAvenues,
+      selectedCreator,
+      universeId,
+    ],
+  );
+
   const handleDeveloperProductResolved = useCallback(
     (developerProduct: SalesAvenueSelection | undefined) => {
-      setDeveloperProductDuplicateError(false);
-
-      if (!developerProduct) {
-        return;
-      }
-
-      if (isDuplicateSalesAvenueWithinType('DeveloperProduct', developerProduct.id, salesAvenues)) {
-        setDeveloperProductDuplicateError(true);
-        setDeveloperProductInputKey((current) => current + 1);
-        return;
-      }
-
-      const nextSalesAvenues = {
-        ...salesAvenues,
-        developerProducts: [...salesAvenues.developerProducts, developerProduct],
-      };
-      onChange(nextSalesAvenues);
-
-      if (getTotalResolvedSalesAvenues(nextSalesAvenues) >= MAX_COLLABORATION_SALES_AVENUES) {
-        resetInputsAfterReachingCap();
-        return;
-      }
-
-      notifyStateChange({
-        statuses: { ...inputStatuses, developerProduct: 'empty' },
-        salesAvenues: nextSalesAvenues,
-      });
-      setDeveloperProductInputKey((current) => current + 1);
+      handleSalesAvenueResolved(SalesAvenueProductType.DeveloperProduct, developerProduct);
     },
-    [inputStatuses, notifyStateChange, onChange, resetInputsAfterReachingCap, salesAvenues],
+    [handleSalesAvenueResolved],
   );
 
   const handleGamePassResolved = useCallback(
     (gamePass: SalesAvenueSelection | undefined) => {
-      setGamePassDuplicateError(false);
-
-      if (!gamePass) {
-        return;
-      }
-
-      if (isDuplicateSalesAvenueWithinType('GamePass', gamePass.id, salesAvenues)) {
-        setGamePassDuplicateError(true);
-        setGamePassInputKey((current) => current + 1);
-        return;
-      }
-
-      const nextSalesAvenues = {
-        ...salesAvenues,
-        gamePasses: [...salesAvenues.gamePasses, gamePass],
-      };
-      onChange(nextSalesAvenues);
-
-      if (getTotalResolvedSalesAvenues(nextSalesAvenues) >= MAX_COLLABORATION_SALES_AVENUES) {
-        resetInputsAfterReachingCap();
-        return;
-      }
-
-      notifyStateChange({
-        statuses: { ...inputStatuses, gamePass: 'empty' },
-        salesAvenues: nextSalesAvenues,
-      });
-      setGamePassInputKey((current) => current + 1);
+      handleSalesAvenueResolved(SalesAvenueProductType.GamePass, gamePass);
     },
-    [inputStatuses, notifyStateChange, onChange, resetInputsAfterReachingCap, salesAvenues],
+    [handleSalesAvenueResolved],
   );
 
   const handleRemoveDeveloperProduct = useCallback(
@@ -311,18 +415,18 @@ const CollaborationSalesAvenueFields: FunctionComponent<CollaborationSalesAvenue
             productType='DeveloperProduct'
             onChange={handleDeveloperProductResolved}
             onInputStatusChange={handleDeveloperProductInputStatusChange}
-            onDuplicateErrorReset={clearDuplicateErrors}
-            disabled={inputsDisabled || gamePassPending}
-            showRequiredError={showRequiredError && !developerProductDuplicateError}
+            onDuplicateErrorReset={clearFieldErrors}
+            disabled={inputsDisabled || isLookupPending}
+            showRequiredError={showRequiredError && developerProductFieldError == null}
             requiredErrorMessage={translate('Error.CollaborationLicenseRevenueTargetRequired')}
             showUnsubmittedError={showUnsubmittedErrors && developerProductHasUnsubmittedInput}
             unsubmittedErrorMessage={unsubmittedErrorMessage}
-            error={developerProductDuplicateError}
-            helperText={
-              developerProductDuplicateError
-                ? translate('Error.DuplicateCollaborationLicenseRevenueTarget')
-                : undefined
-            }
+            error={developerProductFieldError != null}
+            helperText={getSalesAvenueFieldErrorMessage(
+              developerProductFieldError,
+              translate('Error.DuplicateCollaborationLicenseRevenueTarget'),
+              alreadyRegisteredErrorMessage,
+            )}
             fullWidth
           />
         </Grid>
@@ -350,18 +454,18 @@ const CollaborationSalesAvenueFields: FunctionComponent<CollaborationSalesAvenue
             productType='GamePass'
             onChange={handleGamePassResolved}
             onInputStatusChange={handleGamePassInputStatusChange}
-            onDuplicateErrorReset={clearDuplicateErrors}
-            disabled={inputsDisabled || developerProductPending}
-            showRequiredError={showRequiredError && !gamePassDuplicateError}
+            onDuplicateErrorReset={clearFieldErrors}
+            disabled={inputsDisabled || isLookupPending}
+            showRequiredError={showRequiredError && gamePassFieldError == null}
             requiredErrorMessage={translate('Error.CollaborationLicenseRevenueTargetRequired')}
             showUnsubmittedError={showUnsubmittedErrors && gamePassHasUnsubmittedInput}
             unsubmittedErrorMessage={unsubmittedErrorMessage}
-            error={gamePassDuplicateError}
-            helperText={
-              gamePassDuplicateError
-                ? translate('Error.DuplicateCollaborationLicenseRevenueTarget')
-                : undefined
-            }
+            error={gamePassFieldError != null}
+            helperText={getSalesAvenueFieldErrorMessage(
+              gamePassFieldError,
+              translate('Error.DuplicateCollaborationLicenseRevenueTarget'),
+              alreadyRegisteredErrorMessage,
+            )}
             fullWidth
           />
         </Grid>

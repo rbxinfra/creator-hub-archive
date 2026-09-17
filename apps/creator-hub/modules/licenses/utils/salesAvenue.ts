@@ -1,6 +1,8 @@
 import {
+  AgreementStatus,
   LicenseType,
   RevenueTargetType,
+  type HydratedListAgreementResponse,
   type RevenueTargetReference,
 } from '@rbx/client-content-licensing-api/v1';
 import {
@@ -61,6 +63,43 @@ export function isDuplicateSalesAvenueWithinType(
       ? salesAvenues.gamePasses
       : salesAvenues.developerProducts;
   return entries.some((entry) => entry.id === productId);
+}
+
+/** Maps a collaboration sales-avenue product type to the matching revenue-target type. */
+export function getSalesAvenueRevenueTargetType(
+  productType: SalesAvenueProductType,
+): RevenueTargetType {
+  return productType === SalesAvenueProductType.GamePass
+    ? RevenueTargetType.GamePass
+    : RevenueTargetType.DeveloperProduct;
+}
+
+const OCCUPYING_COLLABORATION_AGREEMENT_STATUSES = new Set<AgreementStatus>([
+  AgreementStatus.Pending,
+  AgreementStatus.Accepted,
+  AgreementStatus.Active,
+  AgreementStatus.Draft,
+  AgreementStatus.Inquired,
+  AgreementStatus.ConditionalOffer,
+  AgreementStatus.Disputed,
+]);
+
+/**
+ * Display name of the first live agreement occupying a revenue target.
+ * Returns null when the target is free to register.
+ */
+export function getOccupyingCollaborationLicenseName(
+  agreements: HydratedListAgreementResponse[] | null | undefined,
+): string | null {
+  const occupyingAgreement = (agreements ?? []).find(
+    (agreement) =>
+      agreement.status != null && OCCUPYING_COLLABORATION_AGREEMENT_STATUSES.has(agreement.status),
+  );
+  if (occupyingAgreement == null) {
+    return null;
+  }
+
+  return occupyingAgreement.license?.name?.trim() ?? '';
 }
 
 function toGamePassSelection(gamePass: {

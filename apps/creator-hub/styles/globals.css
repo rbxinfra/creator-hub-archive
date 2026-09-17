@@ -1585,6 +1585,9 @@
 .margin-right-small {
   margin-right: var(--margin-small);
 }
+.margin-top-\[-2px\] {
+  margin-top: -2px;
+}
 .margin-top-\[10px\] {
   margin-top: 10px;
 }
@@ -2562,6 +2565,9 @@
 .min-height-\[0px\] {
   min-height: 0px;
 }
+.min-height-\[116px\] {
+  min-height: 116px;
+}
 .min-height-\[120px\] {
   min-height: 120px;
 }
@@ -3252,6 +3258,10 @@
 .\!padding-y-none {
   padding-top: var(--padding-none) !important;
   padding-bottom: var(--padding-none) !important;
+}
+.\!padding-y-xsmall {
+  padding-top: var(--padding-xsmall) !important;
+  padding-bottom: var(--padding-xsmall) !important;
 }
 .padding-x-\[48px\] {
   padding-left: 48px;
@@ -6942,6 +6952,11 @@ html.studio-webview.dark-theme,
 
 .\[\&_p\]\:margin-none p {
   margin: var(--margin-none);
+}
+
+.\[\&_span\]\:text-body-small span {
+  font: var(--typography-body-small-font);
+  letter-spacing: var(--typography-body-small-letter-spacing);
 }
 
 .\[\&_span_span\]\:padding-y-none span span {

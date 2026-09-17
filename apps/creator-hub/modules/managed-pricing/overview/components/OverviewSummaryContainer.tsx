@@ -1,3 +1,8 @@
+import type {
+  CurrentEventOverview,
+  GetManagedPricingSummaryResponse,
+  PreviousEventOverview,
+} from '@rbx/client-price-configuration-api/v1';
 import { NumberFormatter } from '@rbx/core';
 import {
   Locale,
@@ -48,6 +53,10 @@ type CardProps = {
   className?: string;
   loading?: boolean;
 };
+
+type DisplayedPriceTest =
+  | { type: 'Current'; event: CurrentEventOverview }
+  | { type: 'Previous'; event: PreviousEventOverview };
 
 function ProductCountCard({ universeId, className, loading }: CardProps) {
   const locale = useLocalization().locale ?? undefined;
@@ -148,6 +157,8 @@ function TotalRevenueCard({ universeId, className, loading }: CardProps) {
               label: percentageBadgeLabel,
               variant: 'Success' as const,
               icon: 'icon-filled-arrow-small-up' as const,
+              shape: 'Box',
+              size: 'XSmall',
             }
           : undefined
       }
@@ -192,8 +203,10 @@ function PayerConversionCard({ universeId, className, loading }: CardProps) {
           : '--',
         variant: regionalizedPayerRateLift && regionalizedPayerRateLift > 0 ? 'Success' : 'Neutral',
         icon: 'icon-filled-arrow-small-up',
+        shape: 'Box',
+        size: 'XSmall',
       }}
-      hint={translate('Hint.WithManagedPricing')}
+      hint={translate('Hint.Last12Months')}
       className={className}
       loading={loading}
     />
@@ -213,28 +226,6 @@ function formatItemCount(
   );
 }
 
-function formatDaysRemaining(
-  endTime: Date | null,
-  startTime: Date,
-  translate: UseTranslationWithNamespaceResult<TranslationNamespace.ManagedPricing>['translate'],
-): string {
-  /* istanbul ignore next - defensive guard, only called for non-Upcoming events which have endTime */
-  if (endTime == null) {
-    return translate('Hint.StartsOnDate', {
-      date: startTime.toLocaleDateString(undefined, { month: 'long', day: 'numeric' }),
-    });
-  }
-  const msRemaining = endTime.getTime() - Date.now();
-  const daysRemaining = Math.max(0, Math.ceil(msRemaining / (24 * 60 * 60 * 1000)));
-  if (daysRemaining === 0) {
-    return translate('Hint.EndingToday');
-  }
-  if (daysRemaining === 1) {
-    return translate('Hint.OneDayRemaining');
-  }
-  return translate('Hint.DaysRemaining', { count: daysRemaining.toString() });
-}
-
 function formatDaysUntilStart(
   startTime: Date,
   translate: UseTranslationWithNamespaceResult<TranslationNamespace.ManagedPricing>['translate'],
@@ -250,14 +241,44 @@ function formatDaysUntilStart(
   return translate('Hint.StartsInDays', { count: daysUntilStart.toString() });
 }
 
-function formatEndedDate(endTime: Date, locale?: Locale | null): string {
-  return endTime.toLocaleDateString(locale ?? undefined, { month: 'long', day: 'numeric' });
+function formatCompletedDate(endTime: Date, locale?: Locale | null): string {
+  return endTime.toLocaleDateString(locale ?? undefined, { month: 'short', day: 'numeric' });
 }
 
-function CurrentPriceTestCard({ universeId, className, loading }: CardProps) {
+function getDisplayedPriceTest(
+  experimentOverview: GetManagedPricingSummaryResponse['experimentOverview'] | undefined,
+): DisplayedPriceTest | null {
+  const currentEvent =
+    // Never show cancelled events
+    experimentOverview?.currentEvent?.status === 'Cancelled'
+      ? null
+      : experimentOverview?.currentEvent;
+
+  // 1. If an active event exists, display it
+  if (currentEvent?.status === 'Active') {
+    return { type: 'Current', event: currentEvent };
+  }
+
+  // 2. Otherwise, if an upcoming event exists, display it
+  if (currentEvent?.status === 'Upcoming') {
+    return { type: 'Current', event: currentEvent };
+  }
+
+  // 3. Lastly, if a previous completed event exists, display it
+  if (!currentEvent && experimentOverview?.previousEvent) {
+    return { type: 'Previous', event: experimentOverview.previousEvent };
+  }
+
+  return null;
+}
+
+type PriceTestCardProps = CardProps & {
+  priceTest: DisplayedPriceTest | null;
+};
+
+function PriceTestCard({ universeId, className, loading, priceTest }: PriceTestCardProps) {
+  const locale = useLocalization().locale;
   const { translate } = useTranslationWithNamespace(TranslationNamespace.ManagedPricing);
-  const { data } = useGetManagedPricingSummary(universeId);
-  const currentEvent = data?.experimentOverview?.currentEvent ?? null;
 
   const {
     managedCount,
@@ -266,80 +287,64 @@ function CurrentPriceTestCard({ universeId, className, loading }: CardProps) {
   } = useProductCountSummary(universeId);
 
   /* istanbul ignore next - defensive guard */
-  if (!loading && !currentEvent) {
+  if (!loading && !priceTest) {
     return null;
   }
 
-  const isUpcoming = currentEvent?.status === 'Upcoming';
+  const event = priceTest?.event;
+  const isPrevious = priceTest?.type === 'Previous';
+  const isUpcoming = priceTest?.type === 'Current' && event?.status === 'Upcoming';
 
   if (isUpcoming && isProductCountError) {
     return null;
   }
 
   const needsManagedCountLoading = isUpcoming && isProductCountLoading;
-  const totalProductCount = isUpcoming
-    ? managedCount
-    : (currentEvent?.totalProductCount ?? managedCount);
+  const totalProductCount = isUpcoming ? managedCount : (event?.totalProductCount ?? managedCount);
 
   const itemsContent =
     totalProductCount != null ? formatItemCount(totalProductCount, isUpcoming, translate) : '--';
 
-  let hint: string | undefined;
-  if (currentEvent) {
-    hint = isUpcoming
-      ? formatDaysUntilStart(currentEvent.startTime, translate)
-      : formatDaysRemaining(currentEvent.endTime, currentEvent.startTime, translate);
+  // Note: active tests leave the label undefined so the badge uses its localized "In progress" default.
+  // TODO: revisit with "days remaining" hint for active tests, we need an approximate end time
+  let badgeLabel: string | undefined;
+  if (priceTest) {
+    if (priceTest.type === 'Previous') {
+      badgeLabel = translate('Hint.CompletedOnDate', {
+        date: formatCompletedDate(priceTest.event.endTime, locale),
+      });
+    } else if (priceTest.event.status === 'Upcoming') {
+      badgeLabel = formatDaysUntilStart(priceTest.event.startTime, translate);
+    }
+  }
+
+  // Translation needs to be strongly typed lol...
+  let labelKey: 'Label.OngoingPriceTest' | 'Label.PreviousPriceTest' | 'Label.UpcomingPriceTest' =
+    'Label.OngoingPriceTest';
+  if (isPrevious) {
+    labelKey = 'Label.PreviousPriceTest';
+  } else if (isUpcoming) {
+    labelKey = 'Label.UpcomingPriceTest';
   }
 
   return (
     <ManagedPricingCard
-      label={translate(isUpcoming ? 'Label.UpcomingPriceTest' : 'Label.OngoingPriceTest')}
+      label={translate(labelKey)}
       content={itemsContent}
-      badge={<EventStatusBadge status={currentEvent?.status ?? 'Active'} />}
-      hint={hint}
-      className={className}
-      href={
-        currentEvent ? dashboard.getManagedPricingEventDetailsUrl(universeId, currentEvent.id) : '#'
-      }
-      loading={!!loading || needsManagedCountLoading}
-    />
-  );
-}
-
-function PreviousPriceTestCard({ universeId, className, loading }: CardProps) {
-  const locale = useLocalization().locale;
-  const { translate } = useTranslationWithNamespace(TranslationNamespace.ManagedPricing);
-  const { data } = useGetManagedPricingSummary(universeId);
-  const previousEvent = data?.experimentOverview?.previousEvent ?? null;
-
-  /* istanbul ignore next - defensive guard */
-  if (!loading && !previousEvent) {
-    return null;
-  }
-
-  const totalProductCount = previousEvent?.totalProductCount;
-  const itemsContent =
-    totalProductCount != null ? formatItemCount(totalProductCount, false, translate) : '--';
-
-  return (
-    <ManagedPricingCard
-      label={translate('Label.PreviousPriceTest')}
-      content={itemsContent}
-      badge={<EventStatusBadge status={previousEvent?.status ?? 'Completed'} />}
       hint={
-        previousEvent
-          ? translate('Hint.EndedOnDate', {
-              date: formatEndedDate(previousEvent.endTime, locale),
-            })
-          : undefined
+        <div className='flex items-center gap-xsmall margin-top-[-2px] text-body-small content-default'>
+          <EventStatusBadge
+            type='StatusBadge'
+            status={event?.status ?? 'Active'}
+            label={badgeLabel}
+            // Override the default text styling
+            className='[&_span]:text-body-small'
+          />
+        </div>
       }
       className={className}
-      href={
-        previousEvent
-          ? dashboard.getManagedPricingEventDetailsUrl(universeId, previousEvent.id)
-          : '#'
-      }
-      loading={loading}
+      href={event ? dashboard.getManagedPricingEventDetailsUrl(universeId, event.id) : '#'}
+      loading={!!loading || needsManagedCountLoading}
     />
   );
 }
@@ -349,7 +354,7 @@ const CARD_GAP = 16;
 const PRETTY_WIDTH_INCREMENT = 25;
 
 // Round up to the nearest PRETTY_WIDTH_INCREMENT so the container caps at a clean pixel value
-// (e.g. 5 cards = 250*5 + 16*4 = 1384 -> 1400).
+// (e.g. 4 cards = 250*4 + 16*3 = 1048 -> 1050).
 function getPrettyMaxWidth(numCards: number) {
   const raw = numCards * CARD_MIN_WIDTH + Math.max(numCards - 1, 0) * CARD_GAP;
   return Math.ceil(raw / PRETTY_WIDTH_INCREMENT) * PRETTY_WIDTH_INCREMENT;
@@ -360,6 +365,7 @@ function OverviewSummaryContainer({ universeId }: { universeId: number }) {
 
   const impact = data?.managedPricingImpact;
   const experiments = data?.experimentOverview;
+  const displayedPriceTest = getDisplayedPriceTest(experiments);
 
   const showTotalRevenue =
     isLoading ||
@@ -368,17 +374,12 @@ function OverviewSummaryContainer({ universeId }: { universeId: number }) {
     isLoading ||
     (isNonNegative(impact?.regionalizedPayerRate) &&
       isNonNegative(impact?.regionalizedPayerRateLift));
-  const showCurrentPriceTest = isLoading || !!experiments?.currentEvent;
-  const showPreviousPriceTest = isLoading || !!experiments?.previousEvent;
+  const showPriceTest = isLoading || displayedPriceTest !== null;
 
   // ProductCountCard always renders (count is resolved either from the summary endpoint
   // or a local fallback), so it always contributes to the card total.
   const numCards =
-    1 +
-    (showTotalRevenue ? 1 : 0) +
-    (showPayerConversion ? 1 : 0) +
-    (showCurrentPriceTest ? 1 : 0) +
-    (showPreviousPriceTest ? 1 : 0);
+    1 + (showTotalRevenue ? 1 : 0) + (showPayerConversion ? 1 : 0) + (showPriceTest ? 1 : 0);
 
   const maxWidth = getPrettyMaxWidth(numCards);
 
@@ -392,13 +393,33 @@ function OverviewSummaryContainer({ universeId }: { universeId: number }) {
     <div
       className='grid gap-large [grid-template-columns:repeat(auto-fit,minmax(var(--card-min-width),1fr))]'
       style={style}>
-      {showTotalRevenue && <TotalRevenueCard universeId={universeId} loading={isLoading} />}
-      {showPayerConversion && <PayerConversionCard universeId={universeId} loading={isLoading} />}
-      {showCurrentPriceTest && <CurrentPriceTestCard universeId={universeId} loading={isLoading} />}
-      {showPreviousPriceTest && (
-        <PreviousPriceTestCard universeId={universeId} loading={isLoading} />
+      {showTotalRevenue && (
+        <TotalRevenueCard
+          universeId={universeId}
+          loading={isLoading}
+          className='min-height-[116px]'
+        />
       )}
-      <ProductCountCard universeId={universeId} loading={isLoading} />
+      {showPayerConversion && (
+        <PayerConversionCard
+          universeId={universeId}
+          loading={isLoading}
+          className='min-height-[116px]'
+        />
+      )}
+      <ProductCountCard
+        universeId={universeId}
+        loading={isLoading}
+        className='min-height-[116px]'
+      />
+      {showPriceTest && (
+        <PriceTestCard
+          universeId={universeId}
+          loading={isLoading}
+          priceTest={displayedPriceTest}
+          className='min-height-[116px]'
+        />
+      )}
     </div>
   );
 }

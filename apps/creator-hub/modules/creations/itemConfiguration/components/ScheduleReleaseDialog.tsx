@@ -17,6 +17,7 @@ import {
   DialogActions,
   PickersUtilsProvider,
 } from '@rbx/ui';
+import type { AgreementWindow } from '../../unifiedFeeSystem/helper/UnifiedFeeSystemHelper';
 
 interface ScheduleReleaseDialogProps {
   collectiblesMetadata: RobloxItemConfigurationApiCollectiblesMetadataResponse | undefined;
@@ -29,6 +30,9 @@ interface ScheduleReleaseDialogProps {
   setIsOnSale: (isOnSale: boolean) => void;
   isOnSale: boolean;
   isCollectible: boolean;
+  /** The linked/selected license agreement's sale window, if any. Fully replaces the
+   * metadata-derived bounds below when set. */
+  agreementWindow?: AgreementWindow;
 }
 
 const SCHEDULE_RELEASE_CACHE_KEY = 'creatorHub.scheduleRelease.lastDates';
@@ -43,6 +47,17 @@ const parseTimeSpan = (timeSpan: string): number => {
   return ((((days || 0) * 24 + (hours || 0)) * 60 + (minutes || 0)) * 60 + (seconds || 0)) * 1000;
 };
 
+function isCachedScheduleDates(value: unknown): value is CachedScheduleDates {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'startDate' in value &&
+    'endDate' in value &&
+    (typeof value.startDate === 'string' || value.startDate === null) &&
+    (typeof value.endDate === 'string' || value.endDate === null)
+  );
+}
+
 function getCachedScheduleDates(): CachedScheduleDates | null {
   try {
     const raw =
@@ -52,8 +67,8 @@ function getCachedScheduleDates(): CachedScheduleDates | null {
     if (!raw) {
       return null;
     }
-    const parsed = JSON.parse(raw) as CachedScheduleDates;
-    return parsed;
+    const parsed: unknown = JSON.parse(raw);
+    return isCachedScheduleDates(parsed) ? parsed : null;
   } catch {
     return null;
   }
@@ -126,10 +141,20 @@ function ScheduleReleaseDialog({
   setIsOnSale,
   isOnSale,
   isCollectible,
+  agreementWindow,
 }: ScheduleReleaseDialogProps) {
   const { translate } = useTranslation();
   const theme = useTheme();
-  const minStartDate = useMemo(() => new Date(Date.now()), []);
+
+  // Floored at the agreement's own start time when it hasn't been reached yet, so an Accepted
+  // (not-yet-started) agreement can still be scheduled from its start onward.
+  const minStartDate = useMemo(() => {
+    // oxlint-disable-next-line react/react-compiler -- pre-existing: this memo has always read the current time to floor the start bound; not restructuring per UCP-1811 scope
+    const now = new Date(Date.now());
+    return agreementWindow?.startTime != null && agreementWindow.startTime.getTime() > now.getTime()
+      ? agreementWindow.startTime
+      : now;
+  }, [agreementWindow]);
 
   const maxEventDuration = useMemo(() => {
     return new Date(
@@ -139,10 +164,14 @@ function ScheduleReleaseDialog({
       ),
     );
   }, [collectiblesMetadata?.scheduledPublishingSettings?.scheduledPublishMaxTimeInAdvanceTimeSpan]);
-  const maxEndDate = useMemo(
-    () => new Date(minStartDate.getTime() + maxEventDuration.getTime()),
-    [minStartDate, maxEventDuration],
-  );
+  // An agreement window fully replaces the metadata-derived bounds (no intersection) — undefined
+  // (unbounded) when the agreement has no end time.
+  const maxEndDate = useMemo(() => {
+    if (agreementWindow) {
+      return agreementWindow.endTime ?? undefined;
+    }
+    return new Date(minStartDate.getTime() + maxEventDuration.getTime());
+  }, [agreementWindow, minStartDate, maxEventDuration]);
   const minEventDuration = useMemo(() => {
     return new Date(
       parseTimeSpan(
@@ -161,6 +190,7 @@ function ScheduleReleaseDialog({
   useEffect(() => {
     // Used to ensure the most up-to-date values are displayed in the date/time pickers when the dialog is opened
     if (!showScheduleReleaseDialog) {
+      // oxlint-disable-next-line react/react-compiler -- pre-existing EffectSetState pattern: reset display dates when the dialog closes
       setDisplayStartDate(null);
       setDisplayEndDate(null);
       return;
@@ -169,6 +199,25 @@ function ScheduleReleaseDialog({
     setDisplayStartDate(startDate);
     setDisplayEndDate(endDate);
     if (startDate !== null || endDate !== null) {
+      return;
+    }
+
+    if (agreementWindow) {
+      // Prepopulate from the agreement's own window so the creator sees (and can further narrow)
+      // the full range they're entitled to, rather than opening blank. Already on sale (Active)
+      // needs no start value - the sale has already started.
+      if (!isOnSale) {
+        setDisplayStartDate(minStartDate);
+      }
+      setDisplayEndDate(agreementWindow.endTime);
+      return;
+    }
+
+    // maxEndDate is only ever undefined when agreementWindow is set, and that case already
+    // returned above - so this branch is unreachable at runtime. It's kept only to narrow
+    // maxEndDate from Date | undefined to Date for areCachedDatesValid below, since TypeScript
+    // can't infer that unreachability across the two separate useMemos.
+    if (maxEndDate == null) {
       return;
     }
 
@@ -205,12 +254,16 @@ function ScheduleReleaseDialog({
     maxEndDate,
     minEventDuration,
     maxEventDuration,
+    agreementWindow,
   ]);
 
   const showSuccessToast = useCallback(() => {
     enqueue(
       {
-        message: <span data-testid='success-message'>Scheduled Sale Set</span>,
+        message: (
+          // oxlint-disable-next-line rbx/no-hardcoded-translation-string -- pre-existing, out of scope for this PR; switching to tPendingTranslation would render blank in production until the key is registered in Translations Hub
+          <span data-testid='success-message'>Scheduled Sale Set</span>
+        ),
         autoHide: true,
       },
       (reason) => reason === 'timeout',
@@ -222,11 +275,16 @@ function ScheduleReleaseDialog({
     setDisplayEndDate(null);
   }, [setDisplayStartDate, setDisplayEndDate]);
 
+  // No minEventDuration padding under an agreement window — the agreement has no metadata
+  // duration to violate, only the window bounds checked below.
   const minEndTime = useMemo(() => {
-    return displayStartDate
-      ? new Date(displayStartDate.getTime() + minEventDuration.getTime())
-      : minStartDate;
-  }, [displayStartDate, minEventDuration, minStartDate]);
+    if (displayStartDate == null) {
+      return minStartDate;
+    }
+    return agreementWindow
+      ? displayStartDate
+      : new Date(displayStartDate.getTime() + minEventDuration.getTime());
+  }, [displayStartDate, minEventDuration, minStartDate, agreementWindow]);
 
   const startTimeHelperText = useMemo(() => {
     if (!displayStartDate) {
@@ -234,22 +292,29 @@ function ScheduleReleaseDialog({
         return translate('Tooltip.InvalidEventStartTime');
       }
     }
-    if (displayStartDate && (displayStartDate < minStartDate || displayStartDate > maxEndDate)) {
+    if (
+      displayStartDate &&
+      (displayStartDate < minStartDate || (maxEndDate != null && displayStartDate > maxEndDate))
+    ) {
       return translate('Tooltip.InvalidEventStartTime');
     }
-    return;
+    return undefined;
   }, [displayStartDate, isOnSale, minStartDate, maxEndDate, translate]);
 
   const endTimeHelperText = useMemo(() => {
     if (!displayEndDate) {
-      return;
+      // Whenever the agreement has an end time, an off-sale time is required regardless of the
+      // item's current on-sale status - mirrors AvatarItemLicensingValidator's
+      // OffSaleTimeRequiredForAgreement check. The `required` attribute on the field below is
+      // cosmetic only; this is what actually blocks the Set Date button.
+      return agreementWindow?.endTime != null
+        ? translate('Tooltip.InvalidEventEndTime')
+        : undefined;
     }
 
-    if (displayStartDate) {
-      if (
-        displayStartDate &&
-        displayEndDate.getTime() - displayStartDate.getTime() < minEventDuration.getTime()
-      ) {
+    // No metadata duration to violate under an agreement window.
+    if (displayStartDate && !agreementWindow) {
+      if (displayEndDate.getTime() - displayStartDate.getTime() < minEventDuration.getTime()) {
         return translate('Error.EEDurationTooShort', {
           duration: `${minEventDuration.getMinutes()}`,
         });
@@ -261,10 +326,10 @@ function ScheduleReleaseDialog({
       }
     }
 
-    if (displayEndDate < minEndTime || displayEndDate > maxEndDate) {
+    if (displayEndDate < minEndTime || (maxEndDate != null && displayEndDate > maxEndDate)) {
       return translate('Tooltip.InvalidEventEndTime');
     }
-    return;
+    return undefined;
   }, [
     displayEndDate,
     displayStartDate,
@@ -272,6 +337,7 @@ function ScheduleReleaseDialog({
     maxEventDuration,
     maxEndDate,
     minEndTime,
+    agreementWindow,
     translate,
   ]);
 
@@ -284,7 +350,11 @@ function ScheduleReleaseDialog({
     ) {
       setStartDate(displayStartDate);
       setEndDate(displayEndDate);
-      setCachedScheduleDates(displayStartDate, displayEndDate);
+      // Don't pollute the generic "last-used" cache with an agreement-scoped range — it would
+      // otherwise get silently offered to a later, unrelated item's dialog.
+      if (!agreementWindow) {
+        setCachedScheduleDates(displayStartDate, displayEndDate);
+      }
       setShowScheduleReleaseDialog(false);
       // Ensure the toggle is in the correct state
       if (displayStartDate !== null) {
@@ -304,6 +374,7 @@ function ScheduleReleaseDialog({
     showSuccessToast,
     setStartDate,
     setEndDate,
+    agreementWindow,
   ]);
 
   return (
@@ -372,7 +443,7 @@ function ScheduleReleaseDialog({
               <Grid container direction='column' marginTop='24px'>
                 <Grid item>
                   <Typography>
-                    {isOnSale && isCollectible
+                    {(isOnSale && isCollectible) || agreementWindow?.endTime != null
                       ? translate('Label.SaleEnd')
                       : translate('Label.SaleEndOptional')}
                   </Typography>
@@ -386,7 +457,7 @@ function ScheduleReleaseDialog({
                     renderInput={(params) => (
                       <TextField
                         {...params}
-                        required={isOnSale}
+                        required={isOnSale || agreementWindow?.endTime != null}
                         fullWidth
                         variant='outlined'
                         label={translate('Label.EndTime')}
@@ -417,7 +488,7 @@ function ScheduleReleaseDialog({
           color='secondary'
           onClick={() => {
             setShowScheduleReleaseDialog(false);
-            onClickReset();
+            void onClickReset();
           }}>
           {translate('Action.Cancel')}
         </Button>

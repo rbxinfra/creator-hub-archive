@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { RobloxItemConfigurationApiCollectiblesMetadataResponse } from '@rbx/client-itemconfiguration/v1';
 import {
   Icon,
+  IconButton,
   Menu,
   MenuItem,
   MenuSection,
@@ -16,6 +17,7 @@ import {
 import { Locale, useLocalization, useTranslation } from '@rbx/intl';
 import { useSnackbar } from '@rbx/ui';
 import { formatShortDateTimeWithoutYear } from '@modules/charts-generic/charts/formatters/timeFormatters';
+import type { AgreementWindow } from '../../unifiedFeeSystem/helper/UnifiedFeeSystemHelper';
 import ScheduleReleaseDialog from './ScheduleReleaseDialog';
 
 interface ScheduleReleaseToggleProps {
@@ -29,6 +31,13 @@ interface ScheduleReleaseToggleProps {
   isCollectible: boolean;
   scheduledSaleChanged: boolean;
   setScheduledSaleChanged: (scheduledSaleChanged: boolean) => void;
+  /** The linked/selected license agreement's sale window, if any. */
+  agreementWindow?: AgreementWindow;
+  /** Disables the off-to-on transition and starting a new schedule — the agreement can no longer
+   * carry a sale. Turning off (delisting) always stays allowed, even once blocked. */
+  isLicensedSaleBlocked?: boolean;
+  /** Whether the instant (non-scheduled) on-sale toggle is allowed; delisting is always allowed. */
+  canImmediateOnSale?: boolean;
 }
 
 function ScheduleReleaseToggle(props: ScheduleReleaseToggleProps) {
@@ -43,6 +52,9 @@ function ScheduleReleaseToggle(props: ScheduleReleaseToggleProps) {
     isCollectible,
     scheduledSaleChanged,
     setScheduledSaleChanged,
+    agreementWindow,
+    isLicensedSaleBlocked = false,
+    canImmediateOnSale = true,
   } = props;
 
   const { translate } = useTranslation();
@@ -60,6 +72,15 @@ function ScheduleReleaseToggle(props: ScheduleReleaseToggleProps) {
   const isScheduled = useMemo(() => {
     return startDate !== null || endDate !== null;
   }, [endDate, startDate]);
+
+  // Narrower than isScheduled: only a future scheduled *start* blocks the instant off-to-on
+  // toggle, since bypassing a still-pending scheduled start would silently supersede it. A
+  // lingering end-only value (e.g. left over after using this same toggle to delist a
+  // previously on-sale, agreement-bound item) must not block turning back on -
+  // handleSetIsOnSale simply reapplies it unchanged, so instant on/off would otherwise be a
+  // dead end: an on-sale item with a required end date could be switched off here, but never
+  // switched back on except via Cancel Scheduled Sale.
+  const isStartDateScheduled = startDate !== null;
 
   const isCancelled = useMemo(() => {
     return (originalStartDate !== null || originalEndDate !== null) && !isScheduled;
@@ -173,16 +194,22 @@ function ScheduleReleaseToggle(props: ScheduleReleaseToggleProps) {
             aria-label={isScheduled ? translate('Label.ScheduledSale') : translate('Label.OnSale')}
             isChecked={isOnSale}
             onCheckedChange={() => setIsOnSale(!isOnSale)}
-            isDisabled={isScheduled}
+            // isStartDateScheduled only gates the off-to-on direction (starting a fresh instant
+            // sale while a future start is already scheduled must go through Schedule Sale) -
+            // turning off (delisting) must always stay reachable from here, since Cancel
+            // Scheduled Sale can immediately refill a required end time right back in.
+            isDisabled={
+              !isOnSale && (isStartDateScheduled || isLicensedSaleBlocked || !canImmediateOnSale)
+            }
           />
           <Popover open={scheduleMenuOpen} onOpenChange={setScheduleMenuOpen}>
             <PopoverTrigger asChild>
-              <button
-                type='button'
-                aria-label={translate('Label.ScheduleSale')}
-                className='bg-none [border:none] padding-[0] cursor-pointer flex items-center'>
-                <Icon name='icon-regular-chevron-small-down' size='Medium' />
-              </button>
+              <IconButton
+                icon='icon-regular-chevron-small-down'
+                ariaLabel={translate('Label.ScheduleSale')}
+                variant='Utility'
+                size='Medium'
+              />
             </PopoverTrigger>
             <PopoverContent side='bottom' align='end' ariaLabel={translate('Label.ScheduleSale')}>
               <Menu size='Medium'>
@@ -193,6 +220,9 @@ function ScheduleReleaseToggle(props: ScheduleReleaseToggleProps) {
                       isScheduled ? 'Label.CancelScheduledSale' : 'Label.ScheduleSale',
                     )}
                     className={isScheduled ? 'content-system-alert' : undefined}
+                    // Canceling an existing schedule (delisting) always stays allowed even once
+                    // the agreement can no longer carry a sale — only creating a new one is blocked.
+                    disabled={!isScheduled && isLicensedSaleBlocked}
                     leading={
                       isScheduled ? undefined : (
                         <Icon
@@ -229,6 +259,7 @@ function ScheduleReleaseToggle(props: ScheduleReleaseToggleProps) {
         setIsOnSale={setIsOnSale}
         isOnSale={isOnSale}
         isCollectible={isCollectible}
+        agreementWindow={agreementWindow}
       />
     </div>
   );
