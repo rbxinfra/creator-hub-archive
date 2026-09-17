@@ -1,30 +1,26 @@
-import type { FunctionComponent, ChangeEvent } from 'react';
+import type { FunctionComponent } from 'react';
 import React, { useCallback, useState, useEffect, useContext } from 'react';
 import { useRouter } from 'next/router';
 import { useQueryClient } from '@tanstack/react-query';
 import type { SubmitHandler } from 'react-hook-form';
 import { useForm, Controller } from 'react-hook-form';
 import { HubMeta, buildBreadcrumb, buildTitle } from '@rbx/creator-hub-history';
-import { Locale, useLocalization, useTranslation } from '@rbx/intl';
 import {
-  Alert,
-  Grid,
   Button,
-  TextField,
-  Typography,
-  Link,
   Dialog,
-  DialogTemplate,
-  DialogTitle,
+  DialogBody,
   DialogContent,
-  DialogContentText,
-  DialogActions,
+  DialogFooter,
+  DialogTitle,
+  Icon,
   IconButton,
-  InfoOutlinedIcon,
-  RobuxIcon,
+  Link,
+  TextArea,
+  TextInput,
   Tooltip,
-  useSnackbar,
-} from '@rbx/ui';
+  TooltipTrigger,
+} from '@rbx/foundation-ui';
+import { Locale, useLocalization, useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { useAuthentication } from '@modules/authentication/providers';
@@ -49,6 +45,7 @@ import FormMode from '@modules/miscellaneous/common/enums/FormMode';
 import ThumbnailImageUploader from '@modules/miscellaneous/components/uploaders/components/ThumbnailImageUploader';
 import { thumbnailImageTypes } from '@modules/miscellaneous/components/uploaders/constants/size';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import { toast } from '@modules/monetization-shared/snackbar/actions';
 import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
 import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import type { CreateAssetFormProps } from '../constants/AssetTypeConstants';
@@ -76,7 +73,6 @@ import {
 import useAvatarBackgroundAccess from '../hooks/useAvatarBackgroundAccess';
 import AssetSelection from './AssetSelection';
 import AssetUploader from './AssetUploader';
-import useCreateAssetFormStyles from './CreateAssetForm.styles';
 import createAssetFormContext from './providers/CreateAssetFormContext';
 import type { AssetUploadFormType, AssetUploadPollResult } from './type';
 import { AssetUploadPollStatus, CreateAssetRegisterOptions } from './type';
@@ -111,6 +107,8 @@ const creatorInventoryAssetTypeByAsset: Partial<Record<Asset, CreatorInventoryAs
 // Asset types whose upload page is locked to a single type (no Asset Type picker shown).
 const singleAssetTypeUploads: Asset[] = [Asset.AvatarBackground];
 
+const assetByValue = new Map<string, Asset>(Object.values(Asset).map((asset) => [asset, asset]));
+
 const isGroupAssetCreationAuthorizationError = (msg: string, errorCode: number | string) =>
   Number(errorCode) === forbiddenStatusCode &&
   /unauthorized to create an? .+ asset as Group/i.test(msg);
@@ -134,7 +132,6 @@ const CreateAssetForm: FunctionComponent<React.PropsWithChildren<CreateAssetForm
   const { translate, translateHTML, translateWithNamespace } = intl;
   const { tPendingTranslation } = useTranslationWrapper(intl);
   const locale = useLocalization().locale ?? Locale.English;
-  const { enqueue, close: closeSnackbar } = useSnackbar();
 
   const { droppedFile, updateDroppedFile } = useContext(createAssetFormContext);
   const [selectAssetType, setAssetType] = useState<Asset>(assetType);
@@ -176,32 +173,17 @@ const CreateAssetForm: FunctionComponent<React.PropsWithChildren<CreateAssetForm
     shouldUnregister: true,
   });
   const { errors, isValid, isValidating } = formState;
-  const {
-    classes: {
-      SelectionArea,
-      createButton,
-      buttonContainer,
-      formContainer,
-      formHeading,
-      assetUploaderContainer,
-      imageUploaderContainer,
-      inputFormPadding,
-      inputFormElement,
-      errorMessageStyles,
-      formLinks,
-    },
-  } = useCreateAssetFormStyles();
   const currentGroup = useCurrentGroup();
 
   const getGroupId = useCallback(() => {
     return currentGroup?.id ?? null;
   }, [currentGroup?.id]);
 
-  const handleAssetTypeChange = (event: ChangeEvent<{ value: unknown }>) => {
+  const handleAssetTypeChange = (value: string) => {
     setAssetCreationErrorMsg('');
     setDisableUpload(false);
     setIsAttestationComplete(false);
-    const selected = Object.values(Asset).find((v) => v === event.target.value) ?? assetType;
+    const selected = assetByValue.get(value) ?? assetType;
     setAssetType(selected);
     if (!getFieldState('description').isDirty) {
       setValue('description', translate(`Label.${selected}`));
@@ -593,7 +575,7 @@ const CreateAssetForm: FunctionComponent<React.PropsWithChildren<CreateAssetForm
     'Message.AssetUploadStillProcessing',
   );
 
-  /* oxlint-disable react/react-compiler -- dependency array is intentionally curated to keep uploadAsset stable; the flagged helpers (getGroupId, pollForCompletedOperation, getErrorMessageFromAssetUploadAPI, redirectBack, enqueue, closeSnackbar, translate, settings.enableAudioUploadRevamp) close over current state, and listing them would recreate the callback every render. See adjacent exhaustive-deps note. */
+  /* oxlint-disable react/react-compiler -- dependency array is intentionally curated to keep uploadAsset stable; the flagged helpers (getGroupId, pollForCompletedOperation, getErrorMessageFromAssetUploadAPI, redirectBack, toast, translate, settings.enableAudioUploadRevamp) close over current state, and listing them would recreate the callback every render. See adjacent exhaustive-deps note. */
   const uploadAsset = useCallback(
     async (file: File, name: string, description: string) => {
       setAssetCreationErrorMsg('');
@@ -638,24 +620,7 @@ const CreateAssetForm: FunctionComponent<React.PropsWithChildren<CreateAssetForm
           // duplicate asset. Close it, explain that the asset is still processing, and navigate
           // away from the form.
           setIsConfirmDialogShown(false);
-          // Bottom-centre and non-dismissing: the creator is being redirected mid-task, and a
-          // 4s toast in the bottom-left corner (the Snackbar default) is easy to miss entirely.
-          // `autoHide: false` is the only way to outlast 4s -- @rbx/ui's Snackbar hardcodes
-          // autoHideDuration to 4000 whenever autoHide is set, ignoring any value passed in.
-          enqueue(
-            {
-              anchorOrigin: { vertical: 'bottom', horizontal: 'center' },
-              autoHide: false,
-              children: (
-                <Alert variant='filled' severity='info' onClose={closeSnackbar}>
-                  {uploadStillProcessingMessage}
-                </Alert>
-              ),
-            },
-            // No timeout to honour, so this only blocks click-away/escape from discarding a
-            // message the creator still needs; the Alert's close button calls close() directly.
-            (reason) => reason === 'timeout',
-          );
+          toast({ title: uploadStillProcessingMessage, shouldAutoDismiss: false });
           redirectBack();
           return;
         }
@@ -672,13 +637,7 @@ const CreateAssetForm: FunctionComponent<React.PropsWithChildren<CreateAssetForm
               parsedGroupId,
             );
           } catch {
-            enqueue(
-              {
-                message: translate('Message.AudioThumbnailUploadFailed'),
-                autoHide: true,
-              },
-              (reason) => reason === 'timeout',
-            );
+            toast({ title: translate('Message.AudioThumbnailUploadFailed') });
           }
         }
 
@@ -686,13 +645,7 @@ const CreateAssetForm: FunctionComponent<React.PropsWithChildren<CreateAssetForm
           try {
             await setAudioAttestation(createdAssetId, true);
           } catch {
-            enqueue(
-              {
-                message: translate('Message.AttestationSaveFailed'),
-                autoHide: true,
-              },
-              (reason) => reason === 'timeout',
-            );
+            toast({ title: translate('Message.AttestationSaveFailed') });
           }
         }
 
@@ -841,45 +794,40 @@ const CreateAssetForm: FunctionComponent<React.PropsWithChildren<CreateAssetForm
   };
 
   const cancelButton = (
-    <Button
-      variant='outlined'
-      size='large'
-      color='primary'
-      onClick={redirectBack}
-      disabled={isAssetUploading}>
+    <Button variant='Standard' size='Large' onClick={redirectBack} isDisabled={isAssetUploading}>
       {translate('Action.Cancel')}
     </Button>
   );
 
   const primaryButton = (
     <Button
-      classes={{ root: createButton }}
       data-testid='upload-asset-button'
-      variant='contained'
-      size='large'
+      variant='Emphasis'
+      size='Large'
       onClick={handlePrimaryClick}
-      disabled={
+      isDisabled={
         (!isValidating && !isValid) ||
         disableUpload ||
+        isAssetUploading ||
         (isAudioRevampEnabled && !isAttestationComplete)
       }
-      loading={isAssetUploading}>
+      isLoading={isAssetUploading}>
       {getPrimaryButtonLabel()}
     </Button>
   );
 
   return (
-    <Grid container item classes={{ root: formContainer }}>
-      {getGroupId() !== null && <GroupFeaturesStatus />}
-      <Grid item XSmall={12} className={formHeading}>
-        <Typography variant='h1'>{pageHeading}</Typography>
+    <div className='flex flex-col gap-xlarge width-full'>
+      {getGroupId() !== null ? <GroupFeaturesStatus /> : null}
+      <div className='flex flex-col gap-small'>
+        <h1 className='text-heading-large content-emphasis margin-none'>{pageHeading}</h1>
         <HubMeta
           title={buildTitle(pageHeading)}
           breadcrumb={buildBreadcrumb(translate('Heading.Creations'), pageHeading)}
         />
-      </Grid>
-      <Grid item XSmall={12} classes={{ root: SelectionArea }}>
-        {showAssetTypePicker && (
+      </div>
+      <div className='flex flex-col gap-large width-full'>
+        {showAssetTypePicker ? (
           <AssetSelection
             selectionValue={selectAssetType}
             label={translate('Label.AssetType')}
@@ -887,42 +835,46 @@ const CreateAssetForm: FunctionComponent<React.PropsWithChildren<CreateAssetForm
             listOfInputs={creatableAssetTypes}
             handleChange={handleAssetTypeChange}
           />
-        )}
-        <Grid item XSmall={12} className={formLinks}>
-          <Typography variant='body1'>
-            {selectAssetType === Asset.AvatarBackground ? (
-              translateHTML('Message.UploadAvatarBackgroundHint', [
-                {
-                  opening: 'linkStart',
-                  closing: 'linkEnd',
-                  content(chunks) {
-                    return (
-                      <Link href={getInfoUrl(selectAssetType)} target='_blank'>
-                        {chunks}
-                      </Link>
-                    );
-                  },
+        ) : null}
+        <p className='text-body-large content-emphasis margin-none'>
+          {selectAssetType === Asset.AvatarBackground ? (
+            translateHTML('Message.UploadAvatarBackgroundHint', [
+              {
+                opening: 'linkStart',
+                closing: 'linkEnd',
+                content(chunks) {
+                  return (
+                    <Link
+                      href={getInfoUrl(selectAssetType)}
+                      target='_blank'
+                      isExternal={false}
+                      variant='Inline'
+                      underline='always'>
+                      {chunks}
+                    </Link>
+                  );
                 },
-              ])
-            ) : (
-              <>
-                <span>
-                  {selectAssetType === Asset.Audio || selectAssetType === Asset.Video
-                    ? quotaMessage
-                    : ''}
-                </span>
-                <Link
-                  href={getInfoUrl(selectAssetType)}
-                  aria-label={translate('Message.LearnMore')}
-                  target='_blank'>
-                  {translate('Message.LearnMore')}
-                </Link>
-              </>
-            )}
-          </Typography>
-        </Grid>
-      </Grid>
-      <Grid container item direction='row' XLarge={12} className={assetUploaderContainer}>
+              },
+            ])
+          ) : (
+            <>
+              <span>
+                {selectAssetType === Asset.Audio || selectAssetType === Asset.Video
+                  ? quotaMessage
+                  : ''}
+              </span>
+              <Link
+                href={getInfoUrl(selectAssetType)}
+                aria-label={translate('Message.LearnMore')}
+                target='_blank'
+                isExternal={false}
+                variant='Inline'
+                underline='always'>
+                {translate('Message.LearnMore')}
+              </Link>
+            </>
+          )}
+        </p>
         <AssetUploader
           data-testid='assetuploader'
           acceptedFileTypes={allowedAssetTypeFormats(selectAssetType)}
@@ -935,46 +887,38 @@ const CreateAssetForm: FunctionComponent<React.PropsWithChildren<CreateAssetForm
           assetType={selectAssetType}
           droppedFile={droppedFile}
         />
-      </Grid>
-      <Grid container item XSmall={12} XLarge={9} className={inputFormPadding}>
-        <Grid item XSmall={8} className={inputFormElement}>
+        <div className='flex flex-col gap-large width-full small:[width:50%]'>
           <Controller
             name='name'
             control={control}
             rules={CreateAssetRegisterOptions.name}
             render={({ field }) => (
-              <TextField
+              <TextInput
                 {...field}
-                error={!!errors.name}
-                fullWidth
-                multiline
-                required
                 id='name'
+                size='Large'
+                isRequired
+                hasError={errors.name !== undefined}
                 label={translate('Label.Name')}
-                helperText={
-                  errors.name && errors.name.message
-                    ? translate(errors.name.message)
-                    : getTextFieldMessage(50, getValues('name').length)
-                }
+                error={errors.name?.message ? translate(errors.name.message) : undefined}
+                helperText={getTextFieldMessage(50, getValues('name').length)}
               />
             )}
           />
-        </Grid>
-        <Grid item XSmall={8} className={inputFormElement}>
           <Controller
             name='description'
             control={control}
             rules={CreateAssetRegisterOptions.description}
             render={({ field }) => (
-              <TextField
+              <TextArea
                 {...field}
-                error={!!errors.description}
-                fullWidth
-                multiline
-                minRows={6}
+                rows={6}
+                size='Large'
                 required
                 id='description'
-                label={translate('Label.Description')}
+                textareaClassName='[resize:none]'
+                hasError={errors.description !== undefined}
+                label={`${translate('Label.Description')} *`}
                 helperText={
                   errors.description && errors.description.message
                     ? translate(errors.description.message)
@@ -983,12 +927,12 @@ const CreateAssetForm: FunctionComponent<React.PropsWithChildren<CreateAssetForm
               />
             )}
           />
-        </Grid>
-      </Grid>
-      <Grid container item XSmall={12} XLarge={9}>
-        {isAudioRevampEnabled && (
-          <Grid item XSmall={12} classes={{ root: imageUploaderContainer }}>
-            <Typography variant='subtitle2'>{translate('Label.ThumbnailOptional')}</Typography>
+        </div>
+        {isAudioRevampEnabled ? (
+          <div className='flex flex-col gap-small'>
+            <span className='text-title-medium content-emphasis'>
+              {translate('Label.ThumbnailOptional')}
+            </span>
             <ThumbnailImageUploader
               ariaDescribedBy='audio-thumbnail-create-aria-description'
               imageType={thumbnailImageTypes}
@@ -997,33 +941,38 @@ const CreateAssetForm: FunctionComponent<React.PropsWithChildren<CreateAssetForm
               changeText={translate('Action.UploadSimple')}
               onChange={setThumbnailFile}
             />
-          </Grid>
-        )}
-        {isAudioRevampEnabled && (
-          <Grid item XSmall={12}>
+          </div>
+        ) : null}
+        {isAudioRevampEnabled ? (
+          <div>
             <AttestationSection
               descriptionKey='Description.AttestToOwnershipSubtitle'
               isEditMode={false}
               tosKey='Message.AttestationTOSAgreement'
               onAttestationChange={setIsAttestationComplete}
             />
-          </Grid>
-        )}
-        {showUploadFeeRow && (
-          <Grid item XSmall={12} className='flex flex-row items-center gap-small'>
-            <Typography variant='body1'>{uploadFeeLabel}</Typography>
-            <RobuxIcon />
-            <Typography variant='body1'>
+          </div>
+        ) : null}
+        {showUploadFeeRow ? (
+          <div className='flex items-center gap-small'>
+            <span className='text-title-large content-emphasis'>{uploadFeeLabel}</span>
+            <Icon name='icon-filled-robux' size='Medium' />
+            <span className='text-title-large content-emphasis'>
               {new Intl.NumberFormat(locale).format(uploadFee)}
-            </Typography>
-            <Tooltip title={uploadFeeTooltip} placement='top' arrow>
-              <IconButton aria-label={uploadFeeTooltip} color='secondary' size='small'>
-                <InfoOutlinedIcon />
-              </IconButton>
+            </span>
+            <Tooltip position='right-center' title={uploadFeeTooltip}>
+              <TooltipTrigger asChild>
+                <IconButton
+                  ariaLabel={uploadFeeTooltip}
+                  icon='icon-regular-circle-i'
+                  variant='Utility'
+                  size='Small'
+                />
+              </TooltipTrigger>
             </Tooltip>
-          </Grid>
-        )}
-        <Grid item XSmall={12} classes={{ root: buttonContainer }}>
+          </div>
+        ) : null}
+        <div className='flex flex-col small:flex-row gap-small'>
           {showCtaEnhancements ? (
             <>
               {primaryButton}
@@ -1035,58 +984,55 @@ const CreateAssetForm: FunctionComponent<React.PropsWithChildren<CreateAssetForm
               {primaryButton}
             </>
           )}
-          {assetCreationErrorMsg && (
-            <>
-              <br />
-              <Typography classes={{ root: errorMessageStyles }}>
-                {assetCreationErrorMsg}
-              </Typography>
-            </>
-          )}
-        </Grid>
-      </Grid>
-      {showCtaEnhancements ? (
-        <Dialog open={isConfirmDialogShown}>
-          <DialogTitle>{createConfirmTitle}</DialogTitle>
-          <DialogContent>
-            <DialogContentText>{createConfirmContent}</DialogContentText>
-          </DialogContent>
-          <DialogActions>
-            <Button
-              variant='contained'
-              size='large'
-              onClick={handleSubmit(onButtonSubmit)}
-              loading={isAssetUploading}>
-              {translate('Action.Create')}
-            </Button>
-            <Button
-              variant='outlined'
-              size='large'
-              color='primary'
-              onClick={() => setIsConfirmDialogShown(false)}
-              disabled={isAssetUploading}>
-              {translate('Action.Cancel')}
-            </Button>
-          </DialogActions>
-        </Dialog>
-      ) : (
-        <Dialog open={isConfirmDialogShown}>
-          <DialogTemplate
-            onConfirm={handleSubmit(onButtonSubmit)}
-            onCancel={() => setIsConfirmDialogShown(false)}
-            title={translate('Heading.UploadForRobux', { price: `${uploadFee}` })}
-            content={translate('Message.AssetUploadWithRobuxConfirmation', {
-              price: `${uploadFee}`,
-            })}
-            confirmText={translate('UploadWithRobux', {
-              price: `${uploadFee}`,
-            })}
-            cancelText={translate('Action.Cancel')}
-            loading={isAssetUploading}
-          />
-        </Dialog>
-      )}
-    </Grid>
+        </div>
+        {assetCreationErrorMsg ? (
+          <span className='text-body-small content-system-alert'>{assetCreationErrorMsg}</span>
+        ) : null}
+      </div>
+      <Dialog
+        open={isConfirmDialogShown}
+        onOpenChange={setIsConfirmDialogShown}
+        size='Medium'
+        isModal
+        hasMarginTop={false}
+        hasCloseAffordance={false}>
+        <DialogContent>
+          <DialogBody>
+            <DialogTitle className='text-heading-medium'>
+              {showCtaEnhancements
+                ? createConfirmTitle
+                : translate('Heading.UploadForRobux', { price: `${uploadFee}` })}
+            </DialogTitle>
+            <p className='text-body-medium content-default'>
+              {showCtaEnhancements
+                ? createConfirmContent
+                : translate('Message.AssetUploadWithRobuxConfirmation', { price: `${uploadFee}` })}
+            </p>
+          </DialogBody>
+          <DialogFooter>
+            <div className='flex justify-end gap-small width-full'>
+              <Button
+                variant='Emphasis'
+                size='Medium'
+                onClick={handleSubmit(onButtonSubmit)}
+                isDisabled={isAssetUploading}
+                isLoading={isAssetUploading}>
+                {showCtaEnhancements
+                  ? translate('Action.Create')
+                  : translate('UploadWithRobux', { price: `${uploadFee}` })}
+              </Button>
+              <Button
+                variant='Standard'
+                size='Medium'
+                onClick={() => setIsConfirmDialogShown(false)}
+                isDisabled={isAssetUploading}>
+                {translate('Action.Cancel')}
+              </Button>
+            </div>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
   );
 };
 

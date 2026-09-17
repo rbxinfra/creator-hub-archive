@@ -6228,6 +6228,9 @@ html.studio-webview.dark-theme,
     font: var(--typography-heading-medium-font);
     letter-spacing: var(--typography-heading-medium-letter-spacing);
   }
+  .small\:\[width\:50\%\] {
+    width: 50%;
+  }
 }
 
 @media (min-width: 601px) {

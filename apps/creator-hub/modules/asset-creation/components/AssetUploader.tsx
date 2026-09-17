@@ -1,9 +1,8 @@
 import type { FunctionComponent } from 'react';
 import React, { useCallback, useState, useEffect, useMemo } from 'react';
 import { getProductionCreatorHubUrl } from '@rbx/env-utils';
-import { Icon } from '@rbx/foundation-ui';
+import { Button, Icon, Link } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
-import { Grid, Button, FormHelperText, Typography, Link } from '@rbx/ui';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { Asset } from '@modules/miscellaneous/common';
@@ -17,7 +16,6 @@ import {
   assetTypeToMimeCategory,
   imagePreviewRequiredAssetTypes,
 } from '../constants/commonConstants';
-import useAssetUploaderStyles from './AssetUploader.styles';
 
 export type FileRejections = {
   file: File;
@@ -52,7 +50,6 @@ const AssetUploader: FunctionComponent<React.PropsWithChildren<AssetUploaderProp
   const [currentFileName, setCurrentFileName] = useState<string | null>(null);
   const { translate, translateHTML } = useTranslation();
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
-  const { classes: styles } = useAssetUploaderStyles();
 
   const {
     maxFileSizeMB,
@@ -72,17 +69,21 @@ const AssetUploader: FunctionComponent<React.PropsWithChildren<AssetUploaderProp
     droppedFile,
   } = props;
 
-  const acceptMimeTypes = acceptedFileTypes?.reduce<string[]>((prev, type) => {
-    if (type === 'mov') {
-      prev.push('video/quicktime');
-    }
-    if (type in fileTypeToMimeTypes) {
-      fileTypeToMimeTypes[type].forEach((item) => prev.push(item));
-    } else {
-      prev.push(`${assetTypeToMimeCategory[assetType]}/${type}`);
-    }
-    return prev;
-  }, []);
+  const acceptMimeTypes = useMemo(
+    () =>
+      acceptedFileTypes?.reduce<string[]>((prev, type) => {
+        if (type === 'mov') {
+          prev.push('video/quicktime');
+        }
+        if (type in fileTypeToMimeTypes) {
+          fileTypeToMimeTypes[type].forEach((item) => prev.push(item));
+        } else {
+          prev.push(`${assetTypeToMimeCategory[assetType]}/${type}`);
+        }
+        return prev;
+      }, []),
+    [acceptedFileTypes, assetType],
+  );
 
   const fileChangeButtonText = useMemo(() => {
     if (newAssetUrl || testAssetUrl) {
@@ -105,18 +106,14 @@ const AssetUploader: FunctionComponent<React.PropsWithChildren<AssetUploaderProp
           {fileErrors.map((e) => {
             switch (e) {
               case FileRejectStatus.FileWrongType:
-                return (
-                  <Typography key={e} color='error'>
-                    {translate('Message.WrongFormatError')}
-                  </Typography>
-                );
+                return <span key={e}>{translate('Message.WrongFormatError')}</span>;
               case FileRejectStatus.FileTooBig:
                 return (
-                  <Typography key={e} color='error'>
+                  <span key={e}>
                     {translate('Message.MaxSizeExceededError', {
                       maxFileSize: `${maxFileSizeMB}MB`,
                     })}
-                  </Typography>
+                  </span>
                 );
               case FileRejectStatus.TooManyFiles:
               default:
@@ -187,7 +184,7 @@ const AssetUploader: FunctionComponent<React.PropsWithChildren<AssetUploaderProp
     }
 
     return (
-      <Typography variant='body2' style={{ whiteSpace: 'nowrap' }}>
+      <span>
         <span>
           {translate('Message.AttachmentSizeLimit', {
             maxAttachmentSize: maxFileSizeMB.toString(),
@@ -207,7 +204,10 @@ const AssetUploader: FunctionComponent<React.PropsWithChildren<AssetUploaderProp
                     return (
                       <Link
                         href={`${getProductionCreatorHubUrl(process.env.buildTarget)}/docs/ui/video-frames#upload`}
-                        target='_blank'>
+                        target='_blank'
+                        isExternal={false}
+                        variant='Inline'
+                        underline='always'>
                         {chunks}
                       </Link>
                     );
@@ -218,7 +218,7 @@ const AssetUploader: FunctionComponent<React.PropsWithChildren<AssetUploaderProp
             )}
           </span>
         )}
-      </Typography>
+      </span>
     );
   }, [maxFileSizeMB, assetType, translate, translateHTML]);
 
@@ -237,61 +237,62 @@ const AssetUploader: FunctionComponent<React.PropsWithChildren<AssetUploaderProp
 
   // NOTE (jcountryman, 2/6/24): Turned off to check in @rbx/ui upgrade. Codeowners is
   // responsible for triaging issue.
-  const handleChange = (files: FileList | File | null) => {
-    if (files !== null) {
-      let file: File | null;
+  const handleChange = useCallback(
+    (files: FileList | File | null) => {
+      if (files !== null) {
+        let file: File | null;
 
-      if (files instanceof FileList && files.length > 0) {
-        file = files.item(0);
-        if (file == null) {
+        if (files instanceof FileList && files.length > 0) {
+          file = files.item(0);
+          if (file == null) {
+            return;
+          }
+        } else if (files instanceof File) {
+          file = files;
+        } else {
           return;
         }
-      } else if (files instanceof File) {
-        file = files;
-      } else {
-        return;
-      }
 
-      const rejectionStatus: FileRejectStatus[] = [];
-      if (maxFileSizeMB && file.size > maxFileSizeMB * bytesPerMB) {
-        rejectionStatus.push(FileRejectStatus.FileTooBig);
-      }
-      if (!acceptMimeTypes?.includes(file.type)) {
-        rejectionStatus.push(FileRejectStatus.FileWrongType);
-      }
-      if (rejectionStatus.length > 0) {
-        if (onReject) {
-          onReject({
+        const rejectionStatus: FileRejectStatus[] = [];
+        if (maxFileSizeMB && file.size > maxFileSizeMB * bytesPerMB) {
+          rejectionStatus.push(FileRejectStatus.FileTooBig);
+        }
+        if (!acceptMimeTypes?.includes(file.type)) {
+          rejectionStatus.push(FileRejectStatus.FileWrongType);
+        }
+        if (rejectionStatus.length > 0) {
+          if (onReject) {
+            onReject({
+              file,
+              errors: rejectionStatus,
+            });
+          }
+          handleRejectedImage({
             file,
             errors: rejectionStatus,
           });
+        } else {
+          const url = URL.createObjectURL(file);
+          setNewAssetUrl(url);
+          setCurrentFileName(file.name);
+          onChange(file);
+          setFileErrors(null);
         }
-        handleRejectedImage({
-          file,
-          errors: rejectionStatus,
-        });
       } else {
-        const url = URL.createObjectURL(file);
-        setNewAssetUrl(url);
-        setCurrentFileName(file.name);
-        onChange(file);
+        setNewAssetUrl(null);
+        setCurrentFileName(null);
         setFileErrors(null);
       }
-    } else {
-      setNewAssetUrl(null);
-      setCurrentFileName(null);
-      setFileErrors(null);
-    }
-  };
+    },
+    [acceptMimeTypes, handleRejectedImage, maxFileSizeMB, onChange, onReject],
+  );
 
   const isAvatarBackground = assetType === Asset.AvatarBackground;
   const placeholderAspectClass = isAvatarBackground ? 'aspect-16-9' : 'aspect-1-1';
-  // Fixed footprint per aspect ratio, capped so it shrinks gracefully on narrow
-  // viewports. Height derives from the width via the aspect class
-  // (16:9 -> 240x135, 1:1 -> 150x150).
+  // Preserve the tile footprint in the row; the image itself scales inside it.
   const previewSizeClass = isAvatarBackground
-    ? '[width:240px] [max-width:100%]'
-    : '[width:150px] [max-width:100%]';
+    ? '[width:240px] max-width-full shrink-0'
+    : '[width:150px] max-width-full shrink-0';
 
   const imageContent = newAssetUrl ? (
     <div
@@ -314,6 +315,7 @@ const AssetUploader: FunctionComponent<React.PropsWithChildren<AssetUploaderProp
       size={maxFileSizeMB ? maxFileSizeMB * bytesPerMB : undefined}
       onChange={handleChange}>
       {(onClick) => (
+        // oxlint-disable-next-line react/forbid-elements -- Custom styled clickable upload area; no Foundation control (Button/IconButton/Tile) renders this full-bleed, aspect-ratio pressable surface without imposing its own layout.
         <button
           type='button'
           data-testid='asset-upload-tile'
@@ -331,8 +333,6 @@ const AssetUploader: FunctionComponent<React.PropsWithChildren<AssetUploaderProp
       onReset();
     }
     handleChange(null);
-    // handleChange is intentionally not memoized (see note above).
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- See comment above.
   }, [handleChange, onReset]);
 
   /* eslint-disable react/react-compiler -- setState within this effect is intentional for asset-type switching; deferred cleanup per note below. */
@@ -351,59 +351,48 @@ const AssetUploader: FunctionComponent<React.PropsWithChildren<AssetUploaderProp
   /* eslint-enable react/react-compiler */
 
   return (
-    <Grid container item direction='row' className={styles.uploaderContainer} wrap='nowrap'>
-      {shouldShowPreview && <Grid item>{imageContent}</Grid>}
-      <Grid item>
-        <div>
+    <div className='flex flex-col small:flex-row items-start justify-start gap-medium width-fit max-width-full'>
+      {shouldShowPreview ? imageContent : null}
+      <div className='flex flex-col gap-small width-fit shrink-0'>
+        <div className='flex gap-small'>
           <FileUploadBase
             accept={acceptedFileTypes?.map((type) => `.${type}`).join(',') ?? ''}
             size={maxFileSizeMB ? maxFileSizeMB * bytesPerMB : undefined}
-            onChange={handleChange}
-            className={styles.uploadButton}>
+            onChange={handleChange}>
             {(onClick: () => void) => (
-              <Button size='small' variant='outlined' color='primary' onClick={onClick}>
+              <Button type='button' size='Medium' variant='Standard' onClick={onClick}>
                 {fileChangeButtonText}
               </Button>
             )}
           </FileUploadBase>
           {fileRemoveButtonText && (
-            <Button
-              className={styles.removeButton}
-              size='small'
-              variant='outlined'
-              color='primary'
-              onClick={handleRemoveFile}>
+            <Button type='button' size='Medium' variant='Standard' onClick={handleRemoveFile}>
               {fileRemoveButtonText}
             </Button>
           )}
         </div>
-        <div className={styles.fileUploadInfoContainer}>
-          {currentFileName && (
-            <>
-              <FormHelperText>
-                {translate('Message.CurrentlySelectedFile', { filename: currentFileName })}
-              </FormHelperText>
-              <br />
-            </>
-          )}
-          {fileExtensionInfoDisplay && <FormHelperText>{fileExtensionInfoDisplay}</FormHelperText>}
-          {assetTypeSpecificInfoSection && (
-            <>
-              <br />
-              <FormHelperText>{assetTypeSpecificInfoSection}</FormHelperText>
-            </>
-          )}
-          {attachmentLimitText && <FormHelperText>{attachmentLimitText}</FormHelperText>}
-          {shouldShowPreview && <FormHelperText>{translate('Message.Moderation')}</FormHelperText>}
-          {durationLimitText && (
-            <FormHelperText data-testid='durationLimitText'>{durationLimitText}</FormHelperText>
-          )}
-          {resolutionInfoText && (
-            <FormHelperText data-testid='resolutionInfoText'>{resolutionInfoText}</FormHelperText>
-          )}
+        <div className='flex flex-col gap-xxsmall text-body-medium content-default'>
+          {currentFileName ? (
+            <span>{translate('Message.CurrentlySelectedFile', { filename: currentFileName })}</span>
+          ) : null}
+          {fileErrors === null && fileExtensionInfoDisplay ? (
+            <span>{fileExtensionInfoDisplay}</span>
+          ) : null}
+          {assetTypeSpecificInfoSection ? <span>{assetTypeSpecificInfoSection}</span> : null}
+          {attachmentLimitText ? <span>{attachmentLimitText}</span> : null}
+          {shouldShowPreview ? <span>{translate('Message.Moderation')}</span> : null}
+          {durationLimitText ? (
+            <span data-testid='durationLimitText'>{durationLimitText}</span>
+          ) : null}
+          {resolutionInfoText ? (
+            <span data-testid='resolutionInfoText'>{resolutionInfoText}</span>
+          ) : null}
+          {fileErrors !== null ? (
+            <span className='content-system-alert'>{fileExtensionInfoDisplay}</span>
+          ) : null}
         </div>
-      </Grid>
-    </Grid>
+      </div>
+    </div>
   );
 };
 
