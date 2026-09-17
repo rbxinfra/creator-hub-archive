@@ -18,7 +18,6 @@ export enum FeatureFlagName {
   unratedExperienceBannerLink = 'unratedExperienceBannerLink',
   enableRentables = 'enableRentables',
   rentablesPostLaunchWhitelist = 'rentablesPostLaunchWhitelist',
-  enableMakeupAssets = 'enableMakeupAssets',
   enableQuestionnaireHelpDialog = 'enableQuestionnaireHelpDialog',
   ageVerificationUpsellBannerStartDate = 'ageVerificationUpsellBannerStartDate',
   ageVerificationUpsellBannerEndDate = 'ageVerificationUpsellBannerEndDate',
@@ -88,7 +87,6 @@ export const featureFlagDefaults = defineFeatureFlagDefaults({
   [FeatureFlagName.unratedExperienceBannerLink]: '',
   [FeatureFlagName.enableRentables]: false,
   [FeatureFlagName.rentablesPostLaunchWhitelist]: '',
-  [FeatureFlagName.enableMakeupAssets]: false,
   [FeatureFlagName.enableQuestionnaireHelpDialog]: false,
 
   [FeatureFlagName.ageVerificationUpsellBannerStartDate]: new Date('2025-12-03').toISOString(),

@@ -3,10 +3,8 @@ import React, { useCallback, useState } from 'react';
 import { useRouter } from 'next/router';
 import { Divider, ProgressCircle } from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
-import Look from '@modules/miscellaneous/common/enums/Look';
 import FailureView from '@modules/miscellaneous/components/FailureView/FailureView';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import VerificationAlert from '../../unifiedFeeSystem/components/VerificationAlert';
 import useCurrentLook from '../hooks/useCurrentLook';
 import LookItemDetails from './LookItemDetails';
@@ -17,9 +15,7 @@ import LookTotalPrice from './LookTotalPrice';
 const LookConfigureContainer: FunctionComponent<React.PropsWithChildren> = () => {
   const { isLoadingLook, lookSalesData, lookDetail } = useCurrentLook();
   const { translate } = useTranslation();
-  const { settings } = useSettings();
 
-  const enableMakeupAssets = settings?.enableMakeupAssets;
   const router = useRouter();
 
   const [name, setName] = useState(lookDetail?.name ?? '');
@@ -43,14 +39,12 @@ const LookConfigureContainer: FunctionComponent<React.PropsWithChildren> = () =>
     );
   }
 
-  const looksFeatureEnabled = lookDetail?.lookType === Look.Avatar ? true : enableMakeupAssets;
-
   // IEC looks have no independent marketplace pricing/availability — gate the
   // Pricing section and the LookItems "Unavailable" subsection.
   const creatingUniverseId = lookDetail?.creatingUniverseId;
   const isIecLook = creatingUniverseId != null && creatingUniverseId > 0;
 
-  if (!looksFeatureEnabled || !lookDetail || !lookSalesData) {
+  if (!lookDetail || !lookSalesData) {
     return (
       <FailureView
         title={translate('Heading.FailedToLoadPage')}

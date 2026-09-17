@@ -10,7 +10,7 @@ import type { AvatarItemDropdown } from '../constants/avatarItemConstants';
  */
 export const CLASSIC_ASSET_TYPE_IDS = new Set<number>([2, 11, 12]);
 
-/** Makeup asset type ids (Eye/Lip/Face Makeup, Eyelashes, Eyebrows). Gated behind enableMakeupAssets. */
+/** Makeup asset type ids (Eye/Lip/Face Makeup, Eyelashes, Eyebrows). */
 export const MAKEUP_ASSET_TYPE_IDS = new Set<number>([76, 77, 88, 89, 90]);
 
 /** Background asset type id. Gated behind enableAvatarBackgrounds. */
@@ -28,9 +28,9 @@ export const PUBLISHABLE_DESPITE_TREE_BUNDLE_TYPE_IDS = new Set<number>([4]);
 export const CLASSICS_L1_KEY = 'classics';
 
 /**
- * Visibility inputs for the transform. Both flags mean "this creator may see the category", not just
- * "the setting is on": the caller combines each setting with the creator's allowed marketplace asset
- * types, which is what restricts Backgrounds and Makeup to the trusted creator program.
+ * Visibility inputs for the transform. Both values mean "this creator may see the category": the
+ * caller combines the Backgrounds setting with the creator's allowed marketplace asset types, which
+ * is what restricts Backgrounds and Makeup to the trusted creator program.
  */
 export interface TaxonomyTransformOptions {
   enableMakeupAssets: boolean;
@@ -97,7 +97,7 @@ function isLeafPublishable(node: CategoryNode): boolean {
  * Normalizes the raw CreatorDashboard taxonomy tree into the L1 list rendered by the Creator
  * Dashboard chip row:
  *  - Non-publishable leaves are filtered out via `isPublishable` (this is what hides Gear).
- *  - Makeup leaves are additionally gated behind `enableMakeupAssets`.
+ *  - Makeup leaves are shown only to creators allowed to publish makeup assets.
  *  - Backgrounds is shown only when `enableAvatarBackgrounds` allows it (parity with the legacy tab,
  *    which also requires the creator to be allowed to upload backgrounds).
  *  - 2D Classics leaves are lifted out of Clothing into a dedicated, taxonomy-agnostic Classics L1.
@@ -139,8 +139,8 @@ export function transformCreatorDashboardTree(
     const visibleChildren: CategoryNode[] = [];
     let hasMakeupLeaf = false;
     rawChildren.forEach((child) => {
-      // Makeup is gated by its own flag rather than by `isPublishable`, whose values for makeup are
-      // not yet accurate in the taxonomy data.
+      // Makeup bypasses `isPublishable`, whose values for makeup are not yet accurate in the taxonomy
+      // data, but remains restricted to creators allowed to publish makeup assets.
       if (isMakeupLeaf(child)) {
         if (options.enableMakeupAssets) {
           hasMakeupLeaf = true;

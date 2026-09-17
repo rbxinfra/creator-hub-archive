@@ -17,7 +17,6 @@ import {
   getFoldersQueryKey,
   useGetFolders,
 } from '@modules/react-query/itemConfiguration/itemConfigurationQueries';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import CreationsGridEmptyState from '../../common/components/CreationsGridEmptyState/CreationsGridEmptyState';
 import ItemCardContainer from '../../common/containers/ItemCardContainer';
 import ItemGridContainer from '../../common/containers/ItemGridContainer';
@@ -95,7 +94,6 @@ const AvatarItemsGridContainer: FunctionComponent<
   } = useCreationsGridContainerStyles();
   const { sort, sortOrder, isArchived, isPublicOnly } = useCreationsFilters();
   const { translate } = useTranslation();
-  const { settings } = useSettings();
   const { user } = useAuthentication();
   const [{ filterIndex }, setFilterIndexParams] = useQueryParams(['filterIndex']);
   const [{ activeTab }, setTaxonomyTabParams] = useQueryParams(['activeTab', 'filterIndex']);
@@ -447,27 +445,14 @@ const AvatarItemsGridContainer: FunctionComponent<
     }
     return (creationsParameters: AvatarItemsGridPagingParameters) => {
       if (creationsParameters.avatarItem.lookType !== undefined) {
-        const rowLookType = creationsParameters.avatarItem.lookType;
-        const looksEnabled = rowLookType === Look.Avatar ? true : settings?.enableMakeupAssets;
-        if (looksEnabled) {
-          if (groupId !== undefined) {
-            return loadLooksByGroup(groupId, creationsParameters);
-          }
-          return loadLooksByCreator(user?.id ?? 0, creationsParameters);
+        if (groupId !== undefined) {
+          return loadLooksByGroup(groupId, creationsParameters);
         }
-        // This should never happen
-        return Promise.resolve({ items: [], nextPageCursor: undefined });
+        return loadLooksByCreator(user?.id ?? 0, creationsParameters);
       }
       return loadCreationsByCreator(creationsParameters, user?.id ?? 0);
     };
-  }, [
-    isAssetAll,
-    isTaxonomyView,
-    isAvatarLooksView,
-    settings.enableMakeupAssets,
-    user?.id,
-    groupId,
-  ]);
+  }, [isAssetAll, isTaxonomyView, isAvatarLooksView, user?.id, groupId]);
 
   return (
     <>

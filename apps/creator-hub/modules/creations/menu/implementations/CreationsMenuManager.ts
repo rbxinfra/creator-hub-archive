@@ -85,7 +85,7 @@ const creationsMenuManager: MenuManager = {
       return isShowcasesEnabled ?? false;
     }
     if (menuItem?.type === MAKEUP_FIRST_ASSET_TYPE) {
-      return settings.enableMakeupAssets && (allowedAssetTypes?.has(menuItem.type) ?? false);
+      return allowedAssetTypes?.has(menuItem?.type) ?? false;
     }
 
     if (menuItem?.type !== undefined) {
