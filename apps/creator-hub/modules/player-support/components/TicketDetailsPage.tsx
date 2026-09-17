@@ -48,6 +48,7 @@ import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { dashboard } from '@modules/miscellaneous/urls/creatorHub';
 import { formatDate } from '@modules/miscellaneous/utils/dateUtils';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
+import { CLIENT_SESSION_LOG_RETENTION_DAYS } from '@modules/universe-observability/types/ClientSession';
 import { DateRangePreset } from '@modules/universe-observability/types/Filters';
 import { appendDateRangeToHref } from '@modules/universe-observability/utils/urlDateRangeParams';
 import { getCannedRepliesForCategory } from '../constants/cannedReplies';
@@ -74,8 +75,6 @@ import TicketActionsMenu from './TicketActionsMenu';
 const PLAY_SESSION_METADATA_KEY = 'play_session_id';
 const COMMUNITY_POST_METADATA_KEY = 'community_post';
 const COMMUNITY_POST_EXPECTED_PARTS = 3;
-// Matches the session-browser / client-log custom range bound in DateRangeControl.
-const CLIENT_SESSION_LOG_RETENTION_DAYS = 31;
 const CLIENT_SESSION_LOG_RETENTION_MS = CLIENT_SESSION_LOG_RETENTION_DAYS * SECONDS_PER_DAY * 1000;
 const SNACKBAR_ANCHOR = { vertical: 'bottom', horizontal: 'center' } as const;
 

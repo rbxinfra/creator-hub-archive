@@ -1,13 +1,17 @@
 import type { FC, ReactNode } from 'react';
 import { Fragment, useMemo } from 'react';
+import { useFlag } from '@rbx/flags';
 import { Divider } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
+import { enablePlayerSupport } from '@generated/flags/creatorGameops';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import withNamespaceSwitchedTranslation from '@modules/analytics-translations/withNamespaceSwitchedTranslation';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import TriggerSheet from '@modules/charts-generic/components/TriggerSheet/TriggerSheet';
 import useRAQIV2TranslationDependencies from '@modules/experience-analytics-shared/hooks/useRAQIV2TranslationDependencies';
+import CreatorDashboardLink from '@modules/miscellaneous/components/CreatorDashboardLink';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import { dashboard } from '@modules/miscellaneous/urls/creatorHub';
 import useClientSessionMetadata from '../hooks/useClientSessionMetadata';
 import type { ClientSession } from '../types/ClientSession';
 import {
@@ -29,7 +33,7 @@ type MetadataEntry = {
 };
 
 type ClientSessionMetadataProps = {
-  readonly universeId: number | undefined;
+  readonly universeId: number;
   readonly sessionId: string | undefined;
 };
 
@@ -37,6 +41,11 @@ const ClientSessionMetadata: FC<ClientSessionMetadataProps> = ({ universeId, ses
   const { translate, tPendingTranslation } = useTranslationWrapper(useTranslation());
   const { data, isError, isLoading } = useClientSessionMetadata({ universeId, sessionId });
   const raqiTranslationDependencies = useRAQIV2TranslationDependencies();
+  const { ready: isPlayerSupportFlagReady, value: isPlayerSupportEnabled } = useFlag(
+    enablePlayerSupport,
+    { universeId },
+  );
+  const shouldShowPlayerSupportRequests = isPlayerSupportFlagReady && isPlayerSupportEnabled;
   const closeLabel = translate(translationKey('Action.Close', TranslationNamespace.Controls));
 
   const viewDetailsLabel = tPendingTranslation(
@@ -189,10 +198,26 @@ const ClientSessionMetadata: FC<ClientSessionMetadataProps> = ({ universeId, ses
           raqiTranslationDependencies,
         ),
       },
-      {
-        label: labels.playerSupportRequests,
-        value: formatClientSessionPlayerRequestIds(metadata.playerSupportRequestIds),
-      },
+      ...(shouldShowPlayerSupportRequests
+        ? [
+            {
+              label: labels.playerSupportRequests,
+              value:
+                metadata.playerSupportRequestIds.length === 0
+                  ? formatClientSessionPlayerRequestIds(metadata.playerSupportRequestIds)
+                  : metadata.playerSupportRequestIds.map((id, index) => (
+                      <Fragment key={id}>
+                        {index > 0 && ', '}
+                        <CreatorDashboardLink
+                          href={dashboard.getPlayerSupportUrl(universeId, id)}
+                          target='_blank'>
+                          {id}
+                        </CreatorDashboardLink>
+                      </Fragment>
+                    )),
+            },
+          ]
+        : []),
     ];
   };
 
@@ -214,7 +239,9 @@ const ClientSessionMetadata: FC<ClientSessionMetadataProps> = ({ universeId, ses
             {index > 0 && <Divider orientation='horizontal' />}
             <div className='flex items-start justify-between gap-medium'>
               <span className='text-body-medium content-muted'>{label}</span>
-              <span className='text-label-medium content-emphasis text-align-x-right'>{value}</span>
+              <span className='text-label-medium content-emphasis text-align-x-right padding-top-xsmall'>
+                {value}
+              </span>
             </div>
           </Fragment>
         ))}

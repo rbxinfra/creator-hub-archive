@@ -14,6 +14,7 @@ import useTranslationWrapper from '@modules/analytics-translations/useTranslatio
 import withNamespaceSwitchedTranslation from '@modules/analytics-translations/withNamespaceSwitchedTranslation';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import { CLIENT_SESSION_LOG_RETENTION_DAYS } from '../types/ClientSession';
 import { DateRangePreset, type DateRangeSelection } from '../types/Filters';
 
 export type DateRangeControlProps = {
@@ -45,10 +46,6 @@ const CUSTOM_DATE_FORMAT_OPTIONS: Intl.DateTimeFormatOptions = {
   timeZone: 'UTC',
 };
 
-// Session metadata and client logs share a 31-day retention window, so both pages use this
-// component-level bound for custom ranges. The All preset still requests all retained data.
-const MAX_CUSTOM_DATE_RANGE_AGE_DAYS = 31;
-
 const isSupportedLocale = (locale: string): locale is TSupportedLocale =>
   supportedLocales.some((supportedLocale) => supportedLocale === locale);
 
@@ -64,7 +61,7 @@ const getDefaultSelectableDateRange = (): TDateRange => {
   const now = new Date();
   const utcToday = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
   const utcStart = new Date(utcToday);
-  utcStart.setUTCDate(utcStart.getUTCDate() - MAX_CUSTOM_DATE_RANGE_AGE_DAYS);
+  utcStart.setUTCDate(utcStart.getUTCDate() - CLIENT_SESSION_LOG_RETENTION_DAYS);
   return {
     startDate: toPickerDate(utcStart),
     endDate: toPickerDate(utcToday),

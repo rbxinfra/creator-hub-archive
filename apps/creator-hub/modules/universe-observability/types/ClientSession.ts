@@ -6,6 +6,9 @@ import { LogSeverity } from './LogSeverity';
 import { OperatingSystem } from './OperatingSystem';
 import { Platform } from './Platform';
 
+/** Session metadata and client logs share this retention window. */
+export const CLIENT_SESSION_LOG_RETENTION_DAYS = 30;
+
 export const ClientSessionSchema = z.object({
   id: z.string(),
   exitReason: z.enum(ClientSessionExitReason),

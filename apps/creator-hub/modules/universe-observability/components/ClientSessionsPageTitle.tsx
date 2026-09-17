@@ -5,6 +5,7 @@ import { isClientSessionsEnabled as isClientSessionsEnabledFlag } from '@generat
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import withNamespaceSwitchedTranslation from '@modules/analytics-translations/withNamespaceSwitchedTranslation';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
+import { uninitializedUniverseId } from '@modules/miscellaneous/common';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import BreadcrumbItemType from '@modules/navigation/layout/enums/BreadcrumbsItemType';
 import useBreadcrumbRegistration from '@modules/navigation/layout/hooks/useBreadcrumbRegistration';
@@ -57,7 +58,13 @@ const ClientSessionsPageTitle = () => {
 
   useBreadcrumbRegistration(BreadcrumbItemType.ClientSession, sessionBreadcrumbName);
 
-  if (isLoadingUniverse || isErrorLoadingUniverse || !ready || !isClientSessionsEnabled) {
+  if (
+    isLoadingUniverse ||
+    isErrorLoadingUniverse ||
+    !ready ||
+    !isClientSessionsEnabled ||
+    universeId === uninitializedUniverseId
+  ) {
     return null;
   }
 

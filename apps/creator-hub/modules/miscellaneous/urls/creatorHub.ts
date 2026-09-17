@@ -268,8 +268,8 @@ export const dashboard = {
     `/dashboard/creations/experiences/${universeId}/observability/client-sessions`,
   getClientSessionDetailsUrl: (universeId: number, sessionId: string) =>
     `/dashboard/creations/experiences/${universeId}/observability/client-sessions/${sessionId}`,
-  getPlayerSupportUrl: (universeId: number) =>
-    `/dashboard/creations/experiences/${universeId}/player-support`,
+  getPlayerSupportUrl: (universeId: number, playerSupportId?: string) =>
+    `/dashboard/creations/experiences/${universeId}/player-support${playerSupportId ? `/${playerSupportId}` : ''}`,
 };
 
 export const docs = {
