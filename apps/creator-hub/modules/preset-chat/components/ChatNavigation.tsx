@@ -1,9 +1,7 @@
 import type { FunctionComponent } from 'react';
 import { useCallback } from 'react';
 import { Divider, Tabs, TabsList, TabsTrigger } from '@rbx/foundation-ui';
-import { useTranslation } from '@rbx/intl';
-import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
-import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
+import { useTranslationWithNamespace } from '@rbx/intl';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import ChatTabOptions from '../enums/ChatTabOptions';
 
@@ -16,7 +14,7 @@ export interface ChatNavigationProps {
 }
 
 const ChatNavigation: FunctionComponent<ChatNavigationProps> = ({ onSelectTab, currentTab }) => {
-  const { tPendingTranslation } = useTranslationWrapper(useTranslation());
+  const { translate } = useTranslationWithNamespace(TranslationNamespace.PresetChat);
 
   const handleValueChange = useCallback(
     (value: string) => {
@@ -37,11 +35,7 @@ const ChatNavigation: FunctionComponent<ChatNavigationProps> = ({ onSelectTab, c
         fitBehavior='Fit'>
         <TabsList>
           <TabsTrigger value={ChatTabOptions.QuickWords} className='text-body-medium'>
-            {tPendingTranslation(
-              'Quick Words',
-              'The current working title for Preset Chat.',
-              translationKey('Label.QuickWords', TranslationNamespace.PresetChat),
-            )}
+            {translate('Label.QuickWords')}
           </TabsTrigger>
         </TabsList>
       </Tabs>

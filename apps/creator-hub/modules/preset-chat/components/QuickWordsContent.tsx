@@ -1,8 +1,6 @@
 import { type FunctionComponent, useCallback } from 'react';
 import { Button } from '@rbx/foundation-ui';
-import { useTranslation } from '@rbx/intl';
-import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
-import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
+import { useTranslationWithNamespace } from '@rbx/intl';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import {
@@ -100,7 +98,7 @@ const QuickWordsContent: FunctionComponent<QuickWordsContentProps> = ({
   overallStatus,
   isPublishPending,
 }) => {
-  const { tPendingTranslation } = useTranslationWrapper(useTranslation());
+  const { translate } = useTranslationWithNamespace(TranslationNamespace.PresetChat);
   const { settings } = useSettings();
   const isPublishing = overallStatus === 'PUBLISHING' || (isPublishPending ?? false);
   const statusOverride: PresetStatus | undefined = isPublishing ? 'PUBLISHING' : undefined;
@@ -129,27 +127,13 @@ const QuickWordsContent: FunctionComponent<QuickWordsContentProps> = ({
     return (
       <div className='flex flex-col items-center justify-center gap-large padding-y-xxlarge'>
         <div className='flex flex-col items-center text-align-x-center gap-small'>
-          <h3 className='text-heading-small margin-none'>
-            {tPendingTranslation(
-              'No custom Quick Words category yet',
-              'Empty state title when no categories exist',
-              translationKey('EmptyState.Title', TranslationNamespace.PresetChat),
-            )}
-          </h3>
+          <h3 className='text-heading-small margin-none'>{translate('EmptyState.Title')}</h3>
           <p className='text-body-large content-default margin-none'>
-            {tPendingTranslation(
-              'Add custom Quick Words to your in-game chat for players of all ages to coordinate gameplay.',
-              'Empty state description explaining what Quick Words does',
-              translationKey('EmptyState.Description', TranslationNamespace.PresetChat),
-            )}
+            {translate('EmptyState.Description')}
           </p>
         </div>
         <Button variant='Emphasis' size='Medium' isDisabled={isPublishing} onClick={addCategory}>
-          {tPendingTranslation(
-            'Add category',
-            'Button to add a new preset category',
-            translationKey('Action.AddCategory', TranslationNamespace.PresetChat),
-          )}
+          {translate('Action.AddCategory')}
         </Button>
       </div>
     );
@@ -180,11 +164,7 @@ const QuickWordsContent: FunctionComponent<QuickWordsContentProps> = ({
         size='Medium'
         isDisabled={!canAddCategory || isPublishing}
         onClick={addCategory}>
-        {tPendingTranslation(
-          'Add category',
-          'Button to add a new preset category',
-          translationKey('Action.AddCategory', TranslationNamespace.PresetChat),
-        )}
+        {translate('Action.AddCategory')}
       </Button>
     </div>
   );

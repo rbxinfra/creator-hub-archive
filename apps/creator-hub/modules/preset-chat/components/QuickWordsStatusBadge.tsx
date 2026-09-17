@@ -1,8 +1,6 @@
 import type { FunctionComponent } from 'react';
 import { StatusBadge } from '@rbx/foundation-ui';
-import { useTranslation } from '@rbx/intl';
-import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
-import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
+import { useTranslationWithNamespace } from '@rbx/intl';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import type { PresetStatus } from '../types';
 
@@ -17,7 +15,7 @@ const QuickWordsStatusBadge: FunctionComponent<QuickWordsStatusBadgeProps> = ({
   isSystemStatus,
   overrideStatus,
 }) => {
-  const { tPendingTranslation } = useTranslationWrapper(useTranslation());
+  const { translate } = useTranslationWithNamespace(TranslationNamespace.PresetChat);
   const effectiveStatus = overrideStatus ?? status;
 
   switch (effectiveStatus) {
@@ -27,72 +25,20 @@ const QuickWordsStatusBadge: FunctionComponent<QuickWordsStatusBadgeProps> = ({
         <StatusBadge
           size='Small'
           variant='Success'
-          label={
-            isSystemStatus
-              ? tPendingTranslation(
-                  'Published',
-                  'Badge label for published system status',
-                  translationKey('Status.Published', TranslationNamespace.PresetChat),
-                )
-              : tPendingTranslation(
-                  'Approved',
-                  'Badge label for approved status',
-                  translationKey('Status.Approved', TranslationNamespace.PresetChat),
-                )
-          }
+          label={isSystemStatus ? translate('Status.Published') : translate('Status.Approved')}
         />
       );
     case 'FAILED_PUBLISH':
     case 'FAILED_PIPELINE':
-      return (
-        <StatusBadge
-          size='Small'
-          variant='Alert'
-          label={tPendingTranslation(
-            'Not approved',
-            'Badge label for not approved status',
-            translationKey('Status.NotApproved', TranslationNamespace.PresetChat),
-          )}
-        />
-      );
+      return <StatusBadge size='Small' variant='Alert' label={translate('Status.NotApproved')} />;
     case 'PUBLISHING':
-      return (
-        <StatusBadge
-          size='Small'
-          variant='Standard'
-          label={tPendingTranslation(
-            'Pending',
-            'Badge label for pending review status',
-            translationKey('Status.Pending', TranslationNamespace.PresetChat),
-          )}
-        />
-      );
+      return <StatusBadge size='Small' variant='Standard' label={translate('Status.Pending')} />;
     case 'INELIGIBLE':
     case 'REVOKED_SAFETY':
-      return (
-        <StatusBadge
-          size='Small'
-          variant='Alert'
-          label={tPendingTranslation(
-            'Not approved',
-            'Badge label for not approved status',
-            translationKey('Status.NotApproved', TranslationNamespace.PresetChat),
-          )}
-        />
-      );
+      return <StatusBadge size='Small' variant='Alert' label={translate('Status.NotApproved')} />;
     case 'DRAFT':
     default:
-      return (
-        <StatusBadge
-          size='Small'
-          variant='Standard'
-          label={tPendingTranslation(
-            'Draft',
-            'Badge label for draft status',
-            translationKey('Status.Draft', TranslationNamespace.PresetChat),
-          )}
-        />
-      );
+      return <StatusBadge size='Small' variant='Standard' label={translate('Status.Draft')} />;
   }
 };
 

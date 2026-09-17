@@ -5,9 +5,7 @@ import { closestCenter } from '@dnd-kit/collision';
 import { RestrictToElement } from '@dnd-kit/dom/modifiers';
 import { useSortable } from '@dnd-kit/react/sortable';
 import { IconButton, TableCell, TableRow, TextInput } from '@rbx/foundation-ui';
-import { useTranslation } from '@rbx/intl';
-import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
-import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
+import { useTranslationWithNamespace } from '@rbx/intl';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import {
   MaxPresetLength,
@@ -38,7 +36,7 @@ const PresetRow: FunctionComponent<PresetRowProps> = ({
   onTextChange,
   onDelete,
 }) => {
-  const { tPendingTranslation } = useTranslationWrapper(useTranslation());
+  const { translate } = useTranslationWithNamespace(TranslationNamespace.PresetChat);
 
   const modifiers = useMemo(
     () => [RestrictToVerticalAxis, RestrictToElement.configure({ element: getContainerElement })],
@@ -91,16 +89,8 @@ const PresetRow: FunctionComponent<PresetRowProps> = ({
           variant='Contrast'
           size='XSmall'
           inputContainerClassName={hasInvalidInput ? 'stroke-standard' : undefined}
-          placeholder={tPendingTranslation(
-            'Placeholder',
-            'Placeholder text for the preset text input',
-            translationKey('Label.PresetPlaceholder', TranslationNamespace.PresetChat),
-          )}
-          aria-label={tPendingTranslation(
-            'Preset text input',
-            'Accessible label for a preset text input row',
-            translationKey('Label.PresetTextInput', TranslationNamespace.PresetChat),
-          )}
+          placeholder={translate('Label.PresetPlaceholder')}
+          aria-label={translate('Label.PresetTextInput')}
           isDisabled={isDisabled}
           maxLength={MaxPresetLength}
           value={preset.text}
@@ -109,12 +99,10 @@ const PresetRow: FunctionComponent<PresetRowProps> = ({
           hasError={hasInvalidInput}
           error={
             hasInvalidInput
-              ? tPendingTranslation(
-                  '{min}-{max} characters, letters only',
-                  'Error message when preset text is invalid; {min} is the minimum and {max} is the maximum character count',
-                  translationKey('Label.InputRequirements', TranslationNamespace.PresetChat),
-                  { min: String(MinPresetLength), max: String(MaxPresetLength) },
-                )
+              ? translate('Label.InputRequirements', {
+                  min: String(MinPresetLength),
+                  max: String(MaxPresetLength),
+                })
               : undefined
           }
         />
@@ -130,11 +118,7 @@ const PresetRow: FunctionComponent<PresetRowProps> = ({
               size='Medium'
               icon='icon-regular-trash-can'
               isDisabled={isDisabled}
-              ariaLabel={tPendingTranslation(
-                'Delete preset',
-                'Accessible label for the delete preset button',
-                translationKey('Action.DeletePreset', TranslationNamespace.PresetChat),
-              )}
+              ariaLabel={translate('Action.DeletePreset')}
               onClick={handleDelete}
             />
           ) : null}
@@ -144,11 +128,7 @@ const PresetRow: FunctionComponent<PresetRowProps> = ({
               size='Medium'
               icon='icon-regular-three-bars-horizontal-triangles-vertical'
               isDisabled={isDisabled}
-              ariaLabel={tPendingTranslation(
-                'Reorder preset',
-                'Accessible label for the drag handle to reorder presets',
-                translationKey('Action.ReorderPreset', TranslationNamespace.PresetChat),
-              )}
+              ariaLabel={translate('Action.ReorderPreset')}
             />
           </div>
         </div>

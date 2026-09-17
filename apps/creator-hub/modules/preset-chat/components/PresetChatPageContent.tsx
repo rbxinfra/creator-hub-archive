@@ -19,8 +19,6 @@ import {
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { CircularProgress } from '@rbx/ui';
 import { presetChatEnabled } from '@generated/flags/presetChat';
-import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
-import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { PresetChatApiError } from '@modules/clients/presetChatApi';
 import { EmptyGrid } from '@modules/miscellaneous/components/EmptyGrid';
 import { ErrorPage } from '@modules/miscellaneous/error';
@@ -43,7 +41,7 @@ import QuickWordsStatusBadge from './QuickWordsStatusBadge';
 const PresetChatPageContent: FunctionComponent = () => {
   const { gameDetails } = useCurrentGame();
   const { ready: flagReady, value: isPresetChatEnabled } = useFlag(presetChatEnabled);
-  const { ready, tPendingTranslation } = useTranslationWrapper(useTranslation());
+  const { ready, translateWithNamespace } = useTranslation();
   const [currentTab, setCurrentTab] = useState<ChatTabOptions>(ChatTabOptions.QuickWords);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const {
@@ -169,11 +167,7 @@ const PresetChatPageContent: FunctionComponent = () => {
       <section className='flex flex-col gap-xlarge'>
         <div className='flex flex-col gap-medium'>
           <h1 className='text-heading-large margin-none'>
-            {tPendingTranslation(
-              'Chat',
-              'The label for the new Chat page under Creations > Configure.',
-              translationKey('Heading.Chat', TranslationNamespace.Navigation),
-            )}
+            {translateWithNamespace(TranslationNamespace.Navigation, 'Heading.Chat')}
           </h1>
           <ChatNavigation onSelectTab={handleSelectTab} currentTab={currentTab} />
         </div>
@@ -182,17 +176,12 @@ const PresetChatPageContent: FunctionComponent = () => {
             <div className='flex items-center gap-xlarge width-full justify-between'>
               <div className='flex flex-col gap-xsmall'>
                 <h2 className='text-heading-medium margin-none'>
-                  {tPendingTranslation(
-                    'Quick Words',
-                    'The current working title for Preset Chat.',
-                    translationKey('Label.QuickWords', TranslationNamespace.PresetChat),
-                  )}
+                  {translateWithNamespace(TranslationNamespace.PresetChat, 'Label.QuickWords')}
                 </h2>
                 <span className='text-body-large content-default'>
-                  {tPendingTranslation(
-                    'Quick Words lets players of all ages coordinate gameplay with pre-written phrases.',
-                    'The sub-heading for the Quick Words page.',
-                    translationKey('Description.QuickWords', TranslationNamespace.PresetChat),
+                  {translateWithNamespace(
+                    TranslationNamespace.PresetChat,
+                    'Description.QuickWords',
                   )}{' '}
                   <Link
                     className='content-link'
@@ -200,20 +189,12 @@ const PresetChatPageContent: FunctionComponent = () => {
                     href='https://create.roblox.com/docs/chat/preset-system-guidelines'
                     target='_blank'
                     isExternal={false}>
-                    {tPendingTranslation(
-                      'Learn more',
-                      'A link to the Preset system guidelines.',
-                      translationKey('Action.LearnMore', TranslationNamespace.PresetChat),
-                    )}
+                    {translateWithNamespace(TranslationNamespace.PresetChat, 'Action.LearnMore')}
                   </Link>
                 </span>
                 <div className='flex items-center gap-small padding-y-small'>
                   <span className='text-caption-large content-emphasis'>
-                    {tPendingTranslation(
-                      'System status:',
-                      'Label for the system-wide status of Quick Words',
-                      translationKey('Label.SystemStatus', TranslationNamespace.PresetChat),
-                    )}
+                    {translateWithNamespace(TranslationNamespace.PresetChat, 'Label.SystemStatus')}
                   </span>
                   <QuickWordsStatusBadge
                     status={
@@ -235,11 +216,7 @@ const PresetChatPageContent: FunctionComponent = () => {
                     isSavePending ||
                     isRevertPending
                   }>
-                  {tPendingTranslation(
-                    'Publish',
-                    'Button to publish preset chat changes',
-                    translationKey('Action.Publish', TranslationNamespace.PresetChat),
-                  )}
+                  {translateWithNamespace(TranslationNamespace.PresetChat, 'Action.Publish')}
                 </Button>
                 <Button
                   variant='Standard'
@@ -251,11 +228,7 @@ const PresetChatPageContent: FunctionComponent = () => {
                     isSavePending ||
                     isRevertPending
                   }>
-                  {tPendingTranslation(
-                    'Save',
-                    'Button to save the current draft of Quick Words categories',
-                    translationKey('Action.SaveDraft', TranslationNamespace.PresetChat),
-                  )}
+                  {translateWithNamespace(TranslationNamespace.PresetChat, 'Action.SaveDraft')}
                 </Button>
                 <Popover open={moreMenuOpen} onOpenChange={setMoreMenuOpen}>
                   <PopoverTrigger asChild>
@@ -269,31 +242,25 @@ const PresetChatPageContent: FunctionComponent = () => {
                         isSavePending ||
                         isRevertPending
                       }
-                      ariaLabel={tPendingTranslation(
-                        'More options',
-                        'Accessible label for the more options menu button',
-                        translationKey('Action.MoreOptions', TranslationNamespace.PresetChat),
+                      ariaLabel={translateWithNamespace(
+                        TranslationNamespace.PresetChat,
+                        'Action.MoreOptions',
                       )}
                     />
                   </PopoverTrigger>
                   <PopoverContent
-                    ariaLabel={tPendingTranslation(
-                      'More options',
-                      'Accessible label for the more options menu button',
-                      translationKey('Action.MoreOptions', TranslationNamespace.PresetChat),
+                    ariaLabel={translateWithNamespace(
+                      TranslationNamespace.PresetChat,
+                      'Action.MoreOptions',
                     )}
                     align='end'>
                     <Menu size='Medium'>
                       <MenuSection>
                         <MenuItem
                           value='revert'
-                          title={tPendingTranslation(
-                            'Revert back to default',
-                            'Menu item to revert Quick Words to the Roblox default values',
-                            translationKey(
-                              'Action.RevertToDefault',
-                              TranslationNamespace.PresetChat,
-                            ),
+                          title={translateWithNamespace(
+                            TranslationNamespace.PresetChat,
+                            'Action.RevertToDefault',
                           )}
                           onSelect={handleRevert}
                         />
@@ -323,11 +290,7 @@ const PresetChatPageContent: FunctionComponent = () => {
                   variant='Feedback'
                   hasCloseAffordance
                   onDismiss={handleDismissPublishSuccess}>
-                  {tPendingTranslation(
-                    'Your Quick Words were approved.',
-                    'Success banner shown when Quick Words are approved after publishing',
-                    translationKey('Success.Published', TranslationNamespace.PresetChat),
-                  )}
+                  {translateWithNamespace(TranslationNamespace.PresetChat, 'Success.Published')}
                 </Alert>
               )}
             {isPublishError && isPublishRateLimited && (
@@ -335,16 +298,14 @@ const PresetChatPageContent: FunctionComponent = () => {
                 severity='Warning'
                 variant='Feedback'
                 hasCloseAffordance={false}
-                primaryActionLabel={tPendingTranslation(
-                  'Learn more',
-                  'A link to the Preset system guidelines.',
-                  translationKey('Action.LearnMore', TranslationNamespace.PresetChat),
+                primaryActionLabel={translateWithNamespace(
+                  TranslationNamespace.PresetChat,
+                  'Action.LearnMore',
                 )}
                 primaryActionHref='https://create.roblox.com/docs/chat/preset-system-guidelines'>
-                {tPendingTranslation(
-                  "You've reached your publishing limit. Please wait 24 hours before publishing your next set.",
-                  'Warning banner shown when publishing Quick Words is rate limited',
-                  translationKey('Warning.PublishRateLimited', TranslationNamespace.PresetChat),
+                {translateWithNamespace(
+                  TranslationNamespace.PresetChat,
+                  'Warning.PublishRateLimited',
                 )}
               </Alert>
             )}
@@ -358,11 +319,7 @@ const PresetChatPageContent: FunctionComponent = () => {
                   variant='Feedback'
                   hasCloseAffordance
                   onDismiss={handleDismissPublishError}>
-                  {tPendingTranslation(
-                    "Your Quick Words weren't published. Try again.",
-                    'Warning banner shown when publishing Quick Words fails',
-                    translationKey('Warning.PublishFailed', TranslationNamespace.PresetChat),
-                  )}
+                  {translateWithNamespace(TranslationNamespace.PresetChat, 'Warning.PublishFailed')}
                 </Alert>
               )}
             {isSaveError && !isSaveErrorDismissed && (
@@ -371,11 +328,7 @@ const PresetChatPageContent: FunctionComponent = () => {
                 variant='Feedback'
                 hasCloseAffordance
                 onDismiss={handleDismissSaveError}>
-                {tPendingTranslation(
-                  "Some of your Quick Words weren't saved. Try again.",
-                  'Warning banner shown when saving Quick Words draft fails',
-                  translationKey('Warning.SaveFailed', TranslationNamespace.PresetChat),
-                )}
+                {translateWithNamespace(TranslationNamespace.PresetChat, 'Warning.SaveFailed')}
               </Alert>
             )}
             <Divider className='margin-top-medium margin-bottom-small' />
@@ -390,11 +343,7 @@ const PresetChatPageContent: FunctionComponent = () => {
       {showSaveSnackbar && (
         <Snackbar
           className='min-width-fit width-fit gap-x-xxsmall'
-          title={tPendingTranslation(
-            'Your Quick Words were saved.',
-            'Snackbar shown when Quick Words draft is saved successfully',
-            translationKey('Success.Saved', TranslationNamespace.PresetChat),
-          )}
+          title={translateWithNamespace(TranslationNamespace.PresetChat, 'Success.Saved')}
           shouldAutoDismiss
           onClose={() => setShowSaveSnackbar(false)}
         />

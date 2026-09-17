@@ -1,9 +1,7 @@
 import type { ChangeEvent, FocusEvent, FunctionComponent } from 'react';
 import { useCallback, useState } from 'react';
 import { TextInput } from '@rbx/foundation-ui';
-import { useTranslation } from '@rbx/intl';
-import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
-import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
+import { useTranslationWithNamespace } from '@rbx/intl';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import {
   MaxCategoryNameLength,
@@ -28,7 +26,7 @@ const CategoryNameField: FunctionComponent<CategoryNameFieldProps> = ({
   isDisabled,
   overrideStatus,
 }) => {
-  const { tPendingTranslation } = useTranslationWrapper(useTranslation());
+  const { translate } = useTranslationWithNamespace(TranslationNamespace.PresetChat);
   const [touched, setTouched] = useState(false);
 
   const handleChange = useCallback(
@@ -62,11 +60,7 @@ const CategoryNameField: FunctionComponent<CategoryNameFieldProps> = ({
         <div className='grow'>
           <TextInput
             size='Medium'
-            label={tPendingTranslation(
-              'Category name',
-              'Label for the category name input field',
-              translationKey('Label.CategoryName', TranslationNamespace.PresetChat),
-            )}
+            label={translate('Label.CategoryName')}
             isRequired
             maxLength={MaxCategoryNameLength}
             value={value}
@@ -82,12 +76,10 @@ const CategoryNameField: FunctionComponent<CategoryNameFieldProps> = ({
       </div>
       {hasInvalidInput && (
         <span className='text-caption-small content-system-alert'>
-          {tPendingTranslation(
-            '{min}-{max} characters, letters only',
-            'Error message when preset text is invalid; {min} is the minimum and {max} is the maximum character count',
-            translationKey('Label.InputRequirements', TranslationNamespace.PresetChat),
-            { min: String(MinCategoryNameLength), max: String(MaxCategoryNameLength) },
-          )}
+          {translate('Label.InputRequirements', {
+            min: String(MinCategoryNameLength),
+            max: String(MaxCategoryNameLength),
+          })}
         </span>
       )}
     </div>

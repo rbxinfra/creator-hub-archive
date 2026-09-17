@@ -1,7 +1,5 @@
 import { Alert } from '@rbx/foundation-ui';
-import { useTranslation } from '@rbx/intl';
-import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
-import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
+import { useTranslationWithNamespace } from '@rbx/intl';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import type { PresetStatus } from '../types';
 
@@ -15,7 +13,7 @@ type PublishStatusBannerProps = {
 
 // TODO (EXPR-4049): Add error banner for publish failures (rate limit, server errors)
 export function PublishStatusBanner({ overallStatus }: PublishStatusBannerProps) {
-  const { tPendingTranslation } = useTranslationWrapper(useTranslation());
+  const { translate } = useTranslationWithNamespace(TranslationNamespace.PresetChat);
 
   if (overallStatus === 'PUBLISHING') {
     return (
@@ -23,17 +21,9 @@ export function PublishStatusBanner({ overallStatus }: PublishStatusBannerProps)
         severity='Info'
         variant='Feedback'
         hasCloseAffordance={false}
-        primaryActionLabel={tPendingTranslation(
-          'Learn more',
-          'A link to the Preset system guidelines.',
-          translationKey('Action.LearnMore', TranslationNamespace.PresetChat),
-        )}
+        primaryActionLabel={translate('Action.LearnMore')}
         onPrimaryAction={openGuidelinesDoc}>
-        {tPendingTranslation(
-          'Your Quick Words are being reviewed.',
-          'Info banner shown while Quick Words are being published',
-          translationKey('Info.Publishing', TranslationNamespace.PresetChat),
-        )}
+        {translate('Info.Publishing')}
       </Alert>
     );
   }
@@ -45,17 +35,9 @@ export function PublishStatusBanner({ overallStatus }: PublishStatusBannerProps)
         variant='Feedback'
         hasCloseAffordance={false}
         className='[&>div:nth-child(2)>div:first-child]:self-center'
-        primaryActionLabel={tPendingTranslation(
-          'Learn more',
-          'A link to the Preset system guidelines.',
-          translationKey('Action.LearnMore', TranslationNamespace.PresetChat),
-        )}
+        primaryActionLabel={translate('Action.LearnMore')}
         onPrimaryAction={openGuidelinesDoc}>
-        {tPendingTranslation(
-          'Our content rules have changed. Some of your Quick Words are no longer approved. Rewrite or delete those and publish again. Until then, your game will use Roblox default Quick Words.',
-          "Warning banner shown when content rules change and the creator's custom presets are no longer approved",
-          translationKey('Info.ContentRulesChanged', TranslationNamespace.PresetChat),
-        )}
+        {translate('Info.ContentRulesChanged')}
       </Alert>
     );
   }
@@ -66,17 +48,9 @@ export function PublishStatusBanner({ overallStatus }: PublishStatusBannerProps)
         severity='Error'
         variant='Feedback'
         hasCloseAffordance={false}
-        primaryActionLabel={tPendingTranslation(
-          'Learn more',
-          'A link to the Preset system guidelines.',
-          translationKey('Action.LearnMore', TranslationNamespace.PresetChat),
-        )}
+        primaryActionLabel={translate('Action.LearnMore')}
         onPrimaryAction={openGuidelinesDoc}>
-        {tPendingTranslation(
-          "Some of your Quick Words weren't approved. Rewrite or delete those and publish again.",
-          'Banner shown when some Quick Words fail safety review after publishing',
-          translationKey('Error.FailedPublish', TranslationNamespace.PresetChat),
-        )}
+        {translate('Error.FailedPublish')}
       </Alert>
     );
   }
