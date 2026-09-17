@@ -1,5 +1,5 @@
+import { type PropsWithChildren, useMemo, useState, useCallback } from 'react';
 import { captureException } from '@sentry/nextjs';
-import { type PropsWithChildren, useMemo, useState, useCallback, Fragment } from 'react';
 import { useLocalization, Locale, useTranslation } from '@rbx/intl';
 import { useThemeMode, type ThemeMode } from '@rbx/settings';
 import {
@@ -16,8 +16,6 @@ import {
   downloadStudioOpenOrDownloadEventModel,
 } from '@modules/eventStream/constants/eventConstants';
 import { useEventTrackerProvider } from '@modules/eventStream/eventTrackerProvider';
-import { FeatureFlagName } from '@modules/settings/SettingsProvider/featureFlags';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import ExperienceLockedDialog from '../components/ExperienceLockedDialog';
 import checkPlaceModerationForEdit from '../utils/checkPlaceModerationForEdit';
 import {
@@ -33,7 +31,6 @@ const useStudio = (translations?: TUseRbxStudioParameters[0]) => {
   const { user } = useAuthentication();
   const { locale } = useLocalization();
   const { translate } = useTranslation();
-  const { settings } = useSettings();
   const { trackerClient } = useEventTrackerProvider();
 
   const dialogEventHandlers: TUseRbxStudioParameters[1] = {
@@ -87,16 +84,13 @@ const useStudio = (translations?: TUseRbxStudioParameters[0]) => {
     (params: TOpenParameters[0]) => {
       const context: TOpenParameters[1] = {
         userId: user?.id,
-        locale: locale || Locale.English,
+        locale: locale ?? Locale.English,
         protocolScheme: getStudioProtocolScheme(),
         distributorType: getStudioDistributorType(),
       };
 
       const openAsync = async () => {
-        if (
-          params.task === EStudioTaskType.EditPlace &&
-          settings[FeatureFlagName.enablePlaceModerationCheckBeforeStudioOpen]
-        ) {
+        if (params.task === EStudioTaskType.EditPlace) {
           try {
             const allowed = await checkPlaceModerationForEdit(params.universeId, params.placeId);
             if (!allowed) {
@@ -108,14 +102,14 @@ const useStudio = (translations?: TUseRbxStudioParameters[0]) => {
           }
         }
 
-        openWithContext(params, context);
+        void openWithContext(params, context);
       };
 
       openAsync().catch(() => {
         // Fire-and-forget: on failure (e.g. network), Studio launch is not attempted.
       });
     },
-    [user?.id, locale, openWithContext, settings],
+    [user?.id, locale, openWithContext],
   );
 
   return {
