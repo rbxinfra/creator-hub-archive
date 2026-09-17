@@ -1,0 +1,127 @@
+import type { FunctionComponent, PropsWithChildren, ReactNode } from 'react';
+import React, { createContext, useContext, useMemo } from 'react';
+
+/**
+ * The single seam for everything the questionnaire needs from its host application that cannot live
+ * in a shared package: feature-flag / experiment decisions (`@rbx/flags`, IXP), host environment
+ * readiness, layout constants, and notification presentation. Creator-hub supplies real values
+ * from its flag/IXP/settings/UI providers; Studio (no flags, no IXP) relies on the Studio-safe
+ * defaults below.
+ *
+ * Keeping this out of the package is a hard Studio constraint — the shared module must not import
+ * `@rbx/flags`, `@modules/*` IXP, or app layout internals.
+ */
+
+/** Result of the v1 section-stepper IXP gate (mirrors the app's `TQuestionnaireSectionStepperGate`). */
+export type QuestionnaireSectionStepperGate = {
+  isSectionStepperEnabled: boolean;
+  isFetched: boolean;
+};
+
+/** Render-prop component that resolves the IXP section-stepper gate (enrollment or cache read). */
+export type QuestionnaireSectionStepperGateComponent = FunctionComponent<{
+  children: (gate: QuestionnaireSectionStepperGate) => ReactNode;
+}>;
+
+export type QuestionnaireNotificationSeverity = 'error' | 'success';
+
+export interface QuestionnaireNotification {
+  severity: QuestionnaireNotificationSeverity;
+  title: string;
+  message: string;
+}
+
+export type QuestionnaireNotificationHandler = (notification: QuestionnaireNotification) => void;
+
+export interface QuestionnaireHostContextValue {
+  /** DOM id of the host scroll container, used for scroll-to-top. */
+  scrollContainerId: string;
+  /**
+   * v2 loading gate: whether the host's environment (IXP layers + settings) has resolved. The v2
+   * container blocks its first paint on this so banners do not shift after load.
+   */
+  isHostReady: boolean;
+  /** When true, the v1 questionnaire opens directly on its form, skipping the landing sub-page. */
+  startOnQuestionnaire: boolean;
+  /** v1-vs-v2 questionnaire selection, from the host's `@rbx/flags` gate. */
+  questionnaireVersion: {
+    shouldUseV2: boolean;
+    isFetched: boolean;
+  };
+  /** v1 section-stepper experiment (host `@rbx/flags` flag + IXP enrollment/cache). */
+  sectionStepper: {
+    isExperimentReady: boolean;
+    isExperimentEnabled: boolean;
+    Enrollment: QuestionnaireSectionStepperGateComponent;
+    Cache: QuestionnaireSectionStepperGateComponent;
+  };
+  /** Displays translated questionnaire feedback using the host application's notification UI. */
+  onNotify?: QuestionnaireNotificationHandler;
+}
+
+const DISABLED_SECTION_STEPPER_GATE: QuestionnaireSectionStepperGate = {
+  isSectionStepperEnabled: false,
+  isFetched: true,
+};
+
+const DisabledSectionStepperGateComponent: QuestionnaireSectionStepperGateComponent = ({
+  children,
+}) => <>{children(DISABLED_SECTION_STEPPER_GATE)}</>;
+
+const ignoreNotification: QuestionnaireNotificationHandler = () => undefined;
+
+// Studio-safe defaults: no experiments, v2 flow, environment always ready.
+const DEFAULT_HOST_VALUE: QuestionnaireHostContextValue = {
+  scrollContainerId: 'applayout-scroll-container',
+  isHostReady: true,
+  startOnQuestionnaire: false,
+  questionnaireVersion: {
+    shouldUseV2: true,
+    isFetched: true,
+  },
+  sectionStepper: {
+    isExperimentReady: true,
+    isExperimentEnabled: false,
+    Enrollment: DisabledSectionStepperGateComponent,
+    Cache: DisabledSectionStepperGateComponent,
+  },
+  onNotify: ignoreNotification,
+};
+
+const QuestionnaireHostContext = createContext<QuestionnaireHostContextValue>(DEFAULT_HOST_VALUE);
+
+export type QuestionnaireHostProviderProps = PropsWithChildren<
+  Partial<QuestionnaireHostContextValue>
+>;
+
+/**
+ * Host apps wrap the questionnaire containers with this and supply the values they can compute.
+ * Anything omitted falls back to the Studio-safe default.
+ */
+export const QuestionnaireHostProvider: FunctionComponent<QuestionnaireHostProviderProps> = ({
+  children,
+  ...overrides
+}) => {
+  const value = useMemo<QuestionnaireHostContextValue>(
+    () => ({
+      ...DEFAULT_HOST_VALUE,
+      ...overrides,
+      questionnaireVersion: {
+        ...DEFAULT_HOST_VALUE.questionnaireVersion,
+        ...overrides.questionnaireVersion,
+      },
+      sectionStepper: {
+        ...DEFAULT_HOST_VALUE.sectionStepper,
+        ...overrides.sectionStepper,
+      },
+    }),
+    [overrides],
+  );
+
+  return (
+    <QuestionnaireHostContext.Provider value={value}>{children}</QuestionnaireHostContext.Provider>
+  );
+};
+
+export const useQuestionnaireHost = (): QuestionnaireHostContextValue =>
+  useContext(QuestionnaireHostContext);

@@ -46,6 +46,7 @@ import {
   creationsFeatureManager,
   GameLeftNavigationSectionTitleKeys,
 } from '../creationsFeatureManager';
+import usePublishingTitle from '../hooks/usePublishingTitle';
 import {
   useCreationsCustomSettings,
   CreationsCustomSettingsProvider,
@@ -95,6 +96,7 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
   const currentGroup = useCurrentGroup();
   const { permissions: orgPermissions } = useCurrentOrganization();
   const { shouldUseV2: shouldUseQuestionnaireV2 } = useQuestionnaireV2Gate();
+  const publishingTitle = usePublishingTitle();
   const {
     data: { shouldHideSocialLinksSection },
   } = useSocialLinksBehavior();
@@ -238,6 +240,11 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
 
     const mapFeature = (currentFeature: Feature<CreationsFeatureSettings>) => {
       switch (currentFeature.key) {
+        case 'publishing':
+          return {
+            ...currentFeature,
+            displayName: publishingTitle,
+          };
         case 'editInStudio':
           return {
             ...currentFeature,
@@ -322,6 +329,7 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
     shouldHideSocialLinksSection,
     canGetSelectEligibilityData,
     pinnedDashboardFeatures,
+    publishingTitle,
     isUpdatedPublishingFlowEnabledReady,
     isUpdatedPublishingFlowEnabled,
   ]);

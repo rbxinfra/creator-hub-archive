@@ -1,0 +1,122 @@
+import React, { type FunctionComponent } from 'react';
+import { Button, Link } from '@rbx/foundation-ui';
+import { useTranslation } from '@rbx/intl';
+import PublishStatusActionList from './PublishStatusActionList';
+import PublishStatusSummary from './PublishStatusSummary';
+
+type TExperience = {
+  name?: string;
+};
+
+export const PublishStatusVariant = {
+  PrivateNoPlaytesters: 'PrivateNoPlaytesters',
+  PrivatePlaytesters: 'PrivatePlaytesters',
+  PublicAges16Plus: 'PublicAges16Plus',
+  PublicAllAges: 'PublicAllAges',
+} as const;
+
+export type TPublishStatusVariant =
+  (typeof PublishStatusVariant)[keyof typeof PublishStatusVariant];
+
+/** The public states, which differ by the audience the experience already reaches. */
+export type TPublicPublishStatusVariant =
+  | typeof PublishStatusVariant.PublicAges16Plus
+  | typeof PublishStatusVariant.PublicAllAges;
+
+export type TPublishStatusProps = {
+  experience: TExperience;
+  iconUrl: string | undefined;
+  experienceUrl: string | undefined;
+  variant: TPublishStatusVariant;
+  isPrivate: boolean;
+  hasPlaytesters: boolean;
+  isAllAges: boolean;
+  onClose: VoidFunction;
+  onEditDetails: VoidFunction;
+  onInvitePlaytesters: VoidFunction;
+  onManagePlaytesters: VoidFunction;
+  onPublishPublicly: VoidFunction;
+  onPromoteWithAds: VoidFunction;
+  onReachPlayersUnder16: VoidFunction;
+  onManageReach: VoidFunction;
+};
+
+const PublishingNamespace = 'CreatorDashboard.Publishing';
+const headingKeys = {
+  [PublishStatusVariant.PrivateNoPlaytesters]: 'Heading.ReadyToTest',
+  [PublishStatusVariant.PrivatePlaytesters]: 'Heading.ReadyToTestCollaborators',
+  [PublishStatusVariant.PublicAges16Plus]: 'Heading.LiveForAges16Plus',
+  [PublishStatusVariant.PublicAllAges]: 'Heading.LiveForEveryone',
+} as const satisfies Record<TPublishStatusVariant, string>;
+
+const PublishStatus: FunctionComponent<TPublishStatusProps> = ({
+  experience,
+  iconUrl,
+  experienceUrl,
+  variant,
+  isPrivate,
+  hasPlaytesters,
+  isAllAges,
+  onClose,
+  onEditDetails,
+  onInvitePlaytesters,
+  onManagePlaytesters,
+  onPublishPublicly,
+  onPromoteWithAds,
+  onReachPlayersUnder16,
+  onManageReach,
+}) => {
+  const { translateWithNamespace } = useTranslation();
+
+  return (
+    <main className='flex height-[560px] max-width-[640px] flex-col'>
+      <div className='flex grow flex-col gap-xxlarge padding-x-large'>
+        <PublishStatusSummary
+          experience={experience}
+          iconUrl={iconUrl}
+          experienceUrl={experienceUrl}
+          heading={translateWithNamespace(PublishingNamespace, headingKeys[variant])}
+          isPrivate={isPrivate}
+          onEditDetails={onEditDetails}
+        />
+
+        <PublishStatusActionList
+          isPrivate={isPrivate}
+          hasPlaytesters={hasPlaytesters}
+          isAllAges={isAllAges}
+          onInvitePlaytesters={onInvitePlaytesters}
+          onManagePlaytesters={onManagePlaytesters}
+          onPublishPublicly={onPublishPublicly}
+          onPromoteWithAds={onPromoteWithAds}
+          onReachPlayersUnder16={onReachPlayersUnder16}
+        />
+      </div>
+
+      <footer className='flex items-center gap-medium padding-large'>
+        <div className='flex grow items-center'>
+          {!isPrivate && (
+            <Link
+              as='button'
+              type='button'
+              size='Small'
+              color='Standard'
+              underline='always'
+              isExternal
+              onClick={onManageReach}>
+              {translateWithNamespace(PublishingNamespace, 'Action.ManageReachOnCreatorHub')}
+            </Link>
+          )}
+        </div>
+        <Button
+          type='button'
+          variant={isPrivate ? 'Standard' : 'Emphasis'}
+          size='Small'
+          onClick={onClose}>
+          {translateWithNamespace(PublishingNamespace, isPrivate ? 'Action.Done' : 'Action.Close')}
+        </Button>
+      </footer>
+    </main>
+  );
+};
+
+export default PublishStatus;

@@ -120,6 +120,7 @@ enum BreadcrumbItemType {
   GameDetails = 'game-details',
   ContentRating = 'content-rating',
   GameJoin = 'game-join',
+  Publishing = 'publishing',
 }
 
 export default BreadcrumbItemType;

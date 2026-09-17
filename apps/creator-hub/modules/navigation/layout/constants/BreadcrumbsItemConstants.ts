@@ -1157,6 +1157,12 @@ export const RouterParseItemToBreadcrumbItemDetails: { [key: string]: Breadcrumb
     },
     breadcrumbType: BreadcrumbItemType.GameJoin,
   },
+  publishing: {
+    displayName: ({ translate }) => {
+      return createNameWithTranslate({ key: 'Heading.Publishing' }, translate);
+    },
+    breadcrumbType: BreadcrumbItemType.Publishing,
+  },
   'player-support': {
     displayName: ({ translate }) => {
       return createNameWithTranslate({ key: 'Heading.PlayerSupport' }, translate);

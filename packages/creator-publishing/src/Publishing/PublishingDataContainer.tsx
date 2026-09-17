@@ -1,0 +1,273 @@
+import React, {
+  type FunctionComponent,
+  type PropsWithChildren,
+  type ReactNode,
+  useMemo,
+} from 'react';
+import { useQuery, useSuspenseQueries } from '@tanstack/react-query';
+import { getAgeVerificationQueryOptions } from '../queries/ageVerificationQueries';
+import { getUniverseAudienceReachQueryOptions } from '../queries/coreContentQueries';
+import {
+  getPlaytestersQueryOptions,
+  getUniverseConfigurationQueryOptions,
+} from '../queries/developQueries';
+import { getExperienceGenreQueryOptions } from '../queries/experienceGenreQueries';
+import { getGamesDetailsQueryOptions } from '../queries/gamesQueries';
+import { getGroupOwnerQueryOptions } from '../queries/groupsQueries';
+import { getGameIconQueryOptions, getGameThumbnailQueryOptions } from '../queries/thumbnailQueries';
+import {
+  PublishingAgeVerificationStatus,
+  type PublishingTelemetryLogger,
+  type TPublishingAgeVerificationStatus,
+  type TPublishingEventContext,
+  type TPublishingPlatform,
+} from '../telemetry/publishingEvents';
+import { PublishingTelemetryProvider } from '../telemetry/PublishingTelemetryContext';
+import { getExperienceGenreSelection } from './game-details/experienceGenres';
+import type { TPublishingProps } from './Publishing';
+import type { TPublicPublishStatusVariant } from './status/PublishStatus';
+import { audienceReachToPublicStatusVariant, audiencesToReleaseType } from './utils/audienceUtils';
+import { getPublishStatusVariant } from './utils/publishingState';
+
+const EmptyThumbnailIds: number[] = [];
+
+const isGenreUpdateLocked = (updateLockExpirationTime: string | null | undefined): boolean =>
+  updateLockExpirationTime !== null &&
+  updateLockExpirationTime !== undefined &&
+  new Date(updateLockExpirationTime) > new Date();
+
+export type TPublishingData = Pick<
+  TPublishingProps,
+  | 'universeId'
+  | 'experience'
+  | 'experienceOwnerId'
+  | 'currentReleaseType'
+  | 'iconUrl'
+  | 'thumbnailUrl'
+  | 'thumbnailIds'
+  | 'publishStatusVariant'
+  | 'isAgeVerified'
+>;
+
+type TPublishingDataContainerProps = {
+  universeId: number;
+  platform: TPublishingPlatform;
+  unifiedLoggerClient: PublishingTelemetryLogger;
+  children: (publishingData: TPublishingData) => ReactNode;
+};
+
+type TPublishingTelemetryContainerProps = PropsWithChildren<{
+  universeId: number;
+  platform: TPublishingPlatform;
+  unifiedLoggerClient: PublishingTelemetryLogger;
+  publishStatusVariant: TPublishingData['publishStatusVariant'];
+  ageVerificationStatus: TPublishingAgeVerificationStatus | undefined;
+}>;
+
+const PublishingTelemetryContainer: FunctionComponent<TPublishingTelemetryContainerProps> = ({
+  universeId,
+  platform,
+  unifiedLoggerClient,
+  publishStatusVariant,
+  ageVerificationStatus,
+  children,
+}) => {
+  const eventContext = useMemo<TPublishingEventContext | undefined>(() => {
+    if (ageVerificationStatus === undefined) {
+      return undefined;
+    }
+
+    return {
+      initialPublishState: publishStatusVariant,
+      ageVerified: ageVerificationStatus,
+      platform,
+    };
+  }, [ageVerificationStatus, platform, publishStatusVariant]);
+
+  return (
+    <PublishingTelemetryProvider
+      key={universeId}
+      logger={unifiedLoggerClient}
+      eventContext={eventContext}>
+      {children}
+    </PublishingTelemetryProvider>
+  );
+};
+
+type TGameDetails = {
+  rootPlaceId?: number;
+  name?: string;
+  description?: string;
+  creator?: {
+    type?: string;
+    id?: number;
+    name?: string;
+    hasVerifiedBadge?: boolean;
+  };
+};
+
+type TPublishingConfigurationDataContainerProps = TPublishingDataContainerProps & {
+  gameDetails: TGameDetails;
+  rootPlaceId: number;
+  iconUrl: string | undefined;
+  thumbnailUrl: string | undefined;
+  thumbnailIds: number[];
+  publicStatusVariant: TPublicPublishStatusVariant;
+  ageVerificationStatus: TPublishingAgeVerificationStatus | undefined;
+};
+
+const PublishingConfigurationDataContainer: FunctionComponent<
+  TPublishingConfigurationDataContainerProps
+> = ({
+  universeId,
+  gameDetails,
+  rootPlaceId,
+  iconUrl,
+  thumbnailUrl,
+  thumbnailIds,
+  publicStatusVariant,
+  ageVerificationStatus,
+  platform,
+  unifiedLoggerClient,
+  children,
+}) => {
+  const [{ data: universeConfiguration }] = useSuspenseQueries({
+    queries: [getUniverseConfigurationQueryOptions(universeId, rootPlaceId)],
+  });
+
+  const groupId = gameDetails.creator?.type === 'Group' ? gameDetails.creator.id : undefined;
+  const groupOwnerQueryOptions: ReturnType<typeof getGroupOwnerQueryOptions>[] =
+    groupId === undefined ? [] : [getGroupOwnerQueryOptions(groupId)];
+
+  const [groupOwnerQuery] = useSuspenseQueries({
+    queries: groupOwnerQueryOptions,
+  });
+
+  // Playtesters is fetched without suspense so a failure degrades to "no playtesters" here
+  // instead of reaching an error boundary, while Invite still sees the rejection it needs.
+  const { data: playtesters, isPending: isPlaytestersPending } = useQuery(
+    getPlaytestersQueryOptions(universeId),
+  );
+  // Genre is optional for the rest of the publishing flow, so a failed fetch must not
+  // take down publish status. Game details just opens with empty genre fields.
+  const { data: experienceGenre, isPending: isExperienceGenrePending } = useQuery(
+    getExperienceGenreQueryOptions(universeId),
+  );
+
+  const currentReleaseType = audiencesToReleaseType(universeConfiguration?.audiences);
+  const hasPlaytesters = (playtesters?.playtesters?.length ?? 0) > 0;
+  const publishStatusVariant = getPublishStatusVariant(
+    currentReleaseType,
+    hasPlaytesters,
+    publicStatusVariant,
+  );
+  const experienceOwnerId =
+    groupId === undefined ? gameDetails.creator?.id : (groupOwnerQuery?.data ?? undefined);
+  const genreSelection = useMemo(
+    () => getExperienceGenreSelection(experienceGenre?.genre ?? undefined),
+    [experienceGenre?.genre],
+  );
+  const genreUpdateLockExpirationTime = experienceGenre?.details?.updateLockExpirationTime;
+  const experience = useMemo(
+    () => ({
+      ...gameDetails,
+      rootPlaceId,
+      name: universeConfiguration?.name ?? gameDetails.name,
+      description: universeConfiguration?.description ?? gameDetails.description,
+      genre: genreSelection.genre,
+      subgenre: genreSelection.subgenre,
+      isGenreLocked: isGenreUpdateLocked(genreUpdateLockExpirationTime),
+    }),
+    [
+      gameDetails,
+      genreSelection,
+      genreUpdateLockExpirationTime,
+      rootPlaceId,
+      universeConfiguration?.description,
+      universeConfiguration?.name,
+    ],
+  );
+
+  // Hold the status card back until playtesters and genre settle so it doesn't flash the wrong
+  // variant or empty genre fields.
+  if (isPlaytestersPending || isExperienceGenrePending) {
+    return null;
+  }
+
+  return (
+    <PublishingTelemetryContainer
+      universeId={universeId}
+      platform={platform}
+      unifiedLoggerClient={unifiedLoggerClient}
+      publishStatusVariant={publishStatusVariant}
+      ageVerificationStatus={ageVerificationStatus}>
+      {children({
+        universeId,
+        experience,
+        experienceOwnerId,
+        currentReleaseType,
+        iconUrl,
+        thumbnailUrl,
+        thumbnailIds,
+        publishStatusVariant,
+        isAgeVerified: ageVerificationStatus !== false,
+      })}
+    </PublishingTelemetryContainer>
+  );
+};
+
+const PublishingDataContainer: FunctionComponent<TPublishingDataContainerProps> = ({
+  universeId,
+  platform,
+  unifiedLoggerClient,
+  children,
+}) => {
+  const [{ data: gamesDetails }, { data: iconUrl }, { data: thumbnail }, { data: audienceReach }] =
+    useSuspenseQueries({
+      queries: [
+        getGamesDetailsQueryOptions([universeId]),
+        getGameIconQueryOptions(universeId),
+        getGameThumbnailQueryOptions(universeId),
+        getUniverseAudienceReachQueryOptions(universeId),
+      ],
+    });
+
+  const publicStatusVariant = audienceReachToPublicStatusVariant(
+    audienceReach?.universeAudienceReach,
+  );
+  const {
+    data: ageVerified,
+    isLoading: isAgeVerifiedLoading,
+    isError: isAgeVerifiedError,
+  } = useQuery(getAgeVerificationQueryOptions());
+  const ageVerificationStatus = isAgeVerifiedLoading
+    ? undefined
+    : isAgeVerifiedError
+      ? PublishingAgeVerificationStatus.Unknown
+      : ageVerified?.isVerified === true;
+
+  const gameDetails = gamesDetails?.data?.[0];
+  const rootPlaceId = gameDetails?.rootPlaceId;
+
+  if (!gameDetails || rootPlaceId === undefined) {
+    return null;
+  }
+
+  return (
+    <PublishingConfigurationDataContainer
+      universeId={universeId}
+      gameDetails={gameDetails}
+      rootPlaceId={rootPlaceId}
+      iconUrl={iconUrl}
+      thumbnailUrl={thumbnail?.imageUrl}
+      thumbnailIds={thumbnail?.thumbnailIds ?? EmptyThumbnailIds}
+      publicStatusVariant={publicStatusVariant}
+      ageVerificationStatus={ageVerificationStatus}
+      platform={platform}
+      unifiedLoggerClient={unifiedLoggerClient}>
+      {children}
+    </PublishingConfigurationDataContainer>
+  );
+};
+
+export default PublishingDataContainer;

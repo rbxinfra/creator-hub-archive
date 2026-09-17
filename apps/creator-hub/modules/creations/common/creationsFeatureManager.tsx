@@ -116,6 +116,14 @@ const overviewFeature: Feature<CreationsFeatureSettings> = {
     (settings?.isOwnershipTransferTarget ?? false),
 };
 
+const publishingFeature: Feature<CreationsFeatureSettings> = {
+  key: 'publishing',
+  nameKey: 'Heading.Publishing',
+  path: '/publishing',
+  isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
+    (settings?.canConfigure ?? false) && (settings?.isUpdatedPublishingFlowEnabled ?? false),
+};
+
 // Settings
 
 const canViewAudienceReach = (settings?: CreationsFeatureSettings) =>
@@ -782,6 +790,7 @@ const safetyCollaboratorsFeature: Feature<CreationsFeatureSettings> = {
 // ============= V2 Nav Layout ========================================
 // Overview
 creationsFeatureManager.addFeature(overviewFeature);
+creationsFeatureManager.addFeature(publishingFeature);
 
 // Settings
 const topLevelSettingsFeature = {
