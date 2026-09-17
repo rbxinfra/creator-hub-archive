@@ -8,7 +8,7 @@ import { getDashboardControlOverrideState } from './DashboardTileControlError';
  * Apply an *active* dashboard-level breakdown onto a synthesized table tile.
  *
  * Synthesis pins each metric column's query `breakdown` / `granularity` from
- * the tile (`buildChartConfiguratorTableConfig`) so an empty/default page
+ * the tile (`buildAnalyticsTableConfig`) so an empty/default page
  * `tableContext` cannot replace the tile axes (DSA-6141 N/A). That pin would
  * also hide a real dashboard breakdown override. When the page breakdown is
  * an active override (`getDashboardControlOverrideState`), replace the pin

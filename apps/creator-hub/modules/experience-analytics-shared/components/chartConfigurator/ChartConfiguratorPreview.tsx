@@ -3,17 +3,14 @@ import { ChartStyleMode } from '@rbx/analytics-ui';
 import type { RAQIV2DateRangeType } from '@rbx/creator-hub-analytics-config';
 import { Icon } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
+import type { FormattedText } from '@modules/analytics-translations/types';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import {
   brandUntranslatableText,
   translationKey,
 } from '@modules/analytics-translations/wrapperFunctions';
 import { ChartType } from '@modules/charts-generic/charts/types/ChartTypes';
-import type { ChartLocation } from '@modules/charts-generic/context/ChartLocation';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import buildChartConfiguratorTableConfig, {
-  type ExploreModeTableMetricColumnInput,
-} from '../../chartConfigurator/buildChartConfiguratorTableConfig';
 import {
   isChartConfiguratorSupportedChartType,
   type ChartConfiguratorChartType,
@@ -26,9 +23,11 @@ import type {
   ComparisonOffsetValue,
 } from '../../chartConfigurator/overlayUrlParams';
 import getAnalyticsMetricDisplayConfig from '../../constants/AnalyticsMetricDisplayConfig';
+import type { AnalyticsTableConfig } from '../../constants/RAQIV2PredefinedTableConfig';
 import type { BenchmarkOverlayType } from '../../hooks/useAnalyticsBenchmarks';
 import useRAQIV2TranslationDependencies from '../../hooks/useRAQIV2TranslationDependencies';
 import { isComputedMetric } from '../../types/ComputedMetric';
+import type GenericRAQIV2ChartProps from '../../types/GenericRAQIV2ChartProps';
 import { ChartOverlay, type ChartOverlays } from '../../types/RAQIV2ChartSpec';
 import type RAQIV2ChartSpec from '../../types/RAQIV2ChartSpec';
 import { RAQIV2SpecialLayoutType } from '../../types/RAQIV2SpecialLayoutConfig';
@@ -43,11 +42,53 @@ import {
   formatSmoothingChartTitleLabel,
   resolveChartConfiguratorPreviewTitleLabel,
 } from './chartConfiguratorPreviewTitle';
-import type { ExploreModeTableMetricColumn } from './chartConfiguratorTableColumns';
 import ChartConfiguratorDateRangeControl from './components/ChartConfiguratorDateRangeControl';
 import styles from './ChartConfiguratorPreview.module.css';
 
-const EMPTY_TABLE_ADDITIONAL_COLUMNS: readonly ExploreModeTableMetricColumn[] = [];
+export type ChartConfiguratorPreviewChartOptions = Partial<
+  Pick<
+    GenericRAQIV2ChartProps,
+    | 'chartHeight'
+    | 'chartKeyOrConfig'
+    | 'chartLocation'
+    | 'definitionTooltipKey'
+    | 'onChartDataUpdated'
+    | 'onSelectChartRegion'
+    | 'quotaConfig'
+    | 'titleKey'
+  >
+> & {
+  readonly actionsPolicy?: ChartActionsPolicy;
+};
+
+export type ChartConfiguratorPreviewTableOptions =
+  | {
+      readonly config: AnalyticsTableConfig;
+      readonly context: RAQIV2TableContext;
+      readonly onExporterReady?: (
+        getExporter:
+          | (() => import('@modules/charts-generic/charts/exporters/GenericCsvExporter').default)
+          | null,
+      ) => void;
+      readonly renderEmptyState?: never;
+    }
+  | {
+      readonly config: null;
+      readonly context?: never;
+      readonly onExporterReady?: never;
+      readonly renderEmptyState?: ReactNode;
+    };
+
+export type ChartConfiguratorPreviewTitleOptions = {
+  /** User-authored Custom Dashboard title. Takes precedence over generated titles. */
+  readonly authoredTitle?: string;
+  /** User-selected custom event name used when no authored title is available. */
+  readonly customEventName?: string;
+  /** Whether the generated title should identify the metric as L7-smoothed. */
+  readonly formatAsL7Smoothed?: boolean;
+};
+
+const EMPTY_CHART_OPTIONS: ChartConfiguratorPreviewChartOptions = {};
 
 /**
  * Why the preview renders its empty/placeholder state instead of a chart.
@@ -72,15 +113,9 @@ export type ChartConfiguratorPreviewProps = {
   readonly benchmarkType?: BenchmarkOverlayType | null;
   readonly comparisonOffset?: ComparisonOffsetValue;
   readonly comparisonCustomStartDate?: ComparisonCustomStartDateValue;
-  readonly tableAdditionalColumns?: readonly ExploreModeTableMetricColumn[];
+  readonly tableOptions?: ChartConfiguratorPreviewTableOptions;
   readonly emptyStateReason?: ChartConfiguratorEmptyStateReason;
-  readonly fallbackChartTitleLabel?: string;
-  /**
-   * Authored chart title (e.g. custom-dashboard chart editor). When non-empty
-   * it takes precedence over the metric's localized name and any computed
-   * metric name in the preview header.
-   */
-  readonly chartTitleLabel?: string;
+  readonly titleOptions?: ChartConfiguratorPreviewTitleOptions;
   readonly granularitySelection?: ControlledChartConfiguratorGranularitySelection;
   /**
    * Hosts that own a date range (Explore Mode) pass the allowed presets.
@@ -88,29 +123,19 @@ export type ChartConfiguratorPreviewProps = {
    * dashboard-level control, not a tile field.
    */
   readonly dateRangeOptions?: readonly RAQIV2DateRangeType[];
-  /**
-   * Product surface used by chart telemetry/actions. Defaults to Explore for
-   * compatibility with the original preview usage.
-   */
-  readonly chartLocation?: ChartLocation;
-  /**
-   * Surface-owned chart sizing override. When omitted, RAQIV2GenericChart uses
-   * its chartStyleMode-dependent default height.
-   */
-  readonly chartHeight?: number;
+  readonly chartOptions?: ChartConfiguratorPreviewChartOptions;
+  readonly emptyState?: {
+    readonly titleLabel: FormattedText | string;
+    readonly subtitleLabel: FormattedText;
+    readonly isError?: boolean;
+    readonly errorDescription?: FormattedText;
+  };
   /**
    * Optional slot for a per-tile filter control (e.g. the custom dashboard
    * chart editor's "Filter by" drawer button). Rendered in the preview toolbar
    * row alongside the date range control, matching Explore Mode's layout.
    */
   readonly filterControlSlot?: ReactNode;
-  /**
-   * Header-action policy for the preview chart card. Defaults to
-   * no actions for the in-editor preview. Hosts that render the preview as an
-   * interactive tile (e.g. the custom dashboard editor) pass their own policy
-   * to surface tile-level controls.
-   */
-  readonly actionsPolicy?: ChartActionsPolicy;
 };
 
 /**
@@ -129,15 +154,13 @@ const ChartConfiguratorPreview: FC<ChartConfiguratorPreviewProps> = ({
   benchmarkType = null,
   comparisonOffset,
   comparisonCustomStartDate,
-  tableAdditionalColumns = EMPTY_TABLE_ADDITIONAL_COLUMNS,
+  tableOptions,
   emptyStateReason,
-  fallbackChartTitleLabel,
-  chartTitleLabel: authoredChartTitleLabel,
+  titleOptions,
   granularitySelection,
   dateRangeOptions,
-  chartLocation = 'explore-mode',
-  chartHeight,
-  actionsPolicy = false,
+  chartOptions = EMPTY_CHART_OPTIONS,
+  emptyState,
   filterControlSlot,
 }) => {
   const { translate } = useRAQIV2TranslationDependencies();
@@ -193,98 +216,64 @@ const ChartConfiguratorPreview: FC<ChartConfiguratorPreviewProps> = ({
         return overlayOption satisfies never;
     }
   }, [benchmarkType, comparisonCustomStartDate, comparisonOffset, overlayOption]);
-  const table = useMemo(() => {
-    if (selectedChartType !== ChartType.Table || !chartSpec || !displayMetric) {
-      return null;
-    }
-    const primaryMetric: ExploreModeTableMetricColumnInput = {
-      key: isComputedMetric(chartSpec.metric) ? 'primary_computed' : `primary_${displayMetric}`,
-      metric: chartSpec.metric,
-    };
-    const additionalMetricColumns = tableAdditionalColumns.flatMap(
-      (column): ExploreModeTableMetricColumnInput[] => {
-        if (column.metric === null) {
-          return [];
-        }
-        return [
-          {
-            key: column.key,
-            metric: column.metric,
-            filter: column.filters,
-          },
-        ];
-      },
-    );
-    const tableConfig = buildChartConfiguratorTableConfig({
-      breakdown: chartSpec.breakdown ?? [],
-      primaryMetric,
-      additionalMetricColumns,
-      pageLevelFilter: chartSpec.filter,
-      granularity: chartSpec.granularity,
-    });
-    if (!tableConfig) {
+  const title = useMemo(() => {
+    if (!chartSpec || !displayMetric) {
       return null;
     }
     const { localizedName } = getAnalyticsMetricDisplayConfig(displayMetric);
     const computedMetricChart = isComputedMetric(chartSpec.metric) ? chartSpec.metric : null;
-    const defaultMetricTitleLabel = translate(localizedName);
+    const defaultMetricTitleLabel = translate(chartOptions.titleKey ?? localizedName);
     const isPrecomputedL7MetricChart =
       !computedMetricChart &&
       typeof chartSpec.metric === 'string' &&
-      getBaseMetricFromL7(chartSpec.metric) !== null;
-    const previewTitleLabel = resolveChartConfiguratorPreviewTitleLabel({
-      authoredChartTitleLabel,
-      computedMetricChart,
-      computedMetricChartTitleLabel,
+      (getBaseMetricFromL7(chartSpec.metric) !== null || titleOptions?.formatAsL7Smoothed === true);
+    return {
       defaultMetricTitleLabel,
-      fallbackChartTitleLabel,
-      formatSmoothingTitleLabel: (metricName) =>
-        String(
-          tPendingTranslation(
-            '{metricName} (7 day moving average)',
-            'Chart title when L7 smoothing is enabled. {metricName} is replaced with the metric display name.',
-            translationKey(
-              'Label.ExploreMode.Smoothing.ChartTitleFormat',
-              TranslationNamespace.Analytics,
-            ),
-            { metricName },
-          ),
-        ),
-      isPrecomputedL7MetricChart,
-      untitledFormulaLabel: String(untitledFormulaLabel),
-    });
-    const titledTableConfig = {
-      ...tableConfig,
-      titleLabel: previewTitleLabel
-        ? brandUntranslatableText(previewTitleLabel)
-        : defaultMetricTitleLabel,
+      label: resolveChartConfiguratorPreviewTitleLabel({
+        authoredChartTitleLabel: titleOptions?.authoredTitle,
+        computedMetricChart,
+        computedMetricChartTitleLabel,
+        defaultMetricTitleLabel,
+        fallbackChartTitleLabel: titleOptions?.customEventName,
+        formatSmoothingTitleLabel: (metricName) =>
+          formatSmoothingChartTitleLabel(tPendingTranslation, metricName),
+        isPrecomputedL7MetricChart,
+        untitledFormulaLabel: String(untitledFormulaLabel),
+      }),
+      computedMetricChart,
     };
-    const tableContext: RAQIV2TableContext = {
-      resource: chartSpec.resource,
-      timeSpec: chartSpec.timeSpec,
-      breakdown: chartSpec.breakdown ?? [],
-      granularity: chartSpec.granularity,
-      filter: chartSpec.filter ?? [],
-    };
-    // Mount bare like Explore Mode — an orphan `GenericAnalyticsLayoutItem`
-    // plus chart-card `height: 100%` rules collapses the table to an empty frame.
-    return (
-      <div className={styles.previewTableFrame} data-testid='chart-configurator-preview-table'>
-        <AnalyticsConfigTable config={titledTableConfig} tableContext={tableContext} />
-      </div>
-    );
   }, [
-    authoredChartTitleLabel,
     chartSpec,
+    chartOptions.titleKey,
     computedMetricChartTitleLabel,
     displayMetric,
-    fallbackChartTitleLabel,
-    selectedChartType,
     tPendingTranslation,
-    tableAdditionalColumns,
+    titleOptions,
     translate,
     untitledFormulaLabel,
   ]);
+  const table = useMemo(() => {
+    if (selectedChartType !== ChartType.Table || !tableOptions || tableOptions.config === null) {
+      return null;
+    }
+    const config = title
+      ? {
+          ...tableOptions.config,
+          titleLabel: title.label
+            ? brandUntranslatableText(title.label)
+            : title.defaultMetricTitleLabel,
+        }
+      : tableOptions.config;
+    return (
+      <div className={styles.previewTableFrame} data-testid='chart-configurator-preview-table'>
+        <AnalyticsConfigTable
+          config={config}
+          tableContext={tableOptions.context}
+          onExporterReady={tableOptions.onExporterReady}
+        />
+      </div>
+    );
+  }, [selectedChartType, tableOptions, title]);
 
   const chart = useMemo(() => {
     if (selectedChartType === ChartType.Table) {
@@ -295,65 +284,44 @@ const ChartConfiguratorPreview: FC<ChartConfiguratorPreviewProps> = ({
     }
 
     const { localizedName, localizedDescription } = getAnalyticsMetricDisplayConfig(displayMetric);
-    const computedMetricChart = isComputedMetric(chartSpec.metric) ? chartSpec.metric : null;
-    const defaultMetricTitleLabel = translate(localizedName);
-    const isPrecomputedL7MetricChart =
-      !computedMetricChart &&
-      typeof chartSpec.metric === 'string' &&
-      getBaseMetricFromL7(chartSpec.metric) !== null;
-    const chartTitleLabel = resolveChartConfiguratorPreviewTitleLabel({
-      authoredChartTitleLabel,
-      computedMetricChart,
-      computedMetricChartTitleLabel,
-      defaultMetricTitleLabel,
-      fallbackChartTitleLabel,
-      formatSmoothingTitleLabel: (metricName) =>
-        formatSmoothingChartTitleLabel(tPendingTranslation, metricName),
-      isPrecomputedL7MetricChart,
-      untitledFormulaLabel: String(untitledFormulaLabel),
-    });
+    const chartTitleLabel = title?.label;
 
     return (
       // The preview chart's header chrome is host-driven: the in-editor preview
       // defaults to no actions, while a dashboard tile host supplies edit/delete
       // via `actionsPolicy`.
-      <ChartActionsProvider value={actionsPolicy}>
+      <ChartActionsProvider value={chartOptions.actionsPolicy ?? false}>
         <GenericAnalyticsLayoutItem layout={RAQIV2SpecialLayoutType.FullWidthLayout}>
           <RAQIV2GenericChart
             titleLabel={chartTitleLabel}
-            titleKey={chartTitleLabel ? undefined : localizedName}
-            definitionTooltipKey={computedMetricChart ? undefined : localizedDescription}
-            chartKeyOrConfig={null}
+            titleKey={chartTitleLabel ? undefined : (chartOptions.titleKey ?? localizedName)}
+            definitionTooltipKey={
+              title?.computedMetricChart
+                ? undefined
+                : (chartOptions.definitionTooltipKey ?? localizedDescription)
+            }
+            chartKeyOrConfig={chartOptions.chartKeyOrConfig ?? null}
             spec={chartSpec}
             chartType={selectedChartType}
             chartStyleMode={ChartStyleMode.Normal}
-            chartHeight={chartHeight}
+            chartHeight={chartOptions.chartHeight}
             overlays={overlays}
-            onSelectChartRegion={null}
-            chartLocation={chartLocation}
+            onSelectChartRegion={chartOptions.onSelectChartRegion ?? null}
+            quotaConfig={chartOptions.quotaConfig}
+            onChartDataUpdated={chartOptions.onChartDataUpdated}
+            chartLocation={chartOptions.chartLocation}
           />
         </GenericAnalyticsLayoutItem>
       </ChartActionsProvider>
     );
-  }, [
-    authoredChartTitleLabel,
-    actionsPolicy,
-    chartHeight,
-    chartLocation,
-    chartSpec,
-    computedMetricChartTitleLabel,
-    displayMetric,
-    fallbackChartTitleLabel,
-    overlays,
-    selectedChartType,
-    tPendingTranslation,
-    translate,
-    untitledFormulaLabel,
-  ]);
+  }, [chartOptions, chartSpec, displayMetric, overlays, selectedChartType, title]);
 
   const resolvedEmptyStateReason =
     emptyStateReason ?? (!displayMetric ? 'missing-metric' : undefined);
   const emptyStateLabels = useMemo(() => {
+    if (emptyState) {
+      return emptyState;
+    }
     if (resolvedEmptyStateReason === 'missing-custom-event') {
       return {
         titleLabel: selectMetricPreviewLabel,
@@ -367,7 +335,12 @@ const ChartConfiguratorPreview: FC<ChartConfiguratorPreviewProps> = ({
       };
     }
     return null;
-  }, [resolvedEmptyStateReason, selectMetricPreviewLabel, selectMetricPreviewSubtitleLabel]);
+  }, [
+    emptyState,
+    resolvedEmptyStateReason,
+    selectMetricPreviewLabel,
+    selectMetricPreviewSubtitleLabel,
+  ]);
 
   const shouldShowDateRangeControl = dateRangeOptions !== undefined && dateRangeOptions.length > 0;
   const shouldShowPreviewToolbar = shouldShowDateRangeControl || Boolean(filterControlSlot);
@@ -391,17 +364,21 @@ const ChartConfiguratorPreview: FC<ChartConfiguratorPreviewProps> = ({
       <div className={styles.previewChartFrame}>
         {table ??
           chart ??
-          (emptyStateLabels ? (
+          (selectedChartType === ChartType.Table && tableOptions?.renderEmptyState ? (
+            tableOptions.renderEmptyState
+          ) : emptyStateLabels ? (
             <ChartConfiguratorEmptyChartState
               titleLabel={emptyStateLabels.titleLabel}
               subtitleLabel={emptyStateLabels.subtitleLabel}
-              chartHeight={chartHeight}
+              chartHeight={chartOptions.chartHeight}
+              isError={emptyStateLabels.isError ?? false}
+              errorDescription={emptyStateLabels.errorDescription}
             />
           ) : (
             <ChartConfiguratorEmptyChartState
               titleLabel={previewUnavailableLabel}
               subtitleLabel={previewUnavailableSubtitleLabel}
-              chartHeight={chartHeight}
+              chartHeight={chartOptions.chartHeight}
               isError
               errorDescription={previewUnavailableSubtitleLabel}
             />

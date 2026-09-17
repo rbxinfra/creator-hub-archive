@@ -4,8 +4,8 @@ import type { TranslationKey } from '@modules/analytics-translations/types';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import {
+  chartSmoothingTitleTranslationKey,
   formatSmoothingChartTitleLabel,
-  smoothingChartTitleTranslationKey,
 } from '@modules/experience-analytics-shared/components/chartConfigurator/chartConfiguratorPreviewTitle';
 import { UNTITLED_FORMULA_TRANSLATION_KEY } from '@modules/experience-analytics-shared/utils/metricLikeSemantics';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
@@ -77,7 +77,7 @@ export default function useDashboardSynthesis(
       revision: [
         ready ? 'ready' : 'pending',
         formatSmoothingTitleLabel(titleRevisionProbe),
-        translateTitleKey(smoothingChartTitleTranslationKey),
+        translateTitleKey(chartSmoothingTitleTranslationKey),
         translateTitleKey(UNTITLED_FORMULA_TRANSLATION_KEY),
       ].join(':'),
     };

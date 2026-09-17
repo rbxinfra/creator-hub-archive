@@ -9,7 +9,7 @@ import {
 import type { TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
 import { ChartType } from '@modules/charts-generic/charts/types/ChartTypes';
 import { AnnotationType } from '@modules/clients/analytics/annotations/annotations';
-import { MAX_TABLE_METRIC_COLUMNS } from '@modules/experience-analytics-shared/components/chartConfigurator/chartConfiguratorTableColumns';
+import { MAX_TABLE_METRIC_COLUMNS } from '@modules/experience-analytics-shared/components/RAQIV2/table/AnalyticsTableMetricColumn';
 import { isNumericUIMetric } from '@modules/experience-analytics-shared/constants/AnalyticsMetricDisplayConfig';
 import type { ComputedMetric } from '@modules/experience-analytics-shared/types/ComputedMetric';
 import {

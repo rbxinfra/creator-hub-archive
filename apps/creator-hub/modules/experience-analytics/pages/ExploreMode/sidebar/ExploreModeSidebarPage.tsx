@@ -1,6 +1,5 @@
 import type { FC } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChartStyleMode } from '@rbx/analytics-ui';
 import type { RAQIV2DateRangeType, TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
 import {
   RAQIV2Dimension,
@@ -23,9 +22,6 @@ import type { ChartResource as RAQIV2ChartResource } from '@modules/clients/anal
 import { AnnotationType } from '@modules/clients/analytics/annotations/annotations';
 import AnalyticsAlertClientProvider from '@modules/experience-alerts/components/AnalyticsAlertClientProvider';
 import { analyticsAlertControlPlaneClient } from '@modules/experience-alerts/constants/types';
-import buildChartConfiguratorTableConfig, {
-  type ExploreModeTableMetricColumnInput,
-} from '@modules/experience-analytics-shared/chartConfigurator/buildChartConfiguratorTableConfig';
 import { buildConfiguratorPageTimeRangeOptions } from '@modules/experience-analytics-shared/chartConfigurator/buildConfiguratorPageTimeRangeOptions';
 import {
   isChartConfiguratorSupportedChartType,
@@ -57,13 +53,13 @@ import { getMetricForL7Smoothing } from '@modules/experience-analytics-shared/ch
 import { useActiveMetricForQuery } from '@modules/experience-analytics-shared/chartConfigurator/useActiveMetricForQuery';
 import ChartConfigurator from '@modules/experience-analytics-shared/components/chartConfigurator/ChartConfigurator';
 import type { SourceFilterDimensionsByMetric } from '@modules/experience-analytics-shared/components/chartConfigurator/ChartConfiguratorEquationBuilder';
+import ChartConfiguratorPreview from '@modules/experience-analytics-shared/components/chartConfigurator/ChartConfiguratorPreview';
 import ChartConfiguratorSidebar from '@modules/experience-analytics-shared/components/chartConfigurator/ChartConfiguratorSidebar';
 import {
   assertUnhandledSidebarAction,
   type ChartConfiguratorSidebarAction,
   type ChartConfiguratorSidebarProps,
 } from '@modules/experience-analytics-shared/components/chartConfigurator/ChartConfiguratorSidebarModelTypes';
-import type { ExploreModeTableMetricColumn } from '@modules/experience-analytics-shared/components/chartConfigurator/chartConfiguratorTableColumns';
 import ChartConfiguratorDateRangeControl from '@modules/experience-analytics-shared/components/chartConfigurator/components/ChartConfiguratorDateRangeControl';
 import {
   applyCollapseToFilters,
@@ -77,11 +73,11 @@ import {
   customEventsMetric,
 } from '@modules/experience-analytics-shared/components/chartConfigurator/useChartConfiguratorSourceSelection';
 import getDimensionRenderer from '@modules/experience-analytics-shared/components/getDimensionRenderer';
-import { ChartActionsProvider } from '@modules/experience-analytics-shared/components/RAQIV2/ChartActionsContext';
-import GenericAnalyticsLayoutItem from '@modules/experience-analytics-shared/components/RAQIV2/layout/GenericAnalyticsLayoutItem';
 import { SourceMetricContextProvider } from '@modules/experience-analytics-shared/components/RAQIV2/layout/RAQIV2ConfigurablePageContext';
-import RAQIV2GenericChart from '@modules/experience-analytics-shared/components/RAQIV2/RAQIV2GenericChart';
-import AnalyticsConfigTable from '@modules/experience-analytics-shared/components/RAQIV2/table/AnalyticsConfigTable';
+import type { AnalyticsTableMetricColumn } from '@modules/experience-analytics-shared/components/RAQIV2/table/AnalyticsTableMetricColumn';
+import buildAnalyticsTableConfig, {
+  type AnalyticsTableMetricColumnInput,
+} from '@modules/experience-analytics-shared/components/RAQIV2/table/buildAnalyticsTableConfig';
 import getAnalyticsMetricDisplayConfig, {
   isNumericUIMetric,
 } from '@modules/experience-analytics-shared/constants/AnalyticsMetricDisplayConfig';
@@ -122,7 +118,6 @@ import type {
   AnalyticsPageConfigAnnotationOptions,
   CreatorAnalyticsPageSurfaceConfig,
 } from '@modules/experience-analytics-shared/types/RAQIV2PageConfig';
-import { RAQIV2SpecialLayoutType } from '@modules/experience-analytics-shared/types/RAQIV2SpecialLayoutConfig';
 import type RAQIV2TableContext from '@modules/experience-analytics-shared/types/RAQIV2TableContext';
 import computeRAQIV2SpecOverride from '@modules/experience-analytics-shared/utils/computeRAQIV2SpecOverride';
 import { calculateDatesFromRangeType } from '@modules/experience-analytics-shared/utils/dateRangeUtils';
@@ -155,7 +150,6 @@ import { createTileId } from '../../../custom-dashboards/utils/createTileId';
 import type { ExploreModeLaunchIntent } from '../useExploreModeLaunchIntent';
 import ExplorePageFilterButton from './components/ExploreFilterButton';
 import ExploreModeAnnotationsControl from './components/ExploreModeAnnotationsControl';
-import ExploreModeChartEmptyState from './components/ExploreModeChartEmptyState';
 import ExploreModeCTAs, { type ExploreModeCtaAction } from './components/ExploreModeCTAs';
 import ExploreModeMobileWrapper from './components/ExploreModeMobileWrapper';
 import ExploreModeSourceQueryDialog from './ExploreModeSourceQueryDialog';
@@ -173,52 +167,6 @@ const sourceOwnedFilterDimensions: readonly TRAQIV2Dimension[] = [
   RAQIV2Dimension.CustomEventName,
   RAQIV2UIPseudoDimension.AggregationType,
 ];
-
-type ResolveExploreChartTitleLabelArgs = {
-  computedMetricChart: ComputedMetric | null;
-  computedMetricChartTitleLabel: string | undefined;
-  selectedCustomEventNameForTitle: string | undefined;
-  untitledFormulaLabel: FormattedText | string;
-  isActiveMetricComputed: boolean;
-  isL7SmoothingEnabled: boolean;
-  smoothingChartTitleFormat: FormattedText | string;
-  defaultMetricName: FormattedText | string;
-};
-
-const resolveExploreChartTitleLabel = ({
-  computedMetricChart,
-  computedMetricChartTitleLabel,
-  selectedCustomEventNameForTitle,
-  untitledFormulaLabel,
-  isActiveMetricComputed,
-  isL7SmoothingEnabled,
-  smoothingChartTitleFormat,
-  defaultMetricName,
-}: ResolveExploreChartTitleLabelArgs): FormattedText | string | undefined => {
-  const isSyntheticSmoothingComputedMetric =
-    computedMetricChart?.l7Smoothing === true && !isActiveMetricComputed;
-  const simpleMetricCollapse = computedMetricChart
-    ? collapseComputedMetricToSimple(computedMetricChart)
-    : null;
-
-  const atomicMetricTitleLabel =
-    selectedCustomEventNameForTitle ?? simpleMetricCollapse?.customEventName;
-  const fallbackComputedMetricTitleLabel = isSyntheticSmoothingComputedMetric
-    ? (atomicMetricTitleLabel ?? defaultMetricName)
-    : simpleMetricCollapse
-      ? simpleMetricCollapse.customEventName
-      : untitledFormulaLabel;
-  const chartTitleLabel = computedMetricChart
-    ? (computedMetricChartTitleLabel ?? fallbackComputedMetricTitleLabel)
-    : selectedCustomEventNameForTitle;
-
-  if (isL7SmoothingEnabled && !isActiveMetricComputed) {
-    const smoothingMetricName = chartTitleLabel ?? defaultMetricName;
-    return String(smoothingChartTitleFormat).replace('{metricName}', smoothingMetricName);
-  }
-
-  return chartTitleLabel;
-};
 
 // Spacing on the elements below is expressed via Foundation Tailwind utility
 // classes (gap-medium, padding-y-large, etc.) applied directly in JSX. The
@@ -492,6 +440,11 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
     'Subtitle shown in the empty state describing the default aggregation method.',
     translationKey('Label.ExploreMode.EmptyState.Subtitle', TranslationNamespace.Analytics),
   );
+  const noTableMetricLabel = tPendingTranslation(
+    'Select a metric to populate the table',
+    'Empty state shown in explore mode when no metric column is configured for the table view.',
+    translationKey('Label.ExploreMode.Table.NoMetric', TranslationNamespace.Analytics),
+  );
   const computedMetricErrorDescription = tPendingTranslation(
     'Unable to compute formula. Check metric sources for errors.',
     'Error description shown in the chart area when a computed metric cannot be executed due to validation errors.',
@@ -537,12 +490,6 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
     'Button label shown after content is copied to clipboard.',
     translationKey('Message.Copied', TranslationNamespace.Analytics),
   );
-  const smoothingChartTitleFormat = tPendingTranslation(
-    '{metricName} (7 day moving average)',
-    'Chart title when L7 smoothing is enabled. {metricName} is replaced with the metric display name.',
-    translationKey('Label.ExploreMode.Smoothing.ChartTitleFormat', TranslationNamespace.Analytics),
-  );
-
   const closeHref = useMemo(() => {
     if (priorUri) {
       return priorUri;
@@ -1231,80 +1178,6 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
       selectedChartType,
     });
 
-  const chart = useMemo(() => {
-    if (isTableMode) {
-      return null;
-    }
-    if (!chartSpec || !displayMetric) {
-      return null;
-    }
-
-    const { localizedName, localizedDescription } = getAnalyticsMetricDisplayConfig(displayMetric);
-    const titleKey = preset ? getTitleKeyFromPredefinedChart(preset) : localizedName;
-    const tooltipKey = preset ? getTooltipKeyFromPredefinedChart(preset) : localizedDescription;
-
-    if (!isChartConfiguratorSupportedChartType(selectedChartType)) {
-      return null;
-    }
-
-    const computedMetricChart = isComputedMetric(chartSpec.metric) ? chartSpec.metric : null;
-    const chartDefinitionTooltipKey = computedMetricChart ? undefined : tooltipKey;
-    const effectiveTitleLabel = resolveExploreChartTitleLabel({
-      computedMetricChart,
-      computedMetricChartTitleLabel,
-      selectedCustomEventNameForTitle,
-      untitledFormulaLabel,
-      isActiveMetricComputed,
-      isL7SmoothingEnabled,
-      smoothingChartTitleFormat,
-      defaultMetricName: translate(titleKey),
-    });
-
-    const quotaConfig = overlayOption === 'quota' ? quotaConfigForDisplayMetric : undefined;
-
-    return (
-      // Explore Mode owns export and navigation outside the card; suppress the
-      // default chart header actions for the live preview chart.
-      <ChartActionsProvider value={false}>
-        <GenericAnalyticsLayoutItem layout={RAQIV2SpecialLayoutType.FullWidthLayout}>
-          <RAQIV2GenericChart
-            titleLabel={effectiveTitleLabel}
-            titleKey={effectiveTitleLabel ? undefined : titleKey}
-            definitionTooltipKey={chartDefinitionTooltipKey}
-            spec={chartSpec}
-            chartKeyOrConfig={preset}
-            onSelectChartRegion={onSelectChartRegion}
-            chartType={selectedChartType}
-            chartStyleMode={ChartStyleMode.Normal}
-            chartHeight={450}
-            overlays={overlayChartOptions}
-            quotaConfig={quotaConfig}
-            onChartDataUpdated={onChartDataUpdated}
-            chartLocation='explore-mode'
-          />
-        </GenericAnalyticsLayoutItem>
-      </ChartActionsProvider>
-    );
-  }, [
-    selectedChartType,
-    chartSpec,
-    overlayChartOptions,
-    onSelectChartRegion,
-    onChartDataUpdated,
-    displayMetric,
-    overlayOption,
-    quotaConfigForDisplayMetric,
-    preset,
-    computedMetricChartTitleLabel,
-    selectedCustomEventNameForTitle,
-    untitledFormulaLabel,
-    isActiveMetricComputed,
-    isL7SmoothingEnabled,
-    smoothingChartTitleFormat,
-    translate,
-    isTableMode,
-  ]);
-
   // Derived source columns: when operations is on, every source metric beyond
   // the primary becomes its own column in the table view.
   //
@@ -1313,7 +1186,7 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
   // computed result — surfacing them as separate columns would just clutter
   // the table with duplicated/related numbers. The user can still add any of
   // those metrics back as additional columns below the chart type selector.
-  const derivedSourceColumns = useMemo<ExploreModeTableMetricColumn[]>(() => {
+  const derivedSourceColumns = useMemo<AnalyticsTableMetricColumn[]>(() => {
     if (!isTableMode || !isOperationsToggleOn) {
       return [];
     }
@@ -1529,143 +1402,76 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
     });
   }, [breakdownForPicker, isTableMode, setTableAdditionalColumns, tableGranularity]);
 
-  const noTableMetricLabel = tPendingTranslation(
-    'Select a metric to populate the table',
-    'Empty state shown in explore mode when no metric column is configured for the table view.',
-    translationKey('Label.ExploreMode.Table.NoMetric', TranslationNamespace.Analytics),
-  );
-
-  const tableView = useMemo(() => {
-    if (!isTableMode) {
+  const tablePrimaryMetric = useMemo<MetricLike | null>(() => {
+    const primaryMetricSource =
+      isOperationsToggleOn && effectiveComputedMetric ? effectiveComputedMetric : executionMetric;
+    if (!activeMetricForQuery || !primaryMetricSource) {
       return null;
     }
-
-    // Convert the explore-mode column representations into the builder's
-    // input shape. Drop columns whose metric is unselected — they have no
-    // queryable target yet.
-    //
-    // `TChartConfiguratorMetrics` is an alias for `TRAQIV2NumericUIMetric`, which
-    // is itself one half of the `MetricLike<TRAQIV2NumericUIMetric>` union,
-    // so no cast is required here.
-    const toInput = (col: {
-      key: string;
-      metric: TChartConfiguratorMetrics | null;
-      filters?: readonly NonNullable<RAQIV2TableContext['filter']>[number][];
-    }): ExploreModeTableMetricColumnInput | null => {
-      if (!col.metric) {
-        return null;
-      }
-      return {
-        key: col.key,
-        metric: col.metric,
-        filter: col.filters,
-      };
-    };
-
-    // Use the original `executionMetric` rather than `activeMetricForQuery`
-    // for the table primary column. `activeMetricForQuery` strips the
-    // computed metric's `name` for chart-query cache stability (so renaming
-    // a formula doesn't refetch the chart), but the table column header
-    // derives its label from the metric — without the name it would always
-    // render as "(Untitled formula)" even after the user names the formula.
-    // The chart path reads the name separately via `computedMetricChartTitleLabel`;
-    // the table path doesn't have an equivalent escape hatch, so we just
-    // hand it the named version. `activeMetricForQuery` is null when
-    // `executionMetric` is null, so when it's truthy we know we have a
-    // metric to render.
-    const primaryMetricSourceForTable: MetricLike | null =
-      isOperationsToggleOn && effectiveComputedMetric ? effectiveComputedMetric : executionMetric;
-    const primaryMetricForTable: MetricLike | null =
-      activeMetricForQuery && primaryMetricSourceForTable
-        ? isComputedMetric(primaryMetricSourceForTable)
-          ? primaryMetricSourceForTable
-          : resolvedMetricForQuery
-        : null;
-    const primaryMetric: ExploreModeTableMetricColumnInput | null = primaryMetricForTable
-      ? {
-          // Keys must be stable strings. Atomic identity may include a custom
-          // event name, so route all non-computed keys through the shared cache
-          // key helper.
-          key: isComputedMetric(primaryMetricForTable)
-            ? 'primary_computed'
-            : `primary_${getMetricCacheKeyFromMetricLike(primaryMetricForTable)}`,
-          metric: primaryMetricForTable,
-        }
-      : null;
-
-    // After hoisting CustomEventName + AggregationType into the atomic
-    // metric (DSA-5755), source identity is no longer threaded as a
-    // page-level filter. The custom-event scoping for table queries flows
-    // through `buildChartConfiguratorTableConfig`'s per-column metric overrides,
-    // which inspect the page-level filter to scope CustomEventsV2 columns
-    // only. `chartContextWithPresentation.filter` already excludes
-    // CustomEventName and metric-fanout pseudo-dimensions (those are
-    // dropped from `useCurrentChartContext`'s `filterDimensions`), so
-    // forwarding it directly is correct.
-    const tableContextFilter = chartContextWithPresentation.filter;
-
-    const tableConfig = buildChartConfiguratorTableConfig({
-      breakdown: breakdownForPicker,
-      primaryMetric,
-      derivedSourceColumns: derivedSourceColumns
-        .map(toInput)
-        .filter((c): c is ExploreModeTableMetricColumnInput => c !== null),
-      additionalMetricColumns: tableAdditionalColumns
-        .map((col) => (col.type === 'metric' ? toInput(col) : null))
-        .filter((c): c is ExploreModeTableMetricColumnInput => c !== null),
-      // Pass the page-level filter so the builder can produce per-column
-      // overrides that scope custom-event sidebar dimensions
-      // (CustomEventName, AggregationType) to CustomEventsV2 columns only.
-      // Without this, picking a custom event for a CustomEventsV2 primary or
-      // additional column would silently apply that filter to every other
-      // column in the table.
-      pageLevelFilter: tableContextFilter,
-      // Drives the default sort: time-bucketed → Timestamp asc, cumulative →
-      // primary metric desc. Matches the chartContext that flows into the
-      // table itself, so URL-driven sharing produces consistent defaults.
-      granularity: chartContextWithPresentation.granularity,
-    });
-
-    if (!tableConfig) {
-      return <div className='padding-medium text-body-medium'>{noTableMetricLabel}</div>;
-    }
-
-    const tableContext: RAQIV2TableContext = {
-      resource,
-      timeSpec: chartContextWithPresentation.timeSpec,
-      breakdown: breakdownForPicker,
-      metricVariant: chartContextWithPresentation.metricVariant,
-      granularity: chartContextWithPresentation.granularity,
-      filter: tableContextFilter ?? [],
-    };
-
-    return (
-      <AnalyticsConfigTable
-        config={tableConfig}
-        tableContext={tableContext}
-        onExporterReady={onTableExporterReady}
-      />
-    );
+    return isComputedMetric(primaryMetricSource) ? primaryMetricSource : resolvedMetricForQuery;
   }, [
-    isTableMode,
     activeMetricForQuery,
-    executionMetric,
     effectiveComputedMetric,
+    executionMetric,
     isOperationsToggleOn,
     resolvedMetricForQuery,
-    resource,
-    chartContextWithPresentation.timeSpec,
+  ]);
+
+  const tableOptions = useMemo(() => {
+    if (!chartSpec || !tablePrimaryMetric) {
+      return {
+        config: null,
+        renderEmptyState: (
+          <div className='padding-medium text-body-medium'>{noTableMetricLabel}</div>
+        ),
+      } as const;
+    }
+    const metricColumns: AnalyticsTableMetricColumnInput[] = [
+      {
+        key: isComputedMetric(tablePrimaryMetric)
+          ? 'primary_computed'
+          : `primary_${getMetricCacheKeyFromMetricLike(tablePrimaryMetric)}`,
+        metric: tablePrimaryMetric,
+      },
+      ...derivedSourceColumns.flatMap((column): AnalyticsTableMetricColumnInput[] =>
+        column.metric === null
+          ? []
+          : [{ key: column.key, metric: column.metric, filter: column.filters }],
+      ),
+      ...tableAdditionalColumns.flatMap((column): AnalyticsTableMetricColumnInput[] =>
+        column.metric === null
+          ? []
+          : [{ key: column.key, metric: column.metric, filter: column.filters }],
+      ),
+    ];
+    const context: RAQIV2TableContext = {
+      resource: chartSpec.resource,
+      timeSpec: chartSpec.timeSpec,
+      breakdown: breakdownForPicker,
+      granularity: chartContextWithPresentation.granularity,
+      filter: chartContextWithPresentation.filter ?? [],
+      metricVariant: chartContextWithPresentation.metricVariant,
+    };
+    const config = buildAnalyticsTableConfig({
+      tableKey: 'explore-mode-table',
+      breakdown: breakdownForPicker,
+      metricColumns,
+      pageLevelFilter: chartContextWithPresentation.filter,
+      granularity: chartContextWithPresentation.granularity,
+    });
+    return config ? { config, context, onExporterReady: onTableExporterReady } : { config: null };
+  }, [
     chartContextWithPresentation.filter,
     chartContextWithPresentation.granularity,
     chartContextWithPresentation.metricVariant,
+    chartSpec,
     breakdownForPicker,
     derivedSourceColumns,
-    tableAdditionalColumns,
-    onTableExporterReady,
     noTableMetricLabel,
+    onTableExporterReady,
+    tableAdditionalColumns,
+    tablePrimaryMetric,
   ]);
-
-  const chartOrTable = isTableMode ? tableView : chart;
 
   const getBreakdownLabel = useCallback(
     (dimension: TRAQIV2Dimension): FormattedText => translate(getDimensionRenderer(dimension).name),
@@ -2080,6 +1886,46 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
     ? { ...sharedSidebarProps, variant: 'sheet' as const }
     : sharedSidebarProps;
 
+  const previewTitleOptions = useMemo(
+    () => ({
+      customEventName: selectedCustomEventNameForTitle,
+      formatAsL7Smoothed: isL7SmoothingEnabled,
+    }),
+    [isL7SmoothingEnabled, selectedCustomEventNameForTitle],
+  );
+  const previewChartOptions = useMemo(
+    () => ({
+      chartKeyOrConfig: preset,
+      titleKey: preset ? getTitleKeyFromPredefinedChart(preset) : undefined,
+      definitionTooltipKey: preset ? getTooltipKeyFromPredefinedChart(preset) : undefined,
+      quotaConfig: overlayOption === 'quota' ? quotaConfigForDisplayMetric : undefined,
+      onSelectChartRegion,
+      onChartDataUpdated,
+      chartHeight: 450,
+      chartLocation: 'explore-mode' as const,
+    }),
+    [onChartDataUpdated, onSelectChartRegion, overlayOption, preset, quotaConfigForDisplayMetric],
+  );
+  const previewEmptyState = useMemo(
+    () => ({
+      titleLabel: isOperationsToggleOn
+        ? (builderFormulaLabel ?? untitledFormulaLabel)
+        : emptyStateTitleLabel,
+      subtitleLabel: emptyStateSubtitleLabel,
+      isError: isComputedMetricError,
+      errorDescription: isComputedMetricError ? computedMetricErrorDescription : undefined,
+    }),
+    [
+      builderFormulaLabel,
+      computedMetricErrorDescription,
+      emptyStateSubtitleLabel,
+      emptyStateTitleLabel,
+      isComputedMetricError,
+      isOperationsToggleOn,
+      untitledFormulaLabel,
+    ],
+  );
+
   const topBarSlot = (
     <div className={`${topBar} gap-medium padding-y-large`}>
       <div className={`${topBarLeft} gap-medium`}>
@@ -2159,18 +2005,20 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
       )}
 
       <div className={`${chartBody} padding-bottom-xxlarge`}>
-        {chartOrTable ?? (
-          <ExploreModeChartEmptyState
-            titleLabel={
-              isOperationsToggleOn
-                ? (builderFormulaLabel ?? untitledFormulaLabel)
-                : emptyStateTitleLabel
-            }
-            subtitleLabel={emptyStateSubtitleLabel}
-            isError={isComputedMetricError}
-            errorDescription={isComputedMetricError ? computedMetricErrorDescription : undefined}
-          />
-        )}
+        <ChartConfiguratorPreview
+          chartSpec={chartSpec}
+          displayMetric={displayMetric}
+          selectedChartType={selectedChartType}
+          computedMetricChartTitleLabel={computedMetricChartTitleLabel}
+          titleOptions={previewTitleOptions}
+          overlayOption={overlayOption}
+          benchmarkType={benchmarkOverlayType}
+          comparisonOffset={comparisonOffset}
+          comparisonCustomStartDate={comparisonCustomStartDate}
+          tableOptions={tableOptions}
+          chartOptions={previewChartOptions}
+          emptyState={previewEmptyState}
+        />
       </div>
     </>
   );

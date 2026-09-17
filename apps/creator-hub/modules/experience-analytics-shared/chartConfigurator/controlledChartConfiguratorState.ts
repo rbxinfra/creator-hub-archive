@@ -5,7 +5,7 @@ import {
 } from '@rbx/creator-hub-analytics-config';
 import { ChartType } from '@modules/charts-generic/charts/types/ChartTypes';
 import type { OverlayOption } from '../components/chartConfigurator/ChartConfiguratorOverlaysControl';
-import type { ExploreModeTableMetricColumn } from '../components/chartConfigurator/chartConfiguratorTableColumns';
+import type { AnalyticsTableMetricColumn } from '../components/RAQIV2/table/AnalyticsTableMetricColumn';
 import { getPreferredChartType } from '../constants/AnalyticsMetricDisplayConfig';
 import type { BenchmarkOverlayType } from '../hooks/useAnalyticsBenchmarks';
 import type { UIFilters } from '../layout/ExperienceAnalyticsPageControlBar/filterUtils';
@@ -77,7 +77,7 @@ export type ControlledChartConfiguratorChartSettings = {
   readonly comparisonOffset?: ComparisonOffsetValue;
   readonly comparisonCustomStartDate?: ComparisonCustomStartDateValue;
   readonly customEventFilters?: UIFilters;
-  readonly tableAdditionalColumns?: readonly ExploreModeTableMetricColumn[];
+  readonly tableAdditionalColumns?: readonly AnalyticsTableMetricColumn[];
 };
 
 /**
@@ -133,7 +133,7 @@ export function buildControlledChartConfiguratorInitialState({
   readonly comparisonOffset?: ComparisonOffsetValue;
   readonly comparisonCustomStartDate?: ComparisonCustomStartDateValue;
   readonly customEventFilters?: UIFilters;
-  readonly tableAdditionalColumns?: readonly ExploreModeTableMetricColumn[];
+  readonly tableAdditionalColumns?: readonly AnalyticsTableMetricColumn[];
 }): ControlledChartConfiguratorInitialState {
   const chartSettings: ControlledChartConfiguratorChartSettings = {
     chartType,
@@ -183,7 +183,7 @@ export type ControlledChartConfiguratorState = {
   readonly comparisonOffset: ComparisonOffsetValue;
   readonly comparisonCustomStartDate: ComparisonCustomStartDateValue;
   readonly customEventFilters: UIFilters;
-  readonly tableAdditionalColumns: readonly ExploreModeTableMetricColumn[];
+  readonly tableAdditionalColumns: readonly AnalyticsTableMetricColumn[];
 };
 
 export type ControlledChartConfiguratorStateSeed = {
@@ -297,7 +297,7 @@ export type ControlledChartConfiguratorAction =
     }
   | {
       readonly type: ControlledChartConfiguratorActionType.SetTableAdditionalColumns;
-      readonly tableAdditionalColumns: readonly ExploreModeTableMetricColumn[];
+      readonly tableAdditionalColumns: readonly AnalyticsTableMetricColumn[];
     }
   | {
       readonly type: ControlledChartConfiguratorActionType.CoerceGranularity;

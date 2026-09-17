@@ -56,22 +56,34 @@ import {
   type UIFilters,
 } from '../../layout/ExperienceAnalyticsPageControlBar/filterUtils';
 import type { ComputedMetric } from '../../types/ComputedMetric';
-import { getUIMetricFromAtomicMetricLike, isComputedMetric } from '../../types/ComputedMetric';
+import {
+  getMetricCacheKeyFromMetricLike,
+  getUIMetricFromAtomicMetricLike,
+  isComputedMetric,
+  type MetricLike,
+} from '../../types/ComputedMetric';
 import type RAQIV2ChartSpec from '../../types/RAQIV2ChartSpec';
+import type RAQIV2TableContext from '../../types/RAQIV2TableContext';
 import computeRAQIV2SpecOverride from '../../utils/computeRAQIV2SpecOverride';
 import extractPseudoDimensionsFromFilters, {
   hasPseudoDimensionValues,
 } from '../../utils/extractPseudoDimensionsFromFilters';
 import type { TUIGranularity } from '../../utils/seriesGranularities';
 import getDimensionRenderer from '../getDimensionRenderer';
+import type { AnalyticsTableMetricColumn } from '../RAQIV2/table/AnalyticsTableMetricColumn';
+import buildAnalyticsTableConfig, {
+  type AnalyticsTableMetricColumnInput,
+} from '../RAQIV2/table/buildAnalyticsTableConfig';
 import type { OverlayOption } from './ChartConfiguratorOverlaysControl';
-import type { ChartConfiguratorEmptyStateReason } from './ChartConfiguratorPreview';
+import type {
+  ChartConfiguratorEmptyStateReason,
+  ChartConfiguratorPreviewTableOptions,
+} from './ChartConfiguratorPreview';
 import type {
   ChartConfiguratorSidebarAction,
   ChartConfiguratorSidebarProps,
 } from './ChartConfiguratorSidebarModelTypes';
 import { assertUnhandledSidebarAction } from './ChartConfiguratorSidebarModelTypes';
-import type { ExploreModeTableMetricColumn } from './chartConfiguratorTableColumns';
 import { MAX_BREAKDOWNS } from './components/ChartConfiguratorBreakdownControl';
 import { buildSeededComputedMetricFromSimple } from './computedMetricUrlOwnership';
 import {
@@ -180,9 +192,12 @@ export type ControlledChartConfiguratorPreview = {
   readonly benchmarkType: BenchmarkOverlayType | null;
   readonly comparisonOffset: ComparisonOffsetValue;
   readonly comparisonCustomStartDate: ComparisonCustomStartDateValue;
-  readonly tableAdditionalColumns: readonly ExploreModeTableMetricColumn[];
+  readonly tableOptions?: ChartConfiguratorPreviewTableOptions;
   readonly emptyStateReason?: ChartConfiguratorEmptyStateReason;
-  readonly fallbackChartTitleLabel: string | undefined;
+  readonly titleOptions: {
+    readonly customEventName: string | undefined;
+    readonly formatAsL7Smoothed: boolean;
+  };
 };
 
 export type UseControlledChartConfiguratorResult = {
@@ -216,7 +231,7 @@ export type UseControlledChartConfiguratorResult = {
   readonly comparisonOffset: ComparisonOffsetValue;
   readonly comparisonCustomStartDate: ComparisonCustomStartDateValue;
   readonly customEventFilters: UIFilters;
-  readonly tableAdditionalColumns: readonly ExploreModeTableMetricColumn[];
+  readonly tableAdditionalColumns: readonly AnalyticsTableMetricColumn[];
   readonly chartPreview: ControlledChartConfiguratorPreview;
 };
 
@@ -620,6 +635,60 @@ export function useControlledChartConfiguratorFromDraft({
     selectedChartType,
   ]);
 
+  const tableOptions = useMemo(() => {
+    if (!chartSpec) {
+      return undefined;
+    }
+    const primaryMetricSource =
+      isOperationsToggleOn && effectiveComputedMetric ? effectiveComputedMetric : executionMetric;
+    const primaryMetric: MetricLike | null =
+      activeMetricForQuery && primaryMetricSource
+        ? isComputedMetric(primaryMetricSource)
+          ? primaryMetricSource
+          : resolvedMetricForQuery
+        : null;
+    const metricColumns: AnalyticsTableMetricColumnInput[] = [
+      ...(primaryMetric
+        ? [
+            {
+              key: isComputedMetric(primaryMetric)
+                ? 'primary_computed'
+                : `primary_${getMetricCacheKeyFromMetricLike(primaryMetric)}`,
+              metric: primaryMetric,
+            },
+          ]
+        : []),
+      ...tableAdditionalColumns.flatMap((column): AnalyticsTableMetricColumnInput[] =>
+        column.metric === null
+          ? []
+          : [{ key: column.key, metric: column.metric, filter: column.filters }],
+      ),
+    ];
+    const context: RAQIV2TableContext = {
+      resource: chartSpec.resource,
+      timeSpec: chartSpec.timeSpec,
+      breakdown: chartSpec.breakdown ?? [],
+      granularity: chartSpec.granularity,
+      filter: chartSpec.filter ?? [],
+    };
+    const config = buildAnalyticsTableConfig({
+      tableKey: 'chart-configurator-preview-table',
+      breakdown: chartSpec.breakdown ?? [],
+      metricColumns,
+      pageLevelFilter: chartSpec.filter,
+      granularity: chartSpec.granularity,
+    });
+    return config ? { config, context } : { config: null };
+  }, [
+    activeMetricForQuery,
+    chartSpec,
+    effectiveComputedMetric,
+    executionMetric,
+    isOperationsToggleOn,
+    resolvedMetricForQuery,
+    tableAdditionalColumns,
+  ]);
+
   const getBreakdownLabel = useCallback(
     (dimension: TRAQIV2Dimension): FormattedText => translate(getDimensionRenderer(dimension).name),
     [translate],
@@ -877,6 +946,14 @@ export function useControlledChartConfiguratorFromDraft({
     ],
   );
 
+  const chartPreviewTitleOptions = useMemo(
+    () => ({
+      customEventName: selectedCustomEventNameForTitle,
+      formatAsL7Smoothed: persistedSmoothingOption === SmoothingOptionValue.L7MovingAverage,
+    }),
+    [persistedSmoothingOption, selectedCustomEventNameForTitle],
+  );
+
   return {
     sidebarProps,
     metric,
@@ -910,13 +987,13 @@ export function useControlledChartConfiguratorFromDraft({
       benchmarkType,
       comparisonOffset,
       comparisonCustomStartDate,
-      tableAdditionalColumns,
+      tableOptions,
       emptyStateReason: !displayMetric
         ? 'missing-metric'
         : sourceSelection.isCustomEventsMode && !isCustomEventsPreviewReady
           ? 'missing-custom-event'
           : undefined,
-      fallbackChartTitleLabel: selectedCustomEventNameForTitle,
+      titleOptions: chartPreviewTitleOptions,
     },
   };
 }

@@ -24,6 +24,7 @@ import type { BenchmarkOverlayType } from '../../hooks/useAnalyticsBenchmarks';
 import useRAQIV2TranslationDependencies from '../../hooks/useRAQIV2TranslationDependencies';
 import type RAQIV2ChartContext from '../../types/RAQIV2ChartContext';
 import type { MetricVariant } from '../../utils/metricVariant';
+import type { AnalyticsTableMetricColumn } from '../RAQIV2/table/AnalyticsTableMetricColumn';
 import ChartConfiguratorChartTypeSelector from './ChartConfiguratorChartTypeSelector';
 import ChartConfiguratorCustomEventControls from './ChartConfiguratorCustomEventControls';
 import ChartConfiguratorEquationBuilder from './ChartConfiguratorEquationBuilder';
@@ -41,7 +42,6 @@ import type {
 } from './ChartConfiguratorSidebarModelTypes';
 import ChartConfiguratorSmoothingControl from './ChartConfiguratorSmoothingControl';
 import ChartConfiguratorSourceSelector from './ChartConfiguratorSourceSelector';
-import type { ExploreModeTableMetricColumn } from './chartConfiguratorTableColumns';
 import ChartConfiguratorAdditionalMetricColumns from './components/ChartConfiguratorAdditionalMetricColumns';
 import ChartConfiguratorBreakdownControl from './components/ChartConfiguratorBreakdownControl';
 import useChartConfiguratorSidebarModel from './useChartConfiguratorSidebarModel';
@@ -55,7 +55,7 @@ export type {
 
 const COLLAPSE_TOOLTIP_DELAY_MS = 200;
 const EMPTY_BENCHMARK_TYPES: readonly BenchmarkOverlayType[] = [];
-const EMPTY_TABLE_ADDITIONAL_COLUMNS: ExploreModeTableMetricColumn[] = [];
+const EMPTY_TABLE_ADDITIONAL_COLUMNS: AnalyticsTableMetricColumn[] = [];
 
 const useStyles = makeStyles()(() => ({
   // Spacing for these blocks (gap, padding, margin) is applied via Foundation

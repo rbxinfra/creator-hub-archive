@@ -11,12 +11,12 @@ import type {
   ChartConfiguratorOverlayControlsProps,
   ChartConfiguratorSidebarAction,
 } from '@modules/experience-analytics-shared/components/chartConfigurator/ChartConfiguratorSidebarModelTypes';
-import type { ExploreModeTableMetricColumn } from '@modules/experience-analytics-shared/components/chartConfigurator/chartConfiguratorTableColumns';
 import {
   buildControlledChartConfiguratorInitialState,
   useControlledChartConfiguratorFromDraft,
 } from '@modules/experience-analytics-shared/components/chartConfigurator/useControlledChartConfigurator';
 import type { ControlledChartConfiguratorDraft } from '@modules/experience-analytics-shared/components/chartConfigurator/useControlledChartConfiguratorDraft';
+import type { AnalyticsTableMetricColumn } from '@modules/experience-analytics-shared/components/RAQIV2/table/AnalyticsTableMetricColumn';
 import useAvailableBenchmarkTypes from '@modules/experience-analytics-shared/hooks/useAvailableBenchmarkTypes';
 import type {
   UIFilterDimension,
@@ -78,7 +78,7 @@ function toTableAdditionalColumnFilters(
 function toTableAdditionalColumns(
   tile: CustomDashboardTile | null,
   allowedMetrics: readonly TChartConfiguratorMetrics[],
-): ExploreModeTableMetricColumn[] {
+): AnalyticsTableMetricColumn[] {
   if (tile?.type !== 'Chart' || tile.chartSpec.chartType !== ChartType.Table) {
     return [];
   }

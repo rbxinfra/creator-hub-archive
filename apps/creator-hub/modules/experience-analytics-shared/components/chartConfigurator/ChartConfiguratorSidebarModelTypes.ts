@@ -18,10 +18,10 @@ import type RAQIV2ChartContext from '../../types/RAQIV2ChartContext';
 import type { OverlayAvailability } from '../../utils/getOverlayAvailability';
 import type { MetricVariant } from '../../utils/metricVariant';
 import type { TUIGranularity } from '../../utils/seriesGranularities';
+import type { AnalyticsTableMetricColumn } from '../RAQIV2/table/AnalyticsTableMetricColumn';
 import type { SourceFilterDimensionsByMetric } from './ChartConfiguratorEquationBuilder';
 import type { ExploreModeMetricSourceFilterDrawerConfig } from './ChartConfiguratorMetricSourceCard';
 import type { OverlayOption } from './ChartConfiguratorOverlaysControl';
-import type { ExploreModeTableMetricColumn } from './chartConfiguratorTableColumns';
 
 type ChartConfiguratorMetricControlsBaseProps = {
   metric: TChartConfiguratorMetrics | null;
@@ -148,7 +148,7 @@ export type ChartConfiguratorTableControlsProps =
        * modes — only the Timestamp affordance is table-only.
        */
       mode: 'table';
-      tableAdditionalColumns?: ExploreModeTableMetricColumn[];
+      tableAdditionalColumns?: AnalyticsTableMetricColumn[];
       /**
        * Total number of "primary" metric columns already present in the table view
        * (the main metric/equation builder result, plus any operations-mode source
@@ -186,7 +186,7 @@ export type ChartConfiguratorSidebarAction =
   | { type: 'set-smoothing-option'; smoothingOption: SmoothingOption }
   | {
       type: 'set-table-additional-columns';
-      tableAdditionalColumns: ExploreModeTableMetricColumn[];
+      tableAdditionalColumns: AnalyticsTableMetricColumn[];
     };
 
 export type ChartConfiguratorSidebarDispatch = (action: ChartConfiguratorSidebarAction) => void;

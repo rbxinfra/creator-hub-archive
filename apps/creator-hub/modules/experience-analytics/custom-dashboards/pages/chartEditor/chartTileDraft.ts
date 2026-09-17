@@ -21,7 +21,7 @@ import type {
 } from '@modules/experience-analytics-shared/chartConfigurator/overlayUrlParams';
 import type { OverlayOption } from '@modules/experience-analytics-shared/components/chartConfigurator/ChartConfiguratorOverlaysControl';
 import type { SmoothingOption } from '@modules/experience-analytics-shared/components/chartConfigurator/ChartConfiguratorSmoothingControl';
-import type { ExploreModeTableMetricColumn } from '@modules/experience-analytics-shared/components/chartConfigurator/chartConfiguratorTableColumns';
+import type { AnalyticsTableMetricColumn } from '@modules/experience-analytics-shared/components/RAQIV2/table/AnalyticsTableMetricColumn';
 import { BenchmarkType } from '@modules/experience-analytics-shared/constants/BenchmarkType';
 import type { BenchmarkOverlayType } from '@modules/experience-analytics-shared/hooks/useAnalyticsBenchmarks';
 import {
@@ -475,7 +475,7 @@ export type BuildChartTileFromEditorArgs = {
   readonly comparisonCustomStartDate?: ComparisonCustomStartDateValue;
   readonly smoothingOption?: SmoothingOption;
   readonly filters?: UIFilters;
-  readonly tableAdditionalColumns?: readonly ExploreModeTableMetricColumn[];
+  readonly tableAdditionalColumns?: readonly AnalyticsTableMetricColumn[];
   readonly existing?: ChartTileConfig;
 };
 

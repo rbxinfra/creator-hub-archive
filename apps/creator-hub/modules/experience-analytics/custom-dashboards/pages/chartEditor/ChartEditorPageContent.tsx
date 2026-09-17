@@ -580,6 +580,14 @@ const ChartEditorSurface: FC<ChartEditorSurfaceProps> = ({
     ],
   );
 
+  const previewTitleOptions = useMemo(
+    () => ({
+      ...chartPreview.titleOptions,
+      authoredTitle: confirmedChartTitle,
+    }),
+    [chartPreview.titleOptions, confirmedChartTitle],
+  );
+
   return (
     <div className={`${styles.chartEditorRoot} flex flex-col gap-medium width-full min-width-0`}>
       <header className='flex flex-col gap-small'>
@@ -627,7 +635,7 @@ const ChartEditorSurface: FC<ChartEditorSurfaceProps> = ({
         preview={
           <ChartConfiguratorPreview
             {...chartPreview}
-            chartTitleLabel={confirmedChartTitle}
+            titleOptions={previewTitleOptions}
             filterControlSlot={filterControlSlot}
           />
         }

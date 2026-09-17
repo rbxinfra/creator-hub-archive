@@ -9,19 +9,19 @@ import AnalyticsComponentType from '@modules/analytics-configurations/AnalyticsC
 import type { FormattedText } from '@modules/analytics-translations/types';
 import { ColumnType } from '@modules/charts-generic/tables/types/GenericColumnType';
 import type { TQueryFilter as RAQIV2QueryFilter } from '@modules/clients/analytics/analyticsRAQIShared';
-import { TIMESTAMP_PSEUDO_DIMENSION } from '../adapters/genericRAQIV2TableAdapter';
-import type { TAnalyticsMetricTableColumnConfig } from '../constants/RAQIV2PredefinedTableColumnConfig';
-import type { AnalyticsTableConfig } from '../constants/RAQIV2PredefinedTableConfig';
+import { TIMESTAMP_PSEUDO_DIMENSION } from '../../../adapters/genericRAQIV2TableAdapter';
+import type { TAnalyticsMetricTableColumnConfig } from '../../../constants/RAQIV2PredefinedTableColumnConfig';
+import type { AnalyticsTableConfig } from '../../../constants/RAQIV2PredefinedTableConfig';
 import {
   isComputedMetric,
   isCustomEventsAtomicMetricLike,
   type MetricLike,
-} from '../types/ComputedMetric';
-import type { SpecOverride } from '../utils/computeRAQIV2SpecOverride';
-import { brandUserSuppliedText } from '../utils/metricLikeSemantics';
+} from '../../../types/ComputedMetric';
+import type { SpecOverride } from '../../../utils/computeRAQIV2SpecOverride';
+import { brandUserSuppliedText } from '../../../utils/metricLikeSemantics';
 
 /**
- * A single metric column to render in the explore-mode table.
+ * A single metric column to render in an analytics table.
  *
  * The column header label is intentionally NOT specified here: by default
  * the renderer derives it from the {@link MetricLike} via
@@ -34,7 +34,7 @@ import { brandUserSuppliedText } from '../utils/metricLikeSemantics';
  * columns in the same table don't all render with the same generic
  * "Custom Events" header (see {@link getCustomEventNameTitle}).
  */
-export type ExploreModeTableMetricColumnInput = {
+export type AnalyticsTableMetricColumnInput = {
   key: string;
   metric: MetricLike;
   /**
@@ -44,25 +44,12 @@ export type ExploreModeTableMetricColumnInput = {
   filter?: readonly RAQIV2QueryFilter[];
 };
 
-export type BuildExploreModeTableConfigArgs = {
+export type BuildAnalyticsTableConfigArgs = {
+  /** Stable identity of the table instance on its owning surface. */
+  tableKey: string;
   breakdown: readonly TRAQIV2Dimension[];
-  /**
-   * The metric column derived from the user's primary metric selection. When
-   * `null`, no primary column is emitted (the table will still render any
-   * additional columns, but this typically means the empty state should be
-   * shown by the caller).
-   */
-  primaryMetric: ExploreModeTableMetricColumnInput | null;
-  /**
-   * Optional metric columns derived from the operations-mode equation builder
-   * sources, surfaced as dedicated columns immediately after the primary one.
-   */
-  derivedSourceColumns?: readonly ExploreModeTableMetricColumnInput[];
-  /**
-   * Additional user-added metric columns appended after the primary and
-   * derived-source columns.
-   */
-  additionalMetricColumns?: readonly ExploreModeTableMetricColumnInput[];
+  /** Ordered metric columns. The first column is the cumulative-table sort default. */
+  metricColumns: readonly AnalyticsTableMetricColumnInput[];
   /**
    * The page-level filter that the caller will set on the table context.
    * Used here to compute per-column filter overrides that scope the
@@ -76,7 +63,7 @@ export type BuildExploreModeTableConfigArgs = {
    */
   pageLevelFilter?: readonly RAQIV2QueryFilter[];
   /**
-   * Tile/Explore time granularity. Pinned onto every metric column so an
+   * Time granularity pinned onto every metric column so an
    * empty/default dashboard `tableContext` cannot replace it (DSA-6141).
    * An active dashboard *breakdown* override is applied later at render.
    * Also picks `defaultActiveSort`:
@@ -207,14 +194,14 @@ const getCustomEventNameTitle = (
   return brandUserSuppliedText(value);
 };
 
-// Default number of rows shown per page in the Explore Mode table.
+// Default number of rows shown per page in an analytics table.
 const DEFAULT_TABLE_PAGE_SIZE = 10;
 
-// Page-size options offered to the user in the Explore Mode table.
+// Page-size options offered to the user in an analytics table.
 const TABLE_PAGE_SIZE_OPTIONS: readonly number[] = [10, 25, 50, 100];
 
 const toMetricColumnConfig = (
-  input: ExploreModeTableMetricColumnInput,
+  input: AnalyticsTableMetricColumnInput,
   pageLevelFilter: readonly RAQIV2QueryFilter[] | undefined,
   breakdown: readonly TRAQIV2Dimension[],
   granularity: RAQIV2MetricGranularity,
@@ -299,8 +286,8 @@ const toMetricColumnConfig = (
 };
 
 /**
- * Build the {@link AnalyticsTableConfig} that explore mode feeds into the
- * shared {@link AnalyticsConfigTable} pipeline. Returns `null` when no metric
+ * Build an {@link AnalyticsTableConfig} for the shared {@link AnalyticsConfigTable}
+ * pipeline. Returns `null` when no metric
  * columns are configured (caller should render an empty state in that case).
  *
  * Notes:
@@ -318,25 +305,16 @@ const toMetricColumnConfig = (
  *   table is time-bucketed, the adapter injects a synthetic Timestamp
  *   column and emits one row per `(breakdown, timestamp)` tuple.
  */
-const buildChartConfiguratorTableConfig = ({
+const buildAnalyticsTableConfig = ({
+  tableKey,
   breakdown,
-  primaryMetric,
-  derivedSourceColumns,
-  additionalMetricColumns,
+  metricColumns,
   pageLevelFilter,
   granularity,
-}: BuildExploreModeTableConfigArgs): AnalyticsTableConfig | null => {
-  const dataColumns: TAnalyticsMetricTableColumnConfig[] = [];
-
-  if (primaryMetric) {
-    dataColumns.push(toMetricColumnConfig(primaryMetric, pageLevelFilter, breakdown, granularity));
-  }
-  derivedSourceColumns?.forEach((col) => {
-    dataColumns.push(toMetricColumnConfig(col, pageLevelFilter, breakdown, granularity));
-  });
-  additionalMetricColumns?.forEach((col) => {
-    dataColumns.push(toMetricColumnConfig(col, pageLevelFilter, breakdown, granularity));
-  });
+}: BuildAnalyticsTableConfigArgs): AnalyticsTableConfig | null => {
+  const dataColumns: TAnalyticsMetricTableColumnConfig[] = metricColumns.map((column) =>
+    toMetricColumnConfig(column, pageLevelFilter, breakdown, granularity),
+  );
 
   if (dataColumns.length === 0) {
     return null;
@@ -348,9 +326,7 @@ const buildChartConfiguratorTableConfig = ({
   // gives every breakdown a sort handle, silently changing pre-existing
   // behavior for non-time-bucketed tables.
   const isTimeBucketed = granularity !== RAQIV2MetricGranularity.None;
-  const defaultActiveSort = isTimeBucketed
-    ? TIMESTAMP_PSEUDO_DIMENSION
-    : (primaryMetric?.key ?? dataColumns[0].key);
+  const defaultActiveSort = isTimeBucketed ? TIMESTAMP_PSEUDO_DIMENSION : dataColumns[0].key;
 
   // `breakdowns` on AnalyticsTableConfig is a mutable `TRAQIV2Dimension[]`,
   // while the caller-provided `breakdown` is `readonly TRAQIV2Dimension[]`.
@@ -361,14 +337,13 @@ const buildChartConfiguratorTableConfig = ({
 
   return {
     type: AnalyticsComponentType.Table,
-    tableKey: 'explore-mode-table',
+    tableKey,
     dataColumns,
     breakdowns,
-    // Force consistent plain-text rendering for breakdown dimension columns —
-    // the explore mode table avoids per-dimension styling (e.g. bolded
-    // TextWithTooltip) so that all rows have the same visual weight.
+    // Render breakdown dimension columns as plain text so every row has the
+    // same visual weight.
     breakdownColumnTypeOverride: ColumnType.Text,
-    // Explore-mode-only opt-in: let users sort by any breakdown column. The
+    // Let users sort by any breakdown column. The
     // synthetic Timestamp column is sortable independently of this flag; this
     // extends the same affordance to user-selected breakdowns (Country, etc.).
     breakdownColumnsSortable: true,
@@ -383,4 +358,4 @@ const buildChartConfiguratorTableConfig = ({
   };
 };
 
-export default buildChartConfiguratorTableConfig;
+export default buildAnalyticsTableConfig;

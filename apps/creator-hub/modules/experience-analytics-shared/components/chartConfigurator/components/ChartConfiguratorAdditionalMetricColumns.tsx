@@ -12,14 +12,14 @@ import type {
   UIFilterDimension,
   UIFilters,
 } from '../../../layout/ExperienceAnalyticsPageControlBar/filterUtils';
+import {
+  MAX_TABLE_METRIC_COLUMNS,
+  type AnalyticsTableMetricColumn,
+} from '../../RAQIV2/table/AnalyticsTableMetricColumn';
 import type { SourceFilterDimensionsByMetric } from '../ChartConfiguratorEquationBuilder';
 import ChartConfiguratorMetricSourceCard, {
   type ExploreModeMetricSourceFilterDrawerConfig,
 } from '../ChartConfiguratorMetricSourceCard';
-import {
-  MAX_TABLE_METRIC_COLUMNS,
-  type ExploreModeTableMetricColumn,
-} from '../chartConfiguratorTableColumns';
 
 // Generic helper preserves each discriminated-union variant: spreading a
 // `RAQIV2QueryFilter` and overriding `values` would otherwise widen the
@@ -46,8 +46,8 @@ type ChartConfiguratorAdditionalMetricColumnsProps = {
   /**
    * Existing additional metric columns (does not include the primary metric).
    */
-  columns: ExploreModeTableMetricColumn[];
-  onColumnsChange: (next: ExploreModeTableMetricColumn[]) => void;
+  columns: AnalyticsTableMetricColumn[];
+  onColumnsChange: (next: AnalyticsTableMetricColumn[]) => void;
   /**
    * Metrics available for column selection. Caller is responsible for already
    * filtering this to metrics that support all currently selected breakdown
@@ -94,7 +94,7 @@ const ChartConfiguratorAdditionalMetricColumns: FC<
   const [expandedIndex, setExpandedIndex] = useState<number | null>(null);
 
   const handleAdd = useCallback(() => {
-    const next: ExploreModeTableMetricColumn[] = [
+    const next: AnalyticsTableMetricColumn[] = [
       ...columns,
       { type: 'metric', key: makeColumnKey(), metric: null },
     ];
@@ -121,7 +121,7 @@ const ChartConfiguratorAdditionalMetricColumns: FC<
 
   const handleMetricChange = useCallback(
     (index: number, metric: TChartConfiguratorMetrics | null) => {
-      const next: ExploreModeTableMetricColumn[] = columns.map((column, i) =>
+      const next: AnalyticsTableMetricColumn[] = columns.map((column, i) =>
         i === index
           ? {
               ...column,
@@ -138,7 +138,7 @@ const ChartConfiguratorAdditionalMetricColumns: FC<
   const handleFiltersChange = useCallback(
     (index: number, nextFilters: UIFilters) => {
       const nextSourceFilters = cloneQueryFilters(legacyFiltersToRAQIV2(nextFilters));
-      const next: ExploreModeTableMetricColumn[] = columns.map((column, i) =>
+      const next: AnalyticsTableMetricColumn[] = columns.map((column, i) =>
         i === index
           ? {
               ...column,
@@ -153,7 +153,7 @@ const ChartConfiguratorAdditionalMetricColumns: FC<
 
   const handleClearFilters = useCallback(
     (index: number) => {
-      const next: ExploreModeTableMetricColumn[] = columns.map((column, i) =>
+      const next: AnalyticsTableMetricColumn[] = columns.map((column, i) =>
         i === index ? { ...column, filters: undefined } : column,
       );
       onColumnsChange(next);

@@ -14,9 +14,6 @@ import { ChartType } from '@modules/charts-generic/charts/types/ChartTypes';
 import ChartSummaryType from '@modules/charts-generic/enums/ChartSummaryType';
 import { RAQIV2ChartResourceType } from '@modules/clients/analytics';
 import type { TQueryFilter } from '@modules/clients/analytics/analyticsRAQIShared';
-import buildChartConfiguratorTableConfig, {
-  type ExploreModeTableMetricColumnInput,
-} from '@modules/experience-analytics-shared/chartConfigurator/buildChartConfiguratorTableConfig';
 import {
   getChartConfiguratorDimensions,
   toSelectableBreakdownDimensions,
@@ -27,6 +24,9 @@ import {
   resolveChartConfiguratorPreviewTitleLabel,
 } from '@modules/experience-analytics-shared/components/chartConfigurator/chartConfiguratorPreviewTitle';
 import { collapseComputedMetricToSimple } from '@modules/experience-analytics-shared/components/chartConfigurator/computedMetricUrlOwnership';
+import buildAnalyticsTableConfig, {
+  type AnalyticsTableMetricColumnInput,
+} from '@modules/experience-analytics-shared/components/RAQIV2/table/buildAnalyticsTableConfig';
 import getAnalyticsMetricDisplayConfig, {
   isNumericUIMetric,
   type TRAQIV2NumericUIMetric,
@@ -477,7 +477,7 @@ function buildTableMetricColumnInput(
   metricColumn: ChartTileConfig['dataSpec']['metrics'][number],
   index: number,
   filters: readonly TQueryFilter[],
-): ExploreModeTableMetricColumnInput | null {
+): AnalyticsTableMetricColumnInput | null {
   const primaryMetricKey = getPrimaryMetricKey(metricColumn.metric);
   const metric = primaryMetricKey ? tryResolveMetric(primaryMetricKey) : null;
   if (!metric) {
@@ -525,19 +525,22 @@ function synthesizeTableTile(
       ? (TIME_INTERVAL_TO_GRANULARITY[tile.dataSpec.granularity] ?? RAQIV2MetricGranularity.OneDay)
       : RAQIV2MetricGranularity.OneDay;
   const effectiveFilters = buildEffectiveTileFilters(tile, inheritedFilters);
-  const tableConfig = buildChartConfiguratorTableConfig({
+  const tableConfig = buildAnalyticsTableConfig({
+    tableKey: tile.tileId,
     breakdown: buildTileBreakdownDimensions(tile.dataSpec.breakdownDimensions),
-    primaryMetric: {
-      key: tile.tileId,
-      metric: resolveTablePrimaryMetric(tile, metric, effectiveFilters),
-      filter: buildMetricVariantFilters(primaryMetric?.metric ?? { metricKey: metric }),
-    },
-    additionalMetricColumns: tile.dataSpec.metrics
-      .slice(1)
-      .map((metricColumn, index) =>
-        buildTableMetricColumnInput(tile, metricColumn, index + 1, effectiveFilters),
-      )
-      .filter((column): column is ExploreModeTableMetricColumnInput => column !== null),
+    metricColumns: [
+      {
+        key: tile.tileId,
+        metric: resolveTablePrimaryMetric(tile, metric, effectiveFilters),
+        filter: buildMetricVariantFilters(primaryMetric?.metric ?? { metricKey: metric }),
+      },
+      ...tile.dataSpec.metrics
+        .slice(1)
+        .map((metricColumn, index) =>
+          buildTableMetricColumnInput(tile, metricColumn, index + 1, effectiveFilters),
+        )
+        .filter((column): column is AnalyticsTableMetricColumnInput => column !== null),
+    ],
     pageLevelFilter: effectiveFilters,
     granularity,
   });

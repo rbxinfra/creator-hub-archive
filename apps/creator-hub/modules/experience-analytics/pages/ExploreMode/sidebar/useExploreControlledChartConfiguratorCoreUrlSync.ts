@@ -18,8 +18,8 @@ import {
   type SmoothingOption,
 } from '@modules/experience-analytics-shared/chartConfigurator/smoothingOptions';
 import type { OverlayOption } from '@modules/experience-analytics-shared/components/chartConfigurator/ChartConfiguratorOverlaysControl';
-import type { ExploreModeTableMetricColumn } from '@modules/experience-analytics-shared/components/chartConfigurator/chartConfiguratorTableColumns';
 import useControlledChartConfiguratorDraft from '@modules/experience-analytics-shared/components/chartConfigurator/useControlledChartConfiguratorDraft';
+import type { AnalyticsTableMetricColumn } from '@modules/experience-analytics-shared/components/RAQIV2/table/AnalyticsTableMetricColumn';
 import type { AnnotationOptions } from '@modules/experience-analytics-shared/constants/annotationConfig';
 import { isL7SmoothingDisabled } from '@modules/experience-analytics-shared/exploreMode/l7SmoothingEligibility';
 import type { BenchmarkOverlayType } from '@modules/experience-analytics-shared/hooks/useAnalyticsBenchmarks';
@@ -89,13 +89,13 @@ const ComputedMetricUrlSyncDebounceMs = 500;
 type SetQueryParamsOptions = Parameters<ReturnType<typeof useQueryParams>[1]>[1];
 export type ExploreModeQueryParamsOptions = SetQueryParamsOptions;
 type TableAdditionalColumnsUpdate =
-  | readonly ExploreModeTableMetricColumn[]
+  | readonly AnalyticsTableMetricColumn[]
   | ((
-      previousColumns: readonly ExploreModeTableMetricColumn[],
-    ) => readonly ExploreModeTableMetricColumn[]);
+      previousColumns: readonly AnalyticsTableMetricColumn[],
+    ) => readonly AnalyticsTableMetricColumn[]);
 
 const getTableAdditionalColumnsDraftKey = (
-  columns: readonly ExploreModeTableMetricColumn[],
+  columns: readonly AnalyticsTableMetricColumn[],
 ): string =>
   JSON.stringify(
     columns.map(({ type, key, metric, filters }) => ({
@@ -107,7 +107,7 @@ const getTableAdditionalColumnsDraftKey = (
   );
 
 const getTableAdditionalColumnsPersistenceKey = (
-  columns: readonly ExploreModeTableMetricColumn[],
+  columns: readonly AnalyticsTableMetricColumn[],
 ): string => JSON.stringify(serializeExploreTableAdditionalColumnsParams(columns));
 
 const applyExploreOverlayStatePatch = (

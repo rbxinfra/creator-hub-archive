@@ -7,7 +7,7 @@ import { collapseComputedMetricToSimple } from './computedMetricUrlOwnership';
 
 export const SMOOTHING_CHART_TITLE_ENGLISH = '{metricName} (7 day moving average)';
 
-export const smoothingChartTitleTranslationKey = translationKey(
+export const chartSmoothingTitleTranslationKey = translationKey(
   'Label.ExploreMode.Smoothing.ChartTitleFormat',
   TranslationNamespace.Analytics,
 );

@@ -36,8 +36,8 @@ import {
 import type { OverlayOption } from '@modules/experience-analytics-shared/components/chartConfigurator/ChartConfiguratorOverlaysControl';
 import {
   MAX_TABLE_METRIC_COLUMNS,
-  type ExploreModeTableMetricColumn,
-} from '@modules/experience-analytics-shared/components/chartConfigurator/chartConfiguratorTableColumns';
+  type AnalyticsTableMetricColumn,
+} from '@modules/experience-analytics-shared/components/RAQIV2/table/AnalyticsTableMetricColumn';
 import {
   getAnnotationOptionsFromAnnotationTypes,
   getAnnotationTypesFromAnnotationOptions,
@@ -251,7 +251,7 @@ export const deserializeExploreTableMetricFilters = (
 
 const toTableMetricColumns = (
   columns: readonly { metric: TChartConfiguratorMetrics; filters?: readonly RAQIV2QueryFilter[] }[],
-): ExploreModeTableMetricColumn[] =>
+): AnalyticsTableMetricColumn[] =>
   columns.map(({ metric: tableMetric, filters }, index) => ({
     type: 'metric',
     key: `tableMetric_${index}_${tableMetric}`,
@@ -260,9 +260,9 @@ const toTableMetricColumns = (
   }));
 
 export const toExploreTableMetricColumnsWithMetric = (
-  columns: readonly ExploreModeTableMetricColumn[],
-): ExploreModeTableMetricColumn[] =>
-  columns.filter((column): column is ExploreModeTableMetricColumn => column.metric !== null);
+  columns: readonly AnalyticsTableMetricColumn[],
+): AnalyticsTableMetricColumn[] =>
+  columns.filter((column): column is AnalyticsTableMetricColumn => column.metric !== null);
 
 export function deserializeExploreChartTypeParam(
   queryChartType: QueryParamValue,
@@ -447,7 +447,7 @@ export function deserializeExploreTableAdditionalColumnsParams({
   queryTableMetric,
   queryTableMetricFilters,
   availableMetrics,
-}: ExploreControlledTableAdditionalColumnsUrlInput): ExploreModeTableMetricColumn[] {
+}: ExploreControlledTableAdditionalColumnsUrlInput): AnalyticsTableMetricColumn[] {
   const rawMetricValues = getQueryArray(queryTableMetric);
   const validatedMetrics = rawMetricValues
     .filter((value): value is TChartConfiguratorMetrics =>
@@ -464,7 +464,7 @@ export function deserializeExploreTableAdditionalColumnsParams({
 }
 
 export function serializeExploreTableAdditionalColumnsParams(
-  tableAdditionalColumns: readonly ExploreModeTableMetricColumn[],
+  tableAdditionalColumns: readonly AnalyticsTableMetricColumn[],
 ): Pick<
   ExploreControlledCoreUrlParams,
   AnalyticsQueryParams.TableMetric | AnalyticsQueryParams.TableMetricFilters
