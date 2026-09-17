@@ -552,7 +552,7 @@ export const generatedFlags = [
         name: 'isJourneyEventsEnabled',
         defaultValue: false,
         valueType: 'boolean',
-        contextType: 'static',
+        contextType: 'universe',
       },
     },
     {

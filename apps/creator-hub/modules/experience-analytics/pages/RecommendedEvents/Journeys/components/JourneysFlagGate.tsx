@@ -16,7 +16,9 @@ const JourneysFlagGateInner: FC<{
   resource: RAQIV2ChartResource;
   children: (resource: RAQIV2ChartResource) => ReactNode;
 }> = ({ resource, children }) => {
-  const { ready: isFlagReady, value: isJourneysEnabled } = useFlag(isJourneyEventsEnabled);
+  const { ready: isFlagReady, value: isJourneysEnabled } = useFlag(isJourneyEventsEnabled, {
+    universeId: resource.id,
+  });
   const router = useRouter();
 
   if (!isFlagReady) {
