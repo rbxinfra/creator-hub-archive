@@ -117,18 +117,6 @@ function ManagedProductsTableRow({
         </span>
       </TableCell>
 
-      {!showRevenue && showTransactionVolume && (
-        <TableCell>
-          {isTransactionVolumeLoading ? (
-            <Skeleton variant='Text' width={64} height={16} />
-          ) : transactionVolume === undefined ? (
-            '--'
-          ) : (
-            numberFormatter.format(transactionVolume)
-          )}
-        </TableCell>
-      )}
-
       {showRevenue && (
         <TableCell>
           <span className='flex items-center justify-start gap-xsmall'>
@@ -141,6 +129,18 @@ function ManagedProductsTableRow({
       <TableCell>
         <span className='text-body-medium'>{formatDate(product.updatedTimestamp, locale)}</span>
       </TableCell>
+
+      {showTransactionVolume && (
+        <TableCell>
+          {isTransactionVolumeLoading ? (
+            <Skeleton variant='Text' width={64} height={16} />
+          ) : transactionVolume === undefined ? (
+            '--'
+          ) : (
+            numberFormatter.format(transactionVolume)
+          )}
+        </TableCell>
+      )}
     </TableRow>
   );
 }

@@ -1660,6 +1660,9 @@
 .flex {
   display: flex;
 }
+.\!grid {
+  display: grid !important;
+}
 .grid {
   display: grid;
 }

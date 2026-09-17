@@ -46,16 +46,17 @@ function SkeletonRow({ showTransactionVolume }: { showTransactionVolume: boolean
         </div>
       </TableCell>
 
+      {/* Last Updated */}
+      <TableCell>
+        <Skeleton variant='Text' width={80} height={16} />
+      </TableCell>
+
+      {/* Transaction Volume */}
       {showTransactionVolume && (
         <TableCell>
           <Skeleton variant='Text' width={64} height={16} />
         </TableCell>
       )}
-
-      {/* Last Updated */}
-      <TableCell>
-        <Skeleton variant='Text' width={80} height={16} />
-      </TableCell>
     </TableRow>
   );
 }
@@ -113,17 +114,21 @@ function ManagedProductsTableSkeleton({
               </span>
             </TableCell>
 
-            {showTransactionVolume && (
-              <TableCell sx={{ minWidth: '160px' }}>
-                <Skeleton variant='Text' width={140} height={16} />
-              </TableCell>
-            )}
-
             <TableCell sx={{ minWidth: '145px' }}>
               <span className='text-label-medium'>
                 {translate('Label.LastUpdated' /* TranslationNamespace.ManagedPricing */)}
               </span>
             </TableCell>
+
+            {showTransactionVolume && (
+              <TableCell sx={{ minWidth: '160px' }}>
+                <span className='text-label-medium'>
+                  {translate(
+                    'Label.TransactionVolumeLast30Days' /* TranslationNamespace.ManagedPricing */,
+                  )}
+                </span>
+              </TableCell>
+            )}
           </TableRow>
         </TableHead>
 

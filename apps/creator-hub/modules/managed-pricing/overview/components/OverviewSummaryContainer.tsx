@@ -351,13 +351,16 @@ function PriceTestCard({ universeId, className, loading, priceTest }: PriceTestC
 
 const CARD_MIN_WIDTH = 250;
 const CARD_GAP = 16;
+const MAX_CARDS_PER_ROW = 4;
 const PRETTY_WIDTH_INCREMENT = 25;
 
-// Round up to the nearest PRETTY_WIDTH_INCREMENT so the container caps at a clean pixel value
-// (e.g. 4 cards = 250*4 + 16*3 = 1048 -> 1050).
-function getPrettyMaxWidth(numCards: number) {
+// Max width is the maximum of the minimum width and the row percentage so that it's clean
+function getFlexibleMaxWidth(numCards: number) {
   const raw = numCards * CARD_MIN_WIDTH + Math.max(numCards - 1, 0) * CARD_GAP;
-  return Math.ceil(raw / PRETTY_WIDTH_INCREMENT) * PRETTY_WIDTH_INCREMENT;
+  const minimumWidth = Math.ceil(raw / PRETTY_WIDTH_INCREMENT) * PRETTY_WIDTH_INCREMENT;
+  const rowPercentage = (numCards / MAX_CARDS_PER_ROW) * 100;
+
+  return `max(${minimumWidth}px, ${rowPercentage}%)`;
 }
 
 function OverviewSummaryContainer({ universeId }: { universeId: number }) {
@@ -381,12 +384,10 @@ function OverviewSummaryContainer({ universeId }: { universeId: number }) {
   const numCards =
     1 + (showTotalRevenue ? 1 : 0) + (showPayerConversion ? 1 : 0) + (showPriceTest ? 1 : 0);
 
-  const maxWidth = getPrettyMaxWidth(numCards);
-
   // Note: intentionally overriding via CSS variables to maintain single source of truth for card width
   const style = {
     '--card-min-width': `${CARD_MIN_WIDTH}px`,
-    maxWidth: `${maxWidth}px`,
+    maxWidth: getFlexibleMaxWidth(numCards),
   } as React.CSSProperties;
 
   return (

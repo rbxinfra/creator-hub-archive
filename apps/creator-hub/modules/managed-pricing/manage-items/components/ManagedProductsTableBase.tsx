@@ -90,16 +90,6 @@ function ManagedProductsTableBase({
             sortOrder={sortOrder}
           />
 
-          {!showRevenue && showTransactionVolume && (
-            <TableCell sx={{ minWidth: '160px' }}>
-              <span className='text-label-medium'>
-                {translate(
-                  'Label.TransactionVolumeLast30Days' /* TranslationNamespace.ManagedPricing */,
-                )}
-              </span>
-            </TableCell>
-          )}
-
           {showRevenue && (
             // We will not support sorting in this column
             <TableCell sx={{ minWidth: '160px' }}>
@@ -118,6 +108,17 @@ function ManagedProductsTableBase({
             activeColumn={sortColumn}
             sortOrder={sortOrder}
           />
+
+          {/* TODO: This is currently not sortable due to the query pattern, should revisit query first */}
+          {showTransactionVolume && (
+            <TableCell sx={{ minWidth: '160px' }}>
+              <span className='text-label-medium'>
+                {translate(
+                  'Label.TransactionVolumeLast30Days' /* TranslationNamespace.ManagedPricing */,
+                )}
+              </span>
+            </TableCell>
+          )}
         </TableRow>
       </TableHead>
 
