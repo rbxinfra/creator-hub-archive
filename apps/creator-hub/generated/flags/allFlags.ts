@@ -16,7 +16,6 @@ import * as creatorServicesInsightsFlags from './creatorServicesInsights';
 import * as devexFlags from './devex';
 import * as engineNetworkingFlags from './engineNetworking';
 import * as gameDiscoveryServingFlags from './gameDiscoveryServing';
-import * as groupsFlags from './groups';
 import * as immersiveAdsFlags from './immersiveAds';
 import * as leaderboardsFlags from './leaderboards';
 import * as localizationFlags from './localization';
@@ -843,16 +842,6 @@ export const generatedFlags = [
         defaultValue: false,
         valueType: 'boolean',
         contextType: 'universe',
-      },
-    },
-    {
-      flag: groupsFlags.isUnifiedUiEnabled,
-      metadata: {
-        namespace: 'groups',
-        name: 'isUnifiedUiEnabled',
-        defaultValue: false,
-        valueType: 'boolean',
-        contextType: 'static',
       },
     },
     {

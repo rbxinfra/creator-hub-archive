@@ -50,6 +50,17 @@ export const formatShortDateTimeWithoutYear = (timestamp: Date, locale: Locale):
   }) as FormattedText;
 };
 
+export const formatShortDateTimeWithYear = (timestamp: Date, locale: Locale): FormattedText => {
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- ADHOC-cleanup - pre-existing tech debt surfaced by PR #13823 (proxy-module cleanup)
+  return dateTimeFormatter(locale).getCustomDateTime(timestamp, {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  }) as FormattedText;
+};
+
 export const formatMediumDate = (timestamp: Date, locale: Locale): FormattedText => {
   // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- ADHOC-cleanup - pre-existing tech debt surfaced by PR #13823 (proxy-module cleanup)
   return dateTimeFormatter(locale).getCustomDateTime(timestamp, {

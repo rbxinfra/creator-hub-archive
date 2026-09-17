@@ -6,11 +6,12 @@ import type {
 } from '@rbx/client-content-licensing-api/v1';
 import { AgreementStatus } from '@rbx/client-content-licensing-api/v1';
 import { getProductionCreatorHubUrl } from '@rbx/env-utils';
-import { Badge, Dropdown, Link, Menu, MenuItem, MenuLabel } from '@rbx/foundation-ui';
-import { useTranslation } from '@rbx/intl';
+import { Badge, Dropdown, Icon, Link, Menu, MenuItem, MenuLabel } from '@rbx/foundation-ui';
+import { Locale, useLocalization, useTranslation } from '@rbx/intl';
 import { ReturnPolicy, Thumbnail2d, ThumbnailTypes, AssetThumbnailSize } from '@rbx/thumbnails';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
+import { formatShortDateTimeWithYear } from '@modules/charts-generic/charts/formatters/timeFormatters';
 import { formatRoyaltyRate } from '@modules/licenses/utils/format';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import {
@@ -67,6 +68,7 @@ const LicensePicker: FunctionComponent<LicensePickerProps> = ({
   // tPendingTranslation shows an English fallback locally/in sitetest until Translations Hub
   // registration lands; plain translate() renders blank for it.
   const { tPendingTranslation } = useTranslationWrapper(intl);
+  const { locale } = useLocalization();
 
   const { agreements, isPending } = useSelectableLicenseAgreements({
     creatorType,
@@ -167,6 +169,34 @@ const LicensePicker: FunctionComponent<LicensePickerProps> = ({
     );
   }, [isQuotaExceeded, revenueTargetCounts?.maxRevenueTargets, tPendingTranslation]);
 
+  // Caption describing the sale window a time-bound agreement sets, per UCP-1794 — only shown
+  // when the agreement specifies both a start and end time (an open-ended window isn't
+  // described here).
+  const scheduleWindowText = useMemo(() => {
+    const { startTime, endTime } = selectedAgreement ?? {};
+    if (!startTime || !endTime) {
+      return undefined;
+    }
+    return tPendingTranslation(
+      'This agreement allows sale between {start} and {end}.',
+      'Caption under the license picker showing the sale window set by a time-bound license agreement with both a start and end time',
+      translationKey('Message.LicenseAgreementScheduleBetween', TranslationNamespace.ConfigureItem),
+      {
+        start: formatShortDateTimeWithYear(new Date(startTime), locale ?? Locale.English),
+        end: formatShortDateTimeWithYear(new Date(endTime), locale ?? Locale.English),
+      },
+    );
+  }, [selectedAgreement, locale, tPendingTranslation]);
+
+  // Title for the no-op option that clears the picker's selection — kept separate from the
+  // Dropdown's own placeholder text (Placeholder.SelectLicenseAgreement) so the two can read
+  // differently.
+  const noAgreementOptionTitle = tPendingTranslation(
+    'No license agreement',
+    'Title of the no-op option in the license agreement picker menu that clears the current selection',
+    translationKey('Label.NoLicenseAgreement', TranslationNamespace.ConfigureItem),
+  );
+
   return (
     <div className='grid items-center gap-y-[16px] large:[grid-template-columns:5fr_7fr]'>
       <div className='flex flex-col gap-xsmall padding-right-[20px]'>
@@ -196,7 +226,7 @@ const LicensePicker: FunctionComponent<LicensePickerProps> = ({
             ) : (
               <MenuItem
                 value={NO_AGREEMENT_VALUE}
-                title={translate('Placeholder.SelectLicenseAgreement')}
+                title={noAgreementOptionTitle}
                 // Radix auto-focuses this (the first) item when the Select opens with nothing
                 // selected, which otherwise draws Foundation's focus-visible ring around it —
                 // its outline-offset makes the row visually larger than its unfocused siblings.
@@ -250,6 +280,12 @@ const LicensePicker: FunctionComponent<LicensePickerProps> = ({
         </Dropdown>
         {registeredCountText && !showQuotaExceededError && (
           <div className='text-body-medium content-muted'>{registeredCountText}</div>
+        )}
+        {scheduleWindowText && (
+          <div className='flex items-center gap-xsmall radius-medium bg-shift-200 padding-[12px] margin-top-[5px]'>
+            <Icon name='icon-regular-clock' size='Small' className='content-muted shrink-0' />
+            <span className='text-body-medium content-default'>{scheduleWindowText}</span>
+          </div>
         )}
       </div>
     </div>

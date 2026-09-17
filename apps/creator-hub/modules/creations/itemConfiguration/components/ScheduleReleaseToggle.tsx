@@ -16,7 +16,7 @@ import {
 } from '@rbx/foundation-ui';
 import { Locale, useLocalization, useTranslation } from '@rbx/intl';
 import { useSnackbar } from '@rbx/ui';
-import { formatShortDateTimeWithoutYear } from '@modules/charts-generic/charts/formatters/timeFormatters';
+import { formatShortDateTimeWithYear } from '@modules/charts-generic/charts/formatters/timeFormatters';
 import type { AgreementWindow } from '../../unifiedFeeSystem/helper/UnifiedFeeSystemHelper';
 import ScheduleReleaseDialog from './ScheduleReleaseDialog';
 
@@ -124,7 +124,7 @@ function ScheduleReleaseToggle(props: ScheduleReleaseToggleProps) {
 
   const scheduledTimeStamp = useCallback(() => {
     const formatDate = (date: Date | null) => {
-      return date ? formatShortDateTimeWithoutYear(date, locale ?? Locale.English) : '';
+      return date ? formatShortDateTimeWithYear(date, locale ?? Locale.English) : '';
     };
 
     const startDateDisplay =
