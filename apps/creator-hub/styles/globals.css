@@ -1564,6 +1564,9 @@
 .margin-left-small {
   margin-left: var(--margin-small);
 }
+.margin-right-\[-10px\] {
+  margin-right: -10px;
+}
 .margin-right-\[12px\] {
   margin-right: 12px;
 }
@@ -1587,6 +1590,9 @@
 }
 .margin-top-\[-2px\] {
   margin-top: -2px;
+}
+.margin-top-\[-4px\] {
+  margin-top: -4px;
 }
 .margin-top-\[10px\] {
   margin-top: 10px;
@@ -2305,6 +2311,9 @@
 }
 .height-\[45px\] {
   height: 45px;
+}
+.height-\[48px\] {
+  height: 48px;
 }
 .height-\[560px\] {
   height: 560px;
