@@ -9,6 +9,7 @@ import ImportQueue from '../../../manager/prototype/components/ImportQueue';
 import { ImportProvider, useImport } from '../../../manager/prototype/ImportContext';
 import type { ImportQueuePersistenceOwner } from '../../../manager/prototype/importQueuePersistence';
 import type { InventoryScope } from '../../../manager/prototype/importStore';
+import { developmentItemsBulkUploadAnalytics } from '../developmentItemsAnalytics';
 
 export type DevelopmentItemsBulkUploadProps = {
   groupId?: number;
@@ -114,7 +115,10 @@ export const DevelopmentItemsBulkUpload: FunctionComponent<DevelopmentItemsBulkU
   }
 
   return (
-    <ImportProvider key={inventoryOwnerKey} persistenceOwner={persistenceOwner}>
+    <ImportProvider
+      key={inventoryOwnerKey}
+      analytics={developmentItemsBulkUploadAnalytics}
+      persistenceOwner={persistenceOwner}>
       <DevelopmentItemsBulkUploadTrigger {...props} />
     </ImportProvider>
   );

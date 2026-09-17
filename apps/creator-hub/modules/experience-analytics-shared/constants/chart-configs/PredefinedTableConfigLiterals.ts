@@ -84,9 +84,11 @@ const exhaustiveAcquisitionSources = [
   RAQIV2AcquisitionSource.CrossGame,
   RAQIV2AcquisitionSource.SponsoredAds,
   RAQIV2AcquisitionSource.PortalAds,
+  RAQIV2AcquisitionSource.ContinueToPlay,
   RAQIV2AcquisitionSource.Curation,
   RAQIV2AcquisitionSource.Charts,
   RAQIV2AcquisitionSource.SearchAds,
+  RAQIV2AcquisitionSource.Moments,
   RAQIV2AcquisitionSource.Others,
 ].map((value) => [{ dimension: RAQIV2Dimension.AcquisitionSource, value }]);
 
@@ -97,9 +99,11 @@ const exhaustiveAcquisitionMigrationSources = [
   RAQIV2AcquisitionSource.CrossGame,
   RAQIV2AcquisitionSource.SponsoredAds,
   RAQIV2AcquisitionSource.PortalAds,
+  RAQIV2AcquisitionSource.ContinueToPlay,
   RAQIV2AcquisitionSource.Curation,
   RAQIV2AcquisitionSource.Charts,
   RAQIV2AcquisitionSource.SearchAds,
+  RAQIV2AcquisitionSource.Moments,
   RAQIV2AcquisitionSource.Others,
 ].map((value) => [{ dimension: RAQIV2Dimension.AcquisitionSource, value }]);
 

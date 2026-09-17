@@ -49,9 +49,13 @@ const GenericVerificationAlert: FunctionComponent<
       primaryActionLabel={linkLabel}
       primaryActionHref={externalLink}
       {...closeProps}>
-      <div className='flex flex-col gap-xxsmall'>
-        <span className='text-body-medium content-emphasis'>{alertTitle}</span>
-        {alertDescription != null && <span className='text-body-small'>{alertDescription}</span>}
+      <div className='flex flex-col gap-xsmall'>
+        <span className='text-label-medium content-emphasis'>{alertTitle}</span>
+        {alertDescription != null && (
+          <span className='text-body-medium text-truncate-split content-default width-full'>
+            {alertDescription}
+          </span>
+        )}
       </div>
     </Alert>
   );

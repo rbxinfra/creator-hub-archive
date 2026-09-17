@@ -116,6 +116,39 @@ export interface ImportProgress {
   total: number;
 }
 
+export type ImportAnalyticsAction =
+  | 'cancel_cost_confirmation'
+  | 'cancel_import'
+  | 'close'
+  | 'confirm_cost'
+  | 'files_added'
+  | 'filter'
+  | 'open'
+  | 'search'
+  | 'start_import';
+
+export type ImportAnalyticsBatchResult = 'canceled' | 'failed' | 'partial_failure' | 'success';
+
+export type ImportAnalyticsError =
+  | ImportFileError
+  | 'balance_check_failed'
+  | 'batch_limit_exceeded'
+  | 'fee_check_failed'
+  | 'insufficient_funds'
+  | 'processing_failed';
+
+type ImportAnalyticsParameter = boolean | number | string | undefined;
+type ImportAnalyticsParameters = Record<string, ImportAnalyticsParameter>;
+
+export interface ImportAnalytics {
+  logAction: (action: ImportAnalyticsAction, parameters?: ImportAnalyticsParameters) => void;
+  logBatchResult: (
+    result: ImportAnalyticsBatchResult,
+    parameters: ImportAnalyticsParameters,
+  ) => void;
+  logError: (error: ImportAnalyticsError, parameters?: ImportAnalyticsParameters) => void;
+}
+
 // --- Constants ---
 
 export const SUPPORTED_EXTENSIONS: Record<ImportableFileType, string[]> = {
@@ -226,6 +259,29 @@ function getDisplayNameFromFile(fileName: string): string {
 
 function isInvalidQueueStatus(status: ImportFileStatus): boolean {
   return status === 'invalid' || status === 'invalid_file_type';
+}
+
+function getCreatorType(scope: InventoryScope | null | undefined): 'group' | 'user' {
+  return scope?.ownerType === 'groups' ? 'group' : 'user';
+}
+
+function filterImportFiles(
+  files: ImportFile[],
+  typeFilter: ImportableFileType | 'all',
+  searchFilter: string,
+): ImportFile[] {
+  let result = files;
+  if (typeFilter !== 'all') {
+    result = result.filter((file) => file.fileType === typeFilter);
+  }
+  if (searchFilter.trim()) {
+    const query = searchFilter.toLowerCase();
+    result = result.filter((file) => file.displayName.toLowerCase().includes(query));
+  }
+  return [...result].sort(
+    (left, right) =>
+      Number(isInvalidQueueStatus(left.status)) - Number(isInvalidQueueStatus(right.status)),
+  );
 }
 
 function isAlreadyImported(status: ImportFileStatus): boolean {
@@ -617,7 +673,10 @@ export async function resolveDroppedItems(
 
 // --- Hook ---
 
-export function useImportStore(persistenceOwner?: ImportQueuePersistenceOwner) {
+export function useImportStore(
+  persistenceOwner?: ImportQueuePersistenceOwner,
+  analytics?: ImportAnalytics,
+) {
   const { user } = useAuthentication();
   const authenticatedUserId = user?.id ?? 0;
   const queuePersistenceOwner = persistenceOwner;
@@ -627,7 +686,7 @@ export function useImportStore(persistenceOwner?: ImportQueuePersistenceOwner) {
     loadPersistedImportQueue(authenticatedUserId, queuePersistenceOwner),
   );
   const [searchFilter, setSearchFilter] = useState('');
-  const [typeFilter, setTypeFilter] = useState<ImportableFileType | 'all'>('all');
+  const [typeFilter, setTypeFilterState] = useState<ImportableFileType | 'all'>('all');
   const [defaultCreator, setDefaultCreator] = useState<InventoryScope | null>(null);
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [importInProgress, setImportInProgress] = useState(false);
@@ -649,11 +708,62 @@ export function useImportStore(persistenceOwner?: ImportQueuePersistenceOwner) {
   const filesRef = useRef(files);
   const onImportCompleteRef = useRef<(() => void) | null>(null);
   const uploadFeesRef = useRef(uploadFees);
+  const availableRobuxRef = useRef(availableRobux);
+  const consumedFeeTotalAtBalanceSnapshotRef = useRef(consumedFeeTotalAtBalanceSnapshot);
   const importAbortControllerRef = useRef<AbortController | null>(null);
   const uploadChargeSessionsRef = useRef(new Map<string, UploadChargeSession>());
   const processingPollControllersRef = useRef(new Map<string, AbortController>());
+  const activeBatchFileIdsRef = useRef(new Set<string>());
+  const activeBatchQueueStatsRef = useRef({
+    invalidCount: 0,
+    skippedUnaffordableCount: 0,
+  });
   const balanceRequestIdRef = useRef(0);
+  const lastLoggedSearchFilterRef = useRef('');
+  const insufficientFundsLoggedRef = useRef(false);
   const feesLoading = feePricesLoading || balanceLoading;
+
+  const logInsufficientFunds = useCallback(
+    (
+      filesToCheck = filesRef.current,
+      feesToCheck = uploadFeesRef.current,
+      availableRobuxToCheck = availableRobuxRef.current,
+      consumedFeeTotalToCheck = consumedFeeTotalAtBalanceSnapshotRef.current,
+    ) => {
+      const unaffordableCount = getUnaffordableFileIds(
+        filesToCheck,
+        feesToCheck,
+        availableRobuxToCheck,
+        consumedFeeTotalToCheck,
+      ).size;
+      if (unaffordableCount === 0) {
+        insufficientFundsLoggedRef.current = false;
+        return;
+      }
+      if (insufficientFundsLoggedRef.current) {
+        return;
+      }
+      insufficientFundsLoggedRef.current = true;
+      analytics?.logError('insufficient_funds', {
+        creator_type: getCreatorType(defaultCreatorRef.current),
+        file_count: unaffordableCount,
+      });
+    },
+    [analytics],
+  );
+
+  const resetInsufficientFundsIfAffordable = useCallback((filesToCheck: ImportFile[]) => {
+    if (
+      getUnaffordableFileIds(
+        filesToCheck,
+        uploadFeesRef.current,
+        availableRobuxRef.current,
+        consumedFeeTotalAtBalanceSnapshotRef.current,
+      ).size === 0
+    ) {
+      insufficientFundsLoggedRef.current = false;
+    }
+  }, []);
 
   const startProcessingPoll = useCallback(
     (fileId: string, operationId: string, processingStartedAt: number) => {
@@ -703,6 +813,11 @@ export function useImportStore(persistenceOwner?: ImportQueuePersistenceOwner) {
           }
         } catch (error) {
           if (!isAbortError(error)) {
+            const failedFile = filesRef.current.find((file) => file.id === fileId);
+            analytics?.logError('processing_failed', {
+              creator_type: getCreatorType(failedFile?.targetCreator ?? defaultCreatorRef.current),
+              file_type: failedFile?.fileType,
+            });
             setFiles((prev) => {
               const next = prev.map((file) =>
                 file.id === fileId && file.operationId === operationId
@@ -725,7 +840,7 @@ export function useImportStore(persistenceOwner?: ImportQueuePersistenceOwner) {
         }
       })();
     },
-    [queuePersistenceOwner],
+    [analytics, queuePersistenceOwner],
   );
 
   useEffect(() => {
@@ -740,6 +855,12 @@ export function useImportStore(persistenceOwner?: ImportQueuePersistenceOwner) {
   useEffect(() => {
     uploadFeesRef.current = uploadFees;
   }, [uploadFees]);
+  useEffect(() => {
+    availableRobuxRef.current = availableRobux;
+  }, [availableRobux]);
+  useEffect(() => {
+    consumedFeeTotalAtBalanceSnapshotRef.current = consumedFeeTotalAtBalanceSnapshot;
+  }, [consumedFeeTotalAtBalanceSnapshot]);
 
   const abortedOnRestoreRef = useRef(new Set<string>());
 
@@ -901,19 +1022,40 @@ export function useImportStore(persistenceOwner?: ImportQueuePersistenceOwner) {
   // --- Computed state ---
 
   const filteredFiles = useMemo(() => {
-    let result = files;
-    if (typeFilter !== 'all') {
-      result = result.filter((f) => f.fileType === typeFilter);
-    }
-    if (searchFilter.trim()) {
-      const q = searchFilter.toLowerCase();
-      result = result.filter((f) => f.displayName.toLowerCase().includes(q));
-    }
-    return [...result].sort(
-      (left, right) =>
-        Number(isInvalidQueueStatus(left.status)) - Number(isInvalidQueueStatus(right.status)),
-    );
+    return filterImportFiles(files, typeFilter, searchFilter);
   }, [files, typeFilter, searchFilter]);
+
+  const commitSearchFilter = useCallback(
+    (value = searchFilter) => {
+      const normalizedValue = value.trim();
+      if (normalizedValue === lastLoggedSearchFilterRef.current) {
+        return;
+      }
+      lastLoggedSearchFilterRef.current = normalizedValue;
+      analytics?.logAction('search', {
+        creator_type: getCreatorType(defaultCreatorRef.current),
+        file_type_filter: typeFilter,
+        query_length: normalizedValue.length,
+        result_count: filterImportFiles(filesRef.current, typeFilter, value).length,
+      });
+    },
+    [analytics, searchFilter, typeFilter],
+  );
+
+  const setTypeFilter = useCallback(
+    (value: ImportableFileType | 'all') => {
+      if (value === typeFilter) {
+        return;
+      }
+      setTypeFilterState(value);
+      analytics?.logAction('filter', {
+        creator_type: getCreatorType(defaultCreatorRef.current),
+        file_type_filter: value,
+        result_count: filterImportFiles(filesRef.current, value, searchFilter).length,
+      });
+    },
+    [analytics, searchFilter, typeFilter],
+  );
 
   const batchStats = useMemo(() => {
     const total = files.length;
@@ -1029,13 +1171,26 @@ export function useImportStore(persistenceOwner?: ImportQueuePersistenceOwner) {
 
   // --- Fetch upload fees from the real API ---
 
+  const updateUploadFee = useCallback(
+    (assetType: string, fee: UploadFeeInfo) => {
+      const nextUploadFees = {
+        ...uploadFeesRef.current,
+        [assetType]: fee,
+      };
+      uploadFeesRef.current = nextUploadFees;
+      setUploadFees(nextUploadFees);
+      logInsufficientFunds(filesRef.current, nextUploadFees);
+    },
+    [logInsufficientFunds],
+  );
+
   const fetchUploadFees = useCallback(
     async (fileTypes: Set<ImportableFileType>) => {
       setFeePricesLoading(true);
       const feesToFetch: string[] = [];
       for (const ft of fileTypes) {
         const feeKey = ASSET_TYPE_FOR_FEE[ft];
-        if (feeKey && !uploadFees[feeKey]?.isAvailable) {
+        if (feeKey && !uploadFeesRef.current[feeKey]?.isAvailable) {
           feesToFetch.push(feeKey);
         }
       }
@@ -1044,14 +1199,11 @@ export function useImportStore(persistenceOwner?: ImportQueuePersistenceOwner) {
         try {
           if (assetType === 'Video') {
             // Video fee is hardcoded per asset-creation pattern
-            setUploadFees((prev) => ({
-              ...prev,
-              Video: {
-                price: VIDEO_UPLOAD_FEE_FALLBACK,
-                isAvailable: true,
-                canAfford: null,
-              },
-            }));
+            updateUploadFee('Video', {
+              price: VIDEO_UPLOAD_FEE_FALLBACK,
+              isAvailable: true,
+              canAfford: null,
+            });
           } else {
             const response = await itemconfigurationClient.getItemUploadFee(
               V1ItemsUploadFeeGetAssetTypeEnum.NUMBER_3,
@@ -1061,25 +1213,23 @@ export function useImportStore(persistenceOwner?: ImportQueuePersistenceOwner) {
             if (price == null) {
               throw new Error('Upload fee response did not include a price');
             }
-            setUploadFees((prev) => ({
-              ...prev,
-              [assetType]: {
-                price,
-                isAvailable: true,
-                canAfford: response.canAfford ?? null,
-              },
-            }));
+            updateUploadFee(assetType, {
+              price,
+              isAvailable: true,
+              canAfford: response.canAfford ?? null,
+            });
           }
         } catch {
-          setUploadFees((prev) => ({
-            ...prev,
-            [assetType]: { price: 0, isAvailable: false, canAfford: null },
-          }));
+          updateUploadFee(assetType, { price: 0, isAvailable: false, canAfford: null });
+          analytics?.logError('fee_check_failed', {
+            asset_type: assetType.toLowerCase(),
+            creator_type: getCreatorType(defaultCreatorRef.current),
+          });
         }
       }
       setFeePricesLoading(false);
     },
-    [uploadFees],
+    [analytics, updateUploadFee],
   );
 
   const fetchCreatorBalance = useCallback(
@@ -1088,6 +1238,7 @@ export function useImportStore(persistenceOwner?: ImportQueuePersistenceOwner) {
       const ownerId = scope?.ownerId ?? authenticatedUserIdRef.current;
       setBalanceLoading(true);
       if (!options?.keepCurrentBalance) {
+        availableRobuxRef.current = null;
         setAvailableRobux(null);
       }
 
@@ -1097,16 +1248,33 @@ export function useImportStore(persistenceOwner?: ImportQueuePersistenceOwner) {
             ? await economyClient.getGroupCurrency(scope.groupId ?? ownerId)
             : await economyClient.getUserCurrency(ownerId);
         if (balanceRequestIdRef.current === requestId) {
+          let nextConsumedFeeTotal = consumedFeeTotalAtBalanceSnapshotRef.current;
           if (!options?.keepCurrentBalance) {
-            setConsumedFeeTotalAtBalanceSnapshot(
-              getConsumedUploadFeeTotal(filesRef.current, uploadFeesRef.current),
+            nextConsumedFeeTotal = getConsumedUploadFeeTotal(
+              filesRef.current,
+              uploadFeesRef.current,
             );
+            consumedFeeTotalAtBalanceSnapshotRef.current = nextConsumedFeeTotal;
+            setConsumedFeeTotalAtBalanceSnapshot(nextConsumedFeeTotal);
           }
-          setAvailableRobux(response.robux ?? null);
+          const nextAvailableRobux = response.robux ?? null;
+          availableRobuxRef.current = nextAvailableRobux;
+          setAvailableRobux(nextAvailableRobux);
+          logInsufficientFunds(
+            filesRef.current,
+            uploadFeesRef.current,
+            nextAvailableRobux,
+            nextConsumedFeeTotal,
+          );
         }
       } catch {
         if (balanceRequestIdRef.current === requestId) {
+          availableRobuxRef.current = null;
           setAvailableRobux(null);
+          logInsufficientFunds();
+          analytics?.logError('balance_check_failed', {
+            creator_type: getCreatorType(scope),
+          });
         }
       } finally {
         if (balanceRequestIdRef.current === requestId) {
@@ -1114,46 +1282,72 @@ export function useImportStore(persistenceOwner?: ImportQueuePersistenceOwner) {
         }
       }
     },
-    [],
+    [analytics, logInsufficientFunds],
   );
 
   // --- Actions ---
 
-  const openImporter = useCallback((scope?: InventoryScope, refreshCallback?: () => void) => {
-    if (scope) {
-      setDefaultCreator(scope);
-    }
-    if (refreshCallback) {
-      onImportCompleteRef.current = refreshCallback;
-    }
-    setIsOpen(true);
-  }, []);
+  const openImporter = useCallback(
+    (scope?: InventoryScope, refreshCallback?: () => void) => {
+      if (scope) {
+        setDefaultCreator(scope);
+      }
+      if (refreshCallback) {
+        onImportCompleteRef.current = refreshCallback;
+      }
+      analytics?.logAction('open', {
+        batch_status: batchStatus,
+        creator_type: getCreatorType(scope ?? defaultCreatorRef.current),
+        import_in_progress: importInProgress,
+        queue_count: filesRef.current.length,
+      });
+      setIsOpen(true);
+    },
+    [analytics, batchStatus, importInProgress],
+  );
 
   const closeImporter = useCallback(() => {
+    analytics?.logAction('close', {
+      batch_status: batchStatus,
+      creator_type: getCreatorType(defaultCreatorRef.current),
+      import_in_progress: importInProgress,
+      queue_count: filesRef.current.length,
+    });
     setIsOpen(false);
-  }, []);
+  }, [analytics, batchStatus, importInProgress]);
 
   const resetImporter = useCallback(() => {
     importAbortControllerRef.current?.abort();
     importAbortControllerRef.current = null;
     abortInFlightMultipartPurchases();
+    filesRef.current = [];
     setFiles([]);
     setSearchFilter('');
-    setTypeFilter('all');
+    setTypeFilterState('all');
     setDefaultCreator(null);
     setShowConfirmation(false);
     setImportInProgress(false);
     setStoppingImport(false);
     setUploadFees({});
+    uploadFeesRef.current = {};
     setFeePricesLoading(false);
     setBalanceLoading(false);
     setAvailableRobux(null);
+    availableRobuxRef.current = null;
     setConsumedFeeTotalAtBalanceSnapshot(0);
+    consumedFeeTotalAtBalanceSnapshotRef.current = 0;
     balanceRequestIdRef.current += 1;
     setLastImportStats(null);
     setImportProgress({ completed: 0, total: 0 });
     setStatusAlertDismissed(false);
     setRefreshCanceledUploadCount(0);
+    activeBatchFileIdsRef.current.clear();
+    activeBatchQueueStatsRef.current = {
+      invalidCount: 0,
+      skippedUnaffordableCount: 0,
+    };
+    insufficientFundsLoggedRef.current = false;
+    lastLoggedSearchFilterRef.current = '';
     onImportCompleteRef.current = null;
     clearPersistedImportQueue(authenticatedUserIdRef.current, queuePersistenceOwner);
   }, [abortInFlightMultipartPurchases, queuePersistenceOwner]);
@@ -1167,10 +1361,24 @@ export function useImportStore(persistenceOwner?: ImportQueuePersistenceOwner) {
       const availableSlots = MAX_BATCH_SIZE - currentCount;
 
       if (availableSlots <= 0) {
+        const rejected = filesToConsider.length;
+        analytics?.logAction('files_added', {
+          added_count: 0,
+          creator_type: getCreatorType(defaultCreator),
+          queue_count: filesRef.current.length,
+          rejected_count: rejected,
+        });
+        if (rejected > 0) {
+          analytics?.logError('batch_limit_exceeded', {
+            creator_type: getCreatorType(defaultCreator),
+            max_batch_size: MAX_BATCH_SIZE,
+            rejected_count: rejected,
+          });
+        }
         return {
           added: 0,
-          rejected: filesToConsider.length,
-          overLimit: filesToConsider.length > 0,
+          rejected,
+          overLimit: rejected > 0,
         };
       }
 
@@ -1178,6 +1386,7 @@ export function useImportStore(persistenceOwner?: ImportQueuePersistenceOwner) {
       const rejected = filesToConsider.length - filesToAdd.length;
 
       const typesInBatch = new Set<ImportableFileType>();
+      const validationErrorCounts = new Map<ImportFileError, number>();
 
       const importFiles: ImportFile[] = filesToAdd.map((file) => {
         const extension = getFileExtension(file.name);
@@ -1186,6 +1395,11 @@ export function useImportStore(persistenceOwner?: ImportQueuePersistenceOwner) {
 
         if (validation.valid) {
           typesInBatch.add(fileType);
+        } else if (validation.errorType != null) {
+          validationErrorCounts.set(
+            validation.errorType,
+            (validationErrorCounts.get(validation.errorType) ?? 0) + 1,
+          );
         }
 
         return {
@@ -1208,11 +1422,33 @@ export function useImportStore(persistenceOwner?: ImportQueuePersistenceOwner) {
         };
       });
 
+      const nextQueueCount = filesRef.current.length + importFiles.length;
       setFiles((prev) => {
         const next = [...prev, ...importFiles];
         filesRef.current = next;
         return next;
       });
+
+      analytics?.logAction('files_added', {
+        added_count: filesToAdd.length,
+        creator_type: getCreatorType(defaultCreator),
+        invalid_count: [...validationErrorCounts.values()].reduce((sum, count) => sum + count, 0),
+        queue_count: nextQueueCount,
+        rejected_count: rejected,
+      });
+      validationErrorCounts.forEach((count, errorType) => {
+        analytics?.logError(errorType, {
+          creator_type: getCreatorType(defaultCreator),
+          file_count: count,
+        });
+      });
+      if (rejected > 0) {
+        analytics?.logError('batch_limit_exceeded', {
+          creator_type: getCreatorType(defaultCreator),
+          max_batch_size: MAX_BATCH_SIZE,
+          rejected_count: rejected,
+        });
+      }
 
       // Fetch fees for any new asset types that require payment
       if ([...typesInBatch].some((fileType) => ASSET_TYPE_FOR_FEE[fileType] != null)) {
@@ -1222,18 +1458,28 @@ export function useImportStore(persistenceOwner?: ImportQueuePersistenceOwner) {
 
       return { added: filesToAdd.length, rejected, overLimit: rejected > 0 };
     },
-    [defaultCreator, fetchCreatorBalance, fetchUploadFees],
+    [analytics, defaultCreator, fetchCreatorBalance, fetchUploadFees],
   );
 
-  const removeFile = useCallback((fileId: string) => {
-    setFiles((prev) => prev.filter((f) => f.id !== fileId));
-    setLastImportStats(null);
-  }, []);
+  const removeFile = useCallback(
+    (fileId: string) => {
+      resetInsufficientFundsIfAffordable(filesRef.current.filter((file) => file.id !== fileId));
+      setFiles((prev) => {
+        const next = prev.filter((f) => f.id !== fileId);
+        filesRef.current = next;
+        return next;
+      });
+      setLastImportStats(null);
+    },
+    [resetInsufficientFundsIfAffordable],
+  );
 
   const clearQueue = useCallback(() => {
     if (importInProgress) {
       return;
     }
+    filesRef.current = [];
+    insufficientFundsLoggedRef.current = false;
     setFiles([]);
     setLastImportStats(null);
     setStatusAlertDismissed(false);
@@ -1257,6 +1503,14 @@ export function useImportStore(persistenceOwner?: ImportQueuePersistenceOwner) {
       availableRobux,
       consumedFeeTotalAtBalanceSnapshot,
     );
+    const confirmedPaidFiles = filesRef.current.filter(
+      (file) => isReadyImportFile(file, unaffordableFileIds) && isUnpaidFeeFile(file),
+    );
+    analytics?.logAction('confirm_cost', {
+      asset_count: confirmedPaidFiles.length,
+      creator_type: getCreatorType(defaultCreatorRef.current),
+      total_cost: sumUploadFees(confirmedPaidFiles, uploadFeesRef.current),
+    });
     const confirmedFiles = filesRef.current.map((f) => {
       if (
         (f.fileType === 'audio' || f.fileType === 'video') &&
@@ -1269,7 +1523,25 @@ export function useImportStore(persistenceOwner?: ImportQueuePersistenceOwner) {
     filesRef.current = confirmedFiles;
     setFiles(confirmedFiles);
     setShowConfirmation(false);
-  }, [availableRobux, consumedFeeTotalAtBalanceSnapshot]);
+  }, [analytics, availableRobux, consumedFeeTotalAtBalanceSnapshot]);
+
+  const cancelCostConfirmation = useCallback(() => {
+    const unaffordableFileIds = getUnaffordableFileIds(
+      filesRef.current,
+      uploadFeesRef.current,
+      availableRobux,
+      consumedFeeTotalAtBalanceSnapshot,
+    );
+    const unconfirmedPaidFiles = filesRef.current.filter(
+      (file) => isReadyImportFile(file, unaffordableFileIds) && isUnpaidFeeFile(file),
+    );
+    analytics?.logAction('cancel_cost_confirmation', {
+      asset_count: unconfirmedPaidFiles.length,
+      creator_type: getCreatorType(defaultCreatorRef.current),
+      total_cost: sumUploadFees(unconfirmedPaidFiles, uploadFeesRef.current),
+    });
+    setShowConfirmation(false);
+  }, [analytics, availableRobux, consumedFeeTotalAtBalanceSnapshot]);
 
   // Real import using Assets Upload API.
   const startImport = useCallback(async () => {
@@ -1287,6 +1559,7 @@ export function useImportStore(persistenceOwner?: ImportQueuePersistenceOwner) {
       availableRobux,
       consumedFeeTotalAtBalanceSnapshot,
     );
+    const skippedUnaffordableCount = unaffordableFileIds.size;
     const filesToImport = currentFiles.filter((file) =>
       isReadyImportFile(file, unaffordableFileIds),
     );
@@ -1334,6 +1607,16 @@ export function useImportStore(persistenceOwner?: ImportQueuePersistenceOwner) {
       return;
     }
 
+    const invalidCount = currentFiles.filter((file) => isInvalidQueueStatus(file.status)).length;
+    analytics?.logAction('start_import', {
+      attempted_count: filesToImport.length,
+      creator_type: getCreatorType(currentCreator),
+      invalid_count: invalidCount,
+      queue_count: currentFiles.length,
+      skipped_unaffordable_count: skippedUnaffordableCount,
+      total_cost: paidFilesCost,
+    });
+
     const abortController = new AbortController();
     importAbortControllerRef.current = abortController;
     const { signal } = abortController;
@@ -1344,11 +1627,18 @@ export function useImportStore(persistenceOwner?: ImportQueuePersistenceOwner) {
     setImportProgress({ completed: 0, total: filesToImport.length });
 
     const filesToImportIds = new Set(filesToImport.map((file) => file.id));
-    setFiles((prev) =>
-      prev.map((f) =>
+    activeBatchFileIdsRef.current = new Set(filesToImportIds);
+    activeBatchQueueStatsRef.current = {
+      invalidCount,
+      skippedUnaffordableCount,
+    };
+    setFiles((prev) => {
+      const next = prev.map((f) =>
         filesToImportIds.has(f.id) ? { ...f, status: 'importing' as const, progress: 0 } : f,
-      ),
-    );
+      );
+      filesRef.current = next;
+      return next;
+    });
 
     // Upload all files to the selected creator's root inventory. Local folder paths are ignored.
     const scope = currentCreator;
@@ -1356,18 +1646,37 @@ export function useImportStore(persistenceOwner?: ImportQueuePersistenceOwner) {
     const ownerId = scope?.ownerId ?? latestUserId;
 
     if (!ownerId) {
-      setFiles((prev) =>
-        prev.map((f) =>
-          f.status === 'importing'
+      setFiles((prev) => {
+        const next = prev.map((f) =>
+          filesToImportIds.has(f.id)
             ? {
                 ...f,
                 status: 'failed' as const,
                 errorType: 'missing_creator_scope' as const,
               }
             : f,
-        ),
-      );
+        );
+        filesRef.current = next;
+        return next;
+      });
       setLastImportStats({ completed: 0, failed: filesToImport.length, skippedUnaffordable: 0 });
+      analytics?.logError('missing_creator_scope', {
+        creator_type: getCreatorType(currentCreator),
+        file_count: filesToImport.length,
+      });
+      analytics?.logBatchResult('failed', {
+        attempted_count: filesToImport.length,
+        completed_count: 0,
+        creator_type: getCreatorType(currentCreator),
+        failed_count: filesToImport.length,
+        invalid_count: invalidCount,
+        skipped_unaffordable_count: skippedUnaffordableCount,
+      });
+      activeBatchFileIdsRef.current.clear();
+      activeBatchQueueStatsRef.current = {
+        invalidCount: 0,
+        skippedUnaffordableCount: 0,
+      };
       if (importAbortControllerRef.current === abortController) {
         importAbortControllerRef.current = null;
       }
@@ -1447,6 +1756,11 @@ export function useImportStore(persistenceOwner?: ImportQueuePersistenceOwner) {
       });
     };
 
+    const uploadErrorCounts = new Map<ImportAnalyticsError, number>();
+    const recordUploadError = (errorType: ImportAnalyticsError) => {
+      uploadErrorCounts.set(errorType, (uploadErrorCounts.get(errorType) ?? 0) + 1);
+    };
+
     // Upload files in parallel (max 4 concurrent).
     const uploadFile = async (
       currentFile: ImportFile,
@@ -1463,6 +1777,7 @@ export function useImportStore(persistenceOwner?: ImportQueuePersistenceOwner) {
           errorType: 'missing_creator_scope',
           progress: undefined,
         }));
+        recordUploadError('missing_creator_scope');
         return 'failed';
       }
       const creator: Creator =
@@ -1478,6 +1793,7 @@ export function useImportStore(persistenceOwner?: ImportQueuePersistenceOwner) {
           errorType: 'unsupported_asset_type',
           progress: undefined,
         }));
+        recordUploadError('unsupported_asset_type');
         return 'failed';
       }
 
@@ -1510,6 +1826,7 @@ export function useImportStore(persistenceOwner?: ImportQueuePersistenceOwner) {
             errorType: 'upload_failed',
             progress: undefined,
           }));
+          recordUploadError('upload_failed');
           return 'failed';
         }
 
@@ -1525,6 +1842,7 @@ export function useImportStore(persistenceOwner?: ImportQueuePersistenceOwner) {
               progress: undefined,
               errorType: 'upload_failed',
             }));
+            recordUploadError('upload_failed');
             return 'failed';
           }
           uploadChargeSessionsRef.current.delete(currentFile.id);
@@ -1541,6 +1859,7 @@ export function useImportStore(persistenceOwner?: ImportQueuePersistenceOwner) {
               errorType: 'upload_failed',
               progress: undefined,
             }));
+            recordUploadError('upload_failed');
             return 'failed';
           }
         }
@@ -1619,6 +1938,7 @@ export function useImportStore(persistenceOwner?: ImportQueuePersistenceOwner) {
           operationId:
             uploadChargeSessionsRef.current.get(currentFile.id)?.operationId ?? file.operationId,
         }));
+        recordUploadError('upload_failed');
         return 'failed';
       }
     };
@@ -1643,6 +1963,7 @@ export function useImportStore(persistenceOwner?: ImportQueuePersistenceOwner) {
           }
         } else {
           lastFailed += 1;
+          recordUploadError('upload_failed');
         }
       }
     }
@@ -1668,19 +1989,41 @@ export function useImportStore(persistenceOwner?: ImportQueuePersistenceOwner) {
       return;
     }
 
-    setLastImportStats({
+    const batchResult: ImportAnalyticsBatchResult =
+      lastCompleted === 0 && lastFailed > 0
+        ? 'failed'
+        : lastFailed > 0 || skippedUnaffordableCount > 0
+          ? 'partial_failure'
+          : 'success';
+    const lastStats = {
       completed: lastCompleted,
       failed: lastFailed,
-      skippedUnaffordable: getUnaffordableFileIds(
-        filesRef.current,
-        uploadFeesRef.current,
-        availableRobux,
-        consumedFeeTotalAtBalanceSnapshot,
-      ).size,
+      skippedUnaffordable: skippedUnaffordableCount,
+    };
+    setLastImportStats(lastStats);
+    uploadErrorCounts.forEach((count, errorType) => {
+      analytics?.logError(errorType, {
+        creator_type: getCreatorType(currentCreator),
+        file_count: count,
+      });
     });
+    analytics?.logBatchResult(batchResult, {
+      attempted_count: filesToImport.length,
+      completed_count: lastCompleted,
+      creator_type: getCreatorType(currentCreator),
+      failed_count: lastFailed,
+      invalid_count: invalidCount,
+      skipped_unaffordable_count: skippedUnaffordableCount,
+    });
+    activeBatchFileIdsRef.current.clear();
+    activeBatchQueueStatsRef.current = {
+      invalidCount: 0,
+      skippedUnaffordableCount: 0,
+    };
     setImportInProgress(false);
     void fetchCreatorBalance(defaultCreatorRef.current, { keepCurrentBalance: true });
   }, [
+    analytics,
     availableRobux,
     consumedFeeTotalAtBalanceSnapshot,
     balanceLoading,
@@ -1696,6 +2039,15 @@ export function useImportStore(persistenceOwner?: ImportQueuePersistenceOwner) {
     if (controller == null || controller.signal.aborted) {
       return;
     }
+    const activeBatchFiles = filesRef.current.filter((file) =>
+      activeBatchFileIdsRef.current.has(file.id),
+    );
+    analytics?.logAction('cancel_import', {
+      attempted_count: activeBatchFileIdsRef.current.size,
+      completed_count: activeBatchFiles.filter((file) => isAlreadyImported(file.status)).length,
+      creator_type: getCreatorType(defaultCreatorRef.current),
+      failed_count: activeBatchFiles.filter((file) => file.status === 'failed').length,
+    });
     setStoppingImport(true);
     controller.abort();
     importAbortControllerRef.current = null;
@@ -1725,6 +2077,39 @@ export function useImportStore(persistenceOwner?: ImportQueuePersistenceOwner) {
           return settled;
         });
         filesRef.current = next;
+
+        const attemptedCount = activeBatchFileIdsRef.current.size;
+        if (attemptedCount === 0) {
+          return next;
+        }
+
+        const canceledBatchFiles = next.filter((file) =>
+          activeBatchFileIdsRef.current.has(file.id),
+        );
+        const completedCount = canceledBatchFiles.filter((file) =>
+          isAlreadyImported(file.status),
+        ).length;
+        const failedCount = canceledBatchFiles.filter((file) => file.status === 'failed').length;
+        if (failedCount > 0) {
+          analytics?.logError('upload_failed', {
+            creator_type: getCreatorType(defaultCreatorRef.current),
+            file_count: failedCount,
+          });
+        }
+        analytics?.logBatchResult('canceled', {
+          attempted_count: attemptedCount,
+          canceled_count: Math.max(attemptedCount - completedCount - failedCount, 0),
+          completed_count: completedCount,
+          creator_type: getCreatorType(defaultCreatorRef.current),
+          failed_count: failedCount,
+          invalid_count: activeBatchQueueStatsRef.current.invalidCount,
+          skipped_unaffordable_count: activeBatchQueueStatsRef.current.skippedUnaffordableCount,
+        });
+        activeBatchFileIdsRef.current.clear();
+        activeBatchQueueStatsRef.current = {
+          invalidCount: 0,
+          skippedUnaffordableCount: 0,
+        };
         return next;
       });
       setLastImportStats(null);
@@ -1752,7 +2137,7 @@ export function useImportStore(persistenceOwner?: ImportQueuePersistenceOwner) {
       );
       applyCanceledState(successfulAbortIds);
     });
-  }, [startProcessingPoll]);
+  }, [analytics, startProcessingPoll]);
 
   const retryFailed = useCallback(() => {
     setStatusAlertDismissed(false);
@@ -1804,6 +2189,7 @@ export function useImportStore(persistenceOwner?: ImportQueuePersistenceOwner) {
       addFiles,
       removeFile,
       clearQueue,
+      cancelCostConfirmation,
       confirmCosts,
       startImport,
       stopImport,
@@ -1811,17 +2197,19 @@ export function useImportStore(persistenceOwner?: ImportQueuePersistenceOwner) {
       retryCostCheck,
       dismissStatusAlert,
       clearRefreshCanceledUploads,
+      commitSearchFilter,
       setSearchFilter,
       setTypeFilter,
-      setShowConfirmation,
     }),
     [
       addFiles,
       batchStats,
       batchStatus,
+      cancelCostConfirmation,
       clearQueue,
       clearRefreshCanceledUploads,
       closeImporter,
+      commitSearchFilter,
       confirmCosts,
       defaultCreator,
       dismissStatusAlert,
@@ -1839,6 +2227,8 @@ export function useImportStore(persistenceOwner?: ImportQueuePersistenceOwner) {
       retryFailed,
       retryCostCheck,
       searchFilter,
+      setSearchFilter,
+      setTypeFilter,
       showConfirmation,
       startImport,
       statusAlertDismissed,

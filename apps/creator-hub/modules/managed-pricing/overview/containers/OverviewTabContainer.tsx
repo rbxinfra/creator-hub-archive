@@ -21,7 +21,7 @@ import TopProductsTable from '../components/TopProductsTable';
 import { useManagedPricingAlerts } from '../hooks/useManagedPricingAlerts';
 import { useProductCountSummary } from '../hooks/useProductCountSummary';
 import { useTransactionVolumeSummary } from '../hooks/useTransactionVolumeSummary';
-import { getExperimentEligibilityWarning } from '../utils/experiment-eligibility';
+import { getExperimentEligibilityAlert } from '../utils/experiment-eligibility';
 
 type Props = {
   universeId: number;
@@ -94,6 +94,29 @@ function OverviewTabContainer({
     enabled: isExperimentEligibilityEnabled,
   });
 
+  const experimentEligibilityAlert = useMemo(
+    () =>
+      isExperimentEligibilityEnabled
+        ? getExperimentEligibilityAlert({
+            managedPricingSummary,
+            totalEnabledTransactionVolumeLast30Days: isTransactionVolumeSummaryError
+              ? undefined
+              : totalEnabledTransactionVolumeLast30Days,
+          })
+        : undefined,
+    [
+      isExperimentEligibilityEnabled,
+      isTransactionVolumeSummaryError,
+      managedPricingSummary,
+      totalEnabledTransactionVolumeLast30Days,
+    ],
+  );
+
+  const experimentEligibilityError =
+    experimentEligibilityAlert?.severity === 'Error' ? experimentEligibilityAlert : undefined;
+  const experimentEligibilityWarning =
+    experimentEligibilityAlert?.severity === 'Warning' ? experimentEligibilityAlert : undefined;
+
   const warningBannerItems: MultiFeedbackBannerItem[] = useMemo(() => {
     const items: MultiFeedbackBannerItem[] = [];
 
@@ -112,15 +135,6 @@ function OverviewTabContainer({
         },
       });
     }
-
-    // Derive experiment eligibility warning from managed pricing summary and transaction volume summary
-    const experimentEligibilityWarning =
-      isExperimentEligibilityEnabled && !isTransactionVolumeSummaryError
-        ? getExperimentEligibilityWarning({
-            managedPricingSummary,
-            totalEnabledTransactionVolumeLast30Days,
-          })
-        : undefined;
 
     if (experimentEligibilityWarning) {
       const minimumTransactionVolume = new Intl.NumberFormat(
@@ -179,16 +193,47 @@ function OverviewTabContainer({
     return items;
   }, [
     dismissAlert,
-    isExperimentEligibilityEnabled,
+    experimentEligibilityWarning,
     isHardCodedPricesDetected,
-    isTransactionVolumeSummaryError,
     isAlertDismissed,
     locale,
-    managedPricingSummary,
-    totalEnabledTransactionVolumeLast30Days,
     translate,
     universeId,
   ]);
+
+  const errorBannerItems: MultiFeedbackBannerItem[] = useMemo(() => {
+    if (experimentEligibilityError === undefined) {
+      return [];
+    }
+
+    const alertKey =
+      `${experimentEligibilityError.type}.${experimentEligibilityError.eventId}` as const;
+    if (isAlertDismissed(alertKey)) {
+      return [];
+    }
+
+    const minimumTransactionVolume = new Intl.NumberFormat(
+      locale ?? undefined,
+      COMPACT_NUMBER_FORMAT_OPTIONS,
+    ).format(experimentEligibilityError.minimumTransactionVolume);
+
+    return [
+      {
+        title: translate('Heading.CanceledDueToInsufficientVolume'),
+        description: translate('Description.UnderThresholdToSchedule', {
+          minimumTransactionVolume,
+        }),
+        actionProps: {
+          as: 'a',
+          href: getManageItemsUrl(universeId),
+          children: translate('Heading.ManageItems'),
+        },
+        onDismiss: () => {
+          dismissAlert(alertKey, { permanent: true });
+        },
+      },
+    ];
+  }, [dismissAlert, experimentEligibilityError, isAlertDismissed, locale, translate, universeId]);
 
   // Individual components will handle their loading state respectively,
   // so we only need to show empty state when data is loaded and there are no eligible products.
@@ -203,15 +248,27 @@ function OverviewTabContainer({
     );
   }
 
-  const isWarningsLoading =
+  const isAlertsLoading =
     isLoadingHardCodedPrices ||
     (isExperimentEligibilityEnabled && isTransactionVolumeSummaryLoading);
+
+  const hasAlerts =
+    !isAlertsLoading && (errorBannerItems.length > 0 || warningBannerItems.length > 0);
 
   return (
     <AnalyticsProviders>
       <div className='flex flex-col gap-xxlarge'>
-        {!isWarningsLoading && warningBannerItems.length > 0 && (
-          <MultiFeedbackBanner severity='Warning' items={warningBannerItems} />
+        {hasAlerts && (
+          // TODO(@jeminpark) Should prob refactor to a separate component given the logic bloat... will revisit.
+          <div className='flex flex-col gap-medium'>
+            {errorBannerItems.length > 0 && (
+              <MultiFeedbackBanner severity='Error' items={errorBannerItems} />
+            )}
+
+            {warningBannerItems.length > 0 && (
+              <MultiFeedbackBanner severity='Warning' items={warningBannerItems} />
+            )}
+          </div>
         )}
 
         <OverviewSummaryContainer universeId={universeId} />

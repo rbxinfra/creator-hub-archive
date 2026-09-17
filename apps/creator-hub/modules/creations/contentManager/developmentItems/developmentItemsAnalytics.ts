@@ -1,5 +1,6 @@
 import CreatorDashboardEventType from '@modules/eventStream/enum/CreatorDashboardEventType';
 import unifiedLoggerClient from '@modules/eventStream/unifiedLoggerClient';
+import type { ImportAnalytics } from '../../manager/prototype/importStore';
 import type {
   DevelopmentItemsAssetTypeSelection,
   DevelopmentItemsInventoryItem,
@@ -52,6 +53,37 @@ const logImpressionEvent = (
       surface: CREATOR_INVENTORY_SURFACE,
     }),
   });
+};
+
+const logErrorEvent = (eventName: CreatorDashboardEventType, parameters: AnalyticsParameters) => {
+  unifiedLoggerClient.logErrorEvent({
+    eventName,
+    parameters: stringifyParameters({
+      ...parameters,
+      surface: CREATOR_INVENTORY_SURFACE,
+    }),
+  });
+};
+
+export const developmentItemsBulkUploadAnalytics: ImportAnalytics = {
+  logAction: (action, parameters = {}) => {
+    logClickEvent(CreatorDashboardEventType.CreatorInventoryBulkUploadAction, {
+      ...parameters,
+      action,
+    });
+  },
+  logBatchResult: (result, parameters) => {
+    logImpressionEvent(CreatorDashboardEventType.CreatorInventoryBulkUploadBatch, {
+      ...parameters,
+      result,
+    });
+  },
+  logError: (error, parameters = {}) => {
+    logErrorEvent(CreatorDashboardEventType.CreatorInventoryBulkUploadError, {
+      ...parameters,
+      error_type: error,
+    });
+  },
 };
 
 const getItemParameters = (item: DevelopmentItemsInventoryItem): AnalyticsParameters => ({

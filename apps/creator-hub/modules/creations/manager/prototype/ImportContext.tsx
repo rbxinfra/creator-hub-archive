@@ -1,17 +1,19 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import type { ImportQueuePersistenceOwner } from './importQueuePersistence';
-import { useImportStore, type ImportStore } from './importStore';
+import { useImportStore, type ImportAnalytics, type ImportStore } from './importStore';
 
 const ImportContext = createContext<ImportStore | null>(null);
 
 export function ImportProvider({
+  analytics,
   children,
   persistenceOwner,
 }: {
+  analytics?: ImportAnalytics;
   children: ReactNode;
   persistenceOwner?: ImportQueuePersistenceOwner;
 }) {
-  const store = useImportStore(persistenceOwner);
+  const store = useImportStore(persistenceOwner, analytics);
   return <ImportContext.Provider value={store}>{children}</ImportContext.Provider>;
 }
 

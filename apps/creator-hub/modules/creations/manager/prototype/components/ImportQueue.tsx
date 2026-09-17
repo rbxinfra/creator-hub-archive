@@ -7,6 +7,7 @@ import {
   type ChangeEvent,
   type DragEvent,
   type FunctionComponent,
+  type KeyboardEvent,
 } from 'react';
 import {
   Alert,
@@ -85,6 +86,7 @@ const ImportQueue: FunctionComponent = () => {
     addFiles,
     removeFile,
     clearQueue,
+    cancelCostConfirmation,
     confirmCosts,
     startImport,
     stopImport,
@@ -92,9 +94,9 @@ const ImportQueue: FunctionComponent = () => {
     retryCostCheck,
     dismissStatusAlert,
     clearRefreshCanceledUploads,
+    commitSearchFilter,
     setSearchFilter,
     setTypeFilter,
-    setShowConfirmation,
   } = importStore;
 
   const remainingBatchSlots = Math.max(
@@ -163,9 +165,27 @@ const ImportQueue: FunctionComponent = () => {
     setBatchLimitExceeded(false);
   }, [clearQueue]);
 
+  const handleClearSearch = useCallback(() => {
+    setSearchFilter('');
+    commitSearchFilter('');
+  }, [commitSearchFilter, setSearchFilter]);
+
+  const handleSearchCommit = useCallback(() => {
+    commitSearchFilter();
+  }, [commitSearchFilter]);
+
+  const handleSearchKeyDown = useCallback(
+    (event: KeyboardEvent<HTMLInputElement>) => {
+      if (event.key === 'Enter') {
+        commitSearchFilter();
+      }
+    },
+    [commitSearchFilter],
+  );
+
   const handleCancelCostConfirmation = useCallback(() => {
-    setShowConfirmation(false);
-  }, [setShowConfirmation]);
+    cancelCostConfirmation();
+  }, [cancelCostConfirmation]);
 
   const handleConfirmCostConfirmation = useCallback(() => {
     confirmCosts();
@@ -299,6 +319,7 @@ const ImportQueue: FunctionComponent = () => {
                   {translations.batchLimitExceeded(IMPORT_LIMITS.maxBatchSize)}
                 </Alert>
               )}
+              {/* oxlint-disable-next-line react/forbid-elements -- Foundation Web has no file-picker input component. */}
               <input
                 ref={fileInputRef}
                 type='file'
@@ -307,6 +328,7 @@ const ImportQueue: FunctionComponent = () => {
                 className='hidden'
                 onChange={handleFilesChosen}
               />
+              {/* oxlint-disable-next-line react/forbid-elements -- Foundation Web has no directory-picker input component. */}
               <input
                 ref={handleFolderInputRef}
                 type='file'
@@ -358,11 +380,13 @@ const ImportQueue: FunctionComponent = () => {
                                 isCircular
                                 icon='icon-regular-x'
                                 ariaLabel={translations.clearFileSearch}
-                                onClick={() => setSearchFilter('')}
+                                onClick={handleClearSearch}
                               />
                             ) : undefined
                           }
                           onChange={(event) => setSearchFilter(event.target.value)}
+                          onBlur={handleSearchCommit}
+                          onKeyDown={handleSearchKeyDown}
                         />
                       </div>
                       <div className='width-[140px] shrink-0'>
@@ -575,11 +599,9 @@ const ImportQueue: FunctionComponent = () => {
                           </span>
                         }>
                         <TooltipTrigger asChild>
-                          <button
-                            type='button'
-                            className='text-body-medium content-system-alert bg-none stroke-none padding-none cursor-pointer'>
+                          <Button variant='Utility' size='XSmall' className='content-system-alert'>
                             {translations.invalidCount(footerInvalidCount)}
-                          </button>
+                          </Button>
                         </TooltipTrigger>
                       </Tooltip>
                     )}
