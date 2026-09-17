@@ -236,6 +236,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: contentLicensingFlags.maxCollectibleItemDetailsRequestCount,
+      metadata: {
+        namespace: 'content-licensing',
+        name: 'maxCollectibleItemDetailsRequestCount',
+        defaultValue: 30,
+        valueType: 'number',
+        contextType: 'static',
+      },
+    },
+    {
       flag: contentLicensingFlags.isIphInGameSalesAvatarMarketplaceSalesLicenseCreationEnabled,
       metadata: {
         namespace: 'content-licensing',

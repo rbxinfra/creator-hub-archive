@@ -2,10 +2,21 @@ import { useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { RobloxCatalogApiCatalogSearchDetailedResponseItemV2 } from '@rbx/client-catalog/v1';
 import { ItemTargetType } from '@rbx/client-marketplace-items-api/v1';
+import { useFlag } from '@rbx/flags';
+import { maxCollectibleItemDetailsRequestCount } from '@generated/flags/contentLicensing';
 import catalogClient from '@modules/clients/catalog';
 import marketplaceItemsClient, {
   type CollectibleItemDetail,
 } from '@modules/clients/marketplaceitems';
+
+/**
+ * Fallback for the `maxCollectibleItemDetailsRequestCount` flag, used until it
+ * resolves. marketplace-items-api answers with HTTP 200 and `[]` — not an
+ * error — once `itemIds` exceeds its own MaxMultiGetItemRequestCount, which is
+ * configured per environment outside this app (30 on ST1). Matches pages ask
+ * for 50 candidates at a time, so requests have to be split.
+ */
+const DEFAULT_MAX_COLLECTIBLE_ITEM_DETAILS_REQUEST_COUNT = 30;
 
 const COLLECTIBLE_MATCH_ITEM_DETAILS_QUERY_KEY = ['collectibleMatchItemDetails'];
 const COLLECTIBLE_MATCH_ITEM_DETAILS_STALE_TIME_MS = 5 * 60 * 1000;
@@ -57,10 +68,36 @@ export interface CollectibleMatchItemDetails {
 
 export type CollectibleMatchItemDetailsById = Record<string, CollectibleMatchItemDetails>;
 
+const getCollectibleItemsDetailsInBatches = async (
+  collectibleItemIds: string[],
+  maxItemDetailsRequestCount: number,
+): Promise<CollectibleItemDetail[]> => {
+  // A zero, negative, or fractional count would never advance the loop below,
+  // so a misconfigured flag falls back to the default rather than hanging.
+  const batchSize =
+    Number.isInteger(maxItemDetailsRequestCount) && maxItemDetailsRequestCount > 0
+      ? maxItemDetailsRequestCount
+      : DEFAULT_MAX_COLLECTIBLE_ITEM_DETAILS_REQUEST_COUNT;
+
+  const batches: string[][] = [];
+  for (let start = 0; start < collectibleItemIds.length; start += batchSize) {
+    batches.push(collectibleItemIds.slice(start, start + batchSize));
+  }
+
+  const responses = await Promise.all(
+    batches.map((batch) => marketplaceItemsClient.getCollectibleItemsDetails(batch)),
+  );
+  return responses.flat();
+};
+
 const getCollectibleMatchItemDetails = async (
   collectibleItemIds: string[],
+  maxItemDetailsRequestCount: number,
 ): Promise<CollectibleMatchItemDetailsById> => {
-  const collectibles = await marketplaceItemsClient.getCollectibleItemsDetails(collectibleItemIds);
+  const collectibles = await getCollectibleItemsDetailsInBatches(
+    collectibleItemIds,
+    maxItemDetailsRequestCount,
+  );
 
   const assetIds: number[] = [];
   const bundleIds: number[] = [];
@@ -142,6 +179,9 @@ const useCollectibleMatchItemDetails = (collectibleItemIds: string[]) => {
     () => [...new Set(collectibleItemIds)].sort(),
     [collectibleItemIds],
   );
+  const { ready: isRequestCountReady, value: flagRequestCount } = useFlag(
+    maxCollectibleItemDetailsRequestCount,
+  );
 
   const getCachedDetails = () => {
     if (normalizedCollectibleItemIds.length === 0) {
@@ -190,7 +230,10 @@ const useCollectibleMatchItemDetails = (collectibleItemIds: string[]) => {
       });
       const fetchedDetails =
         collectibleItemIdsToFetch.length > 0
-          ? await getCollectibleMatchItemDetails(collectibleItemIdsToFetch)
+          ? await getCollectibleMatchItemDetails(
+              collectibleItemIdsToFetch,
+              flagRequestCount ?? DEFAULT_MAX_COLLECTIBLE_ITEM_DETAILS_REQUEST_COUNT,
+            )
           : {};
       const fetchedAt = Date.now();
 
@@ -209,7 +252,10 @@ const useCollectibleMatchItemDetails = (collectibleItemIds: string[]) => {
         ...fetchedDetails,
       };
     },
-    enabled: normalizedCollectibleItemIds.length > 0,
+    // Waiting for the flag keeps the first fetch from batching at the fallback
+    // size: an environment whose real cap is below it would answer with an empty
+    // list, and that empty result would then be cached as if it were the truth.
+    enabled: normalizedCollectibleItemIds.length > 0 && isRequestCountReady,
     staleTime: COLLECTIBLE_MATCH_ITEM_DETAILS_STALE_TIME_MS,
     initialData: () => getCachedDetails()?.data,
     initialDataUpdatedAt: () => getCachedDetails()?.dataUpdatedAt,
