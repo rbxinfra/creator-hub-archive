@@ -21,7 +21,7 @@ const StudioPublishingView: FunctionComponent<TStudioPublishingViewProps> = ({ f
     state.editor === 'gameDetails'
       ? translateWithNamespace('CreatorDashboard.Publishing', 'Heading.GameDetails')
       : state.step === 'invite' && invite !== undefined
-        ? translateWithNamespace('CreatorDashboard.Publishing', 'Heading.Invite')
+        ? translateWithNamespace('CreatorDashboard.Publishing', 'Heading.InviteEarlyTesters')
         : state.step === 'configuring'
           ? translateWithNamespace('CreatorDashboard.DeveloperQuestionnaire', 'Heading.Rating')
           : state.step === 'ageVerification'
@@ -38,14 +38,12 @@ const StudioPublishingView: FunctionComponent<TStudioPublishingViewProps> = ({ f
 
   if (state.step === 'invite' && invite !== undefined) {
     return (
-      <div className='flex max-width-[640px] flex-col gap-large padding-large'>
-        <Invite
-          {...invite}
-          onCancel={actions.cancelInviteToPlaytest}
-          onShareStart={actions.inviteOperationStarted}
-          onShareComplete={actions.inviteOperationCompleted}
-        />
-      </div>
+      <Invite
+        {...invite}
+        onCancel={actions.cancelInviteToPlaytest}
+        onShareStart={actions.inviteOperationStarted}
+        onShareComplete={actions.inviteOperationCompleted}
+      />
     );
   }
 

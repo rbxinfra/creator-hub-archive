@@ -1,8 +1,8 @@
 import type { FunctionComponent } from 'react';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Badge, Button, SearchInput } from '@rbx/foundation-ui';
-import { Translate, useTranslationWithNamespace } from '@rbx/intl';
+import { Badge, Button, Link, SearchInput } from '@rbx/foundation-ui';
+import { useTranslation } from '@rbx/intl';
 import {
   getAddPlaytestersMutationOptions,
   getPlaytestersQueryKey,
@@ -12,8 +12,9 @@ import {
 import { getSearchUserFriendsQueryOptions } from '../../queries/friendsQueries';
 import type { TPublishingOperationStatus } from '../../telemetry/publishingEvents';
 import { PublishingOperationStatus } from '../../telemetry/publishingEvents';
+import { getCreatorHubCollaboratorsUrl } from './getCreatorHubCollaboratorsUrl';
 import useUserProfiles from './hooks/useUserProfiles';
-import PlaytesterTable from './PlaytesterTable';
+import PlaytesterList from './PlaytesterList';
 
 export type TInviteProps = {
   universeId: number;
@@ -23,7 +24,10 @@ export type TInviteProps = {
   onShareComplete: (status: TPublishingOperationStatus) => void;
 };
 
+const PublishingNamespace = 'CreatorDashboard.Publishing';
+const ControlsNamespace = 'CreatorDashboard.Controls';
 const MAX_COLLABORATORS = 10;
+const MAX_SEARCH_LENGTH = 26;
 const SEARCH_DEBOUNCE_MS = 300;
 const MAX_PROFILE_PAGE_SIZE = 100;
 
@@ -34,28 +38,34 @@ const Invite: FunctionComponent<TInviteProps> = ({
   onShareStart,
   onShareComplete,
 }) => {
-  const { translate } = useTranslationWithNamespace('CreatorDashboard.Publishing');
+  const { translateWithNamespace } = useTranslation();
   const queryClient = useQueryClient();
   const [searchValue, setSearchValue] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [isSharing, setIsSharing] = useState(false);
   const isSharingRef = useRef(false);
+  const isSearchTooLong = searchValue.trim().length > MAX_SEARCH_LENGTH;
 
   // Debounce the input so we search the friend list on a pause rather than on every keystroke.
   useEffect(() => {
+    if (isSearchTooLong) {
+      return undefined;
+    }
     const timeoutId = setTimeout(() => setSearchQuery(searchValue.trim()), SEARCH_DEBOUNCE_MS);
     return () => clearTimeout(timeoutId);
-  }, [searchValue]);
+  }, [searchValue, isSearchTooLong]);
 
   const {
     data: playtestersData,
     isLoading: isPlaytestersLoading,
     error: playtestersError,
+    refetch: refetchPlaytesters,
   } = useQuery(getPlaytestersQueryOptions(universeId));
   const {
     data: friendsData,
     isLoading: isFriendsLoading,
     error: friendsError,
+    refetch: refetchFriends,
   } = useQuery(getSearchUserFriendsQueryOptions(userId, searchQuery));
   const friendIds = useMemo(
     () =>
@@ -85,6 +95,7 @@ const Invite: FunctionComponent<TInviteProps> = ({
     data: userList,
     isLoading: isProfilesLoading,
     error: profilesError,
+    refetch: refetchProfiles,
   } = useUserProfiles(profileIds);
 
   // Sort playtesters to the top
@@ -129,6 +140,12 @@ const Invite: FunctionComponent<TInviteProps> = ({
   const isListLoading = isPlaytestersLoading || isFriendsLoading || isProfilesLoading;
   const loadError = playtestersError ?? friendsError ?? profilesError;
   const playtestersQueryKey = useMemo(() => getPlaytestersQueryKey(universeId), [universeId]);
+
+  const handleRefresh = useCallback(() => {
+    void refetchPlaytesters();
+    void refetchFriends();
+    void refetchProfiles();
+  }, [refetchPlaytesters, refetchFriends, refetchProfiles]);
 
   const handleShare = useCallback(async () => {
     if (isSharingRef.current) {
@@ -182,56 +199,90 @@ const Invite: FunctionComponent<TInviteProps> = ({
   ]);
 
   return (
-    <div className='flex flex-col height-full'>
-      <SearchInput
-        className='shrink-0'
-        shape='Pill'
-        placeholder={translate('Label.SearchByUser')}
-        aria-label={translate('Label.SearchByUser')}
-        value={searchValue}
-        onChange={(event) => setSearchValue(event.target.value)}
-      />
-      <div className='flex items-center gap-small shrink-0'>
-        <h1 className='text-title-large'>
-          <Translate
-            translationKey='Description.InviteFriends'
-            namespace='CreatorDashboard.Publishing'
-            args={{ number: MAX_COLLABORATORS.toString() }}
+    <main className='flex height-[560px] max-width-[640px] flex-col'>
+      <div className='flex min-height-0 grow flex-col gap-xxlarge padding-x-xxlarge padding-top-small padding-bottom-xxlarge'>
+        <section className='flex shrink-0 flex-col gap-medium'>
+          <div className='flex flex-col gap-xxsmall'>
+            <div className='flex items-center gap-small'>
+              <h1 className='margin-none text-title-large content-emphasis'>
+                {translateWithNamespace(PublishingNamespace, 'Heading.ChooseFriendsToPreview')}
+              </h1>
+              <Badge
+                label={translateWithNamespace(PublishingNamespace, 'Label.UsersOutOfTotal', {
+                  number: currentSelection.size.toString(),
+                  maximum: MAX_COLLABORATORS.toString(),
+                })}
+                variant='Standard'
+                shape='Box'
+                size='XSmall'
+              />
+            </div>
+            <p className='margin-none text-body-medium content-muted'>
+              {translateWithNamespace(PublishingNamespace, 'Description.AddFriendsToPlaytest', {
+                number: MAX_COLLABORATORS.toString(),
+              })}
+            </p>
+          </div>
+          <SearchInput
+            size='Medium'
+            shape='Pill'
+            placeholder={translateWithNamespace(ControlsNamespace, 'Label.Search')}
+            aria-label={translateWithNamespace(PublishingNamespace, 'Label.SearchByUser')}
+            value={searchValue}
+            onChange={(event) => setSearchValue(event.target.value)}
+            error={
+              isSearchTooLong
+                ? translateWithNamespace(PublishingNamespace, 'Error.SearchTooLong', {
+                    maximum: MAX_SEARCH_LENGTH.toString(),
+                  })
+                : undefined
+            }
           />
-        </h1>
-        <Badge
-          label={translate('Label.UsersOutOfTotal', {
-            number: currentSelection.size.toString(),
-            maximum: MAX_COLLABORATORS.toString(),
-          })}
-          variant='Standard'
-          shape='Box'
-          size='XSmall'
+        </section>
+        <PlaytesterList
+          users={sortedUsers}
+          isLoading={isListLoading}
+          hasError={Boolean(loadError)}
+          searchQuery={searchQuery}
+          selectedUserIds={currentSelection}
+          onToggleUser={toggleSelectedPlaytester}
         />
+        {addError || removeError ? (
+          <p role='alert' className='margin-none text-body-small content-system-alert'>
+            {translateWithNamespace(PublishingNamespace, 'Description.FailedToInvite')}
+          </p>
+        ) : undefined}
       </div>
-      <PlaytesterTable
-        users={sortedUsers}
-        isLoading={isListLoading}
-        error={loadError}
-        selectedUserIds={currentSelection}
-        onToggleUser={toggleSelectedPlaytester}
-      />
-      <div className='flex gap-small justify-end padding-top-xxlarge shrink-0'>
-        <Button
-          size='Small'
-          onClick={handleShare}
-          isLoading={isMutating}
-          isDisabled={Boolean(loadError) || isListLoading || isMutating}>
-          {translate('Action.Share')}
-        </Button>
-        <Button variant='Standard' size='Small' onClick={onCancel} isDisabled={isMutating}>
-          {translate('Action.Cancel')}
-        </Button>
-      </div>
-      {addError || removeError ? (
-        <p className='content-system-alert'>{translate('Description.FailedToInvite')}</p>
-      ) : undefined}
-    </div>
+      <footer className='flex shrink-0 items-center gap-small padding-x-xxlarge padding-top-medium padding-bottom-xxlarge'>
+        {loadError ? (
+          <Button size='Small' className='margin-left-auto' onClick={handleRefresh}>
+            {translateWithNamespace(PublishingNamespace, 'Action.Refresh')}
+          </Button>
+        ) : (
+          <>
+            <Link
+              href={getCreatorHubCollaboratorsUrl(universeId)}
+              size='Small'
+              color='Standard'
+              underline='always'
+              isExternal={false}
+              className='min-width-0 grow text-truncate-end'>
+              {translateWithNamespace(PublishingNamespace, 'Action.AddMoreCollaborators')}
+            </Link>
+            <Button variant='Standard' size='Small' onClick={onCancel} isDisabled={isMutating}>
+              {translateWithNamespace(PublishingNamespace, 'Action.Cancel')}
+            </Button>
+            <Button
+              size='Small'
+              onClick={handleShare}
+              isLoading={isMutating}
+              isDisabled={isListLoading || isMutating}>
+              {translateWithNamespace(PublishingNamespace, 'Action.Invite')}
+            </Button>
+          </>
+        )}
+      </footer>
+    </main>
   );
 };
 

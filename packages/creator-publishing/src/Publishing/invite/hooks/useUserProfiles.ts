@@ -12,6 +12,7 @@ const useUserProfiles = (userIds: Array<number>) => {
     data: usersData,
     isLoading: isLoadingUsers,
     error: usersError,
+    refetch: refetchUsers,
   } = useQuery(getUsersByIdsQueryOptions(userIds));
 
   // Headshots are decorative so we swallow errors. There's a fallback icon
@@ -36,6 +37,7 @@ const useUserProfiles = (userIds: Array<number>) => {
     data: profiles,
     isLoading: isLoadingUsers,
     error: usersError,
+    refetch: refetchUsers,
   };
 };
 

@@ -28,14 +28,12 @@ const CreatorHubPublishingView: FunctionComponent<TCreatorHubPublishingViewProps
   let baseView: ReactNode;
   if (state.step === 'invite' && invite !== undefined) {
     baseView = (
-      <div className='flex max-width-[640px] flex-col gap-large padding-large'>
-        <Invite
-          {...invite}
-          onCancel={actions.cancelInviteToPlaytest}
-          onShareStart={actions.inviteOperationStarted}
-          onShareComplete={actions.inviteOperationCompleted}
-        />
-      </div>
+      <Invite
+        {...invite}
+        onCancel={actions.cancelInviteToPlaytest}
+        onShareStart={actions.inviteOperationStarted}
+        onShareComplete={actions.inviteOperationCompleted}
+      />
     );
   } else if (state.step === 'ageVerification') {
     baseView = (
