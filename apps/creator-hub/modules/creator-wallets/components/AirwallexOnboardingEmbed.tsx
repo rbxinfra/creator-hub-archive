@@ -1,0 +1,331 @@
+import { useEffect, useRef, useState } from 'react';
+import { generatePKCE, type AirwallexLocale } from '@rbx/creator-wallets/beneficiary';
+import type { InitializeKycEmbeddingResponse } from '@rbx/creator-wallets/core';
+import { Button, Icon, ProgressCircle } from '@rbx/foundation-ui';
+import { useLocalization } from '@rbx/intl';
+import { useWalletTranslation } from '../hooks/useWalletTranslation';
+import type { TranslationDescriptor } from '../types/formSchema';
+
+type EmbedMode = 'kyc' | 'kycRfi';
+type InitializeEmbedding = (codeChallenge: string) => Promise<InitializeKycEmbeddingResponse>;
+
+interface AirwallexOnboardingEmbedProps {
+  id: string;
+  mode: EmbedMode;
+  initializeEmbedding: InitializeEmbedding;
+  onSuccess: () => void;
+  onCancel: () => void;
+  onNoActionRequired?: () => void;
+}
+
+interface MountedElement {
+  destroy: () => void;
+  mount: (container: HTMLElement) => void;
+  unmount: () => void;
+}
+
+const getAirwallexLocale = (locale: string | null | undefined): AirwallexLocale => {
+  if (locale?.startsWith('fr')) {
+    return 'fr';
+  }
+  if (locale?.startsWith('zh')) {
+    return 'zh';
+  }
+  return 'en';
+};
+
+const Copy: Record<string, TranslationDescriptor> = {
+  Loading: {
+    source: 'Loading identity verification',
+    key: 'Label.KycLoading',
+    description: 'Accessible label while the identity verification form loads.',
+  },
+  RfiLoading: {
+    source: 'Loading additional verification',
+    key: 'Label.RfiFormLoading',
+    description: 'Accessible label while the additional verification form loads.',
+  },
+  ErrorTitle: {
+    source: 'Something went wrong',
+    key: 'Heading.EmbeddingError',
+    description: 'Heading shown when an embedded wallet verification form fails to load.',
+  },
+  KycErrorBody: {
+    source: "We couldn't load identity verification. Please try again later.",
+    key: 'Description.KycEmbeddingError',
+    description: 'Guidance shown when embedded identity verification fails to load.',
+  },
+  RfiErrorBody: {
+    source: "We couldn't load additional verification. Please try again later.",
+    key: 'Description.RfiEmbeddingError',
+    description: 'Guidance shown when embedded additional verification fails to load.',
+  },
+  Exit: {
+    source: 'Exit',
+    key: 'Action.ExitKyc',
+    description: 'Button that exits identity verification.',
+  },
+};
+
+const MediumBreakpointWidth = 945;
+const NarrowBreakpointWidth = 661;
+const WideFooterHeight = 120;
+const MediumFooterHeight = 156;
+const NarrowFooterHeight = 228;
+const HeaderHeight = 96;
+const MarginsHeight = 16;
+
+const getContainerHeight = (windowWidth: number) => {
+  let footerHeight = WideFooterHeight;
+  if (windowWidth < NarrowBreakpointWidth) {
+    footerHeight = NarrowFooterHeight;
+  } else if (windowWidth < MediumBreakpointWidth) {
+    footerHeight = MediumFooterHeight;
+  }
+  return `calc(100vh - ${HeaderHeight + MarginsHeight + footerHeight}px)`;
+};
+
+const AirwallexOnboardingEmbed = ({
+  id,
+  mode,
+  initializeEmbedding,
+  onSuccess,
+  onCancel,
+  onNoActionRequired,
+}: AirwallexOnboardingEmbedProps) => {
+  const { ready, translateDescriptor } = useWalletTranslation();
+  const { locale } = useLocalization();
+  const airwallexLocale = getAirwallexLocale(locale);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const lifecycleRef = useRef(0);
+  const onSuccessRef = useRef(onSuccess);
+  const onCancelRef = useRef(onCancel);
+  const onNoActionRequiredRef = useRef(onNoActionRequired);
+  const [windowWidth, setWindowWidth] = useState(() =>
+    typeof window === 'undefined' ? MediumBreakpointWidth + 1 : window.innerWidth,
+  );
+  const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
+
+  useEffect(() => {
+    const updateWindowWidth = () => setWindowWidth(window.innerWidth);
+    window.addEventListener('resize', updateWindowWidth);
+    return () => window.removeEventListener('resize', updateWindowWidth);
+  }, []);
+
+  useEffect(() => {
+    onSuccessRef.current = onSuccess;
+    onCancelRef.current = onCancel;
+    onNoActionRequiredRef.current = onNoActionRequired;
+  }, [onCancel, onNoActionRequired, onSuccess]);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!ready || !container) {
+      return undefined;
+    }
+
+    const lifecycle = lifecycleRef.current + 1;
+    lifecycleRef.current = lifecycle;
+    let disposed = false;
+    let mounted = false;
+    let element: MountedElement | null = null;
+    const isCurrent = () => !disposed && lifecycleRef.current === lifecycle;
+    const destroyElement = () => {
+      if (!element) {
+        return;
+      }
+      if (mounted) {
+        element.unmount();
+        mounted = false;
+      }
+      element.destroy();
+      element = null;
+    };
+
+    const mount = async () => {
+      try {
+        const { codeVerifier, codeChallenge } = await generatePKCE();
+        if (!isCurrent()) {
+          return;
+        }
+        const { clientId, authCode } = await initializeEmbedding(codeChallenge);
+        if (!isCurrent()) {
+          return;
+        }
+        const { createElement, init } = await import('@airwallex/components-sdk');
+        if (!isCurrent()) {
+          return;
+        }
+        await init({
+          authCode,
+          clientId,
+          codeVerifier,
+          enabledElements: mode === 'kycRfi' ? ['onboarding', 'risk'] : ['onboarding'],
+          env: process.env.targetEnvironment === 'production' ? 'prod' : 'demo',
+          locale: airwallexLocale,
+        });
+        if (!isCurrent()) {
+          return;
+        }
+
+        if (mode === 'kyc') {
+          const kycElement = await createElement('kyc', {
+            hideHeader: true,
+            navLayout: 'none',
+          });
+          if (!kycElement) {
+            throw new Error('Airwallex KYC element was unavailable');
+          }
+          element = kycElement;
+          kycElement.on('ready', (event) => {
+            if (!isCurrent()) {
+              return;
+            }
+            if (
+              typeof event === 'object' &&
+              event !== null &&
+              'type' in event &&
+              event.type === 'kyc' &&
+              'kycStatus' in event &&
+              event.kycStatus === 'SUBMITTED'
+            ) {
+              onSuccessRef.current();
+              return;
+            }
+            setState('ready');
+          });
+          kycElement.on('success', () => {
+            if (isCurrent()) {
+              onSuccessRef.current();
+            }
+          });
+          kycElement.on('cancel', () => {
+            if (isCurrent()) {
+              onCancelRef.current();
+            }
+          });
+          kycElement.on('error', () => {
+            if (isCurrent()) {
+              setState('error');
+            }
+          });
+        } else {
+          const rfiElement = await createElement('kycRfi', {
+            hideHeader: true,
+            hideNav: true,
+          });
+          if (!rfiElement) {
+            throw new Error('Airwallex RFI element was unavailable');
+          }
+          element = rfiElement;
+          rfiElement.on('ready', () => {
+            if (isCurrent()) {
+              setState('ready');
+            }
+          });
+          rfiElement.on('success', () => {
+            if (isCurrent()) {
+              onSuccessRef.current();
+            }
+          });
+          rfiElement.on('cancel', () => {
+            if (isCurrent()) {
+              onCancelRef.current();
+            }
+          });
+          rfiElement.on('error', (error) => {
+            if (!isCurrent()) {
+              return;
+            }
+            if (error.code === 'INVALID_RFI_STATUS') {
+              onNoActionRequiredRef.current?.();
+              return;
+            }
+            setState('error');
+          });
+        }
+
+        if (!isCurrent() || !element) {
+          destroyElement();
+          return;
+        }
+        element.mount(container);
+        mounted = true;
+      } catch {
+        destroyElement();
+        if (isCurrent()) {
+          setState('error');
+        }
+      }
+    };
+
+    void mount();
+    return () => {
+      disposed = true;
+      lifecycleRef.current += 1;
+      destroyElement();
+    };
+  }, [airwallexLocale, initializeEmbedding, mode, ready]);
+
+  if (!ready) {
+    return (
+      <ProgressCircle
+        ariaLabel={translateDescriptor(mode === 'kyc' ? Copy.Loading : Copy.RfiLoading)}
+        size='Large'
+        variant='Indeterminate'
+      />
+    );
+  }
+
+  if (state === 'error') {
+    return (
+      <div className='flex width-full justify-center'>
+        <div className='flex width-full max-width-[536px] flex-col items-center padding-top-[160px]'>
+          <div className='margin-bottom-large flex width-full flex-col items-center'>
+            <Icon
+              name='icon-regular-triangle-exclamation'
+              className='content-emphasis margin-bottom-large size-[48px]'
+            />
+            <div className='flex width-full flex-col items-center'>
+              <span className='text-heading-medium content-emphasis margin-bottom-small text-align-x-center'>
+                {translateDescriptor(Copy.ErrorTitle)}
+              </span>
+              <span className='text-body-large content-emphasis text-align-x-center'>
+                {translateDescriptor(mode === 'kyc' ? Copy.KycErrorBody : Copy.RfiErrorBody)}
+              </span>
+            </div>
+          </div>
+          <Button variant='Standard' size='Large' className='width-[168px]' onClick={onCancel}>
+            {translateDescriptor(Copy.Exit)}
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  const isLoading = state === 'loading';
+  return (
+    <div className='relative flex width-full flex-col'>
+      <div
+        ref={containerRef}
+        id={`airwallex-container-${id}`}
+        className='margin-x-[-32px] min-height-[300px] width-[calc(100%+64px)]'
+        style={{
+          height: getContainerHeight(windowWidth),
+          visibility: mode === 'kyc' && isLoading ? 'hidden' : 'visible',
+        }}
+      />
+      {isLoading && (
+        <div className='pointer-events-none absolute inset-[0px] flex items-center justify-center'>
+          <ProgressCircle
+            ariaLabel={translateDescriptor(mode === 'kyc' ? Copy.Loading : Copy.RfiLoading)}
+            size='Large'
+            variant='Indeterminate'
+          />
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default AirwallexOnboardingEmbed;

@@ -1,0 +1,301 @@
+/* Override Foundation UI portal z-index so the modal covers the sidebar & header */
+:global(.foundation-web-portal-zindex).dialogOverlay {
+  z-index: 1200;
+}
+
+.landingRoot {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  overflow: visible;
+  position: relative;
+  width: 100%;
+}
+
+.heroPanel,
+.bottomCtaPanel {
+  align-items: center;
+  background:
+    radial-gradient(
+      82% 95% at 50% 119%,
+      rgba(79, 111, 255, 0.44) 0%,
+      rgba(53, 132, 175, 0.38) 30%,
+      rgba(8, 10, 15, 0) 67%
+    ),
+    linear-gradient(180deg, #101116 0%, #0f1015 100%);
+  display: flex;
+  justify-content: center;
+  min-height: 413px;
+  overflow: hidden;
+  padding: 48px 32px;
+  position: relative;
+  width: calc(100% + 96px);
+  margin-left: -48px;
+  margin-right: -48px;
+}
+
+.bottomCtaPanel {
+  min-height: 292px;
+}
+
+.heroPanel::before,
+.bottomCtaPanel::before {
+  background: rgba(208, 217, 251, 0.04);
+  content: '';
+  inset: 0;
+  pointer-events: none;
+  position: absolute;
+}
+
+.heroOrb,
+.bottomCtaOrb {
+  background: linear-gradient(
+    108deg,
+    rgba(69, 185, 230, 0.74) 0%,
+    rgba(65, 96, 255, 0.86) 47%,
+    rgba(106, 97, 255, 0.18) 100%
+  );
+  filter: blur(36px);
+  height: 420px;
+  left: 15%;
+  opacity: 0.75;
+  position: absolute;
+  top: 285px;
+  transform: rotate(-16deg);
+  width: 760px;
+}
+
+.bottomCtaOrb {
+  left: 37%;
+  top: 210px;
+  transform: rotate(16deg);
+}
+
+.heroContent,
+.bottomCtaContent {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  position: relative;
+  z-index: 1;
+}
+
+.bannerContentEmphasis {
+  color: var(--semantic-content-emphasis, white);
+  text-align: center;
+}
+
+/*
+ * The banner is an always-dark surface, so the secondary button must keep the
+ * dark-palette bluish fill in both light and dark mode. Foundation's inverse
+ * token flips with the active theme, so it is pinned to the Figma value
+ * (Color/ActionStandard/Background in dark, Inverse/ActionStandard/Background
+ * in light — both resolve to #d0d9fb1f).
+ */
+.bannerSecondaryButton {
+  background-color: rgba(208, 217, 251, 0.12) !important;
+}
+
+.heroButtonGroup {
+  display: flex;
+  gap: 8px;
+  width: 353px;
+}
+
+.sections {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  gap: 80px;
+  padding: 60px 32px 80px;
+  width: 100%;
+}
+
+.narrowSection,
+.wideSection {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  width: 100%;
+}
+
+.narrowSection {
+  max-width: 719px;
+}
+
+.wideSection {
+  max-width: 1087px;
+}
+
+.comparisonTableFrame {
+  border: 1px solid var(--color-stroke-emphasis);
+  border-radius: var(--radius-large);
+  overflow: hidden;
+  width: 100%;
+}
+
+.comparisonTable {
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  width: 100%;
+}
+
+.comparisonTable th,
+.comparisonTable td {
+  background: transparent;
+  border-bottom: 1px solid var(--color-stroke-default);
+  border-right: 1px solid var(--color-stroke-emphasis);
+  height: 60px;
+  padding: 20px;
+  vertical-align: middle;
+  width: 33.333%;
+}
+
+.comparisonTable thead th {
+  height: 48px;
+  padding-bottom: 12px;
+  padding-top: 12px;
+}
+
+.comparisonTable tbody tr:last-child th,
+.comparisonTable tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.comparisonTable th:last-child,
+.comparisonTable td:last-child {
+  border-right: 0;
+}
+
+.comparisonLabelCell {
+  text-align: left;
+}
+
+.comparisonValueCell,
+.walletColumn {
+  text-align: center;
+}
+
+.walletColumn {
+  background: var(--color-shift-100) !important;
+}
+
+.featureGrid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: 100%;
+}
+
+.featureCard {
+  align-items: flex-start;
+  background: var(--color-shift-100);
+  border-radius: var(--radius-large);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 192px;
+  overflow: hidden;
+  padding: 24px;
+}
+
+.iconTile {
+  align-items: center;
+  background: var(--color-shift-100);
+  border-radius: var(--radius-medium);
+  display: flex;
+  justify-content: center;
+  padding: 16px;
+}
+
+.faqAccordion {
+  border: 1px solid var(--color-stroke-emphasis);
+  border-radius: var(--radius-large);
+  overflow: hidden;
+  width: 100%;
+}
+
+.faqItem {
+  border-bottom: 1px solid var(--color-stroke-default);
+  width: 100%;
+}
+
+.faqItem:last-child {
+  border-bottom: 0;
+}
+
+.faqTrigger {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  gap: 8px;
+  min-height: 60px;
+  padding: 20px 24px;
+  text-align: left;
+  width: 100%;
+}
+
+.faqTrigger > span:first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.faqTrigger > span:last-child {
+  flex: 0 0 auto;
+}
+
+.faqContent {
+  padding: 0 24px 20px;
+}
+
+.whatsNextGrid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  min-height: 213px;
+  width: 100%;
+}
+
+.whatsNextCard {
+  align-items: flex-start;
+  background: var(--color-shift-100);
+  border-radius: var(--radius-large);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 213px;
+  padding: 24px;
+}
+
+.minorDialogHero {
+  aspect-ratio: 464 / 176;
+  background-image: url('../images/U18DialogHero.png');
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+  width: 100%;
+}
+
+@media (max-width: 768px) {
+  .heroButtonGroup,
+  .bottomCtaContent > div:last-child {
+    width: 100%;
+  }
+
+  .featureGrid,
+  .whatsNextGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .sections {
+    gap: 64px;
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}
