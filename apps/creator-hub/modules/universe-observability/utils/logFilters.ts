@@ -1,14 +1,23 @@
-import { LogFilterSchema, type DateRangeSelection, type LogFilter } from '../types/Filters';
+import { LogFilterSchema, type LogFilter } from '../types/Filters';
 import type { LogSeverity } from '../types/LogSeverity';
-import { getDateRangeBounds } from './filterUtils';
+
+export const getSessionLogDateRange = (
+  startedTime: Date,
+  durationMilliseconds: number | null,
+): NonNullable<LogFilter['dateRange']> => ({
+  min: startedTime,
+  // Active sessions have no duration. Leaving max open lets refetches include newly emitted logs.
+  max:
+    durationMilliseconds === null
+      ? undefined
+      : new Date(startedTime.getTime() + durationMilliseconds),
+});
 
 export const getLogFilter = (
-  dateRangeSelection: DateRangeSelection,
   severity?: LogSeverity,
   logSearchKey?: string,
 ): LogFilter | undefined => {
   const filter = LogFilterSchema.parse({
-    dateRange: getDateRangeBounds(dateRangeSelection),
     severities: severity === undefined ? undefined : [severity],
     logSearchKey,
   });

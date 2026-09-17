@@ -12,12 +12,11 @@ const ClientSessionBrowserPageContent: FC<{ universeId: number }> = ({ universeI
     useSessionBrowserFilters();
   const queryOptions = useMemo(() => {
     const bounds = getDateRangeBounds(dateRange);
-    const parseResult = SessionFilterOptionsSchema.safeParse({
+    return SessionFilterOptionsSchema.parse({
       ...sessionFilters,
       startTime: bounds?.min,
       endTime: bounds?.max,
     });
-    return parseResult.success ? parseResult.data : {};
   }, [dateRange, sessionFilters]);
 
   if (!isUrlReady) {
@@ -39,11 +38,7 @@ const ClientSessionBrowserPageContent: FC<{ universeId: number }> = ({ universeI
         filters={sessionFilters}
         onChange={updateSessionFilters}
       />
-      <ClientSessionBrowserTable
-        universeId={universeId}
-        queryOptions={queryOptions}
-        dateRange={dateRange}
-      />
+      <ClientSessionBrowserTable universeId={universeId} queryOptions={queryOptions} />
     </div>
   );
 };

@@ -22,10 +22,10 @@ const useSessionBrowserFilters = () => {
     [router.isReady, router.query],
   );
   const { dateRange } = browserFilters;
-  const sessionFilters = useMemo(() => {
-    const parseResult = SessionFilterFormSchema.safeParse(browserFilters);
-    return parseResult.success ? parseResult.data : {};
-  }, [browserFilters]);
+  const sessionFilters = useMemo(
+    () => SessionFilterFormSchema.parse(browserFilters),
+    [browserFilters],
+  );
 
   const updateDateRange = useCallback(
     (nextDateRange: DateRangeSelection) => {

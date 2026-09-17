@@ -18,7 +18,7 @@ import { dashboard } from '@modules/miscellaneous/urls/creatorHub';
 import useClientSessions from '../hooks/useClientSessions';
 import useClientSessionStatusLabels from '../hooks/useClientSessionStatusLabels';
 import type { ClientSession } from '../types/ClientSession';
-import type { DateRangeSelection, SessionFilterOptions } from '../types/Filters';
+import type { SessionFilterOptions } from '../types/Filters';
 import {
   CLIENT_SESSION_DURATION_FORMATTING_SPEC,
   CLIENT_SESSION_MEMORY_USAGE_FORMATTING_SPEC,
@@ -29,7 +29,6 @@ import {
   formatPlaceLabel,
 } from '../utils/clientSessionFormatters';
 import { getClientSessionStatusBadge } from '../utils/clientSessionStatusBadgeVariants';
-import { appendDateRangeToHref } from '../utils/urlDateRangeParams';
 
 const DEFAULT_PAGE_SIZE = 10;
 const ROWS_PER_PAGE_OPTIONS = [10, 25, 50];
@@ -50,7 +49,6 @@ type ClientSessionBrowserRow = Map<ClientSessionBrowserColumnKey, CellDataType>;
 type ClientSessionBrowserTableProps = {
   readonly universeId: number;
   readonly queryOptions: SessionFilterOptions;
-  readonly dateRange: DateRangeSelection;
 };
 
 const numberCell = (value: number | null): CellDataType => ({
@@ -61,7 +59,6 @@ const numberCell = (value: number | null): CellDataType => ({
 const ClientSessionBrowserTable: FC<ClientSessionBrowserTableProps> = ({
   universeId,
   queryOptions,
-  dateRange,
 }) => {
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
   const { data, isError, isPending } = useClientSessions({ universeId, ...queryOptions });
@@ -199,12 +196,7 @@ const ClientSessionBrowserTable: FC<ClientSessionBrowserTableProps> = ({
           session.placeVersion,
           raqiTranslationDependencies,
         );
-        // The session page reads the same date range params, so the link opens on the window the
-        // creator was already browsing.
-        const sessionDetailsHref = appendDateRangeToHref(
-          dashboard.getClientSessionDetailsUrl(universeId, session.id),
-          dateRange,
-        );
+        const sessionDetailsHref = dashboard.getClientSessionDetailsUrl(universeId, session.id);
         const durationMinutes = durationMillisecondsToMinutes(session.durationMilliseconds);
 
         return new Map<ClientSessionBrowserColumnKey, CellDataType>([
@@ -260,7 +252,7 @@ const ClientSessionBrowserTable: FC<ClientSessionBrowserTableProps> = ({
           ],
         ]);
       }),
-    [dateRange, paginatedData, raqiTranslationDependencies, statusLabels, universeId],
+    [paginatedData, raqiTranslationDependencies, statusLabels, universeId],
   );
 
   const getRowKey = useCallback(

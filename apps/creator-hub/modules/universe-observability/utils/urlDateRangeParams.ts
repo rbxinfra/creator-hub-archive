@@ -136,15 +136,3 @@ export const replaceManagedQueryParams = (
     void router.replace({ pathname: router.pathname, query }, undefined, { shallow: true });
   }
 };
-
-/** Applied date range → URL query (shallow replace). */
-export const syncDateRangeToUrl = (
-  router: Pick<NextRouter, 'query' | 'pathname' | 'replace'>,
-  dateRange: DateRangeSelection,
-): void => {
-  replaceManagedQueryParams(
-    router,
-    DATE_RANGE_QUERY_KEYS,
-    dateRangeToQueryParams(DateRangeSelectionSchema.parse(dateRange)),
-  );
-};

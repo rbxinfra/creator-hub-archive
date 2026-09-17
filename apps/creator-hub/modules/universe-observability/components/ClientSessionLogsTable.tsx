@@ -16,11 +16,10 @@ import { translationKey } from '@modules/analytics-translations/wrapperFunctions
 import useCommonAdaptiveDataTableLabels from '@modules/charts-generic/constants/useCommonAdaptiveDataTableLabels';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import useClientLogs from '../hooks/useClientLogs';
-import useUrlDateRange from '../hooks/useUrlDateRange';
+import useClientSessionMetadata from '../hooks/useClientSessionMetadata';
 import type { ClientSessionLog } from '../types/ClientSession';
 import { LogSeverity } from '../types/LogSeverity';
 import { getLogFilter } from '../utils/logFilters';
-import DateRangeControl from './DateRangeControl';
 import LogSearchInput from './LogSearchInput';
 import SeveritySelector from './SeveritySelector';
 
@@ -78,13 +77,11 @@ const getRowId = (row: ClientLogRow): string => row.time.value;
 const ClientSessionLogsTable: FC<ClientSessionLogsTableProps> = ({ universeId, sessionId }) => {
   const { locale } = useLocalization();
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
-  const { dateRange, updateDateRange, isUrlReady } = useUrlDateRange();
   const [severity, setSeverity] = useState<LogSeverity>();
   const [logSearchKey, setLogSearchKey] = useState('');
-  const filter = useMemo(
-    () => getLogFilter(dateRange, severity, logSearchKey),
-    [dateRange, logSearchKey, severity],
-  );
+  const filter = useMemo(() => getLogFilter(severity, logSearchKey), [logSearchKey, severity]);
+  // Shares the cached query `useClientLogs` already depends on, so this adds no extra request.
+  const { data: sessionMetadata } = useClientSessionMetadata({ universeId, sessionId });
   const {
     data,
     fetchNextPage,
@@ -98,7 +95,6 @@ const ClientSessionLogsTable: FC<ClientSessionLogsTableProps> = ({ universeId, s
     sessionId,
     pageSize: PAGE_SIZE,
     filter,
-    enabled: isUrlReady,
   });
 
   const timeFormatter = useMemo(
@@ -277,11 +273,19 @@ const ClientSessionLogsTable: FC<ClientSessionLogsTableProps> = ({ universeId, s
     'Error shown when client session logs fail to load.',
     translationKey('Message.ClientSessionLogsLoadError', TranslationNamespace.ServerManagement),
   );
-  const emptyStateLabel = tPendingTranslation(
+  const noLogsLabel = tPendingTranslation(
     'No client logs found.',
     'Empty state shown when a client session has no logs.',
     translationKey('Message.NoClientSessionLogs', TranslationNamespace.ServerManagement),
   );
+  // Log delivery lags the session metadata, so a session the service says has logs can still come
+  // back empty. Tell the creator the logs are on their way instead of claiming the session produced none.
+  const logsNotReadyLabel = tPendingTranslation(
+    "This session's logs aren't available yet. Logs can take a while to show up, so check back later.",
+    'Empty state shown when a client session has logs recorded but they are still being processed.',
+    translationKey('Message.ClientSessionLogsNotReady', TranslationNamespace.ServerManagement),
+  );
+  const emptyStateLabel = sessionMetadata?.hasSessionLog === true ? logsNotReadyLabel : noLogsLabel;
   const tableLabels = useCommonAdaptiveDataTableLabels({
     error: errorLabel,
     emptyState: emptyStateLabel,
@@ -317,7 +321,6 @@ const ClientSessionLogsTable: FC<ClientSessionLogsTableProps> = ({ universeId, s
   return (
     <div className='flex flex-col gap-medium'>
       <div className='flex flex-col gap-medium width-full large:flex-row'>
-        <DateRangeControl value={dateRange} onChange={updateDateRange} />
         <SeveritySelector
           allowedSeverities={CLIENT_LOG_SEVERITIES}
           value={severity}
@@ -330,7 +333,7 @@ const ClientSessionLogsTable: FC<ClientSessionLogsTableProps> = ({ universeId, s
         getRowId={getRowId}
         height={TABLE_HEIGHT}
         isError={isError}
-        isLoading={isPending || !isUrlReady || !sessionId || universeId == null || universeId <= 0}
+        isLoading={isPending || !sessionId || universeId == null || universeId <= 0}
         labels={tableLabels}
         navigation={navigation}
         rows={rows}

@@ -1,4 +1,4 @@
-import type { FC } from 'react';
+import type { FC, ReactNode } from 'react';
 import { useCallback, useMemo } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Controller, FormProvider, useForm } from 'react-hook-form';
@@ -10,6 +10,7 @@ import {
   Toggle,
 } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
+import { useLocalStorage } from '@rbx/react-utilities';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import withNamespaceSwitchedTranslation from '@modules/analytics-translations/withNamespaceSwitchedTranslation';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
@@ -34,6 +35,49 @@ export type ClientSessionBrowserFilterDrawerProps = {
   readonly filters: SessionFilters;
   readonly universeId: number;
   readonly onApply: (formValues: SessionFilters) => void;
+};
+
+const FILTER_SECTION_OPEN_STATE_STORAGE_KEY =
+  'creator-hub:client-session-browser-filter-section-open-state';
+const FILTER_SECTION_ID = {
+  metric: 'metric',
+  device: 'device',
+  sessionActivity: 'sessionActivity',
+} as const;
+
+type FilterSectionId = (typeof FILTER_SECTION_ID)[keyof typeof FILTER_SECTION_ID];
+type FilterSectionOpenState = Partial<Record<FilterSectionId, boolean>>;
+
+type PersistedFilterSectionProps = {
+  readonly children: ReactNode;
+  readonly isOpen: boolean;
+  readonly label: ReactNode;
+  readonly onOpenChange: (sectionId: FilterSectionId, isOpen: boolean) => void;
+  readonly sectionId: FilterSectionId;
+};
+
+const PersistedFilterSection: FC<PersistedFilterSectionProps> = ({
+  children,
+  isOpen,
+  label,
+  onOpenChange,
+  sectionId,
+}) => {
+  const handleOpenChange = useCallback(
+    (nextIsOpen: boolean) => {
+      onOpenChange(sectionId, nextIsOpen);
+    },
+    [onOpenChange, sectionId],
+  );
+
+  return (
+    <AccordionItem isOpen={isOpen} onOpenChange={handleOpenChange}>
+      <AccordionItemTrigger>{label}</AccordionItemTrigger>
+      <AccordionItemContent className='flex flex-col gap-large width-full'>
+        {children}
+      </AccordionItemContent>
+    </AccordionItem>
+  );
 };
 
 const ClientSessionBrowserFilterDrawer: FC<ClientSessionBrowserFilterDrawerProps> = ({
@@ -113,6 +157,18 @@ const ClientSessionBrowserFilterDrawer: FC<ClientSessionBrowserFilterDrawerProps
     resolver: zodResolver(SessionFilterFormSchema),
   });
   const { reset, handleSubmit, control } = form;
+  const [filterSectionOpenState, setFilterSectionOpenState] =
+    useLocalStorage<FilterSectionOpenState>(FILTER_SECTION_OPEN_STATE_STORAGE_KEY, {});
+
+  const handleFilterSectionOpenChange = useCallback(
+    (sectionId: FilterSectionId, isOpen: boolean) => {
+      setFilterSectionOpenState((previousState) => ({
+        ...previousState,
+        [sectionId]: isOpen,
+      }));
+    },
+    [setFilterSectionOpenState],
+  );
 
   const handleOpenChange = useCallback(
     (open: boolean) => {
@@ -157,90 +213,93 @@ const ClientSessionBrowserFilterDrawer: FC<ClientSessionBrowserFilterDrawerProps
           shouldPreventOutsideDismiss={isComboboxTypeaheadListboxTarget}
           onOpenChange={handleOpenChange}>
           <Accordion size='Medium' hasDivider>
-            <AccordionItem defaultOpen>
-              <AccordionItemTrigger>{metricLabel}</AccordionItemTrigger>
-              <AccordionItemContent className='flex flex-col gap-large width-full'>
-                <ClientSessionBrowserPlaceFilterFields universeId={universeId} />
-                <ClientSessionBrowserDynamicRaqiFilterField
-                  name='funnelTags'
-                  universeId={universeId}
-                  label={funnelEventsLabel}
-                  searchPlaceholder={funnelEventsSearchPlaceholder}
-                  noValuesAvailableLabel={noValuesAvailableLabel}
-                  loadErrorLabel={funnelEventsLoadErrorLabel}
-                />
-                <ClientSessionBrowserDynamicRaqiFilterField
-                  name='customTags'
-                  universeId={universeId}
-                  label={customEventsLabel}
-                  searchPlaceholder={customEventsSearchPlaceholder}
-                  noValuesAvailableLabel={noValuesAvailableLabel}
-                  loadErrorLabel={customEventsLoadErrorLabel}
-                />
-                <Controller
-                  name='hasPlayerSupportRequest'
-                  control={control}
-                  render={({ field }) => (
-                    <Toggle
-                      size='Medium'
-                      placement='Start'
-                      label={hasPlayerSupportRequestLabel}
-                      isChecked={field.value === true}
-                      onCheckedChange={field.onChange}
-                    />
-                  )}
-                />
-                <Controller
-                  name='hasSessionLog'
-                  control={control}
-                  render={({ field }) => (
-                    <Toggle
-                      size='Medium'
-                      placement='Start'
-                      label={hasSessionLogLabel}
-                      isChecked={field.value === true}
-                      onCheckedChange={field.onChange}
-                    />
-                  )}
-                />
-              </AccordionItemContent>
-            </AccordionItem>
-            <AccordionItem>
-              <AccordionItemTrigger>{deviceLabel}</AccordionItemTrigger>
-              <AccordionItemContent className='flex flex-col gap-large width-full'>
-                <ClientSessionBrowserRaqiEnumFilterField name='platforms' />
-                <ClientSessionBrowserRaqiEnumFilterField name='operatingSystems' />
-                <ClientSessionBrowserNumericRangeField
-                  name='clientDeviceRamMegabytes'
-                  label={deviceRamLabel}
-                  unitSuffix={megabytesSuffix}
-                  {...rangeFieldPlaceholders}
-                />
-              </AccordionItemContent>
-            </AccordionItem>
-            <AccordionItem>
-              <AccordionItemTrigger>{sessionActivityLabel}</AccordionItemTrigger>
-              <AccordionItemContent className='flex flex-col gap-large width-full'>
-                <ClientSessionBrowserNumericRangeField
-                  name='durationMinutes'
-                  label={durationLabel}
-                  unitSuffix={minutesSuffix}
-                  {...rangeFieldPlaceholders}
-                />
-                <ClientSessionBrowserNumericRangeField
-                  name='minFps'
-                  label={minFpsLabel}
-                  {...rangeFieldPlaceholders}
-                />
-                <ClientSessionBrowserNumericRangeField
-                  name='clientUsedMemoryMegabytes'
-                  label={usedMemoryLabel}
-                  unitSuffix={megabytesSuffix}
-                  {...rangeFieldPlaceholders}
-                />
-                <ClientSessionBrowserExitReasonFilterFields label={exitReasonLabel} />
-              </AccordionItemContent>
-            </AccordionItem>
+            <PersistedFilterSection
+              sectionId={FILTER_SECTION_ID.metric}
+              label={metricLabel}
+              isOpen={filterSectionOpenState[FILTER_SECTION_ID.metric] ?? true}
+              onOpenChange={handleFilterSectionOpenChange}>
+              <ClientSessionBrowserPlaceFilterFields universeId={universeId} />
+              <ClientSessionBrowserDynamicRaqiFilterField
+                name='funnelTags'
+                universeId={universeId}
+                label={funnelEventsLabel}
+                searchPlaceholder={funnelEventsSearchPlaceholder}
+                noValuesAvailableLabel={noValuesAvailableLabel}
+                loadErrorLabel={funnelEventsLoadErrorLabel}
+              />
+              <ClientSessionBrowserDynamicRaqiFilterField
+                name='customTags'
+                universeId={universeId}
+                label={customEventsLabel}
+                searchPlaceholder={customEventsSearchPlaceholder}
+                noValuesAvailableLabel={noValuesAvailableLabel}
+                loadErrorLabel={customEventsLoadErrorLabel}
+              />
+              <Controller
+                name='hasPlayerSupportRequest'
+                control={control}
+                render={({ field }) => (
+                  <Toggle
+                    size='Medium'
+                    placement='Start'
+                    label={hasPlayerSupportRequestLabel}
+                    isChecked={field.value === true}
+                    onCheckedChange={field.onChange}
+                  />
+                )}
+              />
+              <Controller
+                name='hasSessionLog'
+                control={control}
+                render={({ field }) => (
+                  <Toggle
+                    size='Medium'
+                    placement='Start'
+                    label={hasSessionLogLabel}
+                    isChecked={field.value === true}
+                    onCheckedChange={field.onChange}
+                  />
+                )}
+              />
+            </PersistedFilterSection>
+            <PersistedFilterSection
+              sectionId={FILTER_SECTION_ID.device}
+              label={deviceLabel}
+              isOpen={filterSectionOpenState[FILTER_SECTION_ID.device] ?? true}
+              onOpenChange={handleFilterSectionOpenChange}>
+              <ClientSessionBrowserRaqiEnumFilterField name='platforms' />
+              <ClientSessionBrowserRaqiEnumFilterField name='operatingSystems' />
+              <ClientSessionBrowserNumericRangeField
+                name='clientDeviceRamMegabytes'
+                label={deviceRamLabel}
+                unitSuffix={megabytesSuffix}
+                {...rangeFieldPlaceholders}
+              />
+            </PersistedFilterSection>
+            <PersistedFilterSection
+              sectionId={FILTER_SECTION_ID.sessionActivity}
+              label={sessionActivityLabel}
+              isOpen={filterSectionOpenState[FILTER_SECTION_ID.sessionActivity] ?? true}
+              onOpenChange={handleFilterSectionOpenChange}>
+              <ClientSessionBrowserNumericRangeField
+                name='durationMinutes'
+                label={durationLabel}
+                unitSuffix={minutesSuffix}
+                {...rangeFieldPlaceholders}
+              />
+              <ClientSessionBrowserNumericRangeField
+                name='minFps'
+                label={minFpsLabel}
+                {...rangeFieldPlaceholders}
+              />
+              <ClientSessionBrowserNumericRangeField
+                name='clientUsedMemoryMegabytes'
+                label={usedMemoryLabel}
+                unitSuffix={megabytesSuffix}
+                {...rangeFieldPlaceholders}
+              />
+              <ClientSessionBrowserExitReasonFilterFields label={exitReasonLabel} />
+            </PersistedFilterSection>
           </Accordion>
         </TriggerSheet>
       </FormProvider>

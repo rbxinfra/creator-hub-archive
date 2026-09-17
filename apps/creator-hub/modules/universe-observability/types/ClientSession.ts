@@ -28,6 +28,8 @@ export const ClientSessionSchema = z.object({
   platform: z.enum(Platform),
   // The API marks this array nullable; treat missing/null as none rather than failing the session.
   playerSupportRequestIds: z.preprocess((val) => val ?? [], z.array(z.string())),
+  // The API omits the flag for sessions it recorded no logs for.
+  hasSessionLog: z.preprocess((val) => val ?? false, z.boolean()),
 });
 export type ClientSession = z.infer<typeof ClientSessionSchema>;
 

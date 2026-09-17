@@ -152,6 +152,9 @@ export const clearSessionBrowserFilterChip = (
   if (chipKey === 'placeIds') {
     remaining = omitDrawerField(remaining, 'placeIds');
     remaining = omitDrawerField(remaining, 'placeVersions');
+  } else if (chipKey === 'hasSessionLog') {
+    // Session logs are filtered on by default, so dropping the field would reapply the filter.
+    remaining = { ...remaining, hasSessionLog: false };
   } else {
     remaining = omitDrawerField(remaining, chipKey);
   }

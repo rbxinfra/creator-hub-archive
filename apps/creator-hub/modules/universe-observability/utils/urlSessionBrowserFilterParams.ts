@@ -4,6 +4,7 @@ import { getQueryForDimension } from '@modules/experience-analytics-shared/layou
 import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import { ClientSessionExitReason } from '../types/ClientSessionExitReason';
 import {
+  DEFAULT_HAS_SESSION_LOG,
   DateRangeSelectionSchema,
   SessionFilterFormSchema,
   SessionFilterNumericRangeSchema,
@@ -42,6 +43,7 @@ const USED_MEMORY_MIN_QUERY_KEY = 'filter_UsedMemoryMin';
 const USED_MEMORY_MAX_QUERY_KEY = 'filter_UsedMemoryMax';
 const EXIT_REASON_QUERY_KEY = 'filter_ExitReason';
 const TRUE_QUERY_VALUE = 'true';
+const FALSE_QUERY_VALUE = 'false';
 
 type UrlListField<TValue> = {
   readonly kind: 'list';
@@ -58,6 +60,8 @@ type UrlBooleanField = {
     'hasPlayerSupportRequest' | 'hasSessionLog'
   >;
   readonly queryKey: string;
+  /** Value used when the param is absent; only non-default values are written back. */
+  readonly defaultValue: boolean | undefined;
 };
 
 type UrlRangeField = {
@@ -171,11 +175,13 @@ const SESSION_BROWSER_URL_FILTER_FIELDS: readonly UrlFilterField[] = [
     kind: 'boolean',
     formKey: 'hasPlayerSupportRequest',
     queryKey: HAS_PLAYER_SUPPORT_REQUEST_QUERY_KEY,
+    defaultValue: undefined,
   },
   {
     kind: 'boolean',
     formKey: 'hasSessionLog',
     queryKey: HAS_SESSION_LOG_QUERY_KEY,
+    defaultValue: DEFAULT_HAS_SESSION_LOG,
   },
   {
     kind: 'range',
@@ -234,7 +240,10 @@ const parseBooleanField = (
   query: QueryRecord,
 ): Partial<SessionFilterFormValues> => {
   const value = getQueryString(query, field.queryKey);
-  return value === TRUE_QUERY_VALUE ? { [field.formKey]: true } : {};
+  if (value === TRUE_QUERY_VALUE || value === FALSE_QUERY_VALUE) {
+    return { [field.formKey]: value === TRUE_QUERY_VALUE };
+  }
+  return field.defaultValue === undefined ? {} : { [field.formKey]: field.defaultValue };
 };
 
 const parseRangeField = (
@@ -267,8 +276,7 @@ const parseDrawerFilters = (query: QueryRecord): SessionFilters => {
     Object.assign(parsed, parseField(field, query, hasPlaceIds));
   });
 
-  const parseResult = SessionFilterFormSchema.safeParse(parsed);
-  return parseResult.success ? parseResult.data : {};
+  return SessionFilterFormSchema.parse(parsed);
 };
 
 const writeListField = (
@@ -292,9 +300,11 @@ const writeBooleanField = (
   filters: SessionFilters,
   queryParams: Record<string, QueryValue>,
 ): void => {
-  if (filters[field.formKey] === true) {
-    queryParams[field.queryKey] = TRUE_QUERY_VALUE;
+  const value = filters[field.formKey] ?? field.defaultValue;
+  if (value === field.defaultValue) {
+    return;
   }
+  queryParams[field.queryKey] = value === true ? TRUE_QUERY_VALUE : FALSE_QUERY_VALUE;
 };
 
 const writeRangeField = (

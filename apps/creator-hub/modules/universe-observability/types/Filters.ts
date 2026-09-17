@@ -111,8 +111,8 @@ const LogDateRangeSchema = z
     min: z.date().optional(),
     max: z.date().optional(),
   })
-  .refine(({ min, max }) => min == null || max == null || max.getTime() > min.getTime(), {
-    message: 'Log filter date range max must be after min',
+  .refine(({ min, max }) => min == null || max == null || max.getTime() >= min.getTime(), {
+    message: 'Log filter date range max must not be before min',
     path: ['max'],
   });
 
@@ -157,10 +157,9 @@ export const SessionFilterFormSchema = z
       .transform((hasPlayerSupportRequest) =>
         hasPlayerSupportRequest === true ? true : undefined,
       ),
-    hasSessionLog: z
-      .boolean()
-      .optional()
-      .transform((hasSessionLog) => (hasSessionLog === true ? true : undefined)),
+    // Unlike the other flags this one is on by default, so `false` has to survive normalization to
+    // record that the creator opted out.
+    hasSessionLog: z.boolean().optional(),
     clientDeviceRamMegabytes: NormalizedSessionFilterNumericRangeSchema,
     durationMinutes: NormalizedSessionFilterNumericRangeSchema,
     minFps: NormalizedSessionFilterNumericRangeSchema,
@@ -175,13 +174,19 @@ export type SessionFilters = z.output<typeof SessionFilterFormSchema>;
 /** RHF must receive concrete empty values because `undefined` restores prior defaults. */
 export const EMPTY_SESSION_FILTER_NUMERIC_RANGE: SessionFilterNumericRange = {};
 
+/**
+ * Sessions without a session log cannot be debugged, so the browser filters them out until the
+ * creator opts out. The URL only carries this filter when it differs from the default.
+ */
+export const DEFAULT_HAS_SESSION_LOG = true;
+
 export const DEFAULT_SESSION_FILTER_FORM_VALUES: SessionFilterFormValues = {
   placeIds: [],
   placeVersions: [],
   funnelTags: [],
   customTags: [],
   hasPlayerSupportRequest: false,
-  hasSessionLog: false,
+  hasSessionLog: DEFAULT_HAS_SESSION_LOG,
   platforms: [],
   operatingSystems: [],
   clientDeviceRamMegabytes: EMPTY_SESSION_FILTER_NUMERIC_RANGE,
@@ -202,10 +207,12 @@ export const SessionFilterOptionsSchema = SessionFilterFormSchema.and(
     playSessionIds: optionalArray(ClientSessionSchema.shape.id),
   }),
 )
-  .transform(({ placeIds, placeVersions, durationMinutes, ...queryOptions }) => {
+  .transform(({ placeIds, placeVersions, durationMinutes, hasSessionLog, ...queryOptions }) => {
     const parsedPlaceIds = toPlaceIds(placeIds);
     return omitUndefined({
       ...queryOptions,
+      // `false` would restrict results to sessions *without* a log; opting out means both.
+      hasSessionLog: hasSessionLog === true ? true : undefined,
       placeIds: parsedPlaceIds,
       // Versions are only meaningful alongside the place they belong to.
       placeVersions: parsedPlaceIds === undefined ? undefined : placeVersions,

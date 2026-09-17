@@ -3,7 +3,7 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { gameObservabilityApi } from '../clients/gameObservabilityApi';
 import { ClientSessionLogSchema } from '../types/ClientSession';
 import type { LogFilter } from '../types/Filters';
-import { clientLogFilterToQuery } from '../utils/logFilters';
+import { clientLogFilterToQuery, getSessionLogDateRange } from '../utils/logFilters';
 import useClientSessionMetadata from './useClientSessionMetadata';
 
 const DEFAULT_PAGE_SIZE = 50;
@@ -58,7 +58,6 @@ const useClientLogs = ({
   filter,
   enabled = true,
 }: UseClientLogsParams) => {
-  const filterString = useMemo(() => clientLogFilterToQuery(filter), [filter]);
   const {
     data: sessionMetadata,
     error: sessionMetadataError,
@@ -70,6 +69,18 @@ const useClientLogs = ({
   const jobId = sessionMetadata?.jobId;
   const placeId =
     sessionMetadata?.placeId === undefined ? undefined : Number(sessionMetadata.placeId);
+  const startedTimeMs = sessionMetadata?.startedTime.getTime();
+  const durationMilliseconds = sessionMetadata?.durationMilliseconds;
+  const scopedFilter = useMemo<LogFilter | undefined>(() => {
+    if (startedTimeMs === undefined || durationMilliseconds === undefined) {
+      return filter;
+    }
+    return {
+      ...filter,
+      dateRange: getSessionLogDateRange(new Date(startedTimeMs), durationMilliseconds),
+    };
+  }, [durationMilliseconds, filter, startedTimeMs]);
+  const filterString = useMemo(() => clientLogFilterToQuery(scopedFilter), [scopedFilter]);
   const hasSessionIdentity =
     universeId != null && universeId > 0 && sessionId != null && sessionId.length > 0;
 
@@ -81,7 +92,7 @@ const useClientLogs = ({
       placeId,
       pageSize,
       orderBy,
-      filter,
+      filter: scopedFilter,
     }),
     queryFn: async ({ pageParam: pageToken, signal }) => {
       if (isMetadataError) {
