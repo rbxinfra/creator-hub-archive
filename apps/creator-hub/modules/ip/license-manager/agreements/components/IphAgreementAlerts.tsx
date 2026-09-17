@@ -12,9 +12,12 @@ import { Locale, useLocalization, useTranslation } from '@rbx/intl';
 import { useLocalStorage } from '@rbx/react-utilities';
 import { Alert, AlertTitle, Button, makeStyles, OpenInNewIcon, Typography } from '@rbx/ui';
 import { isImageAttachmentEnabledInLicenseApplication } from '@generated/flags/contentLicensing';
+import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
+import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import type { CreatorType } from '@modules/miscellaneous/common';
 import { Link } from '@modules/miscellaneous/components';
 import { useDebouncedFunction } from '@modules/miscellaneous/hooks/useDebouncedFunction';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { isNonEmptyString } from '@modules/miscellaneous/utils';
 import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import ReportIpMessageMenu from '../../../components/ReportIpMessageMenu';
@@ -362,7 +365,9 @@ const IphAgreementAlerts: React.FC<IphAgreementAlertsProps> = ({
   handleApproveConditionalChangeRequest,
   handleRejectConditionalChangeRequest,
 }) => {
-  const { translate } = useTranslation();
+  const translation = useTranslation();
+  const { translate } = translation;
+  const { tPendingTranslation } = useTranslationWrapper(translation);
   const { locale } = useLocalization();
   const { classes } = useStyles();
   const { logEvent } = useLicenseManagerLogger();
@@ -536,7 +541,7 @@ const IphAgreementAlerts: React.FC<IphAgreementAlertsProps> = ({
       })
     : undefined;
   const creatorDisplayName = getCreatorDisplayName(creatorType, creatorName);
-  let bodyText = translate(content.bodyText, {
+  const bodyTranslationArgs = {
     creatorName: creatorDisplayName,
     disputeReason: translate(getLatestDisputeReasonLabelKey(agreement)),
     cancelReason: translate(getCancelReasonLabelKey(agreement.activityLog ?? [])),
@@ -545,7 +550,26 @@ const IphAgreementAlerts: React.FC<IphAgreementAlertsProps> = ({
     // The following fields are specific to IpRemovalAttestation{...} alerts
     expiryDate: formatDate(bodyDate, alertLocale),
     endDate: formatDate(headerDate, alertLocale),
-  });
+  };
+  let bodyText =
+    content.bodyText === 'Message.DisputeAlertDescription'
+      ? tPendingTranslation(
+          '{creatorName} disputed your license offer because "{disputeReason}". If you agree with their reasoning, you can accept the dispute or else you can reject the dispute.',
+          'Description alert text shown to rights holders when a Creator disputes their license offer for a stated reason',
+          translationKey('Message.DisputeAlertDescription', TranslationNamespace.AgreementsManager),
+          bodyTranslationArgs,
+        )
+      : content.bodyText === 'Description.IphCancelledAlertWithReason'
+        ? tPendingTranslation(
+            '{creatorName} cancelled their license request because "{cancelReason}".',
+            'Description alert text shown to rights holders when a Creator cancels their license request for a stated reason',
+            translationKey(
+              'Description.IphCancelledAlertWithReason',
+              TranslationNamespace.AgreementsManager,
+            ),
+            bodyTranslationArgs,
+          )
+        : translate(content.bodyText, bodyTranslationArgs);
   if (content.bodyTextHasExternalInput) {
     bodyText = creatorNote;
   }

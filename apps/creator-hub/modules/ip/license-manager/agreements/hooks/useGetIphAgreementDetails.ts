@@ -4,7 +4,7 @@ import developClient from '@modules/clients/develop';
 import rightsClient from '@modules/clients/rights';
 import { useCurrentAccountContext } from '../../../components/AccountProvider';
 import { GET_IPH_AGREEMENT_WITH_DETAILS_QUERY_KEY } from '../../queryKeys';
-import { getTargetAccountCreator } from '../../utils/agreementCreator';
+import { getAgreementTargetCreator, getTargetAccountCreator } from '../../utils/agreementCreator';
 import { licenseUsesUniverseAgreementTarget } from '../../utils/licenseUsesUniverseAgreementTarget';
 
 interface GetIphAgreementDetailsParams {
@@ -50,15 +50,19 @@ export const useGetIphAgreementDetails = ({ agreementId }: GetIphAgreementDetail
         ipFamilyId: listing.ipFamilyId,
       });
 
+      const agreementTarget = response.agreementTargets[0];
       // Number() maps a missing contentId to NaN and a null one to 0, so require a positive id.
-      const universeId = Number(response.agreementTargets[0]?.contentId);
+      const universeId = Number(agreementTarget?.contentId);
       const universeResponse =
         licenseUsesUniverseAgreementTarget(response.license.licenseType) && universeId > 0
           ? await developClient.getUniverseDetails(universeId)
           : undefined;
       const creator = universeResponse
         ? undefined
-        : await getTargetAccountCreator(response.targetAccountId);
+        : ((await getAgreementTargetCreator(
+            agreementTarget?.contentId,
+            agreementTarget?.contentType,
+          )) ?? (await getTargetAccountCreator(response.targetAccountId)));
 
       return {
         agreement: response,

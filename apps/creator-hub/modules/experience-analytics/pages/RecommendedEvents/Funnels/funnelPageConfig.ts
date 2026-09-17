@@ -122,7 +122,7 @@ const getFunnelPageConfig = (): CreatorAnalyticsBreakdownTabPageConfig<
   tabBreakdownDateRange: {
     type: DateRangeSelectionType.Preset,
     rangeType: RAQIV2DateRangeType.Last90Days,
-    granularity: RAQIV2MetricGranularity.OneDay,
+    granularity: RAQIV2MetricGranularity.None,
   },
   filteredTabDefinition: {
     getTabContextSpecOverride: (value: RAQIV2FunnelName) => ({

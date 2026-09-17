@@ -1,3 +1,4 @@
+import { ContentType } from '@rbx/client-content-licensing-api/v1';
 import { AccountOwnerTypeEnum } from '@rbx/client-rights/v1';
 import groupsClient from '@modules/clients/groups';
 import rightsClient from '@modules/clients/rights';
@@ -33,6 +34,20 @@ export const getAccountOwnerCreator = async (
   }
 
   return undefined;
+};
+
+/** Resolves a creator directly from a User or Group agreement target. */
+export const getAgreementTargetCreator = (
+  contentId?: string | null,
+  contentType?: ContentType | null,
+): Promise<AgreementCreator | undefined> => {
+  const ownerType =
+    contentType === ContentType.Group
+      ? AccountOwnerTypeEnum.RobloxGroup
+      : contentType === ContentType.User
+        ? AccountOwnerTypeEnum.RobloxUser
+        : undefined;
+  return getAccountOwnerCreator(contentId ?? undefined, ownerType);
 };
 
 /**
