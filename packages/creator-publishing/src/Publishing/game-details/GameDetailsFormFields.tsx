@@ -291,7 +291,9 @@ const GameDetailsFormFields: FunctionComponent<TGameDetailsFormFieldsProps> = ({
   return (
     <div
       className={`flex flex-col ${
-        variant === 'Dialog' ? 'gap-xlarge padding-top-xlarge' : 'gap-large padding-top-large'
+        variant === 'Dialog'
+          ? 'gap-xlarge padding-top-xlarge'
+          : 'gap-large padding-top-large [.studio-webview_&]:gap-medium'
       }`}>
       {nameField}
       <div className='flex gap-medium'>

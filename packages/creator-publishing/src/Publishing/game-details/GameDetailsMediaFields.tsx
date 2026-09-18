@@ -63,7 +63,7 @@ const GameDetailsMediaFields: FunctionComponent<TGameDetailsMediaFieldsProps> = 
           onUpload={onEditIcon}
           onRevertToDefault={onRevertIcon}
           isMenuDisabled={isIconMediaPending}
-          className='width-[150px] shrink-0'
+          className='width-[150px] shrink-0 [.studio-webview_&]:width-[110px]'
         />
         <EditableMedia
           imageUrl={thumbnailUrl}
@@ -82,7 +82,7 @@ const GameDetailsMediaFields: FunctionComponent<TGameDetailsMediaFieldsProps> = 
           onUpload={onEditThumbnails}
           onRevertToDefault={onRevertThumbnails}
           isMenuDisabled={isThumbnailMediaPending}
-          className='width-[267px] shrink-0'
+          className='width-[267px] shrink-0 [.studio-webview_&]:width-[196px]'
         />
       </div>
       {mediaError !== undefined && (

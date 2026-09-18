@@ -37,26 +37,28 @@ const FacialAgeEstimation: FunctionComponent<TFacialAgeEstimationProps> = ({
   isPolling = false,
 }) => (
   <div className='flex height-[560px] max-width-[640px] flex-col'>
-    <div className='flex grow flex-col gap-medium padding-x-xxlarge padding-top-small'>
-      <div className='flex flex-col gap-xxsmall'>
-        <h1 className='text-title-large content-emphasis margin-none'>
-          <Translate
-            namespace={PublishingNamespace}
-            translationKey='Heading.VerifyHumanAndPublish'
-          />
-        </h1>
-        <p className='text-body-medium content-muted margin-none'>
-          <Translate
-            namespace={PublishingNamespace}
-            translationKey='Description.FacialAgeEstimation'
-          />
-        </p>
-      </div>
-      <div className='flex grow items-center justify-center'>
-        <FacialAgeEstimationIllustration />
+    <div className='min-height-0 grow scroll-y'>
+      <div className='flex min-height-full flex-col gap-medium padding-x-xxlarge padding-top-small [.studio-webview_&]:padding-top-none'>
+        <div className='flex flex-col gap-xxsmall'>
+          <h1 className='text-title-large content-emphasis margin-none'>
+            <Translate
+              namespace={PublishingNamespace}
+              translationKey='Heading.VerifyHumanAndPublish'
+            />
+          </h1>
+          <p className='text-body-medium content-muted margin-none'>
+            <Translate
+              namespace={PublishingNamespace}
+              translationKey='Description.FacialAgeEstimation'
+            />
+          </p>
+        </div>
+        <div className='flex grow items-center justify-center'>
+          <FacialAgeEstimationIllustration />
+        </div>
       </div>
     </div>
-    <footer className='flex items-center justify-end gap-small padding-x-xxlarge padding-top-medium padding-bottom-xxlarge'>
+    <footer className='flex shrink-0 items-center justify-end gap-small padding-x-xxlarge padding-top-medium padding-bottom-xxlarge [.studio-webview_&]:padding-bottom-none'>
       <Button type='button' size='Small' variant='Standard' onClick={onBack}>
         <Translate namespace={ControlsNamespace} translationKey='Action.Back' />
       </Button>

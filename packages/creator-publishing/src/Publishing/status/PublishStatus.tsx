@@ -79,37 +79,39 @@ const PublishStatus: FunctionComponent<TPublishStatusProps> = ({
 
   return (
     <main className='flex height-[560px] max-width-[640px] flex-col'>
-      <div className='flex grow flex-col gap-xxlarge padding-x-large'>
-        <PublishStatusSummary
-          experience={experience}
-          iconUrl={iconUrl}
-          experienceUrl={experienceUrl}
-          heading={translateWithNamespace(PublishingNamespace, headingKeys[variant], {
-            experienceName: experience.name ?? '',
-          })}
-          subtext={
-            subtextKeys[variant]
-              ? translateWithNamespace(PublishingNamespace, subtextKeys[variant])
-              : undefined
-          }
-          isPrivate={isPrivate}
-          onEditDetails={onEditDetails}
-          onPlaytest={onPlaytest}
-        />
+      <div className='min-height-0 grow scroll-y'>
+        <div className='flex min-height-full flex-col gap-large padding-x-large [.studio-webview_&]:padding-x-xxlarge'>
+          <PublishStatusSummary
+            experience={experience}
+            iconUrl={iconUrl}
+            experienceUrl={experienceUrl}
+            heading={translateWithNamespace(PublishingNamespace, headingKeys[variant], {
+              experienceName: experience.name ?? '',
+            })}
+            subtext={
+              subtextKeys[variant]
+                ? translateWithNamespace(PublishingNamespace, subtextKeys[variant])
+                : undefined
+            }
+            isPrivate={isPrivate}
+            onEditDetails={onEditDetails}
+            onPlaytest={onPlaytest}
+          />
 
-        <PublishStatusActionList
-          isPrivate={isPrivate}
-          hasPlaytesters={hasPlaytesters}
-          isAllAges={isAllAges}
-          onInvitePlaytesters={onInvitePlaytesters}
-          onManagePlaytesters={onManagePlaytesters}
-          onPublishPublicly={onPublishPublicly}
-          onPromoteWithAds={onPromoteWithAds}
-          onReachPlayersUnder16={onReachPlayersUnder16}
-        />
+          <PublishStatusActionList
+            isPrivate={isPrivate}
+            hasPlaytesters={hasPlaytesters}
+            isAllAges={isAllAges}
+            onInvitePlaytesters={onInvitePlaytesters}
+            onManagePlaytesters={onManagePlaytesters}
+            onPublishPublicly={onPublishPublicly}
+            onPromoteWithAds={onPromoteWithAds}
+            onReachPlayersUnder16={onReachPlayersUnder16}
+          />
+        </div>
       </div>
 
-      <footer className='flex items-center gap-medium padding-large'>
+      <footer className='flex shrink-0 items-center gap-medium padding-large [.studio-webview_&]:padding-x-xxlarge [.studio-webview_&]:padding-y-none'>
         <div className='flex grow items-center'>
           {!isPrivate && (
             <Link

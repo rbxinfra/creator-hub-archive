@@ -2737,6 +2737,9 @@
 .min-height-\[calc\(var\(--size-2700\)\*2\)\] {
   min-height: calc(var(--size-2700) * 2);
 }
+.min-height-full {
+  min-height: 100%;
+}
 .min-width-0 {
   min-width: var(--size-0);
 }
@@ -7284,6 +7287,49 @@ html.studio-webview.dark-theme,
 
 .\[\&_video\]\:width-full video {
   width: 100%;
+}
+
+.studio-webview .\[\.studio-webview_\&\]\:gap-medium {
+  gap: var(--gap-medium);
+}
+
+.studio-webview .\[\.studio-webview_\&\]\:height-\[110px\] {
+  height: 110px;
+}
+
+.studio-webview .\[\.studio-webview_\&\]\:width-\[110px\] {
+  width: 110px;
+}
+
+.studio-webview .\[\.studio-webview_\&\]\:width-\[196px\] {
+  width: 196px;
+}
+
+.studio-webview .\[\.studio-webview_\&\]\:padding-none {
+  padding: var(--padding-none);
+}
+
+.studio-webview .\[\.studio-webview_\&\]\:padding-x-none {
+  padding-left: var(--padding-none);
+  padding-right: var(--padding-none);
+}
+
+.studio-webview .\[\.studio-webview_\&\]\:padding-x-xxlarge {
+  padding-left: var(--padding-xxlarge);
+  padding-right: var(--padding-xxlarge);
+}
+
+.studio-webview .\[\.studio-webview_\&\]\:padding-y-none {
+  padding-top: var(--padding-none);
+  padding-bottom: var(--padding-none);
+}
+
+.studio-webview .\[\.studio-webview_\&\]\:padding-bottom-none {
+  padding-bottom: var(--padding-none);
+}
+
+.studio-webview .\[\.studio-webview_\&\]\:padding-top-none {
+  padding-top: var(--padding-none);
 }
 
 @container(min-width:900px) {

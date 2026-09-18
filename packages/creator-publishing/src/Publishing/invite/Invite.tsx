@@ -201,8 +201,8 @@ const Invite: FunctionComponent<TInviteProps> = ({
 
   return (
     <main className='flex height-[560px] max-width-[640px] flex-col'>
-      <div className='flex min-height-0 fill flex-col gap-xxlarge padding-x-xxlarge padding-top-small padding-bottom-xxlarge'>
-        <section className='flex shrink-0 flex-col gap-medium'>
+      <div className='flex min-height-0 fill flex-col gap-xxlarge padding-x-xxlarge padding-top-small padding-bottom-xxlarge [.studio-webview_&]:padding-x-none [.studio-webview_&]:padding-top-none'>
+        <section className='flex shrink-0 flex-col gap-medium [.studio-webview_&]:padding-x-xxlarge'>
           <div className='flex flex-col gap-xxsmall'>
             <div className='flex items-center gap-small'>
               <h1 className='margin-none text-title-large content-emphasis'>
@@ -240,21 +240,27 @@ const Invite: FunctionComponent<TInviteProps> = ({
             }
           />
         </section>
-        <PlaytesterList
-          users={sortedUsers}
-          isLoading={isListLoading}
-          hasError={Boolean(loadError)}
-          searchQuery={searchQuery}
-          selectedUserIds={currentSelection}
-          onToggleUser={toggleSelectedPlaytester}
-        />
+        <div className='min-height-0 fill scroll-y'>
+          <div className='flex min-height-full flex-col [.studio-webview_&]:padding-x-xxlarge'>
+            <PlaytesterList
+              users={sortedUsers}
+              isLoading={isListLoading}
+              hasError={Boolean(loadError)}
+              searchQuery={searchQuery}
+              selectedUserIds={currentSelection}
+              onToggleUser={toggleSelectedPlaytester}
+            />
+          </div>
+        </div>
         {addError || removeError ? (
-          <p role='alert' className='margin-none text-body-small content-system-alert'>
+          <p
+            role='alert'
+            className='margin-none text-body-small content-system-alert [.studio-webview_&]:padding-x-xxlarge'>
             {translateWithNamespace(PublishingNamespace, 'Description.FailedToInvite')}
           </p>
         ) : undefined}
       </div>
-      <footer className='flex shrink-0 items-center gap-small padding-x-xxlarge padding-top-medium padding-bottom-xxlarge'>
+      <footer className='flex shrink-0 items-center gap-small padding-x-xxlarge padding-top-medium padding-bottom-xxlarge [.studio-webview_&]:padding-bottom-none'>
         {loadError ? (
           <Button size='Small' className='margin-left-auto' onClick={handleRefresh}>
             {translateWithNamespace(PublishingNamespace, 'Action.Refresh')}

@@ -149,7 +149,7 @@ const EditableMedia: FunctionComponent<TEditableMediaProps> = ({
 
   return (
     <div className={`flex flex-col gap-small ${className ?? ''}`}>
-      <div className='relative flex height-[150px] width-full items-center justify-center radius-large bg-shift-200 clip'>
+      <div className='relative flex height-[150px] width-full items-center justify-center radius-large bg-shift-200 clip [.studio-webview_&]:height-[110px]'>
         {imageUrl ? (
           <img src={imageUrl} alt='' className='size-full [object-fit:cover]' />
         ) : (

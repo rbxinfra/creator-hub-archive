@@ -33,55 +33,59 @@ const QuestionnaireIntro: FunctionComponent<TQuestionnaireIntroProps> = ({
   const handleSelectNo = useCallback(() => onSelect('no'), [onSelect]);
 
   return (
-    <div className='flex flex-col height-[100vh] [box-sizing:border-box] gap-large padding-large max-width-[640px]'>
-      <span className='text-title-large content-emphasis'>
-        <Translate translationKey='Heading.TargetAgeGroup' namespace={NAMESPACE} />
-      </span>
-
-      <div className='flex flex-col gap-medium'>
-        <div className='flex flex-col gap-xsmall'>
-          <span className='text-title-medium content-emphasis'>
-            <Translate translationKey='Label.RestrictedContent' namespace={NAMESPACE} />
+    <div className='flex flex-col height-[100vh] [box-sizing:border-box] gap-large padding-large max-width-[640px] [.studio-webview_&]:padding-none'>
+      <div className='min-height-0 grow scroll-y'>
+        <div className='flex min-height-full flex-col gap-large [.studio-webview_&]:padding-x-xxlarge'>
+          <span className='text-title-large content-emphasis'>
+            <Translate translationKey='Heading.TargetAgeGroup' namespace={NAMESPACE} />
           </span>
-          <span className='text-body-medium content-muted'>
-            <Translate translationKey='Description.RestrictedContent' namespace={NAMESPACE} />{' '}
-            <Link
-              as='button'
-              type='button'
-              variant='Inline'
-              color='Standard'
-              underline='always'
-              onClick={noop}>
-              <Translate translationKey='Action.LearnMore' namespace={NAMESPACE} />
-            </Link>
-          </span>
-        </div>
 
-        <div className='flex flex-col gap-small'>
-          <OptionSelector
-            layout='Horizontal'
-            size='Small'
-            type='Radio'
-            hideSelectedIndicator
-            label={<Translate translationKey='Questionnaire.Yes' namespace={NAMESPACE} />}
-            isSelected={choice === 'yes'}
-            onSelect={handleSelectYes}
-          />
-          <OptionSelector
-            layout='Horizontal'
-            size='Small'
-            type='Radio'
-            hideSelectedIndicator
-            label={<Translate translationKey='Questionnaire.No' namespace={NAMESPACE} />}
-            isSelected={choice === 'no'}
-            onSelect={handleSelectNo}
-          />
+          <div className='flex flex-col gap-medium'>
+            <div className='flex flex-col gap-xsmall'>
+              <span className='text-title-medium content-emphasis'>
+                <Translate translationKey='Label.RestrictedContent' namespace={NAMESPACE} />
+              </span>
+              <span className='text-body-medium content-muted'>
+                <Translate translationKey='Description.RestrictedContent' namespace={NAMESPACE} />{' '}
+                <Link
+                  as='button'
+                  type='button'
+                  variant='Inline'
+                  color='Standard'
+                  underline='always'
+                  onClick={noop}>
+                  <Translate translationKey='Action.LearnMore' namespace={NAMESPACE} />
+                </Link>
+              </span>
+            </div>
+
+            <div className='flex flex-col gap-small'>
+              <OptionSelector
+                layout='Horizontal'
+                size='Small'
+                type='Radio'
+                hideSelectedIndicator
+                label={<Translate translationKey='Questionnaire.Yes' namespace={NAMESPACE} />}
+                isSelected={choice === 'yes'}
+                onSelect={handleSelectYes}
+              />
+              <OptionSelector
+                layout='Horizontal'
+                size='Small'
+                type='Radio'
+                hideSelectedIndicator
+                label={<Translate translationKey='Questionnaire.No' namespace={NAMESPACE} />}
+                isSelected={choice === 'no'}
+                onSelect={handleSelectNo}
+              />
+            </div>
+          </div>
+
+          <div className='grow' />
         </div>
       </div>
 
-      <div className='grow' />
-
-      <div className='flex gap-large items-center justify-end'>
+      <footer className='flex shrink-0 gap-large items-center justify-end [.studio-webview_&]:padding-x-xxlarge'>
         {showPublish ? (
           <span className='flex gap-xsmall items-center text-body-small content-muted margin-right-auto'>
             <Icon name='icon-regular-shield-check' size='Small' className='content-muted' />
@@ -112,7 +116,7 @@ const QuestionnaireIntro: FunctionComponent<TQuestionnaireIntroProps> = ({
             <Translate translationKey='Button.Continue' namespace={NAMESPACE} />
           </Button>
         )}
-      </div>
+      </footer>
     </div>
   );
 };

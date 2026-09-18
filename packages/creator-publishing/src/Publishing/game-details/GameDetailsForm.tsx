@@ -145,42 +145,44 @@ const GameDetailsForm: FunctionComponent<TGameDetailsFormProps> = ({
           : 'flex height-[560px] max-width-[640px] flex-col'
       }
       onSubmit={handleFormSubmit}>
-      <div
-        className={
-          isDialog
-            ? 'flex min-height-0 grow flex-col scroll-y padding-bottom-large'
-            : 'flex grow flex-col padding-x-large padding-top-small'
-        }>
-        <GameDetailsMediaFields
-          iconUrl={iconUrl}
-          thumbnailUrl={thumbnailUrl}
-          iconCreatorHubUrl={iconCreatorHubUrl}
-          thumbnailCreatorHubUrl={thumbnailCreatorHubUrl}
-          onEditIcon={onEditIcon}
-          onEditThumbnails={onEditThumbnails}
-          onRevertIcon={onRevertIcon}
-          onRevertThumbnails={onRevertThumbnails}
-          mediaError={mediaError}
-          isIconMediaPending={isIconMediaPending}
-          isThumbnailMediaPending={isThumbnailMediaPending}
-        />
+      <div className={isDialog ? 'min-height-0 grow scroll-y' : 'min-height-0 fill scroll-y'}>
+        <div
+          className={
+            isDialog
+              ? 'flex flex-col padding-bottom-large'
+              : 'flex flex-col padding-x-large padding-top-small [.studio-webview_&]:padding-x-xxlarge [.studio-webview_&]:padding-top-none'
+          }>
+          <GameDetailsMediaFields
+            iconUrl={iconUrl}
+            thumbnailUrl={thumbnailUrl}
+            iconCreatorHubUrl={iconCreatorHubUrl}
+            thumbnailCreatorHubUrl={thumbnailCreatorHubUrl}
+            onEditIcon={onEditIcon}
+            onEditThumbnails={onEditThumbnails}
+            onRevertIcon={onRevertIcon}
+            onRevertThumbnails={onRevertThumbnails}
+            mediaError={mediaError}
+            isIconMediaPending={isIconMediaPending}
+            isThumbnailMediaPending={isThumbnailMediaPending}
+          />
 
-        <GameDetailsFormFields
-          variant={variant}
-          control={control}
-          errors={errors}
-          subgenreOptions={subgenreOptions}
-          onGenreChange={handleGenreChange}
-          isGenreLocked={isGenreLocked}
-        />
+          <GameDetailsFormFields
+            variant={variant}
+            control={control}
+            errors={errors}
+            subgenreOptions={subgenreOptions}
+            onGenreChange={handleGenreChange}
+            isGenreLocked={isGenreLocked}
+          />
 
-        {submissionErrorKey !== undefined && (
-          <div className='padding-top-medium'>
-            <Alert severity='Error' variant='Feedback' hasCloseAffordance={false}>
-              <Translate namespace={CreationsNamespace} translationKey={submissionErrorKey} />
-            </Alert>
-          </div>
-        )}
+          {submissionErrorKey !== undefined && (
+            <div className='padding-top-medium'>
+              <Alert severity='Error' variant='Feedback' hasCloseAffordance={false}>
+                <Translate namespace={CreationsNamespace} translationKey={submissionErrorKey} />
+              </Alert>
+            </div>
+          )}
+        </div>
       </div>
 
       {isDialog ? (
@@ -196,7 +198,7 @@ const GameDetailsForm: FunctionComponent<TGameDetailsFormProps> = ({
           {saveButton}
         </footer>
       ) : (
-        <footer className='flex items-center justify-end gap-medium padding-large'>
+        <footer className='flex shrink-0 items-center justify-end gap-medium padding-large [.studio-webview_&]:padding-x-xxlarge [.studio-webview_&]:padding-bottom-none'>
           <Button
             type='button'
             size='Small'

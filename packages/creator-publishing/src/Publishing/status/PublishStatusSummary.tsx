@@ -65,7 +65,7 @@ const PublishStatusSummary: FunctionComponent<TPublishStatusSummaryProps> = ({
   }, [hasCopiedExperienceUrl]);
 
   return (
-    <section className='flex items-center gap-xlarge padding-top-small '>
+    <section className='flex items-center gap-xlarge padding-top-small [.studio-webview_&]:padding-top-none'>
       {iconUrl ? (
         <Media
           src={iconUrl}

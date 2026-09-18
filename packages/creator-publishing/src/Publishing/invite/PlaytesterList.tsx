@@ -84,7 +84,7 @@ const PlaytesterList: FunctionComponent<TPlaytesterListProps> = ({
   }
 
   return (
-    <div className='min-height-0 fill scroll-y padding-small'>
+    <div className='min-height-0 fill padding-small'>
       <List className='flex flex-col gap-medium'>
         {users.map((user) => (
           <UserRow

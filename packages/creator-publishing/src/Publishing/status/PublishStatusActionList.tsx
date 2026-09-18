@@ -47,7 +47,7 @@ const PublishStatusActionList: FunctionComponent<TPublishStatusActionListProps> 
         <List className='stroke-thin stroke-default radius-large padding-none clip'>
           <ListItem
             title={translateWithNamespace(PublishingNamespace, 'Action.InviteFriendsToPlaytest')}
-            metadata={translateWithNamespace(
+            description={translateWithNamespace(
               PublishingNamespace,
               'Description.InviteFriendsToPlaytest',
             )}
@@ -59,7 +59,7 @@ const PublishStatusActionList: FunctionComponent<TPublishStatusActionListProps> 
               <Button
                 type='button'
                 variant='SoftEmphasis'
-                size='XSmall'
+                size='Small'
                 onClick={hasPlaytesters ? onManagePlaytesters : onInvitePlaytesters}>
                 {translateWithNamespace(
                   PublishingNamespace,
@@ -71,17 +71,13 @@ const PublishStatusActionList: FunctionComponent<TPublishStatusActionListProps> 
           <Divider />
           <ListItem
             title={translateWithNamespace(PublishingNamespace, 'Action.ReleasePublicly')}
-            metadata={translateWithNamespace(PublishingNamespace, 'Description.ReleasePublicly')}
+            description={translateWithNamespace(PublishingNamespace, 'Description.ReleasePublicly')}
             isContained={false}
             size='XSmall'
             divider='None'
             leading={<ListItemLeadingIcon name='icon-regular-globe-detailed' />}
             trailing={
-              <Button
-                type='button'
-                variant='SoftEmphasis'
-                size='XSmall'
-                onClick={onPublishPublicly}>
+              <Button type='button' variant='SoftEmphasis' size='Small' onClick={onPublishPublicly}>
                 {translateWithNamespace(PublishingNamespace, 'Action.Continue')}
               </Button>
             }

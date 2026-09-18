@@ -177,13 +177,13 @@ const QuestionnaireStudioPreview: FunctionComponent<QuestionnaireStudioPreviewPr
 
   return (
     <div
-      className={`flex ${STUDIO_WEB_VIEW_FRAME} flex-col [box-sizing:border-box] gap-large padding-large`}>
-      <span className='text-title-large content-emphasis'>
+      className={`flex ${STUDIO_WEB_VIEW_FRAME} flex-col [box-sizing:border-box] gap-large padding-large [.studio-webview_&]:padding-none`}>
+      <span className='shrink-0 text-title-large content-emphasis [.studio-webview_&]:padding-x-xxlarge'>
         <Translate translationKey='Title.GuidelinesPreview' namespace={NAMESPACE} />
       </span>
 
       <div className='[flex-grow:1] [min-height:0] [overflow-y:auto]'>
-        <div className='flex flex-col gap-medium'>
+        <div className='flex flex-col gap-medium [.studio-webview_&]:padding-x-xxlarge'>
           {previewErrorMessage && (
             <Alert severity='Error' variant='Feedback' hasCloseAffordance={false}>
               <div>{parseText(previewErrorMessage)}</div>
@@ -227,7 +227,7 @@ const QuestionnaireStudioPreview: FunctionComponent<QuestionnaireStudioPreviewPr
         </div>
       </div>
 
-      <div className='flex gap-large [align-items:center] [justify-content:flex-end]'>
+      <div className='flex shrink-0 gap-large [align-items:center] [justify-content:flex-end] [.studio-webview_&]:padding-x-xxlarge'>
         {canSkipAgeVerification ? (
           <span className='flex gap-xsmall [align-items:center] text-body-small content-muted [margin-right:auto]'>
             <Icon name='icon-regular-shield-check' size='Small' className='content-muted' />

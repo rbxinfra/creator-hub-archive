@@ -97,8 +97,8 @@ const StudioContentQuestionnaire: FunctionComponent<TStudioContentQuestionnaireP
 
   return (
     <div
-      className={`flex ${STUDIO_WEB_VIEW_FRAME} flex-col [box-sizing:border-box] gap-large padding-large`}>
-      <div className='flex flex-col gap-xsmall'>
+      className={`flex ${STUDIO_WEB_VIEW_FRAME} flex-col [box-sizing:border-box] gap-large padding-large [.studio-webview_&]:padding-none`}>
+      <div className='flex shrink-0 flex-col gap-xsmall [.studio-webview_&]:padding-x-xxlarge'>
         <span className='text-title-large content-emphasis'>
           {translate('Heading.ContentQuestionnaire')}
         </span>
@@ -108,7 +108,7 @@ const StudioContentQuestionnaire: FunctionComponent<TStudioContentQuestionnaireP
       </div>
 
       <div className='[flex-grow:1] [min-height:0] [overflow-y:auto]'>
-        <div className='flex flex-col gap-medium'>
+        <div className='flex flex-col gap-medium [.studio-webview_&]:padding-x-xxlarge'>
           <QuestionnaireTelemetryProvider value={telemetry}>
             <QuestionnaireSectionStepperBody
               navigation={navigation}
@@ -120,7 +120,7 @@ const StudioContentQuestionnaire: FunctionComponent<TStudioContentQuestionnaireP
         </div>
       </div>
 
-      <div className='flex gap-large [align-items:center] [justify-content:flex-end]'>
+      <div className='flex shrink-0 gap-large [align-items:center] [justify-content:flex-end] [.studio-webview_&]:padding-x-xxlarge'>
         <span className='text-body-small content-muted [margin-right:auto]'>{progressLabel}</span>
         <Button variant='Standard' size='Small' onClick={handleBack}>
           {translate('Button.Back')}
