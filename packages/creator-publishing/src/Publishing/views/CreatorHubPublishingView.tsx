@@ -1,5 +1,8 @@
-import React, { type FunctionComponent, type ReactNode, useCallback } from 'react';
+import React, { type FunctionComponent, type ReactNode, useCallback, useState } from 'react';
+import { Dialog, DialogContent, DialogTitle } from '@rbx/foundation-ui';
+import { Translate, useTranslationWithNamespace } from '@rbx/intl';
 import QuestionnaireIntro from '../../Questionnaire/QuestionnaireIntro';
+import type { TPublishingOperationStatus } from '../../telemetry/publishingEvents';
 import FacialAgeEstimation from '../age-verification/FacialAgeEstimation';
 import ExperienceCard, { ExperienceCardVariant } from '../configuration/ExperienceCard';
 import GameDetailsDialog from '../game-details/GameDetailsDialog';
@@ -14,7 +17,9 @@ type TCreatorHubPublishingViewProps = {
 const noop = () => {};
 
 const CreatorHubPublishingView: FunctionComponent<TCreatorHubPublishingViewProps> = ({ flow }) => {
+  const { translate } = useTranslationWithNamespace('CreatorDashboard.Publishing');
   const { state, actions, status, configuration, gameDetails, invite } = flow;
+  const [isInviteOperationPending, setIsInviteOperationPending] = useState(false);
 
   const handleGameDetailsOpenChange = useCallback(
     (open: boolean) => {
@@ -25,17 +30,30 @@ const CreatorHubPublishingView: FunctionComponent<TCreatorHubPublishingViewProps
     [actions],
   );
 
+  const handleInviteOpenChange = useCallback(
+    (open: boolean) => {
+      if (!open && !isInviteOperationPending) {
+        actions.cancelInviteToPlaytest();
+      }
+    },
+    [actions, isInviteOperationPending],
+  );
+
+  const handleInviteOperationStarted = useCallback(() => {
+    setIsInviteOperationPending(true);
+    actions.inviteOperationStarted();
+  }, [actions]);
+
+  const handleInviteOperationCompleted = useCallback(
+    (operationStatus: TPublishingOperationStatus) => {
+      setIsInviteOperationPending(false);
+      actions.inviteOperationCompleted(operationStatus);
+    },
+    [actions],
+  );
+
   let baseView: ReactNode;
-  if (state.step === 'invite' && invite !== undefined) {
-    baseView = (
-      <Invite
-        {...invite}
-        onCancel={actions.cancelInviteToPlaytest}
-        onShareStart={actions.inviteOperationStarted}
-        onShareComplete={actions.inviteOperationCompleted}
-      />
-    );
-  } else if (state.step === 'ageVerification') {
+  if (state.step === 'ageVerification') {
     baseView = (
       <FacialAgeEstimation
         onBack={actions.backFromAgeVerification}
@@ -70,7 +88,7 @@ const CreatorHubPublishingView: FunctionComponent<TCreatorHubPublishingViewProps
           hasPlaytesters={status.hasPlaytesters}
           isAllAges={status.isAllAges}
           onInvitePlaytesters={invite === undefined ? noop : actions.inviteToPlaytest}
-          onManagePlaytesters={actions.managePlaytesters}
+          onManagePlaytesters={invite === undefined ? noop : actions.inviteToPlaytest}
           onPublishPublicly={actions.beginPublishing}
           onPromoteWithAds={actions.promoteWithAds}
           onReachPlayersUnder16={actions.reachPlayersUnder16}
@@ -87,6 +105,27 @@ const CreatorHubPublishingView: FunctionComponent<TCreatorHubPublishingViewProps
         open={state.editor === 'gameDetails'}
         onOpenChange={handleGameDetailsOpenChange}
       />
+      {invite !== undefined ? (
+        <Dialog
+          open={state.step === 'invite'}
+          onOpenChange={handleInviteOpenChange}
+          size='Large'
+          isModal
+          hasCloseAffordance={!isInviteOperationPending}
+          closeLabel={translate('Action.Close')}>
+          <DialogContent className='width-full'>
+            <DialogTitle hidden>
+              <Translate namespace='CreatorDashboard.Publishing' translationKey='Heading.Invite' />
+            </DialogTitle>
+            <Invite
+              {...invite}
+              onCancel={actions.cancelInviteToPlaytest}
+              onShareStart={handleInviteOperationStarted}
+              onShareComplete={handleInviteOperationCompleted}
+            />
+          </DialogContent>
+        </Dialog>
+      ) : undefined}
     </>
   );
 };

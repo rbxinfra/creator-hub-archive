@@ -50,10 +50,6 @@ const PublishingPage: NextLayoutPage = () => {
     navigateToExperiencePage('overview');
   }, [navigateToExperiencePage]);
 
-  const handleManagePlaytesters = useCallback(() => {
-    navigateToExperiencePage('permissions');
-  }, [navigateToExperiencePage]);
-
   const handleManageReach = useCallback(() => {
     navigateToExperiencePage('audience-reach');
   }, [navigateToExperiencePage]);
@@ -84,7 +80,6 @@ const PublishingPage: NextLayoutPage = () => {
           platform={creatorHubPlatform}
           unifiedLoggerClient={unifiedLoggerClient}
           onClose={handleClose}
-          onManagePlaytesters={handleManagePlaytesters}
           onManageReach={handleManageReach}
           onReachPlayersUnder16={handleReachPlayersUnder16}
           onPromoteWithAds={handlePromoteWithAds}
