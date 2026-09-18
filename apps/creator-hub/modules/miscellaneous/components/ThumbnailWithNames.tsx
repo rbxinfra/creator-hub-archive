@@ -112,6 +112,8 @@ export interface ThumbnailWithNamesProps {
   hideSecondaryLabel?: boolean;
   textVariant?: TextVariant;
   labelTooltip?: string;
+  /** Applied to the username/handle (or group/experience id) under the primary name. */
+  secondaryLabelClassName?: string;
 }
 
 const ThumbnailWithNames: FunctionComponent<React.PropsWithChildren<ThumbnailWithNamesProps>> = ({
@@ -128,6 +130,7 @@ const ThumbnailWithNames: FunctionComponent<React.PropsWithChildren<ThumbnailWit
   hideSecondaryLabel = false,
   textVariant = 'primary',
   labelTooltip,
+  secondaryLabelClassName,
 }) => {
   const {
     classes: {
@@ -253,12 +256,21 @@ const ThumbnailWithNames: FunctionComponent<React.PropsWithChildren<ThumbnailWit
                       return 'captionBody';
                     })()}
                     className={cx(textContainer, {
-                      [mutedText]: textVariant === 'secondary' || variant === 'compact',
+                      [mutedText]:
+                        secondaryLabelClassName === undefined &&
+                        (textVariant === 'secondary' || variant === 'compact'),
                     })}
                     color={disabled ? 'disabled' : 'inherit'}>
-                    {obfuscate
-                      ? translate('Label.Other')
-                      : `@${'name' in target ? target.name : ''}`}
+                    {(() => {
+                      const handle = obfuscate
+                        ? translate('Label.Other')
+                        : `@${'name' in target ? target.name : ''}`;
+                      return secondaryLabelClassName ? (
+                        <span className={secondaryLabelClassName}>{handle}</span>
+                      ) : (
+                        handle
+                      );
+                    })()}
                   </Typography>
                 )}
               </>
@@ -269,10 +281,20 @@ const ThumbnailWithNames: FunctionComponent<React.PropsWithChildren<ThumbnailWit
               <Typography
                 variant='captionBody'
                 className={cx(textContainer, {
-                  [mutedText]: textVariant === 'secondary' || variant === 'compact',
+                  [mutedText]:
+                    secondaryLabelClassName === undefined &&
+                    (textVariant === 'secondary' || variant === 'compact'),
                 })}
                 color={disabled ? 'disabled' : 'inherit'}>
-                {obfuscate ? translate('Label.Other') : target.id}
+                {secondaryLabelClassName ? (
+                  <span className={secondaryLabelClassName}>
+                    {obfuscate ? translate('Label.Other') : target.id}
+                  </span>
+                ) : obfuscate ? (
+                  translate('Label.Other')
+                ) : (
+                  target.id
+                )}
               </Typography>
             )}
           </>
@@ -295,6 +317,7 @@ const ThumbnailWithNames: FunctionComponent<React.PropsWithChildren<ThumbnailWit
       textVariant,
       variant,
       labelTooltip,
+      secondaryLabelClassName,
     ],
   );
 

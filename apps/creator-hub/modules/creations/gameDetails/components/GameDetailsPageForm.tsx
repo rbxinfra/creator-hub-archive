@@ -1,0 +1,513 @@
+import type { FunctionComponent, ReactNode } from 'react';
+import { useCallback, useMemo } from 'react';
+import NextLink from 'next/link';
+import { Controller, type SubmitHandler, useForm, useWatch } from 'react-hook-form';
+import {
+  Alert,
+  Button,
+  Checkbox,
+  Divider,
+  Dropdown,
+  IconButton,
+  Link,
+  Menu,
+  MenuItem,
+  TextArea,
+  TextInput,
+} from '@rbx/foundation-ui';
+import { type TTranslationKey, useTranslation } from '@rbx/intl';
+import type { TGroup } from '@modules/authentication/types';
+import type { User } from '@modules/clients/users';
+import GenreType from '@modules/experience-genre/enums/GenreType';
+import useExperienceGenres from '@modules/experience-genre/hooks/useExperienceGenres';
+import { getGenreType } from '@modules/experience-genre/utils/genreTypeUtils';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import { creatorHub } from '@modules/miscellaneous/urls';
+import OwnershipContainer from '../../basicSettings/components/Ownership/OwnershipContainer';
+
+const ExperienceNameMaxLength = 50;
+const PromotionalTextMaxLength = 25;
+const ExperienceTitleMaxLength = 50;
+const DescriptionMaxLength = 1000;
+const DescriptionRows = 2;
+const NoSubgenreValue = 'none';
+const PublishExperiencesDocsUrl = creatorHub.docs.getMakeExperiencePublicUrl().replace(/#.*$/, '');
+const hasValidPromotionalTextLength = (value?: string) =>
+  (value ?? '').length <= PromotionalTextMaxLength;
+const hasValidExperienceTitleLength = (name?: string, promotionalText?: string) =>
+  (name ?? '').length + (promotionalText ?? '').length <= ExperienceTitleMaxLength;
+const getRemainingNameLength = (promotionalText?: string) =>
+  Math.max(0, ExperienceTitleMaxLength - (promotionalText ?? '').length);
+
+const FieldHelperText: FunctionComponent<{ children: ReactNode }> = ({ children }) => (
+  <span className='text-body-small content-muted'>{children}</span>
+);
+
+const DocsHelperLink: FunctionComponent<{ href: string; children: ReactNode }> = ({
+  href,
+  children,
+}) => (
+  <Link
+    href={href}
+    target='_blank'
+    rel='noopener noreferrer'
+    variant='Inline'
+    size='Small'
+    // Foundation paints every link color as `content-emphasis`, which outranks an inherited
+    // caption color, so the caption tone has to be forced back on.
+    className='!content-muted'
+    isExternal={false}
+    underline='always'>
+    {children}
+  </Link>
+);
+
+const LearnMoreLinkTag = {
+  opening: 'linkStart',
+  closing: 'linkEnd',
+  content: (chunks: ReactNode) => (
+    <DocsHelperLink href={PublishExperiencesDocsUrl}>{chunks}</DocsHelperLink>
+  ),
+};
+
+export type TGameDetailsPageFormValues = {
+  name: string;
+  promotionalText?: string;
+  description: string;
+  genre: string;
+  subgenre: string;
+  isStudioAccessToApisAllowed: boolean;
+  isMeshTextureApiAccessAllowed: boolean;
+};
+
+const doFormValuesMatch = (
+  left: Partial<TGameDetailsPageFormValues>,
+  right: TGameDetailsPageFormValues,
+) =>
+  (left.name ?? '') === right.name &&
+  (left.description ?? '') === right.description &&
+  (left.genre ?? '') === right.genre &&
+  (left.subgenre ?? '') === right.subgenre &&
+  (left.isStudioAccessToApisAllowed ?? false) === right.isStudioAccessToApisAllowed &&
+  (left.isMeshTextureApiAccessAllowed ?? false) === right.isMeshTextureApiAccessAllowed &&
+  (left.promotionalText ?? '') === (right.promotionalText ?? '');
+
+type TGameDetailsPageFormProps = {
+  universeId: number;
+  rootPlaceId: number;
+  iconUrl?: string;
+  thumbnailUrl?: string;
+  initialValues: TGameDetailsPageFormValues;
+  experienceCreator?: User | TGroup;
+  isOwnerOrGroupOwner: boolean;
+  isMeshTextureApiAllowed: boolean;
+  isGenreLocked: boolean;
+  isPromotionalTextEnabled: boolean;
+  isSaving: boolean;
+  submissionError: boolean;
+  onSave: (values: TGameDetailsPageFormValues) => Promise<void>;
+};
+
+type TMediaPreviewProps = {
+  src?: string;
+  href: string;
+  className: string;
+  editLabel: string;
+};
+
+const MediaPreview: FunctionComponent<TMediaPreviewProps> = ({
+  src,
+  href,
+  className,
+  editLabel,
+}) => (
+  <div
+    style={src === undefined ? undefined : { backgroundImage: `url(${src})` }}
+    className={`relative min-width-0 radius-large bg-shift-200 [background-position:center] [background-repeat:no-repeat] [background-size:cover] ${className}`}>
+    {/* IconButton sets `position: relative` on itself, which beats an `absolute` passed via
+        className, so the tile corner offset lives on this wrapper instead. */}
+    <div className='absolute right-[8px] top-[8px]'>
+      <IconButton
+        asChild
+        icon='icon-regular-pencil'
+        ariaLabel={editLabel}
+        variant='OverMedia'
+        size='Small'
+        isCircular>
+        <NextLink href={href} />
+      </IconButton>
+    </div>
+  </div>
+);
+
+const GameDetailsPageForm: FunctionComponent<TGameDetailsPageFormProps> = ({
+  universeId,
+  rootPlaceId,
+  iconUrl,
+  thumbnailUrl,
+  initialValues,
+  experienceCreator,
+  isOwnerOrGroupOwner,
+  isMeshTextureApiAllowed,
+  isGenreLocked,
+  isPromotionalTextEnabled,
+  isSaving,
+  submissionError,
+  onSave,
+}) => {
+  const { translateWithNamespace, translateWithNamespaceHTML } = useTranslation();
+  const { genreToSubgenre, genreToLocalization } = useExperienceGenres();
+  const {
+    control,
+    handleSubmit,
+    reset,
+    setValue,
+    getValues,
+    trigger,
+    formState: { errors, isValid },
+  } = useForm<TGameDetailsPageFormValues>({
+    mode: 'onChange',
+    values: initialValues,
+    // Background refetches hand down a new `initialValues`; keep whatever the creator has typed.
+    // keepDirtyValues alone preserves values/dirtyFields but still sets isDirty to false.
+    resetOptions: { keepDirtyValues: true, keepDirty: true },
+  });
+  const currentValues = useWatch({ control, defaultValue: initialValues });
+  const selectedGenre = currentValues.genre ?? '';
+  const currentPromotionalText = currentValues.promotionalText;
+  const hasUnsavedChanges = !doFormValuesMatch(currentValues, initialValues);
+  const nameCharacterLimit = isPromotionalTextEnabled
+    ? getRemainingNameLength(currentPromotionalText)
+    : ExperienceNameMaxLength;
+
+  const translateConfigureItem = useCallback(
+    (
+      key: TTranslationKey<typeof TranslationNamespace.ConfigureItem>,
+      args?: Record<string, string>,
+    ) => translateWithNamespace(TranslationNamespace.ConfigureItem, key, args),
+    [translateWithNamespace],
+  );
+  const handleValidSubmit: SubmitHandler<TGameDetailsPageFormValues> = useCallback(
+    (values) =>
+      onSave({
+        ...values,
+        promotionalText: isPromotionalTextEnabled ? values.promotionalText : undefined,
+      }),
+    [isPromotionalTextEnabled, onSave],
+  );
+  const handleFormSubmit = useMemo(
+    () => handleSubmit(handleValidSubmit),
+    [handleSubmit, handleValidSubmit],
+  );
+  const iconHref = creatorHub.dashboard.getPlaceIconUrl(universeId, rootPlaceId);
+  const thumbnailHref = creatorHub.dashboard.getPlaceThumbnailsUrl(universeId, rootPlaceId);
+  const availableSubgenres = selectedGenre in genreToSubgenre ? genreToSubgenre[selectedGenre] : [];
+  const handleGenreChange = useCallback(
+    (value: string) => {
+      setValue('genre', value, { shouldDirty: true, shouldValidate: true });
+      setValue('subgenre', '', { shouldDirty: true });
+    },
+    [setValue],
+  );
+
+  return (
+    <form
+      // No padding-bottom: `sticky` can't push the footer outside this form, so trailing padding
+      // here would let it drift up off the viewport bottom as the scroll nears the end.
+      className='flex max-width-[618px] flex-col gap-xxlarge'
+      onSubmit={handleFormSubmit}>
+      <div className='flex flex-col gap-xsmall'>
+        <div className='grid gap-large [grid-template-columns:1fr_2fr] max-[720px]:[grid-template-columns:1fr]'>
+          <MediaPreview
+            src={iconUrl}
+            href={iconHref}
+            className='aspect-1-1'
+            editLabel={translateWithNamespace(TranslationNamespace.Publishing, 'Action.EditIcon')}
+          />
+          <MediaPreview
+            src={thumbnailUrl}
+            href={thumbnailHref}
+            className='[aspect-ratio:2]'
+            editLabel={translateWithNamespace(
+              TranslationNamespace.Publishing,
+              'Action.EditThumbnails',
+            )}
+          />
+        </div>
+        <span className='text-body-small content-muted'>
+          {translateConfigureItem('Description.IconAndThumbnail')}
+        </span>
+      </div>
+
+      <div className='flex flex-col gap-large'>
+        <Controller
+          name='name'
+          control={control}
+          rules={{
+            required: translateConfigureItem('Error.Required'),
+            maxLength: ExperienceNameMaxLength,
+            validate: {
+              experienceTitleLength: (value) =>
+                !isPromotionalTextEnabled ||
+                hasValidExperienceTitleLength(value, getValues('promotionalText'))
+                  ? true
+                  : translateConfigureItem('Error.ExperienceTitleTooLong'),
+            },
+          }}
+          render={({ field }) => (
+            <TextInput
+              {...field}
+              size='Large'
+              label={translateConfigureItem('Label.FieldRequired', {
+                label: translateConfigureItem('Label.Name'),
+              })}
+              required
+              maxLength={nameCharacterLimit}
+              hasError={Boolean(errors.name)}
+              error={errors.name?.message}
+              helperText={
+                <FieldHelperText>
+                  {translateWithNamespaceHTML(
+                    TranslationNamespace.ConfigureItem,
+                    'Description.ExperienceNameRules',
+                    [LearnMoreLinkTag],
+                  )}
+                </FieldHelperText>
+              }
+              onChange={(event) => {
+                field.onChange(event);
+                if (errors.promotionalText?.type === 'experienceTitleLength') {
+                  void trigger('promotionalText');
+                }
+              }}
+            />
+          )}
+        />
+
+        {isPromotionalTextEnabled && (
+          <Controller
+            name='promotionalText'
+            control={control}
+            rules={{
+              validate: {
+                promotionalTextLength: (value) =>
+                  hasValidPromotionalTextLength(value)
+                    ? true
+                    : translateConfigureItem('Error.PromotionalTextTooLong'),
+                experienceTitleLength: (value) =>
+                  hasValidExperienceTitleLength(getValues('name'), value)
+                    ? true
+                    : translateConfigureItem('Error.ExperienceTitleTooLong'),
+              },
+            }}
+            render={({ field }) => (
+              <TextInput
+                {...field}
+                value={field.value ?? ''}
+                size='Large'
+                label={translateConfigureItem('Label.PromotionalText')}
+                maxLength={PromotionalTextMaxLength}
+                hasError={Boolean(errors.promotionalText)}
+                error={errors.promotionalText?.message}
+                helperText={
+                  <FieldHelperText>
+                    {translateWithNamespaceHTML(
+                      TranslationNamespace.ConfigureItem,
+                      'Description.PromotionalTextLearnMore',
+                      [LearnMoreLinkTag],
+                    )}
+                  </FieldHelperText>
+                }
+                onChange={(event) => {
+                  field.onChange(event);
+                  if (errors.name?.type === 'experienceTitleLength') {
+                    void trigger('name');
+                  }
+                }}
+              />
+            )}
+          />
+        )}
+      </div>
+
+      <Controller
+        name='description'
+        control={control}
+        rules={{ maxLength: DescriptionMaxLength }}
+        render={({ field }) => (
+          <TextArea
+            {...field}
+            size='Large'
+            rows={DescriptionRows}
+            label={translateConfigureItem('Label.Description')}
+            maxLength={DescriptionMaxLength}
+            hasError={Boolean(errors.description)}
+            helperText={
+              <FieldHelperText>
+                {translateConfigureItem('Label.CountOfTotal', {
+                  characterCount: field.value.length.toString(),
+                  totalCharacters: DescriptionMaxLength.toString(),
+                })}
+              </FieldHelperText>
+            }
+          />
+        )}
+      />
+
+      <div className='flex flex-col gap-small'>
+        <div className='grid gap-small [grid-template-columns:repeat(2,minmax(0,1fr))] max-[720px]:[grid-template-columns:1fr]'>
+          <Controller
+            name='genre'
+            control={control}
+            render={({ field }) => (
+              <Dropdown
+                size='Large'
+                label={translateConfigureItem('Label.Genre')}
+                value={field.value}
+                placeholder={translateConfigureItem('Label.Genre')}
+                isDisabled={isGenreLocked}
+                onValueChange={handleGenreChange}>
+                <Menu>
+                  {Object.keys(genreToSubgenre).map((genre) => (
+                    <MenuItem key={genre} value={genre} title={genreToLocalization[genre]} />
+                  ))}
+                </Menu>
+              </Dropdown>
+            )}
+          />
+          <Controller
+            name='subgenre'
+            control={control}
+            render={({ field }) => (
+              <Dropdown
+                size='Large'
+                label={translateConfigureItem('Label.Subgenre')}
+                value={field.value || NoSubgenreValue}
+                placeholder={translateConfigureItem('Label.None')}
+                isDisabled={isGenreLocked || availableSubgenres.length === 0}
+                onValueChange={(value) => field.onChange(value === NoSubgenreValue ? '' : value)}>
+                <Menu>
+                  <MenuItem value={NoSubgenreValue} title={translateConfigureItem('Label.None')} />
+                  {availableSubgenres.map((subgenre) => (
+                    <MenuItem
+                      key={subgenre}
+                      value={subgenre}
+                      title={genreToLocalization[subgenre]}
+                    />
+                  ))}
+                </Menu>
+              </Dropdown>
+            )}
+          />
+        </div>
+        <span className='text-body-small content-muted'>
+          {translateWithNamespaceHTML(
+            TranslationNamespace.ConfigureItem,
+            'Message.GenreDefinitions',
+            [
+              {
+                opening: 'linkStart',
+                closing: 'linkEnd',
+                content(chunks) {
+                  return (
+                    <DocsHelperLink href={creatorHub.docs.getGenreDefinitionsUrl()}>
+                      {chunks}
+                    </DocsHelperLink>
+                  );
+                },
+              },
+            ],
+          )}
+        </span>
+      </div>
+
+      <Divider />
+
+      <section className='flex flex-col gap-small'>
+        <h2 className='text-heading-small content-emphasis'>
+          {translateConfigureItem('Heading.ApiServices')}
+        </h2>
+        <div className='flex flex-col'>
+          <Controller
+            name='isStudioAccessToApisAllowed'
+            control={control}
+            render={({ field }) => (
+              <Checkbox
+                label={translateWithNamespace(
+                  TranslationNamespace.Creations,
+                  'Label.isStudioAccessToApisAllowed',
+                )}
+                size='Small'
+                placement='Start'
+                isChecked={field.value}
+                onCheckedChange={(checked) => field.onChange(Boolean(checked))}
+              />
+            )}
+          />
+          <Controller
+            name='isMeshTextureApiAccessAllowed'
+            control={control}
+            render={({ field }) => (
+              <Checkbox
+                label={translateWithNamespace(
+                  TranslationNamespace.Creations,
+                  'Label.isMeshTextureApisAllowed',
+                )}
+                size='Small'
+                placement='Start'
+                isChecked={field.value}
+                isDisabled={!isMeshTextureApiAllowed || !isOwnerOrGroupOwner}
+                onCheckedChange={(checked) => field.onChange(Boolean(checked))}
+              />
+            )}
+          />
+        </div>
+      </section>
+
+      <section>
+        <OwnershipContainer
+          universeId={universeId}
+          experienceCreator={experienceCreator}
+          // Figma spec: Builder Sans 14px / 140% line height, ExtraLight. Foundation has no
+          // font-weight-200 token, so the weight is the one arbitrary value here.
+          handleClassName='text-body-medium content-emphasis [font-weight:200]'
+        />
+      </section>
+
+      {submissionError && (
+        <Alert severity='Error' variant='Feedback' hasCloseAffordance={false}>
+          {translateConfigureItem('Error.GameDetailsSaveFailed')}
+        </Alert>
+      )}
+
+      <div className='sticky bottom-[0px] flex width-full gap-small bg-surface-0 padding-y-xxlarge [z-index:1]'>
+        <Button
+          type='submit'
+          size='Large'
+          isLoading={isSaving}
+          isDisabled={!hasUnsavedChanges || !isValid || isSaving}>
+          {translateWithNamespace(TranslationNamespace.Controls, 'Action.Save')}
+        </Button>
+        <Button
+          type='button'
+          size='Large'
+          variant='Standard'
+          isDisabled={!hasUnsavedChanges || isSaving}
+          onClick={() => reset(initialValues)}>
+          {translateWithNamespace(TranslationNamespace.Controls, 'Action.Cancel')}
+        </Button>
+      </div>
+    </form>
+  );
+};
+
+export const getGameDetailsGenre = (
+  genre: string,
+  subgenre: string,
+  genreToSubgenre: Record<string, string[]>,
+) => getGenreType(genre, subgenre, genreToSubgenre);
+
+export const toGenreType = (value: unknown): GenreType =>
+  Object.values(GenreType).find((genre) => genre === value) ?? GenreType.NA;
+
+export default GameDetailsPageForm;

@@ -2565,6 +2565,9 @@
 .max-width-\[600px\] {
   max-width: 600px;
 }
+.max-width-\[618px\] {
+  max-width: 618px;
+}
 .max-width-\[640px\] {
   max-width: 640px;
 }
@@ -4675,6 +4678,9 @@
      -moz-appearance: none;
           appearance: none;
 }
+.\[aspect-ratio\:2\] {
+  aspect-ratio: 2;
+}
 .\[aspect-ratio\:4\/3\] {
   aspect-ratio: 4/3;
 }
@@ -4719,11 +4725,17 @@
 .\[background-position\:0_-54px\] {
   background-position: 0 -54px;
 }
+.\[background-position\:center\] {
+  background-position: center;
+}
 .\[background-repeat\:no-repeat\] {
   background-repeat: no-repeat;
 }
 .\[background-size\:123px_450px\] {
   background-size: 123px 450px;
+}
+.\[background-size\:cover\] {
+  background-size: cover;
 }
 .\[background\:none\] {
   background: none;
@@ -4991,6 +5003,9 @@
 .\[font-size\:var\(--font-size-250\)\] {
   font-size: var(--font-size-250);
 }
+.\[font-weight\:200\] {
+  font-weight: 200;
+}
 .\[font-weight\:500\] {
   font-weight: 500;
 }
@@ -5026,6 +5041,9 @@
 }
 .\[grid-template-columns\:1fr_1fr\] {
   grid-template-columns: 1fr 1fr;
+}
+.\[grid-template-columns\:1fr_2fr\] {
+  grid-template-columns: 1fr 2fr;
 }
 .\[grid-template-columns\:7fr_5fr\] {
   grid-template-columns: 7fr 5fr;

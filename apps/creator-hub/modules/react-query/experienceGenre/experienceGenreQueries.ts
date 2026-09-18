@@ -1,35 +1,49 @@
-import { useQuery, useMutation } from '@tanstack/react-query';
+import { skipToken, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import type GenreType from '@modules/experience-genre/enums/GenreType';
 import { getExperienceGenre, updateExperienceGenre } from './experienceGenreRequests';
 
+export const getExperienceGenreQueryKey = (
+  universeId?: number | null,
+  genreTaxonomyVersion = 1,
+  includeUpdateLockExpirationTime = true,
+  includeCreatorSelectedGenre = true,
+  includeNotifyGenreChange = true,
+) =>
+  [
+    'experienceGenre',
+    universeId,
+    includeUpdateLockExpirationTime,
+    genreTaxonomyVersion,
+    includeUpdateLockExpirationTime,
+    includeCreatorSelectedGenre,
+    includeNotifyGenreChange,
+  ] as const;
+
 export function useGetExperienceGenre(
   universeId?: number | null,
-  genreTaxonomyVersion: number = 1,
-  includeUpdateLockExpirationTime: boolean = true,
-  includeCreatorSelectedGenre: boolean = true,
-  includeNotifyGenreChange: boolean = true,
+  genreTaxonomyVersion = 1,
+  includeUpdateLockExpirationTime = true,
+  includeCreatorSelectedGenre = true,
+  includeNotifyGenreChange = true,
 ) {
   return useQuery({
-    queryKey: [
-      'experienceGenre',
+    queryKey: getExperienceGenreQueryKey(
       universeId,
-      includeUpdateLockExpirationTime,
       genreTaxonomyVersion,
       includeUpdateLockExpirationTime,
       includeCreatorSelectedGenre,
       includeNotifyGenreChange,
-    ],
-    queryFn: async () => {
-      const response = await getExperienceGenre(
-        universeId!,
-        genreTaxonomyVersion,
-        includeUpdateLockExpirationTime,
-        includeCreatorSelectedGenre,
-        includeNotifyGenreChange,
-      );
-      return response;
-    },
-    enabled: !!universeId,
+    ),
+    queryFn: universeId
+      ? () =>
+          getExperienceGenre(
+            universeId,
+            genreTaxonomyVersion,
+            includeUpdateLockExpirationTime,
+            includeCreatorSelectedGenre,
+            includeNotifyGenreChange,
+          )
+      : skipToken,
   });
 }
 
@@ -40,6 +54,7 @@ type TUpdateExperienceGenreRequest = {
   includeUpdateLockExpirationTime?: boolean;
 };
 export function useUpdateExperienceGenre() {
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async ({
       universeId,
@@ -54,5 +69,7 @@ export function useUpdateExperienceGenre() {
         includeUpdateLockExpirationTime,
       );
     },
+    onSuccess: (_data, { universeId }) =>
+      queryClient.invalidateQueries({ queryKey: getExperienceGenreQueryKey(universeId) }),
   });
 }

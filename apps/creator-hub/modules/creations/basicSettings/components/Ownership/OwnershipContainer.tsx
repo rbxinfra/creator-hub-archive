@@ -21,6 +21,7 @@ import InitiateTransferButton from './InitiateTransferButton';
 export type OwnershipContainerProps = {
   universeId: number;
   experienceCreator?: User | TGroup;
+  handleClassName?: string;
 };
 
 type TransferActionStatus = 'Ineligible' | 'CanInitiate' | 'CanCancel' | 'Expired';
@@ -28,6 +29,7 @@ type TransferActionStatus = 'Ineligible' | 'CanInitiate' | 'CanCancel' | 'Expire
 const OwnershipContainer: FunctionComponent<React.PropsWithChildren<OwnershipContainerProps>> = ({
   universeId,
   experienceCreator,
+  handleClassName,
 }) => {
   const { gameDetails } = useCurrentGame();
   const { translate } = useTranslation();
@@ -158,6 +160,7 @@ const OwnershipContainer: FunctionComponent<React.PropsWithChildren<OwnershipCon
                 <ThumbnailWithNames
                   target={experienceCreator}
                   targetType={gameDetails.creator.type}
+                  secondaryLabelClassName={handleClassName}
                 />
               )}
           </Grid>
