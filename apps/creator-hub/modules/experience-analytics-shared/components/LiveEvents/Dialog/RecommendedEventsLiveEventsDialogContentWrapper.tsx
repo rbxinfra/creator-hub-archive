@@ -1,5 +1,5 @@
 import type { FC } from 'react';
-import React, { Fragment, useCallback } from 'react';
+import React, { useCallback } from 'react';
 import { Button, CircularProgress } from '@rbx/ui';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { EmptyGrid } from '@modules/miscellaneous/components';
@@ -91,7 +91,7 @@ const RecommendedEventsLiveEventsDialogContentWrapper: FC<React.PropsWithChildre
               variant='contained'
               color='primary'
               data-testid='zero-state-cta-button'
-              href={creatorHub.docs.getAnalyticsRetentionGuideUrl()}>
+              href={creatorHub.docs.getAnalyticsEventTypesUrl()}>
               {translate(translationKey('Action.GetStarted', TranslationNamespace.Analytics))}
             </Button>
           </EmptyState>

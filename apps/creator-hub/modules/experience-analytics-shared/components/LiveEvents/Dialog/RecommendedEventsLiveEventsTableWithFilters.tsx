@@ -1,11 +1,14 @@
 import type { FC } from 'react';
 import React, { useCallback, useMemo } from 'react';
+import { useFlag } from '@rbx/flags';
 import { Button, Grid, MenuItem, Select, useMediaQuery } from '@rbx/ui';
+import { isJourneyEventsEnabled } from '@generated/flags/creatorAnalytics';
 import type { TranslationKey } from '@modules/analytics-translations/types';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { RecommendedEventType } from '@modules/clients/analytics';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useNonRAQIAnalyticsCurrentFilterBundle } from '../../../context/AnalyticsCurrentFilterBundleProvider';
+import { useUniverseResource } from '../../../hooks/useChartResourceProvider';
 import useRAQIV2TranslationDependencies from '../../../hooks/useRAQIV2TranslationDependencies';
 import useAnalyticsPageControlBarStyles from '../../../layout/ExperienceAnalyticsPageControlBar/ExperienceAnalyticsPageControlBar.styles';
 import {
@@ -37,11 +40,10 @@ const EventTypeToTranslationKey: Record<RecommendedEventType, TranslationKey> = 
   ),
 };
 
-const eventTypeOptions = [
+const ungatedEventTypeOptions = [
   RecommendedEventType.EconomyEvents,
   RecommendedEventType.ProgressionEvents,
   RecommendedEventType.CustomEvents,
-  RecommendedEventType.JourneyEvents,
 ];
 
 // Mirrors the popover anchoring used by the page-level FilterBarSingleSelector
@@ -69,6 +71,20 @@ const RecommendedEventsLiveEventsTableWithFilters: FC<{
   const { filters, onFiltersChange } = useNonRAQIAnalyticsCurrentFilterBundle(
     recommendedEventsLiveEventsFilterDimensions,
   );
+  const { id: universeId } = useUniverseResource();
+  const { ready: isJourneyEventsFlagReady, value: isJourneyEventsFlagEnabled } = useFlag(
+    isJourneyEventsEnabled,
+    { universeId },
+  );
+  const eventTypeOptions = useMemo(() => {
+    if (
+      (isJourneyEventsFlagReady && isJourneyEventsFlagEnabled) ||
+      eventType === RecommendedEventType.JourneyEvents
+    ) {
+      return [...ungatedEventTypeOptions, RecommendedEventType.JourneyEvents];
+    }
+    return ungatedEventTypeOptions;
+  }, [eventType, isJourneyEventsFlagEnabled, isJourneyEventsFlagReady]);
 
   // Filter bar handles only the URL-backed dialog filters (UserId, Text). The
   // event-type selector is rendered as a sibling against local dialog state

@@ -352,6 +352,7 @@ export const docs = {
     `${docSiteUrl}/production/analytics/monetization#improving-average-revenue-per-paying-user-arppu`,
   getAnalyticsFilterByMetricsGuideUrl: () =>
     `${docSiteUrl}/production/analytics/analytics-dashboard#filter-by-metrics`,
+  getAnalyticsEventTypesUrl: () => `${docSiteUrl}/production/analytics/event-types`,
   getDiscoveryUrl: () => `${docSiteUrl}/discovery`,
   getDiscoveryBestPracticesUrl: () => `${docSiteUrl}/discovery#best-practices-for-discovery`,
   getDiscoveryRecommendationUrl: () => `${docSiteUrl}/discovery#how-recommendation-works`,
