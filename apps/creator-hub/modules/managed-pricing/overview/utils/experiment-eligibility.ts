@@ -29,7 +29,16 @@ type ExperimentEligibilityError = {
   minimumTransactionVolume: number;
 };
 
-type ExperimentEligibilityAlert = ExperimentEligibilityWarning | ExperimentEligibilityError;
+type ExperimentEligibilityInfo = {
+  severity: 'Info';
+  type: Extract<ManagedPricingAlert, 'RecentlyCompletedTest'>;
+  eventId: string;
+};
+
+type ExperimentEligibilityAlert =
+  | ExperimentEligibilityWarning
+  | ExperimentEligibilityError
+  | ExperimentEligibilityInfo;
 
 type Params = {
   managedPricingSummary?: GetManagedPricingSummaryResponse;
@@ -51,9 +60,11 @@ const INSUFFICIENT_VOLUME_CANCELLATION_REASONS = new Set<ManagedPricingEventCanc
 
 /**
  * Cooldown mechanism to prevent scheduling warnings from being shown for recently completed tests.
- * Returns true if the universe has recently completed a test and doesn't have any active/upcoming.
+ * Returns the recently completed event ID when the universe doesn't have any active/upcoming test.
  */
-function hasRecentlyCompletedTest(managedPricingSummary?: GetManagedPricingSummaryResponse) {
+function getRecentlyCompletedTestEventId(
+  managedPricingSummary?: GetManagedPricingSummaryResponse,
+): string | undefined {
   const currentEvent = managedPricingSummary?.experimentOverview?.currentEvent;
   const previousEvent = managedPricingSummary?.experimentOverview?.previousEvent;
   if (
@@ -61,20 +72,23 @@ function hasRecentlyCompletedTest(managedPricingSummary?: GetManagedPricingSumma
     currentEvent?.status === 'Active' ||
     previousEvent?.status !== 'Completed'
   ) {
-    return false;
+    return undefined;
   }
 
   const timeSinceCompletion = Date.now() - previousEvent.endTime.getTime();
-  return timeSinceCompletion >= 0 && timeSinceCompletion <= RECENTLY_COMPLETED_TEST_WINDOW_MS;
+  return timeSinceCompletion >= 0 && timeSinceCompletion <= RECENTLY_COMPLETED_TEST_WINDOW_MS
+    ? previousEvent.id
+    : undefined;
 }
 
 /**
  * Returns the highest-priority eligibility alert for the current experiment state.
  * Cases:
  * 1. The universe was recently canceled for an insufficient volume reason. (Error)
- * 2. The universe meets the total-volume schedule threshold, has no current event, and its enabled
+ * 2. The universe recently completed a test and has no active or upcoming test. (Info)
+ * 3. The universe meets the total-volume schedule threshold, has no current event, and its enabled
  *    products fall below the schedule threshold. (Warning)
- * 3. The universe meets the total-volume schedule threshold, has an upcoming event, and its enabled
+ * 4. The universe meets the total-volume schedule threshold, has an upcoming event, and its enabled
  *    products fall below the start threshold. (Warning)
  */
 export function getExperimentEligibilityAlert({
@@ -87,7 +101,17 @@ export function getExperimentEligibilityAlert({
     return cancellationError;
   }
 
-  // If the universe is not eligible for an experiment, don't show anything.
+  // Case 2: The universe has recently completed a test and doesn't have any active/upcoming.
+  const recentlyCompletedTestEventId = getRecentlyCompletedTestEventId(managedPricingSummary);
+  if (recentlyCompletedTestEventId !== undefined) {
+    return {
+      severity: 'Info',
+      type: 'RecentlyCompletedTest',
+      eventId: recentlyCompletedTestEventId,
+    };
+  }
+
+  // If the universe is otherwise not eligible for an experiment, don't show anything.
   const experimentEligibility = managedPricingSummary?.experimentEligibility;
   if (
     experimentEligibility?.status !== 'Eligible' ||
@@ -96,14 +120,9 @@ export function getExperimentEligibilityAlert({
     return undefined;
   }
 
-  // If the universe has recently completed a test and doesn't have any active/upcoming, don't show anything.
-  if (hasRecentlyCompletedTest(managedPricingSummary)) {
-    return undefined;
-  }
-
   const currentEvent = managedPricingSummary?.experimentOverview?.currentEvent ?? null;
 
-  // Case 2: The universe meets the total-volume schedule threshold, has no current event, and its enabled
+  // Case 3: The universe meets the total-volume schedule threshold, has no current event, and its enabled
   // products fall below the schedule threshold.
   if (currentEvent === null || currentEvent.status === 'Cancelled') {
     const minimumTransactionVolume =
@@ -118,7 +137,7 @@ export function getExperimentEligibilityAlert({
       : undefined;
   }
 
-  // Case 3: The universe meets the total-volume schedule threshold, has an upcoming event, and its enabled
+  // Case 4: The universe meets the total-volume schedule threshold, has an upcoming event, and its enabled
   // products fall below the start threshold.
   if (currentEvent.status === 'Upcoming') {
     const minimumTransactionVolume =

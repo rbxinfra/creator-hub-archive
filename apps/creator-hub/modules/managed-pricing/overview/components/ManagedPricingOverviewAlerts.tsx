@@ -1,5 +1,7 @@
 import { useMemo, memo } from 'react';
 import type { GetManagedPricingSummaryResponse } from '@rbx/client-price-configuration-api/v1';
+import { Alert } from '@rbx/foundation-ui';
+import type { TAlertProps } from '@rbx/foundation-ui';
 import { useLocalization, useTranslationWithNamespace } from '@rbx/intl';
 import { useGetHardCodedPricesSummary } from '@modules/hard-coded-prices/queries/useGetHardCodedPricesSummary';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
@@ -75,7 +77,45 @@ function ManagedPricingOverviewAlerts({
     experimentEligibilityAlert?.severity === 'Error' ? experimentEligibilityAlert : undefined;
   const experimentEligibilityWarning =
     experimentEligibilityAlert?.severity === 'Warning' ? experimentEligibilityAlert : undefined;
+  const experimentEligibilityInfo =
+    experimentEligibilityAlert?.severity === 'Info' ? experimentEligibilityAlert : undefined;
 
+  // ------ Error alerts ------
+  const errorAlertItems: FeedbackAlertGroupItem[] = useMemo(() => {
+    if (experimentEligibilityError === undefined) {
+      return [];
+    }
+
+    const alertKey =
+      `${experimentEligibilityError.type}.${experimentEligibilityError.eventId}` as const;
+    if (isAlertDismissed(alertKey)) {
+      return [];
+    }
+
+    const minimumTransactionVolume = new Intl.NumberFormat(
+      locale ?? undefined,
+      COMPACT_NUMBER_FORMAT_OPTIONS,
+    ).format(experimentEligibilityError.minimumTransactionVolume);
+
+    return [
+      {
+        title: translate('Heading.CanceledDueToInsufficientVolume'),
+        description: translate('Description.UnderThresholdToSchedule', {
+          minimumTransactionVolume,
+        }),
+        actionProps: {
+          as: 'a',
+          href: getManageItemsUrl(universeId),
+          children: translate('Action.AddMoreItems'),
+        },
+        onDismiss: () => {
+          dismissAlert(alertKey, { permanent: true });
+        },
+      },
+    ];
+  }, [dismissAlert, experimentEligibilityError, isAlertDismissed, locale, translate, universeId]);
+
+  // ------ Warning alerts ------
   const warningAlertItems: FeedbackAlertGroupItem[] = useMemo(() => {
     const items: FeedbackAlertGroupItem[] = [];
 
@@ -89,7 +129,7 @@ function ManagedPricingOverviewAlerts({
       const actionProps: FeedbackAlertGroupItem['actionProps'] = {
         as: 'a',
         href: getManageItemsUrl(universeId),
-        children: translate('Heading.ManageItems'),
+        children: translate('Action.AddMoreItems'),
       };
 
       // The price test cannot be scheduled: total universe volume meets the schedule threshold,
@@ -104,9 +144,6 @@ function ManagedPricingOverviewAlerts({
             minimumTransactionVolume,
           }),
           actionProps,
-          onDismiss: () => {
-            dismissAlert(experimentEligibilityWarning.type);
-          },
         });
       }
 
@@ -127,9 +164,6 @@ function ManagedPricingOverviewAlerts({
             minimumTransactionVolume,
           }),
           actionProps,
-          onDismiss: () => {
-            dismissAlert(experimentEligibilityWarning.type);
-          },
         });
       }
     }
@@ -161,45 +195,34 @@ function ManagedPricingOverviewAlerts({
     universeId,
   ]);
 
-  const errorAlertItems: FeedbackAlertGroupItem[] = useMemo(() => {
-    if (experimentEligibilityError === undefined) {
-      return [];
+  // ------ Info alerts ------
+  const infoAlertItem = useMemo(() => {
+    if (experimentEligibilityInfo === undefined) {
+      return undefined;
     }
 
     const alertKey =
-      `${experimentEligibilityError.type}.${experimentEligibilityError.eventId}` as const;
+      `${experimentEligibilityInfo.type}.${experimentEligibilityInfo.eventId}` as const;
     if (isAlertDismissed(alertKey)) {
-      return [];
+      return undefined;
     }
 
-    const minimumTransactionVolume = new Intl.NumberFormat(
-      locale ?? undefined,
-      COMPACT_NUMBER_FORMAT_OPTIONS,
-    ).format(experimentEligibilityError.minimumTransactionVolume);
-
-    return [
-      {
-        title: translate('Heading.CanceledDueToInsufficientVolume'),
-        description: translate('Description.UnderThresholdToSchedule', {
-          minimumTransactionVolume,
-        }),
-        actionProps: {
-          as: 'a',
-          href: getManageItemsUrl(universeId),
-          children: translate('Heading.ManageItems'),
-        },
-        onDismiss: () => {
-          dismissAlert(alertKey, { permanent: true });
-        },
+    return {
+      children: translate('Description.RecentlyCompletedTest'),
+      onDismiss: () => {
+        dismissAlert(alertKey, { permanent: true });
       },
-    ];
-  }, [dismissAlert, experimentEligibilityError, isAlertDismissed, locale, translate, universeId]);
+    } as const satisfies TAlertProps;
+  }, [dismissAlert, experimentEligibilityInfo, isAlertDismissed, translate]);
 
   const isLoading =
     isLoadingHardCodedPrices ||
     (isExperimentEligibilityEnabled && isTransactionVolumeSummaryLoading);
 
-  if (isLoading || (errorAlertItems.length === 0 && warningAlertItems.length === 0)) {
+  if (
+    isLoading ||
+    (errorAlertItems.length === 0 && warningAlertItems.length === 0 && infoAlertItem === undefined)
+  ) {
     return null;
   }
 
@@ -211,6 +234,10 @@ function ManagedPricingOverviewAlerts({
 
       {warningAlertItems.length > 0 && (
         <FeedbackAlertGroup severity='Warning' items={warningAlertItems} />
+      )}
+
+      {infoAlertItem !== undefined && (
+        <Alert variant='Feedback' severity='Info' {...infoAlertItem} />
       )}
     </div>
   );
