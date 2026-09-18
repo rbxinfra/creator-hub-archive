@@ -1,13 +1,23 @@
 import type { FunctionComponent } from 'react';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
 import { HubMeta, buildTitle } from '@rbx/creator-hub-history';
+import {
+  Divider as FoundationDivider,
+  Icon,
+  Tabs as FoundationTabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { Divider, Grid, Tab, Tabs } from '@rbx/ui';
 import MarketplaceFiatServiceProvider from '@modules/marketplaceFiatService/MarketplaceFiatServiceProvider';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { www } from '@modules/miscellaneous/urls';
 import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
+import VirtualTransactionsTab from '@modules/transactions-v2/components/virtual/VirtualTransactionsTab';
+import WalletTransactionsTab from '@modules/transactions-v2/components/wallet/WalletTransactionsTab';
 import CreatorStoreTransactions from '../creatorStore/components/CreatorStoreTransactions';
 import PaidAccessTransactions from '../paidAccess/components/PaidAccessTransactions/PaidAccessTransactions';
 import RobloxSelectTransactions from '../robloxSelectTransactions/components/RobloxSelectTransactions';
@@ -27,6 +37,24 @@ const TRANSACTION_TAB_VALUES: string[] = Object.values(TransactionTab);
 const isTransactionTab = (value: string): value is TransactionTab =>
   TRANSACTION_TAB_VALUES.includes(value);
 
+const resolveActiveTab = (
+  urlQueryTab: string | string[] | undefined,
+  urlPaymentType: string | string[] | undefined,
+  tabs: TransactionTabType[],
+): TransactionTab => {
+  const tabFromUrl =
+    typeof urlQueryTab === 'string' &&
+    isTransactionTab(urlQueryTab) &&
+    urlQueryTab !== TransactionTab.External &&
+    urlQueryTab !== TransactionTab.Legacy &&
+    tabs.some((tab) => tab.key === urlQueryTab)
+      ? urlQueryTab
+      : null;
+  const paymentTypeImpliedTab =
+    typeof urlPaymentType === 'string' ? TransactionTab.CreatorStore : null;
+  return tabFromUrl ?? paymentTypeImpliedTab ?? tabs[0]?.key ?? TransactionTab.CreatorStore;
+};
+
 const TransactionsContainer: FunctionComponent<
   React.PropsWithChildren<TransactionsContainerProps>
 > = ({ tabs }) => {
@@ -35,28 +63,45 @@ const TransactionsContainer: FunctionComponent<
   const { classes: styles, cx } = useTransactionContainerStyles();
   const router = useRouter();
   const {
-    query: { tab: urlQueryTab, paymentType: urlPaymentType },
+    query: {
+      tab: urlQueryTab,
+      paymentType: urlPaymentType,
+      walletTransactionId: urlWalletTransactionId,
+    },
   } = router;
 
   // The `tab` query param carries a TransactionTab *value* (e.g. 'store'), so match it against
   // the enum values. It must also be one of the currently-available `tabs`: a gated tab (e.g.
   // `virtual` when its flag is off) is absent from `tabs`, so `?tab=virtual` must not select it.
-  const initialTab =
-    typeof urlQueryTab === 'string' &&
-    isTransactionTab(urlQueryTab) &&
-    tabs.some((tab) => tab.key === urlQueryTab)
-      ? urlQueryTab
-      : null;
-  // `paymentType` is a Creator Store-only param written to the URL without a `?tab=`, so treat its
-  // presence as an implicit Creator Store selection — otherwise a refresh with only `?paymentType=`
-  // falls through to the default (first) tab, which is Virtual when the flag is on, silently
-  // dropping the payment type.
-  const paymentTypeImpliedTab =
-    typeof urlPaymentType === 'string' ? TransactionTab.CreatorStore : null;
-  const [activeTab, setActiveTab] = useState<TransactionTab>(
-    initialTab ?? paymentTypeImpliedTab ?? tabs[0]?.key ?? TransactionTab.CreatorStore,
+  const [activeTab, setActiveTab] = useState<TransactionTab>(() =>
+    resolveActiveTab(urlQueryTab, urlPaymentType, tabs),
   );
+  const hasWalletTab = tabs.some((tab) => tab.key === TransactionTab.Wallet);
+  const hasRobuxTab = tabs.some((tab) => tab.key === TransactionTab.Robux);
+  const hasExternalTab = tabs.some((tab) => tab.key === TransactionTab.External);
+  const hasCreatorStoreTab = tabs.some((tab) => tab.key === TransactionTab.CreatorStore);
+  const hasPaidAccessTab = tabs.some((tab) => tab.key === TransactionTab.PaidAccess);
+  const hasVirtualTab = tabs.some((tab) => tab.key === TransactionTab.Virtual);
+  const hasAudienceReachTab = tabs.some((tab) => tab.key === TransactionTab.AudienceReach);
+  const hasLegacyTab = tabs.some((tab) => tab.key === TransactionTab.Legacy);
   const groupId = currentGroup?.id;
+  const [walletTransactionId, setWalletTransactionId] = useState<string | null>(() =>
+    activeTab === TransactionTab.Robux && typeof urlWalletTransactionId === 'string'
+      ? urlWalletTransactionId
+      : null,
+  );
+  const previousUrlRef = useRef({
+    tab: urlQueryTab,
+    paymentType: urlPaymentType,
+    walletTransactionId: urlWalletTransactionId,
+  });
+  const [walletTransactionIds, setWalletTransactionIds] = useState<string[]>();
+  const [robuxTransactionIds, setRobuxTransactionIds] = useState<string[]>();
+  const [selectionGroupId, setSelectionGroupId] = useState(groupId);
+  const isCurrentWorkspaceSelection = selectionGroupId === groupId;
+  const activeWalletTransactionId = isCurrentWorkspaceSelection ? walletTransactionId : null;
+  const activeWalletTransactionIds = isCurrentWorkspaceSelection ? walletTransactionIds : undefined;
+  const activeRobuxTransactionIds = isCurrentWorkspaceSelection ? robuxTransactionIds : undefined;
 
   // Single owner of the `tab` and `paymentType` query params. Reflects the active tab in the URL
   // so the page is shareable and refresh-stable (e.g. Virtual-as-default lands with `?tab=virtual`),
@@ -68,23 +113,75 @@ const TransactionsContainer: FunctionComponent<
     if (!router.isReady) {
       return;
     }
+    const urlChanged =
+      previousUrlRef.current.tab !== urlQueryTab ||
+      previousUrlRef.current.paymentType !== urlPaymentType ||
+      previousUrlRef.current.walletTransactionId !== urlWalletTransactionId;
+    previousUrlRef.current = {
+      tab: urlQueryTab,
+      paymentType: urlPaymentType,
+      walletTransactionId: urlWalletTransactionId,
+    };
+    if (urlChanged) {
+      const nextTab = resolveActiveTab(urlQueryTab, urlPaymentType, tabs);
+      setActiveTab((current) => (current === nextTab ? current : nextTab));
+      setWalletTransactionId(
+        nextTab === TransactionTab.Robux && typeof urlWalletTransactionId === 'string'
+          ? urlWalletTransactionId
+          : null,
+      );
+      setWalletTransactionIds(undefined);
+      setRobuxTransactionIds(undefined);
+      setSelectionGroupId(groupId);
+      return;
+    }
     const nextQuery = { ...router.query };
     if (activeTab !== TransactionTab.CreatorStore) {
       delete nextQuery.paymentType;
     }
-    if (activeTab !== TransactionTab.Legacy) {
+    if (activeTab === TransactionTab.Robux && hasRobuxTab && activeWalletTransactionId) {
+      nextQuery.walletTransactionId = activeWalletTransactionId;
+    } else {
+      delete nextQuery.walletTransactionId;
+    }
+    if (activeTab !== TransactionTab.External && activeTab !== TransactionTab.Legacy) {
       nextQuery.tab = activeTab;
     }
-    if (nextQuery.tab === router.query.tab && nextQuery.paymentType === router.query.paymentType) {
+    if (
+      nextQuery.tab === router.query.tab &&
+      nextQuery.paymentType === router.query.paymentType &&
+      nextQuery.walletTransactionId === router.query.walletTransactionId
+    ) {
       return;
     }
     void router.replace({ pathname: router.pathname, query: nextQuery }, undefined, {
       shallow: true,
     });
-  }, [activeTab, router]);
+  }, [
+    activeTab,
+    activeWalletTransactionId,
+    groupId,
+    hasRobuxTab,
+    router,
+    tabs,
+    urlPaymentType,
+    urlQueryTab,
+    urlWalletTransactionId,
+  ]);
 
   const onChangeTab = useCallback(
-    (_event: React.SyntheticEvent, newTab: TransactionTab) => {
+    (newTab: string) => {
+      if (!isTransactionTab(newTab) || !tabs.some((tab) => tab.key === newTab)) {
+        return;
+      }
+      if (newTab === TransactionTab.External) {
+        window.open(www.getLegacyTransactionsUrl(), '_blank', 'noopener,noreferrer');
+        return;
+      }
+      setWalletTransactionId(null);
+      setWalletTransactionIds(undefined);
+      setRobuxTransactionIds(undefined);
+      setSelectionGroupId(groupId);
       setActiveTab(newTab);
       // The URL sync (paymentType drop + tab reflect) is handled by the effect above, keyed on
       // activeTab, so it stays a single owner of those params.
@@ -92,54 +189,70 @@ const TransactionsContainer: FunctionComponent<
         const legacyUrl = groupId
           ? www.getLegacyGroupTransactionsUrl(groupId)
           : www.getLegacyTransactionsUrl();
-        window.open(legacyUrl, '_blank');
+        window.open(legacyUrl, '_blank', 'noopener,noreferrer');
       }
     },
-    [groupId, setActiveTab],
+    [groupId, tabs],
   );
 
-  const getTabContentContainer = useCallback(
-    (tab: TransactionTab) => {
-      switch (tab) {
-        case TransactionTab.CreatorStore:
-          return (
-            <MarketplaceFiatServiceProvider>
-              <CreatorStoreTransactions key={tab} />
-            </MarketplaceFiatServiceProvider>
-          );
-        case TransactionTab.PaidAccess:
-          return (
-            <div>
-              <PaidAccessTransactions groupId={groupId} />
-            </div>
-          );
-        case TransactionTab.Virtual:
-          return (
-            <div>
-              <VirtualTransactions />
-            </div>
-          );
-        case TransactionTab.AudienceReach:
-          return (
-            <div>
-              <RobloxSelectTransactions />
-            </div>
-          );
-        case TransactionTab.Legacy:
-          return null;
-        default: {
-          throw new Error(`Unhandled tab type ${String(tab)}`);
-        }
-      }
+  const onRelatedRobuxClick = useCallback(
+    (relatedWalletTransactionId: string, transactionIds: string[]) => {
+      setWalletTransactionIds(undefined);
+      setRobuxTransactionIds(transactionIds);
+      setWalletTransactionId(relatedWalletTransactionId);
+      setSelectionGroupId(groupId);
+      setActiveTab(TransactionTab.Robux);
     },
     [groupId],
   );
 
-  const renderTabs = useMemo(() => {
-    return (
+  const onViewWalletTransaction = useCallback(
+    (transactionId: string) => {
+      setRobuxTransactionIds(undefined);
+      setWalletTransactionId(null);
+      setWalletTransactionIds([transactionId]);
+      setSelectionGroupId(groupId);
+      setActiveTab(TransactionTab.Wallet);
+    },
+    [groupId],
+  );
+
+  const onClearWalletTransactionId = useCallback(() => {
+    setWalletTransactionId(null);
+    setSelectionGroupId(groupId);
+  }, [groupId]);
+
+  const tabTriggers = useMemo(
+    () =>
+      tabs.map((tab) => {
+        const isExternalAction =
+          tab.key === TransactionTab.External || tab.key === TransactionTab.Legacy;
+        return (
+          <TabsTrigger key={tab.key} value={tab.key} className='padding-x-large'>
+            <span className='flex items-center gap-small'>
+              {'label' in tab ? tab.label : translate(tab.translationKey)}
+              {isExternalAction && (
+                <Icon
+                  name='icon-regular-arrow-up-right-from-square'
+                  size='Small'
+                  aria-hidden='true'
+                />
+              )}
+            </span>
+          </TabsTrigger>
+        );
+      }),
+    [tabs, translate],
+  );
+  const onChangeLegacyTab = useCallback(
+    (_event: React.SyntheticEvent, newTab: TransactionTab) => onChangeTab(newTab),
+    [onChangeTab],
+  );
+  const legacyTabs = useMemo(
+    () => (
       <Tabs
         data-testid='transactionTabsTestId'
-        onChange={onChangeTab}
+        onChange={onChangeLegacyTab}
         orientation='horizontal'
         value={activeTab}
         variant='scrollable'>
@@ -154,7 +267,7 @@ const TransactionsContainer: FunctionComponent<
                   justifyContent='center'
                   alignItems='center'
                   wrap='nowrap'>
-                  <Grid item>{translate(tab.translationKey)}</Grid>
+                  <Grid item>{'label' in tab ? tab.label : translate(tab.translationKey)}</Grid>
                   {!!tab.icon && <Grid item>{tab.icon}</Grid>}
                 </Grid>
               }
@@ -164,26 +277,121 @@ const TransactionsContainer: FunctionComponent<
           );
         })}
       </Tabs>
+    ),
+    [activeTab, cx, onChangeLegacyTab, styles.tabWithIcon, tabs, translate],
+  );
+  const legacyContent = useMemo(() => {
+    switch (activeTab) {
+      case TransactionTab.CreatorStore:
+        return (
+          <MarketplaceFiatServiceProvider>
+            <CreatorStoreTransactions />
+          </MarketplaceFiatServiceProvider>
+        );
+      case TransactionTab.PaidAccess:
+        return <PaidAccessTransactions groupId={groupId} />;
+      case TransactionTab.Virtual:
+        return <VirtualTransactions />;
+      case TransactionTab.AudienceReach:
+        return <RobloxSelectTransactions />;
+      case TransactionTab.Legacy:
+      case TransactionTab.External:
+      case TransactionTab.Wallet:
+      case TransactionTab.Robux:
+        return null;
+    }
+    return null;
+  }, [activeTab, groupId]);
+
+  const metadata = (
+    <HubMeta title={buildTitle(translate('Heading.Finances'), translate('Heading.Transactions'))} />
+  );
+  if (!hasWalletTab && !hasRobuxTab) {
+    return (
+      <>
+        {metadata}
+        <Grid container alignItems='flex-start' direction='column' spacing={6}>
+          {tabs.length > 1 && (
+            <Grid item className={styles.tabContainer}>
+              {legacyTabs}
+              <Divider />
+            </Grid>
+          )}
+          <Grid item className={styles.tabContainer}>
+            {legacyContent}
+          </Grid>
+        </Grid>
+      </>
     );
-  }, [activeTab, cx, onChangeTab, styles.tabWithIcon, tabs, translate]);
+  }
 
   return (
     <>
-      <HubMeta
-        title={buildTitle(translate('Heading.Finances'), translate('Heading.Transactions'))}
-      />
-      <Grid container alignItems='flex-start' direction='column' spacing={6}>
+      {metadata}
+      <FoundationTabs
+        value={activeTab}
+        onValueChange={onChangeTab}
+        fitBehavior='Fit'
+        size='Medium'
+        variant='Inlined'
+        className='width-full'>
         {tabs.length > 1 && (
-          <Grid item className={styles.tabContainer}>
-            {renderTabs}
-            <Divider />
-          </Grid>
+          <>
+            <TabsList data-testid='transactionTabsTestId'>{tabTriggers}</TabsList>
+            <FoundationDivider />
+          </>
         )}
-
-        <Grid item className={styles.tabContainer}>
-          {getTabContentContainer(activeTab)}
-        </Grid>
-      </Grid>
+        {hasWalletTab && (
+          <TabsContent
+            value={TransactionTab.Wallet}
+            forceMount
+            style={{ display: activeTab === TransactionTab.Wallet ? undefined : 'none' }}>
+            <WalletTransactionsTab
+              active={activeTab === TransactionTab.Wallet}
+              initialTransactionIds={activeWalletTransactionIds}
+              onRelatedRobuxClick={onRelatedRobuxClick}
+            />
+          </TabsContent>
+        )}
+        {hasRobuxTab && (
+          <TabsContent
+            value={TransactionTab.Robux}
+            forceMount
+            style={{ display: activeTab === TransactionTab.Robux ? undefined : 'none' }}>
+            <VirtualTransactionsTab
+              active={activeTab === TransactionTab.Robux}
+              initialTransactionIds={activeRobuxTransactionIds}
+              walletTransactionId={activeWalletTransactionId}
+              onClearWalletTransactionId={onClearWalletTransactionId}
+              onViewWalletTransaction={onViewWalletTransaction}
+            />
+          </TabsContent>
+        )}
+        {hasVirtualTab && (
+          <TabsContent value={TransactionTab.Virtual}>
+            <VirtualTransactions />
+          </TabsContent>
+        )}
+        {hasCreatorStoreTab && (
+          <TabsContent value={TransactionTab.CreatorStore}>
+            <MarketplaceFiatServiceProvider>
+              <CreatorStoreTransactions />
+            </MarketplaceFiatServiceProvider>
+          </TabsContent>
+        )}
+        {hasPaidAccessTab && (
+          <TabsContent value={TransactionTab.PaidAccess}>
+            <PaidAccessTransactions groupId={groupId} />
+          </TabsContent>
+        )}
+        {hasAudienceReachTab && (
+          <TabsContent value={TransactionTab.AudienceReach}>
+            <RobloxSelectTransactions />
+          </TabsContent>
+        )}
+        {hasExternalTab && <TabsContent value={TransactionTab.External}>{null}</TabsContent>}
+        {hasLegacyTab && <TabsContent value={TransactionTab.Legacy}>{null}</TabsContent>}
+      </FoundationTabs>
     </>
   );
 };
@@ -200,4 +408,6 @@ export default withTranslation(TransactionsContainer, [
   // month-nav `Label.PreviousMonth`/`NextMonth` (Analytics) keys for the Foundation picker labels.
   TranslationNamespace.Controls,
   TranslationNamespace.Analytics,
+  TranslationNamespace.Table,
+  TranslationNamespace.Wallet,
 ]);

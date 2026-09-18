@@ -1,0 +1,15 @@
+/*
+ * Foundation side sheets cap their width at 360px with a high-specificity
+ * selector. Transaction sheets share the Figma-specified 440px width.
+ */
+.sideSheet {
+  max-width: 440px !important;
+}
+
+/*
+ * Foundation Sheet does not expose an overlay class prop. Scope its modal
+ * overlay to these sheets and use the same backdrop token as Foundation Dialog.
+ */
+:global(.fui-base-sheet-overlay):has(> .dimmedSheet) {
+  background-color: var(--color-common-backdrop);
+}

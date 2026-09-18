@@ -1,6 +1,9 @@
-import type { ReactElement } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 
 export enum TransactionTab {
+  Wallet = 'wallet',
+  Robux = 'robux',
+  External = 'external',
   CreatorStore = 'store',
   PaidAccess = 'paidAccess',
   Virtual = 'virtual',
@@ -8,8 +11,10 @@ export enum TransactionTab {
   Legacy = 'Redirect',
 }
 
-export type TransactionTabType = {
+type TransactionTabBase = {
   key: TransactionTab;
-  translationKey: string;
   icon?: ReactElement;
 };
+
+export type TransactionTabType = TransactionTabBase &
+  ({ translationKey: string } | { label: ReactNode });

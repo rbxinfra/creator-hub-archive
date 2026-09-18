@@ -23,6 +23,7 @@ export const L2_TRANSLATION_CACHE_NAMESPACES = [
   TranslationNamespace.FiatPaidAccess,
   TranslationNamespace.PublicPublish,
   TranslationNamespace.DevEx,
+  TranslationNamespace.Wallet,
   // Translation tool (All Tools → L2)
   TranslationNamespace.GameTranslation,
   TranslationNamespace.GameStringTranslation,

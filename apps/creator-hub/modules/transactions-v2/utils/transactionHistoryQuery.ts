@@ -1,0 +1,151 @@
+import {
+  EntityReferenceType,
+  SortDirection,
+  TransactionSortField,
+} from '@rbx/client-transaction-history-api/v1';
+import type {
+  AmountMagnitudeRange,
+  EntityFilter,
+  FiatTransactionQuery,
+  TransactionSort,
+  VirtualTransactionQuery,
+} from '@rbx/client-transaction-history-api/v1';
+import type {
+  AmountRange,
+  TransactionDateRange,
+  TransactionSortOrder,
+  WalletFilterState,
+} from '../types';
+import { compareDecimalMagnitudes } from './transactionFilters';
+
+const endOfDay = (date: Date): Date => {
+  const result = new Date(date);
+  result.setHours(23, 59, 59, 999);
+  return result;
+};
+
+const validatedDates = (
+  dateRange: TransactionDateRange,
+): Pick<NonNullable<FiatTransactionQuery['filter']>, 'startUtc' | 'endUtc'> => {
+  const { start, end } = dateRange;
+  if (
+    (start !== null && Number.isNaN(start.getTime())) ||
+    (end !== null && Number.isNaN(end.getTime()))
+  ) {
+    throw new TypeError('Transaction date ranges must contain valid dates');
+  }
+  const normalizedEnd = end === null ? undefined : endOfDay(end);
+  if (start !== null && normalizedEnd !== undefined && start > normalizedEnd) {
+    throw new RangeError('Transaction date range start must not be after its end');
+  }
+  return {
+    ...(start === null ? {} : { startUtc: new Date(start) }),
+    ...(normalizedEnd === undefined ? {} : { endUtc: normalizedEnd }),
+  };
+};
+
+const sourceTypes = (source: WalletFilterState['source']): EntityReferenceType[] => {
+  switch (source) {
+    case 'users':
+      return [EntityReferenceType.User];
+    case 'groups':
+      return [EntityReferenceType.Group, EntityReferenceType.Experience];
+    case 'roblox':
+      return [EntityReferenceType.System];
+    case 'all':
+      return [];
+    default:
+      return [];
+  }
+};
+
+const serializeSources = (filters: WalletFilterState): EntityFilter[] | undefined => {
+  const types = sourceTypes(filters.source);
+  if (filters.sourceIds.length > 0) {
+    return types.length === 0
+      ? filters.sourceIds.map((id) => ({ id }))
+      : types.flatMap((type) => filters.sourceIds.map((id) => ({ type, id })));
+  }
+  return types.length === 0 ? undefined : types.map((type) => ({ type }));
+};
+
+const serializeRanges = (
+  filters: WalletFilterState,
+  ranges: readonly AmountRange[],
+): AmountMagnitudeRange[] | undefined => {
+  const selectedRanges = ranges.filter((range) => filters.amountRangeKeys.includes(range.key));
+  selectedRanges.forEach((range) => {
+    const boundsComparison =
+      range.maximumInclusive === undefined
+        ? 0
+        : compareDecimalMagnitudes(range.minimumInclusive, range.maximumInclusive);
+    if (
+      compareDecimalMagnitudes(range.minimumInclusive, '0') === null ||
+      boundsComparison === null ||
+      boundsComparison > 0
+    ) {
+      throw new TypeError(`Invalid amount range: ${range.key}`);
+    }
+  });
+  return selectedRanges.length === 0
+    ? undefined
+    : selectedRanges.map(({ minimumInclusive, maximumInclusive }) => ({
+        minimumInclusive,
+        ...(maximumInclusive === undefined ? {} : { maximumInclusive }),
+      }));
+};
+
+const serializeSort = (sortOrder: TransactionSortOrder): TransactionSort => ({
+  field: sortOrder.startsWith('amount')
+    ? TransactionSortField.Amount
+    : TransactionSortField.DateIssued,
+  direction: sortOrder.endsWith('asc') ? SortDirection.Asc : SortDirection.Desc,
+});
+
+const commonFilter = (
+  filters: WalletFilterState,
+  dateRange: TransactionDateRange,
+  ranges: readonly AmountRange[],
+) => {
+  const sources = serializeSources(filters);
+  const amountMagnitudeRanges = serializeRanges(filters, ranges);
+  return {
+    ...validatedDates(dateRange),
+    ...(filters.transactionIds.length === 0 ? {} : { transactionIds: filters.transactionIds }),
+    ...(sources === undefined ? {} : { sources }),
+    ...(amountMagnitudeRanges === undefined ? {} : { amountMagnitudeRanges }),
+  };
+};
+
+export const buildFiatTransactionQuery = (
+  filters: WalletFilterState,
+  dateRange: TransactionDateRange,
+  sortOrder: TransactionSortOrder,
+  ranges: readonly AmountRange[],
+): FiatTransactionQuery => ({
+  filter: {
+    ...commonFilter(filters, dateRange, ranges),
+    currency: 'USD',
+    ...(filters.fiatStatuses.length === 0 ? {} : { statuses: filters.fiatStatuses }),
+  },
+  ...(filters.fiatMovementTypes.length === 0 ? {} : { movementTypes: filters.fiatMovementTypes }),
+  ...(filters.earningsSources.length === 0 ? {} : { earningsSources: filters.earningsSources }),
+  sort: serializeSort(sortOrder),
+});
+
+export const buildVirtualTransactionQuery = (
+  filters: WalletFilterState,
+  dateRange: TransactionDateRange,
+  sortOrder: TransactionSortOrder,
+  ranges: readonly AmountRange[],
+): VirtualTransactionQuery => ({
+  filter: {
+    ...commonFilter(filters, dateRange, ranges),
+    currency: 'Robux',
+    ...(filters.virtualStatuses.length === 0 ? {} : { statuses: filters.virtualStatuses }),
+  },
+  ...(filters.virtualTransactionTypes.length === 0
+    ? {}
+    : { virtualTransactionTypes: filters.virtualTransactionTypes }),
+  sort: serializeSort(sortOrder),
+});

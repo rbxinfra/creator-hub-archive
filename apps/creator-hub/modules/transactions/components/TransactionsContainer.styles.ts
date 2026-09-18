@@ -9,4 +9,5 @@ const useTransactionsContainerStyles = makeStyles()(() => ({
     width: '100%',
   },
 }));
+
 export default useTransactionsContainerStyles;

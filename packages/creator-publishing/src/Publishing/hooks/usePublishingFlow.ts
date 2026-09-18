@@ -138,7 +138,7 @@ export type TPublishingFlow = {
 
 // The simplified rating endpoint is not live in prod yet. Flip this back to false to restore
 // submitSimplifiedRating and the public audience update.
-const skipSimplifiedRatingSubmit = true;
+const skipSimplifiedRatingSubmit = false;
 
 const AgeVerificationOperationStatus = {
   [AgeVerificationPollingStopReason.Verified]: PublishingOperationStatus.Success,

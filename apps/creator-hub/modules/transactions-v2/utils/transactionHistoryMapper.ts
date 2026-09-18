@@ -1,0 +1,239 @@
+import {
+  EarningsSource,
+  EntityReferenceType,
+  FiatMovementType,
+  FiatTransactionStatus,
+  VirtualTransactionStatus,
+  VirtualTransactionType,
+} from '@rbx/client-transaction-history-api/v1';
+import type {
+  EntityReference,
+  FiatTransactionDetail,
+  FiatTransactionSummary,
+  VirtualTransactionDetail,
+  VirtualTransactionSummary,
+} from '@rbx/client-transaction-history-api/v1';
+import type {
+  FiatTransaction,
+  TransactionAmount,
+  TransactionSource,
+  VirtualTransaction,
+} from '../types';
+
+const DecimalPattern = /^-?(?:0|[1-9]\d*)(?:\.\d+)?$/;
+const IntegerPattern = /^-?(?:0|[1-9]\d*)$/;
+const CurrencyPattern = /^[A-Z]{3}$/;
+
+const FiatStatuses: readonly string[] = Object.values(FiatTransactionStatus);
+const VirtualStatuses: readonly string[] = Object.values(VirtualTransactionStatus);
+const FiatMovementTypes: readonly string[] = Object.values(FiatMovementType);
+const VirtualTransactionTypes: readonly string[] = Object.values(VirtualTransactionType);
+const EarningsSources: readonly string[] = Object.values(EarningsSource);
+const EntityReferenceTypes: readonly string[] = Object.values(EntityReferenceType);
+
+const isValidDate = (value: Date | undefined | null): value is Date =>
+  value instanceof Date && !Number.isNaN(value.getTime());
+
+const hasValue = (values: readonly string[], value: string | undefined): value is string =>
+  value !== undefined && values.includes(value);
+
+const mapAmount = (
+  signedValue: string | undefined,
+  currency: string | undefined,
+  integerOnly: boolean,
+): TransactionAmount | null => {
+  const pattern = integerOnly ? IntegerPattern : DecimalPattern;
+  if (
+    signedValue === undefined ||
+    !pattern.test(signedValue) ||
+    currency === undefined ||
+    (integerOnly ? currency !== 'Robux' : !CurrencyPattern.test(currency))
+  ) {
+    return null;
+  }
+
+  const isNegative = signedValue.startsWith('-') && !/^-0(?:\.0+)?$/.test(signedValue);
+  return {
+    magnitude: signedValue.startsWith('-') ? signedValue.slice(1) : signedValue,
+    currency,
+    direction: isNegative ? 'debit' : 'credit',
+  };
+};
+
+const mapSource = (reference: EntityReference | null | undefined): TransactionSource | null => {
+  if (reference === null || reference === undefined) {
+    return { kind: 'platform', displayName: 'Roblox' };
+  }
+  if (!hasValue(EntityReferenceTypes, reference.type)) {
+    return null;
+  }
+
+  const requiresId =
+    reference.type === EntityReferenceType.User ||
+    reference.type === EntityReferenceType.Group ||
+    reference.type === EntityReferenceType.Experience;
+  if (requiresId && !reference.id) {
+    return null;
+  }
+
+  const kind =
+    reference.type === EntityReferenceType.User
+      ? 'user'
+      : reference.type === EntityReferenceType.Group
+        ? 'group'
+        : reference.type === EntityReferenceType.Experience
+          ? 'experience'
+          : 'platform';
+  const displayName = reference.displayName?.trim();
+  return {
+    kind,
+    ...(reference.id ? { id: reference.id } : {}),
+    displayName: displayName?.length ? displayName : (reference.id ?? 'Roblox'),
+  };
+};
+
+const mapLocation = (transaction: VirtualTransactionSummary) => {
+  const id = transaction.experience?.id;
+  const displayName = transaction.experience?.displayName?.trim();
+  if (!id || !displayName) {
+    return undefined;
+  }
+  const rootPlaceId = transaction.experience?.rootPlaceId?.trim();
+  return {
+    id,
+    displayName,
+    ...(rootPlaceId ? { rootPlaceId } : {}),
+  };
+};
+
+export const mapVirtualTransaction = (
+  transaction: VirtualTransactionSummary,
+): VirtualTransaction | null => {
+  const { transactionId, issuedAt, status, virtualType, originalRobuxAmount } = transaction;
+  if (
+    !transactionId ||
+    !isValidDate(issuedAt) ||
+    !hasValue(VirtualStatuses, status) ||
+    !hasValue(VirtualTransactionTypes, virtualType)
+  ) {
+    return null;
+  }
+
+  const source = mapSource(transaction.source ?? transaction.counterparty);
+  const amount = mapAmount(originalRobuxAmount, 'Robux', true);
+  if (source === null || amount === null || amount.currency !== 'Robux') {
+    return null;
+  }
+
+  const product =
+    transaction.product?.id && transaction.product.displayName?.trim()
+      ? {
+          id: transaction.product.id,
+          displayName: transaction.product.displayName.trim(),
+        }
+      : undefined;
+  const location = mapLocation(transaction);
+
+  return {
+    id: transactionId,
+    issuedAt: issuedAt.toISOString(),
+    source,
+    type: virtualType,
+    status,
+    amount: { ...amount, currency: 'Robux' },
+    ...(product ? { product } : {}),
+    ...(location ? { location } : {}),
+  };
+};
+
+export const mapVirtualTransactions = (
+  transactions: VirtualTransactionSummary[] | undefined,
+): VirtualTransaction[] =>
+  transactions?.flatMap((transaction) => {
+    const mapped = mapVirtualTransaction(transaction);
+    return mapped ? [mapped] : [];
+  }) ?? [];
+
+export const mapVirtualTransactionDetail = (
+  transaction: VirtualTransactionDetail | undefined,
+): VirtualTransaction | null => {
+  if (transaction === undefined) {
+    return null;
+  }
+  const mapped = mapVirtualTransaction(transaction);
+  if (mapped === null || transaction.linkedWalletPayout == null) {
+    return mapped;
+  }
+
+  const { walletTransactionId, status } = transaction.linkedWalletPayout;
+  if (!walletTransactionId || !hasValue(FiatStatuses, status)) {
+    return null;
+  }
+  return {
+    ...mapped,
+    walletPayout: {
+      status: status === FiatTransactionStatus.Paid ? 'paid' : 'processing',
+      transactionId: walletTransactionId,
+    },
+  };
+};
+
+export const mapFiatTransaction = (transaction: FiatTransactionSummary): FiatTransaction | null => {
+  const { transactionId, issuedAt, status, movementType } = transaction;
+  if (
+    !transactionId ||
+    !isValidDate(issuedAt) ||
+    !hasValue(FiatStatuses, status) ||
+    !hasValue(FiatMovementTypes, movementType)
+  ) {
+    return null;
+  }
+
+  const source = mapSource(transaction.source ?? transaction.counterparty);
+  const amount = mapAmount(transaction.amount?.value, transaction.amount?.currency, false);
+  const earningsSources = transaction.earningsSources ?? [];
+  const relatedCount = transaction.payoutSourceSummary?.sourceReferenceCount;
+  if (
+    source === null ||
+    amount === null ||
+    !earningsSources.every((value) => hasValue(EarningsSources, value)) ||
+    (relatedCount !== undefined && (!Number.isSafeInteger(relatedCount) || relatedCount < 0))
+  ) {
+    return null;
+  }
+
+  return {
+    id: transactionId,
+    issuedAt: issuedAt.toISOString(),
+    source,
+    movementType,
+    earningsSources,
+    status,
+    amount,
+    ...(relatedCount !== undefined ? { relatedVirtualTransactionCount: relatedCount } : {}),
+  };
+};
+
+export const mapFiatTransactions = (
+  transactions: FiatTransactionSummary[] | undefined,
+): FiatTransaction[] =>
+  transactions?.flatMap((transaction) => {
+    const mapped = mapFiatTransaction(transaction);
+    return mapped ? [mapped] : [];
+  }) ?? [];
+
+export const mapFiatTransactionDetail = (
+  transaction: FiatTransactionDetail | undefined,
+): FiatTransaction | null => {
+  if (transaction === undefined) {
+    return null;
+  }
+  const mapped = mapFiatTransaction(transaction);
+  if (mapped === null || transaction.paidAt == null) {
+    return mapped;
+  }
+  if (!isValidDate(transaction.paidAt)) {
+    return null;
+  }
+  return { ...mapped, paidAt: transaction.paidAt.toISOString() };
+};

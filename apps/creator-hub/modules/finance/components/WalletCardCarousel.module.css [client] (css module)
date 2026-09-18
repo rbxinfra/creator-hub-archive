@@ -1,0 +1,8 @@
+__turbopack_context__.v({
+  "card": "WalletCardCarousel-module__sAq6xW__card",
+  "container": "WalletCardCarousel-module__sAq6xW__container",
+  "row": "WalletCardCarousel-module__sAq6xW__row",
+  "scrollButton": "WalletCardCarousel-module__sAq6xW__scrollButton",
+  "scrollButtonLeft": "WalletCardCarousel-module__sAq6xW__scrollButtonLeft",
+  "scrollButtonRight": "WalletCardCarousel-module__sAq6xW__scrollButtonRight",
+});
