@@ -619,10 +619,6 @@ export const roadmapDetails: RoadMapTranslationsData = {
             isNew: false,
           },
           {
-            translKey: 'Description.CreatorHubSuccessUpdateSept2026Part10',
-            isNew: false,
-          },
-          {
             translKey: 'Description.CreatorHubSuccessUpdateSept2026Part3',
             isNew: false,
           },
