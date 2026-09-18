@@ -2,6 +2,7 @@ import React from 'react';
 import { useRobloxAuthentication } from '@rbx/auth';
 import { HubSearchIcon } from '@rbx/creator-hub-search';
 import { Grid, IconButton, makeStyles, MenuIcon, MenuOpenIcon, Typography } from '@rbx/ui';
+import useNavigationConfigs from '../../hooks/useNavigationConfigs';
 import { NotificationBellV2 as NotificationBell } from '../../notificationTray/NotificationBell';
 import { HEADER_GRID_AREA, MAX_CONTENT_WIDTH } from '../constants';
 import { useRailContext } from '../providers/RailProvider';
@@ -70,6 +71,7 @@ const Header: React.FC<React.PropsWithChildren<THeaderProps>> = ({
   } = useStyles();
   const { primaryRailOpen, drawerVariant, setPrimaryRailOpen } = useRailContext();
   const { user } = useRobloxAuthentication();
+  const { enableNotificationsM2 } = useNavigationConfigs();
 
   return (
     <Grid classes={{ root: header }}>
@@ -90,7 +92,7 @@ const Header: React.FC<React.PropsWithChildren<THeaderProps>> = ({
         </Grid>
         <Grid classes={{ root: subItem }}>
           <Assistant user={user} />
-          <HubSearchIcon />
+          <HubSearchIcon enableNotificationsM2={enableNotificationsM2} />
           <NotificationBell user={user} size='medium' />
           <AuthenticationStatusContainer onLogout={onLogout} menuItems={menuItems} />
         </Grid>

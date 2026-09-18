@@ -4,6 +4,9 @@ import { m2TrayMobileBreakpoint } from './NotificationBell.styles';
 
 export const m2TrayDesktopDefaultWidth = 360;
 const m2TrayMarginBottom = 12;
+const m2TrayMobileMarginTop = 2;
+// 0px unless the viewport meta uses `viewport-fit=cover`.
+const m2TrayBottomInset = 'env(safe-area-inset-bottom, 0px)';
 export const m2DesktopTrayMarginRight = 12;
 export const m2DesktopTrayMarginLeft = 12;
 
@@ -119,11 +122,23 @@ const useNotificationListStyles = makeStyles()((theme) => ({
     overflowX: 'hidden',
     boxSizing: 'content-box',
     height: `calc(100vh - ${topNavHeight + m2TrayMarginBottom}px) !important`,
+    // `dvh` is the visible viewport (`vh` includes space under the browser chrome).
+    '@supports (height: 100dvh)': {
+      height: `calc(100dvh - ${topNavHeight + m2TrayMarginBottom}px - ${m2TrayBottomInset}) !important`,
+    },
     overflowY: 'auto',
     [theme.breakpoints.down(m2TrayMobileBreakpoint)]: {
       maxHeight: 712,
       height: `calc(100vh - ${topNavHeight + m2TrayMarginBottom}px) !important`,
-      marginTop: 2,
+      // `dvh` is the visible viewport (`vh` includes space under the browser chrome).
+      '@supports (height: 100dvh)': {
+        // Subtract only the top nav and the tray's top margin so the bottom is flush.
+        height: `calc(100dvh - ${topNavHeight + m2TrayMobileMarginTop}px - ${m2TrayBottomInset}) !important`,
+        // Keep that height exact (borders in-box; no max-height cap).
+        boxSizing: 'border-box',
+        maxHeight: 'none',
+      },
+      marginTop: m2TrayMobileMarginTop,
       marginLeft: 0,
       marginRight: 0,
       marginBottom: 0,

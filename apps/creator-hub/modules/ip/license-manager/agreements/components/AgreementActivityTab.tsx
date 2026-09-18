@@ -15,13 +15,19 @@ import {
   Grid,
   CircularProgress,
 } from '@rbx/ui';
+import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
+import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import contentLicensingClient from '@modules/clients/contentLicensing';
 import type { CreatorType } from '@modules/miscellaneous/common';
 import EmptyState from '@modules/miscellaneous/components/EmptyState/EmptyState';
 import EmptyStateBorder from '@modules/miscellaneous/components/EmptyState/EmptyStateBorder';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import ReportIpMessageMenu from '../../../components/ReportIpMessageMenu';
 import { getCreatorDisplayName } from '../../utils/creatorName';
+import useRegisteredRevenueTargetActivityDetails, {
+  getRegisteredRevenueTargetReferenceKey,
+} from '../hooks/useRegisteredRevenueTargetActivityDetails';
 import {
   filterCreatorContentLicensingAgreementActivity,
   filterIphContentLicensingAgreementActivity,
@@ -29,6 +35,7 @@ import {
   getNotesBodyFromAgreementActivity,
   getNotesLabelFromAgreementActivity,
   getSpecificActivityExpireDate,
+  parseRegisteredRevenueTargetNotes,
   shouldShowAgreementActivityNotesSection,
 } from '../utils/agreementActivity';
 import formatDate from '../utils/formatDate';
@@ -123,79 +130,152 @@ const AgreementActivityStepper: FunctionComponent<AgreementActivityStepperProps>
 }) => {
   const { classes } = useStyles();
   const { locale } = useLocalization();
-  const { translate } = useTranslation();
+  const translation = useTranslation();
+  const { translate } = translation;
+  const { tPendingTranslation } = useTranslationWrapper(translation);
+  const registeredRevenueTargetDetails = useRegisteredRevenueTargetActivityDetails(activityLog);
+  const registeredRevenueTargetLabels = {
+    'Label.ActivityAvatarItemRegistered': tPendingTranslation(
+      'Avatar item registered',
+      'Agreement activity heading shown when an avatar item is registered to an active license agreement',
+      translationKey('Label.ActivityAvatarItemRegistered', TranslationNamespace.AgreementsManager),
+    ),
+    'Label.ActivityBundleRegistered': tPendingTranslation(
+      'Bundle registered',
+      'Agreement activity heading shown when an avatar bundle is registered to an active license agreement',
+      translationKey('Label.ActivityBundleRegistered', TranslationNamespace.AgreementsManager),
+    ),
+    'Label.ActivityDeveloperProductRegistered': tPendingTranslation(
+      'Developer product registered',
+      'Agreement activity heading shown when a developer product is registered to an active license agreement',
+      translationKey(
+        'Label.ActivityDeveloperProductRegistered',
+        TranslationNamespace.AgreementsManager,
+      ),
+    ),
+    'Label.ActivityGamePassRegistered': tPendingTranslation(
+      'Game pass registered',
+      'Agreement activity heading shown when a game pass is registered to an active license agreement',
+      translationKey('Label.ActivityGamePassRegistered', TranslationNamespace.AgreementsManager),
+    ),
+    'Label.ActivityCreationRegistered': tPendingTranslation(
+      'Creation registered',
+      'Fallback agreement activity heading shown when a registered creation cannot be identified',
+      translationKey('Label.ActivityCreationRegistered', TranslationNamespace.AgreementsManager),
+    ),
+  };
+  const creationNameLabel = tPendingTranslation(
+    'Creation name',
+    'Label shown above the name of a creation registered to a license agreement',
+    translationKey('Label.CreationName', TranslationNamespace.AgreementsManager),
+  );
+  const getRegisteredRevenueTargetLabel = (labelKey: string) => {
+    switch (labelKey) {
+      case 'Label.ActivityAvatarItemRegistered':
+      case 'Label.ActivityBundleRegistered':
+      case 'Label.ActivityDeveloperProductRegistered':
+      case 'Label.ActivityGamePassRegistered':
+        return registeredRevenueTargetLabels[labelKey];
+      default:
+        return registeredRevenueTargetLabels['Label.ActivityCreationRegistered'];
+    }
+  };
 
   return (
     <>
       <Stepper orientation='vertical' activeStep={-1} className={classes.activityStepper}>
-        {activityLog.map((activity) => (
-          <Step key={getActivityStepKey(activity)} completed expanded>
-            <StepLabel StepIconComponent={StepIcon}>
-              <Typography variant='h6'>
-                {translate(
-                  getLabelFromContentLicensingActivity(activity, enableIpPlatformConditionalOffers),
-                  {
-                    creator: creatorName
-                      ? getCreatorDisplayName(creatorType, creatorName)
-                      : translate('Label.Creator'),
-                    ipListing: listingName ?? translate('Label.IpHolder'),
-                    date: formatDate(
-                      getSpecificActivityExpireDate(activity, enableIpPlatformConditionalOffers),
-                      locale ?? Locale.English,
-                    ),
-                  },
-                )}
-              </Typography>
-              <Typography variant='body2' color='secondary' component='dd'>
-                {formatDate(activity.createdAt, locale ?? Locale.English)}
-              </Typography>
-            </StepLabel>
-            {shouldShowAgreementActivityNotesSection(activity) && (
-              <StepContent>
-                <Grid container direction='row' width='100%' justifyContent='space-between'>
-                  <Grid item width='90%'>
-                    <Typography
-                      variant='smallLabel2'
-                      color='secondary'
-                      component='dd'
-                      marginTop={2}>
-                      {translate(
-                        getNotesLabelFromAgreementActivity(
+        {activityLog.map((activity) => {
+          const registeredRevenueTargetReference =
+            activity.transition === AgreementTransition.RegisterRevenueTarget
+              ? parseRegisteredRevenueTargetNotes(activity.notes)
+              : undefined;
+          const resolvedRegisteredRevenueTarget = registeredRevenueTargetReference
+            ? registeredRevenueTargetDetails[
+                getRegisteredRevenueTargetReferenceKey(registeredRevenueTargetReference)
+              ]
+            : undefined;
+          const activityLabelKey = getLabelFromContentLicensingActivity(
+            activity,
+            enableIpPlatformConditionalOffers,
+            resolvedRegisteredRevenueTarget?.displayType,
+          );
+          const isRegisteredRevenueTarget =
+            activity.transition === AgreementTransition.RegisterRevenueTarget;
+          const activityLabel = isRegisteredRevenueTarget
+            ? getRegisteredRevenueTargetLabel(activityLabelKey)
+            : translate(activityLabelKey, {
+                creator: creatorName
+                  ? getCreatorDisplayName(creatorType, creatorName)
+                  : translate('Label.Creator'),
+                ipListing: listingName ?? translate('Label.IpHolder'),
+                date: formatDate(
+                  getSpecificActivityExpireDate(activity, enableIpPlatformConditionalOffers),
+                  locale ?? Locale.English,
+                ),
+              });
+          const showNotes = shouldShowAgreementActivityNotesSection(
+            activity,
+            resolvedRegisteredRevenueTarget != null,
+          );
+
+          return (
+            <Step key={getActivityStepKey(activity)} completed expanded>
+              <StepLabel StepIconComponent={StepIcon}>
+                <Typography variant='h6'>{activityLabel}</Typography>
+                <Typography variant='body2' color='secondary' component='dd'>
+                  {formatDate(activity.createdAt, locale ?? Locale.English)}
+                </Typography>
+              </StepLabel>
+              {showNotes && (
+                <StepContent>
+                  <Grid container direction='row' width='100%' justifyContent='space-between'>
+                    <Grid item width='90%'>
+                      <Typography
+                        variant='smallLabel2'
+                        color='secondary'
+                        component='dd'
+                        marginTop={2}>
+                        {isRegisteredRevenueTarget
+                          ? creationNameLabel
+                          : translate(
+                              getNotesLabelFromAgreementActivity(
+                                activity,
+                                enableIpPlatformConditionalOffers,
+                              ),
+                            )}
+                      </Typography>
+                      <Typography
+                        variant='body2'
+                        color='secondary'
+                        component='dd'
+                        whiteSpace='pre-wrap'>
+                        {getNotesBodyFromAgreementActivity(
                           activity,
-                          enableIpPlatformConditionalOffers,
-                        ),
-                      )}
-                    </Typography>
-                    <Typography
-                      variant='body2'
-                      color='secondary'
-                      component='dd'
-                      whiteSpace='pre-wrap'>
-                      {getNotesBodyFromAgreementActivity(
-                        activity,
-                        translate,
-                        listingName ?? translate('Label.IpHolder'),
-                      )}
-                    </Typography>
+                          translate,
+                          listingName ?? translate('Label.IpHolder'),
+                          resolvedRegisteredRevenueTarget?.name,
+                        )}
+                      </Typography>
+                    </Grid>
+                    <Grid item width='10%'>
+                      {activity.transition &&
+                        listingName &&
+                        creatorName &&
+                        shouldShowReportMenu(activity.transition, isCreator) && (
+                          <ReportIpMessageMenu
+                            isCreator={isCreator}
+                            agreementActivity={activity}
+                            listingName={listingName}
+                            creatorName={creatorName}
+                          />
+                        )}
+                    </Grid>
                   </Grid>
-                  <Grid item width='10%'>
-                    {activity.transition &&
-                      listingName &&
-                      creatorName &&
-                      shouldShowReportMenu(activity.transition, isCreator) && (
-                        <ReportIpMessageMenu
-                          isCreator={isCreator}
-                          agreementActivity={activity}
-                          listingName={listingName}
-                          creatorName={creatorName}
-                        />
-                      )}
-                  </Grid>
-                </Grid>
-              </StepContent>
-            )}
-          </Step>
-        ))}
+                </StepContent>
+              )}
+            </Step>
+          );
+        })}
       </Stepper>
       {nextPageToken && onLoadMore ? (
         <div className={classes.loadMoreContainer}>

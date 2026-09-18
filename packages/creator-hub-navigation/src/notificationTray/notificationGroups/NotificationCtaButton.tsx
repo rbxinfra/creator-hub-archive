@@ -38,7 +38,8 @@ const NotificationCtaButtonContent: FunctionComponent<TNotificationCtaButtonProp
         // A GET request is a plain redirect to its URL, like the notification's clickAction;
         // all other button fields are ignored in this flow.
         if (httpRequest.method.toLowerCase() === 'get') {
-          window.open(httpRequest.url, '_self');
+          // `noopener` blocks window.opener; omit `noreferrer` so Roblox destinations still get Referer.
+          window.open(httpRequest.url, '_blank', 'noopener');
           return;
         }
         // Otherwise, fire HTTP request in background

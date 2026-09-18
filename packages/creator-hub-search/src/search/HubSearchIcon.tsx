@@ -1,5 +1,7 @@
-import Router from 'next/router';
 import React, { useCallback, useEffect } from 'react';
+import Router from 'next/router';
+import { IconButton as FoundationIconButton } from '@rbx/foundation-ui';
+import { useTranslation } from '@rbx/intl';
 import { IconButton, SearchIcon } from '@rbx/ui';
 import { ESearchInteraction } from '../eventStream/enum/DocsSiteSearch';
 import useNavigationSearch from '../layout/topNavigation/hooks/useNavigationSearch';
@@ -7,19 +9,30 @@ import useSearchTooltipVisibility from './hooks/useSearchTooltipVisibility';
 import SearchTooltip from './SearchTooltip';
 import { isSearchDisabledPage } from './utils/isSearchDisabledPage';
 
+export type HubSearchIconProps = {
+  /**
+   * Renders the Foundation magnifying glass so the trigger matches the refreshed
+   * notification bell sitting next to it.
+   * TODO: Remove once notifications M2 is fully released.
+   */
+  enableNotificationsM2?: boolean;
+};
+
 /**
  * HubSearchIcon component - a button that opens the search dialog.
  * Displays a one-time announcement tooltip on the homepage for users
  * who haven't seen it yet. The tooltip is dismissed on any click,
  * when the search dialog opens, or when the user navigates away.
  */
-export default function HubSearchIcon() {
+export default function HubSearchIcon({ enableNotificationsM2 = false }: HubSearchIconProps) {
+  const { translate } = useTranslation();
   const { searchDialogOpen, setSearchDialogOpenWithEvent } = useNavigationSearch();
   const { visible: tooltipVisible, dismiss: dismissTooltip } = useSearchTooltipVisibility();
+  const searchAriaLabel = translate('Label.Search');
 
   useEffect(() => {
     if (searchDialogOpen && tooltipVisible) {
-      dismissTooltip();
+      void dismissTooltip();
     }
   }, [searchDialogOpen, tooltipVisible, dismissTooltip]);
 
@@ -35,7 +48,7 @@ export default function HubSearchIcon() {
   }, [tooltipVisible, dismissTooltip]);
 
   const onSearchClick = useCallback(() => {
-    dismissTooltip();
+    void dismissTooltip();
     setSearchDialogOpenWithEvent({
       searchDialogOpen: true,
       interaction: ESearchInteraction.NavSearchIcon,
@@ -48,9 +61,19 @@ export default function HubSearchIcon() {
 
   return (
     <SearchTooltip open={tooltipVisible} onDismiss={dismissTooltip}>
-      <IconButton color='secondary' aria-label='Search' onClick={onSearchClick}>
-        <SearchIcon />
-      </IconButton>
+      {enableNotificationsM2 ? (
+        <FoundationIconButton
+          variant='OverMedia'
+          size='Medium'
+          icon='icon-regular-magnifying-glass'
+          ariaLabel={searchAriaLabel}
+          onClick={onSearchClick}
+        />
+      ) : (
+        <IconButton color='secondary' aria-label={searchAriaLabel} onClick={onSearchClick}>
+          <SearchIcon />
+        </IconButton>
+      )}
     </SearchTooltip>
   );
 }

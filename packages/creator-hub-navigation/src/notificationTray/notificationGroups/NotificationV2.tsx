@@ -420,6 +420,7 @@ const Notification = forwardRef<HTMLDivElement | HTMLAnchorElement, TNotificatio
                 tabIndex={0}
                 ref={setFocusableRefs}
                 href={notificationContent.creatorStreamNotificationContent?.clickAction}
+                target='_blank'
                 underline='none'
                 className='focus-visible:block focus-visible:bg-surface-200 focus-visible:outline-focus'
                 color='inherit'

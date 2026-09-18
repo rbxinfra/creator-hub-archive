@@ -3,7 +3,11 @@ import type {
   AgreementActivityResponse,
   HydratedAgreementWithHydratedTargetsResponse,
 } from '@rbx/client-content-licensing-api/v1';
-import { AgreementTransition, AgreementStatus } from '@rbx/client-content-licensing-api/v1';
+import {
+  AgreementTransition,
+  AgreementStatus,
+  RevenueTargetType,
+} from '@rbx/client-content-licensing-api/v1';
 import {
   DAYS_FOR_CREATOR_TO_COMPLETE_CHANGE_REQUEST,
   DAYS_FOR_CREATOR_TO_COMPLETE_CONDITIONAL_CHANGE_REQUEST,
@@ -33,6 +37,63 @@ const parseOriginalStartDateFromNotes = (notes: string): Date => {
     .split(/\s+-\s+/)[0]
     .trim();
   return new Date(startPortion);
+};
+
+export interface RegisteredRevenueTargetReference {
+  revenueTargetType: RevenueTargetType;
+  revenueTargetId: string;
+}
+
+export type RegisteredRevenueTargetDisplayType =
+  | 'avatarItem'
+  | 'bundle'
+  | 'developerProduct'
+  | 'gamePass';
+
+const REGISTERED_REVENUE_TARGET_NOTES_PREFIX = 'Registered revenue target ';
+
+/**
+ * Registration activities store their target reference either by itself or in a sentence.
+ * Only target types whose names can be resolved by the agreement UI are accepted.
+ */
+export const parseRegisteredRevenueTargetNotes = (
+  notes?: string | null,
+): RegisteredRevenueTargetReference | undefined => {
+  if (!notes) {
+    return undefined;
+  }
+
+  let reference = notes.trim();
+  if (reference.startsWith(REGISTERED_REVENUE_TARGET_NOTES_PREFIX)) {
+    reference = reference.slice(REGISTERED_REVENUE_TARGET_NOTES_PREFIX.length).trim();
+  }
+  if (reference.endsWith('.')) {
+    reference = reference.slice(0, -1).trim();
+  }
+
+  const separatorIndex = reference.indexOf('/');
+  if (
+    separatorIndex <= 0 ||
+    separatorIndex !== reference.lastIndexOf('/') ||
+    separatorIndex === reference.length - 1
+  ) {
+    return undefined;
+  }
+
+  const revenueTargetType = reference.slice(0, separatorIndex).trim();
+  const revenueTargetId = reference.slice(separatorIndex + 1).trim();
+  if (!revenueTargetId) {
+    return undefined;
+  }
+
+  switch (revenueTargetType) {
+    case RevenueTargetType.Collectible:
+    case RevenueTargetType.DeveloperProduct:
+    case RevenueTargetType.GamePass:
+      return { revenueTargetType, revenueTargetId };
+    default:
+      return undefined;
+  }
 };
 
 /**
@@ -257,6 +318,7 @@ export const filterIphContentLicensingAgreementActivity = (
 export const getLabelFromContentLicensingActivity = (
   activity: AgreementActivityResponse,
   enableIpPlatformConditionalOffers?: boolean,
+  registeredRevenueTargetDisplayType?: RegisteredRevenueTargetDisplayType,
 ): string => {
   const { transition, startStatus, endStatus } = activity;
 
@@ -356,7 +418,18 @@ export const getLabelFromContentLicensingActivity = (
     case AgreementTransition.PitchImageApproved:
       return 'Label.ActivityPitchImageApproved';
     case AgreementTransition.RegisterRevenueTarget:
-      return 'Label.ActivityCollectibleRegistered';
+      switch (registeredRevenueTargetDisplayType) {
+        case 'avatarItem':
+          return 'Label.ActivityAvatarItemRegistered';
+        case 'bundle':
+          return 'Label.ActivityBundleRegistered';
+        case 'developerProduct':
+          return 'Label.ActivityDeveloperProductRegistered';
+        case 'gamePass':
+          return 'Label.ActivityGamePassRegistered';
+        default:
+          return 'Label.ActivityCreationRegistered';
+      }
     default:
       return 'Label.ActivityUnknown';
   }
@@ -453,8 +526,9 @@ export const getNotesLabelFromAgreementActivity = (
         : 'Label.Response';
     case AgreementTransition.ActivateInquiredAgreement:
     case AgreementTransition.EarlyActivateAcceptedAgreement:
-    case AgreementTransition.RegisterRevenueTarget:
       return 'Label.Details';
+    case AgreementTransition.RegisterRevenueTarget:
+      return 'Label.CreationName';
     default:
       return 'Label.Response';
   }
@@ -473,8 +547,13 @@ export const getNotesBodyFromAgreementActivity = (
     },
   ) => string,
   listingName: string,
+  registeredRevenueTargetName?: string,
 ): string => {
   const { transition } = activity;
+
+  if (transition === AgreementTransition.RegisterRevenueTarget) {
+    return registeredRevenueTargetName ?? translate('Label.Unknown');
+  }
 
   if (
     transition === AgreementTransition.CancelAcceptedAgreement ||
@@ -502,8 +581,13 @@ export const getNotesBodyFromAgreementActivity = (
  */
 export const shouldShowAgreementActivityNotesSection = (
   activity: AgreementActivityResponse,
+  hasResolvedRegisteredRevenueTarget = false,
 ): boolean => {
   const { transition, notes } = activity;
+
+  if (transition === AgreementTransition.RegisterRevenueTarget) {
+    return hasResolvedRegisteredRevenueTarget;
+  }
 
   if (
     transition === AgreementTransition.ActivateInquiredAgreement ||
