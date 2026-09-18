@@ -1,6 +1,6 @@
 import { StatusCodes } from '@rbx/core';
+import { ProgressCircle } from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
-import { CircularProgress, Typography } from '@rbx/ui';
 import type { Item } from '@modules/miscellaneous/common';
 import { EmptyGrid } from '@modules/miscellaneous/components';
 import { ErrorPage } from '@modules/miscellaneous/error';
@@ -24,9 +24,7 @@ const SingleAssociatedItemTypeContent = ({ itemType }: SingleAssociatedItemTypeC
   if (canConfigure === null || isLoadingGame) {
     return (
       <EmptyGrid>
-        <Typography color='secondary' align='center'>
-          <CircularProgress />
-        </Typography>
+        <ProgressCircle variant='Indeterminate' ariaLabel={translate('Label.Loading')} />
       </EmptyGrid>
     );
   }
@@ -34,9 +32,9 @@ const SingleAssociatedItemTypeContent = ({ itemType }: SingleAssociatedItemTypeC
   if (gameDetails === null || typeof gameDetails.id === 'undefined') {
     return (
       <EmptyGrid>
-        <Typography color='secondary' align='center'>
+        <div className='text-body-large content-muted text-align-x-center'>
           {translate('Message.UnableToLoadGame')}
-        </Typography>
+        </div>
       </EmptyGrid>
     );
   }

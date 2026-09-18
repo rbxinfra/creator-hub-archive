@@ -1,23 +1,14 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import type { RobloxCatalogApiCatalogSearchDetailedResponseItem } from '@rbx/client-catalog/v1';
 import type { PageResponse } from '@rbx/core';
 import { Key } from '@rbx/core';
+import { IconButton, Link, TextInput } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
-import {
-  Alert,
-  CancelIcon,
-  Grid,
-  InputAdornment,
-  Link,
-  SearchIcon,
-  Snackbar,
-  TextField,
-  Typography,
-} from '@rbx/ui';
 import catalogClient from '@modules/clients/catalog';
 import marketplaceSalesApi from '@modules/clients/marketplacesales';
 import { getResponseFromError } from '@modules/clients/utils';
-import { Item, itemTypeToLearnMoreUrl, toastDurationTime } from '@modules/miscellaneous/common';
+import { Item, itemTypeToLearnMoreUrl } from '@modules/miscellaneous/common';
+import { toast } from '@modules/monetization-shared/snackbar/actions';
 import ItemGrid from '../../common/components/ItemGrid';
 import ItemGridEmptyView from '../../common/components/ItemGridEmptyView/ItemGridEmptyView';
 import ItemCardContainer from '../../common/containers/ItemCardContainer';
@@ -27,7 +18,6 @@ import UniverseProductConfigurationStatus from '../../common/enums/UniverseProdu
 import type { AssociatedItemsGridPagingParameters } from '../../common/interfaces/AssociatedItemsGridPagingParameters';
 import type CreationData from '../../common/interfaces/CreationData';
 import creationsMenuManager from '../../menu/implementations/CreationsMenuManager';
-import useAssociatedItemsSearchContainerStyles from './AssociatedItemsSearchContainer.style';
 
 export interface AssociatedItemsSearchContainerProps {
   hasData: boolean;
@@ -49,33 +39,24 @@ const AssociatedItemsSearchContainer = ({
   onLoad,
 }: AssociatedItemsSearchContainerProps) => {
   const { translate, translateHTML } = useTranslation();
-  const {
-    classes: { searchAssetTextField, clearSearchIcon },
-  } = useAssociatedItemsSearchContainerStyles();
   const [searchBoxValue, setSearchBoxValue] = useState<string>('');
   const [searchResultItem, setSearchResultItem] = useState<CreationData | undefined>();
-  const [isSearching, setIsSearching] = useState(false);
   const [errorState, setErrorState] = useState<UniverseProductConfigurationError | undefined>();
   const [isLoading, setIsLoading] = useState(false);
-  const [updateStatus, setUpdateStatus] = useState<
-    { success: boolean; enabled?: boolean; error?: UniverseProductConfigurationError } | undefined
-  >();
 
-  useEffect(() => {
-    setIsSearching(searchBoxValue.trim() !== '');
-  }, [searchBoxValue]);
+  const isSearching = searchBoxValue.trim() !== '';
 
-  const onEnabledItemsLoad = useCallback((data: CreationData[]) => {
-    onLoad(data);
-    if (data.length === 0) {
-      setErrorState(UniverseProductConfigurationError.NoItemsEnabled);
-    } else {
-      setErrorState(undefined);
-    }
-    /* eslint-disable-next-line react-hooks/exhaustive-deps -- NOTE (jcountryman, 6/10/24): Turned off to check in text field consolidation work. Codeowners is
-     * responsible for triaging issue.
-     */
-  }, []);
+  const onEnabledItemsLoad = useCallback(
+    (data: CreationData[]) => {
+      onLoad(data);
+      if (data.length === 0) {
+        setErrorState(UniverseProductConfigurationError.NoItemsEnabled);
+      } else {
+        setErrorState(undefined);
+      }
+    },
+    [onLoad],
+  );
 
   const handleSearch = useCallback(
     async (value: string) => {
@@ -87,6 +68,7 @@ const AssociatedItemsSearchContainer = ({
         const { data } = await catalogClient.getAssetDetails(assetIdToSearch);
 
         if (data?.length !== 1 || !data[0].collectibleItemId) {
+          // oxlint-disable-next-line typescript/only-throw-error -- Response sentinel is caught locally and read via getResponseFromError
           throw new Response(undefined, { status: 406 });
         }
         [item] = data;
@@ -139,18 +121,23 @@ const AssociatedItemsSearchContainer = ({
     [universeId],
   );
 
-  const searchBoxValueChanged = useCallback((event: React.ChangeEvent) => {
-    const { value } = event.target as HTMLInputElement;
-    setSearchBoxValue(value);
+  const searchBoxValueChanged = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
+    setSearchBoxValue(event.target.value);
+  }, []);
+
+  const clearSearch = useCallback(() => {
+    setSearchBoxValue('');
+    setSearchResultItem(undefined);
   }, []);
 
   const searchBoxKeyDown = useCallback(
-    (event: React.KeyboardEvent) => {
+    (event: React.KeyboardEvent<HTMLInputElement>) => {
+      // oxlint-disable-next-line typescript/no-unsafe-enum-comparison -- DOM KeyboardEvent.key is a string; Key.Enter is a string-enum member
       if (event.key === Key.Enter) {
-        handleSearch((event.target as HTMLInputElement).value);
+        void handleSearch(searchBoxValue);
       }
     },
-    [handleSearch],
+    [handleSearch, searchBoxValue],
   );
 
   const toggleEnableItem = useCallback(
@@ -165,39 +152,35 @@ const AssociatedItemsSearchContainer = ({
           item.collectibleItemId ?? '',
           item.collectibleProductId ?? '',
         );
-        setUpdateStatus({ success: true, enabled: enable });
+        toast({
+          title: translate(enable ? 'Message.ItemSaleEnabled' : 'Message.ItemSaleDisabled'),
+          icon: 'icon-regular-circle-check',
+        });
         if (isSearching) {
-          handleSearch((item.assetId ?? '').toString());
+          void handleSearch((item.assetId ?? '').toString());
         }
         return true;
       } catch (error) {
         const response = getResponseFromError(error);
-        if (response?.status === 412) {
-          setUpdateStatus({
-            success: false,
-            error: UniverseProductConfigurationError.ConfigMismatch,
-          });
-        } else {
-          setUpdateStatus({ success: false, error: UniverseProductConfigurationError.Unknown });
-        }
+        toast({
+          title: translate(response?.status === 412 ? 'Error.ItemConfigMismatch' : 'Error.Unknown'),
+          icon: 'icon-regular-triangle-exclamation',
+        });
         return false;
       }
     },
-    /* eslint-disable-next-line react-hooks/exhaustive-deps -- NOTE (jcountryman, 6/10/24): Turned off to check in text field consolidation work. Codeowners is
-     * responsible for triaging issue.
-     */
-    [isSearching, universeId],
+    [isSearching, universeId, translate, handleSearch],
   );
 
   const itemsEnabledHeader = useMemo(() => {
     return (
       !isSearching &&
       hasData && (
-        <Grid container item XSmall={12}>
-          <Typography data-testid='itemsEnabledHeader' variant='h2'>
+        <div className='width-full'>
+          <div data-testid='itemsEnabledHeader' className='text-heading-small'>
             {translate('Heading.ItemsEnabled')}
-          </Typography>
-        </Grid>
+          </div>
+        </div>
       )
     );
   }, [isSearching, hasData, translate]);
@@ -232,6 +215,7 @@ const AssociatedItemsSearchContainer = ({
   const emptyStateGrid = useMemo(() => {
     let itemDescription;
     let emptyMessageKey;
+    // oxlint-disable-next-line typescript/switch-exhaustiveness-check -- default branch handles Unknown and the undefined initial state
     switch (errorState) {
       case UniverseProductConfigurationError.NoItemsEnabled:
         emptyMessageKey = 'Message.EmptyMessageForEnabledItems';
@@ -241,7 +225,12 @@ const AssociatedItemsSearchContainer = ({
             closing: 'LinkEnd',
             content(chunks) {
               return (
-                <Link href={itemTypeToLearnMoreUrl[itemType]} target='_blank'>
+                <Link
+                  href={itemTypeToLearnMoreUrl[itemType]}
+                  target='_blank'
+                  variant='Inline'
+                  underline='always'
+                  isExternal={false}>
                   {chunks}
                 </Link>
               );
@@ -261,7 +250,12 @@ const AssociatedItemsSearchContainer = ({
             closing: 'LinkEnd',
             content(chunks) {
               return (
-                <Link href={itemTypeToLearnMoreUrl[itemType]} target='_blank'>
+                <Link
+                  href={itemTypeToLearnMoreUrl[itemType]}
+                  target='_blank'
+                  variant='Inline'
+                  underline='always'
+                  isExternal={false}>
                   {chunks}
                 </Link>
               );
@@ -282,73 +276,34 @@ const AssociatedItemsSearchContainer = ({
     );
   }, [itemType, errorState, translate, translateHTML]);
 
-  const toggleEnableResultAlert = useMemo(() => {
-    let alertMessage: string;
-    if (updateStatus?.success && updateStatus?.enabled) {
-      alertMessage = translate('Message.ItemSaleEnabled');
-    } else if (updateStatus?.success) {
-      alertMessage = translate('Message.ItemSaleDisabled');
-    } else if (updateStatus?.error === UniverseProductConfigurationError.ConfigMismatch) {
-      alertMessage = translate('Error.ItemConfigMismatch');
-    } else {
-      alertMessage = translate('Error.Unknown');
-    }
-
-    return (
-      <Snackbar
-        open={!!updateStatus}
-        onClose={() => setUpdateStatus(undefined)}
-        anchorOrigin={{
-          horizontal: 'center',
-          vertical: 'top',
-        }}
-        autoHide
-        autoHideDuration={toastDurationTime}>
-        {updateStatus !== undefined ? (
-          <Alert severity={updateStatus?.success ? 'success' : 'error'} variant='standard'>
-            {alertMessage}
-          </Alert>
-        ) : undefined}
-      </Snackbar>
-    );
-  }, [updateStatus, translate]);
-
   return (
-    <Grid container>
-      <Grid XSmall={12} Medium={5} item>
-        <TextField
-          className={searchAssetTextField}
-          fullWidth
+    <div className='flex [flex-wrap:wrap]'>
+      <div className='width-full medium:[max-width:calc(5/12*100%)] margin-top-[32px] margin-bottom-[16px]'>
+        <TextInput
+          id='associated-items-search'
+          label={translate('Label.SearchMarketplace')}
           value={searchBoxValue}
-          size='medium'
           onChange={searchBoxValueChanged}
           onKeyDown={searchBoxKeyDown}
-          InputProps={{
-            startAdornment: (
-              <InputAdornment position='start'>
-                <SearchIcon fontSize='small' />
-              </InputAdornment>
-            ),
-            endAdornment: isSearching && (
-              <InputAdornment position='end'>
-                <CancelIcon
-                  onClick={() => {
-                    setSearchBoxValue('');
-                    setSearchResultItem(undefined);
-                  }}
-                  className={clearSearchIcon}
-                  fontSize='small'
-                />
-              </InputAdornment>
-            ),
-            inputProps: { 'data-testid': 'searchAssetTextField' },
-          }}
-          label={translate('Label.SearchMarketplace')}
-          id='associated-items-search'
+          size='Large'
+          className='width-full'
+          leadingIconName='icon-regular-magnifying-glass'
+          data-testid='searchAssetTextField'
+          trailingIconNode={
+            isSearching ? (
+              <IconButton
+                icon='icon-regular-x'
+                ariaLabel={translate('Action.Close')}
+                variant='Utility'
+                size='Small'
+                onClick={clearSearch}
+              />
+            ) : undefined
+          }
         />
-      </Grid>
+      </div>
       {searchResultItem && (
-        <Grid container>
+        <div className='width-full'>
           <ItemGrid
             data={[searchResultItem]}
             getItemKey={(item) => item.assetId ?? 0}
@@ -359,13 +314,12 @@ const AssociatedItemsSearchContainer = ({
             emptyMessage={null}
             toggleEnableItem={toggleEnableItem}
           />
-        </Grid>
+        </div>
       )}
       {itemsEnabledHeader}
       {itemsEnabledSection}
       {errorState && emptyStateGrid}
-      {toggleEnableResultAlert}
-    </Grid>
+    </div>
   );
 };
 

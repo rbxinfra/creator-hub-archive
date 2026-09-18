@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
+import { ProgressCircle } from '@rbx/foundation-ui';
 import { withTranslation } from '@rbx/intl';
-import { CircularProgress } from '@rbx/ui';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { analyticsItemMonetizationAvatarItemsNavigationItem } from '@modules/charts-generic/constants/analyticsNavigationItems';
 import SingleAssociatedItemTypeContentContainer from '@modules/creations/associatedItems/containers/SingleAssociatedItemTypeContentContainer';
@@ -66,7 +66,10 @@ function AvatarItemsPageContent() {
   if (isPendingAnalyticsExperiencePermissions || isLoadingPermissions || isLoadingUniverse) {
     return (
       <EmptyGrid>
-        <CircularProgress color='secondary' />
+        <ProgressCircle
+          variant='Indeterminate'
+          ariaLabel={translate(translationKey('Label.Loading', TranslationNamespace.Creations))}
+        />
       </EmptyGrid>
     );
   }
@@ -85,4 +88,5 @@ export default withTranslation(AvatarItemsPageContent, [
   TranslationNamespace.Navigation,
   TranslationNamespace.Analytics,
   TranslationNamespace.AvatarAnalytics,
+  TranslationNamespace.Creations,
 ]);
