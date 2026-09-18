@@ -22,9 +22,7 @@ export const roadMapOGImg = new URL(roadMapOGImgPath, process.env.hostDomain).hr
 export const metadataTitle = roadMapJson['Heading.RobloxCreatorRoadmap'];
 export const metadataDescription = roadMapJson['Description.MetadataDescription'];
 
-// TODO(CRK-5846): update to the September 2026 DevForum announcement URL before
-// merge -- pending the post from DevRel. Still points at the Spring 2026 post.
 export const creatorRoadmapDevForumPostUrl =
-  'https://devforum.roblox.com/t/creator-roadmap-2026-spring-update/4625473';
+  'https://devforum.roblox.com/t/creator-roadmap-2026-fall-update/4880208';
 
 export const releaseRoadmapDevForumPostUrl = true;
