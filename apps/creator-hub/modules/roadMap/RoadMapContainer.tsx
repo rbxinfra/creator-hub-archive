@@ -66,7 +66,7 @@ const RoadMapContainer: FunctionComponent<
                 </Button>
               </Link>
               <Typography color='secondary' variant='body2' classes={{ root: lastUpdated }}>
-                {translate('Label.LastUpdated2026MayUpdate')}
+                {translate('Label.LastUpdated2026SeptemberUpdate')}
               </Typography>
             </>
           )}
@@ -74,7 +74,7 @@ const RoadMapContainer: FunctionComponent<
       </Grid>
       <Grid classes={{ root: disclaimer }}>
         <Typography color='secondary' variant='body2'>
-          {translate('Description.Disclaimer2025DecemberUpdate')}
+          {translate('Description.Disclaimer2026SeptemberUpdate')}
         </Typography>
       </Grid>
       <Grid classes={{ root: accordions }}>

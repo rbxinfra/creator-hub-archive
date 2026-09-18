@@ -13,47 +13,67 @@ export const roadmapDetails: RoadMapTranslationsData = {
         IconName: 'StraightenIcon',
         items: [
           {
-            translKey: 'Description.CreateHoweverYouWantEarly2026UpdatePart18',
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part17',
             isNew: false,
           },
           {
-            translKey: 'Description.CreateHoweverYouWantEarly2026UpdatePart31',
-            isNew: false,
-          },
-          {
-            translKey: 'Description.CreateHoweverYouWantEarly2026UpdatePart21',
-            isNew: false,
-          },
-          {
-            translKey: 'Description.CreateHoweverYouWantEarly2026UpdatePart32',
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part48',
             isNew: true,
           },
           {
-            translKey: 'Description.CreateHoweverYouWantEarly2026UpdatePart9',
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part33',
             isNew: false,
           },
           {
-            translKey: 'Description.CreateHoweverYouWantEarly2026UpdatePart17',
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part25',
+            isNew: true,
+          },
+          {
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part18',
+            isNew: true,
+          },
+          {
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part74',
+            isNew: true,
+          },
+          {
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part28',
+            isNew: true,
+          },
+          {
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part73',
             isNew: false,
           },
           {
-            translKey: 'Description.CreateHoweverYouWantEarly2026UpdatePart7',
-            isNew: false,
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part44',
+            isNew: true,
           },
           {
-            translKey: 'Description.CreateHoweverYouWantEarly2026UpdatePart19',
-            isNew: false,
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part67',
+            isNew: true,
           },
           {
-            translKey: 'Description.CreateHoweverYouWantEarly2026UpdatePart30',
-            isNew: false,
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part23',
+            isNew: true,
           },
           {
-            translKey: 'Description.CreateHoweverYouWantMid2026UpdatePart7',
-            isNew: false,
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part32',
+            isNew: true,
           },
           {
-            translKey: 'Description.CreateHoweverYouWantMid2026UpdatePart20',
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part1',
+            isNew: true,
+          },
+          {
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part39',
+            isNew: true,
+          },
+          {
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part55',
+            isNew: true,
+          },
+          {
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part34',
             isNew: true,
           },
         ],
@@ -64,65 +84,68 @@ export const roadmapDetails: RoadMapTranslationsData = {
         IconName: 'PublicIcon',
         items: [
           {
-            translKey: 'Description.CreateHoweverYouWantLate2025UpdatePart7',
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part13',
             isNew: false,
           },
           {
-            translKey: 'Description.CreateHoweverYouWantEarly2026UpdatePart27',
-            isNew: false,
-          },
-          {
-            translKey: 'Description.CreateHoweverYouWantEarly2026UpdatePart26',
-            isNew: false,
-          },
-          {
-            translKey: 'Description.CreateHoweverYouWantEarly2026UpdatePart23',
-            isNew: false,
-          },
-          {
-            translKey: 'Description.CreateHoweverYouWantLate2025UpdatePart4',
-            isNew: false,
-          },
-          {
-            translKey: 'Description.CreateWorlds2025SeptemberUpdatePart5',
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part65',
             isNew: true,
           },
           {
-            translKey: 'Description.CreateHoweverYouWantMid2026UpdatePart2',
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part62',
+            isNew: true,
+          },
+          {
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part24',
+            isNew: true,
+          },
+          {
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part68',
+            isNew: true,
+          },
+          {
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part31',
+            isNew: true,
+          },
+          {
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part2',
             isNew: false,
           },
           {
-            translKey: 'Description.CreateHoweverYouWantEarly2026UpdatePart29',
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part66',
+            isNew: true,
+          },
+          {
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part58',
+            isNew: true,
+          },
+          {
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part53',
+            isNew: true,
+          },
+          {
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part38',
             isNew: false,
           },
           {
-            translKey: 'Description.CreateHoweverYouWantMid2026UpdatePart6',
-            isNew: false,
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part15',
+            isNew: true,
           },
           {
-            translKey: 'Description.CreateHoweverYouWantEarly2026UpdatePart15',
-            isNew: false,
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part47',
+            isNew: true,
           },
           {
-            translKey: 'Description.CreateHoweverYouWantMid2026UpdatePart11',
-            isNew: false,
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part71',
+            isNew: true,
           },
           {
-            translKey: 'Description.CreateHoweverYouWantMid2026UpdatePart12',
-            isNew: false,
-          },
-
-          {
-            translKey: 'Description.CreateHoweverYouWantMid2026UpdatePart5',
-            isNew: false,
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part59',
+            isNew: true,
           },
           {
-            translKey: 'Description.CreateHoweverYouWantMid2026UpdatePart14',
-            isNew: false,
-          },
-          {
-            translKey: 'Description.CreateHoweverYouWantMid2026UpdatePart1',
-            isNew: false,
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part37',
+            isNew: true,
           },
         ],
       },
@@ -132,56 +155,100 @@ export const roadmapDetails: RoadMapTranslationsData = {
         IconName: 'BuildOutlinedIcon',
         items: [
           {
-            translKey: 'Description.CreateHoweverYouWantEarly2026UpdatePart12',
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part9',
             isNew: false,
           },
           {
-            translKey: 'Description.CreateHoweverYouWantEarly2026UpdatePart2',
-            isNew: false,
-          },
-          {
-            translKey: 'Description.CreateHoweverYouWantEarly2026UpdatePart22',
-            isNew: false,
-          },
-          {
-            translKey: 'Description.CreateHoweverYouWantEarly2026UpdatePart10',
-            isNew: false,
-          },
-          {
-            translKey: 'Description.CreateHoweverYouWantMid2026UpdatePart13',
-            isNew: false,
-          },
-          {
-            translKey: 'Description.CreateHoweverYouWantEarly2026UpdatePart4',
-            isNew: false,
-          },
-          {
-            translKey: 'Description.CreateHoweverYouWantEarly2026UpdatePart28',
-            isNew: false,
-          },
-          {
-            translKey: 'Description.CreateHoweverYouWantEarly2026UpdatePart5',
-            isNew: false,
-          },
-          {
-            translKey: 'Description.CreateHoweverYouWantEarly2026UpdatePart13',
-            isNew: false,
-          },
-          {
-            translKey: 'Description.CreateHoweverYouWantMid2026UpdatePart9',
-            isNew: false,
-          },
-          {
-            translKey: 'Description.CreateHoweverYouWantEarly2026UpdatePart33',
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part51',
             isNew: true,
           },
           {
-            translKey: 'Description.CreateHoweverYouWantMid2026UpdatePart21',
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part36',
             isNew: true,
           },
           {
-            translKey: 'Description.CreateHoweverYouWantEarly2026UpdatePart11',
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part69',
+            isNew: true,
+          },
+          {
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part20',
+            isNew: true,
+          },
+          {
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part72',
             isNew: false,
+          },
+          {
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part5',
+            isNew: true,
+          },
+          {
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part60',
+            isNew: false,
+          },
+          {
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part40',
+            isNew: true,
+          },
+          {
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part57',
+            isNew: true,
+          },
+          {
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part7',
+            isNew: true,
+          },
+          {
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part41',
+            isNew: true,
+          },
+          {
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part56',
+            isNew: true,
+          },
+          {
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part50',
+            isNew: true,
+          },
+          {
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part16',
+            isNew: true,
+          },
+          {
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part8',
+            isNew: true,
+          },
+          {
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part49',
+            isNew: true,
+          },
+          {
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part35',
+            isNew: true,
+          },
+          {
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part22',
+            isNew: false,
+          },
+          {
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part54',
+            isNew: true,
+          },
+          {
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part6',
+            isNew: true,
+          },
+          {
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part19',
+            isNew: true,
+          },
+          {
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part10',
+            isNew: true,
+          },
+          {
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part4',
+            isNew: true,
           },
         ],
       },
@@ -191,72 +258,36 @@ export const roadmapDetails: RoadMapTranslationsData = {
         IconName: 'BlurOnIcon',
         items: [
           {
-            translKey: 'Description.CreateHoweverYouWantEarly2026UpdatePart16',
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part12',
             isNew: false,
           },
           {
-            translKey: 'Description.CreateHoweverYouWantEarly2026UpdatePart43',
-            isNew: true,
-          },
-          {
-            translKey: 'Description.CreateHoweverYouWantLate2025UpdatePart21',
-            isNew: true,
-          },
-          {
-            translKey: 'Description.CreateHoweverYouWantLate2025UpdatePart22',
-            isNew: true,
-          },
-          {
-            translKey: 'Description.CreateHoweverYouWantEarly2026UpdatePart34',
-            isNew: true,
-          },
-          {
-            translKey: 'Description.CreateHoweverYouWantEarly2026UpdatePart36',
-            isNew: true,
-          },
-          {
-            translKey: 'Description.CreateHoweverYouWantEarly2026UpdatePart6',
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part11',
             isNew: false,
           },
           {
-            translKey: 'Description.CreateHoweverYouWantMid2026UpdatePart4',
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part29',
+            isNew: true,
+          },
+          {
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part26',
             isNew: false,
           },
           {
-            translKey: 'Description.CreateHoweverYouWantEarly2026UpdatePart3',
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part43',
             isNew: false,
           },
           {
-            translKey: 'Description.CreateHoweverYouWantLate2025UpdatePart18',
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part46',
             isNew: true,
           },
           {
-            translKey: 'Description.CreateHoweverYouWantLate2025UpdatePart19',
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part70',
             isNew: true,
           },
           {
-            translKey: 'Description.CreateHoweverYouWantEarly2026UpdatePart35',
-            isNew: true,
-          },
-          {
-            translKey: 'Description.CreateHoweverYouWantEarly2026UpdatePart37',
-            isNew: true,
-          },
-          {
-            translKey: 'Description.CreateHoweverYouWantEarly2026UpdatePart42',
-            isNew: true,
-          },
-          {
-            translKey: 'Description.CreateHoweverYouWantEarly2026UpdatePart44',
-            isNew: true,
-          },
-          {
-            translKey: 'Description.CreateHoweverYouWantEarly2026UpdatePart45',
-            isNew: true,
-          },
-          {
-            translKey: 'Description.CreateHoweverYouWantEarly2026UpdatePart46',
-            isNew: true,
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part64',
+            isNew: false,
           },
         ],
       },
@@ -266,43 +297,47 @@ export const roadmapDetails: RoadMapTranslationsData = {
         IconName: 'StorefrontIcon',
         items: [
           {
-            translKey: 'Description.CreateHoweverYouWantMid2026UpdatePart10',
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part30',
+            isNew: true,
+          },
+          {
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part3',
+            isNew: true,
+          },
+          {
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part61',
             isNew: false,
           },
           {
-            translKey: 'Description.CreateHoweverYouWantLate2025UpdatePart2',
-            isNew: false,
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part76',
+            isNew: true,
           },
           {
-            translKey: 'Description.CreateHoweverYouWantEarly2026UpdatePart8',
-            isNew: false,
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part45',
+            isNew: true,
           },
           {
-            translKey: 'Description.CreateHoweverYouWantEarly2026UpdatePart20',
-            isNew: false,
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part42',
+            isNew: true,
           },
           {
-            translKey: 'Description.CreateHoweverYouWantEarly2026UpdatePart25',
-            isNew: false,
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part21',
+            isNew: true,
           },
           {
-            translKey: 'Description.CreateHoweverYouWantEarly2026UpdatePart14',
-            isNew: false,
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part52',
+            isNew: true,
           },
           {
-            translKey: 'Description.CreateHoweverYouWantEarly2026UpdatePart24',
-            isNew: false,
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part63',
+            isNew: true,
           },
           {
-            translKey: 'Description.CreateHoweverYouWantEarly2026UpdatePart1',
-            isNew: false,
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part14',
+            isNew: true,
           },
           {
-            translKey: 'Description.CreateHoweverYouWantMid2026UpdatePart15',
-            isNew: false,
-          },
-          {
-            translKey: 'Description.CreateHoweverYouWantMid2026UpdatePart16',
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part75',
             isNew: false,
           },
         ],
@@ -313,12 +348,8 @@ export const roadmapDetails: RoadMapTranslationsData = {
         IconName: 'VolumeUpIcon',
         items: [
           {
-            translKey: 'Description.CreateHoweverYouWantLate2025UpdatePart25',
-            isNew: true,
-          },
-          {
-            translKey: 'Description.CreateHoweverYouWantLate2025UpdatePart24',
-            isNew: true,
+            translKey: 'Description.CreateHoweverYouWantUpdateSept2026Part27',
+            isNew: false,
           },
         ],
       },
@@ -334,15 +365,7 @@ export const roadmapDetails: RoadMapTranslationsData = {
         IconName: 'HomeOutlinedIcon',
         items: [
           {
-            translKey: 'Description.GrowAudienceEarly2026UpdatePart2',
-            isNew: false,
-          },
-          {
-            translKey: 'Description.GrowAudienceEarly2026UpdatePart1',
-            isNew: false,
-          },
-          {
-            translKey: 'Description.GrowAudienceEarly2026UpdatePart3',
+            translKey: 'Description.GrowAudienceUpdateSept2026Part7',
             isNew: false,
           },
         ],
@@ -353,31 +376,20 @@ export const roadmapDetails: RoadMapTranslationsData = {
         IconName: 'SearchIcon',
         items: [
           {
-            translKey: 'Description.GrowAudienceLate2025UpdatePart5',
+            translKey: 'Description.GrowAudienceUpdateSept2026Part8',
             isNew: false,
           },
           {
-            translKey: 'Description.GrowAudienceMid2026UpdatePart5',
+            translKey: 'Description.GrowAudienceUpdateSept2026Part4',
             isNew: false,
           },
           {
-            translKey: 'Description.GrowAudienceMid2026UpdatePart2',
+            translKey: 'Description.GrowAudienceUpdateSept2026Part5',
             isNew: false,
           },
           {
-            translKey: 'Description.GrowAudienceMid2026UpdatePart3',
-            isNew: false,
-          },
-        ],
-      },
-      {
-        translKey: 'Heading.Matchmaking2025SeptemberUpdate',
-        assetFile: 'matchmaking.webp',
-        IconName: 'StorageIcon',
-        items: [
-          {
-            translKey: 'Description.GrowAudienceLate2025UpdatePart3',
-            isNew: false,
+            translKey: 'Description.GrowAudienceUpdateSept2026Part1',
+            isNew: true,
           },
         ],
       },
@@ -387,31 +399,19 @@ export const roadmapDetails: RoadMapTranslationsData = {
         IconName: 'TranslateOutlinedIcon',
         items: [
           {
-            translKey: 'Description.GrowAudienceMid2026UpdatePart6',
-            isNew: false,
+            translKey: 'Description.GrowAudienceUpdateSept2026Part9',
+            isNew: true,
           },
           {
-            translKey: 'Description.GrowAudienceMid2026UpdatePart7',
-            isNew: false,
-          },
-          {
-            translKey: 'Description.GrowAudienceMid2026UpdatePart1',
-            isNew: false,
+            translKey: 'Description.GrowAudienceUpdateSept2026Part6',
+            isNew: true,
           },
           {
             translKey: 'Description.GrowAudienceMid2026UpdatePart9',
-            isNew: true,
-          },
-          {
-            translKey: 'Description.GrowAudienceMid2026UpdatePart10',
-            isNew: true,
-          },
-          {
-            translKey: 'Description.GrowAudienceLate2025UpdatePart2',
             isNew: false,
           },
           {
-            translKey: 'Description.GrowAudienceMid2026UpdatePart4',
+            translKey: 'Description.GrowAudienceUpdateSept2026Part2',
             isNew: false,
           },
         ],
@@ -422,28 +422,8 @@ export const roadmapDetails: RoadMapTranslationsData = {
         IconName: 'VoiceChatIcon',
         items: [
           {
-            translKey: 'Description.GrowAudienceUpdateJan2026Part5',
-            isNew: false,
-          },
-          {
-            translKey: 'Description.GrowAudienceUpdateJan2026Part4',
-            isNew: false,
-          },
-          {
-            translKey: 'Description.GrowAudienceUpdateJan2026Part6',
-            isNew: false,
-          },
-          {
-            translKey: 'Description.GrowAudienceUpdateJan2026Part1',
-            isNew: false,
-          },
-          {
-            translKey: 'Description.GrowAudienceUpdateJan2026Part3',
-            isNew: false,
-          },
-          {
-            translKey: 'Description.GrowAudienceUpdateJan2026Part2',
-            isNew: false,
+            translKey: 'Description.GrowAudienceUpdateSept2026Part3',
+            isNew: true,
           },
         ],
       },
@@ -459,20 +439,28 @@ export const roadmapDetails: RoadMapTranslationsData = {
         IconName: 'CloudQueueIcon',
         items: [
           {
-            translKey: 'Description.GrowingCreatorEarly2026UpdatePart6',
+            translKey: 'Description.GrowingCreatorUpdateSept2026Part12',
             isNew: false,
           },
           {
-            translKey: 'Description.GrowingCreatorEarly2026UpdatePart11',
+            translKey: 'Description.GrowingCreatorUpdateSept2026Part7',
             isNew: false,
           },
           {
-            translKey: 'Description.GrowingCreatorEarly2026UpdatePart5',
+            translKey: 'Description.GrowingCreatorUpdateSept2026Part1',
             isNew: false,
           },
           {
-            translKey: 'Description.GrowingCreatorMid2026UpdatePart2',
+            translKey: 'Description.GrowingCreatorUpdateSept2026Part13',
             isNew: false,
+          },
+          {
+            translKey: 'Description.GrowingCreatorUpdateSept2026Part22',
+            isNew: false,
+          },
+          {
+            translKey: 'Description.GrowingCreatorUpdateSept2026Part3',
+            isNew: true,
           },
         ],
       },
@@ -482,67 +470,58 @@ export const roadmapDetails: RoadMapTranslationsData = {
         IconName: 'LocalMallOutlinedIcon',
         items: [
           {
-            translKey: 'Description.GrowingCreatorLate2025UpdatePart7',
+            translKey: 'Description.GrowingCreatorUpdateSept2026Part6',
             isNew: false,
           },
           {
-            translKey: 'Description.GrowingCreatorEarly2026UpdatePart4',
+            translKey: 'Description.GrowingCreatorUpdateSept2026Part5',
             isNew: false,
-          },
-          {
-            translKey: 'Description.GrowingCreatorEarly2026UpdatePart3',
-            isNew: false,
-          },
-          {
-            translKey: 'Description.GrowingCreatorMid2026UpdatePart3',
-            isNew: false,
-          },
-          {
-            translKey: 'Description.GrowingCreatorMid2026UpdatePart5',
-            isNew: true,
           },
         ],
       },
       {
-        translKey: 'Heading.SafetyAndModeration2025SeptemberUpdate',
+        translKey: 'Heading.SafetyAndModeration2026SeptemberUpdate',
         assetFile: 'safety_and_moderation.webp',
         IconName: 'SecurityIcon',
         items: [
           {
-            translKey: 'Description.GrowingCreatorLate2025UpdatePart10',
+            translKey: 'Description.GrowingCreatorUpdateSept2026Part16',
+            isNew: true,
+          },
+          {
+            translKey: 'Description.GrowingCreatorUpdateSept2026Part18',
             isNew: false,
           },
           {
-            translKey: 'Description.GrowingCreatorEarly2026UpdatePart2',
+            translKey: 'Description.GrowingCreatorUpdateSept2026Part21',
+            isNew: true,
+          },
+          {
+            translKey: 'Description.GrowingCreatorUpdateSept2026Part2',
+            isNew: true,
+          },
+          {
+            translKey: 'Description.GrowingCreatorUpdateSept2026Part4',
+            isNew: true,
+          },
+          {
+            translKey: 'Description.GrowingCreatorUpdateSept2026Part8',
             isNew: false,
           },
           {
-            translKey: 'Description.GrowingCreatorEarly2026UpdatePart1',
-            isNew: false,
+            translKey: 'Description.GrowingCreatorUpdateSept2026Part9',
+            isNew: true,
           },
           {
-            translKey: 'Description.GrowingCreatorMid2026UpdatePart4',
-            isNew: false,
+            translKey: 'Description.GrowingCreatorUpdateSept2026Part15',
+            isNew: true,
           },
           {
-            translKey: 'Description.GrowingCreatorEarly2026UpdatePart12',
-            isNew: false,
+            translKey: 'Description.GrowingCreatorUpdateSept2026Part20',
+            isNew: true,
           },
           {
-            translKey: 'Description.GrowingCreatorEarly2026UpdatePart10',
-            isNew: false,
-          },
-          {
-            translKey: 'Description.GrowingCreatorEarly2026UpdatePart9',
-            isNew: false,
-          },
-
-          {
-            translKey: 'Description.GrowingCreatorUpdateJan2026Part1',
-            isNew: false,
-          },
-          {
-            translKey: 'Description.GrowingCreatorEarly2026UpdatePart7',
+            translKey: 'Description.GrowingCreatorUpdateSept2026Part17',
             isNew: false,
           },
         ],
@@ -553,16 +532,20 @@ export const roadmapDetails: RoadMapTranslationsData = {
         IconName: 'LocalAtmIcon',
         items: [
           {
-            translKey: 'Description.GrowingCreatorLate2025UpdatePart2',
-            isNew: false,
+            translKey: 'Description.GrowingCreatorUpdateSept2026Part19',
+            isNew: true,
           },
           {
-            translKey: 'Description.GrowingCreatorEarly2026UpdatePart8',
-            isNew: false,
+            translKey: 'Description.GrowingCreatorUpdateSept2026Part10',
+            isNew: true,
           },
           {
-            translKey: 'Description.GrowingCreatorMid2026UpdatePart1',
-            isNew: false,
+            translKey: 'Description.GrowingCreatorUpdateSept2026Part14',
+            isNew: true,
+          },
+          {
+            translKey: 'Description.GrowingCreatorUpdateSept2026Part11',
+            isNew: true,
           },
         ],
       },
@@ -578,16 +561,8 @@ export const roadmapDetails: RoadMapTranslationsData = {
         IconName: 'CodeIcon',
         items: [
           {
-            translKey: 'Description.CreatorHubSuccessLate2025UpdatePart6',
+            translKey: 'Description.CreatorHubSuccessUpdateSept2026Part8',
             isNew: false,
-          },
-          {
-            translKey: 'Description.CreatorHubSuccessEarly2026UpdatePart1',
-            isNew: false,
-          },
-          {
-            translKey: 'Description.CreatorHubSuccessEarly2026UpdatePart9',
-            isNew: true,
           },
         ],
       },
@@ -597,71 +572,39 @@ export const roadmapDetails: RoadMapTranslationsData = {
         IconName: 'TimelineOutlinedIcon',
         items: [
           {
-            translKey: 'Description.CreatorHubSuccessLate2025UpdatePart1',
-            isNew: false,
-          },
-
-          {
-            translKey: 'Description.CreatorHubSuccessLate2025UpdatePart5',
+            translKey: 'Description.CreatorHubSuccessUpdateSept2026Part7',
             isNew: false,
           },
           {
-            translKey: 'Description.CreatorHubSuccessLate2025UpdatePart3',
+            translKey: 'Description.CreatorHubSuccessUpdateSept2026Part2',
             isNew: false,
           },
           {
-            translKey: 'Description.CreatorHubSuccessEarly2026UpdatePart5',
+            translKey: 'Description.CreatorHubSuccessUpdateSept2026Part12',
             isNew: false,
           },
           {
-            translKey: 'Description.CreatorHubSuccessEarly2026UpdatePart4',
+            translKey: 'Description.CreatorHubSuccessUpdateSept2026Part9',
             isNew: false,
           },
           {
-            translKey: 'Description.CreatorHubSuccessUpdateJan2026Part2',
-            isNew: false,
-          },
-          {
-            translKey: 'Description.CreatorHubSuccessMid2026UpdatePart6',
-            isNew: false,
-          },
-          {
-            translKey: 'Description.CreatorHubSuccessMid2026UpdatePart5',
-            isNew: false,
-          },
-          {
-            translKey: 'Description.CreatorHubSuccessMid2026UpdatePart8',
-            isNew: false,
-          },
-          {
-            translKey: 'Description.CreatorHubSuccessMid2026UpdatePart1',
-            isNew: false,
-          },
-          {
-            translKey: 'Description.CreatorHubSuccessMid2026UpdatePart10',
+            translKey: 'Description.CreatorHubSuccessUpdateSept2026Part1',
             isNew: true,
           },
           {
-            translKey: 'Description.CreatorHubSuccessMid2026UpdatePart11',
+            translKey: 'Description.CreatorHubSuccessUpdateSept2026Part6',
             isNew: true,
           },
           {
-            translKey: 'Description.CreatorHubSuccessMid2026UpdatePart12',
+            translKey: 'Description.CreatorHubSuccessUpdateSept2026Part11',
             isNew: true,
           },
-        ],
-      },
-      {
-        translKey: 'Heading.Personalization',
-        assetFile: 'personalization.webp',
-        IconName: 'NotificationsIcon',
-        items: [
           {
-            translKey: 'Description.CreatorHubSuccessEarly2026UpdatePart2',
+            translKey: 'Description.CreatorHubSuccessUpdateSept2026Part4',
             isNew: false,
           },
           {
-            translKey: 'Description.CreatorHubSuccessEarly2026UpdatePart3',
+            translKey: 'Description.CreatorHubSuccessUpdateSept2026Part5',
             isNew: false,
           },
         ],
@@ -672,32 +615,15 @@ export const roadmapDetails: RoadMapTranslationsData = {
         IconName: 'PeopleOutlineOutlinedIcon',
         items: [
           {
-            translKey: 'Description.CreatorHubSuccessLate2025UpdatePart8',
-            isNew: false,
-          },
-
-          {
-            translKey: 'Description.CreatorHubSuccessLate2025UpdatePart10',
-            isNew: false,
-          },
-          {
-            translKey: 'Description.CreatorHubSuccessEarly2026UpdatePart8',
-            isNew: false,
-          },
-          {
-            translKey: 'Description.CreatorHubSuccessMid2026UpdatePart4',
-            isNew: false,
-          },
-          {
-            translKey: 'Description.CreatorHubSuccessMid2026UpdatePart9',
-            isNew: true,
-          },
-          {
-            translKey: 'Description.CreatorHubSuccessMid2026UpdatePart7',
-            isNew: false,
-          },
-          {
             translKey: 'Description.CreatorHubSuccessMid2026UpdatePart3',
+            isNew: false,
+          },
+          {
+            translKey: 'Description.CreatorHubSuccessUpdateSept2026Part10',
+            isNew: false,
+          },
+          {
+            translKey: 'Description.CreatorHubSuccessUpdateSept2026Part3',
             isNew: false,
           },
         ],
@@ -707,107 +633,29 @@ export const roadmapDetails: RoadMapTranslationsData = {
 };
 
 export const roadmapLinks = {
-  tarapis3931624Link:
-    'https://devforum.roblox.com/t/early-preview-alpha-release-of-photo-to-avatar-apis/3931624',
-  orstore4142112Link:
-    'https://devforum.roblox.com/t/buy-and-sell-models-on-the-creator-store/4142112',
-  content4068650Link:
-    'https://devforum.roblox.com/t/studio-beta-reimport-one-click-updates-for-imported-3d-content/4068650',
-  formant4147160Link:
-    'https://devforum.roblox.com/t/making-avatar-rendering-more-performant/4147160',
-  rmakeup3973764Link: 'https://devforum.roblox.com/t/studio-beta-introducing-avatar-makeup/3973764',
-  elsslim4034709Link:
-    'https://devforum.roblox.com/t/client-beta-pc-mac-introducing-scalable-lightweight-interactive-models-slim/4034709',
-  cebetas4144485Link:
-    'https://devforum.roblox.com/t/a-new-way-to-test-before-launch-experience-betas/4144485',
-  version4115841Link:
-    'https://devforum.roblox.com/t/analytics-monitor-out-of-memory-exits-and-more-by-place-version/4115841',
-  thority4139157Link:
-    'https://devforum.roblox.com/t/studio-beta-build-fair-responsive-games-with-server-authority/4139157',
-  riences3890979Link:
-    'https://devforum.roblox.com/t/client-beta-input-action-system-is-now-available-to-publish-in-experiences/3890979',
-  physics3094522Link: 'https://devforum.roblox.com/t/introducing-step-forward-physics/3094522',
-  uginapi3093140Link: 'https://devforum.roblox.com/t/new-stepphysics-plugin-api/3093140',
-  reaming4141446Link: 'https://devforum.roblox.com/t/introducing-texture-streaming/4141446',
-  efaster4051385Link:
-    'https://devforum.roblox.com/t/live-now-use-configs-and-experiments-to-grow-your-game-faster/4051385',
-  nishere4116300Link:
-    'https://devforum.roblox.com/t/your-brand-new-engine-api-reference-documentation-is-here/4116300',
-  ations40953061Link: 'https://devforum.roblox.com/t/locale-support-for-translations/4095306/1',
-  scovery3432124Link:
-    'https://devforum.roblox.com/t/building-the-future-of-roblox-home-and-search-introducing-personalized-discovery/3432124',
-  teasier4114133Link:
-    'https://devforum.roblox.com/t/managing-your-group-revenue-and-experience-ownerships-just-became-a-lot-easier/4114133',
-  signal41160991Link:
-    'https://devforum.roblox.com/t/updates-to-matchmaking-introducing-the-new-text-chat-signal/4116099/1',
-  ncreatorstore6Link:
-    'https://devforum.roblox.com/t/buy-and-sell-models-on-the-creator-store/4142112#p-13486414-browsing-improvements-on-creator-store-6',
-  mespage4068103Link: 'https://devforum.roblox.com/t/video-previews-for-your-games-page/4068103',
-  witcher3892696Link: 'https://devforum.roblox.com/t/in-experience-avatar-switcher/3892696',
-  nstudio4451086Link:
-    'https://devforum.roblox.com/t/redesigned-place-version-history-in-studio/4451086',
-  ndering4316229Link: 'https://devforum.roblox.com/t/4k-texture-rendering/4316229',
-  riences4357705Link:
-    'https://devforum.roblox.com/t/emissive-masks-are-now-live-for-published-experiences/4357705',
-  resence4307121Link:
-    'https://devforum.roblox.com/t/client-beta-acoustic-simulation-emit-audio-with-presence/4307121',
-  nowlive4298561Link:
-    'https://devforum.roblox.com/t/avatar-joint-upgrade-for-physically-simulated-character-movement-is-now-live/4298561',
-  nguages4401501Link:
-    'https://devforum.roblox.com/t/text-to-speech-api-update-new-voices-and-new-languages/4401501',
-  textapi4357786Link: 'https://devforum.roblox.com/t/full-release-speech-to-text-api/4357786',
-  astores4504347Link:
-    'https://devforum.roblox.com/t/extended-services-for-data-stores-is-now-available/4504347',
-  lobally4226101Link:
-    'https://devforum.roblox.com/t/age-check-requirement-to-chat-now-live-globally/4226101',
-  inrobux4552995Link:
-    'https://devforum.roblox.com/t/let-your-players-pay-for-subscriptions-within-experiences-in-robux/4552995',
-  ysnapshotmarchLink: 'https://about.roblox.com/newsroom/2026/03/safety-snapshot-march',
-  roadmap4340230Link:
-    'https://devforum.roblox.com/t/february-6-2026-an-update-on-our-age-check-to-chat-fast-follow-roadmap/4340230',
-  ogether4337233Link:
-    'https://devforum.roblox.com/t/new-chat-apis-teleport-users-who-can-chat-together/4337233',
-  atarmoderationLink: 'https://about.roblox.com/newsroom/2026/01/safety-snapshot-avatar-moderation',
-  sistant4415631Link:
-    'https://devforum.roblox.com/t/studio-mcp-server-updates-and-external-llm-support-for-assistant/4415631',
-  support4260501Link:
-    'https://devforum.roblox.com/t/full-release-animation-clip-editor-improved-importing-and-gltf-support/4260501',
-  omation4474643Link:
-    'https://devforum.roblox.com/t/assistant-updates-studio-built-in-mcp-server-and-playtest-automation/4474643',
-  sistant4580715Link:
-    'https://devforum.roblox.com/t/announcing-planning-mode-for-roblox-assistant/4580715',
-  library4565267Link:
-    'https://devforum.roblox.com/t/full-release-the-future-of-character-movement-character-controller-library/4565267',
-  hsystem4554788Link:
-    'https://devforum.roblox.com/t/studio-beta-introducing-the-animation-graph-system/4554788',
-  andplay4554217Link:
-    'https://devforum.roblox.com/t/friends-are-back-expanding-trusted-friends-for-a-new-way-to-chat-and-play/4554217',
-  inphase4601232Link:
-    'https://devforum.roblox.com/t/introducing-mesh-streaming-and-improved-cloud-lods-in-published-experiences-opt-in-phase/4601232',
-  odeorai4592056Link:
-    'https://devforum.roblox.com/t/studio-beta-introducing-procedural-models-build-parametrized-3d-models-with-code-or-ai/4592056',
-  sonhome4541599Link:
-    'https://devforum.roblox.com/t/creator-hub-new-search-updates-page-and-experience-tiles-on-home/4541599',
+  andmore4828462Link:
+    'https://devforum.roblox.com/t/evolving-experiments-and-analytics-segmentation-experiment-targeting-early-access-program-and-more/4828462',
   eepapis4515374Link:
     'https://devforum.roblox.com/t/studio-beta-solid-modeling-on-meshes-new-fragment-and-sweep-apis/4515374',
-  eleased4275082Link:
-    'https://devforum.roblox.com/t/full-release-ui-styling-is-officially-released/4275082',
-  nalytics4538721Link:
-    'https://devforum.roblox.com/t/new-transparency-into-proactive-safety-protections-in-creator-analytics/4538721',
-  pclients4596579Link:
-    'https://devforum.roblox.com/t/assistant-updates-the-data-model-search-subagent-and-quick-connect-for-mcp-clients/4596579',
-  ssanyrig4605672Link:
-    'https://devforum.roblox.com/t/full-release-adaptive-animation-use-one-animation-across-any-rig/4605672',
-  estagent4566767Link:
-    'https://devforum.roblox.com/t/studio-beta-studio-assistant-mcp-playtest-agent/4566767',
-  ysistool4620678Link: 'https://devforum.roblox.com/t/studio-beta-scene-analysis-tool/4620678',
-  forgames4573166Link:
-    'https://devforum.roblox.com/t/new-publishing-requirements-evaluation-process-for-games/4573166',
-  ptousers4534031Link:
-    'https://devforum.roblox.com/t/voice-chat-is-now-supported-in-servers-of-up-to-100-users/4534031',
-  gfingers4618805Link:
-    'https://devforum.roblox.com/t/full-body-animation-for-platform-avatars-including-fingers/4618805',
-  nchmarks4577265Link:
-    'https://devforum.roblox.com/t/new-creator-rewards-analytics-charts-benchmarks/4577265',
-  reimport4622567Link: 'https://devforum.roblox.com/t/full-release-reimport/4622567',
+  gaccess3952348Link:
+    'https://devforum.roblox.com/t/text-generation-api-beta-expanding-access/3952348',
+  vements4657854Link:
+    'https://devforum.roblox.com/t/new-studio-testing-apis-and-assistant-improvements/4657854',
+  toolost4760221Link:
+    'https://devforum.roblox.com/t/launching-music-on-the-game-details-page-and-new-songs-from-too-lost/4760221',
+  meusage4710680Link:
+    'https://devforum.roblox.com/t/video-observability-monitor-and-optimize-your-in-game-usage/4710680',
+  nlabel47794201Link:
+    'https://devforum.roblox.com/t/studio-beta-no-code-hotkey-hints-with-inputactionlabel/4779420/1',
+  andmore3972775Link:
+    'https://devforum.roblox.com/t/studio-beta-advanced-video-api-synchronize-video-control-3d-audio-and-more/3972775',
+  mcharts4844585Link:
+    'https://devforum.roblox.com/t/analytics-custom-dashboards-to-save-organize-and-share-custom-charts/4844585',
+  manager4737890Link: 'https://devforum.roblox.com/t/studio-beta-input-action-manager/4737890',
+  corners4636263Link:
+    'https://devforum.roblox.com/t/full-release-new-ui-capabilities-shadows-individual-corners/4636263',
+  scovery3432124Link:
+    'https://devforum.roblox.com/t/building-the-future-of-roblox-home-and-search-introducing-personalized-discovery/3432124',
+  yaccess4739548Link: 'https://devforum.roblox.com/t/welcome-to-the-helpdesk-early-access/4739548',
+  ablenow3905928Link: 'https://devforum.roblox.com/t/gltf-export-beta-available-now/3905928',
 };
