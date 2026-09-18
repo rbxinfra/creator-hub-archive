@@ -15,14 +15,14 @@ type ItemActionProps =
   | { action?: React.ReactNode; actionProps?: never; onDismiss?: () => void }
   | { actionProps?: TButtonProps; action?: never; onDismiss?: () => void };
 
-export type MultiFeedbackBannerItem = ItemTitleProps & ItemDescriptionProps & ItemActionProps;
+export type FeedbackAlertGroupItem = ItemTitleProps & ItemDescriptionProps & ItemActionProps;
 
-export type MultiFeedbackBannerProps = {
-  /** Title of the banner when multiple items are present. */
+export type FeedbackAlertGroupProps = {
+  /** Title of the alert group when multiple items are present. */
   title?: string;
-  /** Items to display in the banner. */
-  items: MultiFeedbackBannerItem[];
-  /** Severity of the banner. @see {@link TAlertSeverity} */
+  /** Items to display in the alert group. */
+  items: FeedbackAlertGroupItem[];
+  /** Severity of the alert group. @see {@link TAlertSeverity} */
   severity?: TAlertSeverity;
   /** Aria label for the dismiss icon. */
   dismissIconAriaLabel?: string;
@@ -61,9 +61,9 @@ function ItemAction(props: TButtonProps) {
   return <Button size='Small' variant='Standard' {...props} />;
 }
 
-/** Helper for getting the nodes for a banner item. */
-function getBannerItemNodes(
-  item: MultiFeedbackBannerItem,
+/** Helper for getting the nodes for an alert item. */
+function getAlertItemNodes(
+  item: FeedbackAlertGroupItem,
   translate: UseTranslationResult['translate'],
 ) {
   const titleNode = item.titleKey !== undefined ? translate(item.titleKey) : item.title;
@@ -77,21 +77,21 @@ function getBannerItemNodes(
   return { titleNode, descriptionNode, actionNode } as const;
 }
 
-type MultiFeedbackBannerItemAlertProps = {
-  item: MultiFeedbackBannerItem;
+type FeedbackAlertGroupItemAlertProps = {
+  item: FeedbackAlertGroupItem;
   severity: TAlertSeverity;
   dismissIconAriaLabel: string;
   isGrouped?: boolean;
 };
 
-function MultiFeedbackBannerItemAlert({
+function FeedbackAlertGroupItemAlert({
   item,
   severity,
   dismissIconAriaLabel,
   isGrouped = false,
-}: MultiFeedbackBannerItemAlertProps) {
+}: FeedbackAlertGroupItemAlertProps) {
   const { translate } = useTranslation();
-  const { titleNode, descriptionNode, actionNode } = getBannerItemNodes(item, translate);
+  const { titleNode, descriptionNode, actionNode } = getAlertItemNodes(item, translate);
 
   const dismissProps =
     item.onDismiss === undefined
@@ -123,14 +123,14 @@ function MultiFeedbackBannerItemAlert({
   );
 }
 
-function GroupedBannerItem({
+function GroupedAlertItem({
   item,
   severity,
   dismissIconAriaLabel,
-}: MultiFeedbackBannerItemAlertProps) {
+}: FeedbackAlertGroupItemAlertProps) {
   return (
     <div className='[&:not(:last-child)]:stroke-emphasis [&:not(:last-child)]:[border-bottom-style:solid] [&:not(:last-child)]:[border-bottom-width:var(--stroke-standard)]'>
-      <MultiFeedbackBannerItemAlert
+      <FeedbackAlertGroupItemAlert
         item={item}
         severity={severity}
         dismissIconAriaLabel={dismissIconAriaLabel}
@@ -150,12 +150,12 @@ const GROUP_STROKE_CLASS_BY_SEVERITY: Record<TAlertSeverity, string> = {
 /**
  * Feedback alert for displaying one or more related items.
  */
-function MultiFeedbackBanner({
+function FeedbackAlertGroup({
   title,
   items,
   severity = 'Info',
   dismissIconAriaLabel,
-}: MultiFeedbackBannerProps) {
+}: FeedbackAlertGroupProps) {
   const { translate } = useTranslation();
 
   const id = useId();
@@ -168,7 +168,7 @@ function MultiFeedbackBanner({
 
   if (items.length === 1) {
     return (
-      <MultiFeedbackBannerItemAlert
+      <FeedbackAlertGroupItemAlert
         item={items[0]}
         severity={severity}
         dismissIconAriaLabel={closeLabel}
@@ -176,15 +176,15 @@ function MultiFeedbackBanner({
     );
   }
 
-  const bannerTitle =
+  const groupTitle =
     title ?? translate('Heading.AlertCountMultiple', { alertCount: items.length.toString() });
 
   return (
     <section
-      aria-label={bannerTitle}
+      aria-label={groupTitle}
       className={`clip radius-medium stroke-standard ${GROUP_STROKE_CLASS_BY_SEVERITY[severity]}`}>
       {items.map((item, index) => (
-        <GroupedBannerItem
+        <GroupedAlertItem
           // oxlint-disable-next-line react/no-array-index-key -- using exclusive id, ordering should be stable
           key={`${id}-item-${index}`}
           item={item}
@@ -196,4 +196,4 @@ function MultiFeedbackBanner({
   );
 }
 
-export default memo(MultiFeedbackBanner);
+export default memo(FeedbackAlertGroup);

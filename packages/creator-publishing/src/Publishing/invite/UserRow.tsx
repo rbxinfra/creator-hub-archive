@@ -20,6 +20,7 @@ const UserRow: FunctionComponent<TUserRowProps> = ({ user, onClick, isSelected }
       leading={<Avatar src={user.avatarHeadshotUrl} size='Medium' alt='' />}
       trailing={isSelected ? <ListItemTrailingIcon name='icon-filled-check' /> : undefined}
       onSelect={onClick}
+      className='radius-medium'
     />
   );
 };

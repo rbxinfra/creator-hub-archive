@@ -267,7 +267,7 @@ const Invite: FunctionComponent<TInviteProps> = ({
               color='Standard'
               underline='always'
               isExternal={false}
-              className='min-width-0 grow text-truncate-end'>
+              className='min-width-0 grow text-truncate-end content-muted'>
               {translateWithNamespace(PublishingNamespace, 'Action.AddMoreCollaborators')}
             </Link>
             <Button variant='Standard' size='Small' onClick={onCancel} isDisabled={isMutating}>

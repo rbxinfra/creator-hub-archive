@@ -5,8 +5,8 @@ import { useGetHardCodedPricesSummary } from '@modules/hard-coded-prices/queries
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { dashboard } from '@modules/miscellaneous/urls/creatorHub';
 import FeedbackAlertGroup, {
-  type MultiFeedbackBannerItem as FeedbackAlertGroupItem,
-} from '@modules/monetization-shared/multi-feedback-banner/MultiFeedbackBanner';
+  type FeedbackAlertGroupItem,
+} from '@modules/monetization-shared/feedback-alert-group/FeedbackAlertGroup';
 import { useManagedPricingAlerts } from '../hooks/useManagedPricingAlerts';
 import { useTransactionVolumeSummary } from '../hooks/useTransactionVolumeSummary';
 import { getExperimentEligibilityAlert } from '../utils/experiment-eligibility';
