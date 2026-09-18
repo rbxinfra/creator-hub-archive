@@ -15,6 +15,7 @@ import {
 import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
+import ConfirmationDialog from '@modules/charts-generic/components/ConfirmationDialog';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import type { JourneyFormValues } from '../journeyFormValues';
 import { formValuesToEntry } from '../journeyFormValues';
@@ -187,6 +188,7 @@ const JourneyForm: FC<JourneyFormProps> = ({
   // Single-expand: only one stage's fields are open at a time, so editing a
   // stage/node collapses the others. -1 means all collapsed.
   const [expandedStageIdx, setExpandedStageIdx] = useState<number>(0);
+  const [isConfirmOpen, setIsConfirmOpen] = useState(false);
 
   const translateJourneyNameError = (error: JourneyNameError): string => {
     switch (error) {
@@ -275,22 +277,29 @@ const JourneyForm: FC<JourneyFormProps> = ({
     translationKey('Error.SaveJourney', TranslationNamespace.Analytics),
   );
 
-  const onSubmit = useCallback(
+  const persistJourney = useCallback(
     async (values: JourneyFormValues) => {
-      if (!isDirty) {
-        onSaved(formValuesToEntry(values));
-        return;
-      }
       try {
+        if (!isDirty) {
+          setIsConfirmOpen(false);
+          onSaved(formValuesToEntry(values));
+          return;
+        }
         const entry = formValuesToEntry(values);
         await saveConfig({ ...entry, originalName });
+        setIsConfirmOpen(false);
         onSaved(entry);
       } catch {
+        setIsConfirmOpen(false);
         setError('root.serverError', { type: 'server', message: saveErrorMessage });
       }
     },
     [isDirty, saveConfig, originalName, onSaved, setError, saveErrorMessage],
   );
+
+  const onAcknowledge = useCallback(() => {
+    void handleSubmit(persistJourney)();
+  }, [handleSubmit, persistJourney]);
 
   const journeyNameLabel = tPendingTranslation(
     'Name',
@@ -333,7 +342,9 @@ const JourneyForm: FC<JourneyFormProps> = ({
       id='journey-config-form'
       className='flex flex-col gap-large padding-bottom-xlarge'
       onSubmit={(e) => {
-        void handleSubmit(onSubmit)(e);
+        void handleSubmit(() => {
+          setIsConfirmOpen(true);
+        })(e);
       }}
       noValidate>
       <div className='flex flex-col gap-medium'>
@@ -452,6 +463,28 @@ const JourneyForm: FC<JourneyFormProps> = ({
           {errors.root.serverError.message}
         </p>
       )}
+
+      <ConfirmationDialog
+        open={isConfirmOpen}
+        title={tPendingTranslation(
+          'Before you continue',
+          'Title of the journey versioning acknowledgement dialog shown before save',
+          translationKey('Title.Dialog.JourneyVersionAck', TranslationNamespace.Analytics),
+        )}
+        body={tPendingTranslation(
+          'When you create or update a journey, the new version applies to users who enter it afterward, while existing users remain on the version they originally entered.',
+          'Body of the journey versioning acknowledgement dialog shown before save',
+          translationKey('Description.Dialog.JourneyVersionAck', TranslationNamespace.Analytics),
+        )}
+        isLoading={isSubmitting}
+        onOpenChange={setIsConfirmOpen}
+        onPrimaryAction={onAcknowledge}
+        primaryLabel={tPendingTranslation(
+          'Acknowledge',
+          'Label on a button for acknowledge action',
+          translationKey('Action.Acknowledge', TranslationNamespace.Controls),
+        )}
+      />
 
       {actionBarContainer ? (
         createPortal(

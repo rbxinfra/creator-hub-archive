@@ -13,6 +13,7 @@ import {
   PublishingCollaboratorsTab,
   PublishingOperation,
   PublishingOperationStatus,
+  PublishingPlatform,
   PublishingStep,
   type TPublishingPlatform,
   type TPublishingOperation,
@@ -465,13 +466,17 @@ const usePublishingFlow = ({
   }, [onPromoteWithAds, telemetry]);
 
   const handleManagePlaytesters = useCallback(() => {
-    telemetry.logActionClicked(PublishingAction.InvitePlaytesters);
+    telemetry.logActionClicked(PublishingAction.ManagePlaytesters);
     telemetry.logStepViewed({
       step: PublishingStep.Collaborators,
       tab: PublishingCollaboratorsTab.Playtesters,
     });
+    if (platform === PublishingPlatform.Studio) {
+      setState({ step: 'invite', editor: 'closed' });
+      return;
+    }
     onManagePlaytesters();
-  }, [onManagePlaytesters, telemetry]);
+  }, [onManagePlaytesters, platform, telemetry]);
 
   const handleManageOnCreatorHub = useCallback(
     (callback: VoidFunction) => {

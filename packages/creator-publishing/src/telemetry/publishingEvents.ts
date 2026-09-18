@@ -45,6 +45,7 @@ export type TPublishingStepViewedProperties =
 
 export const PublishingAction = {
   InvitePlaytesters: 'invitePlaytesters',
+  ManagePlaytesters: 'managePlaytesters',
   ReleaseOnRoblox: 'releaseOnRoblox',
   PromoteAds: 'promoteAds',
   ManageOnCreatorHub: 'manageOnCreatorHub',
@@ -89,7 +90,10 @@ export const PUBLISHING_OPERATION_COMPLETED_EVENT = 'PublishingOperationComplete
 export const PUBLISHING_FLOW_EXITED_EVENT = 'PublishingFlowExited';
 export const PUBLISHING_FLOW_COMPLETED_EVENT = 'PublishingFlowCompleted';
 
+const PublishingEventSchemaVersion = '1';
+
 const getCommonParameters = (context: TPublishingEventContext): Record<string, string> => ({
+  schemaVersion: PublishingEventSchemaVersion,
   initialPublishState: context.initialPublishState,
   ageVerified: String(context.ageVerified),
   platform: context.platform,

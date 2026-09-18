@@ -77,7 +77,7 @@ const StudioPublishingView: FunctionComponent<TStudioPublishingViewProps> = ({ f
       onClose={actions.close}
       onEditDetails={actions.editGameDetails}
       onInvitePlaytesters={invite === undefined ? noop : actions.inviteToPlaytest}
-      onManagePlaytesters={actions.inviteToPlaytest}
+      onManagePlaytesters={actions.managePlaytesters}
       onPublishPublicly={actions.beginPublishing}
       onPromoteWithAds={actions.promoteWithAds}
       onReachPlayersUnder16={actions.reachPlayersUnder16}
