@@ -40,6 +40,8 @@ const DefaultLabelFontSize = 12;
 const DefaultMaxZoom = 8;
 const DefaultMinNodeThickness = 0;
 const DefaultMinColumnWidth = 0;
+/** Ignore sub-pixel width jitter so Highcharts is not remounted across an integer boundary. */
+const MeasuredWidthHysteresisPx = 1;
 /** Soft ribbons so gradients don't overpower the stage bars (design idle). */
 const DefaultLinkOpacity = 0.2;
 /** Hovered ribbon opacity (design on-hover). */
@@ -356,17 +358,39 @@ const SankeyChart = ({
 
   // Observe the outer wrapper rather than the scroll viewport: inside a flex
   // card an overflow:auto viewport can report 0 width until Highcharts mounts.
-  // The 1px threshold ignores jitter that would cause a re-measure loop.
+  //
+  // The measurement is floored because the stage is sized in explicit pixels
+  // inside a scroll viewport that is exactly as wide as this wrapper. A width
+  // rounded up past the wrapper's fractional width overflows by a subpixel,
+  // which shows a horizontal scrollbar; that scrollbar then eats viewport
+  // height and forces a vertical scrollbar too. `clientWidth` rounds to the
+  // nearest integer, so the bounding rect is the only unrounded source for the
+  // synchronous first read (this wrapper carries no padding or border).
+  //
+  // Growth still requires a raw delta of at least 1px so jitter across an
+  // integer boundary does not remount Highcharts via `chartKey`. Shrinks apply
+  // immediately so the stage cannot sit wider than the wrapper.
   useLayoutEffect(() => {
     const element = outerRef.current;
     if (!element) {
       return undefined;
     }
-    let lastWidth = 0;
+    let lastFlooredWidth = 0;
+    let lastRawWidth = 0;
     const applyWidth = (nextWidth: number) => {
-      if (nextWidth > 0 && Math.abs(nextWidth - lastWidth) >= 1) {
-        lastWidth = nextWidth;
-        setMeasuredWidth(nextWidth);
+      const flooredWidth = Math.floor(nextWidth);
+      if (flooredWidth <= 0) {
+        return;
+      }
+      const isFirst = lastFlooredWidth === 0;
+      const shrunk = flooredWidth < lastFlooredWidth;
+      const grewPastHysteresis =
+        flooredWidth > lastFlooredWidth &&
+        Math.abs(nextWidth - lastRawWidth) >= MeasuredWidthHysteresisPx;
+      if (isFirst || shrunk || grewPastHysteresis) {
+        lastRawWidth = nextWidth;
+        lastFlooredWidth = flooredWidth;
+        setMeasuredWidth(flooredWidth);
       }
     };
     const observer = new ResizeObserver((entries) => {
@@ -377,7 +401,7 @@ const SankeyChart = ({
       applyWidth(entry.contentRect.width);
     });
     observer.observe(element);
-    applyWidth(element.clientWidth);
+    applyWidth(element.getBoundingClientRect().width);
     return () => observer.disconnect();
   }, []);
 
