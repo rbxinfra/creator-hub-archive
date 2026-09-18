@@ -38,7 +38,7 @@ const useSessionBrowserFilterLabels = (): SessionBrowserFilterLabels => {
         translationKey('Label.HasPlayerSupportRequest', TranslationNamespace.ServerManagement),
       ),
       hasSessionLogLabel: tPendingTranslation(
-        'Has session log',
+        'Has session logs',
         'Filter for client sessions that include a session log.',
         translationKey('Label.HasSessionLog', TranslationNamespace.ServerManagement),
       ),

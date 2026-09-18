@@ -26,7 +26,6 @@ import {
   type SessionFilters,
 } from '../types/Filters';
 import ClientSessionBrowserDynamicRaqiFilterField from './ClientSessionBrowserDynamicRaqiFilterField';
-import ClientSessionBrowserExitReasonFilterFields from './ClientSessionBrowserExitReasonFilterFields';
 import ClientSessionBrowserNumericRangeField from './ClientSessionBrowserNumericRangeField';
 import ClientSessionBrowserPlaceFilterFields from './ClientSessionBrowserPlaceFilterFields';
 import ClientSessionBrowserRaqiEnumFilterField from './ClientSessionBrowserRaqiEnumFilterField';
@@ -95,7 +94,6 @@ const ClientSessionBrowserFilterDrawer: FC<ClientSessionBrowserFilterDrawerProps
     durationLabel,
     minFpsLabel,
     usedMemoryLabel,
-    exitReasonLabel,
   } = useSessionBrowserFilterLabels();
   const filterByLabel = translate(
     translationKey('Action.FilterBy', TranslationNamespace.Analytics),
@@ -108,7 +106,7 @@ const ClientSessionBrowserFilterDrawer: FC<ClientSessionBrowserFilterDrawerProps
   const deviceLabel = translate(translationKey('Label.Device', TranslationNamespace.Analytics));
   const sessionActivityLabel = tPendingTranslation(
     'Session activity',
-    'Filter group for duration, FPS, memory usage, and exit reason.',
+    'Filter group for duration, FPS, and memory usage.',
     translationKey('Label.SessionActivity', TranslationNamespace.ServerManagement),
   );
   const funnelEventsSearchPlaceholder = tPendingTranslation(
@@ -184,13 +182,21 @@ const ClientSessionBrowserFilterDrawer: FC<ClientSessionBrowserFilterDrawerProps
 
   const handleApply = useCallback(() => {
     void handleSubmit((formValues) => {
-      onApply(formValues);
+      onApply(
+        SessionFilterFormSchema.parse({
+          ...formValues,
+          exitReasons: filters.exitReasons,
+        }),
+      );
     })();
-  }, [handleSubmit, onApply]);
+  }, [filters.exitReasons, handleSubmit, onApply]);
 
   const handleReset = useCallback(() => {
-    reset(DEFAULT_SESSION_FILTER_FORM_VALUES);
-  }, [reset]);
+    reset({
+      ...DEFAULT_SESSION_FILTER_FORM_VALUES,
+      exitReasons: filters.exitReasons ?? [],
+    });
+  }, [filters.exitReasons, reset]);
 
   const actions = useMemo<readonly TriggerSheetAction[]>(
     () => [
@@ -298,7 +304,6 @@ const ClientSessionBrowserFilterDrawer: FC<ClientSessionBrowserFilterDrawerProps
                 unitSuffix={megabytesSuffix}
                 {...rangeFieldPlaceholders}
               />
-              <ClientSessionBrowserExitReasonFilterFields label={exitReasonLabel} />
             </PersistedFilterSection>
           </Accordion>
         </TriggerSheet>

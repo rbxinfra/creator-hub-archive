@@ -2,6 +2,7 @@ import { useMemo, type FC } from 'react';
 import useSessionBrowserFilters from '../hooks/useSessionBrowserFilters';
 import { SessionFilterOptionsSchema } from '../types/Filters';
 import { getDateRangeBounds } from '../utils/filterUtils';
+import ClientSessionBrowserExitReasonFilter from './ClientSessionBrowserExitReasonFilter';
 import ClientSessionBrowserFilterChips from './ClientSessionBrowserFilterChips';
 import ClientSessionBrowserFilterDrawer from './ClientSessionBrowserFilterDrawer';
 import ClientSessionBrowserTable from './ClientSessionBrowserTable';
@@ -27,6 +28,10 @@ const ClientSessionBrowserPageContent: FC<{ universeId: number }> = ({ universeI
     <div className='flex flex-col gap-medium padding-top-small'>
       <div className='flex flex-col gap-medium width-full large:flex-row large:items-end'>
         <DateRangeControl value={dateRange} onChange={updateDateRange} />
+        <ClientSessionBrowserExitReasonFilter
+          filters={sessionFilters}
+          onChange={updateSessionFilters}
+        />
         <ClientSessionBrowserFilterDrawer
           filters={sessionFilters}
           universeId={universeId}
