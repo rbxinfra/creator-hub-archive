@@ -6,6 +6,12 @@ import type { TBuildTarget, TProductKey, TRobloxEnvironment, TTargetEnvironment 
 import type { NavigationDrawerState } from './useNavigationDrawerState';
 import { defaultNavigationDrawerState } from './useNavigationDrawerState';
 
+export type CreatorWalletsNavigationCapability = {
+  visible: boolean;
+  overviewLabel: string;
+  walletLabel: string;
+};
+
 export type NavigationConfigsContextValue = NavigationDrawerState & {
   environment: TTargetEnvironment;
   robloxEnvironment: TRobloxEnvironment;
@@ -41,6 +47,7 @@ export type NavigationConfigsContextValue = NavigationDrawerState & {
    */
   useStaticTranslations: boolean;
   enableGroupModeration: boolean;
+  creatorWalletsNavigation?: CreatorWalletsNavigationCapability;
 };
 const defaultContextValue: NavigationConfigsContextValue = {
   environment: 'production',
@@ -63,6 +70,7 @@ const defaultContextValue: NavigationConfigsContextValue = {
   },
   useStaticTranslations: false,
   enableGroupModeration: false,
+  creatorWalletsNavigation: undefined,
   ...defaultNavigationDrawerState,
   sendEvent: () => {
     throw new Error('Not implemented');

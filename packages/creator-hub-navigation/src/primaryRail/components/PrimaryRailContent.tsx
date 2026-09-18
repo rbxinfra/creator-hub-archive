@@ -43,6 +43,15 @@ const FINANCES_PATHS = [
   '/dashboard/group/revenue-share-agreements',
 ];
 
+const CREATOR_WALLETS_FINANCES_PATHS = ['/dashboard/finance/overview', '/dashboard/roblox-cash'];
+
+export const isFinancesPath = (pathname: string, showCreatorWallets: boolean): boolean =>
+  FINANCES_PATHS.includes(pathname) ||
+  (showCreatorWallets &&
+    CREATOR_WALLETS_FINANCES_PATHS.some(
+      (route) => pathname === route || pathname.startsWith(`${route}/`),
+    ));
+
 type TPrimaryRailContentProps = {
   sendEvent: TSendEvent;
   openStudio: VoidFunction;
@@ -88,7 +97,7 @@ export const PrimaryRailContent: React.FC<TPrimaryRailContentProps> = ({
     setPrimaryRailOpen,
   } = useRailContext();
 
-  const { currentProduct } = useNavigationConfigs();
+  const { creatorWalletsNavigation, currentProduct } = useNavigationConfigs();
   const {
     currentWorkspace: { creatorType },
   } = useWorkspaces();
@@ -141,7 +150,7 @@ export const PrimaryRailContent: React.FC<TPrimaryRailContentProps> = ({
         return 'Analytics';
       }
 
-      if (FINANCES_PATHS.includes(pathname)) {
+      if (isFinancesPath(pathname, creatorWalletsNavigation?.visible === true)) {
         return 'Finances';
       }
 
@@ -173,6 +182,7 @@ export const PrimaryRailContent: React.FC<TPrimaryRailContentProps> = ({
     Dashboard.analytics,
     Dashboard.collaborations,
     Dashboard.updates,
+    creatorWalletsNavigation?.visible,
   ]);
 
   if (pendingActive != null && routeActive === pendingActive) {

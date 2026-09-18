@@ -1,5 +1,3 @@
-/* istanbul ignore file */
-
 import type { FunctionComponent } from 'react';
 import { useCallback, useState } from 'react';
 import { useTranslation } from '@rbx/intl';

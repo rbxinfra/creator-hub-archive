@@ -53,6 +53,8 @@ const useProductUrls = () => {
         groupRoles: `${creatorHubBasePath}dashboard/group/roles`,
         creatorSettings: `${creatorHubBasePath}settings/preferences`,
         devEx: `${creatorHubBasePath}dashboard/devex`,
+        financeOverview: `${creatorHubBasePath}dashboard/finance/overview`,
+        robloxCash: `${creatorHubBasePath}dashboard/roblox-cash`,
         payouts: `${creatorHubBasePath}dashboard/transactions?paymentType=Payouts`,
         transactions: `${creatorHubBasePath}dashboard/transactions`,
         intellectualProperty: `${creatorHubBasePath}dashboard/ip`,

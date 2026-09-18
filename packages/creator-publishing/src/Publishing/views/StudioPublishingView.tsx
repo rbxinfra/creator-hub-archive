@@ -82,6 +82,7 @@ const StudioPublishingView: FunctionComponent<TStudioPublishingViewProps> = ({ f
       onPromoteWithAds={actions.promoteWithAds}
       onReachPlayersUnder16={actions.reachPlayersUnder16}
       onManageReach={actions.manageReach}
+      onPlaytest={actions.onPlaytest}
     />
   );
 };

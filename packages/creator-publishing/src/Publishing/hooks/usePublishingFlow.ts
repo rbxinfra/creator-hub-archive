@@ -81,6 +81,7 @@ export type TPublishingFlowOptions = {
   onOpenQuestionnaire: (canSkipAgeVerification: boolean) => void;
   onStartAgeVerification: VoidFunction;
   onTitleChanged: (title: string) => void;
+  onPlaytest: (experienceUrl: string) => void;
 };
 
 export type TPublishingFlowActions = {
@@ -103,6 +104,7 @@ export type TPublishingFlowActions = {
   openQuestionnaire: VoidFunction;
   setQuestionnaireChoice: (choice: TIntroChoice) => void;
   setReleaseType: (releaseType: TPublishReleaseType) => void;
+  onPlaytest: (experienceUrl: string) => void;
 };
 
 export type TPublishingFlow = {
@@ -167,6 +169,7 @@ const usePublishingFlow = ({
   onOpenQuestionnaire,
   onStartAgeVerification,
   onTitleChanged,
+  onPlaytest,
 }: TPublishingFlowOptions): TPublishingFlow => {
   const queryClient = useQueryClient();
   const telemetry = usePublishingTelemetry();
@@ -527,6 +530,7 @@ const usePublishingFlow = ({
       reachPlayersUnder16: handleReachPlayersUnder16,
       manageReach: handleManageReach,
       openQuestionnaire: handleOpenQuestionnaire,
+      onPlaytest,
       setQuestionnaireChoice,
       setReleaseType,
     }),
@@ -548,6 +552,7 @@ const usePublishingFlow = ({
       handlePromoteWithAds,
       handlePublish,
       handleReachPlayersUnder16,
+      onPlaytest,
     ],
   );
 

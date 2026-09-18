@@ -2,9 +2,18 @@ import React, { useMemo } from 'react';
 import { useTranslation } from '@rbx/intl';
 import { useDebounce } from '@rbx/react-utilities';
 import { LaunchIcon } from '@rbx/ui';
+import type { CreatorWalletsNavigationCapability } from '../../../hooks/NavigationConfigsContext';
 import useNavigationConfigs from '../../../hooks/useNavigationConfigs';
 import { useWorkspaces } from '../../../providers/WorkspaceProvider';
 import useProductUrls from '../../../utils/useProductUrls';
+
+type TToolItem = {
+  key: string;
+  label: string;
+  href: string;
+  adornment?: React.ReactNode;
+  external?: boolean;
+};
 
 export type TTool = {
   key: string;
@@ -12,13 +21,7 @@ export type TTool = {
   href?: string;
   external?: boolean;
   adornment?: React.ReactNode;
-  items?: {
-    key: string;
-    label: string;
-    href: string;
-    adornment?: React.ReactNode;
-    external?: boolean;
-  }[];
+  items?: TToolItem[];
 };
 
 export type TTools = Record<string, TTool>;
@@ -60,13 +63,40 @@ export const filterTools = (tools: TTools, searchTerm: string): TTools => {
 export const getTalentHref = (talentHome: string, enableTalentHubV2M2?: boolean): string =>
   enableTalentHubV2M2 ? talentHome.replace(/\/talent\/?$/, '/hire') : talentHome;
 
+export const getCreatorWalletFinanceItems = (
+  capability: CreatorWalletsNavigationCapability | undefined,
+  urls: { financeOverview: string; robloxCash: string },
+): { overview?: TToolItem; wallet?: TToolItem } =>
+  capability?.visible
+    ? {
+        overview: {
+          key: 'financeOverview',
+          label: capability.overviewLabel,
+          href: urls.financeOverview,
+        },
+        wallet: {
+          key: 'robloxCash',
+          label: capability.walletLabel,
+          href: urls.robloxCash,
+        },
+      }
+    : {};
+
 const useTools = (searchTerm = '') => {
   const { Dashboard, Documentation, Store, Ads, Roblox, Forum, Talent } = useProductUrls();
   const { currentWorkspace } = useWorkspaces();
-  const { enableTalentHubV2M2 } = useNavigationConfigs();
+  const { creatorWalletsNavigation, enableTalentHubV2M2 } = useNavigationConfigs();
   const { translate } = useTranslation();
   const debounceSearchTerm = useDebounce(searchTerm, 100);
   const talentHref = getTalentHref(Talent.home, enableTalentHubV2M2);
+  const creatorWalletFinanceItems = useMemo(
+    () =>
+      getCreatorWalletFinanceItems(creatorWalletsNavigation, {
+        financeOverview: Dashboard.financeOverview,
+        robloxCash: Dashboard.robloxCash,
+      }),
+    [creatorWalletsNavigation, Dashboard.financeOverview, Dashboard.robloxCash],
+  );
 
   const tools = useMemo(
     () =>
@@ -105,6 +135,7 @@ const useTools = (searchTerm = '') => {
           label: translate('Heading.Finance'),
           href: Dashboard.devEx,
           items: [
+            ...(creatorWalletFinanceItems.overview ? [creatorWalletFinanceItems.overview] : []),
             {
               key: 'devEx',
               label: translate('Heading.DevEx'),
@@ -115,6 +146,7 @@ const useTools = (searchTerm = '') => {
               label: translate('Heading.Payouts'),
               href: Dashboard.payouts,
             },
+            ...(creatorWalletFinanceItems.wallet ? [creatorWalletFinanceItems.wallet] : []),
             {
               key: 'transactions',
               label: translate('Heading.Transactions'),
@@ -289,6 +321,8 @@ const useTools = (searchTerm = '') => {
       Roblox,
       Forum.home,
       talentHref,
+      creatorWalletFinanceItems.overview,
+      creatorWalletFinanceItems.wallet,
     ],
   );
 

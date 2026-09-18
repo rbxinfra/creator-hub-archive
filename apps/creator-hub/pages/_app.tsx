@@ -74,6 +74,7 @@ import ModerationOverlay from '@modules/moderation/components/ModerationOverlay'
 import UniversalFeatureRestrictionsProvider from '@modules/moderation/providers/UniversalFeatureRestrictionsProvider';
 import { DialogOutlet as MonetizationDialogOutlet } from '@modules/monetization-shared/dialog/outlet';
 import { SnackbarOutlet as MonetizationSnackbarOutlet } from '@modules/monetization-shared/snackbar/outlet';
+import useCreatorWalletsNavigation from '@modules/navigation/hooks/useCreatorWalletsNavigation';
 import { BreadcrumbItemNameProvider } from '@modules/navigation/layout/contexts/BreadcrumbItemNameContext';
 import { LeftNavigationStateProvider } from '@modules/navigation/layout/hooks/LeftNavigationStateContext';
 import getNavigationEnvironment from '@modules/navigation/utils/getNavigationEnvironment';
@@ -148,6 +149,7 @@ const NavigationConfigsWithSettings: React.FC<{
   children?: React.ReactNode;
 }> = ({ children }) => {
   const { settings, isFetched } = useSettings();
+  const creatorWalletsNavigation = useCreatorWalletsNavigation();
   return (
     <NavigationConfigsProvider
       currentProduct='CreatorDashboard'
@@ -159,6 +161,7 @@ const NavigationConfigsWithSettings: React.FC<{
         enabled: settings.enableSignalRCrossTab,
         isFetched,
       }}
+      creatorWalletsNavigation={creatorWalletsNavigation}
       enableGroupModeration={settings.enableGroupModerationPage}>
       {children}
     </NavigationConfigsProvider>

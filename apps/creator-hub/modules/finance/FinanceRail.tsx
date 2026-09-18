@@ -84,16 +84,16 @@ const FinanceRail: React.FC = () => {
         href: `${baseUrl}/group/payouts`,
         label: translate('Heading.Payouts'),
       });
-      // Single "Revenue share" entry. The group's managed + group-as-recipient lists are Managed /
+      // Single "Revenue Share" entry. The group's managed + group-as-recipient lists are Managed /
       // Recipient tabs inside that one page (RevShareView), so there's no separate recipient entry.
       if (revShareAgreementsEnabled) {
         topMenuItems.push({
           key: 'revenue-share-agreements',
           href: `${baseUrl}/group/revenue-share-agreements`,
           label: tPendingTranslation(
-            'Revenue share',
+            'Revenue Share',
             'Finance nav entry for the revenue-share page.',
-            translationKey('Heading.RevenueShare', TranslationNamespace.RevenueShareAgreements),
+            translationKey('Label.RevenueShareNavigation', TranslationNamespace.Wallet),
           ),
         });
       }
@@ -105,9 +105,9 @@ const FinanceRail: React.FC = () => {
         key: 'revenue-share-agreements',
         href: `${baseUrl}/revenue-share-agreements`,
         label: tPendingTranslation(
-          'Revenue share',
+          'Revenue Share',
           'Finance nav entry for the revenue-share page.',
-          translationKey('Heading.RevenueShare', TranslationNamespace.RevenueShareAgreements),
+          translationKey('Label.RevenueShareNavigation', TranslationNamespace.Wallet),
         ),
       });
     }

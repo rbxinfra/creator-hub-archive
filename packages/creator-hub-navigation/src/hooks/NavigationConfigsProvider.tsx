@@ -1,5 +1,5 @@
 import type { FunctionComponent } from 'react';
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useContext, useMemo, useState } from 'react';
 import { DEFAULT_CREATOR_HUB_SEARCH_VERSION } from '@rbx/creator-hub-search';
 import { useMediaQuery } from '@rbx/ui';
 import { UnifiedLogger } from '@rbx/unified-logger';
@@ -11,6 +11,7 @@ import type { TNavigationIXPResults } from '../utils/getNavigationIXPParams';
 import { getNavigationIXPParams } from '../utils/getNavigationIXPParams';
 import getRobloxEnvironment from '../utils/getRobloxEnvironment';
 import logEventToUnifiedLogger from '../utils/logEventToUnifiedLogger';
+import type { CreatorWalletsNavigationCapability } from './NavigationConfigsContext';
 import NavigationConfigsContext from './NavigationConfigsContext';
 import useIsomorphicLayoutEffect from './useIsomorphicLayoutEffect';
 import useNavigationDrawerState from './useNavigationDrawerState';
@@ -44,6 +45,8 @@ export type NavigationConfigsProviderProps = {
   analyticsAssistantChatHref?: string;
   /** Universe id backing the analytics assistant chat entrypoint, used for click telemetry. */
   analyticsAssistantChatUniverseId?: number;
+  /** App-owned runtime capability for Creator Wallet navigation discovery. */
+  creatorWalletsNavigation?: CreatorWalletsNavigationCapability;
 };
 
 const defaultSignalRCrossTab = { enabled: false, isFetched: false };
@@ -61,9 +64,13 @@ const NavigationConfigsProvider: FunctionComponent<NavigationConfigsProviderProp
   enableGroupModeration = false,
   analyticsAssistantChatHref,
   analyticsAssistantChatUniverseId,
+  creatorWalletsNavigation,
 }) => {
+  const parentConfigs = useContext(NavigationConfigsContext);
   const isCompact = useMediaQuery((theme) => theme.breakpoints.down(compactBreakpoint ?? 'Large'));
   const robloxEnv = robloxEnvironment ?? getRobloxEnvironment(environment);
+  const effectiveCreatorWalletsNavigation =
+    creatorWalletsNavigation ?? parentConfigs.creatorWalletsNavigation;
   const [navigationFlags, setNavigationFlags] = useState<TNavigationIXPResults>({
     enableAssistant: false,
     disableProducts: ['CommunityEvents'],
@@ -136,6 +143,7 @@ const NavigationConfigsProvider: FunctionComponent<NavigationConfigsProviderProp
       enableGroupModeration,
       analyticsAssistantChatHref,
       analyticsAssistantChatUniverseId,
+      creatorWalletsNavigation: effectiveCreatorWalletsNavigation,
       ...drawerState,
       sendEvent,
     }),
@@ -152,6 +160,7 @@ const NavigationConfigsProvider: FunctionComponent<NavigationConfigsProviderProp
       enableGroupModeration,
       analyticsAssistantChatHref,
       analyticsAssistantChatUniverseId,
+      effectiveCreatorWalletsNavigation,
       drawerState,
       sendEvent,
       useStaticTranslations,

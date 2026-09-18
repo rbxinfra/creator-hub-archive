@@ -21,6 +21,7 @@ type TPublishingOptionalCallbacks =
   | 'onManageReach'
   | 'onOpenQuestionnaire'
   | 'onStartAgeVerification'
+  | 'onPlaytest'
   | 'onTitleChanged';
 
 export type TPublishingProps = Omit<
@@ -44,6 +45,7 @@ const Publishing: FunctionComponent<TPublishingProps> = ({
   thumbnailIds = EmptyThumbnailIds,
   isAgeVerified = true,
   ageVerification,
+  onPlaytest = noop,
   onClose = noop,
   onManagePlaytesters = noop,
   onPromoteWithAds = noop,
@@ -77,6 +79,7 @@ const Publishing: FunctionComponent<TPublishingProps> = ({
     onOpenQuestionnaire,
     onStartAgeVerification,
     onTitleChanged,
+    onPlaytest,
   });
   const View =
     platform === PublishingPlatform.CreatorHub ? CreatorHubPublishingView : StudioPublishingView;
