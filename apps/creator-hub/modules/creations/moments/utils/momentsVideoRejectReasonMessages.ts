@@ -1,6 +1,6 @@
 import {
   MOMENTS_MAX_VIDEO_DURATION_SECONDS,
-  MOMENTS_MAX_VIDEO_FILE_SIZE_GB,
+  MOMENTS_MAX_VIDEO_FILE_SIZE_MB,
   MOMENTS_MAX_VIDEO_RESOLUTION,
   MOMENTS_VIDEO_ACCEPTED_EXTENSIONS,
 } from '../constants/momentsUploadConstants';
@@ -19,8 +19,8 @@ export const translateMomentsVideoRejectReason = (
 ): string => {
   switch (reason) {
     case MomentsVideoRejectReason.FileTooBig:
-      return translate('CreateMomentModal.Error.FileTooBig', {
-        maxFileSizeGB: String(MOMENTS_MAX_VIDEO_FILE_SIZE_GB),
+      return translate('CreateMomentModal.Error.FileTooBigMegabytes', {
+        maxFileSizeMB: new Intl.NumberFormat().format(MOMENTS_MAX_VIDEO_FILE_SIZE_MB),
       });
     case MomentsVideoRejectReason.FileWrongType:
       return translate('CreateMomentModal.Error.FileWrongType', {

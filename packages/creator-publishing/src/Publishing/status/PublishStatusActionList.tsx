@@ -35,8 +35,8 @@ const PublishStatusActionList: FunctionComponent<TPublishStatusActionListProps> 
   const { translateWithNamespace } = useTranslation();
 
   return (
-    <section className='flex flex-col gap-small'>
-      <h2 className='text-title-medium content-emphasis margin-none'>
+    <section className='flex flex-col gap-medium'>
+      <h2 className='text-title-large content-emphasis margin-none'>
         {translateWithNamespace(
           PublishingNamespace,
           isPrivate ? 'Heading.WhatsNext' : 'Heading.GrowYourAudience',

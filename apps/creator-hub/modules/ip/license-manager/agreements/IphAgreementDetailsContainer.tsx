@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect } from 'react';
-import Link from 'next/link';
 import { AgreementStatus, LicenseType } from '@rbx/client-content-licensing-api/v1';
+import { Button as FoundationButton } from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
-import { Typography, Tabs, Tab, Button } from '@rbx/ui';
+import { Typography, Tabs, Tab } from '@rbx/ui';
 import { PageLoading } from '@modules/miscellaneous/components';
 import { Flex } from '@modules/miscellaneous/components/Flex';
 import { useQueryParams } from '@modules/miscellaneous/hooks';
@@ -257,13 +257,14 @@ const IphAgreementDetailsContainer: React.FunctionComponent<IphAgreementDetailsC
           <OverviewCard
             heading={translate('Heading.Transactions')}
             subheading={translate('Label.TransactionsCardRevShareNow')}>
-            <Button
-              component={Link}
+            <FoundationButton
+              as='a'
               href={EXTERNAL_MY_TRANSACTIONS_HREF()}
               target='_blank'
-              variant='contained'
-              color='secondary'
-              size='medium'
+              rel='noreferrer'
+              variant='Standard'
+              size='Medium'
+              className='width-fit'
               onClick={() =>
                 logEvent(
                   LicenseManagerClickEvent.IphAgreementDetailsPageViewTransactionsClickEvent,
@@ -273,7 +274,7 @@ const IphAgreementDetailsContainer: React.FunctionComponent<IphAgreementDetailsC
                 )
               }>
               {translate('Action.ViewTransactions')}
-            </Button>
+            </FoundationButton>
           </OverviewCard>
         );
       } else {
@@ -282,14 +283,13 @@ const IphAgreementDetailsContainer: React.FunctionComponent<IphAgreementDetailsC
           <OverviewCard
             heading={translate('Heading.Transactions')}
             subheading={translate('Label.TransactionsCardRevShareLater')}>
-            <Button
-              variant='contained'
-              color='secondary'
-              size='medium'
+            <FoundationButton
+              variant='Emphasis'
+              size='Medium'
               onClick={handleEnableMonetization}
-              loading={enableMonetizationMutation.isPending}>
+              isLoading={enableMonetizationMutation.isPending}>
               {translate('Action.StartMonetization')}
-            </Button>
+            </FoundationButton>
           </OverviewCard>
         );
       }

@@ -25,10 +25,17 @@ export type QuestionnaireSectionStepperGateComponent = FunctionComponent<{
 
 export type QuestionnaireNotificationSeverity = 'error' | 'success';
 
+export interface QuestionnaireNotificationAction {
+  label: string;
+  href?: string;
+  onAction?: VoidFunction;
+}
+
 export interface QuestionnaireNotification {
   severity: QuestionnaireNotificationSeverity;
   title: string;
   message: string;
+  action?: QuestionnaireNotificationAction;
 }
 
 export type QuestionnaireNotificationHandler = (notification: QuestionnaireNotification) => void;

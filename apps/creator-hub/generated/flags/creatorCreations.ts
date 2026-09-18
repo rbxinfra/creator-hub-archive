@@ -32,3 +32,8 @@ export const isMomentsFeedIdEnabled = defineFlag({
     name: 'isMomentsFeedIdEnabled',
     defaultValue: false,
   });
+export const isMomentsPostCreationEnabled = defineFlag({
+    namespace: 'creator-creations',
+    name: 'isMomentsPostCreationEnabled',
+    defaultValue: false,
+  });

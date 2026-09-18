@@ -9,6 +9,7 @@ export type TIntroChoice = 'yes' | 'no';
 export type TQuestionnaireIntroProps = {
   choice: TIntroChoice | undefined;
   isPublishing?: boolean;
+  isAgeVerified?: boolean;
   onSelect: (choice: TIntroChoice) => void;
   onBack: VoidFunction;
   onContinue: VoidFunction;
@@ -20,12 +21,14 @@ const noop = () => {};
 const QuestionnaireIntro: FunctionComponent<TQuestionnaireIntroProps> = ({
   choice,
   isPublishing = false,
+  isAgeVerified = true,
   onSelect,
   onBack,
   onContinue,
   onPublish,
 }) => {
-  const showPublish = choice === 'no';
+  const showPublish = choice === 'no' && isAgeVerified;
+  const hasNoRestrictedContent = choice === 'no';
   const handleSelectYes = useCallback(() => onSelect('yes'), [onSelect]);
   const handleSelectNo = useCallback(() => onSelect('no'), [onSelect]);
 
@@ -88,14 +91,17 @@ const QuestionnaireIntro: FunctionComponent<TQuestionnaireIntroProps> = ({
         <Button variant='Standard' size='Small' onClick={onBack}>
           <Translate translationKey='Button.Back' namespace={NAMESPACE} />
         </Button>
-        {showPublish ? (
+        {hasNoRestrictedContent ? (
           <Button
             variant='Emphasis'
             size='Small'
             isLoading={isPublishing}
             isDisabled={isPublishing}
             onClick={onPublish}>
-            <Translate translationKey='Button.Publish' namespace={NAMESPACE} />
+            <Translate
+              translationKey={showPublish ? 'Button.Publish' : 'Button.Continue'}
+              namespace={NAMESPACE}
+            />
           </Button>
         ) : (
           <Button

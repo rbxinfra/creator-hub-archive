@@ -161,16 +161,21 @@ const MomentsCreationsPanel = () => {
     });
   }, [translate]);
 
-  const showDeleteError = useCallback(() => {
+  const showPublishStarted = useCallback(() => {
     toast({
-      title: translate('Message.MomentDeletedError' /* TranslationNamespace.Creations */),
+      title: translate('Message.MomentUploading' /* TranslationNamespace.Creations */),
     });
   }, [translate]);
 
   const showPublishSuccess = useCallback(() => {
     toast({
-      title: translate('Message.MomentUploadStarted' /* TranslationNamespace.Creations */),
-      icon: 'icon-filled-circle-check',
+      title: translate('Message.MomentProcessing' /* TranslationNamespace.Creations */),
+    });
+  }, [translate]);
+
+  const showDeleteError = useCallback(() => {
+    toast({
+      title: translate('Message.MomentDeletedError' /* TranslationNamespace.Creations */),
     });
   }, [translate]);
 
@@ -266,6 +271,7 @@ const MomentsCreationsPanel = () => {
       };
 
       logMomentsCreationsAttempt(MomentsCreationsOperation.PublishMoment, publishContext);
+      showPublishStarted();
 
       try {
         await publishMoment(moment);
@@ -292,6 +298,7 @@ const MomentsCreationsPanel = () => {
       publishMoment,
       removeMoment,
       showPublishError,
+      showPublishStarted,
       showPublishSuccess,
       userId,
     ],

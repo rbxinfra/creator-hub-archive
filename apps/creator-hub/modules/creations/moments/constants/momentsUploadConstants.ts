@@ -16,8 +16,7 @@ export const MOMENTS_MAX_VIDEO_DURATION_TOLERANCE_SECONDS = 0.1;
 /** Maximum video width and height in pixels. */
 export const MOMENTS_MAX_VIDEO_RESOLUTION = { width: 4096, height: 2160 };
 
-/** Maximum file size per video in gigabytes. */
-export const MOMENTS_MAX_VIDEO_FILE_SIZE_GB = 3.75;
+/** Maximum file size per video in mebibytes, matching the content-captures API gateway limit. */
+export const MOMENTS_MAX_VIDEO_FILE_SIZE_MB = 200;
 
-export const MOMENTS_VIDEO_MAX_FILE_SIZE_BYTES =
-  MOMENTS_MAX_VIDEO_FILE_SIZE_GB * 1024 * 1024 * 1024;
+export const MOMENTS_VIDEO_MAX_FILE_SIZE_BYTES = MOMENTS_MAX_VIDEO_FILE_SIZE_MB * 1024 * 1024;

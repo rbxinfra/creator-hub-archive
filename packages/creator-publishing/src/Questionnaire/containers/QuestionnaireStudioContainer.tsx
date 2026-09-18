@@ -4,8 +4,8 @@ import { useRouter } from 'next/router';
 import { Button } from '@rbx/foundation-ui';
 import { useLocalization, useTranslation, withTranslation } from '@rbx/intl';
 import QuestionnaireSectionStepperBody from '../components/QuestionnaireSectionStepperBody';
-import FailureView from '../components/shared/FailureView';
 import PageLoading from '../components/shared/PageLoading';
+import { QUESTIONNAIRE_TRANSLATION_KEYS } from '../constants/questionnaireConstants';
 import { TranslationNamespace } from '../constants/translationNamespaces';
 import type { QuestionnaireTelemetryContextValue } from '../contexts/QuestionnaireTelemetryContext';
 import { QuestionnaireTelemetryProvider } from '../contexts/QuestionnaireTelemetryContext';
@@ -13,6 +13,8 @@ import useQuestionnaireAttemptTiming from '../hooks/useQuestionnaireAttemptTimin
 import useQuestionnaireFunnelAttempt from '../hooks/useQuestionnaireFunnelAttempt';
 import useQuestionnaireSectionStepper from '../hooks/useQuestionnaireSectionStepper';
 import useQuestionnaireTelemetry from '../hooks/useQuestionnaireTelemetry';
+import useQuestionnaireToast from '../hooks/useQuestionnaireToast';
+import networkRequestManager from '../implementations/QuestionnaireNetworkRequestManager';
 import type {
   DeepValidatedQuestionnaire,
   QuestionnaireResponseErrors,
@@ -29,13 +31,13 @@ import {
 } from '../utils/queries';
 import QuestionnaireStudioPreview from './QuestionnaireStudioPreview';
 
-const STUDIO_WEB_VIEW_FRAME = 'height-[560px] max-width-[640px]';
+const STUDIO_WEB_VIEW_FRAME = 'height-full max-width-[640px]';
 
 interface QuestionnaireStudioContainerProps {
   universeId: number;
   /** Leaves the questionnaire without submitting — the footer Back on the first step and the load-failure retry. */
   onBack: VoidFunction;
-  /** A submission succeeded; the host tears the surface down (closes the Studio WebView). */
+  /** A submission succeeded; the host takes the creator on to the rest of the publishing flow. */
   onPublishSuccess: VoidFunction;
 }
 
@@ -151,7 +153,7 @@ const QuestionnaireStudioContainer: FunctionComponent<QuestionnaireStudioContain
   onPublishSuccess,
 }) => {
   const router = useRouter();
-  const { translate } = useTranslation();
+  const { showToastNetworkError, showToastSuccess, showToastUserError } = useQuestionnaireToast();
   const { locale } = useLocalization();
   const localeCode = convertToRobloxLocale(locale);
 
@@ -164,12 +166,16 @@ const QuestionnaireStudioContainer: FunctionComponent<QuestionnaireStudioContain
 
   const explicitEntryPoint =
     typeof router.query.entryPoint === 'string' ? router.query.entryPoint : undefined;
+  // Publishing passes down its age-verification gate, so the preview asks creators who still owe
+  // facial age estimation to continue to it instead of ending the publish here.
+  const canSkipAgeVerification = router.query.canSkipAgeVerification !== 'false';
 
   const {
     data: questionnaireIdData,
     refetch: refetchQuestionnaireId,
     isLoading: isLatestQuestionnaireIdLoading,
     isError: isLatestQuestionnaireIdError,
+    error: questionnaireIdError,
   } = useLatestQuestionnaireId(universeId);
   const questionnaireId = questionnaireIdData?.questionnaireId;
 
@@ -184,11 +190,13 @@ const QuestionnaireStudioContainer: FunctionComponent<QuestionnaireStudioContain
     data: questionnaireData,
     isLoading: isQuestionnaireLoading,
     isError: isQuestionnaireError,
+    error: questionnaireError,
   } = useQuestionnaire(questionnaireId, localeCode);
   const {
     data: answersData,
     isLoading: isAnswerLoading,
     isError: isAnswerError,
+    error: answersError,
   } = useAnswers(universeId);
 
   const pendingAnswers = useMemo(
@@ -208,6 +216,8 @@ const QuestionnaireStudioContainer: FunctionComponent<QuestionnaireStudioContain
   const isInitialDataLoading =
     isLatestQuestionnaireIdLoading || isAnswerLoading || isQuestionnaireLoading;
   const hasLoadError = isLatestQuestionnaireIdError || isAnswerError || isQuestionnaireError;
+  const shouldShowLoadFailure = hasLoadError || !questionnaireData || !questionnaireId;
+  const loadError = questionnaireIdError ?? questionnaireError ?? answersError;
   const isAttemptActive = !isInitialDataLoading && questionnaireData != null;
   useQuestionnaireAttemptTiming(universeId, questionnaireId, isAttemptActive);
 
@@ -228,6 +238,24 @@ const QuestionnaireStudioContainer: FunctionComponent<QuestionnaireStudioContain
     startAttempt();
   }, [questionnaireId, startAttempt]);
 
+  useEffect(() => {
+    if (isInitialDataLoading || !shouldShowLoadFailure) {
+      return;
+    }
+
+    networkRequestManager.handleNetworkRequestFailure(
+      loadError,
+      showToastUserError,
+      showToastNetworkError,
+    );
+  }, [
+    isInitialDataLoading,
+    loadError,
+    shouldShowLoadFailure,
+    showToastNetworkError,
+    showToastUserError,
+  ]);
+
   const setAnswers = useCallback((questionId: string, nextAnswers: ValidatedAnswer[]) => {
     setEditedAnswers(nextAnswers);
     setErrors((prev) => {
@@ -244,9 +272,17 @@ const QuestionnaireStudioContainer: FunctionComponent<QuestionnaireStudioContain
     async (answersToSave?: ValidatedAnswer[]): Promise<boolean> => {
       const currQuestionnaireId = await getLatestQuestionnaireId();
       if (currQuestionnaireId !== questionnaireId) {
+        showToastUserError(
+          QUESTIONNAIRE_TRANSLATION_KEYS.CHANGED_QUESTIONNAIRE_ID_TITLE,
+          QUESTIONNAIRE_TRANSLATION_KEYS.CHANGED_QUESTIONNAIRE_ID_MESSAGE,
+        );
         return false;
       }
       if (!questionnaireId) {
+        showToastUserError(
+          QUESTIONNAIRE_TRANSLATION_KEYS.MISSING_QUESTIONNAIRE_ID_TITLE,
+          QUESTIONNAIRE_TRANSLATION_KEYS.MISSING_QUESTIONNAIRE_ID_MESSAGE,
+        );
         return false;
       }
 
@@ -254,18 +290,33 @@ const QuestionnaireStudioContainer: FunctionComponent<QuestionnaireStudioContain
         setIsSaving(true);
         await saveAnswers({ questionnaireId, answers: answersToSave ?? pendingAnswers });
         return true;
-      } catch {
-        // TODO: surface save failures once questionnaire error states are designed.
+      } catch (e) {
+        networkRequestManager.handleNetworkRequestFailure(
+          e,
+          showToastUserError,
+          showToastNetworkError,
+        );
         return false;
       } finally {
         setIsSaving(false);
       }
     },
-    [getLatestQuestionnaireId, questionnaireId, saveAnswers, pendingAnswers],
+    [
+      getLatestQuestionnaireId,
+      questionnaireId,
+      showToastUserError,
+      saveAnswers,
+      pendingAnswers,
+      showToastNetworkError,
+    ],
   );
 
   const handleShowPreview = useCallback(async () => {
     if (!questionnaireId) {
+      showToastUserError(
+        QUESTIONNAIRE_TRANSLATION_KEYS.MISSING_QUESTIONNAIRE_ID_TITLE,
+        QUESTIONNAIRE_TRANSLATION_KEYS.MISSING_QUESTIONNAIRE_ID_MESSAGE,
+      );
       return;
     }
 
@@ -281,16 +332,21 @@ const QuestionnaireStudioContainer: FunctionComponent<QuestionnaireStudioContain
             }
           });
           setErrors(responseErrors);
+          showToastUserError('Title.ValidationFailed', 'Message.ValidationFailed');
         }
         return;
       }
       setIsPreviewing(true);
-    } catch {
-      // TODO: surface validation failures once questionnaire error states are designed.
+    } catch (e) {
+      networkRequestManager.handleNetworkRequestFailure(
+        e,
+        showToastUserError,
+        showToastNetworkError,
+      );
     } finally {
       setIsSaving(false);
     }
-  }, [questionnaireId, validateAnswers, pendingAnswers]);
+  }, [questionnaireId, showToastUserError, validateAnswers, pendingAnswers, showToastNetworkError]);
 
   const handleSubmit = useCallback(async () => {
     // Guard against a second click landing during the submit round-trip (the button's loading
@@ -304,16 +360,32 @@ const QuestionnaireStudioContainer: FunctionComponent<QuestionnaireStudioContain
 
     try {
       const currQuestionnaireId = await getLatestQuestionnaireId();
-      if (currQuestionnaireId !== questionnaireId || !questionnaireId) {
+      if (currQuestionnaireId !== questionnaireId) {
+        showToastUserError(
+          QUESTIONNAIRE_TRANSLATION_KEYS.CHANGED_QUESTIONNAIRE_ID_TITLE,
+          QUESTIONNAIRE_TRANSLATION_KEYS.CHANGED_QUESTIONNAIRE_ID_MESSAGE,
+        );
+        return;
+      }
+      if (!questionnaireId) {
+        showToastUserError(
+          QUESTIONNAIRE_TRANSLATION_KEYS.MISSING_QUESTIONNAIRE_ID_TITLE,
+          QUESTIONNAIRE_TRANSLATION_KEYS.MISSING_QUESTIONNAIRE_ID_MESSAGE,
+        );
         return;
       }
 
       await submitAnswers({ questionnaireId, answers: pendingAnswers });
       completeAttempt();
+      showToastSuccess(true);
       setIsPublished(true);
       onPublishSuccess();
-    } catch {
-      // TODO: surface submit failures once questionnaire error states are designed.
+    } catch (e) {
+      networkRequestManager.handleNetworkRequestFailure(
+        e,
+        showToastUserError,
+        showToastNetworkError,
+      );
     } finally {
       isSubmittingRef.current = false;
       setIsSaving(false);
@@ -323,6 +395,9 @@ const QuestionnaireStudioContainer: FunctionComponent<QuestionnaireStudioContain
     questionnaireId,
     submitAnswers,
     pendingAnswers,
+    showToastUserError,
+    showToastNetworkError,
+    showToastSuccess,
     completeAttempt,
     onPublishSuccess,
   ]);
@@ -343,14 +418,8 @@ const QuestionnaireStudioContainer: FunctionComponent<QuestionnaireStudioContain
     return <PageLoading />;
   }
 
-  if (hasLoadError || !questionnaireData || !questionnaireId) {
-    return (
-      <FailureView
-        message={translate('Message.PleaseTryAgain')}
-        buttonText={translate('Button.Back')}
-        onReload={onBack}
-      />
-    );
+  if (shouldShowLoadFailure) {
+    return null;
   }
 
   if (isPreviewing) {
@@ -362,6 +431,7 @@ const QuestionnaireStudioContainer: FunctionComponent<QuestionnaireStudioContain
         onBack={goToQuestionnaire}
         onPublish={handlePublishClick}
         isPublishing={isSaving}
+        canSkipAgeVerification={canSkipAgeVerification}
         isContentMaturityEnabled
         isIncreaseMaturityEnabled={false}
       />

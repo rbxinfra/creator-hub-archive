@@ -669,16 +669,16 @@ export const RouterParseItemToBreadcrumbItemDetails: { [key: string]: Breadcrumb
       return `/dashboard/creations/experiences/${getLinkPathParams.baseId}/monetization/shop`;
     },
   },
-  'externally-hidden-developer-products': {
+  'developer-product-purchases-blocked': {
     displayName: ({ translate }) => {
       return createNameWithTranslate(
-        { key: 'Heading.ExternallyHiddenDeveloperProducts' },
+        { key: 'Heading.DeveloperProductPurchasesBlocked' },
         translate,
       );
     },
-    breadcrumbType: BreadcrumbItemType.ExternallyHiddenDeveloperProducts,
+    breadcrumbType: BreadcrumbItemType.DeveloperProductPurchasesBlocked,
     getLinkPath: (getLinkPathParams) =>
-      dashboard.getExternallyHiddenDeveloperProductsUrl(Number(getLinkPathParams.baseId)),
+      dashboard.getDeveloperProductPurchasesBlockedUrl(Number(getLinkPathParams.baseId)),
   },
   'hard-coded-prices': {
     displayName: ({ translate }) => {

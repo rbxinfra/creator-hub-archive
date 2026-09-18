@@ -84,7 +84,7 @@ const PlaytesterList: FunctionComponent<TPlaytesterListProps> = ({
   }
 
   return (
-    <div className='min-height-0 grow scroll-y [scrollbar-width:none]'>
+    <div className='min-height-0 fill scroll-y'>
       <List>
         {users.map((user) => (
           <UserRow

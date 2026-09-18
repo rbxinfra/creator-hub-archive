@@ -61,52 +61,48 @@ const PublishStatusSummary: FunctionComponent<TPublishStatusSummaryProps> = ({
   }, [hasCopiedExperienceUrl]);
 
   return (
-    <section className='flex flex-col items-center padding-top-[32px]'>
-      <div className='flex items-center gap-medium'>
-        <Icon name='icon-filled-circle-check' size='Medium' className='content-system-success' />
-        <h1 className='text-heading-small content-emphasis margin-none'>{heading}</h1>
-      </div>
+    <section className='flex items-start gap-xlarge padding-top-small'>
+      {iconUrl ? (
+        <Media
+          src={iconUrl}
+          alt={experience.name ?? ''}
+          aspectRatio='1:1'
+          className='size-full'
+          containerClassName='size-2300 shrink-0 radius-medium'
+        />
+      ) : (
+        <div className='flex size-2300 shrink-0 items-center justify-center radius-medium bg-shift-200'>
+          <Icon name='icon-regular-tilt' size='Large' className='content-emphasis' />
+        </div>
+      )}
 
-      <div className='padding-y-small'>
-        {iconUrl ? (
-          <Media
-            src={iconUrl}
-            alt={experience.name ?? ''}
-            aspectRatio='1:1'
-            className='size-full'
-            containerClassName='size-2500 radius-small'
-          />
-        ) : (
-          <div className='flex size-2500 items-center justify-center radius-small bg-shift-200'>
-            <Icon name='icon-regular-tilt' size='Large' className='content-emphasis' />
-          </div>
-        )}
-      </div>
+      <div className='flex min-width-0 grow flex-col items-start gap-small padding-top-small'>
+        <div className='flex min-width-0 width-full flex-col'>
+          <span className='text-body-small content-default text-truncate-end'>
+            {experience.name ??
+              translateWithNamespace(PublishingNamespace, 'Label.UntitledExperience')}
+          </span>
+          <h1 className='text-title-large content-emphasis margin-none'>{heading}</h1>
+        </div>
 
-      <span className='text-body-small content-muted'>
-        {experience.name ?? translateWithNamespace(PublishingNamespace, 'Label.UntitledExperience')}
-      </span>
-
-      {(isPrivate || experienceUrl) && (
-        <div className='padding-top-medium'>
-          {isPrivate ? (
-            <Button type='button' variant='Standard' size='Small' onClick={onEditDetails}>
+        {(isPrivate || experienceUrl) &&
+          (isPrivate ? (
+            <Button type='button' variant='Standard' size='XSmall' onClick={onEditDetails}>
               {translateWithNamespace(PublishingNamespace, 'Action.EditDetails')}
             </Button>
           ) : (
             <Button
               type='button'
               variant='Standard'
-              size='Small'
+              size='XSmall'
               className='max-width-full text-truncate-end'
               icon={hasCopiedExperienceUrl ? 'icon-filled-circle-check' : 'icon-regular-chain-link'}
               aria-label={`${translateWithNamespace(ControlsNamespace, 'Action.Copy')} ${experienceUrl}`}
               onClick={handleCopyExperienceUrl}>
               {experienceUrl}
             </Button>
-          )}
-        </div>
-      )}
+          ))}
+      </div>
     </section>
   );
 };

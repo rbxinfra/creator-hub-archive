@@ -29,7 +29,7 @@ function ExternalEligibilityWarningBanner({
           <span>{translate('Description.ExternalEligibilityWarning')}</span>
         </div>
         <Button asChild className='shrink-0' variant='Standard' size='Medium'>
-          <NextLink href={dashboard.getExternallyHiddenDeveloperProductsUrl(universeId)}>
+          <NextLink href={dashboard.getDeveloperProductPurchasesBlockedUrl(universeId)}>
             {translate('Action.ViewExternalEligibilityReport')}
           </NextLink>
         </Button>

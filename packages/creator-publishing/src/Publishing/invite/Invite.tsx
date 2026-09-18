@@ -139,6 +139,7 @@ const Invite: FunctionComponent<TInviteProps> = ({
   const isMutating = isSharing || isAddPending || isRemovePending;
   const isListLoading = isPlaytestersLoading || isFriendsLoading || isProfilesLoading;
   const loadError = playtestersError ?? friendsError ?? profilesError;
+  const hasExistingPlaytesters = initialPlaytesterIds.size > 0;
   const playtestersQueryKey = useMemo(() => getPlaytestersQueryKey(universeId), [universeId]);
 
   const handleRefresh = useCallback(() => {
@@ -200,7 +201,7 @@ const Invite: FunctionComponent<TInviteProps> = ({
 
   return (
     <main className='flex height-[560px] max-width-[640px] flex-col'>
-      <div className='flex min-height-0 grow flex-col gap-xxlarge padding-x-xxlarge padding-top-small padding-bottom-xxlarge'>
+      <div className='flex min-height-0 fill flex-col gap-xxlarge padding-x-xxlarge padding-top-small padding-bottom-xxlarge'>
         <section className='flex shrink-0 flex-col gap-medium'>
           <div className='flex flex-col gap-xxsmall'>
             <div className='flex items-center gap-small'>
@@ -277,7 +278,9 @@ const Invite: FunctionComponent<TInviteProps> = ({
               onClick={handleShare}
               isLoading={isMutating}
               isDisabled={isListLoading || isMutating}>
-              {translateWithNamespace(PublishingNamespace, 'Action.Invite')}
+              {hasExistingPlaytesters
+                ? translateWithNamespace(ControlsNamespace, 'Action.Save')
+                : translateWithNamespace(PublishingNamespace, 'Action.Invite')}
             </Button>
           </>
         )}

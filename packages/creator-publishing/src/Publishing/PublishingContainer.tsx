@@ -18,7 +18,7 @@ export type TPublishingContainerProps = {
   onPromoteWithAds?: VoidFunction;
   onReachPlayersUnder16?: VoidFunction;
   onManageReach?: VoidFunction;
-  onOpenQuestionnaire?: VoidFunction;
+  onOpenQuestionnaire?: (canSkipAgeVerification: boolean) => void;
   onStartAgeVerification?: VoidFunction;
   onResize?: (size: TPublishingResize) => void;
   onTitleChanged?: (title: string) => void;

@@ -9,7 +9,7 @@ import type {
   PreviewSubmissionResponse,
   RestrictedCountry,
 } from '@rbx/client-experience-questionnaire/v1';
-import { Button, Icon, Link } from '@rbx/foundation-ui';
+import { Alert, Button, Icon, Link } from '@rbx/foundation-ui';
 import { Translate, useLocalization, useTranslation } from '@rbx/intl';
 import { Dialog, DialogTemplate } from '@rbx/ui';
 import experienceGuidelinesClient from '../clients/experienceGuidelinesService';
@@ -17,6 +17,7 @@ import experienceQuestionnaireClient from '../clients/experienceQuestionnaire';
 import PageLoading from '../components/shared/PageLoading';
 import networkRequestManager from '../implementations/QuestionnaireNetworkRequestManager';
 import type { ValidatedAnswer } from '../interfaces/types';
+import useMarkdownParser from '../parser/useMarkdownParser';
 import {
   extractAgeDisplayNameFromEQS,
   extractExperienceDescriptorsFromEQSAgeRecommendation,
@@ -28,7 +29,7 @@ const NAMESPACE = 'CreatorDashboard.DeveloperQuestionnaire';
 
 const POLICY_APIS_URL = 'https://create.roblox.com/docs/reference/engine/classes/PolicyService';
 
-const STUDIO_WEB_VIEW_FRAME = 'height-[560px] max-width-[640px]';
+const STUDIO_WEB_VIEW_FRAME = 'height-full max-width-[640px]';
 
 const RESTRICTED_MINIMUM_AGE = 18;
 
@@ -41,6 +42,8 @@ export interface QuestionnaireStudioPreviewProps {
   isPublishing: boolean;
   isContentMaturityEnabled: boolean;
   isIncreaseMaturityEnabled: boolean;
+  /** When false, submitting hands the creator on to facial age estimation instead of finishing. */
+  canSkipAgeVerification?: boolean;
 }
 
 const QuestionnaireStudioPreview: FunctionComponent<QuestionnaireStudioPreviewProps> = ({
@@ -52,8 +55,10 @@ const QuestionnaireStudioPreview: FunctionComponent<QuestionnaireStudioPreviewPr
   isPublishing,
   isContentMaturityEnabled,
   isIncreaseMaturityEnabled,
+  canSkipAgeVerification = true,
 }) => {
   const { translate, translateWithNamespaceHTML } = useTranslation();
+  const { parseText } = useMarkdownParser();
   const { locale } = useLocalization();
   const localeCode = convertToRobloxLocale(locale);
 
@@ -67,6 +72,9 @@ const QuestionnaireStudioPreview: FunctionComponent<QuestionnaireStudioPreviewPr
   const [currentAge, setCurrentAge] = useState<number | null>(null);
   const [restrictedCountries, setRestrictedCountries] = useState<RestrictedCountry[]>([]);
   const [creatorOverrides, setCreatorOverrides] = useState<CreatorOverrides | null>(null);
+  const [previewErrorMessage, setPreviewErrorMessage] = useState<string | null>(null);
+  const [previewWarningMessage, setPreviewWarningMessage] = useState<string | null>(null);
+  const [previewInfoMessage, setPreviewInfoMessage] = useState<string | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
   const loadPreview = useCallback(async () => {
@@ -88,6 +96,9 @@ const QuestionnaireStudioPreview: FunctionComponent<QuestionnaireStudioPreviewPr
       );
       setAgeDisplay(extractAgeDisplayNameFromEQS(ageRecommendationDetails));
       setMinimumAge(ageRecommendationDetails?.summary?.ageRecommendation?.minimumAge ?? null);
+      setPreviewErrorMessage(previewResponse.userErrorMessage ?? null);
+      setPreviewWarningMessage(previewResponse.userWarningMessage ?? null);
+      setPreviewInfoMessage(previewResponse.userInfoMessage ?? null);
 
       const currentGuidelines =
         await networkRequestManager.attemptNetworkRequestWithRetry<V1Beta1GetDetailedGuidelinesResponse>(
@@ -173,6 +184,21 @@ const QuestionnaireStudioPreview: FunctionComponent<QuestionnaireStudioPreviewPr
 
       <div className='[flex-grow:1] [min-height:0] [overflow-y:auto]'>
         <div className='flex flex-col gap-medium'>
+          {previewErrorMessage && (
+            <Alert severity='Error' variant='Feedback' hasCloseAffordance={false}>
+              <div>{parseText(previewErrorMessage)}</div>
+            </Alert>
+          )}
+          {previewWarningMessage && (
+            <Alert severity='Warning' variant='Feedback' hasCloseAffordance={false}>
+              <div>{parseText(previewWarningMessage)}</div>
+            </Alert>
+          )}
+          {previewInfoMessage && (
+            <Alert severity='Info' variant='Feedback' hasCloseAffordance={false}>
+              <div>{parseText(previewInfoMessage)}</div>
+            </Alert>
+          )}
           <ExperienceGuidelinesTables
             universeId={universeId}
             restrictedCountries={restrictedCountries}
@@ -202,10 +228,12 @@ const QuestionnaireStudioPreview: FunctionComponent<QuestionnaireStudioPreviewPr
       </div>
 
       <div className='flex gap-large [align-items:center] [justify-content:flex-end]'>
-        <span className='flex gap-xsmall [align-items:center] text-body-small content-muted [margin-right:auto]'>
-          <Icon name='icon-regular-shield-check' size='Small' className='content-muted' />
-          <Translate translationKey='Description.Publish' namespace={NAMESPACE} />
-        </span>
+        {canSkipAgeVerification ? (
+          <span className='flex gap-xsmall [align-items:center] text-body-small content-muted [margin-right:auto]'>
+            <Icon name='icon-regular-shield-check' size='Small' className='content-muted' />
+            <Translate translationKey='Description.Publish' namespace={NAMESPACE} />
+          </span>
+        ) : null}
         <Button variant='Standard' size='Small' isDisabled={isPublishing} onClick={onBack}>
           <Translate translationKey='Button.BackToEdit' namespace={NAMESPACE} />
         </Button>
@@ -215,7 +243,10 @@ const QuestionnaireStudioPreview: FunctionComponent<QuestionnaireStudioPreviewPr
           isDisabled={isSubmitDisabled || isPublishing}
           isLoading={isPublishing}
           onClick={handlePublish}>
-          <Translate translationKey='Button.Publish' namespace={NAMESPACE} />
+          <Translate
+            translationKey={canSkipAgeVerification ? 'Button.Publish' : 'Button.Continue'}
+            namespace={NAMESPACE}
+          />
         </Button>
       </div>
 

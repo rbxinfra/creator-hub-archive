@@ -1,5 +1,6 @@
-import React, { type FunctionComponent } from 'react';
+import React, { type FunctionComponent, useMemo } from 'react';
 import { PublishingPlatform, type TPublishingPlatform } from '../telemetry/publishingEvents';
+import type { TAgeVerificationStatusResult } from './age-verification/useAgeVerificationStatus';
 import usePublishingFlow, {
   type TPublishingExperience,
   type TPublishingFlowOptions,
@@ -24,11 +25,12 @@ type TPublishingOptionalCallbacks =
 
 export type TPublishingProps = Omit<
   TPublishingFlowOptions,
-  'thumbnailIds' | 'isAgeVerified' | 'platform' | TPublishingOptionalCallbacks
+  'thumbnailIds' | 'ageVerification' | 'platform' | TPublishingOptionalCallbacks
 > & {
   platform?: TPublishingPlatform;
   thumbnailIds?: number[];
   isAgeVerified?: boolean;
+  ageVerification?: TAgeVerificationStatusResult;
   onResize?: (size: TPublishingResize) => void;
 } & Partial<Pick<TPublishingFlowOptions, TPublishingOptionalCallbacks>>;
 
@@ -41,6 +43,7 @@ const Publishing: FunctionComponent<TPublishingProps> = ({
   platform = PublishingPlatform.Studio,
   thumbnailIds = EmptyThumbnailIds,
   isAgeVerified = true,
+  ageVerification,
   onClose = noop,
   onManagePlaytesters = noop,
   onPromoteWithAds = noop,
@@ -51,11 +54,21 @@ const Publishing: FunctionComponent<TPublishingProps> = ({
   onTitleChanged = noop,
   ...publishingData
 }) => {
+  const resolvedAgeVerification = useMemo<TAgeVerificationStatusResult>(
+    () =>
+      ageVerification ?? {
+        status: isAgeVerified,
+        startPolling: noop,
+        stopPolling: noop,
+        isPolling: false,
+      },
+    [ageVerification, isAgeVerified],
+  );
   const flow = usePublishingFlow({
     ...publishingData,
     platform,
     thumbnailIds,
-    isAgeVerified,
+    ageVerification: resolvedAgeVerification,
     onClose,
     onManagePlaytesters,
     onPromoteWithAds,

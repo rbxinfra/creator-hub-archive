@@ -67,10 +67,12 @@ const MomentDescriptionField: FC<MomentDescriptionFieldProps> = ({ moment, disab
   );
 
   return (
-    <div className='flex flex-col gap-y-xsmall width-full'>
+    <div className='flex width-full flex-col gap-y-xsmall'>
       <TextInput
         id={`moment-description-${momentKey}`}
-        label={translate('MomentsTable.Header.Description' /* TranslationNamespace.Creations */)}
+        aria-label={translate(
+          'MomentsTable.Header.Description' /* TranslationNamespace.Creations */,
+        )}
         value={description}
         isDisabled={disabled}
         maxLength={MAX_MOMENT_DESCRIPTION_LENGTH}

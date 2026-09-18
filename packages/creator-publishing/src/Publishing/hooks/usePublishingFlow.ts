@@ -7,6 +7,7 @@ import {
 } from '../../queries/developQueries';
 import { getSubmitSimplifiedRatingMutationOptions } from '../../queries/experienceGuidelinesQueries';
 import type { TIntroChoice } from '../../Questionnaire/QuestionnaireIntro';
+import { getSubmitAnswersMutationKey } from '../../Questionnaire/utils/queries';
 import {
   PublishingAction,
   PublishingCollaboratorsTab,
@@ -19,6 +20,11 @@ import {
 } from '../../telemetry/publishingEvents';
 import { usePublishingTelemetry } from '../../telemetry/PublishingTelemetryContext';
 import { getAgeVerificationUrl } from '../age-verification/getAgeVerificationUrl';
+import {
+  AgeVerificationPollingStopReason,
+  type TAgeVerificationPollingStopReason,
+  type TAgeVerificationStatusResult,
+} from '../age-verification/useAgeVerificationStatus';
 import type { TExperienceGenre, TExperienceSubgenre } from '../game-details/experienceGenres';
 import {
   getCreatorHubPlaceIconUrl,
@@ -65,13 +71,14 @@ export type TPublishingFlowOptions = {
   thumbnailUrl: string | undefined;
   thumbnailIds: number[];
   publishStatusVariant: TPublishStatusVariant;
-  isAgeVerified: boolean;
+  ageVerification: TAgeVerificationStatusResult;
+  skipAgeVerification?: boolean;
   onClose: VoidFunction;
   onManagePlaytesters: VoidFunction;
   onPromoteWithAds: VoidFunction;
   onReachPlayersUnder16: VoidFunction;
   onManageReach: VoidFunction;
-  onOpenQuestionnaire: VoidFunction;
+  onOpenQuestionnaire: (canSkipAgeVerification: boolean) => void;
   onStartAgeVerification: VoidFunction;
   onTitleChanged: (title: string) => void;
 };
@@ -119,6 +126,8 @@ export type TPublishingFlow = {
     releaseType: TPublishReleaseType | undefined;
     questionnaireChoice: TIntroChoice | undefined;
     isPublishing: boolean;
+    isAgeVerified: boolean;
+    isAgeVerificationPolling: boolean;
   };
   gameDetails: TGameDetailsEditor;
   invite: Pick<TInviteProps, 'universeId' | 'userId'> | undefined;
@@ -126,6 +135,17 @@ export type TPublishingFlow = {
     onTitleChanged: (title: string) => void;
   };
 };
+
+// The simplified rating endpoint is not live in prod yet. Flip this back to false to restore
+// submitSimplifiedRating and the public audience update.
+const skipSimplifiedRatingSubmit = true;
+
+const AgeVerificationOperationStatus = {
+  [AgeVerificationPollingStopReason.Verified]: PublishingOperationStatus.Success,
+  [AgeVerificationPollingStopReason.Timeout]: PublishingOperationStatus.Timeout,
+  [AgeVerificationPollingStopReason.Error]: PublishingOperationStatus.Failure,
+  [AgeVerificationPollingStopReason.Stopped]: PublishingOperationStatus.Failure,
+} as const satisfies Record<TAgeVerificationPollingStopReason, TPublishingOperationStatus>;
 
 const usePublishingFlow = ({
   universeId,
@@ -137,7 +157,8 @@ const usePublishingFlow = ({
   thumbnailUrl,
   thumbnailIds,
   publishStatusVariant,
-  isAgeVerified,
+  ageVerification,
+  skipAgeVerification = false,
   onClose,
   onManagePlaytesters,
   onPromoteWithAds,
@@ -149,6 +170,19 @@ const usePublishingFlow = ({
 }: TPublishingFlowOptions): TPublishingFlow => {
   const queryClient = useQueryClient();
   const telemetry = usePublishingTelemetry();
+  const canSkipAgeVerification =
+    skipAgeVerification ||
+    (ageVerification.status !== undefined && ageVerification.status !== false);
+  const [hasCompletedQuestionnaire] = useState(() => {
+    const mutationCache = queryClient.getMutationCache();
+    const completedSubmissions = mutationCache.findAll({
+      exact: true,
+      mutationKey: getSubmitAnswersMutationKey(universeId),
+      status: 'success',
+    });
+    completedSubmissions.forEach((submission) => mutationCache.remove(submission));
+    return completedSubmissions.length > 0;
+  });
   const [state, setState] = useState<TPublishingFlowState>({
     step: 'status',
     editor: 'closed',
@@ -262,53 +296,126 @@ const usePublishingFlow = ({
     setState({ step: 'status', editor: 'closed' });
   }, [telemetry]);
 
+  const finishFlow = useCallback(() => {
+    hasCompletedFlow.current = true;
+    telemetry.logFlowCompleted();
+    telemetry.logStepViewed({ step: PublishingStep.Initial });
+    setState({ step: 'status', editor: 'closed' });
+  }, [telemetry]);
+
+  const finishOrVerifyAge = useCallback(() => {
+    if (canSkipAgeVerification) {
+      finishFlow();
+      return;
+    }
+    telemetry.logStepViewed({ step: PublishingStep.FacialAgeEstimation });
+    setState({ step: 'ageVerification', editor: 'closed' });
+  }, [canSkipAgeVerification, finishFlow, telemetry]);
+
+  const publishPublicly = useCallback(
+    async (submitRating: boolean) => {
+      const startedAt = Date.now();
+      startOperation(PublishingOperation.Publish);
+      try {
+        if (submitRating && !skipSimplifiedRatingSubmit) {
+          await submitSimplifiedRating();
+        }
+        if (!skipSimplifiedRatingSubmit) {
+          await updateAudience(releaseTypeToAudiences('Public'));
+        }
+        completeOperation(
+          PublishingOperation.Publish,
+          startedAt,
+          PublishingOperationStatus.Success,
+        );
+        finishOrVerifyAge();
+      } catch {
+        completeOperation(
+          PublishingOperation.Publish,
+          startedAt,
+          PublishingOperationStatus.Failure,
+        );
+        if (hasCompletedQuestionnaire && !canSkipAgeVerification) {
+          finishOrVerifyAge();
+        }
+      }
+    },
+    [
+      canSkipAgeVerification,
+      completeOperation,
+      finishOrVerifyAge,
+      hasCompletedQuestionnaire,
+      startOperation,
+      submitSimplifiedRating,
+      updateAudience,
+    ],
+  );
+
   const handlePublish = useCallback(async () => {
     if (!releaseType) {
       return;
     }
-    if (!isAgeVerified) {
-      telemetry.logStepViewed({ step: PublishingStep.FacialAgeEstimation });
-      setState({ step: 'ageVerification', editor: 'closed' });
+    await publishPublicly(true);
+  }, [publishPublicly, releaseType]);
+
+  // The questionnaire is a separate host surface, so the flow remounts on the way back from a
+  // completed one. Returning creators take the same publish-then-age-verification path the
+  // no-restricted-content answer takes, minus the simplified rating the questionnaire replaces.
+  const hasResumedFromQuestionnaire = useRef(false);
+  useEffect(() => {
+    if (
+      !hasCompletedQuestionnaire ||
+      ageVerification.status === undefined ||
+      hasResumedFromQuestionnaire.current
+    ) {
       return;
     }
-    const startedAt = Date.now();
-    startOperation(PublishingOperation.Publish);
-    try {
-      await submitSimplifiedRating();
-      if (releaseType !== currentReleaseType) {
-        await updateAudience(releaseTypeToAudiences(releaseType));
-      }
-      completeOperation(PublishingOperation.Publish, startedAt, PublishingOperationStatus.Success);
-      hasCompletedFlow.current = true;
-      telemetry.logFlowCompleted();
-      telemetry.logStepViewed({ step: PublishingStep.Initial });
-      setState({ step: 'status', editor: 'closed' });
-    } catch {
-      completeOperation(PublishingOperation.Publish, startedAt, PublishingOperationStatus.Failure);
-    }
-  }, [
-    completeOperation,
-    currentReleaseType,
-    isAgeVerified,
-    releaseType,
-    startOperation,
-    submitSimplifiedRating,
-    telemetry,
-    updateAudience,
-  ]);
+    hasResumedFromQuestionnaire.current = true;
+    void publishPublicly(false);
+  }, [ageVerification.status, hasCompletedQuestionnaire, publishPublicly]);
 
   const handleBackFromAgeVerification = useCallback(() => {
+    ageVerification.stopPolling();
     telemetry.logActionClicked(PublishingAction.Back);
     telemetry.logStepViewed({ step: PublishingStep.ContentRating });
     setState({ step: 'configuring', editor: 'closed' });
-  }, [telemetry]);
+  }, [ageVerification, telemetry]);
 
   const handleContinueAgeVerification = useCallback(() => {
     telemetry.logActionClicked(PublishingAction.Continue);
     // Studio's WebView cannot host the camera flow, so verification always opens in the browser.
     window.open(getAgeVerificationUrl(), '_blank', 'noopener,noreferrer');
     onStartAgeVerification();
-  }, [onStartAgeVerification, telemetry]);
+
+    // Start polling for FAE status
+    const startedAt = Date.now();
+    startOperation(PublishingOperation.FacialAgeEstimation);
+    ageVerification.startPolling({
+      onStopped: (reason) => {
+        completeOperation(
+          PublishingOperation.FacialAgeEstimation,
+          startedAt,
+          AgeVerificationOperationStatus[reason],
+        );
+        if (reason === AgeVerificationPollingStopReason.Verified) {
+          // Invalidate the audience reach query to update the status card
+          void queryClient.invalidateQueries({
+            queryKey: getUniverseAudienceReachQueryKey(universeId),
+          });
+          finishFlow();
+        }
+      },
+    });
+  }, [
+    ageVerification,
+    completeOperation,
+    finishFlow,
+    onStartAgeVerification,
+    queryClient,
+    startOperation,
+    telemetry,
+    universeId,
+  ]);
 
   const handleEditGameDetails = useCallback(() => {
     gameDetails.actions.reset();
@@ -378,9 +485,11 @@ const usePublishingFlow = ({
     () => handleManageOnCreatorHub(onManageReach),
     [handleManageOnCreatorHub, onManageReach],
   );
+  // The questionnaire ends in its own publish CTA, so it needs the same age-verification gate the
+  // no-restricted-content answer applies here.
   const handleOpenQuestionnaire = useCallback(
-    () => handleManageOnCreatorHub(onOpenQuestionnaire),
-    [handleManageOnCreatorHub, onOpenQuestionnaire],
+    () => handleManageOnCreatorHub(() => onOpenQuestionnaire(canSkipAgeVerification)),
+    [canSkipAgeVerification, handleManageOnCreatorHub, onOpenQuestionnaire],
   );
 
   const handleClose = useCallback(() => {
@@ -461,6 +570,8 @@ const usePublishingFlow = ({
       releaseType,
       questionnaireChoice,
       isPublishing: isSubmitSimplifiedRatingPending || isUpdateAudiencePending,
+      isAgeVerified: canSkipAgeVerification,
+      isAgeVerificationPolling: ageVerification.isPolling,
     },
     gameDetails,
     invite: experienceOwnerId === undefined ? undefined : { universeId, userId: experienceOwnerId },

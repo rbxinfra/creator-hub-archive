@@ -159,6 +159,9 @@ export const useSaveAnswers = (
   });
 };
 
+export const getSubmitAnswersMutationKey = (universeId: number) =>
+  ['experienceQuestionnaire', 'submitResponseByUniverseId', universeId] as const;
+
 export const useSubmitAnswers = (
   universeId: number,
   options: TUseMutationOptions<
@@ -168,7 +171,7 @@ export const useSubmitAnswers = (
 ) => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationKey: ['experienceQuestionnaire', 'saveResponseByUniverseId'],
+    mutationKey: getSubmitAnswersMutationKey(universeId),
     mutationFn: ({ questionnaireId, answers }) => {
       return experienceQuestionnaireClient.submitResponseByUniverseId(universeId, questionnaireId, {
         answers,

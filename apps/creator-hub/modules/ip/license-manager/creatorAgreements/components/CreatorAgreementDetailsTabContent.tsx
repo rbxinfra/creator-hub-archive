@@ -13,18 +13,9 @@ import {
 } from '@rbx/client-content-licensing-api/v1';
 import type { RobloxGamesApiModelsResponseGameDetailResponse } from '@rbx/client-games/v1';
 import { useFlag } from '@rbx/flags';
+import { Button, Icon, ProgressCircle } from '@rbx/foundation-ui';
 import { Locale, useLocalization, useTranslation, withTranslation } from '@rbx/intl';
-import {
-  AccessTimeIcon,
-  Button,
-  Typography,
-  Link,
-  RobuxIcon,
-  makeStyles,
-  Grid,
-  CircularProgress,
-  CalendarMonthOutlinedIcon,
-} from '@rbx/ui';
+import { Typography, Link, makeStyles } from '@rbx/ui';
 import {
   isAvatarItemLicensingEnabled as isAvatarItemLicensingEnabledFlag,
   isInGameSalesLicensingEnabled as isInGameSalesLicensingEnabledFlag,
@@ -62,9 +53,6 @@ import { getDateRangeLabel } from '../../utils/timeLimitedLicense';
 import CreatorIntent from './CreatorIntent';
 
 const useStyles = makeStyles()(() => ({
-  iconContainer: {
-    height: '40px',
-  },
   inlineLinkButton: {
     paddingTop: '2px',
   },
@@ -288,7 +276,15 @@ const CreatorAgreementDetailsTabContent: React.FC<CreatorAgreementDetailsProps> 
   const isNonZeroRevShareRate = (license.royaltyRate ?? 0) > 0;
 
   if (!isFetched) {
-    return <CircularProgress />;
+    return (
+      <div className='flex justify-center padding-large'>
+        <ProgressCircle
+          variant='Indeterminate'
+          ariaLabel={translate('Label.Loading')}
+          size='Medium'
+        />
+      </div>
+    );
   }
 
   const { enableIpPlatformConditionalOffers } = settings;
@@ -337,7 +333,9 @@ const CreatorAgreementDetailsTabContent: React.FC<CreatorAgreementDetailsProps> 
 
   return (
     <>
-      <Typography variant='h5'>{translate('Heading.Overview')}</Typography>
+      <h2 className='text-heading-medium content-emphasis margin-none'>
+        {translate('Heading.Overview')}
+      </h2>
 
       {
         // Show received license education text only for licenses offered by IPH
@@ -347,83 +345,64 @@ const CreatorAgreementDetailsTabContent: React.FC<CreatorAgreementDetailsProps> 
           licenseEducationText
       }
 
-      <Grid container spacing={1.5}>
+      <div
+        className={`grid gap-medium [grid-template-columns:minmax(0,1fr)] ${
+          isNonZeroRevShareRate
+            ? 'medium:[grid-template-columns:repeat(3,minmax(0,576px))]'
+            : 'medium:[grid-template-columns:repeat(2,minmax(0,576px))]'
+        }`}>
         {isTimeLimitedLicense && (
-          <Grid item Small={12} Medium={isNonZeroRevShareRate ? 4 : 6}>
-            <OverviewCard
-              heading={translate('Header.AgreementDuration')}
-              subheading={translate('Body.AgreementDuration')}>
-              <Flex alignItems='center' gap={4}>
-                <Flex
-                  justifyContent='center'
-                  alignItems='center'
-                  classes={{ root: classes.iconContainer }}>
-                  <CalendarMonthOutlinedIcon fontSize='large' />
-                </Flex>
-                <Typography variant='h2'>
-                  {getDateRangeLabel(
-                    agreement.startTime,
-                    agreement.endTime,
-                    locale ?? Locale.English,
-                  )}
-                </Typography>
-              </Flex>
-            </OverviewCard>
-          </Grid>
+          <OverviewCard
+            heading={translate('Header.AgreementDuration')}
+            subheading={translate('Body.AgreementDuration')}>
+            <div className='inline-flex items-center gap-small text-heading-medium content-emphasis'>
+              <Icon name='icon-regular-calendar' size='Large' />
+              <span>
+                {getDateRangeLabel(
+                  agreement.startTime,
+                  agreement.endTime,
+                  locale ?? Locale.English,
+                )}
+              </span>
+            </div>
+          </OverviewCard>
         )}
 
         {isNonZeroRevShareRate && (
-          <Grid item Small={12} Medium={4}>
-            <OverviewCard
-              heading={translate('Label.RevenueShareTiming')}
-              subheading={translate(keys.description)}>
-              <Flex alignItems='center' gap={4}>
-                <Flex
-                  justifyContent='center'
-                  alignItems='center'
-                  classes={{ root: classes.iconContainer }}>
-                  <AccessTimeIcon fontSize='large' />
-                </Flex>
-                <Typography variant='h2'>{translate(keys.iconLabel)}</Typography>
-              </Flex>
-            </OverviewCard>
-          </Grid>
+          <OverviewCard
+            heading={translate('Label.RevenueShareTiming')}
+            subheading={translate(keys.description)}>
+            <div className='inline-flex items-center gap-small text-heading-medium content-emphasis'>
+              <Icon name='icon-regular-clock' size='Large' />
+              <span>{translate(keys.iconLabel)}</span>
+            </div>
+          </OverviewCard>
         )}
 
-        <Grid item Small={12} Medium={isNonZeroRevShareRate ? 4 : 6}>
-          <OverviewCard
-            heading={translate('Label.RevenueShareRate')}
-            subheading={translate('Description.RevenueShareCardCreator')}>
-            <Flex alignItems='center' gap={4}>
-              <Flex
-                justifyContent='center'
-                alignItems='center'
-                classes={{ root: classes.iconContainer }}>
-                <RobuxIcon fontSize='large' />
-              </Flex>
-              <Typography variant='h2'>{formatRoyaltyRate(license.royaltyRate)}</Typography>
-            </Flex>
-          </OverviewCard>
-        </Grid>
+        <OverviewCard
+          heading={translate('Label.RevenueShareRate')}
+          subheading={translate('Description.RevenueShareCardCreator')}>
+          <div className='inline-flex items-center gap-small text-heading-medium content-emphasis'>
+            <Icon name='icon-filled-robux' size='Large' />
+            <span>{formatRoyaltyRate(license.royaltyRate)}</span>
+          </div>
+        </OverviewCard>
 
         {!isTimeLimitedLicense && (
-          <Grid item Small={12} Medium={isNonZeroRevShareRate ? 4 : 6}>
-            <OverviewCard
-              heading={translate('Label.GuidelinesAmpersandRestrictions')}
-              subheading={translate('Description.ContentGuidelinesCard')}>
-              <Flex alignItems='center' gap={4}>
-                <Button
-                  variant='contained'
-                  color='secondary'
-                  size='medium'
-                  onClick={handleGuidelinesAndRestrictionsClick}>
-                  {translate('Action.View')}
-                </Button>
-              </Flex>
-            </OverviewCard>
-          </Grid>
+          <OverviewCard
+            heading={translate('Label.GuidelinesAmpersandRestrictions')}
+            subheading={translate('Description.ContentGuidelinesCard')}>
+            <Flex alignItems='center' gap={4}>
+              <Button
+                variant='Standard'
+                size='Medium'
+                onClick={handleGuidelinesAndRestrictionsClick}>
+                {translate('Action.View')}
+              </Button>
+            </Flex>
+          </OverviewCard>
         )}
-      </Grid>
+      </div>
 
       <AmDivider />
 

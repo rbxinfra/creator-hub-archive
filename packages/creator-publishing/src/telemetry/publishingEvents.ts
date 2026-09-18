@@ -59,6 +59,7 @@ export const PublishingOperation = {
   UploadIcon: 'uploadIcon',
   InvitePlaytesters: 'invitePlaytesters',
   Publish: 'publish',
+  FacialAgeEstimation: 'facialAgeEstimation',
 } as const;
 
 export type TPublishingOperation = (typeof PublishingOperation)[keyof typeof PublishingOperation];
@@ -66,6 +67,7 @@ export type TPublishingOperation = (typeof PublishingOperation)[keyof typeof Pub
 export const PublishingOperationStatus = {
   Success: 'success',
   Failure: 'failure',
+  Timeout: 'timeout',
 } as const;
 
 export type TPublishingOperationStatus =

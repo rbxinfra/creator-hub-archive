@@ -7,6 +7,7 @@ import momentsCreationsClient from '@modules/creations/moments/clients/momentsCr
 import { deleteMoment as deleteMomentRequest } from '@modules/creations/moments/clients/momentsDeleteClient';
 import { publishMoment as publishMomentRequest } from '@modules/creations/moments/clients/momentsPublishClient';
 import useMomentsFeedIdEnabled from '@modules/creations/moments/hooks/useMomentsFeedIdEnabled';
+import useMomentsPostCreationEnabled from '@modules/creations/moments/hooks/useMomentsPostCreationEnabled';
 import useMomentsUploadLanguageSelectEnabled from '@modules/creations/moments/hooks/useMomentsUploadLanguageSelectEnabled';
 import type {
   DraftMomentCreation,
@@ -129,6 +130,7 @@ export function useMomentsPublish() {
   const { translate } = useTranslation();
   const { locale: uiLocale } = useLocalization();
   const isLanguageSelectEnabled = useMomentsUploadLanguageSelectEnabled();
+  const isPostCreationEnabled = useMomentsPostCreationEnabled();
   const { user } = useAuthentication();
   const userId = user?.id;
 
@@ -149,6 +151,7 @@ export function useMomentsPublish() {
         userId,
         uiLocale,
         sendVideoContentLanguage: isLanguageSelectEnabled,
+        usePostCreation: isPostCreationEnabled,
         displayName:
           translate('Label.PublishMomentDisplayName' /* TranslationNamespace.Creations */) ||
           'Creator Hub Moment',

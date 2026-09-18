@@ -715,6 +715,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: creatorCreationsFlags.isMomentsPostCreationEnabled,
+      metadata: {
+        namespace: 'creator-creations',
+        name: 'isMomentsPostCreationEnabled',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
       flag: creatorGameopsFlags.enablePlayerSupport,
       metadata: {
         namespace: 'creator-gameops',
@@ -739,16 +749,6 @@ export const generatedFlags = [
       metadata: {
         namespace: 'creator-gameops',
         name: 'enablePlayerSupportCreatorTicketReroute',
-        defaultValue: false,
-        valueType: 'boolean',
-        contextType: 'static',
-      },
-    },
-    {
-      flag: creatorGameopsFlags.enableAudienceReachV2,
-      metadata: {
-        namespace: 'creator-gameops',
-        name: 'enableAudienceReachV2',
         defaultValue: false,
         valueType: 'boolean',
         contextType: 'static',

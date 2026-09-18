@@ -1,8 +1,9 @@
 import { memo, useCallback, useMemo } from 'react';
-import { withTranslation } from '@rbx/intl';
+import { useTranslationWithNamespace, withTranslation } from '@rbx/intl';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { MAX_DISPLAYED_COUNT } from '@modules/monetization-shared/display-count';
-import { openRequestErrorDialog } from '@modules/monetization-shared/error-dialogs';
+import { pluralize } from '@modules/monetization-shared/pluralize';
+import { toast } from '@modules/monetization-shared/snackbar/actions';
 import {
   TableSelectionProvider,
   useTableSelectionStoreInstance,
@@ -16,6 +17,8 @@ import TableFilterEmptyState from '@modules/monetization-shared/table-v1/TableFi
 import { useCurrentPage } from '@modules/monetization-shared/table-v1/useCurrentPage';
 import { useTablePagination } from '@modules/monetization-shared/table-v1/useTablePagination';
 import { useTokenizedSearch } from '@modules/monetization-shared/useTokenizedSearch';
+import { openPublishErrorDialog } from '../../item-catalog/dialogs/PublishErrorDialog';
+import { getPublishErrorMessageKey } from '../../queries/errors';
 import { useBatchUpdateShopItems } from '../../queries/useBatchUpdateShopItems';
 import { getShopItemKey, type ShopItem } from '../../types';
 import { openMarkAsFixedDialog } from '../dialogs/MarkAsFixedDialog';
@@ -48,6 +51,7 @@ function ExternalEligibilityReportTable({
   isAllItemsLoaded,
   selectionLimit = DEFAULT_SELECTION_LIMIT,
 }: Props) {
+  const { translate } = useTranslationWithNamespace(TranslationNamespace.PersonalizedShop);
   const {
     searchQuery,
     setSearchQuery,
@@ -63,7 +67,23 @@ function ExternalEligibilityReportTable({
   });
   const { currentPage: visibleItems } = useCurrentPage(sortedItems, { page, rowsPerPage });
   const { mutate: markAsFixed, isPending: isMarkingAsFixed } = useBatchUpdateShopItems({
-    onError: openRequestErrorDialog,
+    onSuccess: (_data, variables) => {
+      const productCount = variables.pendingEdits.size;
+      const countArgs = { count: new Intl.NumberFormat().format(productCount) };
+      const title = pluralize(
+        productCount,
+        translate('Message.MarkAsFixedSuccessfulSingle'),
+        translate('Message.MarkAsFixedSuccessfulMultiple', countArgs),
+      );
+      toast({
+        title,
+        icon: 'icon-regular-circle-check',
+      });
+    },
+    onError: async (error: Error) => {
+      const messageKey = await getPublishErrorMessageKey(error);
+      openPublishErrorDialog({ message: translate(messageKey) });
+    },
   });
   const selectionStore = useTableSelectionStoreInstance(
     { identifier: getShopItemKey },

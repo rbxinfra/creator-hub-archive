@@ -4,6 +4,7 @@ import { Locale, useLocalization, useTranslation, withTranslation } from '@rbx/i
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import OverviewCard from '../../components/OverviewCard';
 import { EXTERNAL_MY_TRANSACTIONS_HREF } from '../../urls';
 import useGetRevenueTargetEarningsByAgreement from '../hooks/useGetRevenueTargetEarningsByAgreement';
 import AgreementEarningsTable, {
@@ -73,41 +74,34 @@ const AgreementEarningsOverview: FC<AgreementEarningsOverviewProps> = ({
   }
 
   return (
-    <section aria-labelledby='agreement-analytics-overview' className='flex flex-col gap-large'>
-      <h2 id='agreement-analytics-overview' className='text-heading-small content-emphasis'>
+    <section aria-labelledby='agreement-analytics-overview' className='flex flex-col gap-xlarge'>
+      <h2
+        id='agreement-analytics-overview'
+        className='text-heading-medium content-emphasis margin-none'>
         {translate('Heading.Overview')}
       </h2>
 
       <div className='flex flex-col gap-xxlarge'>
-        <div className='grid gap-medium [grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))]'>
-          <div className='flex flex-col gap-small padding-large bg-shift-100 radius-medium'>
-            <div>
-              <h3 className='text-heading-small content-emphasis'>{fundsHeading}</h3>
-              <p className='text-body-small content-default'>{earningsSubheading}</p>
-            </div>
-            <div className='inline-flex items-center gap-small text-heading-large content-emphasis'>
-              <Icon name='icon-filled-robux' size='Medium' />
+        <div className='grid gap-medium [grid-template-columns:minmax(0,1fr)] medium:[grid-template-columns:repeat(3,minmax(0,576px))]'>
+          <OverviewCard heading={fundsHeading} subheading={earningsSubheading}>
+            <div className='inline-flex items-center gap-small text-heading-medium content-emphasis'>
+              <Icon name='icon-filled-robux' size='Large' />
               <span>{numberFormatter.format(totalEarnings)}</span>
             </div>
-          </div>
+          </OverviewCard>
 
-          <div className='flex flex-col items-start gap-small padding-large bg-shift-100 radius-medium'>
-            <div>
-              <h3 className='text-heading-small content-emphasis'>
-                {translate('Heading.Transactions')}
-              </h3>
-              <p className='text-body-small content-default'>{earningsSubheading}</p>
-            </div>
+          <OverviewCard heading={translate('Heading.Transactions')} subheading={earningsSubheading}>
             <Button
               as='a'
               href={EXTERNAL_MY_TRANSACTIONS_HREF()}
               target='_blank'
               rel='noreferrer'
-              variant='Emphasis'
-              size='Small'>
+              variant='Standard'
+              size='Medium'
+              className='width-fit'>
               {translate('Action.ViewTransactions')}
             </Button>
-          </div>
+          </OverviewCard>
         </div>
 
         <AgreementEarningsTable agreementId={agreementId} audience={audience} />

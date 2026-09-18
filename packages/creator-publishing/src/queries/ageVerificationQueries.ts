@@ -1,22 +1,32 @@
 import { queryOptions } from '@tanstack/react-query';
-import createFetchClient from '@rbx/client-age-verification-service';
+import createFetchClient from '@rbx/client-user-settings-api';
 import { getBEDEV2ServiceBasePath } from './utils/getBasePaths';
 
-const ageVerificationClient = createFetchClient({
-  baseUrl: getBEDEV2ServiceBasePath('age-verification-service'),
+const userSettingsClient = createFetchClient({
+  baseUrl: getBEDEV2ServiceBasePath('user-settings-api'),
   credentials: 'include',
+  enableMrRouter: true,
 });
 
-export const fetchAgeVerificationStatus = async () => {
-  const { data, error } = await ageVerificationClient.GET('/v1/age-verification/verified-age');
+export const getAgeGroupInsightsQueryKey = () => ['accountInsights', 'ageGroup'] as const;
+
+export const isAgeGroupChecked = (data: unknown): boolean => {
+  if (typeof data !== 'object' || data === null || !('isChecked' in data)) {
+    return false;
+  }
+  return data.isChecked === true;
+};
+
+export const fetchAgeVerificationStatus = async (): Promise<unknown> => {
+  const { data, error } = await userSettingsClient.GET('/v1/account-insights/age-group');
   if (error) {
-    throw new Error('Failed to fetch age-verification status.', { cause: error });
+    throw new Error('Failed to fetch age-group insights.', { cause: error });
   }
   return data;
 };
 
 export const getAgeVerificationQueryOptions = () =>
   queryOptions({
-    queryKey: ['verifiedAge'],
+    queryKey: getAgeGroupInsightsQueryKey(),
     queryFn: fetchAgeVerificationStatus,
   });

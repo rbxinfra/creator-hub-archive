@@ -111,7 +111,7 @@ enum BreadcrumbItemType {
   ClientSession = 'client-session',
   ManagedPricing = 'managed-pricing',
   HardCodedPrices = 'hard-coded-prices',
-  ExternallyHiddenDeveloperProducts = 'externally-hidden-developer-products',
+  DeveloperProductPurchasesBlocked = 'developer-product-purchases-blocked',
   Leaderboard = 'leaderboard',
   PersonalizedShop = 'personalized-shop',
   AudienceReach = 'audience-reach',

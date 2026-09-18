@@ -52,6 +52,7 @@ const StudioPublishingView: FunctionComponent<TStudioPublishingViewProps> = ({ f
       <FacialAgeEstimation
         onBack={actions.backFromAgeVerification}
         onContinue={actions.continueAgeVerification}
+        isPolling={configuration.isAgeVerificationPolling}
       />
     );
   }
@@ -61,6 +62,7 @@ const StudioPublishingView: FunctionComponent<TStudioPublishingViewProps> = ({ f
       <QuestionnaireIntro
         choice={configuration.questionnaireChoice}
         isPublishing={configuration.isPublishing}
+        isAgeVerified={configuration.isAgeVerified}
         onSelect={actions.setQuestionnaireChoice}
         onBack={actions.backFromConfiguring}
         onContinue={actions.openQuestionnaire}
@@ -75,7 +77,7 @@ const StudioPublishingView: FunctionComponent<TStudioPublishingViewProps> = ({ f
       onClose={actions.close}
       onEditDetails={actions.editGameDetails}
       onInvitePlaytesters={invite === undefined ? noop : actions.inviteToPlaytest}
-      onManagePlaytesters={actions.managePlaytesters}
+      onManagePlaytesters={actions.inviteToPlaytest}
       onPublishPublicly={actions.beginPublishing}
       onPromoteWithAds={actions.promoteWithAds}
       onReachPlayersUnder16={actions.reachPlayersUnder16}

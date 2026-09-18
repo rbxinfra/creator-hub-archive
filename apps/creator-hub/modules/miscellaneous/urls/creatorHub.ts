@@ -222,8 +222,8 @@ export const dashboard = {
     `/dashboard/creations/experiences/${universeId}/monetization/hard-coded-prices` as const,
   getPersonalizedShopsUrl: (universeId: number, tab?: PersonalizedShopsTab) =>
     `/dashboard/creations/experiences/${universeId}/monetization/shop${tab ? `?tab=${tab}` : ''}` as const,
-  getExternallyHiddenDeveloperProductsUrl: (universeId: number) =>
-    `/dashboard/creations/experiences/${universeId}/monetization/shop/externally-hidden-developer-products` as const,
+  getDeveloperProductPurchasesBlockedUrl: (universeId: number) =>
+    `/dashboard/creations/experiences/${universeId}/monetization/shop/developer-product-purchases-blocked` as const,
   getSellerOnboardingUrl: () => `/settings/eligibility/priced-assets`,
   getTranslatorPortalUrl: () => `/dashboard/translator-portal`,
   getAudioDistributionOnboardingUrl: () => `/settings/eligibility/audio-distribution`,

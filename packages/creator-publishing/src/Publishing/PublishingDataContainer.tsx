@@ -5,7 +5,6 @@ import React, {
   useMemo,
 } from 'react';
 import { useQuery, useSuspenseQueries } from '@tanstack/react-query';
-import { getAgeVerificationQueryOptions } from '../queries/ageVerificationQueries';
 import { getUniverseAudienceReachQueryOptions } from '../queries/coreContentQueries';
 import {
   getPlaytestersQueryOptions,
@@ -15,14 +14,17 @@ import { getExperienceGenreQueryOptions } from '../queries/experienceGenreQuerie
 import { getGamesDetailsQueryOptions } from '../queries/gamesQueries';
 import { getGroupOwnerQueryOptions } from '../queries/groupsQueries';
 import { getGameIconQueryOptions, getGameThumbnailQueryOptions } from '../queries/thumbnailQueries';
-import {
-  PublishingAgeVerificationStatus,
-  type PublishingTelemetryLogger,
-  type TPublishingAgeVerificationStatus,
-  type TPublishingEventContext,
-  type TPublishingPlatform,
+import { getAuthenticatedUserQueryOptions } from '../queries/usersQueries';
+import type {
+  PublishingTelemetryLogger,
+  TPublishingAgeVerificationStatus,
+  TPublishingEventContext,
+  TPublishingPlatform,
 } from '../telemetry/publishingEvents';
 import { PublishingTelemetryProvider } from '../telemetry/PublishingTelemetryContext';
+import useAgeVerificationStatus, {
+  type TAgeVerificationStatusResult,
+} from './age-verification/useAgeVerificationStatus';
 import { getExperienceGenreSelection } from './game-details/experienceGenres';
 import type { TPublishingProps } from './Publishing';
 import type { TPublicPublishStatusVariant } from './status/PublishStatus';
@@ -46,7 +48,8 @@ export type TPublishingData = Pick<
   | 'thumbnailUrl'
   | 'thumbnailIds'
   | 'publishStatusVariant'
-  | 'isAgeVerified'
+  | 'ageVerification'
+  | 'skipAgeVerification'
 >;
 
 type TPublishingDataContainerProps = {
@@ -113,7 +116,7 @@ type TPublishingConfigurationDataContainerProps = TPublishingDataContainerProps 
   thumbnailUrl: string | undefined;
   thumbnailIds: number[];
   publicStatusVariant: TPublicPublishStatusVariant;
-  ageVerificationStatus: TPublishingAgeVerificationStatus | undefined;
+  ageVerification: TAgeVerificationStatusResult;
 };
 
 const PublishingConfigurationDataContainer: FunctionComponent<
@@ -126,7 +129,7 @@ const PublishingConfigurationDataContainer: FunctionComponent<
   thumbnailUrl,
   thumbnailIds,
   publicStatusVariant,
-  ageVerificationStatus,
+  ageVerification,
   platform,
   unifiedLoggerClient,
   children,
@@ -138,9 +141,14 @@ const PublishingConfigurationDataContainer: FunctionComponent<
   const groupId = gameDetails.creator?.type === 'Group' ? gameDetails.creator.id : undefined;
   const groupOwnerQueryOptions: ReturnType<typeof getGroupOwnerQueryOptions>[] =
     groupId === undefined ? [] : [getGroupOwnerQueryOptions(groupId)];
+  const authenticatedUserQueryOptions: ReturnType<typeof getAuthenticatedUserQueryOptions>[] =
+    groupId === undefined ? [] : [getAuthenticatedUserQueryOptions()];
 
   const [groupOwnerQuery] = useSuspenseQueries({
     queries: groupOwnerQueryOptions,
+  });
+  const [authenticatedUserQuery] = useSuspenseQueries({
+    queries: authenticatedUserQueryOptions,
   });
 
   // Playtesters is fetched without suspense so a failure degrades to "no playtesters" here
@@ -163,6 +171,11 @@ const PublishingConfigurationDataContainer: FunctionComponent<
   );
   const experienceOwnerId =
     groupId === undefined ? gameDetails.creator?.id : (groupOwnerQuery?.data ?? undefined);
+  // Only the group owner can verify the group's age, so everyone else publishes without FAE.
+  const skipAgeVerification =
+    groupId !== undefined &&
+    authenticatedUserQuery?.data?.id !== undefined &&
+    experienceOwnerId !== authenticatedUserQuery.data.id;
   const genreSelection = useMemo(
     () => getExperienceGenreSelection(experienceGenre?.genre ?? undefined),
     [experienceGenre?.genre],
@@ -200,17 +213,18 @@ const PublishingConfigurationDataContainer: FunctionComponent<
       platform={platform}
       unifiedLoggerClient={unifiedLoggerClient}
       publishStatusVariant={publishStatusVariant}
-      ageVerificationStatus={ageVerificationStatus}>
+      ageVerificationStatus={ageVerification.status}>
       {children({
         universeId,
         experience,
         experienceOwnerId,
+        skipAgeVerification,
         currentReleaseType,
         iconUrl,
         thumbnailUrl,
         thumbnailIds,
         publishStatusVariant,
-        isAgeVerified: ageVerificationStatus !== false,
+        ageVerification,
       })}
     </PublishingTelemetryContainer>
   );
@@ -235,16 +249,7 @@ const PublishingDataContainer: FunctionComponent<TPublishingDataContainerProps> 
   const publicStatusVariant = audienceReachToPublicStatusVariant(
     audienceReach?.universeAudienceReach,
   );
-  const {
-    data: ageVerified,
-    isLoading: isAgeVerifiedLoading,
-    isError: isAgeVerifiedError,
-  } = useQuery(getAgeVerificationQueryOptions());
-  const ageVerificationStatus = isAgeVerifiedLoading
-    ? undefined
-    : isAgeVerifiedError
-      ? PublishingAgeVerificationStatus.Unknown
-      : ageVerified?.isVerified === true;
+  const ageVerification = useAgeVerificationStatus();
 
   const gameDetails = gamesDetails?.data?.[0];
   const rootPlaceId = gameDetails?.rootPlaceId;
@@ -262,7 +267,7 @@ const PublishingDataContainer: FunctionComponent<TPublishingDataContainerProps> 
       thumbnailUrl={thumbnail?.imageUrl}
       thumbnailIds={thumbnail?.thumbnailIds ?? EmptyThumbnailIds}
       publicStatusVariant={publicStatusVariant}
-      ageVerificationStatus={ageVerificationStatus}
+      ageVerification={ageVerification}
       platform={platform}
       unifiedLoggerClient={unifiedLoggerClient}>
       {children}

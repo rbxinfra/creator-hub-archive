@@ -10,8 +10,6 @@ import {
   Typography,
   useMediaQuery,
   InfoOutlinedIcon,
-  ThumbUpIcon,
-  ThumbDownIcon,
   Skeleton,
 } from '@rbx/ui';
 import useChartColors from '@modules/charts-generic/charts/hooks/useChartColors';
@@ -26,7 +24,6 @@ import { useExperienceAnalyticsGameDetails } from '@modules/experience-analytics
 import ExperienceAnalyticsFilterDrawerButton from '@modules/experience-analytics-shared/layout/ExperienceAnalyticsPageControlBar/ExperienceAnalyticsPageFilterDrawerButton';
 import { useIXPParameters } from '@modules/miscellaneous/hooks';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import PlayerFeedbackTableColumnKey from './constants/PlayerFeedbackTableColumnKey';
 import {
   CategoryType,
@@ -77,44 +74,31 @@ const useStyles = makeStyles<{ upVoteColor: string; downVoteColor: string }>()(
     infoIcon: {
       marginLeft: 6,
     },
-    chipLabelClass: {
-      display: 'inline-flex',
-      alignItems: 'center',
-    },
-    chipIconClass: {
-      marginRight: 4,
-    },
   }),
 );
 
 const PAGE_SIZE_OPTIONS = [10, 25, 50];
 
+const CATEGORY_TYPE_FILTERS: CategoryType[] = [
+  CategoryType.All,
+  CategoryType.Upvote,
+  CategoryType.Downvote,
+  CategoryType.InExperience,
+];
+
 const PlayerFeedbackTableContainer = () => {
-  const { settings } = useSettings();
   const { translate } = useTranslation();
   const chartColors = useChartColors();
   const upVoteColor = chartColors[CategoryTypeIconColorIndex[CategoryType.Upvote]];
   const downVoteColor = chartColors[CategoryTypeIconColorIndex[CategoryType.Downvote]];
   const {
-    classes: {
-      categoryTypeFilterContainer,
-      categoryTypeFilterChip,
-      container,
-      infoIcon,
-      chipLabelClass,
-      chipIconClass,
-    },
+    classes: { categoryTypeFilterContainer, categoryTypeFilterChip, container, infoIcon },
   } = useStyles({ upVoteColor, downVoteColor });
   const isStackView = useMediaQuery((theme) => theme.breakpoints.down('Medium'));
   const isUnderXLargeView = useMediaQuery((theme) => theme.breakpoints.between('Large', 'XLarge'));
   const isUnderLargeView = useMediaQuery((theme) => theme.breakpoints.down('Large'));
 
   const [categoryType, setCategoryType] = useState<CategoryType>(CategoryType.All);
-  // Build category filters with feature flag gating
-  const categoryTypeFilters = useMemo(() => {
-    const base: CategoryType[] = [CategoryType.All, CategoryType.Upvote, CategoryType.Downvote];
-    return settings.enablePlayerFeedbackUnrated ? [...base, CategoryType.InExperience] : base;
-  }, [settings.enablePlayerFeedbackUnrated]);
   const { endDate, startDate } = useAnalyticsCurrentDateRangeBundle();
   const { rootPlaceId } = useExperienceAnalyticsGameDetails();
   const { isFetched: isIXPFetched, params: ixpParams } = useIXPParameters(
@@ -202,8 +186,8 @@ const PlayerFeedbackTableContainer = () => {
     [isStackView],
   );
 
-  // Reset page number when filters, category type, or page size changes
   useEffect(() => {
+    // oxlint-disable-next-line react/react-compiler -- resetting page on filter/category/size change is intentional
     setPageNumber(0);
   }, [filterState, categoryType, pageSize]);
 
@@ -274,21 +258,9 @@ const PlayerFeedbackTableContainer = () => {
       const translated = translate(CategoryTypeFilterLabelKey[type]);
       const isLoading = translated === CategoryTypeFilterLabelKey[type] || !translated;
 
-      if (
-        !settings.enablePlayerFeedbackUnrated &&
-        (type === CategoryType.Upvote || type === CategoryType.Downvote)
-      ) {
-        const Icon = type === CategoryType.Upvote ? ThumbUpIcon : ThumbDownIcon;
-        return (
-          <span className={chipLabelClass}>
-            <Icon fontSize='small' color='secondary' className={chipIconClass} />
-            {isLoading ? <Skeleton animate variant='text' height={12} width='60%' /> : translated}
-          </span>
-        );
-      }
       return isLoading ? <Skeleton animate variant='text' height={12} width='60%' /> : translated;
     },
-    [translate, settings.enablePlayerFeedbackUnrated, chipLabelClass, chipIconClass],
+    [translate],
   );
 
   return (
@@ -297,20 +269,18 @@ const PlayerFeedbackTableContainer = () => {
         <Grid item>
           <Grid container alignItems='center' wrap='nowrap'>
             <Typography variant='h5'>{translate('Heading.DetailedFeedback')}</Typography>
-            {settings.enablePlayerFeedbackUnrated && (
-              <Tooltip
-                title={translate('Description.PlayerFeedback.UnratedTooltip')}
-                placement='right'
-                arrow>
-                <InfoOutlinedIcon fontSize='small' color='secondary' className={infoIcon} />
-              </Tooltip>
-            )}
+            <Tooltip
+              title={translate('Description.PlayerFeedback.UnratedTooltip')}
+              placement='right'
+              arrow>
+              <InfoOutlinedIcon fontSize='small' color='secondary' className={infoIcon} />
+            </Tooltip>
           </Grid>
         </Grid>
       </Grid>
       <Grid direction='row' container alignItems='center' justifyContent='space-between'>
         <Grid item container className={categoryTypeFilterContainer} gap={1} width='auto'>
-          {categoryTypeFilters.map((type) => {
+          {CATEGORY_TYPE_FILTERS.map((type) => {
             const view = renderChipLabelContent(type);
             return (
               <Chip

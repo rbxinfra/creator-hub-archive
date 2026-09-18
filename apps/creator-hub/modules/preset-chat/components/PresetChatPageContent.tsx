@@ -41,7 +41,7 @@ import QuickWordsStatusBadge from './QuickWordsStatusBadge';
 const PresetChatPageContent: FunctionComponent = () => {
   const { gameDetails } = useCurrentGame();
   const { ready: flagReady, value: isPresetChatEnabled } = useFlag(presetChatEnabled);
-  const { ready, translateWithNamespace } = useTranslation();
+  const { ready, translateWithNamespace, translateWithNamespaceHTML } = useTranslation();
   const [currentTab, setCurrentTab] = useState<ChatTabOptions>(ChatTabOptions.QuickWords);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const {
@@ -179,18 +179,27 @@ const PresetChatPageContent: FunctionComponent = () => {
                   {translateWithNamespace(TranslationNamespace.PresetChat, 'Label.QuickWords')}
                 </h2>
                 <span className='text-body-large content-default'>
-                  {translateWithNamespace(
+                  {translateWithNamespaceHTML(
                     TranslationNamespace.PresetChat,
-                    'Description.QuickWords',
-                  )}{' '}
-                  <Link
-                    className='content-link'
-                    variant='Inline'
-                    href='https://create.roblox.com/docs/chat/preset-system-guidelines'
-                    target='_blank'
-                    isExternal={false}>
-                    {translateWithNamespace(TranslationNamespace.PresetChat, 'Action.LearnMore')}
-                  </Link>
+                    'Description.QuickWordsV2',
+                    [
+                      {
+                        opening: 'linkStart',
+                        closing: 'linkEnd',
+                        content(chunks) {
+                          return (
+                            <Link
+                              href='https://create.roblox.com/docs/chat/preset-system-guidelines'
+                              target='_blank'
+                              underline='hover'
+                              isExternal={false}>
+                              {chunks}
+                            </Link>
+                          );
+                        },
+                      },
+                    ],
+                  )}
                 </span>
                 <div className='flex items-center gap-small padding-y-small'>
                   <span className='text-caption-large content-emphasis'>

@@ -8,6 +8,10 @@ import { getResponseFromError } from '@modules/clients/utils';
 const PUBLISH_FAILED = 'Message.SaveFailed';
 const PUBLISH_PERMISSION_DENIED = 'Message.PublishPermissionDenied';
 const PUBLISH_MODERATED_TEXT = 'Message.PublishModeratedText';
+type PublishErrorMessageKey =
+  | typeof PUBLISH_FAILED
+  | typeof PUBLISH_PERMISSION_DENIED
+  | typeof PUBLISH_MODERATED_TEXT;
 
 function isBatchUpdateShopItemsError(body: unknown): body is BatchUpdateShopItemsErrorResponse {
   return (
@@ -20,7 +24,7 @@ function isBatchUpdateShopItemsError(body: unknown): body is BatchUpdateShopItem
  * Distinct messages for moderated category names (422 + `ModeratedText`) and
  * permission denial (403); everything else falls back to a generic message.
  */
-export async function getPublishErrorMessageKey(error: unknown): Promise<string> {
+export async function getPublishErrorMessageKey(error: unknown): Promise<PublishErrorMessageKey> {
   const response = getResponseFromError(error);
   const status = response?.status;
 

@@ -12,15 +12,9 @@ import {
 } from '@rbx/client-content-licensing-api/v1';
 import type { RobloxApiDevelopModelsUniverseModel } from '@rbx/client-develop/v1';
 import { useFlag } from '@rbx/flags';
+import { Icon, ProgressCircle } from '@rbx/foundation-ui';
 import { Locale, useLocalization, useTranslation } from '@rbx/intl';
-import {
-  CalendarMonthOutlinedIcon,
-  CircularProgress,
-  Grid,
-  makeStyles,
-  RobuxIcon,
-  Typography,
-} from '@rbx/ui';
+import { Typography } from '@rbx/ui';
 import {
   isAvatarItemLicensingEnabled as isAvatarItemLicensingEnabledFlag,
   isInGameSalesLicensingEnabled as isInGameSalesLicensingEnabledFlag,
@@ -53,15 +47,6 @@ import { getDateRangeLabel } from '../../utils/timeLimitedLicense';
 import AgreementRevenueTargetsSection from './AgreementRevenueTargetsSection';
 import IphViewOfCreatorIntent from './IphViewOfCreatorIntent';
 import { useAgreementRevenueTargetsEligibilityImpression } from './revenueTargetAnalytics';
-
-const useStyles = makeStyles()(() => ({
-  iconContainer: {
-    height: '40px',
-  },
-  inlineLinkButton: {
-    paddingTop: '2px',
-  },
-}));
 
 interface AgreementDetailsTabProps {
   agreement: HydratedAgreementWithHydratedTargetsResponse;
@@ -190,7 +175,6 @@ const AgreementDetailsTab: FunctionComponent<AgreementDetailsTabProps> = ({
   experienceGuidelines,
   transactionsCard,
 }) => {
-  const { classes } = useStyles();
   const { locale } = useLocalization();
   const translation = useTranslation();
   const { translate } = translation;
@@ -246,78 +230,68 @@ const AgreementDetailsTab: FunctionComponent<AgreementDetailsTabProps> = ({
   }
 
   if (!isFetched) {
-    return <CircularProgress />;
+    return (
+      <div className='flex justify-center padding-large'>
+        <ProgressCircle
+          variant='Indeterminate'
+          ariaLabel={translate('Label.Loading')}
+          size='Medium'
+        />
+      </div>
+    );
   }
 
   return (
     <>
-      <Typography variant='h5'>{translate('Heading.Overview')}</Typography>
+      <h2 className='text-heading-medium content-emphasis margin-none'>
+        {translate('Heading.Overview')}
+      </h2>
 
-      <Grid container spacing={1.5}>
+      <div
+        className={`grid gap-medium [grid-template-columns:minmax(0,1fr)] ${
+          mediumValue === 4
+            ? 'medium:[grid-template-columns:repeat(3,minmax(0,576px))]'
+            : 'medium:[grid-template-columns:repeat(2,minmax(0,576px))]'
+        }`}>
         {isTimeLimitedLicense && (
-          <Grid item Small={12} Medium={mediumValue}>
-            <OverviewCard
-              heading={translate('Header.AgreementDuration')}
-              subheading={translate('Body.AgreementDuration')}>
-              <Flex alignItems='center' gap={4}>
-                <Flex
-                  justifyContent='center'
-                  alignItems='center'
-                  classes={{ root: classes.iconContainer }}>
-                  <CalendarMonthOutlinedIcon fontSize='large' />
-                </Flex>
-                <Typography variant='h2'>
-                  {getDateRangeLabel(
-                    agreement.startTime,
-                    agreement.endTime,
-                    locale ?? Locale.English,
-                  )}
-                </Typography>
-              </Flex>
-            </OverviewCard>
-          </Grid>
+          <OverviewCard
+            heading={translate('Header.AgreementDuration')}
+            subheading={translate('Body.AgreementDuration')}>
+            <div className='inline-flex items-center gap-small text-heading-medium content-emphasis'>
+              <Icon name='icon-regular-calendar' size='Large' />
+              <span>
+                {getDateRangeLabel(
+                  agreement.startTime,
+                  agreement.endTime,
+                  locale ?? Locale.English,
+                )}
+              </span>
+            </div>
+          </OverviewCard>
         )}
 
         {(license.royaltyRate ?? 0) > 0 && (
-          <Grid item Small={12} Medium={mediumValue}>
-            <OverviewCard
-              heading={translate('Label.RevenueShareTiming')}
-              subheading={translate(keys.description)}>
-              <Flex alignItems='center' gap={4}>
-                <Flex
-                  justifyContent='center'
-                  alignItems='center'
-                  classes={{ root: classes.iconContainer }}>
-                  <RobuxIcon fontSize='large' />
-                </Flex>
-                <Typography variant='h2'>{translate(keys.iconLabel)}</Typography>
-              </Flex>
-            </OverviewCard>
-          </Grid>
-        )}
-
-        <Grid item Small={12} Medium={mediumValue}>
           <OverviewCard
-            heading={translate('Label.RevenueShareRate')}
-            subheading={translate('Description.RevenueShareCardIph')}>
-            <Flex alignItems='center' gap={4}>
-              <Flex
-                justifyContent='center'
-                alignItems='center'
-                classes={{ root: classes.iconContainer }}>
-                <RobuxIcon fontSize='large' />
-              </Flex>
-              <Typography variant='h2'>{formatRoyaltyRate(license.royaltyRate)}</Typography>
-            </Flex>
+            heading={translate('Label.RevenueShareTiming')}
+            subheading={translate(keys.description)}>
+            <div className='inline-flex items-center gap-small text-heading-medium content-emphasis'>
+              <Icon name='icon-filled-robux' size='Large' />
+              <span>{translate(keys.iconLabel)}</span>
+            </div>
           </OverviewCard>
-        </Grid>
-
-        {transactionsCard && (
-          <Grid item Small={12} Medium={mediumValue}>
-            {transactionsCard}
-          </Grid>
         )}
-      </Grid>
+
+        <OverviewCard
+          heading={translate('Label.RevenueShareRate')}
+          subheading={translate('Description.RevenueShareCardIph')}>
+          <div className='inline-flex items-center gap-small text-heading-medium content-emphasis'>
+            <Icon name='icon-filled-robux' size='Large' />
+            <span>{formatRoyaltyRate(license.royaltyRate)}</span>
+          </div>
+        </OverviewCard>
+
+        {transactionsCard}
+      </div>
 
       <IphViewOfCreatorIntent
         agreement={agreement}

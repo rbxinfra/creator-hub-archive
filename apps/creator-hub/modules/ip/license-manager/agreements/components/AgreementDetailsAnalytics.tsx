@@ -10,11 +10,11 @@ import { AgreementStatus } from '@rbx/client-content-licensing-api/v1';
 import type { RobloxApiDevelopModelsUniverseModel } from '@rbx/client-develop/v1';
 import type { IPFamily } from '@rbx/client-rights/v1';
 import { getPrettifiedNumber, number } from '@rbx/core';
+import { Icon } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import { ThumbnailTypes } from '@rbx/thumbnails';
-import { Typography, Grid, PeopleOutlineOutlinedIcon, makeStyles } from '@rbx/ui';
+import { Typography, Grid } from '@rbx/ui';
 import { PageLoading } from '@modules/miscellaneous/components';
-import Flex from '@modules/miscellaneous/components/Flex';
 import IpLoadError from '../../../components/error/IpLoadError';
 import AmDivider from '../../components/AmDivider';
 import OverviewCard from '../../components/OverviewCard';
@@ -35,12 +35,6 @@ interface AgreementDetailsAnalyticsProps {
 const UNIVERSE_SPLIT_CHART_COLOR = ChartColor.Purple;
 const IP_FAMILY_SPLIT_CHART_COLOR = ChartColor.Green2;
 
-const useStyles = makeStyles()(() => ({
-  iconContainer: {
-    height: '40px',
-  },
-}));
-
 const AgreementDetailsAnalytics: FunctionComponent<AgreementDetailsAnalyticsProps> = ({
   universe,
   ipFamily,
@@ -50,9 +44,6 @@ const AgreementDetailsAnalytics: FunctionComponent<AgreementDetailsAnalyticsProp
   transactionsCard,
 }) => {
   const { translate } = useTranslation();
-  const {
-    classes: { iconContainer },
-  } = useStyles();
   const { data: gameData, isPending, isError } = useDebouncedGameDetails(universe?.id);
 
   const revenueShares = useMemo(() => {
@@ -91,56 +82,38 @@ const AgreementDetailsAnalytics: FunctionComponent<AgreementDetailsAnalyticsProp
 
   return (
     <>
-      <Grid container spacing={3}>
+      <div className='grid gap-medium [grid-template-columns:minmax(0,1fr)] medium:[grid-template-columns:repeat(3,minmax(0,576px))]'>
         {universe && (
           <>
-            <Grid item Small={12} Medium={4}>
-              <OverviewCard
-                heading={translate('Heading.DAU')}
-                subheading={translate('Label.AvgL7DAU')}>
-                <Flex alignItems='center' gap={4}>
-                  <Flex
-                    justifyContent='center'
-                    alignItems='center'
-                    classes={{ root: iconContainer }}>
-                    <PeopleOutlineOutlinedIcon fontSize='large' />
-                  </Flex>
-                  <Typography variant='h2'>
-                    {getPrettifiedNumber(
-                      Math.floor(
-                        agreement.agreementTargets?.[0].universeMetrics?.averageDau7Day ?? 0,
-                      ),
-                      number.suffixNames.withPlus,
-                    )}
-                  </Typography>
-                </Flex>
-              </OverviewCard>
-            </Grid>
+            <OverviewCard
+              heading={translate('Heading.DAU')}
+              subheading={translate('Label.AvgL7DAU')}>
+              <div className='inline-flex items-center gap-small text-heading-medium content-emphasis'>
+                <Icon name='icon-regular-three-people' size='Large' />
+                <span>
+                  {getPrettifiedNumber(
+                    Math.floor(
+                      agreement.agreementTargets?.[0].universeMetrics?.averageDau7Day ?? 0,
+                    ),
+                    number.suffixNames.withPlus,
+                  )}
+                </span>
+              </div>
+            </OverviewCard>
 
-            <Grid item Small={12} Medium={4}>
-              <OverviewCard
-                heading={translate('Heading.Visits')}
-                subheading={translate('Label.NumberExperienceVisitors')}>
-                <Flex alignItems='center' gap={4}>
-                  <Flex
-                    justifyContent='center'
-                    alignItems='center'
-                    classes={{ root: iconContainer }}>
-                    <PeopleOutlineOutlinedIcon fontSize='large' />
-                  </Flex>
-                  <Typography variant='h2'>
-                    {getPrettifiedNumber(visits, number.suffixNames.withPlus)}
-                  </Typography>
-                </Flex>
-              </OverviewCard>
-            </Grid>
+            <OverviewCard
+              heading={translate('Heading.Visits')}
+              subheading={translate('Label.NumberExperienceVisitors')}>
+              <div className='inline-flex items-center gap-small text-heading-medium content-emphasis'>
+                <Icon name='icon-regular-three-people' size='Large' />
+                <span>{getPrettifiedNumber(visits, number.suffixNames.withPlus)}</span>
+              </div>
+            </OverviewCard>
           </>
         )}
 
-        <Grid item Small={12} Medium={4}>
-          {transactionsCard}
-        </Grid>
-      </Grid>
+        {transactionsCard}
+      </div>
 
       {universe && agreement.status === AgreementStatus.Active && agreement.enableMonetization && (
         <>

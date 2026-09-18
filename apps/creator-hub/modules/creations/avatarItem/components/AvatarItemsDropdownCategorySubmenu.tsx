@@ -4,9 +4,7 @@ import { useTranslation } from '@rbx/intl';
 import { Grid, MenuItem, Select, Typography, makeStyles } from '@rbx/ui';
 import type { Asset } from '@modules/miscellaneous/common';
 import { Item } from '@modules/miscellaneous/common';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
-import type { AvatarItemDropdown } from '../constants/avatarItemConstants';
-import { BundleType } from '../constants/avatarItemConstants';
+import type { AvatarItemDropdown, BundleType } from '../constants/avatarItemConstants';
 import { isValidIndex } from '../utils/avatarMenuMapUtils';
 
 const useStyles = makeStyles()({
@@ -46,7 +44,7 @@ const DropdownField: FunctionComponent<React.PropsWithChildren<DropdownInputs>> 
         variant='outlined'>
         {listOfInputs.map((key) => {
           const option = dropdownOptions?.find(
-            (opt) => (opt.isFolder && opt.folderId === key) || opt.nameKey === key,
+            (opt) => (opt.isFolder === true && opt.folderId === key) || opt.nameKey === key,
           );
 
           if (!option) {
@@ -88,8 +86,6 @@ const CreationsDropdownCategorySubmenu: FunctionComponent<
   allowedAssetTypes,
   allowedBundleTypes,
 }) => {
-  const { settings } = useSettings();
-
   const {
     classes: { root },
   } = useStyles();
@@ -114,12 +110,6 @@ const CreationsDropdownCategorySubmenu: FunctionComponent<
     const filterBundles = (allowedBundleTypes?.size ?? 0) > 0;
     const filterAssets = (allowedAssetTypes?.size ?? 0) > 0;
     dropdownOptions.forEach((submenuItem) => {
-      if (
-        submenuItem.bundleType === BundleType.AvatarAnimations &&
-        !settings.enableAvatarAnimations
-      ) {
-        return;
-      }
       if (
         filterBundles &&
         submenuItem.itemType === Item.Bundle &&
@@ -171,6 +161,7 @@ const CreationsDropdownCategorySubmenu: FunctionComponent<
         dropdownOptions.findIndex((item) => item.nameKey === dropdownCategorySubmenuType) !==
           initialIndex
       ) {
+        // oxlint-disable-next-line react/react-compiler -- pre-existing EffectSetState pattern
         setDropdownCategorySubmenuType(initialValue);
       }
     }
@@ -180,7 +171,8 @@ const CreationsDropdownCategorySubmenu: FunctionComponent<
     if (dropdownOptions) {
       const selectedCategorySubmenu = dropdownOptions.find(
         (submenuItem) =>
-          (submenuItem.isFolder && submenuItem.folderId === value) || submenuItem.nameKey === value,
+          (submenuItem.isFolder === true && submenuItem.folderId === value) ||
+          submenuItem.nameKey === value,
       );
       if (selectedCategorySubmenu) {
         onMenuStateChange(selectedCategorySubmenu);

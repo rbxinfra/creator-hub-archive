@@ -8,6 +8,22 @@ const usersClient = createFetchClient({
   enableMrRouter: true,
 });
 
+export const getAuthenticatedUserQueryKey = () => ['authenticatedUser'] as const;
+
+export const fetchAuthenticatedUser = async () => {
+  const { data, error } = await usersClient.GET('/v1/users/authenticated');
+  if (error) {
+    throw new Error('Failed to fetch authenticated user.', { cause: error });
+  }
+  return data;
+};
+
+export const getAuthenticatedUserQueryOptions = () =>
+  queryOptions({
+    queryKey: getAuthenticatedUserQueryKey(),
+    queryFn: fetchAuthenticatedUser,
+  });
+
 export const getUsersByIdsQueryKey = (userIds: Array<number>) =>
   ['userProfiles', 'usersByIds', userIds] as const;
 

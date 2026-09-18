@@ -108,7 +108,7 @@ function ShopItemsTable({
     },
     onError: async (error) => {
       const messageKey = await getPublishErrorMessageKey(error);
-      openPublishErrorDialog({ messageKey });
+      openPublishErrorDialog({ message: translate(messageKey) });
     },
   });
 
