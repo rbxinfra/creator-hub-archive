@@ -1,5 +1,5 @@
 import type { FC } from 'react';
-import { FeedbackBanner } from '@rbx/foundation-ui';
+import { Alert } from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 
@@ -13,18 +13,23 @@ const MomentsCreatorEligibilityErrorBanner: FC<MomentsCreatorEligibilityErrorBan
   const { translate } = useTranslation();
 
   return (
-    // oxlint-disable-next-line typescript/no-deprecated -- pre-existing FeedbackBanner usage relocated in the Moments module move; migration tracked separately
-    <FeedbackBanner
+    <Alert
       className='width-full'
-      layout='Inline'
-      variant='Emphasis'
+      variant='Feedback'
       severity='Error'
-      title={translate('Heading.GenericError' /* TranslationNamespace.Error */)}
-      description={translate('Message.FailedToLoadPage' /* TranslationNamespace.Error */)}
+      hasCloseAffordance={false}
       primaryActionLabel={translate('Action.FailedToLoadPage' /* TranslationNamespace.Error */)}
       onPrimaryAction={onRetry}
-      data-testid='moments-creator-eligibility-error-banner'
-    />
+      data-testid='moments-creator-eligibility-error-banner'>
+      <div className='flex flex-col gap-xsmall'>
+        <span className='text-label-medium content-emphasis'>
+          {translate('Heading.GenericError' /* TranslationNamespace.Error */)}
+        </span>
+        <span className='text-body-medium content-default'>
+          {translate('Message.FailedToLoadPage' /* TranslationNamespace.Error */)}
+        </span>
+      </div>
+    </Alert>
   );
 };
 

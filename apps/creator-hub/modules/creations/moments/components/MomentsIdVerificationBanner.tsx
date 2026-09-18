@@ -1,5 +1,5 @@
 import type { FC } from 'react';
-import { FeedbackBanner } from '@rbx/foundation-ui';
+import { Alert } from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { idVerificationActionUrl } from '@modules/publishing-permissions/constants/tiers';
@@ -12,22 +12,23 @@ const MomentsIdVerificationBanner: FC = () => {
   const { translate } = useTranslation();
 
   return (
-    // oxlint-disable-next-line typescript/no-deprecated -- pre-existing FeedbackBanner usage relocated in the Moments module move; migration tracked separately
-    <FeedbackBanner
+    <Alert
       className='width-full'
-      layout='Inline'
-      variant='Emphasis'
+      variant='Feedback'
       severity='Warning'
-      title={translate(
-        'Heading.MomentsIdVerificationRequired' /* TranslationNamespace.Creations */,
-      )}
-      description={translate(
-        'Message.MomentsIdVerificationRequired' /* TranslationNamespace.Creations */,
-      )}
+      hasCloseAffordance={false}
       primaryActionLabel={translate('Label.VerifyId' /* TranslationNamespace.Creations */)}
       onPrimaryAction={handlePrimaryAction}
-      data-testid='moments-id-verification-banner'
-    />
+      data-testid='moments-id-verification-banner'>
+      <div className='flex flex-col gap-xsmall'>
+        <span className='text-label-medium content-emphasis'>
+          {translate('Heading.MomentsIdVerificationRequired' /* TranslationNamespace.Creations */)}
+        </span>
+        <span className='text-body-medium content-default'>
+          {translate('Message.MomentsIdVerificationRequired' /* TranslationNamespace.Creations */)}
+        </span>
+      </div>
+    </Alert>
   );
 };
 

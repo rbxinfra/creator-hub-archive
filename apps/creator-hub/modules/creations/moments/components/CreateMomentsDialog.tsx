@@ -1,6 +1,6 @@
 import type { FC } from 'react';
 import { useCallback, useRef, useState } from 'react';
-import { Dialog, DialogBody, DialogContent, DialogTitle, FeedbackBanner } from '@rbx/foundation-ui';
+import { Alert, Dialog, DialogBody, DialogContent, DialogTitle } from '@rbx/foundation-ui';
 import type { Locale } from '@rbx/intl';
 import { useLocalization, useTranslation, withTranslation } from '@rbx/intl';
 import type { TExperience } from '@modules/home/providers/ExperienceProvider';
@@ -201,18 +201,25 @@ const CreateMomentsDialog: FC<CreateMomentsDialogProps> = ({
 
           {primaryValidationError != null ? (
             <div className='width-full margin-top-small padding-bottom-small'>
-              {/* oxlint-disable-next-line typescript/no-deprecated -- SHARE-2999 to migrate to Alert */}
-              <FeedbackBanner
+              <Alert
                 className='width-full'
-                layout='Stacked'
-                variant='Standard'
+                variant='Feedback'
                 severity='Error'
-                title={primaryValidationError}
-                description={additionalValidationErrors}
+                hasCloseAffordance
                 onDismiss={handleDismissValidationErrors}
-                dismissIconAriaLabel={translate('Action.Close')}
-                data-testid='moments-video-validation-error-banner'
-              />
+                closeLabel={translate('Action.Close')}
+                data-testid='moments-video-validation-error-banner'>
+                <div className='flex flex-col gap-xsmall'>
+                  <span className='text-label-medium content-emphasis'>
+                    {primaryValidationError}
+                  </span>
+                  {additionalValidationErrors != null ? (
+                    <span className='text-body-medium content-default'>
+                      {additionalValidationErrors}
+                    </span>
+                  ) : null}
+                </div>
+              </Alert>
             </div>
           ) : null}
 
