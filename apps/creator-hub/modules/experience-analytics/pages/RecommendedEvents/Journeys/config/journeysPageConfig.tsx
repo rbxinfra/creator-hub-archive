@@ -21,6 +21,7 @@ import {
   summaryCardConfigBiggestDropNode,
   summaryCardConfigBiggestDropNodeSessions,
   summaryCardConfigBiggestDropStage,
+  summaryCardConfigBiggestDropStageSessions,
   summaryCardConfigTotalFinalStageSessions,
   summaryCardConfigTotalFinalStageUsers,
   summaryCardConfigTotalJourneySessions,
@@ -66,7 +67,7 @@ const getJourneysPageConfig = (): CreatorAnalyticsFixedTabPageConfig<JourneySank
               summaryCardConfigTotalJourneySessions,
               summaryCardConfigTotalFinalStageSessions,
               summaryCardConfigBiggestDropNodeSessions,
-              summaryCardConfigBiggestDropStage,
+              summaryCardConfigBiggestDropStageSessions,
             ],
           },
           {

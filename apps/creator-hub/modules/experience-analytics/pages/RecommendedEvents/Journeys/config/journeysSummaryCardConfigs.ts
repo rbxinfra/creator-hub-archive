@@ -18,6 +18,7 @@ enum JourneySummaryKeys {
   BiggestDropNode = 'BiggestDropNode',
   BiggestDropNodeSessions = 'BiggestDropNodeSessions',
   BiggestDropStage = 'BiggestDropStage',
+  BiggestDropStageSessions = 'BiggestDropStageSessions',
 }
 
 export const summaryCardConfigTotalJourneyUsers = {
@@ -109,6 +110,22 @@ export const summaryCardConfigBiggestDropStage = {
   summaryKey: JourneySummaryKeys.BiggestDropStage,
   cardType: RAQIV2SummaryCardType.TopBreakdown,
   metric: RAQIV2Metric.JourneyStageChurnRate,
+  summaryType: { type: RAQIV2SummaryType.Total },
+  overrides: {
+    breakdown: { override: [RAQIV2Dimension.FromStage] },
+    granularity: { override: RAQIV2MetricGranularity.None },
+  },
+  label: {
+    key: translationKey('Label.Card.BiggestDropStage', TranslationNamespace.Analytics),
+    type: 'simple',
+  },
+} as const satisfies AnalyticsSummaryCardConfig;
+
+export const summaryCardConfigBiggestDropStageSessions = {
+  type: AnalyticsComponentType.SummaryCard,
+  summaryKey: JourneySummaryKeys.BiggestDropStageSessions,
+  cardType: RAQIV2SummaryCardType.TopBreakdown,
+  metric: RAQIV2Metric.JourneyStageTransitionChurnRate,
   summaryType: { type: RAQIV2SummaryType.Total },
   overrides: {
     breakdown: { override: [RAQIV2Dimension.FromStage] },

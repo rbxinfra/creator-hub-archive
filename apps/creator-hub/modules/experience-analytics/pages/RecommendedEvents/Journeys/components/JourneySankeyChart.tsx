@@ -68,24 +68,36 @@ const JourneySankeyChart: FC<{ chartContext: RAQIV2ChartContext }> = ({ chartCon
     if (!journeyData) {
       return undefined;
     }
-    return journeyData.edges.map((edge) => ({
-      from: `${edge.fromNode}:${edge.fromStage}`,
-      to: `${edge.toNode}:${edge.toStage}`,
-      weight: sankeyMetric === 'sessions' ? edge.transitionCount : edge.userCount,
-    }));
+    return journeyData.edges
+      .map((edge) => ({
+        from: `${edge.fromNode}:${edge.fromStage}`,
+        to: `${edge.toNode}:${edge.toStage}`,
+        weight: sankeyMetric === 'sessions' ? edge.transitionCount : edge.userCount,
+      }))
+      .filter(({ weight }) => weight > 0);
   }, [journeyData, sankeyMetric]);
+
+  const activeSankeyNodeIds = useMemo(
+    () =>
+      activeSankeyLinks
+        ? new Set(activeSankeyLinks.flatMap(({ from, to }) => [from, to]))
+        : undefined,
+    [activeSankeyLinks],
+  );
 
   // Stabilize the node reference so React Query background refetches that return
   // identical data don't bypass SankeyChart's React.memo and trigger spurious
-  // chart.update() redraws. Assign a muted color per stage so the gradients
-  // between stages read as soft flows.
+  // chart.update() redraws. Keep only nodes used by the active metric, then
+  // assign a muted color per stage so the gradients read as soft flows.
   const sankeyNodes = useMemo(
     () =>
-      sankeyData?.nodes.map((node) => ({
-        ...node,
-        color: DIMMED_NODE_COLORS[(node.column ?? 0) % DIMMED_NODE_COLORS.length],
-      })),
-    [sankeyData],
+      sankeyData?.nodes
+        .filter(({ id }) => activeSankeyNodeIds?.has(id))
+        .map((node) => ({
+          ...node,
+          color: DIMMED_NODE_COLORS[(node.column ?? 0) % DIMMED_NODE_COLORS.length],
+        })),
+    [activeSankeyNodeIds, sankeyData],
   );
 
   const sankeyDataProp = useMemo(

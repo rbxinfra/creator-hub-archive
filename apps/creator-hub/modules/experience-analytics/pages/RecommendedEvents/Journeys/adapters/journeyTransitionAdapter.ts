@@ -18,42 +18,59 @@ type TransitionRow = {
   countTransitions: number;
 };
 
+type TransitionSideRow = Pick<TransitionRow, 'fromNode' | 'toNode' | 'fromStage' | 'toStage'> & {
+  count: number;
+};
+
+function transitionKey({ fromNode, fromStage, toNode, toStage }: TransitionSideRow): string {
+  return JSON.stringify([fromNode, fromStage, toNode, toStage]);
+}
+
+function buildTransitionMap(
+  result: AnalyticsQueryGatewayAPIQueryResult | null | undefined,
+): Map<string, TransitionSideRow> {
+  const rowsByEdge = new Map<string, TransitionSideRow>();
+  for (const mv of result?.values ?? []) {
+    const fromNode = extractDimension(mv.breakdownValue, RAQIV2Dimension.FromNode);
+    const toNode = extractDimension(mv.breakdownValue, RAQIV2Dimension.ToNode);
+    if (!fromNode || !toNode) {
+      continue;
+    }
+    const row = {
+      fromNode,
+      toNode,
+      fromStage: Number(extractDimension(mv.breakdownValue, RAQIV2Dimension.FromStage) || '0'),
+      toStage: Number(extractDimension(mv.breakdownValue, RAQIV2Dimension.ToStage) || '0'),
+      count: mv.dataPoints?.[0]?.value ?? 0,
+    };
+    rowsByEdge.set(transitionKey(row), row);
+  }
+  return rowsByEdge;
+}
+
 function buildTransitionRows(
   countUserResult: AnalyticsQueryGatewayAPIQueryResult | null | undefined,
   countTransitionResult: AnalyticsQueryGatewayAPIQueryResult | null | undefined,
 ): TransitionRow[] {
-  const transitionCountByEdge = new Map<string, number>();
-  for (const mv of countTransitionResult?.values ?? []) {
-    const fromNode = extractDimension(mv.breakdownValue, RAQIV2Dimension.FromNode);
-    const toNode = extractDimension(mv.breakdownValue, RAQIV2Dimension.ToNode);
-    if (!fromNode || !toNode) {
-      continue;
-    }
-    const fromStage = extractDimension(mv.breakdownValue, RAQIV2Dimension.FromStage);
-    const toStage = extractDimension(mv.breakdownValue, RAQIV2Dimension.ToStage);
-    transitionCountByEdge.set(
-      `${fromNode}:${fromStage}→${toNode}:${toStage}`,
-      mv.dataPoints?.[0]?.value ?? 0,
-    );
-  }
+  const userRowsByEdge = buildTransitionMap(countUserResult);
+  const transitionRowsByEdge = buildTransitionMap(countTransitionResult);
+  const edgeKeys = new Set([...userRowsByEdge.keys(), ...transitionRowsByEdge.keys()]);
 
   const rows: TransitionRow[] = [];
-  for (const mv of countUserResult?.values ?? []) {
-    const fromNode = extractDimension(mv.breakdownValue, RAQIV2Dimension.FromNode);
-    const toNode = extractDimension(mv.breakdownValue, RAQIV2Dimension.ToNode);
-    if (!fromNode || !toNode) {
+  for (const key of edgeKeys) {
+    const userRow = userRowsByEdge.get(key);
+    const transitionRow = transitionRowsByEdge.get(key);
+    const coordinates = userRow ?? transitionRow;
+    if (!coordinates) {
       continue;
     }
-    const fromStageStr = extractDimension(mv.breakdownValue, RAQIV2Dimension.FromStage);
-    const toStageStr = extractDimension(mv.breakdownValue, RAQIV2Dimension.ToStage);
     rows.push({
-      fromNode,
-      toNode,
-      fromStage: Number(fromStageStr || '0'),
-      toStage: Number(toStageStr || '0'),
-      countUsers: mv.dataPoints?.[0]?.value ?? 0,
-      countTransitions:
-        transitionCountByEdge.get(`${fromNode}:${fromStageStr}→${toNode}:${toStageStr}`) ?? 0,
+      fromNode: coordinates.fromNode,
+      toNode: coordinates.toNode,
+      fromStage: coordinates.fromStage,
+      toStage: coordinates.toStage,
+      countUsers: userRow?.count ?? 0,
+      countTransitions: transitionRow?.count ?? 0,
     });
   }
   return rows;
