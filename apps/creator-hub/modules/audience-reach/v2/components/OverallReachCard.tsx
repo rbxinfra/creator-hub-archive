@@ -1,14 +1,28 @@
 import type { FC } from 'react';
 import { UniverseAudienceReachEnum } from '@rbx/client-core-content-api/v1';
-import { Icon } from '@rbx/foundation-ui';
+import { useFlag } from '@rbx/flags';
+import { Button, Icon } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
+import { isChangeAccessEnabled } from '@generated/flags/creatorGameops';
+import { openChangeAccessDialog } from './ChangeAccessDialog';
 
 interface OverallReachCardProps {
   universeAudienceReach: UniverseAudienceReachEnum;
+  universeId: number;
+  canManage: boolean;
+  isGroupOwned: boolean;
 }
 
-const OverallReachCard: FC<OverallReachCardProps> = ({ universeAudienceReach }) => {
+const OverallReachCard: FC<OverallReachCardProps> = ({
+  universeAudienceReach,
+  universeId,
+  canManage,
+  isGroupOwned,
+}) => {
   const { translate } = useTranslation();
+  const { ready: isChangeAccessFlagReady, value: isChangeAccessFlagEnabled } =
+    useFlag(isChangeAccessEnabled);
+  const showChangeAccess = isChangeAccessFlagReady && isChangeAccessFlagEnabled && canManage;
 
   let valueLabel: string;
   switch (universeAudienceReach) {
@@ -54,7 +68,7 @@ const OverallReachCard: FC<OverallReachCardProps> = ({ universeAudienceReach }) 
   return (
     <div className='flex flex-col gap-xlarge padding-xxlarge radius-medium bg-surface-100'>
       <div>
-        <div className='flex items-center'>
+        <div className='flex items-center gap-medium'>
           <div className='flex flex-col gap-xsmall grow-1 shrink-1'>
             <span className='text-caption-large content-system-neutral padding-bottom-xsmall'>
               {translate('Heading.CurrentReach')}
@@ -64,6 +78,17 @@ const OverallReachCard: FC<OverallReachCardProps> = ({ universeAudienceReach }) 
               <span className='text-heading-small'>{valueLabel}</span>
             </span>
           </div>
+          {showChangeAccess ? (
+            <div className='grow-0 shrink-0'>
+              <Button
+                type='button'
+                variant='Standard'
+                size='Medium'
+                onClick={() => openChangeAccessDialog({ universeId, isGroupOwned })}>
+                {translate('Action.ChangeAccess')}
+              </Button>
+            </div>
+          ) : null}
         </div>
         {description && (
           <div className='grow-0 shrink-0 width-full content-system-neutral'>

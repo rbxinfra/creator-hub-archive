@@ -101,4 +101,5 @@ const OverviewHeader: FC<OverviewHeaderProps> = ({ universeDetails }) => {
 export default withTranslation(OverviewHeader, [
   TranslationNamespace.Creations,
   TranslationNamespace.Access,
+  TranslationNamespace.AudienceReach,
 ]);

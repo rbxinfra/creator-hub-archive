@@ -765,6 +765,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: creatorGameopsFlags.isChangeAccessEnabled,
+      metadata: {
+        namespace: 'creator-gameops',
+        name: 'isChangeAccessEnabled',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
       flag: creatorPlatformFlags.isUpdatedPublishingFlowEnabled,
       metadata: {
         namespace: 'creator-platform',

@@ -2229,6 +2229,9 @@
 .\!min-width-\[280px\] {
   min-width: 280px !important;
 }
+.\!min-width-\[320px\] {
+  min-width: 320px !important;
+}
 .\!min-width-\[fit-content\] {
   min-width: -moz-fit-content !important;
   min-width: fit-content !important;

@@ -63,7 +63,12 @@ const AudienceReachV2: FC = () => {
           experienceName: gameDetails?.name ?? '',
         })}
       </p>
-      <OverallReachCard universeAudienceReach={data.universeAudienceReach} />
+      <OverallReachCard
+        universeAudienceReach={data.universeAudienceReach}
+        universeId={universeId}
+        canManage={data.creatorReach.canManage}
+        isGroupOwned={data.creatorReach.isGroupOwned}
+      />
       <ReachSection heading={translate('Heading.AccountReach')}>
         <PublishingReachCard creatorReach={data.creatorReach} noticeKeys={noticeKeys} />
       </ReachSection>

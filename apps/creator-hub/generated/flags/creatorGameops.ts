@@ -22,3 +22,8 @@ export const enablePlayerSupportArchive = defineFlag({
     name: 'enablePlayerSupportArchive',
     defaultValue: false,
   });
+export const isChangeAccessEnabled = defineFlag({
+    namespace: 'creator-gameops',
+    name: 'isChangeAccessEnabled',
+    defaultValue: false,
+  });
