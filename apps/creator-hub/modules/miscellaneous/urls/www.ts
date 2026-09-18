@@ -41,5 +41,8 @@ export const getLegacyGroupTransactionsUrl = (groupId: number) =>
   `${basePath}/groups/configure?id=${groupId}#!/revenue/sales`;
 export const getEventUrl = (eventId: string) => `${basePath}/events/${eventId}`;
 export const getSupportFormUrl = () => `${basePath}/support`;
+export const BUY_ROBUX_CTX_CREATOR_HUB = 'creatorhub';
+export const getBuyRobuxUrl = (ctx: string) =>
+  `${basePath}/upgrades/robux?ctx=${encodeURIComponent(ctx)}`;
 export const getConfigureGroupRolesUrl = (groupId: string) =>
   `${basePath}/groups/configure?id=${groupId}#!/roles`;

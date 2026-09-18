@@ -176,9 +176,9 @@ const buildImportQueueTranslations = ({
       translationKey('Action.BulkUpload.AddFiles', TranslationNamespace.Creations),
     ),
     addFilesToImport: tPendingTranslation(
-      'Add files to import',
+      'Add files to upload',
       'Heading for an empty bulk asset upload drop zone.',
-      translationKey('Heading.BulkUpload.AddFiles', TranslationNamespace.Creations),
+      translationKey('Heading.BulkUpload.AddFilesToUpload', TranslationNamespace.Creations),
     ),
     allTypes: tPendingTranslation(
       'All types',
@@ -223,16 +223,25 @@ const buildImportQueueTranslations = ({
       translationKey('Label.BulkUpload.CopyAssetIdTooltip', TranslationNamespace.Creations),
     ),
     configure: translateWithNamespace(TranslationNamespace.Controls, 'Action.Configure'),
+    close: translateWithNamespace(TranslationNamespace.Controls, 'Action.Close'),
+    buyMoreRobux: tPendingTranslation(
+      'Buy more Robux',
+      'Link to the Robux purchase page from the bulk upload insufficient-funds tooltip.',
+      translationKey('Action.BulkUpload.BuyMoreRobux', TranslationNamespace.Creations),
+    ),
     closeAssetImporter: tPendingTranslation(
-      'Close asset importer',
-      'Accessible label for closing the bulk asset importer.',
-      translationKey('Action.BulkUpload.Close', TranslationNamespace.Creations),
+      'Close asset uploader',
+      'Accessible label for closing the bulk asset uploader.',
+      translationKey('Action.BulkUpload.CloseUploader', TranslationNamespace.Creations),
     ),
-    confirmAndImport: tPendingTranslation(
-      'Confirm and import',
-      'Button that confirms upload fees and starts importing assets.',
-      translationKey('Action.BulkUpload.ConfirmAndImport', TranslationNamespace.Creations),
-    ),
+    confirmAndImport: (cost: string, icon: ReactNode) =>
+      tPendingHtmlTranslation(
+        'Upload for {icon} {cost}',
+        'Confirm button that starts a paid bulk upload; {icon} is the Robux icon and {cost} is the formatted amount.',
+        translationKey('Action.BulkUpload.UploadForCost', TranslationNamespace.Creations),
+        null,
+        { cost, icon },
+      ),
     confirmUploadCosts: tPendingTranslation(
       'Confirm upload costs',
       'Heading for the upload fee confirmation sheet.',
@@ -280,56 +289,69 @@ const buildImportQueueTranslations = ({
     importAssetCount: (count: number) =>
       count === 1
         ? tPendingTranslation(
-            'Import 1 asset',
-            'Button that starts importing one enabled asset.',
-            translationKey('Action.BulkUpload.ImportOneAsset', TranslationNamespace.Creations),
+            'Upload 1 asset',
+            'Button that starts uploading one enabled asset.',
+            translationKey('Action.BulkUpload.UploadOneAsset', TranslationNamespace.Creations),
           )
         : tPendingTranslation(
-            'Import {count} assets',
-            'Button that starts importing multiple enabled assets.',
+            'Upload {count} assets',
+            'Button that starts uploading multiple enabled assets.',
             translationKey(
-              'Action.BulkUpload.ImportMultipleAssets',
+              'Action.BulkUpload.UploadMultipleAssets',
               TranslationNamespace.Creations,
             ),
             { count: String(count) },
           ),
     importAssets: tPendingTranslation(
-      'Import assets',
-      'Heading for the bulk asset importer.',
-      translationKey('Heading.BulkUpload.ImportAssets', TranslationNamespace.Creations),
+      'Upload assets',
+      'Heading for the bulk asset uploader.',
+      translationKey('Heading.BulkUpload.UploadAssets', TranslationNamespace.Creations),
     ),
+    uploadingTo: (scope: string) =>
+      tPendingTranslation(
+        'Uploading to {scope}',
+        'Subtitle under the bulk upload heading; {scope} is the current user or group name.',
+        translationKey('Label.BulkUpload.UploadingTo', TranslationNamespace.Creations),
+        { scope },
+      ),
     importFailedAll: (count: number) =>
       tPendingTranslation(
-        'Import failed for all {count} files',
+        'Upload failed for all {count} files',
         'Error heading when every file in a bulk upload fails.',
-        translationKey('Heading.BulkUpload.AllFailed', TranslationNamespace.Creations),
+        translationKey('Heading.BulkUpload.AllUploadsFailed', TranslationNamespace.Creations),
         { count: String(count) },
       ),
     importPartial: (completed: number, failed: number) =>
       tPendingTranslation(
-        '{completed} imported, {failed} failed',
+        '{completed} uploaded, {failed} failed',
         'Warning heading when only some files in a bulk upload succeed.',
-        translationKey('Heading.BulkUpload.PartialSuccess', TranslationNamespace.Creations),
+        translationKey('Heading.BulkUpload.PartialUploadSuccess', TranslationNamespace.Creations),
         { completed: String(completed), failed: String(failed) },
       ),
     importPartialInsufficientRobux: (completed: number, skipped: number) =>
       tPendingTranslation(
-        '{completed} imported, {skipped} not imported due to insufficient Robux',
-        'Warning heading when some files imported and others were skipped because the creator could not afford upload fees.',
-        translationKey('Heading.BulkUpload.PartialInsufficient', TranslationNamespace.Creations),
+        '{completed} uploaded, {skipped} not uploaded due to insufficient Robux',
+        'Warning heading when some files uploaded and others were skipped because the creator could not afford upload fees.',
+        translationKey(
+          'Heading.BulkUpload.PartialUploadInsufficient',
+          TranslationNamespace.Creations,
+        ),
         { completed: String(completed), skipped: String(skipped) },
       ),
     importPartialFailedAndSkipped: (completed: number, failed: number, skipped: number) =>
       tPendingTranslation(
-        '{completed} imported, {failed} failed, {skipped} not imported due to insufficient Robux',
+        '{completed} uploaded, {failed} failed, {skipped} not uploaded due to insufficient Robux',
         'Warning heading when a bulk upload has successes, failures, and files skipped for insufficient Robux.',
-        translationKey('Heading.BulkUpload.PartialFailedSkipped', TranslationNamespace.Creations),
+        translationKey(
+          'Heading.BulkUpload.PartialUploadFailedSkipped',
+          TranslationNamespace.Creations,
+        ),
         { completed: String(completed), failed: String(failed), skipped: String(skipped) },
       ),
     importProgress: tPendingTranslation(
-      'Import progress',
-      'Accessible label for overall bulk asset import progress.',
-      translationKey('Label.BulkUpload.ImportProgress', TranslationNamespace.Creations),
+      'Upload progress',
+      'Accessible label for overall bulk asset upload progress.',
+      translationKey('Label.BulkUpload.UploadProgress', TranslationNamespace.Creations),
     ),
     refreshCanceledUploads: tPendingTranslation(
       "Upload canceled. You won't be charged for incomplete video uploads.",
@@ -340,12 +362,21 @@ const buildImportQueueTranslations = ({
       ),
     ),
     importedCount: (count: number) =>
-      tPendingTranslation(
-        '{count} imported',
-        'Number of files imported successfully.',
-        translationKey('Label.BulkUpload.ImportedCount', TranslationNamespace.Creations),
-        { count: String(count) },
-      ),
+      count === 1
+        ? tPendingTranslation(
+            '1 file uploaded successfully',
+            'Footer count when one file finished uploading successfully.',
+            translationKey(
+              'Label.BulkUpload.OneFileUploadedSuccess',
+              TranslationNamespace.Creations,
+            ),
+          )
+        : tPendingTranslation(
+            '{count} files uploaded successfully',
+            'Footer count when multiple files finished uploading successfully.',
+            translationKey('Label.BulkUpload.FilesUploadedSuccess', TranslationNamespace.Creations),
+            { count: String(count) },
+          ),
     insufficientRobux: tPendingTranslation(
       'Insufficient Robux',
       'Message shown when the creator cannot afford the asset upload fees.',
@@ -369,14 +400,14 @@ const buildImportQueueTranslations = ({
         { count: String(count) },
       ),
     importing: tPendingTranslation(
-      'Importing...',
-      'Disabled button label while assets are importing.',
-      translationKey('Action.BulkUpload.Importing', TranslationNamespace.Creations),
+      'Uploading...',
+      'Disabled button label while assets are uploading.',
+      translationKey('Action.BulkUpload.Uploading', TranslationNamespace.Creations),
     ),
     stopImport: tPendingTranslation(
-      'Stop import',
-      'Button that stops an in-progress bulk asset import without clearing the queue.',
-      translationKey('Action.BulkUpload.StopImport', TranslationNamespace.Creations),
+      'Stop upload',
+      'Button that stops an in-progress bulk asset upload without clearing the queue.',
+      translationKey('Action.BulkUpload.StopUpload', TranslationNamespace.Creations),
     ),
     stoppingImport: tPendingTranslation(
       'Stopping',
@@ -385,16 +416,9 @@ const buildImportQueueTranslations = ({
     ),
     importingCount: (count: number) =>
       tPendingTranslation(
-        '{count} importing...',
-        'Number of files currently importing.',
-        translationKey('Label.BulkUpload.ImportingCount', TranslationNamespace.Creations),
-        { count: String(count) },
-      ),
-    importSuccessAll: (count: number) =>
-      tPendingTranslation(
-        'All {count} files imported successfully',
-        'Success heading when every file in a bulk upload succeeds.',
-        translationKey('Heading.BulkUpload.AllSucceeded', TranslationNamespace.Creations),
+        '{count} uploading...',
+        'Number of files currently uploading.',
+        translationKey('Label.BulkUpload.UploadingCount', TranslationNamespace.Creations),
         { count: String(count) },
       ),
     invalidCount: (count: number) =>
@@ -485,11 +509,6 @@ const buildImportQueueTranslations = ({
         translationKey('Message.BulkUpload.BatchLimitExceeded', TranslationNamespace.Creations),
         { count: String(count) },
       ),
-    pendingModerationDescription: tPendingTranslation(
-      'Assets are pending moderation and will appear in your inventory once approved.',
-      'Description shown after uploaded assets enter moderation.',
-      translationKey('Description.BulkUpload.PendingModeration', TranslationNamespace.Creations),
-    ),
     readyCount: (count: number) =>
       count === 1
         ? tPendingTranslation(
@@ -603,14 +622,6 @@ const buildImportQueueTranslations = ({
           },
         ],
       ),
-    totalCost: (cost: string, icon: ReactNode) =>
-      tPendingHtmlTranslation(
-        'Total: {icon} {cost}',
-        'Total Robux fee on the bulk upload confirmation; {icon} is the Robux icon and {cost} is the formatted amount.',
-        translationKey('Label.BulkUpload.TotalCost', TranslationNamespace.Creations),
-        null,
-        { cost, icon },
-      ),
     uploadCompleteProgress: (completed: number, total: number) =>
       tPendingTranslation(
         '{completed} / {total} uploaded',
@@ -639,6 +650,14 @@ const buildImportQueueTranslations = ({
         { videoCount: String(videoCount) },
       );
     },
+    queuedUploadFee: (cost: string, icon: ReactNode) =>
+      tPendingHtmlTranslation(
+        '{icon} {cost} upload fee',
+        'Footer line showing the queued Robux upload fee; {icon} is the Robux icon and {cost} is the formatted amount.',
+        translationKey('Label.BulkUpload.QueuedUploadFee', TranslationNamespace.Creations),
+        null,
+        { cost, icon },
+      ),
     fileUploadProgress: tPendingTranslation(
       'File upload progress',
       'Accessible label for one file upload progress bar.',

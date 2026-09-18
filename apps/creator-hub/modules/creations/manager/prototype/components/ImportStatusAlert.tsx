@@ -27,37 +27,6 @@ const ImportStatusAlert: FunctionComponent<ImportStatusAlertProps> = ({ status, 
   const showRetryFailed = batchStats.retryableFailed > 0;
   const showRetryCostCheck = skippedUnaffordable > 0 && !showRetryFailed;
 
-  if (status === 'importing' && batchStats.completed > 0) {
-    return (
-      <Alert
-        hasCloseAffordance
-        onDismiss={dismissStatusAlert}
-        severity='Success'
-        variant='Feedback'>
-        <span>
-          <strong>{translations.importedCount(batchStats.completed)}</strong>{' '}
-          {translations.pendingModerationDescription}
-        </span>
-      </Alert>
-    );
-  }
-
-  if (status === 'complete_success') {
-    return (
-      <Alert
-        hasCloseAffordance
-        onDismiss={dismissStatusAlert}
-        severity='Success'
-        variant='Feedback'>
-        <span>
-          <strong>{translations.importSuccessAll(completed)}</strong>{' '}
-          {translations.pendingModerationDescription}
-          {unsupportedSummary != null && ` ${unsupportedSummary}`}
-        </span>
-      </Alert>
-    );
-  }
-
   if (status === 'complete_partial') {
     return (
       <Alert

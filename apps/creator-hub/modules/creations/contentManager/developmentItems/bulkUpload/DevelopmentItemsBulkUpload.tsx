@@ -3,8 +3,10 @@ import { Button, ProgressCircle } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
+import { useAuthentication } from '@modules/authentication/providers';
 import useCurrentOrganization from '@modules/group/hooks/useCurrentOrganization';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
 import ImportQueue from '../../../manager/prototype/components/ImportQueue';
 import { ImportProvider, useImport } from '../../../manager/prototype/ImportContext';
 import type { ImportQueuePersistenceOwner } from '../../../manager/prototype/importQueuePersistence';
@@ -25,6 +27,8 @@ const DevelopmentItemsBulkUploadTrigger: FunctionComponent<DevelopmentItemsBulkU
   const intl = useTranslation();
   const { tPendingTranslation } = useTranslationWrapper(intl);
   const { importInProgress, openImporter } = useImport();
+  const { user } = useAuthentication();
+  const currentGroup = useCurrentGroup();
   const uploadAssetLabel = tPendingTranslation(
     'Upload assets',
     'Upload assets bulk action button',
@@ -50,7 +54,7 @@ const DevelopmentItemsBulkUploadTrigger: FunctionComponent<DevelopmentItemsBulkU
       return {
         ownerType: 'groups',
         ownerId: groupId,
-        ownerName: groupInventoryLabel,
+        ownerName: currentGroup?.name ?? groupInventoryLabel,
         groupId,
       };
     }
@@ -58,11 +62,11 @@ const DevelopmentItemsBulkUploadTrigger: FunctionComponent<DevelopmentItemsBulkU
       return {
         ownerType: 'users',
         ownerId: userId,
-        ownerName: myInventoryLabel,
+        ownerName: user?.name ?? myInventoryLabel,
       };
     }
     return undefined;
-  }, [groupId, groupInventoryLabel, myInventoryLabel, userId]);
+  }, [currentGroup?.name, groupId, groupInventoryLabel, myInventoryLabel, user?.name, userId]);
 
   const handleOpenImporter = useCallback(() => {
     openImporter(inventoryScope, onUploadComplete);

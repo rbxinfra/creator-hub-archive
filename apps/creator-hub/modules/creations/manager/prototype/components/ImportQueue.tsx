@@ -12,8 +12,12 @@ import {
 import {
   Alert,
   Button,
-  Divider,
   Dropdown,
+  EducationalTooltip,
+  EducationalTooltipBody,
+  EducationalTooltipContent,
+  EducationalTooltipDescription,
+  EducationalTooltipTrigger,
   Icon,
   IconButton,
   Link,
@@ -24,16 +28,16 @@ import {
   SheetActions,
   SheetBody,
   SheetContent,
+  SheetDescription,
   SheetRoot,
   SheetTitle,
   TextInput,
-  Tooltip,
-  TooltipTrigger,
   clsx,
 } from '@rbx/foundation-ui';
 import Asset from '@modules/miscellaneous/common/enums/Asset';
 import useStudio, { EStudioTaskType } from '@modules/miscellaneous/hooks/useStudio';
 import { dashboard, docs } from '@modules/miscellaneous/urls/creatorHub';
+import { BUY_ROBUX_CTX_CREATOR_HUB, getBuyRobuxUrl } from '@modules/miscellaneous/urls/www';
 import { useSnackbar } from '@modules/monetization-shared/snackbar/actions';
 import { useImport } from '../ImportContext';
 import {
@@ -41,6 +45,7 @@ import {
   SUPPORTED_EXTENSIONS,
   pickDirectoryFiles,
   resolveDroppedItems,
+  type ImportFileAddSource,
   type ImportableFileType,
 } from '../importStore';
 import useImportQueueTranslations from '../useImportQueueTranslations';
@@ -52,6 +57,10 @@ type ImportTypeFilter = ImportableFileType | 'all';
 
 const isImportTypeFilter = (value: string): value is ImportTypeFilter =>
   value === 'all' || value === 'image' || value === 'audio' || value === 'video';
+
+// EducationalTooltipDescription ships text-body-medium; put label-medium on the inner
+// wrapper so the two typography tokens do not collide on the same node.
+const TOOLTIP_TEXT_CLASSES = 'flex flex-col gap-small text-label-medium';
 
 const ImportQueue: FunctionComponent = () => {
   const translations = useImportQueueTranslations();
@@ -68,6 +77,7 @@ const ImportQueue: FunctionComponent = () => {
 
   const {
     isOpen,
+    defaultCreator,
     files,
     filteredFiles,
     searchFilter,
@@ -92,6 +102,7 @@ const ImportQueue: FunctionComponent = () => {
     stopImport,
     retryFailed,
     retryCostCheck,
+    purchaseRobux,
     dismissStatusAlert,
     clearRefreshCanceledUploads,
     commitSearchFilter,
@@ -103,13 +114,10 @@ const ImportQueue: FunctionComponent = () => {
     IMPORT_LIMITS.maxBatchSize - (batchStats.total - batchStats.completed),
     0,
   );
-  const hasCompletedBatch =
-    batchStatus === 'complete_success' ||
-    batchStatus === 'complete_partial' ||
-    batchStatus === 'complete_failed';
-  const hasCompletedImportDuringBatch = importInProgress && batchStats.completed > 0;
-  const showStatusAlert =
-    (hasCompletedBatch || hasCompletedImportDuringBatch) && !statusAlertDismissed;
+  const hasCompletedBatch = batchStatus === 'complete_partial' || batchStatus === 'complete_failed';
+  const showStatusAlert = hasCompletedBatch && !statusAlertDismissed;
+  const hasUnaffordableFiles = batchStats.unaffordableFileIds.size > 0;
+  const canPurchaseRobux = defaultCreator?.ownerType === 'users';
   const footerInvalidCount = batchStats.invalid + batchStats.unaffordableFileIds.size;
   const invalidIssueLabels = [
     batchStats.invalidFileType > 0
@@ -119,9 +127,39 @@ const ImportQueue: FunctionComponent = () => {
       ? translations.fileTooLargeIssue(batchStats.fileTooLarge)
       : undefined,
     batchStats.emptyFile > 0 ? translations.emptyFileIssue(batchStats.emptyFile) : undefined,
-    batchStats.unaffordableFileIds.size > 0 ? translations.insufficientRobux : undefined,
+    hasUnaffordableFiles ? translations.insufficientRobux : undefined,
   ].flatMap((label) => (label == null ? [] : [label]));
-  const invalidIssuesSummary = invalidIssueLabels.join(', ');
+  const buyMoreRobuxLink = canPurchaseRobux ? (
+    <Link
+      href={getBuyRobuxUrl(BUY_ROBUX_CTX_CREATOR_HUB)}
+      isExternal
+      target='_blank'
+      rel='noreferrer'
+      variant='Inline'
+      underline='always'
+      onClick={purchaseRobux}>
+      {translations.buyMoreRobux}
+    </Link>
+  ) : null;
+  const uploadFeeDetails = (
+    <>
+      <span>{translations.costConfirmationDescription}</span>
+      <span>{translations.uploadFeeBreakdown(batchStats.queuedFeeVideo)}</span>
+    </>
+  );
+  const uploadFeeLabel = (
+    <Link
+      as='button'
+      type='button'
+      variant='Inline'
+      underline='none'
+      className='inline-flex items-center gap-xxsmall content-default text-body-medium self-start'>
+      {translations.queuedUploadFee(
+        batchStats.queuedFeeTotal.toLocaleString(),
+        <Icon name='icon-filled-robux' size='Small' aria-label={translations.robux} />,
+      )}
+    </Link>
+  );
 
   useEffect(() => {
     if (refreshCanceledUploadCount === 0) {
@@ -164,6 +202,10 @@ const ImportQueue: FunctionComponent = () => {
     clearQueue();
     setBatchLimitExceeded(false);
   }, [clearQueue]);
+
+  const handleDismissBatchLimitExceeded = useCallback(() => {
+    setBatchLimitExceeded(false);
+  }, []);
 
   const handleClearSearch = useCallback(() => {
     setSearchFilter('');
@@ -222,8 +264,8 @@ const ImportQueue: FunctionComponent = () => {
   }, [queueListElement]);
 
   const addFilesWithFeedback = useCallback(
-    (selectedFiles: File[]) => {
-      const result = addFiles(selectedFiles);
+    (selectedFiles: File[], source: ImportFileAddSource) => {
+      const result = addFiles(selectedFiles, source);
       setBatchLimitExceeded(result.overLimit);
     },
     [addFiles],
@@ -244,7 +286,7 @@ const ImportQueue: FunctionComponent = () => {
         return;
       }
       if (selectedFiles.length > 0) {
-        addFilesWithFeedback(selectedFiles);
+        addFilesWithFeedback(selectedFiles, 'browse_folder');
       }
     })();
   }, [addFilesWithFeedback, remainingBatchSlots]);
@@ -253,7 +295,10 @@ const ImportQueue: FunctionComponent = () => {
     (event: ChangeEvent<HTMLInputElement>) => {
       const selectedFiles = Array.from(event.target.files ?? []);
       if (selectedFiles.length > 0) {
-        addFilesWithFeedback(selectedFiles);
+        addFilesWithFeedback(
+          selectedFiles,
+          event.target === folderInputRef.current ? 'browse_folder' : 'browse_files',
+        );
       }
       if (fileInputRef.current != null) {
         fileInputRef.current.value = '';
@@ -284,7 +329,7 @@ const ImportQueue: FunctionComponent = () => {
       setIsDragOver(false);
       const droppedFiles = await resolveDroppedItems(event.dataTransfer, remainingBatchSlots + 1);
       if (droppedFiles.length > 0) {
-        addFilesWithFeedback(droppedFiles);
+        addFilesWithFeedback(droppedFiles, 'drag_drop');
       }
     },
     [addFilesWithFeedback, remainingBatchSlots],
@@ -311,14 +356,16 @@ const ImportQueue: FunctionComponent = () => {
             closeLabel={translations.closeAssetImporter}
             largeScreenClassName='![max-width:460px]'>
             <SheetTitle>{translations.importAssets}</SheetTitle>
+            {defaultCreator?.ownerName ? (
+              <SheetDescription>
+                <div className='padding-left-xlarge padding-right-large padding-bottom-medium text-body-medium content-muted'>
+                  {translations.uploadingTo(defaultCreator.ownerName)}
+                </div>
+              </SheetDescription>
+            ) : null}
             <SheetBody
               hasPaddingX={false}
               className='relative flex grow-1 flex-col min-height-0 [overflow:hidden] padding-left-xlarge padding-right-large padding-y-none'>
-              {batchLimitExceeded && (
-                <Alert hasCloseAffordance={false} severity='Warning' variant='System'>
-                  {translations.batchLimitExceeded(IMPORT_LIMITS.maxBatchSize)}
-                </Alert>
-              )}
               {/* oxlint-disable-next-line react/forbid-elements -- Foundation Web has no file-picker input component. */}
               <input
                 ref={fileInputRef}
@@ -341,7 +388,7 @@ const ImportQueue: FunctionComponent = () => {
                   right padding; SheetBody still clips at its padding box. */}
               <div className='flex flex-col grow-1 min-width-0 min-height-0 gap-xlarge'>
                 {files.length > 0 && (
-                  <div className='flex flex-col gap-xlarge'>
+                  <div className='flex flex-col gap-large'>
                     <div className='flex items-center justify-between gap-medium'>
                       <Button
                         variant='Standard'
@@ -355,61 +402,72 @@ const ImportQueue: FunctionComponent = () => {
                         variant='Utility'
                         size='Medium'
                         className='shrink-0'
-                        icon='icon-regular-trash-can'
                         isDisabled={importInProgress || batchStatus === 'importing'}
                         onClick={handleClearQueue}>
                         {translations.clearQueue}
                       </Button>
                     </div>
-                    <div className='flex items-center gap-small'>
-                      <div className='grow-1 min-width-0'>
-                        <TextInput
-                          id='import-search'
-                          size='Small'
-                          className='width-full'
-                          placeholder={translations.search}
-                          aria-label={translations.searchFiles}
-                          value={searchFilter}
-                          isDisabled={importInProgress}
-                          leadingIconName='icon-regular-magnifying-glass'
-                          trailingIconNode={
-                            searchFilter.length > 0 ? (
-                              <IconButton
-                                variant='Utility'
-                                size='Small'
-                                isCircular
-                                icon='icon-regular-x'
-                                ariaLabel={translations.clearFileSearch}
-                                onClick={handleClearSearch}
-                              />
-                            ) : undefined
-                          }
-                          onChange={(event) => setSearchFilter(event.target.value)}
-                          onBlur={handleSearchCommit}
-                          onKeyDown={handleSearchKeyDown}
-                        />
-                      </div>
-                      <div className='width-[140px] shrink-0'>
-                        <Dropdown
-                          size='Small'
-                          className='width-full'
-                          value={typeFilter}
-                          placeholder={translations.allTypes}
-                          ariaLabel={translations.filterByFileType}
-                          isDisabled={importInProgress}
-                          onValueChange={(value) => {
-                            if (isImportTypeFilter(value)) {
-                              setTypeFilter(value);
+                    <div className='flex flex-col gap-large'>
+                      <div className='flex items-center gap-small'>
+                        <div className='grow-1 min-width-0'>
+                          <TextInput
+                            id='import-search'
+                            size='Medium'
+                            className='width-full'
+                            placeholder={translations.search}
+                            aria-label={translations.searchFiles}
+                            value={searchFilter}
+                            isDisabled={importInProgress}
+                            leadingIconName='icon-regular-magnifying-glass'
+                            trailingIconNode={
+                              searchFilter.length > 0 ? (
+                                <IconButton
+                                  variant='Utility'
+                                  size='Medium'
+                                  isCircular
+                                  icon='icon-regular-x'
+                                  ariaLabel={translations.clearFileSearch}
+                                  onClick={handleClearSearch}
+                                />
+                              ) : undefined
                             }
-                          }}>
-                          <Menu className='padding-small'>
-                            <MenuItem value='all' title={translations.allTypes} />
-                            <MenuItem value='image' title={translations.fileTypeLabels.image} />
-                            <MenuItem value='audio' title={translations.fileTypeLabels.audio} />
-                            <MenuItem value='video' title={translations.fileTypeLabels.video} />
-                          </Menu>
-                        </Dropdown>
+                            onChange={(event) => setSearchFilter(event.target.value)}
+                            onBlur={handleSearchCommit}
+                            onKeyDown={handleSearchKeyDown}
+                          />
+                        </div>
+                        <div className='width-[140px] shrink-0'>
+                          <Dropdown
+                            size='Medium'
+                            className='width-full'
+                            value={typeFilter}
+                            placeholder={translations.allTypes}
+                            ariaLabel={translations.filterByFileType}
+                            isDisabled={importInProgress}
+                            onValueChange={(value) => {
+                              if (isImportTypeFilter(value)) {
+                                setTypeFilter(value);
+                              }
+                            }}>
+                            <Menu className='padding-small'>
+                              <MenuItem value='all' title={translations.allTypes} />
+                              <MenuItem value='image' title={translations.fileTypeLabels.image} />
+                              <MenuItem value='audio' title={translations.fileTypeLabels.audio} />
+                              <MenuItem value='video' title={translations.fileTypeLabels.video} />
+                            </Menu>
+                          </Dropdown>
+                        </div>
                       </div>
+                      {batchLimitExceeded && (
+                        <Alert
+                          className='width-full'
+                          hasCloseAffordance
+                          onDismiss={handleDismissBatchLimitExceeded}
+                          severity='Warning'
+                          variant='Feedback'>
+                          {translations.batchLimitExceeded(IMPORT_LIMITS.maxBatchSize)}
+                        </Alert>
+                      )}
                     </div>
                   </div>
                 )}
@@ -432,15 +490,19 @@ const ImportQueue: FunctionComponent = () => {
                         isDragOver ? 'stroke-emphasis bg-shift-200' : 'stroke-default',
                       )}>
                       <div className='flex flex-col gap-medium'>
-                        <Icon
-                          name='icon-regular-folder'
-                          size='Large'
-                          className='content-muted self-start'
-                          aria-hidden
-                        />
-                        <span className='text-heading-small content-emphasis'>
-                          {isDragOver ? translations.dropFilesHere : translations.addFilesToImport}
-                        </span>
+                        <div className='flex items-center gap-small'>
+                          <Icon
+                            name='icon-regular-folder'
+                            size='Large'
+                            className='content-muted shrink-0'
+                            aria-hidden
+                          />
+                          <span className='text-heading-small content-emphasis'>
+                            {isDragOver
+                              ? translations.dropFilesHere
+                              : translations.addFilesToImport}
+                          </span>
+                        </div>
                         <p className='text-body-medium margin-top-none content-muted'>
                           {translations.supportedFilesDescription}
                           <br />
@@ -467,8 +529,6 @@ const ImportQueue: FunctionComponent = () => {
                           </div>
                         </div>
                       </div>
-
-                      <Divider />
 
                       <div className='flex flex-col gap-medium'>
                         <span className='text-label-medium content-emphasis'>
@@ -556,76 +616,113 @@ const ImportQueue: FunctionComponent = () => {
                   />
                 )}
                 <div className='flex items-center gap-medium width-full'>
-                  <div className='flex grow-1 [flex-wrap:wrap] items-center gap-medium min-width-0 text-body-medium'>
-                    {importInProgress ? (
-                      <span className='content-default'>
-                        {translations.uploadCompleteProgress(
-                          importProgress.completed,
-                          importProgress.total,
-                        )}
-                      </span>
-                    ) : (
-                      <>
+                  <div className='flex flex-col grow-1 gap-xxsmall min-width-0 text-body-medium'>
+                    <div className='flex [flex-wrap:wrap] items-center gap-medium'>
+                      {importInProgress ? (
                         <span className='content-default'>
-                          {translations.readyCount(batchStats.ready)}
+                          {translations.uploadCompleteProgress(
+                            importProgress.completed,
+                            importProgress.total,
+                          )}
                         </span>
-                        {batchStats.importing > 0 && (
+                      ) : (
+                        <>
+                          {batchStats.ready > 0 || batchStats.completed === 0 ? (
+                            <span className='content-default'>
+                              {translations.readyCount(batchStats.ready)}
+                            </span>
+                          ) : (
+                            <span className='inline-flex items-center gap-xxsmall content-emphasis'>
+                              <Icon
+                                name='icon-regular-circle-check'
+                                size='Small'
+                                className='content-system-success'
+                                aria-hidden
+                              />
+                              {translations.importedCount(batchStats.completed)}
+                            </span>
+                          )}
+                          {batchStats.importing > 0 && (
+                            <span className='content-system-warning'>
+                              {translations.importingCount(batchStats.importing)}
+                            </span>
+                          )}
+                        </>
+                      )}
+                      {batchStats.failed > 0 && (
+                        <span className='content-system-alert'>
+                          {translations.failedCount(batchStats.failed)}
+                        </span>
+                      )}
+                      {!feesLoading && batchStats.costsUnavailable ? (
+                        <span className='content-system-alert'>
+                          {translations.unableToVerifyUploadCosts}
+                        </span>
+                      ) : (
+                        !feesLoading &&
+                        batchStats.balanceUnavailable && (
                           <span className='content-system-warning'>
-                            {translations.importingCount(batchStats.importing)}
+                            {translations.unableToVerifyRobuxBalance}
                           </span>
+                        )
+                      )}
+                    </div>
+                    {(footerInvalidCount > 0 || batchStats.queuedFeeTotal > 0) && (
+                      <div className='flex [flex-wrap:wrap] items-center gap-medium'>
+                        {footerInvalidCount > 0 && (
+                          <EducationalTooltip>
+                            <EducationalTooltipTrigger asChild>
+                              <Link
+                                as='button'
+                                type='button'
+                                variant='Inline'
+                                underline='none'
+                                className='content-system-alert text-body-medium'>
+                                {translations.invalidCount(footerInvalidCount)}
+                              </Link>
+                            </EducationalTooltipTrigger>
+                            <EducationalTooltipContent
+                              position='top-center'
+                              hasCloseAffordance
+                              closeLabel={translations.close}
+                              hasBeak>
+                              <EducationalTooltipBody>
+                                <EducationalTooltipDescription className='padding-top-none'>
+                                  <span className={TOOLTIP_TEXT_CLASSES}>
+                                    {invalidIssueLabels.map((label) => (
+                                      <span key={label}>{label}</span>
+                                    ))}
+                                    {hasUnaffordableFiles && buyMoreRobuxLink}
+                                  </span>
+                                </EducationalTooltipDescription>
+                              </EducationalTooltipBody>
+                            </EducationalTooltipContent>
+                          </EducationalTooltip>
                         )}
-                        {batchStats.completed > 0 && (
-                          <span className='content-system-success'>
-                            {translations.importedCount(batchStats.completed)}
-                          </span>
+                        {batchStats.queuedFeeTotal > 0 && (
+                          // EducationalTooltip rather than Tooltip: the hover variant renders
+                          // caption text on an inverse surface and cannot host the purchase link.
+                          <EducationalTooltip>
+                            <EducationalTooltipTrigger asChild>
+                              {uploadFeeLabel}
+                            </EducationalTooltipTrigger>
+                            <EducationalTooltipContent
+                              position='top-center'
+                              hasCloseAffordance
+                              closeLabel={translations.close}
+                              hasBeak>
+                              <EducationalTooltipBody>
+                                <EducationalTooltipDescription className='padding-top-none'>
+                                  <span className={TOOLTIP_TEXT_CLASSES}>
+                                    {uploadFeeDetails}
+                                    {hasUnaffordableFiles && buyMoreRobuxLink}
+                                  </span>
+                                </EducationalTooltipDescription>
+                              </EducationalTooltipBody>
+                            </EducationalTooltipContent>
+                          </EducationalTooltip>
                         )}
-                      </>
-                    )}
-                    {batchStats.failed > 0 && (
-                      <span className='content-system-alert'>
-                        {translations.failedCount(batchStats.failed)}
-                      </span>
-                    )}
-                    {footerInvalidCount > 0 && (
-                      <Tooltip
-                        ariaLabel={invalidIssuesSummary}
-                        delayDurationMs={0}
-                        position='top-center'
-                        title={
-                          <span className='flex flex-col gap-xxsmall'>
-                            {invalidIssueLabels.map((label) => (
-                              <span key={label}>{label}</span>
-                            ))}
-                          </span>
-                        }>
-                        <TooltipTrigger asChild>
-                          <Button variant='Utility' size='XSmall' className='content-system-alert'>
-                            {translations.invalidCount(footerInvalidCount)}
-                          </Button>
-                        </TooltipTrigger>
-                      </Tooltip>
-                    )}
-                    {batchStats.queuedFeeTotal > 0 && (
-                      <span className='inline-flex items-center gap-xxsmall content-default'>
-                        <Icon
-                          name='icon-filled-robux'
-                          size='XSmall'
-                          aria-label={translations.robux}
-                        />
-                        {batchStats.queuedFeeTotal.toLocaleString()}
-                      </span>
-                    )}
-                    {!feesLoading && batchStats.costsUnavailable ? (
-                      <span className='content-system-alert'>
-                        {translations.unableToVerifyUploadCosts}
-                      </span>
-                    ) : (
-                      !feesLoading &&
-                      batchStats.balanceUnavailable && (
-                        <span className='content-system-warning'>
-                          {translations.unableToVerifyRobuxBalance}
-                        </span>
-                      )
+                      </div>
                     )}
                   </div>
 
@@ -694,7 +791,7 @@ const ImportQueue: FunctionComponent = () => {
                           translations.stopImport
                         )}
                       </Button>
-                    ) : statusAlertDismissed && batchStats.retryableFailed > 0 ? (
+                    ) : !showStatusAlert && batchStats.retryableFailed > 0 ? (
                       <Button
                         variant='Emphasis'
                         size='Medium'
@@ -702,7 +799,7 @@ const ImportQueue: FunctionComponent = () => {
                         onClick={retryFailed}>
                         {translations.retryFailed}
                       </Button>
-                    ) : statusAlertDismissed &&
+                    ) : !showStatusAlert &&
                       batchStats.unaffordableFileIds.size > 0 &&
                       !feesLoading ? (
                       <Button
@@ -712,7 +809,7 @@ const ImportQueue: FunctionComponent = () => {
                         onClick={retryCostCheck}>
                         {translations.retryCostCheck}
                       </Button>
-                    ) : statusAlertDismissed && batchStats.importable > 0 ? (
+                    ) : !showStatusAlert && batchStats.importable > 0 ? (
                       <Button
                         variant='Emphasis'
                         size='Medium'

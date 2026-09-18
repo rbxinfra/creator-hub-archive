@@ -50,15 +50,16 @@ const ImportCostConfirmation: FunctionComponent<ImportCostConfirmationProps> = (
           <span className='block padding-top-small'>
             {translations.uploadFeeBreakdown(videoCount)}
           </span>
-          <strong className='inline-flex items-center gap-xxsmall padding-top-medium'>
-            {translations.totalCost(
-              totalCost.toLocaleString(),
-              <Icon name='icon-filled-robux' size='Small' aria-label={translations.robux} />,
-            )}
-          </strong>
         </>
       }
-      confirmLabel={translations.confirmAndImport}
+      confirmLabel={
+        <span className='inline-flex items-center gap-xxsmall'>
+          {translations.confirmAndImport(
+            totalCost.toLocaleString(),
+            <Icon name='icon-filled-robux' size='Small' aria-label={translations.robux} />,
+          )}
+        </span>
+      }
       onConfirm={handleConfirm}
     />
   );

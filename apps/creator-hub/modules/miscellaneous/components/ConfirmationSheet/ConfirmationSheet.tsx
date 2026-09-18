@@ -15,7 +15,7 @@ export type ConfirmationSheetProps = {
   onOpenChange: (open: boolean) => void;
   title: string;
   description: ReactNode;
-  confirmLabel: string;
+  confirmLabel: ReactNode;
   confirmVariant?: 'Emphasis' | 'Alert';
   onConfirm: () => void;
 };
