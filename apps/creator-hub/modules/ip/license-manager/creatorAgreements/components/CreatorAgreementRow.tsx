@@ -2,6 +2,7 @@ import type { FunctionComponent } from 'react';
 import { useRouter } from 'next/router';
 import {
   LicenseDurationType,
+  LicenseType,
   type HydratedListAgreementResponse,
 } from '@rbx/client-content-licensing-api/v1';
 import { useFlag } from '@rbx/flags';
@@ -16,12 +17,14 @@ import CellError from '../../../components/error/CellError';
 import IpTableRow from '../../../components/IpTableRow';
 import CreationCell from '../../agreements/components/CreationCell';
 import LicenseCell from '../../agreements/components/LicenseCell';
+import MarketplaceAgreementAssetCount from '../../agreements/components/MarketplaceAgreementAssetCount';
 import useSharedAgreementRowStyles, {
   AGREEMENT_ROW_THUMBNAIL_GRID_FIRST_COL_WIDTH_PX,
   AGREEMENT_ROW_THUMBNAIL_SKELETON_CLASSNAME,
   AGREEMENT_ROW_THUMBNAIL_SKELETON_HEIGHT_PX,
 } from '../../agreements/components/SharedAgreementRow.styles';
 import { NO_GAME_FOUND_FOR_ID, useDebouncedGameDetails } from '../../agreements/hooks/games';
+import useMarketplaceAgreementAssetCount from '../../agreements/hooks/useMarketplaceAgreementAssetCount';
 import { CREATOR_AGREEMENT_DETAILS_HREF } from '../../urls';
 import { normalizeCreatorType } from '../../utils/creatorName';
 import { getLicenseTypeTableLabel } from '../../utils/licenseTypeTableLabelKeys';
@@ -74,10 +77,16 @@ const CreatorAgreementRow: FunctionComponent<CreateAgreementRowProps> = ({ agree
       ? Number(agreement.agreementTargets?.[0]?.contentId)
       : undefined;
   const universeRequest = useDebouncedGameDetails(universeId);
+  const marketplaceAssetCount = useMarketplaceAgreementAssetCount({
+    hydratedCount: agreement.revenueTargetCounts?.revenueTargetsCount,
+    hydratedMaxCount: agreement.revenueTargetCounts?.maxRevenueTargets,
+    licenseType: agreement.license?.licenseType,
+  });
   const isRowPending =
     !isFetched ||
     agreementDetailsRequest.isPending ||
-    (usesUniverseTarget && universeRequest.isPending);
+    (usesUniverseTarget && universeRequest.isPending) ||
+    marketplaceAssetCount.isPending;
 
   if (isRowPending) {
     return (
@@ -182,6 +191,12 @@ const CreatorAgreementRow: FunctionComponent<CreateAgreementRowProps> = ({ agree
             universeName={universe.name}
             creatorName={universe.creator?.name ?? ''}
             creatorType={normalizeCreatorType(universe.creator?.type)}
+          />
+        ) : license.licenseType === LicenseType.MarketplaceSale ? (
+          <MarketplaceAgreementAssetCount
+            assetCount={marketplaceAssetCount.assetCount}
+            maxAssetCount={marketplaceAssetCount.maxAssetCount}
+            isError={marketplaceAssetCount.isError}
           />
         ) : (
           <Typography variant='body2' color='primary'>

@@ -9,11 +9,13 @@ const DEFAULT_PAGE_SIZE = 100;
 interface UseGetRevenueTargetsByAgreementParams {
   agreementId?: string;
   enabled?: boolean;
+  retry?: number;
 }
 
 export const useGetRevenueTargetsByAgreement = ({
   agreementId,
   enabled = true,
+  retry = 0,
 }: UseGetRevenueTargetsByAgreementParams) => {
   const { account } = useCurrentAccountContext();
   const accountId = account?.id;
@@ -41,6 +43,7 @@ export const useGetRevenueTargetsByAgreement = ({
       });
     },
     enabled: enabled && !!accountId && !!agreementId,
+    retry,
   });
 };
 

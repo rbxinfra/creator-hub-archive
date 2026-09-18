@@ -2,6 +2,7 @@ import type { FunctionComponent } from 'react';
 import { useRouter } from 'next/router';
 import {
   LicenseDurationType,
+  LicenseType,
   type HydratedListAgreementResponse,
 } from '@rbx/client-content-licensing-api/v1';
 import { useFlag } from '@rbx/flags';
@@ -25,9 +26,11 @@ import { LicenseManagerClickEvent, useLicenseManagerLogger } from '../../utils/l
 import { getRevShareTimingKey } from '../../utils/revShareTiming';
 import { getDateRangeLabel } from '../../utils/timeLimitedLicense';
 import { NO_GAME_FOUND_FOR_ID, useDebouncedGameDetails } from '../hooks/games';
+import useMarketplaceAgreementAssetCount from '../hooks/useMarketplaceAgreementAssetCount';
 import CreationCell from './CreationCell';
 import IphAgreementStatusLabel from './IphAgreementStatusLabel';
 import LicenseCell from './LicenseCell';
+import MarketplaceAgreementAssetCount from './MarketplaceAgreementAssetCount';
 import useSharedAgreementRowStyles, {
   AGREEMENT_ROW_THUMBNAIL_GRID_FIRST_COL_WIDTH_PX,
   AGREEMENT_ROW_THUMBNAIL_SKELETON_CLASSNAME,
@@ -76,11 +79,17 @@ const IphAgreementRow: FunctionComponent<IphAgreementRowProps> = ({ agreement })
     ? Number(agreement.agreementTargets?.[0]?.contentId)
     : undefined;
   const gameDetailsRequest = useDebouncedGameDetails(universeId);
+  const marketplaceAssetCount = useMarketplaceAgreementAssetCount({
+    hydratedCount: agreement.revenueTargetCounts?.revenueTargetsCount,
+    hydratedMaxCount: agreement.revenueTargetCounts?.maxRevenueTargets,
+    licenseType: license?.licenseType,
+  });
   const isRowPending =
     !isFetched ||
     ipListingRequest.isPending ||
     ipFamilyRequest.isPending ||
-    (usesUniverseTarget && gameDetailsRequest.isPending);
+    (usesUniverseTarget && gameDetailsRequest.isPending) ||
+    marketplaceAssetCount.isPending;
 
   if (
     ipListingRequest.isError ||
@@ -195,6 +204,12 @@ const IphAgreementRow: FunctionComponent<IphAgreementRowProps> = ({ agreement })
             universeName={gameData.name}
             creatorName={gameData.creator?.name ?? ''}
             creatorType={normalizeCreatorType(gameData.creator?.type)}
+          />
+        ) : license.licenseType === LicenseType.MarketplaceSale ? (
+          <MarketplaceAgreementAssetCount
+            assetCount={marketplaceAssetCount.assetCount}
+            maxAssetCount={marketplaceAssetCount.maxAssetCount}
+            isError={marketplaceAssetCount.isError}
           />
         ) : (
           <Typography variant='body2' color='primary'>
