@@ -145,10 +145,12 @@ const PageEventsTracker: React.FC = () => {
   return null;
 };
 
+const SIGNAL_R_CROSS_TAB = { enabled: true, isFetched: true };
+
 const NavigationConfigsWithSettings: React.FC<{
   children?: React.ReactNode;
 }> = ({ children }) => {
-  const { settings, isFetched } = useSettings();
+  const { settings } = useSettings();
   const creatorWalletsNavigation = useCreatorWalletsNavigation();
   return (
     <NavigationConfigsProvider
@@ -157,10 +159,7 @@ const NavigationConfigsWithSettings: React.FC<{
       robloxEnvironment={process.env.targetEnvironment}
       target={process.env.buildTarget}
       drawerVariant='belowAppBar'
-      signalRCrossTab={{
-        enabled: settings.enableSignalRCrossTab,
-        isFetched,
-      }}
+      signalRCrossTab={SIGNAL_R_CROSS_TAB}
       creatorWalletsNavigation={creatorWalletsNavigation}
       enableGroupModeration={settings.enableGroupModerationPage}>
       {children}

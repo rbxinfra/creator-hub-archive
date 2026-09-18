@@ -11,7 +11,6 @@ import {
 import logAnalyticsError from '@modules/charts-generic/utils/logAnalyticsError';
 import { createClientConfiguration } from '@modules/clients/utils/createClientConfiguration';
 import { useUniverseResource } from '@modules/experience-analytics-shared/hooks/useChartResourceProvider';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 
 type UnsubscribeFunction = () => void;
 export type CreatorConfigSubscriptionsBundle = {
@@ -56,13 +55,7 @@ const SignalRProvider = ({
   children: React.ReactNode;
   callback: TSignalRCallback;
 }) => {
-  const { settings, isFetched } = useSettings();
-  useSignalR(callback, RealTimeNotificationsBasePath.Production, {
-    crossTab: {
-      enabled: settings.enableSignalRCrossTab,
-      isLoading: !isFetched,
-    },
-  });
+  useSignalR(callback, RealTimeNotificationsBasePath.Production);
   return children;
 };
 

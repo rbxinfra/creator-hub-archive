@@ -31,6 +31,8 @@ type CreatorHubLayoutProps = TCreatorHubLayoutInnerProps &
     analyticsAssistantChatUniverseId?: number;
   };
 
+const SIGNAL_R_CROSS_TAB = { enabled: true, isFetched: true };
+
 const CreatorHubLayout: React.FC<PropsWithChildren<CreatorHubLayoutProps>> = ({
   product,
   children,
@@ -45,7 +47,7 @@ const CreatorHubLayout: React.FC<PropsWithChildren<CreatorHubLayoutProps>> = ({
   ...appNavigationProps
 }) => {
   const { noBreadCrumbs, leftNavigationContents } = appNavigationProps;
-  const { settings, isFetched: isSettingsFetched } = useSettings();
+  const { settings } = useSettings();
   const { translate } = useTranslation();
 
   const translatedTitle =
@@ -65,10 +67,7 @@ const CreatorHubLayout: React.FC<PropsWithChildren<CreatorHubLayoutProps>> = ({
         robloxEnvironment={process.env.targetEnvironment}
         target={process.env.buildTarget}
         drawerVariant='belowAppBar'
-        signalRCrossTab={{
-          enabled: settings.enableSignalRCrossTab,
-          isFetched: isSettingsFetched,
-        }}
+        signalRCrossTab={SIGNAL_R_CROSS_TAB}
         enableGroupModeration={settings.enableGroupModerationPage}
         analyticsAssistantChatHref={analyticsAssistantChatHref}
         analyticsAssistantChatUniverseId={analyticsAssistantChatUniverseId}>

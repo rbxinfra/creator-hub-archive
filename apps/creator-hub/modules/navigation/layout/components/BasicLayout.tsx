@@ -32,6 +32,8 @@ export interface BasicLayoutProps {
   showNotificationTray?: boolean;
 }
 
+const SIGNAL_R_CROSS_TAB = { enabled: true, isFetched: true };
+
 const BasicLayout: FunctionComponent<React.PropsWithChildren<BasicLayoutProps>> = ({
   isReady = true,
   product,
@@ -42,7 +44,7 @@ const BasicLayout: FunctionComponent<React.PropsWithChildren<BasicLayoutProps>> 
 }) => {
   const router = useRouter();
   const footerBehavior = useFooterBehavior();
-  const { settings, isFetched } = useSettings();
+  const { settings } = useSettings();
   const currentProduct = product ?? (router.basePath === '' ? 'CreatorHub' : 'CreatorDashboard');
 
   const {
@@ -58,10 +60,7 @@ const BasicLayout: FunctionComponent<React.PropsWithChildren<BasicLayoutProps>> 
       currentProduct={currentProduct}
       environment={getNavigationEnvironment()}
       target={process.env.buildTarget}
-      signalRCrossTab={{
-        enabled: settings.enableSignalRCrossTab,
-        isFetched,
-      }}
+      signalRCrossTab={SIGNAL_R_CROSS_TAB}
       enableGroupModeration={settings.enableGroupModerationPage}>
       <NoSSR>
         <Grid className={root} container flexDirection='column' wrap='nowrap'>

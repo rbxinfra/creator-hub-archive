@@ -21,7 +21,6 @@ import {
   listConversationItems,
   MessageStatus,
 } from '@modules/react-query/analyticsAssistant';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import {
   ANALYTICS_ASSISTANT_NAMESPACE,
   STREAM_SILENCE_CHECK_INTERVAL_MS,
@@ -257,7 +256,6 @@ export function useAnalyticsChat({
   shouldResume = false,
   canSendMessage = true,
 }: UseAnalyticsChatOptions) {
-  const { settings, isFetched } = useSettings();
   const { value: isStreamSilenceRecoveryEnabled } = useFlag(
     isAnalyticsAssistantStreamSilenceRecoveryEnabledFlag,
   );
@@ -442,10 +440,6 @@ export function useAnalyticsChat({
   );
 
   useSignalR(handleSignalRNotification, basePath, {
-    crossTab: {
-      enabled: settings.enableSignalRCrossTab,
-      isLoading: !isFetched,
-    },
     logLevel: environment === 'production' ? LogLevel.Error : LogLevel.Trace,
     onConnectionStateChange: handleConnectionStateChange,
   });

@@ -24,7 +24,6 @@ export enum FeatureFlagName {
   ageVerificationUpsellGetStartedUrl = 'ageVerificationUpsellGetStartedUrl',
   ageVerificationUpsellViewDetailsUrl = 'ageVerificationUpsellViewDetailsUrl',
   serverManagementDevAllowlist = 'serverManagementDevAllowlist',
-  enableSignalRCrossTab = 'enableSignalRCrossTab',
   enableImageTranslationEnrollment = 'enableImageTranslationEnrollment',
   enableImageTranslationListingTab = 'enableImageTranslationListingTab',
   enableSharedTranslationListComponents = 'enableSharedTranslationListComponents',
@@ -95,7 +94,6 @@ export const featureFlagDefaults = defineFeatureFlagDefaults({
   [FeatureFlagName.ageVerificationUpsellViewDetailsUrl]:
     'https://devforum.roblox.com/t/age-check-notifications-in-studio-and-creator-hub/4117693',
   [FeatureFlagName.serverManagementDevAllowlist]: '',
-  [FeatureFlagName.enableSignalRCrossTab]: false,
   [FeatureFlagName.enableImageTranslationEnrollment]: false,
   [FeatureFlagName.enableImageTranslationListingTab]: false,
   [FeatureFlagName.enableSharedTranslationListComponents]: false,
