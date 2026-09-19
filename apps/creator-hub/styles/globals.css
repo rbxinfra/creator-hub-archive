@@ -1759,6 +1759,9 @@
 .items-stretch {
   align-items: stretch;
 }
+.\!gap-large {
+  gap: var(--gap-large) !important;
+}
 .\!gap-medium {
   gap: var(--gap-medium) !important;
 }
@@ -6868,6 +6871,10 @@ html.studio-webview.dark-theme,
   border-top-width: 1px;
 }
 
+.\[\&\:not\(\:hover\)\:not\(\:active\)\>div\]\:bg-none:not(:hover):not(:active)>div {
+  background-color: var(--color-none);
+}
+
 .\[\&\:not\(\:last-child\)\]\:stroke-emphasis:not(:last-child) {
   border-color: var(--color-stroke-emphasis);
 }
@@ -7351,6 +7358,10 @@ html.studio-webview.dark-theme,
 
 .studio-webview .\[\.studio-webview_\&\]\:padding-top-none {
   padding-top: var(--padding-none);
+}
+
+.studio-webview .\[\.studio-webview_\&\]\:content-muted {
+  color: var(--color-content-muted);
 }
 
 @container(min-width:900px) {

@@ -297,8 +297,8 @@ const GameDetailsFormFields: FunctionComponent<TGameDetailsFormFieldsProps> = ({
       }`}>
       {nameField}
       <div className='flex gap-medium'>
-        <div className='min-width-0 grow'>{genreField}</div>
-        <div className='min-width-0 grow'>{subgenreField}</div>
+        <div className='min-width-0 grow basis-0'>{genreField}</div>
+        <div className='min-width-0 grow basis-0'>{subgenreField}</div>
       </div>
       {descriptionField}
     </div>

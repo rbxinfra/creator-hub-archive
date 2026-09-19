@@ -60,7 +60,7 @@ const MediaOverflowMenu: FunctionComponent<TMediaOverflowMenuProps> = ({
       <PopoverTrigger asChild>
         <IconButton
           type='button'
-          icon='icon-regular-three-dots-vertical'
+          icon='icon-regular-three-dots-horizontal'
           ariaLabel={menuLabel}
           variant='OverMedia'
           size='Small'
@@ -149,7 +149,7 @@ const EditableMedia: FunctionComponent<TEditableMediaProps> = ({
 
   return (
     <div className={`flex flex-col gap-small ${className ?? ''}`}>
-      <div className='relative flex height-[150px] width-full items-center justify-center radius-large bg-shift-200 clip [.studio-webview_&]:height-[110px]'>
+      <div className='relative flex height-[150px] width-full items-center justify-center radius-medium bg-shift-200 clip [.studio-webview_&]:height-[110px]'>
         {imageUrl ? (
           <img src={imageUrl} alt='' className='size-full [object-fit:cover]' />
         ) : (

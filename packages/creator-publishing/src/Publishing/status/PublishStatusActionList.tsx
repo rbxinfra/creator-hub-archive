@@ -22,6 +22,8 @@ type TPublishStatusActionListProps = {
 
 const PublishingNamespace = 'CreatorDashboard.Publishing';
 
+const LeadingIconGap = '!gap-large';
+
 const PublishStatusActionList: FunctionComponent<TPublishStatusActionListProps> = ({
   isPrivate,
   hasPlaytesters,
@@ -54,12 +56,14 @@ const PublishStatusActionList: FunctionComponent<TPublishStatusActionListProps> 
             isContained={false}
             size='XSmall'
             divider='None'
+            className={LeadingIconGap}
             leading={<ListItemLeadingIcon name='icon-regular-two-people' />}
             trailing={
               <Button
                 type='button'
                 variant='SoftEmphasis'
                 size='Small'
+                className='width-[110px]'
                 onClick={hasPlaytesters ? onManagePlaytesters : onInvitePlaytesters}>
                 {translateWithNamespace(
                   PublishingNamespace,
@@ -75,9 +79,15 @@ const PublishStatusActionList: FunctionComponent<TPublishStatusActionListProps> 
             isContained={false}
             size='XSmall'
             divider='None'
+            className={LeadingIconGap}
             leading={<ListItemLeadingIcon name='icon-regular-globe-detailed' />}
             trailing={
-              <Button type='button' variant='SoftEmphasis' size='Small' onClick={onPublishPublicly}>
+              <Button
+                type='button'
+                variant='SoftEmphasis'
+                size='Small'
+                className='width-[110px]'
+                onClick={onPublishPublicly}>
                 {translateWithNamespace(PublishingNamespace, 'Action.Continue')}
               </Button>
             }

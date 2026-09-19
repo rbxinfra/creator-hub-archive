@@ -1,7 +1,7 @@
 import type { FunctionComponent } from 'react';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Badge, Button, Link, SearchInput } from '@rbx/foundation-ui';
+import { Badge, Button, IconButton, Link, SearchInput } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import {
   getAddPlaytestersMutationOptions,
@@ -28,6 +28,10 @@ const PublishingNamespace = 'CreatorDashboard.Publishing';
 const ControlsNamespace = 'CreatorDashboard.Controls';
 const MAX_COLLABORATORS = 10;
 const MAX_SEARCH_LENGTH = 26;
+// `SearchInput` and `IconButton` both open a Foundation `group/interactable`, and the state layer
+// matches any ancestor group, so hovering the search field tints the clear button. Blanking the
+// layer while the button itself is neither hovered nor pressed leaves its own states intact.
+const ClearSearchStateLayerReset = '[&:not(:hover):not(:active)>div]:bg-none';
 const SEARCH_DEBOUNCE_MS = 300;
 const MAX_PROFILE_PAGE_SIZE = 100;
 
@@ -44,7 +48,32 @@ const Invite: FunctionComponent<TInviteProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [isSharing, setIsSharing] = useState(false);
   const isSharingRef = useRef(false);
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const isSearchTooLong = searchValue.trim().length > MAX_SEARCH_LENGTH;
+
+  const clearSearch = useCallback(() => {
+    setSearchValue('');
+    // Skip the debounce so the full list comes back immediately.
+    setSearchQuery('');
+    searchInputRef.current?.focus();
+  }, []);
+
+  // Radix Dialog dismisses Escape from `document` capture; a React `onKeyDown` would run too late.
+  // `window` capture runs first, so Escape clears the field and only closes the dialog when empty.
+  useEffect(() => {
+    if (searchValue === '') {
+      return undefined;
+    }
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.target !== searchInputRef.current) {
+        return;
+      }
+      event.stopPropagation();
+      clearSearch();
+    };
+    window.addEventListener('keydown', handleEscape, { capture: true });
+    return () => window.removeEventListener('keydown', handleEscape, { capture: true });
+  }, [searchValue, clearSearch]);
 
   // Debounce the input so we search the friend list on a pause rather than on every keystroke.
   useEffect(() => {
@@ -225,12 +254,27 @@ const Invite: FunctionComponent<TInviteProps> = ({
             </p>
           </div>
           <SearchInput
+            ref={searchInputRef}
             size='Medium'
             shape='Pill'
             placeholder={translateWithNamespace(ControlsNamespace, 'Label.Search')}
             aria-label={translateWithNamespace(PublishingNamespace, 'Label.SearchByUser')}
             value={searchValue}
             onChange={(event) => setSearchValue(event.target.value)}
+            trailingIconNode={
+              searchValue === '' ? undefined : (
+                <IconButton
+                  type='button'
+                  icon='icon-regular-x'
+                  ariaLabel={translateWithNamespace(PublishingNamespace, 'Action.ClearSearch')}
+                  variant='Utility'
+                  size='XSmall'
+                  isCircular
+                  className={ClearSearchStateLayerReset}
+                  onClick={clearSearch}
+                />
+              )
+            }
             error={
               isSearchTooLong
                 ? translateWithNamespace(PublishingNamespace, 'Error.SearchTooLong', {
