@@ -167,6 +167,10 @@ const getBenchmarkLegendText = ({
 
   const key = translationKeyWithoutNamespace('Label.VariableBenchmarkLegend');
   switch (percentile) {
+    case AnalyticsBenchmarkPercentile.P10:
+      return translate(translationKeyWithoutNamespace('Label.TypeLegendPercentileBenchmark'), {
+        percentile: ordinalizePercentileByLocale(Number(percentile), locale),
+      });
     case AnalyticsBenchmarkPercentile.P0:
       return translate(key, { num: formatNumber(benchmarkPoolSize) });
     case AnalyticsBenchmarkPercentile.P25:

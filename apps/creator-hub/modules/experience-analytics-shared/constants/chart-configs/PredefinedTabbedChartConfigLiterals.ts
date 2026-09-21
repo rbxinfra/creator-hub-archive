@@ -237,7 +237,9 @@ const rfyFirstPlayBounceRateUnder60SecondsChart = {
   type: AnalyticsComponentType.Chart,
   titleKey: rfyFirstPlayBounceRateTitleKey,
   metric: RAQIV2Metric.RFYDuration0To60,
-  overrides: {},
+  overrides: {
+    benchmarkPercentiles: { override: [10, 50] },
+  },
   chartType: ChartType.Spline,
 } as const satisfies ChartConfig;
 
@@ -245,7 +247,9 @@ const rfyFirstPlayBounceRate61To180SecondsChart = {
   type: AnalyticsComponentType.Chart,
   titleKey: rfyFirstPlayBounceRateTitleKey,
   metric: RAQIV2Metric.RFYDuration61To180,
-  overrides: {},
+  overrides: {
+    benchmarkPercentiles: { override: [10, 50] },
+  },
   chartType: ChartType.Spline,
 } as const satisfies ChartConfig;
 

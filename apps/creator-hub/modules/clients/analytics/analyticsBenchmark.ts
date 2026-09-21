@@ -63,6 +63,7 @@ export type ValidAnalyticsBenchmarkType = Exclude<BenchmarkType, 'BENCHMARK_TYPE
 
 export enum BenchmarkPercentile {
   P0 = '0',
+  P10 = '10',
   P25 = '25',
   P50 = '50',
   P75 = '75',
