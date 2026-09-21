@@ -98,7 +98,8 @@ const AssociatedItemsSearchContainer = ({
           creatorName: item.creatorName,
           universeProductConfigEnabled:
             universeProductConfig?.status === UniverseProductConfigurationStatus.Enabled,
-          isLimited2: true,
+          isLimited2: false,
+          isSellable: true,
           isClickable: false,
         });
         setErrorState(undefined);

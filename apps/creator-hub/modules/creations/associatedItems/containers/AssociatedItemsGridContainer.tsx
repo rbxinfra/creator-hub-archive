@@ -141,7 +141,8 @@ const AssociatedItemsGridContainer = ({
                 universeProductConfigurationDict[assetDetail.id ?? 0].status ===
                 UniverseProductConfigurationStatus.Enabled,
               creatorName: assetDetail.creatorName,
-              isLimited2: true,
+              isLimited2: false,
+              isSellable: true,
               isClickable: false,
             }),
           ) ?? [];
@@ -221,15 +222,13 @@ const AssociatedItemsGridContainer = ({
     void router.push(
       `/dashboard/creations/experiences/${universeId}/${itemTypeToCreatePath[itemType]}`,
     );
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- Do not depend on router
-  }, [itemType, universeId]);
+  }, [itemType, universeId, router]);
 
   const handleReorderButtonClick = useCallback(() => {
     void router.push(
       `/dashboard/creations/experiences/${universeId}/${itemTypeToReorderPath[itemType]}`,
     );
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- Do not depend on router
-  }, [itemType, universeId]);
+  }, [itemType, universeId, router]);
 
   const searchEnabled = useMemo(() => {
     return itemType === Item.CatalogAsset;
@@ -318,7 +317,7 @@ const AssociatedItemsGridContainer = ({
 
   return (
     <>
-      {hasData && (
+      {hasData && (createItemButton ?? reorderItemsButton) && (
         <Grid container spacing={2}>
           <Grid item className={actionButton}>
             {createItemButton}
