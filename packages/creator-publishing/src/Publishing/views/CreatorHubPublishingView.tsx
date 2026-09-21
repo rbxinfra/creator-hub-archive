@@ -1,13 +1,11 @@
 import React, { type FunctionComponent, type ReactNode, useCallback, useState } from 'react';
-import { Dialog, DialogContent, DialogTitle } from '@rbx/foundation-ui';
-import { Translate, useTranslationWithNamespace } from '@rbx/intl';
 import QuestionnaireIntro from '../../Questionnaire/QuestionnaireIntro';
 import type { TPublishingOperationStatus } from '../../telemetry/publishingEvents';
 import FacialAgeEstimation from '../age-verification/FacialAgeEstimation';
 import ExperienceCard, { ExperienceCardVariant } from '../configuration/ExperienceCard';
 import GameDetailsDialog from '../game-details/GameDetailsDialog';
 import type { TPublishingFlow } from '../hooks/usePublishingFlow';
-import Invite from '../invite/Invite';
+import InviteDialog from '../invite/InviteDialog';
 import PublishStatusActionList from '../status/PublishStatusActionList';
 
 type TCreatorHubPublishingViewProps = {
@@ -17,7 +15,6 @@ type TCreatorHubPublishingViewProps = {
 const noop = () => {};
 
 const CreatorHubPublishingView: FunctionComponent<TCreatorHubPublishingViewProps> = ({ flow }) => {
-  const { translate } = useTranslationWithNamespace('CreatorDashboard.Publishing');
   const { state, actions, status, configuration, gameDetails, invite } = flow;
   const [isInviteOperationPending, setIsInviteOperationPending] = useState(false);
 
@@ -75,7 +72,7 @@ const CreatorHubPublishingView: FunctionComponent<TCreatorHubPublishingViewProps
     );
   } else {
     baseView = (
-      <div className='flex max-width-[640px] flex-col gap-xxlarge padding-large'>
+      <div className='flex max-width-[800px] flex-col gap-xxlarge '>
         <ExperienceCard
           experience={configuration.experience}
           iconUrl={status.iconUrl}
@@ -87,6 +84,7 @@ const CreatorHubPublishingView: FunctionComponent<TCreatorHubPublishingViewProps
           isPrivate={status.isPrivate}
           hasPlaytesters={status.hasPlaytesters}
           isAllAges={status.isAllAges}
+          size='Large'
           onInvitePlaytesters={invite === undefined ? noop : actions.inviteToPlaytest}
           onManagePlaytesters={invite === undefined ? noop : actions.inviteToPlaytest}
           onPublishPublicly={actions.beginPublishing}
@@ -106,25 +104,15 @@ const CreatorHubPublishingView: FunctionComponent<TCreatorHubPublishingViewProps
         onOpenChange={handleGameDetailsOpenChange}
       />
       {invite !== undefined ? (
-        <Dialog
+        <InviteDialog
+          {...invite}
           open={state.step === 'invite'}
           onOpenChange={handleInviteOpenChange}
-          size='Large'
-          isModal
           hasCloseAffordance={!isInviteOperationPending}
-          closeLabel={translate('Action.Close')}>
-          <DialogContent className='width-full'>
-            <DialogTitle hidden>
-              <Translate namespace='CreatorDashboard.Publishing' translationKey='Heading.Invite' />
-            </DialogTitle>
-            <Invite
-              {...invite}
-              onCancel={actions.cancelInviteToPlaytest}
-              onShareStart={handleInviteOperationStarted}
-              onShareComplete={handleInviteOperationCompleted}
-            />
-          </DialogContent>
-        </Dialog>
+          onCancel={actions.cancelInviteToPlaytest}
+          onShareStart={handleInviteOperationStarted}
+          onShareComplete={handleInviteOperationCompleted}
+        />
       ) : undefined}
     </>
   );

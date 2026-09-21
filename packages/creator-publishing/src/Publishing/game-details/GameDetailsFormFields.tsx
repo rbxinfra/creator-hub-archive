@@ -73,12 +73,14 @@ const GameDetailsRegisterOptions = {
 
 type TGenreFieldProps = {
   value?: TExperienceGenre;
+  size: 'Small' | 'Medium';
   onChange: (value: TExperienceGenre) => void;
   isDisabled?: boolean;
 };
 
 const GenreField: FunctionComponent<TGenreFieldProps> = ({
   value,
+  size,
   onChange,
   isDisabled = false,
 }) => {
@@ -98,13 +100,13 @@ const GenreField: FunctionComponent<TGenreFieldProps> = ({
     <div className='flex flex-col'>
       <Dropdown
         className={`width-full ${KeyboardOnlyFocusRing}`}
-        size='Small'
+        size={size}
         label={translate('Label.Genre')}
         placeholder={translate('Placeholder.SelectGenre')}
         value={value}
         isDisabled={isDisabled}
         onValueChange={handleValueChange}>
-        <Menu size='Small'>
+        <Menu size={size}>
           {EXPERIENCE_GENRES.map((genreOption) => (
             <MenuItem
               key={genreOption}
@@ -127,6 +129,7 @@ const GenreField: FunctionComponent<TGenreFieldProps> = ({
 type TSubgenreFieldProps = {
   value?: TExperienceSubgenre;
   options: readonly TExperienceSubgenre[];
+  size: 'Small' | 'Medium';
   onChange: (value: TExperienceSubgenre) => void;
   isDisabled?: boolean;
 };
@@ -134,6 +137,7 @@ type TSubgenreFieldProps = {
 const SubgenreField: FunctionComponent<TSubgenreFieldProps> = ({
   value,
   options,
+  size,
   onChange,
   isDisabled = false,
 }) => {
@@ -152,13 +156,13 @@ const SubgenreField: FunctionComponent<TSubgenreFieldProps> = ({
   return (
     <Dropdown
       className={`width-full ${KeyboardOnlyFocusRing}`}
-      size='Small'
+      size={size}
       label={translateWithNamespace(ConfigureItemNamespace, 'Label.Subgenre')}
       placeholder={translate('Placeholder.SelectSubgenre')}
       value={value}
       isDisabled={isDisabled || options.length === 0}
       onValueChange={handleValueChange}>
-      <Menu size='Small'>
+      <Menu size={size}>
         {options.map((subgenreOption) => (
           <MenuItem
             key={subgenreOption}
@@ -191,6 +195,7 @@ const GameDetailsFormFields: FunctionComponent<TGameDetailsFormFieldsProps> = ({
   onGenreChange,
   isGenreLocked,
 }) => {
+  const fieldSize = variant === 'Dialog' ? 'Medium' : 'Small';
   const nameField = (
     <Controller
       name='name'
@@ -199,7 +204,7 @@ const GameDetailsFormFields: FunctionComponent<TGameDetailsFormFieldsProps> = ({
       render={({ field }) => (
         <TextInput
           {...field}
-          size='Small'
+          size={fieldSize}
           className='width-full'
           label={<Translate namespace={ConfigureItemNamespace} translationKey='Label.Name' />}
           maxLength={GameNameMaxLength}
@@ -229,7 +234,12 @@ const GameDetailsFormFields: FunctionComponent<TGameDetailsFormFieldsProps> = ({
       name='genre'
       control={control}
       render={({ field }) => (
-        <GenreField value={field.value} onChange={onGenreChange} isDisabled={isGenreLocked} />
+        <GenreField
+          value={field.value}
+          size={fieldSize}
+          onChange={onGenreChange}
+          isDisabled={isGenreLocked}
+        />
       )}
     />
   );
@@ -242,6 +252,7 @@ const GameDetailsFormFields: FunctionComponent<TGameDetailsFormFieldsProps> = ({
         <SubgenreField
           value={field.value}
           options={subgenreOptions}
+          size={fieldSize}
           onChange={field.onChange}
           isDisabled={isGenreLocked}
         />
@@ -257,7 +268,7 @@ const GameDetailsFormFields: FunctionComponent<TGameDetailsFormFieldsProps> = ({
       render={({ field }) => (
         <TextArea
           {...field}
-          size='Small'
+          size={fieldSize}
           label={
             <Translate namespace={ConfigureItemNamespace} translationKey='Label.Description' />
           }
@@ -290,11 +301,11 @@ const GameDetailsFormFields: FunctionComponent<TGameDetailsFormFieldsProps> = ({
 
   return (
     <div
-      className={`flex flex-col ${
+      className={
         variant === 'Dialog'
-          ? 'gap-xlarge padding-top-xlarge'
-          : 'gap-large padding-top-large [.studio-webview_&]:gap-medium'
-      }`}>
+          ? 'flex flex-col gap-xlarge padding-top-xlarge'
+          : 'flex flex-col gap-large padding-top-large [.studio-webview_&]:gap-medium'
+      }>
       {nameField}
       <div className='flex gap-medium'>
         <div className='min-width-0 grow basis-0'>{genreField}</div>

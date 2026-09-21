@@ -24,7 +24,7 @@ const GameDetailsDialog: FunctionComponent<TGameDetailsDialogProps> = ({
       hasCloseAffordance
       closeLabel={translate('Action.Close')}
       hasMarginBottom={false}>
-      <DialogContent className='flex height-[560px] width-full flex-col clip'>
+      <DialogContent className='flex width-full flex-col clip'>
         <DialogBody>
           <DialogTitle className='text-heading-small margin-none padding-bottom-large'>
             <Translate

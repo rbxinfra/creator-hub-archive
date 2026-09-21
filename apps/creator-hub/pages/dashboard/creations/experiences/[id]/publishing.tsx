@@ -6,14 +6,12 @@ import { ErrorBoundary } from '@sentry/nextjs';
 import LoadError from '@rbx/creator-publishing/LoadError';
 import Publishing from '@rbx/creator-publishing/Publishing';
 import type { TPublishingContainerProps } from '@rbx/creator-publishing/Publishing';
-import { withTranslation } from '@rbx/intl';
+import { Translate } from '@rbx/intl';
 import { isUpdatedPublishingFlowEnabled } from '@generated/flags/creatorPlatform';
-import usePublishingTitle from '@modules/creations/common/hooks/usePublishingTitle';
 import getStaticFeatureFlaggedCreationsPageLayout from '@modules/creations/common/implementations/getStaticFeatureFlaggedCreationsPageLayout';
 import unifiedLoggerClient from '@modules/eventStream/unifiedLoggerClient';
 import PageLoading from '@modules/miscellaneous/components/PageLoading';
 import AccessDeniedPage from '@modules/miscellaneous/error/components/AccessDeniedPage';
-import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { www } from '@modules/miscellaneous/urls';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
 
@@ -22,11 +20,6 @@ const creatorHubPlatform = 'creatorHub' satisfies NonNullable<
   TPublishingContainerProps['platform']
 >;
 const refreshPage = () => window.location.reload();
-
-const PublishingPageTitle = withTranslation(
-  () => usePublishingTitle(),
-  [TranslationNamespace.Publishing],
-);
 
 const PublishingPage: NextLayoutPage = () => {
   const router = useRouter();
@@ -92,7 +85,9 @@ const PublishingPage: NextLayoutPage = () => {
 PublishingPage.getPageLayout = (page: ReactNode) =>
   getStaticFeatureFlaggedCreationsPageLayout(page, {
     flag: isUpdatedPublishingFlowEnabled,
-    title: <PublishingPageTitle />,
+    title: (
+      <Translate translationKey='Heading.Publishing' namespace='CreatorDashboard.Publishing' />
+    ),
   });
 PublishingPage.loggerConfig = { rosId: RosTeams.Publishing };
 

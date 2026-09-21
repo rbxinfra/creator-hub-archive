@@ -6,6 +6,7 @@ import {
   ListItem,
   ListItemLeadingIcon,
   ListItemTrailingIcon,
+  type TListItemSize,
 } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 
@@ -13,6 +14,7 @@ type TPublishStatusActionListProps = {
   isPrivate: boolean;
   hasPlaytesters: boolean;
   isAllAges: boolean;
+  size?: TListItemSize;
   onInvitePlaytesters: VoidFunction;
   onManagePlaytesters: VoidFunction;
   onPublishPublicly: VoidFunction;
@@ -28,6 +30,7 @@ const PublishStatusActionList: FunctionComponent<TPublishStatusActionListProps> 
   isPrivate,
   hasPlaytesters,
   isAllAges,
+  size = 'XSmall',
   onInvitePlaytesters,
   onManagePlaytesters,
   onPublishPublicly,
@@ -35,10 +38,9 @@ const PublishStatusActionList: FunctionComponent<TPublishStatusActionListProps> 
   onReachPlayersUnder16,
 }) => {
   const { translateWithNamespace } = useTranslation();
-
   return (
     <section className='flex flex-col gap-medium'>
-      <h2 className='text-title-large content-emphasis margin-none'>
+      <h2 className='text-heading-small [.studio-webview_&]:text-title-large content-emphasis margin-none'>
         {translateWithNamespace(
           PublishingNamespace,
           isPrivate ? 'Heading.WhatsNext' : 'Heading.GrowYourAudience',
@@ -54,7 +56,7 @@ const PublishStatusActionList: FunctionComponent<TPublishStatusActionListProps> 
               'Description.InviteFriendsToPlaytest',
             )}
             isContained={false}
-            size='XSmall'
+            size={size}
             divider='None'
             className={LeadingIconGap}
             leading={<ListItemLeadingIcon name='icon-regular-two-people' />}
@@ -77,7 +79,7 @@ const PublishStatusActionList: FunctionComponent<TPublishStatusActionListProps> 
             title={translateWithNamespace(PublishingNamespace, 'Action.ReleasePublicly')}
             description={translateWithNamespace(PublishingNamespace, 'Description.ReleasePublicly')}
             isContained={false}
-            size='XSmall'
+            size={size}
             divider='None'
             className={LeadingIconGap}
             leading={<ListItemLeadingIcon name='icon-regular-globe-detailed' />}
@@ -102,7 +104,7 @@ const PublishStatusActionList: FunctionComponent<TPublishStatusActionListProps> 
               'Description.PromoteWithTargetedAds',
             )}
             isContained={false}
-            size='XSmall'
+            size={size}
             divider='None'
             onSelect={onPromoteWithAds}
             trailing={<ListItemTrailingIcon name='icon-regular-arrow-up-right-from-square' />}
@@ -117,7 +119,7 @@ const PublishStatusActionList: FunctionComponent<TPublishStatusActionListProps> 
                   'Description.ReachPlayersUnder16',
                 )}
                 isContained={false}
-                size='XSmall'
+                size={size}
                 divider='None'
                 onSelect={onReachPlayersUnder16}
                 trailing={<ListItemTrailingIcon name='icon-regular-arrow-up-right-from-square' />}

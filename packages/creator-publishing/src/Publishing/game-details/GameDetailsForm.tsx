@@ -120,22 +120,13 @@ const GameDetailsForm: FunctionComponent<TGameDetailsFormProps> = ({
   const hasValidationErrors = Boolean(errors.name ?? errors.description);
   const hasMissingRequiredFields = !watchedName || !watchedDescription;
   const isDialog = variant === 'Dialog';
-  const saveButton = (
-    <Button
-      type='submit'
-      size='Small'
-      isDisabled={
-        isSaveDisabled ||
-        (!isDirty && !hasUnsavedMediaChanges) ||
-        !isValid ||
-        hasValidationErrors ||
-        hasMissingRequiredFields ||
-        isSaving
-      }
-      isLoading={isSaving}>
-      <Translate namespace={ControlsNamespace} translationKey='Action.Save' />
-    </Button>
-  );
+  const isDisabled =
+    isSaveDisabled ||
+    (!isDirty && !hasUnsavedMediaChanges) ||
+    !isValid ||
+    hasValidationErrors ||
+    hasMissingRequiredFields ||
+    isSaving;
 
   return (
     <form
@@ -186,16 +177,10 @@ const GameDetailsForm: FunctionComponent<TGameDetailsFormProps> = ({
       </div>
 
       {isDialog ? (
-        <footer className='flex shrink-0 items-center justify-end gap-medium padding-x-large padding-y-xlarge'>
-          <Button
-            type='button'
-            size='Small'
-            variant='Standard'
-            onClick={onBack}
-            isDisabled={isSaving}>
-            <Translate namespace={ControlsNamespace} translationKey='Action.Back' />
+        <footer className='flex shrink-0 items-center  padding-y-xlarge'>
+          <Button type='submit' size='Medium' isDisabled={isDisabled} isLoading={isSaving}>
+            <Translate namespace={ControlsNamespace} translationKey='Action.Save' />
           </Button>
-          {saveButton}
         </footer>
       ) : (
         <footer className='flex shrink-0 items-center justify-end gap-medium padding-large [.studio-webview_&]:padding-x-xxlarge [.studio-webview_&]:padding-bottom-none'>
@@ -207,7 +192,9 @@ const GameDetailsForm: FunctionComponent<TGameDetailsFormProps> = ({
             isDisabled={isSaving}>
             <Translate namespace={ControlsNamespace} translationKey='Action.Back' />
           </Button>
-          {saveButton}
+          <Button type='submit' size='Small' isDisabled={isDisabled} isLoading={isSaving}>
+            <Translate namespace={ControlsNamespace} translationKey='Action.Save' />
+          </Button>
         </footer>
       )}
     </form>

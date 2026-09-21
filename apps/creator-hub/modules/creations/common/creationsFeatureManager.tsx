@@ -167,16 +167,6 @@ const audienceReachFeature: Feature<CreationsFeatureSettings> = {
     canViewAudienceReach(settings),
 };
 
-const settingsPlacesFeature: Feature<CreationsFeatureSettings> = {
-  key: 'settingsPlaces',
-  nameKey: 'Heading.Places',
-  path: '/places',
-  subPath: '/places/manage',
-  sectionTitleKey: 'Heading.Settings',
-  isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
-    (settings?.canConfigure ?? false) && (settings?.isUpdatedPublishingFlowEnabled ?? false),
-};
-
 // Content
 
 const contentSettingsFeature: Feature<CreationsFeatureSettings> = {
@@ -193,8 +183,7 @@ const placesFeature: Feature<CreationsFeatureSettings> = {
   path: '/places',
   subPath: '/places/manage',
   sectionTitleKey: 'Heading.Content',
-  isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
-    (settings?.canConfigure ?? false) && !(settings?.isUpdatedPublishingFlowEnabled ?? false),
+  isEnabledOnSettings: (settings?: CreationsFeatureSettings) => settings?.canConfigure ?? false,
 };
 
 const environmentsFeature: Feature<CreationsFeatureSettings> = {
@@ -790,18 +779,17 @@ const safetyCollaboratorsFeature: Feature<CreationsFeatureSettings> = {
 // ============= V2 Nav Layout ========================================
 // Overview
 creationsFeatureManager.addFeature(overviewFeature);
-creationsFeatureManager.addFeature(publishingFeature);
 
 // Settings
 const topLevelSettingsFeature = {
   key: 'settings',
   nameKey: 'Heading.Settings',
   subFeatures: [
+    publishingFeature,
     gameDetailsFeature,
-    gameJoinFeature,
     contentRatingFeature,
     audienceReachFeature,
-    settingsPlacesFeature,
+    gameJoinFeature,
   ],
   isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
     (settings?.canConfigure ?? false) && (settings?.isUpdatedPublishingFlowEnabled ?? false),

@@ -74,7 +74,7 @@ const ExperienceCard: FunctionComponent<TExperienceCardProps> = (props) => {
               />
             )}
           </span>
-          <span className='text-truncate-split text-title-large content-emphasis'>
+          <span className='text-truncate-split text-heading-small content-emphasis'>
             <Translate
               translationKey={publishStatusHeadingKeys[props.publishStatusVariant]}
               namespace='CreatorDashboard.Publishing'

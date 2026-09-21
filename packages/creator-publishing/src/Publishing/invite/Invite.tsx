@@ -230,7 +230,7 @@ const Invite: FunctionComponent<TInviteProps> = ({
 
   return (
     <main className='flex height-[560px] max-width-[640px] flex-col'>
-      <div className='flex min-height-0 fill flex-col gap-xxlarge padding-x-xxlarge padding-top-small padding-bottom-xxlarge [.studio-webview_&]:padding-x-none [.studio-webview_&]:padding-top-none'>
+      <div className='flex min-height-0 fill flex-col gap-xxlarge padding-top-small padding-bottom-xxlarge padding-x-none [.studio-webview_&]:padding-top-none'>
         <section className='flex shrink-0 flex-col gap-medium [.studio-webview_&]:padding-x-xxlarge'>
           <div className='flex flex-col gap-xxsmall'>
             <div className='flex items-center gap-small'>

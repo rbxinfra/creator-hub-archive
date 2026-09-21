@@ -7344,11 +7344,6 @@ html.studio-webview.dark-theme,
   padding: var(--padding-none);
 }
 
-.studio-webview .\[\.studio-webview_\&\]\:padding-x-none {
-  padding-left: var(--padding-none);
-  padding-right: var(--padding-none);
-}
-
 .studio-webview .\[\.studio-webview_\&\]\:padding-x-xxlarge {
   padding-left: var(--padding-xxlarge);
   padding-right: var(--padding-xxlarge);
@@ -7365,6 +7360,11 @@ html.studio-webview.dark-theme,
 
 .studio-webview .\[\.studio-webview_\&\]\:padding-top-none {
   padding-top: var(--padding-none);
+}
+
+.studio-webview .\[\.studio-webview_\&\]\:text-title-large {
+  font: var(--typography-title-large-font);
+  letter-spacing: var(--typography-title-large-letter-spacing);
 }
 
 .studio-webview .\[\.studio-webview_\&\]\:content-muted {
