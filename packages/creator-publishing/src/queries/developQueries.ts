@@ -166,20 +166,6 @@ export const getUpdateUniverseConfigurationMutationOptions = (
   });
 };
 
-export const getRevertGameIconMutationOptions = (universeId: number) => {
-  return mutationOptions({
-    mutationFn: async () => {
-      const { error } = await developClient.POST('/v1/universes/{universeId}/icon', {
-        params: { path: { universeId } },
-        body: { iconType: 'Default' },
-      });
-      if (error) {
-        throw new Error('Failed to revert game icon.', { cause: error });
-      }
-    },
-  });
-};
-
 export const deleteGameThumbnails = async (universeId: number, thumbnailIds: number[]) => {
   await Promise.all(
     thumbnailIds.map(async (thumbnailId) => {
@@ -194,22 +180,4 @@ export const deleteGameThumbnails = async (universeId: number, thumbnailIds: num
       }
     }),
   );
-};
-
-export const getRevertGameThumbnailsMutationOptions = (universeId: number) => {
-  return mutationOptions({
-    mutationFn: async (thumbnailIds: number[]) => {
-      const { error: createError } = await developClient.POST(
-        '/v1/universes/{universeId}/thumbnails/auto-generated',
-        {
-          params: { path: { universeId } },
-        },
-      );
-      if (createError) {
-        throw new Error('Failed to revert game thumbnail.', { cause: createError });
-      }
-
-      await deleteGameThumbnails(universeId, thumbnailIds);
-    },
-  });
 };

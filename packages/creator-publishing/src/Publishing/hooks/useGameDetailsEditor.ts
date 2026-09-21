@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useIsFetching, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
-  getRevertGameIconMutationOptions,
-  getRevertGameThumbnailsMutationOptions,
   getUniverseConfigurationQueryOptions,
   getUpdateUniverseConfigurationMutationOptions,
 } from '../../queries/developQueries';
@@ -14,10 +12,17 @@ import {
   getUploadGameIconMutationOptions,
   getUploadGameThumbnailMutationOptions,
 } from '../../queries/publishQueries';
-import { getGameIconQueryKey, getGameThumbnailQueryKey } from '../../queries/thumbnailQueries';
+import {
+  getGameIconQueryKey,
+  getGameIconQueryOptions,
+  getGameThumbnailQueryKey,
+  getGameThumbnailQueryOptions,
+} from '../../queries/thumbnailQueries';
 import type { TPublishingOperationStatus } from '../../telemetry/publishingEvents';
 import { PublishingOperationStatus } from '../../telemetry/publishingEvents';
 import getConfigureUniverseErrorTranslationKey from '../game-details/configureUniverseErrorUtils';
+import defaultGameIcon from '../game-details/defaultGameIcon.jpg';
+import defaultGameThumbnail from '../game-details/defaultGameThumbnail.jpg';
 import {
   getExperienceGenreValue,
   type TExperienceGenre,
@@ -26,7 +31,28 @@ import {
 import type { TGameDetailsFromProps } from '../game-details/GameDetailsForm';
 import { type TMediaError, validateImageFile } from '../game-details/mediaUpload';
 
-type TStagedMediaChange = { type: 'upload'; file: File } | { type: 'revert' };
+type TStagedMediaChange = { type: 'upload'; file: File } | { type: 'default' };
+
+const DefaultGameIconFilename = 'default-game-icon.jpg';
+const DefaultGameThumbnailFilename = 'default-game-thumbnail.jpg';
+
+const createDefaultMediaFile = async (imageUrl: string, filename: string) => {
+  if (imageUrl.startsWith('data:')) {
+    const [metadata, encodedImage] = imageUrl.split(',', 2);
+    if (encodedImage === undefined || !metadata?.endsWith(';base64')) {
+      throw new Error('Failed to decode default media.');
+    }
+    const decodedImage = atob(encodedImage);
+    const bytes = Uint8Array.from(decodedImage, (character) => character.charCodeAt(0));
+    return new File([bytes], filename, { type: 'image/jpeg' });
+  }
+
+  const response = await fetch(imageUrl);
+  if (!response.ok) {
+    throw new Error('Failed to load default media.');
+  }
+  return new File([await response.blob()], filename, { type: 'image/jpeg' });
+};
 
 type TUseGameDetailsEditorOptions = {
   universeId: number;
@@ -81,10 +107,16 @@ const useGameDetailsEditor = ({
   const [mediaError, setMediaError] = useState<TMediaError | undefined>();
   const [submissionErrorKey, setSubmissionErrorKey] = useState<string | undefined>();
 
-  const invalidateMediaQueries = useCallback(() => {
-    void queryClient.invalidateQueries({ queryKey: getGameIconQueryKey(universeId) });
-    void queryClient.invalidateQueries({ queryKey: getGameThumbnailQueryKey(universeId) });
-  }, [queryClient, universeId]);
+  // Invalidate only the medium that changed so a mixed save cannot refetch the other medium's pin.
+  const invalidateIconQuery = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: getGameIconQueryKey(universeId) }),
+    [queryClient, universeId],
+  );
+
+  const invalidateThumbnailQuery = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: getGameThumbnailQueryKey(universeId) }),
+    [queryClient, universeId],
+  );
 
   // Game details and genre live in different services, so `handleSave` owns the shared submission
   // error instead of each mutation racing to write it from its own `onError`.
@@ -95,6 +127,17 @@ const useGameDetailsEditor = ({
   const { mutateAsync: updateExperienceGenre, isPending: isUpdateExperienceGenrePending } =
     useMutation(getUpdateExperienceGenreMutationOptions(universeId));
 
+  // Pin the uploaded defaults until the thumbnail service starts serving them.
+  const showDefaultIcon = useCallback(() => {
+    queryClient.setQueryData(getGameIconQueryOptions(universeId).queryKey, defaultGameIcon);
+  }, [queryClient, universeId]);
+
+  const showDefaultThumbnail = useCallback(() => {
+    queryClient.setQueryData(getGameThumbnailQueryOptions(universeId).queryKey, (previous) =>
+      previous === undefined ? previous : { ...previous, imageUrl: defaultGameThumbnail },
+    );
+  }, [queryClient, universeId]);
+
   // A failed commit keeps its staged change and preview, so Save stays enabled and a retry is one
   // click rather than re-picking the same file. `handleSave` clears `mediaError` before committing
   // so a success here cannot wipe out the failure reported by the media commit running alongside it.
@@ -102,7 +145,7 @@ const useGameDetailsEditor = ({
     ...getUploadGameIconMutationOptions(universeId),
     onSuccess: () => {
       setStagedIcon(undefined);
-      invalidateMediaQueries();
+      void invalidateIconQuery();
     },
     onError: () => {
       setMediaError('requestFailed');
@@ -113,39 +156,41 @@ const useGameDetailsEditor = ({
     ...getUploadGameThumbnailMutationOptions(universeId),
     onSuccess: () => {
       setStagedThumbnail(undefined);
-      invalidateMediaQueries();
+      void invalidateThumbnailQuery();
     },
     onError: () => {
       setMediaError('requestFailed');
       // The upload may have landed before removing the thumbnails it replaced failed.
-      invalidateMediaQueries();
+      void invalidateThumbnailQuery();
     },
   });
 
-  const { mutateAsync: revertIconAsync, isPending: isRevertIconPending } = useMutation({
-    ...getRevertGameIconMutationOptions(universeId),
-    onSuccess: () => {
-      setStagedIcon(undefined);
-      setPendingIconUrl(undefined);
-      invalidateMediaQueries();
-    },
-    onError: () => {
-      setMediaError('requestFailed');
-    },
-  });
+  const { mutateAsync: uploadDefaultIconAsync, isPending: isUploadDefaultIconPending } =
+    useMutation({
+      ...getUploadGameIconMutationOptions(universeId),
+      onSuccess: () => {
+        setStagedIcon(undefined);
+        showDefaultIcon();
+      },
+      onError: () => {
+        setMediaError('requestFailed');
+      },
+    });
 
-  const { mutateAsync: revertThumbnailsAsync, isPending: isRevertThumbnailsPending } = useMutation({
-    ...getRevertGameThumbnailsMutationOptions(universeId),
-    onSuccess: () => {
-      setStagedThumbnail(undefined);
-      setPendingThumbnailUrl(undefined);
-      invalidateMediaQueries();
-    },
-    onError: () => {
-      setMediaError('requestFailed');
-      invalidateMediaQueries();
-    },
-  });
+  const { mutateAsync: uploadDefaultThumbnailAsync, isPending: isUploadDefaultThumbnailPending } =
+    useMutation({
+      ...getUploadGameThumbnailMutationOptions(universeId),
+      onSuccess: () => {
+        setStagedThumbnail(undefined);
+        showDefaultThumbnail();
+        void invalidateThumbnailQuery().then(showDefaultThumbnail);
+      },
+      onError: () => {
+        setMediaError('requestFailed');
+        // The upload may have landed before removing the thumbnails it replaced failed.
+        void invalidateThumbnailQuery();
+      },
+    });
 
   const isIconQueryFetching = useIsFetching({ queryKey: getGameIconQueryKey(universeId) }) > 0;
   const isThumbnailQueryFetching =
@@ -157,8 +202,8 @@ const useGameDetailsEditor = ({
     isUpdateExperienceGenrePending ||
     isUploadIconPending ||
     isUploadThumbnailPending ||
-    isRevertIconPending ||
-    isRevertThumbnailsPending;
+    isUploadDefaultIconPending ||
+    isUploadDefaultThumbnailPending;
   const isIconMediaPending = isSaving || isIconQueryFetching;
   const isThumbnailMediaPending = isSaving || isThumbnailQueryFetching;
 
@@ -202,7 +247,7 @@ const useGameDetailsEditor = ({
     }
     setMediaError(undefined);
     setPendingIconUrl(undefined);
-    setStagedIcon({ type: 'revert' });
+    setStagedIcon({ type: 'default' });
   }, [isIconMediaPending]);
 
   const handleRevertThumbnails = useCallback(() => {
@@ -211,7 +256,7 @@ const useGameDetailsEditor = ({
     }
     setMediaError(undefined);
     setPendingThumbnailUrl(undefined);
-    setStagedThumbnail({ type: 'revert' });
+    setStagedThumbnail({ type: 'default' });
   }, [isThumbnailMediaPending]);
 
   // Staged media is only ever committed by the save that was running when it was staged, so every
@@ -238,25 +283,49 @@ const useGameDetailsEditor = ({
       if (stagedIcon === undefined) {
         return;
       }
-      await (stagedIcon.type === 'revert' ? revertIconAsync() : uploadIconAsync(stagedIcon.file));
+      try {
+        if (stagedIcon.type === 'default') {
+          const file = await createDefaultMediaFile(defaultGameIcon, DefaultGameIconFilename);
+          await uploadDefaultIconAsync(file);
+        } else {
+          await uploadIconAsync(stagedIcon.file);
+        }
+      } catch (error) {
+        setMediaError('requestFailed');
+        throw error;
+      }
     };
     const commitThumbnail = async () => {
       if (stagedThumbnail === undefined) {
         return;
       }
-      await (stagedThumbnail.type === 'revert'
-        ? revertThumbnailsAsync(thumbnailIds)
-        : uploadThumbnailAsync({ file: stagedThumbnail.file, replacedThumbnailIds: thumbnailIds }));
+      try {
+        if (stagedThumbnail.type === 'default') {
+          const file = await createDefaultMediaFile(
+            defaultGameThumbnail,
+            DefaultGameThumbnailFilename,
+          );
+          await uploadDefaultThumbnailAsync({ file, replacedThumbnailIds: thumbnailIds });
+        } else {
+          await uploadThumbnailAsync({
+            file: stagedThumbnail.file,
+            replacedThumbnailIds: thumbnailIds,
+          });
+        }
+      } catch (error) {
+        setMediaError('requestFailed');
+        throw error;
+      }
     };
 
     const results = await Promise.allSettled([commitIcon(), commitThumbnail()]);
     return results.some((result) => result.status === 'rejected');
   }, [
-    revertIconAsync,
-    revertThumbnailsAsync,
     stagedIcon,
     stagedThumbnail,
     thumbnailIds,
+    uploadDefaultIconAsync,
+    uploadDefaultThumbnailAsync,
     uploadIconAsync,
     uploadThumbnailAsync,
   ]);
@@ -380,9 +449,11 @@ const useGameDetailsEditor = ({
       onEditThumbnails: handleUploadThumbnail,
       onRevertIcon: handleRevertIcon,
       onRevertThumbnails: handleRevertThumbnails,
-      iconUrl: stagedIcon?.type === 'revert' ? undefined : (pendingIconUrl ?? iconUrl),
+      iconUrl: stagedIcon?.type === 'default' ? defaultGameIcon : (pendingIconUrl ?? iconUrl),
       thumbnailUrl:
-        stagedThumbnail?.type === 'revert' ? undefined : (pendingThumbnailUrl ?? thumbnailUrl),
+        stagedThumbnail?.type === 'default'
+          ? defaultGameThumbnail
+          : (pendingThumbnailUrl ?? thumbnailUrl),
       iconCreatorHubUrl,
       thumbnailCreatorHubUrl,
       mediaError,
