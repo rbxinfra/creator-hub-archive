@@ -95,20 +95,22 @@ export const WorkspaceProvider: FunctionComponent<React.PropsWithChildren> = ({ 
       lastSelected: workspaceData[group.id]?.lastSelected ?? 0,
     }));
 
-    let sortedWorkspaces = [creator, ...groupCreators];
+    let sortedGroupCreators = groupCreators;
     if (sort === WorkspaceSorts.CreatedAt) {
-      sortedWorkspaces = sortedWorkspaces?.sort((a, b) => (a.createdAt < b.createdAt ? -1 : 1));
+      sortedGroupCreators = sortedGroupCreators.sort((a, b) =>
+        a.createdAt < b.createdAt ? -1 : 1,
+      );
     }
     if (sort === WorkspaceSorts.Priority) {
-      sortedWorkspaces = sortedWorkspaces?.sort((a, b) => b.priority - a.priority);
+      sortedGroupCreators = sortedGroupCreators.sort((a, b) => b.priority - a.priority);
     }
 
     if (sort === WorkspaceSorts.Recent) {
-      sortedWorkspaces = sortedWorkspaces?.sort((a, b) => b.lastSelected - a.lastSelected);
+      sortedGroupCreators = sortedGroupCreators.sort((a, b) => b.lastSelected - a.lastSelected);
     }
 
     if (sort === WorkspaceSorts.Alphabetically) {
-      sortedWorkspaces = sortedWorkspaces?.sort((a, b) => {
+      sortedGroupCreators = sortedGroupCreators.sort((a, b) => {
         const aName = (a.creatorName ?? '').toLowerCase();
         const bName = (b.creatorName ?? '').toLowerCase();
 
@@ -116,7 +118,7 @@ export const WorkspaceProvider: FunctionComponent<React.PropsWithChildren> = ({ 
       });
     }
 
-    return sortedWorkspaces;
+    return [creator, ...sortedGroupCreators];
   }, [isUserDataLoading, isGroupsLoading, groups, creator, sort, workspaceData]);
 
   const currentWorkspace: TWorkspace = useMemo(() => {

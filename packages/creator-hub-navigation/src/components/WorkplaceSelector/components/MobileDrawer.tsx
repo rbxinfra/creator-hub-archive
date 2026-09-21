@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { useTranslation } from '@rbx/intl';
 import { Button, ChevronLeftIcon, Drawer, Grid, makeStyles } from '@rbx/ui';
 import type { TSorts } from '../../../providers/WorkspaceProvider/constants';
@@ -52,20 +52,22 @@ const useStyles = makeStyles()((theme) => ({
 }));
 
 type TMobileDrawerProps = {
-  sortBy: TSorts;
+  pendingSortBy: TSorts;
   isDrawerOpen: boolean;
   isSortMenuOpen: boolean;
   setIsMenuOpen: (open: boolean) => void;
   setIsSortMenuOpen: (open: boolean) => void;
+  setPendingSortBy: (sort: TSorts) => void;
   onSortUpdate: (sort: TSorts) => void;
 };
 
 const MobileDrawer: React.FunctionComponent<React.PropsWithChildren<TMobileDrawerProps>> = ({
-  sortBy,
+  pendingSortBy,
   isDrawerOpen,
   isSortMenuOpen,
   setIsMenuOpen,
   setIsSortMenuOpen,
+  setPendingSortBy,
   onSortUpdate,
   children,
 }) => {
@@ -74,13 +76,6 @@ const MobileDrawer: React.FunctionComponent<React.PropsWithChildren<TMobileDrawe
     classes: { container, paper, saveSortButton, item, backButton, workspaces },
   } = useStyles();
   const { translate } = useTranslation();
-  const [pendingSortBy, setPendingSortBy] = useState(sortBy);
-
-  useEffect(() => {
-    if (!isSortMenuOpen) {
-      setPendingSortBy(sortBy);
-    }
-  }, [isSortMenuOpen, sortBy]);
 
   return (
     <Drawer
@@ -110,7 +105,7 @@ const MobileDrawer: React.FunctionComponent<React.PropsWithChildren<TMobileDrawe
               setIsSortMenuOpen(false);
             }}
             startIcon={<ChevronLeftIcon />}>
-            {translate('Label.SortBy')}
+            {translate('Label.SortGroupsBy')}
           </Button>
           <SortMenu sortBy={pendingSortBy} onSortUpdate={setPendingSortBy} />
           <Button

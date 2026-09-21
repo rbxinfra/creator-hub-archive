@@ -172,9 +172,9 @@ const WorkplaceSelector: React.FunctionComponent<TWorkplaceSelectorProps> = ({
       current,
     },
   } = useStyles();
-
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isSortMenuOpen, setIsSortMenuOpen] = useState(false);
+  const [pendingSortBy, setPendingSortBy] = useState(sortBy);
   const [sortButtonEl, setSortButtonEl] = useState<HTMLButtonElement | null>(null);
 
   const { Dashboard } = useProductUrls();
@@ -229,6 +229,16 @@ const WorkplaceSelector: React.FunctionComponent<TWorkplaceSelectorProps> = ({
     setIsSortMenuOpen(false);
   }, []);
 
+  const onSortMenuOpen = useCallback(
+    (open: boolean) => {
+      if (open) {
+        setPendingSortBy(sortBy);
+      }
+      setIsSortMenuOpen(open);
+    },
+    [sortBy],
+  );
+
   const onWorkspaceSelectWrapper = useCallback(
     (workspace: TWorkspace) => {
       setIsMenuOpen(false);
@@ -281,7 +291,7 @@ const WorkplaceSelector: React.FunctionComponent<TWorkplaceSelectorProps> = ({
       key='controls'
       sortButtonRef={setSortButtonEl}
       onCreate={onCreateWrapper}
-      setIsSortMenuOpen={setIsSortMenuOpen}
+      setIsSortMenuOpen={onSortMenuOpen}
     />,
     ...workspaces.flatMap((workspace) => {
       if (
@@ -333,7 +343,7 @@ const WorkplaceSelector: React.FunctionComponent<TWorkplaceSelectorProps> = ({
           horizontal: 'left',
         }}>
         <ListSubheader>
-          <Typography variant='captionHeader'>{translate('Label.SortBy')}</Typography>
+          <Typography variant='captionHeader'>{translate('Label.SortGroupsBy')}</Typography>
         </ListSubheader>
         <SortMenu sortBy={sortBy} onSortUpdate={onSortUpdate} />
       </Menu>
@@ -369,8 +379,9 @@ const WorkplaceSelector: React.FunctionComponent<TWorkplaceSelectorProps> = ({
         isDrawerOpen={isDrawerOpen}
         isSortMenuOpen={isSortDrawerOpen}
         setIsMenuOpen={setIsMenuOpen}
-        sortBy={sortBy}
+        pendingSortBy={pendingSortBy}
         setIsSortMenuOpen={setIsSortMenuOpen}
+        setPendingSortBy={setPendingSortBy}
         onSortUpdate={onSortUpdate}>
         {menuContent}
       </MobileDrawer>
