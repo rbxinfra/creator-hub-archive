@@ -17,6 +17,11 @@ export const enableCreatorShowcases = defineFlag({
     name: 'enableCreatorShowcases',
     defaultValue: false,
   });
+export const enableAvatarCreationTokenCategories = defineFlag({
+    namespace: 'avatar-marketplace',
+    name: 'enableAvatarCreationTokenCategories',
+    defaultValue: false,
+  });
 export const isAutoPublishPreferencesEnabled = defineFlag({
     namespace: 'avatar-marketplace',
     name: 'isAutoPublishPreferencesEnabled',

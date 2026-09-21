@@ -47,6 +47,7 @@ const PresetChatPageContent: FunctionComponent = () => {
   const {
     data: presetChatState,
     isLoading: isPresetChatLoading,
+    isFetching: isPresetChatFetching,
     error: presetChatError,
   } = useGetPresetChatState(gameDetails?.id, isPresetChatEnabled ?? false);
 
@@ -152,7 +153,9 @@ const PresetChatPageContent: FunctionComponent = () => {
 
   if (presetChatError && !presetChatState) {
     const status =
-      presetChatError instanceof PresetChatApiError ? presetChatError.status : undefined;
+      'status' in presetChatError && typeof presetChatError.status === 'number'
+        ? presetChatError.status
+        : undefined;
     const errorCode =
       status === StatusCodes.FORBIDDEN
         ? StatusCodes.FORBIDDEN
@@ -232,6 +235,8 @@ const PresetChatPageContent: FunctionComponent = () => {
                   size='Medium'
                   onClick={handleSave}
                   isDisabled={
+                    !categoryManager.hasChanges ||
+                    isPresetChatFetching ||
                     presetChatState?.overallStatus === 'PUBLISHING' ||
                     isPublishPending ||
                     isSavePending ||

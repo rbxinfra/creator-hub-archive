@@ -6,8 +6,8 @@ import type {
   UpsertPresetDraftResponse,
 } from '@rbx/client-preset-chat/v1';
 import { V2CreatorApi } from '@rbx/client-preset-chat/v1';
-import { ResponseError } from '@rbx/clients-core';
 import { createClientConfiguration } from './utils/createClientConfiguration';
+import getResponseFromError from './utils/getResponseFromError';
 
 export type {
   GetUniversePresetStateResponse,
@@ -21,6 +21,7 @@ export class PresetChatApiError extends Error {
 
   constructor(message: string, status: number) {
     super(message);
+    Object.setPrototypeOf(this, PresetChatApiError.prototype);
     this.name = 'PresetChatApiError';
     this.status = status;
   }
@@ -44,10 +45,11 @@ export class PresetChatApiClient {
         options?.signal ? { signal: options.signal } : undefined,
       );
     } catch (error) {
-      if (error instanceof ResponseError) {
+      const response = getResponseFromError(error);
+      if (response) {
         throw new PresetChatApiError(
-          `Failed to fetch preset chat state: ${error.response.status}`,
-          error.response.status,
+          `Failed to fetch preset chat state: ${response.status}`,
+          response.status,
         );
       }
       throw error;
@@ -64,13 +66,13 @@ export class PresetChatApiClient {
         options?.signal ? { signal: options.signal } : undefined,
       );
     } catch (error) {
-      if (error instanceof ResponseError) {
-        const status = error.response.status;
+      const response = getResponseFromError(error);
+      if (response) {
         throw new PresetChatApiError(
-          status === 429
+          response.status === 429
             ? 'Publish limit reached — 3 publishes per 24 hours.'
-            : `Publish failed: ${status}`,
-          status,
+            : `Publish failed: ${response.status}`,
+          response.status,
         );
       }
       throw error;
@@ -92,11 +94,9 @@ export class PresetChatApiClient {
         options?.signal ? { signal: options.signal } : undefined,
       );
     } catch (error) {
-      if (error instanceof ResponseError) {
-        throw new PresetChatApiError(
-          `Failed to save draft: ${error.response.status}`,
-          error.response.status,
-        );
+      const response = getResponseFromError(error);
+      if (response) {
+        throw new PresetChatApiError(`Failed to save draft: ${response.status}`, response.status);
       }
       throw error;
     }
@@ -112,10 +112,11 @@ export class PresetChatApiClient {
         options?.signal ? { signal: options.signal } : undefined,
       );
     } catch (error) {
-      if (error instanceof ResponseError) {
+      const response = getResponseFromError(error);
+      if (response) {
         throw new PresetChatApiError(
-          `Failed to revert to defaults: ${error.response.status}`,
-          error.response.status,
+          `Failed to revert to defaults: ${response.status}`,
+          response.status,
         );
       }
       throw error;

@@ -65,6 +65,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: avatarMarketplaceFlags.enableAvatarCreationTokenCategories,
+      metadata: {
+        namespace: 'avatar-marketplace',
+        name: 'enableAvatarCreationTokenCategories',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
       flag: avatarMarketplaceFlags.isAutoPublishPreferencesEnabled,
       metadata: {
         namespace: 'avatar-marketplace',

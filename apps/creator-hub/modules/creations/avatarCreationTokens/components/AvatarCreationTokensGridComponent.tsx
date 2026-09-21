@@ -1,9 +1,11 @@
 import type { FunctionComponent } from 'react';
-import React, { useMemo, useCallback } from 'react';
+import React, { useEffect, useMemo, useCallback } from 'react';
 import { useRouter } from 'next/router';
 import type { PageResponse } from '@rbx/core';
-import { Button, Dropdown, Link, Menu, MenuItem } from '@rbx/foundation-ui';
+import { useFlag } from '@rbx/flags';
+import { Button, Chip, Dropdown, Link, Menu, MenuItem } from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
+import { enableAvatarCreationTokenCategories } from '@generated/flags/avatarMarketplace';
 import {
   Asset,
   Item,
@@ -19,6 +21,8 @@ import ItemGridContainer from '../../common/containers/ItemGridContainer';
 import useEnabledIecItemTypes from '../../common/hooks/useEnabledIecItemTypes';
 import type CreationData from '../../common/interfaces/CreationData';
 import creationsMenuManager from '../../menu/implementations/CreationsMenuManager';
+import type { TTokenCategory } from '../constants/AvatarCreationTokenConstants';
+import { TokenCategories } from '../constants/AvatarCreationTokenConstants';
 
 export interface AvatarCreationTokensGridComponentProps {
   tokens: PageResponse<CreationData>;
@@ -34,6 +38,65 @@ const AvatarCreationTokensGridComponent: FunctionComponent<
   const { gameDetails } = useCurrentGame();
   const router = useRouter();
   const { enabledItemTypes, enabledItemTypesMetadata } = useEnabledIecItemTypes();
+  const { value: tokenCategoriesFlagValue } = useFlag(enableAvatarCreationTokenCategories);
+  const isTokenCategoriesEnabled = tokenCategoriesFlagValue ?? false;
+
+  const enabledItemTypeSet = useMemo(
+    () => new Set<Asset | BundleType>(enabledItemTypes),
+    [enabledItemTypes],
+  );
+
+  const enabledCategories = useMemo(
+    () =>
+      TokenCategories.map((category) => ({
+        ...category,
+        subtypes: category.subtypes.filter((subtype) => enabledItemTypeSet.has(subtype)),
+      })).filter((category) => category.subtypes.length > 0),
+    [enabledItemTypeSet],
+  );
+
+  const activeCategory = useMemo(
+    () =>
+      enabledCategories.find((category) => category.subtypes.includes(itemType)) ??
+      enabledCategories[0],
+    [enabledCategories, itemType],
+  );
+
+  const selectCategory = useCallback(
+    (category: TTokenCategory) => {
+      const [firstSubtype] = category.subtypes;
+      setItemType(firstSubtype);
+      setIsAssetType(typeof firstSubtype === 'string');
+    },
+    [setIsAssetType, setItemType],
+  );
+
+  const onCategoryChange = useCallback(
+    (category: TTokenCategory, isChecked: boolean) => {
+      // Re-checking the active chip would discard a subtype picked from the
+      // dropdown and refetch the same list.
+      if (!isChecked || category.key === activeCategory?.key) {
+        return;
+      }
+      selectCategory(category);
+    },
+    [activeCategory?.key, selectCategory],
+  );
+
+  /**
+   * The page mounts with a default item type the creator may not have enabled,
+   * which would leave the highlighted chip describing a different item type
+   * than the grid is filtered by.
+   */
+  useEffect(() => {
+    if (!isTokenCategoriesEnabled || activeCategory === undefined) {
+      return;
+    }
+    if (activeCategory.subtypes.includes(itemType)) {
+      return;
+    }
+    selectCategory(activeCategory);
+  }, [activeCategory, isTokenCategoriesEnabled, itemType, selectCategory]);
 
   const onItemTypeChange = useCallback(
     (value: string) => {
@@ -110,19 +173,52 @@ const AvatarCreationTokensGridComponent: FunctionComponent<
     );
   }, [emptyStateGridDescription, handleCreateButtonClick, translate]);
 
+  const selectableItemTypes = useMemo(
+    () =>
+      isTokenCategoriesEnabled ? (activeCategory?.subtypes ?? []) : Array.from(enabledItemTypes),
+    [activeCategory, enabledItemTypes, isTokenCategoriesEnabled],
+  );
+
   const itemTypeMenuItems = useMemo(
     () =>
-      Array.from(enabledItemTypes).map((key) => (
+      selectableItemTypes.map((key) => (
         <MenuItem
           key={String(key)}
           value={String(key)}
           title={translate(enabledItemTypesMetadata[key].displayName)}
         />
       )),
-    [enabledItemTypes, enabledItemTypesMetadata, translate],
+    [enabledItemTypesMetadata, selectableItemTypes, translate],
   );
 
+  const categoryChips = useMemo(() => {
+    if (!isTokenCategoriesEnabled) {
+      return null;
+    }
+    return (
+      <div
+        className='flex wrap gap-small margin-top-small margin-bottom-medium'
+        role='tablist'
+        data-testid='tokenCategorySelector'>
+        {enabledCategories.map((category) => (
+          <Chip
+            key={category.key}
+            text={translate(category.nameKey)}
+            size='Medium'
+            isChecked={activeCategory?.key === category.key}
+            onCheckedChange={(isChecked) => onCategoryChange(category, isChecked)}
+            role='tab'
+            aria-selected={activeCategory?.key === category.key}
+          />
+        ))}
+      </div>
+    );
+  }, [activeCategory, enabledCategories, isTokenCategoriesEnabled, onCategoryChange, translate]);
+
   const selectItemTypeDropdown = useMemo(() => {
+    if (isTokenCategoriesEnabled && selectableItemTypes.length <= 1) {
+      return null;
+    }
     return (
       <div data-testid='itemTypeSelector'>
         <Dropdown
@@ -136,7 +232,14 @@ const AvatarCreationTokensGridComponent: FunctionComponent<
         </Dropdown>
       </div>
     );
-  }, [itemType, itemTypeMenuItems, onItemTypeChange, translate]);
+  }, [
+    isTokenCategoriesEnabled,
+    itemType,
+    itemTypeMenuItems,
+    onItemTypeChange,
+    selectableItemTypes.length,
+    translate,
+  ]);
 
   return (
     <div className='flex flex-col width-full'>
@@ -150,6 +253,7 @@ const AvatarCreationTokensGridComponent: FunctionComponent<
           itemType: translate('Label.Token'),
         })}
       </Button>
+      {categoryChips}
       <div className='text-heading-medium'>{translate('Label.Tokens')}</div>
       {selectItemTypeDropdown}
       {tokens.items.length === 0 ? (

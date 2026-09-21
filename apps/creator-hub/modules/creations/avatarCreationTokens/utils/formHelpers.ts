@@ -99,6 +99,20 @@ export function getOcItemType(itemType: Asset | BundleType): AvatarCreationToken
   return assetType !== undefined ? { assetType } : {};
 }
 
+/**
+ * Builds the `filter` query parameter for ListAvatarCreationTokens.
+ *
+ * Open Cloud parses the filter by enum member name — `bundle_type==BundleType.Body`,
+ * `asset_type==AssetType.Hat`. `Asset` is a string enum so its value is already the
+ * name, but `BundleType` is numeric, so it has to go through the reverse mapping;
+ * interpolating the member directly would emit `BundleType.1` and get rejected.
+ */
+export function getItemTypeFilter(itemType: Asset | BundleType): string {
+  return isBundleType(itemType)
+    ? `bundle_type==BundleType.${BundleType[itemType]}`
+    : `asset_type==AssetType.${itemType}`;
+}
+
 export function getEnabledItemType(itemType: AvatarCreationTokenItemType): Asset | BundleType {
   if (itemType.bundleType !== undefined) {
     return OC_TO_BUNDLE[itemType.bundleType] ?? BundleType.Body;

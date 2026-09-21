@@ -1,6 +1,9 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import type { PageResponse } from '@rbx/core';
-import { getEnabledItemType } from '@modules/creations/avatarCreationTokens/utils/formHelpers';
+import {
+  getEnabledItemType,
+  getItemTypeFilter,
+} from '@modules/creations/avatarCreationTokens/utils/formHelpers';
 import type { BundleType } from '@modules/creations/avatarItem/constants/avatarItemConstants';
 import type CreationData from '@modules/creations/common/interfaces/CreationData';
 import { translateBundleDetailsToBundleInfoType } from '@modules/creations/unifiedFeeSystem/helper/UnifiedFeeSystemHelper';
@@ -57,9 +60,7 @@ export function useListAvatarCreationTokens(
         const response = await listAvatarCreationTokens({
           universeId: String(experienceId),
           maxPageSize: LIST_TOKENS_PAGE_SIZE,
-          filter: isAssetType
-            ? `asset_type==AssetType.${itemType}`
-            : `bundle_type==BundleType.${itemType}`,
+          filter: getItemTypeFilter(itemType),
         });
 
         const formattedData =
