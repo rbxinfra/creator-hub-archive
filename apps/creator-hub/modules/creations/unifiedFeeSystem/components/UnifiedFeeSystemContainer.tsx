@@ -1,4 +1,3 @@
-/* oxlint-disable react/react-compiler -- pre-existing useEffect+setState patterns throughout this file */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/router';
 import type { HydratedListAgreementResponse } from '@rbx/client-content-licensing-api/v1';
@@ -43,7 +42,7 @@ import {
   isAgreementSaleBlocked,
   isImmediateOnSaleAllowed,
 } from '../helper/UnifiedFeeSystemHelper';
-import useAgreementById from '../hooks/useAgreementById';
+import { useAgreementById } from '../hooks/useAgreementById';
 import { useRestockState } from '../hooks/useRestockState';
 import ItemAttributes from './ItemAttributes';
 import ItemAttributesPostPublish from './ItemAttributesPostPublish';
@@ -136,6 +135,9 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
   const [cannotBeSold, setCannotBeSold] = useState(false);
   const [scheduledStartDate, setScheduledStartDate] = useState<Date | null>(null);
   const [scheduledEndDate, setScheduledEndDate] = useState<Date | null>(null);
+  // Store the original scheduled sale dates before the user makes changes
+  const [preSaveScheduledStartDate, setPreSaveScheduledStartDate] = useState<Date | null>(null);
+  const [preSaveScheduledEndDate, setPreSaveScheduledEndDate] = useState<Date | null>(null);
   const [isOptOutRegionalPricing, setIsOptOutRegionalPricing] = useState(false);
   // Selected IP licensing agreement. Also feeds the revenue-split preview and publish request.
   const [selectedAgreement, setSelectedAgreement] = useState<
@@ -166,6 +168,7 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
 
   useEffect(() => {
     if (hydratedAgreementFromReadPath) {
+      // oxlint-disable-next-line react/set-state-in-effect -- hydrate the editable selection after the linked agreement request resolves
       setSelectedAgreement(hydratedAgreementFromReadPath);
     }
   }, [hydratedAgreementFromReadPath]);
@@ -203,6 +206,7 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
 
   // Caps the scheduled-sale window to the linked/selected agreement's own start/end time.
   // Mount-once, matching ScheduleReleaseDialog's own `new Date(Date.now())` convention.
+  // oxlint-disable-next-line react/purity -- this mount-time snapshot must not advance on rerenders
   const now = useMemo(() => new Date(Date.now()), []);
   const agreementWindow = useMemo(() => getAgreementWindow(relevantAgreement), [relevantAgreement]);
   // Disables On Sale and Schedule Sale entirely — the agreement can no longer carry a sale.
@@ -249,7 +253,7 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
       setScheduledEndDate(effective?.endTime ?? null);
       setIsOnSale(immediate);
     },
-    [now],
+    [now, setIsOnSale, setScheduledEndDate, setScheduledStartDate, setSelectedAgreement],
   );
 
   // Single call site both instant-toggle surfaces (ItemDetails' plain Toggle and
@@ -269,7 +273,7 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
       }
       setIsOnSale(nextIsOnSale);
     },
-    [agreementWindow],
+    [agreementWindow, setIsOnSale, setScheduledEndDate],
   );
 
   // Defensive clamp for an already-published item whose stored schedule doesn't fit its linked
@@ -311,6 +315,7 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
     // cancelScheduledSaleStatus when scheduledSaleChanged is true) - syncing the baseline here
     // would silently leave the stale, out-of-window schedule live server-side.
     if (clampedStart != null && clampedEnd != null && clampedStart > clampedEnd) {
+      // oxlint-disable-next-line react/set-state-in-effect -- defensively discard an invalid persisted schedule
       setScheduledStartDate(null);
       setScheduledEndDate(null);
       return;
@@ -350,9 +355,6 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
     return new Date(unlockMs).toISOString();
   })();
 
-  // Store the original scheduled sale dates before the user makes changes
-  const [preSaveScheduledStartDate, setPreSaveScheduledStartDate] = useState<Date | null>(null);
-  const [preSaveScheduledEndDate, setPreSaveScheduledEndDate] = useState<Date | null>(null);
   const [originalSaleStatus, setOriginalSaleStatus] = useState<boolean>(true);
   const [scheduledSaleChanged, setScheduledSaleChanged] = useState<boolean>(false);
   const [priceFloor, setPriceFloor] = useState<number>(0);
@@ -391,6 +393,7 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
 
   useEffect(() => {
     if (isLimited) {
+      // oxlint-disable-next-line react/set-state-in-effect -- synchronize rental eligibility when the item type changes
       setIsRentableOptIn(undefined);
     } else if (isRentableType && itemDetails?.item?.isRentalOptIn !== undefined) {
       setIsRentableOptIn(itemDetails.item.isRentalOptIn);
@@ -402,6 +405,7 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
       preSaveScheduledStartDate !== scheduledStartDate ||
       preSaveScheduledEndDate !== scheduledEndDate;
 
+    // oxlint-disable-next-line react/set-state-in-effect -- track whether the editable schedule differs from its saved snapshot
     setScheduledSaleChanged(saleChanged);
     if (!saleChanged) {
       // Used to reset the on sale toggle if a scheduled sale is canceled before saving the
@@ -445,6 +449,7 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
 
   useEffect(() => {
     if (collectiblesMetadata?.isRegionalPricingEnabled) {
+      // oxlint-disable-next-line react/set-state-in-effect -- initialize the editable opt-out value from refreshed item details
       setIsOptOutRegionalPricing(
         itemDetails?.item?.dynamicPriceConfiguration?.isOptOutRegionalPricing ?? false,
       );
@@ -471,6 +476,7 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
       }
     }
     setSelectedPlaces(origRootPlaceIds);
+    // oxlint-disable-next-line react/preserve-manual-memoization -- preserve callback identity for the collectible-data initialization effect
   }, []);
 
   // Reads all collectible item details from the itemconfiguration GetItem response.
@@ -562,6 +568,7 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
 
   useEffect(() => {
     if (!description) {
+      // oxlint-disable-next-line react/set-state-in-effect -- preserve the existing form-disabled state synchronization
       setIsSaveDisabled(true);
     } else {
       setIsSaveDisabled(false);
@@ -569,6 +576,7 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
   }, [isBundle, isOnSale, itemType, collectiblesMetadata, description]);
 
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- mirror the refreshed publication restriction into editable form state
     setCannotBeSold(
       itemDetails?.item?.cannotBePublishedReason !==
         RobloxItemConfigurationApiMarketplaceItemCannotBePublishedReasonEnum.NUMBER_0,
@@ -578,6 +586,7 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
   // since limited is not available for collectibles, reset opt out regional pricing.
   useEffect(() => {
     if (isLimited) {
+      // oxlint-disable-next-line react/set-state-in-effect -- limited items cannot retain the regional-pricing opt-out
       setIsOptOutRegionalPricing(false);
     }
   }, [isLimited]);
@@ -862,6 +871,7 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
         />
       </div>
     );
+    // oxlint-disable-next-line react/preserve-manual-memoization -- preserve this large form subtree across unrelated parent renders
   }, [
     name,
     itemDetails,

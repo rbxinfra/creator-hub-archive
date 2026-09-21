@@ -96,7 +96,6 @@ type Props = {
   showTvDeviceOption?: boolean;
 };
 
-// oxlint-disable-next-line react/react-compiler
 function ExperienceAccessForm({
   universeAccessConfiguration,
   universeAccessMetaData,
@@ -224,6 +223,7 @@ function ExperienceAccessForm({
       : undefined,
   );
 
+  // oxlint-disable-next-line react/incompatible-library -- react-hook-form watch is intentionally used for dependent access settings.
   const currentIsPrivateServersAllowedValue = watch('isPrivateServersAllowed');
   const isAccessPublic = enableAudiencesReplacement
     ? isAudiencePublic

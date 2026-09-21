@@ -338,7 +338,7 @@ const GroupRoles: FunctionComponent<React.PropsWithChildren<GroupRolesProps>> = 
     if (pendingNavigationId !== undefined) {
       navigation?.navigateToRole?.(pendingNavigationId);
       // Reset to prevent a loop when `navigation` changes.
-      // oxlint-disable-next-line react/react-compiler -- one-shot navigation trigger reset
+      // oxlint-disable-next-line react/set-state-in-effect -- one-shot navigation trigger reset
       setPendingNavigationId(undefined);
     }
   }, [navigation, pendingNavigationId]);

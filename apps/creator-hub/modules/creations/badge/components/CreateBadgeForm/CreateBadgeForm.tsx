@@ -111,6 +111,7 @@ const CreateBadgeForm: FunctionComponent<React.PropsWithChildren<CreateBadgeForm
       } catch (e) {
         if (e instanceof GenericBEDEV1Error && Object.values(BadgesErrorCodes).includes(e.code)) {
           setBadgeCreationErrorMsg(
+            // oxlint-disable-next-line typescript/no-unnecessary-type-assertion -- the runtime guard narrows a numeric API code to the generated enum.
             translate(badgeErrorCodeToDescription[e.code as BadgesErrorCodes]),
           );
         } else {
@@ -255,7 +256,7 @@ const CreateBadgeForm: FunctionComponent<React.PropsWithChildren<CreateBadgeForm
 
   useEffect(() => {
     if (user && user.id) {
-      // oxlint-disable-next-line react/react-compiler -- initial balance fetch is intentionally effect-driven; setState happens in the async loadCurrency call
+      // oxlint-disable-next-line react/set-state-in-effect -- initial balance fetch is intentionally effect-driven; setState happens in the async loadCurrency call
       void loadCurrency(CreatorType.User, user.id);
     }
   }, [user, loadCurrency]);

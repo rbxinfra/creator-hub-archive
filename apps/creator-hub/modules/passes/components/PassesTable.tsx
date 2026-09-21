@@ -1,4 +1,3 @@
-/* oxlint-disable react/react-compiler -- mutation callbacks require exhaustive dependencies; compiler flags those stable mutation refs as extra */
 import { useState, useCallback, useMemo } from 'react';
 import { useTranslation } from '@rbx/intl';
 import { withManagedPricingSubmitGuard } from '@modules/managed-pricing/dialogs/withManagedPricingSubmitGuard';

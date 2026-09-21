@@ -1,6 +1,5 @@
 import type { FunctionComponent } from 'react';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import router from 'next/router';
 import { useQueryClient } from '@tanstack/react-query';
 import type { SubmitHandler, FormState } from 'react-hook-form';
 import { FormProvider, useForm, useWatch } from 'react-hook-form';
@@ -74,9 +73,8 @@ import type { TConfigureDeveloperItemProps } from '../../../common/types';
 import UploadImagePreviewsForm from '../../../common/UploadImagePreviewsForm/UploadImagePreviewsForm';
 import UploadVideoPreviewsForm from '../../../common/UploadVideoPreviewsForm/UploadVideoPreviewsForm';
 import usePaidModelConfirmationData from '../../hooks/usePaidModelConfirmationData';
-import type { FetchPreviewIdsResponse } from '../../hooks/usePreviews';
 import usePreviews from '../../hooks/usePreviews';
-import type { FetchSocialLinksResponse, SocialLinkWithType } from '../../hooks/useSocialLinks';
+import type { SocialLinkWithType } from '../../hooks/useSocialLinks';
 import useSocialLinks from '../../hooks/useSocialLinks';
 import useVideoUploadProgress from '../../hooks/useVideoUploadProgress';
 import DistributionFormShard from '../DistributionFormShard/DistributionFormShard';
@@ -264,45 +262,31 @@ const CreatorStoreConfiguration: FunctionComponent<
 
   useEffect(() => {
     async function fetchData() {
-      const requests: Promise<
-        | DeveloperItemDistributionQuota
-        | FetchSocialLinksResponse
-        | FetchPreviewIdsResponse
-        | boolean
-        | null
-      >[] = [
-        getDeveloperItemDistributionQuota(assetType),
-        fetchSocialLinks(),
-        fetchAreSocialLinksEnabledForUser(),
-      ];
-      if (previewsEnabledForUser) {
-        requests.push(fetchPreviewIds());
+      try {
+        const [distributionQuota, socialLinksResponse, socialLinksEnabled, previewData] =
+          await Promise.all([
+            getDeveloperItemDistributionQuota(assetType),
+            fetchSocialLinks(),
+            fetchAreSocialLinksEnabledForUser(),
+            previewsEnabledForUser ? fetchPreviewIds() : Promise.resolve(null),
+          ]);
+
+        setQuota(distributionQuota);
+        setSocialLinks(socialLinksResponse.socialLinks);
+        setInitialTryAssetPlaceId(socialLinksResponse.tryAssetPlaceId);
+        setTryAssetExistingPlaceIsPlayable(socialLinksResponse.tryAssetExistingPlaceIsPlayable);
+        setAreSocialLinksEnabledForUser(socialLinksEnabled);
+        if (previewData) {
+          setImagePreviewIds(previewData.imagePreviewIds);
+          setVideoPreviewId(previewData.videoPreviewId);
+          setVideoModerationState(previewData.videoModerationState);
+        }
+      } catch {
+        onDataFetchFailed();
       }
-      await Promise.all(requests).then(
-        (responses) => {
-          /* oxlint-disable typescript/no-unsafe-type-assertion -- each responses[n] matches the fixed request order in requests[] */
-          setQuota(responses[0] as DeveloperItemDistributionQuota);
-          setSocialLinks((responses[1] as FetchSocialLinksResponse).socialLinks);
-          setInitialTryAssetPlaceId((responses[1] as FetchSocialLinksResponse).tryAssetPlaceId);
-          setTryAssetExistingPlaceIsPlayable(
-            (responses[1] as FetchSocialLinksResponse).tryAssetExistingPlaceIsPlayable,
-          );
-          setAreSocialLinksEnabledForUser(responses[2] as boolean);
-          if (previewsEnabledForUser) {
-            const previewData = responses[3] as FetchPreviewIdsResponse;
-            setImagePreviewIds(previewData.imagePreviewIds);
-            setVideoPreviewId(previewData.videoPreviewId);
-            setVideoModerationState(previewData.videoModerationState);
-          }
-          /* oxlint-enable typescript/no-unsafe-type-assertion */
-        },
-        () => {
-          onDataFetchFailed();
-        },
-      );
     }
 
-    // oxlint-disable-next-line react/react-compiler -- not fixing lint because below comment shows this is here for a reason
+    // oxlint-disable-next-line react/set-state-in-effect -- not fixing lint because below comment shows this is here for a reason
     setIsPageInitializing(true);
     // This fixes a flicker caused by isRichMediaEnabledForUser changing to true
     // It requires assetConfigurationRequirements to complete loading
@@ -962,9 +946,7 @@ const CreatorStoreConfiguration: FunctionComponent<
               classes={{ root: button }}
               color='primary'
               disabled={isSubmitting}
-              onClick={() => {
-                void router.push(getBackToCreationsPageLink(developerItemDetails));
-              }}
+              href={getBackToCreationsPageLink(developerItemDetails)}
               size='large'
               variant='outlined'>
               {translate('Action.Cancel')}

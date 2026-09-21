@@ -1,4 +1,3 @@
-/* oxlint-disable react/react-compiler -- pre-existing setState-in-effect (reset original dates); preserved during the Foundation visual migration */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { RobloxItemConfigurationApiCollectiblesMetadataResponse } from '@rbx/client-itemconfiguration/v1';
 import {
@@ -89,6 +88,7 @@ function ScheduleReleaseToggle(props: ScheduleReleaseToggleProps) {
   useEffect(() => {
     // Reset original dates if user is setting a new scheduled sale
     if (scheduledSaleChanged && isScheduled) {
+      // oxlint-disable-next-line react/set-state-in-effect -- reset cancellation snapshots when the user schedules a new sale
       setOriginalStartDate(null);
       setOriginalEndDate(null);
     }

@@ -56,30 +56,33 @@ const GroupProfileContainer: FunctionComponent<React.PropsWithChildren> = () => 
 
   const { isLoading: isSocialLinksBehaviorLoading } = useSocialLinksBehavior();
 
-  // oxlint-disable-next-line react/react-compiler
-  const groupConfiguration: GroupConfiguration | null = useMemo(() => {
-    if (!currentGroup?.id || !currentGroup?.name || !groupDetails || !socialLinksResult) {
-      return null;
-    }
+  const groupConfiguration: GroupConfiguration | null = useMemo(
+    () => {
+      if (!currentGroup?.id || !currentGroup?.name || !groupDetails || !socialLinksResult) {
+        return null;
+      }
 
-    return {
-      id: currentGroup.id,
-      icon: {
-        src: '',
-      },
-      name: currentGroup.name,
-      description: groupDetails.description,
-      socialLinks: socialLinksResult.data,
-      groupSocialLinksAgeVerificationStatus:
-        socialLinksResult.groupSocialLinksAgeVerificationStatus,
-      owner: {
-        id: groupDetails.owner?.userId,
-        name: groupDetails.owner?.username,
-        displayName: groupDetails.owner?.displayName,
-      },
-      assetPrivacyDefaultRestricted: assetPrivacyDefault === AssetPrivacyLevel.Restricted,
-    };
-  }, [currentGroup?.id, currentGroup?.name, groupDetails, socialLinksResult, assetPrivacyDefault]);
+      return {
+        id: currentGroup.id,
+        icon: {
+          src: '',
+        },
+        name: currentGroup.name,
+        description: groupDetails.description,
+        socialLinks: socialLinksResult.data,
+        groupSocialLinksAgeVerificationStatus:
+          socialLinksResult.groupSocialLinksAgeVerificationStatus,
+        owner: {
+          id: groupDetails.owner?.userId,
+          name: groupDetails.owner?.username,
+          displayName: groupDetails.owner?.displayName,
+        },
+        assetPrivacyDefaultRestricted: assetPrivacyDefault === AssetPrivacyLevel.Restricted,
+      };
+    },
+    // oxlint-disable-next-line react/preserve-manual-memoization -- preserve the existing property-level group dependencies.
+    [currentGroup?.id, currentGroup?.name, groupDetails, socialLinksResult, assetPrivacyDefault],
+  );
 
   const refreshGroupConfiguration = useCallback(async () => {
     await Promise.all([refetchGroupDetails(), refetchSocialLinks()]);

@@ -697,7 +697,7 @@ export function useAnalyticsChat({
       stopRequestedRef.current = false;
       turnWasResumedRef.current = false;
       void sendMessage(pendingMessage);
-      // oxlint-disable-next-line react/react-compiler -- pre-existing one-shot send-queue clear (predates this change)
+      // oxlint-disable-next-line react/set-state-in-effect -- pre-existing one-shot send-queue clear (predates this change)
       setPendingMessage(null);
     }
   }, [transport, pendingMessage, isCreatingConversation, sendMessage]);

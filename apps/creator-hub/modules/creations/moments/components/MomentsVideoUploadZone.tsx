@@ -64,11 +64,12 @@ const MomentsVideoUploadZone: FC<MomentsVideoUploadZoneProps> = ({
   const onFilesChangeRef = useRef(onFilesChange);
   const onValidationErrorsChangeRef = useRef(onValidationErrorsChange);
   const translateRef = useRef(translate);
-  /* oxlint-disable react/react-compiler -- intentional render-time ref sync so handleFiles can read latest callbacks without listing them as dependencies */
+  // oxlint-disable-next-line react/refs -- intentional render-time ref sync so handleFiles can read latest callbacks without listing them as dependencies
   onFilesChangeRef.current = onFilesChange;
+  // oxlint-disable-next-line react/refs -- intentional render-time ref sync so handleFiles can read latest callbacks without listing them as dependencies
   onValidationErrorsChangeRef.current = onValidationErrorsChange;
+  // oxlint-disable-next-line react/refs -- intentional render-time ref sync so handleFiles can read latest callbacks without listing them as dependencies
   translateRef.current = translate;
-  /* oxlint-enable react/react-compiler */
 
   const handleFiles = useCallback(
     async (files: FileList | null) => {

@@ -1,4 +1,3 @@
-// oxlint-disable react/react-compiler - incorrectly flags ref usage from react-hook-form
 import { memo, useState } from 'react';
 import { useIsFetching } from '@tanstack/react-query';
 import type { Control, UseFormRegister } from 'react-hook-form';
@@ -184,6 +183,7 @@ export const ShopCategoryComboboxField = memo(
       <ShopCategoryCombobox
         availableCategories={availableCategories}
         value={value}
+        // oxlint-disable-next-line react/refs -- incorrectly flags ref usage from react-hook-form
         onValueChange={field.onChange}
         // adds error on blur and removes error when the user is typing
         onFocus={() => setIsFocused(true)}
@@ -191,7 +191,9 @@ export const ShopCategoryComboboxField = memo(
           setIsFocused(false);
           field.onBlur();
         }}
+        // oxlint-disable-next-line react/refs -- incorrectly flags ref usage from react-hook-form
         name={field.name}
+        // oxlint-disable-next-line react/refs -- incorrectly flags ref usage from react-hook-form
         ref={field.ref}
         label={translate('Label.Category')}
         labelTooltip={translate('Message.CategoryDropdown')}
@@ -200,6 +202,7 @@ export const ShopCategoryComboboxField = memo(
         hint={hint}
         hasError={!!hint}
         isAddCategoryHidden={isAtCategoryLimit}
+        // oxlint-disable-next-line react/refs -- incorrectly flags ref usage from react-hook-form
         onAddCategorySelect={field.onChange}
       />
     );

@@ -65,7 +65,7 @@ const ItemDetailsProvider: FunctionComponent<React.PropsWithChildren> = ({ child
   }, [router]);
 
   useEffect(() => {
-    // oxlint-disable-next-line react/react-compiler, typescript/no-floating-promises -- pre-existing fire-and-forget fetch on mount
+    // oxlint-disable-next-line react/set-state-in-effect, typescript/no-floating-promises -- pre-existing fire-and-forget fetch on mount
     fetchDetails();
   }, [fetchDetails]);
 

@@ -578,7 +578,7 @@ const ChartWithTimelineScrubber: FC<ChartWithTimelineScrubberProps> = memo(
       }
     }, [value]);
 
-    // oxlint-disable-next-line react/no-clone-element, react/react-compiler -- This wrapper must inject the Highcharts load callback into its single chart child.
+    // oxlint-disable-next-line react/no-clone-element, react/refs -- This wrapper must inject the Highcharts load callback into its single chart child.
     const chart = cloneElement(children, {
       annotationsInteractionDisabled: isActive,
       onChartLoad: handleChartLoad,

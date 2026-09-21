@@ -85,7 +85,6 @@ const AnalyticsConfigTabbedChart = ({
   }, [resource]);
   const { id: resourceId } = resource;
 
-  /* oxlint-disable react/react-compiler -- Preserve tab spec identity for warning memoization across unrelated renders. */
   const tabSpecs = useMemo(
     (): NonEmptyArray<GenericRAQIV2TabbedChartSpec<UniqueKeyForAnalyticsComponent>> =>
       mapNonEmptyArray(tabs, (tabSpec) => {
@@ -148,6 +147,7 @@ const AnalyticsConfigTabbedChart = ({
         return genericTabSpec;
       }),
     [
+      // oxlint-disable-next-line react/preserve-manual-memoization -- preserve tab spec identity so warning memoization survives unrelated renders
       tabs,
       chartContext,
       startDate,
@@ -163,7 +163,6 @@ const AnalyticsConfigTabbedChart = ({
       chartUpdatePolicy,
     ],
   );
-  /* oxlint-enable react/react-compiler */
 
   const definitionTooltip = definitionTooltipKey ? translate(definitionTooltipKey) : undefined;
   const title = translate(titleKey);

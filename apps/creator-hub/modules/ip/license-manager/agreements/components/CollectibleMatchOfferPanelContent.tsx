@@ -13,12 +13,13 @@ import { translationKey } from '@modules/analytics-translations/wrapperFunctions
 import type { GridListView } from '@modules/licenses/components/GridListViewToggle';
 import { Link } from '@modules/miscellaneous/components';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import { getBundleUrl, getCatalogUrl } from '@modules/miscellaneous/urls/www';
+import CollectibleItemTile from '../../components/CollectibleItemTile';
 import { KeyValuePair, KeyValuePairContainer } from '../../components/KeyValuePair';
 import { IP_LISTINGS_HREF } from '../../urls';
 import { LicenseManagerClickEvent, useLicenseManagerLogger } from '../../utils/logger';
 import useCollectibleMatchItemDetails from '../hooks/useCollectibleMatchItemDetails';
 import { isLicenseCompatibleWithCollectible } from '../utils/collectibleLicenseCompatibility';
-import CollectibleMatchContentTile from './CollectibleMatchContentTile';
 import { getCollectibleMatchPresentation } from './collectibleMatchPresentation';
 import MatchOfferPanelContent, {
   type MatchOfferPanelConfiguration,
@@ -126,9 +127,20 @@ const CollectibleMatchOfferPanelContent: FunctionComponent<
       creationTile={
         details && presentation ? (
           <>
-            <CollectibleMatchContentTile
-              details={details}
-              creatorType={candidate.candidateContentCreatorType ?? undefined}
+            <CollectibleItemTile
+              thumbnailTargetId={presentation.thumbnailTargetId}
+              itemType={presentation.isBundle ? 'bundle' : 'asset'}
+              name={presentation.name ?? translation.translate('Label.Unknown')}
+              creatorDisplayName={presentation.creatorDisplayName}
+              price={presentation.price}
+              href={
+                presentation.targetId == null
+                  ? undefined
+                  : presentation.isBundle
+                    ? getBundleUrl(presentation.targetId)
+                    : getCatalogUrl(presentation.targetId)
+              }
+              interactionVariant='selectionOnHover'
             />
             <KeyValuePairContainer>
               <KeyValuePair

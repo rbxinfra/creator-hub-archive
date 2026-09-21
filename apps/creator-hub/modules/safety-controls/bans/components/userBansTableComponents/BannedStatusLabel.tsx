@@ -1,4 +1,3 @@
-/* oxlint-disable react/react-compiler -- Pre-existing finding relocated unchanged during the safety-controls restructure; tracked for UB cleanup. */
 import React from 'react';
 import { useTranslation } from '@rbx/intl';
 import type { google } from '@rbx/open-cloud/dist/v2/protos/protos';

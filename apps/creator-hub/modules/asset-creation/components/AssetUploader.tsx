@@ -335,7 +335,6 @@ const AssetUploader: FunctionComponent<React.PropsWithChildren<AssetUploaderProp
     handleChange(null);
   }, [handleChange, onReset]);
 
-  /* eslint-disable react/react-compiler -- setState within this effect is intentional for asset-type switching; deferred cleanup per note below. */
   useEffect(() => {
     if (!(shouldShowPreview && imagePreviewRequiredAssetTypes.has(assetType))) {
       handleReset();
@@ -348,7 +347,6 @@ const AssetUploader: FunctionComponent<React.PropsWithChildren<AssetUploaderProp
     // responsible for triaging issue.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- See comment above.
   }, [assetType]);
-  /* eslint-enable react/react-compiler */
 
   return (
     <div className='flex flex-col small:flex-row items-start justify-start gap-medium width-fit max-width-full'>

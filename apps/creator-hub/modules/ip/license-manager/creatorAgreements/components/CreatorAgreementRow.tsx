@@ -8,7 +8,10 @@ import {
 import { useFlag } from '@rbx/flags';
 import { Locale, useLocalization, useTranslation } from '@rbx/intl';
 import { Skeleton, TableCell, Typography } from '@rbx/ui';
-import { isInGameSalesLicensingEnabled as isInGameSalesLicensingEnabledFlag } from '@generated/flags/contentLicensing';
+import {
+  isAvatarItemLicensingEnabled as isAvatarItemLicensingEnabledFlag,
+  isInGameSalesLicensingEnabled as isInGameSalesLicensingEnabledFlag,
+} from '@generated/flags/contentLicensing';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { formatRoyaltyRate } from '@modules/licenses/utils/format';
 import { formatDate } from '@modules/miscellaneous/utils/dateUtils';
@@ -53,9 +56,14 @@ const CreatorAgreementRow: FunctionComponent<CreateAgreementRowProps> = ({ agree
   } = useSharedAgreementRowStyles();
   const { isFetched } = useSettings();
   const { value: inGameSalesLicensingFlagValue } = useFlag(isInGameSalesLicensingEnabledFlag);
+  const { value: avatarItemLicensingFlagValue } = useFlag(isAvatarItemLicensingEnabledFlag);
   const isInGameSalesLicensingEnabled = inGameSalesLicensingFlagValue ?? false;
+  const isAvatarItemLicensingEnabled = avatarItemLicensingFlagValue ?? false;
+  const showLicenseTypeColumn = isInGameSalesLicensingEnabled || isAvatarItemLicensingEnabled;
   const columnCount =
-    CREATOR_AGREEMENTS_TABLE_BASE_COLUMN_COUNT + (isInGameSalesLicensingEnabled ? 1 : 0);
+    CREATOR_AGREEMENTS_TABLE_BASE_COLUMN_COUNT +
+    (showLicenseTypeColumn ? 1 : 0) -
+    (isAvatarItemLicensingEnabled ? 1 : 0);
 
   const handleActivate = () => {
     const agreementId = agreement.id;
@@ -77,9 +85,10 @@ const CreatorAgreementRow: FunctionComponent<CreateAgreementRowProps> = ({ agree
       ? Number(agreement.agreementTargets?.[0]?.contentId)
       : undefined;
   const universeRequest = useDebouncedGameDetails(universeId);
+  const revenueTargetCounts =
+    agreement.revenueTargetCounts ?? agreementDetailsRequest.data?.agreement.revenueTargetCounts;
   const marketplaceAssetCount = useMarketplaceAgreementAssetCount({
-    hydratedCount: agreement.revenueTargetCounts?.revenueTargetsCount,
-    hydratedMaxCount: agreement.revenueTargetCounts?.maxRevenueTargets,
+    hydratedCount: revenueTargetCounts?.revenueTargetsCount,
     licenseType: agreement.license?.licenseType,
   });
   const isRowPending =
@@ -120,14 +129,16 @@ const CreatorAgreementRow: FunctionComponent<CreateAgreementRowProps> = ({ agree
             </div>
           </div>
         </TableCell>
-        {isInGameSalesLicensingEnabled && (
+        {showLicenseTypeColumn && (
           <TableCell>
             <Skeleton variant='text' animate width='50%' />
           </TableCell>
         )}
-        <TableCell>
-          <Skeleton variant='text' animate width='50%' />
-        </TableCell>
+        {!isAvatarItemLicensingEnabled && (
+          <TableCell>
+            <Skeleton variant='text' animate width='50%' />
+          </TableCell>
+        )}
         <TableCell>
           <Skeleton variant='text' animate width='50%' />
         </TableCell>
@@ -192,10 +203,9 @@ const CreatorAgreementRow: FunctionComponent<CreateAgreementRowProps> = ({ agree
             creatorName={universe.creator?.name ?? ''}
             creatorType={normalizeCreatorType(universe.creator?.type)}
           />
-        ) : license.licenseType === LicenseType.MarketplaceSale ? (
+        ) : agreement.license?.licenseType === LicenseType.MarketplaceSale ? (
           <MarketplaceAgreementAssetCount
             assetCount={marketplaceAssetCount.assetCount}
-            maxAssetCount={marketplaceAssetCount.maxAssetCount}
             isError={marketplaceAssetCount.isError}
           />
         ) : (
@@ -207,7 +217,7 @@ const CreatorAgreementRow: FunctionComponent<CreateAgreementRowProps> = ({ agree
       <TableCell>
         <LicenseCell thumbnailAssetId={thumbnailAssetId} licenseName={license.name ?? ''} />
       </TableCell>
-      {isInGameSalesLicensingEnabled && (
+      {showLicenseTypeColumn && (
         <TableCell>
           <Typography variant='body2' color='primary'>
             {getLicenseTypeTableLabel(license.licenseType, translate, tPendingTranslation)}
@@ -236,13 +246,15 @@ const CreatorAgreementRow: FunctionComponent<CreateAgreementRowProps> = ({ agree
       <TableCell>
         <CreatorAgreementStatusLabel agreement={agreementData} isCompact />
       </TableCell>
-      <TableCell>
-        <Typography variant='body2' color='primary'>
-          {agreement.updatedAt
-            ? formatDate(agreement.updatedAt, locale ?? Locale.English)
-            : translate('Label.Unknown')}
-        </Typography>
-      </TableCell>
+      {!isAvatarItemLicensingEnabled && (
+        <TableCell>
+          <Typography variant='body2' color='primary'>
+            {agreement.updatedAt
+              ? formatDate(agreement.updatedAt, locale ?? Locale.English)
+              : translate('Label.Unknown')}
+          </Typography>
+        </TableCell>
+      )}
     </IpTableRow>
   );
 };

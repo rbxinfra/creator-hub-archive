@@ -287,7 +287,6 @@ const CreateAssetForm: FunctionComponent<React.PropsWithChildren<CreateAssetForm
   }, [selectAssetType, translate]);
 
   useEffect(() => {
-    // oxlint-disable-next-line react/react-compiler -- intentional reset of transient error/disabled state when the selected asset type changes; paired with the upload-fee refetch below
     setAssetCreationErrorMsg('');
     setDisableUpload(false);
     const fetchData = async (creatorId: number | undefined) => {
@@ -575,7 +574,6 @@ const CreateAssetForm: FunctionComponent<React.PropsWithChildren<CreateAssetForm
     'Message.AssetUploadStillProcessing',
   );
 
-  /* oxlint-disable react/react-compiler -- dependency array is intentionally curated to keep uploadAsset stable; the flagged helpers (getGroupId, pollForCompletedOperation, getErrorMessageFromAssetUploadAPI, redirectBack, toast, translate, settings.enableAudioUploadRevamp) close over current state, and listing them would recreate the callback every render. See adjacent exhaustive-deps note. */
   const uploadAsset = useCallback(
     async (file: File, name: string, description: string) => {
       setAssetCreationErrorMsg('');
@@ -681,8 +679,6 @@ const CreateAssetForm: FunctionComponent<React.PropsWithChildren<CreateAssetForm
       uploadStillProcessingMessage,
     ],
   );
-  /* oxlint-enable react/react-compiler */
-
   const onButtonSubmit: SubmitHandler<AssetUploadFormType> = useCallback(
     async (data) => {
       setIsAssetUploading(true);
@@ -697,7 +693,6 @@ const CreateAssetForm: FunctionComponent<React.PropsWithChildren<CreateAssetForm
     register('file', CreateAssetRegisterOptions.file);
 
     if (droppedFile != null) {
-      // oxlint-disable-next-line react/react-compiler -- intentional external->React sync: applies a file dropped via CreateAssetFormContext into react-hook-form state
       handleFileChange(droppedFile);
       updateDroppedFile();
     }

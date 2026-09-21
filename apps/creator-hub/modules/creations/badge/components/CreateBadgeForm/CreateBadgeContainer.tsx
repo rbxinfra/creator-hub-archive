@@ -61,7 +61,7 @@ const CreateBadgeContainer: FunctionComponent<React.PropsWithChildren> = () => {
   }, [isLoadingGame, gameDetails, loadBadgeMetadata]);
 
   useEffect(() => {
-    // oxlint-disable-next-line react/react-compiler -- initial metadata load is intentionally effect-driven; setState happens in the async loadBadgeMetadata call
+    // oxlint-disable-next-line react/set-state-in-effect -- initial metadata load is intentionally effect-driven; setState happens in the async loadBadgeMetadata call
     loadPage();
   }, [loadPage]);
 

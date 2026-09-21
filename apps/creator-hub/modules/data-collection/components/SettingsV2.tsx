@@ -1,4 +1,3 @@
-/* oxlint-disable react/react-compiler -- pre-existing EffectSetState pattern in this file. */
 /* oxlint-disable unicorn/prefer-string-slice -- pre-existing pattern in this file. */
 /* oxlint-disable typescript-eslint/no-non-null-assertion -- pre-existing pattern in this file; non-`null` ids are guaranteed by the table data pipeline. */
 /* oxlint-disable typescript-eslint/no-floating-promises -- pre-existing pattern in this file; existing async work is fire-and-forget by design. */
@@ -184,6 +183,7 @@ const SettingsV2: FunctionComponent<SettingsV2Props> = ({
   }, [user]);
 
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- pre-existing EffectSetState pattern in this file.
     fetchOwnedGroups();
   }, [fetchOwnedGroups]);
 
@@ -296,29 +296,27 @@ const SettingsV2: FunctionComponent<SettingsV2Props> = ({
       );
 
       return {
-        data: experiencesWithIds.map(
-          (experience): ExperiencesTableRow => ({
-            Name: experience.name ?? 'unknown',
-            Playability: derivePlayabilityLabel(experience),
-            LastUpdatedDate: experience.updated
-              ? new Date(experience.updated).toLocaleString()
-              : 'unknown',
-            license: settingsMap[experience.id!]?.dataSharingLicenseTypes || [],
-            selected:
-              currentTab === DataSharingTabKey.ExperienceSettings
-                ? settingsMap[experience.id!]?.dataSharingLicenseTypes.includes(
-                    DataSharingLicenseType.RobloxGlobal,
-                  ) || false
-                : settingsMap[experience.id!]?.dataSharingLicenseTypes.includes(
-                    DataSharingLicenseType.Public,
-                  ) || false,
-            id: experience.id!,
-            entityType:
-              currentTab === DataSharingTabKey.ExperienceSettings
-                ? DataSharingEntityType.Experience
-                : DataSharingEntityType.LuauDataset,
-          }),
-        ),
+        data: experiencesWithIds.map((experience): ExperiencesTableRow => ({
+          Name: experience.name ?? 'unknown',
+          Playability: derivePlayabilityLabel(experience),
+          LastUpdatedDate: experience.updated
+            ? new Date(experience.updated).toLocaleString()
+            : 'unknown',
+          license: settingsMap[experience.id!]?.dataSharingLicenseTypes || [],
+          selected:
+            currentTab === DataSharingTabKey.ExperienceSettings
+              ? settingsMap[experience.id!]?.dataSharingLicenseTypes.includes(
+                  DataSharingLicenseType.RobloxGlobal,
+                ) || false
+              : settingsMap[experience.id!]?.dataSharingLicenseTypes.includes(
+                  DataSharingLicenseType.Public,
+                ) || false,
+          id: experience.id!,
+          entityType:
+            currentTab === DataSharingTabKey.ExperienceSettings
+              ? DataSharingEntityType.Experience
+              : DataSharingEntityType.LuauDataset,
+        })),
         nextPageCursor,
       };
     },
@@ -377,22 +375,20 @@ const SettingsV2: FunctionComponent<SettingsV2Props> = ({
         ) ?? {};
 
       return {
-        data: pricedAssetIds.map(
-          (assetId): AssetTableRow => ({
-            Name: developerItemDetailsLookup[assetId]?.name ?? 'unknown',
-            LastUpdatedDate: developerItemDetailsLookup[assetId]?.updated
-              ? new Date(developerItemDetailsLookup[assetId]?.updated).toLocaleString()
-              : 'unknown',
-            Price: getNumberForMarketplaceMoney(priceLookup[assetId]),
-            license: assetConfigurationLookup[assetId]?.dataSharingLicenseTypes || [],
-            selected:
-              assetConfigurationLookup[assetId]?.dataSharingLicenseTypes.includes(
-                DataSharingLicenseType.RobloxGlobal,
-              ) || false,
-            id: assetId,
-            entityType: DataSharingEntityType.CreatorStoreAsset,
-          }),
-        ),
+        data: pricedAssetIds.map((assetId): AssetTableRow => ({
+          Name: developerItemDetailsLookup[assetId]?.name ?? 'unknown',
+          LastUpdatedDate: developerItemDetailsLookup[assetId]?.updated
+            ? new Date(developerItemDetailsLookup[assetId]?.updated).toLocaleString()
+            : 'unknown',
+          Price: getNumberForMarketplaceMoney(priceLookup[assetId]),
+          license: assetConfigurationLookup[assetId]?.dataSharingLicenseTypes || [],
+          selected:
+            assetConfigurationLookup[assetId]?.dataSharingLicenseTypes.includes(
+              DataSharingLicenseType.RobloxGlobal,
+            ) || false,
+          id: assetId,
+          entityType: DataSharingEntityType.CreatorStoreAsset,
+        })),
         nextPageCursor: pageInfo?.hasMore ? pageInfo?.nextCursor || undefined : undefined,
       };
     },
@@ -557,6 +553,7 @@ const SettingsV2: FunctionComponent<SettingsV2Props> = ({
   }, [fetchedDataCache, formData, setValue, getValues, pageNumber, updateSelectAllState]);
 
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- pre-existing EffectSetState pattern in this file.
     setTabLoadedIntoCache(null);
     setFetchedDataCache({});
     setCache({});
@@ -569,6 +566,7 @@ const SettingsV2: FunctionComponent<SettingsV2Props> = ({
       return;
     }
     const rowDataVal = generateRowData();
+    // oxlint-disable-next-line react/set-state-in-effect -- pre-existing EffectSetState pattern in this file.
     setCache((prevCache) => ({
       ...prevCache,
       [pageNumber]: {
@@ -584,6 +582,7 @@ const SettingsV2: FunctionComponent<SettingsV2Props> = ({
       return;
     }
     if (cache[pageNumber]) {
+      // oxlint-disable-next-line react/set-state-in-effect -- pre-existing EffectSetState pattern in this file.
       setRowData(cache[pageNumber].data);
       rowDataRef.current = cache[pageNumber].data;
       setNextPagePointer(cache[pageNumber].nextPageCursor);

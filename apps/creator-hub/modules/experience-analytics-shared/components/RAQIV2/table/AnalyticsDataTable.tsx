@@ -1,4 +1,3 @@
-/* oxlint-disable react/react-compiler -- pre-existing render-synchronized translation ref keeps async table request callbacks stable */
 import type { ReactNode } from 'react';
 import React, { useCallback, useMemo, useRef } from 'react';
 import { RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
@@ -211,7 +210,7 @@ const AnalyticsDataTable = <TColumnKey extends string>({
 
   const translationDependencies = useRAQIV2TranslationDependencies();
   const translationDependenciesRef = useRef(translationDependencies);
-  // oxlint-disable-next-line react/react-compiler -- callbacks read this ref asynchronously and need the latest value without triggering callback recreation
+  // oxlint-disable-next-line react/refs -- callbacks read this ref asynchronously and need the latest value without triggering callback recreation
   translationDependenciesRef.current = translationDependencies;
 
   const { client } = useRAQIV2Client(ignoreCache ?? false);
@@ -236,7 +235,6 @@ const AnalyticsDataTable = <TColumnKey extends string>({
     };
   }, [dataColumnSpecs]);
 
-  /* oxlint-disable react/react-compiler -- ref reads are deferred to async invocation time, not executed during render */
   const makeDimensionGetData = useCallback(
     (dimension: TRAQIV2Dimension | typeof TIMESTAMP_PSEUDO_DIMENSION) =>
       async (
@@ -376,6 +374,7 @@ const AnalyticsDataTable = <TColumnKey extends string>({
   ]);
 
   const dimensionColumnKeys = useMemo(() => {
+    // oxlint-disable-next-line react/refs -- ref reads are deferred to async invocation time, not executed during render
     return new Set(dimensionColumnSpecs.map((spec) => spec.columnKey));
   }, [dimensionColumnSpecs]);
 
@@ -473,9 +472,9 @@ const AnalyticsDataTable = <TColumnKey extends string>({
 
   // Transform dataColumnSpecs to TableColumnConfig[] following the same pattern as GenericRAQIV2Table
   const columnConfigs: TableDataColumnConfig<ColumnKeyWithTimestamp>[] = useMemo(() => {
+    // oxlint-disable-next-line react/refs -- ref reads are deferred to async invocation time, not executed during render
     return allColumnSpecs.map((spec) => buildTableDataColumnConfig(spec));
   }, [allColumnSpecs]);
-  /* oxlint-enable react/react-compiler */
 
   const emptyStateTableHeight = useMemo<number | undefined>(() => {
     if (!requiredBreakdownRows?.length) {

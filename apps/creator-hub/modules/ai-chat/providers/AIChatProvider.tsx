@@ -170,9 +170,9 @@ export const AIChatProvider: FC<React.PropsWithChildren<AIChatProviderProps>> = 
   const canSelectNextArtifact =
     selectedArtifactIndex >= 0 && selectedArtifactIndex < orderedArtifactEntries.length - 1;
 
-  /* oxlint-disable react/react-compiler -- pre-existing artifact-selection sync effect; setState mirrors the derived artifact list into selection state */
   useEffect(() => {
     if (orderedArtifactEntries.length === 0) {
+      // oxlint-disable-next-line react/set-state-in-effect -- pre-existing artifact-selection sync effect; setState mirrors the derived artifact list into selection state
       setSelectedArtifactMessageId(null);
       return;
     }
@@ -210,7 +210,6 @@ export const AIChatProvider: FC<React.PropsWithChildren<AIChatProviderProps>> = 
     selectedArtifactIndex,
     selectedArtifactMessageId,
   ]);
-  /* oxlint-enable react/react-compiler */
 
   // Emit a chatArtifactImpression when the artifact shown in the canvas changes.
   // Deduped on the artifact message id so streaming ticks (which churn the
@@ -382,7 +381,7 @@ export const AIChatProvider: FC<React.PropsWithChildren<AIChatProviderProps>> = 
     (): AIChatContextValue => ({
       conversationId: activeConversationId,
       messages: analyticsMessages,
-      status: status as ChatStatus,
+      status,
       error,
       sendMessage,
       canSendMessage,

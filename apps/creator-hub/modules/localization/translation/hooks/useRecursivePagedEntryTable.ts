@@ -88,7 +88,7 @@ export default function useRecursivePagedEntryTable<TEntry>({
       }
     };
 
-    // oxlint-disable-next-line react/react-compiler -- intentional: reset error state when a fresh fetch kicks off (mirrors the strings LocalizationTableEntriesProvider this was extracted from)
+    // oxlint-disable-next-line react/set-state-in-effect -- intentional: reset error state when a fresh fetch kicks off (mirrors the strings LocalizationTableEntriesProvider this was extracted from)
     setFetchFullEntryTableError(null);
     void recursivelyFetchFullTableInfo('', maxRetryTimes);
     return () => {
@@ -103,7 +103,7 @@ export default function useRecursivePagedEntryTable<TEntry>({
   return useMemo(
     () => ({
       fullEntryTable,
-      // oxlint-disable-next-line react/react-compiler -- intentional: expose the latest fetched page held in a ref (mirrors the strings LocalizationTableEntriesProvider this was extracted from)
+      // oxlint-disable-next-line react/refs -- intentional: expose the latest fetched page held in a ref (mirrors the strings LocalizationTableEntriesProvider this was extracted from)
       batchedEntries: batchedEntries.current,
       fetchFullEntryTableError,
       isFetchingFullEntryTable,

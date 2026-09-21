@@ -70,7 +70,7 @@ const OwnershipContainer: FunctionComponent<React.PropsWithChildren<OwnershipCon
   }, [gameId]);
 
   useEffect(() => {
-    // oxlint-disable-next-line react/react-compiler -- syncing local state with fetched data
+    // oxlint-disable-next-line react/set-state-in-effect -- syncing local state with fetched data
     void getTransfer();
   }, [getTransfer]);
 
@@ -99,7 +99,7 @@ const OwnershipContainer: FunctionComponent<React.PropsWithChildren<OwnershipCon
   useEffect(() => {
     if (latestTransferDetails !== undefined) {
       if (latestTransferDetails === null) {
-        // oxlint-disable-next-line react/react-compiler -- effect syncs transferActionStatus from fetched transfer details
+        // oxlint-disable-next-line react/set-state-in-effect -- effect syncs transferActionStatus from fetched transfer details
         setTransferActionStatus('CanInitiate');
       } else if (
         latestTransferDetails?.holdState === HoldState.Timedout &&

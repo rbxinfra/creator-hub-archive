@@ -1,4 +1,4 @@
-/* oxlint-disable react/react-compiler, unicorn/consistent-function-scoping -- Lifted verbatim from apps/creator-hub/modules/questionnaire during package extraction; pre-existing findings tracked for follow-up cleanup. */
+/* oxlint-disable unicorn/consistent-function-scoping -- Lifted verbatim from apps/creator-hub/modules/questionnaire during package extraction; pre-existing findings tracked for follow-up cleanup. */
 import React, { type ReactElement, Fragment, useCallback } from 'react';
 import { Link, Typography } from '@rbx/ui';
 import useMarkdownParserStyles from './useMarkdownParser.styles';

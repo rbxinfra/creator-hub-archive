@@ -30,7 +30,7 @@ const useUserOptionsForOrgInvites: UserOptionsHook = () => {
   });
 
   useEffect(() => {
-    // oxlint-disable-next-line react/react-compiler -- syncing prefetched collaborators to userOptions on data arrival
+    // oxlint-disable-next-line react/set-state-in-effect -- syncing prefetched collaborators to userOptions on data arrival
     setUserOptions((prevUserOptions) => {
       // if there are already options (perhaps if the prefetch request was
       // unusually slow), don't update the options

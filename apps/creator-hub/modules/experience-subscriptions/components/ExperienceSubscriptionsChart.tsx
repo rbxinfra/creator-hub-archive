@@ -170,7 +170,7 @@ function ExperienceSubscriptionsChart({
   }, [comparisonStartDate, comparisonEndDate, getExperienceSubscriptionsAnalyticsForDateRange]);
 
   useEffect(() => {
-    // oxlint-disable-next-line react/react-compiler -- chart data is refetched when date/universe inputs change
+    // oxlint-disable-next-line react/set-state-in-effect -- chart data is refetched when date/universe inputs change
     void setChartData();
     void setChartComparisonData();
   }, [setChartData, setChartComparisonData]);

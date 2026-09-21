@@ -86,7 +86,7 @@ const AdditionalQuestionnaire: FunctionComponent<AdditionalQuestionnaireProps> =
       return;
     }
     if (savedAnswersData) {
-      // oxlint-disable-next-line react/react-compiler -- initializing editable answers from the server response
+      // oxlint-disable-next-line react/set-state-in-effect -- initializing editable answers from the server response
       setPendingAnswers(savedAnswersData);
     }
   }, [savedAnswersData, saveStatus]);

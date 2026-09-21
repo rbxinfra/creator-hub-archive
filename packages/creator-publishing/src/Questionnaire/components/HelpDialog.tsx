@@ -1,4 +1,4 @@
-/* oxlint-disable rbx/no-hardcoded-translation-string, react/iframe-missing-sandbox, react/react-compiler, typescript/prefer-nullish-coalescing, unicorn/consistent-function-scoping -- Lifted verbatim from apps/creator-hub/modules/questionnaire during package extraction; pre-existing findings tracked for follow-up cleanup. */
+/* oxlint-disable rbx/no-hardcoded-translation-string, react/iframe-missing-sandbox, typescript/prefer-nullish-coalescing, unicorn/consistent-function-scoping -- Lifted verbatim from apps/creator-hub/modules/questionnaire during package extraction; pre-existing findings tracked for follow-up cleanup. */
 import type { FunctionComponent } from 'react';
 import React, { useState, useEffect } from 'react';
 import {
@@ -32,6 +32,7 @@ const HelpDialog: FunctionComponent<HelpDialogProps> = ({ open, onClose, helpInf
 
   useEffect(() => {
     if (open) {
+      // oxlint-disable-next-line react/set-state-in-effect -- each newly opened dialog starts on its first example
       setActiveTab('example-0');
     }
   }, [open]);

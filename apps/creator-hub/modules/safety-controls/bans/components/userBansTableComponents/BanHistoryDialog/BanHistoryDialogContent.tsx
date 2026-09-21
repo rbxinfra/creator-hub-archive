@@ -1,4 +1,4 @@
-/* oxlint-disable react/react-compiler, typescript/no-non-null-assertion, typescript/no-floating-promises -- Pre-existing finding relocated unchanged during the safety-controls restructure; tracked for UB cleanup. */
+/* oxlint-disable typescript/no-non-null-assertion, typescript/no-floating-promises -- Pre-existing finding relocated unchanged during the safety-controls restructure; tracked for UB cleanup. */
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from '@rbx/intl';
 import {
@@ -10,7 +10,7 @@ import {
   Typography,
 } from '@rbx/ui';
 import openCloudSafetyClient from '@modules/clients/openCloudSafety';
-import Flex from '@modules/miscellaneous/components/Flex';
+import { Flex } from '@modules/miscellaneous/components/Flex';
 import { EM_DASH } from '../../../constants/userBansConstants';
 import type { UserRestrictionLog } from '../../../utils/userBansDataUtils';
 import { getUserIdFromUserPath, getUsernameFromUserId } from '../../../utils/userBansDataUtils';
@@ -40,6 +40,7 @@ const BanHistoryDialogContent = ({ universeId, userId, onClose }: BanHistoryDial
   const bottomOfDialogRef = useRef<HTMLDivElement | null>(null);
 
   const fetchUserRestrictionLogsDataRef = useRef<() => Promise<void>>(undefined);
+  // oxlint-disable-next-line react/refs -- preserve the existing self-referential callback without recreating the observer
   fetchUserRestrictionLogsDataRef.current = async () => {
     if (loading || noMoreData) {
       return;

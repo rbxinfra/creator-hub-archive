@@ -85,7 +85,7 @@ export function useRestockState({
       return () => clearTimeout(feeDebounceTimer);
     }
 
-    setRestockingFee(undefined); // oxlint-disable-line react/react-compiler -- clearing derived state on dep change
+    setRestockingFee(undefined); // oxlint-disable-line react/set-state-in-effect -- clearing derived state on dep change
     return undefined;
   }, [quantity, originalQuantity, collectibleItemId, client]);
 

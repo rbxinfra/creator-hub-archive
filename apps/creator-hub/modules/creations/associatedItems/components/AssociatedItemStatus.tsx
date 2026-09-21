@@ -64,21 +64,21 @@ function ThumbnailImage({
     }
   }, [error, type, targetId]);
 
-  /* oxlint-disable react/react-compiler, typescript/no-floating-promises -- loadThumbnail is async but fire-and-forget; setState is called inside a callback, not synchronously in the effect body */
+  /* oxlint-disable typescript/no-floating-promises -- loadThumbnail is async but fire-and-forget; setState is called inside a callback, not synchronously in the effect body */
   // Load thumbnail on mount
   useEffect(() => {
-    // oxlint-disable-next-line react/react-compiler -- setState fires after await, not synchronously; matches sibling useThumbnailImage load-on-mount pattern
+    // oxlint-disable-next-line react/set-state-in-effect -- setState fires after await, not synchronously; matches sibling useThumbnailImage load-on-mount pattern
     void loadThumbnail();
   }, [loadThumbnail]);
 
   // Reload thumbnail if refresh is required (stale thumbnails only)
   useEffect(() => {
     if (isRefreshRequired) {
-      // oxlint-disable-next-line react/react-compiler -- setState fires after await, not synchronously; matches sibling useThumbnailImage load-on-mount pattern
+      // oxlint-disable-next-line react/set-state-in-effect -- setState fires after await, not synchronously; matches sibling useThumbnailImage load-on-mount pattern
       void loadThumbnail();
     }
   }, [isRefreshRequired, loadThumbnail]);
-  /* oxlint-enable react/react-compiler, typescript/no-floating-promises */
+  /* oxlint-enable typescript/no-floating-promises */
 
   if (responseState === undefined) {
     return null;

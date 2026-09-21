@@ -1,7 +1,7 @@
 import type { FunctionComponent } from 'react';
 import { useEffect, useMemo } from 'react';
 import { AgreementStatus, RevenueTargetType } from '@rbx/client-content-licensing-api/v1';
-import { Alert, Link, ProgressCircle } from '@rbx/foundation-ui';
+import { Alert, Button, Link, ProgressCircle } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import { Typography } from '@rbx/ui';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
@@ -31,6 +31,8 @@ interface AgreementRevenueTargetsSectionProps {
   showMonetizationLinks?: boolean;
   universeId?: number;
 }
+
+const MAX_AVATAR_ITEMS_PER_LICENSE = 10;
 
 /** Fetches and displays agreement revenue targets on either agreement details surface. */
 const AgreementRevenueTargetsSection: FunctionComponent<AgreementRevenueTargetsSectionProps> = ({
@@ -226,31 +228,57 @@ const AgreementRevenueTargetsSection: FunctionComponent<AgreementRevenueTargetsS
     agreementStatus === AgreementStatus.Active ||
     agreementStatus === AgreementStatus.Accepted ||
     agreementStatus === AgreementStatus.ConditionalOffer;
+  const canCreatorPublishAvatarItems =
+    marketplaceEmptyStateAudience === 'creator' &&
+    (agreementStatus === AgreementStatus.Accepted || agreementStatus === AgreementStatus.Active);
+  const canShowMarketplaceEmptyState =
+    canCreatorPublishAvatarItems || (marketplaceEmptyStateAudience === 'iph' && canAttachLicense);
+  const shouldShowAvatarItemPublishButton =
+    canCreatorPublishAvatarItems && collectibles.length < MAX_AVATAR_ITEMS_PER_LICENSE;
+  const avatarItemPublishButton = shouldShowAvatarItemPublishButton ? (
+    <Button
+      as='a'
+      href={dashboard.getUrl(undefined, undefined, 'AvatarItems')}
+      target='_blank'
+      rel='noopener noreferrer'
+      variant='Standard'
+      size='Medium'
+      className='width-fit'>
+      {tPendingTranslation(
+        'Publish',
+        'Action that opens Avatar item publishing from an active Marketplace license agreement.',
+        translationKey('Action.PublishAvatarItem', TranslationNamespace.AgreementsManager),
+      )}
+    </Button>
+  ) : null;
   if (
     revenueTargetsQuery.data?.length === 0 &&
     marketplaceEmptyStateAudience != null &&
-    canAttachLicense
+    canShowMarketplaceEmptyState
   ) {
     return (
-      <Typography variant='body1'>
-        {marketplaceEmptyStateAudience === 'creator'
-          ? tPendingTranslation(
-              'You may now select this license to attach to an avatar item at the time of publishing the item.',
-              'Description shown to creators in their creation details section on the license agreement details page to inform them that they are now able to attach this license to future-published avatar items.',
-              translationKey(
-                'Description.NoAvatarItemsYetCreator',
-                TranslationNamespace.AgreementsManager,
-              ),
-            )
-          : tPendingTranslation(
-              'The creator has not yet published an avatar item using this license. Check back later.',
-              'Description shown to rights holders in the creation details section on the license agreement details page if the creator has not yet attached this license to any newly-published avatar items.',
-              translationKey(
-                'Description.NoAvatarItemsYetIph',
-                TranslationNamespace.AgreementsManager,
-              ),
-            )}
-      </Typography>
+      <div className='flex flex-col items-start gap-medium'>
+        <Typography variant='body1'>
+          {marketplaceEmptyStateAudience === 'creator'
+            ? tPendingTranslation(
+                'You may now publish up to 10 avatar items using this license.',
+                'Description shown to creators when their accepted or active Marketplace license agreement does not have any linked avatar items.',
+                translationKey(
+                  'Description.NoAvatarItemsYetCreator',
+                  TranslationNamespace.AgreementsManager,
+                ),
+              )
+            : tPendingTranslation(
+                'The creator has not yet published an avatar item using this license. Check back later.',
+                'Description shown to rights holders in the creation details section on the license agreement details page if the creator has not yet attached this license to any newly-published avatar items.',
+                translationKey(
+                  'Description.NoAvatarItemsYetIph',
+                  TranslationNamespace.AgreementsManager,
+                ),
+              )}
+        </Typography>
+        {avatarItemPublishButton}
+      </div>
     );
   }
 
@@ -321,10 +349,13 @@ const AgreementRevenueTargetsSection: FunctionComponent<AgreementRevenueTargetsS
       )}
 
       {collectibles.length > 0 && (
-        <CollectibleRevenueTargetGrid
-          analyticsContext={gridAnalyticsContext}
-          revenueTargets={collectibles}
-        />
+        <div className='flex flex-col items-start gap-large'>
+          <CollectibleRevenueTargetGrid
+            analyticsContext={gridAnalyticsContext}
+            revenueTargets={collectibles}
+          />
+          {avatarItemPublishButton}
+        </div>
       )}
 
       {developerProducts.length > 0 && (

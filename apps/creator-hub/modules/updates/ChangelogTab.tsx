@@ -1,4 +1,3 @@
-// oxlint-disable react/react-compiler
 import type { FunctionComponent } from 'react';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { captureException } from '@sentry/nextjs';
@@ -116,6 +115,7 @@ const ChangelogTab: FunctionComponent = () => {
 
   useEffect(() => {
     if (!isChangelogCMSFetched) {
+      // oxlint-disable-next-line react/set-state-in-effect -- pre-existing lint exception; scoped from the removed broad suppression
       setAnnouncements(null);
       setPinnedAnnouncements(null);
       return undefined;
@@ -192,6 +192,7 @@ const ChangelogTab: FunctionComponent = () => {
 
   useEffect(() => {
     if (!searchInput.trim()) {
+      // oxlint-disable-next-line react/set-state-in-effect -- pre-existing lint exception; scoped from the removed broad suppression
       setSearchQuery('');
       setSearchTopicIds(null);
     }
@@ -442,6 +443,7 @@ const ChangelogTab: FunctionComponent = () => {
             isPinned: boolean;
           }) => {
             const position = globalPosition;
+            // oxlint-disable-next-line react/immutability -- pre-existing lint exception; scoped from the removed broad suppression
             globalPosition += 1;
             return (
               <div key={post.id} className={classes.postRow}>

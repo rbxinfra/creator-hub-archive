@@ -73,7 +73,6 @@ function RescheduleEventDialog({ universeId, eventId, eventStartTime, open, onOp
     onOpenChange(false);
   }, [onOpenChange]);
 
-  /* oxlint-disable react/react-compiler -- rescheduleEvent is a stable React Query mutate fn flagged as an extra dep; react-compiler isn't enabled and exhaustive-deps requires it in the array */
   const handleConfirm = useCallback(async () => {
     /* istanbul ignore if -- guarded by disabled */
     if (!date) {
@@ -92,7 +91,6 @@ function RescheduleEventDialog({ universeId, eventId, eventStartTime, open, onOp
       onOpenChange(false);
     }
   }, [translate, universeId, eventId, date, onOpenChange, rescheduleEvent]);
-  /* oxlint-enable react/react-compiler */
 
   const dateTimePickerLabels = useMemo(
     () => ({

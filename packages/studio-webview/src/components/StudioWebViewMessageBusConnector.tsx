@@ -35,7 +35,6 @@ function StudioWebViewMessageBusConnector<
   capabilities?: InternalInitRequestParams['capabilities'];
   isReadyToInitialize?: boolean;
 }) {
-  /* eslint-disable react-compiler/react-compiler -- Preserve the existing dynamic hook and render-time volume observer initialization. */
   const {
     isWebView,
     getStudioConfiguration,
@@ -50,9 +49,9 @@ function StudioWebViewMessageBusConnector<
     isWebView ? (getStudioConfiguration().volume ?? DEFAULT_STUDIO_VOLUME) : DEFAULT_STUDIO_VOLUME,
   );
   const volumeMutationObserverRef = useRef<MutationObserver | null>(
+    // oxlint-disable-next-line react/refs -- the observer callback intentionally reads the latest volume without causing rerenders
     isWebView ? createVolumeMutationObserver(() => currentStudioVolumeRef.current) : null,
   );
-  /* eslint-enable react-compiler/react-compiler */
 
   const internalChangeTheme = useCallback(
     (data: InternalChangeThemeRequestParams) => {

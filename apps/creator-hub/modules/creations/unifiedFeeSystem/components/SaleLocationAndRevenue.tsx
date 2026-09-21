@@ -218,10 +218,9 @@ function SaleLocationAndRevenue(props: TSaleLocationAndRevenueProps) {
     false,
   );
 
-  /* oxlint-disable react/react-compiler -- pre-existing two-way sync between saleLocation and the marketplace/experiences toggles; preserved verbatim during the Foundation visual migration */
   useEffect(() => {
     if (saleLocation === SaleLocationEnum.ExperiencesAndDevAPIOnly) {
-      // oxlint-disable-next-line react/react-compiler -- pre-existing EffectSetState pattern: syncing marketplace/experiences toggles from the saleLocation prop
+      // oxlint-disable-next-line react/set-state-in-effect -- pre-existing EffectSetState pattern: syncing marketplace/experiences toggles from the saleLocation prop
       setMarketplaceEnabled(false);
       setExperiencesEnabled(true);
       setAllExperiencesEnabled(false);
@@ -238,7 +237,6 @@ function SaleLocationAndRevenue(props: TSaleLocationAndRevenueProps) {
       setAllExperiencesEnabled(false);
     }
   }, [saleLocation, selectedPlaces.length]);
-  /* oxlint-enable react/react-compiler */
 
   useEffect(() => {
     // Update saleLocation based on changes to marketplaceEnabled and experiencesEnabled

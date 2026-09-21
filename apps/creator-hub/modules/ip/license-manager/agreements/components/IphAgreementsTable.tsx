@@ -12,7 +12,10 @@ import {
   TableHead,
   TableRow,
 } from '@rbx/ui';
-import { isInGameSalesLicensingEnabled as isInGameSalesLicensingEnabledFlag } from '@generated/flags/contentLicensing';
+import {
+  isAvatarItemLicensingEnabled as isAvatarItemLicensingEnabledFlag,
+  isInGameSalesLicensingEnabled as isInGameSalesLicensingEnabledFlag,
+} from '@generated/flags/contentLicensing';
 import EmptyState from '@modules/miscellaneous/components/EmptyState/EmptyState';
 import EmptyStateBorder from '@modules/miscellaneous/components/EmptyState/EmptyStateBorder';
 import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
@@ -114,7 +117,12 @@ const IphAgreementsTable = () => {
   const { ready: isInGameSalesLicensingFlagReady, value: inGameSalesLicensingFlagValue } = useFlag(
     isInGameSalesLicensingEnabledFlag,
   );
+  const { ready: isAvatarItemLicensingFlagReady, value: avatarItemLicensingFlagValue } = useFlag(
+    isAvatarItemLicensingEnabledFlag,
+  );
   const isInGameSalesLicensingEnabled = inGameSalesLicensingFlagValue ?? false;
+  const isAvatarItemLicensingEnabled = avatarItemLicensingFlagValue ?? false;
+  const showLicenseTypeColumn = isInGameSalesLicensingEnabled || isAvatarItemLicensingEnabled;
 
   const ipListingsReq = useIpListingsQuery();
   const iphAgreementsRequest = useGetIphAgreementsByStatus({
@@ -144,7 +152,10 @@ const IphAgreementsTable = () => {
   const emptyTableKeys = filterToEmptyTableKeys[resolvedFilter];
 
   // Check if only the agreements table is loading (filters can stay visible)
-  const isTableContentLoading = iphAgreementsRequest.isPending || !isInGameSalesLicensingFlagReady;
+  const isTableContentLoading =
+    iphAgreementsRequest.isPending ||
+    !isInGameSalesLicensingFlagReady ||
+    !isAvatarItemLicensingFlagReady;
 
   if (isDataReady) {
     if (ipListings.length === 0) {
@@ -229,29 +240,40 @@ const IphAgreementsTable = () => {
               <TableCell width={`${IP_AGREEMENTS_TABLE_LICENSE_COL_WIDTH_PX}px`}>
                 {translate('Label.License')}
               </TableCell>
-              <TableCell width={`${IP_AGREEMENTS_TABLE_IP_FAMILY_COL_WIDTH_PX}px`}>
-                {translate('Label.IpFamily')}
-              </TableCell>
-              {isInGameSalesLicensingEnabled && (
+              {!isAvatarItemLicensingEnabled && (
+                <TableCell width={`${IP_AGREEMENTS_TABLE_IP_FAMILY_COL_WIDTH_PX}px`}>
+                  {translate('Label.IpFamily')}
+                </TableCell>
+              )}
+              {showLicenseTypeColumn && (
                 <TableCell width={`${IP_AGREEMENTS_TABLE_LICENSE_TYPE_COL_WIDTH_PX}px`}>
                   {translate(LICENSE_TYPE_TABLE_HEADER_KEY)}
+                </TableCell>
+              )}
+              {isAvatarItemLicensingEnabled && (
+                <TableCell width={`${IP_AGREEMENTS_TABLE_STATUS_COL_WIDTH_PX}px`}>
+                  {translate('Label.Status')}
                 </TableCell>
               )}
               <TableCell width={`${IP_AGREEMENTS_TABLE_DURATION_COL_WIDTH_PX}px`}>
                 {translate('Label.Duration')}
               </TableCell>
-              <TableCell width={`${IP_AGREEMENTS_TABLE_REVENUE_SHARE_COL_WIDTH_PX}px`}>
-                {translate('Label.RevenueShare')}
-              </TableCell>
-              <TableCell width={`${IP_AGREEMENTS_TABLE_REVENUE_SHARE_TIMING_COL_WIDTH_PX}px`}>
-                {translate('Label.RevenueShareTiming')}
-              </TableCell>
-              <TableCell width={`${IP_AGREEMENTS_TABLE_LIFETIME_VISITS_RANGE_COL_WIDTH_PX}px`}>
-                {translate('Label.LifetimeVisitsRange')}
-              </TableCell>
-              <TableCell width={`${IP_AGREEMENTS_TABLE_STATUS_COL_WIDTH_PX}px`}>
-                {translate('Label.Status')}
-              </TableCell>
+              {!isAvatarItemLicensingEnabled && (
+                <>
+                  <TableCell width={`${IP_AGREEMENTS_TABLE_REVENUE_SHARE_COL_WIDTH_PX}px`}>
+                    {translate('Label.RevenueShare')}
+                  </TableCell>
+                  <TableCell width={`${IP_AGREEMENTS_TABLE_REVENUE_SHARE_TIMING_COL_WIDTH_PX}px`}>
+                    {translate('Label.RevenueShareTiming')}
+                  </TableCell>
+                  <TableCell width={`${IP_AGREEMENTS_TABLE_LIFETIME_VISITS_RANGE_COL_WIDTH_PX}px`}>
+                    {translate('Label.LifetimeVisitsRange')}
+                  </TableCell>
+                  <TableCell width={`${IP_AGREEMENTS_TABLE_STATUS_COL_WIDTH_PX}px`}>
+                    {translate('Label.Status')}
+                  </TableCell>
+                </>
+              )}
               <TableCell width={`${IP_AGREEMENTS_TABLE_LAST_UPDATED_COL_WIDTH_PX}px`}>
                 {translate('Label.LastUpdated')}
               </TableCell>

@@ -149,7 +149,7 @@ function ScheduleReleaseDialog({
   // Floored at the agreement's own start time when it hasn't been reached yet, so an Accepted
   // (not-yet-started) agreement can still be scheduled from its start onward.
   const minStartDate = useMemo(() => {
-    // oxlint-disable-next-line react/react-compiler -- pre-existing: this memo has always read the current time to floor the start bound; not restructuring per UCP-1811 scope
+    // oxlint-disable-next-line react/purity -- pre-existing: this memo has always read the current time to floor the start bound; not restructuring per UCP-1811 scope
     const now = new Date(Date.now());
     return agreementWindow?.startTime != null && agreementWindow.startTime.getTime() > now.getTime()
       ? agreementWindow.startTime
@@ -190,7 +190,7 @@ function ScheduleReleaseDialog({
   useEffect(() => {
     // Used to ensure the most up-to-date values are displayed in the date/time pickers when the dialog is opened
     if (!showScheduleReleaseDialog) {
-      // oxlint-disable-next-line react/react-compiler -- pre-existing EffectSetState pattern: reset display dates when the dialog closes
+      // oxlint-disable-next-line react/set-state-in-effect -- pre-existing EffectSetState pattern: reset display dates when the dialog closes
       setDisplayStartDate(null);
       setDisplayEndDate(null);
       return;

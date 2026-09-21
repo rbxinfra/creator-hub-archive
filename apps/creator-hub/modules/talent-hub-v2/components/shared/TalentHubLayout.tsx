@@ -120,6 +120,7 @@ const StudioOnboardingBanner: React.FC = () => {
   );
 
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect react/no-deriving-state-in-effects -- localStorage is an external system whose value is scoped by the active group.
     setDismissed(window.localStorage.getItem(storageKey) === 'true');
   }, [storageKey]);
 

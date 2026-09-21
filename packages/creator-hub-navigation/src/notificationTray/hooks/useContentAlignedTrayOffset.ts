@@ -24,7 +24,7 @@ const useContentAlignedTrayOffset = (enabled: boolean): number => {
     if (!enabled) {
       return undefined;
     }
-    // oxlint-disable-next-line react/react-compiler -- a position can only be read back from the DOM after layout, so it cannot be derived during render.
+    // oxlint-disable-next-line react/set-state-in-effect -- a position can only be read back from the DOM after layout, so it cannot be derived during render.
     measure();
     window.addEventListener('resize', measure);
     return () => window.removeEventListener('resize', measure);

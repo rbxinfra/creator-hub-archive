@@ -148,7 +148,6 @@ const QuestionnaireStepperV2: FunctionComponent<QuestionnaireStepperV2Props> = (
               (question.options as Array<{ childSections?: typeof questionnaireData.sections }>) // oxlint-disable-line typescript/no-unsafe-type-assertion -- narrowing options with childSections
                 .forEach((option) => {
                   if (option.childSections) {
-                    // oxlint-disable-next-line react/react-compiler -- recursive useMemo callback
                     collectSections(option.childSections);
                   }
                 });
@@ -197,7 +196,7 @@ const QuestionnaireStepperV2: FunctionComponent<QuestionnaireStepperV2Props> = (
 
   useEffect(() => {
     if (!hasGuidance) {
-      // oxlint-disable-next-line react/react-compiler -- syncing side sheet visibility to guidance/mobile state
+      // oxlint-disable-next-line react/set-state-in-effect -- syncing side sheet visibility to guidance/mobile state
       setIsSideSheetOpen(false);
       return;
     }

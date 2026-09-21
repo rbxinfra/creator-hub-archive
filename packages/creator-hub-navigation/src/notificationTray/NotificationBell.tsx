@@ -465,7 +465,7 @@ const NotificationBellContent: FunctionComponent<NotificationBellContentProps> =
   useEffect(() => {
     if (!showFreshUnseenNotifsSnackbar) {
       // reset count when snackbar is closed
-      // oxlint-disable-next-line react/react-compiler -- pre-existing EffectSetState pattern; clearing the count as the snackbar hides keeps the next batch of fresh notifications in its own snackbar session.
+      // oxlint-disable-next-line react/set-state-in-effect -- pre-existing EffectSetState pattern; clearing the count as the snackbar hides keeps the next batch of fresh notifications in its own snackbar session.
       setFreshNotifsSnackbarCount(0);
     }
   }, [showFreshUnseenNotifsSnackbar, setFreshNotifsSnackbarCount]);
@@ -542,7 +542,7 @@ const NotificationBellContent: FunctionComponent<NotificationBellContentProps> =
   ]);
 
   useEffect(() => {
-    // oxlint-disable-next-line react/react-compiler -- pre-existing EffectSetState pattern; `newNotificationExists` is derived here but also cleared imperatively when the tray opens, so it cannot become a plain derived value without changing behavior.
+    // oxlint-disable-next-line react/set-state-in-effect -- pre-existing EffectSetState pattern; `newNotificationExists` is derived here but also cleared imperatively when the tray opens, so it cannot become a plain derived value without changing behavior.
     setNewNotificationExists(
       !!newestNotificationId && lastSeenNotificationId !== newestNotificationId,
     );
@@ -615,7 +615,7 @@ const NotificationBellContent: FunctionComponent<NotificationBellContentProps> =
       !expanded &&
       notifications.length > 0
     ) {
-      // oxlint-disable-next-line react/react-compiler -- pre-existing EffectSetState pattern; auto-announcing the new look is a one-shot side effect driven by the conditions above.
+      // oxlint-disable-next-line react/set-state-in-effect -- pre-existing EffectSetState pattern; auto-announcing the new look is a one-shot side effect driven by the conditions above.
       toggleOpenTray();
       timeout = setTimeout(() => {
         setNewLookTooltipSeen('true');
@@ -728,7 +728,7 @@ const NotificationBellContent: FunctionComponent<NotificationBellContentProps> =
   // resets to 0 when lastSeenNotificationId is set to topmost notif in list
   //   and does not live-decrement as notifs are seen in same tray session
   const bellIconCount = useMemo(() => {
-    // oxlint-disable-next-line react/react-compiler -- pre-existing ref read during render; the count is deliberately snapshotted from the tray's live expanded/scroll state so it does not re-render as notifications are seen.
+    // oxlint-disable-next-line react/refs -- pre-existing ref read during render; the count is deliberately snapshotted from the tray's live expanded/scroll state so it does not re-render as notifications are seen.
     if (expandedRef.current && listScrollRef.current.scrollTop === 0) {
       return 0;
     }
@@ -739,7 +739,7 @@ const NotificationBellContent: FunctionComponent<NotificationBellContentProps> =
       lastSeenNotifIdx === -1 ? notifications.length : lastSeenNotifIdx,
       MAX_DISPLAYED_BELL_ICON_COUNT,
     );
-    // oxlint-disable-next-line react/react-compiler -- pre-existing ref write during render.
+    // oxlint-disable-next-line react/refs -- pre-existing ref write during render.
     prevBellIconCountRef.current = count;
     return count;
   }, [lastSeenNotificationId, notifications]);
@@ -796,7 +796,7 @@ const NotificationBellContent: FunctionComponent<NotificationBellContentProps> =
               listRef={listRef}
               expanded={expanded}
               loadPage={loadPageDebounced}
-              // oxlint-disable-next-line react/react-compiler -- pre-existing ref read during render; keeps the tray in its loading state before the first fetch starts without forcing an extra render.
+              // oxlint-disable-next-line react/refs -- pre-existing ref read during render; keeps the tray in its loading state before the first fetch starts without forcing an extra render.
               loadingTray={loadingTray || initialLoadingStateRef.current}
               markAllAsRead={markAllAsRead}
               newNotificationExists={newNotificationExists}

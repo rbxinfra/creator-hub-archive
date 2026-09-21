@@ -182,7 +182,7 @@ const ImmersiveAdsPlacementTabContent: React.FC<ImmersiveAdsPlacementTabContentP
     if (!router.isReady || router.query[SHOW_MANAGE_TOOLTIP_QUERY_PARAM] !== 'true') {
       return;
     }
-    // oxlint-disable-next-line react/react-compiler -- consume the one-time navigation signal after router hydration.
+    // oxlint-disable-next-line react/set-state-in-effect -- consume the one-time navigation signal after router hydration.
     setShowManageTooltip(true);
     const nextQuery = { ...router.query };
     delete nextQuery[SHOW_MANAGE_TOOLTIP_QUERY_PARAM];

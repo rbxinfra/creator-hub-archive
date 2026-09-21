@@ -17,7 +17,7 @@ import {
 import type { CommerceItemModel } from '@modules/clients/commerce';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import useFormatters from '../hooks/useFormatters';
-import ThumbnailImage from './ThumbnailImage';
+import { ThumbnailImage } from './ThumbnailImage';
 
 interface CommerceItemsTableProps {
   commerceItems: CommerceItemModel[];
@@ -72,7 +72,6 @@ type SelectedState = Record<string, boolean>;
 /**
  * Selectable table of commerce items.
  */
-// oxlint-disable-next-line react/react-compiler -- pre-existing: react-hook-form watch() is incompatible with React Compiler memoization
 const CommerceItemsTable = ({
   commerceItems,
   showCheckboxes,
@@ -105,6 +104,7 @@ const CommerceItemsTable = ({
     defaultValues: getDefaultValues(false), // Initialize all checkboxes as unchecked
   });
 
+  // oxlint-disable-next-line react/incompatible-library -- react-hook-form watch is intentionally used for the selected item map.
   const selectedState = watch();
 
   // Prevent pagination from going out of bounds (e.g. when archiving items)

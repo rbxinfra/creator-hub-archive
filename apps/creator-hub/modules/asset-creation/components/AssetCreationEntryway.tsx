@@ -128,7 +128,7 @@ const AssetCreationEntryway: FunctionComponent<
           Object.values(Asset).forEach((potentialType) => {
             const formats = allowedAssetTypeFormats(potentialType);
             if (formats.includes(fileFormat)) {
-              potentialTypes.push(potentialType as Asset);
+              potentialTypes.push(potentialType);
             }
           });
 
@@ -185,7 +185,6 @@ const AssetCreationEntryway: FunctionComponent<
     return '';
   };
 
-  /* oxlint-disable react/react-compiler -- preserve the legacy memoization behavior for existing callers */
   const areaContent = useMemo(() => {
     if (isUserDraggingFile) {
       return <Typography variant='body2'>{translate('Message.ReleaseAsset')}</Typography>;
@@ -286,7 +285,6 @@ const AssetCreationEntryway: FunctionComponent<
     showEnhancedCta,
     createAssetTitle,
   ]);
-  /* oxlint-enable react/react-compiler */
 
   if (assetType === Asset.AvatarBackground) {
     return (

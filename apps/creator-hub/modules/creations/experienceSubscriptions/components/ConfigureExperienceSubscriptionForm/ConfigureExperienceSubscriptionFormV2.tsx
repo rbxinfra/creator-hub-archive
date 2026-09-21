@@ -49,7 +49,6 @@ function getCurrencyType(currencyType: string): CurrencyType {
 }
 
 // TODO: (@kevinli 08172023): SUBS-1845, breakup component into smaller pieces
-// oxlint-disable-next-line react/react-compiler -- pre-existing: useForm from react-hook-form is flagged as incompatible
 const ConfigureExperienceSubscriptionFormV2 = ({
   experienceSubscriptionDetailsInfo,
   priceTierMap,
@@ -135,6 +134,7 @@ const ConfigureExperienceSubscriptionFormV2 = ({
   // ! doesn't seem like there is a good solution right now when a field
   // ! need to be `File`, which extends `Object`, than waiting for library
   // ! level typing fixes
+  // oxlint-disable-next-line react/incompatible-library -- react-hook-form watch is intentionally used for controlled form values.
   const inputDescription = watch('description');
   const inputFile = watch('file');
   const watchedCurrencyType = watch('currencyType');

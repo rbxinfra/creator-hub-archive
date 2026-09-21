@@ -96,8 +96,8 @@ const ListDataStoresView: FunctionComponent<DataStoresListProps> = ({
 
   // Prefix search variables
   const [currentPrefix, setCurrentPrefix] = useState<string>('');
-  const [isSearchingDataStores, setIsSearchingDataStores] = useState(false);
   const [dataStoresSearchBoxValue, setDataStoresSearchBoxValue] = useState<string>('');
+  const isSearchingDataStores = dataStoresSearchBoxValue.trim() !== '';
 
   // Component handling variables
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
@@ -117,6 +117,7 @@ const ListDataStoresView: FunctionComponent<DataStoresListProps> = ({
 
   // Occurs once during page load to initialize pagination map
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- initialize local pagination from the loaded page.
     setupPagination(dataStores, cursor);
   }, [setupPagination, cursor, dataStores]);
 
@@ -246,11 +247,6 @@ const ListDataStoresView: FunctionComponent<DataStoresListProps> = ({
       rowsPerPage,
     ],
   );
-
-  // Update searching status based on the search box value
-  useEffect(() => {
-    setIsSearchingDataStores(dataStoresSearchBoxValue.trim() !== '');
-  }, [dataStoresSearchBoxValue]);
 
   // Reset search when canceling, and fetch the original (unfiltered) data
   const handleSearchCancel = () => {
@@ -430,7 +426,7 @@ const ListDataStoresView: FunctionComponent<DataStoresListProps> = ({
                     <Typography variant='caption' component='p'>
                       {dataStore.name}
                       {dataStore.state === DataStoreState.DELETED && dataStore.expireTime
-                        ? `\n⚠️Permanent deletion begins after ${formatDate(dataStore.expireTime, locale)}`
+                        ? `\n⚠️Permanent deletion begins after ${formatDate(dataStore.expireTime, locale)}` // oxlint-disable-line rbx/no-hardcoded-translation-string -- pre-existing deletion notice; translation migration is out of scope.
                         : null}
                     </Typography>
                   </TableCell>
@@ -542,6 +538,7 @@ const ListDataStoresView: FunctionComponent<DataStoresListProps> = ({
               ),
               inputProps: { 'data-testid': 'searchDataStoresTextField' },
             }}
+            // oxlint-disable-next-line rbx/no-hardcoded-translation-string -- pre-existing search label; translation migration is out of scope.
             label='Prefix search Data Stores'
             id='search-data-stores'
             value={dataStoresSearchBoxValue}

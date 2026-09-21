@@ -51,7 +51,6 @@ function getCurrencyType(currencyType: string): CurrencyType {
   return CurrencyType.Fiat;
 }
 
-// oxlint-disable-next-line react/react-compiler -- pre-existing: useForm from react-hook-form is flagged as incompatible
 function CreateExperienceSubscriptionForm({
   usedSubscriptionNames,
   priceTierMap,
@@ -115,6 +114,7 @@ function CreateExperienceSubscriptionForm({
     PurchaseRevSharePayout | undefined
   >(undefined);
 
+  // oxlint-disable-next-line react/incompatible-library -- react-hook-form watch is intentionally used for controlled form values.
   const watchedPriceInRobux = watch('priceInRobux');
   const watchedCurrencyType = watch('currencyType');
   const isFiatBlockedByVerification =

@@ -142,7 +142,6 @@ export type ConfigureExperienceFormProps = {
   enableAudienceControls?: boolean;
 };
 
-/* oxlint-disable react/react-compiler -- react-hook-form watch() is incompatible with React Compiler memoization */
 const ConfigureExperienceForm: FunctionComponent<
   React.PropsWithChildren<ConfigureExperienceFormProps>
 > = ({
@@ -1328,6 +1327,7 @@ const ConfigureExperienceForm: FunctionComponent<
                 name='subgenre'
                 control={control}
                 render={({ field }) => {
+                  // oxlint-disable-next-line react/incompatible-library -- react-hook-form watch() is incompatible with React Compiler memoization
                   const genre = watch('genre');
                   if (genre in genreToSubgenre && genreToSubgenre[genre].length > 0) {
                     return (
@@ -1945,6 +1945,5 @@ const ConfigureExperienceForm: FunctionComponent<
     </Grid>
   );
 };
-/* oxlint-enable react/react-compiler */
 
 export default ConfigureExperienceForm;

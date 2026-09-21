@@ -4,7 +4,7 @@ import { useTranslation } from '@rbx/intl';
 import { Button, Skeleton } from '@rbx/ui';
 import { isAvatarItemLicensingEnabled as isAvatarItemLicensingEnabledFlag } from '@generated/flags/contentLicensing';
 import CellError from '../../../components/error/CellError';
-import CollectibleItemTile from '../../components/CollectibleItemTile';
+import { CollectibleItemTile } from '../../components/CollectibleItemTile';
 import useCollectibleMatchItemDetails from '../hooks/useCollectibleMatchItemDetails';
 import type {
   CollectibleMatchCandidate,
@@ -88,6 +88,7 @@ const CollectibleMatchesGrid = ({
           price={presentation.price}
           limitedType={presentation.isLimited ? 'limited' : undefined}
           isSelected={match.id != null && match.id === selectedMatchId}
+          interactionVariant='selectionOnHover'
           onClick={() => onSelectMatch(match)}
         />
       );

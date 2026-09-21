@@ -68,7 +68,6 @@ const GenericRAQIV2MetricComparisonChart: FC<GenericRAQIV2MultiMetricChartProps>
   const { createClientCacheTracking } = useRAQIV2Client(ignoreCache ?? false);
   const cacheStatusByMetric = useRef(new Map<TRAQIV2NumericUIMetric, ClientCacheStatus>());
 
-  /* oxlint-disable react/react-compiler -- cache provenance is request-scoped mutable state updated when each async request settles */
   const makeRAQIRequestForSingleMetric = useCallback(
     async (metric: TRAQIV2NumericUIMetric) => {
       const currentMetricSpec = metricSpec.find((m) => m.metric === metric);
@@ -96,7 +95,6 @@ const GenericRAQIV2MetricComparisonChart: FC<GenericRAQIV2MultiMetricChartProps>
     },
     [createClientCacheTracking, granularity, metricSpec, resource, timeSpec],
   );
-  /* oxlint-enable react/react-compiler */
 
   const makeMappedRequest = useMemo(() => {
     const requestMetrics = singleToMappedRequest(makeRAQIRequestForSingleMetric);

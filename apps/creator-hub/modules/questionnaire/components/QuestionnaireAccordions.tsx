@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useState } fro
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { Button, Typography } from '@rbx/ui';
-import Flex from '@modules/miscellaneous/components/Flex';
+import { Flex } from '@modules/miscellaneous/components/Flex';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import type {
   DeepValidatedQuestionnaire,
@@ -117,7 +117,7 @@ const QuestionnaireAccordions: FunctionComponent<TQuestionnaireAccordionsProps> 
       return;
     }
     if (!expanded || !sectionIds.includes(expanded)) {
-      // oxlint-disable-next-line react/react-compiler -- syncing expanded with questionnaire section list on external change
+      // oxlint-disable-next-line react/set-state-in-effect -- syncing expanded with questionnaire section list on external change
       setExpanded(sectionIds[0]);
     }
   }, [expanded, sectionIds]);
@@ -132,7 +132,7 @@ const QuestionnaireAccordions: FunctionComponent<TQuestionnaireAccordionsProps> 
     }
     const firstViolated = sectionIds.find((id) => violatedSectionIds.has(id));
     if (firstViolated) {
-      // oxlint-disable-next-line react/react-compiler -- syncing expanded to first violated section on prop change
+      // oxlint-disable-next-line react/set-state-in-effect -- syncing expanded to first violated section on prop change
       setExpanded(firstViolated);
       scrollToSectionAfterAnimation(firstViolated);
     }

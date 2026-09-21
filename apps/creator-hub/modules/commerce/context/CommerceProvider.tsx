@@ -430,12 +430,10 @@ const CommerceProvider = ({
   }, [experienceOwnerType, experienceOwnerId, userId]);
 
   // Fetch commerce products on mount
-  /* oxlint-disable react/react-compiler -- intentional mount fetch; loading flags are set when the request starts */
   useEffect(() => {
     void listCommerceProducts(undefined, defaultPageCount);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only want to run on mount
   }, []);
-  /* oxlint-enable react/react-compiler */
 
   // Determine if eligible to enable virtual benefits
   const areVirtualBenefitsEnabled = useMemo(() => {

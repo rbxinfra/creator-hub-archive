@@ -1,4 +1,3 @@
-/* oxlint-disable react/react-compiler -- pre-existing data-loading effects update local bundle state */
 import { useState, useCallback, useMemo, useEffect } from 'react';
 import { StatusCodes } from '@rbx/core';
 import { useFlag } from '@rbx/flags';
@@ -149,6 +148,7 @@ const useRemoteConfigsPageBundle = ({
       });
   }, [client, readRequestParams, isUniverseLoading]);
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- pre-existing data-loading effects update local bundle state
     refreshDrafts();
   }, [refreshDrafts]);
   const { subscribeToDraftUpdates, subscribeToConfigUpdates } = useCreatorConfigsSubscriptions();
@@ -209,6 +209,7 @@ const useRemoteConfigsPageBundle = ({
 
   // Update local state when new data comes in
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- pre-existing data-loading effects update local bundle state
     setConfigRequestState({
       isDataLoading: isConfigsLoading,
       isResponseFailed: isConfigsError,

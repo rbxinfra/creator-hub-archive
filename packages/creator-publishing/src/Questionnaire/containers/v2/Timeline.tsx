@@ -1,6 +1,6 @@
 import type { FunctionComponent } from 'react';
 import React, { useEffect, useState } from 'react';
-/* oxlint-disable jsx-a11y/prefer-tag-over-role, rbx/no-hardcoded-translation-string, react/react-compiler -- Lifted verbatim from apps/creator-hub/modules/questionnaire during package extraction; pre-existing findings tracked for follow-up cleanup. */
+/* oxlint-disable jsx-a11y/prefer-tag-over-role, rbx/no-hardcoded-translation-string -- Lifted verbatim from apps/creator-hub/modules/questionnaire during package extraction; pre-existing findings tracked for follow-up cleanup. */
 import DOMPurify from 'dompurify';
 import {
   Timeline as FoundationTimeline,
@@ -67,6 +67,7 @@ const Timeline: FunctionComponent<TimelineProps> = ({
 
   useEffect(() => {
     if (initialSelectedEvent) {
+      // oxlint-disable-next-line react/set-state-in-effect -- synchronize selection when the externally supplied initial event changes
       setSelectedEvent(initialSelectedEvent);
       onSelectedEventChange?.(initialSelectedEvent);
     }

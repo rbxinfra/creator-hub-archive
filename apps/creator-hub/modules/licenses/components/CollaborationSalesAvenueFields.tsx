@@ -20,7 +20,7 @@ import {
   type SalesAvenueSelection,
 } from '../utils/salesAvenue';
 import SalesAvenueResolvedListItem from './SalesAvenueResolvedListItem';
-import SalesAvenueTextField, { type SalesAvenueInputStatus } from './SalesAvenueTextField';
+import { SalesAvenueTextField, type SalesAvenueInputStatus } from './SalesAvenueTextField';
 
 type SalesAvenueInputStatuses = {
   developerProduct: SalesAvenueInputStatus;
@@ -118,7 +118,7 @@ const CollaborationSalesAvenueFields: FunctionComponent<CollaborationSalesAvenue
     useCheckSalesAvenueLicenseRegistration();
   const registrationRequestIdRef = useRef(0);
   const salesAvenuesRef = useRef(salesAvenues);
-  // oxlint-disable-next-line react/react-compiler -- in-flight registration lookup must append onto the latest list after a concurrent remove
+  // oxlint-disable-next-line react/refs -- in-flight registration lookup must append onto the latest list after a concurrent remove
   salesAvenuesRef.current = salesAvenues;
   const [inputStatuses, setInputStatuses] =
     useState<SalesAvenueInputStatuses>(EMPTY_INPUT_STATUSES);

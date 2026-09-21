@@ -111,7 +111,6 @@ const CommunicationSettingsForm: FunctionComponent<
       setIsLoading(false);
     }
   }, [
-    // oxlint-disable-next-line react/react-compiler -- all deps needed for correct submit behavior
     allowStrongLanguage,
     allowCrossServerChat,
     communicationSetting,
@@ -127,7 +126,7 @@ const CommunicationSettingsForm: FunctionComponent<
 
   useEffect(() => {
     if (showCrossServerChatSetting && crossServerChatEnabled !== undefined) {
-      // oxlint-disable-next-line react/react-compiler -- syncing local state with prop changes
+      // oxlint-disable-next-line react/set-state-in-effect -- syncing local state with prop changes
       setAllowCrossServerChat(crossServerChatEnabled);
     }
   }, [crossServerChatEnabled, showCrossServerChatSetting]);

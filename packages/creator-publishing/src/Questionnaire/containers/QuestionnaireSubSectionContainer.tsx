@@ -1,12 +1,7 @@
-/* oxlint-disable react/react-compiler -- Lifted verbatim from apps/creator-hub/modules/questionnaire during package extraction; pre-existing findings tracked for follow-up cleanup. */
 import type { FunctionComponent } from 'react';
-import React, { useEffect, useState } from 'react';
+import React, { useMemo } from 'react';
 import { CircularProgress, Step, StepLabel, Typography } from '@rbx/ui';
-import type {
-  ValidatedAnswer,
-  ValidatedGeneralQuestion,
-  ValidatedSection,
-} from '../interfaces/types';
+import type { ValidatedAnswer, ValidatedSection } from '../interfaces/types';
 import { validateQuestions } from '../utils/validationHelpers';
 import type { QuestionnaireQuestionComponent } from './types';
 
@@ -33,11 +28,10 @@ const QuestionnaireSubSectionContainer: FunctionComponent<
   depth = 0,
   questionComponent: QuestionComponent,
 }) => {
-  const [validatedQuestions, setValidatedQuestions] = useState<ValidatedGeneralQuestion[]>([]);
-
-  useEffect(() => {
-    setValidatedQuestions(validateQuestions(section.questions));
-  }, [section]);
+  const validatedQuestions = useMemo(
+    () => validateQuestions(section.questions),
+    [section.questions],
+  );
 
   return (
     <Step>

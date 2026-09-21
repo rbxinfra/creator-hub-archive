@@ -133,7 +133,6 @@ const TranslationLogicProvider: FunctionComponent<React.PropsWithChildren> = ({ 
     [error],
   );
 
-  /* oxlint-disable react/react-compiler -- fetch helpers set loading state synchronously (intentional cascading render); deps intentionally limited to gameDetails so fetches only re-run on game change */
   useEffect(() => {
     const currentGameId = gameDetails?.id;
     if (!currentGameId) {
@@ -144,7 +143,6 @@ const TranslationLogicProvider: FunctionComponent<React.PropsWithChildren> = ({ 
     fetchSupportedLanguages(currentGameId);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- add disable comment here since we only need trigger data fetch when game id change
   }, [gameDetails]);
-  /* oxlint-enable react/react-compiler */
 
   const sortedAndFilteredSupportedLanguages = useMemo(() => {
     if (supportedLanguages && sourceLanguageCode && locale) {

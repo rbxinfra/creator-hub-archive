@@ -60,7 +60,6 @@ const NotificationContentFormContainer: FunctionComponent<
   const universeId = useUniverseId();
 
   const getNotificationContent = useCallback(
-    // oxlint-disable-next-line react/react-compiler -- pre-existing: inferred dep is `user` but only `user?.id` is used
     async (content: string) => {
       trackerClient.sendEvent(getNotificationString(user?.id, universeId, contentId));
       try {
@@ -78,7 +77,7 @@ const NotificationContentFormContainer: FunctionComponent<
         return initialFormValue;
       }
     },
-    [contentId, universeId, initialFormValue, trackerClient, user?.id],
+    [contentId, universeId, initialFormValue, trackerClient, user?.id], // oxlint-disable-line react/preserve-manual-memoization -- inferred dep is `user` but only `user?.id` is used
   );
 
   const initializeNotificationContent = useCallback(async () => {
@@ -110,7 +109,7 @@ const NotificationContentFormContainer: FunctionComponent<
   ]);
 
   useEffect(() => {
-    // oxlint-disable-next-line react/react-compiler -- pre-existing: effect calls async setState initializer
+    // oxlint-disable-next-line react/set-state-in-effect -- pre-existing: effect calls async setState initializer
     void initializeNotificationContent();
   }, [initializeNotificationContent, universeId, contentId, initialFormValue]);
 

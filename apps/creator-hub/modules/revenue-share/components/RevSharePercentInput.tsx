@@ -116,7 +116,7 @@ const RevShareEditablePercentInput: FunctionComponent<RevShareEditablePercentInp
       );
   const isFocusedRef = useRef(false);
   const latestSafeBasisPointsRef = useRef(safeBasisPoints);
-  // eslint-disable-next-line react-compiler/react-compiler -- event callbacks need the latest rendered value without a synchronization effect
+  // eslint-disable-next-line react/refs -- event callbacks need the latest rendered value without a synchronization effect
   latestSafeBasisPointsRef.current = safeBasisPoints;
   const focusBasisPointsRef = useRef(safeBasisPoints);
   const inputElementRef = useRef<HTMLInputElement | null>(null);

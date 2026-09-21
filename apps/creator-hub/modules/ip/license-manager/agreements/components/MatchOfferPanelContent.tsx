@@ -229,7 +229,6 @@ interface Props {
 /**
  * A form to allow IPH to initiate an agreement from `AgreementCandidate`
  */
-/* oxlint-disable react/react-compiler -- react-hook-form watch() is incompatible with React Compiler memoization */
 const MatchOfferPanelContent = ({
   candidate,
   onSuccess,
@@ -325,6 +324,7 @@ const MatchOfferPanelContent = ({
     },
   });
 
+  // oxlint-disable-next-line react/incompatible-library -- react-hook-form watch() returns values the compiler cannot safely memoize
   const selectedLicenseId = watch('license');
   const selectedOfferType = watch('offerType');
   const eligibleLicenses = useMemo(
@@ -991,6 +991,5 @@ const MatchOfferPanelContent = ({
     </MatchPanelLayout>
   );
 };
-/* oxlint-enable react/react-compiler */
 
 export default MatchOfferPanelContent;

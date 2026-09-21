@@ -1,4 +1,3 @@
-/* oxlint-disable react/react-compiler -- Existing transfer-state effect/dependency patterns are outside this permissions migration. */
 import type { FC } from 'react';
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/router';

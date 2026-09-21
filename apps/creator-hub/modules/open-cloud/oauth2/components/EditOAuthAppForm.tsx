@@ -172,7 +172,7 @@ const EditOAuthAppForm = ({ id, onHideForm, isEdit = false }: EditOAuthAppFormPr
   useEffect(() => {
     // Fetch-on-mount: loadAppDetails only updates state after awaiting the request, so this does
     // not synchronously setState within the effect body.
-    // oxlint-disable-next-line react/react-compiler
+    // oxlint-disable-next-line react/set-state-in-effect
     void loadAppDetails();
   }, [loadAppDetails]);
 

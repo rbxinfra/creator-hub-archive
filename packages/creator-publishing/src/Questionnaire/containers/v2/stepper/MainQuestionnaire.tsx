@@ -207,7 +207,7 @@ const MainQuestionnaire: FunctionComponent<MainQuestionnaireProps> = ({
       return;
     }
     if (answersData) {
-      // oxlint-disable-next-line react/react-compiler -- initializing editable answers from the server response
+      // oxlint-disable-next-line react/set-state-in-effect -- initializing editable answers from the server response
       setPendingAnswers(answersData);
     }
   }, [answersData, saveStatus]);

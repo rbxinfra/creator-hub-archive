@@ -1,4 +1,3 @@
-/* oxlint-disable react/react-compiler -- existing Studio webview state/effect wiring is not React Compiler compatible (https://roblox.atlassian.net/browse/DSA-5952) */
 import type { CSSProperties } from 'react';
 import React, { useRef, useState, useCallback, useEffect, useMemo } from 'react';
 import {
@@ -95,6 +94,7 @@ const SearchIconOrBox = ({
   );
 
   useEffect(() => {
+    // oxlint-disable-next-line react/no-deriving-state-in-effects react/set-state-in-effect -- existing Studio webview state/effect wiring is not React Compiler compatible (https://roblox.atlassian.net/browse/DSA-5952)
     setLocalSearchKey(searchKey);
   }, [searchKey]);
   const [debouncedHandleSearchChange, clearSearchDebounceTimeout] = useDebouncedFunction(
@@ -579,6 +579,7 @@ const StudioHeader = ({
 
     return (
       <div className={strictly('flex', 'gap-medium', 'grow')} style={headerLeftStyle}>
+        {/* oxlint-disable-next-line react/forbid-elements -- these legacy tab controls rely on custom border and sizing behavior. */}
         <button
           type='button'
           className={headerTabButton}
@@ -586,6 +587,7 @@ const StudioHeader = ({
           onClick={onStagedTabClick}>
           {stagedTabLabel}
         </button>
+        {/* oxlint-disable-next-line react/forbid-elements -- these legacy tab controls rely on custom border and sizing behavior. */}
         <button
           type='button'
           className={headerTabButton}

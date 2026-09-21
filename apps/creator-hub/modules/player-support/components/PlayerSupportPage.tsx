@@ -208,7 +208,7 @@ const PlayerSupportPage: React.FunctionComponent = () => {
   // explicit next/prev clicks would race with the router (router.query updates async) and
   // wrongly rewind prevTokens before the URL catches up.
   const prevTokensRef = useRef(prevTokens);
-  // oxlint-disable-next-line react/react-compiler -- intentional render-time ref sync so the effect below can read the latest prevTokens without listing it as a dependency (see comment above re: router race)
+  // oxlint-disable-next-line react/refs -- intentional render-time ref sync so the effect below can read the latest prevTokens without listing it as a dependency (see comment above re: router race)
   prevTokensRef.current = prevTokens;
   useEffect(() => {
     const storedTokens = readPrevTokens(universeId, selectedStatus);

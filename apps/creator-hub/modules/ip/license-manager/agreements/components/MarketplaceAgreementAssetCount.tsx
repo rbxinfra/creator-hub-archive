@@ -8,13 +8,11 @@ import CellError from '../../../components/error/CellError';
 
 interface MarketplaceAgreementAssetCountProps {
   assetCount?: number;
-  maxAssetCount?: number;
   isError: boolean;
 }
 
 const MarketplaceAgreementAssetCount: FunctionComponent<MarketplaceAgreementAssetCountProps> = ({
   assetCount,
-  maxAssetCount,
   isError,
 }) => {
   const translation = useTranslation();
@@ -24,7 +22,7 @@ const MarketplaceAgreementAssetCount: FunctionComponent<MarketplaceAgreementAsse
     return <CellError />;
   }
 
-  if (assetCount == null || maxAssetCount == null) {
+  if (assetCount == null) {
     return (
       <Typography variant='body2' color='primary'>
         {translation.translate('Label.NotApplicable')}
@@ -32,18 +30,25 @@ const MarketplaceAgreementAssetCount: FunctionComponent<MarketplaceAgreementAsse
     );
   }
 
-  const label = tPendingTranslation(
-    '{currentNumber} / {maxNumber} assets',
-    'Label shown in Creator and rights holder agreement tables showing the current and maximum number of assets associated with a Marketplace sales license agreement',
-    translationKey(
-      'Label.MarketplaceAgreementAssetCountWithLimit',
-      TranslationNamespace.AgreementsManager,
-    ),
-    {
-      currentNumber: assetCount.toString(),
-      maxNumber: maxAssetCount.toString(),
-    },
-  );
+  const label =
+    assetCount === 1
+      ? tPendingTranslation(
+          '1 asset',
+          'Label shown in Creator and rights holder agreement tables when a Marketplace sales license agreement has exactly one associated asset',
+          translationKey(
+            'Label.MarketplaceAgreementAssetCountSingular',
+            TranslationNamespace.AgreementsManager,
+          ),
+        )
+      : tPendingTranslation(
+          '{count} assets',
+          'Label shown in Creator and rights holder agreement tables showing the number of assets associated with a Marketplace sales license agreement',
+          translationKey(
+            'Label.MarketplaceAgreementAssetCount',
+            TranslationNamespace.AgreementsManager,
+          ),
+          { count: assetCount.toString() },
+        );
 
   return (
     <Typography variant='body2' color='primary'>

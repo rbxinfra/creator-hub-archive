@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-/* oxlint-disable typescript/no-unsafe-assignment typescript/restrict-template-expressions typescript/switch-exhaustiveness-check typescript/no-import-type-side-effects eslint/no-useless-return typescript/prefer-nullish-coalescing react/react-compiler -- pre-existing history table lint debt */
+/* oxlint-disable typescript/restrict-template-expressions typescript/switch-exhaustiveness-check typescript/no-import-type-side-effects eslint/no-useless-return typescript/prefer-nullish-coalescing -- pre-existing history table lint debt */
 import { getCurrentYear } from '@rbx/core';
 import { useFlag } from '@rbx/flags';
 import { withTranslation } from '@rbx/intl';
@@ -72,9 +72,13 @@ const isExperimentJson = (value: unknown): value is ExperimentJson => {
     return false;
   }
 
+  // oxlint-disable-next-line typescript/no-unsafe-assignment -- pre-existing history table lint debt
   const experimentId = Reflect.get(value, 'ExperimentId');
+  // oxlint-disable-next-line typescript/no-unsafe-assignment -- pre-existing history table lint debt
   const variantId = Reflect.get(value, 'VariantId');
+  // oxlint-disable-next-line typescript/no-unsafe-assignment -- pre-existing history table lint debt
   const experimentName = Reflect.get(value, 'ExperimentName');
+  // oxlint-disable-next-line typescript/no-unsafe-assignment -- pre-existing history table lint debt
   const variantName = Reflect.get(value, 'VariantName');
 
   return (
@@ -454,6 +458,7 @@ const HistoryTable = ({
       if (message.startsWith(publishDueToExperimentRolloutPrefix)) {
         const experimentJsonString = message.split(publishDueToExperimentRolloutPrefix)[1];
         try {
+          // oxlint-disable-next-line typescript/no-unsafe-assignment -- pre-existing history table lint debt
           const experimentJson = JSON.parse(experimentJsonString);
           if (!isExperimentJson(experimentJson)) {
             return message;
@@ -609,6 +614,7 @@ const HistoryTable = ({
     if (!highlightedRowKeys.length) {
       return;
     }
+    // oxlint-disable-next-line react/set-state-in-effect -- pre-existing history table lint debt
     setExpandedRowKeys((existing) => mergeUnique(existing, highlightedRowKeys));
   }, [highlightedRowKeys]);
 
@@ -616,6 +622,7 @@ const HistoryTable = ({
     if (!searchKey || !expandableRowKeys.length) {
       return;
     }
+    // oxlint-disable-next-line react/set-state-in-effect -- pre-existing history table lint debt
     setExpandedRowKeys((existing) => mergeUnique(existing, expandableRowKeys));
   }, [expandableRowKeys, searchKey]);
 

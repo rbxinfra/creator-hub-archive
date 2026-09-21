@@ -78,7 +78,7 @@ const PermissionsPanel = ({
   useEffect(() => {
     // Fetch-on-mount: loadConfiguration only updates state after awaiting the request, so this does
     // not synchronously setState within the effect body.
-    // oxlint-disable-next-line react/react-compiler
+    // oxlint-disable-next-line react/set-state-in-effect
     void loadConfiguration();
   }, [loadConfiguration]);
 

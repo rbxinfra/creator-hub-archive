@@ -15,7 +15,7 @@ import type {
 } from '../api/validTypes';
 import type { UsernameDecoratedChangelogEntry } from '../components/history-table/types';
 import { useCreatorConfigsClient } from '../CreatorConfigsClientProvider';
-import useLatestConfigurations from './useLatestConfigurations';
+import { useLatestConfigurations } from './useLatestConfigurations';
 import useOffsetBasedPaginationState from './useOffsetBasedPaginationState';
 
 const defaultPageSize = 10;
@@ -112,13 +112,12 @@ const useHistoryPageBundle = () => {
     select: onSelectForChangelogEntriesQuery,
     placeholderData: keepPreviousData,
   });
-  /* oxlint-disable react/react-compiler -- sync pagination total with changelog query results */
   useEffect(() => {
     if (changelogsRequestStatus === 'success') {
+      // oxlint-disable-next-line react/set-state-in-effect -- sync pagination total with changelog query results
       setTotal(changelogsRequestResult.total);
     }
   }, [changelogsRequestResult?.total, changelogsRequestStatus]);
-  /* oxlint-enable react/react-compiler */
   const refreshChangelogs = useCallback(() => {
     void queryClient.invalidateQueries({
       queryKey: [CHANGELONG_ENTRIES_QUERY_KEY_PREFIX],

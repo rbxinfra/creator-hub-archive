@@ -195,7 +195,7 @@ const ConditionRuleListItem: FC<ConditionRuleListItemProps> = ({
     if (!conditionActionError) {
       return;
     }
-    // eslint-disable-next-line react/react-compiler -- Mirrors external mutation errors into dismissible UI state.
+    // eslint-disable-next-line react/set-state-in-effect -- Mirrors external mutation errors into dismissible UI state.
     handleConditionActionError(conditionActionError);
   }, [deleteError, handleConditionActionError, updateError]);
 
@@ -208,6 +208,7 @@ const ConditionRuleListItem: FC<ConditionRuleListItemProps> = ({
 
   const deleteMenuItem = (
     <MenuItem value='delete' onSelect={handleDeleteClick} disabled={isDeleteDisabled} asChild>
+      {/* oxlint-disable-next-line react/forbid-elements -- MenuItem's asChild contract delegates interaction to this native button. */}
       <button type='button' disabled={isDeleteDisabled}>
         <span className='content-action-alert'>{deleteLabel}</span>
       </button>

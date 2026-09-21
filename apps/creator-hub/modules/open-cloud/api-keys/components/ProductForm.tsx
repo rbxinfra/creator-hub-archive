@@ -100,7 +100,7 @@ const ProductForm = ({
 
   useEffect(() => {
     if (firstTargets.length <= 1) {
-      // oxlint-disable-next-line react/react-compiler -- pre-existing: syncs derived state from targets
+      // oxlint-disable-next-line react/set-state-in-effect -- pre-existing: syncs derived state from targets
       setSelectScopesPerResource(false);
       return;
     }
@@ -131,7 +131,7 @@ const ProductForm = ({
     };
     // if TargetType is not provided by the scope
     if (firstTargetPartName === (TargetPartNames.Undefined as string)) {
-      // oxlint-disable-next-line react/react-compiler -- pre-existing: syncs target state on mount
+      // oxlint-disable-next-line react/set-state-in-effect -- pre-existing: syncs target state on mount
       setFirstTargets([WildcardTargetPart]);
     } else if (firstTargetPartName === (TargetPartNames.Creator as string)) {
       // Only auto-select creator for group API keys

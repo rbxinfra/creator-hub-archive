@@ -139,7 +139,7 @@ const ConditionsTabContent: FC<ConditionsTabContentProps> = ({
   const previousOrderRef = useRef<string[]>(orderedKeys);
 
   useEffect(() => {
-    // eslint-disable-next-line react/react-compiler -- Resets optimistic ordering when authoritative server ordering changes.
+    // eslint-disable-next-line react/set-state-in-effect react/no-deriving-state-in-effects -- Resets optimistic ordering when authoritative server ordering changes.
     setOrderedKeys(initialOrder);
   }, [initialOrder]);
 

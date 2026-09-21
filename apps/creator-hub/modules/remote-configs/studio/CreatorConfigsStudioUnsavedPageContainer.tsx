@@ -1,5 +1,4 @@
 import React from 'react';
-/* oxlint-disable react/react-compiler -- StudioViewportWrapper accepts a context hook callback. */
 import dynamic from 'next/dynamic';
 import StudioViewportWrapper from './components/StudioViewportWrapper';
 import ConfigsStudioMessageBusProvider, {

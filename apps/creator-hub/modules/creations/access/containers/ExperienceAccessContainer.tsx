@@ -158,7 +158,7 @@ function ExperienceAccessContainer() {
   }, [isGetUniverseAccessDetailFailed, universeId, getUniverseAccessDetails, refreshGameDetails]);
 
   useEffect(() => {
-    // eslint-disable-next-line react-compiler/react-compiler -- pre-existing fetch-on-mount pattern
+    // eslint-disable-next-line react/set-state-in-effect -- pre-existing fetch-on-mount pattern
     void getUniverseAccessDetails();
   }, [getUniverseAccessDetails]);
 

@@ -134,7 +134,6 @@ const InitiateTransferDialog: FunctionComponent<
     formSubmissionAnalytics,
     targetGroupId,
     gameDetails,
-    // oxlint-disable-next-line react/react-compiler -- required by exhaustive-deps for the submission callback's finally block.
     onSubmit,
     setDialogOpen,
     showBottomToast,

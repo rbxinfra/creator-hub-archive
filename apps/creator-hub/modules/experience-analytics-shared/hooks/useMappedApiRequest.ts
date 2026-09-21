@@ -86,7 +86,6 @@ const useMappedApiRequest = <IdType, ResponseType>(
     });
 
     if (trackRequestVersion && hasStartedRequest.current) {
-      // oxlint-disable-next-line react/react-compiler -- attempt counter is intentionally ref-backed to avoid a render/refetch loop
       requestVersionRef.current += 1;
     } else {
       hasStartedRequest.current = true;
@@ -191,7 +190,7 @@ const useMappedApiRequest = <IdType, ResponseType>(
     data,
     orderedData,
     requestIdentity: makeRequest,
-    // oxlint-disable-next-line react/react-compiler -- attempt counter is intentionally ref-backed to avoid a render/refetch loop
+    // oxlint-disable-next-line react/refs -- expose the request-scoped counter without making it render state
     requestVersion: requestVersionRef.current,
   };
 };

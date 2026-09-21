@@ -1,4 +1,3 @@
-/* oxlint-disable react/react-compiler -- dialog callbacks include exhaustive dependencies; compiler flags the stable dialog close callback as extra */
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from '@rbx/intl';
 import { Button, DialogTemplate, useDialog } from '@rbx/ui';

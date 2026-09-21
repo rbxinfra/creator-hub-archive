@@ -21,8 +21,10 @@ import { isIgnoreMatchEnabled as isIgnoreMatchEnabledFlag } from '@generated/fla
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import type { GridListView } from '@modules/licenses/components/GridListViewToggle';
-import Flex from '@modules/miscellaneous/components/Flex';
+import { Flex } from '@modules/miscellaneous/components/Flex';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import { getBundleUrl, getCatalogUrl } from '@modules/miscellaneous/urls/www';
+import { CollectibleItemTile } from '../../components/CollectibleItemTile';
 import { KeyValuePair, KeyValuePairContainer } from '../../components/KeyValuePair';
 import { IPH_AGREEMENT_CANDIDATE_DETAILS_HREF, IPH_AGREEMENT_DETAILS_HREF } from '../../urls';
 import {
@@ -33,7 +35,6 @@ import {
 } from '../../utils/logger';
 import useCollectibleMatchItemDetails from '../hooks/useCollectibleMatchItemDetails';
 import { BUTTON_SPINNER_SIZE } from '../utils/constants';
-import CollectibleMatchContentTile from './CollectibleMatchContentTile';
 import { getCollectibleMatchPresentation } from './collectibleMatchPresentation';
 import getCollectibleItemTypeLabel from './getCollectibleItemTypeLabel';
 import IgnoreMatchPanelContent from './IgnoreMatchPanelContent';
@@ -398,14 +399,28 @@ const CollectibleMatchDetailsPanelContent: FunctionComponent<
       {rowError && <Alert severity='error'>{translate('Label.ErrorFetchingStatus')}</Alert>}
       <Flex flexDirection='column'>
         <Typography variant='h6'>{translate('Label.Creation')}</Typography>
-        <CollectibleMatchContentTile
-          details={details}
-          creatorType={candidate.candidateContentCreatorType ?? undefined}
-          onLinkClick={() =>
-            logEvent(LicenseManagerClickEvent.MatchDetailsPanelViewCreationClickEvent, {
-              ...analyticsContext,
-              destination: presentation.isBundle ? 'bundleDetails' : 'catalogDetails',
-            })
+        <CollectibleItemTile
+          thumbnailTargetId={presentation.thumbnailTargetId}
+          itemType={presentation.isBundle ? 'bundle' : 'asset'}
+          name={presentation.name ?? translate('Label.Unknown')}
+          creatorDisplayName={presentation.creatorDisplayName}
+          price={presentation.price}
+          href={
+            presentation.targetId == null
+              ? undefined
+              : presentation.isBundle
+                ? getBundleUrl(presentation.targetId)
+                : getCatalogUrl(presentation.targetId)
+          }
+          interactionVariant='selectionOnHover'
+          onClick={
+            presentation.targetId == null
+              ? undefined
+              : () =>
+                  logEvent(LicenseManagerClickEvent.MatchDetailsPanelViewCreationClickEvent, {
+                    ...analyticsContext,
+                    destination: presentation.isBundle ? 'bundleDetails' : 'catalogDetails',
+                  })
           }
         />
         <KeyValuePairContainer>

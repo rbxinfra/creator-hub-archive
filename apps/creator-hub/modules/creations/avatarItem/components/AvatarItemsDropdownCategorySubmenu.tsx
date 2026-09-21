@@ -161,7 +161,7 @@ const CreationsDropdownCategorySubmenu: FunctionComponent<
         dropdownOptions.findIndex((item) => item.nameKey === dropdownCategorySubmenuType) !==
           initialIndex
       ) {
-        // oxlint-disable-next-line react/react-compiler -- pre-existing EffectSetState pattern
+        // oxlint-disable-next-line react/set-state-in-effect -- pre-existing EffectSetState pattern
         setDropdownCategorySubmenuType(initialValue);
       }
     }

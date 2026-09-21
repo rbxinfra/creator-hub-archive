@@ -14,7 +14,10 @@ import {
   TableHead,
   TableRow,
 } from '@rbx/ui';
-import { isInGameSalesLicensingEnabled as isInGameSalesLicensingEnabledFlag } from '@generated/flags/contentLicensing';
+import {
+  isAvatarItemLicensingEnabled as isAvatarItemLicensingEnabledFlag,
+  isInGameSalesLicensingEnabled as isInGameSalesLicensingEnabledFlag,
+} from '@generated/flags/contentLicensing';
 import EmptyState from '@modules/miscellaneous/components/EmptyState/EmptyState';
 import EmptyStateBorder from '@modules/miscellaneous/components/EmptyState/EmptyStateBorder';
 import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
@@ -89,13 +92,23 @@ const CreatorAgreementsTable: FunctionComponent<CreatorAgreementsTableProps> = (
   const { ready: isInGameSalesLicensingFlagReady, value: inGameSalesLicensingFlagValue } = useFlag(
     isInGameSalesLicensingEnabledFlag,
   );
+  const { ready: isAvatarItemLicensingFlagReady, value: avatarItemLicensingFlagValue } = useFlag(
+    isAvatarItemLicensingEnabledFlag,
+  );
   const isInGameSalesLicensingEnabled = inGameSalesLicensingFlagValue ?? false;
+  const isAvatarItemLicensingEnabled = avatarItemLicensingFlagValue ?? false;
+  const showLicenseTypeColumn = isInGameSalesLicensingEnabled || isAvatarItemLicensingEnabled;
 
   const creatorAgreementsRequest = useGetCreatorAgreementsByStatus({
     agreementStatus: getAgreementEnumsForTab(selectedTab),
   });
 
-  if (!isFetched || creatorAgreementsRequest.isPending || !isInGameSalesLicensingFlagReady) {
+  if (
+    !isFetched ||
+    creatorAgreementsRequest.isPending ||
+    !isInGameSalesLicensingFlagReady ||
+    !isAvatarItemLicensingFlagReady
+  ) {
     return (
       <div className={classes.loading}>
         <CircularProgress />
@@ -150,7 +163,7 @@ const CreatorAgreementsTable: FunctionComponent<CreatorAgreementsTableProps> = (
             <TableCell width={`${IP_AGREEMENTS_TABLE_LICENSE_COL_WIDTH_PX}px`}>
               {translate('Label.License')}
             </TableCell>
-            {isInGameSalesLicensingEnabled && (
+            {showLicenseTypeColumn && (
               <TableCell width={`${IP_AGREEMENTS_TABLE_LICENSE_TYPE_COL_WIDTH_PX}px`}>
                 {translate(LICENSE_TYPE_TABLE_HEADER_KEY)}
               </TableCell>
@@ -167,9 +180,11 @@ const CreatorAgreementsTable: FunctionComponent<CreatorAgreementsTableProps> = (
             <TableCell width={`${IP_AGREEMENTS_TABLE_STATUS_COL_WIDTH_PX}px`}>
               {translate('Label.Status')}
             </TableCell>
-            <TableCell width={`${IP_AGREEMENTS_TABLE_LAST_UPDATED_COL_WIDTH_PX}px`}>
-              {translate('Label.LastUpdated')}
-            </TableCell>
+            {!isAvatarItemLicensingEnabled && (
+              <TableCell width={`${IP_AGREEMENTS_TABLE_LAST_UPDATED_COL_WIDTH_PX}px`}>
+                {translate('Label.LastUpdated')}
+              </TableCell>
+            )}
           </TableRow>
         </TableHead>
         <TableBody>

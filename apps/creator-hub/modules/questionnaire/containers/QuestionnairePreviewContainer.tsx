@@ -105,7 +105,6 @@ const QuestionnairePreviewContainer: FunctionComponent<
     }
   }, [universeId]);
 
-  /* oxlint-disable react/react-compiler -- pre-existing: exhaustive-deps intentionally suppressed (NOTE jcountryman) */
   const attemptGetQuestionnairePreview = useCallback(
     async (localQuestionnaireResponse: Response) => {
       try {
@@ -167,7 +166,6 @@ const QuestionnairePreviewContainer: FunctionComponent<
       showToastUserError,
     ],
   );
-  /* oxlint-enable react/react-compiler */
 
   const toggleDialog = useCallback(
     (event?: React.MouseEvent<HTMLButtonElement>) => {
@@ -196,7 +194,6 @@ const QuestionnairePreviewContainer: FunctionComponent<
     [attemptSubmit, isDialogOpen],
   );
 
-  /* oxlint-disable react/react-compiler -- pre-existing: exhaustive-deps intentionally suppressed (NOTE jcountryman) */
   useEffect(() => {
     // Should run once at beginning to call a series of network requests gathering preview data
     async function beginFetchData() {
@@ -214,7 +211,6 @@ const QuestionnairePreviewContainer: FunctionComponent<
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- NOTE(jcountryman, 2/6/24): Turned off to check in code. Codeowners is responsible for triaging issue.
   }, [JSON.stringify(questionnaireResponse), attemptGetQuestionnairePreview]);
-  /* oxlint-enable react/react-compiler */
 
   if (isLoading) {
     return <PageLoading />;

@@ -5,7 +5,7 @@ import { isValidUser } from '@modules/clients/typeGuards';
 import type { ValidatedUser } from '@modules/clients/typeGuards';
 import type { User } from '@modules/clients/users';
 import usersClient from '@modules/clients/users';
-import useDebouncedFunction from '../../../hooks/useDebouncedFunction';
+import { useDebouncedFunction } from '../../../hooks/useDebouncedFunction';
 import useCurrentGroupUtils from '../serviceHook/useCurrentGroupUtils';
 import type { UserStatus, UserOptionsHook } from '../types';
 
@@ -33,13 +33,13 @@ const useUserOptionsForGroupMembers: UserOptionsHook = ({
   const [isFetching, setIsFetching] = useState(false);
   const [noOptionsText, setNoOptionsText] = useState<string>('Label.NeedMoreThanTwoCharacters');
 
-  // oxlint-disable-next-line react/react-compiler -- memoize on currentUser?.id, not the whole user object
   const allExcludedUserIds = useMemo(() => {
     const excluded = new Set(excludeUserIds);
     if (excludeCurrentUser && currentUser?.id != null) {
       excluded.add(currentUser.id);
     }
     return excluded;
+    // oxlint-disable-next-line react/preserve-manual-memoization -- memoize on currentUser?.id, not the whole user object
   }, [excludeCurrentUser, currentUser?.id, excludeUserIds]);
 
   const filterAndUpdateUserStatus = useCallback(
@@ -73,7 +73,7 @@ const useUserOptionsForGroupMembers: UserOptionsHook = ({
 
   useEffect(() => {
     if (allInvitedUsersAndMembers) {
-      // oxlint-disable-next-line react/react-compiler -- filtering externally loaded memberships updates the hook's result state
+      // oxlint-disable-next-line react/set-state-in-effect -- filtering externally loaded memberships updates the hook's result state
       void filterAndUpdateUserStatus(allInvitedUsersAndMembers);
     }
   }, [allInvitedUsersAndMembers, filterAndUpdateUserStatus]);

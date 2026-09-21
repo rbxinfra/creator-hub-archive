@@ -118,7 +118,6 @@ export const useAudienceValidation = (
     universeEligibility,
     contentRating,
     audiences,
-    // eslint-disable-next-line react/react-compiler -- invariant in the compiler's analysis of the IXP param destructure
     enableAtRiskAnnotation,
     isPublicConnectionsDisabled,
   ]);

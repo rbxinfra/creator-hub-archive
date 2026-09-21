@@ -1,4 +1,3 @@
-/* oxlint-disable react/react-compiler -- StudioViewportWrapper accepts a context hook callback. */
 import type { ReactNode } from 'react';
 import Authenticated from '@modules/authentication/Authenticated';
 import { client as creatorConfigsApi } from '@modules/clients/analytics/universeConfigs';

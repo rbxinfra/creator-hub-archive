@@ -51,7 +51,6 @@ const SaveAssetPermissionsContainer: FunctionComponent<
     [unifiedLogger],
   );
 
-  /* oxlint-disable react/react-compiler -- annotation-mode compiler skips this file (no 'use memo'); manual useCallback for a stable ref, deps per exhaustive-deps */
   const handleFormSubmit = useCallback(async () => {
     const toastMessages: { isSuccess: boolean; title: string; description?: string }[] = [];
     const assetIds = Array.from(pendingAssetIdsList.keys());
@@ -135,7 +134,6 @@ const SaveAssetPermissionsContainer: FunctionComponent<
     onItemsSave,
     onShowToast,
   ]);
-  /* oxlint-enable react/react-compiler */
 
   const handleFormCancel = useCallback(() => {
     void router.push(`/dashboard/creations/experiences/${universeId}/overview`);

@@ -59,7 +59,6 @@ type SubmitErrorBody = { errors?: Array<{ code: number }> };
 const isSubmitErrorBody = (v: unknown): v is SubmitErrorBody =>
   typeof v === 'object' && v !== null && 'errors' in v;
 
-/* oxlint-disable react/react-compiler -- react-hook-form watch() is incompatible with React Compiler memoization */
 const Form: FunctionComponent<React.PropsWithChildren<FormProps>> = ({
   cashoutInfo,
   submitRequest,
@@ -104,6 +103,7 @@ const Form: FunctionComponent<React.PropsWithChildren<FormProps>> = ({
 
   const validUserCashoutRobux = () =>
     formValidation.userRobux !== undefined &&
+    // oxlint-disable-next-line react/incompatible-library -- react-hook-form watch() is incompatible with React Compiler memoization
     formValidation.userRobux - watch('robuxAmount') >= 0 &&
     cashoutInfo.minRobuxToCashOut !== undefined;
 
@@ -352,6 +352,7 @@ const Form: FunctionComponent<React.PropsWithChildren<FormProps>> = ({
                           })}
                         </span>
                       </span>
+                      {/* oxlint-disable-next-line react/forbid-elements -- this inline disclosure control must remain visually bare inside the helper text. */}
                       <button
                         type='button'
                         data-testid='devex-form-robux-rate-summary-toggle'

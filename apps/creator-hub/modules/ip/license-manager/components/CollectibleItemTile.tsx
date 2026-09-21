@@ -14,6 +14,7 @@ import { TranslationNamespace } from '@modules/miscellaneous/localization';
 
 export type CollectibleItemTileType = 'asset' | 'bundle';
 export type CollectibleItemLimitedType = 'limited' | 'limitedUnique';
+export type CollectibleItemTileInteractionVariant = 'default' | 'selectionOnHover';
 
 export interface CollectibleItemTileProps {
   thumbnailTargetId: number;
@@ -25,11 +26,12 @@ export interface CollectibleItemTileProps {
   href?: string;
   onClick?: () => void;
   isSelected?: boolean;
+  interactionVariant?: CollectibleItemTileInteractionVariant;
   className?: string;
 }
 
 const INTERACTIVE_TILE_CLASS =
-  'group/collectible-tile block min-width-0 width-full content-emphasis text-align-x-left padding-small margin-none stroke-none radius-medium cursor-pointer transition-colors focus-visible:outline-focus';
+  'group/collectible-tile block min-width-0 width-full content-emphasis text-align-x-left padding-small margin-none stroke-none radius-medium cursor-pointer transition-colors !bg-[transparent] hover:!bg-shift-100 focus-visible:outline-focus';
 export const CollectibleItemTile: FunctionComponent<CollectibleItemTileProps> = ({
   thumbnailTargetId,
   itemType,
@@ -40,6 +42,7 @@ export const CollectibleItemTile: FunctionComponent<CollectibleItemTileProps> = 
   href,
   onClick,
   isSelected = false,
+  interactionVariant = 'default',
   className,
 }) => {
   const translation = useTranslation();
@@ -49,6 +52,7 @@ export const CollectibleItemTile: FunctionComponent<CollectibleItemTileProps> = 
     TranslationNamespace.Creations,
   );
   const isBundle = itemType === 'bundle';
+  const usesSelectionHover = interactionVariant === 'selectionOnHover';
   const creatorLabel = creatorDisplayName
     ? tPendingTranslation(
         'By {creatorName}',
@@ -86,16 +90,17 @@ export const CollectibleItemTile: FunctionComponent<CollectibleItemTileProps> = 
     <div className='flex flex-col gap-xsmall min-width-0 width-full'>
       <div
         className={clsx(
-          'relative width-full aspect-1-1 clip radius-medium bg-[transparent] transition-colors group-hover/collectible-tile:bg-shift-100',
-          isSelected && 'bg-shift-200 group-hover/collectible-tile:bg-shift-200',
+          'relative width-full aspect-1-1 clip radius-medium bg-shift-100 transition-colors',
+          usesSelectionHover && 'group-hover/collectible-tile:bg-shift-200',
         )}>
         <Thumbnail2d
           alt={name}
           targetId={thumbnailTargetId}
           containerClass='absolute inset-[0] width-full height-full'
           imgClassName={clsx(
-            'width-full height-full [object-fit:contain] transition-transform group-hover/collectible-tile:[transform:scale(1.05)]',
-            isSelected && '[transform:scale(1.05)]',
+            'width-full height-full [object-fit:contain]',
+            !usesSelectionHover &&
+              'transition-transform group-hover/collectible-tile:[transform:scale(1.05)]',
           )}
           type={isBundle ? ThumbnailTypes.bundleThumbnail : ThumbnailTypes.assetThumbnail}
           // eslint-disable-next-line no-underscore-dangle -- Swagger generated enum has underscore
@@ -137,7 +142,8 @@ export const CollectibleItemTile: FunctionComponent<CollectibleItemTileProps> = 
     return (
       <Link
         className={clsx(
-          'block min-width-0 width-full content-emphasis [text-decoration:none] hover:[text-decoration:none]',
+          'block min-width-0 width-full content-emphasis [text-decoration:none] hover:![opacity:1] hover:[text-decoration:none]',
+          usesSelectionHover && INTERACTIVE_TILE_CLASS,
           className,
         )}
         href={href}
@@ -153,15 +159,12 @@ export const CollectibleItemTile: FunctionComponent<CollectibleItemTileProps> = 
 
   if (onClick != null) {
     return (
+      // oxlint-disable-next-line react/forbid-elements -- Foundation Button imposes fixed control dimensions that break the responsive card layout.
       <button
         type='button'
         aria-pressed={isSelected}
         data-ip-table-row-activatable
-        className={clsx(
-          INTERACTIVE_TILE_CLASS,
-          isSelected ? '!bg-shift-100' : '!bg-[transparent]',
-          className,
-        )}
+        className={clsx(usesSelectionHover && INTERACTIVE_TILE_CLASS, className)}
         onClick={onClick}>
         {content}
       </button>

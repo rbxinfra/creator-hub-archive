@@ -1,4 +1,3 @@
-/* oxlint-disable react/react-compiler -- existing pagination effect syncs local state with fetched activities */
 import type { FunctionComponent } from 'react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { AgreementActivityResponse } from '@rbx/client-content-licensing-api/v1';

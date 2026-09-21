@@ -1,4 +1,3 @@
-/* oxlint-disable react/react-compiler -- mutation callbacks require exhaustive dependencies; compiler flags those stable mutation refs as extra */
 import { memo, useCallback, useMemo, useState } from 'react';
 import type { GiftingTradingStatus } from '@rbx/client-developer-products-api/v1';
 import { useTranslation } from '@rbx/intl';

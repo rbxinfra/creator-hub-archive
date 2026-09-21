@@ -119,13 +119,10 @@ const QuestionnaireStudioPreview: FunctionComponent<QuestionnaireStudioPreviewPr
     }
   }, [universeId, questionnaireId, answers, localeCode, onBack]);
 
-  /* oxlint-disable react/react-compiler -- fetch-on-mount effect: loadPreview sets state from the
-     network responses, which the EffectSetState heuristic flags. This is the intended data-loading
-     pattern (mirrors QuestionnairePreviewContainer). */
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- load preview state from network responses on mount
     void loadPreview();
   }, [loadPreview]);
-  /* oxlint-enable react/react-compiler */
 
   const handlePublish = useCallback(() => {
     if (minimumAge === RESTRICTED_MINIMUM_AGE && currentAge !== RESTRICTED_MINIMUM_AGE) {

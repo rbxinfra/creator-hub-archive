@@ -52,13 +52,12 @@ function PassIdCell({
     setIsPassIdCopied(true);
   }, [passId]);
 
-  /* oxlint-disable react/react-compiler -- resetting copy state on hover-out; setState is intentional here */
   useEffect(() => {
     if (!isPassIdHovered) {
+      // oxlint-disable-next-line react/set-state-in-effect -- resetting copy state on hover-out; setState is intentional here
       setIsPassIdCopied(false);
     }
   }, [isPassIdHovered]);
-  /* oxlint-enable react/react-compiler */
 
   return (
     <div className='flex items-center justify-start gap-xsmall'>

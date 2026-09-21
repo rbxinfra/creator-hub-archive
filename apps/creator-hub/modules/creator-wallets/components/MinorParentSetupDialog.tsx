@@ -45,6 +45,7 @@ const MinorParentSetupDialog = ({
     setError,
     watch,
   } = useForm<ParentEmailForm>({ defaultValues: { parentEmail: '' }, mode: 'onChange' });
+  // oxlint-disable-next-line react/incompatible-library -- react-hook-form watch() returns values the compiler cannot safely memoize
   const parentEmail = watch('parentEmail');
   const closeLabel = tPendingTranslation(
     'Close',

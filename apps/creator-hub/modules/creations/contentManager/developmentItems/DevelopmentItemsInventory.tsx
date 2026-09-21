@@ -374,13 +374,13 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
     return nextTokens;
   }, [currentPage, inventoryQuery.data?.nextPageToken, pageTokens]);
 
-  /* oxlint-disable react/react-compiler -- server responses intentionally reconcile the local optimistic archive state */
   useEffect(() => {
     const queriedItems = inventoryQuery.data?.items;
     if (queriedItems == null) {
       return;
     }
 
+    // oxlint-disable-next-line react/set-state-in-effect -- server responses intentionally reconcile the local optimistic archive state
     setArchiveStateOverrides((currentOverrides) => {
       let nextOverrides: Map<number, NonNullable<DevelopmentItemsInventoryItem['state']>> | null =
         null;
@@ -402,7 +402,6 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
       });
     }
   }, [inventoryQuery.data?.items, isArchived]);
-  /* oxlint-enable react/react-compiler */
 
   const items = useMemo(() => {
     const queriedItems = inventoryQuery.data?.items ?? [];

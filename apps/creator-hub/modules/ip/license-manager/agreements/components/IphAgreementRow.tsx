@@ -8,7 +8,10 @@ import {
 import { useFlag } from '@rbx/flags';
 import { Locale, useLocalization, useTranslation } from '@rbx/intl';
 import { Skeleton, TableCell, Typography } from '@rbx/ui';
-import { isInGameSalesLicensingEnabled as isInGameSalesLicensingEnabledFlag } from '@generated/flags/contentLicensing';
+import {
+  isAvatarItemLicensingEnabled as isAvatarItemLicensingEnabledFlag,
+  isInGameSalesLicensingEnabled as isInGameSalesLicensingEnabledFlag,
+} from '@generated/flags/contentLicensing';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { formatRoyaltyRate } from '@modules/licenses/utils/format';
 import { formatDate } from '@modules/miscellaneous/utils/dateUtils';
@@ -56,9 +59,13 @@ const IphAgreementRow: FunctionComponent<IphAgreementRowProps> = ({ agreement })
   const { logEvent } = useLicenseManagerLogger();
   const { isFetched } = useSettings();
   const { value: inGameSalesLicensingFlagValue } = useFlag(isInGameSalesLicensingEnabledFlag);
+  const { value: avatarItemLicensingFlagValue } = useFlag(isAvatarItemLicensingEnabledFlag);
   const isInGameSalesLicensingEnabled = inGameSalesLicensingFlagValue ?? false;
-  const columnCount =
-    IPH_AGREEMENTS_TABLE_BASE_COLUMN_COUNT + (isInGameSalesLicensingEnabled ? 1 : 0);
+  const isAvatarItemLicensingEnabled = avatarItemLicensingFlagValue ?? false;
+  const showLicenseTypeColumn = isInGameSalesLicensingEnabled || isAvatarItemLicensingEnabled;
+  const columnCount = isAvatarItemLicensingEnabled
+    ? 6
+    : IPH_AGREEMENTS_TABLE_BASE_COLUMN_COUNT + (showLicenseTypeColumn ? 1 : 0);
 
   const handleActivate = () => {
     const agreementId = agreement.id;
@@ -81,7 +88,6 @@ const IphAgreementRow: FunctionComponent<IphAgreementRowProps> = ({ agreement })
   const gameDetailsRequest = useDebouncedGameDetails(universeId);
   const marketplaceAssetCount = useMarketplaceAgreementAssetCount({
     hydratedCount: agreement.revenueTargetCounts?.revenueTargetsCount,
-    hydratedMaxCount: agreement.revenueTargetCounts?.maxRevenueTargets,
     licenseType: license?.licenseType,
   });
   const isRowPending =
@@ -138,29 +144,40 @@ const IphAgreementRow: FunctionComponent<IphAgreementRowProps> = ({ agreement })
             </div>
           </div>
         </TableCell>
-        <TableCell>
-          <Skeleton variant='text' animate width='50%' className={cx(ipFamilyName)} />
-        </TableCell>
-        {isInGameSalesLicensingEnabled && (
+        {!isAvatarItemLicensingEnabled && (
+          <TableCell>
+            <Skeleton variant='text' animate width='50%' className={cx(ipFamilyName)} />
+          </TableCell>
+        )}
+        {showLicenseTypeColumn && (
           <TableCell>
             <Skeleton variant='text' animate width='50%' />
+          </TableCell>
+        )}
+        {isAvatarItemLicensingEnabled && (
+          <TableCell>
+            <Skeleton variant='text' animate width='60%' />
           </TableCell>
         )}
         <TableCell>
           <Skeleton variant='text' animate width='50%' />
         </TableCell>
-        <TableCell>
-          <Skeleton variant='text' animate width='50%' />
-        </TableCell>
-        <TableCell>
-          <Skeleton variant='text' animate width='50%' />
-        </TableCell>
-        <TableCell>
-          <Skeleton variant='text' animate width='50%' />
-        </TableCell>
-        <TableCell>
-          <Skeleton variant='text' animate width='60%' />
-        </TableCell>
+        {!isAvatarItemLicensingEnabled && (
+          <>
+            <TableCell>
+              <Skeleton variant='text' animate width='50%' />
+            </TableCell>
+            <TableCell>
+              <Skeleton variant='text' animate width='50%' />
+            </TableCell>
+            <TableCell>
+              <Skeleton variant='text' animate width='50%' />
+            </TableCell>
+            <TableCell>
+              <Skeleton variant='text' animate width='60%' />
+            </TableCell>
+          </>
+        )}
         <TableCell>
           <Skeleton variant='text' animate width='50%' />
         </TableCell>
@@ -208,7 +225,6 @@ const IphAgreementRow: FunctionComponent<IphAgreementRowProps> = ({ agreement })
         ) : license.licenseType === LicenseType.MarketplaceSale ? (
           <MarketplaceAgreementAssetCount
             assetCount={marketplaceAssetCount.assetCount}
-            maxAssetCount={marketplaceAssetCount.maxAssetCount}
             isError={marketplaceAssetCount.isError}
           />
         ) : (
@@ -220,16 +236,26 @@ const IphAgreementRow: FunctionComponent<IphAgreementRowProps> = ({ agreement })
       <TableCell>
         <LicenseCell thumbnailAssetId={thumbnailAssetId} licenseName={license.name ?? ''} />
       </TableCell>
-      <TableCell>
-        <Typography variant='body2' color='primary' className={cx(truncateTwoLines, ipFamilyName)}>
-          {ipFamily.name}
-        </Typography>
-      </TableCell>
-      {isInGameSalesLicensingEnabled && (
+      {!isAvatarItemLicensingEnabled && (
+        <TableCell>
+          <Typography
+            variant='body2'
+            color='primary'
+            className={cx(truncateTwoLines, ipFamilyName)}>
+            {ipFamily.name}
+          </Typography>
+        </TableCell>
+      )}
+      {showLicenseTypeColumn && (
         <TableCell>
           <Typography variant='body2' color='primary'>
             {getLicenseTypeTableLabel(license.licenseType, translate, tPendingTranslation)}
           </Typography>
+        </TableCell>
+      )}
+      {isAvatarItemLicensingEnabled && (
+        <TableCell>
+          <IphAgreementStatusLabel agreement={agreement} isCompact />
         </TableCell>
       )}
       <TableCell>
@@ -239,32 +265,36 @@ const IphAgreementRow: FunctionComponent<IphAgreementRowProps> = ({ agreement })
             : translate('Label.Perpetual')}
         </Typography>
       </TableCell>
-      <TableCell>
-        <Typography variant='body2' color='primary'>
-          {license.royaltyRate && license.royaltyRate > 0
-            ? formatRoyaltyRate(license.royaltyRate)
-            : translate('Label.NotMonetized')}
-        </Typography>
-      </TableCell>
-      <TableCell>
-        <Typography variant='body2' color='primary'>
-          {translate(getRevShareTimingKey(agreement))}
-        </Typography>
-      </TableCell>
-      <TableCell>
-        <Typography variant='body2' color='primary'>
-          {translate(
-            usesUniverseTarget
-              ? getLifetimeVisitsRangeLabelFromEnum(
-                  agreement.creatorLifetimeVisitBucket ?? undefined,
-                )
-              : 'Label.NotApplicable',
-          )}
-        </Typography>
-      </TableCell>
-      <TableCell>
-        <IphAgreementStatusLabel agreement={agreement} isCompact />
-      </TableCell>
+      {!isAvatarItemLicensingEnabled && (
+        <>
+          <TableCell>
+            <Typography variant='body2' color='primary'>
+              {license.royaltyRate && license.royaltyRate > 0
+                ? formatRoyaltyRate(license.royaltyRate)
+                : translate('Label.NotMonetized')}
+            </Typography>
+          </TableCell>
+          <TableCell>
+            <Typography variant='body2' color='primary'>
+              {translate(getRevShareTimingKey(agreement))}
+            </Typography>
+          </TableCell>
+          <TableCell>
+            <Typography variant='body2' color='primary'>
+              {translate(
+                usesUniverseTarget
+                  ? getLifetimeVisitsRangeLabelFromEnum(
+                      agreement.creatorLifetimeVisitBucket ?? undefined,
+                    )
+                  : 'Label.NotApplicable',
+              )}
+            </Typography>
+          </TableCell>
+          <TableCell>
+            <IphAgreementStatusLabel agreement={agreement} isCompact />
+          </TableCell>
+        </>
+      )}
       <TableCell>
         <Typography variant='body2' color='primary'>
           {agreement.updatedAt

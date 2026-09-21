@@ -199,7 +199,7 @@ const AvatarItemsGridContainer: FunctionComponent<
 
   useEffect(() => {
     if (menuOptions && menuOptions[initialIndex] !== undefined) {
-      // oxlint-disable-next-line react/react-compiler -- pre-existing: syncing dropdown to assetType/filterIndex changes
+      // oxlint-disable-next-line react/set-state-in-effect -- pre-existing: syncing dropdown to assetType/filterIndex changes
       setSelectedAvatarItemDropdown(menuOptions[initialIndex]);
     }
   }, [assetType, initialIndex, filterIndex, menuOptions]);

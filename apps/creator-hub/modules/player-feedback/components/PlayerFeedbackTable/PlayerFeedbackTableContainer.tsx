@@ -187,7 +187,7 @@ const PlayerFeedbackTableContainer = () => {
   );
 
   useEffect(() => {
-    // oxlint-disable-next-line react/react-compiler -- resetting page on filter/category/size change is intentional
+    // oxlint-disable-next-line react/set-state-in-effect -- resetting page on filter/category/size change is intentional
     setPageNumber(0);
   }, [filterState, categoryType, pageSize]);
 

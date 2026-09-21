@@ -347,7 +347,6 @@ const ExperimentsSummaryTable = ({
   }, [closeOperationToast, message, preventItFromOpeningAgain]);
 
   /** listen to experiment operation status changes, show message in toast if allowed */
-  /* oxlint-disable react/react-compiler -- sync operation toast with experiment status polling */
   useEffect(() => {
     let numberOfDeletingExperiments = 0;
     let numberOfCompletingExperiments = 0;
@@ -366,6 +365,7 @@ const ExperimentsSummaryTable = ({
 
     let messageToShow = message;
     if (numberOfDeletingExperiments === 0 && numberOfCompletingExperiments === 0) {
+      // oxlint-disable-next-line react/set-state-in-effect -- sync operation toast with experiment status polling
       closeOperationToast();
     } else if (!preventItFromOpeningAgain) {
       if (numberOfDeletingExperiments > 0 && numberOfCompletingExperiments > 0) {
@@ -414,7 +414,6 @@ const ExperimentsSummaryTable = ({
     message,
     preventItFromOpeningAgain,
   ]);
-  /* oxlint-enable react/react-compiler */
 
   const columnConfigsWithSort = useExperimentSummaryTableSort(sort, columnConfigsWithoutSort);
 

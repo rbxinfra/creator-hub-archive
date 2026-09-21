@@ -440,7 +440,7 @@ const ThumbnailImageUploader = (
   }, []);
 
   useEffect(() => {
-    // oxlint-disable-next-line react/react-compiler -- not fixing lint, this uses setState to set the thumbnail to loading before the data fetch
+    // oxlint-disable-next-line react/set-state-in-effect -- not fixing lint, this uses setState to set the thumbnail to loading before the data fetch
     void getTargetThumbnailData();
   }, [getTargetThumbnailData]);
 

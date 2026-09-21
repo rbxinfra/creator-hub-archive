@@ -1,8 +1,7 @@
-/* oxlint-disable react/react-compiler -- Pre-existing finding relocated unchanged during the safety-controls restructure; tracked for UB cleanup. */
 import React from 'react';
 import { useLocalization, useTranslation } from '@rbx/intl';
 import { Typography } from '@rbx/ui';
-import Flex from '@modules/miscellaneous/components/Flex';
+import { Flex } from '@modules/miscellaneous/components/Flex';
 import { ONE_DAY_IN_SECONDS, ONE_HOUR_IN_SECONDS } from '../../../constants/userBansConstants';
 import type { UserRestrictionLog } from '../../../utils/userBansDataUtils';
 import { convertTimestampToDateStringWithTime } from '../../../utils/userBansDataUtils';

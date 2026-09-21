@@ -232,7 +232,6 @@ const ConfigureMediaFiatContainer: FunctionComponent<
       return;
     }
     hasFetchedRef.current = true;
-    // oxlint-disable-next-line react/react-compiler -- fetchData sets state only after awaited async operations
     void fetchData();
   }, [fetchData]);
 

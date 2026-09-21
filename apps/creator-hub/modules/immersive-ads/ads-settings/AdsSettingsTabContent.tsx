@@ -130,15 +130,14 @@ const AdsSettingsTabContent = () => {
   ]);
 
   // Update status based on form state
-  /* oxlint-disable react/react-compiler -- status is derived from the form's dirty state; syncing it via effect is intentional */
   useEffect(() => {
     if (hasChanges && status !== 'error' && status !== 'success') {
+      // oxlint-disable-next-line react/set-state-in-effect -- status intentionally mirrors the form's dirty state
       setStatus('unsaved');
     } else if (!hasChanges && status === 'unsaved') {
       setStatus(null);
     }
   }, [hasChanges, status]);
-  /* oxlint-enable react/react-compiler */
 
   const handleCancel = useCallback(() => {
     reset({

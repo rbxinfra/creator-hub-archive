@@ -375,7 +375,7 @@ const ImmersiveAdsEligibilityContent = () => {
       experienceGuidelinesModerationStatus === ModerationStatus.ProhibitedContent;
     if (isFinalStatus) {
       clearHasRequestedReviewFromCache(universeId);
-      // oxlint-disable-next-line react/react-compiler -- syncing local state from cache on mount
+      // oxlint-disable-next-line react/set-state-in-effect -- syncing local state from cache on mount
       setHasRequestedQuestionnaireReview(false);
     } else {
       const requestedAt = getHasRequestedReviewFromCache(universeId);

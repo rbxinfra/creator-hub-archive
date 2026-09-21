@@ -86,7 +86,7 @@ const AuthenticationStatusV3: FunctionComponent<TAuthenticationStatusV3Props> = 
     }
 
     if (user?.id !== authUser?.id) {
-      // oxlint-disable-next-line react/react-compiler
+      // oxlint-disable-next-line react/set-state-in-effect
       setDialogType(DialogType.Refresh);
     }
   }, [authUser?.id, isAuthUserSuccess, isUserFetched, user?.id]);
@@ -102,7 +102,7 @@ const AuthenticationStatusV3: FunctionComponent<TAuthenticationStatusV3Props> = 
     }
 
     if (user?.id === switchedAccountUsersStorage?.switchedToUserId) {
-      // oxlint-disable-next-line react/react-compiler
+      // oxlint-disable-next-line react/set-state-in-effect
       setSnackbarConfig({
         title: translate('Message.YouSwitchedTo', {
           username: user.name ?? '',

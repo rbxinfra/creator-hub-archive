@@ -120,7 +120,6 @@ const {
 const ConfigsStudioMessageBusProvider = ({ children }: ConfigsStudioMessageBusProviderProps) => {
   return (
     <ConfigsStudioMessageBusBaseProvider>
-      {/* eslint-disable-next-line react-compiler/react-compiler -- connector API requires passing hook as prop */}
       <StudioWebViewMessageBusConnector useContextHook={useConfigsStudioMessageBusProviderContext}>
         {children}
       </StudioWebViewMessageBusConnector>

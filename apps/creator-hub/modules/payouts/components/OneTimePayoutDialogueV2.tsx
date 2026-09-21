@@ -23,7 +23,7 @@ import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
 import { suggestedPayoutsQueryKey } from '@modules/react-query/payouts';
 import { MaxDialogueHeightPx } from '../constants/payoutsConstants';
 import useFirstTimePayoutCheck from '../hooks/useFirstTimePayoutCheck';
-import useGroupDevExWatermarks, { groupWatermarksQueryKey } from '../hooks/useGroupDevExWatermarks';
+import { groupWatermarksQueryKey, useGroupDevExWatermarks } from '../hooks/useGroupDevExWatermarks';
 import usePaymentSentToast from '../hooks/usePaymentSentToast';
 import usePayoutCsvUpload from '../hooks/usePayoutCsvUpload';
 import useUserPayoutEligibility from '../hooks/useUserPayoutEligibility';
@@ -199,7 +199,6 @@ const OneTimePayoutDialogueV2: FunctionComponent<OneTimePayoutDialogueProps> = (
     [getValues, setValue],
   );
 
-  /* oxlint-disable react/react-compiler -- annotation-mode compiler skips this file; manual useCallback deps are intentional (specific organization.groupId/id, not the inferred `organization`) */
   const handleFormSubmit: SubmitHandler<OneTimePayoutFormType> = useCallback(
     async (data) => {
       setFormSubmissionErrorMsg(undefined);
@@ -283,7 +282,6 @@ const OneTimePayoutDialogueV2: FunctionComponent<OneTimePayoutDialogueProps> = (
       normalizedWatermarks,
     ],
   );
-  /* oxlint-enable react/react-compiler */
 
   const nextAction = useCallback(() => {
     if (payoutDialogueStage === PayoutDialogueStage.Input) {
@@ -338,6 +336,7 @@ const OneTimePayoutDialogueV2: FunctionComponent<OneTimePayoutDialogueProps> = (
         onClose={handleClose}
         fullWidth
         PaperProps={{ sx: { maxHeight: `min(${MaxDialogueHeightPx}px, 90vh)` } }}>
+        {/* oxlint-disable-next-line react/forbid-elements -- the hidden native input is required to open the CSV file picker. */}
         <input
           ref={fileInputRef}
           type='file'

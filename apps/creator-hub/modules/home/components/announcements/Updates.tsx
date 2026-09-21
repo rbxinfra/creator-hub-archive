@@ -72,7 +72,7 @@ const Updates: FunctionComponent<UpdatesProps> = ({
       try {
         const dismissed = localStorage.getItem(UPDATES_TOOLTIP_DISMISSED_KEY);
         if (dismissed !== 'true') {
-          // oxlint-disable-next-line react/react-compiler
+          // oxlint-disable-next-line react/set-state-in-effect
           setShowCollapseTooltip(true);
         }
       } catch {
@@ -384,6 +384,7 @@ const Updates: FunctionComponent<UpdatesProps> = ({
           description={translate('Description.ViewUpdatesToolTip')}
           position='left-center'>
           <TooltipTrigger asChild>
+            {/* oxlint-disable-next-line react/forbid-elements -- this legacy announcement control relies on custom icon-only styling. */}
             <button
               type='button'
               className={classes.collapsedTab}
@@ -421,6 +422,7 @@ const Updates: FunctionComponent<UpdatesProps> = ({
             </Typography>
             {!isSingleColumnResolved && (
               <div className={classes.moreWrapper} ref={filterWrapperRef}>
+                {/* oxlint-disable-next-line react/forbid-elements -- this legacy announcement filter trigger wraps an interactive Chip with custom behavior. */}
                 <button
                   className={classes.tagButtonWrapper}
                   onClick={() => setIsFilterOpen((prev) => !prev)}
@@ -443,6 +445,7 @@ const Updates: FunctionComponent<UpdatesProps> = ({
                     {filterOptions.map((option) => {
                       const isActive = option.value === selectedFilter;
                       return (
+                        // oxlint-disable-next-line react/forbid-elements -- this legacy custom menu predates the Foundation menu primitives.
                         <button
                           key={option.value}
                           className={cx(
@@ -486,21 +489,23 @@ const Updates: FunctionComponent<UpdatesProps> = ({
                 {translate('Label.ViewAll')}
               </Button>
             </a>
-            {!isSingleColumnResolved && onCollapse && (
-              <button
-                type='button'
-                className={classes.collapseButton}
-                onClick={() => {
-                  captureHomepageEvent(
-                    'clickCollapseUpdates',
-                    EHomepageSection.HomePageAnnouncements,
-                  );
-                  onCollapse();
-                }}
-                aria-label='Collapse updates'>
-                <Icon name='icon-regular-two-arrows-to-center' size='Small' />
-              </button>
-            )}
+            {!isSingleColumnResolved &&
+              onCollapse && (
+                // oxlint-disable-next-line react/forbid-elements -- this legacy announcement control relies on custom icon-only styling.
+                <button
+                  type='button'
+                  className={classes.collapseButton}
+                  onClick={() => {
+                    captureHomepageEvent(
+                      'clickCollapseUpdates',
+                      EHomepageSection.HomePageAnnouncements,
+                    );
+                    onCollapse();
+                  }}
+                  aria-label='Collapse updates'>
+                  <Icon name='icon-regular-two-arrows-to-center' size='Small' />
+                </button>
+              )}
           </div>
         </div>
 
@@ -529,6 +534,7 @@ const Updates: FunctionComponent<UpdatesProps> = ({
                 <Typography variant='h4' classes={{ root: classes.modalTitle }} component='div'>
                   {selectedAnnouncement.title}
                 </Typography>
+                {/* oxlint-disable-next-line react/forbid-elements -- this legacy modal control relies on custom icon-only styling. */}
                 <button
                   type='button'
                   className={classes.modalCloseButton}
@@ -568,6 +574,7 @@ const Updates: FunctionComponent<UpdatesProps> = ({
                   </div>
 
                   <div className={classes.modalActionsSection}>
+                    {/* oxlint-disable-next-line react/forbid-elements -- this legacy action uses custom text-button styling. */}
                     <button
                       type='button'
                       className={classes.modalViewDetailsButton}
@@ -593,6 +600,7 @@ const Updates: FunctionComponent<UpdatesProps> = ({
                           : null;
                       return (
                         <div className={classes.modalFooterNavLinks}>
+                          {/* oxlint-disable-next-line react/forbid-elements -- these legacy modal navigation controls use custom layout and disabled styling. */}
                           <button
                             type='button'
                             disabled={!previousPost}
@@ -623,6 +631,7 @@ const Updates: FunctionComponent<UpdatesProps> = ({
                               {translate('Label.Previous')}
                             </Typography>
                           </button>
+                          {/* oxlint-disable-next-line react/forbid-elements -- these legacy modal navigation controls use custom layout and disabled styling. */}
                           <button
                             type='button'
                             disabled={!nextPost}

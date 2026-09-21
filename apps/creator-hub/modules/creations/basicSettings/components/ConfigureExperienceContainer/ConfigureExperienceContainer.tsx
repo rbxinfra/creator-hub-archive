@@ -181,7 +181,7 @@ const ConfigureExperienceContainer: FunctionComponent<React.PropsWithChildren> =
   }, [isGetUniverseDetailFailed, gameDetails, getUniverseDetails, refreshGameDetails]);
 
   useEffect(() => {
-    // oxlint-disable-next-line react/react-compiler -- these async initializers update state
+    // oxlint-disable-next-line react/set-state-in-effect -- these async initializers update state
     void getUniverseDetails();
     void getOwnershipStatus();
     void getAmpStatus();

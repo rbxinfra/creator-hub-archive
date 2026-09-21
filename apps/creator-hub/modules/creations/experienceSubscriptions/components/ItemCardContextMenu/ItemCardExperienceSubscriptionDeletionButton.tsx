@@ -27,7 +27,6 @@ type Props = {
   removeItem: () => void;
 };
 
-// oxlint-disable-next-line react/react-compiler -- pre-existing: useForm from react-hook-form is flagged as incompatible
 function ItemCardExperienceSubscriptionDeletionButton({ creation, removeItem }: Props) {
   const { enqueue, close: closeSnackbar } = useSnackbar();
   const { translate } = useTranslation();
@@ -48,6 +47,7 @@ function ItemCardExperienceSubscriptionDeletionButton({ creation, removeItem }: 
   });
 
   const { isSubmitting, errors } = formState;
+  // oxlint-disable-next-line react/incompatible-library -- react-hook-form watch is intentionally used for confirmation input state.
   const confirmedId = watch('confirmedId');
 
   const showCenterMsg = useCallback(

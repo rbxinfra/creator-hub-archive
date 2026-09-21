@@ -854,7 +854,7 @@ const DetailsSidebar: React.FunctionComponent<{
       return '';
     }
     const date = new Date(dateString);
-    // oxlint-disable-next-line react/react-compiler -- relative time is intentionally computed against the current time at render
+    // oxlint-disable-next-line react/purity -- relative time is intentionally computed against the current time at render
     const elapsedMs = Date.now() - date.getTime();
     if (elapsedMs < 0) {
       return formatDate(dateString, locale);

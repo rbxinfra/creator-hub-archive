@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { useTranslation } from '@rbx/intl';
 import { Grid, TextField, Tooltip, Typography } from '@rbx/ui';
 import useConfigurationSimulationContainerStyles from '../../container/ConfigurationSimulationContainer.styles';
@@ -23,25 +23,23 @@ const VoiceSimulationRow = function VoiceSimulationRowProps({
   const {
     classes: { scoreTextField, scoreGrid },
   } = useConfigurationSimulationContainerStyles();
+  const [previousPlayerCount, setPreviousPlayerCount] = useState(playerCount);
   const [playerCountValue, setPlayerCountValue] = useState<string>(playerCount.toString());
-  const [hasPlayerCountInputError, setHasPlayerCountInputError] = useState<boolean>(false);
 
-  useEffect(() => {
-    if (!Number.isNaN(playerCount)) {
-      setPlayerCountValue(playerCount.toString());
-    }
-  }, [playerCount]);
+  if (previousPlayerCount !== playerCount && !Number.isNaN(playerCount)) {
+    setPreviousPlayerCount(playerCount);
+    setPlayerCountValue(playerCount.toString());
+  }
 
-  useEffect(() => {
-    setHasPlayerCountInputError(playerCount > occupancy);
-  }, [occupancy, playerCount]);
+  const numericPlayerCount = parseFloat(playerCountValue);
+  const hasPlayerCountInputError =
+    !IsNumericValue(playerCountValue) || numericPlayerCount > occupancy;
 
   const handleOnPlayerCountChange = useCallback(
     (event: React.ChangeEvent<HTMLInputElement>) => {
       setPlayerCountValue(event.target.value);
       const numericVal = parseFloat(event.target.value);
       const isValid = IsNumericValue(event.target.value) && numericVal <= occupancy;
-      setHasPlayerCountInputError(!isValid);
       if (isValid) {
         onValuesChange(parseFloat(event.target.value));
       }

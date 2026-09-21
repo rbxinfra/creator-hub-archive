@@ -336,11 +336,10 @@ const ConfigurePayoutsForm: FunctionComponent<ConfigurePayoutsFormProps> = ({
   useEffect(() => {
     // Fetch user information that have already been added to the payouts, but not yet fetched
     const userIds = initialPayouts.map((payout) => Number.parseInt(payout.creatorId, 10));
-    // oxlint-disable-next-line react/react-compiler -- pre-existing initial-user fetch updates its result state
+    // oxlint-disable-next-line react/set-state-in-effect -- pre-existing initial-user fetch updates its result state
     void fetchUsers(userIds);
 
     // Choose colors for each user
-    // oxlint-disable-next-line react/react-compiler -- pre-existing state synchronization for initial payout colors
     assignColors(userIds);
   }, [assignColors, fetchUsers, initialPayouts]);
 

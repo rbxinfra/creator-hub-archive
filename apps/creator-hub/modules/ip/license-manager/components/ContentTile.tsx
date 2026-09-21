@@ -1,16 +1,15 @@
-import type { FunctionComponent, ReactNode } from 'react';
+import type { FunctionComponent } from 'react';
 import { Icon } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import {
   AssetThumbnailSize,
-  BundleThumbnailSize,
   Thumbnail2d,
   ThumbnailTypes,
   UniverseThumbnailSize,
 } from '@rbx/thumbnails';
 import { Typography, makeStyles } from '@rbx/ui';
 import { Link } from '@modules/miscellaneous/components';
-import Flex from '@modules/miscellaneous/components/Flex';
+import { Flex } from '@modules/miscellaneous/components/Flex';
 
 const useStyles = makeStyles()((theme) => ({
   contentContainer: {
@@ -45,9 +44,6 @@ const useStyles = makeStyles()((theme) => ({
     overflow: 'hidden',
     marginBottom: theme.spacing(1),
   },
-  squareThumbnailContainer: {
-    aspectRatio: '1',
-  },
 
   truncateText: {
     overflow: 'hidden',
@@ -64,15 +60,12 @@ const useStyles = makeStyles()((theme) => ({
 export enum ContentType {
   Universe = 'Universe',
   License = 'License',
-  Asset = 'Asset',
-  Bundle = 'Bundle',
 }
 
 interface ThumbnailInfo {
   altText: string;
   type: ThumbnailTypes;
-  size: AssetThumbnailSize | BundleThumbnailSize | UniverseThumbnailSize;
-  isSquare?: boolean;
+  size: AssetThumbnailSize | UniverseThumbnailSize;
 }
 
 const typeToThumbnailInfo: { [key in ContentType]: ThumbnailInfo } = {
@@ -88,20 +81,6 @@ const typeToThumbnailInfo: { [key in ContentType]: ThumbnailInfo } = {
     // eslint-disable-next-line no-underscore-dangle -- Swagger generated enum has underscore
     size: AssetThumbnailSize._256x144,
   },
-  [ContentType.Asset]: {
-    altText: 'Label.CreationThumbnail',
-    type: ThumbnailTypes.assetThumbnail,
-    // eslint-disable-next-line no-underscore-dangle -- Swagger generated enum has underscore
-    size: AssetThumbnailSize._420x420,
-    isSquare: true,
-  },
-  [ContentType.Bundle]: {
-    altText: 'Label.CreationThumbnail',
-    type: ThumbnailTypes.bundleThumbnail,
-    // eslint-disable-next-line no-underscore-dangle -- Swagger generated enum has underscore
-    size: BundleThumbnailSize._420x420,
-    isSquare: true,
-  },
 };
 
 interface ContentTileProps {
@@ -110,7 +89,6 @@ interface ContentTileProps {
   thumbnailTargetId: number;
   type: ContentType;
   link?: string;
-  footer?: ReactNode;
   onLinkClick?: () => void;
 }
 
@@ -144,7 +122,6 @@ export const ContentTile: FunctionComponent<ContentTileProps> = ({
   subheader,
   type,
   link,
-  footer,
   onLinkClick,
 }) => {
   const { translate } = useTranslation();
@@ -154,7 +131,6 @@ export const ContentTile: FunctionComponent<ContentTileProps> = ({
       contentContainerWithHover,
       thumbnail,
       thumbnailContainer,
-      squareThumbnailContainer,
       truncateText,
       externalLinkIcon,
     },
@@ -163,8 +139,7 @@ export const ContentTile: FunctionComponent<ContentTileProps> = ({
 
   const content = (
     <div>
-      <div
-        className={`${thumbnailContainer} ${thumbnailInfo.isSquare ? squareThumbnailContainer : ''}`}>
+      <div className={thumbnailContainer}>
         <Thumbnail2d
           targetId={thumbnailTargetId}
           containerClass={thumbnail}
@@ -194,8 +169,6 @@ export const ContentTile: FunctionComponent<ContentTileProps> = ({
           {subheader}
         </Typography>
       )}
-
-      {footer}
     </div>
   );
 

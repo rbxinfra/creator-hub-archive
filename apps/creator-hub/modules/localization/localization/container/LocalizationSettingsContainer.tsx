@@ -96,7 +96,7 @@ const LocalizationSettingsContainer: FunctionComponent<
   }, []);
 
   useEffect(() => {
-    // oxlint-disable-next-line react/react-compiler -- pre-existing: data fetch on mount
+    // oxlint-disable-next-line react/set-state-in-effect -- pre-existing: data fetch on mount
     void getAutoTranslationStatus(universeId);
   }, [universeId, getAutoTranslationStatus]);
 

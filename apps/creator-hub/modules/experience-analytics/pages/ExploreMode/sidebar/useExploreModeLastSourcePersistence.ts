@@ -175,7 +175,7 @@ const useExploreModeLastSourcePersistence = ({
       }
       // Custom event branch.
       // The value comes from browser storage, so it cannot be derived during render.
-      // oxlint-disable-next-line react/react-compiler -- synchronize the externally persisted restore result for the autofocus consumer
+      // oxlint-disable-next-line react/set-state-in-effect -- synchronize the externally persisted restore result for the autofocus consumer
       setDidAutoSelectCustomEvents(true);
       setCustomEventSource(remembered.eventName);
       return;
@@ -185,7 +185,6 @@ const useExploreModeLastSourcePersistence = ({
       restoredRef.current = true;
       // The value comes from an asynchronous existence probe, so it cannot be
       // derived from the current metric before this effect applies the default.
-      // oxlint-disable-next-line react/react-compiler -- synchronize the external probe result for the autofocus consumer
       setDidAutoSelectCustomEvents(true);
       setMetric(customEventsMetric);
       return;

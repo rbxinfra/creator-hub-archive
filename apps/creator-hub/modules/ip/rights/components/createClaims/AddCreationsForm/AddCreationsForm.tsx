@@ -31,7 +31,6 @@ export type AddClaimCreationProps = {
  * AddCreationsForm displays a form to add creations to takedown requests.
  * It's the first step in Creating Claims, and shows a Bulk Link form.
  */
-// oxlint-disable-next-line react/react-compiler -- react-hook-form's watch() is intentionally non-memoizable
 const AddCreationsForm = ({
   onNext,
   onBack,
@@ -58,6 +57,7 @@ const AddCreationsForm = ({
   const { watch, setError, clearErrors } = formMethods;
   const { errors } = formMethods.formState;
 
+  // oxlint-disable-next-line react/incompatible-library -- react-hook-form watch is intentionally used for linked form fields.
   const myLink = watch('myCreationLink');
   const infringingLinks = watch('infringingCreationsLinks');
   const descriptionLength = watch('description').length;
@@ -87,7 +87,7 @@ const AddCreationsForm = ({
                 originalLink: formData.myCreationLink,
               },
             }),
-        } as ClaimRequest;
+        };
       });
       setClaimRequests(newClaimRequests);
       onNext();

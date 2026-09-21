@@ -104,7 +104,7 @@ const AgeRestrictedExperiencesList: FunctionComponent<AgeRestrictedExperiencesLi
   );
 
   useEffect(() => {
-    // oxlint-disable-next-line react/react-compiler -- pre-existing EffectSetState pattern: reset paging state before refetching when params change
+    // oxlint-disable-next-line react/set-state-in-effect -- pre-existing EffectSetState pattern: reset paging state before refetching when params change
     setItems([]);
     setNextCursor(undefined);
     setExhausted(false);

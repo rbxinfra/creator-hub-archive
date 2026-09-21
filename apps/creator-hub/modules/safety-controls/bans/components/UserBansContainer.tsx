@@ -1,4 +1,3 @@
-/* oxlint-disable react/react-compiler -- Pre-existing finding relocated unchanged during the safety-controls restructure; tracked for UB cleanup. */
 import type { FunctionComponent } from 'react';
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
@@ -507,11 +506,7 @@ const UserBansContainer: FunctionComponent<React.PropsWithChildren> = () => {
           },
         },
       ])}>
-      <Button
-        color='primary'
-        onClick={() => router.push(addUsersToBanUrl)}
-        startIcon={<AddIcon />}
-        variant='contained'>
+      <Button color='primary' href={addUsersToBanUrl} startIcon={<AddIcon />} variant='contained'>
         {translate('Label.AddUsers')}
       </Button>
     </EmptyState>
@@ -520,7 +515,7 @@ const UserBansContainer: FunctionComponent<React.PropsWithChildren> = () => {
       <div className={addUsersButton}>
         <Button
           color='primaryBrand'
-          onClick={() => router.push(addUsersToBanUrl)}
+          href={addUsersToBanUrl}
           startIcon={<AddIcon />}
           variant='contained'>
           {translate('Label.AddUsers')}

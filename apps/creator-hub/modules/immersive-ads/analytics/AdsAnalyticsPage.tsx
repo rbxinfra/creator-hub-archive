@@ -19,7 +19,7 @@ const AdsAnalyticsPage = () => {
     if (router.isReady) {
       const { adType } = router.query;
       if (isAnalyticsViewType(adType)) {
-        // oxlint-disable-next-line react/react-compiler -- pre-existing synchronization of local tab state after router hydration
+        // oxlint-disable-next-line react/set-state-in-effect -- pre-existing synchronization of local tab state after router hydration
         setAnalyticsViewType(adType);
       }
     }

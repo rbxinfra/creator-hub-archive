@@ -59,7 +59,7 @@ const PlaceMediaList: FC<PlaceMediaListProps> = ({
     // update ordered lists when queried previews update
     // it happens due to user add a new thumbnail or delete a thumbnail
     if (!isPending && !isError && queriedPreviews) {
-      // oxlint-disable-next-line react/react-compiler -- pre-existing synchronization of local reorder state with refreshed server previews
+      // oxlint-disable-next-line react/set-state-in-effect -- pre-existing synchronization of local reorder state with refreshed server previews
       setMediaItems(queriedPreviews ?? []);
     }
   }, [isError, isPending, queriedPreviews]);

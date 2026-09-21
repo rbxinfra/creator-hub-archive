@@ -103,7 +103,7 @@ const EventCompareChartContainer: FunctionComponent<EventCompareChartContainerPr
 
   // For now, only grab the first page
   useEffect(() => {
-    // oxlint-disable-next-line react/react-compiler -- Legacy initial-load effect; refactoring the request lifecycle is outside this migration.
+    // oxlint-disable-next-line react/set-state-in-effect -- Legacy initial-load effect; refactoring the request lifecycle is outside this migration.
     void loadEventList('');
   }, [loadEventList]);
 

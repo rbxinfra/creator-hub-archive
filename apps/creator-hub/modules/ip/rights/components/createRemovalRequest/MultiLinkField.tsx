@@ -1,6 +1,6 @@
-import DOMPurify from 'dompurify';
 import type { ClipboardEvent, FunctionComponent } from 'react';
 import React, { useLayoutEffect, useEffect, useRef, useState } from 'react';
+import DOMPurify from 'dompurify';
 import { FormControl, FormHelperText, InputLabel, makeStyles } from '@rbx/ui';
 import type { ParsedContentUrl } from '../../helpers/parseContentUrl';
 
@@ -8,9 +8,8 @@ interface MultiLinkFieldProps {
   value?: string[];
   helperText?: string | null;
   persistentText?: string | null;
-  onBlur: (event: React.FocusEvent<HTMLInputElement>) => void;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- this onchange by default typed for scalar value but is handling lists
-  onChange: (value: any) => void;
+  onBlur: (event: React.FocusEvent<HTMLOListElement>) => void;
+  onChange: (value: string[]) => void;
   parseResults: ParsedContentUrl[] | null;
   disabled: boolean;
   variant?: 'filled' | 'outlined' | 'standard';
@@ -66,6 +65,26 @@ const useStyles = makeStyles()((theme) => ({
   },
 }));
 
+const resetRange = (node: ChildNode | null, offset: number) => {
+  if (!node) {
+    return;
+  }
+  try {
+    const newRange = document.createRange();
+    newRange.setStart(node, offset);
+
+    const selection = document.getSelection();
+    selection?.removeAllRanges();
+    selection?.addRange(newRange);
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'IndexSizeError') {
+      // intentionally ignoring IndexSizeError
+    } else {
+      throw err;
+    }
+  }
+};
+
 const MultiLinkField: FunctionComponent<React.PropsWithChildren<MultiLinkFieldProps>> = ({
   onBlur,
   onChange,
@@ -93,7 +112,7 @@ const MultiLinkField: FunctionComponent<React.PropsWithChildren<MultiLinkFieldPr
     if (!olRef.current) {
       return;
     }
-    const focusNode = node || document.getSelection()?.focusNode;
+    const focusNode = node ?? document.getSelection()?.focusNode;
     const currentRow = Array.from(olRef.current.childNodes).findIndex(
       (el) => el === focusNode || el.firstChild === focusNode,
     );
@@ -109,27 +128,7 @@ const MultiLinkField: FunctionComponent<React.PropsWithChildren<MultiLinkFieldPr
     }
   };
 
-  const resetRange = (node: ChildNode | null, offset: number) => {
-    if (!node) {
-      return;
-    }
-    try {
-      const newRange = document.createRange();
-      newRange.setStart(node, offset);
-
-      const selection = document.getSelection();
-      selection?.removeAllRanges();
-      selection?.addRange(newRange);
-    } catch (err) {
-      if (err instanceof DOMException && err.name === 'IndexSizeError') {
-        // intentionally ignoring IndexSizeError
-      } else {
-        throw err;
-      }
-    }
-  };
-
-  const onPaste = (event: ClipboardEvent) => {
+  const onPaste = (event: ClipboardEvent<HTMLOListElement>) => {
     event.preventDefault();
     const plainText = event.clipboardData.getData('text/plain');
     const plainTextLines = plainText.trim().split('\n');
@@ -137,17 +136,24 @@ const MultiLinkField: FunctionComponent<React.PropsWithChildren<MultiLinkFieldPr
 
     if (olRef.current && selection && selection.rangeCount > 0) {
       // Get the current list item and keep track of it for inserting and cursor placement
-      let currentNode: HTMLLIElement = event.target as HTMLLIElement;
+      const targetListItem =
+        event.target instanceof HTMLLIElement
+          ? event.target
+          : olRef.current.children.item(rowRef.current);
+      if (!(targetListItem instanceof HTMLLIElement)) {
+        return;
+      }
+      let currentNode = targetListItem;
 
-      let lastLine: number | null = null;
-      plainTextLines.forEach((line, index) => {
+      let lastLine: number | undefined;
+      for (const [index, line] of plainTextLines.entries()) {
         if (olRef.current && olRef.current?.childNodes.length >= limit) {
-          return;
+          break;
         }
 
         if (index === 0) {
           // A new line already has a <li> element created, so just update the text content
-          currentNode.textContent += line;
+          currentNode.textContent = `${currentNode.textContent ?? ''}${line}`;
         } else {
           // Create and populate new <li> element
           const newLi = document.createElement('li');
@@ -160,10 +166,10 @@ const MultiLinkField: FunctionComponent<React.PropsWithChildren<MultiLinkFieldPr
         }
 
         lastLine = index;
-      });
+      }
 
       // After appending the pasted lines, set the cursor at the end of last line
-      if (lastLine != null) {
+      if (lastLine !== undefined) {
         // Select and focus last inserted node
         selection.getRangeAt(0).selectNodeContents(currentNode);
         currentNode.focus();
@@ -172,7 +178,7 @@ const MultiLinkField: FunctionComponent<React.PropsWithChildren<MultiLinkFieldPr
         const previousRow = rowRef.current;
         updateCurrentRow();
         columnRef.current +=
-          olRef.current.children[previousRow + lastLine].textContent?.length || 0;
+          olRef.current.children[previousRow + lastLine].textContent?.length ?? 0;
 
         // Scroll down to the last inserted node
         currentNode.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -180,12 +186,12 @@ const MultiLinkField: FunctionComponent<React.PropsWithChildren<MultiLinkFieldPr
     }
 
     const liTextContents = Array.from(event.currentTarget.children).map(
-      (li) => li.textContent || '',
+      (li) => li.textContent ?? '',
     );
     onChange(liTextContents);
   };
 
-  const onKeyDown = (event: React.KeyboardEvent) => {
+  const onKeyDown = (event: React.KeyboardEvent<HTMLOListElement>) => {
     if (event.key === 'Backspace') {
       // If the list is empty, prevent the deletion of the only empty list item
       if (
@@ -212,12 +218,12 @@ const MultiLinkField: FunctionComponent<React.PropsWithChildren<MultiLinkFieldPr
     } else if (event.key === 'ArrowUp') {
       if (rowRef.current > 0) {
         rowRef.current -= 1;
-        columnRef.current = olRef.current?.childNodes[rowRef.current].textContent?.length || 0;
+        columnRef.current = olRef.current?.childNodes[rowRef.current].textContent?.length ?? 0;
       }
     } else if (event.key === 'ArrowDown') {
-      if (rowRef.current < (olRef.current?.childElementCount || 0) - 1) {
+      if (rowRef.current < (olRef.current?.childElementCount ?? 0) - 1) {
         rowRef.current += 1;
-        columnRef.current = olRef.current?.childNodes[rowRef.current].textContent?.length || 0;
+        columnRef.current = olRef.current?.childNodes[rowRef.current].textContent?.length ?? 0;
       }
     } else if (event.key === 'Enter') {
       if (olRef.current && olRef.current?.children.length >= limit) {
@@ -231,6 +237,7 @@ const MultiLinkField: FunctionComponent<React.PropsWithChildren<MultiLinkFieldPr
   };
 
   useEffect(() => {
+    // oxlint-disable-next-line react/no-deriving-state-in-effects react/set-state-in-effect -- helper visibility combines external validation with local click and blur interaction state.
     setShowHelperText(error);
   }, [error]);
 
@@ -247,7 +254,7 @@ const MultiLinkField: FunctionComponent<React.PropsWithChildren<MultiLinkFieldPr
     }
 
     const targetNode =
-      olRef.current?.childNodes[rowRef.current]?.firstChild ||
+      olRef.current?.childNodes[rowRef.current]?.firstChild ??
       olRef.current?.childNodes[rowRef.current];
     if (!targetNode) {
       return;
@@ -256,12 +263,12 @@ const MultiLinkField: FunctionComponent<React.PropsWithChildren<MultiLinkFieldPr
     resetRange(targetNode, columnRef.current);
   });
 
-  const handleInput = (event: React.FormEvent<HTMLOListElement>) => {
+  const handleInput = (event: React.SyntheticEvent<HTMLOListElement>) => {
     updateCurrentRow();
     updateCurrentColumn();
 
     const liTextContents = Array.from(event.currentTarget.children).map(
-      (li) => li.textContent || '',
+      (li) => li.textContent ?? '',
     );
     onChange(liTextContents);
   };
@@ -280,12 +287,11 @@ const MultiLinkField: FunctionComponent<React.PropsWithChildren<MultiLinkFieldPr
 
   const handleOnBlur = (event: React.FocusEvent<HTMLOListElement>) => {
     if (olRef.current) {
-      const liTextContents = Array.from(olRef.current.children).map((li) => li.textContent || '');
+      const liTextContents = Array.from(olRef.current.children).map((li) => li.textContent ?? '');
       onChange(liTextContents);
     }
     setShowHelperText(error);
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- We're double-casting here beacuse OLListElement isn't normal input element and we need to force-cast the FocusEvent<HTMLOlListElement> into FocusEvent<HTMLInputElement>
-    onBlur(event as any as React.FocusEvent<HTMLInputElement>);
+    onBlur(event);
   };
 
   const handleOnClick = () => {

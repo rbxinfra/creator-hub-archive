@@ -116,7 +116,7 @@ export const EligibilityProvider: React.FC<EligibilityProviderProps> = ({
   // Auto-fetch when universeId changes
   useEffect(() => {
     if (universeId && universeId > 0) {
-      // oxlint-disable-next-line react/react-compiler -- intentional dependency-driven fetch that sets loading state
+      // oxlint-disable-next-line react/set-state-in-effect -- intentional dependency-driven fetch that sets loading state
       void fetchEligibilityCriteria();
     }
   }, [universeId, fetchEligibilityCriteria]);

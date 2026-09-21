@@ -1,4 +1,3 @@
-/* oxlint-disable react/react-compiler -- intervention state syncs async fetch results with modal lifecycle */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import behaviorInterventionClient from '@modules/clients/behaviorIntervention';
 import type { DevExInterventionDetail } from '@modules/clients/userModerationTypes';
@@ -69,10 +68,12 @@ function useDevExIntervention({
   const [isInterventionLoading, setIsInterventionLoading] = useState(enabled);
   const loadedFetchKeyRef = useRef<string | null>(null);
   const pageLoadInterventionRef = useRef(pageLoadIntervention);
+  // oxlint-disable-next-line react/refs -- intervention state syncs async fetch results with modal lifecycle
   pageLoadInterventionRef.current = pageLoadIntervention;
 
   useEffect(() => {
     if (!enabled) {
+      // oxlint-disable-next-line react/set-state-in-effect -- intervention state syncs async fetch results with modal lifecycle
       setIntervention(null);
       setIsInterventionLoading(false);
       loadedFetchKeyRef.current = null;

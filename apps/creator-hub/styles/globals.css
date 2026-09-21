@@ -3860,9 +3860,6 @@
 .\!bg-none {
   background-color: var(--color-none) !important;
 }
-.\!bg-shift-100 {
-  background-color: var(--color-shift-100) !important;
-}
 .\!bg-shift-300 {
   background-color: var(--color-shift-300) !important;
 }
@@ -5588,9 +5585,6 @@
 .\[transform\:rotate\(15deg\)\] {
   transform: rotate(15deg);
 }
-.\[transform\:scale\(1\.05\)\] {
-  transform: scale(1.05);
-}
 .\[transform\:translate\(-50\%\2c -50\%\)\] {
   transform: translate(-50%,-50%);
 }
@@ -5832,6 +5826,10 @@ html.studio-webview.dark-theme,
   color: var(--color-content-link);
 }
 
+.hover\:\!bg-shift-100:hover {
+  background-color: var(--color-shift-100) !important;
+}
+
 .hover\:bg-\[var\(--color-state-hover\)\]:hover {
   background-color: var(--color-state-hover);
 }
@@ -5866,6 +5864,10 @@ html.studio-webview.dark-theme,
 
 .hover\:\[opacity\:0\.8\]:hover {
   opacity: 0.8;
+}
+
+.hover\:\!\[opacity\:1\]:hover {
+  opacity: 1 !important;
 }
 
 .hover\:\[text-decoration\:none\]:hover {
@@ -5990,10 +5992,6 @@ html.studio-webview.dark-theme,
 
 .group\/card:hover .group-hover\/card\:bg-\[var\(--color-state-hover\)\] {
   background-color: var(--color-state-hover);
-}
-
-.group\/collectible-tile:hover .group-hover\/collectible-tile\:bg-shift-100 {
-  background-color: var(--color-shift-100);
 }
 
 .group\/collectible-tile:hover .group-hover\/collectible-tile\:bg-shift-200 {

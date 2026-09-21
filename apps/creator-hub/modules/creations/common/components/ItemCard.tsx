@@ -71,7 +71,6 @@ const ItemCard: FunctionComponent<React.PropsWithChildren<ItemCardProps>> = ({
   // The react-compiler analyzer throws an internal Invariant (InferMutationAliasingEffects) on the
   // line below (pre-existing, from #13796 / CSGO-1946), crashing check:ci for any PR that edits this
   // file. Suppress until the analyzer bug is fixed.
-  // oxlint-disable-next-line react/react-compiler
   const showNewBadgePattern = isCreationsPermissionIxpFetched && enableNewBadgePattern === true;
   const shouldRenderStatusBadge =
     item.itemType === ItemType.Game &&
