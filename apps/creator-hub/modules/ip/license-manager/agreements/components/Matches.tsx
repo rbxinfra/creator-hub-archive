@@ -913,19 +913,21 @@ const Matches: React.FC<MatchesProps> = ({
               selectedRatings={filters.contentMaturities}
               onFilterChange={handleContentMaturityChange}
             />
-            <div className={classes.filterButtonContainer}>
-              <Button
-                ref={filterButtonRef}
-                onClick={openFilterDrawer}
-                endIcon={<FilterListIcon />}
-                variant='outlined'
-                color='inherit'
-                aria-hidden={isSidePanelOpen ? true : undefined}
-                tabIndex={isSidePanelOpen ? -1 : undefined}
-                classes={{ root: classes.filterButtonRoot }}>
-                {translate('Action.FilterBy')}
-              </Button>
-            </div>
+            {isAvatarItemLicensingFlagReady && !isAvatarItemLicensingEnabled && (
+              <div className={classes.filterButtonContainer}>
+                <Button
+                  ref={filterButtonRef}
+                  onClick={openFilterDrawer}
+                  endIcon={<FilterListIcon />}
+                  variant='outlined'
+                  color='inherit'
+                  aria-hidden={isSidePanelOpen ? true : undefined}
+                  tabIndex={isSidePanelOpen ? -1 : undefined}
+                  classes={{ root: classes.filterButtonRoot }}>
+                  {translate('Action.FilterBy')}
+                </Button>
+              </div>
+            )}
           </div>
 
           <MatchesSidePanel

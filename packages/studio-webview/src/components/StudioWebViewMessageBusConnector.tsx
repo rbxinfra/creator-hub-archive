@@ -14,8 +14,11 @@ import {
   DEFAULT_STUDIO_VOLUME,
   updateMediaElementsVolume,
 } from '../utils/AudioUtils';
+import { isWindowsPlatform } from '../utils/WebViewUtils';
+import { signalAfterInteractive } from './StudioWebViewMessageBusProvider';
 
 const defaultCapabilities = [] as const satisfies InternalInitRequestParams['capabilities'];
+let hasInitializedNativeMessageBus = false;
 
 function StudioWebViewMessageBusConnector<
   TEventTypes extends StudioWebViewMessageBusEventTypesWithDefaults & {
@@ -25,11 +28,14 @@ function StudioWebViewMessageBusConnector<
   children,
   useContextHook: useProvider,
   capabilities = defaultCapabilities,
+  isReadyToInitialize,
 }: {
   children: React.ReactNode;
   useContextHook: () => StudioWebViewMessageBusContextType<TEventTypes>;
   capabilities?: InternalInitRequestParams['capabilities'];
+  isReadyToInitialize?: boolean;
 }) {
+  /* eslint-disable react-compiler/react-compiler -- Preserve the existing dynamic hook and render-time volume observer initialization. */
   const {
     isWebView,
     getStudioConfiguration,
@@ -46,6 +52,7 @@ function StudioWebViewMessageBusConnector<
   const volumeMutationObserverRef = useRef<MutationObserver | null>(
     isWebView ? createVolumeMutationObserver(() => currentStudioVolumeRef.current) : null,
   );
+  /* eslint-enable react-compiler/react-compiler */
 
   const internalChangeTheme = useCallback(
     (data: InternalChangeThemeRequestParams) => {
@@ -55,13 +62,16 @@ function StudioWebViewMessageBusConnector<
     [setStudioThemeOverride],
   );
 
-  const internalChangeVolume = useCallback((data: InternalChangeVolumeRequestParams) => {
-    const { volume } = data;
-    currentStudioVolumeRef.current = volume;
+  const internalChangeVolume = useCallback(
+    (data: InternalChangeVolumeRequestParams) => {
+      const { volume } = data;
+      currentStudioVolumeRef.current = volume;
 
-    // when volume changes, update all existing media elements
-    updateMediaElementsVolume(document.body, volume);
-  }, []);
+      // when volume changes, update all existing media elements
+      updateMediaElementsVolume(document.body, volume);
+    },
+    [currentStudioVolumeRef],
+  );
 
   useEffect(() => {
     Sentry.setTag('isWebView', isWebView);
@@ -116,12 +126,19 @@ function StudioWebViewMessageBusConnector<
   ]);
 
   useEffect(() => {
-    void (async () => {
-      if (isWebView) {
-        await initHandshake({ capabilities });
-      }
-    })();
-  }, [isWebView, initHandshake, capabilities]);
+    if (!isWebView || hasInitializedNativeMessageBus) {
+      return;
+    }
+
+    if (isWindowsPlatform() && isReadyToInitialize === false) {
+      return;
+    }
+
+    // Mark the handshake before dispatch so it cannot be sent again during this page lifecycle.
+    hasInitializedNativeMessageBus = true;
+    signalAfterInteractive();
+    void initHandshake({ capabilities });
+  }, [isWebView, initHandshake, capabilities, isReadyToInitialize]);
 
   return <>{children}</>;
 }

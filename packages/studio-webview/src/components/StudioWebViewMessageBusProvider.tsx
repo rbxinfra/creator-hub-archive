@@ -24,6 +24,7 @@ import type {
 import type { StudioWebViewMessageBusEventTypesWithDefaults } from '../types/StudioWebViewMessageBusEventTypes';
 import {
   getStudioVersion,
+  isWindowsPlatform,
   isRecommendedSpecOrAbove as isStudioRecommendedSpecOrAbove,
   isWebViewAvailable as isStudioWebViewAvailable,
 } from '../utils/WebViewUtils';
@@ -32,6 +33,7 @@ import BaseMessageBus from './BaseMessageBus';
 const WEB_VIEW_THEME_OVERRIDE_KEY = 'web_view_theme_override';
 const WEB_VIEW_LOCALE_OVERRIDE_KEY = 'web_view_locale_override';
 const MOCK_WEB_VIEW_KEY = 'mock_web_view';
+let hasSentAfterInteractive = false;
 
 const getSupportedLocale = (locale: string | null): Locale | null =>
   Object.values(Locale).find((supportedLocale) => supportedLocale === locale) ?? null;
@@ -61,17 +63,29 @@ if (
 // Windows is unaffected because its NavigationCompleted fires correctly with module scripts.
 // Sending loadprogress from JS provides a reliable alternative path through the C++ message
 // handler bridge → WebBrowserWidgetLoadProgressEvent signal → Lua plugin → ShowWebBrowserWidget.
-// This must run at module scope — a React effect would be too late.
-function signalReady() {
+// macOS must signal at module scope because a React effect would be too late. Windows signals from
+// the connector so opted-in consumers can defer it alongside the init handshake.
+const sendAfterInteractive = () => {
+  if (!window.rbx?.postMessage || hasSentAfterInteractive) {
+    return;
+  }
+
+  hasSentAfterInteractive = true;
   window.rbx?.postMessage?.('loadprogress', 'afterInteractive');
-}
+};
+
+export const signalAfterInteractive = () => {
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', sendAfterInteractive, { once: true });
+  } else {
+    sendAfterInteractive();
+  }
+};
 
 if (typeof window !== 'undefined' && window.rbx?.postMessage) {
   window.rbx?.postMessage?.('loadprogress', 'beforeInteractive');
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', signalReady, { once: true });
-  } else {
-    signalReady();
+  if (!isWindowsPlatform()) {
+    signalAfterInteractive();
   }
 }
 

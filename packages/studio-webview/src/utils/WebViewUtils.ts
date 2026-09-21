@@ -52,6 +52,10 @@ export function getOsPlatform(): string {
   return window?.rbx?.studio?.osPlatform ?? '';
 }
 
+export function isWindowsPlatform(): boolean {
+  return getOsPlatform().toLowerCase().startsWith('win');
+}
+
 type CSSStyleValue = string | number | undefined;
 type CSSStyleRule = Record<string, CSSStyleValue>;
 export type WebViewLoadingStyleMap = Record<string, CSSStyleRule>;
