@@ -4,7 +4,6 @@ import { useRouter } from 'next/router';
 import { Divider, Tabs, TabsContent, TabsList, TabsTrigger } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLoggerProvider';
-import useServerManagementDevGate from '../../hooks/useServerManagementDevGate';
 import ServerLogsList from './ServerLogsList/ServerLogsList';
 import ServerPlayersList from './ServerPlayersList';
 
@@ -23,23 +22,16 @@ const queryValueAsString = (value: string | string[] | undefined): string | unde
   return value;
 };
 
-const resolveActiveTab = (
-  tabParam: string | undefined,
-  showLogsTab: boolean,
-): ServerDetailsTabs => {
+const resolveActiveTab = (tabParam: string | undefined): ServerDetailsTabs => {
   if (tabParam === ServerDetailsTabs.Players) {
     return ServerDetailsTabs.Players;
   }
-  if (tabParam === ServerDetailsTabs.Logs && showLogsTab) {
-    return ServerDetailsTabs.Logs;
-  }
-  return showLogsTab ? ServerDetailsTabs.Logs : ServerDetailsTabs.Players;
+  return ServerDetailsTabs.Logs;
 };
 
 const ServerDetailsPage: FunctionComponent = () => {
   const { translate } = useTranslation();
   const router = useRouter();
-  const showLogsTab = useServerManagementDevGate();
   const { unifiedLogger } = useUnifiedLoggerProvider();
 
   const { placeId: queryPlaceId, jobId: queryJobId } = router.query;
@@ -48,7 +40,7 @@ const ServerDetailsPage: FunctionComponent = () => {
   const placeId = rawPlaceId != null && rawPlaceId !== '' ? parseInt(rawPlaceId, 10) : undefined;
   const jobId = rawJobId != null && rawJobId !== '' ? rawJobId : undefined;
 
-  const activeTab = resolveActiveTab(queryValueAsString(router.query.tab), showLogsTab);
+  const activeTab = resolveActiveTab(queryValueAsString(router.query.tab));
 
   useEffect(() => {
     if (activeTab !== ServerDetailsTabs.Players) {
@@ -79,17 +71,13 @@ const ServerDetailsPage: FunctionComponent = () => {
 
   const tabContents = useMemo(
     () => ({
-      ...(showLogsTab && {
-        [ServerDetailsTabs.Logs]: <ServerLogsList placeId={placeId} jobId={jobId} />,
-      }),
+      [ServerDetailsTabs.Logs]: <ServerLogsList placeId={placeId} jobId={jobId} />,
       [ServerDetailsTabs.Players]: <ServerPlayersList placeId={placeId} jobId={jobId} />,
     }),
-    [showLogsTab, placeId, jobId],
+    [placeId, jobId],
   );
 
-  return Object.values(tabContents).length === 1 ? (
-    Object.values(tabContents)[0]
-  ) : (
+  return (
     <Tabs
       value={activeTab}
       onValueChange={handleTabChange}
