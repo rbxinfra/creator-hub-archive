@@ -17,13 +17,25 @@ import type { TRAQIV2NumericUIMetric } from '@modules/experience-analytics-share
 import type { TComparisonOffset } from '@modules/experience-analytics-shared/constants/comparisonOffset';
 import type { ComputedMetric } from '@modules/experience-analytics-shared/types/ComputedMetric';
 
-// v0.1 alpha: breaking shape changes are not bridged with migration steps —
-// pre-launch records are quarantined or dropped. Clearing localStorage
-// recovers. Post-launch each breaking change lands as a new step in
-// `migrations.ts` and this constant advances by one.
-export const CUSTOM_DASHBOARD_CURRENT_SCHEMA_VERSION = 1 as const;
+// Browser-local persistence has its own version lifecycle. It must not advance
+// when the backend document contract adds a readable version.
+export const LOCAL_STORAGE_DOCUMENT_SCHEMA_VERSION = 1 as const;
 
-export type CustomDashboardSchemaVersion = typeof CUSTOM_DASHBOARD_CURRENT_SCHEMA_VERSION;
+// The compatibility client continues to emit schema-v1 source shapes while
+// the backend rolls out schema-v2 reads.
+export const BACKEND_DOCUMENT_WRITE_SCHEMA_VERSION = 1 as const;
+export const READABLE_BACKEND_DOCUMENT_SCHEMA_VERSIONS = [1, 2] as const;
+export type BackendDocumentSchemaVersion =
+  (typeof READABLE_BACKEND_DOCUMENT_SCHEMA_VERSIONS)[number];
+
+// v0.1 alpha: breaking local shape changes are not bridged with migration
+// steps — pre-launch records are quarantined or dropped. Clearing localStorage
+// recovers. Post-launch each breaking change lands as a new step in
+// `migrations.ts` and the local version advances by one.
+/** @deprecated Use LOCAL_STORAGE_DOCUMENT_SCHEMA_VERSION for local persistence. */
+export const CUSTOM_DASHBOARD_CURRENT_SCHEMA_VERSION = LOCAL_STORAGE_DOCUMENT_SCHEMA_VERSION;
+
+export type CustomDashboardSchemaVersion = typeof LOCAL_STORAGE_DOCUMENT_SCHEMA_VERSION;
 
 export type CustomDashboardStatus = 'draft' | 'published';
 

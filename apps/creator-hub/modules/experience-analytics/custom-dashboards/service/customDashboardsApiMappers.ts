@@ -4,8 +4,8 @@ import {
   customDashboardConfigToBackendDocument,
 } from '../backendContract';
 import {
-  CUSTOM_DASHBOARD_CURRENT_SCHEMA_VERSION,
   EMPTY_DASHBOARD_CONFIG,
+  LOCAL_STORAGE_DOCUMENT_SCHEMA_VERSION,
   type CustomDashboardConfig,
   type CustomDashboardDocument,
   type CustomDashboardStatus,
@@ -83,7 +83,7 @@ export function toApiDashboardDocument(config: CustomDashboardConfig): ApiDashbo
   return customDashboardConfigToBackendDocument(config);
 }
 
-export function fromApiDashboardDocument(document?: ApiDashboardDocument): CustomDashboardConfig {
+export function fromApiDashboardDocument(document?: unknown): CustomDashboardConfig {
   if (!document) {
     return EMPTY_DASHBOARD_CONFIG;
   }
@@ -107,7 +107,7 @@ export function fromApiDashboardMetadata(
 
   return validateCustomDashboardDocument({
     id: dashboardId,
-    schemaVersion: CUSTOM_DASHBOARD_CURRENT_SCHEMA_VERSION,
+    schemaVersion: LOCAL_STORAGE_DOCUMENT_SCHEMA_VERSION,
     universeId,
     name: validateDashboardName(metadata.name ?? ''),
     description: validateDashboardDescription(metadata.description ?? undefined),

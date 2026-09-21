@@ -16,9 +16,10 @@ import {
 import { resolveCustomDashboardSupportedAnnotationTypes } from './constants/customDashboardSurfaceAnnotationOptions';
 import { CustomDashboardValidationError } from './errors';
 import {
-  CUSTOM_DASHBOARD_CURRENT_SCHEMA_VERSION,
+  BACKEND_DOCUMENT_WRITE_SCHEMA_VERSION,
   CustomDashboardSummaryCardAggregation,
   DashboardPageMode,
+  READABLE_BACKEND_DOCUMENT_SCHEMA_VERSIONS,
   SummaryCardTitleSource,
   DEFAULT_CHART_GRANULARITY,
   type ChartAggregation,
@@ -103,6 +104,8 @@ type ApiDashboardChartSmoothing =
   components['schemas']['Roblox.DeveloperAnalytics.CustomDashboards.V1Beta1.DashboardChartSmoothing'];
 type ApiDashboardResourceTypeKey =
   components['schemas']['Roblox.DeveloperAnalytics.CustomDashboards.V1Beta1.DashboardResourceTypeKey'];
+
+type ReadableBackendDocumentSchemaVersion = 1 | 2;
 
 /** Universe-scoped surface; matches `DASHBOARD_RESOURCE_TYPE_KEY_UNIVERSE`. */
 const PROTO_RESOURCE_TYPE_UNIVERSE = 1 satisfies ApiDashboardResourceTypeKey;
@@ -282,6 +285,15 @@ function fail(message: string): never {
   throw new CustomDashboardValidationError('backendContract', message);
 }
 
+function isReadableBackendDocumentSchemaVersion(
+  value: unknown,
+): value is ReadableBackendDocumentSchemaVersion {
+  return (
+    value === READABLE_BACKEND_DOCUMENT_SCHEMA_VERSIONS[0] ||
+    value === READABLE_BACKEND_DOCUMENT_SCHEMA_VERSIONS[1]
+  );
+}
+
 function mapEnumOrThrow<T extends string | number>(
   value: unknown,
   table: Record<string, T>,
@@ -390,12 +402,15 @@ function validatedStringArray<T extends string>(
 }
 
 type ComputedMetricFilter = NonNullable<ComputedMetricSource['filters']>[number];
-const CUSTOM_EVENT_DIMENSION: string = RAQIV2Dimension.CustomEventName;
+
+function sameStringValue(left: string, right: string): boolean {
+  return left === right;
+}
 
 function isComputedMetricFilterDimension(
   value: string,
 ): value is ComputedMetricFilter['dimension'] {
-  if (value === CUSTOM_EVENT_DIMENSION) {
+  if (sameStringValue(value, RAQIV2Dimension.CustomEventName)) {
     return false;
   }
   return isCanonicalRAQIV2Dimension(value);
@@ -555,60 +570,147 @@ function fromProtoComputedMetric(raw: unknown, field: string): ComputedMetric {
     if (typeof sourceKey !== 'string' || sourceKey.length === 0) {
       fail(`${field}.sources[${index}].sourceKey must be set.`);
     }
-    const metricRaw = source.metric;
-    if (!isObjectRecord(metricRaw)) {
-      fail(`${field}.sources[${index}].metric must be an object.`);
-    }
-    const customEvent = metricRaw.customEventMetric ?? metricRaw.custom_event_metric;
-    let metric: ComputedMetricSource['metric'];
-    if (isObjectRecord(customEvent)) {
-      const customEventName = customEvent.customEventName ?? customEvent.custom_event_name;
-      if (typeof customEventName !== 'string') {
-        fail(`${field}.sources[${index}].metric.customEventMetric is invalid.`);
-      }
-      metric = {
-        metric: RAQIV2UIMetric.CustomEventsV2,
-        customEventName,
-        ...(customEvent.aggregation !== undefined
-          ? {
-              aggregationType: (() => {
-                const value = unmapEnumOrThrow(
-                  customEvent.aggregation,
-                  PROTO_TO_AGGREGATION,
-                  'aggregation',
-                );
-                if (!isRAQIV2AggregationType(value)) {
-                  return fail(`Unsupported custom-event aggregation ${value}.`);
-                }
-                return value;
-              })(),
-            }
-          : {}),
-      };
-    } else {
-      const metricKey = metricRaw.metricKey ?? metricRaw.metric_key;
-      if (typeof metricKey !== 'string') {
-        fail(`${field}.sources[${index}].metric.metricKey must be set.`);
-      }
-      if (!isMetricKey(metricKey)) {
-        fail(`${field}.sources[${index}].metric.metricKey is unsupported.`);
-      }
-      metric = metricKey;
-    }
     const filters =
       source.filters === undefined
         ? undefined
         : fromProtoFilters(source.filters, `${field}.sources[${index}].filters`);
-    const computedFilters = filters?.map((filter) =>
-      toComputedMetricFilter(filter, `${field}.sources[${index}].filters`),
+    const variantSelections = fromProtoVariantSelections(
+      source.variantSelections ?? source.variant_selections,
     );
+    const metricRaw = source.metric;
+    const metricKeyRaw = source.metricKey ?? source.metric_key;
+    if (metricRaw !== undefined && metricKeyRaw !== undefined) {
+      fail(
+        `${field}.sources[${index}] must not contain both metric and metricKey representations.`,
+      );
+    }
+
+    let metric: ComputedMetricSource['metric'];
+    let computedFilters: ReadonlyArray<ComputedMetricFilter> | undefined;
+    let pseudoDimensionValues: ComputedMetricSource['pseudoDimensionValues'];
+    if (metricKeyRaw !== undefined) {
+      if (typeof metricKeyRaw !== 'string') {
+        fail(`${field}.sources[${index}].metricKey must be a string.`);
+      }
+      if (sameStringValue(metricKeyRaw, RAQIV2UIMetric.CustomEventsV2)) {
+        const customEventFilters =
+          filters?.filter((filter) =>
+            sameStringValue(filter.dimension, RAQIV2Dimension.CustomEventName),
+          ) ?? [];
+        const customEventFilter = customEventFilters[0];
+        const customEventName = customEventFilter?.values[0];
+        if (
+          customEventFilters.length !== 1 ||
+          customEventFilter?.values.length !== 1 ||
+          typeof customEventName !== 'string' ||
+          customEventName.trim().length === 0
+        ) {
+          fail(
+            `${field}.sources[${index}] must contain exactly one non-empty ` +
+              `${RAQIV2Dimension.CustomEventName} filter for a canonical custom event.`,
+          );
+        }
+        const aggregationSelections =
+          variantSelections?.filter((selection) =>
+            sameStringValue(selection.pseudoDimensionKey, RAQIV2UIPseudoDimension.AggregationType),
+          ) ?? [];
+        if (aggregationSelections.length !== 1) {
+          fail(
+            `${field}.sources[${index}] must contain exactly one ` +
+              `${RAQIV2UIPseudoDimension.AggregationType} selection for a canonical custom event.`,
+          );
+        }
+        const aggregationSelection = aggregationSelections[0];
+        if (!aggregationSelection || !isRAQIV2AggregationType(aggregationSelection.variantKey)) {
+          fail(`${field}.sources[${index}] has an invalid custom-event aggregation.`);
+        }
+        metric = {
+          metric: RAQIV2UIMetric.CustomEventsV2,
+          customEventName,
+          aggregationType: aggregationSelection.variantKey,
+        };
+        computedFilters = filters
+          ?.filter((filter) => !sameStringValue(filter.dimension, RAQIV2Dimension.CustomEventName))
+          .map((filter) => toComputedMetricFilter(filter, `${field}.sources[${index}].filters`));
+        pseudoDimensionValues = variantSelectionsToPseudoDimensionValues(
+          variantSelections?.filter(
+            (selection) =>
+              !sameStringValue(
+                selection.pseudoDimensionKey,
+                RAQIV2UIPseudoDimension.AggregationType,
+              ),
+          ),
+        );
+      } else {
+        if (!isMetricKey(metricKeyRaw)) {
+          fail(`${field}.sources[${index}].metricKey is unsupported.`);
+        }
+        metric = metricKeyRaw;
+        computedFilters = filters?.map((filter) =>
+          toComputedMetricFilter(filter, `${field}.sources[${index}].filters`),
+        );
+        pseudoDimensionValues = variantSelectionsToPseudoDimensionValues(variantSelections);
+      }
+    } else {
+      if (!isObjectRecord(metricRaw)) {
+        fail(`${field}.sources[${index}] must contain either metric or metricKey.`);
+      }
+      const customEvent = metricRaw.customEventMetric ?? metricRaw.custom_event_metric;
+      if (isObjectRecord(customEvent)) {
+        const customEventName = customEvent.customEventName ?? customEvent.custom_event_name;
+        if (typeof customEventName !== 'string' || customEventName.trim().length === 0) {
+          fail(`${field}.sources[${index}].metric.customEventMetric is invalid.`);
+        }
+        metric = {
+          metric: RAQIV2UIMetric.CustomEventsV2,
+          customEventName,
+          ...(customEvent.aggregation !== undefined
+            ? {
+                aggregationType: (() => {
+                  const value = unmapEnumOrThrow(
+                    customEvent.aggregation,
+                    PROTO_TO_AGGREGATION,
+                    'aggregation',
+                  );
+                  if (!isRAQIV2AggregationType(value)) {
+                    return fail(`Unsupported custom-event aggregation ${value}.`);
+                  }
+                  return value;
+                })(),
+              }
+            : {}),
+        };
+      } else {
+        const legacyMetricKey = metricRaw.metricKey ?? metricRaw.metric_key;
+        if (typeof legacyMetricKey !== 'string') {
+          fail(`${field}.sources[${index}].metric.metricKey must be set.`);
+        }
+        if (!isMetricKey(legacyMetricKey)) {
+          fail(`${field}.sources[${index}].metric.metricKey is unsupported.`);
+        }
+        metric = legacyMetricKey;
+      }
+      computedFilters = filters?.map((filter) =>
+        toComputedMetricFilter(filter, `${field}.sources[${index}].filters`),
+      );
+      pseudoDimensionValues = variantSelectionsToPseudoDimensionValues(
+        isObjectRecord(customEvent)
+          ? variantSelections?.filter(
+              (selection) =>
+                !sameStringValue(
+                  selection.pseudoDimensionKey,
+                  RAQIV2UIPseudoDimension.AggregationType,
+                ),
+            )
+          : variantSelections,
+      );
+    }
+
     const mappedSource: ComputedMetricSource = {
       key: sourceKey,
       metric,
       ...(computedFilters !== undefined ? { filters: computedFilters } : {}),
-      pseudoDimensionValues: variantSelectionsToPseudoDimensionValues(
-        fromProtoVariantSelections(source.variantSelections ?? source.variant_selections),
-      ),
+      ...(pseudoDimensionValues !== undefined ? { pseudoDimensionValues } : {}),
     };
     return mappedSource;
   });
@@ -1322,7 +1424,7 @@ export function customDashboardConfigToBackendDocument(
   // create/publish remains the acceptance authority. The `toProto*` adapters
   // still reject shapes that cannot be represented as valid protobuf JSON.
   return {
-    schemaVersion: CUSTOM_DASHBOARD_CURRENT_SCHEMA_VERSION,
+    schemaVersion: BACKEND_DOCUMENT_WRITE_SCHEMA_VERSION,
     config: {
       page: toProtoPage(config.page),
     },
@@ -1334,7 +1436,7 @@ export function backendDocumentToCustomDashboardConfig(document: unknown): Custo
     fail('Backend custom dashboard document is missing config.');
   }
   const schemaVersion = document.schemaVersion ?? document.schema_version;
-  if (schemaVersion !== CUSTOM_DASHBOARD_CURRENT_SCHEMA_VERSION) {
+  if (!isReadableBackendDocumentSchemaVersion(schemaVersion)) {
     fail(`Unsupported backend custom dashboard schema version ${String(schemaVersion)}.`);
   }
   if (!isObjectRecord(document.config)) {

@@ -152,6 +152,14 @@ const GameDetailsForm: FunctionComponent<TGameDetailsFormProps> = ({
               ? 'flex flex-col padding-bottom-large'
               : 'flex flex-col padding-x-large padding-top-small [.studio-webview_&]:padding-x-xxlarge [.studio-webview_&]:padding-top-none'
           }>
+          {submissionErrorKey !== undefined && (
+            <div className='padding-y-medium'>
+              <Alert severity='Error' variant='Feedback' hasCloseAffordance={false}>
+                <Translate namespace={CreationsNamespace} translationKey={submissionErrorKey} />
+              </Alert>
+            </div>
+          )}
+
           <GameDetailsMediaFields
             iconUrl={iconUrl}
             thumbnailUrl={thumbnailUrl}
@@ -174,14 +182,6 @@ const GameDetailsForm: FunctionComponent<TGameDetailsFormProps> = ({
             onGenreChange={handleGenreChange}
             isGenreLocked={isGenreLocked}
           />
-
-          {submissionErrorKey !== undefined && (
-            <div className='padding-top-medium'>
-              <Alert severity='Error' variant='Feedback' hasCloseAffordance={false}>
-                <Translate namespace={CreationsNamespace} translationKey={submissionErrorKey} />
-              </Alert>
-            </div>
-          )}
         </div>
       </div>
 
