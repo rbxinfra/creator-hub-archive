@@ -1,23 +1,35 @@
 import type { FunctionComponent } from 'react';
 import React from 'react';
+import { Button, Icon } from '@rbx/foundation-ui';
 import { Translate } from '@rbx/intl';
 
 export type TLoadErrorProps = {
-  src: string;
+  onRefresh: VoidFunction;
 };
 
-const LoadError: FunctionComponent<TLoadErrorProps> = ({ src }) => (
-  <div className='flex min-height-[60vh] width-full flex-col items-center justify-center gap-medium padding-large text-align-x-center'>
-    <img src={src} width={96} height={96} alt='' />
-    <div className='flex flex-col gap-small'>
-      <h2 className='margin-none text-heading-small content-emphasis'>
-        <Translate namespace='CreatorDashboard.Error' translationKey='Heading.FailedToLoadPage' />
-      </h2>
-      <span className='text-body-medium content-default'>
-        <Translate namespace='CreatorDashboard.Error' translationKey='Message.FailedToLoadPage' />
-      </span>
+const PublishingNamespace = 'CreatorDashboard.Publishing';
+
+const LoadError: FunctionComponent<TLoadErrorProps> = ({ onRefresh }) => (
+  <main className='flex height-[560px] max-width-[640px] flex-col'>
+    <div className='flex grow flex-col items-center justify-center gap-xxsmall padding-x-xxlarge text-align-x-center'>
+      <Icon
+        size='XXLarge'
+        name='icon-regular-triangle-exclamation'
+        className='height-1800 width-1800'
+      />
+      <h1 className='margin-none text-title-large content-emphasis'>
+        <Translate namespace={PublishingNamespace} translationKey='Heading.TroubleLoading' />
+      </h1>
+      <p className='margin-none text-body-medium content-muted'>
+        <Translate namespace={PublishingNamespace} translationKey='Description.RefreshToTryAgain' />
+      </p>
     </div>
-  </div>
+    <footer className='flex items-center justify-end padding-x-xxlarge padding-top-medium padding-bottom-xxlarge'>
+      <Button type='button' size='Small' variant='Emphasis' onClick={onRefresh}>
+        <Translate namespace={PublishingNamespace} translationKey='Action.Refresh' />
+      </Button>
+    </footer>
+  </main>
 );
 
 export default LoadError;

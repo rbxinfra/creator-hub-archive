@@ -2276,6 +2276,9 @@
 .height-1600 {
   height: var(--size-1600);
 }
+.height-1800 {
+  height: var(--size-1800);
+}
 .height-200 {
   height: var(--size-200);
 }
@@ -2923,6 +2926,9 @@
 }
 .width-150 {
   width: var(--size-150);
+}
+.width-1800 {
+  width: var(--size-1800);
 }
 .width-1900 {
   width: var(--size-1900);

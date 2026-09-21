@@ -17,11 +17,11 @@ import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { www } from '@modules/miscellaneous/urls';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
 
-const errorImagePath = `${process.env.assetPathPrefix}/common/error.png`;
 const publishingPermissionsPath = '/settings/eligibility/publishing-permissions';
 const creatorHubPlatform = 'creatorHub' satisfies NonNullable<
   TPublishingContainerProps['platform']
 >;
+const refreshPage = () => window.location.reload();
 
 const PublishingPageTitle = withTranslation(
   () => usePublishingTitle(),
@@ -74,7 +74,7 @@ const PublishingPage: NextLayoutPage = () => {
   }
 
   return (
-    <ErrorBoundary fallback={<LoadError src={errorImagePath} />}>
+    <ErrorBoundary fallback={<LoadError onRefresh={refreshPage} />}>
       <Suspense fallback={<PageLoading />}>
         <Publishing
           platform={creatorHubPlatform}
