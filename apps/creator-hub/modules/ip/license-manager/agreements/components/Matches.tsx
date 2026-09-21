@@ -36,6 +36,9 @@ import {
   useMatchesQuery,
   type MatchesCandidatesRequestMetrics,
 } from '../hooks/useMatchesQuery';
+import CollectibleCategoryFilter, {
+  CollectibleCategoryFilterValue,
+} from './CollectibleCategoryFilter';
 import CollectibleMatchDetailsPanelContent from './CollectibleMatchDetailsPanelContent';
 import CollectibleMatchesGrid from './CollectibleMatchesGrid';
 import CollectibleMatchesTable from './CollectibleMatchesTable';
@@ -90,6 +93,8 @@ const useStyles = makeStyles()((theme) => ({
   },
   filterButtonContainer: {
     marginLeft: 'auto',
+    display: 'flex',
+    gap: theme.spacing(1),
   },
   filterButtonRoot: {
     fontWeight: theme.typography.body1.fontWeight,
@@ -217,6 +222,8 @@ const Matches: React.FC<MatchesProps> = ({
     isAvatarItemLicensingFlagReady && isAvatarItemLicensingEnabled;
   const filterButtonRef = useRef<HTMLButtonElement>(null);
   const [filterDrawerOpen, setFilterDrawerOpen] = useState(false);
+  const [selectedCollectibleCategory, setSelectedCollectibleCategory] =
+    useState<CollectibleCategoryFilterValue>(CollectibleCategoryFilterValue.All);
 
   const [filters, setFilters] = useState<MatchesFilters>({
     ipFamilyId: undefined,
@@ -284,6 +291,7 @@ const Matches: React.FC<MatchesProps> = ({
     sortBy: isIndexedMatchesEnabled ? sort.sortBy : undefined,
     sortDirection:
       isIndexedMatchesEnabled && sort.sortBy !== undefined ? sort.sortDirection : undefined,
+    // TODO - MUS -2714 - aquach - Send selected category's granular values to ES.
     candidateType,
     loadAgreementStatuses: true,
     enabled: !isCollectibleMatchesRequest || isCollectibleMatchesEnabled,
@@ -888,73 +896,48 @@ const Matches: React.FC<MatchesProps> = ({
       );
   }
 
+  const filterButton = (
+    <Button
+      ref={filterButtonRef}
+      onClick={openFilterDrawer}
+      endIcon={<FilterListIcon />}
+      variant='outlined'
+      color='inherit'
+      aria-hidden={isSidePanelOpen ? true : undefined}
+      tabIndex={isSidePanelOpen ? -1 : undefined}
+      classes={{ root: classes.filterButtonRoot }}>
+      {translate('Action.FilterBy')}
+    </Button>
+  );
+
   return (
     <div>
       {candidateType !== AgreementCandidateType.Collectible && (
-        <>
-          <div className={classes.filtersContainer}>
-            <IpFamilyFilterChip
-              selectedIpFamilyId={filters.ipFamilyId}
-              onFilterChange={handleIpFamilyFilterChange}
-            />
-            <MatchCandidateOfferStatusFilterChip
-              selected={filters.offerStatusFilter}
-              onFilterChange={handleOfferStatusFilterChange}
-            />
-            <DauRangeFilterChip
-              selectedRange={filters.dauRange}
-              onFilterChange={handleDauRangeChange}
-            />
-            <LifetimeVisitsRangeFilterChip
-              selectedRange={filters.lifetimeVisitsRange}
-              onFilterChange={handleLifetimeVisitsRangeChange}
-            />
-            <ContentMaturityFilterChip
-              selectedRatings={filters.contentMaturities}
-              onFilterChange={handleContentMaturityChange}
-            />
-            {isAvatarItemLicensingFlagReady && !isAvatarItemLicensingEnabled && (
-              <div className={classes.filterButtonContainer}>
-                <Button
-                  ref={filterButtonRef}
-                  onClick={openFilterDrawer}
-                  endIcon={<FilterListIcon />}
-                  variant='outlined'
-                  color='inherit'
-                  aria-hidden={isSidePanelOpen ? true : undefined}
-                  tabIndex={isSidePanelOpen ? -1 : undefined}
-                  classes={{ root: classes.filterButtonRoot }}>
-                  {translate('Action.FilterBy')}
-                </Button>
-              </div>
-            )}
-          </div>
-
-          <MatchesSidePanel
-            open={filterDrawerOpen}
-            onDismiss={closeFilterDrawer}
-            testId='matches-filter-side-panel'
-            ariaLabel={translate('Label.FilterByCategory')}
-            dismissMode='filter'
-            dismissTriggerRef={filterButtonRef}>
-            <MatchesFilterPanel
-              title={translate('Label.FilterByCategory')}
-              onClose={closeFilterDrawer}>
-              <MatchesFilterPanelContent
-                selectedIpFamilyId={filters.ipFamilyId}
-                selectedDauRange={filters.dauRange}
-                selectedLifetimeVisitsRange={filters.lifetimeVisitsRange}
-                selectedContentMaturities={filters.contentMaturities}
-                selectedOfferStatusFilter={filters.offerStatusFilter}
-                onIpFamilyChange={handleIpFamilyFilterChange}
-                onDauRangeChange={handleDauRangeChange}
-                onLifetimeVisitsRangeChange={handleLifetimeVisitsRangeChange}
-                onContentMaturityChange={handleContentMaturityChange}
-                onOfferStatusFilterChange={handleOfferStatusFilterChange}
-              />
-            </MatchesFilterPanel>
-          </MatchesSidePanel>
-        </>
+        <div className={classes.filtersContainer}>
+          <IpFamilyFilterChip
+            selectedIpFamilyId={filters.ipFamilyId}
+            onFilterChange={handleIpFamilyFilterChange}
+          />
+          <MatchCandidateOfferStatusFilterChip
+            selected={filters.offerStatusFilter}
+            onFilterChange={handleOfferStatusFilterChange}
+          />
+          <DauRangeFilterChip
+            selectedRange={filters.dauRange}
+            onFilterChange={handleDauRangeChange}
+          />
+          <LifetimeVisitsRangeFilterChip
+            selectedRange={filters.lifetimeVisitsRange}
+            onFilterChange={handleLifetimeVisitsRangeChange}
+          />
+          <ContentMaturityFilterChip
+            selectedRatings={filters.contentMaturities}
+            onFilterChange={handleContentMaturityChange}
+          />
+          {isAvatarItemLicensingFlagReady && !isAvatarItemLicensingEnabled && (
+            <div className={classes.filterButtonContainer}>{filterButton}</div>
+          )}
+        </div>
       )}
       {isCollectibleMatchesRequest && isCollectibleMatchesEnabled && (
         <div className={classes.filtersContainer}>
@@ -966,17 +949,49 @@ const Matches: React.FC<MatchesProps> = ({
             selected={filters.offerStatusFilter}
             onFilterChange={handleOfferStatusFilterChange}
           />
-          {showCollectibleViewToggle && (
-            <div className={classes.filterButtonContainer}>
+          <div className={classes.filterButtonContainer}>
+            {showCollectibleViewToggle && (
               <GridListViewToggle
                 value={collectibleMatchesView}
                 onChange={handleCollectibleMatchesViewChange}
                 testId='collectible-matches-view-toggle'
               />
-            </div>
-          )}
+            )}
+            {filterButton}
+          </div>
         </div>
       )}
+
+      <MatchesSidePanel
+        open={filterDrawerOpen}
+        onDismiss={closeFilterDrawer}
+        testId='matches-filter-side-panel'
+        ariaLabel={translate('Label.FilterByCategory')}
+        dismissMode='filter'
+        dismissTriggerRef={filterButtonRef}>
+        <MatchesFilterPanel title={translate('Label.FilterByCategory')} onClose={closeFilterDrawer}>
+          {!isCollectibleMatchesRequest && (
+            <MatchesFilterPanelContent
+              selectedIpFamilyId={filters.ipFamilyId}
+              selectedDauRange={filters.dauRange}
+              selectedLifetimeVisitsRange={filters.lifetimeVisitsRange}
+              selectedContentMaturities={filters.contentMaturities}
+              selectedOfferStatusFilter={filters.offerStatusFilter}
+              onIpFamilyChange={handleIpFamilyFilterChange}
+              onDauRangeChange={handleDauRangeChange}
+              onLifetimeVisitsRangeChange={handleLifetimeVisitsRangeChange}
+              onContentMaturityChange={handleContentMaturityChange}
+              onOfferStatusFilterChange={handleOfferStatusFilterChange}
+            />
+          )}
+          {isCollectibleMatchesRequest && (
+            <CollectibleCategoryFilter
+              value={selectedCollectibleCategory}
+              onChange={setSelectedCollectibleCategory}
+            />
+          )}
+        </MatchesFilterPanel>
+      </MatchesSidePanel>
 
       <MatchesSidePanel
         open={isMatchPanelOpen}

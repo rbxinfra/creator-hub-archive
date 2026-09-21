@@ -139,10 +139,6 @@ export type TPublishingFlow = {
   };
 };
 
-// The simplified rating endpoint is not live in prod yet. Flip this back to false to restore
-// submitSimplifiedRating and the public audience update.
-const skipSimplifiedRatingSubmit = false;
-
 const AgeVerificationOperationStatus = {
   [AgeVerificationPollingStopReason.Verified]: PublishingOperationStatus.Success,
   [AgeVerificationPollingStopReason.Timeout]: PublishingOperationStatus.Timeout,
@@ -321,12 +317,10 @@ const usePublishingFlow = ({
       const startedAt = Date.now();
       startOperation(PublishingOperation.Publish);
       try {
-        if (submitRating && !skipSimplifiedRatingSubmit) {
+        if (submitRating) {
           await submitSimplifiedRating();
         }
-        if (!skipSimplifiedRatingSubmit) {
-          await updateAudience(releaseTypeToAudiences('Public'));
-        }
+        await updateAudience(releaseTypeToAudiences('Public'));
         completeOperation(
           PublishingOperation.Publish,
           startedAt,

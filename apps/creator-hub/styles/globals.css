@@ -5264,6 +5264,9 @@
 .\[margin\:0_5px_0_10px\] {
   margin: 0 5px 0 10px;
 }
+.\[margin\:var\(--gap-xsmall\)_0\] {
+  margin: var(--gap-xsmall) 0;
+}
 .\[max-height\:100vh\] {
   max-height: 100vh;
 }

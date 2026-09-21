@@ -68,5 +68,6 @@ function MatchesFilterPanel({ title, onClose: givenOnClose, children }: MatchesF
 
 export default withTranslation(MatchesFilterPanel, [
   TranslationNamespace.AgreementsManager,
+  TranslationNamespace.Creations,
   TranslationNamespace.Controls,
 ]);
