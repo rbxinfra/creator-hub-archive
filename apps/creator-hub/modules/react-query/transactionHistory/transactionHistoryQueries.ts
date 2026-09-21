@@ -30,10 +30,13 @@ import type {
 
 const InitialCursor = '';
 const TransactionHistoryKey = ['transaction-history'] as const;
+const InvalidVirtualPageMessage = 'Invalid virtual transaction snapshot page';
 
 export interface TransactionQueryActivation {
   /** Call sites must opt in; future tab gates can compose into this value. */
   enabled: boolean;
+  /** Separates cursor snapshots that intentionally restart with identical filters. */
+  sessionKey?: string;
 }
 
 export const transactionHistoryKeys = {
@@ -57,33 +60,48 @@ export const transactionHistoryKeys = {
 const nextCursor = (pageInfo: { hasMore?: boolean; nextCursor?: string | null } | undefined) =>
   pageInfo?.hasMore === true && pageInfo.nextCursor ? pageInfo.nextCursor : undefined;
 
+const isValidSnapshotTime = (value: unknown): value is Date =>
+  value instanceof Date && !Number.isNaN(value.getTime());
+
+const validateVirtualPage = (
+  response: SearchVirtualTransactionsResponse,
+  request: SearchVirtualTransactionsParams['request'],
+): SearchVirtualTransactionsResponse => {
+  const { asOfTime, pageInfo } = response;
+  const requestedAsOfTime = request.asOfTime;
+  const isContinuation = Boolean(request.page?.cursor);
+
+  if (
+    !isValidSnapshotTime(asOfTime) ||
+    (requestedAsOfTime !== undefined &&
+      (!isValidSnapshotTime(requestedAsOfTime) ||
+        requestedAsOfTime.getTime() !== asOfTime.getTime())) ||
+    pageInfo === undefined ||
+    (pageInfo.hasMore === true && !pageInfo.nextCursor) ||
+    (isContinuation && request.page?.previous !== true && !pageInfo.previousCursor) ||
+    (pageInfo.nextCursor !== null &&
+      pageInfo.nextCursor !== undefined &&
+      pageInfo.nextCursor === pageInfo.previousCursor)
+  ) {
+    throw new TypeError(InvalidVirtualPageMessage);
+  }
+
+  return response;
+};
+
 export const useCreateTransactionExport = () =>
   useMutation({
     mutationFn: (params: CreateTransactionExportParams) => createTransactionExport(params),
   });
 
-export const useInfiniteSearchVirtualTransactions = (
+export const useSearchVirtualTransactions = (
   params: SearchVirtualTransactionsParams,
   activation: TransactionQueryActivation,
 ) =>
-  useInfiniteQuery<SearchVirtualTransactionsResponse>({
-    queryKey: transactionHistoryKeys.virtualSearch(params),
-    queryFn: ({ pageParam, signal }) =>
-      searchVirtualTransactions(
-        {
-          ...params,
-          request: {
-            ...params.request,
-            page: {
-              ...params.request.page,
-              cursor: typeof pageParam === 'string' && pageParam ? pageParam : undefined,
-            },
-          },
-        },
-        signal,
-      ),
-    initialPageParam: InitialCursor,
-    getNextPageParam: (lastPage) => nextCursor(lastPage.pageInfo),
+  useQuery<SearchVirtualTransactionsResponse>({
+    queryKey: [...transactionHistoryKeys.virtualSearch(params), activation.sessionKey],
+    queryFn: async ({ signal }) =>
+      validateVirtualPage(await searchVirtualTransactions(params, signal), params.request),
     enabled: activation.enabled,
   });
 

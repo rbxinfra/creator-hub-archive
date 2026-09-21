@@ -60,8 +60,10 @@ export interface VirtualTransactionsTableProps {
   transactions: readonly VirtualTransaction[];
   page: number;
   pageSize: number;
+  hasPreviousPage: boolean;
   hasNextPage: boolean;
-  onPageChange: (page: number) => void;
+  onPreviousPage: () => void;
+  onNextPage: () => void;
   onPageSizeChange: (pageSize: number) => void;
   onTransactionClick: (transaction: VirtualTransaction) => void;
   onRelatedItemClick?: (transaction: VirtualTransaction) => void;
@@ -71,8 +73,10 @@ const VirtualTransactionsTable: FC<VirtualTransactionsTableProps> = ({
   transactions,
   page,
   pageSize,
+  hasPreviousPage,
   hasNextPage,
-  onPageChange,
+  onPreviousPage,
+  onNextPage,
   onPageSizeChange,
   onTransactionClick,
   onRelatedItemClick,
@@ -135,7 +139,6 @@ const VirtualTransactionsTable: FC<VirtualTransactionsTableProps> = ({
   const rangeStart = (page - 1) * pageSize + 1;
   const rangeEnd = rangeStart + transactions.length - 1;
   const knownTotal = rangeEnd + (hasNextPage ? pageSize : 0);
-  const lastKnownPage = page + (hasNextPage ? 1 : 0);
 
   return (
     <div className='width-full clip stroke-standard stroke-default radius-medium'>
@@ -348,26 +351,14 @@ const VirtualTransactionsTable: FC<VirtualTransactionsTableProps> = ({
           <IconButton
             variant='Utility'
             size='XSmall'
-            icon='icon-regular-chevron-large-left-to-line'
-            ariaLabel={tPendingTranslation(
-              'First page',
-              'Robux transaction first page action',
-              translationKey('Pagination.RobuxFirst', TranslationNamespace.Wallet),
-            )}
-            isDisabled={page <= 1}
-            onClick={() => onPageChange(1)}
-          />
-          <IconButton
-            variant='Utility'
-            size='XSmall'
             icon='icon-regular-chevron-large-left'
             ariaLabel={tPendingTranslation(
               'Previous page',
               'Robux table previous page action',
               translationKey('Pagination.RobuxPrevious', TranslationNamespace.Wallet),
             )}
-            isDisabled={page <= 1}
-            onClick={() => onPageChange(page - 1)}
+            isDisabled={!hasPreviousPage}
+            onClick={onPreviousPage}
           />
           <IconButton
             variant='Utility'
@@ -379,19 +370,7 @@ const VirtualTransactionsTable: FC<VirtualTransactionsTableProps> = ({
               translationKey('Pagination.RobuxNext', TranslationNamespace.Wallet),
             )}
             isDisabled={!hasNextPage}
-            onClick={() => onPageChange(page + 1)}
-          />
-          <IconButton
-            variant='Utility'
-            size='XSmall'
-            icon='icon-regular-chevron-large-right-to-line'
-            ariaLabel={tPendingTranslation(
-              'Last page',
-              'Robux transaction last known page action',
-              translationKey('Pagination.RobuxLast', TranslationNamespace.Wallet),
-            )}
-            isDisabled={!hasNextPage}
-            onClick={() => onPageChange(lastKnownPage)}
+            onClick={onNextPage}
           />
         </div>
       </div>

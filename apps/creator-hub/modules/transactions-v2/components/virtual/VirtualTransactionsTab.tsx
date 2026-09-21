@@ -1,4 +1,4 @@
-import { type FC, useCallback, useMemo, useState } from 'react';
+import { type FC, useCallback, useId, useMemo, useState } from 'react';
 import {
   ExportFormat,
   HolderType,
@@ -16,7 +16,7 @@ import {
   useCreateTransactionExport,
   useFiatTransactionDetail,
   useInfiniteListVirtualTransactionsByFiat,
-  useInfiniteSearchVirtualTransactions,
+  useSearchVirtualTransactions,
   useVirtualTransactionDetail,
   useVirtualTransactionTotals,
 } from '@modules/react-query/transactionHistory/transactionHistoryQueries';
@@ -50,6 +50,7 @@ import VirtualTransactionsTable from './VirtualTransactionsTable';
 const DefaultPageSize = 10;
 const FilterListMaxLength = 14;
 const AllTimeDateRange: TransactionDateRange = { start: null, end: null };
+const InitialVirtualPage = { number: 1 } as const;
 const settleQuery = (request: Promise<unknown>): undefined => {
   request.catch(() => undefined);
   return undefined;
@@ -101,8 +102,25 @@ const VirtualTransactionsWorkspace: FC<VirtualTransactionsWorkspaceProps> = ({
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [selectedTransaction, setSelectedTransaction] = useState<VirtualTransaction | null>(null);
   const [isBannerVisible, setIsBannerVisible] = useState(true);
-  const [page, setPage] = useState(1);
+  const [virtualPage, setVirtualPage] = useState<{
+    number: number;
+    cursor?: string;
+    previous?: true;
+    asOfTime?: Date;
+  }>(InitialVirtualPage);
   const [pageSize, setPageSize] = useState(DefaultPageSize);
+  const [sessionEpoch, setSessionEpoch] = useState(0);
+  const [previousActive, setPreviousActive] = useState(active);
+  if (active !== previousActive) {
+    setPreviousActive(active);
+    if (!active) {
+      setVirtualPage(InitialVirtualPage);
+      setSessionEpoch((current) => current + 1);
+    }
+  }
+  const componentSessionId = useId();
+  const sessionKey = `${componentSessionId}:${sessionEpoch}`;
+  const page = virtualPage.number;
   const enabled = active && holderId.length > 0;
   const exportMutation = useCreateTransactionExport();
   const query = useMemo(
@@ -113,14 +131,30 @@ const VirtualTransactionsWorkspace: FC<VirtualTransactionsWorkspaceProps> = ({
     () => ({
       holderType,
       holderId,
-      request: { query, page: { limit: pageSize } },
+      request: {
+        query,
+        page: {
+          limit: pageSize,
+          ...(virtualPage.cursor === undefined
+            ? {}
+            : {
+                cursor: virtualPage.cursor,
+                ...(virtualPage.previous === true ? { previous: true } : {}),
+              }),
+        },
+        ...(virtualPage.cursor !== undefined && virtualPage.asOfTime !== undefined
+          ? { asOfTime: virtualPage.asOfTime }
+          : {}),
+      },
     }),
-    [holderId, holderType, pageSize, query],
+    [holderId, holderType, pageSize, query, virtualPage],
   );
   const isWalletPayoutView = Boolean(walletTransactionId);
-  const search = useInfiniteSearchVirtualTransactions(searchParams, {
+  const search = useSearchVirtualTransactions(searchParams, {
     enabled: enabled && !isWalletPayoutView,
+    sessionKey,
   });
+  const snapshotTime = virtualPage.asOfTime ?? search.data?.asOfTime;
   const payoutParams = useMemo(
     () => ({
       holderType,
@@ -134,22 +168,28 @@ const VirtualTransactionsWorkspace: FC<VirtualTransactionsWorkspaceProps> = ({
     enabled: enabled && isWalletPayoutView,
   });
   const totalsParams = useMemo(
-    () => ({ holderType, holderId, request: { query } }),
-    [holderId, holderType, query],
+    () => ({
+      holderType,
+      holderId,
+      request: { query, ...(snapshotTime === undefined ? {} : { asOfTime: snapshotTime }) },
+    }),
+    [holderId, holderType, query, snapshotTime],
   );
   const totals = useVirtualTransactionTotals(totalsParams, {
-    enabled: enabled && !isWalletPayoutView,
+    enabled: enabled && !isWalletPayoutView && snapshotTime !== undefined,
   });
   const detailParams = useMemo(
     () => ({
       holderType,
       holderId,
       transactionId: selectedTransaction?.id ?? '',
+      ...(!isWalletPayoutView && snapshotTime !== undefined ? { asOfTime: snapshotTime } : {}),
     }),
-    [holderId, holderType, selectedTransaction?.id],
+    [holderId, holderType, isWalletPayoutView, selectedTransaction?.id, snapshotTime],
   );
   const detail = useVirtualTransactionDetail(detailParams, {
-    enabled: enabled && selectedTransaction !== null,
+    enabled:
+      enabled && selectedTransaction !== null && (isWalletPayoutView || snapshotTime !== undefined),
   });
   const mappedSelectedDetail = useMemo(
     () => mapVirtualTransactionDetail(detail.data) ?? selectedTransaction,
@@ -179,9 +219,9 @@ const VirtualTransactionsWorkspace: FC<VirtualTransactionsWorkspaceProps> = ({
           ? payoutSearch.data?.pages[page - 1]?.items?.flatMap((item) =>
               item.transaction ? [item.transaction] : [],
             )
-          : search.data?.pages[page - 1]?.transactions,
+          : search.data?.transactions,
       ),
-    [isWalletPayoutView, page, payoutSearch.data?.pages, search.data?.pages],
+    [isWalletPayoutView, page, payoutSearch.data?.pages, search.data?.transactions],
   );
   const selectedDetail = useMemo(() => {
     const paidAt = mapFiatTransactionDetail(linkedWalletDetail.data)?.paidAt;
@@ -199,7 +239,10 @@ const VirtualTransactionsWorkspace: FC<VirtualTransactionsWorkspaceProps> = ({
   const hasNextPage =
     (isWalletPayoutView
       ? payoutSearch.data?.pages[page - 1]?.pageInfo?.hasMore
-      : search.data?.pages[page - 1]?.pageInfo?.hasMore) === true;
+      : search.data?.pageInfo?.hasMore) === true;
+  const hasPreviousPage = isWalletPayoutView
+    ? page > 1
+    : page > 1 && Boolean(search.data?.pageInfo?.previousCursor);
   const retryLabel = tPendingTranslation(
     'Try again',
     'Retry a Robux transaction request',
@@ -208,36 +251,70 @@ const VirtualTransactionsWorkspace: FC<VirtualTransactionsWorkspaceProps> = ({
 
   const changeFilters = useCallback((next: WalletFilterState) => {
     setFilters(next);
-    setPage(1);
+    setVirtualPage(InitialVirtualPage);
+    setSessionEpoch((current) => current + 1);
     setSelectedTransaction(null);
   }, []);
-  const changePage = useCallback(
+  const changePayoutPage = useCallback(
     (nextPage: number) => {
-      const loadedPageCount = isWalletPayoutView
-        ? (payoutSearch.data?.pages.length ?? 0)
-        : (search.data?.pages.length ?? 0);
+      const loadedPageCount = payoutSearch.data?.pages.length ?? 0;
       if (nextPage > loadedPageCount && hasNextPage) {
-        setPage(nextPage);
-        const nextPageRequest = isWalletPayoutView
-          ? payoutSearch.fetchNextPage()
-          : search.fetchNextPage();
+        setVirtualPage({ number: nextPage });
+        const nextPageRequest = payoutSearch.fetchNextPage();
         nextPageRequest.then(
           (result) => {
             if (result.isError) {
-              setPage((current) => Math.max(1, current - 1));
+              setVirtualPage((current) => ({ number: Math.max(1, current.number - 1) }));
             }
           },
-          () => setPage((current) => Math.max(1, current - 1)),
+          () => setVirtualPage((current) => ({ number: Math.max(1, current.number - 1) })),
         );
         return;
       }
-      setPage(nextPage);
+      setVirtualPage({ number: nextPage });
     },
-    [hasNextPage, isWalletPayoutView, payoutSearch, search],
+    [hasNextPage, payoutSearch],
   );
+  const previousPayoutPage = useCallback(
+    () => changePayoutPage(Math.max(1, page - 1)),
+    [changePayoutPage, page],
+  );
+  const nextPayoutPage = useCallback(() => changePayoutPage(page + 1), [changePayoutPage, page]);
+  const nextPage = useCallback(() => {
+    const cursor = search.data?.pageInfo?.nextCursor;
+    if (!cursor || snapshotTime === undefined) {
+      return;
+    }
+    setVirtualPage((current) => ({
+      number: current.number + 1,
+      cursor,
+      asOfTime: snapshotTime,
+    }));
+    setSelectedTransaction(null);
+  }, [search.data?.pageInfo?.nextCursor, snapshotTime]);
+  const previousPage = useCallback(() => {
+    const cursor = search.data?.pageInfo?.previousCursor;
+    if (!cursor || snapshotTime === undefined) {
+      return;
+    }
+    setVirtualPage((current) => ({
+      number: Math.max(1, current.number - 1),
+      cursor,
+      previous: true,
+      asOfTime: snapshotTime,
+    }));
+    setSelectedTransaction(null);
+  }, [search.data?.pageInfo?.previousCursor, snapshotTime]);
   const changePageSize = useCallback((nextPageSize: number) => {
     setPageSize(nextPageSize);
-    setPage(1);
+    setVirtualPage(InitialVirtualPage);
+    setSessionEpoch((current) => current + 1);
+    setSelectedTransaction(null);
+  }, []);
+  const resetVirtualSession = useCallback(() => {
+    setVirtualPage(InitialVirtualPage);
+    setSessionEpoch((current) => current + 1);
+    setSelectedTransaction(null);
   }, []);
   const viewAllRecent = useCallback(
     (source: VirtualTransaction['source']) => {
@@ -395,7 +472,7 @@ const VirtualTransactionsWorkspace: FC<VirtualTransactionsWorkspaceProps> = ({
   const pageIsLoading = isWalletPayoutView
     ? payoutSearch.isLoading ||
       (payoutSearch.isFetchingNextPage && payoutSearch.data?.pages[page - 1] === undefined)
-    : search.isLoading || (search.isFetchingNextPage && search.data?.pages[page - 1] === undefined);
+    : search.isLoading;
   const pageIsError = isWalletPayoutView ? payoutSearch.isError : search.isError;
   const download = useCallback(
     (range: DownloadRange, idempotencyKey: string) => {
@@ -467,11 +544,11 @@ const VirtualTransactionsWorkspace: FC<VirtualTransactionsWorkspaceProps> = ({
           dateRange={dateRange}
           onSortOrderChange={(next) => {
             setSortOrder(next);
-            setPage(1);
+            resetVirtualSession();
           }}
           onDateRangeChange={(next) => {
             setDateRange(next);
-            setPage(1);
+            resetVirtualSession();
           }}
           onOpenFilters={() => setFiltersOpen(true)}
           onDownload={download}
@@ -540,8 +617,10 @@ const VirtualTransactionsWorkspace: FC<VirtualTransactionsWorkspaceProps> = ({
           transactions={transactions}
           page={page}
           pageSize={pageSize}
+          hasPreviousPage={hasPreviousPage}
           hasNextPage={hasNextPage}
-          onPageChange={changePage}
+          onPreviousPage={isWalletPayoutView ? previousPayoutPage : previousPage}
+          onNextPage={isWalletPayoutView ? nextPayoutPage : nextPage}
           onPageSizeChange={changePageSize}
           onTransactionClick={setSelectedTransaction}
           onRelatedItemClick={setSelectedTransaction}

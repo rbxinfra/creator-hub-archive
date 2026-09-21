@@ -21,7 +21,11 @@ import { createClientConfiguration } from './utils/createClientConfiguration';
 const configuration = createClientConfiguration('transaction-history-api', 'bedev2', {
   enableBoundAuthToken: true,
 });
-const transactionHistoryClient = new TransactionHistoryApi(configuration);
+let transactionHistoryClient: TransactionHistoryApi | undefined;
+const getTransactionHistoryClient = (): TransactionHistoryApi => {
+  transactionHistoryClient ??= new TransactionHistoryApi(configuration);
+  return transactionHistoryClient;
+};
 
 export interface TransactionHolder {
   holderType: HolderType;
@@ -44,6 +48,7 @@ export interface ListVirtualTransactionsByFiatParams extends TransactionHolder {
 
 export interface GetTransactionDetailParams extends TransactionHolder {
   transactionId: string;
+  asOfTime?: Date;
 }
 
 export interface GetFiatTransactionTotalsParams extends TransactionHolder {
@@ -69,7 +74,7 @@ export const createTransactionExport = async ({
   idempotencyKey,
   request,
 }: CreateTransactionExportParams): Promise<TransactionExportJob> =>
-  transactionHistoryClient.transactionHistoryCreateTransactionExport({
+  getTransactionHistoryClient().transactionHistoryCreateTransactionExport({
     holderType,
     holderId,
     acceptLanguage,
@@ -81,7 +86,7 @@ export const searchVirtualTransactions = async (
   { holderType, holderId, acceptLanguage, request }: SearchVirtualTransactionsParams,
   signal?: AbortSignal,
 ): Promise<SearchVirtualTransactionsResponse> =>
-  transactionHistoryClient.transactionHistorySearchVirtualTransactions(
+  getTransactionHistoryClient().transactionHistorySearchVirtualTransactions(
     {
       holderType,
       holderId,
@@ -95,7 +100,7 @@ export const searchFiatTransactions = async (
   { holderType, holderId, acceptLanguage, request }: SearchFiatTransactionsParams,
   signal?: AbortSignal,
 ): Promise<SearchFiatTransactionsResponse> =>
-  transactionHistoryClient.transactionHistorySearchFiatTransactions(
+  getTransactionHistoryClient().transactionHistorySearchFiatTransactions(
     {
       holderType,
       holderId,
@@ -115,7 +120,7 @@ export const listVirtualTransactionsByFiat = async (
   }: ListVirtualTransactionsByFiatParams,
   signal?: AbortSignal,
 ): Promise<SearchFiatPayoutSourcesResponse> =>
-  transactionHistoryClient.transactionHistoryListVirtualTransactionsByFiatTransaction(
+  getTransactionHistoryClient().transactionHistoryListVirtualTransactionsByFiatTransaction(
     {
       holderType,
       holderId,
@@ -127,11 +132,11 @@ export const listVirtualTransactionsByFiat = async (
   );
 
 export const getVirtualTransactionDetail = async (
-  { holderType, holderId, acceptLanguage, transactionId }: GetTransactionDetailParams,
+  { holderType, holderId, acceptLanguage, transactionId, asOfTime }: GetTransactionDetailParams,
   signal?: AbortSignal,
 ): Promise<VirtualTransactionDetail> =>
-  transactionHistoryClient.transactionHistoryGetVirtualTransactionDetails(
-    { holderType, holderId, acceptLanguage, transactionId },
+  getTransactionHistoryClient().transactionHistoryGetVirtualTransactionDetails(
+    { holderType, holderId, acceptLanguage, transactionId, asOfTime },
     requestInit(signal),
   );
 
@@ -139,7 +144,7 @@ export const getFiatTransactionDetail = async (
   { holderType, holderId, acceptLanguage, transactionId }: GetTransactionDetailParams,
   signal?: AbortSignal,
 ): Promise<FiatTransactionDetail> =>
-  transactionHistoryClient.transactionHistoryGetFiatTransactionDetails(
+  getTransactionHistoryClient().transactionHistoryGetFiatTransactionDetails(
     { holderType, holderId, acceptLanguage, transactionId },
     requestInit(signal),
   );
@@ -148,7 +153,7 @@ export const getFiatTransactionTotals = async (
   { holderType, holderId, request }: GetFiatTransactionTotalsParams,
   signal?: AbortSignal,
 ): Promise<FiatTransactionTotalsResponse> =>
-  transactionHistoryClient.transactionHistoryGetFiatTransactionTotals(
+  getTransactionHistoryClient().transactionHistoryGetFiatTransactionTotals(
     {
       holderType,
       holderId,
@@ -161,7 +166,7 @@ export const getVirtualTransactionTotals = async (
   { holderType, holderId, request }: GetVirtualTransactionTotalsParams,
   signal?: AbortSignal,
 ): Promise<VirtualTransactionTotalsResponse> =>
-  transactionHistoryClient.transactionHistoryGetVirtualTransactionTotals(
+  getTransactionHistoryClient().transactionHistoryGetVirtualTransactionTotals(
     {
       holderType,
       holderId,

@@ -18,9 +18,10 @@ import type {
 } from '../types';
 import { compareDecimalMagnitudes } from './transactionFilters';
 
-const endOfDay = (date: Date): Date => {
+const startOfNextDay = (date: Date): Date => {
   const result = new Date(date);
-  result.setHours(23, 59, 59, 999);
+  result.setHours(0, 0, 0, 0);
+  result.setDate(result.getDate() + 1);
   return result;
 };
 
@@ -34,13 +35,13 @@ const validatedDates = (
   ) {
     throw new TypeError('Transaction date ranges must contain valid dates');
   }
-  const normalizedEnd = end === null ? undefined : endOfDay(end);
-  if (start !== null && normalizedEnd !== undefined && start > normalizedEnd) {
+  const exclusiveEnd = end === null ? undefined : startOfNextDay(end);
+  if (start !== null && exclusiveEnd !== undefined && start >= exclusiveEnd) {
     throw new RangeError('Transaction date range start must not be after its end');
   }
   return {
     ...(start === null ? {} : { startUtc: new Date(start) }),
-    ...(normalizedEnd === undefined ? {} : { endUtc: normalizedEnd }),
+    ...(exclusiveEnd === undefined ? {} : { endUtc: exclusiveEnd }),
   };
 };
 
