@@ -1,6 +1,7 @@
 import { Button, Icon, IconButton, Tooltip, TooltipTrigger } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import { ReturnPolicy, Thumbnail2d, ThumbnailTypes } from '@rbx/thumbnails';
+import { RobuxIcon } from '@rbx/ui';
 import { MAX_SHOWCASE_ITEMS } from '../constants';
 import type { ShowcaseBackground, ShowcaseItem } from '../types';
 
@@ -92,6 +93,12 @@ const ShowcaseWidgetPreview = ({
               <span className='text-label-small content-emphasis text-truncate-end'>
                 {item.name}
               </span>
+              {item.price !== null && (
+                <span className='flex items-center gap-xxsmall text-label-small content-emphasis'>
+                  <RobuxIcon fontSize='small' />
+                  {item.price}
+                </span>
+              )}
             </div>
           ))}
           {Array.from({ length: placeholderCount }, (_, index) => (
