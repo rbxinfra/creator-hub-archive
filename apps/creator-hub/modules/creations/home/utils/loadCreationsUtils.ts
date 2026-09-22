@@ -83,6 +83,7 @@ async function loadCreationsForUniverses(
       ? Number.parseInt(creationsParameters.cursor, 10)
       : undefined,
     needsAssetOptions: true,
+    needsReachStatus: true,
   };
   const response = await universesClient.searchUniverses(searchRequest);
 
@@ -109,6 +110,7 @@ async function loadCreationsForUniverses(
       audiences: creationsParameters.enableAudiencesReplacement
         ? (universe.audiences ?? undefined)
         : undefined,
+      reachStatus: universe.reachStatus ?? undefined,
     })) ?? [];
 
   const filteredData = formattedData.filter(
@@ -300,11 +302,12 @@ async function loadCreationsForEventsByUniverseId(
         ? (creationsParameters.fromUtc ?? new Date())
         : undefined,
 
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- pre-checked that assetType is an event type
+    /* oxlint-disable typescript/no-unsafe-type-assertion -- pre-checked that assetType is an event type */
     sortBy: getSortForAssetType(
       creationsParameters.assetType,
       creationsParameters.sort,
     ) as EventSortBy,
+    /* oxlint-enable typescript/no-unsafe-type-assertion */
     groupId:
       creationsParameters.creatorType === SearchCreatorType.Group
         ? creationsParameters.creatorTargetId
@@ -369,11 +372,12 @@ async function loadCreationsForEvents(
         ? (creationsParameters.fromUtc ?? new Date())
         : undefined,
 
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- pre-checked that assetType is an event type
+    /* oxlint-disable typescript/no-unsafe-type-assertion -- pre-checked that assetType is an event type */
     sortBy: getSortForAssetType(
       creationsParameters.assetType,
       creationsParameters.sort,
     ) as EventSortBy,
+    /* oxlint-enable typescript/no-unsafe-type-assertion */
     groupId:
       creationsParameters.creatorType === SearchCreatorType.Group
         ? creationsParameters.creatorTargetId

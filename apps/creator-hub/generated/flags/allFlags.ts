@@ -765,6 +765,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: creatorGameopsFlags.enableReachStatusBadge,
+      metadata: {
+        namespace: 'creator-gameops',
+        name: 'enableReachStatusBadge',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
       flag: creatorGameopsFlags.enablePlayerSupportArchive,
       metadata: {
         namespace: 'creator-gameops',

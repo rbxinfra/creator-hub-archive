@@ -5,10 +5,12 @@ import Router from 'next/router';
 import { SelectStatusEnum } from '@rbx/client-core-content-api/v1';
 import type { SearchCreatorType } from '@rbx/client-universes-api/v1';
 import { getPrettifiedNumber } from '@rbx/core';
+import { useFlag } from '@rbx/flags';
 import { Badge, Button, Icon, Tooltip, TooltipTrigger } from '@rbx/foundation-ui';
 import { withTranslation, useTranslation } from '@rbx/intl';
 import { Thumbnail2d, ThumbnailTypes, ReturnPolicy } from '@rbx/thumbnails';
 import { IconButton, MoreVertIcon } from '@rbx/ui';
+import { enableReachStatusBadge } from '@generated/flags/creatorGameops';
 import {
   analyticsExploreNavigationItem,
   analyticsAssistantNavigationItem,
@@ -21,6 +23,7 @@ import {
 } from '@modules/clients/ixpExperiments';
 import ItemCardContextMenu from '@modules/creations/common/components/ItemCardContextMenu';
 import PrivacyStatusBadge from '@modules/creations/common/components/PrivacyStatusBadge';
+import ReachStatusBadge from '@modules/creations/common/components/ReachStatusBadge';
 import { Item } from '@modules/miscellaneous/common';
 import { useConversionTracker, useIXPParameters } from '@modules/miscellaneous/hooks';
 import useStudioEditPlaceLauncher from '@modules/miscellaneous/hooks/useStudioEditPlaceLauncher';
@@ -84,6 +87,9 @@ const ExperienceDataTileV2: FunctionComponent<
       CreatorHubCreationsPermissionParameters.EnableAtRiskAnnotationOnExperiences
     ];
   const showNewBadgePattern = isCreationsPermissionIxpFetched && enableNewBadgePattern === true;
+  const { ready: isReachStatusBadgeFlagReady, value: isReachStatusBadgeEnabled } =
+    useFlag(enableReachStatusBadge);
+  const showReachStatusBadge = isReachStatusBadgeFlagReady && isReachStatusBadgeEnabled;
   const {
     experiencesDetails,
     experiencesContentMaturity,
@@ -455,22 +461,26 @@ const ExperienceDataTileV2: FunctionComponent<
 
   const statusAndMenu = (
     <div className='flex items-center justify-between'>
-      <PrivacyStatusBadge
-        universeId={id}
-        isActive={isActive}
-        isFriendsOnly={isFriendsOnly}
-        audiences={audiences}
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- creatorType comes from same API type
-        creatorType={creatorType as unknown as SearchCreatorType}
-        contentMaturity={contentMaturity}
-        isBeta={isBeta}
-        isSelect={isSelect}
-        isSelectAtRisk={isSelectAtRisk}
-        useNewBadgePattern={showNewBadgePattern}
-        ageRecommendation={ageRecommendationValue}
-        isSequestered={isPlaceSequestered}
-        isDiscoveryBlocked={isPlaceDiscoveryBlocked}
-      />
+      {showReachStatusBadge ? (
+        <ReachStatusBadge reachStatus={data.reachStatus} />
+      ) : (
+        <PrivacyStatusBadge
+          universeId={id}
+          isActive={isActive}
+          isFriendsOnly={isFriendsOnly}
+          audiences={audiences}
+          // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- creatorType comes from same API type
+          creatorType={creatorType as unknown as SearchCreatorType}
+          contentMaturity={contentMaturity}
+          isBeta={isBeta}
+          isSelect={isSelect}
+          isSelectAtRisk={isSelectAtRisk}
+          useNewBadgePattern={showNewBadgePattern}
+          ageRecommendation={ageRecommendationValue}
+          isSequestered={isPlaceSequestered}
+          isDiscoveryBlocked={isPlaceDiscoveryBlocked}
+        />
+      )}
       <IconButton
         ref={setMenuAnchorEl}
         onClick={(e) => {
@@ -549,10 +559,11 @@ const ExperienceDataTileV2: FunctionComponent<
         removeItem={() => {
           removeExperience(id);
         }}
-        updateItemPrivacy={(value) => {
+        updateItemPrivacy={(value, reachStatus) => {
           updateExperience(id, {
             ...data,
             isActive: value,
+            reachStatus: reachStatus ?? null,
           });
         }}
         updateItem={(value) => {

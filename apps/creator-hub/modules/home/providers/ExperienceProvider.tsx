@@ -15,6 +15,7 @@ import gamesClient, { type GameDetailResponse } from '@modules/clients/games';
 import { IXPLayers } from '@modules/clients/ixpExperiments';
 import placeSafetyStatusApi from '@modules/clients/placeSafetyStatus';
 import universesClient, { type V1SearchUniversesRequest } from '@modules/clients/universes';
+import type { ReachStatus } from '@modules/creations/common/components/ReachStatusBadge';
 import { useRAQIV2Client } from '@modules/experience-analytics-shared/context/RAQIV2ClientProvider';
 import useRAQIV2TranslationDependencies from '@modules/experience-analytics-shared/hooks/useRAQIV2TranslationDependencies';
 import { CreatorType } from '@modules/miscellaneous/common';
@@ -27,6 +28,7 @@ export type TExperience = Omit<UniverseResponse, 'audiences'> & {
   id: number;
   isFriendsOnly?: boolean;
   audiences?: number[];
+  reachStatus?: ReachStatus | null;
 };
 export type TExperienceDetails = GameDetailResponse & { id: number };
 
@@ -189,6 +191,7 @@ export const ExperienceProvider: FunctionComponent<
           surface: Surface.CreatorHubHome,
           pageSize: 25,
           needsAssetOptions: true,
+          needsReachStatus: true,
         };
         const response = await universesClient.searchUniverses(searchRequest);
 
@@ -207,6 +210,7 @@ export const ExperienceProvider: FunctionComponent<
             id: universe.id ?? 0,
             creatorType: creatorContext.type,
             creatorName: creatorContext.name,
+            reachStatus: universe.reachStatus,
           })) ?? []
         );
       } catch {

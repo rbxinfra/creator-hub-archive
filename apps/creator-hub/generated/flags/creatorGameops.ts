@@ -17,6 +17,11 @@ export const enablePlayerSupportCreatorTicketReroute = defineFlag({
     name: 'enablePlayerSupportCreatorTicketReroute',
     defaultValue: false,
   });
+export const enableReachStatusBadge = defineFlag({
+    namespace: 'creator-gameops',
+    name: 'enableReachStatusBadge',
+    defaultValue: false,
+  });
 export const enablePlayerSupportArchive = defineFlag({
     namespace: 'creator-gameops',
     name: 'enablePlayerSupportArchive',

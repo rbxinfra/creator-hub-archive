@@ -1,6 +1,6 @@
-import { useRouter } from 'next/router';
 import type { FunctionComponent } from 'react';
-import React, { useMemo, useState, useCallback, Fragment, useRef, useEffect } from 'react';
+import React, { useMemo, useState, useCallback, useEffect } from 'react';
+import { useRouter } from 'next/router';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { Tooltip, MoreHorizIcon, EditOutlinedIcon, IconButton } from '@rbx/ui';
 import { useAuthentication } from '@modules/authentication/providers';
@@ -10,7 +10,6 @@ import AgeRestrictedDialog from '@modules/experience-guidelines/components/AgeRe
 import useCreatorEligibility, {
   CONTENT_RESTRICTED,
 } from '@modules/experience-guidelines/hooks/useCreatorEligibility';
-import type { Asset } from '@modules/miscellaneous/common';
 import { Item as ItemType, itemTypeToPath, Item } from '@modules/miscellaneous/common';
 import { Link } from '@modules/miscellaneous/components';
 import useStudio, { EStudioTaskType } from '@modules/miscellaneous/hooks/useStudio';
@@ -29,6 +28,7 @@ import {
 } from '../../unifiedFeeSystem/helper/UnifiedFeeSystemHelper';
 import ItemCard from '../components/ItemCard';
 import ItemCardContextMenu from '../components/ItemCardContextMenu';
+import type { ReachStatus } from '../components/ReachStatusBadge';
 import type CreationData from '../interfaces/CreationData';
 import type { ItemDetails } from '../interfaces/ItemDetails';
 import useItemCardContainerStyles from './ItemCardContainer.styles';
@@ -50,7 +50,7 @@ const ItemCardContainer: FunctionComponent<React.PropsWithChildren<ItemCardConta
   const { creatorEligibility, getCreatorEligibility, setCreatorEligibility } =
     useCreatorEligibility(item.ageRecommendation?.contentMaturity);
   const [isHoverOnItemCard, setIsHoverOnItemCard] = useState<boolean>(false);
-  const buttonRef = useRef<HTMLButtonElement>(null);
+  const [menuAnchorEl, setMenuAnchorEl] = useState<HTMLButtonElement | null>(null);
   const [isMenuOpen, setIsMenuOpen] = useState<boolean>(false);
   const { isCompatible, open, dialog } = useStudio();
   const [isMarketplaceAssetType, setIsMarketplaceAssetType] = useState<boolean>(false);
@@ -64,15 +64,17 @@ const ItemCardContainer: FunctionComponent<React.PropsWithChildren<ItemCardConta
   useEffect(() => {
     const setFromDynamicSets = () => {
       if (item.itemType === Item.Bundle && item.bundleType !== undefined) {
-        const bundleEnum = getBundleTypeToBundleTypeString(String(item.bundleType));
+        const bundleEnum = getBundleTypeToBundleTypeString(item.bundleType);
         setIsMarketplaceAssetType(dynamicAvatarItemsBundleTypes.has(bundleEnum));
       } else {
-        setIsMarketplaceAssetType(dynamicAvatarItemsAssetTypes.has(item.assetType as Asset));
+        setIsMarketplaceAssetType(
+          item.assetType !== undefined && dynamicAvatarItemsAssetTypes.has(item.assetType),
+        );
       }
     };
 
     if (dynamicAvatarItemsAssetTypes.size === 0 && dynamicAvatarItemsBundleTypes.size === 0) {
-      getAllowedMarketplaceItemTypes().then(() => {
+      void getAllowedMarketplaceItemTypes().then(() => {
         setFromDynamicSets();
       });
     } else {
@@ -90,7 +92,7 @@ const ItemCardContainer: FunctionComponent<React.PropsWithChildren<ItemCardConta
         return new URL(path, baseUrl).href;
       }
       if (itemType === ItemType.Badge) {
-        const { id } = router.query;
+        const id = String(router.query.id);
         const path = `/dashboard/creations/experiences/${id}/badges/${assetId}/overview`;
         return new URL(path, baseUrl).href;
       }
@@ -111,6 +113,7 @@ const ItemCardContainer: FunctionComponent<React.PropsWithChildren<ItemCardConta
       } else if (item.itemType === Item.Look) {
         id = item.lookId;
       }
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- pre-existing; asset/bundle/look ids are numeric here
       return getUrlByItemTypeAndSettings(item.itemType, item.universeId ?? 0, (id as number) ?? 0);
     }
     return null;
@@ -124,7 +127,7 @@ const ItemCardContainer: FunctionComponent<React.PropsWithChildren<ItemCardConta
       return url;
     }
     // grab game/universe id from url path
-    const { id } = router.query;
+    const id = String(router.query.id);
     const itemTypePathSegment = itemTypeToPath[item.itemType];
 
     if (item.itemType === ItemType.AvatarCreationToken) {
@@ -191,8 +194,12 @@ const ItemCardContainer: FunctionComponent<React.PropsWithChildren<ItemCardConta
   }, []);
 
   const updateItemPrivacy = useCallback(
-    (isActive: boolean) => {
-      updateItem({ ...item, isActive });
+    (isActive: boolean, reachStatus?: ReachStatus) => {
+      updateItem({
+        ...item,
+        isActive,
+        reachStatus: reachStatus ?? null,
+      });
     },
     [item, updateItem],
   );
@@ -200,7 +207,7 @@ const ItemCardContainer: FunctionComponent<React.PropsWithChildren<ItemCardConta
   // For 17+ games, disable context menu until we can confirm the creator is eligible (e.g. is age verified)
   useEffect(() => {
     if (item.ageRecommendation?.contentMaturity === CONTENT_RESTRICTED) {
-      getCreatorEligibility(item.universeId, user);
+      void getCreatorEligibility(item.universeId, user);
     }
   }, [user, getCreatorEligibility, item, setCreatorEligibility]);
 
@@ -260,8 +267,8 @@ const ItemCardContainer: FunctionComponent<React.PropsWithChildren<ItemCardConta
                       // the references to placeIds in Game and Place item type respectively
                       open({
                         task: EStudioTaskType.EditPlace,
-                        universeId: item.universeId?.toString() || '',
-                        placeId: item.assetId?.toString() || item.placeId?.toString() || '',
+                        universeId: item.universeId?.toString() ?? '',
+                        placeId: item.assetId?.toString() ?? item.placeId?.toString() ?? '',
                       });
                     }}
                     aria-label={translate('Action.EditInStudio')}
@@ -282,7 +289,7 @@ const ItemCardContainer: FunctionComponent<React.PropsWithChildren<ItemCardConta
                 className={cx({ [menuOpenedButton]: isMenuOpen }, moreIconButton)}
                 size='small'
                 onClick={() => setIsMenuOpen(true)}
-                ref={buttonRef}>
+                ref={setMenuAnchorEl}>
                 <MoreHorizIcon color='action' />
               </IconButton>
             )}
@@ -296,7 +303,7 @@ const ItemCardContainer: FunctionComponent<React.PropsWithChildren<ItemCardConta
             updateItem={updateItem}
             url={url ?? undefined}
             handleClose={handleClose}
-            anchorEl={buttonRef.current}
+            anchorEl={menuAnchorEl}
             menuOpen={isMenuOpen}
             creatorIsEligibleForGuidelines={creatorEligibility === CreatorEligibility.Eligible}
             toggleEnableItem={toggleEnableItem}

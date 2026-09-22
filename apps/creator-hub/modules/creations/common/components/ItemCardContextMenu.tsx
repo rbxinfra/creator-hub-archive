@@ -34,6 +34,7 @@ import ItemCardPrivacyButton from './ItemCardPrivacyButton';
 import ItemCardRemoveFromFolderButton from './ItemCardRemoveFromFolderButton';
 import ItemCardRemovePlacesButton from './ItemCardRemovePlacesButton';
 import ItemCardToggleSaleButton from './ItemCardToggleSaleButton';
+import type { ReachStatus } from './ReachStatusBadge';
 import TrackedMenuItem from './TrackedMenuItem';
 
 const useItemCardContextMenuStyles = makeStyles()((theme) => ({
@@ -92,7 +93,7 @@ export interface ItemCardContextMenuProps {
   itemType: Item;
   creation: CreationData;
   removeItem: () => void;
-  updateItemPrivacy: (isActive: boolean) => void;
+  updateItemPrivacy: (isActive: boolean, reachStatus?: ReachStatus) => void;
   updateItem: (item: CreationData) => void;
   url?: string;
   handleClose: () => void;

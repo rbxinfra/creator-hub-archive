@@ -1,15 +1,19 @@
 import type { FunctionComponent } from 'react';
 import React, { useCallback, useState, useMemo, useEffect } from 'react';
+import { useFlag } from '@rbx/flags';
 import { useTranslation } from '@rbx/intl';
 import { DialogTemplate, Typography, useDialog, useSnackbar } from '@rbx/ui';
+import { enableReachStatusBadge } from '@generated/flags/creatorGameops';
+import coreContentClient from '@modules/clients/coreContent';
 import developClient from '@modules/clients/develop';
 import { toastDurationTime } from '@modules/miscellaneous/common';
 import type CreationData from '../interfaces/CreationData';
+import { isReachStatusReady, type ReachStatus } from './ReachStatusBadge';
 import TrackedMenuItem from './TrackedMenuItem';
 
 export interface ItemCardPrivacyButtonProps {
   creation: CreationData;
-  updateItemPrivacy: (isActive: boolean) => void;
+  updateItemPrivacy: (isActive: boolean, reachStatus?: ReachStatus) => void;
   handleClose: () => void;
   isDisabled?: boolean;
 }
@@ -21,6 +25,9 @@ const ItemCardPrivacyButton: FunctionComponent<
   const { open, close: closeDialog, configure } = useDialog();
   const { translate } = useTranslation();
   const { enqueue, close: closeSnackbar } = useSnackbar();
+  const { ready: isReachStatusBadgeFlagReady, value: isReachStatusBadgeEnabled } =
+    useFlag(enableReachStatusBadge);
+  const showReachStatusBadge = isReachStatusBadgeFlagReady && isReachStatusBadgeEnabled;
 
   const showBottomMsg = useCallback(
     (msg: string) => {
@@ -46,7 +53,21 @@ const ItemCardPrivacyButton: FunctionComponent<
       : developClient.activateGame(creation.universeId ?? 0);
     try {
       await privacyPromise;
-      updateItemPrivacy(!creation.isActive);
+      const universeId = creation.universeId;
+      let reachStatus: ReachStatus | undefined;
+      if (showReachStatusBadge && universeId) {
+        try {
+          const chipStatus = await coreContentClient.coreContentGetUniverseChipStatus({
+            universeId,
+          });
+          if (isReachStatusReady(chipStatus)) {
+            reachStatus = chipStatus;
+          }
+        } catch {
+          reachStatus = undefined;
+        }
+      }
+      updateItemPrivacy(!creation.isActive, reachStatus);
       showBottomMsg(translate('Message.PrivacyUpdateSuccess'));
     } catch {
       showBottomMsg(translate('Response.UnknownError'));
@@ -55,7 +76,15 @@ const ItemCardPrivacyButton: FunctionComponent<
       handleDialogClose();
       handleClose();
     }
-  }, [creation, handleDialogClose, showBottomMsg, translate, handleClose, updateItemPrivacy]);
+  }, [
+    creation,
+    handleDialogClose,
+    showBottomMsg,
+    translate,
+    handleClose,
+    updateItemPrivacy,
+    showReachStatusBadge,
+  ]);
 
   const confirmMakePrivateDialog = useMemo(() => {
     return (

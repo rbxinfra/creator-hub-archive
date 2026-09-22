@@ -1,9 +1,11 @@
 import type { FunctionComponent } from 'react';
 import React, { useMemo, useEffect, useState, useRef } from 'react';
 import { useRouter } from 'next/router';
+import { useFlag } from '@rbx/flags';
 import { useTranslation } from '@rbx/intl';
 import type { ReturnPolicy } from '@rbx/thumbnails';
 import { Grid, Typography } from '@rbx/ui';
+import { enableReachStatusBadge } from '@generated/flags/creatorGameops';
 import {
   CreatorHubCreationsPermissionParameters,
   IXPLayers,
@@ -72,6 +74,9 @@ const ItemCard: FunctionComponent<React.PropsWithChildren<ItemCardProps>> = ({
   // line below (pre-existing, from #13796 / CSGO-1946), crashing check:ci for any PR that edits this
   // file. Suppress until the analyzer bug is fixed.
   const showNewBadgePattern = isCreationsPermissionIxpFetched && enableNewBadgePattern === true;
+  const { ready: isReachStatusBadgeFlagReady, value: isReachStatusBadgeEnabled } =
+    useFlag(enableReachStatusBadge);
+  const showReachStatusBadge = isReachStatusBadgeFlagReady && isReachStatusBadgeEnabled;
   const shouldRenderStatusBadge =
     item.itemType === ItemType.Game &&
     (enableAudiencesReplacement === true
@@ -155,9 +160,11 @@ const ItemCard: FunctionComponent<React.PropsWithChildren<ItemCardProps>> = ({
           coreContentEligibility={item.coreContentEligibility}
           enableAtRiskAnnotation={enableAtRiskAnnotation === true}
           useNewBadgePattern={showNewBadgePattern}
+          enableReachStatusBadge={showReachStatusBadge}
           ageRecommendation={item.ageRecommendation?.minimumAge ?? null}
           isSequestered={item.isSequestered}
           isDiscoveryBlocked={item.isDiscoveryBlocked}
+          reachStatus={item.reachStatus}
         />
       )}
 
