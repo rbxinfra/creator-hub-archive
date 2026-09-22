@@ -3876,6 +3876,9 @@
 .\!bg-surface-100 {
   background-color: var(--color-surface-100) !important;
 }
+.bg-\[color-mix\(in_srgb\2c var\(--color-surface-0\)_80\%\2c transparent\)\] {
+  background-color: color-mix(in srgb,var(--color-surface-0) 80%,transparent);
+}
 .bg-\[rgb\(from_var\(--color-system-alert\)_r_g_b_\/_0\.2\)\] {
   background-color: rgb(from var(--color-system-alert) r g b / 0.2);
 }
@@ -4706,6 +4709,10 @@
 .\[backdrop-filter\:blur\(20px\)\] {
   -webkit-backdrop-filter: blur(20px);
           backdrop-filter: blur(20px);
+}
+.\[backdrop-filter\:blur\(25px\)\] {
+  -webkit-backdrop-filter: blur(25px);
+          backdrop-filter: blur(25px);
 }
 .\[backdrop-filter\:blur\(4px\)\] {
   -webkit-backdrop-filter: blur(4px);
@@ -7030,6 +7037,10 @@ html.studio-webview.dark-theme,
   width: 100%;
 }
 
+.\[\&\>div\]\:padding-\[9px\]>div {
+  padding: 9px;
+}
+
 .\[\&\>div\]\:\!text-caption-large>div {
   font: var(--typography-caption-large-font) !important;
   letter-spacing: var(--typography-caption-large-letter-spacing) !important;
@@ -7265,6 +7276,15 @@ html.studio-webview.dark-theme,
 
 .\[\&_input\]\:\!\[width\:auto\] input {
   width: auto !important;
+}
+
+.\[\&_label\>span\]\:padding-top-none label>span {
+  padding-top: var(--padding-none);
+}
+
+.\[\&_label\>span\]\:text-body-large label>span {
+  font: var(--typography-body-large-font);
+  letter-spacing: var(--typography-body-large-letter-spacing);
 }
 
 .\[\&_label\]\:text-body-large label {

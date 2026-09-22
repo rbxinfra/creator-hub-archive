@@ -22,6 +22,8 @@ export type OwnershipContainerProps = {
   universeId: number;
   experienceCreator?: User | TGroup;
   handleClassName?: string;
+  /** Applied to the "Owner" heading text. */
+  headingClassName?: string;
 };
 
 type TransferActionStatus = 'Ineligible' | 'CanInitiate' | 'CanCancel' | 'Expired';
@@ -30,6 +32,7 @@ const OwnershipContainer: FunctionComponent<React.PropsWithChildren<OwnershipCon
   universeId,
   experienceCreator,
   handleClassName,
+  headingClassName,
 }) => {
   const { gameDetails } = useCurrentGame();
   const { translate } = useTranslation();
@@ -150,7 +153,11 @@ const OwnershipContainer: FunctionComponent<React.PropsWithChildren<OwnershipCon
     gameDetails && (
       <>
         <Typography variant='h6' color='secondary'>
-          {translate('Heading.Owner')}
+          {headingClassName ? (
+            <span className={headingClassName}>{translate('Heading.Owner')}</span>
+          ) : (
+            translate('Heading.Owner')
+          )}
         </Typography>
         <Grid container justifyContent='space-between'>
           <Grid item style={{ marginTop: 16 }}>
