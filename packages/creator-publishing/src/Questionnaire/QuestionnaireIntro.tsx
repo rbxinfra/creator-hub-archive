@@ -1,9 +1,8 @@
 import React, { type FunctionComponent, useCallback } from 'react';
-import { Alert, Button, Icon, Link, OptionSelector } from '@rbx/foundation-ui';
+import { Button, Icon, Link, OptionSelector } from '@rbx/foundation-ui';
 import { Translate } from '@rbx/intl';
 
 const NAMESPACE = 'CreatorDashboard.DeveloperQuestionnaire';
-const CreationsNamespace = 'CreatorDashboard.Creations';
 
 export type TIntroChoice = 'yes' | 'no';
 
@@ -11,7 +10,6 @@ export type TQuestionnaireIntroProps = {
   choice: TIntroChoice | undefined;
   isPublishing?: boolean;
   isAgeVerified?: boolean;
-  publishErrorKey?: string;
   onSelect: (choice: TIntroChoice) => void;
   onBack: VoidFunction;
   onContinue: VoidFunction;
@@ -24,7 +22,6 @@ const QuestionnaireIntro: FunctionComponent<TQuestionnaireIntroProps> = ({
   choice,
   isPublishing = false,
   isAgeVerified = true,
-  publishErrorKey,
   onSelect,
   onBack,
   onContinue,
@@ -39,12 +36,6 @@ const QuestionnaireIntro: FunctionComponent<TQuestionnaireIntroProps> = ({
     <div className='flex flex-col height-[100vh] [box-sizing:border-box] gap-large padding-large max-width-[640px] [.studio-webview_&]:padding-none'>
       <div className='min-height-0 grow scroll-y'>
         <div className='flex min-height-full flex-col gap-large [.studio-webview_&]:padding-x-xxlarge'>
-          {publishErrorKey !== undefined && (
-            <Alert severity='Error' variant='Feedback' hasCloseAffordance={false}>
-              <Translate namespace={CreationsNamespace} translationKey={publishErrorKey} />
-            </Alert>
-          )}
-
           <span className='text-title-large content-emphasis'>
             <Translate translationKey='Heading.TargetAgeGroup' namespace={NAMESPACE} />
           </span>

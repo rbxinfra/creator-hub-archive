@@ -1,5 +1,3 @@
-import { getErrorCodeFromHttpResponse } from '../utils/getErrorCodeFromHttpResponse';
-
 export const UnknownErrorTranslationKey = 'Error.UnknownError';
 
 enum ConfigureUniverseErrorCode {
@@ -19,9 +17,26 @@ export const ConfigureUniverseErrorTranslationKeys: Readonly<Record<number, stri
 };
 
 const getConfigureUniverseErrorTranslationKey = (error: unknown): string => {
-  const code = getErrorCodeFromHttpResponse(error);
+  if (error instanceof Error && error.cause !== undefined) {
+    return getConfigureUniverseErrorTranslationKey(error.cause);
+  }
 
-  if (code === undefined) {
+  if (typeof error !== 'object' || error === null || !('errors' in error)) {
+    return UnknownErrorTranslationKey;
+  }
+
+  const errors: unknown = error.errors;
+  if (!Array.isArray(errors)) {
+    return UnknownErrorTranslationKey;
+  }
+
+  const firstError: unknown = errors[0];
+  if (typeof firstError !== 'object' || firstError === null || !('code' in firstError)) {
+    return UnknownErrorTranslationKey;
+  }
+
+  const code: unknown = firstError.code;
+  if (typeof code !== 'number') {
     return UnknownErrorTranslationKey;
   }
 

@@ -156,21 +156,6 @@ export const getUpdateUniverseAudienceMutationOptions = (
   });
 };
 
-const activateUniverseFn = async (universeId: number) => {
-  const { error } = await developClient.POST('/v1/universes/{universeId}/activate', {
-    params: { path: { universeId } },
-  });
-  if (error) {
-    throw new Error('Failed to activate universe.', { cause: error });
-  }
-};
-
-export const getActivateUniverseMutationOptions = (universeId: number) => {
-  return mutationOptions({
-    mutationFn: async () => activateUniverseFn(universeId),
-  });
-};
-
 export const getUpdateUniverseConfigurationMutationOptions = (
   universeId: number,
   rootPlaceId: number,

@@ -9,7 +9,7 @@ const ControlsNamespace = 'CreatorDashboard.Controls';
 export type TFacialAgeEstimationProps = {
   onBack: VoidFunction;
   onContinue: VoidFunction;
-  isLoading?: boolean;
+  isPolling?: boolean;
 };
 
 type TIllustrationIcon = 'icon-regular-photo-camera-face' | 'icon-regular-shield-lock';
@@ -34,7 +34,7 @@ const FacialAgeEstimationIllustration: FunctionComponent = () => (
 const FacialAgeEstimation: FunctionComponent<TFacialAgeEstimationProps> = ({
   onBack,
   onContinue,
-  isLoading = false,
+  isPolling = false,
 }) => (
   <div className='flex height-[560px] max-width-[640px] flex-col'>
     <div className='min-height-0 grow scroll-y'>
@@ -66,8 +66,8 @@ const FacialAgeEstimation: FunctionComponent<TFacialAgeEstimationProps> = ({
         type='button'
         size='Small'
         variant='Emphasis'
-        isLoading={isLoading}
-        isDisabled={isLoading}
+        isLoading={isPolling}
+        isDisabled={isPolling}
         onClick={onContinue}>
         <Translate namespace={ControlsNamespace} translationKey='Action.Continue' />
       </Button>

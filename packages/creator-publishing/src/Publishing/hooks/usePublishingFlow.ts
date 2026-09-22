@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { getUniverseAudienceReachQueryKey } from '../../queries/coreContentQueries';
 import {
-  getActivateUniverseMutationOptions,
   getUniverseConfigurationQueryOptions,
   getUpdateUniverseAudienceMutationOptions,
 } from '../../queries/developQueries';
@@ -27,7 +26,6 @@ import {
   type TAgeVerificationPollingStopReason,
   type TAgeVerificationStatusResult,
 } from '../age-verification/useAgeVerificationStatus';
-import { UnknownErrorTranslationKey } from '../game-details/configureUniverseErrorUtils';
 import type { TExperienceGenre, TExperienceSubgenre } from '../game-details/experienceGenres';
 import {
   getCreatorHubPlaceIconUrl,
@@ -133,7 +131,6 @@ export type TPublishingFlow = {
     isPublishing: boolean;
     isAgeVerified: boolean;
     isAgeVerificationPolling: boolean;
-    publishErrorKey: string | undefined;
   };
   gameDetails: TGameDetailsEditor;
   invite: Pick<TInviteProps, 'universeId' | 'userId'> | undefined;
@@ -194,10 +191,8 @@ const usePublishingFlow = ({
     currentReleaseType,
   );
   const [questionnaireChoice, setQuestionnaireChoice] = useState<TIntroChoice | undefined>();
-  const [publishErrorKey, setPublishErrorKey] = useState<string | undefined>();
   const inviteOperationStartedAt = useRef<number | null>(null);
   const gameDetailsOperationStartedAt = useRef<number | null>(null);
-  const publishOperationStartedAt = useRef<number | null>(null);
   const hasCompletedFlow = useRef(false);
 
   const { mutateAsync: updateAudience, isPending: isUpdateAudiencePending } = useMutation({
@@ -212,9 +207,6 @@ const usePublishingFlow = ({
       });
     },
   });
-  const { mutateAsync: activateUniverse, isPending: isActivateUniversePending } = useMutation(
-    getActivateUniverseMutationOptions(universeId),
-  );
   const { mutateAsync: submitSimplifiedRating, isPending: isSubmitSimplifiedRatingPending } =
     useMutation(getSubmitSimplifiedRatingMutationOptions(universeId));
 
@@ -266,15 +258,6 @@ const usePublishingFlow = ({
     [completeOperation],
   );
 
-  const completePublishOperation = useCallback(
-    (status: TPublishingOperationStatus) => {
-      const startedAt = publishOperationStartedAt.current ?? Date.now();
-      completeOperation(PublishingOperation.Publish, startedAt, status);
-      publishOperationStartedAt.current = null;
-    },
-    [completeOperation],
-  );
-
   const iconCreatorHubUrl = getCreatorHubPlaceIconUrl(universeId, experience.rootPlaceId);
   const thumbnailCreatorHubUrl = getCreatorHubPlaceThumbnailsUrl(
     universeId,
@@ -310,7 +293,6 @@ const usePublishingFlow = ({
   const handleBackFromConfiguring = useCallback(() => {
     telemetry.logActionClicked(PublishingAction.Back);
     telemetry.logStepViewed({ step: PublishingStep.Initial });
-    setPublishErrorKey(undefined);
     setState({ step: 'status', editor: 'closed' });
   }, [telemetry]);
 
@@ -332,39 +314,35 @@ const usePublishingFlow = ({
 
   const publishPublicly = useCallback(
     async (submitRating: boolean) => {
-      publishOperationStartedAt.current = Date.now();
+      const startedAt = Date.now();
       startOperation(PublishingOperation.Publish);
       try {
         if (submitRating) {
           await submitSimplifiedRating();
         }
-      } catch {
-        completePublishOperation(PublishingOperationStatus.Failure);
-        setPublishErrorKey(UnknownErrorTranslationKey);
-        return;
-      }
-
-      if (!canSkipAgeVerification) {
-        finishOrVerifyAge();
-        return;
-      }
-
-      try {
         await updateAudience(releaseTypeToAudiences('Public'));
-        await activateUniverse();
-        completePublishOperation(PublishingOperationStatus.Success);
-        finishFlow();
+        completeOperation(
+          PublishingOperation.Publish,
+          startedAt,
+          PublishingOperationStatus.Success,
+        );
+        finishOrVerifyAge();
       } catch {
-        completePublishOperation(PublishingOperationStatus.Failure);
-        setPublishErrorKey(UnknownErrorTranslationKey);
+        completeOperation(
+          PublishingOperation.Publish,
+          startedAt,
+          PublishingOperationStatus.Failure,
+        );
+        if (hasCompletedQuestionnaire && !canSkipAgeVerification) {
+          finishOrVerifyAge();
+        }
       }
     },
     [
-      activateUniverse,
       canSkipAgeVerification,
-      completePublishOperation,
-      finishFlow,
+      completeOperation,
       finishOrVerifyAge,
+      hasCompletedQuestionnaire,
       startOperation,
       submitSimplifiedRating,
       updateAudience,
@@ -375,12 +353,11 @@ const usePublishingFlow = ({
     if (!releaseType) {
       return;
     }
-    setPublishErrorKey(undefined);
     await publishPublicly(true);
   }, [publishPublicly, releaseType]);
 
   // The questionnaire is a separate host surface, so the flow remounts on the way back from a
-  // completed one. Returning creators take the same make-public-or-FAE path the
+  // completed one. Returning creators take the same publish-then-age-verification path the
   // no-restricted-content answer takes, minus the simplified rating the questionnaire replaces.
   const hasResumedFromQuestionnaire = useRef(false);
   useEffect(() => {
@@ -397,13 +374,10 @@ const usePublishingFlow = ({
 
   const handleBackFromAgeVerification = useCallback(() => {
     ageVerification.stopPolling();
-    if (publishOperationStartedAt.current !== null) {
-      completePublishOperation(PublishingOperationStatus.Failure);
-    }
     telemetry.logActionClicked(PublishingAction.Back);
     telemetry.logStepViewed({ step: PublishingStep.ContentRating });
     setState({ step: 'configuring', editor: 'closed' });
-  }, [ageVerification, completePublishOperation, telemetry]);
+  }, [ageVerification, telemetry]);
 
   const handleContinueAgeVerification = useCallback(() => {
     telemetry.logActionClicked(PublishingAction.Continue);
@@ -421,32 +395,24 @@ const usePublishingFlow = ({
           startedAt,
           AgeVerificationOperationStatus[reason],
         );
-        if (reason !== AgeVerificationPollingStopReason.Verified) {
-          return;
+        if (reason === AgeVerificationPollingStopReason.Verified) {
+          // Invalidate the audience reach query to update the status card
+          void queryClient.invalidateQueries({
+            queryKey: getUniverseAudienceReachQueryKey(universeId),
+          });
+          finishFlow();
         }
-
-        void (async () => {
-          try {
-            await updateAudience(releaseTypeToAudiences('Public'));
-            await activateUniverse();
-            completePublishOperation(PublishingOperationStatus.Success);
-            finishFlow();
-          } catch {
-            completePublishOperation(PublishingOperationStatus.Failure);
-          }
-        })();
       },
     });
   }, [
-    activateUniverse,
     ageVerification,
     completeOperation,
-    completePublishOperation,
     finishFlow,
     onStartAgeVerification,
+    queryClient,
     startOperation,
     telemetry,
-    updateAudience,
+    universeId,
   ]);
 
   const handleEditGameDetails = useCallback(() => {
@@ -544,11 +510,6 @@ const usePublishingFlow = ({
   const hasPlaytesters = publishStatusVariant === PublishStatusVariant.PrivatePlaytesters;
   const isAllAges = publishStatusVariant === PublishStatusVariant.PublicAllAges;
 
-  const handleSetQuestionnaireChoice = useCallback((choice: TIntroChoice) => {
-    setPublishErrorKey(undefined);
-    setQuestionnaireChoice(choice);
-  }, []);
-
   const actions = useMemo<TPublishingFlowActions>(
     () => ({
       beginPublishing: handleBeginPublishing,
@@ -569,7 +530,7 @@ const usePublishingFlow = ({
       manageReach: handleManageReach,
       openQuestionnaire: handleOpenQuestionnaire,
       onPlaytest,
-      setQuestionnaireChoice: handleSetQuestionnaireChoice,
+      setQuestionnaireChoice,
       setReleaseType,
     }),
     [
@@ -590,7 +551,6 @@ const usePublishingFlow = ({
       handlePromoteWithAds,
       handlePublish,
       handleReachPlayersUnder16,
-      handleSetQuestionnaireChoice,
       onPlaytest,
     ],
   );
@@ -613,11 +573,9 @@ const usePublishingFlow = ({
       publishStatusVariant,
       releaseType,
       questionnaireChoice,
-      isPublishing:
-        isSubmitSimplifiedRatingPending || isUpdateAudiencePending || isActivateUniversePending,
+      isPublishing: isSubmitSimplifiedRatingPending || isUpdateAudiencePending,
       isAgeVerified: canSkipAgeVerification,
       isAgeVerificationPolling: ageVerification.isPolling,
-      publishErrorKey,
     },
     gameDetails,
     invite: experienceOwnerId === undefined ? undefined : { universeId, userId: experienceOwnerId },
