@@ -77,6 +77,7 @@ export type TPublishingFlowOptions = {
   publishStatusVariant: TPublishStatusVariant;
   ageVerification: TAgeVerificationStatusResult;
   skipAgeVerification?: boolean;
+  hasContentRating?: boolean;
   onClose: VoidFunction;
   onManagePlaytesters: VoidFunction;
   onPromoteWithAds: VoidFunction;
@@ -165,6 +166,7 @@ const usePublishingFlow = ({
   publishStatusVariant,
   ageVerification,
   skipAgeVerification = false,
+  hasContentRating = false,
   onClose,
   onManagePlaytesters,
   onPromoteWithAds,
@@ -304,14 +306,6 @@ const usePublishingFlow = ({
     onSaveSucceeded: handleGameDetailsSaveSucceeded,
   });
 
-  const handleBeginPublishing = useCallback(() => {
-    telemetry.logActionClicked(PublishingAction.ReleaseOnRoblox);
-    telemetry.logStepViewed({ step: PublishingStep.ContentRating });
-    setReleaseType('Public');
-    setQuestionnaireChoice(undefined);
-    setState({ step: 'configuring', editor: 'closed' });
-  }, [telemetry]);
-
   const handleBackFromConfiguring = useCallback(() => {
     telemetry.logActionClicked(PublishingAction.Back);
     telemetry.logStepViewed({ step: PublishingStep.Initial });
@@ -384,6 +378,28 @@ const usePublishingFlow = ({
     await publishPublicly(true);
   }, [publishPublicly, releaseType]);
 
+  const isPublishing =
+    isSubmitSimplifiedRatingPending || isUpdateAudiencePending || isActivateUniversePending;
+  // Already-rated Continue calls publishPublicly immediately, and canSkipAgeVerification is false
+  // while the age-verification query is still loading. Wait for status the same way the
+  // questionnaire-resume effect does so verified creators are not sent to FAE.
+  const isWaitingForAgeVerification = hasContentRating && ageVerification.status === undefined;
+
+  const handleBeginPublishing = useCallback(() => {
+    telemetry.logActionClicked(PublishingAction.ReleaseOnRoblox);
+    setReleaseType('Public');
+    setQuestionnaireChoice(undefined);
+    if (hasContentRating) {
+      if (isPublishing || ageVerification.status === undefined) {
+        return;
+      }
+      void publishPublicly(false);
+      return;
+    }
+    telemetry.logStepViewed({ step: PublishingStep.ContentRating });
+    setState({ step: 'configuring', editor: 'closed' });
+  }, [ageVerification.status, hasContentRating, isPublishing, publishPublicly, telemetry]);
+
   // The questionnaire is a separate host surface, so the flow remounts on the way back from a
   // completed one. Returning creators take the same make-public-or-FAE path the
   // no-restricted-content answer takes, minus the simplified rating the questionnaire replaces.
@@ -406,9 +422,14 @@ const usePublishingFlow = ({
       completePublishOperation(PublishingOperationStatus.Failure);
     }
     telemetry.logActionClicked(PublishingAction.Back);
+    if (hasContentRating) {
+      telemetry.logStepViewed({ step: PublishingStep.Initial });
+      setState({ step: 'status', editor: 'closed' });
+      return;
+    }
     telemetry.logStepViewed({ step: PublishingStep.ContentRating });
     setState({ step: 'configuring', editor: 'closed' });
-  }, [ageVerification, completePublishOperation, telemetry]);
+  }, [ageVerification, completePublishOperation, hasContentRating, telemetry]);
 
   const handleContinueAgeVerification = useCallback(() => {
     telemetry.logActionClicked(PublishingAction.Continue);
@@ -625,8 +646,7 @@ const usePublishingFlow = ({
       publishStatusVariant,
       releaseType,
       questionnaireChoice,
-      isPublishing:
-        isSubmitSimplifiedRatingPending || isUpdateAudiencePending || isActivateUniversePending,
+      isPublishing: isPublishing || isWaitingForAgeVerification,
       isAgeVerified: canSkipAgeVerification,
       isAgeVerificationPolling: ageVerification.isPolling,
       publishErrorKey,

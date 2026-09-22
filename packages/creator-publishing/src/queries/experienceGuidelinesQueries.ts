@@ -1,7 +1,11 @@
-import { mutationOptions } from '@tanstack/react-query';
-import type { Status } from '@rbx/client-experience-guidelines-service/v1';
+import { mutationOptions, queryOptions } from '@tanstack/react-query';
+import type {
+  Status,
+  V1Beta1MultiGetAgeRecommendationResponse,
+} from '@rbx/client-experience-guidelines-service/v1';
 import experienceGuidelinesServiceApiClient from '../Questionnaire/clients/experienceGuidelinesService';
 import { getResponseFromError } from '../Questionnaire/clients/getResponseFromError';
+import { CONTENT_UNRATED } from '../Questionnaire/constants/links';
 
 // EGS rejects a repeat submit with HTTP 400 + FAILED_PRECONDITION when the universe is already
 // rated. Other preconditions also use code 9, so require the already-rated message marker too.
@@ -45,4 +49,24 @@ export const getSubmitSimplifiedRatingMutationOptions = (universeId: number) =>
         throw error;
       }
     },
+  });
+
+export const getAgeRecommendationsQueryKey = (universeId: number) =>
+  ['experienceGuidelines', 'ageRecommendations', universeId] as const;
+
+export const hasContentRatingFromAgeRecommendations = (
+  data: V1Beta1MultiGetAgeRecommendationResponse | undefined,
+  universeId: number,
+): boolean => {
+  const contentMaturity = data?.ageRecommendationDetailsByUniverse?.find(
+    (entry) => entry.universeId === universeId,
+  )?.ageRecommendationDetails?.ageRecommendationSummary?.ageRecommendation?.contentMaturity;
+
+  return !!contentMaturity && contentMaturity !== CONTENT_UNRATED;
+};
+
+export const getAgeRecommendationsQueryOptions = (universeId: number) =>
+  queryOptions({
+    queryKey: getAgeRecommendationsQueryKey(universeId),
+    queryFn: () => experienceGuidelinesServiceApiClient.multiGetAgeRecommendations([universeId]),
   });

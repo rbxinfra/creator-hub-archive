@@ -11,6 +11,10 @@ import {
   getUniverseConfigurationQueryOptions,
 } from '../queries/developQueries';
 import { getExperienceGenreQueryOptions } from '../queries/experienceGenreQueries';
+import {
+  getAgeRecommendationsQueryOptions,
+  hasContentRatingFromAgeRecommendations,
+} from '../queries/experienceGuidelinesQueries';
 import { getGamesDetailsQueryOptions } from '../queries/gamesQueries';
 import { getGroupOwnerQueryOptions } from '../queries/groupsQueries';
 import { getGameIconQueryOptions, getGameThumbnailQueryOptions } from '../queries/thumbnailQueries';
@@ -53,6 +57,7 @@ export type TPublishingData = Pick<
   | 'publishStatusVariant'
   | 'ageVerification'
   | 'skipAgeVerification'
+  | 'hasContentRating'
 >;
 
 type TPublishingDataContainerProps = {
@@ -169,6 +174,10 @@ const PublishingConfigurationDataContainer: FunctionComponent<
   const { data: playtesters, isPending: isPlaytestersPending } = useQuery(
     getPlaytestersQueryOptions(universeId),
   );
+  // Age recommendation is non-suspense so a failed fetch degrades to today's intro instead of
+  // an error boundary.
+  const { data: ageRecommendations } = useQuery(getAgeRecommendationsQueryOptions(universeId));
+  const hasContentRating = hasContentRatingFromAgeRecommendations(ageRecommendations, universeId);
   // Genre is optional for the rest of the publishing flow, so a failed fetch must not
   // take down publish status. Game details just opens with empty genre fields.
   const { data: experienceGenre, isPending: isExperienceGenrePending } = useQuery(
@@ -254,6 +263,7 @@ const PublishingConfigurationDataContainer: FunctionComponent<
         thumbnailIds,
         publishStatusVariant,
         ageVerification,
+        hasContentRating,
       })}
     </PublishingTelemetryContainer>
   );

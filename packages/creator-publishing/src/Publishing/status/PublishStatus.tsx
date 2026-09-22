@@ -31,6 +31,7 @@ export type TPublishStatusProps = {
   isPrivate: boolean;
   hasPlaytesters: boolean;
   isAllAges: boolean;
+  isPublishing?: boolean;
   onClose: VoidFunction;
   onEditDetails: VoidFunction;
   onInvitePlaytesters: VoidFunction;
@@ -65,6 +66,7 @@ const PublishStatus: FunctionComponent<TPublishStatusProps> = ({
   isPrivate,
   hasPlaytesters,
   isAllAges,
+  isPublishing = false,
   onClose,
   onEditDetails,
   onInvitePlaytesters,
@@ -102,6 +104,7 @@ const PublishStatus: FunctionComponent<TPublishStatusProps> = ({
             isPrivate={isPrivate}
             hasPlaytesters={hasPlaytesters}
             isAllAges={isAllAges}
+            isPublishing={isPublishing}
             onInvitePlaytesters={onInvitePlaytesters}
             onManagePlaytesters={onManagePlaytesters}
             onPublishPublicly={onPublishPublicly}

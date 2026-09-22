@@ -89,6 +89,7 @@ const CreatorHubPublishingView: FunctionComponent<TCreatorHubPublishingViewProps
           isPrivate={status.isPrivate}
           hasPlaytesters={status.hasPlaytesters}
           isAllAges={status.isAllAges}
+          isPublishing={configuration.isPublishing}
           size='Large'
           onInvitePlaytesters={invite === undefined ? noop : actions.inviteToPlaytest}
           onManagePlaytesters={invite === undefined ? noop : actions.inviteToPlaytest}

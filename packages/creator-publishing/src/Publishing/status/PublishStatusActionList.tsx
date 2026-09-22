@@ -15,6 +15,7 @@ type TPublishStatusActionListProps = {
   hasPlaytesters: boolean;
   isAllAges: boolean;
   size?: TListItemSize;
+  isPublishing?: boolean;
   onInvitePlaytesters: VoidFunction;
   onManagePlaytesters: VoidFunction;
   onPublishPublicly: VoidFunction;
@@ -30,6 +31,7 @@ const PublishStatusActionList: FunctionComponent<TPublishStatusActionListProps> 
   isPrivate,
   hasPlaytesters,
   isAllAges,
+  isPublishing = false,
   size = 'XSmall',
   onInvitePlaytesters,
   onManagePlaytesters,
@@ -89,6 +91,8 @@ const PublishStatusActionList: FunctionComponent<TPublishStatusActionListProps> 
                 variant='SoftEmphasis'
                 size='Small'
                 className='width-[110px]'
+                isLoading={isPublishing}
+                isDisabled={isPublishing}
                 onClick={onPublishPublicly}>
                 {translateWithNamespace(PublishingNamespace, 'Action.Continue')}
               </Button>
