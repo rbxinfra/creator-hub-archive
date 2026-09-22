@@ -1,5 +1,6 @@
 import { RAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
+import { stripHighlightTags } from '@modules/charts-generic/tables/cells/HighlightedTagText';
 import { ColumnType } from '@modules/charts-generic/tables/types/GenericColumnType';
 import type {
   CellDataType,
@@ -135,10 +136,14 @@ const buildFirstSeenPlaceVersionCell = (detail: ErrorLogDetail | undefined): Cel
       : '\u2014',
 });
 
-const buildMessageCell = (detail: ErrorLogDetail | undefined): CellDataType => ({
-  type: ColumnType.Text,
-  value: detail?.message ?? '',
-});
+const buildMessageCell = (detail: ErrorLogDetail | undefined): CellDataType => {
+  const highlightedValue = detail?.message ?? '';
+  return {
+    type: ColumnType.Text,
+    value: stripHighlightTags(highlightedValue),
+    highlightedValue,
+  };
+};
 
 const buildStackTraceCell = (detail: ErrorLogDetail | undefined): CellDataType => ({
   type: ColumnType.Text,
@@ -259,7 +264,9 @@ export const buildErrorLogTableV2CustomColumns = (
     columnType: ColumnType.Actions,
     widthWeight: ACTIONS_WIDTH_WEIGHT,
     buildCell: (detail) => {
-      const message = detail?.message ?? '';
+      // The message carries keyword-search highlight tags, which must not leak
+      // into the ignore rule's pattern or it would never match a real log.
+      const message = stripHighlightTags(detail?.message ?? '');
       return {
         type: ColumnType.Actions,
         actions: [

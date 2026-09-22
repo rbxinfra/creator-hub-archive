@@ -358,7 +358,7 @@ const ImportQueue: FunctionComponent = () => {
             <SheetTitle>{translations.importAssets}</SheetTitle>
             {defaultCreator?.ownerName ? (
               <SheetDescription>
-                <div className='padding-left-xlarge padding-right-large padding-bottom-medium text-body-medium content-muted'>
+                <div className='padding-left-xlarge padding-right-large padding-bottom-medium text-title-medium content-muted'>
                   {translations.uploadingTo(defaultCreator.ownerName)}
                 </div>
               </SheetDescription>
@@ -451,7 +451,7 @@ const ImportQueue: FunctionComponent = () => {
                             }}>
                             <Menu className='padding-small'>
                               <MenuItem value='all' title={translations.allTypes} />
-                              <MenuItem value='image' title={translations.fileTypeLabels.image} />
+                              <MenuItem value='image' title={translations.decalsAssetType} />
                               <MenuItem value='audio' title={translations.fileTypeLabels.audio} />
                               <MenuItem value='video' title={translations.fileTypeLabels.video} />
                             </Menu>

@@ -72,6 +72,8 @@ type BaseCellType = {
 type TextCellType = BaseCellType & {
   type: ColumnType.Text;
   value: string;
+  /** Display-only value containing highlight tags; logical consumers use value. */
+  highlightedValue?: string;
   fontFamily?: string;
   /** When true, limit text content to one line with trailing ellipsis */
   truncated?: boolean;

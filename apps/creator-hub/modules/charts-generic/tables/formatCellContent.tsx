@@ -28,6 +28,7 @@ import logAnalyticsError from '../utils/logAnalyticsError';
 import ActionColumnCell from './cells/ActionColumnCell';
 import cellAlignmentToJustifyContent from './cells/cellAlignmentToJustifyContent';
 import CodeColumnCell from './cells/CodeColumnCell';
+import HighlightedTagText, { containsHighlightTags } from './cells/HighlightedTagText';
 import CopyRawJSONButton from './CopyRawJSONButton';
 import GenericCellContentWithTooltip from './GenericCellContentWithTooltip';
 import InlinePriceWithRobuxIcon from './InlinePriceWithRobuxIcon';
@@ -73,7 +74,11 @@ const formatCellContent = <
         </Typography>
       );
     case ColumnType.Text: {
-      return cellValue.value;
+      const displayValue = cellValue.highlightedValue ?? cellValue.value;
+      if (containsHighlightTags(displayValue)) {
+        return <HighlightedTagText text={displayValue} />;
+      }
+      return displayValue;
     }
     case ColumnType.Number: {
       const { value, comparisonChipSpec } = cellValue;

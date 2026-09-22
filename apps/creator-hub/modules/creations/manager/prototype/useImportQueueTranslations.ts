@@ -203,7 +203,7 @@ const buildImportQueueTranslations = ({
       translationKey('Action.BulkUpload.BrowseFiles', TranslationNamespace.Creations),
     ),
     browseFolder: tPendingTranslation(
-      'Browse folder',
+      'Browse folders',
       'Button that opens a folder picker for bulk asset upload.',
       translationKey('Action.BulkUpload.BrowseFolder', TranslationNamespace.Creations),
     ),
@@ -559,7 +559,7 @@ const buildImportQueueTranslations = ({
     ),
     statusLabels,
     supportedFilesDescription: tPendingTranslation(
-      'Drag and drop files or folders here, or browse your device. Files selected from folders are added as individual Development Items.',
+      'Drag and drop files or folders here, or browse your device.',
       'Instructions shown in the empty bulk asset upload drop zone.',
       translationKey('Description.BulkUpload.DropZone', TranslationNamespace.Creations),
     ),
