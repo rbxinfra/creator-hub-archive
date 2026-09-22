@@ -1,6 +1,9 @@
+import type { FC, ReactNode } from 'react';
 import type { NextLayoutPage } from 'next';
+import { useFlag } from '@rbx/flags';
 import { Translate } from '@rbx/intl';
 import { SnackbarProvider } from '@rbx/ui';
+import { isUpdatedPublishingFlowEnabled } from '@generated/flags/creatorPlatform';
 import Authenticated from '@modules/authentication/Authenticated';
 /*
  * NOTE(lucaswang 02-15-2023): Part of the task https://roblox.atlassian.net/browse/DSA-900
@@ -23,10 +26,24 @@ const Access: NextLayoutPage = () => {
   );
 };
 
-Access.getPageLayout = (page) =>
-  getCreationsPageLayout(page, {
-    title: <Translate namespace='CreatorDashboard.Navigation' translationKey='Heading.Access' />,
+const AccessPageLayout: FC<{ page: ReactNode }> = ({ page }) => {
+  const { ready, value: isUpdatedPublishingFlowEnabledValue } = useFlag(
+    isUpdatedPublishingFlowEnabled,
+  );
+
+  return getCreationsPageLayout(page, {
+    title: (
+      <Translate
+        namespace='CreatorDashboard.Navigation'
+        translationKey={
+          ready && isUpdatedPublishingFlowEnabledValue ? 'Heading.GameAccess' : 'Heading.Access'
+        }
+      />
+    ),
   });
+};
+
+Access.getPageLayout = (page: ReactNode) => <AccessPageLayout page={page} />;
 Access.loggerConfig = { rosId: RosTeams.CollaborativeTools };
 
 export default Access;

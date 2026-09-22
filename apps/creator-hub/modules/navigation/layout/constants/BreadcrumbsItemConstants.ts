@@ -36,6 +36,7 @@ export type getDisplayNameParams = {
   translate: (key: string, args?: { [key: string]: string }) => string;
   itemType?: Item;
   enableQuestionnaireV2?: boolean;
+  isUpdatedPublishingFlowEnabled?: boolean;
   itemName?: string;
 };
 
@@ -738,9 +739,9 @@ export const RouterParseItemToBreadcrumbItemDetails: { [key: string]: Breadcrumb
     },
   },
   'experience-questionnaire': {
-    displayName: ({ translate, enableQuestionnaireV2 }) => {
+    displayName: ({ translate, enableQuestionnaireV2, isUpdatedPublishingFlowEnabled }) => {
       let key = 'Heading.ExperienceQuestionnaire';
-      if (enableQuestionnaireV2) {
+      if (enableQuestionnaireV2 || isUpdatedPublishingFlowEnabled) {
         key = 'Heading.ContentRatings';
       }
       return createNameWithTranslate({ key }, translate);
@@ -890,8 +891,13 @@ export const RouterParseItemToBreadcrumbItemDetails: { [key: string]: Breadcrumb
     breadcrumbType: BreadcrumbItemType.Videos,
   },
   access: {
-    displayName: ({ translate }) => {
-      return createNameWithTranslate({ key: 'Heading.AccessSettings' }, translate);
+    displayName: ({ translate, isUpdatedPublishingFlowEnabled }) => {
+      return createNameWithTranslate(
+        {
+          key: isUpdatedPublishingFlowEnabled ? 'Heading.GameAccess' : 'Heading.AccessSettings',
+        },
+        translate,
+      );
     },
     breadcrumbType: BreadcrumbItemType.Access,
   },
@@ -1153,7 +1159,7 @@ export const RouterParseItemToBreadcrumbItemDetails: { [key: string]: Breadcrumb
   },
   'game-join': {
     displayName: ({ translate }) => {
-      return createNameWithTranslate({ key: 'Title.GameJoin' }, translate);
+      return createNameWithTranslate({ key: 'Heading.GameAccess' }, translate);
     },
     breadcrumbType: BreadcrumbItemType.GameJoin,
   },

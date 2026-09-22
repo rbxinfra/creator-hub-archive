@@ -141,19 +141,23 @@ const gameDetailsFeature: Feature<CreationsFeatureSettings> = {
 const contentRatingFeature: Feature<CreationsFeatureSettings> = {
   key: 'contentRating',
   nameKey: 'Heading.ContentRatings',
-  path: '/content-rating',
+  path: '/experience-questionnaire',
   sectionTitleKey: 'Heading.Settings',
   isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
-    (settings?.canConfigure ?? false) && (settings?.isUpdatedPublishingFlowEnabled ?? false),
+    process.env.buildTarget !== 'luobu' &&
+    (settings?.canConfigure ?? false) &&
+    (settings?.isUpdatedPublishingFlowEnabled ?? false),
 };
 
 const gameJoinFeature: Feature<CreationsFeatureSettings> = {
   key: 'gameJoin',
-  nameKey: 'Title.GameJoin',
-  path: '/game-join',
+  nameKey: 'Heading.GameAccess',
+  path: '/access',
   sectionTitleKey: 'Heading.Settings',
   isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
-    (settings?.canConfigure ?? false) && (settings?.isUpdatedPublishingFlowEnabled ?? false),
+    process.env.buildTarget !== 'luobu' &&
+    (settings?.canConfigure ?? false) &&
+    (settings?.isUpdatedPublishingFlowEnabled ?? false),
 };
 
 const audienceReachFeature: Feature<CreationsFeatureSettings> = {
@@ -236,7 +240,9 @@ const accessFeature: Feature<CreationsFeatureSettings> = {
   path: '/access',
   sectionTitleKey: 'Heading.Access',
   isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
-    process.env.buildTarget !== 'luobu' && (settings?.canConfigure ?? false),
+    process.env.buildTarget !== 'luobu' &&
+    (settings?.canConfigure ?? false) &&
+    !(settings?.isUpdatedPublishingFlowEnabled ?? false),
 };
 
 const communicationSettingsFeature: Feature<CreationsFeatureSettings> = {
@@ -335,7 +341,8 @@ const experienceQuestionnaireFeature: Feature<CreationsFeatureSettings> = {
   isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
     process.env.buildTarget !== 'luobu' &&
     (settings?.canConfigure ?? false) &&
-    !settings?.shouldUseQuestionnaireV2,
+    !settings?.shouldUseQuestionnaireV2 &&
+    !(settings?.isUpdatedPublishingFlowEnabled ?? false),
 };
 
 const maturityAndComplianceFeature: Feature<CreationsFeatureSettings> = {
@@ -346,7 +353,8 @@ const maturityAndComplianceFeature: Feature<CreationsFeatureSettings> = {
   isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
     process.env.buildTarget !== 'luobu' &&
     (settings?.canConfigure ?? false) &&
-    (settings?.shouldUseQuestionnaireV2 ?? false),
+    (settings?.shouldUseQuestionnaireV2 ?? false) &&
+    !(settings?.isUpdatedPublishingFlowEnabled ?? false),
 };
 
 const feedbackFeature: Feature<CreationsFeatureSettings> = {
@@ -797,7 +805,12 @@ const topLevelSettingsFeature = {
 creationsFeatureManager.addFeature(topLevelSettingsFeature);
 
 // Configure
-const contentSettingsFeatureV2 = { ...contentSettingsFeature, nameKey: 'Heading.Settings' };
+const contentSettingsFeatureV2 = {
+  ...contentSettingsFeature,
+  nameKey: 'Heading.Settings',
+  isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
+    (settings?.canConfigure ?? false) && !(settings?.isUpdatedPublishingFlowEnabled ?? false),
+};
 
 const chatCategoryFeature: Feature<CreationsFeatureSettings> = {
   key: 'chat',

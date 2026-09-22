@@ -1,5 +1,7 @@
 import { useMemo } from 'react';
+import { useFlag } from '@rbx/flags';
 import { useTranslation } from '@rbx/intl';
+import { isUpdatedPublishingFlowEnabled as isUpdatedPublishingFlowEnabledFlag } from '@generated/flags/creatorPlatform';
 import useQuestionnaireV2Gate from '@modules/experience-questionnaire/hooks/useQuestionnaireV2Gate';
 import type {
   getDisplayNameParams,
@@ -10,6 +12,8 @@ import useNavigationItemGroupState from './useNavigationItemGroupState';
 export default function useAppBreadcrumbsData() {
   const { translate } = useTranslation();
   const { shouldUseV2: enableQuestionnaireV2 } = useQuestionnaireV2Gate();
+  const { ready: isUpdatedPublishingFlowEnabledReady, value: isUpdatedPublishingFlowEnabled } =
+    useFlag(isUpdatedPublishingFlowEnabledFlag);
   const {
     itemNameMapping,
     currentItemType,
@@ -33,8 +37,16 @@ export default function useAppBreadcrumbsData() {
       translate,
       itemType: currentItemType,
       enableQuestionnaireV2,
+      isUpdatedPublishingFlowEnabled:
+        isUpdatedPublishingFlowEnabledReady && isUpdatedPublishingFlowEnabled,
     };
-  }, [currentItemType, enableQuestionnaireV2, translate]);
+  }, [
+    currentItemType,
+    enableQuestionnaireV2,
+    isUpdatedPublishingFlowEnabled,
+    isUpdatedPublishingFlowEnabledReady,
+    translate,
+  ]);
 
   const pathLinkParams: getLinkPathParams = useMemo(() => {
     return {
