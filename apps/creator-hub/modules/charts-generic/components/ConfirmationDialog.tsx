@@ -96,6 +96,7 @@ const ConfirmationDialog: FC<ConfirmationDialogProps> = ({
             type='button'
             className='fill basis-0'
             isLoading={isLoading}
+            isDisabled={isLoading}
             onClick={onPrimaryAction}>
             {resolvedPrimaryLabel}
           </Button>

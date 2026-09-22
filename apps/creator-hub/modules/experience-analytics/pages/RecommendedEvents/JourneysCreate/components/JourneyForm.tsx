@@ -1,5 +1,5 @@
 import type { FC } from 'react';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Control, UseFormGetValues, UseFormTrigger } from 'react-hook-form';
 import { Controller, useFieldArray, useForm } from 'react-hook-form';
@@ -170,13 +170,12 @@ const JourneyForm: FC<JourneyFormProps> = ({
   const {
     control,
     handleSubmit,
-    setError,
     getValues,
     trigger,
-    formState: { errors, isSubmitting, isDirty },
+    formState: { isSubmitting, isDirty, isValid },
   } = useForm<JourneyFormValues>({
     defaultValues,
-    mode: 'onTouched',
+    mode: 'onChange',
   });
 
   const {
@@ -185,10 +184,19 @@ const JourneyForm: FC<JourneyFormProps> = ({
     remove: removeStage,
   } = useFieldArray({ control, name: 'stages' });
 
+  // Validate on mount so a disabled Next is explained by field errors (and so
+  // invalid values in collapsed stages are visible in form state).
+  useEffect(() => {
+    void trigger();
+  }, [trigger]);
+
   // Single-expand: only one stage's fields are open at a time, so editing a
   // stage/node collapses the others. -1 means all collapsed.
   const [expandedStageIdx, setExpandedStageIdx] = useState<number>(0);
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
+  // Keep persist failures out of RHF: `setError('root.*')` force-sets `isValid`
+  // to false, which would disable Next and block retry until a field is edited.
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   const translateJourneyNameError = (error: JourneyNameError): string => {
     switch (error) {
@@ -279,27 +287,39 @@ const JourneyForm: FC<JourneyFormProps> = ({
 
   const persistJourney = useCallback(
     async (values: JourneyFormValues) => {
+      setSaveError(null);
       try {
-        if (!isDirty) {
-          setIsConfirmOpen(false);
-          onSaved(formValuesToEntry(values));
-          return;
-        }
         const entry = formValuesToEntry(values);
         await saveConfig({ ...entry, originalName });
         setIsConfirmOpen(false);
         onSaved(entry);
       } catch {
         setIsConfirmOpen(false);
-        setError('root.serverError', { type: 'server', message: saveErrorMessage });
+        setSaveError(saveErrorMessage);
       }
     },
-    [isDirty, saveConfig, originalName, onSaved, setError, saveErrorMessage],
+    [saveConfig, originalName, onSaved, saveErrorMessage],
   );
 
   const onAcknowledge = useCallback(() => {
     void handleSubmit(persistJourney)();
   }, [handleSubmit, persistJourney]);
+
+  const onFormSubmit = useCallback(
+    (e: React.SubmitEvent<HTMLFormElement>) => {
+      if (!isDirty) {
+        e.preventDefault();
+        if (originalName !== undefined && isValid) {
+          onSaved(formValuesToEntry(getValues()));
+        }
+        return;
+      }
+      void handleSubmit(() => {
+        setIsConfirmOpen(true);
+      })(e);
+    },
+    [isDirty, isValid, originalName, onSaved, getValues, handleSubmit],
+  );
 
   const journeyNameLabel = tPendingTranslation(
     'Name',
@@ -337,15 +357,42 @@ const JourneyForm: FC<JourneyFormProps> = ({
     translationKey('Placeholder.JourneyNodeEventName', TranslationNamespace.Analytics),
   );
 
+  const isNextDisabled = isSubmitting || !isValid || (originalName === undefined && !isDirty);
+
+  // Foundation's `isLoading` only paints a spinner and does not disable the
+  // button. Next stays labeled so the save error below it stays associated
+  // with a visible, named control.
+  const actions = (
+    <div className='flex flex-col gap-small'>
+      <div className='flex items-center gap-medium'>
+        <Button
+          variant='Emphasis'
+          size='Medium'
+          type='submit'
+          form='journey-config-form'
+          isDisabled={isNextDisabled}>
+          {translate(translationKey('Action.Next', TranslationNamespace.Controls))}
+        </Button>
+        <Button
+          variant='Standard'
+          size='Medium'
+          type='button'
+          isDisabled={isSubmitting}
+          onClick={onCancel}>
+          {translate(translationKey('Action.Cancel', TranslationNamespace.Controls))}
+        </Button>
+      </div>
+      {saveError != null && (
+        <p className='text-body-small content-system-alert margin-none'>{saveError}</p>
+      )}
+    </div>
+  );
+
   return (
     <form
       id='journey-config-form'
       className='flex flex-col gap-large padding-bottom-xlarge'
-      onSubmit={(e) => {
-        void handleSubmit(() => {
-          setIsConfirmOpen(true);
-        })(e);
-      }}
+      onSubmit={onFormSubmit}
       noValidate>
       <div className='flex flex-col gap-medium'>
         <Controller
@@ -458,12 +505,6 @@ const JourneyForm: FC<JourneyFormProps> = ({
         </div>
       </div>
 
-      {errors.root?.serverError?.message != null && (
-        <p className='text-body-small content-system-alert margin-none'>
-          {errors.root.serverError.message}
-        </p>
-      )}
-
       <ConfirmationDialog
         open={isConfirmOpen}
         title={tPendingTranslation(
@@ -487,31 +528,9 @@ const JourneyForm: FC<JourneyFormProps> = ({
       />
 
       {actionBarContainer ? (
-        createPortal(
-          <div className='flex items-center gap-medium'>
-            <Button
-              variant='Emphasis'
-              size='Medium'
-              type='submit'
-              form='journey-config-form'
-              isLoading={isSubmitting}>
-              {translate(translationKey('Action.Next', TranslationNamespace.Controls))}
-            </Button>
-            <Button variant='Standard' size='Medium' type='button' onClick={onCancel}>
-              {translate(translationKey('Action.Cancel', TranslationNamespace.Controls))}
-            </Button>
-          </div>,
-          actionBarContainer,
-        )
+        createPortal(actions, actionBarContainer)
       ) : (
-        <div className='flex items-center gap-medium padding-top-large'>
-          <Button variant='Emphasis' size='Medium' type='submit' isLoading={isSubmitting}>
-            {translate(translationKey('Action.Next', TranslationNamespace.Controls))}
-          </Button>
-          <Button variant='Standard' size='Medium' type='button' onClick={onCancel}>
-            {translate(translationKey('Action.Cancel', TranslationNamespace.Controls))}
-          </Button>
-        </div>
+        <div className='padding-top-large'>{actions}</div>
       )}
     </form>
   );

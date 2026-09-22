@@ -133,9 +133,7 @@ const RestartServersModalV2: FunctionComponent<RestartServersModalProps> = ({
     }));
   }, [apiResponse, effectivePlaces, restartOptions.restartOutdatedOnly, translate, filter]);
 
-  const bleedOffMaxMinutes = settings.serverManagementIncreaseRestartDelay
-    ? VALIDATION_CONSTANTS.BLEED_OFF_MAX_MINUTES
-    : VALIDATION_CONSTANTS.BLEED_OFF_MAX_MINUTES_D;
+  const bleedOffMaxMinutes = VALIDATION_CONSTANTS.BLEED_OFF_MAX_MINUTES;
   const isBleedOffValid =
     !restartOptions.bleedOffEnabled ||
     (restartOptions.bleedOffMinutes &&
@@ -200,6 +198,7 @@ const RestartServersModalV2: FunctionComponent<RestartServersModalProps> = ({
 
   useEffect(() => {
     if (open) {
+      // oxlint-disable-next-line react/set-state-in-effect -- pre-existing: resetting form state when modal opens
       setRestartOptions({
         restartOutdatedOnly: multiPlaceEnvironment,
         bleedOffEnabled: false,
@@ -294,11 +293,13 @@ const RestartServersModalV2: FunctionComponent<RestartServersModalProps> = ({
   ]);
 
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- pre-existing: fetching data on mount sets state async
     void fetchImpactData();
   }, [fetchImpactData]);
 
   useEffect(() => {
     if (apiResponse) {
+      // oxlint-disable-next-line react/set-state-in-effect -- pre-existing: recalculating derived state from API response
       recalculateImpactData();
     }
   }, [restartOptions.restartOutdatedOnly, apiResponse, recalculateImpactData]);
@@ -434,6 +435,7 @@ const RestartServersModalV2: FunctionComponent<RestartServersModalProps> = ({
                     onChange={(e) =>
                       setRestartOptions((prev) => ({ ...prev, customPayload: e.target.value }))
                     }
+                    // oxlint-disable-next-line rbx/no-hardcoded-translation-string -- pre-existing: JSON example placeholder, not user-facing text
                     placeholder='{"message": "Servers will restart at the end of the round for an update", "timing": "END_OF_ROUND"}'
                     size='Medium'
                     rows={4}
