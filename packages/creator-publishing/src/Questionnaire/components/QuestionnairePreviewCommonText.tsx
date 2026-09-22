@@ -2,9 +2,8 @@
 import type { FunctionComponent } from 'react';
 import React from 'react';
 import { useTranslation } from '@rbx/intl';
-import { Link, Typography } from '@rbx/ui';
 import { POLICY_API_LINKS, EXPERIENCE_GUIDELINES_LINKS } from '../constants/questionnaireConstants';
-import useExperienceGuidelinesStyles from '../containers/ExperienceGuidelines.styles';
+import Link from './shared/Link';
 
 export interface QuestionnairePreviewCommonTextProps {
   isContentMaturityEnabled: boolean;
@@ -13,14 +12,11 @@ export interface QuestionnairePreviewCommonTextProps {
 const QuestionnairePreviewCommonText: FunctionComponent<
   React.PropsWithChildren<QuestionnairePreviewCommonTextProps>
 > = (isContentMaturityEnabled) => {
-  const {
-    classes: { boldText, commonTextDiv, guidelinesImpact, unorderedList },
-  } = useExperienceGuidelinesStyles();
   const { translate, translateHTML } = useTranslation();
 
   return (
-    <div className={commonTextDiv}>
-      <Typography variant='body1'>
+    <div className='margin-top-[24px]'>
+      <p className='text-body-medium content-default margin-none'>
         {translateHTML(
           isContentMaturityEnabled
             ? 'Message.ImpactOfContentMaturityPreview'
@@ -39,10 +35,10 @@ const QuestionnairePreviewCommonText: FunctionComponent<
             },
           ],
         )}
-      </Typography>
-      <ul className={unorderedList}>
+      </p>
+      <ul className='margin-none'>
         <li>
-          <Typography variant='body1'>
+          <span className='text-body-medium content-default'>
             {translateHTML(
               isContentMaturityEnabled
                 ? 'Message.ImpactOfContentMaturityLabelPreview'
@@ -52,15 +48,15 @@ const QuestionnairePreviewCommonText: FunctionComponent<
                   opening: 'boldStart',
                   closing: 'boldEnd',
                   content(chunks) {
-                    return <span className={boldText}>{chunks}</span>;
+                    return <span className='[font-weight:450]'>{chunks}</span>;
                   },
                 },
               ],
             )}
-          </Typography>
+          </span>
         </li>
         <li>
-          <Typography variant='body1'>
+          <span className='text-body-medium content-default'>
             {translateHTML(
               isContentMaturityEnabled
                 ? 'Message.ImpactOfMaturityRegionalCompliancePreview'
@@ -70,16 +66,16 @@ const QuestionnairePreviewCommonText: FunctionComponent<
                   opening: 'boldStart',
                   closing: 'boldEnd',
                   content(chunks) {
-                    return <span className={boldText}>{chunks}</span>;
+                    return <span className='[font-weight:450]'>{chunks}</span>;
                   },
                 },
               ],
             )}
-          </Typography>
+          </span>
         </li>
       </ul>
-      <div className={guidelinesImpact}>
-        <Typography variant='body1'>
+      <div className='margin-top-large'>
+        <p className='text-body-medium content-default margin-none'>
           {translateHTML('Message.LearnMoreAboutExperienceGuideline', [
             {
               opening: 'linkStart',
@@ -93,7 +89,7 @@ const QuestionnairePreviewCommonText: FunctionComponent<
               },
             },
           ])}
-        </Typography>
+        </p>
       </div>
     </div>
   );

@@ -2,7 +2,6 @@ import type { FunctionComponent } from 'react';
 import React, { useCallback } from 'react';
 import { Stepper } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
-import { Typography } from '@rbx/ui';
 import QuestionnaireQuestionContainer from '../containers/QuestionnaireQuestionContainer';
 import { useQuestionnaireHost } from '../contexts/QuestionnaireHostContext';
 import {
@@ -89,12 +88,12 @@ const QuestionnaireSectionStepperBody: FunctionComponent<TQuestionnaireSectionSt
   return (
     <>
       {showCompletionSummary && (
-        <Typography>
+        <p className='text-body-medium content-default margin-none'>
           {translate('Label.SectionsCompleted', {
             completed: completedSectionsCount.toString(),
             total: sectionsCount.toString(),
           })}
-        </Typography>
+        </p>
       )}
       {introDescription && (
         <div>

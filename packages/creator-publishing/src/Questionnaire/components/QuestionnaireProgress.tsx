@@ -1,15 +1,14 @@
 import type { FunctionComponent } from 'react';
 import React, { useMemo } from 'react';
 import { V1Beta1ModerationStatus as ModerationStatus } from '@rbx/client-experience-guidelines-service/v1';
+import { Button } from '@rbx/foundation-ui';
 import { withTranslation, useTranslation } from '@rbx/intl';
-import { Button, Grid, Typography } from '@rbx/ui';
 import {
   GUIDELINES_TRANSLATION_KEYS,
   CONTENT_MATURITY_TRANSLATION_KEYS,
   PROGRESS_STATES,
 } from '../constants/questionnaireConstants';
 import { TranslationNamespace } from '../constants/translationNamespaces';
-import useExperienceGuidelinesStyles from '../containers/ExperienceGuidelines.styles';
 import ExperienceGuidelinesTables from '../containers/ExperienceGuidelinesTables';
 import useQuestionnaireErrorToast from '../hooks/useQuestionnaireErrorToast';
 import type { TranslationKeys } from '../interfaces/types';
@@ -20,7 +19,6 @@ import {
 } from '../utils/experienceRestrictionsUtils';
 import { useDetailedGuidelines } from '../utils/queries';
 import ModerationInformation from './ModerationInformation';
-import useQuestionnaireProgressStyles from './QuestionnaireProgress.styles';
 import QuestionnaireProgressCommonText from './QuestionnaireProgressCommonText';
 import QuestionnaireSubmissionState from './SubmissionState';
 
@@ -44,12 +42,6 @@ const QuestionnaireProgress: FunctionComponent<
   isIncreaseMaturityEnabled,
 }) => {
   const { translate, translateHTML } = useTranslation();
-  const {
-    classes: { title, message, button },
-  } = useQuestionnaireProgressStyles();
-  const {
-    classes: { mainGrid },
-  } = useExperienceGuidelinesStyles();
   // `QuestionnaireContainer` awaits this same query in its gate, so this is cache-warm on mount.
   // Deliberately no loading branch here — that would put a second spinner on the page.
   const { data: guidelines, error } = useDetailedGuidelines(universeId);
@@ -141,41 +133,37 @@ const QuestionnaireProgress: FunctionComponent<
 
   return (
     <section>
-      <Grid container direction='column' className={mainGrid}>
-        <Grid item className={title}>
-          <Typography variant='h2'>
+      <div className='flex flex-col width-full height-full max-width-[700px] min-width-0 margin-top-small'>
+        <div className='margin-bottom-small'>
+          <h2 className='text-heading-large content-emphasis margin-none'>
             {moderation?.moderationStatus === ModerationStatus.Rejected
               ? translateHTML(GUIDELINES_TRANSLATION_KEYS.SUBMITTED_REJECTED.titleKey, [
                   {
                     opening: 'redColorStart',
                     closing: 'redColorEnd',
                     content(chunks) {
-                      return (
-                        <Typography variant='h2' color='error'>
-                          {chunks}
-                        </Typography>
-                      );
+                      return <span className='content-system-alert'>{chunks}</span>;
                     },
                   },
                 ])
               : translate(translationKeys.titleKey)}
-          </Typography>
-        </Grid>
+          </h2>
+        </div>
         {moderation?.moderationStatus === ModerationStatus.Rejected && (
-          <Grid item className={message}>
+          <div className='margin-bottom-small'>
             <ModerationInformation
               submitBy={submitBy ?? ''}
               moderation={moderation}
               isContentMaturityEnabled={isContentMaturityEnabled}
             />
-          </Grid>
+          </div>
         )}
-        <Grid item className={message}>
+        <div className='margin-bottom-small'>
           <QuestionnaireProgressCommonText
             messageKey={translationKeys.messageKey}
             isContentMaturityEnabled={isContentMaturityEnabled}
           />
-        </Grid>
+        </div>
         <ExperienceGuidelinesTables
           universeId={universeId}
           restrictedCountries={restrictedCountries}
@@ -185,12 +173,12 @@ const QuestionnaireProgress: FunctionComponent<
           isContentMaturityEnabled={isContentMaturityEnabled}
           isIncreaseMaturityEnabled={isIncreaseMaturityEnabled}
         />
-        <Grid item className={button}>
-          <Button onClick={onClick} variant='contained' color='primaryBrand' size='large'>
+        <div>
+          <Button onClick={onClick} variant='Emphasis' size='Large'>
             {translate(translationKeys.buttonKey)}
           </Button>
-        </Grid>
-      </Grid>
+        </div>
+      </div>
     </section>
   );
 };

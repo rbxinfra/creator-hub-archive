@@ -1,8 +1,8 @@
 import type { FunctionComponent } from 'react';
 import React, { useCallback } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { Button } from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
-import { Button } from '@rbx/ui';
 import { TranslationNamespace } from '../constants/translationNamespaces';
 import useQuestionnaireSectionStepper from '../hooks/useQuestionnaireSectionStepper';
 import type {
@@ -73,36 +73,36 @@ const QuestionnaireSectionStepper: FunctionComponent<TQuestionnaireSectionSteppe
       />
       <div className='flex gap-small'>
         <Button
-          disabled={activeStepIndex === 0 || isSaving}
-          variant='outlined'
-          color='secondary'
+          isDisabled={activeStepIndex === 0 || isSaving}
+          variant='Utility'
+          size='Medium'
           onClick={goToPreviousStep}>
           {translate('Button.Back')}
         </Button>
         {!isLastStep && (
           <Button
-            disabled={!isActiveSectionComplete || isSaving}
-            variant='contained'
-            color='primaryBrand'
+            isDisabled={!isActiveSectionComplete || isSaving}
+            variant='Emphasis'
+            size='Medium'
             onClick={goToNextStep}>
             {translate('Button.Next')}
           </Button>
         )}
         {isLastStep && (
           <Button
-            disabled={!areAllSectionsComplete || isSaving}
-            variant='contained'
-            color='primaryBrand'
-            loading={isSaving}
+            isDisabled={!areAllSectionsComplete || isSaving}
+            variant='Emphasis'
+            size='Medium'
+            isLoading={isSaving}
             onClick={send}>
             {translate('Button.Continue')}
           </Button>
         )}
         <Button
-          disabled={isSaving}
-          loading={isSaving}
-          variant='contained'
-          color='secondary'
+          isDisabled={isSaving}
+          isLoading={isSaving}
+          variant='Standard'
+          size='Medium'
           onClick={onSaveDraft}>
           {translate('Action.SaveDraft')}
         </Button>

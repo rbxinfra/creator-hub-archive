@@ -1,28 +1,19 @@
 import type { FunctionComponent } from 'react';
 import React from 'react';
-import { Grid as UIGrid, CircularProgress, makeStyles } from '@rbx/ui';
+import { ProgressCircle } from '@rbx/foundation-ui';
+import { useTranslation, withTranslation } from '@rbx/intl';
+import { TranslationNamespace } from '../../constants/translationNamespaces';
 
 // Copied from creator-hub `@modules/miscellaneous/components/PageLoading` to keep the questionnaire
 // package self-contained.
-const usePageLoadingStyles = makeStyles()({
-  root: {
-    flexGrow: 1,
-    width: '100%',
-    height: '100%',
-    minHeight: 200,
-  },
-});
-
 const PageLoading: FunctionComponent<React.PropsWithChildren> = () => {
-  const {
-    classes: { root },
-  } = usePageLoadingStyles();
+  const { translate } = useTranslation();
 
   return (
-    <UIGrid classes={{ root }} container justifyContent='center' alignItems='center'>
-      <CircularProgress />
-    </UIGrid>
+    <div className='flex grow width-full height-full min-height-[200px] items-center justify-center'>
+      <ProgressCircle ariaLabel={translate('Label.Loading')} size='Large' variant='Indeterminate' />
+    </div>
   );
 };
 
-export default PageLoading;
+export default withTranslation(PageLoading, [TranslationNamespace.CommonUIControls]);

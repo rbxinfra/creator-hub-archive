@@ -1748,6 +1748,12 @@
 .justify-between {
   justify-content: space-between;
 }
+.justify-around {
+  justify-content: space-around;
+}
+.justify-evenly {
+  justify-content: space-evenly;
+}
 .justify-items-center {
   justify-items: center;
 }
@@ -4978,6 +4984,9 @@
 .\[flex-grow\:1\] {
   flex-grow: 1;
 }
+.\[flex-wrap\:wrap-reverse\] {
+  flex-wrap: wrap-reverse;
+}
 .\[flex-wrap\:wrap\] {
   flex-wrap: wrap;
 }
@@ -5031,6 +5040,9 @@
 }
 .\[font-weight\:200\] {
   font-weight: 200;
+}
+.\[font-weight\:450\] {
+  font-weight: 450;
 }
 .\[font-weight\:500\] {
   font-weight: 500;
@@ -7310,6 +7322,10 @@ html.studio-webview.dark-theme,
 
 .\[\&_p\]\:margin-none p {
   margin: var(--margin-none);
+}
+
+.\[\&_p\]\:inline p {
+  display: inline;
 }
 
 .\[\&_span\]\:text-body-small span {

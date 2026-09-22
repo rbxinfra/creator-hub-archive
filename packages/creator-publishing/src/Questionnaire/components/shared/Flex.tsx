@@ -1,72 +1,7 @@
 /* oxlint-disable typescript/no-unsafe-type-assertion -- Lifted verbatim from apps/creator-hub/modules/questionnaire during package extraction; pre-existing findings tracked for follow-up cleanup. */
 import type { PropsWithChildren } from 'react';
 import React, { forwardRef } from 'react';
-import { makeStyles } from '@rbx/ui';
-
-// Copied from creator-hub `@modules/miscellaneous/components/Flex` (with `snakeToPascalCase`
-// inlined from `helperUtils`) to keep the questionnaire package self-contained.
-const snakeToPascalCase = (input: string): string => {
-  const parsedInput = input.split('-');
-  return parsedInput.reduce((acc, curr) => acc + (curr[0] ?? '').toUpperCase() + curr.slice(1), '');
-};
-
-const useStyles = makeStyles<{ gap: number }>()((_, { gap }) => ({
-  gap: {
-    gap,
-  },
-  flex: {
-    display: 'flex',
-  },
-  justifyContentCenter: {
-    justifyContent: 'center',
-  },
-  justifyContentFlexStart: {
-    justifyContent: 'flex-start',
-  },
-  justifyContentFlexEnd: {
-    justifyContent: 'flex-end',
-  },
-  justifyContentSpaceBetween: {
-    justifyContent: 'space-between',
-  },
-  justifyContentSpaceAround: {
-    justifyContent: 'space-around',
-  },
-  justifyContentSpaceEvenly: {
-    justifyContent: 'space-evenly',
-  },
-  alignItemsCenter: {
-    alignItems: 'center',
-  },
-  alignItemsFlexStart: {
-    alignItems: 'flex-start',
-  },
-  alignItemsFlexEnd: {
-    alignItems: 'flex-end',
-  },
-  flexDirectionRow: {
-    flexDirection: 'row',
-  },
-  flexDirectionRowReverse: {
-    flexDirection: 'row-reverse',
-  },
-  flexDirectionColumn: {
-    flexDirection: 'column',
-  },
-
-  flexDirectionColumnReverse: {
-    flexDirection: 'column-reverse',
-  },
-  flexWrapWrap: {
-    flexWrap: 'wrap',
-  },
-  flexWrapWrapReverse: {
-    flexWrap: 'wrap-reverse',
-  },
-  flexWrapNoWrap: {
-    flexWrap: 'nowrap',
-  },
-}));
+import { clsx } from '@rbx/foundation-ui';
 
 type TFlexProps = {
   id?: string;
@@ -85,6 +20,35 @@ type TFlexProps = {
   alignItems?: 'flex-start' | 'flex-end' | 'center' | 'stretch';
 };
 
+const flexDirectionClasses: Record<NonNullable<TFlexProps['flexDirection']>, string> = {
+  column: 'flex-col',
+  row: 'flex-row',
+  'row-reverse': 'flex-row-reverse',
+  'column-reverse': 'flex-col-reverse',
+};
+
+const flexWrapClasses: Record<NonNullable<TFlexProps['flexWrap']>, string> = {
+  wrap: 'wrap',
+  'wrap-reverse': '[flex-wrap:wrap-reverse]',
+  nowrap: 'no-wrap',
+};
+
+const justifyContentClasses: Record<NonNullable<TFlexProps['justifyContent']>, string> = {
+  'flex-start': 'justify-start',
+  'flex-end': 'justify-end',
+  center: 'justify-center',
+  'space-between': 'justify-between',
+  'space-around': 'justify-around',
+  'space-evenly': 'justify-evenly',
+};
+
+const alignItemsClasses: Record<NonNullable<TFlexProps['alignItems']>, string> = {
+  'flex-start': 'items-start',
+  'flex-end': 'items-end',
+  center: 'items-center',
+  stretch: 'items-stretch',
+};
+
 export const Flex = forwardRef<HTMLDivElement, PropsWithChildren<TFlexProps>>(
   (
     {
@@ -100,25 +64,20 @@ export const Flex = forwardRef<HTMLDivElement, PropsWithChildren<TFlexProps>>(
     },
     ref,
   ) => {
-    const {
-      classes: { flex, ...styles },
-
-      cx,
-    } = useStyles({ gap });
     return (
       <div
         ref={ref}
         id={id}
-        className={cx(
-          flex,
-          styles.gap,
+        className={clsx(
+          'flex',
           className,
           classes?.root,
-          styles[`flexDirection${snakeToPascalCase(flexDirection ?? '')}` as keyof typeof styles],
-          styles[`flexWrap${snakeToPascalCase(flexWrap ?? '')}` as keyof typeof styles],
-          styles[`alignItems${snakeToPascalCase(alignItems ?? '')}` as keyof typeof styles],
-          styles[`justifyContent${snakeToPascalCase(justifyContent ?? '')}` as keyof typeof styles],
-        )}>
+          flexDirection && flexDirectionClasses[flexDirection],
+          flexWrap && flexWrapClasses[flexWrap],
+          alignItems && alignItemsClasses[alignItems],
+          justifyContent && justifyContentClasses[justifyContent],
+        )}
+        style={{ gap }}>
         {children}
       </div>
     );

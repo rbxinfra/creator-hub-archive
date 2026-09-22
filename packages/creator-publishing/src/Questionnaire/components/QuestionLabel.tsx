@@ -1,22 +1,12 @@
 /* oxlint-disable typescript/prefer-nullish-coalescing -- Lifted verbatim from apps/creator-hub/modules/questionnaire during package extraction; pre-existing findings tracked for follow-up cleanup. */
 import type { FunctionComponent } from 'react';
 import React, { type ReactNode, useCallback, useState } from 'react';
+import { Link } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
-import { Grid, makeStyles } from '@rbx/ui';
 import type { HelpInfo } from '../clients/experienceQuestionnaire';
 import { useQuestionnaireHost } from '../contexts/QuestionnaireHostContext';
 import useMarkdownParser from '../parser/useMarkdownParser';
 import HelpDialog from './HelpDialog';
-
-const useQuestionLabelStyles = makeStyles()(() => ({
-  questionText: {
-    display: 'inline',
-    '& p': {
-      display: 'inline',
-      margin: 0,
-    },
-  },
-}));
 
 const QUESTION_PROMPT_CLASSES = {
   BodySmall: {
@@ -45,7 +35,6 @@ const QuestionLabel: FunctionComponent<React.PropsWithChildren<QuestionLabelProp
 }) => {
   const { translate } = useTranslation();
   const { parseText } = useMarkdownParser();
-  const { cx, classes } = useQuestionLabelStyles();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const {
     questionnaireTypography,
@@ -55,11 +44,11 @@ const QuestionLabel: FunctionComponent<React.PropsWithChildren<QuestionLabelProp
 
   const renderQuestionPrompt = useCallback(
     (content: ReactNode, key: number, kind: 'body' | 'title') => (
-      <span key={key} className={cx(questionPromptClasses[kind])}>
+      <span key={key} className={questionPromptClasses[kind]}>
         {content}
       </span>
     ),
-    [cx, questionPromptClasses],
+    [questionPromptClasses],
   );
 
   const hasHelpInfo =
@@ -78,31 +67,29 @@ const QuestionLabel: FunctionComponent<React.PropsWithChildren<QuestionLabelProp
 
   return (
     <>
-      <Grid item>
+      <div>
         <div className='inline-flex items-center wrap gap-[4px]'>
-          <span className={cx(classes.questionText, questionPromptClasses.body)}>
+          <span className={`${questionPromptClasses.body} inline [&_p]:inline [&_p]:margin-none`}>
             {parseText(questionText.trim(), {
               includeLineBreaks: true,
               renderBody: renderQuestionPrompt,
             })}
             {hasHelpInfo && (
-              <button
-                className='margin-left-[4px] text-body-medium content-default cursor-pointer'
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  padding: 0,
-                  textDecoration: 'underline',
-                }}
+              <Link
+                as='button'
+                className='margin-left-[4px]'
+                color='Standard'
                 onClick={handleOpenDialog}
-                type='button'>
+                type='button'
+                underline='always'
+                variant='Inline'>
                 {translate('Label.ViewDetails')}
-              </button>
+              </Link>
             )}
           </span>
         </div>
         {children}
-      </Grid>
+      </div>
       {hasHelpInfo && helpInfo && (
         <HelpDialog open={isDialogOpen} onClose={handleCloseDialog} helpInfo={helpInfo} />
       )}

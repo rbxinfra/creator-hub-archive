@@ -1,10 +1,9 @@
 /* oxlint-disable no-unused-vars -- Lifted verbatim from apps/creator-hub/modules/questionnaire during package extraction; pre-existing findings tracked for follow-up cleanup. */
 import type { FunctionComponent } from 'react';
-import React, { Fragment } from 'react';
+import React from 'react';
 import { useTranslation } from '@rbx/intl';
-import { Link, Typography } from '@rbx/ui';
 import { POLICY_API_LINKS, EXPERIENCE_GUIDELINES_LINKS } from '../constants/questionnaireConstants';
-import useExperienceGuidelinesStyles from '../containers/ExperienceGuidelines.styles';
+import Link from './shared/Link';
 
 export interface QuestionnaireProgressCommonTextProps {
   messageKey: string;
@@ -14,14 +13,11 @@ export interface QuestionnaireProgressCommonTextProps {
 const QuestionnaireProgressCommonText: FunctionComponent<
   React.PropsWithChildren<QuestionnaireProgressCommonTextProps>
 > = ({ messageKey, isContentMaturityEnabled }) => {
-  const {
-    classes: { boldText, commonTextDiv, guidelinesImpact, unorderedList },
-  } = useExperienceGuidelinesStyles();
   const { translate, translateHTML } = useTranslation();
 
   return (
     <>
-      <Typography variant='body1'>
+      <p className='text-body-medium content-default margin-none'>
         {translateHTML(messageKey, [
           {
             opening: 'experienceGuidelinesLinkStart',
@@ -35,52 +31,52 @@ const QuestionnaireProgressCommonText: FunctionComponent<
             },
           },
         ])}
-      </Typography>
-      <div className={commonTextDiv}>
-        <Typography variant='body1' className={boldText}>
+      </p>
+      <div className='margin-top-medium'>
+        <p className='text-body-medium content-default margin-none [font-weight:450]'>
           {translate('Title.ImportantNote')}
-        </Typography>
-        <ul className={unorderedList}>
+        </p>
+        <ul className='margin-none'>
           <li>
-            <Typography variant='body1'>
+            <span className='text-body-medium content-default'>
               {translateHTML('Message.ImportantNoteRegenerateGuidelines', [
                 {
                   opening: 'boldStart',
                   closing: 'boldEnd',
                   content(chunks) {
-                    return <span className={boldText}>{chunks}</span>;
+                    return <span className='[font-weight:450]'>{chunks}</span>;
                   },
                 },
               ])}
-            </Typography>
+            </span>
           </li>
           <li>
-            <Typography variant='body1'>
+            <span className='text-body-medium content-default'>
               {translateHTML('Message.ImportantNoteAnswersChanged', [
                 {
                   opening: 'boldStart',
                   closing: 'boldEnd',
                   content(chunks) {
-                    return <span className={boldText}>{chunks}</span>;
+                    return <span className='[font-weight:450]'>{chunks}</span>;
                   },
                 },
               ])}
-            </Typography>
+            </span>
           </li>
         </ul>
-        <div className={guidelinesImpact}>
-          <Typography variant='body1' className={boldText}>
+        <div className='margin-top-large'>
+          <p className='text-body-medium content-default margin-none [font-weight:450]'>
             {translate('Title.ImpactOfGuidelines')}
-          </Typography>
+          </p>
           <br />
-          <Typography variant='body1'>
+          <p className='text-body-medium content-default margin-none'>
             {isContentMaturityEnabled
               ? translate('Message.ImpactOfContentMaturity')
               : translate('Message.ImpactOfGuidelines')}
-          </Typography>
-          <ul className={unorderedList}>
+          </p>
+          <ul className='margin-none'>
             <li>
-              <Typography variant='body1'>
+              <span className='text-body-medium content-default'>
                 {translateHTML(
                   isContentMaturityEnabled
                     ? 'Message.ImpactOfContentMaturityLabel'
@@ -90,15 +86,15 @@ const QuestionnaireProgressCommonText: FunctionComponent<
                       opening: 'boldStart',
                       closing: 'boldEnd',
                       content(chunks) {
-                        return <span className={boldText}>{chunks}</span>;
+                        return <span className='[font-weight:450]'>{chunks}</span>;
                       },
                     },
                   ],
                 )}
-              </Typography>
+              </span>
             </li>
             <li>
-              <Typography variant='body1'>
+              <span className='text-body-medium content-default'>
                 {translateHTML(
                   isContentMaturityEnabled
                     ? 'Message.ImpactOfContentMaturityRegionalCompliance'
@@ -108,17 +104,17 @@ const QuestionnaireProgressCommonText: FunctionComponent<
                       opening: 'boldStart',
                       closing: 'boldEnd',
                       content(chunks) {
-                        return <span className={boldText}>{chunks}</span>;
+                        return <span className='[font-weight:450]'>{chunks}</span>;
                       },
                     },
                   ],
                 )}
-              </Typography>
+              </span>
             </li>
           </ul>
         </div>
-        <div className={guidelinesImpact}>
-          <Typography variant='body1'>
+        <div className='margin-top-large'>
+          <p className='text-body-medium content-default margin-none'>
             {translateHTML('Message.LearnMoreAboutExperienceGuideline', [
               {
                 opening: 'linkStart',
@@ -132,7 +128,7 @@ const QuestionnaireProgressCommonText: FunctionComponent<
                 },
               },
             ])}
-          </Typography>
+          </p>
         </div>
       </div>
     </>

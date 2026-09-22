@@ -2,7 +2,6 @@ import type { FunctionComponent, PropsWithChildren } from 'react';
 import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
 import { withTranslation, useLocalization } from '@rbx/intl';
-import { Grid } from '@rbx/ui';
 import QuestionnaireAccordions from '../components/QuestionnaireAccordions';
 import QuestionnaireProgress from '../components/QuestionnaireProgress';
 import QuestionnaireSectionStepper from '../components/QuestionnaireSectionStepper';
@@ -357,7 +356,7 @@ const QuestionnaireContainer: FunctionComponent<PropsWithChildren<QuestionnaireC
     isStepperExperimentEnabled && !hasExistingAnswersAtEntry && !isIxpFetched;
 
   const renderQuestionnaireContent = (isIxpStepperEnabled: boolean, isIxpFetched: boolean) => (
-    <Grid container flexDirection='column' gap='var(--gap-xxlarge)' maxWidth='700px'>
+    <div className='flex flex-col gap-xxlarge max-width-[700px]'>
       {subPage === SubPage.Landing && (
         <QuestionnaireProgress
           onClick={handleStartQuestionnaire}
@@ -404,7 +403,7 @@ const QuestionnaireContainer: FunctionComponent<PropsWithChildren<QuestionnaireC
           isIncreaseMaturityEnabled={false}
         />
       )}
-    </Grid>
+    </div>
   );
 
   if (isInitialDataLoading) {

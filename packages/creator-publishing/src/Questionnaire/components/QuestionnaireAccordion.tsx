@@ -9,7 +9,7 @@ import {
   makeStyles,
   Typography,
 } from '@rbx/ui';
-import Flex from '../components/shared/Flex';
+import QuestionnaireFlex from '../components/shared/Flex';
 import QuestionnaireQuestionContainer from '../containers/QuestionnaireQuestionContainer';
 import {
   QuestionnaireSectionTelemetryProvider,
@@ -107,7 +107,7 @@ const QuestionnaireAccordion: FunctionComponent<
               updateAnswer={updateAnswer}
             />
           ))}
-          <Flex gap={10}>{children}</Flex>
+          <QuestionnaireFlex gap={10}>{children}</QuestionnaireFlex>
         </QuestionnaireSectionTelemetryProvider>
       </AccordionDetails>
     </Accordion>

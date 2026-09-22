@@ -15,7 +15,6 @@ import { Alert, Button, Dialog, DialogTemplate, Grid, Typography } from '@rbx/ui
 import experienceGuidelinesClient from '../clients/experienceGuidelinesService';
 import experienceQuestionnaireClient from '../clients/experienceQuestionnaire';
 import QuestionnairePreviewCommonText from '../components/QuestionnairePreviewCommonText';
-import useQuestionnaireProgressStyles from '../components/QuestionnaireProgress.styles';
 import SeventeenPlusRestrictedCountriesText from '../components/SeventeenPlusRestrictedCountriesText';
 import PageLoading from '../components/shared/PageLoading';
 import useQuestionnaireToast from '../hooks/useQuestionnaireToast';
@@ -63,9 +62,6 @@ const QuestionnairePreviewContainer: FunctionComponent<
   const {
     classes: { sectionLabel, mainGrid },
   } = useExperienceGuidelinesStyles();
-  const {
-    classes: { message },
-  } = useQuestionnaireProgressStyles();
   const { showToastNetworkError, showToastUserError } = useQuestionnaireToast();
   const { locale } = useLocalization();
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -226,14 +222,14 @@ const QuestionnairePreviewContainer: FunctionComponent<
   return (
     <section>
       <Grid container direction='column' className={mainGrid}>
-        <Grid item className={message}>
+        <Grid item className='margin-bottom-small'>
           <>
             <Typography variant='h2' className={sectionLabel}>
               {translate('Title.GuidelinesPreview')}
             </Typography>
             <QuestionnairePreviewCommonText isContentMaturityEnabled={isContentMaturityEnabled} />
             {previewInfoMessage && (
-              <Grid item className={message}>
+              <Grid item className='margin-bottom-small'>
                 <Alert severity='info' variant='standard'>
                   <Typography>{parseText(previewInfoMessage)}</Typography>
                 </Alert>
@@ -251,21 +247,21 @@ const QuestionnairePreviewContainer: FunctionComponent<
           </>
         </Grid>
         {minimumAge === 18 && ( // Bug fix for UCS-2219
-          <Grid item className={message}>
+          <Grid item className='margin-bottom-small'>
             <SeventeenPlusRestrictedCountriesText
               isContentMaturityEnabled={isContentMaturityEnabled}
             />
           </Grid>
         )}
         {previewErrorMessage && (
-          <Grid item className={message}>
+          <Grid item className='margin-bottom-small'>
             <Alert severity='error' variant='standard'>
               <Typography>{parseText(previewErrorMessage)}</Typography>
             </Alert>
           </Grid>
         )}
         {previewWarningMessage && (
-          <Grid item className={message}>
+          <Grid item className='margin-bottom-small'>
             <Alert severity='warning' variant='standard'>
               <Typography>{parseText(previewWarningMessage)}</Typography>
             </Alert>

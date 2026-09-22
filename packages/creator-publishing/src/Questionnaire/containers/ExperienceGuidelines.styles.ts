@@ -20,11 +20,6 @@ const useExperienceGuidelinesStyles = makeStyles()((theme) => ({
     marginBottom: theme.spacing(2),
   },
 
-  complianceText: {
-    width: '50%',
-    marginBottom: theme.spacing(2),
-  },
-
   table: {
     marginBottom: theme.spacing(3),
   },
@@ -72,22 +67,6 @@ const useExperienceGuidelinesStyles = makeStyles()((theme) => ({
   tooltipIcon: {
     marginLeft: '8px',
     flexShrink: 0,
-  },
-
-  boldText: {
-    fontWeight: 450,
-  },
-
-  unorderedList: {
-    margin: `0px`,
-  },
-
-  commonTextDiv: {
-    marginTop: `24px`,
-  },
-
-  guidelinesImpact: {
-    marginTop: `16px`,
   },
 }));
 

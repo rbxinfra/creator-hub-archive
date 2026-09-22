@@ -1,8 +1,8 @@
 import type { FunctionComponent } from 'react';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { Button } from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
-import { Button, Typography } from '@rbx/ui';
 import { Flex } from '../components/shared/Flex';
 import { TranslationNamespace } from '../constants/translationNamespaces';
 import type {
@@ -219,12 +219,12 @@ const QuestionnaireAccordions: FunctionComponent<TQuestionnaireAccordionsProps> 
 
   return (
     <>
-      <Typography>
+      <p className='text-body-medium content-default margin-none'>
         {translate('Label.SectionsCompleted', {
           completed: completedSectionsCount.toString(),
           total: sectionsCount.toString(),
         })}
-      </Typography>
+      </p>
       {description && <div>{parseText(description)}</div>}
       <div>
         {questionnaire.sections.map(({ id, name, questions }: ValidatedSection) => {
@@ -257,18 +257,18 @@ const QuestionnaireAccordions: FunctionComponent<TQuestionnaireAccordionsProps> 
       {!omitActionBar && (
         <Flex gap={12}>
           <Button
-            disabled={completedSectionsCount !== sectionsCount || isSaving}
-            variant='contained'
-            color='primaryBrand'
-            loading={isSaving}
+            isDisabled={completedSectionsCount !== sectionsCount || isSaving}
+            variant='Emphasis'
+            size='Medium'
+            isLoading={isSaving}
             onClick={send}>
             {translate('Button.Continue')}
           </Button>
           <Button
-            disabled={isSaving}
-            loading={isSaving}
-            variant='contained'
-            color='secondary'
+            isDisabled={isSaving}
+            isLoading={isSaving}
+            variant='Standard'
+            size='Medium'
             onClick={onSaveDraft}>
             {translate('Action.SaveDraft')}
           </Button>

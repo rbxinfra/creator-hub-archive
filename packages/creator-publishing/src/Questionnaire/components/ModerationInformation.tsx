@@ -3,10 +3,9 @@ import React from 'react';
 import type { V1Beta1Moderation as Moderation } from '@rbx/client-experience-guidelines-service/v1';
 import { getFormattedDateTime } from '@rbx/core';
 import { useTranslation } from '@rbx/intl';
-import { Link, Typography } from '@rbx/ui';
 import { getAppealsPortalUrl } from '../constants/links';
 import ModerationDescriptorMismatch from './ModerationDescriptorMismatch';
-import useQuestionnaireProgressStyles from './QuestionnaireProgress.styles';
+import Link from './shared/Link';
 
 export interface ModerationInformationProps {
   moderation: Moderation;
@@ -18,9 +17,6 @@ const ModerationInformation: FunctionComponent<
   React.PropsWithChildren<ModerationInformationProps>
 > = ({ moderation, isContentMaturityEnabled, submitBy }) => {
   const { translate, translateHTML } = useTranslation();
-  const {
-    classes: { boldText },
-  } = useQuestionnaireProgressStyles();
 
   if (!moderation.creatorUsages || !moderation.moderatorUsages) {
     return null;
@@ -31,17 +27,19 @@ const ModerationInformation: FunctionComponent<
     <div>
       {formattedDate && (
         <>
-          <Typography>
+          <p className='text-body-medium content-default margin-none'>
             <b>
               {translate('Label.RetakeTime', {
                 retakeDeadline: formattedDate,
               })}
             </b>
-          </Typography>
+          </p>
           <br />
         </>
       )}
-      <Typography>{translate('Message.UponReviewModerationText')}</Typography>
+      <p className='text-body-medium content-default margin-none'>
+        {translate('Message.UponReviewModerationText')}
+      </p>
       <ul>
         {moderation.moderatorUsages.items &&
           moderation.moderatorUsages.items.length > 0 &&
@@ -66,7 +64,7 @@ const ModerationInformation: FunctionComponent<
             );
           })}
       </ul>
-      <Typography>
+      <p className='text-body-medium content-default margin-none'>
         {translateHTML(
           'Description.ModerationRejectionAppeal' /* in TranslationNamespace.DeveloperQuestionnaire */,
           [
@@ -83,16 +81,18 @@ const ModerationInformation: FunctionComponent<
             },
           ],
         )}
-      </Typography>
+      </p>
       <div className='margin-top-medium'>
-        <Typography className={boldText}>{translate('Title.NextStepsModeration')}</Typography>
+        <p className='text-body-medium content-default margin-none'>
+          <strong>{translate('Title.NextStepsModeration')}</strong>
+        </p>
         <ul>
           <li>
-            <Typography>
+            <span className='text-body-medium content-default'>
               {isContentMaturityEnabled
                 ? translate('Message.NextStepsModerationMaturity')
                 : translate('Message.NextStepsModeration')}
-            </Typography>
+            </span>
           </li>
         </ul>
       </div>
