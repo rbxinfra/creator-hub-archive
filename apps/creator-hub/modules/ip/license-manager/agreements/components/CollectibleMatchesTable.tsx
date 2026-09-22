@@ -31,14 +31,9 @@ import useCollectibleMatchItemDetails, {
 import type { UseMatchesQueryResult } from '../hooks/useMatchesQuery';
 import { getCollectibleMatchPresentation } from './collectibleMatchPresentation';
 import getCollectibleItemTypeLabel from './getCollectibleItemTypeLabel';
-import {
-  AgreementStatusFromBatchMaps,
-  MatchStatusLabel,
-  type AgreementStatusesColumnProps,
-} from './IphMatchStatusLabel';
 
 const ITEM_COLUMN_MIN_WIDTH_CLASS = '[min-width:184px]';
-const COLLECTIBLE_MATCHES_TABLE_COLUMN_COUNT = 6;
+const COLLECTIBLE_MATCHES_TABLE_COLUMN_COUNT = 5;
 
 export type CollectibleMatchCandidate = AgreementCandidateResponse &
   Pick<IndexedAgreementCandidateResponse, 'ipFamilyName' | 'candidateContentCreatorType'>;
@@ -56,7 +51,6 @@ export type CollectibleMatchesDataReq = Omit<
 interface CollectibleMatchRowProps {
   match: CollectibleMatchCandidate;
   details: CollectibleMatchItemDetails;
-  agreementStatusesColumn?: AgreementStatusesColumnProps;
   isSelected: boolean;
   onActivate: () => void;
 }
@@ -64,7 +58,6 @@ interface CollectibleMatchRowProps {
 const CollectibleMatchRow = ({
   match,
   details,
-  agreementStatusesColumn,
   isSelected,
   onActivate,
 }: CollectibleMatchRowProps) => {
@@ -125,16 +118,6 @@ const CollectibleMatchRow = ({
       <TableCell>{match.ipFamilyName ?? translate('Label.Unknown')}</TableCell>
       <TableCell>{priceContent}</TableCell>
       <TableCell>
-        {agreementStatusesColumn ? (
-          <AgreementStatusFromBatchMaps
-            agreementId={match.agreementId}
-            column={agreementStatusesColumn}
-          />
-        ) : (
-          <MatchStatusLabel status={undefined} />
-        )}
-      </TableCell>
-      <TableCell>
         {match.discoveredAt
           ? formatDate(match.discoveredAt, locale ?? Locale.English)
           : translate('Label.Unknown')}
@@ -173,7 +156,6 @@ const CollectibleMatchRowSkeleton = () => {
 
 interface CollectibleMatchesTableProps {
   dataReq: CollectibleMatchesDataReq;
-  agreementStatusesColumn?: AgreementStatusesColumnProps;
   onLoadMore?: () => void;
   onSelectMatch: (match: CollectibleMatchCandidate) => void;
   selectedMatchId?: string;
@@ -184,7 +166,6 @@ interface CollectibleMatchesTableProps {
  */
 const CollectibleMatchesTable = ({
   dataReq,
-  agreementStatusesColumn,
   onLoadMore,
   onSelectMatch,
   selectedMatchId,
@@ -252,7 +233,6 @@ const CollectibleMatchesTable = ({
           key={match.id}
           match={match}
           details={details}
-          agreementStatusesColumn={agreementStatusesColumn}
           isSelected={match.id != null && match.id === selectedMatchId}
           onActivate={() => onSelectMatch(match)}
         />
@@ -270,7 +250,6 @@ const CollectibleMatchesTable = ({
               <TableCell>{translate('Label.Type')}</TableCell>
               <TableCell>{translate('Label.IpFamily')}</TableCell>
               <TableCell>{translateCreations('Label.Price')}</TableCell>
-              <TableCell>{translate('Label.Status')}</TableCell>
               <TableCell>{translate('Label.DateMatched')}</TableCell>
             </TableRow>
           </TableHead>

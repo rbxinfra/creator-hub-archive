@@ -166,6 +166,7 @@ const getMatchesTableAnalyticsContext = (
   const hasLifetimeVisitsRangeFilter =
     filters.lifetimeVisitsRange != null && filters.lifetimeVisitsRange !== LifetimeVisitsRange.All;
   const hasOfferStatusFilter =
+    candidateType !== AgreementCandidateType.Collectible &&
     filters.offerStatusFilter != null &&
     filters.offerStatusFilter !== MatchCandidateOfferStatusFilter.All;
   const hasIpFamilyFilter = Boolean(filters.ipFamilyId);
@@ -287,7 +288,7 @@ const Matches: React.FC<MatchesProps> = ({
     lifetimeVisitsRange: filters.lifetimeVisitsRange,
     contentMaturityRatings:
       filters.contentMaturities.length === 0 ? undefined : filters.contentMaturities,
-    offerStatusFilter: filters.offerStatusFilter,
+    offerStatusFilter: isCollectibleMatchesRequest ? undefined : filters.offerStatusFilter,
     sortBy: isIndexedMatchesEnabled ? sort.sortBy : undefined,
     sortDirection:
       isIndexedMatchesEnabled && sort.sortBy !== undefined ? sort.sortDirection : undefined,
@@ -322,7 +323,7 @@ const Matches: React.FC<MatchesProps> = ({
     filters.dauRange != null ||
     filters.lifetimeVisitsRange != null ||
     filters.contentMaturities.length > 0 ||
-    filters.offerStatusFilter != null;
+    (!isCollectibleMatchesRequest && filters.offerStatusFilter != null);
   const hasNoMatches = allAgreementCandidates.length === 0;
   const hasNoIpFamilies = ipFamiliesReq.data?.ipFamilies.length === 0;
   const showCollectibleViewToggle =
@@ -876,7 +877,6 @@ const Matches: React.FC<MatchesProps> = ({
           <CollectibleMatchesTable
             dataReq={candidatesQuery}
             onSelectMatch={handleSelectCandidate}
-            agreementStatusesColumn={agreementStatusesColumn}
             selectedMatchId={isMatchPanelOpen ? (selectedCandidate?.id ?? undefined) : undefined}
             onLoadMore={handleLoadMore}
           />
@@ -944,10 +944,6 @@ const Matches: React.FC<MatchesProps> = ({
           <IpFamilyFilterChip
             selectedIpFamilyId={filters.ipFamilyId}
             onFilterChange={handleIpFamilyFilterChange}
-          />
-          <MatchCandidateOfferStatusFilterChip
-            selected={filters.offerStatusFilter}
-            onFilterChange={handleOfferStatusFilterChange}
           />
           <div className={classes.filterButtonContainer}>
             {showCollectibleViewToggle && (

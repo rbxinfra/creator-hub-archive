@@ -16,7 +16,7 @@ import {
 import { useFlag } from '@rbx/flags';
 import { IconButton } from '@rbx/foundation-ui';
 import { useTranslation, useTranslationWithNamespace } from '@rbx/intl';
-import { Alert, Button, CircularProgress, Typography } from '@rbx/ui';
+import { Button, CircularProgress, Typography } from '@rbx/ui';
 import { isIgnoreMatchEnabled as isIgnoreMatchEnabledFlag } from '@generated/flags/contentLicensing';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
@@ -38,10 +38,6 @@ import { BUTTON_SPINNER_SIZE } from '../utils/constants';
 import { getCollectibleMatchPresentation } from './collectibleMatchPresentation';
 import getCollectibleItemTypeLabel from './getCollectibleItemTypeLabel';
 import IgnoreMatchPanelContent from './IgnoreMatchPanelContent';
-import {
-  AgreementStatusFromBatchMaps,
-  type AgreementStatusesColumnProps,
-} from './IphMatchStatusLabel';
 import { canViewAgreement } from './matchPanelAgreementStatus';
 import MatchPanelLayout from './MatchPanelLayout';
 import type {
@@ -382,21 +378,12 @@ const CollectibleMatchDetailsPanelContent: FunctionComponent<
     'Label indicating whether owners may resell a limited avatar marketplace item.',
     translationKey('Label.ResellAllowed', TranslationNamespace.AgreementsManager),
   );
-  const statusColumn: AgreementStatusesColumnProps = {
-    statusByAgreementId:
-      agreementId && statusFromList !== undefined ? { [agreementId]: statusFromList } : {},
-    errorsByAgreementId: agreementId && rowError ? { [agreementId]: rowError } : undefined,
-    isPending: agreementStatusFromList?.isPending ?? false,
-    isError: agreementStatusFromList?.isError ?? false,
-  };
-
   return (
     <MatchPanelLayout
       title={translate('Heading.ViewMatch')}
       onClose={onClose}
       headerControls={headerControls}
       buttons={footerButtons}>
-      {rowError && <Alert severity='error'>{translate('Label.ErrorFetchingStatus')}</Alert>}
       <Flex flexDirection='column'>
         <Typography variant='h6'>{translate('Label.Creation')}</Typography>
         <CollectibleItemTile
@@ -445,15 +432,6 @@ const CollectibleMatchDetailsPanelContent: FunctionComponent<
           <KeyValuePair
             label={translate('Label.DetectedIpFamily')}
             value={candidate.ipFamilyName}
-          />
-          <KeyValuePair
-            label={translate('Label.Status')}
-            value={
-              <AgreementStatusFromBatchMaps
-                agreementId={agreementId ?? null}
-                column={statusColumn}
-              />
-            }
           />
         </KeyValuePairContainer>
       </Flex>
