@@ -15,6 +15,7 @@ type TGameDetailsMediaFieldsProps = {
   thumbnailUrl?: string;
   iconCreatorHubUrl?: string;
   thumbnailCreatorHubUrl?: string;
+  useInAppRouting: boolean;
   onEditIcon: (file: File) => void;
   onEditThumbnails: (file: File) => void;
   onRevertIcon: VoidFunction;
@@ -29,6 +30,7 @@ const GameDetailsMediaFields: FunctionComponent<TGameDetailsMediaFieldsProps> = 
   thumbnailUrl,
   iconCreatorHubUrl,
   thumbnailCreatorHubUrl,
+  useInAppRouting,
   onEditIcon,
   onEditThumbnails,
   onRevertIcon,
@@ -60,6 +62,7 @@ const GameDetailsMediaFields: FunctionComponent<TGameDetailsMediaFieldsProps> = 
           }
           infoTooltipAriaLabel={`${imageFormatLine} ${imageSizeLine} ${iconRatioLine}`}
           creatorHubUrl={iconCreatorHubUrl}
+          useInAppRouting={useInAppRouting}
           onUpload={onEditIcon}
           onRevertToDefault={onRevertIcon}
           isMenuDisabled={isIconMediaPending}
@@ -79,6 +82,7 @@ const GameDetailsMediaFields: FunctionComponent<TGameDetailsMediaFieldsProps> = 
           }
           infoTooltipAriaLabel={`${imageFormatLine} ${imageSizeLine} ${thumbnailRatioLine}`}
           creatorHubUrl={thumbnailCreatorHubUrl}
+          useInAppRouting={useInAppRouting}
           onUpload={onEditThumbnails}
           onRevertToDefault={onRevertThumbnails}
           isMenuDisabled={isThumbnailMediaPending}

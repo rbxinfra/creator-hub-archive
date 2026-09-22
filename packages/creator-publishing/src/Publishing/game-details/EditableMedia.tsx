@@ -6,6 +6,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import NextLink from 'next/link';
 import {
   Icon,
   IconButton,
@@ -26,9 +27,15 @@ const PublishingNamespace = 'CreatorDashboard.Publishing';
 const ConfigureItemNamespace = 'CreatorDashboard.ConfigureItem';
 const TooltipOpenDelayMs = 0;
 
+const getRelativeUrl = (url: string): string => {
+  const { pathname, search, hash } = new URL(url);
+  return `${pathname}${search}${hash}`;
+};
+
 type TMediaOverflowMenuProps = {
   menuLabel: string;
   creatorHubUrl?: string;
+  useInAppRouting: boolean;
   onUpload: VoidFunction;
   onRevertToDefault: VoidFunction;
   isDisabled?: boolean;
@@ -37,6 +44,7 @@ type TMediaOverflowMenuProps = {
 const MediaOverflowMenu: FunctionComponent<TMediaOverflowMenuProps> = ({
   menuLabel,
   creatorHubUrl,
+  useInAppRouting,
   onUpload,
   onRevertToDefault,
   isDisabled = false,
@@ -84,16 +92,25 @@ const MediaOverflowMenu: FunctionComponent<TMediaOverflowMenuProps> = ({
             <>
               <MenuSeparator />
               <PopoverClose asChild>
-                <MenuItem
-                  as='a'
-                  href={creatorHubUrl}
-                  target='_blank'
-                  rel='noopener noreferrer'
-                  value='edit-on-creator-hub'
-                  title={translate('Label.MoreControls')}
-                  description={translate('Action.EditOnCreatorHub')}
-                  trailing={<Icon name='icon-regular-arrow-up-right-from-square' size='Small' />}
-                />
+                {useInAppRouting ? (
+                  <MenuItem
+                    asChild
+                    value='edit-on-creator-hub'
+                    title={translate('Label.MoreControls')}>
+                    <NextLink href={getRelativeUrl(creatorHubUrl)} className='no-underline' />
+                  </MenuItem>
+                ) : (
+                  <MenuItem
+                    as='a'
+                    href={creatorHubUrl}
+                    target='_blank'
+                    rel='noopener noreferrer'
+                    value='edit-on-creator-hub'
+                    title={translate('Label.MoreControls')}
+                    description={translate('Action.EditOnCreatorHub')}
+                    trailing={<Icon name='icon-regular-arrow-up-right-from-square' size='Small' />}
+                  />
+                )}
               </PopoverClose>
             </>
           )}
@@ -111,6 +128,7 @@ type TEditableMediaProps = {
   infoTooltipTitle: ReactNode;
   infoTooltipAriaLabel: string;
   creatorHubUrl?: string;
+  useInAppRouting: boolean;
   onUpload: (file: File) => void;
   onRevertToDefault: VoidFunction;
   isMenuDisabled?: boolean;
@@ -125,6 +143,7 @@ const EditableMedia: FunctionComponent<TEditableMediaProps> = ({
   infoTooltipTitle,
   infoTooltipAriaLabel,
   creatorHubUrl,
+  useInAppRouting,
   onUpload,
   onRevertToDefault,
   isMenuDisabled = false,
@@ -159,6 +178,7 @@ const EditableMedia: FunctionComponent<TEditableMediaProps> = ({
           <MediaOverflowMenu
             menuLabel={menuLabel}
             creatorHubUrl={creatorHubUrl}
+            useInAppRouting={useInAppRouting}
             onUpload={handleOpenFilePicker}
             onRevertToDefault={onRevertToDefault}
             isDisabled={isMenuDisabled}

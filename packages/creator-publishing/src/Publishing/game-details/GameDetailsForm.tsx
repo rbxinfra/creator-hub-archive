@@ -156,6 +156,7 @@ const GameDetailsForm: FunctionComponent<TGameDetailsFormProps> = ({
             thumbnailUrl={thumbnailUrl}
             iconCreatorHubUrl={iconCreatorHubUrl}
             thumbnailCreatorHubUrl={thumbnailCreatorHubUrl}
+            useInAppRouting={isDialog}
             onEditIcon={onEditIcon}
             onEditThumbnails={onEditThumbnails}
             onRevertIcon={onRevertIcon}
