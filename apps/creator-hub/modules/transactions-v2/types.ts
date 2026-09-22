@@ -47,6 +47,13 @@ export interface WalletPayout {
   paidAt?: string;
 }
 
+export interface FiatAmountBreakdown {
+  grossMagnitude: string;
+  withheldMagnitude: string;
+  netMagnitude: string;
+  currency: string;
+}
+
 export interface FiatTransaction {
   id: string;
   issuedAt: string;
@@ -57,6 +64,7 @@ export interface FiatTransaction {
   amount: TransactionAmount;
   relatedVirtualTransactionCount?: number;
   paidAt?: string;
+  amountBreakdown?: FiatAmountBreakdown;
 }
 
 export interface VirtualTransaction {

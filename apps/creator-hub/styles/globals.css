@@ -2261,9 +2261,6 @@
 .\!width-\[22\.0625rem\] {
   width: 22.0625rem !important;
 }
-.\!width-\[400px\] {
-  width: 400px !important;
-}
 .\!width-\[608px\] {
   width: 608px !important;
 }
@@ -2671,9 +2668,6 @@
 }
 .min-height-800 {
   min-height: var(--size-800);
-}
-.min-height-900 {
-  min-height: var(--size-900);
 }
 .min-height-\[0px\] {
   min-height: 0px;
@@ -3472,6 +3466,10 @@
 .padding-y-\[var\(--size-150\)\] {
   padding-top: var(--size-150);
   padding-bottom: var(--size-150);
+}
+.padding-y-\[var\(--size-250\)\] {
+  padding-top: var(--size-250);
+  padding-bottom: var(--size-250);
 }
 .padding-y-large {
   padding-top: var(--padding-large);

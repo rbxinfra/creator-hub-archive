@@ -1,6 +1,8 @@
 /*
- * Foundation side sheets cap their width at 360px with a high-specificity
- * selector. Transaction sheets share the Figma-specified 440px width.
+ * Foundation side sheets already anchor right, stretch to the viewport height,
+ * and keep an equal --padding-medium gap on every side. They cap their width at
+ * 360px with a high-specificity selector; transaction sheets use the
+ * Figma-specified 440px.
  */
 .sideSheet {
   max-width: 440px !important;

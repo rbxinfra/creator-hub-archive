@@ -16,16 +16,44 @@ export const formatTransactionDateTime = (iso: string, locale: Locale = Locale.E
 export const formatTransactionDate = (iso: string, locale: Locale = Locale.English): string =>
   formatDate(iso, locale);
 
-export const TransactionDetailRow: FC<{ label: string; children: ReactNode }> = ({
-  label,
-  children,
-}) => (
-  <div className='flex min-height-900 items-center justify-between gap-medium stroke-default padding-y-small [&:not(:first-child)]:[border-top-style:solid] [&:not(:first-child)]:[border-top-width:1px]'>
-    <span className='text-label-small content-emphasis'>{label}</span>
-    <span className='flex min-width-0 items-center justify-end gap-small text-body-small content-default'>
+export const TransactionListRowClassName =
+  'flex items-center justify-between gap-medium stroke-default padding-y-[var(--size-250)] [&:not(:first-child)]:[border-top-style:solid] [&:not(:first-child)]:[border-top-width:1px]';
+
+export const TransactionDetailRow: FC<{
+  label: string;
+  labelTone?: 'default' | 'emphasis';
+  children: ReactNode;
+}> = ({ label, labelTone = 'emphasis', children }) => (
+  <div className={`${TransactionListRowClassName} min-height-1200`}>
+    <span
+      className={`text-title-medium ${labelTone === 'default' ? 'content-default' : 'content-emphasis'}`}>
+      {label}
+    </span>
+    <span className='flex min-width-0 items-center justify-end gap-small text-body-medium content-default'>
       {children}
     </span>
   </div>
+);
+
+export const TransactionDetailsSection: FC<{
+  heading?: string;
+  description?: string;
+  action?: ReactNode;
+  children?: ReactNode;
+}> = ({ heading, description, action, children }) => (
+  <section
+    className={`flex flex-col gap-small bg-shift-100 padding-x-large padding-top-xlarge radius-medium ${action ? 'padding-bottom-xlarge' : 'padding-bottom-small'}`}>
+    {heading && (
+      <div>
+        <h3 className='text-heading-small content-emphasis margin-none'>{heading}</h3>
+        {description && (
+          <p className='text-body-medium content-default margin-none'>{description}</p>
+        )}
+      </div>
+    )}
+    {children}
+    {action}
+  </section>
 );
 
 export const CopyableTransactionId: FC<{ label: string; value: string }> = ({ label, value }) => {

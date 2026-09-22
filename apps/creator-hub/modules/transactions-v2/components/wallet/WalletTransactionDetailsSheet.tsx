@@ -5,6 +5,7 @@ import { Locale, useLocalization, useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import useVirtualTransactionLabels from '../../hooks/useVirtualTransactionLabels';
 import useWalletTransactionLabels from '../../hooks/useWalletTransactionLabels';
 import type {
   FiatTransaction,
@@ -12,10 +13,15 @@ import type {
   TransactionSourceKind,
   VirtualTransaction,
 } from '../../types';
-import { formatFixedPointCurrency } from '../../utils/fixedPointFormatting';
+import {
+  formatFixedPointCurrency,
+  formatFixedPointCurrencyMagnitude,
+} from '../../utils/fixedPointFormatting';
 import {
   CopyableTransactionId,
   TransactionDetailRow,
+  TransactionDetailsSection,
+  TransactionListRowClassName,
   formatTransactionDate,
   formatTransactionDateTime,
 } from '../shared/TransactionDetailsPrimitives';
@@ -51,8 +57,8 @@ const SourceIcons: Record<TransactionSourceKind, TTailwindIconClass> = {
 
 const SourceIcon: FC<{ source: TransactionSource }> = ({ source }) => (
   <span
-    className={`${source.kind === 'user' ? 'radius-circle' : 'radius-small'} flex size-600 shrink-0 items-center justify-center bg-shift-300`}>
-    <Icon name={SourceIcons[source.kind]} size='Small' aria-hidden='true' />
+    className={`${source.kind === 'user' ? 'radius-circle' : 'radius-small'} flex size-500 shrink-0 items-center justify-center bg-shift-300`}>
+    <Icon name={SourceIcons[source.kind]} size='XSmall' aria-hidden='true' />
   </span>
 );
 
@@ -60,19 +66,20 @@ const PayoutPreviewRow: FC<{ transaction: VirtualTransaction; locale: Locale }> 
   transaction,
   locale,
 }) => {
+  const { typeLabel } = useVirtualTransactionLabels();
   const formattedAmount = formatFixedPointCurrency(transaction.amount, locale);
   const amountParts = SignedAmountPattern.exec(formattedAmount);
   return (
-    <div className='flex items-center justify-between gap-medium stroke-default padding-y-small [&:not(:first-child)]:[border-top-style:solid] [&:not(:first-child)]:[border-top-width:1px]'>
+    <div className={TransactionListRowClassName}>
       <div className='flex min-width-0 flex-col'>
-        <span className='text-label-small content-emphasis'>{transaction.type}</span>
+        <span className='text-title-medium content-emphasis'>{typeLabel(transaction.type)}</span>
         <span className='text-body-small content-default'>
           {formatTransactionDate(transaction.issuedAt, locale)}
         </span>
       </div>
-      <span className='flex shrink-0 items-center gap-xsmall text-body-small content-default'>
+      <span className='flex shrink-0 items-center gap-xsmall text-body-medium content-default'>
         {amountParts?.[1]}
-        <Icon name='icon-regular-robux' size='XSmall' aria-hidden='true' />
+        <Icon name='icon-regular-robux' size='Small' aria-hidden='true' />
         {amountParts?.[2] ?? formattedAmount}
       </span>
     </div>
@@ -84,14 +91,14 @@ const RecentPreviewRow: FC<{
   locale: Locale;
   label: string;
 }> = ({ transaction, locale, label }) => (
-  <div className='flex items-center justify-between gap-medium stroke-default padding-y-small [&:not(:first-child)]:[border-top-style:solid] [&:not(:first-child)]:[border-top-width:1px]'>
+  <div className={TransactionListRowClassName}>
     <div className='flex min-width-0 flex-col'>
-      <span className='text-label-small content-emphasis'>{label}</span>
+      <span className='text-title-medium content-emphasis'>{label}</span>
       <span className='text-body-small content-default'>
         {formatTransactionDate(transaction.issuedAt, locale)}
       </span>
     </div>
-    <span className='shrink-0 text-body-small content-default'>
+    <span className='shrink-0 text-body-medium content-default'>
       {formatFixedPointCurrency(transaction.amount, locale)}
     </span>
   </div>
@@ -197,12 +204,13 @@ const WalletTransactionDetailsSheet: FC<WalletTransactionDetailsSheetProps> = ({
         translationKey('Aria.CloseDetails', TranslationNamespace.Wallet),
       )}
       onOpenChange={onOpenChange}>
-      <section className='flex flex-col gap-medium bg-shift-200 padding-medium radius-medium'>
-        <span className='text-heading-small content-emphasis'>
+      <TransactionDetailsSection>
+        <span className='text-heading-large content-emphasis'>
           {formatFixedPointCurrency(transaction.amount, activeLocale)}
         </span>
         <div>
           <TransactionDetailRow
+            labelTone='default'
             label={tPendingTranslation(
               'From',
               'Wallet transaction source label',
@@ -212,6 +220,7 @@ const WalletTransactionDetailsSheet: FC<WalletTransactionDetailsSheetProps> = ({
             <span className='text-truncate-end'>{transaction.source.displayName}</span>
           </TransactionDetailRow>
           <TransactionDetailRow
+            labelTone='default'
             label={tPendingTranslation(
               'Type',
               'Wallet transaction type label',
@@ -220,6 +229,7 @@ const WalletTransactionDetailsSheet: FC<WalletTransactionDetailsSheetProps> = ({
             {movementLabel(transaction.movementType)}
           </TransactionDetailRow>
           <TransactionDetailRow
+            labelTone='default'
             label={tPendingTranslation(
               'Status',
               'Wallet transaction status label',
@@ -228,6 +238,7 @@ const WalletTransactionDetailsSheet: FC<WalletTransactionDetailsSheetProps> = ({
             {statusLabel(transaction.status)}
           </TransactionDetailRow>
           <TransactionDetailRow
+            labelTone='default'
             label={tPendingTranslation(
               'Date issued',
               'Wallet transaction issue date label',
@@ -237,6 +248,7 @@ const WalletTransactionDetailsSheet: FC<WalletTransactionDetailsSheetProps> = ({
           </TransactionDetailRow>
           {transaction.paidAt && (
             <TransactionDetailRow
+              labelTone='default'
               label={tPendingTranslation(
                 'Date paid',
                 'Wallet transaction paid date label',
@@ -245,11 +257,58 @@ const WalletTransactionDetailsSheet: FC<WalletTransactionDetailsSheetProps> = ({
               {formatTransactionDateTime(transaction.paidAt, activeLocale)}
             </TransactionDetailRow>
           )}
-          <TransactionDetailRow label={idLabel}>
+          <TransactionDetailRow labelTone='default' label={idLabel}>
             <CopyableTransactionId label={idLabel} value={transaction.id} />
           </TransactionDetailRow>
         </div>
-      </section>
+      </TransactionDetailsSection>
+      {transaction.amountBreakdown && (
+        <TransactionDetailsSection
+          heading={tPendingTranslation(
+            'Summary',
+            "Heading for the card showing a wallet transaction's subtotal, U.S. tax withholding, and total",
+            translationKey('Heading.WalletAmountSummary', TranslationNamespace.Wallet),
+          )}>
+          <div>
+            <TransactionDetailRow
+              label={tPendingTranslation(
+                'Subtotal',
+                "Label for a wallet transaction's amount before U.S. tax withholding",
+                translationKey('Label.WalletSubtotal', TranslationNamespace.Wallet),
+              )}>
+              {formatFixedPointCurrencyMagnitude(
+                transaction.amountBreakdown.grossMagnitude,
+                transaction.amountBreakdown.currency,
+                activeLocale,
+              )}
+            </TransactionDetailRow>
+            <TransactionDetailRow
+              label={tPendingTranslation(
+                'U.S. tax withholding',
+                'Label for the amount of U.S. tax withheld from a wallet transaction',
+                translationKey('Label.WalletTaxWithholding', TranslationNamespace.Wallet),
+              )}>
+              {`\u2212 ${formatFixedPointCurrencyMagnitude(
+                transaction.amountBreakdown.withheldMagnitude,
+                transaction.amountBreakdown.currency,
+                activeLocale,
+              )}`}
+            </TransactionDetailRow>
+            <TransactionDetailRow
+              label={tPendingTranslation(
+                'Total',
+                "Label for a wallet transaction's amount after U.S. tax withholding",
+                translationKey('Label.WalletNetTotal', TranslationNamespace.Wallet),
+              )}>
+              {formatFixedPointCurrencyMagnitude(
+                transaction.amountBreakdown.netMagnitude,
+                transaction.amountBreakdown.currency,
+                activeLocale,
+              )}
+            </TransactionDetailRow>
+          </div>
+        </TransactionDetailsSection>
+      )}
       {detailLoading && (
         <VisuallyHidden asChild>
           <output>
@@ -273,20 +332,52 @@ const WalletTransactionDetailsSheet: FC<WalletTransactionDetailsSheetProps> = ({
         />
       )}
       {(transaction.relatedVirtualTransactionCount ?? 0) > 0 && (
-        <section className='flex flex-col gap-medium bg-shift-200 padding-medium radius-medium'>
-          <div>
-            <h3 className='text-title-large content-emphasis margin-none'>{payoutHeading}</h3>
-            <p className='text-body-small content-default margin-none'>
-              {tPendingTranslation(
-                '{count} Robux transactions',
-                'Count of Robux transactions that funded a wallet payout',
-                translationKey('Label.RelatedRobuxTransactionCount', TranslationNamespace.Wallet),
-                {
-                  count: String(transaction.relatedVirtualTransactionCount ?? 0),
-                },
-              )}
-            </p>
-          </div>
+        <TransactionDetailsSection
+          heading={payoutHeading}
+          description={tPendingTranslation(
+            '{count} Robux transactions',
+            'Count of Robux transactions that funded a wallet payout',
+            translationKey('Label.RelatedRobuxTransactionCount', TranslationNamespace.Wallet),
+            {
+              count: String(transaction.relatedVirtualTransactionCount ?? 0),
+            },
+          )}
+          action={
+            !payoutLoading &&
+            !payoutError &&
+            (onViewRelatedRobux ? (
+              <Button
+                variant='Standard'
+                size='Medium'
+                className='width-full'
+                aria-label={tPendingTranslation(
+                  'View all payout source transactions',
+                  'Accessible action to view all Robux transactions for a wallet payout',
+                  translationKey('Aria.ViewAllPayoutSource', TranslationNamespace.Wallet),
+                )}
+                onClick={onViewRelatedRobux}>
+                {tPendingTranslation(
+                  'View all',
+                  'View all Robux transactions related to a wallet payout',
+                  translationKey('Action.ViewAllPayoutSource', TranslationNamespace.Wallet),
+                )}
+              </Button>
+            ) : (
+              payoutHasNextPage && (
+                <Button
+                  variant='Standard'
+                  size='Medium'
+                  className='width-full'
+                  onClick={onLoadMorePayoutSources}>
+                  {tPendingTranslation(
+                    'Load more',
+                    'Load more wallet payout sources',
+                    translationKey('Action.LoadMorePayouts', TranslationNamespace.Wallet),
+                  )}
+                </Button>
+              )
+            ))
+          }>
           {payoutLoading ? (
             <ProgressCircle
               variant='Indeterminate'
@@ -307,62 +398,36 @@ const WalletTransactionDetailsSheet: FC<WalletTransactionDetailsSheetProps> = ({
               onRetry={onRetryPayoutSources}
             />
           ) : (
-            <>
-              <div>{payoutRows}</div>
-              {payoutHasNextPage && !onViewRelatedRobux && (
-                <Button
-                  variant='Standard'
-                  size='Small'
-                  className='width-full'
-                  onClick={onLoadMorePayoutSources}>
-                  {tPendingTranslation(
-                    'Load more',
-                    'Load more wallet payout sources',
-                    translationKey('Action.LoadMorePayouts', TranslationNamespace.Wallet),
-                  )}
-                </Button>
-              )}
-              {onViewRelatedRobux && (
-                <Button
-                  variant='Standard'
-                  size='Small'
-                  className='width-full'
-                  aria-label={tPendingTranslation(
-                    'View all payout source transactions',
-                    'Accessible action to view all Robux transactions for a wallet payout',
-                    translationKey('Aria.ViewAllPayoutSource', TranslationNamespace.Wallet),
-                  )}
-                  onClick={onViewRelatedRobux}>
-                  {tPendingTranslation(
-                    'View all',
-                    'View all Robux transactions related to a wallet payout',
-                    translationKey('Action.ViewAllPayoutSource', TranslationNamespace.Wallet),
-                  )}
-                </Button>
-              )}
-            </>
+            <div>{payoutRows}</div>
           )}
-        </section>
+        </TransactionDetailsSection>
       )}
       {recentTransactions.length > 0 && (
-        <section className='flex flex-col gap-medium bg-shift-200 padding-medium radius-medium'>
-          <div>
-            <h3 className='text-title-large content-emphasis margin-none'>
+        <TransactionDetailsSection
+          heading={tPendingTranslation(
+            'Recent transactions',
+            'Heading for recent wallet transactions from the same source',
+            translationKey('Heading.WalletRecentTransactions', TranslationNamespace.Wallet),
+          )}
+          description={tPendingTranslation(
+            'From {sourceName}',
+            'Wallet transaction source subtitle',
+            translationKey('Label.WalletTransactionsFromSource', TranslationNamespace.Wallet),
+            { sourceName: transaction.source.displayName },
+          )}
+          action={
+            <Button
+              variant='Standard'
+              size='Medium'
+              className='width-full'
+              onClick={() => onViewAllRecent(transaction.source)}>
               {tPendingTranslation(
-                'Recent transactions',
-                'Heading for recent wallet transactions from the same source',
-                translationKey('Heading.WalletRecentTransactions', TranslationNamespace.Wallet),
+                'View all',
+                'View all wallet transactions from a source',
+                translationKey('Action.ViewAllWalletFromSource', TranslationNamespace.Wallet),
               )}
-            </h3>
-            <p className='text-body-small content-default margin-none'>
-              {tPendingTranslation(
-                'From {sourceName}',
-                'Wallet transaction source subtitle',
-                translationKey('Label.WalletTransactionsFromSource', TranslationNamespace.Wallet),
-                { sourceName: transaction.source.displayName },
-              )}
-            </p>
-          </div>
+            </Button>
+          }>
           <div>
             {recentTransactions.map((recent) => (
               <RecentPreviewRow
@@ -373,18 +438,7 @@ const WalletTransactionDetailsSheet: FC<WalletTransactionDetailsSheetProps> = ({
               />
             ))}
           </div>
-          <Button
-            variant='Standard'
-            size='Small'
-            className='width-full'
-            onClick={() => onViewAllRecent(transaction.source)}>
-            {tPendingTranslation(
-              'View all',
-              'View all wallet transactions from a source',
-              translationKey('Action.ViewAllWalletFromSource', TranslationNamespace.Wallet),
-            )}
-          </Button>
-        </section>
+        </TransactionDetailsSection>
       )}
     </TransactionDetailsSheet>
   );

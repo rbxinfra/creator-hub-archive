@@ -30,13 +30,15 @@ const TransactionDetailsSheet: FC<TransactionDetailsSheetProps> = ({
     <SheetContent
       largeScreenVariant='side'
       className={styles.dimmedSheet}
-      largeScreenClassName={`${styles.sideSheet} !width-[400px] margin-[var(--padding-medium)] !margin-left-auto max-height-[calc(100vh-var(--padding-medium)*2)] self-start height-fit radius-large`}
+      largeScreenClassName={`${styles.sideSheet} !stroke-default`}
       closeLabel={closeLabel}>
-      <SheetTitle className='[&_.text-heading-small]:!text-title-large'>{title}</SheetTitle>
+      <SheetTitle>{title}</SheetTitle>
       <SheetDescription>
         <VisuallyHidden>{description}</VisuallyHidden>
       </SheetDescription>
-      <SheetBody className='flex flex-col gap-medium padding-bottom-medium'>{children}</SheetBody>
+      <SheetBody className='flex min-height-0 flex-col gap-medium padding-y-large'>
+        {children}
+      </SheetBody>
     </SheetContent>
   </SheetRoot>
 );

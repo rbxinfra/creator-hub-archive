@@ -1,4 +1,5 @@
 import {
+  AmountBreakdownState,
   EarningsSource,
   EntityReferenceType,
   FiatMovementType,
@@ -14,6 +15,7 @@ import type {
   VirtualTransactionSummary,
 } from '@rbx/client-transaction-history-api/v1';
 import type {
+  FiatAmountBreakdown,
   FiatTransaction,
   TransactionAmount,
   TransactionSource,
@@ -222,6 +224,26 @@ export const mapFiatTransactions = (
     return mapped ? [mapped] : [];
   }) ?? [];
 
+const mapAmountBreakdown = (
+  breakdown: FiatTransactionDetail['amountBreakdown'],
+): FiatAmountBreakdown | undefined => {
+  if (breakdown?.state !== AmountBreakdownState.Available) {
+    return undefined;
+  }
+  const gross = mapAmount(breakdown.gross ?? undefined, breakdown.currency, false);
+  const withheld = mapAmount(breakdown.withheld ?? undefined, breakdown.currency, false);
+  const net = mapAmount(breakdown.net ?? undefined, breakdown.currency, false);
+  if (gross === null || withheld === null || net === null) {
+    return undefined;
+  }
+  return {
+    grossMagnitude: gross.magnitude,
+    withheldMagnitude: withheld.magnitude,
+    netMagnitude: net.magnitude,
+    currency: gross.currency,
+  };
+};
+
 export const mapFiatTransactionDetail = (
   transaction: FiatTransactionDetail | undefined,
 ): FiatTransaction | null => {
@@ -229,11 +251,16 @@ export const mapFiatTransactionDetail = (
     return null;
   }
   const mapped = mapFiatTransaction(transaction);
-  if (mapped === null || transaction.paidAt == null) {
-    return mapped;
-  }
-  if (!isValidDate(transaction.paidAt)) {
+  if (mapped === null) {
     return null;
   }
-  return { ...mapped, paidAt: transaction.paidAt.toISOString() };
+  if (transaction.paidAt != null && !isValidDate(transaction.paidAt)) {
+    return null;
+  }
+  const amountBreakdown = mapAmountBreakdown(transaction.amountBreakdown);
+  return {
+    ...mapped,
+    ...(transaction.paidAt != null ? { paidAt: transaction.paidAt.toISOString() } : {}),
+    ...(amountBreakdown ? { amountBreakdown } : {}),
+  };
 };

@@ -6,11 +6,6 @@ import {
   Button,
   Icon,
   IconButton,
-  SheetBody,
-  SheetContent,
-  SheetDescription,
-  SheetRoot,
-  SheetTitle,
   Tooltip,
   TooltipTrigger,
   VisuallyHidden,
@@ -25,10 +20,12 @@ import { formatFixedPointWholeNumber } from '../../utils/fixedPointFormatting';
 import {
   CopyableTransactionId,
   TransactionDetailRow,
+  TransactionDetailsSection,
+  TransactionListRowClassName,
   formatTransactionDate,
   formatTransactionDateTime,
 } from '../shared/TransactionDetailsPrimitives';
-import styles from '../shared/TransactionSheet.module.css';
+import TransactionDetailsSheet from '../shared/TransactionDetailsSheet';
 
 const MaxRecentTransactions = 3;
 
@@ -55,8 +52,8 @@ export interface VirtualTransactionDetailsSheetProps {
 
 const SourceIcon: FC<{ source: TransactionSource }> = ({ source }) => (
   <span
-    className={`${source.kind === 'user' ? 'radius-circle' : 'radius-small'} flex size-600 shrink-0 items-center justify-center bg-shift-300`}>
-    <Icon name={SourceIcons[source.kind]} size='Small' aria-hidden='true' />
+    className={`${source.kind === 'user' ? 'radius-circle' : 'radius-small'} flex size-500 shrink-0 items-center justify-center bg-shift-300`}>
+    <Icon name={SourceIcons[source.kind]} size='XSmall' aria-hidden='true' />
   </span>
 );
 
@@ -100,29 +97,40 @@ const WalletPayoutCard: FC<WalletPayoutCardProps> = ({
   );
 
   return (
-    <section className='flex flex-col gap-medium bg-shift-200 padding-medium radius-medium'>
-      <div>
-        <h3 className='text-title-large content-emphasis margin-none'>
-          {tPendingTranslation(
-            'Wallet Payout',
-            'Heading for wallet payout details',
-            translationKey('Heading.WalletPayoutDetails', TranslationNamespace.Wallet),
-          )}
-        </h3>
-        <p className='text-body-small content-default margin-none'>
-          {payout.status === 'paid'
-            ? tPendingTranslation(
-                'These Robux earnings were converted and deposited into your wallet.',
-                'Description for a completed wallet payout',
-                translationKey('Description.WalletPayoutPaid', TranslationNamespace.Wallet),
-              )
-            : tPendingTranslation(
-                'These Robux earnings will be converted and deposited into your wallet.',
-                'Description for a wallet payout that is still processing',
-                translationKey('Description.WalletPayoutProcessing', TranslationNamespace.Wallet),
-              )}
-        </p>
-      </div>
+    <TransactionDetailsSection
+      heading={tPendingTranslation(
+        'Wallet Payout',
+        'Heading for wallet payout details',
+        translationKey('Heading.WalletPayoutDetails', TranslationNamespace.Wallet),
+      )}
+      description={
+        payout.status === 'paid'
+          ? tPendingTranslation(
+              'These Robux earnings were converted and deposited into your wallet.',
+              'Description for a completed wallet payout',
+              translationKey('Description.WalletPayoutPaid', TranslationNamespace.Wallet),
+            )
+          : tPendingTranslation(
+              'These Robux earnings will be converted and deposited into your wallet.',
+              'Description for a wallet payout that is still processing',
+              translationKey('Description.WalletPayoutProcessing', TranslationNamespace.Wallet),
+            )
+      }
+      action={
+        payout.status === 'paid' && (
+          <Button
+            variant='Standard'
+            size='Medium'
+            className='width-full'
+            onClick={() => onViewWalletTransaction?.(payout.transactionId)}>
+            {tPendingTranslation(
+              'View',
+              'Action to view a related wallet transaction',
+              translationKey('Action.ViewWalletTransaction', TranslationNamespace.Wallet),
+            )}
+          </Button>
+        )
+      }>
       <div>
         <TransactionDetailRow label={walletTransactionIdLabel}>
           {payout.status === 'paid' ? (
@@ -181,20 +189,7 @@ const WalletPayoutCard: FC<WalletPayoutCardProps> = ({
           </TransactionDetailRow>
         )}
       </div>
-      {payout.status === 'paid' && (
-        <Button
-          variant='Standard'
-          size='Small'
-          className='width-full'
-          onClick={() => onViewWalletTransaction?.(payout.transactionId)}>
-          {tPendingTranslation(
-            'View',
-            'Action to view a related wallet transaction',
-            translationKey('Action.ViewWalletTransaction', TranslationNamespace.Wallet),
-          )}
-        </Button>
-      )}
-    </section>
+    </TransactionDetailsSection>
   );
 };
 
@@ -215,57 +210,51 @@ const RecentTransactionsCard: FC<RecentTransactionsCardProps> = ({
   const { typeLabel } = useVirtualTransactionLabels();
 
   return (
-    <section className='flex flex-col gap-medium bg-shift-200 padding-medium radius-medium'>
-      <div>
-        <h3 className='text-title-large content-emphasis margin-none'>
+    <TransactionDetailsSection
+      heading={tPendingTranslation(
+        'Recent transactions',
+        'Heading for recent transactions from the same source',
+        translationKey('Heading.RobuxRecentTransactions', TranslationNamespace.Wallet),
+      )}
+      description={tPendingTranslation(
+        'From {sourceName}',
+        'Transaction source label; {sourceName} is a user, group, or experience name',
+        translationKey('Label.RobuxTransactionsFromSource', TranslationNamespace.Wallet),
+        { sourceName: source.displayName },
+      )}
+      action={
+        <Button
+          variant='Standard'
+          size='Medium'
+          className='width-full'
+          onClick={() => onViewAll(source)}>
           {tPendingTranslation(
-            'Recent transactions',
-            'Heading for recent transactions from the same source',
-            translationKey('Heading.RobuxRecentTransactions', TranslationNamespace.Wallet),
+            'View all',
+            'Action to view all transactions from a source',
+            translationKey('Action.ViewAllRobuxFromSource', TranslationNamespace.Wallet),
           )}
-        </h3>
-        <p className='text-body-small content-default margin-none'>
-          {tPendingTranslation(
-            'From {sourceName}',
-            'Transaction source label; {sourceName} is a user, group, or experience name',
-            translationKey('Label.RobuxTransactionsFromSource', TranslationNamespace.Wallet),
-            { sourceName: source.displayName },
-          )}
-        </p>
-      </div>
+        </Button>
+      }>
       <div>
         {transactions.map((transaction) => (
-          <div
-            key={transaction.id}
-            className='flex items-center justify-between gap-medium stroke-default padding-y-small [&:not(:first-child)]:[border-top-style:solid] [&:not(:first-child)]:[border-top-width:1px]'>
+          <div key={transaction.id} className={TransactionListRowClassName}>
             <div className='flex min-width-0 flex-col'>
-              <span className='text-label-small content-emphasis'>
+              <span className='text-title-medium content-emphasis'>
                 {typeLabel(transaction.type)}
               </span>
               <span className='text-body-small content-default'>
                 {formatTransactionDate(transaction.issuedAt, locale)}
               </span>
             </div>
-            <span className='flex shrink-0 items-center gap-xsmall text-body-small content-default'>
+            <span className='flex shrink-0 items-center gap-xsmall text-body-medium content-default'>
               {transaction.amount.direction === 'credit' ? '+' : '\u2212'}
-              <Icon name='icon-regular-robux' size='XSmall' aria-hidden='true' />
+              <Icon name='icon-regular-robux' size='Small' aria-hidden='true' />
               {formatFixedPointWholeNumber(transaction.amount.magnitude, locale)}
             </span>
           </div>
         ))}
       </div>
-      <Button
-        variant='Standard'
-        size='Small'
-        className='width-full'
-        onClick={() => onViewAll(source)}>
-        {tPendingTranslation(
-          'View all',
-          'Action to view all transactions from a source',
-          translationKey('Action.ViewAllRobuxFromSource', TranslationNamespace.Wallet),
-        )}
-      </Button>
-    </section>
+    </TransactionDetailsSection>
   );
 };
 
@@ -312,170 +301,165 @@ const VirtualTransactionDetailsSheet: FC<VirtualTransactionDetailsSheetProps> = 
   );
 
   return (
-    <SheetRoot open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        largeScreenVariant='side'
-        className={styles.dimmedSheet}
-        closeLabel={tPendingTranslation(
-          'Close transaction details',
-          'Close Robux transaction details sheet',
-          translationKey('Aria.CloseRobuxDetails', TranslationNamespace.Wallet),
-        )}
-        largeScreenClassName={`${styles.sideSheet} margin-[var(--padding-medium)] !margin-left-auto max-height-[calc(100vh-var(--padding-medium)*2)] self-start height-fit radius-large`}>
-        <SheetTitle className='[&_.text-heading-small]:!text-title-large'>
-          {tPendingTranslation(
-            'Transaction details',
-            'Robux transaction details sheet title',
-            translationKey('Heading.RobuxDetails', TranslationNamespace.Wallet),
+    <TransactionDetailsSheet
+      open={open}
+      title={tPendingTranslation(
+        'Transaction details',
+        'Robux transaction details sheet title',
+        translationKey('Heading.RobuxDetails', TranslationNamespace.Wallet),
+      )}
+      description={tPendingTranslation(
+        'Details for Robux transaction {transactionId}',
+        'Accessible Robux transaction detail description',
+        translationKey('Aria.RobuxDetails', TranslationNamespace.Wallet),
+        { transactionId: transaction.id },
+      )}
+      closeLabel={tPendingTranslation(
+        'Close transaction details',
+        'Close Robux transaction details sheet',
+        translationKey('Aria.CloseRobuxDetails', TranslationNamespace.Wallet),
+      )}
+      onOpenChange={onOpenChange}>
+      <TransactionDetailsSection>
+        <div className='flex items-center justify-between gap-medium'>
+          <span className='flex items-center gap-xsmall text-heading-large content-emphasis'>
+            {transaction.amount.direction === 'credit' ? '+' : '\u2212'}
+            <Icon name='icon-regular-robux' size='Large' aria-hidden='true' />
+            {formatFixedPointWholeNumber(transaction.amount.magnitude, activeLocale)}
+          </span>
+          {transaction.product && (
+            <span className='flex size-900 shrink-0 items-center justify-center bg-shift-300 radius-medium'>
+              <Icon name='icon-regular-tshirt' size='Medium' aria-hidden='true' />
+            </span>
           )}
-        </SheetTitle>
-        <SheetDescription>
-          <VisuallyHidden>
-            {tPendingTranslation(
-              'Details for Robux transaction {transactionId}',
-              'Accessible Robux transaction detail description',
-              translationKey('Aria.RobuxDetails', TranslationNamespace.Wallet),
-              { transactionId: transaction.id },
+        </div>
+        <div>
+          <TransactionDetailRow
+            labelTone='default'
+            label={tPendingTranslation(
+              'From',
+              'Label for the source of a Robux transaction',
+              translationKey('Label.RobuxSource', TranslationNamespace.Wallet),
+            )}>
+            <SourceIcon source={transaction.source} />
+            <span className='text-truncate-end'>{transaction.source.displayName}</span>
+            {transaction.source.id && (
+              <Icon
+                name='icon-regular-arrow-up-right-from-square'
+                size='Small'
+                aria-hidden='true'
+              />
             )}
-          </VisuallyHidden>
-        </SheetDescription>
-        <SheetBody className='flex min-height-0 flex-col gap-medium padding-bottom-medium'>
-          <section className='flex flex-col gap-medium bg-shift-200 padding-medium radius-medium'>
-            <div className='flex items-center justify-between'>
-              <span className='flex items-center gap-xsmall text-heading-small content-emphasis'>
-                {transaction.amount.direction === 'credit' ? '+' : '\u2212'}
-                <Icon name='icon-regular-robux' size='Medium' aria-hidden='true' />
-                {formatFixedPointWholeNumber(transaction.amount.magnitude, activeLocale)}
-              </span>
-              {transaction.product && (
-                <span className='flex size-900 items-center justify-center bg-shift-300 radius-small'>
-                  <Icon name='icon-regular-tshirt' size='Medium' aria-hidden='true' />
-                </span>
-              )}
-            </div>
-            <div>
-              <TransactionDetailRow
-                label={tPendingTranslation(
-                  'From',
-                  'Label for the source of a Robux transaction',
-                  translationKey('Label.RobuxSource', TranslationNamespace.Wallet),
-                )}>
-                <SourceIcon source={transaction.source} />
-                <span className='text-truncate-end'>{transaction.source.displayName}</span>
-                {transaction.source.id && (
-                  <Icon
-                    name='icon-regular-arrow-up-right-from-square'
-                    size='XSmall'
-                    aria-hidden='true'
-                  />
-                )}
-              </TransactionDetailRow>
-              <TransactionDetailRow
-                label={tPendingTranslation(
-                  'Type',
-                  'Robux transaction type label',
-                  translationKey('Label.RobuxType', TranslationNamespace.Wallet),
-                )}>
-                {typeLabel(transaction.type)}
-              </TransactionDetailRow>
-              {transaction.product && (
-                <TransactionDetailRow
-                  label={tPendingTranslation(
-                    'Description',
-                    'Related item for a Robux transaction',
-                    translationKey('Label.RobuxItem', TranslationNamespace.Wallet),
-                  )}>
-                  {transaction.product.displayName}
-                  <Icon
-                    name='icon-regular-arrow-up-right-from-square'
-                    size='XSmall'
-                    aria-hidden='true'
-                  />
-                </TransactionDetailRow>
-              )}
-              {transaction.location && (
-                <TransactionDetailRow
-                  label={tPendingTranslation(
-                    'Location',
-                    'Label for the experience associated with a Robux transaction',
-                    translationKey('Label.RobuxLocation', TranslationNamespace.Wallet),
-                  )}>
-                  {transaction.location.displayName}
-                  <Icon
-                    name='icon-regular-arrow-up-right-from-square'
-                    size='XSmall'
-                    aria-hidden='true'
-                  />
-                </TransactionDetailRow>
-              )}
-              <TransactionDetailRow
-                label={tPendingTranslation(
-                  'Status',
-                  'Robux transaction status label',
-                  translationKey('Label.RobuxStatus', TranslationNamespace.Wallet),
-                )}>
-                {statusLabel(transaction.status)}
-              </TransactionDetailRow>
-              <TransactionDetailRow
-                label={tPendingTranslation(
-                  'Date issued',
-                  'Robux transaction issue date label',
-                  translationKey('Label.RobuxDate', TranslationNamespace.Wallet),
-                )}>
-                {formatTransactionDateTime(transaction.issuedAt, activeLocale)}
-              </TransactionDetailRow>
-              <TransactionDetailRow label={transactionIdLabel}>
-                <CopyableTransactionId label={transactionIdLabel} value={transaction.id} />
-              </TransactionDetailRow>
-            </div>
-          </section>
-          {loading && (
-            <VisuallyHidden>
-              <output aria-live='polite'>
-                {tPendingTranslation(
-                  'Loading transaction details',
-                  'Robux transaction details loading label',
-                  translationKey('Loading.RobuxDetails', TranslationNamespace.Wallet),
-                )}
-              </output>
-            </VisuallyHidden>
+          </TransactionDetailRow>
+          <TransactionDetailRow
+            labelTone='default'
+            label={tPendingTranslation(
+              'Type',
+              'Robux transaction type label',
+              translationKey('Label.RobuxType', TranslationNamespace.Wallet),
+            )}>
+            {typeLabel(transaction.type)}
+          </TransactionDetailRow>
+          {transaction.product && (
+            <TransactionDetailRow
+              labelTone='default'
+              label={tPendingTranslation(
+                'Description',
+                'Related item for a Robux transaction',
+                translationKey('Label.RobuxItem', TranslationNamespace.Wallet),
+              )}>
+              {transaction.product.displayName}
+              <Icon
+                name='icon-regular-arrow-up-right-from-square'
+                size='Small'
+                aria-hidden='true'
+              />
+            </TransactionDetailRow>
           )}
-          {error && (
-            <div className='flex flex-col items-start gap-small'>
-              <Alert variant='Feedback' severity='Error' hasCloseAffordance={false}>
-                {tPendingTranslation(
-                  'Transaction details could not be loaded.',
-                  'Robux transaction detail request error',
-                  translationKey('Error.RobuxDetails', TranslationNamespace.Wallet),
-                )}
-              </Alert>
-              <Button variant='Standard' size='Small' onClick={onRetry}>
-                {tPendingTranslation(
-                  'Try again',
-                  'Retry a Robux transaction request',
-                  translationKey('Action.RetryRobux', TranslationNamespace.Wallet),
-                )}
-              </Button>
-            </div>
+          {transaction.location && (
+            <TransactionDetailRow
+              labelTone='default'
+              label={tPendingTranslation(
+                'Location',
+                'Label for the experience associated with a Robux transaction',
+                translationKey('Label.RobuxLocation', TranslationNamespace.Wallet),
+              )}>
+              {transaction.location.displayName}
+              <Icon
+                name='icon-regular-arrow-up-right-from-square'
+                size='Small'
+                aria-hidden='true'
+              />
+            </TransactionDetailRow>
           )}
-          {payout && (
-            <WalletPayoutCard
-              payout={payout}
-              locale={activeLocale}
-              onViewWalletTransaction={onViewWalletTransaction}
-            />
-          )}
-          {recentTransactions.length > 0 && (
-            <RecentTransactionsCard
-              source={transaction.source}
-              transactions={recentTransactions}
-              locale={activeLocale}
-              onViewAll={onViewAll}
-            />
-          )}
-        </SheetBody>
-      </SheetContent>
-    </SheetRoot>
+          <TransactionDetailRow
+            labelTone='default'
+            label={tPendingTranslation(
+              'Status',
+              'Robux transaction status label',
+              translationKey('Label.RobuxStatus', TranslationNamespace.Wallet),
+            )}>
+            {statusLabel(transaction.status)}
+          </TransactionDetailRow>
+          <TransactionDetailRow
+            labelTone='default'
+            label={tPendingTranslation(
+              'Date issued',
+              'Robux transaction issue date label',
+              translationKey('Label.RobuxDate', TranslationNamespace.Wallet),
+            )}>
+            {formatTransactionDateTime(transaction.issuedAt, activeLocale)}
+          </TransactionDetailRow>
+          <TransactionDetailRow labelTone='default' label={transactionIdLabel}>
+            <CopyableTransactionId label={transactionIdLabel} value={transaction.id} />
+          </TransactionDetailRow>
+        </div>
+      </TransactionDetailsSection>
+      {loading && (
+        <VisuallyHidden>
+          <output aria-live='polite'>
+            {tPendingTranslation(
+              'Loading transaction details',
+              'Robux transaction details loading label',
+              translationKey('Loading.RobuxDetails', TranslationNamespace.Wallet),
+            )}
+          </output>
+        </VisuallyHidden>
+      )}
+      {error && (
+        <div className='flex flex-col items-start gap-small'>
+          <Alert variant='Feedback' severity='Error' hasCloseAffordance={false}>
+            {tPendingTranslation(
+              'Transaction details could not be loaded.',
+              'Robux transaction detail request error',
+              translationKey('Error.RobuxDetails', TranslationNamespace.Wallet),
+            )}
+          </Alert>
+          <Button variant='Standard' size='Small' onClick={onRetry}>
+            {tPendingTranslation(
+              'Try again',
+              'Retry a Robux transaction request',
+              translationKey('Action.RetryRobux', TranslationNamespace.Wallet),
+            )}
+          </Button>
+        </div>
+      )}
+      {payout && (
+        <WalletPayoutCard
+          payout={payout}
+          locale={activeLocale}
+          onViewWalletTransaction={onViewWalletTransaction}
+        />
+      )}
+      {recentTransactions.length > 0 && (
+        <RecentTransactionsCard
+          source={transaction.source}
+          transactions={recentTransactions}
+          locale={activeLocale}
+          onViewAll={onViewAll}
+        />
+      )}
+    </TransactionDetailsSheet>
   );
 };
 
