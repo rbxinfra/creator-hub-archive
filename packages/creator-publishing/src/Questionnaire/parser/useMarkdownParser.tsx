@@ -1,5 +1,5 @@
-/* oxlint-disable unicorn/consistent-function-scoping -- Lifted verbatim from apps/creator-hub/modules/questionnaire during package extraction; pre-existing findings tracked for follow-up cleanup. */
-import React, { type ReactElement, Fragment, useCallback } from 'react';
+/* oxlint-disable react/react-compiler, unicorn/consistent-function-scoping -- Lifted verbatim from apps/creator-hub/modules/questionnaire during package extraction; pre-existing findings tracked for follow-up cleanup. */
+import React, { type ReactElement, type ReactNode, Fragment, useCallback } from 'react';
 import { Link, Typography } from '@rbx/ui';
 import useMarkdownParserStyles from './useMarkdownParser.styles';
 
@@ -13,8 +13,11 @@ enum MarkdownTypes {
   OrderedList = 6,
 }
 
+type MarkdownTextKind = 'body' | 'title';
+
 type ParseTextOptions = {
   includeLineBreaks?: boolean;
+  renderBody?: (content: ReactNode, key: number, kind: MarkdownTextKind) => ReactElement;
 };
 
 function useMarkdownParser() {
@@ -88,50 +91,72 @@ function useMarkdownParser() {
     return parts;
   }
 
-  function parseTypography(text: string, isTableHeader?: boolean) {
+  function parseTypography(
+    text: string,
+    isTableHeader?: boolean,
+    renderBody?: ParseTextOptions['renderBody'],
+  ) {
     const splitText = text.split(`**`);
+    const content = splitText.map((textSegment, i, originalArray) => {
+      if (i % 2 === 0) {
+        return <Fragment key={key()}>{parseInlineLinks(textSegment)}</Fragment>;
+      }
+      if (i % 2 === 1 && originalArray.length % 2 === 1) {
+        return boldText(textSegment);
+      }
+      if (i % 2 === 1 && originalArray.length % 2 === 0 && i < originalArray.length - 2) {
+        return boldText(textSegment);
+      }
+      if (originalArray.length % 2 === 0 && i >= originalArray.length - 2) {
+        // If there is an uneven amount of ** in the string, the last two segments will always be plain text.
+        return <Fragment key={key()}>{parseInlineLinks(textSegment)}</Fragment>;
+      }
+      return <Fragment key={key()}>{parseInlineLinks(textSegment)}</Fragment>;
+    });
+
+    if (!isTableHeader && renderBody) {
+      return renderBody(content, key(), 'body');
+    }
+
     return (
       <Typography
         variant={isTableHeader ? 'largeLabel2' : 'body1'}
         component='span'
         color='secondary'
         key={key()}>
-        {splitText.map((textSegment, i, originalArray) => {
-          if (i % 2 === 0) {
-            return <Fragment key={key()}>{parseInlineLinks(textSegment)}</Fragment>;
-          }
-          if (i % 2 === 1 && originalArray.length % 2 === 1) {
-            return boldText(textSegment);
-          }
-          if (i % 2 === 1 && originalArray.length % 2 === 0 && i < originalArray.length - 2) {
-            return boldText(textSegment);
-          }
-          if (originalArray.length % 2 === 0 && i >= originalArray.length - 2) {
-            // If there is an uneven amount of ** in the string, the last two segments will always been plain text.
-            return <Fragment key={key()}>{parseInlineLinks(textSegment)}</Fragment>;
-          }
-          return <Fragment key={key()}>{parseInlineLinks(textSegment)}</Fragment>;
-        })}
+        {content}
       </Typography>
     );
   }
 
-  function parseLink(text: string) {
+  function parseLink(text: string, renderBody?: ParseTextOptions['renderBody']) {
     const splitTextAndLink = text.slice(1, -1).split(`](`);
     const link = splitTextAndLink[1];
     const linkText = splitTextAndLink[0];
 
+    const content = (
+      <Link href={link} target='_blank' underline='always'>
+        {linkText}
+      </Link>
+    );
+
+    if (renderBody) {
+      return renderBody(content, key(), 'body');
+    }
+
     return (
       <Typography variant='body1' component='span' key={key()}>
-        <Link href={link} target='_blank' underline='always'>
-          {linkText}
-        </Link>
+        {content}
       </Typography>
     );
   }
 
-  function parseHeaderFour(text: string) {
+  function parseHeaderFour(text: string, renderBody?: ParseTextOptions['renderBody']) {
     const trimmedText = text.replace(/(####\s*)/, '');
+
+    if (renderBody) {
+      return renderBody(trimmedText, key(), 'title');
+    }
 
     return (
       <Typography variant='subtitle2' key={key()}>
@@ -140,16 +165,16 @@ function useMarkdownParser() {
     );
   }
 
-  function parseList(text: string) {
+  function parseList(text: string, renderBody?: ParseTextOptions['renderBody']) {
     const trimmedText = text.replace(/(\*\s*)/, '');
 
-    return <li key={key()}>{parseTypography(trimmedText)}</li>;
+    return <li key={key()}>{parseTypography(trimmedText, false, renderBody)}</li>;
   }
 
-  function parseOrderedListItem(text: string) {
+  function parseOrderedListItem(text: string, renderBody?: ParseTextOptions['renderBody']) {
     const trimmedText = text.replace(/^\d+\.\s*/, '');
 
-    return <li key={key()}>{parseTypography(trimmedText)}</li>;
+    return <li key={key()}>{parseTypography(trimmedText, false, renderBody)}</li>;
   }
 
   function parseTableRow(text: string): string[] {
@@ -162,7 +187,7 @@ function useMarkdownParser() {
     return /^\|[\s\-:|]+\|$/.test(text.trim());
   }
 
-  function parseTable(tableLines: string[]) {
+  function parseTable(tableLines: string[], renderBody?: ParseTextOptions['renderBody']) {
     if (tableLines.length === 0) {
       return null;
     }
@@ -201,7 +226,7 @@ function useMarkdownParser() {
                   <td
                     key={key()}
                     className='stroke-standard stroke-default text-align-x-left padding-small'>
-                    {parseTypography(cell)}
+                    {parseTypography(cell, false, renderBody)}
                   </td>
                 ))}
               </tr>
@@ -221,18 +246,22 @@ function useMarkdownParser() {
     return trimmedLines;
   }
 
-  function renderComponentFromType(text: string, type: MarkdownTypes) {
+  function renderComponentFromType(
+    text: string,
+    type: MarkdownTypes,
+    renderBody?: ParseTextOptions['renderBody'],
+  ) {
     switch (type) {
       case MarkdownTypes.Href:
-        return parseLink(text);
+        return parseLink(text, renderBody);
       case MarkdownTypes.List:
-        return parseList(text);
+        return parseList(text, renderBody);
       case MarkdownTypes.OrderedList:
-        return parseOrderedListItem(text);
+        return parseOrderedListItem(text, renderBody);
       case MarkdownTypes.HeaderFour:
-        return parseHeaderFour(text);
+        return parseHeaderFour(text, renderBody);
       case MarkdownTypes.Text:
-        return parseTypography(text);
+        return parseTypography(text, false, renderBody);
       case MarkdownTypes.Table:
         // Table rows are accumulated and rendered together
         return <Fragment key={key()}>{text}</Fragment>;
@@ -264,6 +293,7 @@ function useMarkdownParser() {
 
   const parseText = useCallback((text: string, options?: ParseTextOptions): ReactElement => {
     const includeLineBreaks = options?.includeLineBreaks ?? true;
+    const renderBody = options?.renderBody;
     if (text.trim().length === 0) {
       return <>{null}</>;
     }
@@ -327,7 +357,7 @@ function useMarkdownParser() {
       }
 
       const lineType = getLineType(line);
-      const textLineComponent = renderComponentFromType(line, lineType);
+      const textLineComponent = renderComponentFromType(line, lineType, renderBody);
 
       if (isTable(lineType)) {
         if (!isActiveTable) {
@@ -338,7 +368,7 @@ function useMarkdownParser() {
         if (isTable(lineType) && isLastItem(i, textLines)) {
           isActiveTable = false;
 
-          const tableComponent = parseTable(activeTableLines);
+          const tableComponent = parseTable(activeTableLines, renderBody);
           if (tableComponent) {
             components.push(tableComponent);
           }
@@ -347,7 +377,7 @@ function useMarkdownParser() {
       } else if (!isTable(lineType) && isActiveTable) {
         isActiveTable = false;
 
-        const tableComponent = parseTable(activeTableLines);
+        const tableComponent = parseTable(activeTableLines, renderBody);
         if (tableComponent) {
           components.push(tableComponent);
         }
@@ -412,7 +442,7 @@ function useMarkdownParser() {
     }
 
     if (isActiveTable && activeTableLines.length > 0) {
-      const tableComponent = parseTable(activeTableLines);
+      const tableComponent = parseTable(activeTableLines, renderBody);
       if (tableComponent) {
         components.push(tableComponent);
       }

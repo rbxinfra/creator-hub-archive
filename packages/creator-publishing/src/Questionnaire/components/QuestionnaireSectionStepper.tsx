@@ -10,6 +10,7 @@ import type {
   QuestionnaireResponseErrors,
   ValidatedAnswer,
 } from '../interfaces/types';
+import QuestionnaireContentHeader from './QuestionnaireContentHeader';
 import QuestionnaireSectionStepperBody from './QuestionnaireSectionStepperBody';
 
 type TQuestionnaireSectionStepperProps = {
@@ -62,11 +63,13 @@ const QuestionnaireSectionStepper: FunctionComponent<TQuestionnaireSectionSteppe
 
   return (
     <>
+      <QuestionnaireContentHeader />
       <QuestionnaireSectionStepperBody
         navigation={navigation}
         answers={answers}
         errors={errors}
         introDescription={sections[0]?.description}
+        showCompletionSummary={false}
       />
       <div className='flex gap-small'>
         <Button

@@ -1,6 +1,6 @@
 /* oxlint-disable typescript/prefer-nullish-coalescing -- Lifted verbatim from apps/creator-hub/modules/questionnaire during package extraction; pre-existing findings tracked for follow-up cleanup. */
 import type { FunctionComponent } from 'react';
-import React, { useState } from 'react';
+import React, { type ReactNode, useCallback, useState } from 'react';
 import { useTranslation } from '@rbx/intl';
 import { Grid, makeStyles } from '@rbx/ui';
 import type { HelpInfo } from '../clients/experienceQuestionnaire';
@@ -18,6 +18,21 @@ const useQuestionLabelStyles = makeStyles()(() => ({
   },
 }));
 
+const QUESTION_PROMPT_CLASSES = {
+  BodySmall: {
+    body: 'text-body-small',
+    title: 'text-title-small',
+  },
+  BodyMedium: {
+    body: 'text-body-medium',
+    title: 'text-title-medium',
+  },
+  BodyLarge: {
+    body: 'text-body-large',
+    title: 'text-title-large',
+  },
+} as const;
+
 export interface QuestionLabelProps {
   questionText: string;
   helpInfo?: HelpInfo | null;
@@ -30,9 +45,22 @@ const QuestionLabel: FunctionComponent<React.PropsWithChildren<QuestionLabelProp
 }) => {
   const { translate } = useTranslation();
   const { parseText } = useMarkdownParser();
-  const { classes } = useQuestionLabelStyles();
+  const { cx, classes } = useQuestionLabelStyles();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const { shouldUseV2: shouldUseQuestionnaireV2 } = useQuestionnaireHost().questionnaireVersion;
+  const {
+    questionnaireTypography,
+    questionnaireVersion: { shouldUseV2: shouldUseQuestionnaireV2 },
+  } = useQuestionnaireHost();
+  const questionPromptClasses = QUESTION_PROMPT_CLASSES[questionnaireTypography.questionPrompt];
+
+  const renderQuestionPrompt = useCallback(
+    (content: ReactNode, key: number, kind: 'body' | 'title') => (
+      <span key={key} className={cx(questionPromptClasses[kind])}>
+        {content}
+      </span>
+    ),
+    [cx, questionPromptClasses],
+  );
 
   const hasHelpInfo =
     shouldUseQuestionnaireV2 &&
@@ -51,9 +79,12 @@ const QuestionLabel: FunctionComponent<React.PropsWithChildren<QuestionLabelProp
   return (
     <>
       <Grid item>
-        <div className='inline-flex items-center flex-wrap gap-[4px]'>
-          <span className={classes.questionText}>
-            {parseText(questionText.trim(), { includeLineBreaks: true })}
+        <div className='inline-flex items-center wrap gap-[4px]'>
+          <span className={cx(classes.questionText, questionPromptClasses.body)}>
+            {parseText(questionText.trim(), {
+              includeLineBreaks: true,
+              renderBody: renderQuestionPrompt,
+            })}
             {hasHelpInfo && (
               <button
                 className='margin-left-[4px] text-body-medium content-default cursor-pointer'

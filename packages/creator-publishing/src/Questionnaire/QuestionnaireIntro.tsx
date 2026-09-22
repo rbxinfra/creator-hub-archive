@@ -1,8 +1,9 @@
 import React, { type FunctionComponent, useCallback } from 'react';
-import { Button, Icon, Link, OptionSelector } from '@rbx/foundation-ui';
-import { Translate } from '@rbx/intl';
+import { Alert, Button, Icon, Link, OptionSelector } from '@rbx/foundation-ui';
+import { Locale, Translate, useLocalization } from '@rbx/intl';
 
 const NAMESPACE = 'CreatorDashboard.DeveloperQuestionnaire';
+const CreationsNamespace = 'CreatorDashboard.Creations';
 
 export type TIntroChoice = 'yes' | 'no';
 
@@ -10,23 +11,26 @@ export type TQuestionnaireIntroProps = {
   choice: TIntroChoice | undefined;
   isPublishing?: boolean;
   isAgeVerified?: boolean;
+  hideSelectedIndicator?: boolean;
+  publishErrorKey?: string;
   onSelect: (choice: TIntroChoice) => void;
   onBack: VoidFunction;
   onContinue: VoidFunction;
   onPublish: VoidFunction;
 };
 
-const noop = () => {};
-
 const QuestionnaireIntro: FunctionComponent<TQuestionnaireIntroProps> = ({
   choice,
   isPublishing = false,
   isAgeVerified = true,
+  hideSelectedIndicator = false,
+  publishErrorKey,
   onSelect,
   onBack,
   onContinue,
   onPublish,
 }) => {
+  const locale = useLocalization().locale ?? Locale.English;
   const showPublish = choice === 'no' && isAgeVerified;
   const hasNoRestrictedContent = choice === 'no';
   const handleSelectYes = useCallback(() => onSelect('yes'), [onSelect]);
@@ -36,10 +40,15 @@ const QuestionnaireIntro: FunctionComponent<TQuestionnaireIntroProps> = ({
     <div className='flex flex-col height-[100vh] [box-sizing:border-box] gap-large padding-large max-width-[640px] [.studio-webview_&]:padding-none'>
       <div className='min-height-0 grow scroll-y'>
         <div className='flex min-height-full flex-col gap-large [.studio-webview_&]:padding-x-xxlarge'>
+          {publishErrorKey !== undefined && (
+            <Alert severity='Error' variant='Feedback' hasCloseAffordance={false}>
+              <Translate namespace={CreationsNamespace} translationKey={publishErrorKey} />
+            </Alert>
+          )}
+
           <span className='text-title-large content-emphasis'>
             <Translate translationKey='Heading.TargetAgeGroup' namespace={NAMESPACE} />
           </span>
-
           <div className='flex flex-col gap-medium'>
             <div className='flex flex-col gap-xsmall'>
               <span className='text-title-medium content-emphasis'>
@@ -48,12 +57,14 @@ const QuestionnaireIntro: FunctionComponent<TQuestionnaireIntroProps> = ({
               <span className='text-body-medium content-muted'>
                 <Translate translationKey='Description.RestrictedContent' namespace={NAMESPACE} />{' '}
                 <Link
-                  as='button'
-                  type='button'
+                  href={`https://en.help.roblox.com/hc/${locale}/articles/15869919570708-Restricted-Content-Policy`}
+                  target='_blank'
+                  rel='noopener noreferrer'
                   variant='Inline'
+                  size='Medium'
                   color='Standard'
                   underline='always'
-                  onClick={noop}>
+                  isExternal={false}>
                   <Translate translationKey='Action.LearnMore' namespace={NAMESPACE} />
                 </Link>
               </span>
@@ -63,8 +74,8 @@ const QuestionnaireIntro: FunctionComponent<TQuestionnaireIntroProps> = ({
               <OptionSelector
                 layout='Horizontal'
                 size='Small'
-                type='Radio'
-                hideSelectedIndicator
+                type='Checkmark'
+                hideSelectedIndicator={hideSelectedIndicator}
                 label={<Translate translationKey='Questionnaire.Yes' namespace={NAMESPACE} />}
                 isSelected={choice === 'yes'}
                 onSelect={handleSelectYes}
@@ -72,8 +83,8 @@ const QuestionnaireIntro: FunctionComponent<TQuestionnaireIntroProps> = ({
               <OptionSelector
                 layout='Horizontal'
                 size='Small'
-                type='Radio'
-                hideSelectedIndicator
+                type='Checkmark'
+                hideSelectedIndicator={hideSelectedIndicator}
                 label={<Translate translationKey='Questionnaire.No' namespace={NAMESPACE} />}
                 isSelected={choice === 'no'}
                 onSelect={handleSelectNo}

@@ -1,7 +1,7 @@
 import type { FunctionComponent } from 'react';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Badge, Button, IconButton, Link, SearchInput } from '@rbx/foundation-ui';
+import { Alert, Badge, Button, IconButton, Link, SearchInput } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import {
   getAddPlaytestersMutationOptions,
@@ -12,6 +12,7 @@ import {
 import { getSearchUserFriendsQueryOptions } from '../../queries/friendsQueries';
 import type { TPublishingOperationStatus } from '../../telemetry/publishingEvents';
 import { PublishingOperationStatus } from '../../telemetry/publishingEvents';
+import { getInviteErrorTranslationKey } from '../utils/inviteErrorUtils';
 import { getCreatorHubCollaboratorsUrl } from './getCreatorHubCollaboratorsUrl';
 import useUserProfiles from './hooks/useUserProfiles';
 import PlaytesterList from './PlaytesterList';
@@ -232,6 +233,14 @@ const Invite: FunctionComponent<TInviteProps> = ({
     <main className='flex height-[560px] max-width-[640px] flex-col'>
       <div className='flex min-height-0 fill flex-col gap-xxlarge padding-top-small padding-bottom-xxlarge padding-x-none [.studio-webview_&]:padding-top-none'>
         <section className='flex shrink-0 flex-col gap-medium [.studio-webview_&]:padding-x-xxlarge'>
+          {addError || removeError ? (
+            <Alert severity='Error' variant='Feedback' hasCloseAffordance={false}>
+              {translateWithNamespace(
+                PublishingNamespace,
+                getInviteErrorTranslationKey(addError ?? removeError),
+              )}
+            </Alert>
+          ) : undefined}
           <div className='flex flex-col gap-xxsmall'>
             <div className='flex items-center gap-small'>
               <h1 className='margin-none text-title-large content-emphasis'>
@@ -296,13 +305,6 @@ const Invite: FunctionComponent<TInviteProps> = ({
             />
           </div>
         </div>
-        {addError || removeError ? (
-          <p
-            role='alert'
-            className='margin-none text-body-small content-system-alert [.studio-webview_&]:padding-x-xxlarge'>
-            {translateWithNamespace(PublishingNamespace, 'Description.FailedToInvite')}
-          </p>
-        ) : undefined}
       </div>
       <footer className='flex shrink-0 items-center gap-small padding-x-xxlarge padding-top-medium padding-bottom-xxlarge [.studio-webview_&]:padding-bottom-none'>
         {loadError ? (

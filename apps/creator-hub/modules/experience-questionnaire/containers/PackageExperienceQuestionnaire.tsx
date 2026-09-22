@@ -47,6 +47,8 @@ const PackageQuestionnaireV2: FunctionComponent<PackageQuestionnaireProps> = ({
       scrollContainerId={SCROLL_CONTAINER_ID}
       isHostReady={isIXPFetched && isSettingsFetched}
       onNotify={onNotify}
+      questionnaireStepper={{ size: 'Medium' as const }}
+      questionnaireTypography={{ questionPrompt: 'BodyLarge' as const }}
       questionnaireVersion={{ shouldUseV2: true, isFetched: true }}>
       <QuestionnaireContainerV2 universeId={universeId} />
     </QuestionnaireHostProvider>
@@ -71,6 +73,8 @@ const PackageQuestionnaireV1: FunctionComponent<PackageQuestionnaireProps> = ({
     <QuestionnaireHostProvider
       scrollContainerId={SCROLL_CONTAINER_ID}
       onNotify={onNotify}
+      questionnaireStepper={{ size: 'Medium' as const }}
+      questionnaireTypography={{ questionPrompt: 'BodyMedium' as const }}
       questionnaireVersion={{ shouldUseV2: false, isFetched: true }}
       sectionStepper={{
         isExperimentReady: isStepperReady,
@@ -88,9 +92,7 @@ const PackageQuestionnaireV1: FunctionComponent<PackageQuestionnaireProps> = ({
  * the host `@rbx/flags` gate, then delegates to a version-specific child so each mounts only the
  * host hooks its container consumes (the package cannot depend on `@rbx/flags`/IXP/settings/layout,
  * so those values are injected via `QuestionnaireHostProvider`). Splitting the branches keeps the
- * v2-only `CreatorHubNavigationUser` IXP enrollment off the v1 path. Gated behind
- * `questionnaireUsePackage` in `ExperienceQuestionnaireContainer`, which already blocks rendering
- * until this gate has fetched.
+ * v2-only `CreatorHubNavigationUser` IXP enrollment off the v1 path.
  */
 const PackageExperienceQuestionnaire: FunctionComponent<PackageExperienceQuestionnaireProps> = ({
   universeId,

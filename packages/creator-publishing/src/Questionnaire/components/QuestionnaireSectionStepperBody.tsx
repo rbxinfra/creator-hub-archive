@@ -4,6 +4,7 @@ import { Stepper } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import { Typography } from '@rbx/ui';
 import QuestionnaireQuestionContainer from '../containers/QuestionnaireQuestionContainer';
+import { useQuestionnaireHost } from '../contexts/QuestionnaireHostContext';
 import {
   QuestionnaireSectionTelemetryProvider,
   useQuestionnaireTelemetryContext,
@@ -71,6 +72,7 @@ const QuestionnaireSectionStepperBody: FunctionComponent<TQuestionnaireSectionSt
 }) => {
   const { translate } = useTranslation();
   const { parseText } = useMarkdownParser();
+  const { questionnaireStepper } = useQuestionnaireHost();
   const {
     steps,
     activeStepIndex,
@@ -94,8 +96,24 @@ const QuestionnaireSectionStepperBody: FunctionComponent<TQuestionnaireSectionSt
           })}
         </Typography>
       )}
-      {introDescription && <div>{parseText(introDescription)}</div>}
-      <Stepper steps={steps} currentStepIndex={activeStepIndex} size='Medium' />
+      {introDescription && (
+        <div>
+          {parseText(introDescription, {
+            renderBody: (content, key, kind) => (
+              <span
+                key={key}
+                className={
+                  kind === 'title'
+                    ? 'text-title-medium content-emphasis'
+                    : 'text-body-medium content-default'
+                }>
+                {content}
+              </span>
+            ),
+          })}
+        </div>
+      )}
+      <Stepper steps={steps} currentStepIndex={activeStepIndex} size={questionnaireStepper.size} />
       <ActiveSection
         key={activeSection.id}
         section={activeSection}

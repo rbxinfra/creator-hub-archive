@@ -1,5 +1,6 @@
 import type { FunctionComponent, PropsWithChildren, ReactNode } from 'react';
 import React, { createContext, useContext, useMemo } from 'react';
+import type { TStepperSize } from '@rbx/foundation-ui';
 
 /**
  * The single seam for everything the questionnaire needs from its host application that cannot live
@@ -40,6 +41,8 @@ export interface QuestionnaireNotification {
 
 export type QuestionnaireNotificationHandler = (notification: QuestionnaireNotification) => void;
 
+export type QuestionnaireQuestionPromptTypography = 'BodySmall' | 'BodyMedium' | 'BodyLarge';
+
 export interface QuestionnaireHostContextValue {
   /** DOM id of the host scroll container, used for scroll-to-top. */
   scrollContainerId: string;
@@ -62,6 +65,14 @@ export interface QuestionnaireHostContextValue {
     Enrollment: QuestionnaireSectionStepperGateComponent;
     Cache: QuestionnaireSectionStepperGateComponent;
   };
+  /** Typography used for question prompts in the host's questionnaire surface. */
+  questionnaireTypography: {
+    questionPrompt: QuestionnaireQuestionPromptTypography;
+  };
+  /** Presentation size for the questionnaire's section-progress stepper. */
+  questionnaireStepper: {
+    size: TStepperSize;
+  };
   /** Displays translated questionnaire feedback using the host application's notification UI. */
   onNotify?: QuestionnaireNotificationHandler;
 }
@@ -77,7 +88,7 @@ const DisabledSectionStepperGateComponent: QuestionnaireSectionStepperGateCompon
 
 const ignoreNotification: QuestionnaireNotificationHandler = () => undefined;
 
-// Studio-safe defaults: no experiments, v2 flow, environment always ready.
+// Shared defaults preserve the legacy questionnaire presentation; hosts provide typography explicitly.
 const DEFAULT_HOST_VALUE: QuestionnaireHostContextValue = {
   scrollContainerId: 'applayout-scroll-container',
   isHostReady: true,
@@ -91,6 +102,12 @@ const DEFAULT_HOST_VALUE: QuestionnaireHostContextValue = {
     isExperimentEnabled: false,
     Enrollment: DisabledSectionStepperGateComponent,
     Cache: DisabledSectionStepperGateComponent,
+  },
+  questionnaireTypography: {
+    questionPrompt: 'BodyLarge',
+  },
+  questionnaireStepper: {
+    size: 'Medium',
   },
   onNotify: ignoreNotification,
 };
@@ -120,6 +137,14 @@ export const QuestionnaireHostProvider: FunctionComponent<QuestionnaireHostProvi
       sectionStepper: {
         ...DEFAULT_HOST_VALUE.sectionStepper,
         ...overrides.sectionStepper,
+      },
+      questionnaireTypography: {
+        ...DEFAULT_HOST_VALUE.questionnaireTypography,
+        ...overrides.questionnaireTypography,
+      },
+      questionnaireStepper: {
+        ...DEFAULT_HOST_VALUE.questionnaireStepper,
+        ...overrides.questionnaireStepper,
       },
     }),
     [overrides],

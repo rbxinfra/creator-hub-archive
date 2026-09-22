@@ -2,6 +2,7 @@ import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from '
 import type { Chart, Options, Point, SeriesSankeyOptions } from 'highcharts';
 import { IconButton } from '@rbx/foundation-ui';
 import { useTheme } from '@rbx/ui';
+import { SankeyLabelFontSize, SankeyNodePadding } from './charts/sankey/sankeyLabelGeometry';
 import SankeyOverview, {
   DefaultOverviewMaxHeight,
   DefaultOverviewMaxWidth,
@@ -33,10 +34,8 @@ import {
 /** Matches the other chart types in `ChartStyleMode.Normal` so cards line up. */
 const DefaultHeight = 360;
 const DefaultMaxHeight = 640;
-const DefaultNodePadding = 16;
 const DefaultNodeWidth = 8;
 const DefaultNodeRadius = 4;
-const DefaultLabelFontSize = 12;
 const DefaultMaxZoom = 8;
 const DefaultMinNodeThickness = 0;
 const DefaultMinColumnWidth = 0;
@@ -138,7 +137,7 @@ const SankeyChart = ({
         measuredWidth,
         height,
         nodeWidth: DefaultNodeWidth,
-        nodePadding: DefaultNodePadding,
+        nodePadding: SankeyNodePadding,
         minNodeThickness: DefaultMinNodeThickness,
         minColumnWidth: DefaultMinColumnWidth,
       }),
@@ -255,7 +254,7 @@ const SankeyChart = ({
         type: ChartType.Sankey,
         data: links,
         nodes: buildSankeyNodes({ nodes, colors: ExtendedCategoricalChartColors, theme }),
-        nodePadding: DefaultNodePadding,
+        nodePadding: SankeyNodePadding,
         nodeWidth: DefaultNodeWidth,
         linkOpacity: DefaultLinkOpacity,
         linkColorMode: 'gradient',
@@ -294,10 +293,10 @@ const SankeyChart = ({
           allowOverlap: true,
           verticalAlign: 'top',
           color: dataLabelText,
-          padding: DefaultNodePadding,
+          padding: SankeyNodePadding,
           style: {
             textOutline: 'none',
-            fontSize: `${DefaultLabelFontSize}px`,
+            fontSize: `${SankeyLabelFontSize}px`,
             fontWeight: '400',
           },
           nodeFormatter,

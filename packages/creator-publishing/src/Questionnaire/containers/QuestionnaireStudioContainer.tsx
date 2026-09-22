@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/router';
 import { Button } from '@rbx/foundation-ui';
 import { useLocalization, useTranslation, withTranslation } from '@rbx/intl';
+import QuestionnaireContentHeader from '../components/QuestionnaireContentHeader';
 import QuestionnaireSectionStepperBody from '../components/QuestionnaireSectionStepperBody';
 import PageLoading from '../components/shared/PageLoading';
 import { QUESTIONNAIRE_TRANSLATION_KEYS } from '../constants/questionnaireConstants';
@@ -98,13 +99,8 @@ const StudioContentQuestionnaire: FunctionComponent<TStudioContentQuestionnaireP
   return (
     <div
       className={`flex ${STUDIO_WEB_VIEW_FRAME} flex-col [box-sizing:border-box] gap-large padding-large [.studio-webview_&]:padding-none`}>
-      <div className='flex shrink-0 flex-col gap-xsmall [.studio-webview_&]:padding-x-xxlarge'>
-        <span className='text-title-large content-emphasis'>
-          {translate('Heading.ContentQuestionnaire')}
-        </span>
-        <span className='text-body-medium content-default'>
-          {translate('Description.ContentQuestionnaire')}
-        </span>
+      <div className='flex shrink-0 flex-col [.studio-webview_&]:padding-x-xxlarge'>
+        <QuestionnaireContentHeader />
       </div>
 
       <div className='[flex-grow:1] [min-height:0] [overflow-y:auto]'>
