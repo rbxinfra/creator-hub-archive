@@ -56,8 +56,10 @@ export type TPublishingData = Pick<
   | 'thumbnailIds'
   | 'publishStatusVariant'
   | 'ageVerification'
+  | 'isAgeVerificationBlocked'
   | 'skipAgeVerification'
   | 'hasContentRating'
+  | 'isGroupOwned'
 >;
 
 type TPublishingDataContainerProps = {
@@ -194,7 +196,7 @@ const PublishingConfigurationDataContainer: FunctionComponent<
   const experienceOwnerId =
     groupId === undefined ? gameDetails.creator?.id : (groupOwnerQuery?.data ?? undefined);
   // Only the group owner can verify the group's age, so everyone else publishes without FAE.
-  const skipAgeVerification =
+  const isGroupMemberNotOwner =
     groupId !== undefined &&
     authenticatedUserQuery?.data?.id !== undefined &&
     experienceOwnerId !== authenticatedUserQuery.data.id;
@@ -252,7 +254,9 @@ const PublishingConfigurationDataContainer: FunctionComponent<
         universeId,
         experience,
         experienceOwnerId,
-        skipAgeVerification,
+        isAgeVerificationBlocked: isGroupMemberNotOwner,
+        skipAgeVerification: isGroupMemberNotOwner,
+        isGroupOwned: groupId !== undefined,
         currentReleaseType,
         isUnpublished:
           platform === PublishingPlatform.CreatorHub &&
@@ -288,7 +292,7 @@ const PublishingDataContainer: FunctionComponent<TPublishingDataContainerProps> 
   const publicStatusVariant = audienceReachToPublicStatusVariant(
     audienceReach?.universeAudienceReach,
   );
-  const ageVerification = useAgeVerificationStatus();
+  const ageVerification = useAgeVerificationStatus(universeId);
 
   const gameDetails = gamesDetails?.data?.[0];
   const rootPlaceId = gameDetails?.rootPlaceId;

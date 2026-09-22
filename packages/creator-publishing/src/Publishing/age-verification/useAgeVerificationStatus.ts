@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  getAgeVerificationQueryOptions,
-  isAgeGroupChecked,
-} from '../../queries/ageVerificationQueries';
+  getUniverseAgeEstimationStatusQueryOptions,
+  isAgeEstimationVerified,
+} from '../../queries/coreContentQueries';
 import {
   PublishingAgeVerificationStatus,
   type TPublishingAgeVerificationStatus,
@@ -28,14 +28,15 @@ export type TAgeVerificationPollingCallbacks = {
 
 export type TAgeVerificationStatusResult = {
   status: TPublishingAgeVerificationStatus | undefined;
+  canInvitePlaytesters: boolean;
   startPolling: (callbacks?: TAgeVerificationPollingCallbacks) => void;
   stopPolling: VoidFunction;
   isPolling: boolean;
 };
 
-const useAgeVerificationStatus = (): TAgeVerificationStatusResult => {
+const useAgeVerificationStatus = (universeId: number): TAgeVerificationStatusResult => {
   const queryClient = useQueryClient();
-  const query = useQuery(getAgeVerificationQueryOptions());
+  const query = useQuery(getUniverseAgeEstimationStatusQueryOptions(universeId));
   const [isPolling, setIsPolling] = useState(false);
   const mountedRef = useRef(true);
   const pollingSessionRef = useRef(0);
@@ -90,14 +91,14 @@ const useAgeVerificationStatus = (): TAgeVerificationStatusResult => {
 
         try {
           const result = await queryClient.fetchQuery({
-            ...getAgeVerificationQueryOptions(),
+            ...getUniverseAgeEstimationStatusQueryOptions(universeId),
             retry: false,
             staleTime: 0,
           });
           if (!mountedRef.current || pollingSessionRef.current !== session) {
             return;
           }
-          if (isAgeGroupChecked(result)) {
+          if (isAgeEstimationVerified(result)) {
             finishPolling(AgeVerificationPollingStopReason.Verified);
             return;
           }
@@ -114,7 +115,7 @@ const useAgeVerificationStatus = (): TAgeVerificationStatusResult => {
 
       void poll();
     },
-    [finishPolling, queryClient],
+    [finishPolling, queryClient, universeId],
   );
 
   useEffect(() => {
@@ -136,11 +137,12 @@ const useAgeVerificationStatus = (): TAgeVerificationStatusResult => {
     ? undefined
     : query.isError
       ? PublishingAgeVerificationStatus.Unknown
-      : isAgeGroupChecked(query.data);
+      : isAgeEstimationVerified(query.data);
+  const canInvitePlaytesters = query.data?.canInvitePlaytesters === true;
 
   return useMemo(
-    () => ({ status, startPolling, stopPolling, isPolling }),
-    [isPolling, startPolling, status, stopPolling],
+    () => ({ status, canInvitePlaytesters, startPolling, stopPolling, isPolling }),
+    [canInvitePlaytesters, isPolling, startPolling, status, stopPolling],
   );
 };
 

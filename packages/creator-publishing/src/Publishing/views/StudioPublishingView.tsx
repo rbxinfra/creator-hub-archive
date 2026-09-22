@@ -53,6 +53,7 @@ const StudioPublishingView: FunctionComponent<TStudioPublishingViewProps> = ({ f
         onBack={actions.backFromAgeVerification}
         onContinue={actions.continueAgeVerification}
         isLoading={configuration.isAgeVerificationPolling || configuration.isPublishing}
+        isAgeVerificationBlocked={configuration.isAgeVerificationBlocked}
       />
     );
   }

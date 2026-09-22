@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { getUniverseAudienceReachQueryKey } from '../../queries/coreContentQueries';
+import {
+  getUniverseAgeEstimationStatusQueryOptions,
+  getUniverseAudienceReachQueryKey,
+} from '../../queries/coreContentQueries';
 import {
   getActivateUniverseMutationOptions,
   getUniverseConfigurationQueryOptions,
@@ -76,8 +79,10 @@ export type TPublishingFlowOptions = {
   thumbnailIds: number[];
   publishStatusVariant: TPublishStatusVariant;
   ageVerification: TAgeVerificationStatusResult;
+  isAgeVerificationBlocked?: boolean;
   skipAgeVerification?: boolean;
   hasContentRating?: boolean;
+  isGroupOwned?: boolean;
   onClose: VoidFunction;
   onManagePlaytesters: VoidFunction;
   onPromoteWithAds: VoidFunction;
@@ -127,6 +132,9 @@ export type TPublishingFlow = {
     | 'isPrivate'
     | 'hasPlaytesters'
     | 'isAllAges'
+    | 'canInvitePlaytesters'
+    | 'isAgeEstimationVerified'
+    | 'isGroupOwned'
   > & { isUnpublished: boolean };
   configuration: {
     experience: TPublishingExperience;
@@ -136,6 +144,7 @@ export type TPublishingFlow = {
     questionnaireChoice: TIntroChoice | undefined;
     isPublishing: boolean;
     isAgeVerified: boolean;
+    isAgeVerificationBlocked: boolean;
     isAgeVerificationPolling: boolean;
     publishErrorKey: string | undefined;
   };
@@ -165,8 +174,10 @@ const usePublishingFlow = ({
   thumbnailIds,
   publishStatusVariant,
   ageVerification,
+  isAgeVerificationBlocked = false,
   skipAgeVerification = false,
   hasContentRating = false,
+  isGroupOwned = false,
   onClose,
   onManagePlaytesters,
   onPromoteWithAds,
@@ -183,6 +194,7 @@ const usePublishingFlow = ({
   const canSkipAgeVerification =
     skipAgeVerification ||
     (ageVerification.status !== undefined && ageVerification.status !== false);
+  const ageVerificationResumeRef = useRef<'invite' | 'publish'>('publish');
   const [hasCompletedQuestionnaire] = useState(() => {
     const mutationCache = queryClient.getMutationCache();
     const completedSubmissions = mutationCache.findAll({
@@ -325,6 +337,7 @@ const usePublishingFlow = ({
       finishFlow();
       return;
     }
+    ageVerificationResumeRef.current = 'publish';
     telemetry.logStepViewed({ step: PublishingStep.FacialAgeEstimation });
     setState({ step: 'ageVerification', editor: 'closed' });
   }, [canSkipAgeVerification, finishFlow, telemetry]);
@@ -422,7 +435,7 @@ const usePublishingFlow = ({
       completePublishOperation(PublishingOperationStatus.Failure);
     }
     telemetry.logActionClicked(PublishingAction.Back);
-    if (hasContentRating) {
+    if (ageVerificationResumeRef.current === 'invite' || hasContentRating) {
       telemetry.logStepViewed({ step: PublishingStep.Initial });
       setState({ step: 'status', editor: 'closed' });
       return;
@@ -452,6 +465,25 @@ const usePublishingFlow = ({
         }
 
         void (async () => {
+          const ageStatus = await queryClient.fetchQuery({
+            ...getUniverseAgeEstimationStatusQueryOptions(universeId),
+            staleTime: 0,
+          });
+
+          if (ageVerificationResumeRef.current === 'invite') {
+            if (ageStatus.canInvitePlaytesters) {
+              telemetry.logStepViewed({
+                step: PublishingStep.Collaborators,
+                tab: PublishingCollaboratorsTab.Playtesters,
+              });
+              setState({ step: 'invite', editor: 'closed' });
+              return;
+            }
+            telemetry.logStepViewed({ step: PublishingStep.Initial });
+            setState({ step: 'status', editor: 'closed' });
+            return;
+          }
+
           try {
             await updateAudience(releaseTypeToAudiences('Public'));
             await activateUniverse();
@@ -470,8 +502,10 @@ const usePublishingFlow = ({
     completePublishOperation,
     finishFlow,
     onStartAgeVerification,
+    queryClient,
     startOperation,
     telemetry,
+    universeId,
     updateAudience,
   ]);
 
@@ -483,12 +517,18 @@ const usePublishingFlow = ({
 
   const handleInviteToPlaytest = useCallback(() => {
     telemetry.logActionClicked(PublishingAction.InvitePlaytesters);
+    if (ageVerification.status === false) {
+      ageVerificationResumeRef.current = 'invite';
+      telemetry.logStepViewed({ step: PublishingStep.FacialAgeEstimation });
+      setState({ step: 'ageVerification', editor: 'closed' });
+      return;
+    }
     telemetry.logStepViewed({
       step: PublishingStep.Collaborators,
       tab: PublishingCollaboratorsTab.Playtesters,
     });
     setState({ step: 'invite', editor: 'closed' });
-  }, [telemetry]);
+  }, [ageVerification.status, telemetry]);
 
   const handleCancelInviteToPlaytest = useCallback(() => {
     telemetry.logActionClicked(PublishingAction.Back);
@@ -639,6 +679,9 @@ const usePublishingFlow = ({
       hasPlaytesters,
       isAllAges,
       isUnpublished,
+      canInvitePlaytesters: ageVerification.canInvitePlaytesters,
+      isAgeEstimationVerified: ageVerification.status === true,
+      isGroupOwned,
     },
     configuration: {
       experience,
@@ -648,6 +691,7 @@ const usePublishingFlow = ({
       questionnaireChoice,
       isPublishing: isPublishing || isWaitingForAgeVerification,
       isAgeVerified: canSkipAgeVerification,
+      isAgeVerificationBlocked,
       isAgeVerificationPolling: ageVerification.isPolling,
       publishErrorKey,
     },

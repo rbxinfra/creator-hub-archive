@@ -62,6 +62,7 @@ const Publishing: FunctionComponent<TPublishingProps> = ({
     () =>
       ageVerification ?? {
         status: isAgeVerified,
+        canInvitePlaytesters: isAgeVerified,
         startPolling: noop,
         stopPolling: noop,
         isPolling: false,

@@ -1,5 +1,6 @@
 import { queryOptions } from '@tanstack/react-query';
 import createFetchClient from '@rbx/client-core-content-api';
+import type { GetUniverseAgeEstimationStatusResponse } from '@rbx/client-core-content-api/v1';
 import { getBEDEV2ServiceBasePath } from './utils/getBasePaths';
 
 const coreContentClient = createFetchClient({
@@ -28,3 +29,32 @@ export const getUniverseAudienceReachQueryOptions = (universeId: number) => {
     },
   });
 };
+
+export type TUniverseAgeEstimationStatus = GetUniverseAgeEstimationStatusResponse;
+
+export const getUniverseAgeEstimationStatusQueryKey = (universeId: number) =>
+  ['coreContent', 'ageEstimationStatus', universeId] as const;
+
+export const isAgeEstimationVerified = (data: TUniverseAgeEstimationStatus | undefined): boolean =>
+  data?.isAgeEstimationVerified === true;
+
+export const fetchUniverseAgeEstimationStatus = async (
+  universeId: number,
+): Promise<TUniverseAgeEstimationStatus> => {
+  const { data, error } = await coreContentClient.GET(
+    '/v2/universe/{universeId}/age-estimation-status',
+    {
+      params: { path: { universeId } },
+    },
+  );
+  if (error || !data) {
+    throw new Error('Failed to fetch universe age estimation status.', { cause: error });
+  }
+  return data;
+};
+
+export const getUniverseAgeEstimationStatusQueryOptions = (universeId: number) =>
+  queryOptions({
+    queryKey: getUniverseAgeEstimationStatusQueryKey(universeId),
+    queryFn: () => fetchUniverseAgeEstimationStatus(universeId),
+  });

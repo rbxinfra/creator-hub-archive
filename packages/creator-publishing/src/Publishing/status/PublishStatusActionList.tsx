@@ -10,12 +10,20 @@ import {
 } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 
+/** Group early testers. Set `isEnabled` when that ships (~10/1). */
+export const groupPlaytesterInvite = {
+  isEnabled: false,
+};
+
 type TPublishStatusActionListProps = {
   isPrivate: boolean;
   hasPlaytesters: boolean;
   isAllAges: boolean;
   size?: TListItemSize;
   isPublishing?: boolean;
+  canInvitePlaytesters: boolean;
+  isAgeEstimationVerified: boolean;
+  isGroupOwned?: boolean;
   onInvitePlaytesters: VoidFunction;
   onManagePlaytesters: VoidFunction;
   onPublishPublicly: VoidFunction;
@@ -33,6 +41,9 @@ const PublishStatusActionList: FunctionComponent<TPublishStatusActionListProps> 
   isAllAges,
   isPublishing = false,
   size = 'XSmall',
+  canInvitePlaytesters,
+  isAgeEstimationVerified,
+  isGroupOwned = false,
   onInvitePlaytesters,
   onManagePlaytesters,
   onPublishPublicly,
@@ -63,17 +74,23 @@ const PublishStatusActionList: FunctionComponent<TPublishStatusActionListProps> 
             className={LeadingIconGap}
             leading={<ListItemLeadingIcon name='icon-regular-two-people' />}
             trailing={
-              <Button
-                type='button'
-                variant='SoftEmphasis'
-                size='Small'
-                className='width-[110px]'
-                onClick={hasPlaytesters ? onManagePlaytesters : onInvitePlaytesters}>
-                {translateWithNamespace(
-                  PublishingNamespace,
-                  hasPlaytesters ? 'Action.Manage' : 'Action.Invite',
-                )}
-              </Button>
+              isGroupOwned && !groupPlaytesterInvite.isEnabled && !hasPlaytesters ? (
+                <Button type='button' variant='SoftEmphasis' size='Small' isDisabled>
+                  {translateWithNamespace(PublishingNamespace, 'Action.ComingSoon')}
+                </Button>
+              ) : canInvitePlaytesters || !isAgeEstimationVerified || hasPlaytesters ? (
+                <Button
+                  type='button'
+                  variant='SoftEmphasis'
+                  size='Small'
+                  className='width-[110px]'
+                  onClick={hasPlaytesters ? onManagePlaytesters : onInvitePlaytesters}>
+                  {translateWithNamespace(
+                    PublishingNamespace,
+                    hasPlaytesters ? 'Action.Manage' : 'Action.Invite',
+                  )}
+                </Button>
+              ) : undefined
             }
           />
           <Divider />

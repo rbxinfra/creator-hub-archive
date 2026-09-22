@@ -57,6 +57,7 @@ const CreatorHubPublishingView: FunctionComponent<TCreatorHubPublishingViewProps
         onBack={actions.backFromAgeVerification}
         onContinue={actions.continueAgeVerification}
         isLoading={configuration.isAgeVerificationPolling || configuration.isPublishing}
+        isAgeVerificationBlocked={configuration.isAgeVerificationBlocked}
       />
     );
   } else if (state.step === 'configuring') {
@@ -91,6 +92,9 @@ const CreatorHubPublishingView: FunctionComponent<TCreatorHubPublishingViewProps
           isAllAges={status.isAllAges}
           isPublishing={configuration.isPublishing}
           size='Large'
+          canInvitePlaytesters={status.canInvitePlaytesters}
+          isAgeEstimationVerified={status.isAgeEstimationVerified}
+          isGroupOwned={status.isGroupOwned}
           onInvitePlaytesters={invite === undefined ? noop : actions.inviteToPlaytest}
           onManagePlaytesters={invite === undefined ? noop : actions.inviteToPlaytest}
           onPublishPublicly={actions.beginPublishing}
