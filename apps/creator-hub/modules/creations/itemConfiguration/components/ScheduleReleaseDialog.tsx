@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import type { RobloxItemConfigurationApiCollectiblesMetadataResponse } from '@rbx/client-itemconfiguration/v1';
-import { useTranslation } from '@rbx/intl';
+import { Icon } from '@rbx/foundation-ui';
+import { Locale, useLocalization, useTranslation } from '@rbx/intl';
 import {
   TextField,
   Typography,
@@ -17,6 +18,10 @@ import {
   DialogActions,
   PickersUtilsProvider,
 } from '@rbx/ui';
+import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
+import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
+import { formatShortDateTimeWithYear } from '@modules/charts-generic/charts/formatters/timeFormatters';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import type { AgreementWindow } from '../../unifiedFeeSystem/helper/UnifiedFeeSystemHelper';
 
 interface ScheduleReleaseDialogProps {
@@ -143,8 +148,26 @@ function ScheduleReleaseDialog({
   isCollectible,
   agreementWindow,
 }: ScheduleReleaseDialogProps) {
-  const { translate } = useTranslation();
+  const intl = useTranslation();
+  const { translate } = intl;
+  const { tPendingTranslation } = useTranslationWrapper(intl);
+  const { locale } = useLocalization();
   const theme = useTheme();
+
+  const agreementScheduleWindowText = useMemo(() => {
+    if (!agreementWindow?.startTime || !agreementWindow.endTime) {
+      return undefined;
+    }
+    return tPendingTranslation(
+      'This agreement allows sale between {start} and {end}.',
+      'Caption showing the sale window set by a time-bound license agreement with both a start and end time',
+      translationKey('Message.LicenseAgreementScheduleBetween', TranslationNamespace.ConfigureItem),
+      {
+        start: formatShortDateTimeWithYear(agreementWindow.startTime, locale ?? Locale.English),
+        end: formatShortDateTimeWithYear(agreementWindow.endTime, locale ?? Locale.English),
+      },
+    );
+  }, [agreementWindow, locale, tPendingTranslation]);
 
   // Floored at the agreement's own start time when it hasn't been reached yet, so an Accepted
   // (not-yet-started) agreement can still be scheduled from its start onward.
@@ -394,6 +417,18 @@ function ScheduleReleaseDialog({
                 <Typography style={{ fontSize: '16px', marginTop: '10px', color: 'GrayText' }}>
                   {translate('Message.ScheduleSaleDialogInfo')}
                 </Typography>
+                {agreementScheduleWindowText && (
+                  <div className='flex items-center gap-xsmall radius-medium bg-shift-200 padding-[12px] margin-top-small'>
+                    <Icon
+                      name='icon-regular-clock'
+                      size='Small'
+                      className='content-muted shrink-0'
+                    />
+                    <span className='text-body-medium content-default'>
+                      {agreementScheduleWindowText}
+                    </span>
+                  </div>
+                )}
               </Grid>
             </div>
             <Divider style={{ margin: '24px 0' }} />

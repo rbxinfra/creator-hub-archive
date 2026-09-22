@@ -282,7 +282,7 @@ function ItemAttributesPostPublish(props: ItemAttributesPostPublishProps) {
                 </div>
 
                 <div
-                  className={`grid items-center gap-y-[16px] large:[grid-template-columns:5fr_7fr] ${enableItemAttributes ? '' : 'opacity-[0.24]'}`}>
+                  className={`grid items-start gap-y-[16px] large:[grid-template-columns:5fr_7fr] ${enableItemAttributes ? '' : 'opacity-[0.24]'}`}>
                   <div className='flex flex-col gap-xsmall'>
                     <div className='text-label-large'>{translate('Label.Resellable')}</div>
                     <div className='text-body-medium content-muted'>
@@ -341,7 +341,7 @@ function ItemAttributesPostPublish(props: ItemAttributesPostPublishProps) {
                       </div>
                     )}
                     {resaleDisallowedByAgreement && !originalIsResellable && (
-                      <div className='flex items-center gap-xsmall radius-medium bg-shift-200 padding-[12px] margin-top-[5px]'>
+                      <div className='flex items-center gap-xsmall radius-medium bg-shift-200 padding-[12px] margin-top-medium margin-bottom-small'>
                         <Icon
                           name='icon-filled-lock-closed'
                           size='Small'

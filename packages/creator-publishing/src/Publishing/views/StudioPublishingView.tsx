@@ -52,7 +52,7 @@ const StudioPublishingView: FunctionComponent<TStudioPublishingViewProps> = ({ f
       <FacialAgeEstimation
         onBack={actions.backFromAgeVerification}
         onContinue={actions.continueAgeVerification}
-        isPolling={configuration.isAgeVerificationPolling}
+        isLoading={configuration.isAgeVerificationPolling || configuration.isPublishing}
       />
     );
   }
@@ -63,6 +63,7 @@ const StudioPublishingView: FunctionComponent<TStudioPublishingViewProps> = ({ f
         choice={configuration.questionnaireChoice}
         isPublishing={configuration.isPublishing}
         isAgeVerified={configuration.isAgeVerified}
+        publishErrorKey={configuration.publishErrorKey}
         onSelect={actions.setQuestionnaireChoice}
         onBack={actions.backFromConfiguring}
         onContinue={actions.openQuestionnaire}

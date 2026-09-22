@@ -18,7 +18,7 @@ import {
   getAgreementDisplayName,
   isAgreementQuotaExceeded,
 } from '../helper/UnifiedFeeSystemHelper';
-import useSelectableLicenseAgreements from '../hooks/useSelectableLicenseAgreements';
+import { useSelectableLicenseAgreements } from '../hooks/useSelectableLicenseAgreements';
 
 // Creator Hub IP-licensing docs (https://create.roblox.com/docs/ip-licensing).
 const LICENSE_LEARN_MORE_PATH = '/docs/ip-licensing';
@@ -122,15 +122,6 @@ const LicensePicker: FunctionComponent<LicensePickerProps> = ({
     [optionAgreements, onSelect],
   );
 
-  // isEmpty is surfaced inside the opened Menu itself (mock), not as a hint under a
-  // disabled field, so it's intentionally excluded here.
-  const helperText = useMemo(() => {
-    if (disabled) {
-      return translate('Message.LicenseFieldLockedAfterPublish');
-    }
-    return undefined;
-  }, [disabled, translate]);
-
   // Registered-collectible count for the selected agreement. The container disables Publish
   // client-side using this same predicate (see licenseAgreementQuotaExceeded).
   const revenueTargetCounts = selectedAgreement?.revenueTargetCounts;
@@ -179,7 +170,7 @@ const LicensePicker: FunctionComponent<LicensePickerProps> = ({
     }
     return tPendingTranslation(
       'This agreement allows sale between {start} and {end}.',
-      'Caption under the license picker showing the sale window set by a time-bound license agreement with both a start and end time',
+      'Caption showing the sale window set by a time-bound license agreement with both a start and end time',
       translationKey('Message.LicenseAgreementScheduleBetween', TranslationNamespace.ConfigureItem),
       {
         start: formatShortDateTimeWithYear(new Date(startTime), locale ?? Locale.English),
@@ -198,7 +189,7 @@ const LicensePicker: FunctionComponent<LicensePickerProps> = ({
   );
 
   return (
-    <div className='grid items-center gap-y-[16px] large:[grid-template-columns:5fr_7fr]'>
+    <div className='grid items-start gap-y-[16px] large:[grid-template-columns:5fr_7fr]'>
       <div className='flex flex-col gap-xsmall padding-right-[20px]'>
         <div className='text-label-large'>{translate('Label.LicenseAgreements')}</div>
         <div className='text-body-medium content-muted'>
@@ -219,7 +210,7 @@ const LicensePicker: FunctionComponent<LicensePickerProps> = ({
           onValueChange={handleValueChange}
           isDisabled={isDisabled}
           hasError={showQuotaExceededError}
-          hint={showQuotaExceededError ? quotaExceededText : helperText}>
+          hint={showQuotaExceededError ? quotaExceededText : undefined}>
           <Menu>
             {isEmpty ? (
               <MenuLabel title={translate('Message.NoEligibleLicenseAgreements')} disabled />
@@ -242,8 +233,9 @@ const LicensePicker: FunctionComponent<LicensePickerProps> = ({
                 <MenuItem
                   key={agreement.id ?? ''}
                   value={agreement.id ?? ''}
-                  title={getAgreementName(agreement)}
-                  description={getRoyaltyText(agreement)}
+                  // Dropdown uses the MenuItem title as its closed value, so include the
+                  // creator share in that title after an agreement is selected.
+                  title={`${getAgreementName(agreement)} - ${getRoyaltyText(agreement)}`}
                   leading={
                     thumbnailAssetId != null ? (
                       <div className='relative size-[32px] radius-circle clip shrink-0'>
@@ -278,7 +270,7 @@ const LicensePicker: FunctionComponent<LicensePickerProps> = ({
             })}
           </Menu>
         </Dropdown>
-        {registeredCountText && !showQuotaExceededError && (
+        {registeredCountText && !disabled && !showQuotaExceededError && (
           <div className='text-body-medium content-muted'>{registeredCountText}</div>
         )}
         {scheduleWindowText && (

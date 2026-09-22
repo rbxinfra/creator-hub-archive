@@ -3,6 +3,7 @@ import type { ChartOptions } from 'highcharts';
 import type { TTheme } from '@rbx/ui';
 import { useTheme } from '@rbx/ui';
 import { resetZoomButtonZIndex } from '../annotations/z-index';
+import { SankeyLabelSpacingBottom } from '../charts/sankey/sankeyLabelGeometry';
 import { ChartStyleMode, ChartType } from '../types/BaseChart';
 import type { SelectionCallback } from '../useOnSelectChartRegion';
 import useOnSelectChartRegion from '../useOnSelectChartRegion';
@@ -358,6 +359,9 @@ export const useSankeyChartOptions = ({
     () => ({
       ...baseChartOptions,
       ...spacingOptions,
+      // Node labels hang below the last bar, so the plot area has to end short
+      // of the stage bottom or they are clipped.
+      spacingBottom: SankeyLabelSpacingBottom,
       height: givenHeight ?? baseChartOptions.height,
       // Sankey is not a cartesian chart; disable region zoom.
       zoomType: 'none',

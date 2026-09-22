@@ -53,7 +53,7 @@ const renderDetailRow = (label: React.ReactNode, value: React.ReactNode) => (
   <>
     <div className='grid items-center padding-[16px] [grid-template-columns:1fr_1fr]'>
       <span className='text-body-medium'>{label}</span>
-      <span className='text-body-medium content-muted flex flex-col'>{value}</span>
+      <span className='text-body-medium content-muted flex min-width-0 flex-col'>{value}</span>
     </div>
     <Divider />
   </>
@@ -604,7 +604,12 @@ function PublishPanel(props: PublishPanelProps) {
             </span>
             <div className='margin-top-[24px]'>
               {licenseAgreementName &&
-                renderDetailRow(translate('Label.LicenseAgreements'), licenseAgreementName)}
+                renderDetailRow(
+                  translate('Label.LicenseAgreements'),
+                  <span className='text-truncate-end' title={licenseAgreementName}>
+                    {licenseAgreementName}
+                  </span>,
+                )}
               {renderDetailRow(
                 translate('Label.ItemType'),
                 translate(isLimited ? 'Label.Limited' : 'Label.NonLimited'),

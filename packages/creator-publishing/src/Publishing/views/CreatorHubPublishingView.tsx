@@ -55,7 +55,7 @@ const CreatorHubPublishingView: FunctionComponent<TCreatorHubPublishingViewProps
       <FacialAgeEstimation
         onBack={actions.backFromAgeVerification}
         onContinue={actions.continueAgeVerification}
-        isPolling={configuration.isAgeVerificationPolling}
+        isLoading={configuration.isAgeVerificationPolling || configuration.isPublishing}
       />
     );
   } else if (state.step === 'configuring') {
@@ -64,6 +64,7 @@ const CreatorHubPublishingView: FunctionComponent<TCreatorHubPublishingViewProps
         choice={configuration.questionnaireChoice}
         isPublishing={configuration.isPublishing}
         isAgeVerified={configuration.isAgeVerified}
+        publishErrorKey={configuration.publishErrorKey}
         onSelect={actions.setQuestionnaireChoice}
         onBack={actions.backFromConfiguring}
         onContinue={actions.openQuestionnaire}
