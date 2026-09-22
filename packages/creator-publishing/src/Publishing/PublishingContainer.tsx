@@ -23,6 +23,7 @@ export type TPublishingContainerProps = {
   onResize?: (size: TPublishingResize) => void;
   onTitleChanged?: (title: string) => void;
   onPlaytest?: (experienceUrl: string) => void;
+  onOpenStudio?: (universeId: number, rootPlaceId: number) => void;
 };
 
 const PublishingContainer: FunctionComponent<TPublishingContainerProps> = ({
@@ -38,6 +39,7 @@ const PublishingContainer: FunctionComponent<TPublishingContainerProps> = ({
   onResize,
   onTitleChanged,
   onPlaytest,
+  onOpenStudio,
 }) => {
   const router = useRouter();
   const id = router.isReady && typeof router.query.id === 'string' ? router.query.id : null;
@@ -61,6 +63,7 @@ const PublishingContainer: FunctionComponent<TPublishingContainerProps> = ({
         onResize={onResize}
         onTitleChanged={onTitleChanged}
         onPlaytest={onPlaytest}
+        onOpenStudio={onOpenStudio}
       />
     ),
     [
@@ -75,6 +78,7 @@ const PublishingContainer: FunctionComponent<TPublishingContainerProps> = ({
       onStartAgeVerification,
       onTitleChanged,
       onPlaytest,
+      onOpenStudio,
     ],
   );
 

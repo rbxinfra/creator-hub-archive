@@ -7,6 +7,7 @@ import GameDetailsDialog from '../game-details/GameDetailsDialog';
 import type { TPublishingFlow } from '../hooks/usePublishingFlow';
 import InviteDialog from '../invite/InviteDialog';
 import PublishStatusActionList from '../status/PublishStatusActionList';
+import UnpublishedExperience from '../UnpublishedExperience';
 
 type TCreatorHubPublishingViewProps = {
   flow: TPublishingFlow;
@@ -72,6 +73,8 @@ const CreatorHubPublishingView: FunctionComponent<TCreatorHubPublishingViewProps
         onPublish={actions.publish}
       />
     );
+  } else if (status.isUnpublished) {
+    baseView = <UnpublishedExperience onOpenStudio={actions.openStudio} />;
   } else {
     baseView = (
       <div className='flex max-width-[800px] flex-col gap-xxlarge '>

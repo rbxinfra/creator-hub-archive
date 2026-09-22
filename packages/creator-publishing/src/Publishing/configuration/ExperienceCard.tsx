@@ -46,10 +46,18 @@ const publishStatusHeadingKeys = {
   [PublishStatusVariant.PublicAllAges]: 'Heading.LiveForEveryone',
 } as const satisfies Record<TPublishStatusVariant, string>;
 
+const subtextKeys = {
+  [PublishStatusVariant.PrivateNoPlaytesters]: 'Label.AvailableForTesters',
+  [PublishStatusVariant.PrivatePlaytesters]: undefined,
+  [PublishStatusVariant.PublicAges16Plus]: undefined,
+  [PublishStatusVariant.PublicAllAges]: undefined,
+} as const satisfies Record<TPublishStatusVariant, string | undefined>;
+
 const ExperienceCard: FunctionComponent<TExperienceCardProps> = (props) => {
   const { experience, onEdit, iconUrl } = props;
 
   if (props.variant === ExperienceCardVariant.Web) {
+    const subtext = subtextKeys[props.publishStatusVariant];
     return (
       <div className='flex items-center gap-xlarge'>
         {iconUrl ? (
@@ -65,23 +73,23 @@ const ExperienceCard: FunctionComponent<TExperienceCardProps> = (props) => {
             <Icon name='icon-regular-tilt' size='Large' className='content-emphasis' />
           </div>
         )}
-        <div className='flex min-width-0 grow flex-col'>
-          <span className='text-truncate-split text-body-large content-muted'>
-            {experience.name ?? (
-              <Translate
-                translationKey='Label.UntitledExperience'
-                namespace='CreatorDashboard.Publishing'
-              />
-            )}
-          </span>
-          <span className='text-truncate-split text-heading-small content-emphasis'>
+        <div className='flex min-width-0 grow-1 flex-col'>
+          <span className='text-wrap text-heading-small content-emphasis'>
             <Translate
               translationKey={publishStatusHeadingKeys[props.publishStatusVariant]}
               namespace='CreatorDashboard.Publishing'
+              args={{
+                experienceName: experience.name ?? '',
+              }}
             />
           </span>
+          {subtext && (
+            <span className='text-body-large content-default text-truncate-end'>
+              <Translate translationKey={subtext} namespace='CreatorDashboard.Publishing' />
+            </span>
+          )}
         </div>
-        <Button variant='Utility' size='XSmall' type='button' onClick={onEdit}>
+        <Button variant='Standard' size='Small' type='button' className='shrink-0' onClick={onEdit}>
           <Translate translationKey='Action.EditDetails' namespace='CreatorDashboard.Publishing' />
         </Button>
       </div>

@@ -12,6 +12,7 @@ import getStaticFeatureFlaggedCreationsPageLayout from '@modules/creations/commo
 import unifiedLoggerClient from '@modules/eventStream/unifiedLoggerClient';
 import PageLoading from '@modules/miscellaneous/components/PageLoading';
 import AccessDeniedPage from '@modules/miscellaneous/error/components/AccessDeniedPage';
+import useStudioEditPlaceLauncher from '@modules/miscellaneous/hooks/useStudioEditPlaceLauncher';
 import { www } from '@modules/miscellaneous/urls';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
 
@@ -24,6 +25,7 @@ const refreshPage = () => window.location.reload();
 const PublishingPage: NextLayoutPage = () => {
   const router = useRouter();
   const { canConfigure, isLoadingGame } = useCurrentGame();
+  const { launch: openStudio, dialog: studioDialog } = useStudioEditPlaceLauncher();
   const universeId =
     typeof router.query.id === 'string' && /^\d+$/.test(router.query.id)
       ? Number(router.query.id)
@@ -69,14 +71,18 @@ const PublishingPage: NextLayoutPage = () => {
   return (
     <ErrorBoundary fallback={<LoadError onRefresh={refreshPage} />}>
       <Suspense fallback={<PageLoading />}>
-        <Publishing
-          platform={creatorHubPlatform}
-          unifiedLoggerClient={unifiedLoggerClient}
-          onClose={handleClose}
-          onManageReach={handleManageReach}
-          onReachPlayersUnder16={handleReachPlayersUnder16}
-          onPromoteWithAds={handlePromoteWithAds}
-        />
+        <>
+          <Publishing
+            platform={creatorHubPlatform}
+            unifiedLoggerClient={unifiedLoggerClient}
+            onClose={handleClose}
+            onManageReach={handleManageReach}
+            onReachPlayersUnder16={handleReachPlayersUnder16}
+            onPromoteWithAds={handlePromoteWithAds}
+            onOpenStudio={openStudio}
+          />
+          {studioDialog}
+        </>
       </Suspense>
     </ErrorBoundary>
   );

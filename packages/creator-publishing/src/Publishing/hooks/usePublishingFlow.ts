@@ -70,6 +70,7 @@ export type TPublishingFlowOptions = {
   experience: TPublishingExperience;
   experienceOwnerId: number | undefined;
   currentReleaseType: TPublishReleaseType | undefined;
+  isUnpublished: boolean;
   iconUrl: string | undefined;
   thumbnailUrl: string | undefined;
   thumbnailIds: number[];
@@ -85,6 +86,7 @@ export type TPublishingFlowOptions = {
   onStartAgeVerification: VoidFunction;
   onTitleChanged: (title: string) => void;
   onPlaytest: (experienceUrl: string) => void;
+  onOpenStudio: (universeId: number, rootPlaceId: number) => void;
 };
 
 export type TPublishingFlowActions = {
@@ -108,6 +110,7 @@ export type TPublishingFlowActions = {
   setQuestionnaireChoice: (choice: TIntroChoice) => void;
   setReleaseType: (releaseType: TPublishReleaseType) => void;
   onPlaytest: (experienceUrl: string) => void;
+  openStudio: VoidFunction;
 };
 
 export type TPublishingFlow = {
@@ -123,7 +126,7 @@ export type TPublishingFlow = {
     | 'isPrivate'
     | 'hasPlaytesters'
     | 'isAllAges'
-  >;
+  > & { isUnpublished: boolean };
   configuration: {
     experience: TPublishingExperience;
     iconUrl: string | undefined;
@@ -155,6 +158,7 @@ const usePublishingFlow = ({
   experience,
   experienceOwnerId,
   currentReleaseType,
+  isUnpublished,
   iconUrl,
   thumbnailUrl,
   thumbnailIds,
@@ -170,6 +174,7 @@ const usePublishingFlow = ({
   onStartAgeVerification,
   onTitleChanged,
   onPlaytest,
+  onOpenStudio,
 }: TPublishingFlowOptions): TPublishingFlow => {
   const queryClient = useQueryClient();
   const telemetry = usePublishingTelemetry();
@@ -535,6 +540,10 @@ const usePublishingFlow = ({
     onClose();
   }, [onClose, telemetry]);
 
+  const handleOpenStudio = useCallback(() => {
+    onOpenStudio(universeId, experience.rootPlaceId);
+  }, [experience.rootPlaceId, onOpenStudio, universeId]);
+
   const experienceUrl = experience.rootPlaceId
     ? getExperienceUrl(experience.rootPlaceId)
     : undefined;
@@ -569,6 +578,7 @@ const usePublishingFlow = ({
       manageReach: handleManageReach,
       openQuestionnaire: handleOpenQuestionnaire,
       onPlaytest,
+      openStudio: handleOpenStudio,
       setQuestionnaireChoice: handleSetQuestionnaireChoice,
       setReleaseType,
     }),
@@ -587,6 +597,7 @@ const usePublishingFlow = ({
       handleManagePlaytesters,
       handleManageReach,
       handleOpenQuestionnaire,
+      handleOpenStudio,
       handlePromoteWithAds,
       handlePublish,
       handleReachPlayersUnder16,
@@ -606,6 +617,7 @@ const usePublishingFlow = ({
       isPrivate,
       hasPlaytesters,
       isAllAges,
+      isUnpublished,
     },
     configuration: {
       experience,

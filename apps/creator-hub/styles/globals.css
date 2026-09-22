@@ -1792,6 +1792,9 @@
 .gap-\[4px\] {
   gap: 4px;
 }
+.gap-\[6px\] {
+  gap: 6px;
+}
 .gap-\[var\(--size-1000\)\] {
   gap: var(--size-1000);
 }

@@ -14,12 +14,14 @@ import { getExperienceGenreQueryOptions } from '../queries/experienceGenreQuerie
 import { getGamesDetailsQueryOptions } from '../queries/gamesQueries';
 import { getGroupOwnerQueryOptions } from '../queries/groupsQueries';
 import { getGameIconQueryOptions, getGameThumbnailQueryOptions } from '../queries/thumbnailQueries';
+import { getPlacePublishStatusQueryOptions } from '../queries/universesQueries';
 import { getAuthenticatedUserQueryOptions } from '../queries/usersQueries';
-import type {
-  PublishingTelemetryLogger,
-  TPublishingAgeVerificationStatus,
-  TPublishingEventContext,
-  TPublishingPlatform,
+import {
+  PublishingPlatform,
+  type PublishingTelemetryLogger,
+  type TPublishingAgeVerificationStatus,
+  type TPublishingEventContext,
+  type TPublishingPlatform,
 } from '../telemetry/publishingEvents';
 import { PublishingTelemetryProvider } from '../telemetry/PublishingTelemetryContext';
 import useAgeVerificationStatus, {
@@ -44,6 +46,7 @@ export type TPublishingData = Pick<
   | 'experience'
   | 'experienceOwnerId'
   | 'currentReleaseType'
+  | 'isUnpublished'
   | 'iconUrl'
   | 'thumbnailUrl'
   | 'thumbnailIds'
@@ -134,8 +137,18 @@ const PublishingConfigurationDataContainer: FunctionComponent<
   unifiedLoggerClient,
   children,
 }) => {
-  const [{ data: universeConfiguration }] = useSuspenseQueries({
-    queries: [getUniverseConfigurationQueryOptions(universeId, rootPlaceId)],
+  const {
+    data: universeConfiguration,
+    error: universeConfigurationError,
+    isPending: isUniverseConfigurationPending,
+  } = useQuery(getUniverseConfigurationQueryOptions(universeId, rootPlaceId));
+  const {
+    data: hasPublishedVersion,
+    error: publishStatusError,
+    isPending: isPublishStatusPending,
+  } = useQuery({
+    ...getPlacePublishStatusQueryOptions(rootPlaceId),
+    enabled: platform === PublishingPlatform.CreatorHub,
   });
 
   const groupId = gameDetails.creator?.type === 'Group' ? gameDetails.creator.id : undefined;
@@ -201,9 +214,21 @@ const PublishingConfigurationDataContainer: FunctionComponent<
     ],
   );
 
-  // Hold the status card back until playtesters and genre settle so it doesn't flash the wrong
-  // variant or empty genre fields.
-  if (isPlaytestersPending || isExperienceGenrePending) {
+  if (universeConfigurationError) {
+    throw universeConfigurationError;
+  }
+  if (platform === PublishingPlatform.CreatorHub && publishStatusError) {
+    throw publishStatusError;
+  }
+
+  // Hold the status card back until required data, playtesters, and genre settle so it doesn't
+  // flash the wrong variant or empty genre fields.
+  if (
+    isUniverseConfigurationPending ||
+    (platform === PublishingPlatform.CreatorHub && isPublishStatusPending) ||
+    isPlaytestersPending ||
+    isExperienceGenrePending
+  ) {
     return null;
   }
 
@@ -220,6 +245,10 @@ const PublishingConfigurationDataContainer: FunctionComponent<
         experienceOwnerId,
         skipAgeVerification,
         currentReleaseType,
+        isUnpublished:
+          platform === PublishingPlatform.CreatorHub &&
+          hasPublishedVersion !== undefined &&
+          !hasPublishedVersion,
         iconUrl,
         thumbnailUrl,
         thumbnailIds,
