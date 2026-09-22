@@ -1,7 +1,7 @@
 import type { FC, ReactNode } from 'react';
 import { Fragment, useMemo } from 'react';
 import { useFlag } from '@rbx/flags';
-import { Divider } from '@rbx/foundation-ui';
+import { Divider, Tooltip, TooltipTrigger } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import { enablePlayerSupport } from '@generated/flags/creatorGameops';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
@@ -25,6 +25,7 @@ import {
   formatClientSessionPlatform,
   formatClientSessionPlayerRequestIds,
   formatClientSessionStartTime,
+  formatClientSessionStartTimeUtc,
 } from '../utils/clientSessionFormatters';
 
 type MetadataEntry = {
@@ -152,6 +153,15 @@ const ClientSessionMetadata: FC<ClientSessionMetadataProps> = ({ universeId, ses
       return [];
     }
 
+    const localStartTime = formatClientSessionStartTime(
+      metadata.startedTime,
+      raqiTranslationDependencies,
+    );
+    const utcStartTime = formatClientSessionStartTimeUtc(
+      metadata.startedTime,
+      raqiTranslationDependencies,
+    );
+
     return [
       {
         label: labels.placeName,
@@ -163,7 +173,16 @@ const ClientSessionMetadata: FC<ClientSessionMetadataProps> = ({ universeId, ses
       },
       {
         label: labels.startTime,
-        value: formatClientSessionStartTime(metadata.startedTime, raqiTranslationDependencies),
+        value:
+          metadata.startedTime == null ? (
+            localStartTime
+          ) : (
+            <Tooltip position='top-center' title={utcStartTime}>
+              <TooltipTrigger className='bg-none stroke-none padding-none cursor-help [font:inherit] [color:inherit]'>
+                <time dateTime={metadata.startedTime.toISOString()}>{localStartTime}</time>
+              </TooltipTrigger>
+            </Tooltip>
+          ),
       },
       {
         label: labels.duration,

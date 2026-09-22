@@ -23,7 +23,7 @@ import {
   CLIENT_SESSION_DURATION_FORMATTING_SPEC,
   CLIENT_SESSION_MEMORY_USAGE_FORMATTING_SPEC,
   CLIENT_SESSION_MIN_FPS_FORMATTING_SPEC,
-  CLIENT_SESSION_START_TIME_FORMAT_OPTIONS,
+  CLIENT_SESSION_START_TIME_UTC_FORMAT_OPTIONS,
   durationMillisecondsToMinutes,
   formatDeviceLabel,
   formatPlaceLabel,
@@ -234,7 +234,7 @@ const ClientSessionBrowserTable: FC<ClientSessionBrowserTableProps> = ({
             {
               type: ColumnType.Timestamp,
               value: session.startedTime,
-              format: CLIENT_SESSION_START_TIME_FORMAT_OPTIONS,
+              format: CLIENT_SESSION_START_TIME_UTC_FORMAT_OPTIONS,
             },
           ],
           [ClientSessionBrowserColumnKey.SessionDuration, numberCell(durationMinutes)],

@@ -9,6 +9,17 @@ export type AdaptiveDataTableValueContainerProps = {
 
 export type AdaptiveDataTableTextOverflow = 'truncate' | 'wrap';
 
+/**
+ * Visual-density presets for an AdaptiveDataTable.
+ *
+ * Normal is the default table presentation, painting its own surface. Minimal is compact and
+ * paints no surface, inheriting the one behind it, for embedding in a card or alongside a chart.
+ */
+export enum TableStyleMode {
+  Normal = 'Normal',
+  Minimal = 'Minimal',
+}
+
 export type AdaptiveDataTableValueCell<
   TValue extends AdaptiveDataTablePrimitive = AdaptiveDataTablePrimitive,
 > = {
@@ -197,6 +208,12 @@ export type AdaptiveDataTableLabels = {
   readonly rowsPerPage: string;
 };
 
+export type AdaptiveDataTableVisibleRowRange = {
+  /** Zero-based indexes in the caller-provided `rows` array, excluding virtualizer overscan. */
+  readonly startIndex: number;
+  readonly endIndex: number;
+};
+
 export type AdaptiveDataTableProps<
   TRow extends AdaptiveDataTableRow,
   TExpandedRow extends AdaptiveDataTableRow = TRow,
@@ -234,6 +251,28 @@ export type AdaptiveDataTableProps<
    * never inherits a height from its ancestors. Shorter tables still size to their rows.
    */
   readonly height?: number | string;
+  /**
+   * Zero-based index in `rows` to align with the top of the virtualized viewport. Only applies to
+   * infinite navigation. The consumer remains responsible for loading the target row first; the
+   * alignment runs as soon as the row arrives. Only changes of the referenced row realign the
+   * viewport, so a reader who scrolls away is not pulled back by unrelated updates. The viewport
+   * travels smoothly unless the reader prefers reduced motion.
+   */
+  readonly scrollToRowIndex?: number;
+  /**
+   * Called when the rows actually visible in the virtualized viewport change. Overscanned rows
+   * are excluded and indexes refer to the caller-provided `rows` array. Only applies to infinite
+   * navigation.
+   *
+   * Ranges the table scrolls through to satisfy its own `scrollToRowIndex` are not reported, so a
+   * consumer that both drives and follows the viewport cannot be fed back its own alignment.
+   */
+  readonly onVisibleRowRangeChange?: (range: AdaptiveDataTableVisibleRowRange) => void;
+  /**
+   * Applies a coordinated visual preset. Explicit `size` and `variant` values override the
+   * corresponding preset values.
+   */
+  readonly tableStyleMode?: TableStyleMode;
   readonly size?: 'XSmall' | 'Small' | 'Medium';
   readonly variant?: 'Divided' | 'Framed';
 };

@@ -157,3 +157,8 @@ export const isExperimentSegmentationEnabled = defineFlag({
     name: 'isExperimentSegmentationEnabled',
     defaultValue: false,
   });
+export const isClientSessionDetailsV2Enabled = defineFlag({
+    namespace: 'creator-analytics',
+    name: 'isClientSessionDetailsV2Enabled',
+    defaultValue: false,
+  });

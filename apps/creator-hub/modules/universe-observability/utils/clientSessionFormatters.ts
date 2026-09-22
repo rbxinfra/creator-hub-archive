@@ -26,6 +26,10 @@ export const CLIENT_SESSION_START_TIME_FORMAT_OPTIONS: Intl.DateTimeFormatOption
   minute: '2-digit',
   month: 'short',
   year: 'numeric',
+};
+
+export const CLIENT_SESSION_START_TIME_UTC_FORMAT_OPTIONS: Intl.DateTimeFormatOptions = {
+  ...CLIENT_SESSION_START_TIME_FORMAT_OPTIONS,
   timeZone: 'UTC',
 };
 
@@ -79,8 +83,19 @@ export const formatClientSessionStartTime = (
 ): string =>
   startedTime == null
     ? MISSING_VALUE_PLACEHOLDER
+    : dateTimeFormatter(translationDependencies.locale).getCustomDateTime(
+        startedTime,
+        CLIENT_SESSION_START_TIME_FORMAT_OPTIONS,
+      );
+
+export const formatClientSessionStartTimeUtc = (
+  startedTime: Date | null,
+  translationDependencies: RAQIV2TranslationDependencies,
+): string =>
+  startedTime == null
+    ? MISSING_VALUE_PLACEHOLDER
     : dateTimeFormatter(translationDependencies.locale).getCustomDateTime(startedTime, {
-        ...CLIENT_SESSION_START_TIME_FORMAT_OPTIONS,
+        ...CLIENT_SESSION_START_TIME_UTC_FORMAT_OPTIONS,
         timeZoneName: 'short',
       });
 

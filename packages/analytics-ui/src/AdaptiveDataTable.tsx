@@ -46,13 +46,22 @@ import type {
   AdaptiveDataTableRow,
   AdaptiveDataTableTooltipConfig,
   AdaptiveDataTableValueCell,
+  AdaptiveDataTableVisibleRowRange,
 } from './types/AdaptiveDataTable';
-import { AdaptiveDataTableExpandedRows } from './types/AdaptiveDataTable';
+import { AdaptiveDataTableExpandedRows, TableStyleMode } from './types/AdaptiveDataTable';
 import type { AdaptiveTableFeatures } from './useAdaptiveDataTable';
 import { useAdaptiveDataTable } from './useAdaptiveDataTable';
+import prefersReducedMotion from './utils/prefersReducedMotion';
 
 const DefaultInfiniteTableHeight = 480;
 const InfiniteLoadDistance = 500;
+const AlignmentOffsetTolerance = 1.01;
+const AlignmentSettleTimeoutMs = 5_000;
+// Share of the distance still owed that an animated alignment covers each frame, which settles a
+// trip of any length in about a fifth of a second, and the distance left at which it stops
+// dividing and simply arrives.
+const AlignmentFollowRatio = 0.22;
+const AlignmentFinalStepDistance = 2;
 const VirtualRowOverscan = 8;
 const MinimumColumnSpan = 1;
 const SmallScreenMediaQuery = '(max-width: 600px)';
@@ -63,7 +72,20 @@ const DefaultFontWeight = '400';
 const NormalLetterSpacing = 'normal';
 
 type AdaptiveDataTableSize = NonNullable<AdaptiveDataTableProps<AdaptiveDataTableRow>['size']>;
+type AdaptiveDataTableVariant = NonNullable<
+  AdaptiveDataTableProps<AdaptiveDataTableRow>['variant']
+>;
 type TooltipTriggerKind = 'menu' | 'item';
+
+const TableStyleDefaults: Readonly<
+  Record<
+    TableStyleMode,
+    { readonly size: AdaptiveDataTableSize; readonly variant: AdaptiveDataTableVariant }
+  >
+> = {
+  [TableStyleMode.Normal]: { size: 'Medium', variant: 'Divided' },
+  [TableStyleMode.Minimal]: { size: 'XSmall', variant: 'Divided' },
+};
 
 const RowHeightBySize: Readonly<Record<AdaptiveDataTableSize, number>> = {
   XSmall: 32,
@@ -126,10 +148,10 @@ const MenuGroupClassName = 'padding-small';
 const MenuTriggerTooltipClassName = 'inline-flex';
 const MenuItemTooltipClassName = 'width-full';
 const CompactRowClassName = 'padding-bottom-large';
-// Foundation's table paints a surface on a wrapper element it owns, which would fill the gap
-// between stacked rows. Clearing it lets each row paint its own surface and keeps the gap
-// transparent.
-const CompactTableContainerClassName = '[&>div]:bg-none';
+// Foundation's table paints a surface on a wrapper element it owns. Compact mode clears it so the
+// gap between stacked rows stays transparent while each row paints its own surface, and minimal
+// mode clears it so the table inherits the surface of whatever contains it.
+const UnpaintedTableContainerClassName = '[&>div]:bg-none';
 const CompactCellBaseClassName =
   'flex width-full items-center justify-between gap-medium padding-y-medium';
 // The cells carry the row's surface instead of the row itself, so the padding that separates two
@@ -157,6 +179,12 @@ const ScrollContainerStyle: CSSProperties = {
 const TableStyle: CSSProperties = { display: 'grid', width: '100%' };
 const HeaderStyle: CSSProperties = {
   backgroundColor: 'var(--color-surface-100)',
+  display: 'grid',
+};
+// Minimal tables sit on a surface their container already paints, so the header adds none of its
+// own and only its divider separates it from the rows.
+const MinimalHeaderStyle: CSSProperties = {
+  backgroundColor: 'transparent',
   display: 'grid',
 };
 const InfiniteHeaderStyle: CSSProperties = {
@@ -490,6 +518,7 @@ const renderExpandedRowCell = (cell: AdaptiveDataTableCell): ReactNode => {
 
 type ExpandedRowsTableProps<TExpandedRow extends AdaptiveDataTableRow> = {
   readonly getExpandedRowId?: (row: TExpandedRow) => string;
+  readonly isMinimal: boolean;
   readonly isSmallScreen: boolean;
   readonly rows: readonly TExpandedRow[];
   readonly size: AdaptiveDataTableSize;
@@ -498,6 +527,7 @@ type ExpandedRowsTableProps<TExpandedRow extends AdaptiveDataTableRow> = {
 
 const ExpandedRowsTable = <TExpandedRow extends AdaptiveDataTableRow>({
   getExpandedRowId,
+  isMinimal,
   isSmallScreen,
   rows,
   size,
@@ -580,7 +610,9 @@ const ExpandedRowsTable = <TExpandedRow extends AdaptiveDataTableRow>({
   }, []);
 
   return (
-    <div className={isSmallScreen ? CompactTableContainerClassName : undefined} ref={containerRef}>
+    <div
+      className={isSmallScreen || isMinimal ? UnpaintedTableContainerClassName : undefined}
+      ref={containerRef}>
       <Table size={size} style={tableStyle} variant='Divided'>
         <TableHeader style={isSmallScreen ? CompactHeaderStyle : BodyStyle}>
           <TableRow style={rowStyle}>
@@ -845,6 +877,7 @@ type ExpandedRowsContentRowProps<TExpandedRow extends AdaptiveDataTableRow> = {
   readonly columnCount: number;
   readonly expandedRows: readonly TExpandedRow[];
   readonly getExpandedRowId?: (row: TExpandedRow) => string;
+  readonly isMinimal: boolean;
   readonly isSmallScreen: boolean;
   readonly isVirtual?: boolean;
   readonly measureElement?: (node: HTMLTableRowElement | null) => void;
@@ -858,6 +891,7 @@ const ExpandedRowsContentRow = <TExpandedRow extends AdaptiveDataTableRow>({
   columnCount,
   expandedRows,
   getExpandedRowId,
+  isMinimal,
   isSmallScreen,
   isVirtual = false,
   measureElement,
@@ -876,6 +910,7 @@ const ExpandedRowsContentRow = <TExpandedRow extends AdaptiveDataTableRow>({
     <TableCell colSpan={columnCount} style={ExpandedRowsCellStyle}>
       <ExpandedRowsTable
         getExpandedRowId={getExpandedRowId}
+        isMinimal={isMinimal}
         isSmallScreen={isSmallScreen}
         rows={expandedRows}
         size={size}
@@ -921,13 +956,20 @@ const AdaptiveDataTable = <
   labels,
   navigation,
   onSortChange,
+  onVisibleRowRangeChange,
   rows,
-  size = 'Medium',
+  scrollToRowIndex,
+  size: sizeOverride,
   sort,
-  variant = 'Divided',
+  tableStyleMode = TableStyleMode.Normal,
+  variant: variantOverride,
 }: AdaptiveDataTableProps<TRow, TExpandedRow>) => {
   'use no memo'; // TanStack Table and Virtual return intentionally non-memoizable callbacks.
 
+  const styleDefaults = TableStyleDefaults[tableStyleMode];
+  const size = sizeOverride ?? styleDefaults.size;
+  const variant = variantOverride ?? styleDefaults.variant;
+  const isMinimal = tableStyleMode === TableStyleMode.Minimal;
   const [expanded, setExpanded] = useState<ExpandedState>({});
   const isSmallScreen = useSyncExternalStore(
     subscribeToSmallScreen,
@@ -941,6 +983,11 @@ const AdaptiveDataTable = <
   const cellMeasurementRef = useRef<HTMLTableCellElement>(null);
   const requestedCursorRef = useRef<string | null>(null);
   const previousSortRef = useRef(sort);
+  const alignedRowIdRef = useRef<string>(undefined);
+  const alignmentGenerationRef = useRef(0);
+  const pendingAlignmentGenerationRef = useRef<number>(undefined);
+  const alignmentAnimationFrameRef = useRef<number>(undefined);
+  const alignmentSettleTimeoutRef = useRef<number>(undefined);
   const [scrollViewportWidth, setScrollViewportWidth] = useState<number>();
   const [textStyles, setTextStyles] = useState<AdaptiveDataTableTextStyles>();
   const { cellsByColumnId, columnBlueprints, columnLayout, table } = useAdaptiveDataTable({
@@ -958,6 +1005,8 @@ const AdaptiveDataTable = <
     () => getTableRenderItems<TRow, TExpandedRow>(tableRows, expanded),
     [expanded, tableRows],
   );
+  const tableRenderItemsRef = useRef(tableRenderItems);
+  tableRenderItemsRef.current = tableRenderItems;
   const hasWrappingColumn = columnBlueprints.some(
     (blueprint) =>
       blueprint.cell.type === 'value' &&
@@ -990,6 +1039,7 @@ const AdaptiveDataTable = <
   const estimatedRowHeight = isSmallScreen
     ? Math.max(columnBlueprints.length, MinimumColumnSpan) * RowHeightBySize[size]
     : RowHeightBySize[size];
+  // oxlint-disable-next-line react/incompatible-library -- TanStack Virtual owns the scroll offset, so its measurement functions read live state the compiler cannot memoize.
   const rowVirtualizer = useVirtualizer({
     count: virtualCount,
     estimateSize: () => estimatedRowHeight,
@@ -998,6 +1048,29 @@ const AdaptiveDataTable = <
     overscan: VirtualRowOverscan,
   });
   const virtualRows = rowVirtualizer.getVirtualItems();
+  const visibleRowRange = useMemo<AdaptiveDataTableVisibleRowRange | undefined>(() => {
+    if (!isInfinite || !rowVirtualizer.range) {
+      return undefined;
+    }
+    const visibleItems = tableRenderItems.slice(
+      rowVirtualizer.range.startIndex,
+      rowVirtualizer.range.endIndex + 1,
+    );
+    const firstVisibleItem = visibleItems[0];
+    const lastVisibleItem = visibleItems[visibleItems.length - 1];
+    if (!firstVisibleItem || !lastVisibleItem) {
+      return undefined;
+    }
+    return {
+      startIndex: firstVisibleItem.row.index,
+      endIndex: lastVisibleItem.row.index,
+    };
+  }, [isInfinite, rowVirtualizer.range, tableRenderItems]);
+  const reportedVisibleRowRangeRef = useRef<AdaptiveDataTableVisibleRowRange>(undefined);
+  const visibleRowRangeRef = useRef(visibleRowRange);
+  visibleRowRangeRef.current = visibleRowRange;
+  const onVisibleRowRangeChangeRef = useRef(onVisibleRowRangeChange);
+  onVisibleRowRangeChangeRef.current = onVisibleRowRangeChange;
   const infiniteNextCursor = navigation.mode === 'infinite' ? navigation.nextCursor : null;
   const isLoadingMore = navigation.mode === 'infinite' && navigation.isLoadingMore === true;
   const onLoadMore = navigation.mode === 'infinite' ? navigation.onLoadMore : undefined;
@@ -1122,6 +1195,193 @@ const AdaptiveDataTable = <
     loadMoreIfNeeded(infiniteBodyRef.current);
   }, [infiniteNextCursor, isLoadingMore, loadMoreIfNeeded, tableRenderItems.length]);
 
+  // Resolved against the caller's own `rows`, so the index keeps meaning the same record once
+  // sorting reorders the row model.
+  const rowIdToAlign = useMemo(() => {
+    if (scrollToRowIndex === undefined || scrollToRowIndex < 0) {
+      return undefined;
+    }
+    const targetRow = rows[scrollToRowIndex];
+    return targetRow === undefined ? undefined : getRowId(targetRow);
+  }, [getRowId, rows, scrollToRowIndex]);
+
+  const clearAlignmentWaiter = useCallback(() => {
+    if (alignmentAnimationFrameRef.current !== undefined) {
+      window.cancelAnimationFrame(alignmentAnimationFrameRef.current);
+      alignmentAnimationFrameRef.current = undefined;
+    }
+    if (alignmentSettleTimeoutRef.current !== undefined) {
+      window.clearTimeout(alignmentSettleTimeoutRef.current);
+      alignmentSettleTimeoutRef.current = undefined;
+    }
+  }, []);
+  const adoptCurrentVisibleRowRange = useCallback(() => {
+    reportedVisibleRowRangeRef.current = onVisibleRowRangeChangeRef.current
+      ? visibleRowRangeRef.current
+      : undefined;
+  }, []);
+  const publishCurrentVisibleRowRange = useCallback(() => {
+    const currentRange = visibleRowRangeRef.current;
+    const onRangeChange = onVisibleRowRangeChangeRef.current;
+    if (!currentRange || !onRangeChange) {
+      reportedVisibleRowRangeRef.current = undefined;
+      return;
+    }
+    const reportedRange = reportedVisibleRowRangeRef.current;
+    if (
+      reportedRange?.startIndex === currentRange.startIndex &&
+      reportedRange.endIndex === currentRange.endIndex
+    ) {
+      return;
+    }
+    reportedVisibleRowRangeRef.current = currentRange;
+    onRangeChange(currentRange);
+  }, []);
+  const finishAlignment = useCallback(
+    (alignmentGeneration: number, shouldPublishStoppedRange = false) => {
+      if (pendingAlignmentGenerationRef.current !== alignmentGeneration) {
+        return;
+      }
+      pendingAlignmentGenerationRef.current = undefined;
+      clearAlignmentWaiter();
+      if (shouldPublishStoppedRange) {
+        publishCurrentVisibleRowRange();
+      } else {
+        adoptCurrentVisibleRowRange();
+      }
+    },
+    [adoptCurrentVisibleRowRange, clearAlignmentWaiter, publishCurrentVisibleRowRange],
+  );
+  const cancelPendingAlignment = useCallback((): boolean => {
+    if (pendingAlignmentGenerationRef.current === undefined) {
+      return false;
+    }
+    alignmentGenerationRef.current += 1;
+    pendingAlignmentGenerationRef.current = undefined;
+    clearAlignmentWaiter();
+    return true;
+  }, [clearAlignmentWaiter]);
+  const cancelPendingAlignmentForUserInput = useCallback(() => {
+    if (cancelPendingAlignment()) {
+      publishCurrentVisibleRowRange();
+    }
+  }, [cancelPendingAlignment, publishCurrentVisibleRowRange]);
+
+  /**
+   * Aligning a row is imperative by nature: the virtualizer owns the scroll offset, and
+   * `scrollToIndex` keeps reconciling its target across the measurement passes that follow, which
+   * is what makes it land correctly on dynamically sized rows. Only the transitions are acted on,
+   * so appended pages and expand/collapse re-renders cannot drag a reader who has scrolled
+   * elsewhere back to the last aligned row.
+   *
+   * An animated alignment closes a share of the remaining distance per frame rather than handing
+   * the trip to native smooth scrolling. A table following another control is given a new target
+   * every few frames while that control moves, and re-issuing a native smooth scroll per target
+   * restarts its curve each time; closing in on whatever the newest target is reads as one
+   * movement and still lands, however fast the targets arrive.
+   */
+  useEffect(() => {
+    if (!isInfinite || rowIdToAlign === undefined) {
+      alignedRowIdRef.current = undefined;
+      cancelPendingAlignment();
+      return;
+    }
+    if (alignedRowIdRef.current === rowIdToAlign) {
+      return;
+    }
+    const renderItemIndex = tableRenderItems.findIndex(
+      (item) => item.kind === 'data' && item.row.id === rowIdToAlign,
+    );
+    // The target can belong to a page that has not loaded yet. Leave the ref untouched so the
+    // alignment runs as soon as the row arrives.
+    if (renderItemIndex < 0) {
+      return;
+    }
+    alignedRowIdRef.current = rowIdToAlign;
+    const alignmentGeneration = alignmentGenerationRef.current + 1;
+    alignmentGenerationRef.current = alignmentGeneration;
+    pendingAlignmentGenerationRef.current = alignmentGeneration;
+    clearAlignmentWaiter();
+    const isAnimated = !prefersReducedMotion();
+    if (!isAnimated) {
+      rowVirtualizer.scrollToIndex(renderItemIndex, { align: 'start' });
+    }
+
+    const finishWhenAligned = () => {
+      if (pendingAlignmentGenerationRef.current !== alignmentGeneration) {
+        return;
+      }
+      const currentAlignedRowId = alignedRowIdRef.current;
+      const currentRenderItemIndex = tableRenderItemsRef.current.findIndex(
+        (item) => item.kind === 'data' && item.row.id === currentAlignedRowId,
+      );
+      if (currentRenderItemIndex < 0) {
+        alignmentAnimationFrameRef.current = window.requestAnimationFrame(finishWhenAligned);
+        return;
+      }
+      const targetOffset = rowVirtualizer.getOffsetForIndex(currentRenderItemIndex, 'start')?.[0];
+      if (targetOffset === undefined) {
+        rowVirtualizer.scrollToIndex(currentRenderItemIndex, { align: 'start' });
+        alignmentAnimationFrameRef.current = window.requestAnimationFrame(finishWhenAligned);
+        return;
+      }
+      const scrollElement = infiniteBodyRef.current;
+      if (!scrollElement) {
+        alignmentAnimationFrameRef.current = window.requestAnimationFrame(finishWhenAligned);
+        return;
+      }
+      const remainingDistance = targetOffset - scrollElement.scrollTop;
+      const hasArrived = Math.abs(remainingDistance) < AlignmentOffsetTolerance;
+      if (isAnimated && !hasArrived) {
+        // Closing a share of what is left never quite arrives, so the last of the distance is
+        // taken in one step. That step is small enough to read as the end of the movement.
+        scrollElement.scrollTop +=
+          Math.abs(remainingDistance) <= AlignmentFinalStepDistance
+            ? remainingDistance
+            : remainingDistance * AlignmentFollowRatio;
+        alignmentAnimationFrameRef.current = window.requestAnimationFrame(finishWhenAligned);
+        return;
+      }
+      if (!hasArrived || rowVirtualizer.isScrolling) {
+        alignmentAnimationFrameRef.current = window.requestAnimationFrame(finishWhenAligned);
+        return;
+      }
+      finishAlignment(alignmentGeneration);
+    };
+    alignmentSettleTimeoutRef.current = window.setTimeout(
+      () => finishAlignment(alignmentGeneration, true),
+      AlignmentSettleTimeoutMs,
+    );
+    alignmentAnimationFrameRef.current = window.requestAnimationFrame(finishWhenAligned);
+  }, [
+    cancelPendingAlignment,
+    clearAlignmentWaiter,
+    finishAlignment,
+    isInfinite,
+    rowIdToAlign,
+    rowVirtualizer,
+    tableRenderItems,
+  ]);
+
+  useEffect(() => () => clearAlignmentWaiter(), [clearAlignmentWaiter]);
+
+  /**
+   * Runs after the alignment effect so that an alignment requested in the same commit has already
+   * claimed the scroll that follows it. Intermediate ranges are neither published nor adopted:
+   * successful settlement adopts the final range, while cancellation publishes the range where
+   * the reader stopped the viewport.
+   */
+  useEffect(() => {
+    if (!onVisibleRowRangeChange || !visibleRowRange) {
+      reportedVisibleRowRangeRef.current = undefined;
+      return;
+    }
+    if (pendingAlignmentGenerationRef.current !== undefined) {
+      return;
+    }
+    publishCurrentVisibleRowRange();
+  }, [onVisibleRowRangeChange, publishCurrentVisibleRowRange, visibleRowRange]);
+
   const headerGroups = table.getHeaderGroups();
   const canScrollHorizontally =
     !isSmallScreen &&
@@ -1155,8 +1415,11 @@ const AdaptiveDataTable = <
     () =>
       isSmallScreen
         ? CompactHeaderStyle
-        : { ...HeaderStyle, ...(isInfinite ? InfiniteHeaderStyle : undefined) },
-    [isInfinite, isSmallScreen],
+        : {
+            ...(isMinimal ? MinimalHeaderStyle : HeaderStyle),
+            ...(isInfinite ? InfiniteHeaderStyle : undefined),
+          },
+    [isInfinite, isMinimal, isSmallScreen],
   );
   const infiniteBodyMaxHeight = getInfiniteBodyMaxHeight(height, RowHeightBySize[size]);
   const infiniteBodyStyle = useMemo<CSSProperties>(
@@ -1205,7 +1468,7 @@ const AdaptiveDataTable = <
           ref={tableViewportRef}
           style={loadingScrollStyle}>
           <div
-            className={isSmallScreen ? CompactTableContainerClassName : undefined}
+            className={isSmallScreen || isMinimal ? UnpaintedTableContainerClassName : undefined}
             style={tableStyle}>
             <Table
               size={size}
@@ -1250,7 +1513,10 @@ const AdaptiveDataTable = <
               </TableHeader>
               {state !== undefined ? (
                 <TableBody
+                  onPointerDown={isInfinite ? cancelPendingAlignmentForUserInput : undefined}
                   onScroll={isInfinite ? handleInfiniteScroll : undefined}
+                  onTouchStart={isInfinite ? cancelPendingAlignmentForUserInput : undefined}
+                  onWheel={isInfinite ? cancelPendingAlignmentForUserInput : undefined}
                   ref={isInfinite ? infiniteBodyRef : undefined}
                   style={isInfinite ? infiniteBodyStyle : BodyStyle}>
                   <StateRow cellStyle={stateCellStyle} columnCount={columnCount}>
@@ -1259,7 +1525,10 @@ const AdaptiveDataTable = <
                 </TableBody>
               ) : isInfinite ? (
                 <TableBody
+                  onPointerDown={cancelPendingAlignmentForUserInput}
                   onScroll={handleInfiniteScroll}
+                  onTouchStart={cancelPendingAlignmentForUserInput}
+                  onWheel={cancelPendingAlignmentForUserInput}
                   ref={infiniteBodyRef}
                   style={infiniteBodyStyle}>
                   <TableRow
@@ -1310,6 +1579,7 @@ const AdaptiveDataTable = <
                           columnCount={columnCount}
                           expandedRows={renderItem.expandedRows}
                           getExpandedRowId={getExpandedRowId}
+                          isMinimal={isMinimal}
                           isSmallScreen={isSmallScreen}
                           isVirtual
                           key={getExpandedRowsKey(renderItem.row.id)}
@@ -1353,6 +1623,7 @@ const AdaptiveDataTable = <
                         columnCount={columnCount}
                         expandedRows={renderItem.expandedRows}
                         getExpandedRowId={getExpandedRowId}
+                        isMinimal={isMinimal}
                         isSmallScreen={isSmallScreen}
                         key={getExpandedRowsKey(renderItem.row.id)}
                         size={size}

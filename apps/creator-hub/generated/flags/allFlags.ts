@@ -625,6 +625,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: creatorAnalyticsFlags.isClientSessionDetailsV2Enabled,
+      metadata: {
+        namespace: 'creator-analytics',
+        name: 'isClientSessionDetailsV2Enabled',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'universe',
+      },
+    },
+    {
       flag: creatorBusinessFlags.isRevenueShareAgreementsEnabled,
       metadata: {
         namespace: 'creator-business',

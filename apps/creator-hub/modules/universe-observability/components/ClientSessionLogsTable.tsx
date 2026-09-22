@@ -1,45 +1,20 @@
-/* oxlint-disable typescript/no-deprecated -- Client Sessions explicitly opts into evaluating the experimental AdaptiveDataTable. */
-
 import type { FC } from 'react';
 import { useCallback, useMemo, useState } from 'react';
-import type {
-  AdaptiveDataTableExpandableRow,
-  AdaptiveDataTableExpansionCell,
-  AdaptiveDataTableValueCell,
-} from '@rbx/analytics-ui';
-import { AdaptiveDataTable, AdaptiveDataTableExpandedRows } from '@rbx/analytics-ui';
-import { Badge, IconButton } from '@rbx/foundation-ui';
-import { Locale, useLocalization, useTranslation } from '@rbx/intl';
-import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
-import withNamespaceSwitchedTranslation from '@modules/analytics-translations/withNamespaceSwitchedTranslation';
-import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
-import useCommonAdaptiveDataTableLabels from '@modules/charts-generic/constants/useCommonAdaptiveDataTableLabels';
-import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import useClientLogs from '../hooks/useClientLogs';
+import useClientSessionLogsTable from '../hooks/useClientSessionLogsTable';
 import useClientSessionMetadata from '../hooks/useClientSessionMetadata';
-import type { ClientSessionLog } from '../types/ClientSession';
 import { LogSeverity } from '../types/LogSeverity';
 import { getLogFilter } from '../utils/logFilters';
+import ClientSessionLogsDataTable from './ClientSessionLogsDataTable';
+import ClientSessionLogsDownloadButton from './ClientSessionLogsDownloadButton';
 import LogSearchInput from './LogSearchInput';
 import SeveritySelector from './SeveritySelector';
 
-const PAGE_SIZE = 50;
 const CLIENT_LOG_SEVERITIES = [
   LogSeverity.Output,
   LogSeverity.Info,
   LogSeverity.Warning,
   LogSeverity.Error,
 ] as const;
-
-const DATE_TIME_FORMAT_OPTIONS: Intl.DateTimeFormatOptions = {
-  day: 'numeric',
-  fractionalSecondDigits: 3,
-  hour: 'numeric',
-  minute: '2-digit',
-  month: 'short',
-  second: '2-digit',
-  year: 'numeric',
-};
 
 // The logs table is the last thing on the page, so it takes the viewport left over after the page
 // chrome above it (app header, breadcrumbs, session title, section heading, and the filter row)
@@ -49,274 +24,30 @@ const PAGE_CHROME_HEIGHT = '370px';
 const MIN_TABLE_HEIGHT = '480px';
 const TABLE_HEIGHT = `max(${MIN_TABLE_HEIGHT}, calc(100vh - ${PAGE_CHROME_HEIGHT}))`;
 
-const SEVERITY_BADGE_VARIANTS = {
-  [LogSeverity.Output]: 'Neutral',
-  [LogSeverity.Info]: 'Standard',
-  [LogSeverity.Warning]: 'Warning',
-  [LogSeverity.Error]: 'Alert',
-} as const;
-
-type ClientLogRow = {
-  readonly time: AdaptiveDataTableValueCell<string>;
-  readonly severity: AdaptiveDataTableValueCell<string>;
-  readonly message: AdaptiveDataTableValueCell<string>;
-  readonly expansion: AdaptiveDataTableExpansionCell;
-};
-
-type StackTraceRow = {
-  readonly stackTrace: AdaptiveDataTableValueCell<string>;
-};
-
 type ClientSessionLogsTableProps = {
   readonly universeId: number | undefined;
   readonly sessionId: string | undefined;
 };
 
-const getRowId = (row: ClientLogRow): string => row.time.value;
-
 const ClientSessionLogsTable: FC<ClientSessionLogsTableProps> = ({ universeId, sessionId }) => {
-  const { locale } = useLocalization();
-  const { tPendingTranslation } = useTranslationWrapper(useTranslation());
   const [severity, setSeverity] = useState<LogSeverity>();
   const [logSearchKey, setLogSearchKey] = useState('');
   const filter = useMemo(() => getLogFilter(severity, logSearchKey), [logSearchKey, severity]);
-  // Shares the cached query `useClientLogs` already depends on, so this adds no extra request.
-  const { data: sessionMetadata } = useClientSessionMetadata({ universeId, sessionId });
-  const {
-    data,
-    fetchNextPage,
-    hasNextPage,
-    isError,
-    isFetchNextPageError,
-    isFetchingNextPage,
-    isPending,
-  } = useClientLogs({
-    universeId,
-    sessionId,
-    pageSize: PAGE_SIZE,
-    filter,
-  });
-
-  const timeFormatter = useMemo(
-    () => new Intl.DateTimeFormat(locale ?? Locale.English, DATE_TIME_FORMAT_OPTIONS),
-    [locale],
-  );
-  const columnLabels = useMemo(
-    () => ({
-      time: tPendingTranslation(
-        'Time',
-        'Column heading for the time when a client session log was created.',
-        translationKey('Label.ClientSessionLogTime', TranslationNamespace.ServerManagement),
-      ),
-      severity: tPendingTranslation(
-        'Severity',
-        'Column heading for the severity of a client session log.',
-        translationKey('Label.ClientSessionLogSeverity', TranslationNamespace.ServerManagement),
-      ),
-      message: tPendingTranslation(
-        'Message',
-        'Column heading for a client session log message.',
-        translationKey('Label.ClientSessionLogMessage', TranslationNamespace.ServerManagement),
-      ),
-      stackTrace: tPendingTranslation(
-        'Stack trace',
-        'Column heading for a client session log stack trace.',
-        translationKey('Label.ClientSessionLogStackTrace', TranslationNamespace.ServerManagement),
-      ),
-    }),
-    [tPendingTranslation],
-  );
-  const expansionLabels = useMemo(
-    () => ({
-      expand: (time: string) =>
-        tPendingTranslation(
-          'Expand stack trace for log at {time}',
-          'Accessible label for expanding a client session log stack trace; {time} is the log time.',
-          translationKey(
-            'Action.ExpandClientSessionLogStackTrace',
-            TranslationNamespace.ServerManagement,
-          ),
-          { time },
-        ),
-      collapse: (time: string) =>
-        tPendingTranslation(
-          'Collapse stack trace for log at {time}',
-          'Accessible label for collapsing a client session log stack trace; {time} is the log time.',
-          translationKey(
-            'Action.CollapseClientSessionLogStackTrace',
-            TranslationNamespace.ServerManagement,
-          ),
-          { time },
-        ),
-    }),
-    [tPendingTranslation],
-  );
-  const severityLabels = useMemo(
-    () => ({
-      [LogSeverity.Output]: tPendingTranslation(
-        'Output',
-        'Output severity label for a client session log.',
-        translationKey(
-          'Label.ClientSessionLogSeverity.Output',
-          TranslationNamespace.ServerManagement,
-        ),
-      ),
-      [LogSeverity.Info]: tPendingTranslation(
-        'Info',
-        'Informational severity label for a client session log.',
-        translationKey(
-          'Label.ClientSessionLogSeverity.Info',
-          TranslationNamespace.ServerManagement,
-        ),
-      ),
-      [LogSeverity.Warning]: tPendingTranslation(
-        'Warning',
-        'Warning severity label for a client session log.',
-        translationKey(
-          'Label.ClientSessionLogSeverity.Warning',
-          TranslationNamespace.ServerManagement,
-        ),
-      ),
-      [LogSeverity.Error]: tPendingTranslation(
-        'Error',
-        'Error severity label for a client session log.',
-        translationKey(
-          'Label.ClientSessionLogSeverity.Error',
-          TranslationNamespace.ServerManagement,
-        ),
-      ),
-    }),
-    [tPendingTranslation],
-  );
-  const logs = useMemo(() => data?.pages.flatMap((page) => page.logs) ?? [], [data?.pages]);
-  const rows = useMemo<AdaptiveDataTableExpandableRow<ClientLogRow, StackTraceRow>[]>(() => {
-    const rowIdOccurrences = new Map<string, number>();
-    return logs.map((log: ClientSessionLog) => {
-      const severityLabel = severityLabels[log.severity];
-      const formattedTime = timeFormatter.format(log.messageTimestampMs);
-      const rowIdOccurrence = rowIdOccurrences.get(log.id) ?? 0;
-      rowIdOccurrences.set(log.id, rowIdOccurrence + 1);
-      return {
-        time: {
-          type: 'value',
-          header: columnLabels.time,
-          value: `${log.id}#${rowIdOccurrence}`,
-          displayString: () => formattedTime,
-          sortable: false,
-        },
-        severity: {
-          type: 'value',
-          header: columnLabels.severity,
-          value: severityLabel,
-          renderContainer: () => (
-            <Badge
-              label={severityLabel}
-              size='Small'
-              variant={SEVERITY_BADGE_VARIANTS[log.severity]}
-            />
-          ),
-          sortable: false,
-        },
-        message: {
-          type: 'value',
-          header: columnLabels.message,
-          value: log.message,
-          sortable: false,
-        },
-        expansion: {
-          type: 'display',
-          display: 'expansion',
-          align: 'center',
-          render: ({ canExpand, isExpanded, onToggleExpanded }) =>
-            canExpand ? (
-              <IconButton
-                aria-expanded={isExpanded}
-                ariaLabel={
-                  isExpanded
-                    ? expansionLabels.collapse(formattedTime)
-                    : expansionLabels.expand(formattedTime)
-                }
-                icon={
-                  isExpanded ? 'icon-regular-chevron-small-up' : 'icon-regular-chevron-small-down'
-                }
-                onClick={onToggleExpanded}
-                size='Small'
-                variant='Utility'
-              />
-            ) : null,
-        },
-        [AdaptiveDataTableExpandedRows]: log.stackTrace
-          ? [
-              {
-                stackTrace: {
-                  type: 'value',
-                  header: columnLabels.stackTrace,
-                  headerDivider: false,
-                  sortable: false,
-                  value: log.stackTrace,
-                  renderContainer: ({ children }) => (
-                    <div className='margin-bottom-[var(--size-400)] width-full radius-medium stroke-standard stroke-default padding-large'>
-                      <pre className='margin-none [white-space:pre-wrap] [overflow-wrap:anywhere] [font-family:monospace]'>
-                        {children}
-                      </pre>
-                    </div>
-                  ),
-                },
-              },
-            ]
-          : [],
-      };
-    });
-  }, [columnLabels, expansionLabels, logs, severityLabels, timeFormatter]);
-  const errorLabel = tPendingTranslation(
-    'Client logs could not be loaded.',
-    'Error shown when client session logs fail to load.',
-    translationKey('Message.ClientSessionLogsLoadError', TranslationNamespace.ServerManagement),
-  );
-  const noLogsLabel = tPendingTranslation(
-    'No client logs found.',
-    'Empty state shown when a client session has no logs.',
-    translationKey('Message.NoClientSessionLogs', TranslationNamespace.ServerManagement),
-  );
-  // Log delivery lags the session metadata, so a session the service says has logs can still come
-  // back empty. Tell the creator the logs are on their way instead of claiming the session produced none.
-  const logsNotReadyLabel = tPendingTranslation(
-    "This session's logs aren't available yet. Logs can take a while to show up, so check back later.",
-    'Empty state shown when a client session has logs recorded but they are still being processed.',
-    translationKey('Message.ClientSessionLogsNotReady', TranslationNamespace.ServerManagement),
-  );
-  const emptyStateLabel = sessionMetadata?.hasSessionLog === true ? logsNotReadyLabel : noLogsLabel;
-  const tableLabels = useCommonAdaptiveDataTableLabels({
-    error: errorLabel,
-    emptyState: emptyStateLabel,
-  });
-
   const handleSeverityChange = useCallback((nextSeverity: LogSeverity | undefined) => {
     setSeverity(nextSeverity);
   }, []);
   const handleLogSearchChange = useCallback((nextLogSearchKey: string) => {
     setLogSearchKey(nextLogSearchKey);
   }, []);
-  const handleLoadMore = useCallback(() => {
-    if (hasNextPage && !isFetchingNextPage) {
-      void fetchNextPage({ cancelRefetch: false });
-    }
-  }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
-  const lastPage = data?.pages[data.pages.length - 1];
-  const navigation = useMemo(
-    () => ({
-      mode: 'infinite' as const,
-      nextCursor: lastPage?.nextPageToken ?? null,
-      onLoadMore: handleLoadMore,
-      isLoadingMore: isFetchingNextPage,
-      isLoadMoreError: isFetchNextPageError,
-    }),
-    [handleLoadMore, isFetchNextPageError, isFetchingNextPage, lastPage?.nextPageToken],
-  );
-  const tableResetKey = useMemo(
-    () => JSON.stringify({ universeId, sessionId, filter }),
-    [filter, sessionId, universeId],
-  );
+  // The query lives alongside the filter controls so the download button can export the same rows
+  // the table below it is showing.
+  const { isError, isLoading, logs, navigation, resetKey } = useClientSessionLogsTable({
+    universeId,
+    sessionId,
+    filter,
+  });
+  // Shares the cached query `useClientLogs` already depends on, so this adds no extra request.
+  const { data: sessionMetadata } = useClientSessionMetadata({ universeId, sessionId });
 
   return (
     <div className='flex flex-col gap-medium'>
@@ -327,23 +58,25 @@ const ClientSessionLogsTable: FC<ClientSessionLogsTableProps> = ({ universeId, s
           onChange={handleSeverityChange}
         />
         <LogSearchInput value={logSearchKey} onDebouncedChange={handleLogSearchChange} />
+        <ClientSessionLogsDownloadButton
+          isDisabled={isError || isLoading}
+          logs={logs}
+          sessionId={sessionId}
+        />
       </div>
-      <AdaptiveDataTable
-        key={tableResetKey}
-        getRowId={getRowId}
+      {/* A filter change replaces the whole result set, so `resetKey` remounts the table instead of
+          leaving it scrolled into rows the current filter no longer has. */}
+      <ClientSessionLogsDataTable
+        key={resetKey}
+        hasSessionLog={sessionMetadata?.hasSessionLog}
         height={TABLE_HEIGHT}
         isError={isError}
-        isLoading={isPending || !sessionId || universeId == null || universeId <= 0}
-        labels={tableLabels}
+        isLoading={isLoading}
+        logs={logs}
         navigation={navigation}
-        rows={rows}
-        size='Medium'
       />
     </div>
   );
 };
 
-export default withNamespaceSwitchedTranslation(ClientSessionLogsTable, [
-  TranslationNamespace.ServerManagement,
-  TranslationNamespace.Table,
-]);
+export default ClientSessionLogsTable;

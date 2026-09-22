@@ -14,6 +14,7 @@ import Highcharts from 'highcharts';
 import { useTheme } from '@rbx/ui';
 import { timelineScrubberZIndex } from './annotations/z-index';
 import { ChartColor, getChartThemedColors, OrderedChartColors } from './color';
+import prefersReducedMotion from './utils/prefersReducedMotion';
 
 const SCRUBBER_LINE_WIDTH = 2;
 const SCRUBBER_HIT_TARGET_WIDTH = 16;
@@ -27,6 +28,11 @@ const TOOLTIP_FONT_SIZE = '12px';
 const TOOLTIP_GAP = 8;
 const AXIS_TICK_LENGTH = 5;
 const AXIS_TICK_WIDTH = 1;
+// Long enough to read as travel rather than a jump, short enough that a scrubber following a
+// stream of updates — a reader scrolling a linked table — stays close behind the reader.
+const FOLLOW_ANIMATION_DURATION_MS = 250;
+
+const easeOutCubic = (progress: number): number => 1 - (1 - progress) ** 3;
 
 type ChartPointerPosition = {
   x: number;
@@ -35,6 +41,7 @@ type ChartPointerPosition = {
 
 type ChartWithTimelineScrubberController = {
   destroy: () => void;
+  setBounds: (min: number, max: number) => void;
   setValue: (value: number) => void;
 };
 
@@ -175,21 +182,37 @@ const createChartWithTimelineScrubber = ({
   const hitTargetElement = hitTarget.element;
   hitTargetElement.setAttribute('aria-label', ariaLabel);
   hitTargetElement.setAttribute('aria-orientation', 'horizontal');
-  hitTargetElement.setAttribute('aria-valuemax', max.toString());
-  hitTargetElement.setAttribute('aria-valuemin', min.toString());
   hitTargetElement.setAttribute('role', 'slider');
   hitTargetElement.setAttribute('tabindex', '0');
 
+  let currentMin = min;
+  let currentMax = max;
+  const applyAccessibleBounds = () => {
+    hitTargetElement.setAttribute('aria-valuemax', currentMax.toString());
+    hitTargetElement.setAttribute('aria-valuemin', currentMin.toString());
+  };
+  applyAccessibleBounds();
+
+  const clampValue = (value: number): number => Math.min(Math.max(value, currentMin), currentMax);
+
   const normalizeValue = (value: number): number => {
-    const clampedValue = Math.min(Math.max(value, min), max);
+    const clampedValue = clampValue(value);
     if (step <= 0) {
       return clampedValue;
     }
-    const steppedValue = Math.round((clampedValue - min) / step) * step + min;
-    return Math.min(Math.max(steppedValue, min), max);
+    const steppedValue = Math.round((clampedValue - currentMin) / step) * step + currentMin;
+    return clampValue(steppedValue);
   };
 
   let currentValue = normalizeValue(defaultValue);
+  /**
+   * Where the scrubber is drawn, which trails `currentValue` while it animates toward a position
+   * set from outside. The value itself moves at once so that everything reading it — the
+   * accessible value, a drag that starts mid-animation — describes the position the scrubber is
+   * headed to rather than a frame of the travel there.
+   */
+  let displayValue = currentValue;
+  let followAnimationFrame: number | undefined;
   let dragging = false;
   let hovering = false;
   let destroyed = false;
@@ -232,8 +255,8 @@ const createChartWithTimelineScrubber = ({
   const getBottomHandleY = () =>
     Math.min(chart.plotTop + chart.plotHeight, chart.chartHeight - handleEdgeInset);
 
-  const positionValueTooltip = (x: number) => {
-    valueTooltip.attr({ text: formatValue(currentValue) });
+  const positionValueTooltip = (x: number, value: number) => {
+    valueTooltip.attr({ text: formatValue(value) });
     const { width, height } = valueTooltip.getBBox();
     const maxLeft = Math.max(0, chart.chartWidth - width);
     // Measure the gap from the top of the handle rather than the plot area, so
@@ -246,9 +269,9 @@ const createChartWithTimelineScrubber = ({
   };
 
   const renderScrubber = () => {
-    const visibleMin = xAxis.min ?? min;
-    const visibleMax = xAxis.max ?? max;
-    const isScrubberVisible = currentValue >= visibleMin && currentValue <= visibleMax;
+    const visibleMin = xAxis.min ?? currentMin;
+    const visibleMax = xAxis.max ?? currentMax;
+    const isScrubberVisible = displayValue >= visibleMin && displayValue <= visibleMax;
 
     if (!isScrubberVisible) {
       scrubberGroup.hide();
@@ -260,7 +283,7 @@ const createChartWithTimelineScrubber = ({
     scrubberGroup.show();
     hitTargetElement.removeAttribute('aria-hidden');
     hitTargetElement.setAttribute('tabindex', '0');
-    const x = xAxis.toPixels(currentValue);
+    const x = xAxis.toPixels(displayValue);
     const topY = getTopHandleY();
     const bottomY = getBottomHandleY();
     const path: SVGPathArray = [
@@ -276,7 +299,7 @@ const createChartWithTimelineScrubber = ({
     hitTargetElement.setAttribute('aria-valuetext', formatValue(currentValue));
 
     if (isScrubberActive()) {
-      positionValueTooltip(x);
+      positionValueTooltip(x, displayValue);
       valueTooltip.show();
     } else {
       valueTooltip.hide();
@@ -290,19 +313,88 @@ const createChartWithTimelineScrubber = ({
     renderScrubber();
   };
 
+  const cancelFollowAnimation = (): boolean => {
+    if (followAnimationFrame === undefined) {
+      return false;
+    }
+    window.cancelAnimationFrame(followAnimationFrame);
+    followAnimationFrame = undefined;
+    return true;
+  };
+
+  /**
+   * Puts the drawing back on the value, dropping whatever travel was still owed to it. Returns
+   * whether anything moved, so a caller can skip a render that would draw the same frame again.
+   */
+  const settleDisplayValue = (): boolean => {
+    const wasAnimating = cancelFollowAnimation();
+    if (!wasAnimating && displayValue === currentValue) {
+      return false;
+    }
+    displayValue = currentValue;
+    return true;
+  };
+
+  /**
+   * Eases the drawing from wherever it currently sits to the value, reading the target every
+   * frame so that a position arriving mid-travel redirects this animation rather than queueing
+   * behind it. A scrubber following a reader who scrolls a linked table is fed a stream of
+   * positions, and restarting the ease from the frame on screen is what keeps that one
+   * continuous movement instead of a series of jumps.
+   */
+  const startFollowAnimation = () => {
+    cancelFollowAnimation();
+    const fromValue = displayValue;
+    const startedAt = performance.now();
+    const drawFollowFrame = () => {
+      if (destroyed) {
+        return;
+      }
+      const progress = Math.min(1, (performance.now() - startedAt) / FOLLOW_ANIMATION_DURATION_MS);
+      const isFinished = progress >= 1;
+      displayValue = isFinished
+        ? currentValue
+        : fromValue + (currentValue - fromValue) * easeOutCubic(progress);
+      renderScrubber();
+      followAnimationFrame = isFinished ? undefined : window.requestAnimationFrame(drawFollowFrame);
+    };
+    followAnimationFrame = window.requestAnimationFrame(drawFollowFrame);
+  };
+
+  /**
+   * Every movement travels except one taken under a reader's own pointer: a drag has to stay on
+   * the hand holding it, and a reader who asked for less motion gets the position without the
+   * travel. The value is published before the travel begins, so what assistive technology
+   * announces is the position the scrubber now describes rather than the first frame of the trip.
+   */
+  const moveToValue = (nextValue: number, shouldAnimate: boolean) => {
+    currentValue = nextValue;
+    if (!shouldAnimate || dragging || prefersReducedMotion()) {
+      settleDisplayValue();
+      renderScrubber();
+      return;
+    }
+    renderScrubber();
+    startFollowAnimation();
+  };
+
   /**
    * Snapping to `step` means a stream of pointer moves resolves to the same value over
    * and over. Report only the transitions: a consumer that stores the value re-renders
    * on every call, and a re-render that reaches the chart's options costs a full
    * `chart.update`.
    */
-  const updateValue = (value: number): number => {
+  const updateValue = (value: number, shouldAnimate = false): number => {
     const nextValue = normalizeValue(value);
     if (nextValue === currentValue) {
+      // A drag that lands back on the current value still belongs under the hand holding it, so
+      // it cuts short whatever travel was still owed.
+      if (!shouldAnimate && settleDisplayValue()) {
+        renderScrubber();
+      }
       return currentValue;
     }
-    currentValue = nextValue;
-    renderScrubber();
+    moveToValue(nextValue, shouldAnimate);
     onValueChange(currentValue);
     return currentValue;
   };
@@ -312,8 +404,26 @@ const createChartWithTimelineScrubber = ({
     if (nextValue === currentValue) {
       return;
     }
+    moveToValue(nextValue, true);
+  };
+
+  const setBounds = (nextMin: number, nextMax: number) => {
+    currentMin = nextMin;
+    currentMax = nextMax;
+    applyAccessibleBounds();
+    const nextValue = normalizeValue(currentValue);
+    const didValueChange = nextValue !== currentValue;
     currentValue = nextValue;
+    // An animation in flight keeps its travel and only stays inside the new bounds, since it is
+    // already headed for a value those bounds have just been applied to.
+    displayValue = followAnimationFrame === undefined ? currentValue : clampValue(displayValue);
     renderScrubber();
+    if (didValueChange) {
+      onValueChange(currentValue);
+      if (!dragging) {
+        onValueCommit(currentValue);
+      }
+    }
   };
 
   /**
@@ -363,6 +473,8 @@ const createChartWithTimelineScrubber = ({
     event.preventDefault();
     event.stopPropagation();
     dragging = true;
+    // Take hold of the value itself rather than of a frame still travelling toward it.
+    settleDisplayValue();
     hitTargetElement.focus();
     syncActiveState();
     window.addEventListener('pointermove', updateValueFromPointer);
@@ -382,17 +494,17 @@ const createChartWithTimelineScrubber = ({
         nextValue = currentValue + step;
         break;
       case 'Home':
-        nextValue = min;
+        nextValue = currentMin;
         break;
       case 'End':
-        nextValue = max;
+        nextValue = currentMax;
         break;
       default:
         return;
     }
 
     event.preventDefault();
-    onValueCommit(updateValue(nextValue));
+    onValueCommit(updateValue(nextValue, true));
   };
 
   const handlePointerEnter = () => {
@@ -447,7 +559,7 @@ const createChartWithTimelineScrubber = ({
       return;
     }
 
-    const nextValue = updateValue(xAxis.toValue(pointerUpPosition.x));
+    const nextValue = updateValue(xAxis.toValue(pointerUpPosition.x), true);
     onValueCommit(nextValue);
     hitTargetElement.focus();
   };
@@ -467,6 +579,7 @@ const createChartWithTimelineScrubber = ({
     }
     destroyed = true;
     dragging = false;
+    cancelFollowAnimation();
     removeDraggingListeners();
     setChartTooltipEnabled(true);
     onActiveChange(false);
@@ -483,7 +596,7 @@ const createChartWithTimelineScrubber = ({
 
   Highcharts.addEvent(chart, 'destroy', destroy);
   renderScrubber();
-  return { destroy, setValue };
+  return { destroy, setBounds, setValue };
 };
 
 /**
@@ -515,6 +628,7 @@ const ChartWithTimelineScrubber: FC<ChartWithTimelineScrubberProps> = memo(
     const onValueChangeRef = useRef(onValueChange);
     const onValueCommitRef = useRef(onValueCommit);
     const valueRef = useRef(value);
+    const boundsRef = useRef({ max, min });
 
     useLayoutEffect(() => {
       childOnChartLoadRef.current = children.props.onChartLoad;
@@ -522,6 +636,11 @@ const ChartWithTimelineScrubber: FC<ChartWithTimelineScrubberProps> = memo(
       onValueCommitRef.current = onValueCommit;
       valueRef.current = value;
     }, [children.props.onChartLoad, onValueChange, onValueCommit, value]);
+
+    useLayoutEffect(() => {
+      boundsRef.current = { max, min };
+      controllerRef.current?.setBounds(min, max);
+    }, [max, min]);
 
     const handleValueChange = useCallback((nextValue: number) => {
       onValueChangeRef.current(nextValue);
@@ -533,6 +652,7 @@ const ChartWithTimelineScrubber: FC<ChartWithTimelineScrubberProps> = memo(
       function onChartLoad(this: Chart) {
         childOnChartLoadRef.current?.call(this);
         controllerRef.current?.destroy();
+        const currentBounds = boundsRef.current;
         controllerRef.current =
           createChartWithTimelineScrubber({
             ariaLabel,
@@ -540,8 +660,8 @@ const ChartWithTimelineScrubber: FC<ChartWithTimelineScrubberProps> = memo(
             chart: this,
             defaultValue: valueRef.current ?? defaultValue,
             formatValue,
-            max,
-            min,
+            max: currentBounds.max,
+            min: currentBounds.min,
             onActiveChange: setIsActive,
             onValueChange: handleValueChange,
             onValueCommit: handleValueCommit,
@@ -557,8 +677,6 @@ const ChartWithTimelineScrubber: FC<ChartWithTimelineScrubberProps> = memo(
         formatValue,
         handleValueChange,
         handleValueCommit,
-        max,
-        min,
         step,
         tooltipBackground,
         tooltipText,
