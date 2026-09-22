@@ -63,6 +63,8 @@ export type ClientSessionLogsDataTableProps = {
   readonly isLoading: boolean;
   readonly logs: readonly ClientSessionLog[];
   readonly navigation: AdaptiveDataTableNavigation;
+  /** Show the filtered-result empty state instead of the session-level empty state. */
+  readonly showFilteredEmptyState?: boolean;
   /** Reports the time of the topmost visible log as the reader scrolls. */
   readonly onVisibleTimestampChange?: (timestampMs: number) => void;
   readonly selectedTimestampMs?: number;
@@ -94,6 +96,7 @@ const ClientSessionLogsDataTable: FC<ClientSessionLogsDataTableProps> = ({
   isLoading,
   logs,
   navigation,
+  showFilteredEmptyState,
   onVisibleTimestampChange,
   selectedTimestampMs,
   tableStyleMode,
@@ -238,7 +241,19 @@ const ClientSessionLogsDataTable: FC<ClientSessionLogsDataTableProps> = ({
     'Empty state shown when a client session has logs recorded but they are still being processed.',
     translationKey('Message.ClientSessionLogsNotReady', TranslationNamespace.ServerManagement),
   );
-  const emptyStateLabel = hasSessionLog === true ? logsNotReadyLabel : noLogsLabel;
+  const noMatchingLogsLabel = tPendingTranslation(
+    'No logs match your filters.',
+    'Empty state shown when a client session has logs but none match the filters in use.',
+    translationKey('Message.NoMatchingClientSessionLogs', TranslationNamespace.ServerManagement),
+  );
+  // Once a caller has observed logs for this session, an empty filtered query means the filters
+  // matched none of them. Until then, preserve the session-level delivery/no-logs explanation.
+  const emptyStateLabel =
+    showFilteredEmptyState === true
+      ? noMatchingLogsLabel
+      : hasSessionLog === true
+        ? logsNotReadyLabel
+        : noLogsLabel;
   const tableLabels = useCommonAdaptiveDataTableLabels({
     error: errorLabel,
     emptyState: emptyStateLabel,

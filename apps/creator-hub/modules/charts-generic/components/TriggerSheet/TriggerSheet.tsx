@@ -1,5 +1,5 @@
 import type { ComponentProps, FC, ReactNode } from 'react';
-import { useCallback, useState } from 'react';
+import { useCallback, useId, useState } from 'react';
 import {
   Button,
   SheetActions,
@@ -42,8 +42,22 @@ export type TriggerSheetProps = {
    * `ComboboxTypeahead` listbox portaled to `document.body`).
    */
   readonly shouldPreventOutsideDismiss?: (target: EventTarget | null) => boolean;
+  /**
+   * Return true to keep the sheet open when Escape is handled by an open child
+   * popup. The key event still reaches that popup so it can dismiss itself.
+   */
+  readonly shouldPreventEscapeDismiss?: (target: EventTarget | null) => boolean;
+  /**
+   * Renders the body as a form. Enter from a field then runs the first action,
+   * and the sheet opens with the first field focused rather than that action,
+   * since a sheet you fill in should not start at its own submit button.
+   */
+  readonly isForm?: boolean;
   readonly children: ReactNode;
 };
+
+const FOCUSABLE_FIELD_SELECTOR =
+  'input:not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 const TriggerSheet: FC<TriggerSheetProps> = ({
   buttonLabel,
@@ -54,10 +68,14 @@ const TriggerSheet: FC<TriggerSheetProps> = ({
   buttonIcon,
   onOpenChange,
   shouldPreventOutsideDismiss,
+  shouldPreventEscapeDismiss,
+  isForm = false,
   children,
 }) => {
   const [open, setOpen] = useState(false);
+  const formId = useId();
   const hasActions = actions !== undefined && actions.length > 0;
+  const submitAction = isForm && hasActions ? actions[0] : undefined;
 
   const handleOpenChange = useCallback(
     (nextOpen: boolean) => {
@@ -76,6 +94,15 @@ const TriggerSheet: FC<TriggerSheetProps> = ({
     [shouldPreventOutsideDismiss],
   );
 
+  const handleEscapeDismiss = useCallback(
+    (event: KeyboardEvent) => {
+      if (shouldPreventEscapeDismiss?.(event.target)) {
+        event.preventDefault();
+      }
+    },
+    [shouldPreventEscapeDismiss],
+  );
+
   const handleActionClick = useCallback(
     (onClick?: () => void, closesSheet = true) => {
       onClick?.();
@@ -84,6 +111,28 @@ const TriggerSheet: FC<TriggerSheetProps> = ({
       }
     },
     [handleOpenChange],
+  );
+
+  const handleFormSubmit = useCallback<NonNullable<ComponentProps<'form'>['onSubmit']>>(
+    (event) => {
+      event.preventDefault();
+      handleActionClick(submitAction?.onClick, submitAction?.closesSheet);
+    },
+    [handleActionClick, submitAction],
+  );
+
+  // Foundation focuses the `data-autofocus-priority` action by default, which
+  // for a form sheet drops the user at the submit button with the fields
+  // behind them. Start at the first field instead.
+  const handleOpenAutoFocus = useCallback(
+    (event: Event) => {
+      event.preventDefault();
+      document
+        .getElementById(formId)
+        ?.querySelector<HTMLElement>(FOCUSABLE_FIELD_SELECTOR)
+        ?.focus();
+    },
+    [formId],
   );
 
   return (
@@ -101,10 +150,28 @@ const TriggerSheet: FC<TriggerSheetProps> = ({
       <SheetContent
         largeScreenVariant='side'
         closeLabel={closeLabel}
+        onOpenAutoFocus={isForm ? handleOpenAutoFocus : undefined}
+        onEscapeKeyDown={shouldPreventEscapeDismiss ? handleEscapeDismiss : undefined}
         onPointerDownOutside={shouldPreventOutsideDismiss ? handleOutsideDismiss : undefined}
         onInteractOutside={shouldPreventOutsideDismiss ? handleOutsideDismiss : undefined}>
         <SheetTitle>{title}</SheetTitle>
-        <SheetBody>{children}</SheetBody>
+        <SheetBody>
+          {isForm ? (
+            <form id={formId} onSubmit={handleFormSubmit}>
+              {children}
+              {/*
+                A form only submits implicitly (Enter from a field) through a
+                submit button it owns. The visible one sits in the sheet footer,
+                outside the body, so stand in for it here. Hidden keeps it out
+                of the tab order and the accessibility tree.
+              */}
+              {/* oxlint-disable-next-line react/forbid-elements -- a Foundation Button renders visible chrome; this shim must stay inert and invisible. */}
+              <button type='submit' hidden aria-hidden='true' tabIndex={-1} />
+            </form>
+          ) : (
+            children
+          )}
+        </SheetBody>
         {hasActions && (
           <SheetActions className='flex gap-x-small'>
             {actions.map(({ label, variant, onClick, closesSheet }, index) => (
@@ -114,7 +181,9 @@ const TriggerSheet: FC<TriggerSheetProps> = ({
                 variant={variant}
                 size='Medium'
                 onClick={() => handleActionClick(onClick, closesSheet)}
-                data-autofocus-priority={index === 0 ? FirstActionAutofocusPriority : undefined}>
+                data-autofocus-priority={
+                  index === 0 && !isForm ? FirstActionAutofocusPriority : undefined
+                }>
                 {label}
               </Button>
             ))}

@@ -14,13 +14,10 @@ export const getSessionLogDateRange = (
 });
 
 export const getLogFilter = (
-  severity?: LogSeverity,
+  severities?: readonly LogSeverity[],
   logSearchKey?: string,
 ): LogFilter | undefined => {
-  const filter = LogFilterSchema.parse({
-    severities: severity === undefined ? undefined : [severity],
-    logSearchKey,
-  });
+  const filter = LogFilterSchema.parse({ severities, logSearchKey });
   return Object.keys(filter).length > 0 ? filter : undefined;
 };
 

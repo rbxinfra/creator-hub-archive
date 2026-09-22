@@ -14,7 +14,10 @@ import { useLocalStorage } from '@rbx/react-utilities';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import withNamespaceSwitchedTranslation from '@modules/analytics-translations/withNamespaceSwitchedTranslation';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
-import { isComboboxTypeaheadListboxTarget } from '@modules/charts-generic/components/ComboboxTypeahead';
+import {
+  isComboboxTypeaheadListboxTarget,
+  isOpenComboboxTypeaheadTarget,
+} from '@modules/charts-generic/components/ComboboxTypeahead';
 import TriggerSheet from '@modules/charts-generic/components/TriggerSheet/TriggerSheet';
 import type { TriggerSheetAction } from '@modules/charts-generic/components/TriggerSheet/TriggerSheet';
 import RAQIV2ClientProvider from '@modules/experience-analytics-shared/context/RAQIV2ClientProvider';
@@ -46,6 +49,12 @@ const FILTER_SECTION_ID = {
 
 type FilterSectionId = (typeof FILTER_SECTION_ID)[keyof typeof FILTER_SECTION_ID];
 type FilterSectionOpenState = Partial<Record<FilterSectionId, boolean>>;
+
+const isOpenFilterPopupTarget = (target: EventTarget | null): boolean =>
+  isOpenComboboxTypeaheadTarget(target) ||
+  (target instanceof Element &&
+    (target.matches('[aria-haspopup="listbox"][aria-expanded="true"]') ||
+      target.closest('[role="listbox"]') !== null));
 
 type PersistedFilterSectionProps = {
   readonly children: ReactNode;
@@ -217,6 +226,8 @@ const ClientSessionBrowserFilterDrawer: FC<ClientSessionBrowserFilterDrawerProps
           actions={actions}
           buttonIcon='icon-filled-three-bars-horizontal-narrowing'
           shouldPreventOutsideDismiss={isComboboxTypeaheadListboxTarget}
+          shouldPreventEscapeDismiss={isOpenFilterPopupTarget}
+          isForm
           onOpenChange={handleOpenChange}>
           <Accordion size='Medium' hasDivider>
             <PersistedFilterSection

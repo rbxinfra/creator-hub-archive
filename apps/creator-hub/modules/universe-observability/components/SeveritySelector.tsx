@@ -1,28 +1,23 @@
-import type { FC } from 'react';
 import { useCallback, useMemo } from 'react';
-import { Dropdown, Menu, MenuItem } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
+import type { FormattedText } from '@modules/analytics-translations/types';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import withNamespaceSwitchedTranslation from '@modules/analytics-translations/withNamespaceSwitchedTranslation';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
+import FilterStringChoice, {
+  BlankHandlingType,
+} from '@modules/charts-generic/components/FilterStringChoice';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { LogSeverity } from '../types/LogSeverity';
 
 export type SeveritySelectorProps = {
   readonly allowedSeverities: readonly LogSeverity[];
-  readonly value: LogSeverity | undefined;
-  readonly onChange: (value: LogSeverity | undefined) => void;
-  readonly label?: string;
+  readonly value: readonly LogSeverity[];
+  readonly onChange: (value: LogSeverity[]) => void;
+  readonly label?: FormattedText;
 };
 
-const ALL_SEVERITIES_VALUE = 'all';
-
-const SeveritySelector: FC<SeveritySelectorProps> = ({
-  allowedSeverities,
-  value,
-  onChange,
-  label,
-}) => {
+const SeveritySelector = ({ allowedSeverities, value, onChange, label }: SeveritySelectorProps) => {
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
   const resolvedLabel =
     label ??
@@ -73,43 +68,42 @@ const SeveritySelector: FC<SeveritySelectorProps> = ({
     }),
     [tPendingTranslation],
   );
-  const allowedSeverityByValue = useMemo(
-    () =>
-      new Map<string, LogSeverity>(
-        allowedSeverities.map((severity) => [String(severity), severity]),
-      ),
+  // `FilterStringChoice` options are strings, so severities cross the boundary as their enum value.
+  const options = useMemo(
+    () => allowedSeverities.map((severity) => String(severity)),
     [allowedSeverities],
   );
-  const handleValueChange = useCallback(
-    (nextValue: string) => {
-      if (nextValue === ALL_SEVERITIES_VALUE) {
-        onChange(undefined);
-        return;
-      }
-
-      const severity = allowedSeverityByValue.get(nextValue);
-      if (severity !== undefined) {
-        onChange(severity);
-      }
+  const selectedOptions = useMemo(() => value.map((severity) => String(severity)), [value]);
+  const optionLabels = useMemo<Record<string, FormattedText>>(
+    () =>
+      Object.fromEntries(
+        allowedSeverities.map((severity) => [String(severity), severityLabels[severity]]),
+      ),
+    [allowedSeverities, severityLabels],
+  );
+  const formatOption = useCallback((option: string) => optionLabels[option], [optionLabels]);
+  const handleChange = useCallback(
+    (nextOptions: string[]) => {
+      const selected = new Set(nextOptions);
+      // Emit in the order the severities are offered so the trigger label and the resulting query
+      // stay the same regardless of which order the creator ticked the boxes in.
+      onChange(allowedSeverities.filter((severity) => selected.has(String(severity))));
     },
-    [allowedSeverityByValue, onChange],
+    [allowedSeverities, onChange],
   );
 
   return (
-    <Dropdown
+    <FilterStringChoice
       className='min-width-[220px]'
       label={resolvedLabel}
-      size='Medium'
-      placeholder={allSeveritiesLabel}
-      value={value === undefined ? ALL_SEVERITIES_VALUE : String(value)}
-      onValueChange={handleValueChange}>
-      <Menu>
-        <MenuItem value={ALL_SEVERITIES_VALUE} title={allSeveritiesLabel} />
-        {allowedSeverities.map((severity) => (
-          <MenuItem key={severity} value={String(severity)} title={severityLabels[severity]} />
-        ))}
-      </Menu>
-    </Dropdown>
+      multiple
+      truncateValue
+      selectedOptions={selectedOptions}
+      options={options}
+      formatOption={formatOption}
+      blankHandling={{ type: BlankHandlingType.Value, value: allSeveritiesLabel }}
+      onChange={handleChange}
+    />
   );
 };
 

@@ -118,7 +118,6 @@ const defaultFormatValue = (selectedValues: string[]): string => {
   return `${selectedValues.length} selected`;
 };
 
-// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- forwardRef cast required to restore generic prop constraints via TForwardRefComponent
 export const FoundationLikeMultiSelect = forwardRef(
   (
     {
@@ -145,6 +144,7 @@ export const FoundationLikeMultiSelect = forwardRef(
     ref: ForwardedRef<HTMLButtonElement>,
   ) => {
     const labelId = useId();
+    const valueId = useId();
     const contentId = useId(':multiselect-content');
     const [open, setOpen] = useState(false);
     const [internalValue, setInternalValue] = useState<string[]>(defaultValue ?? []);
@@ -378,9 +378,12 @@ export const FoundationLikeMultiSelect = forwardRef(
         if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
           e.preventDefault();
           handleOpenChange(true);
+        } else if (e.key === 'Escape' && open) {
+          e.preventDefault();
+          handleOpenChange(false);
         }
       },
-      [handleOpenChange],
+      [handleOpenChange, open],
     );
 
     const contextValue: TDropdownContext = useMemo(
@@ -434,6 +437,7 @@ export const FoundationLikeMultiSelect = forwardRef(
             aria-haspopup='listbox'
             aria-expanded={open}
             aria-controls={open ? contentId : undefined}
+            aria-describedby={valueId}
             onKeyDown={handleTriggerKeyDown}
             onClick={() => handleOpenChange(!open)}
             className={clsx(
@@ -455,7 +459,9 @@ export const FoundationLikeMultiSelect = forwardRef(
                 'grow-1 text-align-x-left',
                 truncateValue ? 'min-width-0' : 'text-truncate-split',
               )}>
-              <span className={truncateValue ? 'block text-no-wrap text-truncate-end' : undefined}>
+              <span
+                id={valueId}
+                className={truncateValue ? 'block text-no-wrap text-truncate-end' : undefined}>
                 {hasSelection ? triggerLabel : placeholder}
               </span>
             </div>
@@ -496,6 +502,7 @@ export const FoundationLikeMultiSelect = forwardRef(
       </DropdownContext.Provider>
     );
   },
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- forwardRef cast required to restore generic prop constraints via TForwardRefComponent
 ) as TForwardRefComponent<TMultiSelectProps>;
 
 FoundationLikeMultiSelect.displayName = 'FoundationLikeMultiSelect';

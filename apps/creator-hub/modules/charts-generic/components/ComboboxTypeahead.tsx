@@ -23,6 +23,13 @@ export function isComboboxTypeaheadListboxTarget(target: EventTarget | null): bo
   );
 }
 
+export function isOpenComboboxTypeaheadTarget(target: EventTarget | null): boolean {
+  return (
+    target instanceof Element &&
+    target.matches('[role="combobox"][data-combobox-typeahead-open="true"]')
+  );
+}
+
 const dropdownPanelStyle: React.CSSProperties = {
   position: 'absolute',
   top: '100%',
@@ -95,12 +102,14 @@ const ComboboxTypeahead: FC<ComboboxTypeaheadProps> = ({
   const [isOpen, setIsOpen] = useState(false);
   const [searchText, setSearchText] = useState('');
   const [activeIndex, setActiveIndex] = useState(-1);
+  const [activeOptionId, setActiveOptionId] = useState<string | undefined>(undefined);
   const [maxHeight, setMaxHeight] = useState<number | undefined>(undefined);
   const [portalPanelStyle, setPortalPanelStyle] = useState<React.CSSProperties | undefined>(
     undefined,
   );
   const containerRef = useRef<HTMLDivElement>(null);
   const listboxRef = useRef<HTMLDivElement>(null);
+  const pendingOpenNavigationRef = useRef<'first' | 'last' | null>(null);
   // Stable id used to associate the combobox input with its listbox via
   // `aria-controls` (required by the WAI-ARIA combobox pattern).
   const listboxId = useId();
@@ -215,16 +224,37 @@ const ComboboxTypeahead: FC<ComboboxTypeaheadProps> = ({
 
   useEffect(() => {
     if (!listboxRef.current) {
+      if (!isOpen) {
+        pendingOpenNavigationRef.current = null;
+      }
+      setActiveOptionId(undefined);
       return;
     }
     const options = getOptions(listboxRef.current);
-    options.forEach((el, i) => {
-      el.classList.toggle(ACTIVE_OPTION_CLASS, i === activeIndex);
-    });
-    if (activeIndex >= 0 && options[activeIndex]) {
-      options[activeIndex].scrollIntoView?.({ block: 'nearest' });
+    const pendingOpenNavigation = pendingOpenNavigationRef.current;
+    const nextActiveIndex =
+      pendingOpenNavigation === 'first'
+        ? 0
+        : pendingOpenNavigation === 'last'
+          ? options.length - 1
+          : activeIndex;
+    if (pendingOpenNavigation !== null) {
+      pendingOpenNavigationRef.current = null;
+      setActiveIndex(nextActiveIndex);
     }
-  }, [activeIndex, isOpen, hasResults, searchText]);
+    options.forEach((el, i) => {
+      el.classList.toggle(ACTIVE_OPTION_CLASS, i === nextActiveIndex);
+      // Options come from a caller render prop and carry no id of their own, so
+      // mint one here: `aria-activedescendant` needs something to point at for
+      // the highlight to be announced rather than only drawn.
+      if (!el.id) {
+        el.id = `${listboxId}-option-${i}`;
+      }
+    });
+    const activeOption = nextActiveIndex >= 0 ? options[nextActiveIndex] : undefined;
+    activeOption?.scrollIntoView?.({ block: 'nearest' });
+    setActiveOptionId(activeOption?.id);
+  }, [activeIndex, isOpen, hasResults, searchText, listboxId]);
 
   const close = useCallback(() => {
     setIsOpen(false);
@@ -273,12 +303,35 @@ const ComboboxTypeahead: FC<ComboboxTypeaheadProps> = ({
     (e: React.KeyboardEvent<HTMLInputElement>) => {
       if (e.key === 'Escape') {
         close();
-        e.currentTarget.blur();
         return;
       }
 
       if (e.key === 'Tab') {
         close();
+        return;
+      }
+
+      if (!isOpen) {
+        // Reopen a listbox the user dismissed without making them reach for the
+        // mouse: focus alone won't reopen it, since focus never left the input.
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          pendingOpenNavigationRef.current = e.key === 'ArrowDown' ? 'first' : 'last';
+          setIsOpen(true);
+          setSearchText('');
+          setActiveIndex(-1);
+        }
+        return;
+      }
+
+      if (e.key === 'Enter' && listboxRef.current) {
+        // Swallow Enter while the listbox is visible so it commits the highlighted option
+        // instead of implicitly submitting a form the combobox is nested in. If there is no
+        // visible listbox, preserve normal form submission.
+        e.preventDefault();
+        if (activeIndex >= 0) {
+          getOptions(listboxRef.current)[activeIndex]?.click();
+        }
         return;
       }
 
@@ -296,13 +349,9 @@ const ComboboxTypeahead: FC<ComboboxTypeaheadProps> = ({
       } else if (e.key === 'ArrowUp') {
         e.preventDefault();
         setActiveIndex((prev) => (prev > 0 ? prev - 1 : count - 1));
-      } else if (e.key === 'Enter' && activeIndex >= 0) {
-        e.preventDefault();
-        const options = getOptions(listboxRef.current);
-        options[activeIndex]?.click();
       }
     },
-    [close, activeIndex],
+    [close, isOpen, activeIndex],
   );
 
   return (
@@ -372,6 +421,10 @@ const ComboboxTypeahead: FC<ComboboxTypeaheadProps> = ({
         role='combobox'
         aria-expanded={isOpen && hasResults && hasVisibleOptions}
         aria-controls={isOpen && hasResults && hasVisibleOptions ? listboxId : undefined}
+        aria-activedescendant={
+          isOpen && hasResults && hasVisibleOptions ? activeOptionId : undefined
+        }
+        data-combobox-typeahead-open={isOpen ? 'true' : undefined}
         tabIndex={0}
         autoComplete='off'
         hasError={hasError}

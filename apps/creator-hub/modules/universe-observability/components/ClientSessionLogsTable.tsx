@@ -16,6 +16,9 @@ const CLIENT_LOG_SEVERITIES = [
   LogSeverity.Error,
 ] as const;
 
+// An empty selection means every severity, which is also how the table starts out.
+const NO_SEVERITIES: LogSeverity[] = [];
+
 // The logs table is the last thing on the page, so it takes the viewport left over after the page
 // chrome above it (app header, breadcrumbs, session title, section heading, and the filter row)
 // and the footer below it. Viewport-relative so taller displays show more rows, with a floor that
@@ -30,12 +33,9 @@ type ClientSessionLogsTableProps = {
 };
 
 const ClientSessionLogsTable: FC<ClientSessionLogsTableProps> = ({ universeId, sessionId }) => {
-  const [severity, setSeverity] = useState<LogSeverity>();
+  const [severities, setSeverities] = useState<LogSeverity[]>(NO_SEVERITIES);
   const [logSearchKey, setLogSearchKey] = useState('');
-  const filter = useMemo(() => getLogFilter(severity, logSearchKey), [logSearchKey, severity]);
-  const handleSeverityChange = useCallback((nextSeverity: LogSeverity | undefined) => {
-    setSeverity(nextSeverity);
-  }, []);
+  const filter = useMemo(() => getLogFilter(severities, logSearchKey), [logSearchKey, severities]);
   const handleLogSearchChange = useCallback((nextLogSearchKey: string) => {
     setLogSearchKey(nextLogSearchKey);
   }, []);
@@ -46,6 +46,20 @@ const ClientSessionLogsTable: FC<ClientSessionLogsTableProps> = ({ universeId, s
     sessionId,
     filter,
   });
+  const sessionKey = `${String(universeId)}:${String(sessionId)}`;
+  const [logObservation, setLogObservation] = useState({
+    sessionKey,
+    hasObservedLogs: logs.length > 0,
+  });
+  // Preserve proof that this session has returned logs across filter-query replacements. Adjusting
+  // this state during render avoids an effect-only extra frame with the wrong empty-state label.
+  if (logObservation.sessionKey !== sessionKey) {
+    setLogObservation({ sessionKey, hasObservedLogs: logs.length > 0 });
+  } else if (!logObservation.hasObservedLogs && logs.length > 0) {
+    setLogObservation({ sessionKey, hasObservedLogs: true });
+  }
+  const hasObservedSessionLogs =
+    logObservation.sessionKey === sessionKey && logObservation.hasObservedLogs;
   // Shares the cached query `useClientLogs` already depends on, so this adds no extra request.
   const { data: sessionMetadata } = useClientSessionMetadata({ universeId, sessionId });
 
@@ -54,8 +68,8 @@ const ClientSessionLogsTable: FC<ClientSessionLogsTableProps> = ({ universeId, s
       <div className='flex flex-col gap-medium width-full large:flex-row'>
         <SeveritySelector
           allowedSeverities={CLIENT_LOG_SEVERITIES}
-          value={severity}
-          onChange={handleSeverityChange}
+          value={severities}
+          onChange={setSeverities}
         />
         <LogSearchInput value={logSearchKey} onDebouncedChange={handleLogSearchChange} />
         <ClientSessionLogsDownloadButton
@@ -74,6 +88,7 @@ const ClientSessionLogsTable: FC<ClientSessionLogsTableProps> = ({ universeId, s
         isLoading={isLoading}
         logs={logs}
         navigation={navigation}
+        showFilteredEmptyState={filter !== undefined && hasObservedSessionLogs}
       />
     </div>
   );
