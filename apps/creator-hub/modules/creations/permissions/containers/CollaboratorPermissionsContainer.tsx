@@ -60,6 +60,8 @@ const CollaboratorPermissionsContent: FunctionComponent<CollaboratorPermissionsC
     groupId,
     isUnifiedUIEnabled,
   );
+  const shouldUseUnifiedPermissions =
+    !!organization && !!user && isUnifiedUIEnabled && migrationStatus?.status === MIGRATED_STATUS;
 
   const uiConfig = useMemo(() => {
     return {
@@ -129,6 +131,7 @@ const CollaboratorPermissionsContent: FunctionComponent<CollaboratorPermissionsC
 
   if (
     gameDetails.creator?.type === CreatorType.Group &&
+    !shouldUseUnifiedPermissions &&
     !permissions?.isOwner &&
     !permissions?.assignableRoleIds?.length &&
     !permissions?.permissionEditableRoleIds?.length &&
@@ -157,7 +160,7 @@ const CollaboratorPermissionsContent: FunctionComponent<CollaboratorPermissionsC
 
   const creatorFilter = [CreatorTypes.ROLE, CreatorTypes.USER, CreatorTypes.LEGACY_ROLE];
 
-  if (organization && user && isUnifiedUIEnabled && migrationStatus?.status === MIGRATED_STATUS) {
+  if (shouldUseUnifiedPermissions) {
     return (
       <GroupManagementProvider
         surface={GroupManagementSurface.Creator}
