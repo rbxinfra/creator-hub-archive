@@ -12,6 +12,7 @@ import useRAQIV2TranslationDependencies from '@modules/experience-analytics-shar
 import CreatorDashboardLink from '@modules/miscellaneous/components/CreatorDashboardLink';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { dashboard } from '@modules/miscellaneous/urls/creatorHub';
+import useClientSessionDataAvailabilityLabels from '../hooks/useClientSessionDataAvailabilityLabels';
 import useClientSessionMetadata from '../hooks/useClientSessionMetadata';
 import type { ClientSession } from '../types/ClientSession';
 import {
@@ -47,6 +48,7 @@ const ClientSessionMetadata: FC<ClientSessionMetadataProps> = ({ universeId, ses
     { universeId },
   );
   const shouldShowPlayerSupportRequests = isPlayerSupportFlagReady && isPlayerSupportEnabled;
+  const dataAvailabilityLabels = useClientSessionDataAvailabilityLabels();
   const closeLabel = translate(translationKey('Action.Close', TranslationNamespace.Controls));
 
   const viewDetailsLabel = tPendingTranslation(
@@ -237,6 +239,20 @@ const ClientSessionMetadata: FC<ClientSessionMetadataProps> = ({ universeId, ses
             },
           ]
         : []),
+      {
+        label: dataAvailabilityLabels.metadataField,
+        value: (
+          <CreatorDashboardLink
+            href={dashboard.getServerManagementDetailsUrl(
+              universeId,
+              metadata.placeId,
+              metadata.jobId,
+            )}
+            target='_blank'>
+            {dataAvailabilityLabels.serverLogs}
+          </CreatorDashboardLink>
+        ),
+      },
     ];
   };
 

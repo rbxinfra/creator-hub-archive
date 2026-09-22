@@ -264,6 +264,8 @@ export const dashboard = {
   getPaymentsUrl: () => `/dashboard/payments`,
   getServerManagementUrl: (universeId: number) =>
     `/dashboard/creations/experiences/${universeId}/server-management`,
+  getServerManagementDetailsUrl: (universeId: number, placeId: string, jobId: string) =>
+    `/dashboard/creations/experiences/${universeId}/server-management/${placeId}/servers/${jobId}/details`,
   getClientSessionsUrl: (universeId: number) =>
     `/dashboard/creations/experiences/${universeId}/observability/client-sessions`,
   getClientSessionDetailsUrl: (universeId: number, sessionId: string) =>
