@@ -1,22 +1,25 @@
 import type { FunctionComponent } from 'react';
-import { useCallback, useContext, useMemo } from 'react';
-import type { LicenseResponse, LicenseType } from '@rbx/client-content-licensing-api/v1';
-import { Icon, Tooltip, TooltipTrigger } from '@rbx/foundation-ui';
+import { useCallback, useContext } from 'react';
+import type { LicenseResponse } from '@rbx/client-content-licensing-api/v1';
+import { CreatorEarningsBucket, LicenseType } from '@rbx/client-content-licensing-api/v1';
+import { Alert, Icon, Tooltip, TooltipTrigger } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import { Button, Grid } from '@rbx/ui';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { useAuthentication } from '@modules/authentication/providers';
-import type { Creator } from '@modules/miscellaneous/common';
+import type Creator from '@modules/miscellaneous/common/interfaces/Creator';
 import { PageLoading } from '@modules/miscellaneous/components';
 import FailureView from '@modules/miscellaneous/components/FailureView/FailureView';
-import Flex from '@modules/miscellaneous/components/Flex';
+import { Flex } from '@modules/miscellaneous/components/Flex';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import SelectedCreatorContext from '../context/SelectedCreatorContext';
-import { useGetUsersGroupRolesV2 } from '../hooks/useGetGroupsDetails';
-import { GROUP_OWNER_ROLESET_RANK } from '../utils/constants';
+import useApplyAsLicenseOwners from '../hooks/useApplyAsLicenseOwners';
 import { getCreatorEarningsRequirementText } from '../utils/creatorEarningsRequirementText';
 import CreatorSelect from './CreatorSelect';
+
+/** Full width on narrow screens, fixed width once there is room; literals required for Tailwind JIT. */
+const LICENSE_OWNER_SELECT_CLASSNAME = 'width-full medium:width-[256px]';
 
 interface SelectApplyAsStepProps {
   license: LicenseResponse;
@@ -37,14 +40,6 @@ const SelectApplyAsStep: FunctionComponent<SelectApplyAsStepProps> = ({
   const { tPendingTranslation } = useTranslationWrapper(translation);
   const { selectedCreator, setSelectedCreator } = useContext(SelectedCreatorContext);
   const { user: authenticatedUser } = useAuthentication();
-  const {
-    data: groupMemberships,
-    isPending: isGroupsPending,
-    error: groupsError,
-    refetch: refetchGroups,
-  } = useGetUsersGroupRolesV2({
-    userId: authenticatedUser?.id,
-  });
 
   const selectLicenseOwnerLabel = tPendingTranslation(
     'Select license owner',
@@ -60,19 +55,25 @@ const SelectApplyAsStep: FunctionComponent<SelectApplyAsStepProps> = ({
     translate,
     tPendingTranslation,
   );
-
-  const ownedGroups = useMemo(() => {
-    const filteredGroups =
-      groupMemberships?.data?.filter(
-        (groupData) => groupData.role?.rank === GROUP_OWNER_ROLESET_RANK,
-      ) ?? [];
-    return filteredGroups.map((groupData) => ({
-      id: groupData.group?.id ?? 0,
-      name: groupData.group?.name ?? '',
-      roleSetName: groupData.role?.name ?? '',
-      createdAt: new Date(0), // Adding this field to satisfy the Group type
-    }));
-  }, [groupMemberships]);
+  const minimumEarningsBucket = license.licenseTerms?.minimumCreatorEarningsBucket;
+  const hasMinimumEarningsRequirement =
+    effectiveLicenseType === LicenseType.MarketplaceSale &&
+    minimumEarningsBucket != null &&
+    minimumEarningsBucket !== CreatorEarningsBucket.NotApplicable &&
+    minimumEarningsBucket !== CreatorEarningsBucket.Invalid;
+  const {
+    authenticatedUser: eligibleAuthenticatedUser,
+    groups: eligibleGroups,
+    currentCreator,
+    isPending,
+    error,
+    refetch,
+  } = useApplyAsLicenseOwners({
+    user: authenticatedUser,
+    selectedCreator,
+    minimumEarningsBucket,
+    hasMinimumEarningsRequirement,
+  });
 
   const onSelectCreator = useCallback(
     (creator: Creator) => {
@@ -81,42 +82,45 @@ const SelectApplyAsStep: FunctionComponent<SelectApplyAsStepProps> = ({
     [setSelectedCreator],
   );
 
-  const onReloadGroups = useCallback(() => {
-    void refetchGroups();
-  }, [refetchGroups]);
+  // The step can land on a different creator than the context default when the signed-in user is
+  // ineligible, so the resolved creator is committed when the creator advances past this step.
+  const onClickNext = useCallback(() => {
+    if (currentCreator != null) {
+      setSelectedCreator?.(currentCreator);
+    }
+    onNext();
+  }, [currentCreator, onNext, setSelectedCreator]);
 
-  if (isGroupsPending || selectedCreator?.creatorId == null) {
+  if (isPending) {
     return <PageLoading />;
   }
 
-  if (groupsError) {
+  if (error) {
     return (
       <FailureView
         title={translate('Heading.FailedToLoadPage')}
         message={translate('Message.FailedToLoadPage')}
-        onReload={onReloadGroups}
+        onReload={refetch}
       />
     );
   }
 
   return (
-    <div className='flex flex-col gap-large padding-medium width-[50%]'>
+    <div className='flex flex-col gap-large padding-medium width-full medium:width-[50%]'>
       {earningsRequirement != null && (
         <section
           className='flex flex-col gap-small'
           data-testid='apply-as-eligibility-requirements'>
           <h2 className='text-heading-small content-emphasis margin-none'>
             {tPendingTranslation(
-              'The license owner must meet the following eligibility requirements:',
-              'Heading above eligibility requirements',
+              'Your account and groups you own have been filtered to match the following eligibility requirements:',
+              'Heading above the pre-filtered list of accounts and groups on the license target select step.',
               translationKey(
                 'Label.LicenseOwnerEligibilityRequirements',
                 TranslationNamespace.Licenses,
               ),
             )}
           </h2>
-          {/* TODO - MUS-2725 - Add eligibility check */}
-          {/* TODO - MUS-2725 - Add the visual pitch requirement */}
           <div className='flex items-center gap-xsmall'>
             <p className='text-body-medium content-default margin-none'>
               {tPendingTranslation(
@@ -145,15 +149,28 @@ const SelectApplyAsStep: FunctionComponent<SelectApplyAsStepProps> = ({
           </div>
         </section>
       )}
-      <CreatorSelect
-        authenticatedUser={authenticatedUser}
-        groups={ownedGroups}
-        currentCreator={selectedCreator}
-        setCurrentCreator={onSelectCreator}
-        label={selectLicenseOwnerLabel}
-      />
-      {/* TODO - aquach - remove marginTop once StickyFooter is implemented */}
-      <Grid item marginTop={6}>
+      {currentCreator == null ? (
+        <Alert variant='Feedback' severity='Error' hasCloseAffordance={false}>
+          {tPendingTranslation(
+            'None of your accounts or groups meet the eligibility requirements',
+            'Error shown when none of the user or group accounts available as a license owner meet the license eligibility requirements.',
+            translationKey(
+              'Message.NoAccountsMatchEligibilityRequirements',
+              TranslationNamespace.Licenses,
+            ),
+          )}
+        </Alert>
+      ) : (
+        <CreatorSelect
+          authenticatedUser={eligibleAuthenticatedUser}
+          groups={eligibleGroups}
+          currentCreator={currentCreator}
+          setCurrentCreator={onSelectCreator}
+          label={selectLicenseOwnerLabel}
+          className={LICENSE_OWNER_SELECT_CLASSNAME}
+        />
+      )}
+      <Grid item>
         <Flex flexDirection='row' gap={10}>
           <Button
             variant='text'
@@ -162,7 +179,11 @@ const SelectApplyAsStep: FunctionComponent<SelectApplyAsStepProps> = ({
             data-testid='apply-to-license-step-cancel'>
             {translate('Action.Cancel')}
           </Button>
-          <Button variant='contained' onClick={onNext} data-testid='apply-to-license-step-next'>
+          <Button
+            variant='contained'
+            onClick={onClickNext}
+            disabled={currentCreator == null}
+            data-testid='apply-to-license-step-next'>
             {translate('Action.Next')}
           </Button>
         </Flex>

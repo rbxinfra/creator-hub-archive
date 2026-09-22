@@ -58,10 +58,12 @@ import type {
   ListShowcaseEligibleContentResponse,
   ListingsReplaceListingShowcaseContentRequest,
   AgreementWorkflowImagesResponse,
+  GetMarketplaceEarningsBucketResponse,
 } from '@rbx/client-content-licensing-api/v1';
 import {
   AgreementCandidatesApi,
   AgreementsApi,
+  CreatorApi,
   EarningsApi,
   LicensesApi,
   LicensingDocumentsApi,
@@ -125,6 +127,8 @@ export class ContentLicensingApiClient {
 
   private agreementCandidatesApi: AgreementCandidatesApi;
 
+  private creatorApi: CreatorApi;
+
   private listingsApi: ListingsApi;
 
   private licensesApi: LicensesApi;
@@ -144,6 +148,7 @@ export class ContentLicensingApiClient {
     this.moderationApi = new LLMModerationApi(defaultConfiguration);
     this.agreementsApi = new AgreementsApi(defaultConfiguration);
     this.agreementCandidatesApi = new AgreementCandidatesApi(defaultConfiguration);
+    this.creatorApi = new CreatorApi(defaultConfiguration);
     this.listingsApi = new ListingsApi(defaultConfiguration);
     this.licensesApi = new LicensesApi(defaultConfiguration);
     this.licensingDocumentsApi = new LicensingDocumentsApi(defaultConfiguration);
@@ -181,6 +186,22 @@ export class ContentLicensingApiClient {
     return this.agreementsApi.agreementsGetCreatorLifetimeMetricsForAgreement({
       accountId,
       agreementId,
+    });
+  }
+
+  /**
+   * Fetches a creator's trailing 90-day Avatar Marketplace earnings bucket.
+   */
+  async getMarketplaceEarningsBucket(
+    creatorType: CreatorType,
+    creatorId: string,
+  ): Promise<GetMarketplaceEarningsBucketResponse> {
+    if (creatorId.trim().length === 0) {
+      throw new Error('Creator ID is required');
+    }
+    return this.creatorApi.creatorGetMarketplaceEarningsBucket({
+      creatorType,
+      creatorId: creatorId.trim(),
     });
   }
 

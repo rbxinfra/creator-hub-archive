@@ -37,6 +37,7 @@ import ChatNavigation from './ChatNavigation';
 import { PublishStatusBanner } from './PublishStatusBanner';
 import QuickWordsContent from './QuickWordsContent';
 import QuickWordsStatusBadge from './QuickWordsStatusBadge';
+import RevertToDefaultDialog from './RevertToDefaultDialog';
 
 const PresetChatPageContent: FunctionComponent = () => {
   const { gameDetails } = useCurrentGame();
@@ -79,6 +80,7 @@ const PresetChatPageContent: FunctionComponent = () => {
   const [isSaveErrorDismissed, setIsSaveErrorDismissed] = useState(false);
   const [isPublishSuccessDismissed, setIsPublishSuccessDismissed] = useState(false);
   const [isPublishErrorDismissed, setIsPublishErrorDismissed] = useState(false);
+  const [isRevertDialogOpen, setIsRevertDialogOpen] = useState(false);
   const isPublishRateLimited =
     publishError instanceof PresetChatApiError && publishError.status === 429;
 
@@ -120,11 +122,19 @@ const PresetChatPageContent: FunctionComponent = () => {
     setIsSaveErrorDismissed(true);
   }, []);
 
-  // TODO: Add confirmation dialog before reverting — this will immediately replace the most recent creator draft with the Roblox defaults
+  const handleOpenRevertDialog = useCallback(() => {
+    setMoreMenuOpen(false);
+    setIsRevertDialogOpen(true);
+  }, []);
+
+  const handleCloseRevertDialog = useCallback(() => {
+    setIsRevertDialogOpen(false);
+  }, []);
+
   const handleRevert = useCallback(() => {
+    setIsRevertDialogOpen(false);
     setIsSaveErrorDismissed(false);
     saveDraft(getSaveCategories(), { onSuccess: () => revert() });
-    setMoreMenuOpen(false);
   }, [revert, saveDraft, getSaveCategories]);
 
   const handleSelectTab = useCallback((value: ChatTabOptions) => {
@@ -276,7 +286,7 @@ const PresetChatPageContent: FunctionComponent = () => {
                             TranslationNamespace.PresetChat,
                             'Action.RevertToDefault',
                           )}
-                          onSelect={handleRevert}
+                          onSelect={handleOpenRevertDialog}
                         />
                       </MenuSection>
                     </Menu>
@@ -362,6 +372,11 @@ const PresetChatPageContent: FunctionComponent = () => {
           onClose={() => setShowSaveSnackbar(false)}
         />
       )}
+      <RevertToDefaultDialog
+        open={isRevertDialogOpen}
+        onConfirm={handleRevert}
+        onClose={handleCloseRevertDialog}
+      />
     </>
   );
 };
@@ -369,4 +384,5 @@ const PresetChatPageContent: FunctionComponent = () => {
 export default withTranslation(PresetChatPageContent, [
   TranslationNamespace.Navigation,
   TranslationNamespace.PresetChat,
+  TranslationNamespace.Controls,
 ]);

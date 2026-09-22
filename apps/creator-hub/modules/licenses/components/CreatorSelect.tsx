@@ -12,6 +12,7 @@ interface CreatorSelectProps {
   currentCreator: Creator;
   setCurrentCreator: (creator: Creator) => void;
   label?: string;
+  className?: string;
 }
 
 const useStyles = makeStyles()((theme) => ({
@@ -25,6 +26,8 @@ const useStyles = makeStyles()((theme) => ({
     display: 'flex',
     flexWrap: 'nowrap',
     alignItems: 'center',
+    // minWidth: 0 lets the name ellipsize instead of overflowing a width-constrained select.
+    minWidth: 0,
     [`.${selectClasses.select} &`]: {
       margin: '-4px 0',
     },
@@ -36,6 +39,20 @@ const creatorTypeByToken: Record<string, CreatorType> = {
   [CreatorType.Group]: CreatorType.Group,
 };
 
+interface CreatorSelectItemProps {
+  creator: Creator;
+  classes: Record<'avatar' | 'menuItemWrapper', string>;
+}
+
+const CreatorSelectItem: FunctionComponent<CreatorSelectItemProps> = ({ creator, classes }) => {
+  return (
+    <div className={classes.menuItemWrapper}>
+      <CreatorThumbnailContainer className={classes.avatar} creator={creator} />
+      <ListItemText primary={creator.creatorName} primaryTypographyProps={{ noWrap: true }} />
+    </div>
+  );
+};
+
 /** A dropdown component that shows a list of creators (users and groups) along with their icons */
 const CreatorSelect: FunctionComponent<CreatorSelectProps> = ({
   authenticatedUser,
@@ -43,6 +60,7 @@ const CreatorSelect: FunctionComponent<CreatorSelectProps> = ({
   currentCreator,
   setCurrentCreator,
   label,
+  className,
 }) => {
   const { translate } = useTranslation();
   const { classes } = useStyles();
@@ -55,10 +73,10 @@ const CreatorSelect: FunctionComponent<CreatorSelectProps> = ({
       const creatorId = Number(creatorIdStr);
       const parsedCreatorType = creatorTypeByToken[creatorType];
 
-      if (parsedCreatorType === CreatorType.User) {
+      if (parsedCreatorType === CreatorType.User && authenticatedUser != null) {
         setCurrentCreator({
-          creatorId: authenticatedUser?.id,
-          creatorName: authenticatedUser?.name,
+          creatorId: authenticatedUser.id,
+          creatorName: authenticatedUser.name,
           creatorType: CreatorType.User,
         });
         return;
@@ -79,51 +97,41 @@ const CreatorSelect: FunctionComponent<CreatorSelectProps> = ({
   );
 
   const menuItems = useMemo(() => {
-    return [
-      <MenuItem
-        key={`${CreatorType.User}-${authenticatedUser?.id}`}
-        value={`${CreatorType.User}-${authenticatedUser?.id}`}>
-        <div className={classes.menuItemWrapper}>
-          <CreatorThumbnailContainer
-            className={classes.avatar}
-            creator={{
-              creatorId: authenticatedUser?.id,
-              creatorName: authenticatedUser?.name,
+    const userMenuItems =
+      authenticatedUser == null
+        ? []
+        : [
+            {
+              creatorId: authenticatedUser.id,
+              creatorName: authenticatedUser.name,
               creatorType: CreatorType.User,
-            }}
-          />
-          <ListItemText primary={authenticatedUser?.name} />
-        </div>
-      </MenuItem>,
-      ...groups.map((group) => (
-        <MenuItem
-          key={`${CreatorType.Group}-${group.id}`}
-          value={`${CreatorType.Group}-${group.id}`}>
-          <div className={classes.menuItemWrapper}>
-            <CreatorThumbnailContainer
-              className={classes.avatar}
-              creator={{
-                creatorId: group.id,
-                creatorName: group.name,
-                creatorType: CreatorType.Group,
-              }}
-            />
-            <ListItemText primary={group.name} />
-          </div>
-        </MenuItem>
-      )),
-    ];
-  }, [authenticatedUser, groups, classes]);
+            },
+          ];
+    const groupMenuItems = groups.map((group) => ({
+      creatorId: group.id,
+      creatorName: group.name,
+      creatorType: CreatorType.Group,
+    }));
+
+    return [...userMenuItems, ...groupMenuItems];
+  }, [authenticatedUser, groups]);
 
   return (
     <Select
+      className={className}
       label={labelText}
       size='medium'
       margin='dense'
       value={`${currentCreator.creatorType}-${currentCreator.creatorId}`}
       onChange={handleChange}
       data-testid='apply-to-license-creator-select'>
-      {menuItems}
+      {menuItems.map((creator) => (
+        <MenuItem
+          key={`${creator.creatorType}-${creator.creatorId}`}
+          value={`${creator.creatorType}-${creator.creatorId}`}>
+          <CreatorSelectItem creator={creator} classes={classes} />
+        </MenuItem>
+      ))}
     </Select>
   );
 };

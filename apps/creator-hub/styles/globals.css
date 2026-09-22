@@ -6622,8 +6622,14 @@ html.studio-webview.dark-theme,
   .medium\:width-\[208px\] {
     width: 208px;
   }
+  .medium\:width-\[256px\] {
+    width: 256px;
+  }
   .medium\:width-\[305px\] {
     width: 305px;
+  }
+  .medium\:width-\[50\%\] {
+    width: 50%;
   }
   .medium\:width-\[60\%\] {
     width: 60%;
