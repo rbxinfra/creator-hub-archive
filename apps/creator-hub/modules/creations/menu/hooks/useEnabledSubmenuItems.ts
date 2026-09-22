@@ -3,7 +3,6 @@ import { useQuery } from '@tanstack/react-query';
 import type { TGroup } from '@modules/authentication/types';
 import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import useTextDocumentGate from '../../home/hooks/useTextDocumentGate';
-import useUGCFoldersGate from '../../home/hooks/useUGCFoldersGate';
 import useMomentsGate from '../../moments/hooks/useMomentsGate';
 import useShowcasesGate from '../../showcase/hooks/useShowcasesGate';
 import { getAvatarItemsEntryPointAssetTypes } from '../constants/MenuConstants';
@@ -22,7 +21,6 @@ import type MenuState from '../interfaces/MenuState';
 const useEnabledSubmenuItems = (menuState: MenuState, group: TGroup | null): MenuItem[] => {
   const { settings } = useSettings();
   const isMomentsTabEnabled = useMomentsGate();
-  const isUGCFoldersEnabled = useUGCFoldersGate();
   const isShowcasesEnabled = useShowcasesGate();
   const isTextDocumentEnabled = useTextDocumentGate();
 
@@ -48,7 +46,6 @@ const useEnabledSubmenuItems = (menuState: MenuState, group: TGroup | null): Men
             : undefined,
           allowedAssetTypes,
           isMomentsTabEnabled,
-          isUGCFoldersEnabled,
           isShowcasesEnabled,
           isTextDocumentEnabled,
         ),
@@ -60,7 +57,6 @@ const useEnabledSubmenuItems = (menuState: MenuState, group: TGroup | null): Men
       group,
       allowedAssetTypes,
       isMomentsTabEnabled,
-      isUGCFoldersEnabled,
       isShowcasesEnabled,
       isTextDocumentEnabled,
     ],

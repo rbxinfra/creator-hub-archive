@@ -24,7 +24,6 @@ import ItemCardExperienceSubscriptionActivationButton from '../../experienceSubs
 import ItemCardExperienceSubscriptionDeactivationButton from '../../experienceSubscriptions/components/ItemCardContextMenu/ItemCardExperienceSubscriptionDeactivationButton';
 import ItemCardExperienceSubscriptionDeletionButton from '../../experienceSubscriptions/components/ItemCardContextMenu/ItemCardExperienceSubscriptionDeletionButton';
 import ItemCardExperienceSubscriptionTakeOffSaleButton from '../../experienceSubscriptions/components/ItemCardContextMenu/ItemCardExperienceSubscriptionTakeOffSaleButton';
-import useUGCFoldersGate from '../../home/hooks/useUGCFoldersGate';
 import AddVariantDialog from '../../itemConfiguration/components/AddVariantDialog';
 import ItemCardMigratePlaceButton from '../../places/components/ItemCardMigratePlaceButton';
 import type CreationData from '../interfaces/CreationData';
@@ -128,7 +127,6 @@ const ItemCardContextMenu: FunctionComponent<React.PropsWithChildren<ItemCardCon
     classes: { redText, icon },
   } = useItemCardContextMenuStyles();
   const { user } = useAuthentication();
-  const isUGCFoldersEnabled = useUGCFoldersGate();
 
   const router = useRouter();
   const onlyShowToggleEnableMenuItem = useMemo(() => {
@@ -369,6 +367,7 @@ const ItemCardContextMenu: FunctionComponent<React.PropsWithChildren<ItemCardCon
           onClick={() => {
             if (itemId !== undefined) {
               /* oxlint-disable typescript/no-unsafe-type-assertion */
+              // oxlint-disable-next-line rbx/no-router-navigation-in-click-handler -- pre-existing router.push
               void router.push(
                 itemType === Item.Bundle
                   ? dashboard.getBundleAnalyticsUrl(itemId as number)
@@ -424,6 +423,7 @@ const ItemCardContextMenu: FunctionComponent<React.PropsWithChildren<ItemCardCon
         <TrackedMenuItem
           data-testid='experience-menu-item-localization'
           onClick={() =>
+            // oxlint-disable-next-line rbx/no-router-navigation-in-click-handler -- pre-existing router.push
             router.push(`/dashboard/creations/experiences/${creation.universeId}/localization`)
           }
           disabled={!creatorIsEligibleForGuidelines}
@@ -435,6 +435,7 @@ const ItemCardContextMenu: FunctionComponent<React.PropsWithChildren<ItemCardCon
           <TrackedMenuItem
             data-testid='experience-menu-item-badge'
             onClick={() =>
+              // oxlint-disable-next-line rbx/no-router-navigation-in-click-handler -- pre-existing router.push
               router.push(`/dashboard/creations/experiences/${creation.universeId}/badges/create`)
             }
             disabled={!creatorIsEligibleForGuidelines}
@@ -446,6 +447,7 @@ const ItemCardContextMenu: FunctionComponent<React.PropsWithChildren<ItemCardCon
         <TrackedMenuItem
           data-testid='experience-menu-item-devEx'
           onClick={() =>
+            // oxlint-disable-next-line rbx/no-router-navigation-in-click-handler -- pre-existing router.push
             router.push(
               buildExperienceAnalyticsUrlWithParams(
                 analyticsPerformanceNavigationItem,
@@ -498,6 +500,7 @@ const ItemCardContextMenu: FunctionComponent<React.PropsWithChildren<ItemCardCon
       {shouldShowRestartMenu && (
         <TrackedMenuItem
           onClick={() => {
+            // oxlint-disable-next-line rbx/no-router-navigation-in-click-handler -- pre-existing router.push
             void router.push(
               `/dashboard/creations/experiences/${creation.universeId}/server-management`,
             );
@@ -553,8 +556,7 @@ const ItemCardContextMenu: FunctionComponent<React.PropsWithChildren<ItemCardCon
         />
       )}
 
-      {isUGCFoldersEnabled &&
-        !onlyShowToggleEnableMenuItem &&
+      {!onlyShowToggleEnableMenuItem &&
         creation.containingFolderId === undefined &&
         (itemType === Item.CatalogAsset || itemType === Item.Bundle) && (
           <ItemCardAddToFolderButton

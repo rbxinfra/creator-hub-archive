@@ -47,7 +47,6 @@ import type { VerificationMetadataContextValue } from '../../verification/hooks/
 import useCreationsStyles from '../components/Creations.styles';
 import useTaxonomyDashboardGate from '../hooks/useTaxonomyDashboardGate';
 import useTextDocumentGate from '../hooks/useTextDocumentGate';
-import useUGCFoldersGate from '../hooks/useUGCFoldersGate';
 
 const AvatarItemsGridContainer = dynamic(
   () => import('../../avatarItem/containers/AvatarItemsGridContainer'),
@@ -127,7 +126,6 @@ const CreationsContainer: FunctionComponent<React.PropsWithChildren<CreationsCon
   const { settings } = useSettings();
   const isMomentsTabEnabled = useMomentsGate();
   const isTextDocumentEnabled = useTextDocumentGate();
-  const isUGCFoldersEnabled = useUGCFoldersGate();
   const isShowcasesEnabled = useShowcasesGate();
   const { translate } = useTranslation();
   const isTaxonomyEnabled = useTaxonomyDashboardGate();
@@ -221,7 +219,6 @@ const CreationsContainer: FunctionComponent<React.PropsWithChildren<CreationsCon
     // into that tab is not redirected away before we know whether it is allowed.
     const isGateResolvingForActiveTab =
       (isMomentsTabEnabled === undefined && activeTab === Asset.Moments) ||
-      (isUGCFoldersEnabled === undefined && activeTab === Asset.AllCatalogAsset) ||
       (isShowcasesEnabled === undefined && activeTab === Asset.Showcase);
 
     if (isGateResolvingForActiveTab) {
@@ -243,7 +240,6 @@ const CreationsContainer: FunctionComponent<React.PropsWithChildren<CreationsCon
       undefined,
       undefined,
       isMomentsTabEnabled,
-      isUGCFoldersEnabled,
       isShowcasesEnabled,
       isTextDocumentEnabled,
     );
@@ -269,7 +265,6 @@ const CreationsContainer: FunctionComponent<React.PropsWithChildren<CreationsCon
     currentGroup,
     isMomentsTabEnabled,
     isTextDocumentEnabled,
-    isUGCFoldersEnabled,
     isShowcasesEnabled,
     setQueryParams,
   ]);

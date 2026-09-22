@@ -35,16 +35,6 @@ export const generatedFlags = [
       },
     },
     {
-      flag: avatarMarketplaceFlags.enableUgcFolders,
-      metadata: {
-        namespace: 'avatar-marketplace',
-        name: 'enableUGCFolders',
-        defaultValue: false,
-        valueType: 'boolean',
-        contextType: 'static',
-      },
-    },
-    {
       flag: avatarMarketplaceFlags.enableTaxonomyBasedCreatorDashboard,
       metadata: {
         namespace: 'avatar-marketplace',

@@ -3,7 +3,6 @@ import React, { useCallback } from 'react';
 import { Chip } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import { useQueryParams } from '@modules/miscellaneous/hooks';
-import useUGCFoldersGate from '../../home/hooks/useUGCFoldersGate';
 import useTaxonomySelection from '../hooks/useTaxonomySelection';
 import { taxonomyOptionLabel } from '../utils/taxonomyCategoriesUtils';
 import {
@@ -20,7 +19,6 @@ import {
  */
 const TaxonomyL1Chips: FunctionComponent = () => {
   const { translate } = useTranslation();
-  const isUGCFoldersEnabled = useUGCFoldersGate();
   const [{ activeTab }, setActiveTabParams] = useQueryParams(['activeTab', 'filterIndex']);
   // Shared with the grid so the chips and the listing can never disagree about which L1 is active.
   const { l1Options, activeL1Key } = useTaxonomySelection(true);
@@ -89,16 +87,13 @@ const TaxonomyL1Chips: FunctionComponent = () => {
           onCheckedChange={() => handleSelect(option.taxonomyKey)}
         />
       ))}
-      {/* Folder-backed, so it follows the folders flag exactly as the item-type submenu does. */}
-      {isUGCFoldersEnabled && (
-        <Chip
-          text={translate('Label.AllAssetTypes')}
-          size='Medium'
-          variant='Standard'
-          isChecked={isAllTab}
-          onCheckedChange={handleSelectAll}
-        />
-      )}
+      <Chip
+        text={translate('Label.AllAssetTypes')}
+        size='Medium'
+        variant='Standard'
+        isChecked={isAllTab}
+        onCheckedChange={handleSelectAll}
+      />
     </fieldset>
   );
 };

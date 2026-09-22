@@ -53,7 +53,6 @@ const creationsMenuManager: MenuManager = {
     isMarketplaceAssetType?: boolean,
     allowedAssetTypes?: Set<Asset>,
     isMomentsTabEnabled?: boolean,
-    isUGCFoldersEnabled?: boolean,
     isShowcasesEnabled?: boolean | null,
     isTextDocumentEnabled?: boolean,
   ): boolean {
@@ -61,7 +60,7 @@ const creationsMenuManager: MenuManager = {
       return false;
     }
     if (menuItem?.type === Asset.AllCatalogAsset) {
-      return isUGCFoldersEnabled ?? false;
+      return true;
     }
     // for the time being, only user owned experiences can be shared for edit and show up in "shared with me"
     if (menuItem?.type === Asset.SharedExperiences) {
@@ -110,7 +109,6 @@ const creationsMenuManager: MenuManager = {
     isMarketplaceAssetType?: boolean,
     allowedAssetTypes?: Set<Asset>,
     isMomentsTabEnabled?: boolean,
-    isUGCFoldersEnabled?: boolean,
     isShowcasesEnabled?: boolean | null,
     isTextDocumentEnabled?: boolean,
   ): MenuState {
@@ -134,7 +132,6 @@ const creationsMenuManager: MenuManager = {
         isMarketplaceAssetType,
         allowedAssetTypes,
         isMomentsTabEnabled,
-        isUGCFoldersEnabled,
         isShowcasesEnabled,
         isTextDocumentEnabled,
       )
@@ -151,7 +148,6 @@ const creationsMenuManager: MenuManager = {
         isMarketplaceAssetType,
         allowedAssetTypes,
         isMomentsTabEnabled,
-        isUGCFoldersEnabled,
         isShowcasesEnabled,
         isTextDocumentEnabled,
       )
@@ -168,7 +164,6 @@ const creationsMenuManager: MenuManager = {
               isMarketplaceAssetType,
               allowedAssetTypes,
               isMomentsTabEnabled,
-              isUGCFoldersEnabled,
               isShowcasesEnabled,
               isTextDocumentEnabled,
             )
