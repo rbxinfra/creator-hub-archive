@@ -29,13 +29,13 @@ const QuickWordsStatusBadge: FunctionComponent<QuickWordsStatusBadgeProps> = ({
         />
       );
     case 'FAILED_PUBLISH':
-    case 'FAILED_PIPELINE':
       return <StatusBadge size='Small' variant='Alert' label={translate('Status.NotApproved')} />;
     case 'PUBLISHING':
       return <StatusBadge size='Small' variant='Standard' label={translate('Status.Pending')} />;
     case 'INELIGIBLE':
     case 'REVOKED_SAFETY':
       return <StatusBadge size='Small' variant='Alert' label={translate('Status.NotApproved')} />;
+    case 'FAILED_PIPELINE':
     case 'DRAFT':
     default:
       return <StatusBadge size='Small' variant='Standard' label={translate('Status.Draft')} />;
