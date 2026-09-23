@@ -2,6 +2,7 @@ import type {
   EarningsSource,
   FiatMovementType,
   FiatTransactionStatus,
+  ThumbnailTargetType,
   VirtualTransactionStatus,
   VirtualTransactionType,
 } from '@rbx/client-transaction-history-api/v1';
@@ -33,6 +34,11 @@ export interface TransactionSource {
 export interface RelatedProduct {
   id: string;
   displayName: string;
+}
+
+export interface TransactionThumbnailTarget {
+  type: ThumbnailTargetType;
+  id?: number;
 }
 
 export interface TransactionLocation {
@@ -75,6 +81,7 @@ export interface VirtualTransaction {
   status: VirtualTransactionStatus;
   amount: TransactionAmount & { currency: 'Robux' };
   product?: RelatedProduct;
+  thumbnail?: TransactionThumbnailTarget;
   location?: TransactionLocation;
   walletPayout?: WalletPayout;
 }

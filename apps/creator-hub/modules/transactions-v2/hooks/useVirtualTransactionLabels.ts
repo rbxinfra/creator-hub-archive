@@ -73,6 +73,11 @@ const useVirtualTransactionLabels = () => {
         'Creator Rewards transaction type',
         translationKey('Type.CreatorRewards', TranslationNamespace.Wallet),
       ),
+      [VirtualTransactionType.ItemSale]: tPendingTranslation(
+        'Item sale',
+        'Item sale Robux transaction type',
+        translationKey('Type.ItemSale', TranslationNamespace.Wallet),
+      ),
       [VirtualTransactionType.Unknown]: tPendingTranslation(
         'Unknown',
         'Unknown Robux transaction type',

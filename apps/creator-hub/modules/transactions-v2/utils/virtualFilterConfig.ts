@@ -27,6 +27,7 @@ const VirtualFilterTypes = [
   VirtualTransactionType.AdSpend,
   VirtualTransactionType.GroupPayout,
   VirtualTransactionType.CsAdjustment,
+  VirtualTransactionType.ItemSale,
 ] as const;
 
 export const useVirtualFilterConfig = (): TransactionFiltersConfig => {

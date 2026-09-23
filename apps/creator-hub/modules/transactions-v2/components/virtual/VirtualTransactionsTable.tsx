@@ -4,10 +4,12 @@ import { type FC, type KeyboardEvent, useMemo, useState } from 'react';
 import { VirtualTransactionStatus } from '@rbx/client-transaction-history-api/v1';
 import type { TTailwindIconClass } from '@rbx/foundation-tailwind/classes';
 import {
+  Avatar,
   Badge,
   Icon,
   IconButton,
   Link,
+  Media,
   Menu,
   MenuItem,
   MenuSection,
@@ -26,9 +28,15 @@ import useTranslationWrapper from '@modules/analytics-translations/useTranslatio
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { formatDate, formatTime } from '@modules/miscellaneous/utils/dateUtils';
+import useTransactionThumbnails from '../../hooks/useTransactionThumbnails';
 import useVirtualTransactionLabels from '../../hooks/useVirtualTransactionLabels';
 import type { TransactionSourceKind, VirtualTransaction } from '../../types';
 import { formatFixedPointWholeNumber, formatWholeNumber } from '../../utils/fixedPointFormatting';
+import {
+  getSourceThumbnailTarget,
+  getTransactionThumbnailUrl,
+  isProductThumbnailTarget,
+} from '../../utils/transactionThumbnails';
 
 const SourceIcons: Record<TransactionSourceKind, TTailwindIconClass> = {
   user: 'icon-regular-circle-person',
@@ -48,6 +56,37 @@ const StatusVariants: Record<VirtualTransactionStatus, 'Contrast' | 'Neutral' | 
 const PageSizes = [10, 25, 50] as const;
 const FailedBadgeClass =
   '!content-[var(--ALPHA-Color-AlertStandard-Foreground,#FD7968)] [&>span]:!content-[var(--ALPHA-Color-AlertStandard-Foreground,#FD7968)]';
+
+interface ProductThumbnailProps {
+  src?: string;
+  alt: string;
+}
+
+const ProductThumbnail: FC<ProductThumbnailProps> = ({ src, alt }) => {
+  const [failedSrc, setFailedSrc] = useState<string>();
+  if (src && failedSrc !== src) {
+    return (
+      <Media
+        src={src}
+        alt={alt}
+        aspectRatio='1:1'
+        containerClassName='size-800 shrink-0 bg-shift-200 radius-small'
+        className='size-full'
+        onError={() => setFailedSrc(src)}
+      />
+    );
+  }
+  return (
+    <span className='radius-small bg-shift-200 flex size-800 shrink-0 items-center justify-center'>
+      <Icon
+        name='icon-regular-tshirt'
+        size='Small'
+        className='content-default'
+        aria-hidden='true'
+      />
+    </span>
+  );
+};
 
 const handleRowKeyDown = (event: KeyboardEvent<HTMLTableRowElement>, onActivate: () => void) => {
   if (event.key === 'Enter' || event.key === ' ') {
@@ -86,6 +125,7 @@ const VirtualTransactionsTable: FC<VirtualTransactionsTableProps> = ({
   const activeLocale = locale ?? Locale.English;
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
   const { typeLabel, statusLabel } = useVirtualTransactionLabels();
+  const thumbnailUrls = useTransactionThumbnails(transactions);
   const columns = useMemo(
     () => [
       {
@@ -194,15 +234,31 @@ const VirtualTransactionsTable: FC<VirtualTransactionsTableProps> = ({
                 </TableCell>
                 <TableCell className='!padding-x-medium'>
                   <span className='flex min-width-0 items-center gap-small'>
-                    <span
-                      className={`${transaction.source.kind === 'user' ? 'radius-circle' : 'radius-small'} bg-shift-200 flex size-600 shrink-0 items-center justify-center`}>
-                      <Icon
-                        name={SourceIcons[transaction.source.kind]}
+                    {transaction.source.kind === 'user' || transaction.source.kind === 'group' ? (
+                      <Avatar
                         size='Small'
-                        className='content-default'
-                        aria-hidden='true'
+                        src={getTransactionThumbnailUrl(
+                          thumbnailUrls,
+                          getSourceThumbnailTarget(transaction.source),
+                        )}
+                        alt={tPendingTranslation(
+                          '{name} avatar',
+                          'Accessible source avatar in a Robux transaction row; {name} is the source name',
+                          translationKey('Aria.RobuxSourceAvatar', TranslationNamespace.Wallet),
+                          { name: transaction.source.displayName },
+                        )}
+                        icon={SourceIcons[transaction.source.kind]}
                       />
-                    </span>
+                    ) : (
+                      <span className='radius-small bg-shift-200 flex size-800 shrink-0 items-center justify-center'>
+                        <Icon
+                          name={SourceIcons[transaction.source.kind]}
+                          size='Small'
+                          className='content-default'
+                          aria-hidden='true'
+                        />
+                      </span>
+                    )}
                     <span className='text-title-medium content-emphasis text-truncate-end'>
                       {transaction.source.displayName}
                     </span>
@@ -210,15 +266,23 @@ const VirtualTransactionsTable: FC<VirtualTransactionsTableProps> = ({
                 </TableCell>
                 <TableCell className='!padding-x-medium'>
                   <span className='flex min-width-0 items-center gap-small'>
-                    {transaction.product && (
-                      <span className='radius-small bg-shift-200 flex size-700 shrink-0 items-center justify-center'>
-                        <Icon
-                          name='icon-regular-tshirt'
-                          size='Small'
-                          className='content-default'
-                          aria-hidden='true'
-                        />
-                      </span>
+                    {(transaction.product !== undefined ||
+                      isProductThumbnailTarget(transaction.thumbnail)) && (
+                      <ProductThumbnail
+                        src={
+                          isProductThumbnailTarget(transaction.thumbnail)
+                            ? getTransactionThumbnailUrl(thumbnailUrls, transaction.thumbnail)
+                            : undefined
+                        }
+                        alt={tPendingTranslation(
+                          '{name} thumbnail',
+                          'Accessible product thumbnail in a Robux transaction row; {name} is the product or transaction type',
+                          translationKey('Aria.RobuxProductThumbnail', TranslationNamespace.Wallet),
+                          {
+                            name: transaction.product?.displayName ?? typeLabel(transaction.type),
+                          },
+                        )}
+                      />
                     )}
                     <span className='flex min-width-0 flex-col gap-xxsmall'>
                       <span className='text-body-medium content-default'>

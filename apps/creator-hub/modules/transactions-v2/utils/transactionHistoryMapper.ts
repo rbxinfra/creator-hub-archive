@@ -4,6 +4,7 @@ import {
   EntityReferenceType,
   FiatMovementType,
   FiatTransactionStatus,
+  ThumbnailTargetType,
   VirtualTransactionStatus,
   VirtualTransactionType,
 } from '@rbx/client-transaction-history-api/v1';
@@ -11,6 +12,7 @@ import type {
   EntityReference,
   FiatTransactionDetail,
   FiatTransactionSummary,
+  ThumbnailReference,
   VirtualTransactionDetail,
   VirtualTransactionSummary,
 } from '@rbx/client-transaction-history-api/v1';
@@ -19,8 +21,10 @@ import type {
   FiatTransaction,
   TransactionAmount,
   TransactionSource,
+  TransactionThumbnailTarget,
   VirtualTransaction,
 } from '../types';
+import { parseThumbnailTargetId } from './transactionThumbnails';
 
 const DecimalPattern = /^-?(?:0|[1-9]\d*)(?:\.\d+)?$/;
 const IntegerPattern = /^-?(?:0|[1-9]\d*)$/;
@@ -32,6 +36,7 @@ const FiatMovementTypes: readonly string[] = Object.values(FiatMovementType);
 const VirtualTransactionTypes: readonly string[] = Object.values(VirtualTransactionType);
 const EarningsSources: readonly string[] = Object.values(EarningsSource);
 const EntityReferenceTypes: readonly string[] = Object.values(EntityReferenceType);
+const ThumbnailTargetTypes: readonly string[] = Object.values(ThumbnailTargetType);
 
 const isValidDate = (value: Date | undefined | null): value is Date =>
   value instanceof Date && !Number.isNaN(value.getTime());
@@ -108,6 +113,19 @@ const mapLocation = (transaction: VirtualTransactionSummary) => {
   };
 };
 
+export const mapThumbnailTarget = (
+  thumbnail: ThumbnailReference | null | undefined,
+): TransactionThumbnailTarget | undefined => {
+  if (thumbnail?.type === undefined || !hasValue(ThumbnailTargetTypes, thumbnail.type)) {
+    return undefined;
+  }
+  const id = parseThumbnailTargetId(thumbnail.targetId);
+  return {
+    type: thumbnail.type,
+    ...(id === undefined ? {} : { id }),
+  };
+};
+
 export const mapVirtualTransaction = (
   transaction: VirtualTransactionSummary,
 ): VirtualTransaction | null => {
@@ -135,6 +153,7 @@ export const mapVirtualTransaction = (
         }
       : undefined;
   const location = mapLocation(transaction);
+  const thumbnail = mapThumbnailTarget(transaction.thumbnail ?? transaction.product?.thumbnail);
 
   return {
     id: transactionId,
@@ -144,6 +163,7 @@ export const mapVirtualTransaction = (
     status,
     amount: { ...amount, currency: 'Robux' },
     ...(product ? { product } : {}),
+    ...(thumbnail ? { thumbnail } : {}),
     ...(location ? { location } : {}),
   };
 };
