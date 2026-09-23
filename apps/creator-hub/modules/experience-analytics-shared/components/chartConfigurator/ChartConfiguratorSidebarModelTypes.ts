@@ -148,13 +148,8 @@ export type ChartConfiguratorTableControlsProps =
        * modes — only the Timestamp affordance is table-only.
        */
       mode: 'table';
-      tableAdditionalColumns?: AnalyticsTableMetricColumn[];
-      /**
-       * Total number of "primary" metric columns already present in the table view
-       * (the main metric/equation builder result, plus any operations-mode source
-       * columns derived from the equation builder). Used to enforce column limits.
-       */
-      tablePrimaryColumnCount?: number;
+      /** Complete ordered metric and formula columns. */
+      tableColumns: readonly AnalyticsTableMetricColumn[];
     };
 
 /**
@@ -185,8 +180,8 @@ export type ChartConfiguratorSidebarAction =
     }
   | { type: 'set-smoothing-option'; smoothingOption: SmoothingOption }
   | {
-      type: 'set-table-additional-columns';
-      tableAdditionalColumns: AnalyticsTableMetricColumn[];
+      type: 'set-table-columns';
+      tableColumns: AnalyticsTableMetricColumn[];
     };
 
 export type ChartConfiguratorSidebarDispatch = (action: ChartConfiguratorSidebarAction) => void;

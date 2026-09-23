@@ -139,16 +139,21 @@ export function selectionsToMetricVariant(
 export function customEventFiltersToMetricVariant(
   filters: UIFilters,
 ): TRAQIV2UIMetricFanoutDimensionValues | undefined {
-  const percentileValue = getFilterValueForDimension(
-    filters,
-    RAQIV2UIPseudoDimension.PercentileType,
-    null,
-  );
-  const aggregationValue = getFilterValueForDimension(
-    filters,
-    RAQIV2UIPseudoDimension.AggregationType,
-    null,
-  );
+  return metricVariantFromColumnFilters(filters);
+}
+
+const metricVariantFromColumnFilters = (
+  filters: readonly { dimension: string; values: readonly string[] }[] | undefined,
+): TRAQIV2UIMetricFanoutDimensionValues | undefined => {
+  if (!filters) {
+    return undefined;
+  }
+  const percentileDimension: string = RAQIV2UIPseudoDimension.PercentileType;
+  const aggregationDimension: string = RAQIV2UIPseudoDimension.AggregationType;
+  const percentileValue = filters.find((filter) => filter.dimension === percentileDimension)
+    ?.values[0];
+  const aggregationValue = filters.find((filter) => filter.dimension === aggregationDimension)
+    ?.values[0];
   const percentile =
     percentileValue && isValidEnumValue(RAQIV2PercentileType, percentileValue)
       ? percentileValue
@@ -157,11 +162,27 @@ export function customEventFiltersToMetricVariant(
     aggregationValue && isValidEnumValue(RAQIV2AggregationType, aggregationValue)
       ? aggregationValue
       : null;
-  if (!percentile && !aggregationType) {
+  return percentile || aggregationType ? { percentile, aggregationType } : undefined;
+};
+
+const stripMetricVariantFilters = <
+  TFilter extends { dimension: string; values: readonly string[] },
+>(
+  filters: readonly TFilter[] | undefined,
+): TFilter[] | undefined => {
+  if (!filters) {
     return undefined;
   }
-  return { percentile, aggregationType };
-}
+  const percentileDimension: string = RAQIV2UIPseudoDimension.PercentileType;
+  const aggregationDimension: string = RAQIV2UIPseudoDimension.AggregationType;
+  const filtered = filters.filter(
+    (filter) =>
+      filter.dimension !== percentileDimension && filter.dimension !== aggregationDimension,
+  );
+  return filtered.length > 0
+    ? filtered.map((filter) => ({ ...filter, values: [...filter.values] }))
+    : undefined;
+};
 
 /**
  * Seeds a persisted metric variant into the configurator's initial working
@@ -475,7 +496,8 @@ export type BuildChartTileFromEditorArgs = {
   readonly comparisonCustomStartDate?: ComparisonCustomStartDateValue;
   readonly smoothingOption?: SmoothingOption;
   readonly filters?: UIFilters;
-  readonly tableAdditionalColumns?: readonly AnalyticsTableMetricColumn[];
+  /** Complete ordered table columns, including the leftmost column. */
+  readonly tableColumns?: readonly AnalyticsTableMetricColumn[];
   readonly existing?: ChartTileConfig;
 };
 
@@ -506,7 +528,7 @@ export function buildChartTileFromEditor({
   comparisonCustomStartDate,
   smoothingOption,
   filters,
-  tableAdditionalColumns,
+  tableColumns,
   existing,
 }: BuildChartTileFromEditorArgs): ChartTileConfig | null {
   const persistedChartType = exploreChartTypeToTileChartType(chartType);
@@ -552,21 +574,45 @@ export function buildChartTileFromEditor({
     metric: primaryMetricReference,
     seriesKey: metric,
   };
-  const persistedTableAdditionalMetrics =
+  const primaryVariantSelections = metricVariantToSelections(metricVariant);
+  const tableColumnsToPersist: readonly AnalyticsTableMetricColumn[] = tableColumns ?? [
+    computedMetric
+      ? { type: 'formula', key: metric, metric: computedMetric }
+      : { type: 'metric', key: metric, metric },
+  ];
+  const persistedMetrics =
     chartType === ChartType.Table
-      ? (tableAdditionalColumns ?? []).flatMap((column) => {
+      ? tableColumnsToPersist.flatMap((column) => {
           if (column.metric === null) {
             return [];
           }
+          const columnVariantSelections =
+            column.type === 'metric'
+              ? (metricVariantToSelections(metricVariantFromColumnFilters(column.filters)) ??
+                (column.metric === metric ? primaryVariantSelections : undefined))
+              : undefined;
           return [
             {
-              metric: { metricKey: column.metric },
+              metric:
+                column.type === 'formula'
+                  ? { computedMetric: column.metric }
+                  : {
+                      metricKey: column.metric,
+                      ...(columnVariantSelections
+                        ? { variantSelections: columnVariantSelections }
+                        : {}),
+                    },
               seriesKey: column.key,
-              ...(column.filters ? { filters: [...column.filters] } : {}),
+              ...(column.type === 'metric'
+                ? { filters: stripMetricVariantFilters(column.filters) }
+                : {}),
             },
           ];
         })
-      : [];
+      : [primaryMetric];
+  if (persistedMetrics.length === 0) {
+    return null;
+  }
   return {
     ...existing,
     tileId,
@@ -574,7 +620,7 @@ export function buildChartTileFromEditor({
     ...(title === undefined ? {} : { title: normalizeOptionalTitle(title) }),
     dataSpec: {
       ...(existing?.dataSpec ?? { metrics: [] }),
-      metrics: [primaryMetric, ...persistedTableAdditionalMetrics],
+      metrics: persistedMetrics,
       aggregation:
         existing?.dataSpec.aggregation ?? resolveDefaultChartAggregation(primaryMetricReference),
       breakdownDimensions:

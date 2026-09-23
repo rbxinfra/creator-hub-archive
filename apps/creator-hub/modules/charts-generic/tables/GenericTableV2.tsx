@@ -1,5 +1,5 @@
 import type { ReactElement, ReactNode } from 'react';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { useTranslation } from '@rbx/intl';
 import {
   ExpandLessIcon,
@@ -12,7 +12,7 @@ import {
   useTheme,
 } from '@rbx/ui';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
-import Flex from '@modules/miscellaneous/components/Flex';
+import { Flex } from '@modules/miscellaneous/components/Flex';
 import type ChartFooter from '../charts/ChartFooter';
 import type { GenericChartState } from '../charts/types/ChartTypes';
 import useLocale from '../context/useLocale';
@@ -20,6 +20,7 @@ import formatCellContent from './formatCellContent';
 import { formatCellBackgroundStyle, formatCellTextStyle } from './formatCellStyles';
 import GenericTableBodyWrapper from './GenericTableBodyWrapper';
 import GenericTableCell from './GenericTableCell';
+import GenericTableColumnReordering from './GenericTableColumnReordering';
 import GenericTableHeaderRows from './GenericTableHeaderRow';
 import GenericTablePagination from './GenericTablePagination';
 import GenericTableRow from './GenericTableRow';
@@ -34,9 +35,9 @@ import type {
   GenericTableV2ExpandedRowCellSpec,
 } from './types/GenericTableType';
 import type { TableSortOrder } from './types/TableSort';
+import useTableColumnReordering from './useTableColumnReordering';
 
 const DefaultTablePageSizeOptions = [10, 25, 50, 100];
-
 const defaultGetRowKey = <
   TColumnKey extends string | number,
   TActionType extends string,
@@ -73,20 +74,20 @@ const shouldSkipRowExpansionToggle = (eventTarget: EventTarget | null) => {
 };
 
 const resolveExpansionToggleColumnIndex = <TColumnKey extends string | number>(
-  unHiddenColumnConfigs: TableColumnConfig<TColumnKey>[],
+  renderedColumnConfigs: TableColumnConfig<TColumnKey>[],
   visibleColumnIndices: number[],
   expansionTogglePlacement: TColumnKey | undefined,
 ): number => {
   const firstVisibleColIndex = visibleColumnIndices[0] ?? 0;
   const lastVisibleColIndex =
     visibleColumnIndices[visibleColumnIndices.length - 1] ??
-    Math.max(0, unHiddenColumnConfigs.length - 1);
+    Math.max(0, renderedColumnConfigs.length - 1);
   if (expansionTogglePlacement === undefined) {
     return firstVisibleColIndex;
   }
   return (
     visibleColumnIndices.find(
-      (idx) => unHiddenColumnConfigs[idx]?.columnKey === expansionTogglePlacement,
+      (idx) => renderedColumnConfigs[idx]?.columnKey === expansionTogglePlacement,
     ) ?? lastVisibleColIndex
   );
 };
@@ -153,6 +154,8 @@ const GenericTableV2 = <
   rowRange,
   getIsRowSelected,
   rowExpansion,
+  reorderableColumnKeys,
+  onColumnOrderChange,
   ...otherProps
 }: GenericV2TableProps<TColumnKey, TActionType, TActionOn>) => {
   validateColumnKeys(columnConfigs);
@@ -167,6 +170,9 @@ const GenericTableV2 = <
       stickyLastCellInRow,
       withColumnDivider,
       tableContainerBorder,
+      reorderableTableFrame,
+      reorderableTableFrameBorder,
+      reorderableTableContainer,
       tabbedTableContainer,
       disabledRow,
     },
@@ -230,7 +236,7 @@ const GenericTableV2 = <
   // 1. Columns with hidden set to true
   // 2. Column keys on endAdormentColumnKeyInCompactView because they will be combined with
   //    the main columns
-  const unHiddenColumnConfigs = useMemo(() => {
+  const visibleColumnConfigs = useMemo(() => {
     const hiddenColumns: Set<TColumnKey> = new Set();
     columnConfigs.forEach((config) => {
       if (config.hidden) {
@@ -242,6 +248,16 @@ const GenericTableV2 = <
     });
     return columnConfigs.filter((config) => !hiddenColumns.has(config.columnKey));
   }, [columnConfigs, isCompactView]);
+  const tableContainerRef = useRef<HTMLDivElement>(null);
+  // During a column drag this is the live preview order, so headers and body
+  // cells render from the same list.
+  const { columnConfigs: renderedColumnConfigs, reordering: columnReordering } =
+    useTableColumnReordering({
+      columnConfigs: visibleColumnConfigs,
+      reorderableColumnKeys,
+      onColumnOrderChange,
+      tableContainerRef,
+    });
 
   const sortedParentRows = useMemo(() => {
     const rowDataWithoutSummaryRow = rowData.slice(tableConfig?.firstDataRowIsSummary ? 1 : 0);
@@ -315,10 +331,10 @@ const GenericTableV2 = <
     if (!expandedRowColumnsByColumn) {
       return false;
     }
-    return unHiddenColumnConfigs.some(
+    return visibleColumnConfigs.some(
       (config) => expandedRowColumnsByColumn[config.columnKey] !== undefined,
     );
-  }, [expandedRowColumnsByColumn, unHiddenColumnConfigs]);
+  }, [expandedRowColumnsByColumn, visibleColumnConfigs]);
 
   const { paginatedData: defaultPaginatedParentRows, ...defaultPaginationProps } =
     useLocalPaginatedAdapter(sortedParentRows);
@@ -359,19 +375,19 @@ const GenericTableV2 = <
         isExpanded: isRowExpanded,
         isCompactView,
         toggleRowExpansion: toggleThisRowExpansion,
-        columnConfigs: unHiddenColumnConfigs,
-        columnCount: unHiddenColumnConfigs.length,
+        columnConfigs: renderedColumnConfigs,
+        columnCount: renderedColumnConfigs.length,
       };
 
       const expansionTogglePlacement = rowExpansion?.expandTogglePlacement;
       const showExpansionToggle = isRowExpandable && (rowExpansion?.showToggleInFirstCell ?? true);
-      const visibleColumnIndices = unHiddenColumnConfigs
+      const visibleColumnIndices = renderedColumnConfigs
         .map((cfg, idx) => ({ cfg, idx }))
         .filter(({ cfg }) => !rowInfo.get(cfg.columnKey)?.skipCell)
         .map(({ idx }) => idx);
       const isToggleBeforeContent = expansionTogglePlacement === undefined;
       const expansionToggleColumnIndex = resolveExpansionToggleColumnIndex(
-        unHiddenColumnConfigs,
+        renderedColumnConfigs,
         visibleColumnIndices,
         expansionTogglePlacement,
       );
@@ -408,7 +424,7 @@ const GenericTableV2 = <
                 }
               : undefined
           }>
-          {unHiddenColumnConfigs.map((config, colIndex) => {
+          {renderedColumnConfigs.map((config, colIndex) => {
             const cellValue = rowInfo.get(config.columnKey);
             if (cellValue?.skipCell) {
               return null;
@@ -493,16 +509,17 @@ const GenericTableV2 = <
                 align={config.columnAlignment ?? ColumnTypeToAlign[config.columnType]}
                 colSpan={cellValue?.colSpan}
                 key={config.columnKey}
+                data-table-column-key={String(config.columnKey)}
                 className={cellValue?.cellOverrideClassName}
-                style={
-                  cellValue
+                style={{
+                  ...(cellValue
                     ? {
                         ...formatCellBackgroundStyle(cellValue, config, theme),
                         ...formatCellTextStyle(cellValue),
                         ...cellValue.cellOverrideStyle,
                       }
-                    : undefined
-                }>
+                    : undefined),
+                }}>
                 {contentWithOptionalToggle}
               </GenericTableCell>
             );
@@ -514,7 +531,7 @@ const GenericTableV2 = <
         return [parentRow];
       }
 
-      const expandedColumnEntries = unHiddenColumnConfigs.map((config) => {
+      const expandedColumnEntries = renderedColumnConfigs.map((config) => {
         const expandedColumnDefinition = expandedRowColumnsByColumn[config.columnKey];
         if (!expandedColumnDefinition) {
           return {
@@ -617,6 +634,7 @@ const GenericTableV2 = <
                   ColumnTypeToAlign[expandedCellConfig.columnType]
                 }
                 colSpan={expandedCellSpec?.colSpan}
+                data-table-column-key={String(entry.expandedColumnConfig.columnKey)}
                 style={{
                   ...(hasExpandedCellValue
                     ? formatCellBackgroundStyle(expandedCellValue, expandedCellConfig, theme)
@@ -664,7 +682,7 @@ const GenericTableV2 = <
     theme,
     toggleRowExpansion,
     translate,
-    unHiddenColumnConfigs,
+    renderedColumnConfigs,
   ]);
 
   const summaryRowContent = useMemo(() => {
@@ -672,11 +690,53 @@ const GenericTableV2 = <
       return undefined;
     }
     const summaryRowData = rowData.length ? rowData[0] : undefined;
-    return unHiddenColumnConfigs.map((config) => {
+    return renderedColumnConfigs.map((config) => {
       const cellValue = summaryRowData?.get(config.columnKey);
       return cellValue ? formatCellContent(cellValue, config, locale, translate, true) : '';
     });
-  }, [locale, rowData, tableConfig?.firstDataRowIsSummary, translate, unHiddenColumnConfigs]);
+  }, [locale, rowData, tableConfig?.firstDataRowIsSummary, translate, renderedColumnConfigs]);
+
+  const tableContent = (
+    <TableContainer
+      ref={tableContainerRef}
+      data-table-column-reorder-boundary
+      className={cx(
+        {
+          [tableContainerBorder]:
+            onColumnOrderChange === undefined && (tableConfig?.tableBorder ?? true),
+          [reorderableTableContainer]: onColumnOrderChange !== undefined,
+          [tabbedTableContainer]: onColumnOrderChange === undefined && isInTabSwitchedContext,
+        },
+        classes?.tableContainer,
+      )}>
+      <Table
+        className={cx(tableLayout, {
+          [withColumnDivider]: !!tableConfig?.columnDivider,
+          [stickyFirstCellInRow]: !!tableConfig?.stickyFirstColumn,
+          [stickyLastCellInRow]: !!tableConfig?.stickyLastColumn,
+        })}
+        stickyHeader={!!tableConfig?.stickyHeader}>
+        <GenericTableHeaderRows
+          columnConfigs={renderedColumnConfigs}
+          order={order}
+          orderBy={orderBy}
+          onSort={handleGenericSortOnClick}
+          summaryRowContent={summaryRowContent}
+          isDataLoading={otherProps.isDataLoading}
+          reorderableColumnKeys={reorderableColumnKeys}
+          onColumnOrderChange={onColumnOrderChange}
+        />
+        <GenericTableBodyWrapper
+          isV2
+          columns={renderedColumnConfigs.length}
+          showNoDataMessage={showNoDataMessage ?? effectivePagination?.total === 0}
+          emptyStateTableHeight={emptyStateTableHeight}
+          {...otherProps}>
+          {renderedRows}
+        </GenericTableBodyWrapper>
+      </Table>
+    </TableContainer>
+  );
 
   return (
     <Grid container item XSmall={12} direction='row'>
@@ -685,39 +745,19 @@ const GenericTableV2 = <
           {tableHeader}
         </Grid>
       )}
-      <TableContainer
-        className={cx(
-          {
-            [tableContainerBorder]: tableConfig?.tableBorder ?? true,
-            [tabbedTableContainer]: isInTabSwitchedContext,
-          },
-          classes?.tableContainer,
-        )}>
-        <Table
-          className={cx(tableLayout, {
-            [withColumnDivider]: !!tableConfig?.columnDivider,
-            [stickyFirstCellInRow]: !!tableConfig?.stickyFirstColumn,
-            [stickyLastCellInRow]: !!tableConfig?.stickyLastColumn,
-          })}
-          stickyHeader={!!tableConfig?.stickyHeader}>
-          <GenericTableHeaderRows
-            columnConfigs={unHiddenColumnConfigs}
-            order={order}
-            orderBy={orderBy}
-            onSort={handleGenericSortOnClick}
-            summaryRowContent={summaryRowContent}
-            isDataLoading={otherProps.isDataLoading}
-          />
-          <GenericTableBodyWrapper
-            isV2
-            columns={unHiddenColumnConfigs.length}
-            showNoDataMessage={showNoDataMessage ?? effectivePagination?.total === 0}
-            emptyStateTableHeight={emptyStateTableHeight}
-            {...otherProps}>
-            {renderedRows}
-          </GenericTableBodyWrapper>
-        </Table>
-      </TableContainer>
+      <GenericTableColumnReordering reordering={columnReordering}>
+        {onColumnOrderChange === undefined ? (
+          tableContent
+        ) : (
+          <div
+            className={cx(reorderableTableFrame, {
+              [reorderableTableFrameBorder]: tableConfig?.tableBorder ?? true,
+              [tabbedTableContainer]: isInTabSwitchedContext,
+            })}>
+            {tableContent}
+          </div>
+        )}
+      </GenericTableColumnReordering>
       {effectivePagination && (
         <Grid item XSmall={12} container justifyContent='flex-end'>
           <GenericTablePagination {...effectivePagination} component='div' />

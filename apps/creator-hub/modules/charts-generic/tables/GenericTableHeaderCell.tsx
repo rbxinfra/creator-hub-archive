@@ -1,11 +1,25 @@
-import { useMemo, useCallback } from 'react';
+import { useMemo, useCallback, useState } from 'react';
+import { closestCenter } from '@dnd-kit/collision';
+import { useDragOperation } from '@dnd-kit/react';
+import { useSortable } from '@dnd-kit/react/sortable';
 import { useTranslation } from '@rbx/intl';
-import { Checkbox, TableSortLabel, useMediaQuery, useTheme } from '@rbx/ui';
+import {
+  Checkbox,
+  DragHandleIcon,
+  IconButton,
+  TableSortLabel,
+  useMediaQuery,
+  useTheme,
+} from '@rbx/ui';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
+import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import formatHeaderBackgroundStyle from './formatHeaderBackgroundStyle';
 import GenericCellContentWithTooltip from './GenericCellContentWithTooltip';
 import GenericTableCell from './GenericTableCell';
 import useGenericTableHeaderCellStyles from './GenericTableHeaderCell.styles';
+import { TABLE_COLUMN_SORTABLE_MODIFIERS } from './tableColumnDragModifiers';
+import { SORTABLE_TRANSITION_DISABLED } from './tableColumnReorderAnimation';
 import type { TableColumnConfig } from './types/GenericColumnType';
 import { ColumnType, ColumnTypeToAlign, resolveTableColumnTitle } from './types/GenericColumnType';
 import { TableSortOrder } from './types/TableSort';
@@ -23,6 +37,8 @@ type TGenericTableHeaderCellProps<TColumnKey extends string | number> = {
   orderBy: TColumnKey | undefined;
   onSort: (key: TColumnKey, sortOrder?: TableSortOrder) => void;
   isDataLoading?: boolean;
+  isReorderable?: boolean;
+  reorderIndex: number;
 };
 const GenericTableHeaderCell = <TColumnKey extends string | number>({
   config,
@@ -30,13 +46,32 @@ const GenericTableHeaderCell = <TColumnKey extends string | number>({
   orderBy,
   onSort,
   isDataLoading,
+  isReorderable = false,
+  reorderIndex,
 }: TGenericTableHeaderCellProps<TColumnKey>) => {
   const theme = useTheme();
   const isScrollableView = useMediaQuery((t) => t.breakpoints.between('Medium', 'XLarge'));
-  const { translate } = useTranslationWrapper(useTranslation());
+  const { translate, tPendingTranslation } = useTranslationWrapper(useTranslation());
+  const reorderColumnLabel = tPendingTranslation(
+    'Reorder metric column',
+    'Accessible label for a table metric column drag handle.',
+    translationKey('Action.ExploreMode.ReorderTableColumn', TranslationNamespace.Analytics),
+  );
   const {
-    classes: { headerCell, hiddenSortIcon, label, labelIcon },
+    classes: { headerCell, hiddenSortIcon, label, labelIcon, dragHandle, dragHandleVisible },
+    cx,
   } = useGenericTableHeaderCellStyles();
+  const { handleRef, ref } = useSortable({
+    id: String(config.columnKey),
+    index: reorderIndex,
+    disabled: !isReorderable,
+    collisionDetector: closestCenter,
+    modifiers: TABLE_COLUMN_SORTABLE_MODIFIERS,
+    // The table animates whole columns on reorder; dnd-kit would only move the header.
+    transition: SORTABLE_TRANSITION_DISABLED,
+  });
+  const { source: dragSource } = useDragOperation();
+  const [isDragHandleVisible, setIsDragHandleVisible] = useState(false);
 
   const columnWidth = useMemo(() => {
     if (!isScrollableView) {
@@ -106,7 +141,27 @@ const GenericTableHeaderCell = <TColumnKey extends string | number>({
       align={config.columnAlignment ?? ColumnTypeToAlign[config.columnType]}
       key={config.columnKey}
       width={columnWidth}
+      ref={ref}
+      data-table-column-key={String(config.columnKey)}
+      data-table-reorder-header
+      onMouseEnter={() => setIsDragHandleVisible(true)}
+      onMouseLeave={() => setIsDragHandleVisible(false)}
+      onFocusCapture={() => setIsDragHandleVisible(true)}
+      onBlurCapture={() => setIsDragHandleVisible(false)}
       style={formatHeaderBackgroundStyle(config, theme)}>
+      {isReorderable ? (
+        <IconButton
+          ref={handleRef}
+          aria-label={reorderColumnLabel}
+          data-table-column-drag-handle
+          size='small'
+          color='onMediaLight'
+          variant='contained'
+          className={cx(dragHandle, isDragHandleVisible && !dragSource && dragHandleVisible)}
+          onClick={(event) => event.stopPropagation()}>
+          <DragHandleIcon fontSize='small' />
+        </IconButton>
+      ) : null}
       {!config.sort ? (
         cellContent
       ) : (

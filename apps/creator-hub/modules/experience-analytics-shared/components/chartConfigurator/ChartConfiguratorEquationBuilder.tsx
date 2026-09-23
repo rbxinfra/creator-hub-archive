@@ -78,6 +78,12 @@ export type MetricSource = {
   pseudoDimensionValues?: TRAQIV2UIMetricFanoutDimensionValues;
 };
 
+export type ComputedMetricDraft = {
+  readonly sources: readonly MetricSource[];
+  readonly formula: string;
+  readonly name?: string;
+};
+
 // A MetricSource becomes "complete" once the user has picked a numeric metric
 // for it. Only complete sources can be serialized to a ComputedMetricSource
 // and emitted downstream; the equation-builder effect won't compose a
@@ -184,10 +190,14 @@ type ChartConfiguratorEquationBuilderProps = {
   sourceFilterResource?: ExploreModeMetricSourceFilterDrawerConfig['resource'];
   sourceFilterDimensionsByMetric?: SourceFilterDimensionsByMetric;
   onComputedMetricChange: (cm: ComputedMetric | null) => void;
+  onComputedMetricDraftChange?: (draft: ComputedMetricDraft) => void;
   initialComputedMetric?: ComputedMetric | null;
+  initialComputedMetricDraft?: ComputedMetricDraft;
   defaultMetric?: TChartConfiguratorMetrics | null;
   chartContext?: ComputedMetricSemanticsChartContext;
   metricVariant?: MetricVariant | null;
+  /** Starts with the formula input open when embedded in a formula column editor. */
+  initiallyExpandFormula?: boolean;
 };
 
 const nextVariableKey = (sources: MetricSource[]): string | null => {
@@ -309,10 +319,13 @@ const ChartConfiguratorEquationBuilder: FC<ChartConfiguratorEquationBuilderProps
   sourceFilterResource,
   sourceFilterDimensionsByMetric,
   onComputedMetricChange,
+  onComputedMetricDraftChange,
   initialComputedMetric,
+  initialComputedMetricDraft,
   defaultMetric,
   chartContext,
   metricVariant,
+  initiallyExpandFormula = false,
 }) => {
   const {
     classes: { root, addButton },
@@ -329,18 +342,27 @@ const ChartConfiguratorEquationBuilder: FC<ChartConfiguratorEquationBuilderProps
     translationKey('Error.ExploreMode.FormulaNameBlocked', TranslationNamespace.Analytics),
   );
 
-  const [sources, setSources] = useState<MetricSource[]>(() =>
-    createInitialSources(initialComputedMetric, defaultMetric),
+  const [sources, setSources] = useState<MetricSource[]>(
+    () =>
+      initialComputedMetricDraft?.sources.map((source) => ({ ...source })) ??
+      createInitialSources(initialComputedMetric, defaultMetric),
   );
   const [formula, setFormula] = useState(
-    () => initialComputedMetric?.formula ?? (defaultMetric ? 'A' : ''),
+    () =>
+      initialComputedMetricDraft?.formula ??
+      initialComputedMetric?.formula ??
+      (defaultMetric ? 'A' : ''),
   );
   // Leave the editable formula-name input empty until the user types into it.
   // The card and chart title both fall back to "Untitled formula" when this
   // is empty, so we never thread the raw formula expression — or any
   // placeholder seed value — into the saved metric or the chart title.
-  const [formulaName, setFormulaName] = useState(() => initialComputedMetric?.name ?? '');
-  const [expandedCardIndex, setExpandedCardIndex] = useState<number | null>(() => null);
+  const [formulaName, setFormulaName] = useState(
+    () => initialComputedMetricDraft?.name ?? initialComputedMetric?.name ?? '',
+  );
+  const [expandedCardIndex, setExpandedCardIndex] = useState<number | null>(() =>
+    initiallyExpandFormula ? sources.length : null,
+  );
   const lastEmittedComputedMetricRef = useRef<string | null>(
     initialComputedMetric ? serializeComputedMetricToQueryParam(initialComputedMetric) : null,
   );
@@ -388,6 +410,14 @@ const ChartConfiguratorEquationBuilder: FC<ChartConfiguratorEquationBuilderProps
       }),
     [sources, formula, confirmedFormulaName, availableMetrics, chartContext],
   );
+
+  useEffect(() => {
+    onComputedMetricDraftChange?.({
+      sources,
+      formula,
+      ...(formulaName ? { name: formulaName } : {}),
+    });
+  }, [formula, formulaName, onComputedMetricDraftChange, sources]);
 
   // Publish from one synchronization point after state, moderation, or parent
   // context changes. Publication is idempotent, including the computed-metric

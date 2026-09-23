@@ -38,7 +38,7 @@ const useCustomMetricBadges = (): CustomMetricBadges => {
   const labeledValues = (label: string, values: string[]): string =>
     tPendingTranslation(
       '{dimension}: {values}',
-      'A custom metric label (dimension or source) followed by its value(s), used for filter chips and the metric source line.',
+      'Filter chip on a custom metric row: a dimension name followed by its selected values.',
       translationKey(
         'Label.ExperimentCreation.CustomMetricFilterBadge',
         TranslationNamespace.UniverseConfigAndExperimentation,

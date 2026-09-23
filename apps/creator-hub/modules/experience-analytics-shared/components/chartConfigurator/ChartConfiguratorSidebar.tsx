@@ -24,7 +24,6 @@ import type { BenchmarkOverlayType } from '../../hooks/useAnalyticsBenchmarks';
 import useRAQIV2TranslationDependencies from '../../hooks/useRAQIV2TranslationDependencies';
 import type RAQIV2ChartContext from '../../types/RAQIV2ChartContext';
 import type { MetricVariant } from '../../utils/metricVariant';
-import type { AnalyticsTableMetricColumn } from '../RAQIV2/table/AnalyticsTableMetricColumn';
 import ChartConfiguratorChartTypeSelector from './ChartConfiguratorChartTypeSelector';
 import ChartConfiguratorCustomEventControls from './ChartConfiguratorCustomEventControls';
 import ChartConfiguratorEquationBuilder from './ChartConfiguratorEquationBuilder';
@@ -55,7 +54,6 @@ export type {
 
 const COLLAPSE_TOOLTIP_DELAY_MS = 200;
 const EMPTY_BENCHMARK_TYPES: readonly BenchmarkOverlayType[] = [];
-const EMPTY_TABLE_ADDITIONAL_COLUMNS: AnalyticsTableMetricColumn[] = [];
 
 const useStyles = makeStyles()(() => ({
   // Spacing for these blocks (gap, padding, margin) is applied via Foundation
@@ -331,27 +329,24 @@ const ChartTypeSection = memo<ChartTypeSectionProps>(({ chartControls, handleCha
 ));
 ChartTypeSection.displayName = 'ChartTypeSection';
 
-type TableAdditionalColumnsSectionProps = {
+type TableColumnsSectionProps = {
   readonly dispatch: ChartConfiguratorSidebarProps['dispatch'];
   readonly metricControls: ChartConfiguratorMetricControlsProps;
   readonly tableControls: Extract<ChartConfiguratorTableControlsProps, { mode: 'table' }>;
 };
 
-const TableAdditionalColumnsSection = memo<TableAdditionalColumnsSectionProps>(
+const TableColumnsSection = memo<TableColumnsSectionProps>(
   ({ dispatch, metricControls, tableControls }) => (
     <ChartConfiguratorAdditionalMetricColumns
-      columns={tableControls.tableAdditionalColumns ?? EMPTY_TABLE_ADDITIONAL_COLUMNS}
-      onColumnsChange={(tableAdditionalColumns) =>
-        dispatch({ type: 'set-table-additional-columns', tableAdditionalColumns })
-      }
+      columns={tableControls.tableColumns}
+      onColumnsChange={(tableColumns) => dispatch({ type: 'set-table-columns', tableColumns })}
       availableMetrics={metricControls.availableMetrics}
       sourceFilterResource={metricControls.sourceFilterResource}
       sourceFilterDimensionsByMetric={metricControls.sourceFilterDimensionsByMetric}
-      primaryColumnCount={tableControls.tablePrimaryColumnCount ?? 1}
     />
   ),
 );
-TableAdditionalColumnsSection.displayName = 'TableAdditionalColumnsSection';
+TableColumnsSection.displayName = 'TableColumnsSection';
 
 type OverlaySectionProps = {
   readonly availableBenchmarkTypes: readonly BenchmarkOverlayType[];
@@ -391,18 +386,12 @@ type LowerChartControlsSectionProps = {
   readonly tableControls: ChartConfiguratorTableControlsProps;
 };
 
-// Table charts use this lower-control slot for additional metric columns.
-// Non-table charts use the same slot for overlays, when the caller enables them.
+// Table charts render their columns in place of the primary metric controls.
+// Non-table charts use this lower-control slot for overlays when enabled.
 const LowerChartControlsSection = memo<LowerChartControlsSectionProps>(
-  ({ availableBenchmarkTypes, dispatch, metricControls, overlayControls, tableControls }) => {
+  ({ availableBenchmarkTypes, dispatch, overlayControls, tableControls }) => {
     if (tableControls.mode === 'table') {
-      return (
-        <TableAdditionalColumnsSection
-          dispatch={dispatch}
-          metricControls={metricControls}
-          tableControls={tableControls}
-        />
-      );
+      return null;
     }
     if (!overlayControls.isEnabled) {
       return null;
@@ -640,17 +629,25 @@ const ChartConfiguratorSidebar: FC<ChartConfiguratorSidebarProps> = ({
 
       {titleControls && <TitleSection className={section} titleControls={titleControls} />}
 
-      <MetricSection
-        className={section}
-        dispatch={tracedDispatch}
-        useOperationsLabel={useOperationsLabel}
-        metricControls={metricControls}
-        equationBuilderChartContext={equationBuilderChartContext}
-        equationBuilderDefaultMetric={equationBuilderDefaultMetric}
-        equationBuilderMetrics={equationBuilderMetrics}
-        handleToggleOperations={handleToggleOperations}
-        metricVariant={breakdownControls.metricVariant}
-      />
+      {isTableMode ? (
+        <TableColumnsSection
+          dispatch={tracedDispatch}
+          metricControls={metricControls}
+          tableControls={resolvedTableControls}
+        />
+      ) : (
+        <MetricSection
+          className={section}
+          dispatch={tracedDispatch}
+          useOperationsLabel={useOperationsLabel}
+          metricControls={metricControls}
+          equationBuilderChartContext={equationBuilderChartContext}
+          equationBuilderDefaultMetric={equationBuilderDefaultMetric}
+          equationBuilderMetrics={equationBuilderMetrics}
+          handleToggleOperations={handleToggleOperations}
+          metricVariant={breakdownControls.metricVariant}
+        />
+      )}
 
       <Divider variant='Standard' />
 

@@ -4,10 +4,14 @@ import {
   RAQIV2MetricGranularity,
   RAQIV2UIMetric,
 } from '@rbx/creator-hub-analytics-config';
+import { ChartType } from '@modules/charts-generic/charts/types/ChartTypes';
 import AnalyticsQueryParams from '@modules/charts-generic/enums/AnalyticsQueryParams';
 import type { ChartConfiguratorChartType } from '@modules/experience-analytics-shared/chartConfigurator/ChartConfiguratorChartTypes';
 import type { TChartConfiguratorMetrics } from '@modules/experience-analytics-shared/chartConfigurator/chartConfiguratorMetricsConfig';
-import { ControlledChartConfiguratorActionType } from '@modules/experience-analytics-shared/chartConfigurator/controlledChartConfiguratorState';
+import {
+  ControlledChartConfiguratorActionType,
+  projectFirstCompletedTableColumnToChartSelection,
+} from '@modules/experience-analytics-shared/chartConfigurator/controlledChartConfiguratorState';
 import type {
   ComparisonCustomStartDateValue,
   ComparisonOffsetValue,
@@ -35,7 +39,6 @@ import {
   buildExploreControlledSeedFromUrlInput,
   type ExploreControlledOverlayState,
   deserializeExploreAnnotationParams,
-  deserializeExploreTableAdditionalColumnsParams,
   serializeExploreLaunchIntentCleanupParams,
   serializeExploreBenchmarkTypeParams,
   serializeExploreChartTypeGranularityParams,
@@ -45,7 +48,7 @@ import {
   serializeExploreCustomEventsSourceParams,
   serializeExploreMetricParams,
   serializeExploreOverlayParams,
-  serializeExploreTableAdditionalColumnsParams,
+  serializeExploreTableColumnsV1,
 } from './exploreControlledChartConfiguratorState';
 
 const withL7Smoothing = (
@@ -76,6 +79,7 @@ const exploreControlledCoreQueryKeys = [
   AnalyticsQueryParams.OverlayComparisonCustomStartTime,
   AnalyticsQueryParams.TableMetric,
   AnalyticsQueryParams.TableMetricFilters,
+  AnalyticsQueryParams.TableColumnsV1,
   AnalyticsQueryParams.Annotation,
   AnalyticsQueryParams.FilterAnnotation,
   AnalyticsQueryParams.Preset,
@@ -88,28 +92,6 @@ const ComputedMetricUrlSyncDebounceMs = 500;
 
 type SetQueryParamsOptions = Parameters<ReturnType<typeof useQueryParams>[1]>[1];
 export type ExploreModeQueryParamsOptions = SetQueryParamsOptions;
-type TableAdditionalColumnsUpdate =
-  | readonly AnalyticsTableMetricColumn[]
-  | ((
-      previousColumns: readonly AnalyticsTableMetricColumn[],
-    ) => readonly AnalyticsTableMetricColumn[]);
-
-const getTableAdditionalColumnsDraftKey = (
-  columns: readonly AnalyticsTableMetricColumn[],
-): string =>
-  JSON.stringify(
-    columns.map(({ type, key, metric, filters }) => ({
-      type,
-      key,
-      metric,
-      filters: filters ?? null,
-    })),
-  );
-
-const getTableAdditionalColumnsPersistenceKey = (
-  columns: readonly AnalyticsTableMetricColumn[],
-): string => JSON.stringify(serializeExploreTableAdditionalColumnsParams(columns));
-
 const applyExploreOverlayStatePatch = (
   current: ExploreControlledOverlayState,
   patch: Partial<ExploreControlledOverlayState>,
@@ -145,28 +127,77 @@ export default function useExploreControlledChartConfiguratorCoreUrlSync({
     },
     [setCoreQueryParams],
   );
-  const seed = useMemo(
-    () =>
-      buildExploreControlledSeedFromUrlInput({
-        queryMetric: queryParams[AnalyticsQueryParams.Metric],
-        queryComputedMetric: queryParams[AnalyticsQueryParams.ComputedMetric],
-        queryChartType: queryParams[AnalyticsQueryParams.ChartType],
-        queryGranularity: queryParams[AnalyticsQueryParams.Granularity],
-        queryBreakdown: queryParams[AnalyticsQueryParams.Breakdown],
-        queryL7Smoothing: queryParams[ExploreL7SmoothingQueryKey],
-        allowedMetrics,
-        availableChartTypes,
-        defaultGranularity,
-        isMetricVariantChartStateEnabled,
-      }),
-    [
+  const queryTableColumnsV1 = queryParams[AnalyticsQueryParams.TableColumnsV1];
+  const queryTableColumnsV1Key = JSON.stringify(queryTableColumnsV1);
+  const [tableColumnsSeedState, setTableColumnsSeedState] = useState<{
+    queryKey: string | undefined;
+    value: typeof queryTableColumnsV1;
+    draftColumns: readonly AnalyticsTableMetricColumn[] | undefined;
+    navigationRevision: number;
+  }>(() => ({
+    queryKey: queryTableColumnsV1Key,
+    value: queryTableColumnsV1,
+    draftColumns: undefined,
+    navigationRevision: 0,
+  }));
+  const [pendingTableColumnsWriteQueryKeys, setPendingTableColumnsWriteQueryKeys] = useState<
+    string[]
+  >([]);
+  if (tableColumnsSeedState.queryKey !== queryTableColumnsV1Key) {
+    const pendingWriteIndex =
+      queryTableColumnsV1Key === undefined
+        ? -1
+        : pendingTableColumnsWriteQueryKeys.indexOf(queryTableColumnsV1Key);
+    if (pendingWriteIndex >= 0) {
+      setPendingTableColumnsWriteQueryKeys((pendingKeys) =>
+        pendingKeys.slice(pendingWriteIndex + 1),
+      );
+      setTableColumnsSeedState((previousState) => ({
+        ...previousState,
+        queryKey: queryTableColumnsV1Key,
+      }));
+    } else {
+      setPendingTableColumnsWriteQueryKeys([]);
+      setTableColumnsSeedState({
+        queryKey: queryTableColumnsV1Key,
+        value: queryTableColumnsV1,
+        draftColumns: undefined,
+        navigationRevision: tableColumnsSeedState.navigationRevision + 1,
+      });
+    }
+  }
+  const tableColumnsSeedParam = tableColumnsSeedState.value;
+  const seed = useMemo(() => {
+    const urlSeed = buildExploreControlledSeedFromUrlInput({
+      queryMetric: queryParams[AnalyticsQueryParams.Metric],
+      queryComputedMetric: queryParams[AnalyticsQueryParams.ComputedMetric],
+      queryChartType: queryParams[AnalyticsQueryParams.ChartType],
+      queryGranularity: queryParams[AnalyticsQueryParams.Granularity],
+      queryBreakdown: queryParams[AnalyticsQueryParams.Breakdown],
+      queryL7Smoothing: queryParams[ExploreL7SmoothingQueryKey],
+      queryTableColumnsV1: tableColumnsSeedParam,
+      queryTableMetric: queryParams[AnalyticsQueryParams.TableMetric],
+      queryTableMetricFilters: queryParams[AnalyticsQueryParams.TableMetricFilters],
       allowedMetrics,
       availableChartTypes,
       defaultGranularity,
       isMetricVariantChartStateEnabled,
-      queryParams,
-    ],
-  );
+    });
+    return {
+      ...urlSeed,
+      // Navigating back to the original URL must reset even if its serialized
+      // seed matches the one retained while local drafts were being edited.
+      seedKey: `${urlSeed.seedKey}:${tableColumnsSeedState.navigationRevision}`,
+    };
+  }, [
+    allowedMetrics,
+    availableChartTypes,
+    defaultGranularity,
+    isMetricVariantChartStateEnabled,
+    queryParams,
+    tableColumnsSeedParam,
+    tableColumnsSeedState.navigationRevision,
+  ]);
   const overlayState = useMemo(
     () =>
       buildExploreControlledOverlayStateFromUrlInput({
@@ -182,42 +213,6 @@ export default function useExploreControlledChartConfiguratorCoreUrlSync({
   useEffect(() => {
     overlayStateRef.current = overlayState;
   }, [overlayState]);
-  const queryTableMetric = queryParams[AnalyticsQueryParams.TableMetric];
-  const queryTableMetricFilters = queryParams[AnalyticsQueryParams.TableMetricFilters];
-  const tableAdditionalColumnsUrlKey = useMemo(
-    () =>
-      JSON.stringify({
-        allowedMetrics: [...allowedMetrics],
-        queryTableMetric,
-        queryTableMetricFilters,
-      }),
-    [allowedMetrics, queryTableMetric, queryTableMetricFilters],
-  );
-  const persistedTableAdditionalColumns = useMemo(
-    () =>
-      deserializeExploreTableAdditionalColumnsParams({
-        queryTableMetric,
-        queryTableMetricFilters,
-        availableMetrics: allowedMetrics,
-      }),
-    [allowedMetrics, queryTableMetric, queryTableMetricFilters],
-  );
-  const [draftTableAdditionalColumns, setDraftTableAdditionalColumns] = useState(
-    persistedTableAdditionalColumns,
-  );
-  const draftTableAdditionalColumnsRef = useRef(persistedTableAdditionalColumns);
-  const tableAdditionalColumnsPersistenceKeyRef = useRef(
-    getTableAdditionalColumnsPersistenceKey(persistedTableAdditionalColumns),
-  );
-  const [tableAdditionalColumnsUrlKeyState, setTableAdditionalColumnsUrlKeyState] = useState(
-    tableAdditionalColumnsUrlKey,
-  );
-  useEffect(() => {
-    draftTableAdditionalColumnsRef.current = draftTableAdditionalColumns;
-    tableAdditionalColumnsPersistenceKeyRef.current = getTableAdditionalColumnsPersistenceKey(
-      draftTableAdditionalColumns,
-    );
-  }, [draftTableAdditionalColumns]);
   const annotationOptions = useMemo(
     () =>
       deserializeExploreAnnotationParams({
@@ -225,6 +220,15 @@ export default function useExploreControlledChartConfiguratorCoreUrlSync({
         queryFilterAnnotation: queryParams[AnalyticsQueryParams.FilterAnnotation],
       }),
     [queryParams],
+  );
+  const draftInitialState = useMemo(
+    () => ({
+      ...seed.initialState,
+      // Persistence omits unfinished columns. Keep the full local draft through
+      // our own URL acknowledgements and unrelated query changes.
+      tableColumns: tableColumnsSeedState.draftColumns ?? seed.initialState.tableColumns,
+    }),
+    [seed.initialState, tableColumnsSeedState.draftColumns],
   );
   const {
     state,
@@ -236,7 +240,7 @@ export default function useExploreControlledChartConfiguratorCoreUrlSync({
     hasSharedDateRanges,
   } = useControlledChartConfiguratorDraft({
     allowedMetrics,
-    initialState: seed.initialState,
+    initialState: draftInitialState,
     seedKey: seed.seedKey,
   });
   const queryGranularity = queryParams[AnalyticsQueryParams.Granularity];
@@ -254,10 +258,6 @@ export default function useExploreControlledChartConfiguratorCoreUrlSync({
       queryGranularity,
       hasLocalExplicitGranularity: false,
     });
-  }
-  if (tableAdditionalColumnsUrlKeyState !== tableAdditionalColumnsUrlKey) {
-    setTableAdditionalColumnsUrlKeyState(tableAdditionalColumnsUrlKey);
-    setDraftTableAdditionalColumns([...persistedTableAdditionalColumns]);
   }
   const isGranularityExplicit =
     queryGranularity != null || granularityExplicitState.hasLocalExplicitGranularity;
@@ -465,14 +465,27 @@ export default function useExploreControlledChartConfiguratorCoreUrlSync({
   const setChartType = useCallback(
     (chartType: ChartConfiguratorChartType | null, options?: SetQueryParamsOptions) => {
       dispatch({ type: ControlledChartConfiguratorActionType.SetChartType, chartType });
-      const params = { [AnalyticsQueryParams.ChartType]: chartType };
+      const isLeavingTable =
+        chartType !== ChartType.Table && state.chartTypeOverride === ChartType.Table;
+      const params = {
+        [AnalyticsQueryParams.ChartType]: chartType,
+        ...(isLeavingTable
+          ? {
+              [AnalyticsQueryParams.TableColumnsV1]: null,
+              ...serializeExploreMetricParams({
+                ...projectFirstCompletedTableColumnToChartSelection(state.tableColumns),
+                smoothingOption: state.smoothingOption,
+              }),
+            }
+          : {}),
+      };
       if (options) {
         setQueryParams(params, options);
         return;
       }
       setQueryParams(params);
     },
-    [dispatch, setQueryParams],
+    [dispatch, setQueryParams, state.chartTypeOverride, state.smoothingOption, state.tableColumns],
   );
 
   const setGranularity = useCallback(
@@ -503,9 +516,22 @@ export default function useExploreControlledChartConfiguratorCoreUrlSync({
       } else {
         dispatch({ type: ControlledChartConfiguratorActionType.SetGranularity, granularity });
       }
-      setQueryParams(serializeExploreChartTypeGranularityParams({ chartType, granularity }));
+      const isLeavingTable =
+        chartType !== ChartType.Table && state.chartTypeOverride === ChartType.Table;
+      setQueryParams({
+        ...serializeExploreChartTypeGranularityParams({ chartType, granularity }),
+        ...(isLeavingTable
+          ? {
+              [AnalyticsQueryParams.TableColumnsV1]: null,
+              ...serializeExploreMetricParams({
+                ...projectFirstCompletedTableColumnToChartSelection(state.tableColumns),
+                smoothingOption: state.smoothingOption,
+              }),
+            }
+          : {}),
+      });
     },
-    [dispatch, setQueryParams],
+    [dispatch, setQueryParams, state.chartTypeOverride, state.smoothingOption, state.tableColumns],
   );
 
   const setDateRangeTypeWithGranularity = useCallback(
@@ -653,32 +679,55 @@ export default function useExploreControlledChartConfiguratorCoreUrlSync({
     [setQueryParams],
   );
 
-  const setTableAdditionalColumns = useCallback(
-    (update: TableAdditionalColumnsUpdate) => {
-      const previousColumns = draftTableAdditionalColumnsRef.current;
-      const columns = typeof update === 'function' ? update(previousColumns) : update;
-      if (columns === previousColumns) {
-        return;
-      }
-      if (
-        getTableAdditionalColumnsDraftKey(columns) ===
-        getTableAdditionalColumnsDraftKey(previousColumns)
-      ) {
-        return;
-      }
+  const setTableColumns = useCallback(
+    (columns: readonly AnalyticsTableMetricColumn[]) => {
       const nextColumns = [...columns];
-      draftTableAdditionalColumnsRef.current = nextColumns;
-      setDraftTableAdditionalColumns(nextColumns);
-
-      const nextSerializedColumns = serializeExploreTableAdditionalColumnsParams(nextColumns);
-      const nextPersistenceKey = JSON.stringify(nextSerializedColumns);
-      if (nextPersistenceKey === tableAdditionalColumnsPersistenceKeyRef.current) {
+      const serializedTableColumns = serializeExploreTableColumnsV1(nextColumns);
+      dispatch({
+        type: ControlledChartConfiguratorActionType.SetTableColumns,
+        tableColumns: nextColumns,
+      });
+      setTableColumnsSeedState((previousState) => ({
+        ...previousState,
+        draftColumns: nextColumns,
+      }));
+      if (serializedTableColumns === null) {
         return;
       }
-      tableAdditionalColumnsPersistenceKeyRef.current = nextPersistenceKey;
-      setQueryParams(nextSerializedColumns, { skipHistory: true });
+      setPendingTableColumnsWriteQueryKeys((pendingKeys) => [
+        ...pendingKeys,
+        JSON.stringify(serializedTableColumns),
+      ]);
+      setQueryParams(
+        {
+          [AnalyticsQueryParams.TableColumnsV1]: serializedTableColumns,
+          [AnalyticsQueryParams.TableMetric]: null,
+          [AnalyticsQueryParams.TableMetricFilters]: null,
+        },
+        { skipHistory: true },
+      );
     },
-    [setQueryParams],
+    [dispatch, setQueryParams],
+  );
+
+  const setTableAdditionalColumns = useCallback(
+    (
+      update:
+        | readonly AnalyticsTableMetricColumn[]
+        | ((
+            previousColumns: readonly AnalyticsTableMetricColumn[],
+          ) => readonly AnalyticsTableMetricColumn[]),
+    ) => {
+      const previousAdditionalColumns = state.tableColumns.slice(1);
+      const nextAdditionalColumns =
+        typeof update === 'function' ? update(previousAdditionalColumns) : update;
+      if (nextAdditionalColumns === previousAdditionalColumns) {
+        return;
+      }
+      const nextColumns = [...state.tableColumns.slice(0, 1), ...nextAdditionalColumns];
+      setTableColumns(nextColumns);
+    },
+    [setTableColumns, state.tableColumns],
   );
 
   const setAnnotationOptions = useCallback(
@@ -704,6 +753,7 @@ export default function useExploreControlledChartConfiguratorCoreUrlSync({
     });
   const isL7SmoothingEnabled =
     !isL7SmoothingDisabledFlag && state.smoothingOption === SmoothingOptionValue.L7MovingAverage;
+  const tableAdditionalColumns = useMemo(() => state.tableColumns.slice(1), [state.tableColumns]);
 
   return {
     state,
@@ -718,7 +768,8 @@ export default function useExploreControlledChartConfiguratorCoreUrlSync({
     setSmoothingOption,
     isL7SmoothingEnabled,
     overlayState,
-    tableAdditionalColumns: draftTableAdditionalColumns,
+    tableAdditionalColumns,
+    setTableColumns,
     annotationOptions,
     setMetric,
     setCustomEventSource,

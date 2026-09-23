@@ -10,6 +10,7 @@ import { getPreferredChartType } from '../constants/AnalyticsMetricDisplayConfig
 import type { BenchmarkOverlayType } from '../hooks/useAnalyticsBenchmarks';
 import type { UIFilters } from '../layout/ExperienceAnalyticsPageControlBar/filterUtils';
 import type { ComputedMetric, MetricLike } from '../types/ComputedMetric';
+import { getUIMetricFromAtomicMetricLike } from '../types/ComputedMetric';
 import { UIIntervalGranularities, type TUIGranularity } from '../utils/seriesGranularities';
 import {
   type ChartConfiguratorChartType,
@@ -77,7 +78,8 @@ export type ControlledChartConfiguratorChartSettings = {
   readonly comparisonOffset?: ComparisonOffsetValue;
   readonly comparisonCustomStartDate?: ComparisonCustomStartDateValue;
   readonly customEventFilters?: UIFilters;
-  readonly tableAdditionalColumns?: readonly AnalyticsTableMetricColumn[];
+  /** Complete ordered table column model, including the leftmost column. */
+  readonly tableColumns?: readonly AnalyticsTableMetricColumn[];
 };
 
 /**
@@ -120,7 +122,7 @@ export function buildControlledChartConfiguratorInitialState({
   comparisonOffset,
   comparisonCustomStartDate,
   customEventFilters,
-  tableAdditionalColumns,
+  tableColumns,
 }: {
   readonly metric: TChartConfiguratorMetrics | null;
   readonly computedMetric?: ComputedMetric | null;
@@ -133,7 +135,7 @@ export function buildControlledChartConfiguratorInitialState({
   readonly comparisonOffset?: ComparisonOffsetValue;
   readonly comparisonCustomStartDate?: ComparisonCustomStartDateValue;
   readonly customEventFilters?: UIFilters;
-  readonly tableAdditionalColumns?: readonly AnalyticsTableMetricColumn[];
+  readonly tableColumns?: readonly AnalyticsTableMetricColumn[];
 }): ControlledChartConfiguratorInitialState {
   const chartSettings: ControlledChartConfiguratorChartSettings = {
     chartType,
@@ -145,7 +147,7 @@ export function buildControlledChartConfiguratorInitialState({
     comparisonOffset,
     comparisonCustomStartDate,
     customEventFilters,
-    tableAdditionalColumns,
+    tableColumns,
   };
   if (computedMetric) {
     return {
@@ -183,7 +185,8 @@ export type ControlledChartConfiguratorState = {
   readonly comparisonOffset: ComparisonOffsetValue;
   readonly comparisonCustomStartDate: ComparisonCustomStartDateValue;
   readonly customEventFilters: UIFilters;
-  readonly tableAdditionalColumns: readonly AnalyticsTableMetricColumn[];
+  /** Authoritative ordered columns while editing a table. */
+  readonly tableColumns: readonly AnalyticsTableMetricColumn[];
 };
 
 export type ControlledChartConfiguratorStateSeed = {
@@ -227,7 +230,7 @@ export enum ControlledChartConfiguratorActionType {
   SetComparisonOffset = 'SET_COMPARISON_OFFSET',
   SetComparisonCustomStartDate = 'SET_COMPARISON_CUSTOM_START_DATE',
   SetCustomEventFilters = 'SET_CUSTOM_EVENT_FILTERS',
-  SetTableAdditionalColumns = 'SET_TABLE_ADDITIONAL_COLUMNS',
+  SetTableColumns = 'SET_TABLE_COLUMNS',
   CoerceGranularity = 'COERCE_GRANULARITY',
 }
 
@@ -296,8 +299,8 @@ export type ControlledChartConfiguratorAction =
       readonly filters: UIFilters;
     }
   | {
-      readonly type: ControlledChartConfiguratorActionType.SetTableAdditionalColumns;
-      readonly tableAdditionalColumns: readonly AnalyticsTableMetricColumn[];
+      readonly type: ControlledChartConfiguratorActionType.SetTableColumns;
+      readonly tableColumns: readonly AnalyticsTableMetricColumn[];
     }
   | {
       readonly type: ControlledChartConfiguratorActionType.CoerceGranularity;
@@ -344,9 +347,7 @@ export function createInitialControlledChartConfiguratorState({
   const customEventFilters = initialState?.customEventFilters
     ? [...initialState.customEventFilters]
     : [];
-  const tableAdditionalColumns = initialState?.tableAdditionalColumns
-    ? [...initialState.tableAdditionalColumns]
-    : [];
+  const tableColumns = initialState?.tableColumns ? [...initialState.tableColumns] : [];
 
   if (!initialState) {
     return {
@@ -363,7 +364,7 @@ export function createInitialControlledChartConfiguratorState({
       comparisonOffset,
       comparisonCustomStartDate,
       customEventFilters,
-      tableAdditionalColumns,
+      tableColumns,
     };
   }
 
@@ -387,7 +388,7 @@ export function createInitialControlledChartConfiguratorState({
         comparisonOffset,
         comparisonCustomStartDate,
         customEventFilters,
-        tableAdditionalColumns,
+        tableColumns,
       };
     }
     case ControlledChartConfiguratorInitialMetricMode.Atomic:
@@ -405,7 +406,7 @@ export function createInitialControlledChartConfiguratorState({
         comparisonOffset,
         comparisonCustomStartDate,
         customEventFilters,
-        tableAdditionalColumns,
+        tableColumns,
       };
     case ControlledChartConfiguratorInitialMetricMode.Empty:
     default:
@@ -423,7 +424,7 @@ export function createInitialControlledChartConfiguratorState({
         comparisonOffset,
         comparisonCustomStartDate,
         customEventFilters,
-        tableAdditionalColumns,
+        tableColumns,
       };
   }
 }
@@ -488,6 +489,61 @@ function sanitizeFiltersForMetric(
   return filters.filter((filter) => supportedSet.has(filter.dimension));
 }
 
+function getFirstCompletedTableColumn(
+  columns: readonly AnalyticsTableMetricColumn[],
+): AnalyticsTableMetricColumn | null {
+  return columns.find((column) => column.metric !== null) ?? null;
+}
+
+function projectTableColumnToChartSelection(
+  column: AnalyticsTableMetricColumn | null,
+): Pick<
+  ControlledChartConfiguratorState,
+  'metric' | 'computedMetric' | 'isOperationsToggleOn' | 'operationsDraftMetric'
+> {
+  if (!column) {
+    return {
+      metric: null,
+      computedMetric: null,
+      isOperationsToggleOn: false,
+      operationsDraftMetric: null,
+    };
+  }
+  if (column.type === 'formula') {
+    const firstSourceMetric = column.metric?.sources[0]?.metric;
+    return {
+      metric: firstSourceMetric ? getUIMetricFromAtomicMetricLike(firstSourceMetric) : null,
+      computedMetric: column.metric,
+      isOperationsToggleOn: column.metric !== null,
+      operationsDraftMetric: column.metric,
+    };
+  }
+  return {
+    metric: column.metric,
+    computedMetric: null,
+    isOperationsToggleOn: false,
+    operationsDraftMetric: null,
+  };
+}
+
+export function projectFirstCompletedTableColumnToChartSelection(
+  columns: readonly AnalyticsTableMetricColumn[],
+): Pick<
+  ControlledChartConfiguratorState,
+  'metric' | 'computedMetric' | 'isOperationsToggleOn' | 'operationsDraftMetric'
+> {
+  return projectTableColumnToChartSelection(getFirstCompletedTableColumn(columns));
+}
+
+function seedPrimaryTableColumnFromChartSelection(
+  state: ControlledChartConfiguratorState,
+): AnalyticsTableMetricColumn {
+  const key = state.tableColumns[0]?.key ?? 'tableColumn_1';
+  return state.computedMetric
+    ? { type: 'formula', key, metric: state.computedMetric }
+    : { type: 'metric', key, metric: state.metric };
+}
+
 /**
  * Owns only draft state transitions. Derived outputs such as selected chart type
  * and sanitized granularity stay in separate helpers so callers can recompute
@@ -518,13 +574,41 @@ export function controlledChartConfiguratorReducer(
           : {}),
       };
     case ControlledChartConfiguratorActionType.SetChartType:
-      return { ...state, chartTypeOverride: action.chartType };
+      return action.chartType === ChartType.Table
+        ? {
+            ...state,
+            chartTypeOverride: action.chartType,
+            tableColumns:
+              state.chartTypeOverride === ChartType.Table
+                ? state.tableColumns
+                : [seedPrimaryTableColumnFromChartSelection(state), ...state.tableColumns.slice(1)],
+          }
+        : {
+            ...state,
+            chartTypeOverride: action.chartType,
+            ...(state.chartTypeOverride === ChartType.Table
+              ? projectFirstCompletedTableColumnToChartSelection(state.tableColumns)
+              : {}),
+          };
     case ControlledChartConfiguratorActionType.SetChartTypeWithGranularity:
-      return {
-        ...state,
-        chartTypeOverride: action.chartType,
-        granularity: action.granularity,
-      };
+      return action.chartType === ChartType.Table
+        ? {
+            ...state,
+            chartTypeOverride: action.chartType,
+            granularity: action.granularity,
+            tableColumns:
+              state.chartTypeOverride === ChartType.Table
+                ? state.tableColumns
+                : [seedPrimaryTableColumnFromChartSelection(state), ...state.tableColumns.slice(1)],
+          }
+        : {
+            ...state,
+            chartTypeOverride: action.chartType,
+            granularity: action.granularity,
+            ...(state.chartTypeOverride === ChartType.Table
+              ? projectFirstCompletedTableColumnToChartSelection(state.tableColumns)
+              : {}),
+          };
     case ControlledChartConfiguratorActionType.SetGranularity:
       return { ...state, granularity: action.granularity };
     case ControlledChartConfiguratorActionType.SetOperationsToggle:
@@ -566,8 +650,11 @@ export function controlledChartConfiguratorReducer(
       return { ...state, comparisonCustomStartDate: action.comparisonCustomStartDate };
     case ControlledChartConfiguratorActionType.SetCustomEventFilters:
       return { ...state, customEventFilters: action.filters };
-    case ControlledChartConfiguratorActionType.SetTableAdditionalColumns:
-      return { ...state, tableAdditionalColumns: [...action.tableAdditionalColumns] };
+    case ControlledChartConfiguratorActionType.SetTableColumns:
+      return {
+        ...state,
+        tableColumns: [...action.tableColumns],
+      };
     case ControlledChartConfiguratorActionType.CoerceGranularity:
       return state.granularity === action.granularity
         ? state

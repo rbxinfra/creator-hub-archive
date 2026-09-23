@@ -17,6 +17,8 @@ type TGenericTableHeaderRowsProps<TColumnKey> = {
   onSort: (key: TColumnKey, sortOrder?: TableSortOrder) => void;
   summaryRowContent?: React.ReactNode[];
   isDataLoading?: boolean;
+  reorderableColumnKeys?: readonly TColumnKey[];
+  onColumnOrderChange?: (columnKeys: readonly TColumnKey[]) => void;
 };
 
 const GenericTableHeaderRows = <TColumnKey extends string | number>({
@@ -26,13 +28,20 @@ const GenericTableHeaderRows = <TColumnKey extends string | number>({
   onSort,
   summaryRowContent,
   isDataLoading,
+  reorderableColumnKeys,
+  onColumnOrderChange,
 }: TGenericTableHeaderRowsProps<TColumnKey>) => {
   const { translate } = useTranslationWrapper(useTranslation());
   const theme = useTheme();
   const isCompactView = useMediaQuery((t) => t.breakpoints.down('Medium'));
   const showSummaryRow = !!summaryRowContent?.length;
   const showHeaderRow = !isCompactView;
-
+  const reorderableColumnKeySet = useMemo(
+    () => new Set(reorderableColumnKeys),
+    [reorderableColumnKeys],
+  );
+  const canReorderColumns =
+    !isDataLoading && reorderableColumnKeys !== undefined && onColumnOrderChange !== undefined;
   const { filteredSummaryRowContent, filteredColumnConfigs } = useMemo(() => {
     if (!showSummaryRow) {
       return {};
@@ -65,7 +74,7 @@ const GenericTableHeaderRows = <TColumnKey extends string | number>({
         <TableRow>
           {columnConfigs
             .filter((config) => !config.hidden)
-            .map((config) => (
+            .map((config, index) => (
               <GenericTableHeaderCell
                 key={config.columnKey}
                 config={config}
@@ -73,6 +82,8 @@ const GenericTableHeaderRows = <TColumnKey extends string | number>({
                 orderBy={orderBy}
                 onSort={onSort}
                 isDataLoading={isDataLoading}
+                isReorderable={canReorderColumns && reorderableColumnKeySet.has(config.columnKey)}
+                reorderIndex={index}
               />
             ))}
         </TableRow>
@@ -86,6 +97,7 @@ const GenericTableHeaderRows = <TColumnKey extends string | number>({
               <GenericTableCell
                 align={config.columnAlignment ?? ColumnTypeToAlign[config.columnType]}
                 key={config.columnKey}
+                data-table-column-key={String(config.columnKey)}
                 mobileLabel={colIndex === 0 ? undefined : title}
                 style={formatHeaderBackgroundStyle(config, theme)}>
                 {content}

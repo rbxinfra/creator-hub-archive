@@ -38,8 +38,8 @@ function assertSidebarInvariants(
     warnInvariant('Custom event filters changed outside custom-events mode.', action);
   }
 
-  if (action.type === 'set-table-additional-columns' && tableControls.mode !== 'table') {
-    warnInvariant('Table additional columns changed outside table mode.', action);
+  if (action.type === 'set-table-columns' && tableControls.mode !== 'table') {
+    warnInvariant('Table columns changed outside table mode.', action);
   }
 
   if (

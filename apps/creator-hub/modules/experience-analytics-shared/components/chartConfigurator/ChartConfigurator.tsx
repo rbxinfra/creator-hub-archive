@@ -1,4 +1,5 @@
 import type { FC, ReactNode } from 'react';
+import { TableColumnDragLinkProvider } from '@modules/charts-generic/tables/TableColumnDragLinkContext';
 import ChartConfiguratorSidebar, {
   type ChartConfiguratorSidebarProps,
 } from './ChartConfiguratorSidebar';
@@ -35,18 +36,21 @@ const ChartConfigurator: FC<ChartConfiguratorProps> = ({
   return (
     <section className={`flex flex-col min-width-0 width-full ${className ?? ''}`}>
       {(headerSlot !== undefined || actionSlot !== undefined) && (
-        <div className='flex flex-row flex-wrap items-center justify-between gap-medium padding-bottom-medium'>
+        <div className='flex flex-row items-center justify-between gap-medium padding-bottom-medium'>
           {headerSlot}
           {actionSlot}
         </div>
       )}
       <div
         className={`flex flex-row items-stretch min-width-0 width-full ${contentClassName ?? ''}`}>
-        {renderSidebar ? renderSidebar({ sidebar, sidebarProps }) : sidebar}
-        <div className={`flex flex-col flex-1 min-width-0 ${previewClassName ?? ''}`}>
-          {topBarSlot}
-          {preview}
-        </div>
+        {/* Table column drags in the sidebar and the preview table mirror each other. */}
+        <TableColumnDragLinkProvider>
+          {renderSidebar ? renderSidebar({ sidebar, sidebarProps }) : sidebar}
+          <div className={`flex flex-col min-width-0 ${previewClassName ?? ''}`}>
+            {topBarSlot}
+            {preview}
+          </div>
+        </TableColumnDragLinkProvider>
       </div>
     </section>
   );

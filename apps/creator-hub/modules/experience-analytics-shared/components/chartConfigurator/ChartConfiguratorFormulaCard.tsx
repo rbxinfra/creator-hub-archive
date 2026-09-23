@@ -1,6 +1,6 @@
 import type { CSSProperties, FC } from 'react';
 import React, { useCallback, useMemo } from 'react';
-import { Badge, Button, IconButton, TextArea, TextInput } from '@rbx/foundation-ui';
+import { Badge, IconButton, TextArea, TextInput } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import { makeStyles } from '@rbx/ui';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
@@ -94,9 +94,6 @@ const useStyles = makeStyles()(() => ({
     flex: 1,
     minWidth: 0,
   },
-  doneButton: {
-    flexShrink: 0,
-  },
   expandedBody: {
     display: 'flex',
     flexDirection: 'column',
@@ -139,7 +136,6 @@ const ChartConfiguratorFormulaCard: FC<ChartConfiguratorFormulaCardProps> = ({
       headerRow,
       headerLabel,
       formulaNameInput,
-      doneButton,
       expandedBody,
       fieldLabel,
       helperText,
@@ -154,18 +150,13 @@ const ChartConfiguratorFormulaCard: FC<ChartConfiguratorFormulaCardProps> = ({
   );
   const formulaBadgeLabel = tPendingTranslation(
     'Formula',
-    'Badge label identifying a card as a computed formula metric.',
+    'Badge label identifying a computed formula metric.',
     translationKey('Label.ExploreMode.Formula', TranslationNamespace.Analytics),
   );
   const editFormulaLabel = tPendingTranslation(
     'Edit formula',
     'Tooltip for the button to expand and edit a formula definition.',
     translationKey('Action.ExploreMode.EditFormula', TranslationNamespace.Analytics),
-  );
-  const doneLabel = tPendingTranslation(
-    'Done',
-    'Label on a Done button',
-    translationKey('Action.Done', TranslationNamespace.Analytics),
   );
   const formulaPlaceholder = tPendingTranslation(
     'ex: (A / B) * 100',
@@ -233,13 +224,14 @@ const ChartConfiguratorFormulaCard: FC<ChartConfiguratorFormulaCardProps> = ({
     return (
       <div className={cardClassName}>
         <div className={headerRow}>
-          <Badge variant='Contrast' label={formulaBadgeLabel} />
+          <Badge variant='Neutral' label={formulaBadgeLabel} />
           <span className={headerLabel}>{headerLabelText}</span>
           <IconButton
-            icon='icon-filled-pencil'
+            icon='icon-regular-chevron-small-down'
             variant='Utility'
             size='Small'
             ariaLabel={editFormulaLabel}
+            className={isExpanded ? '[transform:rotate(180deg)]' : undefined}
             onClick={onToggleExpand}
           />
         </div>
@@ -256,7 +248,7 @@ const ChartConfiguratorFormulaCard: FC<ChartConfiguratorFormulaCardProps> = ({
   return (
     <div className={cardClassName}>
       <div className={headerRow}>
-        <Badge variant='Contrast' label={formulaBadgeLabel} />
+        <Badge variant='Neutral' label={formulaBadgeLabel} />
         <TextInput
           className={formulaNameInput}
           size='Small'
@@ -265,9 +257,14 @@ const ChartConfiguratorFormulaCard: FC<ChartConfiguratorFormulaCardProps> = ({
           hasError={hasNameError}
           onChange={(e) => onNameChange(e.target.value)}
         />
-        <Button className={doneButton} variant='Emphasis' size='Small' onClick={onToggleExpand}>
-          {doneLabel}
-        </Button>
+        <IconButton
+          icon='icon-regular-chevron-small-down'
+          variant='Utility'
+          size='Small'
+          ariaLabel={editFormulaLabel}
+          className='[transform:rotate(180deg)]'
+          onClick={onToggleExpand}
+        />
       </div>
       {nameError && <span className={errorText}>{nameError}</span>}
 

@@ -21,6 +21,8 @@ enum AnalyticsQueryParams {
   TableMetric = 'tableMetric[]',
   /** Optional per-tableMetric serialized filter payloads (index-aligned with tableMetric[]) */
   TableMetricFilters = 'tableMetricFilters[]',
+  /** Versioned, ordered table column document (including the primary column). */
+  TableColumnsV1 = 'tableColumnsV1',
   /** Encoded computed metric payload used in explore mode */
   ComputedMetric = 'computedMetric',
   /** Which predefinedChartKey the user is coming from */

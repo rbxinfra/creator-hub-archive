@@ -329,7 +329,7 @@ const ChartEditorSurface: FC<ChartEditorSurfaceProps> = ({
     comparisonCustomStartDate,
     persistedSmoothingOption,
     customEventFilters,
-    tableAdditionalColumns,
+    tableColumns,
     chartPreview,
   } = useChartEditorSidebarState({
     draft,
@@ -466,7 +466,7 @@ const ChartEditorSurface: FC<ChartEditorSurfaceProps> = ({
       comparisonCustomStartDate,
       smoothingOption: persistedSmoothingOption,
       filters: customEventFilters,
-      tableAdditionalColumns,
+      tableColumns,
       existing: existingChartTile ?? undefined,
     });
   }, [
@@ -485,7 +485,7 @@ const ChartEditorSurface: FC<ChartEditorSurfaceProps> = ({
     overlayOption,
     persistedSmoothingOption,
     selectedChartType,
-    tableAdditionalColumns,
+    tableColumns,
   ]);
   const hasUnsavedChanges = useMemo(
     () =>
@@ -587,6 +587,36 @@ const ChartEditorSurface: FC<ChartEditorSurfaceProps> = ({
     }),
     [chartPreview.titleOptions, confirmedChartTitle],
   );
+  const handleMetricColumnOrderChange = useCallback(
+    (columnKeys: readonly string[]) => {
+      const columnsByKey = new Map(tableColumns.map((column) => [column.key, column]));
+      const reorderedColumns = columnKeys.flatMap((key) => columnsByKey.get(key) ?? []);
+      if (reorderedColumns.length !== columnKeys.length) {
+        return;
+      }
+
+      let nextReorderedColumnIndex = 0;
+      const nextTableColumns = tableColumns.map((column) => {
+        if (column.metric === null) {
+          return column;
+        }
+        const nextColumn = reorderedColumns[nextReorderedColumnIndex++];
+        return nextColumn ?? column;
+      });
+      sidebarProps.dispatch({ type: 'set-table-columns', tableColumns: nextTableColumns });
+    },
+    [sidebarProps, tableColumns],
+  );
+  const reorderableTableOptions = useMemo(
+    () =>
+      chartPreview.tableOptions?.config
+        ? {
+            ...chartPreview.tableOptions,
+            onMetricColumnOrderChange: handleMetricColumnOrderChange,
+          }
+        : chartPreview.tableOptions,
+    [chartPreview.tableOptions, handleMetricColumnOrderChange],
+  );
 
   return (
     <div className={`${styles.chartEditorRoot} flex flex-col gap-medium width-full min-width-0`}>
@@ -637,6 +667,7 @@ const ChartEditorSurface: FC<ChartEditorSurfaceProps> = ({
             {...chartPreview}
             titleOptions={previewTitleOptions}
             filterControlSlot={filterControlSlot}
+            tableOptions={reorderableTableOptions}
           />
         }
       />

@@ -75,9 +75,8 @@ import {
 import getDimensionRenderer from '@modules/experience-analytics-shared/components/getDimensionRenderer';
 import { SourceMetricContextProvider } from '@modules/experience-analytics-shared/components/RAQIV2/layout/RAQIV2ConfigurablePageContext';
 import type { AnalyticsTableMetricColumn } from '@modules/experience-analytics-shared/components/RAQIV2/table/AnalyticsTableMetricColumn';
-import buildAnalyticsTableConfig, {
-  type AnalyticsTableMetricColumnInput,
-} from '@modules/experience-analytics-shared/components/RAQIV2/table/buildAnalyticsTableConfig';
+import buildAnalyticsTableConfig from '@modules/experience-analytics-shared/components/RAQIV2/table/buildAnalyticsTableConfig';
+import buildTableMetricColumnInputs from '@modules/experience-analytics-shared/components/RAQIV2/table/buildTableMetricColumnInputs';
 import getAnalyticsMetricDisplayConfig, {
   isNumericUIMetric,
 } from '@modules/experience-analytics-shared/constants/AnalyticsMetricDisplayConfig';
@@ -108,7 +107,6 @@ import ExperienceAnalyticsFilterChipsWithPlaceLock from '@modules/experience-ana
 import { getFilterValueForDimension } from '@modules/experience-analytics-shared/layout/ExperienceAnalyticsPageControlBar/filterUtils';
 import { logGranularityChange } from '@modules/experience-analytics-shared/logging/experienceAnalyticsUnifiedLogger';
 import {
-  getMetricCacheKeyFromMetricLike,
   getUIMetricFromAtomicMetricLike,
   isComputedMetric,
   type ComputedMetric,
@@ -387,6 +385,7 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
     setComparisonOffset,
     setComparisonCustomStartDate,
     setTableAdditionalColumns,
+    setTableColumns,
     setAnnotationOptions,
   } = controlledConfigurator;
   const {
@@ -397,6 +396,7 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
     isOperationsToggleOn,
     operationsDraftMetric,
     smoothingOption,
+    tableColumns,
   } = controlledState;
   const executionMetric: MetricLike | null = computedMetric ?? metric;
 
@@ -1402,23 +1402,29 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
     });
   }, [breakdownForPicker, isTableMode, setTableAdditionalColumns, tableGranularity]);
 
-  const tablePrimaryMetric = useMemo<MetricLike | null>(() => {
-    const primaryMetricSource =
-      isOperationsToggleOn && effectiveComputedMetric ? effectiveComputedMetric : executionMetric;
-    if (!activeMetricForQuery || !primaryMetricSource) {
-      return null;
-    }
-    return isComputedMetric(primaryMetricSource) ? primaryMetricSource : resolvedMetricForQuery;
-  }, [
-    activeMetricForQuery,
-    effectiveComputedMetric,
-    executionMetric,
-    isOperationsToggleOn,
-    resolvedMetricForQuery,
-  ]);
+  const handleMetricColumnOrderChange = useCallback(
+    (columnKeys: readonly string[]) => {
+      const columnsByKey = new Map(tableColumns.map((column) => [column.key, column]));
+      const reorderedColumns = columnKeys.flatMap((key) => columnsByKey.get(key) ?? []);
+      if (reorderedColumns.length !== columnKeys.length) {
+        return;
+      }
+
+      let nextReorderedColumnIndex = 0;
+      const nextTableColumns = tableColumns.map((column) => {
+        if (column.metric === null) {
+          return column;
+        }
+        const nextColumn = reorderedColumns[nextReorderedColumnIndex++];
+        return nextColumn ?? column;
+      });
+      setTableColumns(nextTableColumns);
+    },
+    [setTableColumns, tableColumns],
+  );
 
   const tableOptions = useMemo(() => {
-    if (!chartSpec || !tablePrimaryMetric) {
+    if (!chartSpec) {
       return {
         config: null,
         renderEmptyState: (
@@ -1426,24 +1432,19 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
         ),
       } as const;
     }
-    const metricColumns: AnalyticsTableMetricColumnInput[] = [
-      {
-        key: isComputedMetric(tablePrimaryMetric)
-          ? 'primary_computed'
-          : `primary_${getMetricCacheKeyFromMetricLike(tablePrimaryMetric)}`,
-        metric: tablePrimaryMetric,
-      },
-      ...derivedSourceColumns.flatMap((column): AnalyticsTableMetricColumnInput[] =>
-        column.metric === null
-          ? []
-          : [{ key: column.key, metric: column.metric, filter: column.filters }],
-      ),
-      ...tableAdditionalColumns.flatMap((column): AnalyticsTableMetricColumnInput[] =>
-        column.metric === null
-          ? []
-          : [{ key: column.key, metric: column.metric, filter: column.filters }],
-      ),
-    ];
+    const metricColumns = buildTableMetricColumnInputs(
+      tableColumns,
+      isL7SmoothingEnabled,
+      chartContextWithPresentation.filter,
+    );
+    if (metricColumns.length === 0) {
+      return {
+        config: null,
+        renderEmptyState: (
+          <div className='padding-medium text-body-medium'>{noTableMetricLabel}</div>
+        ),
+      } as const;
+    }
     const context: RAQIV2TableContext = {
       resource: chartSpec.resource,
       timeSpec: chartSpec.timeSpec,
@@ -1459,18 +1460,25 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
       pageLevelFilter: chartContextWithPresentation.filter,
       granularity: chartContextWithPresentation.granularity,
     });
-    return config ? { config, context, onExporterReady: onTableExporterReady } : { config: null };
+    return config
+      ? {
+          config,
+          context,
+          onExporterReady: onTableExporterReady,
+          onMetricColumnOrderChange: handleMetricColumnOrderChange,
+        }
+      : { config: null };
   }, [
     chartContextWithPresentation.filter,
     chartContextWithPresentation.granularity,
     chartContextWithPresentation.metricVariant,
     chartSpec,
     breakdownForPicker,
-    derivedSourceColumns,
+    handleMetricColumnOrderChange,
+    isL7SmoothingEnabled,
     noTableMetricLabel,
     onTableExporterReady,
-    tableAdditionalColumns,
-    tablePrimaryMetric,
+    tableColumns,
   ]);
 
   const getBreakdownLabel = useCallback(
@@ -1543,9 +1551,10 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
         case 'set-smoothing-option':
           setSmoothingOption(action.smoothingOption);
           return;
-        case 'set-table-additional-columns':
-          setTableAdditionalColumns(action.tableAdditionalColumns);
-          break;
+        case 'set-table-columns': {
+          setTableColumns(action.tableColumns);
+          return;
+        }
         default:
           assertUnhandledSidebarAction(action);
       }
@@ -1565,7 +1574,7 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
       setMetric,
       setOverlayOption,
       setSmoothingOption,
-      setTableAdditionalColumns,
+      setTableColumns,
     ],
   );
 
@@ -1634,8 +1643,7 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
       tableControls: isTableMode
         ? {
             mode: 'table',
-            tableAdditionalColumns,
-            tablePrimaryColumnCount: 1 + derivedSourceColumns.length,
+            tableColumns,
           }
         : { mode: 'chart' },
     }),
@@ -1649,7 +1657,6 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
       chartTypeSupport,
       comparisonCustomStartDate,
       comparisonOffset,
-      derivedSourceColumns.length,
       didAutoSelectCustomEvents,
       dispatchSidebarAction,
       displaySourceMetrics,
@@ -1674,8 +1681,8 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
       sourceFilter,
       sourceFilterDimensionsByMetric,
       supportedChartTypes,
-      tableAdditionalColumns,
       tableAvailableMetrics,
+      tableColumns,
     ],
   );
 
@@ -1733,7 +1740,7 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
       comparisonCustomStartDate,
       smoothingOption: isL7SmoothingEnabled ? smoothingOption : 'none',
       filters,
-      tableAdditionalColumns,
+      tableColumns,
     });
   }, [
     benchmarkOverlayType,
@@ -1751,7 +1758,7 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
     resolvedMetricForQuery,
     selectedChartType,
     smoothingOption,
-    tableAdditionalColumns,
+    tableColumns,
   ]);
   const addToDashboardDisabledReason = !displayMetric
     ? addToDashboardMissingMetricLabel

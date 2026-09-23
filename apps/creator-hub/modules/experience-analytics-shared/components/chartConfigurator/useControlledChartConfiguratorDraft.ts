@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useReducer, type Dispatch } from 'react';
 import type { RAQIV2DateRangeType } from '@rbx/creator-hub-analytics-config';
+import { ChartType } from '@modules/charts-generic/charts/types/ChartTypes';
 import type { TChartConfiguratorMetrics } from '../../chartConfigurator/chartConfiguratorMetricsConfig';
 import {
   ControlledChartConfiguratorActionType,
@@ -10,9 +11,18 @@ import {
   type ControlledChartConfiguratorInitialState,
   type ControlledChartConfiguratorState,
 } from '../../chartConfigurator/controlledChartConfiguratorState';
-import { isComputedMetricAllowedForChartConfigurator } from '../../chartConfigurator/resolveChartConfiguratorComputedMetricSources';
+import { DefaultExploreModeDateRanges } from '../../chartConfigurator/defaultExploreModeDateRanges';
+import {
+  getIntersectedExploreModeDateRangesForMetrics,
+  isComputedMetricAllowedForChartConfigurator,
+} from '../../chartConfigurator/resolveChartConfiguratorComputedMetricSources';
 import useStableArray from '../../hooks/useStableArray';
 import type { ComputedMetric, MetricLike } from '../../types/ComputedMetric';
+import type { AnalyticsTableMetricColumn } from '../RAQIV2/table/AnalyticsTableMetricColumn';
+
+const getCompletedTableMetricLikes = (
+  columns: readonly AnalyticsTableMetricColumn[],
+): MetricLike[] => columns.flatMap((column) => (column.metric ? [column.metric] : []));
 
 export type UseControlledChartConfiguratorDraftArgs = {
   readonly allowedMetrics: readonly TChartConfiguratorMetrics[];
@@ -76,7 +86,7 @@ export default function useControlledChartConfiguratorDraft({
     });
   }
 
-  const { metric, computedMetric } = state;
+  const { metric, computedMetric, tableColumns } = state;
 
   const setMetric = useCallback(
     (nextMetric: TChartConfiguratorMetrics | null) => {
@@ -125,7 +135,30 @@ export default function useControlledChartConfiguratorDraft({
       }),
     [executionMetric, metric, stableAllowedMetrics],
   );
-  const displaySourceMetrics = useStableArray(metricDerivation.displaySourceMetrics);
+  const tableMetricDerivations = useMemo(
+    () =>
+      getCompletedTableMetricLikes(tableColumns).map((tableMetric) =>
+        deriveControlledChartConfiguratorMetrics({
+          executionMetric: tableMetric,
+          fallbackMetric: null,
+          allowedMetrics: stableAllowedMetrics,
+        }),
+      ),
+    [stableAllowedMetrics, tableColumns],
+  );
+  const isTableMode = state.chartTypeOverride === ChartType.Table;
+  const tableSourceMetrics = useStableArray(
+    tableMetricDerivations.flatMap((derivation) => derivation.displaySourceMetrics),
+  );
+  const tableDateRangeOptions = useMemo(() => {
+    if (tableSourceMetrics.length === 0) {
+      return [...DefaultExploreModeDateRanges];
+    }
+    return getIntersectedExploreModeDateRangesForMetrics(tableSourceMetrics);
+  }, [tableSourceMetrics]);
+  const displaySourceMetrics = useStableArray(
+    isTableMode ? tableSourceMetrics : metricDerivation.displaySourceMetrics,
+  );
 
   const displayMetric = useMemo((): TChartConfiguratorMetrics | null => {
     if (!displaySourceMetrics.length) {
@@ -148,9 +181,13 @@ export default function useControlledChartConfiguratorDraft({
     executionMetric,
     displaySourceMetrics,
     displayMetric,
-    dateRangeOptions: metricDerivation.dateRangeOptions,
-    hasUnsupportedSourceMetrics: metricDerivation.hasUnsupportedSourceMetrics,
-    hasSharedDateRanges: metricDerivation.hasSharedDateRanges,
+    dateRangeOptions: isTableMode ? tableDateRangeOptions : metricDerivation.dateRangeOptions,
+    hasUnsupportedSourceMetrics: isTableMode
+      ? tableMetricDerivations.some((derivation) => derivation.hasUnsupportedSourceMetrics)
+      : metricDerivation.hasUnsupportedSourceMetrics,
+    hasSharedDateRanges: isTableMode
+      ? tableSourceMetrics.length === 0 || tableDateRangeOptions.length > 0
+      : metricDerivation.hasSharedDateRanges,
     setMetric,
     setComputedMetric,
   };

@@ -56,12 +56,7 @@ import {
   type UIFilters,
 } from '../../layout/ExperienceAnalyticsPageControlBar/filterUtils';
 import type { ComputedMetric } from '../../types/ComputedMetric';
-import {
-  getMetricCacheKeyFromMetricLike,
-  getUIMetricFromAtomicMetricLike,
-  isComputedMetric,
-  type MetricLike,
-} from '../../types/ComputedMetric';
+import { getUIMetricFromAtomicMetricLike, isComputedMetric } from '../../types/ComputedMetric';
 import type RAQIV2ChartSpec from '../../types/RAQIV2ChartSpec';
 import type RAQIV2TableContext from '../../types/RAQIV2TableContext';
 import computeRAQIV2SpecOverride from '../../utils/computeRAQIV2SpecOverride';
@@ -71,9 +66,8 @@ import extractPseudoDimensionsFromFilters, {
 import type { TUIGranularity } from '../../utils/seriesGranularities';
 import getDimensionRenderer from '../getDimensionRenderer';
 import type { AnalyticsTableMetricColumn } from '../RAQIV2/table/AnalyticsTableMetricColumn';
-import buildAnalyticsTableConfig, {
-  type AnalyticsTableMetricColumnInput,
-} from '../RAQIV2/table/buildAnalyticsTableConfig';
+import buildAnalyticsTableConfig from '../RAQIV2/table/buildAnalyticsTableConfig';
+import buildTableMetricColumnInputs from '../RAQIV2/table/buildTableMetricColumnInputs';
 import type { OverlayOption } from './ChartConfiguratorOverlaysControl';
 import type {
   ChartConfiguratorEmptyStateReason,
@@ -231,7 +225,8 @@ export type UseControlledChartConfiguratorResult = {
   readonly comparisonOffset: ComparisonOffsetValue;
   readonly comparisonCustomStartDate: ComparisonCustomStartDateValue;
   readonly customEventFilters: UIFilters;
-  readonly tableAdditionalColumns: readonly AnalyticsTableMetricColumn[];
+  /** Complete ordered table model; authoritative while chart type is Table. */
+  readonly tableColumns: readonly AnalyticsTableMetricColumn[];
   readonly chartPreview: ControlledChartConfiguratorPreview;
 };
 
@@ -316,7 +311,7 @@ export function useControlledChartConfiguratorFromDraft({
     comparisonOffset,
     comparisonCustomStartDate,
     customEventFilters,
-    tableAdditionalColumns,
+    tableColumns: stateTableColumns,
   } = state;
 
   const {
@@ -635,59 +630,39 @@ export function useControlledChartConfiguratorFromDraft({
     selectedChartType,
   ]);
 
+  const isTableMode = selectedChartType === ChartType.Table;
+  const tableColumns = useMemo<AnalyticsTableMetricColumn[]>(
+    () => [...stateTableColumns],
+    [stateTableColumns],
+  );
+
   const tableOptions = useMemo(() => {
-    if (!chartSpec) {
+    if (!isTableMode) {
       return undefined;
     }
-    const primaryMetricSource =
-      isOperationsToggleOn && effectiveComputedMetric ? effectiveComputedMetric : executionMetric;
-    const primaryMetric: MetricLike | null =
-      activeMetricForQuery && primaryMetricSource
-        ? isComputedMetric(primaryMetricSource)
-          ? primaryMetricSource
-          : resolvedMetricForQuery
-        : null;
-    const metricColumns: AnalyticsTableMetricColumnInput[] = [
-      ...(primaryMetric
-        ? [
-            {
-              key: isComputedMetric(primaryMetric)
-                ? 'primary_computed'
-                : `primary_${getMetricCacheKeyFromMetricLike(primaryMetric)}`,
-              metric: primaryMetric,
-            },
-          ]
-        : []),
-      ...tableAdditionalColumns.flatMap((column): AnalyticsTableMetricColumnInput[] =>
-        column.metric === null
-          ? []
-          : [{ key: column.key, metric: column.metric, filter: column.filters }],
-      ),
-    ];
+    const isL7SmoothingEnabled =
+      !isL7SmoothingDisabled && smoothingOption === SmoothingOptionValue.L7MovingAverage;
+    const metricColumns = buildTableMetricColumnInputs(
+      tableColumns,
+      isL7SmoothingEnabled,
+      effectiveChartContext.filter,
+    );
     const context: RAQIV2TableContext = {
-      resource: chartSpec.resource,
-      timeSpec: chartSpec.timeSpec,
-      breakdown: chartSpec.breakdown ?? [],
-      granularity: chartSpec.granularity,
-      filter: chartSpec.filter ?? [],
+      resource: effectiveChartContext.resource,
+      timeSpec: effectiveChartContext.timeSpec,
+      breakdown: effectiveChartContext.breakdown ?? [],
+      granularity: effectiveChartContext.granularity,
+      filter: effectiveChartContext.filter ?? [],
     };
     const config = buildAnalyticsTableConfig({
       tableKey: 'chart-configurator-preview-table',
-      breakdown: chartSpec.breakdown ?? [],
+      breakdown: effectiveChartContext.breakdown ?? [],
       metricColumns,
-      pageLevelFilter: chartSpec.filter,
-      granularity: chartSpec.granularity,
+      pageLevelFilter: effectiveChartContext.filter,
+      granularity: effectiveChartContext.granularity,
     });
     return config ? { config, context } : { config: null };
-  }, [
-    activeMetricForQuery,
-    chartSpec,
-    effectiveComputedMetric,
-    executionMetric,
-    isOperationsToggleOn,
-    resolvedMetricForQuery,
-    tableAdditionalColumns,
-  ]);
+  }, [effectiveChartContext, isL7SmoothingDisabled, isTableMode, smoothingOption, tableColumns]);
 
   const getBreakdownLabel = useCallback(
     (dimension: TRAQIV2Dimension): FormattedText => translate(getDimensionRenderer(dimension).name),
@@ -798,12 +773,13 @@ export function useControlledChartConfiguratorFromDraft({
         case 'set-custom-event-filters':
           onCustomEventFiltersChange(action.filters);
           return;
-        case 'set-table-additional-columns':
+        case 'set-table-columns': {
           dispatch({
-            type: ControlledChartConfiguratorActionType.SetTableAdditionalColumns,
-            tableAdditionalColumns: action.tableAdditionalColumns,
+            type: ControlledChartConfiguratorActionType.SetTableColumns,
+            tableColumns: action.tableColumns,
           });
           return;
+        }
         case 'set-overlay-option':
           dispatch({
             type: ControlledChartConfiguratorActionType.SetOverlayOption,
@@ -846,8 +822,6 @@ export function useControlledChartConfiguratorFromDraft({
       handleSourceChange,
     ],
   );
-
-  const isTableMode = selectedChartType === ChartType.Table;
 
   const sidebarProps = useMemo<ChartConfiguratorSidebarProps>(
     () => ({
@@ -911,8 +885,7 @@ export function useControlledChartConfiguratorFromDraft({
       tableControls: isTableMode
         ? {
             mode: 'table',
-            tableAdditionalColumns: [...tableAdditionalColumns],
-            tablePrimaryColumnCount: 1,
+            tableColumns,
           }
         : { mode: 'chart' },
     }),
@@ -942,7 +915,7 @@ export function useControlledChartConfiguratorFromDraft({
       sourceSelection.isCustomEventsMode,
       sourceSelection.sourceFilter,
       supportedChartTypes,
-      tableAdditionalColumns,
+      tableColumns,
     ],
   );
 
@@ -976,7 +949,7 @@ export function useControlledChartConfiguratorFromDraft({
     comparisonOffset,
     comparisonCustomStartDate,
     customEventFilters,
-    tableAdditionalColumns,
+    tableColumns,
     chartPreview: {
       chartSpec,
       displayMetric,

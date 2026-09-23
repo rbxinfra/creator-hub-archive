@@ -35,6 +35,8 @@ export type RAQIV2PredefinedTableProps = {
    * it (e.g. on a user-triggered download).
    */
   onExporterReady?: (getExporter: (() => GenericCsvExporter) | null) => void;
+  /** Enables metric-column reordering for editable table previews. */
+  onMetricColumnOrderChange?: (columnKeys: readonly string[]) => void;
   /**
    * Optional expandable rows (stack traces, nested detail, etc.). Kept on this
    * component rather than `AnalyticsTableConfig` so configs stay serializable.
@@ -53,6 +55,7 @@ const AnalyticsConfigTable: FC<RAQIV2PredefinedTableProps> = ({
   rowRange,
   chartControl,
   onExporterReady,
+  onMetricColumnOrderChange,
   rowExpansion,
 }) => {
   const {
@@ -125,6 +128,7 @@ const AnalyticsConfigTable: FC<RAQIV2PredefinedTableProps> = ({
       pagination={pagination}
       chartControl={chartControl}
       onExporterReady={onExporterReady}
+      onMetricColumnOrderChange={onMetricColumnOrderChange}
       rowExpansion={rowExpansion}
     />
   );

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import React, { useCallback, useMemo, useRef } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
 import type { TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
 import type { FormattedText, TranslationKey } from '@modules/analytics-translations/types';
@@ -24,6 +24,7 @@ import { TIMESTAMP_PSEUDO_DIMENSION } from '../../../adapters/genericRAQIV2Table
 import { useRAQIV2Client } from '../../../context/RAQIV2ClientProvider';
 import type { PaginationResponse } from '../../../hooks/usePaginatedRequest';
 import useRAQIV2TranslationDependencies from '../../../hooks/useRAQIV2TranslationDependencies';
+import useStableArray from '../../../hooks/useStableArray';
 import { useLoadAnnouncementIds } from '../../../utils/announcementUtils';
 import computeRAQIV2MetricColumnConfigOverride from '../../../utils/computeRAQIV2MetricColumnConfigOverride';
 import { getMetricLabelFromMetricLike } from '../../../utils/metricLikeSemantics';
@@ -167,6 +168,8 @@ export type AnalyticsDataTableProps<TColumnKey extends string = string> = {
    */
   mergeMetricBreakdownRows?: boolean;
   chartControl?: React.JSX.Element | null;
+  /** Enables reordering of explicitly configured metric/formula columns. */
+  onMetricColumnOrderChange?: (columnKeys: readonly TColumnKey[]) => void;
   rowExpansion?: GenericTableV2RowExpansionConfig<
     TColumnKey | TRAQIV2Dimension | typeof TIMESTAMP_PSEUDO_DIMENSION
   >;
@@ -195,6 +198,7 @@ const AnalyticsDataTable = <TColumnKey extends string>({
   onExporterReady,
   mergeMetricBreakdownRows,
   chartControl,
+  onMetricColumnOrderChange,
   rowExpansion,
 }: AnalyticsDataTableProps<TColumnKey>) => {
   // The component's internal key universe is wider than the caller-declared
@@ -209,13 +213,39 @@ const AnalyticsDataTable = <TColumnKey extends string>({
   type ColumnKeyWithTimestamp = TColumnKey | TRAQIV2Dimension | typeof TIMESTAMP_PSEUDO_DIMENSION;
 
   const translationDependencies = useRAQIV2TranslationDependencies();
-  const translationDependenciesRef = useRef(translationDependencies);
-  // oxlint-disable-next-line react/refs -- callbacks read this ref asynchronously and need the latest value without triggering callback recreation
-  translationDependenciesRef.current = translationDependencies;
 
   const { client } = useRAQIV2Client(ignoreCache ?? false);
   const loadUniverseForRowResponses = useLoadUniverseIds();
   const loadAnnouncementForRowResponses = useLoadAnnouncementIds();
+  // Config builders recreate this array after a presentation-only column
+  // reorder. Preserve its identity when its ordered values are unchanged so
+  // dimension callbacks do not invalidate the loaded table request.
+  const stableBreakdowns = useStableArray(breakdowns);
+  const requestBreakdowns = useMemo(() => [...stableBreakdowns], [stableBreakdowns]);
+  const sortedDataColumnSpecs = useMemo(
+    () => dataColumnSpecs.toSorted((left, right) => left.columnKey.localeCompare(right.columnKey)),
+    [dataColumnSpecs],
+  );
+  const [requestColumns, setRequestColumns] = useState(() => ({
+    sorted: sortedDataColumnSpecs,
+    specs: dataColumnSpecs,
+  }));
+  // JSON captures the serializable request fields, but closures must be
+  // compared by reference: identical source text can capture different data.
+  const hasSameRequests =
+    JSON.stringify(requestColumns.sorted) === JSON.stringify(sortedDataColumnSpecs) &&
+    requestColumns.sorted.every((previous, index) => {
+      const next = sortedDataColumnSpecs[index];
+      return (
+        isRAQIV2TableColumnSpec(previous) ||
+        (!isRAQIV2TableColumnSpec(next) && previous.getData === next.getData)
+      );
+    });
+  if (!hasSameRequests) {
+    setRequestColumns({ sorted: sortedDataColumnSpecs, specs: dataColumnSpecs });
+  }
+
+  const requestDataColumnSpecs = requestColumns.specs;
 
   // Helper to extract resource/timeSpec/metric from the first metric spec.
   // Granularity comes along for the ride because the synthetic Timestamp
@@ -224,7 +254,7 @@ const AnalyticsDataTable = <TColumnKey extends string>({
   // `makeRAQIV2TableBreakdownColumnRequest`, so the format is consistent
   // across primary and secondary fetches.
   const context = useMemo(() => {
-    const metricSpec = dataColumnSpecs.find(isRAQIV2TableColumnSpec);
+    const metricSpec = requestDataColumnSpecs.find(isRAQIV2TableColumnSpec);
     if (!metricSpec) {
       return null;
     }
@@ -233,7 +263,7 @@ const AnalyticsDataTable = <TColumnKey extends string>({
       timeSpec: metricSpec.timeSpec,
       granularity: metricSpec.granularity,
     };
-  }, [dataColumnSpecs]);
+  }, [requestDataColumnSpecs]);
 
   const makeDimensionGetData = useCallback(
     (dimension: TRAQIV2Dimension | typeof TIMESTAMP_PSEUDO_DIMENSION) =>
@@ -248,7 +278,7 @@ const AnalyticsDataTable = <TColumnKey extends string>({
               id,
               data,
               dimension,
-              translationDependenciesRef.current,
+              translationDependencies,
               breakdownColumnTypeOverride,
               context?.granularity,
             );
@@ -268,11 +298,11 @@ const AnalyticsDataTable = <TColumnKey extends string>({
         return makeRAQIV2TableBreakdownColumnRequest(
           resource,
           timeSpec,
-          dataColumnSpecs,
+          requestDataColumnSpecs,
           dimension,
-          breakdowns,
+          requestBreakdowns,
           client,
-          translationDependenciesRef.current,
+          translationDependencies,
           requiredBreakdownRows,
           breakdownColumnTypeOverride,
           // Same row-union seeding as the metric-primary path
@@ -281,14 +311,17 @@ const AnalyticsDataTable = <TColumnKey extends string>({
           // by Timestamp), include sibling metric breakdown maps so time
           // buckets that exist for any metric column survive into the
           // rendered row set.
-          mergeMetricBreakdownRows ? dataColumnSpecs.filter(isRAQIV2TableColumnSpec) : undefined,
+          mergeMetricBreakdownRows
+            ? requestDataColumnSpecs.filter(isRAQIV2TableColumnSpec)
+            : undefined,
         );
       },
     [
-      breakdowns,
+      requestBreakdowns,
       context,
-      dataColumnSpecs,
+      requestDataColumnSpecs,
       client,
+      translationDependencies,
       requiredBreakdownRows,
       breakdownColumnTypeOverride,
       mergeMetricBreakdownRows,
@@ -320,7 +353,7 @@ const AnalyticsDataTable = <TColumnKey extends string>({
       return [] as CustomTableColumnSpec<ColumnKeyWithTimestamp>[];
     }
 
-    const realBreakdownSpecs = breakdowns.map((dimension) => {
+    const realBreakdownSpecs = requestBreakdowns.map((dimension) => {
       const dimConfig = getDimensionColumnDisplayConfig(dimension);
       const titleKeyOverride = breakdownColumnTitleKeyOverrides?.[dimension];
 
@@ -363,7 +396,7 @@ const AnalyticsDataTable = <TColumnKey extends string>({
     };
     return [timestampSpec, ...realBreakdownSpecs];
   }, [
-    breakdowns,
+    requestBreakdowns,
     hideBreakdownLabelColumns,
     context,
     makeDimensionGetData,
@@ -382,6 +415,13 @@ const AnalyticsDataTable = <TColumnKey extends string>({
   const allColumnSpecs: TableColumnSpec<ColumnKeyWithTimestamp>[] = useMemo(() => {
     return [...dimensionColumnSpecs, ...dataColumnSpecs];
   }, [dimensionColumnSpecs, dataColumnSpecs]);
+  const requestSpecByKey = useMemo(
+    () =>
+      new Map<ColumnKeyWithTimestamp, TableColumnSpec<ColumnKeyWithTimestamp>>(
+        [...dimensionColumnSpecs, ...requestDataColumnSpecs].map((spec) => [spec.columnKey, spec]),
+      ),
+    [dimensionColumnSpecs, requestDataColumnSpecs],
+  );
 
   const getColumnsData = useCallback(
     async (
@@ -392,7 +432,7 @@ const AnalyticsDataTable = <TColumnKey extends string>({
       >,
     ): Promise<PaginationResponse<RowDataResponse<RAQIV2BreakdownValue[], RAQIV2TableRowID>>> => {
       const { columnKey: requestColumnKey } = request;
-      const dataSpec = allColumnSpecs.find((spec) => spec.columnKey === requestColumnKey);
+      const dataSpec = requestSpecByKey.get(requestColumnKey);
 
       if (!dataSpec) {
         throw new Error(`Column spec not found for key: ${requestColumnKey}`);
@@ -403,10 +443,12 @@ const AnalyticsDataTable = <TColumnKey extends string>({
           dataSpec,
           request,
           client,
-          translationDependenciesRef.current,
+          translationDependencies,
           isTotalRowIncluded,
           requiredBreakdownRows,
-          mergeMetricBreakdownRows ? dataColumnSpecs.filter(isRAQIV2TableColumnSpec) : undefined,
+          mergeMetricBreakdownRows
+            ? requestDataColumnSpecs.filter(isRAQIV2TableColumnSpec)
+            : undefined,
         );
         loadUniverseForRowResponses(response.values);
         loadAnnouncementForRowResponses(response.values);
@@ -422,8 +464,9 @@ const AnalyticsDataTable = <TColumnKey extends string>({
     },
     [
       client,
-      allColumnSpecs,
-      dataColumnSpecs,
+      requestDataColumnSpecs,
+      requestSpecByKey,
+      translationDependencies,
       isTotalRowIncluded,
       mergeMetricBreakdownRows,
       requiredBreakdownRows,
@@ -445,7 +488,7 @@ const AnalyticsDataTable = <TColumnKey extends string>({
       if (columnKey === TIMESTAMP_PSEUDO_DIMENSION) {
         dimensionForCell = TIMESTAMP_PSEUDO_DIMENSION;
       } else {
-        const breakdownDimension = breakdowns.find((d) => d === columnKey);
+        const breakdownDimension = requestBreakdowns.find((dimension) => dimension === columnKey);
         if (breakdownDimension === undefined) {
           return row.data;
         }
@@ -462,7 +505,7 @@ const AnalyticsDataTable = <TColumnKey extends string>({
       ).data;
     },
     [
-      breakdowns,
+      requestBreakdowns,
       dimensionColumnKeys,
       translationDependencies,
       breakdownColumnTypeOverride,
@@ -486,6 +529,25 @@ const AnalyticsDataTable = <TColumnKey extends string>({
       : requiredBreakdownRows.length;
     return rows * HeightPerTableRow;
   }, [isTotalRowIncluded, requiredBreakdownRows]);
+
+  const reorderableColumnKeys = useMemo(
+    () => (onMetricColumnOrderChange ? dataColumnSpecs.map((spec) => spec.columnKey) : undefined),
+    [dataColumnSpecs, onMetricColumnOrderChange],
+  );
+  const reorderableColumnKeySet = useMemo<ReadonlySet<string>>(
+    () => new Set(reorderableColumnKeys),
+    [reorderableColumnKeys],
+  );
+  const handleColumnOrderChange = useCallback(
+    (columnKeys: readonly ColumnKeyWithTimestamp[]) => {
+      onMetricColumnOrderChange?.(
+        columnKeys.filter((columnKey): columnKey is TColumnKey =>
+          reorderableColumnKeySet.has(columnKey),
+        ),
+      );
+    },
+    [onMetricColumnOrderChange, reorderableColumnKeySet],
+  );
 
   const getTableHeader = useCallback(
     (data: Map<ColumnKeyWithTimestamp, CellDataType>[], isDataLoading: boolean) => {
@@ -535,6 +597,8 @@ const AnalyticsDataTable = <TColumnKey extends string>({
       tableConfig={tableConfig}
       formatCellData={formatCellData}
       getTableHeader={getTableHeader}
+      reorderableColumnKeys={reorderableColumnKeys}
+      onColumnOrderChange={onMetricColumnOrderChange ? handleColumnOrderChange : undefined}
       footer={<ChartFooter warnings={chartWarnings ?? []} {...footerProps} />}
       rowRange={rowRange}
       emptyStateTableHeight={emptyStateTableHeight}

@@ -144,7 +144,7 @@ const isNonEmpty = (
  * conceptually a refinement of the page-level filter, not a substitute for
  * it.
  */
-const mergePerColumnAndPageLevelFilters = (
+export const mergePerColumnAndPageLevelFilters = (
   perColumn: readonly RAQIV2QueryFilter[] | undefined,
   pageLevel: readonly RAQIV2QueryFilter[] | undefined,
 ): RAQIV2QueryFilter[] => {

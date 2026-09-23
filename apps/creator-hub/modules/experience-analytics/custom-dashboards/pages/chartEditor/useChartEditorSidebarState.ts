@@ -75,28 +75,49 @@ function toTableAdditionalColumnFilters(
   return queryFilters && queryFilters.length > 0 ? queryFilters : undefined;
 }
 
-function toTableAdditionalColumns(
+function toTableColumns(
   tile: CustomDashboardTile | null,
   allowedMetrics: readonly TChartConfiguratorMetrics[],
 ): AnalyticsTableMetricColumn[] {
   if (tile?.type !== 'Chart' || tile.chartSpec.chartType !== ChartType.Table) {
     return [];
   }
-  return tile.dataSpec.metrics.slice(1).flatMap((metricColumn, index) => {
-    const metric = metricColumn.metric.metricKey;
-    const filters = toTableAdditionalColumnFilters(metricColumn.filters);
-    if (!metric || !allowedMetrics.includes(metric)) {
-      return [];
-    }
-    return [
-      {
-        type: 'metric' as const,
-        key: metricColumn.seriesKey || `tableMetric_${index}_${metric}`,
-        metric,
-        ...(filters ? { filters } : {}),
-      },
-    ];
-  });
+  return tile.dataSpec.metrics.flatMap<AnalyticsTableMetricColumn>(
+    (metricColumn, index): AnalyticsTableMetricColumn[] => {
+      if (metricColumn.metric.computedMetric) {
+        return [
+          {
+            type: 'formula' as const,
+            key: metricColumn.seriesKey || `tableFormula_${index}`,
+            metric: metricColumn.metric.computedMetric,
+          },
+        ];
+      }
+      const metric = metricColumn.metric.metricKey;
+      const variantFilters = mergeMetricVariantIntoFilters(
+        [],
+        selectionsToMetricVariant(metricColumn.metric.variantSelections),
+      );
+      const existingFilterDimensions = new Set<string>(
+        metricColumn.filters?.map((filter) => filter.dimension),
+      );
+      const filters = toTableAdditionalColumnFilters([
+        ...(metricColumn.filters ?? []),
+        ...variantFilters.filter((variant) => !existingFilterDimensions.has(variant.dimension)),
+      ]);
+      if (!metric || !allowedMetrics.includes(metric)) {
+        return [];
+      }
+      return [
+        {
+          type: 'metric' as const,
+          key: metricColumn.seriesKey || `tableMetric_${index}_${metric}`,
+          metric,
+          ...(filters ? { filters } : {}),
+        },
+      ];
+    },
+  );
 }
 
 export function buildChartEditorSidebarInitialState({
@@ -148,7 +169,7 @@ export function buildChartEditorSidebarInitialState({
     comparisonOffset: overlayState.comparisonOffset,
     comparisonCustomStartDate: overlayState.comparisonCustomStartDate,
     customEventFilters: mergeMetricVariantIntoFilters(toUIFilters(initialTile), persistedVariant),
-    tableAdditionalColumns: toTableAdditionalColumns(initialTile, allowedMetrics),
+    tableColumns: toTableColumns(initialTile, allowedMetrics),
   });
 }
 
@@ -210,6 +231,11 @@ export default function useChartEditorSidebarState({
   const metricVariant = configurator.computedMetric
     ? undefined
     : customEventFiltersToMetricVariant(configurator.customEventFilters);
+  const tableControls = configurator.sidebarProps.tableControls;
+  const tableColumns = useMemo(
+    () => (tableControls?.mode === 'table' ? tableControls.tableColumns : []),
+    [tableControls],
+  );
   const chartPreview = configurator.chartPreview;
   // Overlay availability mirrors Explore Mode, but the custom dashboard editor
   // does not expose the quota overlay, so quota is always treated as
@@ -329,6 +355,7 @@ export default function useChartEditorSidebarState({
       comparisonCustomStartDate: configurator.comparisonCustomStartDate,
     },
     metricVariant,
+    tableColumns,
     sidebarProps,
     overlayOption: effectiveOverlayOption,
   };

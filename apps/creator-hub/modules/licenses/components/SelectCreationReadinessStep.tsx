@@ -222,7 +222,7 @@ const SelectCreationReadinessStep: FunctionComponent<SelectCreationReadinessStep
         <Grid item>
           <Typography variant='h6'>
             {tPendingTranslation(
-              'Message to the rights holder',
+              'Pitch',
               'Header text shown on the step where the Creator explains their experience and intended use of IP',
               translationKey('Heading.TellUsMore', TranslationNamespace.Licenses),
             )}

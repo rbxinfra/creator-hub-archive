@@ -1,0 +1,9 @@
+__turbopack_context__.v({
+  "cardFrame": "TableColumnDragGhost-module__H7PVeG__cardFrame",
+  "columnFrame": "TableColumnDragGhost-module__H7PVeG__columnFrame",
+  "columnHandle": "TableColumnDragGhost-module__H7PVeG__columnHandle",
+  "content": "TableColumnDragGhost-module__H7PVeG__content",
+  "frame": "TableColumnDragGhost-module__H7PVeG__frame",
+  "linkedGhost": "TableColumnDragGhost-module__H7PVeG__linkedGhost",
+  "overlayHost": "TableColumnDragGhost-module__H7PVeG__overlayHost",
+});

@@ -1,5 +1,5 @@
-import type { FC } from 'react';
-import { useCallback, useMemo, useState } from 'react';
+import type { FC, KeyboardEvent, MouseEvent, ReactNode, TransitionEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   RAQIV2Dimension,
   RAQIV2UIMetric,
@@ -36,6 +36,9 @@ import {
   isCustomEventsSource,
 } from './useChartConfiguratorSourceSelection';
 
+// A card surface contains an independently interactive drag handle, so it cannot
+// be represented by a single Foundation Button without nesting buttons.
+// oxlint-disable jsx-a11y/prefer-tag-over-role jsx-a11y/no-static-element-interactions
 const emptyFilters: UIFilters = [];
 
 const initMetricSourceCategoryFromMetric = (
@@ -57,6 +60,8 @@ export type ExploreModeMetricSourceFilterDrawerConfig = Pick<
 
 type ChartConfiguratorMetricSourceCardProps = {
   variableKey: string;
+  /** Overrides the standard "Metric {key}" badge for the primary table column. */
+  badgeLabel?: string;
   metric: TChartConfiguratorMetrics | null;
   isExpanded: boolean;
   onToggleExpand: () => void;
@@ -66,24 +71,29 @@ type ChartConfiguratorMetricSourceCardProps = {
   onSourceFiltersChange?: (filters: UIFilters) => void;
   sourceFilterDrawerConfig?: ExploreModeMetricSourceFilterDrawerConfig;
   onRemove?: () => void;
+  showDoneButton?: boolean;
   availableMetrics: TChartConfiguratorMetrics[];
   filterSummary?: string;
   customEventResource?: RAQIV2ChartResource;
   hideCustomEventAggregation?: boolean;
+  beforeControls?: ReactNode;
+  headerLeadingControl?: ReactNode;
+  hideBadge?: boolean;
+  /** Drop the editor as soon as `isExpanded` turns off instead of animating it closed. */
+  collapseInstantly?: boolean;
 };
 
 const useStyles = makeStyles()((theme) => ({
   card: {
     display: 'flex',
     flexDirection: 'column',
-    gap: '12px',
     padding: '12px',
   },
   headerRow: {
     display: 'flex',
     flexDirection: 'row',
     alignItems: 'center',
-    gap: '8px',
+    gap: '4px',
     minHeight: '32px',
   },
   headerLabel: {
@@ -138,10 +148,17 @@ const useStyles = makeStyles()((theme) => ({
     alignItems: 'center',
     gap: '8px',
   },
+  bottomActionsRow: {
+    display: 'flex',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
 }));
 
 const ChartConfiguratorMetricSourceCard: FC<ChartConfiguratorMetricSourceCardProps> = ({
   variableKey,
+  badgeLabel,
   metric,
   isExpanded,
   onToggleExpand,
@@ -151,10 +168,15 @@ const ChartConfiguratorMetricSourceCard: FC<ChartConfiguratorMetricSourceCardPro
   onSourceFiltersChange,
   sourceFilterDrawerConfig,
   onRemove,
+  showDoneButton = false,
   availableMetrics,
   filterSummary,
   customEventResource,
   hideCustomEventAggregation,
+  beforeControls,
+  headerLeadingControl,
+  hideBadge = false,
+  collapseInstantly = false,
 }) => {
   const {
     classes: {
@@ -167,6 +189,7 @@ const ChartConfiguratorMetricSourceCard: FC<ChartConfiguratorMetricSourceCardPro
       filterChip,
       addFilterRow,
       secondaryActionsRow,
+      bottomActionsRow,
     },
   } = useStyles();
   const { translate } = useRAQIV2TranslationDependencies();
@@ -208,7 +231,7 @@ const ChartConfiguratorMetricSourceCard: FC<ChartConfiguratorMetricSourceCardPro
   );
   const removeLabel = tPendingTranslation(
     'Remove',
-    'Button label to remove a metric source card from the equation builder.',
+    'Button label to remove an item from the analytics configurator.',
     translationKey('Action.Remove', TranslationNamespace.Analytics),
   );
   const filtersPrefixLabel = tPendingTranslation(
@@ -314,132 +337,208 @@ const ChartConfiguratorMetricSourceCard: FC<ChartConfiguratorMetricSourceCardPro
 
   const validationError =
     metric && !isReady && metric === customEventsMetric ? selectEventTypeError : null;
+  const [isEditorMounted, setIsEditorMounted] = useState(isExpanded);
+  const [isEditorVisible, setIsEditorVisible] = useState(isExpanded);
+  const isEditorBodyVisible = isExpanded && isEditorVisible;
+  const isEditorRendered = isEditorMounted && (isExpanded || !collapseInstantly);
+  useEffect(() => {
+    let visibilityAnimationFrame: number | undefined;
+    if (!isExpanded) {
+      const collapseAnimationFrame = requestAnimationFrame(() => {
+        setIsEditorVisible(false);
+        if (collapseInstantly) {
+          setIsEditorMounted(false);
+        }
+      });
+      return () => cancelAnimationFrame(collapseAnimationFrame);
+    }
 
-  if (!isExpanded) {
-    return (
-      <div className={`${card} bg-surface-100 stroke-standard stroke-default radius-medium`}>
-        <div className={headerRow}>
-          <Badge variant='Neutral' label={`${metricBadgePrefix} ${variableKey}`} />
-          <span className={headerLabel}>{metricLabel ?? noMetricSelectedLabel}</span>
-          {validationError && (
-            <Icon
-              name='icon-filled-triangle-exclamation'
-              size='Medium'
-              className='content-system-warning'
-            />
-          )}
-          <IconButton
-            icon='icon-filled-pencil'
-            variant='Utility'
-            size='Small'
-            ariaLabel={editMetricSourceLabel}
-            onClick={onToggleExpand}
-          />
-        </div>
-        {validationError && (
-          <span className='text-caption-medium content-system-warning'>{validationError}</span>
-        )}
-        {filterSummary && (
-          <span className={filterSummaryClass}>{`${filtersPrefixLabel}: ${filterSummary}`}</span>
-        )}
-      </div>
-    );
-  }
-
+    const mountAnimationFrame = requestAnimationFrame(() => {
+      setIsEditorMounted(true);
+      visibilityAnimationFrame = requestAnimationFrame(() => {
+        setIsEditorVisible(true);
+      });
+    });
+    return () => {
+      cancelAnimationFrame(mountAnimationFrame);
+      if (visibilityAnimationFrame !== undefined) {
+        cancelAnimationFrame(visibilityAnimationFrame);
+      }
+    };
+  }, [collapseInstantly, isExpanded]);
+  const handleCollapsedHeaderKeyDown = useCallback(
+    (event: KeyboardEvent<HTMLDivElement>) => {
+      if (event.key !== 'Enter' && event.key !== ' ') {
+        return;
+      }
+      event.preventDefault();
+      onToggleExpand();
+    },
+    [onToggleExpand],
+  );
+  const stopEditorBodyClick = useCallback((event: MouseEvent<HTMLDivElement>) => {
+    event.stopPropagation();
+  }, []);
+  const stopEditorBodyKeyDown = useCallback((event: KeyboardEvent<HTMLDivElement>) => {
+    event.stopPropagation();
+  }, []);
+  const handleEditorTransitionEnd = useCallback(
+    (event: TransitionEvent<HTMLDivElement>) => {
+      if (
+        event.target === event.currentTarget &&
+        event.propertyName === 'grid-template-rows' &&
+        !isExpanded
+      ) {
+        setIsEditorMounted(false);
+      }
+    },
+    [isExpanded],
+  );
   return (
-    <div className={`${card} bg-surface-100 stroke-standard stroke-default radius-medium`}>
-      <div className={headerRow}>
-        <Badge variant='Neutral' label={`${metricBadgePrefix} ${variableKey}`} />
+    <div
+      className={`${card} bg-surface-100 stroke-standard stroke-default radius-medium [transition:gap_150ms_ease]${isEditorBodyVisible ? ' gap-medium' : ' gap-none'}${isExpanded ? '' : ' cursor-pointer hover:bg-surface-200'}`}
+      role={isExpanded ? undefined : 'button'}
+      tabIndex={isExpanded ? undefined : 0}
+      aria-label={isExpanded ? undefined : editMetricSourceLabel}
+      onClick={isExpanded ? undefined : onToggleExpand}
+      onKeyDown={isExpanded ? undefined : handleCollapsedHeaderKeyDown}>
+      <div className={`${headerRow}${isExpanded ? ' cursor-pointer' : ''}`}>
+        {headerLeadingControl}
+        {!hideBadge && (
+          <Badge variant='Neutral' label={badgeLabel ?? `${metricBadgePrefix} ${variableKey}`} />
+        )}
         <span className={headerLabel}>{metricLabel ?? noMetricSelectedLabel}</span>
-        <Button variant='Emphasis' size='Small' onClick={onToggleExpand}>
-          {doneLabel}
-        </Button>
-      </div>
-
-      <div className={expandedBody}>
-        <ChartConfiguratorSourceSelector
-          value={selectedSourceCategory}
-          onChange={handleSourceChange}
-          availableMetrics={availableMetrics}
-          label={sourceLabel}
-        />
-
-        {!isSourceCustomEvents && (
-          <ChartConfiguratorMetricSelector
-            options={filteredMetrics}
-            value={metric}
-            onChange={onMetricChange}
-            label={selectMetricLabel}
-          />
-        )}
-
-        {isCustomEvents && customEventResource && onSourceFiltersChange && (
-          <ChartConfiguratorCustomEventControls
-            resource={customEventResource}
-            filters={sourceFilters ?? emptyFilters}
-            onFiltersChange={onSourceFiltersChange}
-            hasEventTypeError={!isReady}
-            hideAggregation={hideCustomEventAggregation}
-          />
-        )}
-
         {validationError && (
-          <div className='flex items-center gap-small'>
-            <Icon
-              name='icon-filled-triangle-exclamation'
-              size='Small'
-              className='content-system-warning'
-            />
-            <span className='text-caption-medium content-system-warning'>{validationError}</span>
-          </div>
+          <Icon
+            name='icon-filled-triangle-exclamation'
+            size='Medium'
+            className='content-system-warning'
+          />
         )}
-
-        {sourceFilters && sourceFilters.length > 0 && (
-          <div className={filterChipsRow}>
-            {sourceFilters.map((filter) => (
-              <span key={`${filter.dimension}-${filter.values.join(',')}`} className={filterChip}>
-                {`${filter.dimension}: ${filter.values.join(', ')}`}
-              </span>
-            ))}
-          </div>
-        )}
-
-        <div className={addFilterRow}>
-          {metric && sourceFilterDrawerConfig && onSourceFiltersChange ? (
-            <SourceMetricContextProvider metrics={resolvedApiMetrics}>
-              <ExperienceAnalyticsFilterDrawerButton
-                resource={sourceFilterDrawerConfig.resource}
-                dimensions={sourceFilterDrawerConfig.dimensions}
-                filters={sourceFilters ?? emptyFilters}
-                onFiltersChange={onSourceFiltersChange}
-                triggerVariant='utilityPlus'
-                triggerLabel={addFilterLabel}
-              />
-            </SourceMetricContextProvider>
-          ) : (
-            <Button variant='Utility' size='Small' icon='icon-filled-plus-large' isDisabled>
-              {addFilterLabel}
-            </Button>
-          )}
-        </div>
-
-        {((onClearFilters && filterSummary) ?? onRemove) && (
-          <div className={secondaryActionsRow}>
-            {onClearFilters && filterSummary && (
-              <Button variant='Utility' size='Small' onClick={onClearFilters}>
-                {clearFiltersLabel}
-              </Button>
-            )}
-            {onRemove && (
-              <Button variant='Utility' size='Small' onClick={onRemove}>
-                {removeLabel}
-              </Button>
-            )}
-          </div>
-        )}
+        <IconButton
+          icon='icon-regular-chevron-small-down'
+          variant='Utility'
+          size='Small'
+          ariaLabel={editMetricSourceLabel}
+          className={isExpanded ? '[transform:rotate(180deg)]' : undefined}
+          onClick={(event) => {
+            event.stopPropagation();
+            onToggleExpand();
+          }}
+        />
       </div>
+      {!isExpanded && validationError && (
+        <span className='text-caption-medium content-system-warning'>{validationError}</span>
+      )}
+      {!isExpanded && filterSummary && (
+        <span className={filterSummaryClass}>{`${filtersPrefixLabel}: ${filterSummary}`}</span>
+      )}
+
+      {isEditorRendered && (
+        <div
+          className={`grid [transition:grid-template-rows_150ms_ease,opacity_150ms_ease]${isEditorBodyVisible ? ' [grid-template-rows:minmax(0,1fr)] [opacity:1]' : ' [grid-template-rows:minmax(0,0fr)] [opacity:0]'}`}
+          onTransitionEnd={handleEditorTransitionEnd}
+          onClick={stopEditorBodyClick}
+          onKeyDown={stopEditorBodyKeyDown}>
+          <div className='min-height-0 clip' inert={!isExpanded}>
+            <div className={expandedBody}>
+              {beforeControls}
+              <ChartConfiguratorSourceSelector
+                value={selectedSourceCategory}
+                onChange={handleSourceChange}
+                availableMetrics={availableMetrics}
+                label={sourceLabel}
+              />
+
+              {!isSourceCustomEvents && (
+                <ChartConfiguratorMetricSelector
+                  options={filteredMetrics}
+                  value={metric}
+                  onChange={onMetricChange}
+                  label={selectMetricLabel}
+                />
+              )}
+
+              {isCustomEvents && customEventResource && onSourceFiltersChange && (
+                <ChartConfiguratorCustomEventControls
+                  resource={customEventResource}
+                  filters={sourceFilters ?? emptyFilters}
+                  onFiltersChange={onSourceFiltersChange}
+                  hasEventTypeError={!isReady}
+                  hideAggregation={hideCustomEventAggregation}
+                />
+              )}
+
+              {validationError && (
+                <div className='flex items-center gap-small'>
+                  <Icon
+                    name='icon-filled-triangle-exclamation'
+                    size='Small'
+                    className='content-system-warning'
+                  />
+                  <span className='text-caption-medium content-system-warning'>
+                    {validationError}
+                  </span>
+                </div>
+              )}
+
+              {sourceFilters && sourceFilters.length > 0 && (
+                <div className={filterChipsRow}>
+                  {sourceFilters.map((filter) => (
+                    <span
+                      key={`${filter.dimension}-${filter.values.join(',')}`}
+                      className={filterChip}>
+                      {`${filter.dimension}: ${filter.values.join(', ')}`}
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              <div className={addFilterRow}>
+                {metric && sourceFilterDrawerConfig && onSourceFiltersChange ? (
+                  <SourceMetricContextProvider metrics={resolvedApiMetrics}>
+                    <ExperienceAnalyticsFilterDrawerButton
+                      resource={sourceFilterDrawerConfig.resource}
+                      dimensions={sourceFilterDrawerConfig.dimensions}
+                      filters={sourceFilters ?? emptyFilters}
+                      onFiltersChange={onSourceFiltersChange}
+                      triggerVariant='utilityPlus'
+                      triggerLabel={addFilterLabel}
+                    />
+                  </SourceMetricContextProvider>
+                ) : (
+                  <Button variant='Utility' size='Small' icon='icon-filled-plus-large' isDisabled>
+                    {addFilterLabel}
+                  </Button>
+                )}
+              </div>
+
+              <div className={bottomActionsRow}>
+                <div className={secondaryActionsRow}>
+                  {onClearFilters && filterSummary && (
+                    <Button variant='Utility' size='Small' onClick={onClearFilters}>
+                      {clearFiltersLabel}
+                    </Button>
+                  )}
+                  {onRemove && (
+                    <Button variant='Utility' size='Small' onClick={onRemove}>
+                      {removeLabel}
+                    </Button>
+                  )}
+                </div>
+                {showDoneButton && (
+                  <Button variant='Emphasis' size='Small' onClick={onToggleExpand}>
+                    {doneLabel}
+                  </Button>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
 
+// oxlint-enable jsx-a11y/prefer-tag-over-role jsx-a11y/no-static-element-interactions
 export default ChartConfiguratorMetricSourceCard;

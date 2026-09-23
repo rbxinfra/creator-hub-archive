@@ -70,6 +70,8 @@ export type ChartConfiguratorPreviewTableOptions =
           | (() => import('@modules/charts-generic/charts/exporters/GenericCsvExporter').default)
           | null,
       ) => void;
+      /** Present only when this preview is being edited. */
+      readonly onMetricColumnOrderChange?: (columnKeys: readonly string[]) => void;
       readonly renderEmptyState?: never;
     }
   | {
@@ -270,6 +272,7 @@ const ChartConfiguratorPreview: FC<ChartConfiguratorPreviewProps> = ({
           config={config}
           tableContext={tableOptions.context}
           onExporterReady={tableOptions.onExporterReady}
+          onMetricColumnOrderChange={tableOptions.onMetricColumnOrderChange}
         />
       </div>
     );

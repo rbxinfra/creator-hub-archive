@@ -361,4 +361,6 @@ export type GenericTableV2Config<
     index: number,
   ) => boolean;
   rowExpansion?: GenericTableV2RowExpansionConfig<TColumnKey, ActionType, TActionOn>;
+  reorderableColumnKeys?: readonly TColumnKey[];
+  onColumnOrderChange?: (columnKeys: readonly TColumnKey[]) => void;
 };

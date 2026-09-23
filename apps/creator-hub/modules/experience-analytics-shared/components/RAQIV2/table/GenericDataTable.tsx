@@ -70,6 +70,8 @@ export type TGenericDataTableProps<
   formatCellData?: (columnKey: TColumnKey, row: RowDataResponse<TRowData, TRowKey>) => CellDataType;
   rowExpansion?: GenericTableV2RowExpansionConfig<TColumnKey>;
   isRequestEnabled?: boolean;
+  reorderableColumnKeys?: readonly TColumnKey[];
+  onColumnOrderChange?: (columnKeys: readonly TColumnKey[]) => void;
 };
 
 const GenericDataTable = <TRowData, TRowKey extends string | number, TColumnKey extends string>({
@@ -85,6 +87,8 @@ const GenericDataTable = <TRowData, TRowKey extends string | number, TColumnKey 
   formatCellData,
   rowExpansion,
   isRequestEnabled = true,
+  reorderableColumnKeys,
+  onColumnOrderChange,
 }: TGenericDataTableProps<TRowData, TRowKey, TColumnKey>) => {
   const columnKeys: TColumnKey[] = useMemo(() => {
     return columnConfigs.map((config) => config.columnKey);
@@ -327,6 +331,8 @@ const GenericDataTable = <TRowData, TRowKey extends string | number, TColumnKey 
         emptyStateTableHeight={emptyStateTableHeight}
         isInTabSwitchedContext={isInTabSwitchedContext}
         rowExpansion={rowExpansion}
+        reorderableColumnKeys={reorderableColumnKeys}
+        onColumnOrderChange={onColumnOrderChange}
       />
     );
   }
@@ -351,6 +357,8 @@ const GenericDataTable = <TRowData, TRowKey extends string | number, TColumnKey 
       isInTabSwitchedContext={isInTabSwitchedContext}
       getRowKey={getRowKey}
       rowExpansion={rowExpansion}
+      reorderableColumnKeys={reorderableColumnKeys}
+      onColumnOrderChange={onColumnOrderChange}
     />
   );
 };

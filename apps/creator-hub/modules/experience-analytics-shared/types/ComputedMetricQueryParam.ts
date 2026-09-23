@@ -1,10 +1,8 @@
-import { deflateSync, inflateSync, strFromU8, strToU8 } from 'fflate';
 import {
   RAQIV2AggregationType,
   RAQIV2Dimension,
   RAQIV2PercentileType,
   RAQIV2UIMetric,
-  type TRAQIV2Dimension,
 } from '@rbx/creator-hub-analytics-config';
 import type { TRAQIV2UIMetricFanoutDimensionValues } from '@rbx/creator-hub-analytics-config';
 import logAnalyticsError from '@modules/charts-generic/utils/logAnalyticsError';
@@ -14,6 +12,10 @@ import {
   isNumericUIMetric,
   type TRAQIV2NumericUIMetric,
 } from '../constants/AnalyticsMetricDisplayConfig';
+import {
+  compressQueryParamPayload,
+  decompressQueryParamPayload,
+} from '../utils/compressedQueryParam';
 import isMetricFanoutDimension from '../utils/isMetricFanoutDimension';
 import type {
   ComputedMetric,
@@ -146,7 +148,7 @@ const isValidComputedMetricSourceFilter = (value: unknown): value is ComputedMet
   if (!isEnumPrimitive(dimension) || !isValidEnumValue(RAQIV2Dimension, dimension)) {
     return false;
   }
-  if (isMetricFanoutDimension(dimension as TRAQIV2Dimension)) {
+  if (isMetricFanoutDimension(dimension)) {
     return false;
   }
   if (dimension === RAQIV2Dimension.CustomEventName) {
@@ -226,57 +228,6 @@ const isCompactComputedMetricQueryParam = (
 const safeParseJson = (value: string): unknown => {
   try {
     return JSON.parse(value);
-  } catch {
-    return null;
-  }
-};
-
-const encodeToBase64Url = (bytes: Uint8Array): string => {
-  let binary = '';
-  const chunkSize = 0x8000;
-  for (let idx = 0; idx < bytes.length; idx += chunkSize) {
-    const chunk = bytes.subarray(idx, idx + chunkSize);
-    binary += String.fromCharCode(...chunk);
-  }
-  return btoa(binary).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/u, '');
-};
-
-const decodeFromBase64Url = (value: string): Uint8Array | null => {
-  if (!isNonEmptyString(value) || !/^[A-Za-z0-9_-]+$/u.test(value)) {
-    return null;
-  }
-  const base64 = value.replaceAll('-', '+').replaceAll('_', '/');
-  const padded = `${base64}${'='.repeat((4 - (base64.length % 4)) % 4)}`;
-  try {
-    if (typeof Buffer !== 'undefined') {
-      return new Uint8Array(Buffer.from(padded, 'base64'));
-    }
-    const binary = atob(padded);
-    const output = new Uint8Array(binary.length);
-    for (let idx = 0; idx < binary.length; idx += 1) {
-      output[idx] = binary.charCodeAt(idx);
-    }
-    return output;
-  } catch {
-    return null;
-  }
-};
-
-const compressComputedMetricPayload = (payload: string): string => {
-  return encodeToBase64Url(deflateSync(strToU8(payload)));
-};
-
-const decompressComputedMetricPayload = (payload: string): string | null => {
-  const decodedBytes = decodeFromBase64Url(payload);
-  if (!decodedBytes) {
-    return null;
-  }
-  try {
-    const decompressedPayload = strFromU8(inflateSync(decodedBytes));
-    if (decompressedPayload.length > MaxDecompressedComputedMetricPayloadLength) {
-      return null;
-    }
-    return decompressedPayload;
   } catch {
     return null;
   }
@@ -402,7 +353,7 @@ export const serializeComputedMetricToQueryParam = (metric: ComputedMetric): str
     n: isNonEmptyString(metric.name) ? metric.name.trim() : undefined,
     l: metric.l7Smoothing ? 1 : undefined,
   };
-  return `${CompressedComputedMetricQueryParamPrefix}${compressComputedMetricPayload(
+  return `${CompressedComputedMetricQueryParamPrefix}${compressQueryParamPayload(
     JSON.stringify(compact),
   )}`;
 };
@@ -420,7 +371,10 @@ export const deserializeComputedMetricFromQueryParam = (
     return null;
   }
   const compressedPayload = encodedValue.slice(CompressedComputedMetricQueryParamPrefix.length);
-  const decompressedPayload = decompressComputedMetricPayload(compressedPayload);
+  const decompressedPayload = decompressQueryParamPayload(
+    compressedPayload,
+    MaxDecompressedComputedMetricPayloadLength,
+  );
   if (!decompressedPayload) {
     return null;
   }
