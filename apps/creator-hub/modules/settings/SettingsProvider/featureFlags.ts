@@ -27,7 +27,6 @@ export enum FeatureFlagName {
   enableImageTranslationListingTab = 'enableImageTranslationListingTab',
   enableSharedTranslationListComponents = 'enableSharedTranslationListComponents',
   showTaxonomyOnAvatarItemAnalyticsTab = 'showTaxonomyOnAvatarItemAnalyticsTab',
-  enableSecureTeleports = 'enableSecureTeleports',
   serverManagementCustomPayloadReady = 'serverManagementCustomPayloadReady',
   serverManagementShowShutdownServers = 'serverManagementShowShutdownServers',
   establishTrustUpsellGetStartedUrl = 'establishTrustUpsellGetStartedUrl',
@@ -94,7 +93,6 @@ export const featureFlagDefaults = defineFeatureFlagDefaults({
   [FeatureFlagName.enableImageTranslationListingTab]: false,
   [FeatureFlagName.enableSharedTranslationListComponents]: false,
   [FeatureFlagName.showTaxonomyOnAvatarItemAnalyticsTab]: false,
-  [FeatureFlagName.enableSecureTeleports]: false,
   [FeatureFlagName.serverManagementCustomPayloadReady]: false,
   [FeatureFlagName.serverManagementShowShutdownServers]: false,
   [FeatureFlagName.establishTrustUpsellGetStartedUrl]:

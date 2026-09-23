@@ -51,7 +51,6 @@ import { getEnumKeyByValue } from '@modules/miscellaneous/utils/enumUtils';
 import { toast } from '@modules/monetization-shared/snackbar/actions';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
 import { useDeactivateProduct } from '@modules/react-query/fiatPaidAccess/fiatPaidAccessQueries';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import {
   devicesTypeTranslationKeys,
   FIAT_PAID_ACCESS_LEARN_MORE_URL,
@@ -135,7 +134,6 @@ function ExperienceAccessForm({
   const { gameDetails, refreshGameDetails } = useCurrentGame();
   const { user } = useAuthentication();
   const [isCurrentUserGroupOwner, setIsCurrentUserGroupOwner] = useState<boolean | undefined>();
-  const { settings } = useSettings();
   const [fiatProductModerationStatus, setFiatProductModerationStatus] = useState<
     FiatProductModerationStatus | undefined
   >(universeAccessConfiguration.fiatProductModerationStatus);
@@ -470,12 +468,9 @@ function ExperienceAccessForm({
           await universesClient.updateJoinRestrictions({
             universeId: universeAccessConfiguration.id,
             placesUpdateJoinRestrictionsRequest: {
-              isSpecificJoinToNonRootPlacesAllowed: settings.enableSecureTeleports
-                ? data.placeJoinRestrictionType === PlaceJoinRestrictionType.Open
-                : data.isSpecificJoinToNonRootPlacesAllowed,
-              ...(settings.enableSecureTeleports && {
-                placeJoinRestrictionType: Number(data.placeJoinRestrictionType),
-              }),
+              isSpecificJoinToNonRootPlacesAllowed:
+                data.placeJoinRestrictionType === PlaceJoinRestrictionType.Open,
+              placeJoinRestrictionType: Number(data.placeJoinRestrictionType),
             },
           });
 
@@ -546,7 +541,6 @@ function ExperienceAccessForm({
       refreshGameDetails,
       updatePrivacy,
       translate,
-      settings.enableSecureTeleports,
       locale,
     ],
   );
@@ -776,127 +770,80 @@ function ExperienceAccessForm({
 
         <Grid classes={{ root: section }}>
           <Grid item XSmall={12}>
-            <Typography variant='h2'>
-              {settings.enableSecureTeleports
-                ? translate('Heading.DirectAccessToPlaces')
-                : translate('Heading.AdditionalSettings')}
-            </Typography>
+            <Typography variant='h2'>{translate('Heading.DirectAccessToPlaces')}</Typography>
           </Grid>
-          {settings.enableSecureTeleports ? (
-            <>
-              <Grid item XSmall={12} classes={{ root: placeAccessFormHelperText }}>
-                <FormHelperText>
-                  {translateHTML('Message.LearnMoreAboutPlaceAccessControls', [
-                    {
-                      opening: 'linkStart',
-                      closing: 'linkEnd',
-                      content(chunks) {
-                        return (
-                          <Link href={TELEPORT_LEARN_MORE_URL} target='_blank' underline='always'>
-                            {chunks}
-                          </Link>
-                        );
-                      },
-                    },
-                  ])}
-                </FormHelperText>
-              </Grid>
-              <Grid item XSmall={12} classes={{ root: placeJoinRestrictionRadioGroup }}>
-                <Controller
-                  name='placeJoinRestrictionType'
-                  control={control}
-                  render={({ field }) => (
-                    <RadioGroup {...field}>
-                      <FormControlLabel
-                        value={PlaceJoinRestrictionType.Open}
-                        control={
-                          <Radio aria-label={translate('Label.PlaceJoinRestriction.Open')} />
-                        }
-                        classes={{ root: placeJoinRestrictionContainer }}
-                        label={
-                          <Grid container direction='column' className={placeJoinRestrictionLabel}>
-                            <Typography variant='body1'>
-                              {translate('Label.PlaceJoinRestriction.Open')}
-                            </Typography>
-                            <FormHelperText>
-                              {translate('Description.PlaceJoinRestriction.Open')}
-                            </FormHelperText>
-                          </Grid>
-                        }
-                      />
-                      <FormControlLabel
-                        value={PlaceJoinRestrictionType.Legacy}
-                        control={
-                          <Radio aria-label={translate('Label.PlaceJoinRestriction.Legacy')} />
-                        }
-                        classes={{ root: placeJoinRestrictionContainer }}
-                        label={
-                          <Grid container direction='column' className={placeJoinRestrictionLabel}>
-                            <Typography variant='body1'>
-                              {translate('Label.PlaceJoinRestriction.Legacy')}
-                            </Typography>
-                            <FormHelperText>
-                              {translate('Description.PlaceJoinRestriction.Legacy')}
-                            </FormHelperText>
-                          </Grid>
-                        }
-                      />
-                      <FormControlLabel
-                        value={PlaceJoinRestrictionType.Secure}
-                        control={
-                          <Radio aria-label={translate('Label.PlaceJoinRestriction.Secure')} />
-                        }
-                        classes={{ root: placeJoinRestrictionContainer }}
-                        label={
-                          <Grid container direction='column' className={placeJoinRestrictionLabel}>
-                            <Typography variant='body1'>
-                              {translate('Label.PlaceJoinRestriction.Secure')}
-                            </Typography>
-                            <FormHelperText>
-                              {translate('Description.PlaceJoinRestriction.Secure')}
-                            </FormHelperText>
-                          </Grid>
-                        }
-                      />
-                    </RadioGroup>
-                  )}
-                />
-              </Grid>
-            </>
-          ) : (
-            <Grid item XSmall={12} classes={{ root: switchStyle }}>
-              <Controller
-                name='isSpecificJoinToNonRootPlacesAllowed'
-                control={control}
-                render={({ field }) => (
+          <Grid item XSmall={12} classes={{ root: placeAccessFormHelperText }}>
+            <FormHelperText>
+              {translateHTML('Message.LearnMoreAboutPlaceAccessControls', [
+                {
+                  opening: 'linkStart',
+                  closing: 'linkEnd',
+                  content(chunks) {
+                    return (
+                      <Link href={TELEPORT_LEARN_MORE_URL} target='_blank' underline='always'>
+                        {chunks}
+                      </Link>
+                    );
+                  },
+                },
+              ])}
+            </FormHelperText>
+          </Grid>
+          <Grid item XSmall={12} classes={{ root: placeJoinRestrictionRadioGroup }}>
+            <Controller
+              name='placeJoinRestrictionType'
+              control={control}
+              render={({ field }) => (
+                <RadioGroup {...field}>
                   <FormControlLabel
-                    control={
-                      <Switch
-                        id='allow-specific-join-to-nonroot-places-checkbox'
-                        aria-label={translate('Label.AllowDirectJoins')}
-                        onChange={(e) => field.onChange(e.target.checked)}
-                        checked={field.value}
-                      />
-                    }
+                    value={PlaceJoinRestrictionType.Open}
+                    control={<Radio aria-label={translate('Label.PlaceJoinRestriction.Open')} />}
+                    classes={{ root: placeJoinRestrictionContainer }}
                     label={
-                      <Grid classes={{ root: toolTipLabelContainer }}>
+                      <Grid container direction='column' className={placeJoinRestrictionLabel}>
                         <Typography variant='body1'>
-                          {translate('Label.AllowDirectJoins')}
+                          {translate('Label.PlaceJoinRestriction.Open')}
                         </Typography>
-                        <Tooltip
-                          classes={{ tooltip: tooltipLabel }}
-                          title={translate('Message.NonrootPlaceToggleInfo')}
-                          placement='right'
-                          arrow>
-                          <InfoOutlinedIcon />
-                        </Tooltip>
+                        <FormHelperText>
+                          {translate('Description.PlaceJoinRestriction.Open')}
+                        </FormHelperText>
                       </Grid>
                     }
                   />
-                )}
-              />
-            </Grid>
-          )}
+                  <FormControlLabel
+                    value={PlaceJoinRestrictionType.Legacy}
+                    control={<Radio aria-label={translate('Label.PlaceJoinRestriction.Legacy')} />}
+                    classes={{ root: placeJoinRestrictionContainer }}
+                    label={
+                      <Grid container direction='column' className={placeJoinRestrictionLabel}>
+                        <Typography variant='body1'>
+                          {translate('Label.PlaceJoinRestriction.Legacy')}
+                        </Typography>
+                        <FormHelperText>
+                          {translate('Description.PlaceJoinRestriction.Legacy')}
+                        </FormHelperText>
+                      </Grid>
+                    }
+                  />
+                  <FormControlLabel
+                    value={PlaceJoinRestrictionType.Secure}
+                    control={<Radio aria-label={translate('Label.PlaceJoinRestriction.Secure')} />}
+                    classes={{ root: placeJoinRestrictionContainer }}
+                    label={
+                      <Grid container direction='column' className={placeJoinRestrictionLabel}>
+                        <Typography variant='body1'>
+                          {translate('Label.PlaceJoinRestriction.Secure')}
+                        </Typography>
+                        <FormHelperText>
+                          {translate('Description.PlaceJoinRestriction.Secure')}
+                        </FormHelperText>
+                      </Grid>
+                    }
+                  />
+                </RadioGroup>
+              )}
+            />
+          </Grid>
 
           {getValues('hasPlaceOverrides') && (
             <Grid item container XSmall={12}>
@@ -914,207 +861,106 @@ function ExperienceAccessForm({
               </Grid>
             </Grid>
           )}
-
-          {!settings.enableSecureTeleports && (
-            <Grid item XSmall={12} classes={{ root: switchStyle }}>
-              <Controller
-                name='isPrivateServersAllowed'
-                control={control}
-                render={({ field }) => (
-                  <FormControlLabel
-                    control={
-                      <Switch
-                        id='allow-private-server-checkbox'
-                        aria-label={translate('Label.AllowPrivateServer')}
-                        onChange={(e) =>
-                          handlePrivateServersAllowedChange(e.target.checked, field.onChange)
-                        }
-                        checked={field.value}
-                        disabled={
-                          currentPaymentType === PaymentType.Robux ||
-                          currentPaymentType === PaymentType.Fiat
-                        }
-                      />
-                    }
-                    label={
-                      <Grid classes={{ root: toolTipLabelContainer }}>
-                        <Typography variant='body1'>
-                          {translate('Label.AllowPrivateServer')}
-                        </Typography>
-                        <Tooltip
-                          classes={{ tooltip: tooltipLabel }}
-                          title={
-                            <>
-                              {translate('Message.PrivateServerInfo')}&nbsp;
-                              <Link
-                                href={PRIVATE_SERVER_LEARN_MORE_URL}
-                                aria-label={`${translate('Message.PrivateServerInfo')}${translate(
-                                  'Label.LearnMore',
-                                )}`}
-                                target='_blank'>
-                                {translate('Label.LearnMore')}
-                              </Link>
-                            </>
-                          }
-                          placement='right'
-                          arrow>
-                          <InfoOutlinedIcon />
-                        </Tooltip>
-                      </Grid>
-                    }
-                  />
-                )}
-              />
-
-              {currentIsPrivateServersAllowedValue && (
-                <Grid item XSmall={12} classes={{ root: privateServerGrid }}>
-                  <ExperiencePrivateServerCard
-                    activePrivateServerCount={universeAccessMetaData.activeServersCount}
-                    activePrivateServerSubscriptionCount={
-                      universeAccessMetaData.activeSubscriptionsCount
-                    }
-                  />
-                  <Grid item XSmall={12}>
-                    <Grid item XSmall={12} classes={{ root: switchStyle }}>
-                      <Controller
-                        name='isPrivateServerForSale'
-                        control={control}
-                        render={({ field }) => (
-                          <FormControlLabel
-                            control={
-                              <Switch
-                                id='requires-robux-checkbox'
-                                aria-label={translate('Label.RequiresRobux')}
-                                onChange={(e) =>
-                                  handlePrivateServerPaymentOnchange(e, field.onChange)
-                                }
-                                checked={field.value}
-                              />
-                            }
-                            label={translate('Label.RequiresRobux')}
-                          />
-                        )}
-                      />
-                    </Grid>
-                    {currentIsPrivateServerForSale && (
-                      <ExperienceAccessPayment
-                        commissionRate={
-                          universeAccessMetaData.privateServerMarketPlaceCommissionRate
-                        }
-                        fieldName='privateServerPrice'
-                        isFiatPaidAccessEnabled={false}
-                        universeId={universeAccessConfiguration.id}
-                      />
-                    )}
-                  </Grid>
-                </Grid>
-              )}
-            </Grid>
-          )}
         </Grid>
 
-        {settings.enableSecureTeleports && (
-          <Grid classes={{ root: section }}>
-            <Grid item XSmall={12}>
-              <Typography variant='h2'>{translate('Heading.AdditionalSettings')}</Typography>
-            </Grid>
-
-            <Grid item XSmall={12} classes={{ root: switchStyle }}>
-              <Controller
-                name='isPrivateServersAllowed'
-                control={control}
-                render={({ field }) => (
-                  <FormControlLabel
-                    control={
-                      <Switch
-                        id='allow-private-server-checkbox'
-                        aria-label={translate('Label.AllowPrivateServer')}
-                        onChange={(e) =>
-                          handlePrivateServersAllowedChange(e.target.checked, field.onChange)
-                        }
-                        checked={field.value}
-                        disabled={
-                          currentPaymentType === PaymentType.Robux ||
-                          currentPaymentType === PaymentType.Fiat
-                        }
-                      />
-                    }
-                    label={
-                      <Grid classes={{ root: toolTipLabelContainer }}>
-                        <Typography variant='body1'>
-                          {translate('Label.AllowPrivateServer')}
-                        </Typography>
-                        <Tooltip
-                          classes={{ tooltip: tooltipLabel }}
-                          title={
-                            <>
-                              {translate('Message.PrivateServerInfo')}&nbsp;
-                              <Link
-                                href={PRIVATE_SERVER_LEARN_MORE_URL}
-                                aria-label={`${translate('Message.PrivateServerInfo')}${translate(
-                                  'Label.LearnMore',
-                                )}`}
-                                target='_blank'>
-                                {translate('Label.LearnMore')}
-                              </Link>
-                            </>
-                          }
-                          placement='right'
-                          arrow>
-                          <InfoOutlinedIcon />
-                        </Tooltip>
-                      </Grid>
-                    }
-                  />
-                )}
-              />
-
-              {currentIsPrivateServersAllowedValue && (
-                <Grid item XSmall={12} classes={{ root: privateServerGrid }}>
-                  <ExperiencePrivateServerCard
-                    activePrivateServerCount={universeAccessMetaData.activeServersCount}
-                    activePrivateServerSubscriptionCount={
-                      universeAccessMetaData.activeSubscriptionsCount
-                    }
-                  />
-                  <Grid item XSmall={12}>
-                    <Grid item XSmall={12} classes={{ root: switchStyle }}>
-                      <Controller
-                        name='isPrivateServerForSale'
-                        control={control}
-                        render={({ field }) => (
-                          <FormControlLabel
-                            control={
-                              <Switch
-                                id='requires-robux-checkbox'
-                                aria-label={translate('Label.RequiresRobux')}
-                                onChange={(e) =>
-                                  handlePrivateServerPaymentOnchange(e, field.onChange)
-                                }
-                                checked={field.value}
-                              />
-                            }
-                            label={translate('Label.RequiresRobux')}
-                          />
-                        )}
-                      />
-                    </Grid>
-                    {currentIsPrivateServerForSale && (
-                      <ExperienceAccessPayment
-                        commissionRate={
-                          universeAccessMetaData.privateServerMarketPlaceCommissionRate
-                        }
-                        fieldName='privateServerPrice'
-                        isFiatPaidAccessEnabled={false}
-                        universeId={universeAccessConfiguration.id}
-                      />
-                    )}
-                  </Grid>
-                </Grid>
-              )}
-            </Grid>
+        <Grid classes={{ root: section }}>
+          <Grid item XSmall={12}>
+            <Typography variant='h2'>{translate('Heading.AdditionalSettings')}</Typography>
           </Grid>
-        )}
+
+          <Grid item XSmall={12} classes={{ root: switchStyle }}>
+            <Controller
+              name='isPrivateServersAllowed'
+              control={control}
+              render={({ field }) => (
+                <FormControlLabel
+                  control={
+                    <Switch
+                      id='allow-private-server-checkbox'
+                      aria-label={translate('Label.AllowPrivateServer')}
+                      onChange={(e) =>
+                        handlePrivateServersAllowedChange(e.target.checked, field.onChange)
+                      }
+                      checked={field.value}
+                      disabled={
+                        currentPaymentType === PaymentType.Robux ||
+                        currentPaymentType === PaymentType.Fiat
+                      }
+                    />
+                  }
+                  label={
+                    <Grid classes={{ root: toolTipLabelContainer }}>
+                      <Typography variant='body1'>
+                        {translate('Label.AllowPrivateServer')}
+                      </Typography>
+                      <Tooltip
+                        classes={{ tooltip: tooltipLabel }}
+                        title={
+                          <>
+                            {translate('Message.PrivateServerInfo')}&nbsp;
+                            <Link
+                              href={PRIVATE_SERVER_LEARN_MORE_URL}
+                              aria-label={`${translate('Message.PrivateServerInfo')}${translate(
+                                'Label.LearnMore',
+                              )}`}
+                              target='_blank'>
+                              {translate('Label.LearnMore')}
+                            </Link>
+                          </>
+                        }
+                        placement='right'
+                        arrow>
+                        <InfoOutlinedIcon />
+                      </Tooltip>
+                    </Grid>
+                  }
+                />
+              )}
+            />
+
+            {currentIsPrivateServersAllowedValue && (
+              <Grid item XSmall={12} classes={{ root: privateServerGrid }}>
+                <ExperiencePrivateServerCard
+                  activePrivateServerCount={universeAccessMetaData.activeServersCount}
+                  activePrivateServerSubscriptionCount={
+                    universeAccessMetaData.activeSubscriptionsCount
+                  }
+                />
+                <Grid item XSmall={12}>
+                  <Grid item XSmall={12} classes={{ root: switchStyle }}>
+                    <Controller
+                      name='isPrivateServerForSale'
+                      control={control}
+                      render={({ field }) => (
+                        <FormControlLabel
+                          control={
+                            <Switch
+                              id='requires-robux-checkbox'
+                              aria-label={translate('Label.RequiresRobux')}
+                              onChange={(e) =>
+                                handlePrivateServerPaymentOnchange(e, field.onChange)
+                              }
+                              checked={field.value}
+                            />
+                          }
+                          label={translate('Label.RequiresRobux')}
+                        />
+                      )}
+                    />
+                  </Grid>
+                  {currentIsPrivateServerForSale && (
+                    <ExperienceAccessPayment
+                      commissionRate={universeAccessMetaData.privateServerMarketPlaceCommissionRate}
+                      fieldName='privateServerPrice'
+                      isFiatPaidAccessEnabled={false}
+                      universeId={universeAccessConfiguration.id}
+                    />
+                  )}
+                </Grid>
+              </Grid>
+            )}
+          </Grid>
+        </Grid>
 
         <Grid container item spacing={4} XSmall={12} XLarge={8}>
           <Grid item XSmall={12}>

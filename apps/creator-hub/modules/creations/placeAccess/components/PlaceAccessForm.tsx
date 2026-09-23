@@ -1,6 +1,5 @@
 import type { FunctionComponent } from 'react';
 import {
-  Fragment,
   useCallback,
   useEffect,
   useMemo,
@@ -23,7 +22,6 @@ import {
   Link,
   Radio,
   RadioGroup,
-  Switch,
   TextField,
   Tooltip,
   Typography,
@@ -33,7 +31,6 @@ import {
 import developClient from '@modules/clients/develop';
 import universesClient from '@modules/clients/universes';
 import { FormMode } from '@modules/miscellaneous/common';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import { TELEPORT_LEARN_MORE_URL } from '../../access/constants/AccessConstants';
 import {
   defaultCustomSocialSlots,
@@ -113,8 +110,8 @@ const PlaceAccessForm: FunctionComponent<PropsWithChildren<PlaceAccessFormProps>
   const { enqueue } = useSnackbar();
   const router = useRouter();
   const isCompactView = useMediaQuery((theme) => theme.breakpoints.down('Large'));
-  const { settings } = useSettings();
 
+  // oxlint-disable-next-line react/incompatible-library -- React Hook Form's watch cannot be compiler-optimized
   const selectedOption = watch('socialSlotStrategy');
   const currentMaxPlayerCount = watch('maxPlayerCount');
 
@@ -143,10 +140,7 @@ const PlaceAccessForm: FunctionComponent<PropsWithChildren<PlaceAccessFormProps>
       setValue('socialSlotStrategy', PlaceAccessSocialSlotStrategy.Disabled);
       resetField('customSocialSlotsCount');
     }
-    /* eslint-disable-next-line react-hooks/exhaustive-deps -- NOTE
-(jcountryman, 2/6/24): Turned off to check in @rbx/ui upgrade. Codeowners is
-responsible for triaging issue. */
-  }, [setValue, resetField, shouldDisableCustomize]);
+  }, [setValue, resetField, shouldDisableCustomize, selectedOption]);
 
   const getElementWithInfo = (node: ReactNode, information: string) => {
     return (
@@ -162,7 +156,7 @@ responsible for triaging issue. */
   };
 
   const handleClickCancelButton = useCallback(() => {
-    router.push(`${router.asPath.split('places')[0]}places`);
+    void router.push(`${router.asPath.split('places')[0]}places`);
   }, [router]);
 
   const handleFormSubmit: SubmitHandler<PlaceAccessFormType> = useCallback(
@@ -184,6 +178,7 @@ responsible for triaging issue. */
           defaultValue: response.customSocialSlotsCount ?? defaultCustomSocialSlots,
         });
         resetField('socialSlotStrategy', {
+          // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- pre-existing: API response type is wider than the form enum
           defaultValue: response.socialSlotType as PlaceAccessSocialSlotStrategy,
         });
 
@@ -232,6 +227,7 @@ responsible for triaging issue. */
       response.isSpecificJoinToNonRootPlacesAllowed ?? defaultIsSpecificJoinToNonRootPlacesAllowed;
 
     let joinRestrictionType;
+    // oxlint-disable-next-line typescript/no-unsafe-enum-comparison -- pre-existing: API response type does not share the form enum
     if (!responseType || responseType === PlaceJoinRestrictionType.Default) {
       joinRestrictionType = isAllowed
         ? PlaceJoinRestrictionType.Open
@@ -282,7 +278,7 @@ responsible for triaging issue. */
                 {...field}
                 onChange={(e) => {
                   field.onChange(e);
-                  trigger();
+                  void trigger();
                 }}
                 error={!!errors.maxPlayerCount}
                 id='maxPlayerCount'
@@ -426,128 +422,86 @@ responsible for triaging issue. */
       {!isRootPlace && (
         <Grid container item XSmall={12}>
           <Grid className={subtitleAccessControl}>
-            <Typography variant='h2'>
-              {settings.enableSecureTeleports
-                ? translate('Label.AccessControlToPlace')
-                : translate('Label.JoinSettings')}
-            </Typography>
+            <Typography variant='h2'>{translate('Label.AccessControlToPlace')}</Typography>
           </Grid>
-          {settings.enableSecureTeleports ? (
-            <>
-              <Grid item XSmall={12}>
-                <FormHelperText>
-                  {translateHTML('Message.LearnMoreAboutPlaceAccessControls', [
-                    {
-                      opening: 'linkStart',
-                      closing: 'linkEnd',
-                      content(chunks) {
-                        return (
-                          <Link href={TELEPORT_LEARN_MORE_URL} target='_blank' underline='always'>
-                            {chunks}
-                          </Link>
-                        );
-                      },
-                    },
-                  ])}
-                </FormHelperText>
-              </Grid>
-              <Grid container item XSmall={12} direction='column'>
-                <Grid item XSmall={12} classes={{ root: placeJoinRestrictionSwitchStyle }}>
-                  <Controller
-                    name='placeJoinRestrictionType'
-                    control={control}
-                    render={({ field }) => (
-                      <RadioGroup {...field}>
-                        <FormControlLabel
-                          value={PlaceJoinRestrictionType.Open}
-                          control={
-                            <Radio aria-label={translate('Label.PlaceJoinRestriction.Open')} />
-                          }
-                          classes={{ root: placeJoinRestrictionContainer }}
-                          label={
-                            <Grid
-                              container
-                              direction='column'
-                              className={placeJoinRestrictionLabel}>
-                              <Typography variant='body1'>
-                                {translate('Label.PlaceJoinRestriction.Open')}
-                              </Typography>
-                              <FormHelperText>
-                                {translate('Description.PlaceJoinRestriction.Open')}
-                              </FormHelperText>
-                            </Grid>
-                          }
-                        />
-                        <FormControlLabel
-                          value={PlaceJoinRestrictionType.Legacy}
-                          control={
-                            <Radio aria-label={translate('Label.PlaceJoinRestriction.Legacy')} />
-                          }
-                          classes={{ root: placeJoinRestrictionContainer }}
-                          label={
-                            <Grid
-                              container
-                              direction='column'
-                              className={placeJoinRestrictionLabel}>
-                              <Typography variant='body1'>
-                                {translate('Label.PlaceJoinRestriction.Legacy')}
-                              </Typography>
-                              <FormHelperText>
-                                {translate('Description.PlaceJoinRestriction.Legacy')}
-                              </FormHelperText>
-                            </Grid>
-                          }
-                        />
-                        <FormControlLabel
-                          value={PlaceJoinRestrictionType.Secure}
-                          control={
-                            <Radio aria-label={translate('Label.PlaceJoinRestriction.Secure')} />
-                          }
-                          classes={{ root: placeJoinRestrictionContainer }}
-                          label={
-                            <Grid
-                              container
-                              direction='column'
-                              className={placeJoinRestrictionLabel}>
-                              <Typography variant='body1'>
-                                {translate('Label.PlaceJoinRestriction.Secure')}
-                              </Typography>
-                              <FormHelperText>
-                                {translate('Description.PlaceJoinRestriction.Secure')}
-                              </FormHelperText>
-                            </Grid>
-                          }
-                        />
-                      </RadioGroup>
-                    )}
-                  />
-                </Grid>
-              </Grid>
-            </>
-          ) : (
-            <Grid container item XSmall={12}>
-              <Grid item XSmall={12} classes={{ root: switchStyle }}>
-                <Controller
-                  name='isSpecificJoinToNonRootPlacesAllowed'
-                  control={control}
-                  render={({ field }) => (
+          <Grid item XSmall={12}>
+            <FormHelperText>
+              {translateHTML('Message.LearnMoreAboutPlaceAccessControls', [
+                {
+                  opening: 'linkStart',
+                  closing: 'linkEnd',
+                  content(chunks) {
+                    return (
+                      <Link href={TELEPORT_LEARN_MORE_URL} target='_blank' underline='always'>
+                        {chunks}
+                      </Link>
+                    );
+                  },
+                },
+              ])}
+            </FormHelperText>
+          </Grid>
+          <Grid container item XSmall={12} direction='column'>
+            <Grid item XSmall={12} classes={{ root: placeJoinRestrictionSwitchStyle }}>
+              <Controller
+                name='placeJoinRestrictionType'
+                control={control}
+                render={({ field }) => (
+                  <RadioGroup {...field}>
                     <FormControlLabel
-                      control={
-                        <Switch
-                          id='allow-specific-join-to-nonroot-places-checkbox'
-                          aria-label={translate('Label.AllowDirectJoins')}
-                          onChange={(e) => field.onChange(e.target.checked)}
-                          checked={field.value}
-                        />
+                      value={PlaceJoinRestrictionType.Open}
+                      control={<Radio aria-label={translate('Label.PlaceJoinRestriction.Open')} />}
+                      classes={{ root: placeJoinRestrictionContainer }}
+                      label={
+                        <Grid container direction='column' className={placeJoinRestrictionLabel}>
+                          <Typography variant='body1'>
+                            {translate('Label.PlaceJoinRestriction.Open')}
+                          </Typography>
+                          <FormHelperText>
+                            {translate('Description.PlaceJoinRestriction.Open')}
+                          </FormHelperText>
+                        </Grid>
                       }
-                      label={translate('Label.AllowDirectJoins')}
                     />
-                  )}
-                />
-                <FormHelperText>{translate('Message.NonrootPlaceToggleInfo')}</FormHelperText>
-              </Grid>
+                    <FormControlLabel
+                      value={PlaceJoinRestrictionType.Legacy}
+                      control={
+                        <Radio aria-label={translate('Label.PlaceJoinRestriction.Legacy')} />
+                      }
+                      classes={{ root: placeJoinRestrictionContainer }}
+                      label={
+                        <Grid container direction='column' className={placeJoinRestrictionLabel}>
+                          <Typography variant='body1'>
+                            {translate('Label.PlaceJoinRestriction.Legacy')}
+                          </Typography>
+                          <FormHelperText>
+                            {translate('Description.PlaceJoinRestriction.Legacy')}
+                          </FormHelperText>
+                        </Grid>
+                      }
+                    />
+                    <FormControlLabel
+                      value={PlaceJoinRestrictionType.Secure}
+                      control={
+                        <Radio aria-label={translate('Label.PlaceJoinRestriction.Secure')} />
+                      }
+                      classes={{ root: placeJoinRestrictionContainer }}
+                      label={
+                        <Grid container direction='column' className={placeJoinRestrictionLabel}>
+                          <Typography variant='body1'>
+                            {translate('Label.PlaceJoinRestriction.Secure')}
+                          </Typography>
+                          <FormHelperText>
+                            {translate('Description.PlaceJoinRestriction.Secure')}
+                          </FormHelperText>
+                        </Grid>
+                      }
+                    />
+                  </RadioGroup>
+                )}
+              />
             </Grid>
-          )}
+          </Grid>
 
           {hasPlaceOverrideValue && (
             <Grid container item XSmall={12}>
