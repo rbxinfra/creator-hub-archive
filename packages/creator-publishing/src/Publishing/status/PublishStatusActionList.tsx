@@ -34,6 +34,9 @@ type TPublishStatusActionListProps = {
 const PublishingNamespace = 'CreatorDashboard.Publishing';
 
 const LeadingIconGap = '!gap-large';
+// ListItem does not expose a title slot, so scope the Studio typography override to its title wrapper.
+const ListItemTitleClassName =
+  '[.studio-webview_&]:[&>.fill>.fill>.content-emphasis]:text-title-medium';
 
 const PublishStatusActionList: FunctionComponent<TPublishStatusActionListProps> = ({
   isPrivate,
@@ -71,7 +74,7 @@ const PublishStatusActionList: FunctionComponent<TPublishStatusActionListProps> 
             isContained={false}
             size={size}
             divider='None'
-            className={LeadingIconGap}
+            className={`${LeadingIconGap} ${ListItemTitleClassName}`}
             leading={<ListItemLeadingIcon name='icon-regular-two-people' />}
             trailing={
               isGroupOwned && !groupPlaytesterInvite.isEnabled && !hasPlaytesters ? (
@@ -100,7 +103,7 @@ const PublishStatusActionList: FunctionComponent<TPublishStatusActionListProps> 
             isContained={false}
             size={size}
             divider='None'
-            className={LeadingIconGap}
+            className={`${LeadingIconGap} ${ListItemTitleClassName}`}
             leading={<ListItemLeadingIcon name='icon-regular-globe-detailed' />}
             trailing={
               <Button
@@ -127,6 +130,7 @@ const PublishStatusActionList: FunctionComponent<TPublishStatusActionListProps> 
             isContained={false}
             size={size}
             divider='None'
+            className={ListItemTitleClassName}
             onSelect={onPromoteWithAds}
             trailing={<ListItemTrailingIcon name='icon-regular-arrow-up-right-from-square' />}
           />
@@ -142,6 +146,7 @@ const PublishStatusActionList: FunctionComponent<TPublishStatusActionListProps> 
                 isContained={false}
                 size={size}
                 divider='None'
+                className={ListItemTitleClassName}
                 onSelect={onReachPlayersUnder16}
                 trailing={<ListItemTrailingIcon name='icon-regular-arrow-up-right-from-square' />}
               />

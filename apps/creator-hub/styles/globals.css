@@ -7439,6 +7439,11 @@ html.studio-webview.dark-theme,
   color: var(--color-content-muted);
 }
 
+.studio-webview .\[\.studio-webview_\&\]\:\[\&\>\.fill\>\.fill\>\.content-emphasis\]\:text-title-medium>.fill>.fill>.content-emphasis {
+  font: var(--typography-title-medium-font);
+  letter-spacing: var(--typography-title-medium-letter-spacing);
+}
+
 @container(min-width:900px) {
   .\[\@container\(min-width\:900px\)\]\:block {
     display: block;
