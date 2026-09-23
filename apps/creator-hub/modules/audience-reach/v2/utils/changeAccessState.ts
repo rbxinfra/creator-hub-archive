@@ -45,12 +45,15 @@ export const getChangeAccessStateFromAudiences = (
   return { mode: ChangeAccessMode.Playtest, isRestricted: true };
 };
 
+// Editors is always kept so the patched audiences match what develop stores for
+// the equivalent experience configuration page state: Private [1],
+// Limited w/ playtesters [1,2], Limited w/ friends [1,3], Public [1,4].
 export const getAudiencesFromChangeAccessState = ({
   mode,
   isRestricted,
 }: ChangeAccessState): Audience[] => {
   if (mode === ChangeAccessMode.Playtest) {
-    return isRestricted ? [Audience.Editors] : [Audience.PlayTesters];
+    return isRestricted ? [Audience.Editors] : [Audience.Editors, Audience.PlayTesters];
   }
-  return isRestricted ? [Audience.PlayTesters, Audience.Friends] : [Audience.Public];
+  return isRestricted ? [Audience.Editors, Audience.Friends] : [Audience.Editors, Audience.Public];
 };

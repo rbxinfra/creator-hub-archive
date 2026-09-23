@@ -37,7 +37,6 @@ export enum FeatureFlagName {
   impactedExperiencesDevForumUrl = 'impactedExperiencesDevForumUrl',
   impactedExperiencesAgeLearnMoreUrl = 'impactedExperiencesAgeLearnMoreUrl',
   enableGroupModerationPage = 'enableGroupModerationPage',
-  impactedExperiencesMaxUniverseIds = 'impactedExperiencesMaxUniverseIds',
   isHdEnabled = 'isHdEnabled',
   enableReducedMarketplaceVisibilityBanner = 'enableReducedMarketplaceVisibilityBanner',
   enableCoreContentGatedBanner = 'enableCoreContentGatedBanner',
@@ -102,7 +101,6 @@ export const featureFlagDefaults = defineFeatureFlagDefaults({
   [FeatureFlagName.impactedExperiencesAgeLearnMoreUrl]:
     'https://en.help.roblox.com/hc/en-us/articles/39143693116052-Understanding-Age-Checks-on-Roblox',
   [FeatureFlagName.enableGroupModerationPage]: false,
-  [FeatureFlagName.impactedExperiencesMaxUniverseIds]: 3,
   [FeatureFlagName.isHdEnabled]: false,
   [FeatureFlagName.enableReducedMarketplaceVisibilityBanner]: false,
   [FeatureFlagName.enableCoreContentGatedBanner]: false,
