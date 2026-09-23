@@ -312,11 +312,7 @@ const GameDetailsPageForm: FunctionComponent<TGameDetailsPageFormProps> = ({
                   error={errors.promotionalText?.message}
                   helperText={
                     <FieldHelperText>
-                      {translateWithNamespaceHTML(
-                        TranslationNamespace.ConfigureItem,
-                        'Description.PromotionalTextLearnMore',
-                        [LearnMoreLinkTag],
-                      )}
+                      {translateConfigureItem('Description.PromotionalText')}
                     </FieldHelperText>
                   }
                   onChange={(event) => {

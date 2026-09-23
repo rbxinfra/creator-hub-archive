@@ -3,7 +3,7 @@ import type { NextLayoutPage } from 'next';
 import { useFlag } from '@rbx/flags';
 import { Translate } from '@rbx/intl';
 import { SnackbarProvider } from '@rbx/ui';
-import { isUpdatedPublishingFlowEnabled } from '@generated/flags/creatorPlatform';
+import { isUpdatedSettingsNavigationEnabled } from '@generated/flags/creatorPlatform';
 import Authenticated from '@modules/authentication/Authenticated';
 /*
  * NOTE(lucaswang 02-15-2023): Part of the task https://roblox.atlassian.net/browse/DSA-900
@@ -27,8 +27,8 @@ const Access: NextLayoutPage = () => {
 };
 
 const AccessPageLayout: FC<{ page: ReactNode }> = ({ page }) => {
-  const { ready, value: isUpdatedPublishingFlowEnabledValue } = useFlag(
-    isUpdatedPublishingFlowEnabled,
+  const { ready, value: isUpdatedSettingsNavigationEnabledValue } = useFlag(
+    isUpdatedSettingsNavigationEnabled,
   );
 
   return getCreationsPageLayout(page, {
@@ -36,7 +36,7 @@ const AccessPageLayout: FC<{ page: ReactNode }> = ({ page }) => {
       <Translate
         namespace='CreatorDashboard.Navigation'
         translationKey={
-          ready && isUpdatedPublishingFlowEnabledValue ? 'Heading.GameAccess' : 'Heading.Access'
+          ready && isUpdatedSettingsNavigationEnabledValue ? 'Heading.GameAccess' : 'Heading.Access'
         }
       />
     ),

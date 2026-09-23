@@ -785,20 +785,20 @@ export const generatedFlags = [
       },
     },
     {
-      flag: creatorGameopsFlags.isChangeAccessEnabled,
+      flag: creatorPlatformFlags.isUpdatedPublishingFlowEnabled,
       metadata: {
-        namespace: 'creator-gameops',
-        name: 'isChangeAccessEnabled',
+        namespace: 'creator-platform',
+        name: 'isUpdatedPublishingFlowEnabled',
         defaultValue: false,
         valueType: 'boolean',
         contextType: 'static',
       },
     },
     {
-      flag: creatorPlatformFlags.isUpdatedPublishingFlowEnabled,
+      flag: creatorPlatformFlags.isUpdatedSettingsNavigationEnabled,
       metadata: {
         namespace: 'creator-platform',
-        name: 'isUpdatedPublishingFlowEnabled',
+        name: 'isUpdatedSettingsNavigationEnabled',
         defaultValue: false,
         valueType: 'boolean',
         contextType: 'static',

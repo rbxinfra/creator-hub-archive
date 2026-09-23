@@ -37,6 +37,8 @@ export type getDisplayNameParams = {
   itemType?: Item;
   enableQuestionnaireV2?: boolean;
   isUpdatedPublishingFlowEnabled?: boolean;
+  isUpdatedSettingsNavigationEnabled?: boolean;
+  pathname?: string;
   itemName?: string;
 };
 
@@ -739,9 +741,18 @@ export const RouterParseItemToBreadcrumbItemDetails: { [key: string]: Breadcrumb
     },
   },
   'experience-questionnaire': {
-    displayName: ({ translate, enableQuestionnaireV2, isUpdatedPublishingFlowEnabled }) => {
+    displayName: ({
+      translate,
+      enableQuestionnaireV2,
+      isUpdatedPublishingFlowEnabled,
+      isUpdatedSettingsNavigationEnabled,
+    }) => {
       let key = 'Heading.ExperienceQuestionnaire';
-      if (enableQuestionnaireV2 || isUpdatedPublishingFlowEnabled) {
+      if (
+        enableQuestionnaireV2 ||
+        isUpdatedPublishingFlowEnabled ||
+        isUpdatedSettingsNavigationEnabled
+      ) {
         key = 'Heading.ContentRatings';
       }
       return createNameWithTranslate({ key }, translate);
@@ -891,10 +902,16 @@ export const RouterParseItemToBreadcrumbItemDetails: { [key: string]: Breadcrumb
     breadcrumbType: BreadcrumbItemType.Videos,
   },
   access: {
-    displayName: ({ translate, isUpdatedPublishingFlowEnabled }) => {
+    displayName: ({ translate, isUpdatedSettingsNavigationEnabled, pathname }) => {
+      // The `access` URL segment is shared with place Access
+      // (`.../places/[placeId]/access`). Only the experience-level page is Game Access.
+      const isPlaceAccess = pathname?.split('/').includes('places') ?? false;
       return createNameWithTranslate(
         {
-          key: isUpdatedPublishingFlowEnabled ? 'Heading.GameAccess' : 'Heading.AccessSettings',
+          key:
+            isUpdatedSettingsNavigationEnabled && !isPlaceAccess
+              ? 'Heading.GameAccess'
+              : 'Heading.AccessSettings',
         },
         translate,
       );

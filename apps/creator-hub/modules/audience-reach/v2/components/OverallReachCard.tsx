@@ -3,7 +3,7 @@ import { UniverseAudienceReachEnum } from '@rbx/client-core-content-api/v1';
 import { useFlag } from '@rbx/flags';
 import { Button, Icon } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
-import { isChangeAccessEnabled } from '@generated/flags/creatorGameops';
+import { isUpdatedSettingsNavigationEnabled as isUpdatedSettingsNavigationEnabledFlag } from '@generated/flags/creatorPlatform';
 import { openChangeAccessDialog } from './ChangeAccessDialog';
 
 interface OverallReachCardProps {
@@ -20,9 +20,12 @@ const OverallReachCard: FC<OverallReachCardProps> = ({
   isGroupOwned,
 }) => {
   const { translate } = useTranslation();
-  const { ready: isChangeAccessFlagReady, value: isChangeAccessFlagEnabled } =
-    useFlag(isChangeAccessEnabled);
-  const showChangeAccess = isChangeAccessFlagReady && isChangeAccessFlagEnabled && canManage;
+  const {
+    ready: isUpdatedSettingsNavigationEnabledReady,
+    value: isUpdatedSettingsNavigationEnabled,
+  } = useFlag(isUpdatedSettingsNavigationEnabledFlag);
+  const showChangeAccess =
+    isUpdatedSettingsNavigationEnabledReady && isUpdatedSettingsNavigationEnabled && canManage;
 
   let valueLabel: string;
   switch (universeAudienceReach) {

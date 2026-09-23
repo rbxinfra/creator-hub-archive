@@ -75,6 +75,7 @@ export type CreationsFeatureSettings = TSettings &
     canViewMonitoringNavigation: boolean;
     isOwnershipTransferTarget: boolean;
     isUpdatedPublishingFlowEnabled: boolean;
+    isUpdatedSettingsNavigationEnabled: boolean;
   } & Pick<
     AnalyticsExperiencePermissions,
     'userCanViewAnalyticsForUniverse' | 'userCanManageAnalyticsAlertForUniverse'
@@ -135,7 +136,7 @@ const gameDetailsFeature: Feature<CreationsFeatureSettings> = {
   path: '/game-details',
   sectionTitleKey: 'Heading.Settings',
   isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
-    (settings?.canConfigure ?? false) && (settings?.isUpdatedPublishingFlowEnabled ?? false),
+    (settings?.canConfigure ?? false) && (settings?.isUpdatedSettingsNavigationEnabled ?? false),
 };
 
 const contentRatingFeature: Feature<CreationsFeatureSettings> = {
@@ -146,7 +147,7 @@ const contentRatingFeature: Feature<CreationsFeatureSettings> = {
   isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
     process.env.buildTarget !== 'luobu' &&
     (settings?.canConfigure ?? false) &&
-    (settings?.isUpdatedPublishingFlowEnabled ?? false),
+    (settings?.isUpdatedSettingsNavigationEnabled ?? false),
 };
 
 const gameJoinFeature: Feature<CreationsFeatureSettings> = {
@@ -157,7 +158,7 @@ const gameJoinFeature: Feature<CreationsFeatureSettings> = {
   isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
     process.env.buildTarget !== 'luobu' &&
     (settings?.canConfigure ?? false) &&
-    (settings?.isUpdatedPublishingFlowEnabled ?? false),
+    (settings?.isUpdatedSettingsNavigationEnabled ?? false),
 };
 
 const audienceReachFeature: Feature<CreationsFeatureSettings> = {
@@ -167,7 +168,7 @@ const audienceReachFeature: Feature<CreationsFeatureSettings> = {
   sectionTitleKey: 'Heading.Settings',
   isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
     (settings?.canConfigure ?? false) &&
-    (settings?.isUpdatedPublishingFlowEnabled ?? false) &&
+    (settings?.isUpdatedSettingsNavigationEnabled ?? false) &&
     canViewAudienceReach(settings),
 };
 
@@ -242,7 +243,7 @@ const accessFeature: Feature<CreationsFeatureSettings> = {
   isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
     process.env.buildTarget !== 'luobu' &&
     (settings?.canConfigure ?? false) &&
-    !(settings?.isUpdatedPublishingFlowEnabled ?? false),
+    !(settings?.isUpdatedSettingsNavigationEnabled ?? false),
 };
 
 const communicationSettingsFeature: Feature<CreationsFeatureSettings> = {
@@ -342,7 +343,7 @@ const experienceQuestionnaireFeature: Feature<CreationsFeatureSettings> = {
     process.env.buildTarget !== 'luobu' &&
     (settings?.canConfigure ?? false) &&
     !settings?.shouldUseQuestionnaireV2 &&
-    !(settings?.isUpdatedPublishingFlowEnabled ?? false),
+    !(settings?.isUpdatedSettingsNavigationEnabled ?? false),
 };
 
 const maturityAndComplianceFeature: Feature<CreationsFeatureSettings> = {
@@ -354,7 +355,7 @@ const maturityAndComplianceFeature: Feature<CreationsFeatureSettings> = {
     process.env.buildTarget !== 'luobu' &&
     (settings?.canConfigure ?? false) &&
     (settings?.shouldUseQuestionnaireV2 ?? false) &&
-    !(settings?.isUpdatedPublishingFlowEnabled ?? false),
+    !(settings?.isUpdatedSettingsNavigationEnabled ?? false),
 };
 
 const feedbackFeature: Feature<CreationsFeatureSettings> = {
@@ -789,7 +790,7 @@ const safetyCollaboratorsFeature: Feature<CreationsFeatureSettings> = {
 creationsFeatureManager.addFeature(overviewFeature);
 
 // Settings
-const topLevelSettingsFeature = {
+const topLevelSettingsFeature: Feature<CreationsFeatureSettings> = {
   key: 'settings',
   nameKey: 'Heading.Settings',
   subFeatures: [
@@ -800,7 +801,10 @@ const topLevelSettingsFeature = {
     gameJoinFeature,
   ],
   isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
-    (settings?.canConfigure ?? false) && (settings?.isUpdatedPublishingFlowEnabled ?? false),
+    (settings?.canConfigure ?? false) &&
+    (topLevelSettingsFeature.subFeatures
+      ? isSomeSubFeaturesEnabled(topLevelSettingsFeature.subFeatures, settings)
+      : false),
 };
 creationsFeatureManager.addFeature(topLevelSettingsFeature);
 
@@ -809,7 +813,7 @@ const contentSettingsFeatureV2 = {
   ...contentSettingsFeature,
   nameKey: 'Heading.Settings',
   isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
-    (settings?.canConfigure ?? false) && !(settings?.isUpdatedPublishingFlowEnabled ?? false),
+    (settings?.canConfigure ?? false) && !(settings?.isUpdatedSettingsNavigationEnabled ?? false),
 };
 
 const chatCategoryFeature: Feature<CreationsFeatureSettings> = {
@@ -969,7 +973,7 @@ const reachFeature: Feature<CreationsFeatureSettings> = {
   nameKey: 'Heading.Reach',
   path: '/audience-reach',
   isEnabledOnSettings: (settings) =>
-    !(settings?.isUpdatedPublishingFlowEnabled ?? false) && canViewAudienceReach(settings),
+    !(settings?.isUpdatedSettingsNavigationEnabled ?? false) && canViewAudienceReach(settings),
 };
 
 const audienceCategoryFeature: Feature<CreationsFeatureSettings> = {

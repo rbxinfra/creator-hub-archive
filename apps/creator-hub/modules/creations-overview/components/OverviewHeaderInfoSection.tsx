@@ -4,7 +4,7 @@ import { numberFormatter } from '@rbx/core';
 import { useFlag } from '@rbx/flags';
 import { useTranslation } from '@rbx/intl';
 import { Grid, Link, PeopleIcon, ThumbUpIcon, Typography } from '@rbx/ui';
-import { isChangeAccessEnabled } from '@generated/flags/creatorGameops';
+import { isUpdatedSettingsNavigationEnabled as isUpdatedSettingsNavigationEnabledFlag } from '@generated/flags/creatorPlatform';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { useAudienceReachData } from '@modules/audience-reach/v1/hooks/useAudienceReachData';
 import { ReachLevel } from '@modules/audience-reach/v1/types/audienceReach';
@@ -32,9 +32,12 @@ const OverviewHeaderInfoSection: FC<OverviewHeaderInfoSectionProps> = ({
 }) => {
   const { translate: RAQITranslate } = useRAQIV2TranslationDependencies();
   const { translate } = useTranslation();
-  const { ready: isChangeAccessFlagReady, value: isChangeAccessFlagEnabled } =
-    useFlag(isChangeAccessEnabled);
-  const useChangeAccessIngress = isChangeAccessFlagReady && isChangeAccessFlagEnabled;
+  const {
+    ready: isUpdatedSettingsNavigationEnabledReady,
+    value: isUpdatedSettingsNavigationEnabled,
+  } = useFlag(isUpdatedSettingsNavigationEnabledFlag);
+  const useChangeAccessIngress =
+    isUpdatedSettingsNavigationEnabledReady && isUpdatedSettingsNavigationEnabled;
   const { classes: styles } = useOverviewHeaderStyles();
   const { state: audienceReachState } = useAudienceReachData(universeDetails.id ?? 0);
   const { data, isLoading: isUniverseConfigLoading } = useGetUniverseConfiguration(
