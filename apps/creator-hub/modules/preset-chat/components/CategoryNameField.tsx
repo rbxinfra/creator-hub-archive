@@ -66,6 +66,9 @@ const CategoryNameField: FunctionComponent<CategoryNameFieldProps> = ({
             value={value}
             onChange={handleChange}
             onBlur={handleBlur}
+            placeholder={translate('Label.CategoryPlaceholder', {
+              max: String(MaxCategoryNameLength),
+            })}
             isDisabled={isDisabled}
             hasError={hasInvalidInput}
           />
