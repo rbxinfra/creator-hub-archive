@@ -13,7 +13,6 @@ export const CLASSIC_ASSET_TYPE_IDS = new Set<number>([2, 11, 12]);
 /** Makeup asset type ids (Eye/Lip/Face Makeup, Eyelashes, Eyebrows). */
 export const MAKEUP_ASSET_TYPE_IDS = new Set<number>([76, 77, 88, 89, 90]);
 
-/** Background asset type id. Gated behind enableAvatarBackgrounds. */
 export const BACKGROUND_ASSET_TYPE_IDS = new Set<number>([92]);
 
 /**
@@ -27,11 +26,6 @@ export const PUBLISHABLE_DESPITE_TREE_BUNDLE_TYPE_IDS = new Set<number>([4]);
 /** Stable, synthetic identifier for the FE-only "Classics" L1 (has no server-side taxonomy id). */
 export const CLASSICS_L1_KEY = 'classics';
 
-/**
- * Visibility inputs for the transform. Both values mean "this creator may see the category": the
- * caller combines the Backgrounds setting with the creator's allowed marketplace asset types, which
- * is what restricts Backgrounds and Makeup to the trusted creator program.
- */
 export interface TaxonomyTransformOptions {
   enableMakeupAssets: boolean;
   enableAvatarBackgrounds: boolean;
@@ -79,9 +73,7 @@ export function isBackgroundNode(node: CategoryNode): boolean {
  *
  * Backgrounds and Animation Bundles are publishable in practice but still carry stale
  * `isPublishable: false` in the taxonomy data. They are exempted here so the categories are not
- * missing from the dashboard; the exemptions come out once the upstream values are corrected. Note
- * Backgrounds stays gated by `enableAvatarBackgrounds`, which the caller resolves against the
- * creator's allowed marketplace types, so this exemption does not widen who can see it.
+ * missing from the dashboard; the exemptions come out once the upstream values are corrected.
  */
 function isLeafPublishable(node: CategoryNode): boolean {
   if (node.isPublishable === true) {
@@ -98,8 +90,6 @@ function isLeafPublishable(node: CategoryNode): boolean {
  * Dashboard chip row:
  *  - Non-publishable leaves are filtered out via `isPublishable` (this is what hides Gear).
  *  - Makeup leaves are shown only to creators allowed to publish makeup assets.
- *  - Backgrounds is shown only when `enableAvatarBackgrounds` allows it (parity with the legacy tab,
- *    which also requires the creator to be allowed to upload backgrounds).
  *  - 2D Classics leaves are lifted out of Clothing into a dedicated, taxonomy-agnostic Classics L1.
  *  - L1s left with no visible leaves are dropped (leaf L1s such as Backgrounds are kept).
  */

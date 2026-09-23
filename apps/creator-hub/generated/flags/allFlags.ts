@@ -781,7 +781,7 @@ export const generatedFlags = [
         name: 'enablePlayerSupportArchive',
         defaultValue: false,
         valueType: 'boolean',
-        contextType: 'universe',
+        contextType: 'static',
       },
     },
     {

@@ -12,6 +12,7 @@ import type {
   AgreementCandidateIndexSortBy,
   AgreementCandidateIndexSortDirection,
   AgreementCandidateResponse,
+  AvatarCategory,
   IndexedAgreementCandidateResponse,
   ListAgreementCandidatesResponse,
   UniverseContentMaturity,
@@ -125,6 +126,7 @@ export interface MatchesCandidatesRequestMetrics {
   dataSource: 'indexed' | 'legacy';
   endpoint: 'listIndexedAgreementCandidatesByAccount' | 'listAgreementCandidatesByAccount';
   filterMode: 'filtered' | 'unfiltered';
+  hasAvatarCategoryFilter: boolean;
   hasContentMaturityFilter: boolean;
   hasCreatorEarningsFilter: boolean;
   hasDauFilter: boolean;
@@ -159,6 +161,7 @@ interface MatchesQueryOptions {
   sortDirection?: AgreementCandidateIndexSortDirection;
   candidateType?: AgreementCandidateType;
   creatorEarningsBucket?: CreatorEarningsBucket;
+  avatarCategories?: AvatarCategory[];
   priceMin?: number;
   priceMax?: number;
   enabled?: boolean;
@@ -322,6 +325,7 @@ export const useMatchesQuery = (options: MatchesQueryOptions): MatchesQueryResul
     sortDirection,
     candidateType,
     creatorEarningsBucket,
+    avatarCategories,
     priceMin,
     priceMax,
     loadAgreementStatuses = false,
@@ -347,6 +351,9 @@ export const useMatchesQuery = (options: MatchesQueryOptions): MatchesQueryResul
         ? creatorEarningsBucket
         : undefined,
       useIndexedMatches && candidateType === AgreementCandidateType.Collectible
+        ? avatarCategories
+        : undefined,
+      useIndexedMatches && candidateType === AgreementCandidateType.Collectible
         ? priceMin
         : undefined,
       useIndexedMatches && candidateType === AgreementCandidateType.Collectible
@@ -368,6 +375,10 @@ export const useMatchesQuery = (options: MatchesQueryOptions): MatchesQueryResul
         offerStatusFilter != null && offerStatusFilter !== MatchCandidateOfferStatusFilter.All;
       const hasCreatorEarningsFilter =
         candidateType === AgreementCandidateType.Collectible && creatorEarningsBucket !== undefined;
+      const hasAvatarCategoryFilter =
+        useIndexedMatches &&
+        candidateType === AgreementCandidateType.Collectible &&
+        Boolean(avatarCategories?.length);
       const hasPriceFilter =
         candidateType === AgreementCandidateType.Collectible &&
         (priceMin !== undefined || priceMax !== undefined);
@@ -377,6 +388,7 @@ export const useMatchesQuery = (options: MatchesQueryOptions): MatchesQueryResul
         hasLifetimeVisitsFilter,
         hasContentMaturityFilter,
         hasOfferStatusFilter,
+        hasAvatarCategoryFilter,
         hasCreatorEarningsFilter,
         hasPriceFilter,
       ].filter(Boolean).length;
@@ -395,6 +407,7 @@ export const useMatchesQuery = (options: MatchesQueryOptions): MatchesQueryResul
         dataSource,
         endpoint,
         filterMode: activeFilterCount > 0 ? ('filtered' as const) : ('unfiltered' as const),
+        hasAvatarCategoryFilter,
         hasContentMaturityFilter,
         hasCreatorEarningsFilter,
         hasDauFilter,
@@ -456,6 +469,7 @@ export const useMatchesQuery = (options: MatchesQueryOptions): MatchesQueryResul
             candidateType === AgreementCandidateType.Collectible
               ? convertMinimumCreatorEarningsBucketToBuckets(creatorEarningsBucket)
               : undefined,
+            candidateType === AgreementCandidateType.Collectible ? avatarCategories : undefined,
             candidateType === AgreementCandidateType.Collectible ? priceMin : undefined,
             candidateType === AgreementCandidateType.Collectible ? priceMax : undefined,
           ),

@@ -55,7 +55,7 @@ const TicketActionsMenu: React.FunctionComponent<TicketActionsMenuProps> = ({
   onArchived,
 }) => {
   const { translate } = useTranslation();
-  const { value: isArchiveEnabled } = useFlag(enablePlayerSupportArchive, { universeId });
+  const { value: isArchiveEnabled } = useFlag(enablePlayerSupportArchive);
   const showSnackbarMessage = useSnackbarAlert();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);

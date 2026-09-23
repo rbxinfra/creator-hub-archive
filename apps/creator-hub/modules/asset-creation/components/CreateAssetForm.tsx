@@ -739,8 +739,7 @@ const CreateAssetForm: FunctionComponent<React.PropsWithChildren<CreateAssetForm
 
   const isAvatarBackground = selectAssetType === Asset.AvatarBackground;
   // Avatar background changes ship ungated; all other asset types are gated on Backgrounds access.
-  const showCtaEnhancements =
-    isAvatarBackground || (settings.enableAvatarBackgrounds && hasBackgroundAccess);
+  const showCtaEnhancements = isAvatarBackground || hasBackgroundAccess;
   const isPurchasable = purchasableAssetTypes.includes(selectAssetType);
   const showUploadFeeRow = showCtaEnhancements && isPurchasable && uploadFee > 0;
   // Lowercased asset type name (e.g. "shirt", "avatar background") interpolated into the dialog copy.

@@ -20,7 +20,6 @@ export enum CollectibleCategoryFilterValue {
   Jackets = 'Jackets',
   Pants = 'Pants',
   DressesAndSkirts = 'DressesAndSkirts',
-  Bodysuits = 'Bodysuits',
   Shorts = 'Shorts',
   Shoes = 'Shoes',
   ClassicShirts = 'ClassicShirts',
@@ -103,10 +102,6 @@ const CATEGORY_OPTIONS: readonly CategoryOption[] = [
       {
         value: CollectibleCategoryFilterValue.DressesAndSkirts,
         fallback: 'Dresses & Skirts',
-      },
-      {
-        value: CollectibleCategoryFilterValue.Bodysuits,
-        fallback: 'Bodysuits',
       },
       {
         value: CollectibleCategoryFilterValue.Shorts,
@@ -314,12 +309,6 @@ const CollectibleCategoryFilter = ({ value, onChange }: CollectibleCategoryFilte
           'Dresses & Skirts',
           'Label for an Avatar Marketplace item category or subcategory',
           translationKey('Label.AvatarCategoryDressesAndSkirts', TranslationNamespace.Creations),
-        );
-      case CollectibleCategoryFilterValue.Bodysuits:
-        return tPendingTranslation(
-          'Bodysuits',
-          'Label for an Avatar Marketplace item category or subcategory',
-          translationKey('Label.AvatarCategoryBodysuits', TranslationNamespace.Creations),
         );
       case CollectibleCategoryFilterValue.Shorts:
         return tPendingTranslation(

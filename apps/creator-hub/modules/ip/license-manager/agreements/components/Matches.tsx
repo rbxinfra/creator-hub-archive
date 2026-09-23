@@ -11,6 +11,7 @@ import {
   AgreementCandidateIndexSortBy,
   AgreementCandidateIndexSortDirection,
   AgreementCandidateType,
+  AvatarCategory,
 } from '@rbx/client-content-licensing-api/v1';
 import { useFlag } from '@rbx/flags';
 import { useTranslation } from '@rbx/intl';
@@ -146,6 +147,7 @@ interface MatchesFilters {
   offerStatusFilter?: MatchCandidateOfferStatusFilter;
   collectiblePriceRange: CollectiblePriceRange;
   creatorEarningsBucket?: CreatorEarningsBucket;
+  collectibleCategory: CollectibleCategoryFilterValue;
 }
 
 interface MatchesSort {
@@ -161,6 +163,7 @@ type MatchesTableAnalyticsContext = {
   lifetimeVisitsRangeFilter: string;
   contentMaturityFilters: string;
   offerStatusFilter: string;
+  avatarCategoryFilter?: string;
   creatorEarningsBucketFilter?: string;
   priceMinFilter?: string;
   priceMaxFilter?: string;
@@ -188,6 +191,10 @@ const getMatchesTableAnalyticsContext = (
     filters.offerStatusFilter !== MatchCandidateOfferStatusFilter.All;
   const hasIpFamilyFilter = Boolean(filters.ipFamilyId);
   const hasContentMaturityFilters = !isCollectible && filters.contentMaturities.length > 0;
+  const hasAvatarCategoryFilter =
+    isIndexedMatchesEnabled &&
+    isCollectible &&
+    filters.collectibleCategory !== CollectibleCategoryFilterValue.All;
   const hasCreatorEarningsFilter = isCollectible && filters.creatorEarningsBucket !== undefined;
   const hasPriceFilter =
     isCollectible &&
@@ -209,6 +216,9 @@ const getMatchesTableAnalyticsContext = (
     offerStatusFilter: hasOfferStatusFilter ? String(filters.offerStatusFilter) : 'All',
     ...(isCollectible
       ? {
+          avatarCategoryFilter: hasAvatarCategoryFilter
+            ? filters.collectibleCategory
+            : CollectibleCategoryFilterValue.All,
           creatorEarningsBucketFilter: hasCreatorEarningsFilter
             ? String(filters.creatorEarningsBucket)
             : 'All',
@@ -230,6 +240,7 @@ const getMatchesTableAnalyticsContext = (
       hasLifetimeVisitsRangeFilter,
       hasContentMaturityFilters,
       hasOfferStatusFilter,
+      hasAvatarCategoryFilter,
       hasCreatorEarningsFilter,
       hasPriceFilter,
     ].filter(Boolean).length,
@@ -238,6 +249,19 @@ const getMatchesTableAnalyticsContext = (
 
 const serializeMatchesTableAnalyticsContext = (context: MatchesTableAnalyticsContext): string =>
   JSON.stringify(context);
+
+const isAvatarCategoryKey = (value: string): value is keyof typeof AvatarCategory =>
+  Object.hasOwn(AvatarCategory, value);
+
+const convertCollectibleCategoryToAvatarCategories = (
+  value: CollectibleCategoryFilterValue,
+): AvatarCategory[] | undefined => {
+  if (value === CollectibleCategoryFilterValue.All || !isAvatarCategoryKey(value)) {
+    return undefined;
+  }
+
+  return [AvatarCategory[value]];
+};
 
 const Matches: React.FC<MatchesProps> = ({
   maxManualRequestsLimit,
@@ -262,8 +286,6 @@ const Matches: React.FC<MatchesProps> = ({
     isAvatarItemLicensingFlagReady && isAvatarItemLicensingEnabled;
   const filterButtonRef = useRef<HTMLButtonElement>(null);
   const [filterDrawerOpen, setFilterDrawerOpen] = useState(false);
-  const [selectedCollectibleCategory, setSelectedCollectibleCategory] =
-    useState<CollectibleCategoryFilterValue>(CollectibleCategoryFilterValue.All);
 
   const [filters, setFilters] = useState<MatchesFilters>({
     ipFamilyId: undefined,
@@ -273,6 +295,7 @@ const Matches: React.FC<MatchesProps> = ({
     offerStatusFilter: undefined,
     collectiblePriceRange: {},
     creatorEarningsBucket: undefined,
+    collectibleCategory: CollectibleCategoryFilterValue.All,
   });
   const filtersRef = useRef(filters);
   const [sort, setSort] = useState<MatchesSort>(() =>
@@ -342,9 +365,11 @@ const Matches: React.FC<MatchesProps> = ({
     sortBy: isIndexedMatchesEnabled ? sort.sortBy : undefined,
     sortDirection:
       isIndexedMatchesEnabled && sort.sortBy !== undefined ? sort.sortDirection : undefined,
-    // TODO - MUS -2714 - aquach - Send selected category's granular values to ES.
     candidateType,
     creatorEarningsBucket: isCollectibleMatchesRequest ? filters.creatorEarningsBucket : undefined,
+    avatarCategories: isCollectibleMatchesRequest
+      ? convertCollectibleCategoryToAvatarCategories(filters.collectibleCategory)
+      : undefined,
     priceMin: isCollectibleMatchesRequest ? filters.collectiblePriceRange.min : undefined,
     priceMax: isCollectibleMatchesRequest ? filters.collectiblePriceRange.max : undefined,
     loadAgreementStatuses: true,
@@ -374,7 +399,9 @@ const Matches: React.FC<MatchesProps> = ({
   const hasActiveFilters =
     Boolean(filters.ipFamilyId) ||
     (isCollectibleMatchesRequest
-      ? filters.creatorEarningsBucket !== undefined ||
+      ? (isIndexedMatchesEnabled &&
+          filters.collectibleCategory !== CollectibleCategoryFilterValue.All) ||
+        filters.creatorEarningsBucket !== undefined ||
         filters.collectiblePriceRange.min !== undefined ||
         filters.collectiblePriceRange.max !== undefined
       : filters.dauRange != null ||
@@ -494,6 +521,21 @@ const Matches: React.FC<MatchesProps> = ({
     setFilters(nextFilters);
   };
 
+  const handleCollectibleCategoryChange = (value: CollectibleCategoryFilterValue) => {
+    const nextFilters = { ...filtersRef.current, collectibleCategory: value };
+    filtersRef.current = nextFilters;
+    logEvent(
+      LicenseManagerClickEvent.MatchesTableAvatarCategoryFilterClickEvent,
+      getMatchesTableAnalyticsContext(
+        nextFilters,
+        sortRef.current,
+        isIndexedMatchesEnabled,
+        analyticsCandidateType,
+      ),
+    );
+    setFilters(nextFilters);
+  };
+
   const handleCollectibleSortChange = useCallback(
     (value: CollectibleMatchesSort) => {
       const nextSort: MatchesSort = value;
@@ -551,6 +593,7 @@ const Matches: React.FC<MatchesProps> = ({
       offerStatusFilter: undefined,
       collectiblePriceRange: {},
       creatorEarningsBucket: undefined,
+      collectibleCategory: CollectibleCategoryFilterValue.All,
     };
     filtersRef.current = resetFilters;
     setFilters(resetFilters);
@@ -1086,7 +1129,7 @@ const Matches: React.FC<MatchesProps> = ({
                 testId='collectible-matches-view-toggle'
               />
             )}
-            {filterButton}
+            {isIndexedMatchesEnabled && filterButton}
           </div>
         </div>
       )}
@@ -1113,10 +1156,10 @@ const Matches: React.FC<MatchesProps> = ({
               onOfferStatusFilterChange={handleOfferStatusFilterChange}
             />
           )}
-          {isCollectibleMatchesRequest && (
+          {isCollectibleMatchesRequest && isIndexedMatchesEnabled && (
             <CollectibleCategoryFilter
-              value={selectedCollectibleCategory}
-              onChange={setSelectedCollectibleCategory}
+              value={filters.collectibleCategory}
+              onChange={handleCollectibleCategoryChange}
             />
           )}
         </MatchesFilterPanel>

@@ -2,7 +2,6 @@ import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import itemConfigurationApi, { CategoryDomain } from '@modules/clients/itemconfiguration';
 import { Asset } from '@modules/miscellaneous/common';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import { getAvatarItemsEntryPointAssetTypes } from '../../menu/constants/MenuConstants';
 import {
   buildTaxonomyL1Options,
@@ -21,8 +20,6 @@ export const getAvatarItemsEntryPointAssetTypesQueryKey = () =>
  * access + backgrounds gating, Classics lift), so consumers get a display-ready hierarchy.
  */
 const useTaxonomyCategories = (enabled = true) => {
-  const { settings } = useSettings();
-
   const query = useQuery({
     queryKey: getTaxonomyCategoriesQueryKey(CategoryDomain.NUMBER_3),
     queryFn: () => itemConfigurationApi.getItemCategories(CategoryDomain.NUMBER_3),
@@ -31,8 +28,7 @@ const useTaxonomyCategories = (enabled = true) => {
   });
 
   // Backgrounds and Makeup are restricted to the creators the marketplace allows them for, which is
-  // what limits them to the trusted creator program. Makeup follows publish access and Backgrounds
-  // follows upload access; see getAvatarItemsEntryPointAssetTypes.
+  // what limits them to the trusted creator program.
   const allowedQuery = useQuery({
     queryKey: getAvatarItemsEntryPointAssetTypesQueryKey(),
     queryFn: getAvatarItemsEntryPointAssetTypes,
@@ -46,11 +42,9 @@ const useTaxonomyCategories = (enabled = true) => {
       // A pending or failed lookup denies access: revealing the chip first and removing it once the
       // answer arrives would briefly offer a category the creator cannot use.
       enableMakeupAssets: allowedAssetTypes?.has(Asset.EyeMakeup) ?? false,
-      enableAvatarBackgrounds:
-        settings.enableAvatarBackgrounds &&
-        (allowedAssetTypes?.has(Asset.AvatarBackground) ?? false),
+      enableAvatarBackgrounds: allowedAssetTypes?.has(Asset.AvatarBackground) ?? false,
     }),
-    [settings.enableAvatarBackgrounds, allowedAssetTypes],
+    [allowedAssetTypes],
   );
 
   const categories = useMemo(

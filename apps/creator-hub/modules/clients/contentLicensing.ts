@@ -55,6 +55,7 @@ import type {
   AgreementCandidateIndexSortBy,
   AgreementCandidateIndexSortDirection,
   CreatorEarningsBucket,
+  AvatarCategory,
   ListingShowcaseContentResponse,
   ListShowcaseEligibleContentResponse,
   ListingsReplaceListingShowcaseContentRequest,
@@ -1128,6 +1129,7 @@ export class ContentLicensingApiClient {
     sortDirection?: AgreementCandidateIndexSortDirection,
     candidateType?: AgreementCandidateType,
     creatorEarningsBucket?: CreatorEarningsBucket[],
+    avatarCategory?: AvatarCategory[],
     priceMin?: number,
     priceMax?: number,
   ): Promise<ListIndexedAgreementCandidatesResponse> {
@@ -1145,6 +1147,7 @@ export class ContentLicensingApiClient {
       sortDirection,
       candidateType,
       creatorEarningsBucket,
+      avatarCategory,
       priceMin,
       priceMax,
     });

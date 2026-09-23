@@ -76,7 +76,7 @@ const creationsMenuManager: MenuManager = {
       return true;
     }
     if (menuItem?.type === AVATAR_BACKGROUND_ASSET_TYPE) {
-      return settings.enableAvatarBackgrounds && (allowedAssetTypes?.has(menuItem.type) ?? false);
+      return allowedAssetTypes?.has(menuItem.type) ?? false;
     }
     // A showcase is a curated collection rather than an asset type, so it is not
     // present in allowedAssetTypes and is gated on the flag alone.

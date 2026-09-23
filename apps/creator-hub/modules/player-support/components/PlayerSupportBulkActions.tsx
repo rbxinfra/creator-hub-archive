@@ -58,7 +58,7 @@ const PlayerSupportBulkActions: FunctionComponent<PlayerSupportBulkActionsProps>
   onArchived,
 }) => {
   const { translate } = useTranslation();
-  const { value: isArchiveEnabled } = useFlag(enablePlayerSupportArchive, { universeId });
+  const { value: isArchiveEnabled } = useFlag(enablePlayerSupportArchive);
   const showSnackbarMessage = useSnackbarAlert();
   const selectionStore = useTableSelectionContext<string, CreatorTicketSummary>();
   const selectionState = useSelectionStore<string, CreatorTicketSummary>();
