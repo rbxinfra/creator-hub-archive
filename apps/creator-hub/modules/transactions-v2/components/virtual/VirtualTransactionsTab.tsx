@@ -38,10 +38,7 @@ import { VirtualAmountRanges, useVirtualFilterConfig } from '../../utils/virtual
 import AppliedFiltersChips, { type AppliedFilterChipItem } from '../shared/AppliedFiltersChips';
 import type { DownloadRange } from '../shared/DownloadCsvDialog';
 import TransactionFiltersDrawer from '../shared/TransactionFiltersDrawer';
-import TransactionsEmptyState, {
-  TransactionsErrorState,
-  TransactionsLoadingState,
-} from '../shared/TransactionsEmptyState';
+import TransactionsEmptyState, { TransactionsErrorState } from '../shared/TransactionsEmptyState';
 import WalletFiltersBar, { getDefaultWalletDateRange } from '../wallet/WalletFiltersBar';
 import VirtualSummaryCards from './VirtualSummaryCards';
 import VirtualTransactionDetailsSheet from './VirtualTransactionDetailsSheet';
@@ -570,20 +567,17 @@ const VirtualTransactionsWorkspace: FC<VirtualTransactionsWorkspaceProps> = ({
           </Button>
         </div>
       )}
-      {totals.data &&
-        !isWalletPayoutView &&
-        !totals.isError &&
-        transactions.length > 0 &&
-        !hasActiveTransactionFilters(filters) && <VirtualSummaryCards totals={totals.data} />}
-      {pageIsLoading ? (
-        <TransactionsLoadingState
-          label={tPendingTranslation(
-            'Loading Robux transactions',
-            'Robux transaction search loading label',
-            translationKey('Loading.RobuxTransactions', TranslationNamespace.Wallet),
+      {!isWalletPayoutView && !totals.isError && !hasActiveTransactionFilters(filters) && (
+        <>
+          {totals.data === undefined && (search.isLoading || totals.isLoading) && (
+            <VirtualSummaryCards isLoading />
           )}
-        />
-      ) : pageIsError ? (
+          {totals.data && (transactions.length > 0 || search.isLoading) && (
+            <VirtualSummaryCards totals={totals.data} />
+          )}
+        </>
+      )}
+      {pageIsError ? (
         <TransactionsErrorState
           message={tPendingTranslation(
             'Robux transactions could not be loaded.',
@@ -595,7 +589,7 @@ const VirtualTransactionsWorkspace: FC<VirtualTransactionsWorkspaceProps> = ({
             settleQuery(isWalletPayoutView ? payoutSearch.refetch() : search.refetch())
           }
         />
-      ) : transactions.length === 0 && page === 1 && !hasNextPage ? (
+      ) : !pageIsLoading && transactions.length === 0 && page === 1 && !hasNextPage ? (
         <TransactionsEmptyState
           showIllustration={!hasActiveTransactionFilters(filters) && !isWalletPayoutView}
           message={
@@ -619,6 +613,8 @@ const VirtualTransactionsWorkspace: FC<VirtualTransactionsWorkspaceProps> = ({
           pageSize={pageSize}
           hasPreviousPage={hasPreviousPage}
           hasNextPage={hasNextPage}
+          totalCount={isWalletPayoutView ? undefined : totals.data?.transactionCount}
+          isLoading={pageIsLoading}
           onPreviousPage={isWalletPayoutView ? previousPayoutPage : previousPage}
           onNextPage={isWalletPayoutView ? nextPayoutPage : nextPage}
           onPageSizeChange={changePageSize}
