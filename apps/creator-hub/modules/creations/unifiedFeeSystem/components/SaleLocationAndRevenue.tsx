@@ -236,7 +236,7 @@ function SaleLocationAndRevenue(props: TSaleLocationAndRevenueProps) {
       setExperiencesEnabled(true);
       setAllExperiencesEnabled(false);
     }
-  }, [saleLocation, selectedPlaces.length]);
+  }, [saleLocation]);
 
   useEffect(() => {
     // Update saleLocation based on changes to marketplaceEnabled and experiencesEnabled

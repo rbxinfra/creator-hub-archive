@@ -445,7 +445,7 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
       setPriceFloorDisplayName(priceFloorResponse?.displayName ?? '');
     };
     void getPriceFloor();
-  }, [targetId, isLimited, collectiblesMetadata?.isGetPriceFloorEnabled, isBundle]);
+  }, [targetId, isLimited, isBundle]);
 
   useEffect(() => {
     if (collectiblesMetadata?.isRegionalPricingEnabled) {
@@ -573,7 +573,7 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
     } else {
       setIsSaveDisabled(false);
     }
-  }, [isBundle, isOnSale, itemType, collectiblesMetadata, description]);
+  }, [description]);
 
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect -- mirror the refreshed publication restriction into editable form state

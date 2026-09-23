@@ -218,6 +218,7 @@ export const useTreemapTooltipOptions = (
  * `Point` type omits; node points additionally expose their throughput `sum`.
  */
 type SankeyTooltipPointContext = Point & {
+  id?: string;
   fromNode?: { name?: string; sum?: number };
   toNode?: { name?: string };
   weight?: number;
@@ -245,6 +246,7 @@ export const useSankeyTooltipOptions = (formatTooltip: SankeyTooltipFormatter): 
       const formattedContent = this.isNode
         ? formatTooltip({
             kind: 'node',
+            id: this.id,
             name: escapeHtmlString(this.name ?? ''),
             value: this.sum ?? this.weight ?? 0,
           })

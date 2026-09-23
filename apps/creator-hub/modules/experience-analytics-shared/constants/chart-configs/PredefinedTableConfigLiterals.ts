@@ -478,8 +478,12 @@ export const tableConfigJourneyByPathBreakdownSessions = {
 export const tableConfigJourneyByStageChurnUsers = {
   type: AnalyticsComponentType.Table,
   tableKey: TableKeys.JourneyByStageChurnUsers,
-  tableConfig: { tableBorder: false, defaultActiveSort: RAQIV2Dimension.FromStage },
+  tableConfig: {
+    tableBorder: false,
+    defaultActiveSort: tableColumnConfigJourneyStageChurnRate.key,
+  },
   dataColumns: [tableColumnConfigJourneyStageUserCount, tableColumnConfigJourneyStageChurnRate],
+  mergeMetricBreakdownRows: true,
   breakdowns: [RAQIV2Dimension.FromStage],
   breakdownColumnTitleKeyOverrides: {
     [RAQIV2Dimension.FromNode]: translationKey('Label.JourneyNode', TranslationNamespace.Analytics),
@@ -495,11 +499,15 @@ export const tableConfigJourneyByStageChurnUsers = {
 export const tableConfigJourneyByStageChurnSessions = {
   type: AnalyticsComponentType.Table,
   tableKey: TableKeys.JourneyByStageChurnSessions,
-  tableConfig: { tableBorder: false, defaultActiveSort: RAQIV2Dimension.FromStage },
+  tableConfig: {
+    tableBorder: false,
+    defaultActiveSort: tableColumnConfigJourneyStageTransitionChurnRate.key,
+  },
   dataColumns: [
     tableColumnConfigJourneyStageTransitionCount,
     tableColumnConfigJourneyStageTransitionChurnRate,
   ],
+  mergeMetricBreakdownRows: true,
   breakdowns: [RAQIV2Dimension.FromStage],
   breakdownColumnTitleKeyOverrides: {
     [RAQIV2Dimension.FromNode]: translationKey('Label.JourneyNode', TranslationNamespace.Analytics),
@@ -515,8 +523,12 @@ export const tableConfigJourneyByStageChurnSessions = {
 export const tableConfigJourneyByNodeChurnUsers = {
   type: AnalyticsComponentType.Table,
   tableKey: TableKeys.JourneyByNodeChurnUsers,
-  tableConfig: { tableBorder: false, defaultActiveSort: RAQIV2Dimension.FromStage },
+  tableConfig: {
+    tableBorder: false,
+    defaultActiveSort: tableColumnConfigJourneyNodeUserChurnRate.key,
+  },
   dataColumns: [tableColumnConfigJourneyNodeUserCount, tableColumnConfigJourneyNodeUserChurnRate],
+  mergeMetricBreakdownRows: true,
   breakdowns: [RAQIV2Dimension.FromNode, RAQIV2Dimension.FromStage],
   breakdownColumnTitleKeyOverrides: {
     [RAQIV2Dimension.FromNode]: translationKey('Label.JourneyNode', TranslationNamespace.Analytics),
@@ -532,11 +544,15 @@ export const tableConfigJourneyByNodeChurnUsers = {
 export const tableConfigJourneyByNodeChurnSessions = {
   type: AnalyticsComponentType.Table,
   tableKey: TableKeys.JourneyByNodeChurnSessions,
-  tableConfig: { tableBorder: false, defaultActiveSort: RAQIV2Dimension.FromStage },
+  tableConfig: {
+    tableBorder: false,
+    defaultActiveSort: tableColumnConfigJourneyNodeTransitionChurnRate.key,
+  },
   dataColumns: [
     tableColumnConfigJourneyNodeTransitionCount,
     tableColumnConfigJourneyNodeTransitionChurnRate,
   ],
+  mergeMetricBreakdownRows: true,
   breakdowns: [RAQIV2Dimension.FromNode, RAQIV2Dimension.FromStage],
   breakdownColumnTitleKeyOverrides: {
     [RAQIV2Dimension.FromNode]: translationKey('Label.JourneyNode', TranslationNamespace.Analytics),

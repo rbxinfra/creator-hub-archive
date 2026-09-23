@@ -1,6 +1,11 @@
 import type { FC } from 'react';
 import { useCallback, useMemo, useState } from 'react';
-import { type ChartCardHeaderAction, ChartColor, type SankeyChartData } from '@rbx/analytics-ui';
+import {
+  type ChartCardHeaderAction,
+  ChartColor,
+  type SankeyChartData,
+  type SankeyNodeTooltipContext,
+} from '@rbx/analytics-ui';
 import { RAQIV2Dimension, RAQIV2Metric } from '@rbx/creator-hub-analytics-config';
 import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
@@ -107,6 +112,10 @@ const JourneySankeyChart: FC<{ chartContext: RAQIV2ChartContext }> = ({ chartCon
         : undefined,
     [sankeyNodes, activeSankeyLinks],
   );
+  const sankeyNodeById = useMemo(
+    () => new Map(sankeyNodes?.map((node) => [node.id, node])),
+    [sankeyNodes],
+  );
 
   const activeMetric =
     sankeyMetric === 'sessions'
@@ -116,6 +125,24 @@ const JourneySankeyChart: FC<{ chartContext: RAQIV2ChartContext }> = ({ chartCon
   const csvExporter = useMemo(
     () => new JourneySankeyCsvExporter(journeyData, journeyName, translate),
     [journeyData, journeyName, translate],
+  );
+
+  // A node's column is its journey stage, so the tooltip names the stage the
+  // hovered event belongs to. Looping journeys repeat an event name across
+  // stages, and the name alone cannot tell those occurrences apart.
+  const formatNodeTooltipTitle = useCallback(
+    ({ id, name }: SankeyNodeTooltipContext) => {
+      const stage = id === undefined ? undefined : sankeyNodeById.get(id)?.column;
+      return stage === undefined
+        ? name
+        : `${name} (${tPendingTranslation(
+            'Stage {stageNumber}',
+            'Stage heading label. {stageNumber} is replaced with the stage index.',
+            translationKey('Label.JourneyStageNumber', TranslationNamespace.Analytics),
+            { stageNumber: String(stage) },
+          )})`;
+    },
+    [sankeyNodeById, tPendingTranslation],
   );
 
   const sourceQuerySpec = useMemo<RAQIV2ChartSpec>(
@@ -196,6 +223,7 @@ const JourneySankeyChart: FC<{ chartContext: RAQIV2ChartContext }> = ({ chartCon
       data={sankeyDataProp ?? EMPTY_SANKEY_DATA}
       requestStatus={requestStatus}
       chartHeight={JOURNEY_CHART_HEIGHT}
+      formatNodeTooltipTitle={formatNodeTooltipTitle}
       exportFileName={journeyName}
       exporter={csvExporter}
       headerActionItems={headerActionItems}

@@ -253,7 +253,11 @@ const SankeyChart = ({
       {
         type: ChartType.Sankey,
         data: links,
-        nodes: buildSankeyNodes({ nodes, colors: ExtendedCategoricalChartColors, theme }),
+        nodes: buildSankeyNodes({
+          nodes,
+          colors: ExtendedCategoricalChartColors,
+          theme,
+        }),
         nodePadding: SankeyNodePadding,
         nodeWidth: DefaultNodeWidth,
         linkOpacity: DefaultLinkOpacity,

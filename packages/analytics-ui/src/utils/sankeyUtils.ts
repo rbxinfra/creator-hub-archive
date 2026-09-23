@@ -28,11 +28,8 @@ export const densifySankeyNodeColumns = (nodes: SankeyNode[]): SankeyNode[] => {
 };
 
 /**
- * Maps package-level Sankey nodes to Highcharts node options, assigning palette
- * colors when a node does not specify an explicit {@link SankeyNode.color}.
- *
- * When {@link SankeyNode.column} is set, also anchors the label to the outer
- * side of its stage: the first stage reads rightward, the final stage leftward.
+ * Maps package-level Sankey nodes to Highcharts node options. Last-stage labels
+ * align right; all earlier stages align left.
  */
 export const buildSankeyNodes = ({
   nodes,
@@ -48,7 +45,6 @@ export const buildSankeyNodes = ({
     (max, node) => (node.column === undefined ? max : Math.max(max, node.column)),
     0,
   );
-
   return nodes.map((node) => {
     const paletteColor = colors[autoColorIndex++ % colors.length] ?? colors[0];
     const resolvedColor = node.color
@@ -57,7 +53,6 @@ export const buildSankeyNodes = ({
         ? getChartColorHexString(paletteColor, theme)
         : undefined;
 
-    const isFirstColumn = node.column === 0;
     const isLastColumn = node.column !== undefined && node.column === maxColumn;
 
     return {
@@ -65,8 +60,8 @@ export const buildSankeyNodes = ({
       name: node.name,
       column: node.column,
       color: resolvedColor,
-      // Intermediate stages have no outer side, so they keep the series default.
-      dataLabels: isFirstColumn ? { align: 'left' } : isLastColumn ? { align: 'right' } : {},
+      // Last stage reads leftward; every other stage reads rightward from the bar.
+      dataLabels: isLastColumn ? { align: 'right' } : { align: 'left' },
     };
   });
 };

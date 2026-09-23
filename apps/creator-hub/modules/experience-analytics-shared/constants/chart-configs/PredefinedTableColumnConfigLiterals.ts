@@ -4,6 +4,7 @@ import {
   RAQIV2Metric,
   RAQIV2MetricGranularity,
 } from '@rbx/creator-hub-analytics-config';
+import { TableSortOrder } from '@modules/charts-generic/tables/types/TableSort';
 import type { TAnalyticsMetricTableColumnConfig } from '../RAQIV2PredefinedTableColumnConfig';
 
 enum RAQIV2PredefinedTableColumnKey {
@@ -1146,6 +1147,7 @@ export const tableColumnConfigJourneyStageUserCount = {
 export const tableColumnConfigJourneyStageChurnRate = {
   key: RAQIV2PredefinedTableColumnKey.JourneyStageChurnRate,
   metric: RAQIV2Metric.JourneyStageChurnRate,
+  sort: { direction: TableSortOrder.desc },
   overrides: {
     breakdown: { override: [RAQIV2Dimension.FromStage] },
     granularity: { override: RAQIV2MetricGranularity.None },
@@ -1164,6 +1166,7 @@ export const tableColumnConfigJourneyStageTransitionCount = {
 export const tableColumnConfigJourneyStageTransitionChurnRate = {
   key: RAQIV2PredefinedTableColumnKey.JourneyStageTransitionChurnRate,
   metric: RAQIV2Metric.JourneyStageTransitionChurnRate,
+  sort: { direction: TableSortOrder.desc },
   overrides: {
     breakdown: { override: [RAQIV2Dimension.FromStage] },
     granularity: { override: RAQIV2MetricGranularity.None },
@@ -1227,6 +1230,7 @@ export const tableColumnConfigJourneyNodeUserChurnCount = {
 export const tableColumnConfigJourneyNodeUserChurnRate = {
   key: RAQIV2PredefinedTableColumnKey.JourneyNodeUserChurnRate,
   metric: RAQIV2Metric.JourneyNodeUserChurnRate,
+  sort: { direction: TableSortOrder.desc },
   overrides: {
     breakdown: { override: nodePctBreakdown },
     granularity: { override: RAQIV2MetricGranularity.None },
@@ -1254,6 +1258,7 @@ export const tableColumnConfigJourneyNodeTransitionChurnCount = {
 export const tableColumnConfigJourneyNodeTransitionChurnRate = {
   key: RAQIV2PredefinedTableColumnKey.JourneyNodeTransitionChurnRate,
   metric: RAQIV2Metric.JourneyNodeTransitionChurnRate,
+  sort: { direction: TableSortOrder.desc },
   overrides: {
     breakdown: { override: nodePctBreakdown },
     granularity: { override: RAQIV2MetricGranularity.None },

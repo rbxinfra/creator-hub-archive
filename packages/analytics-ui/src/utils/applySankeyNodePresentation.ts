@@ -58,6 +58,18 @@ const DefaultDimmedNodeOpacity = 0.25;
 const isSankeySeries = (series: Series): series is Series & SankeySeriesLike =>
   series.type === 'sankey';
 
+/**
+ * Highcharts pins the padded label box to the bar top, so on thin bars the
+ * text sits below the bar. SVG bbox height and the absolute y write both use
+ * local chart units, so focus re-renders and CSS zoom cannot compound it.
+ */
+const centerLabelOnShortNode = (dataLabel: SVGElement, nodeY: number, nodeHeight: number): void => {
+  const overhang = dataLabel.getBBox().height - nodeHeight;
+  if (overhang > 0) {
+    dataLabel.attr({ y: nodeY - overhang / 2 });
+  }
+};
+
 const getNodeId = (node: { id?: string; name?: string } | undefined): string | undefined =>
   node?.id ?? node?.name;
 
@@ -73,8 +85,8 @@ const isLinkConnectedToNode = (point: SankeyLinkPoint, nodeId: string): boolean 
  * each node after render so stage-0 bars round on the leading edge, sink bars
  * round on the trailing edge, and intermediate stages stay pill-shaped.
  *
- * Also applies pinned focus dimming for click-to-focus. Label placement is left
- * to Highcharts (see the `dataLabels` options in `buildSankeyNodes`).
+ * Also applies pinned focus dimming for click-to-focus, and recenters labels
+ * that are taller than their bar. Horizontal placement is left to Highcharts.
  */
 export const applySankeyNodePresentation = (
   chart: Chart,
@@ -161,9 +173,12 @@ export const applySankeyNodePresentation = (
       }
     }
 
-    // The series neutralizes Highcharts' `inactive` state while focus is
-    // pinned, so labels only fade if we dim them alongside their bar.
-    node.dataLabel?.attr({ opacity: nodeOpacity });
+    if (node.dataLabel) {
+      centerLabelOnShortNode(node.dataLabel, y, height);
+      // The series neutralizes Highcharts' `inactive` state while focus is
+      // pinned, so labels only fade if we dim them alongside their bar.
+      node.dataLabel.attr({ opacity: nodeOpacity });
+    }
   }
 
   for (const point of sankeySeries.points ?? []) {

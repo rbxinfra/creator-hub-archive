@@ -4,6 +4,7 @@ import type {
   ChartCardHeaderAction,
   SankeyChartData,
   SankeyNode,
+  SankeyNodeTooltipContext,
   SankeyTooltipContext,
   SankeyZoomAction,
 } from '@rbx/analytics-ui';
@@ -49,6 +50,12 @@ export type GenericSankeyChartProps = Pick<
     requestStatus: GenericChartState;
     /** Tooltip counts; defaults to `numberFormatter`. */
     valueFormatter?: SankeyValueFormatter;
+    /**
+     * Replaces the node tooltip lead-in (defaults to the node name). The name is
+     * already HTML-escaped; the return is injected as raw HTML, so escape
+     * anything else that is interpolated.
+     */
+    formatNodeTooltipTitle?: (context: SankeyNodeTooltipContext) => string;
     formatDataLabel?: (node: SankeyNode) => string;
     noDataMessage?: TranslationKey;
     /** When provided, enables a CSV download button in the chart card header. */
@@ -87,6 +94,7 @@ const GenericSankeyChart: FC<GenericSankeyChartProps> = ({
   data,
   requestStatus,
   valueFormatter = defaultValueFormatter,
+  formatNodeTooltipTitle,
   formatDataLabel,
   noDataMessage,
   exportFileName,
@@ -120,7 +128,8 @@ const GenericSankeyChart: FC<GenericSankeyChartProps> = ({
       const formattedValue = valueFormatter(context.value);
 
       if (context.kind === 'node') {
-        return `<strong>${context.name}</strong><br/>${formattedValue}`;
+        const title = formatNodeTooltipTitle ? formatNodeTooltipTitle(context) : context.name;
+        return `<strong>${title}</strong> ${formattedValue}`;
       }
 
       const percentLabel =
@@ -135,7 +144,7 @@ const GenericSankeyChart: FC<GenericSankeyChartProps> = ({
 
       return `<strong>${context.fromName} → ${context.toName}</strong>&nbsp;&nbsp;${formattedValue}${percentLabel}`;
     },
-    [valueFormatter],
+    [formatNodeTooltipTitle, valueFormatter],
   );
 
   // `analytics-ui` is translation-free, so the accessible names for its zoom
