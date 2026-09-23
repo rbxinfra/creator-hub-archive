@@ -97,7 +97,7 @@ export const PrimaryRailContent: React.FC<TPrimaryRailContentProps> = ({
     setPrimaryRailOpen,
   } = useRailContext();
 
-  const { creatorWalletsNavigation, currentProduct } = useNavigationConfigs();
+  const { creatorWalletsNavigation, currentProduct, disableProducts } = useNavigationConfigs();
   const {
     currentWorkspace: { creatorType },
   } = useWorkspaces();
@@ -284,16 +284,18 @@ export const PrimaryRailContent: React.FC<TPrimaryRailContentProps> = ({
         onClick={() => selectItem('Learn', 'Documentation')}
         href={Documentation.home}
       />
-      <RailItem
-        enableAnimation={isReady && shouldAnimate}
-        compact={compact}
-        icon={<Icon name='icon-regular-shopping-basket' size='Medium' />}
-        activeIcon={<Icon name='icon-filled-shopping-basket' size='Medium' />}
-        active={active === 'Store'}
-        label={translate('Heading.Store')}
-        onClick={() => selectItem('Store', 'Store')}
-        href={Store.home}
-      />
+      {!disableProducts?.includes(ProductKey.Store) && (
+        <RailItem
+          enableAnimation={isReady && shouldAnimate}
+          compact={compact}
+          icon={<Icon name='icon-regular-shopping-basket' size='Medium' />}
+          activeIcon={<Icon name='icon-filled-shopping-basket' size='Medium' />}
+          active={active === 'Store'}
+          label={translate('Heading.Store')}
+          onClick={() => selectItem('Store', 'Store')}
+          href={Store.home}
+        />
+      )}
       <RailItem
         enableAnimation={isReady && shouldAnimate}
         compact={compact}

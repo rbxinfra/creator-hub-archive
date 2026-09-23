@@ -1,5 +1,6 @@
 import type { FunctionComponent } from 'react';
 import React from 'react';
+import { useNavigationConfigs } from '@rbx/creator-hub-navigation';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import {
   Grid,
@@ -24,6 +25,8 @@ type ToolsProps = {
 
 const Tools: FunctionComponent<React.PropsWithChildren<ToolsProps>> = ({ loginUrl }) => {
   const { translate } = useTranslation();
+  const { disableProducts } = useNavigationConfigs();
+  const hideCreatorStore = disableProducts?.includes('Store') ?? false;
   const {
     classes: { root, descriptionContainer, description, toolsGrid, manageContentContainer },
   } = useToolsStyles();
@@ -51,11 +54,13 @@ const Tools: FunctionComponent<React.PropsWithChildren<ToolsProps>> = ({ loginUr
           headingTranslationKey='Heading.DocumentationSite'
           bodyTranslationKey='Description.DocumentationTool'
         />
-        <ToolsGridItem
-          icon={<LocalMallOutlinedIcon />}
-          headingTranslationKey='Heading.Store'
-          bodyTranslationKey='Description.MarketplaceTool'
-        />
+        {!hideCreatorStore && (
+          <ToolsGridItem
+            icon={<LocalMallOutlinedIcon />}
+            headingTranslationKey='Heading.Store'
+            bodyTranslationKey='Description.MarketplaceTool'
+          />
+        )}
         <ToolsGridItem
           icon={<SupervisedUserCircleOutlinedIcon />}
           headingTranslationKey='Heading.Talent'

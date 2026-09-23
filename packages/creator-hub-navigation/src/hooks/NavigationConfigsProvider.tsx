@@ -1,12 +1,14 @@
 import type { FunctionComponent } from 'react';
-import React, { useCallback, useContext, useMemo, useState } from 'react';
+import React, { useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { DEFAULT_CREATOR_HUB_SEARCH_VERSION } from '@rbx/creator-hub-search';
 import { useMediaQuery } from '@rbx/ui';
 import { UnifiedLogger } from '@rbx/unified-logger';
 import type { TrackerClientRequest } from '../event/eventConstants';
 import { RailProvider } from '../layout/providers/RailProvider';
+import { ProductKey } from '../types';
 import type { TBuildTarget, TProductKey, TRobloxEnvironment, TTargetEnvironment } from '../types';
-import { getEventBasePath } from '../utils/getBasePaths';
+import { fetchShowCreatorStoreLink } from '../utils/fetchShowCreatorStoreLink';
+import { getBEDEV2ServiceBasePathV2, getEventBasePath } from '../utils/getBasePaths';
 import type { TNavigationIXPResults } from '../utils/getNavigationIXPParams';
 import { getNavigationIXPParams } from '../utils/getNavigationIXPParams';
 import getRobloxEnvironment from '../utils/getRobloxEnvironment';
@@ -82,6 +84,25 @@ const NavigationConfigsProvider: FunctionComponent<NavigationConfigsProviderProp
     creatorHubSearchIxpParams: DEFAULT_CREATOR_HUB_SEARCH_VERSION,
   });
   const [navigationDropdownTabs, setNavigationDropdownTabs] = useState<TProductKey[]>(['Explore']);
+  const [showCreatorStoreLink, setShowCreatorStoreLink] = useState(true);
+  const hideCreatorStore = target === 'global' && !showCreatorStoreLink;
+
+  useEffect(() => {
+    if (target === 'luobu') {
+      return undefined;
+    }
+
+    let cancelled = false;
+    const guacBasePath = getBEDEV2ServiceBasePathV2('guac-v2', target, robloxEnv);
+    void fetchShowCreatorStoreLink(guacBasePath).then((showLink) => {
+      if (!cancelled) {
+        setShowCreatorStoreLink(showLink);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [robloxEnv, target]);
 
   useIsomorphicLayoutEffect(() => {
     const {
@@ -124,6 +145,14 @@ const NavigationConfigsProvider: FunctionComponent<NavigationConfigsProviderProp
 
   const drawerState = useNavigationDrawerState();
 
+  const disableProducts = useMemo(() => {
+    const products = navigationFlags.disableProducts ?? [];
+    if (hideCreatorStore && !products.includes(ProductKey.Store)) {
+      return [...products, ProductKey.Store];
+    }
+    return navigationFlags.disableProducts;
+  }, [hideCreatorStore, navigationFlags.disableProducts]);
+
   const value = useMemo(
     () => ({
       environment,
@@ -131,6 +160,7 @@ const NavigationConfigsProvider: FunctionComponent<NavigationConfigsProviderProp
       target,
       currentProduct,
       ...navigationFlags,
+      disableProducts,
       enableCourses: navigationFlags.enableCourses ?? false,
       enableTalentHubV2M2:
         navigationFlags.enableTalentHubV2M2 === true || navigationFlags.enableTalentHubV2M2 === 1,
@@ -153,6 +183,7 @@ const NavigationConfigsProvider: FunctionComponent<NavigationConfigsProviderProp
       target,
       currentProduct,
       navigationFlags,
+      disableProducts,
       drawerVariant,
       navigationDropdownTabs,
       isCompact,

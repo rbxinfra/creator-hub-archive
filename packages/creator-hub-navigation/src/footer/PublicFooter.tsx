@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { useTranslation } from '@rbx/intl';
 import {
   Grid,
@@ -11,16 +11,31 @@ import {
   AccordionDetails,
   useMediaQuery,
 } from '@rbx/ui';
+import useNavigationConfigs from '../hooks/useNavigationConfigs';
 import { columnLists } from './constants/links/public';
 import type { TFooterProps } from './constants/type';
 import usePublicFooterStyles from './PublicFooter.styles';
 
+const STORE_LINK_TITLE = 'Heading.Store';
+
 export default function PublicFooter({ className }: TFooterProps) {
   const { translate } = useTranslation();
+  const { disableProducts } = useNavigationConfigs();
   const {
     classes: { root, container, accordion },
     cx,
   } = usePublicFooterStyles();
+
+  const columns = useMemo(
+    () =>
+      disableProducts?.includes('Store')
+        ? columnLists.map((column) => ({
+            ...column,
+            links: column.links.filter((link) => link.title !== STORE_LINK_TITLE),
+          }))
+        : columnLists,
+    [disableProducts],
+  );
 
   const isCompact = useMediaQuery((theme) => theme.breakpoints.down('Medium'));
   return (
@@ -31,7 +46,7 @@ export default function PublicFooter({ className }: TFooterProps) {
       justifyContent='center'>
       <Grid className={container}>
         {isCompact
-          ? columnLists.map(({ title, links }) => (
+          ? columns.map(({ title, links }) => (
               <Accordion key={title} className={accordion} square>
                 <AccordionSummary>
                   <Typography variant='subtitle2'>{translate(title)}</Typography>
@@ -49,7 +64,7 @@ export default function PublicFooter({ className }: TFooterProps) {
                 </AccordionDetails>
               </Accordion>
             ))
-          : columnLists.map(({ title, links }) => (
+          : columns.map(({ title, links }) => (
               <List key={title}>
                 <ListItem dense>
                   <Typography variant='captionHeader'>{translate(title)}</Typography>

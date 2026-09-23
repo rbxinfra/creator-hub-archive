@@ -85,7 +85,7 @@ export const getCreatorWalletFinanceItems = (
 const useTools = (searchTerm = '') => {
   const { Dashboard, Documentation, Store, Ads, Roblox, Forum, Talent } = useProductUrls();
   const { currentWorkspace } = useWorkspaces();
-  const { creatorWalletsNavigation, enableTalentHubV2M2 } = useNavigationConfigs();
+  const { creatorWalletsNavigation, enableTalentHubV2M2, disableProducts } = useNavigationConfigs();
   const { translate } = useTranslation();
   const debounceSearchTerm = useDebounce(searchTerm, 100);
   const talentHref = getTalentHref(Talent.home, enableTalentHubV2M2);
@@ -186,17 +186,21 @@ const useTools = (searchTerm = '') => {
             },
           ],
         },
-        store: {
-          key: 'store',
-          label: translate('Heading.Store'),
-          href: Store.home,
-          items: [
-            { key: 'models', label: translate('Title.Models'), href: Store.models },
-            { key: 'plugins', label: translate('Heading.Plugins'), href: Store.plugins },
-            { key: 'audio', label: translate('Title.Audio'), href: Store.audio },
-            { key: 'decals', label: translate('Label.Decals'), href: Store.decals },
-          ],
-        },
+        ...(disableProducts?.includes('Store')
+          ? {}
+          : {
+              store: {
+                key: 'store',
+                label: translate('Heading.Store'),
+                href: Store.home,
+                items: [
+                  { key: 'models', label: translate('Title.Models'), href: Store.models },
+                  { key: 'plugins', label: translate('Heading.Plugins'), href: Store.plugins },
+                  { key: 'audio', label: translate('Title.Audio'), href: Store.audio },
+                  { key: 'decals', label: translate('Label.Decals'), href: Store.decals },
+                ],
+              },
+            }),
         translation: {
           key: 'translation',
           label: translate('Heading.Translation'),
@@ -310,6 +314,7 @@ const useTools = (searchTerm = '') => {
       Documentation.newToRobloxTutorials,
       Documentation.engine,
       Documentation.cloud,
+      disableProducts,
       Store.home,
       Store.models,
       Store.plugins,
