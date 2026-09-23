@@ -108,7 +108,7 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
   const [name, setName] = useState(itemDetails?.item?.name ?? '');
   const [description, setDescription] = useState(itemDetails?.item?.description ?? '');
 
-  const usedWearTimes = getUsedWearTimes();
+  const usedWearTimes = useMemo(() => getUsedWearTimes(), []);
 
   function getDefaultWearTime(): DurationOptionsEnum {
     // Find the first available wear time option that hasn't been used

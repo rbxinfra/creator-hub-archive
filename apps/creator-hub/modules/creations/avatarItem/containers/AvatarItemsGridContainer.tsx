@@ -166,7 +166,7 @@ const AvatarItemsGridContainer: FunctionComponent<
   const [selectedAvatarItemDropdown, setSelectedAvatarItemDropdown] = useState<AvatarItemDropdown>(
     menuOptions?.[initialIndex] ?? { nameKey: 'Label.Loading' },
   );
-  const invertedMenuMap = invertAvatarMenuMap(AvatarMenuMap);
+  const invertedMenuMap = useMemo(() => invertAvatarMenuMap(AvatarMenuMap), []);
   useEffect(() => {
     // NOTE (dlevine, 11/03/2022): We need to keep a set date when querying upcoming/past events, so set it once on container load
     void getValidWearTimeTypes();
