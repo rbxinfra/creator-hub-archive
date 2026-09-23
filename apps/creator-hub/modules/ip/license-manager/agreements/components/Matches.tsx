@@ -3,11 +3,12 @@ import Link from 'next/link';
 import { useQueryClient } from '@tanstack/react-query';
 import type {
   AgreementCandidateResponse,
-  AgreementCandidateIndexSortBy,
   AgreementResponse,
+  CreatorEarningsBucket,
 } from '@rbx/client-content-licensing-api/v1';
 import type { UniverseContentMaturity } from '@rbx/client-content-licensing-api/v1';
 import {
+  AgreementCandidateIndexSortBy,
   AgreementCandidateIndexSortDirection,
   AgreementCandidateType,
 } from '@rbx/client-content-licensing-api/v1';
@@ -41,9 +42,16 @@ import CollectibleCategoryFilter, {
 } from './CollectibleCategoryFilter';
 import CollectibleMatchDetailsPanelContent from './CollectibleMatchDetailsPanelContent';
 import CollectibleMatchesGrid from './CollectibleMatchesGrid';
+import CollectibleMatchesSortChip, {
+  type CollectibleMatchesSort,
+} from './CollectibleMatchesSortChip';
 import CollectibleMatchesTable from './CollectibleMatchesTable';
 import CollectibleMatchOfferPanelContent from './CollectibleMatchOfferPanelContent';
+import CollectiblePriceFilterChip, {
+  type CollectiblePriceRange,
+} from './CollectiblePriceFilterChip';
 import ContentMaturityFilterChip from './ContentMaturityFilterChip';
+import CreatorEarningsBucketFilterChip from './CreatorEarningsBucketFilterChip';
 import DauRangeFilterChip, { DauRange } from './DauRangeFilterChip';
 import IpFamilyFilterChip from './IpFamilyFilterChip';
 import LifetimeVisitsRangeFilterChip, {
@@ -136,6 +144,8 @@ interface MatchesFilters {
   lifetimeVisitsRange?: LifetimeVisitsRange;
   contentMaturities: UniverseContentMaturity[];
   offerStatusFilter?: MatchCandidateOfferStatusFilter;
+  collectiblePriceRange: CollectiblePriceRange;
+  creatorEarningsBucket?: CreatorEarningsBucket;
 }
 
 interface MatchesSort {
@@ -151,6 +161,9 @@ type MatchesTableAnalyticsContext = {
   lifetimeVisitsRangeFilter: string;
   contentMaturityFilters: string;
   offerStatusFilter: string;
+  creatorEarningsBucketFilter?: string;
+  priceMinFilter?: string;
+  priceMaxFilter?: string;
   sortBy: string;
   sortDirection: string;
   activeFilterCount: number;
@@ -162,15 +175,24 @@ const getMatchesTableAnalyticsContext = (
   isIndexedMatchesEnabled: boolean,
   candidateType: AgreementCandidateType,
 ): MatchesTableAnalyticsContext => {
-  const hasDauRangeFilter = filters.dauRange != null && filters.dauRange !== DauRange.All;
+  const isCollectible = candidateType === AgreementCandidateType.Collectible;
+  const hasDauRangeFilter =
+    !isCollectible && filters.dauRange != null && filters.dauRange !== DauRange.All;
   const hasLifetimeVisitsRangeFilter =
-    filters.lifetimeVisitsRange != null && filters.lifetimeVisitsRange !== LifetimeVisitsRange.All;
+    !isCollectible &&
+    filters.lifetimeVisitsRange != null &&
+    filters.lifetimeVisitsRange !== LifetimeVisitsRange.All;
   const hasOfferStatusFilter =
-    candidateType !== AgreementCandidateType.Collectible &&
+    !isCollectible &&
     filters.offerStatusFilter != null &&
     filters.offerStatusFilter !== MatchCandidateOfferStatusFilter.All;
   const hasIpFamilyFilter = Boolean(filters.ipFamilyId);
-  const hasContentMaturityFilters = filters.contentMaturities.length > 0;
+  const hasContentMaturityFilters = !isCollectible && filters.contentMaturities.length > 0;
+  const hasCreatorEarningsFilter = isCollectible && filters.creatorEarningsBucket !== undefined;
+  const hasPriceFilter =
+    isCollectible &&
+    (filters.collectiblePriceRange.min !== undefined ||
+      filters.collectiblePriceRange.max !== undefined);
   const hasSort = isIndexedMatchesEnabled && sort.sortBy !== undefined;
 
   return {
@@ -185,6 +207,21 @@ const getMatchesTableAnalyticsContext = (
       ? [...filters.contentMaturities].sort().join('|')
       : 'All',
     offerStatusFilter: hasOfferStatusFilter ? String(filters.offerStatusFilter) : 'All',
+    ...(isCollectible
+      ? {
+          creatorEarningsBucketFilter: hasCreatorEarningsFilter
+            ? String(filters.creatorEarningsBucket)
+            : 'All',
+          priceMinFilter:
+            hasPriceFilter && filters.collectiblePriceRange.min !== undefined
+              ? String(filters.collectiblePriceRange.min)
+              : 'None',
+          priceMaxFilter:
+            hasPriceFilter && filters.collectiblePriceRange.max !== undefined
+              ? String(filters.collectiblePriceRange.max)
+              : 'None',
+        }
+      : {}),
     sortBy: hasSort ? String(sort.sortBy) : 'None',
     sortDirection: hasSort ? sort.sortDirection : 'None',
     activeFilterCount: [
@@ -193,6 +230,8 @@ const getMatchesTableAnalyticsContext = (
       hasLifetimeVisitsRangeFilter,
       hasContentMaturityFilters,
       hasOfferStatusFilter,
+      hasCreatorEarningsFilter,
+      hasPriceFilter,
     ].filter(Boolean).length,
   };
 };
@@ -232,12 +271,21 @@ const Matches: React.FC<MatchesProps> = ({
     lifetimeVisitsRange: undefined,
     contentMaturities: [],
     offerStatusFilter: undefined,
+    collectiblePriceRange: {},
+    creatorEarningsBucket: undefined,
   });
   const filtersRef = useRef(filters);
-  const [sort, setSort] = useState<MatchesSort>({
-    sortBy: undefined,
-    sortDirection: AgreementCandidateIndexSortDirection.Asc,
-  });
+  const [sort, setSort] = useState<MatchesSort>(() =>
+    isCollectibleMatchesRequest
+      ? {
+          sortBy: AgreementCandidateIndexSortBy.DiscoveredAt,
+          sortDirection: AgreementCandidateIndexSortDirection.Desc,
+        }
+      : {
+          sortBy: undefined,
+          sortDirection: AgreementCandidateIndexSortDirection.Asc,
+        },
+  );
   const sortRef = useRef(sort);
   const analyticsContext = useMemo(
     () =>
@@ -284,16 +332,21 @@ const Matches: React.FC<MatchesProps> = ({
   const candidatesQuery = useMatchesQuery({
     pageSize: 50,
     ipFamilyId: filters.ipFamilyId,
-    dauRange: filters.dauRange,
-    lifetimeVisitsRange: filters.lifetimeVisitsRange,
+    dauRange: isCollectibleMatchesRequest ? undefined : filters.dauRange,
+    lifetimeVisitsRange: isCollectibleMatchesRequest ? undefined : filters.lifetimeVisitsRange,
     contentMaturityRatings:
-      filters.contentMaturities.length === 0 ? undefined : filters.contentMaturities,
+      isCollectibleMatchesRequest || filters.contentMaturities.length === 0
+        ? undefined
+        : filters.contentMaturities,
     offerStatusFilter: isCollectibleMatchesRequest ? undefined : filters.offerStatusFilter,
     sortBy: isIndexedMatchesEnabled ? sort.sortBy : undefined,
     sortDirection:
       isIndexedMatchesEnabled && sort.sortBy !== undefined ? sort.sortDirection : undefined,
     // TODO - MUS -2714 - aquach - Send selected category's granular values to ES.
     candidateType,
+    creatorEarningsBucket: isCollectibleMatchesRequest ? filters.creatorEarningsBucket : undefined,
+    priceMin: isCollectibleMatchesRequest ? filters.collectiblePriceRange.min : undefined,
+    priceMax: isCollectibleMatchesRequest ? filters.collectiblePriceRange.max : undefined,
     loadAgreementStatuses: true,
     enabled: !isCollectibleMatchesRequest || isCollectibleMatchesEnabled,
     onRequestCompleted: handleMatchesRequestCompleted,
@@ -320,10 +373,14 @@ const Matches: React.FC<MatchesProps> = ({
 
   const hasActiveFilters =
     Boolean(filters.ipFamilyId) ||
-    filters.dauRange != null ||
-    filters.lifetimeVisitsRange != null ||
-    filters.contentMaturities.length > 0 ||
-    (!isCollectibleMatchesRequest && filters.offerStatusFilter != null);
+    (isCollectibleMatchesRequest
+      ? filters.creatorEarningsBucket !== undefined ||
+        filters.collectiblePriceRange.min !== undefined ||
+        filters.collectiblePriceRange.max !== undefined
+      : filters.dauRange != null ||
+        filters.lifetimeVisitsRange != null ||
+        filters.contentMaturities.length > 0 ||
+        filters.offerStatusFilter != null);
   const hasNoMatches = allAgreementCandidates.length === 0;
   const hasNoIpFamilies = ipFamiliesReq.data?.ipFamilies.length === 0;
   const showCollectibleViewToggle =
@@ -407,6 +464,54 @@ const Matches: React.FC<MatchesProps> = ({
     setFilters(nextFilters);
   };
 
+  const handleCollectiblePriceRangeChange = (value: CollectiblePriceRange) => {
+    const nextFilters = { ...filtersRef.current, collectiblePriceRange: value };
+    filtersRef.current = nextFilters;
+    logEvent(
+      LicenseManagerClickEvent.MatchesTablePriceFilterClickEvent,
+      getMatchesTableAnalyticsContext(
+        nextFilters,
+        sortRef.current,
+        isIndexedMatchesEnabled,
+        analyticsCandidateType,
+      ),
+    );
+    setFilters(nextFilters);
+  };
+
+  const handleCreatorEarningsBucketChange = (value: CreatorEarningsBucket | undefined) => {
+    const nextFilters = { ...filtersRef.current, creatorEarningsBucket: value };
+    filtersRef.current = nextFilters;
+    logEvent(
+      LicenseManagerClickEvent.MatchesTableCreatorEarningsFilterClickEvent,
+      getMatchesTableAnalyticsContext(
+        nextFilters,
+        sortRef.current,
+        isIndexedMatchesEnabled,
+        analyticsCandidateType,
+      ),
+    );
+    setFilters(nextFilters);
+  };
+
+  const handleCollectibleSortChange = useCallback(
+    (value: CollectibleMatchesSort) => {
+      const nextSort: MatchesSort = value;
+      sortRef.current = nextSort;
+      logEvent(
+        LicenseManagerClickEvent.MatchesTableSortClickEvent,
+        getMatchesTableAnalyticsContext(
+          filtersRef.current,
+          nextSort,
+          isIndexedMatchesEnabled,
+          analyticsCandidateType,
+        ),
+      );
+      setSort(nextSort);
+    },
+    [analyticsCandidateType, isIndexedMatchesEnabled, logEvent],
+  );
+
   const handleSort = useCallback(
     (sortBy: AgreementCandidateIndexSortBy) => {
       const previousSort = sortRef.current;
@@ -444,6 +549,8 @@ const Matches: React.FC<MatchesProps> = ({
       lifetimeVisitsRange: undefined,
       contentMaturities: [],
       offerStatusFilter: undefined,
+      collectiblePriceRange: {},
+      creatorEarningsBucket: undefined,
     };
     filtersRef.current = resetFilters;
     setFilters(resetFilters);
@@ -878,6 +985,10 @@ const Matches: React.FC<MatchesProps> = ({
             dataReq={candidatesQuery}
             onSelectMatch={handleSelectCandidate}
             selectedMatchId={isMatchPanelOpen ? (selectedCandidate?.id ?? undefined) : undefined}
+            sortingEnabled={isIndexedMatchesEnabled}
+            sortBy={sort.sortBy}
+            sortDirection={sort.sortDirection}
+            onSort={handleSort}
             onLoadMore={handleLoadMore}
           />
         )
@@ -909,6 +1020,12 @@ const Matches: React.FC<MatchesProps> = ({
       {translate('Action.FilterBy')}
     </Button>
   );
+  const collectibleSortValue: CollectibleMatchesSort | undefined =
+    sort.sortBy === AgreementCandidateIndexSortBy.FavoriteCount ||
+    sort.sortBy === AgreementCandidateIndexSortBy.Price ||
+    sort.sortBy === AgreementCandidateIndexSortBy.DiscoveredAt
+      ? { sortBy: sort.sortBy, sortDirection: sort.sortDirection }
+      : undefined;
 
   return (
     <div>
@@ -945,6 +1062,22 @@ const Matches: React.FC<MatchesProps> = ({
             selectedIpFamilyId={filters.ipFamilyId}
             onFilterChange={handleIpFamilyFilterChange}
           />
+          {isIndexedMatchesEnabled && (
+            <>
+              <CollectiblePriceFilterChip
+                value={filters.collectiblePriceRange}
+                onChange={handleCollectiblePriceRangeChange}
+              />
+              <CreatorEarningsBucketFilterChip
+                value={filters.creatorEarningsBucket}
+                onChange={handleCreatorEarningsBucketChange}
+              />
+              <CollectibleMatchesSortChip
+                value={collectibleSortValue}
+                onChange={handleCollectibleSortChange}
+              />
+            </>
+          )}
           <div className={classes.filterButtonContainer}>
             {showCollectibleViewToggle && (
               <GridListViewToggle

@@ -54,6 +54,7 @@ import type {
   AgreementCandidateIndexOfferStatusFilter,
   AgreementCandidateIndexSortBy,
   AgreementCandidateIndexSortDirection,
+  CreatorEarningsBucket,
   ListingShowcaseContentResponse,
   ListShowcaseEligibleContentResponse,
   ListingsReplaceListingShowcaseContentRequest,
@@ -1126,6 +1127,9 @@ export class ContentLicensingApiClient {
     sortBy?: AgreementCandidateIndexSortBy,
     sortDirection?: AgreementCandidateIndexSortDirection,
     candidateType?: AgreementCandidateType,
+    creatorEarningsBucket?: CreatorEarningsBucket[],
+    priceMin?: number,
+    priceMax?: number,
   ): Promise<ListIndexedAgreementCandidatesResponse> {
     return this.agreementCandidatesApi.agreementCandidatesListIndexedAgreementCandidatesByAccount({
       accountId,
@@ -1140,6 +1144,9 @@ export class ContentLicensingApiClient {
       sortBy,
       sortDirection,
       candidateType,
+      creatorEarningsBucket,
+      priceMin,
+      priceMax,
     });
   }
 

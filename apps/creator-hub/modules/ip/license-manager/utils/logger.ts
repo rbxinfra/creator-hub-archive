@@ -21,6 +21,8 @@ export enum LicenseManagerClickEvent {
   MatchesTableLifetimeVisitsRangeFilterClickEvent = 'matchesTableLifetimeVisitsRangeFilterClickEvent',
   MatchesTableContentMaturityFilterClickEvent = 'matchesTableContentMaturityFilterClickEvent',
   MatchesTableMatchCandidateStatusFilterClickEvent = 'matchesTableMatchCandidateStatusFilterClickEvent',
+  MatchesTablePriceFilterClickEvent = 'matchesTablePriceFilterClickEvent',
+  MatchesTableCreatorEarningsFilterClickEvent = 'matchesTableCreatorEarningsFilterClickEvent',
   MatchesTableSortClickEvent = 'matchesTableSortClickEvent',
   MatchesTableLoadMoreClickEvent = 'matchesTableLoadMoreClickEvent',
   SuccessfulLicenseOfferViewAgreementClickEvent = 'successfulLicenseOfferViewAgreementClickEvent',

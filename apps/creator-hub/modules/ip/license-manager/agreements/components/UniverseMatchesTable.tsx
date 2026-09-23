@@ -2,7 +2,7 @@ import React from 'react';
 import type { AgreementCandidateResponse } from '@rbx/client-content-licensing-api/v1';
 import {
   AgreementCandidateIndexSortBy,
-  AgreementCandidateIndexSortDirection,
+  type AgreementCandidateIndexSortDirection,
 } from '@rbx/client-content-licensing-api/v1';
 import { Locale, useLocalization, useTranslation } from '@rbx/intl';
 import { Thumbnail2d, ThumbnailTypes, AssetThumbnailSize } from '@rbx/thumbnails';
@@ -13,7 +13,6 @@ import {
   TableBody,
   TableRow,
   TableCell,
-  TableSortLabel,
   Typography,
   Button,
   makeStyles,
@@ -35,6 +34,7 @@ import useDebouncedContentMaturity, {
 import { NO_GAME_FOUND_FOR_ID, useDebouncedGameDetails } from '../hooks/games';
 import type { UseMatchesQueryResult } from '../hooks/useMatchesQuery';
 import IphMatchStatusLabel, { type AgreementStatusesColumnProps } from './IphMatchStatusLabel';
+import SortableMatchesHeader from './SortableMatchesHeader';
 
 const useStyles = makeStyles()(() => ({
   experienceColumn: {
@@ -268,43 +268,6 @@ interface UniverseMatchesTableProps {
   onSort?: (sortBy: AgreementCandidateIndexSortBy) => void;
   onLoadMore?: () => void;
 }
-
-interface SortableMatchesHeaderProps {
-  label: string;
-  sortKey: AgreementCandidateIndexSortBy;
-  sortingEnabled: boolean;
-  activeSortBy?: AgreementCandidateIndexSortBy;
-  sortDirection?: AgreementCandidateIndexSortDirection;
-  onSort?: (sortBy: AgreementCandidateIndexSortBy) => void;
-}
-
-const SortableMatchesHeader = ({
-  label,
-  sortKey,
-  sortingEnabled,
-  activeSortBy,
-  sortDirection,
-  onSort,
-}: SortableMatchesHeaderProps) => {
-  if (!sortingEnabled || !onSort) {
-    return <TableCell>{label}</TableCell>;
-  }
-
-  const isActive = activeSortBy === sortKey;
-  const tableSortDirection =
-    isActive && sortDirection === AgreementCandidateIndexSortDirection.Desc ? 'desc' : 'asc';
-
-  return (
-    <TableCell sortDirection={isActive ? tableSortDirection : false}>
-      <TableSortLabel
-        active={isActive}
-        direction={tableSortDirection}
-        onClick={() => onSort(sortKey)}>
-        {label}
-      </TableSortLabel>
-    </TableCell>
-  );
-};
 
 /**
  * Renders Universe matches. Collectible matches are rendered by CollectibleMatchesTable.

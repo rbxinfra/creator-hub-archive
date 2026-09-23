@@ -20,6 +20,7 @@ import {
   AgreementCandidateIndexOfferStatusFilter as IndexedOfferStatusFilter,
   AgreementCandidateType,
   AgreementStatus,
+  CreatorEarningsBucket,
   DauBucket,
   LifetimeVisitBucket,
 } from '@rbx/client-content-licensing-api/v1';
@@ -125,11 +126,13 @@ export interface MatchesCandidatesRequestMetrics {
   endpoint: 'listIndexedAgreementCandidatesByAccount' | 'listAgreementCandidatesByAccount';
   filterMode: 'filtered' | 'unfiltered';
   hasContentMaturityFilter: boolean;
+  hasCreatorEarningsFilter: boolean;
   hasDauFilter: boolean;
   hasIpFamilyFilter: boolean;
   hasLifetimeVisitsFilter: boolean;
   hasNextPage: boolean;
   hasOfferStatusFilter: boolean;
+  hasPriceFilter: boolean;
   hasSort: boolean;
   outcome: 'success' | 'failure';
   pageSize: number;
@@ -155,6 +158,9 @@ interface MatchesQueryOptions {
   sortBy?: AgreementCandidateIndexSortBy;
   sortDirection?: AgreementCandidateIndexSortDirection;
   candidateType?: AgreementCandidateType;
+  creatorEarningsBucket?: CreatorEarningsBucket;
+  priceMin?: number;
+  priceMax?: number;
   enabled?: boolean;
   onRequestCompleted?: (metrics: MatchesCandidatesRequestMetrics) => void;
   /**
@@ -196,6 +202,35 @@ const convertLifetimeVisitsRangeToLifetimeVisitBucket = (
   }
 };
 
+/** Expand a minimum earnings selection into the exact buckets accepted by the backend. */
+export const convertMinimumCreatorEarningsBucketToBuckets = (
+  creatorEarningsBucket?: CreatorEarningsBucket,
+): CreatorEarningsBucket[] | undefined => {
+  switch (creatorEarningsBucket) {
+    case CreatorEarningsBucket.Small:
+      return [
+        CreatorEarningsBucket.Small,
+        CreatorEarningsBucket.Medium,
+        CreatorEarningsBucket.Large,
+        CreatorEarningsBucket.VeryLarge,
+      ];
+    case CreatorEarningsBucket.Medium:
+      return [
+        CreatorEarningsBucket.Medium,
+        CreatorEarningsBucket.Large,
+        CreatorEarningsBucket.VeryLarge,
+      ];
+    case CreatorEarningsBucket.Large:
+      return [CreatorEarningsBucket.Large, CreatorEarningsBucket.VeryLarge];
+    case CreatorEarningsBucket.Invalid:
+    case CreatorEarningsBucket.VeryLarge:
+    case CreatorEarningsBucket.NotApplicable:
+    case undefined:
+    default:
+      return undefined;
+  }
+};
+
 const convertOfferStatusFilter = (
   offerStatusFilter?: MatchCandidateOfferStatusFilter,
 ): AgreementCandidateIndexOfferStatusFilter | undefined => {
@@ -212,20 +247,36 @@ const convertOfferStatusFilter = (
   }
 };
 
+export type MatchesAgreementCandidate = AgreementCandidateResponse &
+  Pick<
+    IndexedAgreementCandidateResponse,
+    'candidateContentCreatorType' | 'creatorEarningsBucket' | 'ipFamilyName' | 'priceRobux'
+  >;
+
 const normalizeIndexedAgreementCandidate = ({
   contentMaturity,
   ...candidate
-}: IndexedAgreementCandidateResponse): AgreementCandidateResponse => ({
-  ...candidate,
-  universeContentMaturity: contentMaturity,
-});
+}: IndexedAgreementCandidateResponse): MatchesAgreementCandidate => {
+  const normalizedPrice =
+    candidate.candidateType === AgreementCandidateType.Collectible
+      ? { priceRobux: candidate.priceRobux ?? null }
+      : {};
 
-type MatchesQueryPage = ListAgreementCandidatesResponse;
+  return {
+    ...candidate,
+    ...normalizedPrice,
+    universeContentMaturity: contentMaturity,
+  };
+};
+
+type MatchesQueryPage = Omit<ListAgreementCandidatesResponse, 'agreementCandidates'> & {
+  agreementCandidates?: MatchesAgreementCandidate[] | null;
+};
 
 type MatchesQueryResult = UseInfiniteQueryResult<
   InfiniteData<MatchesQueryPage, string | undefined>
 > & {
-  allAgreementCandidates: AgreementCandidateResponse[];
+  allAgreementCandidates: MatchesAgreementCandidate[];
   agreementStatusesColumn: AgreementStatusesColumnProps | undefined;
 };
 
@@ -270,6 +321,9 @@ export const useMatchesQuery = (options: MatchesQueryOptions): MatchesQueryResul
     sortBy,
     sortDirection,
     candidateType,
+    creatorEarningsBucket,
+    priceMin,
+    priceMax,
     loadAgreementStatuses = false,
     enabled = true,
     onRequestCompleted,
@@ -289,6 +343,15 @@ export const useMatchesQuery = (options: MatchesQueryOptions): MatchesQueryResul
       useIndexedMatches ? sortBy : undefined,
       useIndexedMatches ? sortDirection : undefined,
       useIndexedMatches ? candidateType : undefined,
+      useIndexedMatches && candidateType === AgreementCandidateType.Collectible
+        ? creatorEarningsBucket
+        : undefined,
+      useIndexedMatches && candidateType === AgreementCandidateType.Collectible
+        ? priceMin
+        : undefined,
+      useIndexedMatches && candidateType === AgreementCandidateType.Collectible
+        ? priceMax
+        : undefined,
     ],
     queryFn: async ({ pageParam }: { pageParam: string | undefined }) => {
       if (!accountId) {
@@ -303,12 +366,19 @@ export const useMatchesQuery = (options: MatchesQueryOptions): MatchesQueryResul
       const hasContentMaturityFilter = Boolean(contentMaturityRatings?.length);
       const hasOfferStatusFilter =
         offerStatusFilter != null && offerStatusFilter !== MatchCandidateOfferStatusFilter.All;
+      const hasCreatorEarningsFilter =
+        candidateType === AgreementCandidateType.Collectible && creatorEarningsBucket !== undefined;
+      const hasPriceFilter =
+        candidateType === AgreementCandidateType.Collectible &&
+        (priceMin !== undefined || priceMax !== undefined);
       const activeFilterCount = [
         hasIpFamilyFilter,
         hasDauFilter,
         hasLifetimeVisitsFilter,
         hasContentMaturityFilter,
         hasOfferStatusFilter,
+        hasCreatorEarningsFilter,
+        hasPriceFilter,
       ].filter(Boolean).length;
       const serverAppliedFilterCount = useIndexedMatches
         ? activeFilterCount
@@ -326,10 +396,12 @@ export const useMatchesQuery = (options: MatchesQueryOptions): MatchesQueryResul
         endpoint,
         filterMode: activeFilterCount > 0 ? ('filtered' as const) : ('unfiltered' as const),
         hasContentMaturityFilter,
+        hasCreatorEarningsFilter,
         hasDauFilter,
         hasIpFamilyFilter,
         hasLifetimeVisitsFilter,
         hasOfferStatusFilter,
+        hasPriceFilter,
         hasSort: useIndexedMatches && sortBy != null,
         pageSize,
         requestPage: pageParam == null ? ('initial' as const) : ('loadMore' as const),
@@ -381,6 +453,11 @@ export const useMatchesQuery = (options: MatchesQueryOptions): MatchesQueryResul
             sortBy,
             sortDirection,
             candidateType,
+            candidateType === AgreementCandidateType.Collectible
+              ? convertMinimumCreatorEarningsBucketToBuckets(creatorEarningsBucket)
+              : undefined,
+            candidateType === AgreementCandidateType.Collectible ? priceMin : undefined,
+            candidateType === AgreementCandidateType.Collectible ? priceMax : undefined,
           ),
         );
 

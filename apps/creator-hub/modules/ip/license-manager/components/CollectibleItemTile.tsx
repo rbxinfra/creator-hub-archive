@@ -71,10 +71,14 @@ export const CollectibleItemTile: FunctionComponent<CollectibleItemTileProps> = 
     'Label indicating that an avatar marketplace item has a limited supply and unique serial numbers.',
     translationKey('Label.LimitedUnique', TranslationNamespace.AgreementsManager),
   );
-
   let priceContent: ReactNode;
   if (price == null) {
-    priceContent = translate('Label.Unknown');
+    priceContent = (
+      <span className='inline-flex items-center gap-xxsmall'>
+        <Icon name='icon-filled-robux' size='XSmall' aria-hidden />
+        <span>{translate('Label.Unknown')}</span>
+      </span>
+    );
   } else if (price === 0) {
     priceContent = translateCreations('Label.Free');
   } else {

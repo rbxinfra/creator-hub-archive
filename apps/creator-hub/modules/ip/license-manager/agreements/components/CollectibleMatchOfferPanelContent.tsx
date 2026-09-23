@@ -30,7 +30,10 @@ import MatchOfferPanelContent, {
 } from './MatchOfferPanelContent';
 
 type CollectibleMatchCandidate = AgreementCandidateResponse &
-  Pick<IndexedAgreementCandidateResponse, 'candidateContentCreatorType'>;
+  Pick<
+    IndexedAgreementCandidateResponse,
+    'candidateContentCreatorType' | 'creatorEarningsBucket' | 'priceRobux'
+  >;
 
 interface CollectibleMatchOfferPanelContentProps {
   candidate: CollectibleMatchCandidate;
@@ -80,9 +83,10 @@ const CollectibleMatchOfferPanelContent: FunctionComponent<
         ? getCollectibleMatchPresentation(
             details,
             candidate.candidateContentCreatorType ?? undefined,
+            candidate.priceRobux,
           )
         : undefined,
-    [candidate.candidateContentCreatorType, details],
+    [candidate.candidateContentCreatorType, candidate.priceRobux, details],
   );
   const licenseFilter = useCallback(
     (license: LicenseResponse) =>
@@ -120,11 +124,9 @@ const CollectibleMatchOfferPanelContent: FunctionComponent<
     translationKey('Label.ResellAllowed', TranslationNamespace.AgreementsManager),
   );
   const creatorEarningsLabel = getCreatorEarningsLabel(tPendingTranslation);
-  // TODO - MUS-2727 - aquach - Use generated creator earnings bucket.
-  const creatorEarningsBucket = undefined;
   const creatorEarningsBucketLabel =
     getCreatorEarningsBucketLabel(
-      creatorEarningsBucket,
+      candidate.creatorEarningsBucket,
       translation.translate,
       tPendingTranslation,
     ) ?? translation.translate('Label.Unknown');

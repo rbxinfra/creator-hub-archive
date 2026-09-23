@@ -84,6 +84,7 @@ export const getCollectibleIsOnSale = (
 export const getCollectibleMatchPresentation = (
   details: CollectibleMatchItemDetails,
   candidateCreatorType?: string | number,
+  indexedPriceRobux?: number | null,
 ): CollectibleMatchPresentation => {
   const { catalogItem, collectible } = details;
   const creatorName = collectible.creatorName ?? catalogItem?.creatorName ?? '';
@@ -104,7 +105,10 @@ export const getCollectibleMatchPresentation = (
     isLimited: collectible.itemType === CollectibleItemType.NUMBER_1,
     isResellAllowed: collectible.resaleRestriction === ResaleRestriction.NUMBER_1,
     name,
-    price: collectible.price ?? catalogItem?.price,
+    price:
+      indexedPriceRobux !== undefined
+        ? indexedPriceRobux
+        : (collectible.price ?? catalogItem?.price),
     // eslint-disable-next-line no-underscore-dangle -- Swagger generated enum has underscore
     size: isBundle ? BundleThumbnailSize._150x150 : AssetThumbnailSize._50x50,
     targetId,

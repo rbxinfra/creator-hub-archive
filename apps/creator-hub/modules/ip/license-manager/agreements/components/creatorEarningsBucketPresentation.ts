@@ -20,9 +20,9 @@ export const getCreatorEarningsBucketLabel = (
     case CreatorEarningsBucket.Small:
     case CreatorEarningsBucket.Medium:
     case CreatorEarningsBucket.Large:
+    case CreatorEarningsBucket.VeryLarge:
       return getCreatorEarningsBucketText(bucket, translate, tPendingTranslation);
     case CreatorEarningsBucket.Invalid:
-    case CreatorEarningsBucket.VeryLarge:
     case CreatorEarningsBucket.NotApplicable:
     case undefined:
     default:

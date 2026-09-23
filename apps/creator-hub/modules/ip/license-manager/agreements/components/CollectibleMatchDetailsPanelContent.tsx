@@ -51,7 +51,10 @@ import type {
 } from './matchPanelTypes';
 
 type CollectibleMatchCandidate = AgreementCandidateResponse &
-  Pick<IndexedAgreementCandidateResponse, 'ipFamilyName' | 'candidateContentCreatorType'>;
+  Pick<
+    IndexedAgreementCandidateResponse,
+    'ipFamilyName' | 'candidateContentCreatorType' | 'creatorEarningsBucket' | 'priceRobux'
+  >;
 
 interface CollectibleMatchDetailsPanelContentProps {
   candidate: CollectibleMatchCandidate;
@@ -146,7 +149,11 @@ const CollectibleMatchDetailsPanelContent: FunctionComponent<
   const hasLoadFailure = !isLoading && (itemDetailsQuery.isError || !details);
   const panelState: MatchPanelState = isLoading ? 'loading' : hasLoadFailure ? 'error' : 'ready';
   const presentation = details
-    ? getCollectibleMatchPresentation(details, candidate.candidateContentCreatorType ?? undefined)
+    ? getCollectibleMatchPresentation(
+        details,
+        candidate.candidateContentCreatorType ?? undefined,
+        candidate.priceRobux,
+      )
     : undefined;
   const itemType = presentation?.isBundle ? 'Bundle' : presentation ? 'Asset' : 'Unknown';
   const agreementState = agreementStatusHasError
@@ -383,11 +390,12 @@ const CollectibleMatchDetailsPanelContent: FunctionComponent<
     translationKey('Label.ResellAllowed', TranslationNamespace.AgreementsManager),
   );
   const creatorEarningsLabel = getCreatorEarningsLabel(tPendingTranslation);
-  // TODO - MUS-2727 - aquach - Use generated creator earnings bucket.
-  const creatorEarningsBucket = undefined;
   const creatorEarningsBucketLabel =
-    getCreatorEarningsBucketLabel(creatorEarningsBucket, translate, tPendingTranslation) ??
-    translate('Label.Unknown');
+    getCreatorEarningsBucketLabel(
+      candidate.creatorEarningsBucket,
+      translate,
+      tPendingTranslation,
+    ) ?? translate('Label.Unknown');
   return (
     <MatchPanelLayout
       title={translate('Heading.ViewMatch')}

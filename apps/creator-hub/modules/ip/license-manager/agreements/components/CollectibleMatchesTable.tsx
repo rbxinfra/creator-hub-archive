@@ -3,6 +3,10 @@ import type {
   AgreementCandidateResponse,
   IndexedAgreementCandidateResponse,
 } from '@rbx/client-content-licensing-api/v1';
+import {
+  AgreementCandidateIndexSortBy,
+  type AgreementCandidateIndexSortDirection,
+} from '@rbx/client-content-licensing-api/v1';
 import { useFlag } from '@rbx/flags';
 import { Locale, useLocalization, useTranslation, useTranslationWithNamespace } from '@rbx/intl';
 import { Thumbnail2d } from '@rbx/thumbnails';
@@ -35,9 +39,13 @@ import {
   getCreatorEarningsLabel,
 } from './creatorEarningsBucketPresentation';
 import getCollectibleItemTypeLabel from './getCollectibleItemTypeLabel';
+import SortableMatchesHeader from './SortableMatchesHeader';
 
 export type CollectibleMatchCandidate = AgreementCandidateResponse &
-  Pick<IndexedAgreementCandidateResponse, 'ipFamilyName' | 'candidateContentCreatorType'>;
+  Pick<
+    IndexedAgreementCandidateResponse,
+    'ipFamilyName' | 'candidateContentCreatorType' | 'creatorEarningsBucket' | 'priceRobux'
+  >;
 
 const ITEM_COLUMN_MIN_WIDTH_CLASS = '[min-width:184px]';
 const COLLECTIBLE_MATCHES_TABLE_COLUMN_COUNT = 6;
@@ -75,6 +83,7 @@ const CollectibleMatchRow = ({
   const presentation = getCollectibleMatchPresentation(
     details,
     match.candidateContentCreatorType ?? undefined,
+    match.priceRobux,
   );
   let priceContent: React.ReactNode;
   if (presentation.price == null) {
@@ -89,9 +98,6 @@ const CollectibleMatchRow = ({
       </div>
     );
   }
-  // TODO - MUS-2727 - aquach - Use generated creator earnings bucket.
-  const creatorEarningsBucket = undefined;
-
   return (
     <IpTableRow onActivate={onActivate} isSelected={isSelected} aria-selected={isSelected}>
       <TableCell className={ITEM_COLUMN_MIN_WIDTH_CLASS}>
@@ -124,8 +130,11 @@ const CollectibleMatchRow = ({
       <TableCell>{match.ipFamilyName ?? translate('Label.Unknown')}</TableCell>
       <TableCell>{priceContent}</TableCell>
       <TableCell>
-        {getCreatorEarningsBucketLabel(creatorEarningsBucket, translate, tPendingTranslation) ??
-          translate('Label.Unknown')}
+        {getCreatorEarningsBucketLabel(
+          match.creatorEarningsBucket,
+          translate,
+          tPendingTranslation,
+        ) ?? translate('Label.Unknown')}
       </TableCell>
       <TableCell>
         {match.discoveredAt
@@ -169,6 +178,10 @@ interface CollectibleMatchesTableProps {
   onLoadMore?: () => void;
   onSelectMatch: (match: CollectibleMatchCandidate) => void;
   selectedMatchId?: string;
+  sortingEnabled?: boolean;
+  sortBy?: AgreementCandidateIndexSortBy;
+  sortDirection?: AgreementCandidateIndexSortDirection;
+  onSort?: (sortBy: AgreementCandidateIndexSortBy) => void;
 }
 
 /**
@@ -179,6 +192,10 @@ const CollectibleMatchesTable = ({
   onLoadMore,
   onSelectMatch,
   selectedMatchId,
+  sortingEnabled = false,
+  sortBy,
+  sortDirection,
+  onSort,
 }: CollectibleMatchesTableProps) => {
   const translation = useTranslation();
   const { translate } = translation;
@@ -262,7 +279,14 @@ const CollectibleMatchesTable = ({
               <TableCell>{translate('Label.IpFamily')}</TableCell>
               <TableCell>{translateCreations('Label.Price')}</TableCell>
               <TableCell>{creatorEarningsLabel}</TableCell>
-              <TableCell>{translate('Label.DateMatched')}</TableCell>
+              <SortableMatchesHeader
+                label={translate('Label.DateMatched')}
+                sortKey={AgreementCandidateIndexSortBy.DiscoveredAt}
+                sortingEnabled={sortingEnabled}
+                activeSortBy={sortBy}
+                sortDirection={sortDirection}
+                onSort={onSort}
+              />
             </TableRow>
           </TableHead>
           <TableBody>{rows}</TableBody>

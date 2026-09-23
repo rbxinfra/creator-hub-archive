@@ -463,19 +463,21 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
 
   // Resolves the selected places (root place ids) from a set of universe ids.
   const resolveSelectedPlaces = useCallback(async (universeIds: number[]) => {
-    const origRootPlaceIds: string[] = [];
-    for (const uid of universeIds) {
-      let universeDetailResponse: RobloxApiDevelopModelsUniverseModel;
-      try {
-        universeDetailResponse = await developClient.getUniverseDetails(uid);
-        if (universeDetailResponse?.rootPlaceId) {
-          origRootPlaceIds.push(`${universeDetailResponse?.rootPlaceId}`);
+    const rootPlaceIds = await Promise.all(
+      universeIds.map(async (uid) => {
+        try {
+          const universeDetailResponse: RobloxApiDevelopModelsUniverseModel =
+            await developClient.getUniverseDetails(uid);
+          return universeDetailResponse?.rootPlaceId
+            ? `${universeDetailResponse.rootPlaceId}`
+            : null;
+        } catch {
+          // will not include root place in response
+          return null;
         }
-      } catch {
-        // will not include root place in response
-      }
-    }
-    setSelectedPlaces(origRootPlaceIds);
+      }),
+    );
+    setSelectedPlaces(rootPlaceIds.filter((id): id is string => id !== null));
     // oxlint-disable-next-line react/preserve-manual-memoization -- preserve callback identity for the collectible-data initialization effect
   }, []);
 

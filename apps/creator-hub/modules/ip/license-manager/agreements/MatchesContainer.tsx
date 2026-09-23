@@ -202,6 +202,7 @@ const MatchesContainer = () => {
 export default withTranslation(MatchesContainer, [
   TranslationNamespace.Navigation,
   TranslationNamespace.AgreementsManager,
+  TranslationNamespace.Licenses,
   TranslationNamespace.Creations,
   TranslationNamespace.Controls,
 ]);

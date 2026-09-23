@@ -77,6 +77,7 @@ const CollectibleMatchesGrid = ({
       const presentation = getCollectibleMatchPresentation(
         details,
         match.candidateContentCreatorType ?? undefined,
+        match.priceRobux,
       );
       return (
         <CollectibleItemTile
