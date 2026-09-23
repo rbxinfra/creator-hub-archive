@@ -450,7 +450,7 @@ export const tableConfigFunnelsProgressionByUserRealtime = {
 export const tableConfigJourneyByPathBreakdownUsers = {
   type: AnalyticsComponentType.Table,
   tableKey: TableKeys.JourneyByPathBreakdownUsers,
-  tableConfig: { tableBorder: false, defaultActiveSort: RAQIV2Dimension.FromNode },
+  tableConfig: { tableBorder: false, defaultActiveSort: RAQIV2Dimension.FromStage },
   dataColumns: [
     tableColumnConfigJourneyTransitionCountUser,
     tableColumnConfigJourneyUserPctOfSource,
@@ -464,7 +464,7 @@ export const tableConfigJourneyByPathBreakdownUsers = {
 export const tableConfigJourneyByPathBreakdownSessions = {
   type: AnalyticsComponentType.Table,
   tableKey: TableKeys.JourneyByPathBreakdownSessions,
-  tableConfig: { tableBorder: false, defaultActiveSort: RAQIV2Dimension.FromNode },
+  tableConfig: { tableBorder: false, defaultActiveSort: RAQIV2Dimension.FromStage },
   dataColumns: [
     tableColumnConfigJourneyTransitionCount,
     tableColumnConfigJourneyTransitionPctOfSource,
