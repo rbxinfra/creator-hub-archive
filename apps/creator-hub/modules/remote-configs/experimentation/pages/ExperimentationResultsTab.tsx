@@ -138,6 +138,15 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({ experim
     () => isExperimentHarmDetected(experimentVariantsResults),
     [experimentVariantsResults],
   );
+  const hasSufficientSampleSize = useMemo(
+    () =>
+      Array.from(experimentVariantsResults?.variantResults.values() ?? []).every((metricResults) =>
+        Array.from(metricResults.values()).every(
+          (metricResult) => metricResult.hasSufficientSampleSize,
+        ),
+      ),
+    [experimentVariantsResults],
+  );
 
   const { orderedVariants, orederedGoalMetrics, orederedLearningMetrics, timeSpec } =
     useMemo(() => {
@@ -323,6 +332,7 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({ experim
             experiment={experiment}
             experimentVariantsResults={experimentVariantsResults}
             isHarmDetected={isHarmDetected}
+            hasSufficientSampleSize={hasSufficientSampleSize}
           />
         ) : (
           <ExperimentSignificanceNotificationArea
@@ -340,6 +350,7 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({ experim
     isSRMDetected,
     isEarlyHarmAnalysisPeriod,
     isHarmDetected,
+    hasSufficientSampleSize,
   ]);
 
   const targetingSegments = useMemo(() => {

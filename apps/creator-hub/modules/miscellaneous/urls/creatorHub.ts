@@ -394,6 +394,8 @@ export const docs = {
   getExperimentationUrl: () => `${docSiteUrl}/production/experiments`,
   getExperimentationBestPracticesUrl: () =>
     `${docSiteUrl}/production/experiments#best-practices-for-experiments`,
+  getExperimentationViewAndInterpretResultsUrl: () =>
+    `${docSiteUrl}/production/experiments#view-and-interpret-results`,
   getReleaseNotesUrl: (majorVersion: number) =>
     `${docSiteUrl}/release-notes/release-notes-${majorVersion}`,
   getProductIntelligenceApisUrl: () =>

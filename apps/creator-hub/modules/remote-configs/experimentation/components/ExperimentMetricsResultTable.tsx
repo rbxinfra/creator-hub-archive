@@ -40,11 +40,10 @@ import {
   DEFAULT_EARLY_HARM_DURATION_HRS,
   DEFAULT_EARLY_HARM_UPDATE_FREQUENCY_MINS,
 } from '../constants/earlyHarmAnalysisDefaults';
-import ConfidenceIntervalDialog from './ConfidenceIntervalDialog';
-import type {
-  CellDataWithConfidenceInterval,
-  ConfidenceIntervalTableProps,
-} from './ConfidenceIntervalTable';
+import ConfidenceIntervalDialog, {
+  type ConfidenceIntervalDialogContentProps,
+} from './ConfidenceIntervalDialog';
+import type { CellDataWithConfidenceInterval } from './ConfidenceIntervalTable';
 
 const emptyArray: never[] = [];
 const tableConfig: TableConfig<string> = {
@@ -136,18 +135,21 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
 
   const [showConfidenceIntervalDialog, setShowConfidenceIntervalDialog] = useState<boolean>(false);
   const [confidenceIntervalDialogProps, setConfidenceIntervalDialogProps] =
-    useState<ConfidenceIntervalTableProps>({
+    useState<ConfidenceIntervalDialogContentProps>({
+      hasSufficientSampleSize: true,
       metric: ExperimentMetric.AverageRevenuePerPayingUser,
       statSigThreshold: 0,
       orderedCellDataWithConfidenceInterval: [],
     });
   const onShowConfidenceInterval = useCallback(
     ({
+      hasSufficientSampleSize,
       metric,
       statSigThreshold,
       orderedCellDataWithConfidenceInterval,
-    }: ConfidenceIntervalTableProps) => {
+    }: ConfidenceIntervalDialogContentProps) => {
       setConfidenceIntervalDialogProps({
+        hasSufficientSampleSize,
         metric,
         statSigThreshold,
         orderedCellDataWithConfidenceInterval,
@@ -257,6 +259,7 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
       cellDataWithVariantId: Array<readonly [string, CellDataType]>;
     }) => {
       const cellDataWithConfidenceInterval: Array<[string, CellDataWithConfidenceInterval]> = [];
+      let hasSufficientSampleSize = true;
       let statSigThreshold = 0;
 
       cellDataWithVariantId.forEach(([variantId, cellData]) => {
@@ -282,6 +285,9 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
           }
 
           if (metricResultForVariant) {
+            if (!metricResultForVariant.hasSufficientSampleSize) {
+              hasSufficientSampleSize = false;
+            }
             const ciUpper = metricResultForVariant.ciUpper / metricResultForVariant.controlMean;
             const ciLower = metricResultForVariant.ciLower / metricResultForVariant.controlMean;
             confidenceInterval = [
@@ -312,6 +318,7 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
       });
 
       onShowConfidenceInterval({
+        hasSufficientSampleSize,
         metric,
         statSigThreshold,
         orderedCellDataWithConfidenceInterval: cellDataWithConfidenceInterval,

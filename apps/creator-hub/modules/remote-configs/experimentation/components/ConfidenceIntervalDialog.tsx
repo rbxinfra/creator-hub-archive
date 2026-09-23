@@ -1,4 +1,4 @@
-import type { FC } from 'react';
+import type { FC, ReactNode } from 'react';
 import { useTranslation } from '@rbx/intl';
 import {
   Button,
@@ -16,16 +16,32 @@ import useLocale from '@modules/charts-generic/context/useLocale';
 import getAnalyticsMetricDisplayConfig from '@modules/experience-analytics-shared/constants/AnalyticsMetricDisplayConfig';
 import { Link } from '@modules/miscellaneous/components';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import { docs } from '@modules/miscellaneous/urls/creatorHub';
 import { ExperimentMetricToRAQIV2Metric } from '../../api/makeValidatedExperimentationAPI';
 import type { ConfidenceIntervalTableProps } from './ConfidenceIntervalTable';
 import ConfidenceIntervalTable from './ConfidenceIntervalTable';
 
-type ConfidenceIntervalDialogProps = ConfidenceIntervalTableProps & {
+export type ConfidenceIntervalDialogContentProps = ConfidenceIntervalTableProps & {
+  hasSufficientSampleSize: boolean;
+};
+
+type ConfidenceIntervalDialogProps = ConfidenceIntervalDialogContentProps & {
   open: boolean;
   onClose: () => void;
   isEarlyHarmAnalysisPeriod: boolean;
-  statSigThreshold: number;
 };
+
+const learnMoreLinkContent = (href: string) => [
+  {
+    opening: 'linkStart',
+    closing: 'linkEnd',
+    content: (chunks: ReactNode) => (
+      <Link href={href} target='_blank'>
+        {chunks}
+      </Link>
+    ),
+  },
+];
 
 const ConfidenceIntervalDialog: FC<ConfidenceIntervalDialogProps> = ({
   open,
@@ -34,6 +50,7 @@ const ConfidenceIntervalDialog: FC<ConfidenceIntervalDialogProps> = ({
   statSigThreshold,
   orderedCellDataWithConfidenceInterval,
   isEarlyHarmAnalysisPeriod,
+  hasSufficientSampleSize,
 }) => {
   const { translate, translateHTML } = useTranslationWrapper(useTranslation());
   const locale = useLocale();
@@ -54,55 +71,43 @@ const ConfidenceIntervalDialog: FC<ConfidenceIntervalDialogProps> = ({
       </DialogTitle>
       <DialogContent>
         <DialogContentText color='secondary' variant='caption'>
-          {isEarlyHarmAnalysisPeriod
+          {!hasSufficientSampleSize
             ? translateHTML(
                 translationKey(
-                  'Description.ConfidenceIntervalDialog.EarlyHarm',
+                  'Description.ConfidenceIntervalDialog.InsufficientSampleSize',
                   TranslationNamespace.UniverseConfigAndExperimentation,
                 ),
-                [
-                  {
-                    opening: 'linkStart',
-                    closing: 'linkEnd',
-                    content: (chunks) => (
-                      <Link href='/docs/production/experiments' target='_blank'>
-                        {chunks}
-                      </Link>
-                    ),
-                  },
-                ],
-                {
-                  harmThreshold: formatNumberWithSpec(
-                    statSigThreshold,
-                    {
-                      abbreviate: false,
-                      numberFormatOptions: {
-                        style: 'percent',
-                        minimumFractionDigits: 0,
-                        maximumFractionDigits: 2,
-                      },
-                    },
-                    { locale, translate },
-                  ),
-                },
+                learnMoreLinkContent(docs.getExperimentationViewAndInterpretResultsUrl()),
               )
-            : translateHTML(
-                translationKey(
-                  'Description.ConfidenceIntervalDialog',
-                  TranslationNamespace.UniverseConfigAndExperimentation,
-                ),
-                [
+            : isEarlyHarmAnalysisPeriod
+              ? translateHTML(
+                  translationKey(
+                    'Description.ConfidenceIntervalDialog.EarlyHarm',
+                    TranslationNamespace.UniverseConfigAndExperimentation,
+                  ),
+                  learnMoreLinkContent(docs.getExperimentationViewAndInterpretResultsUrl()),
                   {
-                    opening: 'linkStart',
-                    closing: 'linkEnd',
-                    content: (chunks) => (
-                      <Link href='/docs/production/experiments' target='_blank'>
-                        {chunks}
-                      </Link>
+                    harmThreshold: formatNumberWithSpec(
+                      statSigThreshold,
+                      {
+                        abbreviate: false,
+                        numberFormatOptions: {
+                          style: 'percent',
+                          minimumFractionDigits: 0,
+                          maximumFractionDigits: 2,
+                        },
+                      },
+                      { locale, translate },
                     ),
                   },
-                ],
-              )}
+                )
+              : translateHTML(
+                  translationKey(
+                    'Description.ConfidenceIntervalDialog',
+                    TranslationNamespace.UniverseConfigAndExperimentation,
+                  ),
+                  learnMoreLinkContent(docs.getExperimentationViewAndInterpretResultsUrl()),
+                )}
         </DialogContentText>
         <Typography variant='h6' marginTop='24px' marginBottom='16px' component='div'>
           {translate(

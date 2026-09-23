@@ -25,12 +25,14 @@ type EarlyHarmBannerProps = {
   experiment?: ValidExperiment;
   experimentVariantsResults?: ValidExperimentVariantsResults;
   isHarmDetected?: boolean;
+  hasSufficientSampleSize: boolean;
 };
 
 const EarlyHarmBanner = ({
   experiment,
   experimentVariantsResults,
   isHarmDetected,
+  hasSufficientSampleSize,
 }: EarlyHarmBannerProps): ReactNode => {
   const { translate } = useTranslationWrapper(useTranslation());
   const locale = useLocale();
@@ -134,13 +136,23 @@ const EarlyHarmBanner = ({
   const { title, description, severity, variant } = titleAndDescription;
 
   return (
-    <Grid container item XSmall={12}>
+    <Grid container item XSmall={12} className='gap-medium'>
       <Alert variant={variant} severity={severity} className='width-full'>
         <AlertTitle>{title}</AlertTitle>
         <Typography component='div' marginTop='6px' variant='smallLabel1'>
           {description}
         </Typography>
       </Alert>
+      {!hasSufficientSampleSize && (
+        <Alert variant='outlined' severity='warning' className='width-full'>
+          {translate(
+            translationKey(
+              'Description.EarlyHarmBanner.InsufficientSampleSize',
+              TranslationNamespace.UniverseConfigAndExperimentation,
+            ),
+          )}
+        </Alert>
+      )}
     </Grid>
   );
 };
