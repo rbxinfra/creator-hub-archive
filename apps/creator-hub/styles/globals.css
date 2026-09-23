@@ -2261,6 +2261,9 @@
 .\!width-\[22\.0625rem\] {
   width: 22.0625rem !important;
 }
+.\!width-\[279px\] {
+  width: 279px !important;
+}
 .\!width-\[608px\] {
   width: 608px !important;
 }
@@ -4788,6 +4791,12 @@
 .\[background\:var\(--color-content-muted\)\] {
   background: var(--color-content-muted);
 }
+.\!\[border-bottom-left-radius\:0px\] {
+  border-bottom-left-radius: 0px !important;
+}
+.\!\[border-bottom-right-radius\:0px\] {
+  border-bottom-right-radius: 0px !important;
+}
 .\[border-bottom\:0\] {
   border-bottom: 0;
 }
@@ -6513,6 +6522,12 @@ html.studio-webview.dark-theme,
   }
 }
 
+@media (min-width: 600px) {
+  .min-\[600px\]\:\!width-full {
+    width: 100% !important;
+  }
+}
+
 @media (min-width: 601px) {
   .medium\:self-end {
     align-self: flex-end;
@@ -7170,6 +7185,10 @@ html.studio-webview.dark-theme,
 
 .\[\&\>span\]\:height-600>span {
   height: var(--size-600);
+}
+
+.\[\&\>span\]\:width-\[95\%\]>span {
+  width: 95%;
 }
 
 .\[\&\>span\]\:\!content-\[var\(--ALPHA-Color-AlertStandard-Foreground\2c \#FD7968\)\]>span {
