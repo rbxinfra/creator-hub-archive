@@ -65,6 +65,30 @@ export const getStudioProtocolURL = (params: TStudioProtocolParams): string => {
       );
     }
 
+    if (params.task === EStudioTaskType.EditPlaceRevision) {
+      protocol.push(
+        `task:${params.task}`,
+        `placeId:${params.placeId}`,
+        `universeId:${params.universeId}`,
+        `placeversion:${params.placeVersion}`,
+      );
+      if (params.scriptUniqueId) {
+        protocol.push(`openscriptfromid:${params.scriptUniqueId}`);
+      }
+      if (params.scriptPath) {
+        protocol.push(`openscriptpath:${params.scriptPath}`);
+      }
+      if (params.startLine != null && params.endLine != null) {
+        protocol.push(`startline:${params.startLine}`, `endline:${params.endLine}`);
+      }
+      if (params.startCharacter != null && params.endCharacter != null) {
+        protocol.push(
+          `startcharacter:${params.startCharacter}`,
+          `endcharacter:${params.endCharacter}`,
+        );
+      }
+    }
+
     if (
       params.task === EStudioTaskType.Default ||
       params.task === EStudioTaskType.ReturnFromLogin

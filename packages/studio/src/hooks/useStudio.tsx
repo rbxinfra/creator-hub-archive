@@ -136,6 +136,21 @@ const useStudio = (
               placeId: params.placeId,
             });
             break;
+          case EStudioTaskType.EditPlaceRevision:
+            studioProtocolUrl = getStudioProtocolURL({
+              ...baseStudioProtocolArgs,
+              task: params.task,
+              universeId: params.universeId,
+              placeId: params.placeId,
+              placeVersion: params.placeVersion,
+              scriptUniqueId: params.scriptUniqueId,
+              scriptPath: params.scriptPath,
+              startLine: params.startLine,
+              endLine: params.endLine,
+              startCharacter: params.startCharacter,
+              endCharacter: params.endCharacter,
+            });
+            break;
           case EStudioTaskType.ViewAsset:
             studioProtocolUrl = getStudioProtocolURL({
               ...baseStudioProtocolArgs,

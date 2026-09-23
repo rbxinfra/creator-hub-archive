@@ -17,6 +17,7 @@ export enum EStudioTaskType {
   Default = 'Default',
   ReturnFromLogin = 'ReturnFromLogin',
   EditPlace = 'EditPlace',
+  EditPlaceRevision = 'EditPlaceRevision',
   ViewAsset = 'ViewAsset',
 }
 
@@ -41,6 +42,18 @@ export type StudioDialogParams =
       task: EStudioTaskType.EditPlace;
       universeId: string;
       placeId: string;
+    }
+  | {
+      task: EStudioTaskType.EditPlaceRevision;
+      universeId: string;
+      placeId: string;
+      placeVersion: string;
+      scriptUniqueId?: string;
+      scriptPath?: string;
+      startLine?: number;
+      endLine?: number;
+      startCharacter?: number;
+      endCharacter?: number;
     }
   | {
       task: EStudioTaskType.ViewAsset;
