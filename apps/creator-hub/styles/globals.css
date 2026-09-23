@@ -5396,6 +5396,9 @@
 .\[min-width\:200px\] {
   min-width: 200px;
 }
+.\[min-width\:320px\] {
+  min-width: 320px;
+}
 .\[min-width\:580px\] {
   min-width: 580px;
 }
