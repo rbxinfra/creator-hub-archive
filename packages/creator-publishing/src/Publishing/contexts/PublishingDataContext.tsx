@@ -171,11 +171,30 @@ const PublishingConfigurationLoader: FunctionComponent<TPublishingConfigurationL
   unifiedLoggerClient,
   children,
 }) => {
-  const {
-    data: universeConfiguration,
-    error: universeConfigurationError,
-    isPending: isUniverseConfigurationPending,
-  } = useQuery(getUniverseConfigurationQueryOptions(universeId, rootPlaceId));
+  const universeConfigurationQueryOptions = getUniverseConfigurationQueryOptions(
+    universeId,
+    rootPlaceId,
+  );
+  // Studio prefetches publishing data and needs Suspense to retain its loading page if the cache is
+  // cold. Creator Hub does not prefetch, so keep its configuration query non-suspense to start it in
+  // parallel with the other queries below.
+  const studioUniverseConfigurationQueries =
+    platform === PublishingPlatform.Studio ? [universeConfigurationQueryOptions] : [];
+  const [studioUniverseConfigurationQuery] = useSuspenseQueries({
+    queries: studioUniverseConfigurationQueries,
+  });
+  const creatorHubUniverseConfigurationQuery = useQuery({
+    ...universeConfigurationQueryOptions,
+    enabled: platform === PublishingPlatform.CreatorHub,
+  });
+  const universeConfiguration =
+    platform === PublishingPlatform.Studio
+      ? studioUniverseConfigurationQuery?.data
+      : creatorHubUniverseConfigurationQuery.data;
+  const universeConfigurationError =
+    platform === PublishingPlatform.Studio
+      ? studioUniverseConfigurationQuery?.error
+      : creatorHubUniverseConfigurationQuery.error;
   const {
     data: hasPublishedVersion,
     error: publishStatusError,
@@ -300,7 +319,8 @@ const PublishingConfigurationLoader: FunctionComponent<TPublishingConfigurationL
   // Hold the status card back until required data, playtesters, and genre settle so it doesn't
   // flash the wrong variant or empty genre fields.
   if (
-    isUniverseConfigurationPending ||
+    (platform === PublishingPlatform.CreatorHub &&
+      creatorHubUniverseConfigurationQuery.isPending) ||
     (platform === PublishingPlatform.CreatorHub && isPublishStatusPending) ||
     isPlaytestersPending ||
     isExperienceGenrePending
