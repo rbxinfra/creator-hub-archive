@@ -4,7 +4,7 @@ import type { LicenseResponse } from '@rbx/client-content-licensing-api/v1';
 import { CreatorEarningsBucket, LicenseType } from '@rbx/client-content-licensing-api/v1';
 import { Alert, Icon, Tooltip, TooltipTrigger } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
-import { Button, Grid } from '@rbx/ui';
+import { Button, Grid, Typography } from '@rbx/ui';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { useAuthentication } from '@modules/authentication/providers';
@@ -111,7 +111,7 @@ const SelectApplyAsStep: FunctionComponent<SelectApplyAsStepProps> = ({
         <section
           className='flex flex-col gap-small'
           data-testid='apply-as-eligibility-requirements'>
-          <h2 className='text-heading-small content-emphasis margin-none'>
+          <Typography variant='h6' component='h2' color='primary'>
             {tPendingTranslation(
               'Your account and groups you own have been filtered to match the following eligibility requirements:',
               'Heading above the pre-filtered list of accounts and groups on the license target select step.',
@@ -120,9 +120,9 @@ const SelectApplyAsStep: FunctionComponent<SelectApplyAsStepProps> = ({
                 TranslationNamespace.Licenses,
               ),
             )}
-          </h2>
+          </Typography>
           <div className='flex items-center gap-xsmall'>
-            <p className='text-body-medium content-default margin-none'>
+            <Typography variant='body2' color='secondary'>
               {tPendingTranslation(
                 'Creator minimum last 90 days earning requirement: {minCreatorEarnings}',
                 'Description for the creator minimum last 90 earning requirement during the application step.',
@@ -132,14 +132,14 @@ const SelectApplyAsStep: FunctionComponent<SelectApplyAsStepProps> = ({
                 ),
                 { minCreatorEarnings: earningsRequirement.value },
               )}
-            </p>
+            </Typography>
             <Tooltip
               title={earningsRequirement.label}
               description={earningsRequirement.tooltip}
               position='right-center'>
               <TooltipTrigger asChild>
                 <span
-                  className='inline-flex content-muted'
+                  className='inline-flex items-center content-muted'
                   data-testid='creator-earnings-eligibility-info-icon'
                   aria-label={earningsRequirement.tooltip}>
                   <Icon name='icon-regular-circle-i' size='Small' aria-hidden />

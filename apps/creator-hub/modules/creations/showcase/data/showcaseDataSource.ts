@@ -56,6 +56,9 @@ export class InMemoryShowcaseDataSource implements ShowcaseDataSource {
 
   private readonly quotaLimit = 5;
 
+  /** Publishes consumed this session, keyed by community. Delete does not decrement. */
+  private publishCounts = new Map<number, number>();
+
   private eligible = Array.from({ length: STUB_ELIGIBLE_ITEMS_COUNT }, (_, index) =>
     stubItem(1000000 + index),
   );
@@ -97,6 +100,7 @@ export class InMemoryShowcaseDataSource implements ShowcaseDataSource {
     };
     this.nextId += 1;
     this.showcases.set(showcase.id, showcase);
+    this.publishCounts.set(communityId, (this.publishCounts.get(communityId) ?? 0) + 1);
     return this.delay(showcase);
   }
 
@@ -106,8 +110,10 @@ export class InMemoryShowcaseDataSource implements ShowcaseDataSource {
   }
 
   async getPublishQuota(communityId: number): Promise<ShowcasePublishQuota> {
-    const used = [...this.showcases.values()].filter((s) => s.communityId === communityId).length;
-    return this.delay({ used, limit: this.quotaLimit });
+    return this.delay({
+      used: this.publishCounts.get(communityId) ?? 0,
+      limit: this.quotaLimit,
+    });
   }
 
   async listEligibleItems(
