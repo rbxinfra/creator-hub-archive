@@ -10,7 +10,7 @@ export type TLoadErrorProps = {
 const PublishingNamespace = 'CreatorDashboard.Publishing';
 
 const LoadError: FunctionComponent<TLoadErrorProps> = ({ onRefresh }) => (
-  <main className='flex height-[560px] max-width-[640px] flex-col'>
+  <main className='flex height-[800px] max-width-[640px] flex-col'>
     <div className='flex grow flex-col items-center justify-center gap-xxsmall padding-x-xxlarge text-align-x-center'>
       <Icon
         size='XXLarge'
