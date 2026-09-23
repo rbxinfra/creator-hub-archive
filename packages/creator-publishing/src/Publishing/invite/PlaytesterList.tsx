@@ -16,7 +16,8 @@ export type TPlaytesterListProps = {
 
 const SkeletonRowCount = 7;
 const SkeletonRowKeys = Array.from({ length: SkeletonRowCount }, (_, index) => `skeleton-${index}`);
-const SkeletonAvatarSize = 32;
+// Matches Avatar size='Medium' (size-1000 = 40px) used by UserRow.
+const SkeletonAvatarSize = 40;
 const SkeletonTitleWidth = 154;
 const SkeletonTitleHeight = 18;
 const SkeletonMetadataWidth = 78;
@@ -51,24 +52,29 @@ const PlaytesterList: FunctionComponent<TPlaytesterListProps> = ({
   }
 
   if (isLoading) {
+    // Mirror UserRow / ListItem padding and gaps so rows do not jump when data lands.
     return (
       <div
-        className='flex grow flex-col gap-xsmall clip'
+        className='min-height-0 fill padding-small'
         aria-busy
         aria-label={translate('Label.LoadingUsers')}>
-        {SkeletonRowKeys.map((key) => (
-          <div key={key} className='flex shrink-0 items-center gap-medium padding-y-xsmall'>
-            <Skeleton variant='Circle' width={SkeletonAvatarSize} height={SkeletonAvatarSize} />
-            <div className='flex flex-col gap-xsmall'>
-              <Skeleton variant='Text' width={SkeletonTitleWidth} height={SkeletonTitleHeight} />
-              <Skeleton
-                variant='Text'
-                width={SkeletonMetadataWidth}
-                height={SkeletonMetadataHeight}
-              />
+        <div className='flex flex-col gap-medium'>
+          {SkeletonRowKeys.map((key) => (
+            <div key={key} className='flex shrink-0 gap-medium padding-x-medium'>
+              <div className='flex flex-col padding-y-large'>
+                <Skeleton variant='Circle' width={SkeletonAvatarSize} height={SkeletonAvatarSize} />
+              </div>
+              <div className='flex fill flex-col justify-center padding-y-large'>
+                <Skeleton variant='Text' width={SkeletonTitleWidth} height={SkeletonTitleHeight} />
+                <Skeleton
+                  variant='Text'
+                  width={SkeletonMetadataWidth}
+                  height={SkeletonMetadataHeight}
+                />
+              </div>
             </div>
-          </div>
-        ))}
+          ))}
+        </div>
       </div>
     );
   }
