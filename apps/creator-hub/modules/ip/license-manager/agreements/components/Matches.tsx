@@ -1028,6 +1028,7 @@ const Matches: React.FC<MatchesProps> = ({
               candidate={selectedCandidate}
               onSuccess={handleAgreementSuccess}
               onClose={handleCloseButtonClick}
+              source='sidebar'
               sourceView={collectibleMatchesView}
               onPanelStateChange={handlePanelStateChange}
             />

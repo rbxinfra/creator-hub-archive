@@ -2,20 +2,16 @@ import React, { type FunctionComponent, useEffect } from 'react';
 import { useTranslation } from '@rbx/intl';
 import QuestionnaireIntro from '../../Questionnaire/QuestionnaireIntro';
 import FacialAgeEstimation from '../age-verification/FacialAgeEstimation';
+import { usePublishing } from '../contexts/PublishingContext';
 import GameDetailsForm from '../game-details/GameDetailsForm';
-import type { TPublishingFlow } from '../hooks/usePublishingFlow';
 import Invite from '../invite/Invite';
 import PublishStatus from '../status/PublishStatus';
 
-type TStudioPublishingViewProps = {
-  flow: TPublishingFlow;
-};
-
 const noop = () => {};
 
-const StudioPublishingView: FunctionComponent<TStudioPublishingViewProps> = ({ flow }) => {
+const StudioPublishingView: FunctionComponent = () => {
   const { translateWithNamespace } = useTranslation();
-  const { state, actions, status, configuration, gameDetails, invite, host } = flow;
+  const { state, actions, status, configuration, gameDetails, invite, host } = usePublishing();
   const { onTitleChanged } = host;
   const title =
     state.editor === 'gameDetails'

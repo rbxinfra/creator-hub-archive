@@ -36,6 +36,10 @@ import {
 import useCollectibleMatchItemDetails from '../hooks/useCollectibleMatchItemDetails';
 import { BUTTON_SPINNER_SIZE } from '../utils/constants';
 import { getCollectibleMatchPresentation } from './collectibleMatchPresentation';
+import {
+  getCreatorEarningsBucketLabel,
+  getCreatorEarningsLabel,
+} from './creatorEarningsBucketPresentation';
 import getCollectibleItemTypeLabel from './getCollectibleItemTypeLabel';
 import IgnoreMatchPanelContent from './IgnoreMatchPanelContent';
 import { canViewAgreement } from './matchPanelAgreementStatus';
@@ -378,6 +382,12 @@ const CollectibleMatchDetailsPanelContent: FunctionComponent<
     'Label indicating whether owners may resell a limited avatar marketplace item.',
     translationKey('Label.ResellAllowed', TranslationNamespace.AgreementsManager),
   );
+  const creatorEarningsLabel = getCreatorEarningsLabel(tPendingTranslation);
+  // TODO - MUS-2727 - aquach - Use generated creator earnings bucket.
+  const creatorEarningsBucket = undefined;
+  const creatorEarningsBucketLabel =
+    getCreatorEarningsBucketLabel(creatorEarningsBucket, translate, tPendingTranslation) ??
+    translate('Label.Unknown');
   return (
     <MatchPanelLayout
       title={translate('Heading.ViewMatch')}
@@ -429,6 +439,7 @@ const CollectibleMatchDetailsPanelContent: FunctionComponent<
               value={translateControls(presentation.isResellAllowed ? 'Action.Yes' : 'Action.No')}
             />
           )}
+          <KeyValuePair label={creatorEarningsLabel} value={creatorEarningsBucketLabel} />
           <KeyValuePair
             label={translate('Label.DetectedIpFamily')}
             value={candidate.ipFamilyName}

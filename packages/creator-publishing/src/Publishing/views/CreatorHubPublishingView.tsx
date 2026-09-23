@@ -3,21 +3,17 @@ import QuestionnaireIntro from '../../Questionnaire/QuestionnaireIntro';
 import type { TPublishingOperationStatus } from '../../telemetry/publishingEvents';
 import FacialAgeEstimation from '../age-verification/FacialAgeEstimation';
 import ExperienceCard, { ExperienceCardVariant } from '../configuration/ExperienceCard';
+import { usePublishing } from '../contexts/PublishingContext';
 import GameDetailsDialog from '../game-details/GameDetailsDialog';
-import type { TPublishingFlow } from '../hooks/usePublishingFlow';
 import InviteDialog from '../invite/InviteDialog';
 import PublishingErrorAlert from '../PublishingErrorAlert';
 import PublishStatusActionList from '../status/PublishStatusActionList';
 import UnpublishedExperience from '../UnpublishedExperience';
 
-type TCreatorHubPublishingViewProps = {
-  flow: TPublishingFlow;
-};
-
 const noop = () => {};
 
-const CreatorHubPublishingView: FunctionComponent<TCreatorHubPublishingViewProps> = ({ flow }) => {
-  const { state, actions, status, configuration, gameDetails, invite } = flow;
+const CreatorHubPublishingView: FunctionComponent = () => {
+  const { state, actions, status, configuration, gameDetails, invite } = usePublishing();
   const [isInviteOperationPending, setIsInviteOperationPending] = useState(false);
 
   const handleGameDetailsOpenChange = useCallback(

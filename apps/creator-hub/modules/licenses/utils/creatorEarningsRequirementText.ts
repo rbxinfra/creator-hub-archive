@@ -13,12 +13,12 @@ export type CreatorEarningsRequirementText = {
   value: string;
 };
 
-function getCreatorEarningsBucketText(
-  license: LicenseResponse,
+export function getCreatorEarningsBucketText(
+  bucket: CreatorEarningsBucket | undefined,
   translate: (key: string) => string,
   tPendingTranslation: TPendingTranslationFunction,
 ) {
-  switch (license.licenseTerms?.minimumCreatorEarningsBucket) {
+  switch (bucket) {
     case CreatorEarningsBucket.NotApplicable:
       return tPendingTranslation(
         'No requirement',
@@ -87,6 +87,10 @@ export function getCreatorEarningsRequirementText(
       'Tooltip explaining that the required earnings bucket uses 90-day Avatar Marketplace earnings for the applying user or an owned group.',
       translationKey('Tooltip.CreatorEarningsRequirement', TranslationNamespace.Licenses),
     ),
-    value: getCreatorEarningsBucketText(license, translate, tPendingTranslation),
+    value: getCreatorEarningsBucketText(
+      license.licenseTerms?.minimumCreatorEarningsBucket,
+      translate,
+      tPendingTranslation,
+    ),
   };
 }

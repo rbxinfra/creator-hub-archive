@@ -1,4 +1,14 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FunctionComponent,
+  type PropsWithChildren,
+} from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   getUniverseAgeEstimationStatusQueryOptions,
@@ -28,17 +38,16 @@ import { getAgeVerificationUrl } from '../age-verification/getAgeVerificationUrl
 import {
   AgeVerificationPollingStopReason,
   type TAgeVerificationPollingStopReason,
-  type TAgeVerificationStatusResult,
 } from '../age-verification/useAgeVerificationStatus';
 import {
   getPublishErrorTranslationKey,
   UnknownErrorTranslationKey,
 } from '../game-details/configureUniverseErrorUtils';
-import type { TExperienceGenre, TExperienceSubgenre } from '../game-details/experienceGenres';
 import {
   getCreatorHubPlaceIconUrl,
   getCreatorHubPlaceThumbnailsUrl,
 } from '../game-details/getCreatorHubPlaceMediaUrl';
+import useGameDetailsEditor, { type TGameDetailsEditor } from '../hooks/useGameDetailsEditor';
 import type { TInviteProps } from '../invite/Invite';
 import { getExperienceUrl } from '../status/getExperienceUrl';
 import {
@@ -48,54 +57,15 @@ import {
 } from '../status/PublishStatus';
 import type { TPublishReleaseType } from '../utils/audienceUtils';
 import { releaseTypeToAudiences } from '../utils/audienceUtils';
-import useGameDetailsEditor, { type TGameDetailsEditor } from './useGameDetailsEditor';
+import { usePublishingData, type TPublishingExperience } from './PublishingDataContext';
 
-export type TPublishingExperience = {
-  rootPlaceId: number;
-  name?: string;
-  description?: string;
-  genre?: TExperienceGenre;
-  subgenre?: TExperienceSubgenre;
-  isGenreLocked?: boolean;
-  creator?: {
-    name?: string;
-    hasVerifiedBadge?: boolean;
-  };
-};
+export type { TPublishingExperience };
 
 export type TPublishingStep = 'status' | 'configuring' | 'invite' | 'ageVerification';
 
 export type TPublishingFlowState = {
   step: TPublishingStep;
   editor: 'closed' | 'gameDetails';
-};
-
-export type TPublishingFlowOptions = {
-  universeId: number;
-  platform: TPublishingPlatform;
-  experience: TPublishingExperience;
-  experienceOwnerId: number | undefined;
-  currentReleaseType: TPublishReleaseType | undefined;
-  isUnpublished: boolean;
-  iconUrl: string | undefined;
-  thumbnailUrl: string | undefined;
-  thumbnailIds: number[];
-  publishStatusVariant: TPublishStatusVariant;
-  ageVerification: TAgeVerificationStatusResult;
-  isAgeVerificationBlocked?: boolean;
-  skipAgeVerification?: boolean;
-  hasContentRating?: boolean;
-  isGroupOwned?: boolean;
-  onClose: VoidFunction;
-  onManagePlaytesters: VoidFunction;
-  onPromoteWithAds: VoidFunction;
-  onReachPlayersUnder16: VoidFunction;
-  onManageReach: VoidFunction;
-  onOpenQuestionnaire: (canSkipAgeVerification: boolean) => void;
-  onStartAgeVerification: VoidFunction;
-  onTitleChanged: (title: string) => void;
-  onPlaytest: (experienceUrl: string) => void;
-  onOpenStudio: (universeId: number, rootPlaceId: number) => void;
 };
 
 export type TPublishingFlowActions = {
@@ -165,33 +135,54 @@ const AgeVerificationOperationStatus = {
   [AgeVerificationPollingStopReason.Stopped]: PublishingOperationStatus.Failure,
 } as const satisfies Record<TAgeVerificationPollingStopReason, TPublishingOperationStatus>;
 
-const usePublishingFlow = ({
-  universeId,
-  platform,
-  experience,
-  experienceOwnerId,
-  currentReleaseType,
-  isUnpublished,
-  iconUrl,
-  thumbnailUrl,
-  thumbnailIds,
-  publishStatusVariant,
-  ageVerification,
-  isAgeVerificationBlocked = false,
-  skipAgeVerification = false,
-  hasContentRating = false,
-  isGroupOwned = false,
-  onClose,
-  onManagePlaytesters,
-  onPromoteWithAds,
-  onReachPlayersUnder16,
-  onManageReach,
-  onOpenQuestionnaire,
-  onStartAgeVerification,
-  onTitleChanged,
-  onPlaytest,
-  onOpenStudio,
-}: TPublishingFlowOptions): TPublishingFlow => {
+const noop = () => {};
+
+const PublishingContext = createContext<TPublishingFlow | undefined>(undefined);
+
+export type TPublishingProviderProps = PropsWithChildren<{
+  platform?: TPublishingPlatform;
+  onClose?: VoidFunction;
+  onManagePlaytesters?: VoidFunction;
+  onPromoteWithAds?: VoidFunction;
+  onReachPlayersUnder16?: VoidFunction;
+  onManageReach?: VoidFunction;
+  onOpenQuestionnaire?: (canSkipAgeVerification: boolean) => void;
+  onStartAgeVerification?: VoidFunction;
+  onTitleChanged?: (title: string) => void;
+  onPlaytest?: (experienceUrl: string) => void;
+  onOpenStudio?: (universeId: number, rootPlaceId: number) => void;
+}>;
+
+export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = ({
+  platform = PublishingPlatform.Studio,
+  onClose = noop,
+  onManagePlaytesters = noop,
+  onPromoteWithAds = noop,
+  onReachPlayersUnder16 = noop,
+  onManageReach = noop,
+  onOpenQuestionnaire = noop,
+  onStartAgeVerification = noop,
+  onTitleChanged = noop,
+  onPlaytest = noop,
+  onOpenStudio = noop,
+  children,
+}) => {
+  const {
+    universeId,
+    experience,
+    experienceOwnerId,
+    currentReleaseType,
+    isUnpublished,
+    iconUrl,
+    thumbnailUrl,
+    thumbnailIds,
+    publishStatusVariant,
+    ageVerification,
+    isAgeVerificationBlocked = false,
+    skipAgeVerification = false,
+    hasContentRating = false,
+    isGroupOwned = false,
+  } = usePublishingData();
   const queryClient = useQueryClient();
   const telemetry = usePublishingTelemetry();
   const canSkipAgeVerification =
@@ -676,39 +667,78 @@ const usePublishingFlow = ({
     ],
   );
 
-  return {
-    state,
-    actions,
-    status: {
+  const publishing = useMemo<TPublishingFlow>(
+    () => ({
+      state,
+      actions,
+      status: {
+        experience,
+        iconUrl,
+        experienceUrl,
+        variant: publishStatusVariant,
+        isPrivate,
+        hasPlaytesters,
+        isAllAges,
+        isUnpublished,
+        canInvitePlaytesters: ageVerification.canInvitePlaytesters,
+        isAgeEstimationVerified: ageVerification.status === true,
+        isGroupOwned,
+      },
+      configuration: {
+        experience,
+        iconUrl,
+        publishStatusVariant,
+        releaseType,
+        questionnaireChoice,
+        isPublishing: isPublishing || isWaitingForAgeVerification,
+        isAgeVerified: canSkipAgeVerification,
+        isAgeVerificationBlocked,
+        isAgeVerificationPolling: ageVerification.isPolling,
+        publishErrorKey,
+      },
+      gameDetails,
+      invite:
+        experienceOwnerId === undefined ? undefined : { universeId, userId: experienceOwnerId },
+      host: { onTitleChanged },
+      platform,
+    }),
+    [
+      actions,
+      ageVerification.canInvitePlaytesters,
+      ageVerification.isPolling,
+      ageVerification.status,
+      canSkipAgeVerification,
       experience,
-      iconUrl,
+      experienceOwnerId,
       experienceUrl,
-      variant: publishStatusVariant,
-      isPrivate,
+      gameDetails,
       hasPlaytesters,
-      isAllAges,
-      isUnpublished,
-      canInvitePlaytesters: ageVerification.canInvitePlaytesters,
-      isAgeEstimationVerified: ageVerification.status === true,
-      isGroupOwned,
-    },
-    configuration: {
-      experience,
       iconUrl,
-      publishStatusVariant,
-      releaseType,
-      questionnaireChoice,
-      isPublishing: isPublishing || isWaitingForAgeVerification,
-      isAgeVerified: canSkipAgeVerification,
       isAgeVerificationBlocked,
-      isAgeVerificationPolling: ageVerification.isPolling,
+      isAllAges,
+      isGroupOwned,
+      isPrivate,
+      isPublishing,
+      isUnpublished,
+      isWaitingForAgeVerification,
+      onTitleChanged,
+      platform,
       publishErrorKey,
-    },
-    gameDetails,
-    invite: experienceOwnerId === undefined ? undefined : { universeId, userId: experienceOwnerId },
-    host: { onTitleChanged },
-    platform,
-  } satisfies TPublishingFlow;
+      publishStatusVariant,
+      questionnaireChoice,
+      releaseType,
+      state,
+      universeId,
+    ],
+  );
+
+  return <PublishingContext.Provider value={publishing}>{children}</PublishingContext.Provider>;
 };
 
-export default usePublishingFlow;
+export const usePublishing = (): TPublishingFlow => {
+  const publishing = useContext(PublishingContext);
+  if (publishing === undefined) {
+    throw new Error('usePublishing must be used within PublishingProvider.');
+  }
+  return publishing;
+};

@@ -1,4 +1,4 @@
-import React, { type FunctionComponent, useCallback, useMemo } from 'react';
+import React, { type FunctionComponent, useMemo } from 'react';
 import { useRouter } from 'next/router';
 import { withTranslation } from '@rbx/intl';
 import {
@@ -7,8 +7,15 @@ import {
   type TPublishingPlatform,
 } from '../telemetry/publishingEvents';
 import { resolvePublishingLogger } from '../telemetry/publishingLogger';
-import Publishing, { type TPublishingResize } from './Publishing';
-import PublishingDataContainer, { type TPublishingData } from './PublishingDataContainer';
+import { PublishingProvider } from './contexts/PublishingContext';
+import { PublishingDataProvider } from './contexts/PublishingDataContext';
+import CreatorHubPublishingView from './views/CreatorHubPublishingView';
+import StudioPublishingView from './views/StudioPublishingView';
+
+export type TPublishingResize = {
+  width?: number;
+  height?: number;
+};
 
 export type TPublishingContainerProps = {
   platform?: TPublishingPlatform;
@@ -36,7 +43,6 @@ const PublishingContainer: FunctionComponent<TPublishingContainerProps> = ({
   onManageReach,
   onOpenQuestionnaire,
   onStartAgeVerification,
-  onResize,
   onTitleChanged,
   onPlaytest,
   onOpenStudio,
@@ -48,10 +54,19 @@ const PublishingContainer: FunctionComponent<TPublishingContainerProps> = ({
     () => resolvePublishingLogger(unifiedLoggerClient, process.env.robloxSiteDomain),
     [unifiedLoggerClient],
   );
-  const renderPublishing = useCallback(
-    (publishingData: TPublishingData) => (
-      <Publishing
-        {...publishingData}
+  const View =
+    platform === PublishingPlatform.CreatorHub ? CreatorHubPublishingView : StudioPublishingView;
+
+  if (!universeId || !Number.isInteger(universeId)) {
+    return null;
+  }
+
+  return (
+    <PublishingDataProvider
+      universeId={universeId}
+      platform={platform}
+      unifiedLoggerClient={resolvedUnifiedLoggerClient}>
+      <PublishingProvider
         platform={platform}
         onClose={onClose}
         onManagePlaytesters={onManagePlaytesters}
@@ -60,39 +75,12 @@ const PublishingContainer: FunctionComponent<TPublishingContainerProps> = ({
         onManageReach={onManageReach}
         onOpenQuestionnaire={onOpenQuestionnaire}
         onStartAgeVerification={onStartAgeVerification}
-        onResize={onResize}
         onTitleChanged={onTitleChanged}
         onPlaytest={onPlaytest}
-        onOpenStudio={onOpenStudio}
-      />
-    ),
-    [
-      platform,
-      onClose,
-      onManagePlaytesters,
-      onManageReach,
-      onOpenQuestionnaire,
-      onPromoteWithAds,
-      onReachPlayersUnder16,
-      onResize,
-      onStartAgeVerification,
-      onTitleChanged,
-      onPlaytest,
-      onOpenStudio,
-    ],
-  );
-
-  if (!universeId || !Number.isInteger(universeId)) {
-    return null;
-  }
-
-  return (
-    <PublishingDataContainer
-      universeId={universeId}
-      platform={platform}
-      unifiedLoggerClient={resolvedUnifiedLoggerClient}>
-      {renderPublishing}
-    </PublishingDataContainer>
+        onOpenStudio={onOpenStudio}>
+        <View />
+      </PublishingProvider>
+    </PublishingDataProvider>
   );
 };
 

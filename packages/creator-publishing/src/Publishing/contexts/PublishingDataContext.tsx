@@ -1,41 +1,92 @@
 import React, {
+  createContext,
+  useContext,
+  useMemo,
   type FunctionComponent,
   type PropsWithChildren,
-  type ReactNode,
-  useMemo,
 } from 'react';
 import { useQuery, useSuspenseQueries } from '@tanstack/react-query';
-import { getUniverseAudienceReachQueryOptions } from '../queries/coreContentQueries';
+import { getUniverseAudienceReachQueryOptions } from '../../queries/coreContentQueries';
 import {
   getPlaytestersQueryOptions,
   getUniverseConfigurationQueryOptions,
-} from '../queries/developQueries';
-import { getExperienceGenreQueryOptions } from '../queries/experienceGenreQueries';
+} from '../../queries/developQueries';
+import { getExperienceGenreQueryOptions } from '../../queries/experienceGenreQueries';
 import {
   getAgeRecommendationsQueryOptions,
   hasContentRatingFromAgeRecommendations,
-} from '../queries/experienceGuidelinesQueries';
-import { getGamesDetailsQueryOptions } from '../queries/gamesQueries';
-import { getGroupOwnerQueryOptions } from '../queries/groupsQueries';
-import { getGameIconQueryOptions, getGameThumbnailQueryOptions } from '../queries/thumbnailQueries';
-import { getPlacePublishStatusQueryOptions } from '../queries/universesQueries';
-import { getAuthenticatedUserQueryOptions } from '../queries/usersQueries';
+} from '../../queries/experienceGuidelinesQueries';
+import { getGamesDetailsQueryOptions } from '../../queries/gamesQueries';
+import { getGroupOwnerQueryOptions } from '../../queries/groupsQueries';
+import {
+  getGameIconQueryOptions,
+  getGameThumbnailQueryOptions,
+} from '../../queries/thumbnailQueries';
+import { getPlacePublishStatusQueryOptions } from '../../queries/universesQueries';
+import { getAuthenticatedUserQueryOptions } from '../../queries/usersQueries';
 import {
   PublishingPlatform,
   type PublishingTelemetryLogger,
   type TPublishingAgeVerificationStatus,
   type TPublishingEventContext,
   type TPublishingPlatform,
-} from '../telemetry/publishingEvents';
-import { PublishingTelemetryProvider } from '../telemetry/PublishingTelemetryContext';
+} from '../../telemetry/publishingEvents';
+import { PublishingTelemetryProvider } from '../../telemetry/PublishingTelemetryContext';
 import useAgeVerificationStatus, {
   type TAgeVerificationStatusResult,
-} from './age-verification/useAgeVerificationStatus';
-import { getExperienceGenreSelection } from './game-details/experienceGenres';
-import type { TPublishingProps } from './Publishing';
-import type { TPublicPublishStatusVariant } from './status/PublishStatus';
-import { audienceReachToPublicStatusVariant, audiencesToReleaseType } from './utils/audienceUtils';
-import { getPublishStatusVariant } from './utils/publishingState';
+} from '../age-verification/useAgeVerificationStatus';
+import {
+  getExperienceGenreSelection,
+  type TExperienceGenre,
+  type TExperienceSubgenre,
+} from '../game-details/experienceGenres';
+import type { TPublicPublishStatusVariant, TPublishStatusVariant } from '../status/PublishStatus';
+import {
+  audienceReachToPublicStatusVariant,
+  audiencesToReleaseType,
+  type TPublishReleaseType,
+} from '../utils/audienceUtils';
+import { getPublishStatusVariant } from '../utils/publishingState';
+
+export type TPublishingExperience = {
+  rootPlaceId: number;
+  name?: string;
+  description?: string;
+  genre?: TExperienceGenre;
+  subgenre?: TExperienceSubgenre;
+  isGenreLocked?: boolean;
+  creator?: {
+    name?: string;
+    hasVerifiedBadge?: boolean;
+  };
+};
+
+export type TPublishingData = {
+  universeId: number;
+  experience: TPublishingExperience;
+  experienceOwnerId: number | undefined;
+  currentReleaseType: TPublishReleaseType | undefined;
+  isUnpublished: boolean;
+  iconUrl: string | undefined;
+  thumbnailUrl: string | undefined;
+  thumbnailIds: number[];
+  publishStatusVariant: TPublishStatusVariant;
+  ageVerification: TAgeVerificationStatusResult;
+  isAgeVerificationBlocked?: boolean;
+  skipAgeVerification?: boolean;
+  hasContentRating?: boolean;
+  isGroupOwned?: boolean;
+};
+
+export const PublishingDataContext = createContext<TPublishingData | undefined>(undefined);
+
+export const usePublishingData = (): TPublishingData => {
+  const publishingData = useContext(PublishingDataContext);
+  if (publishingData === undefined) {
+    throw new Error('usePublishingData must be used within PublishingDataProvider.');
+  }
+  return publishingData;
+};
 
 const EmptyThumbnailIds: number[] = [];
 
@@ -44,32 +95,7 @@ const isGenreUpdateLocked = (updateLockExpirationTime: string | null | undefined
   updateLockExpirationTime !== undefined &&
   new Date(updateLockExpirationTime) > new Date();
 
-export type TPublishingData = Pick<
-  TPublishingProps,
-  | 'universeId'
-  | 'experience'
-  | 'experienceOwnerId'
-  | 'currentReleaseType'
-  | 'isUnpublished'
-  | 'iconUrl'
-  | 'thumbnailUrl'
-  | 'thumbnailIds'
-  | 'publishStatusVariant'
-  | 'ageVerification'
-  | 'isAgeVerificationBlocked'
-  | 'skipAgeVerification'
-  | 'hasContentRating'
-  | 'isGroupOwned'
->;
-
-type TPublishingDataContainerProps = {
-  universeId: number;
-  platform: TPublishingPlatform;
-  unifiedLoggerClient: PublishingTelemetryLogger;
-  children: (publishingData: TPublishingData) => ReactNode;
-};
-
-type TPublishingTelemetryContainerProps = PropsWithChildren<{
+type TPublishingTelemetryWrapperProps = PropsWithChildren<{
   universeId: number;
   platform: TPublishingPlatform;
   unifiedLoggerClient: PublishingTelemetryLogger;
@@ -77,7 +103,7 @@ type TPublishingTelemetryContainerProps = PropsWithChildren<{
   ageVerificationStatus: TPublishingAgeVerificationStatus | undefined;
 }>;
 
-const PublishingTelemetryContainer: FunctionComponent<TPublishingTelemetryContainerProps> = ({
+const PublishingTelemetryWrapper: FunctionComponent<TPublishingTelemetryWrapperProps> = ({
   universeId,
   platform,
   unifiedLoggerClient,
@@ -119,7 +145,10 @@ type TGameDetails = {
   };
 };
 
-type TPublishingConfigurationDataContainerProps = TPublishingDataContainerProps & {
+type TPublishingConfigurationLoaderProps = PropsWithChildren<{
+  universeId: number;
+  platform: TPublishingPlatform;
+  unifiedLoggerClient: PublishingTelemetryLogger;
   gameDetails: TGameDetails;
   rootPlaceId: number;
   iconUrl: string | undefined;
@@ -127,11 +156,9 @@ type TPublishingConfigurationDataContainerProps = TPublishingDataContainerProps 
   thumbnailIds: number[];
   publicStatusVariant: TPublicPublishStatusVariant;
   ageVerification: TAgeVerificationStatusResult;
-};
+}>;
 
-const PublishingConfigurationDataContainer: FunctionComponent<
-  TPublishingConfigurationDataContainerProps
-> = ({
+const PublishingConfigurationLoader: FunctionComponent<TPublishingConfigurationLoaderProps> = ({
   universeId,
   gameDetails,
   rootPlaceId,
@@ -225,6 +252,44 @@ const PublishingConfigurationDataContainer: FunctionComponent<
     ],
   );
 
+  const publishingData = useMemo<TPublishingData>(
+    () => ({
+      universeId,
+      experience,
+      experienceOwnerId,
+      isAgeVerificationBlocked: isGroupMemberNotOwner,
+      skipAgeVerification: isGroupMemberNotOwner,
+      isGroupOwned: groupId !== undefined,
+      currentReleaseType,
+      isUnpublished:
+        platform === PublishingPlatform.CreatorHub &&
+        hasPublishedVersion !== undefined &&
+        !hasPublishedVersion,
+      iconUrl,
+      thumbnailUrl,
+      thumbnailIds,
+      publishStatusVariant,
+      ageVerification,
+      hasContentRating,
+    }),
+    [
+      ageVerification,
+      currentReleaseType,
+      experience,
+      experienceOwnerId,
+      groupId,
+      hasContentRating,
+      hasPublishedVersion,
+      iconUrl,
+      isGroupMemberNotOwner,
+      platform,
+      publishStatusVariant,
+      thumbnailIds,
+      thumbnailUrl,
+      universeId,
+    ],
+  );
+
   if (universeConfigurationError) {
     throw universeConfigurationError;
   }
@@ -244,36 +309,26 @@ const PublishingConfigurationDataContainer: FunctionComponent<
   }
 
   return (
-    <PublishingTelemetryContainer
+    <PublishingTelemetryWrapper
       universeId={universeId}
       platform={platform}
       unifiedLoggerClient={unifiedLoggerClient}
       publishStatusVariant={publishStatusVariant}
       ageVerificationStatus={ageVerification.status}>
-      {children({
-        universeId,
-        experience,
-        experienceOwnerId,
-        isAgeVerificationBlocked: isGroupMemberNotOwner,
-        skipAgeVerification: isGroupMemberNotOwner,
-        isGroupOwned: groupId !== undefined,
-        currentReleaseType,
-        isUnpublished:
-          platform === PublishingPlatform.CreatorHub &&
-          hasPublishedVersion !== undefined &&
-          !hasPublishedVersion,
-        iconUrl,
-        thumbnailUrl,
-        thumbnailIds,
-        publishStatusVariant,
-        ageVerification,
-        hasContentRating,
-      })}
-    </PublishingTelemetryContainer>
+      <PublishingDataContext.Provider value={publishingData}>
+        {children}
+      </PublishingDataContext.Provider>
+    </PublishingTelemetryWrapper>
   );
 };
 
-const PublishingDataContainer: FunctionComponent<TPublishingDataContainerProps> = ({
+export type TPublishingDataProviderProps = PropsWithChildren<{
+  universeId: number;
+  platform: TPublishingPlatform;
+  unifiedLoggerClient: PublishingTelemetryLogger;
+}>;
+
+export const PublishingDataProvider: FunctionComponent<TPublishingDataProviderProps> = ({
   universeId,
   platform,
   unifiedLoggerClient,
@@ -302,7 +357,7 @@ const PublishingDataContainer: FunctionComponent<TPublishingDataContainerProps> 
   }
 
   return (
-    <PublishingConfigurationDataContainer
+    <PublishingConfigurationLoader
       universeId={universeId}
       gameDetails={gameDetails}
       rootPlaceId={rootPlaceId}
@@ -314,8 +369,6 @@ const PublishingDataContainer: FunctionComponent<TPublishingDataContainerProps> 
       platform={platform}
       unifiedLoggerClient={unifiedLoggerClient}>
       {children}
-    </PublishingConfigurationDataContainer>
+    </PublishingConfigurationLoader>
   );
 };
-
-export default PublishingDataContainer;

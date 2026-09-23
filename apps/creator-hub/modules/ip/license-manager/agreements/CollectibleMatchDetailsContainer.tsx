@@ -513,6 +513,7 @@ const CollectibleMatchDetailsContainer: FunctionComponent<
                 label={translate('Label.DateMatched')}
                 value={formatOptionalDate(candidate.discoveredAt)}
               />
+              {/* TODO - MUS-2727 - aquach - Add earnings after single-candidate API support. */}
             </KeyValuePairContainer>
           </div>
         </div>
@@ -525,6 +526,7 @@ const CollectibleMatchDetailsContainer: FunctionComponent<
         ariaLabel={translate('Heading.NewLicenseOffer')}
         dismissMode='match'>
         {isOfferPanelOpen && (
+          // TODO - MUS-2727 - aquach - Add earnings after single-candidate API support.
           <CollectibleMatchOfferPanelContent
             candidate={candidate}
             onSuccess={handleAgreementSuccess}

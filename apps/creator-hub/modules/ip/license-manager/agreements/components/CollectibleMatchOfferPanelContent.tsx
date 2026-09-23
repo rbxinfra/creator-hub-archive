@@ -14,13 +14,17 @@ import type { GridListView } from '@modules/licenses/components/GridListViewTogg
 import { Link } from '@modules/miscellaneous/components';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { getBundleUrl, getCatalogUrl } from '@modules/miscellaneous/urls/www';
-import CollectibleItemTile from '../../components/CollectibleItemTile';
+import { CollectibleItemTile } from '../../components/CollectibleItemTile';
 import { KeyValuePair, KeyValuePairContainer } from '../../components/KeyValuePair';
 import { IP_LISTINGS_HREF } from '../../urls';
 import { LicenseManagerClickEvent, useLicenseManagerLogger } from '../../utils/logger';
 import useCollectibleMatchItemDetails from '../hooks/useCollectibleMatchItemDetails';
 import { isLicenseCompatibleWithCollectible } from '../utils/collectibleLicenseCompatibility';
 import { getCollectibleMatchPresentation } from './collectibleMatchPresentation';
+import {
+  getCreatorEarningsBucketLabel,
+  getCreatorEarningsLabel,
+} from './creatorEarningsBucketPresentation';
 import MatchOfferPanelContent, {
   type MatchOfferPanelConfiguration,
 } from './MatchOfferPanelContent';
@@ -115,6 +119,15 @@ const CollectibleMatchOfferPanelContent: FunctionComponent<
     'Label indicating whether owners may resell a limited avatar marketplace item.',
     translationKey('Label.ResellAllowed', TranslationNamespace.AgreementsManager),
   );
+  const creatorEarningsLabel = getCreatorEarningsLabel(tPendingTranslation);
+  // TODO - MUS-2727 - aquach - Use generated creator earnings bucket.
+  const creatorEarningsBucket = undefined;
+  const creatorEarningsBucketLabel =
+    getCreatorEarningsBucketLabel(
+      creatorEarningsBucket,
+      translation.translate,
+      tPendingTranslation,
+    ) ?? translation.translate('Label.Unknown');
 
   return (
     <MatchOfferPanelContent
@@ -154,6 +167,9 @@ const CollectibleMatchOfferPanelContent: FunctionComponent<
                     presentation.isResellAllowed ? 'Action.Yes' : 'Action.No',
                   )}
                 />
+              )}
+              {source === 'sidebar' && (
+                <KeyValuePair label={creatorEarningsLabel} value={creatorEarningsBucketLabel} />
               )}
             </KeyValuePairContainer>
           </>

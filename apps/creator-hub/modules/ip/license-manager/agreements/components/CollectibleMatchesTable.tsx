@@ -30,13 +30,17 @@ import useCollectibleMatchItemDetails, {
 } from '../hooks/useCollectibleMatchItemDetails';
 import type { UseMatchesQueryResult } from '../hooks/useMatchesQuery';
 import { getCollectibleMatchPresentation } from './collectibleMatchPresentation';
+import {
+  getCreatorEarningsBucketLabel,
+  getCreatorEarningsLabel,
+} from './creatorEarningsBucketPresentation';
 import getCollectibleItemTypeLabel from './getCollectibleItemTypeLabel';
-
-const ITEM_COLUMN_MIN_WIDTH_CLASS = '[min-width:184px]';
-const COLLECTIBLE_MATCHES_TABLE_COLUMN_COUNT = 5;
 
 export type CollectibleMatchCandidate = AgreementCandidateResponse &
   Pick<IndexedAgreementCandidateResponse, 'ipFamilyName' | 'candidateContentCreatorType'>;
+
+const ITEM_COLUMN_MIN_WIDTH_CLASS = '[min-width:184px]';
+const COLLECTIBLE_MATCHES_TABLE_COLUMN_COUNT = 6;
 
 export type CollectibleMatchesDataReq = Omit<
   Pick<
@@ -85,6 +89,8 @@ const CollectibleMatchRow = ({
       </div>
     );
   }
+  // TODO - MUS-2727 - aquach - Use generated creator earnings bucket.
+  const creatorEarningsBucket = undefined;
 
   return (
     <IpTableRow onActivate={onActivate} isSelected={isSelected} aria-selected={isSelected}>
@@ -117,6 +123,10 @@ const CollectibleMatchRow = ({
       </TableCell>
       <TableCell>{match.ipFamilyName ?? translate('Label.Unknown')}</TableCell>
       <TableCell>{priceContent}</TableCell>
+      <TableCell>
+        {getCreatorEarningsBucketLabel(creatorEarningsBucket, translate, tPendingTranslation) ??
+          translate('Label.Unknown')}
+      </TableCell>
       <TableCell>
         {match.discoveredAt
           ? formatDate(match.discoveredAt, locale ?? Locale.English)
@@ -186,6 +196,7 @@ const CollectibleMatchesTable = ({
     'Column header text to designate items like avatar items, bundles, or other assets',
     translationKey('Label.Item', TranslationNamespace.AgreementsManager),
   );
+  const creatorEarningsLabel = getCreatorEarningsLabel(tPendingTranslation);
   const { allAgreementCandidates, fetchNextPage, hasNextPage, isFetchingNextPage } = dataReq;
   const collectibleItemIds = useMemo(
     () => [
@@ -250,6 +261,7 @@ const CollectibleMatchesTable = ({
               <TableCell>{translate('Label.Type')}</TableCell>
               <TableCell>{translate('Label.IpFamily')}</TableCell>
               <TableCell>{translateCreations('Label.Price')}</TableCell>
+              <TableCell>{creatorEarningsLabel}</TableCell>
               <TableCell>{translate('Label.DateMatched')}</TableCell>
             </TableRow>
           </TableHead>
