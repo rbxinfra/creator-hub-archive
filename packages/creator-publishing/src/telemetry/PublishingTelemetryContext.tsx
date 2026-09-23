@@ -1,0 +1,116 @@
+import React, {
+  createContext,
+  type FunctionComponent,
+  type PropsWithChildren,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+} from 'react';
+import {
+  logPublishingActionClicked,
+  logPublishingFlowCompleted,
+  logPublishingFlowExited,
+  logPublishingFlowStarted,
+  logPublishingOperationCompleted,
+  logPublishingOperationStarted,
+  logPublishingStepViewed,
+  type PublishingTelemetryLogger,
+  type TPublishingAction,
+  type TPublishingEventContext,
+  type TPublishingOperation,
+  type TPublishingOperationStatus,
+  type TPublishingStepViewedProperties,
+} from './publishingEvents';
+
+type TQueuedEvent = (logger: PublishingTelemetryLogger, context: TPublishingEventContext) => void;
+
+type TPublishingTelemetry = {
+  logFlowStarted: VoidFunction;
+  logStepViewed: (properties: TPublishingStepViewedProperties) => void;
+  logActionClicked: (action: TPublishingAction) => void;
+  logOperationStarted: (operation: TPublishingOperation) => void;
+  logOperationCompleted: (
+    operation: TPublishingOperation,
+    duration: number,
+    status: TPublishingOperationStatus,
+  ) => void;
+  logFlowExited: VoidFunction;
+  logFlowCompleted: VoidFunction;
+};
+
+const PublishingTelemetryContext = createContext<TPublishingTelemetry | undefined>(undefined);
+
+type TPublishingTelemetryProviderProps = PropsWithChildren<{
+  logger: PublishingTelemetryLogger;
+  eventContext: TPublishingEventContext | undefined;
+}>;
+
+export const PublishingTelemetryProvider: FunctionComponent<TPublishingTelemetryProviderProps> = ({
+  logger,
+  eventContext,
+  children,
+}) => {
+  const loggerRef = useRef(logger);
+  const eventContextRef = useRef(eventContext);
+  const queuedEventsRef = useRef<TQueuedEvent[]>([]);
+
+  useEffect(() => {
+    loggerRef.current = logger;
+  }, [logger]);
+
+  useEffect(() => {
+    if (eventContextRef.current !== undefined || eventContext === undefined) {
+      return;
+    }
+    eventContextRef.current = eventContext;
+    queuedEventsRef.current.forEach((event) => event(loggerRef.current, eventContext));
+    queuedEventsRef.current = [];
+  }, [eventContext]);
+
+  const logOrQueue = useCallback((event: TQueuedEvent) => {
+    const resolvedEventContext = eventContextRef.current;
+    if (resolvedEventContext === undefined) {
+      queuedEventsRef.current.push(event);
+      return;
+    }
+    event(loggerRef.current, resolvedEventContext);
+  }, []);
+
+  const value = useMemo<TPublishingTelemetry>(
+    () => ({
+      logFlowStarted: () =>
+        logOrQueue((client, context) => logPublishingFlowStarted(client, context)),
+      logStepViewed: (properties) =>
+        logOrQueue((client, context) => logPublishingStepViewed(client, context, properties)),
+      logActionClicked: (action) =>
+        logOrQueue((client, context) => logPublishingActionClicked(client, context, action)),
+      logOperationStarted: (operation) =>
+        logOrQueue((client, context) => logPublishingOperationStarted(client, context, operation)),
+      logOperationCompleted: (operation, duration, status) =>
+        logOrQueue((client, context) =>
+          logPublishingOperationCompleted(client, context, operation, duration, status),
+        ),
+      logFlowExited: () =>
+        logOrQueue((client, context) => logPublishingFlowExited(client, context)),
+      logFlowCompleted: () =>
+        logOrQueue((client, context) => logPublishingFlowCompleted(client, context)),
+    }),
+    [logOrQueue],
+  );
+
+  return (
+    <PublishingTelemetryContext.Provider value={value}>
+      {children}
+    </PublishingTelemetryContext.Provider>
+  );
+};
+
+export const usePublishingTelemetry = (): TPublishingTelemetry => {
+  const telemetry = useContext(PublishingTelemetryContext);
+  if (telemetry === undefined) {
+    throw new Error('usePublishingTelemetry must be used within PublishingTelemetryProvider.');
+  }
+  return telemetry;
+};
