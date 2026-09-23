@@ -23,11 +23,9 @@ import {
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
 import { ConfigureSubscriptionRegisterOptions } from '../../constants/ConfigureSubscriptionRegisterOptions';
 import type { CreateSubscriptionFormType } from '../../constants/CreateSubscriptionRegisterConstants';
-import {
-  MinimumRobuxPriceForSubscription,
-  DeveloperSharePercentageForRobuxSubscriptions,
-} from '../../constants/CreateSubscriptionRegisterConstants';
+import { MinimumRobuxPriceForSubscription } from '../../constants/CreateSubscriptionRegisterConstants';
 import getPriceChangeCooldownErrorArgs from '../../utils/getPriceChangeCooldownErrorArgs';
+import getRobuxSubscriptionPayout from '../../utils/getRobuxSubscriptionPayout';
 import parseExperienceSubscriptionErrorCode from '../../utils/parseExperienceSubscriptionErrorCode';
 import RevshareCalculationDemo from '../CreateExperienceSubscriptionForm/RevShareCalculationDemo';
 import useSubscriptionFormStyles from '../ExperienceSubscription.styles';
@@ -206,20 +204,15 @@ const ConfigureExperienceSubscriptionFormV2 = ({
         return undefined;
       }
 
-      const firstPurchasePayout = Math.floor(
-        priceInRobux * DeveloperSharePercentageForRobuxSubscriptions,
-      );
-      const renewalPayout = Math.floor(
-        priceInRobux * DeveloperSharePercentageForRobuxSubscriptions,
-      );
+      const payout = getRobuxSubscriptionPayout(priceInRobux);
 
       return {
         priceTier: {
           units: priceInRobux,
           cents: 0,
         },
-        firstPurchasePayoutInRobux: firstPurchasePayout,
-        renewalPayoutAmountInRobux: renewalPayout,
+        firstPurchasePayoutInRobux: payout,
+        renewalPayoutAmountInRobux: payout,
       };
     },
     [],

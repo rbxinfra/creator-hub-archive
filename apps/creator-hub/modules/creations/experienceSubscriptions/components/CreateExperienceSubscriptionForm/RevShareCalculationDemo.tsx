@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback, useEffect } from 'react';
+import { useState, useMemo, useCallback } from 'react';
 import type { PurchaseRevSharePayout } from '@rbx/client-developer-subscriptions-api/v1';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import {
@@ -17,11 +17,9 @@ import {
 } from '@rbx/ui';
 import { SUBSCRIPTION_LEARN_MORE_PRICING_URL } from '@modules/miscellaneous/common/constants/linkConstants';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import {
-  MinimumRobuxPriceForSubscription,
-  DeveloperSharePercentageForRobuxSubscriptions,
-} from '../../constants/CreateSubscriptionRegisterConstants';
+import { MinimumRobuxPriceForSubscription } from '../../constants/CreateSubscriptionRegisterConstants';
 import RevShareDemoTabs from '../../enums/RevShareDemoTabs';
+import getRobuxSubscriptionPayout from '../../utils/getRobuxSubscriptionPayout';
 import usNumberFormatter from '../../utils/usNumberFormatter';
 import useSubscriptionFormStyles from '../ExperienceSubscription.styles';
 
@@ -56,14 +54,19 @@ function RevshareCalculationDemo({
   } = useSubscriptionFormStyles();
 
   const [selectedTabValue, setSelectedTabValue] = useState(RevShareDemoTabs.WebDesktop);
-  const [selectedRevShareTabContent, setSelectedRevShareTabContent] = useState<
-    PurchaseRevSharePayout | undefined
-  >(webRevSharePayout);
-
-  useEffect(() => {
+  const [previousPayouts, setPreviousPayouts] = useState({
+    webRevSharePayout,
+    appStoreRevSharePayout,
+  });
+  if (
+    previousPayouts.webRevSharePayout !== webRevSharePayout ||
+    previousPayouts.appStoreRevSharePayout !== appStoreRevSharePayout
+  ) {
+    setPreviousPayouts({ webRevSharePayout, appStoreRevSharePayout });
     setSelectedTabValue(RevShareDemoTabs.WebDesktop);
-    setSelectedRevShareTabContent(webRevSharePayout);
-  }, [webRevSharePayout, appStoreRevSharePayout]);
+  }
+  const selectedRevShareTabContent: PurchaseRevSharePayout | undefined =
+    selectedTabValue === RevShareDemoTabs.AppStore ? appStoreRevSharePayout : webRevSharePayout;
 
   const isDefaultTabState = webRevSharePayout === undefined && appStoreRevSharePayout === undefined;
 
@@ -78,10 +81,7 @@ function RevshareCalculationDemo({
     return (
       priceTier.cents === 0 &&
       firstPurchasePayoutInRobux !== undefined &&
-      Math.abs(
-        firstPurchasePayoutInRobux -
-          Math.floor(priceTier.units * DeveloperSharePercentageForRobuxSubscriptions),
-      ) <= 1
+      Math.abs(firstPurchasePayoutInRobux - getRobuxSubscriptionPayout(priceTier.units)) <= 1
     );
   }, [selectedRevShareTabContent]);
 
@@ -113,19 +113,9 @@ function RevshareCalculationDemo({
     );
   }, [translateHTML]);
 
-  const handleTabSelection = useCallback(
-    (selectedTab: RevShareDemoTabs) => {
-      setSelectedTabValue(selectedTab);
-      switch (selectedTab) {
-        case RevShareDemoTabs.AppStore:
-          setSelectedRevShareTabContent(appStoreRevSharePayout);
-          break;
-        default:
-          setSelectedRevShareTabContent(webRevSharePayout);
-      }
-    },
-    [appStoreRevSharePayout, webRevSharePayout],
-  );
+  const handleTabSelection = useCallback((selectedTab: RevShareDemoTabs) => {
+    setSelectedTabValue(selectedTab);
+  }, []);
 
   const revshareStatTab = useMemo(() => {
     if (isRobuxMode) {
@@ -185,7 +175,7 @@ function RevshareCalculationDemo({
             return (
               <Typography component='p' variant='h3' className={revsharePriceText}>
                 ${selectedRevShareTabContent?.priceTier?.units}.
-                {String(selectedRevShareTabContent?.priceTier?.cents || 0).padStart(2, '0')}
+                {String(selectedRevShareTabContent?.priceTier?.cents ?? 0).padStart(2, '0')}
               </Typography>
             );
           })()}

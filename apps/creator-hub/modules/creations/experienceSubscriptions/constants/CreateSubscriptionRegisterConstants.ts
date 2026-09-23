@@ -5,7 +5,7 @@ import SubscriptionPeriod from '../enums/SubscriptionPeriod';
 export const ImageDimension = 150;
 export const CreationLimit = 50;
 export const MinimumRobuxPriceForSubscription = 49;
-export const DeveloperSharePercentageForRobuxSubscriptions = 0.7;
+export const MarketplaceFeePercentForRobuxSubscriptions = 30;
 
 export const CreateSubscriptionRegisterOptions = {
   name: {

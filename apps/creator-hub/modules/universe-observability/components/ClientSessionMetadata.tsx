@@ -1,7 +1,8 @@
 import type { FC, ReactNode } from 'react';
 import { Fragment, useMemo } from 'react';
+import NextLink from 'next/link';
 import { useFlag } from '@rbx/flags';
-import { Divider, Tooltip, TooltipTrigger } from '@rbx/foundation-ui';
+import { Button, Divider, Tooltip, TooltipTrigger } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import { enablePlayerSupport } from '@generated/flags/creatorGameops';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
@@ -12,7 +13,6 @@ import useRAQIV2TranslationDependencies from '@modules/experience-analytics-shar
 import CreatorDashboardLink from '@modules/miscellaneous/components/CreatorDashboardLink';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { dashboard } from '@modules/miscellaneous/urls/creatorHub';
-import useClientSessionDataAvailabilityLabels from '../hooks/useClientSessionDataAvailabilityLabels';
 import useClientSessionMetadata from '../hooks/useClientSessionMetadata';
 import type { ClientSession } from '../types/ClientSession';
 import {
@@ -48,7 +48,6 @@ const ClientSessionMetadata: FC<ClientSessionMetadataProps> = ({ universeId, ses
     { universeId },
   );
   const shouldShowPlayerSupportRequests = isPlayerSupportFlagReady && isPlayerSupportEnabled;
-  const dataAvailabilityLabels = useClientSessionDataAvailabilityLabels();
   const closeLabel = translate(translationKey('Action.Close', TranslationNamespace.Controls));
 
   const viewDetailsLabel = tPendingTranslation(
@@ -58,6 +57,11 @@ const ClientSessionMetadata: FC<ClientSessionMetadataProps> = ({ universeId, ses
       'Action.ClientSessionMetadataViewDetails',
       TranslationNamespace.ServerManagement,
     ),
+  );
+  const viewServerLogsLabel = tPendingTranslation(
+    'View server logs',
+    'Button label that opens the game server logs for the server a client session ran on.',
+    translationKey('Action.ClientSessionViewServerLogs', TranslationNamespace.ServerManagement),
   );
   const drawerTitle = tPendingTranslation(
     'Session details',
@@ -239,20 +243,6 @@ const ClientSessionMetadata: FC<ClientSessionMetadataProps> = ({ universeId, ses
             },
           ]
         : []),
-      {
-        label: dataAvailabilityLabels.metadataField,
-        value: (
-          <CreatorDashboardLink
-            href={dashboard.getServerManagementDetailsUrl(
-              universeId,
-              metadata.placeId,
-              metadata.jobId,
-            )}
-            target='_blank'>
-            {dataAvailabilityLabels.serverLogs}
-          </CreatorDashboardLink>
-        ),
-      },
     ];
   };
 
@@ -263,25 +253,37 @@ const ClientSessionMetadata: FC<ClientSessionMetadataProps> = ({ universeId, ses
   const entries = buildEntries(data);
 
   return (
-    <TriggerSheet
-      buttonLabel={viewDetailsLabel}
-      closeLabel={closeLabel}
-      title={drawerTitle}
-      isLoading={isLoading}>
-      <div className='flex flex-col gap-large padding-large'>
-        {entries.map(({ label, value }, index) => (
-          <Fragment key={label}>
-            {index > 0 && <Divider orientation='horizontal' />}
-            <div className='flex items-start justify-between gap-medium'>
-              <span className='text-body-medium content-muted'>{label}</span>
-              <span className='text-label-medium content-emphasis text-align-x-right padding-top-xsmall'>
-                {value}
-              </span>
-            </div>
-          </Fragment>
-        ))}
-      </div>
-    </TriggerSheet>
+    <div className='flex items-center gap-small'>
+      {data != null && (
+        <Button asChild variant='Emphasis' size='Medium'>
+          <NextLink
+            href={dashboard.getServerManagementDetailsUrl(universeId, data.placeId, data.jobId)}
+            target='_blank'
+            rel='noopener noreferrer'>
+            {viewServerLogsLabel}
+          </NextLink>
+        </Button>
+      )}
+      <TriggerSheet
+        buttonLabel={viewDetailsLabel}
+        closeLabel={closeLabel}
+        title={drawerTitle}
+        isLoading={isLoading}>
+        <div className='flex flex-col gap-large padding-large'>
+          {entries.map(({ label, value }, index) => (
+            <Fragment key={label}>
+              {index > 0 && <Divider orientation='horizontal' />}
+              <div className='flex items-start justify-between gap-medium'>
+                <span className='text-body-medium content-muted'>{label}</span>
+                <span className='text-label-medium content-emphasis text-align-x-right padding-top-xsmall'>
+                  {value}
+                </span>
+              </div>
+            </Fragment>
+          ))}
+        </div>
+      </TriggerSheet>
+    </div>
   );
 };
 

@@ -26,8 +26,8 @@ import {
   CreateSubscriptionFormDefaultValue,
   CreateSubscriptionProductTypeByFormValue,
   MinimumRobuxPriceForSubscription,
-  DeveloperSharePercentageForRobuxSubscriptions,
 } from '../../constants/CreateSubscriptionRegisterConstants';
+import getRobuxSubscriptionPayout from '../../utils/getRobuxSubscriptionPayout';
 import parseExperienceSubscriptionErrorCode from '../../utils/parseExperienceSubscriptionErrorCode';
 import useSubscriptionFormStyles from '../ExperienceSubscription.styles';
 import ExperienceSubscriptionDialog from '../ExperienceSubscriptionDialog';
@@ -142,20 +142,15 @@ function CreateExperienceSubscriptionForm({
         return undefined;
       }
 
-      const firstPurchasePayout = Math.floor(
-        priceInRobux * DeveloperSharePercentageForRobuxSubscriptions,
-      );
-      const renewalPayout = Math.floor(
-        priceInRobux * DeveloperSharePercentageForRobuxSubscriptions,
-      );
+      const payout = getRobuxSubscriptionPayout(priceInRobux);
 
       return {
         priceTier: {
           units: priceInRobux,
           cents: 0,
         },
-        firstPurchasePayoutInRobux: firstPurchasePayout,
-        renewalPayoutAmountInRobux: renewalPayout,
+        firstPurchasePayoutInRobux: payout,
+        renewalPayoutAmountInRobux: payout,
       };
     },
     [],
