@@ -125,9 +125,9 @@ const QuickWordsContent: FunctionComponent<QuickWordsContentProps> = ({
 
   if (categories.length === 0) {
     return (
-      <div className='flex flex-col items-center justify-center gap-large padding-y-xxlarge'>
+      <div className='flex flex-col items-center justify-center gap-large [min-height:50vh]'>
         <div className='flex flex-col items-center text-align-x-center gap-small'>
-          <h3 className='text-heading-small margin-none'>{translate('EmptyState.Title')}</h3>
+          <h3 className='text-heading-medium margin-none'>{translate('EmptyState.Title')}</h3>
           <p className='text-body-large content-default margin-none'>
             {translate('EmptyState.Description')}
           </p>

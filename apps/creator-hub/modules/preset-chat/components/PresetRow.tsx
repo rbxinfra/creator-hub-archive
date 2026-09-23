@@ -84,7 +84,7 @@ const PresetRow: FunctionComponent<PresetRowProps> = ({
 
   return (
     <TableRow ref={ref} className={isDragging ? 'opacity-[0.5]' : ''}>
-      <TableCell className='[width:200px]'>
+      <TableCell className='[width:215px] [height:auto] padding-y-medium'>
         <TextInput
           variant='Contrast'
           size='XSmall'
@@ -107,15 +107,15 @@ const PresetRow: FunctionComponent<PresetRowProps> = ({
           }
         />
       </TableCell>
-      <TableCell>
+      <TableCell className='[height:auto] padding-y-medium'>
         <QuickWordsStatusBadge status={preset.state} overrideStatus={overrideStatus} />
       </TableCell>
-      <TableCell className='[text-align:right]'>
+      <TableCell className='[text-align:right] [height:auto] padding-y-medium'>
         <div className='flex items-center justify-end gap-small'>
           {canDelete ? (
             <IconButton
               variant='Utility'
-              size='Medium'
+              size='Small'
               icon='icon-regular-trash-can'
               isDisabled={isDisabled}
               ariaLabel={translate('Action.DeletePreset')}
@@ -125,7 +125,7 @@ const PresetRow: FunctionComponent<PresetRowProps> = ({
           <div ref={handleRef} className='[touch-action:none] [cursor:grab]'>
             <IconButton
               variant='Utility'
-              size='Medium'
+              size='Small'
               icon='icon-regular-three-bars-horizontal-triangles-vertical'
               isDisabled={isDisabled}
               ariaLabel={translate('Action.ReorderPreset')}

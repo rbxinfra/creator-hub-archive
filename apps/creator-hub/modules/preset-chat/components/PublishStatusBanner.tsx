@@ -1,6 +1,7 @@
 import { Alert } from '@rbx/foundation-ui';
 import { useTranslationWithNamespace } from '@rbx/intl';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import { ALERT_CENTER_CLASS } from '../constants/presetChatConstants';
 import type { PresetStatus } from '../types';
 
 const openGuidelinesDoc = () => {
@@ -21,6 +22,7 @@ export function PublishStatusBanner({ overallStatus }: PublishStatusBannerProps)
         severity='Info'
         variant='Feedback'
         hasCloseAffordance={false}
+        className={ALERT_CENTER_CLASS}
         primaryActionLabel={translate('Action.LearnMore')}
         onPrimaryAction={openGuidelinesDoc}>
         {translate('Info.Publishing')}
@@ -34,7 +36,7 @@ export function PublishStatusBanner({ overallStatus }: PublishStatusBannerProps)
         severity='Warning'
         variant='Feedback'
         hasCloseAffordance={false}
-        className='[&>div:nth-child(2)>div:first-child]:self-center'
+        className={ALERT_CENTER_CLASS}
         primaryActionLabel={translate('Action.LearnMore')}
         onPrimaryAction={openGuidelinesDoc}>
         {translate('Info.ContentRulesChanged')}
@@ -48,6 +50,7 @@ export function PublishStatusBanner({ overallStatus }: PublishStatusBannerProps)
         severity='Error'
         variant='Feedback'
         hasCloseAffordance={false}
+        className={ALERT_CENTER_CLASS}
         primaryActionLabel={translate('Action.LearnMore')}
         onPrimaryAction={openGuidelinesDoc}>
         {translate('Error.FailedPublish')}

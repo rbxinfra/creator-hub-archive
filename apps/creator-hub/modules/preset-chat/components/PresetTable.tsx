@@ -86,7 +86,7 @@ const PresetTable: FunctionComponent<PresetTableProps> = ({
           <Table size='Medium' variant='Divided'>
             <TableHeader>
               <TableRow>
-                <TableHeaderCell className='[width:200px] [&>div]:!content-emphasis [&>div]:!text-caption-large height-1200'>
+                <TableHeaderCell className='[width:215px] [&>div]:!content-emphasis [&>div]:!text-caption-large height-1200'>
                   {translate('Label.QuickWords')}
                 </TableHeaderCell>
                 <TableHeaderCell className='[&>div]:!content-emphasis [&>div]:!text-caption-large height-1200'>
@@ -109,7 +109,7 @@ const PresetTable: FunctionComponent<PresetTableProps> = ({
                       }
                       ariaLabel={translate('Tooltip.StatusInfo')}>
                       <TooltipTrigger asChild>
-                        <span className='flex items-center content-muted'>
+                        <span className='flex items-center content-muted cursor-pointer'>
                           <Icon size='Small' name='icon-regular-circle-i' />
                         </span>
                       </TooltipTrigger>

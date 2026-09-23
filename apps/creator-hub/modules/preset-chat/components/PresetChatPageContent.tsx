@@ -5,7 +5,6 @@ import { useFlag } from '@rbx/flags';
 import {
   Alert,
   Button,
-  Divider,
   IconButton,
   Link,
   Menu,
@@ -25,7 +24,7 @@ import { ErrorPage } from '@modules/miscellaneous/error';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
 import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
-import { DefaultMinPresetsPerCategory } from '../constants/presetChatConstants';
+import { ALERT_CENTER_CLASS, DefaultMinPresetsPerCategory } from '../constants/presetChatConstants';
 import ChatTabOptions from '../enums/ChatTabOptions';
 import useCategoryManager from '../hooks/useCategoryManager';
 import { useGetPresetChatState } from '../queries/useGetPresetChatState';
@@ -313,6 +312,7 @@ const PresetChatPageContent: FunctionComponent = () => {
                   severity='Success'
                   variant='Feedback'
                   hasCloseAffordance
+                  className={ALERT_CENTER_CLASS}
                   onDismiss={handleDismissPublishSuccess}>
                   {translateWithNamespace(TranslationNamespace.PresetChat, 'Success.Published')}
                 </Alert>
@@ -322,6 +322,7 @@ const PresetChatPageContent: FunctionComponent = () => {
                 severity='Warning'
                 variant='Feedback'
                 hasCloseAffordance={false}
+                className={ALERT_CENTER_CLASS}
                 primaryActionLabel={translateWithNamespace(
                   TranslationNamespace.PresetChat,
                   'Action.LearnMore',
@@ -342,6 +343,7 @@ const PresetChatPageContent: FunctionComponent = () => {
                   severity='Warning'
                   variant='Feedback'
                   hasCloseAffordance
+                  className={ALERT_CENTER_CLASS}
                   onDismiss={handleDismissPublishError}>
                   {translateWithNamespace(TranslationNamespace.PresetChat, 'Warning.PublishFailed')}
                 </Alert>
@@ -351,11 +353,11 @@ const PresetChatPageContent: FunctionComponent = () => {
                 severity='Warning'
                 variant='Feedback'
                 hasCloseAffordance
+                className={ALERT_CENTER_CLASS}
                 onDismiss={handleDismissSaveError}>
                 {translateWithNamespace(TranslationNamespace.PresetChat, 'Warning.SaveFailed')}
               </Alert>
             )}
-            <Divider className='margin-top-medium margin-bottom-small' />
             <QuickWordsContent
               categoryManager={categoryManager}
               overallStatus={presetChatState?.overallStatus}
