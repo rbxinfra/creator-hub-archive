@@ -140,6 +140,10 @@ export type ConfigureExperienceFormProps = {
   updatedGenreBannerProps: UpdatedGenreBannerProps;
   isPublicConnectionsDisabled?: boolean;
   enableAudienceControls?: boolean;
+  onSavedUniverseConfiguration?: (
+    universeId: number,
+    saved: Partial<UniverseConfiguration>,
+  ) => void;
 };
 
 const ConfigureExperienceForm: FunctionComponent<
@@ -154,6 +158,7 @@ const ConfigureExperienceForm: FunctionComponent<
   updatedGenreBannerProps,
   isPublicConnectionsDisabled = false,
   enableAudienceControls = false,
+  onSavedUniverseConfiguration,
 }) => {
   const {
     classes: {
@@ -805,12 +810,25 @@ const ConfigureExperienceForm: FunctionComponent<
 
       const errorFields = [];
 
+      // resetField clears dirty flags, so snapshot them first. Only edited fields
+      // are reported: merging untouched ones could mask later server updates.
+      const editedFields = { ...dirtyFields };
+      const savedFields: Partial<ConfigureExperienceFormType> = {};
+      const keepIfEdited = <K extends keyof ConfigureExperienceFormType>(key: K) => {
+        if (editedFields[key]) {
+          savedFields[key] = data[key];
+        }
+      };
+
       // reset fields if the response is updated. Add to error message if the field update failed.
       if (configureExperienceResponse.updated) {
         resetField('name', { defaultValue: data.name });
         resetField('description', { defaultValue: data.description });
+        keepIfEdited('name');
+        keepIfEdited('description');
         if (data.promotionalText !== undefined) {
           resetField('promotionalText', { defaultValue: data.promotionalText });
+          keepIfEdited('promotionalText');
         }
         resetField('isStudioAccessToApisAllowed', {
           defaultValue: data.isStudioAccessToApisAllowed,
@@ -818,6 +836,8 @@ const ConfigureExperienceForm: FunctionComponent<
         resetField('isMeshTextureApiAccessAllowed', {
           defaultValue: data.isMeshTextureApiAccessAllowed,
         });
+        keepIfEdited('isStudioAccessToApisAllowed');
+        keepIfEdited('isMeshTextureApiAccessAllowed');
       } else {
         if (dirtyFields.name) {
           errorFields.push(translate('Label.Name'));
@@ -834,8 +854,10 @@ const ConfigureExperienceForm: FunctionComponent<
       }
       if (updatePrivacyResponse.updated && configureExperienceResponse.updated) {
         resetField('privacy', { defaultValue: data.privacy });
+        keepIfEdited('privacy');
         if (data.audiences) {
           resetField('audiences', { defaultValue: data.audiences });
+          keepIfEdited('audiences');
         }
       } else {
         // eslint-disable-next-line no-lonely-if -- i want to keep the code structure similar to the previous code for readability
@@ -846,6 +868,8 @@ const ConfigureExperienceForm: FunctionComponent<
       if (updateGenreResponse.updated) {
         resetField('genre', { defaultValue: data.genre });
         resetField('subgenre', { defaultValue: data.subgenre });
+        keepIfEdited('genre');
+        keepIfEdited('subgenre');
       } else {
         if (dirtyFields.genre) {
           errorFields.push(translate('Label.Genre'));
@@ -862,6 +886,19 @@ const ConfigureExperienceForm: FunctionComponent<
           errorFields.push(translate('Label.Unlisted'));
         }
       }
+      // Keep saved values in the container so later resets don't revert them to
+      // stale reads. Release status isn't in the container, so refetch it instead.
+      // Runs before the failure returns below, so partial saves count.
+      if (Object.keys(savedFields).length > 0) {
+        onSavedUniverseConfiguration?.(universeConfiguration.id, savedFields);
+      }
+      const experienceReleaseQueryKeys = getExperienceReleaseStatusQueryKeys(
+        universeConfiguration.id,
+      );
+      experienceReleaseQueryKeys.forEach((queryKey) => {
+        void queryClient.invalidateQueries({ queryKey });
+      });
+
       if (updateHostingPolicyUpdated === true) {
         resetField('playerHostedEventsEnabled', { defaultValue: data.playerHostedEventsEnabled });
       } else if (updateHostingPolicyUpdated === false && !errorMsgKey) {
@@ -914,13 +951,6 @@ const ConfigureExperienceForm: FunctionComponent<
       }
       setAmpStatusOfEnableMeshTextureApi(await fetchUserAmpStatusOfEnableMeshTextureApi());
 
-      const experienceReleaseQueryKeys = getExperienceReleaseStatusQueryKeys(
-        universeConfiguration.id,
-      );
-      experienceReleaseQueryKeys.forEach((queryKey) => {
-        void queryClient.invalidateQueries({ queryKey });
-      });
-
       await refreshGameDetails();
     },
     [
@@ -939,22 +969,13 @@ const ConfigureExperienceForm: FunctionComponent<
       genreToSubgenre,
       updateReleaseStatus,
       setShowBetaModeAlert,
-      dirtyFields.isReleaseStatusEnabled,
       queryClient,
-      dirtyFields.privacy,
-      dirtyFields.audiences,
-      dirtyFields.description,
-      dirtyFields.promotionalText,
-      dirtyFields.genre,
-      dirtyFields.isMeshTextureApiAccessAllowed,
-      dirtyFields.isStudioAccessToApisAllowed,
-      dirtyFields.name,
-      dirtyFields.subgenre,
+      dirtyFields,
       enableAudienceControls,
       isPlayerHostedEventsEnabled,
-      dirtyFields.playerHostedEventsEnabled,
       updateHostingPolicyMutateAsync,
       formSubmissionAnalytics,
+      onSavedUniverseConfiguration,
     ],
   );
 
@@ -1012,9 +1033,17 @@ const ConfigureExperienceForm: FunctionComponent<
 
   useEffect(() => {
     if (reset) {
-      reset(configureExperienceFormDefaultValue);
+      // Server updates only replace untouched fields, so in-progress and failed
+      // edits survive. The hosted-events toggle isn't in the defaults; carry it.
+      reset(
+        {
+          ...configureExperienceFormDefaultValue,
+          playerHostedEventsEnabled: getValues('playerHostedEventsEnabled'),
+        },
+        { keepDirtyValues: true, keepDirty: true },
+      );
     }
-  }, [configureExperienceFormDefaultValue, reset]);
+  }, [configureExperienceFormDefaultValue, getValues, reset]);
 
   let messageKey: string;
   let isPrivacyStateError = false;
