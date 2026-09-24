@@ -26,6 +26,39 @@ const CHART_X_AXIS_TYPE = {
 
 const toChartTimestamp = (date: string) => new Date(`${date}T00:00:00Z`).getTime();
 
+export const buildWalletChartSeries = (
+  chart: MaturedOverviewMock['chart'],
+  labels: { incoming: string; outgoing: string; netIncome: string },
+): Array<NonCategoricalSingleColumnSeries<number, number>> => [
+  {
+    name: labels.incoming,
+    dataPoints: chart.dates.map((date, index): [number, number] => [
+      toChartTimestamp(date),
+      chart.incomeByDay[index] ?? 0,
+    ]),
+    type: SeriesDataTypes.Normal,
+    color: ChartColor.Green,
+  },
+  {
+    name: labels.outgoing,
+    dataPoints: chart.dates.map((date, index): [number, number] => [
+      toChartTimestamp(date),
+      -(chart.expensesByDay[index] ?? 0),
+    ]),
+    type: SeriesDataTypes.Normal,
+    color: ChartColor.Red,
+  },
+  {
+    name: labels.netIncome,
+    dataPoints: chart.dates.map((date, index): [number, number] => [
+      toChartTimestamp(date),
+      (chart.incomeByDay[index] ?? 0) - (chart.expensesByDay[index] ?? 0),
+    ]),
+    // No explicit color: analytics-ui themes Total lines (white in dark mode, dark in light mode).
+    type: SeriesDataTypes.Total,
+  },
+];
+
 type WalletOverviewAnalyticsProps = {
   data: MaturedOverviewMock;
 };
@@ -75,9 +108,9 @@ const WalletOverviewAnalytics: FunctionComponent<WalletOverviewAnalyticsProps> =
       {
         ...data.metrics.totalExpenses,
         label: tPendingTranslation(
-          'Total outgoings',
-          'Summary label for total outgoing funds',
-          translationKey('Label.TotalOutgoings', TranslationNamespace.Wallet),
+          'Total outgoing',
+          'Total outgoing wallet transaction amount',
+          translationKey('Summary.TotalOutgoing', TranslationNamespace.Wallet),
         ),
       },
       {
@@ -116,35 +149,11 @@ const WalletOverviewAnalytics: FunctionComponent<WalletOverviewAnalyticsProps> =
   );
   const chartData = useMemo<{ series: Array<NonCategoricalSingleColumnSeries<number, number>> }>(
     () => ({
-      series: [
-        {
-          name: incomingLabel,
-          dataPoints: data.chart.dates.map((date, index): [number, number] => [
-            toChartTimestamp(date),
-            data.chart.incomeByDay[index] ?? 0,
-          ]),
-          type: SeriesDataTypes.Normal,
-          color: ChartColor.Blue,
-        },
-        {
-          name: outgoingLabel,
-          dataPoints: data.chart.dates.map((date, index): [number, number] => [
-            toChartTimestamp(date),
-            -(data.chart.expensesByDay[index] ?? 0),
-          ]),
-          type: SeriesDataTypes.Normal,
-          color: ChartColor.Red,
-        },
-        {
-          name: netIncomeLabel,
-          dataPoints: data.chart.dates.map((date, index): [number, number] => [
-            toChartTimestamp(date),
-            (data.chart.incomeByDay[index] ?? 0) - (data.chart.expensesByDay[index] ?? 0),
-          ]),
-          type: SeriesDataTypes.Total,
-          color: ChartColor.Orange,
-        },
-      ],
+      series: buildWalletChartSeries(data.chart, {
+        incoming: incomingLabel,
+        outgoing: outgoingLabel,
+        netIncome: netIncomeLabel,
+      }),
     }),
     [data.chart, incomingLabel, netIncomeLabel, outgoingLabel],
   );
@@ -198,9 +207,9 @@ const WalletOverviewAnalytics: FunctionComponent<WalletOverviewAnalyticsProps> =
         <div className='flex width-full flex-col gap-large'>
           <h2 className='margin-none text-title-medium content-emphasis'>
             {tPendingTranslation(
-              'Total income & outgoings',
-              'Title for the chart comparing creator income and outgoings',
-              translationKey('Heading.IncomeAndOutgoings', TranslationNamespace.Wallet),
+              'Incoming/outgoing over time',
+              'Title for the chart showing daily incoming and outgoing Roblox Wallet funds and net income.',
+              translationKey('Heading.IncomingOutgoingOverTime', TranslationNamespace.Wallet),
             )}
           </h2>
           <ColumnChart
