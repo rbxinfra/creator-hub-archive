@@ -1,8 +1,8 @@
 import type {
   AcceptanceInsertRequest,
   AgreementResolutionGetByContextRequest,
-  PartialAcceptanceResponseArrayResult,
   AgreementResolutionResponse,
+  PartialAcceptanceResponseArrayResult,
 } from '@rbx/client-user-agreements-service/v1';
 import {
   AcceptanceApi,

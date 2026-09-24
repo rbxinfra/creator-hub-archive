@@ -1,6 +1,6 @@
-import Router, { useRouter } from 'next/router';
 import type { FunctionComponent } from 'react';
 import React, { useCallback, useEffect, useState, useRef } from 'react';
+import Router, { useRouter } from 'next/router';
 import { ClientType } from '@rbx/client-user-agreements-service/v1';
 import { StatusCodes } from '@rbx/core';
 import { useTranslation, withTranslation } from '@rbx/intl';
@@ -32,12 +32,9 @@ const UserAgreementCheck: FunctionComponent<React.PropsWithChildren> = () => {
         }
         try {
           const response = await userAgreementsClient.acceptUserAgreements(ids);
-          const failedAgreementIds = response.results?.reduce((prevValue, currentItem) => {
-            if (currentItem.errorCode !== 0) {
-              return [...prevValue, currentItem.agreementId];
-            }
-            return prevValue;
-          }, [] as string[]);
+          const failedAgreementIds = response.results
+            ?.filter((item) => item.errorCode !== 0)
+            .map((item) => item.agreementId);
           if (failedAgreementIds && failedAgreementIds.length > 0) {
             await updateAcceptanceWithRetry(failedAgreementIds, retryTimes - 1);
           }
@@ -108,7 +105,7 @@ const UserAgreementCheck: FunctionComponent<React.PropsWithChildren> = () => {
       router.isReady &&
       !dontShowAgreementPaths.some((path) => router.pathname.startsWith(path))
     ) {
-      fetchUpdateUserAgreements();
+      void fetchUpdateUserAgreements();
       isAgreementFetched.current = true;
     }
   }, [user, fetchUpdateUserAgreements, router.isReady, router.pathname]);
@@ -122,7 +119,8 @@ const UserAgreementCheck: FunctionComponent<React.PropsWithChildren> = () => {
         content={
           <>
             <Typography component='p' variant='body1'>
-              {translate('Description.AgreementsUpdate')}
+              {updateAgreements.find((a) => a.agreementBodyText != null)?.agreementBodyText ??
+                translate('Description.AgreementsUpdate')}
             </Typography>
             <ul>
               {updateAgreements.map((agreement) => (
