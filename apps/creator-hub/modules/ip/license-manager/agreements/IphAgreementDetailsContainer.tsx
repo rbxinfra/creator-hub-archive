@@ -217,7 +217,16 @@ const IphAgreementDetailsContainer: React.FunctionComponent<IphAgreementDetailsC
   // Licenses without a universe target, e.g. Avatar Marketplace, identify the creator
   // through the agreement's target account instead.
   const creatorName = universe?.creatorName ?? creator?.creatorName ?? '';
-  const creatorType = normalizeCreatorType(universe?.creatorType) ?? creator?.creatorType;
+  const universeCreatorType = normalizeCreatorType(universe?.creatorType);
+  const creatorType = universeCreatorType ?? creator?.creatorType;
+  const displayedCreator =
+    universe?.creatorTargetId != null && universe.creatorName && universeCreatorType
+      ? {
+          creatorId: universe.creatorTargetId,
+          creatorName: universe.creatorName,
+          creatorType: universeCreatorType,
+        }
+      : creator;
   const experienceGuidelines =
     experienceGuidelinesRequest.error || !experienceGuidelinesRequest.data
       ? translate('Label.MaturityRatingNoneAvailable')
@@ -343,6 +352,7 @@ const IphAgreementDetailsContainer: React.FunctionComponent<IphAgreementDetailsC
             listing={listing}
             universe={universe}
             creatorName={creatorName}
+            creator={displayedCreator}
             experienceGuidelines={experienceGuidelines}
             transactionsCard={transactionsCard}
           />

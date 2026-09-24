@@ -135,17 +135,17 @@ const AgreementActivityStepper: FunctionComponent<AgreementActivityStepperProps>
   const registeredRevenueTargetDetails = useRegisteredRevenueTargetActivityDetails(activityLog);
   const registeredRevenueTargetLabels = {
     'Label.ActivityAvatarItemRegistered': tPendingTranslation(
-      'Avatar item registered',
+      'Avatar item was published',
       'Agreement activity heading shown when an avatar item is registered to an active license agreement',
       translationKey('Label.ActivityAvatarItemRegistered', TranslationNamespace.AgreementsManager),
     ),
     'Label.ActivityBundleRegistered': tPendingTranslation(
-      'Bundle registered',
+      'Bundle was published',
       'Agreement activity heading shown when an avatar bundle is registered to an active license agreement',
       translationKey('Label.ActivityBundleRegistered', TranslationNamespace.AgreementsManager),
     ),
     'Label.ActivityDeveloperProductRegistered': tPendingTranslation(
-      'Developer product registered',
+      'Developer product was created',
       'Agreement activity heading shown when a developer product is registered to an active license agreement',
       translationKey(
         'Label.ActivityDeveloperProductRegistered',
@@ -153,12 +153,12 @@ const AgreementActivityStepper: FunctionComponent<AgreementActivityStepperProps>
       ),
     ),
     'Label.ActivityGamePassRegistered': tPendingTranslation(
-      'Game pass registered',
+      'Game pass was created',
       'Agreement activity heading shown when a game pass is registered to an active license agreement',
       translationKey('Label.ActivityGamePassRegistered', TranslationNamespace.AgreementsManager),
     ),
     'Label.ActivityCreationRegistered': tPendingTranslation(
-      'Creation registered',
+      'Creation was published',
       'Fallback agreement activity heading shown when a registered creation cannot be identified',
       translationKey('Label.ActivityCreationRegistered', TranslationNamespace.AgreementsManager),
     ),

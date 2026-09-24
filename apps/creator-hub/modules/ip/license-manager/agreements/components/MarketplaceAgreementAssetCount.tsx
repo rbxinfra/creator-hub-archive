@@ -3,16 +3,22 @@ import { useTranslation } from '@rbx/intl';
 import { Typography } from '@rbx/ui';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
+import type { CreatorType } from '@modules/miscellaneous/common';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import CellError from '../../../components/error/CellError';
+import { getCreatorDisplayName } from '../../utils/creatorName';
 
 interface MarketplaceAgreementAssetCountProps {
   assetCount?: number;
+  creatorName?: string;
+  creatorType?: CreatorType;
   isError: boolean;
 }
 
 const MarketplaceAgreementAssetCount: FunctionComponent<MarketplaceAgreementAssetCountProps> = ({
   assetCount,
+  creatorName,
+  creatorType,
   isError,
 }) => {
   const translation = useTranslation();
@@ -51,9 +57,16 @@ const MarketplaceAgreementAssetCount: FunctionComponent<MarketplaceAgreementAsse
         );
 
   return (
-    <Typography variant='body2' color='primary'>
-      {label}
-    </Typography>
+    <div>
+      <Typography variant='body2' color='primary' component='div'>
+        {label}
+      </Typography>
+      {creatorName && (
+        <Typography variant='body2' color='secondary' component='div'>
+          {getCreatorDisplayName(creatorType, creatorName)}
+        </Typography>
+      )}
+    </div>
   );
 };
 

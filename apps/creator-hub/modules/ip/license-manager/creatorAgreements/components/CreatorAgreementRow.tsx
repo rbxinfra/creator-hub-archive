@@ -29,12 +29,14 @@ import useSharedAgreementRowStyles, {
 import { NO_GAME_FOUND_FOR_ID, useDebouncedGameDetails } from '../../agreements/hooks/games';
 import useMarketplaceAgreementAssetCount from '../../agreements/hooks/useMarketplaceAgreementAssetCount';
 import { CREATOR_AGREEMENT_DETAILS_HREF } from '../../urls';
+import { getAgreementTargetOwnerType } from '../../utils/agreementCreator';
 import { normalizeCreatorType } from '../../utils/creatorName';
 import { getLicenseTypeTableLabel } from '../../utils/licenseTypeTableLabelKeys';
 import { licenseUsesUniverseAgreementTarget } from '../../utils/licenseUsesUniverseAgreementTarget';
 import { LicenseManagerClickEvent, useLicenseManagerLogger } from '../../utils/logger';
 import { getRevShareTimingKey } from '../../utils/revShareTiming';
 import { getDateRangeLabel } from '../../utils/timeLimitedLicense';
+import { useGetAccountOwnerCreator } from '../hooks/useGetAccountOwnerCreator';
 import { useGetCreatorAgreementDetails } from '../hooks/useGetCreatorAgreementDetails';
 import CreatorAgreementStatusLabel from './CreatorAgreementStatusLabel';
 
@@ -91,11 +93,23 @@ const CreatorAgreementRow: FunctionComponent<CreateAgreementRowProps> = ({ agree
     hydratedCount: revenueTargetCounts?.revenueTargetsCount,
     licenseType: agreement.license?.licenseType,
   });
+  const agreementTarget = agreement.agreementTargets?.[0];
+  const agreementTargetOwnerType = getAgreementTargetOwnerType(agreementTarget?.contentType);
+  const shouldResolveMarketplaceCreator =
+    agreement.license?.licenseType === LicenseType.MarketplaceSale &&
+    agreementTargetOwnerType !== undefined &&
+    !!agreementTarget?.contentId;
+  const marketplaceCreatorRequest = useGetAccountOwnerCreator({
+    ownerId: agreementTarget?.contentId ?? undefined,
+    ownerType: agreementTargetOwnerType,
+    enabled: shouldResolveMarketplaceCreator,
+  });
   const isRowPending =
     !isFetched ||
     agreementDetailsRequest.isPending ||
     (usesUniverseTarget && universeRequest.isPending) ||
-    marketplaceAssetCount.isPending;
+    marketplaceAssetCount.isPending ||
+    (shouldResolveMarketplaceCreator && marketplaceCreatorRequest.isPending);
 
   if (isRowPending) {
     return (
@@ -206,6 +220,8 @@ const CreatorAgreementRow: FunctionComponent<CreateAgreementRowProps> = ({ agree
         ) : agreement.license?.licenseType === LicenseType.MarketplaceSale ? (
           <MarketplaceAgreementAssetCount
             assetCount={marketplaceAssetCount.assetCount}
+            creatorName={marketplaceCreatorRequest.data?.creatorName}
+            creatorType={marketplaceCreatorRequest.data?.creatorType}
             isError={marketplaceAssetCount.isError}
           />
         ) : (

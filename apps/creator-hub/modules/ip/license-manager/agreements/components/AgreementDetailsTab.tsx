@@ -29,12 +29,14 @@ import {
 import { Flex } from '@modules/miscellaneous/components/Flex';
 import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import LinkButton from '../../../components/LinkButton';
+import AgreementCreatorLink from '../../components/AgreementCreatorLink';
 import AmDivider from '../../components/AmDivider';
 import { ContentTile, ContentType } from '../../components/ContentTile';
 import GuidelinesAndRestrictionsSummaryModal from '../../components/GuidelinesAndRestrictionsSummaryModal';
 import { KeyValuePair, KeyValuePairContainer } from '../../components/KeyValuePair';
 import OverviewCard from '../../components/OverviewCard';
 import { EXTERNAL_EXPERIENCE_HREF, IP_LISTING_DETAILS_HREF } from '../../urls';
+import type { AgreementCreator } from '../../utils/agreementCreator';
 import { getCreatorDisplayName, normalizeCreatorType } from '../../utils/creatorName';
 import {
   getDauLicenseLabelFromEnum,
@@ -56,6 +58,7 @@ interface AgreementDetailsTabProps {
   universe?: RobloxApiDevelopModelsUniverseModel;
   /** Creator's name, resolved from the universe or the agreement's target account. */
   creatorName?: string;
+  creator?: AgreementCreator;
   experienceGuidelines: string;
   transactionsCard: React.ReactNode;
 }
@@ -72,7 +75,8 @@ const CreationDetails: React.FC<{
   effectiveLicenseType: LicenseType;
   agreement: HydratedAgreementWithHydratedTargetsResponse;
   experienceGuidelines: string;
-}> = ({ universe, effectiveLicenseType, agreement, experienceGuidelines }) => {
+  creator?: AgreementCreator;
+}> = ({ universe, effectiveLicenseType, agreement, experienceGuidelines, creator }) => {
   const { translate } = useTranslation();
 
   const universeDisplayName = universe?.name ?? '';
@@ -96,6 +100,16 @@ const CreationDetails: React.FC<{
   return (
     <>
       <Typography variant='h5'>{translate('Heading.CreationDetails')}</Typography>
+
+      {creator && (
+        <KeyValuePairContainer>
+          <KeyValuePair
+            label={translate('Label.Creator')}
+            value={<AgreementCreatorLink creator={creator} />}
+          />
+        </KeyValuePairContainer>
+      )}
+
       {universe && (
         <ContentTile
           header={universeDisplayName}
@@ -116,49 +130,47 @@ const CreationDetails: React.FC<{
         />
       )}
 
-      <KeyValuePairContainer>
-        {/* TODO(MUS-2724): Add a KeyValuePair for the creator's identified L90 sales bucket. */}
+      {/* TODO(MUS-2724): Add a KeyValuePair for the creator's identified L90 sales bucket. */}
 
-        {universe && !isMarketplaceSaleLicense && (
-          <>
-            {agreement.status === AgreementStatus.Active && (
-              <KeyValuePair label={translate('Label.ExperienceId')} value={universe.rootPlaceId} />
+      {universe && !isMarketplaceSaleLicense && (
+        <KeyValuePairContainer>
+          {agreement.status === AgreementStatus.Active && (
+            <KeyValuePair label={translate('Label.ExperienceId')} value={universe.rootPlaceId} />
+          )}
+
+          <KeyValuePair
+            label={translate('Label.ContentMaturity')}
+            value={experienceGuidelines}
+            tooltipText={translate('Label.TooltipContentMaturity')}
+          />
+
+          <KeyValuePair
+            label={translate('Label.RangeDau')}
+            value={translate(
+              getCreationDauRangeLabelFromEnum(
+                agreement.agreementTargets?.[0].universeMetrics?.dau7DayBucket,
+              ),
             )}
+          />
 
-            <KeyValuePair
-              label={translate('Label.ContentMaturity')}
-              value={experienceGuidelines}
-              tooltipText={translate('Label.TooltipContentMaturity')}
-            />
+          <KeyValuePair
+            label={translate('Label.LifetimeVisitsRangeVerbose')}
+            value={translate(
+              getLifetimeVisitsRangeLabelFromEnum(
+                agreement.creatorLifetimeVisitBucket ?? undefined,
+              ),
+            )}
+          />
 
-            <KeyValuePair
-              label={translate('Label.RangeDau')}
-              value={translate(
-                getCreationDauRangeLabelFromEnum(
-                  agreement.agreementTargets?.[0].universeMetrics?.dau7DayBucket,
-                ),
-              )}
-            />
-
-            <KeyValuePair
-              label={translate('Label.LifetimeVisitsRangeVerbose')}
-              value={translate(
-                getLifetimeVisitsRangeLabelFromEnum(
-                  agreement.creatorLifetimeVisitBucket ?? undefined,
-                ),
-              )}
-            />
-
-            <KeyValuePair
-              label={translate('Label.Description')}
-              value={
-                // Ensures description matches formatting on Experience Detail Page
-                <Typography whiteSpace='pre-wrap'>{universe.description}</Typography>
-              }
-            />
-          </>
-        )}
-      </KeyValuePairContainer>
+          <KeyValuePair
+            label={translate('Label.Description')}
+            value={
+              // Ensures description matches formatting on Experience Detail Page
+              <Typography whiteSpace='pre-wrap'>{universe.description}</Typography>
+            }
+          />
+        </KeyValuePairContainer>
+      )}
     </>
   );
 };
@@ -172,6 +184,7 @@ const AgreementDetailsTab: FunctionComponent<AgreementDetailsTabProps> = ({
   listing,
   universe,
   creatorName = '',
+  creator,
   experienceGuidelines,
   transactionsCard,
 }) => {
@@ -243,9 +256,9 @@ const AgreementDetailsTab: FunctionComponent<AgreementDetailsTabProps> = ({
 
   return (
     <>
-      <h2 className='text-heading-medium content-emphasis margin-none'>
+      <Typography variant='h5' component='h2'>
         {translate('Heading.Overview')}
-      </h2>
+      </Typography>
 
       <div
         className={`grid gap-medium [grid-template-columns:minmax(0,1fr)] ${
@@ -306,6 +319,7 @@ const AgreementDetailsTab: FunctionComponent<AgreementDetailsTabProps> = ({
         effectiveLicenseType={effectiveLicenseType}
         experienceGuidelines={experienceGuidelines}
         universe={universe}
+        creator={creator}
       />
 
       <AmDivider />

@@ -1,6 +1,6 @@
 import { useCallback, useMemo, type ReactNode } from 'react';
+import { Button } from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
-import { Button } from '@rbx/ui';
 import { DialogEventEmitterSource } from '@modules/charts-generic/components/FilterDrawer/DialogEventEmitter';
 import { FilterDrawerEventEmitterProvider } from '@modules/charts-generic/context/FilterDrawerEventEmitterContext';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
@@ -42,20 +42,10 @@ function MatchesFilterPanel({ title, onClose: givenOnClose, children }: MatchesF
         onClose={onClose}
         buttons={
           <>
-            <Button
-              variant='contained'
-              color='primaryBrand'
-              size='large'
-              className='fill basis-0'
-              onClick={onApply}>
+            <Button variant='Emphasis' size='Medium' className='fill basis-0' onClick={onApply}>
               {translate('Action.Apply')}
             </Button>
-            <Button
-              variant='text'
-              color='secondary'
-              size='large'
-              className='fill basis-0'
-              onClick={onResetAll}>
+            <Button variant='Standard' size='Medium' className='fill basis-0' onClick={onResetAll}>
               {translate('Action.ResetAll')}
             </Button>
           </>

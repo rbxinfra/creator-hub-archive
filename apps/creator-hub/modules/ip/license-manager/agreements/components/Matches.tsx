@@ -1138,10 +1138,10 @@ const Matches: React.FC<MatchesProps> = ({
         open={filterDrawerOpen}
         onDismiss={closeFilterDrawer}
         testId='matches-filter-side-panel'
-        ariaLabel={translate('Label.FilterByCategory')}
+        ariaLabel={translate('Action.FilterBy')}
         dismissMode='filter'
         dismissTriggerRef={filterButtonRef}>
-        <MatchesFilterPanel title={translate('Label.FilterByCategory')} onClose={closeFilterDrawer}>
+        <MatchesFilterPanel title={translate('Action.FilterBy')} onClose={closeFilterDrawer}>
           {!isCollectibleMatchesRequest && (
             <MatchesFilterPanelContent
               selectedIpFamilyId={filters.ipFamilyId}

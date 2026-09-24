@@ -19,8 +19,10 @@ import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider
 import CellError from '../../../components/error/CellError';
 import IpTableRow from '../../../components/IpTableRow';
 import { useIpFamilyQuery } from '../../../ipFamilies/hooks/ipFamily';
+import { useGetAccountOwnerCreator } from '../../creatorAgreements/hooks/useGetAccountOwnerCreator';
 import { useIpListingQuery } from '../../ipListings/hooks/ipListings';
 import { IPH_AGREEMENT_DETAILS_HREF } from '../../urls';
+import { getAgreementTargetOwnerType } from '../../utils/agreementCreator';
 import { normalizeCreatorType } from '../../utils/creatorName';
 import { getLifetimeVisitsRangeLabelFromEnum } from '../../utils/dauEnum';
 import { getLicenseTypeTableLabel } from '../../utils/licenseTypeTableLabelKeys';
@@ -90,12 +92,24 @@ const IphAgreementRow: FunctionComponent<IphAgreementRowProps> = ({ agreement })
     hydratedCount: agreement.revenueTargetCounts?.revenueTargetsCount,
     licenseType: license?.licenseType,
   });
+  const agreementTarget = agreement.agreementTargets?.[0];
+  const agreementTargetOwnerType = getAgreementTargetOwnerType(agreementTarget?.contentType);
+  const shouldResolveMarketplaceCreator =
+    license?.licenseType === LicenseType.MarketplaceSale &&
+    agreementTargetOwnerType !== undefined &&
+    !!agreementTarget?.contentId;
+  const marketplaceCreatorRequest = useGetAccountOwnerCreator({
+    ownerId: agreementTarget?.contentId ?? undefined,
+    ownerType: agreementTargetOwnerType,
+    enabled: shouldResolveMarketplaceCreator,
+  });
   const isRowPending =
     !isFetched ||
     ipListingRequest.isPending ||
     ipFamilyRequest.isPending ||
     (usesUniverseTarget && gameDetailsRequest.isPending) ||
-    marketplaceAssetCount.isPending;
+    marketplaceAssetCount.isPending ||
+    (shouldResolveMarketplaceCreator && marketplaceCreatorRequest.isPending);
 
   if (
     ipListingRequest.isError ||
@@ -225,6 +239,8 @@ const IphAgreementRow: FunctionComponent<IphAgreementRowProps> = ({ agreement })
         ) : license.licenseType === LicenseType.MarketplaceSale ? (
           <MarketplaceAgreementAssetCount
             assetCount={marketplaceAssetCount.assetCount}
+            creatorName={marketplaceCreatorRequest.data?.creatorName}
+            creatorType={marketplaceCreatorRequest.data?.creatorType}
             isError={marketplaceAssetCount.isError}
           />
         ) : (

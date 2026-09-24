@@ -14,9 +14,9 @@ import {
   type IndexedAgreementCandidateResponse,
 } from '@rbx/client-content-licensing-api/v1';
 import { useFlag } from '@rbx/flags';
-import { IconButton } from '@rbx/foundation-ui';
+import { Button, IconButton } from '@rbx/foundation-ui';
 import { useTranslation, useTranslationWithNamespace } from '@rbx/intl';
-import { Button, CircularProgress, Typography } from '@rbx/ui';
+import { Typography } from '@rbx/ui';
 import { isIgnoreMatchEnabled as isIgnoreMatchEnabledFlag } from '@generated/flags/contentLicensing';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
@@ -34,7 +34,6 @@ import {
   useLicenseManagerLoggerLogOnce,
 } from '../../utils/logger';
 import useCollectibleMatchItemDetails from '../hooks/useCollectibleMatchItemDetails';
-import { BUTTON_SPINNER_SIZE } from '../utils/constants';
 import { getCollectibleMatchPresentation } from './collectibleMatchPresentation';
 import {
   getCreatorEarningsBucketLabel,
@@ -306,38 +305,36 @@ const CollectibleMatchDetailsPanelContent: FunctionComponent<
   if (waitingOnAgreementStatus) {
     primaryCta = (
       <Button
-        variant='contained'
-        color='primaryBrand'
-        size='large'
+        variant='Emphasis'
+        size='Medium'
         className='fill [white-space:nowrap] text-align-x-center'
-        disabled>
-        <CircularProgress color='inherit' size={BUTTON_SPINNER_SIZE} />
-      </Button>
+        isDisabled
+        isLoading
+      />
     );
   } else if (showViewAgreement) {
     primaryCta = (
       <Button
-        variant='contained'
-        color='primaryBrand'
-        size='large'
+        asChild
+        variant='Emphasis'
+        size='Medium'
         className='fill [white-space:nowrap] text-align-x-center'
-        component={Link}
-        href={IPH_AGREEMENT_DETAILS_HREF(agreementId ?? '')}
-        onClick={() =>
+        onClick={() => {
           logEvent(LicenseManagerClickEvent.MatchDetailsPanelViewAgreementClickEvent, {
             ...analyticsContext,
             agreementStatus: statusFromList ?? 'unknown',
-          })
-        }>
-        {translate('Action.ViewAgreement')}
+          });
+        }}>
+        <Link href={IPH_AGREEMENT_DETAILS_HREF(agreementId ?? '')}>
+          {translate('Action.ViewAgreement')}
+        </Link>
       </Button>
     );
   } else {
     primaryCta = (
       <Button
-        variant='contained'
-        color='primaryBrand'
-        size='large'
+        variant='Emphasis'
+        size='Medium'
         className='fill [white-space:nowrap] text-align-x-center'
         onClick={onOfferLicense}>
         {translate('Action.OfferLicense')}
@@ -350,14 +347,10 @@ const CollectibleMatchDetailsPanelContent: FunctionComponent<
       {primaryCta}
       {candidate.id && (
         <Button
-          variant='contained'
-          color='secondary'
-          size='large'
+          asChild
+          variant='Standard'
+          size='Medium'
           className='fill [white-space:nowrap] text-align-x-center'
-          component={Link}
-          href={`${IPH_AGREEMENT_CANDIDATE_DETAILS_HREF(candidate.id)}?ref=sidebar${
-            sourceView === undefined ? '' : `&sourceView=${sourceView}`
-          }`}
           onClick={() => {
             logEvent(LicenseManagerClickEvent.MatchDetailsPanelViewDetailsClickEvent, {
               ...analyticsContext,
@@ -365,11 +358,16 @@ const CollectibleMatchDetailsPanelContent: FunctionComponent<
               destination: 'fullPage',
             });
           }}>
-          {translate('Action.ViewDetails')}
+          <Link
+            href={`${IPH_AGREEMENT_CANDIDATE_DETAILS_HREF(candidate.id)}?ref=sidebar${
+              sourceView === undefined ? '' : `&sourceView=${sourceView}`
+            }`}>
+            {translate('Action.ViewDetails')}
+          </Link>
         </Button>
       )}
       {showIgnoreButton && (
-        <Button variant='contained' color='secondary' size='large' onClick={handleIgnoreClick}>
+        <Button variant='Utility' size='Medium' onClick={handleIgnoreClick}>
           {translate('Action.Ignore')}
         </Button>
       )}
@@ -404,30 +402,34 @@ const CollectibleMatchDetailsPanelContent: FunctionComponent<
       buttons={footerButtons}>
       <Flex flexDirection='column'>
         <Typography variant='h6'>{translate('Label.Creation')}</Typography>
-        <CollectibleItemTile
-          thumbnailTargetId={presentation.thumbnailTargetId}
-          itemType={presentation.isBundle ? 'bundle' : 'asset'}
-          name={presentation.name ?? translate('Label.Unknown')}
-          creatorDisplayName={presentation.creatorDisplayName}
-          price={presentation.price}
-          href={
-            presentation.targetId == null
-              ? undefined
-              : presentation.isBundle
-                ? getBundleUrl(presentation.targetId)
-                : getCatalogUrl(presentation.targetId)
-          }
-          interactionVariant='selectionOnHover'
-          onClick={
-            presentation.targetId == null
-              ? undefined
-              : () =>
-                  logEvent(LicenseManagerClickEvent.MatchDetailsPanelViewCreationClickEvent, {
-                    ...analyticsContext,
-                    destination: presentation.isBundle ? 'bundleDetails' : 'catalogDetails',
-                  })
-          }
-        />
+        <div
+          className='margin-x-[calc(-1*var(--padding-small))] width-[calc(100%+2*var(--padding-small))]'
+          data-testid='collectible-details-creation-tile-wrapper'>
+          <CollectibleItemTile
+            thumbnailTargetId={presentation.thumbnailTargetId}
+            itemType={presentation.isBundle ? 'bundle' : 'asset'}
+            name={presentation.name ?? translate('Label.Unknown')}
+            creatorDisplayName={presentation.creatorDisplayName}
+            price={presentation.price}
+            href={
+              presentation.targetId == null
+                ? undefined
+                : presentation.isBundle
+                  ? getBundleUrl(presentation.targetId)
+                  : getCatalogUrl(presentation.targetId)
+            }
+            interactionVariant='selectionOnHover'
+            onClick={
+              presentation.targetId == null
+                ? undefined
+                : () =>
+                    logEvent(LicenseManagerClickEvent.MatchDetailsPanelViewCreationClickEvent, {
+                      ...analyticsContext,
+                      destination: presentation.isBundle ? 'bundleDetails' : 'catalogDetails',
+                    })
+            }
+          />
+        </div>
         <KeyValuePairContainer>
           <KeyValuePair
             label={translate('Label.Description')}

@@ -35,6 +35,7 @@ import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider
 import LinkButton from '../../../components/LinkButton';
 import AgreementRevenueTargetsSection from '../../agreements/components/AgreementRevenueTargetsSection';
 import { useAgreementRevenueTargetsEligibilityImpression } from '../../agreements/components/revenueTargetAnalytics';
+import AgreementCreatorLink from '../../components/AgreementCreatorLink';
 import AmDivider from '../../components/AmDivider';
 import { ContentTile, ContentType } from '../../components/ContentTile';
 import GuidelinesAndRestrictionsSummaryModal from '../../components/GuidelinesAndRestrictionsSummaryModal';
@@ -44,6 +45,7 @@ import {
   EXTERNAL_EXPERIENCE_HREF,
   ROBLOX_CREATOR_DOCS_REVIEW_LICENSE_OFFER_HREF,
 } from '../../urls';
+import type { AgreementCreator } from '../../utils/agreementCreator';
 import { getCreatorDisplayName, normalizeCreatorType } from '../../utils/creatorName';
 import { getDauLicenseLabelFromEnum, getCreationDauRangeLabelFromEnum } from '../../utils/dauEnum';
 import { LicenseManagerClickEvent, useLicenseManagerLogger } from '../../utils/logger';
@@ -65,6 +67,7 @@ interface CreatorAgreementDetailsProps {
   experienceGuidelines: string;
   /** Absent for licenses that do not target a universe, e.g. Avatar Marketplace. */
   universe?: RobloxGamesApiModelsResponseGameDetailResponse;
+  creator?: AgreementCreator;
   handleDisputeClick: () => void;
 }
 
@@ -73,7 +76,8 @@ const CreationDetails: React.FC<{
   effectiveLicenseType: LicenseType;
   agreement: HydratedAgreementWithHydratedTargetsResponse;
   experienceGuidelines: string;
-}> = ({ universe, effectiveLicenseType, agreement, experienceGuidelines }) => {
+  creator?: AgreementCreator;
+}> = ({ universe, effectiveLicenseType, agreement, experienceGuidelines, creator }) => {
   const { translate } = useTranslation();
 
   const universeDisplayName = universe?.name ?? '';
@@ -96,6 +100,15 @@ const CreationDetails: React.FC<{
   return (
     <>
       <Typography variant='h5'>{translate('Heading.CreationDetails')}</Typography>
+
+      {creator && (
+        <KeyValuePairContainer>
+          <KeyValuePair
+            label={translate('Label.Creator')}
+            value={<AgreementCreatorLink creator={creator} />}
+          />
+        </KeyValuePairContainer>
+      )}
 
       {universe && (
         <ContentTile
@@ -125,35 +138,33 @@ const CreationDetails: React.FC<{
         />
       )}
 
-      <KeyValuePairContainer>
-        {/* TODO(MUS-2724): Add a KeyValuePair for the creator's identified L90 sales bucket. */}
+      {/* TODO(MUS-2724): Add a KeyValuePair for the creator's identified L90 sales bucket. */}
 
-        {universe && !isMarketplaceSaleLicense && (
-          <>
-            <KeyValuePair
-              label={translate('Label.ContentMaturity')}
-              value={experienceGuidelines}
-              tooltipText={translate('Label.TooltipContentMaturity')}
-            />
+      {universe && !isMarketplaceSaleLicense && (
+        <KeyValuePairContainer>
+          <KeyValuePair
+            label={translate('Label.ContentMaturity')}
+            value={experienceGuidelines}
+            tooltipText={translate('Label.TooltipContentMaturity')}
+          />
 
-            <KeyValuePair
-              label={translate('Label.RangeDau')}
-              value={translate(
-                getCreationDauRangeLabelFromEnum(
-                  agreement.agreementTargets?.[0].universeMetrics?.dau7DayBucket,
-                ),
-              )}
-            />
-            <KeyValuePair
-              label={translate('Label.Description')}
-              value={
-                // Ensures description matches formatting on Experience Detail Page
-                <Typography whiteSpace='pre-wrap'>{universe.description}</Typography>
-              }
-            />
-          </>
-        )}
-      </KeyValuePairContainer>
+          <KeyValuePair
+            label={translate('Label.RangeDau')}
+            value={translate(
+              getCreationDauRangeLabelFromEnum(
+                agreement.agreementTargets?.[0].universeMetrics?.dau7DayBucket,
+              ),
+            )}
+          />
+          <KeyValuePair
+            label={translate('Label.Description')}
+            value={
+              // Ensures description matches formatting on Experience Detail Page
+              <Typography whiteSpace='pre-wrap'>{universe.description}</Typography>
+            }
+          />
+        </KeyValuePairContainer>
+      )}
     </>
   );
 };
@@ -167,6 +178,7 @@ const CreatorAgreementDetailsTabContent: React.FC<CreatorAgreementDetailsProps> 
   listing,
   experienceGuidelines,
   universe,
+  creator,
   handleDisputeClick,
 }) => {
   const { classes } = useStyles();
@@ -330,12 +342,27 @@ const CreatorAgreementDetailsTabContent: React.FC<CreatorAgreementDetailsProps> 
     license.visibility === LicenseVisibility.Public && isNonEmptyString(listing.id)
       ? EXPLORE_LISTING_DETAILS(listing.id)
       : undefined;
+  const showCreationDetailsBeforePitch =
+    agreement.status === AgreementStatus.Active || agreement.status === AgreementStatus.Accepted;
+  const creationDetailsSection = (
+    <>
+      <AmDivider />
+
+      <CreationDetails
+        agreement={agreement}
+        universe={universe}
+        effectiveLicenseType={effectiveLicenseType}
+        experienceGuidelines={experienceGuidelines}
+        creator={creator}
+      />
+    </>
+  );
 
   return (
     <>
-      <h2 className='text-heading-medium content-emphasis margin-none'>
+      <Typography variant='h5' component='h2'>
         {translate('Heading.Overview')}
-      </h2>
+      </Typography>
 
       {
         // Show received license education text only for licenses offered by IPH
@@ -476,16 +503,9 @@ const CreatorAgreementDetailsTabContent: React.FC<CreatorAgreementDetailsProps> 
         </Flex>
       )}
 
+      {showCreationDetailsBeforePitch && creationDetailsSection}
       <CreatorIntent agreement={agreement} />
-
-      <AmDivider />
-
-      <CreationDetails
-        agreement={agreement}
-        universe={universe}
-        effectiveLicenseType={effectiveLicenseType}
-        experienceGuidelines={experienceGuidelines}
-      />
+      {!showCreationDetailsBeforePitch && creationDetailsSection}
 
       <GuidelinesAndRestrictionsSummaryModal
         isOpen={isGuidelinesAndRestrictionsModalOpen}

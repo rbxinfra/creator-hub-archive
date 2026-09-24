@@ -1,8 +1,7 @@
 import type { FunctionComponent } from 'react';
 import { useEffect, useState, useCallback } from 'react';
 import type { DisputeReason } from '@rbx/client-content-licensing-api/v1';
-import { AgreementStatus, ContentType } from '@rbx/client-content-licensing-api/v1';
-import { AccountOwnerTypeEnum } from '@rbx/client-rights/v1';
+import { AgreementStatus } from '@rbx/client-content-licensing-api/v1';
 import { StatusCodes } from '@rbx/core';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { Typography, Tabs, Tab } from '@rbx/ui';
@@ -24,6 +23,7 @@ import { NO_GAME_FOUND_FOR_ID, useDebouncedGameDetails } from '../agreements/hoo
 import { useGetExperienceGuidelines } from '../agreements/hooks/useGetExperienceGuidelines';
 import AmDivider from '../components/AmDivider';
 import { CREATOR_AGREEMENTS_TAB_HREF } from '../urls';
+import { getAgreementTargetOwnerType } from '../utils/agreementCreator';
 import { normalizeCreatorType } from '../utils/creatorName';
 import { isNextDisputeFinal } from '../utils/disputeReason';
 import { licenseUsesUniverseAgreementTarget } from '../utils/licenseUsesUniverseAgreementTarget';
@@ -202,12 +202,7 @@ const CreatorAgreementDetailsContainer: FunctionComponent<
   });
 
   const agreementTarget = agreementDetailsRequest.data?.agreement.agreementTargets?.[0];
-  const agreementTargetOwnerType =
-    agreementTarget?.contentType === ContentType.Group
-      ? AccountOwnerTypeEnum.RobloxGroup
-      : agreementTarget?.contentType === ContentType.User
-        ? AccountOwnerTypeEnum.RobloxUser
-        : undefined;
+  const agreementTargetOwnerType = getAgreementTargetOwnerType(agreementTarget?.contentType);
   const creatorOwnerId = agreementTargetOwnerType
     ? (agreementTarget?.contentId ?? undefined)
     : account?.ownerId;
@@ -271,6 +266,15 @@ const CreatorAgreementDetailsContainer: FunctionComponent<
     universeRequest.data != null && universeRequest.data !== NO_GAME_FOUND_FOR_ID
       ? universeRequest.data
       : undefined;
+  const universeCreatorType = normalizeCreatorType(universe?.creator?.type);
+  const displayedCreator =
+    universe?.creator?.id != null && universe.creator.name && universeCreatorType
+      ? {
+          creatorId: universe.creator.id,
+          creatorName: universe.creator.name,
+          creatorType: universeCreatorType,
+        }
+      : creator;
   const activityLog = agreement.activityLog ?? [];
   const currentTab = isCreatorAgreementDetailsTab(tabParam)
     ? tabParam
@@ -319,6 +323,7 @@ const CreatorAgreementDetailsContainer: FunctionComponent<
           listing={listing}
           experienceGuidelines={experienceGuidelines}
           universe={universe}
+          creator={displayedCreator}
           handleDisputeClick={handleDisputeClick}
         />
       )}

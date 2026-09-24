@@ -480,35 +480,38 @@ const CollectibleCategoryFilter = ({ value, onChange }: CollectibleCategoryFilte
     );
   };
 
+  const categoryHeading = tPendingTranslation(
+    'Category',
+    'Heading above Avatar Marketplace category filter options',
+    translationKey('Label.Category', TranslationNamespace.AgreementsManager),
+  );
+
   return (
-    <RadioGroup
-      aria-label={tPendingTranslation(
-        'Avatar item category',
-        'Accessible label for the Avatar Marketplace category filter',
-        translationKey('Label.AvatarItemCategoryFilter', TranslationNamespace.AgreementsManager),
-      )}
-      value={selectedValue}
-      onChange={(event) => {
-        const nextValue = CATEGORY_VALUE_BY_STRING.get(event.target.value);
-        if (nextValue !== undefined) {
-          setPendingValues([nextValue]);
-        }
-      }}
-      className='flex flex-col'
-      data-testid='collectible-category-filter'>
-      {CATEGORY_OPTIONS.map((option, index) => (
-        <div key={option.value} className='flex flex-col'>
-          {renderOption(option)}
-          {index === 0 && (
-            <div
-              className='[margin:var(--gap-xsmall)_0] [border-top:var(--stroke-thin)_solid_var(--color-stroke-default)]'
-              data-testid='collectible-category-filter-divider'
-            />
-          )}
-          {isOptionExpanded(option) && option.children?.map((child) => renderOption(child, true))}
-        </div>
-      ))}
-    </RadioGroup>
+    <div>
+      <Typography variant='h6'>{categoryHeading}</Typography>
+      <RadioGroup
+        aria-label={tPendingTranslation(
+          'Avatar item category',
+          'Accessible label for the Avatar Marketplace category filter',
+          translationKey('Label.AvatarItemCategoryFilter', TranslationNamespace.AgreementsManager),
+        )}
+        value={selectedValue}
+        onChange={(event) => {
+          const nextValue = CATEGORY_VALUE_BY_STRING.get(event.target.value);
+          if (nextValue !== undefined) {
+            setPendingValues([nextValue]);
+          }
+        }}
+        className='flex flex-col'
+        data-testid='collectible-category-filter'>
+        {CATEGORY_OPTIONS.map((option) => (
+          <div key={option.value} className='flex flex-col'>
+            {renderOption(option)}
+            {isOptionExpanded(option) && option.children?.map((child) => renderOption(child, true))}
+          </div>
+        ))}
+      </RadioGroup>
+    </div>
   );
 };
 

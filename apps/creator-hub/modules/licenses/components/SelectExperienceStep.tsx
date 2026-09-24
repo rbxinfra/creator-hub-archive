@@ -13,7 +13,7 @@ import { getMaturityRatingLabel } from '@modules/ip/license-manager/utils/maturi
 import type { Creator } from '@modules/miscellaneous/common';
 import { CreatorType } from '@modules/miscellaneous/common';
 import { PageLoading } from '@modules/miscellaneous/components';
-import Flex from '@modules/miscellaneous/components/Flex';
+import { Flex } from '@modules/miscellaneous/components/Flex';
 import useApplyToLicenseContainerStyles from '../containers/ApplyToLicenseContainer.styles';
 import SelectedCreatorContext from '../context/SelectedCreatorContext';
 import SelectedExperienceContext from '../context/SelectedExperienceContext';
@@ -106,30 +106,28 @@ const SelectExperienceStep: FunctionComponent<SelectExperienceStepProps> = ({
       </Grid>
       <Grid item container flexDirection='column'>
         <Grid item>
-          <Typography variant='body2' color='secondary'>
+          <Typography variant='body1'>
             {translate('Label.LicenseNameValue', {
               name: license.name ?? '',
             })}
           </Typography>
         </Grid>
         <Grid item>
-          <Typography variant='body2' color='secondary'>
+          <Typography variant='body1'>
             {translate('Label.MaxMaturityRatingValue', {
               maturity: translate(getMaturityRatingLabel(license.maxAgeRating)),
             })}
           </Typography>
         </Grid>
         <Grid item>
-          <Typography variant='body2' color='secondary'>
+          <Typography variant='body1'>
             {translate('Label.MinAvgDausValue', {
               minDau: translate(getDauLicenseLabelFromEnum(license.dau7DayThreshold)),
             })}
           </Typography>
         </Grid>
         <Grid item>
-          <Typography variant='body2' color='secondary'>
-            {translate('Label.PublicExperience')}
-          </Typography>
+          <Typography variant='body1'>{translate('Label.PublicExperience')}</Typography>
         </Grid>
         {errorMessage && (
           <Grid item>

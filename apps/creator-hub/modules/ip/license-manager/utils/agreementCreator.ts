@@ -6,9 +6,19 @@ import usersClient from '@modules/clients/users';
 import { CreatorType } from '@modules/miscellaneous/common';
 
 export interface AgreementCreator {
+  creatorId: number;
   creatorName: string;
-  creatorType?: CreatorType;
+  creatorType: CreatorType;
 }
+
+export const getAgreementTargetOwnerType = (
+  contentType?: ContentType | null,
+): AccountOwnerTypeEnum | undefined =>
+  contentType === ContentType.Group
+    ? AccountOwnerTypeEnum.RobloxGroup
+    : contentType === ContentType.User
+      ? AccountOwnerTypeEnum.RobloxUser
+      : undefined;
 
 /**
  * Resolves the Roblox handle behind a Rights account owner. The creator's name is
@@ -25,12 +35,24 @@ export const getAccountOwnerCreator = async (
 
   if (ownerType === AccountOwnerTypeEnum.RobloxGroup) {
     const group = await groupsClient.getGroupInfo(numericOwnerId).catch(() => undefined);
-    return group?.name ? { creatorName: group.name, creatorType: CreatorType.Group } : undefined;
+    return group?.name
+      ? {
+          creatorId: numericOwnerId,
+          creatorName: group.name,
+          creatorType: CreatorType.Group,
+        }
+      : undefined;
   }
 
   if (ownerType === AccountOwnerTypeEnum.RobloxUser) {
     const user = await usersClient.getUserById(numericOwnerId).catch(() => undefined);
-    return user?.name ? { creatorName: user.name, creatorType: CreatorType.User } : undefined;
+    return user?.name
+      ? {
+          creatorId: numericOwnerId,
+          creatorName: user.name,
+          creatorType: CreatorType.User,
+        }
+      : undefined;
   }
 
   return undefined;
@@ -41,12 +63,7 @@ export const getAgreementTargetCreator = (
   contentId?: string | null,
   contentType?: ContentType | null,
 ): Promise<AgreementCreator | undefined> => {
-  const ownerType =
-    contentType === ContentType.Group
-      ? AccountOwnerTypeEnum.RobloxGroup
-      : contentType === ContentType.User
-        ? AccountOwnerTypeEnum.RobloxUser
-        : undefined;
+  const ownerType = getAgreementTargetOwnerType(contentType);
   return getAccountOwnerCreator(contentId ?? undefined, ownerType);
 };
 

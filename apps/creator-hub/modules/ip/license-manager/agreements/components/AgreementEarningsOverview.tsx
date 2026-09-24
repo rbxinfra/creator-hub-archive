@@ -1,12 +1,13 @@
 import { type FC, useMemo } from 'react';
 import { Alert, Button, Icon, ProgressCircle } from '@rbx/foundation-ui';
 import { Locale, useLocalization, useTranslation, withTranslation } from '@rbx/intl';
+import { Typography } from '@rbx/ui';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import OverviewCard from '../../components/OverviewCard';
 import { EXTERNAL_MY_TRANSACTIONS_HREF } from '../../urls';
-import useGetRevenueTargetEarningsByAgreement from '../hooks/useGetRevenueTargetEarningsByAgreement';
+import { useGetRevenueTargetEarningsByAgreement } from '../hooks/useGetRevenueTargetEarningsByAgreement';
 import AgreementEarningsTable, {
   type AgreementEarningsAudience,
   isDisplayableRevenueTargetEarning,
@@ -75,11 +76,9 @@ const AgreementEarningsOverview: FC<AgreementEarningsOverviewProps> = ({
 
   return (
     <section aria-labelledby='agreement-analytics-overview' className='flex flex-col gap-xlarge'>
-      <h2
-        id='agreement-analytics-overview'
-        className='text-heading-medium content-emphasis margin-none'>
+      <Typography variant='h5' component='h2' id='agreement-analytics-overview'>
         {translate('Heading.Overview')}
-      </h2>
+      </Typography>
 
       <div className='flex flex-col gap-xxlarge'>
         <div className='grid gap-medium [grid-template-columns:minmax(0,1fr)] medium:[grid-template-columns:repeat(3,minmax(0,576px))]'>
