@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
 import type { TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
 import type { FormattedText, TranslationKey } from '@modules/analytics-translations/types';
@@ -213,6 +213,12 @@ const AnalyticsDataTable = <TColumnKey extends string>({
   type ColumnKeyWithTimestamp = TColumnKey | TRAQIV2Dimension | typeof TIMESTAMP_PSEUDO_DIMENSION;
 
   const translationDependencies = useRAQIV2TranslationDependencies();
+  // Request callbacks must not change identity with translation lookups: data
+  // loaders update those lookups (e.g. avatar item names), and a new callback
+  // resets the paginated request, which would refetch in a loop.
+  const translationDependenciesRef = useRef(translationDependencies);
+  // oxlint-disable-next-line react/refs -- callbacks read this ref asynchronously and need the latest value without triggering callback recreation
+  translationDependenciesRef.current = translationDependencies;
 
   const { client } = useRAQIV2Client(ignoreCache ?? false);
   const loadUniverseForRowResponses = useLoadUniverseIds();
@@ -278,7 +284,7 @@ const AnalyticsDataTable = <TColumnKey extends string>({
               id,
               data,
               dimension,
-              translationDependencies,
+              translationDependenciesRef.current,
               breakdownColumnTypeOverride,
               context?.granularity,
             );
@@ -302,7 +308,7 @@ const AnalyticsDataTable = <TColumnKey extends string>({
           dimension,
           requestBreakdowns,
           client,
-          translationDependencies,
+          translationDependenciesRef.current,
           requiredBreakdownRows,
           breakdownColumnTypeOverride,
           // Same row-union seeding as the metric-primary path
@@ -321,7 +327,6 @@ const AnalyticsDataTable = <TColumnKey extends string>({
       context,
       requestDataColumnSpecs,
       client,
-      translationDependencies,
       requiredBreakdownRows,
       breakdownColumnTypeOverride,
       mergeMetricBreakdownRows,
@@ -418,6 +423,7 @@ const AnalyticsDataTable = <TColumnKey extends string>({
   const requestSpecByKey = useMemo(
     () =>
       new Map<ColumnKeyWithTimestamp, TableColumnSpec<ColumnKeyWithTimestamp>>(
+        // oxlint-disable-next-line react/refs -- ref reads are deferred to async invocation time, not executed during render
         [...dimensionColumnSpecs, ...requestDataColumnSpecs].map((spec) => [spec.columnKey, spec]),
       ),
     [dimensionColumnSpecs, requestDataColumnSpecs],
@@ -443,7 +449,7 @@ const AnalyticsDataTable = <TColumnKey extends string>({
           dataSpec,
           request,
           client,
-          translationDependencies,
+          translationDependenciesRef.current,
           isTotalRowIncluded,
           requiredBreakdownRows,
           mergeMetricBreakdownRows
@@ -466,7 +472,6 @@ const AnalyticsDataTable = <TColumnKey extends string>({
       client,
       requestDataColumnSpecs,
       requestSpecByKey,
-      translationDependencies,
       isTotalRowIncluded,
       mergeMetricBreakdownRows,
       requiredBreakdownRows,

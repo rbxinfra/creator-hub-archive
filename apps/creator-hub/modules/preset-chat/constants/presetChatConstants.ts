@@ -14,6 +14,15 @@ export const VALID_PRESET_TEXT_REGEX = /^[a-zA-Z][a-zA-Z\s'-]*[a-zA-Z']$/;
 
 export const collapseWhitespace = (text: string): string => text.trim().replaceAll(/\s+/g, ' ');
 
+export const isCategoryEmpty = (category: {
+  name: string;
+  presets: { text: string }[];
+}): boolean => {
+  const hasName = collapseWhitespace(category.name).length > 0;
+  const hasPreset = category.presets.some((p) => collapseWhitespace(p.text).length > 0);
+  return !hasName && !hasPreset;
+};
+
 export const DefaultMinPresetsPerCategory = 3;
 
 export const DefaultMaxPresetsPerCategory = 10;

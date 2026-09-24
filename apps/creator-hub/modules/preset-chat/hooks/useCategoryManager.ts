@@ -1,5 +1,9 @@
 import { useCallback, useMemo, useState } from 'react';
-import { DefaultPresetsPerCategory, MaxCustomCategories } from '../constants/presetChatConstants';
+import {
+  DefaultPresetsPerCategory,
+  MaxCustomCategories,
+  isCategoryEmpty,
+} from '../constants/presetChatConstants';
 import type { CategoryFormState, CategoryGroupResponse, Preset, PresetStatus } from '../types';
 
 const createEmptyPresets = (count: number): Preset[] =>
@@ -53,6 +57,7 @@ export type UseCategoryManagerReturn = {
   hasChanges: boolean;
   addCategory: () => void;
   removeCategory: (id: string) => void;
+  removeEmptyCategories: () => void;
   updateCategoryName: (id: string, name: string) => void;
   addPreset: (categoryId: string) => void;
   removePreset: (categoryId: string, presetId: string) => void;
@@ -210,6 +215,10 @@ const useCategoryManager = (
     [prevData],
   );
 
+  const removeEmptyCategories = useCallback(() => {
+    setCategories((prev) => prev.filter((category) => !isCategoryEmpty(category)));
+  }, []);
+
   const canAddCategory = categories.length < MaxCustomCategories;
   const hasChanges = useMemo(
     () => !categoriesMatchServer(categories, serverCategories),
@@ -221,6 +230,7 @@ const useCategoryManager = (
     hasChanges,
     addCategory,
     removeCategory,
+    removeEmptyCategories,
     updateCategoryName,
     addPreset,
     removePreset,

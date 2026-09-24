@@ -16,6 +16,8 @@ type QuickWordsContentProps = {
   categoryManager: UseCategoryManagerReturn;
   overallStatus?: PresetStatus;
   isPublishPending?: boolean;
+  isSavePending?: boolean;
+  isPresetChatFetching?: boolean;
 };
 
 type CategoryItemProps = {
@@ -97,10 +99,13 @@ const QuickWordsContent: FunctionComponent<QuickWordsContentProps> = ({
   categoryManager,
   overallStatus,
   isPublishPending,
+  isSavePending,
+  isPresetChatFetching,
 }) => {
   const { translate } = useTranslationWithNamespace(TranslationNamespace.PresetChat);
   const { settings } = useSettings();
   const isPublishing = overallStatus === 'PUBLISHING' || (isPublishPending ?? false);
+  const isBusy = isPublishing || (isSavePending ?? false) || (isPresetChatFetching ?? false);
   const statusOverride: PresetStatus | undefined = isPublishing ? 'PUBLISHING' : undefined;
   const {
     categories,
@@ -132,7 +137,7 @@ const QuickWordsContent: FunctionComponent<QuickWordsContentProps> = ({
             {translate('EmptyState.Description')}
           </p>
         </div>
-        <Button variant='Emphasis' size='Medium' isDisabled={isPublishing} onClick={addCategory}>
+        <Button variant='Emphasis' size='Medium' isDisabled={isBusy} onClick={addCategory}>
           {translate('Action.AddCategory')}
         </Button>
       </div>
@@ -148,7 +153,7 @@ const QuickWordsContent: FunctionComponent<QuickWordsContentProps> = ({
           category={category}
           minPresetsPerCategory={minPresetsPerCategory}
           maxPresetsPerCategory={maxPresetsPerCategory}
-          isDisabled={isPublishing}
+          isDisabled={isBusy}
           overrideStatus={statusOverride}
           removeCategory={removeCategory}
           updateCategoryName={updateCategoryName}
@@ -162,7 +167,7 @@ const QuickWordsContent: FunctionComponent<QuickWordsContentProps> = ({
         className='self-start'
         variant='Standard'
         size='Medium'
-        isDisabled={!canAddCategory || isPublishing}
+        isDisabled={!canAddCategory || isBusy}
         onClick={addCategory}>
         {translate('Action.AddCategory')}
       </Button>
