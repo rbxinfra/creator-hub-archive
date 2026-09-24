@@ -20,6 +20,7 @@ import type {
   ValidGetExperimentOperationStatusResponse,
 } from '../../api/validExperimentationTypes';
 import { useCreatorExperimentationClient } from '../../CreatorExperimentationClientProvider';
+import type { MetricSelectionConfiguration } from '../types/MetricSelectionConfiguration';
 import isExperimentCreationErrorDueToDuplicatedName from '../utils/isExperimentCreationErrorDueToDuplicatedName';
 import useCallbackWithQueryCacheBreaker from './useCallbackWithQueryCacheBreaker';
 import { getExperimentQueryKey } from './useExperiment';
@@ -32,6 +33,13 @@ type CreationParams = {
   goalMetric: ExperimentMetric;
   durationDays: number;
   targetingCriteria?: TargetingCriteria;
+  // Bundled metric set + primary goal + custom metrics. When present, sent to
+  // the backend as metricConfiguration; when absent, the legacy goalMetric path
+  // is used. Gated by isCustomMetricsBackendEnabled at the call site.
+  metricSelection?: MetricSelectionConfiguration;
+  // True when isCustomMetricsBackendEnabled is on; lets an update avoid
+  // clobbering a saved metricConfiguration with the legacy field.
+  useMetricConfiguration?: boolean;
 } & ValidExperimentConfigurationForCreation;
 
 type UpdateParams = {

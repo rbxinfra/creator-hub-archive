@@ -2,8 +2,10 @@ import type { FC } from 'react';
 import { useCallback, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/router';
 import { HubMeta, buildTitle } from '@rbx/creator-hub-history';
+import { useFlag } from '@rbx/flags';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { Grid, Step, StepLabel, Stepper, Typography } from '@rbx/ui';
+import { isCustomMetricsBackendEnabled as isCustomMetricsBackendEnabledFlag } from '@generated/flags/creatorAnalytics';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { analyticsExperimentsNavigationItem } from '@modules/charts-generic/constants/analyticsNavigationItems';
@@ -30,6 +32,7 @@ import useCreationStepAndQueryParams, {
   stepOrder,
 } from '../hooks/useCreationStepAndQueryParams';
 import useExperiment, { experimentIdPlaceholder } from '../hooks/useExperiment';
+import useExperimentCustomMetrics from '../hooks/useExperimentCustomMetrics';
 
 const ExperimentCreationPageContent: FC = () => {
   const { translate } = useTranslationWrapper(useTranslation());
@@ -55,6 +58,17 @@ const ExperimentCreationPageContent: FC = () => {
     experimentId: experimentId ?? experimentIdPlaceholder,
     refetchOnMount: true,
   });
+
+  const { ready: isCustomMetricsBackendReady, value: isCustomMetricsBackendValue } = useFlag(
+    isCustomMetricsBackendEnabledFlag,
+  );
+  const isCustomMetricsBackendEnabled =
+    isCustomMetricsBackendReady && (isCustomMetricsBackendValue ?? false);
+  const { customMetrics: hydratedCustomMetrics, isLoading: isCustomMetricsLoading } =
+    useExperimentCustomMetrics({
+      experimentId: experimentId ?? experimentIdPlaceholder,
+      enabled: isCustomMetricsBackendEnabled && !!experimentId,
+    });
 
   const experimentType = useMemo(() => {
     // When editing, prefer the experiment's actual type; otherwise,
@@ -101,7 +115,14 @@ const ExperimentCreationPageContent: FC = () => {
   }
 
   if (experimentId) {
-    if (isExperimentPending) {
+    // Wait for the experiment, the backend flag to resolve (until then
+    // isCustomMetricsBackendEnabled is falsely false), and — when enabled — the
+    // custom metrics, so the edit form hydrates before it mounts.
+    if (
+      isExperimentPending ||
+      !isCustomMetricsBackendReady ||
+      (isCustomMetricsBackendEnabled && isCustomMetricsLoading)
+    ) {
       return <PageLoading />;
     }
     if (!experiment) {
@@ -188,7 +209,10 @@ const ExperimentCreationPageContent: FC = () => {
       </Grid>
 
       <VariantsConfigurationProvider>
-        <ExperimentCreationFormProvider experimentType={experimentType} experiment={experiment}>
+        <ExperimentCreationFormProvider
+          experimentType={experimentType}
+          experiment={experiment}
+          hydratedCustomMetrics={hydratedCustomMetrics}>
           <Grid item container>
             {activeStep === ExperimentCreationSteps.Setup && (
               <ExperimentSetupStep

@@ -6,10 +6,10 @@ import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import usePastExperimentsWithCustomMetrics from '../hooks/usePastExperimentsWithCustomMetrics';
 import type { CustomMetric } from '../types/CustomMetric';
 import { MAX_CUSTOM_METRICS } from '../types/CustomMetric';
 import type { SetupStepFormData } from '../types/FormData';
+import type { PastExperimentWithCustomMetrics } from '../types/PastExperimentWithCustomMetrics';
 import { draftToMetric } from '../utils/customMetricDraft';
 import type { CustomMetricDraft } from '../utils/customMetricDraft';
 import { cloneCustomMetric, getDisplayableFilters } from '../utils/customMetricOptions';
@@ -17,8 +17,16 @@ import AddMetricFromPastExperimentModal from './AddMetricFromPastExperimentModal
 import CustomMetricDrawer from './CustomMetricDrawer';
 import useCustomMetricBadges from './useCustomMetricBadges';
 
+// Stable empty reference for the default `pastExperiments` prop.
+const NO_PAST_EXPERIMENTS: PastExperimentWithCustomMetrics[] = [];
+
 type CustomMetricsCardProps = {
   disabled?: boolean;
+  // Past experiments (with custom metrics) the creator can copy from, fetched by
+  // the consumer so this component stays presentational and provider-free.
+  pastExperiments?: PastExperimentWithCustomMetrics[];
+  isPastExperimentsLoading?: boolean;
+  isPastExperimentsError?: boolean;
 };
 
 // Which metric (if any) the create/edit drawer is currently open for.
@@ -36,7 +44,12 @@ type DrawerState = { mode: 'add' } | { mode: 'edit'; index: number; metric: Cust
  * metrics are captured in the form but not yet sent to the backend (UI-only
  * phase of the custom metrics & experiment templates work).
  */
-const CustomMetricsCard: FunctionComponent<CustomMetricsCardProps> = ({ disabled = false }) => {
+const CustomMetricsCard: FunctionComponent<CustomMetricsCardProps> = ({
+  disabled = false,
+  pastExperiments = NO_PAST_EXPERIMENTS,
+  isPastExperimentsLoading = false,
+  isPastExperimentsError = false,
+}) => {
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
   const { dimensionValueLabel } = useCustomMetricBadges();
   const { control } = useFormContext<SetupStepFormData>();
@@ -50,15 +63,6 @@ const CustomMetricsCard: FunctionComponent<CustomMetricsCardProps> = ({ disabled
     keyName: 'fieldId',
   });
 
-  // Past experiments the creator can copy custom metrics from. Currently a
-  // UI-only stub — see the hook for the backend/client work needed to wire real
-  // data. The "Add from past experiment" affordance is hidden when there are
-  // none to copy from.
-  const {
-    experiments: pastExperiments,
-    isLoading: isPastExperimentsLoading,
-    isError: isPastExperimentsError,
-  } = usePastExperimentsWithCustomMetrics();
   // Offer the "add from past experiment" affordance unless we've confirmed the
   // creator has no past experiments to copy from (a successful, empty load).
   // Staying visible during loading / on error keeps the modal's own loading and
@@ -105,7 +109,12 @@ const CustomMetricsCard: FunctionComponent<CustomMetricsCardProps> = ({ disabled
         nextIdRef.current += 1;
         append(draftToMetric(draft, `custom-metric-${insertionIndex}`));
       } else {
-        update(drawerState.index, draftToMetric(draft, drawerState.metric.id));
+        // Carry backend provenance through the edit so a saved metric is sent
+        // as an update to the original definition, not a brand-new inline metric.
+        update(drawerState.index, {
+          ...draftToMetric(draft, drawerState.metric.id),
+          sourceDefinition: drawerState.metric.sourceDefinition,
+        });
       }
     },
     [drawerState, append, update],

@@ -16,6 +16,7 @@ import {
   Typography,
 } from '@rbx/ui';
 import {
+  isCustomMetricsBackendEnabled as isCustomMetricsBackendEnabledFlag,
   isExperimentTargetingEnabled as isExperimentTargetingEnabledFlag,
   isExperimentationTemplatesEnabled as isExperimentationTemplatesEnabledFlag,
 } from '@generated/flags/creatorAnalytics';
@@ -39,6 +40,8 @@ import {
   getCompletedTargetingClauses,
   hasIncompleteTargetingClause,
 } from '../../utils/experimentTargetingTransforms';
+import usePastExperimentsWithCustomMetrics from '../hooks/usePastExperimentsWithCustomMetrics';
+import type { CustomMetric } from '../types/CustomMetric';
 import type { SetupStepFormData } from '../types/FormData';
 import { MetricTemplateType } from '../types/MetricTemplateType';
 import ExperimentTypeTranslationKeys from '../utils/experimentTypeTranslationKeys';
@@ -88,6 +91,10 @@ const ExperimentSetupStep: FunctionComponent<ExperimentSetupStepProps> = ({
     useFlag(isExperimentationTemplatesEnabledFlag);
   const isExperimentationTemplatesEnabled =
     isExperimentationTemplatesFlagReady && (isExperimentationTemplatesFlagValue ?? false);
+  const { ready: isCustomMetricsBackendFlagReady, value: isCustomMetricsBackendFlagValue } =
+    useFlag(isCustomMetricsBackendEnabledFlag);
+  const isCustomMetricsBackendEnabled =
+    isCustomMetricsBackendFlagReady && (isCustomMetricsBackendFlagValue ?? false);
   const { translate, tPendingTranslation } = useTranslationWrapper(useTranslation());
 
   const validateTargetingClauses: Validate<TargetingClauseFormData[], SetupStepFormData> =
@@ -112,6 +119,38 @@ const ExperimentSetupStep: FunctionComponent<ExperimentSetupStepProps> = ({
 
   const experimentType = useWatch({ control, name: 'type' });
   const metricTemplateType = useWatch({ control, name: 'metricTemplateType' });
+  const customMetrics = useWatch({ control, name: 'customMetrics' });
+  const goalCustomMetricClientId = useWatch({ control, name: 'goalCustomMetricClientId' });
+
+  // A custom metric can be picked as the goal only when the custom metrics UI is
+  // shown (metric set = Custom) AND the backend can actually persist it — so the
+  // two flag states stay consistent and a custom goal is never silently dropped.
+  const canSelectCustomGoalMetric =
+    isExperimentationTemplatesEnabled &&
+    isCustomMetricsBackendEnabled &&
+    metricTemplateType === MetricTemplateType.Custom;
+
+  const selectableCustomMetrics: CustomMetric[] = useMemo(
+    () => (canSelectCustomGoalMetric ? (customMetrics ?? []) : []),
+    [canSelectCustomGoalMetric, customMetrics],
+  );
+
+  // The effective custom goal: only honor the stored client id while its metric
+  // is still selectable (derived during render — no effect — so a deleted metric
+  // or a metric-set change simply falls back to the built-in goal). See the
+  // Select value and `validateGoalMetric` below, which use the same check.
+  const hasSelectableCustomGoal = selectableCustomMetrics.some(
+    (metric) => metric.id === goalCustomMetricClientId,
+  );
+
+  // Past experiments (with custom metrics) the creator can copy from — fetched
+  // here so CustomMetricsCard stays presentational (see its props). Only fetched
+  // when the custom metrics card is actually shown to avoid a wasted N+1.
+  const {
+    experiments: pastExperiments,
+    isLoading: isPastExperimentsLoading,
+    isError: isPastExperimentsError,
+  } = usePastExperimentsWithCustomMetrics({ enabled: canSelectCustomGoalMetric });
 
   const { field: targetingClausesField, fieldState: targetingClausesFieldState } = useController({
     control,
@@ -265,8 +304,16 @@ const ExperimentSetupStep: FunctionComponent<ExperimentSetupStepProps> = ({
 
   // Goal metric selector validator
   const validateGoalMetric: Validate<ExperimentMetric | null, SetupStepFormData> = useCallback(
-    (value) => {
-      if (value) {
+    (value, formValues) => {
+      // A goal is set when either a built-in metric is chosen, or a custom metric
+      // goal is chosen that still exists (a stale id for a deleted metric doesn't
+      // count).
+      const hasValidCustomGoal =
+        !!formValues.goalCustomMetricClientId &&
+        formValues.customMetrics.some(
+          (metric) => metric.id === formValues.goalCustomMetricClientId,
+        );
+      if (value || hasValidCustomGoal) {
         return true;
       }
       return translate(
@@ -386,6 +433,9 @@ const ExperimentSetupStep: FunctionComponent<ExperimentSetupStepProps> = ({
         <Grid item>
           <CustomMetricsCard
             disabled={!!(experiment && experiment.state !== ExperimentState.Draft)}
+            pastExperiments={pastExperiments}
+            isPastExperimentsLoading={isPastExperimentsLoading}
+            isPastExperimentsError={isPastExperimentsError}
           />
         </Grid>
       )}
@@ -401,6 +451,21 @@ const ExperimentSetupStep: FunctionComponent<ExperimentSetupStepProps> = ({
             <FormControl fullWidth>
               <Select
                 {...field}
+                // The goal can be a built-in metric or one of the custom metrics;
+                // show whichever is selected and route the change to the matching
+                // form field. A stale custom id (metric deleted / set changed)
+                // falls back to the built-in value.
+                value={(hasSelectableCustomGoal ? goalCustomMetricClientId : field.value) ?? ''}
+                onChange={(e) => {
+                  const selected = e.target.value;
+                  if (selectableCustomMetrics.some((metric) => metric.id === selected)) {
+                    setValue('goalCustomMetricClientId', selected, { shouldDirty: true });
+                    field.onChange(null);
+                  } else {
+                    setValue('goalCustomMetricClientId', null, { shouldDirty: true });
+                    field.onChange(e);
+                  }
+                }}
                 data-testid='goal-metric-label'
                 label={translate(
                   translationKey(
@@ -430,6 +495,11 @@ const ExperimentSetupStep: FunctionComponent<ExperimentSetupStepProps> = ({
                       getAnalyticsMetricDisplayConfig(ExperimentMetricToRAQIV2Metric[metric])
                         .localizedName,
                     )}
+                  </MenuItem>
+                ))}
+                {selectableCustomMetrics.map((metric) => (
+                  <MenuItem key={metric.id} value={metric.id}>
+                    {metric.name}
                   </MenuItem>
                 ))}
               </Select>

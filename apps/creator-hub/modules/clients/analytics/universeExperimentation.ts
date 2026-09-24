@@ -1,6 +1,10 @@
 import { UniverseExperimentationAPIApi } from '@rbx/client-universe-configs-web-api/v1';
 import { createClientConfiguration } from '../utils/createClientConfiguration';
 
+// Re-export as a value (const object) — the backend metric template type enum,
+// used to build/read metricConfiguration. Also carries the type of the same name.
+export { MetricTemplateType } from '@rbx/client-universe-configs-web-api/v1';
+
 const configuration = createClientConfiguration('universe-configs-web-api', 'bedev2');
 
 const client = new UniverseExperimentationAPIApi(configuration);
@@ -45,6 +49,24 @@ export type {
   V1UniversesUniverseIdExperimentsGetRequest,
   ListExperimentsResponse,
   ExperimentSummary,
+  // metric configuration (metric set + custom metrics)
+  CreateExperimentDataMetricConfiguration,
+  ExperimentMetricConfigurationInputMetricSelection,
+  ExperimentMetricInput,
+  ExperimentMetricInputCustomMetric,
+  ExperimentCustomMetricInputInlineDefinition,
+  MetricFilterInput,
+  // per-experiment custom metrics (read)
+  V1UniversesUniverseIdExperimentExperimentIdCustomMetricsGetRequest,
+  ListExperimentCustomMetricsResponse,
+  ExperimentCustomMetric,
+  MetricDefinitionSpec,
+  MetricFilter,
+  // resolved metric configuration on the experiment read (creator-experience-config#815)
+  ProductExperimentMetricConfiguration,
+  ExperimentMetricConfigurationMetricSelection,
+  ExperimentMetricOutput,
+  ExperimentCustomMetricMetricDefinition,
   // discard experiment
   V1UniversesUniverseIdExperimentExperimentIddiscardPostRequest,
   DiscardExperimentResponse,

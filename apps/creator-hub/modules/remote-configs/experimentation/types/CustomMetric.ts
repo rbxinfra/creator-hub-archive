@@ -42,11 +42,25 @@ export enum CustomMetricCategory {
   Custom = 'Custom',
 }
 
+// Backend provenance for a custom metric hydrated from an existing experiment.
+// Absent for metrics created in this session (which are sent as brand-new
+// inline definitions). When present, the write path preserves this definition
+// id — sending the metric by reference (unchanged) or as an update (edited)
+// rather than creating a new inline metric. See `customMetricToMetricInput`.
+export type CustomMetricSourceDefinition = {
+  id: number;
+  version: number;
+};
+
 // Fields shared by every custom metric, regardless of category.
 type CustomMetricBase = {
   // Client-only identifier used for stable list keys and edit/delete targeting.
   // Not persisted to the backend.
   id: string;
+  // Set only when this metric was hydrated from a saved experiment; drives the
+  // write oneof (reference / update vs a new inline definition). Never touched
+  // by the drawer — the edit flow carries it through unchanged.
+  sourceDefinition?: CustomMetricSourceDefinition;
   name: string;
   // The computation this metric performs. Restricted per category — see
   // `CALCULATIONS_BY_CATEGORY` in `customMetricOptions`.

@@ -1,0 +1,418 @@
+import {
+  RAQIV2Dimension,
+  RAQIV2ExperimentationMetrics,
+  RAQIV2Metric,
+} from '@rbx/creator-hub-analytics-config';
+import logAnalyticsError from '@modules/charts-generic/utils/logAnalyticsError';
+import type {
+  CreateExperimentDataMetricConfiguration,
+  ProductExperimentMetricConfiguration,
+  ExperimentCustomMetricInputInlineDefinition,
+  ExperimentCustomMetricMetricDefinition,
+  ExperimentMetricInput,
+  MetricDefinitionSpec,
+  MetricFilterInput,
+  MetricTemplateType as ApiMetricTemplateType,
+} from '@modules/clients/analytics/universeExperimentation';
+import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
+import { ExperimentMetric } from '../../api/universeExperimentationClientEnums';
+import type { CustomMetric } from '../types/CustomMetric';
+import { CustomMetricCategory } from '../types/CustomMetric';
+import { CustomMetricCalculation } from '../types/CustomMetricCalculation';
+import type { MetricSelectionConfiguration } from '../types/MetricSelectionConfiguration';
+import { MetricTemplateType } from '../types/MetricTemplateType';
+import { CALCULATIONS_BY_CATEGORY, getMetricPrimaryValue } from './customMetricOptions';
+
+/**
+ * Adapter between the create-experiment form's metric-set / custom-metric domain
+ * model and the universe-configs backend `metricConfiguration` shape
+ * (creator-experience-config #780 write path, #800 read path).
+ *
+ * Pure functions only — no React or query concerns — so the mapping stays
+ * unit-testable, mirroring `customMetricOptions.ts`.
+ *
+ * On the wire each goal/learning metric is either a stable *named* metric
+ * (`metricName`, a `RAQIV2Metric` value that is a member of
+ * `RAQIV2ExperimentationMetrics`) or a creator-defined custom metric carried
+ * under `customMetric.inlineDefinition`. The first goal metric is the primary
+ * goal. NOTE: custom metrics currently fail at the gateway until CES supports
+ * them — only named metrics + the template type persist today. This wiring is
+ * gated behind the `isCustomMetricsBackendEnabled` flag.
+ */
+
+// Local metric-set enum → backend `MetricTemplateType` const-object value.
+const METRIC_TEMPLATE_TYPE_TO_API: Record<MetricTemplateType, ApiMetricTemplateType> = {
+  [MetricTemplateType.Default]: 'METRIC_TEMPLATE_TYPE_DEFAULT',
+  [MetricTemplateType.Ads]: 'METRIC_TEMPLATE_TYPE_ADS',
+  [MetricTemplateType.Custom]: 'METRIC_TEMPLATE_TYPE_CUSTOM',
+};
+
+const API_TO_METRIC_TEMPLATE_TYPE: Partial<Record<ApiMetricTemplateType, MetricTemplateType>> = {
+  METRIC_TEMPLATE_TYPE_DEFAULT: MetricTemplateType.Default,
+  METRIC_TEMPLATE_TYPE_ADS: MetricTemplateType.Ads,
+  METRIC_TEMPLATE_TYPE_CUSTOM: MetricTemplateType.Custom,
+};
+
+/**
+ * The primary goal metric (a local `ExperimentMetric`) → the corresponding
+ * `RAQIV2Metric` member of `RAQIV2ExperimentationMetrics` sent as `metricName`.
+ *
+ * WARNING: these pairings are inferred from metric names, not a backend
+ * contract. Confirm with the backend/analytics owners before enabling the flag
+ * in any non-dev environment (see the plan's risk notes). A dev-time assertion
+ * below fails loud if a mapped value is not an experimentation metric.
+ */
+const EXPERIMENT_METRIC_TO_RAQIV2_EXPERIMENTATION_METRIC: Record<ExperimentMetric, RAQIV2Metric> = {
+  [ExperimentMetric.PlaytimePerUser]: RAQIV2Metric.AveragePlayTimeMinutesPerDAU,
+  [ExperimentMetric.Day1Retention]: RAQIV2Metric.D1Retention,
+  [ExperimentMetric.Day7Retention]: RAQIV2Metric.D7Retention,
+  [ExperimentMetric.PayerConversionRate]: RAQIV2Metric.PayingUsersCVR,
+  [ExperimentMetric.AverageRevenuePerUser]: RAQIV2Metric.AverageRevenuePerUser,
+  [ExperimentMetric.AverageRevenuePerPayingUser]: RAQIV2Metric.AverageRevenuePerPayingUser,
+  [ExperimentMetric.AverageSessionTime]: RAQIV2Metric.AverageSessionLengthMinutes,
+};
+
+// The experimentation metric allow-list, widened to a plain array for membership
+// checks (the export is a readonly tuple of specific members).
+const EXPERIMENTATION_METRICS: readonly RAQIV2Metric[] = RAQIV2ExperimentationMetrics;
+
+// Reverse lookup: a custom metric's calculation → the category that offers it.
+// Built from `CALCULATIONS_BY_CATEGORY` so the two never drift.
+const CATEGORY_BY_CALCULATION: Partial<Record<CustomMetricCalculation, CustomMetricCategory>> = {};
+Object.values(CustomMetricCategory).forEach((category) => {
+  CALCULATIONS_BY_CATEGORY[category].forEach((calculation) => {
+    CATEGORY_BY_CALCULATION[calculation] = category;
+  });
+});
+
+// Map the local `ExperimentMetric` to its experimentation `RAQIV2Metric`,
+// logging (but not throwing) if it is somehow not an experimentation metric.
+const toExperimentationMetricName = (goalMetric: ExperimentMetric): RAQIV2Metric => {
+  const metricName = EXPERIMENT_METRIC_TO_RAQIV2_EXPERIMENTATION_METRIC[goalMetric];
+  if (!EXPERIMENTATION_METRICS.includes(metricName)) {
+    logAnalyticsError(
+      `experimentMetricConfiguration: ${metricName} is not a member of RAQIV2ExperimentationMetrics`,
+    );
+  }
+  return metricName;
+};
+
+// The wire filters for a custom metric: its explicit dimension filters plus the
+// category's primary selection(s) folded in as filters. Null primary values and
+// value-less filters are dropped (progressive-fill / half-open rows).
+const customMetricToFilters = (metric: CustomMetric): MetricFilterInput[] => {
+  const filters: MetricFilterInput[] = [];
+
+  const primary = getMetricPrimaryValue(metric);
+  if (primary.value !== null) {
+    filters.push({ dimension: primary.dimension, values: [primary.value] });
+  }
+  // Funnel is the only two-primary category — `getMetricPrimaryValue` returns
+  // only the funnel name, so append the target step separately.
+  if (metric.category === CustomMetricCategory.Funnel && metric.funnelStep !== null) {
+    filters.push({ dimension: RAQIV2Dimension.FunnelStep, values: [metric.funnelStep] });
+  }
+
+  metric.filters.forEach((filter) => {
+    if (filter.values.length > 0) {
+      filters.push({ dimension: filter.dimension, values: [...filter.values] });
+    }
+  });
+
+  return filters;
+};
+
+// A single custom metric → an `ExperimentMetricInput` carrying an inline
+// definition. `metricName` is the `CustomMetricCalculation` value verbatim;
+// `displayName` is the creator-provided name.
+// The inline definition (metric name + display name + folded filters) sent for
+// a custom metric, regardless of whether it ends up as a new inline metric or
+// the updated spec of an existing one.
+const buildInlineDefinition = (
+  metric: CustomMetric,
+): ExperimentCustomMetricInputInlineDefinition => ({
+  metricName: metric.calculation ?? undefined,
+  displayName: metric.name,
+  filters: customMetricToFilters(metric),
+});
+
+// Order-sensitive structural equality of two inline definitions, used to tell an
+// unchanged hydrated metric from an edited one. Both sides come from
+// `buildInlineDefinition`, so the filter order is already normalized.
+const sameInlineDefinition = (
+  a: ExperimentCustomMetricInputInlineDefinition,
+  b: ExperimentCustomMetricInputInlineDefinition,
+): boolean => {
+  if (a.metricName !== b.metricName || a.displayName !== b.displayName) {
+    return false;
+  }
+  const aFilters = a.filters ?? [];
+  const bFilters = b.filters ?? [];
+  return (
+    aFilters.length === bFilters.length &&
+    aFilters.every((filter, index) => {
+      const other = bFilters[index];
+      const values = filter.values ?? [];
+      const otherValues = other.values ?? [];
+      return (
+        filter.dimension === other.dimension &&
+        values.length === otherValues.length &&
+        values.every((value, valueIndex) => value === otherValues[valueIndex])
+      );
+    })
+  );
+};
+
+/**
+ * A custom metric → an `ExperimentMetricInput`, choosing the correct write
+ * oneof from the metric's backend provenance:
+ *
+ * - No `sourceDefinition` (created this session) → `inlineDefinition` (a new
+ *   metric).
+ * - Has `sourceDefinition` and unchanged vs its `original` → `metricDefinitionReference`
+ *   (keep the pinned definition; no new version).
+ * - Has `sourceDefinition` and edited (or `original` unavailable) →
+ *   `metricDefinitionUpdate`, preserving the original id/version rather than
+ *   creating a brand-new inline metric.
+ */
+export const customMetricToMetricInput = (
+  metric: CustomMetric,
+  original?: CustomMetric,
+): ExperimentMetricInput => {
+  const inlineDefinition = buildInlineDefinition(metric);
+  const source = metric.sourceDefinition;
+
+  if (!source) {
+    return { customMetric: { inlineDefinition } };
+  }
+
+  const currentDefinition = { id: source.id, version: source.version };
+
+  if (original && sameInlineDefinition(inlineDefinition, buildInlineDefinition(original))) {
+    return { customMetric: { metricDefinitionReference: currentDefinition } };
+  }
+
+  return {
+    customMetric: { metricDefinitionUpdate: { currentDefinition, spec: inlineDefinition } },
+  };
+};
+
+// A named goal metric → an `ExperimentMetricInput`.
+const namedMetricInput = (goalMetric: ExperimentMetric): ExperimentMetricInput => ({
+  metricName: toExperimentationMetricName(goalMetric),
+});
+
+/**
+ * Build the backend `metricConfiguration` from a {@link MetricSelectionConfiguration}.
+ *
+ * - The primary goal is the first `goalMetrics` entry: the custom metric named
+ *   by `goalCustomMetricClientId` if set (and present), otherwise the built-in
+ *   `goalMetric`.
+ * - For the Custom set the remaining custom metrics follow the primary goal
+ *   (the primary custom metric is not duplicated).
+ */
+export const buildMetricConfiguration = ({
+  metricTemplateType,
+  goalMetric,
+  goalCustomMetricClientId,
+  customMetrics,
+  originalCustomMetrics = [],
+}: MetricSelectionConfiguration): CreateExperimentDataMetricConfiguration => {
+  // A custom metric can only be the primary goal for the Custom set. Gating here
+  // means a stale custom-goal selection left over from switching to Default/Ads
+  // is never sent as the primary goal.
+  const primaryCustomMetric =
+    metricTemplateType === MetricTemplateType.Custom && goalCustomMetricClientId
+      ? customMetrics.find((metric) => metric.id === goalCustomMetricClientId)
+      : undefined;
+
+  // Match each hydrated metric to its pristine original (by backend definition
+  // id) so `customMetricToMetricInput` can tell unchanged from edited.
+  const originalById = new Map<number, CustomMetric>();
+  originalCustomMetrics.forEach((metric) => {
+    if (metric.sourceDefinition) {
+      originalById.set(metric.sourceDefinition.id, metric);
+    }
+  });
+  const toInput = (metric: CustomMetric): ExperimentMetricInput =>
+    customMetricToMetricInput(
+      metric,
+      metric.sourceDefinition ? originalById.get(metric.sourceDefinition.id) : undefined,
+    );
+
+  const goalMetrics: ExperimentMetricInput[] = [];
+  if (primaryCustomMetric) {
+    goalMetrics.push(toInput(primaryCustomMetric));
+  } else if (goalMetric) {
+    goalMetrics.push(namedMetricInput(goalMetric));
+  }
+
+  if (metricTemplateType === MetricTemplateType.Custom) {
+    goalMetrics.push(
+      ...customMetrics.filter((metric) => metric.id !== primaryCustomMetric?.id).map(toInput),
+    );
+  }
+
+  return {
+    metricTemplateType: METRIC_TEMPLATE_TYPE_TO_API[metricTemplateType],
+    metricSelection: { goalMetrics },
+  };
+};
+
+// Backend `MetricTemplateType` → local metric-set enum (null for INVALID/unknown).
+export const toMetricTemplateType = (
+  apiType: ApiMetricTemplateType | undefined,
+): MetricTemplateType | null => (apiType ? (API_TO_METRIC_TEMPLATE_TYPE[apiType] ?? null) : null);
+
+// Client id for a custom metric hydrated from the read. Keyed on the backend
+// definition id so it is stable across renders and lets the primary-goal
+// reference (`goalCustomMetricClientId`) resolve to the same metric.
+const hydratedCustomMetricClientId = (
+  def: ExperimentCustomMetricMetricDefinition,
+  index: number,
+): string => `hydrated-metric-${def.id ?? index}`;
+
+/**
+ * Map the read-side resolved `metricConfiguration` (creator-experience-config
+ * #815) into the setup-form fields: the metric set, the custom metrics to show
+ * in the card, and which custom metric (if any) is the primary goal.
+ *
+ * The metric selection is ordered — `goalMetrics[0]` is the primary goal — and
+ * each entry is either a built-in `metricName` or a resolved `customMetric`
+ * (id/version + spec). Built-in goal metrics are hydrated separately from the
+ * legacy goal-metric list, so only custom metrics are surfaced here.
+ */
+export const metricConfigurationToFormFields = (
+  config: ProductExperimentMetricConfiguration,
+): {
+  metricTemplateType: MetricTemplateType | null;
+  customMetrics: CustomMetric[];
+  goalCustomMetricClientId: string | null;
+} => {
+  const goalMetrics = config.metricSelection?.goalMetrics ?? [];
+  const learningMetrics = config.metricSelection?.learningMetrics ?? [];
+
+  const customMetrics: CustomMetric[] = [];
+  [...goalMetrics, ...learningMetrics].forEach((entry, index) => {
+    const def = entry.customMetric;
+    // Skip built-in metrics and unresolvable references (no spec).
+    if (!def?.spec) {
+      return;
+    }
+    const metric = reconstructCustomMetric(def.spec, hydratedCustomMetricClientId(def, index));
+    if (metric) {
+      // Carry the backend definition id/version so edits reference/update this
+      // metric in place rather than creating a new inline metric.
+      if (def.id != null && def.version != null) {
+        metric.sourceDefinition = { id: def.id, version: def.version };
+      }
+      customMetrics.push(metric);
+    }
+  });
+
+  // The primary goal is the first goal metric; when it is a resolvable custom
+  // metric, mark it as the selected custom goal.
+  const primaryDefinition = goalMetrics[0]?.customMetric;
+  const primaryClientId = primaryDefinition?.spec
+    ? hydratedCustomMetricClientId(primaryDefinition, 0)
+    : null;
+  const goalCustomMetricClientId =
+    primaryClientId && customMetrics.some((metric) => metric.id === primaryClientId)
+      ? primaryClientId
+      : null;
+
+  return {
+    metricTemplateType: toMetricTemplateType(config.metricTemplateType),
+    customMetrics,
+    goalCustomMetricClientId,
+  };
+};
+
+/**
+ * Reconstruct a form `CustomMetric` from a backend metric definition spec
+ * (`ExperimentCustomMetric.metricDefinition.spec`), the inverse of
+ * `customMetricToMetricInput`. The category and primary selection are inferred
+ * from the spec's filter dimensions; remaining filters become the metric's
+ * dimension filters. Returns `null` (and logs) for specs that don't map cleanly.
+ */
+export const reconstructCustomMetric = (
+  spec: MetricDefinitionSpec,
+  id: string,
+): CustomMetric | null => {
+  const { metricName } = spec;
+  if (metricName === undefined || !isValidEnumValue(CustomMetricCalculation, metricName)) {
+    logAnalyticsError(
+      `experimentMetricConfiguration: unknown custom metric calculation "${String(metricName)}"`,
+    );
+    return null;
+  }
+  const calculation = metricName;
+  const category = CATEGORY_BY_CALCULATION[calculation];
+  if (category === undefined) {
+    return null;
+  }
+
+  const specFilters = spec.filters ?? [];
+  const findFirstValue = (dimension: RAQIV2Dimension): string | null =>
+    specFilters.find((filter) => filter.dimension === dimension)?.values?.[0] ?? null;
+
+  // Primary-selection dimensions are pulled out; everything else is a filter.
+  const primaryDimensions = new Set<string>();
+  const base = {
+    id,
+    name: spec.displayName ?? '',
+    calculation,
+  };
+
+  switch (category) {
+    case CustomMetricCategory.Economy: {
+      primaryDimensions.add(RAQIV2Dimension.CurrencyType);
+      return {
+        ...base,
+        category: CustomMetricCategory.Economy,
+        currency: findFirstValue(RAQIV2Dimension.CurrencyType),
+        filters: reconstructFilters(specFilters, primaryDimensions),
+      };
+    }
+    case CustomMetricCategory.Funnel: {
+      primaryDimensions.add(RAQIV2Dimension.FunnelName);
+      primaryDimensions.add(RAQIV2Dimension.FunnelStep);
+      return {
+        ...base,
+        category: CustomMetricCategory.Funnel,
+        funnel: findFirstValue(RAQIV2Dimension.FunnelName),
+        funnelStep: findFirstValue(RAQIV2Dimension.FunnelStep),
+        filters: reconstructFilters(specFilters, primaryDimensions),
+      };
+    }
+    case CustomMetricCategory.Custom: {
+      primaryDimensions.add(RAQIV2Dimension.CustomEventName);
+      return {
+        ...base,
+        category: CustomMetricCategory.Custom,
+        customEvent: findFirstValue(RAQIV2Dimension.CustomEventName),
+        filters: reconstructFilters(specFilters, primaryDimensions),
+      };
+    }
+    default: {
+      const exhaustiveCheck: never = category;
+      throw new Error(`Unhandled custom metric category: ${String(exhaustiveCheck)}`);
+    }
+  }
+};
+
+// Wire filters minus the primary-selection dimensions, narrowed back to the
+// domain `RAQIMetricFilter<RAQIV2Dimension>` shape. Dimensions that aren't valid
+// `RAQIV2Dimension` members are skipped.
+const reconstructFilters = (specFilters: MetricFilterInput[], primaryDimensions: Set<string>) =>
+  specFilters.flatMap((filter) => {
+    const { dimension } = filter;
+    if (
+      dimension === undefined ||
+      primaryDimensions.has(dimension) ||
+      !isValidEnumValue(RAQIV2Dimension, dimension)
+    ) {
+      return [];
+    }
+    return [{ dimension, values: [...(filter.values ?? [])] }];
+  });

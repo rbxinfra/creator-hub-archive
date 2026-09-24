@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useFlag } from '@rbx/flags';
 import { useTranslation } from '@rbx/intl';
 import type { TButtonProps } from '@rbx/ui';
 import { Button, Tooltip } from '@rbx/ui';
+import { isCustomMetricsBackendEnabled as isCustomMetricsBackendEnabledFlag } from '@generated/flags/creatorAnalytics';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
@@ -40,6 +42,13 @@ const StartExperimentButtonBase = ({
   const { canPublish, publishErrorMessage } = useCanConfigureOrPublish();
   const { startOrScheduleExperiment, updateExperiment, getExperimentOperationStatus } =
     useExperimentActionsWithOperationStatusObserver();
+  const { ready: isCustomMetricsBackendReady, value: isCustomMetricsBackendValue } = useFlag(
+    isCustomMetricsBackendEnabledFlag,
+  );
+  // Forwarded so a variant-only pre-start update never downgrades a saved
+  // metricConfiguration to the legacy goal-metric field.
+  const useMetricConfiguration =
+    isCustomMetricsBackendReady && (isCustomMetricsBackendValue ?? false);
   const experimentStatus = useMemo(
     () => getExperimentOperationStatus(experiment.id),
     [experiment.id, getExperimentOperationStatus],
@@ -82,6 +91,7 @@ const StartExperimentButtonBase = ({
               experiment.goalMetrics[0],
             durationDays: experiment.durationDays,
             targetingCriteria: experiment.targetingCriteria,
+            useMetricConfiguration,
             ...updates,
           },
           {
@@ -107,6 +117,7 @@ const StartExperimentButtonBase = ({
     showErrorMessageInToast,
     startOrScheduleExperiment,
     updateExperiment,
+    useMetricConfiguration,
   ]);
 
   const isLoading =

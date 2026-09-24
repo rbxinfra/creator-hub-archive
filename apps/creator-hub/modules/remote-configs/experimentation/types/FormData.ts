@@ -55,6 +55,15 @@ export type SetupStepFormData = {
   customMetrics: CustomMetric[];
   exposurePercent: number;
   goalMetric: ExperimentMetric | null;
+  // When set, the primary goal is this custom metric instead of the built-in
+  // `goalMetric`. Only usable when a Custom metric set is chosen; mutually
+  // exclusive with a non-null `goalMetric`.
+  //
+  // This references `CustomMetric.id`, which is a FRONTEND-ONLY client id (see
+  // CustomMetric): it is not persisted and never sent to the backend. At submit
+  // it is resolved back to the referenced metric, whose inline definition
+  // becomes the first goal metric — the id itself never leaves the client.
+  goalCustomMetricClientId: string | null;
   durationDays: number;
   targetingClauses: TargetingClauseFormData[];
 };
@@ -66,6 +75,7 @@ export const setupStepFormDataKeys = [
   'customMetrics',
   'exposurePercent',
   'goalMetric',
+  'goalCustomMetricClientId',
   'durationDays',
   'targetingClauses',
 ] as const satisfies ReadonlyArray<keyof SetupStepFormData>;

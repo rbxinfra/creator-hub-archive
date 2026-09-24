@@ -22,6 +22,11 @@ export const isExperimentationTemplatesEnabled = defineFlag({
     name: 'isExperimentationTemplatesEnabled',
     defaultValue: false,
   });
+export const isCustomMetricsBackendEnabled = defineFlag({
+    namespace: 'creator-analytics',
+    name: 'isCustomMetricsBackendEnabled',
+    defaultValue: false,
+  });
 export const isExperimentTargetingEnabled = defineFlag({
     namespace: 'creator-analytics',
     name: 'isExperimentTargetingEnabled',

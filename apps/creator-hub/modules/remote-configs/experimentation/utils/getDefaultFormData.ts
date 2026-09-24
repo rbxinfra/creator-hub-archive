@@ -19,6 +19,7 @@ export const getDefaultFormData = (type: ExperimentProductType): ExperimentFormD
     name: '',
     metricTemplateType: null,
     customMetrics: [],
+    goalCustomMetricClientId: null,
     exposurePercent: 100,
     variants: [],
     chosenConfig: null,

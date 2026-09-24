@@ -26,6 +26,11 @@ import type {
 import type { TRAQIV2NumericUIMetric } from '@modules/experience-analytics-shared/constants/AnalyticsMetricDisplayConfig';
 import { isValidEnumValue, isValidArrayEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import {
+  buildMetricConfiguration,
+  metricConfigurationToFormFields,
+  reconstructCustomMetric,
+} from '../experimentation/utils/experimentMetricConfiguration';
+import {
   isDangerousValueConfigEntry,
   isDangerousConditionalConfigEntry,
   isDangerousRuleConfigEntry,
@@ -50,6 +55,7 @@ import type {
   InternalV1UniversesUniverseIdExperimentExperimentIdcompletePostRequest,
   InternalV1UniversesUniverseIdExperimentExperimentIddiscardPostRequest,
   InternalV1UniversesUniverseIdExperimentExperimentIdGetRequest,
+  InternalV1UniversesUniverseIdExperimentExperimentIdCustomMetricsGetRequest,
   InternalV1UniversesUniverseIdExperimentExperimentIdPatchRequest,
   InternalV1UniversesUniverseIdExperimentExperimentIdstartPostRequest,
   InternalV1UniversesUniverseIdExperimentPostRequest,
@@ -392,6 +398,13 @@ export const toValidGetExperimentResponse = (
     validLearningMetrics.push(dangerousLearningMetric);
   });
 
+  // Resolved metric configuration (creator-experience-config#815). Present only
+  // when the experiment has one; otherwise these stay undefined and the edit
+  // form falls back to its other hydration paths.
+  const metricConfigurationFields = experiment.metricConfiguration
+    ? metricConfigurationToFormFields(experiment.metricConfiguration)
+    : undefined;
+
   return {
     experiment: {
       exposurePercent: exposurePercent ?? 0,
@@ -400,6 +413,9 @@ export const toValidGetExperimentResponse = (
       durationDays: toValidDurationDays(experiment.duration),
       targetingCriteria: experiment.targetingCriteria,
       isEarlyHarmAnalysisPeriod: experiment.isEarlyHarmAnalysisPeriod ?? false,
+      metricTemplateType: metricConfigurationFields?.metricTemplateType,
+      customMetrics: metricConfigurationFields?.customMetrics,
+      goalCustomMetricClientId: metricConfigurationFields?.goalCustomMetricClientId,
       ...validExperimentBase,
       ...validExperimentConfiguration,
     },
@@ -1224,6 +1240,23 @@ const makeValidatedExperimentationAPI = (
         await given.v1UniversesUniverseIdExperimentExperimentIdGet(requestParameters);
       return toValidGetExperimentResponse(dangerousResponse);
     },
+    v1UniversesUniverseIdExperimentExperimentIdCustomMetricsGet: async (
+      requestParameters: InternalV1UniversesUniverseIdExperimentExperimentIdCustomMetricsGetRequest,
+    ) => {
+      const dangerousResponse =
+        await given.v1UniversesUniverseIdExperimentExperimentIdCustomMetricsGet(requestParameters);
+      const customMetrics = (dangerousResponse.customMetrics ?? []).flatMap(
+        (customMetric, index) => {
+          const spec = customMetric.metricDefinition?.spec;
+          if (spec === undefined) {
+            return [];
+          }
+          const reconstructed = reconstructCustomMetric(spec, `hydrated-metric-${index}`);
+          return reconstructed ? [reconstructed] : [];
+        },
+      );
+      return { customMetrics };
+    },
     v1UniversesUniverseIdAudiencesGet: async (
       requestParameters: InternalUniversesUniverseIdAudiencesGetRequest,
     ): Promise<ValidGetAudiencesResponse> => {
@@ -1264,7 +1297,11 @@ const makeValidatedExperimentationAPI = (
         goalMetric,
         durationDays,
         targetingCriteria,
+        metricSelection,
       } = requestParameters;
+      // When a metric selection is present, send the new metricConfiguration
+      // (metric set + primary goal + custom metrics) and drop the legacy
+      // universeGoalMetrics; otherwise keep the legacy goalMetric path.
       const dangerousResponse = await given.v1UniversesUniverseIdExperimentPost({
         universeId,
         v1UniversesUniverseIdExperimentPostRequest: {
@@ -1274,7 +1311,9 @@ const makeValidatedExperimentationAPI = (
             validExperimentConfigurationToAPIExperimentConfiguration(requestParameters),
           exposurePercent,
           duration: toValidDurationString(durationDays),
-          universeGoalMetrics: [goalMetric],
+          ...(metricSelection
+            ? { metricConfiguration: buildMetricConfiguration(metricSelection) }
+            : { universeGoalMetrics: [goalMetric] }),
           targetingCriteria,
         },
       });
@@ -1291,14 +1330,26 @@ const makeValidatedExperimentationAPI = (
         goalMetric,
         durationDays,
         targetingCriteria,
+        metricSelection,
+        useMetricConfiguration,
       } = requestParameters;
+      // Metric fields on update:
+      // - a selection is present -> send metricConfiguration
+      // - flag on but no selection (e.g. a variant-only update) -> send NEITHER,
+      //   so a saved metricConfiguration is not downgraded by the legacy field
+      // - flag off -> legacy universeGoalMetrics
+      const metricFields = metricSelection
+        ? { metricConfiguration: buildMetricConfiguration(metricSelection) }
+        : useMetricConfiguration
+          ? {}
+          : { universeGoalMetrics: [goalMetric] };
       const dangerousResponse = await given.v1UniversesUniverseIdExperimentExperimentIdPatch({
         universeId,
         experimentId,
         v1UniversesUniverseIdExperimentExperimentIdPatchRequest: {
           name: experimentName,
           exposurePercent,
-          universeGoalMetrics: [goalMetric],
+          ...metricFields,
           duration: toValidDurationString(durationDays),
           experimentConfiguration:
             validExperimentConfigurationToAPIExperimentConfiguration(requestParameters),

@@ -1,7 +1,9 @@
 import type { FC } from 'react';
 import React, { useCallback, useEffect, useMemo } from 'react';
 import { useFormContext, useWatch } from 'react-hook-form';
+import { useFlag } from '@rbx/flags';
 import { Grid } from '@rbx/ui';
+import { isCustomMetricsBackendEnabled as isCustomMetricsBackendEnabledFlag } from '@generated/flags/creatorAnalytics';
 import {
   ExperimentOperationStatus,
   ExperimentProductType,
@@ -18,6 +20,8 @@ import useExperimentActionsWithOperationStatusObserver from '../hooks/useExperim
 import MatchmakingExperimentConfigurationStep from '../matchmaking-experiments/MatchmakingExperimentConfigurationStep';
 import type { ExperimentFormData } from '../types/FormData';
 import { configurationStepFormDataKeys, setupStepFormDataKeys } from '../types/FormData';
+import type { MetricSelectionConfiguration } from '../types/MetricSelectionConfiguration';
+import { MetricTemplateType } from '../types/MetricTemplateType';
 import { defaultGoalMetrics } from '../utils/getDefaultFormData';
 import CreationStepperButtons from './CreationStepperButtons';
 import MDECardInForm from './MDECardInForm';
@@ -51,6 +55,11 @@ const ExperimentConfigurationStep: FC<ExperimentConfigurationStepProps> = ({
     useExperimentActionsWithOperationStatusObserver();
   const { transformVariantsFormDataToValidVariants } =
     useVariantsConfigurationProvider(experimentType);
+  const { ready: isCustomMetricsBackendReady, value: isCustomMetricsBackendValue } = useFlag(
+    isCustomMetricsBackendEnabledFlag,
+  );
+  const useMetricConfiguration =
+    isCustomMetricsBackendReady && (isCustomMetricsBackendValue ?? false);
 
   const onExperimentUpdateOperationSuccess = useCallback(
     ({ experiment }: { experiment: ValidExperiment }) => {
@@ -79,6 +88,35 @@ const ExperimentConfigurationStep: FC<ExperimentConfigurationStepProps> = ({
     () =>
       handleSubmit(async (data: ExperimentFormData) => {
         const validExperimentConfig = transformVariantsFormDataToValidVariants(data);
+
+        // Bundle the metric set + primary goal + custom metrics into one
+        // selection object when the backend flag is on and a metric set is
+        // chosen; its presence switches the request to the new
+        // metricConfiguration path (otherwise the legacy goalMetric is used).
+        // A custom metric may be the primary goal — in that case there is no
+        // built-in goal metric.
+        // A custom metric is only the primary goal for the Custom set — gating
+        // on the template type means a stale custom-goal selection left over
+        // from switching to Default/Ads is neither treated as the goal here nor
+        // sent as the primary goal by the adapter.
+        const hasCustomGoalMetric =
+          data.metricTemplateType === MetricTemplateType.Custom &&
+          !!data.goalCustomMetricClientId &&
+          data.customMetrics.some((metric) => metric.id === data.goalCustomMetricClientId);
+        const metricSelection: MetricSelectionConfiguration | undefined =
+          useMetricConfiguration && data.metricTemplateType !== null
+            ? {
+                metricTemplateType: data.metricTemplateType,
+                goalMetric: hasCustomGoalMetric ? null : (data.goalMetric ?? defaultGoalMetrics[0]),
+                goalCustomMetricClientId: hasCustomGoalMetric
+                  ? data.goalCustomMetricClientId
+                  : null,
+                customMetrics: data.customMetrics,
+                // Pristine originals (edit flow) so the adapter can tell an
+                // unchanged hydrated metric from an edited one.
+                originalCustomMetrics: givenExperiment?.customMetrics ?? [],
+              }
+            : undefined;
 
         if (givenExperiment) {
           if (
@@ -109,6 +147,11 @@ const ExperimentConfigurationStep: FC<ExperimentConfigurationStepProps> = ({
               goalMetric: data.goalMetric ?? defaultGoalMetrics[0],
               durationDays: data.durationDays,
               targetingCriteria,
+              metricSelection,
+              // Only signal the metric-config path when a selection was actually
+              // built; otherwise the update falls back to the legacy goal metric
+              // so a goal change still persists (rather than being omitted).
+              useMetricConfiguration: metricSelection !== undefined,
               ...validExperimentConfig,
             },
             {
@@ -126,6 +169,11 @@ const ExperimentConfigurationStep: FC<ExperimentConfigurationStepProps> = ({
                 experimentType === ExperimentProductType.Configs
                   ? targetingClausesToTargetingCriteria(data.targetingClauses)
                   : undefined,
+              metricSelection,
+              // Only signal the metric-config path when a selection was actually
+              // built; otherwise the update falls back to the legacy goal metric
+              // so a goal change still persists (rather than being omitted).
+              useMetricConfiguration: metricSelection !== undefined,
               ...validExperimentConfig,
             },
             {
@@ -144,6 +192,7 @@ const ExperimentConfigurationStep: FC<ExperimentConfigurationStepProps> = ({
       onNext,
       createExperiment,
       experimentType,
+      useMetricConfiguration,
     ],
   );
 
