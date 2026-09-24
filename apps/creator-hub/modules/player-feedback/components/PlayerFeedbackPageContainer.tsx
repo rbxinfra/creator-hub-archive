@@ -16,7 +16,6 @@ import { RAQIV2SpecialLayoutType } from '@modules/experience-analytics-shared/ty
 import { PageLoading } from '@modules/miscellaneous/components';
 import { ErrorPage } from '@modules/miscellaneous/error';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import {
   analyticsComponentConfigPlayerFeedbackSummary,
   analyticsComponentConfigPlayerFeedbackTable,
@@ -83,12 +82,10 @@ const PlayerFeedbackPageContainer: FC = () => {
   const { userCanViewAnalyticsForUniverse, isPending: isPendingAnalyticsExperiencePermissions } =
     useAnalyticsExperiencePermissions(universeId);
 
-  const { settings, isFetched: settingsFetched } = useSettings();
-
-  if (isPendingAnalyticsExperiencePermissions || !settingsFetched) {
+  if (isPendingAnalyticsExperiencePermissions) {
     return <PageLoading />;
   }
-  if (!userCanViewAnalyticsForUniverse || !settings?.enablePlayerFeedback) {
+  if (!userCanViewAnalyticsForUniverse) {
     return <ErrorPage errorCode={StatusCodes.FORBIDDEN} />;
   }
   return <CreatorAnalyticsLayout config={playerFeedbackPageConfig} />;

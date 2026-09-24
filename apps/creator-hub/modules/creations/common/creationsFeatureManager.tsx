@@ -364,7 +364,7 @@ const feedbackFeature: Feature<CreationsFeatureSettings> = {
   path: '/feedback',
   sectionTitleKey: 'Heading.Access',
   isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
-    (settings?.enablePlayerFeedback && settings?.userCanViewAnalyticsForUniverse) ?? false,
+    settings?.userCanViewAnalyticsForUniverse ?? false,
 };
 
 //  Engagement
