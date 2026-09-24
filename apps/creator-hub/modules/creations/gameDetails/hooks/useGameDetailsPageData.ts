@@ -131,6 +131,7 @@ export const useGameDetailsPageData = () => {
     experienceCreator: ownerQuery.data,
     isOwnerOrGroupOwner,
     isMeshTextureApiAllowed: meshTextureApiEligibilityQuery.data === 'Granted',
+    isMeshTextureApiActionable: meshTextureApiEligibilityQuery.data === 'Actionable',
     isLoading:
       (isLoadingGame ?? false) ||
       (universeId !== undefined && configurationQuery.isPending) ||

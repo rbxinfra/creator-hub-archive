@@ -17,6 +17,7 @@ import {
   useGameDetailsPageData,
   useUpdateGameDetailsConfiguration,
 } from '../hooks/useGameDetailsPageData';
+import { getConfigureUniverseErrorKey } from '../utils/getConfigureUniverseErrorKey';
 import GameDetailsPageForm, {
   getGameDetailsGenre,
   toGenreType,
@@ -36,6 +37,7 @@ const GameDetailsPageContainer: FunctionComponent = () => {
     experienceCreator,
     isOwnerOrGroupOwner,
     isMeshTextureApiAllowed,
+    isMeshTextureApiActionable,
     isLoading,
     isError,
   } = useGameDetailsPageData();
@@ -47,7 +49,7 @@ const GameDetailsPageContainer: FunctionComponent = () => {
   }, [refetchGenre]);
   const updateConfiguration = useUpdateGameDetailsConfiguration(gameDetails?.id);
   const updateGenre = useUpdateExperienceGenre();
-  const [submissionError, setSubmissionError] = useState(false);
+  const [submissionErrorKey, setSubmissionErrorKey] = useState<string | null>(null);
   const subgenreToGenre = useMemo(
     () =>
       Object.fromEntries(
@@ -82,7 +84,7 @@ const GameDetailsPageContainer: FunctionComponent = () => {
       if (universeId === undefined) {
         return;
       }
-      setSubmissionError(false);
+      setSubmissionErrorKey(null);
       try {
         await updateConfiguration.mutateAsync({
           ...values,
@@ -97,8 +99,8 @@ const GameDetailsPageContainer: FunctionComponent = () => {
           });
         }
         await refreshGameDetails();
-      } catch {
-        setSubmissionError(true);
+      } catch (error) {
+        setSubmissionErrorKey(await getConfigureUniverseErrorKey(error));
       }
     },
     [
@@ -151,10 +153,12 @@ const GameDetailsPageContainer: FunctionComponent = () => {
       experienceCreator={experienceCreator}
       isOwnerOrGroupOwner={isOwnerOrGroupOwner}
       isMeshTextureApiAllowed={isMeshTextureApiAllowed}
+      isMeshTextureApiActionable={isMeshTextureApiActionable}
       isGenreLocked={isGenreLocked}
+      genreLockExpirationTime={genreLockExpirationTime ?? undefined}
       isPromotionalTextEnabled={isPromotionalTextEnabled}
       isSaving={updateConfiguration.isPending || updateGenre.isPending}
-      submissionError={submissionError}
+      submissionErrorKey={submissionErrorKey}
       onSave={handleSave}
     />
   );

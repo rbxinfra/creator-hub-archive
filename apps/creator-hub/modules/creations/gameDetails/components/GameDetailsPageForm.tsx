@@ -15,14 +15,14 @@ import {
   TextArea,
   TextInput,
 } from '@rbx/foundation-ui';
-import { type TTranslationKey, useTranslation } from '@rbx/intl';
+import { type TTranslationKey, useLocalization, useTranslation } from '@rbx/intl';
 import type { TGroup } from '@modules/authentication/types';
 import type { User } from '@modules/clients/users';
 import GenreType from '@modules/experience-genre/enums/GenreType';
 import useExperienceGenres from '@modules/experience-genre/hooks/useExperienceGenres';
 import { getGenreType } from '@modules/experience-genre/utils/genreTypeUtils';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import { creatorHub } from '@modules/miscellaneous/urls';
+import { creatorHub, www } from '@modules/miscellaneous/urls';
 import OwnershipContainer from '../../basicSettings/components/Ownership/OwnershipContainer';
 
 const ExperienceNameMaxLength = 50;
@@ -31,7 +31,10 @@ const ExperienceTitleMaxLength = 50;
 const DescriptionMaxLength = 1000;
 const DescriptionRows = 2;
 const NoSubgenreValue = 'none';
-const PublishExperiencesDocsUrl = creatorHub.docs.getMakeExperiencePublicUrl().replace(/#.*$/, '');
+const RequiredErrorKey = 'Error.Required';
+const ExperienceTitleTooLongErrorKey = 'Error.ExperienceTitleTooLong';
+const PromotionalTextTooLongErrorKey = 'Error.PromotionalTextTooLong';
+const CreatorAccountTooYoungErrorKey = 'Error.CreatorAccountTooYoung';
 const hasValidPromotionalTextLength = (value?: string) =>
   (value ?? '').length <= PromotionalTextMaxLength;
 const hasValidExperienceTitleLength = (name?: string, promotionalText?: string) =>
@@ -62,11 +65,26 @@ const DocsHelperLink: FunctionComponent<{ href: string; children: ReactNode }> =
   </Link>
 );
 
-const LearnMoreLinkTag = {
-  opening: 'linkStart',
-  closing: 'linkEnd',
+const MeshTextureActionableLinkTags = [
+  {
+    opening: 'VerifyAgeLinkStart',
+    closing: 'VerifyAgeLinkEnd',
+    content: (chunks: ReactNode) => (
+      <DocsHelperLink href={www.getAccountSettingsUrl()}>{chunks}</DocsHelperLink>
+    ),
+  },
+  {
+    opening: 'RobloxLinkStart',
+    closing: 'RobloxLinkEnd',
+    content: (chunks: ReactNode) => <DocsHelperLink href={www.getUrl()}>{chunks}</DocsHelperLink>,
+  },
+];
+
+const PublicEligibilityLinkTag = {
+  opening: 'publicEligibilityLinkStart',
+  closing: 'publicEligibilityLinkEnd',
   content: (chunks: ReactNode) => (
-    <DocsHelperLink href={PublishExperiencesDocsUrl}>{chunks}</DocsHelperLink>
+    <DocsHelperLink href={creatorHub.docs.getMakeExperiencePublicUrl()}>{chunks}</DocsHelperLink>
   ),
 };
 
@@ -101,10 +119,12 @@ type TGameDetailsPageFormProps = {
   experienceCreator?: User | TGroup;
   isOwnerOrGroupOwner: boolean;
   isMeshTextureApiAllowed: boolean;
+  isMeshTextureApiActionable: boolean;
   isGenreLocked: boolean;
+  genreLockExpirationTime?: Date;
   isPromotionalTextEnabled: boolean;
   isSaving: boolean;
-  submissionError: boolean;
+  submissionErrorKey: string | null;
   onSave: (values: TGameDetailsPageFormValues) => Promise<void>;
 };
 
@@ -149,13 +169,17 @@ const GameDetailsPageForm: FunctionComponent<TGameDetailsPageFormProps> = ({
   experienceCreator,
   isOwnerOrGroupOwner,
   isMeshTextureApiAllowed,
+  isMeshTextureApiActionable,
   isGenreLocked,
+  genreLockExpirationTime,
   isPromotionalTextEnabled,
   isSaving,
-  submissionError,
+  submissionErrorKey,
   onSave,
 }) => {
-  const { translateWithNamespace, translateWithNamespaceHTML } = useTranslation();
+  const { translateWithNamespace, translateWithNamespaceHTML, translate, translateHTML } =
+    useTranslation();
+  const { locale } = useLocalization();
   const { genreToSubgenre, genreToLocalization } = useExperienceGenres();
   const {
     control,
@@ -187,6 +211,14 @@ const GameDetailsPageForm: FunctionComponent<TGameDetailsPageFormProps> = ({
     ) => translateWithNamespace(TranslationNamespace.ConfigureItem, key, args),
     [translateWithNamespace],
   );
+  const formattedGenreLockDate =
+    genreLockExpirationTime == null
+      ? undefined
+      : genreLockExpirationTime.toLocaleDateString(locale?.toString(), {
+          month: 'short',
+          day: 'numeric',
+          year: 'numeric',
+        });
   const handleValidSubmit: SubmitHandler<TGameDetailsPageFormValues> = useCallback(
     (values) =>
       onSave({
@@ -245,14 +277,14 @@ const GameDetailsPageForm: FunctionComponent<TGameDetailsPageFormProps> = ({
             name='name'
             control={control}
             rules={{
-              required: translateConfigureItem('Error.Required'),
+              required: RequiredErrorKey,
               maxLength: ExperienceNameMaxLength,
               validate: {
                 experienceTitleLength: (value) =>
                   !isPromotionalTextEnabled ||
                   hasValidExperienceTitleLength(value, getValues('promotionalText'))
                     ? true
-                    : translateConfigureItem('Error.ExperienceTitleTooLong'),
+                    : ExperienceTitleTooLongErrorKey,
               },
             }}
             render={({ field }) => (
@@ -265,14 +297,18 @@ const GameDetailsPageForm: FunctionComponent<TGameDetailsPageFormProps> = ({
                 required
                 maxLength={nameCharacterLimit}
                 hasError={Boolean(errors.name)}
-                error={errors.name?.message}
+                error={
+                  errors.name?.message === RequiredErrorKey ||
+                  errors.name?.message === ExperienceTitleTooLongErrorKey
+                    ? translateConfigureItem(errors.name.message)
+                    : undefined
+                }
                 helperText={
                   <FieldHelperText>
-                    {translateWithNamespaceHTML(
-                      TranslationNamespace.ConfigureItem,
-                      'Description.ExperienceNameRules',
-                      [LearnMoreLinkTag],
-                    )}
+                    {translateConfigureItem('Label.CountOfTotal', {
+                      characterCount: field.value.length.toString(),
+                      totalCharacters: nameCharacterLimit.toString(),
+                    })}
                   </FieldHelperText>
                 }
                 onChange={(event) => {
@@ -292,13 +328,11 @@ const GameDetailsPageForm: FunctionComponent<TGameDetailsPageFormProps> = ({
               rules={{
                 validate: {
                   promotionalTextLength: (value) =>
-                    hasValidPromotionalTextLength(value)
-                      ? true
-                      : translateConfigureItem('Error.PromotionalTextTooLong'),
+                    hasValidPromotionalTextLength(value) ? true : PromotionalTextTooLongErrorKey,
                   experienceTitleLength: (value) =>
                     hasValidExperienceTitleLength(getValues('name'), value)
                       ? true
-                      : translateConfigureItem('Error.ExperienceTitleTooLong'),
+                      : ExperienceTitleTooLongErrorKey,
                 },
               }}
               render={({ field }) => (
@@ -309,7 +343,12 @@ const GameDetailsPageForm: FunctionComponent<TGameDetailsPageFormProps> = ({
                   label={translateConfigureItem('Label.PromotionalText')}
                   maxLength={PromotionalTextMaxLength}
                   hasError={Boolean(errors.promotionalText)}
-                  error={errors.promotionalText?.message}
+                  error={
+                    errors.promotionalText?.message === PromotionalTextTooLongErrorKey ||
+                    errors.promotionalText?.message === ExperienceTitleTooLongErrorKey
+                      ? translateConfigureItem(errors.promotionalText.message)
+                      : undefined
+                  }
                   helperText={
                     <FieldHelperText>
                       {translateConfigureItem('Description.PromotionalText')}
@@ -401,22 +440,33 @@ const GameDetailsPageForm: FunctionComponent<TGameDetailsPageFormProps> = ({
             />
           </div>
           <span className='text-body-small content-muted'>
-            {translateWithNamespaceHTML(
-              TranslationNamespace.ConfigureItem,
-              'Message.GenreDefinitions',
-              [
-                {
-                  opening: 'linkStart',
-                  closing: 'linkEnd',
-                  content(chunks) {
-                    return (
-                      <DocsHelperLink href={creatorHub.docs.getGenreDefinitionsUrl()}>
-                        {chunks}
-                      </DocsHelperLink>
-                    );
+            {isGenreLocked && formattedGenreLockDate !== undefined ? (
+              <>
+                {translateConfigureItem('Message.ChangesRestricted', {
+                  date: formattedGenreLockDate,
+                })}{' '}
+                <DocsHelperLink href={creatorHub.docs.getExperienceGenresUrl()}>
+                  {translateConfigureItem('Label.LearnMore')}
+                </DocsHelperLink>
+              </>
+            ) : (
+              translateWithNamespaceHTML(
+                TranslationNamespace.Publishing,
+                'Message.GenreChangeLimit',
+                [
+                  {
+                    opening: 'linkStart',
+                    closing: 'linkEnd',
+                    content(chunks) {
+                      return (
+                        <DocsHelperLink href={creatorHub.docs.getExperienceGenresUrl()}>
+                          {chunks}
+                        </DocsHelperLink>
+                      );
+                    },
                   },
-                },
-              ],
+                ],
+              )
             )}
           </span>
         </div>
@@ -463,6 +513,15 @@ const GameDetailsPageForm: FunctionComponent<TGameDetailsPageFormProps> = ({
                 />
               )}
             />
+            {isMeshTextureApiActionable && isOwnerOrGroupOwner && (
+              <FieldHelperText>
+                {translateWithNamespaceHTML(
+                  TranslationNamespace.Creations,
+                  'Description.EnableMeshTextureApisIdActionable',
+                  MeshTextureActionableLinkTags,
+                )}
+              </FieldHelperText>
+            )}
           </div>
         </section>
 
@@ -475,9 +534,11 @@ const GameDetailsPageForm: FunctionComponent<TGameDetailsPageFormProps> = ({
           />
         </section>
 
-        {submissionError && (
+        {submissionErrorKey && (
           <Alert severity='Error' variant='Feedback' hasCloseAffordance={false}>
-            {translateConfigureItem('Error.GameDetailsSaveFailed')}
+            {submissionErrorKey === CreatorAccountTooYoungErrorKey
+              ? translateHTML(CreatorAccountTooYoungErrorKey, [PublicEligibilityLinkTag])
+              : translate(submissionErrorKey)}
           </Alert>
         )}
       </div>
