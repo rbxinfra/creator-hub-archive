@@ -7391,6 +7391,10 @@ html.studio-webview.dark-theme,
   border-color: white !important;
 }
 
+.\[\&_\[role\=listitem\]\:has\(\.icon-filled-check\)\]\:cursor-pointer [role=listitem]:has(.icon-filled-check) {
+  cursor: pointer;
+}
+
 .\[\&_a\]\:\[pointer-events\:auto\] a {
   pointer-events: auto;
 }

@@ -80,6 +80,7 @@ const CreatorHubPublishingView: FunctionComponent = () => {
         onContinue={actions.continueAgeVerification}
         isLoading={configuration.isAgeVerificationPolling || configuration.isPublishing}
         isAgeVerificationBlocked={configuration.isAgeVerificationBlocked}
+        isInvitingEarlyTesters={configuration.isInvitingEarlyTesters}
         publishErrorKey={configuration.publishErrorKey}
       />
     );

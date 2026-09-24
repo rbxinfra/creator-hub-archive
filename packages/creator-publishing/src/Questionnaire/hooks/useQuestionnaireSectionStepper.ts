@@ -27,6 +27,7 @@ export interface QuestionnaireSectionStepperNavigation {
   areAllSectionsComplete: boolean;
   goToPreviousStep: VoidFunction;
   goToNextStep: VoidFunction;
+  goToStep: (index: number) => void;
   updateAnswer: (questionId: string, value: string, unusedChildrenQuestionIds: string[]) => void;
 }
 
@@ -123,6 +124,13 @@ const useQuestionnaireSectionStepper = ({
     setActiveStep((step) => Math.min(step + 1, Math.max(sectionsCount - 1, 0)));
   }, [sectionsCount]);
 
+  const goToStep = useCallback(
+    (index: number) => {
+      setActiveStep(Math.min(Math.max(index, 0), Math.max(sectionsCount - 1, 0)));
+    },
+    [sectionsCount],
+  );
+
   return {
     steps,
     activeStepIndex: clampedStep,
@@ -135,6 +143,7 @@ const useQuestionnaireSectionStepper = ({
     areAllSectionsComplete: sectionsCount > 0 && completedSectionsCount === sectionsCount,
     goToPreviousStep,
     goToNextStep,
+    goToStep,
     updateAnswer,
   };
 };

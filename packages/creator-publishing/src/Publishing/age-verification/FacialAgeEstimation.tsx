@@ -12,6 +12,7 @@ export type TFacialAgeEstimationProps = {
   onContinue: VoidFunction;
   isLoading?: boolean;
   isAgeVerificationBlocked?: boolean;
+  isInvitingEarlyTesters?: boolean;
   publishErrorKey?: string;
 };
 
@@ -39,6 +40,7 @@ const FacialAgeEstimation: FunctionComponent<TFacialAgeEstimationProps> = ({
   onContinue,
   isLoading = false,
   isAgeVerificationBlocked = false,
+  isInvitingEarlyTesters = false,
   publishErrorKey,
 }) => (
   <div className='flex height-[560px] max-width-[640px] flex-col'>
@@ -49,7 +51,11 @@ const FacialAgeEstimation: FunctionComponent<TFacialAgeEstimationProps> = ({
           <h1 className='text-title-large content-emphasis margin-none'>
             <Translate
               namespace={PublishingNamespace}
-              translationKey='Heading.VerifyHumanAndPublish'
+              translationKey={
+                isInvitingEarlyTesters
+                  ? 'Heading.VerifyAgeBeforeInvitingEarlyTesters'
+                  : 'Heading.VerifyHumanAndPublish'
+              }
             />
           </h1>
           <p className='text-body-medium content-muted margin-none'>

@@ -120,6 +120,7 @@ export type TPublishingFlow = {
     isPublishing: boolean;
     isAgeVerified: boolean;
     isAgeVerificationBlocked: boolean;
+    isInvitingEarlyTesters: boolean;
     isAgeVerificationPolling: boolean;
     publishErrorKey: string | undefined;
   };
@@ -193,7 +194,9 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
   const canSkipAgeVerification =
     skipAgeVerification ||
     (ageVerification.status !== undefined && ageVerification.status !== false);
-  const ageVerificationResumeRef = useRef<'invite' | 'publish'>('publish');
+  const [ageVerificationOrigin, setAgeVerificationOrigin] = useState<'invite' | 'publish'>(
+    'publish',
+  );
   const [hasCompletedQuestionnaire] = useState(() => {
     const mutationCache = queryClient.getMutationCache();
     const completedSubmissions = mutationCache.findAll({
@@ -336,7 +339,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
       finishFlow();
       return;
     }
-    ageVerificationResumeRef.current = 'publish';
+    setAgeVerificationOrigin('publish');
     telemetry.logStepViewed({ step: PublishingStep.FacialAgeEstimation });
     setState({ step: 'ageVerification', editor: 'closed' });
   }, [canSkipAgeVerification, finishFlow, telemetry]);
@@ -436,14 +439,20 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
     }
     telemetry.logActionClicked(PublishingAction.Back);
     setPublishErrorKey(undefined);
-    if (ageVerificationResumeRef.current === 'invite' || hasContentRating) {
+    if (ageVerificationOrigin === 'invite' || hasContentRating) {
       telemetry.logStepViewed({ step: PublishingStep.Initial });
       setState({ step: 'status', editor: 'closed' });
       return;
     }
     telemetry.logStepViewed({ step: PublishingStep.ContentRating });
     setState({ step: 'configuring', editor: 'closed' });
-  }, [ageVerification, completePublishOperation, hasContentRating, telemetry]);
+  }, [
+    ageVerification,
+    ageVerificationOrigin,
+    completePublishOperation,
+    hasContentRating,
+    telemetry,
+  ]);
 
   const handleContinueAgeVerification = useCallback(() => {
     telemetry.logActionClicked(PublishingAction.Continue);
@@ -474,7 +483,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
             staleTime: 0,
           });
 
-          if (ageVerificationResumeRef.current === 'invite') {
+          if (ageVerificationOrigin === 'invite') {
             if (ageStatus.canInvitePlaytesters) {
               telemetry.logStepViewed({
                 step: PublishingStep.Collaborators,
@@ -503,6 +512,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
   }, [
     activateUniverse,
     ageVerification,
+    ageVerificationOrigin,
     completeOperation,
     completePublishOperation,
     finishFlow,
@@ -523,7 +533,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
   const handleInviteToPlaytest = useCallback(() => {
     telemetry.logActionClicked(PublishingAction.InvitePlaytesters);
     if (ageVerification.status === false) {
-      ageVerificationResumeRef.current = 'invite';
+      setAgeVerificationOrigin('invite');
       telemetry.logStepViewed({ step: PublishingStep.FacialAgeEstimation });
       setState({ step: 'ageVerification', editor: 'closed' });
       return;
@@ -698,6 +708,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
         isPublishing: isPublishing || isWaitingForAgeVerification,
         isAgeVerified: canSkipAgeVerification,
         isAgeVerificationBlocked,
+        isInvitingEarlyTesters: ageVerificationOrigin === 'invite',
         isAgeVerificationPolling: ageVerification.isPolling,
         publishErrorKey,
       },
@@ -709,6 +720,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
     }),
     [
       actions,
+      ageVerificationOrigin,
       ageVerification.canInvitePlaytesters,
       ageVerification.isPolling,
       ageVerification.status,
