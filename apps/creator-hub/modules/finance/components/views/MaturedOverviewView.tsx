@@ -1,0 +1,324 @@
+'use client';
+
+import React, { useMemo, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import type { GetWalletBalanceResponse, WalletTarget } from '@rbx/creator-wallets/core';
+import { moneyAttosToNumber } from '@rbx/creator-wallets/core';
+import { WalletTransferDialog } from '@rbx/creator-wallets/transfer';
+import {
+  Button,
+  Icon,
+  IconButton,
+  Skeleton,
+  Snackbar,
+  Tooltip,
+  TooltipTrigger,
+} from '@rbx/foundation-ui';
+import { Locale, useLocalization, useTranslation, withTranslation } from '@rbx/intl';
+import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
+import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
+import { useWorkspaceRobuxBalance } from '@modules/creator-wallets/hooks/useWorkspaceRobuxBalance';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import { transactionHistoryKeys } from '@modules/react-query/transactionHistory/transactionHistoryQueries';
+import maturedOverviewData from '../../mockData/maturedOverviewData';
+import BalanceNumber from '../BalanceNumber';
+import BuyRobuxDialog from '../BuyRobuxDialog';
+import FinanceActionSkeleton from '../FinanceActionSkeleton';
+import FinanceActionsPermissionAlert from '../FinanceActionsPermissionAlert';
+import FinanceLoadError from '../FinanceLoadError';
+import OverviewSectionHeading from '../OverviewSectionHeading';
+import RecentWalletTransactions from '../RecentWalletTransactions';
+import UpcomingWalletPayoutCard from '../UpcomingWalletPayoutCard';
+import { useCanManageFinanceActions } from '../useCanManageFinanceActions';
+import { useUpcomingWalletPayout } from '../useUpcomingWalletPayout';
+import { useWalletTransferCopy } from '../useWalletTransferCopy';
+import WalletCardCarousel, { WalletCardSlot } from '../WalletCardCarousel';
+import WalletOverviewAnalytics from '../WalletOverviewAnalytics';
+
+const data = maturedOverviewData;
+
+const TRANSACTIONS_HREF = '/dashboard/transactions';
+const FIAT_CURRENCY_SCALE = 2;
+
+type MaturedOverviewViewProps = {
+  balanceData: GetWalletBalanceResponse;
+  showNewTransactionLinks: boolean;
+  walletTarget?: WalletTarget;
+};
+
+const MaturedOverviewView: React.FC<MaturedOverviewViewProps> = ({
+  balanceData,
+  showNewTransactionLinks,
+  walletTarget,
+}) => {
+  const queryClient = useQueryClient();
+  const { locale } = useLocalization();
+  const { tPendingTranslation } = useTranslationWrapper(useTranslation());
+  const { copy: transferCopy, ready: isTransferCopyReady } = useWalletTransferCopy();
+  const resolvedLocale =
+    locale === Locale.SimplifiedChineseJV ? Locale.SimplifiedChinese : (locale ?? Locale.English);
+  const currencyFormatter = useMemo(
+    () =>
+      new Intl.NumberFormat(resolvedLocale, {
+        style: 'currency',
+        currency: 'USD',
+        maximumFractionDigits: 2,
+      }),
+    [resolvedLocale],
+  );
+  const {
+    canManageFinanceActions,
+    isFinanceActionsPermissionError,
+    isFinanceActionsPermissionLoading,
+    retryFinanceActionsPermission,
+  } = useCanManageFinanceActions();
+  const pendingBalanceTooltip = tPendingTranslation(
+    'Still processing. Not in your available balance yet.',
+    'Tooltip explaining that pending wallet funds are still processing and are not yet available',
+    translationKey('Description.PendingBalanceNotAvailable', TranslationNamespace.Wallet),
+  );
+  const sourceWallet = useMemo(
+    () => ({
+      label: walletTarget?.groupId
+        ? tPendingTranslation(
+            'Group Roblox Wallet',
+            'Label for a group Roblox Wallet.',
+            translationKey('Label.GroupWallet', TranslationNamespace.Wallet),
+          )
+        : tPendingTranslation(
+            'Roblox Wallet',
+            'Label for a personal Roblox Wallet.',
+            translationKey('Label.PersonalWallet', TranslationNamespace.Wallet),
+          ),
+    }),
+    [tPendingTranslation, walletTarget?.groupId],
+  );
+  const transactionHref = walletTarget?.groupId
+    ? `${TRANSACTIONS_HREF}?tab=wallet&groupId=${encodeURIComponent(walletTarget.groupId)}`
+    : `${TRANSACTIONS_HREF}?tab=wallet`;
+  const [withdrawOpen, setWithdrawOpen] = useState(false);
+  const [isBuyRobuxOpen, setIsBuyRobuxOpen] = useState(false);
+  /**
+   * Bumped each time a withdrawal is submitted so the Snackbar
+   * (Figma 29244:734845) re-mounts and re-fires its enter animation
+   * + auto-dismiss timer for back-to-back submissions.
+   */
+  const [submittedSnackbarKey, setSubmittedSnackbarKey] = useState<number | null>(null);
+  /*
+    Live balances for the active workspace (personal user vs. group),
+    keyed off the top-right "Switch to" account switcher via
+    `useCurrentGroup()` inside the hooks.
+  */
+  const {
+    robux: workspaceRobux,
+    isLoading: isWorkspaceRobuxLoading,
+    isError: isWorkspaceRobuxError,
+    refetch: refetchWorkspaceRobux,
+  } = useWorkspaceRobuxBalance();
+  const usdBalance = useMemo(
+    () =>
+      balanceData.balances?.find(
+        ({ availableAmount, pendingAmount }) =>
+          availableAmount !== undefined || pendingAmount !== undefined,
+      ) ?? null,
+    [balanceData.balances],
+  );
+  const availableBalance = moneyAttosToNumber(usdBalance?.availableAmount);
+  const pendingBalance = moneyAttosToNumber(usdBalance?.pendingAmount);
+  const formattedLiveAvailableBalance =
+    availableBalance === null
+      ? tPendingTranslation(
+          'Unavailable',
+          'Fallback shown when a wallet balance is unavailable.',
+          translationKey('Label.BalanceUnavailable', TranslationNamespace.Wallet),
+        )
+      : currencyFormatter.format(availableBalance);
+  const walletBalanceUnavailable = availableBalance === null || !isTransferCopyReady;
+  const formattedRobux =
+    workspaceRobux !== null ? workspaceRobux.toLocaleString(resolvedLocale) : '—';
+
+  const upcomingPayout = useUpcomingWalletPayout();
+  const previousCardLabel = tPendingTranslation(
+    'Show previous wallet card',
+    'Accessible label for the previous wallet summary card button.',
+    translationKey('Action.PreviousWalletCard', TranslationNamespace.Wallet),
+  );
+  const nextCardLabel = tPendingTranslation(
+    'Show next wallet card',
+    'Accessible label for the next wallet summary card button.',
+    translationKey('Action.NextWalletCard', TranslationNamespace.Wallet),
+  );
+
+  return (
+    <div className='flex width-full max-width-[1085px] flex-col [gap:var(--size-800)]'>
+      <div className='flex width-full flex-col gap-medium'>
+        {isFinanceActionsPermissionError ? (
+          <FinanceActionsPermissionAlert onRetry={retryFinanceActionsPermission} />
+        ) : null}
+        <WalletCardCarousel previousLabel={previousCardLabel} nextLabel={nextCardLabel}>
+          <WalletCardSlot className='!bg-shift-300' contentClassName='gap-medium'>
+            <div className='flex flex-col gap-small'>
+              <span className='text-title-medium content-muted'>
+                {tPendingTranslation(
+                  'Available balance',
+                  'Heading for available Roblox Wallet funds.',
+                  translationKey('Heading.AvailableWalletBalance', TranslationNamespace.Wallet),
+                )}
+              </span>
+              <BalanceNumber>{formattedLiveAvailableBalance}</BalanceNumber>
+            </div>
+            <div className='flex width-full flex-col gap-medium'>
+              <div className='flex items-center gap-xsmall'>
+                <span className='text-label-small content-muted'>
+                  {pendingBalance === null
+                    ? tPendingTranslation(
+                        'Pending: —',
+                        'Pending creator wallet balance when the amount is unavailable',
+                        translationKey(
+                          'Label.PendingWalletBalanceUnavailable',
+                          TranslationNamespace.Wallet,
+                        ),
+                      )
+                    : tPendingTranslation(
+                        'Pending: {amount}',
+                        'Pending wallet amount beneath the available balance.',
+                        translationKey('Label.PendingBalanceAmount', TranslationNamespace.Wallet),
+                        { amount: currencyFormatter.format(pendingBalance) },
+                      )}
+                </span>
+                <Tooltip
+                  position='right-center'
+                  title={pendingBalanceTooltip}
+                  ariaLabel={pendingBalanceTooltip}
+                  contentClassName='text-wrap text-truncate-none no-clip text-align-x-left max-width-[300px]'>
+                  <TooltipTrigger asChild>
+                    <IconButton
+                      variant='Utility'
+                      size='XSmall'
+                      icon='icon-regular-circle-i'
+                      ariaLabel={pendingBalanceTooltip}
+                      className='content-muted cursor-help'
+                    />
+                  </TooltipTrigger>
+                </Tooltip>
+              </div>
+              {isFinanceActionsPermissionLoading ? (
+                <FinanceActionSkeleton />
+              ) : canManageFinanceActions && !isFinanceActionsPermissionError ? (
+                <Button
+                  variant='Emphasis'
+                  size='Medium'
+                  isDisabled={walletBalanceUnavailable}
+                  className='width-full'
+                  onClick={() => setWithdrawOpen(true)}>
+                  {tPendingTranslation(
+                    'Transfer',
+                    'Button for transferring between wallets.',
+                    translationKey('Action.WalletTransfer', TranslationNamespace.Wallet),
+                  )}
+                </Button>
+              ) : null}
+            </div>
+          </WalletCardSlot>
+
+          <WalletCardSlot className='!bg-shift-300' contentClassName='gap-medium'>
+            <div className='flex flex-col gap-small'>
+              <span className='text-title-medium content-muted'>
+                {tPendingTranslation(
+                  'Robux balance',
+                  'Heading for the current workspace Robux balance.',
+                  translationKey('Heading.RobuxBalance', TranslationNamespace.Wallet),
+                )}
+              </span>
+              <div className='flex items-center gap-xsmall'>
+                <Icon name='icon-filled-robux' size='Large' aria-hidden='true' />
+                {isWorkspaceRobuxLoading ? (
+                  <Skeleton variant='Text' isAnimated className='width-2400 height-700' />
+                ) : isWorkspaceRobuxError ? (
+                  <FinanceLoadError onRetry={refetchWorkspaceRobux} />
+                ) : (
+                  <BalanceNumber>{formattedRobux}</BalanceNumber>
+                )}
+              </div>
+            </div>
+            {isFinanceActionsPermissionLoading ? (
+              <FinanceActionSkeleton />
+            ) : canManageFinanceActions && !isFinanceActionsPermissionError ? (
+              <Button
+                variant='Standard'
+                size='Medium'
+                className='width-full'
+                onClick={() => setIsBuyRobuxOpen(true)}>
+                {tPendingTranslation(
+                  'Buy Robux',
+                  'Button that opens the Robux purchase page.',
+                  translationKey('Action.BuyRobux', TranslationNamespace.Wallet),
+                )}
+              </Button>
+            ) : null}
+          </WalletCardSlot>
+
+          <WalletCardSlot
+            variant='Standard'
+            className='!bg-surface-0 !stroke-thin !stroke-emphasis'
+            contentClassName='gap-medium'>
+            <UpcomingWalletPayoutCard
+              payout={upcomingPayout}
+              canManageActions={canManageFinanceActions}
+              isManageActionsLoading={isFinanceActionsPermissionLoading}
+            />
+          </WalletCardSlot>
+        </WalletCardCarousel>
+      </div>
+
+      <WalletOverviewAnalytics data={data} />
+
+      {showNewTransactionLinks ? (
+        <div className='flex width-full flex-col gap-large'>
+          <OverviewSectionHeading
+            href={transactionHref}
+            title={tPendingTranslation(
+              'Recent transactions',
+              'Heading for recent Roblox Wallet transactions.',
+              translationKey('Heading.RecentWalletTransactions', TranslationNamespace.Wallet),
+            )}
+          />
+          <RecentWalletTransactions groupId={walletTarget?.groupId} />
+        </div>
+      ) : null}
+
+      <BuyRobuxDialog open={isBuyRobuxOpen} onOpenChange={setIsBuyRobuxOpen} />
+      {usdBalance?.availableAmount && isTransferCopyReady ? (
+        <WalletTransferDialog
+          open={withdrawOpen}
+          onOpenChange={setWithdrawOpen}
+          airwallexEnvironment={process.env.targetEnvironment === 'production' ? 'prod' : 'demo'}
+          sourceWallet={sourceWallet}
+          maxWithdrawAmount={usdBalance.availableAmount}
+          currencyScale={FIAT_CURRENCY_SCALE}
+          copy={transferCopy}
+          walletTarget={walletTarget}
+          onSubmitted={() => {
+            queryClient
+              .invalidateQueries({ queryKey: transactionHistoryKeys.all })
+              .catch(() => undefined);
+            setSubmittedSnackbarKey(Date.now());
+          }}
+        />
+      ) : null}
+      {submittedSnackbarKey !== null ? (
+        <Snackbar
+          key={submittedSnackbarKey}
+          title={tPendingTranslation(
+            'Transfer initiated.',
+            'Confirmation shown after a creator wallet transfer is submitted',
+            translationKey('Message.TransferInitiated', TranslationNamespace.Wallet),
+          )}
+          onClose={() => setSubmittedSnackbarKey(null)}
+        />
+      ) : null}
+    </div>
+  );
+};
+
+export default withTranslation(MaturedOverviewView, [TranslationNamespace.Wallet]);

@@ -1,6 +1,7 @@
 /* oxlint-disable jsx-a11y/prefer-tag-over-role -- TableRow renders a tr; keyboard handling supplies button behavior. */
 /* oxlint-disable react/forbid-elements -- Foundation has no control matching the original compact page-size trigger. */
-import { type FC, type KeyboardEvent, useMemo, useState } from 'react';
+import { type FC, type KeyboardEvent, type ReactNode, useMemo, useState } from 'react';
+import NextLink from 'next/link';
 import { FiatTransactionStatus } from '@rbx/client-transaction-history-api/v1';
 import type { TTailwindIconClass } from '@rbx/foundation-tailwind/classes';
 import {
@@ -57,24 +58,28 @@ const handleRowKeyDown = (event: KeyboardEvent<HTMLTableRowElement>, onActivate:
 
 export interface WalletTransactionsTableProps {
   transactions: readonly FiatTransaction[];
-  page: number;
-  pageSize: number;
-  hasNextPage: boolean;
-  onPageChange: (page: number) => void;
-  onPageSizeChange: (pageSize: number) => void;
+  page?: number;
+  pageSize?: number;
+  hasNextPage?: boolean;
+  onPageChange?: (page: number) => void;
+  onPageSizeChange?: (pageSize: number) => void;
+  getRelatedVirtualHref?: (transaction: FiatTransaction) => string;
   onRelatedVirtualClick?: (transaction: FiatTransaction) => void;
-  onTransactionClick: (transaction: FiatTransaction) => void;
+  onTransactionClick?: (transaction: FiatTransaction) => void;
+  footer?: ReactNode;
 }
 
 const WalletTransactionsTable: FC<WalletTransactionsTableProps> = ({
   transactions,
-  page,
-  pageSize,
-  hasNextPage,
+  page = 1,
+  pageSize = 10,
+  hasNextPage = false,
   onPageChange,
   onPageSizeChange,
+  getRelatedVirtualHref,
   onRelatedVirtualClick,
   onTransactionClick,
+  footer,
 }) => {
   const [pageSizeOpen, setPageSizeOpen] = useState(false);
   const { locale } = useLocalization();
@@ -163,20 +168,26 @@ const WalletTransactionsTable: FC<WalletTransactionsTableProps> = ({
             {transactions.map((transaction) => (
               <TableRow
                 key={transaction.id}
-                isInteractive
-                isHoverable
-                role='button'
-                tabIndex={0}
-                aria-label={tPendingTranslation(
-                  'View transaction {transactionId}',
-                  'Accessible wallet transaction row action',
-                  translationKey('Aria.ViewTransaction', TranslationNamespace.Wallet),
-                  { transactionId: transaction.id },
-                )}
-                className='cursor-pointer'
-                onClick={() => onTransactionClick(transaction)}
-                onKeyDown={(event) =>
-                  handleRowKeyDown(event, () => onTransactionClick(transaction))
+                isInteractive={onTransactionClick !== undefined}
+                isHoverable={onTransactionClick !== undefined}
+                role={onTransactionClick ? 'button' : undefined}
+                tabIndex={onTransactionClick ? 0 : undefined}
+                aria-label={
+                  onTransactionClick
+                    ? tPendingTranslation(
+                        'View transaction {transactionId}',
+                        'Accessible wallet transaction row action',
+                        translationKey('Aria.ViewTransaction', TranslationNamespace.Wallet),
+                        { transactionId: transaction.id },
+                      )
+                    : undefined
+                }
+                className={onTransactionClick ? 'cursor-pointer' : undefined}
+                onClick={onTransactionClick ? () => onTransactionClick(transaction) : undefined}
+                onKeyDown={
+                  onTransactionClick
+                    ? (event) => handleRowKeyDown(event, () => onTransactionClick(transaction))
+                    : undefined
                 }>
                 <TableCell className='!padding-x-medium'>
                   <span className='flex flex-col gap-xxsmall'>
@@ -209,22 +220,37 @@ const WalletTransactionsTable: FC<WalletTransactionsTableProps> = ({
                     <span className='text-body-medium content-default'>
                       {movementLabel(transaction.movementType)}
                     </span>
-                    {(transaction.relatedVirtualTransactionCount ?? 0) > 0 && (
-                      <Link
-                        as='button'
-                        type='button'
-                        variant='Inline'
-                        color='Standard'
-                        underline='always'
-                        onKeyDown={(event) => event.stopPropagation()}
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          onRelatedVirtualClick?.(transaction);
-                        }}
-                        className='text-body-small text-truncate-end self-start max-width-full [text-underline-offset:auto] [text-underline-position:from-font]'>
-                        {relatedRobuxLabel(transaction.relatedVirtualTransactionCount ?? 0)}
-                      </Link>
-                    )}
+                    {(transaction.relatedVirtualTransactionCount ?? 0) > 0 &&
+                      (getRelatedVirtualHref ? (
+                        <Link
+                          asChild
+                          variant='Inline'
+                          color='Standard'
+                          underline='always'
+                          className='text-body-small text-truncate-end self-start max-width-full [text-underline-offset:auto] [text-underline-position:from-font]'>
+                          <NextLink
+                            href={getRelatedVirtualHref(transaction)}
+                            onClick={(event) => event.stopPropagation()}
+                            onKeyDown={(event) => event.stopPropagation()}>
+                            {relatedRobuxLabel(transaction.relatedVirtualTransactionCount ?? 0)}
+                          </NextLink>
+                        </Link>
+                      ) : (
+                        <Link
+                          as='button'
+                          type='button'
+                          variant='Inline'
+                          color='Standard'
+                          underline='always'
+                          onKeyDown={(event) => event.stopPropagation()}
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            onRelatedVirtualClick?.(transaction);
+                          }}
+                          className='text-body-small text-truncate-end self-start max-width-full [text-underline-offset:auto] [text-underline-position:from-font]'>
+                          {relatedRobuxLabel(transaction.relatedVirtualTransactionCount ?? 0)}
+                        </Link>
+                      ))}
                   </span>
                 </TableCell>
                 <TableCell className='!padding-x-medium'>
@@ -250,125 +276,127 @@ const WalletTransactionsTable: FC<WalletTransactionsTableProps> = ({
           </TableBody>
         </Table>
       </div>
-      <div className='flex items-center justify-end gap-large stroke-default padding-x-large padding-y-large [border-top-style:solid] [border-top-width:1px]'>
-        <div className='flex items-center gap-small'>
-          <span className='text-label-medium content-emphasis'>
+      {footer ?? (
+        <div className='flex items-center justify-end gap-large stroke-default padding-x-large padding-y-large [border-top-style:solid] [border-top-width:1px]'>
+          <div className='flex items-center gap-small'>
+            <span className='text-label-medium content-emphasis'>
+              {tPendingTranslation(
+                'Show up to',
+                'Label before the number of transactions shown per page',
+                translationKey('Pagination.ShowUpTo', TranslationNamespace.Wallet),
+              )}
+            </span>
+            <Popover open={pageSizeOpen} onOpenChange={setPageSizeOpen}>
+              <PopoverTrigger asChild>
+                <button
+                  type='button'
+                  aria-label={tPendingTranslation(
+                    'Rows per page: {pageSize}',
+                    'Accessible wallet table rows per page label',
+                    translationKey('Pagination.RowsPerPage', TranslationNamespace.Wallet),
+                    { pageSize: formatWholeNumber(pageSize, activeLocale) },
+                  )}
+                  className='flex height-800 width-[63px] cursor-pointer items-center justify-between bg-action-standard padding-x-medium stroke-none radius-circle focus-visible:outline-focus'>
+                  <span className='text-label-medium content-emphasis'>{pageSize}</span>
+                  <Icon
+                    name='icon-regular-chevron-small-down'
+                    size='Large'
+                    className='content-emphasis'
+                    aria-hidden='true'
+                  />
+                </button>
+              </PopoverTrigger>
+              <PopoverContent
+                side='bottom'
+                align='start'
+                sideOffset={4}
+                ariaLabel={tPendingTranslation(
+                  'Page size options',
+                  'Accessible label for wallet transaction page sizes',
+                  translationKey('Pagination.PageSizeOptions', TranslationNamespace.Wallet),
+                )}>
+                <Menu size='Small'>
+                  <MenuSection>
+                    {PageSizes.map((size) => (
+                      <MenuItem
+                        key={size}
+                        value={String(size)}
+                        title={String(size)}
+                        onSelect={() => {
+                          onPageSizeChange?.(size);
+                          setPageSizeOpen(false);
+                        }}
+                      />
+                    ))}
+                  </MenuSection>
+                </Menu>
+              </PopoverContent>
+            </Popover>
+          </div>
+          <span className='text-body-medium content-default'>
             {tPendingTranslation(
-              'Show up to',
-              'Label before the number of transactions shown per page',
-              translationKey('Pagination.ShowUpTo', TranslationNamespace.Wallet),
+              '{rangeStart}-{rangeEnd} of {total}',
+              'Wallet transaction pagination range',
+              translationKey('Pagination.Range', TranslationNamespace.Wallet),
+              {
+                rangeStart: formatWholeNumber(rangeStart, activeLocale),
+                rangeEnd: formatWholeNumber(rangeEnd, activeLocale),
+                total: formatWholeNumber(knownTotal, activeLocale),
+              },
             )}
           </span>
-          <Popover open={pageSizeOpen} onOpenChange={setPageSizeOpen}>
-            <PopoverTrigger asChild>
-              <button
-                type='button'
-                aria-label={tPendingTranslation(
-                  'Rows per page: {pageSize}',
-                  'Accessible wallet table rows per page label',
-                  translationKey('Pagination.RowsPerPage', TranslationNamespace.Wallet),
-                  { pageSize: formatWholeNumber(pageSize, activeLocale) },
-                )}
-                className='flex height-800 width-[63px] cursor-pointer items-center justify-between bg-action-standard padding-x-medium stroke-none radius-circle focus-visible:outline-focus'>
-                <span className='text-label-medium content-emphasis'>{pageSize}</span>
-                <Icon
-                  name='icon-regular-chevron-small-down'
-                  size='Large'
-                  className='content-emphasis'
-                  aria-hidden='true'
-                />
-              </button>
-            </PopoverTrigger>
-            <PopoverContent
-              side='bottom'
-              align='start'
-              sideOffset={4}
+          <div className='flex items-center gap-medium'>
+            <IconButton
+              variant='Utility'
+              size='XSmall'
+              icon='icon-regular-chevron-large-left-to-line'
               ariaLabel={tPendingTranslation(
-                'Page size options',
-                'Accessible label for wallet transaction page sizes',
-                translationKey('Pagination.PageSizeOptions', TranslationNamespace.Wallet),
-              )}>
-              <Menu size='Small'>
-                <MenuSection>
-                  {PageSizes.map((size) => (
-                    <MenuItem
-                      key={size}
-                      value={String(size)}
-                      title={String(size)}
-                      onSelect={() => {
-                        onPageSizeChange(size);
-                        setPageSizeOpen(false);
-                      }}
-                    />
-                  ))}
-                </MenuSection>
-              </Menu>
-            </PopoverContent>
-          </Popover>
+                'First page',
+                'Wallet transaction first page action',
+                translationKey('Pagination.First', TranslationNamespace.Wallet),
+              )}
+              isDisabled={page <= 1}
+              onClick={() => onPageChange?.(1)}
+            />
+            <IconButton
+              variant='Utility'
+              size='XSmall'
+              icon='icon-regular-chevron-large-left'
+              ariaLabel={tPendingTranslation(
+                'Previous page',
+                'Wallet table previous page action',
+                translationKey('Pagination.Previous', TranslationNamespace.Wallet),
+              )}
+              isDisabled={page <= 1}
+              onClick={() => onPageChange?.(page - 1)}
+            />
+            <IconButton
+              variant='Utility'
+              size='XSmall'
+              icon='icon-regular-chevron-large-right'
+              ariaLabel={tPendingTranslation(
+                'Next page',
+                'Wallet table next page action',
+                translationKey('Pagination.Next', TranslationNamespace.Wallet),
+              )}
+              isDisabled={!hasNextPage}
+              onClick={() => onPageChange?.(page + 1)}
+            />
+            <IconButton
+              variant='Utility'
+              size='XSmall'
+              icon='icon-regular-chevron-large-right-to-line'
+              ariaLabel={tPendingTranslation(
+                'Last page',
+                'Wallet transaction last known page action',
+                translationKey('Pagination.Last', TranslationNamespace.Wallet),
+              )}
+              isDisabled={!hasNextPage}
+              onClick={() => onPageChange?.(lastKnownPage)}
+            />
+          </div>
         </div>
-        <span className='text-body-medium content-default'>
-          {tPendingTranslation(
-            '{rangeStart}-{rangeEnd} of {total}',
-            'Wallet transaction pagination range',
-            translationKey('Pagination.Range', TranslationNamespace.Wallet),
-            {
-              rangeStart: formatWholeNumber(rangeStart, activeLocale),
-              rangeEnd: formatWholeNumber(rangeEnd, activeLocale),
-              total: formatWholeNumber(knownTotal, activeLocale),
-            },
-          )}
-        </span>
-        <div className='flex items-center gap-medium'>
-          <IconButton
-            variant='Utility'
-            size='XSmall'
-            icon='icon-regular-chevron-large-left-to-line'
-            ariaLabel={tPendingTranslation(
-              'First page',
-              'Wallet transaction first page action',
-              translationKey('Pagination.First', TranslationNamespace.Wallet),
-            )}
-            isDisabled={page <= 1}
-            onClick={() => onPageChange(1)}
-          />
-          <IconButton
-            variant='Utility'
-            size='XSmall'
-            icon='icon-regular-chevron-large-left'
-            ariaLabel={tPendingTranslation(
-              'Previous page',
-              'Wallet table previous page action',
-              translationKey('Pagination.Previous', TranslationNamespace.Wallet),
-            )}
-            isDisabled={page <= 1}
-            onClick={() => onPageChange(page - 1)}
-          />
-          <IconButton
-            variant='Utility'
-            size='XSmall'
-            icon='icon-regular-chevron-large-right'
-            ariaLabel={tPendingTranslation(
-              'Next page',
-              'Wallet table next page action',
-              translationKey('Pagination.Next', TranslationNamespace.Wallet),
-            )}
-            isDisabled={!hasNextPage}
-            onClick={() => onPageChange(page + 1)}
-          />
-          <IconButton
-            variant='Utility'
-            size='XSmall'
-            icon='icon-regular-chevron-large-right-to-line'
-            ariaLabel={tPendingTranslation(
-              'Last page',
-              'Wallet transaction last known page action',
-              translationKey('Pagination.Last', TranslationNamespace.Wallet),
-            )}
-            isDisabled={!hasNextPage}
-            onClick={() => onPageChange(lastKnownPage)}
-          />
-        </div>
-      </div>
+      )}
     </div>
   );
 };

@@ -1,5 +1,4 @@
 import {
-  type CSSProperties,
   type FunctionComponent,
   type ReactNode,
   useCallback,
@@ -7,8 +6,14 @@ import {
   useRef,
   useState,
 } from 'react';
-import { IconButton } from '@rbx/foundation-ui';
+import { Card, IconButton, type TCardVariant } from '@rbx/foundation-ui';
 import styles from './WalletCardCarousel.module.css';
+
+/*
+  Card nests its children inside flex wrappers that don't grow, so stretch them
+  to keep bottom-aligned actions pinned when a sibling card is taller.
+*/
+const STRETCH_CARD_CONTENT = '[&>div]:fill [&>div>div>div]:fill';
 
 type WalletCardCarouselProps = {
   /** Each child is wrapped in a snap-aligned card slot of the carousel. */
@@ -21,23 +26,32 @@ type WalletCardCarouselProps = {
 
 type WalletCardSlotProps = {
   children: ReactNode;
-  /** Additional classes applied to the slot wrapper (e.g. background). */
+  variant?: TCardVariant;
+  /** Surface overrides applied to the Foundation Card root. */
   className?: string;
-  /** Inline style merged onto the slot wrapper. */
-  style?: CSSProperties;
+  /** Layout classes for the card content, which fills the card height. */
+  contentClassName?: string;
 };
 
 /**
  * Single carousel slot — applies the responsive card width / scroll-snap
- * behavior. Use as a direct child of `WalletCardCarousel`.
+ * behavior around a Foundation Card. Use as a direct child of `WalletCardCarousel`.
  */
 export const WalletCardSlot: FunctionComponent<WalletCardSlotProps> = ({
   children,
+  variant = 'Emphasis',
   className,
-  style,
+  contentClassName,
 }) => (
-  <div className={`${styles.card}${className ? ` ${className}` : ''}`} style={style}>
-    {children}
+  <div className={`${styles.card} flex`}>
+    <Card
+      variant={variant}
+      className={`${STRETCH_CARD_CONTENT} min-height-[222px]${className ? ` ${className}` : ''}`}>
+      <div
+        className={`flex fill flex-col justify-between${contentClassName ? ` ${contentClassName}` : ''}`}>
+        {children}
+      </div>
+    </Card>
   </div>
 );
 
