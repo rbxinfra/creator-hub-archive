@@ -27,7 +27,7 @@ const useImmersiveAdsPageStyles = makeStyles()((theme) => ({
     marginLeft: 20,
   },
   actionButtonStyle: {
-    marginRight: 10,
+    marginLeft: 16,
   },
   analyticsTabDescriptionStyle: {
     display: 'flex',
@@ -142,8 +142,8 @@ const useImmersiveAdsPageStyles = makeStyles()((theme) => ({
     paddingBottom: 32,
   },
   eligibilityIconStyle: {
-    marginRight: 24,
-    fontSize: 32,
+    marginRight: 16,
+    fontSize: 24,
   },
   eligibilityRowDividerStyle: {
     marginTop: 20,
@@ -320,64 +320,62 @@ const useImmersiveAdsPageStyles = makeStyles()((theme) => ({
   },
 }));
 
-export const getEligibilityAccordionStyles = (theme: TTheme) =>
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- pre-existing; tss-react requires `as const` for style object inference
-  ({
-    width: '100%',
-    minHeight: '72px',
-    padding: '24px',
-    border: `1px solid ${theme.palette.surface.outline}`,
-    borderRadius: '8px',
-    boxSizing: 'border-box' as const,
+export const getEligibilityAccordionStyles = (theme: TTheme) => ({
+  width: '100%',
+  minHeight: '72px',
+  padding: '24px',
+  border: `1px solid ${theme.palette.surface.outline}`,
+  borderRadius: '8px',
+  boxSizing: 'border-box' as const,
+  margin: 0,
+  [theme.breakpoints.down('Medium')]: {
+    padding: '16px',
+    minHeight: 'auto',
+  },
+  '&.MuiAccordion-root': {
+    backgroundColor: 'transparent',
+    boxShadow: 'none',
+    margin: 0,
+    '&:before': {
+      display: 'none',
+    },
+  },
+  '&.Mui-expanded': {
+    minHeight: '515px',
     margin: 0,
     [theme.breakpoints.down('Medium')]: {
-      padding: '16px',
       minHeight: 'auto',
     },
-    '&.MuiAccordion-root': {
-      backgroundColor: 'transparent',
-      boxShadow: 'none',
-      margin: 0,
-      '&:before': {
-        display: 'none',
-      },
-    },
+  },
+  '& .MuiAccordionSummary-root': {
+    width: '100%',
+    minHeight: '24px',
+    padding: '0px',
+    margin: 0,
+    position: 'relative' as const,
     '&.Mui-expanded': {
-      minHeight: '515px',
-      margin: 0,
-      [theme.breakpoints.down('Medium')]: {
-        minHeight: 'auto',
-      },
-    },
-    '& .MuiAccordionSummary-root': {
-      width: '100%',
       minHeight: '24px',
-      padding: '0px',
-      margin: 0,
-      position: 'relative' as const,
-      '&.Mui-expanded': {
-        minHeight: '24px',
-      },
     },
-    '& .MuiAccordionSummary-content': {
+  },
+  '& .MuiAccordionSummary-content': {
+    margin: 0,
+    '&.Mui-expanded': {
       margin: 0,
-      '&.Mui-expanded': {
-        margin: 0,
-      },
     },
-    '& .MuiAccordionDetails-root': {
-      width: '100%',
-      padding: '0px',
-      paddingTop: '16px',
-      margin: 0,
-      '& > *': {
-        width: '100% !important',
-        maxWidth: '100% !important',
-      },
-      '& [class*="eligibilityContainer"]': {
-        padding: '0px !important',
-      },
+  },
+  '& .MuiAccordionDetails-root': {
+    width: '100%',
+    padding: '0px',
+    paddingTop: '16px',
+    margin: 0,
+    '& > *': {
+      width: '100% !important',
+      maxWidth: '100% !important',
     },
-  }) as const;
+    '& [class*="eligibilityContainer"]': {
+      padding: '0px !important',
+    },
+  },
+});
 
 export default useImmersiveAdsPageStyles;
