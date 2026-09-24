@@ -66,6 +66,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: avatarMarketplaceFlags.enableBulkMakeupTokenCreation,
+      metadata: {
+        namespace: 'avatar-marketplace',
+        name: 'enableBulkMakeupTokenCreation',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
       flag: avatarMarketplaceFlags.isAutoPublishPreferencesEnabled,
       metadata: {
         namespace: 'avatar-marketplace',

@@ -17,6 +17,7 @@ export const DefaultAvatarCreationToken: TAvatarCreationToken = {
     name: '',
     description: '',
     itemType: null,
+    makeupAssetTypes: [],
   },
   saleInformation: {
     priceOffset: undefined,
@@ -24,15 +25,42 @@ export const DefaultAvatarCreationToken: TAvatarCreationToken = {
   },
 };
 
-export type TAvatarCreationTokenSaleInformation = {
+export type TAvatarCreationTokenItemTypeSaleInformation = {
   priceOffset: number | undefined;
   minimumPrice: number | undefined;
 };
 
+export type TAvatarCreationTokenSaleInformation = {
+  priceOffset: number | undefined;
+  minimumPrice: number | undefined;
+  /**
+   * Per item type pricing, keyed by `String(itemType)`. Item types missing from
+   * the map fall back to the shared `priceOffset` and `minimumPrice` above.
+   */
+  itemTypeOverrides?: Record<string, TAvatarCreationTokenItemTypeSaleInformation>;
+};
+
+/** Floor and configured price for one of the item types a token is created for. */
+export type TItemTypePricing = {
+  itemType: Asset | BundleType;
+  priceFloor: number | undefined;
+  priceOffset: number | undefined;
+  minimumPrice: number | undefined;
+};
+
+/**
+ * Sentinel selected in the item type dropdown to create one token per checked
+ * makeup type. It is not a real asset type and is never sent to Open Cloud.
+ */
+export const MakeupGroup = 'MakeupGroup';
+
+export type TTokenItemType = Asset | BundleType | typeof MakeupGroup;
+
 export type TAvatarCreationTokenDisplayInformation = {
   name: string;
   description: string;
-  itemType: Asset | BundleType | null;
+  itemType: TTokenItemType | null;
+  makeupAssetTypes: Asset[];
 };
 
 export type TItemTypeMetadata = {

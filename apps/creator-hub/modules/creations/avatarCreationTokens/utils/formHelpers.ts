@@ -9,17 +9,50 @@ import type {
   GetPricingPolicyParams,
   UpdateAvatarCreationTokenParams,
 } from '@modules/react-query/openCloudAvatarCreationTokens/openCloudAvatarCreationTokensRequests';
-import { BundleType } from '../../avatarItem/constants/avatarItemConstants';
-import type { TAvatarCreationToken } from '../constants/AvatarCreationTokenConstants';
+import { BundleType, MAKEUP_ASSET_TYPES } from '../../avatarItem/constants/avatarItemConstants';
+import type {
+  TAvatarCreationToken,
+  TAvatarCreationTokenDisplayInformation,
+  TAvatarCreationTokenItemTypeSaleInformation,
+  TAvatarCreationTokenSaleInformation,
+} from '../constants/AvatarCreationTokenConstants';
+import { MakeupGroup } from '../constants/AvatarCreationTokenConstants';
 
 export type { AvatarCreationTokenItemType };
 
 export const nameMaxLength = 50;
 export const descriptionMaxLength = 1000;
 
-export function validateForm(form: TAvatarCreationToken): boolean {
+export function getEnabledMakeupTypes(enabledItemTypes: Set<Asset | BundleType>): Asset[] {
+  return MAKEUP_ASSET_TYPES.filter((assetType) => enabledItemTypes.has(assetType));
+}
+
+const itemTypeNameSeparator = ' - ';
+
+/**
+ * Names the token created for one of several item types, so a bulk create ends
+ * up with "My Token - Lip Makeup" rather than several identically named tokens.
+ */
+export function getTokenNameForItemType(name: string, itemTypeDisplayName: string): string {
+  return `${name}${itemTypeNameSeparator}${itemTypeDisplayName}`;
+}
+
+/**
+ * Shortens the name the creator may type so that every item type suffixed to it
+ * still fits within `nameMaxLength`.
+ */
+export function getNameMaxLength(itemTypeDisplayNames: string[]): number {
+  const longestSuffixLength = Math.max(
+    0,
+    ...itemTypeDisplayNames.map((displayName) => itemTypeNameSeparator.length + displayName.length),
+  );
+
+  return nameMaxLength - longestSuffixLength;
+}
+
+export function validateForm(form: TAvatarCreationToken, maxNameLength = nameMaxLength): boolean {
   if (
-    form.displayInformation.name.length > nameMaxLength ||
+    form.displayInformation.name.length > maxNameLength ||
     form.displayInformation.name.length === 0 ||
     form.displayInformation.description.length > descriptionMaxLength ||
     form.displayInformation.description.length === 0
@@ -31,7 +64,30 @@ export function validateForm(form: TAvatarCreationToken): boolean {
     return false;
   }
 
+  if (
+    form.displayInformation.itemType === MakeupGroup &&
+    form.displayInformation.makeupAssetTypes.length === 0
+  ) {
+    return false;
+  }
+
   return true;
+}
+
+/**
+ * Item types to create a token for. Selecting the makeup group creates one
+ * token per checked makeup type; every other selection creates a single token.
+ */
+export function getItemTypesToCreate(
+  displayInformation: TAvatarCreationTokenDisplayInformation,
+): (Asset | BundleType)[] {
+  if (displayInformation.itemType === null) {
+    return [];
+  }
+  if (displayInformation.itemType === MakeupGroup) {
+    return [...displayInformation.makeupAssetTypes];
+  }
+  return [displayInformation.itemType];
 }
 
 export function wait(ms: number): Promise<void> {
@@ -86,7 +142,7 @@ const OC_TO_BUNDLE: Partial<Record<BundleTypeEnum, BundleType>> = Object.fromEnt
   Object.entries(BUNDLE_TO_OC).map(([bundle, oc]) => [oc, Number(bundle)]),
 );
 
-function isBundleType(itemType: Asset | BundleType): itemType is BundleType {
+export function isBundleType(itemType: Asset | BundleType): itemType is BundleType {
   return typeof itemType === 'number';
 }
 
@@ -123,6 +179,30 @@ export function getEnabledItemType(itemType: AvatarCreationTokenItemType): Asset
   throw new TypeError('Invalid item type');
 }
 
+export function getSaleInformationForItemType(
+  saleInformation: TAvatarCreationTokenSaleInformation,
+  itemType: Asset | BundleType,
+): TAvatarCreationTokenItemTypeSaleInformation {
+  const itemTypeSaleInformation = saleInformation.itemTypeOverrides?.[String(itemType)];
+
+  return {
+    priceOffset: itemTypeSaleInformation?.priceOffset ?? saleInformation.priceOffset,
+    minimumPrice: itemTypeSaleInformation?.minimumPrice ?? saleInformation.minimumPrice,
+  };
+}
+
+export function getItemSalePrice(
+  priceFloor: number | undefined,
+  priceOffset: number | undefined,
+  minimumPrice: number | undefined,
+): number {
+  const floor = priceFloor ?? 0;
+  const offset = priceOffset ?? 0;
+  const minPrice = minimumPrice ?? 0;
+  // oxlint-disable-next-line typescript/no-unnecessary-type-conversion -- runtime priceFloor may be a string; force numeric addition
+  return Math.max(+floor + +offset, minPrice);
+}
+
 export async function MakeCreateAvatarCreationTokenRequest(
   data: TAvatarCreationToken,
   pricingPolicy: AvatarCreationTokenPricingPolicy,
@@ -130,23 +210,29 @@ export async function MakeCreateAvatarCreationTokenRequest(
   userId: string,
   groupId: number | undefined,
   idempotencyKey: string,
+  itemTypeOverride?: Asset | BundleType,
 ): Promise<CreateAvatarCreationTokenParams> {
   const path = `universes/${experienceId}/avatar-creation-tokens`;
-  if (data.displayInformation.itemType === null) {
+  const itemType = itemTypeOverride ?? data.displayInformation.itemType;
+  if (itemType === null || itemType === MakeupGroup) {
     throw new TypeError('itemType is required to create an avatar creation token');
   }
+  const { priceOffset, minimumPrice } = getSaleInformationForItemType(
+    data.saleInformation,
+    itemType,
+  );
   const avatarCreationToken: AvatarCreationTokenBody = {
     path,
     displayName: data.displayInformation.name,
     description: data.displayInformation.description,
-    itemType: getOcItemType(data.displayInformation.itemType),
+    itemType: getOcItemType(itemType),
     dynamicPrice: {
       // `||` (not `??`) defaults to 1 when the user submits 0 or clears the
       // field as well — the server rejects MinimumPriceRobux <= 0, treating 0
       // as "free" rather than "unspecified".
       // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- intentional: also coalesce 0 to 1
-      minimumPriceRobux: data.saleInformation.minimumPrice || 1,
-      priceOffsetRobux: data.saleInformation.priceOffset,
+      minimumPriceRobux: minimumPrice || 1,
+      priceOffsetRobux: priceOffset,
     },
     expectedCreationCosts: {
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- pricing policy is server-fetched and always present at submit time
@@ -178,6 +264,7 @@ export function ConvertOcToTokenData(token: AvatarCreationToken): TAvatarCreatio
       name: token.displayName ?? '',
       description: token.description ?? '',
       itemType: getEnabledItemType(token.itemType),
+      makeupAssetTypes: [],
     },
     saleInformation: {
       priceOffset: token.dynamicPrice?.priceOffsetRobux ?? 0,
@@ -199,14 +286,15 @@ export function MakeUpdateAvatarCreationTokenRequest(
   data: TAvatarCreationToken,
 ): UpdateAvatarCreationTokenParams {
   const path = `universes/${experienceId}/avatar-creation-tokens/${tokenId}`;
-  if (data.displayInformation.itemType === null) {
+  const itemType = data.displayInformation.itemType;
+  if (itemType === null || itemType === MakeupGroup) {
     throw new TypeError('itemType is required to update an avatar creation token');
   }
   const avatarCreationToken: AvatarCreationTokenBody = {
     path,
     displayName: data.displayInformation.name,
     description: data.displayInformation.description,
-    itemType: getOcItemType(data.displayInformation.itemType),
+    itemType: getOcItemType(itemType),
     dynamicPrice: {
       // See comment on create path: `||` defaults to 1 even for an explicit 0.
       // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- intentional: also coalesce 0 to 1

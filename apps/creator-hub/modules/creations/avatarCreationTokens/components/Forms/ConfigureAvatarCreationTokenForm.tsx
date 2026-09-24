@@ -59,6 +59,7 @@ const ConfigureAvatarCreationTokenForm: FC<
       name: '',
       description: '',
       itemType: null,
+      makeupAssetTypes: [],
     });
   const [saleInformation, setSaleInformation] = useState<TAvatarCreationTokenSaleInformation>({
     priceOffset: undefined,

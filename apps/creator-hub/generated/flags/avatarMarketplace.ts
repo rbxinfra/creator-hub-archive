@@ -17,6 +17,11 @@ export const enableAvatarCreationTokenCategories = defineFlag({
     name: 'enableAvatarCreationTokenCategories',
     defaultValue: false,
   });
+export const enableBulkMakeupTokenCreation = defineFlag({
+    namespace: 'avatar-marketplace',
+    name: 'enableBulkMakeupTokenCreation',
+    defaultValue: false,
+  });
 export const isAutoPublishPreferencesEnabled = defineFlag({
     namespace: 'avatar-marketplace',
     name: 'isAutoPublishPreferencesEnabled',
