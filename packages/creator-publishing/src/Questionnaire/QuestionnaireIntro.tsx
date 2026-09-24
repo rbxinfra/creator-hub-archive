@@ -4,6 +4,7 @@ import { Locale, Translate, useLocalization } from '@rbx/intl';
 import PublishingErrorAlert from '../Publishing/PublishingErrorAlert';
 
 const NAMESPACE = 'CreatorDashboard.DeveloperQuestionnaire';
+const PUBLISHING_NAMESPACE = 'CreatorDashboard.Publishing';
 
 export type TIntroChoice = 'yes' | 'no';
 
@@ -12,6 +13,7 @@ export type TQuestionnaireIntroProps = {
   isPublishing?: boolean;
   isAgeVerified?: boolean;
   hideSelectedIndicator?: boolean;
+  usePublishOnRobloxLabel?: boolean;
   publishErrorKey?: string;
   onSelect: (choice: TIntroChoice) => void;
   onBack: VoidFunction;
@@ -24,6 +26,7 @@ const QuestionnaireIntro: FunctionComponent<TQuestionnaireIntroProps> = ({
   isPublishing = false,
   isAgeVerified = true,
   hideSelectedIndicator = false,
+  usePublishOnRobloxLabel = false,
   publishErrorKey,
   onSelect,
   onBack,
@@ -111,10 +114,14 @@ const QuestionnaireIntro: FunctionComponent<TQuestionnaireIntroProps> = ({
             isLoading={isPublishing}
             isDisabled={isPublishing}
             onClick={onPublish}>
-            <Translate
-              translationKey={showPublish ? 'Button.Publish' : 'Button.Continue'}
-              namespace={NAMESPACE}
-            />
+            {showPublish && usePublishOnRobloxLabel ? (
+              <Translate translationKey='Action.PublishOnRoblox' namespace={PUBLISHING_NAMESPACE} />
+            ) : (
+              <Translate
+                translationKey={showPublish ? 'Button.Publish' : 'Button.Continue'}
+                namespace={NAMESPACE}
+              />
+            )}
           </Button>
         ) : (
           <Button

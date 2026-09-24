@@ -26,6 +26,7 @@ import convertToRobloxLocale from '../utils/localizationHelper';
 import ExperienceGuidelinesTables from './ExperienceGuidelinesTables';
 
 const NAMESPACE = 'CreatorDashboard.DeveloperQuestionnaire';
+const PUBLISHING_NAMESPACE = 'CreatorDashboard.Publishing';
 
 const POLICY_APIS_URL = 'https://create.roblox.com/docs/reference/engine/classes/PolicyService';
 
@@ -240,10 +241,11 @@ const QuestionnaireStudioPreview: FunctionComponent<QuestionnaireStudioPreviewPr
           isDisabled={isSubmitDisabled || isPublishing}
           isLoading={isPublishing}
           onClick={handlePublish}>
-          <Translate
-            translationKey={canSkipAgeVerification ? 'Button.Publish' : 'Button.Continue'}
-            namespace={NAMESPACE}
-          />
+          {canSkipAgeVerification ? (
+            <Translate translationKey='Action.PublishOnRoblox' namespace={PUBLISHING_NAMESPACE} />
+          ) : (
+            <Translate translationKey='Button.Continue' namespace={NAMESPACE} />
+          )}
         </Button>
       </div>
 

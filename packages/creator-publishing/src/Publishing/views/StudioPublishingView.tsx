@@ -100,6 +100,7 @@ const StudioPublishingView: FunctionComponent = () => {
         choice={configuration.questionnaireChoice}
         isPublishing={configuration.isPublishing}
         isAgeVerified={configuration.isAgeVerified}
+        usePublishOnRobloxLabel
         publishErrorKey={configuration.publishErrorKey}
         onSelect={actions.setQuestionnaireChoice}
         onBack={actions.backFromConfiguring}
