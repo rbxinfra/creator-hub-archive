@@ -286,7 +286,8 @@ const Invite: FunctionComponent<TInviteProps> = ({
           <SearchInput
             ref={searchInputRef}
             size='Medium'
-            shape='Pill'
+            variant='Contrast'
+            shape='Rounded'
             placeholder={translateWithNamespace(ControlsNamespace, 'Label.Search')}
             aria-label={translateWithNamespace(PublishingNamespace, 'Label.SearchByUser')}
             value={searchValue}

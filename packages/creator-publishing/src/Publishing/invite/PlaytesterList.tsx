@@ -16,12 +16,12 @@ export type TPlaytesterListProps = {
 
 const SkeletonRowCount = 7;
 const SkeletonRowKeys = Array.from({ length: SkeletonRowCount }, (_, index) => `skeleton-${index}`);
-// Matches Avatar size='Medium' (size-1000 = 40px) used by UserRow.
-const SkeletonAvatarSize = 40;
+// Matches Avatar size='Small'
+const SkeletonAvatarSize = 32;
 const SkeletonTitleWidth = 154;
-const SkeletonTitleHeight = 18;
+const SkeletonTitleHeight = 14;
 const SkeletonMetadataWidth = 78;
-const SkeletonMetadataHeight = 15;
+const SkeletonMetadataHeight = 12;
 
 const PlaytesterList: FunctionComponent<TPlaytesterListProps> = ({
   users,
@@ -55,16 +55,16 @@ const PlaytesterList: FunctionComponent<TPlaytesterListProps> = ({
     // Mirror UserRow / ListItem padding and gaps so rows do not jump when data lands.
     return (
       <div
-        className='min-height-0 fill padding-small'
+        className='min-height-0 fill padding-y-small'
         aria-busy
         aria-label={translate('Label.LoadingUsers')}>
-        <div className='flex flex-col gap-medium'>
+        <div className='flex flex-col'>
           {SkeletonRowKeys.map((key) => (
-            <div key={key} className='flex shrink-0 gap-medium padding-x-medium'>
-              <div className='flex flex-col padding-y-large'>
+            <div key={key} className='flex shrink-0 gap-medium padding-x-medium padding-y-large'>
+              <div className='flex flex-col items-center'>
                 <Skeleton variant='Circle' width={SkeletonAvatarSize} height={SkeletonAvatarSize} />
               </div>
-              <div className='flex fill flex-col justify-center padding-y-large'>
+              <div className='flex fill flex-col justify-center gap-xsmall'>
                 <Skeleton variant='Text' width={SkeletonTitleWidth} height={SkeletonTitleHeight} />
                 <Skeleton
                   variant='Text'
@@ -90,8 +90,8 @@ const PlaytesterList: FunctionComponent<TPlaytesterListProps> = ({
   }
 
   return (
-    <div className='min-height-0 fill padding-small'>
-      <List className='flex flex-col gap-medium'>
+    <div className='min-height-0 fill padding-y-small'>
+      <List className='flex flex-col'>
         {users.map((user) => (
           <UserRow
             key={user.id}

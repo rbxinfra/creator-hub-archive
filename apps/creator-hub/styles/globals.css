@@ -7362,6 +7362,11 @@ html.studio-webview.dark-theme,
   color: var(--color-content-muted);
 }
 
+.\[\&_\.padding-y-large\]\:padding-y-medium .padding-y-large {
+  padding-top: var(--padding-medium);
+  padding-bottom: var(--padding-medium);
+}
+
 .\[\&_\.text-heading-small\]\:\!text-title-large .text-heading-small {
   font: var(--typography-title-large-font) !important;
   letter-spacing: var(--typography-title-large-letter-spacing) !important;

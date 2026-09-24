@@ -17,10 +17,11 @@ const UserRow: FunctionComponent<TUserRowProps> = ({ user, onClick, isSelected }
       divider='None'
       title={user.displayName}
       metadata={user.username}
-      leading={<Avatar src={user.avatarHeadshotUrl} size='Medium' alt='' />}
+      leading={<Avatar src={user.avatarHeadshotUrl} size='Small' alt='' />}
       trailing={isSelected ? <ListItemTrailingIcon name='icon-filled-check' /> : undefined}
       onSelect={onClick}
-      className='radius-medium'
+      // The padding on the inner containers is not exposed, so we do this to match the designs...
+      className='radius-medium padding-x-small [&_.padding-y-large]:padding-y-medium'
     />
   );
 };
