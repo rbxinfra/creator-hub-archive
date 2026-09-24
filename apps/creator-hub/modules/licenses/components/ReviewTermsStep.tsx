@@ -180,7 +180,7 @@ const ReviewTermsStep: FunctionComponent<ReviewTermsStepProps> = ({
           <Grid item>
             <Typography variant='body2'>
               {tPendingHtmlTranslation(
-                '{boldStart}Scope.{boldEnd} This license only allows you to use the specific IP under agreement. As a reminder, you are required to only upload or use content that you have the rights or permission to use.',
+                "{boldStart}Licensed IP.{boldEnd} This license only allows you to use the specific IP licensed and no other IP. As a reminder, you are required to only upload content that you have the rights or permission to use. Remember to treat any IP you're using with respect and conduct yourself professionally on/off platform.",
                 'Terms specific to Licensed IP that is shown to Creator\'s in the "Acknowledge Terms" step when they are requesting a license. An approved license request would allow the Creator to use the rights holder\'s IP (intellectual property) in their creation.',
                 translationKey('Label.TermsLicensedIpV2', TranslationNamespace.Licenses),
                 termTags,
