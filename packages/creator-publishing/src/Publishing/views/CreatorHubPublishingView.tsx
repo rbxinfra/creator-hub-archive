@@ -150,6 +150,7 @@ const CreatorHubPublishingView: FunctionComponent = () => {
           open={state.step === 'invite'}
           onOpenChange={handleInviteOpenChange}
           hasCloseAffordance={!isInviteOperationPending}
+          onAddMoreCollaborators={actions.addMoreCollaborators}
           onCancel={actions.cancelInviteToPlaytest}
           onShareStart={handleInviteOperationStarted}
           onShareComplete={handleInviteOperationCompleted}

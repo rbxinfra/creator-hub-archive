@@ -61,7 +61,7 @@ const getStudioPublishingTitle = (
 const StudioPublishingView: FunctionComponent = () => {
   const { translateWithNamespace } = useTranslation();
   const { state, actions, status, configuration, gameDetails, invite, host } = usePublishing();
-  const { onTitleChanged, viewTransition } = host;
+  const { onManageCollaborators, onTitleChanged, viewTransition } = host;
   const destination = getStudioPublishingDestination(state, invite !== undefined);
   const title = getStudioPublishingTitle(destination, translateWithNamespace);
 
@@ -76,6 +76,8 @@ const StudioPublishingView: FunctionComponent = () => {
     content = (
       <Invite
         {...invite}
+        onAddMoreCollaborators={actions.addMoreCollaborators}
+        onManageCollaborators={onManageCollaborators}
         onCancel={actions.cancelInviteToPlaytest}
         onShareStart={actions.inviteOperationStarted}
         onShareComplete={actions.inviteOperationCompleted}

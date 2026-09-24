@@ -44,6 +44,7 @@ export type TPublishingStepViewedProperties =
     };
 
 export const PublishingAction = {
+  AddMoreCollaborators: 'addMoreCollaborators',
   InvitePlaytesters: 'invitePlaytesters',
   ManagePlaytesters: 'managePlaytesters',
   ReleaseOnRoblox: 'releaseOnRoblox',

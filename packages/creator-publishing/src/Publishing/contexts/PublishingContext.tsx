@@ -79,6 +79,7 @@ export type TPublishingFlowActions = {
   editGameDetails: VoidFunction;
   closeGameDetails: VoidFunction;
   inviteToPlaytest: VoidFunction;
+  addMoreCollaborators: VoidFunction;
   cancelInviteToPlaytest: VoidFunction;
   inviteOperationStarted: VoidFunction;
   inviteOperationCompleted: (status: TPublishingOperationStatus) => void;
@@ -127,6 +128,7 @@ export type TPublishingFlow = {
   gameDetails: TGameDetailsEditor;
   invite: Pick<TInviteProps, 'universeId' | 'userId'> | undefined;
   host: {
+    onManageCollaborators: VoidFunction | undefined;
     onTitleChanged: (title: string) => void;
     viewTransition: TPublishingViewTransition;
   };
@@ -146,6 +148,7 @@ const PublishingContext = createContext<TPublishingFlow | undefined>(undefined);
 export type TPublishingProviderProps = PropsWithChildren<{
   platform?: TPublishingPlatform;
   onClose?: VoidFunction;
+  onManageCollaborators?: VoidFunction;
   onManagePlaytesters?: VoidFunction;
   onPromoteWithAds?: VoidFunction;
   onReachPlayersUnder16?: VoidFunction;
@@ -161,6 +164,7 @@ export type TPublishingProviderProps = PropsWithChildren<{
 export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = ({
   platform = PublishingPlatform.Studio,
   onClose = noop,
+  onManageCollaborators,
   onManagePlaytesters = noop,
   onPromoteWithAds = noop,
   onReachPlayersUnder16 = noop,
@@ -545,6 +549,10 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
     setState({ step: 'invite', editor: 'closed' });
   }, [ageVerification.status, telemetry]);
 
+  const handleAddMoreCollaborators = useCallback(() => {
+    telemetry.logActionClicked(PublishingAction.AddMoreCollaborators);
+  }, [telemetry]);
+
   const handleCancelInviteToPlaytest = useCallback(() => {
     telemetry.logActionClicked(PublishingAction.Back);
     telemetry.logStepViewed({ step: PublishingStep.Initial });
@@ -644,6 +652,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
       editGameDetails: handleEditGameDetails,
       closeGameDetails: gameDetails.actions.close,
       inviteToPlaytest: handleInviteToPlaytest,
+      addMoreCollaborators: handleAddMoreCollaborators,
       cancelInviteToPlaytest: handleCancelInviteToPlaytest,
       inviteOperationStarted: handleInviteOperationStarted,
       inviteOperationCompleted: handleInviteOperationCompleted,
@@ -670,6 +679,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
       handleInviteOperationCompleted,
       handleInviteOperationStarted,
       handleInviteToPlaytest,
+      handleAddMoreCollaborators,
       handleManagePlaytesters,
       handleManageReach,
       handleOpenQuestionnaire,
@@ -715,7 +725,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
       gameDetails,
       invite:
         experienceOwnerId === undefined ? undefined : { universeId, userId: experienceOwnerId },
-      host: { onTitleChanged, viewTransition },
+      host: { onManageCollaborators, onTitleChanged, viewTransition },
       platform,
     }),
     [
@@ -738,6 +748,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
       isPublishing,
       isUnpublished,
       isWaitingForAgeVerification,
+      onManageCollaborators,
       onTitleChanged,
       platform,
       publishErrorKey,

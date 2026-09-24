@@ -20,6 +20,8 @@ import PlaytesterList from './PlaytesterList';
 export type TInviteProps = {
   universeId: number;
   userId: number; // Note: this should be the experience owner, who may not be the authed user
+  onAddMoreCollaborators?: VoidFunction;
+  onManageCollaborators?: VoidFunction;
   onCancel: VoidFunction;
   onShareStart: VoidFunction;
   onShareComplete: (status: TPublishingOperationStatus) => void;
@@ -35,10 +37,18 @@ const MAX_SEARCH_LENGTH = 26;
 const ClearSearchStateLayerReset = '[&:not(:hover):not(:active)>div]:bg-none';
 const SEARCH_DEBOUNCE_MS = 300;
 const MAX_PROFILE_PAGE_SIZE = 100;
+const AddMoreCollaboratorsLinkProps = {
+  size: 'Small',
+  color: 'Standard',
+  underline: 'always',
+  className: 'min-width-0 grow text-truncate-end content-muted',
+} as const;
 
 const Invite: FunctionComponent<TInviteProps> = ({
   universeId,
   userId,
+  onAddMoreCollaborators,
+  onManageCollaborators,
   onCancel,
   onShareStart,
   onShareComplete,
@@ -51,6 +61,10 @@ const Invite: FunctionComponent<TInviteProps> = ({
   const isSharingRef = useRef(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const isSearchTooLong = searchValue.trim().length > MAX_SEARCH_LENGTH;
+  const addMoreCollaboratorsLabel = translateWithNamespace(
+    PublishingNamespace,
+    'Action.AddMoreCollaborators',
+  );
 
   const clearSearch = useCallback(() => {
     setSearchValue('');
@@ -177,6 +191,11 @@ const Invite: FunctionComponent<TInviteProps> = ({
     void refetchFriends();
     void refetchProfiles();
   }, [refetchPlaytesters, refetchFriends, refetchProfiles]);
+
+  const handleAddMoreCollaborators = useCallback(() => {
+    onAddMoreCollaborators?.();
+    onManageCollaborators?.();
+  }, [onAddMoreCollaborators, onManageCollaborators]);
 
   const handleShare = useCallback(async () => {
     if (isSharingRef.current) {
@@ -315,15 +334,23 @@ const Invite: FunctionComponent<TInviteProps> = ({
           </Button>
         ) : (
           <>
-            <Link
-              href={getCreatorHubCollaboratorsUrl(universeId)}
-              size='Small'
-              color='Standard'
-              underline='always'
-              isExternal={false}
-              className='min-width-0 grow text-truncate-end content-muted'>
-              {translateWithNamespace(PublishingNamespace, 'Action.AddMoreCollaborators')}
-            </Link>
+            {onManageCollaborators === undefined ? (
+              <Link
+                {...AddMoreCollaboratorsLinkProps}
+                href={getCreatorHubCollaboratorsUrl(universeId)}
+                isExternal={false}
+                onClick={onAddMoreCollaborators}>
+                {addMoreCollaboratorsLabel}
+              </Link>
+            ) : (
+              <Link
+                {...AddMoreCollaboratorsLinkProps}
+                as='button'
+                type='button'
+                onClick={handleAddMoreCollaborators}>
+                {addMoreCollaboratorsLabel}
+              </Link>
+            )}
             <Button variant='Standard' size='Small' onClick={onCancel} isDisabled={isMutating}>
               {translateWithNamespace(PublishingNamespace, 'Action.Cancel')}
             </Button>

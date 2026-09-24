@@ -23,6 +23,7 @@ export type TPublishingContainerProps = {
   platform?: TPublishingPlatform;
   unifiedLoggerClient?: PublishingTelemetryLogger;
   onClose?: VoidFunction;
+  onManageCollaborators?: VoidFunction;
   onManagePlaytesters?: VoidFunction;
   onPromoteWithAds?: VoidFunction;
   onReachPlayersUnder16?: VoidFunction;
@@ -40,6 +41,7 @@ const PublishingContainer: FunctionComponent<TPublishingContainerProps> = ({
   platform = PublishingPlatform.Studio,
   unifiedLoggerClient,
   onClose,
+  onManageCollaborators,
   onManagePlaytesters,
   onPromoteWithAds,
   onReachPlayersUnder16,
@@ -73,6 +75,7 @@ const PublishingContainer: FunctionComponent<TPublishingContainerProps> = ({
       <PublishingProvider
         platform={platform}
         onClose={onClose}
+        onManageCollaborators={onManageCollaborators}
         onManagePlaytesters={onManagePlaytesters}
         onPromoteWithAds={onPromoteWithAds}
         onReachPlayersUnder16={onReachPlayersUnder16}
