@@ -1,10 +1,14 @@
 import type { FunctionComponent } from 'react';
+import { useRouter } from 'next/router';
 import { Dialog, DialogBody, DialogContent, DialogFooter, DialogTitle } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import { Button } from '@rbx/ui';
 import { LicenseManagerClickEvent } from '@modules/ip/license-manager/utils/logger';
 import { Link } from '@modules/miscellaneous/components';
-import { AGREEMENT_MANAGER_CREATOR_REQUESTS_HREF, EXPLORE_LICENSES_HREF } from '../urls';
+import {
+  AGREEMENT_MANAGER_CREATOR_REQUESTS_HREF,
+  EXPLORE_LICENSES_WITH_ATTRIBUTION,
+} from '../urls';
 
 interface ApplicationSubmissionModalProps {
   isOpen: boolean;
@@ -17,6 +21,7 @@ const ApplicationSubmissionModal: FunctionComponent<ApplicationSubmissionModalPr
   isOpen,
   logClickEvent = noopLogClickEvent,
 }) => {
+  const router = useRouter();
   const { translate } = useTranslation();
 
   return (
@@ -36,7 +41,7 @@ const ApplicationSubmissionModal: FunctionComponent<ApplicationSubmissionModalPr
           </span>
         </DialogBody>
         <DialogFooter className='flex flex-col gap-small small:flex-row small:justify-end'>
-          <Link href={EXPLORE_LICENSES_HREF}>
+          <Link href={EXPLORE_LICENSES_WITH_ATTRIBUTION(router.query)}>
             <Button
               variant='contained'
               color='secondary'

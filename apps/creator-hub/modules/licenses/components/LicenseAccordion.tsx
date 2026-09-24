@@ -1,5 +1,6 @@
 import type { FunctionComponent } from 'react';
 import React, { useCallback } from 'react';
+import { useRouter } from 'next/router';
 import { useRobloxAuthentication } from '@rbx/auth';
 import type { LicenseResponse } from '@rbx/client-content-licensing-api/v1';
 import { LicenseDurationType } from '@rbx/client-content-licensing-api/v1';
@@ -71,6 +72,7 @@ const LicenseAccordion: FunctionComponent<LicenseAccordionProps> = ({
   onAccordionChange,
   onViewDetails,
 }) => {
+  const router = useRouter();
   const translation = useTranslation();
   const { translate, translateWithNamespace } = translation;
   const { tPendingTranslation } = useTranslationWrapper(translation);
@@ -326,7 +328,10 @@ const LicenseAccordion: FunctionComponent<LicenseAccordionProps> = ({
                   color='primaryBrand'
                   data-testid={`explore-license-request-button-${licenseId}`}
                   {...(isAuthenticated && listingId
-                    ? { component: Link, href: LICENSE_APPLY_HREF(listingId, licenseId) }
+                    ? {
+                        component: Link,
+                        href: LICENSE_APPLY_HREF(listingId, licenseId, undefined, router.query),
+                      }
                     : { onClick: () => login() })}>
                   {translate('Button.RequestLicense')}
                 </Button>

@@ -1446,9 +1446,6 @@
 .margin-\[var\(--padding-medium\)\] {
   margin: var(--padding-medium);
 }
-.margin-auto {
-  margin: auto;
-}
 .margin-large {
   margin: var(--margin-large);
 }

@@ -1,5 +1,6 @@
 import { useCallback, type FunctionComponent } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/router';
 import type { ListingResponse } from '@rbx/client-content-licensing-api/v1';
 import { ReturnPolicy, Thumbnail2d, ThumbnailTypes, AssetThumbnailSize } from '@rbx/thumbnails';
 import { Grid, Typography } from '@rbx/ui';
@@ -9,7 +10,7 @@ import {
   useLicenseManagerLogger,
 } from '@modules/ip/license-manager/utils/logger';
 import { useVisibleImpression } from '../hooks/useVisibleImpression';
-import { EXPLORE_LISTING_DETAILS } from '../urls';
+import { EXPLORE_LISTING_DETAILS_WITH_ATTRIBUTION } from '../urls';
 import { getFirstListingThumbnailAssetId } from '../utils/listingThumbnails';
 import useListingItemStyles from './ListingItem.styles';
 
@@ -83,12 +84,14 @@ const ListingItem: FunctionComponent<ListingItemProps> = ({
   pageNumber = 1,
   filterTab = 'all',
 }) => {
+  const router = useRouter();
   const { logEvent } = useLicenseManagerLogger();
   const {
     classes: { listingLink },
   } = useListingItemStyles();
   const thumbnailAssetId = getFirstListingThumbnailAssetId(listing.thumbnailAssetIds);
   const listingId = listing.id ?? '';
+  const listingHref = EXPLORE_LISTING_DETAILS_WITH_ATTRIBUTION(listingId, router.query);
 
   const logCatalogImpression = useCallback(() => {
     logEvent(LicenseManagerImpressionEvent.CatalogImpressionEvent, {
@@ -116,7 +119,7 @@ const ListingItem: FunctionComponent<ListingItemProps> = ({
   return (
     <Link
       ref={itemRef}
-      href={EXPLORE_LISTING_DETAILS(listingId)}
+      href={listingHref}
       className={listingLink}
       data-testid={`explore-licenses-listing-item-${listingId}`}
       onClick={handleClickListing}>

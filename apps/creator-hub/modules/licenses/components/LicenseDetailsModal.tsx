@@ -1,4 +1,5 @@
 import type { FunctionComponent, ReactNode } from 'react';
+import { useRouter } from 'next/router';
 import {
   DauBucket,
   LicenseDurationType,
@@ -151,6 +152,7 @@ const LicenseDetailsModal: FunctionComponent<LicenseDetailsModalProps> = ({
   handleGuidelinesAndRestrictionsClick,
   licenseRequestCancelReturnTo,
 }) => {
+  const router = useRouter();
   const translation = useTranslation();
   const { translate, translateWithNamespace } = translation;
   const { tPendingTranslation } = useTranslationWrapper(translation);
@@ -472,7 +474,13 @@ const LicenseDetailsModal: FunctionComponent<LicenseDetailsModalProps> = ({
             {translate('Action.Cancel')}
           </Button>
           {canRequestLicense ? (
-            <Link href={LICENSE_APPLY_HREF(listingId, licenseId, licenseRequestCancelReturnTo)}>
+            <Link
+              href={LICENSE_APPLY_HREF(
+                listingId,
+                licenseId,
+                licenseRequestCancelReturnTo,
+                router.query,
+              )}>
               <Button
                 variant='contained'
                 color='primaryBrand'

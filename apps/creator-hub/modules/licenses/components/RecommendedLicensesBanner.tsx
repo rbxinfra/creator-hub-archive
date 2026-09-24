@@ -1,6 +1,7 @@
 import type { FunctionComponent } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/router';
 import { Button } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
@@ -13,8 +14,8 @@ import {
 } from '@modules/ip/license-manager/utils/logger';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import useEnableIPRecommender from '../hooks/useEnableIPRecommender';
-import useGetLicenseRecommendations from '../hooks/useGetLicenseRecommendations';
-import { EXPLORE_LISTING_DETAILS } from '../urls';
+import useLicenseRecommendationsQuery from '../hooks/useGetLicenseRecommendations';
+import { EXPLORE_LISTING_DETAILS_WITH_ATTRIBUTION } from '../urls';
 import LicenseHeroCarousel, {
   type LicenseHeroCarouselNavigationSource,
   type LicenseHeroCarouselSlide,
@@ -56,6 +57,7 @@ function normalizeCarouselIndex(index: number, count: number): number {
 }
 
 const RecommendedLicensesBanner: FunctionComponent = () => {
+  const router = useRouter();
   const translation = useTranslation();
   const { translate } = translation;
   const { tPendingTranslation } = useTranslationWrapper(translation);
@@ -64,7 +66,7 @@ const RecommendedLicensesBanner: FunctionComponent = () => {
     useEnableIPRecommender();
   const shouldFetchRecommendations =
     isRecommenderExperimentFetched && isRecommenderExperimentEnabled;
-  const { data, isPending, isError } = useGetLicenseRecommendations(shouldFetchRecommendations);
+  const { data, isPending, isError } = useLicenseRecommendationsQuery(shouldFetchRecommendations);
   const [activeIndex, setActiveIndex] = useState(0);
   const [activeImpressionSource, setActiveImpressionSource] =
     useState<RecommendationImpressionSource>('initial');
@@ -271,7 +273,10 @@ const RecommendedLicensesBanner: FunctionComponent = () => {
     () =>
       recommendations.map((recommendation) => {
         const listingName = recommendation.ipFamilyName ?? recommendation.licenseName ?? '';
-        const listingHref = EXPLORE_LISTING_DETAILS(recommendation.listingId ?? '');
+        const listingHref = EXPLORE_LISTING_DETAILS_WITH_ATTRIBUTION(
+          recommendation.listingId ?? '',
+          router.query,
+        );
 
         return {
           id:
@@ -330,6 +335,7 @@ const RecommendedLicensesBanner: FunctionComponent = () => {
       handleClickViewLicense,
       handleClickViewListing,
       recommendations,
+      router.query,
       tPendingTranslation,
     ],
   );

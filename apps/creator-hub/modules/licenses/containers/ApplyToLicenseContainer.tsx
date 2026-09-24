@@ -34,8 +34,8 @@ import SelectedCreatorContext from '../context/SelectedCreatorContext';
 import SelectedExperienceContext from '../context/SelectedExperienceContext';
 import useGetPublicLicenseById from '../hooks/useGetPublicLicenseById';
 import {
-  EXPLORE_LICENSES_HREF,
-  EXPLORE_LISTING_DETAILS,
+  EXPLORE_LICENSES_WITH_ATTRIBUTION,
+  EXPLORE_LISTING_DETAILS_WITH_ATTRIBUTION,
   LICENSE_REQUEST_RETURN_TO_QUERY,
   LicenseRequestCancelReturnTo,
 } from '../urls';
@@ -144,9 +144,9 @@ const ApplyToLicenseContainer: FunctionComponent<ApplyToLicenseContainerProps> =
     const raw = router.query?.[LICENSE_REQUEST_RETURN_TO_QUERY];
     const value = Array.isArray(raw) ? raw[0] : raw;
     if (value === LicenseRequestCancelReturnTo.LicensesCatalog) {
-      return EXPLORE_LICENSES_HREF;
+      return EXPLORE_LICENSES_WITH_ATTRIBUTION(router.query);
     }
-    return EXPLORE_LISTING_DETAILS(listingId);
+    return EXPLORE_LISTING_DETAILS_WITH_ATTRIBUTION(listingId, router.query);
   }, [listingId, router.query]);
   const { translate } = useTranslation();
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
