@@ -2,9 +2,9 @@ import type { FunctionComponent } from 'react';
 import { useCallback, useContext } from 'react';
 import type { LicenseResponse } from '@rbx/client-content-licensing-api/v1';
 import { CreatorEarningsBucket, LicenseType } from '@rbx/client-content-licensing-api/v1';
-import { Alert, Icon, Tooltip, TooltipTrigger } from '@rbx/foundation-ui';
+import { Alert, Icon } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
-import { Button, Grid, Typography } from '@rbx/ui';
+import { Button, Grid, Typography, Tooltip } from '@rbx/ui';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { useAuthentication } from '@modules/authentication/providers';
@@ -133,18 +133,13 @@ const SelectApplyAsStep: FunctionComponent<SelectApplyAsStepProps> = ({
                 { minCreatorEarnings: earningsRequirement.value },
               )}
             </Typography>
-            <Tooltip
-              title={earningsRequirement.label}
-              description={earningsRequirement.tooltip}
-              position='right-center'>
-              <TooltipTrigger asChild>
-                <span
-                  className='inline-flex items-center content-muted'
-                  data-testid='creator-earnings-eligibility-info-icon'
-                  aria-label={earningsRequirement.tooltip}>
-                  <Icon name='icon-regular-circle-i' size='Small' aria-hidden />
-                </span>
-              </TooltipTrigger>
+            <Tooltip title={earningsRequirement.tooltip} arrow placement='right'>
+              <span
+                className='inline-flex items-center content-muted'
+                data-testid='creator-earnings-eligibility-info-icon'
+                aria-label={earningsRequirement.tooltip}>
+                <Icon name='icon-regular-circle-i' size='Small' aria-hidden />
+              </span>
             </Tooltip>
           </div>
         </section>

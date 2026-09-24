@@ -311,32 +311,30 @@ const LicenseAccordion: FunctionComponent<LicenseAccordionProps> = ({
             </Typography>
           </Grid>
           <Grid item container spacing={1}>
-            <>
-              <Grid item>
-                <Button
-                  variant='contained'
-                  size='medium'
-                  color='secondary'
-                  onClick={isAuthenticated ? onViewDetails(license) : () => login()}>
-                  {translate('Button.ViewDetails')}
-                </Button>
-              </Grid>
-              <Grid item>
-                <Button
-                  variant='contained'
-                  size='medium'
-                  color='primaryBrand'
-                  data-testid={`explore-license-request-button-${licenseId}`}
-                  {...(isAuthenticated && listingId
-                    ? {
-                        component: Link,
-                        href: LICENSE_APPLY_HREF(listingId, licenseId, undefined, router.query),
-                      }
-                    : { onClick: () => login() })}>
-                  {translate('Button.RequestLicense')}
-                </Button>
-              </Grid>
-            </>
+            <Grid item>
+              <Button
+                variant='contained'
+                size='medium'
+                color='secondary'
+                data-testid={`explore-license-request-button-${licenseId}`}
+                {...(isAuthenticated && listingId
+                  ? {
+                      component: Link,
+                      href: LICENSE_APPLY_HREF(listingId, licenseId, undefined, router.query),
+                    }
+                  : { onClick: () => login() })}>
+                {translate('Button.RequestLicense')}
+              </Button>
+            </Grid>
+            <Grid item>
+              <Button
+                variant='text'
+                size='medium'
+                color='secondary'
+                onClick={isAuthenticated ? onViewDetails(license) : () => login()}>
+                {translate('Button.ViewDetails')}
+              </Button>
+            </Grid>
           </Grid>
         </Grid>
       </AccordionDetails>

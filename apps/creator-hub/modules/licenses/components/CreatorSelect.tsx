@@ -1,10 +1,13 @@
-import type { ChangeEvent, FunctionComponent } from 'react';
+import type { FunctionComponent } from 'react';
 import { useCallback, useMemo } from 'react';
+import { Dropdown, Menu, MenuItem } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
-import { Select, selectClasses, MenuItem, makeStyles, ListItemText } from '@rbx/ui';
 import type { TGroup, TUser } from '@modules/authentication/types';
 import type { Creator } from '@modules/miscellaneous/common';
 import { CreatorType, CreatorThumbnailContainer } from '@modules/miscellaneous/common';
+
+const CreatorSelectTestId = 'apply-to-license-creator-select';
+const CreatorThumbnailClassName = 'size-400 shrink-0';
 
 interface CreatorSelectProps {
   authenticatedUser: TUser | null;
@@ -15,43 +18,14 @@ interface CreatorSelectProps {
   className?: string;
 }
 
-const useStyles = makeStyles()((theme) => ({
-  avatar: {
-    width: 32,
-    height: 32,
-    marginRight: theme.spacing(1),
-  },
-
-  menuItemWrapper: {
-    display: 'flex',
-    flexWrap: 'nowrap',
-    alignItems: 'center',
-    // minWidth: 0 lets the name ellipsize instead of overflowing a width-constrained select.
-    minWidth: 0,
-    [`.${selectClasses.select} &`]: {
-      margin: '-4px 0',
-    },
-  },
-}));
-
 const creatorTypeByToken: Record<string, CreatorType> = {
   [CreatorType.User]: CreatorType.User,
   [CreatorType.Group]: CreatorType.Group,
 };
 
-interface CreatorSelectItemProps {
-  creator: Creator;
-  classes: Record<'avatar' | 'menuItemWrapper', string>;
+function getCreatorValue(creator: Pick<Creator, 'creatorType' | 'creatorId'>): string {
+  return `${creator.creatorType}-${creator.creatorId}`;
 }
-
-const CreatorSelectItem: FunctionComponent<CreatorSelectItemProps> = ({ creator, classes }) => {
-  return (
-    <div className={classes.menuItemWrapper}>
-      <CreatorThumbnailContainer className={classes.avatar} creator={creator} />
-      <ListItemText primary={creator.creatorName} primaryTypographyProps={{ noWrap: true }} />
-    </div>
-  );
-};
 
 /** A dropdown component that shows a list of creators (users and groups) along with their icons */
 const CreatorSelect: FunctionComponent<CreatorSelectProps> = ({
@@ -63,12 +37,10 @@ const CreatorSelect: FunctionComponent<CreatorSelectProps> = ({
   className,
 }) => {
   const { translate } = useTranslation();
-  const { classes } = useStyles();
   const labelText = label ?? translate('Label.ExperiencesBy');
 
-  const handleChange = useCallback(
-    (event: ChangeEvent<{ value: unknown }>) => {
-      const value = String(event.target.value);
+  const handleValueChange = useCallback(
+    (value: string) => {
       const [creatorType, creatorIdStr] = value.split('-');
       const creatorId = Number(creatorIdStr);
       const parsedCreatorType = creatorTypeByToken[creatorType];
@@ -117,22 +89,34 @@ const CreatorSelect: FunctionComponent<CreatorSelectProps> = ({
   }, [authenticatedUser, groups]);
 
   return (
-    <Select
-      className={className}
-      label={labelText}
-      size='medium'
-      margin='dense'
-      value={`${currentCreator.creatorType}-${currentCreator.creatorId}`}
-      onChange={handleChange}
-      data-testid='apply-to-license-creator-select'>
-      {menuItems.map((creator) => (
-        <MenuItem
-          key={`${creator.creatorType}-${creator.creatorId}`}
-          value={`${creator.creatorType}-${creator.creatorId}`}>
-          <CreatorSelectItem creator={creator} classes={classes} />
-        </MenuItem>
-      ))}
-    </Select>
+    <div className={className} data-testid={CreatorSelectTestId}>
+      <Dropdown
+        className='width-full'
+        size='Medium'
+        label={labelText}
+        placeholder={labelText}
+        value={getCreatorValue(currentCreator)}
+        onValueChange={handleValueChange}>
+        <Menu size='Medium'>
+          {menuItems.map((creator) => {
+            const value = getCreatorValue(creator);
+            return (
+              <MenuItem
+                key={value}
+                value={value}
+                title={creator.creatorName ?? ''}
+                leading={
+                  <CreatorThumbnailContainer
+                    className={CreatorThumbnailClassName}
+                    creator={creator}
+                  />
+                }
+              />
+            );
+          })}
+        </Menu>
+      </Dropdown>
+    </div>
   );
 };
 
