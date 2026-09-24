@@ -1,7 +1,8 @@
 import type { FunctionComponent } from 'react';
 import { useEffect, useState, useCallback } from 'react';
 import type { DisputeReason } from '@rbx/client-content-licensing-api/v1';
-import { AgreementStatus } from '@rbx/client-content-licensing-api/v1';
+import { AgreementStatus, ContentType } from '@rbx/client-content-licensing-api/v1';
+import { AccountOwnerTypeEnum } from '@rbx/client-rights/v1';
 import { StatusCodes } from '@rbx/core';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { Typography, Tabs, Tab } from '@rbx/ui';
@@ -200,13 +201,21 @@ const CreatorAgreementDetailsContainer: FunctionComponent<
     universeId,
   });
 
-  // Licenses without a universe target, e.g. Avatar Marketplace, have no hydrated universe
-  // to read the creator from. The viewer owns the agreement, so their own Rights account
-  // resolves the same handle the rights holder sees.
-  const shouldResolveAccountOwnerCreator = !usesUniverseTarget && !!account?.ownerId;
+  const agreementTarget = agreementDetailsRequest.data?.agreement.agreementTargets?.[0];
+  const agreementTargetOwnerType =
+    agreementTarget?.contentType === ContentType.Group
+      ? AccountOwnerTypeEnum.RobloxGroup
+      : agreementTarget?.contentType === ContentType.User
+        ? AccountOwnerTypeEnum.RobloxUser
+        : undefined;
+  const creatorOwnerId = agreementTargetOwnerType
+    ? (agreementTarget?.contentId ?? undefined)
+    : account?.ownerId;
+  const creatorOwnerType = agreementTargetOwnerType ?? account?.ownerType;
+  const shouldResolveAccountOwnerCreator = !usesUniverseTarget && !!creatorOwnerId;
   const accountOwnerCreatorRequest = useGetAccountOwnerCreator({
-    ownerId: account?.ownerId,
-    ownerType: account?.ownerType,
+    ownerId: creatorOwnerId,
+    ownerType: creatorOwnerType,
     enabled: shouldResolveAccountOwnerCreator,
   });
 
