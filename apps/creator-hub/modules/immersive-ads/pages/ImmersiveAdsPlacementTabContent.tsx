@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/router';
 import {
   PlacementRewardStatusEnum,
@@ -74,7 +74,6 @@ interface ImmersiveAdsPlacementTabContentProps {
 const MAX_PLACEMENTS = 10;
 
 const EMPTY_CELL_PLACEHOLDER = '—';
-const EMPTY_CELL = <span className='text-body-medium'>{EMPTY_CELL_PLACEHOLDER}</span>;
 
 const formatLastUpdate = (timestampMs: number): string => {
   if (!timestampMs) {
@@ -90,8 +89,32 @@ const formatLastUpdate = (timestampMs: number): string => {
 type RewardRowMenuItem = {
   key: string;
   label: string;
-  isDisabled?: boolean;
   onSelect: () => void;
+};
+
+// Disabled menu items never fire hover events, so the tooltip has to listen on a wrapper element.
+const CreateMenuItem = ({
+  disabledReason,
+  children,
+}: {
+  disabledReason: string;
+  children: ReactNode;
+}) => {
+  if (!disabledReason) {
+    return <>{children}</>;
+  }
+
+  return (
+    <FoundationTooltip
+      position='left-center'
+      title={disabledReason}
+      contentClassName='max-width-[200px]'
+      hasBeak>
+      <TooltipTrigger asChild>
+        <span className='width-full'>{children}</span>
+      </TooltipTrigger>
+    </FoundationTooltip>
+  );
 };
 
 const RewardTableRowMenu = ({
@@ -124,7 +147,6 @@ const RewardTableRowMenu = ({
               key={item.key}
               value={item.key}
               title={item.label}
-              disabled={item.isDisabled}
               onSelect={() => {
                 item.onSelect();
                 setIsOpen(false);
@@ -170,13 +192,24 @@ const ImmersiveAdsPlacementTabContent: React.FC<ImmersiveAdsPlacementTabContentP
   const translation = useTranslation();
   const { translate } = translation;
   const { translate: translateKey, translateHTML } = useTranslationWrapper(translation);
+  const inGameCustomLabel = translateKey(
+    translationKey('Label.InGameCustom', TranslationNamespace.ImmersiveAdsAnalytics),
+  );
+  const joinWithRewardLabel = translateKey(
+    translationKey('Heading.JoinWithReward', TranslationNamespace.ImmersiveAdsAnalytics),
+  );
   const showSnackbarMessage = useSnackbarAlert();
   const router = useRouter();
   const [isDisablePlacementModalOpen, setIsDisablePlacementModalOpen] = useState(false);
   const [isUpdatingPlayWithRewardEnabled, setIsUpdatingPlayWithRewardEnabled] = useState(false);
   const [isRewardItemsDrawerOpen, setIsRewardItemsDrawerOpen] = useState(false);
+  const [isCreateMenuOpen, setIsCreateMenuOpen] = useState(false);
   const [showManageTooltip, setShowManageTooltip] = useState(false);
-  const [maxProductIds, setMaxProductIds] = useState<number | undefined>(undefined);
+  const [immersiveAdsMetadata, setImmersiveAdsMetadata] = useState<{
+    maxProductIds?: number;
+    maxInGamePlacements?: number;
+    maxPlayWithRewardPlacements?: number;
+  }>({});
 
   useEffect(() => {
     if (!router.isReady || router.query[SHOW_MANAGE_TOOLTIP_QUERY_PARAM] !== 'true') {
@@ -199,9 +232,15 @@ const ImmersiveAdsPlacementTabContent: React.FC<ImmersiveAdsPlacementTabContentP
         if (cancelled) {
           return;
         }
-        setMaxProductIds(
-          response.placementTypeDefaults?.[String(PlacementType.PlayWithReward)]?.maxProductIds,
-        );
+        const playWithRewardDefaults =
+          response.placementTypeDefaults?.[String(PlacementType.PlayWithReward)];
+        const inGameDefaults =
+          response.placementTypeDefaults?.[String(PlacementType.RewardedVideo)];
+        setImmersiveAdsMetadata({
+          maxProductIds: playWithRewardDefaults?.maxProductIds,
+          maxPlayWithRewardPlacements: playWithRewardDefaults?.maxAllowedPlacements,
+          maxInGamePlacements: inGameDefaults?.maxAllowedPlacements,
+        });
       } catch {
         // metadata is non-critical, fall through
       }
@@ -296,6 +335,16 @@ const ImmersiveAdsPlacementTabContent: React.FC<ImmersiveAdsPlacementTabContentP
   const handlePlayWithRewardEdit = useCallback(() => {
     void router.push(createPlacementUrl);
   }, [createPlacementUrl, router]);
+
+  const handleCreateJoinWithReward = useCallback(() => {
+    handlePlayWithRewardEdit();
+    setIsCreateMenuOpen(false);
+  }, [handlePlayWithRewardEdit]);
+
+  const handleCreateInGameCustom = useCallback(() => {
+    handleCreateClick();
+    setIsCreateMenuOpen(false);
+  }, [handleCreateClick]);
 
   const handleCloseDisablePlacementModal = useCallback(() => {
     setIsDisablePlacementModalOpen(false);
@@ -396,8 +445,20 @@ const ImmersiveAdsPlacementTabContent: React.FC<ImmersiveAdsPlacementTabContentP
     );
   }
 
-  const isMaxPlacementsReached = rewardedVideoPlacements.length >= MAX_PLACEMENTS;
+  const { maxProductIds } = immersiveAdsMetadata;
+  const maxInGamePlacements = immersiveAdsMetadata.maxInGamePlacements ?? MAX_PLACEMENTS;
+  const maxPlayWithRewardPlacements = immersiveAdsMetadata.maxPlayWithRewardPlacements ?? 1;
+  const playWithRewardCount = pwrPlacement ? 1 : 0;
+  const isMaxPlacementsReached = rewardedVideoPlacements.length >= maxInGamePlacements;
+  const isMaxPlayWithRewardPlacementsReached = playWithRewardCount >= maxPlayWithRewardPlacements;
   const isDisabled = isMaxPlacementsReached || rewardedVideoPlacements.length === 0;
+  const numberFormatter = new Intl.NumberFormat();
+  const withCountLabel = (label: string, count: number, max: number) =>
+    translateKey(translationKey('Label.WithCount', TranslationNamespace.ImmersiveAdsAnalytics), {
+      label,
+      count: numberFormatter.format(count),
+      max: numberFormatter.format(max),
+    });
 
   const getInExperienceTooltipTitle = () => {
     if (rewardedVideoPlacements.length === 0) {
@@ -464,133 +525,137 @@ const ImmersiveAdsPlacementTabContent: React.FC<ImmersiveAdsPlacementTabContentP
     onSelect: handleEnablePlacement,
   };
   const playWithRewardMenuItems: RewardRowMenuItem[] = isPwrPlacementActive
-    ? [disablePlacementMenuItem, editPlacementMenuItem]
-    : [enablePlacementMenuItem, editPlacementMenuItem];
+    ? [editPlacementMenuItem, disablePlacementMenuItem]
+    : [editPlacementMenuItem, enablePlacementMenuItem];
 
-  const playWithRewardRows: RewardTableRow[] = [
-    {
-      key: 'play-with-reward',
-      name: (
-        <div className={placementNameContainer}>
-          <span className='text-body-medium'>{translate('Label.OnExperienceJoin')}</span>
-          <LockIcon color='disabled' className={lockIcon} />
-        </div>
-      ),
-      placementId: pwrPlacement ? pwrPlacement.id : EMPTY_CELL,
-      status: <StatusBadge type='reward' status={derivedPlacementRewardStatus} />,
-      rewardItem: hasDraftOrTestReward ? (
-        <FoundationTooltip
-          position='top-center'
-          title={translateKey(
-            translationKey(
-              'Tooltip.RewardItemsInTestMode',
-              TranslationNamespace.ImmersiveAdsAnalytics,
-            ),
-          )}
-          description={translateKey(
-            translationKey(
-              'Tooltip.TestAndActivateRemaining',
-              TranslationNamespace.ImmersiveAdsAnalytics,
-            ),
-          )}
-          hasBeak>
-          <TooltipTrigger asChild>
-            <span className='gap-small flex items-center'>
-              <Icon
-                name='icon-regular-triangle-exclamation'
-                size='Small'
-                className='content-default'
-              />
-              <span className='text-body-medium'>
-                {translateKey(
-                  translationKey(
-                    'Label.RewardItemCount',
-                    TranslationNamespace.ImmersiveAdsAnalytics,
-                  ),
-                  {
-                    active: String(activeRewardCount),
-                    total: String(maxProductIds ?? pwrRewards.length),
-                  },
-                )}
-              </span>
+  const playWithRewardRows: RewardTableRow[] = pwrPlacement
+    ? [
+        {
+          key: 'play-with-reward',
+          name: <span className='text-body-medium'>{translate('Label.OnExperienceJoin')}</span>,
+          placementId: pwrPlacement.id,
+          status: <StatusBadge type='reward' status={derivedPlacementRewardStatus} />,
+          productType: (
+            <span className='text-body-medium'>
+              {translateKey(
+                translationKey('Label.RobloxOwned', TranslationNamespace.ImmersiveAdsAnalytics),
+              )}
             </span>
-          </TooltipTrigger>
-        </FoundationTooltip>
-      ) : (
-        <span className='text-body-medium'>
-          {translateKey(
-            translationKey('Label.RewardItemCount', TranslationNamespace.ImmersiveAdsAnalytics),
-            {
-              active: String(activeRewardCount),
-              total: String(maxProductIds ?? pwrRewards.length),
-            },
-          )}
-        </span>
-      ),
-      lastUpdate: pwrPlacement ? formatLastUpdate(pwrPlacement.updatedTimestampMs) : EMPTY_CELL,
-      actions: (
-        <div className='flex width-full items-center justify-end gap-xsmall'>
-          {isPwrPlacementActive && (
-            <EducationalTooltip
-              open={showManageTooltip}
-              onOpenChange={handleManageTooltipOpenChange}>
-              <EducationalTooltipTrigger asChild>
-                <FoundationButton
-                  variant='SoftEmphasis'
-                  size='Medium'
-                  onClick={handleOpenRewardItemsDrawer}>
-                  {translateKey(
-                    translationKey('Action.Manage', TranslationNamespace.ImmersiveAdsAnalytics),
-                  )}
-                </FoundationButton>
-              </EducationalTooltipTrigger>
-              <EducationalTooltipContent
-                position='top-center'
-                hasCloseAffordance
-                closeLabel={translate('Action.Close')}
-                hasBeak>
-                <EducationalTooltipBody>
-                  <EducationalTooltipTitle>
+          ),
+          rewardItem: hasDraftOrTestReward ? (
+            <FoundationTooltip
+              position='top-center'
+              title={translateKey(
+                translationKey(
+                  'Tooltip.RewardItemsInTestMode',
+                  TranslationNamespace.ImmersiveAdsAnalytics,
+                ),
+              )}
+              description={translateKey(
+                translationKey(
+                  'Tooltip.TestAndActivateRemaining',
+                  TranslationNamespace.ImmersiveAdsAnalytics,
+                ),
+              )}
+              hasBeak>
+              <TooltipTrigger asChild>
+                <span className='gap-small flex items-center'>
+                  <Icon
+                    name='icon-regular-triangle-exclamation'
+                    size='Small'
+                    className='content-default'
+                  />
+                  <span className='text-body-medium'>
                     {translateKey(
                       translationKey(
-                        'Title.TestPublishRewardItems',
+                        'Label.RewardItemCount',
                         TranslationNamespace.ImmersiveAdsAnalytics,
                       ),
+                      {
+                        active: String(activeRewardCount),
+                        total: String(maxProductIds ?? pwrRewards.length),
+                      },
                     )}
-                  </EducationalTooltipTitle>
-                  <EducationalTooltipDescription>
-                    {translateHTML(
-                      translationKey(
-                        'Description.TestPublishRewardItems',
-                        TranslationNamespace.ImmersiveAdsAnalytics,
-                      ),
-                      [
-                        {
-                          opening: 'linkStart',
-                          closing: 'linkEnd',
-                          content: ExperienceDetailsPageDocsLink,
-                        },
-                      ],
-                    )}
-                  </EducationalTooltipDescription>
-                </EducationalTooltipBody>
-              </EducationalTooltipContent>
-            </EducationalTooltip>
-          )}
-          <RewardTableRowMenu
-            ariaLabel={translateKey(
-              translationKey('Label.PlacementActions', TranslationNamespace.ImmersiveAdsAnalytics),
-            )}
-            className='invisible group-hover:visible'
-            items={playWithRewardMenuItems}
-          />
-        </div>
-      ),
-    },
-  ];
-
-  const hasPlayWithRewardPlacementRow = Boolean(pwrPlacement);
-  const playWithRewardTable = <RewardTable rows={playWithRewardRows} />;
+                  </span>
+                </span>
+              </TooltipTrigger>
+            </FoundationTooltip>
+          ) : (
+            <span className='text-body-medium'>
+              {translateKey(
+                translationKey('Label.RewardItemCount', TranslationNamespace.ImmersiveAdsAnalytics),
+                {
+                  active: String(activeRewardCount),
+                  total: String(maxProductIds ?? pwrRewards.length),
+                },
+              )}
+            </span>
+          ),
+          lastUpdate: formatLastUpdate(pwrPlacement.updatedTimestampMs),
+          actions: (
+            <div className='flex width-full items-center justify-end gap-xsmall'>
+              {isPwrPlacementActive && (
+                <EducationalTooltip
+                  open={showManageTooltip}
+                  onOpenChange={handleManageTooltipOpenChange}>
+                  <EducationalTooltipTrigger asChild>
+                    <FoundationButton
+                      variant='Standard'
+                      size='Medium'
+                      onClick={handleOpenRewardItemsDrawer}>
+                      {translateKey(
+                        translationKey('Action.Manage', TranslationNamespace.ImmersiveAdsAnalytics),
+                      )}
+                    </FoundationButton>
+                  </EducationalTooltipTrigger>
+                  <EducationalTooltipContent
+                    position='top-center'
+                    hasCloseAffordance
+                    closeLabel={translate('Action.Close')}
+                    hasBeak>
+                    <EducationalTooltipBody>
+                      <EducationalTooltipTitle>
+                        {translateKey(
+                          translationKey(
+                            'Title.TestPublishRewardItems',
+                            TranslationNamespace.ImmersiveAdsAnalytics,
+                          ),
+                        )}
+                      </EducationalTooltipTitle>
+                      <EducationalTooltipDescription>
+                        {translateHTML(
+                          translationKey(
+                            'Description.TestPublishRewardItems',
+                            TranslationNamespace.ImmersiveAdsAnalytics,
+                          ),
+                          [
+                            {
+                              opening: 'linkStart',
+                              closing: 'linkEnd',
+                              content: ExperienceDetailsPageDocsLink,
+                            },
+                          ],
+                        )}
+                      </EducationalTooltipDescription>
+                    </EducationalTooltipBody>
+                  </EducationalTooltipContent>
+                </EducationalTooltip>
+              )}
+              <RewardTableRowMenu
+                ariaLabel={translateKey(
+                  translationKey(
+                    'Label.PlacementActions',
+                    TranslationNamespace.ImmersiveAdsAnalytics,
+                  ),
+                )}
+                className='invisible group-hover:visible'
+                items={playWithRewardMenuItems}
+              />
+            </div>
+          ),
+        },
+      ]
+    : [];
 
   const inExperienceRows: RewardTableRow[] = rewardedVideoPlacements.map((placement) => ({
     key: placement.id,
@@ -606,12 +671,25 @@ const ImmersiveAdsPlacementTabContent: React.FC<ImmersiveAdsPlacementTabContentP
     ),
     placementId: placement.id,
     status: <StatusBadge type='placement' status={placement.status} />,
+    productType: <span className='text-body-medium'>{inGameCustomLabel}</span>,
     rewardItem: (
-      <span className='text-body-medium'>
-        {translateKey(
+      <FoundationTooltip
+        position='top-center'
+        title={translateKey(
           translationKey('Label.CustomIntegration', TranslationNamespace.ImmersiveAdsAnalytics),
         )}
-      </span>
+        description={translateKey(
+          translationKey('Tooltip.CustomIntegration', TranslationNamespace.ImmersiveAdsAnalytics),
+        )}
+        hasBeak>
+        <TooltipTrigger asChild>
+          <span className='inline-flex text-body-medium'>
+            {translateKey(
+              translationKey('Label.CustomIntegration', TranslationNamespace.ImmersiveAdsAnalytics),
+            )}
+          </span>
+        </TooltipTrigger>
+      </FoundationTooltip>
     ),
     lastUpdate: formatLastUpdate(placement.updatedTimestampMs),
     actions: placement.defaultPlacement ? undefined : (
@@ -633,109 +711,77 @@ const ImmersiveAdsPlacementTabContent: React.FC<ImmersiveAdsPlacementTabContentP
     ),
   }));
 
-  const inExperiencePlacementTable = (
-    <RewardTable rows={inExperienceRows} showCustomRewardedTooltip />
-  );
+  const rewardedPlacementRows = [...playWithRewardRows, ...inExperienceRows];
 
   return (
     <div className={placementTabContainer}>
       {showPlayWithRewardSettings ? (
-        <>
-          <div
-            className={cx(
-              'margin-bottom-medium radius-medium stroke-standard stroke-default',
-              !hasPlayWithRewardPlacementRow && 'padding-bottom-large',
-            )}>
-            <div className={placementTableHeaderContainer}>
-              <div className={placementTableTextContainer}>
-                <div className={placementTableTitleTextContainer}>
-                  <Typography variant='h5'>
-                    {translateKey(
-                      translationKey(
-                        'Title.ManagedRewarded',
-                        TranslationNamespace.ImmersiveAdsAnalytics,
-                      ),
-                    )}
-                  </Typography>
-                </div>
-                <Typography variant='body2' color='secondary'>
-                  {translateHTML(
+        <div
+          className={cx(
+            'margin-bottom-large radius-medium stroke-standard stroke-default',
+            rewardedPlacementRows.length === 0 && 'padding-bottom-large',
+          )}>
+          <div className={placementTableHeaderContainer}>
+            <div className={placementTableTextContainer}>
+              <div className={placementTableTitleTextContainer}>
+                <Typography variant='h5'>
+                  {translateKey(
                     translationKey(
-                      'Description.PlayWithRewardPlacements',
+                      'Title.RewardedPlacements',
                       TranslationNamespace.ImmersiveAdsAnalytics,
                     ),
-                    [
-                      {
-                        opening: 'linkStart',
-                        closing: 'linkEnd',
-                        content: ExperienceDetailsPageDocsLink,
-                      },
-                    ],
                   )}
                 </Typography>
               </div>
-              {!hasPlayWithRewardPlacementRow && (
-                <FoundationButton
-                  variant='Standard'
-                  size='Medium'
-                  onClick={handlePlayWithRewardEdit}>
+            </div>
+            <Popover open={isCreateMenuOpen} onOpenChange={setIsCreateMenuOpen}>
+              <PopoverTrigger asChild>
+                <FoundationButton variant='Emphasis' size='Medium'>
                   {translate('Label.Create')}
                 </FoundationButton>
-              )}
-            </div>
-            {hasPlayWithRewardPlacementRow && playWithRewardTable}
-          </div>
-          <div
-            className={cx(
-              'margin-bottom-large radius-medium stroke-standard stroke-default',
-              rewardedVideoPlacements.length === 0 && 'padding-bottom-large',
-            )}>
-            <div className={placementTableHeaderContainer}>
-              <div className={placementTableTextContainer}>
-                <div className={placementTableTitleTextContainer}>
-                  <Typography variant='h5'>
-                    {translateKey(
+              </PopoverTrigger>
+              <PopoverContent side='bottom' align='end' ariaLabel={translate('Label.Create')}>
+                <FoundationMenu size='Medium'>
+                  <FoundationMenuItem
+                    value='join-with-reward'
+                    title={withCountLabel(
+                      joinWithRewardLabel,
+                      playWithRewardCount,
+                      maxPlayWithRewardPlacements,
+                    )}
+                    description={translateKey(
                       translationKey(
-                        'Title.CustomRewarded',
+                        'Description.RobloxOwned',
                         TranslationNamespace.ImmersiveAdsAnalytics,
                       ),
                     )}
-                  </Typography>
-                  <Typography variant='body2' color='secondary'>
-                    ({rewardedVideoPlacements.length}/{MAX_PLACEMENTS})
-                  </Typography>
-                </div>
-                <Typography variant='body2' color='secondary'>
-                  {translateHTML(
-                    translationKey(
-                      'Description.InExperiencePlacements',
-                      TranslationNamespace.ImmersiveAdsAnalytics,
-                    ),
-                    [
-                      {
-                        opening: 'linkStart',
-                        closing: 'linkEnd',
-                        content: ExperienceDetailsPageDocsLink,
-                      },
-                    ],
-                  )}
-                </Typography>
-              </div>
-              <Tooltip placement='left' title={getInExperienceTooltipTitle()}>
-                <span>
-                  <FoundationButton
-                    variant='Standard'
-                    size='Medium'
-                    isDisabled={isDisabled}
-                    onClick={handleCreateClick}>
-                    {translate('Label.Create')}
-                  </FoundationButton>
-                </span>
-              </Tooltip>
-            </div>
-            {rewardedVideoPlacements.length > 0 && inExperiencePlacementTable}
+                    disabled={isMaxPlayWithRewardPlacementsReached}
+                    onSelect={handleCreateJoinWithReward}
+                  />
+                  <CreateMenuItem disabledReason={getInExperienceTooltipTitle()}>
+                    <FoundationMenuItem
+                      value='in-game-custom'
+                      title={withCountLabel(
+                        inGameCustomLabel,
+                        rewardedVideoPlacements.length,
+                        maxInGamePlacements,
+                      )}
+                      description={translateKey(
+                        translationKey(
+                          'Description.InGameCustom',
+                          TranslationNamespace.ImmersiveAdsAnalytics,
+                        ),
+                      )}
+                      disabled={isDisabled}
+                      onSelect={handleCreateInGameCustom}
+                    />
+                  </CreateMenuItem>
+                </FoundationMenu>
+              </PopoverContent>
+            </Popover>
           </div>
-        </>
+          {rewardedPlacementRows.length > 0 && <RewardTable rows={rewardedPlacementRows} />}
+        </div>
       ) : (
         <>
           <div className={descriptionStyle}>

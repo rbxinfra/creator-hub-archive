@@ -6,8 +6,6 @@ import {
   TableHeader,
   TableHeaderCell,
   TableRow,
-  Tooltip,
-  TooltipTrigger,
 } from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
@@ -19,6 +17,7 @@ export interface RewardTableRow {
   name: ReactNode;
   placementId: ReactNode;
   status: ReactNode;
+  productType: ReactNode;
   rewardItem: ReactNode;
   lastUpdate: ReactNode;
   actions?: ReactNode;
@@ -26,23 +25,14 @@ export interface RewardTableRow {
 
 interface RewardTableProps {
   rows: RewardTableRow[];
-  showCustomRewardedTooltip?: boolean;
 }
 
-const RewardTable = ({ rows, showCustomRewardedTooltip = false }: RewardTableProps) => {
+const RewardTable = ({ rows }: RewardTableProps) => {
   const { translate } = useTranslationWrapper(useTranslation());
 
   return (
     <div className='margin-top-small [&>div]:bg-none'>
-      <Table className='[table-layout:fixed]' size='Medium' variant='Divided'>
-        <colgroup>
-          <col />
-          <col />
-          <col />
-          <col />
-          <col />
-          <col />
-        </colgroup>
+      <Table size='Medium' variant='Divided'>
         <TableHeader>
           <TableRow>
             <TableHeaderCell className='!padding-left-xxlarge'>
@@ -61,37 +51,13 @@ const RewardTable = ({ rows, showCustomRewardedTooltip = false }: RewardTablePro
               )}
             </TableHeaderCell>
             <TableHeaderCell>
-              {showCustomRewardedTooltip ? (
-                <Tooltip
-                  position='top-center'
-                  title={translate(
-                    translationKey(
-                      'Title.CustomRewardedVideo',
-                      TranslationNamespace.ImmersiveAdsAnalytics,
-                    ),
-                  )}
-                  description={translate(
-                    translationKey(
-                      'Tooltip.CustomIntegration',
-                      TranslationNamespace.ImmersiveAdsAnalytics,
-                    ),
-                  )}
-                  hasBeak>
-                  <TooltipTrigger asChild>
-                    <span className='inline-flex'>
-                      {translate(
-                        translationKey(
-                          'Heading.RewardItem',
-                          TranslationNamespace.ImmersiveAdsAnalytics,
-                        ),
-                      )}
-                    </span>
-                  </TooltipTrigger>
-                </Tooltip>
-              ) : (
-                translate(
-                  translationKey('Heading.RewardItem', TranslationNamespace.ImmersiveAdsAnalytics),
-                )
+              {translate(
+                translationKey('Label.ProductType', TranslationNamespace.ImmersiveAdsAnalytics),
+              )}
+            </TableHeaderCell>
+            <TableHeaderCell>
+              {translate(
+                translationKey('Heading.RewardItem', TranslationNamespace.ImmersiveAdsAnalytics),
               )}
             </TableHeaderCell>
             <TableHeaderCell>
@@ -99,7 +65,7 @@ const RewardTable = ({ rows, showCustomRewardedTooltip = false }: RewardTablePro
                 translationKey('Label.LastUpdate', TranslationNamespace.ImmersiveAdsAnalytics),
               )}
             </TableHeaderCell>
-            <TableHeaderCell aria-hidden className='!padding-x-small'>
+            <TableHeaderCell aria-hidden className='!padding-x-xsmall'>
               {null}
             </TableHeaderCell>
           </TableRow>
@@ -110,10 +76,11 @@ const RewardTable = ({ rows, showCustomRewardedTooltip = false }: RewardTablePro
               <TableCell className='!padding-left-xxlarge'>{row.name}</TableCell>
               <TableCell>{row.placementId}</TableCell>
               <TableCell>{row.status}</TableCell>
+              <TableCell>{row.productType}</TableCell>
               <TableCell>{row.rewardItem}</TableCell>
               <TableCell>{row.lastUpdate}</TableCell>
-              <TableCell>
-                <div className='flex width-full justify-end'>{row.actions}</div>
+              <TableCell className='!padding-x-xsmall'>
+                <div className='flex width-full justify-end text-no-wrap'>{row.actions}</div>
               </TableCell>
             </TableRow>
           ))}

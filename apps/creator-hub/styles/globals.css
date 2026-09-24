@@ -3425,9 +3425,9 @@
   padding-left: var(--padding-none) !important;
   padding-right: var(--padding-none) !important;
 }
-.\!padding-x-small {
-  padding-left: var(--padding-small) !important;
-  padding-right: var(--padding-small) !important;
+.\!padding-x-xsmall {
+  padding-left: var(--padding-xsmall) !important;
+  padding-right: var(--padding-xsmall) !important;
 }
 .\!padding-x-xxlarge {
   padding-left: var(--padding-xxlarge) !important;
