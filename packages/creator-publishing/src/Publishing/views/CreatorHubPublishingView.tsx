@@ -3,18 +3,43 @@ import QuestionnaireIntro from '../../Questionnaire/QuestionnaireIntro';
 import type { TPublishingOperationStatus } from '../../telemetry/publishingEvents';
 import FacialAgeEstimation from '../age-verification/FacialAgeEstimation';
 import ExperienceCard, { ExperienceCardVariant } from '../configuration/ExperienceCard';
-import { usePublishing } from '../contexts/PublishingContext';
+import { usePublishing, type TPublishingStep } from '../contexts/PublishingContext';
 import GameDetailsDialog from '../game-details/GameDetailsDialog';
 import InviteDialog from '../invite/InviteDialog';
 import PublishingErrorAlert from '../PublishingErrorAlert';
 import PublishStatusActionList from '../status/PublishStatusActionList';
 import UnpublishedExperience from '../UnpublishedExperience';
+import PublishingViewFadeIn, { type TPublishingViewDestination } from './PublishingViewFadeIn';
 
 const noop = () => {};
 
+type TCreatorHubPublishingDestination = Exclude<
+  TPublishingViewDestination,
+  'gameDetails' | 'invite'
+>;
+
+const getCreatorHubPublishingDestination = (
+  step: TPublishingStep,
+  isUnpublished: boolean,
+): TCreatorHubPublishingDestination => {
+  switch (step) {
+    case 'ageVerification':
+      return 'ageVerification';
+    case 'configuring':
+      return 'configuring';
+    case 'status':
+    case 'invite':
+      return isUnpublished ? 'unpublished' : 'status';
+  }
+
+  const exhaustiveCheck: never = step;
+  return exhaustiveCheck;
+};
+
 const CreatorHubPublishingView: FunctionComponent = () => {
-  const { state, actions, status, configuration, gameDetails, invite } = usePublishing();
+  const { state, actions, status, configuration, gameDetails, invite, host } = usePublishing();
   const [isInviteOperationPending, setIsInviteOperationPending] = useState(false);
+  const destination = getCreatorHubPublishingDestination(state.step, status.isUnpublished);
 
   const handleGameDetailsOpenChange = useCallback(
     (open: boolean) => {
@@ -48,7 +73,7 @@ const CreatorHubPublishingView: FunctionComponent = () => {
   );
 
   let baseView: ReactNode;
-  if (state.step === 'ageVerification') {
+  if (destination === 'ageVerification') {
     baseView = (
       <FacialAgeEstimation
         onBack={actions.backFromAgeVerification}
@@ -58,7 +83,7 @@ const CreatorHubPublishingView: FunctionComponent = () => {
         publishErrorKey={configuration.publishErrorKey}
       />
     );
-  } else if (state.step === 'configuring') {
+  } else if (destination === 'configuring') {
     baseView = (
       <QuestionnaireIntro
         choice={configuration.questionnaireChoice}
@@ -72,11 +97,13 @@ const CreatorHubPublishingView: FunctionComponent = () => {
         onPublish={actions.publish}
       />
     );
-  } else if (status.isUnpublished) {
+  } else if (destination === 'unpublished') {
     baseView = <UnpublishedExperience onOpenStudio={actions.openStudio} />;
   } else {
     baseView = (
-      <div className='flex max-width-[800px] flex-col gap-xxlarge '>
+      <div
+        data-publishing-transition-content
+        className='flex max-width-[800px] flex-col gap-xxlarge '>
         {configuration.publishErrorKey !== undefined && (
           <PublishingErrorAlert translationKey={configuration.publishErrorKey} />
         )}
@@ -108,7 +135,9 @@ const CreatorHubPublishingView: FunctionComponent = () => {
 
   return (
     <>
-      {baseView}
+      <PublishingViewFadeIn destination={destination} transition={host.viewTransition}>
+        {baseView}
+      </PublishingViewFadeIn>
       <GameDetailsDialog
         {...gameDetails.formProps}
         open={state.editor === 'gameDetails'}

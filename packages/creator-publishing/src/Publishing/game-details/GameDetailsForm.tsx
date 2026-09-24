@@ -136,7 +136,9 @@ const GameDetailsForm: FunctionComponent<TGameDetailsFormProps> = ({
           : 'flex height-[560px] max-width-[640px] flex-col'
       }
       onSubmit={handleFormSubmit}>
-      <div className={isDialog ? 'min-height-0 grow scroll-y' : 'min-height-0 fill scroll-y'}>
+      <div
+        data-publishing-transition-content
+        className={isDialog ? 'min-height-0 grow scroll-y' : 'min-height-0 fill scroll-y'}>
         <div
           className={
             isDialog

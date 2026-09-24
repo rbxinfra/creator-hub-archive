@@ -42,7 +42,7 @@ const FacialAgeEstimation: FunctionComponent<TFacialAgeEstimationProps> = ({
   publishErrorKey,
 }) => (
   <div className='flex height-[560px] max-width-[640px] flex-col'>
-    <div className='min-height-0 grow scroll-y'>
+    <div data-publishing-transition-content className='min-height-0 grow scroll-y'>
       <div className='flex min-height-full flex-col gap-medium padding-x-xxlarge padding-top-small [.studio-webview_&]:padding-top-none'>
         {publishErrorKey !== undefined && <PublishingErrorAlert translationKey={publishErrorKey} />}
         <div className='flex flex-col gap-xxsmall'>

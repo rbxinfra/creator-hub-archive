@@ -7,7 +7,7 @@ import {
   type TPublishingPlatform,
 } from '../telemetry/publishingEvents';
 import { resolvePublishingLogger } from '../telemetry/publishingLogger';
-import { PublishingProvider } from './contexts/PublishingContext';
+import { PublishingProvider, type TPublishingViewTransition } from './contexts/PublishingContext';
 import { PublishingDataProvider } from './contexts/PublishingDataContext';
 import CreatorHubPublishingView from './views/CreatorHubPublishingView';
 import StudioPublishingView from './views/StudioPublishingView';
@@ -16,6 +16,8 @@ export type TPublishingResize = {
   width?: number;
   height?: number;
 };
+
+export type { TPublishingViewTransition };
 
 export type TPublishingContainerProps = {
   platform?: TPublishingPlatform;
@@ -29,6 +31,7 @@ export type TPublishingContainerProps = {
   onStartAgeVerification?: VoidFunction;
   onResize?: (size: TPublishingResize) => void;
   onTitleChanged?: (title: string) => void;
+  viewTransition?: TPublishingViewTransition;
   onPlaytest?: (experienceUrl: string) => void;
   onOpenStudio?: (universeId: number, rootPlaceId: number) => void;
 };
@@ -44,6 +47,7 @@ const PublishingContainer: FunctionComponent<TPublishingContainerProps> = ({
   onOpenQuestionnaire,
   onStartAgeVerification,
   onTitleChanged,
+  viewTransition,
   onPlaytest,
   onOpenStudio,
 }) => {
@@ -76,6 +80,7 @@ const PublishingContainer: FunctionComponent<TPublishingContainerProps> = ({
         onOpenQuestionnaire={onOpenQuestionnaire}
         onStartAgeVerification={onStartAgeVerification}
         onTitleChanged={onTitleChanged}
+        viewTransition={viewTransition}
         onPlaytest={onPlaytest}
         onOpenStudio={onOpenStudio}>
         <View />

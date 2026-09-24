@@ -231,7 +231,9 @@ const Invite: FunctionComponent<TInviteProps> = ({
 
   return (
     <main className='flex height-[560px] max-width-[640px] flex-col'>
-      <div className='flex min-height-0 fill flex-col gap-xxlarge padding-top-small padding-bottom-xxlarge padding-x-none [.studio-webview_&]:padding-top-none'>
+      <div
+        data-publishing-transition-content
+        className='flex min-height-0 fill flex-col gap-xxlarge padding-top-small padding-bottom-xxlarge padding-x-none [.studio-webview_&]:padding-top-none'>
         <section className='flex shrink-0 flex-col gap-medium [.studio-webview_&]:padding-x-xxlarge'>
           {addError || removeError ? (
             <Alert severity='Error' variant='Feedback' hasCloseAffordance={false}>

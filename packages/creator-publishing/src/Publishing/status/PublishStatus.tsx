@@ -90,7 +90,7 @@ const PublishStatus: FunctionComponent<TPublishStatusProps> = ({
 
   return (
     <main className='flex height-[560px] max-width-[640px] flex-col'>
-      <div className='min-height-0 grow scroll-y'>
+      <div data-publishing-transition-content className='min-height-0 grow scroll-y'>
         <div className='flex min-height-full flex-col gap-xxlarge padding-x-large [.studio-webview_&]:padding-x-xxlarge'>
           {publishErrorKey !== undefined && (
             <PublishingErrorAlert translationKey={publishErrorKey} />

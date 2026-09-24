@@ -63,6 +63,8 @@ export type { TPublishingExperience };
 
 export type TPublishingStep = 'status' | 'configuring' | 'invite' | 'ageVerification';
 
+export type TPublishingViewTransition = 'none' | 'fadeIn';
+
 export type TPublishingFlowState = {
   step: TPublishingStep;
   editor: 'closed' | 'gameDetails';
@@ -125,6 +127,7 @@ export type TPublishingFlow = {
   invite: Pick<TInviteProps, 'universeId' | 'userId'> | undefined;
   host: {
     onTitleChanged: (title: string) => void;
+    viewTransition: TPublishingViewTransition;
   };
 };
 
@@ -149,6 +152,7 @@ export type TPublishingProviderProps = PropsWithChildren<{
   onOpenQuestionnaire?: (canSkipAgeVerification: boolean) => void;
   onStartAgeVerification?: VoidFunction;
   onTitleChanged?: (title: string) => void;
+  viewTransition?: TPublishingViewTransition;
   onPlaytest?: (experienceUrl: string) => void;
   onOpenStudio?: (universeId: number, rootPlaceId: number) => void;
 }>;
@@ -163,6 +167,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
   onOpenQuestionnaire = noop,
   onStartAgeVerification = noop,
   onTitleChanged = noop,
+  viewTransition = 'none',
   onPlaytest = noop,
   onOpenStudio = noop,
   children,
@@ -699,7 +704,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
       gameDetails,
       invite:
         experienceOwnerId === undefined ? undefined : { universeId, userId: experienceOwnerId },
-      host: { onTitleChanged },
+      host: { onTitleChanged, viewTransition },
       platform,
     }),
     [
@@ -729,6 +734,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
       releaseType,
       state,
       universeId,
+      viewTransition,
     ],
   );
 

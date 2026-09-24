@@ -38,7 +38,7 @@ const QuestionnaireIntro: FunctionComponent<TQuestionnaireIntroProps> = ({
 
   return (
     <div className='flex flex-col height-[100vh] [box-sizing:border-box] gap-large padding-large max-width-[640px] [.studio-webview_&]:padding-none'>
-      <div className='min-height-0 grow scroll-y'>
+      <div data-publishing-transition-content className='min-height-0 grow scroll-y'>
         <div className='flex min-height-full flex-col gap-large [.studio-webview_&]:padding-x-xxlarge'>
           {publishErrorKey !== undefined && (
             <PublishingErrorAlert translationKey={publishErrorKey} />

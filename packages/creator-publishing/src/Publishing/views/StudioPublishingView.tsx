@@ -1,39 +1,79 @@
-import React, { type FunctionComponent, useEffect } from 'react';
+import React, { type FunctionComponent, type ReactNode, useEffect } from 'react';
 import { useTranslation } from '@rbx/intl';
 import QuestionnaireIntro from '../../Questionnaire/QuestionnaireIntro';
 import FacialAgeEstimation from '../age-verification/FacialAgeEstimation';
-import { usePublishing } from '../contexts/PublishingContext';
+import { usePublishing, type TPublishingFlowState } from '../contexts/PublishingContext';
 import GameDetailsForm from '../game-details/GameDetailsForm';
 import Invite from '../invite/Invite';
 import PublishStatus from '../status/PublishStatus';
+import PublishingViewFadeIn, { type TPublishingViewDestination } from './PublishingViewFadeIn';
 
 const noop = () => {};
+
+type TStudioPublishingDestination = Exclude<TPublishingViewDestination, 'unpublished'>;
+
+type TTranslateWithNamespace = ReturnType<typeof useTranslation>['translateWithNamespace'];
+
+const getStudioPublishingDestination = (
+  state: TPublishingFlowState,
+  hasInviteData: boolean,
+): TStudioPublishingDestination => {
+  if (state.editor === 'gameDetails') {
+    return 'gameDetails';
+  }
+
+  switch (state.step) {
+    case 'invite':
+      return hasInviteData ? 'invite' : 'status';
+    case 'configuring':
+      return 'configuring';
+    case 'ageVerification':
+      return 'ageVerification';
+    case 'status':
+      return 'status';
+  }
+
+  const exhaustiveCheck: never = state.step;
+  return exhaustiveCheck;
+};
+
+const getStudioPublishingTitle = (
+  destination: TStudioPublishingDestination,
+  translateWithNamespace: TTranslateWithNamespace,
+) => {
+  switch (destination) {
+    case 'gameDetails':
+      return translateWithNamespace('CreatorDashboard.Publishing', 'Heading.GameDetails');
+    case 'invite':
+      return translateWithNamespace('CreatorDashboard.Publishing', 'Heading.InviteEarlyTesters');
+    case 'configuring':
+      return translateWithNamespace('CreatorDashboard.DeveloperQuestionnaire', 'Heading.Rating');
+    case 'ageVerification':
+      return translateWithNamespace('CreatorDashboard.Publishing', 'Heading.FacialAgeEstimation');
+    case 'status':
+      return translateWithNamespace('CreatorDashboard.ConfigureItem', 'Action.Publish');
+  }
+
+  const exhaustiveCheck: never = destination;
+  return exhaustiveCheck;
+};
 
 const StudioPublishingView: FunctionComponent = () => {
   const { translateWithNamespace } = useTranslation();
   const { state, actions, status, configuration, gameDetails, invite, host } = usePublishing();
-  const { onTitleChanged } = host;
-  const title =
-    state.editor === 'gameDetails'
-      ? translateWithNamespace('CreatorDashboard.Publishing', 'Heading.GameDetails')
-      : state.step === 'invite' && invite !== undefined
-        ? translateWithNamespace('CreatorDashboard.Publishing', 'Heading.InviteEarlyTesters')
-        : state.step === 'configuring'
-          ? translateWithNamespace('CreatorDashboard.DeveloperQuestionnaire', 'Heading.Rating')
-          : state.step === 'ageVerification'
-            ? translateWithNamespace('CreatorDashboard.Publishing', 'Heading.FacialAgeEstimation')
-            : translateWithNamespace('CreatorDashboard.ConfigureItem', 'Action.Publish');
+  const { onTitleChanged, viewTransition } = host;
+  const destination = getStudioPublishingDestination(state, invite !== undefined);
+  const title = getStudioPublishingTitle(destination, translateWithNamespace);
 
   useEffect(() => {
     onTitleChanged(title);
   }, [onTitleChanged, title]);
 
-  if (state.editor === 'gameDetails') {
-    return <GameDetailsForm {...gameDetails.formProps} />;
-  }
-
-  if (state.step === 'invite' && invite !== undefined) {
-    return (
+  let content: ReactNode;
+  if (destination === 'gameDetails') {
+    content = <GameDetailsForm {...gameDetails.formProps} />;
+  } else if (destination === 'invite' && invite !== undefined) {
+    content = (
       <Invite
         {...invite}
         onCancel={actions.cancelInviteToPlaytest}
@@ -41,10 +81,8 @@ const StudioPublishingView: FunctionComponent = () => {
         onShareComplete={actions.inviteOperationCompleted}
       />
     );
-  }
-
-  if (state.step === 'ageVerification') {
-    return (
+  } else if (destination === 'ageVerification') {
+    content = (
       <FacialAgeEstimation
         onBack={actions.backFromAgeVerification}
         onContinue={actions.continueAgeVerification}
@@ -53,10 +91,8 @@ const StudioPublishingView: FunctionComponent = () => {
         publishErrorKey={configuration.publishErrorKey}
       />
     );
-  }
-
-  if (state.step === 'configuring') {
-    return (
+  } else if (destination === 'configuring') {
+    content = (
       <QuestionnaireIntro
         choice={configuration.questionnaireChoice}
         isPublishing={configuration.isPublishing}
@@ -68,23 +104,29 @@ const StudioPublishingView: FunctionComponent = () => {
         onPublish={actions.publish}
       />
     );
+  } else {
+    content = (
+      <PublishStatus
+        {...status}
+        onClose={actions.close}
+        onEditDetails={actions.editGameDetails}
+        onInvitePlaytesters={invite === undefined ? noop : actions.inviteToPlaytest}
+        onManagePlaytesters={actions.managePlaytesters}
+        onPublishPublicly={actions.beginPublishing}
+        onPromoteWithAds={actions.promoteWithAds}
+        onReachPlayersUnder16={actions.reachPlayersUnder16}
+        onManageReach={actions.manageReach}
+        onPlaytest={actions.onPlaytest}
+        isPublishing={configuration.isPublishing}
+        publishErrorKey={configuration.publishErrorKey}
+      />
+    );
   }
 
   return (
-    <PublishStatus
-      {...status}
-      onClose={actions.close}
-      onEditDetails={actions.editGameDetails}
-      onInvitePlaytesters={invite === undefined ? noop : actions.inviteToPlaytest}
-      onManagePlaytesters={actions.managePlaytesters}
-      onPublishPublicly={actions.beginPublishing}
-      onPromoteWithAds={actions.promoteWithAds}
-      onReachPlayersUnder16={actions.reachPlayersUnder16}
-      onManageReach={actions.manageReach}
-      onPlaytest={actions.onPlaytest}
-      isPublishing={configuration.isPublishing}
-      publishErrorKey={configuration.publishErrorKey}
-    />
+    <PublishingViewFadeIn destination={destination} transition={viewTransition}>
+      {content}
+    </PublishingViewFadeIn>
   );
 };
 

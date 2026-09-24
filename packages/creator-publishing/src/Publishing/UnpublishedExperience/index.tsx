@@ -17,7 +17,9 @@ const UnpublishedExperience: FunctionComponent<TUnpublishedExperienceProps> = ({
   const { themeMode } = useThemeMode();
 
   return (
-    <div className='margin-x-auto flex width-full max-width-[480px] flex-col items-center'>
+    <div
+      data-publishing-transition-content
+      className='margin-x-auto flex width-full max-width-[480px] flex-col items-center'>
       <img src={themeMode === 'dark' ? videoGameDark : videoGameLight} alt='' />
       <div className='flex width-full flex-col items-center gap-[6px] text-align-x-center'>
         <h2 className='margin-none text-heading-medium content-emphasis'>
