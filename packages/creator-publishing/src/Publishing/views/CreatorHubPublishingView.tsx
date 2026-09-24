@@ -2,12 +2,12 @@ import React, { type FunctionComponent, type ReactNode, useCallback, useState } 
 import QuestionnaireIntro from '../../Questionnaire/QuestionnaireIntro';
 import type { TPublishingOperationStatus } from '../../telemetry/publishingEvents';
 import FacialAgeEstimation from '../age-verification/FacialAgeEstimation';
-import ExperienceCard, { ExperienceCardVariant } from '../configuration/ExperienceCard';
 import { usePublishing, type TPublishingStep } from '../contexts/PublishingContext';
 import GameDetailsDialog from '../game-details/GameDetailsDialog';
 import InviteDialog from '../invite/InviteDialog';
 import PublishingErrorAlert from '../PublishingErrorAlert';
 import PublishStatusActionList from '../status/PublishStatusActionList';
+import PublishStatusSummary from '../status/PublishStatusSummary';
 import UnpublishedExperience from '../UnpublishedExperience';
 import PublishingViewFadeIn, { type TPublishingViewDestination } from './PublishingViewFadeIn';
 
@@ -108,12 +108,14 @@ const CreatorHubPublishingView: FunctionComponent = () => {
         {configuration.publishErrorKey !== undefined && (
           <PublishingErrorAlert translationKey={configuration.publishErrorKey} />
         )}
-        <ExperienceCard
+        <PublishStatusSummary
           experience={configuration.experience}
           iconUrl={status.iconUrl}
-          variant={ExperienceCardVariant.Web}
-          publishStatusVariant={status.variant}
-          onEdit={actions.editGameDetails}
+          experienceUrl={status.experienceUrl}
+          variant={status.variant}
+          isPrivate={status.isPrivate}
+          onEditDetails={actions.editGameDetails}
+          onPlaytest={actions.onPlaytest}
         />
         <PublishStatusActionList
           isPrivate={status.isPrivate}

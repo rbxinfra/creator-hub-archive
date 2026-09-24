@@ -1,12 +1,7 @@
-import React, {
-  type FunctionComponent,
-  type ReactNode,
-  useCallback,
-  useEffect,
-  useState,
-} from 'react';
-import { Button, Icon, Media } from '@rbx/foundation-ui';
+import React, { type FunctionComponent, useCallback, useEffect, useState } from 'react';
+import { Button, clsx, Icon, IconButton, Media } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
+import type { TPublishStatusVariant } from './PublishStatus';
 
 type TExperience = {
   name?: string;
@@ -16,8 +11,7 @@ type TPublishStatusSummaryProps = {
   experience: TExperience;
   iconUrl: string | undefined;
   experienceUrl: string | undefined;
-  subtext?: string;
-  heading: ReactNode;
+  variant: TPublishStatusVariant;
   isPrivate: boolean;
   onEditDetails: VoidFunction;
   onPlaytest: (experienceUrl: string) => void;
@@ -27,13 +21,28 @@ const PublishingNamespace = 'CreatorDashboard.Publishing';
 const ControlsNamespace = 'CreatorDashboard.Controls';
 const CopiedFeedbackDurationMs = 2000;
 
+// Keyed by literal rather than PublishStatusVariant so this stays a type-only import of
+// PublishStatus, which renders this component. `satisfies` still enforces exhaustiveness.
+const headingKeys = {
+  PrivateNoPlaytesters: 'Heading.ReadyToTest',
+  PrivatePlaytesters: 'Heading.ReadyToTestCollaborators',
+  PublicAges16Plus: 'Heading.LiveForAges16Plus',
+  PublicAllAges: 'Heading.LiveForEveryone',
+} as const satisfies Record<TPublishStatusVariant, string>;
+
+const subtextKeys = {
+  PrivateNoPlaytesters: 'Label.AvailableForTesters',
+  PrivatePlaytesters: undefined,
+  PublicAges16Plus: undefined,
+  PublicAllAges: undefined,
+} as const satisfies Record<TPublishStatusVariant, string | undefined>;
+
 const PublishStatusSummary: FunctionComponent<TPublishStatusSummaryProps> = ({
   experience,
   iconUrl,
   experienceUrl,
-  heading,
+  variant,
   isPrivate,
-  subtext,
   onEditDetails,
   onPlaytest,
 }) => {
@@ -64,30 +73,77 @@ const PublishStatusSummary: FunctionComponent<TPublishStatusSummaryProps> = ({
     };
   }, [hasCopiedExperienceUrl]);
 
+  const subtextKey = subtextKeys[variant];
+  const editDetailsLabel = translateWithNamespace(PublishingNamespace, 'Action.EditDetails');
+  const iconFrameClass = clsx(
+    'shrink-0 radius-medium',
+    isPrivate
+      ? 'size-1200 stroke-thin stroke-muted [.studio-webview_&]:size-1000'
+      : 'size-2600 [.studio-webview_&]:size-2300',
+  );
+
+  const icon = iconUrl ? (
+    <Media
+      src={iconUrl}
+      alt={experience.name ?? ''}
+      aspectRatio='1:1'
+      className='size-full'
+      containerClassName={iconFrameClass}
+    />
+  ) : (
+    <div className={clsx('flex items-center justify-center bg-shift-200', iconFrameClass)}>
+      <Icon
+        name='icon-regular-tilt'
+        size={isPrivate ? 'Small' : 'Large'}
+        className='content-emphasis'
+      />
+    </div>
+  );
+
   return (
-    <section className='flex items-center gap-xlarge padding-top-small [.studio-webview_&]:padding-top-none'>
-      {iconUrl ? (
-        <Media
-          src={iconUrl}
-          alt={experience.name ?? ''}
-          aspectRatio='1:1'
-          className='size-full'
-          containerClassName='size-2300 shrink-0 radius-medium'
-        />
-      ) : (
-        <div className='flex size-2300 shrink-0 items-center justify-center radius-medium bg-shift-200'>
-          <Icon name='icon-regular-tilt' size='Large' className='content-emphasis' />
+    <section
+      className={clsx(
+        'flex padding-top-small [.studio-webview_&]:padding-top-none',
+        isPrivate ? 'items-start gap-large' : 'items-center gap-xlarge',
+      )}>
+      {isPrivate ? (
+        // The icon is a second affordance for editing game details, per the design annotation. The
+        // wrapper centers the pencil over it and keeps it hidden until hover or focus; the button
+        // cannot position itself, since its own `relative` beats an `absolute` passed to className.
+        <div className='relative shrink-0'>
+          {icon}
+          <span className='absolute inset-[0] flex items-center justify-center opacity-[0] transition-opacity hover:opacity-[1] focus-within:opacity-[1]'>
+            <IconButton
+              type='button'
+              icon='icon-regular-pencil'
+              ariaLabel={editDetailsLabel}
+              variant='OverMedia'
+              size='Small'
+              isCircular
+              onClick={onEditDetails}
+            />
+          </span>
         </div>
+      ) : (
+        icon
       )}
 
-      <div className='flex min-width-0  flex-col items-start gap-small padding-top-small'>
+      <div className='flex min-width-0 flex-col items-start gap-small'>
         <div className='flex min-width-0 width-full flex-col gap-xsmall'>
           <div className='flex gap-small items-center'>
-            <Icon name='icon-filled-circle-check' className='content-system-success' />
-            <h1 className='text-title-large content-emphasis margin-none min-width-0'>{heading}</h1>
+            {!isPrivate && (
+              <Icon name='icon-filled-circle-check' className='content-system-success shrink-0' />
+            )}
+            <h1 className='text-heading-small [.studio-webview_&]:text-title-large content-emphasis margin-none min-width-0'>
+              {translateWithNamespace(PublishingNamespace, headingKeys[variant], {
+                experienceName: experience.name ?? '',
+              })}
+            </h1>
           </div>
-          {subtext && (
-            <span className='text-body-small content-default text-truncate-end'>{subtext}</span>
+          {subtextKey && (
+            <span className='text-body-large [.studio-webview_&]:text-body-small content-muted text-truncate-end'>
+              {translateWithNamespace(PublishingNamespace, subtextKey)}
+            </span>
           )}
         </div>
 
@@ -105,7 +161,7 @@ const PublishStatusSummary: FunctionComponent<TPublishStatusSummaryProps> = ({
                   </Button>
                 )}
                 <Button type='button' variant='Standard' size='XSmall' onClick={onEditDetails}>
-                  {translateWithNamespace(PublishingNamespace, 'Action.EditDetails')}
+                  {editDetailsLabel}
                 </Button>
               </>
             ) : (
@@ -123,7 +179,7 @@ const PublishStatusSummary: FunctionComponent<TPublishStatusSummaryProps> = ({
                   {translateWithNamespace(PublishingNamespace, 'Action.CopyGameLink')}
                 </Button>
                 <Button type='button' variant='Standard' size='XSmall' onClick={onEditDetails}>
-                  {translateWithNamespace(PublishingNamespace, 'Action.EditDetails')}
+                  {editDetailsLabel}
                 </Button>
               </>
             )}

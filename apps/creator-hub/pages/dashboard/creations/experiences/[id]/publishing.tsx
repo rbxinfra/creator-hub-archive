@@ -8,7 +8,7 @@ import Publishing from '@rbx/creator-publishing/Publishing';
 import type { TPublishingContainerProps } from '@rbx/creator-publishing/Publishing';
 import { Translate } from '@rbx/intl';
 import { isUpdatedPublishingFlowEnabled } from '@generated/flags/creatorPlatform';
-import getStaticFeatureFlaggedCreationsPageLayout from '@modules/creations/common/implementations/getStaticFeatureFlaggedCreationsPageLayout';
+import getCreationsPageLayout from '@modules/creations/common/implementations/getCreationsPageLayout';
 import unifiedLoggerClient from '@modules/eventStream/unifiedLoggerClient';
 import PageLoading from '@modules/miscellaneous/components/PageLoading';
 import AccessDeniedPage from '@modules/miscellaneous/error/components/AccessDeniedPage';
@@ -60,6 +60,10 @@ const PublishingPage: NextLayoutPage = () => {
     window.open(www.getSponsorExperienceUrl(universeId), '_blank', 'noopener,noreferrer');
   }, [universeId]);
 
+  const handlePlaytest = useCallback((experienceUrl: string) => {
+    window.open(experienceUrl, '_blank', 'noopener,noreferrer');
+  }, []);
+
   if (isLoadingGame) {
     return <PageLoading />;
   }
@@ -79,6 +83,7 @@ const PublishingPage: NextLayoutPage = () => {
             onManageReach={handleManageReach}
             onReachPlayersUnder16={handleReachPlayersUnder16}
             onPromoteWithAds={handlePromoteWithAds}
+            onPlaytest={handlePlaytest}
             onOpenStudio={openStudio}
           />
           {studioDialog}
@@ -89,7 +94,7 @@ const PublishingPage: NextLayoutPage = () => {
 };
 
 PublishingPage.getPageLayout = (page: ReactNode) =>
-  getStaticFeatureFlaggedCreationsPageLayout(page, {
+  getCreationsPageLayout(page, {
     flag: isUpdatedPublishingFlowEnabled,
     title: (
       <Translate translationKey='Heading.Publishing' namespace='CreatorDashboard.Publishing' />

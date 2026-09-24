@@ -49,19 +49,6 @@ export type TPublishStatusProps = {
 };
 
 const PublishingNamespace = 'CreatorDashboard.Publishing';
-const headingKeys = {
-  [PublishStatusVariant.PrivateNoPlaytesters]: 'Heading.ReadyToTest',
-  [PublishStatusVariant.PrivatePlaytesters]: 'Heading.ReadyToTestCollaborators',
-  [PublishStatusVariant.PublicAges16Plus]: 'Heading.LiveForAges16Plus',
-  [PublishStatusVariant.PublicAllAges]: 'Heading.LiveForEveryone',
-} as const satisfies Record<TPublishStatusVariant, string>;
-
-const subtextKeys = {
-  [PublishStatusVariant.PrivateNoPlaytesters]: 'Label.AvailableForTesters',
-  [PublishStatusVariant.PrivatePlaytesters]: undefined,
-  [PublishStatusVariant.PublicAges16Plus]: undefined,
-  [PublishStatusVariant.PublicAllAges]: undefined,
-} as const satisfies Record<TPublishStatusVariant, string | undefined>;
 
 const PublishStatus: FunctionComponent<TPublishStatusProps> = ({
   experience,
@@ -99,14 +86,7 @@ const PublishStatus: FunctionComponent<TPublishStatusProps> = ({
             experience={experience}
             iconUrl={iconUrl}
             experienceUrl={experienceUrl}
-            heading={translateWithNamespace(PublishingNamespace, headingKeys[variant], {
-              experienceName: experience.name ?? '',
-            })}
-            subtext={
-              subtextKeys[variant]
-                ? translateWithNamespace(PublishingNamespace, subtextKeys[variant])
-                : undefined
-            }
+            variant={variant}
             isPrivate={isPrivate}
             onEditDetails={onEditDetails}
             onPlaytest={onPlaytest}
@@ -145,11 +125,7 @@ const PublishStatus: FunctionComponent<TPublishStatusProps> = ({
             </Link>
           )}
         </div>
-        <Button
-          type='button'
-          variant={isPrivate ? 'Standard' : 'Emphasis'}
-          size='Small'
-          onClick={onClose}>
+        <Button type='button' variant='Standard' size='Small' onClick={onClose}>
           {translateWithNamespace(PublishingNamespace, isPrivate ? 'Action.Done' : 'Action.Close')}
         </Button>
       </footer>

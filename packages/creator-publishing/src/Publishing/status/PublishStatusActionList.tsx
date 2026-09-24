@@ -35,12 +35,40 @@ const PublishingNamespace = 'CreatorDashboard.Publishing';
 
 const LeadingIconGap = '!gap-large';
 
+type TGrowAudienceCardProps = {
+  title: string;
+  description: string;
+  onSelect: VoidFunction;
+  size?: TListItemSize;
+};
+
+/** Bordered List + ListItem.onSelect — Foundation's full-row clickable pattern (Card is non-interactive). */
+const GrowAudienceCard: FunctionComponent<TGrowAudienceCardProps> = ({
+  title,
+  description,
+  onSelect,
+  size = 'Small',
+}) => (
+  <List className='grow-1 basis-0 min-width-0 stroke-standard stroke-default radius-large padding-none clip'>
+    <ListItem
+      title={title}
+      description={description}
+      isContained={false}
+      size={size}
+      alignment='Top'
+      divider='None'
+      onSelect={onSelect}
+      trailing={<ListItemTrailingIcon name='icon-regular-chevron-small-right' />}
+    />
+  </List>
+);
+
 const PublishStatusActionList: FunctionComponent<TPublishStatusActionListProps> = ({
   isPrivate,
   hasPlaytesters,
   isAllAges,
   isPublishing = false,
-  size = 'Small',
+  size = 'XSmall',
   canInvitePlaytesters,
   isAgeEstimationVerified,
   isGroupOwned = false,
@@ -61,7 +89,7 @@ const PublishStatusActionList: FunctionComponent<TPublishStatusActionListProps> 
       </h2>
 
       {isPrivate ? (
-        <List className='stroke-thin stroke-default radius-large padding-none clip'>
+        <List className='stroke-thin stroke-default radius-large padding-x-none padding-y-[6px] clip'>
           <ListItem
             title={translateWithNamespace(PublishingNamespace, 'Action.InviteFriendsToPlaytest')}
             description={translateWithNamespace(
@@ -117,37 +145,26 @@ const PublishStatusActionList: FunctionComponent<TPublishStatusActionListProps> 
           />
         </List>
       ) : (
-        <List className='stroke-thin stroke-default radius-large padding-none clip'>
-          <ListItem
+        <div className='flex gap-large'>
+          <GrowAudienceCard
             title={translateWithNamespace(PublishingNamespace, 'Action.PromoteWithAds')}
             description={translateWithNamespace(
               PublishingNamespace,
               'Description.PromoteWithTargetedAds',
             )}
-            isContained={false}
-            size={size}
-            divider='None'
             onSelect={onPromoteWithAds}
-            trailing={<ListItemTrailingIcon name='icon-regular-arrow-up-right-from-square' />}
           />
           {!isAllAges && (
-            <>
-              <Divider />
-              <ListItem
-                title={translateWithNamespace(PublishingNamespace, 'Action.ReachPlayersUnder16')}
-                description={translateWithNamespace(
-                  PublishingNamespace,
-                  'Description.ReachPlayersUnder16',
-                )}
-                isContained={false}
-                size={size}
-                divider='None'
-                onSelect={onReachPlayersUnder16}
-                trailing={<ListItemTrailingIcon name='icon-regular-arrow-up-right-from-square' />}
-              />
-            </>
+            <GrowAudienceCard
+              title={translateWithNamespace(PublishingNamespace, 'Action.ReachPlayersUnder16')}
+              description={translateWithNamespace(
+                PublishingNamespace,
+                'Description.ReachPlayersUnder16',
+              )}
+              onSelect={onReachPlayersUnder16}
+            />
           )}
-        </List>
+        </div>
       )}
     </section>
   );

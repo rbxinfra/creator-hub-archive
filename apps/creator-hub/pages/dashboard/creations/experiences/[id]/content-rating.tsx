@@ -2,12 +2,12 @@ import type { ReactNode } from 'react';
 import type { NextLayoutPage } from 'next';
 import { Translate } from '@rbx/intl';
 import { isUpdatedSettingsNavigationEnabled } from '@generated/flags/creatorPlatform';
-import getStaticFeatureFlaggedCreationsPageLayout from '@modules/creations/common/implementations/getStaticFeatureFlaggedCreationsPageLayout';
+import getCreationsPageLayout from '@modules/creations/common/implementations/getCreationsPageLayout';
 
 const ContentRating: NextLayoutPage = () => null;
 
 ContentRating.getPageLayout = (page: ReactNode) =>
-  getStaticFeatureFlaggedCreationsPageLayout(page, {
+  getCreationsPageLayout(page, {
     flag: isUpdatedSettingsNavigationEnabled,
     title: (
       <Translate namespace='CreatorDashboard.Navigation' translationKey='Heading.ContentRatings' />
