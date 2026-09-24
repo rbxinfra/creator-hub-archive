@@ -1,7 +1,5 @@
 import { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { useFlag } from '@rbx/flags';
-import { isCustomDashboardsEnabled as isCustomDashboardsEnabledFlag } from '@generated/flags/creatorAnalytics';
 import { useCustomDashboardService } from '../service/CustomDashboardServiceProvider';
 import { customDashboardQueryKeys } from './customDashboardsQueryConfig';
 
@@ -15,19 +13,10 @@ import { customDashboardQueryKeys } from './customDashboardsQueryConfig';
  * call — RQ's prefix matching invalidates list, detail, and suggested-name
  * subtrees so we don't pay for three separate invalidate calls.
  */
-export function useCustomDashboardServiceSubscription(universeId: number): void {
+export function useCustomDashboardServiceSubscription(): void {
   const service = useCustomDashboardService();
   const queryClient = useQueryClient();
-  const { ready: isCustomDashboardsReady, value: isCustomDashboardsEnabled } = useFlag(
-    isCustomDashboardsEnabledFlag,
-    { universeId },
-  );
-
   useEffect(() => {
-    if (!isCustomDashboardsReady || !isCustomDashboardsEnabled) {
-      return undefined;
-    }
-
     const unsubscribe = service.subscribe((event) => {
       if (event.eventType === 'external') {
         void queryClient.invalidateQueries({
@@ -72,5 +61,5 @@ export function useCustomDashboardServiceSubscription(universeId: number): void 
       });
     });
     return unsubscribe;
-  }, [isCustomDashboardsEnabled, isCustomDashboardsReady, service, queryClient]);
+  }, [service, queryClient]);
 }

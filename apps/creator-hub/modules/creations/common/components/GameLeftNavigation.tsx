@@ -10,7 +10,6 @@ import { Divider, Grid } from '@rbx/ui';
 import {
   isAnalyticsAssistantChatEnabled as isAnalyticsAssistantChatEnabledFlag,
   isClientSessionsEnabled as isClientSessionsEnabledFlag,
-  isCustomDashboardsEnabled as isCustomDashboardsEnabledFlag,
   isJourneyEventsEnabled as isJourneysEnabledFlag,
   isLimitedAnalyticsAdminMonitoringNavigationEnabled as isLimitedAnalyticsAdminMonitoringNavigationEnabledFlag,
   showVideoServiceDashboard as showVideoServiceDashboardFlag,
@@ -136,12 +135,6 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
   );
   const { ready: isAnalyticsAssistantChatReady, value: isAnalyticsAssistantChatEnabledValue } =
     useFlag(isAnalyticsAssistantChatEnabledFlag);
-  const { ready: isCustomDashboardsReady, value: isCustomDashboardsEnabledValue } = useFlag(
-    isCustomDashboardsEnabledFlag,
-    {
-      universeId: gameDetails?.id ?? 0,
-    },
-  );
   const { ready: isLeaderboardConfigsReady, value: isLeaderboardConfigsEnabledValue } = useFlag(
     isLeaderboardConfigsEnabledFlag,
   );
@@ -211,7 +204,6 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
             ...analyticsUserPermissions,
             isAnalyticsAssistantChatEnabled:
               isAnalyticsAssistantChatReady && isAnalyticsAssistantChatEnabledValue,
-            isCustomDashboardsEnabled: isCustomDashboardsReady && isCustomDashboardsEnabledValue,
             isLeaderboardConfigsEnabled:
               isLeaderboardConfigsReady && isLeaderboardConfigsEnabledValue,
             isPresetChatEnabled: isPresetChatReady && isPresetChatEnabledValue,
@@ -319,8 +311,6 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
     transferTargetGroup,
     isAnalyticsAssistantChatReady,
     isAnalyticsAssistantChatEnabledValue,
-    isCustomDashboardsReady,
-    isCustomDashboardsEnabledValue,
     isLeaderboardConfigsReady,
     isLeaderboardConfigsEnabledValue,
     isPresetChatReady,
@@ -425,15 +415,7 @@ const GameLeftNavigationPinnedDashboards: FunctionComponent<
   GameLeftNavigationPinnedDashboardsProps
 > = ({ universeId }) => {
   const { userCanViewAnalyticsForUniverse } = useAnalyticsExperiencePermissions(universeId);
-  const { ready: isCustomDashboardsReady, value: isCustomDashboardsEnabled } = useFlag(
-    isCustomDashboardsEnabledFlag,
-    { universeId },
-  );
-  const canLoadPinnedDashboards =
-    isCustomDashboardsReady &&
-    isCustomDashboardsEnabled &&
-    userCanViewAnalyticsForUniverse &&
-    universeId > 0;
+  const canLoadPinnedDashboards = userCanViewAnalyticsForUniverse && universeId > 0;
   const { data: pinnedDashboards } = usePinnedDashboardsQuery(universeId, {
     enabled: canLoadPinnedDashboards,
   });

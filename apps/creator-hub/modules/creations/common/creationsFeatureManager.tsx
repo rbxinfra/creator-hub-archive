@@ -67,7 +67,6 @@ export type CreationsFeatureSettings = TSettings &
     isClientSessionsEnabled: boolean;
     enablePlayerSupport: boolean;
     isAnalyticsAssistantChatEnabled: boolean;
-    isCustomDashboardsEnabled: boolean;
     isLeaderboardConfigsEnabled: boolean;
     isPresetChatEnabled: boolean;
     showVideoServiceDashboard: boolean;
@@ -896,7 +895,7 @@ export const customDashboardsManageFeature: Feature<CreationsFeatureSettings> = 
   nameKey: 'Label.ManageAll',
   path: analyticsCustomDashboardsManageNavigationItem.path,
   isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
-    (settings?.userCanViewAnalyticsForUniverse && settings?.isCustomDashboardsEnabled) ?? false,
+    settings?.userCanViewAnalyticsForUniverse ?? false,
   adornment: (
     <AnalyticsNavigationNewBadge pagePath={analyticsCustomDashboardsManageNavigationItem.path} />
   ),

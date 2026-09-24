@@ -1,6 +1,4 @@
 import { useQuery } from '@tanstack/react-query';
-import { useFlag } from '@rbx/flags';
-import { isCustomDashboardsEnabled as isCustomDashboardsEnabledFlag } from '@generated/flags/creatorAnalytics';
 import {
   useOptionalCustomDashboardService,
   useOptionalCustomDashboardsBackendState,
@@ -24,11 +22,6 @@ export function usePinnedDashboardsQuery(
 ) {
   const service = useOptionalCustomDashboardService();
   const { isReady: isBackendReady } = useOptionalCustomDashboardsBackendState();
-  const { ready: isCustomDashboardsReady, value: isCustomDashboardsEnabled } = useFlag(
-    isCustomDashboardsEnabledFlag,
-    { universeId },
-  );
-
   const query = useQuery<ReadonlyArray<PinnedDashboard>>({
     queryKey: customDashboardQueryKeys.pinned(universeId),
     queryFn: () => {
@@ -39,8 +32,6 @@ export function usePinnedDashboardsQuery(
     },
     staleTime: LIST_STALE_TIME_MS,
     enabled:
-      isCustomDashboardsReady &&
-      isCustomDashboardsEnabled &&
       isBackendReady &&
       service !== null &&
       (options?.enabled ?? true) &&

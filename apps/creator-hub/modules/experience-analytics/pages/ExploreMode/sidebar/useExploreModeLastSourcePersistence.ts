@@ -27,13 +27,6 @@ export type ExploreModeLastSourcePersistenceArgs = {
   computedMetric: ComputedMetric | null;
   filters: UIFilters;
   hasCustomEvents: HasCustomEventsState;
-  /**
-   * Set to `true` once feature flags have resolved and the URL has had a
-   * chance to populate the explore-mode metric / computedMetric query
-   * params. Restoration is gated on this so we don't clobber URL state
-   * during the brief Next.js router-not-ready window.
-   */
-  isReady: boolean;
 };
 
 export type ExploreModeLastSourcePersistenceResult = {
@@ -124,7 +117,7 @@ const sameValue = (
 /**
  * Combines the two persistence flows for Explore mode's remembered source:
  *
- *   1. Restore (one-shot): on the first ready render where neither
+ *   1. Restore (one-shot): on the first render where neither
  *      `metric` nor `computedMetric` is populated, apply the remembered
  *      source from localStorage. If nothing is remembered but the universe
  *      is known to have custom events, default to CustomEventsV2.
@@ -143,7 +136,6 @@ const useExploreModeLastSourcePersistence = ({
   computedMetric,
   filters,
   hasCustomEvents,
-  isReady,
 }: ExploreModeLastSourcePersistenceArgs): ExploreModeLastSourcePersistenceResult => {
   const restoredRef = useRef(false);
   const [didAutoSelectCustomEvents, setDidAutoSelectCustomEvents] = useState(false);
@@ -152,9 +144,6 @@ const useExploreModeLastSourcePersistence = ({
   const isCustomEventsMode = metric === customEventsMetric;
 
   useEffect(() => {
-    if (!isReady) {
-      return;
-    }
     if (restoredRef.current) {
       return;
     }
@@ -193,20 +182,9 @@ const useExploreModeLastSourcePersistence = ({
       restoredRef.current = true;
     }
     // hasCustomEvents === 'unknown' → re-run when the probe resolves.
-  }, [
-    isReady,
-    metric,
-    computedMetric,
-    universeId,
-    setMetric,
-    setCustomEventSource,
-    hasCustomEvents,
-  ]);
+  }, [metric, computedMetric, universeId, setMetric, setCustomEventSource, hasCustomEvents]);
 
   useEffect(() => {
-    if (!isReady) {
-      return;
-    }
     const next = computeRememberedValue(metric, computedMetric, filters, isCustomEventsMode);
     if (next === null) {
       return;
@@ -216,7 +194,7 @@ const useExploreModeLastSourcePersistence = ({
     }
     lastPersistedRef.current = next;
     setLastSelectedExploreSource(universeId, next);
-  }, [isReady, metric, computedMetric, filters, isCustomEventsMode, universeId]);
+  }, [metric, computedMetric, filters, isCustomEventsMode, universeId]);
 
   return { didAutoSelectCustomEvents };
 };

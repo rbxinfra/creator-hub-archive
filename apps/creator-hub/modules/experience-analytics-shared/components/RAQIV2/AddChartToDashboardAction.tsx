@@ -1,9 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import type { ChartCardHeaderAction } from '@rbx/analytics-ui';
-import { useFlag } from '@rbx/flags';
 import { useTranslation } from '@rbx/intl';
 import { MenuItem } from '@rbx/ui';
-import { isCustomDashboardsEnabled as isCustomDashboardsEnabledFlag } from '@generated/flags/creatorAnalytics';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { customDashboardConfigFromUntabbed } from '@modules/experience-analytics/custom-dashboards/adapters/customDashboardFromUntabbed';
@@ -56,23 +54,17 @@ function captureChartTile(config: ChartConfig, spec: RAQIV2ChartSpec) {
 }
 
 export function shouldShowAddChartToDashboardAction({
-  areFlagsReady,
-  isCustomDashboardsEnabled,
   canEditCustomDashboards,
   canSaveLocalCustomDashboards,
   hasCapturedTile,
   resourceType,
 }: {
-  readonly areFlagsReady: boolean;
-  readonly isCustomDashboardsEnabled: boolean;
   readonly canEditCustomDashboards: boolean;
   readonly canSaveLocalCustomDashboards: boolean;
   readonly hasCapturedTile: boolean;
   readonly resourceType: string;
 }): boolean {
   return (
-    areFlagsReady &&
-    isCustomDashboardsEnabled &&
     (canEditCustomDashboards || canSaveLocalCustomDashboards) &&
     hasCapturedTile &&
     resourceType === 'Universe'
@@ -92,7 +84,6 @@ export function useAddChartToDashboardAction({
     setRequestOpen(() => nextRequestOpen);
   }, []);
   const universeId = spec.resource.type.toString() === 'Universe' ? spec.resource.id : 0;
-  const { ready, value: isEnabled } = useFlag(isCustomDashboardsEnabledFlag, { universeId });
   const canMutateDashboards = useOptionalCanMutateCustomDashboards();
   const { isApiBacked } = useOptionalCustomDashboardsBackendState();
   // Server-side edit capability comes from the creator-hub-wide feature
@@ -114,8 +105,6 @@ export function useAddChartToDashboardAction({
   return useMemo(
     () =>
       shouldShowAddChartToDashboardAction({
-        areFlagsReady: ready,
-        isCustomDashboardsEnabled: isEnabled === true,
         canEditCustomDashboards,
         canSaveLocalCustomDashboards: canMutateDashboards,
         hasCapturedTile: capturedTile !== null,
@@ -151,10 +140,8 @@ export function useAddChartToDashboardAction({
       canEditCustomDashboards,
       canMutateDashboards,
       handleRequestOpenChange,
-      isEnabled,
       isOpen,
       label,
-      ready,
       requestOpen,
       spec.resource.type,
       universeId,

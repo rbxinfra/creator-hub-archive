@@ -6,11 +6,9 @@ import {
   RAQIV2MetricToSupportedGranularities,
   RAQIV2UIPseudoDimension,
 } from '@rbx/creator-hub-analytics-config';
-import { useFlag } from '@rbx/flags';
 import { IconButton, Tooltip, TooltipTrigger } from '@rbx/foundation-ui';
 import { withTranslation, useTranslation } from '@rbx/intl';
 import { makeStyles, useMediaQuery } from '@rbx/ui';
-import { isCustomDashboardsEnabled as isCustomDashboardsEnabledFlag } from '@generated/flags/creatorAnalytics';
 import type { FormattedText } from '@modules/analytics-translations/types';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import wellKnownAnalyticsTranslationNamespaces from '@modules/analytics-translations/wellKnownAnalyticsTranslationNamespaces';
@@ -324,13 +322,6 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
   priorUri,
   clearPreset,
 }) => {
-  const { ready: isCustomDashboardsFetched, value: isCustomDashboardsEnabledValue } = useFlag(
-    isCustomDashboardsEnabledFlag,
-    { universeId: resource.id },
-  );
-  const areFeatureFlagsFetched = isCustomDashboardsFetched;
-  const isCustomDashboardsEnabled = isCustomDashboardsFetched && isCustomDashboardsEnabledValue;
-
   const {
     classes: {
       root,
@@ -880,7 +871,6 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
     computedMetric,
     filters,
     hasCustomEvents: hasCustomEventsState,
-    isReady: areFeatureFlagsFetched,
   });
 
   const selectedCustomEventNameFilter = useMemo(
@@ -1815,21 +1805,19 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
       });
     }
 
-    if (isCustomDashboardsEnabled) {
-      items.push({
-        kind: 'custom-button',
-        id: 'add-to-dashboard',
-        variant: 'Standard',
-        render: () => (
-          <AddToDashboardPickerCta
-            universeId={resource.id}
-            capturedTile={capturedDashboardTile}
-            isDisabled={!capturedDashboardTile}
-            disabledReason={addToDashboardDisabledReason}
-          />
-        ),
-      });
-    }
+    items.push({
+      kind: 'custom-button',
+      id: 'add-to-dashboard',
+      variant: 'Standard',
+      render: () => (
+        <AddToDashboardPickerCta
+          universeId={resource.id}
+          capturedTile={capturedDashboardTile}
+          isDisabled={!capturedDashboardTile}
+          disabledReason={addToDashboardDisabledReason}
+        />
+      ),
+    });
 
     items.push({
       kind: 'link',
@@ -1883,7 +1871,6 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
     resource.id,
     capturedDashboardTile,
     addToDashboardDisabledReason,
-    isCustomDashboardsEnabled,
     viewSourceQueryLabel,
     chartSpec,
     handleOpenSourceDialog,

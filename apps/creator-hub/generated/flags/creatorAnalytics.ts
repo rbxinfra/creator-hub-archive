@@ -117,20 +117,10 @@ export const isAnalyticsMetricAwareYAxisFormatterEnabled = defineFlag({
     name: 'isAnalyticsMetricAwareYAxisFormatterEnabled',
     defaultValue: false,
   });
-export const isCustomDashboardsEnabled = defineFlag({
-    namespace: 'creator-analytics',
-    name: 'isCustomDashboardsEnabled',
-    defaultValue: true,
-  });
 export const isCustomDashboardsLocalStorageEnabled = defineFlag({
     namespace: 'creator-analytics',
     name: 'isCustomDashboardsLocalStorageEnabled',
     defaultValue: false,
-  });
-export const isCustomDashboardsApiBackendEnabled = defineFlag({
-    namespace: 'creator-analytics',
-    name: 'isCustomDashboardsApiBackendEnabled',
-    defaultValue: true,
   });
 export const isJourneyEventsEnabled = defineFlag({
     namespace: 'creator-analytics',

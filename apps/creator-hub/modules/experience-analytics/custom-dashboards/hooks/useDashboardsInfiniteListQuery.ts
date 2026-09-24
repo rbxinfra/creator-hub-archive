@@ -1,7 +1,5 @@
 import { useMemo } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { useFlag } from '@rbx/flags';
-import { isCustomDashboardsEnabled as isCustomDashboardsEnabledFlag } from '@generated/flags/creatorAnalytics';
 import {
   useOptionalCustomDashboardService,
   useOptionalCustomDashboardsBackendState,
@@ -46,10 +44,6 @@ export function useDashboardsInfiniteListQuery(
 ): DashboardsInfiniteListResult {
   const service = useOptionalCustomDashboardService();
   const { isReady: isBackendReady } = useOptionalCustomDashboardsBackendState();
-  const { ready: isCustomDashboardsReady, value: isCustomDashboardsEnabled } = useFlag(
-    isCustomDashboardsEnabledFlag,
-    { universeId },
-  );
   const pageSize = options?.pageSize ?? DASHBOARD_PICKER_PAGE_SIZE;
 
   const query = useInfiniteQuery<CustomDashboardListResult>({
@@ -67,8 +61,6 @@ export function useDashboardsInfiniteListQuery(
     getNextPageParam: (lastPage) => lastPage.nextPageToken ?? undefined,
     staleTime: LIST_STALE_TIME_MS,
     enabled:
-      isCustomDashboardsReady &&
-      isCustomDashboardsEnabled &&
       isBackendReady &&
       service !== null &&
       (options?.enabled ?? true) &&

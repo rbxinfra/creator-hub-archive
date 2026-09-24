@@ -546,16 +546,6 @@ export const generatedFlags = [
       },
     },
     {
-      flag: creatorAnalyticsFlags.isCustomDashboardsEnabled,
-      metadata: {
-        namespace: 'creator-analytics',
-        name: 'isCustomDashboardsEnabled',
-        defaultValue: true,
-        valueType: 'boolean',
-        contextType: 'universe',
-      },
-    },
-    {
       flag: creatorAnalyticsFlags.isCustomDashboardsLocalStorageEnabled,
       metadata: {
         namespace: 'creator-analytics',
@@ -563,16 +553,6 @@ export const generatedFlags = [
         defaultValue: false,
         valueType: 'boolean',
         contextType: 'static',
-      },
-    },
-    {
-      flag: creatorAnalyticsFlags.isCustomDashboardsApiBackendEnabled,
-      metadata: {
-        namespace: 'creator-analytics',
-        name: 'isCustomDashboardsApiBackendEnabled',
-        defaultValue: true,
-        valueType: 'boolean',
-        contextType: 'universe',
       },
     },
     {
