@@ -7,14 +7,15 @@ import useImpressionObserver from '@modules/charts-generic/charts/hooks/useImpre
 import CreatorDashboardEventType from '@modules/eventStream/enum/CreatorDashboardEventType';
 import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLoggerProvider';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import useCollaborationStatus from '../hooks/useCollaborationStatus';
 import useCollaborators from '../hooks/useCollaborators';
+
+const IMPACTED_EXPERIENCES_DEV_FORUM_URL =
+  'https://devforum.roblox.com/t/age-requirements-for-team-create-in-studio/4539725';
 
 const AgeRestrictedOverviewBanner: FunctionComponent = () => {
   const { translate } = useTranslation();
   const router = useRouter();
-  const { settings } = useSettings();
   const { id } = router.query;
   const experienceId = typeof id === 'string' ? id : undefined;
   const universeId = Number(experienceId);
@@ -93,7 +94,7 @@ const AgeRestrictedOverviewBanner: FunctionComponent = () => {
           <Typography variant='body2'>{translate('Label.CollaboratorsListCanChange')}</Typography>{' '}
           <Typography variant='body2'>
             <Link
-              href={settings.impactedExperiencesDevForumUrl}
+              href={IMPACTED_EXPERIENCES_DEV_FORUM_URL}
               target='_blank'
               rel='noopener noreferrer'
               onClick={handleViewDetailsClick}

@@ -33,7 +33,6 @@ export enum FeatureFlagName {
   enableTalentHubV2M2 = 'enableTalentHubV2M2',
   enableIpPlatformConditionalOffers = 'enableIpPlatformConditionalOffers',
   impactedBannerScoutMaxPages = 'impactedBannerScoutMaxPages',
-  impactedExperiencesDevForumUrl = 'impactedExperiencesDevForumUrl',
   impactedExperiencesAgeLearnMoreUrl = 'impactedExperiencesAgeLearnMoreUrl',
   enableGroupModerationPage = 'enableGroupModerationPage',
   isHdEnabled = 'isHdEnabled',
@@ -95,7 +94,6 @@ export const featureFlagDefaults = defineFeatureFlagDefaults({
   [FeatureFlagName.enableTalentHubV2M2]: false,
   [FeatureFlagName.enableIpPlatformConditionalOffers]: false,
   [FeatureFlagName.impactedBannerScoutMaxPages]: 8,
-  [FeatureFlagName.impactedExperiencesDevForumUrl]: 'https://devforum.roblox.com/',
   [FeatureFlagName.impactedExperiencesAgeLearnMoreUrl]:
     'https://en.help.roblox.com/hc/en-us/articles/39143693116052-Understanding-Age-Checks-on-Roblox',
   [FeatureFlagName.enableGroupModerationPage]: false,
