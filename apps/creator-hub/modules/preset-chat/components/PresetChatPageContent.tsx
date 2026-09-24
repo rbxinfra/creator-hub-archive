@@ -24,7 +24,11 @@ import { ErrorPage } from '@modules/miscellaneous/error';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
 import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
-import { ALERT_CENTER_CLASS, DefaultMinPresetsPerCategory } from '../constants/presetChatConstants';
+import {
+  ALERT_CENTER_CLASS,
+  DefaultMinPresetsPerCategory,
+  collapseWhitespace,
+} from '../constants/presetChatConstants';
 import ChatTabOptions from '../enums/ChatTabOptions';
 import useCategoryManager from '../hooks/useCategoryManager';
 import { useGetPresetChatState } from '../queries/useGetPresetChatState';
@@ -85,11 +89,11 @@ const PresetChatPageContent: FunctionComponent = () => {
 
   const getSaveCategories = useCallback(() => {
     return categoryManager.categories.map((category) => ({
-      name: category.name.trim(),
+      name: collapseWhitespace(category.name),
       state: category.state,
       presets: category.presets
         .map((preset) => ({
-          content: preset.text.trim(),
+          content: collapseWhitespace(preset.text),
           state: preset.state,
         }))
         .filter((preset) => preset.content.length > 0),

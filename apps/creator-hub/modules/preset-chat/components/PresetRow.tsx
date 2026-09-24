@@ -11,6 +11,7 @@ import {
   MaxPresetLength,
   MinPresetLength,
   VALID_PRESET_TEXT_REGEX,
+  collapseWhitespace,
 } from '../constants/presetChatConstants';
 import type { Preset, PresetStatus } from '../types';
 import QuickWordsStatusBadge from './QuickWordsStatusBadge';
@@ -63,9 +64,9 @@ const PresetRow: FunctionComponent<PresetRowProps> = ({
   const handleBlur = useCallback(
     (event: FocusEvent<HTMLInputElement>) => {
       setTouched(true);
-      const trimmed = event.target.value.trim();
-      if (trimmed !== event.target.value) {
-        onTextChange(preset.id, trimmed);
+      const collapsed = collapseWhitespace(event.target.value);
+      if (collapsed !== event.target.value) {
+        onTextChange(preset.id, collapsed);
       }
     },
     [onTextChange, preset.id],
@@ -75,12 +76,12 @@ const PresetRow: FunctionComponent<PresetRowProps> = ({
     onDelete(preset.id);
   }, [onDelete, preset.id]);
 
-  const trimmedText = preset.text.trim();
+  const normalizedText = collapseWhitespace(preset.text);
   const isInvalid =
-    trimmedText.length === 0 ||
-    trimmedText.length < MinPresetLength ||
-    !VALID_PRESET_TEXT_REGEX.test(trimmedText);
-  const hasInvalidInput = isInvalid && (touched || trimmedText.length > 0);
+    normalizedText.length === 0 ||
+    normalizedText.length < MinPresetLength ||
+    !VALID_PRESET_TEXT_REGEX.test(normalizedText);
+  const hasInvalidInput = isInvalid && (touched || normalizedText.length > 0);
 
   return (
     <TableRow ref={ref} className={isDragging ? 'opacity-[0.5]' : ''}>

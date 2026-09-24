@@ -12,6 +12,8 @@ export const MaxPresetLength = 25;
 
 export const VALID_PRESET_TEXT_REGEX = /^[a-zA-Z][a-zA-Z\s'-]*[a-zA-Z']$/;
 
+export const collapseWhitespace = (text: string): string => text.trim().replaceAll(/\s+/g, ' ');
+
 export const DefaultMinPresetsPerCategory = 3;
 
 export const DefaultMaxPresetsPerCategory = 10;

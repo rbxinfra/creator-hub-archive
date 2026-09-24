@@ -7,6 +7,7 @@ import {
   MaxCategoryNameLength,
   MinCategoryNameLength,
   VALID_PRESET_TEXT_REGEX,
+  collapseWhitespace,
 } from '../constants/presetChatConstants';
 import type { PresetStatus } from '../types';
 import QuickWordsStatusBadge from './QuickWordsStatusBadge';
@@ -39,20 +40,20 @@ const CategoryNameField: FunctionComponent<CategoryNameFieldProps> = ({
   const handleBlur = useCallback(
     (event: FocusEvent<HTMLInputElement>) => {
       setTouched(true);
-      const trimmed = event.target.value.trim();
-      if (trimmed !== event.target.value) {
-        onChange(trimmed);
+      const collapsed = collapseWhitespace(event.target.value);
+      if (collapsed !== event.target.value) {
+        onChange(collapsed);
       }
     },
     [onChange],
   );
 
-  const trimmedValue = value.trim();
+  const normalizedValue = collapseWhitespace(value);
   const isInvalid =
-    trimmedValue.length === 0 ||
-    trimmedValue.length < MinCategoryNameLength ||
-    !VALID_PRESET_TEXT_REGEX.test(trimmedValue);
-  const hasInvalidInput = isInvalid && (touched || trimmedValue.length > 0);
+    normalizedValue.length === 0 ||
+    normalizedValue.length < MinCategoryNameLength ||
+    !VALID_PRESET_TEXT_REGEX.test(normalizedValue);
+  const hasInvalidInput = isInvalid && (touched || normalizedValue.length > 0);
 
   return (
     <div className='flex flex-col gap-small'>

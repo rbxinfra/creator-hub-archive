@@ -2,12 +2,13 @@ import {
   MinCategoryNameLength,
   MinPresetLength,
   VALID_PRESET_TEXT_REGEX,
+  collapseWhitespace,
 } from '../constants/presetChatConstants';
 import type { CategoryFormState } from '../types';
 
 function isValidText(text: string, minLength: number): boolean {
-  const trimmed = text.trim();
-  return trimmed.length >= minLength && VALID_PRESET_TEXT_REGEX.test(trimmed);
+  const normalized = collapseWhitespace(text);
+  return normalized.length >= minLength && VALID_PRESET_TEXT_REGEX.test(normalized);
 }
 
 export function areCategoriesValid(
