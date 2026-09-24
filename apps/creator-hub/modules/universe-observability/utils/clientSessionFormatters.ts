@@ -18,6 +18,7 @@ import type { Platform } from '../types/Platform';
 import type { SessionPlacesWithVersions } from '../types/SessionPlacesWithVersions';
 
 const MEGABYTES_PER_GIGABYTE = 1024;
+export const MILLISECONDS_PER_SECOND = 1000;
 export const MILLISECONDS_PER_MINUTE = 60_000;
 
 export const CLIENT_SESSION_START_TIME_FORMAT_OPTIONS: Intl.DateTimeFormatOptions = {

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { DragHandleIcon, IconButton, makeStyles } from '@rbx/ui';
 import type { ChartCardDragDropOptions, ChartCardResizeOptions } from './ChartCardDragDropContext';
 import { useChartCardDragDropOptions } from './ChartCardDragDropContext';
+import ChartCardPlacementPreview from './ChartCardPlacementPreview';
 
 const resizeHandleIconPath =
   'M16.6925 10.4422L10.4425 16.6922C10.3845 16.7503 10.3155 16.7963 10.2397 16.8277C10.1638 16.8592 ' +
@@ -20,6 +21,27 @@ const resizeHandleIconPath =
   '15.6258 3.20714 15.6258 3.125C15.6258 3.04287 15.6097 2.96154 15.5782 2.88567C15.5467 2.80979 ' +
   '15.5006 2.74086 15.4425 2.68282Z';
 
+// The handles reveal themselves on hover, which a touchscreen cannot do, so there they always show.
+const SHOWN_WITHOUT_HOVER = {
+  '@media (hover: none)': {
+    opacity: 1,
+    pointerEvents: 'auto',
+  },
+} as const;
+
+// A fingertip needs more room than a handle's glyph gives it, so on coarse pointers an invisible
+// halo grows each handle's hit area to the recommended touch target without changing how it looks.
+const TOUCH_TARGET_SIZE_PX = 44;
+const FINGER_SIZED_HIT_AREA = {
+  '@media (pointer: coarse)': {
+    '&::after': {
+      content: '""',
+      position: 'absolute',
+      inset: `min(0px, calc((100% - ${TOUCH_TARGET_SIZE_PX}px) / 2))`,
+    },
+  },
+} as const;
+
 const useStyles = makeStyles()((theme) => ({
   container: {
     position: 'relative',
@@ -34,6 +56,11 @@ const useStyles = makeStyles()((theme) => ({
     opacity: 0,
     pointerEvents: 'none',
     transition: 'opacity 120ms ease',
+    // A touch on a handle is always a drag and never a scroll, so a finger picks the card up
+    // without the page moving under it.
+    touchAction: 'none',
+    ...SHOWN_WITHOUT_HOVER,
+    ...FINGER_SIZED_HIT_AREA,
   },
   dragHandleVisible: {
     opacity: 1,
@@ -53,7 +80,7 @@ const useStyles = makeStyles()((theme) => ({
     pointerEvents: 'none',
     backgroundColor: 'rgba(59, 130, 246, 0.12)',
     boxShadow: 'inset 0 0 0 1px rgba(59, 130, 246, 0.45)',
-    borderRadius: '8px',
+    ...theme.border.radius.large,
     transition: 'background-color 120ms ease, box-shadow 120ms ease',
   },
   resizeHandle: {
@@ -63,6 +90,9 @@ const useStyles = makeStyles()((theme) => ({
     opacity: 0,
     pointerEvents: 'none',
     transition: 'opacity 120ms ease',
+    touchAction: 'none',
+    ...SHOWN_WITHOUT_HOVER,
+    ...FINGER_SIZED_HIT_AREA,
   },
   resizeHandleLeft: {
     left: '6px',
@@ -82,15 +112,6 @@ const useStyles = makeStyles()((theme) => ({
     backgroundColor: 'transparent !important',
     cursor: 'ew-resize !important',
   },
-  resizingContainer: {
-    boxShadow: 'inset 0 0 0 2px #3b82f6',
-  },
-  resizingFromLeft: {
-    boxShadow: 'inset 3px 0 0 #3b82f6',
-  },
-  resizingFromRight: {
-    boxShadow: 'inset -3px 0 0 #3b82f6',
-  },
   resizeHandleGlyph: {
     width: '20px',
     height: '20px',
@@ -101,21 +122,6 @@ const useStyles = makeStyles()((theme) => ({
   },
   resizeHandleGlyphRight: {
     transform: 'none',
-  },
-  resizeSnapZone: {
-    position: 'absolute',
-    top: 0,
-    bottom: 0,
-    borderRadius: '8px',
-    border: '1px dashed rgba(59, 130, 246, 0.65)',
-    backgroundColor: 'rgba(59, 130, 246, 0.14)',
-    pointerEvents: 'none',
-  },
-  resizeSnapZoneLeft: {
-    right: 0,
-  },
-  resizeSnapZoneRight: {
-    left: 0,
   },
   contentLayer: {
     position: 'relative',
@@ -145,15 +151,9 @@ const ChartCardDragAndResizeContainer: React.FC<ChartCardDragAndResizeContainerP
       resizeHandleRight,
       resizeHandleVisible,
       resizeHandleButton,
-      resizingContainer,
-      resizingFromLeft,
-      resizingFromRight,
       resizeHandleGlyph,
       resizeHandleGlyphLeft,
       resizeHandleGlyphRight,
-      resizeSnapZone,
-      resizeSnapZoneLeft,
-      resizeSnapZoneRight,
       contentLayer,
     },
     cx,
@@ -186,7 +186,7 @@ const ChartCardDragAndResizeContainer: React.FC<ChartCardDragAndResizeContainerP
     }
     return {
       transform: `translate(${-transformOffset.x}px, ${-transformOffset.y}px)`,
-    } as React.CSSProperties;
+    };
   }, [effectiveDragAndDropOptions?.containerTransform]);
   useEffect(() => {
     if (typeof document === 'undefined' || !effectiveResizeOptions?.isResizing) {
@@ -218,28 +218,18 @@ const ChartCardDragAndResizeContainer: React.FC<ChartCardDragAndResizeContainerP
       className={cx(
         effectiveDragAndDropOptions?.isEnabled && container,
         effectiveDragAndDropOptions?.isDragging && draggingContainer,
-        effectiveResizeOptions?.isResizing && resizingContainer,
-        effectiveResizeOptions?.isResizing &&
-          effectiveResizeOptions.activeHandle === 'left' &&
-          resizingFromLeft,
-        effectiveResizeOptions?.isResizing &&
-          effectiveResizeOptions.activeHandle === 'right' &&
-          resizingFromRight,
         effectiveDragAndDropOptions?.containerClassName,
       )}>
       {!!effectiveDragAndDropOptions?.dropIndicator && (
         <div className={dropTargetHighlight} style={dropTargetHighlightStyle} aria-hidden='true' />
       )}
       {shouldShowSnapPreview && (
-        <div
+        <ChartCardPlacementPreview
           className={cx(
-            resizeSnapZone,
-            effectiveResizeOptions?.snapPreviewAnchor === 'left'
-              ? resizeSnapZoneLeft
-              : resizeSnapZoneRight,
+            'absolute [top:0] [bottom:0]',
+            effectiveResizeOptions?.snapPreviewAnchor === 'left' ? '[right:0]' : '[left:0]',
           )}
           style={{ width: effectiveResizeOptions?.snapPreviewWidthPx }}
-          aria-hidden='true'
         />
       )}
       {canShowLeftResizeHandle && (

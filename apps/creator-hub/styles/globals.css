@@ -3943,6 +3943,9 @@
 .bg-\[rgb\(from_var\(--color-system-warning\)_r_g_b_\/_0\.2\)\] {
   background-color: rgb(from var(--color-system-warning) r g b / 0.2);
 }
+.bg-\[rgba\(59\2c 130\2c 246\2c 0\.14\)\] {
+  background-color: rgba(59,130,246,0.14);
+}
 .bg-\[transparent\] {
   background-color: transparent;
 }
@@ -4863,6 +4866,9 @@
 .\!\[border-collapse\:collapse\] {
   border-collapse: collapse !important;
 }
+.\[border-color\:rgba\(59\2c 130\2c 246\2c 0\.65\)\] {
+  border-color: rgba(59,130,246,0.65);
+}
 .\[border-color\:var\(--color-content-emphasis\)\] {
   border-color: var(--color-content-emphasis);
 }
@@ -4925,6 +4931,9 @@
 }
 .\[border-width\:1px\] {
   border-width: 1px;
+}
+.\[border-width\:var\(--stroke-standard\)\] {
+  border-width: var(--stroke-standard);
 }
 .\[border\:0\] {
   border: 0;
@@ -5224,6 +5233,9 @@
 }
 .\[inset\:0\] {
   inset: 0;
+}
+.\[inset\:calc\(var\(--size-200\)\*-1\)\] {
+  inset: calc(var(--size-200) * -1);
 }
 .\[isolation\:isolate\] {
   isolation: isolate;
@@ -6922,6 +6934,9 @@ html.studio-webview.dark-theme,
   }
   .large\:\[grid-template-columns\:repeat\(2\2c minmax\(0\2c 1fr\)\)\] {
     grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+  .large\:\[grid-template-columns\:repeat\(6\2c minmax\(0\2c 1fr\)\)\] {
+    grid-template-columns: repeat(6,minmax(0,1fr));
   }
   .large\:\[max-width\:58\.333\%\] {
     max-width: 58.333%;

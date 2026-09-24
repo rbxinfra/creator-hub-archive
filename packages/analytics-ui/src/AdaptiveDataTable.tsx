@@ -51,6 +51,7 @@ import type {
 import { AdaptiveDataTableExpandedRows, TableStyleMode } from './types/AdaptiveDataTable';
 import type { AdaptiveTableFeatures } from './useAdaptiveDataTable';
 import { useAdaptiveDataTable } from './useAdaptiveDataTable';
+import useSettledElementWidth from './useSettledElementWidth';
 import prefersReducedMotion from './utils/prefersReducedMotion';
 
 const DefaultInfiniteTableHeight = 480;
@@ -525,6 +526,17 @@ type ExpandedRowsTableProps<TExpandedRow extends AdaptiveDataTableRow> = {
   readonly textStyles?: AdaptiveDataTableTextStyles;
 };
 
+const measureContentWidth = (
+  element: HTMLElement,
+  entry: ResizeObserverEntry | undefined,
+): number | undefined => {
+  const width = entry?.contentRect.width ?? element.clientWidth;
+  return width > 0 ? width : undefined;
+};
+
+const measureClientWidth = (element: HTMLElement): number | undefined =>
+  element.clientWidth || undefined;
+
 const ExpandedRowsTable = <TExpandedRow extends AdaptiveDataTableRow>({
   getExpandedRowId,
   isMinimal,
@@ -534,7 +546,8 @@ const ExpandedRowsTable = <TExpandedRow extends AdaptiveDataTableRow>({
   textStyles,
 }: ExpandedRowsTableProps<TExpandedRow>) => {
   const containerRef = useRef<HTMLDivElement>(null);
-  const [availableWidth, setAvailableWidth] = useState<number>();
+  // The nested table's available width, so expanded-row columns resize with their container.
+  const availableWidth = useSettledElementWidth(containerRef, measureContentWidth);
   const columns = useMemo(() => {
     const firstRow = rows[0];
     const result: AdaptiveDataTableColumnBlueprint[] = [];
@@ -589,25 +602,6 @@ const ExpandedRowsTable = <TExpandedRow extends AdaptiveDataTableRow>({
         : { ...GridRowStyle, gridTemplateColumns: columnLayout.gridTemplateColumns },
     [columnLayout.gridTemplateColumns, isSmallScreen],
   );
-
-  // Track the nested table's available width so expanded-row columns resize with their container.
-  useEffect(() => {
-    const container = containerRef.current;
-    if (!container) {
-      return undefined;
-    }
-    const updateAvailableWidth = (entries?: ResizeObserverEntry[]) => {
-      const nextWidth = entries?.[0]?.contentRect.width ?? container.clientWidth;
-      setAvailableWidth(nextWidth > 0 ? nextWidth : undefined);
-    };
-    updateAvailableWidth();
-    if (typeof ResizeObserver === 'undefined') {
-      return undefined;
-    }
-    const resizeObserver = new ResizeObserver(updateAvailableWidth);
-    resizeObserver.observe(container);
-    return () => resizeObserver.disconnect();
-  }, []);
 
   return (
     <div
@@ -988,7 +982,8 @@ const AdaptiveDataTable = <
   const pendingAlignmentGenerationRef = useRef<number>(undefined);
   const alignmentAnimationFrameRef = useRef<number>(undefined);
   const alignmentSettleTimeoutRef = useRef<number>(undefined);
-  const [scrollViewportWidth, setScrollViewportWidth] = useState<number>();
+  // The scroll viewport's width, so the table layout and state rows respond to resizes.
+  const scrollViewportWidth = useSettledElementWidth(tableViewportRef, measureClientWidth);
   const [textStyles, setTextStyles] = useState<AdaptiveDataTableTextStyles>();
   const { cellsByColumnId, columnBlueprints, columnLayout, table } = useAdaptiveDataTable({
     availableWidth: scrollViewportWidth,
@@ -1151,24 +1146,6 @@ const AdaptiveDataTable = <
     (nextValue: string) => onPageSizeChange?.(Number(nextValue)),
     [onPageSizeChange],
   );
-
-  // Track the scroll viewport width so the table layout and state rows respond to resizes.
-  useEffect(() => {
-    const scrollContainer = tableViewportRef.current;
-    if (!scrollContainer) {
-      return undefined;
-    }
-    const updateViewportWidth = () => {
-      setScrollViewportWidth(scrollContainer.clientWidth || undefined);
-    };
-    updateViewportWidth();
-    if (typeof ResizeObserver === 'undefined') {
-      return undefined;
-    }
-    const resizeObserver = new ResizeObserver(updateViewportWidth);
-    resizeObserver.observe(scrollContainer);
-    return () => resizeObserver.disconnect();
-  }, []);
 
   // Reset infinite-scroll request state and return to the top when the controlled sort changes.
   useEffect(() => {
