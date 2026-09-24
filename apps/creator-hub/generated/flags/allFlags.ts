@@ -15,6 +15,7 @@ import * as creatorRoadmapFlags from './creatorRoadmap';
 import * as creatorServicesInsightsFlags from './creatorServicesInsights';
 import * as devexFlags from './devex';
 import * as engineNetworkingFlags from './engineNetworking';
+import * as financialPlatformFlags from './financialPlatform';
 import * as gameDiscoveryServingFlags from './gameDiscoveryServing';
 import * as immersiveAdsFlags from './immersiveAds';
 import * as leaderboardsFlags from './leaderboards';
@@ -849,6 +850,16 @@ export const generatedFlags = [
       metadata: {
         namespace: 'engine-networking',
         name: 'isBandwidthNetworkTabEnabled',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
+      flag: financialPlatformFlags.isTaxDocumentationOpenToDevexEligible,
+      metadata: {
+        namespace: 'financial-platform',
+        name: 'isTaxDocumentationOpenToDevexEligible',
         defaultValue: false,
         valueType: 'boolean',
         contextType: 'static',
