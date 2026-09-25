@@ -156,6 +156,7 @@ type TPublishingConfigurationLoaderProps = PropsWithChildren<{
   thumbnailIds: number[];
   publicStatusVariant: TPublicPublishStatusVariant;
   ageVerification: TAgeVerificationStatusResult;
+  waitForContentRating: boolean;
 }>;
 
 const PublishingConfigurationLoader: FunctionComponent<TPublishingConfigurationLoaderProps> = ({
@@ -169,6 +170,7 @@ const PublishingConfigurationLoader: FunctionComponent<TPublishingConfigurationL
   ageVerification,
   platform,
   unifiedLoggerClient,
+  waitForContentRating,
   children,
 }) => {
   const universeConfigurationQueryOptions = getUniverseConfigurationQueryOptions(
@@ -222,10 +224,17 @@ const PublishingConfigurationLoader: FunctionComponent<TPublishingConfigurationL
   const { data: playtesters, isPending: isPlaytestersPending } = useQuery(
     getPlaytestersQueryOptions(universeId),
   );
-  // Age recommendation is non-suspense so a failed fetch degrades to today's intro instead of
-  // an error boundary.
-  const { data: ageRecommendations } = useQuery(getAgeRecommendationsQueryOptions(universeId));
-  const hasContentRating = hasContentRatingFromAgeRecommendations(ageRecommendations, universeId);
+  // Normal entry keeps the optional rating lookup non-blocking. Questionnaire returns wait
+  // below so pending or failed lookups cannot be mistaken for a confirmed unrated experience.
+  const { data: ageRecommendations, isPending: isAgeRecommendationsPending } = useQuery(
+    getAgeRecommendationsQueryOptions(universeId),
+  );
+  // A failed background refresh still supplies the last successful response. Preserve that
+  // rating; only a lookup with no data leaves eligibility unknown.
+  const hasContentRating =
+    ageRecommendations === undefined
+      ? undefined
+      : hasContentRatingFromAgeRecommendations(ageRecommendations, universeId);
   // Genre is optional for the rest of the publishing flow, so a failed fetch must not
   // take down publish status. Game details just opens with empty genre fields.
   const { data: experienceGenre, isPending: isExperienceGenrePending } = useQuery(
@@ -323,7 +332,8 @@ const PublishingConfigurationLoader: FunctionComponent<TPublishingConfigurationL
       creatorHubUniverseConfigurationQuery.isPending) ||
     (platform === PublishingPlatform.CreatorHub && isPublishStatusPending) ||
     isPlaytestersPending ||
-    isExperienceGenrePending
+    isExperienceGenrePending ||
+    (waitForContentRating && isAgeRecommendationsPending)
   ) {
     return null;
   }
@@ -346,12 +356,14 @@ export type TPublishingDataProviderProps = PropsWithChildren<{
   universeId: number;
   platform: TPublishingPlatform;
   unifiedLoggerClient: PublishingTelemetryLogger;
+  waitForContentRating?: boolean;
 }>;
 
 export const PublishingDataProvider: FunctionComponent<TPublishingDataProviderProps> = ({
   universeId,
   platform,
   unifiedLoggerClient,
+  waitForContentRating = false,
   children,
 }) => {
   const [{ data: gamesDetails }, { data: iconUrl }, { data: thumbnail }, { data: audienceReach }] =
@@ -387,6 +399,7 @@ export const PublishingDataProvider: FunctionComponent<TPublishingDataProviderPr
       publicStatusVariant={publicStatusVariant}
       ageVerification={ageVerification}
       platform={platform}
+      waitForContentRating={waitForContentRating}
       unifiedLoggerClient={unifiedLoggerClient}>
       {children}
     </PublishingConfigurationLoader>

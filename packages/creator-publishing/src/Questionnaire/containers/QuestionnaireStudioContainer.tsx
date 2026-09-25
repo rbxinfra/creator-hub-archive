@@ -1,7 +1,7 @@
 import type { FunctionComponent } from 'react';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
-import { Button } from '@rbx/foundation-ui';
+import { Button, Link } from '@rbx/foundation-ui';
 import { useLocalization, useTranslation, withTranslation } from '@rbx/intl';
 import QuestionnaireContentHeader from '../components/QuestionnaireContentHeader';
 import QuestionnaireSectionStepperBody from '../components/QuestionnaireSectionStepperBody';
@@ -38,6 +38,8 @@ interface QuestionnaireStudioContainerProps {
   universeId: number;
   /** Leaves the questionnaire without submitting when Back is pressed on the first step. */
   onBack: VoidFunction;
+  /** Cancels the questionnaire, returning to the publishing flow's content-rating (restricted-content) question. */
+  onCancel: VoidFunction;
   /** A submission succeeded; the host takes the creator on to the rest of the publishing flow. */
   onPublishSuccess: VoidFunction;
 }
@@ -51,6 +53,7 @@ type TStudioContentQuestionnaireProps = {
   save: (answers?: ValidatedAnswer[]) => Promise<boolean>;
   onPreview: VoidFunction;
   onExit: VoidFunction;
+  onCancel: VoidFunction;
   telemetry: QuestionnaireTelemetryContextValue;
 };
 
@@ -63,6 +66,7 @@ const StudioContentQuestionnaire: FunctionComponent<TStudioContentQuestionnaireP
   save,
   onPreview,
   onExit,
+  onCancel,
   telemetry,
 }) => {
   const { translate } = useTranslation();
@@ -96,6 +100,8 @@ const StudioContentQuestionnaire: FunctionComponent<TStudioContentQuestionnaireP
     total: sectionsCount.toString(),
   });
 
+  const linkDividerCharacter = '•';
+
   return (
     <div
       className={`flex ${STUDIO_WEB_VIEW_FRAME} flex-col [box-sizing:border-box] gap-large padding-large [.studio-webview_&]:padding-none`}>
@@ -117,7 +123,17 @@ const StudioContentQuestionnaire: FunctionComponent<TStudioContentQuestionnaireP
       </div>
 
       <div className='flex shrink-0 gap-small [align-items:center] [justify-content:flex-end] [.studio-webview_&]:padding-x-xxlarge'>
-        <span className='text-body-small content-muted [margin-right:auto]'>{progressLabel}</span>
+        <span className='text-body-small content-muted'>{progressLabel}</span>
+        <span aria-hidden className='text-body-small content-muted'>
+          {linkDividerCharacter}
+        </span>
+        <Link
+          as='button'
+          underline='always'
+          onClick={onCancel}
+          className='text-body-small content-muted [margin-right:auto]'>
+          {translate('Button.Cancel')}
+        </Link>
         <Button variant='Standard' size='Small' onClick={handleBack}>
           {translate('Button.Back')}
         </Button>
@@ -146,6 +162,7 @@ const StudioContentQuestionnaire: FunctionComponent<TStudioContentQuestionnaireP
 const QuestionnaireStudioContainer: FunctionComponent<QuestionnaireStudioContainerProps> = ({
   universeId,
   onBack,
+  onCancel,
   onPublishSuccess,
 }) => {
   const router = useRouter();
@@ -406,6 +423,7 @@ const QuestionnaireStudioContainer: FunctionComponent<QuestionnaireStudioContain
       save={attemptSave}
       onPreview={handlePreviewClick}
       onExit={onBack}
+      onCancel={onCancel}
       telemetry={telemetry}
     />
   );

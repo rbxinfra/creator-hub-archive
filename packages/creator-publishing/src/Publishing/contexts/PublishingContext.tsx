@@ -61,6 +61,8 @@ export type { TPublishingExperience };
 
 export type TPublishingStep = 'status' | 'configuring' | 'invite' | 'ageVerification';
 
+export type TPublishingInitialStep = Extract<TPublishingStep, 'status' | 'configuring'>;
+
 export type TPublishingViewTransition = 'none' | 'fadeIn';
 
 export type TPublishingFlowState = {
@@ -157,6 +159,8 @@ export type TPublishingProviderProps = PropsWithChildren<{
   viewTransition?: TPublishingViewTransition;
   onPlaytest?: (experienceUrl: string) => void;
   onOpenStudio?: (universeId: number, rootPlaceId: number) => void;
+  initialStep?: TPublishingInitialStep;
+  onInitialStepApplied?: VoidFunction;
 }>;
 
 export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = ({
@@ -173,6 +177,8 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
   viewTransition = 'none',
   onPlaytest = noop,
   onOpenStudio = noop,
+  initialStep = 'status',
+  onInitialStepApplied,
   children,
 }) => {
   const {
@@ -188,7 +194,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
     ageVerification,
     isAgeVerificationBlocked = false,
     skipAgeVerification = false,
-    hasContentRating = false,
+    hasContentRating,
     isGroupOwned = false,
   } = usePublishingData();
   const queryClient = useQueryClient();
@@ -209,12 +215,21 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
     completedSubmissions.forEach((submission) => mutationCache.remove(submission));
     return completedSubmissions.length > 0;
   });
+  // A return request must not reopen the simplified intro for a rated experience. Unknown
+  // ratings (a failed lookup) fall back to status; the data provider waits for pending lookups.
+  const [resolvedInitialStep] = useState<TPublishingInitialStep>(() =>
+    initialStep === 'configuring' && (hasContentRating !== false || hasCompletedQuestionnaire)
+      ? 'status'
+      : initialStep,
+  );
   const [state, setState] = useState<TPublishingFlowState>({
-    step: 'status',
+    step: resolvedInitialStep,
     editor: 'closed',
   });
   const [releaseType, setReleaseType] = useState<TPublishReleaseType | undefined>(
-    currentReleaseType,
+    // Configuring is the only step that you can jump to at the moment, and is behind the 'publish to
+    // public' flow
+    resolvedInitialStep === 'configuring' ? 'Public' : currentReleaseType,
   );
   const [questionnaireChoice, setQuestionnaireChoice] = useState<TIntroChoice | undefined>();
   const [publishErrorKey, setPublishErrorKey] = useState<string | undefined>();
@@ -241,10 +256,21 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
   const { mutateAsync: submitSimplifiedRating, isPending: isSubmitSimplifiedRatingPending } =
     useMutation(getSubmitSimplifiedRatingMutationOptions(universeId));
 
+  const hasInitialized = useRef(false);
   useEffect(() => {
+    if (hasInitialized.current) {
+      return;
+    }
+    hasInitialized.current = true;
     telemetry.logFlowStarted();
-    telemetry.logStepViewed({ step: PublishingStep.Initial });
-  }, [telemetry]);
+    telemetry.logStepViewed({
+      step:
+        resolvedInitialStep === 'configuring'
+          ? PublishingStep.ContentRating
+          : PublishingStep.Initial,
+    });
+    onInitialStepApplied?.();
+  }, [onInitialStepApplied, resolvedInitialStep, telemetry]);
 
   const completeOperation = useCallback(
     (operation: TPublishingOperation, startedAt: number, status: TPublishingOperationStatus) => {
@@ -401,7 +427,8 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
   // Already-rated Continue calls publishPublicly immediately, and canSkipAgeVerification is false
   // while the age-verification query is still loading. Wait for status the same way the
   // questionnaire-resume effect does so verified creators are not sent to FAE.
-  const isWaitingForAgeVerification = hasContentRating && ageVerification.status === undefined;
+  const isWaitingForAgeVerification =
+    hasContentRating === true && ageVerification.status === undefined;
 
   const handleBeginPublishing = useCallback(() => {
     telemetry.logActionClicked(PublishingAction.ReleaseOnRoblox);
@@ -425,6 +452,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
   const hasResumedFromQuestionnaire = useRef(false);
   useEffect(() => {
     if (
+      initialStep !== 'status' ||
       !hasCompletedQuestionnaire ||
       ageVerification.status === undefined ||
       hasResumedFromQuestionnaire.current
@@ -433,7 +461,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
     }
     hasResumedFromQuestionnaire.current = true;
     void publishPublicly(false);
-  }, [ageVerification.status, hasCompletedQuestionnaire, publishPublicly]);
+  }, [ageVerification.status, hasCompletedQuestionnaire, initialStep, publishPublicly]);
 
   const handleBackFromAgeVerification = useCallback(() => {
     ageVerification.stopPolling();
