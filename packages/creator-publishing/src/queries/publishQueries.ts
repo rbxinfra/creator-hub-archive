@@ -1,9 +1,10 @@
 import { mutationOptions } from '@tanstack/react-query';
 import createFetchClient from '@rbx/client-publish';
+import createLazyFetchClient from '../clients/createLazyFetchClient';
 import { deleteGameThumbnails } from './developQueries';
 import { getBEDEV1ServiceBasePath } from './utils/getBasePaths';
 
-const publishClient = createFetchClient({
+const getPublishClient = createLazyFetchClient(createFetchClient, {
   baseUrl: getBEDEV1ServiceBasePath('publish'),
   credentials: 'include',
   enableMrRouter: true,
@@ -18,7 +19,7 @@ const serializeUploadFile = (file: File) => () => {
 export const getUploadGameIconMutationOptions = (universeId: number) => {
   return mutationOptions({
     mutationFn: async (file: File) => {
-      const { error } = await publishClient.POST('/v1/games/{gameId}/icon', {
+      const { error } = await getPublishClient().POST('/v1/games/{gameId}/icon', {
         params: { path: { gameId: universeId } },
         body: { 'request.files': file.name },
         bodySerializer: serializeUploadFile(file),
@@ -39,7 +40,7 @@ export const getUploadGameThumbnailMutationOptions = (universeId: number) => {
       file: File;
       replacedThumbnailIds: number[];
     }) => {
-      const { error } = await publishClient.POST('/v1/games/{gameId}/thumbnail/image', {
+      const { error } = await getPublishClient().POST('/v1/games/{gameId}/thumbnail/image', {
         params: { path: { gameId: universeId } },
         body: { 'request.files': file.name },
         bodySerializer: serializeUploadFile(file),

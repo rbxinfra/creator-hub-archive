@@ -1,20 +1,7 @@
 import { Configuration } from '@rbx/clients-core';
 import type { Middleware } from '@rbx/clients-core';
-import {
-  getBEDEV1ServiceBasePath,
-  getBEDEV2ServiceBasePath,
-} from '../../queries/utils/getBasePaths';
-import { getQuestionnaireClientLogger } from './questionnaireClientLogging';
-
-// Package-local mirror of creator-hub's `@modules/clients/utils/createClientConfiguration`.
-// Differences from the app version, required for this to be a shareable package:
-//   - Request-level unified logging is host-injected rather than importing the app-internal
-//     `unifiedLoggerClient` (`@modules/eventStream`). When a host calls
-//     `configureQuestionnaireClients`, that logger is passed to `Configuration` here and installs
-//     the same `apivitals` request instrumentation as the app version. Unconfigured hosts simply
-//     omit it (requests still work; questionnaire product telemetry is separate and unaffected).
-//   - `registerMrRouterDevConsole` (dev-only console helper from `@rbx/clients-core/mr-router`) is
-//     registered by the host at startup, not here. `enableMrRouter` request routing is preserved.
+import { getBEDEV1ServiceBasePath, getBEDEV2ServiceBasePath } from '../queries/utils/getBasePaths';
+import { getCreatorPublishingClientLogger } from './creatorPublishingClientLogging';
 
 type ServiceType = 'bedev1' | 'bedev2';
 
@@ -38,7 +25,7 @@ export function createClientConfiguration(
       : getBEDEV2ServiceBasePath(serviceName);
 
   const enableMrRouter = options?.enableMrRouter ?? true;
-  const unifiedLogger = getQuestionnaireClientLogger();
+  const unifiedLogger = getCreatorPublishingClientLogger();
 
   return new Configuration({
     robloxSiteDomain: process.env.robloxSiteDomain,

@@ -1,8 +1,9 @@
 import { queryOptions, skipToken } from '@tanstack/react-query';
 import createFetchClient from '@rbx/client-users';
+import createLazyFetchClient from '../clients/createLazyFetchClient';
 import { getBEDEV1ServiceBasePath } from './utils/getBasePaths';
 
-const usersClient = createFetchClient({
+const getUsersClient = createLazyFetchClient(createFetchClient, {
   baseUrl: getBEDEV1ServiceBasePath('users'),
   credentials: 'include',
   enableMrRouter: true,
@@ -11,7 +12,7 @@ const usersClient = createFetchClient({
 export const getAuthenticatedUserQueryKey = () => ['authenticatedUser'] as const;
 
 export const fetchAuthenticatedUser = async () => {
-  const { data, error } = await usersClient.GET('/v1/users/authenticated');
+  const { data, error } = await getUsersClient().GET('/v1/users/authenticated');
   if (error) {
     throw new Error('Failed to fetch authenticated user.', { cause: error });
   }
@@ -36,7 +37,7 @@ export const getUsersByIdsQueryOptions = (userIds: Array<number>) =>
     queryFn:
       userIds.length > 0
         ? async () => {
-            const { data, error } = await usersClient.POST('/v1/users', {
+            const { data, error } = await getUsersClient().POST('/v1/users', {
               body: { userIds },
             });
             if (error) {

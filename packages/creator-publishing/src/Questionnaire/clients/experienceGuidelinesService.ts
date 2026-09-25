@@ -31,7 +31,7 @@ import type {
 } from '@rbx/client-experience-guidelines-service/v1';
 import { ExperienceGuidelinesServiceAPIApi } from '@rbx/client-experience-guidelines-service/v1';
 import { StatusCodes } from '@rbx/core';
-import { createClientConfiguration } from './createClientConfiguration';
+import { createClientConfiguration } from '../../clients/createClientConfiguration';
 
 export type {
   V1Beta1GetDetailedGuidelinesResponse as GetDetailedGuidelinesResponse,
@@ -81,7 +81,7 @@ async function attemptNetworkRequestWithRetry<T>(callback: () => Promise<T>): Pr
 
 export class ExperienceGuidelinesServiceApiClient {
   // Built lazily on first use (not in the constructor) so the host's
-  // `configureQuestionnaireClients` runs before `createClientConfiguration` reads the injected
+  // `configureCreatorPublishingClients` runs before `createClientConfiguration` reads the injected
   // logger.
   private experienceGuidelinesServiceApi: ExperienceGuidelinesServiceAPIApi | undefined;
 

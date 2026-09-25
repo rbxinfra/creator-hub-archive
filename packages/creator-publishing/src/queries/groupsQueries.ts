@@ -1,8 +1,9 @@
 import { queryOptions } from '@tanstack/react-query';
 import createFetchClient from '@rbx/client-groups';
+import createLazyFetchClient from '../clients/createLazyFetchClient';
 import { getBEDEV1ServiceBasePath } from './utils/getBasePaths';
 
-const groupsClient = createFetchClient({
+const getGroupsClient = createLazyFetchClient(createFetchClient, {
   baseUrl: getBEDEV1ServiceBasePath('groups'),
   credentials: 'include',
   enableMrRouter: true,
@@ -14,7 +15,7 @@ export const getGroupOwnerQueryOptions = (groupId: number) => {
   return queryOptions({
     queryKey: ['groupOwner', groupId],
     queryFn: async () => {
-      const { data, error } = await groupsClient.GET('/v1/groups/{groupId}', {
+      const { data, error } = await getGroupsClient().GET('/v1/groups/{groupId}', {
         params: { path: { groupId } },
       });
       if (error) {

@@ -1,10 +1,11 @@
 import { mutationOptions, queryOptions } from '@tanstack/react-query';
 import createFetchClient from '@rbx/client-experience-genre-service';
+import createLazyFetchClient from '../clients/createLazyFetchClient';
 import { getBEDEV2ServiceBasePath } from './utils/getBasePaths';
 
 const GenreTaxonomyVersion = 1;
 
-const experienceGenreClient = createFetchClient({
+const getExperienceGenreClient = createLazyFetchClient(createFetchClient, {
   baseUrl: getBEDEV2ServiceBasePath('experience-genre-api'),
   credentials: 'include',
   enableMrRouter: true,
@@ -14,7 +15,7 @@ export const getExperienceGenreQueryKey = (universeId: number) =>
   ['experienceGenre', universeId] as const;
 
 export const fetchExperienceGenre = async (universeId: number) => {
-  const { data, error } = await experienceGenreClient.GET('/v1/Creator/ExperienceGenre', {
+  const { data, error } = await getExperienceGenreClient().GET('/v1/Creator/ExperienceGenre', {
     params: {
       query: {
         universeId,
@@ -36,7 +37,7 @@ export const getExperienceGenreQueryOptions = (universeId: number) =>
   });
 
 export const updateExperienceGenre = async (universeId: number, genre: string) => {
-  const { data, error } = await experienceGenreClient.POST('/v1/Creator/ExperienceGenre', {
+  const { data, error } = await getExperienceGenreClient().POST('/v1/Creator/ExperienceGenre', {
     body: {
       universeId,
       genre,

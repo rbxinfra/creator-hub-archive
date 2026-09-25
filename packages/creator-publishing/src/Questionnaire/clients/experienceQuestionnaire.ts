@@ -49,7 +49,7 @@ import {
   QuestionnairesApi,
   ResponsesApi,
 } from '@rbx/client-experience-questionnaire/v1';
-import { createClientConfiguration } from './createClientConfiguration';
+import { createClientConfiguration } from '../../clients/createClientConfiguration';
 
 export type {
   Answer,
@@ -108,7 +108,7 @@ export type {
 } from '@rbx/client-experience-questionnaire-v2/v2';
 export { TextBoxValidationType as TextBoxValidationTypeV2 } from '@rbx/client-experience-questionnaire-v2/v2';
 
-// Built lazily on first use (not at import) so the host's `configureQuestionnaireClients` runs
+// Built lazily on first use (not at import) so the host's `configureCreatorPublishingClients` runs
 // before `createClientConfiguration` reads the injected logger.
 type QuestionnaireApis = {
   questionnaireApi: QuestionnairesApi;

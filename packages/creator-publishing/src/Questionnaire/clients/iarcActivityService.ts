@@ -5,7 +5,7 @@ import type {
   GetIarcActivityResponse,
 } from '@rbx/client-iarc-activity-service/v1';
 import { IarcActivityServiceAPIApi } from '@rbx/client-iarc-activity-service/v1';
-import { createClientConfiguration } from './createClientConfiguration';
+import { createClientConfiguration } from '../../clients/createClientConfiguration';
 
 export type {
   IarcActivity,
@@ -14,7 +14,7 @@ export type {
   GetIarcActivityResponse,
 } from '@rbx/client-iarc-activity-service/v1';
 
-// Built lazily on first use (not at import) so the host's `configureQuestionnaireClients` runs
+// Built lazily on first use (not at import) so the host's `configureCreatorPublishingClients` runs
 // before `createClientConfiguration` reads the injected logger.
 let iarcActivityServiceApi: IarcActivityServiceAPIApi | undefined;
 

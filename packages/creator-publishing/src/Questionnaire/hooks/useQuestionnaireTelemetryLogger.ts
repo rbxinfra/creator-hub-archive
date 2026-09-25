@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useOptionalUnifiedLoggerProvider } from '@rbx/unified-logger/react';
-import { getQuestionnaireClientLogger } from '../clients/questionnaireClientLogging';
+import { getCreatorPublishingClientLogger } from '../../clients/creatorPublishingClientLogging';
 import type { QuestionnaireTelemetryLogger } from '../utils/questionnaireEvents';
 
 // Emits nothing. Used only when neither a `UnifiedLoggerProvider` nor a host-configured client
@@ -13,7 +13,7 @@ const NOOP_LOGGER: QuestionnaireTelemetryLogger = {
 /**
  * Resolves the logger used for questionnaire product events, tolerating a missing provider:
  *   1. the host's `UnifiedLoggerProvider` (full page-tagged telemetry, when mounted), else
- *   2. the logger passed to `configureQuestionnaireClients` at host startup, else
+ *   2. the logger passed to `configureCreatorPublishingClients` at host startup, else
  *   3. a no-op.
  *
  * Hosts should still render `UnifiedLoggerProvider` from `@rbx/unified-logger/react` for complete
@@ -23,7 +23,7 @@ const useQuestionnaireTelemetryLogger = (): QuestionnaireTelemetryLogger => {
   const provider = useOptionalUnifiedLoggerProvider();
 
   return useMemo(
-    () => provider?.unifiedLogger ?? getQuestionnaireClientLogger() ?? NOOP_LOGGER,
+    () => provider?.unifiedLogger ?? getCreatorPublishingClientLogger() ?? NOOP_LOGGER,
     [provider],
   );
 };

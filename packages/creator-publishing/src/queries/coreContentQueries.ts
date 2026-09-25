@@ -1,9 +1,10 @@
 import { queryOptions } from '@tanstack/react-query';
 import createFetchClient from '@rbx/client-core-content-api';
 import type { GetUniverseAgeEstimationStatusResponse } from '@rbx/client-core-content-api/v1';
+import createLazyFetchClient from '../clients/createLazyFetchClient';
 import { getBEDEV2ServiceBasePath } from './utils/getBasePaths';
 
-const coreContentClient = createFetchClient({
+const getCoreContentClient = createLazyFetchClient(createFetchClient, {
   baseUrl: getBEDEV2ServiceBasePath('core-content'),
   credentials: 'include',
   enableMrRouter: true,
@@ -16,7 +17,7 @@ export const getUniverseAudienceReachQueryOptions = (universeId: number) => {
   return queryOptions({
     queryKey: getUniverseAudienceReachQueryKey(universeId),
     queryFn: async () => {
-      const { data, error } = await coreContentClient.GET(
+      const { data, error } = await getCoreContentClient().GET(
         '/v2/universe/{universeId}/audience-reach',
         {
           params: { path: { universeId } },
@@ -41,7 +42,7 @@ export const isAgeEstimationVerified = (data: TUniverseAgeEstimationStatus | und
 export const fetchUniverseAgeEstimationStatus = async (
   universeId: number,
 ): Promise<TUniverseAgeEstimationStatus> => {
-  const { data, error } = await coreContentClient.GET(
+  const { data, error } = await getCoreContentClient().GET(
     '/v2/universe/{universeId}/age-estimation-status',
     {
       params: { path: { universeId } },
