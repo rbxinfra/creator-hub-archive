@@ -10,6 +10,7 @@ import type {
   ExperimentCustomMetricInputInlineDefinition,
   ExperimentCustomMetricMetricDefinition,
   ExperimentMetricInput,
+  ExperimentMetricOutput,
   MetricDefinitionSpec,
   MetricFilterInput,
   MetricTemplateType as ApiMetricTemplateType,
@@ -70,6 +71,14 @@ const EXPERIMENT_METRIC_TO_RAQIV2_EXPERIMENTATION_METRIC: Record<ExperimentMetri
   [ExperimentMetric.AverageRevenuePerUser]: RAQIV2Metric.AverageRevenuePerUser,
   [ExperimentMetric.AverageRevenuePerPayingUser]: RAQIV2Metric.AverageRevenuePerPayingUser,
   [ExperimentMetric.AverageSessionTime]: RAQIV2Metric.AverageSessionLengthMinutes,
+  // Ads metric-set goals. These are the three ads members of
+  // `RAQIV2ExperimentationMetrics`, so the membership assertion below passes and
+  // they are sent as named `metricName` goal metrics.
+  [ExperimentMetric.AdsPublisherReportingArpu]: RAQIV2Metric.AdsPublisherReportingArpu,
+  [ExperimentMetric.AdsPublisherReportingVideo2DAdsPerDUV]:
+    RAQIV2Metric.AdsPublisherReportingVideo2DAdsPerDUV,
+  [ExperimentMetric.AdsPublisherReportingVideo2DReachRatio]:
+    RAQIV2Metric.AdsPublisherReportingVideo2DReachRatio,
 };
 
 // The experimentation metric allow-list, widened to a plain array for membership
@@ -96,6 +105,42 @@ const toExperimentationMetricName = (goalMetric: ExperimentMetric): RAQIV2Metric
   }
   return metricName;
 };
+
+// Inverse of the goal-metric map: the `RAQIV2Metric` name sent on the wire →
+// local `ExperimentMetric`. Used to hydrate built-in goal/learning metrics from
+// a read `metricConfiguration` (the legacy `universeGoalMetrics` list is empty
+// once an experiment uses the metricConfiguration path).
+const RAQIV2_EXPERIMENTATION_METRIC_TO_EXPERIMENT_METRIC = new Map<string, ExperimentMetric>(
+  Object.values(ExperimentMetric).map((experimentMetric) => [
+    EXPERIMENT_METRIC_TO_RAQIV2_EXPERIMENTATION_METRIC[experimentMetric],
+    experimentMetric,
+  ]),
+);
+
+/**
+ * Map the built-in (named) metrics of a read metricConfiguration selection back
+ * to local `ExperimentMetric`s, preserving order. Custom-metric entries (no
+ * `metricName`) are skipped — they are surfaced via
+ * {@link metricConfigurationToFormFields} instead — as are unrecognized names.
+ */
+export const metricSelectionBuiltInMetrics = (
+  entries: ExperimentMetricOutput[] | undefined,
+): ExperimentMetric[] =>
+  (entries ?? []).flatMap((entry) => {
+    if (entry.metricName === undefined) {
+      return [];
+    }
+    const experimentMetric = RAQIV2_EXPERIMENTATION_METRIC_TO_EXPERIMENT_METRIC.get(
+      entry.metricName,
+    );
+    if (experimentMetric === undefined) {
+      logAnalyticsError(
+        `experimentMetricConfiguration: unknown built-in goal metric name "${entry.metricName}"`,
+      );
+      return [];
+    }
+    return [experimentMetric];
+  });
 
 // The wire filters for a custom metric: its explicit dimension filters plus the
 // category's primary selection(s) folded in as filters. Null primary values and

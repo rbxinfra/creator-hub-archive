@@ -5,6 +5,11 @@ import { createClientConfiguration } from '../utils/createClientConfiguration';
 // used to build/read metricConfiguration. Also carries the type of the same name.
 export { MetricTemplateType } from '@rbx/client-universe-configs-web-api/v1';
 
+// Re-export as a value (const object) — the legacy `universeGoalMetrics` metric
+// enum. Used to convert the local `ExperimentMetric` at the legacy write/MDE
+// boundaries (ads metrics have no member here and go via metricConfiguration).
+export { UniverseExperimentMetric } from '@rbx/client-universe-configs-web-api/v1';
+
 const configuration = createClientConfiguration('universe-configs-web-api', 'bedev2');
 
 const client = new UniverseExperimentationAPIApi(configuration);

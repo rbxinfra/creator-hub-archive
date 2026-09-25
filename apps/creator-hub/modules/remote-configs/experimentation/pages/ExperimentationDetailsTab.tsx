@@ -14,7 +14,10 @@ import { useFlag } from '@rbx/flags';
 import type { Locale } from '@rbx/intl';
 import { useTranslation } from '@rbx/intl';
 import { Grid, makeStyles } from '@rbx/ui';
-import { isExperimentTargetingEnabled as isExperimentTargetingEnabledFlag } from '@generated/flags/creatorAnalytics';
+import {
+  isExperimentTargetingEnabled as isExperimentTargetingEnabledFlag,
+  isExperimentationTemplatesEnabled as isExperimentationTemplatesEnabledFlag,
+} from '@generated/flags/creatorAnalytics';
 import AnalyticsComponentType from '@modules/analytics-configurations/AnalyticsComponentType';
 import type { TranslationKey } from '@modules/analytics-translations/types';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
@@ -26,7 +29,7 @@ import { RAQIV2ChartResourceType } from '@modules/clients/analytics';
 import AnalyticsComponent from '@modules/experience-analytics-shared/components/RAQIV2/layout/AnalyticsComponent';
 import type { ChartConfig } from '@modules/experience-analytics-shared/constants/RAQIV2PredefinedChartConfig';
 import type { AnalyticsSummaryCardConfig } from '@modules/experience-analytics-shared/constants/RAQIV2PredefinedSummaryCardConfig';
-import RAQIV2SummaryCardType from '@modules/experience-analytics-shared/constants/RAQIV2SummaryCardType';
+import { RAQIV2SummaryCardType } from '@modules/experience-analytics-shared/constants/RAQIV2SummaryCardType';
 import { RAQIV2SummaryType } from '@modules/experience-analytics-shared/enums/RAQIV2SummaryType';
 import { useUniverseResource } from '@modules/experience-analytics-shared/hooks/useChartResourceProvider';
 import useRAQIV2TranslationDependencies from '@modules/experience-analytics-shared/hooks/useRAQIV2TranslationDependencies';
@@ -51,11 +54,13 @@ import {
 } from '../../utils/experimentTargetingTransforms';
 import getExperimentTimeSpec from '../../utils/experimentTimeSpec';
 import { getRpnTokenChipSegments } from '../../utils/getRpnTokenChipSegments';
+import ExperimentCustomMetricsCard from '../components/ExperimentCustomMetricsCard';
 import SRMBanner from '../components/SRMBanner';
 import VariantTableForMatchmaking from '../components/VariantTableForMatchmaking';
 import VariantsTable from '../configs/VariantsTable';
 import useBaselinePublishedConfigEntry from '../hooks/useBaselinePublishedConfigEntry';
 import useExperiment from '../hooks/useExperiment';
+import useExperimentDetailCustomMetrics from '../hooks/useExperimentDetailCustomMetrics';
 import useExperimentSRMDetected from '../hooks/useExperimentSRMDetected';
 
 type ExperimentationDetailsTabProps = {
@@ -291,6 +296,10 @@ const ExperimentationDetailsTab: FC<ExperimentationDetailsTabProps> = ({
   );
   const isExperimentTargetingEnabled =
     isExperimentTargetingFlagReady && (isExperimentTargetingFlagValue ?? false);
+  const { ready: isExperimentationTemplatesFlagReady, value: isExperimentationTemplatesFlagValue } =
+    useFlag(isExperimentationTemplatesEnabledFlag);
+  const isExperimentationTemplatesEnabled =
+    isExperimentationTemplatesFlagReady && (isExperimentationTemplatesFlagValue ?? false);
   const { experiment, ...experimentQueryState } = useExperiment({
     experimentId,
   });
@@ -548,6 +557,23 @@ const ExperimentationDetailsTab: FC<ExperimentationDetailsTabProps> = ({
     );
   }, [baselinePublishedEntry, experiment, isBaselineConfigLoading, ruleOrdering?.conditionOrder]);
 
+  // The read-only "Custom metrics" card, shown when the experimentation
+  // templates UI flag is on and there are custom metrics to display. The metrics
+  // come from the resolved `metricConfiguration` (creator-experience-config #815)
+  // when the backend read is enabled, or a deterministic mock otherwise — see
+  // useExperimentDetailCustomMetrics.
+  const detailCustomMetrics = useExperimentDetailCustomMetrics(experiment);
+  const customMetricsCard = useMemo(() => {
+    if (!isExperimentationTemplatesEnabled || detailCustomMetrics.length === 0) {
+      return null;
+    }
+    return (
+      <Grid item XSmall={12}>
+        <ExperimentCustomMetricsCard customMetrics={detailCustomMetrics} />
+      </Grid>
+    );
+  }, [detailCustomMetrics, isExperimentationTemplatesEnabled]);
+
   const { isSRMDetected } = useExperimentSRMDetected(experimentId);
 
   return (
@@ -570,6 +596,7 @@ const ExperimentationDetailsTab: FC<ExperimentationDetailsTabProps> = ({
           </Grid>
         </Grid>
         {VariantsDetails}
+        {customMetricsCard}
       </Section>
       <Section
         title={translate(

@@ -1,5 +1,6 @@
 import { RAQIV2Metric } from '@rbx/creator-hub-analytics-config';
 import logAnalyticsError from '@modules/charts-generic/utils/logAnalyticsError';
+import { UniverseExperimentMetric } from '@modules/clients/analytics/universeExperimentation';
 import type {
   UniverseExperimentationAPIApi,
   GetExperimentResponse as DangerousGetExperimentResponse,
@@ -28,6 +29,7 @@ import { isValidEnumValue, isValidArrayEnumValue } from '@modules/miscellaneous/
 import {
   buildMetricConfiguration,
   metricConfigurationToFormFields,
+  metricSelectionBuiltInMetrics,
   reconstructCustomMetric,
 } from '../experimentation/utils/experimentMetricConfiguration';
 import {
@@ -116,7 +118,51 @@ export const ExperimentMetricToRAQIV2Metric: Record<ExperimentMetric, TRAQIV2Num
   [ExperimentMetric.AverageRevenuePerPayingUser]:
     RAQIV2Metric.ExperimentMetricAverageRevenuePerPayingUser,
   [ExperimentMetric.AverageSessionTime]: RAQIV2Metric.ExperimentMetricAverageSessionTime,
+  // Ads metric-set goals display via the experiment ads display variants (like
+  // the built-ins above), paired by unit: Arpu (Robux), Video2DAdsPerDUV →
+  // Frequency (Number), Video2DReachRatio → OptInRate (Percentage01). The
+  // wire/persisted metric names stay the `AdsPublisherReporting*` members of
+  // `RAQIV2ExperimentationMetrics` (see `experimentMetricConfiguration.ts`).
+  [ExperimentMetric.AdsPublisherReportingArpu]: RAQIV2Metric.ExperimentMetricAdsArpu,
+  [ExperimentMetric.AdsPublisherReportingVideo2DAdsPerDUV]:
+    RAQIV2Metric.ExperimentMetricAdsFrequency,
+  [ExperimentMetric.AdsPublisherReportingVideo2DReachRatio]:
+    RAQIV2Metric.ExperimentMetricAdsOptInRate,
 };
+
+// The legacy `universeGoalMetrics`/MDE wire enum (`UniverseExperimentMetric`)
+// only covers the built-in metrics. Ads metrics flow via `metricConfiguration`
+// (and MDE is skipped for them), so they never reach the legacy path and map to
+// null here.
+const EXPERIMENT_METRIC_TO_UNIVERSE_GOAL_METRIC: Record<
+  ExperimentMetric,
+  UniverseExperimentMetric | null
+> = {
+  [ExperimentMetric.AverageSessionTime]: UniverseExperimentMetric.AverageSessionTime,
+  [ExperimentMetric.PlaytimePerUser]: UniverseExperimentMetric.PlaytimePerUser,
+  [ExperimentMetric.Day1Retention]: UniverseExperimentMetric.Day1Retention,
+  [ExperimentMetric.Day7Retention]: UniverseExperimentMetric.Day7Retention,
+  [ExperimentMetric.PayerConversionRate]: UniverseExperimentMetric.PayerConversionRate,
+  [ExperimentMetric.AverageRevenuePerUser]: UniverseExperimentMetric.AverageRevenuePerUser,
+  [ExperimentMetric.AverageRevenuePerPayingUser]:
+    UniverseExperimentMetric.AverageRevenuePerPayingUser,
+  [ExperimentMetric.AdsPublisherReportingArpu]: null,
+  [ExperimentMetric.AdsPublisherReportingVideo2DAdsPerDUV]: null,
+  [ExperimentMetric.AdsPublisherReportingVideo2DReachRatio]: null,
+};
+
+// Convert a local goal metric to the legacy `UniverseExperimentMetric`, or
+// undefined for an ads metric (never sent on the legacy path).
+const toUniverseGoalMetric = (metric: ExperimentMetric): UniverseExperimentMetric | undefined =>
+  EXPERIMENT_METRIC_TO_UNIVERSE_GOAL_METRIC[metric] ?? undefined;
+
+// The legacy goal metrics for a set of local goal metrics, dropping any (ads)
+// that have no legacy equivalent.
+const toUniverseGoalMetrics = (metrics: ExperimentMetric[]): UniverseExperimentMetric[] =>
+  metrics.flatMap((metric) => {
+    const universeGoalMetric = toUniverseGoalMetric(metric);
+    return universeGoalMetric ? [universeGoalMetric] : [];
+  });
 
 function handleError(message: string): never {
   if (window.location.hostname.includes('localhost')) {
@@ -382,9 +428,6 @@ export const toValidGetExperimentResponse = (
 
     validGoalMetrics.push(dangerousGoalMetric);
   });
-  if (!validGoalMetrics?.length) {
-    handleError(`Experiment goal metrics are required for experiment ${validExperimentBase.id}`);
-  }
 
   const validLearningMetrics: ExperimentMetric[] = [];
   universeMetricConfiguration?.learningMetrics?.forEach((dangerousLearningMetric) => {
@@ -397,6 +440,29 @@ export const toValidGetExperimentResponse = (
 
     validLearningMetrics.push(dangerousLearningMetric);
   });
+
+  // Experiments created on the new metricConfiguration path (e.g. the Ads metric
+  // set) leave the legacy `universeGoalMetrics`/`learningMetrics` lists empty and
+  // carry their metrics under `metricConfiguration.metricSelection` instead.
+  // Backfill the built-in goal/learning metrics from there when the legacy lists
+  // are empty, so reading such an experiment does not fail.
+  if (experiment.metricConfiguration) {
+    const { metricSelection } = experiment.metricConfiguration;
+    if (validGoalMetrics.length === 0) {
+      validGoalMetrics.push(...metricSelectionBuiltInMetrics(metricSelection?.goalMetrics));
+    }
+    if (validLearningMetrics.length === 0) {
+      validLearningMetrics.push(...metricSelectionBuiltInMetrics(metricSelection?.learningMetrics));
+    }
+  }
+
+  // A goal is required, but a metricConfiguration may carry it as a custom metric
+  // (no built-in `ExperimentMetric`) — surfaced separately via
+  // `metricConfigurationToFormFields` — so only error when there is neither a
+  // built-in goal metric nor a metricConfiguration.
+  if (validGoalMetrics.length === 0 && !experiment.metricConfiguration) {
+    handleError(`Experiment goal metrics are required for experiment ${validExperimentBase.id}`);
+  }
 
   // Resolved metric configuration (creator-experience-config#815). Present only
   // when the experiment has one; otherwise these stay undefined and the edit
@@ -1313,7 +1379,7 @@ const makeValidatedExperimentationAPI = (
           duration: toValidDurationString(durationDays),
           ...(metricSelection
             ? { metricConfiguration: buildMetricConfiguration(metricSelection) }
-            : { universeGoalMetrics: [goalMetric] }),
+            : { universeGoalMetrics: toUniverseGoalMetrics([goalMetric]) }),
           targetingCriteria,
         },
       });
@@ -1342,7 +1408,7 @@ const makeValidatedExperimentationAPI = (
         ? { metricConfiguration: buildMetricConfiguration(metricSelection) }
         : useMetricConfiguration
           ? {}
-          : { universeGoalMetrics: [goalMetric] };
+          : { universeGoalMetrics: toUniverseGoalMetrics([goalMetric]) };
       const dangerousResponse = await given.v1UniversesUniverseIdExperimentExperimentIdPatch({
         universeId,
         experimentId,
@@ -1390,7 +1456,14 @@ const makeValidatedExperimentationAPI = (
     ) => {
       const dangerousResponse = await given.v1UniversesUniverseIdExperimentMdePost({
         universeId: requestParameters.universeId,
-        v1UniversesUniverseIdExperimentMdePostRequest: requestParameters.calculateExperimentMdeData,
+        v1UniversesUniverseIdExperimentMdePostRequest: {
+          ...requestParameters.calculateExperimentMdeData,
+          // The MDE endpoint only understands legacy goal metrics; ads metrics
+          // are skipped upstream (the MDE card isn't shown for them).
+          universeGoalMetric: toUniverseGoalMetric(
+            requestParameters.calculateExperimentMdeData.universeGoalMetric,
+          ),
+        },
       });
       return toValidCalculateExperimentMdeDataResponse(dangerousResponse);
     },

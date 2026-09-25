@@ -5,6 +5,7 @@ import { makeStyles, Tooltip } from '@rbx/ui';
 import { ExperimentProductType } from '../../api/universeExperimentationClientEnums';
 import { targetingClausesToTargetingCriteria } from '../../utils/experimentTargetingTransforms';
 import type { ExperimentFormData } from '../types/FormData';
+import { isAdsGoalMetric } from '../utils/goalMetricOptions';
 import MinimumDetectableEffectCard from './MinimumDetectableEffectCard';
 
 const useStlyes = makeStyles()((theme) => ({
@@ -61,7 +62,10 @@ const MDECardInForm: React.FC<{ forceInSeparateContainer?: boolean }> = ({
   const [isOverflowing, setOverflowing] = useState(false);
 
   const card = useMemo(() => {
-    if (!selectedGoalMetric || !type) {
+    // Ads goal metrics have no legacy `universeGoalMetric` the MDE endpoint can
+    // compute against (they only persist via the newer metricConfiguration
+    // path), so skip the MDE card rather than show a perpetual error state.
+    if (!selectedGoalMetric || !type || isAdsGoalMetric(selectedGoalMetric)) {
       return null;
     }
 

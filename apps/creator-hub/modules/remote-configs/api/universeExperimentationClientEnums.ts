@@ -16,6 +16,15 @@ export enum ExperimentMetric {
   PayerConversionRate = 'UNIVERSE_EXPERIMENT_METRIC_PAYER_CONVERSION_RATE',
   AverageRevenuePerUser = 'UNIVERSE_EXPERIMENT_METRIC_AVERAGE_REVENUE_PER_USER',
   AverageRevenuePerPayingUser = 'UNIVERSE_EXPERIMENT_METRIC_AVERAGE_REVENUE_PER_PAYING_USER',
+  // Ads metric-set goal metrics. Unlike the metrics above, these have no legacy
+  // `universeGoalMetrics` proto counterpart — they are only valid on the newer
+  // `metricConfiguration` write path, where they are mapped to their
+  // `RAQIV2ExperimentationMetrics` member (see
+  // `experimentMetricConfiguration.ts`). Selectable only when the Ads metric set
+  // is chosen, which forces that path on.
+  AdsPublisherReportingArpu = 'UNIVERSE_EXPERIMENT_METRIC_ADS_PUBLISHER_REPORTING_ARPU',
+  AdsPublisherReportingVideo2DAdsPerDUV = 'UNIVERSE_EXPERIMENT_METRIC_ADS_PUBLISHER_REPORTING_VIDEO_2D_ADS_PER_DUV',
+  AdsPublisherReportingVideo2DReachRatio = 'UNIVERSE_EXPERIMENT_METRIC_ADS_PUBLISHER_REPORTING_VIDEO_2D_REACH_RATIO',
 }
 
 export enum ExperimentState {

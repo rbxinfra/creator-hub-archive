@@ -27,7 +27,7 @@ import { useUniverseResource } from '@modules/experience-analytics-shared/hooks/
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { ExperimentMetricToRAQIV2Metric } from '../../api/makeValidatedExperimentationAPI';
 import {
-  ExperimentMetric,
+  type ExperimentMetric,
   ExperimentProductType,
   ExperimentState,
 } from '../../api/universeExperimentationClientEnums';
@@ -45,6 +45,7 @@ import type { CustomMetric } from '../types/CustomMetric';
 import type { SetupStepFormData } from '../types/FormData';
 import { MetricTemplateType } from '../types/MetricTemplateType';
 import ExperimentTypeTranslationKeys from '../utils/experimentTypeTranslationKeys';
+import { getSelectableGoalMetrics } from '../utils/goalMetricOptions';
 import CreationStepperButtons from './CreationStepperButtons';
 import CustomMetricsCard from './CustomMetricsCard';
 import ExperimentTargetingCopyModal from './ExperimentTargetingCopyModal';
@@ -58,16 +59,6 @@ type ExperimentSetupStepProps = {
   experiment?: ValidExperiment;
   allConditionRules: Map<string, ValidConditionRule>;
 };
-const orderedSelectableGoalMetrics = [
-  ExperimentMetric.Day1Retention,
-  ExperimentMetric.Day7Retention,
-  ExperimentMetric.PlaytimePerUser,
-  ExperimentMetric.AverageRevenuePerUser,
-  ExperimentMetric.AverageRevenuePerPayingUser,
-  ExperimentMetric.PayerConversionRate,
-  ExperimentMetric.AverageSessionTime,
-] as const;
-
 const ExperimentTypes = [ExperimentProductType.Configs, ExperimentProductType.Matchmaking] as const;
 const experimentProductTypeByValue = new Map<string, ExperimentProductType>(
   ExperimentTypes.map((type) => [type, type]),
@@ -121,6 +112,21 @@ const ExperimentSetupStep: FunctionComponent<ExperimentSetupStepProps> = ({
   const metricTemplateType = useWatch({ control, name: 'metricTemplateType' });
   const customMetrics = useWatch({ control, name: 'customMetrics' });
   const goalCustomMetricClientId = useWatch({ control, name: 'goalCustomMetricClientId' });
+  const goalMetric = useWatch({ control, name: 'goalMetric' });
+
+  // Built-in goal metrics offered for the selected metric set: the Ads set shows
+  // the three ads metrics, every other set keeps the default list.
+  const selectableGoalMetrics = useMemo(
+    () => getSelectableGoalMetrics(metricTemplateType),
+    [metricTemplateType],
+  );
+
+  // The effective built-in goal is the chosen metric only while it belongs to
+  // the selected set — derived during render (no effect) so a goal left over
+  // after a metric-set change simply stops being shown/selected. `validateGoalMetric`
+  // applies the same membership check, so an out-of-set goal can't be submitted.
+  const effectiveGoalMetric =
+    goalMetric && selectableGoalMetrics.includes(goalMetric) ? goalMetric : null;
 
   // A custom metric can be picked as the goal only when the custom metrics UI is
   // shown (metric set = Custom) AND the backend can actually persist it — so the
@@ -308,12 +314,20 @@ const ExperimentSetupStep: FunctionComponent<ExperimentSetupStepProps> = ({
       // A goal is set when either a built-in metric is chosen, or a custom metric
       // goal is chosen that still exists (a stale id for a deleted metric doesn't
       // count).
+      // A custom metric only counts as the goal on the Custom set — a custom id
+      // left over after switching to another set (e.g. Custom → Ads) must not
+      // satisfy validation, matching the write path which ignores it too.
       const hasValidCustomGoal =
+        formValues.metricTemplateType === MetricTemplateType.Custom &&
         !!formValues.goalCustomMetricClientId &&
         formValues.customMetrics.some(
           (metric) => metric.id === formValues.goalCustomMetricClientId,
         );
-      if (value || hasValidCustomGoal) {
+      // A built-in goal counts only when it belongs to the selected metric set,
+      // so a goal left over from a different set never passes validation.
+      const hasValidBuiltInGoal =
+        !!value && getSelectableGoalMetrics(formValues.metricTemplateType).includes(value);
+      if (hasValidBuiltInGoal || hasValidCustomGoal) {
         return true;
       }
       return translate(
@@ -455,7 +469,9 @@ const ExperimentSetupStep: FunctionComponent<ExperimentSetupStepProps> = ({
                 // show whichever is selected and route the change to the matching
                 // form field. A stale custom id (metric deleted / set changed)
                 // falls back to the built-in value.
-                value={(hasSelectableCustomGoal ? goalCustomMetricClientId : field.value) ?? ''}
+                value={
+                  (hasSelectableCustomGoal ? goalCustomMetricClientId : effectiveGoalMetric) ?? ''
+                }
                 onChange={(e) => {
                   const selected = e.target.value;
                   if (selectableCustomMetrics.some((metric) => metric.id === selected)) {
@@ -481,15 +497,21 @@ const ExperimentSetupStep: FunctionComponent<ExperimentSetupStepProps> = ({
                 )}
                 helperText={
                   error?.message ??
-                  translate(
-                    translationKey(
-                      'Message.ExperimentCreation.GoalMetricHelperText',
-                      TranslationNamespace.UniverseConfigAndExperimentation,
-                    ),
-                  )
+                  // The default-goal-metrics helper ("Playtime and average revenue
+                  // per user are default goal metrics") only holds for sets that
+                  // add those as companion goals. The Ads set uses its own goal
+                  // metrics instead, so the message doesn't apply there.
+                  (metricTemplateType === MetricTemplateType.Ads
+                    ? undefined
+                    : translate(
+                        translationKey(
+                          'Message.ExperimentCreation.GoalMetricHelperText',
+                          TranslationNamespace.UniverseConfigAndExperimentation,
+                        ),
+                      ))
                 }
                 error={!!error}>
-                {orderedSelectableGoalMetrics.map((metric) => (
+                {selectableGoalMetrics.map((metric) => (
                   <MenuItem key={metric} value={metric}>
                     {translate(
                       getAnalyticsMetricDisplayConfig(ExperimentMetricToRAQIV2Metric[metric])
