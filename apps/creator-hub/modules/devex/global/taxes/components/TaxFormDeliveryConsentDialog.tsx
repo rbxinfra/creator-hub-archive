@@ -1,5 +1,5 @@
 import type { FunctionComponent } from 'react';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { TCheckboxCheckState } from '@rbx/foundation-ui';
 import {
   Alert,
@@ -15,7 +15,10 @@ import {
 import { useTranslation, withTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
+import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLoggerProvider';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import { ELECTRONIC_DELIVERY_DISCLOSURE_VERSION } from '../utils/taxFormDeliveryPreference';
+import { logTaxHubDeliveryConsentPrompt } from '../utils/taxTelemetry';
 
 export type TaxFormDeliveryConsentDialogProps = {
   isOpen: boolean;
@@ -33,7 +36,25 @@ const TaxFormDeliveryConsentDialog: FunctionComponent<TaxFormDeliveryConsentDial
   onDismiss,
 }) => {
   const { tPendingTranslation, translateWithNamespace } = useTranslationWrapper(useTranslation());
+  const { unifiedLogger } = useUnifiedLoggerProvider();
   const [isConsentChecked, setIsConsentChecked] = useState(false);
+  const hasLoggedImpression = useRef(false);
+
+  useEffect(() => {
+    if (!isOpen) {
+      hasLoggedImpression.current = false;
+      return;
+    }
+    if (hasLoggedImpression.current) {
+      return;
+    }
+
+    // Count each displayed modal once, including reopens, without counting rerenders.
+    hasLoggedImpression.current = true;
+    logTaxHubDeliveryConsentPrompt(unifiedLogger, {
+      disclosureVersion: ELECTRONIC_DELIVERY_DISCLOSURE_VERSION,
+    });
+  }, [isOpen, unifiedLogger]);
 
   if (!isOpen && isConsentChecked) {
     setIsConsentChecked(false);

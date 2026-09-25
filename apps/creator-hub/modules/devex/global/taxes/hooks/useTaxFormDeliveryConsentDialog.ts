@@ -7,7 +7,6 @@ import {
 import { ELECTRONIC_DELIVERY_DISCLOSURE_VERSION } from '../utils/taxFormDeliveryPreference';
 import {
   logTaxHubDeliveryConsentError,
-  logTaxHubDeliveryConsentPrompt,
   logTaxHubDeliveryConsentSelect,
 } from '../utils/taxTelemetry';
 
@@ -41,10 +40,7 @@ const useTaxFormDeliveryConsentDialog = ({
     resetSave();
     setConsentAttemptId(crypto.randomUUID());
     setIsDialogOpen(true);
-    logTaxHubDeliveryConsentPrompt(unifiedLogger, {
-      disclosureVersion: ELECTRONIC_DELIVERY_DISCLOSURE_VERSION,
-    });
-  }, [resetSave, unifiedLogger]);
+  }, [resetSave]);
 
   const dismissDialog = useCallback(() => {
     if (isSaveInFlight.current) {

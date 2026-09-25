@@ -239,6 +239,7 @@ export const logTaxHubDeliveryConsentPrompt = (
     parameters: {
       disclosure_version: disclosureVersion,
     },
+    tags: ['tax-hub'],
   });
 };
 
