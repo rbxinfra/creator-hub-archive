@@ -4,11 +4,13 @@ import type { BannerConfiguration } from '@modules/charts-generic/components/Sta
 import type { BannerKey } from '../../../constants/statusConfig';
 import { BannerCustomTarget } from '../../../constants/statusConfig';
 import { AnalyticsContextLayerInnerProvider } from '../../../context/AnalyticsContextLayerProvider';
+import { useAnalyticsEnumTabLayoutBundle } from '../../../context/AnalyticsTabLayoutBundleProvider';
 import { useAnalyticsBannerConfiguration } from '../../../hooks/useStatusConfiguration';
 import type {
   CreatorAnalyticsPageSurfaceConfig,
   CreatorAnalyticsPageConfig,
 } from '../../../types/RAQIV2PageConfig';
+import { CreatorAnalyticsPageMode } from '../../../types/RAQIV2PageConfig';
 import getCreatorAnalyticsPageSurfaceConfig from '../../../utils/getCreatorAnalyticsPageSurfaceConfig';
 import getPredefinedComponentMetrics from '../../../utils/getPredefinedComponentMetrics';
 
@@ -18,6 +20,7 @@ type RAQIV2ConfigurablePageSurfaceContextType = {
 };
 
 const emptyBanners: BannerConfiguration<BannerKey>[] = [];
+const emptyTabOrder: readonly never[] = [];
 
 const RAQIV2ConfigurablePageSurfaceContext =
   React.createContext<RAQIV2ConfigurablePageSurfaceContextType>({
@@ -80,9 +83,13 @@ export function RAQIV2ConfigurablePageSurfaceContextProvider<
 }: React.PropsWithChildren<
   RAQIV2ConfigurablePageSurfaceContextProviderProp<TTab, TDim, TDimValues>
 >) {
+  const isFixedTab = config.mode === CreatorAnalyticsPageMode.FixedTab;
+  const tabOrder: Readonly<TTab[]> = isFixedTab ? config.tabOrder : emptyTabOrder;
+  const { tabKey: activeTabKey } = useAnalyticsEnumTabLayoutBundle(tabOrder);
+
   const surfaceConfig: CreatorAnalyticsPageSurfaceConfig = useMemo(
-    () => getCreatorAnalyticsPageSurfaceConfig(config),
-    [config],
+    () => getCreatorAnalyticsPageSurfaceConfig(config, isFixedTab ? activeTabKey : undefined),
+    [activeTabKey, config, isFixedTab],
   );
 
   const pageVisibleMetrics = useMemo(

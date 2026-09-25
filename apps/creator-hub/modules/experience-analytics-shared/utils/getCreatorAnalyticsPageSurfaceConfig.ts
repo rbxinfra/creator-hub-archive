@@ -8,6 +8,12 @@ const getCreatorAnalyticsPageSurfaceConfig = <
   TDimValues extends string,
 >(
   config: CreatorAnalyticsPageConfig<TTab, TDim, TDimValues>,
+  /**
+   * For FixedTab pages, restricts `body` to this tab so page-level metric consumers
+   * (latest available time, dimension values, banners) ignore hidden tabs.
+   * When omitted, `body` spans every tab.
+   */
+  activeTabKey?: TTab,
 ) => {
   const { mode } = config;
   switch (mode) {
@@ -46,7 +52,10 @@ const getCreatorAnalyticsPageSurfaceConfig = <
         endDateBehavior: mergedEndDateBehavior,
         breakdownDimensions: allBreakdownDimensions,
         filterDimensions: allFilterDimensions,
-        body: tabOrder.flatMap((key) => tabs[key].body),
+        body:
+          activeTabKey === undefined
+            ? tabOrder.flatMap((key) => tabs[key].body)
+            : tabs[activeTabKey].body,
       };
     }
     case CreatorAnalyticsPageMode.BreakdownTab:
