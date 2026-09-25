@@ -40,7 +40,7 @@ const AgeRecommendationTable: FunctionComponent<
   const {
     classes: { table, cell, cellIncreaseMaturity, firstColumnHeader, tooltip },
   } = useExperienceGuidelinesStyles();
-  const { showToastNetworkError, showToastUserError } = useQuestionnaireToast();
+  const { showToastUserError } = useQuestionnaireToast();
   const router = useRouter();
 
   const [isIncreaseMaturityDialogOpen, setIsIncreaseMaturityDialogOpen] = useState<boolean>(false);
@@ -74,15 +74,11 @@ const AgeRecommendationTable: FunctionComponent<
           ),
       );
     } catch (e) {
-      networkRequestManager.handleNetworkRequestFailure(
-        e,
-        showToastUserError,
-        showToastNetworkError,
-      );
+      networkRequestManager.handleNetworkRequestFailure(e, showToastUserError);
     }
     // NOTE (jcountryman, 2/6/24): Turned off to check in @rbx/ui upgrade. Codeowners is
     // responsible for triaging issue.
-  }, [universeId, showToastNetworkError, showToastUserError, increasedMaturity]);
+  }, [universeId, showToastUserError, increasedMaturity]);
 
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const onIncreaseMaturityDialogSubmit = useCallback(() => {

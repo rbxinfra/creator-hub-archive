@@ -62,7 +62,7 @@ const QuestionnairePreviewContainer: FunctionComponent<
   const {
     classes: { sectionLabel, mainGrid },
   } = useExperienceGuidelinesStyles();
-  const { showToastNetworkError, showToastUserError } = useQuestionnaireToast();
+  const { showToastUserError } = useQuestionnaireToast();
   const { locale } = useLocalization();
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isSubmitDisabled, setIsSubmitDisabled] = useState<boolean>(false);
@@ -146,21 +146,11 @@ const QuestionnairePreviewContainer: FunctionComponent<
         }
       } catch (e) {
         moveBackAScreen();
-        networkRequestManager.handleNetworkRequestFailure(
-          e,
-          showToastUserError,
-          showToastNetworkError,
-        );
+        networkRequestManager.handleNetworkRequestFailure(e, showToastUserError);
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps -- NOTE(jcountryman, 2/6/24): Turned off to check in code. Codeowners is responsible for triaging issue.
-    [
-      universeId,
-      questionnaireId,
-      getAndSetCurrentGuidelines,
-      showToastNetworkError,
-      showToastUserError,
-    ],
+    [universeId, questionnaireId, getAndSetCurrentGuidelines, showToastUserError],
   );
 
   const toggleDialog = useCallback(

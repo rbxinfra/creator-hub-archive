@@ -149,7 +149,7 @@ const QuestionnaireStudioContainer: FunctionComponent<QuestionnaireStudioContain
   onPublishSuccess,
 }) => {
   const router = useRouter();
-  const { showToastNetworkError, showToastSuccess, showToastUserError } = useQuestionnaireToast();
+  const { showToastSuccess, showToastUserError } = useQuestionnaireToast();
   const { locale } = useLocalization();
   const localeCode = convertToRobloxLocale(locale);
 
@@ -267,24 +267,13 @@ const QuestionnaireStudioContainer: FunctionComponent<QuestionnaireStudioContain
         await saveAnswers({ questionnaireId, answers: answersToSave ?? pendingAnswers });
         return true;
       } catch (e) {
-        networkRequestManager.handleNetworkRequestFailure(
-          e,
-          showToastUserError,
-          showToastNetworkError,
-        );
+        networkRequestManager.handleNetworkRequestFailure(e, showToastUserError);
         return false;
       } finally {
         setIsSaving(false);
       }
     },
-    [
-      getLatestQuestionnaireId,
-      questionnaireId,
-      showToastUserError,
-      saveAnswers,
-      pendingAnswers,
-      showToastNetworkError,
-    ],
+    [getLatestQuestionnaireId, questionnaireId, showToastUserError, saveAnswers, pendingAnswers],
   );
 
   const handleShowPreview = useCallback(async () => {
@@ -314,15 +303,11 @@ const QuestionnaireStudioContainer: FunctionComponent<QuestionnaireStudioContain
       }
       setIsPreviewing(true);
     } catch (e) {
-      networkRequestManager.handleNetworkRequestFailure(
-        e,
-        showToastUserError,
-        showToastNetworkError,
-      );
+      networkRequestManager.handleNetworkRequestFailure(e, showToastUserError);
     } finally {
       setIsSaving(false);
     }
-  }, [questionnaireId, showToastUserError, validateAnswers, pendingAnswers, showToastNetworkError]);
+  }, [questionnaireId, showToastUserError, validateAnswers, pendingAnswers]);
 
   const handleSubmit = useCallback(async () => {
     // Guard against a second click landing during the submit round-trip (the button's loading
@@ -357,11 +342,7 @@ const QuestionnaireStudioContainer: FunctionComponent<QuestionnaireStudioContain
       setIsPublished(true);
       onPublishSuccess();
     } catch (e) {
-      networkRequestManager.handleNetworkRequestFailure(
-        e,
-        showToastUserError,
-        showToastNetworkError,
-      );
+      networkRequestManager.handleNetworkRequestFailure(e, showToastUserError);
     } finally {
       isSubmittingRef.current = false;
       setIsSaving(false);
@@ -372,7 +353,6 @@ const QuestionnaireStudioContainer: FunctionComponent<QuestionnaireStudioContain
     submitAnswers,
     pendingAnswers,
     showToastUserError,
-    showToastNetworkError,
     showToastSuccess,
     completeAttempt,
     onPublishSuccess,

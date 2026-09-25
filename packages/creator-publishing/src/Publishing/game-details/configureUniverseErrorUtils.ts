@@ -1,6 +1,6 @@
+import { getHttpStatusFallbackTranslationKey } from '../../utils/getHttpStatusFallbackTranslationKey';
 import { getErrorCodeFromHttpResponse } from '../utils/getErrorCodeFromHttpResponse';
 
-export const UnknownErrorTranslationKey = 'Error.UnknownError';
 export const CreatorAccountTooYoungTranslationKey = 'Error.CreatorAccountTooYoung';
 const CreatorAccountTooYoungConfigurationErrorCode = 40;
 const CreatorAccountTooYoungActivateErrorCode = 16;
@@ -24,19 +24,26 @@ export const ConfigureUniverseErrorTranslationKeys: Readonly<Record<number, stri
 const getConfigureUniverseErrorTranslationKey = (error: unknown): string => {
   const code = getErrorCodeFromHttpResponse(error);
 
-  if (code === undefined) {
-    return UnknownErrorTranslationKey;
+  if (code !== undefined) {
+    const mapped = ConfigureUniverseErrorTranslationKeys[code];
+    if (mapped !== undefined) {
+      return mapped;
+    }
   }
 
-  return ConfigureUniverseErrorTranslationKeys[code] ?? UnknownErrorTranslationKey;
+  return getHttpStatusFallbackTranslationKey(error);
 };
 
 export const getPublishErrorTranslationKey = (error: unknown): string => {
   const code = getErrorCodeFromHttpResponse(error);
-  return code === CreatorAccountTooYoungConfigurationErrorCode ||
+  if (
+    code === CreatorAccountTooYoungConfigurationErrorCode ||
     code === CreatorAccountTooYoungActivateErrorCode
-    ? CreatorAccountTooYoungTranslationKey
-    : UnknownErrorTranslationKey;
+  ) {
+    return CreatorAccountTooYoungTranslationKey;
+  }
+
+  return getHttpStatusFallbackTranslationKey(error);
 };
 
 export default getConfigureUniverseErrorTranslationKey;

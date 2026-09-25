@@ -79,6 +79,12 @@ const PublishStatusActionList: FunctionComponent<TPublishStatusActionListProps> 
   onReachPlayersUnder16,
 }) => {
   const { translateWithNamespace } = useTranslation();
+  const isGroupInviteComingSoon =
+    isGroupOwned && !groupPlaytesterInvite.isEnabled && !hasPlaytesters;
+  /** Under nine owners cannot use Early Testers feature */
+  const showInviteRow =
+    isGroupInviteComingSoon || canInvitePlaytesters || !isAgeEstimationVerified || hasPlaytesters;
+
   return (
     <section className='flex flex-col gap-medium'>
       <h2 className='text-heading-small [.studio-webview_&]:text-title-large content-emphasis margin-none'>
@@ -90,38 +96,45 @@ const PublishStatusActionList: FunctionComponent<TPublishStatusActionListProps> 
 
       {isPrivate ? (
         <List className='stroke-thin stroke-default radius-large padding-x-none padding-y-[6px] clip'>
-          <ListItem
-            title={translateWithNamespace(PublishingNamespace, 'Action.InviteFriendsToPlaytest')}
-            description={translateWithNamespace(
-              PublishingNamespace,
-              'Description.InviteFriendsToPlaytest',
-            )}
-            isContained={false}
-            size={size}
-            divider='None'
-            className={LeadingIconGap}
-            leading={<ListItemLeadingIcon name='icon-regular-two-people' />}
-            trailing={
-              isGroupOwned && !groupPlaytesterInvite.isEnabled && !hasPlaytesters ? (
-                <Button type='button' variant='SoftEmphasis' size='Small' isDisabled>
-                  {translateWithNamespace(PublishingNamespace, 'Action.ComingSoon')}
-                </Button>
-              ) : canInvitePlaytesters || !isAgeEstimationVerified || hasPlaytesters ? (
-                <Button
-                  type='button'
-                  variant='SoftEmphasis'
-                  size='Small'
-                  className='width-[110px]'
-                  onClick={hasPlaytesters ? onManagePlaytesters : onInvitePlaytesters}>
-                  {translateWithNamespace(
-                    PublishingNamespace,
-                    hasPlaytesters ? 'Action.Manage' : 'Action.Invite',
-                  )}
-                </Button>
-              ) : undefined
-            }
-          />
-          <Divider />
+          {showInviteRow && (
+            <>
+              <ListItem
+                title={translateWithNamespace(
+                  PublishingNamespace,
+                  'Action.InviteFriendsToPlaytest',
+                )}
+                description={translateWithNamespace(
+                  PublishingNamespace,
+                  'Description.InviteFriendsToPlaytest',
+                )}
+                isContained={false}
+                size={size}
+                divider='None'
+                className={LeadingIconGap}
+                leading={<ListItemLeadingIcon name='icon-regular-two-people' />}
+                trailing={
+                  isGroupInviteComingSoon ? (
+                    <Button type='button' variant='SoftEmphasis' size='Small' isDisabled>
+                      {translateWithNamespace(PublishingNamespace, 'Action.ComingSoon')}
+                    </Button>
+                  ) : (
+                    <Button
+                      type='button'
+                      variant='SoftEmphasis'
+                      size='Small'
+                      className='width-[110px]'
+                      onClick={hasPlaytesters ? onManagePlaytesters : onInvitePlaytesters}>
+                      {translateWithNamespace(
+                        PublishingNamespace,
+                        hasPlaytesters ? 'Action.Manage' : 'Action.Invite',
+                      )}
+                    </Button>
+                  )
+                }
+              />
+              <Divider />
+            </>
+          )}
           <ListItem
             title={translateWithNamespace(PublishingNamespace, 'Action.ReleasePublicly')}
             description={translateWithNamespace(PublishingNamespace, 'Description.ReleasePublicly')}

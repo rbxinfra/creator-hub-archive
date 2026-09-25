@@ -5,7 +5,6 @@ import EditableMedia from './EditableMedia';
 import { ImageFormats, MaxImageSizeMb, type TMediaError } from './mediaUpload';
 
 const PublishingNamespace = 'CreatorDashboard.Publishing';
-const ErrorNamespace = 'CreatorDashboard.Error';
 
 const IconAspectRatio = '1:1';
 const ThumbnailAspectRatio = '16:9';
@@ -105,7 +104,7 @@ const GameDetailsMediaFields: FunctionComponent<TGameDetailsMediaFieldsProps> = 
                 args={{ maxSize: MaxImageSizeMb.toString() }}
               />
             ) : (
-              <Translate namespace={ErrorNamespace} translationKey='Response.UnknownError' />
+              translate('Error.Unexpected')
             )}
           </Alert>
         </div>

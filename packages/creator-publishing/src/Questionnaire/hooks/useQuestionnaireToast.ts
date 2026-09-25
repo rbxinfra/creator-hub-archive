@@ -6,19 +6,6 @@ function useQuestionnaireToast() {
   const { onNotify } = useQuestionnaireHost();
   const { translate } = useTranslation();
 
-  const showToastNetworkError = useCallback(
-    (status: number) => {
-      if (translate) {
-        onNotify?.({
-          severity: 'error',
-          title: translate('Title.NetworkError'),
-          message: translate('Message.NetworkError', { status: `${status}` }),
-        });
-      }
-    },
-    [onNotify, translate],
-  );
-
   const showToastUserError = useCallback(
     (titleKey: string, messageKey: string) => {
       if (translate) {
@@ -46,7 +33,6 @@ function useQuestionnaireToast() {
   );
 
   return {
-    showToastNetworkError,
     showToastUserError,
     showToastSuccess,
   };

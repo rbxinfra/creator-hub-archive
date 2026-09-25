@@ -132,7 +132,7 @@ const QuestionnairePreviewV2: FunctionComponent<QuestionnairePreviewV2Props> = (
   isOverEighteenQuestionnaire,
 }) => {
   const [currentPage, setCurrentPage] = useState<PreviewPage>(PreviewPage.VersionsTable);
-  const { showToastNetworkError } = useQuestionnaireToast();
+  const { showToastUserError } = useQuestionnaireToast();
   const { locale } = useLocalization();
   const { translate, translateHTML, translateWithNamespace } = useTranslation();
 
@@ -155,14 +155,14 @@ const QuestionnairePreviewV2: FunctionComponent<QuestionnairePreviewV2Props> = (
       questionnaireIds: [mainQuestionnaireId, additionalQuestionnaireId],
       localeCode: locale,
     }).catch(() => {
-      showToastNetworkError(500);
+      showToastUserError('Error.Unexpected', 'Message.PleaseTryAgain');
     });
   }, [
     locale,
     previewMultiQuestionnaire,
     mainQuestionnaireId,
     additionalQuestionnaireId,
-    showToastNetworkError,
+    showToastUserError,
   ]);
 
   const preview: PreviewSubmissionsResponse | undefined = previewData;
@@ -235,7 +235,7 @@ const QuestionnairePreviewV2: FunctionComponent<QuestionnairePreviewV2Props> = (
 
   const handlePublish = async () => {
     if (!mainQuestionnaireId || !additionalQuestionnaireId) {
-      showToastNetworkError(500);
+      showToastUserError('Error.Unexpected', 'Message.PleaseTryAgain');
       return;
     }
 
@@ -246,7 +246,7 @@ const QuestionnairePreviewV2: FunctionComponent<QuestionnairePreviewV2Props> = (
       });
       onPublish();
     } catch {
-      showToastNetworkError(500);
+      showToastUserError('Error.Unexpected', 'Message.PleaseTryAgain');
     }
   };
 

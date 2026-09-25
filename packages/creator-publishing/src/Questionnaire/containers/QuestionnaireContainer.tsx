@@ -49,7 +49,7 @@ const QuestionnaireContainer: FunctionComponent<PropsWithChildren<QuestionnaireC
   universeId,
 }) => {
   const router = useRouter();
-  const { showToastNetworkError, showToastUserError, showToastSuccess } = useQuestionnaireToast();
+  const { showToastUserError, showToastSuccess } = useQuestionnaireToast();
   const [errors, setErrors] = useState<QuestionnaireResponseErrors>({});
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [editedAnswers, setEditedAnswers] = useState<ValidatedAnswer[] | null>(null);
@@ -191,24 +191,13 @@ const QuestionnaireContainer: FunctionComponent<PropsWithChildren<QuestionnaireC
         });
         return true;
       } catch (e) {
-        networkRequestManager.handleNetworkRequestFailure(
-          e,
-          showToastUserError,
-          showToastNetworkError,
-        );
+        networkRequestManager.handleNetworkRequestFailure(e, showToastUserError);
         return false;
       } finally {
         setIsSaving(false);
       }
     },
-    [
-      getLatestQuestionnaireId,
-      questionnaireId,
-      showToastUserError,
-      saveAnswers,
-      pendingAnswers,
-      showToastNetworkError,
-    ],
+    [getLatestQuestionnaireId, questionnaireId, showToastUserError, saveAnswers, pendingAnswers],
   );
 
   const attemptShowPreview = useCallback(async () => {
@@ -242,16 +231,12 @@ const QuestionnaireContainer: FunctionComponent<PropsWithChildren<QuestionnaireC
       setSubPage(SubPage.Preview);
       return true;
     } catch (e) {
-      networkRequestManager.handleNetworkRequestFailure(
-        e,
-        showToastUserError,
-        showToastNetworkError,
-      );
+      networkRequestManager.handleNetworkRequestFailure(e, showToastUserError);
       return false;
     } finally {
       setIsSaving(false);
     }
-  }, [questionnaireId, showToastUserError, validateAnswers, pendingAnswers, showToastNetworkError]);
+  }, [questionnaireId, showToastUserError, validateAnswers, pendingAnswers]);
 
   const goToQuestionnaire = useCallback(() => {
     setSubPage(SubPage.Questionnaire);
@@ -314,11 +299,7 @@ const QuestionnaireContainer: FunctionComponent<PropsWithChildren<QuestionnaireC
       showToastSuccess(true);
       setSubPage(SubPage.Landing);
     } catch (e) {
-      networkRequestManager.handleNetworkRequestFailure(
-        e,
-        showToastUserError,
-        showToastNetworkError,
-      );
+      networkRequestManager.handleNetworkRequestFailure(e, showToastUserError);
     } finally {
       setIsSaving(false);
     }

@@ -3,12 +3,14 @@ import { getProductionCreatorHubUrl, type TBuildTarget } from '@rbx/env-utils';
 import { Alert, Link } from '@rbx/foundation-ui';
 import { useTranslationWithNamespace } from '@rbx/intl';
 import { CreatorAccountTooYoungTranslationKey } from './game-details/configureUniverseErrorUtils';
+import { InviteAgeRequirementTranslationKey } from './utils/inviteErrorUtils';
 
 type TPublishingErrorAlertProps = {
   translationKey: string;
 };
 
 const CreationsNamespace = 'CreatorDashboard.Creations';
+const PublishingNamespace = 'CreatorDashboard.Publishing';
 const PublicEligibilityUrl = `${getProductionCreatorHubUrl(
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- build-time env injection
   process.env.buildTarget as TBuildTarget,
@@ -33,12 +35,15 @@ const PublishingErrorAlert: FunctionComponent<TPublishingErrorAlertProps> = ({
   translationKey,
 }) => {
   const { translate, translateHTML } = useTranslationWithNamespace(CreationsNamespace);
+  const { translate: translatePublishing } = useTranslationWithNamespace(PublishingNamespace);
 
   return (
     <Alert severity='Error' variant='Feedback' hasCloseAffordance={false}>
       {translationKey === CreatorAccountTooYoungTranslationKey
         ? translateHTML(translationKey, [PublicEligibilityLinkTag])
-        : translate(translationKey)}
+        : translationKey === InviteAgeRequirementTranslationKey
+          ? translatePublishing(translationKey)
+          : translate(translationKey)}
     </Alert>
   );
 };

@@ -9,7 +9,7 @@ import useQuestionnaireToast from './useQuestionnaireToast';
  * it the effect re-runs and re-toasts the same failure.
  */
 const useQuestionnaireErrorToast = (error: unknown): void => {
-  const { showToastNetworkError, showToastUserError } = useQuestionnaireToast();
+  const { showToastUserError } = useQuestionnaireToast();
   const toastedError = useRef<unknown>(null);
 
   useEffect(() => {
@@ -18,12 +18,8 @@ const useQuestionnaireErrorToast = (error: unknown): void => {
     }
 
     toastedError.current = error;
-    networkRequestManager.handleNetworkRequestFailure(
-      error,
-      showToastUserError,
-      showToastNetworkError,
-    );
-  }, [error, showToastNetworkError, showToastUserError]);
+    networkRequestManager.handleNetworkRequestFailure(error, showToastUserError);
+  }, [error, showToastUserError]);
 };
 
 export default useQuestionnaireErrorToast;

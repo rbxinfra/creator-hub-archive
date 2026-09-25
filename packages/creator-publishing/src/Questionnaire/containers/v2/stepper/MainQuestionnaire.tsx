@@ -90,7 +90,7 @@ const MainQuestionnaire: FunctionComponent<MainQuestionnaireProps> = ({
   actionBarContainer,
 }) => {
   const { translate } = useTranslation();
-  const { showToastNetworkError, showToastUserError } = useQuestionnaireToast();
+  const { showToastUserError } = useQuestionnaireToast();
   const [errors, setErrors] = useState<QuestionnaireResponseErrors>({});
   const [isSaving, setIsSaving] = useState(false);
   const [saveStatus, setSaveStatus] = useState<'saved' | 'unsaved' | null>(null);
@@ -243,17 +243,13 @@ const MainQuestionnaire: FunctionComponent<MainQuestionnaireProps> = ({
         setSaveStatus('saved');
         return true;
       } catch (e) {
-        networkRequestManager.handleNetworkRequestFailure(
-          e,
-          showToastUserError,
-          showToastNetworkError,
-        );
+        networkRequestManager.handleNetworkRequestFailure(e, showToastUserError);
         return false;
       } finally {
         setIsSaving(false);
       }
     },
-    [questionnaireId, showToastUserError, saveAnswers, pendingAnswers, showToastNetworkError],
+    [questionnaireId, showToastUserError, saveAnswers, pendingAnswers],
   );
 
   const handleSubmit = useCallback(async () => {
@@ -284,11 +280,7 @@ const MainQuestionnaire: FunctionComponent<MainQuestionnaireProps> = ({
 
       onComplete(questionnaireId);
     } catch (e) {
-      networkRequestManager.handleNetworkRequestFailure(
-        e,
-        showToastUserError,
-        showToastNetworkError,
-      );
+      networkRequestManager.handleNetworkRequestFailure(e, showToastUserError);
     } finally {
       setIsSaving(false);
     }
@@ -296,7 +288,6 @@ const MainQuestionnaire: FunctionComponent<MainQuestionnaireProps> = ({
     questionnaireId,
     showToastUserError,
     pendingAnswers,
-    showToastNetworkError,
     submitAnswers,
     onComplete,
     remainingSectionsQuestionnaire,

@@ -5,6 +5,7 @@ import { StatusCodes } from '@rbx/core';
  * fail with a 502 or 504 and retries are needed. We specify that it should retry
  * exactly once if this occurs.
  */
+import { getHttpStatusFallbackTranslationKey } from '../../utils/getHttpStatusFallbackTranslationKey';
 import { getResponseFromError } from '../clients/getResponseFromError';
 import type QuestionnaireNetworkRequestManager from '../interfaces/QuestionnaireNetworkRequestManager';
 
@@ -25,25 +26,8 @@ const networkRequestManager: QuestionnaireNetworkRequestManager = {
   handleNetworkRequestFailure(
     e: unknown,
     showToastUserError: (titleKey: string, messageKey: string) => void,
-    showToastNetworkError: (status: number) => void,
   ) {
-    const status = getResponseFromError(e)?.status;
-
-    if (!status) {
-      showToastUserError('Error.UnknownError', 'Message.PleaseTryAgain');
-      return;
-    }
-
-    const hasBody = e && typeof e === 'object' && 'body' in e;
-    if (status === StatusCodes.BAD_REQUEST && hasBody) {
-      // Should use showToastUserError() with correct translation keys
-      showToastNetworkError(status);
-    } else if (status === StatusCodes.NOT_FOUND && hasBody) {
-      // Should use showToastUserError() with correct translation keys
-      showToastNetworkError(status);
-    } else {
-      showToastNetworkError(status);
-    }
+    showToastUserError(getHttpStatusFallbackTranslationKey(e), 'Message.PleaseTryAgain');
   },
 };
 

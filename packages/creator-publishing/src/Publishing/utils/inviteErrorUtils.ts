@@ -12,6 +12,9 @@ enum PlaytesterErrorCode {
   PlaytesterSafetyCheckFailed = 51,
 }
 
+/** Shown once when playtester age verification comes back under nine. */
+export const InviteAgeRequirementTranslationKey = 'Error.InviteEarlyTestersAgeRequirement';
+
 export const getInviteErrorTranslationKey = (error: unknown): string => {
   switch (getErrorCodeFromHttpResponse(error)) {
     case PlaytesterErrorCode.PlaytesterSafetyCheckFailed:

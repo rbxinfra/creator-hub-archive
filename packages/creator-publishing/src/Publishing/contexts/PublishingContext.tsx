@@ -39,10 +39,7 @@ import {
   AgeVerificationPollingStopReason,
   type TAgeVerificationPollingStopReason,
 } from '../age-verification/useAgeVerificationStatus';
-import {
-  getPublishErrorTranslationKey,
-  UnknownErrorTranslationKey,
-} from '../game-details/configureUniverseErrorUtils';
+import { getPublishErrorTranslationKey } from '../game-details/configureUniverseErrorUtils';
 import {
   getCreatorHubPlaceIconUrl,
   getCreatorHubPlaceThumbnailsUrl,
@@ -57,6 +54,7 @@ import {
 } from '../status/PublishStatus';
 import type { TPublishReleaseType } from '../utils/audienceUtils';
 import { releaseTypeToAudiences } from '../utils/audienceUtils';
+import { InviteAgeRequirementTranslationKey } from '../utils/inviteErrorUtils';
 import { usePublishingData, type TPublishingExperience } from './PublishingDataContext';
 
 export type { TPublishingExperience };
@@ -357,9 +355,9 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
         if (submitRating) {
           await submitSimplifiedRating();
         }
-      } catch {
+      } catch (error) {
         completePublishOperation(PublishingOperationStatus.Failure);
-        setPublishErrorKey(UnknownErrorTranslationKey);
+        setPublishErrorKey(getPublishErrorTranslationKey(error));
         return;
       }
 
@@ -407,6 +405,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
 
   const handleBeginPublishing = useCallback(() => {
     telemetry.logActionClicked(PublishingAction.ReleaseOnRoblox);
+    setPublishErrorKey(undefined);
     setReleaseType('Public');
     setQuestionnaireChoice(undefined);
     if (hasContentRating) {
@@ -497,6 +496,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
               return;
             }
             telemetry.logStepViewed({ step: PublishingStep.Initial });
+            setPublishErrorKey(InviteAgeRequirementTranslationKey);
             setState({ step: 'status', editor: 'closed' });
             return;
           }
@@ -536,6 +536,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
 
   const handleInviteToPlaytest = useCallback(() => {
     telemetry.logActionClicked(PublishingAction.InvitePlaytesters);
+    setPublishErrorKey(undefined);
     if (ageVerification.status === false) {
       setAgeVerificationOrigin('invite');
       telemetry.logStepViewed({ step: PublishingStep.FacialAgeEstimation });
@@ -584,6 +585,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
 
   const handleManagePlaytesters = useCallback(() => {
     telemetry.logActionClicked(PublishingAction.ManagePlaytesters);
+    setPublishErrorKey(undefined);
     telemetry.logStepViewed({
       step: PublishingStep.Collaborators,
       tab: PublishingCollaboratorsTab.Playtesters,
@@ -621,6 +623,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
     if (!hasCompletedFlow.current) {
       telemetry.logFlowExited();
     }
+    setPublishErrorKey(undefined);
     onClose();
   }, [onClose, telemetry]);
 
