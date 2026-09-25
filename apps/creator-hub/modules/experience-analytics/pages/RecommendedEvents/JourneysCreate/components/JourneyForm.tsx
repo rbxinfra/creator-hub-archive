@@ -184,11 +184,15 @@ const JourneyForm: FC<JourneyFormProps> = ({
     remove: removeStage,
   } = useFieldArray({ control, name: 'stages' });
 
-  // Validate on mount so a disabled Next is explained by field errors (and so
-  // invalid values in collapsed stages are visible in form state).
+  // Only prefilled forms validate on mount, so a disabled Next on stored values
+  // (including collapsed stages) is explained by field errors. A create form
+  // starts empty, so its fields stay error-free until they are edited.
+  const isPrefilled = originalName !== undefined;
   useEffect(() => {
-    void trigger();
-  }, [trigger]);
+    if (isPrefilled) {
+      void trigger();
+    }
+  }, [isPrefilled, trigger]);
 
   // Single-expand: only one stage's fields are open at a time, so editing a
   // stage/node collapses the others. -1 means all collapsed.

@@ -6,7 +6,7 @@ import { AnalyticsPageTitle } from '@modules/charts-generic/layout/AnalyticsPage
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 
 function JourneysConfigPageTitle() {
-  const { tPendingTranslation } = useTranslationWrapper(useTranslation());
+  const { tPendingTranslation, translate } = useTranslationWrapper(useTranslation());
   const { pathname } = useRouter();
   const isEdit = pathname.endsWith('/edit');
 
@@ -22,7 +22,12 @@ function JourneysConfigPageTitle() {
         translationKey('Heading.CreateJourney', TranslationNamespace.Analytics),
       );
 
-  return <AnalyticsPageTitle text={title} />;
+  return (
+    <AnalyticsPageTitle
+      text={title}
+      chipLabel={translate(translationKey('Label.Beta', TranslationNamespace.Analytics))}
+    />
+  );
 }
 
 export default withTranslation(JourneysConfigPageTitle, [

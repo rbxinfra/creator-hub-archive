@@ -2,8 +2,10 @@ import type { FunctionComponent } from 'react';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
 import { HubMeta, buildBreadcrumb, buildTitle } from '@rbx/creator-hub-history';
+import { useFlag } from '@rbx/flags';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { useSnackbar } from '@rbx/ui';
+import { isTaxFormDeliveryConsentEnabled } from '@generated/flags/financialPlatform';
 import { useAuthentication } from '@modules/authentication/providers';
 import behaviorInterventionClient from '@modules/clients/behaviorIntervention';
 import type { DevexRequest } from '@modules/clients/billing';
@@ -23,6 +25,10 @@ import {
   applyAtRiskNudgeAcknowledged,
   isCashOutBlockedBySuspension,
 } from '../../devex/utils/devexEligibility';
+import AutomaticTaxFormDeliveryConsentDialog from '../../taxes/components/AutomaticTaxFormDeliveryConsentDialog';
+import { useTaxDocumentationAccess } from '../../taxes/hooks/useTaxDocumentationAccess';
+import { useGetTaxOnboardingStatus } from '../../taxes/queries/useGetTaxOnboardingStatus';
+import { isTaxFormDeliveryConsentEligible } from '../../taxes/utils/taxDocumentationStatus';
 
 /** Delay before a second economy refetch so AMP suspension flags can propagate. */
 const MODERATION_REFETCH_PROPAGATION_DELAY_MS = 750;
@@ -37,6 +43,9 @@ const DevexContainer: FunctionComponent<React.PropsWithChildren> = () => {
   const [cashoutInfo, setCashoutInfo] = useState<GetDevExInfoResponse | undefined>();
   const [errorLoading, setErrorLoading] = useState<boolean>(false);
   const [cashoutSuccess, setCashoutSuccess] = useState<boolean>(false);
+  // This survives the loading render after cash-out, which remounts the dialog below.
+  const [hasAutoOpenedTaxConsent, setHasAutoOpenedTaxConsent] = useState(false);
+  const onTaxConsentAutoOpen = useCallback(() => setHasAutoOpenedTaxConsent(true), []);
   const [pageLoadIntervention, setPageLoadIntervention] = useState<
     DevExInterventionDetail | null | undefined
   >(undefined);
@@ -45,6 +54,13 @@ const DevexContainer: FunctionComponent<React.PropsWithChildren> = () => {
 
   const { translate, ready } = useTranslation();
 
+  const { canAccessTaxDocumentation } = useTaxDocumentationAccess();
+  const { ready: isConsentFlagReady, value: isConsentEnabled } = useFlag(
+    isTaxFormDeliveryConsentEnabled,
+  );
+  const { data: taxOnboardingStatus } = useGetTaxOnboardingStatus({
+    enabled: canAccessTaxDocumentation && isConsentFlagReady && isConsentEnabled,
+  });
   const submitCashoutRequest = async (request: DevexRequest) => {
     unifiedLoggerClient.logClickEvent({ eventName: 'clickSubmitCashoutRequest' });
     await billingClient.DevexAPI.v1DeveloperExchangeRequestPost(request);
@@ -196,8 +212,13 @@ const DevexContainer: FunctionComponent<React.PropsWithChildren> = () => {
         cashoutInfo={cashoutInfo}
         onModerationDismissed={onModerationDismissed}
         pageLoadIntervention={pageLoadIntervention}
-        isPageLoadInterventionReady={pageLoadIntervention !== undefined || Boolean(cashoutInfo)}
-      />
+        isPageLoadInterventionReady={pageLoadIntervention !== undefined || Boolean(cashoutInfo)}>
+        <AutomaticTaxFormDeliveryConsentDialog
+          hasTaxProfile={isTaxFormDeliveryConsentEligible(taxOnboardingStatus?.onboardingStatus)}
+          autoOpen={!showCashoutForm && !hasAutoOpenedTaxConsent}
+          onAutoOpen={onTaxConsentAutoOpen}
+        />
+      </DevExModerationDialogs>
       {showCashoutForm ? (
         <CashoutForm
           cashoutInfo={cashoutInfo}

@@ -1,4 +1,4 @@
-import type { FunctionComponent } from 'react';
+import type { FunctionComponent, ReactNode } from 'react';
 import React, { useState } from 'react';
 import { withTranslation, useTranslation } from '@rbx/intl';
 import { pickEffectiveDevExIntervention } from '@modules/clients/behaviorInterventionMapper';
@@ -112,6 +112,8 @@ type DevExModerationDialogsProps = {
   cashoutInfo: GetDevExInfoResponse;
   /** Refetch economy cashout info after acknowledge so at-risk state clears on the server. */
   onModerationDismissed?: (context: DevExModerationDismissContext) => void | Promise<void>;
+  /** Content that can appear once all moderation dialogs have been dismissed. */
+  children?: ReactNode;
   pageLoadIntervention?: DevExInterventionDetail | null;
   isPageLoadInterventionReady?: boolean;
 };
@@ -124,6 +126,7 @@ type DevExModerationDialogsProps = {
 const DevExModerationDialogs: FunctionComponent<DevExModerationDialogsProps> = ({
   cashoutInfo,
   onModerationDismissed,
+  children,
   pageLoadIntervention,
   isPageLoadInterventionReady = true,
 }) => {
@@ -234,7 +237,7 @@ const DevExModerationDialogs: FunctionComponent<DevExModerationDialogsProps> = (
     );
   }
 
-  return null;
+  return <>{children}</>;
 };
 
 export default withTranslation(DevExModerationDialogs, [

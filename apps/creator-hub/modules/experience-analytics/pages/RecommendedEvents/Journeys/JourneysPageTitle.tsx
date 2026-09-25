@@ -79,6 +79,7 @@ function JourneysHomePageTitleInner() {
       <div className='flex flex-col gap-small'>
         <AnalyticsPageTitle
           text={translate(translationKey('Heading.Journeys', TranslationNamespace.Analytics))}
+          chipLabel={translate(translationKey('Label.Beta', TranslationNamespace.Analytics))}
         />
         <TakeActionJourneyEventsDescription />
       </div>
@@ -88,7 +89,7 @@ function JourneysHomePageTitleInner() {
 }
 
 function JourneysViewPageTitleInner() {
-  const { tPendingTranslation } = useTranslationWrapper(useTranslation());
+  const { translate, tPendingTranslation } = useTranslationWrapper(useTranslation());
   const { universeId, journeyName } = useParamsFromRouter();
 
   if (!universeId || !journeyName) {
@@ -98,7 +99,10 @@ function JourneysViewPageTitleInner() {
   return (
     <div className='flex items-center justify-between width-full'>
       <div className='flex flex-col gap-small'>
-        <AnalyticsPageTitle text={brandUntranslatableText(journeyName)} />
+        <AnalyticsPageTitle
+          text={brandUntranslatableText(journeyName)}
+          chipLabel={translate(translationKey('Label.Beta', TranslationNamespace.Analytics))}
+        />
         <TakeActionJourneyEventsDescription />
       </div>
       {journeyName !== '' && (

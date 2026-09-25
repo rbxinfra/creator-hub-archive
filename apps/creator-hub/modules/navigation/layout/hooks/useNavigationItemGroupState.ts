@@ -11,7 +11,7 @@ import useCurrentItem from '@modules/creations/itemConfiguration/hooks/useCurren
 import useCurrentLook from '@modules/creations/look/hooks/useCurrentLook';
 import { useCurrentPass } from '@modules/creations/pass/contexts/PassContext';
 import useCurrentPlace from '@modules/creations/places/hooks/useCurrentPlace';
-import { Item } from '@modules/miscellaneous/common';
+import { Item, itemTypeToPath } from '@modules/miscellaneous/common';
 import Creator from '@modules/miscellaneous/common/enums/Creator';
 import { isItem } from '@modules/miscellaneous/common/enums/Item';
 import queryToString from '@modules/miscellaneous/utils/queryToString';
@@ -163,6 +163,11 @@ export default function useNavigationItemGroupState() {
     // Avatar Creation Tokens needs to be checked before experiences.
     if (pathname.includes(BreadcrumbItemType.AvatarCreationTokens)) {
       return Item.AvatarCreationToken;
+    }
+    // Journeys are nested under the experience URL, so they also need to be
+    // checked before experiences.
+    if (pathname.includes(itemTypeToPath[Item.Journey])) {
+      return Item.Journey;
     }
     if (pathname.includes(BreadcrumbItemType.Experiences)) {
       return Item.Game;

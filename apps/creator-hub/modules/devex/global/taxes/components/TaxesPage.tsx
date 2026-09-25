@@ -29,6 +29,7 @@ import {
   mapTaxDocumentationStatusToTelemetryStatus,
   type TaxEntryAction,
 } from '../utils/taxTelemetry';
+import AutomaticTaxFormDeliveryConsentDialog from './AutomaticTaxFormDeliveryConsentDialog';
 
 const TAX_SUBMISSION_ROUTE = '/dashboard/devex/taxes/taxsubmission';
 const NEW_TAX_FORM_ROUTE = `${TAX_SUBMISSION_ROUTE}?forceNewForm=1`;
@@ -96,9 +97,14 @@ const StatusBadge: FunctionComponent<StatusBadgeProps> = ({ label, tone }) => (
 );
 
 const TaxesPageContent: FunctionComponent<{
+  hasTaxProfile?: boolean;
   statusVariant?: TaxDocumentationStatusVariant;
   lastUpdatedTime?: Date;
-}> = ({ lastUpdatedTime, statusVariant = CURRENT_TAX_DOCUMENTATION_STATUS }) => {
+}> = ({
+  hasTaxProfile = false,
+  lastUpdatedTime,
+  statusVariant = CURRENT_TAX_DOCUMENTATION_STATUS,
+}) => {
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
   const { locale } = useLocalization();
   const { unifiedLogger } = useUnifiedLoggerProvider();
@@ -433,6 +439,7 @@ const TaxesPageContent: FunctionComponent<{
     <div className='flex flex-col gap-xlarge' style={{ maxWidth: 628 }}>
       <section className='flex flex-col gap-large'>
         <h2 className='text-heading-small content-default margin-none'>{taxInformationHeading}</h2>
+        {/* eslint-disable-next-line typescript/no-deprecated -- Preserve the existing tax-status design; migrate FeedbackBanner separately. */}
         <FeedbackBanner
           severity={
             isApproved
@@ -603,6 +610,7 @@ const TaxesPageContent: FunctionComponent<{
           </div>
         </div>
       </section>
+      <AutomaticTaxFormDeliveryConsentDialog hasTaxProfile={hasTaxProfile} />
       <Dialog
         open={isReplaceFormDialogOpen}
         onOpenChange={handleReplaceFormDialogOpenChange}

@@ -6,7 +6,10 @@ import { translationKey } from '@modules/analytics-translations/wrapperFunctions
 import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLoggerProvider';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useGetTaxOnboardingStatus } from '../queries/useGetTaxOnboardingStatus';
-import { resolveTaxDocumentationStatusVariant } from '../utils/taxDocumentationStatus';
+import {
+  isTaxFormDeliveryConsentEligible,
+  resolveTaxDocumentationStatusVariant,
+} from '../utils/taxDocumentationStatus';
 import { logTaxHubErrorOut } from '../utils/taxTelemetry';
 import TaxesErrorState from './TaxesErrorState';
 import TaxesLoading from './TaxesLoading';
@@ -67,7 +70,13 @@ const TaxesPageContainer: FunctionComponent = () => {
 
   const statusVariant = resolveTaxDocumentationStatusVariant(data?.onboardingStatus);
 
-  return <TaxesPageContent lastUpdatedTime={data?.lastUpdatedTime} statusVariant={statusVariant} />;
+  return (
+    <TaxesPageContent
+      hasTaxProfile={isTaxFormDeliveryConsentEligible(data?.onboardingStatus)}
+      lastUpdatedTime={data?.lastUpdatedTime}
+      statusVariant={statusVariant}
+    />
+  );
 };
 
 export default TaxesPageContainer;
