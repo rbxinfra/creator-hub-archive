@@ -55,6 +55,8 @@ import DiffViewDialog from '../DiffViewDialog/DiffViewDialog';
 import EntryValueView from '../EntryValueView/EntryValueView';
 import useListEntriesViewStyles from './ListEntriesView.styles';
 
+// oxlint-disable rbx/no-hardcoded-translation-string -- This legacy component's existing copy awaits a dedicated translation migration.
+
 interface ListEntriesViewProps {
   universeId: number;
   dataStoreName: string;
@@ -93,7 +95,6 @@ const ListEntriesView: FunctionComponent<ListEntriesViewProps> = ({
       cancelInputAdornment,
       statusText,
       listIcon,
-      backToDataStoresText,
       rightContainer,
     },
   } = useListEntriesViewStyles();
@@ -167,7 +168,7 @@ const ListEntriesView: FunctionComponent<ListEntriesViewProps> = ({
           setListEntryVersionsData({
             entries: response.entries,
             cursor: response.cursor,
-          } as EntryList);
+          });
           setVersionsPagination(new Map([[0, undefined]]));
           setVersionsPage(0);
         }
@@ -183,7 +184,7 @@ const ListEntriesView: FunctionComponent<ListEntriesViewProps> = ({
             } else {
               nextPage = 1;
             }
-            newMap.set(nextPage, response.cursor || undefined);
+            newMap.set(nextPage, response.cursor ?? undefined);
             return newMap;
           });
         }
@@ -230,7 +231,7 @@ const ListEntriesView: FunctionComponent<ListEntriesViewProps> = ({
         const observer = new IntersectionObserver(
           (entries) => {
             if (entries[0].isIntersecting) {
-              loadMoreVersions();
+              void loadMoreVersions();
             }
           },
           { threshold: 0.1 },
@@ -238,7 +239,7 @@ const ListEntriesView: FunctionComponent<ListEntriesViewProps> = ({
         observer.observe(node);
         return () => observer.disconnect();
       }
-      return;
+      return undefined;
     },
     [listEntryVersionsData.cursor, isLoadingMoreVersions, loadMoreVersions],
   );
@@ -369,7 +370,7 @@ const ListEntriesView: FunctionComponent<ListEntriesViewProps> = ({
         setDataStoreStatus(DataStoreState.ACTIVE); // Success means data store is active
 
         if (resetPagination) {
-          setupPagination(response.entries, response.cursor ?? undefined);
+          void setupPagination(response.entries, response.cursor ?? undefined);
         }
       } catch (error) {
         // Handle error status codes
@@ -444,13 +445,13 @@ const ListEntriesView: FunctionComponent<ListEntriesViewProps> = ({
     }
   };
 
-  const scopeSearchValueChanged = useCallback((event: React.ChangeEvent) => {
-    const { value } = event.target as HTMLInputElement;
+  const scopeSearchValueChanged = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
+    const { value } = event.target;
     setScopeSearchValue(value);
   }, []);
 
-  const keyNameSearchValueChanged = useCallback((event: React.ChangeEvent) => {
-    const { value } = event.target as HTMLInputElement;
+  const keyNameSearchValueChanged = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
+    const { value } = event.target;
     setKeyNameSearchValue(value);
   }, []);
 
@@ -501,9 +502,10 @@ const ListEntriesView: FunctionComponent<ListEntriesViewProps> = ({
 
   const searchBoxKeyDown = useCallback(
     (event: React.KeyboardEvent) => {
+      // oxlint-disable-next-line typescript/no-unsafe-enum-comparison -- Key.Enter is the existing keyboard constant for this handler.
       if (event.key === Key.Enter) {
         const prefix = buildSearchPrefix();
-        handleEntriesSearch(prefix);
+        void handleEntriesSearch(prefix);
       }
     },
     [buildSearchPrefix, handleEntriesSearch],
@@ -541,8 +543,8 @@ const ListEntriesView: FunctionComponent<ListEntriesViewProps> = ({
     if (currentPrefix) {
       const slashIndex = currentPrefix.indexOf('/');
       if (slashIndex !== -1) {
-        setScopeSearchValue(currentPrefix.substring(0, slashIndex));
-        setKeyNameSearchValue(currentPrefix.substring(slashIndex + 1));
+        setScopeSearchValue(currentPrefix.slice(0, slashIndex));
+        setKeyNameSearchValue(currentPrefix.slice(slashIndex + 1));
       } else {
         setScopeSearchValue(currentPrefix);
         setKeyNameSearchValue('');
@@ -562,7 +564,7 @@ const ListEntriesView: FunctionComponent<ListEntriesViewProps> = ({
   // Initial load only
   // TODO: @nchen fix the eslint
   useEffect(() => {
-    handleEntriesSearch('');
+    void handleEntriesSearch('');
     // eslint-disable-next-line react-hooks/exhaustive-deps -- we only run once on intial load
   }, []);
 
@@ -641,15 +643,19 @@ const ListEntriesView: FunctionComponent<ListEntriesViewProps> = ({
   );
 
   const openDiffViewDialog = useCallback(() => {
+    if (!originalEntry || !selectedEntryValue || !selectedEntry) {
+      return null;
+    }
+
     return (
       <DiffViewDialog
-        originalEntry={originalEntry!}
-        currentEntry={selectedEntryValue!}
+        originalEntry={originalEntry}
+        currentEntry={selectedEntryValue}
         versionsData={listEntryVersionsData}
         universeId={universeId}
         dataStoreName={dataStoreName}
         entryScope={entryScope}
-        entryName={selectedEntry!}
+        entryName={selectedEntry}
         locale={locale}
         closeDialog={() => {
           close();
@@ -787,7 +793,9 @@ const ListEntriesView: FunctionComponent<ListEntriesViewProps> = ({
                           color='warning'
                           sx={{ display: 'block', whiteSpace: 'normal' }}>
                           ⚠️Permanent deletion begins after{' '}
-                          {formatTimestamp(entry.revisionCreateTime!, locale, 30)}
+                          {entry.revisionCreateTime
+                            ? formatTimestamp(entry.revisionCreateTime, locale, 30)
+                            : null}
                         </Typography>
                       )}
                     </div>
@@ -828,13 +836,20 @@ const ListEntriesView: FunctionComponent<ListEntriesViewProps> = ({
                 rowsPerPage={rowsPerPage}
                 onRowsPerPageChange={(event: React.ChangeEvent<HTMLInputElement>) => {
                   const numItems = parseInt(event.target.value, 10);
-                  resetListEntriesState(currentPrefix, showDeleted, 0, true, undefined, numItems);
+                  void resetListEntriesState(
+                    currentPrefix,
+                    showDeleted,
+                    0,
+                    true,
+                    undefined,
+                    numItems,
+                  );
                   setRowsPerPage(numItems);
                 }}
                 onPageChange={(e, newPageNumber) => {
                   const targetPageCursor = entriesPagination.get(newPageNumber);
                   if (newPageNumber < entriesPage || targetPageCursor !== undefined) {
-                    handleEntriesPageChange(newPageNumber);
+                    void handleEntriesPageChange(newPageNumber);
                   }
                 }}
                 labelRowsPerPage='Rows per page:'
@@ -870,18 +885,9 @@ const ListEntriesView: FunctionComponent<ListEntriesViewProps> = ({
     <Grid container XSmall={12} spacing={1}>
       {onBack && (
         <Grid item XSmall={12} alignItems='center'>
-          <IconButton
-            onClick={onBack}
-            size='small'
-            color='secondary'
-            aria-label='Back to data stores list'>
-            <ChevronLeftIcon />
-          </IconButton>
-          <span className={backToDataStoresText}>
-            <Typography variant='body2' color='secondary'>
-              Back to Data Stores
-            </Typography>
-          </span>
+          <Button onClick={onBack} size='small' color='secondary' startIcon={<ChevronLeftIcon />}>
+            Back to Data Stores
+          </Button>
         </Grid>
       )}
       <Grid container item XSmall={12} className={dataStoreTitle}>
@@ -937,7 +943,7 @@ const ListEntriesView: FunctionComponent<ListEntriesViewProps> = ({
                           const newPrefix = keyNameSearchValue.trim()
                             ? `global/${keyNameSearchValue}`
                             : 'global';
-                          handleEntriesSearch(newPrefix);
+                          void handleEntriesSearch(newPrefix);
                         }}
                         fontSize='small'
                         sx={{ cursor: 'pointer' }}
@@ -973,8 +979,8 @@ const ListEntriesView: FunctionComponent<ListEntriesViewProps> = ({
                       <CancelIcon
                         onClick={() => {
                           setKeyNameSearchValue('');
-                          const newPrefix = scopeSearchValue.trim() || '';
-                          handleEntriesSearch(newPrefix);
+                          const newPrefix = scopeSearchValue.trim();
+                          void handleEntriesSearch(newPrefix);
                         }}
                         fontSize='small'
                         sx={{ cursor: 'pointer' }}
@@ -1030,7 +1036,9 @@ const ListEntriesView: FunctionComponent<ListEntriesViewProps> = ({
                           size='small'
                           value={selectedVersion}
                           onChange={(e) => {
-                            loadEntryVersionValue(entryScope, selectedEntry!, e.target.value);
+                            if (selectedEntry) {
+                              void loadEntryVersionValue(entryScope, selectedEntry, e.target.value);
+                            }
                             setSelectedVersion(e.target.value);
                           }}
                           displayEmpty
@@ -1052,9 +1060,11 @@ const ListEntriesView: FunctionComponent<ListEntriesViewProps> = ({
                             listEntryVersionsData.entries?.map((entry) => (
                               <MenuItem
                                 key={entry.revisionId}
-                                value={entry.revisionId || ''}
+                                value={entry.revisionId ?? ''}
                                 className={versionList}>
-                                {formatTimestamp(entry.revisionCreateTime!, locale)}
+                                {entry.revisionCreateTime
+                                  ? formatTimestamp(entry.revisionCreateTime, locale)
+                                  : ''}
                               </MenuItem>
                             ))}
                           {!isLoadingInitialVersions &&

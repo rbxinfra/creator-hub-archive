@@ -48,6 +48,7 @@ interface DataStoresListProps {
   cursor?: string;
   userHasDeletePermission: boolean;
   locale: Locale;
+  getDataStoreUrl: (dataStoreName: string) => string;
   loadEntryList: (dataStoreName: string) => void;
   resetView: () => void;
 }
@@ -59,6 +60,7 @@ const ListDataStoresView: FunctionComponent<DataStoresListProps> = ({
   cursor,
   userHasDeletePermission,
   locale,
+  getDataStoreUrl,
   loadEntryList,
   resetView,
 }) => {
@@ -76,6 +78,10 @@ const ListDataStoresView: FunctionComponent<DataStoresListProps> = ({
       dataStoresListRowDeleted,
       dataStoresListCell,
       dataStoresListCellDeleted,
+      dataStoreLinkCell,
+      dataStoreCellLink,
+      dataStoreNameLink,
+      dataStoreActionMenuButton,
       listIcon,
     },
   } = useListDataStoresViewStyles();
@@ -188,6 +194,19 @@ const ListDataStoresView: FunctionComponent<DataStoresListProps> = ({
     setAnchorEl(event.currentTarget);
     setDataStoreToAction(dataStoreName);
   };
+
+  const handleDataStoreLinkClick = useCallback(
+    (event: React.MouseEvent<HTMLAnchorElement>, dataStoreName: string) => {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.button !== 0) {
+        return;
+      }
+
+      event.preventDefault();
+      loadEntryList(dataStoreName);
+      setSelectedDataStore(dataStoreName);
+    },
+    [loadEntryList],
+  );
 
   // Handle changes in the search box value
   const searchBoxValueChanged = useCallback(
@@ -409,50 +428,98 @@ const ListDataStoresView: FunctionComponent<DataStoresListProps> = ({
                     dataStore.state === DataStoreState.DELETED
                       ? dataStoresListRowDeleted
                       : dataStoresListRow
-                  }
-                  onClick={() => {
-                    if (loadEntryList && dataStore.state !== DataStoreState.DELETED) {
-                      loadEntryList(dataStore.name);
-                      setSelectedDataStore(dataStore.name);
-                    }
-                  }}>
+                  }>
                   <TableCell
                     align='left'
-                    className={
+                    className={`${
                       dataStore.state === DataStoreState.DELETED
                         ? dataStoresListCellDeleted
                         : dataStoresListCell
-                    }>
-                    <Typography variant='caption' component='p'>
-                      {dataStore.name}
-                      {dataStore.state === DataStoreState.DELETED && dataStore.expireTime
-                        ? `\n⚠️Permanent deletion begins after ${formatDate(dataStore.expireTime, locale)}` // oxlint-disable-line rbx/no-hardcoded-translation-string -- pre-existing deletion notice; translation migration is out of scope.
-                        : null}
-                    </Typography>
+                    } ${dataStore.state !== DataStoreState.DELETED ? dataStoreLinkCell : ''}`}>
+                    {dataStore.state === DataStoreState.DELETED ? (
+                      <Typography variant='caption' component='p'>
+                        {dataStore.name}
+                        {dataStore.expireTime
+                          ? // oxlint-disable-next-line rbx/no-hardcoded-translation-string -- pre-existing warning text; translation registration is outside this navigation fix
+                            `\n⚠️Permanent deletion begins after ${formatDate(dataStore.expireTime, locale)}`
+                          : null}
+                      </Typography>
+                    ) : (
+                      <>
+                        <a
+                          aria-hidden
+                          className={dataStoreCellLink}
+                          href={getDataStoreUrl(dataStore.name)}
+                          onClick={(event) => handleDataStoreLinkClick(event, dataStore.name)}
+                          tabIndex={-1}
+                        />
+                        <a
+                          className={dataStoreNameLink}
+                          href={getDataStoreUrl(dataStore.name)}
+                          onClick={(event) => handleDataStoreLinkClick(event, dataStore.name)}>
+                          <Typography variant='caption' component='p'>
+                            {dataStore.name}
+                          </Typography>
+                        </a>
+                      </>
+                    )}
                   </TableCell>
                   <TableCell
                     data-testid={`${dataStore.name}-num-keys`}
                     align='right'
-                    className={
+                    className={`${
                       dataStore.state === DataStoreState.DELETED
                         ? dataStoresListCellDeleted
                         : dataStoresListCell
-                    }>
+                    } ${dataStore.state !== DataStoreState.DELETED ? dataStoreLinkCell : ''}`}>
+                    {dataStore.state !== DataStoreState.DELETED && (
+                      <a
+                        aria-hidden
+                        className={dataStoreCellLink}
+                        href={getDataStoreUrl(dataStore.name)}
+                        onClick={(event) => handleDataStoreLinkClick(event, dataStore.name)}
+                        tabIndex={-1}
+                      />
+                    )}
                     <Typography variant='body2'>{formatNumberToKMB(dataStore.numKeys)}</Typography>
                   </TableCell>
                   <TableCell
                     data-testid={`${dataStore.name}-total-size`}
                     align='right'
-                    className={
+                    className={`${
                       dataStore.state === DataStoreState.DELETED
                         ? dataStoresListCellDeleted
                         : dataStoresListCell
-                    }>
+                    } ${dataStore.state !== DataStoreState.DELETED ? dataStoreLinkCell : ''}`}>
+                    {dataStore.state !== DataStoreState.DELETED && (
+                      <a
+                        aria-hidden
+                        className={dataStoreCellLink}
+                        href={getDataStoreUrl(dataStore.name)}
+                        onClick={(event) => handleDataStoreLinkClick(event, dataStore.name)}
+                        tabIndex={-1}
+                      />
+                    )}
                     <Typography variant='body2'>{formatBytes(dataStore.totalSizeBytes)}</Typography>
                   </TableCell>
                   {userHasDeletePermission && (
-                    <TableCell className={actionMenuCell} align='right'>
+                    <TableCell
+                      data-testid={`${dataStore.name}-actions`}
+                      className={`${actionMenuCell} ${
+                        dataStore.state !== DataStoreState.DELETED ? dataStoreLinkCell : ''
+                      }`}
+                      align='right'>
+                      {dataStore.state !== DataStoreState.DELETED && (
+                        <a
+                          aria-hidden
+                          className={dataStoreCellLink}
+                          href={getDataStoreUrl(dataStore.name)}
+                          onClick={(event) => handleDataStoreLinkClick(event, dataStore.name)}
+                          tabIndex={-1}
+                        />
+                      )}
                       <IconButton
+                        className={dataStoreActionMenuButton}
                         onClick={(event) => handleMenuOpen(event, dataStore.name ?? '')}
                         data-testid={`${dataStore.name}-action-menu`}
                         size='small'

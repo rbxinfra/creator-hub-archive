@@ -111,9 +111,6 @@ const useListEntriesViewStyles = makeStyles()(() => {
     listIcon: {
       marginRight: -10,
     },
-    backToDataStoresText: {
-      paddingTop: 64,
-    },
   };
 });
 

@@ -133,6 +133,7 @@ const DataStoresMainPageContainer: FunctionComponent = () => {
 
   useEffect(() => {
     if (gameDetails?.id) {
+      // oxlint-disable-next-line react/set-state-in-effect -- pre-existing initial data load updates local loading and result state asynchronously
       void loadPageData(gameDetails.id);
     }
   }, [gameDetails?.id, loadPageData]);
@@ -143,6 +144,17 @@ const DataStoresMainPageContainer: FunctionComponent = () => {
       setQueryParamValues({ ds: dataStoreName });
     },
     [setQueryParamValues],
+  );
+
+  const getDataStoreUrl = useCallback(
+    (dataStoreName: string) => {
+      const [pathAndSearch, hash = ''] = router.asPath.split('#');
+      const [path, search = ''] = pathAndSearch.split('?');
+      const searchParams = new URLSearchParams(search);
+      searchParams.set('ds', dataStoreName);
+      return `${router.basePath}${path}?${searchParams.toString()}${hash ? `#${hash}` : ''}`;
+    },
+    [router.asPath, router.basePath],
   );
 
   if (pageInitFailed && !isLoading && !isLoadingGame && !userNotAuthorized) {
@@ -212,6 +224,7 @@ const DataStoresMainPageContainer: FunctionComponent = () => {
                         cursor={dataStoresCursor}
                         userHasDeletePermission={userHasDeletePermission}
                         locale={locale ?? Locale.English}
+                        getDataStoreUrl={getDataStoreUrl}
                         loadEntryList={loadEntryList}
                         resetView={() => {}}
                       />
