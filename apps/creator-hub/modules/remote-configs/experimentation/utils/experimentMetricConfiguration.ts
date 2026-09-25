@@ -41,6 +41,16 @@ import { CALCULATIONS_BY_CATEGORY, getMetricPrimaryValue } from './customMetricO
  * gated behind the `isCustomMetricsBackendEnabled` flag.
  */
 
+/**
+ * One entry of the resolved, ordered goal-metric list read from a
+ * metricConfiguration: either a built-in metric or a resolved custom metric.
+ * Preserves the backend ordering (the primary goal is first) so the review can
+ * render the goals faithfully, including custom metrics.
+ */
+export type OrderedGoalMetric =
+  | { type: 'builtIn'; metric: ExperimentMetric }
+  | { type: 'custom'; customMetric: CustomMetric };
+
 // Local metric-set enum → backend `MetricTemplateType` const-object value.
 const METRIC_TEMPLATE_TYPE_TO_API: Record<MetricTemplateType, ApiMetricTemplateType> = {
   [MetricTemplateType.Default]: 'METRIC_TEMPLATE_TYPE_DEFAULT',
@@ -460,4 +470,39 @@ const reconstructFilters = (specFilters: MetricFilterInput[], primaryDimensions:
       return [];
     }
     return [{ dimension, values: [...(filter.values ?? [])] }];
+  });
+
+/**
+ * Map a read metricConfiguration goal selection into the ordered
+ * {@link OrderedGoalMetric} list — built-in metrics and resolved custom metrics
+ * interleaved in backend order (the primary goal is first). Entries that don't
+ * resolve (unknown built-in name, custom metric without a spec, unmappable spec)
+ * are skipped. Used to render the goals faithfully on the review page.
+ */
+export const metricSelectionOrderedGoalMetrics = (
+  entries: ExperimentMetricOutput[] | undefined,
+): OrderedGoalMetric[] =>
+  (entries ?? []).flatMap((entry, index): OrderedGoalMetric[] => {
+    if (entry.metricName !== undefined) {
+      const metric = RAQIV2_EXPERIMENTATION_METRIC_TO_EXPERIMENT_METRIC.get(entry.metricName);
+      if (metric === undefined) {
+        logAnalyticsError(
+          `experimentMetricConfiguration: unknown built-in goal metric name "${entry.metricName}"`,
+        );
+        return [];
+      }
+      return [{ type: 'builtIn', metric }];
+    }
+
+    const def = entry.customMetric;
+    if (def?.spec) {
+      const customMetric = reconstructCustomMetric(
+        def.spec,
+        hydratedCustomMetricClientId(def, index),
+      );
+      if (customMetric) {
+        return [{ type: 'custom', customMetric }];
+      }
+    }
+    return [];
   });

@@ -30,6 +30,7 @@ import {
   buildMetricConfiguration,
   metricConfigurationToFormFields,
   metricSelectionBuiltInMetrics,
+  metricSelectionOrderedGoalMetrics,
   reconstructCustomMetric,
 } from '../experimentation/utils/experimentMetricConfiguration';
 import {
@@ -417,7 +418,8 @@ export const toValidGetExperimentResponse = (
     );
   }
 
-  const validGoalMetrics: ExperimentMetric[] = [];
+  // Read the legacy goal/learning metric lists first — they remain the fallback.
+  const legacyGoalMetrics: ExperimentMetric[] = [];
   universeMetricConfiguration?.goalMetrics?.forEach((dangerousGoalMetric) => {
     if (!isValidEnumValue(ExperimentMetric, dangerousGoalMetric)) {
       logAnalyticsError(
@@ -426,10 +428,10 @@ export const toValidGetExperimentResponse = (
       return;
     }
 
-    validGoalMetrics.push(dangerousGoalMetric);
+    legacyGoalMetrics.push(dangerousGoalMetric);
   });
 
-  const validLearningMetrics: ExperimentMetric[] = [];
+  const legacyLearningMetrics: ExperimentMetric[] = [];
   universeMetricConfiguration?.learningMetrics?.forEach((dangerousLearningMetric) => {
     if (!isValidEnumValue(ExperimentMetric, dangerousLearningMetric)) {
       logAnalyticsError(
@@ -438,29 +440,33 @@ export const toValidGetExperimentResponse = (
       return;
     }
 
-    validLearningMetrics.push(dangerousLearningMetric);
+    legacyLearningMetrics.push(dangerousLearningMetric);
   });
 
-  // Experiments created on the new metricConfiguration path (e.g. the Ads metric
-  // set) leave the legacy `universeGoalMetrics`/`learningMetrics` lists empty and
-  // carry their metrics under `metricConfiguration.metricSelection` instead.
-  // Backfill the built-in goal/learning metrics from there when the legacy lists
-  // are empty, so reading such an experiment does not fail.
-  if (experiment.metricConfiguration) {
-    const { metricSelection } = experiment.metricConfiguration;
-    if (validGoalMetrics.length === 0) {
-      validGoalMetrics.push(...metricSelectionBuiltInMetrics(metricSelection?.goalMetrics));
-    }
-    if (validLearningMetrics.length === 0) {
-      validLearningMetrics.push(...metricSelectionBuiltInMetrics(metricSelection?.learningMetrics));
-    }
-  }
+  // Prefer the newer metricConfiguration.metricSelection, but only PER-LIST and
+  // only when it actually yields built-in metrics — otherwise keep the legacy
+  // list. (The write path omits `learningMetrics`, and a metricConfiguration may
+  // carry only a custom goal, so a blanket switch on mere presence would drop
+  // the legacy learning/goal rows.)
+  const { metricSelection } = experiment.metricConfiguration ?? {};
+  const configGoalMetrics = metricSelectionBuiltInMetrics(metricSelection?.goalMetrics);
+  const configLearningMetrics = metricSelectionBuiltInMetrics(metricSelection?.learningMetrics);
 
-  // A goal is required, but a metricConfiguration may carry it as a custom metric
-  // (no built-in `ExperimentMetric`) — surfaced separately via
-  // `metricConfigurationToFormFields` — so only error when there is neither a
-  // built-in goal metric nor a metricConfiguration.
-  if (validGoalMetrics.length === 0 && !experiment.metricConfiguration) {
+  const validGoalMetrics = configGoalMetrics.length > 0 ? configGoalMetrics : legacyGoalMetrics;
+  const validLearningMetrics =
+    configLearningMetrics.length > 0 ? configLearningMetrics : legacyLearningMetrics;
+
+  // The full, ordered goal-metric list (built-in + custom interleaved) for a
+  // faithful review display; only populated on the metricConfiguration path.
+  const orderedGoalMetrics = experiment.metricConfiguration
+    ? metricSelectionOrderedGoalMetrics(metricSelection?.goalMetrics)
+    : undefined;
+
+  // A goal is required, unless the metricConfiguration carries it as a custom
+  // metric (which has no built-in `ExperimentMetric`; captured in
+  // `orderedGoalMetrics`).
+  const hasCustomGoalMetric = (orderedGoalMetrics ?? []).some((metric) => metric.type === 'custom');
+  if (validGoalMetrics.length === 0 && !hasCustomGoalMetric) {
     handleError(`Experiment goal metrics are required for experiment ${validExperimentBase.id}`);
   }
 
@@ -476,6 +482,7 @@ export const toValidGetExperimentResponse = (
       exposurePercent: exposurePercent ?? 0,
       goalMetrics: validGoalMetrics,
       learningMetrics: validLearningMetrics,
+      orderedGoalMetrics,
       durationDays: toValidDurationDays(experiment.duration),
       targetingCriteria: experiment.targetingCriteria,
       isEarlyHarmAnalysisPeriod: experiment.isEarlyHarmAnalysisPeriod ?? false,

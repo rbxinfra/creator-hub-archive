@@ -35,7 +35,6 @@ import useBaselinePublishedConfigEntry from '../hooks/useBaselinePublishedConfig
 import useExperimentActionsWithOperationStatusObserver from '../hooks/useExperimentActionWithOperationStatusObserver';
 import VariantsTableForMatchmaking from '../matchmaking-experiments/MatchmakingVariantsTable';
 import type { ExperimentFormData } from '../types/FormData';
-import { defaultGoalMetrics } from '../utils/getDefaultFormData';
 import CreationStepperButtons from './CreationStepperButtons';
 import SchedulingTimeSelector from './SchedulingTimeSelector';
 
@@ -87,7 +86,6 @@ const ExperimentSchedulingStep: FunctionComponent<ExperimentSchedulingStepProps>
   const [
     experimentName,
     chosenConfig,
-    goalMetric,
     scheduledAt,
     exposurePercent,
     durationDays,
@@ -98,7 +96,6 @@ const ExperimentSchedulingStep: FunctionComponent<ExperimentSchedulingStepProps>
     name: [
       'name',
       'chosenConfig',
-      'goalMetric',
       'scheduledAt',
       'exposurePercent',
       'durationDays',
@@ -106,19 +103,27 @@ const ExperimentSchedulingStep: FunctionComponent<ExperimentSchedulingStepProps>
       'targetingClauses',
     ],
   });
-  const goalRAQIV2Metrics = useMemo(() => {
-    const uniqueGoalMetrics = new Set(
-      goalMetric ? [...defaultGoalMetrics, goalMetric] : defaultGoalMetrics,
+  // The draft experiment already exists at this review step, so render the goal
+  // metrics the backend resolved. `orderedGoalMetrics` preserves the full, in-
+  // order list (built-in + custom metrics); fall back to the built-in
+  // `goalMetrics` for legacy experiments that have no metricConfiguration.
+  const goalMetricLabels = useMemo(() => {
+    if (experiment.orderedGoalMetrics) {
+      return experiment.orderedGoalMetrics.map((entry) =>
+        entry.type === 'custom'
+          ? entry.customMetric.name
+          : translate(
+              getAnalyticsMetricDisplayConfig(ExperimentMetricToRAQIV2Metric[entry.metric])
+                .localizedName,
+            ),
+      );
+    }
+    return experiment.goalMetrics.map((metric) =>
+      translate(
+        getAnalyticsMetricDisplayConfig(ExperimentMetricToRAQIV2Metric[metric]).localizedName,
+      ),
     );
-    return (
-      Array.from(uniqueGoalMetrics)
-        .map((metric) => ExperimentMetricToRAQIV2Metric[metric])
-        // always show selected goal metric first
-        .sort((metric) =>
-          goalMetric && metric === ExperimentMetricToRAQIV2Metric[goalMetric] ? -1 : 0,
-        )
-    );
-  }, [goalMetric]);
+  }, [experiment.orderedGoalMetrics, experiment.goalMetrics, translate]);
   const targetingTokens = useMemo(
     () => targetingClausesToRpnRuleTokens(targetingClauses ?? []),
     [targetingClauses],
@@ -333,13 +338,7 @@ const ExperimentSchedulingStep: FunctionComponent<ExperimentSchedulingStepProps>
                     ),
                   )}
                 </TableCell>
-                <TableCell classes={{ root: tableCell }}>
-                  {goalRAQIV2Metrics
-                    .map((metric) =>
-                      translate(getAnalyticsMetricDisplayConfig(metric).localizedName),
-                    )
-                    .join(', ')}
-                </TableCell>
+                <TableCell classes={{ root: tableCell }}>{goalMetricLabels.join(', ')}</TableCell>
               </TableRow>
               {experiment.experimentType === ExperimentProductType.Configs && (
                 <TableRow>
