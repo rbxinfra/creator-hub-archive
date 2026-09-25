@@ -34,6 +34,7 @@ const SourceIcons: Record<TransactionSource['kind'], TTailwindIconClass> = {
   group: 'icon-regular-circle-person',
   experience: 'icon-regular-controller',
   platform: 'icon-filled-robux',
+  beneficiary: 'icon-regular-building-bank',
 };
 
 type ResolvedWalletPayout = WalletPayout | { status: 'processing'; transactionId?: undefined };

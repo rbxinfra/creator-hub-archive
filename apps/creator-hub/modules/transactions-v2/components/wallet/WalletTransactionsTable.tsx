@@ -36,6 +36,7 @@ const SourceIcons: Record<TransactionSourceKind, TTailwindIconClass> = {
   group: 'icon-regular-circle-person',
   experience: 'icon-regular-controller',
   platform: 'icon-filled-robux',
+  beneficiary: 'icon-regular-building-bank',
 };
 
 const StatusVariants: Record<FiatTransactionStatus, 'Contrast' | 'Neutral' | 'Alert'> = {
@@ -43,6 +44,7 @@ const StatusVariants: Record<FiatTransactionStatus, 'Contrast' | 'Neutral' | 'Al
   [FiatTransactionStatus.Paid]: 'Neutral',
   [FiatTransactionStatus.Failed]: 'Alert',
   [FiatTransactionStatus.Refunded]: 'Neutral',
+  [FiatTransactionStatus.Unknown]: 'Neutral',
 };
 
 const PageSizes = [10, 25, 50] as const;

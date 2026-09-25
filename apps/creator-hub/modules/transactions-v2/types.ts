@@ -8,7 +8,7 @@ import type {
 } from '@rbx/client-transaction-history-api/v1';
 
 export type TransactionDirection = 'credit' | 'debit';
-export type TransactionSourceKind = 'user' | 'group' | 'experience' | 'platform';
+export type TransactionSourceKind = 'user' | 'group' | 'experience' | 'platform' | 'beneficiary';
 export type TransactionSourceFilter = 'all' | 'users' | 'groups' | 'roblox';
 export type PayoutStatusFilter = 'all' | 'paidToWallet' | 'unpaid';
 export type TransactionSortOrder = 'date_desc' | 'date_asc' | 'amount_desc' | 'amount_asc';

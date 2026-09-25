@@ -39,6 +39,21 @@ const useWalletTransactionLabels = () => {
         'Wallet adjustment transaction type',
         translationKey('Type.Adjustment', TranslationNamespace.Wallet),
       ),
+      [FiatMovementType.Withdrawal]: tPendingTranslation(
+        'Withdrawal',
+        'Wallet withdrawal transaction type',
+        translationKey('Type.Withdrawal', TranslationNamespace.Wallet),
+      ),
+      [FiatMovementType.RobuxPurchase]: tPendingTranslation(
+        'Robux purchase',
+        'Wallet transaction type for buying Robux with wallet funds',
+        translationKey('Type.RobuxPurchase', TranslationNamespace.Wallet),
+      ),
+      [FiatMovementType.Unknown]: tPendingTranslation(
+        'Unknown',
+        'Unknown Robux transaction type',
+        translationKey('Type.Unknown', TranslationNamespace.Wallet),
+      ),
     }),
     [tPendingTranslation],
   );
@@ -64,6 +79,11 @@ const useWalletTransactionLabels = () => {
         'Refunded',
         'Refunded wallet transaction status',
         translationKey('Status.Refunded', TranslationNamespace.Wallet),
+      ),
+      [FiatTransactionStatus.Unknown]: tPendingTranslation(
+        'Unknown',
+        'Unknown Robux transaction status',
+        translationKey('Status.Unknown', TranslationNamespace.Wallet),
       ),
     }),
     [tPendingTranslation],

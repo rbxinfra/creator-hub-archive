@@ -60,12 +60,18 @@ const sourceTypes = (source: WalletFilterState['source']): EntityReferenceType[]
   }
 };
 
+// THA requires a type on every source ID, so "All" matches each ID against every counterparty kind a row can have.
+const AllSourceTypes: readonly EntityReferenceType[] = [
+  EntityReferenceType.User,
+  EntityReferenceType.Group,
+  EntityReferenceType.System,
+];
+
 const serializeSources = (filters: WalletFilterState): EntityFilter[] | undefined => {
   const types = sourceTypes(filters.source);
   if (filters.sourceIds.length > 0) {
-    return types.length === 0
-      ? filters.sourceIds.map((id) => ({ id }))
-      : types.flatMap((type) => filters.sourceIds.map((id) => ({ type, id })));
+    const idTypes = types.length === 0 ? AllSourceTypes : types;
+    return idTypes.flatMap((type) => filters.sourceIds.map((id) => ({ type, id })));
   }
   return types.length === 0 ? undefined : types.map((type) => ({ type }));
 };
@@ -118,13 +124,16 @@ const commonFilter = (
   };
 };
 
+// THA rejects fiat continuations without an explicit endUtc, so an open-ended range pins "now" once per query.
 export const buildFiatTransactionQuery = (
   filters: WalletFilterState,
   dateRange: TransactionDateRange,
   sortOrder: TransactionSortOrder,
   ranges: readonly AmountRange[],
+  now: Date = new Date(),
 ): FiatTransactionQuery => ({
   filter: {
+    endUtc: now,
     ...commonFilter(filters, dateRange, ranges),
     currency: 'USD',
     ...(filters.fiatStatuses.length === 0 ? {} : { statuses: filters.fiatStatuses }),

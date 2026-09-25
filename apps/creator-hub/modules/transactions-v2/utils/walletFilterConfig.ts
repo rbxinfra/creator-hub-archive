@@ -32,6 +32,8 @@ export const useWalletFilterConfig = (): TransactionFiltersConfig => {
         ...[
           FiatMovementType.WalletPayout,
           FiatMovementType.WalletDeposit,
+          FiatMovementType.Withdrawal,
+          FiatMovementType.RobuxPurchase,
           FiatMovementType.Refund,
           FiatMovementType.Reversal,
           FiatMovementType.Adjustment,
@@ -50,10 +52,12 @@ export const useWalletFilterConfig = (): TransactionFiltersConfig => {
           label: earningsLabel(value),
         })),
       ],
-      statusOptions: Object.values(FiatTransactionStatus).map((value) => ({
-        value,
-        label: statusLabel(value),
-      })),
+      statusOptions: Object.values(FiatTransactionStatus)
+        .filter((value) => value !== FiatTransactionStatus.Unknown)
+        .map((value) => ({
+          value,
+          label: statusLabel(value),
+        })),
       amountOptions: WalletAmountRanges.map((range) => {
         if (range.maximumInclusive) {
           return {

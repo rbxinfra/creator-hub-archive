@@ -99,6 +99,22 @@ const mapSource = (reference: EntityReference | null | undefined): TransactionSo
   };
 };
 
+const mapFiatSource = (transaction: FiatTransactionSummary): TransactionSource | null => {
+  const reference = transaction.source ?? transaction.counterparty;
+  if (reference == null && transaction.beneficiary != null) {
+    const id = transaction.beneficiary.id?.trim();
+    const displayName = transaction.beneficiary.displayName?.trim();
+    if (id || displayName) {
+      return {
+        kind: 'beneficiary',
+        ...(id ? { id } : {}),
+        displayName: displayName?.length ? displayName : (id ?? ''),
+      };
+    }
+  }
+  return mapSource(reference);
+};
+
 const mapLocation = (transaction: VirtualTransactionSummary) => {
   const id = transaction.experience?.id;
   const displayName = transaction.experience?.displayName?.trim();
@@ -211,7 +227,7 @@ export const mapFiatTransaction = (transaction: FiatTransactionSummary): FiatTra
     return null;
   }
 
-  const source = mapSource(transaction.source ?? transaction.counterparty);
+  const source = mapFiatSource(transaction);
   const amount = mapAmount(transaction.amount?.value, transaction.amount?.currency, false);
   const earningsSources = transaction.earningsSources ?? [];
   const relatedCount = transaction.payoutSourceSummary?.sourceReferenceCount;

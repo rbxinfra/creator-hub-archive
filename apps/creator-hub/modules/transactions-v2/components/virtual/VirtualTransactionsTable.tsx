@@ -45,6 +45,7 @@ const SourceIcons: Record<TransactionSourceKind, TTailwindIconClass> = {
   group: 'icon-regular-circle-person',
   experience: 'icon-regular-controller',
   platform: 'icon-filled-robux',
+  beneficiary: 'icon-regular-building-bank',
 };
 
 const StatusVariants: Record<VirtualTransactionStatus, 'Contrast' | 'Neutral' | 'Alert'> = {

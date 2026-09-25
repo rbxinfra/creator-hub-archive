@@ -55,6 +55,7 @@ const SourceFilters: Record<TransactionSource['kind'], TransactionSourceFilter> 
   group: 'groups',
   experience: 'groups',
   platform: 'roblox',
+  beneficiary: 'all',
 };
 const settleQuery = (request: Promise<unknown>): undefined => {
   request.catch(() => undefined);
@@ -227,7 +228,8 @@ const WalletTransactionsWorkspace: FC<WalletTransactionsWorkspaceProps> = ({
       changeFilters({
         ...EMPTY_WALLET_FILTER_STATE,
         source: SourceFilters[source.kind],
-        sourceIds: source.id ? [source.id] : [],
+        // Beneficiaries are not a filterable source type, so their ID would match nothing.
+        sourceIds: source.id && source.kind !== 'beneficiary' ? [source.id] : [],
       });
     },
     [changeFilters],
