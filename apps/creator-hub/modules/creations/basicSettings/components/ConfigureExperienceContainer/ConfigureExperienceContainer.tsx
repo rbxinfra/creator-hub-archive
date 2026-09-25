@@ -1,8 +1,10 @@
 import type { FunctionComponent } from 'react';
 import React, { useCallback, useEffect, useState } from 'react';
 import { StatusCodes } from '@rbx/core';
+import { useFlag } from '@rbx/flags';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { CircularProgress } from '@rbx/ui';
+import { enableMeshTextureApiRemoveIdVerification } from '@generated/flags/gameEngineGeometry';
 import { useAuthentication } from '@modules/authentication/providers';
 import type { TGroup } from '@modules/authentication/types';
 import developClient from '@modules/clients/develop';
@@ -54,6 +56,10 @@ const ConfigureExperienceContainer: FunctionComponent<React.PropsWithChildren> =
   const { gameDetails, isLoadingGame, isErrorLoadingGame, canConfigure, refreshGameDetails } =
     useCurrentGame();
   const { translate } = useTranslation();
+  const { ready: isRemoveIdvReady, value: removeIdvValue } = useFlag(
+    enableMeshTextureApiRemoveIdVerification,
+  );
+  const isRemoveIdvEnabled = removeIdvValue === true;
   const [isUniverseDetailReady, setIsUniverseDetailReady] = useState<boolean>(false);
   const [isGetUniverseDetailFailed, setIsGetUniverseDetailFailed] = useState<boolean>(false);
   const [universeConfiguration, setUniverseConfiguration] = useState<UniverseConfiguration | null>(
@@ -124,6 +130,11 @@ const ConfigureExperienceContainer: FunctionComponent<React.PropsWithChildren> =
   }, [universeId]);
 
   const getAmpStatus = useCallback(async () => {
+    // Hold until the flag resolves, and never fetch when the flag removes ID
+    // verification (the toggle is ungated then). Only fetch once the flag is off.
+    if (!isRemoveIdvReady || isRemoveIdvEnabled) {
+      return;
+    }
     try {
       const status = await fetchUserAmpStatusOfEnableMeshTextureApi();
       if (typeof status !== 'undefined') {
@@ -132,7 +143,7 @@ const ConfigureExperienceContainer: FunctionComponent<React.PropsWithChildren> =
     } catch {
       setAmpStatusOfEnableMeshTextureApi('Denied');
     }
-  }, []);
+  }, [isRemoveIdvReady, isRemoveIdvEnabled]);
 
   const getOwnershipStatus = useCallback(async () => {
     setIsOwnerOrGroupOwner(false);
@@ -193,8 +204,14 @@ const ConfigureExperienceContainer: FunctionComponent<React.PropsWithChildren> =
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect -- these async initializers update state
     void getOwnershipStatus();
+  }, [getOwnershipStatus]);
+
+  // Kept separate from ownership so the flag resolving (which changes getAmpStatus
+  // identity) does not re-trigger the ownership fetch.
+  useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- these async initializers update state
     void getAmpStatus();
-  }, [getOwnershipStatus, getAmpStatus]);
+  }, [getAmpStatus]);
 
   // isUniverseDetailReady re-applies genre onto each freshly loaded configuration.
   useEffect(() => {

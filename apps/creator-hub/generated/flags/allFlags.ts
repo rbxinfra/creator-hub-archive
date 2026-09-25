@@ -17,6 +17,7 @@ import * as devexFlags from './devex';
 import * as engineNetworkingFlags from './engineNetworking';
 import * as financialPlatformFlags from './financialPlatform';
 import * as gameDiscoveryServingFlags from './gameDiscoveryServing';
+import * as gameEngineGeometryFlags from './gameEngineGeometry';
 import * as immersiveAdsFlags from './immersiveAds';
 import * as leaderboardsFlags from './leaderboards';
 import * as localizationFlags from './localization';
@@ -903,6 +904,16 @@ export const generatedFlags = [
         defaultValue: false,
         valueType: 'boolean',
         contextType: 'universe',
+      },
+    },
+    {
+      flag: gameEngineGeometryFlags.enableMeshTextureApiRemoveIdVerification,
+      metadata: {
+        namespace: 'game-engine-geometry',
+        name: 'enableMeshTextureApiRemoveIdVerification',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
       },
     },
     {

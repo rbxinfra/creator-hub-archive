@@ -9,6 +9,7 @@ import { CreatorTierEnum } from '@rbx/client-core-content-api/v1';
 import { ReleaseStatus, ReleaseTransitionError } from '@rbx/client-experience-releases-api/v1';
 import { UniversePlayerHostingStatus } from '@rbx/client-player-hosted-events-api/v1';
 import { getProductionCreatorHubUrl, resolveUrl } from '@rbx/env-utils';
+import { useFlag } from '@rbx/flags';
 import { FeedbackBanner } from '@rbx/foundation-ui';
 import { useLocalization, useTranslation } from '@rbx/intl';
 import { useLocalStorage } from '@rbx/react-utilities';
@@ -42,6 +43,7 @@ import {
   useSnackbar,
   WarningIcon,
 } from '@rbx/ui';
+import { enableMeshTextureApiRemoveIdVerification } from '@generated/flags/gameEngineGeometry';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { useAuthentication } from '@modules/authentication/providers';
@@ -233,6 +235,9 @@ const ConfigureExperienceForm: FunctionComponent<
   const [ampStatusOfEnableMeshTextureApi, setAmpStatusOfEnableMeshTextureApi] = useState<string>(
     isAmpStatusOfEnableMeshTextureApi,
   );
+  // When on, the toggle drops all ID-verification/ownership gating. Stays gated (safe
+  // default) until the flag resolves, since `value` is null while `ready` is false.
+  const isRemoveIdvEnabled = useFlag(enableMeshTextureApiRemoveIdVerification).value === true;
   const [genreLocked, setGenreLocked] = useState(genreLockExpirationTime > new Date());
   const [renderedGenreLockTime, setRenderedGenreLockTime] = useState(genreLockExpirationTime);
 
@@ -949,7 +954,9 @@ const ConfigureExperienceForm: FunctionComponent<
       } else {
         showBottomToast(translate('Message.ConfigureExperienceSuccess'));
       }
-      setAmpStatusOfEnableMeshTextureApi(await fetchUserAmpStatusOfEnableMeshTextureApi());
+      if (!isRemoveIdvEnabled) {
+        setAmpStatusOfEnableMeshTextureApi(await fetchUserAmpStatusOfEnableMeshTextureApi());
+      }
 
       await refreshGameDetails();
     },
@@ -975,6 +982,7 @@ const ConfigureExperienceForm: FunctionComponent<
       isPlayerHostedEventsEnabled,
       updateHostingPolicyMutateAsync,
       formSubmissionAnalytics,
+      isRemoveIdvEnabled,
       onSavedUniverseConfiguration,
     ],
   );
@@ -1793,7 +1801,11 @@ const ConfigureExperienceForm: FunctionComponent<
               <Controller
                 name='isMeshTextureApiAccessAllowed'
                 control={control}
-                disabled={ampStatusOfEnableMeshTextureApi !== 'Granted' || !isOwnerOrGroupOwner}
+                disabled={
+                  isRemoveIdvEnabled
+                    ? false
+                    : ampStatusOfEnableMeshTextureApi !== 'Granted' || !isOwnerOrGroupOwner
+                }
                 render={({ field }) => (
                   <FormControlLabel
                     control={
@@ -1809,12 +1821,13 @@ const ConfigureExperienceForm: FunctionComponent<
                 )}
               />
             </Grid>
-            {!isOwnerOrGroupOwner && (
+            {!isRemoveIdvEnabled && !isOwnerOrGroupOwner && (
               <FormHelperText>
                 {translate('Description.EnableMeshTextureApisNotOwner')}&nbsp;
               </FormHelperText>
             )}
-            {ampStatusOfEnableMeshTextureApi !== 'Granted' &&
+            {!isRemoveIdvEnabled &&
+              ampStatusOfEnableMeshTextureApi !== 'Granted' &&
               ampStatusOfEnableMeshTextureApi !== 'Actionable' &&
               isOwnerOrGroupOwner && (
                 <FormHelperText>
@@ -1833,7 +1846,8 @@ const ConfigureExperienceForm: FunctionComponent<
                   ])}
                 </FormHelperText>
               )}
-            {ampStatusOfEnableMeshTextureApi === 'Granted' && isOwnerOrGroupOwner && (
+            {(isRemoveIdvEnabled ||
+              (ampStatusOfEnableMeshTextureApi === 'Granted' && isOwnerOrGroupOwner)) && (
               <FormHelperText>
                 {translateHTML('Description.isMeshTextureApisAllowed', [
                   {
@@ -1878,34 +1892,36 @@ const ConfigureExperienceForm: FunctionComponent<
                 ])}
               </FormHelperText>
             )}
-            {ampStatusOfEnableMeshTextureApi === 'Actionable' && isOwnerOrGroupOwner && (
-              <FormHelperText>
-                {translateHTML('Description.EnableMeshTextureApisIdActionable', [
-                  {
-                    opening: 'VerifyAgeLinkStart',
-                    closing: 'VerifyAgeLinkEnd',
-                    content(chunks) {
-                      return (
-                        <Link href={www.getAccountSettingsUrl()} target='_blank'>
-                          {chunks}
-                        </Link>
-                      );
+            {!isRemoveIdvEnabled &&
+              ampStatusOfEnableMeshTextureApi === 'Actionable' &&
+              isOwnerOrGroupOwner && (
+                <FormHelperText>
+                  {translateHTML('Description.EnableMeshTextureApisIdActionable', [
+                    {
+                      opening: 'VerifyAgeLinkStart',
+                      closing: 'VerifyAgeLinkEnd',
+                      content(chunks) {
+                        return (
+                          <Link href={www.getAccountSettingsUrl()} target='_blank'>
+                            {chunks}
+                          </Link>
+                        );
+                      },
                     },
-                  },
-                  {
-                    opening: 'RobloxLinkStart',
-                    closing: 'RobloxLinkEnd',
-                    content(chunks) {
-                      return (
-                        <Link href={www.getUrl()} target='_blank'>
-                          {chunks}
-                        </Link>
-                      );
+                    {
+                      opening: 'RobloxLinkStart',
+                      closing: 'RobloxLinkEnd',
+                      content(chunks) {
+                        return (
+                          <Link href={www.getUrl()} target='_blank'>
+                            {chunks}
+                          </Link>
+                        );
+                      },
                     },
-                  },
-                ])}
-              </FormHelperText>
-            )}
+                  ])}
+                </FormHelperText>
+              )}
           </Grid>
         </Grid>
       </Grid>
