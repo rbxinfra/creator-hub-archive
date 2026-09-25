@@ -11,6 +11,7 @@ import RestrictedExperienceBanner from '../../v1/components/RestrictedExperience
 import { useUniverseAudienceReach } from '../hooks/useUniverseAudienceReach';
 import AudienceReachExpediteConfirmationBanner from './AudienceReachExpediteConfirmationBanner';
 import ContentRatingCard from './ContentRatingCard';
+import ExcludeFromRecommendationsToggle from './ExcludeFromRecommendationsToggle';
 import HighlyEngagedPlayersCard from './HighlyEngagedPlayersCard';
 import OverallReachCard from './OverallReachCard';
 import PublishingFeeCard from './PublishingFeeCard';
@@ -63,12 +64,19 @@ const AudienceReachV2: FC = () => {
           experienceName: gameDetails?.name ?? '',
         })}
       </p>
-      <OverallReachCard
-        universeAudienceReach={data.universeAudienceReach}
-        universeId={universeId}
-        canManage={data.creatorReach.canManage}
-        isGroupOwned={data.creatorReach.isGroupOwned}
-      />
+      <div className='flex flex-col gap-xlarge'>
+        <OverallReachCard
+          universeAudienceReach={data.universeAudienceReach}
+          universeId={universeId}
+          canManage={data.creatorReach.canManage}
+          isGroupOwned={data.creatorReach.isGroupOwned}
+          isUnrated={data.contentMaturity.isUnrated}
+        />
+        <ExcludeFromRecommendationsToggle
+          universeId={universeId}
+          canManage={data.creatorReach.canManage}
+        />
+      </div>
       <ReachSection heading={translate('Heading.AccountReach')}>
         <PublishingReachCard creatorReach={data.creatorReach} noticeKeys={noticeKeys} />
       </ReachSection>

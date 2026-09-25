@@ -11,6 +11,7 @@ interface OverallReachCardProps {
   universeId: number;
   canManage: boolean;
   isGroupOwned: boolean;
+  isUnrated: boolean;
 }
 
 const OverallReachCard: FC<OverallReachCardProps> = ({
@@ -18,6 +19,7 @@ const OverallReachCard: FC<OverallReachCardProps> = ({
   universeId,
   canManage,
   isGroupOwned,
+  isUnrated,
 }) => {
   const { translate } = useTranslation();
   const {
@@ -87,7 +89,7 @@ const OverallReachCard: FC<OverallReachCardProps> = ({
                 type='button'
                 variant='Standard'
                 size='Medium'
-                onClick={() => openChangeAccessDialog({ universeId, isGroupOwned })}>
+                onClick={() => openChangeAccessDialog({ universeId, isGroupOwned, isUnrated })}>
                 {translate('Action.ChangeAccess')}
               </Button>
             </div>

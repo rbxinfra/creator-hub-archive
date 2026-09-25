@@ -16,6 +16,7 @@ import { CircularProgress } from '@rbx/ui';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { openDialog } from '@modules/monetization-shared/dialog/actions';
 import { useGetUniverseConfiguration } from '@modules/react-query/develop';
+import { ExperienceQuestionnaireRoute } from '../../v1/constants/audienceReachConstants';
 import { useChangeAccess } from '../hooks/useChangeAccess';
 import {
   ChangeAccessMode,
@@ -29,6 +30,7 @@ import {
 type ChangeAccessDialogProps = {
   universeId: number;
   isGroupOwned: boolean;
+  isUnrated: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 };
@@ -39,6 +41,7 @@ const isChangeAccessMode = (value: string): value is TChangeAccessMode =>
 const ChangeAccessDialogContent = ({
   universeId,
   isGroupOwned,
+  isUnrated,
   open,
   onOpenChange,
 }: ChangeAccessDialogProps) => {
@@ -52,12 +55,14 @@ const ChangeAccessDialogContent = ({
     [data?.audiences],
   );
   const { mode, isRestricted } = draft ?? derivedState;
+  const showUnratedBanner = isUnrated && mode === ChangeAccessMode.Release;
+  const questionnaireHref = `/dashboard/creations/experiences/${universeId}${ExperienceQuestionnaireRoute}`;
 
   const playtestLabel = translateWithNamespace(
     TranslationNamespace.AudienceReach,
     'Label.Playtest',
   );
-  const publicLabel = translateWithNamespace(TranslationNamespace.AudienceReach, 'Label.Public');
+  const releaseLabel = translateWithNamespace(TranslationNamespace.AudienceReach, 'Label.Release');
   const editorsOnlyLabel = translateWithNamespace(
     TranslationNamespace.AudienceReach,
     'Label.EditorsOnly',
@@ -69,13 +74,21 @@ const ChangeAccessDialogContent = ({
     TranslationNamespace.AudienceReach,
     'Error.ChangeAccessFailed',
   );
+  const unratedBannerDescription = translateWithNamespace(
+    TranslationNamespace.ConfigureItem,
+    'Description.AudienceContentMaturityLabelRequired',
+  );
+  const addLabelAction = translateWithNamespace(
+    TranslationNamespace.ConfigureItem,
+    'Action.AddLabel',
+  );
 
   const modeItems = useMemo(
     () => [
       { value: ChangeAccessMode.Playtest, label: playtestLabel },
-      { value: ChangeAccessMode.Release, label: publicLabel },
+      { value: ChangeAccessMode.Release, label: releaseLabel },
     ],
-    [playtestLabel, publicLabel],
+    [playtestLabel, releaseLabel],
   );
 
   const handleModeChange = useCallback((value: string) => {
@@ -169,6 +182,20 @@ const ChangeAccessDialogContent = ({
                     isDisabled={isPending}
                     onCheckedChange={handleRestrictedChange}
                   />
+                  {showUnratedBanner && (
+                    <Alert
+                      variant='Feedback'
+                      severity='Error'
+                      hasCloseAffordance={false}
+                      primaryActionLabel={addLabelAction}
+                      primaryActionLinkTarget={
+                        <a href={questionnaireHref} target='_blank' rel='noopener noreferrer'>
+                          {addLabelAction}
+                        </a>
+                      }>
+                      {unratedBannerDescription}
+                    </Alert>
+                  )}
                 </>
               )}
             </>
@@ -182,7 +209,7 @@ const ChangeAccessDialogContent = ({
             onClick={() => {
               void handleSave();
             }}
-            isDisabled={isLoading || isError || isPending}
+            isDisabled={isLoading || isError || isPending || showUnratedBanner}
             isLoading={isPending}>
             {translateWithNamespace(TranslationNamespace.Controls, 'Action.Save')}
           </Button>
@@ -202,6 +229,7 @@ const ChangeAccessDialogContent = ({
 
 const TranslatedChangeAccessDialogContent = withTranslation(ChangeAccessDialogContent, [
   TranslationNamespace.AudienceReach,
+  TranslationNamespace.ConfigureItem,
   TranslationNamespace.Controls,
 ]);
 
