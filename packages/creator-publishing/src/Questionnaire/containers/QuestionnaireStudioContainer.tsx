@@ -116,7 +116,7 @@ const StudioContentQuestionnaire: FunctionComponent<TStudioContentQuestionnaireP
         </div>
       </div>
 
-      <div className='flex shrink-0 gap-large [align-items:center] [justify-content:flex-end] [.studio-webview_&]:padding-x-xxlarge'>
+      <div className='flex shrink-0 gap-small [align-items:center] [justify-content:flex-end] [.studio-webview_&]:padding-x-xxlarge'>
         <span className='text-body-small content-muted [margin-right:auto]'>{progressLabel}</span>
         <Button variant='Standard' size='Small' onClick={handleBack}>
           {translate('Button.Back')}

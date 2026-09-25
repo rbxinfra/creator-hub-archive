@@ -9,7 +9,7 @@ import type {
   PreviewSubmissionResponse,
   RestrictedCountry,
 } from '@rbx/client-experience-questionnaire/v1';
-import { Alert, Button, Icon, Link } from '@rbx/foundation-ui';
+import { Alert, Button, Link } from '@rbx/foundation-ui';
 import { Translate, useLocalization, useTranslation } from '@rbx/intl';
 import { Dialog, DialogTemplate } from '@rbx/ui';
 import experienceGuidelinesClient from '../clients/experienceGuidelinesService';
@@ -225,15 +225,14 @@ const QuestionnaireStudioPreview: FunctionComponent<QuestionnaireStudioPreviewPr
         </div>
       </div>
 
-      <div className='flex shrink-0 gap-large [align-items:center] [justify-content:flex-end] [.studio-webview_&]:padding-x-xxlarge'>
+      <div className='flex shrink-0 gap-small [align-items:center] [justify-content:flex-end] [.studio-webview_&]:padding-x-xxlarge'>
         {canSkipAgeVerification ? (
-          <span className='flex gap-xsmall [align-items:center] text-body-small content-muted [margin-right:auto]'>
-            <Icon name='icon-regular-shield-check' size='Small' className='content-muted' />
+          <span className='text-body-small content-muted [margin-right:auto]'>
             <Translate translationKey='Description.Publish' namespace={NAMESPACE} />
           </span>
         ) : null}
         <Button variant='Standard' size='Small' isDisabled={isPublishing} onClick={onBack}>
-          <Translate translationKey='Button.BackToEdit' namespace={NAMESPACE} />
+          <Translate translationKey='Button.Back' namespace={NAMESPACE} />
         </Button>
         <Button
           variant='Emphasis'

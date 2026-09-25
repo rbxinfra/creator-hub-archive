@@ -1,5 +1,5 @@
 import React, { type FunctionComponent, useCallback } from 'react';
-import { Button, Icon, Link, OptionSelector } from '@rbx/foundation-ui';
+import { Button, Link, OptionSelector } from '@rbx/foundation-ui';
 import { Locale, Translate, useLocalization } from '@rbx/intl';
 import PublishingErrorAlert from '../Publishing/PublishingErrorAlert';
 
@@ -97,10 +97,9 @@ const QuestionnaireIntro: FunctionComponent<TQuestionnaireIntroProps> = ({
         </div>
       </div>
 
-      <footer className='flex shrink-0 gap-large items-center justify-end [.studio-webview_&]:padding-x-xxlarge'>
+      <footer className='flex shrink-0 gap-small items-center justify-end [.studio-webview_&]:padding-x-xxlarge'>
         {showPublish ? (
-          <span className='flex gap-xsmall items-center text-body-small content-muted margin-right-auto'>
-            <Icon name='icon-regular-shield-check' size='Small' className='content-muted' />
+          <span className='text-body-small content-muted margin-right-auto'>
             <Translate translationKey='Description.Publish' namespace={NAMESPACE} />
           </span>
         ) : null}
