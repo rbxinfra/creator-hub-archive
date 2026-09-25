@@ -9,13 +9,11 @@ import type {
 } from '@rbx/client-experience-guidelines-service/v1';
 import { V1Beta1CreatorOverridesFromJSON } from '@rbx/client-experience-guidelines-service/v1';
 import { useTranslation } from '@rbx/intl';
-import { Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@rbx/ui';
 import experienceGuidelinesServiceApiClient from '../clients/experienceGuidelinesService';
 import { IncreaseMaturityButton, IncreaseMaturityDialog } from '../components/IncreaseMaturity';
 import InfoTooltip from '../components/InfoTooltip';
 import useQuestionnaireToast from '../hooks/useQuestionnaireToast';
 import networkRequestManager from '../implementations/QuestionnaireNetworkRequestManager';
-import useExperienceGuidelinesStyles from './ExperienceGuidelines.styles';
 
 interface AgeRecommendationTableProps {
   universeId: number;
@@ -37,9 +35,6 @@ const AgeRecommendationTable: FunctionComponent<
   isIncreaseMaturityEnabled,
 }) => {
   const { translate } = useTranslation();
-  const {
-    classes: { table, cell, cellIncreaseMaturity, firstColumnHeader, tooltip },
-  } = useExperienceGuidelinesStyles();
   const { showToastUserError } = useQuestionnaireToast();
   const router = useRouter();
 
@@ -104,71 +99,57 @@ const AgeRecommendationTable: FunctionComponent<
   };
 
   return (
-    <Table aria-label={translate('Title.ComplianceTable')} className={table}>
-      <TableHead>
-        <TableRow>
-          <TableCell className={firstColumnHeader}>
-            <div className={tooltip}>
-              <Typography variant='tableHead' display='inline'>
-                {isContentMaturityEnabled
-                  ? translate('Title.ContentMaturityBracket')
-                  : translate('Title.AgeRecommendationBracket')}
-              </Typography>
-              <InfoTooltip
-                translationKey={
-                  isContentMaturityEnabled
-                    ? 'Tooltip.ContentMaturityLabelRestrictionHeader'
-                    : 'Tooltip.AgeRecommendationRestrictionHeader'
-                }
-              />
-            </div>
-          </TableCell>
-          <TableCell className={cell}>
-            <div className={tooltip}>
-              <Typography variant='tableHead'>{translate('TableHead.Descriptors')}</Typography>
-              <InfoTooltip translationKey='Tooltip.ContentDescriptorRestrictionHeader' />
-            </div>
-          </TableCell>
-        </TableRow>
-      </TableHead>
-      <TableBody>
-        <TableRow>
-          <TableCell className={cell}>
-            <div className={cellIncreaseMaturity}>
-              <Typography variant='body2'>
-                {displayName ?? translate('Guidelines.UnratedDisplayName')}
-              </Typography>
-              {isIncreaseMaturityEnabled && creatorOverrides && (
-                <IncreaseMaturityButton
-                  disabled={
-                    creatorOverrides?.allowedCreatorOverratedAgeRecommendations == null ||
-                    creatorOverrides?.allowedCreatorOverratedAgeRecommendations.length <= 0
-                  }
-                  tooltipMsg={
-                    displayName
-                      ? translate('Tooltip.CannotIncreaseMaturity') ||
-                        'Your experience’s maturity level cannot be increased further'
-                      : translate('Tooltip.RetakeQuestionnaireToIncreaseMaturity') ||
-                        'Please submit your answers again before increasing the maturity level'
-                  }
-                  onClick={openIncreaseMaturityDialog}
-                />
-              )}
-            </div>
-          </TableCell>
-          <TableCell className={cell}>
-            {contentDescriptors.length > 0 ? (
-              <Typography variant='body2'>
-                {contentDescriptors.map((contentDescriptor) => (
-                  <div key={contentDescriptor.name}>{contentDescriptor.displayName}</div>
-                ))}
-              </Typography>
-            ) : (
-              <Typography variant='body2'>{translate('Message.NoFeatures')}</Typography>
+    <section className='grid gap-medium padding-y-large [grid-template-columns:repeat(2,minmax(0,1fr))]'>
+      <div className='flex flex-col gap-xxsmall min-width-0'>
+        <div className='flex items-center min-width-0 text-body-medium content-default'>
+          <span>
+            {isContentMaturityEnabled
+              ? translate('Title.ContentMaturityBracket')
+              : translate('Title.AgeRecommendationBracket')}
+          </span>
+          <InfoTooltip
+            tooltipText={translate(
+              isContentMaturityEnabled
+                ? 'Tooltip.ContentMaturityLabelRestrictionHeader'
+                : 'Tooltip.AgeRecommendationRestrictionHeader',
             )}
-          </TableCell>
-        </TableRow>
-      </TableBody>
+          />
+        </div>
+        <div className='flex items-center justify-between gap-small min-width-0 text-title-medium content-emphasis'>
+          <span>{displayName ?? translate('Guidelines.UnratedDisplayName')}</span>
+          {isIncreaseMaturityEnabled && creatorOverrides && (
+            <IncreaseMaturityButton
+              disabled={
+                creatorOverrides?.allowedCreatorOverratedAgeRecommendations == null ||
+                creatorOverrides?.allowedCreatorOverratedAgeRecommendations.length <= 0
+              }
+              tooltipMsg={
+                displayName
+                  ? translate('Tooltip.CannotIncreaseMaturity')
+                  : translate('Tooltip.RetakeQuestionnaireToIncreaseMaturity')
+              }
+              onClick={openIncreaseMaturityDialog}
+            />
+          )}
+        </div>
+      </div>
+      <div className='flex flex-col gap-xxsmall min-width-0'>
+        <div className='flex items-center min-width-0 text-body-medium content-default'>
+          <span>{translate('TableHead.Descriptors')}</span>
+          <InfoTooltip tooltipText={translate('Tooltip.ContentDescriptorRestrictionHeader')} />
+        </div>
+        <div className='text-title-medium content-emphasis'>
+          {contentDescriptors.length > 0 ? (
+            <div>
+              {contentDescriptors.map((contentDescriptor) => (
+                <div key={contentDescriptor.name}>{contentDescriptor.displayName}</div>
+              ))}
+            </div>
+          ) : (
+            translate('Message.NoFeatures')
+          )}
+        </div>
+      </div>
       <IncreaseMaturityDialog
         open={isIncreaseMaturityDialogOpen}
         creatorOverrides={creatorOverrides as CreatorOverrides}
@@ -178,7 +159,7 @@ const AgeRecommendationTable: FunctionComponent<
         onSelectionChange={onIncreaseMaturityChange}
         selected={increasedMaturity}
       />
-    </Table>
+    </section>
   );
 };
 export default AgeRecommendationTable;

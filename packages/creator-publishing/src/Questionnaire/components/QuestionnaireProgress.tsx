@@ -19,7 +19,7 @@ import {
 } from '../utils/experienceRestrictionsUtils';
 import { useDetailedGuidelines } from '../utils/queries';
 import ModerationInformation from './ModerationInformation';
-import QuestionnaireProgressCommonText from './QuestionnaireProgressCommonText';
+import QuestionnairePreviewCommonText from './QuestionnairePreviewCommonText';
 import QuestionnaireSubmissionState from './SubmissionState';
 
 export interface QuestionnaireProgressProps {
@@ -134,8 +134,17 @@ const QuestionnaireProgress: FunctionComponent<
   return (
     <section>
       <div className='flex flex-col width-full height-full max-width-[700px] min-width-0 margin-top-small'>
-        <div className='margin-bottom-small'>
-          <h2 className='text-heading-large content-emphasis margin-none'>
+        <ExperienceGuidelinesTables
+          universeId={universeId}
+          restrictedCountries={restrictedCountries}
+          ageDisplay={ageDisplay}
+          ageContentDescriptors={ageContentDescriptors}
+          creatorOverrides={creatorOverrides}
+          isContentMaturityEnabled={isContentMaturityEnabled}
+          isIncreaseMaturityEnabled={isIncreaseMaturityEnabled}
+        />
+        <div className='padding-bottom-small'>
+          <h2 className='text-heading-small content-emphasis margin-none'>
             {moderation?.moderationStatus === ModerationStatus.Rejected
               ? translateHTML(GUIDELINES_TRANSLATION_KEYS.SUBMITTED_REJECTED.titleKey, [
                   {
@@ -158,21 +167,13 @@ const QuestionnaireProgress: FunctionComponent<
             />
           </div>
         )}
-        <div className='margin-bottom-small'>
-          <QuestionnaireProgressCommonText
-            messageKey={translationKeys.messageKey}
+        <div className='margin-bottom-medium'>
+          <QuestionnairePreviewCommonText
             isContentMaturityEnabled={isContentMaturityEnabled}
+            hasTopMargin={false}
+            isBodyLarge
           />
         </div>
-        <ExperienceGuidelinesTables
-          universeId={universeId}
-          restrictedCountries={restrictedCountries}
-          ageDisplay={ageDisplay}
-          ageContentDescriptors={ageContentDescriptors}
-          creatorOverrides={creatorOverrides}
-          isContentMaturityEnabled={isContentMaturityEnabled}
-          isIncreaseMaturityEnabled={isIncreaseMaturityEnabled}
-        />
         <div>
           <Button onClick={onClick} variant='Emphasis' size='Large'>
             {translate(translationKeys.buttonKey)}

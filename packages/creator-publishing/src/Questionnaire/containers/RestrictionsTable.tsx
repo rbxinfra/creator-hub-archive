@@ -2,9 +2,7 @@ import type { FunctionComponent } from 'react';
 import React from 'react';
 import type { RestrictedCountry } from '@rbx/client-experience-questionnaire/v1';
 import { useTranslation } from '@rbx/intl';
-import { Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@rbx/ui';
 import InfoTooltip from '../components/InfoTooltip';
-import useExperienceGuidelinesStyles from './ExperienceGuidelines.styles';
 
 interface RestrictionsTableProps {
   restrictedCountries: Array<RestrictedCountry>;
@@ -16,101 +14,79 @@ const RestrictionsTable: FunctionComponent<React.PropsWithChildren<RestrictionsT
   isContentMaturityEnabled,
 }) => {
   const { translate } = useTranslation();
-  const {
-    classes: {
-      table,
-      restrictionsTable,
-      tableContainer,
-      restrictionsFirstColumnHeader,
-      restrictionsHeaderText,
-      tooltip,
-    },
-  } = useExperienceGuidelinesStyles();
+  const sortedRestrictedCountries = [...restrictedCountries].sort((a, b) =>
+    a.countryCode.localeCompare(b.countryCode),
+  );
 
   return (
-    <div className={tableContainer}>
-      <Table
+    <section className='padding-y-large stroke-muted [border-top-style:solid] [border-top-width:var(--stroke-thin)]'>
+      <table
         aria-label={translate('Title.ComplianceTable')}
-        className={`${table} ${restrictionsTable}`}>
-        <TableHead>
-          <TableRow>
-            <TableCell className={restrictionsFirstColumnHeader}>
-              <div className={tooltip}>
-                <Typography className={restrictionsHeaderText} variant='tableHead'>
-                  {translate('Title.GuidelinesRestrictedCountries')}
-                </Typography>
+        className='width-full [table-layout:fixed]'>
+        <thead>
+          <tr>
+            <th
+              scope='col'
+              className='padding-right-medium padding-bottom-xxsmall text-align-x-left [font-weight:inherit]'>
+              <div className='flex items-center min-width-0 text-body-medium content-default'>
+                <span>{translate('Title.GuidelinesRestrictedCountries')}</span>
                 <InfoTooltip
-                  translationKey={
+                  tooltipText={translate(
                     isContentMaturityEnabled
                       ? 'Tooltip.MaturityNonCompliantRegionRestrictionHeader'
-                      : 'Tooltip.NonCompliantRegionRestrictionHeader'
-                  }
+                      : 'Tooltip.NonCompliantRegionRestrictionHeader',
+                  )}
                 />
               </div>
-            </TableCell>
-            <TableCell>
-              <div className={tooltip}>
-                <Typography className={restrictionsHeaderText} variant='tableHead'>
-                  {translate('TableHead.Descriptors')}
-                </Typography>
-                <InfoTooltip translationKey='Tooltip.ContentDescriptorRestrictionHeader' />
+            </th>
+            <th
+              scope='col'
+              className='padding-right-medium padding-bottom-xxsmall text-align-x-left [font-weight:inherit]'>
+              <div className='flex items-center min-width-0 text-body-medium content-default'>
+                <span>{translate('TableHead.Descriptors')}</span>
+                <InfoTooltip
+                  tooltipText={translate('Tooltip.ContentDescriptorRestrictionHeader')}
+                />
               </div>
-            </TableCell>
-            <TableCell>
-              <div className={tooltip}>
-                <Typography className={restrictionsHeaderText} variant='tableHead'>
-                  {translate('Title.GuidelinesAgeRestriction')}
-                </Typography>
-                <InfoTooltip translationKey='Tooltip.AgeRestrictionHeader' />
+            </th>
+            <th
+              scope='col'
+              className='padding-bottom-xxsmall text-align-x-left [font-weight:inherit]'>
+              <div className='flex items-center min-width-0 text-body-medium content-default'>
+                <span>{translate('Title.GuidelinesAgeRestriction')}</span>
+                <InfoTooltip tooltipText={translate('Tooltip.AgeRestrictionHeader')} />
               </div>
-            </TableCell>
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {restrictedCountries.length > 0 ? (
-            // Sort the countries by country code. For each country render a row in the table.
-            restrictedCountries
-              .sort((a, b) => a.countryCode.localeCompare(b.countryCode))
-              .map((countryRestriction) => {
-                return (
-                  <TableRow
-                    key={`${countryRestriction.countryCode}-${countryRestriction.displayDescriptorName}`}>
-                    <TableCell>
-                      <Typography variant='body2'>
-                        {countryRestriction.displayCountryName}
-                      </Typography>
-                    </TableCell>
-                    <TableCell>
-                      <Typography variant='body2'>
-                        <div>{countryRestriction.displayDescriptorName}</div>
-                      </Typography>
-                    </TableCell>
-                    <TableCell>
-                      <Typography variant='body2'>
-                        <div>{countryRestriction.displayAgeRangeName}</div>
-                      </Typography>
-                    </TableCell>
-                  </TableRow>
-                );
-              })
+            </th>
+          </tr>
+        </thead>
+        <tbody className='text-title-medium content-emphasis'>
+          {sortedRestrictedCountries.length > 0 ? (
+            sortedRestrictedCountries.map((countryRestriction) => (
+              <tr
+                key={`${countryRestriction.countryCode}-${countryRestriction.displayDescriptorName}`}>
+                <td className='padding-right-medium text-align-y-top'>
+                  {countryRestriction.displayCountryName}
+                </td>
+                <td className='padding-right-medium text-align-y-top'>
+                  {countryRestriction.displayDescriptorName}
+                </td>
+                <td className='text-align-y-top'>{countryRestriction.displayAgeRangeName}</td>
+              </tr>
+            ))
           ) : (
-            <TableRow>
-              <TableCell>
-                <Typography variant='body2'>
-                  {translate('Message.NoRestrictedCountries')}
-                </Typography>
-              </TableCell>
-              <TableCell>
-                <Typography variant='body2'>{translate('Message.NoFeatures')}</Typography>
-              </TableCell>
-              <TableCell>
-                <Typography variant='body2' />
-              </TableCell>
-            </TableRow>
+            <tr>
+              <td className='padding-right-medium text-align-y-top'>
+                {translate('Message.NoRestrictedCountries')}
+              </td>
+              <td className='padding-right-medium text-align-y-top'>
+                {translate('Message.NoFeatures')}
+              </td>
+              <td aria-label={translate('Message.NoFeatures')} />
+            </tr>
           )}
-        </TableBody>
-      </Table>
-    </div>
+        </tbody>
+      </table>
+    </section>
   );
 };
 export default RestrictionsTable;

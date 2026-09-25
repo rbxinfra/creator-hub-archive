@@ -16,17 +16,14 @@ export const QUESTIONNAIRE_TRANSLATION_KEYS = {
   MISSING_DESCRIPTOR_MESSAGE: 'Message.MissingDescriptor',
   STARTED: {
     titleKey: 'Title.InProgress',
-    messageKey: 'Message.InProgress',
     buttonKey: 'Button.Resume',
   },
   NOT_STARTED: {
     titleKey: 'Title.NotStarted',
-    messageKey: 'Message.NotStarted',
     buttonKey: 'Button.Start',
   },
   SUBMITTED: {
     titleKey: 'Title.QuestionnaireSubmitted',
-    messageKey: 'Message.QuestionnaireSubmitted',
     buttonKey: 'Button.RetryQuestionnaire',
   },
 };
@@ -34,32 +31,26 @@ export const QUESTIONNAIRE_TRANSLATION_KEYS = {
 export const GUIDELINES_TRANSLATION_KEYS = {
   STARTED: {
     titleKey: 'Title.GuidelinesInProgress',
-    messageKey: 'Message.GuidelinesInProgress',
     buttonKey: 'Button.Resume',
   },
   NOT_STARTED: {
     titleKey: 'Title.GuidelinesNotStarted',
-    messageKey: 'Message.GuidelinesNotStarted',
     buttonKey: 'Button.Start',
   },
   SUBMITTED_OLD_VERSION: {
     titleKey: 'Title.GuidelinesSubmittedOldVersion',
-    messageKey: 'Message.GuidelinesSubmittedOldVersion',
     buttonKey: 'Button.Update',
   },
   SUBMITTED_NEW_VERSION: {
     titleKey: 'Title.GuidelinesSubmittedNewVersion',
-    messageKey: 'Message.GuidelinesSubmittedNewVersion',
     buttonKey: 'Button.Restart',
   },
   SUBMITTED_NEW_VERSION_STARTED: {
     titleKey: 'Title.GuidelinesSubmittedNewVersionInProgress',
-    messageKey: 'Message.GuidelinesSubmittedNewVersionInProgress',
     buttonKey: 'Button.Resume',
   },
   SUBMITTED_REJECTED: {
     titleKey: 'Title.GuidelinesSubmittedModeratorRejected',
-    messageKey: '',
     buttonKey: 'Button.Restart',
   },
 };
@@ -67,32 +58,26 @@ export const GUIDELINES_TRANSLATION_KEYS = {
 export const CONTENT_MATURITY_TRANSLATION_KEYS = {
   STARTED: {
     titleKey: 'Title.GuidelinesInProgress',
-    messageKey: 'Message.ContentMaturityInProgress',
     buttonKey: 'Button.Resume',
   },
   NOT_STARTED: {
     titleKey: 'Title.GuidelinesNotStarted',
-    messageKey: 'Message.ContentMaturityNotStarted',
     buttonKey: 'Button.Start',
   },
   SUBMITTED_OLD_VERSION: {
     titleKey: 'Title.GuidelinesSubmittedOldVersion',
-    messageKey: 'Message.ContentMaturitySubmittedOldVersion',
     buttonKey: 'Button.Update',
   },
   SUBMITTED_NEW_VERSION: {
     titleKey: 'Title.GuidelinesSubmittedNewVersion',
-    messageKey: 'Message.ContentMaturitySubmittedNewVersion',
     buttonKey: 'Button.Restart',
   },
   SUBMITTED_NEW_VERSION_STARTED: {
     titleKey: 'Title.GuidelinesSubmittedNewVersionInProgress',
-    messageKey: 'Message.ContentMaturitySubmittedNewVersionInProgress',
     buttonKey: 'Button.Resume',
   },
   SUBMITTED_REJECTED: {
     titleKey: 'Title.GuidelinesSubmittedModeratorRejected',
-    messageKey: '',
     buttonKey: 'Button.Restart',
   },
 };

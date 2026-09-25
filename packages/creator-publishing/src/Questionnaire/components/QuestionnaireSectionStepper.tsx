@@ -10,7 +10,9 @@ import type {
   QuestionnaireResponseErrors,
   ValidatedAnswer,
 } from '../interfaces/types';
-import QuestionnaireContentHeader from './QuestionnaireContentHeader';
+import QuestionnaireContentHeader, {
+  QuestionnaireContentHeaderDescriptionGap,
+} from './QuestionnaireContentHeader';
 import QuestionnaireSectionStepperBody from './QuestionnaireSectionStepperBody';
 
 type TQuestionnaireSectionStepperProps = {
@@ -49,10 +51,8 @@ const QuestionnaireSectionStepper: FunctionComponent<TQuestionnaireSectionSteppe
     goToNextStep,
   } = navigation;
 
-  const onSaveDraft = useCallback(async () => {
-    // Await both of the following to make sure landing is updated before actually going there.
+  const onCancel = useCallback(async () => {
     await save();
-    // Used to ensure the Landing text is updated to say there's a New Submission Not Completed.
     await queryClient.invalidateQueries({ queryKey: ['experienceQuestionnaire'] });
     goToLanding();
   }, [goToLanding, queryClient, save]);
@@ -63,29 +63,26 @@ const QuestionnaireSectionStepper: FunctionComponent<TQuestionnaireSectionSteppe
 
   return (
     <>
-      <QuestionnaireContentHeader />
-      <QuestionnaireSectionStepperBody
-        navigation={navigation}
-        answers={answers}
-        errors={errors}
-        introDescription={sections[0]?.description}
-        showCompletionSummary={false}
-      />
+      <div className='flex flex-col gap-small padding-top-small'>
+        <QuestionnaireContentHeader
+          descriptionGap={QuestionnaireContentHeaderDescriptionGap.Large}
+        />
+        <QuestionnaireSectionStepperBody
+          navigation={navigation}
+          answers={answers}
+          errors={errors}
+          introDescription={sections[0]?.description}
+          showCompletionSummary={false}
+        />
+      </div>
       <div className='flex gap-small'>
-        <Button
-          isDisabled={activeStepIndex === 0 || isSaving}
-          variant='Utility'
-          size='Medium'
-          onClick={goToPreviousStep}>
-          {translate('Button.Back')}
-        </Button>
         {!isLastStep && (
           <Button
-            isDisabled={!isActiveSectionComplete || isSaving}
+            isDisabled={!isActiveSectionComplete}
             variant='Emphasis'
             size='Medium'
             onClick={goToNextStep}>
-            {translate('Button.Next')}
+            {translate('Button.Continue')}
           </Button>
         )}
         {isLastStep && (
@@ -95,16 +92,23 @@ const QuestionnaireSectionStepper: FunctionComponent<TQuestionnaireSectionSteppe
             size='Medium'
             isLoading={isSaving}
             onClick={send}>
-            {translate('Button.Continue')}
+            {translate('Button.PreviewRating')}
           </Button>
         )}
+        <Button
+          isDisabled={activeStepIndex === 0}
+          variant='Standard'
+          size='Medium'
+          onClick={goToPreviousStep}>
+          {translate('Button.Back')}
+        </Button>
         <Button
           isDisabled={isSaving}
           isLoading={isSaving}
           variant='Standard'
           size='Medium'
-          onClick={onSaveDraft}>
-          {translate('Action.SaveDraft')}
+          onClick={onCancel}>
+          {translate('Button.Cancel')}
         </Button>
       </div>
     </>

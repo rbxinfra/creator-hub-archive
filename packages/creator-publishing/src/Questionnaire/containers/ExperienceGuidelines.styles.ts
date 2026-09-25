@@ -17,51 +17,7 @@ const useExperienceGuidelinesStyles = makeStyles()((theme) => ({
 
   sectionLabel: {
     fontWeight: 'bold',
-    marginBottom: theme.spacing(2),
-  },
-
-  table: {
-    marginBottom: theme.spacing(3),
-  },
-
-  restrictionsTable: {
-    tableLayout: 'fixed',
-  },
-
-  tableContainer: {
-    width: '100%',
-    maxWidth: '100%',
-    minWidth: 0,
-    overflowX: 'auto',
-  },
-
-  restrictionsFirstColumnHeader: {
-    width: '40%',
-  },
-
-  restrictionsHeaderText: {
-    minWidth: 0,
-    overflowWrap: 'anywhere',
-  },
-
-  cell: {
-    width: '50%',
-  },
-
-  cellIncreaseMaturity: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-
-  firstColumnHeader: {
-    width: '50%',
-  },
-
-  tooltip: {
-    display: 'flex',
-    alignItems: 'center',
-    minWidth: 0,
+    marginBottom: theme.spacing(1),
   },
 
   tooltipIcon: {

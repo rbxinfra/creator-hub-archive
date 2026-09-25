@@ -133,7 +133,7 @@ const StudioContentQuestionnaire: FunctionComponent<TStudioContentQuestionnaireP
           <Button
             variant='Emphasis'
             size='Small'
-            isDisabled={!isActiveSectionComplete || isSaving}
+            isDisabled={!isActiveSectionComplete}
             onClick={goToNextStep}>
             {translate('Button.Continue')}
           </Button>

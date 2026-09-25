@@ -7,16 +7,21 @@ import Link from './shared/Link';
 
 export interface QuestionnairePreviewCommonTextProps {
   isContentMaturityEnabled: boolean;
+  hasTopMargin?: boolean;
+  isBodyLarge?: boolean;
 }
 
 const QuestionnairePreviewCommonText: FunctionComponent<
   React.PropsWithChildren<QuestionnairePreviewCommonTextProps>
-> = (isContentMaturityEnabled) => {
+> = ({ isContentMaturityEnabled, hasTopMargin = true, isBodyLarge = false }) => {
   const { translate, translateHTML } = useTranslation();
+  const bodyTextClass = isBodyLarge
+    ? 'text-body-large content-default'
+    : 'text-body-medium content-default';
 
   return (
-    <div className='margin-top-[24px]'>
-      <p className='text-body-medium content-default margin-none'>
+    <div className={hasTopMargin ? 'margin-top-medium' : undefined}>
+      <p className={`${bodyTextClass} margin-none`}>
         {translateHTML(
           isContentMaturityEnabled
             ? 'Message.ImpactOfContentMaturityPreview'
@@ -38,7 +43,7 @@ const QuestionnairePreviewCommonText: FunctionComponent<
       </p>
       <ul className='margin-none'>
         <li>
-          <span className='text-body-medium content-default'>
+          <span className={bodyTextClass}>
             {translateHTML(
               isContentMaturityEnabled
                 ? 'Message.ImpactOfContentMaturityLabelPreview'
@@ -56,7 +61,7 @@ const QuestionnairePreviewCommonText: FunctionComponent<
           </span>
         </li>
         <li>
-          <span className='text-body-medium content-default'>
+          <span className={bodyTextClass}>
             {translateHTML(
               isContentMaturityEnabled
                 ? 'Message.ImpactOfMaturityRegionalCompliancePreview'
@@ -74,8 +79,8 @@ const QuestionnairePreviewCommonText: FunctionComponent<
           </span>
         </li>
       </ul>
-      <div className='margin-top-large'>
-        <p className='text-body-medium content-default margin-none'>
+      <div className='margin-top-medium'>
+        <p className={`${bodyTextClass} margin-none`}>
           {translateHTML('Message.LearnMoreAboutExperienceGuideline', [
             {
               opening: 'linkStart',

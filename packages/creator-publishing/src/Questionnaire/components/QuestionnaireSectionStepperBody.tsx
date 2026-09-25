@@ -110,7 +110,7 @@ const QuestionnaireSectionStepperBody: FunctionComponent<TQuestionnaireSectionSt
         </p>
       )}
       {introDescription && (
-        <div>
+        <div className='padding-bottom-medium'>
           {parseText(introDescription, {
             renderBody: (content, key, kind) => (
               <span

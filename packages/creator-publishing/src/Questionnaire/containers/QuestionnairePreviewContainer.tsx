@@ -10,8 +10,9 @@ import type {
   PreviewSubmissionResponse,
   RestrictedCountry,
 } from '@rbx/client-experience-questionnaire/v1';
+import { Button } from '@rbx/foundation-ui';
 import { useTranslation, useLocalization } from '@rbx/intl';
-import { Alert, Button, Dialog, DialogTemplate, Grid, Typography } from '@rbx/ui';
+import { Alert, Dialog, DialogTemplate, Grid, Typography } from '@rbx/ui';
 import experienceGuidelinesClient from '../clients/experienceGuidelinesService';
 import experienceQuestionnaireClient from '../clients/experienceQuestionnaire';
 import QuestionnairePreviewCommonText from '../components/QuestionnairePreviewCommonText';
@@ -27,7 +28,6 @@ import {
 import convertToRobloxLocale from '../utils/localizationHelper';
 import useExperienceGuidelinesStyles from './ExperienceGuidelines.styles';
 import ExperienceGuidelinesTables from './ExperienceGuidelinesTables';
-import useQuestionnaireStyles from './QuestionnaireContainer.styles';
 
 export interface QuestionnairePreviewContainerProps {
   universeId: number;
@@ -56,9 +56,6 @@ const QuestionnairePreviewContainer: FunctionComponent<
 }) => {
   const { parseText } = useMarkdownParser();
   const { translate } = useTranslation();
-  const {
-    classes: { navigationButtons, navigationButtonsContainer },
-  } = useQuestionnaireStyles();
   const {
     classes: { sectionLabel, mainGrid },
   } = useExperienceGuidelinesStyles();
@@ -217,14 +214,6 @@ const QuestionnairePreviewContainer: FunctionComponent<
             <Typography variant='h2' className={sectionLabel}>
               {translate('Title.GuidelinesPreview')}
             </Typography>
-            <QuestionnairePreviewCommonText isContentMaturityEnabled={isContentMaturityEnabled} />
-            {previewInfoMessage && (
-              <Grid item className='margin-bottom-small'>
-                <Alert severity='info' variant='standard'>
-                  <Typography>{parseText(previewInfoMessage)}</Typography>
-                </Alert>
-              </Grid>
-            )}
             <ExperienceGuidelinesTables
               universeId={universeId}
               restrictedCountries={restrictedCountries}
@@ -234,6 +223,14 @@ const QuestionnairePreviewContainer: FunctionComponent<
               isContentMaturityEnabled={isContentMaturityEnabled}
               isIncreaseMaturityEnabled={isIncreaseMaturityEnabled}
             />
+            <QuestionnairePreviewCommonText isContentMaturityEnabled={isContentMaturityEnabled} />
+            {previewInfoMessage && (
+              <Grid item className='margin-bottom-small'>
+                <Alert severity='info' variant='standard'>
+                  <Typography>{parseText(previewInfoMessage)}</Typography>
+                </Alert>
+              </Grid>
+            )}
           </>
         </Grid>
         {minimumAge === 18 && ( // Bug fix for UCS-2219
@@ -257,24 +254,19 @@ const QuestionnairePreviewContainer: FunctionComponent<
             </Alert>
           </Grid>
         )}
-        <Grid container direction='row' className={navigationButtonsContainer}>
-          <Grid item className={navigationButtons}>
-            <Button
-              disabled={isSubmitDisabled}
-              onClick={(e) => toggleDialog(e)}
-              variant='contained'
-              color='primaryBrand'
-              size='large'
-              loading={isSaving}>
-              {translate('Button.Submit')}
-            </Button>
-          </Grid>
-          <Grid item className={navigationButtons}>
-            <Button onClick={onEdit} variant='contained' color='primary' size='large'>
-              {translate('Button.Edit')}
-            </Button>
-          </Grid>
-        </Grid>
+        <div className='flex gap-small margin-top-small'>
+          <Button
+            isDisabled={isSubmitDisabled || isSaving}
+            onClick={(e) => toggleDialog(e)}
+            variant='Emphasis'
+            size='Large'
+            isLoading={isSaving}>
+            {translate('Button.SubmitAndPublish')}
+          </Button>
+          <Button isDisabled={isSaving} onClick={onEdit} variant='Standard' size='Large'>
+            {translate('Button.BackToEdit')}
+          </Button>
+        </div>
         <Dialog onClose={() => toggleDialog()} open={isDialogOpen}>
           <DialogTemplate
             cancelText='Cancel'

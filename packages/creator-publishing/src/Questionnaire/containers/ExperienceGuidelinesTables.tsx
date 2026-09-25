@@ -30,7 +30,7 @@ const ExperienceGuidelinesTables: FunctionComponent<
   isIncreaseMaturityEnabled,
 }) => {
   return (
-    <>
+    <div className='width-full margin-bottom-medium stroke-muted [border-top-style:solid] [border-top-width:var(--stroke-thin)] [border-bottom-style:solid] [border-bottom-width:var(--stroke-thin)]'>
       <AgeRecommendationTable
         universeId={universeId}
         contentDescriptors={ageContentDescriptors}
@@ -43,7 +43,7 @@ const ExperienceGuidelinesTables: FunctionComponent<
         restrictedCountries={restrictedCountries}
         isContentMaturityEnabled={isContentMaturityEnabled}
       />
-    </>
+    </div>
   );
 };
 export default ExperienceGuidelinesTables;
