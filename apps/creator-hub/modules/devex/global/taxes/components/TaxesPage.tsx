@@ -30,6 +30,7 @@ import {
   type TaxEntryAction,
 } from '../utils/taxTelemetry';
 import AutomaticTaxFormDeliveryConsentDialog from './AutomaticTaxFormDeliveryConsentDialog';
+import PaperlessDeliveryField from './PaperlessDeliveryField';
 
 const TAX_SUBMISSION_ROUTE = '/dashboard/devex/taxes/taxsubmission';
 const NEW_TAX_FORM_ROUTE = `${TAX_SUBMISSION_ROUTE}?forceNewForm=1`;
@@ -610,6 +611,7 @@ const TaxesPageContent: FunctionComponent<{
           </div>
         </div>
       </section>
+      <PaperlessDeliveryField hasTaxProfile={hasTaxProfile} />
       <AutomaticTaxFormDeliveryConsentDialog hasTaxProfile={hasTaxProfile} />
       <Dialog
         open={isReplaceFormDialogOpen}
