@@ -168,18 +168,18 @@ const SelectApplyAsStep: FunctionComponent<SelectApplyAsStepProps> = ({
       <Grid item>
         <Flex flexDirection='row' gap={10}>
           <Button
-            variant='text'
-            color='secondary'
-            onClick={onCancel}
-            data-testid='apply-to-license-step-cancel'>
-            {translate('Action.Cancel')}
-          </Button>
-          <Button
             variant='contained'
             onClick={onClickNext}
             disabled={currentCreator == null}
             data-testid='apply-to-license-step-next'>
             {translate('Action.Next')}
+          </Button>
+          <Button
+            variant='text'
+            color='secondary'
+            onClick={onCancel}
+            data-testid='apply-to-license-step-cancel'>
+            {translate('Action.Cancel')}
           </Button>
         </Flex>
       </Grid>

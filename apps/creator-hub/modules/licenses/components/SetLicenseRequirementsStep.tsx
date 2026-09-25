@@ -217,25 +217,25 @@ const SetLicenseRequirementsStep: FunctionComponent<SetLicenseRequirementsStepPr
       <Grid item marginTop={6}>
         <Flex flexDirection='row' gap={10}>
           <Button
-            variant='text'
-            color='secondary'
-            onClick={onCancel}
-            data-testid='apply-to-license-step-cancel'>
-            {translate('Action.Cancel')}
+            variant='contained'
+            onClick={handleNextClick}
+            disabled={isNextDisabled}
+            data-testid='apply-to-license-step-next'>
+            {translate('Action.Next')}
           </Button>
           <Button
-            variant='outlined'
+            variant='contained'
             color='secondary'
             onClick={onClickPrev}
             data-testid='apply-to-license-step-back'>
             {translate('Action.Back')}
           </Button>
           <Button
-            variant='contained'
-            onClick={handleNextClick}
-            disabled={isNextDisabled}
-            data-testid='apply-to-license-step-next'>
-            {translate('Action.Next')}
+            variant='text'
+            color='secondary'
+            onClick={onCancel}
+            data-testid='apply-to-license-step-cancel'>
+            {translate('Action.Cancel')}
           </Button>
         </Flex>
       </Grid>

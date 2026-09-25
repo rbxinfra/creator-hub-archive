@@ -321,15 +321,15 @@ const SelectCreationReadinessStep: FunctionComponent<SelectCreationReadinessStep
       <Grid item marginTop={6}>
         <Flex flexDirection='row' gap={10}>
           <Button
-            variant='text'
-            color='secondary'
-            onClick={onCancel}
-            data-testid='apply-to-license-step-cancel'>
-            {translate('Action.Cancel')}
+            variant='contained'
+            onClick={handleClickNext}
+            loading={contentModerationMutation.isPending}
+            data-testid='apply-to-license-step-next'>
+            {translate('Action.Next')}
           </Button>
           {showBackButton && (
             <Button
-              variant='outlined'
+              variant='contained'
               color='secondary'
               onClick={onClickPrev}
               data-testid='apply-to-license-step-back'>
@@ -337,11 +337,11 @@ const SelectCreationReadinessStep: FunctionComponent<SelectCreationReadinessStep
             </Button>
           )}
           <Button
-            variant='contained'
-            onClick={handleClickNext}
-            loading={contentModerationMutation.isPending}
-            data-testid='apply-to-license-step-next'>
-            {translate('Action.Next')}
+            variant='text'
+            color='secondary'
+            onClick={onCancel}
+            data-testid='apply-to-license-step-cancel'>
+            {translate('Action.Cancel')}
           </Button>
         </Flex>
       </Grid>

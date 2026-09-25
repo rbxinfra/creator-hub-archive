@@ -21,7 +21,7 @@ import { getDateRangeLabel } from '@modules/ip/license-manager/utils/timeLimited
 import CreatorThumbnailContainer from '@modules/miscellaneous/common/containers/CreatorThumbnailContainer';
 import { PageLoading } from '@modules/miscellaneous/components';
 import FailureView from '@modules/miscellaneous/components/FailureView/FailureView';
-import Flex from '@modules/miscellaneous/components/Flex';
+import { Flex } from '@modules/miscellaneous/components/Flex';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import SelectedCreatorContext from '../context/SelectedCreatorContext';
@@ -96,9 +96,9 @@ const SubmitApplicationStep: FunctionComponent<SubmitApplicationStepProps> = ({
     translationKey('Label.SelectedLicenseOwner', TranslationNamespace.Licenses),
   );
   const requestLabel = tPendingTranslation(
-    'Apply',
-    'Apply for a license',
-    translationKey('Action.Apply', TranslationNamespace.Licenses),
+    'Request',
+    'Request a license',
+    translationKey('Action.Request', TranslationNamespace.Licenses),
   );
   const context = useContext(SelectedExperienceContext);
   const { selectedExperienceId } = context;
@@ -305,15 +305,15 @@ const SubmitApplicationStep: FunctionComponent<SubmitApplicationStepProps> = ({
         <Grid item marginTop={6}>
           <Flex flexDirection='row' gap={10}>
             <Button
-              variant='text'
-              color='secondary'
-              onClick={onCancel}
+              variant='contained'
+              onClick={onClickSubmit}
               loading={applyToLicenseMutation.isPending}
-              disabled={applyToLicenseMutation.isPending}>
-              {translate('Action.Cancel')}
+              disabled={applyToLicenseMutation.isPending || isSubmitBlockedByAttachments}
+              data-testid='apply-to-license-submit'>
+              {requestLabel}
             </Button>
             <Button
-              variant='outlined'
+              variant='contained'
               color='secondary'
               onClick={onPrev}
               loading={applyToLicenseMutation.isPending}
@@ -321,12 +321,12 @@ const SubmitApplicationStep: FunctionComponent<SubmitApplicationStepProps> = ({
               {translate('Action.Back')}
             </Button>
             <Button
-              variant='contained'
-              onClick={onClickSubmit}
+              variant='text'
+              color='secondary'
+              onClick={onCancel}
               loading={applyToLicenseMutation.isPending}
-              disabled={applyToLicenseMutation.isPending || isSubmitBlockedByAttachments}
-              data-testid='apply-to-license-submit'>
-              {requestLabel}
+              disabled={applyToLicenseMutation.isPending}>
+              {translate('Action.Cancel')}
             </Button>
           </Flex>
         </Grid>

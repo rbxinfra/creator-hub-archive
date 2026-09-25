@@ -159,17 +159,17 @@ const SelectExperienceStep: FunctionComponent<SelectExperienceStepProps> = ({
       <Grid item marginTop={6}>
         <Flex flexDirection='row' gap={10}>
           <Button
+            variant='contained'
+            onClick={onClickNext}
+            data-testid='apply-to-license-step-next'>
+            {translate('Action.Next')}
+          </Button>
+          <Button
             variant='text'
             color='secondary'
             onClick={onCancel}
             data-testid='apply-to-license-step-cancel'>
             {translate('Action.Cancel')}
-          </Button>
-          <Button
-            variant='contained'
-            onClick={onClickNext}
-            data-testid='apply-to-license-step-next'>
-            {translate('Action.Next')}
           </Button>
         </Flex>
       </Grid>
