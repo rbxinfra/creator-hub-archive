@@ -1,5 +1,6 @@
 import { CreatorTaxAPIApi, TaxOnboardingTokenBlockedReason } from '@rbx/client-creator-tax-api/v1';
 import type { GetTaxOnboardingResultResponse, PaymentType } from '@rbx/client-creator-tax-api/v1';
+import { CreatorWalletsAPIApi } from '@rbx/client-creator-wallets-api/v1';
 import { createClientConfiguration } from './utils/createClientConfiguration';
 
 export {
@@ -32,6 +33,26 @@ export const getTaxOnboardingStatus = (options?: RequestInit) =>
 
 export const getTaxDevexStatus = (options?: RequestInit) =>
   creatorTaxApiClient.getTaxDevexStatus(options);
+
+export type { GetTaxFormDeliveryPreferenceResponse as TaxFormDeliveryPreferenceResponse } from '@rbx/client-creator-wallets-api/v1';
+
+// The wallets client has published these operations; the tax client has not yet. Both services
+// share this contract, and Creator Hub uses the creator-tax gateway routes for tax delivery.
+const taxFormDeliveryApiClient = new CreatorWalletsAPIApi(
+  createClientConfiguration('creator-tax', 'bedev2'),
+);
+
+export const getTaxFormDeliveryPreference = (options?: RequestInit) =>
+  taxFormDeliveryApiClient.getTaxFormDeliveryPreference(options);
+
+export const signElectronicTaxFormDelivery = (
+  request: { clientIdempotencyKey: string },
+  options?: RequestInit,
+) =>
+  taxFormDeliveryApiClient.signElectronicTaxFormDelivery(
+    { signElectronicTaxFormDeliveryRequest: request },
+    options,
+  );
 
 function getAbortError(signal: AbortSignal): Error {
   if (signal.reason instanceof Error) {

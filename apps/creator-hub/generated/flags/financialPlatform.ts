@@ -7,3 +7,8 @@ export const isTaxDocumentationOpenToDevexEligible = defineFlag({
     name: 'isTaxDocumentationOpenToDevexEligible',
     defaultValue: false,
   });
+export const isTaxFormDeliveryConsentEnabled = defineFlag({
+    namespace: 'financial-platform',
+    name: 'isTaxFormDeliveryConsentEnabled',
+    defaultValue: false,
+  });

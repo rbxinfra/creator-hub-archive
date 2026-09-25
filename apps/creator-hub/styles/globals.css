@@ -2455,6 +2455,9 @@
 .max-height-\[320px\] {
   max-height: 320px;
 }
+.max-height-\[360px\] {
+  max-height: 360px;
+}
 .max-height-\[380px\] {
   max-height: 380px;
 }
@@ -3938,6 +3941,9 @@
 .\!bg-surface-100 {
   background-color: var(--color-surface-100) !important;
 }
+.\!bg-system-emphasis {
+  background-color: var(--color-system-emphasis) !important;
+}
 .bg-\[color-mix\(in_srgb\2c var\(--color-surface-0\)_80\%\2c transparent\)\] {
   background-color: color-mix(in srgb,var(--color-surface-0) 80%,transparent);
 }
@@ -4063,6 +4069,9 @@
 }
 .bg-system-warning {
   background-color: var(--color-system-warning);
+}
+.\!opacity-\[0\.5\] {
+  opacity: 0.5 !important;
 }
 .\!opacity-\[1\] {
   opacity: 1 !important;

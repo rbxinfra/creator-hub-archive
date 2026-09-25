@@ -25,3 +25,8 @@ export const resolveTaxDocumentationStatusVariant = (
     ? (TAX_ONBOARDING_STATUS_VARIANTS[status] ?? CURRENT_TAX_DOCUMENTATION_STATUS)
     : CURRENT_TAX_DOCUMENTATION_STATUS;
 };
+
+// Consent is available once tax onboarding has started, regardless of its review outcome.
+// Missing, invalid, and unknown statuses resolve to notStarted until a known status is loaded.
+export const isTaxFormDeliveryConsentEligible = (status: string | undefined): boolean =>
+  resolveTaxDocumentationStatusVariant(status) !== 'notStarted';

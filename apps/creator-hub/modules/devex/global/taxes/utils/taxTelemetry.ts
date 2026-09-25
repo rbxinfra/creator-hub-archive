@@ -8,6 +8,9 @@ export const TAX_HUB_FLOW_COMPLETED_EVENT = 'tax_hub_flow_completed';
 export const TAX_HUB_FLOW_DURATION_EVENT = 'tax_hub_flow_duration';
 export const TAX_HUB_HELP_RAIL_TOGGLE_EVENT = 'tax_hub_help_rail_toggle';
 export const TAX_HUB_ERROR_OUT_EVENT = 'tax_hub_error_out';
+export const TAX_HUB_DELIVERY_CONSENT_PROMPT_EVENT = 'tax_hub_delivery_consent_prompt';
+export const TAX_HUB_DELIVERY_CONSENT_SELECT_EVENT = 'tax_hub_delivery_consent_select';
+export const TAX_HUB_DELIVERY_CONSENT_ERROR_EVENT = 'tax_hub_delivery_consent_error';
 
 export type TaxEntryPoint = 'devex_banner' | 'tax_status_card' | 'replace_form_dialog';
 export type TaxEntryAction = 'view' | 'start' | 'continue' | 'new_form' | 'replace_form';
@@ -33,6 +36,7 @@ export type TaxTelemetryStatus =
   | 'curing_required'
   | 'failed';
 export type TaxHelpRailAction = 'expand' | 'collapse';
+export type TaxDeliveryConsentOutcome = 'agreed' | 'dismissed';
 export type TaxFrontendErrorStage =
   | 'tax_center_load'
   | 'tax_form_load'
@@ -222,6 +226,46 @@ export const logTaxHubHelpRailToggle = (
     parameters: {
       action,
       step,
+    },
+  });
+};
+
+export const logTaxHubDeliveryConsentPrompt = (
+  logger: TaxTelemetryLogger,
+  { disclosureVersion }: { disclosureVersion: string },
+) => {
+  logger.logImpressionEvent({
+    eventName: TAX_HUB_DELIVERY_CONSENT_PROMPT_EVENT,
+    parameters: {
+      disclosure_version: disclosureVersion,
+    },
+  });
+};
+
+// disclosureVersion records the disclosure that was on screen for either outcome; only an
+// agreement is stored as consent against that version.
+export const logTaxHubDeliveryConsentSelect = (
+  logger: TaxTelemetryLogger,
+  { disclosureVersion, outcome }: { disclosureVersion: string; outcome: TaxDeliveryConsentOutcome },
+) => {
+  logger.logClickEvent({
+    eventName: TAX_HUB_DELIVERY_CONSENT_SELECT_EVENT,
+    parameters: {
+      outcome,
+      disclosure_version: disclosureVersion,
+    },
+  });
+};
+
+export const logTaxHubDeliveryConsentError = (
+  logger: TaxTelemetryLogger,
+  { disclosureVersion }: { disclosureVersion: string },
+) => {
+  logger.logErrorEvent({
+    eventName: TAX_HUB_DELIVERY_CONSENT_ERROR_EVENT,
+    parameters: {
+      disclosure_version: disclosureVersion,
+      stage: 'save',
     },
   });
 };
