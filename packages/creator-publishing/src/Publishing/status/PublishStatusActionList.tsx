@@ -114,7 +114,12 @@ const PublishStatusActionList: FunctionComponent<TPublishStatusActionListProps> 
                 leading={<ListItemLeadingIcon name='icon-regular-two-people' />}
                 trailing={
                   isGroupInviteComingSoon ? (
-                    <Button type='button' variant='SoftEmphasis' size='Small' isDisabled>
+                    <Button
+                      type='button'
+                      variant='SoftEmphasis'
+                      size='Small'
+                      className='width-[110px]'
+                      isDisabled>
                       {translateWithNamespace(PublishingNamespace, 'Action.ComingSoon')}
                     </Button>
                   ) : (

@@ -46,21 +46,85 @@ const QuestionnaireRadioButton: FunctionComponent<
   const optionId = jsonAnswer == null ? null : JSON.parse(jsonAnswer.value);
   const error = !!errors[question.id];
   const selectedOption = question.options.find((opt) => opt.id === optionId);
-  const childQuestions = validateQuestions(selectedOption?.childQuestions);
-  const childSections = validateSections(selectedOption?.childSections);
+  const childQuestions = React.useMemo(
+    () => validateQuestions(selectedOption?.childQuestions),
+    [selectedOption],
+  );
+  const childSections = React.useMemo(
+    () => validateSections(selectedOption?.childSections),
+    [selectedOption],
+  );
+  const conditionalContentRef = React.useRef<HTMLDivElement>(null);
+  const shouldScrollToConditionalContentRef = React.useRef(false);
+
+  const handleValueChange = React.useCallback(
+    (value: string) => {
+      const subQuestionsIds = traverseQuestionsForQuestionIds(childQuestions);
+      const subSectionsQuestionIds = traverseSectionsForQuestionIds(childSections);
+      shouldScrollToConditionalContentRef.current = true;
+      updateAnswer(question.id, JSON.stringify(value), [
+        ...subQuestionsIds,
+        ...subSectionsQuestionIds,
+      ]);
+    },
+    [
+      childQuestions,
+      childSections,
+      question.id,
+      traverseQuestionsForQuestionIds,
+      traverseSectionsForQuestionIds,
+      updateAnswer,
+    ],
+  );
+
+  React.useLayoutEffect(() => {
+    if (!shouldScrollToConditionalContentRef.current) {
+      return;
+    }
+    shouldScrollToConditionalContentRef.current = false;
+    conditionalContentRef.current?.scrollIntoView({
+      block: 'nearest',
+      behavior: 'smooth',
+    });
+  }, [optionId]);
 
   const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const subQuestionsIds = traverseQuestionsForQuestionIds(childQuestions);
-    const subSectionsQuestionIds = traverseSectionsForQuestionIds(childSections);
-    updateAnswer(question.id, JSON.stringify(event.target.value), [
-      ...subQuestionsIds,
-      ...subSectionsQuestionIds,
-    ]);
+    handleValueChange(event.target.value);
   };
 
   const {
     classes: { radioGroupContainer },
   } = useQuestionnaireRadioButtonStyles();
+  const SubSectionContainer = shouldUseV2
+    ? QuestionnaireSubSectionContainerV2
+    : QuestionnaireSubSectionContainer;
+  const conditionalContent =
+    childQuestions.length > 0 || childSections.length > 0 ? (
+      <div ref={conditionalContentRef}>
+        {childQuestions.map((childQuestion) => (
+          <QuestionComponent
+            key={childQuestion.id}
+            validatedAnswers={validatedAnswers}
+            errors={errors}
+            question={childQuestion}
+            updateAnswer={updateAnswer}
+            depth={depth + 1}
+            isSubQuestion
+          />
+        ))}
+        {childSections.map((childSection) => (
+          <SubSectionContainer
+            validatedAnswers={validatedAnswers}
+            errors={errors}
+            updateAnswer={updateAnswer}
+            section={childSection}
+            depth={depth + 1}
+            key={childSection.id}
+            questionComponent={QuestionComponent}
+          />
+        ))}
+      </div>
+    ) : null;
 
   if (shouldUseV2) {
     return (
@@ -72,14 +136,7 @@ const QuestionnaireRadioButton: FunctionComponent<
           <Grid className={radioGroupContainer} item>
             <FoundationRadioGroup
               value={optionId ?? undefined}
-              onValueChange={(value) => {
-                const subQuestionsIds = traverseQuestionsForQuestionIds(childQuestions);
-                const subSectionsQuestionIds = traverseSectionsForQuestionIds(childSections);
-                updateAnswer(question.id, JSON.stringify(value), [
-                  ...subQuestionsIds,
-                  ...subSectionsQuestionIds,
-                ]);
-              }}
+              onValueChange={handleValueChange}
               size='Medium'
               placement='Start'
               className='gap-small'>
@@ -92,32 +149,7 @@ const QuestionnaireRadioButton: FunctionComponent<
             </FoundationRadioGroup>
           </Grid>
         </Grid>
-        {childQuestions.length > 0 &&
-          childQuestions.map((childQuestion) => (
-            <QuestionComponent
-              key={childQuestion.id}
-              validatedAnswers={validatedAnswers}
-              errors={errors}
-              question={childQuestion}
-              updateAnswer={updateAnswer}
-              depth={depth + 1}
-              isSubQuestion
-            />
-          ))}
-        {childSections.length > 0 &&
-          childSections.map((childSection) => {
-            return (
-              <QuestionnaireSubSectionContainerV2
-                validatedAnswers={validatedAnswers}
-                errors={errors}
-                updateAnswer={updateAnswer}
-                section={childSection}
-                depth={depth + 1}
-                key={childSection.id}
-                questionComponent={QuestionComponent}
-              />
-            );
-          })}
+        {conditionalContent}
       </section>
     );
   }
@@ -145,32 +177,7 @@ const QuestionnaireRadioButton: FunctionComponent<
           </RadioGroup>
         </Grid>
       </Grid>
-      {childQuestions.length > 0 &&
-        childQuestions.map((childQuestion) => (
-          <QuestionComponent
-            key={childQuestion.id}
-            validatedAnswers={validatedAnswers}
-            errors={errors}
-            question={childQuestion}
-            updateAnswer={updateAnswer}
-            depth={depth + 1}
-            isSubQuestion
-          />
-        ))}
-      {childSections.length > 0 &&
-        childSections.map((childSection) => {
-          return (
-            <QuestionnaireSubSectionContainer
-              validatedAnswers={validatedAnswers}
-              errors={errors}
-              updateAnswer={updateAnswer}
-              section={childSection}
-              depth={depth + 1}
-              key={childSection.id}
-              questionComponent={QuestionComponent}
-            />
-          );
-        })}
+      {conditionalContent}
     </section>
   );
 };

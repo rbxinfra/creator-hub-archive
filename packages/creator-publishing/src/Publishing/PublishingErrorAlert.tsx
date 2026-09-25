@@ -1,6 +1,6 @@
-import React, { type FunctionComponent, type ReactNode } from 'react';
+import React, { type FunctionComponent } from 'react';
 import { getProductionCreatorHubUrl, type TBuildTarget } from '@rbx/env-utils';
-import { Alert, Link } from '@rbx/foundation-ui';
+import { Alert } from '@rbx/foundation-ui';
 import { useTranslationWithNamespace } from '@rbx/intl';
 import { CreatorAccountTooYoungTranslationKey } from './game-details/configureUniverseErrorUtils';
 import { InviteAgeRequirementTranslationKey } from './utils/inviteErrorUtils';
@@ -11,24 +11,16 @@ type TPublishingErrorAlertProps = {
 
 const CreationsNamespace = 'CreatorDashboard.Creations';
 const PublishingNamespace = 'CreatorDashboard.Publishing';
+const ConfigureItemNamespace = 'CreatorDashboard.ConfigureItem';
 const PublicEligibilityUrl = `${getProductionCreatorHubUrl(
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- build-time env injection
   process.env.buildTarget as TBuildTarget,
 )}/docs/production/publishing/publish-experiences-and-places#make-experience-public`;
-const PublicEligibilityLinkTag = {
+
+const StripPublicEligibilityLinkTag = {
   opening: 'publicEligibilityLinkStart',
   closing: 'publicEligibilityLinkEnd',
-  content: (content: ReactNode) => (
-    <Link
-      href={PublicEligibilityUrl}
-      target='_blank'
-      rel='noopener noreferrer'
-      variant='Inline'
-      underline='always'
-      isExternal={false}>
-      {content}
-    </Link>
-  ),
+  content: () => null,
 };
 
 const PublishingErrorAlert: FunctionComponent<TPublishingErrorAlertProps> = ({
@@ -36,14 +28,30 @@ const PublishingErrorAlert: FunctionComponent<TPublishingErrorAlertProps> = ({
 }) => {
   const { translate, translateHTML } = useTranslationWithNamespace(CreationsNamespace);
   const { translate: translatePublishing } = useTranslationWithNamespace(PublishingNamespace);
+  const { translate: translateConfigureItem } = useTranslationWithNamespace(ConfigureItemNamespace);
+
+  if (translationKey === CreatorAccountTooYoungTranslationKey) {
+    return (
+      <Alert
+        severity='Error'
+        variant='Feedback'
+        hasCloseAffordance={false}
+        primaryActionLabel={translateConfigureItem('Action.View')}
+        primaryActionLinkTarget={
+          <a href={PublicEligibilityUrl} target='_blank' rel='noopener noreferrer'>
+            {translateConfigureItem('Action.View')}
+          </a>
+        }>
+        {translateHTML(translationKey, [StripPublicEligibilityLinkTag])}
+      </Alert>
+    );
+  }
 
   return (
     <Alert severity='Error' variant='Feedback' hasCloseAffordance={false}>
-      {translationKey === CreatorAccountTooYoungTranslationKey
-        ? translateHTML(translationKey, [PublicEligibilityLinkTag])
-        : translationKey === InviteAgeRequirementTranslationKey
-          ? translatePublishing(translationKey)
-          : translate(translationKey)}
+      {translationKey === InviteAgeRequirementTranslationKey
+        ? translatePublishing(translationKey)
+        : translate(translationKey)}
     </Alert>
   );
 };

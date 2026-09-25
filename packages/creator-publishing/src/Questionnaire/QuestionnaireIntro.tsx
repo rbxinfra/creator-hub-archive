@@ -24,7 +24,6 @@ export type TQuestionnaireIntroProps = {
 const QuestionnaireIntro: FunctionComponent<TQuestionnaireIntroProps> = ({
   choice,
   isPublishing = false,
-  isAgeVerified = true,
   hideSelectedIndicator = false,
   usePublishOnRobloxLabel = false,
   publishErrorKey,
@@ -34,7 +33,6 @@ const QuestionnaireIntro: FunctionComponent<TQuestionnaireIntroProps> = ({
   onPublish,
 }) => {
   const locale = useLocalization().locale ?? Locale.English;
-  const showPublish = choice === 'no' && isAgeVerified;
   const hasNoRestrictedContent = choice === 'no';
   const handleSelectYes = useCallback(() => onSelect('yes'), [onSelect]);
   const handleSelectNo = useCallback(() => onSelect('no'), [onSelect]);
@@ -42,36 +40,38 @@ const QuestionnaireIntro: FunctionComponent<TQuestionnaireIntroProps> = ({
   return (
     <div className='flex flex-col height-[100vh] [box-sizing:border-box] gap-large padding-large max-width-[640px] [.studio-webview_&]:padding-none'>
       <div data-publishing-transition-content className='min-height-0 grow scroll-y'>
-        <div className='flex min-height-full flex-col gap-large [.studio-webview_&]:padding-x-xxlarge'>
+        <div className='flex min-height-full flex-col gap-medium [.studio-webview_&]:padding-x-xxlarge'>
           {publishErrorKey !== undefined && (
             <PublishingErrorAlert translationKey={publishErrorKey} />
           )}
 
-          <span className='text-title-large content-emphasis'>
-            <Translate translationKey='Heading.TargetAgeGroup' namespace={NAMESPACE} />
-          </span>
           <div className='flex flex-col gap-medium'>
-            <div className='flex flex-col gap-xsmall'>
-              <span className='text-title-medium content-emphasis'>
-                <Translate translationKey='Label.RestrictedContent' namespace={NAMESPACE} />
+            <div className='flex flex-col gap-medium'>
+              <span className='text-title-large content-emphasis'>
+                <Translate translationKey='Heading.TargetAgeGroup' namespace={NAMESPACE} />
               </span>
-              <span className='text-body-medium content-muted'>
-                <Translate translationKey='Description.RestrictedContent' namespace={NAMESPACE} />{' '}
-                <Link
-                  href={`https://en.help.roblox.com/hc/${locale}/articles/15869919570708-Restricted-Content-Policy`}
-                  target='_blank'
-                  rel='noopener noreferrer'
-                  variant='Inline'
-                  size='Medium'
-                  color='Standard'
-                  underline='always'
-                  isExternal={false}>
-                  <Translate translationKey='Action.LearnMore' namespace={NAMESPACE} />
-                </Link>
-              </span>
+              <div className='flex flex-col gap-xsmall'>
+                <span className='text-title-medium content-emphasis'>
+                  <Translate translationKey='Label.RestrictedContent' namespace={NAMESPACE} />
+                </span>
+                <span className='text-body-medium content-muted'>
+                  <Translate translationKey='Description.RestrictedContent' namespace={NAMESPACE} />{' '}
+                  <Link
+                    href={`https://en.help.roblox.com/hc/${locale}/articles/15869919570708-Restricted-Content-Policy`}
+                    target='_blank'
+                    rel='noopener noreferrer'
+                    variant='Inline'
+                    size='Medium'
+                    color='Standard'
+                    underline='always'
+                    isExternal={false}>
+                    <Translate translationKey='Action.LearnMore' namespace={NAMESPACE} />
+                  </Link>
+                </span>
+              </div>
             </div>
 
-            <div className='flex flex-col gap-small'>
+            <div className='flex flex-col gap-small [&>button]:padding-medium'>
               <OptionSelector
                 layout='Horizontal'
                 size='Small'
@@ -98,7 +98,7 @@ const QuestionnaireIntro: FunctionComponent<TQuestionnaireIntroProps> = ({
       </div>
 
       <footer className='flex shrink-0 gap-small items-center justify-end [.studio-webview_&]:padding-x-xxlarge'>
-        {showPublish ? (
+        {hasNoRestrictedContent ? (
           <span className='text-body-small content-muted margin-right-auto'>
             <Translate translationKey='Description.Publish' namespace={NAMESPACE} />
           </span>
@@ -113,13 +113,10 @@ const QuestionnaireIntro: FunctionComponent<TQuestionnaireIntroProps> = ({
             isLoading={isPublishing}
             isDisabled={isPublishing}
             onClick={onPublish}>
-            {showPublish && usePublishOnRobloxLabel ? (
+            {usePublishOnRobloxLabel ? (
               <Translate translationKey='Action.PublishOnRoblox' namespace={PUBLISHING_NAMESPACE} />
             ) : (
-              <Translate
-                translationKey={showPublish ? 'Button.Publish' : 'Button.Continue'}
-                namespace={NAMESPACE}
-              />
+              <Translate translationKey='Button.Publish' namespace={NAMESPACE} />
             )}
           </Button>
         ) : (

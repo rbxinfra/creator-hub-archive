@@ -58,6 +58,7 @@ const Invite: FunctionComponent<TInviteProps> = ({
   const [searchValue, setSearchValue] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [isSharing, setIsSharing] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const isSharingRef = useRef(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const isSearchTooLong = searchValue.trim().length > MAX_SEARCH_LENGTH;
@@ -184,12 +185,21 @@ const Invite: FunctionComponent<TInviteProps> = ({
   const isListLoading = isPlaytestersLoading || isFriendsLoading || isProfilesLoading;
   const loadError = playtestersError ?? friendsError ?? profilesError;
   const hasExistingPlaytesters = initialPlaytesterIds.size > 0;
+  const hasNoFriends =
+    !isListLoading &&
+    !loadError &&
+    searchQuery === '' &&
+    friendIds.length === 0 &&
+    !hasExistingPlaytesters;
   const playtestersQueryKey = useMemo(() => getPlaytestersQueryKey(universeId), [universeId]);
 
-  const handleRefresh = useCallback(() => {
-    void refetchPlaytesters();
-    void refetchFriends();
-    void refetchProfiles();
+  const handleRefresh = useCallback(async () => {
+    setIsRefreshing(true);
+    try {
+      await Promise.all([refetchPlaytesters(), refetchFriends(), refetchProfiles()]);
+    } finally {
+      setIsRefreshing(false);
+    }
   }, [refetchPlaytesters, refetchFriends, refetchProfiles]);
 
   const handleAddMoreCollaborators = useCallback(() => {
@@ -291,6 +301,7 @@ const Invite: FunctionComponent<TInviteProps> = ({
             placeholder={translateWithNamespace(ControlsNamespace, 'Label.Search')}
             aria-label={translateWithNamespace(PublishingNamespace, 'Label.SearchByUser')}
             value={searchValue}
+            isDisabled={hasNoFriends}
             onChange={(event) => setSearchValue(event.target.value)}
             trailingIconNode={
               searchValue === '' ? undefined : (
@@ -319,8 +330,8 @@ const Invite: FunctionComponent<TInviteProps> = ({
           <div className='flex min-height-full flex-col [.studio-webview_&]:padding-x-xxlarge'>
             <PlaytesterList
               users={sortedUsers}
-              isLoading={isListLoading}
-              hasError={Boolean(loadError)}
+              isLoading={isListLoading || isRefreshing}
+              hasError={Boolean(loadError) && !isRefreshing}
               searchQuery={searchQuery}
               selectedUserIds={currentSelection}
               onToggleUser={toggleSelectedPlaytester}
@@ -329,8 +340,13 @@ const Invite: FunctionComponent<TInviteProps> = ({
         </div>
       </div>
       <footer className='flex shrink-0 items-center gap-small padding-x-xxlarge padding-top-medium padding-bottom-xxlarge [.studio-webview_&]:padding-bottom-none'>
-        {loadError ? (
-          <Button size='Small' className='margin-left-auto' onClick={handleRefresh}>
+        {loadError || isRefreshing ? (
+          <Button
+            size='Small'
+            className='margin-left-auto'
+            isLoading={isRefreshing}
+            isDisabled={isRefreshing}
+            onClick={handleRefresh}>
             {translateWithNamespace(PublishingNamespace, 'Action.Refresh')}
           </Button>
         ) : (
@@ -359,7 +375,7 @@ const Invite: FunctionComponent<TInviteProps> = ({
               size='Small'
               onClick={handleShare}
               isLoading={isMutating}
-              isDisabled={isListLoading || isMutating}>
+              isDisabled={isListLoading || isMutating || hasNoFriends}>
               {hasExistingPlaytesters
                 ? translateWithNamespace(ControlsNamespace, 'Action.Save')
                 : translateWithNamespace(PublishingNamespace, 'Action.Invite')}

@@ -75,6 +75,8 @@ const PublishStatusSummary: FunctionComponent<TPublishStatusSummaryProps> = ({
 
   const subtextKey = subtextKeys[variant];
   const editDetailsLabel = translateWithNamespace(PublishingNamespace, 'Action.EditDetails');
+  const copyGameLinkLabel = translateWithNamespace(PublishingNamespace, 'Action.CopyGameLink');
+  const copiedLabel = translateWithNamespace(PublishingNamespace, 'Action.Copied');
   const iconFrameClass = clsx(
     'shrink-0 radius-medium',
     isPrivate
@@ -170,13 +172,30 @@ const PublishStatusSummary: FunctionComponent<TPublishStatusSummaryProps> = ({
                   type='button'
                   variant='Standard'
                   size='XSmall'
-                  className='max-width-full text-truncate-end'
+                  className='min-width-[118px] max-width-full shrink-0'
                   icon={
                     hasCopiedExperienceUrl ? 'icon-filled-circle-check' : 'icon-regular-chain-link'
                   }
-                  aria-label={`${translateWithNamespace(ControlsNamespace, 'Action.Copy')} ${experienceUrl}`}
+                  aria-label={
+                    hasCopiedExperienceUrl
+                      ? copiedLabel
+                      : `${translateWithNamespace(ControlsNamespace, 'Action.Copy')} ${experienceUrl}`
+                  }
                   onClick={handleCopyExperienceUrl}>
-                  {translateWithNamespace(PublishingNamespace, 'Action.CopyGameLink')}
+                  <span className='inline-grid max-width-full'>
+                    <span
+                      aria-hidden={!hasCopiedExperienceUrl}
+                      className={clsx('text-truncate-end', !hasCopiedExperienceUrl && 'invisible')}
+                      style={{ gridArea: '1 / 1' }}>
+                      {copiedLabel}
+                    </span>
+                    <span
+                      aria-hidden={hasCopiedExperienceUrl}
+                      className={clsx('text-truncate-end', hasCopiedExperienceUrl && 'invisible')}
+                      style={{ gridArea: '1 / 1' }}>
+                      {copyGameLinkLabel}
+                    </span>
+                  </span>
                 </Button>
                 <Button type='button' variant='Standard' size='XSmall' onClick={onEditDetails}>
                   {editDetailsLabel}
