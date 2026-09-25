@@ -1,6 +1,6 @@
 import { getErrorCodeFromHttpResponse } from './getErrorCodeFromHttpResponse';
 
-enum PlaytesterErrorCode {
+export enum PlaytesterErrorCode {
   AuthorizationDenied = 0,
   UniverseNotFound = 1,
   NotAuthorized = 2,

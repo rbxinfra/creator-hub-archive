@@ -5,7 +5,7 @@ export const CreatorAccountTooYoungTranslationKey = 'Error.CreatorAccountTooYoun
 const CreatorAccountTooYoungConfigurationErrorCode = 40;
 const CreatorAccountTooYoungActivateErrorCode = 16;
 
-enum ConfigureUniverseErrorCode {
+export enum ConfigureUniverseErrorCode {
   InvalidUniverse = 1,
   InvalidUniversePermissions = 2,
   NameOrDescriptionRejected = 7,
