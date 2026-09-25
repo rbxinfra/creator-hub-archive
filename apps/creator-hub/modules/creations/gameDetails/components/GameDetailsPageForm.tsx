@@ -123,6 +123,7 @@ type TGameDetailsPageFormProps = {
   isGenreLocked: boolean;
   genreLockExpirationTime?: Date;
   isPromotionalTextEnabled: boolean;
+  canViewAudienceReach: boolean;
   isSaving: boolean;
   submissionErrorKey: string | null;
   onSave: (values: TGameDetailsPageFormValues) => Promise<void>;
@@ -173,6 +174,7 @@ const GameDetailsPageForm: FunctionComponent<TGameDetailsPageFormProps> = ({
   isGenreLocked,
   genreLockExpirationTime,
   isPromotionalTextEnabled,
+  canViewAudienceReach,
   isSaving,
   submissionErrorKey,
   onSave,
@@ -233,6 +235,7 @@ const GameDetailsPageForm: FunctionComponent<TGameDetailsPageFormProps> = ({
   );
   const iconHref = creatorHub.dashboard.getPlaceIconUrl(universeId, rootPlaceId);
   const thumbnailHref = creatorHub.dashboard.getPlaceThumbnailsUrl(universeId, rootPlaceId);
+  const audienceReachHref = `/dashboard/creations/experiences/${universeId}/audience-reach`;
   const availableSubgenres = selectedGenre in genreToSubgenre ? genreToSubgenre[selectedGenre] : [];
   const handleGenreChange = useCallback(
     (value: string) => {
@@ -241,7 +244,6 @@ const GameDetailsPageForm: FunctionComponent<TGameDetailsPageFormProps> = ({
     },
     [setValue],
   );
-
   return (
     <form
       // No padding-bottom: `sticky` can't push the footer outside this form, so trailing padding
@@ -472,6 +474,30 @@ const GameDetailsPageForm: FunctionComponent<TGameDetailsPageFormProps> = ({
         </div>
 
         <Divider />
+
+        {canViewAudienceReach && (
+          <Alert severity='Info' variant='Feedback' hasCloseAffordance={false}>
+            <span>
+              {translateWithNamespaceHTML(
+                TranslationNamespace.ConfigureItem,
+                'Message.AccessSettingsMovedToManageReach',
+                [
+                  {
+                    opening: 'linkStart',
+                    closing: 'linkEnd',
+                    content(chunks) {
+                      return (
+                        <Link asChild variant='Inline' size='Medium' underline='always'>
+                          <NextLink href={audienceReachHref}>{chunks}</NextLink>
+                        </Link>
+                      );
+                    },
+                  },
+                ],
+              )}
+            </span>
+          </Alert>
+        )}
 
         <section className='flex flex-col gap-small'>
           <h2 className='text-heading-small content-emphasis'>

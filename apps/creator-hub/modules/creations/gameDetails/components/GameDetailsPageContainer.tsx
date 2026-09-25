@@ -1,8 +1,10 @@
 import type { FunctionComponent } from 'react';
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation, withTranslation } from '@rbx/intl';
+import { useAnalyticsExperiencePermissions } from '@modules/experience-analytics-shared/hooks/useAnalyticsPermissions';
 import genreToSubgenre from '@modules/experience-genre/constants/taxonomy';
 import { getGenreAndSubgenre } from '@modules/experience-genre/utils/genreTypeUtils';
+import { uninitializedUniverseId } from '@modules/miscellaneous/common';
 import FailureView from '@modules/miscellaneous/components/FailureView/FailureView';
 import PageLoading from '@modules/miscellaneous/components/PageLoading';
 import AccessDeniedPage from '@modules/miscellaneous/error/components/AccessDeniedPage';
@@ -12,6 +14,7 @@ import {
   useGetExperienceGenre,
   useUpdateExperienceGenre,
 } from '@modules/react-query/experienceGenre/experienceGenreQueries';
+import { useUniversePermissions } from '@modules/react-query/organizations';
 import usePromotionalTextEnabled from '../../basicSettings/hooks/usePromotionalTextEnabled';
 import {
   useGameDetailsPageData,
@@ -41,6 +44,12 @@ const GameDetailsPageContainer: FunctionComponent = () => {
     isLoading,
     isError,
   } = useGameDetailsPageData();
+  const { userCanViewAnalyticsForUniverse, isPending: isPendingAnalyticsExperiencePermissions } =
+    useAnalyticsExperiencePermissions(gameDetails?.id ?? uninitializedUniverseId);
+  const { data: universePermissions, isPending: isPendingUniversePermissions } =
+    useUniversePermissions(gameDetails?.id);
+  const canViewAudienceReach =
+    userCanViewAnalyticsForUniverse || universePermissions?.publish === true;
   const isPromotionalTextEnabled = usePromotionalTextEnabled(configuration?.promotionalText);
   const genreQuery = useGetExperienceGenre(gameDetails?.id);
   const { refetch: refetchGenre } = genreQuery;
@@ -114,7 +123,12 @@ const GameDetailsPageContainer: FunctionComponent = () => {
     ],
   );
 
-  if (isLoading || genreQuery.isLoading) {
+  if (
+    isLoading ||
+    genreQuery.isLoading ||
+    isPendingAnalyticsExperiencePermissions ||
+    isPendingUniversePermissions
+  ) {
     return <PageLoading />;
   }
   if (isError || gameDetails === null || gameDetails === undefined) {
@@ -157,6 +171,7 @@ const GameDetailsPageContainer: FunctionComponent = () => {
       isGenreLocked={isGenreLocked}
       genreLockExpirationTime={genreLockExpirationTime ?? undefined}
       isPromotionalTextEnabled={isPromotionalTextEnabled}
+      canViewAudienceReach={canViewAudienceReach}
       isSaving={updateConfiguration.isPending || updateGenre.isPending}
       submissionErrorKey={submissionErrorKey}
       onSave={handleSave}
