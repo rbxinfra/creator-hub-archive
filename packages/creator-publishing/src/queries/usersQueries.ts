@@ -1,6 +1,7 @@
 import { queryOptions, skipToken } from '@tanstack/react-query';
 import createFetchClient from '@rbx/client-users';
 import createLazyFetchClient from '../clients/createLazyFetchClient';
+import createQueryError from './utils/createQueryError';
 import { getBEDEV1ServiceBasePath } from './utils/getBasePaths';
 
 const getUsersClient = createLazyFetchClient(createFetchClient, {
@@ -12,9 +13,9 @@ const getUsersClient = createLazyFetchClient(createFetchClient, {
 export const getAuthenticatedUserQueryKey = () => ['authenticatedUser'] as const;
 
 export const fetchAuthenticatedUser = async () => {
-  const { data, error } = await getUsersClient().GET('/v1/users/authenticated');
+  const { data, error, response } = await getUsersClient().GET('/v1/users/authenticated');
   if (error) {
-    throw new Error('Failed to fetch authenticated user.', { cause: error });
+    throw createQueryError('Failed to fetch authenticated user.', error, response);
   }
   return data;
 };
@@ -37,11 +38,11 @@ export const getUsersByIdsQueryOptions = (userIds: Array<number>) =>
     queryFn:
       userIds.length > 0
         ? async () => {
-            const { data, error } = await getUsersClient().POST('/v1/users', {
+            const { data, error, response } = await getUsersClient().POST('/v1/users', {
               body: { userIds },
             });
             if (error) {
-              throw new Error('Failed to fetch users by ids.', { cause: error });
+              throw createQueryError('Failed to fetch users by ids.', error, response);
             }
             return data;
           }

@@ -36,7 +36,7 @@ const STUDIO_WEB_VIEW_FRAME = 'height-full max-width-[640px]';
 
 interface QuestionnaireStudioContainerProps {
   universeId: number;
-  /** Leaves the questionnaire without submitting — the footer Back on the first step and the load-failure retry. */
+  /** Leaves the questionnaire without submitting when Back is pressed on the first step. */
   onBack: VoidFunction;
   /** A submission succeeded; the host takes the creator on to the rest of the publishing flow. */
   onPublishSuccess: VoidFunction;
@@ -169,8 +169,7 @@ const QuestionnaireStudioContainer: FunctionComponent<QuestionnaireStudioContain
   const {
     data: questionnaireIdData,
     refetch: refetchQuestionnaireId,
-    isLoading: isLatestQuestionnaireIdLoading,
-    isError: isLatestQuestionnaireIdError,
+    isPending: isLatestQuestionnaireIdPending,
     error: questionnaireIdError,
   } = useLatestQuestionnaireId(universeId);
   const questionnaireId = questionnaireIdData?.questionnaireId;
@@ -184,14 +183,12 @@ const QuestionnaireStudioContainer: FunctionComponent<QuestionnaireStudioContain
 
   const {
     data: questionnaireData,
-    isLoading: isQuestionnaireLoading,
-    isError: isQuestionnaireError,
+    isPending: isQuestionnairePending,
     error: questionnaireError,
   } = useQuestionnaire(questionnaireId, localeCode);
   const {
     data: answersData,
-    isLoading: isAnswerLoading,
-    isError: isAnswerError,
+    isPending: isAnswerPending,
     error: answersError,
   } = useAnswers(universeId);
 
@@ -210,9 +207,10 @@ const QuestionnaireStudioContainer: FunctionComponent<QuestionnaireStudioContain
   }, [refetchQuestionnaireId]);
 
   const isInitialDataLoading =
-    isLatestQuestionnaireIdLoading || isAnswerLoading || isQuestionnaireLoading;
-  const hasLoadError = isLatestQuestionnaireIdError || isAnswerError || isQuestionnaireError;
-  const shouldShowLoadFailure = hasLoadError || !questionnaireData || !questionnaireId;
+    isLatestQuestionnaireIdPending ||
+    isAnswerPending ||
+    (questionnaireId !== undefined && isQuestionnairePending);
+  const shouldShowLoadFailure = !questionnaireData || !questionnaireId || answersData === undefined;
   const loadError = questionnaireIdError ?? questionnaireError ?? answersError;
   const isAttemptActive = !isInitialDataLoading && questionnaireData != null;
   useQuestionnaireAttemptTiming(universeId, questionnaireId, isAttemptActive);
@@ -233,24 +231,6 @@ const QuestionnaireStudioContainer: FunctionComponent<QuestionnaireStudioContain
     hasStartedRef.current = true;
     startAttempt();
   }, [questionnaireId, startAttempt]);
-
-  useEffect(() => {
-    if (isInitialDataLoading || !shouldShowLoadFailure) {
-      return;
-    }
-
-    networkRequestManager.handleNetworkRequestFailure(
-      loadError,
-      showToastUserError,
-      showToastNetworkError,
-    );
-  }, [
-    isInitialDataLoading,
-    loadError,
-    shouldShowLoadFailure,
-    showToastNetworkError,
-    showToastUserError,
-  ]);
 
   const setAnswers = useCallback((questionId: string, nextAnswers: ValidatedAnswer[]) => {
     setEditedAnswers(nextAnswers);
@@ -415,7 +395,9 @@ const QuestionnaireStudioContainer: FunctionComponent<QuestionnaireStudioContain
   }
 
   if (shouldShowLoadFailure) {
-    return null;
+    throw loadError instanceof Error
+      ? loadError
+      : new Error('Failed to load the Studio questionnaire.', { cause: loadError });
   }
 
   if (isPreviewing) {

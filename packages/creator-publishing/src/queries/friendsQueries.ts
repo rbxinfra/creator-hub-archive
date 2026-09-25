@@ -1,6 +1,7 @@
 import { queryOptions, skipToken } from '@tanstack/react-query';
 import createFetchClient from '@rbx/client-friends';
 import createLazyFetchClient from '../clients/createLazyFetchClient';
+import createQueryError from './utils/createQueryError';
 import { getBEDEV1ServiceBasePath } from './utils/getBasePaths';
 
 const getFriendsClient = createLazyFetchClient(createFetchClient, {
@@ -22,14 +23,14 @@ export const getSearchUserFriendsQueryOptions = (userId: number, query: string) 
     queryFn:
       userId > 0
         ? async () => {
-            const { data, error } = await getFriendsClient().GET(
+            const { data, error, response } = await getFriendsClient().GET(
               '/v1/users/{userId}/friends/search',
               {
                 params: { path: { userId }, query: { query } },
               },
             );
             if (error) {
-              throw new Error('Failed to search user friends.', { cause: error });
+              throw createQueryError('Failed to search user friends.', error, response);
             }
             return data;
           }

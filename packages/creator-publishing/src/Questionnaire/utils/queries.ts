@@ -1,7 +1,6 @@
 import type { UseMutationOptions } from '@tanstack/react-query';
 import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ValidateResponseResponse } from '@rbx/client-experience-questionnaire/v1';
-import { StatusCodes } from '@rbx/core';
 import experienceGuidelinesServiceApiClient from '../clients/experienceGuidelinesService';
 import type {
   GetDetailedGuidelinesResponse,
@@ -33,22 +32,18 @@ type TUseMutationOptions<D = unknown, T = void> = Omit<
   UseMutationOptions<D, Error, T>,
   'mutationKey' | 'mutationFn'
 >;
-// `number`, not `StatusCodes`: `getResponseFromError` reports a bare status code, and comparing the
-// two types trips `no-unsafe-enum-comparison`.
-const RETRYABLE_STATUSES: readonly number[] = [
-  StatusCodes.BAD_GATEWAY,
-  StatusCodes.GATEWAY_TIMEOUT,
-];
+const QUERY_RETRY_COUNT = 2;
+const HTTP_SERVER_ERROR_MIN = 500;
+const HTTP_SERVER_ERROR_MAX = 599;
 
 const retry = (failureCount: number, error: Error) => {
-  if (failureCount > 1) {
+  if (failureCount >= QUERY_RETRY_COUNT) {
     return false;
   }
   const status = getResponseFromError(error)?.status;
-  if (status === undefined) {
-    return false;
-  }
-  return RETRYABLE_STATUSES.includes(status);
+  return (
+    status === undefined || (status >= HTTP_SERVER_ERROR_MIN && status <= HTTP_SERVER_ERROR_MAX)
+  );
 };
 
 // Do not pin `staleTime` here. It would not remove a loading state — the page gates on `isPending`,

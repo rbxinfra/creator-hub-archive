@@ -2,6 +2,7 @@ import { queryOptions } from '@tanstack/react-query';
 import createFetchClient from '@rbx/client-core-content-api';
 import type { GetUniverseAgeEstimationStatusResponse } from '@rbx/client-core-content-api/v1';
 import createLazyFetchClient from '../clients/createLazyFetchClient';
+import createQueryError from './utils/createQueryError';
 import { getBEDEV2ServiceBasePath } from './utils/getBasePaths';
 
 const getCoreContentClient = createLazyFetchClient(createFetchClient, {
@@ -42,14 +43,14 @@ export const isAgeEstimationVerified = (data: TUniverseAgeEstimationStatus | und
 export const fetchUniverseAgeEstimationStatus = async (
   universeId: number,
 ): Promise<TUniverseAgeEstimationStatus> => {
-  const { data, error } = await getCoreContentClient().GET(
+  const { data, error, response } = await getCoreContentClient().GET(
     '/v2/universe/{universeId}/age-estimation-status',
     {
       params: { path: { universeId } },
     },
   );
   if (error || !data) {
-    throw new Error('Failed to fetch universe age estimation status.', { cause: error });
+    throw createQueryError('Failed to fetch universe age estimation status.', error, response);
   }
   return data;
 };

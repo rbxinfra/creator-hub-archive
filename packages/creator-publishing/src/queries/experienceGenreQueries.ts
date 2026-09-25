@@ -1,6 +1,7 @@
 import { mutationOptions, queryOptions } from '@tanstack/react-query';
 import createFetchClient from '@rbx/client-experience-genre-service';
 import createLazyFetchClient from '../clients/createLazyFetchClient';
+import createQueryError from './utils/createQueryError';
 import { getBEDEV2ServiceBasePath } from './utils/getBasePaths';
 
 const GenreTaxonomyVersion = 1;
@@ -15,17 +16,20 @@ export const getExperienceGenreQueryKey = (universeId: number) =>
   ['experienceGenre', universeId] as const;
 
 export const fetchExperienceGenre = async (universeId: number) => {
-  const { data, error } = await getExperienceGenreClient().GET('/v1/Creator/ExperienceGenre', {
-    params: {
-      query: {
-        universeId,
-        genreTaxonomyVersion: GenreTaxonomyVersion,
-        'responseOptions.includeUpdateLockExpirationTime': true,
+  const { data, error, response } = await getExperienceGenreClient().GET(
+    '/v1/Creator/ExperienceGenre',
+    {
+      params: {
+        query: {
+          universeId,
+          genreTaxonomyVersion: GenreTaxonomyVersion,
+          'responseOptions.includeUpdateLockExpirationTime': true,
+        },
       },
     },
-  });
+  );
   if (error !== undefined) {
-    throw new Error('Failed to fetch experience genre.', { cause: error });
+    throw createQueryError('Failed to fetch experience genre.', error, response);
   }
   return data;
 };

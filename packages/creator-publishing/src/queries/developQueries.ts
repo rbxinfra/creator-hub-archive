@@ -2,6 +2,7 @@ import { mutationOptions, queryOptions } from '@tanstack/react-query';
 import createFetchClient from '@rbx/client-develop';
 import createLazyFetchClient from '../clients/createLazyFetchClient';
 import type { TAudience } from '../Publishing/utils/audienceUtils';
+import createQueryError from './utils/createQueryError';
 import { getBEDEV1ServiceBasePath } from './utils/getBasePaths';
 
 const getDevelopClient = createLazyFetchClient(createFetchClient, {
@@ -14,7 +15,7 @@ export const getUniverseConfigurationQueryOptions = (universeId: number, rootPla
   return queryOptions({
     queryKey: ['universeConfiguration', universeId, rootPlaceId],
     queryFn: async () => {
-      const { data, error } = await getDevelopClient().GET(
+      const { data, error, response } = await getDevelopClient().GET(
         '/v2/universes/{universeId}/configuration',
         {
           params: { path: { universeId } },
@@ -22,7 +23,7 @@ export const getUniverseConfigurationQueryOptions = (universeId: number, rootPla
         },
       );
       if (error) {
-        throw new Error('Failed to fetch universe configuration.', { cause: error });
+        throw createQueryError('Failed to fetch universe configuration.', error, response);
       }
       return data;
     },
@@ -62,14 +63,14 @@ export const getPlaytestersQueryKey = (universeId: number) =>
   ['universePlaytesters', universeId] as const;
 
 const fetchPlaytesters = async (universeId: number) => {
-  const { data, error } = await getDevelopClient().GET(
+  const { data, error, response } = await getDevelopClient().GET(
     '/v1/universes/{universeId}/configuration/playtesters',
     {
       params: { path: { universeId } },
     },
   );
   if (error) {
-    throw new Error('Failed to fetch playtesters.', { cause: error });
+    throw createQueryError('Failed to fetch playtesters.', error, response);
   }
   return data;
 };
@@ -78,14 +79,14 @@ export const getPlaytestersQueryOptions = (universeId: number) => {
   return queryOptions({
     queryKey: getPlaytestersQueryKey(universeId),
     queryFn: async () => {
-      const { data, error } = await getDevelopClient().GET(
+      const { data, error, response } = await getDevelopClient().GET(
         '/v1/universes/{universeId}/configuration/playtesters',
         {
           params: { path: { universeId } },
         },
       );
       if (error) {
-        throw new Error('Failed to fetch playtesters.', { cause: error });
+        throw createQueryError('Failed to fetch playtesters.', error, response);
       }
       return data;
     },

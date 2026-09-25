@@ -1,6 +1,7 @@
 import { queryOptions, skipToken } from '@tanstack/react-query';
 import createFetchClient from '@rbx/client-thumbnails';
 import createLazyFetchClient from '../clients/createLazyFetchClient';
+import createQueryError from './utils/createQueryError';
 import { getBEDEV1ServiceBasePath } from './utils/getBasePaths';
 
 const MaxGameThumbnails = 10;
@@ -21,7 +22,7 @@ export const getGameIconQueryOptions = (universeId: number) => {
   return queryOptions({
     queryKey: getGameIconQueryKey(universeId),
     queryFn: async () => {
-      const { data, error } = await getThumbnailsClient().GET('/v1/games/icons', {
+      const { data, error, response } = await getThumbnailsClient().GET('/v1/games/icons', {
         params: {
           query: {
             universeIds: [universeId],
@@ -32,7 +33,7 @@ export const getGameIconQueryOptions = (universeId: number) => {
         },
       });
       if (error) {
-        throw new Error('Failed to fetch game icon.', { cause: error });
+        throw createQueryError('Failed to fetch game icon.', error, response);
       }
       return data?.data?.[0]?.imageUrl;
     },
@@ -43,19 +44,22 @@ export const getGameThumbnailQueryOptions = (universeId: number) => {
   return queryOptions({
     queryKey: getGameThumbnailQueryKey(universeId),
     queryFn: async () => {
-      const { data, error } = await getThumbnailsClient().GET('/v1/games/multiget/thumbnails', {
-        params: {
-          query: {
-            universeIds: [universeId],
-            size: '576x324',
-            format: 'Webp',
-            countPerUniverse: MaxGameThumbnails,
+      const { data, error, response } = await getThumbnailsClient().GET(
+        '/v1/games/multiget/thumbnails',
+        {
+          params: {
+            query: {
+              universeIds: [universeId],
+              size: '576x324',
+              format: 'Webp',
+              countPerUniverse: MaxGameThumbnails,
+            },
           },
         },
-      });
+      );
 
       if (error) {
-        throw new Error('Failed to fetch game thumbnail.', { cause: error });
+        throw createQueryError('Failed to fetch game thumbnail.', error, response);
       }
 
       const thumbnails = data?.data?.[0]?.thumbnails ?? [];
@@ -78,13 +82,16 @@ export const getAvatarHeadshotsQueryOptions = (userIds: Array<number>) =>
     queryFn:
       userIds.length > 0
         ? async () => {
-            const { data, error } = await getThumbnailsClient().GET('/v1/users/avatar-headshot', {
-              params: {
-                query: { userIds, size: '150x150', format: 'Webp', isCircular: 'true' },
+            const { data, error, response } = await getThumbnailsClient().GET(
+              '/v1/users/avatar-headshot',
+              {
+                params: {
+                  query: { userIds, size: '150x150', format: 'Webp', isCircular: 'true' },
+                },
               },
-            });
+            );
             if (error) {
-              throw new Error('Failed to fetch avatar headshots.', { cause: error });
+              throw createQueryError('Failed to fetch avatar headshots.', error, response);
             }
             return data;
           }
