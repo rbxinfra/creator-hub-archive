@@ -7,3 +7,8 @@ export const imageLocalizationSettingsEnabled = defineFlag({
     name: 'imageLocalizationSettingsEnabled',
     defaultValue: false,
   });
+export const imageTranslationAllowlist = defineFlag({
+    namespace: 'localization',
+    name: 'imageTranslationAllowlist',
+    defaultValue: false,
+  });

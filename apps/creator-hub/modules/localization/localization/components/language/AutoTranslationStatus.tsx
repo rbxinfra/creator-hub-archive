@@ -3,6 +3,7 @@ import React, { useMemo } from 'react';
 import { useTranslation } from '@rbx/intl';
 import { Typography, Grid, CircularProgress, InfoOutlinedIcon, Tooltip } from '@rbx/ui';
 import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
+import useImageTranslationAllowlist from '../../../common/hooks/useImageTranslationAllowlist';
 import uselanguageManagement from '../../hooks/useLanguageManagement';
 import useSupportedLanguageListStyles from './SupportedLanguageList.styles';
 
@@ -39,7 +40,9 @@ const AutoTranslationStatus: FunctionComponent<
   } = useSupportedLanguageListStyles();
   const { translate } = useTranslation();
   const { settings } = useSettings();
-  const enableImageTranslationEnrollment = !!settings?.enableImageTranslationEnrollment;
+  const { inAllowlist: inImageTranslationAllowlist } = useImageTranslationAllowlist();
+  const enableImageTranslationEnrollment =
+    (settings?.enableImageTranslationEnrollment ?? false) || inImageTranslationAllowlist;
   const { langCodeListInATUpdate, langCodeListInInfoATUpdate, langCodeListInImageATUpdate } =
     uselanguageManagement();
 

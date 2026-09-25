@@ -16,6 +16,7 @@ import CreatorDashboardUserResponse from '@modules/eventStream/enum/CreatorDashb
 import { useEventTrackerProvider } from '@modules/eventStream/eventTrackerProvider';
 import { useMetricsMonitoring } from '@modules/miscellaneous/metricsMonitoring';
 import Panel from '../../common/components/Panel';
+import useImageTranslationAllowlist from '../../common/hooks/useImageTranslationAllowlist';
 import useTranslationToast from '../../common/hooks/useTranslationToast';
 import {
   defaultSelectedTime,
@@ -68,7 +69,10 @@ const LocalizationSettingsContainer: FunctionComponent<
   const [imageTranslationToggleLoading, setImageTranslationToggleLoading] =
     useState<boolean>(false);
 
-  const { value: enableImageLocalizationSettings } = useFlag(imageLocalizationSettingsEnabled);
+  const { value: imageLocalizationSettingsFlag } = useFlag(imageLocalizationSettingsEnabled);
+  const { inAllowlist: inImageTranslationAllowlist } = useImageTranslationAllowlist();
+  const enableImageLocalizationSettings =
+    (imageLocalizationSettingsFlag ?? false) || inImageTranslationAllowlist;
 
   const getAutoTranslationStatus = useCallback(async (id: number) => {
     try {

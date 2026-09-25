@@ -5,6 +5,7 @@ import type { TTabsProps } from '@rbx/ui';
 import { Tab, Tabs } from '@rbx/ui';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
+import useImageTranslationAllowlist from '../../common/hooks/useImageTranslationAllowlist';
 import { translationTabMap } from '../constants';
 import TranslationFeatureOptions from '../enums/TranslationFeatureOptions';
 import useHeaderTabStyle from './HeaderTab.style';
@@ -20,7 +21,9 @@ const HeaderTab: FunctionComponent<React.PropsWithChildren<TranslationNavigation
 }) => {
   const { translate, translateWithNamespace } = useTranslation();
   const { settings } = useSettings();
-  const enableImageTranslationListingTab = settings?.enableImageTranslationListingTab ?? false;
+  const { inAllowlist: inImageTranslationAllowlist } = useImageTranslationAllowlist();
+  const enableImageTranslationListingTab =
+    (settings?.enableImageTranslationListingTab ?? false) || inImageTranslationAllowlist;
   const {
     classes: { tab, stringsTab },
   } = useHeaderTabStyle();

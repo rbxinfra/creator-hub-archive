@@ -14,6 +14,7 @@ import { useEventTrackerProvider } from '@modules/eventStream/eventTrackerProvid
 import { useMetricsMonitoring } from '@modules/miscellaneous/metricsMonitoring';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
 import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
+import useImageTranslationAllowlist from '../../common/hooks/useImageTranslationAllowlist';
 import useShowToastMessage from '../../common/hooks/useShowToastMessage';
 import { chineseSimplifiedLanguageCode } from '../constants/LocalizationConstants';
 import useLocaleMap from '../hooks/useLocaleMap';
@@ -66,7 +67,9 @@ const LanguageManagementProvider: FunctionComponent<React.PropsWithChildren> = (
   const { translate } = useTranslation();
   const { gameDetails } = useCurrentGame();
   const { settings, isFetched } = useSettings();
-  const enableImageTranslationEnrollment = !!settings?.enableImageTranslationEnrollment;
+  const { inAllowlist: inImageTranslationAllowlist } = useImageTranslationAllowlist();
+  const enableImageTranslationEnrollment =
+    (settings?.enableImageTranslationEnrollment ?? false) || inImageTranslationAllowlist;
 
   const gameId = useMemo(() => {
     return gameDetails?.id;
@@ -89,7 +92,7 @@ const LanguageManagementProvider: FunctionComponent<React.PropsWithChildren> = (
       setSourceLanguageCode(response.languageCode);
       return response.languageCode;
     } catch (e) {
-      const catchedError = e as Error;
+      const catchedError = e instanceof Error ? e : new Error(String(e));
       if (catchedError.message) {
         error(catchedError.message);
       }
@@ -129,7 +132,7 @@ const LanguageManagementProvider: FunctionComponent<React.PropsWithChildren> = (
             ),
           );
         } catch (e) {
-          const catchedError = e as Error;
+          const catchedError = e instanceof Error ? e : new Error(String(e));
           error(catchedError.message);
           showFailureToast(translate('Message.AutoTranslationLanguagesError'));
         }
@@ -151,7 +154,7 @@ const LanguageManagementProvider: FunctionComponent<React.PropsWithChildren> = (
         ),
       );
     } catch (e) {
-      const catchedError = e as Error;
+      const catchedError = e instanceof Error ? e : new Error(String(e));
       error(catchedError.message);
       showFailureToast(translate('Message.ImageAutoTranslationLanguagesError'));
     }
@@ -182,7 +185,7 @@ const LanguageManagementProvider: FunctionComponent<React.PropsWithChildren> = (
         );
       }
     } catch (e) {
-      const catchedError = e as Error;
+      const catchedError = e instanceof Error ? e : new Error(String(e));
       error(catchedError.message);
       showFailureToast(translate('Message.AutoTranslationStatusError'));
     }
@@ -204,7 +207,7 @@ const LanguageManagementProvider: FunctionComponent<React.PropsWithChildren> = (
       );
       setDisplayInfoAutoTranslationLanguagePool(result);
     } catch (e) {
-      const catchedError = e as Error;
+      const catchedError = e instanceof Error ? e : new Error(String(e));
       error(catchedError.message);
       showFailureToast(translate('Message.AutoTranslationStatusError'));
     }
@@ -225,7 +228,7 @@ const LanguageManagementProvider: FunctionComponent<React.PropsWithChildren> = (
           ) ?? null,
         );
       } catch (e) {
-        const catchedError = e as Error;
+        const catchedError = e instanceof Error ? e : new Error(String(e));
         error(catchedError.message);
         showFailureToast(translate('Message.TranslationProgressError'));
       }
@@ -256,7 +259,7 @@ const LanguageManagementProvider: FunctionComponent<React.PropsWithChildren> = (
           ) ?? null,
         );
       } catch (e) {
-        const catchedError = e as Error;
+        const catchedError = e instanceof Error ? e : new Error(String(e));
         error(catchedError.message);
         setFetchSupportedLanguagesError(catchedError);
       } finally {
@@ -296,9 +299,10 @@ const LanguageManagementProvider: FunctionComponent<React.PropsWithChildren> = (
     }
 
     if (!sourceLanguageCode) {
-      getSourceLanguage();
+      // oxlint-disable-next-line react/set-state-in-effect -- pre-existing: data fetch on mount
+      void getSourceLanguage();
     } else {
-      fetchResource(sourceLanguageCode, gameId);
+      void fetchResource(sourceLanguageCode, gameId);
     }
   }, [fetchResource, gameId, getSourceLanguage, isFetched, sourceLanguageCode]);
 
@@ -472,7 +476,7 @@ const LanguageManagementProvider: FunctionComponent<React.PropsWithChildren> = (
           setLangCodeListInATUpdate((prev) => prev.filter((lang) => lang !== languageCode));
         }
       } catch (e) {
-        const catchedError = e as Error;
+        const catchedError = e instanceof Error ? e : new Error(String(e));
         error(catchedError.message);
         showFailureToast(translate('Message.AutoTranslationStatusError'));
       }
@@ -514,7 +518,7 @@ const LanguageManagementProvider: FunctionComponent<React.PropsWithChildren> = (
             setLangCodeListInInfoATUpdate((prev) => prev.filter((lang) => lang !== languageCode));
           }
         } catch (e) {
-          const catchedError = e as Error;
+          const catchedError = e instanceof Error ? e : new Error(String(e));
           error(catchedError.message);
           showFailureToast(translate('Message.AutoTranslationStatusError'));
         }
@@ -558,7 +562,7 @@ const LanguageManagementProvider: FunctionComponent<React.PropsWithChildren> = (
           setLangCodeListInImageATUpdate((prev) => prev.filter((lang) => lang !== languageCode));
         }
       } catch (e) {
-        const catchedError = e as Error;
+        const catchedError = e instanceof Error ? e : new Error(String(e));
         error(catchedError.message);
         showFailureToast(translate('Message.AutoTranslationStatusError'));
       }
@@ -648,9 +652,9 @@ const LanguageManagementProvider: FunctionComponent<React.PropsWithChildren> = (
           languageCode,
         });
         setSourceLanguageCode(languageCode);
-        fetchResource(languageCode, gameId);
+        void fetchResource(languageCode, gameId);
       } catch (e) {
-        const catchedError = e as Error;
+        const catchedError = e instanceof Error ? e : new Error(String(e));
         if (catchedError.message) {
           error(catchedError.message);
         }

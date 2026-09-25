@@ -966,6 +966,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: localizationFlags.imageTranslationAllowlist,
+      metadata: {
+        namespace: 'localization',
+        name: 'imageTranslationAllowlist',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
       flag: monetizationFlags.mockManagedPricingSummary,
       metadata: {
         namespace: 'monetization',

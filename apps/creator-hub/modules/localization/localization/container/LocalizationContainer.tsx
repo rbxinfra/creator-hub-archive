@@ -1,5 +1,5 @@
 import type { FunctionComponent } from 'react';
-import React, { Fragment, useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { StatusCodes } from '@rbx/core';
 import { withTranslation } from '@rbx/intl';
 import { Grid } from '@rbx/ui';
@@ -11,6 +11,7 @@ import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
 import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import useLocalizationLayoutStyles from '../../common/components/LocalizationLayout.styles';
+import useImageTranslationAllowlist from '../../common/hooks/useImageTranslationAllowlist';
 import LocalizationTableEntriesProvider from '../../gameStringTranslation/providers/LocalizationTableEntriesProvider';
 import ReportDownloader from '../../reports/components/ReportDownloader';
 import ReportType from '../../reports/enums/ReportType';
@@ -30,7 +31,9 @@ import QuotaContainer from './QuotaContainer';
 const LocalizationContainer: FunctionComponent<React.PropsWithChildren> = () => {
   const { isLoadingGame, canConfigure, gameDetails } = useCurrentGame();
   const { settings, isFetched } = useSettings();
-  const enableImageTranslationEnrollment = !!settings?.enableImageTranslationEnrollment;
+  const { inAllowlist: inImageTranslationAllowlist } = useImageTranslationAllowlist();
+  const enableImageTranslationEnrollment =
+    (settings?.enableImageTranslationEnrollment ?? false) || inImageTranslationAllowlist;
   const {
     classes: { body, hidden },
   } = useLocalizationLayoutStyles();
@@ -63,6 +66,7 @@ const LocalizationContainer: FunctionComponent<React.PropsWithChildren> = () => 
         });
       const isATStringsOrImagesEnabledForAnyLanguage = autoTranslationStringResponse.data?.some(
         (language) =>
+          // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- boolean OR: false must fall through to the image check
           language.isAutomaticTranslationEnabled ||
           (enableImageTranslationEnrollment && language.isImageTranslationEnabled),
       );
@@ -92,8 +96,9 @@ const LocalizationContainer: FunctionComponent<React.PropsWithChildren> = () => 
     if (!gameId || !isFetched) {
       return;
     }
-    getFeatureStatus(gameId);
-    fetchIsATEnabledForAnyLanguage(gameId);
+    // oxlint-disable-next-line react/set-state-in-effect -- pre-existing: data fetch on mount
+    void getFeatureStatus(gameId);
+    void fetchIsATEnabledForAnyLanguage(gameId);
   }, [fetchIsATEnabledForAnyLanguage, gameDetails, getFeatureStatus, isFetched]);
 
   const handleSelectTab = (value: LocalizationFeatureOptions) => {

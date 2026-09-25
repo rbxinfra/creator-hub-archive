@@ -26,6 +26,7 @@ import CreatorDashboardUserResponse from '@modules/eventStream/enum/CreatorDashb
 import { useEventTrackerProvider } from '@modules/eventStream/eventTrackerProvider';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
 import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
+import useImageTranslationAllowlist from '../../../common/hooks/useImageTranslationAllowlist';
 import useLanguageManagement from '../../hooks/useLanguageManagement';
 
 export interface LanguageItemMenuProps {
@@ -75,7 +76,9 @@ const LanguageItemMenu: FunctionComponent<React.PropsWithChildren<LanguageItemMe
     useState<boolean>(false);
   const { gameDetails } = useCurrentGame();
   const { settings } = useSettings();
-  const enableImageTranslationEnrollment = !!settings?.enableImageTranslationEnrollment;
+  const { inAllowlist: inImageTranslationAllowlist } = useImageTranslationAllowlist();
+  const enableImageTranslationEnrollment =
+    (settings?.enableImageTranslationEnrollment ?? false) || inImageTranslationAllowlist;
 
   const gameId = useMemo(() => {
     return gameDetails?.id;
@@ -254,6 +257,7 @@ const LanguageItemMenu: FunctionComponent<React.PropsWithChildren<LanguageItemMe
         <MoreHorizIcon color='secondary' />
       </IconButton>
       <Menu
+        // oxlint-disable-next-line react/refs -- pre-existing: anchor ref read for menu positioning
         anchorEl={anchorButtonRef.current}
         open={isMenuOpen}
         onClose={handleCloseMenu}

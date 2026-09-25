@@ -12,6 +12,7 @@ import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
 import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import useLocalizationLayoutStyles from '../../common/components/LocalizationLayout.styles';
+import useImageTranslationAllowlist from '../../common/hooks/useImageTranslationAllowlist';
 import GameImagesTranslationManagementContainer from '../../gameImageTranslation/containers/GameImagesTranslationManagementContainer';
 import ImageEntriesMetadataProvider from '../../gameImageTranslation/providers/ImageEntriesMetadataProvider';
 import ImageLocalizationTableEntriesProvider from '../../gameImageTranslation/providers/ImageLocalizationTableEntriesProvider';
@@ -39,7 +40,9 @@ const TranslationContainer: FunctionComponent<React.PropsWithChildren> = () => {
   const { translate } = useTranslation();
   const { isLoadingGame, canConfigure, gameDetails } = useCurrentGame();
   const { settings } = useSettings();
-  const enableImageTranslationListingTab = settings?.enableImageTranslationListingTab ?? false;
+  const { inAllowlist: inImageTranslationAllowlist } = useImageTranslationAllowlist();
+  const enableImageTranslationListingTab =
+    (settings?.enableImageTranslationListingTab ?? false) || inImageTranslationAllowlist;
   const {
     userRoles,
     roleLoading,
