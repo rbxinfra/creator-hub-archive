@@ -14,9 +14,13 @@ const OpenLinkActionMenuItem: FunctionComponent<
 > = ({ url, actionKey, actionName }) => {
   return (
     <MenuItem
+      component='a'
+      href={url}
+      target='_blank'
+      rel='noopener'
+      disabled={!url}
       onClick={() => {
         unifiedLoggerClient.logClickEvent({ eventName: `clickActionMenuItem.${actionKey}` });
-        window.open(url ?? '', '_blank')?.focus();
       }}>
       <ListItemIcon>
         <LaunchIcon />

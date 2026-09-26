@@ -1,7 +1,7 @@
 import type { FunctionComponent } from 'react';
 import React from 'react';
 import { useTranslation } from '@rbx/intl';
-import { LaunchIcon, ListItemIcon, MenuItem } from '@rbx/ui';
+import { ListItemIcon, MenuItem, StudioIcon } from '@rbx/ui';
 import gamejoinClient from '@modules/clients/gamejoin';
 import unifiedLoggerClient from '@modules/eventStream/unifiedLoggerClient';
 import type { useStudio } from '@modules/miscellaneous/hooks';
@@ -33,7 +33,7 @@ const EditInStudioActionMenuItem: FunctionComponent<
         unifiedLoggerClient.logClickEvent({ eventName: `clickActionMenuItem.editInStudio` });
       }}>
       <ListItemIcon>
-        <LaunchIcon />
+        <StudioIcon />
       </ListItemIcon>
       {translate('Heading.EditInStudio')}
     </MenuItem>
