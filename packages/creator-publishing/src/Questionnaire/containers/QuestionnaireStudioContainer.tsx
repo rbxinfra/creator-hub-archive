@@ -1,8 +1,11 @@
 import type { FunctionComponent } from 'react';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
+import { useQueryClient } from '@tanstack/react-query';
 import { Button, Link } from '@rbx/foundation-ui';
 import { useLocalization, useTranslation, withTranslation } from '@rbx/intl';
+import { publishUniversePublicly } from '../../queries/developQueries';
+import { getGamesDetailsQueryOptions } from '../../queries/gamesQueries';
 import QuestionnaireContentHeader from '../components/QuestionnaireContentHeader';
 import QuestionnaireSectionStepperBody from '../components/QuestionnaireSectionStepperBody';
 import PageLoading from '../components/shared/PageLoading';
@@ -166,6 +169,7 @@ const QuestionnaireStudioContainer: FunctionComponent<QuestionnaireStudioContain
   onPublishSuccess,
 }) => {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { showToastSuccess, showToastUserError } = useQuestionnaireToast();
   const { locale } = useLocalization();
   const localeCode = convertToRobloxLocale(locale);
@@ -354,6 +358,16 @@ const QuestionnaireStudioContainer: FunctionComponent<QuestionnaireStudioContain
       }
 
       await submitAnswers({ questionnaireId, answers: pendingAnswers });
+      if (canSkipAgeVerification) {
+        const gamesDetails = await queryClient.fetchQuery(
+          getGamesDetailsQueryOptions([universeId]),
+        );
+        const rootPlaceId = gamesDetails?.data?.[0]?.rootPlaceId;
+        if (rootPlaceId === undefined) {
+          throw new Error('Failed to publish universe');
+        }
+        await publishUniversePublicly(queryClient, universeId, rootPlaceId);
+      }
       completeAttempt();
       showToastSuccess(true);
       setIsPublished(true);
@@ -365,14 +379,17 @@ const QuestionnaireStudioContainer: FunctionComponent<QuestionnaireStudioContain
       setIsSaving(false);
     }
   }, [
-    getLatestQuestionnaireId,
-    questionnaireId,
-    submitAnswers,
-    pendingAnswers,
-    showToastUserError,
-    showToastSuccess,
+    canSkipAgeVerification,
     completeAttempt,
+    getLatestQuestionnaireId,
     onPublishSuccess,
+    pendingAnswers,
+    queryClient,
+    questionnaireId,
+    showToastSuccess,
+    showToastUserError,
+    submitAnswers,
+    universeId,
   ]);
 
   const goToQuestionnaire = useCallback(() => {

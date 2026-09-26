@@ -10,14 +10,11 @@ import React, {
   type PropsWithChildren,
 } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import {
-  getUniverseAgeEstimationStatusQueryOptions,
-  getUniverseAudienceReachQueryKey,
-} from '../../queries/coreContentQueries';
+import { getUniverseAgeEstimationStatusQueryOptions } from '../../queries/coreContentQueries';
 import {
   getActivateUniverseMutationOptions,
-  getUniverseConfigurationQueryOptions,
   getUpdateUniverseAudienceMutationOptions,
+  refreshAudienceReach,
 } from '../../queries/developQueries';
 import { getSubmitSimplifiedRatingMutationOptions } from '../../queries/experienceGuidelinesQueries';
 import type { TIntroChoice } from '../../Questionnaire/QuestionnaireIntro';
@@ -238,21 +235,13 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
   const publishOperationStartedAt = useRef<number | null>(null);
   const hasCompletedFlow = useRef(false);
 
-  const { mutateAsync: updateAudience, isPending: isUpdateAudiencePending } = useMutation({
-    ...getUpdateUniverseAudienceMutationOptions(universeId, experience.rootPlaceId),
-    onSuccess: (universeConfiguration, audiences) => {
-      queryClient.setQueryData(
-        getUniverseConfigurationQueryOptions(universeId, experience.rootPlaceId).queryKey,
-        { ...universeConfiguration, audiences },
-      );
-      return queryClient.invalidateQueries({
-        queryKey: getUniverseAudienceReachQueryKey(universeId),
-      });
-    },
-  });
-  const { mutateAsync: activateUniverse, isPending: isActivateUniversePending } = useMutation(
-    getActivateUniverseMutationOptions(universeId),
+  const { mutateAsync: updateAudience, isPending: isUpdateAudiencePending } = useMutation(
+    getUpdateUniverseAudienceMutationOptions(universeId, experience.rootPlaceId),
   );
+  const { mutateAsync: activateUniverse, isPending: isActivateUniversePending } = useMutation({
+    ...getActivateUniverseMutationOptions(universeId),
+    onSuccess: () => refreshAudienceReach(queryClient, universeId, experience.rootPlaceId),
+  });
   const { mutateAsync: submitSimplifiedRating, isPending: isSubmitSimplifiedRatingPending } =
     useMutation(getSubmitSimplifiedRatingMutationOptions(universeId));
 
@@ -460,8 +449,22 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
       return;
     }
     hasResumedFromQuestionnaire.current = true;
-    void publishPublicly(false);
-  }, [ageVerification.status, hasCompletedQuestionnaire, initialStep, publishPublicly]);
+    queueMicrotask(() => {
+      // Skipped age verification already published before returning here.
+      if (currentReleaseType === 'Public') {
+        finishFlow();
+        return;
+      }
+      void publishPublicly(false);
+    });
+  }, [
+    ageVerification.status,
+    currentReleaseType,
+    finishFlow,
+    hasCompletedQuestionnaire,
+    initialStep,
+    publishPublicly,
+  ]);
 
   const handleBackFromAgeVerification = useCallback(() => {
     ageVerification.stopPolling();

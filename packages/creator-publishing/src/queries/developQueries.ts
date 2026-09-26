@@ -1,7 +1,8 @@
-import { mutationOptions, queryOptions } from '@tanstack/react-query';
+import { mutationOptions, queryOptions, type QueryClient } from '@tanstack/react-query';
 import createFetchClient from '@rbx/client-develop';
 import createLazyFetchClient from '../clients/createLazyFetchClient';
-import type { TAudience } from '../Publishing/utils/audienceUtils';
+import { releaseTypeToAudiences, type TAudience } from '../Publishing/utils/audienceUtils';
+import { getUniverseAudienceReachQueryOptions } from './coreContentQueries';
 import createQueryError from './utils/createQueryError';
 import { getBEDEV1ServiceBasePath } from './utils/getBasePaths';
 
@@ -174,6 +175,47 @@ export const getActivateUniverseMutationOptions = (universeId: number) => {
   return mutationOptions({
     mutationFn: async () => activateUniverseFn(universeId),
   });
+};
+
+export const refreshAudienceReach = async (
+  queryClient: QueryClient,
+  universeId: number,
+  rootPlaceId: number,
+) => {
+  try {
+    await queryClient.fetchQuery({
+      ...getUniverseAudienceReachQueryOptions(universeId),
+      staleTime: 0,
+    });
+  } catch {
+    // A failed refresh must not block the transition.
+  }
+  queryClient.setQueryData(
+    getUniverseConfigurationQueryOptions(universeId, rootPlaceId).queryKey,
+    (universeConfiguration) =>
+      universeConfiguration && {
+        ...universeConfiguration,
+        audiences: releaseTypeToAudiences('Public'),
+      },
+  );
+  // Query notifications are timers. Wait so status mounts with the new reach already applied.
+  await new Promise<void>((resolve) => {
+    setTimeout(resolve, 0);
+  });
+};
+
+export const publishUniversePublicly = async (
+  queryClient: QueryClient,
+  universeId: number,
+  rootPlaceId: number,
+) => {
+  await updateUniverseConfigurationFn({
+    universeId,
+    rootPlaceId,
+    audiences: releaseTypeToAudiences('Public'),
+  });
+  await activateUniverseFn(universeId);
+  await refreshAudienceReach(queryClient, universeId, rootPlaceId);
 };
 
 export const getUpdateUniverseConfigurationMutationOptions = (
