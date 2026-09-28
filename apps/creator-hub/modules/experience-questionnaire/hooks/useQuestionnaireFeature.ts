@@ -1,8 +1,10 @@
 import { StatusCodes } from '@rbx/core';
+import {
+  useQuestionnaireErrorToast,
+  useUniverseEligibility,
+} from '@rbx/creator-publishing/Questionnaire';
 import { EligibilityType } from '@modules/clients/experienceQuestionnaire';
 import { getResponseFromError } from '@modules/clients/utils';
-import useQuestionnaireErrorToast from '@modules/questionnaire/hooks/useQuestionnaireErrorToast';
-import { useUniverseEligibility } from '@modules/questionnaire/utils/queries';
 import QuestionnaireState from '../constants/questionnaireState';
 
 // Not memoised: the result is a numeric enum member, compared by value, so there is nothing to

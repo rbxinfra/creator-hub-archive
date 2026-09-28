@@ -1,6 +1,7 @@
 import React, { useCallback, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { startOfToday } from '@rbx/core';
+import { useUniverseEligibility } from '@rbx/creator-publishing/Questionnaire';
 import { useTranslation } from '@rbx/intl';
 import { Link, Typography } from '@rbx/ui';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
@@ -12,7 +13,6 @@ import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLo
 import useIXPParameters from '@modules/miscellaneous/hooks/useIXPParameters';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { developerForum } from '@modules/miscellaneous/urls/creatorHub';
-import { useUniverseEligibility } from '@modules/questionnaire/utils/queries';
 import { getUniverseConfiguration } from '@modules/react-query/develop/universeApiRequest';
 import { useUniverseResource } from '../../hooks/useChartResourceProvider';
 import GenericAnalyticsBreakglassBanner from './GenericAnalyticsBreakglassBanner';

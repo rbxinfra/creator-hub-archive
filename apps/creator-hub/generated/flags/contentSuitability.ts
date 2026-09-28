@@ -17,8 +17,3 @@ export const questionnaireSectionStepperEnabled = defineFlag({
     name: 'questionnaireSectionStepperEnabled',
     defaultValue: false,
   });
-export const questionnaireUsePackage = defineFlag({
-    namespace: 'content-suitability',
-    name: 'questionnaireUsePackage',
-    defaultValue: false,
-  });
