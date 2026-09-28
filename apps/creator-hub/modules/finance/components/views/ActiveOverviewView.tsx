@@ -1,13 +1,14 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import Link from 'next/link';
-import type { GetWalletBalanceResponse, WalletTarget } from '@rbx/creator-wallets/core';
+import type { WalletTarget } from '@rbx/creator-wallets/core';
 import { WalletTransferDialog } from '@rbx/creator-wallets/transfer';
 import { Button, Card, Icon, Skeleton } from '@rbx/foundation-ui';
 import { Locale, useLocalization, useTranslation, withTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
+import { useWalletBalance } from '@modules/creator-wallets/hooks/useCreatorWalletsApi';
 import { useWorkspaceRobuxBalance } from '@modules/creator-wallets/hooks/useWorkspaceRobuxBalance';
 import ThemedImage from '@modules/miscellaneous/components/ThemedImage';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
@@ -102,16 +103,19 @@ const EmptyStateSection: React.FC<EmptyStateSectionProps> = ({
  *   - Empty-state body                         : text-body-medium   / content-default
  */
 type ActiveOverviewViewProps = {
-  balanceData: GetWalletBalanceResponse;
   showNewTransactionLinks: boolean;
   walletTarget?: WalletTarget;
 };
 
 const ActiveOverviewView: React.FC<ActiveOverviewViewProps> = ({
-  balanceData,
   showNewTransactionLinks,
   walletTarget,
 }) => {
+  const walletBalance = useWalletBalance(walletTarget);
+  const { refetch: refetchWalletBalance } = walletBalance;
+  const retryWalletBalance = useCallback(() => {
+    refetchWalletBalance().catch(() => undefined);
+  }, [refetchWalletBalance]);
   const {
     canManageFinanceActions,
     isFinanceActionsPermissionError,
@@ -126,11 +130,11 @@ const ActiveOverviewView: React.FC<ActiveOverviewViewProps> = ({
     locale === Locale.SimplifiedChineseJV ? Locale.SimplifiedChinese : (locale ?? Locale.English);
   const balance = React.useMemo(
     () =>
-      balanceData.balances?.find(
+      walletBalance.data?.balances?.find(
         ({ availableAmount, pendingAmount }) =>
           availableAmount !== undefined || pendingAmount !== undefined,
       ),
-    [balanceData.balances],
+    [walletBalance.data?.balances],
   );
   const availableAmount = balance?.availableAmount;
   const pendingAmount = balance?.pendingAmount;
@@ -252,25 +256,33 @@ const ActiveOverviewView: React.FC<ActiveOverviewViewProps> = ({
                   translationKey('Heading.AvailableWalletBalance', TranslationNamespace.Wallet),
                 )}
               </span>
-              <BalanceNumber>{formatAmount(availableAmount)}</BalanceNumber>
+              {walletBalance.isLoading ? (
+                <Skeleton variant='Text' isAnimated className='width-2400 height-700' />
+              ) : walletBalance.isError ? (
+                <FinanceLoadError onRetry={retryWalletBalance} />
+              ) : (
+                <BalanceNumber>{formatAmount(availableAmount)}</BalanceNumber>
+              )}
             </div>
             <div className='flex width-full flex-col gap-medium'>
-              <div className='flex items-center gap-xsmall'>
-                <Icon
-                  name='icon-regular-circle-i'
-                  size='XSmall'
-                  className='content-default'
-                  aria-hidden='true'
-                />
-                <span className='text-label-small content-default'>
-                  {tPendingTranslation(
-                    'Pending: {amount}',
-                    'Pending wallet amount beneath the available balance.',
-                    translationKey('Label.PendingBalanceAmount', TranslationNamespace.Wallet),
-                    { amount: formatAmount(pendingAmount) },
-                  )}
-                </span>
-              </div>
+              {walletBalance.isSuccess ? (
+                <div className='flex items-center gap-xsmall'>
+                  <Icon
+                    name='icon-regular-circle-i'
+                    size='XSmall'
+                    className='content-default'
+                    aria-hidden='true'
+                  />
+                  <span className='text-label-small content-default'>
+                    {tPendingTranslation(
+                      'Pending: {amount}',
+                      'Pending wallet amount beneath the available balance.',
+                      translationKey('Label.PendingBalanceAmount', TranslationNamespace.Wallet),
+                      { amount: formatAmount(pendingAmount) },
+                    )}
+                  </span>
+                </div>
+              ) : null}
               {/* Single Transfer CTA (Figma 31056:129420) — locked until setup completes. */}
               {isFinanceActionsPermissionLoading ? (
                 <FinanceActionSkeleton />
@@ -278,7 +290,7 @@ const ActiveOverviewView: React.FC<ActiveOverviewViewProps> = ({
                 <Button
                   variant='Standard'
                   size='Medium'
-                  isDisabled={!availableAmount || !isTransferCopyReady}
+                  isDisabled={walletBalance.isError || !availableAmount || !isTransferCopyReady}
                   className='width-full'
                   onClick={() => setIsTransferOpen(true)}>
                   {tPendingTranslation(

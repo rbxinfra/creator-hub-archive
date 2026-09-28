@@ -9,10 +9,7 @@ import {
 } from '@generated/flags/creatorBusiness';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
-import {
-  useOnboardingState,
-  useWalletBalance,
-} from '@modules/creator-wallets/hooks/useCreatorWalletsApi';
+import { useOnboardingState } from '@modules/creator-wallets/hooks/useCreatorWalletsApi';
 import { getOnboardingStatus } from '@modules/creator-wallets/types/creatorWalletsApi';
 import LoadError from '@modules/miscellaneous/error/LoadError';
 import TranslationNamespace from '@modules/miscellaneous/localization/enums/TranslationNamespace';
@@ -35,17 +32,11 @@ const FinanceOverviewContent: FunctionComponent<{
     ? getOnboardingStatus(onboardingState.data.onboardingState)
     : null;
   const isAccountCreated = onboardingStatus === 'accountCreated';
-  const walletBalance = useWalletBalance(walletTarget, {
-    enabled: isAccountCreated || isVerifiedPreview,
-  });
   const { ready: isTransactionsFlagReady, value: showNewTransactionLinks } =
     useFlag(newTransactionsFlag);
   const retryOnboarding = useCallback(() => {
     onboardingState.refetch().catch(() => undefined);
   }, [onboardingState]);
-  const retryBalance = useCallback(() => {
-    walletBalance.refetch().catch(() => undefined);
-  }, [walletBalance]);
 
   if (!isVerifiedPreview && onboardingState.isLoading) {
     return (
@@ -63,20 +54,7 @@ const FinanceOverviewContent: FunctionComponent<{
     return <UnverifiedOverviewView />;
   }
 
-  if (walletBalance.isLoading) {
-    return (
-      <div className='flex min-height-[60vh] items-center justify-center'>
-        <ProgressCircle ariaLabel={loadingLabel} size='Large' variant='Indeterminate' />
-      </div>
-    );
-  }
-
-  if (walletBalance.isError || !walletBalance.data) {
-    return <LoadError onReload={retryBalance} />;
-  }
-
   const viewProps = {
-    balanceData: walletBalance.data,
     showNewTransactionLinks: isTransactionsFlagReady && showNewTransactionLinks,
     walletTarget,
   };

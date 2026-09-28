@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import type { GetWalletBalanceResponse, WalletTarget } from '@rbx/creator-wallets/core';
+import type { WalletTarget } from '@rbx/creator-wallets/core';
 import { moneyAttosToNumber } from '@rbx/creator-wallets/core';
 import { WalletTransferDialog } from '@rbx/creator-wallets/transfer';
 import {
@@ -17,6 +17,7 @@ import {
 import { Locale, useLocalization, useTranslation, withTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
+import { useWalletBalance } from '@modules/creator-wallets/hooks/useCreatorWalletsApi';
 import { useWorkspaceRobuxBalance } from '@modules/creator-wallets/hooks/useWorkspaceRobuxBalance';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { transactionHistoryKeys } from '@modules/react-query/transactionHistory/transactionHistoryQueries';
@@ -41,17 +42,20 @@ const TRANSACTIONS_HREF = '/dashboard/transactions';
 const FIAT_CURRENCY_SCALE = 2;
 
 type MaturedOverviewViewProps = {
-  balanceData: GetWalletBalanceResponse;
   showNewTransactionLinks: boolean;
   walletTarget?: WalletTarget;
 };
 
 const MaturedOverviewView: React.FC<MaturedOverviewViewProps> = ({
-  balanceData,
   showNewTransactionLinks,
   walletTarget,
 }) => {
   const queryClient = useQueryClient();
+  const walletBalance = useWalletBalance(walletTarget);
+  const { refetch: refetchWalletBalance } = walletBalance;
+  const retryWalletBalance = useCallback(() => {
+    refetchWalletBalance().catch(() => undefined);
+  }, [refetchWalletBalance]);
   const { locale } = useLocalization();
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
   const { copy: transferCopy, ready: isTransferCopyReady } = useWalletTransferCopy();
@@ -117,11 +121,11 @@ const MaturedOverviewView: React.FC<MaturedOverviewViewProps> = ({
   } = useWorkspaceRobuxBalance();
   const usdBalance = useMemo(
     () =>
-      balanceData.balances?.find(
+      walletBalance.data?.balances?.find(
         ({ availableAmount, pendingAmount }) =>
           availableAmount !== undefined || pendingAmount !== undefined,
       ) ?? null,
-    [balanceData.balances],
+    [walletBalance.data?.balances],
   );
   const availableBalance = moneyAttosToNumber(usdBalance?.availableAmount);
   const pendingBalance = moneyAttosToNumber(usdBalance?.pendingAmount);
@@ -133,7 +137,8 @@ const MaturedOverviewView: React.FC<MaturedOverviewViewProps> = ({
           translationKey('Label.BalanceUnavailable', TranslationNamespace.Wallet),
         )
       : currencyFormatter.format(availableBalance);
-  const walletBalanceUnavailable = availableBalance === null || !isTransferCopyReady;
+  const walletBalanceUnavailable =
+    walletBalance.isError || availableBalance === null || !isTransferCopyReady;
   const formattedRobux =
     workspaceRobux !== null ? workspaceRobux.toLocaleString(resolvedLocale) : '—';
 
@@ -165,43 +170,51 @@ const MaturedOverviewView: React.FC<MaturedOverviewViewProps> = ({
                   translationKey('Heading.AvailableWalletBalance', TranslationNamespace.Wallet),
                 )}
               </span>
-              <BalanceNumber>{formattedLiveAvailableBalance}</BalanceNumber>
+              {walletBalance.isLoading ? (
+                <Skeleton variant='Text' isAnimated className='width-2400 height-700' />
+              ) : walletBalance.isError ? (
+                <FinanceLoadError onRetry={retryWalletBalance} />
+              ) : (
+                <BalanceNumber>{formattedLiveAvailableBalance}</BalanceNumber>
+              )}
             </div>
             <div className='flex width-full flex-col gap-medium'>
-              <div className='flex items-center gap-xsmall'>
-                <span className='text-label-small content-muted'>
-                  {pendingBalance === null
-                    ? tPendingTranslation(
-                        'Pending: —',
-                        'Pending creator wallet balance when the amount is unavailable',
-                        translationKey(
-                          'Label.PendingWalletBalanceUnavailable',
-                          TranslationNamespace.Wallet,
-                        ),
-                      )
-                    : tPendingTranslation(
-                        'Pending: {amount}',
-                        'Pending wallet amount beneath the available balance.',
-                        translationKey('Label.PendingBalanceAmount', TranslationNamespace.Wallet),
-                        { amount: currencyFormatter.format(pendingBalance) },
-                      )}
-                </span>
-                <Tooltip
-                  position='right-center'
-                  title={pendingBalanceTooltip}
-                  ariaLabel={pendingBalanceTooltip}
-                  contentClassName='text-wrap text-truncate-none no-clip text-align-x-left max-width-[300px]'>
-                  <TooltipTrigger asChild>
-                    <IconButton
-                      variant='Utility'
-                      size='XSmall'
-                      icon='icon-regular-circle-i'
-                      ariaLabel={pendingBalanceTooltip}
-                      className='content-muted cursor-help'
-                    />
-                  </TooltipTrigger>
-                </Tooltip>
-              </div>
+              {walletBalance.isSuccess ? (
+                <div className='flex items-center gap-xsmall'>
+                  <span className='text-label-small content-muted'>
+                    {pendingBalance === null
+                      ? tPendingTranslation(
+                          'Pending: —',
+                          'Pending creator wallet balance when the amount is unavailable',
+                          translationKey(
+                            'Label.PendingWalletBalanceUnavailable',
+                            TranslationNamespace.Wallet,
+                          ),
+                        )
+                      : tPendingTranslation(
+                          'Pending: {amount}',
+                          'Pending wallet amount beneath the available balance.',
+                          translationKey('Label.PendingBalanceAmount', TranslationNamespace.Wallet),
+                          { amount: currencyFormatter.format(pendingBalance) },
+                        )}
+                  </span>
+                  <Tooltip
+                    position='right-center'
+                    title={pendingBalanceTooltip}
+                    ariaLabel={pendingBalanceTooltip}
+                    contentClassName='text-wrap text-truncate-none no-clip text-align-x-left max-width-[300px]'>
+                    <TooltipTrigger asChild>
+                      <IconButton
+                        variant='Utility'
+                        size='XSmall'
+                        icon='icon-regular-circle-i'
+                        ariaLabel={pendingBalanceTooltip}
+                        className='content-muted cursor-help'
+                      />
+                    </TooltipTrigger>
+                  </Tooltip>
+                </div>
+              ) : null}
               {isFinanceActionsPermissionLoading ? (
                 <FinanceActionSkeleton />
               ) : canManageFinanceActions && !isFinanceActionsPermissionError ? (
