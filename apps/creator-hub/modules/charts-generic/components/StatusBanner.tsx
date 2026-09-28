@@ -5,7 +5,7 @@ import { Alert, AlertTitle, makeStyles, Button, Link, IconButton, CloseIcon } fr
 import type { TranslationKey } from '@modules/analytics-translations/types';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { useAuthentication } from '@modules/authentication/providers';
-import Flex from '@modules/miscellaneous/components/Flex';
+import { Flex } from '@modules/miscellaneous/components/Flex';
 import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLoggerProvider';
 import useImpressionObserver from '../charts/hooks/useImpressionObserver';
 
@@ -194,7 +194,9 @@ export const StatusBanners = <T extends string>({
 }) => {
   return bannerConfigs.map((bannerConfig) => (
     <SingleStatusBanner
-      key={bannerConfig.key}
+      // A banner key may be configured under more than one category, so it is only unique
+      // when paired with the category.
+      key={`${bannerConfig.key}-${bannerConfig.category ?? ''}`}
       bannerConfig={bannerConfig}
       bannerClassNameOverride={bannerClassNameOverride}
       universeId={universeId}
