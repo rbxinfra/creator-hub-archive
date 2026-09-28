@@ -10,6 +10,13 @@ import {
   logTaxHubDeliveryConsentSelect,
 } from '../utils/taxTelemetry';
 
+// Shared across client-side DevEx and Taxes navigation; a full page reload resets it.
+let hasAutoOpened = false;
+
+export const resetTaxFormDeliveryConsentPromptForTesting = () => {
+  hasAutoOpened = false;
+};
+
 type TaxFormDeliveryConsentDialogOptions = {
   autoOpen?: boolean;
   onAutoOpen?: () => void;
@@ -29,7 +36,6 @@ const useTaxFormDeliveryConsentDialog = ({
   } = useSignElectronicTaxFormDelivery();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [consentAttemptId, setConsentAttemptId] = useState<string | null>(null);
-  const hasAutoOpened = useRef(false);
   const isSaveInFlight = useRef(false);
   const hasConsented = data?.mailingPreference === 'MAILING_PREFERENCE_ELECTRONIC_MAIL';
 
@@ -81,11 +87,11 @@ const useTaxFormDeliveryConsentDialog = ({
   }, [consentAttemptId, signElectronicDelivery, unifiedLogger]);
 
   useEffect(() => {
-    if (!autoOpen || !isSuccess || hasConsented || hasAutoOpened.current) {
+    if (!autoOpen || !isSuccess || hasConsented || hasAutoOpened) {
       return;
     }
 
-    hasAutoOpened.current = true;
+    hasAutoOpened = true;
     openDialog();
     onAutoOpen?.();
   }, [autoOpen, hasConsented, isSuccess, onAutoOpen, openDialog]);

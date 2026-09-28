@@ -20,6 +20,9 @@ export function useGetTaxFormDeliveryPreference<TData = TaxFormDeliveryPreferenc
   return useQuery({
     queryKey: taxFormDeliveryPreferenceQueryKey(),
     queryFn: () => getTaxFormDeliveryPreference(),
+    // Reuse the preference across page navigation; signing updates this cached value below.
+    staleTime: Infinity,
+    gcTime: Infinity,
     retry: 2,
     retryDelay: 0,
     ...options,
