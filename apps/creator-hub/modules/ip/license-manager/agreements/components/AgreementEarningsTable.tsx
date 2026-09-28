@@ -1,7 +1,8 @@
-import { type FC, useMemo } from 'react';
+import { type FC, useCallback, useMemo, useState } from 'react';
 import type { RevenueTargetEarningResponse } from '@rbx/client-content-licensing-api/v1';
 import {
   Alert,
+  Button,
   Icon,
   ProgressCircle,
   StatusBadge,
@@ -17,8 +18,10 @@ import { Thumbnail2d } from '@rbx/thumbnails';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import useCollectibleMatchItemDetails from '../hooks/useCollectibleMatchItemDetails';
-import useGetRevenueTargetEarningsByAgreement from '../hooks/useGetRevenueTargetEarningsByAgreement';
+import useCollectibleMatchItemDetails, {
+  type CollectibleMatchItemDetails,
+} from '../hooks/useCollectibleMatchItemDetails';
+import { useGetRevenueTargetEarningsByAgreement } from '../hooks/useGetRevenueTargetEarningsByAgreement';
 import {
   getCollectibleIsOnSale,
   getCollectibleMatchPresentation,
@@ -35,6 +38,22 @@ type DisplayableRevenueTargetEarning = RevenueTargetEarningResponse & {
   revenueTargetId: string;
 };
 
+type AgreementEarningsSortColumn = 'sales' | 'earnings';
+type AgreementEarningsSortDirection = 'ascending' | 'descending';
+
+interface AgreementEarningsSort {
+  column: AgreementEarningsSortColumn;
+  direction: AgreementEarningsSortDirection;
+}
+
+interface AgreementEarningsSortableHeaderProps {
+  column: AgreementEarningsSortColumn;
+  label: string;
+  sortLabel: string;
+  sort?: AgreementEarningsSort;
+  onSort: (column: AgreementEarningsSortColumn) => void;
+}
+
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export const isDisplayableRevenueTargetEarning = (
@@ -42,11 +61,70 @@ export const isDisplayableRevenueTargetEarning = (
 ): earning is DisplayableRevenueTargetEarning =>
   typeof earning.revenueTargetId === 'string' && UUID_PATTERN.test(earning.revenueTargetId);
 
+export const getAgreementEarningsSalesCount = (
+  collectibleDetails: CollectibleMatchItemDetails | undefined,
+  transactionCount: number | undefined,
+): number | undefined => {
+  const details = collectibleDetails?.catalogItem;
+  const isResellAllowed =
+    collectibleDetails == null
+      ? false
+      : getCollectibleMatchPresentation(collectibleDetails).isResellAllowed;
+  const marketplaceSales =
+    collectibleDetails?.collectible.sales ??
+    (details?.totalQuantity != null && details.unitsAvailableForConsumption != null
+      ? details.totalQuantity - details.unitsAvailableForConsumption
+      : undefined);
+
+  return isResellAllowed ? marketplaceSales : transactionCount;
+};
+
+const AgreementEarningsSortableHeader = ({
+  column,
+  label,
+  sortLabel,
+  sort,
+  onSort,
+}: AgreementEarningsSortableHeaderProps) => {
+  const isActive = sort?.column === column;
+  const direction = isActive ? sort.direction : 'none';
+  const iconDirection = isActive ? sort.direction : 'ascending';
+
+  return (
+    <TableHeaderCell align='end' aria-sort={direction} className='[&_span]:![overflow:visible]'>
+      <Button
+        variant='Link'
+        size='XSmall'
+        aria-label={sortLabel}
+        onClick={() => onSort(column)}
+        className='!padding-x-none !bg-[transparent] !content-muted hover:!content-default !text-title-medium ![overflow:visible] [&>div:first-child]:hidden'>
+        <span className='relative'>
+          <Icon
+            name={
+              iconDirection === 'ascending'
+                ? 'icon-regular-arrow-small-up'
+                : 'icon-regular-arrow-small-down'
+            }
+            size='XSmall'
+            className={`absolute [right:calc(100%+var(--size-100))] top-[50%] [transform:translateY(-50%)] content-muted ${
+              isActive
+                ? ''
+                : 'invisible group-hover/interactable:visible group-focus-within/interactable:visible'
+            }`}
+          />
+          {label}
+        </span>
+      </Button>
+    </TableHeaderCell>
+  );
+};
+
 const AgreementEarningsTable: FC<AgreementEarningsTableProps> = ({ agreementId, audience }) => {
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
   const { translate } = useTranslation();
   const { locale } = useLocalization();
   const numberFormatter = useMemo(() => new Intl.NumberFormat(locale ?? Locale.English), [locale]);
+  const [sort, setSort] = useState<AgreementEarningsSort>();
 
   const earningsQuery = useGetRevenueTargetEarningsByAgreement(agreementId);
 
@@ -61,6 +139,44 @@ const AgreementEarningsTable: FC<AgreementEarningsTableProps> = ({ agreementId, 
   );
 
   const collectibleDetailsQuery = useCollectibleMatchItemDetails(collectibleItemIds);
+  const sortedEarnings = useMemo(() => {
+    if (sort == null || audience !== 'iph') {
+      return earnings;
+    }
+
+    return [...earnings].sort((left, right) => {
+      const getSortValue = (earning: DisplayableRevenueTargetEarning): number | undefined =>
+        sort.column === 'sales'
+          ? getAgreementEarningsSalesCount(
+              collectibleDetailsQuery.data?.[earning.revenueTargetId],
+              earning.transactionCount,
+            )
+          : audience === 'iph'
+            ? (earning.iphEarningsRobux ?? 0)
+            : (earning.creatorEarningsRobux ?? 0);
+
+      const leftValue = getSortValue(left);
+      const rightValue = getSortValue(right);
+      if (leftValue == null) {
+        return rightValue == null ? 0 : 1;
+      }
+      if (rightValue == null) {
+        return -1;
+      }
+
+      return sort.direction === 'ascending' ? leftValue - rightValue : rightValue - leftValue;
+    });
+  }, [audience, collectibleDetailsQuery.data, earnings, sort]);
+
+  const handleSort = useCallback((column: AgreementEarningsSortColumn) => {
+    setSort((currentSort) => ({
+      column,
+      direction:
+        currentSort?.column === column && currentSort.direction === 'ascending'
+          ? 'descending'
+          : 'ascending',
+    }));
+  }, []);
 
   const saleStatusLabel = tPendingTranslation(
     'Sale status',
@@ -76,6 +192,16 @@ const AgreementEarningsTable: FC<AgreementEarningsTableProps> = ({ agreementId, 
     'Earnings',
     'Column heading for agreement earnings measured in Robux',
     translationKey('Label.Earnings', TranslationNamespace.AgreementsManager),
+  );
+  const sortBySalesLabel = tPendingTranslation(
+    'Sort by Sales',
+    'Accessible label for sorting agreement assets by number of sales',
+    translationKey('Label.SortBySales', TranslationNamespace.AgreementsManager),
+  );
+  const sortByEarningsLabel = tPendingTranslation(
+    'Sort by Earnings',
+    'Accessible label for sorting agreement assets by earnings',
+    translationKey('Label.SortByEarnings', TranslationNamespace.AgreementsManager),
   );
 
   if (
@@ -105,19 +231,13 @@ const AgreementEarningsTable: FC<AgreementEarningsTableProps> = ({ agreementId, 
     return null;
   }
 
-  const formatSales = (collectibleItemId: string, transactionCount: number | undefined): string => {
+  const formatSales = (collectibleItemId: string, sold: number | undefined): string => {
     const collectibleDetails = collectibleDetailsQuery.data?.[collectibleItemId];
     const details = collectibleDetails?.catalogItem;
     const isResellAllowed =
       collectibleDetails == null
         ? false
         : getCollectibleMatchPresentation(collectibleDetails).isResellAllowed;
-    const marketplaceSales =
-      collectibleDetails?.collectible.sales ??
-      (details?.totalQuantity != null && details.unitsAvailableForConsumption != null
-        ? details.totalQuantity - details.unitsAvailableForConsumption
-        : undefined);
-    const sold = isResellAllowed ? marketplaceSales : transactionCount;
 
     if (sold == null) {
       return '—';
@@ -137,17 +257,38 @@ const AgreementEarningsTable: FC<AgreementEarningsTableProps> = ({ agreementId, 
           <TableRow>
             <TableHeaderCell>{translate('Label.Creation')}</TableHeaderCell>
             <TableHeaderCell>{saleStatusLabel}</TableHeaderCell>
-            <TableHeaderCell align='end'>{salesLabel}</TableHeaderCell>
-            <TableHeaderCell align='end'>{earningsLabel}</TableHeaderCell>
+            {audience === 'iph' ? (
+              <AgreementEarningsSortableHeader
+                column='sales'
+                label={salesLabel}
+                sortLabel={sortBySalesLabel}
+                sort={sort}
+                onSort={handleSort}
+              />
+            ) : (
+              <TableHeaderCell align='end'>{salesLabel}</TableHeaderCell>
+            )}
+            {audience === 'iph' ? (
+              <AgreementEarningsSortableHeader
+                column='earnings'
+                label={earningsLabel}
+                sortLabel={sortByEarningsLabel}
+                sort={sort}
+                onSort={handleSort}
+              />
+            ) : (
+              <TableHeaderCell align='end'>{earningsLabel}</TableHeaderCell>
+            )}
           </TableRow>
         </TableHeader>
         <TableBody>
-          {earnings.map((row) => {
+          {sortedEarnings.map((row) => {
             const details = collectibleDetailsQuery.data?.[row.revenueTargetId];
             const presentation =
               details == null ? undefined : getCollectibleMatchPresentation(details);
             const name = presentation?.name ?? row.revenueTargetId;
             const isOnSale = details == null ? undefined : getCollectibleIsOnSale(details);
+            const sales = getAgreementEarningsSalesCount(details, row.transactionCount);
 
             const saleStatus =
               isOnSale == null
@@ -194,9 +335,7 @@ const AgreementEarningsTable: FC<AgreementEarningsTableProps> = ({ agreementId, 
                     />
                   )}
                 </TableCell>
-                <TableCell align='end'>
-                  {formatSales(row.revenueTargetId, row.transactionCount)}
-                </TableCell>
+                <TableCell align='end'>{formatSales(row.revenueTargetId, sales)}</TableCell>
                 <TableCell align='end'>
                   <span className='inline-flex items-center gap-x-xsmall'>
                     <Icon name='icon-filled-robux' size='Small' />

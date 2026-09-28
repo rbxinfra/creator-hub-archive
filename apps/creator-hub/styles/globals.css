@@ -3770,6 +3770,10 @@
   font: var(--typography-label-medium-font) !important;
   letter-spacing: var(--typography-label-medium-letter-spacing) !important;
 }
+.\!text-title-medium {
+  font: var(--typography-title-medium-font) !important;
+  letter-spacing: var(--typography-title-medium-letter-spacing) !important;
+}
 .text-body-large {
   font: var(--typography-body-large-font);
   letter-spacing: var(--typography-body-large-letter-spacing);
@@ -5613,6 +5617,9 @@
 .\[overflow\:hidden\] {
   overflow: hidden;
 }
+.\!\[overflow\:visible\] {
+  overflow: visible !important;
+}
 .\[overflow\:visible\] {
   overflow: visible;
 }
@@ -5687,6 +5694,9 @@
 }
 .\[right\:8px\] {
   right: 8px;
+}
+.\[right\:calc\(100\%\+var\(--size-100\)\)\] {
+  right: calc(100% + var(--size-100));
 }
 .\[right\:var\(--gap-small\)\] {
   right: var(--gap-small);
@@ -6013,6 +6023,10 @@ html.studio-webview.dark-theme,
           text-decoration-skip-ink: none;
 }
 
+.hover\:\!content-default:hover {
+  color: var(--color-content-default) !important;
+}
+
 .hover\:\!content-emphasis:hover {
   color: var(--color-content-emphasis) !important;
 }
@@ -6166,7 +6180,15 @@ html.studio-webview.dark-theme,
   visibility: hidden;
 }
 
+.group\/interactable:focus-within .group-focus-within\/interactable\:visible {
+  visibility: visible;
+}
+
 .group:focus-within .group-focus-within\:visible {
+  visibility: visible;
+}
+
+.group\/interactable:hover .group-hover\/interactable\:visible {
   visibility: visible;
 }
 
@@ -7607,6 +7629,10 @@ html.studio-webview.dark-theme,
 .\[\&_span\]\:text-body-small span {
   font: var(--typography-body-small-font);
   letter-spacing: var(--typography-body-small-letter-spacing);
+}
+
+.\[\&_span\]\:\!\[overflow\:visible\] span {
+  overflow: visible !important;
 }
 
 .\[\&_span_span\]\:padding-y-none span span {
