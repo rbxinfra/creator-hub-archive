@@ -1,5 +1,5 @@
 import type { ChangeEvent, FocusEvent, FunctionComponent } from 'react';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo } from 'react';
 import { RestrictToVerticalAxis } from '@dnd-kit/abstract/modifiers';
 import { closestCenter } from '@dnd-kit/collision';
 import { RestrictToElement } from '@dnd-kit/dom/modifiers';
@@ -10,9 +10,9 @@ import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import {
   MaxPresetLength,
   MinPresetLength,
-  VALID_PRESET_TEXT_REGEX,
   collapseWhitespace,
 } from '../constants/presetChatConstants';
+import useTextFieldValidation from '../hooks/useTextFieldValidation';
 import type { Preset, PresetStatus } from '../types';
 import QuickWordsStatusBadge from './QuickWordsStatusBadge';
 
@@ -59,29 +59,26 @@ const PresetRow: FunctionComponent<PresetRowProps> = ({
     [onTextChange, preset.id],
   );
 
-  const [touched, setTouched] = useState(false);
+  const { hasError, markTouched } = useTextFieldValidation(
+    preset.text,
+    MinPresetLength,
+    preset.isNew,
+  );
 
   const handleBlur = useCallback(
     (event: FocusEvent<HTMLInputElement>) => {
-      setTouched(true);
+      markTouched();
       const collapsed = collapseWhitespace(event.target.value);
       if (collapsed !== event.target.value) {
         onTextChange(preset.id, collapsed);
       }
     },
-    [onTextChange, preset.id],
+    [markTouched, onTextChange, preset.id],
   );
 
   const handleDelete = useCallback(() => {
     onDelete(preset.id);
   }, [onDelete, preset.id]);
-
-  const normalizedText = collapseWhitespace(preset.text);
-  const isInvalid =
-    normalizedText.length === 0 ||
-    normalizedText.length < MinPresetLength ||
-    !VALID_PRESET_TEXT_REGEX.test(normalizedText);
-  const hasInvalidInput = isInvalid && (touched || normalizedText.length > 0);
 
   return (
     <TableRow ref={ref} className={isDragging ? 'opacity-[0.5]' : ''}>
@@ -89,7 +86,7 @@ const PresetRow: FunctionComponent<PresetRowProps> = ({
         <TextInput
           variant='Contrast'
           size='XSmall'
-          inputContainerClassName={hasInvalidInput ? 'stroke-standard' : undefined}
+          inputContainerClassName={hasError ? 'stroke-standard' : undefined}
           placeholder={translate('Label.PresetPlaceholder')}
           aria-label={translate('Label.PresetTextInput')}
           isDisabled={isDisabled}
@@ -97,9 +94,9 @@ const PresetRow: FunctionComponent<PresetRowProps> = ({
           value={preset.text}
           onChange={handleChange}
           onBlur={handleBlur}
-          hasError={hasInvalidInput}
+          hasError={hasError}
           error={
-            hasInvalidInput
+            hasError
               ? translate('Label.InputRequirements', {
                   min: String(MinPresetLength),
                   max: String(MaxPresetLength),

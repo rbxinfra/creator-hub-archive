@@ -4,9 +4,10 @@ import { Controller, useForm } from 'react-hook-form';
 import type { LicenseDurationResponse } from '@rbx/client-content-licensing-api/v1';
 import {
   LicenseDurationType,
-  type LicenseType,
+  LicenseType,
   ModerationStatus,
 } from '@rbx/client-content-licensing-api/v1';
+import { Alert } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import { Button, Grid, Link, Typography } from '@rbx/ui';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
@@ -256,43 +257,78 @@ const SelectCreationReadinessStep: FunctionComponent<SelectCreationReadinessStep
         </Grid>
         <Grid
           item
+          container
+          flexDirection='column'
+          spacing={1}
           data-testid={moderationError ? 'apply-to-license-creator-pitch-error' : undefined}>
-          <Controller
-            name='creatorPitch'
-            control={control}
-            render={({ field, fieldState: { error } }) => (
-              <TextFieldWithEnhancedHelperText
-                {...field}
-                id='creator-pitch'
-                label={translate('Label.Description')}
-                placeholder={translate('Label.CreatorPitchPlaceholder')}
-                fullWidth
-                multiline
-                minRows={3}
-                maxRows={15}
-                error={!!error || !!moderationError}
-                helperText={error?.message ?? moderationError}
-                maxLength={MAX_CREATOR_PITCH_LENGTH}
-                showCharacterCount
-                inputProps={{ 'data-testid': 'apply-to-license-creator-pitch' }}
-                onChange={(e) => {
-                  field.onChange(e);
-                  clearErrors('creatorPitch');
-                  if (moderationError) {
-                    setModerationError(undefined);
-                  }
-                }}
-              />
-            )}
-            rules={{
-              required: translate('Label.FieldIsRequired'),
-              validate: getMinMaxLengthValidationRule(
-                MIN_CREATOR_PITCH_LENGTH,
-                MAX_CREATOR_PITCH_LENGTH,
-                translate,
-              ),
-            }}
-          />
+          {licenseType === LicenseType.MarketplaceSale && enableMarketplaceSalesLicensing && (
+            <Grid item paddingBottom={1}>
+              <Alert
+                className='width-full'
+                variant='Feedback'
+                severity='Info'
+                hasCloseAffordance={false}>
+                {tPendingTranslation(
+                  'You can create and publish up to 100 avatar items with an approved license.',
+                  'Informational alert shown to Creators explaining the number of avatar items they can publish with an approved marketplace sales license.',
+                  translationKey(
+                    'Description.AvatarItemPublishingLimit',
+                    TranslationNamespace.Licenses,
+                  ),
+                )}
+              </Alert>
+            </Grid>
+          )}
+          <Grid item>
+            <Typography id='creator-pitch-label' variant='h6'>
+              {translate('Label.Description')}
+            </Typography>
+          </Grid>
+          <Grid item>
+            <Controller
+              name='creatorPitch'
+              control={control}
+              render={({ field, fieldState: { error } }) => (
+                <TextFieldWithEnhancedHelperText
+                  {...field}
+                  id='creator-pitch'
+                  label=''
+                  placeholder={tPendingTranslation(
+                    'Include a write up to help rights holders understand your vision and approach',
+                    'Placeholder prompting a Creator to describe their vision and approach in a license request.',
+                    translationKey('Label.CreatorPitchPlaceholder', TranslationNamespace.Licenses),
+                  )}
+                  fullWidth
+                  multiline
+                  minRows={3}
+                  maxRows={15}
+                  error={!!error || !!moderationError}
+                  helperText={error?.message ?? moderationError}
+                  maxLength={MAX_CREATOR_PITCH_LENGTH}
+                  showCharacterCount
+                  inputProps={{
+                    'aria-labelledby': 'creator-pitch-label',
+                    'data-testid': 'apply-to-license-creator-pitch',
+                  }}
+                  onChange={(e) => {
+                    field.onChange(e);
+                    clearErrors('creatorPitch');
+                    if (moderationError) {
+                      setModerationError(undefined);
+                    }
+                  }}
+                />
+              )}
+              rules={{
+                required: translate('Label.FieldIsRequired'),
+                validate: getMinMaxLengthValidationRule(
+                  MIN_CREATOR_PITCH_LENGTH,
+                  MAX_CREATOR_PITCH_LENGTH,
+                  translate,
+                ),
+              }}
+            />
+          </Grid>
         </Grid>
         <CreatorPitchAttachmentsField
           ref={creatorPitchAttachmentsFieldRef}

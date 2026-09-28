@@ -41,6 +41,7 @@ const CategoryGroup: FunctionComponent<CategoryGroupProps> = ({
           value={category.name}
           state={category.state}
           onChange={handleNameChange}
+          isNew={category.isNew}
           isDisabled={isDisabled}
           overrideStatus={overrideStatus}
         />

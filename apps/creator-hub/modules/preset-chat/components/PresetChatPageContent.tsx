@@ -60,7 +60,7 @@ const PresetChatPageContent: FunctionComponent = () => {
     presetChatState?.categoryGroups,
     presetChatState?.overallStatus,
   );
-  const { removeEmptyCategories } = categoryManager;
+  const { removeEmptyCategories, markCategoriesSaved } = categoryManager;
 
   const { settings } = useSettings();
   const minPresetsPerCategory =
@@ -107,8 +107,13 @@ const PresetChatPageContent: FunctionComponent = () => {
     setIsPublishErrorDismissed(false);
     setIsSaveErrorDismissed(false);
     removeEmptyCategories();
-    saveDraft(getSaveCategories(), { onSuccess: () => publish() });
-  }, [publish, saveDraft, getSaveCategories, removeEmptyCategories]);
+    saveDraft(getSaveCategories(), {
+      onSuccess: () => {
+        markCategoriesSaved();
+        publish();
+      },
+    });
+  }, [publish, saveDraft, getSaveCategories, removeEmptyCategories, markCategoriesSaved]);
 
   const handleDismissPublishSuccess = useCallback(() => {
     setIsPublishSuccessDismissed(true);
@@ -122,8 +127,13 @@ const PresetChatPageContent: FunctionComponent = () => {
     setShowSaveSnackbar(false);
     setIsSaveErrorDismissed(false);
     removeEmptyCategories();
-    saveDraft(getSaveCategories(), { onSuccess: () => setShowSaveSnackbar(true) });
-  }, [getSaveCategories, saveDraft, removeEmptyCategories]);
+    saveDraft(getSaveCategories(), {
+      onSuccess: () => {
+        markCategoriesSaved();
+        setShowSaveSnackbar(true);
+      },
+    });
+  }, [getSaveCategories, saveDraft, removeEmptyCategories, markCategoriesSaved]);
 
   const handleDismissSaveError = useCallback(() => {
     setIsSaveErrorDismissed(true);

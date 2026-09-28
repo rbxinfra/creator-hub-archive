@@ -167,7 +167,7 @@ const ExperimentCustomMetricsCard: FunctionComponent<ExperimentCustomMetricsCard
         <h3 className='text-label-medium content-muted margin-none'>{title}</h3>
         <Tooltip title={infoTooltip} position='top-center'>
           <TooltipTrigger asChild>
-            <span className='inline-flex content-muted cursor-help' aria-label={infoTooltip}>
+            <span className='inline-flex content-muted' aria-label={infoTooltip}>
               <Icon name='icon-regular-circle-i' aria-hidden />
             </span>
           </TooltipTrigger>

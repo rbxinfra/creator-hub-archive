@@ -11,6 +11,7 @@ const createEmptyPresets = (count: number): Preset[] =>
     id: crypto.randomUUID(),
     text: '',
     state: 'DRAFT' as const,
+    isNew: true,
   }));
 
 function mapCategoryGroupsToFormState(
@@ -29,6 +30,7 @@ function mapCategoryGroupsToFormState(
           id: preset.id,
           text: preset.value,
           state: preset.state,
+          isNew: false,
         })),
       })),
   );
@@ -58,6 +60,7 @@ export type UseCategoryManagerReturn = {
   addCategory: () => void;
   removeCategory: (id: string) => void;
   removeEmptyCategories: () => void;
+  markCategoriesSaved: () => void;
   updateCategoryName: (id: string, name: string) => void;
   addPreset: (categoryId: string) => void;
   removePreset: (categoryId: string, presetId: string) => void;
@@ -134,6 +137,7 @@ const useCategoryManager = (
           id: crypto.randomUUID(),
           text: '',
           state: 'DRAFT',
+          isNew: true,
         };
         return { ...category, presets: [...category.presets, newPreset] };
       }),
@@ -219,6 +223,19 @@ const useCategoryManager = (
     setCategories((prev) => prev.filter((category) => !isCategoryEmpty(category)));
   }, []);
 
+  // Marks every current row as saved so blank rows kept through a save surface validation errors
+  // immediately, independent of what the refetch returns (structural sharing can otherwise leave
+  // just-added rows flagged as new). Call this only after a save/publish succeeds.
+  const markCategoriesSaved = useCallback(() => {
+    setCategories((prev) =>
+      prev.map((category) => ({
+        ...category,
+        isNew: false,
+        presets: category.presets.map((preset) => ({ ...preset, isNew: false })),
+      })),
+    );
+  }, []);
+
   const canAddCategory = categories.length < MaxCustomCategories;
   const hasChanges = useMemo(
     () => !categoriesMatchServer(categories, serverCategories),
@@ -231,6 +248,7 @@ const useCategoryManager = (
     addCategory,
     removeCategory,
     removeEmptyCategories,
+    markCategoriesSaved,
     updateCategoryName,
     addPreset,
     removePreset,

@@ -1,14 +1,14 @@
 import type { ChangeEvent, FocusEvent, FunctionComponent } from 'react';
-import { useCallback, useState } from 'react';
+import { useCallback } from 'react';
 import { TextInput } from '@rbx/foundation-ui';
 import { useTranslationWithNamespace } from '@rbx/intl';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import {
   MaxCategoryNameLength,
   MinCategoryNameLength,
-  VALID_PRESET_TEXT_REGEX,
   collapseWhitespace,
 } from '../constants/presetChatConstants';
+import useTextFieldValidation from '../hooks/useTextFieldValidation';
 import type { PresetStatus } from '../types';
 import QuickWordsStatusBadge from './QuickWordsStatusBadge';
 
@@ -16,6 +16,7 @@ type CategoryNameFieldProps = {
   value: string;
   state: PresetStatus;
   onChange: (value: string) => void;
+  isNew?: boolean;
   isDisabled?: boolean;
   overrideStatus?: PresetStatus;
 };
@@ -24,11 +25,12 @@ const CategoryNameField: FunctionComponent<CategoryNameFieldProps> = ({
   value,
   state,
   onChange,
+  isNew,
   isDisabled,
   overrideStatus,
 }) => {
   const { translate } = useTranslationWithNamespace(TranslationNamespace.PresetChat);
-  const [touched, setTouched] = useState(false);
+  const { hasError, markTouched } = useTextFieldValidation(value, MinCategoryNameLength, isNew);
 
   const handleChange = useCallback(
     (event: ChangeEvent<HTMLInputElement>) => {
@@ -39,21 +41,14 @@ const CategoryNameField: FunctionComponent<CategoryNameFieldProps> = ({
 
   const handleBlur = useCallback(
     (event: FocusEvent<HTMLInputElement>) => {
-      setTouched(true);
+      markTouched();
       const collapsed = collapseWhitespace(event.target.value);
       if (collapsed !== event.target.value) {
         onChange(collapsed);
       }
     },
-    [onChange],
+    [markTouched, onChange],
   );
-
-  const normalizedValue = collapseWhitespace(value);
-  const isInvalid =
-    normalizedValue.length === 0 ||
-    normalizedValue.length < MinCategoryNameLength ||
-    !VALID_PRESET_TEXT_REGEX.test(normalizedValue);
-  const hasInvalidInput = isInvalid && (touched || normalizedValue.length > 0);
 
   return (
     <div className='flex flex-col gap-small'>
@@ -71,14 +66,14 @@ const CategoryNameField: FunctionComponent<CategoryNameFieldProps> = ({
               max: String(MaxCategoryNameLength),
             })}
             isDisabled={isDisabled}
-            hasError={hasInvalidInput}
+            hasError={hasError}
           />
         </div>
         <div className='height-1000 flex items-center'>
           <QuickWordsStatusBadge status={state} overrideStatus={overrideStatus} />
         </div>
       </div>
-      {hasInvalidInput && (
+      {hasError && (
         <span className='text-caption-small content-system-alert'>
           {translate('Label.InputRequirements', {
             min: String(MinCategoryNameLength),
