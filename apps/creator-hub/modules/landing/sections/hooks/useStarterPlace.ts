@@ -1,7 +1,7 @@
 import { IXPLayers } from '@modules/clients/ixpExperiments';
 import { isValidTemplateId } from '@modules/home/utils/createYourPlaceUtils';
 import { useIXPParameters } from '@modules/miscellaneous/hooks';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
+import { STARTER_PLACE_TEMPLATE_ID } from '../constants';
 import useStarterPlaceEligibility from './useStarterPlaceEligibility';
 
 /**
@@ -13,10 +13,6 @@ const useStarterPlace = (): {
   starterPlaceTemplateId: number;
   isFetched: boolean;
 } => {
-  const {
-    settings: { starterPlaceTemplateId },
-  } = useSettings();
-
   // IXP override for Roblox employees; legacy behavior was to enable if the
   // starter place template id was set in the IXP layer.
   // This is only used to determin the override behavior
@@ -33,13 +29,13 @@ const useStarterPlace = (): {
     useStarterPlaceEligibility(false);
 
   const enableStarterPlace =
-    isValidTemplateId(starterPlaceTemplateId) &&
+    isValidTemplateId(STARTER_PLACE_TEMPLATE_ID) &&
     (enableStarterPlaceFromEligibility || enableStarterPlaceFromOverride);
   const isFetched = isFetchedEligibility && isFetchedStarterPlaceCreation;
 
   return {
     enableStarterPlace,
-    starterPlaceTemplateId,
+    starterPlaceTemplateId: STARTER_PLACE_TEMPLATE_ID,
     isFetched,
   };
 };

@@ -15,5 +15,5 @@ export const isTaxFormDeliveryConsentEnabled = defineFlag({
 export const taxFormDeliveryConsentRolloutPercentage = defineFlag({
     namespace: 'financial-platform',
     name: 'taxFormDeliveryConsentRolloutPercentage',
-    defaultValue: 0,
+    defaultValue: 1,
   });

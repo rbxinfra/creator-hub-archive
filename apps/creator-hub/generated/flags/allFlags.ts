@@ -881,7 +881,7 @@ export const generatedFlags = [
       metadata: {
         namespace: 'financial-platform',
         name: 'taxFormDeliveryConsentRolloutPercentage',
-        defaultValue: 0,
+        defaultValue: 1,
         valueType: 'number',
         contextType: 'static',
       },
