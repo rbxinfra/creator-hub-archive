@@ -29,6 +29,7 @@ import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { formatDate } from '@modules/miscellaneous/utils/dateUtils';
 import CellError from '../../../components/error/CellError';
 import IpTableRow from '../../../components/IpTableRow';
+import { CollectibleItemLimitedLabel } from '../../components/CollectibleItemTile';
 import useCollectibleMatchItemDetails, {
   type CollectibleMatchItemDetails,
 } from '../hooks/useCollectibleMatchItemDetails';
@@ -102,14 +103,22 @@ const CollectibleMatchRow = ({
     <IpTableRow onActivate={onActivate} isSelected={isSelected} aria-selected={isSelected}>
       <TableCell className={ITEM_COLUMN_MIN_WIDTH_CLASS}>
         <div className='flex items-center gap-small'>
-          <Thumbnail2d
-            alt={presentation.thumbnailAlt}
-            targetId={presentation.thumbnailTargetId}
-            size={presentation.size}
-            skeletonVariant='square'
-            containerClass='block height-[42px] width-[42px] shrink-0 padding-none'
-            type={presentation.type}
-          />
+          <div className='relative height-[42px] width-[42px] shrink-0 clip'>
+            <Thumbnail2d
+              alt={presentation.thumbnailAlt}
+              targetId={presentation.thumbnailTargetId}
+              size={presentation.size}
+              skeletonVariant='square'
+              containerClass='absolute inset-[0] height-full width-full padding-none'
+              type={presentation.type}
+            />
+            {presentation.isLimited && (
+              <CollectibleItemLimitedLabel
+                limitedType='limited'
+                className='[transform-origin:bottom_left] [transform:scale(0.3)]'
+              />
+            )}
+          </div>
           <div className='min-width-0'>
             <Typography component='div' variant='body2'>
               {presentation.name ?? translate('Label.Unknown')}

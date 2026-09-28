@@ -381,11 +381,6 @@ const CollectibleMatchDetailsPanelContent: FunctionComponent<
   const description = presentation.description?.trim()
     ? presentation.description
     : translate('Label.NoDescriptionAvailable');
-  const limitedLabel = tPendingTranslation(
-    'Limited',
-    'Label indicating that an avatar marketplace item has a limited supply.',
-    translationKey('Label.Limited', TranslationNamespace.AgreementsManager),
-  );
   const resellAllowedLabel = tPendingTranslation(
     'Resell allowed',
     'Label indicating whether owners may resell a limited avatar marketplace item.',
@@ -415,6 +410,7 @@ const CollectibleMatchDetailsPanelContent: FunctionComponent<
             name={presentation.name ?? translate('Label.Unknown')}
             creatorDisplayName={presentation.creatorDisplayName}
             price={presentation.price}
+            limitedType={presentation.isLimited ? 'limited' : undefined}
             href={
               presentation.targetId == null
                 ? undefined
@@ -442,10 +438,6 @@ const CollectibleMatchDetailsPanelContent: FunctionComponent<
           <KeyValuePair
             label={translate('Label.Type')}
             value={getCollectibleItemTypeLabel(details, translateCreations, tPendingTranslation)}
-          />
-          <KeyValuePair
-            label={limitedLabel}
-            value={translateControls(presentation.isLimited ? 'Action.Yes' : 'Action.No')}
           />
           {presentation.isLimited && (
             <KeyValuePair

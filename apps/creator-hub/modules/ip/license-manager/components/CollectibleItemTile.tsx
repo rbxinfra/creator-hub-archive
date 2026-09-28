@@ -16,6 +16,47 @@ export type CollectibleItemTileType = 'asset' | 'bundle';
 export type CollectibleItemLimitedType = 'limited' | 'limitedUnique';
 export type CollectibleItemTileInteractionVariant = 'default' | 'selectionOnHover';
 
+interface CollectibleItemLimitedLabelProps {
+  limitedType: CollectibleItemLimitedType;
+  className?: string;
+}
+
+export const CollectibleItemLimitedLabel: FunctionComponent<CollectibleItemLimitedLabelProps> = ({
+  limitedType,
+  className,
+}) => {
+  const translation = useTranslation();
+  const { tPendingTranslation } = useTranslationWrapper(translation);
+  const limitedLabel = tPendingTranslation(
+    'Limited',
+    'Label indicating that an avatar marketplace item has a limited supply.',
+    translationKey('Label.Limited', TranslationNamespace.AgreementsManager),
+  );
+  const limitedUniqueLabel = tPendingTranslation(
+    'Limited Unique',
+    'Label indicating that an avatar marketplace item has a limited supply and unique serial numbers.',
+    translationKey('Label.LimitedUnique', TranslationNamespace.AgreementsManager),
+  );
+
+  return (
+    <span
+      className={clsx(
+        'absolute bottom-[var(--size-50)] left-[var(--size-50)] inline-block width-[123px] height-[18px] [background-repeat:no-repeat] [background-size:123px_450px]',
+        limitedType === 'limited'
+          ? '[background-position:0_-54px]'
+          : '[background-position:0_-126px]',
+        className,
+      )}
+      style={{
+        backgroundImage: `url(${process.env.assetPathPrefix}/limiteds/itemlabel_10182018.svg)`,
+      }}>
+      <VisuallyHidden>
+        {limitedType === 'limited' ? limitedLabel : limitedUniqueLabel}
+      </VisuallyHidden>
+    </span>
+  );
+};
+
 export interface CollectibleItemTileProps {
   thumbnailTargetId: number;
   itemType: CollectibleItemTileType;
@@ -61,16 +102,6 @@ export const CollectibleItemTile: FunctionComponent<CollectibleItemTileProps> = 
         { creatorName: creatorDisplayName },
       )
     : undefined;
-  const limitedLabel = tPendingTranslation(
-    'Limited',
-    'Label indicating that an avatar marketplace item has a limited supply.',
-    translationKey('Label.Limited', TranslationNamespace.AgreementsManager),
-  );
-  const limitedUniqueLabel = tPendingTranslation(
-    'Limited Unique',
-    'Label indicating that an avatar marketplace item has a limited supply and unique serial numbers.',
-    translationKey('Label.LimitedUnique', TranslationNamespace.AgreementsManager),
-  );
   let priceContent: ReactNode;
   if (price == null) {
     priceContent = (
@@ -112,19 +143,7 @@ export const CollectibleItemTile: FunctionComponent<CollectibleItemTileProps> = 
           skeletonVariant='square'
           returnPolicy={ReturnPolicy.PlaceHolder}
         />
-        {limitedType != null && (
-          <span
-            className={clsx(
-              'absolute bottom-[var(--size-50)] left-[var(--size-50)] inline-block width-[123px] height-[18px] [background-image:url(/assets/limiteds/itemlabel_10182018.svg)] [background-repeat:no-repeat] [background-size:123px_450px]',
-              limitedType === 'limited'
-                ? '[background-position:0_-54px]'
-                : '[background-position:0_-126px]',
-            )}>
-            <VisuallyHidden>
-              {limitedType === 'limited' ? limitedLabel : limitedUniqueLabel}
-            </VisuallyHidden>
-          </span>
-        )}
+        {limitedType != null && <CollectibleItemLimitedLabel limitedType={limitedType} />}
       </div>
       <div className='flex flex-col gap-xxsmall min-width-0'>
         <span

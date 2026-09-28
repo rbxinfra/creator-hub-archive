@@ -4847,9 +4847,6 @@
 .\[background-image\:linear-gradient\(var\(--color-shift-200\)\2c var\(--color-shift-200\)\)\] {
   background-image: linear-gradient(var(--color-shift-200),var(--color-shift-200));
 }
-.\[background-image\:url\(\/assets\/limiteds\/itemlabel_10182018\.svg\)\] {
-  background-image: url(/assets/limiteds/itemlabel_10182018.svg);
-}
 .\[background-position\:0_-126px\] {
   background-position: 0 -126px;
 }
@@ -5776,6 +5773,9 @@
 .\[transform-origin\:0_0\] {
   transform-origin: 0 0;
 }
+.\[transform-origin\:bottom_left\] {
+  transform-origin: bottom left;
+}
 .\[transform\:none\] {
   transform: none;
 }
@@ -5787,6 +5787,9 @@
 }
 .\[transform\:rotate\(180deg\)\] {
   transform: rotate(180deg);
+}
+.\[transform\:scale\(0\.3\)\] {
+  transform: scale(0.3);
 }
 .\[transform\:translate\(-50\%\2c -50\%\)\] {
   transform: translate(-50%,-50%);

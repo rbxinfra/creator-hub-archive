@@ -44,6 +44,7 @@ import {
   getIsDurableType,
   getIsRentableType,
 } from '../helper/UnifiedFeeSystemHelper';
+import { useGetCollectiblePublishingFees } from '../hooks/useGetCollectiblePublishingFees';
 
 const formatPublishingFees = (fees: number | undefined) => {
   return fees ? fees.toString().replaceAll(/\B(?=(\d{3})+(?!\d))/g, ',') : '-';
@@ -168,7 +169,22 @@ function PublishPanel(props: PublishPanelProps) {
     isLicensedSaleBlocked = false,
     agreementWindow,
   } = props;
-  const [publishingFees, setPublishingFees] = useState<number | undefined>();
+  const publishingFeesEnabled = !isLimited || Boolean(quantity);
+  const { data: publishingFeesData } = useGetCollectiblePublishingFees({
+    isBundle,
+    targetId,
+    quantity: isLimited ? Math.trunc(quantity ?? 0) : 0,
+    publishingType: isLimited ? 1 : 2,
+    saleLocation,
+    isResellable,
+    isFree,
+    enabled: publishingFeesEnabled,
+  });
+  // Ignore placeholder (keepPreviousData) fees while the query is disabled so a cleared quantity
+  // shows `-` rather than the previously fetched amount.
+  const publishingFees = publishingFeesEnabled
+    ? publishingFeesData?.publishingFeeInRobux
+    : undefined;
   const [showPrepublishDialog, setShowPrepublishDialog] = useState(false);
   const [publishErrorMessage, setPublishErrorMessage] = useState('');
   const [publishErrorCode, setPublishErrorCode] = useState<number | undefined>();
@@ -264,49 +280,6 @@ function PublishPanel(props: PublishPanelProps) {
     }
     void fetchActionAllowed();
   }, [itemAssetType, itemBundleType, itemGroupId, itemIsEmissive]);
-
-  useEffect(() => {
-    async function fetchPublishingFees() {
-      try {
-        if (!isLimited) {
-          // TODO @mryumae: durables - pass wear time to getCollectiblePublishingFees
-          const getCollectiblePublishingFeesResponse =
-            await itemconfigurationClient.getCollectiblePublishingFees(
-              isBundle,
-              targetId,
-              0,
-              2,
-              saleLocation,
-              isResellable,
-              isFree,
-            );
-          if (getCollectiblePublishingFeesResponse) {
-            setPublishingFees(getCollectiblePublishingFeesResponse.publishingFeeInRobux);
-          }
-        } else if (quantity) {
-          const getCollectiblePublishingFeesResponse =
-            await itemconfigurationClient.getCollectiblePublishingFees(
-              isBundle,
-              targetId,
-              parseInt(quantity.toString(), 10),
-              isLimited ? 1 : 2,
-              saleLocation,
-              isResellable,
-              isFree,
-            );
-          if (getCollectiblePublishingFeesResponse) {
-            setPublishingFees(getCollectiblePublishingFeesResponse.publishingFeeInRobux);
-          }
-        } else {
-          setPublishingFees(undefined);
-        }
-      } catch {
-        setPublishingFees(undefined);
-      }
-    }
-
-    void fetchPublishingFees();
-  }, [quantity, isBundle, targetId, isLimited, saleLocation, isResellable, isFree]);
 
   const showSuccessToast = useCallback(() => {
     showSnackbarMessage(

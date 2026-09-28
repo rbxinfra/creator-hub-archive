@@ -38,6 +38,7 @@ import IpLoadError from '../../components/error/IpLoadError';
 import { useIpLayoutContext } from '../../IpAppNavigationLayout';
 import { useIpFamilyQuery } from '../../ipFamilies/hooks/ipFamily';
 import AmDivider from '../components/AmDivider';
+import { CollectibleItemLimitedLabel } from '../components/CollectibleItemTile';
 import { KeyValuePair, KeyValuePairContainer } from '../components/KeyValuePair';
 import { IP_MATCHES_HREF, IPH_AGREEMENT_DETAILS_HREF } from '../urls';
 import {
@@ -87,9 +88,6 @@ const CollectibleMatchDetailsContainer: FunctionComponent<
   );
   const { translate: translateAgreements } = useTranslationWithNamespace(
     TranslationNamespace.AgreementsManager,
-  );
-  const { translate: translateControls } = useTranslationWithNamespace(
-    TranslationNamespace.Controls,
   );
   const { locale } = useLocalization();
   const { tPendingTranslation } = useTranslationWrapper(translation);
@@ -392,11 +390,6 @@ const CollectibleMatchDetailsContainer: FunctionComponent<
   const description = presentation.description?.trim()
     ? presentation.description
     : translate('Label.NoDescriptionAvailable');
-  const limitedLabel = tPendingTranslation(
-    'Limited',
-    'Label indicating that an avatar marketplace item has a limited supply.',
-    translationKey('Label.Limited', TranslationNamespace.AgreementsManager),
-  );
   const viewItemLabel = tPendingTranslation(
     'View item',
     'Link that opens an avatar marketplace item details page.',
@@ -475,6 +468,7 @@ const CollectibleMatchDetailsContainer: FunctionComponent<
                         AssetThumbnailSize._420x420
                   }
                 />
+                {presentation.isLimited && <CollectibleItemLimitedLabel limitedType='limited' />}
               </div>
             </div>
 
@@ -492,10 +486,6 @@ const CollectibleMatchDetailsContainer: FunctionComponent<
                   translateCreations,
                   tPendingTranslation,
                 )}
-              />
-              <KeyValuePair
-                label={limitedLabel}
-                value={translateControls(presentation.isLimited ? 'Action.Yes' : 'Action.No')}
               />
               <KeyValuePair
                 label={translate('Label.DetectedIpFamily')}

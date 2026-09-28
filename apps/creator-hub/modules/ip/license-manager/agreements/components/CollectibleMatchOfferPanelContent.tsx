@@ -113,11 +113,6 @@ const CollectibleMatchOfferPanelContent: FunctionComponent<
     }),
     [details?.subtype, entrySource, presentation, source, sourceView],
   );
-  const limitedLabel = tPendingTranslation(
-    'Limited',
-    'Label indicating that an avatar marketplace item has a limited supply.',
-    translationKey('Label.Limited', TranslationNamespace.AgreementsManager),
-  );
   const resellAllowedLabel = tPendingTranslation(
     'Resell allowed',
     'Label indicating whether owners may resell a limited avatar marketplace item.',
@@ -142,26 +137,27 @@ const CollectibleMatchOfferPanelContent: FunctionComponent<
       creationTile={
         details && presentation ? (
           <>
-            <CollectibleItemTile
-              thumbnailTargetId={presentation.thumbnailTargetId}
-              itemType={presentation.isBundle ? 'bundle' : 'asset'}
-              name={presentation.name ?? translation.translate('Label.Unknown')}
-              creatorDisplayName={presentation.creatorDisplayName}
-              price={presentation.price}
-              href={
-                presentation.targetId == null
-                  ? undefined
-                  : presentation.isBundle
-                    ? getBundleUrl(presentation.targetId)
-                    : getCatalogUrl(presentation.targetId)
-              }
-              interactionVariant='selectionOnHover'
-            />
-            <KeyValuePairContainer>
-              <KeyValuePair
-                label={limitedLabel}
-                value={translateControls(presentation.isLimited ? 'Action.Yes' : 'Action.No')}
+            <div
+              className='margin-x-[calc(-1*var(--padding-small))] width-[calc(100%+2*var(--padding-small))]'
+              data-testid='collectible-offer-creation-tile-wrapper'>
+              <CollectibleItemTile
+                thumbnailTargetId={presentation.thumbnailTargetId}
+                itemType={presentation.isBundle ? 'bundle' : 'asset'}
+                name={presentation.name ?? translation.translate('Label.Unknown')}
+                creatorDisplayName={presentation.creatorDisplayName}
+                price={presentation.price}
+                limitedType={presentation.isLimited ? 'limited' : undefined}
+                href={
+                  presentation.targetId == null
+                    ? undefined
+                    : presentation.isBundle
+                      ? getBundleUrl(presentation.targetId)
+                      : getCatalogUrl(presentation.targetId)
+                }
+                interactionVariant='selectionOnHover'
               />
+            </div>
+            <KeyValuePairContainer>
               {presentation.isLimited && (
                 <KeyValuePair
                   label={resellAllowedLabel}
