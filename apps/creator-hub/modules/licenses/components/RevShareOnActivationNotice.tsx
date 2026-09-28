@@ -41,7 +41,7 @@ const RevShareOnActivationNotice: FunctionComponent<RevShareOnActivationNoticePr
   const getDescriptionText = (descriptionKey: RevShareOnActivationDescriptionKey) => {
     if (descriptionKey === 'Description.MarketplaceSalesRevenueShareTiming') {
       return tPendingTranslation(
-        'Avatar marketplace licenses will only monetize when the avatar item associated with the license has been sold either through Avatar Marketplace or in games that contain a marketplace.',
+        'Marketplace licenses will only monetize when the avatar item associated with the license has been sold either through Avatar Marketplace or in games that contain a marketplace.',
         'Explanatory text shown in the revenue share timing section when the rights holder has selected their license type to be Marketplace sales license aka Avatar marketplace sales license.',
         translationKey(
           'Description.MarketplaceSalesRevenueShareTiming',

@@ -182,7 +182,7 @@ const CollectibleMatchOfferPanelContent: FunctionComponent<
         isError: itemDetailsRequest.isError || (itemDetailsRequest.isSuccess && details == null),
       }}
       noLicensesDescription={tPendingTranslation(
-        'In order to send license offers, you need to create at least one perpetual, avatar marketplace license for this IP Family.',
+        'In order to send license offers, you need to create at least one perpetual, marketplace license for this IP Family.',
         'Error shown when a rights holder has no perpetual Avatar Marketplace license available for a Collectible match offer.',
         translationKey(
           'Description.NoPerpetualAvatarMarketplaceLicensesForIpFamily',
@@ -191,7 +191,7 @@ const CollectibleMatchOfferPanelContent: FunctionComponent<
       )}
       licenseFilter={licenseFilter}
       noMatchingLicensesDescription={tPendingHtmlTranslation(
-        'The available avatar marketplace licenses for this IP family do not permit reselling. You must {linkStart}create a license{linkEnd} that allows reselling in order to send a license offer to this match.',
+        'The available marketplace licenses for this IP family do not permit reselling. You must {linkStart}create a license{linkEnd} that allows reselling in order to send a license offer to this match.',
         'Error shown when Avatar Marketplace licenses exist for an IP Family but none have reselling terms matching the selected Collectible agreement candidate.',
         translationKey(
           'Error.NoAvatarMarketplaceLicenseWithMatchingResellingTerms',

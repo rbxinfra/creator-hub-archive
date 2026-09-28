@@ -335,12 +335,12 @@ const SaleLocationOptions: React.FC<SaleLocationOptionsProps> = ({ licenseType, 
     <DropdownOptionContent
       simple={simple}
       title={tPendingTranslation(
-        'Avatar marketplace',
+        'Marketplace',
         'Title for the sale location where IP-based items are sold on Avatar Marketplace.',
         translationKey('Label.AvatarMarketplace', TranslationNamespace.AgreementsManager),
       )}
       description={tPendingTranslation(
-        'Creators can sell IP-based items on the Roblox Marketplace including games that enable Marketplace sales.',
+        'Creators can sell IP-based items to users on the Roblox Marketplace including games that enable Marketplace sales.',
         'Description for the Avatar Marketplace sale location option.',
         translationKey(
           'Description.SaleLocationAvatarMarketplace',
@@ -590,7 +590,7 @@ const LicenseForm = ({
     }
     if (licenseType === LicenseType.MarketplaceSale) {
       return tPendingTranslation(
-        'Avatar marketplace licenses will only monetize when the avatar item associated with the license has been sold either through Avatar Marketplace or in games that contain a marketplace.',
+        'Marketplace licenses will only monetize when the avatar item associated with the license has been sold either through Avatar Marketplace or in games that contain a marketplace.',
         'Explanatory text shown in the revenue share timing section when the rights holder has selected their license type to be Marketplace sales license aka Avatar marketplace sales license.',
         translationKey(
           'Description.MarketplaceSalesRevenueShareTiming',
@@ -908,7 +908,7 @@ const LicenseForm = ({
                   component='p'
                   className={classes.semanticGapLargerBottom}>
                   {tPendingTranslation(
-                    'Where can creators sell IP-based content to players?',
+                    'Where can creators sell IP-based items to users?',
                     'Prompt shown above the sale location dropdown for collaboration licenses.',
                     translationKey(
                       'Description.SelectSaleLocation',
@@ -983,7 +983,7 @@ const LicenseForm = ({
                       component='p'
                       className={classes.semanticGapLargerBottom}>
                       {tPendingTranslation(
-                        'Can creators re-sell IP-based items?',
+                        'Can creators enable Marketplace resales for IP-based items?',
                         'Prompt shown above the re-sell preference dropdown for Avatar Marketplace licenses.',
                         translationKey(
                           'Description.ResellPreference',
@@ -1456,7 +1456,7 @@ const LicenseForm = ({
                     helperText={error?.message}
                     disabled={areAgreementLockedFieldsDisabled}
                     label={tPendingTranslation(
-                      'Select minimum 90 day earnings',
+                      'Select minimum last 90 day earnings',
                       'Label for selecting the minimum creator earnings over the last 90 days.',
                       translationKey(
                         'Label.SelectMinimum90DayEarnings',

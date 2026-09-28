@@ -304,7 +304,7 @@ const AgreementRevenueTargetsSection: FunctionComponent<AgreementRevenueTargetsS
           hasCloseAffordance={false}>
           {agreementStatus === AgreementStatus.Cancelled
             ? tPendingTranslation(
-                'This license agreement was cancelled, so no avatar items can be attached to it.',
+                'This license agreement was cancelled, so no additional avatar items can be attached to it.',
                 'Description shown in Marketplace creation details for a cancelled license agreement.',
                 translationKey(
                   'Description.CancelledMarketplaceSales',
@@ -312,7 +312,7 @@ const AgreementRevenueTargetsSection: FunctionComponent<AgreementRevenueTargetsS
                 ),
               )
             : tPendingTranslation(
-                'This license agreement was closed, so no avatar items can be attached to it.',
+                'This license agreement was closed, so no additional avatar items can be attached to it.',
                 'Description shown in Marketplace creation details for an archived license agreement.',
                 translationKey(
                   'Description.ArchivedMarketplaceSales',

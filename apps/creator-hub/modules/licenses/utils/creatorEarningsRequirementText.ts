@@ -78,12 +78,12 @@ export function getCreatorEarningsRequirementText(
 
   return {
     label: tPendingTranslation(
-      'Minimum creator 90 day earnings',
+      'Minimum creator last 90 day earnings',
       'Label for the minimum 90 day earnings requirement for a creator applying for an avatar marketplace license',
       translationKey('Label.NinetyDayEarnings', TranslationNamespace.Licenses),
     ),
     tooltip: tPendingTranslation(
-      'Avatar Marketplace creator earnings from the previous 90 days, for your Roblox user identity or a group you own.',
+      'Marketplace creator earnings from the previous 90 days, for your Roblox user identity or a group you own.',
       'Tooltip explaining that the required earnings bucket uses 90-day Avatar Marketplace earnings for the applying user or an owned group.',
       translationKey('Tooltip.CreatorEarningsRequirement', TranslationNamespace.Licenses),
     ),
