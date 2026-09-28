@@ -193,8 +193,12 @@ class AnalyticsSignalRTransport extends BaseSignalRTransport<
 
     // The API requires exactly one of `content` or `input`; `input` is
     // deprecated, so every turn — plain text or a clarifying-question answer —
-    // is sent as `content`. Response is empty; streaming happens via SignalR.
-    await sendMessage(conversationId, this.universeId, content);
+    // is sent as `content`.
+    const streamState = this.activeStream;
+    const response = await sendMessage(conversationId, this.universeId, content);
+    if (this.activeStream === streamState && response.messageId) {
+      this.inProgressMessageId = response.messageId;
+    }
   }
 
   /**

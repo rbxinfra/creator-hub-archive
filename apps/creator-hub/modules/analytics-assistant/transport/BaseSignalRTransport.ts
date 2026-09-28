@@ -210,8 +210,6 @@ export abstract class BaseSignalRTransport<
       return;
     }
 
-    this.activeStream.lastChunkAtMs = Date.now();
-
     if (chunk === '[DONE]') {
       this.finishStream();
       return;
@@ -225,6 +223,9 @@ export abstract class BaseSignalRTransport<
       this.enqueueStreamChunk(chunk);
       this.activeStream.expectedSequenceNumber += 1;
       this.flushBuffer();
+      if (this.activeStream) {
+        this.activeStream.lastChunkAtMs = Date.now();
+      }
       if (this.activeStream.bufferedChunks.size === 0) {
         this.activeStream.firstBufferedAtMs = null;
       }

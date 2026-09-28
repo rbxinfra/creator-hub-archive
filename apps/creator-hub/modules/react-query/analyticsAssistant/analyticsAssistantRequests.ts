@@ -8,6 +8,7 @@ import type {
   ListConversationItemsResponse,
   ConversationItem,
   GetConversationStreamResponse,
+  SendMessageResponse,
   StreamNotificationEnvelope,
 } from '@rbx/client-analytics-assistant-api/v2';
 import {
@@ -30,6 +31,7 @@ export type {
   ConversationItem,
   ContentPart,
   GetConversationStreamResponse,
+  SendMessageResponse,
   StreamNotificationEnvelope,
 };
 
@@ -60,7 +62,7 @@ export const sendMessage = async (
   conversationId: string,
   universeId: number,
   content: ContentPart[],
-): Promise<object> => {
+): Promise<SendMessageResponse> => {
   const request: ConversationsSendMessageRequest = {
     universeId,
     content,
