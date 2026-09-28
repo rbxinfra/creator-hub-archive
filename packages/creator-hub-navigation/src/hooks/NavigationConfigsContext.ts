@@ -8,8 +8,6 @@ import { defaultNavigationDrawerState } from './useNavigationDrawerState';
 
 export type CreatorWalletsNavigationCapability = {
   visible: boolean;
-  overviewLabel: string;
-  walletLabel: string;
 };
 
 export type NavigationConfigsContextValue = NavigationDrawerState & {

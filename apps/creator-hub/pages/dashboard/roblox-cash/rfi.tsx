@@ -1,7 +1,7 @@
 import type { FunctionComponent } from 'react';
 import type { NextLayoutPage } from 'next';
 import { useFlag } from '@rbx/flags';
-import { useTranslation } from '@rbx/intl';
+import { useTranslation, withTranslation } from '@rbx/intl';
 import { newCreatorWallets } from '@generated/flags/creatorBusiness';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
@@ -25,6 +25,8 @@ const WalletRfiTitle: FunctionComponent = () => {
   );
 };
 
+const TranslatedWalletRfiTitle = withTranslation(WalletRfiTitle, [TranslationNamespace.Wallet]);
+
 const RobloxCashRfi: NextLayoutPage = () => {
   const { ready, value: isEnabled } = useFlag(newCreatorWallets);
   if (!ready) {
@@ -41,7 +43,7 @@ const RobloxCashRfi: NextLayoutPage = () => {
 };
 
 RobloxCashRfi.getPageLayout = (page) => (
-  <GatedWalletFinanceLayout page={page} title={<WalletRfiTitle />} />
+  <GatedWalletFinanceLayout page={page} title={<TranslatedWalletRfiTitle />} />
 );
 RobloxCashRfi.loggerConfig = { rosId: RosTeams.CreatorEconomy };
 

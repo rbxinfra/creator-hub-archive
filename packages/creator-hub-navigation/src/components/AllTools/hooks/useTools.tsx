@@ -66,17 +66,18 @@ export const getTalentHref = (talentHome: string, enableTalentHubV2M2?: boolean)
 export const getCreatorWalletFinanceItems = (
   capability: CreatorWalletsNavigationCapability | undefined,
   urls: { financeOverview: string; robloxCash: string },
+  labels: { overview: string; wallet: string },
 ): { overview?: TToolItem; wallet?: TToolItem } =>
   capability?.visible
     ? {
         overview: {
           key: 'financeOverview',
-          label: capability.overviewLabel,
+          label: labels.overview,
           href: urls.financeOverview,
         },
         wallet: {
           key: 'robloxCash',
-          label: capability.walletLabel,
+          label: labels.wallet,
           href: urls.robloxCash,
         },
       }
@@ -91,11 +92,18 @@ const useTools = (searchTerm = '') => {
   const talentHref = getTalentHref(Talent.home, enableTalentHubV2M2);
   const creatorWalletFinanceItems = useMemo(
     () =>
-      getCreatorWalletFinanceItems(creatorWalletsNavigation, {
-        financeOverview: Dashboard.financeOverview,
-        robloxCash: Dashboard.robloxCash,
-      }),
-    [creatorWalletsNavigation, Dashboard.financeOverview, Dashboard.robloxCash],
+      getCreatorWalletFinanceItems(
+        creatorWalletsNavigation,
+        {
+          financeOverview: Dashboard.financeOverview,
+          robloxCash: Dashboard.robloxCash,
+        },
+        {
+          overview: translate('Heading.Overview'),
+          wallet: translate('Heading.RobloxWallet'),
+        },
+      ),
+    [creatorWalletsNavigation, Dashboard.financeOverview, Dashboard.robloxCash, translate],
   );
 
   const tools = useMemo(

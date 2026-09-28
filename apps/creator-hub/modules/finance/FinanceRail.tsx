@@ -21,7 +21,7 @@ const OnboardingStateStaleTimeMs = 5 * 60 * 1000;
 
 const FinanceRail: React.FC = () => {
   const translation = useTranslation();
-  const { translate } = translation;
+  const { translate, translateWithNamespace } = translation;
   const { tPendingTranslation } = useTranslationWrapper(translation);
   const { value: revShareAgreementsEnabled } = useFlag(isRevenueShareAgreementsEnabled);
   const { ready: creatorWalletsReady, value: creatorWalletsEnabled } = useFlag(newCreatorWallets);
@@ -49,15 +49,10 @@ const FinanceRail: React.FC = () => {
     'Page title / navigation label for the DevEx taxes page.',
     translationKey('Heading.Taxes', TranslationNamespace.TaxDocumentation),
   );
-  const overviewLabel = tPendingTranslation(
-    'Overview',
-    'Title for the Creator Wallet finance overview.',
-    translationKey('Heading.WalletOverview', TranslationNamespace.Wallet),
-  );
-  const walletLabel = tPendingTranslation(
-    'Roblox Wallet',
-    'Finance navigation label for Creator Wallet onboarding.',
-    translationKey('Label.WalletNavigation', TranslationNamespace.Wallet),
+  const overviewLabel = translateWithNamespace(TranslationNamespace.Navigation, 'Heading.Overview');
+  const walletLabel = translateWithNamespace(
+    TranslationNamespace.Navigation,
+    'Heading.RobloxWallet',
   );
   const activeKey = useMemo(() => getFinanceActiveKey(pathname), [pathname]);
 

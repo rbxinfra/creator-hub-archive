@@ -2,7 +2,7 @@ import { type FunctionComponent, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/router';
 import { useFlag } from '@rbx/flags';
 import { ProgressCircle } from '@rbx/foundation-ui';
-import { useTranslation } from '@rbx/intl';
+import { useTranslation, withTranslation } from '@rbx/intl';
 import {
   creatorWalletsOverviewPreview,
   newTransactionsFlag,
@@ -115,4 +115,4 @@ const FinanceOverviewPage: FunctionComponent = () => {
   );
 };
 
-export default FinanceOverviewPage;
+export default withTranslation(FinanceOverviewPage, [TranslationNamespace.Wallet]);

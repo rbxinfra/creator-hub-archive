@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
 import { Button, ProgressCircle } from '@rbx/foundation-ui';
+import { withTranslation } from '@rbx/intl';
 import LoadError from '@modules/miscellaneous/error/LoadError';
+import TranslationNamespace from '@modules/miscellaneous/localization/enums/TranslationNamespace';
 import { useInitializeKycRfiEmbedding, useOnboardingState } from '../hooks/useCreatorWalletsApi';
 import { useWalletTranslation } from '../hooks/useWalletTranslation';
 import { getOnboardingStatus } from '../types/creatorWalletsApi';
@@ -138,4 +140,4 @@ const WalletRfiExperience = () => {
   );
 };
 
-export default WalletRfiExperience;
+export default withTranslation(WalletRfiExperience, [TranslationNamespace.Wallet]);

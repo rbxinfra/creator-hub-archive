@@ -3,8 +3,6 @@ import type { NextLayoutPage } from 'next';
 import { useFlag } from '@rbx/flags';
 import { useTranslation } from '@rbx/intl';
 import { newCreatorWallets } from '@generated/flags/creatorBusiness';
-import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
-import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import Authenticated from '@modules/authentication/Authenticated';
 import GatedWalletFinanceLayout from '@modules/creator-wallets/components/GatedWalletFinanceLayout';
 import FinanceOverviewPage from '@modules/finance/components/FinanceOverviewPage';
@@ -13,16 +11,8 @@ import PageNotFound from '@modules/miscellaneous/error/components/PageNotFound';
 import TranslationNamespace from '@modules/miscellaneous/localization/enums/TranslationNamespace';
 
 export const FinanceOverviewTitle: FunctionComponent = () => {
-  const { tPendingTranslation } = useTranslationWrapper(useTranslation());
-  return (
-    <span>
-      {tPendingTranslation(
-        'Overview',
-        'Title for the Creator Wallet finance overview.',
-        translationKey('Heading.WalletOverview', TranslationNamespace.Wallet),
-      )}
-    </span>
-  );
+  const { translateWithNamespace } = useTranslation();
+  return <span>{translateWithNamespace(TranslationNamespace.Navigation, 'Heading.Overview')}</span>;
 };
 
 const FinanceOverview: NextLayoutPage = () => {

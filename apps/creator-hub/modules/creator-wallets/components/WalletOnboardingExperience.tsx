@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/router';
 import { ProgressCircle } from '@rbx/foundation-ui';
+import { withTranslation } from '@rbx/intl';
 import PageLoading from '@modules/miscellaneous/components/PageLoading';
 import LoadError from '@modules/miscellaneous/error/LoadError';
+import TranslationNamespace from '@modules/miscellaneous/localization/enums/TranslationNamespace';
 import onboardingFormSchema from '../consts/onboardingFormSchema';
 import { useInitializeKycEmbedding, useOnboardingState } from '../hooks/useCreatorWalletsApi';
 import { useWalletTranslation } from '../hooks/useWalletTranslation';
@@ -200,4 +202,4 @@ const WalletOnboardingExperience = () => {
   );
 };
 
-export default WalletOnboardingExperience;
+export default withTranslation(WalletOnboardingExperience, [TranslationNamespace.Wallet]);
