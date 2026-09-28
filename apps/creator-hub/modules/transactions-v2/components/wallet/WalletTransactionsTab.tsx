@@ -40,10 +40,7 @@ import { WalletAmountRanges, useWalletFilterConfig } from '../../utils/walletFil
 import AppliedFiltersChips, { type AppliedFilterChipItem } from '../shared/AppliedFiltersChips';
 import type { DownloadRange } from '../shared/DownloadCsvDialog';
 import TransactionFiltersDrawer from '../shared/TransactionFiltersDrawer';
-import TransactionsEmptyState, {
-  TransactionsErrorState,
-  TransactionsLoadingState,
-} from '../shared/TransactionsEmptyState';
+import TransactionsEmptyState, { TransactionsErrorState } from '../shared/TransactionsEmptyState';
 import WalletFiltersBar, { getDefaultWalletDateRange } from './WalletFiltersBar';
 import WalletSummaryCards from './WalletSummaryCards';
 import WalletTransactionDetailsSheet from './WalletTransactionDetailsSheet';
@@ -411,20 +408,17 @@ const WalletTransactionsWorkspace: FC<WalletTransactionsWorkspaceProps> = ({
           </Button>
         </div>
       )}
-      {totals.data &&
-        !totals.isError &&
-        !search.isError &&
-        transactions.length > 0 &&
-        !hasActiveTransactionFilters(filters) && <WalletSummaryCards totals={totals.data} />}
-      {pageIsLoading ? (
-        <TransactionsLoadingState
-          label={tPendingTranslation(
-            'Loading wallet transactions',
-            'Wallet transaction search loading label',
-            translationKey('Loading.Transactions', TranslationNamespace.Wallet),
+      {!totals.isError && !search.isError && !hasActiveTransactionFilters(filters) && (
+        <>
+          {totals.data === undefined && (search.isLoading || totals.isLoading) && (
+            <WalletSummaryCards isLoading />
           )}
-        />
-      ) : search.isError ? (
+          {totals.data && (transactions.length > 0 || pageIsLoading) && (
+            <WalletSummaryCards totals={totals.data} />
+          )}
+        </>
+      )}
+      {search.isError && !pageIsLoading ? (
         <TransactionsErrorState
           message={tPendingTranslation(
             'Wallet transactions could not be loaded.',
@@ -434,7 +428,7 @@ const WalletTransactionsWorkspace: FC<WalletTransactionsWorkspaceProps> = ({
           retryLabel={retryLabel}
           onRetry={() => settleQuery(search.refetch())}
         />
-      ) : transactions.length === 0 && page === 1 ? (
+      ) : !pageIsLoading && transactions.length === 0 && page === 1 ? (
         <TransactionsEmptyState
           showIllustration={!hasActiveTransactionFilters(filters)}
           message={
@@ -457,6 +451,7 @@ const WalletTransactionsWorkspace: FC<WalletTransactionsWorkspaceProps> = ({
           page={page}
           pageSize={pageSize}
           hasNextPage={hasNextPage}
+          isLoading={pageIsLoading}
           onPageChange={changePage}
           onPageSizeChange={changePageSize}
           onRelatedVirtualClick={

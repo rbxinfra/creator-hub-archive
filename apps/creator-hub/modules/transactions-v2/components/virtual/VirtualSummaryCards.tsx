@@ -1,11 +1,12 @@
 import { type FC, useMemo } from 'react';
 import type { VirtualTransactionTotalsResponse } from '@rbx/client-transaction-history-api/v1';
-import { Icon, Skeleton } from '@rbx/foundation-ui';
+import { Icon } from '@rbx/foundation-ui';
 import { Locale, useLocalization, useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { formatFixedPointWholeNumber, formatWholeNumber } from '../../utils/fixedPointFormatting';
+import { SummaryValueSkeleton } from '../shared/TransactionSkeletons';
 
 export interface VirtualSummaryCardsProps {
   totals?: VirtualTransactionTotalsResponse;
@@ -43,14 +44,7 @@ const SummaryCard: FC<SummaryCardProps> = ({
       )}
     </div>
     {isLoading ? (
-      <Skeleton
-        variant='Rectangle'
-        width={160}
-        height={26}
-        className='radius-circle'
-        aria-hidden='true'
-        data-testid='summary-card-skeleton'
-      />
+      <SummaryValueSkeleton />
     ) : (
       <div className='flex items-center gap-xsmall'>
         {withRobuxIcon && (

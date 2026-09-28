@@ -1,5 +1,6 @@
 import type { FC } from 'react';
 import { Icon } from '@rbx/foundation-ui';
+import { SummaryValueSkeleton } from './TransactionSkeletons';
 
 export interface TransactionSummaryItem {
   key: string;
@@ -11,11 +12,17 @@ export interface TransactionSummaryItem {
 export interface TransactionSummaryCardsProps {
   items: readonly TransactionSummaryItem[];
   ariaLabel: string;
+  isLoading?: boolean;
 }
 
-const TransactionSummaryCards: FC<TransactionSummaryCardsProps> = ({ items, ariaLabel }) => (
+const TransactionSummaryCards: FC<TransactionSummaryCardsProps> = ({
+  items,
+  ariaLabel,
+  isLoading = false,
+}) => (
   <section
     className='flex width-full scroll-x gap-large [scrollbar-width:thin]'
+    aria-busy={isLoading}
     aria-label={ariaLabel}>
     {items.map((item) => (
       <div
@@ -23,7 +30,7 @@ const TransactionSummaryCards: FC<TransactionSummaryCardsProps> = ({ items, aria
         className='flex min-width-[200px] flex-col gap-small bg-shift-200 padding-large radius-medium [flex:1_0_200px]'>
         <div className='flex items-center gap-small'>
           <span className='text-title-medium content-default'>{item.label}</span>
-          {item.withInfoIcon && (
+          {item.withInfoIcon && !isLoading && (
             <Icon
               name='icon-regular-circle-i'
               size='Small'
@@ -32,7 +39,11 @@ const TransactionSummaryCards: FC<TransactionSummaryCardsProps> = ({ items, aria
             />
           )}
         </div>
-        <span className='text-heading-medium content-emphasis'>{item.value}</span>
+        {isLoading ? (
+          <SummaryValueSkeleton />
+        ) : (
+          <span className='text-heading-medium content-emphasis'>{item.value}</span>
+        )}
       </div>
     ))}
   </section>

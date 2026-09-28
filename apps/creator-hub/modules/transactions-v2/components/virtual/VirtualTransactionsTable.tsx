@@ -16,7 +16,6 @@ import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-  Skeleton,
   Table,
   TableBody,
   TableCell,
@@ -39,6 +38,10 @@ import {
   getTransactionThumbnailUrl,
   isProductThumbnailTarget,
 } from '../../utils/transactionThumbnails';
+import {
+  PaginationRangeSkeleton,
+  TransactionTableSkeletonRows,
+} from '../shared/TransactionSkeletons';
 
 const SourceIcons: Record<TransactionSourceKind, TTailwindIconClass> = {
   user: 'icon-regular-circle-person',
@@ -57,12 +60,6 @@ const StatusVariants: Record<VirtualTransactionStatus, 'Contrast' | 'Neutral' | 
 };
 
 const PageSizes = [10, 25, 50] as const;
-const MaxSkeletonRows = 10;
-const SkeletonLineWidths = [
-  { date: 96, time: 64, source: 120, type: 100, amount: 56 },
-  { date: 88, time: 56, source: 96, type: 124, amount: 48 },
-  { date: 100, time: 60, source: 136, type: 88, amount: 64 },
-] as const;
 const FailedBadgeClass =
   '!content-[var(--ALPHA-Color-AlertStandard-Foreground,#FD7968)] [&>span]:!content-[var(--ALPHA-Color-AlertStandard-Foreground,#FD7968)]';
 
@@ -192,7 +189,6 @@ const VirtualTransactionsTable: FC<VirtualTransactionsTableProps> = ({
   const rangeStart = (page - 1) * pageSize + 1;
   const rangeEnd = rangeStart + transactions.length - 1;
   const knownTotal = Math.max(totalCount ?? 0, rangeEnd + (hasNextPage ? pageSize : 0));
-  const skeletonRowCount = Math.min(pageSize, MaxSkeletonRows);
 
   return (
     <div
@@ -229,45 +225,7 @@ const VirtualTransactionsTable: FC<VirtualTransactionsTableProps> = ({
             </TableRow>
           </TableHeader>
           <TableBody className='[&>tr>td]:!height-2000'>
-            {isLoading &&
-              Array.from({ length: skeletonRowCount }, (_, index) => {
-                const widths = SkeletonLineWidths[index % SkeletonLineWidths.length];
-                return (
-                  <TableRow key={`skeleton-${index}`} aria-hidden='true'>
-                    <TableCell className='!padding-x-medium'>
-                      <span className='flex flex-col gap-xsmall'>
-                        <Skeleton variant='Text' width={widths.date} height={16} />
-                        <Skeleton variant='Text' width={widths.time} height={12} />
-                      </span>
-                    </TableCell>
-                    <TableCell className='!padding-x-medium'>
-                      <span className='flex min-width-0 items-center gap-small'>
-                        <Skeleton variant='Circle' className='size-800 shrink-0' />
-                        <Skeleton variant='Text' width={widths.source} height={16} />
-                      </span>
-                    </TableCell>
-                    <TableCell className='!padding-x-medium'>
-                      <span className='flex min-width-0 items-center gap-small'>
-                        <Skeleton variant='Rectangle' className='size-800 shrink-0 radius-small' />
-                        <Skeleton variant='Text' width={widths.type} height={16} />
-                      </span>
-                    </TableCell>
-                    <TableCell className='!padding-x-medium'>
-                      <Skeleton
-                        variant='Rectangle'
-                        width={64}
-                        height={24}
-                        className='radius-circle'
-                      />
-                    </TableCell>
-                    <TableCell align='end' className='!padding-x-medium'>
-                      <span className='flex justify-end'>
-                        <Skeleton variant='Text' width={widths.amount} height={16} />
-                      </span>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
+            {isLoading && <TransactionTableSkeletonRows pageSize={pageSize} />}
             {!isLoading &&
               transactions.map((transaction) => (
                 <TableRow
@@ -468,7 +426,7 @@ const VirtualTransactionsTable: FC<VirtualTransactionsTableProps> = ({
           </Popover>
         </div>
         {isLoading ? (
-          <Skeleton variant='Text' width={72} height={16} aria-hidden='true' />
+          <PaginationRangeSkeleton />
         ) : (
           <span className='text-body-medium content-default'>
             {tPendingTranslation(

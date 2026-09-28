@@ -11,10 +11,11 @@ import {
 import TransactionSummaryCards from '../shared/TransactionSummaryCards';
 
 export interface WalletSummaryCardsProps {
-  totals: FiatTransactionTotalsResponse;
+  totals?: FiatTransactionTotalsResponse;
+  isLoading?: boolean;
 }
 
-const WalletSummaryCards: FC<WalletSummaryCardsProps> = ({ totals }) => {
+const WalletSummaryCards: FC<WalletSummaryCardsProps> = ({ totals, isLoading = false }) => {
   const { locale } = useLocalization();
   const activeLocale = locale ?? Locale.English;
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
@@ -28,8 +29,8 @@ const WalletSummaryCards: FC<WalletSummaryCardsProps> = ({ totals }) => {
           translationKey('Summary.TotalIncoming', TranslationNamespace.Wallet),
         ),
         value: formatFixedPointCurrencyMagnitude(
-          totals.incomingAmount?.value ?? '0',
-          totals.incomingAmount?.currency ?? 'USD',
+          totals?.incomingAmount?.value ?? '0',
+          totals?.incomingAmount?.currency ?? 'USD',
           activeLocale,
         ),
         withInfoIcon: true,
@@ -42,8 +43,8 @@ const WalletSummaryCards: FC<WalletSummaryCardsProps> = ({ totals }) => {
           translationKey('Summary.TotalOutgoing', TranslationNamespace.Wallet),
         ),
         value: formatFixedPointCurrencyMagnitude(
-          (totals.outgoingAmount?.value ?? '0').replace(/^-/, ''),
-          totals.outgoingAmount?.currency ?? 'USD',
+          (totals?.outgoingAmount?.value ?? '0').replace(/^-/, ''),
+          totals?.outgoingAmount?.currency ?? 'USD',
           activeLocale,
         ),
       },
@@ -54,7 +55,7 @@ const WalletSummaryCards: FC<WalletSummaryCardsProps> = ({ totals }) => {
           'Count of wallet transactions',
           translationKey('Summary.TransactionCount', TranslationNamespace.Wallet),
         ),
-        value: formatWholeNumber(totals.transactionCount ?? 0, activeLocale),
+        value: formatWholeNumber(totals?.transactionCount ?? 0, activeLocale),
       },
     ],
     [activeLocale, tPendingTranslation, totals],
@@ -62,6 +63,7 @@ const WalletSummaryCards: FC<WalletSummaryCardsProps> = ({ totals }) => {
   return (
     <TransactionSummaryCards
       items={items}
+      isLoading={isLoading || totals === undefined}
       ariaLabel={tPendingTranslation(
         'Wallet transaction summary',
         'Accessible label for wallet summary cards',

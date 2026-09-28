@@ -32,6 +32,10 @@ import { formatDate, formatTime } from '@modules/miscellaneous/utils/dateUtils';
 import useWalletTransactionLabels from '../../hooks/useWalletTransactionLabels';
 import type { FiatTransaction, TransactionSourceKind } from '../../types';
 import { formatFixedPointCurrency, formatWholeNumber } from '../../utils/fixedPointFormatting';
+import {
+  PaginationRangeSkeleton,
+  TransactionTableSkeletonRows,
+} from '../shared/TransactionSkeletons';
 
 const SourceIcons: Record<TransactionSourceKind, TTailwindIconClass> = {
   user: 'icon-regular-circle-person',
@@ -65,6 +69,7 @@ export interface WalletTransactionsTableProps {
   page?: number;
   pageSize?: number;
   hasNextPage?: boolean;
+  isLoading?: boolean;
   onPageChange?: (page: number) => void;
   onPageSizeChange?: (pageSize: number) => void;
   getRelatedVirtualHref?: (transaction: FiatTransaction) => string;
@@ -78,6 +83,7 @@ const WalletTransactionsTable: FC<WalletTransactionsTableProps> = ({
   page = 1,
   pageSize = 10,
   hasNextPage = false,
+  isLoading = false,
   onPageChange,
   onPageSizeChange,
   getRelatedVirtualHref,
@@ -146,7 +152,18 @@ const WalletTransactionsTable: FC<WalletTransactionsTableProps> = ({
   const lastKnownPage = page + (hasNextPage ? 1 : 0);
 
   return (
-    <div className='width-full clip stroke-standard stroke-default radius-medium'>
+    <div
+      className='width-full clip stroke-standard stroke-default radius-medium'
+      aria-busy={isLoading}>
+      {isLoading && (
+        <VisuallyHidden role='status'>
+          {tPendingTranslation(
+            'Loading wallet transactions',
+            'Wallet transaction search loading label',
+            translationKey('Loading.Transactions', TranslationNamespace.Wallet),
+          )}
+        </VisuallyHidden>
+      )}
       <div className='scroll-x [&>div]:bg-none'>
         <Table size='Medium' variant='Divided' className='min-width-[800px] [table-layout:fixed]'>
           <colgroup>
@@ -169,127 +186,129 @@ const WalletTransactionsTable: FC<WalletTransactionsTableProps> = ({
             </TableRow>
           </TableHeader>
           <TableBody className='[&>tr>td]:!height-2000'>
-            {transactions.map((transaction) => (
-              <TableRow
-                key={transaction.id}
-                isInteractive={onTransactionClick !== undefined}
-                isHoverable={onTransactionClick !== undefined}
-                role={onTransactionClick ? 'button' : undefined}
-                tabIndex={onTransactionClick ? 0 : undefined}
-                aria-label={
-                  onTransactionClick
-                    ? tPendingTranslation(
-                        'View transaction {transactionId}',
-                        'Accessible wallet transaction row action',
-                        translationKey('Aria.ViewTransaction', TranslationNamespace.Wallet),
-                        { transactionId: transaction.id },
-                      )
-                    : undefined
-                }
-                className={onTransactionClick ? 'cursor-pointer' : undefined}
-                onClick={onTransactionClick ? () => onTransactionClick(transaction) : undefined}
-                onKeyDown={
-                  onTransactionClick
-                    ? (event) => handleRowKeyDown(event, () => onTransactionClick(transaction))
-                    : undefined
-                }>
-                <TableCell className='!padding-x-medium'>
-                  <span className='flex flex-col gap-xxsmall'>
-                    <span className='text-body-medium content-default'>
-                      {formatDate(transaction.issuedAt, activeLocale)}
-                    </span>
-                    <span className='text-body-small content-muted'>
-                      {formatTime(transaction.issuedAt, activeLocale)}
-                    </span>
-                  </span>
-                </TableCell>
-                <TableCell className='!padding-x-medium'>
-                  <span className='flex min-width-0 items-center gap-small'>
-                    <span
-                      className={`${transaction.source.kind === 'user' ? 'radius-circle' : 'radius-small'} flex size-600 shrink-0 items-center justify-center bg-shift-200`}>
-                      <Icon
-                        name={SourceIcons[transaction.source.kind]}
-                        size='Small'
-                        className='content-default'
-                        aria-hidden='true'
-                      />
-                    </span>
-                    {transaction.source.displayNamePending ? (
-                      <>
-                        <Skeleton
-                          variant='Text'
-                          width={96}
-                          height={16}
-                          aria-hidden='true'
-                          data-testid='beneficiary-name-skeleton'
-                        />
-                        <VisuallyHidden>{transaction.source.displayName}</VisuallyHidden>
-                      </>
-                    ) : (
-                      <span className='text-title-medium content-emphasis text-truncate-end'>
-                        {transaction.source.displayName}
+            {isLoading && <TransactionTableSkeletonRows pageSize={pageSize} variant='wallet' />}
+            {!isLoading &&
+              transactions.map((transaction) => (
+                <TableRow
+                  key={transaction.id}
+                  isInteractive={onTransactionClick !== undefined}
+                  isHoverable={onTransactionClick !== undefined}
+                  role={onTransactionClick ? 'button' : undefined}
+                  tabIndex={onTransactionClick ? 0 : undefined}
+                  aria-label={
+                    onTransactionClick
+                      ? tPendingTranslation(
+                          'View transaction {transactionId}',
+                          'Accessible wallet transaction row action',
+                          translationKey('Aria.ViewTransaction', TranslationNamespace.Wallet),
+                          { transactionId: transaction.id },
+                        )
+                      : undefined
+                  }
+                  className={onTransactionClick ? 'cursor-pointer' : undefined}
+                  onClick={onTransactionClick ? () => onTransactionClick(transaction) : undefined}
+                  onKeyDown={
+                    onTransactionClick
+                      ? (event) => handleRowKeyDown(event, () => onTransactionClick(transaction))
+                      : undefined
+                  }>
+                  <TableCell className='!padding-x-medium'>
+                    <span className='flex flex-col gap-xxsmall'>
+                      <span className='text-body-medium content-default'>
+                        {formatDate(transaction.issuedAt, activeLocale)}
                       </span>
-                    )}
-                  </span>
-                </TableCell>
-                <TableCell className='!padding-x-medium'>
-                  <span className='flex min-width-0 flex-col gap-xxsmall'>
-                    <span className='text-body-medium content-default'>
-                      {movementLabel(transaction.movementType)}
+                      <span className='text-body-small content-muted'>
+                        {formatTime(transaction.issuedAt, activeLocale)}
+                      </span>
                     </span>
-                    {(transaction.relatedVirtualTransactionCount ?? 0) > 0 &&
-                      (getRelatedVirtualHref ? (
-                        <Link
-                          asChild
-                          variant='Inline'
-                          color='Standard'
-                          underline='always'
-                          className='text-body-small text-truncate-end self-start max-width-full [text-underline-offset:auto] [text-underline-position:from-font]'>
-                          <NextLink
-                            href={getRelatedVirtualHref(transaction)}
-                            onClick={(event) => event.stopPropagation()}
-                            onKeyDown={(event) => event.stopPropagation()}>
-                            {relatedRobuxLabel(transaction.relatedVirtualTransactionCount ?? 0)}
-                          </NextLink>
-                        </Link>
+                  </TableCell>
+                  <TableCell className='!padding-x-medium'>
+                    <span className='flex min-width-0 items-center gap-small'>
+                      <span
+                        className={`${transaction.source.kind === 'user' ? 'radius-circle' : 'radius-small'} flex size-600 shrink-0 items-center justify-center bg-shift-200`}>
+                        <Icon
+                          name={SourceIcons[transaction.source.kind]}
+                          size='Small'
+                          className='content-default'
+                          aria-hidden='true'
+                        />
+                      </span>
+                      {transaction.source.displayNamePending ? (
+                        <>
+                          <Skeleton
+                            variant='Text'
+                            width={96}
+                            height={16}
+                            aria-hidden='true'
+                            data-testid='beneficiary-name-skeleton'
+                          />
+                          <VisuallyHidden>{transaction.source.displayName}</VisuallyHidden>
+                        </>
                       ) : (
-                        <Link
-                          as='button'
-                          type='button'
-                          variant='Inline'
-                          color='Standard'
-                          underline='always'
-                          onKeyDown={(event) => event.stopPropagation()}
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            onRelatedVirtualClick?.(transaction);
-                          }}
-                          className='text-body-small text-truncate-end self-start max-width-full [text-underline-offset:auto] [text-underline-position:from-font]'>
-                          {relatedRobuxLabel(transaction.relatedVirtualTransactionCount ?? 0)}
-                        </Link>
-                      ))}
-                  </span>
-                </TableCell>
-                <TableCell className='!padding-x-medium'>
-                  <Badge
-                    label={statusLabel(transaction.status)}
-                    variant={StatusVariants[transaction.status]}
-                    size='Small'
-                    shape='Pill'
-                    className={
-                      transaction.status === FiatTransactionStatus.Failed
-                        ? FailedBadgeClass
-                        : undefined
-                    }
-                  />
-                </TableCell>
-                <TableCell align='end' className='!padding-x-medium'>
-                  <span className='text-body-medium content-emphasis text-no-wrap'>
-                    {formatFixedPointCurrency(transaction.amount, activeLocale)}
-                  </span>
-                </TableCell>
-              </TableRow>
-            ))}
+                        <span className='text-title-medium content-emphasis text-truncate-end'>
+                          {transaction.source.displayName}
+                        </span>
+                      )}
+                    </span>
+                  </TableCell>
+                  <TableCell className='!padding-x-medium'>
+                    <span className='flex min-width-0 flex-col gap-xxsmall'>
+                      <span className='text-body-medium content-default'>
+                        {movementLabel(transaction.movementType)}
+                      </span>
+                      {(transaction.relatedVirtualTransactionCount ?? 0) > 0 &&
+                        (getRelatedVirtualHref ? (
+                          <Link
+                            asChild
+                            variant='Inline'
+                            color='Standard'
+                            underline='always'
+                            className='text-body-small text-truncate-end self-start max-width-full [text-underline-offset:auto] [text-underline-position:from-font]'>
+                            <NextLink
+                              href={getRelatedVirtualHref(transaction)}
+                              onClick={(event) => event.stopPropagation()}
+                              onKeyDown={(event) => event.stopPropagation()}>
+                              {relatedRobuxLabel(transaction.relatedVirtualTransactionCount ?? 0)}
+                            </NextLink>
+                          </Link>
+                        ) : (
+                          <Link
+                            as='button'
+                            type='button'
+                            variant='Inline'
+                            color='Standard'
+                            underline='always'
+                            onKeyDown={(event) => event.stopPropagation()}
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              onRelatedVirtualClick?.(transaction);
+                            }}
+                            className='text-body-small text-truncate-end self-start max-width-full [text-underline-offset:auto] [text-underline-position:from-font]'>
+                            {relatedRobuxLabel(transaction.relatedVirtualTransactionCount ?? 0)}
+                          </Link>
+                        ))}
+                    </span>
+                  </TableCell>
+                  <TableCell className='!padding-x-medium'>
+                    <Badge
+                      label={statusLabel(transaction.status)}
+                      variant={StatusVariants[transaction.status]}
+                      size='Small'
+                      shape='Pill'
+                      className={
+                        transaction.status === FiatTransactionStatus.Failed
+                          ? FailedBadgeClass
+                          : undefined
+                      }
+                    />
+                  </TableCell>
+                  <TableCell align='end' className='!padding-x-medium'>
+                    <span className='text-body-medium content-emphasis text-no-wrap'>
+                      {formatFixedPointCurrency(transaction.amount, activeLocale)}
+                    </span>
+                  </TableCell>
+                </TableRow>
+              ))}
           </TableBody>
         </Table>
       </div>
@@ -350,18 +369,22 @@ const WalletTransactionsTable: FC<WalletTransactionsTableProps> = ({
               </PopoverContent>
             </Popover>
           </div>
-          <span className='text-body-medium content-default'>
-            {tPendingTranslation(
-              '{rangeStart}-{rangeEnd} of {total}',
-              'Wallet transaction pagination range',
-              translationKey('Pagination.Range', TranslationNamespace.Wallet),
-              {
-                rangeStart: formatWholeNumber(rangeStart, activeLocale),
-                rangeEnd: formatWholeNumber(rangeEnd, activeLocale),
-                total: formatWholeNumber(knownTotal, activeLocale),
-              },
-            )}
-          </span>
+          {isLoading ? (
+            <PaginationRangeSkeleton />
+          ) : (
+            <span className='text-body-medium content-default'>
+              {tPendingTranslation(
+                '{rangeStart}-{rangeEnd} of {total}',
+                'Wallet transaction pagination range',
+                translationKey('Pagination.Range', TranslationNamespace.Wallet),
+                {
+                  rangeStart: formatWholeNumber(rangeStart, activeLocale),
+                  rangeEnd: formatWholeNumber(rangeEnd, activeLocale),
+                  total: formatWholeNumber(knownTotal, activeLocale),
+                },
+              )}
+            </span>
+          )}
           <div className='flex items-center gap-medium'>
             <IconButton
               variant='Utility'
@@ -372,7 +395,7 @@ const WalletTransactionsTable: FC<WalletTransactionsTableProps> = ({
                 'Wallet transaction first page action',
                 translationKey('Pagination.First', TranslationNamespace.Wallet),
               )}
-              isDisabled={page <= 1}
+              isDisabled={isLoading || page <= 1}
               onClick={() => onPageChange?.(1)}
             />
             <IconButton
@@ -384,7 +407,7 @@ const WalletTransactionsTable: FC<WalletTransactionsTableProps> = ({
                 'Wallet table previous page action',
                 translationKey('Pagination.Previous', TranslationNamespace.Wallet),
               )}
-              isDisabled={page <= 1}
+              isDisabled={isLoading || page <= 1}
               onClick={() => onPageChange?.(page - 1)}
             />
             <IconButton
@@ -396,7 +419,7 @@ const WalletTransactionsTable: FC<WalletTransactionsTableProps> = ({
                 'Wallet table next page action',
                 translationKey('Pagination.Next', TranslationNamespace.Wallet),
               )}
-              isDisabled={!hasNextPage}
+              isDisabled={isLoading || !hasNextPage}
               onClick={() => onPageChange?.(page + 1)}
             />
             <IconButton
@@ -408,7 +431,7 @@ const WalletTransactionsTable: FC<WalletTransactionsTableProps> = ({
                 'Wallet transaction last known page action',
                 translationKey('Pagination.Last', TranslationNamespace.Wallet),
               )}
-              isDisabled={!hasNextPage}
+              isDisabled={isLoading || !hasNextPage}
               onClick={() => onPageChange?.(lastKnownPage)}
             />
           </div>
