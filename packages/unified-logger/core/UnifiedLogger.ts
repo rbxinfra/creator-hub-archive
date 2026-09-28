@@ -36,6 +36,7 @@ function pushStateWithListener() {
 export type TUnifiedLoggerConfigs = {
   eventBaseUrl: string;
   product: TProduct;
+  commonEventParameters?: Record<string, string>;
   debugMode?: boolean;
   eventLogger?: EventLogger;
   sessionProductGroup?: TProduct;
@@ -97,6 +98,8 @@ export default class UnifiedLogger {
 
   private product: TProduct;
 
+  private commonEventParameters: Record<string, string> | undefined;
+
   // session scope: products with same sessionProductGroup will share the same session
   private sessionProductGroup: TProduct;
 
@@ -130,6 +133,7 @@ export default class UnifiedLogger {
   constructor({
     eventBaseUrl,
     product,
+    commonEventParameters,
     debugMode,
     eventLogger,
     sessionProductGroup,
@@ -138,6 +142,7 @@ export default class UnifiedLogger {
     this.eventLoggers.push(eventLogger ?? new CreatorWebEventLogger({ eventBaseUrl }));
     this.debugMode = !!debugMode;
     this.product = product;
+    this.commonEventParameters = commonEventParameters;
     this.sessionProductGroup = sessionProductGroup ?? product;
     if (this.debugMode) {
       this.eventLoggers.push(new ConsoleEventLogger());
@@ -185,6 +190,9 @@ export default class UnifiedLogger {
   }
 
   private logEventToLogger(event: BaseEvent) {
+    if (this.commonEventParameters) {
+      event.parameters = { ...this.commonEventParameters, ...event.parameters };
+    }
     this.eventLoggers.forEach((eventLogger) => {
       eventLogger.logEvent(event);
     });
@@ -394,7 +402,7 @@ export default class UnifiedLogger {
     this.hostRoutedEventStreamLogger.log({
       eventType,
       context,
-      properties: { ...hostProperties, ...properties },
+      properties: { ...hostProperties, ...this.commonEventParameters, ...properties },
       sessionId,
       currentUrl,
     });

@@ -57,6 +57,7 @@ export type StudioConfiguration = {
   theme: StudioTheme; // initial theme when the web app loads in, refreshed on reload
   locale: Locale;
   isPrewarm: boolean; // Indicates if this is initialized as a prewarm instance to avoid unnecessary initialization/errors
+  studioSid?: string;
   osPlatform?: string;
   osVersion?: string;
   preInitStylesApplied?: boolean;

@@ -44,6 +44,14 @@ export function getStudioVersion(): string {
   return '';
 }
 
+/**
+ * Gets the Studio session ID provided when the WebView starts.
+ * @returns The Studio session ID, or undefined when it is not available.
+ */
+export function getStudioSid(): string | undefined {
+  return typeof window === 'undefined' ? undefined : window.rbx?.studio?.studioSid;
+}
+
 export function getOsVersion(): string {
   return window?.rbx?.studio?.osVersion ?? '';
 }
