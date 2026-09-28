@@ -20,28 +20,37 @@ const getStatusFromError = (error: unknown): number | undefined => {
   return undefined;
 };
 
+export const HttpStatusFallbackTranslationKey = {
+  Unexpected: 'Error.Unexpected',
+  Unauthorized: 'Error.Unauthorized',
+  Forbidden: 'Error.Forbidden',
+  NotFound: 'Error.NotFound',
+  TooManyRequests: 'Error.TooManyRequests',
+  BadRequest: 'Error.BadRequest',
+} as const;
+
 // Domain-specific error codes (waiting period, configure-universe) have to be mapped before this.
 export const getHttpStatusFallbackTranslationKey = (error: unknown): string => {
   const status = getStatusFromError(error);
 
   if (status === undefined) {
-    return 'Error.Unexpected';
+    return HttpStatusFallbackTranslationKey.Unexpected;
   }
   if (status === StatusCodes.UNAUTHORIZED) {
-    return 'Error.Unauthorized';
+    return HttpStatusFallbackTranslationKey.Unauthorized;
   }
   if (status === StatusCodes.FORBIDDEN) {
-    return 'Error.Forbidden';
+    return HttpStatusFallbackTranslationKey.Forbidden;
   }
   if (status === StatusCodes.NOT_FOUND) {
-    return 'Error.NotFound';
+    return HttpStatusFallbackTranslationKey.NotFound;
   }
   if (status === StatusCodes.TOO_MANY_REQUESTS) {
-    return 'Error.TooManyRequests';
+    return HttpStatusFallbackTranslationKey.TooManyRequests;
   }
   if (status >= 400 && status < 500) {
-    return 'Error.BadRequest';
+    return HttpStatusFallbackTranslationKey.BadRequest;
   }
 
-  return 'Error.Unexpected';
+  return HttpStatusFallbackTranslationKey.Unexpected;
 };
