@@ -341,15 +341,15 @@ export const docs = {
   getLocalizationGuideUrl: () => `${docSiteUrl}/production/localization`,
   getAssistantUrl: () => `${docSiteUrl}/assistant`,
   getAnalyticsRetentionGuideUrl: () =>
-    `${docSiteUrl}/production/analytics/retention#improving-day-1-retention`,
+    `${docSiteUrl}/production/analytics/retention#improve-day-1-retention`,
   getMonetizationNewUserExperienceGuideUrl: () =>
     `${docSiteUrl}/production/monetization/improve-new-user-experience`,
   getAnalyticsEngagementGuideUrl: () =>
     `${docSiteUrl}/production/analytics/engagement#improving-average-session-time`,
   getAnalyticsRetentionD7GuideUrl: () =>
-    `${docSiteUrl}/production/analytics/retention#improving-day-7-retention`,
+    `${docSiteUrl}/production/analytics/retention#improve-day-7-retention`,
   getAnalyticsRetentionD30GuideUrl: () =>
-    `${docSiteUrl}/production/analytics/retention#improving-day-30-retention`,
+    `${docSiteUrl}/production/analytics/retention#improve-day-30-retention`,
   getAnalyticsMonetizationPayerConversionRateGuideUrl: () =>
     `${docSiteUrl}/production/analytics/monetization#improving-payer-conversion-rate`,
   getAnalyticsMonetizationARPPUGuideUrl: () =>

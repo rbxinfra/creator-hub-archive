@@ -14,7 +14,7 @@ export enum InsightActionType {
 
 export const hideInMobile = new Set<StaticInsightType>([StaticInsightType.OnboardRegularUpdates]);
 
-const ONBOARD_CORE_LOOP_DOC_LINK = '/docs/production/analytics/retention#improving-day-1-retention';
+const ONBOARD_CORE_LOOP_DOC_LINK = '/docs/production/analytics/retention#improve-day-1-retention';
 
 type InsightActionProps = {
   insightType: StaticInsightType;
@@ -54,7 +54,7 @@ const InsightAction: FC<InsightActionProps> = ({ insightType, actionText }) => {
         size='small'
         variant='text'
         onClick={() => {
-          onButtonClick();
+          void onButtonClick();
         }}>
         {actionText}
       </Button>
@@ -83,7 +83,7 @@ const InsightAction: FC<InsightActionProps> = ({ insightType, actionText }) => {
     }
     default: {
       const exhaustiveCheck: never = insightType;
-      throw new Error(`Unhandled insight type ${exhaustiveCheck}`);
+      throw new Error(`Unhandled insight type ${String(exhaustiveCheck)}`);
     }
   }
 };
