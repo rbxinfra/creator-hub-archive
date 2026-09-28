@@ -116,7 +116,7 @@ const PublishStatus: FunctionComponent<TPublishStatusProps> = ({
         </div>
       </div>
 
-      <footer className='flex shrink-0 items-center gap-medium padding-large [.studio-webview_&]:padding-x-xxlarge [.studio-webview_&]:padding-y-none'>
+      <footer className='flex shrink-0 items-center gap-small padding-large [.studio-webview_&]:padding-x-xxlarge [.studio-webview_&]:padding-y-none'>
         <div className='flex grow items-center'>
           {!isPrivate && (
             <Link

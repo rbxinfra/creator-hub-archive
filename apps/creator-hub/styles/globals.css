@@ -1474,6 +1474,10 @@
   margin-left: -32px;
   margin-right: -32px;
 }
+.margin-x-\[-4px\] {
+  margin-left: -4px;
+  margin-right: -4px;
+}
 .margin-x-\[1px\] {
   margin-left: 1px;
   margin-right: 1px;
@@ -2771,6 +2775,9 @@
 .min-height-\[320px\] {
   min-height: 320px;
 }
+.min-height-\[32px\] {
+  min-height: 32px;
+}
 .min-height-\[336px\] {
   min-height: 336px;
 }
@@ -2785,6 +2792,9 @@
 }
 .min-height-\[520px\] {
   min-height: 520px;
+}
+.min-height-\[52px\] {
+  min-height: 52px;
 }
 .min-height-\[53px\] {
   min-height: 53px;
@@ -3125,6 +3135,9 @@
 }
 .width-\[220px\] {
   width: 220px;
+}
+.width-\[221px\] {
+  width: 221px;
 }
 .width-\[232px\] {
   width: 232px;
@@ -7739,6 +7752,10 @@ html.studio-webview.dark-theme,
 
 .studio-webview .\[\.studio-webview_\&\]\:bg-\[var\(--studio-background-color\)\] {
   background-color: var(--studio-background-color);
+}
+
+.studio-webview .\[\.studio-webview_\&\]\:\[object-fit\:contain\] {
+  object-fit: contain;
 }
 
 @container(min-width:900px) {

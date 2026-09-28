@@ -32,6 +32,10 @@ const DescriptionMaxLength = 1000;
 const DescriptionRows = 2;
 const NoSubgenreValue = 'none';
 const RequiredErrorKey = 'Error.Required';
+const NameTooLongErrorKey = 'Error.NameTooLong';
+const NameOrDescriptionRejectedErrorKey = 'Error.NameOrDescriptionRejected';
+const PromotionalTextRejectedErrorKey = 'Error.PromotionalTextRejected';
+const PromotionalTextSafetyUnavailableErrorKey = 'Error.PromotionalTextSafetyUnavailable';
 const ExperienceTitleTooLongErrorKey = 'Error.ExperienceTitleTooLong';
 const PromotionalTextTooLongErrorKey = 'Error.PromotionalTextTooLong';
 const CreatorAccountTooYoungErrorKey = 'Error.CreatorAccountTooYoung';
@@ -213,6 +217,18 @@ const GameDetailsPageForm: FunctionComponent<TGameDetailsPageFormProps> = ({
     ) => translateWithNamespace(TranslationNamespace.ConfigureItem, key, args),
     [translateWithNamespace],
   );
+  const nameSubmissionErrorKey =
+    submissionErrorKey === NameTooLongErrorKey ||
+    submissionErrorKey === NameOrDescriptionRejectedErrorKey
+      ? submissionErrorKey
+      : undefined;
+  const descriptionSubmissionErrorKey =
+    submissionErrorKey === NameOrDescriptionRejectedErrorKey ? submissionErrorKey : undefined;
+  const promotionalTextSubmissionErrorKey =
+    submissionErrorKey === PromotionalTextRejectedErrorKey ||
+    submissionErrorKey === PromotionalTextSafetyUnavailableErrorKey
+      ? submissionErrorKey
+      : undefined;
   const formattedGenreLockDate =
     genreLockExpirationTime == null
       ? undefined
@@ -293,17 +309,17 @@ const GameDetailsPageForm: FunctionComponent<TGameDetailsPageFormProps> = ({
               <TextInput
                 {...field}
                 size='Large'
-                label={translateConfigureItem('Label.FieldRequired', {
-                  label: translateConfigureItem('Label.Name'),
-                })}
-                required
+                label={translateConfigureItem('Label.Name')}
+                isRequired
                 maxLength={nameCharacterLimit}
-                hasError={Boolean(errors.name)}
+                hasError={Boolean(errors.name) || nameSubmissionErrorKey !== undefined}
                 error={
                   errors.name?.message === RequiredErrorKey ||
                   errors.name?.message === ExperienceTitleTooLongErrorKey
                     ? translateConfigureItem(errors.name.message)
-                    : undefined
+                    : nameSubmissionErrorKey !== undefined
+                      ? translate(nameSubmissionErrorKey)
+                      : undefined
                 }
                 helperText={
                   <FieldHelperText>
@@ -344,12 +360,17 @@ const GameDetailsPageForm: FunctionComponent<TGameDetailsPageFormProps> = ({
                   size='Large'
                   label={translateConfigureItem('Label.PromotionalText')}
                   maxLength={PromotionalTextMaxLength}
-                  hasError={Boolean(errors.promotionalText)}
+                  hasError={
+                    Boolean(errors.promotionalText) ||
+                    promotionalTextSubmissionErrorKey !== undefined
+                  }
                   error={
                     errors.promotionalText?.message === PromotionalTextTooLongErrorKey ||
                     errors.promotionalText?.message === ExperienceTitleTooLongErrorKey
                       ? translateConfigureItem(errors.promotionalText.message)
-                      : undefined
+                      : promotionalTextSubmissionErrorKey !== undefined
+                        ? translate(promotionalTextSubmissionErrorKey)
+                        : undefined
                   }
                   helperText={
                     <FieldHelperText>
@@ -379,14 +400,21 @@ const GameDetailsPageForm: FunctionComponent<TGameDetailsPageFormProps> = ({
               rows={DescriptionRows}
               label={translateConfigureItem('Label.Description')}
               maxLength={DescriptionMaxLength}
-              hasError={Boolean(errors.description)}
+              hasError={Boolean(errors.description) || descriptionSubmissionErrorKey !== undefined}
+              aria-invalid={
+                Boolean(errors.description) || descriptionSubmissionErrorKey !== undefined
+              }
               helperText={
-                <FieldHelperText>
-                  {translateConfigureItem('Label.CountOfTotal', {
-                    characterCount: field.value.length.toString(),
-                    totalCharacters: DescriptionMaxLength.toString(),
-                  })}
-                </FieldHelperText>
+                descriptionSubmissionErrorKey !== undefined ? (
+                  translate(descriptionSubmissionErrorKey)
+                ) : (
+                  <FieldHelperText>
+                    {translateConfigureItem('Label.CountOfTotal', {
+                      characterCount: field.value.length.toString(),
+                      totalCharacters: DescriptionMaxLength.toString(),
+                    })}
+                  </FieldHelperText>
+                )
               }
             />
           )}

@@ -1,10 +1,12 @@
 import React, { type FunctionComponent } from 'react';
 import { Alert } from '@rbx/foundation-ui';
 import { Translate, useTranslationWithNamespace } from '@rbx/intl';
+import { MaxGameThumbnails } from '../../queries/thumbnailQueries';
 import EditableMedia from './EditableMedia';
 import { ImageFormats, MaxImageSizeMb, type TMediaError } from './mediaUpload';
 
 const PublishingNamespace = 'CreatorDashboard.Publishing';
+const PlaceThumbnailsNamespace = 'CreatorDashboard.PlaceThumbnails';
 
 const IconAspectRatio = '1:1';
 const ThumbnailAspectRatio = '16:9';
@@ -19,6 +21,8 @@ type TGameDetailsMediaFieldsProps = {
   onEditThumbnails: (file: File) => void;
   onRevertIcon: VoidFunction;
   onRevertThumbnails: VoidFunction;
+  isIconRevertDisabled?: boolean;
+  isThumbnailRevertDisabled?: boolean;
   mediaError?: TMediaError;
   isIconMediaPending: boolean;
   isThumbnailMediaPending: boolean;
@@ -34,6 +38,8 @@ const GameDetailsMediaFields: FunctionComponent<TGameDetailsMediaFieldsProps> = 
   onEditThumbnails,
   onRevertIcon,
   onRevertThumbnails,
+  isIconRevertDisabled = false,
+  isThumbnailRevertDisabled = false,
   mediaError,
   isIconMediaPending,
   isThumbnailMediaPending,
@@ -49,6 +55,7 @@ const GameDetailsMediaFields: FunctionComponent<TGameDetailsMediaFieldsProps> = 
       <div className='flex gap-medium'>
         <EditableMedia
           imageUrl={iconUrl}
+          fitIconAspectRatio
           label={translate('Label.Icon')}
           menuLabel={translate('Label.IconMenu')}
           infoLabel={translate('Label.IconInfo')}
@@ -65,6 +72,7 @@ const GameDetailsMediaFields: FunctionComponent<TGameDetailsMediaFieldsProps> = 
           onUpload={onEditIcon}
           onRevertToDefault={onRevertIcon}
           isMenuDisabled={isIconMediaPending}
+          isRevertDisabled={isIconRevertDisabled}
           className='width-[150px] shrink-0 [.studio-webview_&]:width-[110px]'
         />
         <EditableMedia
@@ -85,6 +93,7 @@ const GameDetailsMediaFields: FunctionComponent<TGameDetailsMediaFieldsProps> = 
           onUpload={onEditThumbnails}
           onRevertToDefault={onRevertThumbnails}
           isMenuDisabled={isThumbnailMediaPending}
+          isRevertDisabled={isThumbnailRevertDisabled}
           className='width-[267px] shrink-0 [.studio-webview_&]:width-[196px]'
         />
       </div>
@@ -102,6 +111,12 @@ const GameDetailsMediaFields: FunctionComponent<TGameDetailsMediaFieldsProps> = 
                 namespace={PublishingNamespace}
                 translationKey='Label.ImageSizeSpec'
                 args={{ maxSize: MaxImageSizeMb.toString() }}
+              />
+            ) : mediaError === 'tooManyThumbnails' ? (
+              <Translate
+                namespace={PlaceThumbnailsNamespace}
+                translationKey='Description.MaxThumbnailsReached'
+                args={{ limit: MaxGameThumbnails.toString() }}
               />
             ) : (
               translate('Error.Unexpected')

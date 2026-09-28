@@ -127,6 +127,7 @@ export default withTranslation(PublishingContainer, [
   'CreatorDashboard.ConfigureItem',
   'CreatorDashboard.Controls',
   'CreatorDashboard.Creations',
+  'CreatorDashboard.PlaceThumbnails',
   'CreatorDashboard.DeveloperQuestionnaire',
   'CreatorDashboard.Error',
   'Experience.Genre',

@@ -2,7 +2,7 @@ import React, { type FunctionComponent, type ReactNode, useCallback } from 'reac
 import { Controller, type Control, type FieldErrors } from 'react-hook-form';
 import { getProductionCreatorHubUrl, type TBuildTarget } from '@rbx/env-utils';
 import { Dropdown, Link, Menu, MenuItem, TextArea, TextInput } from '@rbx/foundation-ui';
-import { Translate, useTranslation, useTranslationWithNamespace } from '@rbx/intl';
+import { Translate, useLocalization, useTranslation, useTranslationWithNamespace } from '@rbx/intl';
 import {
   EXPERIENCE_GENRES,
   getExperienceGenreTranslationKey,
@@ -14,6 +14,7 @@ import {
 
 const PublishingNamespace = 'CreatorDashboard.Publishing';
 const ConfigureItemNamespace = 'CreatorDashboard.ConfigureItem';
+const CreationsNamespace = 'CreatorDashboard.Creations';
 const GenreNamespace = 'Experience.Genre';
 
 const GameNameMaxLength = 50;
@@ -59,6 +60,8 @@ export type TGameDetailsFormValues = {
 };
 
 const RequiredErrorKey = 'Error.Required';
+const NameTooLongErrorKey = 'Error.NameTooLong';
+const NameOrDescriptionRejectedErrorKey = 'Error.NameOrDescriptionRejected';
 
 const GameDetailsRegisterOptions = {
   name: {
@@ -66,7 +69,6 @@ const GameDetailsRegisterOptions = {
     maxLength: GameNameMaxLength,
   },
   description: {
-    required: RequiredErrorKey,
     maxLength: GameDescriptionMaxLength,
   },
 };
@@ -76,6 +78,7 @@ type TGenreFieldProps = {
   size: 'Small' | 'Medium';
   onChange: (value: TExperienceGenre) => void;
   isDisabled?: boolean;
+  genreLockExpirationTime?: Date;
 };
 
 const GenreField: FunctionComponent<TGenreFieldProps> = ({
@@ -83,9 +86,19 @@ const GenreField: FunctionComponent<TGenreFieldProps> = ({
   size,
   onChange,
   isDisabled = false,
+  genreLockExpirationTime,
 }) => {
   const { translate, translateHTML } = useTranslationWithNamespace(PublishingNamespace);
   const { translateWithNamespace } = useTranslation();
+  const { locale } = useLocalization();
+  const formattedGenreLockDate =
+    genreLockExpirationTime == null
+      ? undefined
+      : genreLockExpirationTime.toLocaleDateString(locale?.toString(), {
+          month: 'short',
+          day: 'numeric',
+          year: 'numeric',
+        });
 
   const handleValueChange = useCallback(
     (nextValue: string) => {
@@ -120,7 +133,25 @@ const GenreField: FunctionComponent<TGenreFieldProps> = ({
         </Menu>
       </Dropdown>
       <span className='text-caption-small content-default padding-top-small'>
-        {translateHTML('Message.GenreChangeLimit', [GenreChangeLimitLinkTag])}
+        {isDisabled && formattedGenreLockDate !== undefined ? (
+          <>
+            {translateWithNamespace(ConfigureItemNamespace, 'Message.ChangesRestricted', {
+              date: formattedGenreLockDate,
+            })}{' '}
+            <Link
+              href={ExperienceGenresDocsUrl}
+              target='_blank'
+              rel='noopener noreferrer'
+              variant='Inline'
+              className='!content-default'
+              isExternal={false}
+              underline='always'>
+              {translateWithNamespace(ConfigureItemNamespace, 'Label.LearnMore')}
+            </Link>
+          </>
+        ) : (
+          translateHTML('Message.GenreChangeLimit', [GenreChangeLimitLinkTag])
+        )}
       </span>
     </div>
   );
@@ -185,6 +216,8 @@ type TGameDetailsFormFieldsProps = {
   subgenreOptions: readonly TExperienceSubgenre[];
   onGenreChange: (genre: TExperienceGenre) => void;
   isGenreLocked: boolean;
+  genreLockExpirationTime?: Date;
+  submissionErrorKey?: string;
 };
 
 const GameDetailsFormFields: FunctionComponent<TGameDetailsFormFieldsProps> = ({
@@ -194,8 +227,18 @@ const GameDetailsFormFields: FunctionComponent<TGameDetailsFormFieldsProps> = ({
   subgenreOptions,
   onGenreChange,
   isGenreLocked,
+  genreLockExpirationTime,
+  submissionErrorKey,
 }) => {
+  const { translate } = useTranslationWithNamespace(PublishingNamespace);
   const fieldSize = variant === 'Dialog' ? 'Medium' : 'Small';
+  const nameSubmissionErrorKey =
+    submissionErrorKey === NameTooLongErrorKey ||
+    submissionErrorKey === NameOrDescriptionRejectedErrorKey
+      ? submissionErrorKey
+      : undefined;
+  const descriptionSubmissionErrorKey =
+    submissionErrorKey === NameOrDescriptionRejectedErrorKey ? submissionErrorKey : undefined;
   const nameField = (
     <Controller
       name='name'
@@ -208,10 +251,12 @@ const GameDetailsFormFields: FunctionComponent<TGameDetailsFormFieldsProps> = ({
           className='width-full'
           label={<Translate namespace={ConfigureItemNamespace} translationKey='Label.Name' />}
           maxLength={GameNameMaxLength}
-          hasError={Boolean(errors.name)}
+          hasError={Boolean(errors.name) || nameSubmissionErrorKey !== undefined}
           error={
             errors.name?.message ? (
               <Translate namespace={ConfigureItemNamespace} translationKey={errors.name.message} />
+            ) : nameSubmissionErrorKey !== undefined ? (
+              <Translate namespace={CreationsNamespace} translationKey={nameSubmissionErrorKey} />
             ) : undefined
           }
           helperText={
@@ -239,6 +284,7 @@ const GameDetailsFormFields: FunctionComponent<TGameDetailsFormFieldsProps> = ({
           size={fieldSize}
           onChange={onGenreChange}
           isDisabled={isGenreLocked}
+          genreLockExpirationTime={genreLockExpirationTime}
         />
       )}
     />
@@ -272,16 +318,22 @@ const GameDetailsFormFields: FunctionComponent<TGameDetailsFormFieldsProps> = ({
           label={
             <Translate namespace={ConfigureItemNamespace} translationKey='Label.Description' />
           }
+          placeholder={translate('Placeholder.Description')}
           maxLength={GameDescriptionMaxLength}
           rows={DescriptionRows}
           textareaClassName='[resize:none]'
-          hasError={Boolean(errors.description)}
-          aria-invalid={Boolean(errors.description)}
+          hasError={Boolean(errors.description) || descriptionSubmissionErrorKey !== undefined}
+          aria-invalid={Boolean(errors.description) || descriptionSubmissionErrorKey !== undefined}
           helperText={
             errors.description?.message ? (
               <Translate
                 namespace={ConfigureItemNamespace}
                 translationKey={errors.description.message}
+              />
+            ) : descriptionSubmissionErrorKey !== undefined ? (
+              <Translate
+                namespace={CreationsNamespace}
+                translationKey={descriptionSubmissionErrorKey}
               />
             ) : (
               <Translate

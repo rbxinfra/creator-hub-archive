@@ -326,6 +326,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
     genre: experience.genre,
     subgenre: experience.subgenre,
     isGenreLocked: experience.isGenreLocked,
+    genreLockExpirationTime: experience.genreLockExpirationTime,
     iconUrl,
     thumbnailUrl,
     thumbnailIds,

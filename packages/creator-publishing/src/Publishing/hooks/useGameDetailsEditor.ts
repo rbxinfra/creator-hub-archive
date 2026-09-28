@@ -13,6 +13,7 @@ import {
   getUploadGameThumbnailMutationOptions,
 } from '../../queries/publishQueries';
 import {
+  MaxGameThumbnails,
   getGameIconQueryKey,
   getGameIconQueryOptions,
   getGameThumbnailQueryKey,
@@ -62,6 +63,7 @@ type TUseGameDetailsEditorOptions = {
   genre: TExperienceGenre | undefined;
   subgenre: TExperienceSubgenre | undefined;
   isGenreLocked: boolean | undefined;
+  genreLockExpirationTime: Date | undefined;
   iconUrl: string | undefined;
   thumbnailUrl: string | undefined;
   thumbnailIds: number[];
@@ -89,6 +91,7 @@ const useGameDetailsEditor = ({
   genre,
   subgenre,
   isGenreLocked,
+  genreLockExpirationTime,
   iconUrl,
   thumbnailUrl,
   thumbnailIds,
@@ -229,6 +232,12 @@ const useGameDetailsEditor = ({
       if (isThumbnailMediaPending) {
         return;
       }
+      // The upload appends before the thumbnails it replaces are deleted, so a full list is
+      // rejected by the service before that cleanup can make room.
+      if (thumbnailIds.length >= MaxGameThumbnails) {
+        setMediaError('tooManyThumbnails');
+        return;
+      }
       const validationError = validateImageFile(file);
       if (validationError !== undefined) {
         setMediaError(validationError);
@@ -238,26 +247,39 @@ const useGameDetailsEditor = ({
       setPendingThumbnailUrl(URL.createObjectURL(file));
       setStagedThumbnail({ type: 'upload', file });
     },
-    [isThumbnailMediaPending],
+    [isThumbnailMediaPending, thumbnailIds.length],
   );
 
+  const displayedIconUrl =
+    stagedIcon?.type === 'default' ? defaultGameIcon : (pendingIconUrl ?? iconUrl);
+  const displayedThumbnailUrl =
+    stagedThumbnail?.type === 'default'
+      ? defaultGameThumbnail
+      : (pendingThumbnailUrl ?? thumbnailUrl);
+  const isIconRevertDisabled = displayedIconUrl === defaultGameIcon;
+  const isThumbnailRevertDisabled = displayedThumbnailUrl === defaultGameThumbnail;
+
   const handleRevertIcon = useCallback(() => {
-    if (isIconMediaPending) {
+    if (isIconMediaPending || isIconRevertDisabled) {
       return;
     }
     setMediaError(undefined);
     setPendingIconUrl(undefined);
     setStagedIcon({ type: 'default' });
-  }, [isIconMediaPending]);
+  }, [isIconMediaPending, isIconRevertDisabled]);
 
   const handleRevertThumbnails = useCallback(() => {
-    if (isThumbnailMediaPending) {
+    if (isThumbnailMediaPending || isThumbnailRevertDisabled) {
+      return;
+    }
+    if (thumbnailIds.length >= MaxGameThumbnails) {
+      setMediaError('tooManyThumbnails');
       return;
     }
     setMediaError(undefined);
     setPendingThumbnailUrl(undefined);
     setStagedThumbnail({ type: 'default' });
-  }, [isThumbnailMediaPending]);
+  }, [isThumbnailMediaPending, isThumbnailRevertDisabled, thumbnailIds.length]);
 
   // Staged media is only ever committed by the save that was running when it was staged, so every
   // path that leaves the editor discards it along with its preview and the editor's errors.
@@ -298,6 +320,10 @@ const useGameDetailsEditor = ({
     const commitThumbnail = async () => {
       if (stagedThumbnail === undefined) {
         return;
+      }
+      if (thumbnailIds.length >= MaxGameThumbnails) {
+        setMediaError('tooManyThumbnails');
+        throw new Error('Thumbnail limit reached.');
       }
       try {
         if (stagedThumbnail.type === 'default') {
@@ -445,15 +471,15 @@ const useGameDetailsEditor = ({
       genre,
       subgenre,
       isGenreLocked,
+      genreLockExpirationTime,
       onEditIcon: handleUploadIcon,
       onEditThumbnails: handleUploadThumbnail,
       onRevertIcon: handleRevertIcon,
       onRevertThumbnails: handleRevertThumbnails,
-      iconUrl: stagedIcon?.type === 'default' ? defaultGameIcon : (pendingIconUrl ?? iconUrl),
-      thumbnailUrl:
-        stagedThumbnail?.type === 'default'
-          ? defaultGameThumbnail
-          : (pendingThumbnailUrl ?? thumbnailUrl),
+      isIconRevertDisabled,
+      isThumbnailRevertDisabled,
+      iconUrl: displayedIconUrl,
+      thumbnailUrl: displayedThumbnailUrl,
       iconCreatorHubUrl,
       thumbnailCreatorHubUrl,
       mediaError,
@@ -468,28 +494,29 @@ const useGameDetailsEditor = ({
     [
       description,
       genre,
+      genreLockExpirationTime,
       isGenreLocked,
       subgenre,
       handleClose,
+      displayedIconUrl,
+      displayedThumbnailUrl,
       handleRevertIcon,
       handleRevertThumbnails,
+      isIconRevertDisabled,
+      isThumbnailRevertDisabled,
       handleSave,
       handleUploadIcon,
       handleUploadThumbnail,
       iconCreatorHubUrl,
-      iconUrl,
       isIconMediaPending,
       isSaving,
       isThumbnailMediaPending,
       mediaError,
       name,
-      pendingIconUrl,
-      pendingThumbnailUrl,
       stagedIcon,
       stagedThumbnail,
       submissionErrorKey,
       thumbnailCreatorHubUrl,
-      thumbnailUrl,
     ],
   );
 

@@ -16,7 +16,7 @@ export const MaxImageSizeMb = 3;
 const MaxImageSizeBytes = MaxImageSizeMb * BytesPerMegabyte;
 const AcceptedImageTypes = new Set<string>(ImageUploadFormats.map(({ mimeType }) => mimeType));
 
-export type TMediaError = 'invalidType' | 'tooLarge' | 'requestFailed';
+export type TMediaError = 'invalidType' | 'tooLarge' | 'tooManyThumbnails' | 'requestFailed';
 
 export const validateImageFile = (file: File): TMediaError | undefined => {
   if (!AcceptedImageTypes.has(file.type)) {

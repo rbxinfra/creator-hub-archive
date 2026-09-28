@@ -55,6 +55,7 @@ export type TPublishingExperience = {
   genre?: TExperienceGenre;
   subgenre?: TExperienceSubgenre;
   isGenreLocked?: boolean;
+  genreLockExpirationTime?: Date;
   creator?: {
     name?: string;
     hasVerifiedBadge?: boolean;
@@ -260,6 +261,13 @@ const PublishingConfigurationLoader: FunctionComponent<TPublishingConfigurationL
     [experienceGenre?.genre],
   );
   const genreUpdateLockExpirationTime = experienceGenre?.details?.updateLockExpirationTime;
+  const genreLockExpirationTime = useMemo(() => {
+    if (genreUpdateLockExpirationTime == null) {
+      return undefined;
+    }
+    const expirationTime = new Date(genreUpdateLockExpirationTime);
+    return Number.isNaN(expirationTime.getTime()) ? undefined : expirationTime;
+  }, [genreUpdateLockExpirationTime]);
   const experience = useMemo(
     () => ({
       ...gameDetails,
@@ -269,9 +277,11 @@ const PublishingConfigurationLoader: FunctionComponent<TPublishingConfigurationL
       genre: genreSelection.genre,
       subgenre: genreSelection.subgenre,
       isGenreLocked: isGenreUpdateLocked(genreUpdateLockExpirationTime),
+      genreLockExpirationTime,
     }),
     [
       gameDetails,
+      genreLockExpirationTime,
       genreSelection,
       genreUpdateLockExpirationTime,
       rootPlaceId,

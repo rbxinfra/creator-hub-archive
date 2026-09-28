@@ -4,7 +4,7 @@ import createLazyFetchClient from '../clients/createLazyFetchClient';
 import createQueryError from './utils/createQueryError';
 import { getBEDEV1ServiceBasePath } from './utils/getBasePaths';
 
-const MaxGameThumbnails = 10;
+export const MaxGameThumbnails = 10;
 
 const getThumbnailsClient = createLazyFetchClient(createFetchClient, {
   baseUrl: getBEDEV1ServiceBasePath('thumbnails'),

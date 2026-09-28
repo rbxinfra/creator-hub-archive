@@ -28,10 +28,13 @@ export type TGameDetailsFromProps = {
   genre?: string;
   subgenre?: string;
   isGenreLocked?: boolean;
+  genreLockExpirationTime?: Date;
   onEditIcon: (file: File) => void;
   onEditThumbnails: (file: File) => void;
   onRevertIcon?: VoidFunction;
   onRevertThumbnails?: VoidFunction;
+  isIconRevertDisabled?: boolean;
+  isThumbnailRevertDisabled?: boolean;
   mediaError?: TMediaError;
   onSave: ({
     name,
@@ -67,10 +70,13 @@ const GameDetailsForm: FunctionComponent<TGameDetailsFormProps> = ({
   genre,
   subgenre,
   isGenreLocked = false,
+  genreLockExpirationTime,
   onEditIcon,
   onEditThumbnails,
   onRevertIcon = noop,
   onRevertThumbnails = noop,
+  isIconRevertDisabled = false,
+  isThumbnailRevertDisabled = false,
   mediaError,
   onSave,
   onBack,
@@ -99,7 +105,6 @@ const GameDetailsForm: FunctionComponent<TGameDetailsFormProps> = ({
   });
   const selectedGenre = useWatch({ control, name: 'genre' });
   const watchedName = useWatch({ control, name: 'name' });
-  const watchedDescription = useWatch({ control, name: 'description' });
   const subgenreOptions = getExperienceSubgenres(selectedGenre);
   const handleGenreChange = useCallback(
     (nextGenre: TExperienceGenre) => {
@@ -118,7 +123,7 @@ const GameDetailsForm: FunctionComponent<TGameDetailsFormProps> = ({
     [handleSubmit, handleValidSubmit],
   );
   const hasValidationErrors = Boolean(errors.name ?? errors.description);
-  const hasMissingRequiredFields = !watchedName || !watchedDescription;
+  const hasMissingRequiredFields = !watchedName;
   const isDialog = variant === 'Dialog';
   const isDisabled =
     isSaveDisabled ||
@@ -163,6 +168,8 @@ const GameDetailsForm: FunctionComponent<TGameDetailsFormProps> = ({
             onEditThumbnails={onEditThumbnails}
             onRevertIcon={onRevertIcon}
             onRevertThumbnails={onRevertThumbnails}
+            isIconRevertDisabled={isIconRevertDisabled}
+            isThumbnailRevertDisabled={isThumbnailRevertDisabled}
             mediaError={mediaError}
             isIconMediaPending={isIconMediaPending}
             isThumbnailMediaPending={isThumbnailMediaPending}
@@ -175,6 +182,8 @@ const GameDetailsForm: FunctionComponent<TGameDetailsFormProps> = ({
             subgenreOptions={subgenreOptions}
             onGenreChange={handleGenreChange}
             isGenreLocked={isGenreLocked}
+            genreLockExpirationTime={genreLockExpirationTime}
+            submissionErrorKey={submissionErrorKey}
           />
         </div>
       </div>
@@ -186,7 +195,7 @@ const GameDetailsForm: FunctionComponent<TGameDetailsFormProps> = ({
           </Button>
         </footer>
       ) : (
-        <footer className='flex shrink-0 items-center justify-end gap-medium padding-large [.studio-webview_&]:padding-x-xxlarge [.studio-webview_&]:padding-bottom-none'>
+        <footer className='flex shrink-0 items-center justify-end gap-small padding-large [.studio-webview_&]:padding-x-xxlarge [.studio-webview_&]:padding-bottom-none'>
           <Button
             type='button'
             size='Small'

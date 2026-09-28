@@ -20,12 +20,14 @@ import {
   Tooltip,
   TooltipTrigger,
 } from '@rbx/foundation-ui';
-import { useTranslation, useTranslationWithNamespace } from '@rbx/intl';
+import { useTranslationWithNamespace } from '@rbx/intl';
 import { ImageAccept } from './mediaUpload';
 
 const PublishingNamespace = 'CreatorDashboard.Publishing';
-const ConfigureItemNamespace = 'CreatorDashboard.ConfigureItem';
 const TooltipOpenDelayMs = 0;
+const MediaMenuItemClassName = 'padding-x-small padding-y-[6px] radius-small min-height-[32px]';
+const MediaMenuItemWithDescriptionClassName =
+  'padding-x-small padding-y-[6px] radius-small min-height-[52px]';
 
 const getRelativeUrl = (url: string): string => {
   const { pathname, search, hash } = new URL(url);
@@ -39,6 +41,7 @@ type TMediaOverflowMenuProps = {
   onUpload: VoidFunction;
   onRevertToDefault: VoidFunction;
   isDisabled?: boolean;
+  isRevertDisabled?: boolean;
 };
 
 const MediaOverflowMenu: FunctionComponent<TMediaOverflowMenuProps> = ({
@@ -48,9 +51,9 @@ const MediaOverflowMenu: FunctionComponent<TMediaOverflowMenuProps> = ({
   onUpload,
   onRevertToDefault,
   isDisabled = false,
+  isRevertDisabled = false,
 }) => {
   const { translate } = useTranslationWithNamespace(PublishingNamespace);
-  const { translateWithNamespace } = useTranslation();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   const handleUpload = useCallback(() => {
@@ -77,26 +80,34 @@ const MediaOverflowMenu: FunctionComponent<TMediaOverflowMenuProps> = ({
         />
       </PopoverTrigger>
       <PopoverContent side='right' align='start' sideOffset={8} ariaLabel={menuLabel}>
-        <Menu size='Small'>
+        <Menu
+          size='Small'
+          className='width-[221px] bg-surface-200 padding-xsmall radius-medium clip'>
           <MenuItem
             value='upload'
-            title={translateWithNamespace(ConfigureItemNamespace, 'Action.Upload')}
+            title={translate('Action.Upload')}
             onSelect={handleUpload}
+            className={MediaMenuItemClassName}
           />
           <MenuItem
             value='revert'
             title={translate('Action.RevertToDefault')}
             onSelect={handleRevertToDefault}
+            disabled={isRevertDisabled}
+            className={MediaMenuItemClassName}
           />
           {creatorHubUrl !== undefined && (
             <>
-              <MenuSeparator />
+              <div className='margin-x-[-4px] padding-y-xsmall'>
+                <MenuSeparator />
+              </div>
               <PopoverClose asChild>
                 {useInAppRouting ? (
                   <MenuItem
                     asChild
                     value='edit-on-creator-hub'
-                    title={translate('Label.MoreControls')}>
+                    title={translate('Label.MoreControls')}
+                    className={MediaMenuItemClassName}>
                     <NextLink href={getRelativeUrl(creatorHubUrl)} className='no-underline' />
                   </MenuItem>
                 ) : (
@@ -108,7 +119,14 @@ const MediaOverflowMenu: FunctionComponent<TMediaOverflowMenuProps> = ({
                     value='edit-on-creator-hub'
                     title={translate('Label.MoreControls')}
                     description={translate('Action.EditOnCreatorHub')}
-                    trailing={<Icon name='icon-regular-arrow-up-right-from-square' size='Small' />}
+                    trailing={
+                      <Icon
+                        name='icon-regular-arrow-up-right-from-square'
+                        size='Small'
+                        className='self-start content-muted'
+                      />
+                    }
+                    className={MediaMenuItemWithDescriptionClassName}
                   />
                 )}
               </PopoverClose>
@@ -122,6 +140,7 @@ const MediaOverflowMenu: FunctionComponent<TMediaOverflowMenuProps> = ({
 
 type TEditableMediaProps = {
   imageUrl?: string;
+  fitIconAspectRatio?: boolean;
   label: ReactNode;
   menuLabel: string;
   infoLabel: string;
@@ -132,11 +151,13 @@ type TEditableMediaProps = {
   onUpload: (file: File) => void;
   onRevertToDefault: VoidFunction;
   isMenuDisabled?: boolean;
+  isRevertDisabled?: boolean;
   className?: string;
 };
 
 const EditableMedia: FunctionComponent<TEditableMediaProps> = ({
   imageUrl,
+  fitIconAspectRatio = false,
   label,
   menuLabel,
   infoLabel,
@@ -147,6 +168,7 @@ const EditableMedia: FunctionComponent<TEditableMediaProps> = ({
   onUpload,
   onRevertToDefault,
   isMenuDisabled = false,
+  isRevertDisabled = false,
   className,
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -168,9 +190,26 @@ const EditableMedia: FunctionComponent<TEditableMediaProps> = ({
 
   return (
     <div className={`flex flex-col gap-small ${className ?? ''}`}>
-      <div className='relative flex height-[150px] width-full items-center justify-center radius-medium bg-shift-200 clip [.studio-webview_&]:height-[110px]'>
+      <div
+        className={
+          fitIconAspectRatio
+            ? 'relative width-full'
+            : 'relative flex height-[150px] width-full items-center justify-center radius-medium bg-shift-200 clip [.studio-webview_&]:height-[110px]'
+        }>
         {imageUrl ? (
-          <img src={imageUrl} alt='' className='size-full [object-fit:cover]' />
+          <img
+            src={imageUrl}
+            alt=''
+            className={
+              fitIconAspectRatio
+                ? 'block width-full aspect-1-1 radius-medium bg-shift-200 [object-fit:cover] [.studio-webview_&]:[object-fit:contain]'
+                : 'size-full [object-fit:cover]'
+            }
+          />
+        ) : fitIconAspectRatio ? (
+          <div className='flex width-full aspect-1-1 items-center justify-center radius-medium bg-shift-200'>
+            <Icon name='icon-regular-image' size='Large' className='content-muted' />
+          </div>
         ) : (
           <Icon name='icon-regular-image' size='Large' className='content-muted' />
         )}
@@ -182,6 +221,7 @@ const EditableMedia: FunctionComponent<TEditableMediaProps> = ({
             onUpload={handleOpenFilePicker}
             onRevertToDefault={onRevertToDefault}
             isDisabled={isMenuDisabled}
+            isRevertDisabled={isRevertDisabled}
           />
         </div>
         {/* Foundation has no file picker; a hidden native input is required to open the OS dialog. */}
