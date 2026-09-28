@@ -2,10 +2,8 @@ import type { FunctionComponent } from 'react';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
 import { HubMeta, buildBreadcrumb, buildTitle } from '@rbx/creator-hub-history';
-import { useFlag } from '@rbx/flags';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { useSnackbar } from '@rbx/ui';
-import { isTaxFormDeliveryConsentEnabled } from '@generated/flags/financialPlatform';
 import { useAuthentication } from '@modules/authentication/providers';
 import behaviorInterventionClient from '@modules/clients/behaviorIntervention';
 import type { DevexRequest } from '@modules/clients/billing';
@@ -27,6 +25,7 @@ import {
 } from '../../devex/utils/devexEligibility';
 import AutomaticTaxFormDeliveryConsentDialog from '../../taxes/components/AutomaticTaxFormDeliveryConsentDialog';
 import { useTaxDocumentationAccess } from '../../taxes/hooks/useTaxDocumentationAccess';
+import { useTaxFormDeliveryConsentEnabled } from '../../taxes/hooks/useTaxFormDeliveryConsentEnabled';
 import { useGetTaxOnboardingStatus } from '../../taxes/queries/useGetTaxOnboardingStatus';
 import { isTaxFormDeliveryConsentEligible } from '../../taxes/utils/taxDocumentationStatus';
 
@@ -55,11 +54,9 @@ const DevexContainer: FunctionComponent<React.PropsWithChildren> = () => {
   const { translate, ready } = useTranslation();
 
   const { canAccessTaxDocumentation } = useTaxDocumentationAccess();
-  const { ready: isConsentFlagReady, value: isConsentEnabled } = useFlag(
-    isTaxFormDeliveryConsentEnabled,
-  );
+  const isConsentEnabled = useTaxFormDeliveryConsentEnabled();
   const { data: taxOnboardingStatus } = useGetTaxOnboardingStatus({
-    enabled: canAccessTaxDocumentation && isConsentFlagReady && isConsentEnabled,
+    enabled: canAccessTaxDocumentation && isConsentEnabled,
   });
   const submitCashoutRequest = async (request: DevexRequest) => {
     unifiedLoggerClient.logClickEvent({ eventName: 'clickSubmitCashoutRequest' });

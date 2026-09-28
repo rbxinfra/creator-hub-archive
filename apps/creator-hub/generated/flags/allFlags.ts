@@ -877,6 +877,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: financialPlatformFlags.taxFormDeliveryConsentRolloutPercentage,
+      metadata: {
+        namespace: 'financial-platform',
+        name: 'taxFormDeliveryConsentRolloutPercentage',
+        defaultValue: 0,
+        valueType: 'number',
+        contextType: 'static',
+      },
+    },
+    {
       flag: gameDiscoveryServingFlags.isAcquisitionThumbnailUpsellEnabled,
       metadata: {
         namespace: 'game-discovery-serving',

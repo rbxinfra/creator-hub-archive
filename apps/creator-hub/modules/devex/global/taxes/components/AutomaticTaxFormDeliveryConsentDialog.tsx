@@ -1,7 +1,6 @@
 import type { FunctionComponent } from 'react';
-import { useFlag } from '@rbx/flags';
-import { isTaxFormDeliveryConsentEnabled } from '@generated/flags/financialPlatform';
 import useTaxFormDeliveryConsentDialog from '../hooks/useTaxFormDeliveryConsentDialog';
+import { useTaxFormDeliveryConsentEnabled } from '../hooks/useTaxFormDeliveryConsentEnabled';
 import TaxFormDeliveryConsentDialog from './TaxFormDeliveryConsentDialog';
 
 type AutomaticTaxFormDeliveryConsentDialogProps = {
@@ -30,9 +29,9 @@ const AutomaticTaxFormDeliveryConsentDialogContent: FunctionComponent<
 const AutomaticTaxFormDeliveryConsentDialog: FunctionComponent<
   AutomaticTaxFormDeliveryConsentDialogProps
 > = ({ hasTaxProfile, autoOpen = true, onAutoOpen }) => {
-  const { ready, value } = useFlag(isTaxFormDeliveryConsentEnabled);
+  const isConsentEnabled = useTaxFormDeliveryConsentEnabled();
 
-  if (!ready || !value || !hasTaxProfile) {
+  if (!isConsentEnabled || !hasTaxProfile) {
     return null;
   }
 

@@ -1,12 +1,11 @@
 import type { FunctionComponent, ReactNode } from 'react';
-import { useFlag } from '@rbx/flags';
 import { Icon } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
-import { isTaxFormDeliveryConsentEnabled } from '@generated/flags/financialPlatform';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import useTaxFormDeliveryConsentDialog from '../hooks/useTaxFormDeliveryConsentDialog';
+import { useTaxFormDeliveryConsentEnabled } from '../hooks/useTaxFormDeliveryConsentEnabled';
 import TaxFormDeliveryConsentDialog from './TaxFormDeliveryConsentDialog';
 
 type PaperlessDeliveryFieldProps = {
@@ -92,9 +91,9 @@ const PaperlessDeliveryRow: FunctionComponent = () => {
 const PaperlessDeliveryField: FunctionComponent<PaperlessDeliveryFieldProps> = ({
   hasTaxProfile,
 }) => {
-  const { ready, value } = useFlag(isTaxFormDeliveryConsentEnabled);
+  const isConsentEnabled = useTaxFormDeliveryConsentEnabled();
 
-  if (!ready || !value || !hasTaxProfile) {
+  if (!isConsentEnabled || !hasTaxProfile) {
     return null;
   }
 
