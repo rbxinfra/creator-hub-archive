@@ -41,19 +41,6 @@ const ApplicationSubmissionModal: FunctionComponent<ApplicationSubmissionModalPr
           </span>
         </DialogBody>
         <DialogFooter className='flex flex-col gap-small small:flex-row small:justify-end'>
-          <Link href={EXPLORE_LICENSES_WITH_ATTRIBUTION(router.query)}>
-            <Button
-              variant='contained'
-              color='secondary'
-              data-testid='application-submission-modal-back-to-licenses'
-              onClick={() =>
-                logClickEvent(
-                  LicenseManagerClickEvent.SuccessfulLicenseRequestBackToLicensesClickEvent,
-                )
-              }>
-              {translate('Button.BackToLicenses')}
-            </Button>
-          </Link>
           <Link href={AGREEMENT_MANAGER_CREATOR_REQUESTS_HREF}>
             <Button
               variant='contained'
@@ -65,6 +52,19 @@ const ApplicationSubmissionModal: FunctionComponent<ApplicationSubmissionModalPr
                 )
               }>
               {translate('Button.ViewRequests')}
+            </Button>
+          </Link>
+          <Link href={EXPLORE_LICENSES_WITH_ATTRIBUTION(router.query)}>
+            <Button
+              variant='contained'
+              color='secondary'
+              data-testid='application-submission-modal-back-to-licenses'
+              onClick={() =>
+                logClickEvent(
+                  LicenseManagerClickEvent.SuccessfulLicenseRequestBackToLicensesClickEvent,
+                )
+              }>
+              {translate('Button.BackToLicenses')}
             </Button>
           </Link>
         </DialogFooter>

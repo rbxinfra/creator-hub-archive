@@ -6,6 +6,7 @@ import type {
 import experienceGuidelinesServiceApiClient from '../Questionnaire/clients/experienceGuidelinesService';
 import { getResponseFromError } from '../Questionnaire/clients/getResponseFromError';
 import { CONTENT_UNRATED } from '../Questionnaire/constants/links';
+import { getPublishingMutationRetryOptions } from './utils/publishingRetry';
 
 // EGS rejects a repeat submit with HTTP 400 + FAILED_PRECONDITION when the universe is already
 // rated. Other preconditions also use code 9, so require the already-rated message marker too.
@@ -28,6 +29,7 @@ const isAlreadyRatedStatus = (body: unknown): body is Status => {
 
 export const getSubmitSimplifiedRatingMutationOptions = (universeId: number) =>
   mutationOptions({
+    ...getPublishingMutationRetryOptions(),
     mutationFn: async () => {
       try {
         return await experienceGuidelinesServiceApiClient.submitSimplifiedRating(universeId);

@@ -4,7 +4,10 @@ import { getResponseFromError } from '../Questionnaire/clients/getResponseFromEr
 
 const getStatusFromError = (error: unknown): number | undefined => {
   if (error instanceof Error && error.cause !== undefined) {
-    return getStatusFromError(error.cause);
+    const causeStatus = getStatusFromError(error.cause);
+    if (causeStatus !== undefined) {
+      return causeStatus;
+    }
   }
 
   const responseStatus = getResponseFromError(error)?.status;

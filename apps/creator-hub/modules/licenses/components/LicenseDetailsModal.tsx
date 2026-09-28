@@ -470,9 +470,6 @@ const LicenseDetailsModal: FunctionComponent<LicenseDetailsModalProps> = ({
           </Grid>
         </DialogBody>
         <DialogFooter className='width-full flex flex-col gap-small small:flex-row small:justify-end'>
-          <Button variant='contained' color='secondary' onClick={() => setOpen(false)}>
-            {translate('Action.Cancel')}
-          </Button>
           {canRequestLicense ? (
             <Link
               href={LICENSE_APPLY_HREF(
@@ -497,6 +494,9 @@ const LicenseDetailsModal: FunctionComponent<LicenseDetailsModalProps> = ({
               {translate('Button.RequestLicense')}
             </Button>
           )}
+          <Button variant='contained' color='secondary' onClick={() => setOpen(false)}>
+            {translate('Action.Cancel')}
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

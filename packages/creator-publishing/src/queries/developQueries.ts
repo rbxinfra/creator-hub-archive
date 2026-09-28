@@ -1,10 +1,16 @@
-import { mutationOptions, queryOptions, type QueryClient } from '@tanstack/react-query';
+import {
+  MutationObserver,
+  mutationOptions,
+  queryOptions,
+  type QueryClient,
+} from '@tanstack/react-query';
 import createFetchClient from '@rbx/client-develop';
 import createLazyFetchClient from '../clients/createLazyFetchClient';
 import { releaseTypeToAudiences, type TAudience } from '../Publishing/utils/audienceUtils';
 import { getUniverseAudienceReachQueryOptions } from './coreContentQueries';
 import createQueryError from './utils/createQueryError';
 import { getBEDEV1ServiceBasePath } from './utils/getBasePaths';
+import { getPublishingMutationRetryOptions } from './utils/publishingRetry';
 
 const getDevelopClient = createLazyFetchClient(createFetchClient, {
   baseUrl: getBEDEV1ServiceBasePath('develop'),
@@ -52,7 +58,11 @@ const updateUniverseConfigurationFn = async ({
     body: { audiences, name, description },
   });
   if (response.error !== undefined) {
-    throw new Error('Failed to update universe configuration', { cause: response.error });
+    throw createQueryError(
+      'Failed to update universe configuration',
+      response.error,
+      response.response,
+    );
   }
   if (!response.data) {
     throw new Error('Failed to update universe configuration');
@@ -157,22 +167,25 @@ export const getUpdateUniverseAudienceMutationOptions = (
   rootPlaceId: number,
 ) => {
   return mutationOptions({
+    // Retrying the same audience assignment is safe if a 500 follows a committed update.
+    ...getPublishingMutationRetryOptions([429, 500]),
     mutationFn: async (audiences: TAudience[]) =>
       updateUniverseConfigurationFn({ universeId, rootPlaceId, audiences }),
   });
 };
 
 const activateUniverseFn = async (universeId: number) => {
-  const { error } = await getDevelopClient().POST('/v1/universes/{universeId}/activate', {
+  const { error, response } = await getDevelopClient().POST('/v1/universes/{universeId}/activate', {
     params: { path: { universeId } },
   });
   if (error) {
-    throw new Error('Failed to activate universe.', { cause: error });
+    throw createQueryError('Failed to activate universe.', error, response);
   }
 };
 
 export const getActivateUniverseMutationOptions = (universeId: number) => {
   return mutationOptions({
+    ...getPublishingMutationRetryOptions(),
     mutationFn: async () => activateUniverseFn(universeId),
   });
 };
@@ -209,12 +222,23 @@ export const publishUniversePublicly = async (
   universeId: number,
   rootPlaceId: number,
 ) => {
-  await updateUniverseConfigurationFn({
-    universeId,
-    rootPlaceId,
-    audiences: releaseTypeToAudiences('Public'),
+  // Full-questionnaire publishing uses the same per-request retries as the intro flow.
+  // Preserve raw-request behavior offline: reject instead of pausing the publish indefinitely.
+  const audienceMutation = new MutationObserver(queryClient, {
+    ...getUpdateUniverseAudienceMutationOptions(universeId, rootPlaceId),
+    networkMode: 'always',
   });
-  await activateUniverseFn(universeId);
+  const activateMutation = new MutationObserver(queryClient, {
+    ...getActivateUniverseMutationOptions(universeId),
+    networkMode: 'always',
+  });
+  try {
+    await audienceMutation.mutate(releaseTypeToAudiences('Public'));
+    await activateMutation.mutate();
+  } finally {
+    audienceMutation.reset();
+    activateMutation.reset();
+  }
   await refreshAudienceReach(queryClient, universeId, rootPlaceId);
 };
 
