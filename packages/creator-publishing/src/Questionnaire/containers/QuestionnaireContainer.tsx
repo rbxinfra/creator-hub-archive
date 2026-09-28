@@ -98,7 +98,7 @@ const QuestionnaireContainer: FunctionComponent<PropsWithChildren<QuestionnaireC
   );
 
   const getLatestQuestionnaireId = useCallback(async () => {
-    const results = await refetchQuestionnaireId();
+    const results = await refetchQuestionnaireId({ throwOnError: true });
     return results.data?.questionnaireId;
   }, [refetchQuestionnaireId]);
 
@@ -167,24 +167,24 @@ const QuestionnaireContainer: FunctionComponent<PropsWithChildren<QuestionnaireC
 
   const attemptSave = useCallback(
     async (answersToSave?: ValidatedAnswer[]): Promise<boolean> => {
-      const currQuestionnaireId = await getLatestQuestionnaireId();
-      if (currQuestionnaireId !== questionnaireId) {
-        showToastUserError(
-          QUESTIONNAIRE_TRANSLATION_KEYS.CHANGED_QUESTIONNAIRE_ID_TITLE,
-          QUESTIONNAIRE_TRANSLATION_KEYS.CHANGED_QUESTIONNAIRE_ID_MESSAGE,
-        );
-        return false;
-      }
-      if (!questionnaireId) {
-        showToastUserError(
-          QUESTIONNAIRE_TRANSLATION_KEYS.MISSING_QUESTIONNAIRE_ID_TITLE,
-          QUESTIONNAIRE_TRANSLATION_KEYS.MISSING_QUESTIONNAIRE_ID_MESSAGE,
-        );
-        return false;
-      }
-
       try {
         setIsSaving(true);
+        const currQuestionnaireId = await getLatestQuestionnaireId();
+        if (currQuestionnaireId !== questionnaireId) {
+          showToastUserError(
+            QUESTIONNAIRE_TRANSLATION_KEYS.CHANGED_QUESTIONNAIRE_ID_TITLE,
+            QUESTIONNAIRE_TRANSLATION_KEYS.CHANGED_QUESTIONNAIRE_ID_MESSAGE,
+          );
+          return false;
+        }
+        if (!questionnaireId) {
+          showToastUserError(
+            QUESTIONNAIRE_TRANSLATION_KEYS.MISSING_QUESTIONNAIRE_ID_TITLE,
+            QUESTIONNAIRE_TRANSLATION_KEYS.MISSING_QUESTIONNAIRE_ID_MESSAGE,
+          );
+          return false;
+        }
+
         await saveAnswers({
           questionnaireId,
           answers: answersToSave ?? pendingAnswers,
@@ -275,23 +275,23 @@ const QuestionnaireContainer: FunctionComponent<PropsWithChildren<QuestionnaireC
   }, [host.startOnQuestionnaire, isInitialDataLoading, subPage, handleStartQuestionnaire]);
 
   const attemptSubmit = async () => {
-    const currQuestionnaireId = await getLatestQuestionnaireId();
-    if (currQuestionnaireId !== questionnaireId) {
-      showToastUserError(
-        QUESTIONNAIRE_TRANSLATION_KEYS.CHANGED_QUESTIONNAIRE_ID_TITLE,
-        QUESTIONNAIRE_TRANSLATION_KEYS.CHANGED_QUESTIONNAIRE_ID_MESSAGE,
-      );
-      return;
-    }
-    if (!questionnaireId) {
-      showToastUserError(
-        QUESTIONNAIRE_TRANSLATION_KEYS.MISSING_QUESTIONNAIRE_ID_TITLE,
-        QUESTIONNAIRE_TRANSLATION_KEYS.MISSING_QUESTIONNAIRE_ID_MESSAGE,
-      );
-      return;
-    }
-
     try {
+      const currQuestionnaireId = await getLatestQuestionnaireId();
+      if (currQuestionnaireId !== questionnaireId) {
+        showToastUserError(
+          QUESTIONNAIRE_TRANSLATION_KEYS.CHANGED_QUESTIONNAIRE_ID_TITLE,
+          QUESTIONNAIRE_TRANSLATION_KEYS.CHANGED_QUESTIONNAIRE_ID_MESSAGE,
+        );
+        return;
+      }
+      if (!questionnaireId) {
+        showToastUserError(
+          QUESTIONNAIRE_TRANSLATION_KEYS.MISSING_QUESTIONNAIRE_ID_TITLE,
+          QUESTIONNAIRE_TRANSLATION_KEYS.MISSING_QUESTIONNAIRE_ID_MESSAGE,
+        );
+        return;
+      }
+
       setIsSaving(true);
       await submitAnswers({ questionnaireId, answers: pendingAnswers });
       completeAttempt();
@@ -306,15 +306,19 @@ const QuestionnaireContainer: FunctionComponent<PropsWithChildren<QuestionnaireC
   };
 
   const attemptEdit = async () => {
-    const currQuestionnaireId = await getLatestQuestionnaireId();
-    if (currQuestionnaireId !== questionnaireId) {
-      showToastUserError(
-        QUESTIONNAIRE_TRANSLATION_KEYS.CHANGED_QUESTIONNAIRE_ID_TITLE,
-        QUESTIONNAIRE_TRANSLATION_KEYS.CHANGED_QUESTIONNAIRE_ID_MESSAGE,
-      );
-      return;
+    try {
+      const currQuestionnaireId = await getLatestQuestionnaireId();
+      if (currQuestionnaireId !== questionnaireId) {
+        showToastUserError(
+          QUESTIONNAIRE_TRANSLATION_KEYS.CHANGED_QUESTIONNAIRE_ID_TITLE,
+          QUESTIONNAIRE_TRANSLATION_KEYS.CHANGED_QUESTIONNAIRE_ID_MESSAGE,
+        );
+        return;
+      }
+      goToQuestionnaire();
+    } catch (e) {
+      networkRequestManager.handleNetworkRequestFailure(e, showToastUserError);
     }
-    goToQuestionnaire();
   };
 
   const questionnaireFormProps = useMemo(

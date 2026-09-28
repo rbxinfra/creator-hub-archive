@@ -78,7 +78,8 @@ const QuestionnaireSectionStepper: FunctionComponent<TQuestionnaireSectionSteppe
       <div className='flex gap-small'>
         {!isLastStep && (
           <Button
-            isDisabled={!isActiveSectionComplete}
+            isDisabled={!isActiveSectionComplete || isSaving}
+            isLoading={isSaving}
             variant='Emphasis'
             size='Medium'
             onClick={goToNextStep}>

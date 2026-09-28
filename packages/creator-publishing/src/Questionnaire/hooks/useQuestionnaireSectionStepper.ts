@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import type { TStepperStep } from '@rbx/foundation-ui';
 import type { DeepValidateSection, ValidatedAnswer } from '../interfaces/types';
 import findNextSectionAfterComplete from '../utils/findNextSectionAfterComplete';
@@ -26,10 +26,17 @@ export interface QuestionnaireSectionStepperNavigation {
   isActiveSectionComplete: boolean;
   areAllSectionsComplete: boolean;
   goToPreviousStep: VoidFunction;
-  goToNextStep: VoidFunction;
+  goToNextStep: () => Promise<void>;
   goToStep: (index: number) => void;
   updateAnswer: (questionId: string, value: string, unusedChildrenQuestionIds: string[]) => void;
 }
+
+type TPendingSave = {
+  answers: ValidatedAnswer[];
+  answerRevision: number;
+  rollbackStepIndex: number;
+  resolveCallbacks: Array<(didSave: boolean) => void>;
+};
 
 const useQuestionnaireSectionStepper = ({
   sections,
@@ -38,6 +45,16 @@ const useQuestionnaireSectionStepper = ({
   save,
 }: UseQuestionnaireSectionStepperParams): QuestionnaireSectionStepperNavigation => {
   const sectionsCount = sections.length;
+  const answerRevisionRef = useRef(0);
+  const savedAnswerRevisionRef = useRef(0);
+  const pendingSaveRef = useRef<TPendingSave | null>(null);
+  const isProcessingSavesRef = useRef(false);
+
+  const takePendingSave = useCallback((): TPendingSave | null => {
+    const pendingSave = pendingSaveRef.current;
+    pendingSaveRef.current = null;
+    return pendingSave;
+  }, []);
 
   const [activeStep, setActiveStep] = useState(() => {
     if (!sections.length) {
@@ -94,35 +111,113 @@ const useQuestionnaireSectionStepper = ({
     [clampedStep, sections, sectionsCount],
   );
 
+  const processPendingSaves = useCallback(async () => {
+    if (isProcessingSavesRef.current) {
+      return;
+    }
+
+    isProcessingSavesRef.current = true;
+    try {
+      while (pendingSaveRef.current) {
+        const pendingSave = takePendingSave();
+        if (!pendingSave) {
+          continue;
+        }
+        let didSave = false;
+        try {
+          didSave = await save(pendingSave.answers);
+        } catch {
+          // Treat a rejected save like an unsuccessful save so queued callers still settle and the
+          // creator can retry from the first section whose answers were not persisted.
+        }
+
+        if (!didSave) {
+          // Do not turn later edits into an automatic retry. Keep all local answers, discard their
+          // queued writes, and return to the first section whose snapshot was not persisted.
+          const queuedSave = takePendingSave();
+          pendingSave.resolveCallbacks.forEach((resolve) => resolve(false));
+          queuedSave?.resolveCallbacks.forEach((resolve) => resolve(false));
+          setActiveStep(pendingSave.rollbackStepIndex);
+          return;
+        }
+
+        savedAnswerRevisionRef.current = pendingSave.answerRevision;
+        pendingSave.resolveCallbacks.forEach((resolve) => resolve(true));
+      }
+    } finally {
+      isProcessingSavesRef.current = false;
+    }
+  }, [save, takePendingSave]);
+
+  const queueSave = useCallback(
+    (
+      answersToSave: ValidatedAnswer[],
+      answerRevision: number,
+      rollbackStepIndex: number,
+    ): Promise<boolean> =>
+      new Promise((resolve) => {
+        const pendingSave = pendingSaveRef.current;
+        // Each write contains the complete answer snapshot, so only the newest pending snapshot
+        // needs to run after the active request. Preserve the earliest rollback target.
+        pendingSaveRef.current = pendingSave
+          ? {
+              answers: answersToSave,
+              answerRevision,
+              rollbackStepIndex: pendingSave.rollbackStepIndex,
+              resolveCallbacks: [...pendingSave.resolveCallbacks, resolve],
+            }
+          : {
+              answers: answersToSave,
+              answerRevision,
+              rollbackStepIndex,
+              resolveCallbacks: [resolve],
+            };
+        void processPendingSaves();
+      }),
+    [processPendingSaves],
+  );
+
   const updateAnswer = useCallback(
     (questionId: string, value: string, unusedChildrenQuestionIds: string[]) => {
       const section = sections[clampedStep];
       const newAnswers = buildUpdatedAnswers(answers, questionId, value, unusedChildrenQuestionIds);
+      const shouldAutoAdvance = shouldAutoAdvanceAfterAnswer({
+        section,
+        priorAnswers: answers,
+        newAnswers,
+        questionId,
+      });
+      const answerRevision = answerRevisionRef.current + 1;
+      answerRevisionRef.current = answerRevision;
 
       setAnswers(questionId, newAnswers);
-      void save(newAnswers);
-
-      if (
-        shouldAutoAdvanceAfterAnswer({
-          section,
-          priorAnswers: answers,
-          newAnswers,
-          questionId,
-        })
-      ) {
+      if (shouldAutoAdvance) {
         onSectionComplete(newAnswers);
       }
+      void queueSave(newAnswers, answerRevision, clampedStep);
     },
-    [answers, clampedStep, onSectionComplete, save, sections, setAnswers],
+    [answers, clampedStep, onSectionComplete, queueSave, sections, setAnswers],
   );
 
   const goToPreviousStep = useCallback(() => {
     setActiveStep((step) => Math.max(step - 1, 0));
   }, []);
 
-  const goToNextStep = useCallback(() => {
+  const goToNextStep = useCallback(async () => {
+    const answerRevision = answerRevisionRef.current;
+
+    if (savedAnswerRevisionRef.current !== answerRevision) {
+      const didSave = await queueSave(answers, answerRevision, clampedStep);
+      if (!didSave) {
+        return;
+      }
+      if (answerRevisionRef.current !== answerRevision) {
+        return;
+      }
+    }
+
     setActiveStep((step) => Math.min(step + 1, Math.max(sectionsCount - 1, 0)));
-  }, [sectionsCount]);
+  }, [answers, clampedStep, queueSave, sectionsCount]);
 
   const goToStep = useCallback(
     (index: number) => {

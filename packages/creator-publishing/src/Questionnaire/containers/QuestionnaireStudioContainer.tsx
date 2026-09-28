@@ -145,6 +145,7 @@ const StudioContentQuestionnaire: FunctionComponent<TStudioContentQuestionnaireP
             variant='Emphasis'
             size='Small'
             isDisabled={!areAllSectionsComplete || isSaving}
+            isLoading={isSaving}
             onClick={onPreview}>
             {translate('Button.PreviewRating')}
           </Button>
@@ -152,7 +153,8 @@ const StudioContentQuestionnaire: FunctionComponent<TStudioContentQuestionnaireP
           <Button
             variant='Emphasis'
             size='Small'
-            isDisabled={!isActiveSectionComplete}
+            isDisabled={!isActiveSectionComplete || isSaving}
+            isLoading={isSaving}
             onClick={goToNextStep}>
             {translate('Button.Continue')}
           </Button>
@@ -223,7 +225,7 @@ const QuestionnaireStudioContainer: FunctionComponent<QuestionnaireStudioContain
   const { mutateAsync: validateAnswers } = useValidateAnswers();
 
   const getLatestQuestionnaireId = useCallback(async () => {
-    const results = await refetchQuestionnaireId();
+    const results = await refetchQuestionnaireId({ throwOnError: true });
     return results.data?.questionnaireId;
   }, [refetchQuestionnaireId]);
 
@@ -267,24 +269,24 @@ const QuestionnaireStudioContainer: FunctionComponent<QuestionnaireStudioContain
 
   const attemptSave = useCallback(
     async (answersToSave?: ValidatedAnswer[]): Promise<boolean> => {
-      const currQuestionnaireId = await getLatestQuestionnaireId();
-      if (currQuestionnaireId !== questionnaireId) {
-        showToastUserError(
-          QUESTIONNAIRE_TRANSLATION_KEYS.CHANGED_QUESTIONNAIRE_ID_TITLE,
-          QUESTIONNAIRE_TRANSLATION_KEYS.CHANGED_QUESTIONNAIRE_ID_MESSAGE,
-        );
-        return false;
-      }
-      if (!questionnaireId) {
-        showToastUserError(
-          QUESTIONNAIRE_TRANSLATION_KEYS.MISSING_QUESTIONNAIRE_ID_TITLE,
-          QUESTIONNAIRE_TRANSLATION_KEYS.MISSING_QUESTIONNAIRE_ID_MESSAGE,
-        );
-        return false;
-      }
-
       try {
         setIsSaving(true);
+        const currQuestionnaireId = await getLatestQuestionnaireId();
+        if (currQuestionnaireId !== questionnaireId) {
+          showToastUserError(
+            QUESTIONNAIRE_TRANSLATION_KEYS.CHANGED_QUESTIONNAIRE_ID_TITLE,
+            QUESTIONNAIRE_TRANSLATION_KEYS.CHANGED_QUESTIONNAIRE_ID_MESSAGE,
+          );
+          return false;
+        }
+        if (!questionnaireId) {
+          showToastUserError(
+            QUESTIONNAIRE_TRANSLATION_KEYS.MISSING_QUESTIONNAIRE_ID_TITLE,
+            QUESTIONNAIRE_TRANSLATION_KEYS.MISSING_QUESTIONNAIRE_ID_MESSAGE,
+          );
+          return false;
+        }
+
         await saveAnswers({ questionnaireId, answers: answersToSave ?? pendingAnswers });
         return true;
       } catch (e) {
