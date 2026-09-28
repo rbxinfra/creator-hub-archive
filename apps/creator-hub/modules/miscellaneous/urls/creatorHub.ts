@@ -280,6 +280,8 @@ export const docs = {
   getBadgesPublishingUrl: () => `${docSiteUrl}/production/publishing/badges`,
   getExperiencesPublishingUrl: () =>
     `${docSiteUrl}/production/publishing/publishing-experiences-and-places`,
+  getCrossServerChatUrl: () => `${docSiteUrl}/chat/cross-server-chat`,
+  getStrongLanguageUrl: () => `${docSiteUrl}/projects/configure-games#allow-strong-language`,
   getSellingOnCreatorStoreUrl: () =>
     `${docSiteUrl}/production/creator-store#distribute-and-sell-assets`,
   getPassesMonetizationUrl: () => `${docSiteUrl}/production/monetization/game-passes` as const,

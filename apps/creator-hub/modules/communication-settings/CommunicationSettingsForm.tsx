@@ -183,7 +183,7 @@ const CommunicationSettingsForm: FunctionComponent<
                     )}
               </span>
               <Link
-                href={`${docs.getExperiencesPublishingUrl()}#creator-dashboard`}
+                href={docs.getCrossServerChatUrl()}
                 style={{ marginLeft: 4 }}
                 target='_blank'
                 underline='hover'>
@@ -255,10 +255,7 @@ const CommunicationSettingsForm: FunctionComponent<
               ? translate('Label.StrongLanguageToggleHintEnabled')
               : translate('Label.StrongLanguageToggleHintDisabled')}
           </span>
-          <Link
-            href={`${docs.getExperiencesPublishingUrl()}#creator-dashboard`}
-            target='_blank'
-            underline='hover'>
+          <Link href={docs.getStrongLanguageUrl()} target='_blank' underline='hover'>
             {translate('Label.LearnMore')}
           </Link>
         </Typography>
