@@ -669,7 +669,9 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
     publishStatusVariant === PublishStatusVariant.PrivateNoPlaytesters ||
     publishStatusVariant === PublishStatusVariant.PrivatePlaytesters;
   const hasPlaytesters = publishStatusVariant === PublishStatusVariant.PrivatePlaytesters;
-  const isAllAges = publishStatusVariant === PublishStatusVariant.PublicAllAges;
+  const isAllAges =
+    publishStatusVariant === PublishStatusVariant.PublicAllAges ||
+    publishStatusVariant === PublishStatusVariant.PublicAges5Plus;
 
   const handleSetQuestionnaireChoice = useCallback((choice: TIntroChoice) => {
     setPublishErrorKey(undefined);

@@ -26,14 +26,26 @@ const CopiedFeedbackDurationMs = 2000;
 const headingKeys = {
   PrivateNoPlaytesters: 'Heading.ReadyToTest',
   PrivatePlaytesters: 'Heading.ReadyToTestCollaborators',
+  PublicAges5Plus: 'Heading.LiveForAges5Plus',
+  PublicAges9Plus: 'Heading.LiveForAges9Plus',
+  PublicAges13Plus: 'Heading.LiveForAges13Plus',
   PublicAges16Plus: 'Heading.LiveForAges16Plus',
+  PublicAges16PlusAndTrustedFriends: 'Heading.LiveForAges16PlusAndTrustedFriends',
+  PublicAges17Plus: 'Heading.LiveForAges17Plus',
+  PublicAges18Plus: 'Heading.LiveForAges18Plus',
   PublicAllAges: 'Heading.LiveForEveryone',
 } as const satisfies Record<TPublishStatusVariant, string>;
 
 const subtextKeys = {
   PrivateNoPlaytesters: 'Label.AvailableForTesters',
   PrivatePlaytesters: undefined,
+  PublicAges5Plus: undefined,
+  PublicAges9Plus: undefined,
+  PublicAges13Plus: undefined,
   PublicAges16Plus: undefined,
+  PublicAges16PlusAndTrustedFriends: undefined,
+  PublicAges17Plus: undefined,
+  PublicAges18Plus: undefined,
   PublicAllAges: undefined,
 } as const satisfies Record<TPublishStatusVariant, string | undefined>;
 

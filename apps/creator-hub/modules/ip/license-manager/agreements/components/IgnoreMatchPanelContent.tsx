@@ -1,8 +1,9 @@
 import type { FunctionComponent } from 'react';
 import React, { useCallback, useState } from 'react';
 import type { AgreementCandidateType } from '@rbx/client-content-licensing-api/v1';
+import { Button } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
-import { Typography, Button, CircularProgress, Radio, RadioGroup, FormControlLabel } from '@rbx/ui';
+import { Typography, Radio, RadioGroup, FormControlLabel } from '@rbx/ui';
 import useIpSnackbar, { useNeutralIpSnackbar } from '../../../hooks/useIpSnackbar';
 import {
   LicenseManagerClickEvent,
@@ -11,7 +12,6 @@ import {
 } from '../../utils/logger';
 import IgnoreReason, { isIgnoreReason } from '../enums/IgnoreReason';
 import { useIgnoreAgreementCandidateMutation } from '../hooks/agreements';
-import { BUTTON_SPINNER_SIZE } from '../utils/constants';
 import MatchPanelLayout from './MatchPanelLayout';
 
 interface IgnoreMatchPanelContentProps {
@@ -140,24 +140,19 @@ const IgnoreMatchPanelContent: FunctionComponent<IgnoreMatchPanelContentProps> =
   const ignoreReasonFooter = (
     <>
       <Button
-        variant='contained'
-        color='primaryBrand'
-        size='large'
+        variant='Emphasis'
+        size='Large'
         className='fill [white-space:nowrap] text-align-x-center'
-        disabled={selectedIgnoreReason == null || ignoreMatchMutation.isPending}
+        isDisabled={selectedIgnoreReason == null || ignoreMatchMutation.isPending}
+        isLoading={ignoreMatchMutation.isPending}
         onClick={handleConfirmIgnore}>
-        {ignoreMatchMutation.isPending ? (
-          <CircularProgress color='inherit' size={BUTTON_SPINNER_SIZE} />
-        ) : (
-          ignoreButtonLabel
-        )}
+        {ignoreButtonLabel}
       </Button>
       <Button
-        variant='contained'
-        color='secondary'
-        size='large'
+        variant='Standard'
+        size='Large'
         className='fill [white-space:nowrap] text-align-x-center'
-        disabled={ignoreMatchMutation.isPending}
+        isDisabled={ignoreMatchMutation.isPending}
         onClick={handleBack}>
         {translate('Action.Back')}
       </Button>

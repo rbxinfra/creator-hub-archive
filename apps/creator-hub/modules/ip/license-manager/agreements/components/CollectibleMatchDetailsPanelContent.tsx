@@ -97,9 +97,13 @@ const CollectibleMatchDetailsPanelContent: FunctionComponent<
   useEffect(() => {
     panelStartedAtRef.current = Date.now();
   }, [candidate.candidateId, candidate.id]);
-  const [ignoreReasonViewCandidateId, setIgnoreReasonViewCandidateId] = useState<string | null>(
-    null,
-  );
+  const [ignoreReasonViewState, setIgnoreReasonViewState] = useState({
+    candidateId: candidate.id,
+    isOpen: false,
+  });
+  if (ignoreReasonViewState.candidateId !== candidate.id) {
+    setIgnoreReasonViewState({ candidateId: candidate.id, isOpen: false });
+  }
   const { ready: isIgnoreMatchFlagReady, value: isIgnoreMatchEnabled } =
     useFlag(isIgnoreMatchEnabledFlag);
   const collectibleItemId = candidate.candidateId;
@@ -122,7 +126,7 @@ const CollectibleMatchDetailsPanelContent: FunctionComponent<
   const isIgnoreMatchAllowed = isIgnoreMatchFlagReady && isIgnoreMatchEnabled;
   const showIgnoreButton = isIgnoreMatchAllowed && !waitingOnAgreementStatus && !showViewAgreement;
   const isIgnoreReasonViewOpen =
-    ignoreReasonViewCandidateId != null && ignoreReasonViewCandidateId === candidate.id;
+    ignoreReasonViewState.isOpen && ignoreReasonViewState.candidateId === candidate.id;
 
   const handleIgnoreClick = useCallback(() => {
     if (isIgnoreMatchAllowed) {
@@ -131,19 +135,19 @@ const CollectibleMatchDetailsPanelContent: FunctionComponent<
         source: 'sidebar',
         ...(sourceView === undefined ? {} : { sourceView }),
       });
-      setIgnoreReasonViewCandidateId(candidate.id ?? null);
+      setIgnoreReasonViewState({ candidateId: candidate.id, isOpen: true });
     }
   }, [candidate.id, isIgnoreMatchAllowed, logEvent, sourceView]);
   const handleIgnoreBack = useCallback(() => {
-    setIgnoreReasonViewCandidateId(null);
-  }, []);
+    setIgnoreReasonViewState({ candidateId: candidate.id, isOpen: false });
+  }, [candidate.id]);
   const handleMatchIgnored = useCallback(() => {
     if (!isIgnoreMatchAllowed) {
       return;
     }
-    setIgnoreReasonViewCandidateId(null);
+    setIgnoreReasonViewState({ candidateId: candidate.id, isOpen: false });
     onIgnored?.();
-  }, [isIgnoreMatchAllowed, onIgnored]);
+  }, [candidate.id, isIgnoreMatchAllowed, onIgnored]);
   const isLoading = itemDetailsQuery.isPending || !isIgnoreMatchFlagReady;
   const hasLoadFailure = !isLoading && (itemDetailsQuery.isError || !details);
   const panelState: MatchPanelState = isLoading ? 'loading' : hasLoadFailure ? 'error' : 'ready';
@@ -306,7 +310,7 @@ const CollectibleMatchDetailsPanelContent: FunctionComponent<
     primaryCta = (
       <Button
         variant='Emphasis'
-        size='Medium'
+        size='Large'
         className='fill [white-space:nowrap] text-align-x-center'
         isDisabled
         isLoading
@@ -317,7 +321,7 @@ const CollectibleMatchDetailsPanelContent: FunctionComponent<
       <Button
         asChild
         variant='Emphasis'
-        size='Medium'
+        size='Large'
         className='fill [white-space:nowrap] text-align-x-center'
         onClick={() => {
           logEvent(LicenseManagerClickEvent.MatchDetailsPanelViewAgreementClickEvent, {
@@ -334,7 +338,7 @@ const CollectibleMatchDetailsPanelContent: FunctionComponent<
     primaryCta = (
       <Button
         variant='Emphasis'
-        size='Medium'
+        size='Large'
         className='fill [white-space:nowrap] text-align-x-center'
         onClick={onOfferLicense}>
         {translate('Action.OfferLicense')}
@@ -349,7 +353,7 @@ const CollectibleMatchDetailsPanelContent: FunctionComponent<
         <Button
           asChild
           variant='Standard'
-          size='Medium'
+          size='Large'
           className='fill [white-space:nowrap] text-align-x-center'
           onClick={() => {
             logEvent(LicenseManagerClickEvent.MatchDetailsPanelViewDetailsClickEvent, {
@@ -367,7 +371,7 @@ const CollectibleMatchDetailsPanelContent: FunctionComponent<
         </Button>
       )}
       {showIgnoreButton && (
-        <Button variant='Utility' size='Medium' onClick={handleIgnoreClick}>
+        <Button variant='Utility' size='Large' onClick={handleIgnoreClick}>
           {translate('Action.Ignore')}
         </Button>
       )}

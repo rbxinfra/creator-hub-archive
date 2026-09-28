@@ -13,7 +13,7 @@ import {
   type ModerationResponse,
 } from '@rbx/client-content-licensing-api/v1';
 import { useFlag } from '@rbx/flags';
-import { Radio, RadioGroup } from '@rbx/foundation-ui';
+import { Button, Radio, RadioGroup } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import {
   Typography,
@@ -23,7 +23,6 @@ import {
   makeStyles,
   Alert,
   FormHelperText,
-  Button,
 } from '@rbx/ui';
 import { isAvatarItemLicensingEnabled as isAvatarItemLicensingEnabledFlag } from '@generated/flags/contentLicensing';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
@@ -572,15 +571,17 @@ const MatchOfferPanelContent = ({
             }}
             action={
               <Button
-                color='inherit'
-                size='small'
-                href={IPH_AGREEMENT_DETAILS_HREF(agreementId)}
+                asChild
+                variant='Utility'
+                size='Small'
                 onClick={() => {
                   logEvent(LicenseManagerClickEvent.SuccessfulLicenseOfferViewAgreementClickEvent, {
                     agreementId,
                   });
                 }}>
-                {translate('Action.View')}
+                <Link href={IPH_AGREEMENT_DETAILS_HREF(agreementId)}>
+                  {translate('Action.View')}
+                </Link>
               </Button>
             }>
             <Typography variant='subtitle1' component='div'>
@@ -645,17 +646,16 @@ const MatchOfferPanelContent = ({
       <MatchPanelLayout title={translate('Heading.NewLicenseOffer')} onClose={onClose}>
         <EmptyState size='small' title='' description={noLicensesDescriptionContent}>
           <Button
-            component={Link}
-            href={IP_LISTINGS_HREF}
-            variant='contained'
-            color='primaryBrand'
+            asChild
+            variant='Emphasis'
+            size='Large'
             onClick={() =>
               logEvent(LicenseManagerClickEvent.MatchOfferPanelCreateLicenseClickEvent, {
                 ...offerAnalyticsContext,
                 reason: 'noEligibleLicenses',
               })
             }>
-            {translate('Button.CreateLicense')}
+            <Link href={IP_LISTINGS_HREF}>{translate('Button.CreateLicense')}</Link>
           </Button>
         </EmptyState>
       </MatchPanelLayout>
@@ -693,17 +693,16 @@ const MatchOfferPanelContent = ({
 
   const primaryCta = (
     <Button
-      variant='contained'
-      color='primaryBrand'
+      variant='Emphasis'
       type='submit'
-      size='large'
-      fullWidth
-      disabled={
+      size='Large'
+      className='fill'
+      isDisabled={
         hasLicenseOptionsError ||
         isExistingAgreementError(promoteAgreementMutation.error) ||
         !!moderationError
       }
-      loading={promoteAgreementMutation.isPending || contentModerationMutation.isPending}>
+      isLoading={promoteAgreementMutation.isPending || contentModerationMutation.isPending}>
       {translate('Action.SendOffer')}
     </Button>
   );

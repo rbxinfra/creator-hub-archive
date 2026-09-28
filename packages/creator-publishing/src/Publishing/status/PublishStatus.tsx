@@ -12,7 +12,13 @@ type TExperience = {
 export const PublishStatusVariant = {
   PrivateNoPlaytesters: 'PrivateNoPlaytesters',
   PrivatePlaytesters: 'PrivatePlaytesters',
+  PublicAges5Plus: 'PublicAges5Plus',
+  PublicAges9Plus: 'PublicAges9Plus',
+  PublicAges13Plus: 'PublicAges13Plus',
   PublicAges16Plus: 'PublicAges16Plus',
+  PublicAges16PlusAndTrustedFriends: 'PublicAges16PlusAndTrustedFriends',
+  PublicAges17Plus: 'PublicAges17Plus',
+  PublicAges18Plus: 'PublicAges18Plus',
   PublicAllAges: 'PublicAllAges',
 } as const;
 
@@ -20,9 +26,10 @@ export type TPublishStatusVariant =
   (typeof PublishStatusVariant)[keyof typeof PublishStatusVariant];
 
 /** The public states, which differ by the audience the experience already reaches. */
-export type TPublicPublishStatusVariant =
-  | typeof PublishStatusVariant.PublicAges16Plus
-  | typeof PublishStatusVariant.PublicAllAges;
+export type TPublicPublishStatusVariant = Exclude<
+  TPublishStatusVariant,
+  typeof PublishStatusVariant.PrivateNoPlaytesters | typeof PublishStatusVariant.PrivatePlaytesters
+>;
 
 export type TPublishStatusProps = {
   experience: TExperience;

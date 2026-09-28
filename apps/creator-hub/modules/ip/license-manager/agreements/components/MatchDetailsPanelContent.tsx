@@ -6,14 +6,14 @@ import {
   type AgreementCandidateResponse,
 } from '@rbx/client-content-licensing-api/v1';
 import { useFlag } from '@rbx/flags';
-import { Icon, IconButton, Link as FoundationLink } from '@rbx/foundation-ui';
+import { Button, Icon, IconButton, Link as FoundationLink } from '@rbx/foundation-ui';
 import { Locale, useLocalization, useTranslation } from '@rbx/intl';
-import { Typography, Button, Alert, CircularProgress } from '@rbx/ui';
+import { Typography, Alert } from '@rbx/ui';
 import {
   isExperiencePreviewEnabled as isExperiencePreviewEnabledFlag,
   isIgnoreMatchEnabled as isIgnoreMatchEnabledFlag,
 } from '@generated/flags/contentLicensing';
-import Flex from '@modules/miscellaneous/components/Flex';
+import { Flex } from '@modules/miscellaneous/components/Flex';
 import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import { useNeutralIpSnackbar } from '../../../hooks/useIpSnackbar';
 import { useIpFamilyQuery } from '../../../ipFamilies/hooks/ipFamily';
@@ -42,7 +42,6 @@ import useDebouncedContentMaturity, {
 import { NO_GAME_FOUND_FOR_ID, useDebouncedGameDetails } from '../hooks/games';
 import { useAssetImageUrlsQuery } from '../hooks/useAssetImageUrlsQuery';
 import { useGetPlacefileImagesQuery } from '../hooks/useGetPlacefileImagesQuery';
-import { BUTTON_SPINNER_SIZE } from '../utils/constants';
 import {
   getExperiencePreviewAnalyticsContext,
   logExperiencePreviewEvent,
@@ -105,9 +104,13 @@ const MatchDetailsPanelContent: FunctionComponent<MatchDetailsPanelContentProps>
     panelStartedAtRef.current = Date.now();
   }, [candidate.candidateId, candidate.id]);
 
-  const [ignoreReasonViewCandidateId, setIgnoreReasonViewCandidateId] = useState<string | null>(
-    null,
-  );
+  const [ignoreReasonViewState, setIgnoreReasonViewState] = useState({
+    candidateId: candidate.id,
+    isOpen: false,
+  });
+  if (ignoreReasonViewState.candidateId !== candidate.id) {
+    setIgnoreReasonViewState({ candidateId: candidate.id, isOpen: false });
+  }
   const { logOnce } = useLicenseManagerLoggerLogOnce();
 
   const analyticsContext = useMemo(
@@ -149,7 +152,7 @@ const MatchDetailsPanelContent: FunctionComponent<MatchDetailsPanelContentProps>
     useFlag(isIgnoreMatchEnabledFlag);
   const isIgnoreMatchAllowed = isIgnoreMatchFlagReady && isIgnoreMatchEnabled;
   const isIgnoreReasonViewOpen =
-    ignoreReasonViewCandidateId != null && ignoreReasonViewCandidateId === candidate.id;
+    ignoreReasonViewState.isOpen && ignoreReasonViewState.candidateId === candidate.id;
 
   const handleIgnoreClick = useCallback(() => {
     if (!isIgnoreMatchAllowed) {
@@ -158,12 +161,12 @@ const MatchDetailsPanelContent: FunctionComponent<MatchDetailsPanelContentProps>
     logEvent(LicenseManagerClickEvent.IgnoreMatchPanelOpenClickEvent, {
       candidateType: AgreementCandidateType.Universe,
     });
-    setIgnoreReasonViewCandidateId(candidate.id ?? null);
+    setIgnoreReasonViewState({ candidateId: candidate.id, isOpen: true });
   }, [candidate.id, isIgnoreMatchAllowed, logEvent]);
 
   const handleIgnoreBack = useCallback(() => {
-    setIgnoreReasonViewCandidateId(null);
-  }, []);
+    setIgnoreReasonViewState({ candidateId: candidate.id, isOpen: false });
+  }, [candidate.id]);
 
   const candidateId = candidate.id;
 
@@ -171,9 +174,9 @@ const MatchDetailsPanelContent: FunctionComponent<MatchDetailsPanelContentProps>
     if (!isIgnoreMatchAllowed) {
       return;
     }
-    setIgnoreReasonViewCandidateId(null);
+    setIgnoreReasonViewState({ candidateId: candidate.id, isOpen: false });
     onIgnored?.();
-  }, [isIgnoreMatchAllowed, onIgnored]);
+  }, [candidate.id, isIgnoreMatchAllowed, onIgnored]);
 
   const handleViewGalleryClick = useCallback(() => {
     logExperiencePreviewEvent(
@@ -495,59 +498,41 @@ const MatchDetailsPanelContent: FunctionComponent<MatchDetailsPanelContentProps>
 
   const isOfferLicenseCta = !waitingOnAgreementStatus && !showViewAgreement;
   const showIgnoreButton = isIgnoreMatchAllowed && isOfferLicenseCta;
-  const useFillFooter = showPlacefileScreenshots || showIgnoreButton;
-  const ctaClassName = useFillFooter
-    ? 'fill [white-space:nowrap] text-align-x-center'
-    : '[white-space:nowrap] text-align-x-center';
+  const ctaClassName = 'fill [white-space:nowrap] text-align-x-center';
 
   let primaryCta: ReactNode;
   if (waitingOnAgreementStatus) {
     primaryCta = (
-      <Button
-        variant='contained'
-        color='primaryBrand'
-        size='large'
-        fullWidth={!useFillFooter}
-        className={ctaClassName}
-        disabled>
-        <CircularProgress color='inherit' size={BUTTON_SPINNER_SIZE} />
-      </Button>
+      <Button variant='Emphasis' size='Large' className={ctaClassName} isDisabled isLoading />
     );
   } else if (showViewAgreement) {
     primaryCta = (
       <Button
-        variant='contained'
-        color='primaryBrand'
-        size='large'
-        fullWidth={!useFillFooter}
+        asChild
+        variant='Emphasis'
+        size='Large'
         className={ctaClassName}
-        component={Link}
-        href={IPH_AGREEMENT_DETAILS_HREF(agreementId ?? '')}
         onClick={() =>
           logEvent(LicenseManagerClickEvent.MatchDetailsPanelViewAgreementClickEvent, {
             ...matchPanelAnalyticsContext,
             agreementStatus: statusFromList ?? 'unknown',
           })
         }>
-        {translate('Action.ViewAgreement')}
+        <Link href={IPH_AGREEMENT_DETAILS_HREF(agreementId ?? '')}>
+          {translate('Action.ViewAgreement')}
+        </Link>
       </Button>
     );
   } else {
     primaryCta = (
-      <Button
-        variant='contained'
-        color='primaryBrand'
-        size='large'
-        fullWidth={!useFillFooter}
-        className={ctaClassName}
-        onClick={onOfferLicense}>
+      <Button variant='Emphasis' size='Large' className={ctaClassName} onClick={onOfferLicense}>
         {translate('Action.OfferLicense')}
       </Button>
     );
   }
 
   const ignoreButton = showIgnoreButton ? (
-    <Button variant='contained' color='secondary' size='large' onClick={handleIgnoreClick}>
+    <Button variant='Utility' size='Large' onClick={handleIgnoreClick}>
       {ignoreButtonLabel}
     </Button>
   ) : null;
@@ -557,14 +542,12 @@ const MatchDetailsPanelContent: FunctionComponent<MatchDetailsPanelContentProps>
       <>
         {primaryCta}
         <Button
-          variant='contained'
-          color='secondary'
-          size='large'
-          component={Link}
-          href={matchDetailsPageHref}
+          asChild
+          variant='Standard'
+          size='Large'
           className={ctaClassName}
           onClick={handleViewDetailsClick}>
-          {viewDetailsButtonLabel}
+          <Link href={matchDetailsPageHref}>{viewDetailsButtonLabel}</Link>
         </Button>
         {ignoreButton}
       </>

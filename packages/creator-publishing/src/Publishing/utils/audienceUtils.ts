@@ -22,20 +22,27 @@ export function audiencesToReleaseType(
   return undefined;
 }
 
-const ALL_AGES_REACH = new Set<UniverseAudienceReachEnum>([
-  UniverseAudienceReachEnum.AllAges,
-  UniverseAudienceReachEnum.Ages5Plus,
-  UniverseAudienceReachEnum.Ages9Plus,
-  UniverseAudienceReachEnum.Ages13Plus,
-]);
+const publicStatusVariantByReach = {
+  [UniverseAudienceReachEnum.AllAges]: PublishStatusVariant.PublicAllAges,
+  [UniverseAudienceReachEnum.Ages5Plus]: PublishStatusVariant.PublicAges5Plus,
+  [UniverseAudienceReachEnum.Ages9Plus]: PublishStatusVariant.PublicAges9Plus,
+  [UniverseAudienceReachEnum.Ages13Plus]: PublishStatusVariant.PublicAges13Plus,
+  [UniverseAudienceReachEnum.Ages16Plus]: PublishStatusVariant.PublicAges16Plus,
+  [UniverseAudienceReachEnum.Ages16PlusAndTrustedFriends]:
+    PublishStatusVariant.PublicAges16PlusAndTrustedFriends,
+  [UniverseAudienceReachEnum.Ages17Plus]: PublishStatusVariant.PublicAges17Plus,
+  [UniverseAudienceReachEnum.Ages18Plus]: PublishStatusVariant.PublicAges18Plus,
+  [UniverseAudienceReachEnum.PersonalUse]: PublishStatusVariant.PublicAges16Plus,
+  [UniverseAudienceReachEnum.Private]: PublishStatusVariant.PublicAges16Plus,
+} as const satisfies Record<UniverseAudienceReachEnum, TPublicPublishStatusVariant>;
 
 export function audienceReachToPublicStatusVariant(
   universeAudienceReach: UniverseAudienceReachEnum | undefined,
 ): TPublicPublishStatusVariant {
-  if (universeAudienceReach && ALL_AGES_REACH.has(universeAudienceReach)) {
-    return PublishStatusVariant.PublicAllAges;
+  if (!universeAudienceReach) {
+    return PublishStatusVariant.PublicAges16Plus;
   }
-  return PublishStatusVariant.PublicAges16Plus;
+  return publicStatusVariantByReach[universeAudienceReach];
 }
 
 export function releaseTypeToAudiences(releaseType: TPublishReleaseType): TAudience[] {
