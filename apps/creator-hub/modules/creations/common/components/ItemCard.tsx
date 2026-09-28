@@ -246,6 +246,7 @@ const ItemCard: FunctionComponent<React.PropsWithChildren<ItemCardProps>> = ({
                 : !(item.isIEC === true || item.isCreatedForBundle === true)
             }
             price={item.price}
+            status={item.status}
             isLoading={isLoading}
             pricePrefix={
               item.itemType === ItemType.AvatarCreationToken

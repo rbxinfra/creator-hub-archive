@@ -2,6 +2,7 @@ import type { FunctionComponent } from 'react';
 import React from 'react';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { Grid, Typography, Skeleton, RobuxIcon, makeStyles } from '@rbx/ui';
+import { ItemStatus } from '@modules/clients/itemconfiguration';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 
 const useItemCardPriceStyles = makeStyles()({
@@ -14,6 +15,7 @@ export interface ItemCardPriceProps {
   isSellable: boolean;
   price: number | null;
   isLoading: boolean;
+  status?: ItemStatus;
 }
 
 const ItemCardPrice: FunctionComponent<React.PropsWithChildren<ItemCardPriceProps>> = ({
@@ -21,6 +23,7 @@ const ItemCardPrice: FunctionComponent<React.PropsWithChildren<ItemCardPriceProp
   isSellable,
   price,
   isLoading,
+  status,
 }) => {
   const { translate } = useTranslation();
   const {
@@ -42,7 +45,7 @@ const ItemCardPrice: FunctionComponent<React.PropsWithChildren<ItemCardPriceProp
       </Typography>
     );
   }
-  if (price === null) {
+  if (status === ItemStatus.OffSale || price === null) {
     return (
       <Typography variant='body2' color='secondary' noWrap>
         {translate('Label.Offsale')}
