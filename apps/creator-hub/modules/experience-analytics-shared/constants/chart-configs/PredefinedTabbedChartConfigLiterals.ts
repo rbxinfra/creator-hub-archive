@@ -11,6 +11,7 @@ import {
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import type { ChartConfig } from '../../types/RAQIV2ChartConfig';
 import type { TabbedChartConfig } from '../../types/RAQIV2TabbedChartConfig';
+import { p10AndP50BenchmarkPercentiles } from '../AnalyticsMetricDisplayConfig';
 import { OnboardingFeatureKey, OnboardingStepKey } from '../onboardingTipsConfigs';
 import RAQIV2PredefinedTabbedChartKey from '../RAQIV2PredefinedTabbedChartKey';
 import {
@@ -238,7 +239,7 @@ const rfyFirstPlayBounceRateUnder60SecondsChart = {
   titleKey: rfyFirstPlayBounceRateTitleKey,
   metric: RAQIV2Metric.RFYDuration0To60,
   overrides: {
-    benchmarkPercentiles: { override: [10, 50] },
+    benchmarkPercentiles: { override: p10AndP50BenchmarkPercentiles },
   },
   chartType: ChartType.Spline,
 } as const satisfies ChartConfig;
@@ -248,7 +249,7 @@ const rfyFirstPlayBounceRate61To180SecondsChart = {
   titleKey: rfyFirstPlayBounceRateTitleKey,
   metric: RAQIV2Metric.RFYDuration61To180,
   overrides: {
-    benchmarkPercentiles: { override: [10, 50] },
+    benchmarkPercentiles: { override: p10AndP50BenchmarkPercentiles },
   },
   chartType: ChartType.Spline,
 } as const satisfies ChartConfig;

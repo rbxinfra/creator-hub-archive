@@ -114,6 +114,9 @@ type NonNumericMetricDisplayConfig = BaseMetricDisplayConfig & {
 const totalSummationSummary: RAQIV2CompoundSummaryType[] = [{ type: RAQIV2SummaryType.Total }];
 const lastValueSummary: RAQIV2CompoundSummaryType[] = [{ type: RAQIV2SummaryType.LastValue }];
 
+/** Benchmark band from the 10th percentile to the 50th. */
+export const p10AndP50BenchmarkPercentiles: [number, number] = [10, 50];
+
 const RAQIV2NumericMetricDisplayConfig: Partial<Record<TRAQIV2Metric, NumericMetricDisplayConfig>> =
   {
     [RAQIV2Metric.CreatorRewardsAverageRobuxBookingsPerSpender]: {
@@ -720,6 +723,16 @@ const RAQIV2NumericMetricDisplayConfig: Partial<Record<TRAQIV2Metric, NumericMet
         'Label.PlayersPercentage',
         TranslationNamespace.Analytics,
       ),
+    },
+    [RAQIV2Metric.RFYDuration0To60]: {
+      exploreModeSpecOverride: {
+        benchmarkPercentiles: { override: p10AndP50BenchmarkPercentiles },
+      },
+    },
+    [RAQIV2Metric.RFYDuration61To180]: {
+      exploreModeSpecOverride: {
+        benchmarkPercentiles: { override: p10AndP50BenchmarkPercentiles },
+      },
     },
 
     // UI Metrics
