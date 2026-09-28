@@ -15,12 +15,14 @@ import {
   Popover,
   PopoverContent,
   PopoverTrigger,
+  Skeleton,
   Table,
   TableBody,
   TableCell,
   TableHeader,
   TableHeaderCell,
   TableRow,
+  VisuallyHidden,
 } from '@rbx/foundation-ui';
 import { Locale, useLocalization, useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
@@ -212,9 +214,22 @@ const WalletTransactionsTable: FC<WalletTransactionsTableProps> = ({
                         aria-hidden='true'
                       />
                     </span>
-                    <span className='text-title-medium content-emphasis text-truncate-end'>
-                      {transaction.source.displayName}
-                    </span>
+                    {transaction.source.displayNamePending ? (
+                      <>
+                        <Skeleton
+                          variant='Text'
+                          width={96}
+                          height={16}
+                          aria-hidden='true'
+                          data-testid='beneficiary-name-skeleton'
+                        />
+                        <VisuallyHidden>{transaction.source.displayName}</VisuallyHidden>
+                      </>
+                    ) : (
+                      <span className='text-title-medium content-emphasis text-truncate-end'>
+                        {transaction.source.displayName}
+                      </span>
+                    )}
                   </span>
                 </TableCell>
                 <TableCell className='!padding-x-medium'>

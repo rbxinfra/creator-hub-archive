@@ -29,6 +29,8 @@ export interface TransactionSource {
   kind: TransactionSourceKind;
   id?: string;
   displayName: string;
+  /** The display name is still being resolved; `displayName` holds the fallback until then. */
+  displayNamePending?: boolean;
 }
 
 export interface RelatedProduct {

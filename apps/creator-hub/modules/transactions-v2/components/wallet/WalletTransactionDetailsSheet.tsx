@@ -1,6 +1,6 @@
 import { type FC, useMemo } from 'react';
 import type { TTailwindIconClass } from '@rbx/foundation-tailwind/classes';
-import { Alert, Button, Icon, ProgressCircle, VisuallyHidden } from '@rbx/foundation-ui';
+import { Alert, Button, Icon, ProgressCircle, Skeleton, VisuallyHidden } from '@rbx/foundation-ui';
 import { Locale, useLocalization, useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
@@ -218,7 +218,20 @@ const WalletTransactionDetailsSheet: FC<WalletTransactionDetailsSheetProps> = ({
               translationKey('Label.Source', TranslationNamespace.Wallet),
             )}>
             <SourceIcon source={transaction.source} />
-            <span className='text-truncate-end'>{transaction.source.displayName}</span>
+            {transaction.source.displayNamePending ? (
+              <>
+                <Skeleton
+                  variant='Text'
+                  width={120}
+                  height={16}
+                  aria-hidden='true'
+                  data-testid='beneficiary-name-skeleton'
+                />
+                <VisuallyHidden>{transaction.source.displayName}</VisuallyHidden>
+              </>
+            ) : (
+              <span className='text-truncate-end'>{transaction.source.displayName}</span>
+            )}
           </TransactionDetailRow>
           <TransactionDetailRow
             labelTone='default'

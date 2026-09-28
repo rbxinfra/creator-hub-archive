@@ -18,6 +18,7 @@ import {
   useInfiniteListVirtualTransactionsByFiat,
   useInfiniteSearchFiatTransactions,
 } from '@modules/react-query/transactionHistory/transactionHistoryQueries';
+import useBeneficiaryNicknames from '../../hooks/useBeneficiaryNicknames';
 import {
   EMPTY_WALLET_FILTER_STATE,
   type FiatTransaction,
@@ -29,6 +30,7 @@ import {
 } from '../../types';
 import { hasActiveTransactionFilters } from '../../utils/transactionFilters';
 import {
+  applyBeneficiaryNickname,
   mapFiatTransactionDetail,
   mapFiatTransactions,
   mapVirtualTransactions,
@@ -147,14 +149,26 @@ const WalletTransactionsWorkspace: FC<WalletTransactionsWorkspaceProps> = ({
       selectedTransaction !== null &&
       (selectedTransaction.relatedVirtualTransactionCount ?? 0) > 0,
   });
-  const transactions = useMemo(
+  const pageTransactions = useMemo(
     () => mapFiatTransactions(search.data?.pages[page - 1]?.transactions),
     [page, search.data?.pages],
   );
-  const selectedDetail = useMemo(
-    () => mapFiatTransactionDetail(detail.data) ?? selectedTransaction,
-    [detail.data, selectedTransaction],
+  // Fetched alongside the search rather than after it, so names are usually ready when rows are.
+  const beneficiaryNicknames = useBeneficiaryNicknames({ holderType, holderId, enabled });
+  const nicknamesPending = beneficiaryNicknames.isLoading;
+  const transactions = useMemo(
+    () =>
+      pageTransactions.map((transaction) =>
+        applyBeneficiaryNickname(transaction, beneficiaryNicknames.data, nicknamesPending),
+      ),
+    [beneficiaryNicknames.data, nicknamesPending, pageTransactions],
   );
+  const selectedDetail = useMemo(() => {
+    const selected = mapFiatTransactionDetail(detail.data) ?? selectedTransaction;
+    return (
+      selected && applyBeneficiaryNickname(selected, beneficiaryNicknames.data, nicknamesPending)
+    );
+  }, [beneficiaryNicknames.data, detail.data, nicknamesPending, selectedTransaction]);
   const mappedPayoutSources = useMemo(
     () =>
       mapVirtualTransactions(

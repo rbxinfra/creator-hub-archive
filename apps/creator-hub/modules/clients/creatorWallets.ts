@@ -105,12 +105,16 @@ const creatorWalletsClient: CreatorWalletsClient = {
     );
   },
 
-  listBeneficiaries(groupId, init): Promise<ListBeneficiariesResponse> {
+  listBeneficiaries(groupId, init, options): Promise<ListBeneficiariesResponse> {
     const creatorWalletIdGroupId = parseGroupId(groupId);
+    const includeArchived = options?.includeArchived ? { includeArchived: true } : {};
     return wrapError(
       creatorWalletIdGroupId === undefined
-        ? api.v1SelfWalletBeneficiariesGet({}, init)
-        : api.v1GroupCreatorWalletIdGroupIdWalletBeneficiariesGet({ creatorWalletIdGroupId }, init),
+        ? api.v1SelfWalletBeneficiariesGet(includeArchived, init)
+        : api.v1GroupCreatorWalletIdGroupIdWalletBeneficiariesGet(
+            { creatorWalletIdGroupId, ...includeArchived },
+            init,
+          ),
     );
   },
 

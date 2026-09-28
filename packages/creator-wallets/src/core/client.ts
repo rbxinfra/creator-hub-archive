@@ -44,10 +44,19 @@ export interface CreatorWalletsClientOptions extends ConfigurationParameters {
   kycEmbeddingFallback?: (codeChallenge: string) => Promise<InitializeKycEmbeddingResponse>;
 }
 
+export interface ListBeneficiariesOptions {
+  /** Also return archived beneficiaries, e.g. to label past withdrawals. They have no transfer fee. */
+  includeArchived?: boolean;
+}
+
 export interface CreatorWalletsClient {
   getOnboardingState(groupId?: string, init?: RequestInit): Promise<GetOnboardingStateResponse>;
   getWalletBalance(groupId?: string, init?: RequestInit): Promise<GetWalletBalanceResponse>;
-  listBeneficiaries(groupId?: string, init?: RequestInit): Promise<ListBeneficiariesResponse>;
+  listBeneficiaries(
+    groupId?: string,
+    init?: RequestInit,
+    options?: ListBeneficiariesOptions,
+  ): Promise<ListBeneficiariesResponse>;
   initializeKycEmbedding(
     request: InitializeKycEmbeddingRequest,
     groupId?: string,
@@ -143,13 +152,14 @@ export function createCreatorWalletsClient(
       );
     },
 
-    listBeneficiaries(groupId, init) {
+    listBeneficiaries(groupId, init, listOptions) {
       const creatorWalletIdGroupId = parseGroupId(groupId);
+      const includeArchived = listOptions?.includeArchived ? { includeArchived: true } : {};
       return wrapError(
         creatorWalletIdGroupId === undefined
-          ? api.v1SelfWalletBeneficiariesGet({}, init)
+          ? api.v1SelfWalletBeneficiariesGet(includeArchived, init)
           : api.v1GroupCreatorWalletIdGroupIdWalletBeneficiariesGet(
-              { creatorWalletIdGroupId },
+              { creatorWalletIdGroupId, ...includeArchived },
               init,
             ),
       );

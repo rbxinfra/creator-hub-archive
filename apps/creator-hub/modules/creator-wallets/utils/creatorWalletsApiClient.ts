@@ -1,4 +1,4 @@
-import { CreatorWalletsApiError } from '@rbx/creator-wallets/core';
+import { CreatorWalletsApiError, type ListBeneficiariesOptions } from '@rbx/creator-wallets/core';
 import creatorWalletsClient from '@modules/clients/creatorWallets';
 import type {
   GetOnboardingStateResponse,
@@ -35,8 +35,9 @@ export function getWalletBalance(
 export function listBeneficiaries(
   groupId?: string,
   init?: RequestInit,
+  options?: ListBeneficiariesOptions,
 ): Promise<ListBeneficiariesResponse> {
-  return creatorWalletsClient.listBeneficiaries(groupId, init);
+  return creatorWalletsClient.listBeneficiaries(groupId, init, options);
 }
 
 export function initializeKycEmbedding(

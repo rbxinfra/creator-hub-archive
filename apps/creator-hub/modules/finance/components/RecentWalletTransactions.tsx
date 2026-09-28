@@ -13,13 +13,17 @@ import TransactionsEmptyState, {
   TransactionsLoadingState,
 } from '@modules/transactions-v2/components/shared/TransactionsEmptyState';
 import WalletTransactionsTable from '@modules/transactions-v2/components/wallet/WalletTransactionsTable';
+import useBeneficiaryNicknames from '@modules/transactions-v2/hooks/useBeneficiaryNicknames';
 import { EMPTY_WALLET_FILTER_STATE } from '@modules/transactions-v2/types';
 import type {
   FiatTransaction,
   TransactionDateRange,
   TransactionSortOrder,
 } from '@modules/transactions-v2/types';
-import { mapFiatTransactions } from '@modules/transactions-v2/utils/transactionHistoryMapper';
+import {
+  applyBeneficiaryNickname,
+  mapFiatTransactions,
+} from '@modules/transactions-v2/utils/transactionHistoryMapper';
 import { buildFiatTransactionQuery } from '@modules/transactions-v2/utils/transactionHistoryQuery';
 import { WalletAmountRanges } from '@modules/transactions-v2/utils/walletFilterConfig';
 
@@ -56,9 +60,14 @@ const RecentWalletTransactions: FC<RecentWalletTransactionsProps> = ({ groupId }
     [holderId, holderType, query],
   );
   const search = useInfiniteSearchFiatTransactions(searchParams, { enabled: holderId.length > 0 });
+  const beneficiaryNicknames = useBeneficiaryNicknames({ holderType, holderId, enabled: true });
+  const nicknamesPending = beneficiaryNicknames.isLoading;
   const transactions = useMemo(
-    () => mapFiatTransactions(search.data?.pages[0]?.transactions),
-    [search.data?.pages],
+    () =>
+      mapFiatTransactions(search.data?.pages[0]?.transactions).map((transaction) =>
+        applyBeneficiaryNickname(transaction, beneficiaryNicknames.data, nicknamesPending),
+      ),
+    [beneficiaryNicknames.data, nicknamesPending, search.data?.pages],
   );
   const groupQuery = groupId ? `&groupId=${encodeURIComponent(groupId)}` : '';
   const walletTransactionsHref = `${TRANSACTIONS_HREF}?tab=wallet${groupQuery}`;

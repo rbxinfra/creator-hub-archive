@@ -260,6 +260,28 @@ export const mapFiatTransactions = (
     return mapped ? [mapped] : [];
   }) ?? [];
 
+/**
+ * Replaces a beneficiary source's ID fallback with the creator's nickname when one is known, or
+ * marks the name pending while the nickname lookup is still loading.
+ */
+export const applyBeneficiaryNickname = <T extends FiatTransaction>(
+  transaction: T,
+  nicknames: ReadonlyMap<string, string> | undefined,
+  pending = false,
+): T => {
+  const { source } = transaction;
+  if (source.kind !== 'beneficiary' || !source.id || source.displayName !== source.id) {
+    return transaction;
+  }
+  const nickname = nicknames?.get(source.id);
+  if (nickname !== undefined) {
+    return { ...transaction, source: { ...source, displayName: nickname } };
+  }
+  return pending
+    ? { ...transaction, source: { ...source, displayNamePending: true } }
+    : transaction;
+};
+
 const mapAmountBreakdown = (
   breakdown: FiatTransactionDetail['amountBreakdown'],
 ): FiatAmountBreakdown | undefined => {
