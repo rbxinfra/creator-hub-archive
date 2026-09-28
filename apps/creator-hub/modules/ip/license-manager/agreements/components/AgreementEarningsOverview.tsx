@@ -80,8 +80,10 @@ const AgreementEarningsOverview: FC<AgreementEarningsOverviewProps> = ({
         {translate('Heading.Overview')}
       </Typography>
 
-      <div className='flex flex-col gap-xxlarge'>
-        <div className='grid gap-medium [grid-template-columns:minmax(0,1fr)] medium:[grid-template-columns:repeat(3,minmax(0,576px))]'>
+      {/* `OverviewCard` caps each card at 576px, so the full-width table has to match that
+          combined width or its right edge overhangs the cards. */}
+      <div className='flex flex-col gap-xxlarge max-width-[calc(576px*2+var(--gap-medium))]'>
+        <div className='grid gap-medium [grid-template-columns:minmax(0,1fr)] medium:[grid-template-columns:repeat(2,minmax(0,576px))]'>
           <OverviewCard heading={fundsHeading} subheading={earningsSubheading}>
             <div className='inline-flex items-center gap-small text-heading-medium content-emphasis'>
               <Icon name='icon-filled-robux' size='Large' />

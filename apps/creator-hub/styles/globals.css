@@ -2681,6 +2681,9 @@
 .max-width-\[calc\(100vw-32px\)\] {
   max-width: calc(100vw - 32px);
 }
+.max-width-\[calc\(576px\*2\+var\(--gap-medium\)\)\] {
+  max-width: calc(576px * 2 + var(--gap-medium));
+}
 .max-width-\[calc\(var\(--size-100\)\*50\)\] {
   max-width: calc(var(--size-100) * 50);
 }
@@ -3147,6 +3150,9 @@
 }
 .width-\[24px\] {
   width: 24px;
+}
+.width-\[25\%\] {
+  width: 25%;
 }
 .width-\[263px\] {
   width: 263px;

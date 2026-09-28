@@ -459,7 +459,7 @@ const Form: FunctionComponent<React.PropsWithChildren<FormProps>> = ({
             <FormControlLabel
               data-testid='devex-form-agree-info'
               control={<Checkbox color='secondary' {...register('agreeInfo')} />}
-              label={translate('Label.AgreeToProvideInfoV2')}
+              label={translate('Label.AgreeToProvideInfoV3')}
             />
           </Grid>
         )}

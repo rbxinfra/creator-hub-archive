@@ -4,6 +4,7 @@ import {
   Alert,
   Button,
   Icon,
+  Link,
   ProgressCircle,
   StatusBadge,
   Table,
@@ -12,12 +13,15 @@ import {
   TableHeader,
   TableHeaderCell,
   TableRow,
+  Tooltip,
+  TooltipTrigger,
 } from '@rbx/foundation-ui';
 import { Locale, useLocalization, useTranslation, withTranslation } from '@rbx/intl';
 import { Thumbnail2d } from '@rbx/thumbnails';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import { getBundleUrl, getCatalogUrl } from '@modules/miscellaneous/urls/www';
 import useCollectibleMatchItemDetails, {
   type CollectibleMatchItemDetails,
 } from '../hooks/useCollectibleMatchItemDetails';
@@ -91,7 +95,10 @@ const AgreementEarningsSortableHeader = ({
   const iconDirection = isActive ? sort.direction : 'ascending';
 
   return (
-    <TableHeaderCell align='end' aria-sort={direction} className='[&_span]:![overflow:visible]'>
+    <TableHeaderCell
+      align='end'
+      aria-sort={direction}
+      className='width-[25%] [&_span]:![overflow:visible]'>
       <Button
         variant='Link'
         size='XSmall'
@@ -193,6 +200,11 @@ const AgreementEarningsTable: FC<AgreementEarningsTableProps> = ({ agreementId, 
     'Column heading for agreement earnings measured in Robux',
     translationKey('Label.Earnings', TranslationNamespace.AgreementsManager),
   );
+  const limitedQuantityLabel = tPendingTranslation(
+    'This item is sold in limited quantity.',
+    'Tooltip explaining that a collectible has a capped number of copies available',
+    translationKey('Description.LimitedQuantity', TranslationNamespace.AgreementsManager),
+  );
   const sortBySalesLabel = tPendingTranslation(
     'Sort by Sales',
     'Accessible label for sorting agreement assets by number of sales',
@@ -231,7 +243,10 @@ const AgreementEarningsTable: FC<AgreementEarningsTableProps> = ({ agreementId, 
     return null;
   }
 
-  const formatSales = (collectibleItemId: string, sold: number | undefined): string => {
+  const formatSales = (
+    collectibleItemId: string,
+    sold: number | undefined,
+  ): { label: string; isLimitedQuantity: boolean } => {
     const collectibleDetails = collectibleDetailsQuery.data?.[collectibleItemId];
     const details = collectibleDetails?.catalogItem;
     const isResellAllowed =
@@ -240,14 +255,17 @@ const AgreementEarningsTable: FC<AgreementEarningsTableProps> = ({ agreementId, 
         : getCollectibleMatchPresentation(collectibleDetails).isResellAllowed;
 
     if (sold == null) {
-      return '—';
+      return { label: '—', isLimitedQuantity: false };
     }
 
     if (isResellAllowed && details?.totalQuantity != null && details.totalQuantity > 0) {
-      return `${numberFormatter.format(sold)} of ${numberFormatter.format(details.totalQuantity)}`;
+      return {
+        label: `${numberFormatter.format(sold)} of ${numberFormatter.format(details.totalQuantity)}`,
+        isLimitedQuantity: true,
+      };
     }
 
-    return numberFormatter.format(sold);
+    return { label: numberFormatter.format(sold), isLimitedQuantity: false };
   };
 
   return (
@@ -255,8 +273,9 @@ const AgreementEarningsTable: FC<AgreementEarningsTableProps> = ({ agreementId, 
       <Table size='Medium' variant='Framed'>
         <TableHeader>
           <TableRow>
-            <TableHeaderCell>{translate('Label.Creation')}</TableHeaderCell>
-            <TableHeaderCell>{saleStatusLabel}</TableHeaderCell>
+            {/* Even quarters keep the columns spaced consistently regardless of content length. */}
+            <TableHeaderCell className='width-[25%]'>{translate('Label.Creation')}</TableHeaderCell>
+            <TableHeaderCell className='width-[25%]'>{saleStatusLabel}</TableHeaderCell>
             {audience === 'iph' ? (
               <AgreementEarningsSortableHeader
                 column='sales'
@@ -266,7 +285,9 @@ const AgreementEarningsTable: FC<AgreementEarningsTableProps> = ({ agreementId, 
                 onSort={handleSort}
               />
             ) : (
-              <TableHeaderCell align='end'>{salesLabel}</TableHeaderCell>
+              <TableHeaderCell align='end' className='width-[25%]'>
+                {salesLabel}
+              </TableHeaderCell>
             )}
             {audience === 'iph' ? (
               <AgreementEarningsSortableHeader
@@ -277,7 +298,9 @@ const AgreementEarningsTable: FC<AgreementEarningsTableProps> = ({ agreementId, 
                 onSort={handleSort}
               />
             ) : (
-              <TableHeaderCell align='end'>{earningsLabel}</TableHeaderCell>
+              <TableHeaderCell align='end' className='width-[25%]'>
+                {earningsLabel}
+              </TableHeaderCell>
             )}
           </TableRow>
         </TableHeader>
@@ -288,7 +311,24 @@ const AgreementEarningsTable: FC<AgreementEarningsTableProps> = ({ agreementId, 
               details == null ? undefined : getCollectibleMatchPresentation(details);
             const name = presentation?.name ?? row.revenueTargetId;
             const isOnSale = details == null ? undefined : getCollectibleIsOnSale(details);
-            const sales = getAgreementEarningsSalesCount(details, row.transactionCount);
+            const itemHref =
+              isOnSale === true && presentation?.targetId != null
+                ? presentation.isBundle
+                  ? getBundleUrl(presentation.targetId)
+                  : getCatalogUrl(presentation.targetId)
+                : undefined;
+            const sales = formatSales(
+              row.revenueTargetId,
+              getAgreementEarningsSalesCount(details, row.transactionCount),
+            );
+            const creatorLabel = presentation?.creatorDisplayName
+              ? tPendingTranslation(
+                  'By {creatorName}',
+                  'Creator attribution shown below a collectible item name.',
+                  translationKey('Description.ByCreator', TranslationNamespace.AgreementsManager),
+                  { creatorName: presentation.creatorDisplayName },
+                )
+              : undefined;
 
             const saleStatus =
               isOnSale == null
@@ -307,7 +347,7 @@ const AgreementEarningsTable: FC<AgreementEarningsTableProps> = ({ agreementId, 
 
             return (
               <TableRow key={row.revenueTargetId} isHoverable>
-                <TableCell>
+                <TableCell className='content-emphasis'>
                   <div className='flex items-center gap-small'>
                     <div className='size-[36px] shrink-0 clip radius-small bg-shift-100'>
                       {presentation && (
@@ -321,22 +361,57 @@ const AgreementEarningsTable: FC<AgreementEarningsTableProps> = ({ agreementId, 
                         />
                       )}
                     </div>
-                    <span className='text-truncate-end'>{name}</span>
+                    <div className='flex min-width-0 flex-col gap-xxsmall'>
+                      {itemHref == null ? (
+                        <span className='content-emphasis text-truncate-end'>{name}</span>
+                      ) : (
+                        <Link
+                          href={itemHref}
+                          target='_blank'
+                          rel='noopener noreferrer'
+                          isExternal={false}
+                          color='Standard'
+                          underline='hover'
+                          className='min-width-0'>
+                          {/* Foundation `Link` is a flex container, so truncation has to sit on a child. */}
+                          <span className='content-emphasis text-truncate-end'>{name}</span>
+                        </Link>
+                      )}
+                      {creatorLabel != null && (
+                        <span className='text-body-medium content-muted text-truncate-end'>
+                          {creatorLabel}
+                        </span>
+                      )}
+                    </div>
                   </div>
                 </TableCell>
-                <TableCell>
+                <TableCell className='content-emphasis'>
                   {saleStatus == null ? (
                     '—'
                   ) : (
                     <StatusBadge
                       label={saleStatus}
+                      shape='Box'
                       size='Small'
                       variant={isOnSale ? 'Success' : 'Standard'}
                     />
                   )}
                 </TableCell>
-                <TableCell align='end'>{formatSales(row.revenueTargetId, sales)}</TableCell>
-                <TableCell align='end'>
+                <TableCell align='end' className='content-emphasis'>
+                  <span className='inline-flex items-center gap-xsmall'>
+                    <span>{sales.label}</span>
+                    {sales.isLimitedQuantity && (
+                      <Tooltip position='top-center' title={limitedQuantityLabel}>
+                        <TooltipTrigger asChild>
+                          <span className='inline-flex items-center content-muted'>
+                            <Icon name='icon-regular-circle-i' size='Small' />
+                          </span>
+                        </TooltipTrigger>
+                      </Tooltip>
+                    )}
+                  </span>
+                </TableCell>
+                <TableCell align='end' className='content-emphasis'>
                   <span className='inline-flex items-center gap-x-xsmall'>
                     <Icon name='icon-filled-robux' size='Small' />
                     <span>
