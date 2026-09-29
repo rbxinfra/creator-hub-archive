@@ -77,7 +77,7 @@ const ConfidenceIntervalDialog: FC<ConfidenceIntervalDialogProps> = ({
                   'Description.ConfidenceIntervalDialog.InsufficientSampleSize',
                   TranslationNamespace.UniverseConfigAndExperimentation,
                 ),
-                learnMoreLinkContent(docs.getExperimentationViewAndInterpretResultsUrl()),
+                learnMoreLinkContent(docs.getExperimentationEarlyHarmThresholdsUrl()),
               )
             : isEarlyHarmAnalysisPeriod
               ? translateHTML(
@@ -85,7 +85,7 @@ const ConfidenceIntervalDialog: FC<ConfidenceIntervalDialogProps> = ({
                     'Description.ConfidenceIntervalDialog.EarlyHarm',
                     TranslationNamespace.UniverseConfigAndExperimentation,
                   ),
-                  learnMoreLinkContent(docs.getExperimentationViewAndInterpretResultsUrl()),
+                  learnMoreLinkContent(docs.getExperimentationEarlyHarmMetricsUrl()),
                   {
                     harmThreshold: formatNumberWithSpec(
                       statSigThreshold,
@@ -106,7 +106,7 @@ const ConfidenceIntervalDialog: FC<ConfidenceIntervalDialogProps> = ({
                     'Description.ConfidenceIntervalDialog',
                     TranslationNamespace.UniverseConfigAndExperimentation,
                   ),
-                  learnMoreLinkContent(docs.getExperimentationViewAndInterpretResultsUrl()),
+                  learnMoreLinkContent(docs.getExperimentationDailyResultsUrl()),
                 )}
         </DialogContentText>
         <Typography variant='h6' marginTop='24px' marginBottom='16px' component='div'>

@@ -9,7 +9,9 @@ import { translationKey } from '@modules/analytics-translations/wrapperFunctions
 import { formatNumberWithSpec } from '@modules/charts-generic/charts/numberFormatters';
 import useLocale from '@modules/charts-generic/context/useLocale';
 import getAnalyticsMetricDisplayConfig from '@modules/experience-analytics-shared/constants/AnalyticsMetricDisplayConfig';
+import { Link } from '@modules/miscellaneous/components';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import { docs } from '@modules/miscellaneous/urls/creatorHub';
 import { ExperimentMetricToRAQIV2Metric } from '../../api/makeValidatedExperimentationAPI';
 import type {
   ValidExperimentVariantsResults,
@@ -34,7 +36,7 @@ const EarlyHarmBanner = ({
   isHarmDetected,
   hasSufficientSampleSize,
 }: EarlyHarmBannerProps): ReactNode => {
-  const { translate } = useTranslationWrapper(useTranslation());
+  const { translate, translateHTML } = useTranslationWrapper(useTranslation());
   const locale = useLocale();
 
   const titleAndDescription: {
@@ -145,11 +147,22 @@ const EarlyHarmBanner = ({
       </Alert>
       {!hasSufficientSampleSize && (
         <Alert variant='outlined' severity='warning' className='width-full'>
-          {translate(
+          {translateHTML(
             translationKey(
               'Description.EarlyHarmBanner.InsufficientSampleSize',
               TranslationNamespace.UniverseConfigAndExperimentation,
             ),
+            [
+              {
+                opening: 'linkStart',
+                closing: 'linkEnd',
+                content: (chunks: ReactNode) => (
+                  <Link href={docs.getExperimentationEarlyHarmThresholdsUrl()} target='_blank'>
+                    {chunks}
+                  </Link>
+                ),
+              },
+            ],
           )}
         </Alert>
       )}
