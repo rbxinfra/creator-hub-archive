@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import CreatorDashboardEventType from '@modules/eventStream/enum/CreatorDashboardEventType';
 import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLoggerProvider';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import loadImpactScoutPage, { type ScoutPagingParameters } from '../utils/loadImpactScoutPage';
 
 export type ImpactScoutStatus = 'checking' | 'found' | 'none';
@@ -23,18 +22,14 @@ export default function useHasImpactedExperienceInView(
   const [gaveUp, setGaveUp] = useState(false);
   const fetchIdRef = useRef(0);
 
-  const { settings } = useSettings();
   const { unifiedLogger } = useUnifiedLoggerProvider();
-  const maxPages =
-    settings.impactedBannerScoutMaxPages > 0
-      ? settings.impactedBannerScoutMaxPages
-      : DEFAULT_MAX_PAGES;
 
   useEffect(() => {
     fetchIdRef.current += 1;
     const myFetchId = fetchIdRef.current;
 
     if (!enabled) {
+      // oxlint-disable-next-line react/set-state-in-effect -- intentionally resets scout state when enabled/pagingParameters change; pre-existing effect
       setStatus('none');
       setPagesChecked(0);
       setGaveUp(false);
@@ -94,7 +89,7 @@ export default function useHasImpactedExperienceInView(
           return;
         }
 
-        if (pages >= maxPages) {
+        if (pages >= DEFAULT_MAX_PAGES) {
           setStatus('none');
           setGaveUp(true);
           unifiedLogger.logImpressionEvent({
@@ -109,7 +104,7 @@ export default function useHasImpactedExperienceInView(
     };
 
     void run();
-  }, [pagingParameters, enabled, maxPages, unifiedLogger]);
+  }, [pagingParameters, enabled, unifiedLogger]);
 
   return { status, pagesChecked, gaveUp };
 }
