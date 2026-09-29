@@ -7,3 +7,8 @@ export const enableTalentHubV2 = defineFlag({
     name: 'enableTalentHubV2',
     defaultValue: false,
   });
+export const enableTalentHubV2M2 = defineFlag({
+    namespace: 'talent-hub',
+    name: 'enableTalentHubV2M2',
+    defaultValue: false,
+  });

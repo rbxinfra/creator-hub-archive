@@ -1087,4 +1087,14 @@ export const generatedFlags = [
         contextType: 'static',
       },
     },
+    {
+      flag: talentHubFlags.enableTalentHubV2M2,
+      metadata: {
+        namespace: 'talent-hub',
+        name: 'enableTalentHubV2M2',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
   ] as const satisfies WidgetProps['flags'];

@@ -1,10 +1,8 @@
 import { useRouter } from 'next/router';
 import { useFlag } from '@rbx/flags';
-import { enableTalentHubV2 } from '@generated/flags/talentHub';
+import { enableTalentHubV2, enableTalentHubV2M2 } from '@generated/flags/talentHub';
 import { IXPLayers, TalentHubParameters } from '@modules/clients/ixpExperiments';
 import useIXPParameters from '@modules/miscellaneous/hooks/useIXPParameters';
-import { FeatureFlagName } from '@modules/settings/SettingsProvider/featureFlags';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import { isLocalTh2DevModeEnabled, isQaOverrideHostAllowed } from '../utils';
 
 /**
@@ -22,13 +20,13 @@ import { isLocalTh2DevModeEnabled, isQaOverrideHostAllowed } from '../utils';
  * On production hosts, `isQaOverrideHostAllowed()` returns false and the
  * query params are ignored, so prod users cannot toggle the feature via URL.
  *
- * `isFetched` stays false until settings, IXP, the `enableTalentHubV2` flag,
- * AND the Next.js router are all ready, so callers can avoid a flash-of-404
- * while enrollment loads.
+ * `isFetched` stays false until the `enableTalentHubV2` / `enableTalentHubV2M2`
+ * flags, IXP, AND the Next.js router are all ready, so callers can avoid a
+ * flash-of-404 while enrollment loads.
  */
 export function useIsV2Enabled(): { v2Enabled: boolean; isFetched: boolean } {
-  const { settings, isFetched: isSettingsFetched } = useSettings();
   const { ready: isV2FlagReady, value: v2FlagValue } = useFlag(enableTalentHubV2);
+  const { ready: isM2FlagReady, value: m2FlagValue } = useFlag(enableTalentHubV2M2);
   const { params: ixpParams, isFetched: isIxpFetched } = useIXPParameters(IXPLayers.TalentHub, {
     restoreInitialValueFromCache: true,
   });
@@ -44,7 +42,7 @@ export function useIsV2Enabled(): { v2Enabled: boolean; isFetched: boolean } {
   const queryForceOn = qaAllowed && router.query.th2 === '1';
 
   const v2Flag = !!v2FlagValue;
-  const m2Flag = settings?.[FeatureFlagName.enableTalentHubV2M2];
+  const m2Flag = !!m2FlagValue;
 
   const v2IxpValue = ixpParams[TalentHubParameters.EnableTalentHubV2];
   const v2IxpEnabled = v2IxpValue === 1 || v2IxpValue === true;
@@ -58,7 +56,7 @@ export function useIsV2Enabled(): { v2Enabled: boolean; isFetched: boolean } {
 
   return {
     v2Enabled,
-    isFetched: isSettingsFetched && isIxpFetched && isV2FlagReady && router.isReady,
+    isFetched: isV2FlagReady && isM2FlagReady && isIxpFetched && router.isReady,
   };
 }
 

@@ -1,10 +1,10 @@
-import { useRouter } from 'next/router';
 import React from 'react';
+import { useRouter } from 'next/router';
+import { useFlag } from '@rbx/flags';
+import { enableTalentHubV2M2 } from '@generated/flags/talentHub';
 import { IXPLayers, TalentHubParameters } from '@modules/clients/ixpExperiments';
 import { PageNotFound } from '@modules/miscellaneous/error';
 import useIXPParameters from '@modules/miscellaneous/hooks/useIXPParameters';
-import { FeatureFlagName } from '@modules/settings/SettingsProvider/featureFlags';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import { isQaOverrideHostAllowed } from '../utils';
 
 type TalentHubM2GuardProps = {
@@ -36,13 +36,13 @@ function useM2QueryParamOverride(): QaOverride {
  * verify the gated-off experience. Prod hosts ignore the query entirely.
  */
 const TalentHubM2Guard: React.FC<TalentHubM2GuardProps> = ({ children }) => {
-  const { settings, isFetched } = useSettings();
+  const { ready: isFlagFetched, value: m2FlagValue } = useFlag(enableTalentHubV2M2);
   const queryOverride = useM2QueryParamOverride();
   const { params: ixpParams, isFetched: isIxpFetched } = useIXPParameters(IXPLayers.TalentHub, {
     restoreInitialValueFromCache: true,
   });
 
-  if (!isFetched || !isIxpFetched) {
+  if (!isFlagFetched || !isIxpFetched) {
     return null;
   }
 
@@ -52,10 +52,7 @@ const TalentHubM2Guard: React.FC<TalentHubM2GuardProps> = ({ children }) => {
 
   const m2IxpValue = ixpParams[TalentHubParameters.EnableTalentHubV2M2];
   const m2Enabled =
-    !!settings?.[FeatureFlagName.enableTalentHubV2M2] ||
-    m2IxpValue === 1 ||
-    m2IxpValue === true ||
-    queryOverride === 'on';
+    m2FlagValue || m2IxpValue === 1 || m2IxpValue === true || queryOverride === 'on';
 
   if (!m2Enabled) {
     return <PageNotFound />;
