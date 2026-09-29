@@ -8,6 +8,7 @@ import {
   type CreatorWalletsClient,
   type GetOnboardingStateResponse,
   type GetWalletBalanceResponse,
+  type GetWalletEarningsEstimateResponse,
   type InitializeBeneficiaryEmbeddingRequest,
   type InitializeBeneficiaryEmbeddingResponse,
   type InitializeKycEmbeddingRequest,
@@ -30,6 +31,7 @@ export type {
   EmailVerificationStatus,
   GetOnboardingStateResponse,
   GetWalletBalanceResponse,
+  GetWalletEarningsEstimateResponse,
   InitializeBeneficiaryEmbeddingRequest,
   InitializeBeneficiaryEmbeddingResponse,
   InitializeKycEmbeddingRequest,
@@ -102,6 +104,18 @@ const creatorWalletsClient: CreatorWalletsClient = {
       creatorWalletIdGroupId === undefined
         ? api.v1SelfWalletBalanceGet({}, init)
         : api.v1GroupCreatorWalletIdGroupIdWalletBalanceGet({ creatorWalletIdGroupId }, init),
+    );
+  },
+
+  getWalletEarningsEstimate(groupId, init): Promise<GetWalletEarningsEstimateResponse> {
+    const creatorWalletIdGroupId = parseGroupId(groupId);
+    return wrapError(
+      creatorWalletIdGroupId === undefined
+        ? api.v1SelfWalletEarningsEstimateGet({}, init)
+        : api.v1GroupCreatorWalletIdGroupIdWalletEarningsEstimateGet(
+            { creatorWalletIdGroupId },
+            init,
+          ),
     );
   },
 

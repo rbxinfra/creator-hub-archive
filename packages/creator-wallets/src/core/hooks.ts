@@ -30,6 +30,8 @@ export const creatorWalletsKeys = {
     ['creatorWallets', 'onboardingState', groupId ?? 'self'] as const,
   walletBalance: (groupId?: string) =>
     ['creatorWallets', 'walletBalance', groupId ?? 'self'] as const,
+  walletEarningsEstimate: (groupId?: string) =>
+    ['creatorWallets', 'walletEarningsEstimate', groupId ?? 'self'] as const,
   robuxBalance: (scopeType?: 'user' | 'group', scopeId?: number) =>
     ['creatorWallets', 'robuxBalance', scopeType, scopeId] as const,
   // Archived listings extend the base key, so invalidating `beneficiaries(groupId)` clears both.

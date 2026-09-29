@@ -143,7 +143,11 @@ const MaturedOverviewView: React.FC<MaturedOverviewViewProps> = ({
   const formattedRobux =
     workspaceRobux !== null ? workspaceRobux.toLocaleString(resolvedLocale) : '—';
 
-  const upcomingPayout = useUpcomingWalletPayout();
+  const upcomingPayout = useUpcomingWalletPayout(walletTarget);
+  const { refetch: refetchUpcomingPayout } = upcomingPayout;
+  const retryUpcomingPayout = useCallback(() => {
+    refetchUpcomingPayout().catch(() => undefined);
+  }, [refetchUpcomingPayout]);
   const previousCardLabel = tPendingTranslation(
     'Show previous wallet card',
     'Accessible label for the previous wallet summary card button.',
@@ -283,11 +287,17 @@ const MaturedOverviewView: React.FC<MaturedOverviewViewProps> = ({
             variant='Standard'
             className='!bg-surface-0 !stroke-thin !stroke-emphasis'
             contentClassName='gap-medium'>
-            <UpcomingWalletPayoutCard
-              payout={upcomingPayout}
-              canManageActions={canManageFinanceActions}
-              isManageActionsLoading={isFinanceActionsPermissionLoading}
-            />
+            {upcomingPayout.isError ? (
+              <FinanceLoadError onRetry={retryUpcomingPayout} />
+            ) : !upcomingPayout.data ? (
+              <Skeleton variant='Text' isAnimated className='width-full height-full' />
+            ) : (
+              <UpcomingWalletPayoutCard
+                payout={upcomingPayout.data}
+                canManageActions={canManageFinanceActions}
+                isManageActionsLoading={isFinanceActionsPermissionLoading}
+              />
+            )}
           </WalletCardSlot>
         </WalletCardCarousel>
       </div>

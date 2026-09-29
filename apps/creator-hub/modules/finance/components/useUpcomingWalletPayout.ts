@@ -1,33 +1,43 @@
-import { useMemo } from 'react';
-import { useRouter } from 'next/router';
-import { useFlag } from '@rbx/flags';
-import { creatorWalletsOverviewPreview } from '@generated/flags/creatorBusiness';
-import maturedOverviewData from '../mockData/maturedOverviewData';
-import type {
-  UpcomingWalletPayoutMock,
-  UpcomingWalletPayoutStatus,
-} from '../types/maturedOverview';
+import { useQuery } from '@tanstack/react-query';
+import {
+  Currency,
+  moneyAttosToNumber,
+  type GetWalletEarningsEstimateResponse,
+  type MoneyAttos,
+  type WalletTarget,
+} from '@rbx/creator-wallets/core';
+import creatorWalletsClient from '@modules/clients/creatorWallets';
+import { creatorWalletsKeys } from '@modules/creator-wallets/hooks/useCreatorWalletsApi';
 
-const PAYOUT_STATUSES: readonly UpcomingWalletPayoutStatus[] = ['active', 'paused', 'none'];
+const usdAmount = (money: MoneyAttos | undefined): number => {
+  if (!money || money.currency !== Currency.Usd) {
+    throw new TypeError('Missing USD earnings amount');
+  }
+  const amount = moneyAttosToNumber(money) ?? 0;
+  if (!Number.isFinite(amount) || amount < 0) {
+    throw new TypeError('Invalid earnings amount');
+  }
+  return amount;
+};
 
-const isPayoutStatus = (value: unknown): value is UpcomingWalletPayoutStatus =>
-  typeof value === 'string' && (PAYOUT_STATUSES as readonly string[]).includes(value);
+export function toUpcomingPayout(estimate: GetWalletEarningsEstimateResponse) {
+  const gross = usdAmount(estimate.grossAmount);
+  const net = usdAmount(estimate.estimatedPostTaxAmount);
+  // Validate only: the card shows post-tax, but a malformed withholding still rejects the estimate.
+  usdAmount(estimate.estimatedWithheldAmount);
+  return {
+    status: gross === 0 ? ('none' as const) : ('active' as const),
+    amountUsd: Math.round(net * 100) / 100,
+  };
+}
 
-/**
- * Upcoming payout card state for the matured overview.
- * In review mode, `?payout=active|paused|none` overrides the mock default.
- * `none` is the Figma "no Robux earnings" empty card, not a hidden card.
- */
-export const useUpcomingWalletPayout = (): UpcomingWalletPayoutMock => {
-  const router = useRouter();
-  const { ready, value: isPreviewEnabled } = useFlag(creatorWalletsOverviewPreview);
-  const mock = maturedOverviewData.upcomingPayout;
-  const queryStatus = router.query.payout;
-  return useMemo(
-    () => ({
-      ...mock,
-      status: ready && isPreviewEnabled && isPayoutStatus(queryStatus) ? queryStatus : mock.status,
-    }),
-    [isPreviewEnabled, mock, queryStatus, ready],
-  );
+/** Live estimate scoped to the selected wallet; failures never become a zero payout. */
+export const useUpcomingWalletPayout = (target?: WalletTarget) => {
+  const groupId = target?.groupId;
+  return useQuery({
+    queryKey: creatorWalletsKeys.walletEarningsEstimate(groupId),
+    queryFn: async ({ signal }) =>
+      toUpcomingPayout(await creatorWalletsClient.getWalletEarningsEstimate(groupId, { signal })),
+    staleTime: 30_000,
+  });
 };

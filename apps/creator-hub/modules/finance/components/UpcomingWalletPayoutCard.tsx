@@ -12,7 +12,7 @@ import FinanceActionSkeleton from './FinanceActionSkeleton';
 import PaymentPausedDialog from './PaymentPausedDialog';
 
 type UpcomingWalletPayoutCardProps = {
-  payout: UpcomingWalletPayoutMock;
+  payout: Pick<UpcomingWalletPayoutMock, 'status' | 'amountUsd'> & { estimatedArrival?: string };
   canManageActions?: boolean;
   isManageActionsLoading?: boolean;
 };
@@ -171,14 +171,16 @@ const UpcomingWalletPayoutCard: React.FC<UpcomingWalletPayoutCardProps> = ({
         <PayoutAmount value={currencyFormatter.format(payout.amountUsd)} />
       </div>
       <div className='flex flex-col gap-xsmall'>
-        <span className='text-label-small content-muted'>
-          {tPendingTranslation(
-            'Estimated arrival: {date}',
-            'Estimated arrival date for an upcoming wallet payout; {date} is a localized date',
-            translationKey('Label.EstimatedPayoutArrival', TranslationNamespace.Wallet),
-            { date: formatArrival(payout.estimatedArrival, resolvedLocale) },
-          )}
-        </span>
+        {payout.estimatedArrival && (
+          <span className='text-label-small content-muted'>
+            {tPendingTranslation(
+              'Estimated arrival: {date}',
+              'Estimated arrival date for an upcoming wallet payout; {date} is a localized date',
+              translationKey('Label.EstimatedPayoutArrival', TranslationNamespace.Wallet),
+              { date: formatArrival(payout.estimatedArrival, resolvedLocale) },
+            )}
+          </span>
+        )}
         <span className='text-label-small content-muted'>
           {tPendingTranslation(
             'Earnings land in your available balance.',

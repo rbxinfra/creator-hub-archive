@@ -19,6 +19,7 @@ import { wrapError } from './errors';
 import type {
   GetOnboardingStateResponse,
   GetWalletBalanceResponse,
+  GetWalletEarningsEstimateResponse,
   InitializeBeneficiaryEmbeddingRequest,
   InitializeBeneficiaryEmbeddingResponse,
   InitializeKycEmbeddingRequest,
@@ -52,6 +53,10 @@ export interface ListBeneficiariesOptions {
 export interface CreatorWalletsClient {
   getOnboardingState(groupId?: string, init?: RequestInit): Promise<GetOnboardingStateResponse>;
   getWalletBalance(groupId?: string, init?: RequestInit): Promise<GetWalletBalanceResponse>;
+  getWalletEarningsEstimate(
+    groupId?: string,
+    init?: RequestInit,
+  ): Promise<GetWalletEarningsEstimateResponse>;
   listBeneficiaries(
     groupId?: string,
     init?: RequestInit,
@@ -149,6 +154,18 @@ export function createCreatorWalletsClient(
         creatorWalletIdGroupId === undefined
           ? api.v1SelfWalletBalanceGet({}, init)
           : api.v1GroupCreatorWalletIdGroupIdWalletBalanceGet({ creatorWalletIdGroupId }, init),
+      );
+    },
+
+    getWalletEarningsEstimate(groupId, init) {
+      const creatorWalletIdGroupId = parseGroupId(groupId);
+      return wrapError(
+        creatorWalletIdGroupId === undefined
+          ? api.v1SelfWalletEarningsEstimateGet({}, init)
+          : api.v1GroupCreatorWalletIdGroupIdWalletEarningsEstimateGet(
+              { creatorWalletIdGroupId },
+              init,
+            ),
       );
     },
 
