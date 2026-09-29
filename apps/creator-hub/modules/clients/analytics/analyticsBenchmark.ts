@@ -8,6 +8,7 @@ import type {
 } from '@rbx/client-analytics-benchmark-api/v1';
 import {
   AnalyticsBenchmarkAPIApi,
+  BenchmarkObjective,
   ResourceType,
   BenchmarkType,
 } from '@rbx/client-analytics-benchmark-api/v1';
@@ -49,6 +50,20 @@ type AnalyticsBenchmarkQuery = {
 export type AnalyticsBenchmarkClientWrapper = {
   query(query: AnalyticsBenchmarkQuery): Promise<QueryBenchmarkResponse>;
 };
+
+export const AnalyticsBenchmarkObjective = {
+  Maximize: BenchmarkObjective.Maximize,
+  Minimize: BenchmarkObjective.Minimize,
+} as const;
+export type AnalyticsBenchmarkObjective =
+  (typeof AnalyticsBenchmarkObjective)[keyof typeof AnalyticsBenchmarkObjective];
+
+export const getAnalyticsBenchmarkObjective = (
+  response: QueryBenchmarkResponse | null | undefined,
+): AnalyticsBenchmarkObjective =>
+  response?.objective === BenchmarkObjective.Minimize
+    ? AnalyticsBenchmarkObjective.Minimize
+    : AnalyticsBenchmarkObjective.Maximize;
 
 export type {
   QueryBenchmarkResponse,

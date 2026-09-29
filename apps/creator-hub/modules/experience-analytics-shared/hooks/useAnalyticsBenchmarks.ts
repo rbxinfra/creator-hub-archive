@@ -7,7 +7,11 @@ import {
   RAQIV2MetricGranularity,
 } from '@rbx/creator-hub-analytics-config';
 import ChartResourceType from '@modules/charts-generic/enums/ChartResourceType';
-import type { AnalyticsBenchmarkQuery } from '@modules/clients/analytics';
+import {
+  getAnalyticsBenchmarkObjective,
+  type AnalyticsBenchmarkObjective,
+  type AnalyticsBenchmarkQuery,
+} from '@modules/clients/analytics';
 import { AnalyticsBenchmarkType } from '@modules/clients/analytics';
 import type {
   QueryBenchmarkResult,
@@ -299,6 +303,7 @@ export const useAnalyticsBenchmarks = (
   benchmarkType?: BenchmarkType,
 ): {
   data: QueryBenchmarkResult | null;
+  objective: AnalyticsBenchmarkObjective;
   hasBenchmarks: boolean;
   hasSimilarityBenchmarks: boolean;
 } => {
@@ -344,6 +349,7 @@ export const useAnalyticsBenchmarks = (
     const hasSimilarityBenchmarks = hasBenchmarkType(resultData, BenchmarkType.Similarity);
     return {
       data: resultData,
+      objective: getAnalyticsBenchmarkObjective(data),
       hasSimilarityBenchmarks,
       hasBenchmarks: hasAnyBenchmarks(resultData),
     };

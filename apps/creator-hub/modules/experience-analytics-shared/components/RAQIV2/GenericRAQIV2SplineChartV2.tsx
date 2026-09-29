@@ -289,6 +289,7 @@ const GenericRAQIV2SplineChartV2: FC<GenericRAQIV2SplineChartV2Props> = ({
 
   const {
     data: rawBenchmarkData,
+    objective: benchmarkObjective,
     hasBenchmarks: rawHasBenchmarks,
     hasSimilarityBenchmarks: rawHasSimilarityBenchmarks,
   } = useAnalyticsBenchmarksHook(spec, benchmarkTypeOverride);
@@ -392,8 +393,9 @@ const GenericRAQIV2SplineChartV2: FC<GenericRAQIV2SplineChartV2Props> = ({
         benchmarkData,
         locale,
         translationDependencies,
+        benchmarkObjective,
       ),
-    [benchmarkData, chartWithQuota, locale, spec, translationDependencies],
+    [benchmarkData, benchmarkObjective, chartWithQuota, locale, spec, translationDependencies],
   );
 
   const seriesBreakdownValues = useMemo(

@@ -29,7 +29,11 @@ import type {
   AnalyticsBenchmarkQueryResult,
   ValidAnalyticsBenchmarkType,
 } from '@modules/clients/analytics';
-import { AnalyticsBenchmarkPercentile, AnalyticsBenchmarkType } from '@modules/clients/analytics';
+import {
+  AnalyticsBenchmarkObjective,
+  AnalyticsBenchmarkPercentile,
+  AnalyticsBenchmarkType,
+} from '@modules/clients/analytics';
 import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import getAnalyticsMetricDisplayConfig from '../constants/AnalyticsMetricDisplayConfig';
 import {
@@ -129,6 +133,11 @@ export type BenchmarkSeriesMetadata = {
   percentile: AnalyticsBenchmarkPercentile;
 };
 
+export type BenchmarkRangePercentiles = {
+  top: AnalyticsBenchmarkPercentile;
+  bottom: AnalyticsBenchmarkPercentile;
+};
+
 type TBenchmarkDataModification =
   | {
       type: BenchmarkLineType.Spline;
@@ -138,6 +147,7 @@ type TBenchmarkDataModification =
   | {
       type: BenchmarkLineType.Range;
       data: LineRange<number, number, TagFormatterFn>;
+      percentiles: BenchmarkRangePercentiles;
     };
 
 const benchmarkPoolSize = 10000;
@@ -311,11 +321,14 @@ const buildRangeSeries = (
   bottomSeries: AnalyticsBenchmarkMetricValue,
   sortedTimestamps: Array<Timestamp>,
   locale: Locale,
-): TBenchmarkDataModification => {
-  const topSeriesDataPoints = buildSeriesDataPoints(topSeries);
-  const bottomSeriesDataPoints = buildSeriesDataPoints(bottomSeries);
+): TBenchmarkDataModification | null => {
   const topPercentile = getPercentile(topSeries);
   const bottomPercentile = getPercentile(bottomSeries);
+  if (!topPercentile || !bottomPercentile) {
+    return null;
+  }
+  const topSeriesDataPoints = buildSeriesDataPoints(topSeries);
+  const bottomSeriesDataPoints = buildSeriesDataPoints(bottomSeries);
   // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- ADHOC-cleanup - pre-existing tech debt surfaced by PR #13823 (proxy-module cleanup)
   const unusedPlaceholderLegendName = 'Benchmark' as FormattedText;
   const { data: topFormattedData } = buildSingleSeriesInfo({
@@ -347,12 +360,14 @@ const buildRangeSeries = (
       bottomDataPoints: filteredBottomData,
       tags,
     },
+    percentiles: { top: topPercentile, bottom: bottomPercentile },
   };
 };
 
 const findRangeSeries = (
   series: Array<AnalyticsBenchmarkMetricValue>,
   percentiles?: [number, number],
+  objective: AnalyticsBenchmarkObjective = AnalyticsBenchmarkObjective.Maximize,
 ) => {
   if (percentiles) {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-enum-comparison -- ADHOC-cleanup - pre-existing tech debt surfaced by PR #13823 (proxy-module cleanup)
@@ -361,10 +376,17 @@ const findRangeSeries = (
     const bottomSeries = series.find((s) => getPercentile(s) === percentiles[0].toString());
     return [topSeries, bottomSeries];
   }
-  // Default - Top is always P90, Bottom is always P50
-  const topSeries = series.find((s) => getPercentile(s) === AnalyticsBenchmarkPercentile.P90);
-  const bottomSeries = series.find((s) => getPercentile(s) === AnalyticsBenchmarkPercentile.P50);
-  return [topSeries, bottomSeries];
+  if (objective === AnalyticsBenchmarkObjective.Minimize) {
+    const topSeries = series.find((s) => getPercentile(s) === AnalyticsBenchmarkPercentile.P50);
+    const bottomSeries = series.find((s) => getPercentile(s) === AnalyticsBenchmarkPercentile.P10);
+    if (topSeries && bottomSeries) {
+      return [topSeries, bottomSeries];
+    }
+  }
+  return [
+    series.find((s) => getPercentile(s) === AnalyticsBenchmarkPercentile.P90),
+    series.find((s) => getPercentile(s) === AnalyticsBenchmarkPercentile.P50),
+  ];
 };
 
 const ingestBenchmarkValues = (
@@ -373,6 +395,7 @@ const ingestBenchmarkValues = (
   locale: Locale,
   translationDeps: RAQIV2TranslationDependencies,
   percentiles?: [number, number],
+  objective: AnalyticsBenchmarkObjective = AnalyticsBenchmarkObjective.Maximize,
 ) => {
   const seriesWithValue = data?.values?.filter(
     (value) => value?.dataPoints?.length && value?.dataPoints?.length > 0,
@@ -390,7 +413,7 @@ const ingestBenchmarkValues = (
   }
 
   if (firstSeriesLineType === BenchmarkLineType.Range) {
-    const [topSeries, bottomSeries] = findRangeSeries(seriesWithValue, percentiles);
+    const [topSeries, bottomSeries] = findRangeSeries(seriesWithValue, percentiles, objective);
     if (!topSeries || !bottomSeries) {
       // oof we can't show half a range right now
       logAnalyticsError('Cannot show half a range benchmark');
@@ -407,9 +430,11 @@ const updateHighchartsDataWithBenchmark = (
   benchmarkData: AnalyticsBenchmarkQueryResult,
   locale: Locale,
   translationDeps: RAQIV2TranslationDependencies,
+  objective: AnalyticsBenchmarkObjective = AnalyticsBenchmarkObjective.Maximize,
 ): {
   chart: TimeSeriesSplineChartSpec;
   rangeBenchmark: LineRange<number, number, TagFormatterFn> | null;
+  rangeBenchmarkPercentiles?: BenchmarkRangePercentiles;
   benchmarkSeriesMetadata?: Map<string, SeriesMetadata>;
 } => {
   const requestIdentity = getBenchmarkRequestIdentityFromMetricLike(spec.metric);
@@ -423,6 +448,7 @@ const updateHighchartsDataWithBenchmark = (
     locale,
     translationDeps,
     spec.benchmarkPercentiles,
+    objective,
   );
 
   if (!benchmarkDataModification) {
@@ -461,6 +487,7 @@ const updateHighchartsDataWithBenchmark = (
     return {
       chart: chartWithoutBenchmarks,
       rangeBenchmark: benchmarkDataModification.data,
+      rangeBenchmarkPercentiles: benchmarkDataModification.percentiles,
     };
   }
 
