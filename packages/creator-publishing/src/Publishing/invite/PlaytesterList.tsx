@@ -79,28 +79,26 @@ const PlaytesterList: FunctionComponent<TPlaytesterListProps> = ({
     );
   }
 
-  if (users.length <= 0) {
-    return (
-      <p className='margin-none text-body-medium content-muted'>
-        {searchQuery === ''
-          ? translate('Description.NoFriendsYet')
-          : translate('Description.NoResultsForSearch', { query: searchQuery })}
-      </p>
-    );
-  }
-
   return (
     <div className='min-height-0 fill padding-y-small'>
-      <List className='flex flex-col'>
-        {users.map((user) => (
-          <UserRow
-            key={user.id}
-            user={user}
-            onClick={() => onToggleUser(user.id)}
-            isSelected={selectedUserIds.has(user.id)}
-          />
-        ))}
-      </List>
+      {users.length <= 0 ? (
+        <p className='margin-none text-body-medium content-muted'>
+          {searchQuery === ''
+            ? translate('Description.NoFriendsYet')
+            : translate('Description.NoResultsForSearch', { query: searchQuery })}
+        </p>
+      ) : (
+        <List className='flex flex-col'>
+          {users.map((user) => (
+            <UserRow
+              key={user.id}
+              user={user}
+              onClick={() => onToggleUser(user.id)}
+              isSelected={selectedUserIds.has(user.id)}
+            />
+          ))}
+        </List>
+      )}
     </div>
   );
 };
