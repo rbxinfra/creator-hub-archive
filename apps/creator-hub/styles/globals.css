@@ -7300,6 +7300,10 @@ html.studio-webview.dark-theme,
   background-color: var(--color-shift-100) !important;
 }
 
+.\[\&\>div\[aria-hidden\]\]\:hidden>div[aria-hidden] {
+  display: none;
+}
+
 .\[\&\>div\[role\=presentation\]\]\:\!bg-none>div[role=presentation] {
   background-color: var(--color-none) !important;
 }

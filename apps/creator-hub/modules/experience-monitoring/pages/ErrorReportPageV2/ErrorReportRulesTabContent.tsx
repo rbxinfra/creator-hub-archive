@@ -733,7 +733,7 @@ const ErrorReportRulesTabContent: FC = () => {
       fitBehavior='Fit'
       size='Medium'
       variant='Contained'>
-      <TabsList className='[width:max-content] radius-[999px] padding-xxsmall [&>div:first-child]:gap-medium [&>div:last-child]:hidden'>
+      <TabsList className='[width:max-content] radius-[999px] padding-xxsmall [&>div:first-child]:gap-medium [&>div[aria-hidden]]:hidden [&>div:last-child]:hidden'>
         <TabsTrigger
           className='radius-[999px] padding-x-medium content-default ![border-bottom:none] data-[state=inactive]:bg-[var(--color-state-hover)] data-[state=active]:bg-inverse-surface-0 data-[state=active]:content-inverse-emphasis'
           value={ErrorReportRulesView.Active}>
