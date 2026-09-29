@@ -35,7 +35,6 @@ const VirtualStatuses: readonly string[] = Object.values(VirtualTransactionStatu
 const FiatMovementTypes: readonly string[] = Object.values(FiatMovementType);
 const VirtualTransactionTypes: readonly string[] = Object.values(VirtualTransactionType);
 const EarningsSources: readonly string[] = Object.values(EarningsSource);
-const EntityReferenceTypes: readonly string[] = Object.values(EntityReferenceType);
 const ThumbnailTargetTypes: readonly string[] = Object.values(ThumbnailTargetType);
 
 const isValidDate = (value: Date | undefined | null): value is Date =>
@@ -67,39 +66,38 @@ const mapAmount = (
   };
 };
 
-const mapSource = (reference: EntityReference | null | undefined): TransactionSource | null => {
-  if (reference === null || reference === undefined) {
-    return { kind: 'platform', displayName: 'Roblox' };
+// User ID 1 is the Roblox account itself.
+const RobloxUserId = '1';
+const UnknownSource: TransactionSource = { kind: 'unknown', displayName: '' };
+const PlatformSource: TransactionSource = { kind: 'platform', displayName: '' };
+
+const IdentifiedSourceKinds: Partial<Record<string, TransactionSource['kind']>> = {
+  [EntityReferenceType.User]: 'user',
+  [EntityReferenceType.Group]: 'group',
+  [EntityReferenceType.Experience]: 'experience',
+};
+
+const mapSource = (reference: EntityReference | null | undefined): TransactionSource => {
+  if (
+    reference?.type === EntityReferenceType.System ||
+    (reference?.type === EntityReferenceType.User && reference.id === RobloxUserId)
+  ) {
+    return PlatformSource;
   }
-  if (!hasValue(EntityReferenceTypes, reference.type)) {
-    return null;
+  const kind = reference?.type ? IdentifiedSourceKinds[reference.type] : undefined;
+  if (!reference?.id || kind === undefined) {
+    return UnknownSource;
   }
 
-  const requiresId =
-    reference.type === EntityReferenceType.User ||
-    reference.type === EntityReferenceType.Group ||
-    reference.type === EntityReferenceType.Experience;
-  if (requiresId && !reference.id) {
-    return null;
-  }
-
-  const kind =
-    reference.type === EntityReferenceType.User
-      ? 'user'
-      : reference.type === EntityReferenceType.Group
-        ? 'group'
-        : reference.type === EntityReferenceType.Experience
-          ? 'experience'
-          : 'platform';
   const displayName = reference.displayName?.trim();
   return {
     kind,
-    ...(reference.id ? { id: reference.id } : {}),
-    displayName: displayName?.length ? displayName : (reference.id ?? 'Roblox'),
+    id: reference.id,
+    displayName: displayName?.length ? displayName : reference.id,
   };
 };
 
-const mapFiatSource = (transaction: FiatTransactionSummary): TransactionSource | null => {
+const mapFiatSource = (transaction: FiatTransactionSummary): TransactionSource => {
   const reference = transaction.source ?? transaction.counterparty;
   if (reference == null && transaction.beneficiary != null) {
     const id = transaction.beneficiary.id?.trim();
@@ -157,7 +155,7 @@ export const mapVirtualTransaction = (
 
   const source = mapSource(transaction.source ?? transaction.counterparty);
   const amount = mapAmount(originalRobuxAmount, 'Robux', true);
-  if (source === null || amount === null || amount.currency !== 'Robux') {
+  if (amount === null || amount.currency !== 'Robux') {
     return null;
   }
 
@@ -232,7 +230,6 @@ export const mapFiatTransaction = (transaction: FiatTransactionSummary): FiatTra
   const earningsSources = transaction.earningsSources ?? [];
   const relatedCount = transaction.payoutSourceSummary?.sourceReferenceCount;
   if (
-    source === null ||
     amount === null ||
     !earningsSources.every((value) => hasValue(EarningsSources, value)) ||
     (relatedCount !== undefined && (!Number.isSafeInteger(relatedCount) || relatedCount < 0))

@@ -1,5 +1,6 @@
 import type { FC } from 'react';
 import { Skeleton, TableCell, TableRow } from '@rbx/foundation-ui';
+import { TransactionListRowClassName } from './TransactionDetailsPrimitives';
 
 const MaxSkeletonRows = 10;
 const SkeletonLineWidths = [
@@ -47,7 +48,7 @@ export const TransactionTableSkeletonRows: FC<TransactionTableSkeletonRowsProps>
             <span className='flex min-width-0 items-center gap-small'>
               <Skeleton
                 variant='Circle'
-                className={`${variant === 'wallet' ? 'size-600' : 'size-800'} shrink-0`}
+                className='size-800 shrink-0'
                 data-testid='source-icon-skeleton'
               />
               <Skeleton variant='Text' width={widths.source} height={16} />
@@ -77,4 +78,22 @@ export const TransactionTableSkeletonRows: FC<TransactionTableSkeletonRowsProps>
       );
     })}
   </>
+);
+
+/** Placeholder rows for a details sheet transaction list, such as recent transactions or payout sources. */
+export const TransactionListSkeletonRows: FC<{ count: number }> = ({ count }) => (
+  <div aria-hidden='true' data-testid='transaction-list-skeleton'>
+    {Array.from({ length: count }, (_, index) => {
+      const widths = SkeletonLineWidths[index % SkeletonLineWidths.length];
+      return (
+        <div key={index} className={TransactionListRowClassName}>
+          <span className='flex flex-col gap-xsmall'>
+            <Skeleton variant='Text' width={widths.type} height={16} />
+            <Skeleton variant='Text' width={widths.date} height={12} />
+          </span>
+          <Skeleton variant='Text' width={widths.amount} height={16} />
+        </div>
+      );
+    })}
+  </div>
 );

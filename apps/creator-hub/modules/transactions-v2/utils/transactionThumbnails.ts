@@ -1,5 +1,11 @@
 import { ThumbnailTargetType } from '@rbx/client-transaction-history-api/v1';
-import type { TransactionSource, TransactionThumbnailTarget, VirtualTransaction } from '../types';
+import type { TransactionSource, TransactionThumbnailTarget } from '../types';
+
+/** Any transaction row that can show a source avatar and, optionally, a product thumbnail. */
+export interface ThumbnailedTransaction {
+  source: TransactionSource;
+  thumbnail?: TransactionThumbnailTarget;
+}
 
 export const ThumbnailTargetTypeOrder = [
   ThumbnailTargetType.Asset,
@@ -45,7 +51,7 @@ export const getSourceThumbnailTarget = ({
 };
 
 export const groupTransactionThumbnailTargets = (
-  transactions: readonly VirtualTransaction[],
+  transactions: readonly ThumbnailedTransaction[],
 ): ReadonlyMap<ThumbnailTargetType, readonly number[]> => {
   const targetsByType = new Map<ThumbnailTargetType, Set<number>>();
   const addTarget = (target: TransactionThumbnailTarget | undefined) => {

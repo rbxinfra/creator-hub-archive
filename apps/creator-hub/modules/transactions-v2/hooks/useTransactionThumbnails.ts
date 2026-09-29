@@ -7,8 +7,8 @@ import {
 } from '@rbx/client-thumbnails/v1';
 import { ThumbnailTargetType } from '@rbx/client-transaction-history-api/v1';
 import { AssetThumbnailSize, getThumbnailsClient, ThumbnailFormat } from '@rbx/thumbnails';
-import type { VirtualTransaction } from '../types';
 import {
+  type ThumbnailedTransaction,
   getTransactionThumbnailKey,
   groupTransactionThumbnailTargets,
 } from '../utils/transactionThumbnails';
@@ -107,7 +107,7 @@ const getPendingRefetchInterval = ({ state }: Query<ThumbnailBatchResult>): numb
     : false;
 
 const useTransactionThumbnails = (
-  transactions: readonly VirtualTransaction[],
+  transactions: readonly ThumbnailedTransaction[],
 ): ReadonlyMap<string, string> => {
   const batches = useMemo(
     () => Array.from(groupTransactionThumbnailTargets(transactions)),

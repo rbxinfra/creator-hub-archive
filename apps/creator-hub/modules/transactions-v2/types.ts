@@ -8,7 +8,13 @@ import type {
 } from '@rbx/client-transaction-history-api/v1';
 
 export type TransactionDirection = 'credit' | 'debit';
-export type TransactionSourceKind = 'user' | 'group' | 'experience' | 'platform' | 'beneficiary';
+export type TransactionSourceKind =
+  | 'user'
+  | 'group'
+  | 'experience'
+  | 'platform'
+  | 'beneficiary'
+  | 'unknown';
 export type TransactionSourceFilter = 'all' | 'users' | 'groups' | 'roblox';
 export type PayoutStatusFilter = 'all' | 'paidToWallet' | 'unpaid';
 export type TransactionSortOrder = 'date_desc' | 'date_asc' | 'amount_desc' | 'amount_asc';
@@ -28,6 +34,7 @@ export interface TransactionAmount {
 export interface TransactionSource {
   kind: TransactionSourceKind;
   id?: string;
+  /** Empty for `platform` and `unknown` sources, whose names are localized at render time. */
   displayName: string;
   /** The display name is still being resolved; `displayName` holds the fallback until then. */
   displayNamePending?: boolean;
@@ -101,6 +108,8 @@ export interface AmountRange {
 export interface WalletFilterState {
   transactionIds: string[];
   payoutStatus: PayoutStatusFilter;
+  /** Wallet transaction IDs entered under the Robux "Paid" payout option. */
+  payoutWalletTransactionIds: string[];
   source: TransactionSourceFilter;
   sourceIds: string[];
   amountRangeKeys: string[];
@@ -109,11 +118,18 @@ export interface WalletFilterState {
   fiatMovementTypes: FiatMovementType[];
   earningsSources: EarningsSource[];
   virtualTransactionTypes: VirtualTransactionType[];
+  /** Robux "Refunds" type. Transaction history has no refund type to query yet. */
+  virtualRefunds: boolean;
+  /** Wallet "Ad spending" type. Transaction history has no wallet ad spend type to query. */
+  fiatAdSpending: boolean;
 }
+
+export type TransactionTypeFlag = 'virtualRefunds' | 'fiatAdSpending';
 
 export const EMPTY_WALLET_FILTER_STATE: WalletFilterState = {
   transactionIds: [],
   payoutStatus: 'all',
+  payoutWalletTransactionIds: [],
   source: 'all',
   sourceIds: [],
   amountRangeKeys: [],
@@ -122,4 +138,6 @@ export const EMPTY_WALLET_FILTER_STATE: WalletFilterState = {
   fiatMovementTypes: [],
   earningsSources: [],
   virtualTransactionTypes: [],
+  virtualRefunds: false,
+  fiatAdSpending: false,
 };

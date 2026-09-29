@@ -28,7 +28,11 @@ import {
   type TransactionSortOrder,
   type WalletFilterState,
 } from '../../types';
-import { hasActiveTransactionFilters } from '../../utils/transactionFilters';
+import {
+  fiatFiltersMatchNothing,
+  hasActiveTransactionFilters,
+  sameSourceFilters,
+} from '../../utils/transactionFilters';
 import {
   applyBeneficiaryNickname,
   mapFiatTransactionDetail,
@@ -47,6 +51,8 @@ import WalletTransactionDetailsSheet from './WalletTransactionDetailsSheet';
 import WalletTransactionsTable from './WalletTransactionsTable';
 
 const DefaultPageSize = 10;
+// One more than the sheet shows, since the open transaction is usually among the results.
+const RecentTransactionsLimit = 4;
 const FilterListMaxLength = 14;
 const AllTimeDateRange: TransactionDateRange = { start: null, end: null };
 const SourceFilters: Record<TransactionSource['kind'], TransactionSourceFilter> = {
@@ -55,6 +61,7 @@ const SourceFilters: Record<TransactionSource['kind'], TransactionSourceFilter> 
   experience: 'groups',
   platform: 'roblox',
   beneficiary: 'all',
+  unknown: 'all',
 };
 const settleQuery = (request: Promise<unknown>): undefined => {
   request.catch(() => undefined);
@@ -101,6 +108,8 @@ const WalletTransactionsWorkspace: FC<WalletTransactionsWorkspaceProps> = ({
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(DefaultPageSize);
   const enabled = active && holderId.length > 0;
+  const matchesNothing = fiatFiltersMatchNothing(filters);
+  const queryEnabled = enabled && !matchesNothing;
   const query = useMemo(
     () => buildFiatTransactionQuery(filters, dateRange, sortOrder, WalletAmountRanges),
     [dateRange, filters, sortOrder],
@@ -113,12 +122,12 @@ const WalletTransactionsWorkspace: FC<WalletTransactionsWorkspaceProps> = ({
     }),
     [holderId, holderType, pageSize, query],
   );
-  const search = useInfiniteSearchFiatTransactions(searchParams, { enabled });
+  const search = useInfiniteSearchFiatTransactions(searchParams, { enabled: queryEnabled });
   const totalsParams = useMemo(
     () => ({ holderType, holderId, request: { query } }),
     [holderId, holderType, query],
   );
-  const totals = useFiatTransactionTotals(totalsParams, { enabled });
+  const totals = useFiatTransactionTotals(totalsParams, { enabled: queryEnabled });
   const exportMutation = useCreateTransactionExport();
   const detailParams = useMemo(
     () => ({
@@ -147,8 +156,8 @@ const WalletTransactionsWorkspace: FC<WalletTransactionsWorkspaceProps> = ({
       (selectedTransaction.relatedVirtualTransactionCount ?? 0) > 0,
   });
   const pageTransactions = useMemo(
-    () => mapFiatTransactions(search.data?.pages[page - 1]?.transactions),
-    [page, search.data?.pages],
+    () => (matchesNothing ? [] : mapFiatTransactions(search.data?.pages[page - 1]?.transactions)),
+    [matchesNothing, page, search.data?.pages],
   );
   // Fetched alongside the search rather than after it, so names are usually ready when rows are.
   const beneficiaryNicknames = useBeneficiaryNicknames({ holderType, holderId, enabled });
@@ -166,6 +175,42 @@ const WalletTransactionsWorkspace: FC<WalletTransactionsWorkspaceProps> = ({
       selected && applyBeneficiaryNickname(selected, beneficiaryNicknames.data, nicknamesPending)
     );
   }, [beneficiaryNicknames.data, detail.data, nicknamesPending, selectedTransaction]);
+  // Wallet recents share the open row's movement type, and its counterparty when that is searchable.
+  const recentFilters = useMemo((): WalletFilterState | null => {
+    if (selectedTransaction === null) {
+      return null;
+    }
+    return {
+      ...(sameSourceFilters(selectedTransaction.source) ?? EMPTY_WALLET_FILTER_STATE),
+      fiatMovementTypes: [selectedTransaction.movementType],
+    };
+  }, [selectedTransaction]);
+  const recentParams = useMemo(
+    () => ({
+      holderType,
+      holderId,
+      request: {
+        query: buildFiatTransactionQuery(
+          recentFilters ?? EMPTY_WALLET_FILTER_STATE,
+          AllTimeDateRange,
+          'date_desc',
+          WalletAmountRanges,
+        ),
+        page: { limit: RecentTransactionsLimit },
+      },
+    }),
+    [holderId, holderType, recentFilters],
+  );
+  const recentSearch = useInfiniteSearchFiatTransactions(recentParams, {
+    enabled: enabled && recentFilters !== null,
+  });
+  const recentTransactions = useMemo(
+    () =>
+      mapFiatTransactions(recentSearch.data?.pages[0]?.transactions).map((transaction) =>
+        applyBeneficiaryNickname(transaction, beneficiaryNicknames.data),
+      ),
+    [beneficiaryNicknames.data, recentSearch.data?.pages],
+  );
   const mappedPayoutSources = useMemo(
     () =>
       mapVirtualTransactions(
@@ -176,7 +221,8 @@ const WalletTransactionsWorkspace: FC<WalletTransactionsWorkspaceProps> = ({
       ),
     [payoutSources.data?.pages],
   );
-  const hasNextPage = page < (search.data?.pages.length ?? 0) || search.hasNextPage;
+  const hasNextPage =
+    !matchesNothing && (page < (search.data?.pages.length ?? 0) || search.hasNextPage);
   const retryLabel = tPendingTranslation(
     'Try again',
     'Retry a wallet transaction request',
@@ -239,8 +285,12 @@ const WalletTransactionsWorkspace: FC<WalletTransactionsWorkspaceProps> = ({
       changeFilters({
         ...EMPTY_WALLET_FILTER_STATE,
         source: SourceFilters[source.kind],
-        // Beneficiaries are not a filterable source type, so their ID would match nothing.
-        sourceIds: source.id && source.kind !== 'beneficiary' ? [source.id] : [],
+        // Roblox is filtered by kind alone, and beneficiaries are not a filterable source type.
+        sourceIds:
+          source.id &&
+          (source.kind === 'user' || source.kind === 'group' || source.kind === 'experience')
+            ? [source.id]
+            : [],
       });
     },
     [changeFilters],
@@ -314,6 +364,8 @@ const WalletTransactionsWorkspace: FC<WalletTransactionsWorkspaceProps> = ({
             return filters.earningsSources.includes(option.value);
           case 'virtualTransactionTypes':
             return filters.virtualTransactionTypes.includes(option.value);
+          case 'flag':
+            return filters[option.value];
         }
         return false;
       })
@@ -336,6 +388,8 @@ const WalletTransactionsWorkspace: FC<WalletTransactionsWorkspaceProps> = ({
             fiatMovementTypes: [],
             earningsSources: [],
             virtualTransactionTypes: [],
+            virtualRefunds: false,
+            fiatAdSpending: false,
           }),
       });
     }
@@ -391,7 +445,7 @@ const WalletTransactionsWorkspace: FC<WalletTransactionsWorkspaceProps> = ({
         }}
         onOpenFilters={() => setFiltersOpen(true)}
         onDownload={download}
-        isDownloadDisabled={!enabled}
+        isDownloadDisabled={!queryEnabled}
       />
       <AppliedFiltersChips chips={chips} />
       {totals.isError && (
@@ -474,7 +528,9 @@ const WalletTransactionsWorkspace: FC<WalletTransactionsWorkspaceProps> = ({
       <WalletTransactionDetailsSheet
         open={selectedTransaction !== null}
         transaction={selectedDetail}
-        transactions={transactions}
+        recentTransactions={recentTransactions}
+        recentLoading={recentSearch.isLoading}
+        recentSource={selectedTransaction?.source}
         payoutSources={mappedPayoutSources}
         detailLoading={detail.isLoading}
         detailError={detail.isError}
@@ -492,11 +548,13 @@ const WalletTransactionsWorkspace: FC<WalletTransactionsWorkspaceProps> = ({
         onViewAllRecent={viewAllRecent}
         onViewRelatedRobux={
           onRelatedRobuxClick
-            ? () =>
+            ? () => {
                 onRelatedRobuxClick(
                   selectedTransaction?.id ?? '',
                   mappedPayoutSources.map((transaction) => transaction.id),
-                )
+                );
+                setSelectedTransaction(null);
+              }
             : undefined
         }
       />

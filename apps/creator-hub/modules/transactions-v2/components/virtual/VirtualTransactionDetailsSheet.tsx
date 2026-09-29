@@ -14,6 +14,7 @@ import { Locale, useLocalization, useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import useTransactionSourceLabel from '../../hooks/useTransactionSourceLabel';
 import useVirtualTransactionLabels from '../../hooks/useVirtualTransactionLabels';
 import type { TransactionSource, VirtualTransaction, WalletPayout } from '../../types';
 import { formatFixedPointWholeNumber } from '../../utils/fixedPointFormatting';
@@ -26,6 +27,7 @@ import {
   formatTransactionDateTime,
 } from '../shared/TransactionDetailsPrimitives';
 import TransactionDetailsSheet from '../shared/TransactionDetailsSheet';
+import { TransactionListSkeletonRows } from '../shared/TransactionSkeletons';
 
 const MaxRecentTransactions = 3;
 
@@ -33,8 +35,9 @@ const SourceIcons: Record<TransactionSource['kind'], TTailwindIconClass> = {
   user: 'icon-regular-circle-person',
   group: 'icon-regular-circle-person',
   experience: 'icon-regular-controller',
-  platform: 'icon-filled-robux',
+  platform: 'icon-filled-tilt',
   beneficiary: 'icon-regular-building-bank',
+  unknown: 'icon-regular-circle-question',
 };
 
 type ResolvedWalletPayout = WalletPayout | { status: 'processing'; transactionId?: undefined };
@@ -42,7 +45,10 @@ type ResolvedWalletPayout = WalletPayout | { status: 'processing'; transactionId
 export interface VirtualTransactionDetailsSheetProps {
   open: boolean;
   transaction: VirtualTransaction | null;
-  transactions: readonly VirtualTransaction[];
+  recentTransactions: readonly VirtualTransaction[];
+  recentLoading?: boolean;
+  /** The clicked row's source, which the recent transactions were queried by. */
+  recentSource?: TransactionSource;
   loading: boolean;
   error: boolean;
   onOpenChange: (open: boolean) => void;
@@ -197,6 +203,7 @@ const WalletPayoutCard: FC<WalletPayoutCardProps> = ({
 interface RecentTransactionsCardProps {
   source: TransactionSource;
   transactions: readonly VirtualTransaction[];
+  loading: boolean;
   locale: Locale;
   onViewAll: (source: TransactionSource) => void;
 }
@@ -204,11 +211,13 @@ interface RecentTransactionsCardProps {
 const RecentTransactionsCard: FC<RecentTransactionsCardProps> = ({
   source,
   transactions,
+  loading,
   locale,
   onViewAll,
 }) => {
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
   const { typeLabel } = useVirtualTransactionLabels();
+  const sourceLabel = useTransactionSourceLabel();
 
   return (
     <TransactionDetailsSection
@@ -221,7 +230,7 @@ const RecentTransactionsCard: FC<RecentTransactionsCardProps> = ({
         'From {sourceName}',
         'Transaction source label; {sourceName} is a user, group, or experience name',
         translationKey('Label.RobuxTransactionsFromSource', TranslationNamespace.Wallet),
-        { sourceName: source.displayName },
+        { sourceName: sourceLabel(source) },
       )}
       action={
         <Button
@@ -236,25 +245,29 @@ const RecentTransactionsCard: FC<RecentTransactionsCardProps> = ({
           )}
         </Button>
       }>
-      <div>
-        {transactions.map((transaction) => (
-          <div key={transaction.id} className={TransactionListRowClassName}>
-            <div className='flex min-width-0 flex-col'>
-              <span className='text-title-medium content-emphasis'>
-                {typeLabel(transaction.type)}
-              </span>
-              <span className='text-body-small content-default'>
-                {formatTransactionDate(transaction.issuedAt, locale)}
+      {loading ? (
+        <TransactionListSkeletonRows count={MaxRecentTransactions} />
+      ) : (
+        <div>
+          {transactions.map((transaction) => (
+            <div key={transaction.id} className={TransactionListRowClassName}>
+              <div className='flex min-width-0 flex-col'>
+                <span className='text-title-medium content-emphasis'>
+                  {typeLabel(transaction.type)}
+                </span>
+                <span className='text-body-small content-default'>
+                  {formatTransactionDate(transaction.issuedAt, locale)}
+                </span>
+              </div>
+              <span className='flex shrink-0 items-center gap-xsmall text-body-medium content-default'>
+                {transaction.amount.direction === 'credit' ? '+' : '\u2212'}
+                <Icon name='icon-regular-robux' size='Small' aria-hidden='true' />
+                {formatFixedPointWholeNumber(transaction.amount.magnitude, locale)}
               </span>
             </div>
-            <span className='flex shrink-0 items-center gap-xsmall text-body-medium content-default'>
-              {transaction.amount.direction === 'credit' ? '+' : '\u2212'}
-              <Icon name='icon-regular-robux' size='Small' aria-hidden='true' />
-              {formatFixedPointWholeNumber(transaction.amount.magnitude, locale)}
-            </span>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
     </TransactionDetailsSection>
   );
 };
@@ -262,7 +275,9 @@ const RecentTransactionsCard: FC<RecentTransactionsCardProps> = ({
 const VirtualTransactionDetailsSheet: FC<VirtualTransactionDetailsSheetProps> = ({
   open,
   transaction,
-  transactions,
+  recentTransactions,
+  recentLoading = false,
+  recentSource,
   loading,
   error,
   onOpenChange,
@@ -274,20 +289,15 @@ const VirtualTransactionDetailsSheet: FC<VirtualTransactionDetailsSheetProps> = 
   const activeLocale = locale ?? Locale.English;
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
   const { typeLabel, statusLabel } = useVirtualTransactionLabels();
-  const recentTransactions = useMemo(
+  const sourceLabel = useTransactionSourceLabel();
+  const recentRows = useMemo(
     () =>
-      transaction
-        ? transactions
-            .filter(
-              (candidate) =>
-                candidate.id !== transaction.id &&
-                (transaction.source.id !== undefined
-                  ? candidate.source.id === transaction.source.id
-                  : candidate.source.displayName === transaction.source.displayName),
-            )
-            .slice(0, MaxRecentTransactions)
-        : [],
-    [transaction, transactions],
+      transaction === null
+        ? []
+        : recentTransactions
+            .filter((candidate) => candidate.id !== transaction.id)
+            .slice(0, MaxRecentTransactions),
+    [recentTransactions, transaction],
   );
 
   if (transaction === null) {
@@ -343,7 +353,7 @@ const VirtualTransactionDetailsSheet: FC<VirtualTransactionDetailsSheetProps> = 
               translationKey('Label.RobuxSource', TranslationNamespace.Wallet),
             )}>
             <SourceIcon source={transaction.source} />
-            <span className='text-truncate-end'>{transaction.source.displayName}</span>
+            <span className='text-truncate-end'>{sourceLabel(transaction.source)}</span>
             {transaction.source.id && (
               <Icon
                 name='icon-regular-arrow-up-right-from-square'
@@ -452,10 +462,11 @@ const VirtualTransactionDetailsSheet: FC<VirtualTransactionDetailsSheetProps> = 
           onViewWalletTransaction={onViewWalletTransaction}
         />
       )}
-      {recentTransactions.length > 0 && (
+      {(recentLoading || recentRows.length > 0) && (
         <RecentTransactionsCard
-          source={transaction.source}
-          transactions={recentTransactions}
+          loading={recentLoading}
+          source={recentSource ?? transaction.source}
+          transactions={recentRows}
           locale={activeLocale}
           onViewAll={onViewAll}
         />

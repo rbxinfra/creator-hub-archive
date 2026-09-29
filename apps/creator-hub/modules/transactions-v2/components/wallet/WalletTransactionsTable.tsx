@@ -3,9 +3,7 @@
 import { type FC, type KeyboardEvent, type ReactNode, useMemo, useState } from 'react';
 import NextLink from 'next/link';
 import { FiatTransactionStatus } from '@rbx/client-transaction-history-api/v1';
-import type { TTailwindIconClass } from '@rbx/foundation-tailwind/classes';
 import {
-  Badge,
   Icon,
   IconButton,
   Link,
@@ -16,6 +14,8 @@ import {
   PopoverContent,
   PopoverTrigger,
   Skeleton,
+  StatusBadge,
+  type TStatusBadgeVariant,
   Table,
   TableBody,
   TableCell,
@@ -29,34 +29,33 @@ import useTranslationWrapper from '@modules/analytics-translations/useTranslatio
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { formatDate, formatTime } from '@modules/miscellaneous/utils/dateUtils';
+import useTransactionSourceLabel from '../../hooks/useTransactionSourceLabel';
+import useTransactionThumbnails from '../../hooks/useTransactionThumbnails';
 import useWalletTransactionLabels from '../../hooks/useWalletTransactionLabels';
-import type { FiatTransaction, TransactionSourceKind } from '../../types';
+import type { FiatTransaction } from '../../types';
 import { formatFixedPointCurrency, formatWholeNumber } from '../../utils/fixedPointFormatting';
 import { getPaginationTotal } from '../../utils/paginationTotal';
+import {
+  getSourceThumbnailTarget,
+  getTransactionThumbnailUrl,
+} from '../../utils/transactionThumbnails';
+import SourceThumbnail from '../shared/SourceThumbnail';
 import {
   PaginationRangeSkeleton,
   TransactionTableSkeletonRows,
 } from '../shared/TransactionSkeletons';
 
-const SourceIcons: Record<TransactionSourceKind, TTailwindIconClass> = {
-  user: 'icon-regular-circle-person',
-  group: 'icon-regular-circle-person',
-  experience: 'icon-regular-controller',
-  platform: 'icon-filled-robux',
-  beneficiary: 'icon-regular-building-bank',
-};
-
-const StatusVariants: Record<FiatTransactionStatus, 'Contrast' | 'Neutral' | 'Alert'> = {
-  [FiatTransactionStatus.Pending]: 'Contrast',
-  [FiatTransactionStatus.Paid]: 'Neutral',
+const StatusVariants: Record<FiatTransactionStatus, TStatusBadgeVariant> = {
+  [FiatTransactionStatus.Pending]: 'Emphasis',
+  [FiatTransactionStatus.Paid]: 'Standard',
   [FiatTransactionStatus.Failed]: 'Alert',
-  [FiatTransactionStatus.Refunded]: 'Neutral',
-  [FiatTransactionStatus.Unknown]: 'Neutral',
+  [FiatTransactionStatus.Refunded]: 'Standard',
+  [FiatTransactionStatus.Unknown]: 'Standard',
 };
 
 const PageSizes = [10, 25, 50] as const;
-const FailedBadgeClass =
-  '!content-[var(--ALPHA-Color-AlertStandard-Foreground,#FD7968)] [&>span]:!content-[var(--ALPHA-Color-AlertStandard-Foreground,#FD7968)]';
+const HeaderCellClass = '!padding-y-[var(--size-300)] !padding-x-[var(--size-500)]';
+const BodyCellClass = '!padding-[var(--size-500)]';
 
 const handleRowKeyDown = (event: KeyboardEvent<HTMLTableRowElement>, onActivate: () => void) => {
   if (event.key === 'Enter' || event.key === ' ') {
@@ -99,6 +98,8 @@ const WalletTransactionsTable: FC<WalletTransactionsTableProps> = ({
   const activeLocale = locale ?? Locale.English;
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
   const { movementLabel, relatedRobuxLabel, statusLabel } = useWalletTransactionLabels();
+  const sourceLabel = useTransactionSourceLabel();
+  const thumbnailUrls = useTransactionThumbnails(transactions);
   const columns = useMemo(
     () => [
       {
@@ -113,9 +114,9 @@ const WalletTransactionsTable: FC<WalletTransactionsTableProps> = ({
       {
         key: 'source',
         label: tPendingTranslation(
-          'Source',
-          'Wallet transaction table source column',
-          translationKey('Table.Source', TranslationNamespace.Wallet),
+          'From/To',
+          'Transaction counterparty filter heading',
+          translationKey('Heading.FromTo', TranslationNamespace.Wallet),
         ),
         align: 'start' as const,
       },
@@ -170,19 +171,16 @@ const WalletTransactionsTable: FC<WalletTransactionsTableProps> = ({
       <div className='scroll-x [&>div]:bg-none'>
         <Table size='Medium' variant='Divided' className='min-width-[800px] [table-layout:fixed]'>
           <colgroup>
-            <col className='width-[140px]' />
+            <col className='width-[200px]' />
             <col />
             <col />
-            <col className='width-[120px]' />
-            <col className='width-[120px]' />
+            <col className='width-[145px]' />
+            <col className='width-[145px]' />
           </colgroup>
           <TableHeader>
             <TableRow>
               {columns.map((column) => (
-                <TableHeaderCell
-                  key={column.key}
-                  align={column.align}
-                  className='!padding-y-[12px] !padding-x-medium'>
+                <TableHeaderCell key={column.key} align={column.align} className={HeaderCellClass}>
                   <span className='text-label-medium content-emphasis'>{column.label}</span>
                 </TableHeaderCell>
               ))}
@@ -215,27 +213,27 @@ const WalletTransactionsTable: FC<WalletTransactionsTableProps> = ({
                       ? (event) => handleRowKeyDown(event, () => onTransactionClick(transaction))
                       : undefined
                   }>
-                  <TableCell className='!padding-x-medium'>
-                    <span className='flex flex-col gap-xxsmall'>
-                      <span className='text-body-medium content-default'>
-                        {formatDate(transaction.issuedAt, activeLocale)}
-                      </span>
-                      <span className='text-body-small content-muted'>
-                        {formatTime(transaction.issuedAt, activeLocale)}
-                      </span>
+                  <TableCell className={BodyCellClass}>
+                    <span className='flex flex-col text-body-medium content-default'>
+                      <span>{formatDate(transaction.issuedAt, activeLocale)}</span>
+                      <span>{formatTime(transaction.issuedAt, activeLocale)}</span>
                     </span>
                   </TableCell>
-                  <TableCell className='!padding-x-medium'>
+                  <TableCell className={BodyCellClass}>
                     <span className='flex min-width-0 items-center gap-small'>
-                      <span
-                        className={`${transaction.source.kind === 'user' ? 'radius-circle' : 'radius-small'} flex size-600 shrink-0 items-center justify-center bg-shift-200`}>
-                        <Icon
-                          name={SourceIcons[transaction.source.kind]}
-                          size='Small'
-                          className='content-default'
-                          aria-hidden='true'
-                        />
-                      </span>
+                      <SourceThumbnail
+                        source={transaction.source}
+                        src={getTransactionThumbnailUrl(
+                          thumbnailUrls,
+                          getSourceThumbnailTarget(transaction.source),
+                        )}
+                        alt={tPendingTranslation(
+                          '{name} avatar',
+                          'Accessible source avatar in a wallet transaction row; {name} is the source name',
+                          translationKey('Aria.WalletSourceAvatar', TranslationNamespace.Wallet),
+                          { name: sourceLabel(transaction.source) },
+                        )}
+                      />
                       {transaction.source.displayNamePending ? (
                         <>
                           <Skeleton
@@ -245,17 +243,17 @@ const WalletTransactionsTable: FC<WalletTransactionsTableProps> = ({
                             aria-hidden='true'
                             data-testid='beneficiary-name-skeleton'
                           />
-                          <VisuallyHidden>{transaction.source.displayName}</VisuallyHidden>
+                          <VisuallyHidden>{sourceLabel(transaction.source)}</VisuallyHidden>
                         </>
                       ) : (
-                        <span className='text-title-medium content-emphasis text-truncate-end'>
-                          {transaction.source.displayName}
+                        <span className='text-title-medium content-default text-truncate-end'>
+                          {sourceLabel(transaction.source)}
                         </span>
                       )}
                     </span>
                   </TableCell>
-                  <TableCell className='!padding-x-medium'>
-                    <span className='flex min-width-0 flex-col gap-xxsmall'>
+                  <TableCell className={BodyCellClass}>
+                    <span className='flex min-width-0 flex-col'>
                       <span className='text-body-medium content-default'>
                         {movementLabel(transaction.movementType)}
                       </span>
@@ -292,21 +290,16 @@ const WalletTransactionsTable: FC<WalletTransactionsTableProps> = ({
                         ))}
                     </span>
                   </TableCell>
-                  <TableCell className='!padding-x-medium'>
-                    <Badge
+                  <TableCell className='!padding-y-[var(--size-250)] !padding-x-[var(--size-500)]'>
+                    <StatusBadge
                       label={statusLabel(transaction.status)}
                       variant={StatusVariants[transaction.status]}
                       size='Small'
-                      shape='Pill'
-                      className={
-                        transaction.status === FiatTransactionStatus.Failed
-                          ? FailedBadgeClass
-                          : undefined
-                      }
+                      shape='Utility'
                     />
                   </TableCell>
-                  <TableCell align='end' className='!padding-x-medium'>
-                    <span className='text-body-medium content-emphasis text-no-wrap'>
+                  <TableCell align='end' className={BodyCellClass}>
+                    <span className='text-body-medium content-default text-no-wrap'>
                       {formatFixedPointCurrency(transaction.amount, activeLocale)}
                     </span>
                   </TableCell>

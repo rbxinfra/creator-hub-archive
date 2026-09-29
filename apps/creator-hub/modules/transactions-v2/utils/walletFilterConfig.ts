@@ -4,91 +4,129 @@ import {
   FiatMovementType,
   FiatTransactionStatus,
 } from '@rbx/client-transaction-history-api/v1';
-import { useTranslation } from '@rbx/intl';
+import { Locale, useLocalization, useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import type { TransactionFiltersConfig } from '../components/shared/TransactionFiltersDrawer';
 import useWalletTransactionLabels from '../hooks/useWalletTransactionLabels';
 import type { AmountRange } from '../types';
+import { formatFixedPointCurrencyMagnitude } from './fixedPointFormatting';
 
-export const WalletAmountRanges: readonly AmountRange[] = [
-  { key: 'usd-1-5', minimumInclusive: '1', maximumInclusive: '5' },
-  { key: 'usd-6-10', minimumInclusive: '6', maximumInclusive: '10' },
-  { key: 'usd-11-25', minimumInclusive: '11', maximumInclusive: '25' },
-  { key: 'usd-26-50', minimumInclusive: '26', maximumInclusive: '50' },
-  { key: 'usd-51-150', minimumInclusive: '51', maximumInclusive: '150' },
-  { key: 'usd-150-plus', minimumInclusive: '150' },
+interface WalletAmountBucket {
+  key: string;
+  minimum: number;
+  /** Exclusive upper bound in whole dollars; the label shows the cent below it. */
+  below?: number;
+}
+
+const WalletAmountBuckets: readonly WalletAmountBucket[] = [
+  { key: 'usd-0-5', minimum: 0, below: 5 },
+  { key: 'usd-5-10', minimum: 5, below: 10 },
+  { key: 'usd-10-25', minimum: 10, below: 25 },
+  { key: 'usd-25-50', minimum: 25, below: 50 },
+  { key: 'usd-50-150', minimum: 50, below: 150 },
+  { key: 'usd-150-plus', minimum: 150 },
 ];
 
+// Transaction history stores fiat amounts with 18 decimal places and turns an inclusive maximum
+// into an exclusive one by adding 1 at that precision, so this sends exactly `amount < below`.
+const inclusiveMaximumBelow = (below: number): string => `${below - 1}.999999999999999999`;
+
+export const WalletAmountRanges: readonly AmountRange[] = WalletAmountBuckets.map(
+  ({ key, minimum, below }) => ({
+    key,
+    minimumInclusive: String(minimum),
+    ...(below === undefined ? {} : { maximumInclusive: inclusiveMaximumBelow(below) }),
+  }),
+);
+
+const WalletStatusOrder = [
+  FiatTransactionStatus.Paid,
+  FiatTransactionStatus.Pending,
+  FiatTransactionStatus.Failed,
+  FiatTransactionStatus.Refunded,
+] as const;
+
 export const useWalletFilterConfig = (): TransactionFiltersConfig => {
+  const { locale } = useLocalization();
+  const activeLocale = locale ?? Locale.English;
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
   const { earningsLabel, movementLabel, statusLabel } = useWalletTransactionLabels();
   return useMemo(
     () => ({
       statusField: 'fiatStatuses',
       transactionIdKind: 'wallet',
+      amountTooltip: tPendingTranslation(
+        'Ranges match both money earned and spent.',
+        'Tooltip explaining that wallet amount ranges compare the absolute amount of incoming and outgoing transactions',
+        translationKey('Tooltip.WalletAmountRange', TranslationNamespace.Wallet),
+      ),
       typeOptions: [
-        ...[
-          FiatMovementType.WalletPayout,
-          FiatMovementType.WalletDeposit,
-          FiatMovementType.Withdrawal,
-          FiatMovementType.RobuxPurchase,
-          FiatMovementType.Refund,
-          FiatMovementType.Reversal,
-          FiatMovementType.Adjustment,
-        ].map((value) => ({
-          field: 'fiatMovementTypes' as const,
-          value,
-          label: movementLabel(value),
-        })),
-        ...[
-          EarningsSource.GroupPayment,
-          EarningsSource.CreatorEarning,
-          EarningsSource.ItemSale,
-        ].map((value) => ({
-          field: 'earningsSources' as const,
-          value,
-          label: earningsLabel(value),
-        })),
+        {
+          field: 'fiatMovementTypes',
+          value: FiatMovementType.WalletPayout,
+          label: movementLabel(FiatMovementType.WalletPayout),
+        },
+        {
+          field: 'earningsSources',
+          value: EarningsSource.GroupPayment,
+          label: earningsLabel(EarningsSource.GroupPayment),
+        },
+        {
+          field: 'flag',
+          value: 'fiatAdSpending',
+          label: tPendingTranslation(
+            'Ad spending',
+            'Wallet transaction type filter option for advertising spend',
+            translationKey('Type.AdSpending', TranslationNamespace.Wallet),
+          ),
+        },
+        {
+          field: 'earningsSources',
+          value: EarningsSource.CreatorEarning,
+          label: tPendingTranslation(
+            'Creator store',
+            'Wallet transaction type filter option for Creator Store earnings',
+            translationKey('Earning.CreatorStore', TranslationNamespace.Wallet),
+          ),
+        },
       ],
-      statusOptions: Object.values(FiatTransactionStatus)
-        .filter((value) => value !== FiatTransactionStatus.Unknown)
-        .map((value) => ({
-          value,
-          label: statusLabel(value),
-        })),
-      amountOptions: WalletAmountRanges.map((range) => {
-        if (range.maximumInclusive) {
+      statusOptions: WalletStatusOrder.map((value) => ({ value, label: statusLabel(value) })),
+      amountOptions: WalletAmountBuckets.map(({ key, minimum, below }) => {
+        const minimumLabel = formatFixedPointCurrencyMagnitude(
+          String(minimum),
+          'USD',
+          activeLocale,
+        );
+        if (below !== undefined) {
           return {
-            key: range.key,
-            value: range.key,
+            key,
+            value: key,
             label: tPendingTranslation(
-              '${minimum} – ${maximum}',
-              'Wallet amount range; values are fixed USD amounts',
-              translationKey('Filter.AmountRange', TranslationNamespace.Wallet),
+              '{minimum} - {maximum}',
+              'Wallet amount range filter option; {minimum} and {maximum} are formatted USD amounts',
+              translationKey('Filter.WalletAmountBucketRange', TranslationNamespace.Wallet),
               {
-                minimum: range.minimumInclusive,
-                maximum: range.maximumInclusive,
+                minimum: minimumLabel,
+                maximum: formatFixedPointCurrencyMagnitude(`${below - 1}.99`, 'USD', activeLocale),
               },
             ),
           };
         }
 
         return {
-          key: range.key,
-          value: range.key,
+          key,
+          value: key,
           label: tPendingTranslation(
-            '${minimum} or more',
-            'Wallet amount range; values are fixed USD amounts',
-            translationKey('Filter.AmountMinimum', TranslationNamespace.Wallet),
-            {
-              minimum: range.minimumInclusive,
-            },
+            '{minimum} or more',
+            'Open-ended wallet amount range filter option; {minimum} is a formatted USD amount',
+            translationKey('Filter.WalletAmountBucketMinimum', TranslationNamespace.Wallet),
+            { minimum: minimumLabel },
           ),
         };
       }),
     }),
-    [earningsLabel, movementLabel, statusLabel, tPendingTranslation],
+    [activeLocale, earningsLabel, movementLabel, statusLabel, tPendingTranslation],
   );
 };

@@ -27,7 +27,11 @@ import {
   type VirtualTransaction,
   type WalletFilterState,
 } from '../../types';
-import { hasActiveTransactionFilters } from '../../utils/transactionFilters';
+import {
+  hasActiveTransactionFilters,
+  sameSourceFilters,
+  virtualFiltersMatchNothing,
+} from '../../utils/transactionFilters';
 import {
   mapFiatTransactionDetail,
   mapVirtualTransactionDetail,
@@ -48,6 +52,8 @@ const DefaultPageSize = 10;
 const FilterListMaxLength = 14;
 const AllTimeDateRange: TransactionDateRange = { start: null, end: null };
 const InitialVirtualPage = { number: 1 } as const;
+// One more than the sheet shows, since the open transaction is usually among the results.
+const RecentTransactionsLimit = 4;
 const settleQuery = (request: Promise<unknown>): undefined => {
   request.catch(() => undefined);
   return undefined;
@@ -147,8 +153,10 @@ const VirtualTransactionsWorkspace: FC<VirtualTransactionsWorkspaceProps> = ({
     [holderId, holderType, pageSize, query, virtualPage],
   );
   const isWalletPayoutView = Boolean(walletTransactionId);
+  const matchesNothing = !isWalletPayoutView && virtualFiltersMatchNothing(filters);
+  const searchEnabled = enabled && !isWalletPayoutView && !matchesNothing;
   const search = useSearchVirtualTransactions(searchParams, {
-    enabled: enabled && !isWalletPayoutView,
+    enabled: searchEnabled,
     sessionKey,
   });
   const snapshotTime = virtualPage.asOfTime ?? search.data?.asOfTime;
@@ -173,7 +181,7 @@ const VirtualTransactionsWorkspace: FC<VirtualTransactionsWorkspaceProps> = ({
     [holderId, holderType, query, snapshotTime],
   );
   const totals = useVirtualTransactionTotals(totalsParams, {
-    enabled: enabled && !isWalletPayoutView && snapshotTime !== undefined,
+    enabled: searchEnabled && snapshotTime !== undefined,
   });
   const detailParams = useMemo(
     () => ({
@@ -191,6 +199,34 @@ const VirtualTransactionsWorkspace: FC<VirtualTransactionsWorkspaceProps> = ({
   const mappedSelectedDetail = useMemo(
     () => mapVirtualTransactionDetail(detail.data) ?? selectedTransaction,
     [detail.data, selectedTransaction],
+  );
+  const recentFilters = useMemo(
+    () => (selectedTransaction ? sameSourceFilters(selectedTransaction.source) : null),
+    [selectedTransaction],
+  );
+  const recentParams = useMemo(
+    () => ({
+      holderType,
+      holderId,
+      request: {
+        query: buildVirtualTransactionQuery(
+          recentFilters ?? EMPTY_WALLET_FILTER_STATE,
+          AllTimeDateRange,
+          'date_desc',
+          VirtualAmountRanges,
+        ),
+        page: { limit: RecentTransactionsLimit },
+      },
+    }),
+    [holderId, holderType, recentFilters],
+  );
+  const recentSearch = useSearchVirtualTransactions(recentParams, {
+    enabled: enabled && recentFilters !== null,
+    sessionKey: `${sessionKey}:recent`,
+  });
+  const recentTransactions = useMemo(
+    () => (recentFilters === null ? [] : mapVirtualTransactions(recentSearch.data?.transactions)),
+    [recentFilters, recentSearch.data?.transactions],
   );
   const linkedWalletDetailParams = useMemo(
     () => ({
@@ -211,14 +247,16 @@ const VirtualTransactionsWorkspace: FC<VirtualTransactionsWorkspaceProps> = ({
   });
   const transactions = useMemo(
     () =>
-      mapVirtualTransactions(
-        isWalletPayoutView
-          ? payoutSearch.data?.pages[page - 1]?.items?.flatMap((item) =>
-              item.transaction ? [item.transaction] : [],
-            )
-          : search.data?.transactions,
-      ),
-    [isWalletPayoutView, page, payoutSearch.data?.pages, search.data?.transactions],
+      matchesNothing
+        ? []
+        : mapVirtualTransactions(
+            isWalletPayoutView
+              ? payoutSearch.data?.pages[page - 1]?.items?.flatMap((item) =>
+                  item.transaction ? [item.transaction] : [],
+                )
+              : search.data?.transactions,
+          ),
+    [isWalletPayoutView, matchesNothing, page, payoutSearch.data?.pages, search.data?.transactions],
   );
   const selectedDetail = useMemo(() => {
     const paidAt = mapFiatTransactionDetail(linkedWalletDetail.data)?.paidAt;
@@ -234,6 +272,7 @@ const VirtualTransactionsWorkspace: FC<VirtualTransactionsWorkspaceProps> = ({
     };
   }, [linkedWalletDetail.data, mappedSelectedDetail]);
   const hasNextPage =
+    !matchesNothing &&
     (isWalletPayoutView
       ? payoutSearch.data?.pages[page - 1]?.pageInfo?.hasMore
       : search.data?.pageInfo?.hasMore) === true;
@@ -323,8 +362,14 @@ const VirtualTransactionsWorkspace: FC<VirtualTransactionsWorkspaceProps> = ({
             ? 'users'
             : source.kind === 'group' || source.kind === 'experience'
               ? 'groups'
-              : 'roblox',
-        sourceIds: source.id ? [source.id] : [],
+              : source.kind === 'platform'
+                ? 'roblox'
+                : 'all',
+        sourceIds:
+          source.id &&
+          (source.kind === 'user' || source.kind === 'group' || source.kind === 'experience')
+            ? [source.id]
+            : [],
       });
       setSelectedTransaction(null);
     },
@@ -406,8 +451,9 @@ const VirtualTransactionsWorkspace: FC<VirtualTransactionsWorkspaceProps> = ({
     const selectedTypeLabels = filterConfig.typeOptions
       .filter(
         (option) =>
-          option.field === 'virtualTransactionTypes' &&
-          filters.virtualTransactionTypes.includes(option.value),
+          (option.field === 'virtualTransactionTypes' &&
+            filters.virtualTransactionTypes.includes(option.value)) ||
+          (option.field === 'flag' && filters[option.value]),
       )
       .map((option) => option.label);
     if (selectedTypeLabels.length > 0) {
@@ -422,7 +468,8 @@ const VirtualTransactionsWorkspace: FC<VirtualTransactionsWorkspaceProps> = ({
                 translationKey('Filter.RobuxTypesSelected', TranslationNamespace.Wallet),
                 { count: String(selectedTypeLabels.length) },
               ),
-        onRemove: () => changeFilters({ ...filters, virtualTransactionTypes: [] }),
+        onRemove: () =>
+          changeFilters({ ...filters, virtualTransactionTypes: [], virtualRefunds: false }),
       });
     }
 
@@ -454,6 +501,34 @@ const VirtualTransactionsWorkspace: FC<VirtualTransactionsWorkspaceProps> = ({
         key: 'statuses',
         label: selectedStatusLabels.join(', '),
         onRemove: () => changeFilters({ ...filters, virtualStatuses: [] }),
+      });
+    }
+
+    if (filters.payoutStatus !== 'all') {
+      const paidLabel = tPendingTranslation(
+        'Paid',
+        'Filter option for transactions paid to a wallet',
+        translationKey('Label.Paid', TranslationNamespace.Wallet),
+      );
+      nextChips.push({
+        key: 'payoutStatus',
+        label:
+          filters.payoutStatus === 'unpaid'
+            ? tPendingTranslation(
+                'Awaiting payout',
+                'Filter option for transactions awaiting wallet payout',
+                translationKey('Label.AwaitingPayout', TranslationNamespace.Wallet),
+              )
+            : filters.payoutWalletTransactionIds.length === 0
+              ? paidLabel
+              : tPendingTranslation(
+                  'Paid: {list}',
+                  'Applied Robux filter chip for transactions paid out in specific wallet transactions; {list} is the selected wallet transaction identifier list',
+                  translationKey('Filter.RobuxAppliedPaidWalletIds', TranslationNamespace.Wallet),
+                  { list: truncateFilterValues(filters.payoutWalletTransactionIds) },
+                ),
+        onRemove: () =>
+          changeFilters({ ...filters, payoutStatus: 'all', payoutWalletTransactionIds: [] }),
       });
     }
 
@@ -549,7 +624,7 @@ const VirtualTransactionsWorkspace: FC<VirtualTransactionsWorkspaceProps> = ({
           }}
           onOpenFilters={() => setFiltersOpen(true)}
           onDownload={download}
-          isDownloadDisabled={!enabled}
+          isDownloadDisabled={!enabled || matchesNothing}
         />
       )}
       <AppliedFiltersChips chips={chips} />
@@ -635,7 +710,9 @@ const VirtualTransactionsWorkspace: FC<VirtualTransactionsWorkspaceProps> = ({
       <VirtualTransactionDetailsSheet
         open={selectedTransaction !== null}
         transaction={selectedDetail}
-        transactions={transactions}
+        recentTransactions={recentTransactions}
+        recentLoading={recentSearch.isLoading}
+        recentSource={selectedTransaction?.source}
         loading={detail.isLoading}
         error={detail.isError}
         onOpenChange={(open) => {

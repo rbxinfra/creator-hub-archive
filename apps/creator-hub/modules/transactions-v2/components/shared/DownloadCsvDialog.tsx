@@ -11,7 +11,7 @@ import {
   Radio,
   RadioGroup,
 } from '@rbx/foundation-ui';
-import { useTranslation } from '@rbx/intl';
+import { useTranslation, withTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
@@ -211,6 +211,11 @@ const DownloadCsvDialogContent: FC<DownloadCsvDialogContentProps> = ({
   );
 };
 
+// The dialog host renders outside the transactions page, so the dialog loads its own namespace.
+const TranslatedDownloadCsvDialogContent = withTranslation(DownloadCsvDialogContent, [
+  TranslationNamespace.Wallet,
+]);
+
 export const openDownloadCsvDialog = (
   currentDateRangeLabel: string,
   closeLabel: string,
@@ -219,7 +224,7 @@ export const openDownloadCsvDialog = (
 ): void => {
   openDialog({
     content: (
-      <DownloadCsvDialogContent
+      <TranslatedDownloadCsvDialogContent
         currentDateRangeLabel={currentDateRangeLabel}
         confirmationVariant={confirmationVariant}
         onDownload={onDownload}

@@ -24,14 +24,14 @@ const useVirtualTransactionLabels = () => {
         translationKey('Type.EngagementPayout', TranslationNamespace.Wallet),
       ),
       [VirtualTransactionType.PublishingAdvanceRebate]: tPendingTranslation(
-        'Publishing advance rebate',
-        'Publishing advance rebate transaction type',
-        translationKey('Type.PublishingRebate', TranslationNamespace.Wallet),
+        'Publishing rebates',
+        'Robux transaction type for publishing advance rebates',
+        translationKey('Type.PublishingRebates', TranslationNamespace.Wallet),
       ),
       [VirtualTransactionType.GroupPayout]: tPendingTranslation(
-        'Group payout',
-        'Group payout transaction type',
-        translationKey('Type.GroupPayout', TranslationNamespace.Wallet),
+        'Group payment',
+        'Robux transaction type for group payouts',
+        translationKey('Type.GroupPayment', TranslationNamespace.Wallet),
       ),
       [VirtualTransactionType.SubscriptionRevshare]: tPendingTranslation(
         'Subscription revenue share',

@@ -1,4 +1,8 @@
-import type { WalletFilterState } from '../types';
+import {
+  EMPTY_WALLET_FILTER_STATE,
+  type TransactionSource,
+  type WalletFilterState,
+} from '../types';
 
 const UnsignedDecimalPattern = /^(?:0|[1-9]\d*)(?:\.\d+)?$/;
 
@@ -37,6 +41,8 @@ export const compareDecimalMagnitudes = (left: string, right: string): number | 
 
 export const hasActiveTransactionFilters = (filters: WalletFilterState): boolean =>
   filters.transactionIds.length > 0 ||
+  filters.payoutStatus !== 'all' ||
+  filters.payoutWalletTransactionIds.length > 0 ||
   filters.source !== 'all' ||
   filters.sourceIds.length > 0 ||
   filters.amountRangeKeys.length > 0 ||
@@ -44,4 +50,40 @@ export const hasActiveTransactionFilters = (filters: WalletFilterState): boolean
   filters.virtualStatuses.length > 0 ||
   filters.fiatMovementTypes.length > 0 ||
   filters.earningsSources.length > 0 ||
-  filters.virtualTransactionTypes.length > 0;
+  filters.virtualTransactionTypes.length > 0 ||
+  filters.virtualRefunds ||
+  filters.fiatAdSpending;
+
+/**
+ * Selected types are OR'd, so a type with no queryable value only empties the list when it is the
+ * sole type selected.
+ */
+export const fiatFiltersMatchNothing = (filters: WalletFilterState): boolean =>
+  filters.fiatAdSpending &&
+  filters.fiatMovementTypes.length === 0 &&
+  filters.earningsSources.length === 0;
+
+export const virtualFiltersMatchNothing = (filters: WalletFilterState): boolean =>
+  filters.payoutStatus !== 'all' ||
+  (filters.virtualRefunds && filters.virtualTransactionTypes.length === 0);
+
+/** Filters that find other transactions with the same counterparty, or null when it can't be searched. */
+export const sameSourceFilters = (source: TransactionSource): WalletFilterState | null => {
+  switch (source.kind) {
+    case 'user':
+      return source.id
+        ? { ...EMPTY_WALLET_FILTER_STATE, source: 'users', sourceIds: [source.id] }
+        : null;
+    case 'group':
+    case 'experience':
+      return source.id
+        ? { ...EMPTY_WALLET_FILTER_STATE, source: 'groups', sourceIds: [source.id] }
+        : null;
+    case 'platform':
+      return { ...EMPTY_WALLET_FILTER_STATE, source: 'roblox' };
+    case 'beneficiary':
+    case 'unknown':
+      return null;
+  }
+  return null;
+};

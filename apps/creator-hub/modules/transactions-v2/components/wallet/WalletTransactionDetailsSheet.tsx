@@ -1,10 +1,11 @@
 import { type FC, useMemo } from 'react';
 import type { TTailwindIconClass } from '@rbx/foundation-tailwind/classes';
-import { Alert, Button, Icon, ProgressCircle, Skeleton, VisuallyHidden } from '@rbx/foundation-ui';
+import { Alert, Button, Icon, Skeleton, VisuallyHidden } from '@rbx/foundation-ui';
 import { Locale, useLocalization, useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import useTransactionSourceLabel from '../../hooks/useTransactionSourceLabel';
 import useVirtualTransactionLabels from '../../hooks/useVirtualTransactionLabels';
 import useWalletTransactionLabels from '../../hooks/useWalletTransactionLabels';
 import type {
@@ -26,11 +27,15 @@ import {
   formatTransactionDateTime,
 } from '../shared/TransactionDetailsPrimitives';
 import TransactionDetailsSheet from '../shared/TransactionDetailsSheet';
+import { TransactionListSkeletonRows } from '../shared/TransactionSkeletons';
 
 export interface WalletTransactionDetailsSheetProps {
   open: boolean;
   transaction: FiatTransaction | null;
-  transactions: readonly FiatTransaction[];
+  recentTransactions: readonly FiatTransaction[];
+  recentLoading?: boolean;
+  /** The clicked row's source, which the recent transactions were queried by. */
+  recentSource?: TransactionSource;
   payoutSources: readonly VirtualTransaction[];
   detailLoading: boolean;
   detailError: boolean;
@@ -52,8 +57,9 @@ const SourceIcons: Record<TransactionSourceKind, TTailwindIconClass> = {
   user: 'icon-regular-circle-person',
   group: 'icon-regular-circle-person',
   experience: 'icon-regular-controller',
-  platform: 'icon-filled-robux',
+  platform: 'icon-filled-tilt',
   beneficiary: 'icon-regular-building-bank',
+  unknown: 'icon-regular-circle-question',
 };
 
 const SourceIcon: FC<{ source: TransactionSource }> = ({ source }) => (
@@ -123,7 +129,9 @@ const InlineError: FC<{ message: string; retryLabel: string; onRetry: () => void
 const WalletTransactionDetailsSheet: FC<WalletTransactionDetailsSheetProps> = ({
   open,
   transaction,
-  transactions,
+  recentTransactions,
+  recentLoading = false,
+  recentSource,
   payoutSources,
   detailLoading,
   detailError,
@@ -141,6 +149,7 @@ const WalletTransactionDetailsSheet: FC<WalletTransactionDetailsSheetProps> = ({
   const activeLocale = locale ?? Locale.English;
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
   const { movementLabel, statusLabel } = useWalletTransactionLabels();
+  const sourceLabel = useTransactionSourceLabel();
   const retryLabel = tPendingTranslation(
     'Try again',
     'Retry a failed wallet transaction request',
@@ -160,20 +169,14 @@ const WalletTransactionDetailsSheet: FC<WalletTransactionDetailsSheetProps> = ({
         )),
     [activeLocale, payoutSources],
   );
-  const recentTransactions = useMemo(
+  const recentRows = useMemo(
     () =>
-      transaction
-        ? transactions
-            .filter(
-              (candidate) =>
-                candidate.id !== transaction.id &&
-                (transaction.source.id
-                  ? candidate.source.id === transaction.source.id
-                  : candidate.source.displayName === transaction.source.displayName),
-            )
-            .slice(0, MaxPreviewTransactions)
-        : [],
-    [transaction, transactions],
+      transaction === null
+        ? []
+        : recentTransactions
+            .filter((candidate) => candidate.id !== transaction.id)
+            .slice(0, MaxPreviewTransactions),
+    [recentTransactions, transaction],
   );
 
   if (transaction === null) {
@@ -227,10 +230,10 @@ const WalletTransactionDetailsSheet: FC<WalletTransactionDetailsSheetProps> = ({
                   aria-hidden='true'
                   data-testid='beneficiary-name-skeleton'
                 />
-                <VisuallyHidden>{transaction.source.displayName}</VisuallyHidden>
+                <VisuallyHidden>{sourceLabel(transaction.source)}</VisuallyHidden>
               </>
             ) : (
-              <span className='text-truncate-end'>{transaction.source.displayName}</span>
+              <span className='text-truncate-end'>{sourceLabel(transaction.source)}</span>
             )}
           </TransactionDetailRow>
           <TransactionDetailRow
@@ -393,14 +396,18 @@ const WalletTransactionDetailsSheet: FC<WalletTransactionDetailsSheetProps> = ({
             ))
           }>
           {payoutLoading ? (
-            <ProgressCircle
-              variant='Indeterminate'
-              ariaLabel={tPendingTranslation(
-                'Loading payout sources',
-                'Wallet payout sources loading label',
-                translationKey('Loading.PayoutSources', TranslationNamespace.Wallet),
-              )}
-            />
+            <>
+              <VisuallyHidden>
+                <output>
+                  {tPendingTranslation(
+                    'Loading payout sources',
+                    'Wallet payout sources loading label',
+                    translationKey('Loading.PayoutSources', TranslationNamespace.Wallet),
+                  )}
+                </output>
+              </VisuallyHidden>
+              <TransactionListSkeletonRows count={MaxPreviewTransactions} />
+            </>
           ) : payoutError ? (
             <InlineError
               message={tPendingTranslation(
@@ -416,7 +423,7 @@ const WalletTransactionDetailsSheet: FC<WalletTransactionDetailsSheetProps> = ({
           )}
         </TransactionDetailsSection>
       )}
-      {recentTransactions.length > 0 && (
+      {(recentLoading || recentRows.length > 0) && (
         <TransactionDetailsSection
           heading={tPendingTranslation(
             'Recent transactions',
@@ -427,14 +434,14 @@ const WalletTransactionDetailsSheet: FC<WalletTransactionDetailsSheetProps> = ({
             'From {sourceName}',
             'Wallet transaction source subtitle',
             translationKey('Label.WalletTransactionsFromSource', TranslationNamespace.Wallet),
-            { sourceName: transaction.source.displayName },
+            { sourceName: sourceLabel(recentSource ?? transaction.source) },
           )}
           action={
             <Button
               variant='Standard'
               size='Medium'
               className='width-full'
-              onClick={() => onViewAllRecent(transaction.source)}>
+              onClick={() => onViewAllRecent(recentSource ?? transaction.source)}>
               {tPendingTranslation(
                 'View all',
                 'View all wallet transactions from a source',
@@ -442,16 +449,20 @@ const WalletTransactionDetailsSheet: FC<WalletTransactionDetailsSheetProps> = ({
               )}
             </Button>
           }>
-          <div>
-            {recentTransactions.map((recent) => (
-              <RecentPreviewRow
-                key={recent.id}
-                transaction={recent}
-                locale={activeLocale}
-                label={movementLabel(recent.movementType)}
-              />
-            ))}
-          </div>
+          {recentLoading ? (
+            <TransactionListSkeletonRows count={MaxPreviewTransactions} />
+          ) : (
+            <div>
+              {recentRows.map((recent) => (
+                <RecentPreviewRow
+                  key={recent.id}
+                  transaction={recent}
+                  locale={activeLocale}
+                  label={movementLabel(recent.movementType)}
+                />
+              ))}
+            </div>
+          )}
         </TransactionDetailsSection>
       )}
     </TransactionDetailsSheet>

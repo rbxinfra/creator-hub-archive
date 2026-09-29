@@ -67,13 +67,20 @@ const AllSourceTypes: readonly EntityReferenceType[] = [
   EntityReferenceType.System,
 ];
 
+// Rows from the Roblox account (user ID 1) render as Roblox, so the Roblox filter has to match them too.
+const RobloxUserSource: EntityFilter = { type: EntityReferenceType.User, id: '1' };
+
 const serializeSources = (filters: WalletFilterState): EntityFilter[] | undefined => {
   const types = sourceTypes(filters.source);
   if (filters.sourceIds.length > 0) {
     const idTypes = types.length === 0 ? AllSourceTypes : types;
     return idTypes.flatMap((type) => filters.sourceIds.map((id) => ({ type, id })));
   }
-  return types.length === 0 ? undefined : types.map((type) => ({ type }));
+  if (types.length === 0) {
+    return undefined;
+  }
+  const sources: EntityFilter[] = types.map((type) => ({ type }));
+  return filters.source === 'roblox' ? [...sources, RobloxUserSource] : sources;
 };
 
 const serializeRanges = (

@@ -18,16 +18,14 @@ export const VirtualAmountRanges: readonly AmountRange[] = [
   { key: 'robux-51-250', minimumInclusive: '51', maximumInclusive: '250' },
   { key: 'robux-251-500', minimumInclusive: '251', maximumInclusive: '500' },
   { key: 'robux-501-1000', minimumInclusive: '501', maximumInclusive: '1000' },
-  { key: 'robux-1000-plus', minimumInclusive: '1000' },
+  { key: 'robux-1001-plus', minimumInclusive: '1001' },
 ];
 
-const VirtualFilterTypes = [
-  VirtualTransactionType.SubscriptionRevshare,
-  VirtualTransactionType.PublishingAdvanceRebate,
-  VirtualTransactionType.AdSpend,
-  VirtualTransactionType.GroupPayout,
-  VirtualTransactionType.CsAdjustment,
-  VirtualTransactionType.ItemSale,
+const VirtualStatusOrder = [
+  VirtualTransactionStatus.Cleared,
+  VirtualTransactionStatus.Pending,
+  VirtualTransactionStatus.Refunded,
+  VirtualTransactionStatus.Failed,
 ] as const;
 
 export const useVirtualFilterConfig = (): TransactionFiltersConfig => {
@@ -39,17 +37,44 @@ export const useVirtualFilterConfig = (): TransactionFiltersConfig => {
     () => ({
       statusField: 'virtualStatuses',
       transactionIdKind: 'robux',
-      typeOptions: VirtualFilterTypes.map((value) => ({
-        field: 'virtualTransactionTypes' as const,
-        value,
-        label: typeLabel(value),
-      })),
-      statusOptions: Object.values(VirtualTransactionStatus)
-        .filter((value) => value !== VirtualTransactionStatus.Unknown)
-        .map((value) => ({
-          value,
-          label: statusLabel(value),
-        })),
+      usePayoutStatusFilter: true,
+      amountTooltip: tPendingTranslation(
+        'Ranges matches both Robux earned and spent.',
+        'Tooltip explaining that Robux amount ranges compare the absolute amount of incoming and outgoing transactions',
+        translationKey('Tooltip.RobuxAmountRange', TranslationNamespace.Wallet),
+      ),
+      typeOptions: [
+        {
+          field: 'virtualTransactionTypes',
+          value: VirtualTransactionType.ItemSale,
+          label: typeLabel(VirtualTransactionType.ItemSale),
+        },
+        {
+          field: 'virtualTransactionTypes',
+          value: VirtualTransactionType.PublishingAdvanceRebate,
+          label: typeLabel(VirtualTransactionType.PublishingAdvanceRebate),
+        },
+        {
+          field: 'virtualTransactionTypes',
+          value: VirtualTransactionType.AdSpend,
+          label: typeLabel(VirtualTransactionType.AdSpend),
+        },
+        {
+          field: 'virtualTransactionTypes',
+          value: VirtualTransactionType.GroupPayout,
+          label: typeLabel(VirtualTransactionType.GroupPayout),
+        },
+        {
+          field: 'flag',
+          value: 'virtualRefunds',
+          label: tPendingTranslation(
+            'Refunds',
+            'Robux transaction type filter option for refunded sales',
+            translationKey('Type.Refunds', TranslationNamespace.Wallet),
+          ),
+        },
+      ],
+      statusOptions: VirtualStatusOrder.map((value) => ({ value, label: statusLabel(value) })),
       amountOptions: VirtualAmountRanges.map((range) => {
         const minimumLabel = formatWholeNumber(Number(range.minimumInclusive), activeLocale);
         if (range.maximumInclusive) {
@@ -58,7 +83,7 @@ export const useVirtualFilterConfig = (): TransactionFiltersConfig => {
             key: range.key,
             value: range.key,
             label: tPendingTranslation(
-              '{minimum} – {maximum} Robux',
+              '{minimum} - {maximum} Robux',
               'Robux amount range filter',
               translationKey('Filter.RobuxRange', TranslationNamespace.Wallet),
               {

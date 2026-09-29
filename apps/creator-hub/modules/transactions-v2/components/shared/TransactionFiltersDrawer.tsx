@@ -10,6 +10,7 @@ import {
   Button,
   Checkbox,
   Icon,
+  IconButton,
   Radio,
   RadioGroup,
   SheetBody,
@@ -17,6 +18,8 @@ import {
   SheetDescription,
   SheetRoot,
   SheetTitle,
+  Tooltip,
+  TooltipTrigger,
 } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
@@ -25,6 +28,7 @@ import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import {
   EMPTY_WALLET_FILTER_STATE,
   type TransactionSourceFilter,
+  type TransactionTypeFlag,
   type WalletFilterState,
 } from '../../types';
 import ChipsInput from './ChipsInput';
@@ -50,6 +54,11 @@ export type TransactionTypeFilterOption =
       field: 'virtualTransactionTypes';
       value: VirtualTransactionType;
       label: string;
+    }
+  | {
+      field: 'flag';
+      value: TransactionTypeFlag;
+      label: string;
     };
 
 export interface TransactionAmountFilterOption extends TransactionFilterOption {
@@ -65,6 +74,7 @@ export interface TransactionFiltersConfig {
   typeOptions: readonly TransactionTypeFilterOption[];
   statusOptions: readonly TransactionFilterOption[];
   amountOptions: readonly TransactionAmountFilterOption[];
+  amountTooltip: string;
   usePayoutStatusFilter?: boolean;
   transactionIdKind: 'wallet' | 'robux';
 }
@@ -87,19 +97,32 @@ const toggleValue = (values: string[], value: string): string[] =>
 const isSource = (value: string): value is TransactionSourceFilter =>
   value === 'all' || value === 'users' || value === 'groups' || value === 'roblox';
 
-const Section: FC<{ title: string; children: React.ReactNode; hasLargeTitle?: boolean }> = ({
-  title,
-  children,
-  hasLargeTitle = false,
-}) => (
-  <section className='flex flex-col gap-medium'>
+const Section: FC<{
+  title: string;
+  children: React.ReactNode;
+  hasLargeTitle?: boolean;
+  titleAccessory?: React.ReactNode;
+}> = ({ title, children, hasLargeTitle = false, titleAccessory }) => {
+  const heading = (
     <h3
       className={`${hasLargeTitle ? 'text-title-large' : 'text-title-medium'} content-emphasis margin-none`}>
       {title}
     </h3>
-    {children}
-  </section>
-);
+  );
+  return (
+    <section className='flex flex-col gap-medium'>
+      {titleAccessory ? (
+        <div className='flex items-center gap-xsmall'>
+          {heading}
+          {titleAccessory}
+        </div>
+      ) : (
+        heading
+      )}
+      {children}
+    </section>
+  );
+};
 
 const OptionGrid: FC<{ children: React.ReactNode }> = ({ children }) => (
   <div className='grid gap-medium [grid-template-columns:repeat(2,minmax(0,1fr))]'>{children}</div>
@@ -200,7 +223,7 @@ const AmountOptionCheckbox: FC<AmountOptionCheckboxProps> = ({ option, selected,
         <span>{option.minimumLabel}</span>
         {option.maximumLabel ? (
           <>
-            <span aria-hidden='true'>–</span>
+            <span aria-hidden='true'>-</span>
             <Icon name={option.boundIcon} size='Small' aria-hidden='true' />
             <span>{option.maximumLabel}</span>
           </>
@@ -214,6 +237,7 @@ const AmountOptionCheckbox: FC<AmountOptionCheckboxProps> = ({ option, selected,
 
 interface AmountOptionSectionProps {
   title: string;
+  tooltip: string;
   allLabel: string;
   options: readonly TransactionAmountFilterOption[];
   value: unknown;
@@ -222,6 +246,7 @@ interface AmountOptionSectionProps {
 
 const AmountOptionSection: FC<AmountOptionSectionProps> = ({
   title,
+  tooltip,
   allLabel,
   options,
   value,
@@ -230,7 +255,21 @@ const AmountOptionSection: FC<AmountOptionSectionProps> = ({
   const selected = isStringArray(value) ? value : [];
   const clear = useCallback(() => onChange([]), [onChange]);
   return (
-    <Section title={title}>
+    <Section
+      title={title}
+      titleAccessory={
+        <Tooltip title={tooltip} position='right-center' hasBeak>
+          <TooltipTrigger asChild>
+            <IconButton
+              variant='Utility'
+              size='XSmall'
+              icon='icon-regular-circle-i'
+              ariaLabel={tooltip}
+              type='button'
+            />
+          </TooltipTrigger>
+        </Tooltip>
+      }>
       <OptionGrid>
         <Checkbox
           size='Medium'
@@ -271,21 +310,29 @@ const TransactionFiltersDrawer: FC<TransactionFiltersDrawerProps> = ({
   const source = useWatch({ control, name: 'source' });
   const payoutStatus = useWatch({ control, name: 'payoutStatus' });
   const transactionIds = useController({ control, name: 'transactionIds' });
+  const payoutWalletTransactionIds = useController({
+    control,
+    name: 'payoutWalletTransactionIds',
+  });
   const sourceIds = useController({ control, name: 'sourceIds' });
   const fiatMovementTypes = useController({ control, name: 'fiatMovementTypes' });
   const earningsSources = useController({ control, name: 'earningsSources' });
   const virtualTransactionTypes = useController({ control, name: 'virtualTransactionTypes' });
+  const virtualRefunds = useController({ control, name: 'virtualRefunds' });
+  const fiatAdSpending = useController({ control, name: 'fiatAdSpending' });
   const statuses = useController({ control, name: config.statusField });
   const amountRangeKeys = useController({ control, name: 'amountRangeKeys' });
-  const chipAppearance = config.transactionIdKind === 'wallet' ? 'soft' : 'standard';
   const hasDraftFilters =
     source !== EMPTY_WALLET_FILTER_STATE.source ||
     payoutStatus !== EMPTY_WALLET_FILTER_STATE.payoutStatus ||
     transactionIds.field.value.length > 0 ||
+    payoutWalletTransactionIds.field.value.length > 0 ||
     sourceIds.field.value.length > 0 ||
     fiatMovementTypes.field.value.length > 0 ||
     earningsSources.field.value.length > 0 ||
     virtualTransactionTypes.field.value.length > 0 ||
+    virtualRefunds.field.value ||
+    fiatAdSpending.field.value ||
     statuses.field.value.length > 0 ||
     amountRangeKeys.field.value.length > 0;
 
@@ -328,10 +375,14 @@ const TransactionFiltersDrawer: FC<TransactionFiltersDrawerProps> = ({
       }
       setValue('payoutStatus', next, { shouldDirty: true });
       if (next !== 'paidToWallet') {
-        setValue('transactionIds', [], { shouldDirty: true });
+        setValue('payoutWalletTransactionIds', [], { shouldDirty: true });
       }
     },
     [setValue],
+  );
+  const flagFields = useMemo(
+    () => ({ virtualRefunds: virtualRefunds.field, fiatAdSpending: fiatAdSpending.field }),
+    [fiatAdSpending.field, virtualRefunds.field],
   );
   const isTypeSelected = useCallback(
     (option: TransactionTypeFilterOption): boolean => {
@@ -342,12 +393,15 @@ const TransactionFiltersDrawer: FC<TransactionFiltersDrawerProps> = ({
           return earningsSources.field.value.includes(option.value);
         case 'virtualTransactionTypes':
           return virtualTransactionTypes.field.value.includes(option.value);
+        case 'flag':
+          return flagFields[option.value].value;
       }
       return false;
     },
     [
       earningsSources.field.value,
       fiatMovementTypes.field.value,
+      flagFields,
       virtualTransactionTypes.field.value,
     ],
   );
@@ -367,28 +421,40 @@ const TransactionFiltersDrawer: FC<TransactionFiltersDrawerProps> = ({
             toggleValue(virtualTransactionTypes.field.value, option.value),
           );
           break;
+        case 'flag':
+          flagFields[option.value].onChange(!flagFields[option.value].value);
+          break;
       }
     },
-    [earningsSources.field, fiatMovementTypes.field, virtualTransactionTypes.field],
+    [earningsSources.field, fiatMovementTypes.field, flagFields, virtualTransactionTypes.field],
   );
   const clearTypes = useCallback(() => {
     fiatMovementTypes.field.onChange([]);
     earningsSources.field.onChange([]);
     virtualTransactionTypes.field.onChange([]);
-  }, [earningsSources.field, fiatMovementTypes.field, virtualTransactionTypes.field]);
+    virtualRefunds.field.onChange(false);
+    fiatAdSpending.field.onChange(false);
+  }, [
+    earningsSources.field,
+    fiatAdSpending.field,
+    fiatMovementTypes.field,
+    virtualRefunds.field,
+    virtualTransactionTypes.field,
+  ]);
 
   const allLabel = tPendingTranslation(
     'All',
     'Filter option that includes all values',
     translationKey('Label.All', TranslationNamespace.Wallet),
   );
+  const walletIdLabel = tPendingTranslation(
+    'Enter wallet transaction ID',
+    'Label for filtering by wallet transaction identifiers',
+    translationKey('Label.WalletFilterTransactionId', TranslationNamespace.Wallet),
+  );
   const idLabel =
     config.transactionIdKind === 'wallet'
-      ? tPendingTranslation(
-          'Enter wallet transaction ID',
-          'Label for filtering by wallet transaction identifiers',
-          translationKey('Label.WalletFilterTransactionId', TranslationNamespace.Wallet),
-        )
+      ? walletIdLabel
       : tPendingTranslation(
           'Enter Robux transaction ID',
           'Label for filtering by Robux transaction identifiers',
@@ -460,7 +526,6 @@ const TransactionFiltersDrawer: FC<TransactionFiltersDrawerProps> = ({
                   placeholder={idLabel}
                   ariaLabel={idLabel}
                   helperText={multipleTransactionIdsHelper}
-                  chipAppearance={chipAppearance}
                 />
               </Section>
             )}
@@ -499,7 +564,6 @@ const TransactionFiltersDrawer: FC<TransactionFiltersDrawerProps> = ({
                       placeholder={sourceIdLabel}
                       ariaLabel={sourceIdLabel}
                       helperText={multipleIdsHelper}
-                      chipAppearance={chipAppearance}
                     />
                   )}
                 </div>
@@ -519,7 +583,6 @@ const TransactionFiltersDrawer: FC<TransactionFiltersDrawerProps> = ({
                       placeholder={sourceIdLabel}
                       ariaLabel={sourceIdLabel}
                       helperText={multipleIdsHelper}
-                      chipAppearance={chipAppearance}
                     />
                   )}
                 </div>
@@ -547,7 +610,9 @@ const TransactionFiltersDrawer: FC<TransactionFiltersDrawerProps> = ({
                   isChecked={
                     fiatMovementTypes.field.value.length === 0 &&
                     earningsSources.field.value.length === 0 &&
-                    virtualTransactionTypes.field.value.length === 0
+                    virtualTransactionTypes.field.value.length === 0 &&
+                    !virtualRefunds.field.value &&
+                    !fiatAdSpending.field.value
                   }
                   onCheckedChange={clearTypes}
                 />
@@ -569,6 +634,7 @@ const TransactionFiltersDrawer: FC<TransactionFiltersDrawerProps> = ({
                 'Transaction amount filter heading',
                 translationKey('Heading.Amount', TranslationNamespace.Wallet),
               )}
+              tooltip={config.amountTooltip}
               allLabel={allLabel}
               options={config.amountOptions}
               value={amountRangeKeys.field.value}
@@ -599,7 +665,14 @@ const TransactionFiltersDrawer: FC<TransactionFiltersDrawerProps> = ({
                   value={payoutStatus}
                   onValueChange={handlePayoutChange}
                   className='flex flex-col gap-medium'>
-                  <Radio value='all' label={allLabel} />
+                  <Radio
+                    value='all'
+                    label={tPendingTranslation(
+                      'Any payout status',
+                      'Wallet payout filter option that includes every payout status',
+                      translationKey('Label.AnyPayoutStatus', TranslationNamespace.Wallet),
+                    )}
+                  />
                   <div className='flex flex-col gap-medium'>
                     <Radio
                       value='paidToWallet'
@@ -611,11 +684,11 @@ const TransactionFiltersDrawer: FC<TransactionFiltersDrawerProps> = ({
                     />
                     {payoutStatus === 'paidToWallet' && (
                       <ChipsInput
-                        values={transactionIds.field.value}
-                        onChange={transactionIds.field.onChange}
-                        placeholder={idLabel}
-                        ariaLabel={idLabel}
-                        helperText={multipleIdsHelper}
+                        values={payoutWalletTransactionIds.field.value}
+                        onChange={payoutWalletTransactionIds.field.onChange}
+                        placeholder={walletIdLabel}
+                        ariaLabel={walletIdLabel}
+                        helperText={multipleTransactionIdsHelper}
                       />
                     )}
                   </div>
@@ -635,6 +708,21 @@ const TransactionFiltersDrawer: FC<TransactionFiltersDrawerProps> = ({
         <div className='flex shrink-0 gap-small padding-x-xlarge margin-y-small'>
           <div className='grow-1 basis-0'>
             <Button
+              variant='Emphasis'
+              size='Medium'
+              className='width-full'
+              isDisabled={!isDirty}
+              onClick={apply}
+              data-autofocus-priority='1'>
+              {tPendingTranslation(
+                'OK',
+                'Action to apply transaction filters',
+                translationKey('Action.Ok', TranslationNamespace.Wallet),
+              )}
+            </Button>
+          </div>
+          <div className='grow-1 basis-0'>
+            <Button
               variant='Standard'
               size='Medium'
               className='width-full'
@@ -644,21 +732,6 @@ const TransactionFiltersDrawer: FC<TransactionFiltersDrawerProps> = ({
                 'Reset',
                 'Action to reset all transaction filters',
                 translationKey('Action.Reset', TranslationNamespace.Wallet),
-              )}
-            </Button>
-          </div>
-          <div className='grow-1 basis-0'>
-            <Button
-              variant='Emphasis'
-              size='Medium'
-              className='width-full'
-              isDisabled={!isDirty}
-              onClick={apply}
-              data-autofocus-priority='1'>
-              {tPendingTranslation(
-                'Apply',
-                'Action to apply transaction filters',
-                translationKey('Action.Apply', TranslationNamespace.Wallet),
               )}
             </Button>
           </div>
