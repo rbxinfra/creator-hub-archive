@@ -11,6 +11,7 @@ export const getLookUrl = (lookId: number) => `${basePath}/looks/${lookId}`;
 export const getBadgeUrl = (badgeId: number) => `${basePath}/badges/${badgeId}`;
 export const getGamePassUrl = (gamePassId: number) => `${basePath}/game-pass/${gamePassId}`;
 export const getGroupUrl = (groupId: number) => `${basePath}/groups/${groupId}`;
+export const getCommunitiesUrl = (groupId: number) => `${basePath}/communities/${groupId}`;
 export const getUserUrl = (userId: number) => `${basePath}/users/${userId}/profile`;
 export const getCreatorUrl = (creatorType: Creator, creatorId: number) => {
   if (creatorType === Creator.Group) {

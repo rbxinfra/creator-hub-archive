@@ -20,6 +20,8 @@ export type LeftNavigationMenuProps = {
   activeKey?: string;
   defaultExpanded?: string[];
   icon?: React.ReactNode;
+  /** Trailing control on the header row, e.g. a context menu. */
+  headerAction?: React.ReactNode;
 };
 
 const useStyles = makeStyles()((theme) => ({
@@ -38,6 +40,7 @@ const useStyles = makeStyles()((theme) => ({
   header: {
     display: 'flex',
     alignItems: 'center',
+    flex: '1 1 auto',
     height: 40,
     minHeight: 40,
     paddingLeft: 12,
@@ -51,6 +54,18 @@ const useStyles = makeStyles()((theme) => ({
     fontStyle: 'normal',
     fontWeight: 700,
     lineHeight: '140%',
+  },
+  // Ellipsis only applies to block-level text, not to the flex container above.
+  headerText: {
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+  },
+  headerAction: {
+    display: 'flex',
+    flexShrink: 0,
+    alignItems: 'center',
+    marginLeft: 'auto',
   },
   divider: {
     borderColor: theme.palette.components.divider,
@@ -88,6 +103,7 @@ const LeftNavigationMenu: FunctionComponent<React.PropsWithChildren<LeftNavigati
   icon,
   activeKey,
   defaultExpanded,
+  headerAction,
 }) => {
   const { classes: styles } = useStyles();
 
@@ -103,8 +119,9 @@ const LeftNavigationMenu: FunctionComponent<React.PropsWithChildren<LeftNavigati
           <Grid classes={{ root: styles.headerContainer }}>
             {icon && <Grid classes={{ root: styles.icon }}>{icon}</Grid>}
             <Typography variant='largeLabel2' classes={{ root: styles.header }}>
-              {header}
+              <span className={styles.headerText}>{header}</span>
             </Typography>
+            {headerAction && <Grid classes={{ root: styles.headerAction }}>{headerAction}</Grid>}
           </Grid>
           <Divider classes={{ root: styles.divider }} />
         </>

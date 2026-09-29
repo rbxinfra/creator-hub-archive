@@ -6,6 +6,7 @@ import { makeStyles } from '@rbx/ui';
 import LeftNavigationMenuV2 from '@modules/navigation/leftNavigation/components/LeftNavigationMenuV2';
 import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
 import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
+import GroupHeaderContextMenu from './GroupHeaderContextMenu';
 
 const useStyles = makeStyles()(() => ({
   avatar: {
@@ -80,6 +81,7 @@ const OrganizationLeftRail: React.FC = () => {
         />
       }
       header={group?.name}
+      headerAction={group?.id ? <GroupHeaderContextMenu groupId={group.id} /> : undefined}
       items={items}
     />
   );
