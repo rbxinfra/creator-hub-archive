@@ -95,6 +95,29 @@ const EXPERIMENT_METRIC_TO_RAQIV2_EXPERIMENTATION_METRIC: Record<ExperimentMetri
 // checks (the export is a readonly tuple of specific members).
 const EXPERIMENTATION_METRICS: readonly RAQIV2Metric[] = RAQIV2ExperimentationMetrics;
 
+/**
+ * A custom metric's {@link CustomMetricCalculation} → the `RAQIV2Metric` that
+ * queries its per-variant result through analytics-query-gateway (filtered by
+ * the `ExperimentMetricKey` dimension = the metric definition id).
+ *
+ * Only `AverageCustomValue` has a backing RAQI metric today; the other
+ * calculations have none yet, so they map to `undefined` and callers must skip
+ * rendering a results row they cannot query (and log so the gap is visible).
+ * More entries will be added as the backend gains the corresponding metrics.
+ */
+const CUSTOM_METRIC_CALCULATION_TO_RAQIV2_METRIC: Partial<
+  Record<CustomMetricCalculation, RAQIV2Metric>
+> = {
+  [CustomMetricCalculation.AverageCustomValue]: RAQIV2Metric.ExperimentMetricAverageCustomValue,
+};
+
+// The RAQI metric that queries a custom metric's per-variant results, or
+// undefined when its calculation has no backing metric yet (see the map above).
+export const customMetricCalculationToRAQIV2Metric = (
+  calculation: CustomMetricCalculation | null,
+): RAQIV2Metric | undefined =>
+  calculation ? CUSTOM_METRIC_CALCULATION_TO_RAQIV2_METRIC[calculation] : undefined;
+
 // Reverse lookup: a custom metric's calculation → the category that offers it.
 // Built from `CALCULATIONS_BY_CATEGORY` so the two never drift.
 const CATEGORY_BY_CALCULATION: Partial<Record<CustomMetricCalculation, CustomMetricCategory>> = {};
@@ -473,13 +496,17 @@ const reconstructFilters = (specFilters: MetricFilterInput[], primaryDimensions:
   });
 
 /**
- * Map a read metricConfiguration goal selection into the ordered
+ * Map a read metricConfiguration goal/learning selection into the ordered
  * {@link OrderedGoalMetric} list — built-in metrics and resolved custom metrics
  * interleaved in backend order (the primary goal is first). Entries that don't
  * resolve (unknown built-in name, custom metric without a spec, unmappable spec)
- * are skipped. Used to render the goals faithfully on the review page.
+ * are skipped. Used to render both the goals on the review page and the goal/
+ * learning results on the results tab faithfully, including custom metrics.
+ *
+ * Custom entries carry their backend `sourceDefinition` (id/version) so the
+ * results query can filter by `ExperimentMetricKey` = the definition id.
  */
-export const metricSelectionOrderedGoalMetrics = (
+export const metricSelectionOrderedMetrics = (
   entries: ExperimentMetricOutput[] | undefined,
 ): OrderedGoalMetric[] =>
   (entries ?? []).flatMap((entry, index): OrderedGoalMetric[] => {
@@ -501,6 +528,11 @@ export const metricSelectionOrderedGoalMetrics = (
         hydratedCustomMetricClientId(def, index),
       );
       if (customMetric) {
+        // Carry the backend definition id/version so the results query can
+        // filter by `ExperimentMetricKey` = the definition id.
+        if (def.id != null && def.version != null) {
+          customMetric.sourceDefinition = { id: def.id, version: def.version };
+        }
         return [{ type: 'custom', customMetric }];
       }
     }

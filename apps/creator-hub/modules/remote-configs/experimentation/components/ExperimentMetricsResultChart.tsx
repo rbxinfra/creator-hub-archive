@@ -15,8 +15,8 @@ import getAnalyticsMetricDisplayConfig from '@modules/experience-analytics-share
 import { useUniverseResource } from '@modules/experience-analytics-shared/hooks/useChartResourceProvider';
 import type RAQIV2ChartSpec from '@modules/experience-analytics-shared/types/RAQIV2ChartSpec';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import { ExperimentMetricToRAQIV2Metric } from '../../api/makeValidatedExperimentationAPI';
-import type { ExperimentMetric } from '../../api/universeExperimentationClientEnums';
+import type { ResultsMetric } from '../utils/resultsMetric';
+import { resultsMetricKey, resultsMetricRaqiMetric } from '../utils/resultsMetric';
 
 // Do not display chart summaries
 const emptySummarySpec = {
@@ -28,7 +28,7 @@ const comparisonWithoutChip = { chip: false } as const;
 
 type ExperimentMetricsResultChartProps = {
   experimentId: string;
-  metrics: NonEmptyArray<ExperimentMetric>;
+  metrics: NonEmptyArray<ResultsMetric>;
   timeSpec: TExplicitTimeRangeSpec;
   isSRMDetected?: boolean;
 };
@@ -42,8 +42,8 @@ const ExperimentMetricsResultChart: FC<ExperimentMetricsResultChartProps> = ({
   const resource = useUniverseResource();
   const { translate } = useTranslationWrapper(useTranslation());
 
-  const [metric, setMetric] = useState<ExperimentMetric>(metrics[0]);
-  const onValueChange = useCallback((event: React.SyntheticEvent, value: ExperimentMetric) => {
+  const [metric, setMetric] = useState<ResultsMetric>(metrics[0]);
+  const onValueChange = useCallback((event: React.SyntheticEvent, value: ResultsMetric) => {
     setMetric(value);
   }, []);
   const renderInput = useCallback<
@@ -61,38 +61,62 @@ const ExperimentMetricsResultChart: FC<ExperimentMetricsResultChartProps> = ({
     [translate],
   );
   const getOptionLabel = useCallback(
-    (option: ExperimentMetric) => {
-      const raqiMetric = ExperimentMetricToRAQIV2Metric[option];
-      return translate(getAnalyticsMetricDisplayConfig(raqiMetric).localizedName);
-    },
+    (option: ResultsMetric) =>
+      option.type === 'custom'
+        ? option.name
+        : translate(getAnalyticsMetricDisplayConfig(resultsMetricRaqiMetric(option)).localizedName),
     [translate],
+  );
+  const isOptionEqualToValue = useCallback(
+    (option: ResultsMetric, value: ResultsMetric) =>
+      resultsMetricKey(option) === resultsMetricKey(value),
+    [],
   );
 
   const {
     chartSpec,
     titleKey,
+    titleLabel,
     definitionTooltipKey,
   }: {
     chartSpec: RAQIV2ChartSpec;
     titleKey: TranslationKey;
+    // Custom metrics have no per-metric translation key; their creator-given
+    // name overrides the title instead.
+    titleLabel: string | undefined;
     definitionTooltipKey: TranslationKey;
   } = useMemo(() => {
-    const raqiMetric = ExperimentMetricToRAQIV2Metric[metric];
+    const raqiMetric = resultsMetricRaqiMetric(metric);
     const metricConfig = getAnalyticsMetricDisplayConfig(raqiMetric);
     return {
       chartSpec: {
         resource,
         timeSpec,
         metric: raqiMetric,
-        breakdown: [RAQIV2Dimension.ExperimentVariant],
+        // A user filter requires its corresponding breakdown, so custom metrics
+        // must break down by ExperimentMetricKey in addition to ExperimentVariant.
+        breakdown:
+          metric.type === 'custom'
+            ? [RAQIV2Dimension.ExperimentMetricKey, RAQIV2Dimension.ExperimentVariant]
+            : [RAQIV2Dimension.ExperimentVariant],
         granularity: RAQIV2MetricGranularity.OneDay,
-        filter: [{ dimension: RAQIV2Dimension.Experiment, values: [experimentId] }],
+        filter:
+          metric.type === 'custom'
+            ? [
+                { dimension: RAQIV2Dimension.Experiment, values: [experimentId] },
+                {
+                  dimension: RAQIV2Dimension.ExperimentMetricKey,
+                  values: [metric.experimentMetricKey],
+                },
+              ]
+            : [{ dimension: RAQIV2Dimension.Experiment, values: [experimentId] }],
         timeAxisBounds: 'disabled',
       },
       titleKey: translationKey(
         `Title.Chart.${raqiMetric}`,
         TranslationNamespace.UniverseConfigAndExperimentation,
       ),
+      titleLabel: metric.type === 'custom' ? metric.name : undefined,
       definitionTooltipKey: metricConfig.localizedDescription,
     };
   }, [experimentId, metric, resource, timeSpec]);
@@ -100,7 +124,7 @@ const ExperimentMetricsResultChart: FC<ExperimentMetricsResultChartProps> = ({
   const chart = useMemo(() => {
     return isSRMDetected ? (
       <SingleChartCardContainer
-        titleLabel={translate(titleKey)}
+        titleLabel={titleLabel ?? translate(titleKey)}
         chartSummarySpecs={emptySummarySpec.totalSummaryTypes}
         abnormalState={{
           status: ChartAbnormalStatus.NoData,
@@ -113,6 +137,7 @@ const ExperimentMetricsResultChart: FC<ExperimentMetricsResultChartProps> = ({
     ) : (
       <RAQIV2GenericChart
         titleKey={titleKey}
+        titleLabel={titleLabel}
         definitionTooltipKey={definitionTooltipKey}
         spec={chartSpec}
         chartKeyOrConfig={null}
@@ -123,7 +148,7 @@ const ExperimentMetricsResultChart: FC<ExperimentMetricsResultChartProps> = ({
         displayOptions={{ hideTotalSeriesInChart: true }}
       />
     );
-  }, [chartSpec, definitionTooltipKey, isSRMDetected, titleKey, translate]);
+  }, [chartSpec, definitionTooltipKey, isSRMDetected, titleKey, titleLabel, translate]);
 
   return (
     <>
@@ -135,6 +160,7 @@ const ExperimentMetricsResultChart: FC<ExperimentMetricsResultChartProps> = ({
           options={metrics}
           renderInput={renderInput}
           getOptionLabel={getOptionLabel}
+          isOptionEqualToValue={isOptionEqualToValue}
           fullWidth
         />
       </Grid>

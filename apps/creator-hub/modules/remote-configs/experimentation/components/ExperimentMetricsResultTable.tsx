@@ -27,10 +27,10 @@ import type {
 import { TableCellBackgroundColor } from '@modules/charts-generic/tables/types/TableCellBackgroundColor';
 import { getComparisonChipSpec } from '@modules/charts-generic/utils/comparisonChipUtils';
 import getAnalyticsMetricDisplayConfig from '@modules/experience-analytics-shared/constants/AnalyticsMetricDisplayConfig';
+import type { TRAQIV2NumericUIMetric } from '@modules/experience-analytics-shared/constants/AnalyticsMetricDisplayConfig';
 import { generateAnalyticsNumberFormattingSpec } from '@modules/experience-analytics-shared/utils/analyticsNumberFormattingSpec';
 import type { RAQIV2QueryResponses } from '@modules/experience-analytics-shared/utils/combineRAQIV2QueryResponses';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import { ExperimentMetricToRAQIV2Metric } from '../../api/makeValidatedExperimentationAPI';
 import { ExperimentMetric } from '../../api/universeExperimentationClientEnums';
 import type {
   ValidExperimentConfiguration,
@@ -40,6 +40,8 @@ import {
   DEFAULT_EARLY_HARM_DURATION_HRS,
   DEFAULT_EARLY_HARM_UPDATE_FREQUENCY_MINS,
 } from '../constants/earlyHarmAnalysisDefaults';
+import type { ResultsMetric } from '../utils/resultsMetric';
+import { resultsMetricRaqiMetric } from '../utils/resultsMetric';
 import ConfidenceIntervalDialog, {
   type ConfidenceIntervalDialogContentProps,
 } from './ConfidenceIntervalDialog';
@@ -69,10 +71,14 @@ type ExperimentMetricsResultTableProps = {
   state: GenericChartState;
   titleKey: TranslationKey;
   tooltipKey?: TranslationKey;
-  raqiResponseByMetric: Map<ExperimentMetric, RAQIV2QueryResponses | null>;
+  // Responses keyed by the stable results-metric key (see `resultsMetricKey`).
+  raqiResponseByMetric: Map<string, RAQIV2QueryResponses | null>;
+  // Descriptor for each results-metric key: a built-in metric or a custom metric
+  // (which carries its display name + queryable RAQI metric).
+  metricsByKey: Map<string, ResultsMetric>;
   experimentVariantsResults?: ValidExperimentVariantsResults;
-  /** Metrics will be sorted alphabetically unless a custom sort order is provided */
-  metricsSortOrder?: Array<ExperimentMetric>;
+  /** Metrics will be sorted alphabetically unless a custom sort order (of stable keys) is provided */
+  metricsSortOrder?: string[];
   showResultsUpdatedAt?: boolean;
   isSRMDetected?: boolean;
   isEarlyHarmAnalysisPeriod?: boolean;
@@ -84,6 +90,7 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
   titleKey,
   tooltipKey,
   raqiResponseByMetric,
+  metricsByKey,
   experimentVariantsResults,
   metricsSortOrder,
   showResultsUpdatedAt,
@@ -224,16 +231,17 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
   const updateCellValue = useCallback(
     ({
       key,
+      raqiMetric,
       variant,
       variantValue,
       rows,
     }: {
-      key: ExperimentMetric;
+      key: string;
+      raqiMetric: TRAQIV2NumericUIMetric;
       variant: { variantId: string };
       variantValue: number;
-      rows: Map<ExperimentMetric, { [variantId: string]: CellDataType }>;
+      rows: Map<string, { [variantId: string]: CellDataType }>;
     }) => {
-      const raqiMetric = ExperimentMetricToRAQIV2Metric[key];
       const analyticsFormattingSpec = generateAnalyticsNumberFormattingSpec({
         metric: raqiMetric,
         context: NumberContext.TableDataPoint,
@@ -331,23 +339,43 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
     ],
   );
 
+  // The localized row label for a results metric: the creator-provided name for
+  // custom metrics, the metric catalog's localized name for built-ins.
+  const metricLabel = useCallback(
+    (resultsMetric: ResultsMetric): string =>
+      resultsMetric.type === 'custom'
+        ? resultsMetric.name
+        : translate(
+            getAnalyticsMetricDisplayConfig(resultsMetricRaqiMetric(resultsMetric)).localizedName,
+          ),
+    [translate],
+  );
+
   const adaptToRows = useCallback(
-    (responses: Map<ExperimentMetric, RAQIV2QueryResponses | null>) => {
+    (responses: Map<string, RAQIV2QueryResponses | null>) => {
       if (!baselineVariant) {
         return emptyArray;
       }
 
-      const columnsByMetric = new Map<ExperimentMetric, { [variantId: string]: CellDataType }>();
+      const columnsByMetric = new Map<string, { [variantId: string]: CellDataType }>();
       responses.forEach((queryResponse, key) => {
-        // Skip null responses completely
-        if (!queryResponse) {
+        // Skip null responses and keys with no known descriptor completely.
+        const resultsMetric = metricsByKey.get(key);
+        if (!queryResponse || !resultsMetric) {
           return;
         }
+        const raqiMetric = resultsMetricRaqiMetric(resultsMetric);
 
         const responseValues = queryResponse.response?.values ?? emptyArray;
         if (responseValues.length === 0) {
           orderedExperimentVariants.forEach((variant) => {
-            updateCellValue({ key, variant, variantValue: Number.NaN, rows: columnsByMetric });
+            updateCellValue({
+              key,
+              raqiMetric,
+              variant,
+              variantValue: Number.NaN,
+              rows: columnsByMetric,
+            });
           });
           return;
         }
@@ -364,10 +392,16 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
           if (variant) {
             if (isSRMDetected) {
               // show N/A on all cells if srm detected
-              updateCellValue({ key, variant, variantValue: Number.NaN, rows: columnsByMetric });
+              updateCellValue({
+                key,
+                raqiMetric,
+                variant,
+                variantValue: Number.NaN,
+                rows: columnsByMetric,
+              });
             } else {
               const variantValue = metricValue.dataPoints?.[0]?.value ?? Number.NaN;
-              updateCellValue({ key, variant, variantValue, rows: columnsByMetric });
+              updateCellValue({ key, raqiMetric, variant, variantValue, rows: columnsByMetric });
             }
           }
         });
@@ -378,42 +412,63 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
           if (metricsSortOrder) {
             return metricsSortOrder.indexOf(rowA) - metricsSortOrder.indexOf(rowB);
           }
-          const { localizedName: localizedNameA } = getAnalyticsMetricDisplayConfig(
-            ExperimentMetricToRAQIV2Metric[rowA],
-          );
-          const { localizedName: localizedNameB } = getAnalyticsMetricDisplayConfig(
-            ExperimentMetricToRAQIV2Metric[rowB],
-          );
-          return translate(localizedNameA).localeCompare(translate(localizedNameB));
+          const resultsMetricA = metricsByKey.get(rowA);
+          const resultsMetricB = metricsByKey.get(rowB);
+          if (!resultsMetricA || !resultsMetricB) {
+            return 0;
+          }
+          return metricLabel(resultsMetricA).localeCompare(metricLabel(resultsMetricB));
         })
-        .map(([metric, variantCellData]) => {
-          const raqiMetric = ExperimentMetricToRAQIV2Metric[metric];
+        .flatMap(([key, variantCellData]) => {
+          const resultsMetric = metricsByKey.get(key);
+          if (!resultsMetric) {
+            return [];
+          }
+          const raqiMetric = resultsMetricRaqiMetric(resultsMetric);
+          // Only built-in metrics have per-variant stat-sig / CI results from the
+          // results API. Custom metrics are queried via RAQI only, so they show
+          // absolute values + lift chips but no significance shading or CI dialog.
+          const builtInMetric = resultsMetric.type === 'builtIn' ? resultsMetric.metric : undefined;
           const { isPositiveGood } = getAnalyticsMetricDisplayConfig(raqiMetric);
-          const hasResultsApiMetric = Array.from(
-            experimentVariantsResults?.variantResults.values() ?? [],
-          ).some((metricResults) => metricResults.has(metric));
+          const hasResultsApiMetric =
+            builtInMetric !== undefined &&
+            Array.from(experimentVariantsResults?.variantResults.values() ?? []).some(
+              (metricResults) => metricResults.has(builtInMetric),
+            );
+          // During the early-harm period, a metric is unavailable when it has no
+          // results-API data: every custom metric (early harm is built-in only)
+          // and any built-in metric absent from the EHD result set.
           const isUnavailableEarlyHarmMetric = isEarlyHarmAnalysisPeriod && !hasResultsApiMetric;
           const unavailableEarlyHarmCellProps = isUnavailableEarlyHarmMetric
             ? { rowDisabled: true }
             : undefined;
 
-          const metricTitle = translate(
-            translationKey(
-              `Title.Chart.${raqiMetric}`,
-              TranslationNamespace.UniverseConfigAndExperimentation,
-            ),
-          );
+          const metricTitle =
+            resultsMetric.type === 'custom'
+              ? resultsMetric.name
+              : translate(
+                  translationKey(
+                    `Title.Chart.${raqiMetric}`,
+                    TranslationNamespace.UniverseConfigAndExperimentation,
+                  ),
+                );
 
+          // A custom metric can legitimately return rows for only some variants
+          // (e.g. the tracked event never fired for the baseline), so the
+          // baseline cell may be absent — guard the access to avoid crashing the
+          // whole results tab.
           const baselineCellData = variantCellData[baselineVariant.variantId];
           const baselineValue =
-            baselineCellData.type === ColumnType.Number ? baselineCellData.value : Number.NaN;
+            baselineCellData?.type === ColumnType.Number ? baselineCellData.value : Number.NaN;
 
           const cellDataWithComparisonSpec = Object.entries(variantCellData).map(
             ([variantId, cellData]) => {
               if (cellData.type === ColumnType.Number && variantId !== baselineVariant.variantId) {
                 const statsSig =
-                  experimentVariantsResults?.variantResults.get(variantId)?.get(metric)
-                    ?.isStatisticallySignificant ?? false;
+                  (builtInMetric !== undefined &&
+                    experimentVariantsResults?.variantResults.get(variantId)?.get(builtInMetric)
+                      ?.isStatisticallySignificant) ??
+                  false;
 
                 const comparisonChipSpec = shouldShowComparisonChip({
                   cellData,
@@ -486,8 +541,9 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
                 },
           );
 
-          if (!isSRMDetected && !isUnavailableEarlyHarmMetric) {
-            // only show confidence interval button if metric is available
+          // The confidence-interval dialog is backed by results-API stat data,
+          // which only exists for built-in metrics.
+          if (builtInMetric !== undefined && !isSRMDetected && !isUnavailableEarlyHarmMetric) {
             row.set(ActionColumnKey, {
               type: ColumnType.Actions,
               actions: [
@@ -495,11 +551,11 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
                   actionType: 'confidence-interval',
                   onActionInvoked: () => {
                     onViewConfidenceIntervalActionInvoked({
-                      metric,
+                      metric: builtInMetric,
                       cellDataWithVariantId: cellDataWithComparisonSpec,
                     });
                   },
-                  actionOn: metric,
+                  actionOn: builtInMetric,
                   renderedAsInNonCompactTable: 'dedicated-button',
                   displayLabel: translate(
                     translationKey(
@@ -511,7 +567,7 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
               ],
             });
           }
-          return row;
+          return [row];
         });
     },
     [
@@ -519,6 +575,8 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
       experimentVariantsResults,
       isEarlyHarmAnalysisPeriod,
       isSRMDetected,
+      metricLabel,
+      metricsByKey,
       metricsSortOrder,
       onViewConfidenceIntervalActionInvoked,
       orderedExperimentVariants,

@@ -52,6 +52,8 @@ import StopExperimentButton from '../components/StopExperimentButton';
 import useExperiment from '../hooks/useExperiment';
 import useExperimentSRMDetected from '../hooks/useExperimentSRMDetected';
 import useExperimentVariantsResults from '../hooks/useExperimentVariantsResults';
+import type { ResultsMetric } from '../utils/resultsMetric';
+import { resultsMetricKey, toResultsMetrics } from '../utils/resultsMetric';
 
 const emptyArray: never[] = [];
 
@@ -148,19 +150,42 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({ experim
     [experimentVariantsResults],
   );
 
-  const { orderedVariants, orederedGoalMetrics, orederedLearningMetrics, timeSpec } =
-    useMemo(() => {
-      const variants = experiment?.variants ?? emptyArray;
-      const goalMetrics = experiment?.goalMetrics ?? emptyArray;
-      const learningMetrics = experiment?.learningMetrics ?? emptyArray;
+  const {
+    orderedVariants,
+    goalResultsMetrics,
+    learningResultsMetrics,
+    goalMetricKeys,
+    learningMetricKeys,
+    metricsByKey,
+    timeSpec,
+  } = useMemo(() => {
+    const variants = experiment?.variants ?? emptyArray;
+    // Prefer the ordered (built-in + custom interleaved) lists from the
+    // metricConfiguration read; fall back to the legacy built-in-only lists.
+    const goalMetrics = toResultsMetrics(
+      experiment?.orderedGoalMetrics,
+      experiment?.goalMetrics ?? emptyArray,
+    );
+    const learningMetrics = toResultsMetrics(
+      experiment?.orderedLearningMetrics,
+      experiment?.learningMetrics ?? emptyArray,
+    );
 
-      return {
-        orderedVariants: variants.slice().sort((a) => (a.isBaseline ? -1 : 0)),
-        orederedGoalMetrics: goalMetrics,
-        orederedLearningMetrics: learningMetrics.sort((a, b) => a.localeCompare(b)),
-        timeSpec: getExperimentTimeSpec(experiment),
-      };
-    }, [experiment]);
+    const byKey = new Map<string, ResultsMetric>();
+    [...goalMetrics, ...learningMetrics].forEach((metric) => {
+      byKey.set(resultsMetricKey(metric), metric);
+    });
+
+    return {
+      orderedVariants: variants.slice().sort((a) => (a.isBaseline ? -1 : 0)),
+      goalResultsMetrics: goalMetrics,
+      learningResultsMetrics: learningMetrics,
+      goalMetricKeys: goalMetrics.map(resultsMetricKey),
+      learningMetricKeys: learningMetrics.map(resultsMetricKey),
+      metricsByKey: byKey,
+      timeSpec: getExperimentTimeSpec(experiment),
+    };
+  }, [experiment]);
 
   const isD7RetentionLikelyToBeBlank = useMemo(() => {
     const sevenDaysAgo = subDays(startOfToday(), 8);
@@ -173,65 +198,104 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({ experim
   }, [experiment]);
 
   const makeRequestsForMetrics = useCallback(
-    async (metrics: ExperimentMetric[]) => {
+    async (keys: string[]) => {
       const responses = await Promise.all(
-        metrics.map(async (metric) => {
-          if (!isEhdResultsFlagReady) {
+        keys.map(async (key) => {
+          const resultsMetric = metricsByKey.get(key);
+          if (!resultsMetric || !isEhdResultsFlagReady) {
             return {
-              key: metric,
+              key,
               response: {
                 response: null,
               },
             };
           }
 
+          // During the early-harm period, built-in metrics come from the results
+          // API (not RAQI). Custom metrics have no early-harm support, so they
+          // render as unavailable: a null response yields an N/A row that the
+          // table greys out (matching built-in metrics absent from the EHD data).
           if (isEarlyHarmAnalysisPeriod) {
             return {
-              key: metric,
-              response: buildResultsBasedResponseForMetric(
-                metric,
-                experimentVariantsResults,
-                orderedVariants,
-              ),
+              key,
+              response:
+                resultsMetric.type === 'builtIn'
+                  ? buildResultsBasedResponseForMetric(
+                      resultsMetric.metric,
+                      experimentVariantsResults,
+                      orderedVariants,
+                    )
+                  : { response: null },
             };
           }
+
+          // Custom metrics are filtered by the ExperimentMetricKey dimension
+          // (the `id:version` key) in addition to the experiment id, and — since
+          // a user filter requires its corresponding breakdown — must ALSO break
+          // down by ExperimentMetricKey (the gateway rejects the query otherwise).
+          const filter =
+            resultsMetric.type === 'custom'
+              ? [
+                  { dimension: RAQIV2Dimension.Experiment, values: [experimentId] },
+                  {
+                    dimension: RAQIV2Dimension.ExperimentMetricKey,
+                    values: [resultsMetric.experimentMetricKey],
+                  },
+                ]
+              : [{ dimension: RAQIV2Dimension.Experiment, values: [experimentId] }];
+          const breakdown =
+            resultsMetric.type === 'custom'
+              ? [RAQIV2Dimension.ExperimentMetricKey, RAQIV2Dimension.ExperimentVariant]
+              : [RAQIV2Dimension.ExperimentVariant];
+          const raqiMetric =
+            resultsMetric.type === 'builtIn'
+              ? ExperimentMetricToRAQIV2Metric[resultsMetric.metric]
+              : resultsMetric.raqiMetric;
 
           const response = await makeRAQIV2Request(
             {
               resource,
-              metric: ExperimentMetricToRAQIV2Metric[metric],
+              metric: raqiMetric,
               granularity: RAQIV2MetricGranularity.None,
-              breakdown: [RAQIV2Dimension.ExperimentVariant],
-              filter: [{ dimension: RAQIV2Dimension.Experiment, values: [experimentId] }],
+              breakdown,
+              filter,
               timeSpec,
             },
             raqiClient,
           );
 
-          // For D1/D7 retention, display N/A instead of 0% if the experiment started within the last 1/7 days.
-          // The IXP response may return 0 in this scenario, so we check for that here.
-          // If all returned data points are 0, treat the result as null to represent N/A.
+          // For built-in D1/D7 retention, display N/A instead of 0% if the
+          // experiment started within the last 1/7 days. The IXP response may
+          // return 0 in this scenario, so we check for that here. If all
+          // returned data points are 0, treat the result as null to represent N/A.
           if (
-            metric === ExperimentMetric.Day7Retention ||
-            metric === ExperimentMetric.Day1Retention
+            resultsMetric.type === 'builtIn' &&
+            (resultsMetric.metric === ExperimentMetric.Day7Retention ||
+              resultsMetric.metric === ExperimentMetric.Day1Retention)
           ) {
             const areDataPointsZero = response.response?.values?.every(
               (v) => v.dataPoints?.length === 1 && v.dataPoints[0].value === 0,
             );
 
             if (areDataPointsZero) {
-              if (metric === ExperimentMetric.Day7Retention && isD7RetentionLikelyToBeBlank) {
+              if (
+                resultsMetric.metric === ExperimentMetric.Day7Retention &&
+                isD7RetentionLikelyToBeBlank
+              ) {
                 return {
-                  key: metric,
+                  key,
                   response: {
                     response: null,
                   },
                 };
               }
 
-              if (metric === ExperimentMetric.Day1Retention && isD1RetentionLikelyToBeBlank) {
+              if (
+                resultsMetric.metric === ExperimentMetric.Day1Retention &&
+                isD1RetentionLikelyToBeBlank
+              ) {
                 return {
-                  key: metric,
+                  key,
                   response: {
                     response: null,
                   },
@@ -241,7 +305,7 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({ experim
           }
 
           return {
-            key: metric,
+            key,
             response,
           };
         }),
@@ -255,6 +319,7 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({ experim
       isD7RetentionLikelyToBeBlank,
       isEarlyHarmAnalysisPeriod,
       isEhdResultsFlagReady,
+      metricsByKey,
       orderedVariants,
       raqiClient,
       resource,
@@ -263,20 +328,30 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({ experim
   );
 
   const { data: responsesByGoalMetric, ...goalMetricState } = useMappedApiRequest(
-    orederedGoalMetrics,
+    goalMetricKeys,
     makeRequestsForMetrics,
     areMetricRequestsEnabled,
   );
 
   const { data: responsesByLearningMetric, ...learningMetricState } = useMappedApiRequest(
-    orederedLearningMetrics,
+    learningMetricKeys,
     makeRequestsForMetrics,
     areMetricRequestsEnabled,
   );
 
-  const availableMetricOptions: ExperimentMetric[] = useMemo(() => {
-    return Array.from(new Set([...orederedGoalMetrics, ...orederedLearningMetrics]));
-  }, [orederedGoalMetrics, orederedLearningMetrics]);
+  // Deduplicate the goal + learning metrics by stable key for the chart selector.
+  const availableMetricOptions: ResultsMetric[] = useMemo(() => {
+    const seen = new Set<string>();
+    const options: ResultsMetric[] = [];
+    [...goalResultsMetrics, ...learningResultsMetrics].forEach((metric) => {
+      const key = resultsMetricKey(metric);
+      if (!seen.has(key)) {
+        seen.add(key);
+        options.push(metric);
+      }
+    });
+    return options;
+  }, [goalResultsMetrics, learningResultsMetrics]);
 
   const chartTimeSpec = useMemo(() => {
     const resultsTime = experimentVariantsResults?.resultsTime;
@@ -415,6 +490,7 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({ experim
           TranslationNamespace.UniverseConfigAndExperimentation,
         )}
         raqiResponseByMetric={responsesByGoalMetric}
+        metricsByKey={metricsByKey}
         experimentVariantsResults={experimentVariantsResults}
         showResultsUpdatedAt={!isSRMDetected}
         isSRMDetected={isSRMDetected}
@@ -432,6 +508,7 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({ experim
           TranslationNamespace.UniverseConfigAndExperimentation,
         )}
         raqiResponseByMetric={responsesByLearningMetric}
+        metricsByKey={metricsByKey}
         experimentVariantsResults={experimentVariantsResults}
         isSRMDetected={isSRMDetected}
         isEarlyHarmAnalysisPeriod={isEarlyHarmAnalysisPeriod}

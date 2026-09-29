@@ -30,7 +30,7 @@ import {
   buildMetricConfiguration,
   metricConfigurationToFormFields,
   metricSelectionBuiltInMetrics,
-  metricSelectionOrderedGoalMetrics,
+  metricSelectionOrderedMetrics,
   reconstructCustomMetric,
 } from '../experimentation/utils/experimentMetricConfiguration';
 import {
@@ -456,10 +456,14 @@ export const toValidGetExperimentResponse = (
   const validLearningMetrics =
     configLearningMetrics.length > 0 ? configLearningMetrics : legacyLearningMetrics;
 
-  // The full, ordered goal-metric list (built-in + custom interleaved) for a
-  // faithful review display; only populated on the metricConfiguration path.
+  // The full, ordered goal/learning metric lists (built-in + custom interleaved)
+  // for a faithful review/results display; only populated on the
+  // metricConfiguration path.
   const orderedGoalMetrics = experiment.metricConfiguration
-    ? metricSelectionOrderedGoalMetrics(metricSelection?.goalMetrics)
+    ? metricSelectionOrderedMetrics(metricSelection?.goalMetrics)
+    : undefined;
+  const orderedLearningMetrics = experiment.metricConfiguration
+    ? metricSelectionOrderedMetrics(metricSelection?.learningMetrics)
     : undefined;
 
   // A goal is required, unless the metricConfiguration carries it as a custom
@@ -483,6 +487,7 @@ export const toValidGetExperimentResponse = (
       goalMetrics: validGoalMetrics,
       learningMetrics: validLearningMetrics,
       orderedGoalMetrics,
+      orderedLearningMetrics,
       durationDays: toValidDurationDays(experiment.duration),
       targetingCriteria: experiment.targetingCriteria,
       isEarlyHarmAnalysisPeriod: experiment.isEarlyHarmAnalysisPeriod ?? false,
