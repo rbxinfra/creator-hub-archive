@@ -24,6 +24,7 @@ import * as localizationFlags from './localization';
 import * as monetizationFlags from './monetization';
 import * as payoutsFlags from './payouts';
 import * as presetChatFlags from './presetChat';
+import * as talentHubFlags from './talentHub';
 
 export const generatedFlags = [
     {
@@ -1071,6 +1072,16 @@ export const generatedFlags = [
       metadata: {
         namespace: 'preset-chat',
         name: 'presetChatEnabled',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
+      flag: talentHubFlags.enableTalentHubV2,
+      metadata: {
+        namespace: 'talent-hub',
+        name: 'enableTalentHubV2',
         defaultValue: false,
         valueType: 'boolean',
         contextType: 'static',
