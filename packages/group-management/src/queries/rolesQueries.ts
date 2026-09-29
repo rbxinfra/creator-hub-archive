@@ -75,7 +75,7 @@ export const useGetGroupUsersWithRoles = (
         limit,
         includePrivate: true,
         cursor: cursor ?? undefined,
-        ...(roleId === null && { sortOrder: V2GroupsGroupIdUsersGetSortOrderEnum.Desc }),
+        sortOrder: V2GroupsGroupIdUsersGetSortOrderEnum.Desc,
       });
     },
   });
