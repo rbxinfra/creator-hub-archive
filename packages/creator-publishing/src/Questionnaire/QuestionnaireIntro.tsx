@@ -38,9 +38,9 @@ const QuestionnaireIntro: FunctionComponent<TQuestionnaireIntroProps> = ({
   const handleSelectNo = useCallback(() => onSelect('no'), [onSelect]);
 
   return (
-    <div className='flex flex-col height-[100vh] [box-sizing:border-box] gap-large padding-large max-width-[640px] [.studio-webview_&]:padding-none'>
+    <div className='flex flex-col [box-sizing:border-box] gap-large padding-y-large max-width-[640px] [.studio-webview_&]:height-[100vh] [.studio-webview_&]:padding-none'>
       <div data-publishing-transition-content className='min-height-0 grow scroll-y'>
-        <div className='flex min-height-full flex-col gap-medium [.studio-webview_&]:padding-x-xxlarge'>
+        <div className='flex min-height-full flex-col gap-medium padding-x-large [.studio-webview_&]:padding-x-xxlarge'>
           {publishErrorKey !== undefined && (
             <PublishingErrorAlert translationKey={publishErrorKey} />
           )}
@@ -71,7 +71,7 @@ const QuestionnaireIntro: FunctionComponent<TQuestionnaireIntroProps> = ({
               </div>
             </div>
 
-            <div className='flex flex-col gap-small [&>button]:padding-medium'>
+            <div className='flex flex-col gap-small [&>button]:padding-medium [&_button:focus:not(:focus-visible)]:outline-none'>
               <OptionSelector
                 layout='Horizontal'
                 size='Small'
@@ -97,7 +97,7 @@ const QuestionnaireIntro: FunctionComponent<TQuestionnaireIntroProps> = ({
         </div>
       </div>
 
-      <footer className='flex shrink-0 gap-small items-center justify-end [.studio-webview_&]:padding-x-xxlarge'>
+      <footer className='flex shrink-0 gap-small items-center justify-end padding-x-large [.studio-webview_&]:padding-x-xxlarge'>
         {hasNoRestrictedContent ? (
           <span className='text-body-small content-muted margin-right-auto'>
             <Translate translationKey='Description.Publish' namespace={NAMESPACE} />
