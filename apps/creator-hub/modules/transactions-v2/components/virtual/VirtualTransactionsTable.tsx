@@ -33,6 +33,7 @@ import useTransactionThumbnails from '../../hooks/useTransactionThumbnails';
 import useVirtualTransactionLabels from '../../hooks/useVirtualTransactionLabels';
 import type { TransactionSourceKind, VirtualTransaction } from '../../types';
 import { formatFixedPointWholeNumber, formatWholeNumber } from '../../utils/fixedPointFormatting';
+import { getPaginationTotal } from '../../utils/paginationTotal';
 import {
   getSourceThumbnailTarget,
   getTransactionThumbnailUrl,
@@ -188,7 +189,7 @@ const VirtualTransactionsTable: FC<VirtualTransactionsTableProps> = ({
   );
   const rangeStart = (page - 1) * pageSize + 1;
   const rangeEnd = rangeStart + transactions.length - 1;
-  const knownTotal = Math.max(totalCount ?? 0, rangeEnd + (hasNextPage ? pageSize : 0));
+  const knownTotal = getPaginationTotal({ rangeEnd, pageSize, hasNextPage, totalCount });
 
   return (
     <div

@@ -32,6 +32,7 @@ import { formatDate, formatTime } from '@modules/miscellaneous/utils/dateUtils';
 import useWalletTransactionLabels from '../../hooks/useWalletTransactionLabels';
 import type { FiatTransaction, TransactionSourceKind } from '../../types';
 import { formatFixedPointCurrency, formatWholeNumber } from '../../utils/fixedPointFormatting';
+import { getPaginationTotal } from '../../utils/paginationTotal';
 import {
   PaginationRangeSkeleton,
   TransactionTableSkeletonRows,
@@ -69,6 +70,7 @@ export interface WalletTransactionsTableProps {
   page?: number;
   pageSize?: number;
   hasNextPage?: boolean;
+  totalCount?: number;
   isLoading?: boolean;
   onPageChange?: (page: number) => void;
   onPageSizeChange?: (pageSize: number) => void;
@@ -83,6 +85,7 @@ const WalletTransactionsTable: FC<WalletTransactionsTableProps> = ({
   page = 1,
   pageSize = 10,
   hasNextPage = false,
+  totalCount,
   isLoading = false,
   onPageChange,
   onPageSizeChange,
@@ -148,7 +151,7 @@ const WalletTransactionsTable: FC<WalletTransactionsTableProps> = ({
   );
   const rangeStart = (page - 1) * pageSize + 1;
   const rangeEnd = rangeStart + transactions.length - 1;
-  const knownTotal = rangeEnd + (hasNextPage ? pageSize : 0);
+  const knownTotal = getPaginationTotal({ rangeEnd, pageSize, hasNextPage, totalCount });
   const lastKnownPage = page + (hasNextPage ? 1 : 0);
 
   return (

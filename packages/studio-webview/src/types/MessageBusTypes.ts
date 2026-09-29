@@ -25,10 +25,36 @@ export interface InternalInitResponseParams {
   metadata?: Record<string, string>; // Optional object to store metadata from Studio (ex: studioSid, placeId, etc)
 }
 
+export type SnackbarType = 'Loading' | 'Error' | 'Info';
+
+export type SnackbarResult = 'Success' | 'Error';
+
+export interface ShowSnackbarPayload {
+  itemId: string;
+  message: string;
+  actionButtonText?: string;
+  type?: SnackbarType;
+  progress?: number;
+  result?: SnackbarResult;
+}
+
+export interface HideSnackbarPayload {
+  itemId: string;
+}
+
+export type SnackbarError = 'INVALID_PARAMS' | 'DIALOG_MANAGER_NOT_FOUND' | 'SNACKBAR_FAILED';
+
+export interface SnackbarResponse {
+  success: boolean;
+  error?: SnackbarError;
+}
+
 export interface BaseEventTypes {
   'internal:changeTheme': RequestResponseParams<InternalChangeThemeRequestParams, EmptyParams>;
   'internal:changeVolume': RequestResponseParams<InternalChangeVolumeRequestParams, EmptyParams>;
+  'internal:hideSnackbar': RequestResponseParams<HideSnackbarPayload, SnackbarResponse>;
   'internal:init': RequestResponseParams<InternalInitRequestParams, InternalInitResponseParams>;
+  'internal:showSnackbar': RequestResponseParams<ShowSnackbarPayload, SnackbarResponse>;
 }
 
 export type MessageName = keyof BaseEventTypes;

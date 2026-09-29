@@ -451,6 +451,7 @@ const WalletTransactionsWorkspace: FC<WalletTransactionsWorkspaceProps> = ({
           page={page}
           pageSize={pageSize}
           hasNextPage={hasNextPage}
+          totalCount={totals.data?.transactionCount}
           isLoading={pageIsLoading}
           onPageChange={changePage}
           onPageSizeChange={changePageSize}
