@@ -12,6 +12,7 @@ import type {
   RobloxApiDevelopModelsStatisticsResponse,
   RobloxApiDevelopModelsUniverseModel,
   RobloxApiDevelopModelsUniverseSettingsResponse,
+  RobloxApiDevelopModelsPlaytestersResponse,
   RobloxApiDevelopModelsDeveloperProductRevenue,
   RobloxWebWebAPIModelsApiArrayResponseRobloxApiDevelopAssetModel,
   RobloxWebWebAPIModelsApiPageResponseRobloxApiDevelopModelsIPlaceModel,
@@ -362,6 +363,22 @@ export class DevelopClient {
     universeId: number,
   ): Promise<RobloxApiDevelopModelsUniverseSettingsResponse> {
     return this.universeSettingsApi.v1UniversesUniverseIdConfigurationGet({ universeId });
+  }
+
+  getPlaytesters(universeId: number): Promise<RobloxApiDevelopModelsPlaytestersResponse> {
+    return this.universeSettingsApi.v1UniversesUniverseIdConfigurationPlaytestersGet({
+      universeId,
+    });
+  }
+
+  removePlaytesters(
+    universeId: number,
+    playtesterUserIds: Array<number>,
+  ): Promise<RobloxApiDevelopModelsPlaytestersResponse> {
+    return this.universeSettingsApi.v1UniversesUniverseIdConfigurationPlaytestersDelete({
+      universeId,
+      request: { playtesters: playtesterUserIds },
+    });
   }
 
   setUniverseConfiguration(

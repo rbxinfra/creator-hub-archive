@@ -798,6 +798,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: creatorGameopsFlags.enableEarlyTestersUserOwnedGame,
+      metadata: {
+        namespace: 'creator-gameops',
+        name: 'enableEarlyTestersUserOwnedGame',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
       flag: creatorPlatformFlags.isUpdatedPublishingFlowEnabled,
       metadata: {
         namespace: 'creator-platform',

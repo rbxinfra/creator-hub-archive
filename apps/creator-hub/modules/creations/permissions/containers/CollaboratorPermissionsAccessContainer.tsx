@@ -181,7 +181,7 @@ const CollaboratorPermissionsContent: FunctionComponent<CollaboratorPermissionsC
   return <PermissionsContainer entity={entity} creatorFilter={creatorFilter} uiConfig={uiConfig} />;
 };
 
-const CollaboratorPermissionsContainer: FunctionComponent = () => {
+const CollaboratorPermissionsAccessContainer: FunctionComponent = () => {
   const router = useRouter();
   const route = useUniverseId();
   const reload = useCallback(() => {
@@ -199,7 +199,7 @@ const CollaboratorPermissionsContainer: FunctionComponent = () => {
   return <CollaboratorPermissionsContent universeId={route.universeId} />;
 };
 
-export default withTranslation(CollaboratorPermissionsContainer, [
+export default withTranslation(CollaboratorPermissionsAccessContainer, [
   TranslationNamespace.Creations,
   TranslationNamespace.Error,
 ]);

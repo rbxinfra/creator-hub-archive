@@ -39,7 +39,9 @@ export const MOCK_PAST_EXPERIMENTS: PastExperimentWithCustomMetrics[] = [
         category: CustomMetricCategory.Custom,
         calculation: CustomMetricCalculation.CustomPenetration,
         customEvent: 'HerbsCollected',
-        filters: [{ dimension: RAQIV2Dimension.CustomField2, values: ['MeadowMap1'] }],
+        // Participation measures all enrolled users, so it carries no filters
+        // (see `INCOMPATIBLE_FILTER_DIMENSIONS_BY_CALCULATION`).
+        filters: [],
       },
     ],
   },

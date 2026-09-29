@@ -36,6 +36,8 @@ import {
   CALCULATIONS_BY_CATEGORY,
   CUSTOM_METRIC_CATEGORY_ORDER,
   FILTER_DIMENSIONS_BY_CATEGORY,
+  getIncompatibleFilterDimensions,
+  isCalculationAllowedWithFilters,
 } from '../utils/customMetricOptions';
 import CustomMetricDimensionValueSelect from './CustomMetricDimensionValueSelect';
 import CustomMetricFilterRows from './CustomMetricFilterRows';
@@ -106,6 +108,7 @@ const CustomMetricDrawerContent: FC<CustomMetricDrawerContentProps> = ({
   // by a form-change subscription (an event, not render-derived state) so the
   // name is recomputed only when a field actually changes.
   useEffect(() => {
+    // oxlint-disable-next-line react/incompatible-library -- react-hook-form watch() returns a subscription the React Compiler cannot safely memoize
     const subscription = watch((_values, { name: changedField }) => {
       // Skip our own writes / the creator's manual edits to the name field.
       if (changedField === 'name' || nameManuallyEditedRef.current) {
@@ -234,8 +237,22 @@ const CustomMetricDrawerContent: FC<CustomMetricDrawerContentProps> = ({
                     isDisabled={disabled}
                     placeholder={labels.calculationPlaceholder}
                     onValueChange={(next) => {
-                      if (isValidEnumValue(CustomMetricCalculation, next)) {
-                        field.onChange(next);
+                      if (!isValidEnumValue(CustomMetricCalculation, next)) {
+                        return;
+                      }
+                      field.onChange(next);
+                      // Penetration/participation calculations can't be combined
+                      // with certain filters (see
+                      // `INCOMPATIBLE_FILTER_DIMENSIONS_BY_CALCULATION`) — drop any
+                      // now-incompatible filter rows so the draft stays valid.
+                      const incompatible = getIncompatibleFilterDimensions(next);
+                      if (incompatible.length > 0) {
+                        setValue(
+                          'filters',
+                          getValues('filters').filter(
+                            (filter) => !incompatible.includes(filter.dimension),
+                          ),
+                        );
                       }
                     }}>
                     <Menu>
@@ -244,6 +261,12 @@ const CustomMetricDrawerContent: FC<CustomMetricDrawerContentProps> = ({
                           key={calculation}
                           value={calculation}
                           title={labels.calculationOption[calculation]}
+                          // Can't pick a penetration calculation while a filter it
+                          // doesn't support is active — the creator must clear the
+                          // filter first.
+                          disabled={
+                            disabled || !isCalculationAllowedWithFilters(calculation, draft.filters)
+                          }
                         />
                       ))}
                     </Menu>

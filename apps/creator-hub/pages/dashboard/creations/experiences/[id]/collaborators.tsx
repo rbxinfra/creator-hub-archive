@@ -1,10 +1,10 @@
 import type { NextLayoutPage } from 'next';
 import { Translate } from '@rbx/intl';
 import getCreationsPageLayout from '@modules/creations/common/implementations/getCreationsPageLayout';
-import CollaboratorPermissionsContainer from '@modules/creations/permissions/containers/CollaboratorPermissionsContainer';
+import CollaboratorPermissionsAccessContainer from '@modules/creations/permissions/containers/CollaboratorPermissionsAccessContainer';
 
 const Permissions: NextLayoutPage = () => {
-  return <CollaboratorPermissionsContainer />;
+  return <CollaboratorPermissionsAccessContainer />;
 };
 
 Permissions.getPageLayout = (page) =>

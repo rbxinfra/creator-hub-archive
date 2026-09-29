@@ -1,13 +1,22 @@
 import type { FC } from 'react';
 import React, { useState } from 'react';
+import { useFlag } from '@rbx/flags';
 import { useTranslation } from '@rbx/intl';
 import { Tabs, Tab, Typography } from '@rbx/ui';
+import { enableEarlyTestersUserOwnedGame } from '@generated/flags/creatorGameops';
+import { PageLoading } from '@modules/miscellaneous/components';
+import { useCurrentGame } from '@modules/providers/game/GameProvider';
 import AssetPermissionsContainer from '../../asset/components/asset-permissions/AssetPermissionsContainer';
-import CollaboratorPermissionsContainer from './CollaboratorPermissionsContainer';
+import CollaboratorPermissionsAccessContainer from './CollaboratorPermissionsAccessContainer';
+import CollaboratorPermissionsTabContainer from './CollaboratorPermissionsTabContainer';
 import usePermissionsTabbedContainerStyles from './PermissionsTabbedContainer.style';
 
 const PermissionsTabbedContainer: FC = () => {
   const { translate } = useTranslation();
+  const { gameDetails } = useCurrentGame();
+  const { ready: isEarlyTestersUserGameFlagReady, value: isEarlyTestersUserGameFlagEnabled } =
+    useFlag(enableEarlyTestersUserOwnedGame);
+  const isUserOwnedGame = gameDetails?.creator?.type === 'User';
 
   const {
     classes: { sectionHeader, permissionTabs },
@@ -32,7 +41,14 @@ const PermissionsTabbedContainer: FC = () => {
         ))}
       </Tabs>
       {selectedTab === 'assets' && <AssetPermissionsContainer asSubtab />}
-      {selectedTab === 'collaborators' && <CollaboratorPermissionsContainer />}
+      {selectedTab === 'collaborators' &&
+        (!isEarlyTestersUserGameFlagReady ? (
+          <PageLoading />
+        ) : isEarlyTestersUserGameFlagEnabled && isUserOwnedGame ? (
+          <CollaboratorPermissionsTabContainer />
+        ) : (
+          <CollaboratorPermissionsAccessContainer />
+        ))}
     </div>
   );
 };

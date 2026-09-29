@@ -12,4 +12,8 @@ const PermissionsPageContainer: FC = () => {
   );
 };
 
-export default withTranslation(PermissionsPageContainer, [TranslationNamespace.Creations]);
+export default withTranslation(PermissionsPageContainer, [
+  TranslationNamespace.Creations,
+  TranslationNamespace.Controls,
+  TranslationNamespace.Publishing,
+]);

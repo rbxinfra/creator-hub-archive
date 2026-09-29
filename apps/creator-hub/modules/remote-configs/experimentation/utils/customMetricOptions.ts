@@ -72,6 +72,80 @@ export const FILTER_DIMENSIONS_BY_CATEGORY: Record<
   ],
 };
 
+/**
+ * Penetration / participation calculations measure the share of enrolled users
+ * who did something *at all*, so narrowing the tracked population with a filter
+ * collapses the result toward ~1.0 (everyone left in the population matches the
+ * filter) and makes the metric meaningless. Such calculations are therefore only
+ * allowed at the universe or universe + primary-selection grain. This map lists,
+ * per calculation, the filter dimensions that may NOT be combined with it.
+ *
+ * - Custom-event participation (`CustomPenetration`) may only be scoped by
+ *   universe or universe + event name, so every custom_field filter is
+ *   disallowed (custom fields are the only filters the Custom category offers,
+ *   so participation supports no filters at all).
+ * - When currency penetration lands (a P1 economy calculation, not built yet —
+ *   see `CustomMetricCalculation`), add it here allowing only universe or
+ *   universe + currency, i.e. disallowing `TransactionType`, `ItemSku` and every
+ *   custom_field.
+ *
+ * A calculation absent from this map has no filter restrictions.
+ */
+export const INCOMPATIBLE_FILTER_DIMENSIONS_BY_CALCULATION: Partial<
+  Record<CustomMetricCalculation, readonly RAQIV2Dimension[]>
+> = {
+  [CustomMetricCalculation.CustomPenetration]: [
+    RAQIV2Dimension.CustomField1,
+    RAQIV2Dimension.CustomField2,
+    RAQIV2Dimension.CustomField3,
+  ],
+};
+
+// The filter dimensions that may NOT be combined with `calculation` (empty when
+// the calculation has no restriction, including when none is selected yet).
+export const getIncompatibleFilterDimensions = (
+  calculation: CustomMetricCalculation | null,
+): readonly RAQIV2Dimension[] =>
+  calculation === null ? [] : (INCOMPATIBLE_FILTER_DIMENSIONS_BY_CALCULATION[calculation] ?? []);
+
+// Whether `dimension` may be used as a filter alongside `calculation`.
+export const isFilterDimensionAllowedForCalculation = (
+  dimension: RAQIV2Dimension,
+  calculation: CustomMetricCalculation | null,
+): boolean => !getIncompatibleFilterDimensions(calculation).includes(dimension);
+
+// Whether `calculation` may be chosen given the currently applied filters. A
+// filter counts as "on" only once it carries at least one value — a value-less
+// row narrows nothing and is dropped on save (see `draftToMetric`).
+export const isCalculationAllowedWithFilters = (
+  calculation: CustomMetricCalculation,
+  filters: readonly RAQIMetricFilter<RAQIV2Dimension>[],
+): boolean => {
+  const incompatible = getIncompatibleFilterDimensions(calculation);
+  if (incompatible.length === 0) {
+    return true;
+  }
+  return !filters.some(
+    (filter) => filter.values.length > 0 && incompatible.includes(filter.dimension),
+  );
+};
+
+// Returns a copy of `metric` with any filters its calculation disallows removed
+// (a penetration calculation can't be narrowed — see
+// `INCOMPATIBLE_FILTER_DIMENSIONS_BY_CALCULATION`). Sanitizes metrics that enter
+// the form from OUTSIDE the drawer's live guards — hydrated from the backend for
+// editing, or copied from a past experiment — so they can't carry an invalid
+// calculation/filter pairing. Returns the metric unchanged when nothing is
+// dropped.
+export const stripIncompatibleFilters = (metric: CustomMetric): CustomMetric => {
+  const incompatible = getIncompatibleFilterDimensions(metric.calculation);
+  if (incompatible.length === 0) {
+    return metric;
+  }
+  const kept = metric.filters.filter((filter) => !incompatible.includes(filter.dimension));
+  return kept.length === metric.filters.length ? metric : { ...metric, filters: kept };
+};
+
 // Returns the filters that are complete enough to display (at least one value).
 // Used to derive the summary chips shown on a metric row without surfacing
 // value-less filter rows.

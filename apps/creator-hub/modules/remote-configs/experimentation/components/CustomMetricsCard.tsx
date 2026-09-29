@@ -12,7 +12,11 @@ import type { SetupStepFormData } from '../types/FormData';
 import type { PastExperimentWithCustomMetrics } from '../types/PastExperimentWithCustomMetrics';
 import { draftToMetric } from '../utils/customMetricDraft';
 import type { CustomMetricDraft } from '../utils/customMetricDraft';
-import { cloneCustomMetric, getDisplayableFilters } from '../utils/customMetricOptions';
+import {
+  cloneCustomMetric,
+  getDisplayableFilters,
+  stripIncompatibleFilters,
+} from '../utils/customMetricOptions';
 import AddMetricFromPastExperimentModal from './AddMetricFromPastExperimentModal';
 import CustomMetricDrawer from './CustomMetricDrawer';
 import useCustomMetricBadges from './useCustomMetricBadges';
@@ -140,7 +144,10 @@ const CustomMetricsCard: FunctionComponent<CustomMetricsCardProps> = ({
       const toAppend = metrics.slice(0, availableSlots).map((metric) => {
         const newId = `custom-metric-${nextIdRef.current}`;
         nextIdRef.current += 1;
-        return cloneCustomMetric(metric, newId);
+        // Drop any filter the metric's calculation doesn't support (a past
+        // penetration metric may carry one) — the copy path doesn't run through
+        // the drawer's live guards, so sanitize here.
+        return stripIncompatibleFilters(cloneCustomMetric(metric, newId));
       });
       if (toAppend.length > 0) {
         append(toAppend);

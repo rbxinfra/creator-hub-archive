@@ -4,6 +4,7 @@ import type { RAQIMetricFilter } from '@modules/clients/analytics';
 import type { CustomMetric } from '../types/CustomMetric';
 import { CustomMetricCategory, MAX_CUSTOM_METRIC_NAME_LENGTH } from '../types/CustomMetric';
 import type { CustomMetricCalculation } from '../types/CustomMetricCalculation';
+import { isCalculationAllowedWithFilters, stripIncompatibleFilters } from './customMetricOptions';
 
 // Draft fields that hold a category's "primary" (dimension-value) selection.
 export type PrimarySelectionField = 'currency' | 'funnel' | 'funnelStep' | 'customEvent';
@@ -95,27 +96,32 @@ export const makeEmptyDraft = (
 });
 
 // Widen a persisted metric into the drawer's draft shape for editing. Only the
-// metric's own category fields are populated; the rest stay null.
+// metric's own category fields are populated; the rest stay null. Filters the
+// metric's calculation doesn't support are dropped first (a penetration metric
+// hydrated from the backend or copied long ago could still carry one) so the
+// edit form opens in a saveable state rather than a dead end — the incompatible
+// filter rows are otherwise hidden and can't be deleted. See `isDraftValid`.
 export const metricToDraft = (metric: CustomMetric): CustomMetricDraft => {
+  const sanitized = stripIncompatibleFilters(metric);
   const base = {
-    name: metric.name,
-    category: metric.category,
-    calculation: metric.calculation,
+    name: sanitized.name,
+    category: sanitized.category,
+    calculation: sanitized.calculation,
     currency: null,
     funnel: null,
     funnelStep: null,
     customEvent: null,
-    filters: metric.filters.map((filter) => ({ ...filter, values: [...filter.values] })),
+    filters: sanitized.filters.map((filter) => ({ ...filter, values: [...filter.values] })),
   };
-  switch (metric.category) {
+  switch (sanitized.category) {
     case CustomMetricCategory.Economy:
-      return { ...base, currency: metric.currency };
+      return { ...base, currency: sanitized.currency };
     case CustomMetricCategory.Funnel:
-      return { ...base, funnel: metric.funnel, funnelStep: metric.funnelStep };
+      return { ...base, funnel: sanitized.funnel, funnelStep: sanitized.funnelStep };
     case CustomMetricCategory.Custom:
-      return { ...base, customEvent: metric.customEvent };
+      return { ...base, customEvent: sanitized.customEvent };
     default: {
-      const exhaustiveCheck: never = metric;
+      const exhaustiveCheck: never = sanitized;
       throw new Error(`Unhandled custom metric category: ${String(exhaustiveCheck)}`);
     }
   }
@@ -219,15 +225,23 @@ export const buildAutoMetricName = (
   return `${primary}${calculationPart}${filterPart}`;
 };
 
-// Whether the draft is complete enough to save: a name, a calculation, and
-// every primary selection its category defines (e.g. funnel needs both a funnel
-// and a funnel step).
+// Whether the draft is complete enough to save: a name, a calculation, every
+// primary selection its category defines (e.g. funnel needs both a funnel and a
+// funnel step), and no filter that the chosen calculation disallows (a
+// penetration/participation calculation can't be combined with the filters that
+// would collapse it toward ~1.0). The calculation/filter check is defense in
+// depth — the drawer's live guards prevent forming the combination and
+// `metricToDraft` strips it on hydration — but it guarantees an invalid pairing
+// can never be saved regardless of how the draft was assembled.
 export const isDraftValid = (draft: CustomMetricDraft): boolean => {
   const trimmedName = draft.name.trim();
   if (trimmedName.length === 0 || trimmedName.length > MAX_CUSTOM_METRIC_NAME_LENGTH) {
     return false;
   }
   if (draft.calculation === null) {
+    return false;
+  }
+  if (!isCalculationAllowedWithFilters(draft.calculation, draft.filters)) {
     return false;
   }
   return PRIMARY_SELECTIONS_BY_CATEGORY[draft.category].every((selection) => {
