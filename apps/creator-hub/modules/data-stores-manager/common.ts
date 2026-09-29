@@ -7,6 +7,40 @@ import { createClientConfiguration } from '@modules/clients/utils/createClientCo
 export const PERMISSION_DENIED_ERROR_CODE = 16;
 
 export const MAX_PAGE_SIZE = 10;
+export const MAX_AUTOMATIC_CURSOR_PAGES = 25;
+
+export type CursorPageLoadResult<TItem> = {
+  items: TItem[];
+  cursor: string | null;
+  reachedLimit: boolean;
+};
+
+export async function loadCursorPage<TResponse, TItem>(
+  initialResponse: TResponse,
+  pageSize: number,
+  getItems: (response: TResponse) => TItem[],
+  getCursor: (response: TResponse) => string | null,
+  loadPage: (cursor: string, pageSize: number) => Promise<TResponse>,
+): Promise<CursorPageLoadResult<TItem>> {
+  let response = initialResponse;
+  const items = [...getItems(response)];
+  let pagesLoaded = 1;
+  let cursor = getCursor(response);
+
+  while (items.length < pageSize && cursor !== null && pagesLoaded < MAX_AUTOMATIC_CURSOR_PAGES) {
+    response = await loadPage(cursor, pageSize - items.length);
+    items.push(...getItems(response));
+    pagesLoaded += 1;
+    cursor = getCursor(response);
+  }
+
+  return {
+    items,
+    cursor,
+    reachedLimit:
+      items.length < pageSize && cursor !== null && pagesLoaded === MAX_AUTOMATIC_CURSOR_PAGES,
+  };
+}
 
 const orgApiConfiguration = createClientConfiguration('orgs', 'bedev2');
 

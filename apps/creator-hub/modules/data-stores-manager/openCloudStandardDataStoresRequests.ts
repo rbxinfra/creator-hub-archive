@@ -1,5 +1,6 @@
 import type { DataStoreEntry } from '@rbx/client-open-cloud/v2';
 import { CloudApi, DataStoreEntryStateEnum } from '@rbx/client-open-cloud/v2';
+import { StatusCodes } from '@rbx/core';
 import { V2CloudProtos } from '@rbx/open-cloud';
 import datastoresV2Client from '@modules/clients/dataStoresManager';
 import { getResponseFromError } from '@modules/clients/utils';
@@ -244,12 +245,36 @@ export async function getEntry(
   } catch (error) {
     const response = getResponseFromError(error);
     if (response?.status === 400) {
+      // oxlint-disable-next-line typescript(no-unnecessary-type-assertion)
       return {
         id: entryName,
         isError: true,
       } as V2CloudProtos.IDataStoreEntry & { isError?: boolean };
     }
-    return { id: entryName } as V2CloudProtos.IDataStoreEntry;
+    return { id: entryName };
+  }
+}
+
+export async function getEntryIfExists(
+  universeId: number,
+  dataStoreName: string,
+  scope: string,
+  entryName: string,
+): Promise<V2CloudProtos.IDataStoreEntry | undefined> {
+  try {
+    const entry = await cloudApi.cloudGetDataStoreEntryUsingUniversesDataStoresScopes({
+      universeId: universeId.toString(),
+      dataStoreId: dataStoreName,
+      scopeId: scope === '' ? 'global' : scope,
+      entryId: entryName,
+    });
+
+    return toDataStoreEntry(entry);
+  } catch (error) {
+    if (getResponseFromError(error)?.status === StatusCodes.NOT_FOUND) {
+      return undefined;
+    }
+    throw error;
   }
 }
 
@@ -277,12 +302,13 @@ export async function getEntryVersion(
   } catch (error) {
     const response = getResponseFromError(error);
     if (response?.status === 400) {
+      // oxlint-disable-next-line typescript(no-unnecessary-type-assertion)
       return {
         id: entryName,
         isError: true,
       } as V2CloudProtos.IDataStoreEntry & { isError?: boolean };
     }
-    return { id: entryName } as V2CloudProtos.IDataStoreEntry;
+    return { id: entryName };
   }
 }
 
@@ -301,9 +327,9 @@ export async function deleteEntry(
   });
 }
 
-function getDisplayBytes(bytes: number | undefined) {
+function getDisplayBytes(bytes: number | undefined): string {
   if (bytes && bytes > 0) {
-    return bytes;
+    return String(bytes);
   }
   return '--';
 }
@@ -312,13 +338,12 @@ export async function getUniverseStorage(universeId: number): Promise<UniverseSt
   try {
     const clientResponse = await datastoresV2Client.getUniverseStorage(universeId);
 
-    // oxlint-disable-next-line typescript-eslint/no-unsafe-type-assertion
     const response = {
       bytesTotalPermanent: getDisplayBytes(clientResponse.bytesTotalPermanent),
       storageLimitBytes: getDisplayBytes(clientResponse.storageLimitBytes),
       numDataStores: getDisplayBytes(clientResponse.numDataStores),
       numKeys: getDisplayBytes(clientResponse.numKeys),
-    } as UniverseStorage;
+    };
 
     return response;
   } catch {
@@ -327,7 +352,7 @@ export async function getUniverseStorage(universeId: number): Promise<UniverseSt
       storageLimitBytes: '--',
       numDataStores: '--',
       numKeys: '--',
-    } as UniverseStorage;
+    };
   }
 }
 
@@ -365,6 +390,7 @@ export async function getDataStoreStorage(
       });
 
       /* oxlint-disable typescript-eslint/no-unsafe-type-assertion */
+      /* oxlint-disable typescript/no-unnecessary-type-assertion */
       const dataStoreList = listResponse.dataStores.map(
         (dataStore) =>
           ({
@@ -376,6 +402,7 @@ export async function getDataStoreStorage(
           }) as DataStore,
       );
       /* oxlint-enable typescript-eslint/no-unsafe-type-assertion */
+      /* oxlint-enable typescript/no-unnecessary-type-assertion */
 
       // Add any data stores that exist in list response but not in storage response
       listResponse.dataStores.forEach((dataStore) => {
@@ -387,7 +414,7 @@ export async function getDataStoreStorage(
             numKeys: '--',
             state: dataStore.state,
             expireTime: dataStore.expireTime,
-          } as DataStore);
+          });
         }
       });
 

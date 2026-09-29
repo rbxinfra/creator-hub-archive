@@ -39,10 +39,16 @@ import {
 } from '@rbx/ui';
 import { getResponseFromError } from '@modules/clients/utils';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import { MAX_PAGE_SIZE, parseEntryIdAndScopeFromObjectKey, formatTimestamp } from '../../common';
+import {
+  MAX_PAGE_SIZE,
+  parseEntryIdAndScopeFromObjectKey,
+  formatTimestamp,
+  loadCursorPage,
+} from '../../common';
 import {
   listEntries,
   getEntry,
+  getEntryIfExists,
   listEntryVersions,
   getEntryVersion,
   updateEntry,
@@ -128,7 +134,7 @@ const ListEntriesView: FunctionComponent<ListEntriesViewProps> = ({
   // Component handling variables
   const { open, close, configure } = useDialog();
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
-  const [scopeSearchValue, setScopeSearchValue] = useState<string>('global');
+  const [scopeSearchValue, setScopeSearchValue] = useState<string>('');
   const [keyNameSearchValue, setKeyNameSearchValue] = useState<string>('');
   const [isLoadingEntryValue, setIsLoadingEntryValue] = useState(false);
   const [isEntryValueError, setIsEntryValueError] = useState(false);
@@ -329,18 +335,30 @@ const ListEntriesView: FunctionComponent<ListEntriesViewProps> = ({
     [universeId, dataStoreName],
   );
 
-  const setupPagination = useCallback(
-    async (entryList: V2CloudProtos.IDataStoreEntry[], startCursor?: string) => {
-      const newMap = new Map<number, string | undefined>();
-      newMap.set(0, undefined);
-      setListEntryData(entryList);
-      if (startCursor && startCursor !== '') {
-        newMap.set(1, startCursor);
-      }
-
-      setEntriesPagination(newMap);
-    },
-    [],
+  const loadPageWithAutomaticPagination = useCallback(
+    async (
+      initialResponse: EntryList,
+      prefix: string,
+      showDeletedParam: boolean,
+      pageSize: number,
+    ) =>
+      loadCursorPage(
+        initialResponse,
+        pageSize,
+        (response) => response.entries,
+        (response) => response.cursor,
+        (pageToken, requestedPageSize) =>
+          listEntries(
+            universeId,
+            dataStoreName,
+            scope,
+            requestedPageSize,
+            pageToken,
+            prefix,
+            showDeletedParam,
+          ),
+      ),
+    [dataStoreName, scope, universeId],
   );
 
   const resetListEntriesState = useCallback(
@@ -358,20 +376,36 @@ const ListEntriesView: FunctionComponent<ListEntriesViewProps> = ({
           universeId,
           dataStoreName,
           '-',
-          numItems,
+          numItems ?? rowsPerPage,
           pageToken,
           prefix,
           showDeletedParam,
         );
 
-        setListEntryData(response.entries);
+        const result = await loadPageWithAutomaticPagination(
+          response,
+          prefix,
+          showDeletedParam,
+          numItems ?? rowsPerPage,
+        );
+        setListEntryData(result.items);
         setEntriesPage(pageNumber);
+        setEntriesPagination((previousPagination) => {
+          const nextPagination = resetPagination
+            ? new Map<number, string | undefined>([[0, undefined]])
+            : new Map(previousPagination);
+          for (const knownPage of nextPagination.keys()) {
+            if (knownPage > pageNumber) {
+              nextPagination.delete(knownPage);
+            }
+          }
+          if (result.cursor !== null) {
+            nextPagination.set(pageNumber + 1, result.cursor);
+          }
+          return nextPagination;
+        });
         setCurrentPrefix(prefix); // Set this after the API call to avoid triggering useEffect
         setDataStoreStatus(DataStoreState.ACTIVE); // Success means data store is active
-
-        if (resetPagination) {
-          void setupPagination(response.entries, response.cursor ?? undefined);
-        }
       } catch (error) {
         // Handle error status codes
         const response = getResponseFromError(error);
@@ -389,7 +423,7 @@ const ListEntriesView: FunctionComponent<ListEntriesViewProps> = ({
         setIsLoading(false);
       }
     },
-    [universeId, dataStoreName, setupPagination],
+    [dataStoreName, loadPageWithAutomaticPagination, rowsPerPage, universeId],
   );
 
   const handleRollbackEntry = async (
@@ -413,6 +447,7 @@ const ListEntriesView: FunctionComponent<ListEntriesViewProps> = ({
   };
 
   const handleEntriesPageChange = async (page: number) => {
+    setIsLoading(true);
     try {
       const pageToken = entriesPagination.get(page);
       const response = await listEntries(
@@ -424,14 +459,27 @@ const ListEntriesView: FunctionComponent<ListEntriesViewProps> = ({
         currentPrefix,
         showDeleted,
       );
-      setListEntryData(response.entries);
+      const result = await loadPageWithAutomaticPagination(
+        response,
+        currentPrefix,
+        showDeleted,
+        rowsPerPage,
+      );
+      setListEntryData(result.items);
       setDataStoreStatus(DataStoreState.ACTIVE);
 
-      const newPagination = new Map(entriesPagination);
-      if (!newPagination.has(page + 1)) {
-        newPagination.set(page + 1, response.cursor ?? undefined);
-        setEntriesPagination(newPagination);
-      }
+      setEntriesPagination((previousPagination) => {
+        const nextPagination = new Map(previousPagination);
+        for (const knownPage of nextPagination.keys()) {
+          if (knownPage > page) {
+            nextPagination.delete(knownPage);
+          }
+        }
+        if (result.cursor !== null) {
+          nextPagination.set(page + 1, result.cursor);
+        }
+        return nextPagination;
+      });
 
       setEntriesPage(page);
     } catch (error) {
@@ -442,6 +490,8 @@ const ListEntriesView: FunctionComponent<ListEntriesViewProps> = ({
         setDataStoreStatus(DataStoreState.NOT_AVAILABLE);
       }
       setListEntryData([]);
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -456,34 +506,75 @@ const ListEntriesView: FunctionComponent<ListEntriesViewProps> = ({
   }, []);
 
   const buildSearchPrefix = useCallback(() => {
-    if (keyNameSearchValue.trim()) {
-      return `${scopeSearchValue}/${keyNameSearchValue}`;
+    if (scopeSearchValue.trim()) {
+      return keyNameSearchValue.trim()
+        ? `${scopeSearchValue}/${keyNameSearchValue}`
+        : scopeSearchValue;
     }
-    return scopeSearchValue.trim() ? scopeSearchValue : '';
+    return keyNameSearchValue.trim();
   }, [scopeSearchValue, keyNameSearchValue]);
 
   const handleEntriesSearch = useCallback(
-    async (prefix: string) => {
+    async (
+      prefix: string,
+      searchScope: string = scopeSearchValue,
+      searchKey: string = keyNameSearchValue,
+    ) => {
       setIsLoading(true);
       try {
-        setEntriesPage(0);
-        setEntriesPagination(new Map<number, string>());
-
-        const response = await listEntries(
+        const effectiveScope = searchScope.trim();
+        const exactKey = searchKey;
+        const exactEntryPromise =
+          exactKey.trim() && effectiveScope
+            ? getEntryIfExists(universeId, dataStoreName, effectiveScope, exactKey).catch(
+                () => undefined,
+              )
+            : Promise.resolve(undefined);
+        const firstPage = await listEntries(
           universeId,
           dataStoreName,
           scope,
-          MAX_PAGE_SIZE,
+          rowsPerPage,
           undefined,
           prefix,
           showDeleted,
         );
-        setListEntryData(response.entries);
+        const [result, exactEntry] = await Promise.all([
+          loadPageWithAutomaticPagination(firstPage, prefix, showDeleted, rowsPerPage),
+          exactEntryPromise,
+        ]);
+        const exactEntryId = `${effectiveScope}/${exactKey}`;
+        const entries =
+          exactEntry && !result.items.some((entry) => entry.id === exactEntryId)
+            ? [{ ...exactEntry, id: exactEntryId }, ...result.items]
+            : result.items;
+
+        setListEntryData(entries);
+        setEntriesPage(0);
+        setEntriesPagination(
+          new Map([
+            [0, undefined],
+            ...(result.cursor !== null ? ([[1, result.cursor]] as const) : []),
+          ]),
+        );
         setCurrentPrefix(prefix);
         setDataStoreStatus(DataStoreState.ACTIVE);
 
-        if (response.cursor) {
-          setEntriesPagination(new Map([[1, response.cursor]]));
+        if (exactEntry) {
+          setSelectedEntry(exactKey);
+          setEntryScope(effectiveScope);
+          setSelectedEntryValue(exactEntry);
+          setOriginalEntry(exactEntry);
+          setSelectedVersion('');
+          setVersionsPagination(new Map());
+          setVersionsPage(0);
+          setIsLoadingMoreVersions(false);
+          void loadEntryRevisions(effectiveScope, exactKey);
+        } else {
+          setSelectedEntry(null);
+          setSelectedEntryValue(undefined);
+          setOriginalEntry(undefined);
+          setListEntryVersionsData({ entries: [], cursor: null });
         }
       } catch (error) {
         const response = getResponseFromError(error);
@@ -497,7 +588,17 @@ const ListEntriesView: FunctionComponent<ListEntriesViewProps> = ({
         setIsLoading(false);
       }
     },
-    [universeId, dataStoreName, scope, showDeleted],
+    [
+      dataStoreName,
+      keyNameSearchValue,
+      loadEntryRevisions,
+      loadPageWithAutomaticPagination,
+      rowsPerPage,
+      scope,
+      scopeSearchValue,
+      showDeleted,
+      universeId,
+    ],
   );
 
   const searchBoxKeyDown = useCallback(
@@ -550,7 +651,7 @@ const ListEntriesView: FunctionComponent<ListEntriesViewProps> = ({
         setKeyNameSearchValue('');
       }
     } else {
-      setScopeSearchValue('global');
+      setScopeSearchValue('');
       setKeyNameSearchValue('');
     }
   }, [currentPrefix]);
@@ -564,7 +665,7 @@ const ListEntriesView: FunctionComponent<ListEntriesViewProps> = ({
   // Initial load only
   // TODO: @nchen fix the eslint
   useEffect(() => {
-    void handleEntriesSearch('');
+    void handleEntriesSearch('', '', '');
     // eslint-disable-next-line react-hooks/exhaustive-deps -- we only run once on intial load
   }, []);
 
@@ -935,15 +1036,13 @@ const ListEntriesView: FunctionComponent<ListEntriesViewProps> = ({
                 onChange={scopeSearchValueChanged}
                 onKeyDown={searchBoxKeyDown}
                 InputProps={{
-                  endAdornment: scopeSearchValue.trim() !== '' && scopeSearchValue !== 'global' && (
+                  endAdornment: scopeSearchValue.trim() !== '' && (
                     <InputAdornment className={cancelInputAdornment} position='end'>
                       <CancelIcon
                         onClick={() => {
-                          setScopeSearchValue('global');
-                          const newPrefix = keyNameSearchValue.trim()
-                            ? `global/${keyNameSearchValue}`
-                            : 'global';
-                          void handleEntriesSearch(newPrefix);
+                          setScopeSearchValue('');
+                          const newPrefix = keyNameSearchValue.trim();
+                          void handleEntriesSearch(newPrefix, '', keyNameSearchValue);
                         }}
                         fontSize='small'
                         sx={{ cursor: 'pointer' }}
@@ -979,8 +1078,8 @@ const ListEntriesView: FunctionComponent<ListEntriesViewProps> = ({
                       <CancelIcon
                         onClick={() => {
                           setKeyNameSearchValue('');
-                          const newPrefix = scopeSearchValue.trim();
-                          void handleEntriesSearch(newPrefix);
+                          const newPrefix = scopeSearchValue.trim() || '';
+                          void handleEntriesSearch(newPrefix, scopeSearchValue, '');
                         }}
                         fontSize='small'
                         sx={{ cursor: 'pointer' }}

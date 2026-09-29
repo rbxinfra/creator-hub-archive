@@ -33,9 +33,15 @@ import {
 } from '@rbx/ui';
 import { getResponseFromError } from '@modules/clients/utils';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import { MAX_PAGE_SIZE, formatBytes, formatNumberToKMB, formatDate } from '../../common';
+import {
+  MAX_PAGE_SIZE,
+  formatBytes,
+  formatNumberToKMB,
+  formatDate,
+  loadCursorPage,
+} from '../../common';
 import { getDataStoreStorage } from '../../openCloudStandardDataStoresRequests';
-import type { DataStore } from '../../types';
+import type { DataStore, DataStoreList } from '../../types';
 import { DataStoreState } from '../../types';
 import useToast from '../../utils/useToast';
 import DataStoresDeletionDialog from '../DataStoresDeletionDialog/DataStoresDeletionDialog';
@@ -92,12 +98,17 @@ const ListDataStoresView: FunctionComponent<DataStoresListProps> = ({
   const [dataStoreToAction, setDataStoreToAction] = useState<string | null>(null);
   const [selectedDataStore, setSelectedDataStore] = useState<string>('');
   const [listData, setListData] = useState<DataStore[]>(dataStores);
-  const [loadList, setLoadList] = useState<boolean>(false);
+  const [loadList, setLoadList] = useState<boolean>(
+    dataStores.length < MAX_PAGE_SIZE && Boolean(cursor),
+  );
   // Pagination variables
   const [dataStoresPage, setDataStoresPage] = useState<number>(0);
   const [rowsPerPage, setRowsPerPage] = useState<number>(MAX_PAGE_SIZE);
   const [dataStoresPagination, setDataStoresPagination] = useState<Map<number, string | undefined>>( // This is a map of the pageNumber and cursor
-    new Map<number, string | undefined>(),
+    new Map<number, string | undefined>([
+      [0, undefined],
+      ...(cursor ? ([[1, cursor]] as const) : []),
+    ]),
   );
 
   // Prefix search variables
@@ -111,21 +122,67 @@ const ListDataStoresView: FunctionComponent<DataStoresListProps> = ({
   const showToast = useToast();
 
   const setupPagination = useCallback((listDataStores: DataStore[], startCursor?: string) => {
-    const newMap = new Map<number, string | undefined>();
-    newMap.set(0, undefined); // Page 0 is always the start (no cursor)
-    setListData(listDataStores);
-    if (startCursor && startCursor !== '') {
-      newMap.set(1, startCursor); // If we have a cursor, set it for page 1
+    const newPagination = new Map<number, string | undefined>([[0, undefined]]);
+    if (startCursor) {
+      newPagination.set(1, startCursor);
     }
-
-    setDataStoresPagination(newMap);
+    setListData(listDataStores);
+    setDataStoresPage(0);
+    setDataStoresPagination(newPagination);
+    setLoadList(false);
   }, []);
+
+  const loadPageWithAutomaticPagination = useCallback(
+    async (
+      initialResponse: DataStoreList,
+      prefix: string,
+      showDeletedParam: boolean,
+      pageSize: number,
+    ) =>
+      loadCursorPage(
+        initialResponse,
+        pageSize,
+        (response) => response.dataStores,
+        (response) => response.cursor,
+        (pageToken, requestedPageSize) =>
+          getDataStoreStorage(
+            universeId,
+            useStorage,
+            requestedPageSize,
+            pageToken,
+            prefix,
+            showDeletedParam,
+          ),
+      ),
+    [universeId, useStorage],
+  );
 
   // Occurs once during page load to initialize pagination map
   useEffect(() => {
-    // oxlint-disable-next-line react/set-state-in-effect -- initialize local pagination from the loaded page.
-    setupPagination(dataStores, cursor);
-  }, [setupPagination, cursor, dataStores]);
+    if (dataStores.length >= MAX_PAGE_SIZE || !cursor) {
+      // oxlint-disable-next-line react/set-state-in-effect -- initialize local pagination from the loaded page.
+      setupPagination(dataStores, cursor);
+      return;
+    }
+
+    void (async () => {
+      try {
+        const result = await loadPageWithAutomaticPagination(
+          {
+            dataStores,
+            cursor: cursor ?? null,
+            storageTracking: useStorage,
+          },
+          '',
+          true,
+          MAX_PAGE_SIZE,
+        );
+        setupPagination(result.items, result.cursor ?? undefined);
+      } finally {
+        setLoadList(false);
+      }
+    })().catch(() => undefined);
+  }, [cursor, dataStores, loadPageWithAutomaticPagination, setupPagination, useStorage]);
 
   const resetListDataStoresState = useCallback(
     async (
@@ -136,30 +193,51 @@ const ListDataStoresView: FunctionComponent<DataStoresListProps> = ({
       pageToken?: string,
       numItems?: number,
     ) => {
-      const effectiveShowDeleted = showDeletedParam ?? showDeleted;
+      const effectiveShowDeleted = showDeletedParam;
+      setLoadList(true);
       setCurrentPrefix(prefix);
-      const response = await getDataStoreStorage(
-        universeId,
-        useStorage,
-        numItems ?? rowsPerPage,
-        pageToken,
-        prefix,
-        effectiveShowDeleted,
-      );
+      try {
+        const response = await getDataStoreStorage(
+          universeId,
+          useStorage,
+          numItems ?? rowsPerPage,
+          pageToken,
+          prefix,
+          effectiveShowDeleted,
+        );
 
-      setListData(response.dataStores);
-      setDataStoresPage(pageNumber);
-
-      // If we need to reset pagination, start new
-      if (resetPagination) {
-        setupPagination(response.dataStores, response.cursor ?? undefined);
+        const result = await loadPageWithAutomaticPagination(
+          response,
+          prefix,
+          effectiveShowDeleted,
+          numItems ?? rowsPerPage,
+        );
+        setListData(result.items);
+        setDataStoresPage(pageNumber);
+        setDataStoresPagination((previousPagination) => {
+          const nextPagination = resetPagination
+            ? new Map<number, string | undefined>([[0, undefined]])
+            : new Map(previousPagination);
+          for (const knownPage of nextPagination.keys()) {
+            if (knownPage > pageNumber) {
+              nextPagination.delete(knownPage);
+            }
+          }
+          if (result.cursor !== null) {
+            nextPagination.set(pageNumber + 1, result.cursor);
+          }
+          return nextPagination;
+        });
+      } finally {
+        setLoadList(false);
       }
     },
-    [rowsPerPage, setupPagination, showDeleted, universeId, useStorage],
+    [loadPageWithAutomaticPagination, rowsPerPage, universeId, useStorage],
   );
 
   // Handle pagination (fetch the next page of data stores)
   const handleDataStoresPageChange = async (page: number) => {
+    setLoadList(true);
     try {
       const pageToken = dataStoresPagination.get(page);
       const response = await getDataStoreStorage(
@@ -171,15 +249,25 @@ const ListDataStoresView: FunctionComponent<DataStoresListProps> = ({
         showDeleted,
       );
 
-      setListData(response.dataStores);
-
-      // Update pagination map with the new cursor for the next page
-      const newPagination = new Map(dataStoresPagination);
-      if (!newPagination.has(page + 1)) {
-        newPagination.set(page + 1, response.cursor ?? undefined);
-        setDataStoresPagination(newPagination);
-      }
-
+      const result = await loadPageWithAutomaticPagination(
+        response,
+        currentPrefix,
+        showDeleted,
+        rowsPerPage,
+      );
+      setListData(result.items);
+      setDataStoresPagination((previousPagination) => {
+        const nextPagination = new Map(previousPagination);
+        for (const knownPage of nextPagination.keys()) {
+          if (knownPage > page) {
+            nextPagination.delete(knownPage);
+          }
+        }
+        if (result.cursor !== null) {
+          nextPagination.set(page + 1, result.cursor);
+        }
+        return nextPagination;
+      });
       setDataStoresPage(page);
     } catch {
       setListData([]);
