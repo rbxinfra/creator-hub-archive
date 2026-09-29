@@ -50,7 +50,6 @@ const AnalyticsInternalUntabbedLayout: FC<{
         resource={chartContext.resource}
         filterPositionOverrides={config.filterPositionOverrides}
         addHeroDivider={!config.hideHeroDivider}
-        fallbackBanner={config.fallbackBanner}
         additionalBanners={config.additionalBanners}>
         <RAQIV2PredefinedSurfaceBody config={config} chartContext={chartContext} />
       </GenericFullAnalyticsPageLayout>

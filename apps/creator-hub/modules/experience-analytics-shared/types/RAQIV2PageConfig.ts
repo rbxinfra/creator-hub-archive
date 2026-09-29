@@ -354,12 +354,6 @@ export type RAQIV2PageConfig = {
   preControlCharts?: RAQIV2PreControlComponent[];
 
   /**
-   * Temporary acquisition banner slot; remove with CLIGROW-3770 cleanup.
-   * Shown only when no status banners are active.
-   */
-  fallbackBanner?: React.ReactNode;
-
-  /**
    * NOTE(gperkins@20250520): To use secondary links in your page description text,
    *  use the following format for your "english" value:
    *

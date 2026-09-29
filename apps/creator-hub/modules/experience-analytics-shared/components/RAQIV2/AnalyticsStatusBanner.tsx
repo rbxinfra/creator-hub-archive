@@ -1,23 +1,17 @@
-import type { FC, ReactNode } from 'react';
+import type { FC } from 'react';
 import { StatusBanners } from '@modules/charts-generic/components/StatusBanner';
 import { useRAQIV2ConfigurablePageSurfaceContext } from './layout/RAQIV2ConfigurablePageContext';
 
-const AnalyticsStatusBanner: FC<{
-  bannerClassNameOverride?: string;
-  fallbackBanner?: ReactNode;
-}> = ({ bannerClassNameOverride, fallbackBanner }) => {
+const AnalyticsStatusBanner: FC<{ bannerClassNameOverride?: string }> = ({
+  bannerClassNameOverride,
+}) => {
   const { activeBanners } = useRAQIV2ConfigurablePageSurfaceContext();
-
-  if (activeBanners.length > 0) {
-    return (
-      <StatusBanners
-        bannerConfigs={activeBanners}
-        bannerClassNameOverride={bannerClassNameOverride}
-      />
-    );
-  }
-
-  return fallbackBanner ?? null;
+  return (
+    <StatusBanners
+      bannerConfigs={activeBanners}
+      bannerClassNameOverride={bannerClassNameOverride}
+    />
+  );
 };
 
 export default AnalyticsStatusBanner;

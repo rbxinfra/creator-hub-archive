@@ -50,8 +50,6 @@ export type GenericFullAnalyticsPageLayoutProps = {
   /** Per-page overrides for which RAQIV2FilterRenderPosition each dimension renders into. */
   filterPositionOverrides?: FilterPositionOverrides;
 
-  fallbackBanner?: React.ReactNode;
-
   /** Optional additional banners to render alongside status banners */
   additionalBanners?: React.ReactNode;
 };
@@ -73,7 +71,6 @@ const GenericFullAnalyticsPageLayout: FunctionComponent<GenericFullAnalyticsPage
   children,
   fullScreen,
   isLoading = false,
-  fallbackBanner,
   additionalBanners,
 }) => {
   if (filterDimensions && !resource) {
@@ -104,7 +101,7 @@ const GenericFullAnalyticsPageLayout: FunctionComponent<GenericFullAnalyticsPage
 
   const banners = (
     <>
-      <AnalyticsStatusBanner fallbackBanner={fallbackBanner} />
+      <AnalyticsStatusBanner />
       {additionalBanners}
     </>
   );

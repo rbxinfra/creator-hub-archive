@@ -67,7 +67,6 @@ import {
   arbitraryComponentConfigSimilarExperiencesCards,
   arbitraryComponentConfigThumbnailUpsell,
 } from './acquisitionPageComponentConfigs';
-import AcquisitionPageVideoBanner from './AcquisitionPageVideoBanner';
 
 const userAcquisitionDocLink: AnalyticsDocLink = '/docs/production/analytics/acquisition';
 
@@ -329,7 +328,6 @@ export const getTabbedPageConfig = (
     description: {
       standard: translationKey('Description.TakeActionAcquisition', TranslationNamespace.Analytics),
     },
-    fallbackBanner: <AcquisitionPageVideoBanner />,
     tabOrder: orderedAcquisitionTabKeys,
     tabs: {
       [AcquisitionTabKey.Overall]: {

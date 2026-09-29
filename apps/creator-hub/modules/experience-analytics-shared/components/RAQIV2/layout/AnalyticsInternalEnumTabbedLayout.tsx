@@ -79,7 +79,6 @@ function AnalyticsInternalEnumTabbedLayout<TTab extends string>({
         rightSideControls={[]}
         tabs={tabs}
         navigationItem={config.navigationItem}
-        fallbackBanner={config.fallbackBanner}
       />
     </RAQIV2PredefinedPageEligibilityCheckContext>
   );

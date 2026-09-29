@@ -67,9 +67,6 @@ export type GenericAnalyticsTabbedPageLayoutProps = {
    * built from `group.title > navigationItem.title > activeTab.label`.
    */
   navigationItem?: AnalyticsNavigationItem;
-
-  /** Temporary acquisition banner slot; remove with CLIGROW-3770 cleanup. */
-  fallbackBanner?: React.ReactNode;
 };
 
 const GenericAnalyticsTabbedPageLayout: FunctionComponent<
@@ -90,7 +87,6 @@ const GenericAnalyticsTabbedPageLayout: FunctionComponent<
   content = null,
   isLoading = false,
   navigationItem,
-  fallbackBanner,
 }) => {
   if (filterDimensions && !resource) {
     throw new Error(
@@ -137,7 +133,7 @@ const GenericAnalyticsTabbedPageLayout: FunctionComponent<
     return buildTitle(activeTabLabel);
   }, [navigationItem, tabKey, tabs]);
 
-  const banners = <AnalyticsStatusBanner fallbackBanner={fallbackBanner} />;
+  const banners = <AnalyticsStatusBanner />;
 
   useEffect(() => {
     if (tabKey) {
