@@ -2311,6 +2311,9 @@
 .\!width-full {
   width: 100% !important;
 }
+.\!width-max {
+  width: max-content !important;
+}
 .height-100 {
   height: var(--size-100);
 }
@@ -2575,6 +2578,9 @@
 }
 .max-width-\[220px\] {
   max-width: 220px;
+}
+.max-width-\[240px\] {
+  max-width: 240px;
 }
 .max-width-\[250px\] {
   max-width: 250px;
@@ -7217,6 +7223,10 @@ html.studio-webview.dark-theme,
 
 .\[\&\>button\]\:\!stroke-default>button {
   border-color: var(--color-stroke-default) !important;
+}
+
+.\[\&\>button\]\:\!radius-circle>button {
+  border-radius: var(--radius-circle) !important;
 }
 
 .\[\&\>button\]\:padding-medium>button {

@@ -32,6 +32,7 @@ export type {
   RerouteCreatorTicketToRobloxCSRequest,
   RerouteCreatorTicketToRobloxCSResponse,
   UpdateTicketAsCreatorResponse,
+  UpdateTicketCategoryAsCreatorResponse,
   UpdateViewedByCreatorResponse,
 } from '@rbx/client-creator-communication-service/v1';
 

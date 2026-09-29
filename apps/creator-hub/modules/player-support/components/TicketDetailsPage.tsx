@@ -11,7 +11,12 @@ import {
   DialogFooter,
   DialogTitle,
   Divider,
+  Dropdown,
   Icon,
+  Menu,
+  MenuItem,
+  MenuSection,
+  MenuSeparator,
   ProgressCircle,
   Snackbar,
   Timeline,
@@ -28,7 +33,10 @@ import {
 } from '@rbx/thumbnails';
 import { Alert, Avatar, useMediaQuery, useSnackbar, type TTheme } from '@rbx/ui';
 import { isClientSessionsEnabled as isClientSessionsEnabledFlag } from '@generated/flags/creatorAnalytics';
-import { enablePlayerSupportCreatorTicketReroute } from '@generated/flags/creatorGameops';
+import {
+  enablePlayerSupportCategoryChange,
+  enablePlayerSupportCreatorTicketReroute,
+} from '@generated/flags/creatorGameops';
 import useLocale from '@modules/charts-generic/context/useLocale';
 import {
   TicketResponse,
@@ -44,6 +52,7 @@ import type { InspectorImage } from '@modules/ip/license-manager/agreements/comp
 import ImageInspector from '@modules/ip/license-manager/agreements/components/ImageInspector';
 import { toastDurationTime } from '@modules/miscellaneous/common';
 import LoadError from '@modules/miscellaneous/error/LoadError';
+import useSnackbarAlert from '@modules/miscellaneous/hooks/useSnackbarAlert';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { dashboard } from '@modules/miscellaneous/urls/creatorHub';
 import { formatDate } from '@modules/miscellaneous/utils/dateUtils';
@@ -54,6 +63,7 @@ import { appendDateRangeToHref } from '@modules/universe-observability/utils/url
 import { getCannedRepliesForCategory } from '../constants/cannedReplies';
 import {
   hasTicketCategoryTranslationKey,
+  TICKET_CATEGORIES_REQUIRING_USER_ID,
   TICKET_CATEGORY_TRANSLATION_KEY,
 } from '../constants/ticketLabels';
 import { SECONDS_PER_DAY, SECONDS_PER_HOUR, SECONDS_PER_MINUTE } from '../constants/timeConstants';
@@ -64,6 +74,7 @@ import useTicketCaptureTimesQuery from '../hooks/useTicketCaptureTimesQuery';
 import useTicketCaptureUrlsQuery from '../hooks/useTicketCaptureUrlsQuery';
 import useTicketDetailQuery from '../hooks/useTicketDetailQuery';
 import useTicketUsernamesQuery, { type UsernameMap } from '../hooks/useTicketUsernamesQuery';
+import useUpdateTicketCategoryMutation from '../hooks/useUpdateTicketCategoryMutation';
 import { getPlayerSupportTicketDetailQueryKey } from '../queryKeys';
 import {
   ARCHIVE_TOAST_CLASS,
@@ -560,6 +571,12 @@ const ReplySelector: React.FunctionComponent<{
     );
   }, [ticket.summary?.category, reporterIdentified]);
 
+  // Changing the category (or the reporter sharing their ID) can remove a reply
+  // that was already selected, so drop the selection before it can be sent.
+  if (selectedReply && !visibleReplies.some((reply) => reply.value === selectedReply)) {
+    setSelectedReply(undefined);
+  }
+
   const showToast = useCallback(
     (severity: 'error' | 'success', message: string) => {
       enqueue({
@@ -812,6 +829,7 @@ const DetailsSidebar: React.FunctionComponent<{
 }> = ({ ticket, locale, usernameMap }) => {
   const { translate } = useTranslation();
   const [archiveToastId, setArchiveToastId] = useState(0);
+  const showSnackbarMessage = useSnackbarAlert();
   const handleArchived = useCallback(() => setArchiveToastId((previous) => previous + 1), []);
   const handleArchiveToastClose = useCallback(() => setArchiveToastId(0), []);
   const { summary, metadata } = ticket;
@@ -819,6 +837,7 @@ const DetailsSidebar: React.FunctionComponent<{
   const { value: isClientSessionsEnabled } = useFlag(isClientSessionsEnabledFlag, {
     universeId: universeId ?? 0,
   });
+  const { value: isCategoryChangeEnabled } = useFlag(enablePlayerSupportCategoryChange);
 
   const categoryKey =
     summary?.category && hasTicketCategoryTranslationKey(summary.category)
@@ -878,6 +897,56 @@ const DetailsSidebar: React.FunctionComponent<{
   };
 
   const ticketId = summary?.creatorTicketId;
+  const categoryOptions = useMemo(() => {
+    const options = Object.entries(TICKET_CATEGORY_TRANSLATION_KEY);
+    if (reporterIdentified) {
+      return options;
+    }
+    return options.toSorted(
+      ([first], [second]) =>
+        Number(TICKET_CATEGORIES_REQUIRING_USER_ID.has(first)) -
+        Number(TICKET_CATEGORIES_REQUIRING_USER_ID.has(second)),
+    );
+  }, [reporterIdentified]);
+  const { mutate: updateCategory, isPending: isUpdatingCategory } = useUpdateTicketCategoryMutation(
+    {
+      ticketId: ticketId ?? '',
+      universeId: universeId ?? 0,
+      onError: () => {
+        showSnackbarMessage(
+          'error',
+          translate('Message.UpdateTicketCategoryError'),
+          'standard',
+          SNACKBAR_ANCHOR,
+        );
+      },
+    },
+  );
+  const handleCategoryChange = useCallback(
+    (category: string) => {
+      if (
+        isCategoryChangeEnabled !== true ||
+        !ticketId ||
+        universeId == null ||
+        isArchived ||
+        category === summary?.category ||
+        !hasTicketCategoryTranslationKey(category) ||
+        (!reporterIdentified && TICKET_CATEGORIES_REQUIRING_USER_ID.has(category))
+      ) {
+        return;
+      }
+      updateCategory(category);
+    },
+    [
+      isArchived,
+      isCategoryChangeEnabled,
+      reporterIdentified,
+      summary?.category,
+      ticketId,
+      universeId,
+      updateCategory,
+    ],
+  );
 
   return (
     <div className='stroke-default stroke-thin radius-large flex flex-col'>
@@ -932,11 +1001,50 @@ const DetailsSidebar: React.FunctionComponent<{
           />
         </DetailRow>
         <DetailRow label={translate('Label.PlayerSupport.Filter.Category')}>
-          <Badge
-            label={categoryLabel}
-            variant='Standard'
-            className='!height-800 !padding-x-medium'
-          />
+          {isCategoryChangeEnabled === true ? (
+            <Dropdown
+              ariaLabel={translate('Label.PlayerSupport.Filter.Category')}
+              className='width-fit max-width-full [&>button]:!radius-circle'
+              placeholder={categoryLabel}
+              size='Small'
+              variant='Contrast'
+              isDisabled={isArchived || isUpdatingCategory || !ticketId || universeId == null}
+              onValueChange={handleCategoryChange}
+              value={
+                summary?.category && hasTicketCategoryTranslationKey(summary.category)
+                  ? summary.category
+                  : undefined
+              }>
+              <Menu className='!width-max'>
+                <MenuSection>
+                  {categoryOptions.map(([option, labelKey]) => (
+                    <MenuItem
+                      key={option}
+                      disabled={
+                        !reporterIdentified && TICKET_CATEGORIES_REQUIRING_USER_ID.has(option)
+                      }
+                      title={translate(labelKey)}
+                      value={option}
+                    />
+                  ))}
+                </MenuSection>
+                {!reporterIdentified && (
+                  <>
+                    <MenuSeparator />
+                    <p className='content-muted text-body-small text-align-x-left padding-x-xlarge padding-y-medium margin-none max-width-[240px]'>
+                      {translate('Description.CategoryChangeRequiresUserId')}
+                    </p>
+                  </>
+                )}
+              </Menu>
+            </Dropdown>
+          ) : (
+            <Badge
+              label={categoryLabel}
+              variant='Standard'
+              className='!height-800 !padding-x-medium'
+            />
+          )}
         </DetailRow>
         {summary?.createTime && (
           <DetailRow label={translate('Title.Table.Created')}>

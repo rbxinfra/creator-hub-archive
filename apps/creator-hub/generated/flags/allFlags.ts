@@ -788,6 +788,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: creatorGameopsFlags.enablePlayerSupportCategoryChange,
+      metadata: {
+        namespace: 'creator-gameops',
+        name: 'enablePlayerSupportCategoryChange',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
       flag: creatorPlatformFlags.isUpdatedPublishingFlowEnabled,
       metadata: {
         namespace: 'creator-platform',

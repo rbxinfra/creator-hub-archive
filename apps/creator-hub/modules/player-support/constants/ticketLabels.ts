@@ -16,6 +16,11 @@ export const hasTicketCategoryTranslationKey = (
 ): category is keyof typeof TICKET_CATEGORY_TRANSLATION_KEY =>
   category in TICKET_CATEGORY_TRANSLATION_KEY;
 
+export const TICKET_CATEGORIES_REQUIRING_USER_ID: ReadonlySet<string> = new Set([
+  TicketCategory.DataRestoreRequest,
+  TicketCategory.PurchasingIssue,
+]);
+
 /**
  * Labels for the CSV export, which stays English so it remains machine-parseable
  * whatever the creator's locale. Keep these in step with the English strings behind

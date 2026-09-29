@@ -27,3 +27,8 @@ export const enablePlayerSupportArchive = defineFlag({
     name: 'enablePlayerSupportArchive',
     defaultValue: false,
   });
+export const enablePlayerSupportCategoryChange = defineFlag({
+    namespace: 'creator-gameops',
+    name: 'enablePlayerSupportCategoryChange',
+    defaultValue: false,
+  });
