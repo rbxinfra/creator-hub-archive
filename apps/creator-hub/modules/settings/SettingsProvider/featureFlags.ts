@@ -24,7 +24,6 @@ export enum FeatureFlagName {
   showTaxonomyOnAvatarItemAnalyticsTab = 'showTaxonomyOnAvatarItemAnalyticsTab',
   serverManagementCustomPayloadReady = 'serverManagementCustomPayloadReady',
   serverManagementShowShutdownServers = 'serverManagementShowShutdownServers',
-  establishTrustUpsellGetStartedUrl = 'establishTrustUpsellGetStartedUrl',
   establishTrustUpsellViewDetailsUrl = 'establishTrustUpsellViewDetailsUrl',
   enableTalentHubV2 = 'enableTalentHubV2',
   enableTalentHubV2M2 = 'enableTalentHubV2M2',
@@ -79,8 +78,6 @@ export const featureFlagDefaults = defineFeatureFlagDefaults({
   [FeatureFlagName.showTaxonomyOnAvatarItemAnalyticsTab]: false,
   [FeatureFlagName.serverManagementCustomPayloadReady]: false,
   [FeatureFlagName.serverManagementShowShutdownServers]: false,
-  [FeatureFlagName.establishTrustUpsellGetStartedUrl]:
-    'https://www.roblox.com/my/account?creatorCollaboration',
   [FeatureFlagName.establishTrustUpsellViewDetailsUrl]:
     'https://devforum.roblox.com/t/age-check-notifications-in-studio-and-creator-hub/4117693',
   [FeatureFlagName.enableTalentHubV2]: false,

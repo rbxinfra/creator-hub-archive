@@ -6,6 +6,7 @@ import CreatorDashboardEventType from '@modules/eventStream/enum/CreatorDashboar
 import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLoggerProvider';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
+import { ESTABLISH_TRUST_UPSELL_GET_STARTED_URL } from '../constants';
 import { useAgeVerificationUpsellContext } from '../context/AgeVerificationUpsellContext';
 import useAgeVerificationUpsellBannerStyles from './AgeVerificationUpsellBanner.styles';
 
@@ -27,7 +28,6 @@ const AgeVerificationUpsellBannerComponent = ({
     settings: {
       ageVerificationUpsellGetStartedUrl,
       ageVerificationUpsellViewDetailsUrl,
-      establishTrustUpsellGetStartedUrl,
       establishTrustUpsellViewDetailsUrl,
     },
   } = useSettings();
@@ -88,7 +88,7 @@ const AgeVerificationUpsellBannerComponent = ({
         ...(alertRedesignVariant && { alertRedesignVariant }),
       },
     });
-    dismissBanner();
+    void dismissBanner();
   }, [unifiedLogger, dismissBanner, trackingPage, variant, alertRedesignVariant]);
 
   let titleTextKey: string;
@@ -99,7 +99,7 @@ const AgeVerificationUpsellBannerComponent = ({
     case 'establishTrust':
       titleTextKey = 'Title.EstablishTrustBanner';
       bodyTextKey = 'Label.EstablishTrustBanner2';
-      callToActionUrl = establishTrustUpsellGetStartedUrl;
+      callToActionUrl = ESTABLISH_TRUST_UPSELL_GET_STARTED_URL;
       viewDetailsUrl = establishTrustUpsellViewDetailsUrl;
       break;
     case 'ageVerification':
@@ -129,7 +129,7 @@ const AgeVerificationUpsellBannerComponent = ({
             className={classes.getStarted}
             color='inherit'
             size='small'>
-            {translate('Label.AgeVerificationBannerGetStarted') || 'Get started'}
+            {translate('Label.AgeVerificationBannerGetStarted')}
           </Button>,
           <IconButton
             key='dismiss'
@@ -149,7 +149,7 @@ const AgeVerificationUpsellBannerComponent = ({
           target='_blank'
           color='inherit'
           onClick={trackViewDetailsClick}>
-          {translate('Label.AgeVerificationBannerViewDetails') || 'View details'}
+          {translate('Label.AgeVerificationBannerViewDetails')}
         </Link>
       </Alert>
     </div>

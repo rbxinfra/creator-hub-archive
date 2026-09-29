@@ -25,7 +25,7 @@ const CopiedFeedbackDurationMs = 2000;
 // PublishStatus, which renders this component. `satisfies` still enforces exhaustiveness.
 const headingKeys = {
   PrivateNoPlaytesters: 'Heading.ReadyToTest',
-  PrivatePlaytesters: 'Heading.ReadyToTestCollaborators',
+  PrivatePlaytesters: 'Heading.ReadyToTest',
   PublicAges5Plus: 'Heading.LiveForAges5Plus',
   PublicAges9Plus: 'Heading.LiveForAges9Plus',
   PublicAges13Plus: 'Heading.LiveForAges13Plus',
@@ -37,8 +37,8 @@ const headingKeys = {
 } as const satisfies Record<TPublishStatusVariant, string>;
 
 const subtextKeys = {
-  PrivateNoPlaytesters: 'Label.AvailableForTesters',
-  PrivatePlaytesters: undefined,
+  PrivateNoPlaytesters: 'Label.AvailableForCollaborators',
+  PrivatePlaytesters: 'Label.AvailableForTesters',
   PublicAges5Plus: undefined,
   PublicAges9Plus: undefined,
   PublicAges13Plus: undefined,
@@ -155,7 +155,7 @@ const PublishStatusSummary: FunctionComponent<TPublishStatusSummaryProps> = ({
             </h1>
           </div>
           {subtextKey && (
-            <span className='text-body-large [.studio-webview_&]:text-body-small content-muted text-truncate-end'>
+            <span className='text-body-small content-muted text-truncate-end'>
               {translateWithNamespace(PublishingNamespace, subtextKey)}
             </span>
           )}
