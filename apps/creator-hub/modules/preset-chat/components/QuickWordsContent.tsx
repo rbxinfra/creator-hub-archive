@@ -6,6 +6,7 @@ import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider
 import {
   DefaultMaxPresetsPerCategory,
   DefaultMinPresetsPerCategory,
+  MaxCustomCategories,
 } from '../constants/presetChatConstants';
 import type { UseCategoryManagerReturn } from '../hooks/useCategoryManager';
 import type { CategoryFormState, PresetStatus } from '../types';
@@ -163,14 +164,20 @@ const QuickWordsContent: FunctionComponent<QuickWordsContentProps> = ({
           reorderPresets={reorderPresets}
         />
       ))}
-      <Button
-        className='self-start'
-        variant='Standard'
-        size='Medium'
-        isDisabled={!canAddCategory || isBusy}
-        onClick={addCategory}>
-        {translate('Action.AddCategory')}
-      </Button>
+      <div className='flex items-center gap-medium self-start'>
+        <Button
+          variant='Standard'
+          size='Medium'
+          isDisabled={!canAddCategory || isBusy}
+          onClick={addCategory}>
+          {translate('Action.AddCategory')}
+        </Button>
+        <span className='text-body-small content-emphasis'>
+          {translate('Label.MaxCategoriesAllowed', {
+            max: String(MaxCustomCategories),
+          })}
+        </span>
+      </div>
     </div>
   );
 };
