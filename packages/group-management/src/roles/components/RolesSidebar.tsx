@@ -1,10 +1,10 @@
 import type { Dispatch, FunctionComponent, SetStateAction } from 'react';
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import type { OnDragEndResponder, OnDragStartResponder } from '@hello-pangea/dnd';
 import { Draggable } from '@hello-pangea/dnd';
 import { Button } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
-import { Grid, makeStyles, CircularProgress } from '@rbx/ui';
+import { Grid, keyframes, makeStyles, CircularProgress } from '@rbx/ui';
 import type { GroupRoleMetadata } from '../../clients/groups';
 import TranslationNamespace from '../../constants/TranslationNamespace';
 import useCurrentGroup from '../../hooks/useCurrentGroup';
@@ -24,6 +24,11 @@ import RolesListRole from './RolesListRole';
 const isOrderableRole = (role: RoleCreationMetadata) =>
   role.metadata?.id !== DefaultMemberRoleIdNumber && role.metadata?.rank !== GuestRoleRank;
 
+const shimmerSweep = keyframes({
+  '0%': { backgroundPosition: '200% 0' },
+  '100%': { backgroundPosition: '-200% 0' },
+});
+
 const useRolesSidebarStyles = makeStyles()((theme) => ({
   container: {
     [theme.breakpoints.down('Medium')]: {
@@ -40,6 +45,34 @@ const useRolesSidebarStyles = makeStyles()((theme) => ({
   buttonContainer: {
     width: '100%',
     maxWidth: '100%',
+  },
+  rolesSavingWrapper: {
+    position: 'relative',
+    width: '100%',
+  },
+  rolesDimmed: {
+    opacity: 0.5,
+    pointerEvents: 'none',
+  },
+  shimmerOverlay: {
+    position: 'absolute',
+    inset: 0,
+    pointerEvents: 'none',
+    backgroundImage: `linear-gradient(90deg, transparent 20%, ${theme.palette.states.hover} 50%, transparent 80%)`,
+    backgroundSize: '200% 100%',
+    backgroundRepeat: 'no-repeat',
+    animation: `${shimmerSweep} 1.5s ease-in-out infinite`,
+  },
+  spinnerOverlay: {
+    position: 'sticky',
+    top: 0,
+    height: '100vh',
+    marginBottom: '-100vh',
+    zIndex: 2,
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    pointerEvents: 'none',
   },
 }));
 
@@ -64,7 +97,9 @@ const RolesSidebar: FunctionComponent<React.PropsWithChildren<RolesSidebarProps>
 }) => {
   const [activeDragRoleId, setActiveDragRoleId] = useState<string | null>(null);
   const { translateWithNamespace } = useTranslation();
-  const { isOwner, organization, permissions, rolePermissions, unifiedLogger } = useCurrentGroup();
+  const { isOwner, organization, permissions, rolePermissions, unifiedLogger, showToast } =
+    useCurrentGroup();
+  const reorderInFlight = useRef(false);
   const displayedRoles = useMemo(() => (roles ?? []).toReversed(), [roles]);
   const orderableDisplayedRoles = useMemo(
     () => displayedRoles.filter(isOrderableRole),
@@ -76,10 +111,20 @@ const RolesSidebar: FunctionComponent<React.PropsWithChildren<RolesSidebarProps>
   );
 
   const {
-    classes: { container, buttonContainer, draggableContainer, draggableTooltipWrapper },
+    classes: {
+      container,
+      buttonContainer,
+      draggableContainer,
+      draggableTooltipWrapper,
+      rolesSavingWrapper,
+      rolesDimmed,
+      shimmerOverlay,
+      spinnerOverlay,
+    },
+    cx,
   } = useRolesSidebarStyles();
 
-  const { mutate: reorderRole } = useReorderRole();
+  const { mutateAsync: reorderRole, isPending: isReorderPending } = useReorderRole();
 
   const handleSelectRole = useCallback(
     (role: GroupRoleMetadata | null) => {
@@ -89,9 +134,10 @@ const RolesSidebar: FunctionComponent<React.PropsWithChildren<RolesSidebarProps>
   );
 
   const onDragEnd: OnDragEndResponder = useCallback(
-    (result) => {
+    async (result) => {
       setActiveDragRoleId(null);
       if (
+        reorderInFlight.current ||
         !result.destination ||
         roles === undefined ||
         result.destination.index === result.source.index
@@ -110,6 +156,7 @@ const RolesSidebar: FunctionComponent<React.PropsWithChildren<RolesSidebarProps>
       const nonOrderableRoles = roles.filter((r) => !isOrderableRole(r));
       const newRoles = [...nonOrderableRoles, ...reorderedOrderableRoles.toReversed()];
 
+      reorderInFlight.current = true;
       const originalRoles = roles;
       setRoles(newRoles);
 
@@ -119,17 +166,34 @@ const RolesSidebar: FunctionComponent<React.PropsWithChildren<RolesSidebarProps>
       const previousRoleId = newRoles[movedItemIndex + 1]?.metadata?.id;
       const nextRoleId = newRoles[movedItemIndex - 1]?.metadata?.id;
 
-      reorderRole(
-        {
-          groupId: Number(organization.groupId),
-          roleId: movedItem.metadata?.id,
-          previousRoleId,
-          nextRoleId: nextRoleId === DefaultMemberRoleIdNumber ? undefined : nextRoleId,
-        },
-        { onError: () => setRoles(originalRoles) },
-      );
+      try {
+        await reorderRole(
+          {
+            groupId: Number(organization.groupId),
+            roleId: movedItem.metadata?.id,
+            previousRoleId,
+            nextRoleId: nextRoleId === DefaultMemberRoleIdNumber ? undefined : nextRoleId,
+          },
+          { onError: () => setRoles(originalRoles) },
+        );
+      } catch {
+        showToast(
+          translateWithNamespace(TranslationNamespace.Organization, 'Error.ReorderRole'),
+          true,
+        );
+      } finally {
+        reorderInFlight.current = false;
+      }
     },
-    [roles, orderableDisplayedRoles, setRoles, organization, reorderRole],
+    [
+      roles,
+      orderableDisplayedRoles,
+      setRoles,
+      organization,
+      reorderRole,
+      showToast,
+      translateWithNamespace,
+    ],
   );
 
   const onDragStart: OnDragStartResponder = useCallback((start) => {
@@ -150,89 +214,105 @@ const RolesSidebar: FunctionComponent<React.PropsWithChildren<RolesSidebarProps>
       ) : (
         <Grid container className={buttonContainer} gap={1}>
           <div className='width-full'>
-            <span className={draggableTooltipWrapper}>
-              <RolesListDraggableContainer
-                droppableId='rolesList'
-                onDragEnd={onDragEnd}
-                onDragStart={onDragStart}>
-                {orderableDisplayedRoles.map((role, index) => {
-                  const { metadata: roleMetadata, isNewRole } = role;
-                  if (!roleMetadata?.name || !roleMetadata.id || isNewRole === undefined) {
+            <div className={rolesSavingWrapper}>
+              {isReorderPending && (
+                <div className={spinnerOverlay}>
+                  <CircularProgress size={32} />
+                </div>
+              )}
+              <span
+                className={cx(draggableTooltipWrapper, isReorderPending && rolesDimmed)}
+                aria-busy={isReorderPending}
+                data-testid='roles-list'>
+                <RolesListDraggableContainer
+                  droppableId='rolesList'
+                  onDragEnd={onDragEnd}
+                  onDragStart={onDragStart}>
+                  {orderableDisplayedRoles.map((role, index) => {
+                    const { metadata: roleMetadata, isNewRole } = role;
+                    if (!roleMetadata?.name || !roleMetadata.id || isNewRole === undefined) {
+                      return null;
+                    }
+
+                    const canReorderRole =
+                      (isOwner === true ||
+                        canUpdateRolePosition(rolePermissions?.[roleMetadata.id.toString()])) &&
+                      !isReorderPending;
+
+                    return !canReorderRole ? (
+                      <RolesListRole
+                        key={roleMetadata.id}
+                        roleId={roleMetadata.id?.toString() ?? ''}
+                        roleRank={roleMetadata.rank}
+                        roleName={roleMetadata.name ?? ''}
+                        roleColor={roleMetadata.color ?? DefaultRoleColor}
+                        isPrivate={roleMetadata.isPrivate}
+                        isNewRole={isNewRole}
+                        disabled={disabled}
+                        isSelected={selectedRole?.metadata?.id === roleMetadata.id}
+                        isMobile={isMobile}
+                        onClickRole={() => handleSelectRole(roleMetadata)}
+                      />
+                    ) : (
+                      <Draggable
+                        key={roleMetadata.id}
+                        draggableId={roleMetadata.id.toString()}
+                        index={index}
+                        disableInteractiveElementBlocking>
+                        {(provided, snapshot) => (
+                          <div
+                            className={draggableContainer}
+                            ref={provided.innerRef}
+                            {...provided.draggableProps}>
+                            <RolesListRole
+                              key={roleMetadata.id}
+                              roleId={roleMetadata.id?.toString() ?? ''}
+                              roleRank={roleMetadata.rank}
+                              roleName={roleMetadata.name ?? ''}
+                              roleColor={roleMetadata.color ?? DefaultRoleColor}
+                              isPrivate={roleMetadata.isPrivate}
+                              isNewRole={isNewRole}
+                              disabled={disabled}
+                              isSelected={selectedRole?.metadata?.id === roleMetadata.id}
+                              isMobile={isMobile}
+                              isDragging={snapshot.isDragging}
+                              isAnyRoleDragging={activeDragRoleId !== null}
+                              onClickRole={() => handleSelectRole(roleMetadata)}
+                              dragHandleProps={provided.dragHandleProps}
+                            />
+                          </div>
+                        )}
+                      </Draggable>
+                    );
+                  })}
+                </RolesListDraggableContainer>
+              </span>
+
+              <div className={cx(isReorderPending && rolesDimmed)}>
+                {nonOrderableDisplayedRoles.map(({ metadata: role, isNewRole }) => {
+                  if (!role?.name || !role.id || isNewRole === undefined) {
                     return null;
                   }
 
-                  return !(
-                    isOwner || canUpdateRolePosition(rolePermissions?.[roleMetadata.id.toString()])
-                  ) ? (
+                  return (
                     <RolesListRole
-                      key={roleMetadata.id}
-                      roleId={roleMetadata.id?.toString() ?? ''}
-                      roleRank={roleMetadata.rank}
-                      roleName={roleMetadata.name ?? ''}
-                      roleColor={roleMetadata.color ?? DefaultRoleColor}
-                      isPrivate={roleMetadata.isPrivate}
+                      key={role.id}
+                      roleId={role.id?.toString() ?? ''}
+                      roleRank={role.rank}
+                      roleName={role.name}
+                      roleColor={role.color ?? DefaultRoleColor}
+                      isPrivate={role.isPrivate}
                       isNewRole={isNewRole}
                       disabled={disabled}
-                      isSelected={selectedRole?.metadata?.id === roleMetadata.id}
+                      isSelected={selectedRole?.metadata?.id === role.id}
                       isMobile={isMobile}
-                      onClickRole={() => handleSelectRole(roleMetadata)}
+                      onClickRole={() => handleSelectRole(role)}
                     />
-                  ) : (
-                    <Draggable
-                      key={roleMetadata.id}
-                      draggableId={roleMetadata.id.toString()}
-                      index={index}
-                      disableInteractiveElementBlocking>
-                      {(provided, snapshot) => (
-                        <div
-                          className={draggableContainer}
-                          ref={provided.innerRef}
-                          {...provided.draggableProps}>
-                          <RolesListRole
-                            key={roleMetadata.id}
-                            roleId={roleMetadata.id?.toString() ?? ''}
-                            roleRank={roleMetadata.rank}
-                            roleName={roleMetadata.name ?? ''}
-                            roleColor={roleMetadata.color ?? DefaultRoleColor}
-                            isPrivate={roleMetadata.isPrivate}
-                            isNewRole={isNewRole}
-                            disabled={disabled}
-                            isSelected={selectedRole?.metadata?.id === roleMetadata.id}
-                            isMobile={isMobile}
-                            isDragging={snapshot.isDragging}
-                            isAnyRoleDragging={activeDragRoleId !== null}
-                            onClickRole={() => handleSelectRole(roleMetadata)}
-                            dragHandleProps={provided.dragHandleProps}
-                          />
-                        </div>
-                      )}
-                    </Draggable>
                   );
                 })}
-              </RolesListDraggableContainer>
-            </span>
-
-            {nonOrderableDisplayedRoles.map(({ metadata: role, isNewRole }) => {
-              if (!role?.name || !role.id || isNewRole === undefined) {
-                return null;
-              }
-
-              return (
-                <RolesListRole
-                  key={role.id}
-                  roleId={role.id?.toString() ?? ''}
-                  roleRank={role.rank}
-                  roleName={role.name}
-                  roleColor={role.color ?? DefaultRoleColor}
-                  isPrivate={role.isPrivate}
-                  isNewRole={isNewRole}
-                  disabled={disabled}
-                  isSelected={selectedRole?.metadata?.id === role.id}
-                  isMobile={isMobile}
-                  onClickRole={() => handleSelectRole(role)}
-                />
-              );
-            })}
+              </div>
+              {isReorderPending && <div className={shimmerOverlay} aria-hidden='true' />}
+            </div>
           </div>
 
           {(isOwner === true || permissions?.canCreateRoles === true) && (

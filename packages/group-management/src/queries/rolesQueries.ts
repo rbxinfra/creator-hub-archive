@@ -291,7 +291,7 @@ export function useReorderRole() {
     onSettled: (...args) => {
       const mutationVariables = args[2];
       const { groupId } = mutationVariables;
-      void queryClient.invalidateQueries({
+      return queryClient.invalidateQueries({
         queryKey: [`${GROUPS_ROLES_KEY_PREFIX}all`, String(groupId)],
       });
     },
