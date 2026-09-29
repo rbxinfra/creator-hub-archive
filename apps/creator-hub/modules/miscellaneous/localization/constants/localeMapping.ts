@@ -17,6 +17,7 @@ const localeMapping: Record<string, Locale> = {
   vi_vn: Locale.Vietnamese,
   th_th: Locale.Thai,
   hi_in: Locale.Hindi,
+  nl_nl: Locale.Dutch,
 };
 
 export default localeMapping;

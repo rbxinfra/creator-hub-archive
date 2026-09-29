@@ -10,7 +10,20 @@ export const MinPresetLength = 2;
 
 export const MaxPresetLength = 25;
 
-export const VALID_PRESET_TEXT_REGEX = /^[a-zA-Z][a-zA-Z\s'-]*[a-zA-Z']$/;
+// The set of characters allowed in preset text and category names: letters, whitespace,
+// apostrophe, and hyphen. Both regexes below are derived from this single class so the
+// while-typing (INVALID_PRESET_CHARACTER_REGEX) and at-rest (VALID_PRESET_TEXT_REGEX) checks
+// can't drift apart — isInvalid must stay a superset of hasInvalidCharacters.
+const ALLOWED_PRESET_CHARS = "a-zA-Z\\s'-";
+
+// Full at-rest validity: must start with a letter, end with a letter or apostrophe, and only
+// contain allowed characters in between (implies a minimum length of 2).
+export const VALID_PRESET_TEXT_REGEX = new RegExp(`^[a-zA-Z][${ALLOWED_PRESET_CHARS}]*[a-zA-Z']$`);
+
+// Matches any character outside the allowed set. Used to surface only character errors while
+// the user is actively typing; placement and length rules (VALID_PRESET_TEXT_REGEX /
+// Min*Length) are deferred until the field is at rest.
+export const INVALID_PRESET_CHARACTER_REGEX = new RegExp(`[^${ALLOWED_PRESET_CHARS}]`);
 
 export const collapseWhitespace = (text: string): string => text.trim().replaceAll(/\s+/g, ' ');
 

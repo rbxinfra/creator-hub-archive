@@ -22,6 +22,7 @@ const localeToRobloxLocaleMap: Record<Locale, RobloxLocale> = {
   [Locale.Arabic]: RobloxLocale.Arabic,
   [Locale.Thai]: RobloxLocale.Thai,
   [Locale.Hindi]: RobloxLocale.Hindi,
+  [Locale.Dutch]: RobloxLocale.Dutch,
 };
 
 const robloxLocaleToLocaleMap: Record<RobloxLocale, Locale> = {
@@ -44,6 +45,7 @@ const robloxLocaleToLocaleMap: Record<RobloxLocale, Locale> = {
   [RobloxLocale.Arabic]: Locale.Arabic,
   [RobloxLocale.Thai]: Locale.Thai,
   [RobloxLocale.Hindi]: Locale.Hindi,
+  [RobloxLocale.Dutch]: Locale.Dutch,
 };
 
 const localeToNativeNameMap: Record<Locale, NativeName> = {
@@ -66,6 +68,7 @@ const localeToNativeNameMap: Record<Locale, NativeName> = {
   [Locale.Arabic]: NativeName.Arabic,
   [Locale.Thai]: NativeName.Thai,
   [Locale.Hindi]: NativeName.Hindi,
+  [Locale.Dutch]: NativeName.Dutch,
 };
 
 const robloxLocaleToNativeNameMap: Record<RobloxLocale, NativeName> = {
@@ -88,6 +91,7 @@ const robloxLocaleToNativeNameMap: Record<RobloxLocale, NativeName> = {
   [RobloxLocale.Arabic]: NativeName.Arabic,
   [RobloxLocale.Thai]: NativeName.Thai,
   [RobloxLocale.Hindi]: NativeName.Hindi,
+  [RobloxLocale.Dutch]: NativeName.Dutch,
 };
 
 const robloxLocaleCodeRegex = /^(\w+)_(\w+)$/;

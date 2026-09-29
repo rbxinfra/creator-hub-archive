@@ -65,6 +65,8 @@ const ordinalizePercentileByLocale = (n: number, locale: Locale) => {
       return `thứ ${n}`;
     case Locale.Hindi:
       return `${n}वाँ`;
+    case Locale.Dutch:
+      return `${n}e`;
     default: {
       const exhaustiveCheck: never = locale;
       throw new Error(`Unknown ordinal number format for locale ${String(exhaustiveCheck)}`);

@@ -19,6 +19,7 @@ enum NativeName {
   Arabic = 'العربية',
   Thai = 'ภาษาไทย',
   Hindi = 'हिन्दी',
+  Dutch = 'Nederlands',
 }
 
 export default NativeName;

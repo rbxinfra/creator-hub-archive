@@ -20,6 +20,7 @@ const localeNameMapping: { [key in Locale]: string } = {
   [Locale.Arabic]: 'ar_001',
   [Locale.Thai]: 'th_th',
   [Locale.Hindi]: 'hi_in',
+  [Locale.Dutch]: 'nl_nl',
 };
 
 export default localeNameMapping;

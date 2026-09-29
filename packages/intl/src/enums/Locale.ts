@@ -18,6 +18,7 @@ enum Locale {
   Arabic = 'ar-001',
   Thai = 'th-TH',
   Hindi = 'hi-IN',
+  Dutch = 'nl-NL',
 }
 
 export default Locale;

@@ -24,6 +24,8 @@ const LOCALE_OVERRIDES_TO_SUPPORTED_LOCALE: Record<Locale, TSupportedLocale> = {
   // Manual overrides
   [Locale.SimplifiedChineseJV]: Locale.SimplifiedChinese,
   [Locale.Arabic]: 'ar-SA',
+  // foundation-ui DateTimePicker does not list nl-NL yet
+  [Locale.Dutch]: Locale.English,
 };
 
 /**

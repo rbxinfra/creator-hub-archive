@@ -30,7 +30,11 @@ const CategoryNameField: FunctionComponent<CategoryNameFieldProps> = ({
   overrideStatus,
 }) => {
   const { translate } = useTranslationWithNamespace(TranslationNamespace.PresetChat);
-  const { hasError, markTouched } = useTextFieldValidation(value, MinCategoryNameLength, isNew);
+  const { hasError, markFocused, markBlurred } = useTextFieldValidation(
+    value,
+    MinCategoryNameLength,
+    isNew,
+  );
 
   const handleChange = useCallback(
     (event: ChangeEvent<HTMLInputElement>) => {
@@ -41,13 +45,13 @@ const CategoryNameField: FunctionComponent<CategoryNameFieldProps> = ({
 
   const handleBlur = useCallback(
     (event: FocusEvent<HTMLInputElement>) => {
-      markTouched();
+      markBlurred();
       const collapsed = collapseWhitespace(event.target.value);
       if (collapsed !== event.target.value) {
         onChange(collapsed);
       }
     },
-    [markTouched, onChange],
+    [markBlurred, onChange],
   );
 
   return (
@@ -61,6 +65,7 @@ const CategoryNameField: FunctionComponent<CategoryNameFieldProps> = ({
             maxLength={MaxCategoryNameLength}
             value={value}
             onChange={handleChange}
+            onFocus={markFocused}
             onBlur={handleBlur}
             placeholder={translate('Label.CategoryPlaceholder', {
               max: String(MaxCategoryNameLength),

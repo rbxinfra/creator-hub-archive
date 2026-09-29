@@ -18,6 +18,7 @@ enum RobloxLocale {
   Arabic = 'ar_001',
   Thai = 'th_th',
   Hindi = 'hi_in',
+  Dutch = 'nl_nl',
 }
 
 export default RobloxLocale;

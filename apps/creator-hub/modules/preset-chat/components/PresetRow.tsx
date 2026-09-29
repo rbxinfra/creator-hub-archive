@@ -59,7 +59,7 @@ const PresetRow: FunctionComponent<PresetRowProps> = ({
     [onTextChange, preset.id],
   );
 
-  const { hasError, markTouched } = useTextFieldValidation(
+  const { hasError, markFocused, markBlurred } = useTextFieldValidation(
     preset.text,
     MinPresetLength,
     preset.isNew,
@@ -67,13 +67,13 @@ const PresetRow: FunctionComponent<PresetRowProps> = ({
 
   const handleBlur = useCallback(
     (event: FocusEvent<HTMLInputElement>) => {
-      markTouched();
+      markBlurred();
       const collapsed = collapseWhitespace(event.target.value);
       if (collapsed !== event.target.value) {
         onTextChange(preset.id, collapsed);
       }
     },
-    [markTouched, onTextChange, preset.id],
+    [markBlurred, onTextChange, preset.id],
   );
 
   const handleDelete = useCallback(() => {
@@ -93,6 +93,7 @@ const PresetRow: FunctionComponent<PresetRowProps> = ({
           maxLength={MaxPresetLength}
           value={preset.text}
           onChange={handleChange}
+          onFocus={markFocused}
           onBlur={handleBlur}
           hasError={hasError}
           error={
