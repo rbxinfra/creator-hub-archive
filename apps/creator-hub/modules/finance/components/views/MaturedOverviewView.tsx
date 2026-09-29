@@ -33,6 +33,7 @@ import UpcomingWalletPayoutCard from '../UpcomingWalletPayoutCard';
 import { useCanManageFinanceActions } from '../useCanManageFinanceActions';
 import { useUpcomingWalletPayout } from '../useUpcomingWalletPayout';
 import { useWalletTransferCopy } from '../useWalletTransferCopy';
+import { AvailableBalanceSkeleton, PendingBalanceSkeleton } from '../WalletBalanceSkeletons';
 import WalletCardCarousel, { WalletCardSlot } from '../WalletCardCarousel';
 import WalletOverviewAnalytics from '../WalletOverviewAnalytics';
 
@@ -171,7 +172,7 @@ const MaturedOverviewView: React.FC<MaturedOverviewViewProps> = ({
                 )}
               </span>
               {walletBalance.isLoading ? (
-                <Skeleton variant='Text' isAnimated className='width-2400 height-700' />
+                <AvailableBalanceSkeleton />
               ) : walletBalance.isError ? (
                 <FinanceLoadError onRetry={retryWalletBalance} />
               ) : (
@@ -179,25 +180,32 @@ const MaturedOverviewView: React.FC<MaturedOverviewViewProps> = ({
               )}
             </div>
             <div className='flex width-full flex-col gap-medium'>
-              {walletBalance.isSuccess ? (
+              {walletBalance.isLoading || walletBalance.isSuccess ? (
                 <div className='flex items-center gap-xsmall'>
-                  <span className='text-label-small content-muted'>
-                    {pendingBalance === null
-                      ? tPendingTranslation(
-                          'Pending: —',
-                          'Pending creator wallet balance when the amount is unavailable',
-                          translationKey(
-                            'Label.PendingWalletBalanceUnavailable',
-                            TranslationNamespace.Wallet,
-                          ),
-                        )
-                      : tPendingTranslation(
-                          'Pending: {amount}',
-                          'Pending wallet amount beneath the available balance.',
-                          translationKey('Label.PendingBalanceAmount', TranslationNamespace.Wallet),
-                          { amount: currencyFormatter.format(pendingBalance) },
-                        )}
-                  </span>
+                  {walletBalance.isLoading ? (
+                    <PendingBalanceSkeleton labelClassName='content-muted' />
+                  ) : (
+                    <span className='text-label-small content-muted'>
+                      {pendingBalance === null
+                        ? tPendingTranslation(
+                            'Pending: —',
+                            'Pending creator wallet balance when the amount is unavailable',
+                            translationKey(
+                              'Label.PendingWalletBalanceUnavailable',
+                              TranslationNamespace.Wallet,
+                            ),
+                          )
+                        : tPendingTranslation(
+                            'Pending: {amount}',
+                            'Pending wallet amount beneath the available balance.',
+                            translationKey(
+                              'Label.PendingBalanceAmount',
+                              TranslationNamespace.Wallet,
+                            ),
+                            { amount: currencyFormatter.format(pendingBalance) },
+                          )}
+                    </span>
+                  )}
                   <Tooltip
                     position='right-center'
                     title={pendingBalanceTooltip}

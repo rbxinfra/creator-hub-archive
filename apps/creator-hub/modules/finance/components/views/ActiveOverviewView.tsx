@@ -24,6 +24,7 @@ import FinanceLoadError from '../FinanceLoadError';
 import OverviewSectionHeading from '../OverviewSectionHeading';
 import { useCanManageFinanceActions } from '../useCanManageFinanceActions';
 import { useWalletTransferCopy } from '../useWalletTransferCopy';
+import { AvailableBalanceSkeleton, PendingBalanceSkeleton } from '../WalletBalanceSkeletons';
 import WalletCardCarousel, { WalletCardSlot } from '../WalletCardCarousel';
 
 const FIAT_CURRENCY_SCALE = 2;
@@ -257,7 +258,7 @@ const ActiveOverviewView: React.FC<ActiveOverviewViewProps> = ({
                 )}
               </span>
               {walletBalance.isLoading ? (
-                <Skeleton variant='Text' isAnimated className='width-2400 height-700' />
+                <AvailableBalanceSkeleton />
               ) : walletBalance.isError ? (
                 <FinanceLoadError onRetry={retryWalletBalance} />
               ) : (
@@ -265,7 +266,7 @@ const ActiveOverviewView: React.FC<ActiveOverviewViewProps> = ({
               )}
             </div>
             <div className='flex width-full flex-col gap-medium'>
-              {walletBalance.isSuccess ? (
+              {walletBalance.isLoading || walletBalance.isSuccess ? (
                 <div className='flex items-center gap-xsmall'>
                   <Icon
                     name='icon-regular-circle-i'
@@ -273,14 +274,18 @@ const ActiveOverviewView: React.FC<ActiveOverviewViewProps> = ({
                     className='content-default'
                     aria-hidden='true'
                   />
-                  <span className='text-label-small content-default'>
-                    {tPendingTranslation(
-                      'Pending: {amount}',
-                      'Pending wallet amount beneath the available balance.',
-                      translationKey('Label.PendingBalanceAmount', TranslationNamespace.Wallet),
-                      { amount: formatAmount(pendingAmount) },
-                    )}
-                  </span>
+                  {walletBalance.isLoading ? (
+                    <PendingBalanceSkeleton labelClassName='content-default' />
+                  ) : (
+                    <span className='text-label-small content-default'>
+                      {tPendingTranslation(
+                        'Pending: {amount}',
+                        'Pending wallet amount beneath the available balance.',
+                        translationKey('Label.PendingBalanceAmount', TranslationNamespace.Wallet),
+                        { amount: formatAmount(pendingAmount) },
+                      )}
+                    </span>
+                  )}
                 </div>
               ) : null}
               {/* Single Transfer CTA (Figma 31056:129420) — locked until setup completes. */}
