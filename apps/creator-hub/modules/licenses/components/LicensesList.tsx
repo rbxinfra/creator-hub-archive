@@ -11,7 +11,7 @@ import {
 } from '@modules/ip/license-manager/utils/logger';
 import { PageLoading } from '@modules/miscellaneous/components';
 import FailureView from '@modules/miscellaneous/components/FailureView/FailureView';
-import useListIPLicenses from '../hooks/useListIPLicenses';
+import { useListIPLicenses } from '../hooks/useListIPLicenses';
 import { JsonLd } from './JsonLd';
 import LicenseAccordion from './LicenseAccordion';
 import LicenseDetailsModal from './LicenseDetailsModal';
@@ -40,23 +40,23 @@ interface LicensesAccordionsGridProps {
 }
 
 /**
- * Accordions default to expanded on first paint (empty collapsed set). Collapse state is reset when
- * `listingId` changes via `key={listingId}` on the parent render.
+ * Accordions default to collapsed on first paint. Expansion state is reset when `listingId` changes
+ * via `key={listingId}` on the parent render.
  */
 const LicensesAccordionsGrid: FunctionComponent<LicensesAccordionsGridProps> = ({
   licenses,
   onClickViewDetails,
 }) => {
-  const [collapsedLicenseIds, setCollapsedLicenseIds] = useState<Set<string>>(() => new Set());
+  const [expandedLicenseIds, setExpandedLicenseIds] = useState<Set<string>>(() => new Set());
 
   const handleAccordionChange =
     (licenseId: string) => (event: React.SyntheticEvent, isExpanded: boolean) => {
-      setCollapsedLicenseIds((prev) => {
+      setExpandedLicenseIds((prev) => {
         const next = new Set(prev);
         if (isExpanded) {
-          next.delete(licenseId);
-        } else {
           next.add(licenseId);
+        } else {
+          next.delete(licenseId);
         }
         return next;
       });
@@ -75,7 +75,7 @@ const LicensesAccordionsGrid: FunctionComponent<LicensesAccordionsGridProps> = (
             <LicenseAccordion
               license={license}
               licensePosition={index + 1}
-              isExpanded={!collapsedLicenseIds.has(licenseId)}
+              isExpanded={expandedLicenseIds.has(licenseId)}
               onAccordionChange={handleAccordionChange}
               onViewDetails={onClickViewDetails}
             />
