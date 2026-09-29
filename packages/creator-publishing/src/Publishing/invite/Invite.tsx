@@ -374,6 +374,7 @@ const Invite: FunctionComponent<TInviteProps> = ({
             </Button>
             <Button
               size='Small'
+              className='min-width-1200'
               onClick={handleShare}
               isLoading={isMutating}
               isDisabled={isListLoading || isMutating || hasNoFriends}>
