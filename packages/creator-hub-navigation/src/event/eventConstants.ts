@@ -2,6 +2,7 @@ import type {
   CreatorStreamNotification,
   NotificationButton,
 } from '@rbx/client-creator-notification-streams-api/v1';
+import type { TProductKey } from '../types';
 
 // Events logged through unified logger, it will have composite event name in format of `${currentProduct}.${eventType}.${eventValue}`
 // where `currentProduct` is prefixed automatically( in function logEventToUnifiedLogger).
@@ -81,6 +82,8 @@ enum EventName {
   StudioStartAttempt = 'studioStartAttempt',
   StudioStartSuccess = 'studioStartSuccess',
   DownloadStudioOpenOrDownload = 'downloadStudioOpenOrDownload',
+  GroupEntryImpression = 'creatorHubGroupEntryImpression',
+  GroupEntryClick = 'creatorHubGroupEntryClick',
 }
 
 const NOTIFICATION_PRODUCT_TEAM = 'knowledge';
@@ -515,4 +518,41 @@ export const downloadStudioOpenOrDownloadEventModel = (
   eventType: EventName.DownloadStudioOpenOrDownload,
   context: EventContext.Click,
   ...(downloadCode ? { parameters: { downloadCode } } : {}),
+});
+
+export const GroupEntrySource = {
+  WorkplaceSelector: 'workplaceSelector',
+} as const;
+
+export type TGroupEntrySource = (typeof GroupEntrySource)[keyof typeof GroupEntrySource];
+
+// surfaceProduct supports per-product analysis without parsing event names.
+export const groupEntryImpressionEventModel = ({
+  surfaceProduct,
+  entrySource,
+}: {
+  surfaceProduct: TProductKey;
+  entrySource: TGroupEntrySource;
+}): TrackerClientRequest => ({
+  eventType: EventName.GroupEntryImpression,
+  context: EventContext.Impression,
+  parameters: {
+    surfaceProduct,
+    entrySource,
+  },
+});
+
+export const groupEntryClickEventModel = ({
+  surfaceProduct,
+  entrySource,
+}: {
+  surfaceProduct: TProductKey;
+  entrySource: TGroupEntrySource;
+}): TrackerClientRequest => ({
+  eventType: EventName.GroupEntryClick,
+  context: EventContext.Click,
+  parameters: {
+    surfaceProduct,
+    entrySource,
+  },
 });

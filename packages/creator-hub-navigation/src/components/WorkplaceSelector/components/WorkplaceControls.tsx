@@ -35,16 +35,18 @@ const WorkplaceControls: React.FunctionComponent<TWorkplaceControlProps> = ({
     classes: { controls, caption, square },
   } = useStyles();
 
+  const createGroupLabel = translate('Action.CreateAGroup');
+
   return (
     <Grid key='controls' classes={{ root: controls }}>
       <Typography classes={{ root: caption }} variant='captionHeader'>
-        {translate('Label.SwitchTo')}
+        {createGroupLabel}
       </Typography>
       <IconButton
         size='small'
         classes={{ root: square }}
         color='inherit'
-        aria-label='create'
+        aria-label={createGroupLabel}
         onClick={onCreate}>
         <AddIcon />
       </IconButton>
@@ -54,7 +56,7 @@ const WorkplaceControls: React.FunctionComponent<TWorkplaceControlProps> = ({
         ref={sortButtonRef}
         classes={{ root: square }}
         color='inherit'
-        aria-label='sort'
+        aria-label={translate('Label.SortBy')}
         onClick={() => {
           setIsSortMenuOpen(true);
         }}>

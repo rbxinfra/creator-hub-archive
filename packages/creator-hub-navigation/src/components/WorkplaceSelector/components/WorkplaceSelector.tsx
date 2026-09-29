@@ -20,6 +20,11 @@ import {
   ListItem,
   useTheme,
 } from '@rbx/ui';
+import {
+  groupEntryClickEventModel,
+  groupEntryImpressionEventModel,
+  GroupEntrySource,
+} from '../../../event/eventConstants';
 import useNavigationConfigs from '../../../hooks/useNavigationConfigs';
 import type { TSorts, TWorkspace } from '../../../providers/WorkspaceProvider/constants';
 import useProductUrls from '../../../utils/useProductUrls';
@@ -178,7 +183,7 @@ const WorkplaceSelector: React.FunctionComponent<TWorkplaceSelectorProps> = ({
   const [sortButtonEl, setSortButtonEl] = useState<HTMLButtonElement | null>(null);
 
   const { Dashboard } = useProductUrls();
-  const { enableGroupModeration } = useNavigationConfigs();
+  const { enableGroupModeration, currentProduct, sendEvent } = useNavigationConfigs();
 
   const isMobile = useMediaQuery((theme) => theme.breakpoints.down('Medium'));
   const {
@@ -191,6 +196,16 @@ const WorkplaceSelector: React.FunctionComponent<TWorkplaceSelectorProps> = ({
   const isSortDrawerOpen = isMobile && isSortMenuOpen;
   const isMenuSortOpen = !isMobile && isSortMenuOpen;
   const [selectedWorkspace, setSelectedWorkspace] = useState(currentWorkspace);
+
+  const onOpen = useCallback(() => {
+    setIsMenuOpen(true);
+    sendEvent(
+      groupEntryImpressionEventModel({
+        surfaceProduct: currentProduct,
+        entrySource: GroupEntrySource.WorkplaceSelector,
+      }),
+    );
+  }, [currentProduct, sendEvent]);
 
   // If menu is close update the sort menu once the close transition is done
   useEffect(() => {
@@ -222,8 +237,15 @@ const WorkplaceSelector: React.FunctionComponent<TWorkplaceSelectorProps> = ({
 
   const onCreateWrapper = useCallback(() => {
     setIsMenuOpen(false);
+    // Emitted before navigation, which may be a full page assign that never returns here.
+    sendEvent(
+      groupEntryClickEventModel({
+        surfaceProduct: currentProduct,
+        entrySource: GroupEntrySource.WorkplaceSelector,
+      }),
+    );
     onCreate();
-  }, [onCreate]);
+  }, [onCreate, currentProduct, sendEvent]);
 
   const onClose = useCallback(() => {
     setIsSortMenuOpen(false);
@@ -359,9 +381,7 @@ const WorkplaceSelector: React.FunctionComponent<TWorkplaceSelectorProps> = ({
           open: isSelectOpen,
           IconComponent: ExpandMoreIcon,
           onClose: () => setIsMenuOpen(false),
-          onOpen: () => {
-            setIsMenuOpen(true);
-          },
+          onOpen,
           MenuProps: {
             slotProps: {
               paper: {
