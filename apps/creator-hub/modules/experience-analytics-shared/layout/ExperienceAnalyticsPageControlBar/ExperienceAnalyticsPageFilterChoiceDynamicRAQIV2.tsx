@@ -98,6 +98,7 @@ const ExperienceAnalyticsPageFilterChoiceDynamicRAQIV2 = ({
   filterBarDimension,
   config: { raqiDimension, singular },
   className,
+  filterPositionOverrides,
 }: ExperienceAnalyticsPageFilterChoiceDynamicRAQIV2Props) => {
   const skipSingularAutoSelect =
     raqiDimension === RAQIV2Dimension.PlaceVersion ||
@@ -250,7 +251,7 @@ const ExperienceAnalyticsPageFilterChoiceDynamicRAQIV2 = ({
     return null;
   }
 
-  const position = filterPositionOnPageByDimension(filterBarDimension);
+  const position = filterPositionOnPageByDimension(filterBarDimension, filterPositionOverrides);
   switch (position) {
     case RAQIV2FilterRenderPosition.FilterDrawer:
       return (

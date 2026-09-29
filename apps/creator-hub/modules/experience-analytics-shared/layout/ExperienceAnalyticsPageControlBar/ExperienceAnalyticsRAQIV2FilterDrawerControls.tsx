@@ -175,6 +175,7 @@ const ExperienceAnalyticsRAQIV2FilterDrawerControls = ({
               uiFilters={filters}
               onUIFilterValueChange={onFilterValueChange}
               className={foundationControlBarSelector}
+              filterPositionOverrides={filterPositionOverrides}
             />
           </Grid>
         )),
@@ -190,6 +191,7 @@ const ExperienceAnalyticsRAQIV2FilterDrawerControls = ({
           filters={filters}
           onFiltersChange={onFiltersChange}
           triggerVariant='standard'
+          filterPositionOverrides={filterPositionOverrides}
         />,
       );
     }
@@ -200,6 +202,7 @@ const ExperienceAnalyticsRAQIV2FilterDrawerControls = ({
     controls,
     filterDimensionsInControls,
     filterDimensionsInDrawer,
+    filterPositionOverrides,
     filters,
     onFilterValueChange,
     onFiltersChange,
@@ -218,6 +221,7 @@ const ExperienceAnalyticsRAQIV2FilterDrawerControls = ({
               uiFilters={filters}
               onUIFilterValueChange={onFilterValueChange}
               className={foundationControlBarSelector}
+              filterPositionOverrides={filterPositionOverrides}
             />
           </Grid>
         )),
@@ -230,6 +234,7 @@ const ExperienceAnalyticsRAQIV2FilterDrawerControls = ({
   }, [
     foundationControlBarSelector,
     filterDimensionsInControlsRight,
+    filterPositionOverrides,
     filters,
     givenRightSideControls,
     onFilterValueChange,
@@ -248,6 +253,7 @@ const ExperienceAnalyticsRAQIV2FilterDrawerControls = ({
               uiFilters={filters}
               onUIFilterValueChange={onFilterValueChange}
               className={foundationControlBarSelector}
+              filterPositionOverrides={filterPositionOverrides}
             />
           </Grid>
         )),
@@ -257,6 +263,7 @@ const ExperienceAnalyticsRAQIV2FilterDrawerControls = ({
   }, [
     foundationControlBarSelector,
     filterDimensionsInControlsRow2,
+    filterPositionOverrides,
     filters,
     onFilterValueChange,
     resource,

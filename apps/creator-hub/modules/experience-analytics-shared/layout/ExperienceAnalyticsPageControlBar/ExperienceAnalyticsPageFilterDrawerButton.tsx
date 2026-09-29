@@ -20,6 +20,7 @@ import {
   logFilterDrawerButtonImpression,
 } from '../../logging/experienceAnalyticsUnifiedLogger';
 import type { LoggingTarget } from '../../logging/LoggingTarget';
+import type { FilterPositionOverrides } from '../../utils/filterPositionOnPageByDimension';
 import useAnalyticsPageControlBarStyles from './ExperienceAnalyticsPageControlBar.styles';
 import ExperienceAnalyticsPageFilterChoice from './ExperienceAnalyticsPageFilterChoice';
 import {
@@ -37,6 +38,8 @@ type ExperienceAnalyticsFilterDrawerButtonProps = {
   loggingTarget?: LoggingTarget;
   triggerVariant?: 'default' | 'utilityPlus' | 'standard' | 'plain';
   triggerLabel?: string;
+  /** Per-page overrides for which RAQIV2FilterRenderPosition each dimension renders into. */
+  filterPositionOverrides?: FilterPositionOverrides;
 };
 
 const ExperienceAnalyticsFilterDrawerButton: FC<ExperienceAnalyticsFilterDrawerButtonProps> = ({
@@ -47,6 +50,7 @@ const ExperienceAnalyticsFilterDrawerButton: FC<ExperienceAnalyticsFilterDrawerB
   loggingTarget,
   triggerVariant = 'default',
   triggerLabel,
+  filterPositionOverrides,
 }) => {
   const {
     classes: { controlBarFilter, foundationControlBarFilter },
@@ -90,13 +94,14 @@ const ExperienceAnalyticsFilterDrawerButton: FC<ExperienceAnalyticsFilterDrawerB
                 filterBarDimension={dimension}
                 uiFilters={filters}
                 onUIFilterValueChange={onFilterValueChange}
+                filterPositionOverrides={filterPositionOverrides}
               />
             ))}
           </FilterDrawerGroup>
         );
       },
     );
-  }, [dimensions, filters, onFilterValueChange, resource, translate]);
+  }, [dimensions, filterPositionOverrides, filters, onFilterValueChange, resource, translate]);
 
   const { unifiedLogger } = useUnifiedLoggerProvider();
   const logFilterButtonClick = useCallback(() => {

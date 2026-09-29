@@ -44,6 +44,7 @@ const ExperienceAnalyticsPageFilterKeywordChoice: FC<ExperienceAnalyticsPageFilt
   uiFilters,
   onUIFilterValueChange,
   className,
+  filterPositionOverrides,
 }) => {
   const dimensionNameKey = LegacyFilterDimensionConfigs[NonRAQIUIDimension.Text].dimensionNameKey;
   const translationDependencies = useRAQIV2TranslationDependencies();
@@ -54,7 +55,8 @@ const ExperienceAnalyticsPageFilterKeywordChoice: FC<ExperienceAnalyticsPageFilt
 
   const filter = uiFilters.find((f) => f.dimension === filterBarDimension);
   const renderFilterInDrawer =
-    filterPositionOnPageByDimension(filterBarDimension) === RAQIV2FilterRenderPosition.FilterDrawer;
+    filterPositionOnPageByDimension(filterBarDimension, filterPositionOverrides) ===
+    RAQIV2FilterRenderPosition.FilterDrawer;
 
   const textFieldOnChange = useCallback(
     (value: string) => {
@@ -103,6 +105,7 @@ const ExperienceAnalyticsPageFilterChoiceV1: FC<ExperienceAnalyticsPageFilterCho
   onUIFilterValueChange,
   config,
   className,
+  filterPositionOverrides,
 }: ExperienceAnalyticsPageFilterChoiceV1Props) => {
   const { translate } = useRAQIV2TranslationDependencies();
   const { dimensionNameKey, optionType } = config;
@@ -126,7 +129,8 @@ const ExperienceAnalyticsPageFilterChoiceV1: FC<ExperienceAnalyticsPageFilterCho
   );
 
   const renderFilterInDrawer =
-    filterPositionOnPageByDimension(filterBarDimension) === RAQIV2FilterRenderPosition.FilterDrawer;
+    filterPositionOnPageByDimension(filterBarDimension, filterPositionOverrides) ===
+    RAQIV2FilterRenderPosition.FilterDrawer;
 
   switch (optionType) {
     case OptionType.Legacy: {
@@ -177,6 +181,7 @@ function ExperienceAnalyticsPageFilterChoiceV2<TEnum extends string>({
   filterBarDimension,
   config: { raqiDimension, enumOptions, optionOrder, multiple, blankOption },
   className,
+  filterPositionOverrides,
 }: ExperienceAnalyticsPageFilterChoiceV2Props<TEnum>) {
   const filter = useMemo(() => {
     const filtersV2 = legacyFiltersToRAQIV2(uiFilters);
@@ -201,7 +206,7 @@ function ExperienceAnalyticsPageFilterChoiceV2<TEnum extends string>({
     return getBreakdownDescription?.(translationDependencies);
   }, [getBreakdownDescription, translationDependencies]);
 
-  const position = filterPositionOnPageByDimension(filterBarDimension);
+  const position = filterPositionOnPageByDimension(filterBarDimension, filterPositionOverrides);
   const formatOption = useCallback(
     (option: TEnum) => getBreakdownValueName({ value: option }, translationDependencies),
     [getBreakdownValueName, translationDependencies],
