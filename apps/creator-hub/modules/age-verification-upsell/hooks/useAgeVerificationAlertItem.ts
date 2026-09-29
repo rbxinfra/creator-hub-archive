@@ -1,7 +1,10 @@
 import { useTranslation } from '@rbx/intl';
 import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import type { UnifiedAlertItem } from '@modules/unified-alerts/types';
-import { ESTABLISH_TRUST_UPSELL_GET_STARTED_URL } from '../constants';
+import {
+  ESTABLISH_TRUST_UPSELL_GET_STARTED_URL,
+  ESTABLISH_TRUST_UPSELL_VIEW_DETAILS_URL,
+} from '../constants';
 import { useAgeVerificationUpsellContext } from '../context/AgeVerificationUpsellContext';
 
 /**
@@ -12,11 +15,7 @@ import { useAgeVerificationUpsellContext } from '../context/AgeVerificationUpsel
 export const useAgeVerificationAlertItem = (): UnifiedAlertItem | null => {
   const { translate } = useTranslation();
   const {
-    settings: {
-      ageVerificationUpsellGetStartedUrl,
-      ageVerificationUpsellViewDetailsUrl,
-      establishTrustUpsellViewDetailsUrl,
-    },
+    settings: { ageVerificationUpsellGetStartedUrl, ageVerificationUpsellViewDetailsUrl },
   } = useSettings();
   const { isBannerVisible, variant } = useAgeVerificationUpsellContext();
 
@@ -27,7 +26,7 @@ export const useAgeVerificationAlertItem = (): UnifiedAlertItem | null => {
     case 'establishTrust':
       titleTextKey = 'Title.EstablishTrustBanner';
       callToActionUrl = ESTABLISH_TRUST_UPSELL_GET_STARTED_URL;
-      learnMoreLink = establishTrustUpsellViewDetailsUrl;
+      learnMoreLink = ESTABLISH_TRUST_UPSELL_VIEW_DETAILS_URL;
       break;
     case 'ageVerification':
     default:

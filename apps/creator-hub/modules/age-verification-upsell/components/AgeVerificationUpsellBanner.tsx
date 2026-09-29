@@ -6,7 +6,10 @@ import CreatorDashboardEventType from '@modules/eventStream/enum/CreatorDashboar
 import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLoggerProvider';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
-import { ESTABLISH_TRUST_UPSELL_GET_STARTED_URL } from '../constants';
+import {
+  ESTABLISH_TRUST_UPSELL_GET_STARTED_URL,
+  ESTABLISH_TRUST_UPSELL_VIEW_DETAILS_URL,
+} from '../constants';
 import { useAgeVerificationUpsellContext } from '../context/AgeVerificationUpsellContext';
 import useAgeVerificationUpsellBannerStyles from './AgeVerificationUpsellBanner.styles';
 
@@ -25,11 +28,7 @@ const AgeVerificationUpsellBannerComponent = ({
   alertRedesignVariant,
 }: AgeVerificationUpsellBannerProps) => {
   const {
-    settings: {
-      ageVerificationUpsellGetStartedUrl,
-      ageVerificationUpsellViewDetailsUrl,
-      establishTrustUpsellViewDetailsUrl,
-    },
+    settings: { ageVerificationUpsellGetStartedUrl, ageVerificationUpsellViewDetailsUrl },
   } = useSettings();
   const { isBannerVisible, isHighPriority, variant, dismissBanner } =
     useAgeVerificationUpsellContext();
@@ -100,7 +99,7 @@ const AgeVerificationUpsellBannerComponent = ({
       titleTextKey = 'Title.EstablishTrustBanner';
       bodyTextKey = 'Label.EstablishTrustBanner2';
       callToActionUrl = ESTABLISH_TRUST_UPSELL_GET_STARTED_URL;
-      viewDetailsUrl = establishTrustUpsellViewDetailsUrl;
+      viewDetailsUrl = ESTABLISH_TRUST_UPSELL_VIEW_DETAILS_URL;
       break;
     case 'ageVerification':
     default:
