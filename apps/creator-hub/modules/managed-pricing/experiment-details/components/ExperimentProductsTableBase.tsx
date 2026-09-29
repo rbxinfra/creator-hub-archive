@@ -75,8 +75,8 @@ function ExperimentProductsTableBase({
 
           <SortableTableHeader
             column='price'
-            label={translate('Label.CurrentPrice' /* TranslationNamespace.ManagedPricing */)}
-            sx={{ minWidth: '145px' }}
+            label={translate('Label.OriginalPrice' /* TranslationNamespace.ManagedPricing */)}
+            sx={{ minWidth: '160px' }}
             disabled={disableSort}
             onSort={onSort}
             activeColumn={sortColumn}

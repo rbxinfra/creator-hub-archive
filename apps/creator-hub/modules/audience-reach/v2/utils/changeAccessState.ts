@@ -2,7 +2,7 @@ import { Audience } from '@modules/creations/common/audiences';
 
 export const ChangeAccessMode = {
   Playtest: 'Playtest',
-  Release: 'Release',
+  Public: 'Public',
 } as const;
 
 export type TChangeAccessMode = (typeof ChangeAccessMode)[keyof typeof ChangeAccessMode];
@@ -34,10 +34,10 @@ export const getChangeAccessStateFromAudiences = (
     return { mode: ChangeAccessMode.Playtest, isRestricted: true };
   }
   if (audiences.includes(Audience.Public)) {
-    return { mode: ChangeAccessMode.Release, isRestricted: false };
+    return { mode: ChangeAccessMode.Public, isRestricted: false };
   }
   if (audiences.includes(Audience.Friends)) {
-    return { mode: ChangeAccessMode.Release, isRestricted: true };
+    return { mode: ChangeAccessMode.Public, isRestricted: true };
   }
   if (audiences.includes(Audience.PlayTesters)) {
     return { mode: ChangeAccessMode.Playtest, isRestricted: false };

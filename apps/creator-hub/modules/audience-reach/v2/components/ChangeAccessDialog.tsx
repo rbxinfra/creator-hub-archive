@@ -8,6 +8,7 @@ import {
   DialogContent,
   DialogFooter,
   DialogTitle,
+  Link,
   SegmentedControl,
   type TCheckboxCheckState,
 } from '@rbx/foundation-ui';
@@ -23,7 +24,6 @@ import {
   getAudiencesFromChangeAccessState,
   getChangeAccessStateFromAudiences,
   toAudiences,
-  type ChangeAccessState,
   type TChangeAccessMode,
 } from '../utils/changeAccessState';
 
@@ -35,8 +35,14 @@ type ChangeAccessDialogProps = {
   onOpenChange: (open: boolean) => void;
 };
 
+type ChangeAccessDraft = {
+  mode: TChangeAccessMode;
+  hasPlaytesters: boolean;
+  isPublicRestricted: boolean;
+};
+
 const isChangeAccessMode = (value: string): value is TChangeAccessMode =>
-  value === ChangeAccessMode.Playtest || value === ChangeAccessMode.Release;
+  value === ChangeAccessMode.Playtest || value === ChangeAccessMode.Public;
 
 const ChangeAccessDialogContent = ({
   universeId,
@@ -45,75 +51,109 @@ const ChangeAccessDialogContent = ({
   open,
   onOpenChange,
 }: ChangeAccessDialogProps) => {
-  const { translateWithNamespace } = useTranslation();
+  const { translateWithNamespace, translateWithNamespaceHTML } = useTranslation();
   const { data, isLoading, isError } = useGetUniverseConfiguration(universeId);
   const { mutateAsync, isPending } = useChangeAccess(universeId);
-  const [draft, setDraft] = useState<ChangeAccessState | null>(null);
+  const [draft, setDraft] = useState<ChangeAccessDraft | null>(null);
   const [hasSaveError, setHasSaveError] = useState(false);
   const derivedState = useMemo(
     () => getChangeAccessStateFromAudiences(toAudiences(data?.audiences)),
     [data?.audiences],
   );
-  const { mode, isRestricted } = draft ?? derivedState;
-  const showUnratedBanner = isUnrated && mode === ChangeAccessMode.Release;
+  const derivedDraft = useMemo<ChangeAccessDraft>(
+    () => ({
+      mode: derivedState.mode,
+      hasPlaytesters: derivedState.mode === ChangeAccessMode.Playtest && !derivedState.isRestricted,
+      isPublicRestricted:
+        derivedState.mode === ChangeAccessMode.Public && derivedState.isRestricted,
+    }),
+    [derivedState],
+  );
+  const { mode, hasPlaytesters, isPublicRestricted } = draft ?? derivedDraft;
+  const isRestricted = mode === ChangeAccessMode.Playtest ? !hasPlaytesters : isPublicRestricted;
+  const showUnratedBanner = isUnrated && (mode === ChangeAccessMode.Public || hasPlaytesters);
   const questionnaireHref = `/dashboard/creations/experiences/${universeId}${ExperienceQuestionnaireRoute}`;
 
   const playtestLabel = translateWithNamespace(
     TranslationNamespace.AudienceReach,
     'Label.Playtest',
   );
-  const releaseLabel = translateWithNamespace(TranslationNamespace.AudienceReach, 'Label.Release');
-  const editorsOnlyLabel = translateWithNamespace(
+  const publicLabel = translateWithNamespace(TranslationNamespace.AudienceReach, 'Label.Public');
+  const earlyTestersLabel = translateWithNamespace(
     TranslationNamespace.AudienceReach,
-    'Label.EditorsOnly',
+    'Label.EarlyTesters',
   );
-  const restrictedReleaseLabel = isGroupOwned
+  const earlyTestersDescription = translateWithNamespace(
+    TranslationNamespace.AudienceReach,
+    'Label.EarlyTestersDescription',
+  );
+  const playtestersLabel = translateWithNamespace(
+    TranslationNamespace.ConfigureItem,
+    'Label.AudiencePlaytesters',
+  );
+  const restrictedPublicLabel = isGroupOwned
     ? translateWithNamespace(TranslationNamespace.AudienceReach, 'Label.CommunityOnly')
     : translateWithNamespace(TranslationNamespace.AudienceReach, 'Label.FriendsOnly');
   const saveErrorLabel = translateWithNamespace(
     TranslationNamespace.AudienceReach,
     'Error.ChangeAccessFailed',
   );
-  const unratedBannerDescription = translateWithNamespace(
-    TranslationNamespace.ConfigureItem,
-    'Description.AudienceContentMaturityLabelRequired',
-  );
-  const addLabelAction = translateWithNamespace(
-    TranslationNamespace.ConfigureItem,
-    'Action.AddLabel',
+  const unratedBannerDescription = translateWithNamespaceHTML(
+    TranslationNamespace.AudienceReach,
+    'Description.ContentMaturityLabelRequired',
+    [
+      {
+        opening: 'linkStart',
+        closing: 'linkEnd',
+        content(chunks) {
+          return (
+            <Link asChild variant='Inline' underline='always' isExternal={false}>
+              <a href={questionnaireHref} target='_blank' rel='noopener noreferrer'>
+                {chunks}
+              </a>
+            </Link>
+          );
+        },
+      },
+    ],
   );
 
   const modeItems = useMemo(
     () => [
       { value: ChangeAccessMode.Playtest, label: playtestLabel },
-      { value: ChangeAccessMode.Release, label: releaseLabel },
+      { value: ChangeAccessMode.Public, label: publicLabel },
     ],
-    [playtestLabel, releaseLabel],
+    [playtestLabel, publicLabel],
   );
 
-  const handleModeChange = useCallback((value: string) => {
-    if (!isChangeAccessMode(value)) {
-      return;
-    }
-    setDraft({
-      mode: value,
-      isRestricted: false,
-    });
-    setHasSaveError(false);
-  }, []);
+  const handleModeChange = useCallback(
+    (value: string) => {
+      if (!isChangeAccessMode(value)) {
+        return;
+      }
+      setDraft((current) => ({
+        ...(current ?? derivedDraft),
+        mode: value,
+      }));
+      setHasSaveError(false);
+    },
+    [derivedDraft],
+  );
 
-  const handleRestrictedChange = useCallback(
+  const handleAudienceChange = useCallback(
     (checked: TCheckboxCheckState) => {
       if (checked === 'indeterminate') {
         return;
       }
-      setDraft((current) => ({
-        mode: (current ?? derivedState).mode,
-        isRestricted: checked,
-      }));
+      setDraft((current) => {
+        const state = current ?? derivedDraft;
+        return state.mode === ChangeAccessMode.Playtest
+          ? { ...state, hasPlaytesters: checked }
+          : { ...state, isPublicRestricted: checked };
+      });
       setHasSaveError(false);
     },
-    [derivedState],
+    [derivedDraft],
   );
 
   const handleClose = useCallback(() => {
@@ -162,6 +202,11 @@ const ChangeAccessDialogContent = ({
               )}
               {!isError && (
                 <>
+                  {showUnratedBanner && (
+                    <Alert variant='Feedback' severity='Error' hasCloseAffordance={false}>
+                      <span>{unratedBannerDescription}</span>
+                    </Alert>
+                  )}
                   <SegmentedControl
                     variant='Text'
                     fillBehaviour='Hug'
@@ -172,29 +217,34 @@ const ChangeAccessDialogContent = ({
                     aria-label={heading}
                     isDisabled={isPending}
                   />
-                  <Checkbox
-                    size='Medium'
-                    placement='Start'
-                    label={
-                      mode === ChangeAccessMode.Playtest ? editorsOnlyLabel : restrictedReleaseLabel
-                    }
-                    isChecked={isRestricted}
-                    isDisabled={isPending}
-                    onCheckedChange={handleRestrictedChange}
-                  />
-                  {showUnratedBanner && (
-                    <Alert
-                      variant='Feedback'
-                      severity='Error'
-                      hasCloseAffordance={false}
-                      primaryActionLabel={addLabelAction}
-                      primaryActionLinkTarget={
-                        <a href={questionnaireHref} target='_blank' rel='noopener noreferrer'>
-                          {addLabelAction}
-                        </a>
-                      }>
-                      {unratedBannerDescription}
-                    </Alert>
+                  {mode === ChangeAccessMode.Playtest ? (
+                    <div className='flex flex-col gap-small'>
+                      <Checkbox
+                        size='Medium'
+                        placement='Start'
+                        label={earlyTestersLabel}
+                        hint={earlyTestersDescription}
+                        isChecked
+                        isDisabled
+                      />
+                      <Checkbox
+                        size='Medium'
+                        placement='Start'
+                        label={playtestersLabel}
+                        isChecked={hasPlaytesters}
+                        isDisabled={isPending}
+                        onCheckedChange={handleAudienceChange}
+                      />
+                    </div>
+                  ) : (
+                    <Checkbox
+                      size='Medium'
+                      placement='Start'
+                      label={restrictedPublicLabel}
+                      isChecked={isRestricted}
+                      isDisabled={isPending}
+                      onCheckedChange={handleAudienceChange}
+                    />
                   )}
                 </>
               )}

@@ -1,6 +1,6 @@
 /*
- * Completed summary: at least 180px per card, at most 3 columns.
- * `min` track size = max(180px, third of row after gaps) so a 4th column never fits.
+ * Completed summary: at least 180px per card, at most 4 columns.
+ * `min` track size = max(180px, quarter of row after gaps) so a 5th column never fits.
  * Use Foundation `gap-large` for the gap between cards, but fallback on breaking changes.
  */
 .fullSummaryGrid {
@@ -8,11 +8,18 @@
   gap: var(--gap-large, 16px);
   grid-template-columns: repeat(
     auto-fill,
-    minmax(max(180px, calc((100% - 2 * var(--gap-large, 16px)) / 3)), 1fr)
+    minmax(max(180px, calc((100% - 3 * var(--gap-large, 16px)) / 4)), 1fr)
   );
 
-  /* Container set on page content to allow consistent flex behavior */
-  @container (min-width: 901px) {
+  /* Give the longer projected-impact copy two tracks whenever two tracks fit. */
+  @container (min-width: 376px) {
+    & > .projectedRevenueImpactCard {
+      grid-column: span 2;
+    }
+  }
+
+  /* Return to intrinsic card widths when the full summary fits on one row. */
+  @container (min-width: 1280px) {
     display: flex;
     flex-wrap: wrap;
 

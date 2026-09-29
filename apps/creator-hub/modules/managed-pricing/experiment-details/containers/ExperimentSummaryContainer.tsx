@@ -1,5 +1,10 @@
-import type { Locale } from '@rbx/intl';
-import { useLocalization, useTranslation, type UseTranslationResult } from '@rbx/intl';
+import {
+  type Locale,
+  useLocalization,
+  useTranslationWithNamespace,
+  type UseTranslationWithNamespaceResult,
+} from '@rbx/intl';
+import TranslationNamespace from '@modules/miscellaneous/localization/enums/TranslationNamespace';
 import { pluralize } from '@modules/monetization-shared/pluralize';
 import ManagedPricingCard from '../../common/ManagedPricingCard';
 import { useGetExperimentSummary } from '../../queries/useGetExperimentSummary';
@@ -34,18 +39,21 @@ function formatMicrosToPercent(micros: number, locale?: Locale | null) {
   return formatter.format(decimalValue);
 }
 
-function formatItemCount(count: number, translate: UseTranslationResult['translate']) {
+function formatItemCount(
+  count: number,
+  translate: UseTranslationWithNamespaceResult<TranslationNamespace.ManagedPricing>['translate'],
+) {
   if (count > MAX_DISPLAYED_COUNT) {
-    return translate('Label.ItemCountPlural' /* TranslationNamespace.ManagedPricing */, {
+    return translate('Label.ItemCountPlural', {
       count: `${MAX_DISPLAYED_COUNT}+`,
     });
   }
   return pluralize(
     count,
-    translate('Label.ItemCountSingle' /* TranslationNamespace.ManagedPricing */, {
+    translate('Label.ItemCountSingle', {
       count: count.toString(),
     }),
-    translate('Label.ItemCountPlural' /* TranslationNamespace.ManagedPricing */, {
+    translate('Label.ItemCountPlural', {
       count: count.toString(),
     }),
   );
@@ -59,12 +67,12 @@ function formatItemCount(count: number, translate: UseTranslationResult['transla
  * keeping the summary in sync with the table rendered below it.
  */
 function UpcomingProductCountCard({ universeId }: { universeId: number }) {
-  const { translate } = useTranslation();
+  const { translate } = useTranslationWithNamespace(TranslationNamespace.ManagedPricing);
   const { products, isAllProductsLoaded } = useUpcomingExperimentProducts({ universeId });
 
   return (
     <ManagedPricingCard
-      label={translate('Label.ProductsToBeTested' /* TranslationNamespace.ManagedPricing */)}
+      label={translate('Label.ProductsToBeTested')}
       content={formatItemCount(products.length, translate)}
       loading={!isAllProductsLoaded}
       className='grow-1 text-no-wrap min-width-[180px]'
@@ -79,7 +87,7 @@ function ExperimentSummaryContainer({
   experimentId,
 }: Props) {
   const locale = useLocalization().locale ?? undefined;
-  const { translate } = useTranslation();
+  const { translate } = useTranslationWithNamespace(TranslationNamespace.ManagedPricing);
 
   // Upcoming events do not have an experiment entity yet, so skip the PEA fetch
   // entirely for that state — the Upcoming card sources its count from the
@@ -104,7 +112,20 @@ function ExperimentSummaryContainer({
   const testPopulationPercent = experimentPopulationInMicroUnits
     ? formatMicrosToPercent(experimentPopulationInMicroUnits, locale)
     : null;
+
+  // Only show impact projection if it's available and positive.
   const projectedRevenueLiftMicros = summary?.projectedRevenueLift;
+  const projectedRevenueImpactCard: React.ComponentProps<typeof ManagedPricingCard> | null =
+    projectedRevenueLiftMicros != null && projectedRevenueLiftMicros > 0
+      ? {
+          label: translate('Label.ProjectedRevenueImpact'),
+          content: translate('Label.ProjectedRevenueIncrease', {
+            percentage: formatMicrosToPercent(projectedRevenueLiftMicros, locale),
+          }),
+          tooltip: translate('Description.ProjectedRevenueImpact'),
+          className: styles.projectedRevenueImpactCard,
+        }
+      : null;
 
   if (status === 'Upcoming') {
     return (
@@ -117,24 +138,14 @@ function ExperimentSummaryContainer({
   if (status === 'Cancelled' || status === 'Failed') {
     // Cancelled/Failed events may never populate totalProductCount on the PCA side
     // (e.g. cancelled before any product ran). Distinguish unknown (null) from
-    // legitimately zero so the card surfaces the same '—' placeholder we use for
-    // testPopulation rather than misreporting "0 items".
+    // legitimately zero so the card shows '—' rather than misreporting "0 items".
     const statCards: React.ComponentProps<typeof ManagedPricingCard>[] = [];
-    // Only show impact projection if it's available and positive.
-    if (projectedRevenueLiftMicros != null && projectedRevenueLiftMicros > 0) {
-      statCards.push({
-        label: translate('Label.ProjectedRevenueImpact' /* TranslationNamespace.ManagedPricing */),
-        content: translate(
-          'Label.ProjectedRevenueIncrease' /* TranslationNamespace.ManagedPricing */,
-          { percentage: formatMicrosToPercent(projectedRevenueLiftMicros, locale) },
-        ),
-        tooltip: translate(
-          'Description.ProjectedRevenueImpact' /* TranslationNamespace.ManagedPricing */,
-        ),
-      });
+    if (projectedRevenueImpactCard) {
+      statCards.push(projectedRevenueImpactCard);
     }
+
     statCards.push({
-      label: translate('Label.ProductsTested' /* TranslationNamespace.ManagedPricing */),
+      label: translate('Label.ProductsTested'),
       content: totalProductCount != null ? formatCount(totalProductCount) : EMPTY_VALUE_PLACEHOLDER,
     });
 
@@ -156,29 +167,19 @@ function ExperimentSummaryContainer({
 
   if (status === 'Active') {
     const statCards: React.ComponentProps<typeof ManagedPricingCard>[] = [];
-    // Only show impact projection if it's available and positive.
-    if (projectedRevenueLiftMicros != null && projectedRevenueLiftMicros > 0) {
-      statCards.push({
-        label: translate('Label.ProjectedRevenueImpact' /* TranslationNamespace.ManagedPricing */),
-        content: translate(
-          'Label.ProjectedRevenueIncrease' /* TranslationNamespace.ManagedPricing */,
-          { percentage: formatMicrosToPercent(projectedRevenueLiftMicros, locale) },
-        ),
-        tooltip: translate(
-          'Description.ProjectedRevenueImpact' /* TranslationNamespace.ManagedPricing */,
-        ),
-      });
+    if (projectedRevenueImpactCard) {
+      statCards.push(projectedRevenueImpactCard);
     }
 
     statCards.push({
-      label: translate('Label.ProductsInTest' /* TranslationNamespace.ManagedPricing */),
+      label: translate('Label.ProductsInTest'),
       content: formatCount(productCount),
     });
 
-    // Hide the test population card if it's not available (i.e., not during holdout or later).
-    if (testPopulationPercent != null) {
+    // Hide the test population card if it's not available.
+    if (testPopulationPercent) {
       statCards.push({
-        label: translate('Label.TestPopulation' /* TranslationNamespace.ManagedPricing */),
+        label: translate('Label.TestPopulation'),
         content: testPopulationPercent,
       });
     }
@@ -201,36 +202,46 @@ function ExperimentSummaryContainer({
 
   // Completed
   const revenueLiftMicros = summary?.revenueLiftInMicroUnits;
-  const statCards: React.ComponentProps<typeof ManagedPricingCard>[] = [
-    {
-      label: translate('Label.PriceIncrease' /* TranslationNamespace.ManagedPricing */),
-      content: formatCount(breakdown?.increased ?? 0),
-    },
-    {
-      label: translate('Label.PriceDecrease' /* TranslationNamespace.ManagedPricing */),
-      content: formatCount(breakdown?.decreased ?? 0),
-    },
-    {
-      label: translate('Label.NoChangeInPrice' /* TranslationNamespace.ManagedPricing */),
-      content: formatCount(breakdown?.noChange ?? 0),
-    },
-  ];
+  const statCards: React.ComponentProps<typeof ManagedPricingCard>[] = [];
 
-  if (revenueLiftMicros) {
+  // Only show realized revenue impact on Completed tests if holdout is positive and prices changed.
+  // This is to account for price revert completions.
+  const showRevenueImpact =
+    !!revenueLiftMicros &&
+    revenueLiftMicros > 0 &&
+    ((breakdown?.increased ?? 0) > 0 || (breakdown?.decreased ?? 0) > 0);
+
+  if (showRevenueImpact) {
     statCards.push({
-      label: translate('Label.RevenueImpact' /* TranslationNamespace.ManagedPricing */),
+      label: translate('Label.RevenueImpact'),
       content: formatMicrosToPercent(revenueLiftMicros, locale),
+      tooltip: translate('Description.OverallRevenueImpact'),
     });
   }
 
+  statCards.push(
+    {
+      label: translate('Label.PriceIncrease'),
+      content: formatCount(breakdown?.increased ?? 0),
+    },
+    {
+      label: translate('Label.PriceDecrease'),
+      content: formatCount(breakdown?.decreased ?? 0),
+    },
+    {
+      label: translate('Label.NoChangeInPrice'),
+      content: formatCount(breakdown?.noChange ?? 0),
+    },
+  );
+
   statCards.push({
-    label: translate('Label.ProductsTested' /* TranslationNamespace.ManagedPricing */),
+    label: translate('Label.ProductsTested'),
     content: formatCount(productCount),
   });
 
-  if (testPopulationPercent != null) {
+  if (testPopulationPercent) {
     statCards.push({
-      label: translate('Label.TestPopulation' /* TranslationNamespace.ManagedPricing */),
+      label: translate('Label.TestPopulation'),
       content: testPopulationPercent,
     });
   }
@@ -242,8 +253,9 @@ function ExperimentSummaryContainer({
           key={card.label}
           label={card.label}
           content={card.content}
+          tooltip={card.tooltip}
           loading={isLoadingSummary}
-          className='text-no-wrap'
+          className={card.className ?? 'text-no-wrap'}
         />
       ))}
     </div>

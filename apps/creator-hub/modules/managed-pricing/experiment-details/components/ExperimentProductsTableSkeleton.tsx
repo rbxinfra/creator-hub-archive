@@ -97,9 +97,9 @@ function ExperimentProductsTableSkeleton({
               </TableCell>
             )}
 
-            <TableCell sx={{ minWidth: '145px' }}>
+            <TableCell sx={{ minWidth: '160px' }}>
               <span className='text-label-medium'>
-                {translate('Label.CurrentPrice' /* TranslationNamespace.ManagedPricing */)}
+                {translate('Label.OriginalPrice' /* TranslationNamespace.ManagedPricing */)}
               </span>
             </TableCell>
 
