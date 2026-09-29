@@ -22,7 +22,6 @@ export enum FeatureFlagName {
   enableImageTranslationListingTab = 'enableImageTranslationListingTab',
   enableSharedTranslationListComponents = 'enableSharedTranslationListComponents',
   showTaxonomyOnAvatarItemAnalyticsTab = 'showTaxonomyOnAvatarItemAnalyticsTab',
-  serverManagementCustomPayloadReady = 'serverManagementCustomPayloadReady',
   serverManagementShowShutdownServers = 'serverManagementShowShutdownServers',
   enableIpPlatformConditionalOffers = 'enableIpPlatformConditionalOffers',
   enableGroupModerationPage = 'enableGroupModerationPage',
@@ -35,7 +34,6 @@ export enum FeatureFlagName {
   enable2D3DUnificationBanner = 'enable2D3DUnificationBanner',
   unification2D3DBannerLearnMoreUrl = 'unification2D3DBannerLearnMoreUrl',
   enableUgcUploadPublishBlockBanner = 'enableUgcUploadPublishBlockBanner',
-  enableDataStoreRequestSourceAnalytics = 'enableDataStoreRequestSourceAnalytics',
   enableIpPlatformMatchesTableEsIndexImprovements = 'enableIpPlatformMatchesTableEsIndexImprovements',
   enableEmissive = 'enableEmissive',
 }
@@ -70,7 +68,6 @@ export const featureFlagDefaults = defineFeatureFlagDefaults({
   [FeatureFlagName.enableImageTranslationListingTab]: false,
   [FeatureFlagName.enableSharedTranslationListComponents]: false,
   [FeatureFlagName.showTaxonomyOnAvatarItemAnalyticsTab]: false,
-  [FeatureFlagName.serverManagementCustomPayloadReady]: false,
   [FeatureFlagName.serverManagementShowShutdownServers]: false,
   [FeatureFlagName.enableIpPlatformConditionalOffers]: false,
   [FeatureFlagName.enableGroupModerationPage]: false,
@@ -83,7 +80,6 @@ export const featureFlagDefaults = defineFeatureFlagDefaults({
   [FeatureFlagName.enable2D3DUnificationBanner]: false,
   [FeatureFlagName.unification2D3DBannerLearnMoreUrl]: '',
   [FeatureFlagName.enableUgcUploadPublishBlockBanner]: false,
-  [FeatureFlagName.enableDataStoreRequestSourceAnalytics]: false,
   [FeatureFlagName.enableIpPlatformMatchesTableEsIndexImprovements]: false,
   [FeatureFlagName.enableEmissive]: false,
 } as const);

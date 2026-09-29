@@ -14,7 +14,6 @@ import {
   Link,
 } from '@rbx/ui';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import {
   VALIDATION_CONSTANTS,
   POLLING_CONSTANTS,
@@ -81,7 +80,6 @@ const RestartServersModalV2: FunctionComponent<RestartServersModalProps> = ({
   const { gameDetails } = useCurrentGame();
   const { handleForecastRestart } = useServerManagementV2();
   const { translate, translateHTML } = useTranslation();
-  const { settings } = useSettings();
 
   const multiPlaceEnvironment = useMemo(() => placeId === undefined, [placeId]);
   const effectivePlaces = useMemo(
@@ -389,71 +387,69 @@ const RestartServersModalV2: FunctionComponent<RestartServersModalProps> = ({
               />
             </Grid>
           </Grid>
-          {settings.serverManagementCustomPayloadReady && (
-            <Grid item>
-              <Grid container className='flex flex-col gap-medium'>
-                <Grid item container direction='column'>
-                  <Checkbox
-                    isChecked={restartOptions.customPayloadEnabled}
-                    isDisabled={!restartOptions.bleedOffEnabled}
-                    onCheckedChange={(checked) =>
-                      setRestartOptions((prev) => {
-                        return { ...prev, customPayloadEnabled: checked === true };
-                      })
-                    }
-                    label={translate('RestartServersModal.CustomPayload')}
-                    placement='Start'
-                    size='Large'
-                    color='secondary'
-                  />
-                  <Typography
-                    variant='caption'
-                    style={{ paddingLeft: 36 }}
-                    className={`padding-top-xxsmall ${styles.tightOutline}`}>
-                    {translateHTML('RestartServersModal.CustomPayloadDescription', [
-                      {
-                        opening: 'linkStart',
-                        closing: 'linkEnd',
-                        content(chunks) {
-                          return (
-                            <Link
-                              href={DOCUMENTATION_CONSTANTS.SERVER_RESTART_DOCS}
-                              target='_blank'
-                              color='inherit'
-                              underline='always'>
-                              {chunks}
-                            </Link>
-                          );
-                        },
+          <Grid item>
+            <Grid container className='flex flex-col gap-medium'>
+              <Grid item container direction='column'>
+                <Checkbox
+                  isChecked={restartOptions.customPayloadEnabled}
+                  isDisabled={!restartOptions.bleedOffEnabled}
+                  onCheckedChange={(checked) =>
+                    setRestartOptions((prev) => {
+                      return { ...prev, customPayloadEnabled: checked === true };
+                    })
+                  }
+                  label={translate('RestartServersModal.CustomPayload')}
+                  placement='Start'
+                  size='Large'
+                  color='secondary'
+                />
+                <Typography
+                  variant='caption'
+                  style={{ paddingLeft: 36 }}
+                  className={`padding-top-xxsmall ${styles.tightOutline}`}>
+                  {translateHTML('RestartServersModal.CustomPayloadDescription', [
+                    {
+                      opening: 'linkStart',
+                      closing: 'linkEnd',
+                      content(chunks) {
+                        return (
+                          <Link
+                            href={DOCUMENTATION_CONSTANTS.SERVER_RESTART_DOCS}
+                            target='_blank'
+                            color='inherit'
+                            underline='always'>
+                            {chunks}
+                          </Link>
+                        );
                       },
-                    ])}
-                  </Typography>
-                </Grid>
-                <div className='flex flex-col gap-small' style={{ paddingLeft: 36 }}>
-                  <TextArea
-                    value={restartOptions.customPayload}
-                    onChange={(e) =>
-                      setRestartOptions((prev) => ({ ...prev, customPayload: e.target.value }))
-                    }
-                    // oxlint-disable-next-line rbx/no-hardcoded-translation-string -- pre-existing: JSON example placeholder, not user-facing text
-                    placeholder='{"message": "Servers will restart at the end of the round for an update", "timing": "END_OF_ROUND"}'
-                    size='Medium'
-                    rows={4}
-                    isDisabled={
-                      !restartOptions.bleedOffEnabled || !restartOptions.customPayloadEnabled
-                    }
-                    hasError={!isPayloadValid}
-                    textareaStyle={{ maxWidth: 600 }}
-                  />
-                  {!isPayloadValid && payloadValidation.error && (
-                    <span className='text-caption-small content-system-alert'>
-                      {payloadValidation.error}
-                    </span>
-                  )}
-                </div>
+                    },
+                  ])}
+                </Typography>
               </Grid>
+              <div className='flex flex-col gap-small' style={{ paddingLeft: 36 }}>
+                <TextArea
+                  value={restartOptions.customPayload}
+                  onChange={(e) =>
+                    setRestartOptions((prev) => ({ ...prev, customPayload: e.target.value }))
+                  }
+                  // oxlint-disable-next-line rbx/no-hardcoded-translation-string -- pre-existing: JSON example placeholder, not user-facing text
+                  placeholder='{"message": "Servers will restart at the end of the round for an update", "timing": "END_OF_ROUND"}'
+                  size='Medium'
+                  rows={4}
+                  isDisabled={
+                    !restartOptions.bleedOffEnabled || !restartOptions.customPayloadEnabled
+                  }
+                  hasError={!isPayloadValid}
+                  textareaStyle={{ maxWidth: 600 }}
+                />
+                {!isPayloadValid && payloadValidation.error && (
+                  <span className='text-caption-small content-system-alert'>
+                    {payloadValidation.error}
+                  </span>
+                )}
+              </div>
             </Grid>
-          )}
+          </Grid>
         </Grid>
         <div className='margin-top-medium margin-bottom-small'>
           <Typography variant='h6' className='margin-top-small'>
