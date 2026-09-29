@@ -2,10 +2,9 @@ import { type FunctionComponent, useCallback } from 'react';
 import { Button } from '@rbx/foundation-ui';
 import { useTranslationWithNamespace } from '@rbx/intl';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import {
-  DefaultMaxPresetsPerCategory,
-  DefaultMinPresetsPerCategory,
+  DEFAULT_MAX_PRESETS_PER_CATEGORY,
+  DEFAULT_MIN_PRESETS_PER_CATEGORY,
   MaxCustomCategories,
 } from '../constants/presetChatConstants';
 import type { UseCategoryManagerReturn } from '../hooks/useCategoryManager';
@@ -104,7 +103,6 @@ const QuickWordsContent: FunctionComponent<QuickWordsContentProps> = ({
   isPresetChatFetching,
 }) => {
   const { translate } = useTranslationWithNamespace(TranslationNamespace.PresetChat);
-  const { settings } = useSettings();
   const isPublishing = overallStatus === 'PUBLISHING' || (isPublishPending ?? false);
   const isBusy = isPublishing || (isSavePending ?? false) || (isPresetChatFetching ?? false);
   const statusOverride: PresetStatus | undefined = isPublishing ? 'PUBLISHING' : undefined;
@@ -119,15 +117,6 @@ const QuickWordsContent: FunctionComponent<QuickWordsContentProps> = ({
     reorderPresets,
     canAddCategory,
   } = categoryManager;
-
-  const minPresetsPerCategory =
-    settings.presetChatMinPresetsPerCategory > 0
-      ? settings.presetChatMinPresetsPerCategory
-      : DefaultMinPresetsPerCategory;
-  const maxPresetsPerCategory =
-    settings.presetChatMaxPresetsPerCategory > 0
-      ? settings.presetChatMaxPresetsPerCategory
-      : DefaultMaxPresetsPerCategory;
 
   if (categories.length === 0) {
     return (
@@ -152,8 +141,8 @@ const QuickWordsContent: FunctionComponent<QuickWordsContentProps> = ({
           key={category.id}
           categoryIndex={index + 1}
           category={category}
-          minPresetsPerCategory={minPresetsPerCategory}
-          maxPresetsPerCategory={maxPresetsPerCategory}
+          minPresetsPerCategory={DEFAULT_MIN_PRESETS_PER_CATEGORY}
+          maxPresetsPerCategory={DEFAULT_MAX_PRESETS_PER_CATEGORY}
           isDisabled={isBusy}
           overrideStatus={statusOverride}
           removeCategory={removeCategory}

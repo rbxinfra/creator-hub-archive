@@ -38,8 +38,6 @@ export enum FeatureFlagName {
   enableDataStoreRequestSourceAnalytics = 'enableDataStoreRequestSourceAnalytics',
   enableIpPlatformMatchesTableEsIndexImprovements = 'enableIpPlatformMatchesTableEsIndexImprovements',
   enableEmissive = 'enableEmissive',
-  presetChatMinPresetsPerCategory = 'presetChatMinPresetsPerCategory',
-  presetChatMaxPresetsPerCategory = 'presetChatMaxPresetsPerCategory',
 }
 
 export type FeatureFlagValue = string | number | boolean;
@@ -88,6 +86,4 @@ export const featureFlagDefaults = defineFeatureFlagDefaults({
   [FeatureFlagName.enableDataStoreRequestSourceAnalytics]: false,
   [FeatureFlagName.enableIpPlatformMatchesTableEsIndexImprovements]: false,
   [FeatureFlagName.enableEmissive]: false,
-  [FeatureFlagName.presetChatMinPresetsPerCategory]: 3,
-  [FeatureFlagName.presetChatMaxPresetsPerCategory]: 10,
 } as const);

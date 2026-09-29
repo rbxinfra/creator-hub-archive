@@ -23,10 +23,9 @@ import { EmptyGrid } from '@modules/miscellaneous/components/EmptyGrid';
 import { ErrorPage } from '@modules/miscellaneous/error';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import {
   ALERT_CENTER_CLASS,
-  DefaultMinPresetsPerCategory,
+  DEFAULT_MIN_PRESETS_PER_CATEGORY,
   collapseWhitespace,
   isCategoryEmpty,
 } from '../constants/presetChatConstants';
@@ -62,12 +61,10 @@ const PresetChatPageContent: FunctionComponent = () => {
   );
   const { removeEmptyCategories, markCategoriesSaved } = categoryManager;
 
-  const { settings } = useSettings();
-  const minPresetsPerCategory =
-    settings.presetChatMinPresetsPerCategory > 0
-      ? settings.presetChatMinPresetsPerCategory
-      : DefaultMinPresetsPerCategory;
-  const hasValidCategories = areCategoriesValid(categoryManager.categories, minPresetsPerCategory);
+  const hasValidCategories = areCategoriesValid(
+    categoryManager.categories,
+    DEFAULT_MIN_PRESETS_PER_CATEGORY,
+  );
 
   const {
     mutate: publish,

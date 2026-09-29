@@ -36,9 +36,9 @@ export const isCategoryEmpty = (category: {
   return !hasName && !hasPreset;
 };
 
-export const DefaultMinPresetsPerCategory = 3;
+export const DEFAULT_MIN_PRESETS_PER_CATEGORY = 3;
 
-export const DefaultMaxPresetsPerCategory = 10;
+export const DEFAULT_MAX_PRESETS_PER_CATEGORY = 10;
 
 export const PUBLISH_POLL_INTERVAL_MS = 10_000;
 
