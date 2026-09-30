@@ -382,7 +382,7 @@ const CollectibleMatchDetailsPanelContent: FunctionComponent<
     ? presentation.description
     : translate('Label.NoDescriptionAvailable');
   const resellAllowedLabel = tPendingTranslation(
-    'Resell allowed',
+    'Resale allowed',
     'Label indicating whether owners may resell a limited avatar marketplace item.',
     translationKey('Label.ResellAllowed', TranslationNamespace.AgreementsManager),
   );

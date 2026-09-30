@@ -201,7 +201,7 @@ const AgreementEarningsTable: FC<AgreementEarningsTableProps> = ({ agreementId, 
     translationKey('Label.Earnings', TranslationNamespace.AgreementsManager),
   );
   const limitedQuantityLabel = tPendingTranslation(
-    'This item is sold in limited quantity.',
+    'This item is sold in limited quantity',
     'Tooltip explaining that a collectible has a capped number of copies available',
     translationKey('Description.LimitedQuantity', TranslationNamespace.AgreementsManager),
   );

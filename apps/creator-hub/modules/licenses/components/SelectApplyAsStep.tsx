@@ -124,7 +124,7 @@ const SelectApplyAsStep: FunctionComponent<SelectApplyAsStepProps> = ({
           <div className='flex items-center gap-xsmall'>
             <Typography variant='body1'>
               {tPendingTranslation(
-                'Creator minimum last 90 days earning requirement: {minCreatorEarnings}',
+                'Minimum last 90 days Marketplace earnings requirement: {minCreatorEarnings}',
                 'Description for the creator minimum last 90 earning requirement during the application step.',
                 translationKey(
                   'Description.CreatorEarningsDescription',

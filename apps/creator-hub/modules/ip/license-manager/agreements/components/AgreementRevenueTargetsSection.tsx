@@ -178,7 +178,7 @@ const AgreementRevenueTargetsSection: FunctionComponent<AgreementRevenueTargetsS
       <Typography variant='body1'>
         {marketplaceEmptyStateAudience === 'creator'
           ? tPendingTranslation(
-              'If your license request is accepted, you will then be able to select this license to attach to an avatar item at the time of publishing the item.',
+              'If your license request is approved, you can publish up to 100 avatar items.',
               'Description shown to creators in the creation details section while their Avatar Marketplace license request is awaiting rights holder acceptance.',
               translationKey(
                 'Description.InquiredMarketplaceSalesCreator',
@@ -186,7 +186,7 @@ const AgreementRevenueTargetsSection: FunctionComponent<AgreementRevenueTargetsS
               ),
             )
           : tPendingTranslation(
-              'If you accept this license request, then the creator will be able to select this license to attach to an avatar item at the time of publishing the item.',
+              'If you accept this license request, then the creator can publish an avatar item using this license.',
               'Description shown to rights holders in the creation details section while an Avatar Marketplace license request awaits their acceptance.',
               translationKey(
                 'Description.InquiredMarketplaceSalesIph',
@@ -261,7 +261,7 @@ const AgreementRevenueTargetsSection: FunctionComponent<AgreementRevenueTargetsS
         <Typography variant='body1'>
           {marketplaceEmptyStateAudience === 'creator'
             ? tPendingTranslation(
-                'You may now publish up to 10 avatar items using this license.',
+                'You can publish up to 100 avatar items using this license.',
                 'Description shown to creators when their accepted or active Marketplace license agreement does not have any linked avatar items.',
                 translationKey(
                   'Description.NoAvatarItemsYetCreator',
@@ -269,7 +269,7 @@ const AgreementRevenueTargetsSection: FunctionComponent<AgreementRevenueTargetsS
                 ),
               )
             : tPendingTranslation(
-                'The creator has not yet published an avatar item using this license. Check back later.',
+                'No creations yet. When the creator publishes an avatar item using this license, it will show up here.',
                 'Description shown to rights holders in the creation details section on the license agreement details page if the creator has not yet attached this license to any newly-published avatar items.',
                 translationKey(
                   'Description.NoAvatarItemsYetIph',
@@ -304,7 +304,7 @@ const AgreementRevenueTargetsSection: FunctionComponent<AgreementRevenueTargetsS
           hasCloseAffordance={false}>
           {agreementStatus === AgreementStatus.Cancelled
             ? tPendingTranslation(
-                'This license agreement was cancelled, so no additional avatar items can be attached to it.',
+                'This license request or agreement was cancelled, so no additional avatar items can be attached to it.',
                 'Description shown in Marketplace creation details for a cancelled license agreement.',
                 translationKey(
                   'Description.CancelledMarketplaceSales',
@@ -312,7 +312,7 @@ const AgreementRevenueTargetsSection: FunctionComponent<AgreementRevenueTargetsS
                 ),
               )
             : tPendingTranslation(
-                'This license agreement was closed, so no additional avatar items can be attached to it.',
+                'This license request or agreement was archived, so no additional avatar items can be attached to it.',
                 'Description shown in Marketplace creation details for an archived license agreement.',
                 translationKey(
                   'Description.ArchivedMarketplaceSales',
@@ -338,7 +338,7 @@ const AgreementRevenueTargetsSection: FunctionComponent<AgreementRevenueTargetsS
                 ),
               )
             : tPendingTranslation(
-                'This license agreement was closed without having any avatar items attached to it.',
+                'This license agreement ended without having any avatar items attached to it.',
                 'Notice shown in the creation details section when an Avatar Marketplace license agreement expired or terminated without any avatar items attached.',
                 translationKey(
                   'Description.InactiveMarketplaceSalesWithoutItems',

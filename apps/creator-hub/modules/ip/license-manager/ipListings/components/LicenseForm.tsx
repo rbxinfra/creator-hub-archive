@@ -340,7 +340,7 @@ const SaleLocationOptions: React.FC<SaleLocationOptionsProps> = ({ licenseType, 
         translationKey('Label.AvatarMarketplace', TranslationNamespace.AgreementsManager),
       )}
       description={tPendingTranslation(
-        'Creators can sell IP-based items to users on the Roblox Marketplace including games that enable Marketplace sales.',
+        'Creators can sell IP-based items to users on Marketplace including games that enable Marketplace sales.',
         'Description for the Avatar Marketplace sale location option.',
         translationKey(
           'Description.SaleLocationAvatarMarketplace',
@@ -590,7 +590,7 @@ const LicenseForm = ({
     }
     if (licenseType === LicenseType.MarketplaceSale) {
       return tPendingTranslation(
-        'Marketplace licenses will only monetize when the avatar item associated with the license has been sold either through Avatar Marketplace or in games that contain a marketplace.',
+        'Revenue share will start when the first avatar item associated with the license has been sold either through Marketplace or in games that enable Marketplace.',
         'Explanatory text shown in the revenue share timing section when the rights holder has selected their license type to be Marketplace sales license aka Avatar marketplace sales license.',
         translationKey(
           'Description.MarketplaceSalesRevenueShareTiming',
@@ -933,7 +933,7 @@ const LicenseForm = ({
                         error={!!error}
                         helperText={error?.message}
                         label={tPendingTranslation(
-                          'Select sale location',
+                          'Sale location',
                           'Label for the dropdown used to choose where IP-based content may be sold.',
                           translationKey(
                             'Label.SelectSaleLocation',
@@ -983,7 +983,7 @@ const LicenseForm = ({
                       component='p'
                       className={classes.semanticGapLargerBottom}>
                       {tPendingTranslation(
-                        'Can creators enable Marketplace resales for IP-based items?',
+                        'Can creators enable Marketplace resale for IP-based items?',
                         'Prompt shown above the re-sell preference dropdown for Avatar Marketplace licenses.',
                         translationKey(
                           'Description.ResellPreference',
@@ -1002,7 +1002,7 @@ const LicenseForm = ({
                             error={!!error}
                             helperText={error?.message}
                             label={tPendingTranslation(
-                              'Select re-sell preference',
+                              'Resale preference',
                               'Label for choosing whether Creators may re-sell IP-based items.',
                               translationKey(
                                 'Label.SelectResellPreference',
@@ -1254,7 +1254,7 @@ const LicenseForm = ({
           </Typography>
           <Typography color='secondary' component='p' className={classes.semanticGapLargerBottom}>
             {tPendingTranslation(
-              "Set the revenue share for this license. This value will not be editable once there is any sublicense with a creator. This is the percentage you’ll receive from the creator's gross Robux earned under this license after platform fees. However, not all creations earn on Roblox.",
+              'Select the revenue share percentage for this license. This percentage will not be editable once any license agreement with a creator is created. Not all creations earn on Roblox. This is the percentage you may receive of the creator’s earnings under this license after platform fees.',
               'Description for revenue share form',
               translationKey(
                 'Description.RevenueShareEditable',
@@ -1436,7 +1436,7 @@ const LicenseForm = ({
             </Typography>
             <Typography color='secondary' component='p' className={classes.semanticGapLargerBottom}>
               {tPendingTranslation(
-                'Set the criteria creators must meet to use this license.',
+                'Set the criteria creators must meet.',
                 'Description for the creator eligibility section.',
                 translationKey(
                   'Description.CreatorEligibility',
@@ -1456,7 +1456,7 @@ const LicenseForm = ({
                     helperText={error?.message}
                     disabled={areAgreementLockedFieldsDisabled}
                     label={tPendingTranslation(
-                      'Select minimum last 90 day earnings',
+                      'Minimum last 90 day Marketplace earnings',
                       'Label for selecting the minimum creator earnings over the last 90 days.',
                       translationKey(
                         'Label.SelectMinimum90DayEarnings',

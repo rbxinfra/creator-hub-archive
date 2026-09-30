@@ -91,8 +91,8 @@ const SubmitApplicationStep: FunctionComponent<SubmitApplicationStepProps> = ({
         !hasUsableCreatorPitchAttachments(creatorPitchAttachments)));
 
   const selectedLicenseOwnerLabel = tPendingTranslation(
-    'Selected license owner',
-    'Heading on the review-and-submit step showing who was chosen as the license owner (apply-as target). Distinct from the earlier picker step labeled Select license owner.',
+    'Selected user account or group',
+    'Heading on the review-and-submit step showing who was chosen as the license owner (apply-as target).',
     translationKey('Label.SelectedLicenseOwner', TranslationNamespace.Licenses),
   );
   const requestLabel = tPendingTranslation(

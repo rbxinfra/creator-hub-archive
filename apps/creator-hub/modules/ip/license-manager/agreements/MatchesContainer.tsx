@@ -136,16 +136,11 @@ const MatchesContainer = () => {
     <>
       <div className={classes.descriptionContainer}>
         <Typography variant='body1' component='div' color='secondary' gutterBottom>
-          {shouldShowAvatarItemsTab
-            ? tPendingTranslation(
-                'Matches are creations that Roblox systems have indicated make significant use of content similar to your IP Library. It is your responsibility to verify that matches are using your IP before sending out a license offer.',
-                'Body text shown at the top of the page when the rights holder visits their licensing matches table.',
-                translationKey(
-                  'Description.MatchesLanding',
-                  TranslationNamespace.AgreementsManager,
-                ),
-              )
-            : translate('Description.MatchesLanding')}
+          {tPendingTranslation(
+            'Matches are creations that Roblox systems have identified as potentially making significant use of content similar to content in your IP Library. It is your responsibility to verify that matches are using your IP before sending out a license offer.',
+            'Body text shown at the top of the page when the rights holder visits their licensing matches table.',
+            translationKey('Description.MatchesLanding', TranslationNamespace.AgreementsManager),
+          )}
         </Typography>
         <div className={classes.button}>
           <Tooltip

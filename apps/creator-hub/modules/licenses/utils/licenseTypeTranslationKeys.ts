@@ -40,14 +40,14 @@ export function getLicenseTypeTooltipText(
 ): string {
   if (licenseType === LicenseType.FullExperience) {
     return tPendingTranslation(
-      'A full game license allows creators to use the IP in a way that’s central to the game.',
+      'A full game license allows creators to use the IP in a way that is central to the game',
       'Tooltip explaining what a full experience license means',
       translationKey('Label.TooltipFullExperienceLicense', TranslationNamespace.Licenses),
     );
   }
   if (licenseType === LicenseType.CollaborationInExperienceSale) {
     return tPendingTranslation(
-      'An in-game sales license allows creators to sell IP-based items within a game via designated sales products.',
+      'An in-game sales license allows creators to sell IP-based items within a game via designated sales products',
       'Tooltip explaining what a In-game sales license means',
       translationKey('Label.TooltipCollaborationLicense', TranslationNamespace.Licenses),
     );

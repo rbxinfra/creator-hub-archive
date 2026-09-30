@@ -41,30 +41,22 @@ const RevShareOnActivationNotice: FunctionComponent<RevShareOnActivationNoticePr
   const getDescriptionText = (descriptionKey: RevShareOnActivationDescriptionKey) => {
     if (descriptionKey === 'Description.MarketplaceSalesRevenueShareTiming') {
       return tPendingTranslation(
-        'Marketplace licenses will only monetize when the avatar item associated with the license has been sold either through Avatar Marketplace or in games that contain a marketplace.',
+        'Revenue share for marketplace licenses will only start when the first avatar item associated with the license is sold either through Marketplace or in games that contain a marketplace.',
         'Explanatory text shown in the revenue share timing section when the rights holder has selected their license type to be Marketplace sales license aka Avatar marketplace sales license.',
         translationKey(
           'Description.MarketplaceSalesRevenueShareTiming',
-          TranslationNamespace.AgreementsManager,
-        ),
-      );
-    }
-    if (descriptionKey === 'Description.AvatarRevShareTimingWithValue') {
-      return tPendingTranslation(
-        'Assets published to marketplace that are linked with this license will require a revenue share of {value}. The license can be attached to marketplace assets as soon as the rights holder approves your request.',
-        'Description text shown to Creators applying for a Marketplace sales license, a license which allows creators to create and publish officially licensed assets to the avatar marketplace. The description explains this license has a specified revenue share of {value} percentage for assets which are published to the avatar marketplace and have this license attached.',
-        translationKey('Description.AvatarRevShareTimingWithValue', TranslationNamespace.Licenses),
-        { value: formatRoyaltyRate(revShareValue) },
-      );
-    }
-    if (descriptionKey === 'Description.AvatarTimeLimitedRevShareWithValue') {
-      return tPendingTranslation(
-        'Assets published to marketplace that are linked with this license will require a revenue share of {value}. The license can be attached to marketplace assets as soon as the rights holder approves your request. The items will go on-sale and be subject to monetization on the above designated start date.',
-        'Description text shown to Creators applying for a Marketplace sales license, a license which allows creators to create and publish officially licensed assets to the avatar marketplace. The description explains this license has a specified revenue share of {value} percentage for assets which are published to the avatar marketplace and have this license attached. It also specifies that the linked assets will only go on-sale ate the designated start date.',
-        translationKey(
-          'Description.AvatarTimeLimitedRevShareWithValue',
           TranslationNamespace.Licenses,
         ),
+      );
+    }
+    if (
+      descriptionKey === 'Description.AvatarRevShareTimingWithValue' ||
+      descriptionKey === 'Description.AvatarTimeLimitedRevShareWithValue'
+    ) {
+      return tPendingTranslation(
+        'Assets published to Marketplace that are linked with this license will require a revenue share of {value}. Once the rights holder approves your request, you can start linking avatar items to the license agreement. For time-limited licenses, you can only start selling the IP-based items (and revenue share will only apply) from the designated start date.',
+        'Description text shown to Creators applying for a Marketplace sales license, a license which allows creators to create and publish officially licensed assets to the avatar marketplace. The description explains this license has a specified revenue share of {value} percentage for assets which are published to the avatar marketplace and have this license attached.',
+        translationKey('Description.AvatarRevShareTimingWithValue', TranslationNamespace.Licenses),
         { value: formatRoyaltyRate(revShareValue) },
       );
     }

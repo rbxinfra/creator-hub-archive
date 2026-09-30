@@ -114,7 +114,7 @@ const CollectibleMatchOfferPanelContent: FunctionComponent<
     [details?.subtype, entrySource, presentation, source, sourceView],
   );
   const resellAllowedLabel = tPendingTranslation(
-    'Resell allowed',
+    'Resale allowed',
     'Label indicating whether owners may resell a limited avatar marketplace item.',
     translationKey('Label.ResellAllowed', TranslationNamespace.AgreementsManager),
   );
@@ -187,7 +187,7 @@ const CollectibleMatchOfferPanelContent: FunctionComponent<
       )}
       licenseFilter={licenseFilter}
       noMatchingLicensesDescription={tPendingHtmlTranslation(
-        'The available marketplace licenses for this IP family do not permit reselling. You must {linkStart}create a license{linkEnd} that allows reselling in order to send a license offer to this match.',
+        'The available marketplace licenses for this IP family do not permit resale of IP-based items. You must {linkStart}create a license{linkEnd} that allows resale in order to send a license offer to this match.',
         'Error shown when Avatar Marketplace licenses exist for an IP Family but none have reselling terms matching the selected Collectible agreement candidate.',
         translationKey(
           'Error.NoAvatarMarketplaceLicenseWithMatchingResellingTerms',
