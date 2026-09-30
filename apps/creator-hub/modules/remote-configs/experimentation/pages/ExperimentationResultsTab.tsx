@@ -80,13 +80,9 @@ const buildResultsBasedResponseForMetric = (
     return { response: null };
   }
 
-  const baselineControlMean = controlMean;
   const values = orderedVariants.map((variant) => {
-    const lift = variantResults.get(variant.variantId)?.get(metric)?.lift;
-    const value =
-      variant.isBaseline || lift === undefined
-        ? baselineControlMean
-        : baselineControlMean * (1 + lift);
+    const metricResult = variantResults.get(variant.variantId)?.get(metric);
+    const value = variant.isBaseline ? controlMean : metricResult?.treatmentMean;
     return {
       breakdownValue: [{ dimension: RAQIV2Dimension.ExperimentVariant, value: variant.label }],
       dataPoints: [{ value }],
