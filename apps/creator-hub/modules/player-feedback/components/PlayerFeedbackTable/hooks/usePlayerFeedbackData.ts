@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ExperienceReview } from '@rbx/client-player-generated-reviews-service/v1';
 import { ReviewCategoryTypeFromJSON } from '@rbx/client-player-generated-reviews-service/v1';
 import { useGetAssetReviews } from '@modules/react-query/playerFeedback';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import { CategoryType } from '../constants/PlayerFeedbackTableConfigs';
 import type { PlayerFeedbackFilterDimension } from '../types/PlayerFeedbackFilters';
 import {
@@ -61,10 +60,6 @@ const usePlayerFeedbackData = ({
   categoryType,
   filterState,
 }: UsePlayerFeedbackDataParams): UsePlayerFeedbackDataReturn => {
-  const { settings } = useSettings();
-  const isCategoryResetBeforeResponseEnabled =
-    settings.enablePlayerFeedbackCategoryResetBeforeResponse;
-
   const activeFilterCount = useMemo(() => {
     return getActiveFilterCount(filterState);
   }, [filterState]);
@@ -106,6 +101,7 @@ const usePlayerFeedbackData = ({
 
   useEffect(() => {
     if (previousFilterCount === 0 && activeFilterCount > 0) {
+      // oxlint-disable-next-line react/set-state-in-effect -- pre-existing: resets paging state when filters first activate
       setRawData([]);
       setCurrentCursor(undefined);
     }
@@ -140,11 +136,10 @@ const usePlayerFeedbackData = ({
   // return that cached response on rerender. Resetting first prevents that cached data from
   // being appended and then wiped in the same effect phase.
   useEffect(() => {
-    if (isCategoryResetBeforeResponseEnabled) {
-      resetRawData();
-      setIsPageTransitioning(true);
-    }
-  }, [isCategoryResetBeforeResponseEnabled, categoryType, startDate, endDate, resetRawData]);
+    // oxlint-disable-next-line react/set-state-in-effect -- resets feedback data before the response effect when category/date changes
+    resetRawData();
+    setIsPageTransitioning(true);
+  }, [categoryType, startDate, endDate, resetRawData]);
 
   const {
     data: reviewsData,
@@ -163,6 +158,7 @@ const usePlayerFeedbackData = ({
 
   useEffect(() => {
     if (reviewsData?.reviews) {
+      // oxlint-disable-next-line react/set-state-in-effect -- pre-existing: appends fetched reviews into local paging buffer
       setRawData((prev) => {
         const newData = [...prev, ...reviewsData.reviews];
         return newData.slice(-DATA_LIMIT);
@@ -178,19 +174,13 @@ const usePlayerFeedbackData = ({
     }
   }, [reviewsData?.reviews, reviewsData?.nextCursor, reviewsData?.hasMore]);
 
-  useEffect(() => {
-    if (!isCategoryResetBeforeResponseEnabled) {
-      resetRawData();
-      setIsPageTransitioning(true);
-    }
-  }, [isCategoryResetBeforeResponseEnabled, categoryType, startDate, endDate, resetRawData]);
-
   const currentPageData = useMemo(() => {
     return getCurrentPageData(rawData, filterState, pageNumber, pageSize);
   }, [rawData, filterState, pageNumber, pageSize]);
 
   useEffect(() => {
     if (currentPageData.length >= 0) {
+      // oxlint-disable-next-line react/set-state-in-effect -- pre-existing: clears the page-transition flag once data is present
       setIsPageTransitioning(false);
     }
   }, [currentPageData]);
