@@ -58,7 +58,6 @@ import { thumbnailImageTypes } from '@modules/miscellaneous/components/uploaders
 import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLoggerProvider';
 import { terms } from '@modules/miscellaneous/urls';
 import { getEnumKeyByValue } from '@modules/miscellaneous/utils';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import DiscoverabilitySection from '../../../common/components/DiscoverabilitySection/DiscoverabilitySection';
 import type { SongArtist } from '../../../common/components/SongArtistsSection/useGetFriendsAsSongArtists';
 import { cacheDevelopmentItemMetadataUpdate } from '../../../common/utils/developmentItemsInventoryCache';
@@ -159,9 +158,7 @@ const ConfigureMediaFiatForm: FunctionComponent<
   const { enqueue } = useSnackbar();
   const { translate } = useTranslation();
   const { configureProduct } = useMarketplaceFiatServiceProvider();
-  const { settings } = useSettings();
   const { user } = useAuthentication();
-  const enableAudioUploadRevamp = settings.enableAudioUploadRevamp;
   const { unifiedLogger } = useUnifiedLoggerProvider();
   const { updateIconAssetId, iconAssetId } = useCurrentDeveloperItem();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -399,7 +396,7 @@ const ConfigureMediaFiatForm: FunctionComponent<
     userId,
   ]);
 
-  const isAudioRevampEnabled = enableAudioUploadRevamp && assetType === Asset.Audio;
+  const isAudioRevampEnabled = assetType === Asset.Audio;
 
   const handleFormSubmit: SubmitHandler<ConfigureMediaFiatFormType> = useCallback(
     async (data) => {
@@ -425,7 +422,7 @@ const ConfigureMediaFiatForm: FunctionComponent<
           await refreshData();
         }
         let allDiscoverabilityWritesSucceeded = true;
-        const thumbnailSuccess = enableAudioUploadRevamp ? await configureAudioThumbnail() : true;
+        const thumbnailSuccess = await configureAudioThumbnail();
 
         if (isAudioRevampEnabled && isAttestationDirty) {
           try {
@@ -508,7 +505,6 @@ const ConfigureMediaFiatForm: FunctionComponent<
       dirtyFields.isItemDistributed,
       dirtyFields.name,
       emitSaveDistributionStatus,
-      enableAudioUploadRevamp,
       enqueue,
       isAttestationComplete,
       isAttestationDirty,

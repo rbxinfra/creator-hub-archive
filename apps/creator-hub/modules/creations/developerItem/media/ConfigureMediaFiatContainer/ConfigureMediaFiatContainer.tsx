@@ -21,7 +21,6 @@ import {
 import type { AssetConfigurationRestrictions } from '@modules/marketplacePublishingRequirements/MarketplacePublishingRequirementsProvider';
 import { Asset } from '@modules/miscellaneous/common';
 import { EmptyGrid } from '@modules/miscellaneous/components';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import type { SongArtist } from '../../../common/components/SongArtistsSection/useGetFriendsAsSongArtists';
 import { getDeveloperItemDistributionQuota } from '../../common/common';
 import { useCurrentDeveloperItem } from '../../common/DeveloperItemProvider';
@@ -73,8 +72,7 @@ const ConfigureMediaFiatContainer: FunctionComponent<
 > = ({ developerItemDetails, enableAssetAccessForm, onDataFetchFailed }) => {
   const { type: assetType } = developerItemDetails;
   const { refreshDeveloperItemDetails } = useCurrentDeveloperItem();
-  const { settings } = useSettings();
-  const isAudioRevampEnabled = assetType === Asset.Audio && settings.enableAudioUploadRevamp;
+  const isAudioRevampEnabled = assetType === Asset.Audio;
   const [isPageInitializing, setIsPageInitializing] = useState<boolean>(true);
   const [isOnMarketplace, setIsOnMarketplace] = useState<boolean>(false);
   const [isAttested, setIsAttested] = useState<boolean>(false);

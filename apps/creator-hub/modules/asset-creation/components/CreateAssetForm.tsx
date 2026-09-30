@@ -47,7 +47,6 @@ import { thumbnailImageTypes } from '@modules/miscellaneous/components/uploaders
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { toast } from '@modules/monetization-shared/snackbar/actions';
 import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import type { CreateAssetFormProps } from '../constants/AssetTypeConstants';
 import {
   isCreateAssetAvailable,
@@ -147,7 +146,6 @@ const CreateAssetForm: FunctionComponent<React.PropsWithChildren<CreateAssetForm
   );
   const [thumbnailFile, setThumbnailFile] = useState<File | null>(null);
   const [isAttestationComplete, setIsAttestationComplete] = useState<boolean>(false);
-  const { settings } = useSettings();
   const hasBackgroundAccess = useAvatarBackgroundAccess();
 
   const router = useRouter();
@@ -625,7 +623,7 @@ const CreateAssetForm: FunctionComponent<React.PropsWithChildren<CreateAssetForm
 
         const createdAssetId = pollResult.assetId;
 
-        if (settings.enableAudioUploadRevamp && thumbnailFile) {
+        if (thumbnailFile) {
           try {
             await uploadAudioThumbnail(
               createdAssetId,
@@ -639,7 +637,7 @@ const CreateAssetForm: FunctionComponent<React.PropsWithChildren<CreateAssetForm
           }
         }
 
-        if (settings.enableAudioUploadRevamp && selectAssetType === Asset.Audio) {
+        if (selectAssetType === Asset.Audio) {
           try {
             await setAudioAttestation(createdAssetId, true);
           } catch {
@@ -726,7 +724,7 @@ const CreateAssetForm: FunctionComponent<React.PropsWithChildren<CreateAssetForm
 
   const showAssetTypePicker = !singleAssetTypeUploads.includes(assetType);
 
-  const isAudioRevampEnabled = settings.enableAudioUploadRevamp && selectAssetType === Asset.Audio;
+  const isAudioRevampEnabled = selectAssetType === Asset.Audio;
 
   const uploadButtonWithRobux = (fee: number) => {
     if (fee > 0) {

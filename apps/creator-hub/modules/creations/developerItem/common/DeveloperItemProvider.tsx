@@ -9,7 +9,6 @@ import developClient from '@modules/clients/develop';
 import type { DevelopAssetDetailsResponse } from '@modules/clients/develop';
 import { AllSettlePromiseSuccess, Asset, CreatorType } from '@modules/miscellaneous/common';
 import useThumbnailImage from '@modules/miscellaneous/components/ThumbnailImage/useThumbnailImage';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import { reconcileDeveloperItemDetailsMetadata } from '../../common/utils/developmentItemsInventoryCache';
 import { getUserHasEditPermissionForAsset } from './common';
 import type { DeveloperItemDetails } from './types';
@@ -55,7 +54,6 @@ export const DeveloperItemProvider: FunctionComponent<React.PropsWithChildren> =
 
   const queryClient = useQueryClient();
   const { user } = useAuthentication();
-  const { settings } = useSettings();
   const { query: routerQuery, isReady: isRouterReady } = useRouter();
   const developerItemId = useMemo(() => {
     if (isRouterReady) {
@@ -71,11 +69,7 @@ export const DeveloperItemProvider: FunctionComponent<React.PropsWithChildren> =
   const [iconAssetId, setIconAssetId] = useState<number | null>(null);
 
   useEffect(() => {
-    if (
-      !settings.enableAudioUploadRevamp ||
-      !developerItemId ||
-      developerItemDetails?.type !== Asset.Audio
-    ) {
+    if (!developerItemId || developerItemDetails?.type !== Asset.Audio) {
       return;
     }
     void assetsUploadApiClient.getAsset(developerItemId, [FieldMask.ICON]).then((asset) => {
@@ -86,7 +80,7 @@ export const DeveloperItemProvider: FunctionComponent<React.PropsWithChildren> =
         }
       }
     });
-  }, [developerItemId, developerItemDetails?.type, settings.enableAudioUploadRevamp]);
+  }, [developerItemId, developerItemDetails?.type]);
 
   const thumbnailTargetId = iconAssetId ?? developerItemId ?? 0;
 
