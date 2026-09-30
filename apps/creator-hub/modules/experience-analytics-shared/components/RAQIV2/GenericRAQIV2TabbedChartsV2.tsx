@@ -34,8 +34,6 @@ export type GenericRAQIV2TabbedChartSpec<TTabKey> = {
   key: TTabKey;
   chartType: ChartType;
   tabLabel: FormattedText;
-  /** @see ChartConfig.tabSummarySpec */
-  tabSummarySpec?: RAQIV2SummarySpec;
 } & GenericRAQIV2ChartProps;
 
 export type GenericRAQIV2TabbedChartsProps<TTabKey extends string | number> = {
@@ -196,7 +194,7 @@ const GenericRAQIV2TabbedChartsV2 = <TTabKey extends string | number>({
   }, [tabs]);
 
   const chartComponent = useMemo(() => {
-    return tabs.map(({ key, tabSummarySpec, ...tab }, idx) => {
+    return tabs.map(({ key, ...tab }, idx) => {
       if (tab.chartType === ChartType.MultipleMetricSpline) {
         throw new Error('MultipleMetricSpline is not supported in GenericRAQIV2TabbedCharts');
       }
@@ -211,7 +209,7 @@ const GenericRAQIV2TabbedChartsV2 = <TTabKey extends string | number>({
             {...tab}
             titleKey={undefined}
             definitionTooltipKey={undefined}
-            summarySpec={tabSummarySpec ? getTabSummarySpec(tabSummarySpec, tab.spec) : undefined}
+            summarySpec={undefined}
             renderWithoutPeripherals
             onChartDataUpdated={onChartDataUpdatedCallbacks[idx]}
           />

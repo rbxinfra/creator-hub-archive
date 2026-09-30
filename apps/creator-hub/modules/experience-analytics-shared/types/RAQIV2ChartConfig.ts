@@ -52,12 +52,6 @@ type ChartConfigBase = MetricConfig & {
   chartType: ChartType;
   chartStyleMode?: ChartStyleMode;
   summarySpec?: RAQIV2SummarySpec;
-  /**
-   * Summary spec for the tab header value when this chart is a tab of a TabbedChart.
-   * Tabbed charts ignore `summarySpec` and fall back to the metric's default summary
-   * unless this is set. Only the first total (or per-breakdown) summary type is shown.
-   */
-  tabSummarySpec?: RAQIV2SummarySpec;
   titleKeyByGranularity?: Partial<Record<RAQIV2MetricGranularity, TranslationKey>>;
   definitionTooltipKeyByGranularity?: Partial<Record<RAQIV2MetricGranularity, TranslationKey>>;
   chartHeight?: number;

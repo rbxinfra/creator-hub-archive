@@ -7,12 +7,10 @@ import {
 import AnalyticsComponentType from '@modules/analytics-configurations/AnalyticsComponentType';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { ChartType } from '@modules/charts-generic/charts/types/ChartTypes';
-import type { RAQIV2SummarySpec } from '@modules/experience-analytics-shared/adapters/genericRAQIV2ChartSummaryAdapter';
 import type { AnalyticsControlledSubcontextConfig } from '@modules/experience-analytics-shared/components/RAQIV2/subcontext/RAQIV2ControlledSubcontextConfig';
 import { RAQIV2ControlledSubcontextType } from '@modules/experience-analytics-shared/components/RAQIV2/subcontext/RAQIV2ControlledSubcontextConfig';
 import type { TRAQIV2NumericUIMetric } from '@modules/experience-analytics-shared/constants/AnalyticsMetricDisplayConfig';
 import type { ChartConfig } from '@modules/experience-analytics-shared/constants/RAQIV2PredefinedChartConfig';
-import { RAQIV2SummaryType } from '@modules/experience-analytics-shared/enums/RAQIV2SummaryType';
 import type { TabbedChartConfig } from '@modules/experience-analytics-shared/types/RAQIV2TabbedChartConfig';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 
@@ -26,7 +24,6 @@ const bwChart = (
   breakdown: RAQIV2UIPseudoDimension,
   labelKey: string,
   chartType: ChartType.Area | ChartType.Spline,
-  tabSummarySpec?: RAQIV2SummarySpec,
 ): ChartConfig => ({
   type: AnalyticsComponentType.Chart,
   titleKey: translationKey(labelKey, TranslationNamespace.Analytics),
@@ -35,15 +32,7 @@ const bwChart = (
     breakdown: { override: [breakdown] },
   },
   chartType,
-  ...(tabSummarySpec && { tabSummarySpec }),
 });
-
-// For now, this reports the sum of the top 10 instance types.
-const sumOfInstanceTypesTabSummarySpec: RAQIV2SummarySpec = {
-  totalSummaryTypes: [{ type: RAQIV2SummaryType.Average }],
-  perBreakdownSummaryTypes: [],
-  aggregatedBreakdownSummaryTypes: [{ type: RAQIV2SummaryType.TopBreakdown }],
-};
 
 // Group 1 — Bandwidth (bytes/sec), area charts.
 // These two fan out over PercentileType (AVG/P10/P50/P90), so they live in
@@ -56,7 +45,6 @@ export const chartConfigBandwidthTotalRecvBps = bwChart(
   RAQIV2UIPseudoDimension.TopInstanceTypeBwTotalRecvBps,
   'Label.Metric.BandwidthTotalRecvBps',
   ChartType.Area,
-  sumOfInstanceTypesTabSummarySpec,
 );
 
 export const chartConfigBandwidthTotalSendBps = bwChart(
@@ -64,7 +52,6 @@ export const chartConfigBandwidthTotalSendBps = bwChart(
   RAQIV2UIPseudoDimension.TopInstanceTypeBwTotalSendBps,
   'Label.Metric.BandwidthTotalSendBps',
   ChartType.Area,
-  sumOfInstanceTypesTabSummarySpec,
 );
 
 const tabbedChartConfigBandwidthTotalBps = {
@@ -92,14 +79,12 @@ export const chartConfigBandwidthTotalRecvUps = bwChart(
   RAQIV2UIPseudoDimension.TopInstanceTypeBwTotalRecvUps,
   'Label.Metric.BandwidthTotalRecvUpdatesPerSecond',
   ChartType.Area,
-  sumOfInstanceTypesTabSummarySpec,
 );
 export const chartConfigBandwidthTotalSendUps = bwChart(
   RAQIV2Metric.BandwidthTotalSendUpdatesPerSecond,
   RAQIV2UIPseudoDimension.TopInstanceTypeBwTotalSendUps,
   'Label.Metric.BandwidthTotalSendUpdatesPerSecond',
   ChartType.Area,
-  sumOfInstanceTypesTabSummarySpec,
 );
 
 const tabbedChartConfigBandwidthTotalUps = {

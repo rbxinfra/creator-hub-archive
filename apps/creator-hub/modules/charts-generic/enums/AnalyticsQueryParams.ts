@@ -54,6 +54,9 @@ enum AnalyticsQueryParams {
   ExperimentId = 'experimentId',
   ExperimentDetailsTab = 'experimentDetailsTab',
 
+  /** Inner tab of the analytics home Share Links tab; distinct from `Tab`, which selects the outer tab */
+  ShareLinksTab = 'shareLinksTab',
+
   /** For config version history deep linking */
   ConfigVersion = 'configVersion',
 
