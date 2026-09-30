@@ -29,11 +29,14 @@ const StorageSummary: FunctionComponent<StorageSummaryProps> = ({
     },
   } = useStorageSummaryStyles();
   const { translate } = useTranslation();
+  const bytesTotalPermanent = Number(universeStorage.bytesTotalPermanent);
+  const storageLimitBytes = Number(universeStorage.storageLimitBytes);
+  const isStorageQuotaExceeded = bytesTotalPermanent > storageLimitBytes;
 
   return (
     <Grid container direction='row' XSmall={12} className={page}>
       <Grid item XSmall={12}>
-        {universeStorage.bytesTotalPermanent > universeStorage.storageLimitBytes && (
+        {isStorageQuotaExceeded && (
           <Grid item XSmall={12} className={alertContainer}>
             <Alert
               variant='outlined'
@@ -65,7 +68,7 @@ const StorageSummary: FunctionComponent<StorageSummaryProps> = ({
           </Alert>
         </Grid>
       )}
-      {Number(universeStorage.bytesTotalPermanent) > Number(universeStorage.storageLimitBytes) && (
+      {isStorageQuotaExceeded && (
         <Grid item XSmall={2} className={storageCard}>
           <Card variant='outlined' data-testid='estimated-cost' className={errorCard}>
             <Grid item>
@@ -75,10 +78,7 @@ const StorageSummary: FunctionComponent<StorageSummaryProps> = ({
             </Grid>
             <Grid item>
               <Typography variant='subtitle1'>
-                {storageCost(
-                  Number(universeStorage.bytesTotalPermanent) -
-                    Number(universeStorage.storageLimitBytes),
-                )}
+                {storageCost(bytesTotalPermanent - storageLimitBytes)}
               </Typography>
             </Grid>
           </Card>
@@ -88,11 +88,7 @@ const StorageSummary: FunctionComponent<StorageSummaryProps> = ({
         <Card
           variant='outlined'
           data-testid='total-size'
-          className={
-            universeStorage.bytesTotalPermanent > universeStorage.storageLimitBytes
-              ? warningCard
-              : cardSize
-          }>
+          className={isStorageQuotaExceeded ? warningCard : cardSize}>
           <Grid item>
             <Typography variant='captionBody' color='secondary'>
               {translate('Label.TotalSize')}
