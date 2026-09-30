@@ -10,7 +10,6 @@ import { useFlag } from '@rbx/flags';
 import { Locale, useLocalization, useTranslation } from '@rbx/intl';
 import { AccessTimeIcon, CheckCircleOutlineIcon, InfoOutlinedIcon } from '@rbx/ui';
 import { isImageAttachmentEnabledInLicenseApplication } from '@generated/flags/contentLicensing';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import type { variants } from '../../../components/StatusLabel';
 import StatusLabel from '../../../components/StatusLabel';
 
@@ -132,7 +131,6 @@ const statusToContent: { [key in AgreementStatus]: content } = {
     text: '',
     textWithDate: undefined,
   },
-  // TODO - aquach/anagajaran - PROV-5 - Handle conditional offer visual treatment
   ConditionalOffer: {
     icon: <AccessTimeIcon fontSize='inherit' />,
     variant: 'warning',
@@ -160,8 +158,6 @@ interface Props {
 const CreatorAgreementStatusLabel: React.FC<Props> = ({ agreement, isCompact = false }) => {
   const { locale } = useLocalization();
   const { translate } = useTranslation();
-  const { settings } = useSettings();
-  const { enableIpPlatformConditionalOffers } = settings;
   const { ready: isImageAttachmentFlagReady, value: isImageAttachmentEnabled } = useFlag(
     isImageAttachmentEnabledInLicenseApplication,
   );
@@ -181,7 +177,7 @@ const CreatorAgreementStatusLabel: React.FC<Props> = ({ agreement, isCompact = f
   let date = statusExpireAt;
   let content = statusToContent[status];
 
-  if (enableIpPlatformConditionalOffers && status === AgreementStatus.ConditionalOffer) {
+  if (status === AgreementStatus.ConditionalOffer) {
     if (isCompact) {
       content = conditionalOfferCompactContent;
     } else {
@@ -202,7 +198,6 @@ const CreatorAgreementStatusLabel: React.FC<Props> = ({ agreement, isCompact = f
     }
   }
   if (
-    enableIpPlatformConditionalOffers &&
     (status === AgreementStatus.Unsuccessful || status === AgreementStatus.Archived) &&
     activityLog?.[0]?.transition === AgreementTransition.IphRejectConditionalChangeRequest
   ) {

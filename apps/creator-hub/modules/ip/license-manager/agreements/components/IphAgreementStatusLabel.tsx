@@ -11,7 +11,6 @@ import {
 } from '@rbx/client-content-licensing-api/v1';
 import { Locale, useLocalization, useTranslation } from '@rbx/intl';
 import { AccessTimeIcon, CheckCircleOutlineIcon, InfoOutlinedIcon } from '@rbx/ui';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import type { variants } from '../../../components/StatusLabel';
 import StatusLabel from '../../../components/StatusLabel';
 import normalizeTerminatesAt from '../utils/agreement';
@@ -125,7 +124,6 @@ const statusToContent: { [key in AgreementStatus]: content } = {
     text: '',
     textWithDate: undefined,
   },
-  // TODO - aquach/anagajaran - PROV-5 - Handle conditional offer visual treatment
   ConditionalOffer: {
     icon: <AccessTimeIcon fontSize='inherit' />,
     variant: 'warning',
@@ -153,8 +151,6 @@ interface Props {
 const IphAgreementStatusLabel: React.FC<Props> = ({ agreement, isCompact = false }) => {
   const { locale } = useLocalization();
   const { translate } = useTranslation();
-  const { settings } = useSettings();
-  const { enableIpPlatformConditionalOffers } = settings;
 
   if (!agreement || !agreement.status) {
     return null;
@@ -169,7 +165,7 @@ const IphAgreementStatusLabel: React.FC<Props> = ({ agreement, isCompact = false
   const date = isPendingTermination ? agreement.terminatesAt : agreement.statusExpireAt;
   let content = isPendingTermination ? terminatesOnContent : statusToContent[status];
 
-  if (enableIpPlatformConditionalOffers && status === AgreementStatus.ConditionalOffer) {
+  if (status === AgreementStatus.ConditionalOffer) {
     const changeRequestSubstatus = agreement.conditionalChangeRequest?.changeRequestSubstatusType;
     const latestTransition =
       'activityLog' in agreement ? agreement.activityLog?.[0]?.transition : undefined;
