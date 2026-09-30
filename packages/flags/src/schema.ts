@@ -8,51 +8,84 @@ function perEnvironment<T extends z.ZodType>(valueSchema: T) {
   });
 }
 
+function nonEmptyPerEnvironment<T extends z.ZodType>(valueSchema: T) {
+  return z
+    .strictObject({
+      dev: valueSchema.optional(),
+      staging: valueSchema.optional(),
+      prod: valueSchema.optional(),
+    })
+    .refine((environments) => Object.keys(environments).length > 0, 'Set at least one environment.')
+    .meta({ minProperties: 1 });
+}
+
 const baseFilters = {
   userId: perEnvironment(z.array(z.number())).optional(),
   roleSet: perEnvironment(z.array(z.string())).optional(),
 };
 const contextIds = perEnvironment(z.array(z.number()));
+const rolloutSeed = z
+  .string()
+  .regex(/^[A-Za-z0-9-]+$(?![\s\S])/)
+  .optional();
+const rolloutPercentages = nonEmptyPerEnvironment(z.number().int().min(0).max(100));
 
 const metadataSchema = z.object({
   description: z.string(),
   creationDate: z.iso.date(),
 });
 
-const filtersSchema = z.xor([
-  z.strictObject({ ...baseFilters, universeId: contextIds }),
-  z.strictObject({ ...baseFilters, groupId: contextIds }),
-  z.strictObject({ ...baseFilters }),
-]);
+const staticFiltersSchema = z.strictObject({ ...baseFilters });
+const universeFiltersSchema = z.strictObject({ ...baseFilters, universeId: contextIds });
+const groupFiltersSchema = z.strictObject({ ...baseFilters, groupId: contextIds });
 
-const baseFlagSchema = z.object({
+const userRolloutSchema = z.strictObject({
+  seed: rolloutSeed,
+  userId: rolloutPercentages,
+});
+const universeRolloutSchema = z.strictObject({
+  seed: rolloutSeed,
+  universeId: rolloutPercentages,
+});
+const groupRolloutSchema = z.strictObject({
+  seed: rolloutSeed,
+  groupId: rolloutPercentages,
+});
+
+const baseFlagFields = {
   name: z.string(),
   metadata: metadataSchema,
-  filters: filtersSchema.optional(),
-});
+};
 
-const booleanFlagSchema = baseFlagSchema.extend({
-  type: z.literal('boolean'),
-  defaultValue: z.boolean(),
-  value: perEnvironment(z.boolean()).optional(),
-});
+function createFlagSchema<TType extends string, TValueSchema extends z.ZodType>(
+  type: TType,
+  valueSchema: TValueSchema,
+) {
+  const typedFlagFields = {
+    ...baseFlagFields,
+    type: z.literal(type),
+    defaultValue: valueSchema,
+    value: perEnvironment(valueSchema).optional(),
+  };
 
-const numberFlagSchema = baseFlagSchema.extend({
-  type: z.literal('number'),
-  defaultValue: z.number(),
-  value: perEnvironment(z.number()).optional(),
-});
+  return z.union([
+    z.object({
+      ...typedFlagFields,
+      filters: z.union([staticFiltersSchema, universeFiltersSchema]).optional(),
+      rollout: z.union([userRolloutSchema, universeRolloutSchema]).optional(),
+    }),
+    z.object({
+      ...typedFlagFields,
+      filters: z.union([staticFiltersSchema, groupFiltersSchema]).optional(),
+      rollout: z.union([userRolloutSchema, groupRolloutSchema]).optional(),
+    }),
+  ]);
+}
 
-const stringFlagSchema = baseFlagSchema.extend({
-  type: z.literal('string'),
-  defaultValue: z.string(),
-  value: perEnvironment(z.string()).optional(),
-});
-
-const flagSchema = z.discriminatedUnion('type', [
-  booleanFlagSchema,
-  numberFlagSchema,
-  stringFlagSchema,
+const flagSchema = z.union([
+  createFlagSchema('boolean', z.boolean()),
+  createFlagSchema('number', z.number()),
+  createFlagSchema('string', z.string()),
 ]);
 
 const flagValueSchema = z.union([z.boolean(), z.number(), z.string()]);
