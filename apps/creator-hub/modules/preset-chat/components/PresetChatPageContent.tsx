@@ -19,6 +19,7 @@ import { useTranslation, withTranslation } from '@rbx/intl';
 import { CircularProgress } from '@rbx/ui';
 import { presetChatEnabled } from '@generated/flags/presetChat';
 import { PresetChatApiError } from '@modules/clients/presetChatApi';
+import { uninitializedUniverseId } from '@modules/miscellaneous/common';
 import { EmptyGrid } from '@modules/miscellaneous/components/EmptyGrid';
 import { ErrorPage } from '@modules/miscellaneous/error';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
@@ -42,9 +43,11 @@ import QuickWordsContent from './QuickWordsContent';
 import QuickWordsStatusBadge from './QuickWordsStatusBadge';
 import RevertToDefaultDialog from './RevertToDefaultDialog';
 
-const PresetChatPageContent: FunctionComponent = () => {
+const PresetChatPage: FunctionComponent = () => {
   const { gameDetails } = useCurrentGame();
-  const { ready: flagReady, value: isPresetChatEnabled } = useFlag(presetChatEnabled);
+  const { ready: flagReady, value: isPresetChatEnabled } = useFlag(presetChatEnabled, {
+    universeId: gameDetails?.id ?? uninitializedUniverseId,
+  });
   const { ready, translateWithNamespace, translateWithNamespaceHTML } = useTranslation();
   const [currentTab, setCurrentTab] = useState<ChatTabOptions>(ChatTabOptions.QuickWords);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
@@ -167,7 +170,7 @@ const PresetChatPageContent: FunctionComponent = () => {
     return <ErrorPage errorCode={StatusCodes.NOT_FOUND} />;
   }
 
-  if (!ready || !gameDetails?.id || isPresetChatLoading) {
+  if (!ready || isPresetChatLoading) {
     return (
       <EmptyGrid>
         <CircularProgress data-testid='preset-chat-loading' />
@@ -398,6 +401,20 @@ const PresetChatPageContent: FunctionComponent = () => {
       />
     </>
   );
+};
+
+const PresetChatPageContent: FunctionComponent = () => {
+  const { gameDetails } = useCurrentGame();
+
+  if (!gameDetails?.id) {
+    return (
+      <EmptyGrid>
+        <CircularProgress data-testid='preset-chat-loading' />
+      </EmptyGrid>
+    );
+  }
+
+  return <PresetChatPage key={gameDetails.id} />;
 };
 
 export default withTranslation(PresetChatPageContent, [

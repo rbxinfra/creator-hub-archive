@@ -138,8 +138,12 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
   const { ready: isLeaderboardConfigsReady, value: isLeaderboardConfigsEnabledValue } = useFlag(
     isLeaderboardConfigsEnabledFlag,
   );
-  const { ready: isPresetChatReady, value: isPresetChatEnabledValue } =
-    useFlag(presetChatEnabledFlag);
+  const { ready: isPresetChatReady, value: isPresetChatEnabledValue } = useFlag(
+    presetChatEnabledFlag,
+    {
+      universeId: gameDetails?.id ?? uninitializedUniverseId,
+    },
+  );
   const { ready: isJourneysReady, value: isJourneysEnabledValue } = useFlag(isJourneysEnabledFlag, {
     universeId: gameDetails?.id ?? uninitializedUniverseId,
   });
