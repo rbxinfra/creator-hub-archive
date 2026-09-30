@@ -16,11 +16,8 @@ export enum FeatureFlagName {
   enableIpPlatformConditionalOffers = 'enableIpPlatformConditionalOffers',
   enableGroupModerationPage = 'enableGroupModerationPage',
   enableReducedMarketplaceVisibilityBanner = 'enableReducedMarketplaceVisibilityBanner',
-  enableCoreContentGatedBanner = 'enableCoreContentGatedBanner',
   enableRtbfSetting = 'enableRtbfSetting',
   rtbfSettingAllowlist = 'rtbfSettingAllowlist',
-  enable2D3DUnificationBanner = 'enable2D3DUnificationBanner',
-  unification2D3DBannerLearnMoreUrl = 'unification2D3DBannerLearnMoreUrl',
   enableIpPlatformMatchesTableEsIndexImprovements = 'enableIpPlatformMatchesTableEsIndexImprovements',
 }
 
@@ -44,10 +41,7 @@ export const featureFlagDefaults = defineFeatureFlagDefaults({
   [FeatureFlagName.enableIpPlatformConditionalOffers]: false,
   [FeatureFlagName.enableGroupModerationPage]: false,
   [FeatureFlagName.enableReducedMarketplaceVisibilityBanner]: false,
-  [FeatureFlagName.enableCoreContentGatedBanner]: false,
   [FeatureFlagName.enableRtbfSetting]: false,
   [FeatureFlagName.rtbfSettingAllowlist]: '',
-  [FeatureFlagName.enable2D3DUnificationBanner]: false,
-  [FeatureFlagName.unification2D3DBannerLearnMoreUrl]: '',
   [FeatureFlagName.enableIpPlatformMatchesTableEsIndexImprovements]: false,
 } as const);

@@ -32,3 +32,8 @@ export const showTaxonomyOnAvatarItemAnalyticsTab = defineFlag({
     name: 'showTaxonomyOnAvatarItemAnalyticsTab',
     defaultValue: false,
   });
+export const enableCoreContentGatedBanner = defineFlag({
+    namespace: 'avatar-marketplace',
+    name: 'enableCoreContentGatedBanner',
+    defaultValue: false,
+  });

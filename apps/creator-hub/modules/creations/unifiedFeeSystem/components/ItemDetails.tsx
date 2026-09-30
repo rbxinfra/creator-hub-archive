@@ -7,10 +7,12 @@ import {
   RobloxItemConfigurationApiAssetDetailsAssetTypeEnum,
   RobloxItemConfigurationApiBundleDetailsBundleTypeEnum,
 } from '@rbx/client-itemconfiguration/v1';
+import { useFlag } from '@rbx/flags';
 import { Icon, TextArea, TextInput, Toggle } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import { ThumbnailTypes, ReturnPolicy } from '@rbx/thumbnails';
 import { Chip, Tooltip, useTheme } from '@rbx/ui';
+import { enableCoreContentGatedBanner } from '@generated/flags/avatarMarketplace';
 import {
   itemTypeToThumbnailType,
   itemTypeToReturnPolicyType,
@@ -82,6 +84,7 @@ function ItemDetails(props: ItemDetailsProps) {
     canImmediateOnSale = true,
   } = props;
   const { settings } = useSettings();
+  const { value: isCoreContentGatedBannerEnabled } = useFlag(enableCoreContentGatedBanner);
   const theme = useTheme();
 
   const mappedAssetType = mapAssetTypeToString(
@@ -170,7 +173,7 @@ function ItemDetails(props: ItemDetailsProps) {
     itemDetails?.item?.discoverabilityDetails?.isDiscoverabilityReduced;
 
   const showCoreContentGatedBanner =
-    settings.enableCoreContentGatedBanner &&
+    isCoreContentGatedBannerEnabled &&
     itemDetails?.item?.discoverabilityDetails?.isCoreContentGated;
 
   return (

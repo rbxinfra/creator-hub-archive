@@ -99,6 +99,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: avatarMarketplaceFlags.enableCoreContentGatedBanner,
+      metadata: {
+        namespace: 'avatar-marketplace',
+        name: 'enableCoreContentGatedBanner',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
       flag: communitiesFlags.creatorAnalytics,
       metadata: {
         namespace: 'communities',

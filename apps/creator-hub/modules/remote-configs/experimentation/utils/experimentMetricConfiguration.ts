@@ -100,15 +100,29 @@ const EXPERIMENTATION_METRICS: readonly RAQIV2Metric[] = RAQIV2ExperimentationMe
  * queries its per-variant result through analytics-query-gateway (filtered by
  * the `ExperimentMetricKey` dimension = the metric definition id).
  *
- * Only `AverageCustomValue` has a backing RAQI metric today; the other
- * calculations have none yet, so they map to `undefined` and callers must skip
+ * The Custom-event and Economy calculations all have backing result metrics
+ * (developer-analytics#3941 + creator-experience-config#840). The two Funnel
+ * conversions have none yet, so they map to `undefined` and callers must skip
  * rendering a results row they cannot query (and log so the gap is visible).
  * More entries will be added as the backend gains the corresponding metrics.
  */
 const CUSTOM_METRIC_CALCULATION_TO_RAQIV2_METRIC: Partial<
   Record<CustomMetricCalculation, RAQIV2Metric>
 > = {
+  // Custom event
   [CustomMetricCalculation.AverageCustomValue]: RAQIV2Metric.ExperimentMetricAverageCustomValue,
+  [CustomMetricCalculation.AverageCustomValueAllUsers]:
+    RAQIV2Metric.ExperimentMetricAverageCustomValueAllUsers,
+  [CustomMetricCalculation.CustomPenetration]: RAQIV2Metric.ExperimentMetricCustomPenetration,
+  // Economy
+  [CustomMetricCalculation.AverageNetCurrencyDelta]:
+    RAQIV2Metric.ExperimentMetricAverageNetCurrencyDelta,
+  [CustomMetricCalculation.AverageCurrencySourceDelta]:
+    RAQIV2Metric.ExperimentMetricAverageCurrencySourceDelta,
+  [CustomMetricCalculation.AverageCurrencySinkDelta]:
+    RAQIV2Metric.ExperimentMetricAverageCurrencySinkDelta,
+  // Funnel (PerUserFunnelConversion, PerInstanceFunnelConversion) has no backing
+  // result metric yet — intentionally omitted so callers skip those rows.
 };
 
 // The RAQI metric that queries a custom metric's per-variant results, or

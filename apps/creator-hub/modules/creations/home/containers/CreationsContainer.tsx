@@ -19,14 +19,12 @@ import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import { readQueryValue } from '@modules/miscellaneous/utils/queryToString';
 import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import ToolboxServiceApiRoot from '@modules/toolboxService/ToolboxServiceApiProvider';
-import Unification2D3DBanner from '../../avatarItem/components/Unification2D3DBanner';
 import { isOnItemTab } from '../../avatarItem/utils/avatarMenuMapUtils';
 import {
   ALL_ASSET_TYPES_L1_KEY,
   AVATAR_ITEMS_ACTIVE_TAB,
   buildTaxonomyActiveTab,
   isAllAssetTypesActiveTab,
-  isAvatarLooksActiveTab,
   isRecentsActiveTab,
   isTaxonomyActiveTab,
   shouldOpenTaxonomyView,
@@ -299,11 +297,6 @@ const CreationsContainer: FunctionComponent<React.PropsWithChildren<CreationsCon
   const isMarketplaceAssetType = useMemo(() => {
     return allowedAssetTypes?.has(assetType);
   }, [assetType, allowedAssetTypes]);
-  // These banners are about uploading and publishing marketplace items. The category view has no
-  // asset type of its own and borrows the Avatar Items host tab, which is a marketplace type — so
-  // without this they would also appear over Avatars, where the item-type tab hides them.
-  const showMarketplaceItemBanners =
-    isMarketplaceAssetType && !isAvatarLooksActiveTab(query.activeTab);
   const showDevelopmentItemsInventory = isDevelopmentItemAsset(assetType, isTextDocumentEnabled);
 
   const assetsGridContainer = useMemo(() => {
@@ -419,7 +412,6 @@ const CreationsContainer: FunctionComponent<React.PropsWithChildren<CreationsCon
             />
           )}
           {shouldRenderGrowthBannerOnTab && <AudienceReachGrowthOpportunitiesBanner />}
-          {showMarketplaceItemBanners && <Unification2D3DBanner />}
           {assetsGridContainer}
         </Grid>
       </section>
