@@ -6,9 +6,10 @@
  * scoped session through `InitializeBeneficiaryEmbedding`, then `init()`s
  * the SDK with the returned client id and auth code.
  *
- * Submitting yields the validated values and requires the canonical
- * provider-minted beneficiary id the caller needs to persist them.
- * Nothing here writes to Creator Wallets; that is the caller's job.
+ * Creating yields the beneficiary id returned by Airwallex's browser-hosted
+ * SDK. The current form values are retained for the caller's display metadata.
+ * Nothing here writes to Creator Wallets; the caller must send the untrusted id
+ * to the backend, which validates it against the wallet's provider account.
  * @see https://www.airwallex.com/docs/payouts/beneficiaries/embedded-beneficiary-component
  */
 
@@ -18,7 +19,6 @@ import { ProgressCircle } from '@rbx/foundation-ui';
 import { useInitializeBeneficiaryEmbedding } from '../hooks';
 import type { WalletTarget } from '../types';
 import { getBeneficiaryFormAppearance } from './beneficiaryFormAppearance';
-import { extractSubmittedBeneficiaryId } from './extractSubmittedBeneficiaryId';
 import { generatePKCE } from './pkce';
 
 /**
@@ -28,6 +28,20 @@ import { generatePKCE } from './pkce';
 const BENEFICIARY_FORM_MIN_HEIGHT = 520;
 
 const ENABLED_ELEMENTS = ['payouts'] as const;
+const RECOVERABLE_SCHEMA_ERROR_CODE = 'SCHEMA_NOT_FOUND';
+const VALIDATION_ERROR_CODE = 'VALIDATION_FAILED';
+const EMPTY_BENEFICIARY_FORM_VALUES = { beneficiary: {} } satisfies Payouts.BeneficiaryFormValue;
+
+const getBeneficiaryFormErrorCode = (error: unknown): unknown =>
+  typeof error === 'object' && error !== null && 'code' in error ? error.code : undefined;
+
+const isRecoverableBeneficiaryFormError = (error: unknown): boolean =>
+  getBeneficiaryFormErrorCode(error) === RECOVERABLE_SCHEMA_ERROR_CODE;
+
+const isInlineBeneficiaryFormError = (error: unknown): boolean => {
+  const code = getBeneficiaryFormErrorCode(error);
+  return code === RECOVERABLE_SCHEMA_ERROR_CODE || code === VALIDATION_ERROR_CODE;
+};
 
 /** Which Airwallex tenancy to talk to. Hosts must choose explicitly. */
 export type AirwallexEnvironment = 'demo' | 'prod';
@@ -46,6 +60,18 @@ export type AirwallexLocale = 'en' | 'fr' | 'zh';
  * change), which must not blank out an element the user is already editing.
  */
 export type BeneficiaryFormStatus = 'initializing' | 'ready' | 'valid' | 'submitting' | 'failed';
+
+/**
+ * Whether the element is mounted and can accept a create.
+ *
+ * Callers must gate their create control on this rather than on `'valid'`.
+ * Airwallex asks hosts to enable the action once the element is `ready`:
+ * `create()` runs the form's validation and renders its own field errors, so
+ * a control that waits for `'valid'` may never become pressable.
+ * @see https://www.airwallex.com/docs/payouts/beneficiaries/embedded-beneficiary-component
+ */
+export const canSubmitBeneficiaryForm = (status: BeneficiaryFormStatus): boolean =>
+  status === 'ready' || status === 'valid';
 
 /**
  * Actions are named for the writer that raises them — the mount effect, the
@@ -86,7 +112,7 @@ const beneficiaryFormReducer = (
       }
       return action.isValid ? 'valid' : 'ready';
     case 'submitStarted':
-      return status === 'valid' ? 'submitting' : status;
+      return canSubmitBeneficiaryForm(status) ? 'submitting' : status;
     case 'submitSettled':
       if (status !== 'submitting') {
         return status;
@@ -105,8 +131,22 @@ export interface BeneficiaryFormSubmission {
   beneficiaryId: string;
 }
 
+/**
+ * Outcome of `submit()`.
+ *
+ * `invalid` is an ordinary result, not an error: `create()` validates every
+ * field and the element renders its own inline messages, so the caller should
+ * leave the user on the form. `ignored` means nothing was created — the
+ * element was busy or has since been replaced.
+ */
+export type BeneficiaryFormSubmitResult =
+  | ({ outcome: 'submitted' } & BeneficiaryFormSubmission)
+  | { outcome: 'invalid' }
+  | { outcome: 'ignored' }
+  | { outcome: 'failed' };
+
 export interface BeneficiaryFormHandle {
-  submit: () => Promise<BeneficiaryFormSubmission | null>;
+  submit: () => Promise<BeneficiaryFormSubmitResult>;
 }
 
 export interface BeneficiaryFormProps {
@@ -129,6 +169,7 @@ export const BeneficiaryForm = forwardRef<BeneficiaryFormHandle, BeneficiaryForm
   ) => {
     const containerRef = useRef<HTMLDivElement>(null);
     const elementRef = useRef<Payouts.BeneficiaryFormElement | null>(null);
+    const formValuesRef = useRef<Payouts.BeneficiaryFormValue | null>(null);
     const lifecycleRef = useRef(0);
     const onStatusChangeRef = useRef(onStatusChange);
     const submissionRef = useRef<{
@@ -161,8 +202,8 @@ export const BeneficiaryForm = forwardRef<BeneficiaryFormHandle, BeneficiaryForm
       () => ({
         submit: async () => {
           const element = elementRef.current;
-          if (!element || statusRef.current !== 'valid' || submissionRef.current) {
-            return null;
+          if (!element || !canSubmitBeneficiaryForm(statusRef.current) || submissionRef.current) {
+            return { outcome: 'ignored' };
           }
 
           const lifecycle = lifecycleRef.current;
@@ -171,30 +212,40 @@ export const BeneficiaryForm = forwardRef<BeneficiaryFormHandle, BeneficiaryForm
           dispatch({ type: 'submitStarted' });
 
           try {
-            const response = await element.submit();
+            const response = await element.create();
             if (lifecycleRef.current !== lifecycle || elementRef.current !== element) {
-              return null;
+              return { outcome: 'ignored' };
             }
 
-            const { values, errors } = response;
+            const { errors, values: createValues } = response;
             if (errors) {
+              if (!isInlineBeneficiaryFormError(errors)) {
+                dispatch({ type: 'runtimeError' });
+                return { outcome: 'failed' };
+              }
               dispatch({ type: 'submitSettled', isValid: false });
-              return null;
+              return { outcome: 'invalid' };
             }
 
-            const beneficiaryId = extractSubmittedBeneficiaryId(response);
-            if (!beneficiaryId) {
+            /*
+              The integration guide documents `beneficiaryId`, while the
+              payouts runtime loaded by components-sdk currently snake-cases
+              the value before forwarding it across the iframe boundary.
+            */
+            const beneficiaryId = createValues.beneficiaryId ?? createValues.beneficiary_id;
+            if (typeof beneficiaryId !== 'string' || beneficiaryId.trim() === '') {
               dispatch({ type: 'runtimeError' });
-              return null;
+              return { outcome: 'failed' };
             }
 
+            const formValues = formValuesRef.current ?? EMPTY_BENEFICIARY_FORM_VALUES;
             dispatch({ type: 'submitSettled', isValid: true });
-            return { values, beneficiaryId };
+            return { outcome: 'submitted', values: formValues, beneficiaryId };
           } catch {
             if (lifecycleRef.current === lifecycle && elementRef.current === element) {
               dispatch({ type: 'runtimeError' });
             }
-            return null;
+            return { outcome: 'failed' };
           } finally {
             if (submissionRef.current === submission) {
               submissionRef.current = null;
@@ -217,6 +268,7 @@ export const BeneficiaryForm = forwardRef<BeneficiaryFormHandle, BeneficiaryForm
       const lifecycle = lifecycleRef.current + 1;
       lifecycleRef.current = lifecycle;
       submissionRef.current = null;
+      formValuesRef.current = null;
       dispatch({ type: 'mountStarted' });
 
       const isCurrentLifecycle = () => !disposed && lifecycleRef.current === lifecycle;
@@ -295,8 +347,20 @@ export const BeneficiaryForm = forwardRef<BeneficiaryFormHandle, BeneficiaryForm
             }
             dispatch({ type: 'sdkFormState', isValid: validation });
           });
-          element.on('error', () => {
+          element.on('change', ({ values }) => {
             if (!isCurrentLifecycle()) {
+              return;
+            }
+            formValuesRef.current = values;
+          });
+          element.on('error', (error: unknown) => {
+            /*
+              Airwallex emits SCHEMA_NOT_FOUND for unsupported field
+              combinations while keeping the element usable and rendering its
+              own warning. Treating that event as fatal would hide the warning
+              and make the mounted element appear to have crashed.
+            */
+            if (!isCurrentLifecycle() || isRecoverableBeneficiaryFormError(error)) {
               return;
             }
             dispatch({ type: 'runtimeError' });
@@ -316,6 +380,7 @@ export const BeneficiaryForm = forwardRef<BeneficiaryFormHandle, BeneficiaryForm
       return () => {
         disposed = true;
         lifecycleRef.current += 1;
+        formValuesRef.current = null;
         destroyOwnedElement();
       };
     }, [environment, initializeBeneficiaryEmbedding, locale]);

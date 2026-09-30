@@ -18,9 +18,11 @@ import {
 } from '@rbx/foundation-ui';
 import {
   BeneficiaryForm,
+  canSubmitBeneficiaryForm,
   type AirwallexEnvironment,
   type AirwallexLocale,
   type BeneficiaryFormHandle,
+  type BeneficiaryFormSubmission,
   type BeneficiaryFormStatus,
 } from '../core/airwallex/BeneficiaryForm';
 import { getBeneficiaryNickname } from '../core/airwallex/getBeneficiaryNickname';
@@ -137,6 +139,7 @@ const OpenWalletTransferDialog: FunctionComponent<WalletTransferDialogProps> = (
   );
   const [archiveError, setArchiveError] = useState<string | null>(null);
   const beneficiaryFormRef = useRef<BeneficiaryFormHandle>(null);
+  const pendingBeneficiarySubmissionRef = useRef<BeneficiaryFormSubmission | null>(null);
   const [openedAt] = useState(() => new Date());
 
   const beneficiariesQuery = useBeneficiaries(walletTarget, { enabled: open });
@@ -146,12 +149,15 @@ const OpenWalletTransferDialog: FunctionComponent<WalletTransferDialogProps> = (
   const isArchiving = isMutationBusy(archiveMutation);
   const isSaving = isMutationBusy(saveMutation);
   const isSubmitting = isMutationBusy(withdrawalMutation);
+  /*
+    The form unmounts as soon as the dialog leaves `addBeneficiary`, so it
+    cannot report that it left `submitting`. Scope that status to the step
+    that renders the form.
+  */
+  const isCreatingBeneficiary =
+    state.step === 'addBeneficiary' && beneficiaryStatus === 'submitting';
   const isBusy =
-    isArchiving ||
-    isSaving ||
-    isSubmitting ||
-    beneficiaryStatus === 'submitting' ||
-    archiveCandidate !== null;
+    isArchiving || isSaving || isSubmitting || isCreatingBeneficiary || archiveCandidate !== null;
 
   const accounts = useMemo(
     () =>
@@ -196,14 +202,32 @@ const OpenWalletTransferDialog: FunctionComponent<WalletTransferDialogProps> = (
   }, [archiveCandidate, isBusy, onOpenChange]);
 
   const saveBeneficiary = async () => {
-    if (beneficiaryStatus !== 'valid' || isSaving) {
+    if (
+      isSaving ||
+      (!pendingBeneficiarySubmissionRef.current && !canSubmitBeneficiaryForm(beneficiaryStatus))
+    ) {
       return;
     }
-    const submission = await beneficiaryFormRef.current?.submit();
+
+    let submission = pendingBeneficiarySubmissionRef.current;
     if (!submission) {
-      dispatch({ type: 'showError', error: copy.saveRecipientError });
-      return;
+      const submitResult = (await beneficiaryFormRef.current?.submit()) ?? { outcome: 'failed' };
+      /*
+        `create()` runs Airwallex's validation, and the element renders its own
+        inline errors for whatever failed. Keep the user on the form instead of
+        replacing it with our generic save error.
+      */
+      if (submitResult.outcome === 'invalid' || submitResult.outcome === 'ignored') {
+        return;
+      }
+      if (submitResult.outcome === 'failed') {
+        dispatch({ type: 'showError', error: copy.saveRecipientError });
+        return;
+      }
+      submission = submitResult;
+      pendingBeneficiarySubmissionRef.current = submission;
     }
+
     try {
       const saved = await saveMutation.mutateAsync({
         beneficiaryId: submission.beneficiaryId,
@@ -213,6 +237,7 @@ const OpenWalletTransferDialog: FunctionComponent<WalletTransferDialogProps> = (
         dispatch({ type: 'showError', error: copy.saveRecipientError });
         return;
       }
+      pendingBeneficiarySubmissionRef.current = null;
       dispatch({ type: 'selectBeneficiary', beneficiaryId: saved.beneficiaryId });
       dispatch({ type: 'back' });
     } catch {
@@ -402,9 +427,9 @@ const OpenWalletTransferDialog: FunctionComponent<WalletTransferDialogProps> = (
                 ((state.step === 'chooseAccount' || state.step === 'selectRecipient') &&
                   !canContinue) ||
                 (state.step === 'amount' && !isAmountValid) ||
-                (state.step === 'addBeneficiary' && beneficiaryStatus !== 'valid')
+                (state.step === 'addBeneficiary' && !canSubmitBeneficiaryForm(beneficiaryStatus))
               }
-              isLoading={isSaving || isSubmitting || beneficiaryStatus === 'submitting'}
+              isLoading={isSaving || isSubmitting || isCreatingBeneficiary}
               onClick={
                 state.step === 'amount'
                   ? undefined
@@ -417,6 +442,8 @@ const OpenWalletTransferDialog: FunctionComponent<WalletTransferDialogProps> = (
                         void saveBeneficiary();
                       } else if (state.step === 'review') {
                         void submitWithdrawal();
+                      } else if (pendingBeneficiarySubmissionRef.current) {
+                        void saveBeneficiary();
                       } else {
                         dispatch({ type: 'retryWithdrawal' });
                       }
