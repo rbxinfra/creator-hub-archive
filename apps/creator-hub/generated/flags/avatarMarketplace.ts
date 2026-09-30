@@ -27,3 +27,8 @@ export const isAutoPublishPreferencesEnabled = defineFlag({
     name: 'isAutoPublishPreferencesEnabled',
     defaultValue: false,
   });
+export const showTaxonomyOnAvatarItemAnalyticsTab = defineFlag({
+    namespace: 'avatar-marketplace',
+    name: 'showTaxonomyOnAvatarItemAnalyticsTab',
+    defaultValue: false,
+  });

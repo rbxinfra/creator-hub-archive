@@ -3,8 +3,10 @@ import { useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { RobloxCatalogApiMultigetItemDetailsRequestItem } from '@rbx/client-catalog/v1';
 import { RobloxCatalogApiMultigetItemDetailsRequestItemItemTypeEnum } from '@rbx/client-catalog/v1';
+import { useFlag } from '@rbx/flags';
 import { withTranslation } from '@rbx/intl';
 import { CircularProgress, Grid, Typography } from '@rbx/ui';
+import { showTaxonomyOnAvatarItemAnalyticsTab } from '@generated/flags/avatarMarketplace';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { formatSingleDate } from '@modules/charts-generic/charts/formatters/timeFormatters';
 import { useAnalyticsCurrentDateRangeBundle } from '@modules/charts-generic/context/AnalyticsQueryDateRangeBundleContext';
@@ -19,7 +21,6 @@ import useOwner from '@modules/experience-analytics-shared/context/useOwner';
 import useRAQIV2TranslationDependencies from '@modules/experience-analytics-shared/hooks/useRAQIV2TranslationDependencies';
 import { EmptyGrid } from '@modules/miscellaneous/components';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import type {
   AvatarItemDetailsClient,
   ParsedAvatarItemKey,
@@ -75,7 +76,9 @@ const MigratedAvatarTabContent: FunctionComponent = () => {
   const owner = useOwner();
   const ownerOverride = useAnalyticsOwnerOverride();
   const queryClient = useQueryClient();
-  const { settings, isFetched } = useSettings();
+  const { ready: isTaxonomyFlagReady, value: showTaxonomyColumn } = useFlag(
+    showTaxonomyOnAvatarItemAnalyticsTab,
+  );
 
   const [avatarItemNamesMap, setAvatarItemNamesMap] = useState<Map<string, string>>(new Map());
 
@@ -102,23 +105,16 @@ const MigratedAvatarTabContent: FunctionComponent = () => {
     ): Promise<CatalogItemDetailsMap> => {
       const normalizedAssetIds = Array.from(new Set(assetIds)).sort((a, b) => a - b);
       const normalizedBundleIds = Array.from(new Set(bundleIds)).sort((a, b) => a - b);
-      const request: RobloxCatalogApiMultigetItemDetailsRequestItem[] = assetIds
-        .map(
-          (id) =>
-            ({
-              itemType: RobloxCatalogApiMultigetItemDetailsRequestItemItemTypeEnum.NUMBER_1,
-              id,
-            }) as RobloxCatalogApiMultigetItemDetailsRequestItem,
-        )
-        .concat(
-          bundleIds.map(
-            (id) =>
-              ({
-                itemType: RobloxCatalogApiMultigetItemDetailsRequestItemItemTypeEnum.NUMBER_2,
-                id,
-              }) as RobloxCatalogApiMultigetItemDetailsRequestItem,
-          ),
-        );
+      const request: RobloxCatalogApiMultigetItemDetailsRequestItem[] = [
+        ...assetIds.map((id) => ({
+          itemType: RobloxCatalogApiMultigetItemDetailsRequestItemItemTypeEnum.NUMBER_1,
+          id,
+        })),
+        ...bundleIds.map((id) => ({
+          itemType: RobloxCatalogApiMultigetItemDetailsRequestItemItemTypeEnum.NUMBER_2,
+          id,
+        })),
+      ];
       const res = await queryClient.ensureQueryData({
         queryKey: ['catalog', 'getItemDetails', normalizedAssetIds, normalizedBundleIds],
         queryFn: () => getCatalogItemDetailsMap(request),
@@ -141,7 +137,7 @@ const MigratedAvatarTabContent: FunctionComponent = () => {
   }, [queryClient, setAvatarItemNamesMap]);
 
   const pageConfig = useMemo(() => {
-    if (!isFetched || !owner?.isFetched) {
+    if (!isTaxonomyFlagReady || !owner?.isFetched) {
       return undefined;
     }
     return buildAvatarItemPageConfig(
@@ -149,7 +145,7 @@ const MigratedAvatarTabContent: FunctionComponent = () => {
       dateDescriptionElement,
       translate,
       avatarItemDetailsClient,
-      settings?.showTaxonomyOnAvatarItemAnalyticsTab,
+      showTaxonomyColumn,
       undefined,
       ownerOverride,
     );
@@ -158,8 +154,8 @@ const MigratedAvatarTabContent: FunctionComponent = () => {
     dateDescriptionElement,
     translate,
     avatarItemDetailsClient,
-    isFetched,
-    settings?.showTaxonomyOnAvatarItemAnalyticsTab,
+    isTaxonomyFlagReady,
+    showTaxonomyColumn,
     ownerOverride,
   ]);
 

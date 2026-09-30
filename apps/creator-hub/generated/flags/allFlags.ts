@@ -88,6 +88,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: avatarMarketplaceFlags.showTaxonomyOnAvatarItemAnalyticsTab,
+      metadata: {
+        namespace: 'avatar-marketplace',
+        name: 'showTaxonomyOnAvatarItemAnalyticsTab',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
       flag: communitiesFlags.creatorAnalytics,
       metadata: {
         namespace: 'communities',
