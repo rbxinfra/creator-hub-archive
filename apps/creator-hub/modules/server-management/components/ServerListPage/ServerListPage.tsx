@@ -14,15 +14,11 @@ import { DEFAULT_VALUES, POLLING_CONSTANTS, UI_CONSTANTS } from '../../constants
 import useDebounce from '../../hooks/useDebounce';
 import useGameServerFilterOptions from '../../hooks/useGameServerFilterOptions';
 import useServerManagementV2 from '../../hooks/useServerManagementV2';
-import useShowShutdownServers from '../../hooks/useShowShutdownServers';
 import useUniversePlaces from '../../hooks/useUniversePlaces';
 import type { GameServerFilters } from '../../types/GameServerControls';
 import { isFilterRestartViable } from '../../utils/FilterUtils';
 import looksLikeIdSearch from '../../utils/looksLikeIdSearch';
-import {
-  ACTIVE_ONLY_SERVER_STATUS_FILTER,
-  DEFAULT_SERVER_STATUS_FILTER,
-} from '../../utils/serverStatus';
+import { DEFAULT_SERVER_STATUS_FILTER } from '../../utils/serverStatus';
 import {
   syncServerFilterStateToUrl,
   urlParamsToServerFilter,
@@ -44,7 +40,6 @@ const ServerListPage: FunctionComponent = () => {
   const { gameDetails } = useCurrentGame();
   const { fetchFilterOptions } = useGameServerFilterOptions();
   const { handleLaunchRestart, handleForecastRestart } = useServerManagementV2();
-  const showShutdownServers = useShowShutdownServers();
   const router = useRouter();
   const routerRef = useRef(router);
   useEffect(() => {
@@ -124,11 +119,9 @@ const ServerListPage: FunctionComponent = () => {
   const idSearchTableFilter = useMemo(
     () => ({
       ...defaultFilters,
-      serverStatus: showShutdownServers
-        ? { ...DEFAULT_SERVER_STATUS_FILTER }
-        : { ...ACTIVE_ONLY_SERVER_STATUS_FILTER },
+      serverStatus: { ...DEFAULT_SERVER_STATUS_FILTER },
     }),
-    [showShutdownServers],
+    [],
   );
 
   if (!pageUrlReady && router.isReady) {
@@ -163,11 +156,8 @@ const ServerListPage: FunctionComponent = () => {
     if (rawLooksLikeIdSearch) {
       return idSearchTableFilter;
     }
-    if (!showShutdownServers) {
-      return { ...base, serverStatus: ACTIVE_ONLY_SERVER_STATUS_FILTER };
-    }
     return base;
-  }, [showShutdownServers, filter, rawLooksLikeIdSearch, idSearchTableFilter]);
+  }, [filter, rawLooksLikeIdSearch, idSearchTableFilter]);
 
   const debouncedTableFilter = useDebounce(
     tableFilter,
@@ -299,7 +289,7 @@ const ServerListPage: FunctionComponent = () => {
         placeName={placeDisplayName}
         validPlaceVersions={placeVersions}
         validEngineVersions={engineVersions}
-        showShutdownServers={showShutdownServers}
+        showShutdownServers
       />
       <RestartServersModalV2
         open={modalOpen}
@@ -360,11 +350,7 @@ const ServerListPage: FunctionComponent = () => {
       {/* keep one chip-row tall so the table doesn't jump when chips appear/clear */}
       <div className='min-height-[53px]' data-testid='filter-chip-row'>
         {filter != null && (
-          <FilterChipRow
-            filter={filter}
-            setFilter={setFilter}
-            showShutdownServers={showShutdownServers}
-          />
+          <FilterChipRow filter={filter} setFilter={setFilter} showShutdownServers />
         )}
       </div>
       <ServerListTable
@@ -373,7 +359,7 @@ const ServerListPage: FunctionComponent = () => {
         placeId={placeId}
         onTotalServersChange={setServerCount}
         urlReady={pageUrlReady}
-        showShutdownServers={showShutdownServers}
+        showShutdownServers
       />
       {showRestartSnackbar && (
         <div
