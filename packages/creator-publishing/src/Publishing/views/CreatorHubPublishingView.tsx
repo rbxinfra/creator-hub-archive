@@ -9,6 +9,7 @@ import PublishingErrorAlert from '../PublishingErrorAlert';
 import PublishStatusActionList from '../status/PublishStatusActionList';
 import PublishStatusSummary from '../status/PublishStatusSummary';
 import UnpublishedExperience from '../UnpublishedExperience';
+import PublishingQuestionnaireStep from './PublishingQuestionnaireStep';
 import PublishingViewFadeIn, { type TPublishingViewDestination } from './PublishingViewFadeIn';
 
 const noop = () => {};
@@ -27,6 +28,8 @@ const getCreatorHubPublishingDestination = (
       return 'ageVerification';
     case 'configuring':
       return 'configuring';
+    case 'questionnaire':
+      return 'questionnaire';
     case 'status':
     case 'invite':
       return isUnpublished ? 'unpublished' : 'status';
@@ -84,6 +87,8 @@ const CreatorHubPublishingView: FunctionComponent = () => {
         publishErrorKey={configuration.publishErrorKey}
       />
     );
+  } else if (destination === 'questionnaire') {
+    baseView = <PublishingQuestionnaireStep />;
   } else if (destination === 'configuring') {
     baseView = (
       <QuestionnaireIntro

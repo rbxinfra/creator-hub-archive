@@ -6,17 +6,18 @@ function useQuestionnaireToast() {
   const { onNotify } = useQuestionnaireHost();
   const { translate } = useTranslation();
 
+  const showToastError = useCallback(
+    (title: string, message: string) => onNotify?.({ severity: 'error', title, message }),
+    [onNotify],
+  );
+
   const showToastUserError = useCallback(
     (titleKey: string, messageKey: string) => {
       if (translate) {
-        onNotify?.({
-          severity: 'error',
-          title: translate(titleKey),
-          message: translate(messageKey),
-        });
+        showToastError(translate(titleKey), translate(messageKey));
       }
     },
-    [onNotify, translate],
+    [showToastError, translate],
   );
 
   const showToastSuccess = useCallback(
@@ -33,6 +34,7 @@ function useQuestionnaireToast() {
   );
 
   return {
+    showToastError,
     showToastUserError,
     showToastSuccess,
   };

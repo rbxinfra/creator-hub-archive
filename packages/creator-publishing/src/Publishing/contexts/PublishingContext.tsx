@@ -8,6 +8,7 @@ import React, {
   useState,
   type FunctionComponent,
   type PropsWithChildren,
+  type ReactNode,
 } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { getUniverseAgeEstimationStatusQueryOptions } from '../../queries/coreContentQueries';
@@ -16,9 +17,14 @@ import {
   getUpdateUniverseAudienceMutationOptions,
   refreshAudienceReach,
 } from '../../queries/developQueries';
-import { getSubmitSimplifiedRatingMutationOptions } from '../../queries/experienceGuidelinesQueries';
+import {
+  getAgeRecommendationsQueryKey,
+  getAgeRecommendationsQueryOptions,
+  getSubmitSimplifiedRatingMutationOptions,
+  hasContentRatingFromAgeRecommendations,
+} from '../../queries/experienceGuidelinesQueries';
+import type { TPublishingQuestionnaireProps } from '../../Questionnaire/containers/PublishingQuestionnaire';
 import type { TIntroChoice } from '../../Questionnaire/QuestionnaireIntro';
-import { getSubmitAnswersMutationKey } from '../../Questionnaire/utils/queries';
 import {
   PublishingAction,
   PublishingCollaboratorsTab,
@@ -56,9 +62,14 @@ import { usePublishingData, type TPublishingExperience } from './PublishingDataC
 
 export type { TPublishingExperience };
 
-export type TPublishingStep = 'status' | 'configuring' | 'invite' | 'ageVerification';
+export type TPublishingStep =
+  | 'status'
+  | 'configuring'
+  | 'questionnaire'
+  | 'invite'
+  | 'ageVerification';
 
-export type TPublishingInitialStep = Extract<TPublishingStep, 'status' | 'configuring'>;
+export type TPublishingQuestionnaireRenderer = (props: TPublishingQuestionnaireProps) => ReactNode;
 
 export type TPublishingViewTransition = 'none' | 'fadeIn';
 
@@ -86,6 +97,9 @@ export type TPublishingFlowActions = {
   reachPlayersUnder16: VoidFunction;
   manageReach: VoidFunction;
   openQuestionnaire: VoidFunction;
+  backFromQuestionnaire: () => Promise<void>;
+  cancelQuestionnaire: () => Promise<void>;
+  questionnaireSubmitted: VoidFunction;
   setQuestionnaireChoice: (choice: TIntroChoice) => void;
   setReleaseType: (releaseType: TPublishReleaseType) => void;
   onPlaytest: (experienceUrl: string) => void;
@@ -128,6 +142,7 @@ export type TPublishingFlow = {
     onManageCollaborators: VoidFunction | undefined;
     onTitleChanged: (title: string) => void;
     viewTransition: TPublishingViewTransition;
+    renderQuestionnaire: TPublishingQuestionnaireRenderer | undefined;
   };
 };
 
@@ -150,14 +165,12 @@ export type TPublishingProviderProps = PropsWithChildren<{
   onPromoteWithAds?: VoidFunction;
   onReachPlayersUnder16?: VoidFunction;
   onManageReach?: VoidFunction;
-  onOpenQuestionnaire?: (canSkipAgeVerification: boolean) => void;
+  renderQuestionnaire?: TPublishingQuestionnaireRenderer;
   onStartAgeVerification?: VoidFunction;
   onTitleChanged?: (title: string) => void;
   viewTransition?: TPublishingViewTransition;
   onPlaytest?: (experienceUrl: string) => void;
   onOpenStudio?: (universeId: number, rootPlaceId: number) => void;
-  initialStep?: TPublishingInitialStep;
-  onInitialStepApplied?: VoidFunction;
 }>;
 
 export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = ({
@@ -168,14 +181,12 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
   onPromoteWithAds = noop,
   onReachPlayersUnder16 = noop,
   onManageReach = noop,
-  onOpenQuestionnaire = noop,
+  renderQuestionnaire,
   onStartAgeVerification = noop,
   onTitleChanged = noop,
   viewTransition = 'none',
   onPlaytest = noop,
   onOpenStudio = noop,
-  initialStep = 'status',
-  onInitialStepApplied,
   children,
 }) => {
   const {
@@ -191,7 +202,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
     ageVerification,
     isAgeVerificationBlocked = false,
     skipAgeVerification = false,
-    hasContentRating,
+    hasContentRating: hasServerContentRating,
     isGroupOwned = false,
   } = usePublishingData();
   const queryClient = useQueryClient();
@@ -202,31 +213,24 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
   const [ageVerificationOrigin, setAgeVerificationOrigin] = useState<'invite' | 'publish'>(
     'publish',
   );
-  const [hasCompletedQuestionnaire] = useState(() => {
-    const mutationCache = queryClient.getMutationCache();
-    const completedSubmissions = mutationCache.findAll({
-      exact: true,
-      mutationKey: getSubmitAnswersMutationKey(universeId),
-      status: 'success',
-    });
-    completedSubmissions.forEach((submission) => mutationCache.remove(submission));
-    return completedSubmissions.length > 0;
-  });
-  // A return request must not reopen the simplified intro for a rated experience. Unknown
-  // ratings (a failed lookup) fall back to status; the data provider waits for pending lookups.
-  const [resolvedInitialStep] = useState<TPublishingInitialStep>(() =>
-    initialStep === 'configuring' && (hasContentRating !== false || hasCompletedQuestionnaire)
-      ? 'status'
-      : initialStep,
-  );
+  const [hasCompletedQuestionnaire, setHasCompletedQuestionnaire] = useState(false);
+  const hasContentRating = hasCompletedQuestionnaire || hasServerContentRating;
+  const pendingQuestionnaireContinuation = useRef(false);
+  const hasAcceptedQuestionnaireSubmission = useRef(false);
+  const isMounted = useRef(true);
+  const isPublishInFlight = useRef(false);
+  useEffect(() => {
+    isMounted.current = true;
+    return () => {
+      isMounted.current = false;
+    };
+  }, []);
   const [state, setState] = useState<TPublishingFlowState>({
-    step: resolvedInitialStep,
+    step: 'status',
     editor: 'closed',
   });
   const [releaseType, setReleaseType] = useState<TPublishReleaseType | undefined>(
-    // Configuring is the only step that you can jump to at the moment, and is behind the 'publish to
-    // public' flow
-    resolvedInitialStep === 'configuring' ? 'Public' : currentReleaseType,
+    currentReleaseType,
   );
   const [questionnaireChoice, setQuestionnaireChoice] = useState<TIntroChoice | undefined>();
   const [publishErrorKey, setPublishErrorKey] = useState<string | undefined>();
@@ -235,11 +239,13 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
   const publishOperationStartedAt = useRef<number | null>(null);
   const hasCompletedFlow = useRef(false);
 
-  const { mutateAsync: updateAudience, isPending: isUpdateAudiencePending } = useMutation(
-    getUpdateUniverseAudienceMutationOptions(universeId, experience.rootPlaceId),
-  );
+  const { mutateAsync: updateAudience, isPending: isUpdateAudiencePending } = useMutation({
+    ...getUpdateUniverseAudienceMutationOptions(universeId, experience.rootPlaceId),
+    networkMode: 'always',
+  });
   const { mutateAsync: activateUniverse, isPending: isActivateUniversePending } = useMutation({
     ...getActivateUniverseMutationOptions(universeId),
+    networkMode: 'always',
     onSuccess: () => refreshAudienceReach(queryClient, universeId, experience.rootPlaceId),
   });
   const { mutateAsync: submitSimplifiedRating, isPending: isSubmitSimplifiedRatingPending } =
@@ -252,14 +258,8 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
     }
     hasInitialized.current = true;
     telemetry.logFlowStarted();
-    telemetry.logStepViewed({
-      step:
-        resolvedInitialStep === 'configuring'
-          ? PublishingStep.ContentRating
-          : PublishingStep.Initial,
-    });
-    onInitialStepApplied?.();
-  }, [onInitialStepApplied, resolvedInitialStep, telemetry]);
+    telemetry.logStepViewed({ step: PublishingStep.Initial });
+  }, [telemetry]);
 
   const completeOperation = useCallback(
     (operation: TPublishingOperation, startedAt: number, status: TPublishingOperationStatus) => {
@@ -346,6 +346,9 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
   }, [telemetry]);
 
   const finishFlow = useCallback(() => {
+    if (!isMounted.current) {
+      return;
+    }
     hasCompletedFlow.current = true;
     telemetry.logFlowCompleted();
     telemetry.logStepViewed({ step: PublishingStep.Initial });
@@ -353,6 +356,9 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
   }, [telemetry]);
 
   const finishOrVerifyAge = useCallback(() => {
+    if (!isMounted.current) {
+      return;
+    }
     if (canSkipAgeVerification) {
       finishFlow();
       return;
@@ -364,6 +370,10 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
 
   const publishPublicly = useCallback(
     async (submitRating: boolean) => {
+      if (isPublishInFlight.current || !isMounted.current) {
+        return;
+      }
+      isPublishInFlight.current = true;
       setPublishErrorKey(undefined);
       publishOperationStartedAt.current = Date.now();
       startOperation(PublishingOperation.Publish);
@@ -371,25 +381,23 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
         if (submitRating) {
           await submitSimplifiedRating();
         }
-      } catch (error) {
-        completePublishOperation(PublishingOperationStatus.Failure);
-        setPublishErrorKey(getPublishErrorTranslationKey(error));
-        return;
-      }
+        if (!canSkipAgeVerification) {
+          finishOrVerifyAge();
+          return;
+        }
 
-      if (!canSkipAgeVerification) {
-        finishOrVerifyAge();
-        return;
-      }
-
-      try {
+        // Finish the publication once started, even if its host unmounts between requests.
         await updateAudience(releaseTypeToAudiences('Public'));
         await activateUniverse();
         completePublishOperation(PublishingOperationStatus.Success);
         finishFlow();
       } catch (error) {
         completePublishOperation(PublishingOperationStatus.Failure);
-        setPublishErrorKey(getPublishErrorTranslationKey(error));
+        if (isMounted.current) {
+          setPublishErrorKey(getPublishErrorTranslationKey(error));
+        }
+      } finally {
+        isPublishInFlight.current = false;
       }
     },
     [
@@ -416,7 +424,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
     isSubmitSimplifiedRatingPending || isUpdateAudiencePending || isActivateUniversePending;
   // Already-rated Continue calls publishPublicly immediately, and canSkipAgeVerification is false
   // while the age-verification query is still loading. Wait for status the same way the
-  // questionnaire-resume effect does so verified creators are not sent to FAE.
+  // questionnaire continuation does so verified creators are not sent to FAE.
   const isWaitingForAgeVerification =
     hasContentRating === true && ageVerification.status === undefined;
 
@@ -436,36 +444,68 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
     setState({ step: 'configuring', editor: 'closed' });
   }, [ageVerification.status, hasContentRating, isPublishing, publishPublicly, telemetry]);
 
-  // The questionnaire is a separate host surface, so the flow remounts on the way back from a
-  // completed one. Returning creators take the same make-public-or-FAE path the
-  // no-restricted-content answer takes, minus the simplified rating the questionnaire replaces.
-  const hasResumedFromQuestionnaire = useRef(false);
-  useEffect(() => {
-    if (
-      initialStep !== 'status' ||
-      !hasCompletedQuestionnaire ||
-      ageVerification.status === undefined ||
-      hasResumedFromQuestionnaire.current
-    ) {
+  // A submitted rating is authoritative for this mounted flow, even before its query refreshes.
+  const handleQuestionnaireSubmitted = useCallback(() => {
+    if (!isMounted.current || hasAcceptedQuestionnaireSubmission.current) {
       return;
     }
-    hasResumedFromQuestionnaire.current = true;
-    queueMicrotask(() => {
-      // Skipped age verification already published before returning here.
-      if (currentReleaseType === 'Public') {
-        finishFlow();
+    hasAcceptedQuestionnaireSubmission.current = true;
+    pendingQuestionnaireContinuation.current = true;
+    setHasCompletedQuestionnaire(true);
+    telemetry.logStepViewed({ step: PublishingStep.Initial });
+    setState({ step: 'status', editor: 'closed' });
+    void queryClient.invalidateQueries({ queryKey: getAgeRecommendationsQueryKey(universeId) });
+  }, [queryClient, telemetry, universeId]);
+
+  useEffect(() => {
+    if (!pendingQuestionnaireContinuation.current || ageVerification.status === undefined) {
+      return;
+    }
+    pendingQuestionnaireContinuation.current = false;
+    void publishPublicly(false);
+  }, [ageVerification.status, hasCompletedQuestionnaire, publishPublicly]);
+
+  const leaveQuestionnaire = useCallback(
+    async (action: typeof PublishingAction.Back | typeof PublishingAction.Cancel) => {
+      telemetry.logActionClicked(action);
+      let hasCompletedRating = hasContentRating === true;
+      try {
+        // An existing fetch may be paused or retrying under the host's policy.
+        await queryClient.cancelQueries({
+          queryKey: getAgeRecommendationsQueryKey(universeId),
+          exact: true,
+        });
+        const rating = await queryClient.fetchQuery({
+          ...getAgeRecommendationsQueryOptions(universeId),
+          staleTime: 0,
+          networkMode: 'always',
+          retry: false,
+        });
+        hasCompletedRating =
+          hasCompletedQuestionnaire || hasContentRatingFromAgeRecommendations(rating, universeId);
+      } catch {
+        // A failed refresh must not erase known completion or treat an unknown rating as complete.
+      }
+      if (!isMounted.current) {
         return;
       }
-      void publishPublicly(false);
-    });
-  }, [
-    ageVerification.status,
-    currentReleaseType,
-    finishFlow,
-    hasCompletedQuestionnaire,
-    initialStep,
-    publishPublicly,
-  ]);
+      setPublishErrorKey(undefined);
+      setQuestionnaireChoice(undefined);
+      telemetry.logStepViewed({
+        step: hasCompletedRating ? PublishingStep.Initial : PublishingStep.ContentRating,
+      });
+      setState({ step: hasCompletedRating ? 'status' : 'configuring', editor: 'closed' });
+    },
+    [hasCompletedQuestionnaire, hasContentRating, queryClient, telemetry, universeId],
+  );
+  const handleBackFromQuestionnaire = useCallback(
+    () => leaveQuestionnaire(PublishingAction.Back),
+    [leaveQuestionnaire],
+  );
+  const handleCancelQuestionnaire = useCallback(
+    () => leaveQuestionnaire(PublishingAction.Cancel),
+    [leaveQuestionnaire],
+  );
 
   const handleBackFromAgeVerification = useCallback(() => {
     ageVerification.stopPolling();
@@ -518,6 +558,9 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
             staleTime: 0,
           });
 
+          if (!isMounted.current) {
+            return;
+          }
           if (ageVerificationOrigin === 'invite') {
             if (ageStatus.canInvitePlaytesters) {
               telemetry.logStepViewed({
@@ -540,7 +583,13 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
             finishFlow();
           } catch (error) {
             completePublishOperation(PublishingOperationStatus.Failure);
-            setPublishErrorKey(getPublishErrorTranslationKey(error));
+            if (isMounted.current) {
+              setPublishErrorKey(getPublishErrorTranslationKey(error));
+              if (hasCompletedQuestionnaire) {
+                telemetry.logStepViewed({ step: PublishingStep.Initial });
+                setState({ step: 'status', editor: 'closed' });
+              }
+            }
           }
         })();
       },
@@ -553,6 +602,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
     completePublishOperation,
     finishFlow,
     onStartAgeVerification,
+    hasCompletedQuestionnaire,
     queryClient,
     startOperation,
     telemetry,
@@ -644,12 +694,16 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
     () => handleManageOnCreatorHub(onManageReach),
     [handleManageOnCreatorHub, onManageReach],
   );
-  // The questionnaire ends in its own publish CTA, so it needs the same age-verification gate the
-  // no-restricted-content answer applies here.
-  const handleOpenQuestionnaire = useCallback(
-    () => handleManageOnCreatorHub(() => onOpenQuestionnaire(canSkipAgeVerification)),
-    [canSkipAgeVerification, handleManageOnCreatorHub, onOpenQuestionnaire],
-  );
+  const handleOpenQuestionnaire = useCallback(() => {
+    if (!renderQuestionnaire) {
+      return;
+    }
+    telemetry.logActionClicked(PublishingAction.Continue);
+    telemetry.logStepViewed({ step: PublishingStep.Questionnaire });
+    setPublishErrorKey(undefined);
+    hasAcceptedQuestionnaireSubmission.current = false;
+    setState({ step: 'questionnaire', editor: 'closed' });
+  }, [renderQuestionnaire, telemetry]);
 
   const handleClose = useCallback(() => {
     if (!hasCompletedFlow.current) {
@@ -699,6 +753,9 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
       reachPlayersUnder16: handleReachPlayersUnder16,
       manageReach: handleManageReach,
       openQuestionnaire: handleOpenQuestionnaire,
+      backFromQuestionnaire: handleBackFromQuestionnaire,
+      cancelQuestionnaire: handleCancelQuestionnaire,
+      questionnaireSubmitted: handleQuestionnaireSubmitted,
       onPlaytest,
       openStudio: handleOpenStudio,
       setQuestionnaireChoice: handleSetQuestionnaireChoice,
@@ -720,6 +777,9 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
       handleManagePlaytesters,
       handleManageReach,
       handleOpenQuestionnaire,
+      handleBackFromQuestionnaire,
+      handleCancelQuestionnaire,
+      handleQuestionnaireSubmitted,
       handleOpenStudio,
       handlePromoteWithAds,
       handlePublish,
@@ -762,7 +822,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
       gameDetails,
       invite:
         experienceOwnerId === undefined ? undefined : { universeId, userId: experienceOwnerId },
-      host: { onManageCollaborators, onTitleChanged, viewTransition },
+      host: { onManageCollaborators, onTitleChanged, viewTransition, renderQuestionnaire },
       platform,
     }),
     [
@@ -791,6 +851,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
       publishErrorKey,
       publishStatusVariant,
       questionnaireChoice,
+      renderQuestionnaire,
       releaseType,
       state,
       universeId,

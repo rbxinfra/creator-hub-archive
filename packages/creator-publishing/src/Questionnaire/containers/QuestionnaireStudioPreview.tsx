@@ -30,8 +30,6 @@ const PUBLISHING_NAMESPACE = 'CreatorDashboard.Publishing';
 
 const POLICY_APIS_URL = 'https://create.roblox.com/docs/reference/engine/classes/PolicyService';
 
-const STUDIO_WEB_VIEW_FRAME = 'height-full max-width-[640px]';
-
 const RESTRICTED_MINIMUM_AGE = 18;
 
 export interface QuestionnaireStudioPreviewProps {
@@ -174,8 +172,7 @@ const QuestionnaireStudioPreview: FunctionComponent<QuestionnaireStudioPreviewPr
   ]);
 
   return (
-    <div
-      className={`flex ${STUDIO_WEB_VIEW_FRAME} flex-col [box-sizing:border-box] gap-large padding-large [.studio-webview_&]:padding-none`}>
+    <div className='flex height-full width-full flex-col [box-sizing:border-box] gap-large padding-large [.studio-webview_&]:padding-none'>
       <span className='shrink-0 text-title-large content-emphasis [.studio-webview_&]:padding-x-xxlarge'>
         <Translate translationKey='Title.GuidelinesPreview' namespace={NAMESPACE} />
       </span>

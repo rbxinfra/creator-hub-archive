@@ -1,16 +1,14 @@
-import {
-  MutationObserver,
-  mutationOptions,
-  queryOptions,
-  type QueryClient,
-} from '@tanstack/react-query';
+import { mutationOptions, queryOptions, type QueryClient } from '@tanstack/react-query';
 import createFetchClient from '@rbx/client-develop';
 import createLazyFetchClient from '../clients/createLazyFetchClient';
 import { releaseTypeToAudiences, type TAudience } from '../Publishing/utils/audienceUtils';
 import { getUniverseAudienceReachQueryOptions } from './coreContentQueries';
 import createQueryError from './utils/createQueryError';
 import { getBEDEV1ServiceBasePath } from './utils/getBasePaths';
-import { getPublishingMutationRetryOptions } from './utils/publishingRetry';
+import {
+  getAudienceMutationRetryOptions,
+  getPublishingMutationRetryOptions,
+} from './utils/publishingRetry';
 
 const getDevelopClient = createLazyFetchClient(createFetchClient, {
   baseUrl: getBEDEV1ServiceBasePath('develop'),
@@ -168,7 +166,7 @@ export const getUpdateUniverseAudienceMutationOptions = (
 ) => {
   return mutationOptions({
     // Retrying the same audience assignment is safe if a 500 follows a committed update.
-    ...getPublishingMutationRetryOptions([429, 500]),
+    ...getAudienceMutationRetryOptions(),
     mutationFn: async (audiences: TAudience[]) =>
       updateUniverseConfigurationFn({ universeId, rootPlaceId, audiences }),
   });
@@ -215,31 +213,6 @@ export const refreshAudienceReach = async (
   await new Promise<void>((resolve) => {
     setTimeout(resolve, 0);
   });
-};
-
-export const publishUniversePublicly = async (
-  queryClient: QueryClient,
-  universeId: number,
-  rootPlaceId: number,
-) => {
-  // Full-questionnaire publishing uses the same per-request retries as the intro flow.
-  // Preserve raw-request behavior offline: reject instead of pausing the publish indefinitely.
-  const audienceMutation = new MutationObserver(queryClient, {
-    ...getUpdateUniverseAudienceMutationOptions(universeId, rootPlaceId),
-    networkMode: 'always',
-  });
-  const activateMutation = new MutationObserver(queryClient, {
-    ...getActivateUniverseMutationOptions(universeId),
-    networkMode: 'always',
-  });
-  try {
-    await audienceMutation.mutate(releaseTypeToAudiences('Public'));
-    await activateMutation.mutate();
-  } finally {
-    audienceMutation.reset();
-    activateMutation.reset();
-  }
-  await refreshAudienceReach(queryClient, universeId, rootPlaceId);
 };
 
 export const getUpdateUniverseConfigurationMutationOptions = (

@@ -20,6 +20,7 @@ export const PublishingStep = {
   Initial: 'initial',
   GameDetails: 'gameDetails',
   ContentRating: 'contentRating',
+  Questionnaire: 'questionnaire',
   FacialAgeEstimation: 'facialAgeEstimation',
   Collaborators: 'collaborators',
 } as const;
@@ -36,6 +37,7 @@ export type TPublishingStepViewedProperties =
         | typeof PublishingStep.Initial
         | typeof PublishingStep.GameDetails
         | typeof PublishingStep.ContentRating
+        | typeof PublishingStep.Questionnaire
         | typeof PublishingStep.FacialAgeEstimation;
     }
   | {
@@ -51,6 +53,7 @@ export const PublishingAction = {
   PromoteAds: 'promoteAds',
   ManageOnCreatorHub: 'manageOnCreatorHub',
   Back: 'back',
+  Cancel: 'cancel',
   Continue: 'continue',
 } as const;
 

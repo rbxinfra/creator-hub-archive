@@ -9,6 +9,7 @@ export type TPublishingViewDestination =
   | 'gameDetails'
   | 'invite'
   | 'configuring'
+  | 'questionnaire'
   | 'ageVerification';
 
 type TFadeInContentProps = PropsWithChildren<{

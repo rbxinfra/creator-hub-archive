@@ -1,4 +1,4 @@
-import React, { type FunctionComponent, useCallback, useMemo, useState } from 'react';
+import React, { type FunctionComponent, useMemo } from 'react';
 import { useRouter } from 'next/router';
 import { withTranslation } from '@rbx/intl';
 import {
@@ -9,7 +9,7 @@ import {
 import { resolvePublishingLogger } from '../telemetry/publishingLogger';
 import {
   PublishingProvider,
-  type TPublishingInitialStep,
+  type TPublishingQuestionnaireRenderer,
   type TPublishingViewTransition,
 } from './contexts/PublishingContext';
 import { PublishingDataProvider } from './contexts/PublishingDataContext';
@@ -21,9 +21,7 @@ export type TPublishingResize = {
   height?: number;
 };
 
-export type { TPublishingViewTransition };
-
-const CONTENT_RATING_STEP = 'contentRating';
+export type { TPublishingViewTransition, TPublishingQuestionnaireRenderer };
 
 export type TPublishingContainerProps = {
   platform?: TPublishingPlatform;
@@ -34,7 +32,7 @@ export type TPublishingContainerProps = {
   onPromoteWithAds?: VoidFunction;
   onReachPlayersUnder16?: VoidFunction;
   onManageReach?: VoidFunction;
-  onOpenQuestionnaire?: (canSkipAgeVerification: boolean) => void;
+  renderQuestionnaire?: TPublishingQuestionnaireRenderer;
   onStartAgeVerification?: VoidFunction;
   onResize?: (size: TPublishingResize) => void;
   onTitleChanged?: (title: string) => void;
@@ -53,32 +51,18 @@ const PublishingFlow: FunctionComponent<TPublishingContainerProps & { universeId
   onPromoteWithAds,
   onReachPlayersUnder16,
   onManageReach,
-  onOpenQuestionnaire,
+  renderQuestionnaire,
   onStartAgeVerification,
   onTitleChanged,
   viewTransition,
   onPlaytest,
   onOpenStudio,
 }) => {
-  const router = useRouter();
-  // This component mounts only after the route is ready, and is keyed by universe. Keep the
-  // entry request stable while data loads and after its query parameter has been consumed.
-  const [initialStep] = useState<TPublishingInitialStep>(() =>
-    router.query.step === CONTENT_RATING_STEP ? 'configuring' : 'status',
-  );
   const resolvedUnifiedLoggerClient = useMemo<PublishingTelemetryLogger>(
     () => resolvePublishingLogger(unifiedLoggerClient, process.env.robloxSiteDomain),
     [unifiedLoggerClient],
   );
 
-  const handleInitialStepApplied = useCallback(() => {
-    if (router.query.step !== CONTENT_RATING_STEP) {
-      return;
-    }
-    const query = { ...router.query };
-    delete query.step;
-    void router.replace({ pathname: router.pathname, query }, undefined, { shallow: true });
-  }, [router]);
   const View =
     platform === PublishingPlatform.CreatorHub ? CreatorHubPublishingView : StudioPublishingView;
 
@@ -86,7 +70,6 @@ const PublishingFlow: FunctionComponent<TPublishingContainerProps & { universeId
     <PublishingDataProvider
       universeId={universeId}
       platform={platform}
-      waitForContentRating={initialStep === 'configuring'}
       unifiedLoggerClient={resolvedUnifiedLoggerClient}>
       <PublishingProvider
         platform={platform}
@@ -96,14 +79,12 @@ const PublishingFlow: FunctionComponent<TPublishingContainerProps & { universeId
         onPromoteWithAds={onPromoteWithAds}
         onReachPlayersUnder16={onReachPlayersUnder16}
         onManageReach={onManageReach}
-        onOpenQuestionnaire={onOpenQuestionnaire}
+        renderQuestionnaire={renderQuestionnaire}
         onStartAgeVerification={onStartAgeVerification}
         onTitleChanged={onTitleChanged}
         viewTransition={viewTransition}
         onPlaytest={onPlaytest}
-        onOpenStudio={onOpenStudio}
-        initialStep={initialStep}
-        onInitialStepApplied={handleInitialStepApplied}>
+        onOpenStudio={onOpenStudio}>
         <View />
       </PublishingProvider>
     </PublishingDataProvider>

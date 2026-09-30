@@ -6,6 +6,7 @@ import { usePublishing, type TPublishingFlowState } from '../contexts/Publishing
 import GameDetailsForm from '../game-details/GameDetailsForm';
 import Invite from '../invite/Invite';
 import PublishStatus from '../status/PublishStatus';
+import PublishingQuestionnaireStep from './PublishingQuestionnaireStep';
 import PublishingViewFadeIn, { type TPublishingViewDestination } from './PublishingViewFadeIn';
 
 const noop = () => {};
@@ -27,6 +28,8 @@ const getStudioPublishingDestination = (
       return hasInviteData ? 'invite' : 'status';
     case 'configuring':
       return 'configuring';
+    case 'questionnaire':
+      return 'questionnaire';
     case 'ageVerification':
       return 'ageVerification';
     case 'status':
@@ -46,6 +49,11 @@ const getStudioPublishingTitle = (
       return translateWithNamespace('CreatorDashboard.Publishing', 'Heading.GameDetails');
     case 'invite':
       return translateWithNamespace('CreatorDashboard.Publishing', 'Heading.InviteEarlyTesters');
+    case 'questionnaire':
+      return translateWithNamespace(
+        'CreatorDashboard.DeveloperQuestionnaire',
+        'Heading.ContentQuestionnaire',
+      );
     case 'configuring':
       return translateWithNamespace('CreatorDashboard.DeveloperQuestionnaire', 'Heading.Rating');
     case 'ageVerification':
@@ -94,6 +102,8 @@ const StudioPublishingView: FunctionComponent = () => {
         publishErrorKey={configuration.publishErrorKey}
       />
     );
+  } else if (destination === 'questionnaire') {
+    content = <PublishingQuestionnaireStep />;
   } else if (destination === 'configuring') {
     content = (
       <QuestionnaireIntro

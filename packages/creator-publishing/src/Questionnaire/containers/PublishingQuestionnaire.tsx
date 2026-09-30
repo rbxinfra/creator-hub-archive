@@ -1,11 +1,12 @@
 import type { FunctionComponent } from 'react';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useRouter } from 'next/router';
-import { useQueryClient } from '@tanstack/react-query';
 import { Button, Link } from '@rbx/foundation-ui';
-import { useLocalization, useTranslation, withTranslation } from '@rbx/intl';
-import { publishUniversePublicly } from '../../queries/developQueries';
-import { getGamesDetailsQueryOptions } from '../../queries/gamesQueries';
+import {
+  useLocalization,
+  useTranslation,
+  useTranslationWithNamespace,
+  withTranslation,
+} from '@rbx/intl';
 import QuestionnaireContentHeader from '../components/QuestionnaireContentHeader';
 import QuestionnaireSectionStepperBody from '../components/QuestionnaireSectionStepperBody';
 import PageLoading from '../components/shared/PageLoading';
@@ -35,19 +36,20 @@ import {
 } from '../utils/queries';
 import QuestionnaireStudioPreview from './QuestionnaireStudioPreview';
 
-const STUDIO_WEB_VIEW_FRAME = 'height-full max-width-[640px]';
-
-interface QuestionnaireStudioContainerProps {
+export interface TPublishingQuestionnaireProps {
   universeId: number;
-  /** Leaves the questionnaire without submitting when Back is pressed on the first step. */
-  onBack: VoidFunction;
-  /** Cancels the questionnaire, returning to the publishing flow's content-rating (restricted-content) question. */
-  onCancel: VoidFunction;
-  /** A submission succeeded; the host takes the creator on to the rest of the publishing flow. */
-  onPublishSuccess: VoidFunction;
+  /** Leaves without submitting from the first step; shows loading until the host finishes. */
+  onBack: () => void | Promise<void>;
+  /** Cancels without submitting; shows loading until the host finishes. */
+  onCancel: () => void | Promise<void>;
+  /** Controls preview copy; the host owns age verification and publication. */
+  canSkipAgeVerification: boolean;
+  entryPoint?: string;
+  /** Answers were submitted successfully. The host owns the next step. */
+  onSubmitted: VoidFunction;
 }
 
-type TStudioContentQuestionnaireProps = {
+type TContentQuestionnaireProps = {
   questionnaire: DeepValidatedQuestionnaire;
   answers: ValidatedAnswer[];
   errors: QuestionnaireResponseErrors;
@@ -60,7 +62,7 @@ type TStudioContentQuestionnaireProps = {
   telemetry: QuestionnaireTelemetryContextValue;
 };
 
-const StudioContentQuestionnaire: FunctionComponent<TStudioContentQuestionnaireProps> = ({
+const ContentQuestionnaire: FunctionComponent<TContentQuestionnaireProps> = ({
   questionnaire,
   answers,
   errors,
@@ -106,8 +108,7 @@ const StudioContentQuestionnaire: FunctionComponent<TStudioContentQuestionnaireP
   const linkDividerCharacter = '•';
 
   return (
-    <div
-      className={`flex ${STUDIO_WEB_VIEW_FRAME} flex-col [box-sizing:border-box] gap-large padding-large [.studio-webview_&]:padding-none`}>
+    <div className='flex height-full width-full flex-col [box-sizing:border-box] gap-large padding-large [.studio-webview_&]:padding-none'>
       <div className='flex shrink-0 flex-col [.studio-webview_&]:padding-x-xxlarge'>
         <QuestionnaireContentHeader />
       </div>
@@ -164,15 +165,17 @@ const StudioContentQuestionnaire: FunctionComponent<TStudioContentQuestionnaireP
   );
 };
 
-const QuestionnaireStudioContainer: FunctionComponent<QuestionnaireStudioContainerProps> = ({
+const QuestionnairePublishingFlow: FunctionComponent<TPublishingQuestionnaireProps> = ({
   universeId,
   onBack,
   onCancel,
-  onPublishSuccess,
+  onSubmitted,
+  canSkipAgeVerification,
+  entryPoint: explicitEntryPoint,
 }) => {
-  const router = useRouter();
-  const queryClient = useQueryClient();
-  const { showToastSuccess, showToastUserError } = useQuestionnaireToast();
+  const { showToastSuccess, showToastError } = useQuestionnaireToast();
+  const { translateWithNamespace } = useTranslation();
+  const { translate } = useTranslationWithNamespace(TranslationNamespace.DeveloperQuestionnaire);
   const { locale } = useLocalization();
   const localeCode = convertToRobloxLocale(locale);
 
@@ -180,20 +183,23 @@ const QuestionnaireStudioContainer: FunctionComponent<QuestionnaireStudioContain
   const [isSaving, setIsSaving] = useState(false);
   const [editedAnswers, setEditedAnswers] = useState<ValidatedAnswer[] | null>(null);
   const [isPreviewing, setIsPreviewing] = useState(false);
-  const [isPublished, setIsPublished] = useState(false);
+  const [isSubmitted, setIsSubmitted] = useState(false);
+  const [isLeaving, setIsLeaving] = useState(false);
   const isSubmittingRef = useRef(false);
 
-  const explicitEntryPoint =
-    typeof router.query.entryPoint === 'string' ? router.query.entryPoint : undefined;
-  // Publishing passes down its age-verification gate, so the preview asks creators who still owe
-  // facial age estimation to continue to it instead of ending the publish here.
-  const canSkipAgeVerification = router.query.canSkipAgeVerification !== 'false';
+  const isMounted = useRef(true);
+  useEffect(() => {
+    isMounted.current = true;
+    return () => {
+      isMounted.current = false;
+    };
+  }, []);
 
   const {
     data: questionnaireIdData,
     refetch: refetchQuestionnaireId,
     isPending: isLatestQuestionnaireIdPending,
-    error: questionnaireIdError,
+    isFetching: isLatestQuestionnaireIdFetching,
   } = useLatestQuestionnaireId(universeId);
   const questionnaireId = questionnaireIdData?.questionnaireId;
 
@@ -206,13 +212,15 @@ const QuestionnaireStudioContainer: FunctionComponent<QuestionnaireStudioContain
 
   const {
     data: questionnaireData,
+    refetch: refetchQuestionnaire,
     isPending: isQuestionnairePending,
-    error: questionnaireError,
+    isFetching: isQuestionnaireFetching,
   } = useQuestionnaire(questionnaireId, localeCode);
   const {
     data: answersData,
+    refetch: refetchAnswers,
     isPending: isAnswerPending,
-    error: answersError,
+    isFetching: isAnswerFetching,
   } = useAnswers(universeId);
 
   const pendingAnswers = useMemo(
@@ -234,7 +242,8 @@ const QuestionnaireStudioContainer: FunctionComponent<QuestionnaireStudioContain
     isAnswerPending ||
     (questionnaireId !== undefined && isQuestionnairePending);
   const shouldShowLoadFailure = !questionnaireData || !questionnaireId || answersData === undefined;
-  const loadError = questionnaireIdError ?? questionnaireError ?? answersError;
+  const isRetryingLoad =
+    isLatestQuestionnaireIdFetching || isQuestionnaireFetching || isAnswerFetching;
   const isAttemptActive = !isInitialDataLoading && questionnaireData != null;
   useQuestionnaireAttemptTiming(universeId, questionnaireId, isAttemptActive);
 
@@ -267,22 +276,41 @@ const QuestionnaireStudioContainer: FunctionComponent<QuestionnaireStudioContain
     });
   }, []);
 
+  const handleRetryLoad = useCallback(() => {
+    void refetchQuestionnaireId();
+    void refetchAnswers();
+    if (questionnaireId !== undefined) {
+      void refetchQuestionnaire();
+    }
+  }, [questionnaireId, refetchAnswers, refetchQuestionnaire, refetchQuestionnaireId]);
+
+  const showNetworkError = useCallback(
+    (error: unknown) =>
+      networkRequestManager.handleNetworkRequestFailure(error, (titleKey, messageKey) => {
+        showToastError(
+          translateWithNamespace(TranslationNamespace.Error, titleKey),
+          translateWithNamespace(TranslationNamespace.Error, messageKey),
+        );
+      }),
+    [showToastError, translateWithNamespace],
+  );
+
   const attemptSave = useCallback(
     async (answersToSave?: ValidatedAnswer[]): Promise<boolean> => {
       try {
         setIsSaving(true);
         const currQuestionnaireId = await getLatestQuestionnaireId();
         if (currQuestionnaireId !== questionnaireId) {
-          showToastUserError(
-            QUESTIONNAIRE_TRANSLATION_KEYS.CHANGED_QUESTIONNAIRE_ID_TITLE,
-            QUESTIONNAIRE_TRANSLATION_KEYS.CHANGED_QUESTIONNAIRE_ID_MESSAGE,
+          showToastError(
+            translate(QUESTIONNAIRE_TRANSLATION_KEYS.CHANGED_QUESTIONNAIRE_ID_TITLE),
+            translate(QUESTIONNAIRE_TRANSLATION_KEYS.CHANGED_QUESTIONNAIRE_ID_MESSAGE),
           );
           return false;
         }
         if (!questionnaireId) {
-          showToastUserError(
-            QUESTIONNAIRE_TRANSLATION_KEYS.MISSING_QUESTIONNAIRE_ID_TITLE,
-            QUESTIONNAIRE_TRANSLATION_KEYS.MISSING_QUESTIONNAIRE_ID_MESSAGE,
+          showToastError(
+            translate(QUESTIONNAIRE_TRANSLATION_KEYS.MISSING_QUESTIONNAIRE_ID_TITLE),
+            translate(QUESTIONNAIRE_TRANSLATION_KEYS.MISSING_QUESTIONNAIRE_ID_MESSAGE),
           );
           return false;
         }
@@ -290,20 +318,28 @@ const QuestionnaireStudioContainer: FunctionComponent<QuestionnaireStudioContain
         await saveAnswers({ questionnaireId, answers: answersToSave ?? pendingAnswers });
         return true;
       } catch (e) {
-        networkRequestManager.handleNetworkRequestFailure(e, showToastUserError);
+        showNetworkError(e);
         return false;
       } finally {
         setIsSaving(false);
       }
     },
-    [getLatestQuestionnaireId, questionnaireId, showToastUserError, saveAnswers, pendingAnswers],
+    [
+      getLatestQuestionnaireId,
+      questionnaireId,
+      showToastError,
+      showNetworkError,
+      translate,
+      saveAnswers,
+      pendingAnswers,
+    ],
   );
 
   const handleShowPreview = useCallback(async () => {
     if (!questionnaireId) {
-      showToastUserError(
-        QUESTIONNAIRE_TRANSLATION_KEYS.MISSING_QUESTIONNAIRE_ID_TITLE,
-        QUESTIONNAIRE_TRANSLATION_KEYS.MISSING_QUESTIONNAIRE_ID_MESSAGE,
+      showToastError(
+        translate(QUESTIONNAIRE_TRANSLATION_KEYS.MISSING_QUESTIONNAIRE_ID_TITLE),
+        translate(QUESTIONNAIRE_TRANSLATION_KEYS.MISSING_QUESTIONNAIRE_ID_MESSAGE),
       );
       return;
     }
@@ -320,23 +356,33 @@ const QuestionnaireStudioContainer: FunctionComponent<QuestionnaireStudioContain
             }
           });
           setErrors(responseErrors);
-          showToastUserError('Title.ValidationFailed', 'Message.ValidationFailed');
+          showToastError(
+            translate('Title.ValidationFailed'),
+            translate('Message.ValidationFailed'),
+          );
         }
         return;
       }
       setIsPreviewing(true);
     } catch (e) {
-      networkRequestManager.handleNetworkRequestFailure(e, showToastUserError);
+      showNetworkError(e);
     } finally {
       setIsSaving(false);
     }
-  }, [questionnaireId, showToastUserError, validateAnswers, pendingAnswers]);
+  }, [
+    questionnaireId,
+    showToastError,
+    showNetworkError,
+    translate,
+    validateAnswers,
+    pendingAnswers,
+  ]);
 
   const handleSubmit = useCallback(async () => {
     // Guard against a second click landing during the submit round-trip (the button's loading
     // state lags a render behind), which would otherwise fire submitAnswers/completeAttempt/
-    // onPublishSuccess twice and produce duplicate completion events and close timers.
-    if (isSubmittingRef.current) {
+    // onSubmitted twice and produce duplicate completion events and close timers.
+    if (isSubmittingRef.current || isSubmitted) {
       return;
     }
     isSubmittingRef.current = true;
@@ -345,53 +391,49 @@ const QuestionnaireStudioContainer: FunctionComponent<QuestionnaireStudioContain
     try {
       const currQuestionnaireId = await getLatestQuestionnaireId();
       if (currQuestionnaireId !== questionnaireId) {
-        showToastUserError(
-          QUESTIONNAIRE_TRANSLATION_KEYS.CHANGED_QUESTIONNAIRE_ID_TITLE,
-          QUESTIONNAIRE_TRANSLATION_KEYS.CHANGED_QUESTIONNAIRE_ID_MESSAGE,
+        showToastError(
+          translate(QUESTIONNAIRE_TRANSLATION_KEYS.CHANGED_QUESTIONNAIRE_ID_TITLE),
+          translate(QUESTIONNAIRE_TRANSLATION_KEYS.CHANGED_QUESTIONNAIRE_ID_MESSAGE),
         );
         return;
       }
       if (!questionnaireId) {
-        showToastUserError(
-          QUESTIONNAIRE_TRANSLATION_KEYS.MISSING_QUESTIONNAIRE_ID_TITLE,
-          QUESTIONNAIRE_TRANSLATION_KEYS.MISSING_QUESTIONNAIRE_ID_MESSAGE,
+        showToastError(
+          translate(QUESTIONNAIRE_TRANSLATION_KEYS.MISSING_QUESTIONNAIRE_ID_TITLE),
+          translate(QUESTIONNAIRE_TRANSLATION_KEYS.MISSING_QUESTIONNAIRE_ID_MESSAGE),
         );
         return;
       }
 
+      if (!isMounted.current) {
+        return;
+      }
       await submitAnswers({ questionnaireId, answers: pendingAnswers });
-      if (canSkipAgeVerification) {
-        const gamesDetails = await queryClient.fetchQuery(
-          getGamesDetailsQueryOptions([universeId]),
-        );
-        const rootPlaceId = gamesDetails?.data?.[0]?.rootPlaceId;
-        if (rootPlaceId === undefined) {
-          throw new Error('Failed to publish universe');
-        }
-        await publishUniversePublicly(queryClient, universeId, rootPlaceId);
+      if (!isMounted.current) {
+        return;
       }
       completeAttempt();
       showToastSuccess(true);
-      setIsPublished(true);
-      onPublishSuccess();
+      setIsSubmitted(true);
+      onSubmitted();
     } catch (e) {
-      networkRequestManager.handleNetworkRequestFailure(e, showToastUserError);
+      showNetworkError(e);
     } finally {
       isSubmittingRef.current = false;
       setIsSaving(false);
     }
   }, [
-    canSkipAgeVerification,
     completeAttempt,
     getLatestQuestionnaireId,
-    onPublishSuccess,
+    onSubmitted,
+    isSubmitted,
     pendingAnswers,
-    queryClient,
     questionnaireId,
     showToastSuccess,
-    showToastUserError,
+    showToastError,
+    showNetworkError,
+    translate,
     submitAnswers,
-    universeId,
   ]);
 
   const goToQuestionnaire = useCallback(() => {
@@ -406,14 +448,59 @@ const QuestionnaireStudioContainer: FunctionComponent<QuestionnaireStudioContain
     void handleSubmit();
   }, [handleSubmit]);
 
-  if (isInitialDataLoading || isPublished) {
+  const handleExit = useCallback(
+    async (onExit: () => void | Promise<void>) => {
+      if (isLeaving) {
+        return;
+      }
+      setIsLeaving(true);
+      try {
+        await onExit();
+      } catch (error) {
+        showNetworkError(error);
+      } finally {
+        if (isMounted.current) {
+          setIsLeaving(false);
+        }
+      }
+    },
+    [isLeaving, showNetworkError],
+  );
+  const handleBack = useCallback(() => handleExit(onBack), [handleExit, onBack]);
+  const handleCancel = useCallback(() => handleExit(onCancel), [handleExit, onCancel]);
+
+  if (isInitialDataLoading || isSubmitted || isLeaving) {
     return <PageLoading />;
   }
 
   if (shouldShowLoadFailure) {
-    throw loadError instanceof Error
-      ? loadError
-      : new Error('Failed to load the Studio questionnaire.', { cause: loadError });
+    return (
+      <div className='flex height-full min-height-0 flex-col'>
+        <div
+          role='alert'
+          className='flex grow flex-col items-center justify-center gap-small padding-large text-align-x-center'>
+          <h2 className='margin-none text-heading-small content-emphasis'>
+            {translateWithNamespace('CreatorDashboard.Publishing', 'Heading.TroubleLoading')}
+          </h2>
+          <p className='margin-none text-body-medium content-default'>
+            {translateWithNamespace('CreatorDashboard.Publishing', 'Description.RefreshToTryAgain')}
+          </p>
+        </div>
+        <div className='flex shrink-0 justify-between gap-small padding-x-xxlarge padding-top-large'>
+          <Button size='Small' variant='Standard' onClick={handleBack}>
+            {translate('Button.Back')}
+          </Button>
+          <Button
+            size='Small'
+            variant='Emphasis'
+            isLoading={isRetryingLoad}
+            isDisabled={isRetryingLoad}
+            onClick={handleRetryLoad}>
+            {translateWithNamespace('CreatorDashboard.Publishing', 'Action.Refresh')}
+          </Button>
+        </div>
+      </div>
+    );
   }
 
   if (isPreviewing) {
@@ -433,7 +520,7 @@ const QuestionnaireStudioContainer: FunctionComponent<QuestionnaireStudioContain
   }
 
   return (
-    <StudioContentQuestionnaire
+    <ContentQuestionnaire
       questionnaire={questionnaireData}
       answers={pendingAnswers}
       errors={errors}
@@ -441,17 +528,25 @@ const QuestionnaireStudioContainer: FunctionComponent<QuestionnaireStudioContain
       setAnswers={setAnswers}
       save={attemptSave}
       onPreview={handlePreviewClick}
-      onExit={onBack}
-      onCancel={onCancel}
+      onExit={handleBack}
+      onCancel={handleCancel}
       telemetry={telemetry}
     />
   );
 };
 
-export default withTranslation(QuestionnaireStudioContainer, [
+const TranslatedQuestionnairePublishingFlow = withTranslation(QuestionnairePublishingFlow, [
   TranslationNamespace.Navigation,
   TranslationNamespace.DeveloperQuestionnaire,
   TranslationNamespace.Error,
   TranslationNamespace.Controls,
   TranslationNamespace.CommonUIControls,
+  'CreatorDashboard.Publishing',
 ]);
+
+/** A publishing questionnaire with explicit inputs and no route or publication side effects. */
+const PublishingQuestionnaire: FunctionComponent<TPublishingQuestionnaireProps> = (props) => (
+  <TranslatedQuestionnairePublishingFlow key={props.universeId} {...props} />
+);
+
+export default PublishingQuestionnaire;
