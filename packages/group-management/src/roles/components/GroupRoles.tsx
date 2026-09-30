@@ -944,4 +944,5 @@ export default withTranslation(GroupRoles, [
   TranslationNamespace.Organization,
   TranslationNamespace.Permissions,
   TranslationNamespace.GroupManagement,
+  TranslationNamespace.StudioManageCollaborators,
 ]);

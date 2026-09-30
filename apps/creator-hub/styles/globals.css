@@ -3163,6 +3163,9 @@
 .width-\[25\%\] {
   width: 25%;
 }
+.width-\[260px\] {
+  width: 260px;
+}
 .width-\[263px\] {
   width: 263px;
 }
@@ -3201,6 +3204,9 @@
 }
 .width-\[42px\] {
   width: 42px;
+}
+.width-\[440px\] {
+  width: 440px;
 }
 .width-\[480px\] {
   width: 480px;
@@ -7249,6 +7255,10 @@ html.studio-webview.dark-theme,
   background-color: rgb(from var(--color-system-emphasis) r g b/0.05) !important;
 }
 
+.\[\&\>div\:has\(\.member-picker-chips\)\]\:fill>div:has(.member-picker-chips) {
+  flex: 1 1 auto;
+}
+
 .\[\&\>div\:last-child\>button\:last-child\]\:hidden>div:last-child>button:last-child {
   display: none;
 }
@@ -7489,6 +7499,10 @@ html.studio-webview.dark-theme,
 
 .\[\&_\.MuiTab-root\]\:content-emphasis .MuiTab-root {
   color: var(--color-content-emphasis);
+}
+
+.\[\&_\.content-emphasis\]\:content-muted .content-emphasis {
+  color: var(--color-content-muted);
 }
 
 .\[\&_\.content-system-alert\]\:text-caption-medium .content-system-alert {

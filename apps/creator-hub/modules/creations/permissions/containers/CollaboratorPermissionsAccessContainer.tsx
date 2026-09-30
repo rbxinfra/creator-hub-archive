@@ -2,6 +2,7 @@ import type { FunctionComponent } from 'react';
 import { useCallback, useMemo } from 'react';
 import { useRouter } from 'next/router';
 import { StatusCodes } from '@rbx/core';
+import { useFlag } from '@rbx/flags';
 import { Alert } from '@rbx/foundation-ui';
 import {
   EntityTypes as GroupManagementEntityTypes,
@@ -11,6 +12,7 @@ import {
 } from '@rbx/group-management';
 import { withTranslation } from '@rbx/intl';
 import { useMediaQuery, useSnackbar } from '@rbx/ui';
+import { enableGroupGameEarlyTesters } from '@generated/flags/groups';
 import { useAuthentication } from '@modules/authentication/providers';
 import useCurrentOrganization from '@modules/group/hooks/useCurrentOrganization';
 import { CreatorType, toastDurationTime } from '@modules/miscellaneous/common';
@@ -29,6 +31,7 @@ import {
   useGetGroupMigrationStatus,
   useGetGroupProductFeatures,
 } from '@modules/react-query/groups/groupQueries';
+import { useIsOwnerAgeVerified } from '../hooks/useIsOwnerAgeVerified';
 
 const MIGRATED_STATUS = 'Migrated';
 
@@ -50,6 +53,18 @@ const CollaboratorPermissionsContent: FunctionComponent<CollaboratorPermissionsC
     'enablePlayerSupport',
     { universeId },
   );
+  const {
+    isOwnerAgeVerified,
+    isPending: isOwnerAgeVerifiedPending,
+    isError: isOwnerAgeVerifiedError,
+    refetch: refetchOwnerAgeVerification,
+  } = useIsOwnerAgeVerified();
+  const retryOwnerAgeVerification = useCallback(() => {
+    void refetchOwnerAgeVerification();
+  }, [refetchOwnerAgeVerification]);
+  const { ready: isEarlyTestersFlagReady, value: isEarlyTestersEnabled } = useFlag(
+    enableGroupGameEarlyTesters,
+  );
   const groupId = organization?.groupId ? Number.parseInt(organization.groupId, 10) : undefined;
   const { data: productFeatures, isLoading: isProductFeaturesLoading } =
     useGetGroupProductFeatures(groupId);
@@ -70,8 +85,15 @@ const CollaboratorPermissionsContent: FunctionComponent<CollaboratorPermissionsC
       showConfirmationOnSave: false,
       showUniverseTicketReviewerPermission:
         isPlayerSupportFlagReady && enablePlayerSupport === true,
+      showEarlyTestersTab: isEarlyTestersFlagReady && isEarlyTestersEnabled,
     };
-  }, [enablePlayerSupport, isMobile, isPlayerSupportFlagReady]);
+  }, [
+    enablePlayerSupport,
+    isMobile,
+    isPlayerSupportFlagReady,
+    isEarlyTestersEnabled,
+    isEarlyTestersFlagReady,
+  ]);
 
   const reload = useCallback(() => {
     router.reload();
@@ -168,7 +190,10 @@ const CollaboratorPermissionsContent: FunctionComponent<CollaboratorPermissionsC
         navigation={navigation}
         user={groupUser}
         showToast={showToast}
-        studio={studio}>
+        studio={studio}
+        isOwnerAgeVerified={isOwnerAgeVerifiedPending ? null : isOwnerAgeVerified}
+        isOwnerAgeVerifiedError={isOwnerAgeVerifiedError}
+        retryOwnerAgeVerification={retryOwnerAgeVerification}>
         <UnifiedPermissionsContainer
           entity={unifiedEntity}
           creatorFilter={creatorFilter}
