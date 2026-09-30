@@ -18,6 +18,13 @@ interface AgreementEarningsOverviewProps {
   audience: AgreementEarningsAudience;
 }
 
+const getPreviousUtcDate = (): Date => {
+  const previousUtcDate = new Date(Date.now());
+  previousUtcDate.setUTCHours(0, 0, 0, 0);
+  previousUtcDate.setUTCDate(previousUtcDate.getUTCDate() - 1);
+  return previousUtcDate;
+};
+
 const AgreementEarningsOverview: FC<AgreementEarningsOverviewProps> = ({
   agreementId,
   audience,
@@ -27,6 +34,18 @@ const AgreementEarningsOverview: FC<AgreementEarningsOverviewProps> = ({
   const { locale } = useLocalization();
   const numberFormatter = useMemo(() => new Intl.NumberFormat(locale ?? Locale.English), [locale]);
   const earningsQuery = useGetRevenueTargetEarningsByAgreement(agreementId);
+  const earningsDataThroughDate = useMemo(() => {
+    const responseDataThroughTime = earningsQuery.data?.earningsDataThroughTime;
+    const dataThroughTime =
+      responseDataThroughTime && !Number.isNaN(responseDataThroughTime.getTime())
+        ? responseDataThroughTime
+        : getPreviousUtcDate();
+
+    return new Intl.DateTimeFormat(locale ?? Locale.English, {
+      dateStyle: 'long',
+      timeZone: 'UTC',
+    }).format(dataThroughTime);
+  }, [earningsQuery.data, locale]);
 
   const totalEarnings = useMemo(
     () =>
@@ -48,10 +67,19 @@ const AgreementEarningsOverview: FC<AgreementEarningsOverviewProps> = ({
     'Heading for total funds earned from an agreement',
     translationKey('Heading.Funds', TranslationNamespace.AgreementsManager),
   );
-  const earningsSubheading = tPendingTranslation(
+  const defaultEarningsSubheading = tPendingTranslation(
     'Robux earned from agreement',
     'Description of earnings shown for an agreement',
     translationKey('Description.RobuxEarnedFromAgreement', TranslationNamespace.AgreementsManager),
+  );
+  const earningsSubheading = tPendingTranslation(
+    'Robux earned from agreement, as of {date}',
+    'Funds card subtitle. {date} is the localized date through which earnings data is available.',
+    translationKey(
+      'Description.RobuxEarnedFromAgreementAsOf',
+      TranslationNamespace.AgreementsManager,
+    ),
+    { date: earningsDataThroughDate },
   );
 
   if (earningsQuery.isPending) {
@@ -91,7 +119,9 @@ const AgreementEarningsOverview: FC<AgreementEarningsOverviewProps> = ({
             </div>
           </OverviewCard>
 
-          <OverviewCard heading={translate('Heading.Transactions')} subheading={earningsSubheading}>
+          <OverviewCard
+            heading={translate('Heading.Transactions')}
+            subheading={defaultEarningsSubheading}>
             <Button
               as='a'
               href={EXTERNAL_MY_TRANSACTIONS_HREF()}
