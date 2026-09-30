@@ -969,6 +969,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: groupsFlags.enableGroupModerationPage,
+      metadata: {
+        namespace: 'groups',
+        name: 'enableGroupModerationPage',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
       flag: immersiveAdsFlags.isAdsPageRedesignEnabled,
       metadata: {
         namespace: 'immersive-ads',

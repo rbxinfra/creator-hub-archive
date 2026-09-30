@@ -11,8 +11,9 @@ import {
   PrivateFooter,
   AuthenticationStatusContainer,
 } from '@rbx/creator-hub-navigation';
+import { useFlag } from '@rbx/flags';
 import { Grid, CircularProgress, NoSSR } from '@rbx/ui';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
+import { enableGroupModerationPage } from '@generated/flags/groups';
 import NotificationTray from '../../topNavigation/components/NotificationTray';
 import getNavigationEnvironment from '../../utils/getNavigationEnvironment';
 import useFooterBehavior from '../hooks/useFooterBehavior';
@@ -44,7 +45,7 @@ const BasicLayout: FunctionComponent<React.PropsWithChildren<BasicLayoutProps>> 
 }) => {
   const router = useRouter();
   const footerBehavior = useFooterBehavior();
-  const { settings } = useSettings();
+  const { value: isGroupModerationPageEnabled } = useFlag(enableGroupModerationPage);
   const currentProduct = product ?? (router.basePath === '' ? 'CreatorHub' : 'CreatorDashboard');
 
   const {
@@ -61,7 +62,7 @@ const BasicLayout: FunctionComponent<React.PropsWithChildren<BasicLayoutProps>> 
       environment={getNavigationEnvironment()}
       target={process.env.buildTarget}
       signalRCrossTab={SIGNAL_R_CROSS_TAB}
-      enableGroupModeration={settings.enableGroupModerationPage}>
+      enableGroupModeration={isGroupModerationPageEnabled ?? false}>
       <NoSSR>
         <Grid className={root} container flexDirection='column' wrap='nowrap'>
           {showHeader && (

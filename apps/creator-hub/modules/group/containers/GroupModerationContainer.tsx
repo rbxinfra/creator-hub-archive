@@ -1,21 +1,23 @@
-import { useRouter } from 'next/router';
 import type { FunctionComponent } from 'react';
-import React, { Fragment } from 'react';
+import React from 'react';
+import { useRouter } from 'next/router';
 import { StatusCodes } from '@rbx/core';
+import { useFlag } from '@rbx/flags';
 import { ProgressCircle } from '@rbx/foundation-ui';
 import { withTranslation } from '@rbx/intl';
+import { enableGroupModerationPage } from '@generated/flags/groups';
 import { ErrorPage } from '@modules/miscellaneous/error';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import GroupModeration from '../components/moderation/GroupModeration';
 import useCurrentOrganization from '../hooks/useCurrentOrganization';
 
 const GroupModerationContainer: FunctionComponent<React.PropsWithChildren> = () => {
   const { organization, permissions } = useCurrentOrganization();
-  const { settings, isFetched } = useSettings();
+  const { ready: isModerationFlagReady, value: isGroupModerationPageEnabled } =
+    useFlag(enableGroupModerationPage);
   const router = useRouter();
 
-  if (!organization || !isFetched) {
+  if (!organization || !isModerationFlagReady) {
     return (
       <div className='flex justify-center'>
         <ProgressCircle ariaLabel='Progress' />
@@ -23,8 +25,8 @@ const GroupModerationContainer: FunctionComponent<React.PropsWithChildren> = () 
     );
   }
 
-  if (!settings.enableGroupModerationPage) {
-    router.replace('/404');
+  if (!isGroupModerationPageEnabled) {
+    void router.replace('/404');
     return null;
   }
 

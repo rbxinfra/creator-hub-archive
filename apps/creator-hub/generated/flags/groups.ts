@@ -7,3 +7,8 @@ export const enableGroupGameEarlyTesters = defineFlag({
     name: 'enableGroupGameEarlyTesters',
     defaultValue: false,
   });
+export const enableGroupModerationPage = defineFlag({
+    namespace: 'groups',
+    name: 'enableGroupModerationPage',
+    defaultValue: false,
+  });

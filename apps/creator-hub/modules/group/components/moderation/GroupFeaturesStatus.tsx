@@ -1,14 +1,16 @@
 import { useMemo } from 'react';
+import { useFlag } from '@rbx/flags';
 import { SystemBanner } from '@rbx/foundation-ui';
 import { withTranslation, useTranslation } from '@rbx/intl';
+import { enableGroupModerationPage } from '@generated/flags/groups';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useGetGroupFeaturesStatus } from '@modules/react-query/groupFeatures/groupFeaturesQueries';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import useCurrentOrganization from '../../hooks/useCurrentOrganization';
 
 const GroupFeaturesStatus = () => {
   const { organization, permissions } = useCurrentOrganization();
-  const { settings, isFetched } = useSettings();
+  const { ready: isModerationFlagReady, value: isGroupModerationPageEnabled } =
+    useFlag(enableGroupModerationPage);
   const { translate } = useTranslation();
 
   const {
@@ -21,22 +23,28 @@ const GroupFeaturesStatus = () => {
     return groupFeaturesStatus?.hasFeaturesBlocked;
   }, [groupFeaturesStatus]);
 
-  if (isFeaturesStatusFetching || isFeaturesStatusError || !isFetched || !isGroupBlocked) {
+  if (
+    isFeaturesStatusFetching ||
+    isFeaturesStatusError ||
+    !isModerationFlagReady ||
+    !isGroupBlocked
+  ) {
     return null;
   }
 
   return (
+    // oxlint-disable-next-line typescript/no-deprecated -- pre-existing SystemBanner usage; migration is out of scope for the flag migration
     <SystemBanner
       title={translate('Heading.GroupFeatureStatusWarning')}
       description={
-        permissions?.canManageGroupFeatures && settings.enableGroupModerationPage
+        permissions?.canManageGroupFeatures && isGroupModerationPageEnabled
           ? translate('Description.GroupFeatureStatusWarningOwner')
           : translate('Description.GroupFeatureStatusWarning')
       }
       variant='Standard'
       severity='Warning'
       primaryActionLabel={
-        permissions?.canManageGroupFeatures && settings.enableGroupModerationPage
+        permissions?.canManageGroupFeatures && isGroupModerationPageEnabled
           ? translate('Action.GoToModeration')
           : undefined
       }

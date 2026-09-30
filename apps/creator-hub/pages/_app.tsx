@@ -20,10 +20,11 @@ import { useMaintenanceObserver } from '@rbx/creator-hub-error';
 import { NavigationConfigsProvider } from '@rbx/creator-hub-navigation';
 import { configureCreatorPublishingClients } from '@rbx/creator-publishing/ClientConfiguration';
 import { CreatorWalletsProvider } from '@rbx/creator-wallets/react';
-import { LocalizationProvider } from '@rbx/intl';
+import { useFlag } from '@rbx/flags';
 // Starts the download at module scope; rendering is gated in `Authenticated`, which
 // already has a loading state matching the prerendered HTML.
 import '@rbx/polyfills/deferred';
+import { LocalizationProvider } from '@rbx/intl';
 import { createThumbnailsClient, ThumbnailsProvider } from '@rbx/thumbnails';
 import {
   CacheProvider,
@@ -33,6 +34,7 @@ import {
   removeServerSideCSS,
 } from '@rbx/ui';
 import { createWebVitalsReporter } from '@rbx/web-vitals';
+import { enableGroupModerationPage } from '@generated/flags/groups';
 import { AgeVerificationUpsellProvider } from '@modules/age-verification-upsell/context/AgeVerificationUpsellContext';
 import { AuthenticationProvider } from '@modules/authentication/providers';
 import { ApplicationAuthorizationsClient } from '@modules/clients/applicationAuthorization';
@@ -78,7 +80,7 @@ import { BreadcrumbItemNameProvider } from '@modules/navigation/layout/contexts/
 import { LeftNavigationStateProvider } from '@modules/navigation/layout/hooks/LeftNavigationStateContext';
 import getNavigationEnvironment from '@modules/navigation/utils/getNavigationEnvironment';
 import { GroupsProvider } from '@modules/providers/groups/GroupsProvider';
-import { SettingsProvider, useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
+import { SettingsProvider } from '@modules/settings/SettingsProvider/SettingsProvider';
 import UserAgreementCheck from '@modules/user-agreements/components/UserAgreementCheck';
 
 const { authenticationApi } = AuthClient;
@@ -144,7 +146,7 @@ const SIGNAL_R_CROSS_TAB = { enabled: true, isFetched: true };
 const NavigationConfigsWithSettings: React.FC<{
   children?: React.ReactNode;
 }> = ({ children }) => {
-  const { settings } = useSettings();
+  const { value: isGroupModerationPageEnabled } = useFlag(enableGroupModerationPage);
   const creatorWalletsNavigation = useCreatorWalletsNavigation();
   return (
     <NavigationConfigsProvider
@@ -155,7 +157,7 @@ const NavigationConfigsWithSettings: React.FC<{
       drawerVariant='belowAppBar'
       signalRCrossTab={SIGNAL_R_CROSS_TAB}
       creatorWalletsNavigation={creatorWalletsNavigation}
-      enableGroupModeration={settings.enableGroupModerationPage}>
+      enableGroupModeration={isGroupModerationPageEnabled ?? false}>
       {children}
     </NavigationConfigsProvider>
   );

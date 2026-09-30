@@ -3,11 +3,12 @@ import React from 'react';
 import { HubMeta } from '@rbx/creator-hub-history';
 import type { TProductKey } from '@rbx/creator-hub-navigation';
 import { NavigationConfigsProvider } from '@rbx/creator-hub-navigation';
+import { useFlag } from '@rbx/flags';
 import { Translate, useTranslation } from '@rbx/intl';
 import type { TranslateProps } from '@rbx/intl';
 import { NoSSR } from '@rbx/ui';
+import { enableGroupModerationPage } from '@generated/flags/groups';
 import getNavigationEnvironment from '@modules/navigation/utils/getNavigationEnvironment';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import type { TCreatorHubLayoutInnerProps } from './CreatorHubLayoutInner';
 import CreatorHubLayoutInner from './CreatorHubLayoutInner';
 
@@ -47,7 +48,7 @@ const CreatorHubLayout: React.FC<PropsWithChildren<CreatorHubLayoutProps>> = ({
   ...appNavigationProps
 }) => {
   const { noBreadCrumbs, leftNavigationContents } = appNavigationProps;
-  const { settings } = useSettings();
+  const { value: isGroupModerationPageEnabled } = useFlag(enableGroupModerationPage);
   const { translate } = useTranslation();
 
   const translatedTitle =
@@ -68,7 +69,7 @@ const CreatorHubLayout: React.FC<PropsWithChildren<CreatorHubLayoutProps>> = ({
         target={process.env.buildTarget}
         drawerVariant='belowAppBar'
         signalRCrossTab={SIGNAL_R_CROSS_TAB}
-        enableGroupModeration={settings.enableGroupModerationPage}
+        enableGroupModeration={isGroupModerationPageEnabled ?? false}
         analyticsAssistantChatHref={analyticsAssistantChatHref}
         analyticsAssistantChatUniverseId={analyticsAssistantChatUniverseId}>
         <CreatorHubLayoutInner

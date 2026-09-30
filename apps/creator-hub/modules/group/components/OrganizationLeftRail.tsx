@@ -1,11 +1,12 @@
 import React, { useMemo } from 'react';
 import { useRouter } from 'next/router';
+import { useFlag } from '@rbx/flags';
 import { useTranslation } from '@rbx/intl';
 import { Thumbnail2d, ThumbnailTypes, GroupIconSize } from '@rbx/thumbnails';
 import { makeStyles } from '@rbx/ui';
+import { enableGroupModerationPage } from '@generated/flags/groups';
 import LeftNavigationMenuV2 from '@modules/navigation/leftNavigation/components/LeftNavigationMenuV2';
 import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import GroupHeaderContextMenu from './GroupHeaderContextMenu';
 
 const useStyles = makeStyles()(() => ({
@@ -20,7 +21,7 @@ const useStyles = makeStyles()(() => ({
 const OrganizationLeftRail: React.FC = () => {
   const { translate } = useTranslation();
   const group = useCurrentGroup();
-  const { settings } = useSettings();
+  const { value: isGroupModerationPageEnabled } = useFlag(enableGroupModerationPage);
   const {
     classes: { avatar },
   } = useStyles();
@@ -44,7 +45,7 @@ const OrganizationLeftRail: React.FC = () => {
       href: `${groupBaseUrl}/roles`,
       label: translate('Heading.Roles'),
     });
-    if (settings.enableGroupModerationPage) {
+    if (isGroupModerationPageEnabled) {
       menuItems.push({
         key: 'moderation',
         href: `${groupBaseUrl}/moderation`,
@@ -58,7 +59,7 @@ const OrganizationLeftRail: React.FC = () => {
     });
 
     return menuItems;
-  }, [translate, settings.enableGroupModerationPage]);
+  }, [translate, isGroupModerationPageEnabled]);
 
   const activeKey = useMemo(() => {
     if (pathname.includes('roles')) {
