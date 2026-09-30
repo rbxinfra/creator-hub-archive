@@ -1,6 +1,6 @@
-import { useRouter } from 'next/router';
 import type { ChangeEvent, FunctionComponent } from 'react';
 import React, { useCallback, useMemo, useState } from 'react';
+import { useRouter } from 'next/router';
 import type { RobloxMarketplaceFiatSharedV1Beta1Money as Money } from '@rbx/client-marketplace-fiat-service/v1';
 import { RobloxMarketplaceFiatSharedV1Beta1PurchasePriceFilter as PurchasePriceFilter } from '@rbx/client-marketplace-fiat-service/v1';
 import { useTranslation } from '@rbx/intl';
@@ -23,6 +23,7 @@ import {
 } from '@modules/marketplaceFiatService/MarketplaceFiatServiceQueries';
 import { useFetchSellerRestrictions } from '@modules/marketplacePublishingRequirements/MarketplacePublishingRequirementsProvider';
 import { creatorHub } from '@modules/miscellaneous/urls';
+import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import { StoreTableType, StoreTableTypeToTranslationKey } from '../constants/StoreTableType';
 import useCreatorMarketplaceTransactionsStyles from './CreatorStoreTransactions.styles';
 import ExportReport from './ExportReport';
@@ -44,13 +45,13 @@ const getConsistentZeroBalanceCurrencyCodes = (
   if (
     totalPayoutAmount?.quantity?.significand !== undefined &&
     totalPayoutAmount?.quantity?.significand !== null &&
-    Number(totalPayoutAmount?.quantity?.significand) > 0
+    totalPayoutAmount?.quantity?.significand > 0
   ) {
     zeroAmountCurrencyCode = totalPayoutAmount.currencyCode;
   } else if (
     pendingBalance?.quantity?.significand !== undefined &&
     pendingBalance?.quantity?.significand !== null &&
-    Number(pendingBalance?.quantity?.significand) > 0
+    pendingBalance?.quantity?.significand > 0
   ) {
     zeroAmountCurrencyCode = pendingBalance.currencyCode;
   } else {
@@ -98,8 +99,8 @@ const CreatorStoreTransactions: FunctionComponent<React.PropsWithChildren> = () 
   const { dashboard } = creatorHub;
 
   const currentTableType =
-    typeof urlQueryTab === 'string'
-      ? StoreTableType[urlQueryTab as keyof typeof StoreTableType]
+    typeof urlQueryTab === 'string' && isValidEnumValue(StoreTableType, urlQueryTab)
+      ? urlQueryTab
       : null;
 
   const { data: sellerStatusResponse, isPending: isSellerStatusLoading } = useFetchSellerStatus();
@@ -121,7 +122,7 @@ const CreatorStoreTransactions: FunctionComponent<React.PropsWithChildren> = () 
     selectedTableType === StoreTableType.IncomingPayments ||
     selectedTableType === StoreTableType.OutgoingPayments;
 
-  const maxEndDate = useMemo(() => new Date(Date.now()), []);
+  const [maxEndDate] = useState(() => new Date());
   const minStartDate = useMemo(() => new Date('04/01/2024'), []);
 
   const [displayStartDate, setDisplayStartDate] = useState<Date | null>(null);
@@ -132,11 +133,14 @@ const CreatorStoreTransactions: FunctionComponent<React.PropsWithChildren> = () 
 
   const [priceFilter, setPriceFilter] = useState<PurchasePriceFilter>(PurchasePriceFilter.All);
   const onChangePriceFilter = useCallback((event: ChangeEvent<{ value: unknown }>) => {
-    setPriceFilter(event.target.value as PurchasePriceFilter);
+    const { value } = event.target;
+    if (typeof value === 'string' && isValidEnumValue(PurchasePriceFilter, value)) {
+      setPriceFilter(value);
+    }
   }, []);
 
   const onChangeDisplayEndDate = useCallback(
-    async (date: Date | null) => {
+    (date: Date | null) => {
       date?.setHours(23, 59, 59);
       setDisplayEndDate(date);
       if (date === null) {
@@ -155,7 +159,7 @@ const CreatorStoreTransactions: FunctionComponent<React.PropsWithChildren> = () 
   );
 
   const onChangeDisplayStartDate = useCallback(
-    async (date: Date | null) => {
+    (date: Date | null) => {
       setDisplayStartDate(date);
       if (date === null) {
         setStartDate(date);
@@ -171,7 +175,7 @@ const CreatorStoreTransactions: FunctionComponent<React.PropsWithChildren> = () 
     [endDate, maxEndDate, minStartDate],
   );
 
-  const onClickReset = useCallback(async () => {
+  const onClickReset = useCallback(() => {
     onChangeDisplayStartDate(null);
     onChangeDisplayEndDate(null);
     setPriceFilter(PurchasePriceFilter.All);
@@ -194,7 +198,7 @@ const CreatorStoreTransactions: FunctionComponent<React.PropsWithChildren> = () 
   const addTableTypeToURL = useCallback(
     // Set tableType into URL. This is used instead of state for the sake of pageview analytics.
     (tableType: StoreTableType) => {
-      router.replace(
+      void router.replace(
         {
           pathname: router.pathname,
           query: {
@@ -211,16 +215,13 @@ const CreatorStoreTransactions: FunctionComponent<React.PropsWithChildren> = () 
 
   const onChangePaymentType = useCallback(
     (event: ChangeEvent<{ value: unknown }>) => {
-      const tableType = event.target.value as StoreTableType;
-      addTableTypeToURL(tableType);
+      const tableType = event.target.value;
+      if (typeof tableType === 'string' && isValidEnumValue(StoreTableType, tableType)) {
+        addTableTypeToURL(tableType);
+      }
     },
     [addTableTypeToURL],
   );
-
-  if (!currentTableType) {
-    // Set initial tableType into URL for analytics
-    addTableTypeToURL(defaultTableType);
-  }
 
   if (isSellerStatusLoading || isSellerAccountBalanceLoading || isSellerPayoutsTotalLoading) {
     return (
@@ -328,7 +329,7 @@ const CreatorStoreTransactions: FunctionComponent<React.PropsWithChildren> = () 
             <Grid item>
               <PickersUtilsProvider>
                 <DatePicker
-                  maxDate={displayEndDate || maxEndDate}
+                  maxDate={displayEndDate ?? maxEndDate}
                   minDate={minStartDate}
                   onChange={onChangeDisplayStartDate}
                   renderInput={(params) => (
@@ -350,7 +351,7 @@ const CreatorStoreTransactions: FunctionComponent<React.PropsWithChildren> = () 
               <PickersUtilsProvider>
                 <DatePicker
                   maxDate={maxEndDate}
-                  minDate={displayStartDate || minStartDate}
+                  minDate={displayStartDate ?? minStartDate}
                   onChange={onChangeDisplayEndDate}
                   renderInput={(params) => (
                     <TextField
@@ -370,7 +371,7 @@ const CreatorStoreTransactions: FunctionComponent<React.PropsWithChildren> = () 
             <Grid item>
               <Select
                 size='medium'
-                label={translate('Label.Price') || 'Price'}
+                label={translate('Label.Price')}
                 value={priceFilter}
                 onChange={onChangePriceFilter}>
                 <MenuItem value={PurchasePriceFilter.All}>{translate('Label.All')}</MenuItem>
@@ -388,8 +389,8 @@ const CreatorStoreTransactions: FunctionComponent<React.PropsWithChildren> = () 
           <Grid item className={styles.exportReport}>
             <ExportReport
               storeTableType={selectedTableType}
-              startDate={startDate || undefined}
-              endDate={endDate || undefined}
+              startDate={startDate ?? undefined}
+              endDate={endDate ?? undefined}
               priceFilter={priceFilter}
             />
           </Grid>
@@ -398,8 +399,8 @@ const CreatorStoreTransactions: FunctionComponent<React.PropsWithChildren> = () 
       <Grid item className={styles.fullWidth}>
         <StoreTransactionsTable
           tableType={currentTableType ?? defaultTableType}
-          startDate={startDate || undefined}
-          endDate={endDate || undefined}
+          startDate={startDate ?? undefined}
+          endDate={endDate ?? undefined}
           priceFilter={priceFilter}
         />
       </Grid>

@@ -12,13 +12,14 @@ import {
 } from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { Divider, Grid, Tab, Tabs } from '@rbx/ui';
-import MarketplaceFiatServiceProvider from '@modules/marketplaceFiatService/MarketplaceFiatServiceProvider';
+import FiatServiceProvider from '@modules/marketplaceFiatService/MarketplaceFiatServiceProvider';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { www } from '@modules/miscellaneous/urls';
 import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
 import VirtualTransactionsTab from '@modules/transactions-v2/components/virtual/VirtualTransactionsTab';
 import WalletTransactionsTab from '@modules/transactions-v2/components/wallet/WalletTransactionsTab';
 import CreatorStoreTransactions from '../creatorStore/components/CreatorStoreTransactions';
+import { StoreTableType } from '../creatorStore/constants/StoreTableType';
 import PaidAccessTransactions from '../paidAccess/components/PaidAccessTransactions/PaidAccessTransactions';
 import RobloxSelectTransactions from '../robloxSelectTransactions/components/RobloxSelectTransactions';
 import type { TransactionTabType } from '../types';
@@ -105,9 +106,9 @@ const TransactionsContainer: FunctionComponent<
 
   // Single owner of the `tab` and `paymentType` query params. Reflects the active tab in the URL
   // so the page is shareable and refresh-stable (e.g. Virtual-as-default lands with `?tab=virtual`),
-  // and drops `paymentType` — a Creator Store-only param — on any other tab. Legacy is an external
-  // redirect, not a landable tab, so `?tab=Redirect` is never written (it would restore a blank page
-  // on refresh). Spreads the existing query so `groupId` and other params survive. Gated on
+  // defaults `paymentType` on Creator Store, and drops it — a Creator Store-only param — on any
+  // other tab. Legacy is an external redirect, not a landable tab, so `?tab=Redirect` is never
+  // written (it would restore a blank page on refresh). Spreads the existing query so `groupId` and other params survive. Gated on
   // `router.isReady` so we never clobber a real param before the query hydrates.
   useEffect(() => {
     if (!router.isReady) {
@@ -138,6 +139,9 @@ const TransactionsContainer: FunctionComponent<
     const nextQuery = { ...router.query };
     if (activeTab !== TransactionTab.CreatorStore) {
       delete nextQuery.paymentType;
+    } else if (typeof nextQuery.paymentType !== 'string') {
+      // set the default payment type for the Creator Store tab
+      nextQuery.paymentType = StoreTableType.OutgoingPayments;
     }
     if (activeTab === TransactionTab.Robux && hasRobuxTab && activeWalletTransactionId) {
       nextQuery.walletTransactionId = activeWalletTransactionId;
@@ -284,9 +288,9 @@ const TransactionsContainer: FunctionComponent<
     switch (activeTab) {
       case TransactionTab.CreatorStore:
         return (
-          <MarketplaceFiatServiceProvider>
+          <FiatServiceProvider>
             <CreatorStoreTransactions />
-          </MarketplaceFiatServiceProvider>
+          </FiatServiceProvider>
         );
       case TransactionTab.PaidAccess:
         return <PaidAccessTransactions groupId={groupId} />;
@@ -374,9 +378,9 @@ const TransactionsContainer: FunctionComponent<
         )}
         {hasCreatorStoreTab && (
           <TabsContent value={TransactionTab.CreatorStore}>
-            <MarketplaceFiatServiceProvider>
+            <FiatServiceProvider>
               <CreatorStoreTransactions />
-            </MarketplaceFiatServiceProvider>
+            </FiatServiceProvider>
           </TabsContent>
         )}
         {hasPaidAccessTab && (
