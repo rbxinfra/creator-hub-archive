@@ -1,11 +1,10 @@
 import type { FunctionComponent } from 'react';
 import React from 'react';
 import { useTranslation, useLocalization } from '@rbx/intl';
-import { Link, Grid, Typography, List, ListItem, ListItemIcon, CheckIcon, Alert } from '@rbx/ui';
+import { Link, Grid, Typography, List, ListItem, ListItemIcon, CheckIcon } from '@rbx/ui';
 import type { GetDevExInfoResponse } from '@modules/clients/economy';
 import { IXPLayers } from '@modules/clients/ixpExperiments';
 import { useIXPParameters } from '@modules/miscellaneous/hooks';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import {
   getDevexTermsURL,
   getDevexInfoURL,
@@ -42,7 +41,6 @@ const Devex: FunctionComponent<React.PropsWithChildren<DevexProps>> = ({
     IXPLayers.CreatorDashboard,
   );
 
-  const { isFetched, settings } = useSettings();
   const { canAccessTaxDocumentation } = useTaxDocumentationAccess();
   const { data: taxOnboardingStatus } = useGetTaxOnboardingStatus({
     enabled: canAccessTaxDocumentation,
@@ -90,13 +88,6 @@ const Devex: FunctionComponent<React.PropsWithChildren<DevexProps>> = ({
           )}
         </Alert>
       </Grid> */}
-      {isFetched && settings.enableDevexMaintenanceBanner && (
-        <Grid item>
-          <Alert severity='info' variant='standard'>
-            {translate('Message.DevexMaintenance')}
-          </Alert>
-        </Grid>
-      )}
       {!isDevExSuspended(cashoutInfo) && (
         <RequestStatusMessage
           lastImbursementStatus={cashoutInfo.lastImbursementStatus}

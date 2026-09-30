@@ -5,9 +5,7 @@
  *   Sitetest1: https://admin.sitetest1.simulpong.com/application-settings?groupName=Roblox.Platform.ClientSettings.Properties.ClientApplications&namePattern=CreatorDashboard&valuePattern=
  */
 export enum FeatureFlagName {
-  enableExample = 'enableExample',
   enableActivityFeedLocation = 'enableActivityFeedLocation',
-  enableDevexMaintenanceBanner = 'enableDevexMaintenanceBanner',
   enableEnvironments = 'enableEnvironments',
   enableYourPlaceCreationExperimentDate = 'enableYourPlaceCreationExperimentDate',
   unratedExperienceBannerLink = 'unratedExperienceBannerLink',
@@ -37,9 +35,7 @@ const defineFeatureFlagDefaults = <T extends { readonly [K in FeatureFlagName]: 
 ) => t;
 
 export const featureFlagDefaults = defineFeatureFlagDefaults({
-  [FeatureFlagName.enableExample]: false,
   [FeatureFlagName.enableActivityFeedLocation]: false,
-  [FeatureFlagName.enableDevexMaintenanceBanner]: false,
   [FeatureFlagName.enableEnvironments]: false,
   [FeatureFlagName.enableYourPlaceCreationExperimentDate]: new Date('2025-09-23').toISOString(),
   [FeatureFlagName.unratedExperienceBannerLink]: '',
