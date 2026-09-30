@@ -8,6 +8,7 @@ export enum NumericDataPointTransformerType {
   ScaleBackBy100 = 'ScaleBackBy100',
   ScaleBackBy60 = 'ScaleBackBy60',
   ScaleBackBy3600 = 'ScaleBackBy3600',
+  ScaleBackBy1000 = 'ScaleBackBy1000',
   ScaleBackBy1000000000 = 'ScaleBackBy1000000000',
 }
 
@@ -56,6 +57,7 @@ const NumericDataPointTransformerConfig: Record<
   [NumericDataPointTransformerType.ScaleBackBy100]: getScaleTransformer(1 / 100),
   [NumericDataPointTransformerType.ScaleBackBy60]: getScaleTransformer(1 / 60),
   [NumericDataPointTransformerType.ScaleBackBy3600]: getScaleTransformer(1 / 3600),
+  [NumericDataPointTransformerType.ScaleBackBy1000]: getScaleTransformer(1 / 1000),
   [NumericDataPointTransformerType.ScaleBackBy1000000000]: getScaleTransformer(1 / 1000000000),
 };
 

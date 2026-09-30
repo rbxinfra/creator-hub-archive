@@ -1,4 +1,5 @@
 import {
+  RAQIV2BandwidthCategory,
   RAQIV2DateRangeType,
   RAQIV2Dimension,
   RAQIV2Metric,
@@ -30,6 +31,7 @@ import {
 } from '@modules/experience-analytics-shared/constants/chart-configs/PredefinedSubcontextConfigLiterals';
 import type { ChartConfig } from '@modules/experience-analytics-shared/constants/RAQIV2PredefinedChartConfig';
 import RAQIV2EligibilityChecker from '@modules/experience-analytics-shared/types/RAQIV2EligibilityChecker';
+import RAQIV2FilterRenderPosition from '@modules/experience-analytics-shared/types/RAQIV2FilterRenderPosition';
 import {
   CreatorAnalyticsPageMode,
   EndDateBehavior,
@@ -256,6 +258,21 @@ const getPerformancePageConfig = (
           RAQIV2Dimension.Platform,
           RAQIV2Dimension.OperatingSystem,
           RAQIV2Dimension.MemoryGroup,
+          RAQIV2Dimension.BandwidthCategory,
+        ],
+        // Render BandwidthCategory as its own control (like Place/PlaceVersion) instead of
+        // defaulting to the FilterDrawer chip position.
+        filterPositionOverrides: {
+          [RAQIV2Dimension.BandwidthCategory]: RAQIV2FilterRenderPosition.Controls,
+        },
+        // BandwidthByInstanceType requires a category filter/group-by (see cube description);
+        // without one, session-count-derived measures sum/divide across every category row.
+        // Default to Total so charts show correct aggregate values until the user picks another.
+        defaultFilters: [
+          {
+            dimension: RAQIV2Dimension.BandwidthCategory,
+            values: [RAQIV2BandwidthCategory.Total],
+          },
         ],
         breakdownDimensions: [],
         timeRangeOptions: {

@@ -100,6 +100,16 @@ const RAQIV2MetricUnitDisplayOverride: Partial<
     unit: RAQIV2MetricUnit.Hours,
     decimalPrecision: 1,
   },
+  // Bandwidth max update size is ingested in bytes but displayed in kilobytes
+  // (1 KB = 1,000 bytes); paired with ScaleBackBy1000 below.
+  [RAQIV2Metric.BandwidthTotalRecvMaxBytes]: {
+    unit: RAQIV2MetricUnit.Kilobytes,
+    decimalPrecision: 1,
+  },
+  [RAQIV2Metric.BandwidthTotalSendMaxBytes]: {
+    unit: RAQIV2MetricUnit.Kilobytes,
+    decimalPrecision: 1,
+  },
 };
 
 export enum RAQIV2MetricValueRendererType {
@@ -1478,6 +1488,14 @@ const RAQIV2NumericMetricDisplayConfig: Partial<Record<TRAQIV2Metric, NumericMet
     [RAQIV2Metric.VideoServiceExclusivePlaybackSeconds]: {
       defaultTotalSummaryTypes: totalSummationSummary,
       dataPointTransformerType: NumericDataPointTransformerType.ScaleBackBy3600,
+    },
+    // Max update size is ingested in bytes but displayed in kilobytes (the
+    // matching unit/precision is applied via RAQIV2MetricUnitDisplayOverride).
+    [RAQIV2Metric.BandwidthTotalRecvMaxBytes]: {
+      dataPointTransformerType: NumericDataPointTransformerType.ScaleBackBy1000,
+    },
+    [RAQIV2Metric.BandwidthTotalSendMaxBytes]: {
+      dataPointTransformerType: NumericDataPointTransformerType.ScaleBackBy1000,
     },
   };
 
