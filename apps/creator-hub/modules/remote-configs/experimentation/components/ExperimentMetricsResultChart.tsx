@@ -16,7 +16,11 @@ import { useUniverseResource } from '@modules/experience-analytics-shared/hooks/
 import type RAQIV2ChartSpec from '@modules/experience-analytics-shared/types/RAQIV2ChartSpec';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import type { ResultsMetric } from '../utils/resultsMetric';
-import { resultsMetricKey, resultsMetricRaqiMetric } from '../utils/resultsMetric';
+import {
+  resultsMetricKey,
+  resultsMetricLabel,
+  resultsMetricRaqiMetric,
+} from '../utils/resultsMetric';
 
 // Do not display chart summaries
 const emptySummarySpec = {
@@ -61,10 +65,7 @@ const ExperimentMetricsResultChart: FC<ExperimentMetricsResultChartProps> = ({
     [translate],
   );
   const getOptionLabel = useCallback(
-    (option: ResultsMetric) =>
-      option.type === 'custom'
-        ? option.name
-        : translate(getAnalyticsMetricDisplayConfig(resultsMetricRaqiMetric(option)).localizedName),
+    (option: ResultsMetric) => resultsMetricLabel(option, translate),
     [translate],
   );
   const isOptionEqualToValue = useCallback(
@@ -75,15 +76,13 @@ const ExperimentMetricsResultChart: FC<ExperimentMetricsResultChartProps> = ({
 
   const {
     chartSpec,
-    titleKey,
     titleLabel,
     definitionTooltipKey,
   }: {
     chartSpec: RAQIV2ChartSpec;
-    titleKey: TranslationKey;
-    // Custom metrics have no per-metric translation key; their creator-given
-    // name overrides the title instead.
-    titleLabel: string | undefined;
+    // The chart title reads the metric's localized name (creator name for custom
+    // metrics), matching the results table and the metric selector above.
+    titleLabel: string;
     definitionTooltipKey: TranslationKey;
   } = useMemo(() => {
     const raqiMetric = resultsMetricRaqiMetric(metric);
@@ -112,19 +111,15 @@ const ExperimentMetricsResultChart: FC<ExperimentMetricsResultChartProps> = ({
             : [{ dimension: RAQIV2Dimension.Experiment, values: [experimentId] }],
         timeAxisBounds: 'disabled',
       },
-      titleKey: translationKey(
-        `Title.Chart.${raqiMetric}`,
-        TranslationNamespace.UniverseConfigAndExperimentation,
-      ),
-      titleLabel: metric.type === 'custom' ? metric.name : undefined,
+      titleLabel: resultsMetricLabel(metric, translate),
       definitionTooltipKey: metricConfig.localizedDescription,
     };
-  }, [experimentId, metric, resource, timeSpec]);
+  }, [experimentId, metric, resource, timeSpec, translate]);
 
   const chart = useMemo(() => {
     return isSRMDetected ? (
       <SingleChartCardContainer
-        titleLabel={titleLabel ?? translate(titleKey)}
+        titleLabel={titleLabel}
         chartSummarySpecs={emptySummarySpec.totalSummaryTypes}
         abnormalState={{
           status: ChartAbnormalStatus.NoData,
@@ -136,7 +131,6 @@ const ExperimentMetricsResultChart: FC<ExperimentMetricsResultChartProps> = ({
       </SingleChartCardContainer>
     ) : (
       <RAQIV2GenericChart
-        titleKey={titleKey}
         titleLabel={titleLabel}
         definitionTooltipKey={definitionTooltipKey}
         spec={chartSpec}
@@ -148,7 +142,7 @@ const ExperimentMetricsResultChart: FC<ExperimentMetricsResultChartProps> = ({
         displayOptions={{ hideTotalSeriesInChart: true }}
       />
     );
-  }, [chartSpec, definitionTooltipKey, isSRMDetected, titleKey, titleLabel, translate]);
+  }, [chartSpec, definitionTooltipKey, isSRMDetected, titleLabel, translate]);
 
   return (
     <>

@@ -41,7 +41,7 @@ import {
   DEFAULT_EARLY_HARM_UPDATE_FREQUENCY_MINS,
 } from '../constants/earlyHarmAnalysisDefaults';
 import type { ResultsMetric } from '../utils/resultsMetric';
-import { resultsMetricRaqiMetric } from '../utils/resultsMetric';
+import { resultsMetricLabel, resultsMetricRaqiMetric } from '../utils/resultsMetric';
 import ConfidenceIntervalDialog, {
   type ConfidenceIntervalDialogContentProps,
 } from './ConfidenceIntervalDialog';
@@ -339,15 +339,11 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
     ],
   );
 
-  // The localized row label for a results metric: the creator-provided name for
-  // custom metrics, the metric catalog's localized name for built-ins.
+  // The localized row label for a results metric (creator name for custom, the
+  // metric catalog's localized name for built-ins). Shared with the chart so a
+  // metric reads the same label everywhere on the results tab.
   const metricLabel = useCallback(
-    (resultsMetric: ResultsMetric): string =>
-      resultsMetric.type === 'custom'
-        ? resultsMetric.name
-        : translate(
-            getAnalyticsMetricDisplayConfig(resultsMetricRaqiMetric(resultsMetric)).localizedName,
-          ),
+    (resultsMetric: ResultsMetric): string => resultsMetricLabel(resultsMetric, translate),
     [translate],
   );
 
@@ -443,15 +439,7 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
             ? { rowDisabled: true }
             : undefined;
 
-          const metricTitle =
-            resultsMetric.type === 'custom'
-              ? resultsMetric.name
-              : translate(
-                  translationKey(
-                    `Title.Chart.${raqiMetric}`,
-                    TranslationNamespace.UniverseConfigAndExperimentation,
-                  ),
-                );
+          const metricTitle = metricLabel(resultsMetric);
 
           // A custom metric can legitimately return rows for only some variants
           // (e.g. the tracked event never fired for the baseline), so the

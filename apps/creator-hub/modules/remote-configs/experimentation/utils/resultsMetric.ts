@@ -1,6 +1,9 @@
+import type { TranslationKeyToFormattedText } from '@modules/analytics-translations/types';
 import logAnalyticsError from '@modules/charts-generic/utils/logAnalyticsError';
 import type { TRAQIV2NumericUIMetric } from '@modules/experience-analytics-shared/constants/AnalyticsMetricDisplayConfig';
-import { isNumericUIMetric } from '@modules/experience-analytics-shared/constants/AnalyticsMetricDisplayConfig';
+import getAnalyticsMetricDisplayConfig, {
+  isNumericUIMetric,
+} from '@modules/experience-analytics-shared/constants/AnalyticsMetricDisplayConfig';
 import { ExperimentMetricToRAQIV2Metric } from '../../api/makeValidatedExperimentationAPI';
 import type { ExperimentMetric } from '../../api/universeExperimentationClientEnums';
 import type { OrderedGoalMetric } from './experimentMetricConfiguration';
@@ -39,6 +42,19 @@ export const resultsMetricKey = (metric: ResultsMetric): string =>
 // (value type / isPositiveGood) for a results metric.
 export const resultsMetricRaqiMetric = (metric: ResultsMetric): TRAQIV2NumericUIMetric =>
   metric.type === 'builtIn' ? ExperimentMetricToRAQIV2Metric[metric.metric] : metric.raqiMetric;
+
+// The localized display label for a results metric: the creator-provided name
+// for custom metrics, and the metric catalog's localized name (from the
+// analytics config) for built-ins. Used everywhere the metric is shown on the
+// results tab — table rows, the chart title, and the chart's metric selector —
+// so a metric reads the same label in every spot.
+export const resultsMetricLabel = (
+  metric: ResultsMetric,
+  translate: TranslationKeyToFormattedText,
+): string =>
+  metric.type === 'custom'
+    ? metric.name
+    : translate(getAnalyticsMetricDisplayConfig(resultsMetricRaqiMetric(metric)).localizedName);
 
 /**
  * Resolve an ordered goal/learning metric list (built-in + custom interleaved)
