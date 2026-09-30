@@ -23,7 +23,6 @@ export enum FeatureFlagName {
   rtbfSettingAllowlist = 'rtbfSettingAllowlist',
   enable2D3DUnificationBanner = 'enable2D3DUnificationBanner',
   unification2D3DBannerLearnMoreUrl = 'unification2D3DBannerLearnMoreUrl',
-  enableUgcUploadPublishBlockBanner = 'enableUgcUploadPublishBlockBanner',
   enableIpPlatformMatchesTableEsIndexImprovements = 'enableIpPlatformMatchesTableEsIndexImprovements',
 }
 
@@ -54,6 +53,5 @@ export const featureFlagDefaults = defineFeatureFlagDefaults({
   [FeatureFlagName.rtbfSettingAllowlist]: '',
   [FeatureFlagName.enable2D3DUnificationBanner]: false,
   [FeatureFlagName.unification2D3DBannerLearnMoreUrl]: '',
-  [FeatureFlagName.enableUgcUploadPublishBlockBanner]: false,
   [FeatureFlagName.enableIpPlatformMatchesTableEsIndexImprovements]: false,
 } as const);

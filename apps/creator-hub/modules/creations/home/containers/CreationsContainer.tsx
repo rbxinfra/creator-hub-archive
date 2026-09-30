@@ -19,7 +19,6 @@ import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import { readQueryValue } from '@modules/miscellaneous/utils/queryToString';
 import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import ToolboxServiceApiRoot from '@modules/toolboxService/ToolboxServiceApiProvider';
-import UgcUploadPublishBlockBanner from '../../avatarItem/components/UgcUploadPublishBlockBanner';
 import Unification2D3DBanner from '../../avatarItem/components/Unification2D3DBanner';
 import { isOnItemTab } from '../../avatarItem/utils/avatarMenuMapUtils';
 import {
@@ -421,7 +420,6 @@ const CreationsContainer: FunctionComponent<React.PropsWithChildren<CreationsCon
           )}
           {shouldRenderGrowthBannerOnTab && <AudienceReachGrowthOpportunitiesBanner />}
           {showMarketplaceItemBanners && <Unification2D3DBanner />}
-          {showMarketplaceItemBanners && <UgcUploadPublishBlockBanner />}
           {assetsGridContainer}
         </Grid>
       </section>

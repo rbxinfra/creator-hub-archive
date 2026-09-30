@@ -4,7 +4,7 @@ import NextLink from 'next/link';
 import { useRouter } from 'next/router';
 import { useQueryClient } from '@tanstack/react-query';
 import type { ControllerRenderProps, SubmitHandler } from 'react-hook-form';
-import { Controller, useForm, useWatch } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { CreatorTierEnum } from '@rbx/client-core-content-api/v1';
 import { ReleaseStatus, ReleaseTransitionError } from '@rbx/client-experience-releases-api/v1';
 import { UniversePlayerHostingStatus } from '@rbx/client-player-hosted-events-api/v1';
@@ -45,7 +45,6 @@ import {
 } from '@rbx/ui';
 import { enableMeshTextureApiRemoveIdVerification } from '@generated/flags/gameEngineGeometry';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
-import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { useAuthentication } from '@modules/authentication/providers';
 import type { TGroup } from '@modules/authentication/types';
 import developClient, {
@@ -65,7 +64,6 @@ import { toastDurationTime, CreatorType } from '@modules/miscellaneous/common';
 import { ACCOUNT_VERIFICATION_URL } from '@modules/miscellaneous/common/constants/linkConstants';
 import FormMode from '@modules/miscellaneous/common/enums/FormMode';
 import useFormSubmissionAnalytics from '@modules/miscellaneous/hooks/useFormSubmissionAnalytics';
-import TranslationNamespace from '@modules/miscellaneous/localization/enums/TranslationNamespace';
 import { creatorHub, www } from '@modules/miscellaneous/urls';
 import { getEnumKeyByValue } from '@modules/miscellaneous/utils';
 import { useCreatorGameopsFlags } from '@modules/player-support/flags/useCreatorGameopsFlags';
@@ -115,8 +113,6 @@ const hasValidPromotionalTextLength = (value?: string) =>
   (value ?? '').length <= PromotionalTextMaxLength;
 const hasValidExperienceTitleLength = (name?: string, promotionalText?: string) =>
   (name ?? '').length + (promotionalText ?? '').length <= ExperienceTitleMaxLength;
-const getRemainingNameLength = (promotionalText?: string) =>
-  Math.max(0, ExperienceTitleMaxLength - (promotionalText ?? '').length);
 
 const ConfigureExperienceRegisterOptions = {
   name: {
@@ -262,7 +258,6 @@ const ConfigureExperienceForm: FunctionComponent<
   const isPromotionalTextEnabled = usePromotionalTextEnabled(universeConfiguration.promotionalText);
   const promotionalTextLengthError = translate('Error.PromotionalTextTooLong');
   const experienceTitleLengthError = translate('Error.ExperienceTitleTooLong');
-
   const configureExperienceFormDefaultValue = useMemo(() => {
     return {
       name: universeConfiguration.name,
@@ -296,11 +291,6 @@ const ConfigureExperienceForm: FunctionComponent<
     defaultValues: configureExperienceFormDefaultValue,
     shouldUnregister: true,
   });
-  const currentPromotionalText = useWatch({
-    control,
-    name: 'promotionalText',
-    disabled: !isPromotionalTextEnabled,
-  });
   const { isSubmitting, errors, isValid, isValidating, isDirty, dirtyFields } = formState;
 
   useEffect(() => {
@@ -312,9 +302,6 @@ const ConfigureExperienceForm: FunctionComponent<
   const selectedAudiences = watch('audiences');
 
   const currentPrivacy = watch('privacy');
-  const nameCharacterLimit = isPromotionalTextEnabled
-    ? getRemainingNameLength(currentPromotionalText)
-    : ExperienceNameMaxLength;
 
   const isAudiencePublic = selectedAudiences?.includes(Audience.Public) ?? false;
 
@@ -1234,7 +1221,7 @@ const ConfigureExperienceForm: FunctionComponent<
                 multiline
                 required
                 id='name'
-                inputProps={{ maxLength: nameCharacterLimit }}
+                inputProps={{ maxLength: ExperienceNameMaxLength }}
                 label={translate('Label.Name')}
                 helperText={
                   errors.name && errors.name.message
@@ -1242,7 +1229,7 @@ const ConfigureExperienceForm: FunctionComponent<
                       ? errors.name.message
                       : translate(errors.name.message)
                     : translate('Message.CharacterLimit', {
-                        limit: nameCharacterLimit.toString(),
+                        limit: ExperienceNameMaxLength.toString(),
                       })
                 }
               />
@@ -1277,11 +1264,27 @@ const ConfigureExperienceForm: FunctionComponent<
                   error={!!errors.promotionalText}
                   fullWidth
                   id='promotionalText'
+                  inputProps={{ maxLength: PromotionalTextMaxLength }}
                   label={translate('Label.PromotionalText')}
                   helperText={
                     errors.promotionalText && errors.promotionalText.message
                       ? errors.promotionalText.message
-                      : translate('Description.PromotionalText')
+                      : translateHTML('Description.PromotionalTextLearnMore', [
+                          {
+                            opening: 'linkStart',
+                            closing: 'linkEnd',
+                            content(chunks) {
+                              return (
+                                <Link
+                                  href={creatorHub.docs.getMakeExperiencePublicUrl()}
+                                  color='inherit'
+                                  underline='always'>
+                                  {chunks}
+                                </Link>
+                              );
+                            },
+                          },
+                        ])
                   }
                 />
               )}
@@ -1628,13 +1631,7 @@ const ConfigureExperienceForm: FunctionComponent<
         {isPlayerHostedEventsEnabled && (
           <Grid container item XSmall={12}>
             <Grid item XSmall={12}>
-              <FormLabel>
-                {tPendingTranslation(
-                  'Player Hosted Events',
-                  'Section label for player-hosted events settings on the experience configure page',
-                  translationKey('Label.PlayerHostedEvents', TranslationNamespace.ConfigureItem),
-                )}
-              </FormLabel>
+              <FormLabel>{translate('Label.PlayerHostedEvents')}</FormLabel>
             </Grid>
             <Grid item XSmall={12}>
               <Controller
@@ -1768,13 +1765,7 @@ const ConfigureExperienceForm: FunctionComponent<
 
         <Grid container item XSmall={12}>
           <Grid item XSmall={12}>
-            <FormLabel>
-              {tPendingTranslation(
-                'APIs',
-                'Section label for the API access checkboxes on the experience settings page',
-                translationKey('Label.APIs', TranslationNamespace.ConfigureItem),
-              )}
-            </FormLabel>
+            <FormLabel>{translate('Label.APIs')}</FormLabel>
           </Grid>
           <Grid item XSmall={12}>
             <Controller

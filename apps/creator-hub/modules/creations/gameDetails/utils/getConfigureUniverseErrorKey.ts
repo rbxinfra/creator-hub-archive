@@ -3,10 +3,12 @@ import tryParseResponseError from '@modules/clients/utils/tryParseResponseError'
 import { getEnumKeyByValue } from '@modules/miscellaneous/utils/enumUtils';
 
 const UnknownErrorKey = 'Error.UnknownError';
-const ConfigureItemErrorKeys = new Set([
+const ConfigureItemErrorKeys = [
   'Error.PromotionalTextRejected',
   'Error.PromotionalTextSafetyUnavailable',
-]);
+] as const;
+type TConfigureItemErrorKey = (typeof ConfigureItemErrorKeys)[number];
+const ConfigureItemErrorKeySet = new Set<string>(ConfigureItemErrorKeys);
 
 export const getConfigureUniverseErrorKey = async (error: unknown): Promise<string> => {
   const parsedError = await tryParseResponseError(error);
@@ -14,5 +16,5 @@ export const getConfigureUniverseErrorKey = async (error: unknown): Promise<stri
   return nameOfError === null ? UnknownErrorKey : `Error.${nameOfError}`;
 };
 
-export const isConfigureItemErrorKey = (errorKey: string): boolean =>
-  ConfigureItemErrorKeys.has(errorKey);
+export const isConfigureItemErrorKey = (errorKey: string): errorKey is TConfigureItemErrorKey =>
+  ConfigureItemErrorKeySet.has(errorKey);

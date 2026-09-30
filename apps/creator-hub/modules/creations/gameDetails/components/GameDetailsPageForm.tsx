@@ -24,6 +24,7 @@ import { getGenreType } from '@modules/experience-genre/utils/genreTypeUtils';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { creatorHub, www } from '@modules/miscellaneous/urls';
 import OwnershipContainer from '../../basicSettings/components/Ownership/OwnershipContainer';
+import { isConfigureItemErrorKey } from '../utils/getConfigureUniverseErrorKey';
 
 const ExperienceNameMaxLength = 50;
 const PromotionalTextMaxLength = 25;
@@ -43,8 +44,6 @@ const hasValidPromotionalTextLength = (value?: string) =>
   (value ?? '').length <= PromotionalTextMaxLength;
 const hasValidExperienceTitleLength = (name?: string, promotionalText?: string) =>
   (name ?? '').length + (promotionalText ?? '').length <= ExperienceTitleMaxLength;
-const getRemainingNameLength = (promotionalText?: string) =>
-  Math.max(0, ExperienceTitleMaxLength - (promotionalText ?? '').length);
 
 const FieldHelperText: FunctionComponent<{ children: ReactNode }> = ({ children }) => (
   <span className='text-body-small content-muted'>{children}</span>
@@ -68,6 +67,14 @@ const DocsHelperLink: FunctionComponent<{ href: string; children: ReactNode }> =
     {children}
   </Link>
 );
+
+const PromotionalTextLearnMoreLinkTag = {
+  opening: 'linkStart',
+  closing: 'linkEnd',
+  content: (chunks: ReactNode) => (
+    <DocsHelperLink href={creatorHub.docs.getMakeExperiencePublicUrl()}>{chunks}</DocsHelperLink>
+  ),
+};
 
 const MeshTextureActionableLinkTags = [
   {
@@ -204,11 +211,7 @@ const GameDetailsPageForm: FunctionComponent<TGameDetailsPageFormProps> = ({
   });
   const currentValues = useWatch({ control, defaultValue: initialValues });
   const selectedGenre = currentValues.genre ?? '';
-  const currentPromotionalText = currentValues.promotionalText;
   const hasUnsavedChanges = !doFormValuesMatch(currentValues, initialValues);
-  const nameCharacterLimit = isPromotionalTextEnabled
-    ? getRemainingNameLength(currentPromotionalText)
-    : ExperienceNameMaxLength;
 
   const translateConfigureItem = useCallback(
     (
@@ -311,7 +314,7 @@ const GameDetailsPageForm: FunctionComponent<TGameDetailsPageFormProps> = ({
                 size='Large'
                 label={translateConfigureItem('Label.Name')}
                 isRequired
-                maxLength={nameCharacterLimit}
+                maxLength={ExperienceNameMaxLength}
                 hasError={Boolean(errors.name) || nameSubmissionErrorKey !== undefined}
                 error={
                   errors.name?.message === RequiredErrorKey ||
@@ -325,7 +328,7 @@ const GameDetailsPageForm: FunctionComponent<TGameDetailsPageFormProps> = ({
                   <FieldHelperText>
                     {translateConfigureItem('Label.CountOfTotal', {
                       characterCount: field.value.length.toString(),
-                      totalCharacters: nameCharacterLimit.toString(),
+                      totalCharacters: ExperienceNameMaxLength.toString(),
                     })}
                   </FieldHelperText>
                 }
@@ -374,7 +377,11 @@ const GameDetailsPageForm: FunctionComponent<TGameDetailsPageFormProps> = ({
                   }
                   helperText={
                     <FieldHelperText>
-                      {translateConfigureItem('Description.PromotionalText')}
+                      {translateWithNamespaceHTML(
+                        TranslationNamespace.ConfigureItem,
+                        'Description.PromotionalTextLearnMore',
+                        [PromotionalTextLearnMoreLinkTag],
+                      )}
                     </FieldHelperText>
                   }
                   onChange={(event) => {
@@ -592,7 +599,9 @@ const GameDetailsPageForm: FunctionComponent<TGameDetailsPageFormProps> = ({
           <Alert severity='Error' variant='Feedback' hasCloseAffordance={false}>
             {submissionErrorKey === CreatorAccountTooYoungErrorKey
               ? translateHTML(CreatorAccountTooYoungErrorKey, [PublicEligibilityLinkTag])
-              : translate(submissionErrorKey)}
+              : isConfigureItemErrorKey(submissionErrorKey)
+                ? translateConfigureItem(submissionErrorKey)
+                : translate(submissionErrorKey)}
           </Alert>
         )}
       </div>
