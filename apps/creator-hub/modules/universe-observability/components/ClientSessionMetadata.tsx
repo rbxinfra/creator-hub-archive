@@ -142,6 +142,16 @@ const ClientSessionMetadata: FC<ClientSessionMetadataProps> = ({ universeId, ses
           TranslationNamespace.ServerManagement,
         ),
       ),
+      funnelEvents: tPendingTranslation(
+        'Contains funnel events',
+        'Filter for client sessions that include selected funnel events.',
+        translationKey('Label.ContainsFunnelEvents', TranslationNamespace.ServerManagement),
+      ),
+      customEvents: tPendingTranslation(
+        'Contains custom events',
+        'Filter for client sessions that include selected custom events.',
+        translationKey('Label.ContainsCustomEvents', TranslationNamespace.ServerManagement),
+      ),
       playerSupportRequests: tPendingTranslation(
         'Player support requests',
         'Label for player support requests filed during a client session.',
@@ -223,6 +233,22 @@ const ClientSessionMetadata: FC<ClientSessionMetadataProps> = ({ universeId, ses
           raqiTranslationDependencies,
         ),
       },
+      ...(metadata.funnelTags.length > 0
+        ? [
+            {
+              label: labels.funnelEvents,
+              value: metadata.funnelTags.join(', '),
+            },
+          ]
+        : []),
+      ...(metadata.customTags.length > 0
+        ? [
+            {
+              label: labels.customEvents,
+              value: metadata.customTags.join(', '),
+            },
+          ]
+        : []),
       ...(shouldShowPlayerSupportRequests
         ? [
             {

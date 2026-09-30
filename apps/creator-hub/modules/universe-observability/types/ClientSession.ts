@@ -29,7 +29,9 @@ export const ClientSessionSchema = z.object({
     z.number().nonnegative().nullable(),
   ),
   platform: z.enum(Platform),
-  // The API marks this array nullable; treat missing/null as none rather than failing the session.
+  // The API marks these arrays nullable; treat missing/null as none rather than failing the session.
+  customTags: z.preprocess((val) => val ?? [], z.array(z.string())),
+  funnelTags: z.preprocess((val) => val ?? [], z.array(z.string())),
   playerSupportRequestIds: z.preprocess((val) => val ?? [], z.array(z.string())),
   // The API omits the flag for sessions it recorded no logs for.
   hasSessionLog: z.preprocess((val) => val ?? false, z.boolean()),
