@@ -211,7 +211,7 @@ function ItemDetails(props: ItemDetailsProps) {
             {isTaxonomyChanged && taxonomyDisplayName && (
               <Chip variant='outlined' color='secondary' label={taxonomyDisplayName} />
             )}
-            {settings.isHdEnabled && isHd && (
+            {isHd && (
               <Tooltip title={translate('Label.HDDescription')} placement='top'>
                 <Chip variant='outlined' color='secondary' label={translate('Label.HD')} />
               </Tooltip>
