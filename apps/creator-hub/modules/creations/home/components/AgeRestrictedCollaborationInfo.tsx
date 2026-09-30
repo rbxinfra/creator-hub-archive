@@ -3,11 +3,11 @@ import React, { useCallback, useState } from 'react';
 import { resolveUrl } from '@rbx/env-utils';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { Alert, AlertTitle, Button, Link, Typography } from '@rbx/ui';
+import { AGE_VERIFICATION_UPSELL_GET_STARTED_URL } from '@modules/age-verification-upsell/constants';
 import { useAgeVerificationUpsellContext } from '@modules/age-verification-upsell/context/AgeVerificationUpsellContext';
 import CreatorDashboardEventType from '@modules/eventStream/enum/CreatorDashboardEventType';
 import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLoggerProvider';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import EstablishTrustDialog, { EstablishTrustDialogSource } from './EstablishTrustDialog';
 
 interface AgeRestrictedCollaborationInfoProps {
@@ -23,7 +23,6 @@ const AgeRestrictedCollaborationInfo: FunctionComponent<AgeRestrictedCollaborati
   const { translate } = useTranslation();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const { isBannerEligible } = useAgeVerificationUpsellContext();
-  const { settings } = useSettings();
   const { unifiedLogger } = useUnifiedLoggerProvider();
 
   const trackAddTrustedConnectionsClick = useCallback(() => {
@@ -99,7 +98,7 @@ const AgeRestrictedCollaborationInfo: FunctionComponent<AgeRestrictedCollaborati
           );
         }}
         onAskParent={() => {
-          window.open(settings.ageVerificationUpsellGetStartedUrl, '_blank', 'noopener,noreferrer');
+          window.open(AGE_VERIFICATION_UPSELL_GET_STARTED_URL, '_blank', 'noopener,noreferrer');
         }}
       />
     </>

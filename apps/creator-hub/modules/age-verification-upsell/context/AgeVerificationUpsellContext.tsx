@@ -2,8 +2,12 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import { useRobloxAuthentication } from '@rbx/auth';
 import CreatorDashboardEventType from '@modules/eventStream/enum/CreatorDashboardEventType';
 import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLoggerProvider';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import { getAgeVerificationUpsellFeatureAccess } from '../clients/ageVerificationUpsellFeatureAccess';
+import {
+  AGE_VERIFICATION_UPSELL_BANNER_END_DATE,
+  AGE_VERIFICATION_UPSELL_BANNER_HIGH_PRIORITY_DATE,
+  AGE_VERIFICATION_UPSELL_BANNER_START_DATE,
+} from '../constants';
 import { getIsDismissedToday, setIsDismissedToday } from '../repositories/bannerDismissal';
 
 export type UpsellMode = 'ageVerification' | 'establishTrust';
@@ -52,22 +56,17 @@ export const getEligibility = async (): Promise<UpsellEligibility> => {
 };
 
 export const AgeVerificationUpsellProvider: React.FC<React.PropsWithChildren> = ({ children }) => {
-  const {
-    settings: {
-      ageVerificationUpsellBannerStartDate,
-      ageVerificationUpsellBannerEndDate,
-      ageVerificationUpsellBannerHighPriorityDate,
-    },
-  } = useSettings();
   const [isDismissed, setIsDismissed] = useState(true);
   const [upsellEligibility, setUpsellEligibility] = useState<UpsellEligibility>('doNotShow');
   const { isFetched: isAuthLoaded, user } = useRobloxAuthentication();
   const { unifiedLogger } = useUnifiedLoggerProvider();
 
   const memoizedValues = useMemo(() => {
-    const startDate = isoDateStringToLocalDate(ageVerificationUpsellBannerStartDate);
-    const endDate = isoDateStringToLocalDate(ageVerificationUpsellBannerEndDate);
-    const highPriorityDate = isoDateStringToLocalDate(ageVerificationUpsellBannerHighPriorityDate);
+    const startDate = isoDateStringToLocalDate(AGE_VERIFICATION_UPSELL_BANNER_START_DATE);
+    const endDate = isoDateStringToLocalDate(AGE_VERIFICATION_UPSELL_BANNER_END_DATE);
+    const highPriorityDate = isoDateStringToLocalDate(
+      AGE_VERIFICATION_UPSELL_BANNER_HIGH_PRIORITY_DATE,
+    );
     const now = new Date();
 
     const isHighPriority = highPriorityDate <= now;
@@ -78,11 +77,7 @@ export const AgeVerificationUpsellProvider: React.FC<React.PropsWithChildren> = 
       isHighPriority,
       isEnabled,
     };
-  }, [
-    ageVerificationUpsellBannerEndDate,
-    ageVerificationUpsellBannerStartDate,
-    ageVerificationUpsellBannerHighPriorityDate,
-  ]);
+  }, []);
 
   const { isHighPriority, isEnabled } = memoizedValues;
 

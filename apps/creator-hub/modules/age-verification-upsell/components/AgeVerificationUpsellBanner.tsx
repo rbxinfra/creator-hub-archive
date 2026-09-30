@@ -5,8 +5,9 @@ import useImpressionObserver from '@modules/charts-generic/charts/hooks/useImpre
 import CreatorDashboardEventType from '@modules/eventStream/enum/CreatorDashboardEventType';
 import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLoggerProvider';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import {
+  AGE_VERIFICATION_UPSELL_GET_STARTED_URL,
+  AGE_VERIFICATION_UPSELL_VIEW_DETAILS_URL,
   ESTABLISH_TRUST_UPSELL_GET_STARTED_URL,
   ESTABLISH_TRUST_UPSELL_VIEW_DETAILS_URL,
 } from '../constants';
@@ -27,9 +28,6 @@ const AgeVerificationUpsellBannerComponent = ({
   trackingPage,
   alertRedesignVariant,
 }: AgeVerificationUpsellBannerProps) => {
-  const {
-    settings: { ageVerificationUpsellGetStartedUrl, ageVerificationUpsellViewDetailsUrl },
-  } = useSettings();
   const { isBannerVisible, isHighPriority, variant, dismissBanner } =
     useAgeVerificationUpsellContext();
   const { classes } = useAgeVerificationUpsellBannerStyles();
@@ -105,8 +103,8 @@ const AgeVerificationUpsellBannerComponent = ({
     default:
       titleTextKey = 'Title.AgeVerificationBanner';
       bodyTextKey = 'Label.AgeVerificationBanner';
-      callToActionUrl = ageVerificationUpsellGetStartedUrl;
-      viewDetailsUrl = ageVerificationUpsellViewDetailsUrl;
+      callToActionUrl = AGE_VERIFICATION_UPSELL_GET_STARTED_URL;
+      viewDetailsUrl = AGE_VERIFICATION_UPSELL_VIEW_DETAILS_URL;
       break;
   }
 

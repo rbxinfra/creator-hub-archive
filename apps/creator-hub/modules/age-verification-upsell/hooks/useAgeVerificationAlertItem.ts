@@ -1,7 +1,8 @@
 import { useTranslation } from '@rbx/intl';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import type { UnifiedAlertItem } from '@modules/unified-alerts/types';
 import {
+  AGE_VERIFICATION_UPSELL_GET_STARTED_URL,
+  AGE_VERIFICATION_UPSELL_VIEW_DETAILS_URL,
   ESTABLISH_TRUST_UPSELL_GET_STARTED_URL,
   ESTABLISH_TRUST_UPSELL_VIEW_DETAILS_URL,
 } from '../constants';
@@ -14,9 +15,6 @@ import { useAgeVerificationUpsellContext } from '../context/AgeVerificationUpsel
  */
 export const useAgeVerificationAlertItem = (): UnifiedAlertItem | null => {
   const { translate } = useTranslation();
-  const {
-    settings: { ageVerificationUpsellGetStartedUrl, ageVerificationUpsellViewDetailsUrl },
-  } = useSettings();
   const { isBannerVisible, variant } = useAgeVerificationUpsellContext();
 
   let titleTextKey: string;
@@ -31,8 +29,8 @@ export const useAgeVerificationAlertItem = (): UnifiedAlertItem | null => {
     case 'ageVerification':
     default:
       titleTextKey = 'Title.AgeVerificationRequired';
-      callToActionUrl = ageVerificationUpsellGetStartedUrl;
-      learnMoreLink = ageVerificationUpsellViewDetailsUrl;
+      callToActionUrl = AGE_VERIFICATION_UPSELL_GET_STARTED_URL;
+      learnMoreLink = AGE_VERIFICATION_UPSELL_VIEW_DETAILS_URL;
       break;
   }
 

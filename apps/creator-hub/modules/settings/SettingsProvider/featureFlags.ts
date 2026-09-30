@@ -13,11 +13,6 @@ export enum FeatureFlagName {
   enableYourPlaceCreationExperimentDate = 'enableYourPlaceCreationExperimentDate',
   unratedExperienceBannerLink = 'unratedExperienceBannerLink',
   enableRentables = 'enableRentables',
-  ageVerificationUpsellBannerStartDate = 'ageVerificationUpsellBannerStartDate',
-  ageVerificationUpsellBannerEndDate = 'ageVerificationUpsellBannerEndDate',
-  ageVerificationUpsellBannerHighPriorityDate = 'ageVerificationUpsellBannerHighPriorityDate',
-  ageVerificationUpsellGetStartedUrl = 'ageVerificationUpsellGetStartedUrl',
-  ageVerificationUpsellViewDetailsUrl = 'ageVerificationUpsellViewDetailsUrl',
   enableImageTranslationEnrollment = 'enableImageTranslationEnrollment',
   enableImageTranslationListingTab = 'enableImageTranslationListingTab',
   enableSharedTranslationListComponents = 'enableSharedTranslationListComponents',
@@ -55,15 +50,6 @@ export const featureFlagDefaults = defineFeatureFlagDefaults({
   [FeatureFlagName.unratedExperienceBannerLink]: '',
   [FeatureFlagName.enableRentables]: false,
 
-  [FeatureFlagName.ageVerificationUpsellBannerStartDate]: new Date('2025-12-03').toISOString(),
-  [FeatureFlagName.ageVerificationUpsellBannerEndDate]: new Date('2026-06-01').toISOString(),
-  [FeatureFlagName.ageVerificationUpsellBannerHighPriorityDate]: new Date(
-    '2026-01-21',
-  ).toISOString(),
-  [FeatureFlagName.ageVerificationUpsellGetStartedUrl]:
-    'https://www.roblox.com/my/account?creatorCollaboration',
-  [FeatureFlagName.ageVerificationUpsellViewDetailsUrl]:
-    'https://devforum.roblox.com/t/age-check-notifications-in-studio-and-creator-hub/4117693',
   [FeatureFlagName.enableImageTranslationEnrollment]: false,
   [FeatureFlagName.enableImageTranslationListingTab]: false,
   [FeatureFlagName.enableSharedTranslationListComponents]: false,

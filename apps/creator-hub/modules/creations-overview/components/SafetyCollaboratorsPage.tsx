@@ -7,13 +7,13 @@ import { useTranslation, withTranslation } from '@rbx/intl';
 import { Grid, Link, Typography } from '@rbx/ui';
 import { AgeVerificationUpsellPage } from '@modules/age-verification-upsell/components/AgeVerificationUpsellBanner';
 import AgeVerificationUpsellPersistentBanner from '@modules/age-verification-upsell/components/AgeVerificationUpsellPersistentBanner';
+import { AGE_VERIFICATION_UPSELL_GET_STARTED_URL } from '@modules/age-verification-upsell/constants';
 import EstablishTrustDialog, {
   EstablishTrustDialogSource,
 } from '@modules/creations/home/components/EstablishTrustDialog';
 import CreatorDashboardEventType from '@modules/eventStream/enum/CreatorDashboardEventType';
 import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLoggerProvider';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import useCollaborationStatus from '../hooks/useCollaborationStatus';
 import useCollaborators, { type UseCollaboratorsResult } from '../hooks/useCollaborators';
 import useOwnerCollaborators from '../hooks/useOwnerCollaborators';
@@ -24,7 +24,6 @@ const SafetyCollaboratorsPage: FunctionComponent = () => {
   const { translate, translateHTML } = useTranslation();
   const router = useRouter();
   const universeId = Number(router.query.id);
-  const { settings } = useSettings();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const { unifiedLogger } = useUnifiedLoggerProvider();
   const impressionSentRef = useRef(false);
@@ -85,8 +84,8 @@ const SafetyCollaboratorsPage: FunctionComponent = () => {
     );
   }, []);
   const handleAskParent = useCallback(() => {
-    window.open(settings.ageVerificationUpsellGetStartedUrl, '_blank', 'noopener,noreferrer');
-  }, [settings.ageVerificationUpsellGetStartedUrl]);
+    window.open(AGE_VERIFICATION_UPSELL_GET_STARTED_URL, '_blank', 'noopener,noreferrer');
+  }, []);
 
   const showOwnerView = isAdmin;
 
@@ -150,6 +149,7 @@ const SafetyCollaboratorsPage: FunctionComponent = () => {
       )}
       {isShowingSuccessBanner && (
         <div className='margin-bottom-medium'>
+          {/* oxlint-disable-next-line typescript/no-deprecated -- pre-existing FeedbackBanner usage; migration is out of scope for the CRF-7125 flag cleanup */}
           <FeedbackBanner
             title={translate('Label.AllSetCollaborators')}
             layout='Inline'
