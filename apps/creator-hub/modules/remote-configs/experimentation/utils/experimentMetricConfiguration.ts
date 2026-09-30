@@ -283,11 +283,11 @@ const namedMetricInput = (goalMetric: ExperimentMetric): ExperimentMetricInput =
 /**
  * Build the backend `metricConfiguration` from a {@link MetricSelectionConfiguration}.
  *
- * - The primary goal is the first `goalMetrics` entry: the custom metric named
+ * - The primary goal is the single `goalMetrics` entry: the custom metric named
  *   by `goalCustomMetricClientId` if set (and present), otherwise the built-in
  *   `goalMetric`.
- * - For the Custom set the remaining custom metrics follow the primary goal
- *   (the primary custom metric is not duplicated).
+ * - For the Custom set the remaining (non-primary) custom metrics are sent as
+ *   `learningMetrics`, not goals — only the chosen primary is a goal metric.
  */
 export const buildMetricConfiguration = ({
   metricTemplateType,
@@ -325,15 +325,22 @@ export const buildMetricConfiguration = ({
     goalMetrics.push(namedMetricInput(goalMetric));
   }
 
-  if (metricTemplateType === MetricTemplateType.Custom) {
-    goalMetrics.push(
-      ...customMetrics.filter((metric) => metric.id !== primaryCustomMetric?.id).map(toInput),
-    );
-  }
+  // For the Custom set the non-primary custom metrics are tracked as learning
+  // metrics, so only the chosen primary goal ends up as a goal metric. For the
+  // other sets no learning metrics are sent (the backend applies its defaults).
+  const learningMetrics: ExperimentMetricInput[] =
+    metricTemplateType === MetricTemplateType.Custom
+      ? customMetrics.filter((metric) => metric.id !== primaryCustomMetric?.id).map(toInput)
+      : [];
 
   return {
     metricTemplateType: METRIC_TEMPLATE_TYPE_TO_API[metricTemplateType],
-    metricSelection: { goalMetrics },
+    metricSelection: {
+      goalMetrics,
+      // Only include the key when there are learning metrics to send, so the
+      // Default/Ads payload shape (goal-only) is unchanged.
+      ...(learningMetrics.length > 0 ? { learningMetrics } : {}),
+    },
   };
 };
 

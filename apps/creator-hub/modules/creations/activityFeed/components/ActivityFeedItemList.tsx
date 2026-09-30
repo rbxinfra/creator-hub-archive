@@ -1,10 +1,10 @@
 import type { FunctionComponent } from 'react';
 import React, { useMemo } from 'react';
+import { Table, TableBody, TableHeader, TableHeaderCell, TableRow } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
-import { Table, TableBody, TableCell, TableContainer, TableHead, Typography } from '@rbx/ui';
+import { TableContainer } from '@rbx/ui';
 import type { ActivityFeedItemInfo } from '../hooks/useActivityFeedItemInfo';
 import ActivityFeedItem from './ActivityFeedItem';
-import useActivityFeedItemListStyles from './ActivityFeedItemList.styles';
 
 interface ActivityFeedItemListProps {
   activityFeedItems: ActivityFeedItemInfo[];
@@ -15,34 +15,40 @@ interface ActivityFeedItemListProps {
 const ActivityFeedItemList: FunctionComponent<
   React.PropsWithChildren<ActivityFeedItemListProps>
 > = ({ activityFeedItems, isSmallScreen, includeLocationColumn }) => {
-  const {
-    classes: { table },
-  } = useActivityFeedItemListStyles();
   const { translate } = useTranslation();
 
   const tableHeader = useMemo(
     () => (
-      <TableHead>
-        <TableCell width='65%'>
-          <Typography variant='tableHead'>{translate('Heading.TableColumnEvent')}</Typography>
-        </TableCell>
-        <TableCell>
-          <Typography variant='tableHead'>{translate('Heading.TableColumnChangedBy')}</Typography>
-        </TableCell>
-        {includeLocationColumn && (
-          <TableCell>
-            <Typography variant='tableHead'>{translate('Heading.TableColumnLocation')}</Typography>
-          </TableCell>
-        )}
-        <TableCell width='5%' />
-      </TableHead>
+      <TableHeader>
+        <TableRow>
+          <TableHeaderCell
+            className='height-1400 !padding-y-large !padding-x-large [&>div]:content-emphasis'
+            style={{ width: '65%' }}>
+            {translate('Heading.TableColumnEvent')}
+          </TableHeaderCell>
+          <TableHeaderCell className='height-1400 !padding-y-large !padding-x-large [&>div]:content-emphasis'>
+            {translate('Heading.TableColumnChangedBy')}
+          </TableHeaderCell>
+          {includeLocationColumn && (
+            <TableHeaderCell className='height-1400 !padding-y-large !padding-x-large [&>div]:content-emphasis'>
+              {translate('Heading.TableColumnLocation')}
+            </TableHeaderCell>
+          )}
+          <TableHeaderCell
+            className='height-1400 !padding-y-large !padding-x-large'
+            style={{ width: '5%' }}
+            aria-hidden='true'>
+            <span />
+          </TableHeaderCell>
+        </TableRow>
+      </TableHeader>
     ),
     [translate, includeLocationColumn],
   );
 
   return (
-    <TableContainer>
-      <Table className={table}>
+    <TableContainer className='[&>div]:bg-none'>
+      <Table className='[table-layout:fixed] grow margin-top-[var(--size-350)] width-full'>
         {!isSmallScreen && tableHeader}
         <TableBody>
           {activityFeedItems.map((item) => (

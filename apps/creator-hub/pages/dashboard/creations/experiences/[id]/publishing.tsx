@@ -49,6 +49,10 @@ const PublishingPage: NextLayoutPage = () => {
     navigateToExperiencePage('audience-reach');
   }, [navigateToExperiencePage]);
 
+  const handleOpenQuestionnaire = useCallback(() => {
+    navigateToExperiencePage('experience-questionnaire');
+  }, [navigateToExperiencePage]);
+
   const handleReachPlayersUnder16 = useCallback(() => {
     void router.push(publishingPermissionsPath);
   }, [router]);
@@ -81,6 +85,7 @@ const PublishingPage: NextLayoutPage = () => {
             unifiedLoggerClient={unifiedLoggerClient}
             onClose={handleClose}
             onManageReach={handleManageReach}
+            onOpenQuestionnaire={handleOpenQuestionnaire}
             onReachPlayersUnder16={handleReachPlayersUnder16}
             onPromoteWithAds={handlePromoteWithAds}
             onPlaytest={handlePlaytest}

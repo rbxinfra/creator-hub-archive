@@ -5,24 +5,16 @@ import {
   AccordionItem,
   AccordionItemContent,
   AccordionItemTrigger,
+  Icon,
+  Link,
+  TableCell,
+  TableRow,
 } from '@rbx/foundation-ui';
 import { Thumbnail2d, ThumbnailTypes } from '@rbx/thumbnails';
-import {
-  Typography,
-  Grid,
-  ListItemText,
-  Avatar,
-  Link,
-  ImageIcon,
-  TableRow,
-  TableCell,
-  RobuxIcon,
-} from '@rbx/ui';
 import unifiedLoggerClient from '@modules/eventStream/unifiedLoggerClient';
 import { ResourceType } from '../enums/ActivityFeedEnums';
 import type { ActivityFeedItemInfo } from '../hooks/useActivityFeedItemInfo';
 import { getEventTypeName } from '../utils/eventTypeUtils';
-import useActivityFeedItemStyles from './ActivityFeedItem.styles';
 import ActivityFeedItemCardContainer from './ActivityFeedItemCardContainer';
 
 interface ActivityFeedItemProps {
@@ -31,26 +23,14 @@ interface ActivityFeedItemProps {
   includeLocation: boolean;
 }
 
+const thumbnailContainerClass =
+  'relative flex items-center justify-center shrink-0 size-1000 clip margin-right-[15px]';
+
 const ActivityFeedItem: FunctionComponent<React.PropsWithChildren<ActivityFeedItemProps>> = ({
   activityFeedItemInfo,
   isSmallScreen,
   includeLocation,
 }) => {
-  const {
-    classes: {
-      thumbnail,
-      avatar,
-      itemRow,
-      bulletSymbol,
-      fullScreenTruncateStyles,
-      truncateContainer,
-      translationStringStyles,
-      cellPadding,
-      settingsLinkCell,
-      smallScreenTruncateUserName,
-      smallScreenTruncateLocation,
-    },
-  } = useActivityFeedItemStyles();
   const hasDescriptionDetails = Boolean(activityFeedItemInfo.descriptionDetails?.length);
   const hasActivityFeedItemLinks = [
     activityFeedItemInfo.viewBasicSettingsLink,
@@ -66,6 +46,9 @@ const ActivityFeedItem: FunctionComponent<React.PropsWithChildren<ActivityFeedIt
     <Link
       href={activityFeedItemInfo.thumbnailLink}
       target='_blank'
+      variant='Inline'
+      underline='none'
+      isExternal={false}
       onClick={() =>
         // Log click event when clicking on the event icon
         unifiedLoggerClient.logClickEvent({
@@ -75,7 +58,8 @@ const ActivityFeedItem: FunctionComponent<React.PropsWithChildren<ActivityFeedIt
           },
         })
       }>
-      <Avatar variant={variant} alt={altText} className={`${thumbnail} ${avatar}`}>
+      <span
+        className={`${thumbnailContainerClass} ${variant === 'rounded' ? 'radius-small' : 'radius-circle'} hover:bg-shift-300`}>
         <Thumbnail2d
           type={type}
           targetId={targetId}
@@ -83,7 +67,7 @@ const ActivityFeedItem: FunctionComponent<React.PropsWithChildren<ActivityFeedIt
           alt={altText}
           isPendingNewTarget={false}
         />
-      </Avatar>
+      </span>
     </Link>
   );
 
@@ -141,12 +125,12 @@ const ActivityFeedItem: FunctionComponent<React.PropsWithChildren<ActivityFeedIt
         );
       case ResourceType.Robux:
         return (
-          <Avatar variant='circular' alt='Robux Icon' className={thumbnail}>
-            <RobuxIcon fontSize='large' />
-          </Avatar>
+          <span className={`${thumbnailContainerClass} radius-circle bg-shift-200`}>
+            <Icon name='icon-filled-robux' size='Large' aria-label='Robux Icon' />
+          </span>
         );
       default:
-        return <ImageIcon />;
+        return <Icon name='icon-filled-image' size='Medium' />;
     }
   })();
 
@@ -170,96 +154,98 @@ const ActivityFeedItem: FunctionComponent<React.PropsWithChildren<ActivityFeedIt
       </AccordionItem>
     </Accordion>
   ) : (
-    <Typography variant='body1' color='primary' className={translationStringStyles}>
+    <span className='text-body-large content-emphasis [overflow-wrap:break-word]'>
       {activityFeedItemInfo.translationString}
-    </Typography>
+    </span>
   );
 
   const smallScreen = (
-    <TableRow className={itemRow} data-testid={`activity-feed-item-${activityFeedItemInfo.id}`}>
-      <TableCell>
-        <Grid container item direction='row' alignItems='center' wrap='nowrap'>
-          <Grid item alignSelf='flex-start' paddingTop='1em'>
-            {icon}
-          </Grid>
-          <Grid item direction='column' alignItems='center' width='100%'>
-            <ListItemText
-              primary={
-                <Grid container alignItems='center' wrap='nowrap' justifyContent='space-between'>
-                  <Typography variant='overline' color='secondary'>
-                    {activityFeedItemInfo.dateTime}
-                  </Typography>
-                  <Grid alignItems='flex-end' justifyContent='flex-end'>
-                    {hasActivityFeedItemLinks && (
-                      <ActivityFeedItemCardContainer activityFeedItemInfo={activityFeedItemInfo} />
-                    )}
-                  </Grid>
-                </Grid>
-              }
-            />
+    <TableRow
+      className='width-full hover:bg-shift-200'
+      data-testid={`activity-feed-item-${activityFeedItemInfo.id}`}>
+      <TableCell className='!padding-y-large'>
+        <div className='flex flex-row items-center no-wrap'>
+          <div className='self-start padding-top-[var(--size-350)]'>{icon}</div>
+          <div className='flex flex-col items-center grow basis-0 min-width-0'>
+            <div className='flex items-center no-wrap justify-between width-full max-width-full'>
+              <span className='text-body-small uppercase [letter-spacing:0.08333em] content-default min-width-0'>
+                {activityFeedItemInfo.dateTime}
+              </span>
+              <div className='flex items-end justify-end shrink-0'>
+                {hasActivityFeedItemLinks && (
+                  <ActivityFeedItemCardContainer activityFeedItemInfo={activityFeedItemInfo} />
+                )}
+              </div>
+            </div>
             {description}
-            <Grid
-              item
-              direction='row'
-              display='inline-flex'
-              alignItems='center'
-              wrap='nowrap'
-              maxWidth='100%'>
-              <Grid item alignItems='center'>
+            <div className='inline-flex items-center no-wrap max-width-full'>
+              <div className='flex items-center min-width-0'>
                 {activityFeedItemInfo.changedByLink ? (
-                  <Link href={activityFeedItemInfo.changedByLink} target='_blank'>
-                    <Typography className={smallScreenTruncateUserName}>
-                      {activityFeedItemInfo.username}
-                    </Typography>
+                  <Link
+                    href={activityFeedItemInfo.changedByLink}
+                    target='_blank'
+                    variant='Inline'
+                    underline='hover'
+                    isExternal={false}
+                    size='Large'
+                    className='min-width-0 clip text-truncate-end'>
+                    {activityFeedItemInfo.username}
                   </Link>
                 ) : (
-                  <Typography className={smallScreenTruncateUserName}>
+                  <span className='min-width-0 clip text-truncate-end'>
                     {activityFeedItemInfo.username}
-                  </Typography>
+                  </span>
                 )}
                 {includeLocation && activityFeedItemInfo.iconType === ResourceType.Place && (
-                  <Typography className={bulletSymbol}>•</Typography>
+                  <span className='shrink-0 margin-x-[var(--size-250)]'>•</span>
                 )}
-              </Grid>
+              </div>
 
               {includeLocation && activityFeedItemInfo.iconType === ResourceType.Place && (
-                <div>
+                <div className='min-width-0'>
                   <Link
                     href={activityFeedItemInfo.locationLink}
                     target='_blank'
-                    className={smallScreenTruncateLocation}>
-                    <Typography>{activityFeedItemInfo.location}</Typography>
+                    variant='Inline'
+                    underline='hover'
+                    isExternal={false}
+                    size='Large'
+                    className='min-width-0 clip [overflow-wrap:break-word] text-truncate-end'>
+                    {activityFeedItemInfo.location}
                   </Link>
                 </div>
               )}
-            </Grid>
-          </Grid>
-        </Grid>
+            </div>
+          </div>
+        </div>
       </TableCell>
     </TableRow>
   );
 
   const fullScreen = (
-    <TableRow className={itemRow} data-testid={`activity-feed-item-${activityFeedItemInfo.id}`}>
-      <TableCell className={cellPadding}>
-        <Grid container alignItems='center'>
-          <Grid item>{icon}</Grid>
-          <Grid item XSmall>
-            <ListItemText
-              primary={
-                <Typography variant='overline' color='secondary'>
-                  {activityFeedItemInfo.dateTime}
-                </Typography>
-              }
-            />
+    <TableRow
+      className='width-full hover:bg-shift-200'
+      data-testid={`activity-feed-item-${activityFeedItemInfo.id}`}>
+      <TableCell className='!padding-y-xlarge !padding-left-large !padding-right-small'>
+        <div className='flex items-center'>
+          <div>{icon}</div>
+          <div className='grow basis-0 min-width-0'>
+            <span className='block text-body-small uppercase [letter-spacing:0.08333em] content-default'>
+              {activityFeedItemInfo.dateTime}
+            </span>
             {description}
-          </Grid>
-        </Grid>
+          </div>
+        </div>
       </TableCell>
-      <TableCell className={`${truncateContainer} ${cellPadding}`}>
+      <TableCell className='max-width-full clip !padding-y-xlarge !padding-left-large !padding-right-small'>
         {activityFeedItemInfo.changedByLink ? (
           <Link
             href={activityFeedItemInfo.changedByLink}
+            target='_blank'
+            variant='Inline'
+            underline='hover'
+            isExternal={false}
+            size='Large'
             onClick={() =>
               unifiedLoggerClient.logClickEvent({
                 eventName: 'clickActivityFeedEvent.changedBy',
@@ -268,22 +254,22 @@ const ActivityFeedItem: FunctionComponent<React.PropsWithChildren<ActivityFeedIt
                 },
               })
             }
-            className={truncateContainer}
-            target='_blank'>
-            <Typography className={fullScreenTruncateStyles}>
-              {activityFeedItemInfo.username}
-            </Typography>
+            className='block clip text-no-wrap text-truncate-end'>
+            {activityFeedItemInfo.username}
           </Link>
         ) : (
-          <Typography className={smallScreenTruncateUserName}>
-            {activityFeedItemInfo.username}
-          </Typography>
+          <span className='block clip text-truncate-end'>{activityFeedItemInfo.username}</span>
         )}
       </TableCell>
       {includeLocation && (
-        <TableCell className={`${truncateContainer} ${cellPadding}`}>
+        <TableCell className='max-width-full clip !padding-y-xlarge !padding-left-large !padding-right-small'>
           <Link
             href={activityFeedItemInfo.locationLink}
+            target='_blank'
+            variant='Inline'
+            underline='hover'
+            isExternal={false}
+            size='Large'
             onClick={() =>
               // Log click event for "Location" button
               unifiedLoggerClient.logClickEvent({
@@ -293,15 +279,14 @@ const ActivityFeedItem: FunctionComponent<React.PropsWithChildren<ActivityFeedIt
                 },
               })
             }
-            className={truncateContainer}
-            target='_blank'>
-            <Typography className={fullScreenTruncateStyles}>
-              {activityFeedItemInfo.location}
-            </Typography>
+            className='block clip text-no-wrap text-truncate-end'>
+            {activityFeedItemInfo.location}
           </Link>
         </TableCell>
       )}
-      <TableCell className={settingsLinkCell} align='right'>
+      <TableCell
+        align='end'
+        className='!padding-y-none !padding-left-none !padding-right-[var(--size-250)]'>
         {hasActivityFeedItemLinks && (
           <ActivityFeedItemCardContainer activityFeedItemInfo={activityFeedItemInfo} />
         )}
