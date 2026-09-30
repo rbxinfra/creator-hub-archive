@@ -28,7 +28,6 @@ export enum FeatureFlagName {
   unification2D3DBannerLearnMoreUrl = 'unification2D3DBannerLearnMoreUrl',
   enableUgcUploadPublishBlockBanner = 'enableUgcUploadPublishBlockBanner',
   enableIpPlatformMatchesTableEsIndexImprovements = 'enableIpPlatformMatchesTableEsIndexImprovements',
-  enableEmissive = 'enableEmissive',
 }
 
 export type FeatureFlagValue = string | number | boolean;
@@ -63,5 +62,4 @@ export const featureFlagDefaults = defineFeatureFlagDefaults({
   [FeatureFlagName.unification2D3DBannerLearnMoreUrl]: '',
   [FeatureFlagName.enableUgcUploadPublishBlockBanner]: false,
   [FeatureFlagName.enableIpPlatformMatchesTableEsIndexImprovements]: false,
-  [FeatureFlagName.enableEmissive]: false,
 } as const);

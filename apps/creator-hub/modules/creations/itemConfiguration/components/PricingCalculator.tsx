@@ -26,7 +26,6 @@ import itemConfigurationClient, {
 import FailureView from '@modules/miscellaneous/components/FailureView/FailureView';
 import { useQueryParams } from '@modules/miscellaneous/hooks';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import {
   getTaxonomyDisplayName,
   translateAssetType,
@@ -91,10 +90,8 @@ const PricingCalculator: FunctionComponent<React.PropsWithChildren> = () => {
   const isIec = parseBoolParam(queryParams.isIec ?? undefined);
   const isLimited = parseBoolParam(queryParams.isLimited ?? undefined);
   const isPbr = parseBoolParam(queryParams.isPbr ?? undefined);
-  const { settings } = useSettings();
   const [isEmissivePermitted, setIsEmissivePermitted] = useState(false);
-  const isEmissiveEnabled = settings?.enableEmissive && isEmissivePermitted;
-  const isEmissive = isEmissiveEnabled && parseBoolParam(queryParams.isEmissive ?? undefined);
+  const isEmissive = isEmissivePermitted && parseBoolParam(queryParams.isEmissive ?? undefined);
 
   const categories = useMemo(() => {
     if (!isIec) {
@@ -133,9 +130,6 @@ const PricingCalculator: FunctionComponent<React.PropsWithChildren> = () => {
   }, []);
 
   useEffect(() => {
-    if (!settings?.enableEmissive) {
-      return;
-    }
     const fetchMetadataPermissions = async () => {
       // Hardcoded to check if the metadata is allowed for a BackAccessory since the categories use taxonomy and not asset/bundle types.
       // Assumes future metadata will be allowed for BackAccessory - if not, this will need to be updated to check for a correct asset/bundle type.
@@ -149,7 +143,7 @@ const PricingCalculator: FunctionComponent<React.PropsWithChildren> = () => {
       setIsEmissivePermitted(response.metadataPermissions?.EmissiveResult === true);
     };
     void fetchMetadataPermissions();
-  }, [settings?.enableEmissive]);
+  }, []);
 
   useEffect(() => {
     if (loadingStatus !== LoadingStatus.SUCCESS) {
@@ -337,7 +331,7 @@ const PricingCalculator: FunctionComponent<React.PropsWithChildren> = () => {
             placement='Start'
             size='Large'
           />
-          {isEmissiveEnabled && (
+          {isEmissivePermitted && (
             <Checkbox
               isChecked={isEmissive}
               label={translate('Label.Emissive')}
