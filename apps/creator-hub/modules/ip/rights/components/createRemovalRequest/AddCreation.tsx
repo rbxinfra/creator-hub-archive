@@ -10,7 +10,8 @@ import {
   type IPContent,
 } from '@rbx/client-rights/v1';
 import { uuidService } from '@rbx/core';
-import { Link } from '@rbx/foundation-ui';
+import { getProductionCreatorHubUrl } from '@rbx/env-utils';
+import { Alert, Link } from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { Button, Grid, MenuItem, Select, TextField, Typography, makeStyles } from '@rbx/ui';
 import { IXPLayers } from '@modules/clients/ixpExperiments';
@@ -392,6 +393,41 @@ const AddCreation: FunctionComponent<React.PropsWithChildren<TAddCreationProps>>
     <FormProvider {...formMethods}>
       <Grid container direction='column'>
         <Grid item XSmall container columnSpacing={3} rowGap={3} marginBottom='40px'>
+          {!isEditing && (
+            <Grid item XSmall={12}>
+              <Alert severity='Info' variant='Feedback' hasCloseAffordance={false}>
+                <span className='min-width-0 width-full'>
+                  {translateHTML('Label.EUIPReportAlert', [
+                    {
+                      opening: 'mailtoLinkStart',
+                      closing: 'mailtoLinkEnd',
+                      content: (chunks) => (
+                        <Link
+                          href='mailto:dsa-ip-reporting@roblox.com'
+                          variant='Inline'
+                          underline='always'>
+                          {chunks}
+                        </Link>
+                      ),
+                    },
+                    {
+                      opening: 'hcaLinkStart',
+                      closing: 'hcaLinkEnd',
+                      content: (chunks) => (
+                        <Link
+                          href={`${getProductionCreatorHubUrl(process.env.buildTarget)}/docs/production/publishing/dsa-ip-reporting`}
+                          target='_blank'
+                          variant='Inline'
+                          underline='always'>
+                          {chunks}
+                        </Link>
+                      ),
+                    },
+                  ])}
+                </span>
+              </Alert>
+            </Grid>
+          )}
           <Grid item XSmall={12} Large={12}>
             <Typography variant='h5'>
               {isTrademarkReport
