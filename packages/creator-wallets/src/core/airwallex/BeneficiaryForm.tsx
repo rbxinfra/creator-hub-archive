@@ -334,11 +334,20 @@ export const BeneficiaryForm = forwardRef<BeneficiaryFormHandle, BeneficiaryForm
         className='relative width-full'
         data-testid={`beneficiary-form-wrapper-${id}`}
         style={{ minHeight: BENEFICIARY_FORM_MIN_HEIGHT }}>
+        {/*
+          Foundation sets color-scheme on <html>, and that value inherits into
+          the Airwallex iframe. The hosted document does not declare its own
+          scheme, so the browser paints the embed canvas in the iframe's base
+          color instead of letting Creator Hub's surface show through.
+          Resetting the scheme here keeps that canvas transparent in both modes;
+          Airwallex's explicit appearance mode still controls the form colors.
+        */}
         <div
           ref={containerRef}
           id={`airwallex-beneficiary-container-${id}`}
           className={`width-full ${isMounting || hasFailed ? 'invisible' : 'visible'}`}
           data-testid={`airwallex-beneficiary-container-${id}`}
+          style={{ colorScheme: 'normal' }}
         />
         {isMounting ? (
           <div

@@ -189,7 +189,6 @@ export const getConditionalChangeRequestWindowExpireDate = (
  */
 export const getSpecificActivityExpireDate = (
   activity: AgreementActivityResponse | undefined,
-  enableIpPlatformConditionalOffers?: boolean,
 ): Date | undefined => {
   if (!activity) {
     return undefined;
@@ -214,9 +213,7 @@ export const getSpecificActivityExpireDate = (
       case AgreementTransition.ExpireChangeRequest:
         return new Date(createdAt.getTime() + TIME_TO_RESPOND_TO_EXPIRED_CHANGE_REQUEST);
       case AgreementTransition.IphInitiateConditionalChangeRequest:
-        return enableIpPlatformConditionalOffers
-          ? new Date(createdAt.getTime() + TIME_TO_RESPONSE_TO_NEW_CONDITIONAL_CHANGE_REQUEST)
-          : undefined;
+        return new Date(createdAt.getTime() + TIME_TO_RESPONSE_TO_NEW_CONDITIONAL_CHANGE_REQUEST);
       default:
         return undefined;
     }
@@ -317,7 +314,6 @@ export const filterIphContentLicensingAgreementActivity = (
  */
 export const getLabelFromContentLicensingActivity = (
   activity: AgreementActivityResponse,
-  enableIpPlatformConditionalOffers?: boolean,
   registeredRevenueTargetDisplayType?: RegisteredRevenueTargetDisplayType,
 ): string => {
   const { transition, startStatus, endStatus } = activity;
@@ -352,7 +348,7 @@ export const getLabelFromContentLicensingActivity = (
     case AgreementTransition.AcceptDispute:
       return 'Label.ActivityIphAcceptedDispute';
     case AgreementTransition.RejectDispute:
-      if (enableIpPlatformConditionalOffers && endStatus === AgreementStatus.ConditionalOffer) {
+      if (endStatus === AgreementStatus.ConditionalOffer) {
         return 'Label.ActivityIphRejectedConditionalOfferDispute';
       }
       return 'Label.ActivityIphRejectedDispute';
@@ -373,29 +369,18 @@ export const getLabelFromContentLicensingActivity = (
     case AgreementTransition.ExpireChangeRequest:
       return 'Label.ActivityChangeRequestExpired';
     case AgreementTransition.IphInitiateConditionalChangeRequest:
-      if (!enableIpPlatformConditionalOffers) {
-        return 'Label.ActivityUnknown';
-      }
       if (startStatus !== AgreementStatus.ConditionalOffer) {
         return 'Label.ActivityConditionalOfferInitiated';
       }
       return 'Label.ActivityIphInitiatedConditionalChangeRequest';
     case AgreementTransition.CreatorCompleteConditionalChangeRequest:
-      return enableIpPlatformConditionalOffers
-        ? 'Label.ActivityCreatorCompletedChangeRequest'
-        : 'Label.ActivityUnknown';
+      return 'Label.ActivityCreatorCompletedChangeRequest';
     case AgreementTransition.IphApproveConditionalChangeRequest:
-      return enableIpPlatformConditionalOffers
-        ? 'Label.ActivityIphAcknowledgedChangeRequestCompletion'
-        : 'Label.ActivityUnknown';
+      return 'Label.ActivityIphAcknowledgedChangeRequestCompletion';
     case AgreementTransition.IphRejectConditionalChangeRequest:
-      return enableIpPlatformConditionalOffers
-        ? 'Label.ActivityIphRejectedConditionalChangeRequest'
-        : 'Label.ActivityUnknown';
+      return 'Label.ActivityIphRejectedConditionalChangeRequest';
     case AgreementTransition.ExpireConditionalChangeRequest:
-      return enableIpPlatformConditionalOffers
-        ? 'Label.ActivityConditionalChangeRequestExpired'
-        : 'Label.ActivityUnknown';
+      return 'Label.ActivityConditionalChangeRequestExpired';
     case AgreementTransition.ActivateAcceptedAgreement:
     case AgreementTransition.EarlyActivateAcceptedAgreement:
       return 'Label.ActivityActivateAcceptedAgreement';
@@ -503,10 +488,7 @@ export const isConditionalOfferDisputeAgreement = (
  * Returns the appropriate label key for who the body of text is coming from for the Agreement
  * Activity's notes.
  */
-export const getNotesLabelFromAgreementActivity = (
-  activity: AgreementActivityResponse,
-  enableIpPlatformConditionalOffers?: boolean,
-): string => {
+export const getNotesLabelFromAgreementActivity = (activity: AgreementActivityResponse): string => {
   const { transition } = activity;
   // oxlint-disable-next-line typescript/switch-exhaustiveness-check -- unhandled transitions use default notes label
   switch (transition) {
@@ -521,9 +503,7 @@ export const getNotesLabelFromAgreementActivity = (
     case AgreementTransition.InitiateChangeRequest:
       return 'Label.Details';
     case AgreementTransition.IphInitiateConditionalChangeRequest:
-      return enableIpPlatformConditionalOffers
-        ? 'Label.ActivitySubHeadingIphInitiatedConditionalChangeRequest'
-        : 'Label.Response';
+      return 'Label.ActivitySubHeadingIphInitiatedConditionalChangeRequest';
     case AgreementTransition.ActivateInquiredAgreement:
     case AgreementTransition.EarlyActivateAcceptedAgreement:
       return 'Label.Details';

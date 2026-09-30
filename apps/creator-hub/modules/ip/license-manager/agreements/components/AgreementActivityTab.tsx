@@ -21,7 +21,6 @@ import type { CreatorType } from '@modules/miscellaneous/common';
 import EmptyState from '@modules/miscellaneous/components/EmptyState/EmptyState';
 import EmptyStateBorder from '@modules/miscellaneous/components/EmptyState/EmptyStateBorder';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import ReportIpMessageMenu from '../../../components/ReportIpMessageMenu';
 import { getCreatorDisplayName } from '../../utils/creatorName';
 import useRegisteredRevenueTargetActivityDetails, {
@@ -110,7 +109,6 @@ interface AgreementActivityStepperProps {
   creatorType?: CreatorType;
   listingName?: string;
   isCreator: boolean;
-  enableIpPlatformConditionalOffers?: boolean;
   nextPageToken?: string;
   isLoadingMoreActivities: boolean;
   onLoadMore?: () => void;
@@ -122,7 +120,6 @@ const AgreementActivityStepper: FunctionComponent<AgreementActivityStepperProps>
   creatorType,
   listingName,
   isCreator,
-  enableIpPlatformConditionalOffers,
   nextPageToken,
   isLoadingMoreActivities,
   onLoadMore,
@@ -195,7 +192,6 @@ const AgreementActivityStepper: FunctionComponent<AgreementActivityStepperProps>
             : undefined;
           const activityLabelKey = getLabelFromContentLicensingActivity(
             activity,
-            enableIpPlatformConditionalOffers,
             resolvedRegisteredRevenueTarget?.displayType,
           );
           const isRegisteredRevenueTarget =
@@ -207,10 +203,7 @@ const AgreementActivityStepper: FunctionComponent<AgreementActivityStepperProps>
                   ? getCreatorDisplayName(creatorType, creatorName)
                   : translate('Label.Creator'),
                 ipListing: listingName ?? translate('Label.IpHolder'),
-                date: formatDate(
-                  getSpecificActivityExpireDate(activity, enableIpPlatformConditionalOffers),
-                  locale ?? Locale.English,
-                ),
+                date: formatDate(getSpecificActivityExpireDate(activity), locale ?? Locale.English),
               });
           const showNotes = shouldShowAgreementActivityNotesSection(
             activity,
@@ -236,12 +229,7 @@ const AgreementActivityStepper: FunctionComponent<AgreementActivityStepperProps>
                         marginTop={2}>
                         {isRegisteredRevenueTarget
                           ? creationNameLabel
-                          : translate(
-                              getNotesLabelFromAgreementActivity(
-                                activity,
-                                enableIpPlatformConditionalOffers,
-                              ),
-                            )}
+                          : translate(getNotesLabelFromAgreementActivity(activity))}
                       </Typography>
                       <Typography
                         variant='body2'
@@ -299,7 +287,6 @@ interface PaginatedAgreementActivityTabProps {
   creatorType?: CreatorType;
   listingName?: string;
   isCreator: boolean;
-  enableIpPlatformConditionalOffers?: boolean;
 }
 
 /** Fetches paginated activity on mount; remount via `key` when ids change. */
@@ -311,7 +298,6 @@ const PaginatedAgreementActivityTab: FunctionComponent<PaginatedAgreementActivit
   creatorType,
   listingName,
   isCreator,
-  enableIpPlatformConditionalOffers,
 }) => {
   const { translate } = useTranslation();
   const [paginatedActivityLog, setPaginatedActivityLog] = useState<
@@ -409,7 +395,6 @@ const PaginatedAgreementActivityTab: FunctionComponent<PaginatedAgreementActivit
       creatorType={creatorType}
       listingName={listingName}
       isCreator={isCreator}
-      enableIpPlatformConditionalOffers={enableIpPlatformConditionalOffers}
       nextPageToken={nextPageToken}
       isLoadingMoreActivities={isLoadingMoreActivities}
       onLoadMore={handleLoadMore}
@@ -427,18 +412,12 @@ const AgreementActivityTab: FunctionComponent<AgreementActivityTabProps> = ({
   isCreator = false,
 }) => {
   const { translate } = useTranslation();
-  const { settings, isFetched } = useSettings();
-  const { enableIpPlatformConditionalOffers } = settings;
 
   const filteredActivityLog = useMemo(() => {
     return isCreator
       ? filterCreatorContentLicensingAgreementActivity(activityLog)
       : filterIphContentLicensingAgreementActivity(activityLog);
   }, [activityLog, isCreator]);
-
-  if (!isFetched) {
-    return <CircularProgress />;
-  }
 
   if (accountId && agreementId) {
     return (
@@ -451,7 +430,6 @@ const AgreementActivityTab: FunctionComponent<AgreementActivityTabProps> = ({
         creatorType={creatorType}
         listingName={listingName}
         isCreator={isCreator}
-        enableIpPlatformConditionalOffers={enableIpPlatformConditionalOffers}
       />
     );
   }
@@ -475,7 +453,6 @@ const AgreementActivityTab: FunctionComponent<AgreementActivityTabProps> = ({
       creatorType={creatorType}
       listingName={listingName}
       isCreator={isCreator}
-      enableIpPlatformConditionalOffers={enableIpPlatformConditionalOffers}
       isLoadingMoreActivities={false}
     />
   );
