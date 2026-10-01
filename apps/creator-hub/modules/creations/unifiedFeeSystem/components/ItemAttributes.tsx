@@ -13,7 +13,6 @@ import useTranslationWrapper from '@modules/analytics-translations/useTranslatio
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import type { ItemConfigurationCollectiblesMetadataResponse } from '@modules/clients/itemconfiguration';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import type { DurationOptionsEnum } from '../helper/UnifiedFeeSystemConstants';
 import { mapDurationToString, DurationOptions } from '../helper/UnifiedFeeSystemConstants';
 import LicensePicker, { type LicensePickerProps } from './LicensePicker';
@@ -85,11 +84,9 @@ function ItemAttributes(props: ItemAttributesProps) {
   // Message.ResaleDisallowedByAgreement isn't registered under this component's namespace
   // (CreatorDashboard.ConfigureItem) yet — see the translation manifest in the PR description.
   const { tPendingTranslation } = useTranslationWrapper(intl);
-  const { settings } = useSettings();
 
   // Only show "Non-limited" for availability if publishing a variant and the item has been published before
   const displayNonLimited = isDurableType && !isLimited && isCollectible;
-  const isRentablesEnabled = settings?.enableRentables;
 
   const quantityHasError = isLimited && (!quantity || (!isFree && quantity > 3000));
   const quantityErrorMessage =
@@ -152,7 +149,7 @@ function ItemAttributes(props: ItemAttributesProps) {
               )}
             </div>
 
-            {isRentablesEnabled && isRentableType && !isLimited && (
+            {isRentableType && !isLimited && (
               <div className='grid items-center gap-y-[16px] large:[grid-template-columns:5fr_7fr]'>
                 <div className='flex flex-col gap-xsmall'>
                   <div className='text-label-large'>{translate('Title.TimedOptions')}</div>
@@ -323,7 +320,7 @@ function ItemAttributes(props: ItemAttributesProps) {
                         />
                         <span className='text-body-medium content-default'>
                           {tPendingTranslation(
-                            'This agreement has not allowed resale of licensed items',
+                            'This license does not allow resale of IP-based items',
                             "Message shown under the Resellable toggle when the selected license agreement's terms disallow reselling",
                             translationKey(
                               'Message.ResaleDisallowedByAgreement',

@@ -8,7 +8,6 @@ import { getProductionCreatorHubUrl } from '@rbx/env-utils';
 import { Checkbox, Icon, Link, TextInput, Tooltip, TooltipTrigger } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import type { ItemConfigurationCollectiblesMetadataResponse } from '@modules/clients/itemconfiguration';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import { DefaultMaxCollectiblePrice } from '../helper/UnifiedFeeSystemConstants';
 import RegionalPricingPreviewPanel from './RegionalPricingPreviewPanel';
 
@@ -82,9 +81,6 @@ function Pricing(props: PricingProps) {
   } = props;
   const { translate } = useTranslation();
   const [isRegionalPricingPanelOpen, setIsRegionalPricingPanelOpen] = useState(false);
-  const { settings } = useSettings();
-
-  const isRentablesEnabled = settings?.enableRentables;
 
   // Returns the price floor type, which is used in
   // "Current Price Floor of {Type}"
@@ -272,7 +268,7 @@ function Pricing(props: PricingProps) {
             </div>
           )}
 
-          {isRentablesEnabled && isRentableOptIn && (
+          {isRentableOptIn && (
             <div className='grid large:[grid-template-columns:5fr_7fr] gap-y-[16px] margin-top-[32px]'>
               <div className='padding-right-[64px] flex flex-col gap-xsmall'>
                 <div className='text-label-large'>{translate('Title.TimedOptions')}</div>
@@ -282,6 +278,7 @@ function Pricing(props: PricingProps) {
               </div>
               <div className='flex items-center gap-xxsmall'>
                 {priceValue(getRentalPricingDisplayText())}
+                {/* oxlint-disable-next-line react/forbid-elements -- pre-existing raw button; Foundation migration is out of scope for the flag cleanup */}
                 <button
                   type='button'
                   aria-label={translate('Title.TimedOptions')}

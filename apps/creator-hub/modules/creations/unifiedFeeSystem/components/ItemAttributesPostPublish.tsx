@@ -8,7 +8,6 @@ import { translationKey } from '@modules/analytics-translations/wrapperFunctions
 import type { ItemConfigurationCollectiblesMetadataResponse } from '@modules/clients/itemconfiguration';
 import { Item as ItemType } from '@modules/miscellaneous/common';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import AddVariantDialog from '../../itemConfiguration/components/AddVariantDialog';
 import type { DurationOptionsEnum } from '../helper/UnifiedFeeSystemConstants';
 import { mapDurationToString } from '../helper/UnifiedFeeSystemConstants';
@@ -84,8 +83,6 @@ function ItemAttributesPostPublish(props: ItemAttributesPostPublishProps) {
   // Message.ResaleDisallowedByAgreement isn't registered under this component's namespace
   // (CreatorDashboard.ConfigureItem) yet — see the translation manifest in the PR description.
   const { tPendingTranslation } = useTranslationWrapper(intl);
-  const { settings } = useSettings();
-  const isRentablesEnabled = settings?.enableRentables;
 
   const [showAddVariantDialog, setShowAddVariantDialog] = useState(false);
   const [stashedQuantity, setStashedQuantity] = useState<number | undefined>(undefined);
@@ -160,7 +157,7 @@ function ItemAttributesPostPublish(props: ItemAttributesPostPublishProps) {
               </div>
             </div>
 
-            {isRentablesEnabled && isRentableType && !isLimited && (
+            {isRentableType && !isLimited && (
               <div
                 className={`grid items-center gap-y-[16px] large:[grid-template-columns:5fr_7fr] ${isLimited ? 'content-muted' : ''} ${enableItemAttributes ? '' : 'opacity-[0.24]'}`}>
                 <div className='flex flex-col gap-xsmall'>
@@ -349,7 +346,7 @@ function ItemAttributesPostPublish(props: ItemAttributesPostPublishProps) {
                         />
                         <span className='text-body-medium content-default'>
                           {tPendingTranslation(
-                            'This agreement has not allowed resale of licensed items',
+                            'This license does not allow resale of IP-based items',
                             "Message shown under the Resellable toggle when the selected license agreement's terms disallow reselling",
                             translationKey(
                               'Message.ResaleDisallowedByAgreement',

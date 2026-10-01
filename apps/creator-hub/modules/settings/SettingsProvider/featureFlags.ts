@@ -9,7 +9,6 @@ export enum FeatureFlagName {
   enableEnvironments = 'enableEnvironments',
   enableYourPlaceCreationExperimentDate = 'enableYourPlaceCreationExperimentDate',
   unratedExperienceBannerLink = 'unratedExperienceBannerLink',
-  enableRentables = 'enableRentables',
   enableImageTranslationEnrollment = 'enableImageTranslationEnrollment',
   enableImageTranslationListingTab = 'enableImageTranslationListingTab',
   enableSharedTranslationListComponents = 'enableSharedTranslationListComponents',
@@ -31,7 +30,6 @@ export const featureFlagDefaults = defineFeatureFlagDefaults({
   [FeatureFlagName.enableEnvironments]: false,
   [FeatureFlagName.enableYourPlaceCreationExperimentDate]: new Date('2025-09-23').toISOString(),
   [FeatureFlagName.unratedExperienceBannerLink]: '',
-  [FeatureFlagName.enableRentables]: false,
 
   [FeatureFlagName.enableImageTranslationEnrollment]: false,
   [FeatureFlagName.enableImageTranslationListingTab]: false,

@@ -178,7 +178,7 @@ const AgreementRevenueTargetsSection: FunctionComponent<AgreementRevenueTargetsS
       <Typography variant='body1'>
         {marketplaceEmptyStateAudience === 'creator'
           ? tPendingTranslation(
-              'If your license request is approved, you can publish up to 100 avatar items.',
+              'If your license request is approved, you can publish up to {maxValue} avatar items.',
               'Description shown to creators in the creation details section while their Avatar Marketplace license request is awaiting rights holder acceptance.',
               translationKey(
                 'Description.InquiredMarketplaceSalesCreator',
@@ -186,7 +186,7 @@ const AgreementRevenueTargetsSection: FunctionComponent<AgreementRevenueTargetsS
               ),
             )
           : tPendingTranslation(
-              'If you accept this license request, then the creator can publish an avatar item using this license.',
+              'If you accept this license request, then the creator can publish up to {maxValue} avatar items using this license.',
               'Description shown to rights holders in the creation details section while an Avatar Marketplace license request awaits their acceptance.',
               translationKey(
                 'Description.InquiredMarketplaceSalesIph',

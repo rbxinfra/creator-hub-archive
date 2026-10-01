@@ -33,7 +33,6 @@ import type {
   AllCountriesDisplayInfo,
   RegionalPriceDisplayInfo,
 } from '@modules/regional-pricing/types';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import ItemThumbnail from '../../common/components/ItemThumbnail';
 import {
   DurationOptionsEnum,
@@ -76,7 +75,6 @@ function RegionalPricingPreviewPanel(props: RegionalPricingPreviewPanelProps) {
     regionalRentalPricingData,
   } = props;
   const { translate } = useTranslation();
-  const { settings } = useSettings();
 
   const [allCountriesData, setAllCountriesData] = useState<AllCountriesDisplayInfo[]>([]);
   const [topCountriesData, setTopCountriesData] = useState<RegionalPriceDisplayInfo[]>([]);
@@ -85,11 +83,9 @@ function RegionalPricingPreviewPanel(props: RegionalPricingPreviewPanelProps) {
   >([]);
   const [activeTab, setActiveTab] = useState(0);
 
-  const isRentablesEnabled = settings?.enableRentables;
-
   const locale = useLocalization().locale ?? Locale.English;
 
-  const isRentablesTab = isRentablesEnabled && isRentableOptIn && activeTab === 1;
+  const isRentablesTab = isRentableOptIn && activeTab === 1;
 
   useEffect(() => {
     const regionNames = new Intl.DisplayNames(locale, {
@@ -234,7 +230,6 @@ function RegionalPricingPreviewPanel(props: RegionalPricingPreviewPanelProps) {
     isBundle,
     isLimited,
     isRentableOptIn,
-    isRentablesEnabled,
     locale,
     minimumPrice,
     priceOffset,
@@ -329,7 +324,7 @@ function RegionalPricingPreviewPanel(props: RegionalPricingPreviewPanelProps) {
               </div>
             </div>
 
-            {isRentablesEnabled && isRentableOptIn && (
+            {isRentableOptIn && (
               <div className='width-full margin-top-[16px]'>
                 <Tabs
                   value={activeTab === 1 ? 'timed' : 'permanent'}

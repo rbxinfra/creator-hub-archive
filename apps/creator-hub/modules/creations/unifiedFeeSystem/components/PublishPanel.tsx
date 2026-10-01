@@ -31,7 +31,6 @@ import {
   ROBLOX_COMMUNITY_STANDARDS,
 } from '@modules/miscellaneous/common/constants/linkConstants';
 import { useSnackbarAlert } from '@modules/miscellaneous/hooks';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import type { DurationOptionsEnum } from '../helper/UnifiedFeeSystemConstants';
 import {
   PUBLISHING_ADVANCE_THRESHOLD,
@@ -203,7 +202,6 @@ function PublishPanel(props: PublishPanelProps) {
   const [isMetadataAllowed, setIsMetadataAllowed] = useState(true);
   const { user } = useAuthentication();
   const { translate, translateHTML } = useTranslation();
-  const { settings } = useSettings();
   const showSnackbarMessage = useSnackbarAlert();
 
   /* oxlint-disable typescript/no-unsafe-type-assertion -- itemType is the mapped Asset/BundleType display string used throughout UFS */
@@ -216,7 +214,6 @@ function PublishPanel(props: PublishPanelProps) {
     itemType as RobloxItemConfigurationApiModelsResponseBundleBundleInfoBundleTypeEnum,
   );
   /* oxlint-enable typescript/no-unsafe-type-assertion */
-  const isRentablesEnabled = settings?.enableRentables;
 
   const isScheduled = useMemo(() => {
     return scheduledStartDate !== null || scheduledEndDate !== null;
@@ -587,8 +584,7 @@ function PublishPanel(props: PublishPanelProps) {
                 translate('Label.ItemType'),
                 translate(isLimited ? 'Label.Limited' : 'Label.NonLimited'),
               )}
-              {isRentablesEnabled &&
-                isRentableType &&
+              {isRentableType &&
                 renderDetailRow(
                   translate('Title.TimedOptions'),
                   translate(isRentableOptIn ? 'Label.Enabled' : 'Label.Disabled'),

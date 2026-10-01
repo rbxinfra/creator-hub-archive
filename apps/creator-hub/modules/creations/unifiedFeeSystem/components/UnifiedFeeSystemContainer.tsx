@@ -20,7 +20,6 @@ import { Divider } from '@rbx/foundation-ui';
 import developClient from '@modules/clients/develop';
 import type { ItemConfigurationCollectiblesMetadataResponse } from '@modules/clients/itemconfiguration';
 import itemconfigurationClient from '@modules/clients/itemconfiguration';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import TimedOptionsDialog from '../../itemConfiguration/components/TimedOptionsDialog';
 import ClassicItemVerificationAlert from '../../verification/components/ClassicItemVerificationAlert';
 import {
@@ -85,7 +84,6 @@ function getUsedWearTimes() {
 
 function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
   const { itemDetails, collectiblesMetadata, isBundle, is2dAsset } = props;
-  const { settings } = useSettings();
 
   const isGroup = itemDetails?.item?.creator?.group !== undefined;
   const creatorTargetId = isGroup
@@ -381,7 +379,6 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
   const [regionalRentalPricingData, setRegionalRentalPricingData] = useState<
     RobloxItemConfigurationApiModelsMarketplaceItemRegionalRentalPrice[]
   >([]);
-  const isRentablesEnabled = settings?.enableRentables;
 
   const router = useRouter();
   const isPublishPage = router.pathname.includes('/publish');
@@ -597,7 +594,7 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
 
   useEffect(() => {
     const fetchRentalPricingPreview = async () => {
-      if (!isRentablesEnabled || !isRentableOptIn) {
+      if (!isRentableOptIn) {
         return;
       }
 
@@ -616,7 +613,6 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
 
     void fetchRentalPricingPreview();
   }, [
-    isRentablesEnabled,
     isRentableOptIn,
     isBundle,
     targetId,
