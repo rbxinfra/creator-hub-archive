@@ -45,8 +45,11 @@ export interface TPublishingQuestionnaireProps {
   /** Controls preview copy; the host owns age verification and publication. */
   canSkipAgeVerification: boolean;
   entryPoint?: string;
-  /** Answers were submitted successfully. The host owns the next step. */
-  onSubmitted: VoidFunction;
+  /**
+   * Answers were submitted successfully. The host owns the next step; the submit button stays
+   * loading until a returned promise settles.
+   */
+  onSubmitted: () => void | Promise<void>;
 }
 
 type TContentQuestionnaireProps = {
@@ -175,7 +178,7 @@ const QuestionnairePublishingFlow: FunctionComponent<TPublishingQuestionnairePro
   canSkipAgeVerification,
   entryPoint: explicitEntryPoint,
 }) => {
-  const { showToastSuccess, showToastError } = useQuestionnaireToast();
+  const { showToastError } = useQuestionnaireToast();
   const { translateWithNamespace } = useTranslation();
   const { translate } = useTranslationWithNamespace(TranslationNamespace.DeveloperQuestionnaire);
   const { locale } = useLocalization();
@@ -185,9 +188,7 @@ const QuestionnairePublishingFlow: FunctionComponent<TPublishingQuestionnairePro
   const [isSaving, setIsSaving] = useState(false);
   const [editedAnswers, setEditedAnswers] = useState<ValidatedAnswer[] | null>(null);
   const [isPreviewing, setIsPreviewing] = useState(false);
-  const [isSubmitted, setIsSubmitted] = useState(false);
   const [isLeaving, setIsLeaving] = useState(false);
-  const isSubmittingRef = useRef(false);
 
   const isMounted = useRef(true);
   useEffect(() => {
@@ -381,13 +382,6 @@ const QuestionnairePublishingFlow: FunctionComponent<TPublishingQuestionnairePro
   ]);
 
   const handleSubmit = useCallback(async () => {
-    // Guard against a second click landing during the submit round-trip (the button's loading
-    // state lags a render behind), which would otherwise fire submitAnswers/completeAttempt/
-    // onSubmitted twice and produce duplicate completion events and close timers.
-    if (isSubmittingRef.current || isSubmitted) {
-      return;
-    }
-    isSubmittingRef.current = true;
     setIsSaving(true);
 
     try {
@@ -415,23 +409,22 @@ const QuestionnairePublishingFlow: FunctionComponent<TPublishingQuestionnairePro
         return;
       }
       completeAttempt();
-      showToastSuccess(true);
-      setIsSubmitted(true);
-      onSubmitted();
+      // Keep the submit button loading while the host publishes, so it navigates only once. The
+      // host's next screen confirms success, so a toast here would only interrupt the wait.
+      await onSubmitted();
     } catch (e) {
       showNetworkError(e);
     } finally {
-      isSubmittingRef.current = false;
-      setIsSaving(false);
+      if (isMounted.current) {
+        setIsSaving(false);
+      }
     }
   }, [
     completeAttempt,
     getLatestQuestionnaireId,
     onSubmitted,
-    isSubmitted,
     pendingAnswers,
     questionnaireId,
-    showToastSuccess,
     showToastError,
     showNetworkError,
     translate,
@@ -471,7 +464,7 @@ const QuestionnairePublishingFlow: FunctionComponent<TPublishingQuestionnairePro
   const handleBack = useCallback(() => handleExit(onBack), [handleExit, onBack]);
   const handleCancel = useCallback(() => handleExit(onCancel), [handleExit, onCancel]);
 
-  if (isInitialDataLoading || isSubmitted || isLeaving) {
+  if (isInitialDataLoading || isLeaving) {
     return <PageLoading />;
   }
 

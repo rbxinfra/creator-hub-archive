@@ -99,7 +99,7 @@ export type TPublishingFlowActions = {
   openQuestionnaire: VoidFunction;
   backFromQuestionnaire: () => Promise<void>;
   cancelQuestionnaire: () => Promise<void>;
-  questionnaireSubmitted: VoidFunction;
+  questionnaireSubmitted: () => Promise<void>;
   setQuestionnaireChoice: (choice: TIntroChoice) => void;
   setReleaseType: (releaseType: TPublishReleaseType) => void;
   onPlaytest: (experienceUrl: string) => void;
@@ -216,13 +216,15 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
   const [hasCompletedQuestionnaire, setHasCompletedQuestionnaire] = useState(false);
   const hasContentRating = hasCompletedQuestionnaire || hasServerContentRating;
   const pendingQuestionnaireContinuation = useRef(false);
+  const questionnaireContinuationResolver = useRef<VoidFunction | null>(null);
   const hasAcceptedQuestionnaireSubmission = useRef(false);
   const isMounted = useRef(true);
-  const isPublishInFlight = useRef(false);
   useEffect(() => {
     isMounted.current = true;
     return () => {
       isMounted.current = false;
+      questionnaireContinuationResolver.current?.();
+      questionnaireContinuationResolver.current = null;
     };
   }, []);
   const [state, setState] = useState<TPublishingFlowState>({
@@ -234,22 +236,25 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
   );
   const [questionnaireChoice, setQuestionnaireChoice] = useState<TIntroChoice | undefined>();
   const [publishErrorKey, setPublishErrorKey] = useState<string | undefined>();
+  // Spans the whole publication, including gaps between requests, so its button stays loading.
+  const [isPublishing, setIsPublishing] = useState(false);
   const inviteOperationStartedAt = useRef<number | null>(null);
   const gameDetailsOperationStartedAt = useRef<number | null>(null);
   const publishOperationStartedAt = useRef<number | null>(null);
   const hasCompletedFlow = useRef(false);
 
-  const { mutateAsync: updateAudience, isPending: isUpdateAudiencePending } = useMutation({
+  const { mutateAsync: updateAudience } = useMutation({
     ...getUpdateUniverseAudienceMutationOptions(universeId, experience.rootPlaceId),
     networkMode: 'always',
   });
-  const { mutateAsync: activateUniverse, isPending: isActivateUniversePending } = useMutation({
+  const { mutateAsync: activateUniverse } = useMutation({
     ...getActivateUniverseMutationOptions(universeId),
     networkMode: 'always',
     onSuccess: () => refreshAudienceReach(queryClient, universeId, experience.rootPlaceId),
   });
-  const { mutateAsync: submitSimplifiedRating, isPending: isSubmitSimplifiedRatingPending } =
-    useMutation(getSubmitSimplifiedRatingMutationOptions(universeId));
+  const { mutateAsync: submitSimplifiedRating } = useMutation(
+    getSubmitSimplifiedRatingMutationOptions(universeId),
+  );
 
   const hasInitialized = useRef(false);
   useEffect(() => {
@@ -369,11 +374,11 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
   }, [canSkipAgeVerification, finishFlow, telemetry]);
 
   const publishPublicly = useCallback(
-    async (submitRating: boolean) => {
-      if (isPublishInFlight.current || !isMounted.current) {
+    async (submitRating: boolean, returnToStatusOnFailure = false) => {
+      if (!isMounted.current) {
         return;
       }
-      isPublishInFlight.current = true;
+      setIsPublishing(true);
       setPublishErrorKey(undefined);
       publishOperationStartedAt.current = Date.now();
       startOperation(PublishingOperation.Publish);
@@ -395,9 +400,15 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
         completePublishOperation(PublishingOperationStatus.Failure);
         if (isMounted.current) {
           setPublishErrorKey(getPublishErrorTranslationKey(error));
+          if (returnToStatusOnFailure) {
+            telemetry.logStepViewed({ step: PublishingStep.Initial });
+            setState({ step: 'status', editor: 'closed' });
+          }
         }
       } finally {
-        isPublishInFlight.current = false;
+        if (isMounted.current) {
+          setIsPublishing(false);
+        }
       }
     },
     [
@@ -408,6 +419,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
       finishOrVerifyAge,
       startOperation,
       submitSimplifiedRating,
+      telemetry,
       updateAudience,
     ],
   );
@@ -420,8 +432,6 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
     await publishPublicly(true);
   }, [publishPublicly, releaseType]);
 
-  const isPublishing =
-    isSubmitSimplifiedRatingPending || isUpdateAudiencePending || isActivateUniversePending;
   // Already-rated Continue calls publishPublicly immediately, and canSkipAgeVerification is false
   // while the age-verification query is still loading. Wait for status the same way the
   // questionnaire continuation does so verified creators are not sent to FAE.
@@ -445,24 +455,29 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
   }, [ageVerification.status, hasContentRating, isPublishing, publishPublicly, telemetry]);
 
   // A submitted rating is authoritative for this mounted flow, even before its query refreshes.
-  const handleQuestionnaireSubmitted = useCallback(() => {
+  // Stay on the questionnaire until publication settles so the flow navigates only once.
+  const handleQuestionnaireSubmitted = useCallback(async () => {
     if (!isMounted.current || hasAcceptedQuestionnaireSubmission.current) {
       return;
     }
     hasAcceptedQuestionnaireSubmission.current = true;
     pendingQuestionnaireContinuation.current = true;
     setHasCompletedQuestionnaire(true);
-    telemetry.logStepViewed({ step: PublishingStep.Initial });
-    setState({ step: 'status', editor: 'closed' });
     void queryClient.invalidateQueries({ queryKey: getAgeRecommendationsQueryKey(universeId) });
-  }, [queryClient, telemetry, universeId]);
+    await new Promise<void>((resolve) => {
+      questionnaireContinuationResolver.current = resolve;
+    });
+  }, [queryClient, universeId]);
 
   useEffect(() => {
     if (!pendingQuestionnaireContinuation.current || ageVerification.status === undefined) {
       return;
     }
     pendingQuestionnaireContinuation.current = false;
-    void publishPublicly(false);
+    void publishPublicly(false, true).finally(() => {
+      questionnaireContinuationResolver.current?.();
+      questionnaireContinuationResolver.current = null;
+    });
   }, [ageVerification.status, hasCompletedQuestionnaire, publishPublicly]);
 
   const leaveQuestionnaire = useCallback(
@@ -552,6 +567,8 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
           return;
         }
 
+        // Keep Continue loading from verification through publication.
+        setIsPublishing(true);
         void (async () => {
           const ageStatus = await queryClient.fetchQuery({
             ...getUniverseAgeEstimationStatusQueryOptions(universeId),
@@ -591,7 +608,11 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
               }
             }
           }
-        })();
+        })().finally(() => {
+          if (isMounted.current) {
+            setIsPublishing(false);
+          }
+        });
       },
     });
   }, [
