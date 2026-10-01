@@ -12,6 +12,7 @@ import React, {
 } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { getUniverseAgeEstimationStatusQueryOptions } from '../../queries/coreContentQueries';
+import type { TUniverseAudienceReach } from '../../queries/coreContentQueries';
 import {
   getActivateUniverseMutationOptions,
   getUpdateUniverseAudienceMutationOptions,
@@ -70,6 +71,20 @@ export type TPublishingStep =
   | 'ageVerification';
 
 export type TPublishingQuestionnaireRenderer = (props: TPublishingQuestionnaireProps) => ReactNode;
+
+export type TPublishingAudienceReach = TUniverseAudienceReach;
+
+export type TPublishingAudienceReachProps = {
+  universeId: number;
+  isPrivate: boolean;
+  groupId: number | undefined;
+  isGroupMemberNotOwner: boolean;
+  /** `null` when the lookup failed. */
+  audienceReach: TPublishingAudienceReach | null;
+};
+
+/** Creator Hub only: rendered below the published status view. */
+export type TPublishingAudienceReachRenderer = (props: TPublishingAudienceReachProps) => ReactNode;
 
 export type TPublishingViewTransition = 'none' | 'fadeIn';
 
@@ -143,6 +158,7 @@ export type TPublishingFlow = {
     onTitleChanged: (title: string) => void;
     viewTransition: TPublishingViewTransition;
     renderQuestionnaire: TPublishingQuestionnaireRenderer | undefined;
+    renderAudienceReach: TPublishingAudienceReachRenderer | undefined;
   };
 };
 
@@ -166,6 +182,7 @@ export type TPublishingProviderProps = PropsWithChildren<{
   onReachPlayersUnder16?: VoidFunction;
   onManageReach?: VoidFunction;
   renderQuestionnaire?: TPublishingQuestionnaireRenderer;
+  renderAudienceReach?: TPublishingAudienceReachRenderer;
   onStartAgeVerification?: VoidFunction;
   onTitleChanged?: (title: string) => void;
   viewTransition?: TPublishingViewTransition;
@@ -182,6 +199,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
   onReachPlayersUnder16 = noop,
   onManageReach = noop,
   renderQuestionnaire,
+  renderAudienceReach,
   onStartAgeVerification = noop,
   onTitleChanged = noop,
   viewTransition = 'none',
@@ -843,7 +861,13 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
       gameDetails,
       invite:
         experienceOwnerId === undefined ? undefined : { universeId, userId: experienceOwnerId },
-      host: { onManageCollaborators, onTitleChanged, viewTransition, renderQuestionnaire },
+      host: {
+        onManageCollaborators,
+        onTitleChanged,
+        viewTransition,
+        renderQuestionnaire,
+        renderAudienceReach,
+      },
       platform,
     }),
     [
@@ -872,6 +896,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
       publishErrorKey,
       publishStatusVariant,
       questionnaireChoice,
+      renderAudienceReach,
       renderQuestionnaire,
       releaseType,
       state,

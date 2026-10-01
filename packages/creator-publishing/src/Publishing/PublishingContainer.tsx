@@ -9,6 +9,9 @@ import {
 import { resolvePublishingLogger } from '../telemetry/publishingLogger';
 import {
   PublishingProvider,
+  type TPublishingAudienceReach,
+  type TPublishingAudienceReachProps,
+  type TPublishingAudienceReachRenderer,
   type TPublishingQuestionnaireRenderer,
   type TPublishingViewTransition,
 } from './contexts/PublishingContext';
@@ -21,7 +24,13 @@ export type TPublishingResize = {
   height?: number;
 };
 
-export type { TPublishingViewTransition, TPublishingQuestionnaireRenderer };
+export type {
+  TPublishingAudienceReach,
+  TPublishingAudienceReachProps,
+  TPublishingAudienceReachRenderer,
+  TPublishingQuestionnaireRenderer,
+  TPublishingViewTransition,
+};
 
 export type TPublishingContainerProps = {
   platform?: TPublishingPlatform;
@@ -33,6 +42,8 @@ export type TPublishingContainerProps = {
   onReachPlayersUnder16?: VoidFunction;
   onManageReach?: VoidFunction;
   renderQuestionnaire?: TPublishingQuestionnaireRenderer;
+  /** Creator Hub only: rendered below the published status view. */
+  renderAudienceReach?: TPublishingAudienceReachRenderer;
   onStartAgeVerification?: VoidFunction;
   onResize?: (size: TPublishingResize) => void;
   onTitleChanged?: (title: string) => void;
@@ -52,6 +63,7 @@ const PublishingFlow: FunctionComponent<TPublishingContainerProps & { universeId
   onReachPlayersUnder16,
   onManageReach,
   renderQuestionnaire,
+  renderAudienceReach,
   onStartAgeVerification,
   onTitleChanged,
   viewTransition,
@@ -80,6 +92,7 @@ const PublishingFlow: FunctionComponent<TPublishingContainerProps & { universeId
         onReachPlayersUnder16={onReachPlayersUnder16}
         onManageReach={onManageReach}
         renderQuestionnaire={renderQuestionnaire}
+        renderAudienceReach={renderAudienceReach}
         onStartAgeVerification={onStartAgeVerification}
         onTitleChanged={onTitleChanged}
         viewTransition={viewTransition}

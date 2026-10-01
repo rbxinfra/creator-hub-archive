@@ -6,6 +6,7 @@ import { ErrorBoundary } from '@sentry/nextjs';
 import LoadError from '@rbx/creator-publishing/LoadError';
 import Publishing from '@rbx/creator-publishing/Publishing';
 import type {
+  TPublishingAudienceReachRenderer,
   TPublishingContainerProps,
   TPublishingQuestionnaireRenderer,
 } from '@rbx/creator-publishing/Publishing';
@@ -28,6 +29,12 @@ const creatorHubPlatform = 'creatorHub' satisfies NonNullable<
 const refreshPage = () => window.location.reload();
 const renderQuestionnaire: TPublishingQuestionnaireRenderer = (props) => (
   <CreatorHubPublishingQuestionnaire {...props} />
+);
+// Its own boundary keeps a checklist failure from replacing the publishing view.
+const renderAudienceReach: TPublishingAudienceReachRenderer = (props) => (
+  <ErrorBoundary fallback={<div />}>
+    <AudienceReachV3Container {...props} />
+  </ErrorBoundary>
 );
 
 const PublishingPage: NextLayoutPage = () => {
@@ -81,32 +88,25 @@ const PublishingPage: NextLayoutPage = () => {
   }
 
   return (
-    <div className='flex flex-col gap-xxlarge'>
-      <ErrorBoundary fallback={<LoadError onRefresh={refreshPage} />}>
-        <Suspense fallback={<PageLoading />}>
-          <>
-            <Publishing
-              platform={creatorHubPlatform}
-              unifiedLoggerClient={unifiedLoggerClient}
-              onClose={handleClose}
-              onManageReach={handleManageReach}
-              onReachPlayersUnder16={handleReachPlayersUnder16}
-              onPromoteWithAds={handlePromoteWithAds}
-              onPlaytest={handlePlaytest}
-              onOpenStudio={openStudio}
-              renderQuestionnaire={renderQuestionnaire}
-            />
-            {studioDialog}
-          </>
-        </Suspense>
-      </ErrorBoundary>
-      {/* Kept outside the publishing boundary so a checklist failure leaves publishing usable. */}
-      <ErrorBoundary fallback={<div />}>
-        <div className='max-width-[800px]'>
-          <AudienceReachV3Container />
-        </div>
-      </ErrorBoundary>
-    </div>
+    <ErrorBoundary fallback={<LoadError onRefresh={refreshPage} />}>
+      <Suspense fallback={<PageLoading />}>
+        <>
+          <Publishing
+            platform={creatorHubPlatform}
+            unifiedLoggerClient={unifiedLoggerClient}
+            onClose={handleClose}
+            onManageReach={handleManageReach}
+            onReachPlayersUnder16={handleReachPlayersUnder16}
+            onPromoteWithAds={handlePromoteWithAds}
+            onPlaytest={handlePlaytest}
+            onOpenStudio={openStudio}
+            renderQuestionnaire={renderQuestionnaire}
+            renderAudienceReach={renderAudienceReach}
+          />
+          {studioDialog}
+        </>
+      </Suspense>
+    </ErrorBoundary>
   );
 };
 

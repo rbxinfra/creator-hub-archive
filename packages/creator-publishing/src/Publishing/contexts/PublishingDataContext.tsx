@@ -6,7 +6,10 @@ import React, {
   type PropsWithChildren,
 } from 'react';
 import { useQuery, useSuspenseQueries } from '@tanstack/react-query';
-import { getUniverseAudienceReachQueryOptions } from '../../queries/coreContentQueries';
+import {
+  getUniverseAudienceReachQueryOptions,
+  type TUniverseAudienceReach,
+} from '../../queries/coreContentQueries';
 import {
   getPlaytestersQueryOptions,
   getUniverseConfigurationQueryOptions,
@@ -77,6 +80,10 @@ export type TPublishingData = {
   skipAgeVerification?: boolean;
   hasContentRating?: boolean;
   isGroupOwned?: boolean;
+  groupId?: number;
+  isGroupMemberNotOwner?: boolean;
+  /** `null` when the lookup failed. */
+  audienceReach?: TUniverseAudienceReach | null;
 };
 
 export const PublishingDataContext = createContext<TPublishingData | undefined>(undefined);
@@ -157,6 +164,7 @@ type TPublishingConfigurationLoaderProps = PropsWithChildren<{
   thumbnailIds: number[];
   publicStatusVariant: TPublicPublishStatusVariant;
   ageVerification: TAgeVerificationStatusResult;
+  audienceReach: TUniverseAudienceReach | null;
 }>;
 
 const PublishingConfigurationLoader: FunctionComponent<TPublishingConfigurationLoaderProps> = ({
@@ -168,6 +176,7 @@ const PublishingConfigurationLoader: FunctionComponent<TPublishingConfigurationL
   thumbnailIds,
   publicStatusVariant,
   ageVerification,
+  audienceReach,
   platform,
   unifiedLoggerClient,
   children,
@@ -292,6 +301,9 @@ const PublishingConfigurationLoader: FunctionComponent<TPublishingConfigurationL
       isAgeVerificationBlocked: isGroupMemberNotOwner,
       skipAgeVerification: isGroupMemberNotOwner,
       isGroupOwned: groupId !== undefined,
+      groupId,
+      isGroupMemberNotOwner,
+      audienceReach,
       currentReleaseType,
       isUnpublished:
         platform === PublishingPlatform.CreatorHub &&
@@ -306,6 +318,7 @@ const PublishingConfigurationLoader: FunctionComponent<TPublishingConfigurationL
     }),
     [
       ageVerification,
+      audienceReach,
       currentReleaseType,
       experience,
       experienceOwnerId,
@@ -399,6 +412,7 @@ export const PublishingDataProvider: FunctionComponent<TPublishingDataProviderPr
       thumbnailIds={thumbnail?.thumbnailIds ?? EmptyThumbnailIds}
       publicStatusVariant={publicStatusVariant}
       ageVerification={ageVerification}
+      audienceReach={audienceReach}
       platform={platform}
       unifiedLoggerClient={unifiedLoggerClient}>
       {children}

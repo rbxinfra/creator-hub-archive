@@ -3,6 +3,7 @@ import QuestionnaireIntro from '../../Questionnaire/QuestionnaireIntro';
 import type { TPublishingOperationStatus } from '../../telemetry/publishingEvents';
 import FacialAgeEstimation from '../age-verification/FacialAgeEstimation';
 import { usePublishing, type TPublishingStep } from '../contexts/PublishingContext';
+import { usePublishingData } from '../contexts/PublishingDataContext';
 import GameDetailsDialog from '../game-details/GameDetailsDialog';
 import InviteDialog from '../invite/InviteDialog';
 import PublishingErrorAlert from '../PublishingErrorAlert';
@@ -41,6 +42,12 @@ const getCreatorHubPublishingDestination = (
 
 const CreatorHubPublishingView: FunctionComponent = () => {
   const { state, actions, status, configuration, gameDetails, invite, host } = usePublishing();
+  const {
+    universeId,
+    groupId,
+    isGroupMemberNotOwner = false,
+    audienceReach = null,
+  } = usePublishingData();
   const [isInviteOperationPending, setIsInviteOperationPending] = useState(false);
   const destination = getCreatorHubPublishingDestination(state.step, status.isUnpublished);
 
@@ -137,6 +144,13 @@ const CreatorHubPublishingView: FunctionComponent = () => {
           onPromoteWithAds={actions.promoteWithAds}
           onReachPlayersUnder16={actions.reachPlayersUnder16}
         />
+        {host.renderAudienceReach?.({
+          universeId,
+          isPrivate: status.isPrivate,
+          groupId,
+          isGroupMemberNotOwner,
+          audienceReach,
+        })}
       </div>
     );
   }

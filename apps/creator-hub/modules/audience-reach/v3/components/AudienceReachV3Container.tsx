@@ -1,14 +1,13 @@
 import { useCallback, useMemo, useState, type FC } from 'react';
 import { useRouter } from 'next/router';
+import { useQueryClient } from '@tanstack/react-query';
 import { TransactionVariantEnum } from '@rbx/client-core-content-transaction-api/v1';
+import type { TPublishingAudienceReachProps } from '@rbx/creator-publishing/Publishing';
 import { getProductionCreatorHubUrl } from '@rbx/env-utils';
 import { Snackbar } from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
-import useExperienceOwner from '@modules/commerce/hooks/useExperienceOwner';
-import Creator from '@modules/miscellaneous/common/enums/Creator';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { getAccountSecurityUrl } from '@modules/miscellaneous/urls/www';
-import { useCurrentGame } from '@modules/providers/game/GameProvider';
 import {
   ageVerificationActionUrl,
   idVerificationActionUrl,
@@ -20,7 +19,7 @@ import {
   PublishingPermissionsRoute,
 } from '../../v1/constants/audienceReachConstants';
 import TransactionDepositDialog from '../../v2/components/TransactionDepositDialog';
-import { useUniverseAudienceReach } from '../../v2/hooks/useUniverseAudienceReach';
+import { audienceReachQueryKey } from '../../v2/hooks/useUniverseAudienceReach';
 import type { TAudienceReachV3Props } from '../types/audienceReachV3';
 import {
   AudienceReachDestination,
@@ -33,16 +32,19 @@ import AudienceReachV3Loading from './AudienceReachV3Loading';
 
 const SUCCESS_SNACKBAR_DURATION_MS = 3000;
 
-const AudienceReachV3Container: FC = () => {
+/** Rendered by the publishing flow below its Creator Hub status view. */
+const AudienceReachV3Container: FC<TPublishingAudienceReachProps> = ({
+  universeId,
+  isPrivate,
+  groupId,
+  isGroupMemberNotOwner,
+  audienceReach,
+}) => {
   const { translateWithNamespace } = useTranslation();
   const router = useRouter();
-  const { gameDetails } = useCurrentGame();
-  const universeId = gameDetails?.id ?? 0;
-  const reachQuery = useUniverseAudienceReach(universeId);
+  const queryClient = useQueryClient();
   const eligibilityQuery = useCreatorEligibility();
-  const { refetch: refetchReach } = reachQuery;
   const { refetch: refetchEligibility } = eligibilityQuery;
-  const { isExperienceOwner, isFetched: isOwnerFetched } = useExperienceOwner();
   const [isFeeDialogOpen, setIsFeeDialogOpen] = useState(false);
   const [snackbarMessage, setSnackbarMessage] = useState<string | null>(null);
 
@@ -84,15 +86,14 @@ const AudienceReachV3Container: FC = () => {
   );
 
   const reach = useMemo((): TAudienceReachV3Props | undefined => {
-    // Group rows depend on ownership, so wait for it rather than briefly showing the owner rows.
-    if (!reachQuery.data || !eligibilityQuery.data || !isOwnerFetched) {
+    if (!audienceReach || !eligibilityQuery.data) {
       return undefined;
     }
     const mapped = mapAudienceReachRequirements({
       eligibility: eligibilityQuery.data.creatorEligibility ?? [],
       ageBracket: eligibilityQuery.data.ageBracket,
-      isExperienceOwner,
-      reach: reachQuery.data,
+      isGroupMemberNotOwner,
+      reach: audienceReach,
     });
     const select = (destination?: TAudienceReachDestination) =>
       destination === undefined ? undefined : () => selectDestination(destination);
@@ -105,7 +106,7 @@ const AudienceReachV3Container: FC = () => {
     } = mapped;
 
     return {
-      publicationState: mapped.publicationState,
+      publicationState: isPrivate ? 'Playtest' : 'Public',
       requirements: {
         identityVerification: {
           variant: identityVerification.variant,
@@ -135,31 +136,24 @@ const AudienceReachV3Container: FC = () => {
         },
       },
     };
-  }, [
-    eligibilityQuery.data,
-    isExperienceOwner,
-    isOwnerFetched,
-    reachQuery.data,
-    selectDestination,
-  ]);
+  }, [audienceReach, eligibilityQuery.data, isGroupMemberNotOwner, isPrivate, selectDestination]);
 
   const closeSnackbar = useCallback(() => setSnackbarMessage(null), []);
+  // The publishing flow owns the reach query; invalidating its key refetches it and updates props.
   const retry = useCallback(() => {
-    void refetchReach();
+    void queryClient.invalidateQueries({ queryKey: audienceReachQueryKey(universeId) });
     void refetchEligibility();
-  }, [refetchEligibility, refetchReach]);
+  }, [queryClient, refetchEligibility, universeId]);
 
-  if (reachQuery.isError || eligibilityQuery.isError) {
+  if (audienceReach === null || eligibilityQuery.isError) {
     return <AudienceReachV3LoadError onRetry={retry} />;
   }
 
-  if (!gameDetails || !reachQuery.data || !reach) {
+  if (!reach) {
     return <AudienceReachV3Loading />;
   }
 
-  const creator = gameDetails.creator;
-  const groupId = creator?.type === Creator.Group ? creator.id : undefined;
-  const refundableFee = reachQuery.data.refundablePublishingFee;
+  const refundableFee = audienceReach.refundablePublishingFee;
 
   return (
     <>

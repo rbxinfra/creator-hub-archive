@@ -4,12 +4,10 @@ import {
   CreatorEligibilityEnum,
   HighlyEngagedPlayersStatusEnum,
   PublishingFeeStatusEnum,
-  UniverseAudienceReachEnum,
-  type GetUniverseAudienceReachResponse,
 } from '@rbx/client-core-content-api/v1';
+import type { TPublishingAudienceReach } from '@rbx/creator-publishing/Publishing';
 import type {
   TAudienceReachRequirementStatus,
-  TAudienceReachV3PublicationState,
   THighlyEngagedPlayersRequirement,
   TIdentityVerificationRequirement,
   TPublishingFeeRequirement,
@@ -33,8 +31,8 @@ export type TAudienceReachDestination =
 export type TMapAudienceReachRequirementsInput = {
   eligibility: readonly CreatorEligibilityEnum[];
   ageBracket?: AgeBracketEnum;
-  isExperienceOwner: boolean;
-  reach: GetUniverseAudienceReachResponse;
+  isGroupMemberNotOwner: boolean;
+  reach: TPublishingAudienceReach;
 };
 
 type TRequirementDestination = {
@@ -42,7 +40,6 @@ type TRequirementDestination = {
 };
 
 export type TAudienceReachRequirementsModel = {
-  publicationState: TAudienceReachV3PublicationState;
   identityVerification: TIdentityVerificationRequirement & TRequirementDestination;
   twoStepVerification: TTwoStepVerificationRequirement & TRequirementDestination;
   contentRating: {
@@ -66,12 +63,11 @@ const requirementStatus = (isComplete: boolean): TAudienceReachRequirementStatus
 
 const mapIdentityVerification = (
   input: TMapAudienceReachRequirementsInput,
-  isGroupNonOwner: boolean,
 ): TAudienceReachRequirementsModel['identityVerification'] => {
   const hasEligibility = (eligibility: CreatorEligibilityEnum) =>
     input.eligibility.includes(eligibility);
 
-  if (isGroupNonOwner) {
+  if (input.isGroupMemberNotOwner) {
     return {
       variant: 'OwnerIdentity',
       status: 'Incomplete',
@@ -107,9 +103,8 @@ const mapIdentityVerification = (
 
 const mapTwoStepVerification = (
   input: TMapAudienceReachRequirementsInput,
-  isGroupNonOwner: boolean,
 ): TAudienceReachRequirementsModel['twoStepVerification'] => {
-  if (isGroupNonOwner) {
+  if (input.isGroupMemberNotOwner) {
     return {
       variant: 'GroupOwner',
       status: 'Incomplete',
@@ -126,7 +121,7 @@ const mapTwoStepVerification = (
 };
 
 const mapHighlyEngagedPlayers = (
-  reach: GetUniverseAudienceReachResponse,
+  reach: TPublishingAudienceReach,
   noticeKeys: Set<AudienceReachNoticeKeyEnum>,
 ): TAudienceReachRequirementsModel['highlyEngagedPlayers'] => {
   const expeditedFee = reach.expeditedPublishingFee;
@@ -203,19 +198,14 @@ const mapPublishingFee = (
   }
 };
 
-const isPrivateReach = (reach: UniverseAudienceReachEnum): boolean =>
-  reach === UniverseAudienceReachEnum.Private || reach === UniverseAudienceReachEnum.PersonalUse;
-
 export const mapAudienceReachRequirements = (
   input: TMapAudienceReachRequirementsInput,
 ): TAudienceReachRequirementsModel => {
-  const isGroupNonOwner = input.reach.creatorReach.isGroupOwned && !input.isExperienceOwner;
   const noticeKeys = new Set((input.reach.notices ?? []).map((notice) => notice.key));
 
   return {
-    publicationState: isPrivateReach(input.reach.universeAudienceReach) ? 'Playtest' : 'Public',
-    identityVerification: mapIdentityVerification(input, isGroupNonOwner),
-    twoStepVerification: mapTwoStepVerification(input, isGroupNonOwner),
+    identityVerification: mapIdentityVerification(input),
+    twoStepVerification: mapTwoStepVerification(input),
     contentRating: {
       status: input.reach.contentMaturity.isUnrated ? 'Incomplete' : 'Complete',
       destination: AudienceReachDestination.Questionnaire,

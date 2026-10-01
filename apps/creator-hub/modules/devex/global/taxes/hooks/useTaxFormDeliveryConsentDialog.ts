@@ -38,6 +38,7 @@ const useTaxFormDeliveryConsentDialog = ({
   const [consentAttemptId, setConsentAttemptId] = useState<string | null>(null);
   const isSaveInFlight = useRef(false);
   const hasConsented = data?.mailingPreference === 'MAILING_PREFERENCE_ELECTRONIC_MAIL';
+  const hasNoAgreement = data?.mailingPreference === 'MAILING_PREFERENCE_NONE_SELECTED';
 
   const openDialog = useCallback(() => {
     if (isSaveInFlight.current) {
@@ -87,14 +88,15 @@ const useTaxFormDeliveryConsentDialog = ({
   }, [consentAttemptId, signElectronicDelivery, unifiedLogger]);
 
   useEffect(() => {
-    if (!autoOpen || !isSuccess || hasConsented || hasAutoOpened) {
+    // An explicit physical-mail choice keeps the manual opt-in without prompting again.
+    if (!autoOpen || !isSuccess || !hasNoAgreement || hasAutoOpened) {
       return;
     }
 
     hasAutoOpened = true;
     openDialog();
     onAutoOpen?.();
-  }, [autoOpen, hasConsented, isSuccess, onAutoOpen, openDialog]);
+  }, [autoOpen, hasNoAgreement, isSuccess, onAutoOpen, openDialog]);
 
   return {
     agreeToElectronicDelivery,

@@ -14,21 +14,28 @@ const getCoreContentClient = createLazyFetchClient(createFetchClient, {
 export const getUniverseAudienceReachQueryKey = (universeId: number) =>
   ['coreContent', 'audienceReach', universeId] as const;
 
+const fetchUniverseAudienceReach = async (universeId: number) => {
+  const { data, error } = await getCoreContentClient().GET(
+    '/v2/universe/{universeId}/audience-reach',
+    {
+      params: { path: { universeId } },
+    },
+  );
+  if (error || !data) {
+    return null;
+  }
+  return data;
+};
+
+/** Audience reach as returned by the API, with dates as ISO strings. */
+export type TUniverseAudienceReach = NonNullable<
+  Awaited<ReturnType<typeof fetchUniverseAudienceReach>>
+>;
+
 export const getUniverseAudienceReachQueryOptions = (universeId: number) => {
   return queryOptions({
     queryKey: getUniverseAudienceReachQueryKey(universeId),
-    queryFn: async () => {
-      const { data, error } = await getCoreContentClient().GET(
-        '/v2/universe/{universeId}/audience-reach',
-        {
-          params: { path: { universeId } },
-        },
-      );
-      if (error || !data) {
-        return null;
-      }
-      return data;
-    },
+    queryFn: async () => fetchUniverseAudienceReach(universeId),
   });
 };
 
