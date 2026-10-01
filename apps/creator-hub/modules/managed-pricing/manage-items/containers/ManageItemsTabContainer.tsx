@@ -13,6 +13,7 @@ type Props = {
   universeId: number;
   giftingTradingStatus?: GiftingTradingStatus;
   showTransactionVolume?: boolean;
+  transactionVolumesLastUpdated?: Date;
   perFetchPageSize?: number;
 };
 
@@ -20,6 +21,7 @@ function ManageItemsTabContainer({
   universeId,
   giftingTradingStatus,
   showTransactionVolume = false,
+  transactionVolumesLastUpdated,
   perFetchPageSize = DEFAULT_PAGE_SIZE,
 }: Props) {
   const router = useRouter();
@@ -61,6 +63,7 @@ function ManageItemsTabContainer({
       universeId={universeId}
       giftingTradingStatus={giftingTradingStatus}
       showTransactionVolume={showTransactionVolume}
+      transactionVolumesLastUpdated={transactionVolumesLastUpdated}
       perFetchPageSize={perFetchPageSize}
     />
   );

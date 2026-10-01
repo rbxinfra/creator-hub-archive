@@ -1,8 +1,9 @@
 import { memo } from 'react';
-import { useTranslation } from '@rbx/intl';
+import { useLocalization, useTranslation } from '@rbx/intl';
 import { TableBody, TableCell, TableHead, TableRow } from '@rbx/ui';
 import SortableTableHeader from '@modules/monetization-shared/table-sort/SortableTableHeader';
 import TableBase from '@modules/monetization-shared/table-v1/TableBase';
+import { Tooltip } from '@modules/monetization-shared/tooltip';
 import type { SortableColumn, SortOrder } from '../types';
 import { ManagedProductsTableHeaderCheckbox } from './ManagedProductsTableCheckbox';
 
@@ -13,6 +14,7 @@ type TableBaseContainerProps = {
   /** Whether to show the last 30 day revenue column */
   showRevenue?: boolean;
   showTransactionVolume?: boolean;
+  transactionVolumesLastUpdated?: Date;
 };
 
 // When sort is permanently disabled, we don't need to pass in any sort props
@@ -42,8 +44,10 @@ function ManagedProductsTableBase({
   borderless,
   showRevenue,
   showTransactionVolume,
+  transactionVolumesLastUpdated,
 }: TableBaseProps) {
   const { translate } = useTranslation();
+  const { locale } = useLocalization();
 
   return (
     <TableBase borderless={borderless}>
@@ -111,12 +115,26 @@ function ManagedProductsTableBase({
 
           {/* TODO: This is currently not sortable due to the query pattern, should revisit query first */}
           {showTransactionVolume && (
-            <TableCell sx={{ minWidth: '160px' }}>
-              <span className='text-label-medium'>
-                {translate(
-                  'Label.TransactionVolumeLast30Days' /* TranslationNamespace.ManagedPricing */,
-                )}
-              </span>
+            <TableCell sx={{ minWidth: '170px' }}>
+              <Tooltip
+                title={
+                  transactionVolumesLastUpdated
+                    ? translate('Hint.AsOfDate' /* TranslationNamespace.ManagedPricing */, {
+                        date: transactionVolumesLastUpdated.toLocaleDateString(
+                          locale ?? undefined,
+                          { month: '2-digit', day: '2-digit', year: 'numeric', timeZone: 'UTC' },
+                        ),
+                      })
+                    : ''
+                }
+                disabled={!transactionVolumesLastUpdated}
+                position='top-start'>
+                <span className='text-label-medium'>
+                  {translate(
+                    'Label.TransactionVolumeLast30Days' /* TranslationNamespace.ManagedPricing */,
+                  )}
+                </span>
+              </Tooltip>
             </TableCell>
           )}
         </TableRow>

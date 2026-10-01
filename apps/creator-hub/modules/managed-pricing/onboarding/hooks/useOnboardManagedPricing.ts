@@ -62,7 +62,7 @@ export function useOnboardManagedPricing({ universeId }: UseOnboardManagedPricin
       // Note - we're intentionally setting locally after the batch update as pages depend on this value
       queryClient.setQueryData<GetManagedPricingStatusResponse>(
         managedPricingKeys.managedPricingStatus(universeId),
-        { status: 'Accepted' },
+        (previous) => ({ sources: previous?.sources ?? [], status: 'Accepted' }),
       );
 
       return { updatedItemsCount };

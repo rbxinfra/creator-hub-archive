@@ -126,6 +126,9 @@ function ManagedPricingPageContent({ universeId }: { universeId: number }) {
           universeId={universeId}
           giftingTradingStatus={giftingTradingStatus}
           showTransactionVolume={showTransactionVolume}
+          transactionVolumesLastUpdated={
+            managedPricingSummary?.experimentEligibility.lastUpdated ?? undefined
+          }
         />
       ),
     },

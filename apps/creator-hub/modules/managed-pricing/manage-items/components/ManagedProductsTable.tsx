@@ -47,6 +47,7 @@ type Props = {
   universeId: number;
   giftingTradingStatus?: GiftingTradingStatus;
   showTransactionVolume?: boolean;
+  transactionVolumesLastUpdated?: Date;
   initialRowsPerPage?: number;
   rowsPerPageOptions?: number[];
   selectionLimit?: number;
@@ -69,6 +70,7 @@ function ManagedProductsTable({
   universeId,
   giftingTradingStatus,
   showTransactionVolume = false,
+  transactionVolumesLastUpdated,
   initialRowsPerPage = INITIAL_ROWS_PER_PAGE,
   rowsPerPageOptions = ROWS_PER_PAGE_OPTIONS,
   selectionLimit = MAX_SELECTABLE_LIMIT,
@@ -270,7 +272,8 @@ function ManagedProductsTable({
           sortOrder={sortOrder}
           disableSort={!isAllProductsLoaded}
           onSort={onSort}
-          showTransactionVolume={showTransactionVolume}>
+          showTransactionVolume={showTransactionVolume}
+          transactionVolumesLastUpdated={transactionVolumesLastUpdated}>
           {rows}
         </ManagedProductsTableBase>
 
