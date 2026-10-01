@@ -1,6 +1,5 @@
 import React, { useMemo } from 'react';
 import type { Options, SeriesColumnOptions, SeriesSplineOptions } from 'highcharts';
-import { useTheme } from '@rbx/ui';
 import type { AnnotationProps } from './annotations/WithAnnnotations';
 import WithAnnotations from './annotations/WithAnnnotations';
 import { getChartColorHexString } from './color';
@@ -30,6 +29,7 @@ import { useColumnChartXAxisOptions } from './highchart-options/xAxisOptions';
 import type { YAxisConfig } from './highchart-options/yAxisOptions';
 import { useColumnChartYAxisOptions } from './highchart-options/yAxisOptions';
 import showLocalizedTime from './showLocalizedTimeForGranularity';
+import useChartTheme from './theme/useChartTheme';
 import type { ChartDependencyStatus } from './types/BaseChart';
 import { ChartStyleMode, ChartType, SeriesDataTypes } from './types/BaseChart';
 import type {
@@ -98,7 +98,7 @@ const ColumnChart = <CategoricalX extends string, X extends number, Y extends nu
   stacking = true,
   chartStyleMode = ChartStyleMode.Normal,
 }: ColumnChartProps<CategoricalX, X, Y>) => {
-  const theme = useTheme();
+  const theme = useChartTheme();
   const isChartInAbnormalState = useChartIsInAbnormalState();
   const { updateSeriesLegendItemClickHandlers } = useCyclingTimeSeriesLegendItemClickHandler();
   const seriesPointOptions = useColumnSeriesPointOptions();
@@ -133,6 +133,9 @@ const ColumnChart = <CategoricalX extends string, X extends number, Y extends nu
     formatSeriesValueForPoint: tooltipFormatters.formatSeriesValueForPoint,
   });
 
+  const orderedCategories = 'orderedCategories' in data ? data.orderedCategories : undefined;
+  const categoricalSeries = 'orderedCategories' in data ? data.series : undefined;
+  const nonCategoricalSeries = 'orderedCategories' in data ? undefined : data.series;
   const {
     series,
     categories,
@@ -143,17 +146,16 @@ const ColumnChart = <CategoricalX extends string, X extends number, Y extends nu
     if (isChartInAbnormalState) {
       return { series: [] };
     }
-    const isCategorical = 'orderedCategories' in data;
-    if (isCategorical) {
-      const orderedCategories = new Map(
-        data.orderedCategories.map((category, index) => [category, index]),
+    if (orderedCategories && categoricalSeries) {
+      const categoryIndexes = new Map(
+        orderedCategories.map((category, index) => [category, index]),
       );
       return {
-        series: data.series.map(({ id, name, dataPoints, custom, color }) => {
+        series: categoricalSeries.map(({ id, name, dataPoints, custom, color }) => {
           const sortedDataPoints = [...dataPoints].sort(
             (pointA, pointB) =>
-              (orderedCategories.get(pointA[0]) ?? Infinity) -
-              (orderedCategories.get(pointB[0]) ?? Infinity),
+              (categoryIndexes.get(pointA[0]) ?? Infinity) -
+              (categoryIndexes.get(pointB[0]) ?? Infinity),
           );
           return {
             id,
@@ -170,12 +172,12 @@ const ColumnChart = <CategoricalX extends string, X extends number, Y extends nu
             softThreshold: hasPositiveAltitude,
           };
         }),
-        categories: data.orderedCategories,
+        categories: orderedCategories,
       };
     }
 
     return {
-      series: data.series.map(({ id, name, dataPoints, type, custom, color }) => {
+      series: (nonCategoricalSeries ?? []).map(({ id, name, dataPoints, type, custom, color }) => {
         // Non-categorical series might have a 'Total' series, need to render it as a line instead of a column
         const isTotalSeries = type === SeriesDataTypes.Total;
         return {
@@ -199,9 +201,11 @@ const ColumnChart = <CategoricalX extends string, X extends number, Y extends nu
       }),
     };
   }, [
-    data,
+    categoricalSeries,
     hasPositiveAltitude,
     isChartInAbnormalState,
+    nonCategoricalSeries,
+    orderedCategories,
     perSeriesPointFormatter,
     seriesPointOptions,
     theme,

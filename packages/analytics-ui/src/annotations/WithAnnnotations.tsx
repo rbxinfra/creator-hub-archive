@@ -1,6 +1,5 @@
 import type { FC } from 'react';
 import React, { useState, useCallback, useMemo } from 'react';
-import { makeStyles } from '@rbx/ui';
 import { ActivatedAnnotationProvider } from '../context/ActivatedAnnotationContext';
 import type {
   AnnotationsPositionsUpdatedCallback,
@@ -17,16 +16,7 @@ import IndividualAnnotation from './IndividualAnnotation';
 import useGroupedAnnotations from './useGroupedAnnotations';
 import { chartContainerZIndex } from './z-index';
 
-const useStyles = makeStyles()(() => {
-  return {
-    chartWithAnnotationsContainer: {
-      position: 'relative',
-    },
-    chartContainer: {
-      zIndex: chartContainerZIndex,
-    },
-  };
-});
+const ChartContainerStyle: React.CSSProperties = { zIndex: chartContainerZIndex };
 
 const arePositionsEqual = (a: ChartPlotPosition, b: ChartPlotPosition): boolean =>
   a.left === b.left && a.top === b.top && a.height === b.height && a.width === b.width;
@@ -62,9 +52,6 @@ const WithAnnotations = <ChartComponentProps extends object & AnnotationProps>(
   ChartComponent: FC<ChartComponentProps>,
 ) => {
   const Wrapper: FC<ChartComponentProps> = (props) => {
-    const {
-      classes: { chartWithAnnotationsContainer, chartContainer },
-    } = useStyles();
     const {
       annotations,
       annotationsInteractionDisabled,
@@ -150,11 +137,13 @@ const WithAnnotations = <ChartComponentProps extends object & AnnotationProps>(
 
     return (
       <ActivatedAnnotationProvider interactionDisabled={annotationsInteractionDisabled}>
-        <div className={chartWithAnnotationsContainer}>
+        <div className='relative'>
           {annotationsLabel}
-          <div className={chartContainer}>
+          <div style={ChartContainerStyle}>
             <ChartComponent
               {...props}
+              // Only this wrapper reads it, so the memoized chart is not re-rendered by it.
+              annotationsInteractionDisabled={undefined}
               onAnnotationsPositionsUpdated={
                 annotations?.length ? onAnnotationsPositionsUpdated : undefined
               }

@@ -1,7 +1,7 @@
 import type { SeriesSankeyNodesOptionsObject } from 'highcharts';
-import type { TTheme } from '@rbx/ui';
 import type { ChartColor } from '../color';
 import { getChartColorHexString } from '../color';
+import type { ChartTheme } from '../theme/chartTheme';
 import type { SankeyNode } from '../types/SankeyChart';
 
 /**
@@ -38,7 +38,7 @@ export const buildSankeyNodes = ({
 }: {
   nodes: SankeyNode[];
   colors: readonly ChartColor[];
-  theme: TTheme;
+  theme: ChartTheme;
 }): SeriesSankeyNodesOptionsObject[] => {
   let autoColorIndex = 0;
   const maxColumn = nodes.reduce(

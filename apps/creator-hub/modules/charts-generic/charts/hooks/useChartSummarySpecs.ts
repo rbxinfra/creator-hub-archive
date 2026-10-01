@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
+import type { ChartIconName } from '@rbx/analytics-ui';
 import type { Locale } from '@rbx/intl';
 import { useTranslation } from '@rbx/intl';
-import { RobuxIcon } from '@rbx/ui';
 import type {
   TPendingTranslationFunction,
   TranslationKeyToFormattedText,
@@ -47,13 +47,13 @@ const getSummaryValue = (
   return formatNumberWithSpec(value, formattingSpec, { locale, translate });
 };
 
-const getSummaryStartIcon = (item: ChartSummaryItemSpec) => {
+const getSummaryStartIcon = (item: ChartSummaryItemSpec): ChartIconName | undefined => {
   if (item.summaryValueType === SummaryValueType.String) {
     return undefined;
   }
 
   const { formattingSpec } = item;
-  return formattingSpec?.icon === NumberIcon.Robux ? RobuxIcon : undefined;
+  return formattingSpec?.icon === NumberIcon.Robux ? 'icon-filled-robux' : undefined;
 };
 
 const getSummaryTooltip = (
@@ -119,7 +119,7 @@ export const getSummarySpec = ({
     key,
     summaryValue: getSummaryValue(item, translate, locale),
     description: getSummaryDescription(item, translate, tPendingTranslation),
-    StartSummaryIcon: getSummaryStartIcon(item),
+    startSummaryIcon: getSummaryStartIcon(item),
     comparisonChipSpec: getSummaryComparisonChip(item, translate, locale),
     tooltip: getSummaryTooltip(item, translate),
   };

@@ -162,14 +162,32 @@ const allocateColumnWidths = (
  */
 export const getAdaptiveDataTableColumnLayout = <TRow extends AdaptiveDataTableRow>({
   availableWidth,
+  ...measurementOptions
+}: ColumnSizingOptions<TRow>): AdaptiveDataTableColumnLayout =>
+  layoutAdaptiveDataTableColumns(
+    measureAdaptiveDataTableColumns(measurementOptions),
+    availableWidth,
+  );
+
+export type AdaptiveDataTableMeasuredColumns = readonly MeasuredColumn[];
+
+/**
+ * The measuring half of `getAdaptiveDataTableColumnLayout`. It does not depend on the available
+ * width, so a resize only has to lay the measured columns out again.
+ */
+export const measureAdaptiveDataTableColumns = <TRow extends AdaptiveDataTableRow>({
   columns,
   isSortingEnabled,
   rows,
   textStyles,
-}: ColumnSizingOptions<TRow>): AdaptiveDataTableColumnLayout => {
-  const measuredColumns = columns.map((column) =>
-    measureColumn(column, rows, isSortingEnabled, textStyles),
-  );
+}: Omit<ColumnSizingOptions<TRow>, 'availableWidth'>): AdaptiveDataTableMeasuredColumns =>
+  columns.map((column) => measureColumn(column, rows, isSortingEnabled, textStyles));
+
+/** The width-allocating half of `getAdaptiveDataTableColumnLayout`. */
+export const layoutAdaptiveDataTableColumns = (
+  measuredColumns: AdaptiveDataTableMeasuredColumns,
+  availableWidth: number | undefined,
+): AdaptiveDataTableColumnLayout => {
   const widths = allocateColumnWidths(measuredColumns, availableWidth);
 
   return {

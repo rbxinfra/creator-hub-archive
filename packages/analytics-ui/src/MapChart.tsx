@@ -113,6 +113,7 @@ const MapChart = <HCKey extends string, Value extends number>({
     <GenericSeriesChart
       options={highchartsOptions}
       constructorType='mapChart'
+      highchartsModule='map'
       onChartDependencyStatus={onChartDependencyStatus}
     />
   );

@@ -1,11 +1,11 @@
+import { useCallback, useMemo } from 'react';
 import type {
   AxisLabelsFormatterCallbackFunction,
   XAxisOptions,
   XAxisPlotBandsOptions,
 } from 'highcharts';
-import { useCallback, useMemo } from 'react';
-import { useTheme } from '@rbx/ui';
 import { getChartThemedColors } from '../color';
+import useChartTheme from '../theme/useChartTheme';
 import { XAxisGranularity } from '../types/BaseChart';
 
 export type AxisType =
@@ -31,7 +31,7 @@ export const useLineChartXAxisOptions = ({
   xAxisBounds?: [number, number];
 }): XAxisOptions => {
   const { type } = axisType;
-  const theme = useTheme();
+  const theme = useChartTheme();
 
   const xAxisFormatter: AxisLabelsFormatterCallbackFunction = useCallback(
     ({ value }) => givenXAxisFormatter({ value }),
@@ -84,7 +84,7 @@ export const useLineChartXAxisOptions = ({
       }
       default: {
         const exhaustiveCheck: never = type;
-        throw new Error(`Unrecognized xAxis type ${exhaustiveCheck}.`);
+        throw new Error(`Unrecognized xAxis type ${String(exhaustiveCheck)}.`);
       }
     }
   }, [axisType, plotBandsOptions, theme, tickPositions, type, xAxisBounds, xAxisFormatter]);
@@ -106,7 +106,7 @@ export const useColumnChartXAxisOptions = ({
   xAxisBounds?: [number, number];
 }): XAxisOptions => {
   const { type } = axisType;
-  const theme = useTheme();
+  const theme = useChartTheme();
 
   const xAxisFormatter: AxisLabelsFormatterCallbackFunction = useCallback(
     ({ value }) => givenXAxisFormatter({ value }),
@@ -150,14 +150,14 @@ export const useColumnChartXAxisOptions = ({
       }
       default: {
         const exhaustiveCheck: never = type;
-        throw new Error(`Unrecognized xAxis type ${exhaustiveCheck}.`);
+        throw new Error(`Unrecognized xAxis type ${String(exhaustiveCheck)}.`);
       }
     }
   }, [axisType, categories, plotBandsOptions, theme, type, xAxisFormatter, xAxisBounds]);
 };
 
 export const useBarChartXAxisOptions = (categories?: string[]): XAxisOptions => {
-  const theme = useTheme();
+  const theme = useChartTheme();
   return useMemo(
     () => ({
       type: 'category',

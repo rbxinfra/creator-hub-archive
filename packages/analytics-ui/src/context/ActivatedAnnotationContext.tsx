@@ -1,5 +1,7 @@
 import React, { useCallback, useContext, useMemo, useState, useTransition } from 'react';
 
+type UpdateActiveAnnotationId = (id: string | null) => void;
+
 type ActivatedAnnotationContextType = {
   activeAnnotationId: string | null;
   /**
@@ -8,7 +10,7 @@ type ActivatedAnnotationContextType = {
    * responding to the pointer for as long as it lasts.
    */
   interactionDisabled: boolean;
-  updateActiveAnnotationId?: (id: string | null) => void;
+  updateActiveAnnotationId?: UpdateActiveAnnotationId;
 };
 
 const ActivatedAnnotationContext = React.createContext<ActivatedAnnotationContextType>({
@@ -17,9 +19,20 @@ const ActivatedAnnotationContext = React.createContext<ActivatedAnnotationContex
   updateActiveAnnotationId: undefined,
 });
 
+const UpdateActiveAnnotationIdContext = React.createContext<UpdateActiveAnnotationId | undefined>(
+  undefined,
+);
+
 export const useActivatedAnnotation = () => {
   return useContext(ActivatedAnnotationContext);
 };
+
+/**
+ * Only the setter, which keeps one identity, so the chart reading it does not re-render every
+ * time the active annotation changes.
+ */
+export const useUpdateActiveAnnotationId = (): UpdateActiveAnnotationId | undefined =>
+  useContext(UpdateActiveAnnotationIdContext);
 
 export const ActivatedAnnotationProvider: React.FC<
   React.PropsWithChildren<{ interactionDisabled?: boolean }>
@@ -50,8 +63,10 @@ export const ActivatedAnnotationProvider: React.FC<
   );
 
   return (
-    <ActivatedAnnotationContext.Provider value={value}>
-      {children}
-    </ActivatedAnnotationContext.Provider>
+    <UpdateActiveAnnotationIdContext.Provider value={updateActiveAnnotationId}>
+      <ActivatedAnnotationContext.Provider value={value}>
+        {children}
+      </ActivatedAnnotationContext.Provider>
+    </UpdateActiveAnnotationIdContext.Provider>
   );
 };

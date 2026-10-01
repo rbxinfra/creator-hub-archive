@@ -1,9 +1,9 @@
 import type { FC, CSSProperties } from 'react';
 import React, { useMemo } from 'react';
-import { useTheme } from '@rbx/ui';
 import { getChartColorHexString, getChartThemedColors } from '../color';
 import { useActivatedAnnotation } from '../context/ActivatedAnnotationContext';
 import type { ChartPlotPosition } from '../highchart-options/annotationsOptions';
+import useChartTheme from '../theme/useChartTheme';
 import type { AnnotationWithPosition } from '../types/Annotation';
 import { dimmedAnnotationOpacity } from './opacity';
 
@@ -28,7 +28,7 @@ const RangeAnnotationCurtain: FC<RangeAnnotationCurtainProps> = ({
   chartPlotPosition,
 }) => {
   const { activeAnnotationId, interactionDisabled } = useActivatedAnnotation();
-  const theme = useTheme();
+  const theme = useChartTheme();
   const {
     left: chartPlotLeft,
     top: chartPlotTop,

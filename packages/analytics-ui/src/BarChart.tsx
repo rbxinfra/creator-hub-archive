@@ -1,7 +1,5 @@
 import React, { useMemo, memo } from 'react';
 import type { Options, SeriesBarOptions } from 'highcharts';
-import type { TIconProps } from '@rbx/ui';
-import { useTheme } from '@rbx/ui';
 import { getChartColorHexString } from './color';
 import { useChartIsInAbnormalState } from './context/ChartIsInAbnormalStateContext';
 import type { DataLabelsFormatter } from './formatters/dataLabelsFormatters';
@@ -19,9 +17,11 @@ import { useBarSeriesPointOptions } from './highchart-options/seriesPointOptions
 import { useBarChartTooltipOptions } from './highchart-options/tooltipOptions';
 import { useBarChartXAxisOptions } from './highchart-options/xAxisOptions';
 import { useBarChartYAxisOptions } from './highchart-options/yAxisOptions';
+import useChartTheme from './theme/useChartTheme';
 import type { SingleBarSeries } from './types/BarChart';
 import type { ChartDependencyStatus } from './types/BaseChart';
 import { ChartStyleMode, ChartType } from './types/BaseChart';
+import type { ChartIconName } from './types/ChartIcon';
 
 type BarChartProps<Category extends string, Value extends number> = {
   data: {
@@ -39,7 +39,7 @@ type BarChartProps<Category extends string, Value extends number> = {
   };
 
   dataLabelsFormatter?: DataLabelsFormatter;
-  DataLabelLeadingIcon?: React.FC<TIconProps>;
+  dataLabelLeadingIcon?: ChartIconName;
 
   forceHideLegends?: boolean;
   chartStyleMode?: ChartStyleMode;
@@ -58,14 +58,14 @@ const BarChart = <Category extends string, Value extends number>({
   tooltipFormatters,
   dataLabelsFormatter,
   forceHideLegends,
-  DataLabelLeadingIcon,
+  dataLabelLeadingIcon,
   height,
   onChartLoad,
   onChartRender,
   onChartDependencyStatus,
   chartStyleMode = ChartStyleMode.Normal,
 }: BarChartProps<Category, Value>) => {
-  const theme = useTheme();
+  const theme = useChartTheme();
   const isChartInAbnormalState = useChartIsInAbnormalState();
   const perSeriesPointFormatter = usePerSeriesTooltipPointFormatter({
     formatSeriesKeyForPoint: tooltipFormatters.formatSeriesKeyForPoint,
@@ -136,7 +136,7 @@ const BarChart = <Category extends string, Value extends number>({
 
   const plotOptions = useBarChartPlotOptions({
     formatDataLabel: dataLabelsFormatter,
-    DataLabelLeadingIcon,
+    dataLabelLeadingIcon,
   });
   const chartOptions = useBarChartChartOptions({
     chartStyleMode,

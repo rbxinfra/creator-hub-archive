@@ -1,6 +1,5 @@
-import { useMemo } from 'react';
-import type { TTheme } from '@rbx/ui';
-import { useTheme } from '@rbx/ui';
+import type { ChartTheme } from './theme/chartTheme';
+import useChartColorMode from './theme/useChartColorMode';
 
 export enum ChartColor {
   Blue = 'Blue',
@@ -122,32 +121,44 @@ type TChartThemedColors = {
   annotationVerticalRange: string;
 };
 
-export const getChartColorHexString = (color: ChartColor, theme: TTheme): string => {
-  return theme.palette.mode === 'light'
+export const getChartColorHexString = (color: ChartColor, theme: ChartTheme): string => {
+  return theme.mode === 'light'
     ? LightColorHexByChartColor[color]
     : DarkColorHexByChartColor[color];
 };
 
-export const getChartThemedColors = (theme: TTheme): TChartThemedColors => {
-  const isDarkTheme = theme.palette.mode === 'dark';
+const createChartThemedColors = (theme: ChartTheme): TChartThemedColors => {
+  const isDarkTheme = theme.mode === 'dark';
   return {
-    axis: theme.palette.content.disabled,
-    gridLine: theme.palette.surface.outline,
-    axisValueText: theme.palette.content.muted,
-    legendText: theme.palette.content.standard,
-    dataLabelText: theme.palette.content.standard,
-    benchmarkLineColor: theme.palette.content.standard,
+    axis: theme.color.contentMuted,
+    gridLine: theme.color.strokeEmphasis,
+    axisValueText: theme.color.contentDefault,
+    legendText: theme.color.contentEmphasis,
+    dataLabelText: theme.color.contentEmphasis,
+    benchmarkLineColor: theme.color.contentEmphasis,
     comparisonLineColor: getChartColorHexString(ChartColor.Blue, theme),
-    tooltipText: theme.palette.content.inverse,
-    tooltipBackground: theme.palette.content.standard,
-    columnTotalSeriesLineColor: theme.palette.content.standard,
+    tooltipText: theme.color.contentInverseEmphasis,
+    tooltipBackground: theme.color.contentEmphasis,
+    columnTotalSeriesLineColor: theme.color.contentEmphasis,
     zoneLegendSymbol: '#BBBCBE',
-    annotationVerticalLine: isDarkTheme ? theme.palette.common.white : theme.palette.common.black,
+    annotationVerticalLine: isDarkTheme ? theme.color.extendedWhite : theme.color.extendedBlack,
     annotationVerticalRange: getChartColorHexString(ChartColor.Red, theme),
   };
 };
 
-export const getTreemapColorStops = (theme: TTheme): Array<[number, string]> => {
+// Tooltip formatters read these colors for every hovered point, so each theme builds them once.
+const chartThemedColorsByTheme = new WeakMap<ChartTheme, TChartThemedColors>();
+
+export const getChartThemedColors = (theme: ChartTheme): TChartThemedColors => {
+  let themedColors = chartThemedColorsByTheme.get(theme);
+  if (!themedColors) {
+    themedColors = createChartThemedColors(theme);
+    chartThemedColorsByTheme.set(theme, themedColors);
+  }
+  return themedColors;
+};
+
+export const getTreemapColorStops = (theme: ChartTheme): Array<[number, string]> => {
   return [
     [0, getChartColorHexString(ChartColor.Yellow3, theme)],
     [0.25, getChartColorHexString(ChartColor.Green3, theme)],
@@ -158,27 +169,22 @@ export const getTreemapColorStops = (theme: TTheme): Array<[number, string]> => 
 };
 
 // We have same colors for light and dark themes for treemap, so we need to keep label the same color as well.
-export const getTreemapLabelColor = (theme: TTheme, contentColor: 'standard' | 'inverse') => {
-  if (theme.palette.mode === 'dark') {
+export const getTreemapLabelColor = (theme: ChartTheme, contentColor: 'standard' | 'inverse') => {
+  if (theme.mode === 'dark') {
     return contentColor === 'standard'
-      ? theme.palette.content.standard
-      : theme.palette.content.inverse;
+      ? theme.color.contentEmphasis
+      : theme.color.contentInverseEmphasis;
   }
   return contentColor === 'standard'
-    ? theme.palette.content.inverse
-    : theme.palette.content.standard;
+    ? theme.color.contentInverseEmphasis
+    : theme.color.contentEmphasis;
 };
 
 /**
  * This switches the chart line colors based on the theme mode.
  *
- * For colors that are embedded in the TTheme...
- * See also getChartThemedColors in modules/charts-generic/charts/options.tsx
+ * For colors that come from Foundation tokens, see getChartThemedColors.
  */
 export const useChartColors = () => {
-  const theme = useTheme();
-  return useMemo(() => {
-    // NOTE(gperkins@ 20231115): hardcode themeMode = 'light' in ModeResponsiveThemeProvider to test manually
-    return theme.palette.mode === 'light' ? lightColors : darkColors;
-  }, [theme]);
+  return useChartColorMode() === 'light' ? lightColors : darkColors;
 };

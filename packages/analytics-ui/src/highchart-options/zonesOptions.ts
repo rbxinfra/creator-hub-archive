@@ -1,5 +1,5 @@
 import type { SeriesSplineOptions, SeriesZonesOptionsObject } from 'highcharts';
-import type { TTheme } from '@rbx/ui';
+import type { ChartTheme } from '../theme/chartTheme';
 import type { SeriesDataTypes } from '../types/BaseChart';
 import type {
   LineChartLastZoneAnnotation,
@@ -9,7 +9,7 @@ import type {
 import { getLineStyleOptionsByDataType } from './seriesStylesOptions';
 
 const getLineChartZonesOptions = (
-  theme: TTheme,
+  theme: ChartTheme,
   zones: LineChartZones,
   baseType: SeriesDataTypes,
 ): Pick<SeriesSplineOptions, 'zones' | 'zoneAxis'> => {

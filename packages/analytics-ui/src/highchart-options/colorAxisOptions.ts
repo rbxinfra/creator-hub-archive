@@ -1,7 +1,7 @@
-import type { ColorAxisOptions, AxisLabelsFormatterContextObject } from 'highcharts';
 import { useCallback, useMemo } from 'react';
-import { useTheme } from '@rbx/ui';
+import type { ColorAxisOptions, AxisLabelsFormatterContextObject } from 'highcharts';
 import { getTreemapColorStops } from '../color';
+import useChartTheme from '../theme/useChartTheme';
 import { getTextStyleFromTheme } from '../utils/getTextStyleFromTheme';
 
 const useMapChartColorAxisOptions = ({ splits }: { splits: number[] }): ColorAxisOptions => {
@@ -20,7 +20,7 @@ const useMapChartColorAxisOptions = ({ splits }: { splits: number[] }): ColorAxi
 };
 
 export const useTreemapColorAxisOptions = (): ColorAxisOptions => {
-  const theme = useTheme();
+  const theme = useChartTheme();
 
   const colorAxisLabelsFormatter = useCallback(function formatter(
     this: AxisLabelsFormatterContextObject,
@@ -40,8 +40,8 @@ export const useTreemapColorAxisOptions = (): ColorAxisOptions => {
       stops: getTreemapColorStops(theme),
       labels: {
         style: {
-          color: theme.palette.content.standard,
-          ...getTextStyleFromTheme(theme, 'body2'),
+          color: theme.color.contentEmphasis,
+          ...getTextStyleFromTheme(theme, 'bodyMedium'),
         },
         formatter: colorAxisLabelsFormatter,
       },

@@ -1,7 +1,5 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import type { DataLabelsFormatterCallbackFunction, PlotOptions } from 'highcharts';
-import type { TIconProps } from '@rbx/ui';
-import { useTheme } from '@rbx/ui';
 import { getChartThemedColors } from '../color';
 import type { DataLabelsFormatter } from '../formatters/dataLabelsFormatters';
 import {
@@ -9,6 +7,8 @@ import {
   usePieChartDataLabelsFormatter,
   useTreemapDataLabelsFormatter,
 } from '../formatters/dataLabelsFormatters';
+import useChartTheme from '../theme/useChartTheme';
+import type { ChartIconName } from '../types/ChartIcon';
 import type { OnTreemapRootNodeChanged } from '../types/TreemapChart';
 import {
   canPieLabelFit,
@@ -18,8 +18,6 @@ import {
   PIE_OUTSIDE_LABEL_DISTANCE,
   PIE_OUTSIDE_LABEL_SIZE,
 } from '../utils/pieLabelUtils';
-
-let treemapLayoutFixTimeout: ReturnType<typeof setTimeout>;
 
 export const useLineChartPlotOptions = (): PlotOptions =>
   useMemo(() => ({ series: { marker: { enabledThreshold: 4 } } }), []);
@@ -48,18 +46,18 @@ export const useColumnChartPlotOptions = ({ stacking }: { stacking: boolean }): 
 
 export const useBarChartPlotOptions = ({
   formatDataLabel,
-  DataLabelLeadingIcon,
+  dataLabelLeadingIcon,
 }: {
   formatDataLabel?: DataLabelsFormatter;
-  DataLabelLeadingIcon?: React.FC<TIconProps>;
+  dataLabelLeadingIcon?: ChartIconName;
 }): PlotOptions => {
-  const theme = useTheme();
+  const theme = useChartTheme();
   // If formatDataLabel is not provided, we don't want to show data labels
   const dataLabelsEnabled = !!formatDataLabel;
 
   const dataLabelsFormatter = useBarChartDataLabelsFormatter({
     formatDataLabel,
-    LeadingIcon: DataLabelLeadingIcon,
+    leadingIcon: dataLabelLeadingIcon,
   });
 
   return useMemo(
@@ -108,26 +106,26 @@ export const useMapChartPlotOptions = (): PlotOptions => {
 
 export const usePieChartPlotOptions = ({
   formatDataLabel,
-  DataLabelLeadingIcon,
+  dataLabelLeadingIcon,
   borderColor,
   borderWidth,
   innerSize,
   dataLabelsOutside,
 }: {
   formatDataLabel?: DataLabelsFormatter;
-  DataLabelLeadingIcon?: React.FC<TIconProps>;
+  dataLabelLeadingIcon?: ChartIconName;
   borderColor?: string;
   borderWidth?: number;
   innerSize?: string;
   dataLabelsOutside?: boolean;
 } = {}): PlotOptions => {
-  const theme = useTheme();
+  const theme = useChartTheme();
   // Only enable data labels if a formatter is provided
   const dataLabelsEnabled = !!formatDataLabel;
 
   const dataLabelsFormatter = usePieChartDataLabelsFormatter({
     formatDataLabel,
-    LeadingIcon: DataLabelLeadingIcon,
+    leadingIcon: dataLabelLeadingIcon,
   });
 
   const { dataLabelText } = getChartThemedColors(theme);
@@ -224,7 +222,21 @@ export const useTreemapPlotOptions = ({
   formatDataLabel?: DataLabelsFormatter;
   onRootNodeChanged?: OnTreemapRootNodeChanged;
 }): PlotOptions => {
-  const theme = useTheme();
+  const theme = useChartTheme();
+  // Each treemap owns its pending layout fix, which must not outlive the chart it updates.
+  const layoutFixRef = useRef<{
+    timeout?: ReturnType<typeof setTimeout>;
+    frame?: number;
+  }>({});
+  useEffect(() => {
+    const layoutFix = layoutFixRef.current;
+    return () => {
+      clearTimeout(layoutFix.timeout);
+      if (layoutFix.frame !== undefined) {
+        cancelAnimationFrame(layoutFix.frame);
+      }
+    };
+  }, []);
 
   const dataLabelsFormatter: DataLabelsFormatterCallbackFunction = useTreemapDataLabelsFormatter({
     formatDataLabel,
@@ -238,14 +250,14 @@ export const useTreemapPlotOptions = ({
         levelIsConstant: false,
         borderWidth: 2,
         borderRadius: 3,
-        borderColor: theme.palette.surface[0],
+        borderColor: theme.color.surface0,
         nodeSizeBy: 'leaf',
         animationLimit: 100,
         layoutAlgorithm: 'squarified',
         dataLabels: {
           enabled: true,
           style: {
-            color: theme.palette.content.standard,
+            color: theme.color.contentEmphasis,
             textOutline: 'none',
           },
           useHTML: true,
@@ -287,15 +299,20 @@ export const useTreemapPlotOptions = ({
               return;
             }
             const { chart } = this;
-            clearTimeout(treemapLayoutFixTimeout);
-            treemapLayoutFixTimeout = setTimeout(() => {
+            const layoutFix = layoutFixRef.current;
+            clearTimeout(layoutFix.timeout);
+            if (layoutFix.frame !== undefined) {
+              cancelAnimationFrame(layoutFix.frame);
+            }
+            layoutFix.timeout = setTimeout(() => {
               chart.update(
                 { plotOptions: { treemap: { dataLabels: { enabled: true } } } },
                 true,
                 true,
                 false,
               );
-              requestAnimationFrame(() => {
+              layoutFix.frame = requestAnimationFrame(() => {
+                layoutFix.frame = undefined;
                 chart.update({}, true, true, false);
               });
             }, 500);

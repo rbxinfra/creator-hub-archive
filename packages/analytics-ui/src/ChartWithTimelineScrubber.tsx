@@ -9,12 +9,13 @@ import {
   useRef,
   useState,
 } from 'react';
-import type { Chart, SVGPathArray } from 'highcharts';
+import type { Chart, Options, SVGPathArray } from 'highcharts';
 import Highcharts from 'highcharts';
-import { useTheme } from '@rbx/ui';
 import { timelineScrubberZIndex } from './annotations/z-index';
 import { ChartColor, getChartThemedColors, OrderedChartColors } from './color';
+import useChartTheme from './theme/useChartTheme';
 import prefersReducedMotion from './utils/prefersReducedMotion';
+import useStableCallback from './utils/useStableCallback';
 
 const SCRUBBER_LINE_WIDTH = 2;
 const SCRUBBER_HIT_TARGET_WIDTH = 16;
@@ -71,6 +72,16 @@ export type ChartWithTimelineScrubberProps = {
 
 const defaultFormatValue = (value: number): string => value.toString();
 
+/** Highcharts fires `update` with the options it is about to apply, which handlers may amend. */
+type ChartUpdateEvent = { options: Options };
+
+const isChartUpdateEvent = (value: unknown): value is ChartUpdateEvent =>
+  typeof value === 'object' &&
+  value !== null &&
+  'options' in value &&
+  typeof value.options === 'object' &&
+  value.options !== null;
+
 const createChartWithTimelineScrubber = ({
   ariaLabel,
   axisTickColor,
@@ -108,28 +119,28 @@ const createChartWithTimelineScrubber = ({
   };
 
   /**
-   * These options live outside the chart owner's own axis options, so every
-   * `chart.update` merges that owner's `tickLength: 0` back over them and the ruler
-   * silently loses its ticks. Re-apply them afterwards, but only when something
-   * actually reverted, so the redraw this asks for cannot feed itself.
+   * These options live outside the chart owner's own axis options, so a `chart.update`
+   * that sets the x-axis would merge the owner's `tickLength: 0` back over them and the
+   * ruler would lose its ticks. Merge them into the incoming options before Highcharts
+   * applies them, so the update does not have to redraw the axis a second time.
    */
-  const applyTimelineAxisOptions = (redraw: boolean) => {
-    const { opposite, tickColor, tickLength, tickWidth } = xAxis.options;
-    if (
-      opposite === timelineAxisOptions.opposite &&
-      tickColor === timelineAxisOptions.tickColor &&
-      tickLength === timelineAxisOptions.tickLength &&
-      tickWidth === timelineAxisOptions.tickWidth
-    ) {
+  const mergeTimelineAxisOptions = (eventArguments?: Highcharts.Dictionary<unknown> | Event) => {
+    if (!isChartUpdateEvent(eventArguments)) {
       return;
     }
-    xAxis.update(timelineAxisOptions, redraw);
-  };
-  const restoreTimelineAxisOptions = () => {
-    applyTimelineAxisOptions(true);
+    const { options } = eventArguments;
+    const { xAxis: updatedXAxis } = options;
+    if (updatedXAxis === undefined) {
+      return;
+    }
+    options.xAxis = Array.isArray(updatedXAxis)
+      ? updatedXAxis.map((axisOptions, index) =>
+          index === 0 ? { ...axisOptions, ...timelineAxisOptions } : axisOptions,
+        )
+      : { ...updatedXAxis, ...timelineAxisOptions };
   };
 
-  applyTimelineAxisOptions(false);
+  xAxis.update(timelineAxisOptions, false);
   chart.redraw(false);
 
   const scrubberColorIndex = OrderedChartColors.indexOf(ChartColor.Yellow);
@@ -400,6 +411,9 @@ const createChartWithTimelineScrubber = ({
   };
 
   const setValue = (value: number) => {
+    if (destroyed) {
+      return;
+    }
     const nextValue = normalizeValue(value);
     if (nextValue === currentValue) {
       return;
@@ -408,6 +422,9 @@ const createChartWithTimelineScrubber = ({
   };
 
   const setBounds = (nextMin: number, nextMax: number) => {
+    if (destroyed) {
+      return;
+    }
     currentMin = nextMin;
     currentMax = nextMax;
     applyAccessibleBounds();
@@ -571,7 +588,7 @@ const createChartWithTimelineScrubber = ({
   chart.container.addEventListener('pointerdown', handleChartPointerDown);
   chart.container.addEventListener('pointerup', handleChartPointerUp);
   Highcharts.addEvent(chart, 'render', renderScrubber);
-  Highcharts.addEvent(chart, 'afterUpdate', restoreTimelineAxisOptions);
+  Highcharts.addEvent(chart, 'update', mergeTimelineAxisOptions);
 
   const destroy = () => {
     if (destroyed) {
@@ -590,7 +607,7 @@ const createChartWithTimelineScrubber = ({
     chart.container.removeEventListener('pointerdown', handleChartPointerDown);
     chart.container.removeEventListener('pointerup', handleChartPointerUp);
     Highcharts.removeEvent(chart, 'render', renderScrubber);
-    Highcharts.removeEvent(chart, 'afterUpdate', restoreTimelineAxisOptions);
+    Highcharts.removeEvent(chart, 'update', mergeTimelineAxisOptions);
     scrubberGroup.destroy();
   };
 
@@ -620,7 +637,7 @@ const ChartWithTimelineScrubber: FC<ChartWithTimelineScrubberProps> = memo(
     step,
     value,
   }) => {
-    const theme = useTheme();
+    const theme = useChartTheme();
     const { axis: axisColor, tooltipBackground, tooltipText } = getChartThemedColors(theme);
     const [isActive, setIsActive] = useState(false);
     const controllerRef = useRef<ChartWithTimelineScrubberController | null>(null);
@@ -648,39 +665,59 @@ const ChartWithTimelineScrubber: FC<ChartWithTimelineScrubberProps> = memo(
     const handleValueCommit = useCallback((nextValue: number) => {
       onValueCommitRef.current(nextValue);
     }, []);
+    const handleFormatValue = useStableCallback(formatValue);
+    // The load callback reaches the child's chart options, so it reads these at load time
+    // instead of depending on them: a new `formatValue` each render would otherwise make
+    // Highcharts update the whole chart, for a callback that has already run.
+    const loadOptionsRef = useRef({
+      ariaLabel,
+      axisColor,
+      defaultValue,
+      step,
+      tooltipBackground,
+      tooltipText,
+    });
+    useLayoutEffect(() => {
+      loadOptionsRef.current = {
+        ariaLabel,
+        axisColor,
+        defaultValue,
+        step,
+        tooltipBackground,
+        tooltipText,
+      };
+    }, [ariaLabel, axisColor, defaultValue, step, tooltipBackground, tooltipText]);
     const handleChartLoad = useCallback(
       function onChartLoad(this: Chart) {
         childOnChartLoadRef.current?.call(this);
         controllerRef.current?.destroy();
         const currentBounds = boundsRef.current;
-        controllerRef.current =
+        const loadOptions = loadOptionsRef.current;
+        const controller =
           createChartWithTimelineScrubber({
-            ariaLabel,
-            axisTickColor: axisColor,
+            ariaLabel: loadOptions.ariaLabel,
+            axisTickColor: loadOptions.axisColor,
             chart: this,
-            defaultValue: valueRef.current ?? defaultValue,
-            formatValue,
+            defaultValue: valueRef.current ?? loadOptions.defaultValue,
+            formatValue: handleFormatValue,
             max: currentBounds.max,
             min: currentBounds.min,
             onActiveChange: setIsActive,
             onValueChange: handleValueChange,
             onValueCommit: handleValueCommit,
-            step,
-            tooltipBackgroundColor: tooltipBackground,
-            tooltipTextColor: tooltipText,
+            step: loadOptions.step,
+            tooltipBackgroundColor: loadOptions.tooltipBackground,
+            tooltipTextColor: loadOptions.tooltipText,
           }) ?? null;
+        controllerRef.current = controller;
+        // Let go of a destroyed chart so it can be collected before the next one loads.
+        Highcharts.addEvent(this, 'destroy', () => {
+          if (controllerRef.current === controller) {
+            controllerRef.current = null;
+          }
+        });
       },
-      [
-        ariaLabel,
-        axisColor,
-        defaultValue,
-        formatValue,
-        handleValueChange,
-        handleValueCommit,
-        step,
-        tooltipBackground,
-        tooltipText,
-      ],
+      [handleFormatValue, handleValueChange, handleValueCommit],
     );
 
     useEffect(

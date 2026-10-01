@@ -1,5 +1,5 @@
-import type { Options, SeriesTreemapOptions } from 'highcharts';
 import React, { useMemo } from 'react';
+import type { Options, SeriesTreemapOptions } from 'highcharts';
 import type { DataLabelsFormatter } from './formatters/dataLabelsFormatters';
 import GenericSeriesChart from './GenericSeriesChart';
 import { useTreemapBreadcrumbOptions } from './highchart-options/breadcrumbsOptions';
@@ -98,7 +98,7 @@ const TreemapChart = ({
     [series, plotOptions, chartOptions, tooltipOptions, colorAxisOptions],
   );
 
-  return <GenericSeriesChart options={highchartsOptions} />;
+  return <GenericSeriesChart options={highchartsOptions} highchartsModule='treemap' />;
 };
 
 TreemapChart.displayName = 'TreemapChart';

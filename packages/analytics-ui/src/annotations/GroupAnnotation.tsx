@@ -1,19 +1,20 @@
 import type { FC, CSSProperties } from 'react';
 import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { makeStyles, Tooltip, Typography } from '@rbx/ui';
+import { clsx } from '@rbx/foundation-ui';
 import { useActivatedAnnotation } from '../context/ActivatedAnnotationContext';
 import type { ChartPlotPosition } from '../highchart-options/annotationsOptions';
+import useChartTheme from '../theme/useChartTheme';
 import type {
   AnnotationTooltipClickHandler,
   FormatXForAnnotationTooltip,
   GroupAnnotationWithPosition,
 } from '../types/Annotation';
 import AnnotationIconWithTooltip, { iconSize } from './AnnotationIconWithTooltip';
+import AnnotationXAxisLabel from './AnnotationXAxisLabel';
 import getViewPositionLeft from './getViewPositionLeft';
-import getXAxisTooltipProps from './getXAxisTooltipProps';
 import { dimmedAnnotationOpacity } from './opacity';
 import RangeAnnotationCurtain, { isRangeAnnotation } from './RangeAnnotationCurtain';
-import { annotationZIndex } from './z-index';
+import { activeAnnotationZIndex, annotationZIndex } from './z-index';
 
 const maxNumberOfCollapsedIcons = 4;
 const gap = 6; // spacing between un-collapsed icons and group container padding
@@ -25,59 +26,40 @@ enum GroupTransitionStatus {
   Ended = 'Ended',
 }
 
-const useStyles = makeStyles<void, 'annotationIconContainer'>()((theme, _params, classes) => {
-  return {
-    annotationIconContainer: {
-      display: 'flex',
-      transformOrigin: `bottom left`,
-      transition: `0.1s ease`,
-      transitionProperty: `transform`,
-    },
-    annotationGroup: {
-      position: 'absolute',
-      boxSizing: 'border-box',
-      display: 'grid',
-      zIndex: annotationZIndex,
-      borderRadius: theme.border.radius.xsmall.borderRadius,
-      maxWidth: iconSize,
-      transition: '0.1s ease',
-      transform: `translateX(-${iconSize / 2}px)`,
-      transitionProperty:
-        'z-index, border-radius, padding, background-color, transform, opacity, max-height, max-width',
-      // before pseudo element is used for extending group hit box on left
-      [`&:before`]: {
-        content: `''`,
-        position: 'absolute',
-        height: iconSize,
-        width: hitBoxExtensionSize,
-        left: -hitBoxExtensionSize,
-      },
-      // after pseudo element is used for extending group hit box on top
-      [`&:after`]: {
-        content: `''`,
-        position: 'absolute',
-        height: hitBoxExtensionSize,
-        width: iconSize,
-        top: -hitBoxExtensionSize,
-      },
-    },
-    annotationGroupActive: {
-      maxWidth: `unset`,
-      zIndex: theme.zIndex.tooltip,
-      padding: `${gap}px`,
-      gap: `${gap}px`,
-      transform: `translateX(-${iconSize / 2 + gap}px) translateY(-${gap}px)`,
-      opacity: 1,
-      backgroundColor: theme.palette.surface.outline,
-      [`& .${classes.annotationIconContainer}`]: {
-        transform: `translateX(0) rotate(0deg)`,
-      },
-    },
-    dimmedAnnotationGroup: {
-      opacity: dimmedAnnotationOpacity,
-    },
-  };
-});
+type StyleWithCustomProperties = CSSProperties & Record<`--${string}`, string>;
+
+const AnnotationIconContainerClassName =
+  'flex [transform-origin:bottom_left] [transition-property:transform] duration-100';
+
+const AnnotationGroupClassName = clsx(
+  'absolute grid [box-sizing:border-box] radius-small duration-100',
+  '[transition-property:z-index,border-radius,padding,background-color,transform,opacity,max-height,max-width]',
+  // before pseudo element is used for extending group hit box on left
+  "before:[content:''] before:absolute before:[height:var(--annotation-icon-size)] before:[width:var(--annotation-hit-box-extension)] before:[left:calc(-1*var(--annotation-hit-box-extension))]",
+  // after pseudo element is used for extending group hit box on top
+  "after:[content:''] after:absolute after:[height:var(--annotation-hit-box-extension)] after:[width:var(--annotation-icon-size)] after:[top:calc(-1*var(--annotation-hit-box-extension))]",
+);
+const ActiveAnnotationGroupClassName = 'bg-[var(--color-stroke-emphasis)]';
+
+const collapsedGroupStyle: StyleWithCustomProperties = {
+  '--annotation-icon-size': `${iconSize}px`,
+  '--annotation-hit-box-extension': `${hitBoxExtensionSize}px`,
+  zIndex: annotationZIndex,
+  maxWidth: iconSize,
+  transform: `translateX(-${iconSize / 2}px)`,
+};
+
+const activeGroupStyle: StyleWithCustomProperties = {
+  ...collapsedGroupStyle,
+  zIndex: activeAnnotationZIndex,
+  maxWidth: 'unset',
+  padding: gap,
+  gap,
+  transform: `translateX(-${iconSize / 2 + gap}px) translateY(-${gap}px)`,
+  opacity: 1,
+};
+
+const expandedIconTransform = 'translateX(0) rotate(0deg)';
 
 type GroupAnnotationProps = {
   group: GroupAnnotationWithPosition;
@@ -98,17 +80,7 @@ const GroupAnnotation: FC<GroupAnnotationProps> = ({
   formatXForAnnotationTooltip,
   onAnnotationTooltipClick,
 }) => {
-  const {
-    classes: {
-      annotationGroup,
-      dimmedAnnotationGroup,
-      annotationIconContainer,
-      annotationGroupActive,
-    },
-    css,
-    cx,
-    theme,
-  } = useStyles();
+  const theme = useChartTheme();
   const { activeAnnotationId, interactionDisabled, updateActiveAnnotationId } =
     useActivatedAnnotation();
   const {
@@ -152,14 +124,18 @@ const GroupAnnotation: FC<GroupAnnotationProps> = ({
     return Math.min(Math.max(availableColumns, 1), group.length, maxColumns);
   }, [chartPlotWidth, group.length, groupLeft]);
 
-  const groupPositionStyle: CSSProperties = useMemo(() => {
+  const dimmed = interactionDisabled || (!active && activeAnnotationId !== null);
+  const groupStyle: StyleWithCustomProperties = useMemo(() => {
+    const groupStateStyle = active ? activeGroupStyle : collapsedGroupStyle;
     return {
+      ...groupStateStyle,
       left: chartPlotLeft + groupLeft,
       top: chartPlotTop,
       gridTemplateColumns: `repeat(${numOfColumns}, ${iconSize}px)`,
       pointerEvents: interactionDisabled ? 'none' : undefined,
+      opacity: dimmed ? dimmedAnnotationOpacity : groupStateStyle.opacity,
     };
-  }, [chartPlotLeft, chartPlotTop, interactionDisabled, numOfColumns, groupLeft]);
+  }, [active, chartPlotLeft, chartPlotTop, dimmed, interactionDisabled, numOfColumns, groupLeft]);
 
   const pointerInsideGroupRef = useRef(false);
   const onGroupMouseEnter = useCallback(() => {
@@ -189,6 +165,9 @@ const GroupAnnotation: FC<GroupAnnotationProps> = ({
     [updateActiveAnnotationId],
   );
 
+  // Only an expanded group can hold the active icon, so hovering other annotations does not
+  // re-render this group's icons and their tooltips.
+  const activeIconId = active ? activeAnnotationId : null;
   const stackedAnnotations = useMemo(() => {
     const maxNumberOfRows = Math.floor(chartPlotHeight / (gap + iconSize));
     const maxNumberOfUnCollapsedIcons = numOfColumns * maxNumberOfRows - 1;
@@ -200,23 +179,19 @@ const GroupAnnotation: FC<GroupAnnotationProps> = ({
 
       const translateY = -rowIndex * iconSize;
       const translateX = -columnIndex * iconSize;
-
-      // Because we want to override 'transform' when container element is hovered,
-      // here we use css`` to generate className instead of applying inline style due to inline-style's higher specificity
-      // (We can't put it in useStyles() since we need a different value per index)
-      const className = css`
-        transform: translateY(${translateY}px) translateX(${translateX}px)
-          rotate(${-8 * (items.length - idx - 1)}deg);
-      `;
+      const collapsedIconTransform = `translateY(${translateY}px) translateX(${translateX}px) rotate(${-8 * (items.length - idx - 1)}deg)`;
 
       return (
         <div
           key={item.id}
           id={item.id}
           onMouseEnter={active ? onMouseEnterIcon : undefined}
-          className={cx(annotationIconContainer, className)}>
+          className={AnnotationIconContainerClassName}
+          style={{ transform: active ? expandedIconTransform : collapsedIconTransform }}>
           <AnnotationIconWithTooltip
             annotation={item}
+            active={item.id === activeIconId}
+            onActivate={updateActiveAnnotationId}
             onTooltipClick={onAnnotationTooltipClick}
             onTooltipClose={onIconTooltipClose}
           />
@@ -227,9 +202,11 @@ const GroupAnnotation: FC<GroupAnnotationProps> = ({
     if (active && annotationIcons.length < group.length) {
       // add ... at the end
       annotationIcons.push(
-        <Typography variant='h3' display='block' textAlign='center' key='ellipsis'>
+        <span
+          className='block text-heading-medium content-emphasis text-align-x-center'
+          key='ellipsis'>
           ...
-        </Typography>,
+        </span>,
       );
     }
     return annotationIcons;
@@ -238,12 +215,11 @@ const GroupAnnotation: FC<GroupAnnotationProps> = ({
     numOfColumns,
     group,
     active,
-    css,
+    activeIconId,
     onMouseEnterIcon,
     onIconTooltipClose,
-    cx,
-    annotationIconContainer,
     onAnnotationTooltipClick,
+    updateActiveAnnotationId,
   ]);
 
   // Transition for unfolding collapsed icons takes time, plotLines rely on group container element's
@@ -282,7 +258,7 @@ const GroupAnnotation: FC<GroupAnnotationProps> = ({
     if (active && element) {
       updateGroupGeometry(element);
     }
-  }, [active, chartPlotHeight, chartPlotWidth, group, groupPositionStyle, updateGroupGeometry]);
+  }, [active, chartPlotHeight, chartPlotWidth, group, groupStyle, updateGroupGeometry]);
   const onTransitionStart: React.TransitionEventHandler<HTMLDivElement> = useCallback((event) => {
     if (event.propertyName === 'transform') {
       setGroupTransitionStatus(GroupTransitionStatus.InTransition);
@@ -361,8 +337,8 @@ const GroupAnnotation: FC<GroupAnnotationProps> = ({
 
     const commonStyle: CSSProperties = {
       position: 'absolute',
-      border: `0.5px dashed ${theme.palette.content.standard}`,
-      zIndex: theme.zIndex.tooltip,
+      border: `0.5px dashed ${theme.color.contentEmphasis}`,
+      zIndex: activeAnnotationZIndex,
     };
 
     const segmentOneStyle = {
@@ -391,13 +367,13 @@ const GroupAnnotation: FC<GroupAnnotationProps> = ({
       <>
         <div style={segmentOneStyle} />
         <div style={segmentTwoStyle} />
-        <Tooltip
-          {...getXAxisTooltipProps({
-            annotation: activeAnnotation,
-            formatXForAnnotationTooltip,
-          })}>
-          <div style={segmentThreeStyle} />
-        </Tooltip>
+        <div data-testid='annotation-guide-line' style={segmentThreeStyle} />
+        <AnnotationXAxisLabel
+          annotation={activeAnnotation}
+          formatXForAnnotationTooltip={formatXForAnnotationTooltip}
+          guideLineLeft={segmentThreeStyle.left}
+          guideLineBottom={segmentThreeStyle.top + segmentThreeStyle.height}
+        />
       </>
     );
   }, [
@@ -406,8 +382,7 @@ const GroupAnnotation: FC<GroupAnnotationProps> = ({
     groupTransitionStatus,
     group,
     chartPlotWidth,
-    theme.palette.content.standard,
-    theme.zIndex.tooltip,
+    theme.color.contentEmphasis,
     chartPlotLeft,
     groupLeft,
     chartPlotHeight,
@@ -420,11 +395,8 @@ const GroupAnnotation: FC<GroupAnnotationProps> = ({
       <div
         ref={onGroupContainerRef}
         data-testid='annotation-group'
-        className={cx(annotationGroup, {
-          [dimmedAnnotationGroup]: interactionDisabled || (!active && activeAnnotationId !== null),
-          [annotationGroupActive]: active,
-        })}
-        style={groupPositionStyle}
+        className={clsx(AnnotationGroupClassName, active && ActiveAnnotationGroupClassName)}
+        style={groupStyle}
         onMouseEnter={onGroupMouseEnter}
         onMouseLeave={onGroupMouseLeave}
         onTransitionStart={onTransitionStart}

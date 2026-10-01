@@ -14,7 +14,8 @@ import {
   useTable,
 } from '@tanstack/react-table';
 import {
-  getAdaptiveDataTableColumnLayout,
+  layoutAdaptiveDataTableColumns,
+  measureAdaptiveDataTableColumns,
   type AdaptiveDataTableColumnBlueprint,
 } from './adaptiveDataTableColumnSizing';
 import type { AdaptiveDataTableTextStyles } from './measureAdaptiveDataTableText';
@@ -146,6 +147,9 @@ export const useAdaptiveDataTable = <
     [columnBlueprints, onSortChange, sorting],
   );
 
+  // Columns depend on whether sorting is on, not on the handler, so a new handler each render
+  // does not rebuild them and measure their text again.
+  const isSortingEnabled = onSortChange !== undefined;
   const tableColumns = useMemo<ColumnDef<AdaptiveTableFeatures, TRow>[]>(() => {
     const columns: ColumnDef<AdaptiveTableFeatures, TRow>[] = [];
 
@@ -156,7 +160,7 @@ export const useAdaptiveDataTable = <
             const cell = row[blueprint.id];
             return cell.type === 'value' ? cell.value : undefined;
           },
-          enableSorting: blueprint.cell.sortable !== false && onSortChange !== undefined,
+          enableSorting: blueprint.cell.sortable !== false && isSortingEnabled,
           id: blueprint.id,
           sortDescFirst: false,
         });
@@ -166,7 +170,7 @@ export const useAdaptiveDataTable = <
     }
 
     return columns;
-  }, [columnBlueprints, onSortChange]);
+  }, [columnBlueprints, isSortingEnabled]);
 
   const tableData = useMemo<TRow[]>(() => [...rows], [rows]);
   const table = useTable({
@@ -188,16 +192,19 @@ export const useAdaptiveDataTable = <
     [columnBlueprints],
   );
   const measurementRows = cachedTableShape?.measurementRows ?? EmptyMeasurementRows;
-  const columnLayout = useMemo(
+  const measuredColumns = useMemo(
     () =>
-      getAdaptiveDataTableColumnLayout({
-        availableWidth,
+      measureAdaptiveDataTableColumns({
         columns: columnBlueprints,
-        isSortingEnabled: onSortChange !== undefined,
+        isSortingEnabled,
         rows: measurementRows,
         textStyles,
       }),
-    [availableWidth, columnBlueprints, measurementRows, onSortChange, textStyles],
+    [columnBlueprints, isSortingEnabled, measurementRows, textStyles],
+  );
+  const columnLayout = useMemo(
+    () => layoutAdaptiveDataTableColumns(measuredColumns, availableWidth),
+    [availableWidth, measuredColumns],
   );
 
   return { cellsByColumnId, columnBlueprints, columnLayout, table };

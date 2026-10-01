@@ -1,90 +1,20 @@
 import type { FC } from 'react';
 import React, { useMemo, memo } from 'react';
-import { SystemBanner, type TSystemBannerProps } from '@rbx/foundation-ui';
-import {
-  Card,
-  CardActions,
-  CardContent,
-  CardHeader,
-  Container,
-  DownloadIcon,
-  InfoOutlinedIcon,
-  makeStyles,
-  Tooltip,
-  Typography,
-  useMediaQuery,
-} from '@rbx/ui';
+import { clsx, Icon, SystemBanner, type TSystemBannerProps } from '@rbx/foundation-ui';
 import { ChartIsInAbnormalStateProvider } from '../context/ChartIsInAbnormalStateContext';
+import useMediaQuery, { breakpointDown } from '../utils/useMediaQuery';
 import { useChartCardDragDropOptions } from './ChartCardDragDropContext';
 import ChartCardHeaderActions, { type ChartCardHeaderAction } from './ChartCardHeaderActions';
 import { useChartCardSlots, type ChartCardSlots } from './ChartCardSlotsContext';
 import type { ChartPlaceholderProps } from './ChartPlaceholder';
 import ChartPlaceholder from './ChartPlaceholder';
+import InfoTooltipIcon from './InfoTooltipIcon';
 import OverflowTitle from './OverflowTitle';
 
-const useStyles = makeStyles()((theme) => ({
-  titleContainer: {
-    display: 'flex',
-    justifyContent: 'space-between',
-  },
-  card: {
-    position: 'relative',
-    transition: 'border-color 120ms ease, box-shadow 120ms ease',
-  },
-  draggingCard: {
-    borderColor: theme.palette.actionV2.primaryBrand.fill,
-    boxShadow: `0 0 0 1px ${theme.palette.actionV2.primaryBrand.fill}`,
-  },
-  titleContent: {
-    lineHeight: '34px',
-    display: 'flex',
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignContent: 'center',
-    marginRight: '4px',
-    overflow: 'hidden',
-    minWidth: 0,
-  },
-  titleLabel: {
-    overflow: 'hidden',
-    whiteSpace: 'nowrap',
-    textOverflow: 'ellipsis',
-  },
-  tooltipIcon: {
-    verticalAlign: 'middle',
-    margin: '0 0 2px 4px',
-  },
-  cardHeader: {
-    padding: '24px 24px 0px',
-  },
-  cardHeaderContent: {
-    maxWidth: '100%',
-  },
-  cardContent: {
-    padding: '8px 16px 24px',
-  },
-  cardActions: {
-    padding: '0 0 0 4px',
-    alignSelf: 'flex-start',
-    flexShrink: 0,
-  },
-  footerContainer: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    padding: '16px 8px 0',
-  },
-  mobileControlsRow: {
-    display: 'flex',
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: '8px',
-    padding: '8px 24px 0',
-    [theme.breakpoints.up('Medium')]: {
-      display: 'none',
-    },
-  },
-}));
+const CardClassName =
+  'relative clip radius-[var(--size-300)] stroke-standard [transition-property:border-color,box-shadow] duration-100';
+const DraggingCardClassName =
+  '[border-color:var(--color-action-emphasis-background)] [box-shadow:0_0_0_1px_var(--color-action-emphasis-background)]';
 
 export type ChartCardProps = {
   titleLabel: string;
@@ -142,24 +72,7 @@ const ChartCard: FC<React.PropsWithChildren<ChartCardProps>> = ({
   chartBanner,
   slots,
 }) => {
-  const {
-    classes: {
-      titleContainer,
-      card,
-      draggingCard,
-      titleContent,
-      titleLabel: titleLabelClass,
-      tooltipIcon,
-      cardHeader,
-      cardHeaderContent,
-      cardContent,
-      cardActions,
-      footerContainer,
-      mobileControlsRow,
-    },
-    cx,
-  } = useStyles();
-  const isCompactView = useMediaQuery((theme) => theme.breakpoints.down('Medium'));
+  const isCompactView = useMediaQuery(breakpointDown('Medium'));
   const dragDropOptions = useChartCardDragDropOptions();
   // Per-instance `slots` wins over context; if the caller omits a field,
   // we fall back to the provider value (or undefined, which renders as
@@ -195,7 +108,7 @@ const ChartCard: FC<React.PropsWithChildren<ChartCardProps>> = ({
         label: downloadAction.tooltip ?? '',
         onClick: downloadAction.onClick,
         tooltip: downloadAction.tooltip,
-        icon: <DownloadIcon fontSize='small' />,
+        icon: <Icon name='icon-regular-arrow-down-to-line' size='Medium' />,
         disabled: isDownloadDisabled,
         testId: 'chart-download-button',
       });
@@ -214,42 +127,33 @@ const ChartCard: FC<React.PropsWithChildren<ChartCardProps>> = ({
       : resolvedActionItems.length > 0;
 
     return (
-      <Container disableGutters classes={{ root: titleContainer }} maxWidth={false}>
-        <Typography variant='subtitle1' classes={{ root: titleContent }}>
-          <OverflowTitle text={titleLabel} className={titleLabelClass} />
-          {titleTooltipLabel ? (
-            <Tooltip title={titleTooltipLabel} arrow>
-              <InfoOutlinedIcon classes={{ root: tooltipIcon }} />
-            </Tooltip>
-          ) : null}
+      <div className='flex justify-between gap-small'>
+        <h6 className='flex items-center min-width-0 min-height-[34px] clip margin-none text-heading-small content-emphasis'>
+          <OverflowTitle text={titleLabel} />
+          {titleTooltipLabel ? <InfoTooltipIcon tooltip={titleTooltipLabel} size='Medium' /> : null}
           {titleSuffix}
-        </Typography>
+        </h6>
         {shouldRenderAtLeastOneAction && (
-          <CardActions classes={{ root: cardActions }}>
+          <div className='flex items-center gap-small self-start shrink-0'>
             {hasHeaderActionsOverride ? (
               headerActions
             ) : (
               <ChartCardHeaderActions actions={resolvedActionItems} />
             )}
-          </CardActions>
+          </div>
         )}
-      </Container>
+      </div>
     );
   }, [
     abnormalState,
-    cardActions,
     downloadAction,
     headerActionItems,
     headerActions,
     overflowMenuContent,
     secondaryAction,
-    titleContainer,
-    titleContent,
     titleLabel,
-    titleLabelClass,
     titleSuffix,
     titleTooltipLabel,
-    tooltipIcon,
   ]);
 
   const mobileControls = useMemo(() => {
@@ -257,47 +161,51 @@ const ChartCard: FC<React.PropsWithChildren<ChartCardProps>> = ({
       return null;
     }
 
-    return <div className={mobileControlsRow}>{chartControl}</div>;
-  }, [chartControl, isCompactView, mobileControlsRow]);
+    return (
+      <div className='flex wrap items-center gap-small padding-top-small padding-x-xxlarge medium:hidden'>
+        {chartControl}
+      </div>
+    );
+  }, [chartControl, isCompactView]);
 
   return (
-    <Card
-      variant='outlined'
-      classes={{
-        root: cx(card, {
-          [draggingCard]: !!dragDropOptions?.isDragging,
-        }),
-      }}>
+    <div
+      className={clsx(
+        CardClassName,
+        dragDropOptions?.isDragging ? DraggingCardClassName : 'stroke-default',
+      )}>
       {/*
         Slot for an overlay decoration (currently used for the ownership
         watermark in creator-hub). The slot node is expected to be
         self-positioning (`position: absolute; inset: 0;
         pointer-events: none`) and to blanket the whole card so the card
         root stays `position: relative`. Rendered here rather than inside
-        `CardContent` so the overlay covers the header and footer too.
+        the content area so the overlay covers the header and footer too.
         Renders nothing when no slot is provided -- analytics-ui has no
         product dependency on the watermark implementation itself.
       */}
       {watermarkSlot}
-      <CardHeader
-        title={title}
-        classes={{ root: cardHeader, content: cardHeaderContent }}
-        disableTypography
-        subheader={subTitle}
-      />
+      <div className='flex items-center padding-x-xxlarge padding-top-xxlarge'>
+        <div className='grow-1 max-width-full'>
+          {title}
+          {subTitle}
+        </div>
+      </div>
       {mobileControls}
       {/* oxlint-disable-next-line typescript/no-deprecated -- SystemBanner is the shape of the public `chartBanner` prop; migrating to Alert is a breaking API change tracked separately. */}
       {chartBanner && <SystemBanner {...chartBanner} />}
-      <CardContent classes={{ root: cardContent }}>
+      <div className='padding-top-small padding-x-large padding-bottom-xxlarge'>
         <ChartIsInAbnormalStateProvider value={!!abnormalState}>
           {children}
         </ChartIsInAbnormalStateProvider>
         {!abnormalState && footerContent ? (
-          <div className={footerContainer}>{footerContent}</div>
+          <div className='inline-flex items-center padding-top-large padding-x-small'>
+            {footerContent}
+          </div>
         ) : null}
         {abnormalState ? <ChartPlaceholder {...abnormalState} /> : null}
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   );
 };
 

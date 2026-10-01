@@ -1,23 +1,16 @@
-import React, { memo, useCallback, useMemo, useState } from 'react';
+import React, { memo, useMemo, useState } from 'react';
 import type { TSystemBannerProps } from '@rbx/foundation-ui';
-import {
-  Container,
-  IconButton,
-  makeStyles,
-  NavigateBeforeIcon,
-  NavigateNextIcon,
-  Tab,
-  Tabs,
-  useMediaQuery,
-} from '@rbx/ui';
+import { clsx, IconButton } from '@rbx/foundation-ui';
+import useMediaQuery, { breakpointDown } from '../utils/useMediaQuery';
 import type { ChartCardProps } from './ChartCard';
 import ChartCard from './ChartCard';
 import ChartCardDragAndResizeContainer from './ChartCardDragAndResizeContainer';
 import type { ChartCardDragDropOptions, ChartCardResizeOptions } from './ChartCardDragDropContext';
 import type { ChartPlaceholderProps } from './ChartPlaceholder';
 import ChartSummary from './ChartSummary';
+import ChartSummaryTabList from './ChartSummaryTabList';
 import type { ComparisonChipProps } from './ComparisonChip';
-import useMuiTabsScroller from './useMuiTabsScroller';
+import useTabsScroller from './useTabsScroller';
 
 type TabSpec<TTabKey> = {
   key: TTabKey;
@@ -41,50 +34,8 @@ type TabbedChartsCardContainerProps<TTabKey> = Omit<
   resizeOptions?: ChartCardResizeOptions;
 };
 
-const useStyles = makeStyles()((theme) => ({
-  subTitleContainer: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: '12px 0px 4px',
-  },
-  tabsWrapper: {
-    position: 'relative',
-    flex: 1,
-    minWidth: 0,
-  },
-  scrollBumper: {
-    display: 'flex',
-    alignItems: 'center',
-    zIndex: theme.zIndex.speedDial,
-    position: 'absolute',
-    height: '100%',
-    top: 0,
-  },
-  scrollBumperLeft: {
-    left: 0,
-  },
-  scrollBumperRight: {
-    right: 0,
-  },
-  scrollBumperHidden: {
-    opacity: 0,
-    pointerEvents: 'none',
-  },
-  scrollButton: {
-    opacity: 1,
-    alignSelf: 'center',
-  },
-  chartControlContainer: {
-    flex: '0 1 auto',
-    marginLeft: '16px',
-  },
-  tabContainer: {
-    paddingTop: '0px',
-    paddingBottom: '4px',
-    lineHeight: '110%',
-  },
-}));
+const ScrollBumperClassName = 'absolute top-[0px] height-full flex items-center [z-index:1050]';
+const HiddenScrollBumperClassName = 'opacity-[0] pointer-events-none';
 
 const TabbedChartsCardContainer = <TTabKey extends string | number>({
   children,
@@ -105,73 +56,52 @@ const TabbedChartsCardContainer = <TTabKey extends string | number>({
   resizeOptions,
   slots,
 }: React.PropsWithChildren<TabbedChartsCardContainerProps<TTabKey>>) => {
-  const {
-    classes: {
-      subTitleContainer,
-      tabsWrapper,
-      scrollBumper,
-      scrollBumperLeft,
-      scrollBumperRight,
-      scrollBumperHidden,
-      scrollButton,
-      chartControlContainer,
-      tabContainer,
-    },
-    cx,
-  } = useStyles();
-  const isCompactView = useMediaQuery((theme) => theme.breakpoints.down('Medium'));
+  const isCompactView = useMediaQuery(breakpointDown('Medium'));
 
   // Scroll bumper (desktop only)
-  const { wrapperRef, isStartOfScroll, isEndOfScroll, handleScroll, refreshScrollState } =
-    useMuiTabsScroller(!isCompactView);
+  const { scrollerRef, isStartOfScroll, isEndOfScroll, handleScroll, refreshScrollState } =
+    useTabsScroller(!isCompactView);
   const [isHover, setIsHover] = useState(false);
 
-  // --- Tab change handler ---
-  const handleValueChange = useCallback(
-    (_: React.ChangeEvent<object>, newValue: TTabKey) => {
-      onActiveTabChanged(newValue);
-    },
-    [onActiveTabChanged],
-  );
-
-  // Memoize the Tabs element (the expensive part)
-  const tabs = useMemo(
-    () => (
-      <Tabs
-        value={activeTabKey}
-        variant='scrollable'
-        scrollButtons={false}
-        onChange={handleValueChange}
-        aria-label='tabs'>
-        {tabSpecs.map(
-          ({ key, comparisonChipSpec, description, summaryValue, abnormalState, tooltip }) => (
-            <Tab
-              label={
-                <ChartSummary
-                  summaryValue={summaryValue}
-                  description={description}
-                  comparisonChipSpec={comparisonChipSpec}
-                  abnormalStatus={abnormalState?.status}
-                  tooltip={tooltip}
-                  centered
-                />
-              }
-              value={key}
-              key={key}
-              classes={{ root: tabContainer }}
+  // Built from the specs alone, so switching tabs reuses the summaries instead of re-rendering them.
+  const tabLabels = useMemo(
+    () =>
+      tabSpecs.map(
+        ({ key, comparisonChipSpec, description, summaryValue, abnormalState, tooltip }) => ({
+          key,
+          label: (
+            <ChartSummary
+              summaryValue={summaryValue}
+              description={description}
+              comparisonChipSpec={comparisonChipSpec}
+              abnormalStatus={abnormalState?.status}
+              tooltip={tooltip}
+              centered
             />
           ),
-        )}
-      </Tabs>
+        }),
+      ),
+    [tabSpecs],
+  );
+
+  // Memoize the tab list (the expensive part)
+  const tabs = useMemo(
+    () => (
+      <ChartSummaryTabList
+        tabs={tabLabels}
+        activeTabKey={activeTabKey}
+        onActiveTabChanged={onActiveTabChanged}
+        ariaLabel='tabs'
+        scrollerRef={scrollerRef}
+      />
     ),
-    [activeTabKey, handleValueChange, tabContainer, tabSpecs],
+    [activeTabKey, onActiveTabChanged, scrollerRef, tabLabels],
   );
 
   const subTitle = (
-    <Container disableGutters classes={{ root: subTitleContainer }} maxWidth={false}>
+    <div className='flex justify-between items-center padding-top-medium padding-bottom-xsmall'>
       <div
-        ref={wrapperRef}
-        className={tabsWrapper}
+        className='relative grow-1 min-width-0'
         onMouseEnter={() => {
           setIsHover(true);
           refreshScrollState();
@@ -181,40 +111,40 @@ const TabbedChartsCardContainer = <TTabKey extends string | number>({
         {!isCompactView && (
           <>
             <div
-              className={cx(scrollBumper, scrollBumperLeft, {
-                [scrollBumperHidden]: !isHover || isStartOfScroll,
-              })}>
+              className={clsx(
+                ScrollBumperClassName,
+                'left-[0px]',
+                (!isHover || isStartOfScroll) && HiddenScrollBumperClassName,
+              )}>
               <IconButton
-                classes={{ root: scrollButton }}
+                icon='icon-regular-chevron-large-left'
+                ariaLabel='scroll left'
                 onClick={() => handleScroll('left')}
-                color='onMediaLight'
-                variant='contained'
-                aria-label='scroll left'
-                size='small'>
-                <NavigateBeforeIcon fontSize='small' />
-              </IconButton>
+                variant='OverMedia'
+                size='Small'
+                isCircular
+              />
             </div>
             <div
-              className={cx(scrollBumper, scrollBumperRight, {
-                [scrollBumperHidden]: !isHover || isEndOfScroll,
-              })}>
+              className={clsx(
+                ScrollBumperClassName,
+                'right-[0px]',
+                (!isHover || isEndOfScroll) && HiddenScrollBumperClassName,
+              )}>
               <IconButton
-                classes={{ root: scrollButton }}
+                icon='icon-regular-chevron-large-right'
+                ariaLabel='scroll right'
                 onClick={() => handleScroll('right')}
-                color='onMediaLight'
-                variant='contained'
-                aria-label='scroll right'
-                size='small'>
-                <NavigateNextIcon fontSize='small' />
-              </IconButton>
+                variant='OverMedia'
+                size='Small'
+                isCircular
+              />
             </div>
           </>
         )}
       </div>
-      {!isCompactView && chartControl && (
-        <div className={chartControlContainer}>{chartControl}</div>
-      )}
-    </Container>
+      {!isCompactView && chartControl && <div className='padding-left-large'>{chartControl}</div>}
+    </div>
   );
 
   const abnormalState = useMemo(() => {

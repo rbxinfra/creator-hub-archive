@@ -2,16 +2,19 @@ import { useCallback } from 'react';
 import type {
   FormatterCallbackFunction,
   Point,
+  Series,
   Tooltip,
   TooltipFormatterCallbackFunction,
 } from 'highcharts';
-import type { TTheme } from '@rbx/ui';
-import { useMediaQuery, useTheme } from '@rbx/ui';
 import { getChartThemedColors } from '../color';
+import type { ChartTheme } from '../theme/chartTheme';
+import useChartTheme from '../theme/useChartTheme';
 import { SeriesDataTypes } from '../types/BaseChart';
 import type { LineChartZones } from '../types/LineChart';
 import { escapeHtmlFn, escapeHtmlString } from '../utils/escape-html';
 import sanitizeImageUrl from '../utils/sanitize-url';
+import { breakpointDown, breakpointUp, getMediaQueryList } from '../utils/useMediaQuery';
+import useStableCallback from '../utils/useStableCallback';
 import UnicodeTokensForChartFormatters from './unicodeTokensForChartFormatters';
 
 export const highchartsSkipTooltipToken = '';
@@ -202,7 +205,7 @@ export const perSeriesHTML = ({
   key: string;
   value: string;
   shouldRenderDot: boolean;
-  theme: TTheme;
+  theme: ChartTheme;
   imageUrl?: string;
   color?: Point['color'];
 }) => {
@@ -232,17 +235,34 @@ export const perSeriesHTML = ({
   return `<div><span style="${containerStyle}">${formattedKey}${UnicodeTokensForChartFormatters.FigureSpace}${formattedValue}</span></div>`;
 };
 
+// Runs for every point in a tooltip, so it stops at the second series instead of copying the list.
+const hasSeveralSeriesWithData = (allSeries: readonly Series[]): boolean => {
+  let hasSeriesWithData = false;
+  for (const { data } of allSeries) {
+    if (data.length > 0) {
+      if (hasSeriesWithData) {
+        return true;
+      }
+      hasSeriesWithData = true;
+    }
+  }
+  return false;
+};
+
+// Tooltips format on hover, so they read the viewport then instead of re-rendering the chart
+// whenever it crosses a breakpoint.
+const matchesMediaQuery = (query: string): boolean => getMediaQueryList(query)?.matches ?? false;
+
 export const usePerSeriesTooltipPointFormatter = <X extends string | number, Y extends number>({
-  formatSeriesKeyForPoint,
-  formatSeriesValueForPoint,
+  formatSeriesKeyForPoint: givenFormatSeriesKeyForPoint,
+  formatSeriesValueForPoint: givenFormatSeriesValueForPoint,
 }: {
   formatSeriesKeyForPoint: SeriesKeyForPointFormatter<X>;
   formatSeriesValueForPoint: SeriesValueForPointFormatter<Y>;
 }): FormatterCallbackFunction<Point> => {
-  const inSmallViewPort = useMediaQuery((theme) => theme.breakpoints.down('Medium'));
-  const inMediumViewPort = useMediaQuery((theme) => theme.breakpoints.down('Large'));
-  const inLargeViewPort = useMediaQuery((theme) => theme.breakpoints.down('XLarge'));
-  const theme = useTheme();
+  const formatSeriesKeyForPoint = useStableCallback(givenFormatSeriesKeyForPoint);
+  const formatSeriesValueForPoint = useStableCallback(givenFormatSeriesValueForPoint);
+  const theme = useChartTheme();
 
   return useCallback(
     function perSeriesFormatter(this: Point) {
@@ -255,11 +275,7 @@ export const usePerSeriesTooltipPointFormatter = <X extends string | number, Y e
       const { imageUrl, seriesType, zones } = readSeriesCustomFields(custom);
 
       // Do not render dot if there's only one series in the chart
-      const firstSeriesWithDataPoint = series.chart.series.find((s) => s.data.length > 0);
-      const lastSeriesWithDataPoint = [...series.chart.series]
-        .toReversed()
-        .find((s) => s.data.length > 0);
-      const shouldRenderDot = firstSeriesWithDataPoint !== lastSeriesWithDataPoint;
+      const shouldRenderDot = hasSeveralSeriesWithData(series.chart.series);
 
       // NOTE: we intentionally do NOT escape the formatter output up front.
       // `buildEscapedKeyWithChips` splits the string into text and chip
@@ -277,11 +293,11 @@ export const usePerSeriesTooltipPointFormatter = <X extends string | number, Y e
       // Sometimes there are really long series name, we need to truncate it so that tooltip
       // doesn't get too wide and gets cutoff from the screen
       let maxTextCharacters = Number.POSITIVE_INFINITY;
-      if (inSmallViewPort) {
+      if (matchesMediaQuery(breakpointDown('Medium'))) {
         maxTextCharacters = MaxCharactersFromFormattedKeyByViewPortSize[ViewPortSize.Small];
-      } else if (inMediumViewPort) {
+      } else if (matchesMediaQuery(breakpointDown('Large'))) {
         maxTextCharacters = MaxCharactersFromFormattedKeyByViewPortSize[ViewPortSize.Medium];
-      } else if (inLargeViewPort) {
+      } else if (matchesMediaQuery(breakpointDown('XLarge'))) {
         maxTextCharacters = MaxCharactersFromFormattedKeyByViewPortSize[ViewPortSize.Large];
       }
 
@@ -301,14 +317,7 @@ export const usePerSeriesTooltipPointFormatter = <X extends string | number, Y e
         shouldRenderDot,
       });
     },
-    [
-      formatSeriesKeyForPoint,
-      formatSeriesValueForPoint,
-      inLargeViewPort,
-      inMediumViewPort,
-      inSmallViewPort,
-      theme,
-    ],
+    [formatSeriesKeyForPoint, formatSeriesValueForPoint, theme],
   );
 };
 
@@ -361,7 +370,7 @@ export const getHorizontalBlockPointFormatter = ({
   theme,
 }: {
   formatX: (x: string | number) => string;
-  theme: TTheme;
+  theme: ChartTheme;
 }): FormatterCallbackFunction<Point> => {
   function horizontalBlockPointFormatter(this: Point & { x2?: number }) {
     const { x, x2, color, series } = this;
@@ -402,19 +411,19 @@ const removeSplitTooltipHeader = (tooltip: Tooltip & { tt?: { destroy: () => voi
 const maxNumberOfPerSeriesTooltip = 11;
 
 export const useTooltipContainerStyle = () => {
-  const theme = useTheme();
+  const theme = useChartTheme();
   const { tooltipBackground } = getChartThemedColors(theme);
   const style = `background-color:${tooltipBackground};border-radius:4px;padding-top:4px;padding-bottom:4px;padding-left:6px;padding-right:6px;line-height:1.6;`;
   return style;
 };
 
 export const useLineChartTooltipFormatter = ({
-  formatX,
+  formatX: givenFormatX,
 }: {
   formatX: (x: string | number) => string;
 }): TooltipFormatterCallbackFunction => {
   const tooltipBackgroundStyle = useTooltipContainerStyle();
-  const inLargeViewPort = useMediaQuery((theme) => theme.breakpoints.up('Medium'));
+  const formatX = useStableCallback(givenFormatX);
 
   // LineChart tooltip is rendered in two moodes - shared and non-shared
   // 1. shared mode - when there are more than 6 categories in the chart. Render all per series tooltip in
@@ -452,7 +461,7 @@ export const useLineChartTooltipFormatter = ({
         return seriesType === SeriesDataTypes.Total || seriesType === SeriesDataTypes.Normal;
       }).length;
       const shouldRenderPerSeriesTooltipInOneCallout =
-        !hasHoveredBlock && inLargeViewPort && numberOfCategories > 6;
+        !hasHoveredBlock && numberOfCategories > 6 && matchesMediaQuery(breakpointUp('Medium'));
 
       // 2. If it should render in shared tooltip, sort the points by y value so that they are not jumbled in
       //    shared tooltip container.
@@ -524,17 +533,17 @@ export const useLineChartTooltipFormatter = ({
 
       return currentFormattedTooltips;
     },
-    [formatX, inLargeViewPort, tooltipBackgroundStyle],
+    [formatX, tooltipBackgroundStyle],
   );
 };
 
 export const useColumnChartTooltipFormatter = ({
-  formatX,
+  formatX: givenFormatX,
 }: {
   formatX: (x: string | number) => string;
 }): TooltipFormatterCallbackFunction => {
   const tooltipBackgroundStyle = useTooltipContainerStyle();
-  const inLargeViewPort = useMediaQuery((theme) => theme.breakpoints.up('Medium'));
+  const formatX = useStableCallback(givenFormatX);
 
   // ColumnChart tooltip is also rendered in two moodes - shared and non-shared (see LineChart tooltip for details)
   // The difference is that 'Total' series tooltip is always on top.
@@ -546,7 +555,8 @@ export const useColumnChartTooltipFormatter = ({
 
       // 1. Check if we should render tooltip in shared tooltip container
       const numberOfCategories = points?.length ?? 0;
-      const shouldRenderPerSeriesTooltipInOneCallout = inLargeViewPort && numberOfCategories > 6;
+      const shouldRenderPerSeriesTooltipInOneCallout =
+        numberOfCategories > 6 && matchesMediaQuery(breakpointUp('Medium'));
 
       // 2. Pull 'Total' point on top
       let sortedPoints = points;
@@ -602,7 +612,7 @@ export const useColumnChartTooltipFormatter = ({
 
       return currentFormattedTooltips;
     },
-    [formatX, inLargeViewPort, tooltipBackgroundStyle],
+    [formatX, tooltipBackgroundStyle],
   );
 };
 
@@ -617,11 +627,12 @@ export type MapSeriesPointFormatter = ({
 }) => string;
 
 export const useMapChartTooltipFormatter = ({
-  formatPoint,
+  formatPoint: givenFormatPoint,
 }: {
   formatPoint: MapSeriesPointFormatter;
 }): TooltipFormatterCallbackFunction => {
   const tooltipBackgroundStyle = useTooltipContainerStyle();
+  const formatPoint = useStableCallback(givenFormatPoint);
 
   return useCallback(
     function tooltipFormatter(this: Point & { 'hc-key'?: string; value?: number | null }) {
@@ -651,13 +662,15 @@ export type PieSliceFormatter<SliceName extends string, Y extends number> = ({
 }) => string;
 
 export const usePieChartTooltipPointFormatter = <SliceName extends string, Y extends number>({
-  formatSeriesKeyForSlice,
-  formatSeriesValueForSlice,
+  formatSeriesKeyForSlice: givenFormatSeriesKeyForSlice,
+  formatSeriesValueForSlice: givenFormatSeriesValueForSlice,
 }: {
   formatSeriesKeyForSlice: PieSliceFormatter<SliceName, Y>;
   formatSeriesValueForSlice: PieSliceFormatter<SliceName, Y>;
 }): FormatterCallbackFunction<Point> => {
-  const theme = useTheme();
+  const theme = useChartTheme();
+  const formatSeriesKeyForSlice = useStableCallback(givenFormatSeriesKeyForSlice);
+  const formatSeriesValueForSlice = useStableCallback(givenFormatSeriesValueForSlice);
 
   return useCallback(
     function pieSliceFormatter(this: Point) {

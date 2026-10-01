@@ -6,7 +6,6 @@ import type {
   SeriesXrangeOptions,
 } from 'highcharts';
 import Highcharts from 'highcharts';
-import { makeStyles, useTheme } from '@rbx/ui';
 import type { AnnotationProps } from './annotations/WithAnnnotations';
 import WithAnnotations from './annotations/WithAnnnotations';
 import { getChartThemedColors } from './color';
@@ -43,12 +42,14 @@ import type { YAxisConfig } from './highchart-options/yAxisOptions';
 import { useLineChartYAxisOptions } from './highchart-options/yAxisOptions';
 import getLineChartZonesOptions from './highchart-options/zonesOptions';
 import showLocalizedTime from './showLocalizedTimeForGranularity';
+import useChartTheme from './theme/useChartTheme';
 import { ChartStyleMode, ChartType, SeriesDataTypes } from './types/BaseChart';
 import type { ChartDependencyStatus, ChartUpdatePolicy } from './types/BaseChart';
 import type { SingleLineSeries, LineRange, HorizontalBlock } from './types/LineChart';
 import useCombinedChartRenderCallback from './useCombinedChartRenderCallback';
 import useCyclingTimeSeriesLegendItemClickHandler from './useCyclingTimeSeriesLegendItemClickHandler';
 import type { SelectionCallback } from './useOnSelectChartRegion';
+import useStableCallback from './utils/useStableCallback';
 
 const zoneSymbol = 'zone-symbol';
 
@@ -57,13 +58,11 @@ const zoneSymbol = 'zone-symbol';
 // `unicorn/consistent-function-scoping`.
 const zonePath = (): [] => [];
 
-const useStyles = makeStyles()(() => ({
-  zoneSeriesClassName: {
-    // disable pointer events (i.e. click, hover for zone series
-    // so zone legends cannot be interacted with
-    pointerEvents: 'none',
-  },
-}));
+// Stands in for an absent range formatter, which leaves the range series without a tooltip.
+const formatNoRange = () => ({ rangeValue: '' });
+
+// Zone series only exist to draw legend items, which must not be clickable or hoverable.
+const ZoneSeriesClassName = 'pointer-events-none';
 
 type LineChartProps<X extends number, Y extends number, RangeTag> = {
   data: {
@@ -125,10 +124,7 @@ const LineChart = <X extends number, Y extends number, RangeTag>({
   chartStyleMode = ChartStyleMode.Normal,
   chartUpdatePolicy,
 }: LineChartProps<X, Y, RangeTag>) => {
-  const {
-    classes: { zoneSeriesClassName },
-  } = useStyles();
-  const theme = useTheme();
+  const theme = useChartTheme();
   const isChartInAbnormalState = useChartIsInAbnormalState();
   const { updateSeriesLegendItemClickHandlers } = useCyclingTimeSeriesLegendItemClickHandler();
 
@@ -139,7 +135,13 @@ const LineChart = <X extends number, Y extends number, RangeTag>({
     formatSeriesKeyForPoint: tooltipFormatters.formatSeriesKeyForPoint,
     formatSeriesValueForPoint: tooltipFormatters.formatSeriesValueForPoint,
   });
+  const formatXForPoint = useStableCallback(tooltipFormatters.formatXForPoint);
+  const hasRangeFormatter = tooltipFormatters.formatRange !== undefined;
+  const formatRange: RangePointFormatterFn<RangeTag, X> = useStableCallback(
+    tooltipFormatters.formatRange ?? formatNoRange,
+  );
 
+  const { series: givenSeries, range, horizontalBlocks } = data;
   const {
     series,
     minYAxisOverride,
@@ -150,8 +152,6 @@ const LineChart = <X extends number, Y extends number, RangeTag>({
     if (isChartInAbnormalState) {
       return { series: [] };
     }
-
-    const { series: givenSeries, range, horizontalBlocks } = data;
 
     let minDataPoint = Infinity;
     const zoneTypes = new Set<SeriesDataTypes>();
@@ -174,14 +174,15 @@ const LineChart = <X extends number, Y extends number, RangeTag>({
         showInLegend,
       },
     ] of givenSeries.entries()) {
-      minDataPoint = Math.min(
-        minDataPoint,
-        ...dataPoints.map((point) => point[1]).filter((point) => point !== null),
-      );
+      for (const [, y] of dataPoints) {
+        if (y !== null && y < minDataPoint) {
+          minDataPoint = y;
+        }
+      }
 
       // Expand zones for styling: include line segments connecting to noisy points
+      const timestamps = zones ? dataPoints.map((point) => point[0]) : [];
       const expandedZones = zones?.map((zone) => {
-        const timestamps = dataPoints.map((point) => point[0]);
         const startIdx = timestamps.findIndex((t) => t === zone.start);
         const endIdx =
           zone.end === null ? timestamps.length - 1 : timestamps.findIndex((t) => t === zone.end);
@@ -290,19 +291,17 @@ const LineChart = <X extends number, Y extends number, RangeTag>({
                 dashStyle: getLineStyleOptionsByDataType(theme, zoneType).dashStyle,
                 color: getChartThemedColors(theme).zoneLegendSymbol,
                 legendIndex: results.length,
-                className: zoneSeriesClassName,
+                className: ZoneSeriesClassName,
               }))
           : [];
     }
 
     if (range) {
-      const { formatRange } = tooltipFormatters;
-
       // include range series
       const rangeResult = buildSeriesRangeOptions({
         range,
         theme,
-        rangeFormatter: formatRange ? getRangePointFormatter({ formatRange }) : undefined,
+        rangeFormatter: hasRangeFormatter ? getRangePointFormatter({ formatRange }) : undefined,
       });
       results.push(rangeResult);
     }
@@ -312,7 +311,7 @@ const LineChart = <X extends number, Y extends number, RangeTag>({
         horizontalBlocks,
         theme,
         blockFormatter: getHorizontalBlockPointFormatter({
-          formatX: tooltipFormatters.formatXForPoint,
+          formatX: formatXForPoint,
           theme,
         }),
       });
@@ -324,13 +323,16 @@ const LineChart = <X extends number, Y extends number, RangeTag>({
       minYAxisOverride: minDataPoint !== Infinity && minDataPoint < 0 ? minDataPoint : undefined,
     };
   }, [
-    data,
+    formatRange,
+    formatXForPoint,
+    givenSeries,
+    hasRangeFormatter,
+    horizontalBlocks,
     isChartInAbnormalState,
     perSeriesPointFormatter,
+    range,
     theme,
-    tooltipFormatters,
     zoneLegendItemFormatter,
-    zoneSeriesClassName,
   ]);
 
   const { annotationOptions, plotBandsOptions } = useAnnotationsOptions(
@@ -371,9 +373,7 @@ const LineChart = <X extends number, Y extends number, RangeTag>({
     height,
   });
 
-  const tooltipOptions = useLineChartTooltipOptions({
-    formatX: tooltipFormatters.formatXForPoint,
-  });
+  const tooltipOptions = useLineChartTooltipOptions({ formatX: formatXForPoint });
 
   const legendTitleAndCreditOptions = useLegendTitleAndCreditOptions({
     chartStyleMode,

@@ -1,13 +1,20 @@
 type GenericFunction<Args extends unknown[], ReturnType> = (...args: Args) => ReturnType;
 
-export const escapeHtmlString = (str: string): string => {
-  return str
-    .replaceAll(/&/g, '&amp;')
-    .replaceAll(/</g, '&lt;')
-    .replaceAll(/>/g, '&gt;')
-    .replaceAll(/"/g, '&quot;')
-    .replaceAll(/'/g, '&#039;');
+const HtmlEntityByCharacter: Readonly<Record<string, string>> = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#039;',
 };
+const HtmlSpecialCharacterPattern = /[&<>"']/g;
+
+// Tooltips and data labels escape every value they format, so this makes one pass, not five.
+export const escapeHtmlString = (str: string): string =>
+  str.replaceAll(
+    HtmlSpecialCharacterPattern,
+    (character) => HtmlEntityByCharacter[character] ?? character,
+  );
 
 export const escapeHtmlFn = <Args extends unknown[]>(
   fn: GenericFunction<Args, string>,

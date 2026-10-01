@@ -1,14 +1,6 @@
 import type { FC, ReactNode } from 'react';
 import React from 'react';
-import {
-  CancelOutlinedIcon,
-  CircularProgress,
-  Container,
-  HelpOutlineOutlinedIcon,
-  LockIcon,
-  makeStyles,
-  Typography,
-} from '@rbx/ui';
+import { Icon, ProgressCircle } from '@rbx/foundation-ui';
 import ChartAbnormalStatus from './ChartAbnormalStatus';
 
 export type ChartPlaceholderProps = {
@@ -17,43 +9,18 @@ export type ChartPlaceholderProps = {
   secondaryDescription?: string;
 };
 
-const useStyles = makeStyles()((theme) => ({
-  container: {
-    textAlign: 'center',
-    width: '100%',
-    height: '100%',
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    display: 'grid',
-    placeItems: 'center',
-    // The overlay sits on top of a still-mounted chart. Let pointer events
-    // fall through so hover tooltips / clicks reach the chart underneath.
-    pointerEvents: 'none',
-  },
-  content: {
-    // Re-enable pointer events on just the message block so the text stays
-    // selectable while the rest of the overlay remains pass-through.
-    pointerEvents: 'auto',
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'center',
-    gap: theme.spacing(1),
-  },
-  icon: {
-    fontSize: 32,
-    color: theme.palette.content.muted,
-  },
-}));
+const StatusIconClassName = 'content-default';
 
 const statusIcon = (status: ChartAbnormalStatus): ReactNode => {
   switch (status) {
     case ChartAbnormalStatus.NoData:
-      return <HelpOutlineOutlinedIcon fontSize='inherit' />;
+      return (
+        <Icon name='icon-regular-circle-question' size='XXLarge' className={StatusIconClassName} />
+      );
     case ChartAbnormalStatus.Error:
-      return <CancelOutlinedIcon fontSize='inherit' />;
+      return <Icon name='icon-regular-circle-x' size='XXLarge' className={StatusIconClassName} />;
     case ChartAbnormalStatus.NoAccess:
-      return <LockIcon fontSize='inherit' />;
+      return <Icon name='icon-filled-lock-closed' size='XXLarge' className={StatusIconClassName} />;
     case ChartAbnormalStatus.Loading:
       return null;
     default:
@@ -66,26 +33,23 @@ const ChartPlaceholder: FC<ChartPlaceholderProps> = ({
   description,
   secondaryDescription,
 }) => {
-  const {
-    classes: { container, content, icon },
-  } = useStyles();
-
   const isLoading = status === ChartAbnormalStatus.Loading;
-  const iconNode = statusIcon(status);
 
   return (
-    <Container disableGutters classes={{ root: container }}>
-      <div className={content}>
-        {isLoading ? <CircularProgress /> : null}
-        {iconNode ? <span className={icon}>{iconNode}</span> : null}
-        <Typography display='block' variant='h6'>
-          {description}
-        </Typography>
-        <Typography display='block' variant='body2'>
-          {secondaryDescription}
-        </Typography>
+    // The overlay sits on top of a still-mounted chart. Let pointer events
+    // fall through so hover tooltips / clicks reach the chart underneath.
+    <div className='absolute top-[0px] left-[0px] grid place-items-center width-full height-full text-align-x-center pointer-events-none'>
+      {/* Re-enable pointer events on just the message block so the text stays
+          selectable while the rest of the overlay remains pass-through. */}
+      <div className='flex flex-col items-center gap-small pointer-events-auto'>
+        {isLoading ? (
+          <ProgressCircle ariaLabel={description ?? ''} size='Medium' variant='Indeterminate' />
+        ) : null}
+        {statusIcon(status)}
+        <span className='block text-title-large content-emphasis'>{description}</span>
+        <span className='block text-body-medium content-emphasis'>{secondaryDescription}</span>
       </div>
-    </Container>
+    </div>
   );
 };
 

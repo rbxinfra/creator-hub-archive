@@ -49,9 +49,10 @@ const useGroupedAnnotations = ({
       return EMPTY_ANNOTATIONS_RESULT;
     }
     const groups: Array<AnnotationWithPosition | GroupAnnotationWithPosition> = [];
+    const annotationsById = new Map(annotations.map((annotation) => [annotation.id, annotation]));
 
     sortedAnnotationPositions.forEach((annotationPosition) => {
-      const annotation = annotations.find((a) => a.id === annotationPosition.id);
+      const annotation = annotationsById.get(annotationPosition.id);
       if (!annotation) {
         return;
       }

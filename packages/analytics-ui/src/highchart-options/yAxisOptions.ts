@@ -4,8 +4,8 @@ import type {
   AxisLabelsFormatterContextObject,
   YAxisOptions,
 } from 'highcharts';
-import { useTheme } from '@rbx/ui';
 import { getChartThemedColors } from '../color';
+import useChartTheme from '../theme/useChartTheme';
 import { ChartStyleMode } from '../types/BaseChart';
 
 export const horizontalBlocksYAxisId = 'horizontal-blocks-lane';
@@ -44,7 +44,7 @@ const useDefaultYAxisOptions = ({
   YAxisOptions,
   'title' | 'labels' | 'gridLineColor' | 'gridLineDashStyle' | 'gridLineWidth' | 'visible'
 > => {
-  const theme = useTheme();
+  const theme = useChartTheme();
   return useMemo(() => {
     let visible: boolean | undefined;
     switch (chartStyleMode) {
@@ -189,7 +189,7 @@ export const useColumnChartYAxisOptions = ({
   isAnnotationOn?: boolean;
   highlightXAxis?: boolean;
 }): YAxisOptions => {
-  const theme = useTheme();
+  const theme = useChartTheme();
   const yAxisFormatter: AxisLabelsFormatterCallbackFunction = useCallback(
     function formatter(this: AxisLabelsFormatterContextObject) {
       return yAxisConfig?.yAxisFormatter?.({ value: this.value }) ?? '';

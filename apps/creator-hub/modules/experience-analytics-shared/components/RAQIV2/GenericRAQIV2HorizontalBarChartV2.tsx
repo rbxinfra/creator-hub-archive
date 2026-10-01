@@ -2,7 +2,6 @@ import type { FC } from 'react';
 import { useCallback, useEffect, useMemo } from 'react';
 import { BarChart, ChartStyleMode } from '@rbx/analytics-ui';
 import { numberFormatter } from '@rbx/core';
-import { RobuxIcon } from '@rbx/ui';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import type { ChartSummaryItemSpec } from '@modules/charts-generic/charts/ChartSummaryItem';
 import SingleDateChartExporter from '@modules/charts-generic/charts/exporters/SingleDateChartExporter';
@@ -333,7 +332,9 @@ const GenericRAQIV2HorizontalBarChartV2: FC<
         tooltipFormatters={tooltipFormatters}
         dataLabelsFormatter={dataLabelsFormatter}
         forceHideLegends
-        DataLabelLeadingIcon={String(unit.formattingSpec?.icon) === 'Robux' ? RobuxIcon : undefined}
+        dataLabelLeadingIcon={
+          String(unit.formattingSpec?.icon) === 'Robux' ? 'icon-filled-robux' : undefined
+        }
         onChartRender={handleSuccessfulChartRender}
         onChartDependencyStatus={telemetryBundle.handleChartDependencyStatus}
       />

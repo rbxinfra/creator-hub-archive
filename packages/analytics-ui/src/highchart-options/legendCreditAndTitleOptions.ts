@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import type { CreditsOptions, LegendOptions, TitleOptions } from 'highcharts';
-import { useTheme } from '@rbx/ui';
 import { getChartThemedColors } from '../color';
+import useChartTheme from '../theme/useChartTheme';
 import { ChartStyleMode } from '../types/BaseChart';
 import { escapeHtmlFn, escapeHtmlString } from '../utils/escape-html';
 import sanitizeImageUrl from '../utils/sanitize-url';
@@ -17,7 +17,7 @@ const useLegendTitleAndCreditOptions = ({
   title: TitleOptions;
   credits: CreditsOptions;
 } => {
-  const theme = useTheme();
+  const theme = useChartTheme();
   return useMemo(() => {
     return {
       legend: {
@@ -94,7 +94,7 @@ export const useMapChartLegendTitleAndCreditOptions = ({
   title: TitleOptions;
   credits: CreditsOptions;
 } => {
-  const theme = useTheme();
+  const theme = useChartTheme();
 
   return useMemo(() => {
     return {

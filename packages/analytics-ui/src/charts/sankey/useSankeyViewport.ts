@@ -91,14 +91,17 @@ export const useSankeyViewport = ({
     if (!element) {
       return;
     }
-    setViewport({
-      scrollLeft: element.scrollLeft,
-      scrollTop: element.scrollTop,
-      clientWidth: element.clientWidth,
-      clientHeight: element.clientHeight,
-      scrollWidth: element.scrollWidth,
-      scrollHeight: element.scrollHeight,
-    });
+    const { scrollLeft, scrollTop, clientWidth, clientHeight, scrollWidth, scrollHeight } = element;
+    setViewport((previous) =>
+      previous.scrollLeft === scrollLeft &&
+      previous.scrollTop === scrollTop &&
+      previous.clientWidth === clientWidth &&
+      previous.clientHeight === clientHeight &&
+      previous.scrollWidth === scrollWidth &&
+      previous.scrollHeight === scrollHeight
+        ? previous
+        : { scrollLeft, scrollTop, clientWidth, clientHeight, scrollWidth, scrollHeight },
+    );
   }, []);
 
   /** Shows the minimap while panning; schedules hide after a short idle period. */
@@ -185,10 +188,10 @@ export const useSankeyViewport = ({
     readViewport();
   }, [zoom, contentWidth, contentHeight, readViewport]);
 
-  // Track native scrolling (wheel, scrollbars, touch pan) for the minimap.
+  // Track native scrolling (wheel, scrollbars, touch pan) for the minimap, which only zoom shows.
   useEffect(() => {
     const element = scrollRef.current;
-    if (!element) {
+    if (!element || !zoomEnabled) {
       return undefined;
     }
     const handleScroll = (): void => {
@@ -197,7 +200,7 @@ export const useSankeyViewport = ({
     };
     element.addEventListener('scroll', handleScroll, { passive: true });
     return () => element.removeEventListener('scroll', handleScroll);
-  }, [readViewport, signalPanActivity]);
+  }, [readViewport, signalPanActivity, zoomEnabled]);
 
   useEffect(
     () => () => {

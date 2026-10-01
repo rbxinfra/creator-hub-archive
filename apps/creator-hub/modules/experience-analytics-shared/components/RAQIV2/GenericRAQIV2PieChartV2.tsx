@@ -2,7 +2,7 @@ import type { FC } from 'react';
 import { useCallback, useEffect, useMemo } from 'react';
 import { PieChart, ChartStyleMode } from '@rbx/analytics-ui';
 import { numberFormatter } from '@rbx/core';
-import { RobuxIcon, useTheme } from '@rbx/ui';
+import { useTheme } from '@rbx/ui';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import SingleDateChartExporter from '@modules/charts-generic/charts/exporters/SingleDateChartExporter';
 import useChartSummarySpecs from '@modules/charts-generic/charts/hooks/useChartSummarySpecs';
@@ -316,9 +316,9 @@ const GenericRAQIV2PieChartV2: FC<GenericRAQIV2ChartProps & Omit<PieChartConfig,
         height={chartHeight}
         tooltipFormatters={tooltipFormatters}
         formatDataLabel={formatDataLabel}
-        DataLabelLeadingIcon={
+        dataLabelLeadingIcon={
           !labelDataAsPercent && String(unit.formattingSpec?.icon) === 'Robux'
-            ? RobuxIcon
+            ? 'icon-filled-robux'
             : undefined
         }
         borderWidth={3}

@@ -1,11 +1,11 @@
-import type { ResponsiveRulesOptions } from 'highcharts';
 import { useMemo } from 'react';
-import { useTheme } from '@rbx/ui';
+import type { ResponsiveRulesOptions } from 'highcharts';
 import { getChartThemedColors } from '../color';
+import useChartTheme from '../theme/useChartTheme';
 import { getPieLabelFontSize } from '../utils/pieLabelUtils';
 
 export const useSmallHeightResponsiveRulesOptions = (): ResponsiveRulesOptions => {
-  const theme = useTheme();
+  const theme = useChartTheme();
   return useMemo(() => {
     const { tooltipBackground } = getChartThemedColors(theme);
     return {

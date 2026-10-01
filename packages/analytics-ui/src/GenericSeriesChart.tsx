@@ -1,6 +1,13 @@
 import type { FC } from 'react';
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from 'react';
-import type { LangOptions } from 'highcharts';
+import React, {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useSyncExternalStore,
+} from 'react';
+import type { ChartOptions, LangOptions, SeriesOptionsType } from 'highcharts';
 import Highcharts from 'highcharts';
 import type { HighchartsReactRefObject } from 'highcharts-react-official';
 import HighchartsReact from 'highcharts-react-official';
@@ -14,8 +21,28 @@ import type {
 
 // Highcharts v12: modules self-register on import (client-side only)
 const isTestEnvironment = typeof process !== 'undefined' && process.env?.NODE_ENV === 'test';
-let highchartsModulesPromise: Promise<void> | null = null;
-let modulesLoaded = false;
+
+/** A Highcharts module that only its own chart type needs. */
+export type HighchartsChartModule = 'map' | 'sankey' | 'treemap';
+type HighchartsModuleGroup = 'base' | HighchartsChartModule;
+
+const importHighchartsModuleGroup: Record<HighchartsModuleGroup, () => Promise<unknown>> = {
+  // Any chart can use these, so they load with the package.
+  base: () =>
+    Promise.all([
+      import('highcharts/modules/boost'),
+      import('highcharts/highcharts-more'),
+      import('highcharts/modules/annotations'),
+      import('highcharts/modules/xrange'),
+    ]),
+  // These load when a chart that needs one first mounts, so other pages never download them.
+  map: () => import('highcharts/modules/map'),
+  sankey: () => import('highcharts/modules/sankey'),
+  treemap: () => import('highcharts/modules/treemap'),
+};
+
+const moduleGroupPromises = new Map<HighchartsModuleGroup, Promise<void>>();
+const loadedModuleGroups = new Set<HighchartsModuleGroup>();
 const moduleLoadListeners = new Set<() => void>();
 const subscribeToModuleLoad = (listener: () => void) => {
   moduleLoadListeners.add(listener);
@@ -23,31 +50,40 @@ const subscribeToModuleLoad = (listener: () => void) => {
     moduleLoadListeners.delete(listener);
   };
 };
-const getModuleLoadSnapshot = () => modulesLoaded;
 const getServerModuleLoadSnapshot = () => false;
 
-const loadHighchartsModules = (): Promise<void> => {
-  highchartsModulesPromise ??= Promise.all([
-    import('highcharts/modules/boost'),
-    import('highcharts/highcharts-more'),
-    import('highcharts/modules/map'),
-    import('highcharts/modules/annotations'),
-    import('highcharts/modules/treemap'),
-    import('highcharts/modules/sankey'),
-    import('highcharts/modules/xrange'),
-  ]).then(() => {
-    modulesLoaded = true;
-    moduleLoadListeners.forEach((listener) => listener());
-    return undefined;
-  });
-  return highchartsModulesPromise;
+const loadHighchartsModuleGroup = (group: HighchartsModuleGroup): Promise<void> => {
+  let promise = moduleGroupPromises.get(group);
+  if (!promise) {
+    promise = importHighchartsModuleGroup[group]().then(
+      () => {
+        loadedModuleGroups.add(group);
+        moduleLoadListeners.forEach((listener) => listener());
+        return undefined;
+      },
+      (error: unknown) => {
+        // Forget the failure so the next chart that needs the group tries again.
+        moduleGroupPromises.delete(group);
+        throw error;
+      },
+    );
+    moduleGroupPromises.set(group, promise);
+  }
+  return promise;
 };
+
+const getRequiredModuleGroups = (
+  chartModule: HighchartsChartModule | undefined,
+): HighchartsModuleGroup[] => (chartModule ? ['base', chartModule] : ['base']);
+
+const areModuleGroupsLoaded = (chartModule: HighchartsChartModule | undefined): boolean =>
+  getRequiredModuleGroups(chartModule).every((group) => loadedModuleGroups.has(group));
 
 // Kick off module loading once during module init (client-only, not in tests)
 // Note: Jest's jsdom has window defined, so we also check NODE_ENV to avoid
 // dynamic import issues with Jest (requires --experimental-vm-modules otherwise)
 if (typeof window !== 'undefined' && !isTestEnvironment) {
-  void loadHighchartsModules().catch(() => undefined);
+  void loadHighchartsModuleGroup('base').catch(() => undefined);
 }
 
 export const langOptions: LangOptions = {
@@ -64,6 +100,8 @@ Highcharts.setOptions({ lang: langOptions });
 type GenericSeriesChartProps = {
   options: Highcharts.Options;
   constructorType?: ChartConstructorTypes;
+  /** The module the chart type needs beyond the ones every chart loads. */
+  highchartsModule?: HighchartsChartModule;
   showLocalizedTime?: boolean;
   chartUpdatePolicy?: ChartUpdatePolicy;
   onChartDependencyStatus?: (status: ChartDependencyStatus) => void;
@@ -110,13 +148,47 @@ export const applyChartUpdatePolicyToOptions = (
   };
 };
 
+const isPrimitive = (value: unknown): boolean => value === null || typeof value !== 'object';
+
+/**
+ * Highcharts writes updated point options back into a series' previous `data` array and assigns
+ * into object points, so both are copied. It never writes into `[x, y]` tuples, which make up
+ * most time series data, so those are shared rather than copied on every update.
+ */
+const copyPoint = (point: unknown): unknown => {
+  if (typeof point !== 'object' || point === null) {
+    return point;
+  }
+  return Array.isArray(point) && point.every(isPrimitive) ? point : clone(point);
+};
+
+function copySeries<T extends SeriesOptionsType>(series: T): T;
+function copySeries(series: SeriesOptionsType): unknown {
+  if (!('data' in series) || !Array.isArray(series.data)) {
+    return clone(series);
+  }
+  const { data, ...otherSeriesOptions } = series;
+  return { ...clone(otherSeriesOptions), data: data.map(copyPoint) };
+}
+
+/** Highcharts caches decoded map topology on the `map` object, so it is shared, not copied. */
+const copyChartOptions = (chart: ChartOptions): ChartOptions => {
+  const { map, ...otherChartOptions } = chart;
+  return map === undefined ? clone(chart) : { ...clone(otherChartOptions), map };
+};
+
 export const createChartOptions = (
   options: Highcharts.Options,
   colors: NonNullable<Highcharts.Options['colors']>,
   showLocalizedTime: boolean | undefined,
   chartUpdatePolicy: ChartUpdatePolicy,
 ): Highcharts.Options => {
-  const cloneBase = clone(options);
+  const { series, chart, ...otherOptions } = options;
+  const cloneBase: Highcharts.Options = {
+    ...clone(otherOptions),
+    ...(chart && { chart: copyChartOptions(chart) }),
+    ...(series && { series: series.map(copySeries) }),
+  };
   return applyChartUpdatePolicyToOptions(
     {
       ...cloneBase,
@@ -143,12 +215,17 @@ export const createChartOptions = (
 // This component is a generic chart component that should be used as a base for other chart components
 const GenericSeriesChart: FC<GenericSeriesChartProps> = ({
   constructorType,
+  highchartsModule,
   options,
   showLocalizedTime,
   chartUpdatePolicy: givenChartUpdatePolicy,
   onChartDependencyStatus,
 }) => {
   const chartUpdatePolicy: ChartUpdatePolicy = givenChartUpdatePolicy ?? 'default';
+  const getModuleLoadSnapshot = useCallback(
+    () => areModuleGroupsLoaded(highchartsModule),
+    [highchartsModule],
+  );
   const modulesReady = useSyncExternalStore(
     subscribeToModuleLoad,
     getModuleLoadSnapshot,
@@ -164,7 +241,7 @@ const GenericSeriesChart: FC<GenericSeriesChartProps> = ({
 
   // Load highcharts modules on mount
   useEffect(() => {
-    if (modulesLoaded) {
+    if (areModuleGroupsLoaded(highchartsModule)) {
       onChartDependencyStatusRef.current?.({
         dependency: 'highchartsModules',
         status: 'ready',
@@ -177,7 +254,7 @@ const GenericSeriesChart: FC<GenericSeriesChartProps> = ({
       dependency: 'highchartsModules',
       status: 'pending',
     });
-    void loadHighchartsModules()
+    void Promise.all(getRequiredModuleGroups(highchartsModule).map(loadHighchartsModuleGroup))
       .then(() => {
         if (isMounted) {
           onChartDependencyStatusRef.current?.({
@@ -200,9 +277,9 @@ const GenericSeriesChart: FC<GenericSeriesChartProps> = ({
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [highchartsModule]);
 
-  // INFO(yhe-cn@20240319): Deep copy the options to avoid the original data mutation
+  // INFO(yhe-cn@20240319): Copy the options to avoid the original data mutation
   const optionsCopy = useMemo(
     () => createChartOptions(options, colors, showLocalizedTime, chartUpdatePolicy),
     [chartUpdatePolicy, colors, options, showLocalizedTime],
@@ -215,10 +292,12 @@ const GenericSeriesChart: FC<GenericSeriesChartProps> = ({
   // On touch devices, chart tooltips typically remain visible until the user clicks outside the chart area.
   // This effect uses an IntersectionObserver to hide tooltips when the chart is partially scrolled out of view
   // (when less than 50% of the chart is visible in the viewport)
+  // Runs again once the modules load, since the chart only exists from then on.
   useEffect(() => {
     const chartContainer = chartComponentRef.current?.container.current;
     const chart = chartComponentRef.current?.chart;
-    if (!chartContainer || !chart) {
+    // IntersectionObserver may be unavailable in test environments (JSDOM).
+    if (!modulesReady || !chartContainer || !chart || typeof IntersectionObserver === 'undefined') {
       return;
     }
 
@@ -235,7 +314,7 @@ const GenericSeriesChart: FC<GenericSeriesChartProps> = ({
     return () => {
       intersectionObserver.disconnect();
     };
-  }, []);
+  }, [modulesReady]);
 
   if (!modulesReady) {
     return null;

@@ -1,88 +1,69 @@
 import type { FC } from 'react';
 import React, { useMemo } from 'react';
-import type { TIconProps } from '@rbx/ui';
-import { Container, InfoOutlinedIcon, makeStyles, Tooltip, Typography } from '@rbx/ui';
+import { clsx, Icon } from '@rbx/foundation-ui';
+import type { ChartIconName } from '../types/ChartIcon';
 import type ChartAbnormalStatus from './ChartAbnormalStatus';
 import type { ComparisonChipProps } from './ComparisonChip';
 import ComparisonChip from './ComparisonChip';
+import InfoTooltipIcon from './InfoTooltipIcon';
 
 export type ChartSummaryProps = {
   summaryValue: string;
   description: string;
   tooltip?: string;
-  StartSummaryIcon?: React.FunctionComponent<React.PropsWithChildren<TIconProps>>;
+  startSummaryIcon?: ChartIconName;
   comparisonChipSpec?: ComparisonChipProps;
   abnormalStatus?: ChartAbnormalStatus;
   centered?: boolean;
 };
 
-const useStyles = makeStyles()(() => ({
-  container: {
-    width: 'unset',
-    margin: 'unset',
-    textTransform: 'none', // MUI Tab auto capitalizes text, so we need to override it
-  },
-  statsContainer: {
-    display: 'flex',
-    alignItems: 'center',
-  },
-  statsContainerCentered: {
-    justifyContent: 'center',
-  },
-  tooltipIcon: {
-    verticalAlign: 'middle',
-    margin: '0 0 2px 4px',
-  },
-}));
+// The looser line-height keeps summaries as tall as the card and tab layouts are spaced for.
+const SummaryValueClassName = 'text-heading-medium [line-height:135%] content-emphasis';
 
 const ChartSummary: FC<ChartSummaryProps> = ({
   summaryValue,
   description,
   tooltip,
-  StartSummaryIcon,
+  startSummaryIcon,
   comparisonChipSpec,
   abnormalStatus,
   centered,
 }) => {
-  const {
-    classes: { statsContainer, statsContainerCentered, container, tooltipIcon },
-    cx,
-  } = useStyles();
-
   const comparisonChip = useMemo(() => {
     return comparisonChipSpec ? <ComparisonChip {...comparisonChipSpec} /> : null;
   }, [comparisonChipSpec]);
 
   const stats = useMemo(() => {
     if (abnormalStatus) {
-      return <Typography variant='h2'>--</Typography>;
+      return <span className={SummaryValueClassName}>--</span>;
     }
     return (
       <>
-        {StartSummaryIcon ? <StartSummaryIcon fontSize='small' /> : null}
-        <Typography
-          variant='h2'
-          marginRight={comparisonChip ? '8px' : '0'}
-          marginLeft={StartSummaryIcon ? '4px' : '0'}>
+        {startSummaryIcon ? (
+          <Icon name={startSummaryIcon} size='Medium' className='content-emphasis' />
+        ) : null}
+        <span
+          className={clsx(
+            SummaryValueClassName,
+            comparisonChip && 'padding-right-small',
+            startSummaryIcon && 'padding-left-xsmall',
+          )}>
           {summaryValue}
-        </Typography>
+        </span>
         {comparisonChip}
       </>
     );
-  }, [StartSummaryIcon, abnormalStatus, comparisonChip, summaryValue]);
+  }, [startSummaryIcon, abnormalStatus, comparisonChip, summaryValue]);
 
+  // Phrasing elements only, since the summary is also rendered inside tab buttons.
   return (
-    <Container disableGutters classes={{ root: container }}>
-      <Typography variant='body2' color='secondary'>
+    <span className='block'>
+      <span className='block text-body-medium content-default'>
         {description}
-        {tooltip && (
-          <Tooltip title={tooltip} arrow>
-            <InfoOutlinedIcon fontSize='small' classes={{ root: tooltipIcon }} />
-          </Tooltip>
-        )}
-      </Typography>
-      <div className={cx(statsContainer, centered && statsContainerCentered)}>{stats}</div>
-    </Container>
+        {tooltip && <InfoTooltipIcon tooltip={tooltip} size='Medium' />}
+      </span>
+      <span className={clsx('flex items-center', centered && 'justify-center')}>{stats}</span>
+    </span>
   );
 };
 

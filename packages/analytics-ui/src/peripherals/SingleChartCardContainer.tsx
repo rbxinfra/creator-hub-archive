@@ -1,6 +1,5 @@
 import type { FC } from 'react';
 import React, { memo, useMemo } from 'react';
-import { Container, makeStyles } from '@rbx/ui';
 import type { ChartCardProps } from './ChartCard';
 import ChartCard from './ChartCard';
 import ChartCardDragAndResizeContainer from './ChartCardDragAndResizeContainer';
@@ -14,32 +13,6 @@ export type SingleChartCardContainerProps = Omit<ChartCardProps, 'subTitle'> & {
   dragAndDropOptions?: ChartCardDragDropOptions;
   resizeOptions?: ChartCardResizeOptions;
 };
-
-const useStyles = makeStyles()((theme) => ({
-  subTitleContainer: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: '12px 0px 8px',
-  },
-  chartControlContainer: {
-    flex: '0 1 auto',
-    marginLeft: '16px',
-    display: 'flex',
-    gap: '8px',
-    flexDirection: 'row',
-    [theme.breakpoints.down('Small')]: {
-      flexDirection: 'column',
-    },
-  },
-  summariesContainer: {
-    display: 'flex',
-    justifyContent: 'start',
-    columnGap: '16px',
-    rowGap: '8px',
-    flexWrap: 'wrap',
-  },
-}));
 
 const SingleChartCardContainer: FC<React.PropsWithChildren<SingleChartCardContainerProps>> = ({
   children,
@@ -59,16 +32,15 @@ const SingleChartCardContainer: FC<React.PropsWithChildren<SingleChartCardContai
   chartBanner,
   slots,
 }) => {
-  const {
-    classes: { subTitleContainer, chartControlContainer, summariesContainer },
-  } = useStyles();
   const subTitle = useMemo(() => {
     if (chartSummarySpecs.length === 0 && !chartControl) {
       return null;
     }
+    // Bottom-aligned so a control's field lines up with the summary value, whether or not
+    // the control has a label above it.
     return (
-      <Container disableGutters classes={{ root: subTitleContainer }} maxWidth={false}>
-        <div className={summariesContainer}>
+      <div className='flex justify-between items-end padding-top-medium padding-bottom-small'>
+        <div className='flex justify-start wrap gap-x-large gap-y-small'>
           {chartSummarySpecs.map((chartSummarySpec) => (
             <ChartSummary
               {...chartSummarySpec}
@@ -77,17 +49,12 @@ const SingleChartCardContainer: FC<React.PropsWithChildren<SingleChartCardContai
             />
           ))}
         </div>
-        {chartControl && <div className={chartControlContainer}>{chartControl}</div>}
-      </Container>
+        {chartControl && (
+          <div className='flex max-small:flex-col gap-small padding-left-large'>{chartControl}</div>
+        )}
+      </div>
     );
-  }, [
-    abnormalState?.status,
-    chartControl,
-    chartControlContainer,
-    chartSummarySpecs,
-    subTitleContainer,
-    summariesContainer,
-  ]);
+  }, [abnormalState?.status, chartControl, chartSummarySpecs]);
 
   return (
     <ChartCardDragAndResizeContainer

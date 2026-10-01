@@ -1,7 +1,7 @@
 import type { SeriesSplineOptions } from 'highcharts';
-import type { TTheme } from '@rbx/ui';
 import type { ChartColor } from '../color';
 import { getChartColorHexString, getChartThemedColors } from '../color';
+import type { ChartTheme } from '../theme/chartTheme';
 import type { TAreaSeriesDataTypes } from '../types/AreaChart';
 import { SeriesDataTypes } from '../types/BaseChart';
 
@@ -11,7 +11,7 @@ type LineStyleOptions = Pick<
 >;
 
 export const getLineStyleOptionsByDataType = (
-  theme: TTheme,
+  theme: ChartTheme,
   type: SeriesDataTypes,
   color?: ChartColor,
   showMarker?: boolean,
@@ -84,13 +84,13 @@ export const getLineStyleOptionsByDataType = (
       };
     default: {
       const exhaustiveCheck: never = type;
-      throw new Error(`Unhandled chart type: ${exhaustiveCheck}`);
+      throw new Error(`Unhandled chart type: ${String(exhaustiveCheck)}`);
     }
   }
 };
 
 export const getAreaStyleOptionsByDataType = (
-  theme: TTheme,
+  theme: ChartTheme,
   type: TAreaSeriesDataTypes,
   color?: ChartColor,
 ): LineStyleOptions => {
@@ -134,13 +134,13 @@ export const getAreaStyleOptionsByDataType = (
       };
     default: {
       const exhaustiveCheck: never = type;
-      throw new Error(`Unhandled chart type: ${exhaustiveCheck}`);
+      throw new Error(`Unhandled chart type: ${String(exhaustiveCheck)}`);
     }
   }
 };
 
 export const getColumnStyleOptionsByDataType = (
-  theme: TTheme,
+  theme: ChartTheme,
   type: SeriesDataTypes.Total | SeriesDataTypes.Normal,
   color?: ChartColor,
 ) => {
@@ -148,7 +148,7 @@ export const getColumnStyleOptionsByDataType = (
   switch (type) {
     case SeriesDataTypes.Total: {
       return {
-        color: specifiedColor || getChartThemedColors(theme).columnTotalSeriesLineColor,
+        color: specifiedColor ?? getChartThemedColors(theme).columnTotalSeriesLineColor,
       };
     }
     case SeriesDataTypes.Normal:
@@ -157,7 +157,7 @@ export const getColumnStyleOptionsByDataType = (
       };
     default: {
       const exhaustiveCheck: never = type;
-      throw new Error(`Unhandled chart type: ${exhaustiveCheck}`);
+      throw new Error(`Unhandled chart type: ${String(exhaustiveCheck)}`);
     }
   }
 };

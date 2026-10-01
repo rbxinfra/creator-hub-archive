@@ -4,8 +4,8 @@ import type {
   SeriesXrangeOptions,
   XrangePointOptionsObject,
 } from 'highcharts';
-import type { TTheme } from '@rbx/ui';
 import { getChartColorHexString } from '../color';
+import type { ChartTheme } from '../theme/chartTheme';
 import type { HorizontalBlock } from '../types/LineChart';
 import { horizontalBlocksYAxisId } from './yAxisOptions';
 
@@ -27,7 +27,7 @@ const buildSeriesHorizontalBlocksOptions = <X extends number>({
   blockFormatter,
 }: {
   horizontalBlocks: Array<HorizontalBlock<X>>;
-  theme: TTheme;
+  theme: ChartTheme;
   blockFormatter?: FormatterCallbackFunction<Point>;
 }): SeriesXrangeOptions[] => {
   const results: Array<SeriesXrangeOptions> = [];

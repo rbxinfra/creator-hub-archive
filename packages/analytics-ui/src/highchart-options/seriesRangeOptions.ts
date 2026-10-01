@@ -4,8 +4,8 @@ import type {
   PointOptionsObject,
   SeriesAreasplinerangeOptions,
 } from 'highcharts';
-import type { TTheme } from '@rbx/ui';
 import { getChartThemedColors } from '../color';
+import type { ChartTheme } from '../theme/chartTheme';
 import type { LineRange } from '../types/LineChart';
 
 const buildSeriesRangeOptions = <X extends number, Y extends number, Tag>({
@@ -14,7 +14,7 @@ const buildSeriesRangeOptions = <X extends number, Y extends number, Tag>({
   rangeFormatter,
 }: {
   range: LineRange<X, Y, Tag>;
-  theme: TTheme;
+  theme: ChartTheme;
   rangeFormatter?: FormatterCallbackFunction<Point>;
 }): SeriesAreasplinerangeOptions => {
   const { topDataPoints, bottomDataPoints, tags, id, name, linkToPreviousSeries = true } = range;

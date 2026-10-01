@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo } from 'react';
 import clone from 'just-clone';
 import { MapChart, BarChart, ChartStyleMode } from '@rbx/analytics-ui';
 import { numberFormatter } from '@rbx/core';
-import { Grid, RobuxIcon } from '@rbx/ui';
+import { Grid } from '@rbx/ui';
 import type { FormattedText } from '@modules/analytics-translations/types';
 import SingleDateChartExporter from '@modules/charts-generic/charts/exporters/SingleDateChartExporter';
 import useChartSummarySpecs from '@modules/charts-generic/charts/hooks/useChartSummarySpecs';
@@ -457,8 +457,8 @@ const GenericRAQIV2MapAndBarChartV2: FC<
           data={barDataForWebbloxChart}
           tooltipFormatters={tooltipFormatters}
           dataLabelsFormatter={dataLabelsFormatter}
-          DataLabelLeadingIcon={
-            String(unit.formattingSpec?.icon) === 'Robux' ? RobuxIcon : undefined
+          dataLabelLeadingIcon={
+            String(unit.formattingSpec?.icon) === 'Robux' ? 'icon-filled-robux' : undefined
           }
           chartStyleMode={chartStyleMode}
           height={chartHeight}

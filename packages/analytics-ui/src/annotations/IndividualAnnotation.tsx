@@ -1,35 +1,22 @@
 import type { CSSProperties, FC } from 'react';
 import React, { useCallback, useMemo } from 'react';
-import { makeStyles, Tooltip } from '@rbx/ui';
 import { getChartThemedColors } from '../color';
 import { useActivatedAnnotation } from '../context/ActivatedAnnotationContext';
 import type { ChartPlotPosition } from '../highchart-options/annotationsOptions';
+import useChartTheme from '../theme/useChartTheme';
 import type {
   AnnotationTooltipClickHandler,
   AnnotationWithPosition,
   FormatXForAnnotationTooltip,
 } from '../types/Annotation';
 import AnnotationIconWithTooltip from './AnnotationIconWithTooltip';
+import AnnotationXAxisLabel from './AnnotationXAxisLabel';
 import getViewPositionLeft from './getViewPositionLeft';
-import getXAxisTooltipProps from './getXAxisTooltipProps';
 import { dimmedAnnotationOpacity } from './opacity';
 import RangeAnnotationCurtain, { isRangeAnnotation } from './RangeAnnotationCurtain';
 import { annotationZIndex } from './z-index';
 
-const useStyles = makeStyles()(() => {
-  return {
-    annotationContainer: {
-      display: 'flex',
-      position: 'absolute',
-      transition: '0.2s ease',
-      transitionProperty: 'opacity',
-      zIndex: annotationZIndex,
-    },
-    dimmed: {
-      opacity: dimmedAnnotationOpacity,
-    },
-  };
-});
+const AnnotationContainerClassName = 'flex absolute transition-opacity duration-200';
 
 type IndividualAnnotationProps = {
   annotation: AnnotationWithPosition;
@@ -44,14 +31,11 @@ const IndividualAnnotation: FC<IndividualAnnotationProps> = ({
   formatXForAnnotationTooltip,
   onAnnotationTooltipClick,
 }) => {
-  const {
-    classes: { annotationContainer, dimmed },
-    cx,
-    theme,
-  } = useStyles();
+  const theme = useChartTheme();
   const { activeAnnotationId, interactionDisabled, updateActiveAnnotationId } =
     useActivatedAnnotation();
   const active = annotation.id === activeAnnotationId;
+  const dimmed = interactionDisabled || (activeAnnotationId !== null && !active);
 
   const {
     left: chartPlotLeft,
@@ -60,16 +44,20 @@ const IndividualAnnotation: FC<IndividualAnnotationProps> = ({
     height: chartPlotHeight,
   } = chartPlotPosition;
 
+  const annotationLeft =
+    chartPlotLeft +
+    getViewPositionLeft({ annotationPosition: annotation, upperBound: chartPlotWidth });
+
   const containerPositionStyle: CSSProperties = useMemo(
     () => ({
-      left:
-        chartPlotLeft +
-        getViewPositionLeft({ annotationPosition: annotation, upperBound: chartPlotWidth }),
+      left: annotationLeft,
       top: chartPlotTop,
       transform: 'translateX(-50%)',
       pointerEvents: interactionDisabled ? 'none' : undefined,
+      zIndex: annotationZIndex,
+      opacity: dimmed ? dimmedAnnotationOpacity : undefined,
     }),
-    [annotation, chartPlotLeft, chartPlotTop, chartPlotWidth, interactionDisabled],
+    [annotationLeft, chartPlotTop, dimmed, interactionDisabled],
   );
 
   const curtain = useMemo(() => {
@@ -93,27 +81,29 @@ const IndividualAnnotation: FC<IndividualAnnotationProps> = ({
     const style: CSSProperties = {
       position: 'absolute',
       height: chartPlotHeight,
-      left: containerPositionStyle.left,
+      left: annotationLeft,
       top: chartPlotTop,
       border: `0.5px dashed ${getChartThemedColors(theme).annotationVerticalLine}`,
     };
-    const tooltipProps = getXAxisTooltipProps({
-      annotation,
-      formatXForAnnotationTooltip,
-    });
 
     return (
-      <Tooltip {...tooltipProps}>
+      <>
         <div style={style} />
-      </Tooltip>
+        <AnnotationXAxisLabel
+          annotation={annotation}
+          formatXForAnnotationTooltip={formatXForAnnotationTooltip}
+          guideLineLeft={annotationLeft}
+          guideLineBottom={chartPlotTop + chartPlotHeight}
+        />
+      </>
     );
   }, [
     active,
     annotation,
     chartPlotHeight,
     chartPlotPosition,
+    annotationLeft,
     chartPlotTop,
-    containerPositionStyle.left,
     formatXForAnnotationTooltip,
     theme,
   ]);
@@ -129,13 +119,13 @@ const IndividualAnnotation: FC<IndividualAnnotationProps> = ({
     <>
       {curtain}
       <div
-        className={cx(annotationContainer, {
-          [dimmed]: interactionDisabled || (activeAnnotationId !== null && !active),
-        })}
+        className={AnnotationContainerClassName}
         style={containerPositionStyle}
         onMouseEnter={onMouseEnter}>
         <AnnotationIconWithTooltip
           annotation={annotation}
+          active={active}
+          onActivate={updateActiveAnnotationId}
           onTooltipClick={onAnnotationTooltipClick}
           onTooltipClose={onTooltipClose}
         />

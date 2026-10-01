@@ -58,6 +58,42 @@ const DefaultDimmedNodeOpacity = 0.25;
 const isSankeySeries = (series: Series): series is Series & SankeySeriesLike =>
   series.type === 'sankey';
 
+export type SankeyInactiveState = {
+  linkOpacity: number;
+  opacity: number;
+};
+
+type SankeyStatesOptions = { inactive?: Partial<SankeyInactiveState> };
+
+/**
+ * Highcharts copies the series `states` into `mapOptionsToLevel` when it lays the sankey out and
+ * reads the copies on hover, so both are updated.
+ */
+type SankeySeriesWithStates = {
+  options: { states?: SankeyStatesOptions };
+  mapOptionsToLevel?: Record<string, { states?: SankeyStatesOptions } | undefined>;
+};
+
+/**
+ * Sets how Highcharts dims the points a hover leaves inactive, in place. Changing `states` through
+ * the chart options would make Highcharts rebuild the whole series.
+ */
+export const setSankeyInactiveState = (chart: Chart, inactive: SankeyInactiveState): void => {
+  const sankeySeries: (Series & SankeySeriesWithStates) | undefined =
+    chart.series.find(isSankeySeries);
+  if (!sankeySeries) {
+    return;
+  }
+  const states = (sankeySeries.options.states ??= {});
+  states.inactive = { ...states.inactive, ...inactive };
+  for (const levelOptions of Object.values(sankeySeries.mapOptionsToLevel ?? {})) {
+    if (levelOptions) {
+      const levelStates = (levelOptions.states ??= {});
+      levelStates.inactive = { ...levelStates.inactive, ...inactive };
+    }
+  }
+};
+
 /**
  * Highcharts pins the padded label box to the bar top, so on thin bars the
  * text sits below the bar. SVG bbox height and the absolute y write both use

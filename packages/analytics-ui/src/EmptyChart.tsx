@@ -1,9 +1,9 @@
 import type { FC } from 'react';
 import React, { useMemo } from 'react';
 import type { Options } from 'highcharts';
-import { useTheme } from '@rbx/ui';
 import { getChartThemedColors } from './color';
 import GenericSeriesChart from './GenericSeriesChart';
+import useChartTheme from './theme/useChartTheme';
 
 const DefaultHeight = 360;
 
@@ -12,7 +12,7 @@ type EmptyChartProps = {
 };
 
 const EmptyChart: FC<EmptyChartProps> = ({ height = DefaultHeight }) => {
-  const theme = useTheme();
+  const theme = useChartTheme();
   const themedColors = useMemo(() => getChartThemedColors(theme), [theme]);
 
   const options: Options = useMemo(

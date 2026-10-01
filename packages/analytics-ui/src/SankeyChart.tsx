@@ -1,7 +1,6 @@
 import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Chart, Options, Point, SeriesSankeyOptions } from 'highcharts';
 import { IconButton } from '@rbx/foundation-ui';
-import { useTheme } from '@rbx/ui';
 import { SankeyLabelFontSize, SankeyNodePadding } from './charts/sankey/sankeyLabelGeometry';
 import SankeyOverview, {
   DefaultOverviewMaxHeight,
@@ -12,6 +11,7 @@ import { ExtendedCategoricalChartColors, getChartThemedColors } from './color';
 import GenericSeriesChart from './GenericSeriesChart';
 import { useSankeyChartOptions } from './highchart-options/chartOptions';
 import { useSankeyTooltipOptions } from './highchart-options/tooltipOptions';
+import useChartTheme from './theme/useChartTheme';
 import { ChartStyleMode, ChartType } from './types/BaseChart';
 import type {
   SankeyChartProps,
@@ -19,7 +19,11 @@ import type {
   SankeyNode,
   SankeyZoomAction,
 } from './types/SankeyChart';
-import { applySankeyNodePresentation } from './utils/applySankeyNodePresentation';
+import { SETTLED_ELEMENT_WIDTH_DELAY_MS } from './useSettledElementWidth';
+import {
+  applySankeyNodePresentation,
+  setSankeyInactiveState,
+} from './utils/applySankeyNodePresentation';
 import { computeSankeyContentSize } from './utils/computeSankeyContentSize';
 import {
   extractSankeyOverviewModel,
@@ -51,6 +55,9 @@ const HoverLinkOpacity = 1;
  */
 const InactiveLinkOpacity = 0.12;
 const InactiveNodeOpacity = 0.25;
+const UnfocusedInactiveState = { linkOpacity: InactiveLinkOpacity, opacity: InactiveNodeOpacity };
+// When focus is pinned, presentation owns dimming, so a hover only softens the rest.
+const FocusedInactiveState = { linkOpacity: DefaultLinkOpacity, opacity: 1 };
 /** Pinned-focus opacities (click-to-focus). */
 const FocusActiveLinkOpacity = 0.75;
 const FocusDimmedLinkOpacity = 0.1;
@@ -117,15 +124,21 @@ const SankeyChart = ({
   // ResizeObserver stays attached, leaving a measured width ready for data.
   // Highcharts itself only mounts once there is something to draw.
   const hasSeries = nodes.length > 0 && links.length > 0;
-  const theme = useTheme();
+  const theme = useChartTheme();
   const { dataLabelText } = getChartThemedColors(theme);
-  const nodeBorderColor = theme.palette.surface[0];
+  const nodeBorderColor = theme.color.surface0;
 
   const outerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<Chart | null>(null);
   const overviewHoverHideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [measuredWidth, setMeasuredWidth] = useState(0);
+  // Highcharts mounts only after the first measurement, so it is never built at a fallback width
+  // and rebuilt moments later.
+  const [hasMeasuredWidth, setHasMeasuredWidth] = useState(false);
+  const [isWidthSettling, setIsWidthSettling] = useState(false);
   const [focusedNodeId, setFocusedNodeId] = useState<string | undefined>(undefined);
+  // Focus is applied to the chart directly: routing it through the options rebuilds the series.
+  const focusedNodeIdRef = useRef(focusedNodeId);
   const [overviewModel, setOverviewModel] = useState<SankeyOverviewModel | undefined>(undefined);
   const [isOverviewHovered, setIsOverviewHovered] = useState(false);
 
@@ -186,18 +199,20 @@ const SankeyChart = ({
 
   const applyPresentation = useCallback(
     (chart: Chart) => {
+      const pinnedNodeId = focusedNodeIdRef.current;
+      setSankeyInactiveState(chart, pinnedNodeId ? FocusedInactiveState : UnfocusedInactiveState);
       applySankeyNodePresentation(chart, {
         nodeRadius: DefaultNodeRadius,
         borderWidth: DefaultNodeBorderWidth,
         borderColor: nodeBorderColor,
-        focusedNodeId,
+        focusedNodeId: pinnedNodeId,
         idleLinkOpacity: DefaultLinkOpacity,
         activeLinkOpacity: FocusActiveLinkOpacity,
         dimmedLinkOpacity: FocusDimmedLinkOpacity,
         dimmedNodeOpacity: FocusDimmedNodeOpacity,
       });
     },
-    [focusedNodeId, nodeBorderColor],
+    [nodeBorderColor],
   );
 
   const refreshOverviewModel = useCallback(
@@ -271,10 +286,13 @@ const SankeyChart = ({
             linkOpacity: HoverLinkOpacity,
             opacity: 1,
           },
-          inactive: {
-            // When focus is pinned, presentation owns dimming; keep hover soft.
-            linkOpacity: focusedNodeId ? DefaultLinkOpacity : InactiveLinkOpacity,
-            opacity: focusedNodeId ? 1 : InactiveNodeOpacity,
+          // Presentation swaps this for `FocusedInactiveState` while focus is pinned.
+          inactive: UnfocusedInactiveState,
+        },
+        events: {
+          // A hover resets the opacities presentation set for pinned focus.
+          mouseOut(this: { chart: Chart }) {
+            applyPresentation(this.chart);
           },
         },
         point: {
@@ -312,7 +330,7 @@ const SankeyChart = ({
     nodes,
     theme,
     nodeBorderColor,
-    focusedNodeId,
+    applyPresentation,
     toggleFocus,
     dataLabelText,
     nodeFormatter,
@@ -330,11 +348,10 @@ const SankeyChart = ({
       width: contentWidth,
       events: {
         ...chartOptions.events,
+        // Highcharts fires `render` right after `load`, and that pass applies presentation.
         load(this: Chart, event: Event) {
           chartRef.current = this;
           chartOptions.events?.load?.call(this, event);
-          applyPresentation(this);
-          refreshOverviewModel(this);
         },
         render(this: Chart, event: Event) {
           chartRef.current = this;
@@ -371,8 +388,12 @@ const SankeyChart = ({
   // synchronous first read (this wrapper carries no padding or border).
   //
   // Growth still requires a raw delta of at least 1px so jitter across an
-  // integer boundary does not remount Highcharts via `chartKey`. Shrinks apply
-  // immediately so the stage cannot sit wider than the wrapper.
+  // integer boundary does not remount Highcharts via `chartKey`.
+  //
+  // A new width remounts Highcharts, so after the first one it waits until the
+  // wrapper stops resizing, like Highcharts' own reflow, rather than remounting
+  // on every frame of a resize. Until then the stage keeps its size and the
+  // viewport clips it, so a shrinking wrapper never shows a scrollbar.
   useLayoutEffect(() => {
     const element = outerRef.current;
     if (!element) {
@@ -380,6 +401,7 @@ const SankeyChart = ({
     }
     let lastFlooredWidth = 0;
     let lastRawWidth = 0;
+    let settleTimeout: ReturnType<typeof setTimeout> | undefined;
     const applyWidth = (nextWidth: number) => {
       const flooredWidth = Math.floor(nextWidth);
       if (flooredWidth <= 0) {
@@ -390,11 +412,21 @@ const SankeyChart = ({
       const grewPastHysteresis =
         flooredWidth > lastFlooredWidth &&
         Math.abs(nextWidth - lastRawWidth) >= MeasuredWidthHysteresisPx;
-      if (isFirst || shrunk || grewPastHysteresis) {
-        lastRawWidth = nextWidth;
-        lastFlooredWidth = flooredWidth;
-        setMeasuredWidth(flooredWidth);
+      if (!isFirst && !shrunk && !grewPastHysteresis) {
+        return;
       }
+      lastRawWidth = nextWidth;
+      lastFlooredWidth = flooredWidth;
+      clearTimeout(settleTimeout);
+      if (isFirst) {
+        setMeasuredWidth(flooredWidth);
+        return;
+      }
+      setIsWidthSettling(true);
+      settleTimeout = setTimeout(() => {
+        setMeasuredWidth(flooredWidth);
+        setIsWidthSettling(false);
+      }, SETTLED_ELEMENT_WIDTH_DELAY_MS);
     };
     const observer = new ResizeObserver((entries) => {
       const entry = entries[0];
@@ -405,16 +437,21 @@ const SankeyChart = ({
     });
     observer.observe(element);
     applyWidth(element.getBoundingClientRect().width);
-    return () => observer.disconnect();
+    setHasMeasuredWidth(true);
+    return () => {
+      clearTimeout(settleTimeout);
+      observer.disconnect();
+    };
   }, []);
 
   // Re-apply presentation when focus changes without waiting for a Highcharts redraw.
   useLayoutEffect(() => {
+    focusedNodeIdRef.current = focusedNodeId;
     const chart = chartRef.current;
     if (chart) {
       applyPresentation(chart);
     }
-  }, [applyPresentation]);
+  }, [applyPresentation, focusedNodeId]);
 
   // Clear focus when clicking empty canvas; ignore the click that ends a drag-pan.
   useLayoutEffect(() => {
@@ -496,6 +533,7 @@ const SankeyChart = ({
         style={{
           height: viewportHeight,
           maxHeight: containerHeightProp !== undefined ? undefined : DefaultMaxHeight,
+          overflowX: isWidthSettling ? 'hidden' : undefined,
         }}>
         <div
           className={CenteringWrapperClassName}
@@ -520,10 +558,11 @@ const SankeyChart = ({
                 height: contentHeight,
                 transform: `scale(${zoom})`,
               }}>
-              {hasSeries ? (
+              {hasSeries && hasMeasuredWidth ? (
                 <GenericSeriesChart
                   key={chartKey}
                   options={highchartsOptions}
+                  highchartsModule='sankey'
                   showLocalizedTime={false}
                   chartUpdatePolicy='non-animated'
                 />

@@ -1,7 +1,6 @@
 import { useCallback, useMemo } from 'react';
 import type { TooltipOptions, Point } from 'highcharts';
-import type { TTheme } from '@rbx/ui';
-import { useTheme } from '@rbx/ui';
+import { chartTooltipZIndex } from '../annotations/z-index';
 import { getChartThemedColors } from '../color';
 import type { MapSeriesPointFormatter, PieSliceFormatter } from '../formatters/tooltipFormatters';
 import {
@@ -13,10 +12,13 @@ import {
   useTooltipContainerStyle,
   highchartsSkipTooltipToken,
 } from '../formatters/tooltipFormatters';
+import type { ChartTheme } from '../theme/chartTheme';
+import useChartTheme from '../theme/useChartTheme';
 import type { SankeyTooltipFormatter } from '../types/SankeyChart';
 import { escapeHtmlString } from '../utils/escape-html';
+import useStableCallback from '../utils/useStableCallback';
 
-const getBaseOptions = ({ theme }: { theme: TTheme }): TooltipOptions => {
+const getBaseOptions = ({ theme }: { theme: ChartTheme }): TooltipOptions => {
   const { tooltipText } = getChartThemedColors(theme);
   return {
     snap: 0,
@@ -36,10 +38,7 @@ const getBaseOptions = ({ theme }: { theme: TTheme }): TooltipOptions => {
     distance: 26,
     style: {
       color: tooltipText,
-      /** NOTE(gperkins@20240618): Highcharts hardcoded default is 3
-       * but the modal zIndex (which we need to be above) is currently 1300
-       */
-      zIndex: theme.zIndex.modal + 1,
+      zIndex: chartTooltipZIndex,
     },
     useHTML: true,
     shape: 'rect',
@@ -54,7 +53,7 @@ export const useLineChartTooltipOptions = ({
 }: {
   formatX: (x: string | number) => string;
 }): TooltipOptions => {
-  const theme = useTheme();
+  const theme = useChartTheme();
 
   const tooltipFormatter = useLineChartTooltipFormatter({
     formatX,
@@ -76,7 +75,7 @@ export const useColumnChartTooltipOptions = ({
 }: {
   formatX: (x: string | number) => string;
 }) => {
-  const theme = useTheme();
+  const theme = useChartTheme();
 
   const tooltipFormatter = useColumnChartTooltipFormatter({
     formatX,
@@ -92,7 +91,7 @@ export const useColumnChartTooltipOptions = ({
 };
 
 export const useBarChartTooltipOptions = (): TooltipOptions => {
-  const theme = useTheme();
+  const theme = useChartTheme();
 
   // bar chart doesn't show x for tooltip
   const formatX = useCallback(() => '', []);
@@ -111,7 +110,7 @@ export const useBarChartTooltipOptions = (): TooltipOptions => {
 };
 
 export const useMapChartTooltipOptions = (formatPoint: MapSeriesPointFormatter): TooltipOptions => {
-  const theme = useTheme();
+  const theme = useChartTheme();
 
   const formatter = useMapChartTooltipFormatter({ formatPoint });
 
@@ -131,7 +130,7 @@ export const usePieChartTooltipOptions = <SliceName extends string, Y extends nu
   formatSeriesKeyForSlice: PieSliceFormatter<SliceName, Y>;
   formatSeriesValueForSlice: PieSliceFormatter<SliceName, Y>;
 }): TooltipOptions => {
-  const theme = useTheme();
+  const theme = useChartTheme();
   const tooltipBackgroundStyle = useTooltipContainerStyle();
 
   const pointFormatter = usePieChartTooltipPointFormatter({
@@ -174,10 +173,11 @@ export type TreemapTooltipFormatter = (context: {
 }) => string;
 
 export const useTreemapTooltipOptions = (
-  formatTooltip: TreemapTooltipFormatter,
+  givenFormatTooltip: TreemapTooltipFormatter,
 ): TooltipOptions => {
-  const theme = useTheme();
+  const theme = useChartTheme();
   const tooltipBackgroundStyle = useTooltipContainerStyle();
+  const formatTooltip = useStableCallback(givenFormatTooltip);
 
   const formatter = useCallback(
     function tooltipFormatter(this: Point & { series: { tree?: { val?: number } } }) {
@@ -234,9 +234,12 @@ const getSankeyLinkSourceShare = (point: SankeyTooltipPointContext): number | un
   return (point.weight ?? 0) / sourceSum;
 };
 
-export const useSankeyTooltipOptions = (formatTooltip: SankeyTooltipFormatter): TooltipOptions => {
-  const theme = useTheme();
+export const useSankeyTooltipOptions = (
+  givenFormatTooltip: SankeyTooltipFormatter,
+): TooltipOptions => {
+  const theme = useChartTheme();
   const tooltipBackgroundStyle = useTooltipContainerStyle();
+  const formatTooltip = useStableCallback(givenFormatTooltip);
 
   const formatter = useCallback(
     function sankeyTooltipFormatter(this: SankeyTooltipPointContext) {

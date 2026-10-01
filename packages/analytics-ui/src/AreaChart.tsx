@@ -1,6 +1,5 @@
 import React, { useMemo } from 'react';
 import type { Options, SeriesAreaOptions, SeriesOptionsType } from 'highcharts';
-import { useTheme } from '@rbx/ui';
 import type { AnnotationProps } from './annotations/WithAnnnotations';
 import WithAnnotations from './annotations/WithAnnnotations';
 import { useChartIsInAbnormalState } from './context/ChartIsInAbnormalStateContext';
@@ -25,6 +24,7 @@ import { useAreaChartXAxisOptions } from './highchart-options/xAxisOptions';
 import type { YAxisConfig } from './highchart-options/yAxisOptions';
 import { useAreaChartYAxisOptions } from './highchart-options/yAxisOptions';
 import showLocalizedTime from './showLocalizedTimeForGranularity';
+import useChartTheme from './theme/useChartTheme';
 import type { SingleAreaSeries } from './types/AreaChart';
 import type { ChartDependencyStatus } from './types/BaseChart';
 import { ChartStyleMode, ChartType } from './types/BaseChart';
@@ -84,7 +84,7 @@ const AreaChart = <X extends number, Y extends number>({
   yAxisConfig,
   chartStyleMode = ChartStyleMode.Normal,
 }: AreaChartProps<X, Y>) => {
-  const theme = useTheme();
+  const theme = useChartTheme();
   const isChartInAbnormalState = useChartIsInAbnormalState();
   const { updateSeriesLegendItemClickHandlers } = useCyclingTimeSeriesLegendItemClickHandler();
   const perSeriesPointFormatter = usePerSeriesTooltipPointFormatter({
@@ -92,6 +92,7 @@ const AreaChart = <X extends number, Y extends number>({
     formatSeriesValueForPoint: tooltipFormatters.formatSeriesValueForPoint,
   });
 
+  const { series: givenSeries } = data;
   const {
     series,
     minYAxisOverride,
@@ -99,14 +100,14 @@ const AreaChart = <X extends number, Y extends number>({
     if (isChartInAbnormalState) {
       return { series: [] };
     }
-    const { series: givenSeries } = data;
     let minDataPoint = Infinity;
     const results: SeriesOptionsType[] = [];
     givenSeries.forEach(({ id, name, dataPoints, type, custom, color }, idx) => {
-      minDataPoint = Math.min(
-        minDataPoint,
-        ...dataPoints.map((point) => point[1]).filter((point) => point !== null),
-      );
+      for (const [, y] of dataPoints) {
+        if (y !== null && y < minDataPoint) {
+          minDataPoint = y;
+        }
+      }
 
       const result: SeriesAreaOptions = {
         id,
@@ -131,7 +132,7 @@ const AreaChart = <X extends number, Y extends number>({
       series: results,
       minYAxisOverride: minDataPoint !== Infinity && minDataPoint < 0 ? minDataPoint : undefined,
     };
-  }, [data, isChartInAbnormalState, perSeriesPointFormatter, theme]);
+  }, [givenSeries, isChartInAbnormalState, perSeriesPointFormatter, theme]);
 
   const { annotationOptions, plotBandsOptions } = useAnnotationsOptions(
     isChartInAbnormalState ? undefined : annotations,

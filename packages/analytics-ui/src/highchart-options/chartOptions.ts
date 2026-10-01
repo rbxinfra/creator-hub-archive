@@ -1,9 +1,9 @@
 import { useMemo } from 'react';
 import type { ChartOptions } from 'highcharts';
-import type { TTheme } from '@rbx/ui';
-import { useTheme } from '@rbx/ui';
 import { resetZoomButtonZIndex } from '../annotations/z-index';
 import { SankeyLabelSpacingBottom } from '../charts/sankey/sankeyLabelGeometry';
+import type { ChartTheme } from '../theme/chartTheme';
+import useChartTheme from '../theme/useChartTheme';
 import { ChartStyleMode, ChartType } from '../types/BaseChart';
 import type { SelectionCallback } from '../useOnSelectChartRegion';
 import useOnSelectChartRegion from '../useOnSelectChartRegion';
@@ -16,7 +16,7 @@ const getBaseChartOptions = ({
   onChartLoad,
   onChartRender,
 }: {
-  theme: TTheme;
+  theme: ChartTheme;
   chartType: ChartType;
   chartStyleMode: ChartStyleMode;
   onSelectChartRegion?: Highcharts.ChartSelectionCallbackFunction;
@@ -84,7 +84,7 @@ export const useLineChartChartOptions = <X>({
   onChartRender?: Highcharts.ChartRenderCallbackFunction;
   height?: number;
 }): ChartOptions => {
-  const theme = useTheme();
+  const theme = useChartTheme();
   const onSelectChartRegion = useOnSelectChartRegion(givenOnSelectChartRegion);
 
   const baseChartOptions = useMemo(
@@ -123,7 +123,7 @@ export const useAreaChartChartOptions = <X>({
   onChartRender?: Highcharts.ChartRenderCallbackFunction;
   height?: number;
 }): ChartOptions => {
-  const theme = useTheme();
+  const theme = useChartTheme();
   const onSelectChartRegion = useOnSelectChartRegion(givenOnSelectChartRegion);
 
   const baseChartOptions = useMemo(
@@ -162,7 +162,7 @@ export const useColumnChartChartOptions = <X>({
   onChartRender?: Highcharts.ChartRenderCallbackFunction;
   height?: number;
 }): ChartOptions => {
-  const theme = useTheme();
+  const theme = useChartTheme();
   const onSelectChartRegion = useOnSelectChartRegion(givenOnSelectChartRegion);
 
   const baseChartOptions = useMemo(
@@ -201,7 +201,7 @@ export const useBarChartChartOptions = ({
   height?: number;
   longestDataLabelLength: number;
 }): ChartOptions => {
-  const theme = useTheme();
+  const theme = useChartTheme();
   const baseChartOptions = useMemo(
     () =>
       getBaseChartOptions({
@@ -241,7 +241,7 @@ export const useMapChartChartOptions = ({
   onChartRender?: Highcharts.ChartRenderCallbackFunction;
   height?: number;
 }): ChartOptions => {
-  const theme = useTheme();
+  const theme = useChartTheme();
   const baseChartOptions = useMemo(
     () =>
       getBaseChartOptions({
@@ -276,7 +276,7 @@ export const usePieChartChartOptions = ({
   onChartRender?: Highcharts.ChartRenderCallbackFunction;
   height?: number;
 }): ChartOptions => {
-  const theme = useTheme();
+  const theme = useChartTheme();
   const baseChartOptions = useMemo(
     () =>
       getBaseChartOptions({
@@ -310,7 +310,7 @@ export const useTreemapChartOptions = ({
   onChartLoad?: Highcharts.ChartLoadCallbackFunction;
   height?: number;
 }): ChartOptions => {
-  const theme = useTheme();
+  const theme = useChartTheme();
 
   const baseChartOptions = useMemo(
     () =>
@@ -342,7 +342,7 @@ export const useSankeyChartOptions = ({
   onChartLoad?: Highcharts.ChartLoadCallbackFunction;
   height?: number;
 }): ChartOptions => {
-  const theme = useTheme();
+  const theme = useChartTheme();
 
   const baseChartOptions = useMemo(
     () =>

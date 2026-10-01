@@ -1,24 +1,9 @@
-import type { FunctionComponent, PropsWithChildren } from 'react';
 import { useMemo } from 'react';
-import type { TAnnotation } from '@rbx/analytics-ui';
+import type { ChartIconName, TAnnotation } from '@rbx/analytics-ui';
 import { ChartColor } from '@rbx/analytics-ui';
 import type { TRAQIV2UIMetric } from '@rbx/creator-hub-analytics-config';
 import { useTranslation } from '@rbx/intl';
-import type { TIconProps } from '@rbx/ui';
-import {
-  BoltIcon,
-  CollectionsOutlinedIcon,
-  EditOutlinedIcon,
-  EventIcon,
-  ImageOutlinedIcon,
-  InfoOutlinedIcon,
-  Link,
-  PhonelinkSetupOutlinedIcon,
-  SettingsOutlinedIcon,
-  TuneIcon,
-  Typography,
-  WarningIcon,
-} from '@rbx/ui';
+import { Link, Typography } from '@rbx/ui';
 import type { TranslationKey } from '@modules/analytics-translations/types';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
@@ -34,24 +19,28 @@ import {
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import ConfigVersionAnnotationTooltipContent from '../components/TimeSeriesAnnotationLabels/ConfigVersionAnnotationTooltipContent';
 import LiveEventAnnotationTooltipContent from '../components/TimeSeriesAnnotationLabels/LiveEventAnnotationTooltipContent';
-import {
-  EnrollmentIcon,
-  UnenrollmentIcon,
-} from '../components/TimeSeriesAnnotationLabels/MatchmakingAnnotationTooltipContent';
 import MiniImageCarousel from '../components/TimeSeriesAnnotationLabels/MiniImageCarousel';
 import PlaceIconAnnotationTooltipContent from '../components/TimeSeriesAnnotationLabels/PlaceIconAnnotationTooltipContent';
-import { PlaceVideoIcon } from '../components/TimeSeriesAnnotationLabels/PlaceVideoAnnotationTooltipContent';
 import TextBasedAnnotationTooltipContent from '../components/TimeSeriesAnnotationLabels/TextBasedAnnotationTooltipContent';
 import { AnnotationConfig, MetricAnnotationType } from '../constants/annotationConfig';
 
 const alertAnnotationSeverityToDisplayConfig: Record<
   AlertAnnotationSeverity,
-  { color: ChartColor; icon: FunctionComponent<PropsWithChildren<TIconProps>> }
+  { color: ChartColor; icon: ChartIconName }
 > = {
-  [AlertAnnotationSeverity.Info]: { color: ChartColor.Blue, icon: InfoOutlinedIcon },
-  [AlertAnnotationSeverity.Minor]: { color: ChartColor.White, icon: WarningIcon },
-  [AlertAnnotationSeverity.Warning]: { color: ChartColor.Yellow, icon: WarningIcon },
-  [AlertAnnotationSeverity.Error]: { color: ChartColor.Red, icon: WarningIcon },
+  [AlertAnnotationSeverity.Info]: { color: ChartColor.Blue, icon: 'icon-regular-circle-i' },
+  [AlertAnnotationSeverity.Minor]: {
+    color: ChartColor.White,
+    icon: 'icon-filled-triangle-exclamation',
+  },
+  [AlertAnnotationSeverity.Warning]: {
+    color: ChartColor.Yellow,
+    icon: 'icon-filled-triangle-exclamation',
+  },
+  [AlertAnnotationSeverity.Error]: {
+    color: ChartColor.Red,
+    icon: 'icon-filled-triangle-exclamation',
+  },
 };
 
 // Pad the still-firing `ConfiguredAlertIncident` range end one minute past the
@@ -86,29 +75,28 @@ const useTimeSeriesWebbloxAnnotations = ({
 
       const validAnnotation: TAnnotation = {
         ...annotation,
-        Icon: () => null,
         start: annotation.startUtc.getTime(),
       };
 
       switch (annotation.type) {
         case AnnotationType.PlaceIcon:
-          validAnnotation.Icon = ImageOutlinedIcon;
+          validAnnotation.icon = 'icon-regular-image';
           validAnnotation.tooltip = <PlaceIconAnnotationTooltipContent annotation={annotation} />;
           break;
         case AnnotationType.PlaceThumbnail:
-          validAnnotation.Icon =
-            annotation.imageUrls.length > 1 ? CollectionsOutlinedIcon : ImageOutlinedIcon;
+          validAnnotation.icon =
+            annotation.imageUrls.length > 1 ? 'icon-regular-image-stacked' : 'icon-regular-image';
           validAnnotation.tooltip = (
             <MiniImageCarousel imageUrls={annotation.imageUrls} imageWidth={115} imageHeight={64} />
           );
           break;
         case AnnotationType.LiveEvent: {
-          validAnnotation.Icon = EventIcon;
+          validAnnotation.icon = 'icon-regular-calendar';
           validAnnotation.tooltip = <LiveEventAnnotationTooltipContent annotation={annotation} />;
           break;
         }
         case AnnotationType.PlaceVideo: {
-          validAnnotation.Icon = PlaceVideoIcon;
+          validAnnotation.icon = 'icon-regular-video-camera';
           validAnnotation.tooltip = (
             <TextBasedAnnotationTooltipContent
               text={translate(
@@ -119,17 +107,17 @@ const useTimeSeriesWebbloxAnnotations = ({
           break;
         }
         case AnnotationType.PlaceVersion:
-          validAnnotation.Icon = EditOutlinedIcon;
+          validAnnotation.icon = 'icon-regular-pencil';
           validAnnotation.tooltip = <TextBasedAnnotationTooltipContent text={annotation.text} />;
           break;
         case AnnotationType.ConfigVersion:
-          validAnnotation.Icon = PhonelinkSetupOutlinedIcon;
+          validAnnotation.icon = 'icon-regular-smartphone-portrait';
           validAnnotation.tooltip = (
             <ConfigVersionAnnotationTooltipContent annotation={annotation} />
           );
           break;
         case AnnotationType.Benchmark: {
-          validAnnotation.Icon = InfoOutlinedIcon;
+          validAnnotation.icon = 'icon-regular-circle-i';
           let tooltipKey: TranslationKey | null = null;
           if (annotation.to === AnnotationBenchmarkType.Similarity) {
             tooltipKey = translationKey(
@@ -152,13 +140,15 @@ const useTimeSeriesWebbloxAnnotations = ({
         case AnnotationType.CustomMatchmaking:
           switch (annotation.customMatchmakingChange) {
             case AnnotationCustomMatchmakingChangeType.Enrollment:
-              validAnnotation.Icon = EnrollmentIcon;
+              validAnnotation.icon = 'icon-regular-three-sliders-horizontal';
+              validAnnotation.iconStatus = 'Success';
               break;
             case AnnotationCustomMatchmakingChangeType.Unenrollment:
-              validAnnotation.Icon = UnenrollmentIcon;
+              validAnnotation.icon = 'icon-regular-three-sliders-horizontal';
+              validAnnotation.iconStatus = 'Alert';
               break;
             case AnnotationCustomMatchmakingChangeType.WeightsUpdate:
-              validAnnotation.Icon = TuneIcon;
+              validAnnotation.icon = 'icon-regular-three-sliders-horizontal';
               break;
             default: {
               const exhaustiveCheck: never = annotation.customMatchmakingChange;
@@ -172,7 +162,7 @@ const useTimeSeriesWebbloxAnnotations = ({
           );
           break;
         case AnnotationType.EngineRelease:
-          validAnnotation.Icon = SettingsOutlinedIcon;
+          validAnnotation.icon = 'icon-regular-gear';
           switch (annotation.platform) {
             case AnnotationEngineReleasePlatform.Rcc:
               validAnnotation.tooltip = (
@@ -216,7 +206,7 @@ const useTimeSeriesWebbloxAnnotations = ({
         case AnnotationType.ClientCrashRateNotStableAlert:
         case AnnotationType.MemoryStoreRequestsAlert:
         case AnnotationType.MemoryStoreMemoryUsageAlert:
-          validAnnotation.Icon = alertAnnotationSeverityToDisplayConfig[annotation.severity].icon;
+          validAnnotation.icon = alertAnnotationSeverityToDisplayConfig[annotation.severity].icon;
           validAnnotation.end = annotation.endUtc.getTime();
           validAnnotation.rangeAnnotationConfig = {
             curtainColor: alertAnnotationSeverityToDisplayConfig[annotation.severity].color,
@@ -231,7 +221,7 @@ const useTimeSeriesWebbloxAnnotations = ({
           );
           break;
         case AnnotationType.ConfiguredAlertIncident:
-          validAnnotation.Icon = alertAnnotationSeverityToDisplayConfig[annotation.severity].icon;
+          validAnnotation.icon = alertAnnotationSeverityToDisplayConfig[annotation.severity].icon;
           // For still-firing incidents the API returns no `endUtc`; clamp the
           // range to the chart's time-axis end rather than the synthetic
           // `endUtc = startUtc` fallback written by the adapter.
@@ -251,7 +241,7 @@ const useTimeSeriesWebbloxAnnotations = ({
           );
           break;
         case AnnotationType.RetentionCorhortDisclaimer: {
-          validAnnotation.Icon = InfoOutlinedIcon;
+          validAnnotation.icon = 'icon-regular-circle-i';
           validAnnotation.end = givenEndDate.getTime();
           validAnnotation.rangeAnnotationConfig = {
             curtainColor: ChartColor.Blue,
@@ -265,7 +255,7 @@ const useTimeSeriesWebbloxAnnotations = ({
           // unconditionally here. The `enablementType` tier (Standard = free vs
           // Extended = paid) and the `enabled` flag (started vs ended) select one
           // of four labels.
-          validAnnotation.Icon = BoltIcon;
+          validAnnotation.icon = 'icon-filled-lightning-bolt';
           let extendedServicesEnablementKey: string;
           switch (annotation.enablementType) {
             case AnnotationEnablementType.Standard:
@@ -293,7 +283,7 @@ const useTimeSeriesWebbloxAnnotations = ({
           break;
         }
         case AnnotationType.Announcement: {
-          validAnnotation.Icon = InfoOutlinedIcon;
+          validAnnotation.icon = 'icon-regular-circle-i';
           if (annotation.endUtc) {
             validAnnotation.end = annotation.endUtc.getTime();
             validAnnotation.rangeAnnotationConfig = {
@@ -329,7 +319,7 @@ const useTimeSeriesWebbloxAnnotations = ({
           break;
         }
         case AnnotationType.CreatorRegexChange: {
-          validAnnotation.Icon = InfoOutlinedIcon;
+          validAnnotation.icon = 'icon-regular-circle-i';
           const tooltip = translate(
             translationKey(
               'Description.CreatorRegexChangeAnnotation',

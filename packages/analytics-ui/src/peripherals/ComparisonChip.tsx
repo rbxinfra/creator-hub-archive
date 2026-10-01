@@ -1,6 +1,11 @@
 import type { FunctionComponent } from 'react';
 import React, { memo } from 'react';
-import { ArrowUpwardIcon, ArrowDownwardIcon, Tooltip, Label, makeStyles } from '@rbx/ui';
+import { Badge, Tooltip, TooltipTrigger } from '@rbx/foundation-ui';
+
+// Nudges the success arrow toward the text color, so it reads better on the tinted badge in both
+// themes. Badge takes no icon class, so this targets its Foundation icon.
+const SuccessArrowClassName =
+  '[&_.icon]:content-[color-mix(in_srgb,var(--color-system-success)_80%,var(--color-content-emphasis))]';
 
 export type ComparisonChipProps = {
   isUp: boolean;
@@ -9,38 +14,29 @@ export type ComparisonChipProps = {
   tooltip?: string;
 };
 
-const useStyles = makeStyles()(() => ({
-  icon: {
-    fontSize: '1rem',
-  },
-}));
-
 const ComparisonChip: FunctionComponent<ComparisonChipProps> = ({
   isGood,
   isUp,
   formattedLabel,
   tooltip,
 }) => {
-  const {
-    classes: { icon },
-  } = useStyles();
+  const badge = (
+    <Badge
+      label={formattedLabel}
+      variant={isGood ? 'Success' : 'Neutral'}
+      shape='Box'
+      icon={isUp ? 'icon-regular-arrow-large-up' : 'icon-regular-arrow-large-down'}
+      className={isGood ? SuccessArrowClassName : undefined}
+    />
+  );
+
+  if (!tooltip) {
+    return badge;
+  }
 
   return (
-    <Tooltip title={tooltip} placement='right' arrow>
-      <span>
-        <Label
-          labelText={formattedLabel}
-          variant='contained'
-          icon={
-            isUp ? (
-              <ArrowUpwardIcon classes={{ root: icon }} />
-            ) : (
-              <ArrowDownwardIcon classes={{ root: icon }} />
-            )
-          }
-          severity={isGood ? 'success' : 'default'}
-        />
-      </span>
+    <Tooltip title={tooltip} position='right-center'>
+      <TooltipTrigger asChild>{badge}</TooltipTrigger>
     </Tooltip>
   );
 };

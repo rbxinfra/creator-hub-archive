@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { DragHandleIcon, IconButton, makeStyles } from '@rbx/ui';
+import { clsx, Icon } from '@rbx/foundation-ui';
 import type { ChartCardDragDropOptions, ChartCardResizeOptions } from './ChartCardDragDropContext';
 import { useChartCardDragDropOptions } from './ChartCardDragDropContext';
 import ChartCardPlacementPreview from './ChartCardPlacementPreview';
@@ -22,112 +22,46 @@ const resizeHandleIconPath =
   '15.5006 2.74086 15.4425 2.68282Z';
 
 // The handles reveal themselves on hover, which a touchscreen cannot do, so there they always show.
-const SHOWN_WITHOUT_HOVER = {
-  '@media (hover: none)': {
-    opacity: 1,
-    pointerEvents: 'auto',
-  },
-} as const;
+const ShownWithoutHoverClassName =
+  '[@media(hover:none)]:opacity-[1] [@media(hover:none)]:pointer-events-auto';
 
 // A fingertip needs more room than a handle's glyph gives it, so on coarse pointers an invisible
-// halo grows each handle's hit area to the recommended touch target without changing how it looks.
-const TOUCH_TARGET_SIZE_PX = 44;
-const FINGER_SIZED_HIT_AREA = {
-  '@media (pointer: coarse)': {
-    '&::after': {
-      content: '""',
-      position: 'absolute',
-      inset: `min(0px, calc((100% - ${TOUCH_TARGET_SIZE_PX}px) / 2))`,
-    },
-  },
-} as const;
+// halo grows each handle's hit area to a 44px touch target without changing how it looks.
+const FingerSizedHitAreaClassName =
+  "[@media(pointer:coarse)]:after:[content:''] [@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:[inset:min(0px,calc((100%_-_44px)/2))]";
 
-const useStyles = makeStyles()((theme) => ({
-  container: {
-    position: 'relative',
-    overflow: 'visible',
-  },
-  dragHandle: {
-    position: 'absolute',
-    left: '50%',
-    top: 0,
-    transform: 'translate(-50%, -50%)',
-    zIndex: theme.zIndex.speedDial,
-    opacity: 0,
-    pointerEvents: 'none',
-    transition: 'opacity 120ms ease',
-    // A touch on a handle is always a drag and never a scroll, so a finger picks the card up
-    // without the page moving under it.
-    touchAction: 'none',
-    ...SHOWN_WITHOUT_HOVER,
-    ...FINGER_SIZED_HIT_AREA,
-  },
-  dragHandleVisible: {
-    opacity: 1,
-    pointerEvents: 'auto',
-  },
-  draggingContainer: {
-    opacity: 0.72,
-    zIndex: theme.zIndex.modal,
-  },
-  dropTargetHighlight: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    top: 0,
-    bottom: 0,
-    zIndex: 2,
-    pointerEvents: 'none',
-    backgroundColor: 'rgba(59, 130, 246, 0.12)',
-    boxShadow: 'inset 0 0 0 1px rgba(59, 130, 246, 0.45)',
-    ...theme.border.radius.large,
-    transition: 'background-color 120ms ease, box-shadow 120ms ease',
-  },
-  resizeHandle: {
-    position: 'absolute',
-    bottom: '6px',
-    zIndex: theme.zIndex.speedDial,
-    opacity: 0,
-    pointerEvents: 'none',
-    transition: 'opacity 120ms ease',
-    touchAction: 'none',
-    ...SHOWN_WITHOUT_HOVER,
-    ...FINGER_SIZED_HIT_AREA,
-  },
-  resizeHandleLeft: {
-    left: '6px',
-    cursor: 'w-resize',
-  },
-  resizeHandleRight: {
-    right: '6px',
-    cursor: 'e-resize',
-  },
-  resizeHandleVisible: {
-    opacity: 1,
-    pointerEvents: 'auto',
-  },
-  resizeHandleButton: {
-    padding: 0,
-    minWidth: 0,
-    backgroundColor: 'transparent !important',
-    cursor: 'ew-resize !important',
-  },
-  resizeHandleGlyph: {
-    width: '20px',
-    height: '20px',
-    color: '#D5D7DD',
-  },
-  resizeHandleGlyphLeft: {
-    transform: 'scaleX(-1)',
-  },
-  resizeHandleGlyphRight: {
-    transform: 'none',
-  },
-  contentLayer: {
-    position: 'relative',
-    zIndex: 1,
-  },
-}));
+// The handles are native buttons rather than Foundation `IconButton`s, which clip their overflow
+// and would clip the touch halo above. Consumers find them by their `data-chart-*` attributes.
+const HandleClassName = clsx(
+  'absolute [z-index:1050] transition-opacity select-none padding-none focus-visible:outline-focus',
+  // A touch on a handle is always a drag and never a scroll, so a finger picks the card up
+  // without the page moving under it.
+  '[touch-action:none]',
+  ShownWithoutHoverClassName,
+  FingerSizedHitAreaClassName,
+);
+const HiddenHandleClassName = 'opacity-[0] pointer-events-none';
+const VisibleHandleClassName = 'opacity-[1] pointer-events-auto';
+
+// The handle straddles the card's top border, so it is opaque and outlined to stand apart from it.
+const DragHandleClassName = clsx(
+  HandleClassName,
+  'left-[50%] top-[0px] [transform:translate(-50%,-50%)] flex items-center justify-center size-800 radius-circle bg-surface-0 stroke-standard stroke-default content-emphasis cursor-pointer',
+  'hover:[background-image:linear-gradient(var(--color-state-hover),var(--color-state-hover))] active:[background-image:linear-gradient(var(--color-state-press),var(--color-state-press))]',
+);
+
+const ResizeHandleClassName = clsx(
+  HandleClassName,
+  'bottom-[6px] flex items-center justify-center bg-none stroke-none radius-circle [cursor:ew-resize]',
+);
+const LeftResizeHandleClassName = clsx(ResizeHandleClassName, 'left-[6px]');
+const RightResizeHandleClassName = clsx(ResizeHandleClassName, 'right-[6px]');
+
+const ResizeHandleGlyphClassName = 'size-500 content-[var(--color-extended-gray-400)]';
+const LeftResizeHandleGlyphClassName = clsx(ResizeHandleGlyphClassName, '[transform:scaleX(-1)]');
+
+const DropTargetHighlightClassName =
+  'absolute inset-[0] [z-index:2] pointer-events-none radius-[var(--size-300)] bg-[rgba(59,130,246,0.12)] [box-shadow:inset_0_0_0_1px_rgba(59,130,246,0.45)]';
 
 export type ChartCardDragAndResizeContainerProps = React.PropsWithChildren<{
   dragAndDropOptions?: ChartCardDragDropOptions;
@@ -139,26 +73,6 @@ const ChartCardDragAndResizeContainer: React.FC<ChartCardDragAndResizeContainerP
   dragAndDropOptions,
   resizeOptions,
 }) => {
-  const {
-    classes: {
-      container,
-      dragHandle,
-      dragHandleVisible,
-      draggingContainer,
-      dropTargetHighlight,
-      resizeHandle,
-      resizeHandleLeft,
-      resizeHandleRight,
-      resizeHandleVisible,
-      resizeHandleButton,
-      resizeHandleGlyph,
-      resizeHandleGlyphLeft,
-      resizeHandleGlyphRight,
-      contentLayer,
-    },
-    cx,
-  } = useStyles();
-
   const dragAndDropOptionsFromContext = useChartCardDragDropOptions();
   const effectiveDragAndDropOptions = dragAndDropOptions ?? dragAndDropOptionsFromContext;
   const effectiveResizeOptions = resizeOptions ?? effectiveDragAndDropOptions?.resizeOptions;
@@ -174,6 +88,11 @@ const ChartCardDragAndResizeContainer: React.FC<ChartCardDragAndResizeContainerP
     isHoveringContainer ||
     (effectiveResizeOptions?.isResizing ?? false) ||
     (effectiveDragAndDropOptions?.isDragging ?? false);
+  const shouldShowDragHandle =
+    isHoveringContainer || (effectiveDragAndDropOptions?.isDragging ?? false);
+  const resizeHandleVisibilityClassName = shouldShowResizeHandles
+    ? VisibleHandleClassName
+    : HiddenHandleClassName;
   const shouldShowSnapPreview = !!(
     effectiveResizeOptions?.isResizing &&
     typeof effectiveResizeOptions.snapPreviewWidthPx === 'number' &&
@@ -215,17 +134,21 @@ const ChartCardDragAndResizeContainer: React.FC<ChartCardDragAndResizeContainerP
       {...effectiveDragAndDropOptions?.containerAttributes}
       onMouseEnter={() => setIsHoveringContainer(true)}
       onMouseLeave={() => setIsHoveringContainer(false)}
-      className={cx(
-        effectiveDragAndDropOptions?.isEnabled && container,
-        effectiveDragAndDropOptions?.isDragging && draggingContainer,
+      className={clsx(
+        effectiveDragAndDropOptions?.isEnabled && 'relative no-clip',
+        effectiveDragAndDropOptions?.isDragging && 'opacity-[0.72] [z-index:1300]',
         effectiveDragAndDropOptions?.containerClassName,
       )}>
       {!!effectiveDragAndDropOptions?.dropIndicator && (
-        <div className={dropTargetHighlight} style={dropTargetHighlightStyle} aria-hidden='true' />
+        <div
+          className={DropTargetHighlightClassName}
+          style={dropTargetHighlightStyle}
+          aria-hidden='true'
+        />
       )}
       {shouldShowSnapPreview && (
         <ChartCardPlacementPreview
-          className={cx(
+          className={clsx(
             'absolute [top:0] [bottom:0]',
             effectiveResizeOptions?.snapPreviewAnchor === 'left' ? '[right:0]' : '[left:0]',
           )}
@@ -233,21 +156,15 @@ const ChartCardDragAndResizeContainer: React.FC<ChartCardDragAndResizeContainerP
         />
       )}
       {canShowLeftResizeHandle && (
-        <IconButton
+        <button
+          type='button'
           data-chart-resize-handle='left'
           {...effectiveResizeOptions?.leftHandleAttributes}
           {...effectiveResizeOptions?.leftHandleListeners}
           aria-label='Resize chart from left edge'
-          size='small'
-          color='onMediaLight'
-          className={cx(
-            resizeHandle,
-            resizeHandleButton,
-            resizeHandleLeft,
-            shouldShowResizeHandles && resizeHandleVisible,
-          )}>
+          className={clsx(LeftResizeHandleClassName, resizeHandleVisibilityClassName)}>
           <svg
-            className={cx(resizeHandleGlyph, resizeHandleGlyphLeft)}
+            className={LeftResizeHandleGlyphClassName}
             width='20'
             height='20'
             viewBox='0 0 20 20'
@@ -256,24 +173,18 @@ const ChartCardDragAndResizeContainer: React.FC<ChartCardDragAndResizeContainerP
             aria-hidden='true'>
             <path d={resizeHandleIconPath} fill='currentColor' />
           </svg>
-        </IconButton>
+        </button>
       )}
       {canShowRightResizeHandle && (
-        <IconButton
+        <button
+          type='button'
           data-chart-resize-handle='right'
           {...effectiveResizeOptions?.rightHandleAttributes}
           {...effectiveResizeOptions?.rightHandleListeners}
           aria-label='Resize chart from right edge'
-          size='small'
-          color='onMediaLight'
-          className={cx(
-            resizeHandle,
-            resizeHandleButton,
-            resizeHandleRight,
-            shouldShowResizeHandles && resizeHandleVisible,
-          )}>
+          className={clsx(RightResizeHandleClassName, resizeHandleVisibilityClassName)}>
           <svg
-            className={cx(resizeHandleGlyph, resizeHandleGlyphRight)}
+            className={ResizeHandleGlyphClassName}
             width='20'
             height='20'
             viewBox='0 0 20 20'
@@ -282,25 +193,23 @@ const ChartCardDragAndResizeContainer: React.FC<ChartCardDragAndResizeContainerP
             aria-hidden='true'>
             <path d={resizeHandleIconPath} fill='currentColor' />
           </svg>
-        </IconButton>
+        </button>
       )}
       {effectiveDragAndDropOptions?.isEnabled && (
-        <IconButton
+        <button
+          type='button'
           data-chart-drag-handle
           {...effectiveDragAndDropOptions.handleAttributes}
           {...effectiveDragAndDropOptions.handleListeners}
           aria-label='Drag to reorder chart'
-          size='small'
-          color='onMediaLight'
-          variant='contained'
-          className={cx(
-            dragHandle,
-            (isHoveringContainer || effectiveDragAndDropOptions.isDragging) && dragHandleVisible,
+          className={clsx(
+            DragHandleClassName,
+            shouldShowDragHandle ? VisibleHandleClassName : HiddenHandleClassName,
           )}>
-          <DragHandleIcon fontSize='small' />
-        </IconButton>
+          <Icon name='icon-filled-three-bars-horizontal' size='Small' />
+        </button>
       )}
-      <div className={contentLayer}>{children}</div>
+      <div className='relative [z-index:1]'>{children}</div>
     </div>
   );
 };

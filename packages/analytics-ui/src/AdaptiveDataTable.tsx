@@ -63,7 +63,7 @@ const AlignmentSettleTimeoutMs = 5_000;
 // dividing and simply arrives.
 const AlignmentFollowRatio = 0.22;
 const AlignmentFinalStepDistance = 2;
-const VirtualRowOverscan = 8;
+const VirtualRowOverscan = 4;
 const MinimumColumnSpan = 1;
 const SmallScreenMediaQuery = '(max-width: 600px)';
 const DefaultCellHorizontalPadding = 48;
@@ -337,6 +337,9 @@ const getServerSmallScreenSnapshot = (): boolean => false;
  */
 export const canMeasureVirtualRows = (userAgent: string | undefined): boolean =>
   !userAgent?.includes('Firefox');
+const CanMeasureVirtualRows = canMeasureVirtualRows(
+  typeof navigator === 'undefined' ? undefined : navigator.userAgent,
+);
 
 const defaultDisplayString = (value: string | number | boolean): string => String(value);
 
@@ -708,6 +711,10 @@ const ExpandedRowsTable = <TExpandedRow extends AdaptiveDataTableRow>({
 };
 
 type DataRowProps<TRow extends AdaptiveDataTableRow> = {
+  // A row keeps its identity when it expands, so the expansion state is passed separately for
+  // the memoized row to re-render.
+  readonly canExpand: boolean;
+  readonly isExpanded: boolean;
   readonly columnGrid: string;
   readonly row: Row<AdaptiveTableFeatures, TRow>;
   readonly isSmallScreen: boolean;
@@ -719,7 +726,9 @@ type DataRowProps<TRow extends AdaptiveDataTableRow> = {
   readonly virtualIndex?: number;
 };
 
-const DataRow = <TRow extends AdaptiveDataTableRow>({
+const DataRowContent = <TRow extends AdaptiveDataTableRow>({
+  canExpand,
+  isExpanded,
   columnGrid,
   isSmallScreen,
   isVirtual = false,
@@ -751,8 +760,8 @@ const DataRow = <TRow extends AdaptiveDataTableRow>({
               <MenuCell cell={cellConfig} />
             ) : (
               cellConfig.render({
-                canExpand: row.getCanExpand(),
-                isExpanded: row.getIsExpanded(),
+                canExpand,
+                isExpanded,
                 onToggleExpanded: row.getToggleExpandedHandler(),
               })
             )
@@ -833,6 +842,11 @@ const DataRow = <TRow extends AdaptiveDataTableRow>({
   );
 };
 
+// Rows the virtualizer keeps mounted skip rendering as the table scrolls.
+// memo() erases generic type parameters; cast through unknown to restore them
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- restoring generic type params erased by memo()
+const DataRow = React.memo(DataRowContent) as unknown as typeof DataRowContent;
+
 type TableRenderItem<
   TRow extends AdaptiveDataTableRow,
   TExpandedRow extends AdaptiveDataTableRow,
@@ -846,6 +860,19 @@ type TableRenderItem<
       readonly kind: 'expandedRows';
       readonly row: Row<AdaptiveTableFeatures, TRow>;
     };
+
+/** A nested table: a header row and its rows, or on small screens a stack of cells per row. */
+const estimateExpandedRowsHeight = (
+  expandedRows: readonly AdaptiveDataTableRow[],
+  isSmallScreen: boolean,
+  rowHeight: number,
+): number => {
+  if (!isSmallScreen) {
+    return (expandedRows.length + 1) * rowHeight;
+  }
+  const columnCount = Math.max(Object.keys(expandedRows[0] ?? {}).length, MinimumColumnSpan);
+  return expandedRows.length * columnCount * rowHeight;
+};
 
 const getDataRowKey = (rowId: string): string => `data-${rowId}`;
 const getExpandedRowsKey = (rowId: string): string => `expanded-rows-${rowId}`;
@@ -881,7 +908,7 @@ type ExpandedRowsContentRowProps<TExpandedRow extends AdaptiveDataTableRow> = {
   readonly virtualIndex?: number;
 };
 
-const ExpandedRowsContentRow = <TExpandedRow extends AdaptiveDataTableRow>({
+const ExpandedRowsContentRowContent = <TExpandedRow extends AdaptiveDataTableRow>({
   columnCount,
   expandedRows,
   getExpandedRowId,
@@ -913,6 +940,12 @@ const ExpandedRowsContentRow = <TExpandedRow extends AdaptiveDataTableRow>({
     </TableCell>
   </TableRow>
 );
+
+// memo() erases generic type parameters; cast through unknown to restore them
+const ExpandedRowsContentRow = React.memo(
+  ExpandedRowsContentRowContent,
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- restoring generic type params erased by memo()
+) as unknown as typeof ExpandedRowsContentRowContent;
 
 type StateRowProps = {
   readonly cellStyle: CSSProperties;
@@ -1037,7 +1070,14 @@ const AdaptiveDataTable = <
   // oxlint-disable-next-line react/incompatible-library -- TanStack Virtual owns the scroll offset, so its measurement functions read live state the compiler cannot memoize.
   const rowVirtualizer = useVirtualizer({
     count: virtualCount,
-    estimateSize: () => estimatedRowHeight,
+    // A close estimate matters most for expanded rows: correcting a row measured above the
+    // viewport re-renders the table, and an expanded row is a whole nested table.
+    estimateSize: (index) => {
+      const renderItem = tableRenderItems[index];
+      return renderItem?.kind === 'expandedRows'
+        ? estimateExpandedRowsHeight(renderItem.expandedRows, isSmallScreen, RowHeightBySize[size])
+        : estimatedRowHeight;
+    },
     getItemKey: getVirtualItemKey,
     getScrollElement: () => infiniteBodyRef.current,
     overscan: VirtualRowOverscan,
@@ -1571,15 +1611,14 @@ const AdaptiveDataTable = <
                     const { row } = renderItem;
                     return (
                       <DataRow
+                        canExpand={row.getCanExpand()}
                         columnGrid={columnLayout.gridTemplateColumns}
+                        isExpanded={row.getIsExpanded()}
                         isSmallScreen={isSmallScreen}
                         isVirtual
                         key={getDataRowKey(row.id)}
                         measureElement={
-                          hasWrappingColumn ||
-                          canMeasureVirtualRows(
-                            typeof navigator === 'undefined' ? undefined : navigator.userAgent,
-                          )
+                          hasWrappingColumn || CanMeasureVirtualRows
                             ? rowVirtualizer.measureElement
                             : undefined
                         }
@@ -1608,7 +1647,9 @@ const AdaptiveDataTable = <
                       />
                     ) : (
                       <DataRow
+                        canExpand={renderItem.row.getCanExpand()}
                         columnGrid={columnLayout.gridTemplateColumns}
+                        isExpanded={renderItem.row.getIsExpanded()}
                         isSmallScreen={isSmallScreen}
                         key={getDataRowKey(renderItem.row.id)}
                         measurementCellRef={rowIndex === 0 ? cellMeasurementRef : undefined}

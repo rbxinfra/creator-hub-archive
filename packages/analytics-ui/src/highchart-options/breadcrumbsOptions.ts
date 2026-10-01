@@ -4,7 +4,7 @@ import type {
   BreadcrumbsFormatterCallbackFunction,
   PlotTreemapBreadcrumbsOptions,
 } from 'highcharts';
-import { useTheme } from '@rbx/ui';
+import useChartTheme from '../theme/useChartTheme';
 import { escapeHtmlString } from '../utils/escape-html';
 import {
   getTextStyleFromTheme,
@@ -12,7 +12,7 @@ import {
 } from '../utils/getTextStyleFromTheme';
 
 export const useTreemapBreadcrumbOptions = (): PlotTreemapBreadcrumbsOptions => {
-  const theme = useTheme();
+  const theme = useChartTheme();
   const breadcrumbFormatter: BreadcrumbsFormatterCallbackFunction = useCallback(
     function formatter(options: BreadcrumbOptions) {
       const { levelOptions } = options;
@@ -21,7 +21,7 @@ export const useTreemapBreadcrumbOptions = (): PlotTreemapBreadcrumbsOptions => 
       // originate from untrusted data (e.g. experience names). The breadcrumb
       // is rendered via `useHTML: true`, so HTML-escape before interpolating
       // to prevent stored XSS.
-      return `<span style="color: ${theme.palette.content.standard}; ${getTextStyleWithoutWeightFromThemeInHTML(theme, 'body2')}">${escapeHtmlString(name ?? '')}</span>`;
+      return `<span style="color: ${theme.color.contentEmphasis}; ${getTextStyleWithoutWeightFromThemeInHTML(theme, 'bodyMedium')}">${escapeHtmlString(name ?? '')}</span>`;
     },
     [theme],
   );
@@ -34,18 +34,18 @@ export const useTreemapBreadcrumbOptions = (): PlotTreemapBreadcrumbsOptions => 
       showFullPath: true,
       buttonTheme: {
         fill: 'transparent',
-        stroke: theme.palette.content.standard,
+        stroke: theme.color.contentEmphasis,
         style: {
-          color: theme.palette.content.standard,
-          ...getTextStyleFromTheme(theme, 'body2'),
+          color: theme.color.contentEmphasis,
+          ...getTextStyleFromTheme(theme, 'bodyMedium'),
           textDecoration: 'none',
         },
         states: {
           hover: {
             fill: 'transparent',
-            stroke: theme.palette.content.standard,
+            stroke: theme.color.contentEmphasis,
             style: {
-              ...getTextStyleFromTheme(theme, 'body2'),
+              ...getTextStyleFromTheme(theme, 'bodyMedium'),
               textDecoration: 'underline',
             },
           },

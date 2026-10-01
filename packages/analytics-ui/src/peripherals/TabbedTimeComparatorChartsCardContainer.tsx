@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import React, { memo, useCallback, useMemo } from 'react';
-import { Container, makeStyles, Tab, Tabs } from '@rbx/ui';
+import { Tabs, TabsList, TabsTrigger } from '@rbx/foundation-ui';
 import type { ChartCardProps } from './ChartCard';
 import ChartCard from './ChartCard';
 import type { ChartPlaceholderProps } from './ChartPlaceholder';
@@ -21,24 +21,6 @@ type TabbedTimeComparatorChartsCardContainerProps<TTabKey> = Omit<
   onActiveTabChanged: (tabKey: TTabKey) => void;
 };
 
-const useStyles = makeStyles()(() => ({
-  subTitleContainer: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    padding: '8px 0px 4px',
-    flexDirection: 'column',
-  },
-  chartControlContainer: {
-    flex: '0 1 auto',
-    marginLeft: '16px',
-  },
-  tabContainer: {
-    paddingTop: '0px',
-    paddingBottom: '4px',
-    lineHeight: '110%',
-  },
-}));
-
 const TabbedTimeComparatorChartsCardContainer = <TTabKey extends string | number>({
   children,
   titleLabel,
@@ -52,34 +34,38 @@ const TabbedTimeComparatorChartsCardContainer = <TTabKey extends string | number
   onActiveTabChanged,
   slots,
 }: React.PropsWithChildren<TabbedTimeComparatorChartsCardContainerProps<TTabKey>>) => {
-  const {
-    classes: { subTitleContainer, tabContainer },
-  } = useStyles();
-
+  // Foundation tabs identify tabs by string value, while tab keys may also be numbers.
   const handleTabChange = useCallback(
-    (_: React.ChangeEvent<object>, newValue: TTabKey) => {
-      onActiveTabChanged(newValue);
+    (value: string) => {
+      const selectedTab = tabSpecs.find(({ key }) => String(key) === value);
+      if (selectedTab) {
+        onActiveTabChanged(selectedTab.key);
+      }
     },
-    [onActiveTabChanged],
+    [onActiveTabChanged, tabSpecs],
   );
 
   const subTitle = useMemo(() => {
     return (
-      <Container disableGutters classes={{ root: subTitleContainer }} maxWidth={false}>
+      <div className='flex flex-col justify-between padding-top-small padding-bottom-xsmall'>
         {subtitleComponent}
         <Tabs
-          value={activeTabKey}
-          variant='scrollable'
-          onChange={handleTabChange}
-          aria-label='tabs'
-          scrollButtons={false}>
-          {tabSpecs.map(({ key, label }) => {
-            return <Tab label={label} value={key} key={key} classes={{ root: tabContainer }} />;
-          })}
+          value={String(activeTabKey)}
+          onValueChange={handleTabChange}
+          variant='Inlined'
+          fitBehavior='Fit'
+          size='Medium'>
+          <TabsList aria-label='tabs'>
+            {tabSpecs.map(({ key, label }) => (
+              <TabsTrigger value={String(key)} key={key}>
+                {label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
         </Tabs>
-      </Container>
+      </div>
     );
-  }, [activeTabKey, handleTabChange, subTitleContainer, subtitleComponent, tabContainer, tabSpecs]);
+  }, [activeTabKey, handleTabChange, subtitleComponent, tabSpecs]);
 
   const abnormalState = useMemo(() => {
     const activeTab = tabSpecs.find((tab) => tab.key === activeTabKey);

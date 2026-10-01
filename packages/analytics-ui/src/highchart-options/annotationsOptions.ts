@@ -1,3 +1,4 @@
+import { useCallback, useEffect, useMemo } from 'react';
 import type {
   AnnotationDraggableValue,
   AnnotationMockPointOptionsObject,
@@ -6,9 +7,8 @@ import type {
   ChartRenderCallbackFunction,
   XAxisPlotBandsOptions,
 } from 'highcharts';
-import { useCallback, useEffect, useMemo } from 'react';
 import { rangeAnnotationPlotBandZIndex } from '../annotations/z-index';
-import { useActivatedAnnotation } from '../context/ActivatedAnnotationContext';
+import { useUpdateActiveAnnotationId } from '../context/ActivatedAnnotationContext';
 import type { AnnotationPosition, TAnnotation } from '../types/Annotation';
 import throttle from '../utils/throttle';
 
@@ -32,7 +32,7 @@ export const useAnnotationsOptions = (
   annotationOptions?: AnnotationsOptions[];
   plotBandsOptions?: XAxisPlotBandsOptions[];
 } => {
-  const { updateActiveAnnotationId } = useActivatedAnnotation();
+  const updateActiveAnnotationId = useUpdateActiveAnnotationId();
   const options = useMemo(() => {
     const annotationOptions: Array<AnnotationsOptions> = [];
     const xAxisPlotBands: Array<XAxisPlotBandsOptions> = [];
@@ -69,7 +69,7 @@ export const useAnnotationsOptions = (
             color: 'transparent',
             events: {
               mouseover() {
-                updateActiveAnnotationId(id.toString());
+                updateActiveAnnotationId(id);
               },
               mouseout() {
                 updateActiveAnnotationId(null);
@@ -215,15 +215,16 @@ export const useAnnotationsCallback = ({
       const chartPlotWidth = this.plotWidth;
 
       const positions: AnnotationPosition[] = [];
+      const annotationUserOptionsById = new Map(
+        this.userOptions.annotations?.map((options) => [options.id, options]),
+      );
       this.annotations?.forEach(({ userOptions, labels }) => {
         const annotationId = userOptions.id?.toString();
         if (!annotationId) {
           return;
         }
 
-        const annotationUserOptions = this.userOptions.annotations?.find(
-          (a) => a.id === annotationId,
-        );
+        const annotationUserOptions = annotationUserOptionsById.get(annotationId);
         if (!annotationUserOptions) {
           return;
         }

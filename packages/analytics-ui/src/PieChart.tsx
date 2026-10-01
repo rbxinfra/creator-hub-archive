@@ -1,7 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import type { Chart, Options, SeriesPieOptions } from 'highcharts';
-import type { TIconProps } from '@rbx/ui';
-import { Typography, useTheme } from '@rbx/ui';
 import { getChartColorHexString } from './color';
 import { useChartIsInAbnormalState } from './context/ChartIsInAbnormalStateContext';
 import type { DataLabelsFormatter } from './formatters/dataLabelsFormatters';
@@ -12,8 +10,10 @@ import useLegendTitleAndCreditOptions from './highchart-options/legendCreditAndT
 import { usePieChartPlotOptions } from './highchart-options/plotOptions';
 import { usePieChartResponsiveRulesOptions } from './highchart-options/responsiveRulesOptions';
 import { usePieChartTooltipOptions } from './highchart-options/tooltipOptions';
+import useChartTheme from './theme/useChartTheme';
 import type { ChartDependencyStatus } from './types/BaseChart';
 import { ChartStyleMode, ChartType } from './types/BaseChart';
+import type { ChartIconName } from './types/ChartIcon';
 import type { PieDonutOptions, SinglePieSeries } from './types/PieChart';
 
 const RootClassName = 'relative width-full';
@@ -85,7 +85,7 @@ type PieChartProps<SliceName extends string, Y extends number> = {
   /**
    * Optional leading icon for data labels
    */
-  DataLabelLeadingIcon?: React.FC<TIconProps>;
+  dataLabelLeadingIcon?: ChartIconName;
 
   /**
    * Optional border color for pie slices
@@ -118,7 +118,7 @@ const PieChart = <SliceName extends string, Y extends number>({
   tooltipFormatters,
   formatDataLabel,
   dataLabelsOutside = false,
-  DataLabelLeadingIcon,
+  dataLabelLeadingIcon,
   borderColor,
   borderWidth,
   donut,
@@ -128,16 +128,15 @@ const PieChart = <SliceName extends string, Y extends number>({
   onChartRender,
   onChartDependencyStatus,
 }: PieChartProps<SliceName, Y>) => {
-  const theme = useTheme();
+  const theme = useChartTheme();
   const isChartInAbnormalState = useChartIsInAbnormalState();
   const [centerPosition, setCenterPosition] = useState<CenterPosition | null>(null);
 
+  const { series: pieSeries } = data;
   const series: SeriesPieOptions[] = useMemo(() => {
     if (isChartInAbnormalState) {
       return [];
     }
-
-    const { series: pieSeries } = data;
 
     return [
       {
@@ -155,7 +154,7 @@ const PieChart = <SliceName extends string, Y extends number>({
         custom: pieSeries.custom,
       },
     ];
-  }, [data, isChartInAbnormalState, theme]);
+  }, [isChartInAbnormalState, pieSeries, theme]);
 
   const borderOptions = useMemo(() => {
     // NOTE(lucaswang, 2025-09-25): Remove border when only one data point is present to avoid visual bug
@@ -169,7 +168,7 @@ const PieChart = <SliceName extends string, Y extends number>({
 
   const plotOptions = usePieChartPlotOptions({
     formatDataLabel,
-    DataLabelLeadingIcon,
+    dataLabelLeadingIcon,
     dataLabelsOutside,
     innerSize: donut?.innerSize,
     ...borderOptions,
@@ -258,14 +257,14 @@ const PieChart = <SliceName extends string, Y extends number>({
         style={centerPosition ? { left: centerPosition.x, top: centerPosition.y } : undefined}
         aria-hidden>
         {donut?.centerSubLabel ? (
-          <Typography variant='h6' className='content-muted text-align-x-center'>
+          <div className='text-title-large content-muted text-align-x-center'>
             {donut.centerSubLabel}
-          </Typography>
+          </div>
         ) : null}
         {donut?.centerLabel ? (
-          <Typography variant='h1' className='text-align-x-center'>
+          <div className='text-heading-large content-emphasis text-align-x-center'>
             {donut.centerLabel}
-          </Typography>
+          </div>
         ) : null}
       </div>
     </div>
