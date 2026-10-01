@@ -64,15 +64,19 @@ const useRolesSidebarStyles = makeStyles()((theme) => ({
     animation: `${shimmerSweep} 1.5s ease-in-out infinite`,
   },
   spinnerOverlay: {
+    position: 'absolute',
+    inset: 0,
+    zIndex: 2,
+    pointerEvents: 'none',
+  },
+  spinnerSticky: {
     position: 'sticky',
     top: 0,
     height: '100vh',
-    marginBottom: '-100vh',
-    zIndex: 2,
+    maxHeight: '100%',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    pointerEvents: 'none',
   },
 }));
 
@@ -117,6 +121,7 @@ const RolesSidebar: FunctionComponent<React.PropsWithChildren<RolesSidebarProps>
       draggableContainer,
       draggableTooltipWrapper,
       rolesSavingWrapper,
+      spinnerSticky,
       rolesDimmed,
       shimmerOverlay,
       spinnerOverlay,
@@ -217,7 +222,9 @@ const RolesSidebar: FunctionComponent<React.PropsWithChildren<RolesSidebarProps>
             <div className={rolesSavingWrapper}>
               {isReorderPending && (
                 <div className={spinnerOverlay}>
-                  <CircularProgress size={32} />
+                  <div className={spinnerSticky}>
+                    <CircularProgress size={32} />
+                  </div>
                 </div>
               )}
               <span
