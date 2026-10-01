@@ -56,6 +56,7 @@ import useSnackbarAlert from '@modules/miscellaneous/hooks/useSnackbarAlert';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { dashboard } from '@modules/miscellaneous/urls/creatorHub';
 import { formatDate } from '@modules/miscellaneous/utils/dateUtils';
+import { useUniverseId } from '@modules/monetization-shared/route/useUniverseId';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
 import { CLIENT_SESSION_LOG_RETENTION_DAYS } from '@modules/universe-observability/types/ClientSession';
 import { DateRangePreset } from '@modules/universe-observability/types/Filters';
@@ -1118,6 +1119,11 @@ const TicketDetailsPage: React.FunctionComponent = () => {
   const { translate } = useTranslation();
   const router = useRouter();
   const ticketId = typeof router.query.ticketId === 'string' ? router.query.ticketId : undefined;
+  const universeIdResult = useUniverseId();
+  const pathUniverseId =
+    !universeIdResult.isLoading && !universeIdResult.isError
+      ? universeIdResult.universeId
+      : undefined;
   const locale = useLocale();
   const queryClient = useQueryClient();
   const isMobile = useMediaQuery((theme: TTheme) => theme.breakpoints.down('Medium'));
@@ -1125,6 +1131,9 @@ const TicketDetailsPage: React.FunctionComponent = () => {
   const { data, isPending, error, refetch } = useTicketDetailQuery(ticketId);
 
   const ticket = data?.creatorTicket;
+
+  const ticketMatchesPathUniverse =
+    pathUniverseId != null && ticket?.summary?.universeId === pathUniverseId;
   const { usernameMap } = useTicketUsernamesQuery(ticket);
 
   const { mutate: markAsViewed } = useMarkTicketViewedMutation();
@@ -1133,10 +1142,10 @@ const TicketDetailsPage: React.FunctionComponent = () => {
   const alreadyViewed = ticket?.summary?.viewedByCreator === true;
   // Archived requests still show the unread dot, so opening one has to clear it too.
   useEffect(() => {
-    if (loadedTicketId && !alreadyViewed) {
+    if (loadedTicketId && !alreadyViewed && ticketMatchesPathUniverse) {
       markAsViewed(loadedTicketId);
     }
-  }, [loadedTicketId, alreadyViewed, markAsViewed]);
+  }, [loadedTicketId, alreadyViewed, markAsViewed, ticketMatchesPathUniverse]);
 
   const handleMutationSuccess = useCallback(
     (response: UpdateTicketAsCreatorResponse) => {
@@ -1154,7 +1163,7 @@ const TicketDetailsPage: React.FunctionComponent = () => {
     [queryClient, ticketId],
   );
 
-  if (isPending) {
+  if (isPending || universeIdResult.isLoading) {
     return (
       <div className='justify-center padding-xlarge flex'>
         <ProgressCircle
@@ -1178,7 +1187,7 @@ const TicketDetailsPage: React.FunctionComponent = () => {
     );
   }
 
-  if (!ticket || isNotFoundError) {
+  if (!ticket || isNotFoundError || !ticketMatchesPathUniverse) {
     return (
       <div className='items-center padding-xlarge margin-top-large gap-medium flex flex-col'>
         <Icon name='icon-regular-triangle-exclamation' className='content-emphasis !size-1800' />
