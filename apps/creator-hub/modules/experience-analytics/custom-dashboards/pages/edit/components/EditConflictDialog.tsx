@@ -23,6 +23,8 @@ type EditConflictDialogProps = {
   readonly onClose: () => void;
   readonly onRevert: () => void;
   readonly onSaveAsNew: () => void;
+  /** Save-as-new creates a dashboard; disabled without create access or at the cap. */
+  readonly isSaveAsNewDisabled?: boolean;
   readonly onOverwrite: () => void;
 };
 
@@ -70,6 +72,7 @@ const EditConflictDialog: FC<EditConflictDialogProps> = ({
   onClose,
   onRevert,
   onSaveAsNew,
+  isSaveAsNewDisabled = false,
   onOverwrite,
 }) => {
   const t = useEditPageTranslations();
@@ -105,9 +108,13 @@ const EditConflictDialog: FC<EditConflictDialogProps> = ({
           />
           <ConflictActionButton
             label={t.conflictDialogSaveAsNewLabel}
-            description={t.conflictDialogSaveAsNewDescription}
+            description={
+              isSaveAsNewDisabled
+                ? t.conflictDialogSaveAsNewUnavailableDescription
+                : t.conflictDialogSaveAsNewDescription
+            }
             variant='Standard'
-            isDisabled={isSubmitting}
+            isDisabled={isSubmitting || isSaveAsNewDisabled}
             onClick={onSaveAsNew}
           />
           <ConflictActionButton

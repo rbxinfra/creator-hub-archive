@@ -1,3 +1,7 @@
+import {
+  type DashboardCapabilities,
+  DENIED_DASHBOARD_CAPABILITIES,
+} from '../capabilities/dashboardCapabilities';
 import { CustomDashboardNotAvailableError, CustomDashboardNotFoundError } from '../errors';
 import {
   getChartRows,
@@ -73,6 +77,8 @@ function cloneConfigWithFreshTileIds(config: CustomDashboardConfig): CustomDashb
 }
 
 class HybridCustomDashboardService implements CustomDashboardService {
+  readonly pagesOnServer = true;
+
   private readonly localService: CustomDashboardService;
 
   private readonly apiService: CustomDashboardService;
@@ -95,10 +101,7 @@ class HybridCustomDashboardService implements CustomDashboardService {
     ]);
     return {
       items: apiResult.items.map(asServerItem),
-      canEditCustomDashboards: apiResult.canEditCustomDashboards,
-      // Create/createAndPublish write locally; publish the local cap so
-      // callers do not treat the server quota as the hybrid write limit.
-      capabilities: localResult.capabilities,
+      capabilities: apiResult.capabilities ?? DENIED_DASHBOARD_CAPABILITIES,
       localItems: localResult.items.map(asLocalCopyItem),
       nextPageToken: apiResult.nextPageToken,
       migrationFailedCount: apiResult.migrationFailedCount + localResult.migrationFailedCount,
@@ -107,6 +110,12 @@ class HybridCustomDashboardService implements CustomDashboardService {
 
   listPinned(universeId: number): Promise<ReadonlyArray<PinnedCustomDashboard>> {
     return this.apiService.listPinned(universeId);
+  }
+
+  async getCapabilities(universeId: number): Promise<DashboardCapabilities> {
+    // Server capabilities describe the server rows. Local copies are always
+    // editable in this mode regardless, which the service selection encodes.
+    return this.apiService.getCapabilities?.(universeId) ?? DENIED_DASHBOARD_CAPABILITIES;
   }
 
   async get(universeId: number, dashboardId: string): Promise<CustomDashboardDocument> {

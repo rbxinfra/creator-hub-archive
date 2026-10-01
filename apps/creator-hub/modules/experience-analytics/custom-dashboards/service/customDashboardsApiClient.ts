@@ -73,6 +73,11 @@ export type CustomDashboardsApiClient = {
     options?: { readonly pageSize?: number; readonly pageToken?: string },
   ): Promise<ApiListDashboardsResponse>;
   listPinnedDashboards(universeId: number): Promise<ApiListPinnedDashboardsResponse>;
+  /**
+   * Standalone capabilities read, for surfaces that need write availability
+   * without listing. Returns the same payload `listDashboards` embeds.
+   */
+  getDashboardCapabilities(universeId: number): Promise<ApiDashboardCapabilities>;
   getDashboard(input: {
     readonly universeId: number;
     readonly dashboardId: string;
@@ -202,6 +207,21 @@ export function createDefaultCustomDashboardsApiClient(
         throwRequestError(response, error);
       }
       return data;
+    },
+
+    async getDashboardCapabilities(universeId) {
+      const { data, error, response } = await fetchClient.GET(
+        '/v1/universes/{universeId}/custom-dashboards/capabilities',
+        {
+          params: {
+            path: { universeId },
+          },
+        },
+      );
+      if (error || !data) {
+        throwRequestError(response, error);
+      }
+      return data.capabilities ?? {};
     },
 
     async getDashboard({ universeId, dashboardId }) {

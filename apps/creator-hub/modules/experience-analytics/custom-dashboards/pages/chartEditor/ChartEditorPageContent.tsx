@@ -34,8 +34,8 @@ import { CUSTOM_DASHBOARD_SURFACE_ANNOTATION_OPTIONS } from '../../constants/cus
 import { CustomDashboardNotFoundError } from '../../errors';
 import { getChartRows, getDashboardSurface, withChartRows } from '../../layout/dashboardLayout';
 import { appendTileAsRow, flattenRows, replaceTile } from '../../layout/rowLayout';
+import { useCustomDashboardLimits } from '../../service/CustomDashboardServiceProvider';
 import type { ChartTileConfig, CustomDashboardDocument } from '../../types';
-import { MAX_CHART_TILES_PER_DASHBOARD, MAX_TILE_TITLE_LENGTH } from '../../types';
 import { getCustomDashboardBreakdownDimensions } from '../../utils/breakdownDimensions';
 import {
   createEditorWorkingCopyFromDocument,
@@ -301,6 +301,7 @@ const ChartEditorSurface: FC<ChartEditorSurfaceProps> = ({
   onBackToEditor,
 }) => {
   const t = useEditPageTranslations();
+  const { maxChartTilesPerDashboard, maxTileTitleLength } = useCustomDashboardLimits();
   const resource = useUniverseResource();
   const dateRange = useAnalyticsCurrentDateRangeBundle();
   const [isSaving, setIsSaving] = useState(false);
@@ -521,7 +522,7 @@ const ChartEditorSurface: FC<ChartEditorSurfaceProps> = ({
 
       const chartRows = getChartRows(session.config);
       const flatCount = flattenRows(chartRows).length;
-      if (isNewTile && flatCount >= MAX_CHART_TILES_PER_DASHBOARD) {
+      if (isNewTile && flatCount >= maxChartTilesPerDashboard) {
         throw new Error(t.chartEditorMaxTilesError);
       }
 
@@ -556,6 +557,7 @@ const ChartEditorSurface: FC<ChartEditorSurfaceProps> = ({
     existingChartTile,
     hasUnsavedChanges,
     isNewTile,
+    maxChartTilesPerDashboard,
     metric,
     onBackToEditor,
     setActiveSession,
@@ -572,12 +574,13 @@ const ChartEditorSurface: FC<ChartEditorSurfaceProps> = ({
         label: t.chartEditorTitleLabel,
         placeholder: t.chartEditorTitlePlaceholder,
         error: chartTitleError,
-        maxLength: MAX_TILE_TITLE_LENGTH,
+        maxLength: maxTileTitleLength,
       },
     }),
     [
       chartTitle,
       chartTitleError,
+      maxTileTitleLength,
       sidebarProps,
       t.chartEditorTitleLabel,
       t.chartEditorTitlePlaceholder,

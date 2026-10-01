@@ -1,4 +1,8 @@
 import { backendDocumentHasUpperSnakeAggregationVariants } from '../backendContract';
+import {
+  type DashboardCapabilities,
+  parseDashboardCapabilities,
+} from '../capabilities/dashboardCapabilities';
 import { CustomDashboardNotAvailableError, CustomDashboardVersionConflictError } from '../errors';
 import {
   getChartRows,
@@ -71,6 +75,8 @@ function cloneConfigWithFreshTileIds(config: CustomDashboardConfig): CustomDashb
 }
 
 class ApiCustomDashboardService implements CustomDashboardService {
+  readonly pagesOnServer = true;
+
   private readonly client: CustomDashboardsApiClient;
 
   private readonly listeners = new Set<CustomDashboardServiceChangeListener>();
@@ -113,10 +119,14 @@ class ApiCustomDashboardService implements CustomDashboardService {
       });
       return {
         items: sortDashboardsForList(items),
-        canEditCustomDashboards: response.capabilities?.canEdit === true,
-        capabilities: response.capabilities,
         migrationFailedCount: 0,
         nextPageToken: options ? (response.nextPageToken ?? undefined) : undefined,
+        // Absent on service deployments predating DSA-6010; leaving it
+        // undefined keeps the caller fail-closed rather than granting writes.
+        capabilities:
+          response.capabilities === undefined
+            ? undefined
+            : parseDashboardCapabilities(response.capabilities),
       };
     });
   }
@@ -142,6 +152,13 @@ class ApiCustomDashboardService implements CustomDashboardService {
           }
           return a.id < b.id ? -1 : 1;
         });
+    });
+  }
+  async getCapabilities(universeId: number): Promise<DashboardCapabilities> {
+    return this.withApiErrors(universeId, undefined, async () => {
+      this.ensureAvailable();
+      const capabilities = await this.client.getDashboardCapabilities(universeId);
+      return parseDashboardCapabilities(capabilities);
     });
   }
 
@@ -359,6 +376,7 @@ class ApiCustomDashboardService implements CustomDashboardService {
         config: source.config,
         tile: input.tile,
         nextTileId: createTileId(),
+        limits: input.limits,
       });
       const tokens = await this.ensureTokens(universeId, dashboardId);
       const dashboard = await this.client.publishDashboard({

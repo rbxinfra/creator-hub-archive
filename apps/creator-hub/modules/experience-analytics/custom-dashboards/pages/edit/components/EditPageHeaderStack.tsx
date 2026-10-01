@@ -13,7 +13,7 @@ import {
   CustomDashboardValidationError,
   CustomDashboardVersionConflictError,
 } from '../../../errors';
-import { MAX_DASHBOARD_NAME_LENGTH } from '../../../types';
+import { useCustomDashboardLimits } from '../../../service/CustomDashboardServiceProvider';
 import useEditPageTranslations from '../useEditPageTranslations';
 
 /**
@@ -81,6 +81,7 @@ const EditPageHeaderStack: FC<EditPageHeaderStackProps> = ({
   onRenameDashboard,
 }) => {
   const t = useEditPageTranslations();
+  const { maxDashboardNameLength } = useCustomDashboardLimits();
   const inputRef = useRef<HTMLInputElement | null>(null);
   const isFinishingEditRef = useRef(false);
   const pendingTitleCommitRef = useRef(false);
@@ -253,7 +254,7 @@ const EditPageHeaderStack: FC<EditPageHeaderStackProps> = ({
                   className='![width:auto] max-width-full min-width-0 [&_input]:![width:auto] [&_input]:max-width-full [&_input]:[field-sizing:content] [&_input]:text-heading-large'
                   inputContainerClassName='![width:auto] max-width-full [height:auto] !padding-none radius-none'
                   value={draftTitle}
-                  maxLength={MAX_DASHBOARD_NAME_LENGTH}
+                  maxLength={maxDashboardNameLength}
                   onChange={(event) => setDraftTitle(event.target.value)}
                   onKeyDown={handleTitleKeyDown}
                   onBlur={() =>

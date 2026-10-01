@@ -12,6 +12,9 @@ export const LIST_STALE_TIME_MS = 30_000;
 export const DETAIL_STALE_TIME_MS = 30_000;
 export const SUGGESTED_NAME_STALE_TIME_MS = 60_000;
 
+/** Stale after five minutes; the next observer/focus/reconnect may refetch. */
+export const CAPABILITIES_STALE_TIME_MS = 300_000;
+
 /** React-Query keys, hierarchical (universe → list/detail/suggested-name). */
 export const customDashboardQueryKeys = {
   universe: (universeId: number) => ['custom-dashboards', 'universe', universeId] as const,
@@ -41,4 +44,8 @@ export const customDashboardQueryKeys = {
 
   suggestedName: (universeId: number) =>
     ['custom-dashboards', 'universe', universeId, 'suggested-name'] as const,
+
+  /** Shared by the standalone fetch and the list responses' write-through. */
+  capabilities: (universeId: number) =>
+    ['custom-dashboards', 'universe', universeId, 'capabilities'] as const,
 };

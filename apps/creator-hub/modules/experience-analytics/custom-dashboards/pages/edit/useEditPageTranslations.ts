@@ -302,6 +302,22 @@ function useEditPageTranslations() {
         TranslationNamespace.Analytics,
       ),
     ),
+    publishBlockedHeadline: tPendingTranslation(
+      "You can't edit this dashboard.",
+      'Headline shown in the dashboard editor when the user lacks permission to save (publish) dashboard changes for this experience.',
+      translationKey(
+        'Message.CustomDashboards.Editor.PublishBlocked',
+        TranslationNamespace.Analytics,
+      ),
+    ),
+    publishBlockedDescription: tPendingTranslation(
+      "You can view this dashboard, but you don't have permission to save changes to dashboards for this experience.",
+      'Description shown in the dashboard editor when the user lacks permission to save (publish) dashboard changes for this experience.',
+      translationKey(
+        'Description.CustomDashboards.Editor.PublishBlocked',
+        TranslationNamespace.Analytics,
+      ),
+    ),
     serverEditBlockedCtaLabel: tPendingTranslation(
       'Back to dashboards',
       'Button label for returning to the manage page after direct editing of a server-backed dashboard is blocked.',
@@ -438,6 +454,14 @@ function useEditPageTranslations() {
       'Hover and focus tooltip explaining the Save as new action in the edit-conflict dialog.',
       translationKey(
         'Description.CustomDashboards.EditConflict.SaveAsNew',
+        TranslationNamespace.Analytics,
+      ),
+    ),
+    conflictDialogSaveAsNewUnavailableDescription: tPendingTranslation(
+      "You can't create another dashboard for this experience, so this can't be saved as a new dashboard.",
+      'Hover and focus tooltip on the disabled Save as new action in the edit-conflict dialog, shown when the user lacks create access or the experience is at its dashboard limit.',
+      translationKey(
+        'Description.CustomDashboards.EditConflict.SaveAsNewDisabled',
         TranslationNamespace.Analytics,
       ),
     ),

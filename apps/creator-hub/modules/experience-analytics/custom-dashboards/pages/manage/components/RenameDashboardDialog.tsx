@@ -8,8 +8,8 @@ import {
   TextInput,
 } from '@rbx/foundation-ui';
 import useTextFilterValidation from '@modules/experience-analytics-shared/text-filter/useTextFilterValidation';
+import { useCustomDashboardLimits } from '../../../service/CustomDashboardServiceProvider';
 import type { CustomDashboardListItem } from '../../../types';
-import { MAX_DASHBOARD_NAME_LENGTH } from '../../../types';
 import { useManagePageTranslations } from '../useManagePageTranslations';
 
 /**
@@ -32,6 +32,7 @@ const RenameDashboardDialog: FC<RenameDashboardDialogProps> = ({
   onConfirm,
 }) => {
   const t = useManagePageTranslations();
+  const { maxDashboardNameLength } = useCustomDashboardLimits();
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [value, setValue] = useState(() => dashboard?.name ?? '');
   const [validationError, setValidationError] = useState<string | null>(null);
@@ -64,13 +65,17 @@ const RenameDashboardDialog: FC<RenameDashboardDialogProps> = ({
       setValidationError(t.renameValidationRequired);
       return;
     }
+    if (trimmed.length > maxDashboardNameLength) {
+      setValidationError(t.renameValidationTooLong({ max: String(maxDashboardNameLength) }));
+      return;
+    }
     if (isNameBlocked) {
       setValidationError(t.renameValidationBlocked);
       return;
     }
     setValidationError(null);
     onConfirm(trimmed);
-  }, [isNameBlocked, onConfirm, t, trimmed]);
+  }, [isNameBlocked, maxDashboardNameLength, onConfirm, t, trimmed]);
 
   const handleKeyDown = useCallback(
     (event: React.KeyboardEvent<HTMLInputElement>) => {
@@ -122,7 +127,7 @@ const RenameDashboardDialog: FC<RenameDashboardDialogProps> = ({
               onKeyDown={handleKeyDown}
               isDisabled={isSubmitting}
               error={validationError ?? moderationError ?? undefined}
-              maxLength={MAX_DASHBOARD_NAME_LENGTH}
+              maxLength={maxDashboardNameLength}
             />
           </div>
         </DialogBody>

@@ -3,6 +3,7 @@ import { OverflowTitle } from '@rbx/analytics-ui';
 import { Button, TableCell, TableRow, Toggle, Tooltip, TooltipTrigger } from '@rbx/foundation-ui';
 import LocalCopyBadge from '../../../components/LocalCopyBadge';
 import type { UserDisplayNamesById } from '../../../hooks/useUserDisplayNamesQuery';
+import type { DashboardActionAvailability } from '../../../service/CustomDashboardServiceProvider';
 import type { CustomDashboardListItem } from '../../../types';
 import { resolveCreatedByDisplayName } from '../../../utils/resolveCreatedByDisplayName';
 import type { DashboardActionHandlers } from '../hooks/useDashboardActions';
@@ -20,7 +21,8 @@ import styles from './DashboardsTableRow.module.css';
  */
 type DashboardsTableRowProps = {
   readonly dashboard: CustomDashboardListItem;
-  readonly canMutateDashboards: boolean;
+  readonly actions: DashboardActionAvailability;
+  readonly isDuplicateAtCap?: boolean;
   readonly userDisplayNamesById: UserDisplayNamesById;
   readonly isUserDisplayNamesPending: boolean;
   readonly pinnedCount: number;
@@ -29,7 +31,8 @@ type DashboardsTableRowProps = {
 
 const DashboardsTableRow: FC<DashboardsTableRowProps> = ({
   dashboard,
-  canMutateDashboards,
+  actions,
+  isDuplicateAtCap = false,
   userDisplayNamesById,
   isUserDisplayNamesPending,
   pinnedCount,
@@ -85,8 +88,10 @@ const DashboardsTableRow: FC<DashboardsTableRowProps> = ({
   });
   const isHybridServerRow = dashboard.hybridOrigin === 'server';
   const isHybridLocalCopy = dashboard.hybridOrigin === 'localCopy';
+  // Pinning writes the dashboard's own metadata, so it rides on edit.
   // Sidebar nav only consumes server list items; hybrid local pins never appear there.
-  const isPinDisabled = !canMutateDashboards || isHybridServerRow || isHybridLocalCopy;
+  const isPinDisabled = !actions.canEdit || isHybridServerRow || isHybridLocalCopy;
+  const hasOverflowActions = actions.canEdit || actions.canCreate || actions.canDelete;
   // Cap-reached disables pinning an *unpinned* row. Already-pinned rows stay
   // enabled so the user can unpin to make room. This is computed separately
   // from `isPinDisabled` because it has its own tooltip copy.
@@ -140,9 +145,11 @@ const DashboardsTableRow: FC<DashboardsTableRowProps> = ({
         <Button variant='Standard' size='Small' onClick={handleViewClick}>
           {t.rowViewButton}
         </Button>
-        {canMutateDashboards ? (
+        {hasOverflowActions ? (
           <DashboardRowOverflowMenu
             dashboard={dashboard}
+            actions={actions}
+            isDuplicateAtCap={isDuplicateAtCap}
             onEdit={onEdit}
             onRename={onRename}
             onDuplicate={onDuplicate}

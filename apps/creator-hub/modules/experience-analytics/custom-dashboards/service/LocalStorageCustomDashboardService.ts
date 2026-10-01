@@ -1,4 +1,8 @@
 import {
+  CONSERVATIVE_DASHBOARD_LIMITS,
+  type EffectiveDashboardLimits,
+} from '../capabilities/dashboardLimits';
+import {
   CustomDashboardNotAvailableError,
   CustomDashboardNotFoundError,
   CustomDashboardQuotaExceededError,
@@ -17,16 +21,13 @@ import { applyMigrations } from '../migrations';
 import {
   type AddChartTileInput,
   type AddChartTileResult,
-  CUSTOM_DASHBOARD_CURRENT_SCHEMA_VERSION,
+  LOCAL_STORAGE_DOCUMENT_SCHEMA_VERSION,
   type CreateCustomDashboardInput,
   type CustomDashboardDocument,
   type CustomDashboardListOptions,
   type CustomDashboardListResult,
   type CustomDashboardMutationOptions,
   EMPTY_DASHBOARD_CONFIG,
-  LOCAL_DASHBOARD_LIST_CAPABILITIES,
-  MAX_DASHBOARDS_PER_UNIVERSE,
-  MAX_PINNED_DASHBOARDS,
   type PinnedCustomDashboard,
   type UpdateCustomDashboardInput,
 } from '../types';
@@ -344,10 +345,11 @@ function persistMaterialised(
 function assertRecordsUnderUniverseCap(
   universeId: number,
   records: Record<string, { document: CustomDashboardDocument; version: number }>,
+  cap: number,
 ): void {
-  if (Object.keys(records).length >= MAX_DASHBOARDS_PER_UNIVERSE) {
+  if (Object.keys(records).length >= cap) {
     throw new CustomDashboardQuotaExceededError(
-      `Universe ${universeId} is at the per-universe cap of ${MAX_DASHBOARDS_PER_UNIVERSE} dashboards. Delete one to create another.`,
+      `Universe ${universeId} is at the per-universe cap of ${cap} dashboards. Delete one to create another.`,
     );
   }
 }
@@ -365,13 +367,14 @@ function assertRecordsUnderPinnedCap(
   universeId: number,
   records: Record<string, { document: CustomDashboardDocument; version: number }>,
   exceptId: string,
+  cap: number,
 ): void {
   const pinnedCount = Object.values(records).filter(
     (record) => record.document.isPinned && record.document.id !== exceptId,
   ).length;
-  if (pinnedCount >= MAX_PINNED_DASHBOARDS) {
+  if (pinnedCount >= cap) {
     throw new CustomDashboardQuotaExceededError(
-      `Universe ${universeId} is at the pinned-dashboard cap of ${MAX_PINNED_DASHBOARDS}. Unpin one to pin another.`,
+      `Universe ${universeId} is at the pinned-dashboard cap of ${cap}. Unpin one to pin another.`,
     );
   }
 }
@@ -380,6 +383,7 @@ export type LocalStorageCustomDashboardServiceOptions = {
   readonly clock?: Clock;
   readonly idFactory?: IdFactory;
   readonly duplicateNameSuffixes?: DuplicateDashboardNameSuffixes;
+  readonly getLimits?: (universeId: number) => EffectiveDashboardLimits;
   /** Fires when implicit post-migration rewrite fails; non-fatal. */
   readonly onPersistError?: (error: unknown) => void;
 };
@@ -420,7 +424,10 @@ class LocalStorageCustomDashboardService implements CustomDashboardService {
 
   private readonly duplicateNameSuffixes: DuplicateDashboardNameSuffixes;
 
+  private readonly getLimits: (universeId: number) => EffectiveDashboardLimits;
+
   constructor(options: LocalStorageCustomDashboardServiceOptions = {}) {
+    this.getLimits = options.getLimits ?? (() => CONSERVATIVE_DASHBOARD_LIMITS);
     this.clock = options.clock ?? systemClock;
     this.onPersistError = options.onPersistError;
     // Tests inject `createDeterministicIdFactory()` via `options.idFactory`
@@ -512,7 +519,11 @@ class LocalStorageCustomDashboardService implements CustomDashboardService {
    */
   private assertUnderUniverseCap(universeId: number): void {
     const { records } = this.readMaterialised(universeId, 'swallowUnreadable');
-    assertRecordsUnderUniverseCap(universeId, records);
+    assertRecordsUnderUniverseCap(
+      universeId,
+      records,
+      this.getLimits(universeId).maxDashboardsPerUniverse,
+    );
   }
 
   private readMaterialised(
@@ -584,7 +595,6 @@ class LocalStorageCustomDashboardService implements CustomDashboardService {
     const migrationFailedCount = this.corruptedByUniverse.get(universeId)?.length ?? 0;
     return {
       ...pageLocalItems(allItems, options),
-      capabilities: LOCAL_DASHBOARD_LIST_CAPABILITIES,
       migrationFailedCount,
     };
   }
@@ -641,19 +651,20 @@ class LocalStorageCustomDashboardService implements CustomDashboardService {
     status: 'draft' | 'published',
   ): CustomDashboardDocument {
     this.assertUnderUniverseCap(input.universeId);
-    const name = validateDashboardName(input.name);
-    const description = validateDashboardDescription(input.description);
+    const limits = this.getLimits(input.universeId);
+    const name = validateDashboardName(input.name, limits);
+    const description = validateDashboardDescription(input.description, limits);
     // Substitute the empty config at the service boundary before validation —
     // the validator strictly requires `config` so silent coercion can't mask
     // real corruption. Mirrors the InMemory backend.
     const config =
       input.config !== undefined
-        ? validateCustomDashboardConfig(input.config)
+        ? validateCustomDashboardConfig(input.config, { limits })
         : EMPTY_DASHBOARD_CONFIG;
     const now = this.clock.isoNow();
     const document: CustomDashboardDocument = {
       id: this.idFactory.nextDashboardId(),
-      schemaVersion: CUSTOM_DASHBOARD_CURRENT_SCHEMA_VERSION,
+      schemaVersion: LOCAL_STORAGE_DOCUMENT_SCHEMA_VERSION,
       universeId: input.universeId,
       name,
       description,
@@ -671,7 +682,7 @@ class LocalStorageCustomDashboardService implements CustomDashboardService {
     this.commit(input.universeId, (records) => {
       // Re-check the cap against the just-read snapshot so two concurrent tabs
       // can't both pass the pre-check above and exceed the cap.
-      assertRecordsUnderUniverseCap(input.universeId, records);
+      assertRecordsUnderUniverseCap(input.universeId, records, limits.maxDashboardsPerUniverse);
       const next = { ...records, [document.id]: { document, version: 1 } };
       return { next, result: undefined };
     });
@@ -693,6 +704,7 @@ class LocalStorageCustomDashboardService implements CustomDashboardService {
     changes: UpdateCustomDashboardInput,
     options?: CustomDashboardMutationOptions,
   ): Promise<CustomDashboardDocument> {
+    const limits = this.getLimits(universeId);
     // Validate up-front and collect into a single `validatedChanges` object
     // so the commit closure has one shape to spread rather than three
     // present/absent ternaries; a thrown ValidationError can't leave a
@@ -704,13 +716,13 @@ class LocalStorageCustomDashboardService implements CustomDashboardService {
       config?: CustomDashboardDocument['config'];
     } = {};
     if (changes.name !== undefined) {
-      validatedChanges.name = validateDashboardName(changes.name);
+      validatedChanges.name = validateDashboardName(changes.name, limits);
     }
     if (changes.description !== undefined) {
-      validatedChanges.description = validateDashboardDescription(changes.description);
+      validatedChanges.description = validateDashboardDescription(changes.description, limits);
     }
     if (changes.config !== undefined) {
-      validatedChanges.config = validateCustomDashboardConfig(changes.config);
+      validatedChanges.config = validateCustomDashboardConfig(changes.config, { limits });
     }
 
     return this.applyMutation(
@@ -748,6 +760,7 @@ class LocalStorageCustomDashboardService implements CustomDashboardService {
         config: record.document.config,
         tile: input.tile,
         nextTileId: this.idFactory.nextTileId(),
+        limits: input.limits,
       });
       const now = this.clock.isoNow();
       const document: CustomDashboardDocument = {
@@ -795,7 +808,11 @@ class LocalStorageCustomDashboardService implements CustomDashboardService {
         throw new CustomDashboardNotFoundError(dashboardId);
       }
       // Re-check the cap against the just-read snapshot (see create).
-      assertRecordsUnderUniverseCap(universeId, records);
+      assertRecordsUnderUniverseCap(
+        universeId,
+        records,
+        this.getLimits(universeId).maxDashboardsPerUniverse,
+      );
       const existingNames = Object.values(records).map((r) => r.document.name);
       const candidate = buildDuplicateDashboardName(
         existingNames,
@@ -868,7 +885,12 @@ class LocalStorageCustomDashboardService implements CustomDashboardService {
       }
       // Re-check the pinned cap against the just-read snapshot so two
       // concurrent tabs can't both pass and exceed the cap.
-      assertRecordsUnderPinnedCap(universeId, records, dashboardId);
+      assertRecordsUnderPinnedCap(
+        universeId,
+        records,
+        dashboardId,
+        this.getLimits(universeId).maxPinnedDashboardsPerUniverse,
+      );
       const now = this.clock.isoNow();
       const nextDoc: CustomDashboardDocument = {
         ...record.document,

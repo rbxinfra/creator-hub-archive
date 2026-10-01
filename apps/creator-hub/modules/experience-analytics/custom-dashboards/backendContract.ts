@@ -1509,12 +1509,12 @@ export function backendDocumentToCustomDashboardConfig(document: unknown): Custo
   if (!isObjectRecord(document.config.page)) {
     fail('config.page must be an object.');
   }
-  // Read path: skip tile caps so previously saved over-cap dashboards remain
+  // Read path: skip write caps so previously saved over-cap dashboards remain
   // loadable. Write policy is enforced by the authoritative API.
   return validateCustomDashboardConfig(
     {
       page: fromProtoPage(document.config.page, 'config.page'),
     },
-    { enforceTileCaps: false },
+    { limits: null },
   );
 }

@@ -81,15 +81,14 @@ import {
   type RowResizeAction,
   type RowResizeSide,
 } from '../../../layout/rowLayout';
+import { useCustomDashboardLimits } from '../../../service/CustomDashboardServiceProvider';
 import type { SynthesizedChartEntry, SynthesizedSummaryEntry } from '../../../synthesis/synthesize';
 import useDashboardSynthesis from '../../../synthesis/useDashboardSynthesis';
-import {
-  MAX_SUMMARY_CARDS_PER_DASHBOARD,
-  MAX_CHART_TILES_PER_DASHBOARD,
-  type ChartTileConfig,
-  type CustomDashboardChartRow,
-  type CustomDashboardConfig,
-  type TileId,
+import type {
+  ChartTileConfig,
+  CustomDashboardChartRow,
+  CustomDashboardConfig,
+  TileId,
 } from '../../../types';
 import { coerceChartConfigGranularity } from '../../../utils/coerceChartConfigGranularity';
 import { createTileId } from '../../../utils/createTileId';
@@ -491,9 +490,11 @@ const SummaryAddTrailer: FC<SummaryAddTrailerProps> = ({
   onAddPlaceholder,
   addPlaceholderLabel,
 }) => {
+  const { maxSummaryCardsPerDashboard } = useCustomDashboardLimits();
   const { addPlaceholderAllowed, skeletonCount } = getSummaryTrailerCounts(
     configuredCount,
     columnCapacity,
+    maxSummaryCardsPerDashboard,
   );
 
   if (!addPlaceholderAllowed && skeletonCount === 0) {
@@ -1206,10 +1207,11 @@ const DashboardCanvasBodyInner: FC<DashboardCanvasBodyProps> = ({
   const hasCharts = chartPlacements.some((placement) => placement.kind === 'tile');
   const lastChartPlacement = chartPlacements[chartPlacements.length - 1];
   const hasTrailingEmptySlot = lastChartPlacement?.kind === 'empty-slot';
+  const tileLimits = useCustomDashboardLimits();
   const chartTileCount = chartPlacements.filter((p) => p.kind === 'tile').length;
-  const canAddSummaryCard = summaryCardCount < MAX_SUMMARY_CARDS_PER_DASHBOARD;
-  const canAddChart = chartTileCount < MAX_CHART_TILES_PER_DASHBOARD;
-  const canDuplicateChart = chartTileCount < MAX_CHART_TILES_PER_DASHBOARD;
+  const canAddSummaryCard = summaryCardCount < tileLimits.maxSummaryCardsPerDashboard;
+  const canAddChart = chartTileCount < tileLimits.maxChartTilesPerDashboard;
+  const canDuplicateChart = chartTileCount < tileLimits.maxChartTilesPerDashboard;
   const isChartDragActive = !isNarrowViewport && activeChartDragId !== null;
   const { ref: summaryRowRef, columnCapacity: summaryRowColumnCapacity } =
     useSummaryRowColumnCapacity();
@@ -1377,6 +1379,7 @@ const EditPageCanvas: FC<EditPageCanvasProps> = ({
 }) => {
   const t = useEditPageTranslations();
   const isNarrowViewport = useIsCustomDashboardNarrowViewport();
+  const limits = useCustomDashboardLimits();
   const canvasRef = useRef<HTMLElement | null>(null);
   const activeResizeInteractionRef = useRef<ActiveResizeInteraction | null>(null);
   const [activeId, setActiveId] = useState<TileId | null>(null);
@@ -1508,10 +1511,15 @@ const EditPageCanvas: FC<EditPageCanvasProps> = ({
     (tileId: TileId) => {
       let nextTileId: TileId | null = null;
       const currentSummaryCards = summaryCardsRef.current;
-      const nextSummaryCards = duplicateSummaryCard(currentSummaryCards, tileId, () => {
-        nextTileId = createTileId();
-        return nextTileId;
-      });
+      const nextSummaryCards = duplicateSummaryCard(
+        currentSummaryCards,
+        tileId,
+        () => {
+          nextTileId = createTileId();
+          return nextTileId;
+        },
+        limits,
+      );
       if (nextSummaryCards === currentSummaryCards) {
         return;
       }
@@ -1521,7 +1529,7 @@ const EditPageCanvas: FC<EditPageCanvasProps> = ({
         setPendingFocusTileId(nextTileId);
       }
     },
-    [configRef, onConfigChangeRef, setSelectedTile, summaryCardsRef],
+    [configRef, limits, onConfigChangeRef, setSelectedTile, summaryCardsRef],
   );
 
   const handleRemoveChart = useCallback(
@@ -1542,10 +1550,15 @@ const EditPageCanvas: FC<EditPageCanvasProps> = ({
     (tileId: TileId) => {
       let nextTileId: TileId | null = null;
       const currentRows = chartRowsRef.current;
-      const nextRows = duplicateChartTileInRows(currentRows, tileId, () => {
-        nextTileId = createTileId();
-        return nextTileId;
-      });
+      const nextRows = duplicateChartTileInRows(
+        currentRows,
+        tileId,
+        () => {
+          nextTileId = createTileId();
+          return nextTileId;
+        },
+        limits,
+      );
       if (nextRows !== currentRows) {
         commitRows(nextRows);
         if (nextTileId) {
@@ -1554,7 +1567,7 @@ const EditPageCanvas: FC<EditPageCanvasProps> = ({
         }
       }
     },
-    [chartRowsRef, commitRows, setSelectedTile],
+    [chartRowsRef, commitRows, limits, setSelectedTile],
   );
 
   const handleCopySelectedTile = useCallback(() => {
@@ -1570,10 +1583,16 @@ const EditPageCanvas: FC<EditPageCanvasProps> = ({
       return false;
     }
     let pastedTileId: TileId | null = null;
-    const nextConfig = pasteCanvasTile(config, clipboardTile, selectedTile, () => {
-      pastedTileId = createTileId();
-      return pastedTileId;
-    });
+    const nextConfig = pasteCanvasTile(
+      config,
+      clipboardTile,
+      selectedTile,
+      () => {
+        pastedTileId = createTileId();
+        return pastedTileId;
+      },
+      limits,
+    );
     if (nextConfig === config) {
       return false;
     }
@@ -1583,7 +1602,7 @@ const EditPageCanvas: FC<EditPageCanvasProps> = ({
       setPendingFocusTileId(pastedTileId);
     }
     return true;
-  }, [clipboardTile, config, onConfigChangeRef, selectedTile, setSelectedTile]);
+  }, [clipboardTile, config, limits, onConfigChangeRef, selectedTile, setSelectedTile]);
 
   const handleRemoveSelectedTile = useCallback(() => {
     if (!selectedTile) {

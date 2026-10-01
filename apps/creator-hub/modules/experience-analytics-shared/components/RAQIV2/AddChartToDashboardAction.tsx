@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { type FC, useCallback, useEffect, useMemo, useState } from 'react';
 import type { ChartCardHeaderAction } from '@rbx/analytics-ui';
 import { useTranslation } from '@rbx/intl';
 import { MenuItem } from '@rbx/ui';
@@ -8,11 +8,10 @@ import { customDashboardConfigFromUntabbed } from '@modules/experience-analytics
 import AddToDashboardPickerCta from '@modules/experience-analytics/custom-dashboards/components/AddToDashboardPickerCta';
 import { getChartRows } from '@modules/experience-analytics/custom-dashboards/layout/dashboardLayout';
 import {
-  useOptionalCanMutateCustomDashboards,
-  useOptionalCustomDashboardsBackendState,
+  type DashboardActionState,
+  useOptionalCustomDashboardActionState,
 } from '@modules/experience-analytics/custom-dashboards/service/CustomDashboardServiceProvider';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import { useAnalyticsExperiencePermissions } from '../../hooks/useAnalyticsPermissions';
 import { isMultiMetricChartConfig, type ChartConfig } from '../../types/RAQIV2ChartConfig';
 import type RAQIV2ChartSpec from '../../types/RAQIV2ChartSpec';
 import {
@@ -53,23 +52,47 @@ function captureChartTile(config: ChartConfig, spec: RAQIV2ChartSpec) {
   return getChartRows(customDashboardConfigFromUntabbed(source).config)[0]?.tiles[0] ?? null;
 }
 
+export function isAddingToDashboardsDenied({ actions, isResolved }: DashboardActionState): boolean {
+  return isResolved && !actions.canCreate && !actions.canEdit;
+}
+
 export function shouldShowAddChartToDashboardAction({
-  canEditCustomDashboards,
-  canSaveLocalCustomDashboards,
+  isDenied,
+  isInUse,
   hasCapturedTile,
   resourceType,
 }: {
-  readonly canEditCustomDashboards: boolean;
-  readonly canSaveLocalCustomDashboards: boolean;
+  readonly isDenied: boolean;
+  /** The menu item or the picker is open. */
+  readonly isInUse: boolean;
   readonly hasCapturedTile: boolean;
   readonly resourceType: string;
 }): boolean {
-  return (
-    (canEditCustomDashboards || canSaveLocalCustomDashboards) &&
-    hasCapturedTile &&
-    resourceType === 'Universe'
-  );
+  // A denial that arrives mid-use disables the item and the picker's submit
+  // instead of unmounting them from under the creator.
+  return (!isDenied || isInUse) && hasCapturedTile && resourceType === 'Universe';
 }
+
+/**
+ * Mounted only while the chart's overflow menu is open, so opening the menu is
+ * what asks for capabilities. A cached answer is reused without a request.
+ */
+const AddToDashboardMenuItem: FC<{
+  readonly label: string;
+  readonly onClick: () => void;
+  readonly onMountedChange: (isMounted: boolean) => void;
+}> = ({ label, onClick, onMountedChange }) => {
+  const actionState = useOptionalCustomDashboardActionState({ isRequested: true });
+  useEffect(() => {
+    onMountedChange(true);
+    return () => onMountedChange(false);
+  }, [onMountedChange]);
+  return (
+    <MenuItem disabled={isAddingToDashboardsDenied(actionState)} onClick={onClick}>
+      {label}
+    </MenuItem>
+  );
+};
 
 export function useAddChartToDashboardAction({
   config,
@@ -83,14 +106,13 @@ export function useAddChartToDashboardAction({
   const handleRequestOpenChange = useCallback((nextRequestOpen: (() => void) | null) => {
     setRequestOpen(() => nextRequestOpen);
   }, []);
+  const [isMenuItemMounted, setIsMenuItemMounted] = useState(false);
   const universeId = spec.resource.type.toString() === 'Universe' ? spec.resource.id : 0;
-  const canMutateDashboards = useOptionalCanMutateCustomDashboards();
-  const { isApiBacked } = useOptionalCustomDashboardsBackendState();
-  // Server-side edit capability comes from the creator-hub-wide feature
-  // permissions endpoint (already fetched, cached with staleTime Infinity),
-  // so the menu no longer sweeps `ListDashboards` on every chart render.
-  const { canSaveCustomDashboards } = useAnalyticsExperiencePermissions(universeId);
-  const canEditCustomDashboards = isApiBacked && canSaveCustomDashboards;
+  // Every analytics chart renders this, so it never fetches capabilities here:
+  // the action shows until a cached answer denies it, and the menu item asks.
+  const isDenied = isAddingToDashboardsDenied(
+    useOptionalCustomDashboardActionState({ isRequested: false }),
+  );
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
   const label = tPendingTranslation(
     'Add to dashboard',
@@ -105,8 +127,8 @@ export function useAddChartToDashboardAction({
   return useMemo(
     () =>
       shouldShowAddChartToDashboardAction({
-        canEditCustomDashboards,
-        canSaveLocalCustomDashboards: canMutateDashboards,
+        isDenied,
+        isInUse: isMenuItemMounted || isOpen,
         hasCapturedTile: capturedTile !== null,
         resourceType: spec.resource.type.toString(),
       })
@@ -115,13 +137,14 @@ export function useAddChartToDashboardAction({
             kind: 'custom',
             label,
             render: ({ closeMenu } = {}) => (
-              <MenuItem
+              <AddToDashboardMenuItem
+                label={label}
+                onMountedChange={setIsMenuItemMounted}
                 onClick={() => {
                   requestOpen?.();
                   closeMenu?.();
-                }}>
-                {label}
-              </MenuItem>
+                }}
+              />
             ),
             renderOverlay: () => (
               <AddToDashboardPickerCta
@@ -137,9 +160,9 @@ export function useAddChartToDashboardAction({
         : null,
     [
       capturedTile,
-      canEditCustomDashboards,
-      canMutateDashboards,
       handleRequestOpenChange,
+      isDenied,
+      isMenuItemMounted,
       isOpen,
       label,
       requestOpen,

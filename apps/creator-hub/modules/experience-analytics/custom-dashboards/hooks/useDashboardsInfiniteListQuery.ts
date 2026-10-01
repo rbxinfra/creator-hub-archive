@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import {
   useOptionalCustomDashboardService,
   useOptionalCustomDashboardsBackendState,
@@ -21,8 +21,6 @@ export type DashboardsInfiniteListResult = {
   readonly localItems: ReadonlyArray<CustomDashboardListItem>;
   /** Server dashboards accumulated across every fetched page. */
   readonly serverItems: ReadonlyArray<CustomDashboardListItem>;
-  /** Server-authoritative edit capability from the first page, when present. */
-  readonly canEditCustomDashboards?: boolean;
   /** True while the first page is loading. */
   readonly isLoading: boolean;
   readonly isError: boolean;
@@ -37,25 +35,37 @@ export type DashboardsInfiniteListResult = {
  * `listAllDashboards` branch, this fetches one page at a time and only when
  * `enabled` (the picker passes the dialog's open state), so opening Explore
  * Mode no longer triggers `ListDashboards`.
+ *
+ * Like `useDashboardsListQuery`, each page writes its embedded capabilities
+ * through to the shared capabilities cache entry, so opening the picker also
+ * refreshes what it may do.
  */
 export function useDashboardsInfiniteListQuery(
   universeId: number,
   options?: UseDashboardsInfiniteListQueryOptions,
 ): DashboardsInfiniteListResult {
+  const queryClient = useQueryClient();
   const service = useOptionalCustomDashboardService();
   const { isReady: isBackendReady } = useOptionalCustomDashboardsBackendState();
   const pageSize = options?.pageSize ?? DASHBOARD_PICKER_PAGE_SIZE;
 
   const query = useInfiniteQuery<CustomDashboardListResult>({
     queryKey: customDashboardQueryKeys.listInfinite(universeId, pageSize),
-    queryFn: ({ pageParam }) => {
+    queryFn: async ({ pageParam }) => {
       if (!service) {
         throw new Error('Custom dashboard service is unavailable.');
       }
-      return service.list(universeId, {
+      const page = await service.list(universeId, {
         pageSize,
         pageToken: typeof pageParam === 'string' ? pageParam : undefined,
       });
+      if (page.capabilities) {
+        queryClient.setQueryData(
+          customDashboardQueryKeys.capabilities(universeId),
+          page.capabilities,
+        );
+      }
+      return page;
     },
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (lastPage) => lastPage.nextPageToken ?? undefined,
@@ -84,7 +94,6 @@ export function useDashboardsInfiniteListQuery(
       // it only from the first page to avoid duplicating browser-local copies.
       localItems: firstPage?.localItems ?? [],
       serverItems: pages.flatMap((page) => page.items),
-      canEditCustomDashboards: firstPage?.canEditCustomDashboards,
       isLoading: query.isLoading,
       isError: query.isError,
       hasNextPage: query.hasNextPage,

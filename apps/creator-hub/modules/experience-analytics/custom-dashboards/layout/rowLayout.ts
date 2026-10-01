@@ -3,12 +3,8 @@
  * is an ordered list of `{ tiles, columnCount }` rows.
  */
 
-import {
-  MAX_TILES_PER_ROW,
-  type ChartTileConfig,
-  type CustomDashboardChartRow,
-  type TileId,
-} from '../types';
+import { MAX_TILES_PER_ROW } from '../capabilities/dashboardLimits';
+import type { ChartTileConfig, CustomDashboardChartRow, TileId } from '../types';
 import {
   getChartRowColumnCount,
   getChartRowTiles,

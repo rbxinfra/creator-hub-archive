@@ -1,13 +1,13 @@
-import {
-  MAX_TILES_PER_ROW,
-  type ChartTileConfig,
-  type CustomDashboardChartRow,
-  type CustomDashboardChartRowColumnCount,
-  type DashboardFlexLayout,
-  type DashboardGridLayout,
-  type DashboardLayoutNode,
-  type DashboardStackLayout,
-  type TileId,
+import { MAX_TILES_PER_ROW } from '../capabilities/dashboardLimits';
+import type {
+  ChartTileConfig,
+  CustomDashboardChartRow,
+  CustomDashboardChartRowColumnCount,
+  DashboardFlexLayout,
+  DashboardGridLayout,
+  DashboardLayoutNode,
+  DashboardStackLayout,
+  TileId,
 } from '../types';
 import { getChartRowColumnCount, getChartRowTiles } from './chartRow';
 

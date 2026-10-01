@@ -1,7 +1,7 @@
 import { getChartRows, withChartRows } from '../layout/dashboardLayout';
 import { singleTileRow } from '../layout/rowLayout';
 import type { ChartTileConfig, CustomDashboardConfig } from '../types';
-import { validateCustomDashboardConfig } from './validators';
+import { type DashboardValidationLimits, validateCustomDashboardConfig } from './validators';
 
 export type AddChartTileToConfigResult = {
   readonly config: CustomDashboardConfig;
@@ -17,10 +17,13 @@ export function addChartTileToConfig({
   config,
   tile,
   nextTileId,
+  limits,
 }: {
   readonly config: CustomDashboardConfig;
   readonly tile: ChartTileConfig;
   readonly nextTileId: string;
+  /** Defaults to the conservative caps; React callers pass the resolved limits. */
+  readonly limits?: DashboardValidationLimits;
 }): AddChartTileToConfigResult {
   const persistedTile: ChartTileConfig = {
     ...tile,
@@ -28,6 +31,7 @@ export function addChartTileToConfig({
   };
   const nextConfig = validateCustomDashboardConfig(
     withChartRows(config, [...getChartRows(config), singleTileRow(persistedTile)]),
+    { limits },
   );
   return {
     config: nextConfig,

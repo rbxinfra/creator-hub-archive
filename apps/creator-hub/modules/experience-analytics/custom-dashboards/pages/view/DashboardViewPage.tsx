@@ -13,8 +13,9 @@ import DashboardTitleActionHeader, {
 import InternalSandboxBanner from '../../components/InternalSandboxBanner';
 import LocalCopyBadge from '../../components/LocalCopyBadge';
 import ReadOnlyDashboardSurface from '../../components/ReadOnlyDashboardSurface';
+import { useReconcileCapabilitiesOnWriteError } from '../../hooks/useReconcileCapabilitiesOnWriteError';
 import {
-  useCanMutateCustomDashboards,
+  useCustomDashboardActions,
   useCustomDashboardService,
 } from '../../service/CustomDashboardServiceProvider';
 import useDashboardSynthesis from '../../synthesis/useDashboardSynthesis';
@@ -73,16 +74,17 @@ const DashboardViewPage: FC<DashboardViewPageProps> = ({
 }) => {
   const t = useDashboardViewTranslations();
   const service = useCustomDashboardService();
-  const canMutateDashboards = useCanMutateCustomDashboards();
+  const { canEdit } = useCustomDashboardActions();
   const { user } = useAuthentication();
   const documentQuery = useDashboardDocumentQuery(universeId, dashboardId);
   const document = documentQuery.data ?? null;
   const config = document?.config ?? EMPTY_DASHBOARD_CONFIG;
   const synthesis = useDashboardSynthesis(config);
   const [editError, setEditError] = useState<unknown>(null);
+  const reconcileCapabilities = useReconcileCapabilitiesOnWriteError(universeId);
 
   const handleEditDashboard = useCallback(() => {
-    if (!document || !canMutateDashboards) {
+    if (!document || !canEdit) {
       return;
     }
     if (document.hybridOrigin !== 'server' || !service.forkApiDashboardToLocal) {
@@ -102,9 +104,10 @@ const DashboardViewPage: FC<DashboardViewPageProps> = ({
         onEditDashboard(localCopy.id);
       })
       .catch((error: unknown) => {
+        reconcileCapabilities(error);
         setEditError(error);
       });
-  }, [canMutateDashboards, document, onEditDashboard, service, universeId, user]);
+  }, [canEdit, document, onEditDashboard, reconcileCapabilities, service, universeId, user]);
 
   if (documentQuery.isLoading) {
     return <output aria-busy='true' className='width-full min-height-[240px]' />;
@@ -143,7 +146,7 @@ const DashboardViewPage: FC<DashboardViewPageProps> = ({
             actions={
               <>
                 <div className={DASHBOARD_TITLE_ACTION_HEADER_ACTION_GROUP_CLASS}>
-                  {canMutateDashboards ? (
+                  {canEdit ? (
                     <Button variant='Emphasis' size='Medium' onClick={handleEditDashboard}>
                       {document.hybridOrigin === 'server' && service.forkApiDashboardToLocal
                         ? t.editAsLocalCopyLabel

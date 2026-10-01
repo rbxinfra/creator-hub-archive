@@ -16,6 +16,8 @@ import type { AnnotationType } from '@modules/clients/analytics/annotations/anno
 import type { TRAQIV2NumericUIMetric } from '@modules/experience-analytics-shared/constants/AnalyticsMetricDisplayConfig';
 import type { TComparisonOffset } from '@modules/experience-analytics-shared/constants/comparisonOffset';
 import type { ComputedMetric } from '@modules/experience-analytics-shared/types/ComputedMetric';
+import type { DashboardCapabilities } from './capabilities/dashboardCapabilities';
+import type { DashboardValidationLimits } from './utils/validators';
 
 // Browser-local persistence has its own version lifecycle. It must not advance
 // when the backend document contract adds a readable version.
@@ -41,51 +43,14 @@ export type CustomDashboardStatus = 'draft' | 'published';
 
 export type TileId = string;
 
-/** Hard caps; service enforces on write, rendering coerces down defensively. */
-export const MAX_SUMMARY_CARDS_PER_DASHBOARD = 6;
-export const MAX_CHART_TILES_PER_DASHBOARD = 12;
-export const MAX_DASHBOARD_NAME_LENGTH = 80;
-export const MAX_DASHBOARD_DESCRIPTION_LENGTH = 280;
-export const MAX_TILE_TITLE_LENGTH = 80;
-
 /**
- * Per-universe dashboard count cap for local-only backends (in-memory and
- * localStorage). API-backed lists must use
- * `ListDashboardsResponse.capabilities.limits.maxDashboardsPerUniverse`
- * instead of this constant — the server publishes the live runtime value and
- * remains the write authority.
+ * Dashboard caps no longer live here. `analytics-custom-dashboards` publishes
+ * the ones it enforces on the capabilities payload, and the Hub owns only the
+ * ones that are purely presentational. See
+ * `capabilities/dashboardLimits.ts` for the split, the effective-cap
+ * resolution, and the conservative fail-closed values that synchronous code
+ * (validators, local-storage backends) uses when no server has answered.
  */
-export const MAX_DASHBOARDS_PER_UNIVERSE = 16;
-
-/**
- * Write capabilities and limits returned with a dashboard list. API-backed
- * lists copy `ListDashboardsResponse.capabilities`. Local backends publish
- * only the cap they themselves enforce. A missing or non-positive
- * `maxDashboardsPerUniverse` means the client must not invent a cap.
- */
-export type CustomDashboardListCapabilities = {
-  readonly canCreate?: boolean;
-  readonly canEdit?: boolean;
-  readonly limits?: {
-    readonly maxDashboardsPerUniverse?: number;
-  };
-};
-
-export const LOCAL_DASHBOARD_LIST_CAPABILITIES: CustomDashboardListCapabilities = {
-  limits: { maxDashboardsPerUniverse: MAX_DASHBOARDS_PER_UNIVERSE },
-};
-
-/**
- * Per-universe pinned-dashboard cap. Authoritative on the backend once the
- * server-backed service enforces it; the frontend enforces the same number so
- * the UX disables pinning locally without a roundtrip. When the cap moves,
- * both sides must change together — keep this constant the single source of
- * truth on the client and mirror it server-side.
- */
-export const MAX_PINNED_DASHBOARDS = 5;
-
-/** Length-1 row = full-width; length-2 row = two half-width tiles. */
-export const MAX_TILES_PER_ROW = 2 as const;
 
 // TODO(server-backend): evaluate whether these summary-card-only aggregations
 // should move into the generated RAQI aggregation enum before the backend-backed
@@ -403,6 +368,11 @@ export type UpdateCustomDashboardInput = {
 
 export type AddChartTileInput = {
   readonly tile: ChartTileConfig;
+  /**
+   * Caps the appended config is validated against. Callers in React pass
+   * `useCustomDashboardLimits()`; omitted, the conservative caps apply.
+   */
+  readonly limits?: DashboardValidationLimits;
 };
 
 export type AddChartTileResult = {
@@ -427,17 +397,11 @@ export type CustomDashboardMutationOptions = {
 export type CustomDashboardListResult = {
   readonly items: ReadonlyArray<CustomDashboardListItem>;
   /**
-   * Server-authoritative edit capability returned with API-backed dashboard
-   * lists. Local-only services omit it because their mutation capability is
-   * determined by the active service provider instead.
+   * Server-authoritative capabilities and limits, embedded on the list
+   * response so listing surfaces need no second round trip. Absent on
+   * client-only backends and on service deployments predating DSA-6010.
    */
-  readonly canEditCustomDashboards?: boolean;
-  /**
-   * Capabilities and limits from `ListDashboardsResponse.capabilities`, or
-   * the local-backend equivalent. Absent when the payload did not include
-   * them (older servers, or a list that never loaded).
-   */
-  readonly capabilities?: CustomDashboardListCapabilities;
+  readonly capabilities?: DashboardCapabilities;
   /** Hybrid mode: local-only copies shown in a separate manage-page section. */
   readonly localItems?: ReadonlyArray<CustomDashboardListItem>;
   /** Opaque cursor for the next server page; absent when there is no next page. */

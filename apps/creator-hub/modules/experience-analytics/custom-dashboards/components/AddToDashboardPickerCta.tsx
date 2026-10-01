@@ -23,11 +23,14 @@ import { translationKey } from '@modules/analytics-translations/wrapperFunctions
 import { useAuthentication } from '@modules/authentication/providers';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { customDashboardQueryKeys } from '../hooks/customDashboardsQueryConfig';
+import { useDashboardCreateCap } from '../hooks/useDashboardCreateCap';
 import { useDashboardsInfiniteListQuery } from '../hooks/useDashboardsInfiniteListQuery';
+import { useReconcileCapabilitiesOnWriteError } from '../hooks/useReconcileCapabilitiesOnWriteError';
 import {
-  useCanMutateCustomDashboards,
+  CustomDashboardCapabilitiesFromList,
+  useCustomDashboardActions,
+  useCustomDashboardLimits,
   useCustomDashboardService,
-  useCustomDashboardsBackendState,
 } from '../service/CustomDashboardServiceProvider';
 import CustomDashboardsShell from '../shell/CustomDashboardsShell';
 import {
@@ -126,9 +129,10 @@ export const AddToDashboardPickerCtaInner: FC<AddToDashboardPickerCtaProps> = ({
   const router = useRouter();
   const { tPendingTranslation, translate } = useTranslationWrapper(useTranslation());
   const service = useCustomDashboardService();
-  const canMutateDashboards = useCanMutateCustomDashboards();
-  const { isApiBacked } = useCustomDashboardsBackendState();
+  const { canCreate, canEdit } = useCustomDashboardActions();
+  const limits = useCustomDashboardLimits();
   const queryClient = useQueryClient();
+  const reconcileCapabilities = useReconcileCapabilitiesOnWriteError(universeId);
   const { user } = useAuthentication();
   const [isOpenState, setIsOpenState] = useState(false);
   const [selectedDashboardIds, setSelectedDashboardIds] = useState<readonly string[]>([]);
@@ -142,6 +146,8 @@ export const AddToDashboardPickerCtaInner: FC<AddToDashboardPickerCtaProps> = ({
   // Cursor-paginated and gated on the dialog being open, so the picker never
   // fetches `ListDashboards` until the creator actually opens it.
   const listQuery = useDashboardsInfiniteListQuery(universeId, { enabled: isOpen });
+  // The paged list above can't count the universe; the cap reads the full list.
+  const createCap = useDashboardCreateCap(universeId, { enabled: isOpen });
 
   const addLabel = tPendingTranslation(
     'Add to dashboard',
@@ -222,6 +228,15 @@ export const AddToDashboardPickerCtaInner: FC<AddToDashboardPickerCtaProps> = ({
     'Snackbar action label after adding a chart to multiple dashboards.',
     translationKey('Action.OpenDashboardsAfterAdd', TranslationNamespace.Analytics),
   );
+  const dashboardLimitReachedLabel = tPendingTranslation(
+    'You can create up to {limit} dashboards. Add this chart to an existing dashboard instead.',
+    'Helper text under the disabled create-new-dashboard option in the add-to-dashboard picker when the experience is at its custom dashboard cap. {limit} is a locale-formatted integer.',
+    translationKey(
+      'Label.CustomDashboards.PickerDashboardLimitReached',
+      TranslationNamespace.Analytics,
+    ),
+    { limit: new Intl.NumberFormat().format(createCap.limit ?? 0) },
+  );
   const noDashboardEditAccessLabel = tPendingTranslation(
     "You don't have permission to change custom dashboards for this experience.",
     'Write-failure notice shown on the manage page when the current user lacks permission for custom dashboard mutations.',
@@ -232,13 +247,15 @@ export const AddToDashboardPickerCtaInner: FC<AddToDashboardPickerCtaProps> = ({
     listQuery.localItems.length > 0
       ? [...listQuery.localItems, ...listQuery.serverItems]
       : listQuery.serverItems;
-  // API-backed lists carry the server's `canEdit` capability. In hybrid mode,
-  // browser-local copies remain writable even when server dashboards are not.
+  // `canEdit` is the server's answer on the API backend. In hybrid mode it
+  // covers browser-local copies; a server row is still selectable because
+  // adding to it forks a local copy first and adds there.
   const canEditDashboard = (dashboard: CustomDashboardListItem): boolean =>
-    !isApiBacked ||
-    dashboard.hybridOrigin === 'localCopy' ||
-    listQuery.canEditCustomDashboards === true;
-  const canSubmit = !!capturedTile && !!user && !isDisabled && canMutateDashboards;
+    canEdit && (dashboard.hybridOrigin !== 'server' || !!service.forkApiDashboardToLocal);
+  // Opening does not wait on capabilities; the dialog gates submitting on them.
+  const canOpen = !!capturedTile && !!user && !isDisabled;
+  const canSubmit = canOpen && (canCreate || canEdit);
+  const canCreateDestination = canOpen && canCreate && !createCap.isPending && !createCap.isAtCap;
   const trimmedNewDashboardName = newDashboardName.trim();
   const willCreateNewDashboard = createNewDashboard || trimmedNewDashboardName.length > 0;
   const editableSelectedDashboardIds = selectedDashboardIds.filter((dashboardId) =>
@@ -246,7 +263,13 @@ export const AddToDashboardPickerCtaInner: FC<AddToDashboardPickerCtaProps> = ({
   );
   const hasSelection = editableSelectedDashboardIds.length > 0 || willCreateNewDashboard;
   const isSubmitting = isSubmittingDestinationId !== null;
-  const canAddSelection = canSubmit && hasSelection && !isSubmitting;
+  // Adding to an existing dashboard is an edit; a new destination is a create.
+  // The server can deny either independently.
+  const canAddSelection =
+    canSubmit &&
+    hasSelection &&
+    !isSubmitting &&
+    (willCreateNewDashboard ? canCreateDestination : canEdit);
 
   const getAddedToastTitle = (destinations: readonly AddedDashboardDestination[]): string => {
     if (destinations.length === 1 && destinations[0]) {
@@ -296,7 +319,7 @@ export const AddToDashboardPickerCtaInner: FC<AddToDashboardPickerCtaProps> = ({
             await service.addChartTile(
               universeId,
               destination.id,
-              { tile: capturedTile },
+              { tile: capturedTile, limits },
               { actor: { userId: user.id, username: user.name } },
             );
             return { didSucceed: true, destination, retry: { selectedDashboardId: dashboard.id } };
@@ -322,6 +345,7 @@ export const AddToDashboardPickerCtaInner: FC<AddToDashboardPickerCtaProps> = ({
                 config: EMPTY_DASHBOARD_CONFIG,
                 tile: capturedTile,
                 nextTileId: createTileId(),
+                limits,
               });
               const destination = await service.create({
                 universeId,
@@ -360,6 +384,7 @@ export const AddToDashboardPickerCtaInner: FC<AddToDashboardPickerCtaProps> = ({
           setCreateNewDashboard(false);
           setNewDashboardName('');
         }
+        reconcileCapabilities(failedAddition.error);
         setWriteError(failedAddition.error);
         return;
       }
@@ -378,6 +403,7 @@ export const AddToDashboardPickerCtaInner: FC<AddToDashboardPickerCtaProps> = ({
         actionLabel: addedDashboards.length === 1 ? openDashboardLabel : openDashboardsLabel,
       });
     } catch (error) {
+      reconcileCapabilities(error);
       setWriteError(error);
     } finally {
       setIsSubmittingDestinationId(null);
@@ -385,7 +411,7 @@ export const AddToDashboardPickerCtaInner: FC<AddToDashboardPickerCtaProps> = ({
   };
 
   const handleButtonClick = useCallback((): void => {
-    if (!canSubmit) {
+    if (!canOpen) {
       return;
     }
     setSelectedDashboardIds([]);
@@ -393,7 +419,7 @@ export const AddToDashboardPickerCtaInner: FC<AddToDashboardPickerCtaProps> = ({
     setNewDashboardName('');
     setWriteError(null);
     setIsOpen(true);
-  }, [canSubmit, setIsOpen]);
+  }, [canOpen, setIsOpen]);
 
   useEffect(() => {
     onRequestOpenChange?.(handleButtonClick);
@@ -443,20 +469,20 @@ export const AddToDashboardPickerCtaInner: FC<AddToDashboardPickerCtaProps> = ({
       type='button'
       variant='Standard'
       size='Medium'
-      isDisabled={!canSubmit}
+      isDisabled={!canOpen}
       onClick={handleButtonClick}>
       {addLabel}
     </Button>
   );
   const trigger = renderTrigger
-    ? renderTrigger({ isDisabled: !canSubmit, label: addLabel, onClick: handleButtonClick })
+    ? renderTrigger({ isDisabled: !canOpen, label: addLabel, onClick: handleButtonClick })
     : button;
 
   return (
     <>
       {renderTrigger ? (
         trigger
-      ) : !canSubmit ? (
+      ) : !canOpen ? (
         <Tooltip title={disabledLabel} position='top-center'>
           <TooltipTrigger asChild>
             <span>{trigger}</span>
@@ -566,7 +592,7 @@ export const AddToDashboardPickerCtaInner: FC<AddToDashboardPickerCtaProps> = ({
                     placement='Start'
                     label={newDashboardLabel}
                     isChecked={willCreateNewDashboard}
-                    isDisabled={!canSubmit || isSubmitting}
+                    isDisabled={!canCreateDestination || isSubmitting}
                     onCheckedChange={handleCreateNewDashboardChange}
                   />
                   {/* A Medium Checkbox is `size-600` plus its `gap-medium` label offset. */}
@@ -576,11 +602,16 @@ export const AddToDashboardPickerCtaInner: FC<AddToDashboardPickerCtaProps> = ({
                     <TextInput
                       size='Medium'
                       placeholder={newDashboardNamePlaceholder}
-                      isDisabled={!canSubmit || isSubmitting}
+                      isDisabled={!canCreateDestination || isSubmitting}
                       value={newDashboardName}
                       onChange={handleNewDashboardNameChange}
                     />
                   </div>
+                  {createCap.isAtCap && canCreate ? (
+                    <p className='text-body-small content-muted margin-none padding-left-[calc(var(--size-600)+var(--gap-medium))]'>
+                      {dashboardLimitReachedLabel}
+                    </p>
+                  ) : null}
                 </div>
               </div>
             </DialogBody>
@@ -630,9 +661,13 @@ export const AddToDashboardPickerCtaInner: FC<AddToDashboardPickerCtaProps> = ({
   );
 };
 
+// The picker is mounted, closed, beside every chart that offers it. Its list
+// query supplies capabilities when the dialog opens, so mounting costs nothing.
 const AddToDashboardPickerCta: FC<AddToDashboardPickerCtaProps> = (props) => (
   <CustomDashboardsShell universeId={props.universeId}>
-    <AddToDashboardPickerCtaInner {...props} />
+    <CustomDashboardCapabilitiesFromList>
+      <AddToDashboardPickerCtaInner {...props} />
+    </CustomDashboardCapabilitiesFromList>
   </CustomDashboardsShell>
 );
 

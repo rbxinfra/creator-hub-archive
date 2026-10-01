@@ -3,9 +3,9 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useAuthentication } from '@modules/authentication/providers';
 import { CustomDashboardVersionConflictError } from '../../../errors';
 import { customDashboardQueryKeys } from '../../../hooks/customDashboardsQueryConfig';
+import { useReconcileCapabilitiesOnWriteError } from '../../../hooks/useReconcileCapabilitiesOnWriteError';
 import { useCustomDashboardService } from '../../../service/CustomDashboardServiceProvider';
 import type { CustomDashboardListItem, CustomDashboardListResult } from '../../../types';
-import { MAX_PINNED_DASHBOARDS } from '../../../types';
 import { sortDashboardsForList } from '../../../utils/sortDashboards';
 import {
   createNewEditorWorkingCopy,
@@ -67,6 +67,8 @@ type UseDashboardActionsArgs = {
   readonly onDashboardCreated: (workingCopy: EditorWorkingCopy) => void;
   /** Current pinned-dashboard count, for the optimistic pin cap guard. */
   readonly pinnedCount: number;
+  /** Resolved per-universe pin cap from the capabilities payload. */
+  readonly maxPinnedDashboards: number;
 };
 
 type UseDashboardActionsResult = {
@@ -89,6 +91,7 @@ export function useDashboardActions({
   onEditDashboard,
   onDashboardCreated,
   pinnedCount,
+  maxPinnedDashboards,
 }: UseDashboardActionsArgs): UseDashboardActionsResult {
   const service = useCustomDashboardService();
   const queryClient = useQueryClient();
@@ -97,6 +100,19 @@ export function useDashboardActions({
   const [confirmDelete, setConfirmDelete] = useState<ConfirmingDelete>({ status: 'idle' });
   const [confirmRename, setConfirmRename] = useState<ConfirmingRename>({ status: 'idle' });
   const [writeFailure, setWriteFailure] = useState<DashboardWriteFailure | null>(null);
+  const reconcileCapabilities = useReconcileCapabilitiesOnWriteError(universeId);
+
+  // Every failure path reports through here: a permission, validation, or quota
+  // rejection means the cached capabilities may be wrong, so they refresh
+  // without waiting for the stale window or a refocus. `reconcileCapabilities`
+  // ignores every other error class.
+  const reportWriteFailure = useCallback(
+    (failure: DashboardWriteFailure) => {
+      reconcileCapabilities(failure.error);
+      setWriteFailure(failure);
+    },
+    [reconcileCapabilities],
+  );
 
   const listQueryKey = customDashboardQueryKeys.list(universeId);
   const pinWritersRef = useRef(new Map<string, SerializedIntentWriter<boolean>>());
@@ -186,13 +202,13 @@ export function useDashboardActions({
           if (error instanceof CustomDashboardVersionConflictError) {
             return;
           }
-          setWriteFailure({ error, operation: 'pin' });
+          reportWriteFailure({ error, operation: 'pin' });
         },
       });
       pinWritersRef.current.set(dashboardId, writer);
       return writer;
     },
-    [service, universeId, invalidateList],
+    [service, universeId, invalidateList, reportWriteFailure],
   );
 
   const handlePinToggle = useCallback(
@@ -201,7 +217,7 @@ export function useDashboardActions({
       // stale cache or race could still fire a doomed pin. The service also
       // enforces the cap, but blocking here avoids a wasted optimistic flip
       // + rollback. Already-pinned rows stay pinnable (idempotent at the cap).
-      if (nextPinned && pinnedCount >= MAX_PINNED_DASHBOARDS) {
+      if (nextPinned && pinnedCount >= maxPinnedDashboards) {
         return;
       }
       // Optimistic in place: flip `isPinned` without re-sorting the cached
@@ -214,13 +230,13 @@ export function useDashboardActions({
       replaceItemInCache(dashboard.id, (item) => ({ ...item, isPinned: nextPinned }), false);
       getPinWriter(dashboard.id).submit(nextPinned);
     },
-    [getPinWriter, pinnedCount, replaceItemInCache],
+    [getPinWriter, maxPinnedDashboards, pinnedCount, replaceItemInCache],
   );
 
   const handleDuplicate = useCallback(
     (dashboard: CustomDashboardListItem) => {
       if (!user) {
-        setWriteFailure({
+        reportWriteFailure({
           error: new Error(
             "Can't duplicate this dashboard yet — user information hasn't finished loading.",
           ),
@@ -234,10 +250,10 @@ export function useDashboardActions({
           createdByUsername: user.name,
         })
         .catch((error: unknown) => {
-          setWriteFailure({ error, operation: 'duplicate' });
+          reportWriteFailure({ error, operation: 'duplicate' });
         });
     },
-    [service, universeId, user],
+    [reportWriteFailure, service, universeId, user],
   );
 
   const handleEdit = useCallback(
@@ -247,7 +263,7 @@ export function useDashboardActions({
         return;
       }
       if (!user) {
-        setWriteFailure({
+        reportWriteFailure({
           error: new Error(
             "Can't create a local copy yet — user information hasn't finished loading.",
           ),
@@ -262,10 +278,10 @@ export function useDashboardActions({
         })
         .then(onEditDashboard)
         .catch((error: unknown) => {
-          setWriteFailure({ error, operation: 'edit' });
+          reportWriteFailure({ error, operation: 'edit' });
         });
     },
-    [onEditDashboard, service, universeId, user],
+    [onEditDashboard, reportWriteFailure, service, universeId, user],
   );
 
   const handleDelete = useCallback((dashboard: CustomDashboardListItem) => {
@@ -290,9 +306,9 @@ export function useDashboardActions({
     } catch (error) {
       invalidateList();
       setConfirmDelete({ status: 'idle' });
-      setWriteFailure({ error, operation: 'delete' });
+      reportWriteFailure({ error, operation: 'delete' });
     }
-  }, [confirmDelete, invalidateList, removeItemFromCache, service, universeId]);
+  }, [confirmDelete, invalidateList, removeItemFromCache, reportWriteFailure, service, universeId]);
 
   const handleRename = useCallback((dashboard: CustomDashboardListItem) => {
     setConfirmRename({ status: 'awaiting', dashboard });
@@ -325,15 +341,15 @@ export function useDashboardActions({
       } catch (error) {
         invalidateList();
         setConfirmRename({ status: 'idle' });
-        setWriteFailure({ error, operation: 'rename' });
+        reportWriteFailure({ error, operation: 'rename' });
       }
     },
-    [confirmRename, invalidateList, replaceItemInCache, service, universeId],
+    [confirmRename, invalidateList, replaceItemInCache, reportWriteFailure, service, universeId],
   );
 
   const handleCreate = useCallback(async () => {
     if (!user) {
-      setWriteFailure({
+      reportWriteFailure({
         error: new Error(
           "Can't create a dashboard yet — user information hasn't finished loading.",
         ),
@@ -351,9 +367,9 @@ export function useDashboardActions({
       });
       onDashboardCreated(workingCopy);
     } catch (error) {
-      setWriteFailure({ error, operation: 'create' });
+      reportWriteFailure({ error, operation: 'create' });
     }
-  }, [service, universeId, user, onDashboardCreated]);
+  }, [onDashboardCreated, reportWriteFailure, service, universeId, user]);
 
   const clearWriteError = useCallback(() => {
     setWriteFailure(null);

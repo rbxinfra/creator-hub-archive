@@ -144,6 +144,14 @@ export function useManagePageTranslations() {
       'Per-row action menu item that creates a copy of the dashboard in place.',
       translationKey('Action.CustomDashboards.Duplicate', TranslationNamespace.Analytics),
     ),
+    rowMenuDuplicateAtCapDescription: tPendingTranslation(
+      'Dashboard limit reached',
+      'Description under the disabled Duplicate menu item when the experience already has the maximum number of custom dashboards.',
+      translationKey(
+        'Description.CustomDashboards.DuplicateAtLimit',
+        TranslationNamespace.Analytics,
+      ),
+    ),
     rowMenuDelete: tPendingTranslation(
       'Delete',
       'Action label for deleting a custom dashboard.',
@@ -326,6 +334,16 @@ export function useManagePageTranslations() {
       'Inline validation message under the rename-dashboard text input when the field is empty after trimming.',
       translationKey('Validation.CustomDashboards.Rename.Required', TranslationNamespace.Analytics),
     ),
+    renameValidationTooLong: (args: { max: string }) =>
+      tPendingTranslation(
+        'Dashboard name cannot exceed {max} characters.',
+        'Inline validation message under the rename-dashboard text input when the value exceeds the maximum length. {max} is the integer length cap.',
+        translationKey(
+          'Validation.CustomDashboards.Rename.TooLong',
+          TranslationNamespace.Analytics,
+        ),
+        args,
+      ),
     renameValidationBlocked: tPendingTranslation(
       'This name contains words that aren’t allowed. Please choose a different name.',
       'Error shown below the formula name input when the entered name fails text moderation (e.g. profanity).',

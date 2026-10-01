@@ -2,7 +2,7 @@ import { type FC, useCallback, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
 import { useQueryClient } from '@tanstack/react-query';
 import { OverflowTitle } from '@rbx/analytics-ui';
-import { Button } from '@rbx/foundation-ui';
+import { Button, Tooltip, TooltipTrigger } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
@@ -22,12 +22,14 @@ import {
   CustomDashboardVersionConflictError,
 } from '../../errors';
 import { customDashboardQueryKeys } from '../../hooks/customDashboardsQueryConfig';
+import { useReconcileCapabilitiesOnWriteError } from '../../hooks/useReconcileCapabilitiesOnWriteError';
 import {
   type UserDisplayNamesById,
   useUserDisplayNamesQuery,
 } from '../../hooks/useUserDisplayNamesQuery';
 import {
-  useCanMutateCustomDashboards,
+  useCustomDashboardActions,
+  useCustomDashboardActionsResolved,
   useCustomDashboardService,
 } from '../../service/CustomDashboardServiceProvider';
 import useDashboardSynthesis from '../../synthesis/useDashboardSynthesis';
@@ -73,6 +75,14 @@ function usePreviewTranslations() {
       "Couldn't save this dashboard. Try again.",
       'Inline error shown in the editor header when saving a custom dashboard fails.',
       translationKey('Error.CustomDashboards.SaveFailed', TranslationNamespace.Analytics),
+    ),
+    publishPermissionDeniedLabel: tPendingTranslation(
+      "You don't have permission to save dashboards for this experience.",
+      'Tooltip on the disabled Publish or Save button in dashboard preview when the user lacks permission to save dashboard changes.',
+      translationKey(
+        'Description.CustomDashboards.Preview.PublishPermissionDenied',
+        TranslationNamespace.Analytics,
+      ),
     ),
     savePermissionDeniedErrorLabel: tPendingTranslation(
       "You don't have permission to save this dashboard.",
@@ -169,7 +179,8 @@ const DashboardPreviewPage: FC<DashboardPreviewPageProps> = ({ draftId, onBackTo
   const t = usePreviewTranslations();
   const router = useRouter();
   const service = useCustomDashboardService();
-  const canMutateDashboards = useCanMutateCustomDashboards();
+  const actions = useCustomDashboardActions();
+  const areActionsResolved = useCustomDashboardActionsResolved();
   const queryClient = useQueryClient();
   const publishInFlightRef = useRef(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -186,6 +197,11 @@ const DashboardPreviewPage: FC<DashboardPreviewPageProps> = ({ draftId, onBackTo
   }
   const config = workingCopy?.config ?? EMPTY_DASHBOARD_CONFIG;
   const universeId = workingCopy?.universeId;
+  const reconcileCapabilities = useReconcileCapabilitiesOnWriteError(universeId ?? 0);
+  // Publishing from preview creates or updates first, and the server
+  // authorizes publish separately from either.
+  const canPublishWorkingCopy =
+    actions.canPublish && (workingCopy?.dashboardId === null ? actions.canCreate : actions.canEdit);
   const synthesis = useDashboardSynthesis(config);
   const createdByUserId = workingCopy?.createdByUserId;
   const attributionUserIds = useMemo(
@@ -231,7 +247,7 @@ const DashboardPreviewPage: FC<DashboardPreviewPageProps> = ({ draftId, onBackTo
     if (
       !workingCopy ||
       universeId === undefined ||
-      !canMutateDashboards ||
+      !canPublishWorkingCopy ||
       isSaving ||
       publishInFlightRef.current
     ) {
@@ -285,6 +301,7 @@ const DashboardPreviewPage: FC<DashboardPreviewPageProps> = ({ draftId, onBackTo
           `/dashboard/creations/experiences/${universeId}/analytics/dashboards/${savedDashboardId}`,
         );
       } catch (error) {
+        reconcileCapabilities(error);
         if (error instanceof CustomDashboardVersionConflictError) {
           onBackToEditor();
           return;
@@ -296,16 +313,26 @@ const DashboardPreviewPage: FC<DashboardPreviewPageProps> = ({ draftId, onBackTo
       }
     })();
   }, [
-    canMutateDashboards,
+    canPublishWorkingCopy,
     isSaving,
     onBackToEditor,
     queryClient,
+    reconcileCapabilities,
     router,
     service,
     universeId,
     workingCopy,
   ]);
   const saveErrorLabel = getSaveErrorLabel(saveError, t);
+  const publishButton = (
+    <Button
+      variant='Emphasis'
+      size='Medium'
+      isDisabled={universeId === undefined || !canPublishWorkingCopy || isSaving}
+      onClick={handlePublish}>
+      {workingCopy?.dashboardId === null ? t.publishLabel : t.saveLabel}
+    </Button>
+  );
 
   if (!workingCopy) {
     return (
@@ -353,13 +380,15 @@ const DashboardPreviewPage: FC<DashboardPreviewPageProps> = ({ draftId, onBackTo
                     <Button variant='Standard' size='Medium' onClick={handleCancel}>
                       {t.cancelLabel}
                     </Button>
-                    <Button
-                      variant='Emphasis'
-                      size='Medium'
-                      isDisabled={universeId === undefined || !canMutateDashboards || isSaving}
-                      onClick={handlePublish}>
-                      {workingCopy.dashboardId === null ? t.publishLabel : t.saveLabel}
-                    </Button>
+                    {canPublishWorkingCopy || !areActionsResolved ? (
+                      publishButton
+                    ) : (
+                      <Tooltip title={t.publishPermissionDeniedLabel} position='top-center'>
+                        <TooltipTrigger asChild>
+                          <span>{publishButton}</span>
+                        </TooltipTrigger>
+                      </Tooltip>
+                    )}
                   </div>
                   {saveErrorLabel ? (
                     <p role='alert' className='text-body-small content-system-alert margin-none'>

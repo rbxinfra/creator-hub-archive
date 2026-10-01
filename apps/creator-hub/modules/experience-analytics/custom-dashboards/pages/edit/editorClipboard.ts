@@ -1,3 +1,7 @@
+import {
+  CONSERVATIVE_DASHBOARD_LIMITS,
+  type EffectiveDashboardLimits,
+} from '../../capabilities/dashboardLimits';
 import { getChartRowColumnCount, getChartRowTiles } from '../../layout/chartRow';
 import {
   getChartRows,
@@ -12,14 +16,12 @@ import {
   flattenRows,
   type Rows,
 } from '../../layout/rowLayout';
-import {
-  MAX_CHART_TILES_PER_DASHBOARD,
-  MAX_SUMMARY_CARDS_PER_DASHBOARD,
-  type ChartTileConfig,
-  type CustomDashboardConfig,
-  type CustomDashboardTile,
-  type SummaryCardTileConfig,
-  type TileId,
+import type {
+  ChartTileConfig,
+  CustomDashboardConfig,
+  CustomDashboardTile,
+  SummaryCardTileConfig,
+  TileId,
 } from '../../types';
 import { cloneTileWithNewId } from '../../utils/cloneTile';
 import { createTileId } from '../../utils/createTileId';
@@ -31,6 +33,16 @@ export type SelectedCanvasTile =
 export type CanvasClipboardTile = SummaryCardTileConfig | ChartTileConfig;
 
 type NextTileId = () => string;
+
+/**
+ * Effective tile caps for a paste or duplicate. Callers pass the resolved
+ * `useCustomDashboardLimits()` values; the default keeps these helpers usable
+ * from contexts with no provider, at the conservative fail-closed caps.
+ */
+export type ClipboardTileLimits = Pick<
+  EffectiveDashboardLimits,
+  'maxSummaryCardsPerDashboard' | 'maxChartTilesPerDashboard'
+>;
 
 export function getSelectedCanvasTile(
   config: CustomDashboardConfig,
@@ -51,8 +63,9 @@ export function duplicateSummaryCard(
   summaryCards: ReadonlyArray<SummaryCardTileConfig>,
   tileId: TileId,
   nextTileId: NextTileId = createTileId,
+  limits: ClipboardTileLimits = CONSERVATIVE_DASHBOARD_LIMITS,
 ): ReadonlyArray<SummaryCardTileConfig> {
-  if (summaryCards.length >= MAX_SUMMARY_CARDS_PER_DASHBOARD) {
+  if (summaryCards.length >= limits.maxSummaryCardsPerDashboard) {
     return summaryCards;
   }
   const sourceIndex = summaryCards.findIndex((tile) => tile.tileId === tileId);
@@ -69,12 +82,13 @@ export function duplicateChartTileInRows(
   rows: Rows,
   tileId: TileId,
   nextTileId: NextTileId = createTileId,
+  limits: ClipboardTileLimits = CONSERVATIVE_DASHBOARD_LIMITS,
 ): Rows {
   const sourceTile = flattenRows(rows).find((tile) => tile.tileId === tileId);
   if (!sourceTile) {
     return rows;
   }
-  return pasteChartTileInRows(rows, sourceTile, tileId, nextTileId);
+  return pasteChartTileInRows(rows, sourceTile, tileId, nextTileId, limits);
 }
 
 export function pasteChartTileInRows(
@@ -82,8 +96,9 @@ export function pasteChartTileInRows(
   sourceTile: ChartTileConfig,
   selectedChartTileId: TileId | null,
   nextTileId: NextTileId = createTileId,
+  limits: ClipboardTileLimits = CONSERVATIVE_DASHBOARD_LIMITS,
 ): Rows {
-  if (flattenRows(rows).length >= MAX_CHART_TILES_PER_DASHBOARD) {
+  if (flattenRows(rows).length >= limits.maxChartTilesPerDashboard) {
     return rows;
   }
   const pastedTile = cloneTileWithNewId(sourceTile, nextTileId);
@@ -119,10 +134,11 @@ export function pasteCanvasTile(
   clipboardTile: CanvasClipboardTile,
   selectedTile: SelectedCanvasTile | null,
   nextTileId: NextTileId = createTileId,
+  limits: ClipboardTileLimits = CONSERVATIVE_DASHBOARD_LIMITS,
 ): CustomDashboardConfig {
   if (clipboardTile.type === 'SummaryCard') {
     const summaryCards = getSummaryCards(config);
-    if (summaryCards.length >= MAX_SUMMARY_CARDS_PER_DASHBOARD) {
+    if (summaryCards.length >= limits.maxSummaryCardsPerDashboard) {
       return config;
     }
     const pastedTile = cloneTileWithNewId(clipboardTile, nextTileId);
@@ -140,7 +156,13 @@ export function pasteCanvasTile(
   }
   const selectedChartTileId = selectedTile?.type === 'Chart' ? selectedTile.tileId : null;
   const chartRows = getChartRows(config);
-  const nextRows = pasteChartTileInRows(chartRows, clipboardTile, selectedChartTileId, nextTileId);
+  const nextRows = pasteChartTileInRows(
+    chartRows,
+    clipboardTile,
+    selectedChartTileId,
+    nextTileId,
+    limits,
+  );
   if (nextRows === chartRows) {
     return config;
   }

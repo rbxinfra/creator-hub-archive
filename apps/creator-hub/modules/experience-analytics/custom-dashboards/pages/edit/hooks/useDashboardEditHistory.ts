@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
-import { validateCustomDashboardConfig, validateDashboardName } from '../../../utils/validators';
+import type { DashboardValidationLimits } from '../../../utils/validators';
 import { getDashboardDraftSignature, type DashboardDraft } from './dashboardDraftState';
+import { validateDraftGrowth } from './validateDraftGrowth';
 
 const DEFAULT_MAX_HISTORY_DEPTH = 50;
 
@@ -15,6 +16,11 @@ type DashboardEditHistoryState = {
 type UseDashboardEditHistoryArgs = {
   readonly historyKey: string | null;
   readonly persistedDraft: DashboardDraft | null;
+  /**
+   * Resolved server caps. A user commit may not grow past them; an already
+   * over-cap dashboard stays editable (see `validateDraftGrowth`).
+   */
+  readonly limits?: DashboardValidationLimits;
   readonly maxDepth?: number;
 };
 
@@ -22,7 +28,14 @@ type UseDashboardEditHistoryResult = {
   readonly draft: DashboardDraft | null;
   readonly canUndo: boolean;
   readonly canRedo: boolean;
-  readonly commitDraft: (nextDraft: DashboardDraft) => void;
+  /**
+   * Pass `hydrate` for drafts that come from the server or from control
+   * hydration rather than a user edit; those skip the caps entirely.
+   */
+  readonly commitDraft: (
+    nextDraft: DashboardDraft,
+    options?: { readonly hydrate?: boolean },
+  ) => void;
   readonly undoDraft: () => void;
   readonly redoDraft: () => void;
 };
@@ -40,13 +53,6 @@ const emptyHistoryState = (
 
 const getDraftSignature = (draft: DashboardDraft | null): string | null =>
   draft ? getDashboardDraftSignature(draft) : null;
-
-function validateDashboardDraft(draft: DashboardDraft): DashboardDraft {
-  return {
-    name: validateDashboardName(draft.name),
-    config: validateCustomDashboardConfig(draft.config),
-  };
-}
 
 function getSyncedHistoryState({
   current,
@@ -98,6 +104,7 @@ function getSyncedHistoryState({
 export default function useDashboardEditHistory({
   historyKey,
   persistedDraft,
+  limits,
   maxDepth = DEFAULT_MAX_HISTORY_DEPTH,
 }: UseDashboardEditHistoryArgs): UseDashboardEditHistoryResult {
   const initialPersistedSignature = getDraftSignature(persistedDraft);
@@ -123,9 +130,15 @@ export default function useDashboardEditHistory({
     }
   }
 
+  const presentDraft = state.present;
   const commitDraft = useCallback(
-    (nextDraft: DashboardDraft) => {
-      const validatedDraft = validateDashboardDraft(nextDraft);
+    (nextDraft: DashboardDraft, options?: { readonly hydrate?: boolean }) => {
+      // Validate against the committed present so caps only block growth.
+      const validatedDraft = validateDraftGrowth(
+        nextDraft,
+        presentDraft,
+        options?.hydrate ? null : limits,
+      );
       setState((current) => {
         const currentSignature = getDraftSignature(current.present);
         const nextSignature = getDashboardDraftSignature(validatedDraft);
@@ -144,7 +157,7 @@ export default function useDashboardEditHistory({
         };
       });
     },
-    [maxDepth, setState],
+    [limits, maxDepth, presentDraft, setState],
   );
 
   const undoDraft = useCallback(() => {

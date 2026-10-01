@@ -9,23 +9,21 @@ import {
 import type { TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
 import { ChartType } from '@modules/charts-generic/charts/types/ChartTypes';
 import { AnnotationType } from '@modules/clients/analytics/annotations/annotations';
-import { MAX_TABLE_METRIC_COLUMNS } from '@modules/experience-analytics-shared/components/RAQIV2/table/AnalyticsTableMetricColumn';
 import { isNumericUIMetric } from '@modules/experience-analytics-shared/constants/AnalyticsMetricDisplayConfig';
 import type { ComputedMetric } from '@modules/experience-analytics-shared/types/ComputedMetric';
 import {
   deserializeComputedMetricFromQueryParam,
   serializeComputedMetricToQueryParam,
 } from '@modules/experience-analytics-shared/types/ComputedMetricQueryParam';
+import {
+  CONSERVATIVE_DASHBOARD_LIMITS,
+  type EffectiveDashboardLimits,
+} from '../capabilities/dashboardLimits';
 import { CustomDashboardValidationError } from '../errors';
 import {
   CUSTOM_DASHBOARD_CHART_TYPES,
-  CUSTOM_DASHBOARD_CURRENT_SCHEMA_VERSION,
+  LOCAL_STORAGE_DOCUMENT_SCHEMA_VERSION,
   CustomDashboardSummaryCardAggregation,
-  MAX_CHART_TILES_PER_DASHBOARD,
-  MAX_DASHBOARD_DESCRIPTION_LENGTH,
-  MAX_DASHBOARD_NAME_LENGTH,
-  MAX_SUMMARY_CARDS_PER_DASHBOARD,
-  MAX_TILE_TITLE_LENGTH,
   type ChartAggregation,
   type ChartTileConfig,
   type ChartTileSmoothing,
@@ -389,22 +387,42 @@ function validatePlainText(value: string, field: string): string {
 }
 
 /**
+ * Write-time caps the validators enforce. Write paths pass the resolved limits
+ * from `useCustomDashboardLimits()`, or default to
+ * `CONSERVATIVE_DASHBOARD_LIMITS` outside React. Read paths pass `null`: the
+ * server already accepted the document, possibly under a cap higher than the
+ * Hub's fallback, so re-checking it would make a valid dashboard unloadable.
+ */
+export type DashboardValidationLimits = Pick<
+  EffectiveDashboardLimits,
+  | 'maxDashboardNameLength'
+  | 'maxDashboardDescriptionLength'
+  | 'maxTileTitleLength'
+  | 'maxSummaryCardsPerDashboard'
+  | 'maxChartTilesPerDashboard'
+  | 'maxTableMetricColumns'
+> | null;
+
+/**
  * Validate a user-provided dashboard name, returning the trimmed value. The
  * local persistence services call this before writing; API-backed writes
  * delegate policy validation to the authoritative service. UI code may call it
  * pre-submit to surface inline errors. Throws
  * `CustomDashboardValidationError('name', ...)` when empty or longer than
- * `MAX_DASHBOARD_NAME_LENGTH`.
+ * `limits.maxDashboardNameLength`.
  */
-export function validateDashboardName(raw: string): string {
+export function validateDashboardName(
+  raw: string,
+  limits: DashboardValidationLimits = CONSERVATIVE_DASHBOARD_LIMITS,
+): string {
   const name = validatePlainText(trimmed(raw), 'name');
   if (name.length === 0) {
     throw new CustomDashboardValidationError('name', 'Dashboard name is required.');
   }
-  if (name.length > MAX_DASHBOARD_NAME_LENGTH) {
+  if (limits && name.length > limits.maxDashboardNameLength) {
     throw new CustomDashboardValidationError(
       'name',
-      `Dashboard name cannot exceed ${MAX_DASHBOARD_NAME_LENGTH} characters.`,
+      `Dashboard name cannot exceed ${limits.maxDashboardNameLength} characters.`,
     );
   }
   return name;
@@ -417,15 +435,18 @@ export function validateDashboardName(raw: string): string {
  * `CustomDashboardValidationError('description', ...)` when over the length
  * cap.
  */
-export function validateDashboardDescription(raw: string | undefined): string | undefined {
+export function validateDashboardDescription(
+  raw: string | undefined,
+  limits: DashboardValidationLimits = CONSERVATIVE_DASHBOARD_LIMITS,
+): string | undefined {
   if (raw === undefined) {
     return undefined;
   }
   const description = validatePlainText(trimmed(raw), 'description');
-  if (description.length > MAX_DASHBOARD_DESCRIPTION_LENGTH) {
+  if (limits && description.length > limits.maxDashboardDescriptionLength) {
     throw new CustomDashboardValidationError(
       'description',
-      `Description cannot exceed ${MAX_DASHBOARD_DESCRIPTION_LENGTH} characters.`,
+      `Description cannot exceed ${limits.maxDashboardDescriptionLength} characters.`,
     );
   }
   return description.length === 0 ? undefined : description;
@@ -509,16 +530,20 @@ function validateComputedMetric(value: unknown, field: string): ComputedMetric {
   return normalized;
 }
 
-function validateTileTitle(title: unknown, field: string): string | undefined {
+function validateTileTitle(
+  title: unknown,
+  field: string,
+  limits: DashboardValidationLimits,
+): string | undefined {
   if (title === undefined || title === null) {
     return undefined;
   }
   const str = asString(title, field);
   const trimmedStr = validatePlainText(trimmed(str), field);
-  if (trimmedStr.length > MAX_TILE_TITLE_LENGTH) {
+  if (limits && trimmedStr.length > limits.maxTileTitleLength) {
     throw new CustomDashboardValidationError(
       field,
-      `Tile title cannot exceed ${MAX_TILE_TITLE_LENGTH} characters.`,
+      `Tile title cannot exceed ${limits.maxTileTitleLength} characters.`,
     );
   }
   return trimmedStr.length === 0 ? undefined : trimmedStr;
@@ -722,7 +747,11 @@ function validateChartTileMetric(
   };
 }
 
-function validateSummaryCard(tile: Record<string, unknown>, field: string): SummaryCardTileConfig {
+function validateSummaryCard(
+  tile: Record<string, unknown>,
+  field: string,
+  limits: DashboardValidationLimits,
+): SummaryCardTileConfig {
   const overlaysRecord = isRecord(tile.overlays) ? tile.overlays : undefined;
   const metric = validateMetricReference(tile.metric, `${field}.metric`);
   const aggregation = validateSummaryCardAggregation(tile.aggregation, `${field}.aggregation`);
@@ -738,7 +767,7 @@ function validateSummaryCard(tile: Record<string, unknown>, field: string): Summ
   return {
     type: 'SummaryCard',
     tileId: asNonEmptyString(tile.tileId, `${field}.tileId`),
-    title: validateTileTitle(tile.title, `${field}.title`),
+    title: validateTileTitle(tile.title, `${field}.title`, limits),
     titleSource: validateOptionalSummaryCardTitleSource(tile.titleSource, `${field}.titleSource`),
     metric,
     aggregation: supportedAggregation,
@@ -754,7 +783,11 @@ function validateSummaryCard(tile: Record<string, unknown>, field: string): Summ
   };
 }
 
-function validateChartTile(tile: Record<string, unknown>, field: string): ChartTileConfig {
+function validateChartTile(
+  tile: Record<string, unknown>,
+  field: string,
+  limits: DashboardValidationLimits,
+): ChartTileConfig {
   const dataSpecRecord = asRecord(tile.dataSpec, `${field}.dataSpec`);
   const chartSpecRecord = asRecord(tile.chartSpec, `${field}.chartSpec`);
   const chartType = asString(chartSpecRecord.chartType, `${field}.chartSpec.chartType`);
@@ -799,10 +832,16 @@ function validateChartTile(tile: Record<string, unknown>, field: string): ChartT
       `${field}.dataSpec.metrics must contain exactly one metric.`,
     );
   }
-  if (isTable && (metrics.length < 1 || metrics.length > MAX_TABLE_METRIC_COLUMNS)) {
+  if (isTable && metrics.length < 1) {
     throw new CustomDashboardValidationError(
       `${field}.dataSpec.metrics`,
-      `${field}.dataSpec.metrics must contain between 1 and ${MAX_TABLE_METRIC_COLUMNS} metrics for table charts.`,
+      `${field}.dataSpec.metrics must contain at least 1 metric for table charts.`,
+    );
+  }
+  if (isTable && limits && metrics.length > limits.maxTableMetricColumns) {
+    throw new CustomDashboardValidationError(
+      `${field}.dataSpec.metrics`,
+      `${field}.dataSpec.metrics must contain between 1 and ${limits.maxTableMetricColumns} metrics for table charts.`,
     );
   }
   const rawBreakdownDimensions = dataSpecRecord.breakdownDimensions;
@@ -827,7 +866,7 @@ function validateChartTile(tile: Record<string, unknown>, field: string): ChartT
   return {
     type: 'Chart',
     tileId: asNonEmptyString(tile.tileId, `${field}.tileId`),
-    title: validateTileTitle(tile.title, `${field}.title`),
+    title: validateTileTitle(tile.title, `${field}.title`, limits),
     dataSpec: {
       metrics,
       aggregation: validateOptionalChartAggregation(
@@ -852,15 +891,23 @@ function validateChartTile(tile: Record<string, unknown>, field: string): ChartT
   };
 }
 
-function validateChartTileEntry(tile: unknown, field: string): ChartTileConfig {
+function validateChartTileEntry(
+  tile: unknown,
+  field: string,
+  limits: DashboardValidationLimits,
+): ChartTileConfig {
   const record = asRecord(tile, field);
   if (record.type !== 'Chart') {
     throw new CustomDashboardValidationError(`${field}.type`, `${field}.type must be "Chart".`);
   }
-  return validateChartTile(record, field);
+  return validateChartTile(record, field, limits);
 }
 
-function validateSummaryCardEntry(tile: unknown, field: string): SummaryCardTileConfig {
+function validateSummaryCardEntry(
+  tile: unknown,
+  field: string,
+  limits: DashboardValidationLimits,
+): SummaryCardTileConfig {
   const record = asRecord(tile, field);
   if (record.type !== 'SummaryCard') {
     throw new CustomDashboardValidationError(
@@ -868,7 +915,7 @@ function validateSummaryCardEntry(tile: unknown, field: string): SummaryCardTile
       `${field}.type must be "SummaryCard".`,
     );
   }
-  return validateSummaryCard(record, field);
+  return validateSummaryCard(record, field, limits);
 }
 
 /**
@@ -981,8 +1028,14 @@ function validateSurfaceControls(
   };
 }
 
-function validateDashboardLayoutNode(raw: unknown, field: string): DashboardLayoutNode {
+function validateDashboardLayoutNode(
+  raw: unknown,
+  field: string,
+  limits: DashboardValidationLimits,
+): DashboardLayoutNode {
   const record = asRecord(raw, field);
+  const validateChild = (child: unknown, childField: string) =>
+    validateDashboardLayoutNode(child, childField, limits);
   if (record.type === 'Component') {
     const component = asRecord(record.component, `${field}.component`);
     if (component.type === 'Chart') {
@@ -990,7 +1043,7 @@ function validateDashboardLayoutNode(raw: unknown, field: string): DashboardLayo
         type: 'Component',
         component: {
           type: 'Chart',
-          chart: validateChartTileEntry(component.chart, `${field}.component.chart`),
+          chart: validateChartTileEntry(component.chart, `${field}.component.chart`, limits),
         },
       };
     }
@@ -1002,6 +1055,7 @@ function validateDashboardLayoutNode(raw: unknown, field: string): DashboardLayo
           summaryCard: validateSummaryCardEntry(
             component.summaryCard,
             `${field}.component.summaryCard`,
+            limits,
           ),
         },
       };
@@ -1019,11 +1073,7 @@ function validateDashboardLayoutNode(raw: unknown, field: string): DashboardLayo
         `${field}.columnCount must be 1 or 2.`,
       );
     }
-    const children = validateOptionalArray(
-      record.children,
-      `${field}.children`,
-      validateDashboardLayoutNode,
-    );
+    const children = validateOptionalArray(record.children, `${field}.children`, validateChild);
     if (
       children.length === 0 ||
       (children.length > columnCount && !children.every(isSummaryCardLayoutNode))
@@ -1042,11 +1092,7 @@ function validateDashboardLayoutNode(raw: unknown, field: string): DashboardLayo
   if (record.type === 'Flex' || record.type === 'Stack') {
     return {
       type: record.type,
-      children: validateOptionalArray(
-        record.children,
-        `${field}.children`,
-        validateDashboardLayoutNode,
-      ),
+      children: validateOptionalArray(record.children, `${field}.children`, validateChild),
     };
   }
   throw new CustomDashboardValidationError(
@@ -1077,12 +1123,11 @@ function collectTileIds(
 
 export type ValidateCustomDashboardConfigOptions = {
   /**
-   * When true (default), reject configs that exceed summary/chart tile caps.
-   * Read paths should pass `false` so previously saved over-cap dashboards
-   * remain loadable; local write paths keep the default so new caps still bind.
+   * Caps to enforce; defaults to `CONSERVATIVE_DASHBOARD_LIMITS`. Read paths
+   * pass `null` so previously saved over-cap dashboards remain loadable.
    * API-backed writes serialize typed candidates for authoritative validation.
    */
-  readonly enforceTileCaps?: boolean;
+  readonly limits?: DashboardValidationLimits;
 };
 
 /**
@@ -1094,7 +1139,7 @@ export function validateCustomDashboardConfig(
   raw: unknown,
   options: ValidateCustomDashboardConfigOptions = {},
 ): CustomDashboardConfig {
-  const { enforceTileCaps = true } = options;
+  const { limits = CONSERVATIVE_DASHBOARD_LIMITS } = options;
   const record = asRecord(raw, 'config');
   const page = asRecord(record.page, 'config.page');
   if (page.mode !== DashboardPageMode.Untabbed) {
@@ -1107,7 +1152,7 @@ export function validateCustomDashboardConfig(
   const bodyNodes = validateOptionalArray(
     surface.bodyNodes,
     'config.page.surface.bodyNodes',
-    validateDashboardLayoutNode,
+    (node, nodeField) => validateDashboardLayoutNode(node, nodeField, limits),
   );
 
   // Tile IDs must be unique across the entire dashboard so React keys, DnD
@@ -1129,17 +1174,17 @@ export function validateCustomDashboardConfig(
   bodyNodes.forEach((node, idx) =>
     collectTileIds(node, checkId, `config.page.surface.bodyNodes[${idx}]`),
   );
-  if (enforceTileCaps) {
-    if (summaryCount > MAX_SUMMARY_CARDS_PER_DASHBOARD) {
+  if (limits) {
+    if (summaryCount > limits.maxSummaryCardsPerDashboard) {
       throw new CustomDashboardValidationError(
         'config.page.surface.bodyNodes',
-        `A dashboard may have at most ${MAX_SUMMARY_CARDS_PER_DASHBOARD} summary cards.`,
+        `A dashboard may have at most ${limits.maxSummaryCardsPerDashboard} summary cards.`,
       );
     }
-    if (chartCount > MAX_CHART_TILES_PER_DASHBOARD) {
+    if (chartCount > limits.maxChartTilesPerDashboard) {
       throw new CustomDashboardValidationError(
         'config.page.surface.bodyNodes',
-        `A dashboard may have at most ${MAX_CHART_TILES_PER_DASHBOARD} chart tiles.`,
+        `A dashboard may have at most ${limits.maxChartTilesPerDashboard} chart tiles.`,
       );
     }
   }
@@ -1157,7 +1202,7 @@ export function validateCustomDashboardConfig(
 
 /**
  * Validate a document that has already been migrated to
- * `CUSTOM_DASHBOARD_CURRENT_SCHEMA_VERSION`. Throws if the input is at any
+ * `LOCAL_STORAGE_DOCUMENT_SCHEMA_VERSION`. Throws if the input is at any
  * other version — this guarantees migrations weren't skipped. Callers reading
  * raw disk JSON must run `applyMigrations` first.
  *
@@ -1169,10 +1214,10 @@ export function validateCustomDashboardConfig(
 export function validateCustomDashboardDocument(raw: unknown): CustomDashboardDocument {
   const record = asRecord(raw, 'document');
 
-  if (record.schemaVersion !== CUSTOM_DASHBOARD_CURRENT_SCHEMA_VERSION) {
+  if (record.schemaVersion !== LOCAL_STORAGE_DOCUMENT_SCHEMA_VERSION) {
     throw new CustomDashboardValidationError(
       'schemaVersion',
-      `schemaVersion must equal ${CUSTOM_DASHBOARD_CURRENT_SCHEMA_VERSION} (got ${String(
+      `schemaVersion must equal ${LOCAL_STORAGE_DOCUMENT_SCHEMA_VERSION} (got ${String(
         record.schemaVersion,
       )}). Run applyMigrations first.`,
     );
@@ -1185,7 +1230,7 @@ export function validateCustomDashboardDocument(raw: unknown): CustomDashboardDo
 
   let description: string | undefined;
   if (record.description !== undefined && record.description !== null) {
-    description = validateDashboardDescription(asString(record.description, 'description'));
+    description = validateDashboardDescription(asString(record.description, 'description'), null);
   }
 
   const isPinned = asBoolean(record.isPinned, 'isPinned');
@@ -1203,9 +1248,9 @@ export function validateCustomDashboardDocument(raw: unknown): CustomDashboardDo
   return {
     ...record,
     id: asNonEmptyString(record.id, 'id'),
-    schemaVersion: CUSTOM_DASHBOARD_CURRENT_SCHEMA_VERSION,
+    schemaVersion: LOCAL_STORAGE_DOCUMENT_SCHEMA_VERSION,
     universeId: asNumber(record.universeId, 'universeId'),
-    name: validateDashboardName(asString(record.name, 'name')),
+    name: validateDashboardName(asString(record.name, 'name'), null),
     description,
     status,
     isPinned,
@@ -1217,9 +1262,9 @@ export function validateCustomDashboardDocument(raw: unknown): CustomDashboardDo
     createdByUsername: asString(record.createdByUsername ?? '', 'createdByUsername'),
     updatedByUserId: optional(asNumber)(record.updatedByUserId, 'updatedByUserId'),
     updatedByUsername: optional(asNonEmptyString)(record.updatedByUsername, 'updatedByUsername'),
-    // Read path: accept previously saved over-cap layouts so lowering caps
-    // does not quarantine existing dashboards. Local write paths call
-    // `validateCustomDashboardConfig` directly and keep enforcing caps.
-    config: validateCustomDashboardConfig(record.config, { enforceTileCaps: false }),
+    // Read path: accept previously saved over-cap documents so a cap change
+    // does not quarantine existing dashboards. Local write paths validate the
+    // name, description, and config directly and keep enforcing caps.
+    config: validateCustomDashboardConfig(record.config, { limits: null }),
   };
 }

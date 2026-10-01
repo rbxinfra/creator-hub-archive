@@ -1,6 +1,7 @@
 import type { FC, ReactNode } from 'react';
 import { Table, TableBody, TableCell, TableRow } from '@rbx/foundation-ui';
 import type { UserDisplayNamesById } from '../../../hooks/useUserDisplayNamesQuery';
+import type { DashboardActionAvailability } from '../../../service/CustomDashboardServiceProvider';
 import type { CustomDashboardListItem } from '../../../types';
 import type { DashboardActionHandlers } from '../hooks/useDashboardActions';
 import DashboardsTableHeader from './DashboardsTableHeader';
@@ -16,7 +17,9 @@ type DashboardsTableMode =
       readonly kind: 'populated';
       readonly items: ReadonlyArray<CustomDashboardListItem>;
       readonly handlers: DashboardActionHandlers;
-      readonly canMutateDashboards: boolean;
+      readonly actions: DashboardActionAvailability;
+      /** Duplicate is offered but disabled while the universe is at its dashboard cap. */
+      readonly isDuplicateAtCap?: boolean;
       readonly userDisplayNamesById: UserDisplayNamesById;
       readonly isUserDisplayNamesPending: boolean;
       readonly pinnedCount: number;
@@ -43,7 +46,8 @@ const DashboardsTable: FC<DashboardsTableProps> = ({ mode }) => {
               <DashboardsTableRow
                 key={item.id}
                 dashboard={item}
-                canMutateDashboards={mode.canMutateDashboards}
+                actions={mode.actions}
+                isDuplicateAtCap={mode.isDuplicateAtCap ?? false}
                 userDisplayNamesById={mode.userDisplayNamesById}
                 isUserDisplayNamesPending={mode.isUserDisplayNamesPending}
                 pinnedCount={mode.pinnedCount}

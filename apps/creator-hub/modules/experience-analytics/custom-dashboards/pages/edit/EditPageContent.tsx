@@ -25,17 +25,20 @@ import {
   CustomDashboardVersionConflictError,
 } from '../../errors';
 import { customDashboardQueryKeys } from '../../hooks/customDashboardsQueryConfig';
+import { useDashboardCreateCap } from '../../hooks/useDashboardCreateCap';
+import { useReconcileCapabilitiesOnWriteError } from '../../hooks/useReconcileCapabilitiesOnWriteError';
 import {
   type UserDisplayNamesById,
   useUserDisplayNamesQuery,
 } from '../../hooks/useUserDisplayNamesQuery';
 import { getSummaryCards, withSummaryCards } from '../../layout/dashboardLayout';
 import {
-  useCanMutateCustomDashboards,
+  useCustomDashboardActions,
+  useCustomDashboardActionsResolved,
+  useCustomDashboardLimits,
   useCustomDashboardService,
 } from '../../service/CustomDashboardServiceProvider';
 import {
-  MAX_SUMMARY_CARDS_PER_DASHBOARD,
   SummaryCardTitleSource,
   type CustomDashboardDocument,
   type CustomDashboardConfig,
@@ -124,7 +127,10 @@ const EditPageContent: FC<EditPageContentProps> = ({
 }) => {
   const t = useEditPageTranslations();
   const service = useCustomDashboardService();
-  const canMutateDashboards = useCanMutateCustomDashboards();
+  const actions = useCustomDashboardActions();
+  const areActionsResolved = useCustomDashboardActionsResolved();
+  const limits = useCustomDashboardLimits();
+  const { maxSummaryCardsPerDashboard } = limits;
   const queryClient = useQueryClient();
   // Synchronous guard against a double-submit between the click and the
   // `isSaving` state flush; `isSaving` still drives the disabled UI.
@@ -147,6 +153,7 @@ const EditPageContent: FC<EditPageContentProps> = ({
     readonly draftId: string;
     readonly config: CustomDashboardConfig;
   } | null>(null);
+  const reconcileCapabilities = useReconcileCapabilitiesOnWriteError(universeId);
   const [isConflictDialogOpen, setIsConflictDialogOpen] = useState(false);
   const [isCancelDiscardDialogOpen, setIsCancelDiscardDialogOpen] = useState(false);
   const [summaryCardDialogMode, setSummaryCardDialogMode] = useState<
@@ -211,6 +218,7 @@ const EditPageContent: FC<EditPageContentProps> = ({
   } = useDashboardEditHistory({
     historyKey: activeSession?.draftId ?? null,
     persistedDraft,
+    limits,
   });
 
   const hydratedBaselineConfig =
@@ -272,7 +280,19 @@ const EditPageContent: FC<EditPageContentProps> = ({
   }
   const activeSessionDashboardId = renderedActiveSession?.dashboardId;
   const activeSessionDraftId = renderedActiveSession?.draftId;
-  const canEditDashboard = canMutateDashboards && persistedDocument?.hybridOrigin !== 'server';
+  // The primary action always publishes, so it needs publish on top of the
+  // create or edit the server authorizes separately.
+  const canSaveDashboard =
+    actions.canPublish && (isNewDashboard ? actions.canCreate : actions.canEdit);
+  const isHybridServerDocument = persistedDocument?.hybridOrigin === 'server';
+  // Editing without publish would let the user build changes the editor can
+  // never save, so the canvas is read-only unless the save path is open.
+  const canEditDashboard = canSaveDashboard && !isHybridServerDocument;
+  // Save-as-new writes a new dashboard, so it needs create and the
+  // per-universe cap on top of publish.
+  const createCap = useDashboardCreateCap(universeId, { enabled: !isNewDashboard });
+  const canSaveAsNew =
+    actions.canPublish && actions.canCreate && !createCap.isPending && !createCap.isAtCap;
   const activeEditSessionVersionStatus =
     activeSessionDraftId !== undefined && editSessionVersionState?.draftId === activeSessionDraftId
       ? editSessionVersionState.status
@@ -383,11 +403,17 @@ const EditPageContent: FC<EditPageContentProps> = ({
     if (!renderedActiveSession || !currentConfig) {
       return;
     }
-    if (getCurrentSummaryCards(currentConfig).length >= MAX_SUMMARY_CARDS_PER_DASHBOARD) {
+    if (getCurrentSummaryCards(currentConfig).length >= maxSummaryCardsPerDashboard) {
       return;
     }
     setSummaryCardDialogMode({ type: 'add' });
-  }, [renderedActiveSession, draftConfig, getCurrentSummaryCards, persistedDocument?.config]);
+  }, [
+    renderedActiveSession,
+    draftConfig,
+    getCurrentSummaryCards,
+    maxSummaryCardsPerDashboard,
+    persistedDocument?.config,
+  ]);
   const handleEditSummaryCard = useCallback(
     (tileId: TileId) => {
       const currentConfig = draftConfig ?? persistedDocument?.config;
@@ -413,7 +439,7 @@ const EditPageContent: FC<EditPageContentProps> = ({
       }
       if (
         summaryCardDialogMode.type === 'add' &&
-        getCurrentSummaryCards(currentConfig).length >= MAX_SUMMARY_CARDS_PER_DASHBOARD
+        getCurrentSummaryCards(currentConfig).length >= maxSummaryCardsPerDashboard
       ) {
         return;
       }
@@ -457,6 +483,7 @@ const EditPageContent: FC<EditPageContentProps> = ({
       draftConfig,
       draftDashboardName,
       getCurrentSummaryCards,
+      maxSummaryCardsPerDashboard,
       persistedDocument,
       summaryCardDialogMode,
     ],
@@ -480,14 +507,17 @@ const EditPageContent: FC<EditPageContentProps> = ({
       if (!renderedActiveSession || !currentName) {
         return;
       }
-      commitDraft({
-        name: currentName,
-        config: nextConfig,
-      });
+      commitDraft(
+        {
+          name: currentName,
+          config: nextConfig,
+        },
+        options,
+      );
       if (options?.hydrate) {
         setHydratedBaselineByDraftId({
           draftId: renderedActiveSession.draftId,
-          config: validateCustomDashboardConfig(nextConfig),
+          config: validateCustomDashboardConfig(nextConfig, { limits: null }),
         });
       }
     },
@@ -597,7 +627,14 @@ const EditPageContent: FC<EditPageContentProps> = ({
   const runConflictResolution = useCallback(
     (mode: 'overwrite' | 'save-as-new' | 'revert') => {
       const draft = currentDraft;
-      if (!renderedActiveSession || !draft || isSaving || publishInFlightRef.current) {
+      if (
+        !renderedActiveSession ||
+        !draft ||
+        isSaving ||
+        publishInFlightRef.current ||
+        (mode !== 'revert' && !canSaveDashboard) ||
+        (mode === 'save-as-new' && !canSaveAsNew)
+      ) {
         return;
       }
       publishInFlightRef.current = true;
@@ -611,7 +648,11 @@ const EditPageContent: FC<EditPageContentProps> = ({
               return;
             }
             const serverDocument = await service.get(universeId, persistedId);
-            commitDraft({ name: serverDocument.name, config: serverDocument.config });
+            // The server copy is authoritative; caps never block taking it.
+            commitDraft(
+              { name: serverDocument.name, config: serverDocument.config },
+              { hydrate: true },
+            );
             updateEditorWorkingCopy(sessionDraftId, {
               name: serverDocument.name,
               config: serverDocument.config,
@@ -633,6 +674,7 @@ const EditPageContent: FC<EditPageContentProps> = ({
           if (mode === 'revert') {
             setEditSessionVersionState({ draftId: sessionDraftId, status: 'failed' });
           }
+          reconcileCapabilities(error);
           setSaveError(error);
         } finally {
           publishInFlightRef.current = false;
@@ -641,6 +683,8 @@ const EditPageContent: FC<EditPageContentProps> = ({
       })();
     },
     [
+      canSaveAsNew,
+      canSaveDashboard,
       currentDraft,
       commitDraft,
       finishSuccessfulSave,
@@ -648,6 +692,7 @@ const EditPageContent: FC<EditPageContentProps> = ({
       loadEditSessionVersion,
       persistExistingDraft,
       queryClient,
+      reconcileCapabilities,
       renderedActiveSession,
       service,
       universeId,
@@ -659,6 +704,7 @@ const EditPageContent: FC<EditPageContentProps> = ({
       const draft = currentDraft;
       if (
         !canEditDashboard ||
+        !canSaveDashboard ||
         !renderedActiveSession ||
         !draft ||
         isEditSessionVersionLoading ||
@@ -720,6 +766,7 @@ const EditPageContent: FC<EditPageContentProps> = ({
             setIsConflictDialogOpen(true);
             return;
           }
+          reconcileCapabilities(error);
           setSaveError(error);
         } finally {
           publishInFlightRef.current = false;
@@ -729,12 +776,14 @@ const EditPageContent: FC<EditPageContentProps> = ({
     },
     [
       canEditDashboard,
+      canSaveDashboard,
       currentDraft,
       finishSuccessfulSave,
       isEditSessionVersionLoading,
       isSaving,
       loadEditSessionVersion,
       persistExistingDraft,
+      reconcileCapabilities,
       renderedActiveSession,
       service,
       universeId,
@@ -902,16 +951,24 @@ const EditPageContent: FC<EditPageContentProps> = ({
         </div>
       );
     }
-    if (!canMutateDashboards || persistedDocument?.hybridOrigin === 'server') {
+    if (!canEditDashboard && !areActionsResolved) {
+      return (
+        <output
+          aria-busy='true'
+          className='flex flex-col items-center text-align-x-center padding-y-xlarge gap-small'
+        />
+      );
+    }
+    if (!canEditDashboard) {
       return (
         <div
           role='alert'
           className='flex flex-col items-center text-align-x-center padding-y-xlarge gap-small'>
           <p className='text-heading-small content-emphasis margin-none'>
-            {t.serverEditBlockedHeadline}
+            {isHybridServerDocument ? t.serverEditBlockedHeadline : t.publishBlockedHeadline}
           </p>
           <p className='text-body-medium content-muted margin-none max-width-[520px]'>
-            {t.serverEditBlockedDescription}
+            {isHybridServerDocument ? t.serverEditBlockedDescription : t.publishBlockedDescription}
           </p>
           <Button variant='Emphasis' size='Medium' onClick={onBackToManage}>
             {t.serverEditBlockedCtaLabel}
@@ -950,7 +1007,7 @@ const EditPageContent: FC<EditPageContentProps> = ({
           hasUnsavedChanges={canEditDashboard && hasUnsavedChanges}
           isSaving={isSaving}
           saveError={canEditDashboard ? saveError : null}
-          isPrimaryActionDisabled={isEditSessionVersionLoading}
+          isPrimaryActionDisabled={isEditSessionVersionLoading || !canSaveDashboard}
           canRename={canEditDashboard}
           onCancel={handleCancel}
           onPreview={handleOpenPreview}
@@ -989,6 +1046,7 @@ const EditPageContent: FC<EditPageContentProps> = ({
         isSubmitting={isSaving}
         onClose={() => setIsConflictDialogOpen(false)}
         onRevert={() => runConflictResolution('revert')}
+        isSaveAsNewDisabled={!canSaveAsNew}
         onSaveAsNew={() => runConflictResolution('save-as-new')}
         onOverwrite={() => runConflictResolution('overwrite')}
       />

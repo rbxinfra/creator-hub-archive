@@ -61,24 +61,23 @@ import { RAQIV2SpecialLayoutType } from '@modules/experience-analytics-shared/ty
 import { getPageSurfaceMetrics } from '@modules/experience-analytics-shared/utils/getPredefinedComponentMetrics';
 import { brandUserSuppliedText } from '@modules/experience-analytics-shared/utils/metricLikeSemantics';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import { CONSERVATIVE_DASHBOARD_LIMITS, MAX_TILES_PER_ROW } from '../capabilities/dashboardLimits';
 import {
   CUSTOM_DASHBOARD_SURFACE_ANNOTATION_OPTIONS,
   resolveCustomDashboardSupportedAnnotationTypes,
 } from '../constants/customDashboardSurfaceAnnotationOptions';
 import { getChartRows, getDashboardSurface, getSummaryCards } from '../layout/dashboardLayout';
-import {
-  MAX_SUMMARY_CARDS_PER_DASHBOARD,
-  MAX_TILES_PER_ROW,
-  type ChartOverlays as TileChartOverlays,
-  type ChartTileConfig,
-  type CustomDashboardChartRow,
-  type CustomDashboardConfig,
-  type DashboardSurfaceControls,
-  type DashboardMetricReference,
-  type SummaryCardAggregation,
-  type SummaryCardTileConfig,
-  type TileFilter,
-  type TileId,
+import type {
+  ChartOverlays as TileChartOverlays,
+  ChartTileConfig,
+  CustomDashboardChartRow,
+  CustomDashboardConfig,
+  DashboardSurfaceControls,
+  DashboardMetricReference,
+  SummaryCardAggregation,
+  SummaryCardTileConfig,
+  TileFilter,
+  TileId,
 } from '../types';
 import { getCustomDashboardBreakdownDimensions } from '../utils/breakdownDimensions';
 import { chartTileToRenderConfig, isDurationChartType } from '../utils/chartTypeMapping';
@@ -873,12 +872,13 @@ function synthesizeSummaryRow(
   ctx: SynthesisContext,
 ): RAQIV2UIComponent | null {
   const components: AnalyticsSummaryCardConfig[] = [];
-  const cappedSummaries = summaries.slice(0, MAX_SUMMARY_CARDS_PER_DASHBOARD);
-  if (summaries.length > MAX_SUMMARY_CARDS_PER_DASHBOARD) {
+  const maxSummaryCards = CONSERVATIVE_DASHBOARD_LIMITS.maxSummaryCardsPerDashboard;
+  const cappedSummaries = summaries.slice(0, maxSummaryCards);
+  if (summaries.length > maxSummaryCards) {
     ctx.warnings.push({
-      tileId: summaries[MAX_SUMMARY_CARDS_PER_DASHBOARD]?.tileId ?? 'over-cap',
+      tileId: summaries[maxSummaryCards]?.tileId ?? 'over-cap',
       kind: 'over-cap-summary-cards',
-      message: `Dashboard has ${summaries.length} summary cards; only the first ${MAX_SUMMARY_CARDS_PER_DASHBOARD} are rendered.`,
+      message: `Dashboard has ${summaries.length} summary cards; only the first ${maxSummaryCards} are rendered.`,
     });
   }
   cappedSummaries.forEach((tile) => {

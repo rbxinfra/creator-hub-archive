@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   useOptionalCustomDashboardService,
   useOptionalCustomDashboardsBackendState,
@@ -15,11 +15,17 @@ type UseDashboardsListQueryOptions = CustomDashboardListOptions & {
  * Reads dashboards for the given universe via the `CustomDashboardService`
  * seam. Pass `pageSize` / `pageToken` for API-backed paging. The query key
  * matches the one fanned out by `useServiceSubscription`.
+ *
+ * The list response also carries the universe's server-authoritative
+ * capabilities, which this writes through to the shared capabilities cache
+ * entry. That is what lets the manage page, wrapped in
+ * `CustomDashboardCapabilitiesFromList`, skip a separate capabilities request.
  */
 export function useDashboardsListQuery(
   universeId: number,
   options?: UseDashboardsListQueryOptions,
 ) {
+  const queryClient = useQueryClient();
   const service = useOptionalCustomDashboardService();
   const { isReady: isBackendReady } = useOptionalCustomDashboardsBackendState();
   const listOptions: CustomDashboardListOptions | undefined =
@@ -29,11 +35,18 @@ export function useDashboardsListQuery(
 
   const query = useQuery<CustomDashboardListResult>({
     queryKey: customDashboardQueryKeys.list(universeId, listOptions),
-    queryFn: () => {
+    queryFn: async () => {
       if (!service) {
         throw new Error('Custom dashboard service is unavailable.');
       }
-      return service.list(universeId, listOptions);
+      const result = await service.list(universeId, listOptions);
+      if (result.capabilities) {
+        queryClient.setQueryData(
+          customDashboardQueryKeys.capabilities(universeId),
+          result.capabilities,
+        );
+      }
+      return result;
     },
     staleTime: LIST_STALE_TIME_MS,
     enabled:

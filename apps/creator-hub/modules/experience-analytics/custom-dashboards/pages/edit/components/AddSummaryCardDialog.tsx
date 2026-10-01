@@ -43,10 +43,10 @@ import {
 import useTextFilterValidation from '@modules/experience-analytics-shared/text-filter/useTextFilterValidation';
 import { getMetricLabelFromMetricLike } from '@modules/experience-analytics-shared/utils/metricLikeSemantics';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import { useCustomDashboardLimits } from '../../../service/CustomDashboardServiceProvider';
 import {
   CustomDashboardSummaryCardAggregation,
   SummaryCardTitleSource,
-  MAX_TILE_TITLE_LENGTH,
   type CustomDashboardSummaryCardAggregation as CustomDashboardSummaryCardAggregationValue,
   type SummaryCardTitleSource as SummaryCardTitleSourceValue,
 } from '../../../types';
@@ -262,6 +262,7 @@ const AddSummaryCardDialog: FC<AddSummaryCardDialogProps> = ({
   onConfirm,
 }) => {
   const t = useEditPageTranslations();
+  const { maxTileTitleLength } = useCustomDashboardLimits();
   const summaryT = useSummaryCardDialogTranslations();
   const translationDependencies = useRAQIV2TranslationDependencies();
   const resource = useUniverseResource();
@@ -506,7 +507,7 @@ const AddSummaryCardDialog: FC<AddSummaryCardDialogProps> = ({
               label={t.addSummaryCardTitleLabel}
               placeholder={t.addSummaryCardTitlePlaceholder}
               value={displayTitle}
-              maxLength={MAX_TILE_TITLE_LENGTH}
+              maxLength={maxTileTitleLength}
               onChange={(event) => handleTitleChange(event.target.value)}
               onKeyDown={handleTitleKeyDown}
               error={titleError}

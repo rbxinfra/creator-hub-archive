@@ -3,6 +3,7 @@ import { useRouter } from 'next/router';
 import { analyticsCustomDashboardsManageNavigationItem } from '@modules/charts-generic/constants/analyticsNavigationItems';
 import { useMarkAnalyticsNavigationItemSeenOnPageVisit } from '@modules/experience-analytics-shared/components/AnalyticsNavigationNewBadge';
 import { useUniverseResource } from '@modules/experience-analytics-shared/hooks/useChartResourceProvider';
+import { CustomDashboardCapabilitiesFromList } from '../../service/CustomDashboardServiceProvider';
 import CustomDashboardsShell from '../../shell/CustomDashboardsShell';
 import type { CustomDashboardListItem } from '../../types';
 import {
@@ -64,12 +65,14 @@ const ManageAllDashboardsPage: FC = () => {
 
   return (
     <CustomDashboardsShell universeId={universeId}>
-      <ManagePageContent
-        universeId={universeId}
-        onOpenDashboard={handleOpen}
-        onEditDashboard={handleEdit}
-        onDashboardCreated={handleDashboardCreated}
-      />
+      <CustomDashboardCapabilitiesFromList>
+        <ManagePageContent
+          universeId={universeId}
+          onOpenDashboard={handleOpen}
+          onEditDashboard={handleEdit}
+          onDashboardCreated={handleDashboardCreated}
+        />
+      </CustomDashboardCapabilitiesFromList>
     </CustomDashboardsShell>
   );
 };

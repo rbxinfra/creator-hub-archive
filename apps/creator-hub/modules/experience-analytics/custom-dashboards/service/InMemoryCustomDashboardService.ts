@@ -1,4 +1,8 @@
 import {
+  CONSERVATIVE_DASHBOARD_LIMITS,
+  type EffectiveDashboardLimits,
+} from '../capabilities/dashboardLimits';
+import {
   CustomDashboardNotFoundError,
   CustomDashboardQuotaExceededError,
   CustomDashboardVersionConflictError,
@@ -13,15 +17,12 @@ import {
   type AddChartTileInput,
   type AddChartTileResult,
   type CreateCustomDashboardInput,
-  CUSTOM_DASHBOARD_CURRENT_SCHEMA_VERSION,
+  LOCAL_STORAGE_DOCUMENT_SCHEMA_VERSION,
   type CustomDashboardDocument,
   type CustomDashboardListOptions,
   type CustomDashboardListResult,
   type CustomDashboardMutationOptions,
   EMPTY_DASHBOARD_CONFIG,
-  LOCAL_DASHBOARD_LIST_CAPABILITIES,
-  MAX_DASHBOARDS_PER_UNIVERSE,
-  MAX_PINNED_DASHBOARDS,
   type PinnedCustomDashboard,
   type UpdateCustomDashboardInput,
 } from '../types';
@@ -63,9 +64,14 @@ export type InMemoryCustomDashboardServiceOptions = {
   readonly clock?: Clock;
   readonly idFactory?: IdFactory;
   readonly duplicateNameSuffixes?: DuplicateDashboardNameSuffixes;
+  /** Stand in for a server-paged service in tests and stories. */
+  readonly pagesOnServer?: boolean;
+  readonly getLimits?: (universeId: number) => EffectiveDashboardLimits;
 };
 
 class InMemoryCustomDashboardService implements CustomDashboardService {
+  readonly pagesOnServer: boolean;
+
   private readonly store = new Map<number, Map<string, VersionedRecord>>();
 
   private readonly listeners = new Set<CustomDashboardServiceChangeListener>();
@@ -76,7 +82,10 @@ class InMemoryCustomDashboardService implements CustomDashboardService {
 
   private readonly duplicateNameSuffixes: DuplicateDashboardNameSuffixes;
 
+  private readonly getLimits: (universeId: number) => EffectiveDashboardLimits;
+
   constructor(options: InMemoryCustomDashboardServiceOptions = {}) {
+    this.getLimits = options.getLimits ?? (() => CONSERVATIVE_DASHBOARD_LIMITS);
     this.clock = options.clock ?? systemClock;
     // Tests inject `createDeterministicIdFactory()` via `options.idFactory`
     // for reproducible ids. Production uses `defaultIdFactory` which calls
@@ -84,6 +93,7 @@ class InMemoryCustomDashboardService implements CustomDashboardService {
     this.idFactory = options.idFactory ?? defaultIdFactory;
     this.duplicateNameSuffixes =
       options.duplicateNameSuffixes ?? testOnlyEnglishDuplicateDashboardNameSuffixes;
+    this.pagesOnServer = options.pagesOnServer ?? false;
   }
 
   /**
@@ -122,9 +132,10 @@ class InMemoryCustomDashboardService implements CustomDashboardService {
 
   private assertUnderUniverseCap(universeId: number): void {
     const count = this.peekUniverseMap(universeId)?.size ?? 0;
-    if (count >= MAX_DASHBOARDS_PER_UNIVERSE) {
+    const cap = this.getLimits(universeId).maxDashboardsPerUniverse;
+    if (count >= cap) {
       throw new CustomDashboardQuotaExceededError(
-        `Universe ${universeId} is at the per-universe cap of ${MAX_DASHBOARDS_PER_UNIVERSE} dashboards. Delete one to create another.`,
+        `Universe ${universeId} is at the per-universe cap of ${cap} dashboards. Delete one to create another.`,
       );
     }
   }
@@ -137,9 +148,10 @@ class InMemoryCustomDashboardService implements CustomDashboardService {
     const pinnedCount = Array.from(universeMap.values()).filter(
       (record) => record.document.isPinned && record.document.id !== exceptId,
     ).length;
-    if (pinnedCount >= MAX_PINNED_DASHBOARDS) {
+    const cap = this.getLimits(universeId).maxPinnedDashboardsPerUniverse;
+    if (pinnedCount >= cap) {
       throw new CustomDashboardQuotaExceededError(
-        `Universe ${universeId} is at the pinned-dashboard cap of ${MAX_PINNED_DASHBOARDS}. Unpin one to pin another.`,
+        `Universe ${universeId} is at the pinned-dashboard cap of ${cap}. Unpin one to pin another.`,
       );
     }
   }
@@ -230,7 +242,6 @@ class InMemoryCustomDashboardService implements CustomDashboardService {
       : [];
     return {
       ...pageLocalItems(allItems, options),
-      capabilities: LOCAL_DASHBOARD_LIST_CAPABILITIES,
       migrationFailedCount: 0,
     };
   }
@@ -259,21 +270,22 @@ class InMemoryCustomDashboardService implements CustomDashboardService {
     status: 'draft' | 'published',
   ): CustomDashboardDocument {
     this.assertUnderUniverseCap(input.universeId);
-    const name = validateDashboardName(input.name);
-    const description = validateDashboardDescription(input.description);
+    const limits = this.getLimits(input.universeId);
+    const name = validateDashboardName(input.name, limits);
+    const description = validateDashboardDescription(input.description, limits);
     // Substitute the empty config at the service boundary before validation.
     // The validator (PR1) requires `config` and rejects missing fields as
     // corruption; defaulting here keeps the convenient "create with no
     // body" UX without weakening the validator's contract.
     const config =
       input.config !== undefined
-        ? validateCustomDashboardConfig(input.config)
+        ? validateCustomDashboardConfig(input.config, { limits })
         : EMPTY_DASHBOARD_CONFIG;
 
     const now = this.clock.isoNow();
     const document: CustomDashboardDocument = {
       id: this.idFactory.nextDashboardId(),
-      schemaVersion: CUSTOM_DASHBOARD_CURRENT_SCHEMA_VERSION,
+      schemaVersion: LOCAL_STORAGE_DOCUMENT_SCHEMA_VERSION,
       universeId: input.universeId,
       name,
       description,
@@ -310,6 +322,7 @@ class InMemoryCustomDashboardService implements CustomDashboardService {
     options?: CustomDashboardMutationOptions,
   ): Promise<CustomDashboardDocument> {
     const { universeMap, record } = this.loadOrThrow(universeId, dashboardId);
+    const limits = this.getLimits(universeId);
     if (options?.expectedVersion !== undefined && options.expectedVersion !== record.version) {
       throw new CustomDashboardVersionConflictError(dashboardId);
     }
@@ -317,14 +330,16 @@ class InMemoryCustomDashboardService implements CustomDashboardService {
     // Validate before mutating so a thrown ValidationError can't leave a
     // half-updated document.
     const nextName =
-      changes.name !== undefined ? validateDashboardName(changes.name) : record.document.name;
+      changes.name !== undefined
+        ? validateDashboardName(changes.name, limits)
+        : record.document.name;
     const nextDescription =
       changes.description !== undefined
-        ? validateDashboardDescription(changes.description)
+        ? validateDashboardDescription(changes.description, limits)
         : record.document.description;
     const nextConfig =
       changes.config !== undefined
-        ? validateCustomDashboardConfig(changes.config)
+        ? validateCustomDashboardConfig(changes.config, { limits })
         : record.document.config;
 
     const updated: CustomDashboardDocument = {
@@ -360,6 +375,7 @@ class InMemoryCustomDashboardService implements CustomDashboardService {
           config: record.document.config,
           tile: input.tile,
           nextTileId: this.idFactory.nextTileId(),
+          limits: input.limits,
         });
         const document: CustomDashboardDocument = {
           ...record.document,

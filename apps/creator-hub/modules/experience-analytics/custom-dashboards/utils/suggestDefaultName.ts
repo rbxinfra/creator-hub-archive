@@ -1,5 +1,7 @@
-import { MAX_DASHBOARD_NAME_LENGTH } from '../types';
+import { CONSERVATIVE_DASHBOARD_LIMITS } from '../capabilities/dashboardLimits';
 import type { DuplicateDashboardNameSuffixes } from './duplicateDashboardNameSuffixes';
+
+const MAX_DASHBOARD_NAME_LENGTH = CONSERVATIVE_DASHBOARD_LIMITS.maxDashboardNameLength;
 
 /** First numbered suffix when `"Foo (copy)"` is taken — `"Foo (copy 2)"`. */
 export const DUPLICATE_COPY_NUMBERED_SUFFIX_START = 2;
@@ -55,7 +57,7 @@ export function findUnusedNumberedName(
 /**
  * Compute a non-colliding duplicate dashboard name for `baseName`, clipping
  * the base (and final result) so the name never exceeds
- * `MAX_DASHBOARD_NAME_LENGTH`.
+ * the conservative dashboard-name length limit.
  */
 export function buildDuplicateDashboardName(
   existing: Iterable<string>,
