@@ -1,6 +1,7 @@
 import React, {
   type ChangeEvent,
   type FunctionComponent,
+  type PointerEvent,
   type ReactNode,
   useCallback,
   useRef,
@@ -172,6 +173,26 @@ const EditableMedia: FunctionComponent<TEditableMediaProps> = ({
   className,
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const infoTooltipRef = useRef<HTMLDivElement>(null);
+  const [isInfoTooltipOpen, setIsInfoTooltipOpen] = useState(false);
+  const handleInfoTooltipOpenChange = useCallback((open: boolean) => {
+    // Moving from the icon onto the label leaves the icon, which asks the tooltip to close.
+    // Keep it open while the pointer is still on the label row.
+    if (!open && (infoTooltipRef.current?.matches(':hover') ?? false)) {
+      return;
+    }
+    setIsInfoTooltipOpen(open);
+  }, []);
+  const handleInfoTooltipAreaLeave = useCallback((event: PointerEvent<HTMLDivElement>) => {
+    const nextTarget = event.relatedTarget;
+    if (nextTarget instanceof Node && (infoTooltipRef.current?.contains(nextTarget) ?? false)) {
+      return;
+    }
+    if (nextTarget instanceof Element && nextTarget.closest('[role="tooltip"]') !== null) {
+      return;
+    }
+    setIsInfoTooltipOpen(false);
+  }, []);
 
   const handleOpenFilePicker = useCallback(() => {
     fileInputRef.current?.click();
@@ -234,14 +255,21 @@ const EditableMedia: FunctionComponent<TEditableMediaProps> = ({
           onChange={handleFileChange}
         />
       </div>
-      <div className='flex items-center gap-xsmall'>
+      <div
+        ref={infoTooltipRef}
+        className='inline-flex items-center gap-xsmall'
+        onPointerEnter={() => setIsInfoTooltipOpen(true)}
+        onPointerLeave={handleInfoTooltipAreaLeave}>
         <span className='text-body-medium content-default'>{label}</span>
         <Tooltip
           position='right-center'
           title={infoTooltipTitle}
           ariaLabel={infoTooltipAriaLabel}
           delayDurationMs={TooltipOpenDelayMs}
+          open={isInfoTooltipOpen}
+          onOpenChange={handleInfoTooltipOpenChange}
           contentClassName='text-wrap text-truncate-none no-clip text-align-x-left'>
+          {/* The icon stays the anchor so the tooltip keeps its original position. */}
           <TooltipTrigger asChild>
             <IconButton
               type='button'

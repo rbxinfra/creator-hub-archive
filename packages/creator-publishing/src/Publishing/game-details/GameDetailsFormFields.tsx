@@ -1,4 +1,9 @@
-import React, { type FunctionComponent, type ReactNode, useCallback } from 'react';
+import React, {
+  type FunctionComponent,
+  type KeyboardEvent,
+  type ReactNode,
+  useCallback,
+} from 'react';
 import { Controller, type Control, type FieldErrors } from 'react-hook-form';
 import { getProductionCreatorHubUrl, type TBuildTarget } from '@rbx/env-utils';
 import { Dropdown, Link, Menu, MenuItem, TextArea, TextInput } from '@rbx/foundation-ui';
@@ -239,6 +244,16 @@ const GameDetailsFormFields: FunctionComponent<TGameDetailsFormFieldsProps> = ({
       : undefined;
   const descriptionSubmissionErrorKey =
     submissionErrorKey === NameOrDescriptionRejectedErrorKey ? submissionErrorKey : undefined;
+  // Enter in its name field must not trigger the browser's implicit submit
+  const handleNameKeyDown = useCallback(
+    (event: KeyboardEvent<HTMLInputElement>) => {
+      if (variant === 'Dialog' || event.key !== 'Enter' || event.nativeEvent.isComposing) {
+        return;
+      }
+      event.preventDefault();
+    },
+    [variant],
+  );
   const nameField = (
     <Controller
       name='name'
@@ -251,6 +266,7 @@ const GameDetailsFormFields: FunctionComponent<TGameDetailsFormFieldsProps> = ({
           className='width-full'
           label={<Translate namespace={ConfigureItemNamespace} translationKey='Label.Name' />}
           maxLength={GameNameMaxLength}
+          onKeyDown={handleNameKeyDown}
           hasError={Boolean(errors.name) || nameSubmissionErrorKey !== undefined}
           error={
             errors.name?.message ? (
