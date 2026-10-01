@@ -7338,6 +7338,9 @@ html.studio-webview.dark-theme,
   .large\:\[grid-template-columns\:repeat\(2\2c minmax\(0\2c 1fr\)\)\] {
     grid-template-columns: repeat(2,minmax(0,1fr));
   }
+  .large\:\[grid-template-columns\:repeat\(5\2c minmax\(150px\2c 1fr\)\)\] {
+    grid-template-columns: repeat(5,minmax(150px,1fr));
+  }
   .large\:\[grid-template-columns\:repeat\(6\2c minmax\(0\2c 1fr\)\)\] {
     grid-template-columns: repeat(6,minmax(0,1fr));
   }
@@ -7358,6 +7361,9 @@ html.studio-webview.dark-theme,
 @media (min-width: 1921px) {
   .xxlarge\:padding-right-\[10\%\] {
     padding-right: 10%;
+  }
+  .xxlarge\:\[grid-template-columns\:repeat\(10\2c minmax\(150px\2c 1fr\)\)\] {
+    grid-template-columns: repeat(10,minmax(150px,1fr));
   }
 }
 

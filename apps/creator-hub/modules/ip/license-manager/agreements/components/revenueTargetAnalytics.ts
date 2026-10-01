@@ -5,6 +5,17 @@ import { LicenseManagerImpressionEvent, useLicenseManagerLoggerLogOnce } from '.
 export type AgreementRevenueTargetsAudience = 'creator' | 'iph';
 export type AgreementRevenueTargetsFeature = 'avatarItemLicensing' | 'inGameSalesLicensing';
 export type AgreementRevenueTargetType = 'avatarItem' | 'developerProduct' | 'gamePass';
+export type AgreementRevenueTargetsDisplayState =
+  | 'invalidStatus'
+  | 'awaitingDecision'
+  | 'loading'
+  | 'error'
+  | 'empty'
+  | 'inactiveEmpty'
+  | 'closedEmpty'
+  | 'items'
+  | 'inactiveWithItems'
+  | 'closedWithItems';
 export const REVENUE_TARGET_GRID_IMPRESSION_VISIBILITY_THRESHOLD = 0;
 
 export interface AgreementRevenueTargetAnalyticsContext {
