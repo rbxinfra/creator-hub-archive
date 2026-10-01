@@ -29,7 +29,7 @@ export const CLIENT_SESSION_START_TIME_FORMAT_OPTIONS: Intl.DateTimeFormatOption
   year: 'numeric',
 };
 
-export const CLIENT_SESSION_START_TIME_UTC_FORMAT_OPTIONS: Intl.DateTimeFormatOptions = {
+const CLIENT_SESSION_START_TIME_UTC_FORMAT_OPTIONS: Intl.DateTimeFormatOptions = {
   ...CLIENT_SESSION_START_TIME_FORMAT_OPTIONS,
   timeZone: 'UTC',
 };

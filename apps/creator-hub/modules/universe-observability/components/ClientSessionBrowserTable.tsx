@@ -1,7 +1,7 @@
 import type { FC } from 'react';
 import { useCallback, useMemo } from 'react';
 import NextLink from 'next/link';
-import { StatusBadge } from '@rbx/foundation-ui';
+import { StatusBadge, Tooltip, TooltipTrigger } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import withNamespaceSwitchedTranslation from '@modules/analytics-translations/withNamespaceSwitchedTranslation';
@@ -23,8 +23,9 @@ import {
   CLIENT_SESSION_DURATION_FORMATTING_SPEC,
   CLIENT_SESSION_MEMORY_USAGE_FORMATTING_SPEC,
   CLIENT_SESSION_MIN_FPS_FORMATTING_SPEC,
-  CLIENT_SESSION_START_TIME_UTC_FORMAT_OPTIONS,
   durationMillisecondsToMinutes,
+  formatClientSessionStartTime,
+  formatClientSessionStartTimeUtc,
   formatDeviceLabel,
   formatPlaceLabel,
 } from '../utils/clientSessionFormatters';
@@ -86,8 +87,8 @@ const ClientSessionBrowserTable: FC<ClientSessionBrowserTableProps> = ({
         translationKey('Label.ClientSessionBrowserDevice', TranslationNamespace.ServerManagement),
       ),
       sessionStart: tPendingTranslation(
-        'Session start (UTC)',
-        'Column heading for when a client session started.',
+        'Session start',
+        'Column heading for when a client session started, shown in local time.',
         translationKey(
           'Label.ClientSessionBrowserSessionStart',
           TranslationNamespace.ServerManagement,
@@ -143,7 +144,10 @@ const ClientSessionBrowserTable: FC<ClientSessionBrowserTableProps> = ({
       },
       {
         columnKey: ClientSessionBrowserColumnKey.SessionStart,
-        columnType: ColumnType.Timestamp,
+        // ColumnType.Timestamp can't render a tooltip, so the local time + UTC tooltip is an
+        // Other cell, which GenericTableV2 can't sort. If this column ever needs sorting, migrate
+        // this table to AdaptiveDataTable, whose renderContainer keeps the cell value sortable.
+        columnType: ColumnType.Other,
         titleKey: columnLabels.sessionStart,
       },
       {
@@ -198,6 +202,14 @@ const ClientSessionBrowserTable: FC<ClientSessionBrowserTableProps> = ({
         );
         const sessionDetailsHref = dashboard.getClientSessionDetailsUrl(universeId, session.id);
         const durationMinutes = durationMillisecondsToMinutes(session.durationMilliseconds);
+        const localStartTime = formatClientSessionStartTime(
+          session.startedTime,
+          raqiTranslationDependencies,
+        );
+        const utcStartTime = formatClientSessionStartTimeUtc(
+          session.startedTime,
+          raqiTranslationDependencies,
+        );
 
         return new Map<ClientSessionBrowserColumnKey, CellDataType>([
           [
@@ -232,9 +244,14 @@ const ClientSessionBrowserTable: FC<ClientSessionBrowserTableProps> = ({
           [
             ClientSessionBrowserColumnKey.SessionStart,
             {
-              type: ColumnType.Timestamp,
-              value: session.startedTime,
-              format: CLIENT_SESSION_START_TIME_UTC_FORMAT_OPTIONS,
+              type: ColumnType.Other,
+              value: (
+                <Tooltip position='top-center' title={utcStartTime}>
+                  <TooltipTrigger className='bg-none stroke-none padding-none cursor-help [font:inherit] [color:inherit]'>
+                    <time dateTime={session.startedTime.toISOString()}>{localStartTime}</time>
+                  </TooltipTrigger>
+                </Tooltip>
+              ),
             },
           ],
           [ClientSessionBrowserColumnKey.SessionDuration, numberCell(durationMinutes)],
