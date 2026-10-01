@@ -80,13 +80,11 @@ export const buildCustomMetricInfoItems = (
     }
   }
 
-  if (metric.calculation) {
-    items.push({
-      key: 'calculation',
-      label: labels.calculationLabel,
-      value: labels.calculationOption[metric.calculation],
-    });
-  }
+  items.push({
+    key: 'calculation',
+    label: labels.calculationLabel,
+    value: labels.calculationOption[metric.calculation],
+  });
 
   return items;
 };

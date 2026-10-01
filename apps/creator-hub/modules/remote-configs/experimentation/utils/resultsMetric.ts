@@ -1,9 +1,7 @@
 import type { TranslationKeyToFormattedText } from '@modules/analytics-translations/types';
 import logAnalyticsError from '@modules/charts-generic/utils/logAnalyticsError';
 import type { TRAQIV2NumericUIMetric } from '@modules/experience-analytics-shared/constants/AnalyticsMetricDisplayConfig';
-import getAnalyticsMetricDisplayConfig, {
-  isNumericUIMetric,
-} from '@modules/experience-analytics-shared/constants/AnalyticsMetricDisplayConfig';
+import getAnalyticsMetricDisplayConfig from '@modules/experience-analytics-shared/constants/AnalyticsMetricDisplayConfig';
 import { ExperimentMetricToRAQIV2Metric } from '../../api/makeValidatedExperimentationAPI';
 import type { ExperimentMetric } from '../../api/universeExperimentationClientEnums';
 import type { OrderedGoalMetric } from './experimentMetricConfiguration';
@@ -58,9 +56,10 @@ export const resultsMetricLabel = (
 
 /**
  * Resolve an ordered goal/learning metric list (built-in + custom interleaved)
- * into {@link ResultsMetric}s. Custom entries are skipped — with an analytics
- * error so the gap is visible — when their calculation has no backing RAQI
- * metric yet, or when they lack the `sourceDefinition` id needed to query them.
+ * into {@link ResultsMetric}s. A custom entry's calculation always maps to a
+ * result metric (the type guarantees it is resolved, not half-built); it is
+ * skipped — with an analytics error so the gap is visible — only when it lacks
+ * the `sourceDefinition` id needed to query it.
  *
  * The built-in `builtInFallback` list is used when `ordered` is missing OR
  * empty. Empty (not just undefined) matters: the write path omits
@@ -83,20 +82,14 @@ export const toResultsMetrics = (
     }
 
     const { customMetric } = entry;
-    const raqiMetric = customMetricCalculationToRAQIV2Metric(customMetric.calculation);
     const { sourceDefinition } = customMetric;
-    if (raqiMetric === undefined || !isNumericUIMetric(raqiMetric)) {
-      logAnalyticsError(
-        `resultsMetric: custom metric "${customMetric.name}" has no queryable RAQI metric for calculation "${String(customMetric.calculation)}"; skipping its results row`,
-      );
-      return [];
-    }
     if (sourceDefinition === undefined) {
       logAnalyticsError(
         `resultsMetric: custom metric "${customMetric.name}" is missing a source definition; skipping its results row`,
       );
       return [];
     }
+    const raqiMetric = customMetricCalculationToRAQIV2Metric(customMetric.calculation);
     return [
       {
         type: 'custom',

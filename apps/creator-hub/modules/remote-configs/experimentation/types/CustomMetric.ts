@@ -63,8 +63,10 @@ type CustomMetricBase = {
   sourceDefinition?: CustomMetricSourceDefinition;
   name: string;
   // The computation this metric performs. Restricted per category — see
-  // `CALCULATIONS_BY_CATEGORY` in `customMetricOptions`.
-  calculation: CustomMetricCalculation | null;
+  // `CALCULATIONS_BY_CATEGORY` in `customMetricOptions`. Always set on a complete
+  // metric; the drawer's in-progress `CustomMetricDraft` carries the
+  // nullable, not-yet-chosen state.
+  calculation: CustomMetricCalculation;
   // Optional dimension filters. Each is an analytics dimension plus 1-10 values
   // (each up to 256 chars), mirroring the CETS filter contract. Reuses the
   // shared analytics `RAQIMetricFilter` shape — `{ dimension, values }` — keyed

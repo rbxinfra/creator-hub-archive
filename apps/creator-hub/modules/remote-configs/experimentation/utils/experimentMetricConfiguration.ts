@@ -15,6 +15,7 @@ import type {
   MetricFilterInput,
   MetricTemplateType as ApiMetricTemplateType,
 } from '@modules/clients/analytics/universeExperimentation';
+import type { TRAQIV2NumericUIMetric } from '@modules/experience-analytics-shared/constants/AnalyticsMetricDisplayConfig';
 import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import { ExperimentMetric } from '../../api/universeExperimentationClientEnums';
 import type { CustomMetric } from '../types/CustomMetric';
@@ -100,14 +101,14 @@ const EXPERIMENTATION_METRICS: readonly RAQIV2Metric[] = RAQIV2ExperimentationMe
  * queries its per-variant result through analytics-query-gateway (filtered by
  * the `ExperimentMetricKey` dimension = the metric definition id).
  *
- * The Custom-event and Economy calculations all have backing result metrics
- * (developer-analytics#3941 + creator-experience-config#840). The two Funnel
- * conversions have none yet, so they map to `undefined` and callers must skip
- * rendering a results row they cannot query (and log so the gap is visible).
- * More entries will be added as the backend gains the corresponding metrics.
+ * Every custom-metric calculation now has a backing result metric
+ * (developer-analytics#3941 custom-event + economy, #3960 funnel; CES#840 + #843
+ * mappings). The map stays `Partial`/returns `undefined` for a null calculation
+ * (a half-built custom metric) so callers still skip rows they cannot query.
  */
-const CUSTOM_METRIC_CALCULATION_TO_RAQIV2_METRIC: Partial<
-  Record<CustomMetricCalculation, RAQIV2Metric>
+const CUSTOM_METRIC_CALCULATION_TO_RAQIV2_METRIC: Record<
+  CustomMetricCalculation,
+  TRAQIV2NumericUIMetric
 > = {
   // Custom event
   [CustomMetricCalculation.AverageCustomValue]: RAQIV2Metric.ExperimentMetricAverageCustomValue,
@@ -121,16 +122,19 @@ const CUSTOM_METRIC_CALCULATION_TO_RAQIV2_METRIC: Partial<
     RAQIV2Metric.ExperimentMetricAverageCurrencySourceDelta,
   [CustomMetricCalculation.AverageCurrencySinkDelta]:
     RAQIV2Metric.ExperimentMetricAverageCurrencySinkDelta,
-  // Funnel (PerUserFunnelConversion, PerInstanceFunnelConversion) has no backing
-  // result metric yet — intentionally omitted so callers skip those rows.
+  // Funnel (per-instance = per-session on the result side)
+  [CustomMetricCalculation.PerUserFunnelConversion]:
+    RAQIV2Metric.ExperimentMetricPerUserFunnelConversion,
+  [CustomMetricCalculation.PerInstanceFunnelConversion]:
+    RAQIV2Metric.ExperimentMetricPerSessionFunnelConversion,
 };
 
-// The RAQI metric that queries a custom metric's per-variant results, or
-// undefined when its calculation has no backing metric yet (see the map above).
+// The RAQI metric that queries a resolved custom metric's per-variant results.
+// Total over `CustomMetricCalculation`, so a saved metric always resolves one;
+// the drawer's half-built (null-calculation) state never reaches here.
 export const customMetricCalculationToRAQIV2Metric = (
-  calculation: CustomMetricCalculation | null,
-): RAQIV2Metric | undefined =>
-  calculation ? CUSTOM_METRIC_CALCULATION_TO_RAQIV2_METRIC[calculation] : undefined;
+  calculation: CustomMetricCalculation,
+): TRAQIV2NumericUIMetric => CUSTOM_METRIC_CALCULATION_TO_RAQIV2_METRIC[calculation];
 
 // Reverse lookup: a custom metric's calculation → the category that offers it.
 // Built from `CALCULATIONS_BY_CATEGORY` so the two never drift.
@@ -223,7 +227,7 @@ const customMetricToFilters = (metric: CustomMetric): MetricFilterInput[] => {
 const buildInlineDefinition = (
   metric: CustomMetric,
 ): ExperimentCustomMetricInputInlineDefinition => ({
-  metricName: metric.calculation ?? undefined,
+  metricName: metric.calculation,
   displayName: metric.name,
   filters: customMetricToFilters(metric),
 });

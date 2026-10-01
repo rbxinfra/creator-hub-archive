@@ -138,8 +138,13 @@ export const getPrimaryValue = (draft: CustomMetricDraft): string | null => {
 // Narrow a draft back to the concrete `CustomMetric` union variant its category
 // defines, stamping the provided client id. Assumes the draft is valid
 // (see isDraftValid) — filters with no values are dropped so value-less rows the
-// user left half-open don't get persisted.
+// user left half-open don't get persisted. A `CustomMetric` always has a
+// calculation, so this throws if given a still-incomplete draft (the caller must
+// gate on `isDraftValid` first).
 export const draftToMetric = (draft: CustomMetricDraft, id: string): CustomMetric => {
+  if (draft.calculation === null) {
+    throw new Error('draftToMetric requires a draft with a calculation; gate on isDraftValid');
+  }
   const base = {
     id,
     name: draft.name.trim(),
