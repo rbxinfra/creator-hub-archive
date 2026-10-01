@@ -228,12 +228,18 @@ const QuestionnaireStudioPreview: FunctionComponent<QuestionnaireStudioPreviewPr
             <Translate translationKey='Description.Publish' namespace={NAMESPACE} />
           </span>
         ) : null}
-        <Button variant='Standard' size='Small' isDisabled={isPublishing} onClick={onBack}>
+        <Button
+          variant='Standard'
+          size='Small'
+          className='shrink-0'
+          isDisabled={isPublishing}
+          onClick={onBack}>
           <Translate translationKey='Button.Back' namespace={NAMESPACE} />
         </Button>
         <Button
           variant='Emphasis'
           size='Small'
+          className='shrink-0'
           isDisabled={isSubmitDisabled || isPublishing}
           isLoading={isPublishing}
           onClick={handlePublish}>

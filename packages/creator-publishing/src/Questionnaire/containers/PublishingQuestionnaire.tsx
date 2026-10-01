@@ -138,13 +138,14 @@ const ContentQuestionnaire: FunctionComponent<TContentQuestionnaireProps> = ({
           className='text-body-small content-muted [margin-right:auto]'>
           {translate('Button.Cancel')}
         </Link>
-        <Button variant='Standard' size='Small' onClick={handleBack}>
+        <Button variant='Standard' size='Small' className='shrink-0' onClick={handleBack}>
           {translate('Button.Back')}
         </Button>
         {isLastStep ? (
           <Button
             variant='Emphasis'
             size='Small'
+            className='shrink-0'
             isDisabled={!areAllSectionsComplete || isSaving}
             isLoading={isSaving}
             onClick={onPreview}>
@@ -154,6 +155,7 @@ const ContentQuestionnaire: FunctionComponent<TContentQuestionnaireProps> = ({
           <Button
             variant='Emphasis'
             size='Small'
+            className='shrink-0'
             isDisabled={!isActiveSectionComplete || isSaving}
             isLoading={isSaving}
             onClick={goToNextStep}>

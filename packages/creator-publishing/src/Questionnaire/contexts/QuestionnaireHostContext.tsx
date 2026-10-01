@@ -124,30 +124,48 @@ export type QuestionnaireHostProviderProps = PropsWithChildren<
  */
 export const QuestionnaireHostProvider: FunctionComponent<QuestionnaireHostProviderProps> = ({
   children,
-  ...overrides
+  scrollContainerId = DEFAULT_HOST_VALUE.scrollContainerId,
+  isHostReady = DEFAULT_HOST_VALUE.isHostReady,
+  startOnQuestionnaire = DEFAULT_HOST_VALUE.startOnQuestionnaire,
+  questionnaireVersion,
+  sectionStepper,
+  questionnaireTypography,
+  questionnaireStepper,
+  onNotify = DEFAULT_HOST_VALUE.onNotify,
 }) => {
   const value = useMemo<QuestionnaireHostContextValue>(
     () => ({
-      ...DEFAULT_HOST_VALUE,
-      ...overrides,
+      scrollContainerId,
+      isHostReady,
+      startOnQuestionnaire,
+      onNotify,
       questionnaireVersion: {
         ...DEFAULT_HOST_VALUE.questionnaireVersion,
-        ...overrides.questionnaireVersion,
+        ...questionnaireVersion,
       },
       sectionStepper: {
         ...DEFAULT_HOST_VALUE.sectionStepper,
-        ...overrides.sectionStepper,
+        ...sectionStepper,
       },
       questionnaireTypography: {
         ...DEFAULT_HOST_VALUE.questionnaireTypography,
-        ...overrides.questionnaireTypography,
+        ...questionnaireTypography,
       },
       questionnaireStepper: {
         ...DEFAULT_HOST_VALUE.questionnaireStepper,
-        ...overrides.questionnaireStepper,
+        ...questionnaireStepper,
       },
     }),
-    [overrides],
+    [
+      scrollContainerId,
+      isHostReady,
+      startOnQuestionnaire,
+      onNotify,
+      questionnaireVersion,
+      sectionStepper,
+      questionnaireTypography,
+      questionnaireStepper,
+    ],
   );
 
   return (

@@ -5,10 +5,14 @@ import { useRouter } from 'next/router';
 import { ErrorBoundary } from '@sentry/nextjs';
 import LoadError from '@rbx/creator-publishing/LoadError';
 import Publishing from '@rbx/creator-publishing/Publishing';
-import type { TPublishingContainerProps } from '@rbx/creator-publishing/Publishing';
+import type {
+  TPublishingContainerProps,
+  TPublishingQuestionnaireRenderer,
+} from '@rbx/creator-publishing/Publishing';
 import { Translate } from '@rbx/intl';
 import { isUpdatedPublishingFlowEnabled } from '@generated/flags/creatorPlatform';
 import getCreationsPageLayout from '@modules/creations/common/implementations/getCreationsPageLayout';
+import CreatorHubPublishingQuestionnaire from '@modules/creations/publishing/components/CreatorHubPublishingQuestionnaire';
 import unifiedLoggerClient from '@modules/eventStream/unifiedLoggerClient';
 import PageLoading from '@modules/miscellaneous/components/PageLoading';
 import AccessDeniedPage from '@modules/miscellaneous/error/components/AccessDeniedPage';
@@ -21,6 +25,9 @@ const creatorHubPlatform = 'creatorHub' satisfies NonNullable<
   TPublishingContainerProps['platform']
 >;
 const refreshPage = () => window.location.reload();
+const renderQuestionnaire: TPublishingQuestionnaireRenderer = (props) => (
+  <CreatorHubPublishingQuestionnaire {...props} />
+);
 
 const PublishingPage: NextLayoutPage = () => {
   const router = useRouter();
@@ -85,6 +92,7 @@ const PublishingPage: NextLayoutPage = () => {
             onPromoteWithAds={handlePromoteWithAds}
             onPlaytest={handlePlaytest}
             onOpenStudio={openStudio}
+            renderQuestionnaire={renderQuestionnaire}
           />
           {studioDialog}
         </>
