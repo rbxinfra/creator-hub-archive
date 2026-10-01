@@ -8,6 +8,10 @@ import ChatTabOptions from '../enums/ChatTabOptions';
 const isChatTabOption = (value: unknown): value is ChatTabOptions =>
   Object.values<unknown>(ChatTabOptions).includes(value);
 
+export const CHAT_TABS = [
+  { value: ChatTabOptions.QuickWords, labelKey: 'Label.QuickWords' },
+] as const;
+
 export interface ChatNavigationProps {
   onSelectTab: (value: ChatTabOptions) => void;
   currentTab: ChatTabOptions;
@@ -25,6 +29,12 @@ const ChatNavigation: FunctionComponent<ChatNavigationProps> = ({ onSelectTab, c
     [onSelectTab],
   );
 
+  // With a single tab there is nothing to switch between, so don't render the tab
+  // bar at all.
+  if (CHAT_TABS.length <= 1) {
+    return null;
+  }
+
   return (
     <div>
       <Tabs
@@ -34,9 +44,11 @@ const ChatNavigation: FunctionComponent<ChatNavigationProps> = ({ onSelectTab, c
         variant='Inlined'
         fitBehavior='Fit'>
         <TabsList>
-          <TabsTrigger value={ChatTabOptions.QuickWords} className='text-body-medium'>
-            {translate('Label.QuickWords')}
-          </TabsTrigger>
+          {CHAT_TABS.map((tab) => (
+            <TabsTrigger key={tab.value} value={tab.value} className='text-body-medium'>
+              {translate(tab.labelKey)}
+            </TabsTrigger>
+          ))}
         </TabsList>
       </Tabs>
       <Divider />

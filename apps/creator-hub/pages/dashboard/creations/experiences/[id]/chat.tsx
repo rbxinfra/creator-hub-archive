@@ -1,12 +1,12 @@
 import type { NextLayoutPage } from 'next';
 import Authenticated from '@modules/authentication/Authenticated';
 import getCreationsPageLayout from '@modules/creations/common/implementations/getCreationsPageLayout';
-import PresetChatPageContent from '@modules/preset-chat/components/PresetChatPageContent';
+import ChatPageContent from '@modules/preset-chat/components/ChatPageContent';
 
 const Chat: NextLayoutPage = () => {
   return (
     <Authenticated>
-      <PresetChatPageContent />
+      <ChatPageContent />
     </Authenticated>
   );
 };
