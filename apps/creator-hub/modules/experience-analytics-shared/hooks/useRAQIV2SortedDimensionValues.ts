@@ -8,7 +8,7 @@ import type { RAQIV2BreakdownValue } from '@modules/clients/analytics';
 import {
   dimensionAlphabeticalSort,
   makePartialOrderSortFunction,
-} from '../adapters/sortRAQIV2SeriesByBreakdowns';
+} from '../utils/breakdownValueOrdering';
 
 const useRAQIV2SortedDimensionValues = (
   dimension: RAQIV2Dimension,

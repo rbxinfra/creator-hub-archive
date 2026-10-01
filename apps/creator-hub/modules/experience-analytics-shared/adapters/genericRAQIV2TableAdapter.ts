@@ -9,6 +9,7 @@ import type { FormattedText } from '@modules/analytics-translations/types';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { ColumnType } from '@modules/charts-generic/tables/types/GenericColumnType';
 import type { CellDataType } from '@modules/charts-generic/tables/types/GenericTableType';
+import { brandString } from '@modules/charts-generic/types/Branded';
 import { getComparisonChipSpec } from '@modules/charts-generic/utils/comparisonChipUtils';
 import logAnalyticsError from '@modules/charts-generic/utils/logAnalyticsError';
 import type { RAQIV2BreakdownValue, RAQIV2MetricValue } from '@modules/clients/analytics';
@@ -20,12 +21,13 @@ import { isRAQIV2TableColumnSpec } from '../components/RAQIV2/table/types';
 import getAnalyticsMetricDisplayConfig from '../constants/AnalyticsMetricDisplayConfig';
 import { getUIMetricFromAtomicMetricLike, isComputedMetric } from '../types/ComputedMetric';
 import type { RAQIV2TranslationDependencies } from '../types/RAQIV2DimensionRenderer';
+import { makeBreakdownOrderingComparator } from '../utils/breakdownValueOrdering';
+import { breakdownValuesKey } from '../utils/breakdownValuesKey';
 import type { RAQIV2QueryResponses } from '../utils/combineRAQIV2QueryResponses';
 import combineRAQIV2QueryResponses from '../utils/combineRAQIV2QueryResponses';
 import { getMetricLabelFromMetricLike } from '../utils/metricLikeSemantics';
 import type { BreakdownLabel } from './genericRAQIV2ChartAdapter';
 import { getSingleDimensionBreakdownLabel } from './genericRAQIV2ChartAdapter';
-import { sortInPlaceByBreakdownOrdering } from './sortRAQIV2SeriesByBreakdowns';
 
 export type RAQIV2TableColumnKey = string; // Previously RAQIV2PredefinedTableColumnKey | RAQIV2Metric | TRAQIV2Dimension;
 
@@ -83,35 +85,8 @@ export const isRAQIV2QueryResponse = (
   return response !== null && !isCustomQueryResponse(response);
 };
 
-const breakdownValueComparator = (a: RAQIV2BreakdownValue, b: RAQIV2BreakdownValue): number => {
-  // Check for undefined first, and then use localeCompare
-  if (a.dimension === undefined && b.dimension === undefined) {
-    return 0;
-  }
-  if (a.dimension === undefined) {
-    return 1;
-  }
-  if (b.dimension === undefined) {
-    return -1;
-  }
-  return a.dimension.localeCompare(b.dimension);
-};
-// NOTE(shumingxu, 03/30/2024): Hash internally to use breakdown values as keys
-const hashBreakdownValuesSeparator = ';';
-export const breakdownValuesToRowID = (
-  breakdownValues: RAQIV2BreakdownValue[],
-): RAQIV2TableRowID => {
-  return (
-    // oxlint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- RAQIV2TableRowID is a string brand over the deterministic row hash.
-    [...breakdownValues]
-      // NOTE(shumingxu, 03/30/2024): Use array to guarantee order of fields.
-      // We do not include display value since the value itself should be unique.
-      // It doesn't make sense for two values to be the same but have different display values.
-      .sort(breakdownValueComparator)
-      .map((value) => JSON.stringify([value.dimension, value.value]))
-      .join(hashBreakdownValuesSeparator) as RAQIV2TableRowID
-  );
-};
+export const breakdownValuesToRowID = (breakdownValues: RAQIV2BreakdownValue[]): RAQIV2TableRowID =>
+  brandString<RAQIV2TableRowID>(breakdownValuesKey(breakdownValues));
 
 const totalTranslationKey = translationKey('Label.Total', TranslationNamespace.Analytics);
 
@@ -428,14 +403,14 @@ export const sortBreakdownRows = (
   });
 
   const spec = Array.from(specs.values()).find(isRAQIV2TableColumnSpec);
-  const breakdownDimensions = spec?.breakdown;
   if (!spec?.breakdown) {
     // Can't sort if there are no breakdown dimensions
     logAnalyticsError('Undefined breakdown dimensions for RAQIV2Table');
     return sortByTimestampPseudoDimension(current).map(({ hash }) => hash);
   }
 
-  breakdownDimensions?.forEach((dimension) => {
+  const breakdownDimensions = spec.breakdown;
+  const sortableDimensions = breakdownDimensions.filter((dimension) => {
     const { breakdownOrdering } = RAQIV2DimensionDisplayConfig[dimension];
     if (
       breakdownOrdering === RAQIV2BreakdownValueOrder.SortBySum ||
@@ -443,10 +418,11 @@ export const sortBreakdownRows = (
     ) {
       // We don't know which metric we are sorting on, so nothing we can do here.
       // This will be handled in GenericTableV2.
-      return;
+      return false;
     }
-    sortInPlaceByBreakdownOrdering(current, dimension, breakdownOrdering);
+    return true;
   });
+  current.sort(makeBreakdownOrderingComparator({ items: current, dimensions: sortableDimensions }));
   return sortByTimestampPseudoDimension(current).map(({ hash }) => hash);
 };
 

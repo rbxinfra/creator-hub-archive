@@ -16,8 +16,8 @@ import type {
   RAQIV2ChartResource,
 } from '@modules/clients/analytics';
 import { getSingleDimensionBreakdownLabel } from '../adapters/genericRAQIV2ChartAdapter';
-import { makePartialOrderSortFunction } from '../adapters/sortRAQIV2SeriesByBreakdowns';
 import type TDateRangeSelection from '../types/DateRangeSelection';
+import { makePartialOrderSortFunction } from '../utils/breakdownValueOrdering';
 import useRAQIV2DimensionValuesRequest from './useRAQIV2DimensionValuesRequest';
 import useRAQIV2TranslationDependencies from './useRAQIV2TranslationDependencies';
 

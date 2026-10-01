@@ -33,6 +33,7 @@ import { getUIMetricFromAtomicMetricLike, isComputedMetric } from '../types/Comp
 import type RAQIV2ChartSpec from '../types/RAQIV2ChartSpec';
 import type { RAQIV2TranslationDependencies } from '../types/RAQIV2DimensionRenderer';
 import { generateAnalyticsNumberFormattingSpec } from '../utils/analyticsNumberFormattingSpec';
+import { breakdownValuesKey } from '../utils/breakdownValuesKey';
 import { getIsPositiveGoodFromMetricLike } from '../utils/metricLikeSemantics';
 
 export type RAQIV2SummarySpec = {
@@ -157,16 +158,9 @@ export const findMatchingBreakdownSeries = <T, V>(
   singleSeries: GenericSeriesInfo<T, V>,
   seriesToMatch: GenericSeriesInfo<T, V>[],
 ): GenericSeriesInfo<T, V> | undefined => {
+  const targetKey = breakdownValuesKey(singleSeries.breakdownValues);
   return seriesToMatch.find(
-    (comparisonBreakdown) =>
-      comparisonBreakdown.breakdownValues.length === singleSeries.breakdownValues.length &&
-      comparisonBreakdown.breakdownValues.every((comparisonBreakdownValue) =>
-        singleSeries.breakdownValues.find(
-          (breakdownValue) =>
-            breakdownValue.dimension === comparisonBreakdownValue.dimension &&
-            breakdownValue.value === comparisonBreakdownValue.value,
-        ),
-      ),
+    (comparisonSeries) => breakdownValuesKey(comparisonSeries.breakdownValues) === targetKey,
   );
 };
 
