@@ -19,7 +19,6 @@ import {
   Asset,
   assetTypeToItemType,
 } from '@modules/miscellaneous/common';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import ItemThumbnail from '../../common/components/ItemThumbnail';
 import ScheduleReleaseToggle from '../../itemConfiguration/components/ScheduleReleaseToggle';
 import { mapAssetTypeToString, mapBundleTypeToString } from '../helper/UnifiedFeeSystemConstants';
@@ -83,7 +82,6 @@ function ItemDetails(props: ItemDetailsProps) {
     isLicensedSaleBlocked = false,
     canImmediateOnSale = true,
   } = props;
-  const { settings } = useSettings();
   const { value: isCoreContentGatedBannerEnabled } = useFlag(enableCoreContentGatedBanner);
   const theme = useTheme();
 
@@ -169,7 +167,6 @@ function ItemDetails(props: ItemDetailsProps) {
   );
 
   const showMarketplaceVisibilityBanner =
-    settings.enableReducedMarketplaceVisibilityBanner &&
     itemDetails?.item?.discoverabilityDetails?.isDiscoverabilityReduced;
 
   const showCoreContentGatedBanner =
