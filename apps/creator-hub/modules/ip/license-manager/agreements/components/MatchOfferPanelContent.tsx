@@ -35,7 +35,6 @@ import EmptyState from '@modules/miscellaneous/components/EmptyState/EmptyState'
 import { Flex } from '@modules/miscellaneous/components/Flex';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import {
   TextFieldWithEnhancedHelperTextV2,
   getMaxLengthValidationRule,
@@ -277,10 +276,7 @@ const MatchOfferPanelContent = ({
   const gameRequest = useDebouncedGameDetails(experienceId);
   const licensesReq = useLicenseByIpFamilyIdQuery(candidate.ipFamilyId ?? '');
   const ipFamilyReq = useIpFamilyQuery(candidate.ipFamilyId ?? undefined);
-  const { settings, isFetched } = useSettings();
-  const { enableIpPlatformConditionalOffers } = settings;
-  const showConditionalOfferSelection =
-    configuration.allowConditionalOffers && enableIpPlatformConditionalOffers;
+  const showConditionalOfferSelection = configuration.allowConditionalOffers;
 
   const { enqueueErrorSnackbar, enqueueWithDefaults } = useIpSnackbar();
 
@@ -413,7 +409,7 @@ const MatchOfferPanelContent = ({
   }, [selectedLicense, setValue]);
 
   useEffect(() => {
-    if (!isFetched || isPending || hasError) {
+    if (isPending || hasError) {
       return;
     }
     const hasNoPerpetualLicenseOptions = !eligibleLicenses || eligibleLicenses.length === 0;
@@ -427,10 +423,10 @@ const MatchOfferPanelContent = ({
         eligibleLicenseCount: 0,
       },
     );
-  }, [eligibleLicenses, hasError, isFetched, isPending, logOnce, offerAnalyticsContext]);
+  }, [eligibleLicenses, hasError, isPending, logOnce, offerAnalyticsContext]);
 
   useEffect(() => {
-    if (offerPanelState === 'loading' || !isFetched) {
+    if (offerPanelState === 'loading') {
       onPanelStateChange?.('loading');
       return;
     }
@@ -474,7 +470,6 @@ const MatchOfferPanelContent = ({
     candidate.candidateId,
     candidate.id,
     eligibleLicenses?.length,
-    isFetched,
     licenses?.length,
     loadFailureReason,
     logOnce,
@@ -614,7 +609,7 @@ const MatchOfferPanelContent = ({
     });
   };
 
-  if (isPending || !isFetched) {
+  if (isPending) {
     return (
       <MatchPanelLayout title={translate('Heading.NewLicenseOffer')} onClose={onClose} loading />
     );

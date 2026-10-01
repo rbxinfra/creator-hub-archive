@@ -13,7 +13,7 @@ import {
 } from '@rbx/client-content-licensing-api/v1';
 import type { RobloxGamesApiModelsResponseGameDetailResponse } from '@rbx/client-games/v1';
 import { useFlag } from '@rbx/flags';
-import { Button, Icon, ProgressCircle } from '@rbx/foundation-ui';
+import { Button, Icon } from '@rbx/foundation-ui';
 import { Locale, useLocalization, useTranslation, withTranslation } from '@rbx/intl';
 import { Typography, Link, makeStyles } from '@rbx/ui';
 import {
@@ -31,7 +31,6 @@ import {
 import { Flex } from '@modules/miscellaneous/components/Flex';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { isNonEmptyString } from '@modules/miscellaneous/utils';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import LinkButton from '../../../components/LinkButton';
 import AgreementRevenueTargetsSection from '../../agreements/components/AgreementRevenueTargetsSection';
 import { useAgreementRevenueTargetsEligibilityImpression } from '../../agreements/components/revenueTargetAnalytics';
@@ -187,7 +186,6 @@ const CreatorAgreementDetailsTabContent: React.FC<CreatorAgreementDetailsProps> 
   const { tPendingTranslation } = useTranslationWrapper(translation);
   const { locale } = useLocalization();
   const { logEvent } = useLicenseManagerLogger();
-  const { isFetched, settings } = useSettings();
   const { ready: isInGameSalesLicensingFlagReady, value: inGameSalesLicensingFlagValue } = useFlag(
     isInGameSalesLicensingEnabledFlag,
   );
@@ -223,7 +221,7 @@ const CreatorAgreementDetailsTabContent: React.FC<CreatorAgreementDetailsProps> 
     effectiveLicenseType,
     inGameSalesLicensingEnabled: isInGameSalesLicensingEnabled,
     inGameSalesLicensingFlagReady: isInGameSalesLicensingFlagReady,
-    isPageReady: isFetched,
+    isPageReady: true,
     licenseType: license.licenseType,
   });
 
@@ -287,22 +285,7 @@ const CreatorAgreementDetailsTabContent: React.FC<CreatorAgreementDetailsProps> 
 
   const isNonZeroRevShareRate = (license.royaltyRate ?? 0) > 0;
 
-  if (!isFetched) {
-    return (
-      <div className='flex justify-center padding-large'>
-        <ProgressCircle
-          variant='Indeterminate'
-          ariaLabel={translate('Label.Loading')}
-          size='Medium'
-        />
-      </div>
-    );
-  }
-
-  const { enableIpPlatformConditionalOffers } = settings;
-
-  const isConditionalOfferAgreement =
-    enableIpPlatformConditionalOffers && agreement.status === AgreementStatus.ConditionalOffer;
+  const isConditionalOfferAgreement = agreement.status === AgreementStatus.ConditionalOffer;
   const showActionsYouCanTake =
     agreement.status === AgreementStatus.Pending || isConditionalOfferAgreement;
 

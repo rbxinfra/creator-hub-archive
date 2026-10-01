@@ -8,7 +8,6 @@ import type {
 import { ListingStatus } from '@rbx/client-content-licensing-api/v1';
 import contentLicensingClient from '@modules/clients/contentLicensing';
 import { listAll } from '@modules/clients/utils';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import { useCurrentAccountContext } from '../../../components/AccountProvider';
 import {
   MATCHES_QUERY_KEY,
@@ -91,8 +90,6 @@ export interface PromoteAgreementCandidateParams {
 export const usePromoteAgreementCandidateMutation = () => {
   const queryClient = useQueryClient();
   const { account } = useCurrentAccountContext();
-  const { settings } = useSettings();
-  const enableIpPlatformConditionalOffers = settings.enableIpPlatformConditionalOffers;
 
   return useMutation({
     mutationFn: async ({
@@ -106,21 +103,13 @@ export const usePromoteAgreementCandidateMutation = () => {
       if (!accountId) {
         throw new Error('Missing account ID');
       }
-      if (enableIpPlatformConditionalOffers) {
-        return contentLicensingClient.promoteAgreementCandidate(
-          accountId,
-          candidateId,
-          licenseId,
-          enableMonetization,
-          promotionType,
-          feedbackText,
-        );
-      }
       return contentLicensingClient.promoteAgreementCandidate(
         accountId,
         candidateId,
         licenseId,
         enableMonetization,
+        promotionType,
+        feedbackText,
       );
     },
     onSuccess: async (agreement, { candidateId }) => {
