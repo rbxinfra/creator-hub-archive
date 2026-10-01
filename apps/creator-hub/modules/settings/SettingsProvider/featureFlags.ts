@@ -11,7 +11,6 @@ export enum FeatureFlagName {
   enableImageTranslationEnrollment = 'enableImageTranslationEnrollment',
   enableImageTranslationListingTab = 'enableImageTranslationListingTab',
   enableSharedTranslationListComponents = 'enableSharedTranslationListComponents',
-  enableIpPlatformConditionalOffers = 'enableIpPlatformConditionalOffers',
   enableIpPlatformMatchesTableEsIndexImprovements = 'enableIpPlatformMatchesTableEsIndexImprovements',
 }
 
@@ -30,6 +29,5 @@ export const featureFlagDefaults = defineFeatureFlagDefaults({
   [FeatureFlagName.enableImageTranslationEnrollment]: false,
   [FeatureFlagName.enableImageTranslationListingTab]: false,
   [FeatureFlagName.enableSharedTranslationListComponents]: false,
-  [FeatureFlagName.enableIpPlatformConditionalOffers]: false,
   [FeatureFlagName.enableIpPlatformMatchesTableEsIndexImprovements]: false,
 } as const);
