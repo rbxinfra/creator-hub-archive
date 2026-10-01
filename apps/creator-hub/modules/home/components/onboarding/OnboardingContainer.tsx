@@ -1,5 +1,5 @@
 import type { FunctionComponent } from 'react';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { withTranslation } from '@rbx/intl';
 import { makeStyles } from '@rbx/ui';
 import { useAuthentication } from '@modules/authentication/providers';
@@ -15,7 +15,6 @@ import {
 } from '@modules/react-query/creatorSettings';
 import {
   HOMEPAGE_ONBOARDING_DISMISS_SETTING_VALUE,
-  HOMEPAGE_ONBOARDING_RESET_SETTING_VALUE,
   HOMEPAGE_ONBOARDING_BANNER_SETTING_TYPE,
 } from '../../constants/onboardingStepsConstants';
 import Section from '../common/Section';
@@ -34,14 +33,12 @@ const useStyles = makeStyles()({
 });
 
 interface OnboardingContainerProps {
-  shouldResetOnboardingBanner: boolean;
   starterPlaceTemplateId: StarterPlaceParameterResults[StarterPlaceParameters.StarterPlaceTemplateId];
   isFetchedStarterPlaceCreation: boolean;
   isCreatePlaceEnabled: boolean;
 }
 
 const OnboardingContainer: FunctionComponent<React.PropsWithChildren<OnboardingContainerProps>> = ({
-  shouldResetOnboardingBanner,
   starterPlaceTemplateId,
   isFetchedStarterPlaceCreation,
   isCreatePlaceEnabled,
@@ -55,31 +52,10 @@ const OnboardingContainer: FunctionComponent<React.PropsWithChildren<OnboardingC
   const { data: onboardingSetting, isFetched: isFetchedOnboardingSetting } =
     useGetGenericCreatorSetting(user?.id, HOMEPAGE_ONBOARDING_BANNER_SETTING_TYPE);
 
-  const shouldReturnNull = useMemo(() => {
-    return (
-      !isFetchedOnboardingSetting ||
-      (onboardingSetting === HOMEPAGE_ONBOARDING_DISMISS_SETTING_VALUE &&
-        !shouldResetOnboardingBanner)
-    );
-  }, [isFetchedOnboardingSetting, onboardingSetting, shouldResetOnboardingBanner]);
+  const shouldReturnNull =
+    !isFetchedOnboardingSetting || onboardingSetting === HOMEPAGE_ONBOARDING_DISMISS_SETTING_VALUE;
 
   const { mutateAsync: updateSettings } = useCreateOrUpdateGenericCreatorSettings();
-
-  useEffect(() => {
-    if (user?.id && shouldResetOnboardingBanner) {
-      updateSettings({
-        userId: user?.id,
-        setting: HOMEPAGE_ONBOARDING_BANNER_SETTING_TYPE,
-        settingValue: HOMEPAGE_ONBOARDING_RESET_SETTING_VALUE,
-      });
-      unifiedLoggerClient.logImpressionEvent({
-        eventName: 'resetOnboardingBanner',
-        parameters: {
-          starterPlaceTemplateId: starterPlaceTemplateId?.toString() ?? '',
-        },
-      });
-    }
-  }, [shouldResetOnboardingBanner, updateSettings, user?.id, starterPlaceTemplateId]);
 
   const onDismiss = async () => {
     setDismiss(true);

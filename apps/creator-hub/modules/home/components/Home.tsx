@@ -17,7 +17,6 @@ import {
   useCreateOrUpdateGenericCreatorSettings,
   useGetGenericCreatorSetting,
 } from '@modules/react-query/creatorSettings';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import useShowOpportunities from '../hooks/useShowOpportunities';
 import { useCreator } from '../providers/CreatorProvider';
 import { ExperienceProvider } from '../providers/ExperienceProvider';
@@ -88,7 +87,6 @@ const Home: FunctionComponent = () => {
       return false;
     }
   });
-  const { settings: clientSettings, isFetched: isFetchedClientSettings } = useSettings();
   const { mutateAsync: updateSettings } = useCreateOrUpdateGenericCreatorSettings();
   const { data: currentLastViewedDate, isFetched: isFetchedLastViewedDate } =
     useGetGenericCreatorSetting(userId, GenericCreatorSettingType.HubHomeLastViewedDate);
@@ -109,16 +107,9 @@ const Home: FunctionComponent = () => {
     () =>
       isFetchedUserAuthentication &&
       userId &&
-      isFetchedClientSettings &&
       isFetchedLastViewedDate &&
       isFetchedStarterPlaceCreation,
-    [
-      isFetchedUserAuthentication,
-      userId,
-      isFetchedClientSettings,
-      isFetchedLastViewedDate,
-      isFetchedStarterPlaceCreation,
-    ],
+    [isFetchedUserAuthentication, userId, isFetchedLastViewedDate, isFetchedStarterPlaceCreation],
   );
   const announcements = useMemo<TDevForumAnnouncement[] | null>(() => {
     if (changelogPosts === null || !isFetchedLastViewedDate) {
@@ -128,28 +119,6 @@ const Home: FunctionComponent = () => {
     const lastViewedDate = currentLastViewedDate ?? '';
     return changelogPosts.map((post) => mapChangelogPostToHomeAnnouncement(post, lastViewedDate));
   }, [changelogPosts, currentLastViewedDate, isFetchedLastViewedDate]);
-  const shouldResetOnboardingBanner = useMemo(() => {
-    if (
-      !shouldProceedWithUpdateSettingsLastViewedDate ||
-      !enableStarterPlace ||
-      !currentLastViewedDate
-    ) {
-      return false;
-    }
-
-    const lastViewedDate = new Date(currentLastViewedDate);
-    const experimentStartDate = new Date(clientSettings.enableYourPlaceCreationExperimentDate);
-    return (
-      !Number.isNaN(lastViewedDate.getTime()) &&
-      !Number.isNaN(experimentStartDate.getTime()) &&
-      lastViewedDate < experimentStartDate
-    );
-  }, [
-    clientSettings.enableYourPlaceCreationExperimentDate,
-    currentLastViewedDate,
-    enableStarterPlace,
-    shouldProceedWithUpdateSettingsLastViewedDate,
-  ]);
   const homePageLayoutType = 'homePageLayoutNewWithAlert';
   const homeLayoutClassName = cx(
     classes.homeLayout,
@@ -208,7 +177,6 @@ const Home: FunctionComponent = () => {
         <div className={homeLayoutClassName}>
           <div className={classes.mainColumn}>
             <OnboardingContainer
-              shouldResetOnboardingBanner={shouldResetOnboardingBanner}
               starterPlaceTemplateId={starterPlaceTemplateId}
               isFetchedStarterPlaceCreation={isFetchedStarterPlaceCreation}
               isCreatePlaceEnabled={enableStarterPlace}

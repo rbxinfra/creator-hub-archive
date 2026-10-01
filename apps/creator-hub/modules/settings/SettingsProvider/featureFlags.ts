@@ -7,7 +7,6 @@
 export enum FeatureFlagName {
   enableActivityFeedLocation = 'enableActivityFeedLocation',
   enableEnvironments = 'enableEnvironments',
-  enableYourPlaceCreationExperimentDate = 'enableYourPlaceCreationExperimentDate',
   enableImageTranslationEnrollment = 'enableImageTranslationEnrollment',
   enableImageTranslationListingTab = 'enableImageTranslationListingTab',
   enableSharedTranslationListComponents = 'enableSharedTranslationListComponents',
@@ -24,7 +23,6 @@ const defineFeatureFlagDefaults = <T extends { readonly [K in FeatureFlagName]: 
 export const featureFlagDefaults = defineFeatureFlagDefaults({
   [FeatureFlagName.enableActivityFeedLocation]: false,
   [FeatureFlagName.enableEnvironments]: false,
-  [FeatureFlagName.enableYourPlaceCreationExperimentDate]: new Date('2025-09-23').toISOString(),
 
   [FeatureFlagName.enableImageTranslationEnrollment]: false,
   [FeatureFlagName.enableImageTranslationListingTab]: false,
