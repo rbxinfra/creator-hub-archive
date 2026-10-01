@@ -12,11 +12,8 @@ import FailureView from '@modules/miscellaneous/components/FailureView/FailureVi
 import HorizontalTabs from '@modules/miscellaneous/components/HorizontalTabs';
 import { ErrorPage } from '@modules/miscellaneous/error';
 import { useQueryParams } from '@modules/miscellaneous/hooks';
-import useSettingsWhitelist from '@modules/miscellaneous/hooks/useSettingsWhitelist';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
-import { FeatureFlagName } from '@modules/settings/SettingsProvider/featureFlags';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import {
   MAX_PAGE_SIZE,
   PERMISSION_DENIED_ERROR_CODE,
@@ -46,9 +43,6 @@ const DataStoresMainPageContainer: FunctionComponent = () => {
   const router = useRouter();
   const { translate } = useTranslation();
   const { isLoadingGame, gameDetails } = useCurrentGame();
-  const { settings, isFetched: isSettingsFetched } = useSettings();
-  const isInRtbfAllowlist = useSettingsWhitelist(FeatureFlagName.rtbfSettingAllowlist);
-  const isRtbfEnabled = isSettingsFetched && (settings?.enableRtbfSetting || isInRtbfAllowlist);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [pageInitFailed, setPageInitFailed] = useState<boolean>(false);
   const [userNotAuthorized, setUserNotAuthorized] = useState<boolean>(false);
@@ -180,19 +174,17 @@ const DataStoresMainPageContainer: FunctionComponent = () => {
         </Grid>
         <Grid item XSmall={12} style={{ paddingBottom: 2 }}>
           <HorizontalTabs value={activeDataStoresTab} onChange={handleTabChange}>
-            {Object.values(DataStoresTabs)
-              .filter((type) => type !== DataStoresTabs.RtbfSetting || isRtbfEnabled)
-              .map((type) => (
-                <Tab
-                  label={
-                    type === DataStoresTabs.RtbfSetting
-                      ? translate('Heading.RtbfDeletion')
-                      : translate(`Label.${type}`)
-                  }
-                  value={type}
-                  key={type}
-                />
-              ))}
+            {Object.values(DataStoresTabs).map((type) => (
+              <Tab
+                label={
+                  type === DataStoresTabs.RtbfSetting
+                    ? translate('Heading.RtbfDeletion')
+                    : translate(`Label.${type}`)
+                }
+                value={type}
+                key={type}
+              />
+            ))}
           </HorizontalTabs>
           <Divider />
         </Grid>
@@ -246,7 +238,7 @@ const DataStoresMainPageContainer: FunctionComponent = () => {
             )}
           </Grid>
         )}
-        {isRtbfEnabled && activeDataStoresTab === DataStoresTabs.RtbfSetting && gameDetails && (
+        {activeDataStoresTab === DataStoresTabs.RtbfSetting && gameDetails && (
           <Grid item XSmall={12}>
             <RtbfConfigsView universeId={gameDetails.id} />
           </Grid>

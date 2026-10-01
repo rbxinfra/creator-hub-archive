@@ -13,8 +13,6 @@ export enum FeatureFlagName {
   enableImageTranslationListingTab = 'enableImageTranslationListingTab',
   enableSharedTranslationListComponents = 'enableSharedTranslationListComponents',
   enableIpPlatformConditionalOffers = 'enableIpPlatformConditionalOffers',
-  enableRtbfSetting = 'enableRtbfSetting',
-  rtbfSettingAllowlist = 'rtbfSettingAllowlist',
   enableIpPlatformMatchesTableEsIndexImprovements = 'enableIpPlatformMatchesTableEsIndexImprovements',
 }
 
@@ -35,7 +33,5 @@ export const featureFlagDefaults = defineFeatureFlagDefaults({
   [FeatureFlagName.enableImageTranslationListingTab]: false,
   [FeatureFlagName.enableSharedTranslationListComponents]: false,
   [FeatureFlagName.enableIpPlatformConditionalOffers]: false,
-  [FeatureFlagName.enableRtbfSetting]: false,
-  [FeatureFlagName.rtbfSettingAllowlist]: '',
   [FeatureFlagName.enableIpPlatformMatchesTableEsIndexImprovements]: false,
 } as const);
