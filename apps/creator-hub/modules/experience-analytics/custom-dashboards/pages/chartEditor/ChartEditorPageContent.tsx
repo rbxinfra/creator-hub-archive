@@ -1,24 +1,15 @@
-import React, { type FC, useCallback, useMemo, useState } from 'react';
-import { RAQIV2Dimension, RAQIV2UIPseudoDimension } from '@rbx/creator-hub-analytics-config';
+import React, { type FC, useCallback, useEffect, useMemo, useState } from 'react';
+import { RAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
 import { Button, IconButton } from '@rbx/foundation-ui';
 import { useAnalyticsCurrentDateRangeBundle } from '@modules/charts-generic/context/AnalyticsQueryDateRangeBundleContext';
-import {
-  getChartConfiguratorDimensions,
-  getSharedChartConfiguratorDimensions,
-  withoutSupersededDimensions,
-} from '@modules/experience-analytics-shared/chartConfigurator/ChartConfiguratorDimensions';
+import { getSharedChartConfiguratorDimensions } from '@modules/experience-analytics-shared/chartConfigurator/ChartConfiguratorDimensions';
 import type { TChartConfiguratorMetrics } from '@modules/experience-analytics-shared/chartConfigurator/chartConfiguratorMetricsConfig';
 import ChartConfigurator from '@modules/experience-analytics-shared/components/chartConfigurator/ChartConfigurator';
 import ChartConfiguratorPreview from '@modules/experience-analytics-shared/components/chartConfigurator/ChartConfiguratorPreview';
-import { customEventsMetric } from '@modules/experience-analytics-shared/components/chartConfigurator/useChartConfiguratorSourceSelection';
 import useControlledChartConfiguratorDraft, {
   type ControlledChartConfiguratorDraft,
 } from '@modules/experience-analytics-shared/components/chartConfigurator/useControlledChartConfiguratorDraft';
 import { SourceMetricContextProvider } from '@modules/experience-analytics-shared/components/RAQIV2/layout/RAQIV2ConfigurablePageContext';
-import {
-  getFilterBarDimensionForRAQIV2Dimension,
-  type TSupportedFilterBarDimensions,
-} from '@modules/experience-analytics-shared/constants/FilterDimensionConfig';
 import { AnalyticsContextLayerInnerProvider } from '@modules/experience-analytics-shared/context/AnalyticsContextLayerProvider';
 import { UniversePerformanceRaqiClientProvider } from '@modules/experience-analytics-shared/context/UniversePerformanceRaqiClientProvider';
 import { useUniverseResource } from '@modules/experience-analytics-shared/hooks/useChartResourceProvider';
@@ -53,6 +44,7 @@ import {
   hasChartTileEditorChanges,
   hydrateChartTilePlaceFilter,
   findChartTileInConfig,
+  getChartEditorFilterDrawerDimensions,
   isNewChartTileRoute,
   mintChartTileIdForSave,
   resolvePersistedEditorGranularity,
@@ -356,34 +348,14 @@ const ChartEditorSurface: FC<ChartEditorSurfaceProps> = ({
   const isChartTitlePending = chartTitleFilterStatus === 'pending';
   const pageTitle = isNewTile ? t.chartEditorAddHeadline : t.chartEditorHeadline;
 
-  const filterDrawerDimensions = useMemo<TSupportedFilterBarDimensions[]>(() => {
-    if (!metric) {
-      return [];
-    }
-    const chartConfiguratorDimensions = getChartConfiguratorDimensions();
-    const metricDimensions = withoutSupersededDimensions(
-      chartConfiguratorDimensions[metric] ?? [],
-      customEventFilters.map((filter) => filter.dimension),
-    );
-    return Array.from(
-      new Set(
-        metricDimensions
-          .filter((dim) => {
-            if (dim === RAQIV2Dimension.CustomEventName) {
-              return false;
-            }
-            if (dim === RAQIV2UIPseudoDimension.AggregationType && metric === customEventsMetric) {
-              return false;
-            }
-            return true;
-          })
-          .flatMap((dim) => {
-            const filterDim = getFilterBarDimensionForRAQIV2Dimension(dim);
-            return filterDim ? [filterDim] : [];
-          }),
+  const filterDrawerDimensions = useMemo(
+    () =>
+      getChartEditorFilterDrawerDimensions(
+        metric,
+        customEventFilters.map((filter) => filter.dimension),
       ),
-    );
-  }, [customEventFilters, metric]);
+    [customEventFilters, metric],
+  );
 
   const onTileFiltersChange = useCallback(
     (filters: UIFilters, options?: UIFilterChangeOptions) => {
@@ -501,6 +473,31 @@ const ChartEditorSurface: FC<ChartEditorSurfaceProps> = ({
       }),
     [draftTile, existingChartTile, hydratedExistingTile, isNewTile],
   );
+
+  // Guard against closing/reloading the tab while the chart editor has unsaved
+  // edits. Both the tile draft and the editor's layout draft (in the same
+  // in-memory session) would be lost on unload.
+  // TODO(DSA-6070): This guard only tracks tile-level `hasUnsavedChanges`. If a
+  // user edits the dashboard title/layout, opens an existing chart, makes no
+  // chart change, and then reloads, the parent working copy is lost without a
+  // prompt. Combine tile dirtiness with a session-vs-persisted-document check
+  // so the parent's unsaved edits are also guarded.
+  useEffect(() => {
+    if (!hasUnsavedChanges) {
+      return undefined;
+    }
+    const handler = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      // Legacy browsers show the prompt only for a truthy `returnValue`; an
+      // empty string means "don't prompt".
+      // oxlint-disable-next-line typescript/no-deprecated -- legacy-browser compat
+      event.returnValue = true;
+    };
+    window.addEventListener('beforeunload', handler);
+    return () => {
+      window.removeEventListener('beforeunload', handler);
+    };
+  }, [hasUnsavedChanges]);
 
   const handleSave = useCallback(async () => {
     if (!draftTile || !metric || !hasUnsavedChanges) {

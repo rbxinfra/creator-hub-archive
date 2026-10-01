@@ -301,7 +301,12 @@ const EditPageContent: FC<EditPageContentProps> = ({
     activeSessionDashboardId !== null &&
     activeSessionDashboardId !== undefined &&
     canEditDashboard &&
-    ((!isNewDashboard && documentQuery.isPending) ||
+    // Disabled queries stay `isPending` in RQ v5. The new-dashboard route never
+    // enables its detail query (`persistedDashboardId` is undefined), so its
+    // data stays undefined even after the first publish binds a dashboardId.
+    // `handlePublish` loads the version inline in that case.
+    !isNewDashboard &&
+    (documentQuery.isPending ||
       (activeEditSessionVersionStatus !== 'ready' && activeEditSessionVersionStatus !== 'failed'));
   const createdByUserId = renderedActiveSession?.createdByUserId;
   const attributionUserIds = useMemo(
@@ -343,7 +348,7 @@ const EditPageContent: FC<EditPageContentProps> = ({
       !activeSessionDashboardId ||
       !activeSessionDraftId ||
       !canEditDashboard ||
-      (!isNewDashboard && documentQuery.isPending)
+      documentQuery.isPending
     ) {
       return undefined;
     }
@@ -375,7 +380,6 @@ const EditPageContent: FC<EditPageContentProps> = ({
     activeSessionDraftId,
     canEditDashboard,
     documentQuery.isPending,
-    isNewDashboard,
     loadEditSessionVersion,
   ]);
 

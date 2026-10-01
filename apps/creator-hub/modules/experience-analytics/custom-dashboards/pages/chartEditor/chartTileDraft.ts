@@ -9,7 +9,12 @@ import {
 import type { TRAQIV2UIMetricFanoutDimensionValues } from '@rbx/creator-hub-analytics-config';
 import { ChartType } from '@modules/charts-generic/charts/types/ChartTypes';
 import type { ChartConfiguratorChartType } from '@modules/experience-analytics-shared/chartConfigurator/ChartConfiguratorChartTypes';
-import { toSelectableBreakdownDimensions } from '@modules/experience-analytics-shared/chartConfigurator/ChartConfiguratorDimensions';
+import {
+  getChartConfiguratorSourceFilterDimensionsByMetric,
+  getSharedChartConfiguratorDimensions,
+  toSelectableBreakdownDimensions,
+  withoutSupersededDimensions,
+} from '@modules/experience-analytics-shared/chartConfigurator/ChartConfiguratorDimensions';
 import type { TChartConfiguratorMetrics } from '@modules/experience-analytics-shared/chartConfigurator/chartConfiguratorMetricsConfig';
 import {
   chartConfiguratorDefaultMetric,
@@ -23,6 +28,7 @@ import type { OverlayOption } from '@modules/experience-analytics-shared/compone
 import type { SmoothingOption } from '@modules/experience-analytics-shared/components/chartConfigurator/ChartConfiguratorSmoothingControl';
 import type { AnalyticsTableMetricColumn } from '@modules/experience-analytics-shared/components/RAQIV2/table/AnalyticsTableMetricColumn';
 import { BenchmarkType } from '@modules/experience-analytics-shared/constants/BenchmarkType';
+import type { TRAQISupportedFilterBarDimensions } from '@modules/experience-analytics-shared/constants/FilterDimensionConfig';
 import type { BenchmarkOverlayType } from '@modules/experience-analytics-shared/hooks/useAnalyticsBenchmarks';
 import {
   getFilterValueForDimension,
@@ -31,6 +37,7 @@ import {
 } from '@modules/experience-analytics-shared/layout/ExperienceAnalyticsPageControlBar/filterUtils';
 import {
   getUIMetricFromAtomicMetricLike,
+  getUIMetricsFromMetricLike,
   type ComputedMetric,
 } from '@modules/experience-analytics-shared/types/ComputedMetric';
 import type { TUIGranularity } from '@modules/experience-analytics-shared/utils/seriesGranularities';
@@ -54,6 +61,7 @@ import {
   type SummaryCardAggregation,
   type SummaryCardTitleSource,
   type SummaryCardTileConfig,
+  type TileFilter,
   type TimeInterval,
 } from '../../types';
 import { CustomDashboardSummaryCardAggregation as SummaryAggregation } from '../../types';
@@ -74,9 +82,128 @@ export const SUPPORTED_SUMMARY_CARD_EDITOR_AGGREGATIONS = [
 const SUPPORTED_SUMMARY_CARD_EDITOR_AGGREGATION_SET: ReadonlySet<string> = new Set(
   SUPPORTED_SUMMARY_CARD_EDITOR_AGGREGATIONS,
 );
+const CUSTOM_EVENT_NAME_DIMENSION_KEY: string = RAQIV2Dimension.CustomEventName;
 const PERCENTILE_TYPE_PSEUDO_DIMENSION_KEY: string = RAQIV2UIPseudoDimension.PercentileType;
 const AGGREGATION_TYPE_PSEUDO_DIMENSION_KEY: string = RAQIV2UIPseudoDimension.AggregationType;
 const PLACE_FILTER_DIMENSION: string = RAQIV2Dimension.Place;
+/**
+ * Metric variants persist only on `variantSelections`, so these
+ * pseudo-dimension filters are never carried over from a persisted tile.
+ */
+const METRIC_VARIANT_PSEUDO_DIMENSION_KEYS: ReadonlySet<string> = new Set([
+  AGGREGATION_TYPE_PSEUDO_DIMENSION_KEY,
+  PERCENTILE_TYPE_PSEUDO_DIMENSION_KEY,
+]);
+
+/**
+ * Filter dimensions the chart editor's filter drawer exposes for `metric`.
+ * The event selector owns `CustomEventName`, so the drawer never lists it.
+ * Superseded dimensions stay offered only while a persisted filter still uses
+ * them; otherwise their replacements take over.
+ */
+export function getChartEditorFilterDrawerDimensions(
+  metric: TChartConfiguratorMetrics | null,
+  inUseDimensions: readonly string[] = [],
+): readonly TRAQISupportedFilterBarDimensions[] {
+  if (!metric) {
+    return [];
+  }
+  return withoutSupersededDimensions(
+    getChartConfiguratorSourceFilterDimensionsByMetric([metric])[metric] ?? [],
+    inUseDimensions,
+  );
+}
+
+/**
+ * Filter dimensions the chart editor can have changed during a session.
+ * A metric switch runs `sanitizeFiltersForMetric`, which drops working filters
+ * on dimensions only the previous metric exposed, so ownership spans both the
+ * current metrics and the persisted tile's metrics. The event selector always
+ * owns `CustomEventName`.
+ *
+ * Ownership must not come from the full `UIFilterDimension` union: it is far
+ * wider than any drawer renders and would drop filters no editor shows.
+ */
+export function getChartEditorOwnedFilterDimensions(
+  currentMetrics: readonly TChartConfiguratorMetrics[],
+  existingMetrics: readonly TChartConfiguratorMetrics[],
+): ReadonlySet<string> {
+  return new Set<string>([
+    ...[...currentMetrics, ...existingMetrics].flatMap((metric) =>
+      getChartEditorFilterDrawerDimensions(metric),
+    ),
+    CUSTOM_EVENT_NAME_DIMENSION_KEY,
+  ]);
+}
+
+/** Every chart-configurator metric a metric reference reads from. */
+function getMetricReferenceSourceMetrics(
+  reference: DashboardMetricReference | undefined,
+): TChartConfiguratorMetrics[] {
+  if (!reference) {
+    return [];
+  }
+  const metrics = reference.computedMetric
+    ? getUIMetricsFromMetricLike(reference.computedMetric)
+    : [reference.metricKey];
+  return metrics.filter((sourceMetric): sourceMetric is TChartConfiguratorMetrics =>
+    isChartConfiguratorMetric(sourceMetric),
+  );
+}
+
+const SUMMARY_CARD_EDITOR_OWNED_DIMENSIONS: ReadonlySet<string> = new Set([
+  CUSTOM_EVENT_NAME_DIMENSION_KEY,
+]);
+
+function haveSameMetrics(
+  left: readonly TChartConfiguratorMetrics[],
+  right: readonly TChartConfiguratorMetrics[],
+): boolean {
+  const leftSet = new Set(left);
+  const rightSet = new Set(right);
+  return leftSet.size === rightSet.size && [...leftSet].every((metric) => rightSet.has(metric));
+}
+
+/**
+ * Merge the editor's rebuilt filters with persisted filters the editor never
+ * exposed. Rebuilt entries win; cleared editor-owned dimensions are not
+ * resurrected; metric-variant pseudo-dimensions are never carried over; hidden
+ * persisted filters keep their original relative order.
+ *
+ * After a metric switch, a preserved filter is kept only when every new metric
+ * supports its dimension. This is the rule `sanitizeFiltersForMetric` applies
+ * to the working filters, so preserved filters don't land on a metric that
+ * can't apply them.
+ */
+function mergePersistedFilters({
+  rebuiltFilters,
+  existingFilters,
+  editorOwnedDimensions,
+  currentMetrics,
+  existingMetrics,
+}: {
+  readonly rebuiltFilters: ReadonlyArray<TileFilter>;
+  readonly existingFilters: ReadonlyArray<TileFilter> | undefined;
+  readonly editorOwnedDimensions: ReadonlySet<string>;
+  readonly currentMetrics: readonly TChartConfiguratorMetrics[];
+  readonly existingMetrics: readonly TChartConfiguratorMetrics[];
+}): TileFilter[] {
+  if (!existingFilters || existingFilters.length === 0) {
+    return [...rebuiltFilters];
+  }
+  const rebuiltDimensions = new Set(rebuiltFilters.map((f) => f.dimension));
+  const switchedMetricDimensions = haveSameMetrics(currentMetrics, existingMetrics)
+    ? null
+    : new Set<string>(getSharedChartConfiguratorDimensions(currentMetrics));
+  const preservedFilters = existingFilters.filter(
+    (f) =>
+      !METRIC_VARIANT_PSEUDO_DIMENSION_KEYS.has(f.dimension) &&
+      !editorOwnedDimensions.has(f.dimension) &&
+      !rebuiltDimensions.has(f.dimension) &&
+      (switchedMetricDimensions === null || switchedMetricDimensions.has(f.dimension)),
+  );
+  return [...rebuiltFilters, ...preservedFilters];
+}
 
 export function isNewChartTileRoute(tileIdParam: string | undefined): boolean {
   return tileIdParam === NEW_CHART_TILE_ROUTE_ID;
@@ -551,7 +678,7 @@ export function buildChartTileFromEditor({
     smoothingOption === undefined
       ? existing?.chartSpec.smoothing
       : editorSmoothingToChartTileSmoothing(smoothingOption);
-  const persistedFilters =
+  const rebuiltFilters =
     filters === undefined
       ? (existing?.dataSpec.filters ?? [])
       : filters
@@ -567,6 +694,20 @@ export function buildChartTileFromEditor({
             dimension: filter.dimension,
             values: [...filter.values],
           }));
+  // Preserve persisted filters on dimensions the chart editor never exposed.
+  // Editor-owned dimensions missing from `rebuiltFilters` were cleared or
+  // dropped by the configurator and must not be resurrected.
+  const currentMetrics = computedMetric
+    ? getMetricReferenceSourceMetrics({ computedMetric })
+    : [metric];
+  const existingMetrics = getMetricReferenceSourceMetrics(existing?.dataSpec.metrics[0]?.metric);
+  const persistedFilters = mergePersistedFilters({
+    rebuiltFilters,
+    existingFilters: existing?.dataSpec.filters,
+    editorOwnedDimensions: getChartEditorOwnedFilterDimensions(currentMetrics, existingMetrics),
+    currentMetrics,
+    existingMetrics,
+  });
   const primaryMetricReference: DashboardMetricReference = computedMetric
     ? { computedMetric, variantSelections: metricVariantToSelections(metricVariant) }
     : { metricKey: metric, variantSelections: metricVariantToSelections(metricVariant) };
@@ -655,7 +796,7 @@ export function buildSummaryCardTileFromEditor({
   if (!isSummaryCardAggregationSupported(metric, normalizedAggregation)) {
     return null;
   }
-  const persistedFilters =
+  const rebuiltSummaryFilters =
     filters === undefined
       ? (existing?.filters ?? [])
       : filters
@@ -671,6 +812,16 @@ export function buildSummaryCardTileFromEditor({
             dimension: filter.dimension,
             values: [...filter.values],
           }));
+  // Preserve persisted filters the summary-card dialog never exposes. Do not
+  // restore CustomEventName when the dialog submits an empty filter list
+  // (e.g. after switching away from a custom-event metric).
+  const persistedFilters = mergePersistedFilters({
+    rebuiltFilters: rebuiltSummaryFilters,
+    existingFilters: existing?.filters,
+    editorOwnedDimensions: SUMMARY_CARD_EDITOR_OWNED_DIMENSIONS,
+    currentMetrics: [metric],
+    existingMetrics: getMetricReferenceSourceMetrics(existing?.metric),
+  });
   return {
     ...existing,
     tileId,
