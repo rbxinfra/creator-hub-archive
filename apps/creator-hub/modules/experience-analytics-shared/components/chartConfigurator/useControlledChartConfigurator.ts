@@ -22,6 +22,7 @@ import {
   getSharedChartConfiguratorDimensions,
   toSelectableBreakdownDimension,
   toSelectableBreakdownDimensions,
+  withoutSupersededDimensions,
 } from '../../chartConfigurator/ChartConfiguratorDimensions';
 import type { TChartConfiguratorMetrics } from '../../chartConfigurator/chartConfiguratorMetricsConfig';
 import {
@@ -361,6 +362,10 @@ export function useControlledChartConfiguratorFromDraft({
       setBreakdownState(resolveBreakdownDimensions(nextBreakdown, selectableBreakdownDimensions));
     },
     [selectableBreakdownDimensions],
+  );
+  const breakdownOptionDimensions = useMemo(
+    () => withoutSupersededDimensions(selectableBreakdownDimensions, breakdown),
+    [breakdown, selectableBreakdownDimensions],
   );
 
   // Re-seed from the tile seed when the metric dimensions or seed change.
@@ -872,7 +877,7 @@ export function useControlledChartConfiguratorFromDraft({
         granularitySelection,
       },
       breakdownControls: {
-        breakdownDimensions: selectableBreakdownDimensions,
+        breakdownDimensions: breakdownOptionDimensions,
         breakdown,
         getBreakdownLabel,
       },
@@ -893,6 +898,7 @@ export function useControlledChartConfiguratorFromDraft({
       availableChartTypes,
       availableMetrics,
       breakdown,
+      breakdownOptionDimensions,
       chartTypeSupport,
       customEventFilters,
       displaySourceMetrics,
@@ -906,7 +912,6 @@ export function useControlledChartConfiguratorFromDraft({
       l7SmoothingDisabledReason,
       metric,
       resource,
-      selectableBreakdownDimensions,
       selectedChartType,
       sidebarChartContext,
       smoothingOption,

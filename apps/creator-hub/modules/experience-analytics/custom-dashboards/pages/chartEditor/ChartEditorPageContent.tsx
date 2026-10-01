@@ -5,6 +5,7 @@ import { useAnalyticsCurrentDateRangeBundle } from '@modules/charts-generic/cont
 import {
   getChartConfiguratorDimensions,
   getSharedChartConfiguratorDimensions,
+  withoutSupersededDimensions,
 } from '@modules/experience-analytics-shared/chartConfigurator/ChartConfiguratorDimensions';
 import type { TChartConfiguratorMetrics } from '@modules/experience-analytics-shared/chartConfigurator/chartConfiguratorMetricsConfig';
 import ChartConfigurator from '@modules/experience-analytics-shared/components/chartConfigurator/ChartConfigurator';
@@ -359,7 +360,10 @@ const ChartEditorSurface: FC<ChartEditorSurfaceProps> = ({
       return [];
     }
     const chartConfiguratorDimensions = getChartConfiguratorDimensions();
-    const metricDimensions = chartConfiguratorDimensions[metric] ?? [];
+    const metricDimensions = withoutSupersededDimensions(
+      chartConfiguratorDimensions[metric] ?? [],
+      customEventFilters.map((filter) => filter.dimension),
+    );
     return Array.from(
       new Set(
         metricDimensions
@@ -378,7 +382,7 @@ const ChartEditorSurface: FC<ChartEditorSurfaceProps> = ({
           }),
       ),
     );
-  }, [metric]);
+  }, [customEventFilters, metric]);
 
   const onTileFiltersChange = useCallback(
     (filters: UIFilters, options?: UIFilterChangeOptions) => {

@@ -58,6 +58,57 @@ export const toSelectableBreakdownDimensions = (
 };
 
 /**
+ * Legacy dimensions stay queryable so saved URLs, dashboards, and alerts keep
+ * working. Selectors offer only the replacement unless the legacy dimension is
+ * already in use.
+ */
+const SupersededDimensionReplacements: ReadonlyMap<string, readonly TRAQIV2Dimension[]> = new Map<
+  string,
+  readonly TRAQIV2Dimension[]
+>([
+  [
+    RAQIV2Dimension.AcquisitionSource,
+    [RAQIV2Dimension.FirstPlayAcquisitionSource, RAQIV2Dimension.SessionAcquisitionSource],
+  ],
+  [
+    RAQIV2UIPseudoDimension.TopAcquisitionSources,
+    [RAQIV2UIPseudoDimension.TopFirstPlayAcquisitionSources],
+  ],
+]);
+
+export const withoutSupersededDimensions = <TDimension extends string>(
+  dimensions: readonly TDimension[],
+  inUseDimensions: readonly string[] = [],
+): TDimension[] =>
+  dimensions.filter(
+    (dimension) =>
+      inUseDimensions.includes(dimension) ||
+      !SupersededDimensionReplacements.get(dimension)?.some((replacement) =>
+        dimensions.some((offered) => offered === replacement),
+      ),
+  );
+
+/**
+ * Maps a superseded dimension from an old URL to the first replacement the
+ * surface supports, so bookmarks keep working after a page swaps the legacy
+ * dimension for its replacement. Returns null when the surface still supports
+ * the legacy dimension or none of its replacements.
+ */
+export const toSupportedReplacementDimension = (
+  dimension: string,
+  supportedDimensions: ReadonlySet<string>,
+): TRAQIV2Dimension | null => {
+  if (supportedDimensions.has(dimension)) {
+    return null;
+  }
+  return (
+    SupersededDimensionReplacements.get(dimension)?.find((replacement) =>
+      supportedDimensions.has(replacement),
+    ) ?? null
+  );
+};
+
+/**
  * Some dimensions are supported as breakdowns in general, but may not be suitable or provide
  * any value for specific chart types. i.e. percentile breakdowns don't make sense for stacked area charts
  * This function allows us to filter out those dimensions

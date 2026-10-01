@@ -679,6 +679,56 @@ export const tableColumnConfigAcquisition30DRevenuePerUserMigration = {
   },
 } as const satisfies TAnalyticsMetricTableColumnConfig;
 
+const withSessionAcquisitionSource = <T extends TAnalyticsMetricTableColumnConfig>(
+  columnConfig: T,
+) => ({
+  ...columnConfig,
+  overrides: {
+    ...columnConfig.overrides,
+    breakdown: {
+      override: [RAQIV2Dimension.SessionAcquisitionSource],
+    },
+  },
+});
+
+export const tableColumnConfigSessionAcquisitionUsersWithPlays = withSessionAcquisitionSource(
+  tableColumnConfigAcquisitionUsersWithPlays,
+);
+export const tableColumnConfigSessionAcquisitionQualifiedUsersWithPlays =
+  withSessionAcquisitionSource(tableColumnConfigAcquisitionQualifiedUsersWithPlays);
+export const tableColumnConfigSessionAcquisitionConversionRate = withSessionAcquisitionSource(
+  tableColumnConfigAcquisitionConversionRate,
+);
+export const tableColumnConfigSessionAcquisitionQualifiedConversionRate =
+  withSessionAcquisitionSource(tableColumnConfigAcquisitionQualifiedConversionRate);
+export const tableColumnConfigSessionAcquisitionUsersWithImpressions = withSessionAcquisitionSource(
+  tableColumnConfigAcquisitionUsersWithImpressions,
+);
+export const tableColumnConfigSessionAcquisitionUsersImpressionCTR = withSessionAcquisitionSource(
+  tableColumnConfigAcquisitionUsersImpressionCTR,
+);
+export const tableColumnConfigSessionAcquisitionUsersWithDetailPageVisits =
+  withSessionAcquisitionSource(tableColumnConfigAcquisitionUsersWithDetailPageVisits);
+export const tableColumnConfigSessionAcquisitionUsersDetailPageCTR = withSessionAcquisitionSource(
+  tableColumnConfigAcquisitionUsersDetailPageCTR,
+);
+export const tableColumnConfigSessionAcquisitionUsersWithPlaysMigration =
+  withSessionAcquisitionSource(tableColumnConfigAcquisitionUsersWithPlaysMigration);
+export const tableColumnConfigSessionAcquisitionQualifiedUsersWithPlaysMigration =
+  withSessionAcquisitionSource(tableColumnConfigAcquisitionQualifiedUsersWithPlaysMigration);
+export const tableColumnConfigSessionAcquisitionConversionRateMigration =
+  withSessionAcquisitionSource(tableColumnConfigAcquisitionConversionRateMigration);
+export const tableColumnConfigSessionAcquisitionQualifiedConversionRateMigration =
+  withSessionAcquisitionSource(tableColumnConfigAcquisitionQualifiedConversionRateMigration);
+export const tableColumnConfigSessionAcquisitionUsersWithImpressionsMigration =
+  withSessionAcquisitionSource(tableColumnConfigAcquisitionUsersWithImpressionsMigration);
+export const tableColumnConfigSessionAcquisitionUsersImpressionCTRMigration =
+  withSessionAcquisitionSource(tableColumnConfigAcquisitionUsersImpressionCTRMigration);
+export const tableColumnConfigSessionAcquisitionUsersWithDetailPageVisitsMigration =
+  withSessionAcquisitionSource(tableColumnConfigAcquisitionUsersWithDetailPageVisitsMigration);
+export const tableColumnConfigSessionAcquisitionUsersDetailPageCTRMigration =
+  withSessionAcquisitionSource(tableColumnConfigAcquisitionUsersDetailPageCTRMigration);
+
 export const tableColumnConfigShareLinkAcquisitionUsersWithPlays = {
   key: RAQIV2PredefinedTableColumnKey.ShareLinkAcquisitionUsersWithPlays,
   metric: RAQIV2Metric.ShareLinkUniqueUsersWithPlaySessions,

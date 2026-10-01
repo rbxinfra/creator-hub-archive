@@ -31,6 +31,7 @@ import {
   getChartConfiguratorSourceFilterDimensionsByMetric,
   getSharedChartConfiguratorDimensions,
   toSelectableBreakdownDimensions,
+  withoutSupersededDimensions,
 } from '@modules/experience-analytics-shared/chartConfigurator/ChartConfiguratorDimensions';
 import type { TChartConfiguratorMetrics } from '@modules/experience-analytics-shared/chartConfigurator/chartConfiguratorMetricsConfig';
 import {
@@ -1324,6 +1325,10 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
     () => mergeMetricVariantIntoBreakdown(breakdown, supportedMetricVariant),
     [breakdown, supportedMetricVariant],
   );
+  const breakdownOptionDimensions = useMemo(
+    () => withoutSupersededDimensions(breakdownDimensions, breakdownForPicker),
+    [breakdownDimensions, breakdownForPicker],
+  );
 
   // In table mode, restrict the metrics shown in source/additional selectors
   // to those that support both:
@@ -1477,7 +1482,10 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
   );
 
   const filterDrawerDimensions = useMemo(() => {
-    const allFilterDims = dimensions
+    const allFilterDims = withoutSupersededDimensions(
+      dimensions,
+      raqiFilters.map(({ dimension }) => dimension),
+    )
       .filter(
         (dim) =>
           dim !== RAQIV2Dimension.CustomEventName &&
@@ -1493,7 +1501,7 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
     // to useCurrentAnalyticsPageContextMetrics(), which dynamic filter UIs need
     // to fetch their option values.
     return [...new Set(allFilterDims)];
-  }, [dimensions]);
+  }, [dimensions, raqiFilters]);
 
   const dispatchSidebarAction = useCallback(
     (action: ChartConfiguratorSidebarAction) => {
@@ -1611,7 +1619,7 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
         granularitySelection,
       },
       breakdownControls: {
-        breakdownDimensions,
+        breakdownDimensions: breakdownOptionDimensions,
         breakdown: breakdownForPicker,
         metricVariant: supportedMetricVariant,
         getBreakdownLabel,
@@ -1643,7 +1651,7 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
       availableMetrics,
       benchmarkOverlayType,
       breakdownForPicker,
-      breakdownDimensions,
+      breakdownOptionDimensions,
       chartTypeSupport,
       comparisonCustomStartDate,
       comparisonOffset,

@@ -26,6 +26,7 @@ import useTableColumnReorderSurface from '@modules/charts-generic/tables/useTabl
 import type { RAQIV2ChartResource, RAQIV2QueryFilter } from '@modules/clients/analytics';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import legacyFiltersToRAQIV2 from '../../../adapters/legacyFiltersToRAQIV2';
+import { withoutSupersededDimensions } from '../../../chartConfigurator/ChartConfiguratorDimensions';
 import type { TChartConfiguratorMetrics } from '../../../chartConfigurator/chartConfiguratorMetricsConfig';
 import type {
   UIFilterDimension,
@@ -344,12 +345,16 @@ const ChartConfiguratorAdditionalMetricColumns: FC<
   const getSourceFilterDrawerConfigForMetric = useCallback(
     (
       metric: TChartConfiguratorMetrics | null,
+      sourceFilters: UIFilters,
     ): ExploreModeMetricSourceFilterDrawerConfig | undefined => {
       if (!metric || !sourceFilterResource) {
         return undefined;
       }
-      const dimensions = sourceFilterDimensionsByMetric?.[metric];
-      if (!dimensions || dimensions.length === 0) {
+      const dimensions = withoutSupersededDimensions(
+        sourceFilterDimensionsByMetric?.[metric] ?? [],
+        sourceFilters.map((filter) => filter.dimension),
+      );
+      if (dimensions.length === 0) {
         return undefined;
       }
       return { resource: sourceFilterResource, dimensions };
@@ -417,6 +422,8 @@ const ChartConfiguratorAdditionalMetricColumns: FC<
       orderedColumns.map((column, displayIndex) => {
         const index = columnIndexByKey.get(column.key) ?? displayIndex;
         const canRemove = columns.length > 1;
+        const sourceFilters =
+          column.type === 'metric' ? sourceFiltersToUIFilters(column.filters) : [];
         const onToggleExpand = () => {
           setDragCollapsedColumnKey(null);
           setExpandedColumnKey((currentKey) => (currentKey === column.key ? null : column.key));
@@ -457,9 +464,12 @@ const ChartConfiguratorAdditionalMetricColumns: FC<
               onToggleExpand={onToggleExpand}
               onMetricChange={(metric) => handleMetricChange(index, metric)}
               onClearFilters={() => handleClearFilters(index)}
-              sourceFilters={sourceFiltersToUIFilters(column.filters)}
+              sourceFilters={sourceFilters}
               onSourceFiltersChange={(filters) => handleFiltersChange(index, filters)}
-              sourceFilterDrawerConfig={getSourceFilterDrawerConfigForMetric(column.metric)}
+              sourceFilterDrawerConfig={getSourceFilterDrawerConfigForMetric(
+                column.metric,
+                sourceFilters,
+              )}
               onRemove={canRemove ? () => handleRemove(index) : undefined}
               showDoneButton
               availableMetrics={availableMetrics}

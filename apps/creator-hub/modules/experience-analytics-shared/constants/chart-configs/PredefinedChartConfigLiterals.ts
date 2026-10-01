@@ -138,7 +138,7 @@ export const chartConfigAcquisitionNewUsersWithPlays = {
       ],
     },
     breakdown: {
-      override: [RAQIV2Dimension.AcquisitionSource],
+      override: [RAQIV2Dimension.SessionAcquisitionSource],
     },
   },
   chartType: ChartType.Column,
@@ -172,7 +172,7 @@ export const chartConfigAcquisitionNewUsersWithImpressions = {
       ],
     },
     breakdown: {
-      override: [RAQIV2Dimension.AcquisitionSource],
+      override: [RAQIV2Dimension.SessionAcquisitionSource],
     },
   },
   chartType: ChartType.Column,
@@ -206,7 +206,7 @@ export const chartConfigAcquisitionReturningUsersWithPlays = {
       ],
     },
     breakdown: {
-      override: [RAQIV2Dimension.AcquisitionSource],
+      override: [RAQIV2Dimension.SessionAcquisitionSource],
     },
   },
   chartType: ChartType.Column,
@@ -240,7 +240,7 @@ export const chartConfigAcquisitionReturningUsersWithImpressions = {
       ],
     },
     breakdown: {
-      override: [RAQIV2Dimension.AcquisitionSource],
+      override: [RAQIV2Dimension.SessionAcquisitionSource],
     },
   },
   chartType: ChartType.Column,
@@ -265,7 +265,7 @@ export const chartConfigAcquisitionHomeRecommendationQualifiedPTR = {
     filter: {
       intersect: [
         {
-          dimension: RAQIV2Dimension.AcquisitionSource,
+          dimension: RAQIV2Dimension.SessionAcquisitionSource,
           values: [RAQIV2AcquisitionSource.HomeRecommendation],
         },
       ],
@@ -292,7 +292,7 @@ export const chartConfigAcquisitionHomeRecommendationQualifiedPTRMigration = {
     filter: {
       intersect: [
         {
-          dimension: RAQIV2Dimension.AcquisitionSource,
+          dimension: RAQIV2Dimension.SessionAcquisitionSource,
           values: [RAQIV2AcquisitionSource.HomeRecommendation],
         },
       ],
@@ -359,7 +359,7 @@ export const chartConfigForwardD1RetentionByTopAcquisitionSources = {
   chartType: ChartType.Spline,
   overrides: {
     breakdown: {
-      override: [RAQIV2UIPseudoDimension.TopAcquisitionSources],
+      override: [RAQIV2UIPseudoDimension.TopFirstPlayAcquisitionSources],
     },
   },
 } as const satisfies ChartConfig;
@@ -382,7 +382,7 @@ export const chartConfigL7AverageForwardD1RetentionByTopAcquisitionSources = {
   chartType: ChartType.Spline,
   overrides: {
     breakdown: {
-      override: [RAQIV2UIPseudoDimension.TopAcquisitionSources],
+      override: [RAQIV2UIPseudoDimension.TopFirstPlayAcquisitionSources],
     },
   },
 } as const satisfies ChartConfig;
@@ -1008,7 +1008,7 @@ export const chartConfigAcquisitionNewUsersWithPlaysV2 = {
       ],
     },
     breakdown: {
-      override: [RAQIV2Dimension.AcquisitionSource],
+      override: [RAQIV2Dimension.SessionAcquisitionSource],
     },
   },
   chartType: ChartType.Spline,
@@ -1044,7 +1044,7 @@ export const chartConfigL7AverageAcquisitionNewUsersWithPlaysV2 = {
       ],
     },
     breakdown: {
-      override: [RAQIV2Dimension.AcquisitionSource],
+      override: [RAQIV2Dimension.SessionAcquisitionSource],
     },
   },
   chartType: ChartType.Spline,
@@ -1077,7 +1077,7 @@ export const chartConfigAcquisitionNewUsersWithImpressionsV2 = {
       ],
     },
     breakdown: {
-      override: [RAQIV2Dimension.AcquisitionSource],
+      override: [RAQIV2Dimension.SessionAcquisitionSource],
     },
   },
   chartType: ChartType.Spline,
@@ -1110,7 +1110,7 @@ export const chartConfigAcquisitionReturningUsersWithPlaysV2 = {
       ],
     },
     breakdown: {
-      override: [RAQIV2Dimension.AcquisitionSource],
+      override: [RAQIV2Dimension.SessionAcquisitionSource],
     },
   },
   chartType: ChartType.Spline,
@@ -1143,7 +1143,7 @@ export const chartConfigAcquisitionReturningUsersWithImpressionsV2 = {
       ],
     },
     breakdown: {
-      override: [RAQIV2Dimension.AcquisitionSource],
+      override: [RAQIV2Dimension.SessionAcquisitionSource],
     },
   },
   chartType: ChartType.Spline,
@@ -1173,7 +1173,7 @@ export const chartConfigAcquisitionNewUsersWithPlaysV2Migration = {
       ],
     },
     breakdown: {
-      override: [RAQIV2Dimension.AcquisitionSource],
+      override: [RAQIV2Dimension.SessionAcquisitionSource],
     },
   },
   chartType: ChartType.Spline,
@@ -1206,7 +1206,7 @@ export const chartConfigAcquisitionNewUsersWithImpressionsV2Migration = {
       ],
     },
     breakdown: {
-      override: [RAQIV2Dimension.AcquisitionSource],
+      override: [RAQIV2Dimension.SessionAcquisitionSource],
     },
   },
   chartType: ChartType.Spline,
@@ -1239,7 +1239,7 @@ export const chartConfigAcquisitionReturningUsersWithPlaysV2Migration = {
       ],
     },
     breakdown: {
-      override: [RAQIV2Dimension.AcquisitionSource],
+      override: [RAQIV2Dimension.SessionAcquisitionSource],
     },
   },
   chartType: ChartType.Spline,
@@ -1272,7 +1272,7 @@ export const chartConfigAcquisitionReturningUsersWithImpressionsV2Migration = {
       ],
     },
     breakdown: {
-      override: [RAQIV2Dimension.AcquisitionSource],
+      override: [RAQIV2Dimension.SessionAcquisitionSource],
     },
   },
   chartType: ChartType.Spline,
@@ -1302,7 +1302,7 @@ export const chartConfigTopSourcesByNewUsersWithPlays = {
       ],
     },
     breakdown: {
-      override: [RAQIV2Dimension.AcquisitionSource],
+      override: [RAQIV2Dimension.SessionAcquisitionSource],
     },
     granularity: { override: RAQIV2MetricGranularity.None },
   },
@@ -1333,7 +1333,7 @@ export const chartConfigTopSourcesByNewUsersWithPlaysMigration = {
       ],
     },
     breakdown: {
-      override: [RAQIV2Dimension.AcquisitionSource],
+      override: [RAQIV2Dimension.SessionAcquisitionSource],
     },
     granularity: { override: RAQIV2MetricGranularity.None },
   },
@@ -1868,7 +1868,7 @@ export const chartConfigHomeRecommendationImpressions = {
     filter: {
       intersect: [
         {
-          dimension: RAQIV2Dimension.AcquisitionSource,
+          dimension: RAQIV2Dimension.SessionAcquisitionSource,
           values: [RAQIV2AcquisitionSource.HomeRecommendation],
         },
       ],
@@ -1895,7 +1895,7 @@ export const chartConfigHomeRecommendationPlays = {
     filter: {
       intersect: [
         {
-          dimension: RAQIV2Dimension.AcquisitionSource,
+          dimension: RAQIV2Dimension.SessionAcquisitionSource,
           values: [RAQIV2AcquisitionSource.HomeRecommendation],
         },
       ],
@@ -2139,7 +2139,7 @@ export const chartConfigQualifiedPTRAndImpressionComparison = {
         filter: {
           intersect: [
             {
-              dimension: RAQIV2Dimension.AcquisitionSource,
+              dimension: RAQIV2Dimension.SessionAcquisitionSource,
               values: [RAQIV2AcquisitionSource.HomeRecommendation],
             },
           ],

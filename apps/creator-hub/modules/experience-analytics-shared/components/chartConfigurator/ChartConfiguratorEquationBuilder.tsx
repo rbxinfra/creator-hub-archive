@@ -16,6 +16,7 @@ import useTranslationWrapper from '@modules/analytics-translations/useTranslatio
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import legacyFiltersToRAQIV2 from '../../adapters/legacyFiltersToRAQIV2';
+import { withoutSupersededDimensions } from '../../chartConfigurator/ChartConfiguratorDimensions';
 import {
   isChartConfiguratorMetric,
   type TChartConfiguratorMetrics,
@@ -557,14 +558,16 @@ const ChartConfiguratorEquationBuilder: FC<ChartConfiguratorEquationBuilderProps
   const getSourceFilterDrawerConfigForMetric = useCallback(
     (
       sourceMetric: TChartConfiguratorMetrics | null,
+      sourceFilters: UIFilters,
     ): ExploreModeMetricSourceFilterDrawerConfig | undefined => {
       if (!sourceMetric || !sourceFilterResource) {
         return undefined;
       }
-      const dimensions = sourceFilterDimensionsByMetric?.[sourceMetric]?.filter(
-        (dimension) => !breakdownOwnedPseudoDimensionSet.has(dimension),
-      );
-      if (!dimensions || dimensions.length === 0) {
+      const dimensions = withoutSupersededDimensions(
+        sourceFilterDimensionsByMetric?.[sourceMetric] ?? [],
+        sourceFilters.map((filter) => filter.dimension),
+      ).filter((dimension) => !breakdownOwnedPseudoDimensionSet.has(dimension));
+      if (dimensions.length === 0) {
         return undefined;
       }
       return {
@@ -671,7 +674,10 @@ const ChartConfiguratorEquationBuilder: FC<ChartConfiguratorEquationBuilderProps
             onClearFilters={() => handleClearSourceFilters(index)}
             sourceFilters={uiFiltersForSource}
             onSourceFiltersChange={(nextFilters) => handleSourceFiltersChange(index, nextFilters)}
-            sourceFilterDrawerConfig={getSourceFilterDrawerConfigForMetric(source.metric)}
+            sourceFilterDrawerConfig={getSourceFilterDrawerConfigForMetric(
+              source.metric,
+              uiFiltersForSource,
+            )}
             onRemove={sources.length > 1 ? () => handleRemoveSource(index) : undefined}
             availableMetrics={availableMetrics}
             filterSummary={filterSummary}

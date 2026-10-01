@@ -8,7 +8,10 @@ import type { FC } from 'react';
  */
 import React, { useMemo, useCallback, useContext, useEffect, useRef } from 'react';
 import type { TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
-import { toSelectableBreakdownDimension } from '../../chartConfigurator/ChartConfiguratorDimensions';
+import {
+  toSelectableBreakdownDimension,
+  toSupportedReplacementDimension,
+} from '../../chartConfigurator/ChartConfiguratorDimensions';
 import type { CreatorAnalyticsPageSurfaceConfig } from '../../types/RAQIV2PageConfig';
 import { AnalyticsCurrentBreakdownContext } from '../AnalyticsCurrentBreakdownBundleProvider';
 import { useRawAnalyticsQueryParams } from '../rawQueryParams/RawAnalyticsQueryParamsProvider';
@@ -36,6 +39,7 @@ export const PageConfigAwareBreakdownProvider: FC<PageConfigAwareBreakdownProvid
   // Derive the effective breakdown (pure computation — no side effects).
   // Map raw PlaceVersion to LatestPlaceVersion when the page OPTIONS include
   // the Top-N stand-in; keep the raw dim when a predefined page still lists it.
+  // Superseded dims (e.g. AcquisitionSource) map to the page's replacement.
   const breakdown = useMemo<TRAQIV2Dimension[]>(() => {
     const rawBreakdown = rawParams.breakdown;
 
@@ -51,7 +55,11 @@ export const PageConfigAwareBreakdownProvider: FC<PageConfigAwareBreakdownProvid
     const seen = new Set<TRAQIV2Dimension>();
     for (const dimension of rawBreakdown) {
       const mapped = toSelectableBreakdownDimension(dimension);
-      const kept = supported.has(mapped) ? mapped : supported.has(dimension) ? dimension : null;
+      const kept = supported.has(mapped)
+        ? mapped
+        : supported.has(dimension)
+          ? dimension
+          : toSupportedReplacementDimension(dimension, supported);
       if (kept === null || seen.has(kept)) {
         continue;
       }

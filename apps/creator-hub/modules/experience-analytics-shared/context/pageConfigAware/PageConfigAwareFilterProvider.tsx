@@ -8,8 +8,13 @@
 
 import type { FC } from 'react';
 import React, { useMemo, useCallback, useContext, useEffect, useRef } from 'react';
-import type { TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+import {
+  RAQIV2DimensionDisplayConfig,
+  RAQIV2DimensionValueType,
+  type TRAQIV2Dimension,
+} from '@rbx/creator-hub-analytics-config';
 import legacyFiltersToRAQIV2 from '../../adapters/legacyFiltersToRAQIV2';
+import { toSupportedReplacementDimension } from '../../chartConfigurator/ChartConfiguratorDimensions';
 import { getFilterBarDimensionForRAQIV2Dimension } from '../../constants/FilterDimensionConfig';
 import type {
   UIFilterChangeOptions,
@@ -27,6 +32,19 @@ export { AnalyticsCurrentFilterBundleContext as PageConfigAwareFilterContext };
 type PageConfigAwareFilterProviderProps = {
   children: React.ReactNode;
   config?: CreatorAnalyticsPageSurfaceConfig;
+};
+
+/** Drops values an enum dimension doesn't define, e.g. ContinueToPlay for FirstPlayAcquisitionSource. */
+const getValuesSupportedByDimension = (
+  dimension: TRAQIV2Dimension,
+  values: readonly string[],
+): string[] => {
+  const displayConfig = RAQIV2DimensionDisplayConfig[dimension];
+  if (displayConfig.valueType !== RAQIV2DimensionValueType.Enum) {
+    return [...values];
+  }
+  const supportedValues = new Set<string>(Object.values(displayConfig.dimensionValues));
+  return values.filter((value) => supportedValues.has(value));
 };
 
 export const PageConfigAwareFilterProvider: FC<PageConfigAwareFilterProviderProps> = ({
@@ -48,33 +66,49 @@ export const PageConfigAwareFilterProvider: FC<PageConfigAwareFilterProviderProp
   // Get raw filters from Layer 1
   const knownFilters = rawParams.filters;
 
-  // Apply default filters on initialization
+  // On initialization, migrate superseded filters from old URLs (e.g.
+  // AcquisitionSource on a page that now offers FirstPlayAcquisitionSource)
+  // and apply default filters. Both go through one setFilters call: two calls
+  // in the same tick would each merge into the same stale query params.
   useEffect(() => {
     if (hasAppliedDefaultsRef.current) {
       return;
     }
-
-    if (!defaultFilters || defaultFilters.length === 0) {
-      hasAppliedDefaultsRef.current = true;
-      return;
-    }
+    hasAppliedDefaultsRef.current = true;
 
     const knownDimensionSet = new Set<UIFilterDimension>(knownDimensions);
     const currentFilters = knownFilters.filter(({ dimension }) => knownDimensionSet.has(dimension));
 
+    const supersededDimensions: UIFilterDimension[] = [];
+    const migratedFilters: UIFilters = [];
+    knownFilters.forEach(({ dimension, values }) => {
+      const replacement = toSupportedReplacementDimension(dimension, knownDimensionSet);
+      if (replacement === null) {
+        return;
+      }
+      supersededDimensions.push(dimension);
+      const isReplacementSet = [...currentFilters, ...migratedFilters].some(
+        (filter) => filter.dimension === replacement,
+      );
+      const replacementValues = getValuesSupportedByDimension(replacement, values);
+      if (!isReplacementSet && replacementValues.length > 0) {
+        migratedFilters.push({ dimension: replacement, values: replacementValues });
+      }
+    });
+
     // Only apply defaults if there are no existing filters for those dimensions
+    const filtersBeforeDefaults = [...currentFilters, ...migratedFilters];
     const initFilters = defaultFilters.filter(
       (filter) =>
-        knownDimensions.some((dim) => dim === filter.dimension) &&
-        !currentFilters.some((f) => f.dimension === filter.dimension),
+        knownDimensionSet.has(filter.dimension) &&
+        !filtersBeforeDefaults.some((f) => f.dimension === filter.dimension),
     );
 
-    if (initFilters.length > 0) {
-      const newFilters: UIFilters = [...currentFilters, ...initFilters];
-      rawParams.setFilters(newFilters, knownDimensions);
+    if (supersededDimensions.length > 0 || initFilters.length > 0) {
+      const newFilters: UIFilters = [...filtersBeforeDefaults, ...initFilters];
+      // Listing the superseded dimensions as known clears their legacy URL keys.
+      rawParams.setFilters(newFilters, [...knownDimensions, ...supersededDimensions]);
     }
-
-    hasAppliedDefaultsRef.current = true;
   }, [defaultFilters, knownDimensions, knownFilters, rawParams]);
 
   // Callback to change known filters

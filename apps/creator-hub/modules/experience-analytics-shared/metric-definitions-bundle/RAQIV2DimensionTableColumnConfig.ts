@@ -12,6 +12,8 @@ export type RAQIV2DimensionTableColumnConfig = {
 
 const RAQIV2DimensionTableConfig: Partial<Record<string, RAQIV2DimensionTableColumnConfig>> = {
   [RAQIV2Dimension.AcquisitionSource]: { columnType: ColumnType.TextWithTooltip },
+  [RAQIV2Dimension.FirstPlayAcquisitionSource]: { columnType: ColumnType.TextWithTooltip },
+  [RAQIV2Dimension.SessionAcquisitionSource]: { columnType: ColumnType.TextWithTooltip },
   [RAQIV2Dimension.FunnelStep]: {
     columnType: ColumnType.TextWithDisplayValue,
     sort: { direction: TableSortOrder.asc },

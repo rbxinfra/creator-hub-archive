@@ -17,6 +17,7 @@ import type { TQueryFilter } from '@modules/clients/analytics/analyticsRAQIShare
 import {
   getChartConfiguratorDimensions,
   toSelectableBreakdownDimensions,
+  withoutSupersededDimensions,
 } from '@modules/experience-analytics-shared/chartConfigurator/ChartConfiguratorDimensions';
 import { getMetricForL7Smoothing } from '@modules/experience-analytics-shared/chartConfigurator/l7MetricMapping';
 import {
@@ -366,7 +367,7 @@ function getUnionChartConfiguratorDimensions(
   const seen = new Set<TRAQIV2Dimension>();
   const union: TRAQIV2Dimension[] = [];
   metrics.forEach((metric) => {
-    dimensionsByMetric[metric]?.forEach((dimension) => {
+    withoutSupersededDimensions(dimensionsByMetric[metric] ?? []).forEach((dimension) => {
       if (seen.has(dimension)) {
         return;
       }
@@ -375,6 +376,47 @@ function getUnionChartConfiguratorDimensions(
     });
   });
   return union;
+}
+
+function getSupportedDimensionSet(
+  metrics: readonly TRAQIV2NumericUIMetric[],
+): ReadonlySet<TRAQIV2Dimension> {
+  const dimensionsByMetric: Partial<Record<string, readonly TRAQIV2Dimension[]>> =
+    getChartConfiguratorDimensions();
+  return new Set(metrics.flatMap((metric) => dimensionsByMetric[metric] ?? []));
+}
+
+/**
+ * Saved defaults on a superseded dimension stay offered so the dashboard keeps
+ * applying them.
+ */
+function getPersistedDefaultBreakdownDimensions(
+  breakdown: DashboardSurfaceControls['defaultBreakdown'],
+  metrics: readonly TRAQIV2NumericUIMetric[],
+): readonly TRAQIV2Dimension[] {
+  if (!breakdown || breakdown.length === 0) {
+    return [];
+  }
+  const supportedDimensions = getSupportedDimensionSet(metrics);
+  return toSelectableBreakdownDimensions(breakdown).filter((dimension) =>
+    supportedDimensions.has(dimension),
+  );
+}
+
+function getPersistedDefaultFilterDimensions(
+  filters: DashboardSurfaceControls['defaultFilters'],
+  metrics: readonly TRAQIV2NumericUIMetric[],
+): readonly TRAQIV2Dimension[] {
+  if (!filters || filters.length === 0) {
+    return [];
+  }
+  const supportedDimensions = getSupportedDimensionSet(metrics);
+  return filters
+    .map((filter) => filter.dimension)
+    .filter(
+      (dimension): dimension is RAQIV2Dimension =>
+        isRAQIV2Dimension(dimension) && supportedDimensions.has(dimension),
+    );
 }
 
 function buildDefaultBreakdown(
@@ -941,13 +983,19 @@ export function synthesize(
     ctx.chartRows.flatMap((row) => row.map((entry) => entry.component)),
   ).filter(isNumericUIMetric);
   const filterDimensions = unionPersistedDimensions(
-    getUnionChartConfiguratorDimensions(surfaceMetrics),
-    controls.filterDimensions,
+    unionPersistedDimensions(
+      getUnionChartConfiguratorDimensions(surfaceMetrics),
+      controls.filterDimensions,
+    ),
+    getPersistedDefaultFilterDimensions(controls.defaultFilters, surfaceMetrics),
   ).filter((dimension) => !isMetricScopedDimension(dimension));
   const chartBreakdownDimensions = getCustomDashboardBreakdownDimensions(
     unionPersistedDimensions(
-      getUnionChartConfiguratorDimensions(chartSurfaceMetrics),
-      controls.breakdownDimensions,
+      unionPersistedDimensions(
+        getUnionChartConfiguratorDimensions(chartSurfaceMetrics),
+        controls.breakdownDimensions,
+      ),
+      getPersistedDefaultBreakdownDimensions(controls.defaultBreakdown, chartSurfaceMetrics),
     ),
   );
 
