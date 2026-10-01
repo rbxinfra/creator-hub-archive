@@ -1,5 +1,10 @@
 import type { RAQIClientOptions } from '@rbx/analytics-query-gateway-helpers';
 import { pollAnalyticsOperation } from '@rbx/analytics-query-gateway-helpers';
+import createFetchClient from '@rbx/client-analytics-query-gateway';
+import type {
+  components as AnalyticsQueryGatewayComponents,
+  paths as AnalyticsQueryGatewayPaths,
+} from '@rbx/client-analytics-query-gateway/openapi-typescript/v1Paths';
 import type {
   ExecuteDagRequest as AnalyticsQueryGatewayAPIExecuteDagRequest,
   ExecuteDagResponse as AnalyticsQueryGatewayAPIExecuteDagResponse,
@@ -32,15 +37,19 @@ import {
   FilterOperation as AnalyticsQueryGatewayAPIFilterOperation,
   DataStatus as AnalyticsDataStatus,
 } from '@rbx/client-analytics-query-gateway/v1';
-import type { RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
 import type { RAQIV2Dimension, TRAQIV2APIMetric } from '@rbx/creator-hub-analytics-config';
 import { createClientConfiguration } from '../utils/createClientConfiguration';
+import { getBEDEV2ServiceBasePath } from '../utils/getBasePaths';
 import type {
   ChartResource,
   QueryFilter,
   RAQIV2CombinedAPIQueryRequestBase,
 } from './analyticsRAQIShared';
-import { mapChartResourceTypeToTargetResourceType } from './analyticsRAQIShared';
+import {
+  mapChartResourceTypeToTargetResourceType,
+  RAQIV2WithPollingDefaults,
+} from './analyticsRAQIShared';
 import getNamespacedDimensionsForMetrics from './getNamespacedDimensionsForMetrics';
 import sanitizeDagRequest from './sanitizeDagRequest';
 import { sanitizeFilterListForBackend } from './sanitizeFilterValuesForBackend';
@@ -48,9 +57,39 @@ import { sanitizeFilterListForBackend } from './sanitizeFilterValuesForBackend';
 const configuration = createClientConfiguration('analytics-query-gateway', 'bedev2');
 
 const analyticsQueryGatewayApi = new AnalyticsQueryGatewayAPIApi(configuration);
+const analyticsQueryGatewayFetchApi = createFetchClient({
+  baseUrl: getBEDEV2ServiceBasePath('analytics-query-gateway'),
+  credentials: 'include',
+  enableMrRouter: true,
+});
 
 export type AnalyticsQueryGatewayAPIQueryRequest = RAQIV2CombinedAPIQueryRequestBase & {
   resource: ChartResource;
+};
+
+export type AnalyticsQueryGatewayPeriodSummaryMethod =
+  | 'WEIGHTED_AVERAGE'
+  | 'AVERAGE_OF_DAILY_VALUES';
+
+export type AnalyticsQueryGatewayPeriodSummary = {
+  value: number;
+  method: AnalyticsQueryGatewayPeriodSummaryMethod;
+};
+
+type AnalyticsQueryGatewayQueryResponse = NonNullable<
+  AnalyticsQueryGatewayPaths['/v1/metrics/resource/{resourceType}/id/{resourceId}']['post']['responses']['200']['content']['application/json']
+>;
+type AnalyticsQueryGatewayPeriodSummaryOperation = NonNullable<
+  AnalyticsQueryGatewayQueryResponse['operation']
+>;
+type AnalyticsQueryGatewayPeriodSummaryResult = {
+  values?: Array<{
+    breakdownValue?: AnalyticsQueryGatewayComponents['schemas']['BreakdownValue'][];
+    periodSummary?: {
+      value?: number;
+      method?: string;
+    };
+  }>;
 };
 
 export type {
@@ -114,6 +153,9 @@ export type AnalyticsQueryGatewayClientWrapper = {
   query(
     queryRequest: AnalyticsQueryGatewayAPIQueryRequest,
   ): Promise<AnalyticsQueryGatewayAPIQueryResult>;
+  getPeriodSummary?: (
+    queryRequest: AnalyticsQueryGatewayAPIQueryRequest,
+  ) => Promise<AnalyticsQueryGatewayPeriodSummary | undefined>;
   getDimensionValues: (
     request: AnalyticsQueryGatewayGetDimensionValuesRequest,
   ) => Promise<AnalyticsQueryGatewayAPIDimensionValuesResult>;
@@ -170,6 +212,92 @@ const clientToApiBreakdown = (
 const clientToApiFilter = (
   given?: readonly QueryFilter[],
 ): AnalyticsQueryGatewayAPIQueryFilter[] | undefined => sanitizeFilterListForBackend(given);
+
+// gRPC JSON transcoding serializes the proto `PeriodSummaryMethod` enum by its
+// full value name, so the wire carries the `PERIOD_SUMMARY_METHOD_` prefix.
+const periodSummaryMethodByWireValue: Readonly<
+  Record<string, AnalyticsQueryGatewayPeriodSummaryMethod>
+> = {
+  PERIOD_SUMMARY_METHOD_WEIGHTED_AVERAGE: 'WEIGHTED_AVERAGE',
+  PERIOD_SUMMARY_METHOD_AVERAGE_OF_DAILY_VALUES: 'AVERAGE_OF_DAILY_VALUES',
+};
+
+const parsePeriodSummaryMethod = (
+  value: string | undefined,
+): AnalyticsQueryGatewayPeriodSummaryMethod | undefined =>
+  value === undefined ? undefined : periodSummaryMethodByWireValue[value];
+
+const getPeriodSummary = (
+  result: AnalyticsQueryGatewayPeriodSummaryResult,
+): AnalyticsQueryGatewayPeriodSummary | undefined => {
+  const periodSummaries = (result.values ?? []).flatMap(
+    (metricValue): AnalyticsQueryGatewayPeriodSummary[] => {
+      const { periodSummary } = metricValue;
+      const method = parsePeriodSummaryMethod(periodSummary?.method);
+      // `value` is a proto3 scalar, so a JSON encoder that omits default
+      // values drops a true 0. The backend always sets a valid method, so a
+      // present method with a missing value means 0.
+      const value = periodSummary?.value ?? 0;
+      return (metricValue.breakdownValue ?? []).length === 0 &&
+        method !== undefined &&
+        Number.isFinite(value)
+        ? [{ value, method }]
+        : [];
+    },
+  );
+  return periodSummaries.length === 1 ? periodSummaries[0] : undefined;
+};
+
+export const fetchAnalyticsQueryGatewayPeriodSummary = async (
+  queryRequest: AnalyticsQueryGatewayAPIQueryRequest,
+  options: RAQIClientOptions = RAQIV2WithPollingDefaults,
+): Promise<AnalyticsQueryGatewayPeriodSummary | undefined> => {
+  // The request has no period-summary field. The query engine attaches
+  // `periodSummary` to any `METRIC_GRANULARITY_NONE` query whose metric has a
+  // summary config while its `PeriodSummaryEnabled` setting is on. If the
+  // backend ever requires an explicit opt-in, this request must send it.
+  const makeRequest = async (): Promise<AnalyticsQueryGatewayPeriodSummaryOperation> => {
+    const resourceType = mapChartResourceTypeToTargetResourceType(
+      queryRequest.resource.type,
+      AnalyticsQueryGatewayAPIResourceType,
+    );
+    const { data, error } = await analyticsQueryGatewayFetchApi.POST(
+      '/v1/metrics/resource/{resourceType}/id/{resourceId}',
+      {
+        params: {
+          path: { resourceType, resourceId: queryRequest.resource.id.toString() },
+        },
+        body: {
+          resourceType,
+          resourceId: queryRequest.resource.id.toString(),
+          query: {
+            metric: queryRequest.metric,
+            startTime: queryRequest.startTime.toISOString(),
+            endTime: queryRequest.endTime.toISOString(),
+            granularity: RAQIV2MetricGranularity.None,
+            filter: clientToApiFilter(queryRequest.filter),
+            limit: queryRequest.limit,
+          },
+        },
+      },
+    );
+    if (error || !data?.operation) {
+      throw new Error('analytics-query-gateway: period summary response has no operation');
+    }
+    return data.operation;
+  };
+
+  return pollAnalyticsOperation(
+    makeRequest,
+    (operation: AnalyticsQueryGatewayPeriodSummaryOperation) =>
+      operation.queryResult
+        ? {
+            periodSummary: getPeriodSummary(operation.queryResult),
+          }
+        : undefined,
+    options,
+  ).then(({ periodSummary }) => periodSummary);
+};
 
 const analyticsQueryGatewayGetDimensionResponseToResult = ({
   dimensionValuesResult,
@@ -329,5 +457,14 @@ export const makeAnalyticsQueryGatewayClient = (
     });
   };
 
-  return { query, getDimensionValues, getMetricMetadata, getStatusConfig, executeDag, validateDag };
+  return {
+    query,
+    getPeriodSummary: (queryRequest: AnalyticsQueryGatewayAPIQueryRequest) =>
+      fetchAnalyticsQueryGatewayPeriodSummary(queryRequest, options),
+    getDimensionValues,
+    getMetricMetadata,
+    getStatusConfig,
+    executeDag,
+    validateDag,
+  };
 };

@@ -176,6 +176,16 @@ const AnalyticsQueryGatewayProvider: FC<
         ...noStale,
       });
     };
+    const getPeriodSummary = async (request: AnalyticsQueryGatewayAPIQueryRequest) => {
+      const queryKey = ['analytics-query-gateway', 'periodSummary', getQueryKey(request)];
+      const makeRequest = async () => (await uncached.getPeriodSummary?.(request)) ?? null;
+      const result = await tanstackCache.fetchQuery({
+        queryKey,
+        queryFn: makeRequest,
+        ...noStale,
+      });
+      return result ?? undefined;
+    };
     const getMetricMetadata = async (request: AnalyticsQueryGatewayGetMetricMetadataRequest) => {
       const queryKey = [
         'analytics-query-gateway',
@@ -206,6 +216,7 @@ const AnalyticsQueryGatewayProvider: FC<
     };
     return {
       query,
+      getPeriodSummary,
       getDimensionValues,
       getMetricMetadata,
       getStatusConfig,
@@ -225,6 +236,10 @@ const AnalyticsQueryGatewayProvider: FC<
       query: (request) => {
         recordCacheAccess(['analytics-query-gateway', 'query', getQueryKey(request)]);
         return cached.query(request);
+      },
+      getPeriodSummary: (request) => {
+        recordCacheAccess(['analytics-query-gateway', 'periodSummary', getQueryKey(request)]);
+        return cached.getPeriodSummary?.(request) ?? Promise.resolve(undefined);
       },
       getDimensionValues: (request) => {
         recordCacheAccess([

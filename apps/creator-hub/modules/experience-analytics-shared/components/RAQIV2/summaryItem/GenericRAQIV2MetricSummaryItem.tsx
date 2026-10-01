@@ -31,7 +31,12 @@ const GenericRAQIV2MetricSummaryItem: FC<GenericRAQIV2SummaryItemProps> = ({
 }) => {
   const translationDependencies = useRAQIV2TranslationDependencies();
 
-  const { summary, ...chartState } = useRAQIV2Summary(spec, summaryType, ignoreCache);
+  const { summary, ...chartState } = useRAQIV2Summary(
+    spec,
+    summaryType,
+    ignoreCache,
+    showComparisonChip,
+  );
 
   const label = useMemo((): FormattedText => {
     if (labelKey) {

@@ -27,6 +27,8 @@ import logAnalyticsError from '@modules/charts-generic/utils/logAnalyticsError';
 import type {
   AnalyticsQueryGatewayExecuteDagRequest,
   AnalyticsQueryGatewayAPIQueryResult as RAQIV2QueryResult,
+  AnalyticsQueryGatewayPeriodSummary,
+  AnalyticsQueryGatewayPeriodSummaryMethod,
   AnalyticsQueryGatewayGetDimensionValuesRequest as RAQIV2GetDimensionValuesRequest,
   AnalyticsQueryGatewayAPIDimensionValuesResult as RAQIV2DimensionValuesResult,
   AnalyticsQueryGatewayGetMetricMetadataRequest as RAQIV2GetMetricMetadataRequest,
@@ -119,6 +121,9 @@ type CombinedAPIClientWrapper = {
   platformGatewayRAQIClient: AnalyticsQueryGatewayClientWrapper;
 };
 export type { CombinedAPIClientWrapper as RAQIV2CombinedAPIClientWrapper };
+
+export type RAQIV2PeriodSummary = AnalyticsQueryGatewayPeriodSummary;
+export type RAQIV2PeriodSummaryMethod = AnalyticsQueryGatewayPeriodSummaryMethod;
 
 const timeSpecToQueryTime = (
   request: RAQIV2CombinedUIQueryRequest,
@@ -315,7 +320,9 @@ type TopNPseudoBreakdownDimensionInfo = {
   config: TUIPseudoDimensionTopNBreakdownConfig;
 };
 type MetricFanoutPseudoDimensionInfo = MetricFanoutDimensionInfo;
-type MetricFanoutPseudoFilter = MetricFanoutPseudoDimensionInfo & { values: string[] };
+type MetricFanoutPseudoFilter = MetricFanoutPseudoDimensionInfo & {
+  values: string[];
+};
 
 type VariantDisplayMap = Map<RAQIV2UIPseudoDimension, Map<string, string>>;
 
@@ -457,7 +464,12 @@ const processBreakdownPseudoDimensions = (
       }
     }
   });
-  return { apiBreakdown, topNPseudoBreakdown, metricFanoutPseudoBreakdown, otherSeriesBreakdown };
+  return {
+    apiBreakdown,
+    topNPseudoBreakdown,
+    metricFanoutPseudoBreakdown,
+    otherSeriesBreakdown,
+  };
 };
 
 const processFilterPseudoDimensions = (
@@ -779,6 +791,11 @@ const combineResponseFromTopNBreakdown = (
 export type MakeRAQIV2RequestOptions = {
   fetchTotalSeries?: boolean;
   fetchComparison?: FetchComparisonOptions;
+  /**
+   * Fetches the temporary backend-computed period value for an unbroken-down
+   * summary card. Omitted responses retain the existing client-side summary.
+   */
+  fetchPeriodSummary?: boolean;
   /**
    * When true, comparison data may be fetched even if the request has breakdown dimensions.
    * Set by the chart when comparison data has a consumer on a breakdown chart:
@@ -1331,7 +1348,10 @@ const getTopNRequestTimeRange = (
   }: Pick<RAQIV2CombinedUIQueryRequestWithoutMetric, 'timeSpec'>,
 ): { startTime: Date; endTime: Date } => {
   if (limitTimeRange === 'query') {
-    return { startTime: new Date(givenStartTime), endTime: new Date(givenEndTime) };
+    return {
+      startTime: new Date(givenStartTime),
+      endTime: new Date(givenEndTime),
+    };
   }
   const startTime = new Date(givenStartTime);
   startTime.setDate(startTime.getDate() - limitTimeRange.previousDays);
@@ -1429,7 +1449,10 @@ const processTopNBreakdowns = async (
   mainFilters.forEach((filter, index) => {
     const shouldShowOther = topNPseudoBreakdown[index].config.showOther;
     if (shouldShowOther && filter.values.length > 0) {
-      otherFilters.push({ ...filter, operation: RAQIV2FilterOperation.NotContains });
+      otherFilters.push({
+        ...filter,
+        operation: RAQIV2FilterOperation.NotContains,
+      });
     }
   });
 
@@ -1762,7 +1785,10 @@ const resolveAtomicMetricFilters = (
       filter.dimension !== RAQIV2UIPseudoDimension.AggregationType,
   );
   return [
-    { dimension: RAQIV2Dimension.CustomEventName, values: [metric.customEventName] },
+    {
+      dimension: RAQIV2Dimension.CustomEventName,
+      values: [metric.customEventName],
+    },
     {
       dimension: RAQIV2UIPseudoDimension.AggregationType,
       values: [metric.aggregationType ?? RAQIV2AggregationType.Sum],
@@ -1932,6 +1958,10 @@ const makeRAQIV2Request = async (
 
   const apiBreakdown = [...apiBreakdownBase, ...topNApiBreakdowns];
   snappedRequestBase.breakdown = apiBreakdown || undefined;
+  const fetchPeriodSummaryForRequest =
+    resolvedOptions.fetchPeriodSummary === true &&
+    apiBreakdown.length === 0 &&
+    metricFanoutPseudoBreakdown.length === 0;
 
   // Scope of the initial ACE variant fanout rollout (DSA-5784): standard
   // metrics with a metric-fanout pseudo *breakdown* (e.g. percentile) and no
@@ -1992,23 +2022,72 @@ const makeRAQIV2Request = async (
 
   // we need to have the main request contain the additional filters
   // but not any total request
-  const [{ mainResponse, totalResponse }, metricMetadata] = await Promise.all([
-    makeMainAndTotalAndOtherRequests(
-      snappedRequestBase,
-      { apiMetrics, metricForTotalSeries, allAPIMetrics },
-      apiBreakdown,
-      metricFanoutPseudoBreakdown,
-      clients,
-      resolvedOptions,
-      topNApiFilters.concat(otherSeriesFilters),
-      otherTopNApiFilters.concat(otherSeriesNotContainsFilters),
-    ),
-    metricMetadataPromise,
-  ]);
+  const periodSummaryRequest = fetchPeriodSummaryForRequest
+    ? getRequestWithMetric(
+        {
+          ...snappedRequestBase,
+          breakdown: undefined,
+          granularity: RAQIV2MetricGranularity.None,
+        },
+        metricForTotalSeries,
+      )
+    : undefined;
+  const comparisonPeriodSummaryRange =
+    periodSummaryRequest && fetchComparison
+      ? getComparisonRange(
+          snappedRequestBase.timeSpec,
+          fetchComparison.granularity,
+          fetchComparison.relativeOffset,
+          fetchComparison.customStartDate,
+        )
+      : undefined;
+  const comparisonPeriodSummaryRequest =
+    periodSummaryRequest && comparisonPeriodSummaryRange
+      ? getRequestWithMetric(
+          {
+            ...snappedRequestBase,
+            breakdown: undefined,
+            timeSpec: {
+              ...snappedRequestBase.timeSpec,
+              startTime: comparisonPeriodSummaryRange.comparisonStartDate,
+              endTime: comparisonPeriodSummaryRange.comparisonEndDate,
+            },
+          },
+          metricForTotalSeries,
+        )
+      : undefined;
+  const [{ mainResponse, totalResponse }, metricMetadata, periodSummary, comparisonPeriodSummary] =
+    await Promise.all([
+      makeMainAndTotalAndOtherRequests(
+        snappedRequestBase,
+        { apiMetrics, metricForTotalSeries, allAPIMetrics },
+        apiBreakdown,
+        metricFanoutPseudoBreakdown,
+        clients,
+        resolvedOptions,
+        topNApiFilters.concat(otherSeriesFilters),
+        otherTopNApiFilters.concat(otherSeriesNotContainsFilters),
+      ),
+      metricMetadataPromise,
+      periodSummaryRequest
+        ? catchRequestFail(
+            clients.platformGatewayRAQIClient.getPeriodSummary?.(
+              timeSpecToQueryTime(periodSummaryRequest),
+            ) ?? Promise.resolve(undefined),
+          )
+        : Promise.resolve(undefined),
+      comparisonPeriodSummaryRequest
+        ? catchRequestFail(
+            clients.platformGatewayRAQIClient.getPeriodSummary?.(
+              timeSpecToQueryTime(comparisonPeriodSummaryRequest),
+            ) ?? Promise.resolve(undefined),
+          )
+        : Promise.resolve(undefined),
+    ]);
 
   // Apply data filling if enabled (with transparent fallback on metadata failure)
   if (shouldFillMissingDatapoints) {
-    return fillMissingDataPointsForResponse(
+    const filledResponses = fillMissingDataPointsForResponse(
       snappedRequestBase,
       metricMetadata,
       mainResponse,
@@ -2017,13 +2096,23 @@ const makeRAQIV2Request = async (
       granularity,
       allAPIMetrics,
     );
+    return {
+      ...filledResponses,
+      periodSummary,
+      comparisonPeriodSummary,
+    };
   }
 
-  return {
+  const responses = {
     response: mainResponse.result,
     comparisonResponse: mainResponse.comparisonResult,
     totalSeriesResponse: totalResponse?.result ?? undefined,
     totalSeriesComparisonResponse: totalResponse?.comparisonResult,
+  };
+  return {
+    ...responses,
+    periodSummary,
+    comparisonPeriodSummary,
   };
 };
 

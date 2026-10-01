@@ -2,25 +2,29 @@ import type { FC } from 'react';
 import { useMemo } from 'react';
 import { RobuxIcon } from '@rbx/ui';
 import type { FormattedText } from '@modules/analytics-translations/types';
+import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import GenericSummaryCard from '@modules/charts-generic/cards/summaryCards/GenericSummaryCard';
-import { filterNumericChartSummaryItemSpecs } from '@modules/charts-generic/charts/ChartSummaryItem';
+import { isNumericChartSummaryItemSpec } from '@modules/charts-generic/charts/ChartSummaryItem';
 import ComparisonChip from '@modules/charts-generic/charts/ComparisonChip';
 import formatChartUnit from '@modules/charts-generic/charts/formatChartUnit';
 import { formatSingleDate } from '@modules/charts-generic/charts/formatters/timeFormatters';
-import { NumberIcon } from '@modules/charts-generic/charts/numberFormatters';
+import { NumberContext, NumberIcon } from '@modules/charts-generic/charts/numberFormatters';
 import { noDataSymbol } from '@modules/charts-generic/components/MetricValue/MetricValue';
 import { useAnalyticsCurrentSingleDateBundle } from '@modules/charts-generic/context/AnalyticsQuerySingleDateBundleContext';
 import useLocale from '@modules/charts-generic/context/useLocale';
-import genericRAQIV2SeriesSummaryAdapter from '../../../adapters/genericRAQIV2SeriesSummaryAdapter';
+import ChartResourceType from '@modules/charts-generic/enums/ChartResourceType';
+import ChartSummaryType from '@modules/charts-generic/enums/ChartSummaryType';
+import type { AnalyticsQueryGatewayPeriodSummary } from '@modules/clients/analytics/analyticsQueryGateway';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { RAQIV2SummaryCardStyle } from '../../../constants/RAQIV2PredefinedSummaryCardConfig';
 import { RAQIV2SummaryCardType } from '../../../constants/RAQIV2SummaryCardType';
 import type { RAQIV2CompoundSingleMetricSummaryType } from '../../../enums/RAQIV2SummaryType';
-import useRAQIV2Request from '../../../hooks/useRAQIV2Request';
+import usePeriodSummaryBridgeEnabled from '../../../hooks/usePeriodSummaryBridgeEnabled';
+import useRAQIV2Summary from '../../../hooks/useRAQIV2Summary';
 import useRAQIV2TranslationDependencies from '../../../hooks/useRAQIV2TranslationDependencies';
 import type RAQIV2ChartSpec from '../../../types/RAQIV2ChartSpec';
 import type { GenericRAQIV2SummaryLabel } from '../../../types/RAQIV2SummaryCardShared';
-import getFetchComparison from '../../../utils/getFetchComparison';
-import type { MakeRAQIV2RequestOptions } from '../../../utils/makeRAQIV2Request';
+import { generateAnalyticsNumberFormattingSpec } from '../../../utils/analyticsNumberFormattingSpec';
 import { getMetricLabelFromMetricLike } from '../../../utils/metricLikeSemantics';
 
 export type GenericRAQIV2SummaryCardProps = {
@@ -38,6 +42,11 @@ export type GenericRAQIV2SummaryCardProps = {
    * requests for cards that don't need it.
    */
   showComparisonChip?: boolean;
+  /**
+   * Uses an already-resolved backend period summary instead of the bridge response.
+   * This lets callers that own the request lifecycle render the same card state.
+   */
+  periodSummaryOverride?: AnalyticsQueryGatewayPeriodSummary;
 };
 
 // TODO(shumingxu, 04/15/2024): DSA-2249: Consolidate performance and audience pages' summaries to use
@@ -52,24 +61,32 @@ const GenericRAQIV2MetricSummaryCard: FC<GenericRAQIV2SummaryCardProps> = ({
   fullWidth,
   unavailableValue,
   showComparisonChip,
+  periodSummaryOverride,
 }) => {
   const locale = useLocale();
   const { date } = useAnalyticsCurrentSingleDateBundle();
   const translationDependencies = useRAQIV2TranslationDependencies();
   const isUnavailable = unavailableValue !== undefined;
-
-  const RAQIV2RequestOptions: MakeRAQIV2RequestOptions = useMemo(
-    // TODO(shumingxu, 04/15/2024): DSA-2250: Using fetchTotalSeries might not be ideal here since it doesn't
-    // use none granularity to optimize the query. But should be fine for now.
-    () => ({
-      fetchTotalSeries: true,
-      fetchComparison: showComparisonChip ? getFetchComparison(true, spec.granularity) : undefined,
-    }),
-    [showComparisonChip, spec.granularity],
-  );
-
-  const requestResult = useRAQIV2Request(spec, RAQIV2RequestOptions, ignoreCache, !isUnavailable);
-  const { data: raqiData } = requestResult;
+  const { isReady: isPeriodSummaryBridgeReady, isEnabled: isPeriodSummaryBridgeEnabled } =
+    usePeriodSummaryBridgeEnabled(
+      spec.resource.type === ChartResourceType.Universe ? spec.resource.id : undefined,
+    );
+  // Both backend methods are period averages, so only Average cards can use
+  // them; fetching on a Total card would issue a companion request the card
+  // then discards.
+  const supportsPeriodSummary = summaryType.type === ChartSummaryType.Average;
+  const { summary, periodSummary, periodSummaryComparisonChip, ...requestResult } =
+    useRAQIV2Summary(
+      spec,
+      summaryType,
+      ignoreCache,
+      showComparisonChip ?? false,
+      isPeriodSummaryBridgeEnabled && supportsPeriodSummary,
+      // Wait for contextual flag readiness before the initial request: once the
+      // flag resolves, `fetchPeriodSummary` changes the request options, and
+      // issuing the base request before that would replay it.
+      !isUnavailable && isPeriodSummaryBridgeReady,
+    );
   const chartState = useMemo(() => {
     if (isUnavailable) {
       return {
@@ -93,22 +110,32 @@ const GenericRAQIV2MetricSummaryCard: FC<GenericRAQIV2SummaryCardProps> = ({
     requestResult.isUserForbidden,
   ]);
 
-  const summary = useMemo(() => {
-    const summaries = filterNumericChartSummaryItemSpecs(
-      genericRAQIV2SeriesSummaryAdapter({
-        responses: raqiData ?? { response: null },
-        spec,
-        translationDependencies,
-        summarySpec: {
-          totalSummaryTypes: [summaryType],
-          perBreakdownSummaryTypes: [],
-          aggregatedBreakdownSummaryTypes: [],
-        },
-      }),
-    );
+  // Only substitute the client-side value when the backend method's semantics
+  // match the configured summary type. Both methods are period averages, so
+  // neither may replace a Total card's summed value.
+  const applicablePeriodSummary =
+    summaryType.type === ChartSummaryType.Average
+      ? (periodSummaryOverride ?? periodSummary ?? undefined)
+      : undefined;
+  const numericSummary = summary && isNumericChartSummaryItemSpec(summary) ? summary : null;
 
-    return summaries.length ? summaries[0] : null;
-  }, [raqiData, spec, summaryType, translationDependencies]);
+  const periodSummaryLabel = useMemo((): FormattedText | undefined => {
+    if (applicablePeriodSummary?.method === 'WEIGHTED_AVERAGE') {
+      return translationDependencies.tPendingTranslation(
+        'Average over selected period',
+        'Label for a backend-computed weighted average over the selected time range.',
+        translationKey('Label.AverageOverSelectedPeriod', TranslationNamespace.Analytics),
+      );
+    }
+    if (applicablePeriodSummary?.method === 'AVERAGE_OF_DAILY_VALUES') {
+      return translationDependencies.tPendingTranslation(
+        'Average of daily values',
+        'Label for an arithmetic mean of daily values over the selected time range.',
+        translationKey('Label.AverageOfDailyValues', TranslationNamespace.Analytics),
+      );
+    }
+    return undefined;
+  }, [applicablePeriodSummary?.method, translationDependencies]);
 
   const translatedLabelKey = useMemo(() => {
     const labelKey = label?.key;
@@ -133,11 +160,23 @@ const GenericRAQIV2MetricSummaryCard: FC<GenericRAQIV2SummaryCardProps> = ({
 
   const metricLabel: FormattedText = useMemo(
     () =>
+      // Explicit caller/configured labels stay authoritative. The adapter's
+      // client-side label (e.g. "Hourly average over selected period") keeps
+      // precedence over the method-derived label so enabling the bridge does
+      // not change label wording for cards that already have one.
       labelText ??
       translatedLabelKey ??
-      summary?.specificLabel ??
+      numericSummary?.specificLabel ??
+      periodSummaryLabel ??
       getMetricLabelFromMetricLike(spec.metric, translationDependencies),
-    [labelText, spec.metric, summary?.specificLabel, translatedLabelKey, translationDependencies],
+    [
+      labelText,
+      periodSummaryLabel,
+      spec.metric,
+      numericSummary?.specificLabel,
+      translatedLabelKey,
+      translationDependencies,
+    ],
   );
 
   const translatedTooltip = useMemo(
@@ -145,14 +184,45 @@ const GenericRAQIV2MetricSummaryCard: FC<GenericRAQIV2SummaryCardProps> = ({
     [label, translationDependencies],
   );
 
-  const formattedValue = useMemo(
+  // When the client-side request succeeds but returns no data points, a valid
+  // backend period summary can still be shown instead of the no-data symbol.
+  // A failed client request rejects the whole request, so no backend summary
+  // reaches this card and `GenericSummaryCard` shows its failure state.
+  // Without a client summary there is no adapter formatting spec, so build the
+  // same Average chart-summary spec the adapter would have used.
+  const fallbackFormattingSpec = useMemo(
     () =>
-      unavailableValue ??
-      (summary
-        ? formatChartUnit(summary.value, summary.formattingSpec, translationDependencies)
-        : noDataSymbol),
-    [summary, translationDependencies, unavailableValue],
+      generateAnalyticsNumberFormattingSpec({
+        metric: spec.metric,
+        context: NumberContext.ChartSummary,
+        numberContextMetadata: {
+          chartSpec: null,
+          chartSummaryType: ChartSummaryType.Average,
+        },
+      }),
+    [spec.metric],
   );
+  // Format only when there is a value to show: the fallback spec must not put
+  // a Robux icon next to the no-data symbol.
+  const displayed = useMemo(() => {
+    if (applicablePeriodSummary) {
+      return {
+        value: applicablePeriodSummary.value,
+        formattingSpec: numericSummary?.formattingSpec ?? fallbackFormattingSpec,
+      };
+    }
+    return numericSummary
+      ? { value: numericSummary.value, formattingSpec: numericSummary.formattingSpec }
+      : undefined;
+  }, [applicablePeriodSummary, fallbackFormattingSpec, numericSummary]);
+  const formattedValue = useMemo(() => {
+    if (unavailableValue !== undefined) {
+      return unavailableValue;
+    }
+    return displayed
+      ? formatChartUnit(displayed.value, displayed.formattingSpec, translationDependencies)
+      : noDataSymbol;
+  }, [displayed, translationDependencies, unavailableValue]);
 
   const formattedLabel = useMemo(
     () => ({ labelText: metricLabel, tooltip: translatedTooltip }),
@@ -170,25 +240,35 @@ const GenericRAQIV2MetricSummaryCard: FC<GenericRAQIV2SummaryCardProps> = ({
   // guard is needed here.
   const valueLeadingIcon = useMemo(
     () =>
-      summary?.formattingSpec?.icon === NumberIcon.Robux ? (
+      displayed?.formattingSpec.icon === NumberIcon.Robux ? (
         <RobuxIcon fontSize='large' />
       ) : undefined,
-    [summary?.formattingSpec?.icon],
+    [displayed?.formattingSpec.icon],
   );
 
   // Mirrors `ChartSummaryItem`: `numberContextMetadata` is a sibling field on
   // the summary spec (not part of `comparisonChipSpec`) and must be threaded
   // through explicitly so `ComparisonChip` can pick up
   // `inRoundedComparisonChipContext` for 0-decimal rounding.
+  // The chip must compare the same kind of value the card shows. When the card
+  // shows the backend value, only a chip built from both backend summaries is
+  // valid; the client chip compares client-side means and could disagree with
+  // the displayed number, so the chip is omitted instead. A caller-supplied
+  // override has no matching comparison, so it never gets a chip.
+  const comparisonChipSpec = applicablePeriodSummary
+    ? periodSummaryOverride
+      ? undefined
+      : periodSummaryComparisonChip
+    : numericSummary?.comparisonChipSpec;
   const comparisonChip = useMemo(
     () =>
-      showComparisonChip && summary?.comparisonChipSpec ? (
+      showComparisonChip && comparisonChipSpec ? (
         <ComparisonChip
-          {...summary.comparisonChipSpec}
-          numberContextMetadata={summary.numberContextMetadata}
+          {...comparisonChipSpec}
+          numberContextMetadata={numericSummary?.numberContextMetadata}
         />
       ) : undefined,
-    [showComparisonChip, summary],
+    [comparisonChipSpec, numericSummary?.numberContextMetadata, showComparisonChip],
   );
 
   return (

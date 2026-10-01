@@ -141,7 +141,7 @@ const GenericSummaryCard: FC<GenericSummaryCardProps> = ({
         <Card className={card}>
           <GenericCardContentWrapper
             cardContentClass={cardContent}
-            isDataLoading
+            isDataLoading={false}
             isResponseFailed={false}
             isUserForbidden={false}
             styleConfig={styleConfig}>

@@ -1,10 +1,13 @@
 import type { RAQIV2QueryResult } from '@modules/clients/analytics';
+import type { RAQIV2PeriodSummary } from './makeRAQIV2Request';
 
 export type RAQIV2QueryResponses = {
   response: RAQIV2QueryResult | null;
   comparisonResponse?: RAQIV2QueryResult;
   totalSeriesResponse?: RAQIV2QueryResult;
   totalSeriesComparisonResponse?: RAQIV2QueryResult;
+  periodSummary?: RAQIV2PeriodSummary | null;
+  comparisonPeriodSummary?: RAQIV2PeriodSummary | null;
 };
 
 const combineRAQIV2QueryResponses = (
@@ -12,9 +15,11 @@ const combineRAQIV2QueryResponses = (
 ): {
   response: RAQIV2QueryResult | null;
   comparisonResponse?: RAQIV2QueryResult;
+  periodSummary?: RAQIV2PeriodSummary | null;
+  comparisonPeriodSummary?: RAQIV2PeriodSummary | null;
 } => {
-  const hasResponse = responses.response || responses.totalSeriesResponse;
-  const hasComparison = responses.totalSeriesComparisonResponse || responses.comparisonResponse;
+  const hasResponse = responses.response ?? responses.totalSeriesResponse;
+  const hasComparison = responses.totalSeriesComparisonResponse ?? responses.comparisonResponse;
   return {
     response: hasResponse
       ? {
@@ -32,6 +37,8 @@ const combineRAQIV2QueryResponses = (
           ],
         }
       : undefined,
+    periodSummary: responses.periodSummary,
+    comparisonPeriodSummary: responses.comparisonPeriodSummary,
   };
 };
 
