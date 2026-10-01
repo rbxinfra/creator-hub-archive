@@ -11,6 +11,7 @@ import type {
 } from '@rbx/creator-publishing/Publishing';
 import { Translate } from '@rbx/intl';
 import { isUpdatedPublishingFlowEnabled } from '@generated/flags/creatorPlatform';
+import AudienceReachV3Container from '@modules/audience-reach/v3/components/AudienceReachV3Container';
 import getCreationsPageLayout from '@modules/creations/common/implementations/getCreationsPageLayout';
 import CreatorHubPublishingQuestionnaire from '@modules/creations/publishing/components/CreatorHubPublishingQuestionnaire';
 import unifiedLoggerClient from '@modules/eventStream/unifiedLoggerClient';
@@ -80,24 +81,32 @@ const PublishingPage: NextLayoutPage = () => {
   }
 
   return (
-    <ErrorBoundary fallback={<LoadError onRefresh={refreshPage} />}>
-      <Suspense fallback={<PageLoading />}>
-        <>
-          <Publishing
-            platform={creatorHubPlatform}
-            unifiedLoggerClient={unifiedLoggerClient}
-            onClose={handleClose}
-            onManageReach={handleManageReach}
-            onReachPlayersUnder16={handleReachPlayersUnder16}
-            onPromoteWithAds={handlePromoteWithAds}
-            onPlaytest={handlePlaytest}
-            onOpenStudio={openStudio}
-            renderQuestionnaire={renderQuestionnaire}
-          />
-          {studioDialog}
-        </>
-      </Suspense>
-    </ErrorBoundary>
+    <div className='flex flex-col gap-xxlarge'>
+      <ErrorBoundary fallback={<LoadError onRefresh={refreshPage} />}>
+        <Suspense fallback={<PageLoading />}>
+          <>
+            <Publishing
+              platform={creatorHubPlatform}
+              unifiedLoggerClient={unifiedLoggerClient}
+              onClose={handleClose}
+              onManageReach={handleManageReach}
+              onReachPlayersUnder16={handleReachPlayersUnder16}
+              onPromoteWithAds={handlePromoteWithAds}
+              onPlaytest={handlePlaytest}
+              onOpenStudio={openStudio}
+              renderQuestionnaire={renderQuestionnaire}
+            />
+            {studioDialog}
+          </>
+        </Suspense>
+      </ErrorBoundary>
+      {/* Kept outside the publishing boundary so a checklist failure leaves publishing usable. */}
+      <ErrorBoundary fallback={<div />}>
+        <div className='max-width-[800px]'>
+          <AudienceReachV3Container />
+        </div>
+      </ErrorBoundary>
+    </div>
   );
 };
 
