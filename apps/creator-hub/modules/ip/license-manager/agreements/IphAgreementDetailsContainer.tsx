@@ -8,7 +8,6 @@ import { Flex } from '@modules/miscellaneous/components/Flex';
 import { useQueryParams } from '@modules/miscellaneous/hooks';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { isNonEmptyString } from '@modules/miscellaneous/utils';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import { useCurrentAccountContext } from '../../components/AccountProvider';
 import IpLoadError from '../../components/error/IpLoadError';
 import useIpSnackbar from '../../hooks/useIpSnackbar';
@@ -54,8 +53,6 @@ const IphAgreementDetailsContainer: React.FunctionComponent<IphAgreementDetailsC
   const { translate } = useTranslation();
   const { logEvent } = useLicenseManagerLogger();
   const { enqueueErrorSnackbar, enqueueSuccessSnackbar } = useIpSnackbar();
-  const { settings } = useSettings();
-  const { enableIpPlatformConditionalOffers } = settings;
   const { account } = useCurrentAccountContext();
   const accountId = account?.id;
   const {
@@ -326,12 +323,8 @@ const IphAgreementDetailsContainer: React.FunctionComponent<IphAgreementDetailsC
           listingName={listing.name ?? translate('Label.RightsHolder')}
           handleTabChange={handleTabChange}
           handleCompleteChangeRequest={handleAcknowledgeCompletedChangeRequest}
-          handleApproveConditionalChangeRequest={
-            enableIpPlatformConditionalOffers ? handleApproveConditionalChangeRequest : undefined
-          }
-          handleRejectConditionalChangeRequest={
-            enableIpPlatformConditionalOffers ? handleRejectConditionalChangeRequest : undefined
-          }
+          handleApproveConditionalChangeRequest={handleApproveConditionalChangeRequest}
+          handleRejectConditionalChangeRequest={handleRejectConditionalChangeRequest}
         />
 
         <Flex flexDirection='column'>

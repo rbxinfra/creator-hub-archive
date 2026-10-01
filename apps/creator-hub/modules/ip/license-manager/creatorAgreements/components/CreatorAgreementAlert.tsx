@@ -13,7 +13,6 @@ import { useLocalStorage } from '@rbx/react-utilities';
 import { Alert, AlertTitle, Button, makeStyles } from '@rbx/ui';
 import { isImageAttachmentEnabledInLicenseApplication } from '@generated/flags/contentLicensing';
 import { isNonEmptyString } from '@modules/miscellaneous/utils';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import AgreementDetailsTabs from '../../agreements/enums/AgreementDetailsTabs';
 import {
   getAgreementActivityByTransition,
@@ -191,7 +190,6 @@ const statusToContent: { [key in AlertType]: Content } = {
 const getAlertType = (
   agreement: HydratedAgreementWithHydratedTargetsResponse,
   isTimelimitedLicense?: boolean,
-  enableIpPlatformConditionalOffers?: boolean,
   isImageAttachmentEnabled?: boolean,
 ): AlertType | null => {
   if (!agreement || !agreement.status) {
@@ -231,24 +229,21 @@ const getAlertType = (
           break;
       }
     }
-    if (enableIpPlatformConditionalOffers) {
-      if (status === AgreementStatus.ConditionalOffer) {
-        if (numDisputeReasons > 0 && transition === AgreementTransition.RejectDispute) {
-          return AlertType.ConditionalChangeRequestResent;
-        }
-        if (transition === AgreementTransition.CreatorCompleteConditionalChangeRequest) {
-          return AlertType.ConditionalChangeRequestConfirmed;
-        }
-        if (transition === AgreementTransition.IphInitiateConditionalChangeRequest) {
-          return AlertType.ConditionalChangeRequestReceived;
-        }
+    if (status === AgreementStatus.ConditionalOffer) {
+      if (numDisputeReasons > 0 && transition === AgreementTransition.RejectDispute) {
+        return AlertType.ConditionalChangeRequestResent;
       }
-      if (transition === AgreementTransition.ExpireConditionalChangeRequest) {
-        return AlertType.ConditionalChangeRequestExpired;
+      if (transition === AgreementTransition.CreatorCompleteConditionalChangeRequest) {
+        return AlertType.ConditionalChangeRequestConfirmed;
+      }
+      if (transition === AgreementTransition.IphInitiateConditionalChangeRequest) {
+        return AlertType.ConditionalChangeRequestReceived;
       }
     }
+    if (transition === AgreementTransition.ExpireConditionalChangeRequest) {
+      return AlertType.ConditionalChangeRequestExpired;
+    }
     if (
-      enableIpPlatformConditionalOffers &&
       (status === AgreementStatus.Unsuccessful || status === AgreementStatus.Archived) &&
       transition === AgreementTransition.IphRejectConditionalChangeRequest
     ) {
@@ -372,8 +367,6 @@ const CreatorAgreementAlert: React.FC<Props> = ({
     classes: { fullWidth, alertAction, buttonContainer, actionButtonLabel },
   } = useStyles();
   const { logEvent } = useLicenseManagerLogger();
-  const { settings, isFetched } = useSettings();
-  const { enableIpPlatformConditionalOffers } = settings;
   const { ready: isImageAttachmentFlagReady, value: isImageAttachmentEnabled } = useFlag(
     isImageAttachmentEnabledInLicenseApplication,
   );
@@ -383,7 +376,6 @@ const CreatorAgreementAlert: React.FC<Props> = ({
   const alertType = getAlertType(
     agreement,
     isTimelimitedLicense,
-    enableIpPlatformConditionalOffers,
     isImageAttachmentFlagReady && isImageAttachmentEnabled,
   );
   const dismissalKey = useMemo(() => {
@@ -438,7 +430,7 @@ const CreatorAgreementAlert: React.FC<Props> = ({
   const alertClasses = useMemo(() => ({ action: alertAction }), [alertAction]);
   const isDismissable = alertType ? !isNonDismissableAlert(alertType) : false;
 
-  if (!isFetched || !alertType || !agreement.updatedAt || (isDismissable && isDismissed)) {
+  if (!alertType || !agreement.updatedAt || (isDismissable && isDismissed)) {
     return null;
   }
 

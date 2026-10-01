@@ -6,9 +6,8 @@ import {
   LicenseDurationType,
 } from '@rbx/client-content-licensing-api/v1';
 import { Locale, useLocalization, useTranslation } from '@rbx/intl';
-import { Button, CircularProgress, Tooltip } from '@rbx/ui';
-import Flex from '@modules/miscellaneous/components/Flex';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
+import { Button, Tooltip } from '@rbx/ui';
+import { Flex } from '@modules/miscellaneous/components/Flex';
 import useIpSnackbar from '../../../hooks/useIpSnackbar';
 import { LicenseManagerClickEvent, useLicenseManagerLogger } from '../../utils/logger';
 import { getDateRangeLabel } from '../../utils/timeLimitedLicense';
@@ -39,9 +38,6 @@ interface IphAgreementActionsProps {
  * e.g. Accept or Reject an Inquired agreement (creator applies for a license)
  */
 const IphAgreementActions: React.FC<IphAgreementActionsProps> = ({ agreement }) => {
-  const { isFetched, settings } = useSettings();
-  const { enableIpPlatformConditionalOffers } = settings;
-
   const { locale } = useLocalization();
   const { translate } = useTranslation();
   const { logEvent } = useLicenseManagerLogger();
@@ -76,10 +72,6 @@ const IphAgreementActions: React.FC<IphAgreementActionsProps> = ({ agreement }) 
     : undefined;
 
   const agreementId = agreement.id;
-
-  if (!isFetched) {
-    return <CircularProgress />;
-  }
 
   if (!agreementId) {
     return null;
@@ -213,8 +205,7 @@ const IphAgreementActions: React.FC<IphAgreementActionsProps> = ({ agreement }) 
       action: 'reject',
     });
 
-    const isConditionalOfferDisputeAlert =
-      enableIpPlatformConditionalOffers && isConditionalOfferDispute;
+    const isConditionalOfferDisputeAlert = isConditionalOfferDispute;
 
     const [result, closeConfirmation] = await confirmWithLoading({
       title: translate('Heading.ConfirmRejectDispute'),

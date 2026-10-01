@@ -19,7 +19,6 @@ import { Link } from '@modules/miscellaneous/components';
 import { useDebouncedFunction } from '@modules/miscellaneous/hooks/useDebouncedFunction';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { isNonEmptyString } from '@modules/miscellaneous/utils';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import ReportIpMessageMenu from '../../../components/ReportIpMessageMenu';
 import { EXTERNAL_EXPERIENCE_HREF } from '../../urls';
 import { getCreatorDisplayName } from '../../utils/creatorName';
@@ -213,7 +212,6 @@ const statusToContent: { [key in AlertType]: Content } = {
 const getAlertType = (
   agreement: HydratedAgreementWithHydratedTargetsResponse,
   isTimelimitedLicense?: boolean,
-  enableIpPlatformConditionalOffers?: boolean,
 ): AlertType | null => {
   if (!agreement || !agreement.status) {
     return null;
@@ -238,21 +236,18 @@ const getAlertType = (
           break;
       }
     }
-    if (enableIpPlatformConditionalOffers) {
-      if (status === AgreementStatus.ConditionalOffer) {
-        if (transition === AgreementTransition.IphInitiateConditionalChangeRequest) {
-          return AlertType.ConditionalChangeRequestInitiated;
-        }
-        if (transition === AgreementTransition.CreatorCompleteConditionalChangeRequest) {
-          return AlertType.ConditionalChangeRequestCompleted;
-        }
+    if (status === AgreementStatus.ConditionalOffer) {
+      if (transition === AgreementTransition.IphInitiateConditionalChangeRequest) {
+        return AlertType.ConditionalChangeRequestInitiated;
       }
-      if (transition === AgreementTransition.ExpireConditionalChangeRequest) {
-        return AlertType.ConditionalChangeRequestExpired;
+      if (transition === AgreementTransition.CreatorCompleteConditionalChangeRequest) {
+        return AlertType.ConditionalChangeRequestCompleted;
       }
     }
+    if (transition === AgreementTransition.ExpireConditionalChangeRequest) {
+      return AlertType.ConditionalChangeRequestExpired;
+    }
     if (
-      enableIpPlatformConditionalOffers &&
       status === AgreementStatus.Unsuccessful &&
       transition === AgreementTransition.IphRejectConditionalChangeRequest
     ) {
@@ -296,7 +291,7 @@ const getAlertType = (
       return null;
     }
     case AgreementStatus.Disputed:
-      if (enableIpPlatformConditionalOffers && isConditionalOfferDisputeAgreement(agreement)) {
+      if (isConditionalOfferDisputeAgreement(agreement)) {
         return AlertType.ConditionalChangeRequestDisputed;
       }
       return AlertType.Disputed;
@@ -371,8 +366,6 @@ const IphAgreementAlerts: React.FC<IphAgreementAlertsProps> = ({
   const { locale } = useLocalization();
   const { classes } = useStyles();
   const { logEvent } = useLicenseManagerLogger();
-  const { isFetched, settings } = useSettings();
-  const { enableIpPlatformConditionalOffers } = settings;
   const { ready: isImageAttachmentFlagReady, value: isImageAttachmentEnabled } = useFlag(
     isImageAttachmentEnabledInLicenseApplication,
   );
@@ -411,11 +404,7 @@ const IphAgreementAlerts: React.FC<IphAgreementAlertsProps> = ({
     return undefined;
   }, [agreement.status, creatorNote, checkTruncation, debouncedCheckTruncation]);
 
-  const alertType = getAlertType(
-    agreement,
-    isTimelimitedLicense,
-    enableIpPlatformConditionalOffers,
-  );
+  const alertType = getAlertType(agreement, isTimelimitedLicense);
   const dismissalKey = useMemo(() => {
     if (!alertType) {
       return null;
@@ -468,7 +457,6 @@ const IphAgreementAlerts: React.FC<IphAgreementAlertsProps> = ({
   const alertClasses = useMemo(() => ({ action: classes.alertAction }), [classes.alertAction]);
 
   if (
-    !isFetched ||
     !alertType ||
     isDismissed ||
     (alertType === AlertType.Inquired && (creatorNote === '' || hideNoteFromCreatorAlert))

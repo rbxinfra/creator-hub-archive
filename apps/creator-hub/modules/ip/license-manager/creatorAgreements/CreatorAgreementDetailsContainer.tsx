@@ -14,7 +14,6 @@ import { Flex } from '@modules/miscellaneous/components/Flex';
 import { ErrorPage } from '@modules/miscellaneous/error';
 import { useQueryParams } from '@modules/miscellaneous/hooks';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import { useCurrentAccountContext } from '../../components/AccountProvider';
 import IpLoadError from '../../components/error/IpLoadError';
 import useIpSnackbar from '../../hooks/useIpSnackbar';
@@ -75,8 +74,6 @@ const CreatorAgreementDetailsContainer: FunctionComponent<
   const { logEvent } = useLicenseManagerLogger();
   const { account } = useCurrentAccountContext();
   const accountId = account?.id;
-  const { settings, isFetched } = useSettings();
-  const { enableIpPlatformConditionalOffers } = settings;
   const { value: avatarItemLicensingEnabled } = useFlag(isAvatarItemLicensingEnabled);
   const [queryParams, setQueryParams] = useQueryParams(['tab']);
   const rawTab = queryParams.tab;
@@ -252,7 +249,6 @@ const CreatorAgreementDetailsContainer: FunctionComponent<
     return <ErrorPage errorCode={StatusCodes.FORBIDDEN} />;
   }
   if (
-    !isFetched ||
     agreementDetailsRequest.isPending ||
     (usesUniverseTarget && universeRequest.isPending) ||
     (shouldResolveAccountOwnerCreator && accountOwnerCreatorRequest.isPending)
@@ -315,9 +311,7 @@ const CreatorAgreementDetailsContainer: FunctionComponent<
         listingName={listing.name ?? translate('Label.RightsHolder')}
         handleTabChange={handleTabChange}
         handleCompleteChangeRequest={handleCompleteChangeRequestOpen}
-        handleCompleteConditionalChangeRequest={
-          enableIpPlatformConditionalOffers ? handleCompleteConditionalChangeRequestOpen : undefined
-        }
+        handleCompleteConditionalChangeRequest={handleCompleteConditionalChangeRequestOpen}
         handleCompleteIpRemoval={handleCompleteIpRemovalOpen}
         handlePitchImageRejectedEditImages={handlePitchImageRejectedEditImagesOpen}
       />
