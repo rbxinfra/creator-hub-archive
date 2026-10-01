@@ -456,6 +456,7 @@ const UniverseMatchDetailsContainer: FunctionComponent<IphMatchDetailsContainerP
           <MatchOfferPanelContent
             candidate={candidate}
             onSuccess={handleAgreementSuccess}
+            onBack={handleCloseOfferPanelByButton}
             onClose={handleCloseOfferPanelByButton}
             source={currentTab === MatchDetailsTabs.Gallery ? 'galleryView' : 'detailsView'}
             candidateType={AgreementCandidateType.Universe}

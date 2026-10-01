@@ -38,6 +38,7 @@ type CollectibleMatchCandidate = AgreementCandidateResponse &
 interface CollectibleMatchOfferPanelContentProps {
   candidate: CollectibleMatchCandidate;
   onSuccess: (agreement: AgreementResponse) => void;
+  onBack: () => void;
   onClose: () => void;
   onPanelStateChange?: (state: 'loading' | 'ready' | 'error') => void;
   source?: 'sidebar' | 'detailsView';
@@ -58,6 +59,7 @@ const CollectibleMatchOfferPanelContent: FunctionComponent<
 > = ({
   candidate,
   onSuccess,
+  onBack,
   onClose,
   onPanelStateChange,
   source = 'sidebar',
@@ -130,13 +132,14 @@ const CollectibleMatchOfferPanelContent: FunctionComponent<
     <MatchOfferPanelContent
       candidate={candidate}
       onSuccess={onSuccess}
+      onBack={onBack}
       onClose={onClose}
       candidateType={AgreementCandidateType.Collectible}
       analyticsContext={analyticsContext}
       onPanelStateChange={onPanelStateChange}
       creationTile={
         details && presentation ? (
-          <>
+          <div className='flex flex-col gap-large'>
             <div
               className='margin-x-[calc(-1*var(--padding-small))] width-[calc(100%+2*var(--padding-small))]'
               data-testid='collectible-offer-creation-tile-wrapper'>
@@ -147,6 +150,7 @@ const CollectibleMatchOfferPanelContent: FunctionComponent<
                 creatorDisplayName={presentation.creatorDisplayName}
                 price={presentation.price}
                 limitedType={presentation.isLimited ? 'limited' : undefined}
+                metadataTextSize='large'
                 href={
                   presentation.targetId == null
                     ? undefined
@@ -157,7 +161,7 @@ const CollectibleMatchOfferPanelContent: FunctionComponent<
                 interactionVariant='selectionOnHover'
               />
             </div>
-            <KeyValuePairContainer>
+            <KeyValuePairContainer itemSpacing='large'>
               {presentation.isLimited && (
                 <KeyValuePair
                   label={resellAllowedLabel}
@@ -170,7 +174,7 @@ const CollectibleMatchOfferPanelContent: FunctionComponent<
                 <KeyValuePair label={creatorEarningsLabel} value={creatorEarningsBucketLabel} />
               )}
             </KeyValuePairContainer>
-          </>
+          </div>
         ) : undefined
       }
       creationRequest={{

@@ -132,6 +132,7 @@ const CreationDetails: React.FC<{
           agreementStatus={agreement.status}
           audience='creator'
           marketplaceEmptyStateAudience={isMarketplaceSaleLicense ? 'creator' : undefined}
+          maxRevenueTargets={agreement.revenueTargetCounts?.maxRevenueTargets}
           showMonetizationLinks
           universeId={universeNumericId}
         />

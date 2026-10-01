@@ -1,4 +1,4 @@
-import type { FunctionComponent } from 'react';
+import type { FunctionComponent, ReactNode } from 'react';
 import { useEffect, useMemo } from 'react';
 import { AgreementStatus, RevenueTargetType } from '@rbx/client-content-licensing-api/v1';
 import { Alert, Button, Link, ProgressCircle } from '@rbx/foundation-ui';
@@ -28,11 +28,12 @@ interface AgreementRevenueTargetsSectionProps {
   agreementStatus?: AgreementStatus;
   audience: AgreementRevenueTargetsAudience;
   marketplaceEmptyStateAudience?: 'creator' | 'iph';
+  maxRevenueTargets?: number;
   showMonetizationLinks?: boolean;
   universeId?: number;
 }
 
-const MAX_AVATAR_ITEMS_PER_LICENSE = 10;
+const MAX_AVATAR_ITEMS_PER_LICENSE = 100;
 
 /** Fetches and displays agreement revenue targets on either agreement details surface. */
 const AgreementRevenueTargetsSection: FunctionComponent<AgreementRevenueTargetsSectionProps> = ({
@@ -40,6 +41,7 @@ const AgreementRevenueTargetsSection: FunctionComponent<AgreementRevenueTargetsS
   agreementStatus,
   audience,
   marketplaceEmptyStateAudience,
+  maxRevenueTargets,
   showMonetizationLinks = false,
   universeId,
 }) => {
@@ -50,6 +52,7 @@ const AgreementRevenueTargetsSection: FunctionComponent<AgreementRevenueTargetsS
   const { logOnce } = useLicenseManagerLoggerLogOnce();
   const feature: AgreementRevenueTargetsFeature =
     marketplaceEmptyStateAudience == null ? 'inGameSalesLicensing' : 'avatarItemLicensing';
+  const maxAvatarItemsPerLicense = maxRevenueTargets ?? MAX_AVATAR_ITEMS_PER_LICENSE;
   const isMarketplaceAwaitingDecision =
     marketplaceEmptyStateAudience != null &&
     (agreementStatus === AgreementStatus.Inquired || agreementStatus === AgreementStatus.Draft);
@@ -161,20 +164,30 @@ const AgreementRevenueTargetsSection: FunctionComponent<AgreementRevenueTargetsS
     revenueTargetsQuery.data?.length,
   ]);
 
+  const renderSectionContent = (content: ReactNode) =>
+    marketplaceEmptyStateAudience != null ? (
+      <section className='flex flex-col gap-medium'>
+        <Typography variant='h6'>{translate('Label.AvatarItems')}</Typography>
+        {content}
+      </section>
+    ) : (
+      content
+    );
+
   if (isInvalidMarketplaceStatus) {
-    return (
+    return renderSectionContent(
       <Alert
         className='self-start !width-fit max-width-full'
         severity='Error'
         variant='Feedback'
         hasCloseAffordance={false}>
         {translate('Error.LoadingData')}
-      </Alert>
+      </Alert>,
     );
   }
 
   if (isMarketplaceAwaitingDecision) {
-    return (
+    return renderSectionContent(
       <Typography variant='body1'>
         {marketplaceEmptyStateAudience === 'creator'
           ? tPendingTranslation(
@@ -184,6 +197,7 @@ const AgreementRevenueTargetsSection: FunctionComponent<AgreementRevenueTargetsS
                 'Description.InquiredMarketplaceSalesCreator',
                 TranslationNamespace.AgreementsManager,
               ),
+              { maxValue: String(maxAvatarItemsPerLicense) },
             )
           : tPendingTranslation(
               'If you accept this license request, then the creator can publish up to {maxValue} avatar items using this license.',
@@ -192,32 +206,33 @@ const AgreementRevenueTargetsSection: FunctionComponent<AgreementRevenueTargetsS
                 'Description.InquiredMarketplaceSalesIph',
                 TranslationNamespace.AgreementsManager,
               ),
+              { maxValue: String(maxAvatarItemsPerLicense) },
             )}
-      </Typography>
+      </Typography>,
     );
   }
 
   if (revenueTargetsQuery.isPending) {
-    return (
+    return renderSectionContent(
       <div className='flex justify-center padding-large'>
         <ProgressCircle
           variant='Indeterminate'
           ariaLabel={translate('Label.Loading')}
           size='Medium'
         />
-      </div>
+      </div>,
     );
   }
 
   if (revenueTargetsQuery.isError) {
-    return (
+    return renderSectionContent(
       <Alert
         className='self-start !width-fit max-width-full'
         severity='Error'
         variant='Feedback'
         hasCloseAffordance={false}>
         {translate('Error.LoadingData')}
-      </Alert>
+      </Alert>,
     );
   }
 
@@ -234,7 +249,7 @@ const AgreementRevenueTargetsSection: FunctionComponent<AgreementRevenueTargetsS
   const canShowMarketplaceEmptyState =
     canCreatorPublishAvatarItems || (marketplaceEmptyStateAudience === 'iph' && canAttachLicense);
   const shouldShowAvatarItemPublishButton =
-    canCreatorPublishAvatarItems && collectibles.length < MAX_AVATAR_ITEMS_PER_LICENSE;
+    canCreatorPublishAvatarItems && collectibles.length < maxAvatarItemsPerLicense;
   const avatarItemPublishButton = shouldShowAvatarItemPublishButton ? (
     <Button
       as='a'
@@ -251,35 +266,41 @@ const AgreementRevenueTargetsSection: FunctionComponent<AgreementRevenueTargetsS
       )}
     </Button>
   ) : null;
+  const creatorPublishingGuidance = canCreatorPublishAvatarItems ? (
+    <div className='flex flex-col items-start gap-medium'>
+      <Typography variant='body1'>
+        {tPendingTranslation(
+          'You can publish up to {maxValue} avatar items using this license.',
+          'Description shown to creators in the creation details section for an accepted or active Marketplace license agreement.',
+          translationKey(
+            'Description.AvatarItemsPublishingLimitWithValue',
+            TranslationNamespace.AgreementsManager,
+          ),
+          { maxValue: String(maxAvatarItemsPerLicense) },
+        )}
+      </Typography>
+      {avatarItemPublishButton}
+    </div>
+  ) : null;
   if (
     revenueTargetsQuery.data?.length === 0 &&
     marketplaceEmptyStateAudience != null &&
     canShowMarketplaceEmptyState
   ) {
-    return (
-      <div className='flex flex-col items-start gap-medium'>
-        <Typography variant='body1'>
-          {marketplaceEmptyStateAudience === 'creator'
-            ? tPendingTranslation(
-                'You can publish up to 100 avatar items using this license.',
-                'Description shown to creators when their accepted or active Marketplace license agreement does not have any linked avatar items.',
-                translationKey(
-                  'Description.NoAvatarItemsYetCreator',
-                  TranslationNamespace.AgreementsManager,
-                ),
-              )
-            : tPendingTranslation(
-                'No creations yet. When the creator publishes an avatar item using this license, it will show up here.',
-                'Description shown to rights holders in the creation details section on the license agreement details page if the creator has not yet attached this license to any newly-published avatar items.',
-                translationKey(
-                  'Description.NoAvatarItemsYetIph',
-                  TranslationNamespace.AgreementsManager,
-                ),
-              )}
-        </Typography>
-        {avatarItemPublishButton}
-      </div>
-    );
+    return marketplaceEmptyStateAudience === 'creator'
+      ? renderSectionContent(creatorPublishingGuidance)
+      : renderSectionContent(
+          <Typography variant='body1'>
+            {tPendingTranslation(
+              'No creations yet. When the creator publishes an avatar item using this license, it will show up here.',
+              'Description shown to rights holders in the creation details section on the license agreement details page if the creator has not yet attached this license to any newly-published avatar items.',
+              translationKey(
+                'Description.NoAvatarItemsYetIph',
+                TranslationNamespace.AgreementsManager,
+              ),
+            )}
+          </Typography>,
+        );
   }
 
   const validUniverseId =
@@ -294,12 +315,12 @@ const AgreementRevenueTargetsSection: FunctionComponent<AgreementRevenueTargetsS
     showMonetizationLinks && validUniverseId !== undefined
       ? dashboard.getMonetizationPassesUrl(validUniverseId)
       : undefined;
-  return (
+  return renderSectionContent(
     <>
       {marketplaceEmptyStateAudience != null && isClosedMarketplaceAgreement && (
         <Alert
-          className='self-start !width-fit max-width-full margin-bottom-medium'
-          severity='Info'
+          className='self-start !width-fit max-width-full'
+          severity='Error'
           variant='Feedback'
           hasCloseAffordance={false}>
           {agreementStatus === AgreementStatus.Cancelled
@@ -324,8 +345,8 @@ const AgreementRevenueTargetsSection: FunctionComponent<AgreementRevenueTargetsS
 
       {isInactiveMarketplaceAgreement && (
         <Alert
-          className='self-start !width-fit max-width-full margin-bottom-medium'
-          severity='Info'
+          className='self-start !width-fit max-width-full'
+          severity='Error'
           variant='Feedback'
           hasCloseAffordance={false}>
           {collectibles.length > 0
@@ -348,14 +369,13 @@ const AgreementRevenueTargetsSection: FunctionComponent<AgreementRevenueTargetsS
         </Alert>
       )}
 
+      {creatorPublishingGuidance}
+
       {collectibles.length > 0 && (
-        <div className='flex flex-col items-start gap-large'>
-          <CollectibleRevenueTargetGrid
-            analyticsContext={gridAnalyticsContext}
-            revenueTargets={collectibles}
-          />
-          {avatarItemPublishButton}
-        </div>
+        <CollectibleRevenueTargetGrid
+          analyticsContext={gridAnalyticsContext}
+          revenueTargets={collectibles}
+        />
       )}
 
       {developerProducts.length > 0 && (
@@ -423,7 +443,7 @@ const AgreementRevenueTargetsSection: FunctionComponent<AgreementRevenueTargetsS
           />
         </section>
       )}
-    </>
+    </>,
   );
 };
 

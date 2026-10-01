@@ -1,10 +1,17 @@
 import React, { useCallback } from 'react';
-import type { LicenseResponse } from '@rbx/client-content-licensing-api/v1';
+import {
+  LicenseType,
+  ResellingPermission,
+  type LicenseResponse,
+} from '@rbx/client-content-licensing-api/v1';
 import { clsx, Dropdown, Menu, MenuItem, MenuLabel } from '@rbx/foundation-ui';
-import { useTranslation, type UseTranslationResult } from '@rbx/intl';
+import { useTranslation, useTranslationWithNamespace, type UseTranslationResult } from '@rbx/intl';
 import type { TSelectProps } from '@rbx/ui';
 import { Select, MenuItem as MuiMenuItem, Typography, makeStyles } from '@rbx/ui';
+import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
+import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { formatRoyaltyRate } from '@modules/licenses/utils/format';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { getDauLicenseLabelFromEnum } from '../../utils/dauEnum';
 import { getMaturityRatingLabel } from '../../utils/maturityRating';
 import {
@@ -32,15 +39,29 @@ interface LicenseOptionContentProps {
   /** Shows a simplified version of the license content */
   simple?: boolean;
   showDauAndMaturityMetadata?: boolean;
+  formatResalePreference: (value: string) => string;
+  resaleAllowedLabel: string;
+  resaleDisallowedLabel: string;
+  unknownLabel: string;
 }
 
 const LicenseOptionContent: React.FC<LicenseOptionContentProps> = ({
   license,
   simple,
   showDauAndMaturityMetadata = true,
+  formatResalePreference,
+  resaleAllowedLabel,
+  resaleDisallowedLabel,
+  unknownLabel,
 }) => {
   const { classes } = useStyles();
   const { translate } = useTranslation();
+  const resalePreferenceValue =
+    license.licenseTerms?.reselling === ResellingPermission.Allowed
+      ? resaleAllowedLabel
+      : license.licenseTerms?.reselling === ResellingPermission.Disallowed
+        ? resaleDisallowedLabel
+        : unknownLabel;
 
   return (
     <div className={classes.optionContent}>
@@ -71,6 +92,13 @@ const LicenseOptionContent: React.FC<LicenseOptionContentProps> = ({
           </Typography>
         </div>
       )}
+      {!simple && license.licenseType === LicenseType.MarketplaceSale && (
+        <div className={classes.detailsRow}>
+          <Typography variant='body2' color='secondary'>
+            {formatResalePreference(resalePreferenceValue)}
+          </Typography>
+        </div>
+      )}
     </div>
   );
 };
@@ -85,22 +113,35 @@ function getLicenseMenuItemDescription(
   license: LicenseResponse,
   translate: UseTranslationResult['translate'],
   showDauAndMaturityMetadata: boolean,
+  formatResalePreference: (value: string) => string,
+  resaleAllowedLabel: string,
+  resaleDisallowedLabel: string,
+  unknownLabel: string,
 ): string {
   const revenueShareDescription = translate('Label.RevenueShareWithValue', {
     value: formatRoyaltyRate(license.royaltyRate),
   });
-  if (!showDauAndMaturityMetadata) {
-    return revenueShareDescription;
+  const descriptions = [revenueShareDescription];
+  if (showDauAndMaturityMetadata) {
+    descriptions.push(
+      translate('Label.MinimumDAUWithValue', {
+        value: translate(getDauLicenseLabelFromEnum(license.dau7DayThreshold)),
+      }),
+      translate('Label.MaxMaturityRatingWithValue', {
+        value: translate(getMaturityRatingLabel(license.maxAgeRating)),
+      }),
+    );
   }
-  return [
-    revenueShareDescription,
-    translate('Label.MinimumDAUWithValue', {
-      value: translate(getDauLicenseLabelFromEnum(license.dau7DayThreshold)),
-    }),
-    translate('Label.MaxMaturityRatingWithValue', {
-      value: translate(getMaturityRatingLabel(license.maxAgeRating)),
-    }),
-  ].join(' • ');
+  if (license.licenseType === LicenseType.MarketplaceSale) {
+    const resalePreferenceValue =
+      license.licenseTerms?.reselling === ResellingPermission.Allowed
+        ? resaleAllowedLabel
+        : license.licenseTerms?.reselling === ResellingPermission.Disallowed
+          ? resaleDisallowedLabel
+          : unknownLabel;
+    descriptions.push(formatResalePreference(resalePreferenceValue));
+  }
+  return descriptions.join(' • ');
 }
 
 interface LicenseSelectProps extends Omit<TSelectProps, 'children' | 'onChange' | 'onBlur'> {
@@ -138,7 +179,25 @@ const LicenseSelect = React.forwardRef<HTMLDivElement, LicenseSelectProps>(
     },
     ref,
   ) => {
-    const { translate } = useTranslation();
+    const translation = useTranslation();
+    const { translate } = translation;
+    const { tPendingTranslation } = useTranslationWrapper(translation);
+    const { translate: translateControls } = useTranslationWithNamespace(
+      TranslationNamespace.Controls,
+    );
+    const formatResalePreference = useCallback(
+      (resalePreferenceValue: string) =>
+        tPendingTranslation(
+          'Resale preference: {value}',
+          'Metadata showing whether resale is allowed for a Marketplace Sale license in a license selection dropdown.',
+          translationKey('Label.ResalePreferenceWithValue', TranslationNamespace.AgreementsManager),
+          { value: resalePreferenceValue },
+        ),
+      [tPendingTranslation],
+    );
+    const resaleAllowedLabel = translateControls('Action.Yes');
+    const resaleDisallowedLabel = translateControls('Action.No');
+    const unknownLabel = translate('Label.Unknown');
     const selectableLicenses = licenses.filter(isSelectableLicense);
 
     const handleOpenChange = useCallback(
@@ -188,6 +247,10 @@ const LicenseSelect = React.forwardRef<HTMLDivElement, LicenseSelectProps>(
                       license,
                       translate,
                       showDauAndMaturityMetadata,
+                      formatResalePreference,
+                      resaleAllowedLabel,
+                      resaleDisallowedLabel,
+                      unknownLabel,
                     )}
                   />
                 ))
@@ -210,7 +273,16 @@ const LicenseSelect = React.forwardRef<HTMLDivElement, LicenseSelectProps>(
         return null;
       }
 
-      return <LicenseOptionContent license={selectedLicense} simple />;
+      return (
+        <LicenseOptionContent
+          license={selectedLicense}
+          simple
+          formatResalePreference={formatResalePreference}
+          resaleAllowedLabel={resaleAllowedLabel}
+          resaleDisallowedLabel={resaleDisallowedLabel}
+          unknownLabel={unknownLabel}
+        />
+      );
     };
 
     return (
@@ -234,6 +306,10 @@ const LicenseSelect = React.forwardRef<HTMLDivElement, LicenseSelectProps>(
               <LicenseOptionContent
                 license={license}
                 showDauAndMaturityMetadata={showDauAndMaturityMetadata}
+                formatResalePreference={formatResalePreference}
+                resaleAllowedLabel={resaleAllowedLabel}
+                resaleDisallowedLabel={resaleDisallowedLabel}
+                unknownLabel={unknownLabel}
               />
             </MuiMenuItem>
           ))

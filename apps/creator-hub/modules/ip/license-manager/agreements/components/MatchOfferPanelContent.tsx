@@ -208,6 +208,7 @@ const EMPTY_ANALYTICS_CONTEXT: Record<string, never> = {};
 interface Props {
   candidate: AgreementCandidateResponse;
   onSuccess: (agreement: AgreementResponse) => void;
+  onBack: () => void;
   onClose: () => void;
   candidateType?: AgreementCandidateType;
   analyticsContext?: Record<string, string | number | boolean>;
@@ -230,6 +231,7 @@ interface Props {
 const MatchOfferPanelContent = ({
   candidate,
   onSuccess,
+  onBack,
   onClose,
   candidateType = AgreementCandidateType.Universe,
   analyticsContext = EMPTY_ANALYTICS_CONTEXT,
@@ -686,20 +688,32 @@ const MatchOfferPanelContent = ({
         }
       : undefined;
 
-  const primaryCta = (
-    <Button
-      variant='Emphasis'
-      type='submit'
-      size='Large'
-      className='fill'
-      isDisabled={
-        hasLicenseOptionsError ||
-        isExistingAgreementError(promoteAgreementMutation.error) ||
-        !!moderationError
-      }
-      isLoading={promoteAgreementMutation.isPending || contentModerationMutation.isPending}>
-      {translate('Action.SendOffer')}
-    </Button>
+  const isSubmitting = promoteAgreementMutation.isPending || contentModerationMutation.isPending;
+  const footerButtons = (
+    <>
+      <Button
+        variant='Emphasis'
+        type='submit'
+        size='Large'
+        className='fill'
+        isDisabled={
+          hasLicenseOptionsError ||
+          isExistingAgreementError(promoteAgreementMutation.error) ||
+          !!moderationError
+        }
+        isLoading={isSubmitting}>
+        {translate('Action.SendOffer')}
+      </Button>
+      <Button
+        variant='Standard'
+        type='button'
+        size='Large'
+        className='fill [white-space:nowrap] text-align-x-center'
+        isDisabled={isSubmitting}
+        onClick={onBack}>
+        {translate('Action.Back')}
+      </Button>
+    </>
   );
 
   return (
@@ -717,8 +731,8 @@ const MatchOfferPanelContent = ({
           />
         )
       }
-      buttons={primaryCta}>
-      <div>
+      buttons={footerButtons}>
+      <div className={creationTile == null ? 'margin-bottom-small' : undefined}>
         <Typography color='primary' component='p' className={classes.largeBottomMargin}>
           {translate('Description.AgreementsSentInfo')}
         </Typography>

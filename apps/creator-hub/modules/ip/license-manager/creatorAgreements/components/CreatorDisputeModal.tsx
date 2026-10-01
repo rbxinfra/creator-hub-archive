@@ -2,6 +2,7 @@ import type { FunctionComponent } from 'react';
 import { useState, useEffect, useId } from 'react';
 import { DisputeReason, LicenseType } from '@rbx/client-content-licensing-api/v1';
 import {
+  Button,
   Checkbox,
   Dialog,
   DialogBody,
@@ -12,7 +13,7 @@ import {
   RadioGroup,
 } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
-import { Stepper, Step, StepLabel, Button, FormControlLabel, FormHelperText, Link } from '@rbx/ui';
+import { Stepper, Step, StepLabel, FormControlLabel, FormHelperText, Link } from '@rbx/ui';
 import { foundationRadioLabel } from '../../agreements/components/foundationRadioLabel';
 import { FAIR_USE_HREF } from '../../urls';
 import {
@@ -284,32 +285,31 @@ const CreatorDisputeModal: FunctionComponent<CreatorDisputeModalProps> = ({
         <DialogFooter className='flex flex-col gap-small'>
           <div className='flex flex-row justify-between items-center width-full'>
             <Button
-              size='large'
-              variant='contained'
-              color='secondary'
+              size='Large'
+              variant='Standard'
               type='button'
               onClick={onCancelDispute}
-              disabled={isSubmitting}>
+              isDisabled={isSubmitting}>
               {translate('Action.Cancel')}
             </Button>
             <div className='flex flex-row gap-small'>
               {activeStep === Steps.LegalAgreements && (
                 <Button
-                  variant='contained'
-                  color='secondary'
+                  size='Large'
+                  variant='Standard'
                   type='button'
                   onClick={onPrev}
-                  disabled={isSubmitting}>
+                  isDisabled={isSubmitting}>
                   {translate('Action.Back')}
                 </Button>
               )}
               <Button
-                variant='contained'
-                color='primaryBrand'
+                size='Large'
+                variant='Emphasis'
                 type='button'
                 onClick={onNext}
-                disabled={isSubmitting}
-                loading={isSubmitting}>
+                isDisabled={isSubmitting}
+                isLoading={isSubmitting}>
                 {activeStep === Steps.ReasonForDispute
                   ? translate('Action.Next')
                   : translate('Action.Dispute')}
@@ -345,17 +345,17 @@ const CreatorDisputeModal: FunctionComponent<CreatorDisputeModalProps> = ({
         </DialogBody>
         <DialogFooter className='flex flex-col gap-small small:flex-row small:justify-end'>
           <Button
-            variant='contained'
-            color='secondary'
+            size='Large'
+            variant='Standard'
             onClick={onCancelConfirmation}
-            disabled={isSubmitting}>
+            isDisabled={isSubmitting}>
             {translate('Action.Cancel')}
           </Button>
           <Button
-            variant='contained'
-            color='primaryBrand'
+            size='Large'
+            variant='Emphasis'
             onClick={handleContinueConfirmation}
-            disabled={isSubmitting}>
+            isDisabled={isSubmitting}>
             {translate('Action.Continue')}
           </Button>
         </DialogFooter>

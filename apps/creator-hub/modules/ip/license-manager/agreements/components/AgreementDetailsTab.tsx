@@ -126,6 +126,7 @@ const CreationDetails: React.FC<{
           agreementStatus={agreement.status}
           audience='iph'
           marketplaceEmptyStateAudience={isMarketplaceSaleLicense ? 'iph' : undefined}
+          maxRevenueTargets={agreement.revenueTargetCounts?.maxRevenueTargets}
           universeId={universeNumericId}
         />
       )}

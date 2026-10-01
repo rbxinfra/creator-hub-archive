@@ -821,13 +821,13 @@ const LicenseForm = ({
       <Grid
         container
         direction='column'
-        spacing={4}
+        spacing={3}
         maxWidth={708}
         component='form'
         onSubmit={handleSubmit(handleFormSubmit, handleInvalidSubmit)}>
         {isCollabLicenseCreationEnabled && (
           <Grid item>
-            <Typography variant='h5' component='h2' gutterBottom>
+            <Typography variant='h5' component='h2' className={classes.paddingMediumBtm}>
               {tPendingTranslation(
                 'License terms',
                 'Heading for the section where a rights holder sets the terms of a license.',
@@ -1037,7 +1037,7 @@ const LicenseForm = ({
           </Grid>
         )}
         <Grid item>
-          <Typography variant='h5' component='h2' gutterBottom>
+          <Typography variant='h5' component='h2' className={classes.paddingMediumBtm}>
             {translate('Heading.LicenseDetails')}
           </Typography>
           <Typography color='secondary' component='p' className={classes.semanticGapLargerBottom}>
@@ -1246,7 +1246,7 @@ const LicenseForm = ({
           <Typography variant='h5' component='h2' className={classes.paddingMediumBtm}>
             {translate('Heading.Monetization')}
           </Typography>
-          <Typography variant='h6' component='h3' gutterBottom>
+          <Typography variant='h6' component='h3' className={classes.paddingMediumBtm}>
             {translateWithNamespace(
               TranslationNamespace.AgreementsManager,
               'Label.RevenueShareRate',
@@ -1345,7 +1345,7 @@ const LicenseForm = ({
         )}
         {shouldShowExperienceEligibility && (
           <Grid item>
-            <Typography variant='h5' component='h2' gutterBottom>
+            <Typography variant='h5' component='h2' className={classes.paddingMediumBtm}>
               {translate('Heading.ExperienceEligibility')}
             </Typography>
             <Typography color='secondary' component='p' className={classes.semanticGapLargerBottom}>
@@ -1424,7 +1424,7 @@ const LicenseForm = ({
         )}
         {shouldShowCreatorEligibility && (
           <Grid item>
-            <Typography variant='h5' component='h2' gutterBottom>
+            <Typography variant='h5' component='h2' className={classes.paddingMediumBtm}>
               {tPendingTranslation(
                 'Creator eligibility',
                 'Heading for the section where a rights holder sets creator eligibility criteria.',
@@ -1508,7 +1508,7 @@ const LicenseForm = ({
           </Grid>
         )}
         <Grid item>
-          <Typography variant='h5' component='h2' gutterBottom>
+          <Typography variant='h5' component='h2' className={classes.paddingMediumBtm}>
             {translate('Heading.GuidelinesRestrictions')}
           </Typography>
           <Typography color='secondary' component='p' className={classes.semanticGapLargerBottom}>
@@ -1624,7 +1624,7 @@ const LicenseForm = ({
                   <Typography variant='h6'>{translate('Label.BrandGuidelinesOptional')}</Typography>
                 </AccordionSummary>
                 <AccordionDetails className={classes.accordionDetails}>
-                  <Grid container flexDirection='column' spacing={2}>
+                  <Grid container flexDirection='column' spacing={1.5}>
                     <Grid item>
                       <Typography variant='body2' color='secondary'>
                         {translate('Description.BrandGuidelines')}
@@ -1738,7 +1738,7 @@ const LicenseForm = ({
           </div>
         </Grid>
         <Grid item>
-          <Typography variant='h5' component='h2' gutterBottom>
+          <Typography variant='h5' component='h2' className={classes.paddingMediumBtm}>
             {translate('Heading.Privacy')}
           </Typography>
           <Typography color='secondary' component='p' className={classes.semanticGapLargerBottom}>
@@ -1792,7 +1792,7 @@ const LicenseForm = ({
                       }
                     }}
                     size='Medium'>
-                    <Grid container direction='column' spacing={2}>
+                    <Grid container direction='column' spacing={1.5}>
                       <Grid item>
                         <Radio
                           value={LicenseVisibility.Public}

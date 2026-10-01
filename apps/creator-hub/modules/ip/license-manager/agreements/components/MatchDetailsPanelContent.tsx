@@ -584,7 +584,7 @@ const MatchDetailsPanelContent: FunctionComponent<MatchDetailsPanelContentProps>
         headerControls={headerControls}
         buttons={footerButtons}>
         {rowError && <Alert severity='error'>{translate('Label.ErrorFetchingStatus')}</Alert>}
-        <Flex flexDirection='column'>
+        <div className='flex flex-col gap-large'>
           <Typography variant='h6'>{translate('Label.Creation')}</Typography>
           <div>
             <ContentTile
@@ -611,7 +611,7 @@ const MatchDetailsPanelContent: FunctionComponent<MatchDetailsPanelContentProps>
             />
           </div>
 
-          <KeyValuePairContainer>
+          <KeyValuePairContainer itemSpacing='large'>
             <KeyValuePair
               label={translate('Label.Description')}
               value={<Typography whiteSpace='pre-wrap'>{gameDescription}</Typography>}
@@ -686,7 +686,7 @@ const MatchDetailsPanelContent: FunctionComponent<MatchDetailsPanelContentProps>
               </Flex>
             </div>
           )}
-        </Flex>
+        </div>
       </MatchPanelLayout>
       {inspectorOpenIndex !== null && inspectorImages.length > 0 && (
         <ImageInspector

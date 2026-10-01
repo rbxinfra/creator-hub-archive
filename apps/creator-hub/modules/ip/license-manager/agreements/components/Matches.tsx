@@ -840,6 +840,12 @@ const Matches: React.FC<MatchesProps> = ({
     selectedMatchIndex,
   ]);
 
+  const handleBackFromOffer = useCallback(() => {
+    offerPanelOpenedAtRef.current = null;
+    panelStateRef.current = 'ready';
+    setCurrentMatchPanelView(MatchPanelView.Details);
+  }, []);
+
   const handleAgreementSuccess = useCallback(
     (agreement: AgreementResponse) => {
       setCurrentMatchPanelView(MatchPanelView.None);
@@ -1203,6 +1209,7 @@ const Matches: React.FC<MatchesProps> = ({
             <CollectibleMatchOfferPanelContent
               candidate={selectedCandidate}
               onSuccess={handleAgreementSuccess}
+              onBack={handleBackFromOffer}
               onClose={handleCloseButtonClick}
               source='sidebar'
               sourceView={collectibleMatchesView}
@@ -1212,6 +1219,7 @@ const Matches: React.FC<MatchesProps> = ({
             <MatchOfferPanelContent
               candidate={selectedCandidate}
               onSuccess={handleAgreementSuccess}
+              onBack={handleBackFromOffer}
               onClose={handleCloseButtonClick}
               source='sidebar'
               onPanelStateChange={handlePanelStateChange}

@@ -15,6 +15,7 @@ import { TranslationNamespace } from '@modules/miscellaneous/localization';
 export type CollectibleItemTileType = 'asset' | 'bundle';
 export type CollectibleItemLimitedType = 'limited' | 'limitedUnique';
 export type CollectibleItemTileInteractionVariant = 'default' | 'selectionOnHover';
+export type CollectibleItemTileMetadataTextSize = 'medium' | 'large';
 
 interface CollectibleItemLimitedLabelProps {
   limitedType: CollectibleItemLimitedType;
@@ -68,6 +69,7 @@ export interface CollectibleItemTileProps {
   onClick?: () => void;
   isSelected?: boolean;
   interactionVariant?: CollectibleItemTileInteractionVariant;
+  metadataTextSize?: CollectibleItemTileMetadataTextSize;
   className?: string;
 }
 
@@ -84,6 +86,7 @@ export const CollectibleItemTile: FunctionComponent<CollectibleItemTileProps> = 
   onClick,
   isSelected = false,
   interactionVariant = 'default',
+  metadataTextSize = 'medium',
   className,
 }) => {
   const translation = useTranslation();
@@ -94,6 +97,8 @@ export const CollectibleItemTile: FunctionComponent<CollectibleItemTileProps> = 
   );
   const isBundle = itemType === 'bundle';
   const usesSelectionHover = interactionVariant === 'selectionOnHover';
+  const metadataTextClassName =
+    metadataTextSize === 'large' ? 'text-body-large' : 'text-body-medium';
   const creatorLabel = creatorDisplayName
     ? tPendingTranslation(
         'By {creatorName}',
@@ -152,11 +157,12 @@ export const CollectibleItemTile: FunctionComponent<CollectibleItemTileProps> = 
           {name}
         </span>
         {creatorLabel != null && (
-          <span className='text-body-medium content-muted text-no-wrap text-truncate-end'>
+          <span
+            className={clsx(metadataTextClassName, 'content-muted text-no-wrap text-truncate-end')}>
             {creatorLabel}
           </span>
         )}
-        <span className='text-body-medium content-emphasis'>{priceContent}</span>
+        <span className={clsx(metadataTextClassName, 'content-default')}>{priceContent}</span>
       </div>
     </div>
   );

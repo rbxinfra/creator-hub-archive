@@ -2,7 +2,7 @@ import { makeStyles } from '@rbx/ui';
 
 const useLicenseFormStyles = makeStyles()(() => ({
   semanticGapLargerBottom: {
-    marginBottom: 24,
+    marginBottom: 12,
   },
   semanticGapSmallTop: {
     marginTop: 8,
@@ -17,7 +17,7 @@ const useLicenseFormStyles = makeStyles()(() => ({
     display: 'flex',
     flexDirection: 'column',
     gap: 12,
-    marginBottom: 24,
+    marginBottom: 12,
   },
   dropdownOption: {
     maxWidth: 640,
@@ -45,7 +45,7 @@ const useLicenseFormStyles = makeStyles()(() => ({
   },
   accordionDetails: {
     padding: 0,
-    marginBottom: 24,
+    marginBottom: 12,
     display: 'flex',
     flexDirection: 'column',
   },

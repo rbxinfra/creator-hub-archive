@@ -384,4 +384,5 @@ export default withTranslation(IphAgreementDetailsContainer, [
   TranslationNamespace.Licenses,
   TranslationNamespace.Error,
   TranslationNamespace.AgreementsManager,
+  TranslationNamespace.Navigation,
 ]);

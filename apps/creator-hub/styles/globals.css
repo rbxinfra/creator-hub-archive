@@ -7771,6 +7771,10 @@ html.studio-webview.dark-theme,
   min-width: var(--size-0);
 }
 
+.\[\&_\*\]\:\!content-default * {
+  color: var(--color-content-default) !important;
+}
+
 .\[\&_\.MuiBreadcrumbs-separator\]\:\!inline-flex .MuiBreadcrumbs-separator {
   display: inline-flex !important;
 }

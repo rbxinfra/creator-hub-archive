@@ -278,15 +278,6 @@ const SubmitApplicationStep: FunctionComponent<SubmitApplicationStepProps> = ({
             width='50%'
             data-testid='creator-pitch-summary'>
             <KeyValuePairContainer>
-              <KeyValuePair
-                label={translate('Label.CreatorIntentOfUse')}
-                value={
-                  <Flex flexDirection='column' gap={12}>
-                    <Typography whiteSpace='pre-wrap'>{creatorPitch}</Typography>
-                    <ViewPitchAttachments attachments={creatorPitchAttachments} />
-                  </Flex>
-                }
-              />
               {license.licenseDuration?.durationType === LicenseDurationType.TimeLimited &&
                 dateRange && (
                   <KeyValuePair
@@ -298,6 +289,15 @@ const SubmitApplicationStep: FunctionComponent<SubmitApplicationStepProps> = ({
                     )}
                   />
                 )}
+              <KeyValuePair
+                label={translate('Heading.TellUsMore')}
+                value={
+                  <Flex flexDirection='column' gap={12}>
+                    <Typography whiteSpace='pre-wrap'>{creatorPitch}</Typography>
+                    <ViewPitchAttachments attachments={creatorPitchAttachments} />
+                  </Flex>
+                }
+              />
             </KeyValuePairContainer>
           </Grid>
         </Grid>

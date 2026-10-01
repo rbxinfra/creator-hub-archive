@@ -21,7 +21,6 @@ import { isIgnoreMatchEnabled as isIgnoreMatchEnabledFlag } from '@generated/fla
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import type { GridListView } from '@modules/licenses/components/GridListViewToggle';
-import { Flex } from '@modules/miscellaneous/components/Flex';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { getBundleUrl, getCatalogUrl } from '@modules/miscellaneous/urls/www';
 import { CollectibleItemTile } from '../../components/CollectibleItemTile';
@@ -399,8 +398,7 @@ const CollectibleMatchDetailsPanelContent: FunctionComponent<
       onClose={onClose}
       headerControls={headerControls}
       buttons={footerButtons}>
-      <Flex flexDirection='column'>
-        <Typography variant='h6'>{translate('Label.Creation')}</Typography>
+      <div className='flex flex-col gap-large'>
         <div
           className='margin-x-[calc(-1*var(--padding-small))] width-[calc(100%+2*var(--padding-small))]'
           data-testid='collectible-details-creation-tile-wrapper'>
@@ -411,6 +409,7 @@ const CollectibleMatchDetailsPanelContent: FunctionComponent<
             creatorDisplayName={presentation.creatorDisplayName}
             price={presentation.price}
             limitedType={presentation.isLimited ? 'limited' : undefined}
+            metadataTextSize='large'
             href={
               presentation.targetId == null
                 ? undefined
@@ -430,7 +429,7 @@ const CollectibleMatchDetailsPanelContent: FunctionComponent<
             }
           />
         </div>
-        <KeyValuePairContainer>
+        <KeyValuePairContainer itemSpacing='large'>
           <KeyValuePair
             label={translate('Label.Description')}
             value={<Typography whiteSpace='pre-wrap'>{description}</Typography>}
@@ -451,7 +450,7 @@ const CollectibleMatchDetailsPanelContent: FunctionComponent<
             value={candidate.ipFamilyName}
           />
         </KeyValuePairContainer>
-      </Flex>
+      </div>
     </MatchPanelLayout>
   );
 };

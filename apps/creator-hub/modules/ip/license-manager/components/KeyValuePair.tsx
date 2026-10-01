@@ -1,5 +1,5 @@
 import React from 'react';
-import { InfoOutlinedIcon, makeStyles, Tooltip, Typography } from '@rbx/ui';
+import { InfoOutlinedIcon, makeStyles, Tooltip } from '@rbx/ui';
 
 const useKeyValuePairStyles = makeStyles()((theme) => ({
   list: {
@@ -9,6 +9,11 @@ const useKeyValuePairStyles = makeStyles()((theme) => ({
     },
     dd: {
       marginTop: 4,
+    },
+  },
+  largeItemSpacing: {
+    '& > div + div': {
+      marginTop: 16,
     },
   },
   tooltipContainer: {
@@ -26,9 +31,19 @@ const useKeyValuePairStyles = makeStyles()((theme) => ({
  * A container for key-value pairs.
  * Intended to be used with`KeyValuePair`s as direct children
  */
-export const KeyValuePairContainer = ({ children }: { children: React.ReactNode }) => {
-  const { classes } = useKeyValuePairStyles();
-  return <dl className={classes.list}>{children}</dl>;
+export const KeyValuePairContainer = ({
+  children,
+  itemSpacing = 'default',
+}: {
+  children: React.ReactNode;
+  itemSpacing?: 'default' | 'large';
+}) => {
+  const { classes, cx } = useKeyValuePairStyles();
+  return (
+    <dl className={cx(classes.list, itemSpacing === 'large' && classes.largeItemSpacing)}>
+      {children}
+    </dl>
+  );
 };
 
 /**
@@ -44,34 +59,25 @@ export const KeyValuePair = ({
   value: React.ReactNode;
   tooltipText?: string;
 }) => {
-  const { classes } = useKeyValuePairStyles();
+  const { classes, cx } = useKeyValuePairStyles();
 
-  if (tooltipText) {
-    return (
-      <div>
-        <div className={classes.tooltipContainer}>
-          <Typography variant='h6' component='dt'>
-            {label}
-          </Typography>
+  return (
+    <div>
+      <dt
+        className={cx(
+          'text-title-large content-emphasis margin-none',
+          tooltipText && classes.tooltipContainer,
+        )}>
+        {label}
+        {tooltipText && (
           <Tooltip arrow placement='right' title={tooltipText}>
             <InfoOutlinedIcon fontSize='medium' className={classes.icon} data-testid='info-icon' />
           </Tooltip>
-        </div>
-
-        <Typography variant='body1' component='dd'>
-          {value}
-        </Typography>
-      </div>
-    );
-  }
-  return (
-    <div>
-      <Typography variant='h6' component='dt'>
-        {label}
-      </Typography>
-      <Typography variant='body1' component='dd'>
+        )}
+      </dt>
+      <dd className='text-body-large content-default margin-none [&_*]:!content-default'>
         {value}
-      </Typography>
+      </dd>
     </div>
   );
 };

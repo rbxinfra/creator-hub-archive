@@ -305,6 +305,10 @@ const CollectibleMatchDetailsContainer: FunctionComponent<
     [agreementCandidateId, entryAnalyticsContext, logEvent],
   );
 
+  const handleCloseOfferPanelByButton = useCallback(() => {
+    handleCloseOfferPanel('closeButton');
+  }, [handleCloseOfferPanel]);
+
   const handleAgreementSuccess = useCallback(() => {
     offerPanelOpenedAtRef.current = null;
     setIsOfferPanelOpen(false);
@@ -445,9 +449,6 @@ const CollectibleMatchDetailsContainer: FunctionComponent<
         <div className={DETAILS_COLUMN_CLASS}>
           <div className='flex flex-col gap-xxlarge'>
             <div className='flex flex-col gap-small'>
-              <Typography variant='h6' component='h3'>
-                {translate('Label.Thumbnail')}
-              </Typography>
               <div className={THUMBNAIL_WRAPPER_CLASS}>
                 <Thumbnail2d
                   targetId={presentation.thumbnailTargetId}
@@ -520,7 +521,8 @@ const CollectibleMatchDetailsContainer: FunctionComponent<
           <CollectibleMatchOfferPanelContent
             candidate={candidate}
             onSuccess={handleAgreementSuccess}
-            onClose={() => handleCloseOfferPanel('closeButton')}
+            onBack={handleCloseOfferPanelByButton}
+            onClose={handleCloseOfferPanelByButton}
             onPanelStateChange={handleOfferPanelStateChange}
             source='detailsView'
             entrySource={entrySource}
