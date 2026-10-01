@@ -1,7 +1,10 @@
+import type { ReactNode } from 'react';
+import { useState } from 'react';
 import { useLocalization, useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import KidsAndSelectDocsLink from '../components/KidsAndSelectDocsLink';
 import type {
   TAudienceReachRequirementStatus,
   TAudienceReachV3Props,
@@ -17,6 +20,11 @@ export type TAudienceReachRequirementCopy = {
   title: string;
   description: string;
   metadata?: string;
+  /** Secondary line rendered below the description. */
+  footer?: string;
+  /** Interactive content for an info button rendered after the description. */
+  infoTooltip?: ReactNode;
+  infoTooltipLabel?: string;
   status: TAudienceReachRequirementStatus;
   onSelect?: VoidFunction;
 };
@@ -31,9 +39,11 @@ const useAudienceReachV3Copy = ({
   requirements,
 }: TAudienceReachV3Props): TAudienceReachV3Copy => {
   const intl = useTranslation();
-  const { translate, translateWithNamespace } = intl;
+  const { translateWithNamespace } = intl;
   const { locale } = useLocalization();
-  const { tPendingTranslation } = useTranslationWrapper(intl);
+  // Captured once so the refund-eligible copy doesn't flip between renders.
+  const [renderedAt] = useState(() => Date.now());
+  const { tPendingTranslation, tPendingHtmlTranslation } = useTranslationWrapper(intl);
   const formatNumber = (value: number): string => value.toLocaleString(locale ?? 'en-us');
   const formatDate = (value: Date): string =>
     value.toLocaleDateString(locale ?? 'en-us', {
@@ -161,10 +171,10 @@ const useAudienceReachV3Copy = ({
           onSelect: requirements.contentRating.onSelect,
         };
 
-  const hepMetadata = requirements.highlyEngagedPlayers.updatedAt
+  const hepFooter = requirements.highlyEngagedPlayers.updatedAt
     ? tPendingTranslation(
-        '{count} as of {date}',
-        'Highly engaged player count and the date it was last updated.',
+        '{count} players • Updated {date}',
+        'Highly engaged player count and the date it was last updated, shown below the checklist item description.',
         translationKey('Label.V3.HepCountAsOf', TranslationNamespace.AudienceReach),
         {
           count: formatNumber(requirements.highlyEngagedPlayers.count),
@@ -172,44 +182,46 @@ const useAudienceReachV3Copy = ({
         },
       )
     : tPendingTranslation(
-        'Currently {count}',
-        'Current highly engaged player count when no update date is available.',
+        '{count} players',
+        'Highly engaged player count when no update date is available, shown below the checklist item description.',
         translationKey('Label.V3.HepCount', TranslationNamespace.AudienceReach),
         { count: formatNumber(requirements.highlyEngagedPlayers.count) },
       );
 
-  const hepStandardDescription = tPendingTranslation(
-    'Genuine engagement helps us confirm content suitability. You can also pay a refundable fee to expedite.',
-    'Audience reach checklist explanation of the highly engaged player requirement.',
-    translationKey('Description.V3.HighlyEngagedPlayers', TranslationNamespace.AudienceReach),
+  const hepMaintainDescription = tPendingTranslation(
+    'To keep reaching players under 16, your game needs to keep at least 25 highly engaged players.',
+    'Audience reach checklist description after the Kids & Select review is complete.',
+    translationKey('Description.V3.HepReviewComplete', TranslationNamespace.AudienceReach),
   );
 
   let highlyEngagedPlayersCopy: TAudienceReachRequirementCopy;
   switch (requirements.highlyEngagedPlayers.state) {
     case 'ExpeditedReview': {
-      const refundDate = requirements.highlyEngagedPlayers.refundEligibleAt;
+      const { refundEligibleAt } = requirements.highlyEngagedPlayers;
+      const isRefundEligible =
+        refundEligibleAt !== undefined && refundEligibleAt.getTime() <= renderedAt;
       highlyEngagedPlayersCopy = {
         id: 'HighlyEngagedPlayers',
-        title: translate('Label.ExpeditedReview'),
-        description: refundDate
+        title: tPendingTranslation(
+          'Expedited the Kids & Select review',
+          'Audience reach checklist title after the creator paid for an expedited Kids & Select review.',
+          translationKey('Heading.V3.HepReviewExpedited', TranslationNamespace.AudienceReach),
+        ),
+        description: isRefundEligible
           ? tPendingTranslation(
-              'You can request a refund after {date}, but your game must maintain 250 highly engaged players to maintain reach. You currently have {count}.',
-              'Audience reach checklist description for an expedited review with a known refund date.',
+              'You can ask for a refund of the expedited review fee now. To keep reaching players under 16, your game needs to keep at least 25 highly engaged players.',
+              'Audience reach checklist description for an expedited review once its fee is eligible for a refund.',
               translationKey(
-                'Description.V3.ExpeditedReviewWithDate',
+                'Description.V3.HepExpeditedRefundAvailable',
                 TranslationNamespace.AudienceReach,
               ),
-              {
-                date: formatDate(refundDate),
-                count: formatNumber(requirements.highlyEngagedPlayers.count),
-              },
             )
           : tPendingTranslation(
-              'You can request a refund after 90 days, but your game must maintain 250 highly engaged players to maintain reach. You currently have {count}.',
-              'Audience reach checklist description for an expedited review before its refund date is known.',
+              'You can ask for a refund of the expedited review fee after 90 days. To keep reaching players under 16, your game needs to keep at least 25 highly engaged players.',
+              'Audience reach checklist description for an expedited review before its fee is eligible for a refund.',
               translationKey('Description.V3.ExpeditedReview', TranslationNamespace.AudienceReach),
-              { count: formatNumber(requirements.highlyEngagedPlayers.count) },
             ),
+        footer: hepFooter,
         status: 'Complete',
         onSelect: requirements.highlyEngagedPlayers.onSelect,
       };
@@ -219,12 +231,12 @@ const useAudienceReachV3Copy = ({
       highlyEngagedPlayersCopy = {
         id: 'HighlyEngagedPlayers',
         title: tPendingTranslation(
-          'Reached highly engaged players',
-          'Audience reach checklist title when the highly engaged player requirement is complete.',
+          'Completed the Kids & Select review',
+          'Audience reach checklist title when the Kids & Select review is complete.',
           translationKey('Heading.V3.HepComplete', TranslationNamespace.AudienceReach),
         ),
-        description: hepStandardDescription,
-        metadata: hepMetadata,
+        description: hepMaintainDescription,
+        footer: hepFooter,
         status: 'Complete',
         onSelect: requirements.highlyEngagedPlayers.onSelect,
       };
@@ -233,12 +245,16 @@ const useAudienceReachV3Copy = ({
       highlyEngagedPlayersCopy = {
         id: 'HighlyEngagedPlayers',
         title: tPendingTranslation(
-          'Maintain at least 25 highly engaged players',
+          'Keep at least 25 highly engaged players',
           'Audience reach checklist warning title when engagement is below its maintenance threshold.',
           translationKey('Heading.V3.HepAtRisk', TranslationNamespace.AudienceReach),
         ),
-        description: hepStandardDescription,
-        metadata: hepMetadata,
+        description: tPendingTranslation(
+          'To keep reaching players under 16, your game needs more highly engaged players.',
+          'Audience reach checklist warning description when engagement is below its maintenance threshold.',
+          translationKey('Description.V3.HepBelowMinimum', TranslationNamespace.AudienceReach),
+        ),
+        footer: hepFooter,
         status: 'Warning',
         onSelect: requirements.highlyEngagedPlayers.onSelect,
       };
@@ -248,12 +264,27 @@ const useAudienceReachV3Copy = ({
       highlyEngagedPlayersCopy = {
         id: 'HighlyEngagedPlayers',
         title: tPendingTranslation(
-          'Reach 250 highly engaged players',
-          'Audience reach checklist title for the highly engaged player requirement.',
+          'Complete the Kids & Select review',
+          'Audience reach checklist title for the Kids & Select review requirement.',
           translationKey('Heading.V3.HepIncomplete', TranslationNamespace.AudienceReach),
         ),
-        description: hepStandardDescription,
-        metadata: hepMetadata,
+        description: tPendingTranslation(
+          'To reach players under 16, your game needs a safety review and 250 highly engaged players. You can pay a refundable fee to expedite this review.',
+          'Audience reach checklist description for the Kids & Select review requirement.',
+          translationKey('Description.V3.HighlyEngagedPlayers', TranslationNamespace.AudienceReach),
+        ),
+        footer: hepFooter,
+        infoTooltip: tPendingHtmlTranslation(
+          'We use data from highly engaged players to decide if your game is appropriate for kids. {linkStart}View details{linkEnd}',
+          'Info tooltip for the Kids & Select review checklist item; the link opens the Kids & Select documentation.',
+          translationKey('Description.V3.HepInfoTooltip', TranslationNamespace.AudienceReach),
+          [{ opening: 'linkStart', closing: 'linkEnd', content: KidsAndSelectDocsLink }],
+        ),
+        infoTooltipLabel: tPendingTranslation(
+          'About highly engaged players',
+          'Accessible label for the info button next to the Kids & Select review description.',
+          translationKey('Label.V3.HepInfoTooltip', TranslationNamespace.AudienceReach),
+        ),
         status: 'Incomplete',
         onSelect: requirements.highlyEngagedPlayers.onSelect,
       };

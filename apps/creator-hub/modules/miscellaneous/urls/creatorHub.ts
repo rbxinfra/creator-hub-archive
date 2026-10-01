@@ -309,6 +309,7 @@ export const docs = {
   getPersonalizedShopsMonetizationUrl: () => `${docSiteUrl}/production/monetization/shop` as const,
   getImmersiveAdsMonetizationUrl: () => `${docSiteUrl}/production/monetization/immersive-ads`,
   getRewardedVideoUrl: () => `${docSiteUrl}/production/promotion/rewarded-video-ads`,
+  getKidsAndSelectPublishingUrl: () => `${docSiteUrl}/production/publishing/kids-and-select`,
   // TODO: ADS-8577 - update the URL when available
   getExperienceDetailsPageRewardedAdsUrl: () =>
     `${docSiteUrl}/production/monetization/immersive-ads`,
