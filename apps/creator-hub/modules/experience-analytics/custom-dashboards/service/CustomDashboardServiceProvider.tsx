@@ -108,7 +108,9 @@ function canMutateForConfig(config: CustomDashboardServiceConfig): boolean {
 export function createDefaultCustomDashboardService(
   config: CustomDashboardServiceConfig,
 ): CustomDashboardService {
-  const apiService = new ApiCustomDashboardService(createDefaultCustomDashboardsApiClient());
+  const apiService = new ApiCustomDashboardService(createDefaultCustomDashboardsApiClient(), {
+    repairLegacyDocumentsOnRead: config.canSaveCustomDashboards,
+  });
   if (config.canSaveCustomDashboards) {
     return apiService;
   }

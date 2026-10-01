@@ -435,6 +435,42 @@ function toProtoVariantSelections(
   }));
 }
 
+/**
+ * Upper-snake aggregation variant keys that the analytics-custom-dashboards
+ * schema-v1 → v2 migration persisted before it was fixed to emit the catalog
+ * names. Mapped back so those stored dashboards still load.
+ */
+const UPPER_SNAKE_AGGREGATION_VARIANT_KEYS: Readonly<Record<string, RAQIV2AggregationType>> = {
+  SUM: RAQIV2AggregationType.Sum,
+  COUNT: RAQIV2AggregationType.Count,
+  AVERAGE: RAQIV2AggregationType.Average,
+  MIN: RAQIV2AggregationType.Min,
+  MAX: RAQIV2AggregationType.Max,
+  COUNT_USER: RAQIV2AggregationType.CountUser,
+  AVERAGE_PER_USER: RAQIV2AggregationType.AveragePerUser,
+};
+
+function toCatalogAggregationVariantKey(variantKey: string): string | undefined {
+  return Object.hasOwn(UPPER_SNAKE_AGGREGATION_VARIANT_KEYS, variantKey)
+    ? UPPER_SNAKE_AGGREGATION_VARIANT_KEYS[variantKey]
+    : undefined;
+}
+
+function readRawVariantSelection(
+  entry: unknown,
+  index: number,
+): { pseudoDimensionKey: string; variantKey: string } {
+  if (!isObjectRecord(entry)) {
+    fail(`variantSelections[${index}] must be an object.`);
+  }
+  const pseudoDimensionKey = entry.pseudoDimensionKey ?? entry.pseudo_dimension_key;
+  const variantKey = entry.variantKey ?? entry.variant_key;
+  if (typeof pseudoDimensionKey !== 'string' || typeof variantKey !== 'string') {
+    fail(`variantSelections[${index}] is missing keys.`);
+  }
+  return { pseudoDimensionKey, variantKey };
+}
+
 function fromProtoVariantSelections(
   raw: unknown,
 ): ReadonlyArray<DashboardMetricVariantSelection> | undefined {
@@ -442,16 +478,44 @@ function fromProtoVariantSelections(
     return undefined;
   }
   return raw.map((entry, index) => {
-    if (!isObjectRecord(entry)) {
-      fail(`variantSelections[${index}] must be an object.`);
-    }
-    const pseudoDimensionKey = entry.pseudoDimensionKey ?? entry.pseudo_dimension_key;
-    const variantKey = entry.variantKey ?? entry.variant_key;
-    if (typeof pseudoDimensionKey !== 'string' || typeof variantKey !== 'string') {
-      fail(`variantSelections[${index}] is missing keys.`);
-    }
-    return { pseudoDimensionKey, variantKey };
+    const { pseudoDimensionKey, variantKey } = readRawVariantSelection(entry, index);
+    const catalogVariantKey = sameStringValue(
+      pseudoDimensionKey,
+      RAQIV2UIPseudoDimension.AggregationType,
+    )
+      ? toCatalogAggregationVariantKey(variantKey)
+      : undefined;
+    return { pseudoDimensionKey, variantKey: catalogVariantKey ?? variantKey };
   });
+}
+
+function hasUpperSnakeAggregationVariant(value: unknown): boolean {
+  if (Array.isArray(value)) {
+    return value.some(hasUpperSnakeAggregationVariant);
+  }
+  if (!isObjectRecord(value)) {
+    return false;
+  }
+  const pseudoDimensionKey = value.pseudoDimensionKey ?? value.pseudo_dimension_key;
+  const variantKey = value.variantKey ?? value.variant_key;
+  if (
+    typeof pseudoDimensionKey === 'string' &&
+    typeof variantKey === 'string' &&
+    sameStringValue(pseudoDimensionKey, RAQIV2UIPseudoDimension.AggregationType) &&
+    toCatalogAggregationVariantKey(variantKey) !== undefined
+  ) {
+    return true;
+  }
+  return Object.values(value).some(hasUpperSnakeAggregationVariant);
+}
+
+/**
+ * True when a raw backend document stores an aggregation variant key in the
+ * legacy upper-snake form (for example `COUNT_USER`). Such documents decode
+ * fine, but saving them again rewrites the keys in catalog form.
+ */
+export function backendDocumentHasUpperSnakeAggregationVariants(document: unknown): boolean {
+  return hasUpperSnakeAggregationVariant(document);
 }
 
 function pseudoDimensionValuesToVariantSelections(

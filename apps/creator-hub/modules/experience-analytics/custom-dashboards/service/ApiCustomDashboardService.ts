@@ -1,3 +1,4 @@
+import { backendDocumentHasUpperSnakeAggregationVariants } from '../backendContract';
 import { CustomDashboardNotAvailableError, CustomDashboardVersionConflictError } from '../errors';
 import {
   getChartRows,
@@ -29,6 +30,7 @@ import {
 } from '../utils/suggestDefaultName';
 import {
   createDefaultCustomDashboardsApiClient,
+  type ApiDashboard,
   type ApiDashboardCapabilities,
   type ApiDashboardMetadata,
   type CustomDashboardsApiClient,
@@ -77,8 +79,23 @@ class ApiCustomDashboardService implements CustomDashboardService {
 
   private disposed = false;
 
-  constructor(client: CustomDashboardsApiClient = createDefaultCustomDashboardsApiClient()) {
+  private readonly repairLegacyDocumentsOnRead: boolean;
+
+  private legacyDocumentRepairUnavailable = false;
+
+  private readonly legacyDocumentRepairAttempted = new Set<string>();
+
+  /**
+   * @param options.repairLegacyDocumentsOnRead When true, `get` rewrites
+   *   published documents that store upper-snake aggregation variant keys.
+   *   Enable it only where the user can save dashboards to the API.
+   */
+  constructor(
+    client: CustomDashboardsApiClient = createDefaultCustomDashboardsApiClient(),
+    options: { readonly repairLegacyDocumentsOnRead?: boolean } = {},
+  ) {
     this.client = client;
+    this.repairLegacyDocumentsOnRead = options.repairLegacyDocumentsOnRead === true;
   }
 
   async list(
@@ -135,9 +152,85 @@ class ApiCustomDashboardService implements CustomDashboardService {
         universeId,
         dashboardId,
       });
-      this.rememberMetadata(universeId, dashboard.metadata);
-      return fromApiDashboard(dashboard);
+      const tokens = this.rememberMetadata(universeId, dashboard.metadata);
+      const document = fromApiDashboard(dashboard);
+      if (this.shouldRepairStoredDocument(universeId, document, dashboard)) {
+        return (await this.repairStoredDocument(universeId, document, tokens)) ?? document;
+      }
+      return document;
     });
+  }
+
+  /**
+   * Reads a dashboard for another service operation. Unlike `get`, it never
+   * repairs the stored document, so a mutation never publishes twice.
+   */
+  private async read(universeId: number, dashboardId: string): Promise<CustomDashboardDocument> {
+    const dashboard = await this.client.getDashboard({ universeId, dashboardId });
+    this.rememberMetadata(universeId, dashboard.metadata);
+    return fromApiDashboard(dashboard);
+  }
+
+  private shouldRepairStoredDocument(
+    universeId: number,
+    document: CustomDashboardDocument,
+    dashboard: ApiDashboard,
+  ): boolean {
+    return (
+      this.repairLegacyDocumentsOnRead &&
+      !this.legacyDocumentRepairUnavailable &&
+      !this.legacyDocumentRepairAttempted.has(tokenKey(universeId, document.id)) &&
+      document.status === 'published' &&
+      backendDocumentHasUpperSnakeAggregationVariants(dashboard.document)
+    );
+  }
+
+  /**
+   * Rewrites a stored document whose aggregation variant keys are in the
+   * upper-snake form an earlier backend migration wrote, so later reads and
+   * other clients see catalog keys. Best-effort and attempted at most once
+   * per dashboard per session: the write is guarded by the head etag just
+   * read, and any failure leaves the stored document as-is. Returns the saved
+   * document, or undefined when nothing was saved.
+   */
+  private async repairStoredDocument(
+    universeId: number,
+    document: CustomDashboardDocument,
+    tokens: TokenState,
+  ): Promise<CustomDashboardDocument | undefined> {
+    this.legacyDocumentRepairAttempted.add(tokenKey(universeId, document.id));
+    const { headEtag } = tokens;
+    const rewritten = toApiDashboardDocument(document.config);
+    if (!headEtag || backendDocumentHasUpperSnakeAggregationVariants(rewritten)) {
+      // Nothing to guard the write with, or the legacy keys sit somewhere the
+      // decoder does not rewrite, so publishing would not fix the document.
+      return undefined;
+    }
+    try {
+      const repaired = await this.client.publishDashboard({
+        universeId,
+        dashboardId: document.id,
+        expectedHeadEtag: headEtag,
+        document: rewritten,
+      });
+      this.rememberMetadata(universeId, repaired.metadata);
+      if (backendDocumentHasUpperSnakeAggregationVariants(repaired.document)) {
+        // The backend still writes upper-snake keys, so further repairs would
+        // only add published versions. Stop trying for this session.
+        this.legacyDocumentRepairUnavailable = true;
+      }
+      this.emit({ universeId, dashboardId: document.id, eventType: 'update' });
+      return fromApiDashboard(repaired);
+    } catch (error) {
+      // Conflicts (someone saved first), missing edit permission, and other
+      // failures keep the decoded document; the read path already tolerates
+      // the legacy keys.
+      console.warn('ApiCustomDashboardService: could not repair stored dashboard document', {
+        dashboardId: document.id,
+        error,
+      });
+      return undefined;
+    }
   }
 
   async getVersion(universeId: number, dashboardId: string): Promise<number | null> {
@@ -147,7 +240,7 @@ class ApiCustomDashboardService implements CustomDashboardService {
       if (existing) {
         return existing.revision;
       }
-      await this.get(universeId, dashboardId);
+      await this.read(universeId, dashboardId);
       return this.tokens.get(tokenKey(universeId, dashboardId))?.revision ?? null;
     });
   }
@@ -192,7 +285,7 @@ class ApiCustomDashboardService implements CustomDashboardService {
         metadataPatch.name !== undefined || metadataPatch.description !== undefined;
       const hasDocumentChanges = config !== undefined;
       if (!hasMetadataChanges && !hasDocumentChanges) {
-        return this.get(universeId, dashboardId);
+        return this.read(universeId, dashboardId);
       }
 
       const tokenState = await this.ensureTokens(universeId, dashboardId);
@@ -223,7 +316,7 @@ class ApiCustomDashboardService implements CustomDashboardService {
       }
 
       this.emit({ universeId, dashboardId, eventType: 'update' });
-      return mutationDocument ?? this.get(universeId, dashboardId);
+      return mutationDocument ?? this.read(universeId, dashboardId);
     });
   }
 
@@ -235,7 +328,7 @@ class ApiCustomDashboardService implements CustomDashboardService {
       // Publish may have succeeded on the server while the client timed out.
       // Confirm status before deleting so we never remove a live dashboard.
       try {
-        const latest = await this.get(input.universeId, created.id);
+        const latest = await this.read(input.universeId, created.id);
         if (latest.status === 'published') {
           return latest;
         }
@@ -261,7 +354,7 @@ class ApiCustomDashboardService implements CustomDashboardService {
   ): Promise<AddChartTileResult> {
     return this.withApiErrors(universeId, dashboardId, async () => {
       this.ensureAvailable();
-      const source = await this.get(universeId, dashboardId);
+      const source = await this.read(universeId, dashboardId);
       const { config, tile } = addChartTileToConfig({
         config: source.config,
         tile: input.tile,
@@ -301,7 +394,7 @@ class ApiCustomDashboardService implements CustomDashboardService {
       void options;
       this.ensureAvailable();
       const [source, list] = await Promise.all([
-        this.get(universeId, dashboardId),
+        this.read(universeId, dashboardId),
         this.list(universeId),
       ]);
       const name = this.dedupeName(
@@ -351,7 +444,7 @@ class ApiCustomDashboardService implements CustomDashboardService {
   ): Promise<CustomDashboardDocument> {
     return this.withApiErrors(universeId, dashboardId, async () => {
       this.ensureAvailable();
-      const current = await this.get(universeId, dashboardId);
+      const current = await this.read(universeId, dashboardId);
       const tokens = await this.ensureTokens(universeId, dashboardId);
       const dashboard = await this.client.publishDashboard({
         universeId,
@@ -423,7 +516,7 @@ class ApiCustomDashboardService implements CustomDashboardService {
           });
           this.rememberMetadata(universeId, metadata);
           this.emit({ universeId, dashboardId, eventType: isPinned ? 'pin' : 'unpin' });
-          return this.get(universeId, dashboardId);
+          return this.read(universeId, dashboardId);
         });
       } catch (error) {
         lastError = error;
@@ -443,7 +536,7 @@ class ApiCustomDashboardService implements CustomDashboardService {
     if (existing) {
       return existing;
     }
-    await this.get(universeId, dashboardId);
+    await this.read(universeId, dashboardId);
     const tokens = this.tokens.get(tokenKey(universeId, dashboardId));
     if (!tokens) {
       throw new CustomDashboardVersionConflictError(dashboardId);
