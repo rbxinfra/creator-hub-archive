@@ -839,16 +839,6 @@ export const generatedFlags = [
       },
     },
     {
-      flag: creatorPlatformFlags.isUpdatedSettingsNavigationEnabled,
-      metadata: {
-        namespace: 'creator-platform',
-        name: 'isUpdatedSettingsNavigationEnabled',
-        defaultValue: false,
-        valueType: 'boolean',
-        contextType: 'static',
-      },
-    },
-    {
       flag: creatorRoadmapFlags.creatorRoadmapEnabled,
       metadata: {
         namespace: 'creator-roadmap',

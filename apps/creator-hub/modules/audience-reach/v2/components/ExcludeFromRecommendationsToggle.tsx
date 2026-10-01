@@ -4,7 +4,7 @@ import { ReleaseStatus, ReleaseTransitionError } from '@rbx/client-experience-re
 import { useFlag } from '@rbx/flags';
 import { Alert, Toggle } from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
-import { isUpdatedSettingsNavigationEnabled as isUpdatedSettingsNavigationEnabledFlag } from '@generated/flags/creatorPlatform';
+import { isUpdatedPublishingFlowEnabled as isUpdatedPublishingFlowEnabledFlag } from '@generated/flags/creatorPlatform';
 import { Audience } from '@modules/creations/common/audiences';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useGetUniverseConfiguration } from '@modules/react-query/develop';
@@ -25,10 +25,8 @@ const ExcludeFromRecommendationsToggle: FC<ExcludeFromRecommendationsToggleProps
   canManage,
 }) => {
   const { translateWithNamespace } = useTranslation();
-  const {
-    ready: isUpdatedSettingsNavigationEnabledReady,
-    value: isUpdatedSettingsNavigationEnabled,
-  } = useFlag(isUpdatedSettingsNavigationEnabledFlag);
+  const { ready: isUpdatedPublishingFlowEnabledReady, value: isUpdatedPublishingFlowEnabled } =
+    useFlag(isUpdatedPublishingFlowEnabledFlag);
   const { data: configuration, isLoading: isConfigurationLoading } =
     useGetUniverseConfiguration(universeId);
   const {
@@ -68,8 +66,8 @@ const ExcludeFromRecommendationsToggle: FC<ExcludeFromRecommendationsToggleProps
   );
 
   if (
-    !isUpdatedSettingsNavigationEnabledReady ||
-    !isUpdatedSettingsNavigationEnabled ||
+    !isUpdatedPublishingFlowEnabledReady ||
+    !isUpdatedPublishingFlowEnabled ||
     !canManage ||
     isConfigurationLoading ||
     isReleaseStatusLoading ||

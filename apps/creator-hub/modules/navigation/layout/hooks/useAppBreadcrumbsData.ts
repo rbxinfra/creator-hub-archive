@@ -2,10 +2,7 @@ import { useMemo } from 'react';
 import { useRouter } from 'next/router';
 import { useFlag } from '@rbx/flags';
 import { useTranslation } from '@rbx/intl';
-import {
-  isUpdatedPublishingFlowEnabled as isUpdatedPublishingFlowEnabledFlag,
-  isUpdatedSettingsNavigationEnabled as isUpdatedSettingsNavigationEnabledFlag,
-} from '@generated/flags/creatorPlatform';
+import { isUpdatedPublishingFlowEnabled as isUpdatedPublishingFlowEnabledFlag } from '@generated/flags/creatorPlatform';
 import useQuestionnaireV2Gate from '@modules/experience-questionnaire/hooks/useQuestionnaireV2Gate';
 import type {
   getDisplayNameParams,
@@ -19,10 +16,6 @@ export default function useAppBreadcrumbsData() {
   const { shouldUseV2: enableQuestionnaireV2 } = useQuestionnaireV2Gate();
   const { ready: isUpdatedPublishingFlowEnabledReady, value: isUpdatedPublishingFlowEnabled } =
     useFlag(isUpdatedPublishingFlowEnabledFlag);
-  const {
-    ready: isUpdatedSettingsNavigationEnabledReady,
-    value: isUpdatedSettingsNavigationEnabled,
-  } = useFlag(isUpdatedSettingsNavigationEnabledFlag);
   const {
     itemNameMapping,
     currentItemType,
@@ -48,8 +41,6 @@ export default function useAppBreadcrumbsData() {
       enableQuestionnaireV2,
       isUpdatedPublishingFlowEnabled:
         isUpdatedPublishingFlowEnabledReady && isUpdatedPublishingFlowEnabled,
-      isUpdatedSettingsNavigationEnabled:
-        isUpdatedSettingsNavigationEnabledReady && isUpdatedSettingsNavigationEnabled,
       pathname,
     };
   }, [
@@ -57,8 +48,6 @@ export default function useAppBreadcrumbsData() {
     enableQuestionnaireV2,
     isUpdatedPublishingFlowEnabled,
     isUpdatedPublishingFlowEnabledReady,
-    isUpdatedSettingsNavigationEnabled,
-    isUpdatedSettingsNavigationEnabledReady,
     pathname,
     translate,
   ]);

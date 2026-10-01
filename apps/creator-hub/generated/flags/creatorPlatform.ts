@@ -7,8 +7,3 @@ export const isUpdatedPublishingFlowEnabled = defineFlag({
     name: 'isUpdatedPublishingFlowEnabled',
     defaultValue: false,
   });
-export const isUpdatedSettingsNavigationEnabled = defineFlag({
-    namespace: 'creator-platform',
-    name: 'isUpdatedSettingsNavigationEnabled',
-    defaultValue: false,
-  });

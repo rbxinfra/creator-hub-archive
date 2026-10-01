@@ -3,7 +3,7 @@ import { UniverseAudienceReachEnum } from '@rbx/client-core-content-api/v1';
 import { useFlag } from '@rbx/flags';
 import { Button, Icon } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
-import { isUpdatedSettingsNavigationEnabled as isUpdatedSettingsNavigationEnabledFlag } from '@generated/flags/creatorPlatform';
+import { isUpdatedPublishingFlowEnabled as isUpdatedPublishingFlowEnabledFlag } from '@generated/flags/creatorPlatform';
 import { openChangeAccessDialog } from './ChangeAccessDialog';
 
 interface OverallReachCardProps {
@@ -22,12 +22,10 @@ const OverallReachCard: FC<OverallReachCardProps> = ({
   isUnrated,
 }) => {
   const { translate } = useTranslation();
-  const {
-    ready: isUpdatedSettingsNavigationEnabledReady,
-    value: isUpdatedSettingsNavigationEnabled,
-  } = useFlag(isUpdatedSettingsNavigationEnabledFlag);
+  const { ready: isUpdatedPublishingFlowEnabledReady, value: isUpdatedPublishingFlowEnabled } =
+    useFlag(isUpdatedPublishingFlowEnabledFlag);
   const showChangeAccess =
-    isUpdatedSettingsNavigationEnabledReady && isUpdatedSettingsNavigationEnabled && canManage;
+    isUpdatedPublishingFlowEnabledReady && isUpdatedPublishingFlowEnabled && canManage;
 
   let valueLabel: string;
   switch (universeAudienceReach) {

@@ -14,10 +14,7 @@ import {
   isLimitedAnalyticsAdminMonitoringNavigationEnabled as isLimitedAnalyticsAdminMonitoringNavigationEnabledFlag,
   showVideoServiceDashboard as showVideoServiceDashboardFlag,
 } from '@generated/flags/creatorAnalytics';
-import {
-  isUpdatedPublishingFlowEnabled as isUpdatedPublishingFlowEnabledFlag,
-  isUpdatedSettingsNavigationEnabled as isUpdatedSettingsNavigationEnabledFlag,
-} from '@generated/flags/creatorPlatform';
+import { isUpdatedPublishingFlowEnabled as isUpdatedPublishingFlowEnabledFlag } from '@generated/flags/creatorPlatform';
 import { isLeaderboardConfigsEnabled as isLeaderboardConfigsEnabledFlag } from '@generated/flags/leaderboards';
 import { presetChatEnabled as presetChatEnabledFlag } from '@generated/flags/presetChat';
 import { useAuthentication } from '@modules/authentication/providers';
@@ -153,10 +150,6 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
   } = useFlag(isLimitedAnalyticsAdminMonitoringNavigationEnabledFlag);
   const { ready: isUpdatedPublishingFlowEnabledReady, value: isUpdatedPublishingFlowEnabled } =
     useFlag(isUpdatedPublishingFlowEnabledFlag);
-  const {
-    ready: isUpdatedSettingsNavigationEnabledReady,
-    value: isUpdatedSettingsNavigationEnabled,
-  } = useFlag(isUpdatedSettingsNavigationEnabledFlag);
   const { ready: showVideoServiceDashboardReady, value: showVideoServiceDashboardValue } = useFlag(
     showVideoServiceDashboardFlag,
   );
@@ -236,8 +229,6 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
             canGetSelectEligibilityData,
             isUpdatedPublishingFlowEnabled:
               isUpdatedPublishingFlowEnabledReady && isUpdatedPublishingFlowEnabled,
-            isUpdatedSettingsNavigationEnabled:
-              isUpdatedSettingsNavigationEnabledReady && isUpdatedSettingsNavigationEnabled,
           };
     const filterFeatures = filterDisabledItems(allFeatures, mergedSettings);
 
@@ -252,7 +243,7 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
           return {
             ...currentFeature,
             nameKey:
-              isUpdatedSettingsNavigationEnabledReady && isUpdatedSettingsNavigationEnabled
+              isUpdatedPublishingFlowEnabledReady && isUpdatedPublishingFlowEnabled
                 ? 'Heading.Configurations'
                 : currentFeature.nameKey,
           };
@@ -340,8 +331,6 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
     pinnedDashboardFeatures,
     isUpdatedPublishingFlowEnabledReady,
     isUpdatedPublishingFlowEnabled,
-    isUpdatedSettingsNavigationEnabledReady,
-    isUpdatedSettingsNavigationEnabled,
   ]);
 
   const activeFeature = useMemo(() => {
