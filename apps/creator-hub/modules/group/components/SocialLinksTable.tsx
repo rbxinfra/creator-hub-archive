@@ -27,12 +27,14 @@ export interface SocialLinksTableProps {
   value: GroupSocialLink[];
   onChange: (socialLinks: GroupSocialLink[]) => void;
   disabled?: boolean;
+  deleteDisabled?: boolean;
 }
 
 const SocialLinksTable: FunctionComponent<React.PropsWithChildren<SocialLinksTableProps>> = ({
   value,
   onChange,
   disabled = false,
+  deleteDisabled = disabled,
 }) => {
   const { translate } = useTranslation();
 
@@ -43,7 +45,10 @@ const SocialLinksTable: FunctionComponent<React.PropsWithChildren<SocialLinksTab
   return (
     <Grid container direction='column' className={tableContainer}>
       {value.map((link, index) => (
-        <Grid item key={link.id} className={rowContainer}>
+        <Grid
+          item
+          key={link.id === undefined ? `new-${index}` : `existing-${link.id}`}
+          className={rowContainer}>
           <Grid container direction='row' wrap='nowrap'>
             <SocialLinksMenu
               value={link}
@@ -55,12 +60,13 @@ const SocialLinksTable: FunctionComponent<React.PropsWithChildren<SocialLinksTab
                     return value.some((l) => l.type === enumValue);
                   }
 
-                  return true;
+                  return !value.some((l, linkIndex) => linkIndex !== index && l.type === enumValue);
                 },
               )}
               onSelectType={(newType) => {
-                const newSocialLinks = value;
-                newSocialLinks[index].type = newType;
+                const newSocialLinks = value.map((socialLink, linkIndex) =>
+                  linkIndex === index ? { ...socialLink, type: newType } : socialLink,
+                );
                 onChange(newSocialLinks);
               }}
               disabled={disabled}
@@ -69,6 +75,7 @@ const SocialLinksTable: FunctionComponent<React.PropsWithChildren<SocialLinksTab
               data-testid='delete-link'
               aria-label='delete'
               color='inherit'
+              disabled={deleteDisabled}
               onClick={() => {
                 onChange(value.filter((l) => l !== link));
               }}>
@@ -90,8 +97,9 @@ const SocialLinksTable: FunctionComponent<React.PropsWithChildren<SocialLinksTab
             })}
             disabled={disabled}
             onChange={(e) => {
-              const newSocialLinks = value;
-              newSocialLinks[index].url = e.target.value;
+              const newSocialLinks = value.map((socialLink, linkIndex) =>
+                linkIndex === index ? { ...socialLink, url: e.target.value } : socialLink,
+              );
               onChange(newSocialLinks);
             }}
           />
@@ -108,8 +116,9 @@ const SocialLinksTable: FunctionComponent<React.PropsWithChildren<SocialLinksTab
             })}
             disabled={disabled}
             onChange={(e) => {
-              const newSocialLinks = value;
-              newSocialLinks[index].title = e.target.value;
+              const newSocialLinks = value.map((socialLink, linkIndex) =>
+                linkIndex === index ? { ...socialLink, title: e.target.value } : socialLink,
+              );
               onChange(newSocialLinks);
             }}
           />
@@ -121,13 +130,15 @@ const SocialLinksTable: FunctionComponent<React.PropsWithChildren<SocialLinksTab
           color='primary'
           size='medium'
           onClick={() => {
-            const newSocialLinks = value;
-            newSocialLinks.push({
-              id: undefined,
-              title: undefined,
-              type: undefined,
-              url: undefined,
-            });
+            const newSocialLinks = [
+              ...value,
+              {
+                id: undefined,
+                title: undefined,
+                type: undefined,
+                url: undefined,
+              },
+            ];
             onChange(newSocialLinks);
           }}
           disabled={disabled || value.length >= SocialLinksLimit}>

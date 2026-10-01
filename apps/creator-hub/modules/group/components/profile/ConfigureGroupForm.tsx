@@ -148,6 +148,7 @@ export type ConfigureGroupFormProps = {
   isGroupConfigurationReady: boolean;
   enableCreatorPrivacySettings: boolean;
   disabled?: boolean;
+  readOnly?: boolean;
 };
 
 const ConfigureGroupForm: FunctionComponent<React.PropsWithChildren<ConfigureGroupFormProps>> = ({
@@ -156,6 +157,7 @@ const ConfigureGroupForm: FunctionComponent<React.PropsWithChildren<ConfigureGro
   isGroupConfigurationReady,
   enableCreatorPrivacySettings,
   disabled = false,
+  readOnly = false,
 }) => {
   const {
     classes: {
@@ -369,8 +371,15 @@ const ConfigureGroupForm: FunctionComponent<React.PropsWithChildren<ConfigureGro
         return;
       }
       try {
-        // Delete or update existing links
-        // ... delete must happen first since there is a 3 link limit
+        // Delete removed links before creating replacements of the same type or hitting the limit.
+        await Promise.all(
+          previousSocialLinks.flatMap((prevLink) =>
+            prevLink.id && !socialLinks.some((link) => link.id === prevLink.id)
+              ? [groupsClient.deleteGroupSocialLink({ groupId, socialLinkId: prevLink.id })]
+              : [],
+          ),
+        );
+
         const updatePromises = previousSocialLinks.map(async (prevLink) => {
           if (!prevLink.id) {
             return undefined;
@@ -378,12 +387,9 @@ const ConfigureGroupForm: FunctionComponent<React.PropsWithChildren<ConfigureGro
 
           const newLink = socialLinks.find((l) => l.id === prevLink.id);
 
-          // Link does not exist anymore, delete it
+          // Removed links were deleted before updates and creations.
           if (newLink === undefined) {
-            return groupsClient.deleteGroupSocialLink({
-              groupId,
-              socialLinkId: prevLink.id,
-            });
+            return undefined;
           }
 
           // Link still exists, update if it has been modified
@@ -409,7 +415,7 @@ const ConfigureGroupForm: FunctionComponent<React.PropsWithChildren<ConfigureGro
         // Create new links
         const creationPromises = socialLinks.map((newLink) => {
           // Do not save blank links
-          if (!newLink.title || !newLink.url || !newLink.type) {
+          if (!newLink.title || !newLink.url || newLink.type === undefined) {
             return undefined;
           }
 
@@ -670,7 +676,7 @@ const ConfigureGroupForm: FunctionComponent<React.PropsWithChildren<ConfigureGro
               {...field}
               groupId={groupConfiguration.id}
               onSelectValue={(newValue) => handleIconChange(newValue, field.onChange)}
-              disabled={isSubmitting || disabled || disabled}
+              disabled={isSubmitting || disabled}
             />
           )}
         />
@@ -698,28 +704,30 @@ const ConfigureGroupForm: FunctionComponent<React.PropsWithChildren<ConfigureGro
                         limit: '50',
                       })
                 }
-                disabled={isSubmitting || disabled || disabled}
+                disabled={isSubmitting || disabled}
               />
             )}
           />
-          <Alert severity='info' variant='standard' className={alertContainer}>
-            <Typography variant='body2' color='secondary'>
-              <AlertTitle className={alertTitle}>{translate('Title.ChangeGroupName')}</AlertTitle>
-              <Grid item>
-                <li>
-                  <span>{translate('Message.NameChangeCost')}</span>
-                  &nbsp;
-                  <RobuxIcon className={priceIcon} />
-                  <span>{GroupNameChangeCost}.</span>
-                </li>
-              </Grid>
-              <Grid item>
-                <li>
-                  <span>{translate('Message.OrganizationName')}</span>
-                </li>
-              </Grid>
-            </Typography>
-          </Alert>
+          {!readOnly && (
+            <Alert severity='info' variant='standard' className={alertContainer}>
+              <Typography variant='body2' color='secondary'>
+                <AlertTitle className={alertTitle}>{translate('Title.ChangeGroupName')}</AlertTitle>
+                <Grid item>
+                  <li>
+                    <span>{translate('Message.NameChangeCost')}</span>
+                    &nbsp;
+                    <RobuxIcon className={priceIcon} />
+                    <span>{GroupNameChangeCost}.</span>
+                  </li>
+                </Grid>
+                <Grid item>
+                  <li>
+                    <span>{translate('Message.OrganizationName')}</span>
+                  </li>
+                </Grid>
+              </Typography>
+            </Alert>
+          )}
         </Grid>
 
         <Grid item XSmall={12} className={descriptionField}>
@@ -750,7 +758,7 @@ const ConfigureGroupForm: FunctionComponent<React.PropsWithChildren<ConfigureGro
 
         {!shouldHideSocialLinksSection && (
           <Grid container item XSmall={12} className={innerSectionPadding}>
-            {shouldDisableSocialLinkCreation && (
+            {!readOnly && shouldDisableSocialLinkCreation && (
               <SocialLinkAgeVerificationUpsellBanner
                 title={translate(ageVerificationUpsellTitle)}
                 description={translate(ageVerificationUpsellDescription)}
@@ -775,6 +783,7 @@ const ConfigureGroupForm: FunctionComponent<React.PropsWithChildren<ConfigureGro
                       handleSocialLinkChange(newSocialLinks, field.onChange)
                     }
                     disabled={isSubmitting || disabled || shouldDisableSocialLinkCreation}
+                    deleteDisabled={isSubmitting || disabled}
                   />
                 )}
               />
@@ -816,6 +825,7 @@ const ConfigureGroupForm: FunctionComponent<React.PropsWithChildren<ConfigureGro
                     <Switch
                       aria-label={translate('Label.AllowRestrictedAssets')}
                       checked={renderField.value}
+                      disabled={isSubmitting || disabled}
                       onChange={(e) => renderField.onChange(e.target.checked)}
                     />
                   }
@@ -845,30 +855,34 @@ const ConfigureGroupForm: FunctionComponent<React.PropsWithChildren<ConfigureGro
           <Divider />
         </Grid>
         <Grid container item XSmall={12} className={buttonContainer}>
-          <Button
-            variant='outlined'
-            color='primary'
-            size='large'
-            onClick={handleFormCancel}
-            disabled={isSubmitting || disabled}>
-            {translate('Action.Cancel')}
-          </Button>
-          <Button
-            className={configureButton}
-            data-testid='configure-group-button'
-            variant='contained'
-            size='large'
-            disabled={!isDirty || (!isValidating && !isValid) || hasError || disabled}
-            onClick={
-              dirtyFieldsRequiringConfirmation.length > 0
-                ? () => {
-                    setConfirmationDialogOpen(true);
-                  }
-                : handleSubmit(handleFormSubmit)
-            }
-            loading={isSubmitting || !isGroupConfigurationReady}>
-            {translate('Action.SaveChanges')}
-          </Button>
+          {!readOnly && (
+            <>
+              <Button
+                variant='outlined'
+                color='primary'
+                size='large'
+                onClick={handleFormCancel}
+                disabled={isSubmitting || disabled}>
+                {translate('Action.Cancel')}
+              </Button>
+              <Button
+                className={configureButton}
+                data-testid='configure-group-button'
+                variant='contained'
+                size='large'
+                disabled={!isDirty || (!isValidating && !isValid) || hasError || disabled}
+                onClick={
+                  dirtyFieldsRequiringConfirmation.length > 0
+                    ? () => {
+                        setConfirmationDialogOpen(true);
+                      }
+                    : handleSubmit(handleFormSubmit)
+                }
+                loading={isSubmitting || !isGroupConfigurationReady}>
+                {translate('Action.SaveChanges')}
+              </Button>
+            </>
+          )}
 
           <Grid item wrap='nowrap'>
             <Button
@@ -882,7 +896,6 @@ const ConfigureGroupForm: FunctionComponent<React.PropsWithChildren<ConfigureGro
                   '_blank',
                 )
               }
-              loading={isSubmitting || !isGroupConfigurationReady}
               startIcon={<LaunchIcon color='secondary' />}>
               {translate('Action.ViewGroupExternal')}
             </Button>

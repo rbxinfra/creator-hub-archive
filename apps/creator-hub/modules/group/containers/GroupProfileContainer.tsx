@@ -4,7 +4,7 @@ import { StatusCodes } from '@rbx/core';
 import { buildBreadcrumb, buildTitle, HubMeta } from '@rbx/creator-hub-history';
 import { UnificationOptInModal } from '@rbx/group-management';
 import { withTranslation, useTranslation } from '@rbx/intl';
-import { CircularProgress, Grid } from '@rbx/ui';
+import { Alert, CircularProgress, Grid } from '@rbx/ui';
 import { useAuthentication } from '@modules/authentication/providers';
 import { ErrorPage } from '@modules/miscellaneous/error';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
@@ -17,7 +17,6 @@ import {
 import { useGetGroupDetails, useGetGroupSocialLinks } from '@modules/react-query/groups';
 import { useGetGroupProductFeatures } from '@modules/react-query/groups/groupQueries';
 import useSocialLinksBehavior from '@modules/social-links/hooks/useSocialLinksBehavior';
-import PermissionDeniedPage from '../components/PermissionDeniedPage';
 import ConfigureGroupForm from '../components/profile/ConfigureGroupForm';
 import GroupOwnershipTransferAlert from '../components/profile/GroupOwnershipTransferAlert';
 import type { GroupConfiguration } from '../ConfigureGroupTypes';
@@ -123,17 +122,24 @@ const GroupProfileContainer: FunctionComponent<React.PropsWithChildren> = () => 
           showToast={showBottomToast}
         />
       )}
-      {canAccess ? (
-        <ConfigureGroupForm
-          groupConfiguration={groupConfiguration}
-          refreshGroupConfiguration={refreshGroupConfiguration}
-          isGroupConfigurationReady
-          enableCreatorPrivacySettings={permissions?.isOwner === true}
-          disabled={!permissions?.canConfigureOrganization}
-        />
-      ) : (
-        <PermissionDeniedPage />
+      {!canAccess && (
+        <Grid container>
+          <Grid item XSmall={12} XLarge={6} className='padding-bottom-large'>
+            <Alert severity='info' variant='standard' data-testid='group-profile-read-only-notice'>
+              <strong>{translate('Description.AccessDenied')}</strong>
+              <div>{translate('Label.AccessDenied')}</div>
+            </Alert>
+          </Grid>
+        </Grid>
       )}
+      <ConfigureGroupForm
+        groupConfiguration={groupConfiguration}
+        refreshGroupConfiguration={refreshGroupConfiguration}
+        isGroupConfigurationReady
+        enableCreatorPrivacySettings={canAccess === true && permissions?.isOwner === true}
+        disabled={!canAccess || !permissions?.canConfigureOrganization}
+        readOnly={!canAccess}
+      />
     </>
   );
 };
@@ -145,4 +151,5 @@ export default withTranslation(GroupProfileContainer, [
   TranslationNamespace.AssetPrivacy,
   TranslationNamespace.OwnershipTransfer,
   TranslationNamespace.SocialLinksAgeVerificationUpsell,
+  TranslationNamespace.Error,
 ]);
