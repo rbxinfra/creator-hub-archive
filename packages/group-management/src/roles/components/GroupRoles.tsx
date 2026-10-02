@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Icon } from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import {
+  Alert,
   Typography,
   Grid,
   makeStyles,
@@ -50,6 +51,7 @@ import {
 import { getRandomRoleColorType, getRoleIconName, getRoleStyle } from '../../utils/groupUtils';
 import { ConfigureRoleTab } from '../../utils/types';
 import type { RoleCreationMetadata, RoleMetadataForNewRole } from '../../utils/types';
+import { translateLowestRoleCopy } from '../utils/lowestRoleCopy';
 import { deleteRoleAndWaitForCompletion } from '../utils/roleDeletion';
 import CreateRoleModal from './CreateRoleModal';
 import RoleIdCopyRow from './RoleIdCopyRow';
@@ -219,11 +221,13 @@ const useGroupRolesStyles = makeStyles()((theme) => ({
 export type GroupRolesProps = {
   disabled?: boolean;
   permissionDeniedContent?: ReactNode;
+  showLowestRoleWarning?: boolean;
 };
 
 const GroupRoles: FunctionComponent<React.PropsWithChildren<GroupRolesProps>> = ({
   disabled = false,
   permissionDeniedContent,
+  showLowestRoleWarning = false,
 }) => {
   const { translate, translateWithNamespace } = useTranslation();
   const { palette } = useTheme();
@@ -275,6 +279,11 @@ const GroupRoles: FunctionComponent<React.PropsWithChildren<GroupRolesProps>> = 
   const { mutateAsync: updateRoleMetadataAsync } = useUpdateRoleMetadata();
   const { mutateAsync: createRoleAsync } = useCreateRole();
   const { mutateAsync: deleteRoleAsync } = useDeleteRole();
+  // Roles are returned in ascending hierarchy order; the base and guest roles cannot be reordered.
+  const lowestRoleId = localRoles?.find(
+    (role) =>
+      role.metadata?.id !== DefaultMemberRoleIdNumber && role.metadata?.rank !== GuestRoleRank,
+  )?.metadata?.id;
 
   const [prevFetchedRoles, setPrevFetchedRoles] = useState<typeof fetchedRoles | null>(null);
   if (fetchedRoles !== prevFetchedRoles) {
@@ -594,6 +603,16 @@ const GroupRoles: FunctionComponent<React.PropsWithChildren<GroupRolesProps>> = 
     } satisfies EntityDetails;
     return (
       <Grid container>
+        {showLowestRoleWarning && selectedRoleId === lowestRoleId && (
+          <Grid item XSmall={12} className='padding-bottom-large'>
+            <Alert severity='warning' variant='standard'>
+              {translateLowestRoleCopy(
+                translateWithNamespace,
+                'Message.LowestRoleAutoGrantWarning',
+              )}
+            </Alert>
+          </Grid>
+        )}
         <PermissionsContainer
           creatorFilter={creatorFilter}
           entity={entity}
@@ -611,6 +630,9 @@ const GroupRoles: FunctionComponent<React.PropsWithChildren<GroupRolesProps>> = 
     );
   }, [
     isOwner,
+    lowestRoleId,
+    showLowestRoleWarning,
+    translateWithNamespace,
     organization?.groupId,
     permissions?.canCreateRoles,
     rolePermissions,
@@ -754,6 +776,7 @@ const GroupRoles: FunctionComponent<React.PropsWithChildren<GroupRolesProps>> = 
                 onSelectedRole={handleSelectRole}
                 loading={isLoading}
                 disabled={disabled || deletingRoleId !== undefined}
+                showLowestRoleWarning={showLowestRoleWarning}
                 isMobile={isMobile}
               />
             </Grid>
@@ -764,6 +787,7 @@ const GroupRoles: FunctionComponent<React.PropsWithChildren<GroupRolesProps>> = 
             onConfirm={handleCreateRoleSubmit}
             saving={isRoleSaving}
             canSetVisibility={permissions?.canCreateRoles === true}
+            showLowestRoleWarning={showLowestRoleWarning}
           />
         </>
       );
@@ -872,6 +896,7 @@ const GroupRoles: FunctionComponent<React.PropsWithChildren<GroupRolesProps>> = 
             onSelectedRole={handleSelectRole}
             loading={isLoading}
             disabled={disabled || deletingRoleId !== undefined}
+            showLowestRoleWarning={showLowestRoleWarning}
             isMobile={isMobile}
           />
         </Grid>
@@ -933,6 +958,7 @@ const GroupRoles: FunctionComponent<React.PropsWithChildren<GroupRolesProps>> = 
         onConfirm={handleCreateRoleSubmit}
         saving={isRoleSaving}
         canSetVisibility={permissions?.canCreateRoles === true}
+        showLowestRoleWarning={showLowestRoleWarning}
       />
     </Grid>
   );

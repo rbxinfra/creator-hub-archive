@@ -110,6 +110,19 @@ export function useGetGroupProductFeatures(groupId: number | undefined) {
   });
 }
 
+export function useGetGroupSettings(groupId: number | undefined, enabled = true) {
+  return useQuery({
+    enabled: enabled && !!groupId,
+    queryKey: [`${GROUPS_KEY_PREFIX}settings`, groupId],
+    queryFn: async () => {
+      if (!groupId) {
+        throw new Error('Group ID is required');
+      }
+      return groupsClient.getGroupSettings(groupId);
+    },
+  });
+}
+
 export const useCreateGroup = () => {
   const queryClient = useQueryClient();
   return useMutation({

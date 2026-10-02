@@ -2,7 +2,14 @@ import type { Dispatch, FunctionComponent, SetStateAction } from 'react';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import type { OnDragEndResponder, OnDragStartResponder } from '@hello-pangea/dnd';
 import { Draggable } from '@hello-pangea/dnd';
-import { Button } from '@rbx/foundation-ui';
+import {
+  Button,
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogFooter,
+  DialogTitle,
+} from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import { Grid, keyframes, makeStyles, CircularProgress } from '@rbx/ui';
 import type { GroupRoleMetadata } from '../../clients/groups';
@@ -18,11 +25,19 @@ import {
 import { OrganizationsEventName, logOrganizationsEvent } from '../../utils/eventUtils';
 import { canUpdateRolePosition } from '../../utils/groupPermissions';
 import type { RoleCreationMetadata } from '../../utils/types';
+import { translateLowestRoleCopy } from '../utils/lowestRoleCopy';
 import RolesListDraggableContainer from './RolesListDraggableContainer';
 import RolesListRole from './RolesListRole';
 
 const isOrderableRole = (role: RoleCreationMetadata) =>
   role.metadata?.id !== DefaultMemberRoleIdNumber && role.metadata?.rank !== GuestRoleRank;
+
+export const isLowestRoleChanging = (
+  currentRoles: RoleCreationMetadata[],
+  reorderedRoles: RoleCreationMetadata[],
+): boolean =>
+  currentRoles.find(isOrderableRole)?.metadata?.id !==
+  reorderedRoles.find(isOrderableRole)?.metadata?.id;
 
 const shimmerSweep = keyframes({
   '0%': { backgroundPosition: '200% 0' },
@@ -88,6 +103,7 @@ export type RolesSidebarProps = {
   loading?: boolean;
   disabled?: boolean;
   isMobile?: boolean;
+  showLowestRoleWarning?: boolean;
 };
 
 const RolesSidebar: FunctionComponent<React.PropsWithChildren<RolesSidebarProps>> = ({
@@ -98,8 +114,14 @@ const RolesSidebar: FunctionComponent<React.PropsWithChildren<RolesSidebarProps>
   loading = false,
   disabled = false,
   isMobile = false,
+  showLowestRoleWarning = false,
 }) => {
   const [activeDragRoleId, setActiveDragRoleId] = useState<string | null>(null);
+  const [pendingReorder, setPendingReorder] = useState<{
+    newRoles: RoleCreationMetadata[];
+    movedRoleId: number;
+    originalRoles: RoleCreationMetadata[];
+  } | null>(null);
   const { translateWithNamespace } = useTranslation();
   const { isOwner, organization, permissions, rolePermissions, unifiedLogger, showToast } =
     useCurrentGroup();
@@ -138,11 +160,53 @@ const RolesSidebar: FunctionComponent<React.PropsWithChildren<RolesSidebarProps>
     [onSelectedRole, isMobile],
   );
 
+  const persistReorder = useCallback(
+    async ({
+      newRoles,
+      movedRoleId,
+      originalRoles,
+    }: {
+      newRoles: RoleCreationMetadata[];
+      movedRoleId: number;
+      originalRoles: RoleCreationMetadata[];
+    }) => {
+      if (!organization?.id || reorderInFlight.current) {
+        return;
+      }
+      reorderInFlight.current = true;
+      setRoles(newRoles);
+
+      const movedItemIndex = newRoles.findIndex((role) => role.metadata?.id === movedRoleId);
+      const previousRoleId = newRoles[movedItemIndex + 1]?.metadata?.id;
+      const nextRoleId = newRoles[movedItemIndex - 1]?.metadata?.id;
+
+      try {
+        await reorderRole({
+          groupId: Number(organization.groupId),
+          roleId: movedRoleId,
+          previousRoleId,
+          nextRoleId: nextRoleId === DefaultMemberRoleIdNumber ? undefined : nextRoleId,
+        });
+      } catch {
+        setRoles(originalRoles);
+        showToast(
+          translateWithNamespace(TranslationNamespace.Organization, 'Error.ReorderRole'),
+          true,
+        );
+      } finally {
+        reorderInFlight.current = false;
+      }
+    },
+    [organization, reorderRole, setRoles, showToast, translateWithNamespace],
+  );
+
   const onDragEnd: OnDragEndResponder = useCallback(
-    async (result) => {
+    (result) => {
       setActiveDragRoleId(null);
       if (
         reorderInFlight.current ||
+        pendingReorder !== null ||
+        disabled ||
         !result.destination ||
         roles === undefined ||
         result.destination.index === result.source.index
@@ -161,44 +225,41 @@ const RolesSidebar: FunctionComponent<React.PropsWithChildren<RolesSidebarProps>
       const nonOrderableRoles = roles.filter((r) => !isOrderableRole(r));
       const newRoles = [...nonOrderableRoles, ...reorderedOrderableRoles.toReversed()];
 
-      reorderInFlight.current = true;
-      const originalRoles = roles;
-      setRoles(newRoles);
-
-      const movedItemIndex = newRoles.findIndex(
-        (role) => role.metadata?.id === movedItem.metadata?.id,
-      );
-      const previousRoleId = newRoles[movedItemIndex + 1]?.metadata?.id;
-      const nextRoleId = newRoles[movedItemIndex - 1]?.metadata?.id;
-
-      try {
-        await reorderRole(
-          {
-            groupId: Number(organization.groupId),
-            roleId: movedItem.metadata?.id,
-            previousRoleId,
-            nextRoleId: nextRoleId === DefaultMemberRoleIdNumber ? undefined : nextRoleId,
-          },
-          { onError: () => setRoles(originalRoles) },
-        );
-      } catch {
-        showToast(
-          translateWithNamespace(TranslationNamespace.Organization, 'Error.ReorderRole'),
-          true,
-        );
-      } finally {
-        reorderInFlight.current = false;
+      const reorder = { newRoles, movedRoleId: movedItem.metadata.id, originalRoles: roles };
+      if (showLowestRoleWarning && isLowestRoleChanging(roles, newRoles)) {
+        setPendingReorder(reorder);
+      } else {
+        void persistReorder(reorder);
       }
     },
     [
       roles,
       orderableDisplayedRoles,
-      setRoles,
       organization,
-      reorderRole,
-      showToast,
-      translateWithNamespace,
+      pendingReorder,
+      disabled,
+      showLowestRoleWarning,
+      persistReorder,
     ],
+  );
+
+  const confirmReorder = useCallback(() => {
+    if (pendingReorder) {
+      const reorder = pendingReorder;
+      setPendingReorder(null);
+      void persistReorder(reorder);
+    }
+  }, [pendingReorder, persistReorder]);
+
+  const cancelReorder = useCallback(() => setPendingReorder(null), []);
+
+  const handleDialogOpenChange = useCallback(
+    (open: boolean) => {
+      if (!open) {
+        cancelReorder();
+      }
+    },
+    [cancelReorder],
   );
 
   const onDragStart: OnDragStartResponder = useCallback((start) => {
@@ -244,7 +305,9 @@ const RolesSidebar: FunctionComponent<React.PropsWithChildren<RolesSidebarProps>
                     const canReorderRole =
                       (isOwner === true ||
                         canUpdateRolePosition(rolePermissions?.[roleMetadata.id.toString()])) &&
-                      !isReorderPending;
+                      !isReorderPending &&
+                      pendingReorder === null &&
+                      !disabled;
 
                     return !canReorderRole ? (
                       <RolesListRole
@@ -339,6 +402,31 @@ const RolesSidebar: FunctionComponent<React.PropsWithChildren<RolesSidebarProps>
           )}
         </Grid>
       )}
+      <Dialog
+        open={pendingReorder !== null}
+        onOpenChange={handleDialogOpenChange}
+        isModal
+        size='Small'
+        hasCloseAffordance={false}>
+        <DialogContent data-testid='lowest-role-reorder-dialog'>
+          <DialogBody className='flex flex-col gap-medium'>
+            <DialogTitle className='text-heading-small margin-none'>
+              {translateLowestRoleCopy(translateWithNamespace, 'Heading.ConfirmLowestRoleReorder')}
+            </DialogTitle>
+            <div className='text-body-medium content-default'>
+              {translateLowestRoleCopy(translateWithNamespace, 'Message.ConfirmLowestRoleReorder')}
+            </div>
+          </DialogBody>
+          <DialogFooter className='flex gap-x-small'>
+            <Button variant='Emphasis' size='Medium' onClick={confirmReorder}>
+              {translateWithNamespace(TranslationNamespace.GroupManagement, 'Action.Continue')}
+            </Button>
+            <Button variant='Standard' size='Medium' onClick={cancelReorder}>
+              {translateWithNamespace(TranslationNamespace.GroupManagement, 'Action.Cancel')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </Grid>
   );
 };

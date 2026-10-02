@@ -42,6 +42,7 @@ import type {
   RobloxGroupsApiGroupMigrationStatusResponse,
   V1GroupsGroupIdMigrationGetRequest,
   RobloxGroupsApiPropertiesCommunityProductFeatures,
+  RobloxGroupsApiGroupSettingsResponse,
 } from '@rbx/client-groups/v1';
 import {
   GroupSearchApi,
@@ -261,6 +262,7 @@ export interface GroupsClient {
   ): Promise<SetGroupFeaturesResponse>;
   getGroupMigrationStatus(groupId: number): Promise<RobloxGroupsApiGroupMigrationStatusResponse>;
   getGroupProductFeatures(groupId: number): Promise<GroupProductFeaturesResponse>;
+  getGroupSettings(groupId: number): Promise<RobloxGroupsApiGroupSettingsResponse>;
   getAnnouncementNames(groupId: number, announcementIds: string[]): Promise<Map<string, string>>;
 }
 
@@ -417,6 +419,9 @@ const groupsClient: GroupsClient = {
   },
   getGroupProductFeatures(groupId: number) {
     return groupApi.v1GroupsGroupIdProductFeaturesGet({ groupId });
+  },
+  getGroupSettings(groupId: number) {
+    return groupApi.v1GroupsGroupIdSettingsGet({ groupId });
   },
   getAnnouncementNames(groupId: number, announcementIds: string[]) {
     return announcementsApi.getAnnouncementNames(groupId, announcementIds);
