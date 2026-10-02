@@ -5,6 +5,7 @@ import type {
   V1Beta1AgeRecommendation as AgeRecommendation,
   V1Beta1CreatorOverrides as CreatorOverrides,
 } from '@rbx/client-experience-guidelines-service/v1';
+import { Radio as FoundationRadio, RadioGroup as FoundationRadioGroup } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import {
   Button,
@@ -131,4 +132,65 @@ const IncreaseMaturityDialog: FunctionComponent<
   );
 };
 
-export { IncreaseMaturityButton, IncreaseMaturityDialog };
+/** The selection for a creator's current override; `-1` uses the questionnaire result. */
+const getSelectedMaturity = (creatorOverrides: CreatorOverrides | null): string =>
+  (creatorOverrides?.creatorOverratedAgeRecommendation?.minimumAge ?? -1).toString();
+
+interface IncreaseMaturityOptionsProps {
+  creatorOverrides: CreatorOverrides | null;
+  selected: string;
+  onSelectionChange: (value: string) => void;
+  isDisabled?: boolean;
+}
+
+/**
+ * `IncreaseMaturityDialog`'s content in Foundation, for hosts that show it as a step of their own
+ * dialog: a nested `@rbx/ui` dialog can't take pointer or keyboard input over a Foundation modal.
+ */
+const IncreaseMaturityOptions: FunctionComponent<IncreaseMaturityOptionsProps> = ({
+  creatorOverrides,
+  selected,
+  onSelectionChange,
+  isDisabled = false,
+}) => {
+  const { translate } = useTranslation();
+
+  return (
+    <div className='flex flex-col gap-medium'>
+      <h3 className='margin-none text-title-large content-emphasis'>
+        {translate('Title.IncreaseMaturityDialog')}
+      </h3>
+      <p className='margin-none text-body-medium content-default'>
+        {translate('Message.IncreaseMaturityDialog')}
+      </p>
+      <FoundationRadioGroup
+        value={selected}
+        onValueChange={onSelectionChange}
+        isDisabled={isDisabled}
+        size='Medium'
+        placement='Start'
+        className='gap-small'>
+        {(creatorOverrides?.allowedCreatorOverratedAgeRecommendations ?? []).map(
+          (ageRecommendation) => (
+            <FoundationRadio
+              key={ageRecommendation.minimumAge}
+              value={String(ageRecommendation.minimumAge)}
+              label={ageRecommendation.displayName ?? ''}
+            />
+          ),
+        )}
+        <FoundationRadio
+          value='-1'
+          label={translate('Label.UseQuestionnaireResult') || 'Use questionnaire result'}
+        />
+      </FoundationRadioGroup>
+    </div>
+  );
+};
+
+export {
+  IncreaseMaturityButton,
+  IncreaseMaturityDialog,
+  IncreaseMaturityOptions,
+  getSelectedMaturity,
+};

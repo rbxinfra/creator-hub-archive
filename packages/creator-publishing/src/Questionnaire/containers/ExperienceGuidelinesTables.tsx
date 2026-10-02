@@ -16,6 +16,7 @@ interface ExperienceGuidelinesTablesProps {
   creatorOverrides: CreatorOverrides | null;
   isContentMaturityEnabled: boolean;
   isIncreaseMaturityEnabled: boolean;
+  onIncreaseMaturity?: VoidFunction;
 }
 
 const ExperienceGuidelinesTables: FunctionComponent<
@@ -28,6 +29,7 @@ const ExperienceGuidelinesTables: FunctionComponent<
   creatorOverrides,
   isContentMaturityEnabled,
   isIncreaseMaturityEnabled,
+  onIncreaseMaturity,
 }) => {
   return (
     <div className='width-full margin-bottom-medium stroke-muted [border-top-style:solid] [border-top-width:var(--stroke-thin)] [border-bottom-style:solid] [border-bottom-width:var(--stroke-thin)]'>
@@ -38,6 +40,7 @@ const ExperienceGuidelinesTables: FunctionComponent<
         creatorOverrides={creatorOverrides}
         isContentMaturityEnabled={isContentMaturityEnabled}
         isIncreaseMaturityEnabled={isIncreaseMaturityEnabled}
+        onIncreaseMaturity={onIncreaseMaturity}
       />
       <RestrictionsTable
         restrictedCountries={restrictedCountries}

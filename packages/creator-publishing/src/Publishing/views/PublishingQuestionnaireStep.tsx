@@ -25,6 +25,7 @@ const PublishingQuestionnaireStep: FunctionComponent<TPublishingQuestionnaireSte
         onBack: actions.backFromQuestionnaire,
         onCancel: actions.cancelQuestionnaire,
         onSubmitted: actions.questionnaireSubmitted,
+        submitAction: configuration.questionnairePurpose === 'rating' ? 'Submit' : 'Publish',
         variant,
         onBusyChange,
       })}

@@ -55,6 +55,7 @@ export const PublishingAction = {
   Back: 'back',
   Cancel: 'cancel',
   Continue: 'continue',
+  ReviewContentRating: 'reviewContentRating',
 } as const;
 
 export type TPublishingAction = (typeof PublishingAction)[keyof typeof PublishingAction];

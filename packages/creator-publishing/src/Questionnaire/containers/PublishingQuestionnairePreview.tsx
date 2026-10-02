@@ -45,6 +45,8 @@ export interface PublishingQuestionnairePreviewProps {
   canSkipAgeVerification?: boolean;
   /** `Dialog` leads the footer with the actions for a host dialog; `Standalone` trails with them. */
   variant?: 'Dialog' | 'Standalone';
+  /** `Submit` saves the rating without publishing, so it drops the publish copy. */
+  submitAction?: 'Publish' | 'Submit';
 }
 
 // The restricted-content warning uses the design's small body text instead of the parser's
@@ -70,8 +72,10 @@ const PublishingQuestionnairePreview: FunctionComponent<PublishingQuestionnaireP
   isIncreaseMaturityEnabled,
   canSkipAgeVerification = true,
   variant = 'Standalone',
+  submitAction = 'Publish',
 }) => {
   const isDialog = variant === 'Dialog';
+  const isSubmitOnly = submitAction === 'Submit';
   const { translateWithNamespaceHTML } = useTranslation();
   const { parseText } = useMarkdownParser();
   const { locale } = useLocalization();
@@ -176,14 +180,15 @@ const PublishingQuestionnairePreview: FunctionComponent<PublishingQuestionnaireP
     },
   ]);
 
-  const publishDescription = canSkipAgeVerification ? (
-    <span
-      className={`text-body-small content-muted ${
-        isDialog ? 'margin-left-auto' : '[margin-right:auto]'
-      }`}>
-      <Translate translationKey='Description.Publish' namespace={NAMESPACE} />
-    </span>
-  ) : null;
+  const publishDescription =
+    canSkipAgeVerification && !isSubmitOnly ? (
+      <span
+        className={`text-body-small content-muted ${
+          isDialog ? 'margin-left-auto' : '[margin-right:auto]'
+        }`}>
+        <Translate translationKey='Description.Publish' namespace={NAMESPACE} />
+      </span>
+    ) : null;
   const backButton = (
     <Button
       variant='Standard'
@@ -202,7 +207,9 @@ const PublishingQuestionnairePreview: FunctionComponent<PublishingQuestionnaireP
       isDisabled={isSubmitDisabled || isPublishing}
       isLoading={isPublishing}
       onClick={onPublish}>
-      {canSkipAgeVerification ? (
+      {isSubmitOnly ? (
+        <Translate translationKey='Button.Submit' namespace={NAMESPACE} />
+      ) : canSkipAgeVerification ? (
         <Translate translationKey='Action.PublishOnRoblox' namespace={PUBLISHING_NAMESPACE} />
       ) : (
         <Translate translationKey='Button.Continue' namespace={NAMESPACE} />

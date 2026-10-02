@@ -11,7 +11,11 @@ import React, {
   type ReactNode,
 } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { getUniverseAgeEstimationStatusQueryOptions } from '../../queries/coreContentQueries';
+import {
+  getUniverseAgeEstimationStatusQueryOptions,
+  markAudienceReachRated,
+  pollAudienceReachUntilRated,
+} from '../../queries/coreContentQueries';
 import type { TUniverseAudienceReach } from '../../queries/coreContentQueries';
 import {
   getActivateUniverseMutationOptions,
@@ -81,12 +85,17 @@ export type TPublishingAudienceReachProps = {
   isGroupMemberNotOwner: boolean;
   /** `null` when the lookup failed. */
   audienceReach: TPublishingAudienceReach | null;
+  /** Opens the questionnaire dialog to rate content without publishing. */
+  onOpenQuestionnaire: VoidFunction;
 };
 
 /** Creator Hub only: rendered below the published status view. */
 export type TPublishingAudienceReachRenderer = (props: TPublishingAudienceReachProps) => ReactNode;
 
 export type TPublishingViewTransition = 'none' | 'fadeIn';
+
+/** `rating` submits a content rating without publishing, then returns to the status view. */
+export type TPublishingQuestionnairePurpose = 'publish' | 'rating';
 
 export type TPublishingFlowState = {
   step: TPublishingStep;
@@ -112,6 +121,7 @@ export type TPublishingFlowActions = {
   reachPlayersUnder16: VoidFunction;
   manageReach: VoidFunction;
   openQuestionnaire: VoidFunction;
+  openQuestionnaireForRating: VoidFunction;
   backFromQuestionnaire: () => Promise<void>;
   cancelQuestionnaire: () => Promise<void>;
   questionnaireSubmitted: () => Promise<void>;
@@ -144,6 +154,7 @@ export type TPublishingFlow = {
     publishStatusVariant: TPublishStatusVariant;
     releaseType: TPublishReleaseType | undefined;
     questionnaireChoice: TIntroChoice | undefined;
+    questionnairePurpose: TPublishingQuestionnairePurpose;
     isPublishing: boolean;
     isAgeVerified: boolean;
     isAgeVerificationBlocked: boolean;
@@ -258,6 +269,8 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
     currentReleaseType,
   );
   const [questionnaireChoice, setQuestionnaireChoice] = useState<TIntroChoice | undefined>();
+  const [questionnairePurpose, setQuestionnairePurpose] =
+    useState<TPublishingQuestionnairePurpose>('publish');
   const [publishErrorKey, setPublishErrorKey] = useState<string | undefined>();
   // Spans the whole publication, including gaps between requests, so its button stays loading.
   const [isPublishing, setIsPublishing] = useState(false);
@@ -483,13 +496,26 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
       return;
     }
     hasAcceptedQuestionnaireSubmission.current = true;
-    pendingQuestionnaireContinuation.current = true;
     setHasCompletedQuestionnaire(true);
     void queryClient.invalidateQueries({ queryKey: getAgeRecommendationsQueryKey(universeId) });
+    if (questionnairePurpose === 'rating') {
+      // Rating only: show the rating on the checklist, then return to status. The service assigns
+      // ratings asynchronously, so reach is polled until it reflects the submission. Not
+      // `refreshAudienceReach`, which also marks the cached configuration as public.
+      const previousReach = await markAudienceReachRated(queryClient, universeId);
+      void pollAudienceReachUntilRated(queryClient, universeId, previousReach);
+      if (!isMounted.current) {
+        return;
+      }
+      telemetry.logStepViewed({ step: PublishingStep.Initial });
+      setState({ step: 'status', editor: 'closed' });
+      return;
+    }
+    pendingQuestionnaireContinuation.current = true;
     await new Promise<void>((resolve) => {
       questionnaireContinuationResolver.current = resolve;
     });
-  }, [queryClient, universeId]);
+  }, [queryClient, questionnairePurpose, telemetry, universeId]);
 
   useEffect(() => {
     if (!pendingQuestionnaireContinuation.current || ageVerification.status === undefined) {
@@ -505,6 +531,12 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
   const leaveQuestionnaire = useCallback(
     async (action: typeof PublishingAction.Back | typeof PublishingAction.Cancel) => {
       telemetry.logActionClicked(action);
+      // Rating-only questionnaires open from the status view, so they always return to it.
+      if (questionnairePurpose === 'rating') {
+        telemetry.logStepViewed({ step: PublishingStep.Initial });
+        setState({ step: 'status', editor: 'closed' });
+        return;
+      }
       let hasCompletedRating = hasContentRating;
       try {
         // An existing fetch may be paused or retrying under the host's policy.
@@ -533,7 +565,14 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
       });
       setState({ step: hasCompletedRating ? 'status' : 'configuring', editor: 'closed' });
     },
-    [hasCompletedQuestionnaire, hasContentRating, queryClient, telemetry, universeId],
+    [
+      hasCompletedQuestionnaire,
+      hasContentRating,
+      queryClient,
+      questionnairePurpose,
+      telemetry,
+      universeId,
+    ],
   );
   const handleBackFromQuestionnaire = useCallback(
     () => leaveQuestionnaire(PublishingAction.Back),
@@ -744,6 +783,19 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
     telemetry.logActionClicked(PublishingAction.Continue);
     telemetry.logStepViewed({ step: PublishingStep.Questionnaire });
     setPublishErrorKey(undefined);
+    setQuestionnairePurpose('publish');
+    hasAcceptedQuestionnaireSubmission.current = false;
+    setState({ step: 'questionnaire', editor: 'closed' });
+  }, [renderQuestionnaire, telemetry]);
+
+  const handleOpenQuestionnaireForRating = useCallback(() => {
+    if (!renderQuestionnaire) {
+      return;
+    }
+    telemetry.logActionClicked(PublishingAction.ReviewContentRating);
+    telemetry.logStepViewed({ step: PublishingStep.Questionnaire });
+    setPublishErrorKey(undefined);
+    setQuestionnairePurpose('rating');
     hasAcceptedQuestionnaireSubmission.current = false;
     setState({ step: 'questionnaire', editor: 'closed' });
   }, [renderQuestionnaire, telemetry]);
@@ -796,6 +848,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
       reachPlayersUnder16: handleReachPlayersUnder16,
       manageReach: handleManageReach,
       openQuestionnaire: handleOpenQuestionnaire,
+      openQuestionnaireForRating: handleOpenQuestionnaireForRating,
       backFromQuestionnaire: handleBackFromQuestionnaire,
       cancelQuestionnaire: handleCancelQuestionnaire,
       questionnaireSubmitted: handleQuestionnaireSubmitted,
@@ -820,6 +873,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
       handleManagePlaytesters,
       handleManageReach,
       handleOpenQuestionnaire,
+      handleOpenQuestionnaireForRating,
       handleBackFromQuestionnaire,
       handleCancelQuestionnaire,
       handleQuestionnaireSubmitted,
@@ -855,6 +909,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
         publishStatusVariant,
         releaseType,
         questionnaireChoice,
+        questionnairePurpose,
         isPublishing: isPublishing || isWaitingForAgeVerification,
         isAgeVerified: canSkipAgeVerification,
         isAgeVerificationBlocked,
@@ -904,6 +959,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
       publishErrorKey,
       publishStatusVariant,
       questionnaireChoice,
+      questionnairePurpose,
       renderAudienceReach,
       renderQuestionnaire,
       releaseType,

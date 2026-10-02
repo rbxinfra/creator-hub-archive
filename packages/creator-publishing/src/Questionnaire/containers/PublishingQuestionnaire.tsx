@@ -7,10 +7,16 @@ import {
   useTranslationWithNamespace,
   withTranslation,
 } from '@rbx/intl';
+import { getSelectedMaturity, IncreaseMaturityOptions } from '../components/IncreaseMaturity';
 import QuestionnaireContentHeader from '../components/QuestionnaireContentHeader';
+import QuestionnaireProgress from '../components/QuestionnaireProgress';
 import QuestionnaireSectionStepperBody from '../components/QuestionnaireSectionStepperBody';
 import PageLoading from '../components/shared/PageLoading';
-import { QUESTIONNAIRE_TRANSLATION_KEYS } from '../constants/questionnaireConstants';
+import QuestionnaireSubmissionState from '../components/SubmissionState';
+import {
+  CONTENT_MATURITY_TRANSLATION_KEYS,
+  QUESTIONNAIRE_TRANSLATION_KEYS,
+} from '../constants/questionnaireConstants';
 import { TranslationNamespace } from '../constants/translationNamespaces';
 import type { QuestionnaireTelemetryContextValue } from '../contexts/QuestionnaireTelemetryContext';
 import { QuestionnaireTelemetryProvider } from '../contexts/QuestionnaireTelemetryContext';
@@ -28,9 +34,12 @@ import type {
 import convertToRobloxLocale from '../utils/localizationHelper';
 import {
   useAnswers,
+  useDetailedGuidelines,
   useLatestQuestionnaireId,
+  useLatestSubmission,
   useQuestionnaire,
   useSaveAnswers,
+  useSaveCreatorOverrides,
   useSubmitAnswers,
   useValidateAnswers,
 } from '../utils/queries';
@@ -60,6 +69,11 @@ export interface TPublishingQuestionnaireProps {
    * dialog can keep itself open until the operation settles.
    */
   onBusyChange?: (isBusy: boolean) => void;
+  /**
+   * `Publish` (default) labels the preview's submit as publishing. `Submit` is for hosts that only
+   * save the rating, so the preview drops its publish copy.
+   */
+  submitAction?: 'Publish' | 'Submit';
 }
 
 type TContentQuestionnaireProps = {
@@ -74,6 +88,8 @@ type TContentQuestionnaireProps = {
   onCancel: VoidFunction;
   telemetry: QuestionnaireTelemetryContextValue;
   isDialog: boolean;
+  /** Hides the dialog intro, whose copy asks the creator to complete the questionnaire to publish. */
+  isSubmitOnly: boolean;
 };
 
 const ContentQuestionnaire: FunctionComponent<TContentQuestionnaireProps> = ({
@@ -88,6 +104,7 @@ const ContentQuestionnaire: FunctionComponent<TContentQuestionnaireProps> = ({
   onCancel,
   telemetry,
   isDialog,
+  isSubmitOnly,
 }) => {
   const { translate } = useTranslation();
   const navigation = useQuestionnaireSectionStepper({
@@ -154,15 +171,17 @@ const ContentQuestionnaire: FunctionComponent<TContentQuestionnaireProps> = ({
       className={`flex height-full width-full flex-col [box-sizing:border-box] gap-large ${
         isDialog ? '' : 'padding-large [.studio-webview_&]:padding-none'
       }`}>
-      <div className='flex shrink-0 flex-col [.studio-webview_&]:padding-x-xxlarge'>
-        {isDialog ? (
-          <span className='text-body-medium content-default'>
-            {translate('Description.ContentQuestionnaire')}
-          </span>
-        ) : (
-          <QuestionnaireContentHeader />
-        )}
-      </div>
+      {isDialog && isSubmitOnly ? null : (
+        <div className='flex shrink-0 flex-col [.studio-webview_&]:padding-x-xxlarge'>
+          {isDialog ? (
+            <span className='text-body-medium content-default'>
+              {translate('Description.ContentQuestionnaire')}
+            </span>
+          ) : (
+            <QuestionnaireContentHeader />
+          )}
+        </div>
+      )}
 
       {/* In a Creator Hub dialog, match the page's thin grey scrollbar (`useScrollStyles`). */}
       <div
@@ -221,6 +240,7 @@ const QuestionnairePublishingFlow: FunctionComponent<TPublishingQuestionnairePro
   entryPoint: explicitEntryPoint,
   variant = 'Standalone',
   onBusyChange,
+  submitAction = 'Publish',
 }) => {
   const isDialog = variant === 'Dialog';
   const { showToastError } = useQuestionnaireToast();
@@ -302,6 +322,32 @@ const QuestionnairePublishingFlow: FunctionComponent<TPublishingQuestionnairePro
     [editedAnswers, answersData],
   );
 
+  // Rating-only hosts review an existing submission first, like the standalone questionnaire's
+  // landing page, and Restart opens the questions.
+  const isSubmitOnly = submitAction === 'Submit';
+  const [hasRestarted, setHasRestarted] = useState(false);
+  const { data: submissionData, isPending: isSubmissionPending } = useLatestSubmission(universeId, {
+    enabled: isSubmitOnly,
+  });
+  // `QuestionnaireProgress` reads these guidelines without a loading state of its own.
+  const { data: guidelines, isPending: isGuidelinesPending } = useDetailedGuidelines(universeId, {
+    enabled: isSubmitOnly,
+  });
+  const creatorOverrides = guidelines?.creatorOverrides ?? null;
+  // The selection while choosing a preferred maturity in place of the legacy nested dialog, which
+  // can't take input over this one; `null` while reviewing the submission.
+  const [increasedMaturity, setIncreasedMaturity] = useState<string | null>(null);
+  const { mutateAsync: saveCreatorOverrides } = useSaveCreatorOverrides(universeId);
+  const handleIncreaseMaturity = useCallback(
+    () => setIncreasedMaturity(getSelectedMaturity(creatorOverrides)),
+    [creatorOverrides],
+  );
+  const handleCancelIncreaseMaturity = useCallback(() => setIncreasedMaturity(null), []);
+  const hasSubmission = submissionData?.submission != null;
+  const hasDraftAnswers = (answersData?.length ?? 0) > 0;
+  const isReviewingSubmission = isSubmitOnly && hasSubmission && !hasDraftAnswers && !hasRestarted;
+  const handleRestart = useCallback(() => setHasRestarted(true), []);
+
   const { mutateAsync: submitAnswers } = useSubmitAnswers(universeId);
   const { mutateAsync: saveAnswers } = useSaveAnswers(universeId);
   const { mutateAsync: validateAnswers } = useValidateAnswers();
@@ -314,7 +360,8 @@ const QuestionnairePublishingFlow: FunctionComponent<TPublishingQuestionnairePro
   const isInitialDataLoading =
     isLatestQuestionnaireIdPending ||
     isAnswerPending ||
-    (questionnaireId !== undefined && isQuestionnairePending);
+    (questionnaireId !== undefined && isQuestionnairePending) ||
+    (isSubmitOnly && (isSubmissionPending || isGuidelinesPending));
   const shouldShowLoadFailure = !questionnaireData || !questionnaireId || answersData === undefined;
   const isRetryingLoad =
     isLatestQuestionnaireIdFetching || isQuestionnaireFetching || isAnswerFetching;
@@ -368,6 +415,27 @@ const QuestionnairePublishingFlow: FunctionComponent<TPublishingQuestionnairePro
       }),
     [showToastError, translateWithNamespace],
   );
+
+  const handleSaveIncreasedMaturity = useCallback(async () => {
+    if (increasedMaturity === null) {
+      return;
+    }
+    setIsSaving(true);
+    try {
+      // Resolves once the guidelines refetch, so the summary returns with the new label.
+      await saveCreatorOverrides(Number(increasedMaturity));
+      if (isMounted.current) {
+        setIncreasedMaturity(null);
+      }
+    } catch (error) {
+      showNetworkError(error);
+    } finally {
+      setIsSaving(false);
+    }
+  }, [increasedMaturity, saveCreatorOverrides, setIsSaving, showNetworkError]);
+  const handleSubmitIncreasedMaturity = useCallback(() => {
+    void handleSaveIncreasedMaturity();
+  }, [handleSaveIncreasedMaturity]);
 
   const attemptSave = useCallback(
     async (answersToSave?: ValidatedAnswer[]): Promise<boolean> => {
@@ -585,6 +653,81 @@ const QuestionnairePublishingFlow: FunctionComponent<TPublishingQuestionnairePro
     );
   }
 
+  if (isReviewingSubmission && increasedMaturity !== null) {
+    return (
+      <div className='flex height-full min-height-0 flex-col gap-large'>
+        <div
+          className={`[flex-grow:1] [min-height:0] [overflow-y:auto] ${
+            isDialog ? '[scrollbar-width:thin] [scrollbar-color:grey_transparent]' : ''
+          }`}>
+          <IncreaseMaturityOptions
+            creatorOverrides={creatorOverrides}
+            selected={increasedMaturity}
+            onSelectionChange={setIncreasedMaturity}
+            isDisabled={isSaving}
+          />
+        </div>
+        <div className='flex shrink-0 gap-small'>
+          <Button
+            variant='Emphasis'
+            size='Small'
+            className='shrink-0'
+            isLoading={isSaving}
+            isDisabled={isSaving}
+            onClick={handleSubmitIncreasedMaturity}>
+            {translate('Button.Submit')}
+          </Button>
+          <Button
+            variant='Standard'
+            size='Small'
+            className='shrink-0'
+            isDisabled={isSaving}
+            onClick={handleCancelIncreaseMaturity}>
+            {translate('Button.Cancel')}
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  if (isReviewingSubmission) {
+    const isCurrentVersion = submissionData?.questionnaireId === questionnaireId;
+    const restartKeys = isCurrentVersion
+      ? CONTENT_MATURITY_TRANSLATION_KEYS.SUBMITTED_NEW_VERSION
+      : CONTENT_MATURITY_TRANSLATION_KEYS.SUBMITTED_OLD_VERSION;
+    return (
+      <div className='flex height-full min-height-0 flex-col gap-large'>
+        {/* In a Creator Hub dialog, match the page's thin grey scrollbar (`useScrollStyles`). */}
+        <div
+          className={`[flex-grow:1] [min-height:0] [overflow-y:auto] ${
+            isDialog ? '[scrollbar-width:thin] [scrollbar-color:grey_transparent]' : ''
+          }`}>
+          <QuestionnaireProgress
+            onClick={handleRestart}
+            universeId={universeId}
+            progressState='submitted'
+            submissionState={
+              isCurrentVersion
+                ? QuestionnaireSubmissionState.SubmittedCurrentVersion
+                : QuestionnaireSubmissionState.SubmittedOldVersion
+            }
+            isContentMaturityEnabled
+            isIncreaseMaturityEnabled
+            isActionHidden={isDialog}
+            onIncreaseMaturity={handleIncreaseMaturity}
+          />
+        </div>
+        {isDialog ? (
+          <div className='flex shrink-0 gap-small'>
+            <Button variant='Emphasis' size='Small' className='shrink-0' onClick={handleRestart}>
+              {translate(restartKeys.buttonKey)}
+            </Button>
+          </div>
+        ) : null}
+      </div>
+    );
+  }
+
   if (isPreviewing) {
     return (
       <PublishingQuestionnairePreview
@@ -598,6 +741,7 @@ const QuestionnairePublishingFlow: FunctionComponent<TPublishingQuestionnairePro
         isContentMaturityEnabled
         isIncreaseMaturityEnabled={false}
         variant={variant}
+        submitAction={submitAction}
       />
     );
   }
@@ -615,6 +759,7 @@ const QuestionnairePublishingFlow: FunctionComponent<TPublishingQuestionnairePro
       onCancel={handleCancel}
       telemetry={telemetry}
       isDialog={isDialog}
+      isSubmitOnly={isSubmitOnly}
     />
   );
 };

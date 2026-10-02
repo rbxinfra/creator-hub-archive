@@ -1,6 +1,12 @@
 import type { UseMutationOptions } from '@tanstack/react-query';
 import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { V1Beta1CreatorOverridesFromJSON } from '@rbx/client-experience-guidelines-service/v1';
 import type { ValidateResponseResponse } from '@rbx/client-experience-questionnaire/v1';
+import {
+  getUniverseAudienceReachQueryKey,
+  pollAudienceReachUntilRated,
+  type TUniverseAudienceReach,
+} from '../../queries/coreContentQueries';
 import experienceGuidelinesServiceApiClient from '../clients/experienceGuidelinesService';
 import type {
   GetDetailedGuidelinesResponse,
@@ -15,6 +21,7 @@ import experienceQuestionnaireClient, {
 } from '../clients/experienceQuestionnaire';
 import { getResponseFromError } from '../clients/getResponseFromError';
 import iarcActivityServiceClient from '../clients/iarcActivityService';
+import networkRequestManager from '../implementations/QuestionnaireNetworkRequestManager';
 import type { ValidatedAnswer, ActivityEvent } from '../interfaces/types';
 import { deepValidateQuestionnaire, validateAnswers } from './validationHelpers';
 
@@ -120,8 +127,9 @@ export const useAnswers = (universeId: number) => {
   });
 };
 
-export const useLatestSubmission = (universeId: number) => {
+export const useLatestSubmission = (universeId: number, { enabled = true } = {}) => {
   return useQuery({
+    enabled,
     queryKey: ['experienceQuestionnaire', 'getSubmissionLatest', universeId],
     queryFn: async () => {
       try {
@@ -340,8 +348,9 @@ export const usePublishQuestionnaires = (
   });
 };
 
-export const useDetailedGuidelines = (universeId: number) => {
+export const useDetailedGuidelines = (universeId: number, { enabled = true } = {}) => {
   return useQuery({
+    enabled,
     queryKey: ['experienceGuidelinesService', 'getDetailedGuidelines', universeId],
     queryFn: async (): Promise<GetDetailedGuidelinesResponse | null> => {
       try {
@@ -355,6 +364,34 @@ export const useDetailedGuidelines = (universeId: number) => {
       }
     },
     retry,
+  });
+};
+
+/** Saves the creator's preferred content maturity; `-1` uses the questionnaire result. */
+export const useSaveCreatorOverrides = (universeId: number) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationKey: ['experienceGuidelinesService', 'saveCreatorOverrides', universeId],
+    mutationFn: (minimumAge: number) =>
+      networkRequestManager.attemptNetworkRequestWithRetry(() =>
+        experienceGuidelinesServiceApiClient.saveCreatorOverrides(
+          universeId,
+          V1Beta1CreatorOverridesFromJSON({ creatorOverratedAgeRecommendation: { minimumAge } }),
+        ),
+      ),
+    onSuccess: async () => {
+      // An override can change the rating that audience reach reports, which the service also
+      // applies asynchronously, so poll reach until it changes.
+      const previousReach =
+        queryClient.getQueryData<TUniverseAudienceReach | null>(
+          getUniverseAudienceReachQueryKey(universeId),
+        ) ?? null;
+      void pollAudienceReachUntilRated(queryClient, universeId, previousReach);
+      // Refetch so the guidelines tables show the label the override produces.
+      await queryClient.invalidateQueries({
+        queryKey: ['experienceGuidelinesService', 'getDetailedGuidelines', universeId],
+      });
+    },
   });
 };
 

@@ -1,4 +1,4 @@
-import { queryOptions } from '@tanstack/react-query';
+import { queryOptions, type QueryClient } from '@tanstack/react-query';
 import createFetchClient from '@rbx/client-core-content-api';
 import type { GetUniverseAgeEstimationStatusResponse } from '@rbx/client-core-content-api/v1';
 import createLazyFetchClient from '../clients/createLazyFetchClient';
@@ -37,6 +37,74 @@ export const getUniverseAudienceReachQueryOptions = (universeId: number) => {
     queryKey: getUniverseAudienceReachQueryKey(universeId),
     queryFn: async () => fetchUniverseAudienceReach(universeId),
   });
+};
+
+const RATED_REACH_POLL_ATTEMPTS = 5;
+const RATED_REACH_POLL_INTERVAL_MS = 1000;
+
+/**
+ * Ratings are assigned asynchronously, so audience reach can still report an experience as unrated
+ * just after its questionnaire is submitted. Shows the submitted rating in the cached reach right
+ * away and returns the reach from before the submission; pass it to `pollAudienceReachUntilRated`
+ * to replace the cache with the service's reach.
+ */
+export const markAudienceReachRated = async (queryClient: QueryClient, universeId: number) => {
+  const queryKey = getUniverseAudienceReachQueryKey(universeId);
+  // An in-flight fetch may resolve with the pre-submission reach and overwrite the update.
+  await queryClient.cancelQueries({ queryKey, exact: true });
+  const previousReach = queryClient.getQueryData<TUniverseAudienceReach | null>(queryKey) ?? null;
+  queryClient.setQueryData<TUniverseAudienceReach | null>(
+    queryKey,
+    (reach) =>
+      reach && { ...reach, contentMaturity: { ...reach.contentMaturity, isUnrated: false } },
+  );
+  return previousReach;
+};
+
+/**
+ * Refetches audience reach until it reflects a submitted rating, then caches it. A first rating
+ * shows once reach is rated; a re-rating, once its content maturity differs from `previousReach`.
+ */
+export const pollAudienceReachUntilRated = async (
+  queryClient: QueryClient,
+  universeId: number,
+  previousReach: TUniverseAudienceReach | null,
+) => {
+  const wasRated = previousReach?.contentMaturity.isUnrated === false;
+  const previousMaturity = JSON.stringify(previousReach?.contentMaturity);
+  const reflectsSubmission = (reach: TUniverseAudienceReach) =>
+    wasRated
+      ? JSON.stringify(reach.contentMaturity) !== previousMaturity
+      : !reach.contentMaturity.isUnrated;
+
+  let latestReach: TUniverseAudienceReach | null = null;
+  for (let attempt = 0; attempt < RATED_REACH_POLL_ATTEMPTS; attempt += 1) {
+    if (attempt > 0) {
+      await new Promise<void>((resolve) => {
+        setTimeout(resolve, RATED_REACH_POLL_INTERVAL_MS);
+      });
+    }
+    let reach: TUniverseAudienceReach | null;
+    try {
+      reach = await fetchUniverseAudienceReach(universeId);
+    } catch {
+      // Keep the submitted rating; the next mount refetches reach.
+      return;
+    }
+    if (reach === null) {
+      return;
+    }
+    if (reflectsSubmission(reach)) {
+      queryClient.setQueryData(getUniverseAudienceReachQueryKey(universeId), reach);
+      return;
+    }
+    latestReach = reach;
+  }
+  // A re-rating can keep its maturity, so the service's reach is current. A first rating that is
+  // still unrated keeps the submitted rating until the next refetch.
+  if (wasRated && latestReach !== null) {
+    queryClient.setQueryData(getUniverseAudienceReachQueryKey(universeId), latestReach);
+  }
 };
 
 export type TUniverseAgeEstimationStatus = GetUniverseAgeEstimationStatusResponse;

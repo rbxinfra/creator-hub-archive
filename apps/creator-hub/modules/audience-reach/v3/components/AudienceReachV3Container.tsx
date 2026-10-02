@@ -14,10 +14,7 @@ import {
   parentLinkActionUrl,
 } from '@modules/publishing-permissions/constants/tiers';
 import { useCreatorEligibility } from '@modules/publishing-permissions/hooks/useCreatorEligibility';
-import {
-  ExperienceQuestionnaireRoute,
-  PublishingPermissionsRoute,
-} from '../../v1/constants/audienceReachConstants';
+import { PublishingPermissionsRoute } from '../../v1/constants/audienceReachConstants';
 import { useUniverseCreatorEligibility } from '../../v1/hooks/useUniverseCreatorEligibility';
 import ExpeditedReviewDialog from '../../v2/components/ExpeditedReviewDialog';
 import TransactionDepositDialog from '../../v2/components/TransactionDepositDialog';
@@ -40,6 +37,7 @@ const AudienceReachV3Container: FC<TPublishingAudienceReachProps> = ({
   isPrivate,
   groupId,
   audienceReach,
+  onOpenQuestionnaire,
 }) => {
   const { translateWithNamespace } = useTranslation();
   const router = useRouter();
@@ -78,9 +76,7 @@ const AudienceReachV3Container: FC<TPublishingAudienceReachProps> = ({
           void router.push(PublishingPermissionsRoute);
           return;
         case AudienceReachDestination.Questionnaire:
-          void router.push(
-            `/dashboard/creations/experiences/${universeId}${ExperienceQuestionnaireRoute}`,
-          );
+          onOpenQuestionnaire();
           return;
         case AudienceReachDestination.ExpediteReview:
         case AudienceReachDestination.RefundExpeditedFee:
@@ -90,7 +86,7 @@ const AudienceReachV3Container: FC<TPublishingAudienceReachProps> = ({
           setIsFeeDialogOpen(true);
       }
     },
-    [router, universeId],
+    [onOpenQuestionnaire, router],
   );
 
   const reach = useMemo((): TAudienceReachV3Props | undefined => {

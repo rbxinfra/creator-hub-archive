@@ -22,6 +22,8 @@ interface AgeRecommendationTableProps {
   creatorOverrides: CreatorOverrides | null;
   isContentMaturityEnabled: boolean;
   isIncreaseMaturityEnabled: boolean;
+  /** Replaces the built-in dialog, e.g. with a step of a host dialog that can't stack another. */
+  onIncreaseMaturity?: VoidFunction;
 }
 
 const AgeRecommendationTable: FunctionComponent<
@@ -33,6 +35,7 @@ const AgeRecommendationTable: FunctionComponent<
   creatorOverrides,
   isContentMaturityEnabled,
   isIncreaseMaturityEnabled,
+  onIncreaseMaturity,
 }) => {
   const { translate } = useTranslation();
   const { showToastUserError } = useQuestionnaireToast();
@@ -128,7 +131,7 @@ const AgeRecommendationTable: FunctionComponent<
                   ? translate('Tooltip.CannotIncreaseMaturity')
                   : translate('Tooltip.RetakeQuestionnaireToIncreaseMaturity')
               }
-              onClick={openIncreaseMaturityDialog}
+              onClick={onIncreaseMaturity ?? openIncreaseMaturityDialog}
             />
           )}
         </div>
@@ -150,15 +153,17 @@ const AgeRecommendationTable: FunctionComponent<
           )}
         </div>
       </div>
-      <IncreaseMaturityDialog
-        open={isIncreaseMaturityDialogOpen}
-        creatorOverrides={creatorOverrides as CreatorOverrides}
-        onCancel={onIncreaseMaturityDialogCancel}
-        onSubmit={onIncreaseMaturityDialogSubmit}
-        isSubmitting={isSubmitting}
-        onSelectionChange={onIncreaseMaturityChange}
-        selected={increasedMaturity}
-      />
+      {onIncreaseMaturity ? null : (
+        <IncreaseMaturityDialog
+          open={isIncreaseMaturityDialogOpen}
+          creatorOverrides={creatorOverrides as CreatorOverrides}
+          onCancel={onIncreaseMaturityDialogCancel}
+          onSubmit={onIncreaseMaturityDialogSubmit}
+          isSubmitting={isSubmitting}
+          onSelectionChange={onIncreaseMaturityChange}
+          selected={increasedMaturity}
+        />
+      )}
     </section>
   );
 };

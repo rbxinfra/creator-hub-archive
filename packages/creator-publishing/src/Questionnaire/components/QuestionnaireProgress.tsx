@@ -29,6 +29,10 @@ export interface QuestionnaireProgressProps {
   submissionState: QuestionnaireSubmissionState;
   isContentMaturityEnabled: boolean;
   isIncreaseMaturityEnabled: boolean;
+  /** Hides the inline action for hosts that render it themselves, e.g. in a dialog footer. */
+  isActionHidden?: boolean;
+  /** Replaces the built-in increase-maturity dialog; see `AgeRecommendationTable`. */
+  onIncreaseMaturity?: VoidFunction;
 }
 
 const QuestionnaireProgress: FunctionComponent<
@@ -40,6 +44,8 @@ const QuestionnaireProgress: FunctionComponent<
   submissionState,
   isContentMaturityEnabled,
   isIncreaseMaturityEnabled,
+  isActionHidden = false,
+  onIncreaseMaturity,
 }) => {
   const { translate, translateHTML } = useTranslation();
   // `QuestionnaireContainer` awaits this same query in its gate, so this is cache-warm on mount.
@@ -142,6 +148,7 @@ const QuestionnaireProgress: FunctionComponent<
           creatorOverrides={creatorOverrides}
           isContentMaturityEnabled={isContentMaturityEnabled}
           isIncreaseMaturityEnabled={isIncreaseMaturityEnabled}
+          onIncreaseMaturity={onIncreaseMaturity}
         />
         <div className='padding-bottom-small'>
           <h2 className='text-heading-small content-emphasis margin-none'>
@@ -174,11 +181,13 @@ const QuestionnaireProgress: FunctionComponent<
             isBodyLarge
           />
         </div>
-        <div>
-          <Button onClick={onClick} variant='Emphasis' size='Large'>
-            {translate(translationKeys.buttonKey)}
-          </Button>
-        </div>
+        {isActionHidden ? null : (
+          <div>
+            <Button onClick={onClick} variant='Emphasis' size='Large'>
+              {translate(translationKeys.buttonKey)}
+            </Button>
+          </div>
+        )}
       </div>
     </section>
   );

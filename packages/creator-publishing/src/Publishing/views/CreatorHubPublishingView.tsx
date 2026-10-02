@@ -4,7 +4,11 @@ import { Card } from '@rbx/foundation-ui';
 import QuestionnaireIntro from '../../Questionnaire/QuestionnaireIntro';
 import type { TPublishingOperationStatus } from '../../telemetry/publishingEvents';
 import FacialAgeEstimation from '../age-verification/FacialAgeEstimation';
-import { usePublishing, type TPublishingStep } from '../contexts/PublishingContext';
+import {
+  usePublishing,
+  type TPublishingQuestionnairePurpose,
+  type TPublishingStep,
+} from '../contexts/PublishingContext';
 import { usePublishingData } from '../contexts/PublishingDataContext';
 import GameDetailsDialog from '../game-details/GameDetailsDialog';
 import InviteDialog from '../invite/InviteDialog';
@@ -29,13 +33,19 @@ type TCreatorHubPublishingDestination = Exclude<
 const getCreatorHubPublishingDestination = (
   step: TPublishingStep,
   isUnpublished: boolean,
+  questionnairePurpose: TPublishingQuestionnairePurpose,
 ): TCreatorHubPublishingDestination => {
   switch (step) {
     case 'ageVerification':
       return 'ageVerification';
-    case 'configuring':
     case 'questionnaire':
-      // The questionnaire opens in a dialog over the yes/no question.
+      // The questionnaire opens in a dialog over the yes/no question, or over the status view
+      // (and its checklist) when it only rates content.
+      if (questionnairePurpose === 'rating') {
+        return isUnpublished ? 'unpublished' : 'status';
+      }
+      return 'configuring';
+    case 'configuring':
       return 'configuring';
     case 'status':
     case 'invite':
@@ -57,7 +67,11 @@ const CreatorHubPublishingView: FunctionComponent = () => {
     retryStatusSection,
   } = usePublishingData();
   const [isInviteOperationPending, setIsInviteOperationPending] = useState(false);
-  const destination = getCreatorHubPublishingDestination(state.step, status.isUnpublished);
+  const destination = getCreatorHubPublishingDestination(
+    state.step,
+    status.isUnpublished,
+    configuration.questionnairePurpose,
+  );
 
   const handleManageAccess = useCallback(() => {
     host.onManageAccess?.(status.isGroupOwned === true, configuration.isUnrated);
@@ -104,6 +118,7 @@ const CreatorHubPublishingView: FunctionComponent = () => {
       groupId,
       isGroupMemberNotOwner,
       audienceReach,
+      onOpenQuestionnaire: actions.openQuestionnaireForRating,
     });
 
   const universeAudienceReach = audienceReach?.universeAudienceReach;
