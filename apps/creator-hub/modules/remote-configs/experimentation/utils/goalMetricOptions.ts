@@ -6,7 +6,7 @@ import { MetricTemplateType } from '../types/MetricTemplateType';
  * offers, keyed by the selected metric set.
  *
  * The Default (and Custom, and no-selection) sets share the long-standing list.
- * The Ads set swaps in the three ads metrics exposed by the analytics config's
+ * The Ads set swaps in the ads metrics exposed by the analytics config's
  * `RAQIV2ExperimentationMetrics`. Keeping the lists here (rather than inline in
  * the form) lets the MDE card reuse `isAdsGoalMetric`.
  */
@@ -23,12 +23,14 @@ export const ORDERED_DEFAULT_GOAL_METRICS = [
   ExperimentMetric.AverageSessionTime,
 ] as const;
 
-// Goal metrics for the Ads metric set — the three ads members of
+// Goal metrics for the Ads metric set — the ads members of
 // `RAQIV2ExperimentationMetrics`.
 export const ORDERED_ADS_GOAL_METRICS = [
   ExperimentMetric.AdsPublisherReportingArpu,
   ExperimentMetric.AdsPublisherReportingVideo2DAdsPerDUV,
   ExperimentMetric.AdsPublisherReportingVideo2DReachRatio,
+  ExperimentMetric.AdsPublisherReportingVideo2DImpressions,
+  ExperimentMetric.AdsPublisherReportingVideo2DRevenueRobux,
 ] as const;
 
 const ADS_GOAL_METRICS: ReadonlySet<ExperimentMetric> = new Set(ORDERED_ADS_GOAL_METRICS);

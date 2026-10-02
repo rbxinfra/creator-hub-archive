@@ -82,7 +82,7 @@ const EXPERIMENT_METRIC_TO_RAQIV2_EXPERIMENTATION_METRIC: Record<ExperimentMetri
   [ExperimentMetric.AverageRevenuePerUser]: RAQIV2Metric.AverageRevenuePerUser,
   [ExperimentMetric.AverageRevenuePerPayingUser]: RAQIV2Metric.AverageRevenuePerPayingUser,
   [ExperimentMetric.AverageSessionTime]: RAQIV2Metric.AverageSessionLengthMinutes,
-  // Ads metric-set goals. These are the three ads members of
+  // Ads metric-set goals. These are the ads members of
   // `RAQIV2ExperimentationMetrics`, so the membership assertion below passes and
   // they are sent as named `metricName` goal metrics.
   [ExperimentMetric.AdsPublisherReportingArpu]: RAQIV2Metric.AdsPublisherReportingArpu,
@@ -90,6 +90,10 @@ const EXPERIMENT_METRIC_TO_RAQIV2_EXPERIMENTATION_METRIC: Record<ExperimentMetri
     RAQIV2Metric.AdsPublisherReportingVideo2DAdsPerDUV,
   [ExperimentMetric.AdsPublisherReportingVideo2DReachRatio]:
     RAQIV2Metric.AdsPublisherReportingVideo2DReachRatio,
+  [ExperimentMetric.AdsPublisherReportingVideo2DImpressions]:
+    RAQIV2Metric.AdsPublisherReportingVideo2DImpressions,
+  [ExperimentMetric.AdsPublisherReportingVideo2DRevenueRobux]:
+    RAQIV2Metric.AdsPublisherReportingVideo2DRevenueRobux,
 };
 
 // The experimentation metric allow-list, widened to a plain array for membership

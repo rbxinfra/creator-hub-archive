@@ -121,7 +121,9 @@ export const ExperimentMetricToRAQIV2Metric: Record<ExperimentMetric, TRAQIV2Num
   [ExperimentMetric.AverageSessionTime]: RAQIV2Metric.ExperimentMetricAverageSessionTime,
   // Ads metric-set goals display via the experiment ads display variants (like
   // the built-ins above), paired by unit: Arpu (Robux), Video2DAdsPerDUV →
-  // Frequency (Number), Video2DReachRatio → OptInRate (Percentage01). The
+  // Frequency (Number), Video2DReachRatio → OptInRate (Percentage01).
+  // Video2DImpressions → Impressions (Number) and Video2DRevenueRobux → Earnings
+  // (Robux) follow their `result_metric` link in the analytics config. The
   // wire/persisted metric names stay the `AdsPublisherReporting*` members of
   // `RAQIV2ExperimentationMetrics` (see `experimentMetricConfiguration.ts`).
   [ExperimentMetric.AdsPublisherReportingArpu]: RAQIV2Metric.ExperimentMetricAdsArpu,
@@ -129,6 +131,10 @@ export const ExperimentMetricToRAQIV2Metric: Record<ExperimentMetric, TRAQIV2Num
     RAQIV2Metric.ExperimentMetricAdsFrequency,
   [ExperimentMetric.AdsPublisherReportingVideo2DReachRatio]:
     RAQIV2Metric.ExperimentMetricAdsOptInRate,
+  [ExperimentMetric.AdsPublisherReportingVideo2DImpressions]:
+    RAQIV2Metric.ExperimentMetricAdsImpressions,
+  [ExperimentMetric.AdsPublisherReportingVideo2DRevenueRobux]:
+    RAQIV2Metric.ExperimentMetricAdsEarnings,
 };
 
 // The legacy `universeGoalMetrics`/MDE wire enum (`UniverseExperimentMetric`)
@@ -150,6 +156,8 @@ const EXPERIMENT_METRIC_TO_UNIVERSE_GOAL_METRIC: Record<
   [ExperimentMetric.AdsPublisherReportingArpu]: null,
   [ExperimentMetric.AdsPublisherReportingVideo2DAdsPerDUV]: null,
   [ExperimentMetric.AdsPublisherReportingVideo2DReachRatio]: null,
+  [ExperimentMetric.AdsPublisherReportingVideo2DImpressions]: null,
+  [ExperimentMetric.AdsPublisherReportingVideo2DRevenueRobux]: null,
 };
 
 // Convert a local goal metric to the legacy `UniverseExperimentMetric`, or
