@@ -1,7 +1,7 @@
 import type { FC } from 'react';
 import { useCallback, useMemo, useState } from 'react';
 import { dateTimeFormatter } from '@rbx/core';
-import { RAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Dimension, RAQIV2MetricResultType } from '@rbx/creator-hub-analytics-config';
 import { useTranslation } from '@rbx/intl';
 import { Grid, InfoOutlinedIcon, makeStyles, Tooltip, Typography } from '@rbx/ui';
 import type { TranslationKey } from '@modules/analytics-translations/types';
@@ -31,6 +31,7 @@ import type { TRAQIV2NumericUIMetric } from '@modules/experience-analytics-share
 import { generateAnalyticsNumberFormattingSpec } from '@modules/experience-analytics-shared/utils/analyticsNumberFormattingSpec';
 import type { RAQIV2QueryResponses } from '@modules/experience-analytics-shared/utils/combineRAQIV2QueryResponses';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import { ExperimentMetric } from '../../api/universeExperimentationClientEnums';
 import type {
   ValidExperimentConfiguration,
@@ -40,8 +41,13 @@ import {
   DEFAULT_EARLY_HARM_DURATION_HRS,
   DEFAULT_EARLY_HARM_UPDATE_FREQUENCY_MINS,
 } from '../constants/earlyHarmAnalysisDefaults';
+import { getCustomMetricConfidenceInterval } from '../utils/customMetricConfidenceInterval';
 import type { ResultsMetric } from '../utils/resultsMetric';
-import { resultsMetricLabel, resultsMetricRaqiMetric } from '../utils/resultsMetric';
+import {
+  resultsMetricKey,
+  resultsMetricLabel,
+  resultsMetricRaqiMetric,
+} from '../utils/resultsMetric';
 import ConfidenceIntervalDialog, {
   type ConfidenceIntervalDialogContentProps,
 } from './ConfidenceIntervalDialog';
@@ -144,7 +150,7 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
   const [confidenceIntervalDialogProps, setConfidenceIntervalDialogProps] =
     useState<ConfidenceIntervalDialogContentProps>({
       hasSufficientSampleSize: true,
-      metric: ExperimentMetric.AverageRevenuePerPayingUser,
+      metric: { type: 'builtIn', metric: ExperimentMetric.AverageRevenuePerPayingUser },
       statSigThreshold: 0,
       orderedCellDataWithConfidenceInterval: [],
     });
@@ -263,7 +269,7 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
       metric,
       cellDataWithVariantId,
     }: {
-      metric: ExperimentMetric;
+      metric: ResultsMetric;
       cellDataWithVariantId: Array<readonly [string, CellDataType]>;
     }) => {
       const cellDataWithConfidenceInterval: Array<[string, CellDataWithConfidenceInterval]> = [];
@@ -276,6 +282,37 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
 
         // Determine confidence interval for lift value
         if (variantName && cellData.type === ColumnType.Number) {
+          if (metric.type === 'custom') {
+            if (!baselineVariant) {
+              return;
+            }
+            const confidenceInterval = getCustomMetricConfidenceInterval(
+              raqiResponseByMetric.get(resultsMetricKey(metric)),
+              metric.experimentMetricKey,
+              variantName,
+              baselineVariant.label,
+            );
+            const baselineCell = cellDataWithVariantId.find(
+              ([id]) => id === baselineVariant.variantId,
+            )?.[1];
+            if (
+              confidenceInterval &&
+              baselineCell?.type === ColumnType.Number &&
+              Number.isFinite(cellData.value)
+            ) {
+              cellDataWithConfidenceInterval.push([
+                variantId,
+                {
+                  cellData,
+                  variantName,
+                  confidenceInterval,
+                  liftPercentage:
+                    (cellData.value - baselineCell.value) / Math.abs(baselineCell.value),
+                },
+              ]);
+            }
+            return;
+          }
           // Avoid [0, 0] intervals, since the lift label position is computed as:
           // 'lift label relative position' = lift value / (ci upper - ci lower)
           // If the interval bounds are zero, substitute with ±Number.EPSILON to ensure valid calculation
@@ -283,7 +320,7 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
 
           const metricResultForVariant = experimentVariantsResults?.variantResults
             .get(variantId)
-            ?.get(metric);
+            ?.get(metric.metric);
 
           let liftPercentage = 0;
           if (cellData.comparisonChipSpec) {
@@ -333,9 +370,11 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
       });
     },
     [
+      baselineVariant,
       experimentVariantsResults?.variantResults,
       onShowConfidenceInterval,
       orderedExperimentVariants,
+      raqiResponseByMetric,
     ],
   );
 
@@ -377,6 +416,16 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
         }
 
         responseValues.forEach((metricValue) => {
+          const resultType = metricValue.breakdownValue?.find(
+            ({ dimension }) => dimension === RAQIV2Dimension.MetricResultType,
+          )?.value;
+          if (
+            resultType !== undefined &&
+            (!isValidEnumValue(RAQIV2MetricResultType, resultType) ||
+              resultType !== RAQIV2MetricResultType.Mean)
+          ) {
+            return;
+          }
           const breakdownValue = metricValue.breakdownValue?.find(
             ({ dimension }) => dimension === RAQIV2Dimension.ExperimentVariant,
           );
@@ -421,9 +470,6 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
             return [];
           }
           const raqiMetric = resultsMetricRaqiMetric(resultsMetric);
-          // Only built-in metrics have per-variant stat-sig / CI results from the
-          // results API. Custom metrics are queried via RAQI only, so they show
-          // absolute values + lift chips but no significance shading or CI dialog.
           const builtInMetric = resultsMetric.type === 'builtIn' ? resultsMetric.metric : undefined;
           const { isPositiveGood } = getAnalyticsMetricDisplayConfig(raqiMetric);
           const hasResultsApiMetric =
@@ -448,6 +494,19 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
           const baselineCellData = variantCellData[baselineVariant.variantId];
           const baselineValue =
             baselineCellData?.type === ColumnType.Number ? baselineCellData.value : Number.NaN;
+
+          const hasCustomInterval =
+            resultsMetric.type === 'custom' &&
+            orderedExperimentVariants.some(
+              (variant) =>
+                !variant.isBaseline &&
+                getCustomMetricConfidenceInterval(
+                  responses.get(key),
+                  resultsMetric.experimentMetricKey,
+                  variant.label,
+                  baselineVariant.label,
+                ) !== undefined,
+            );
 
           const cellDataWithComparisonSpec = Object.entries(variantCellData).map(
             ([variantId, cellData]) => {
@@ -529,9 +588,11 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
                 },
           );
 
-          // The confidence-interval dialog is backed by results-API stat data,
-          // which only exists for built-in metrics.
-          if (builtInMetric !== undefined && !isSRMDetected && !isUnavailableEarlyHarmMetric) {
+          if (
+            (builtInMetric !== undefined || hasCustomInterval) &&
+            !isSRMDetected &&
+            !isUnavailableEarlyHarmMetric
+          ) {
             row.set(ActionColumnKey, {
               type: ColumnType.Actions,
               actions: [
@@ -539,11 +600,11 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
                   actionType: 'confidence-interval',
                   onActionInvoked: () => {
                     onViewConfidenceIntervalActionInvoked({
-                      metric: builtInMetric,
+                      metric: resultsMetric,
                       cellDataWithVariantId: cellDataWithComparisonSpec,
                     });
                   },
-                  actionOn: builtInMetric,
+                  actionOn: builtInMetric ?? key,
                   renderedAsInNonCompactTable: 'dedicated-button',
                   displayLabel: translate(
                     translationKey(

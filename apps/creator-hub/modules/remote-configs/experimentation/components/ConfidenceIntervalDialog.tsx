@@ -13,11 +13,10 @@ import useTranslationWrapper from '@modules/analytics-translations/useTranslatio
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { formatNumberWithSpec } from '@modules/charts-generic/charts/numberFormatters';
 import useLocale from '@modules/charts-generic/context/useLocale';
-import getAnalyticsMetricDisplayConfig from '@modules/experience-analytics-shared/constants/AnalyticsMetricDisplayConfig';
 import { Link } from '@modules/miscellaneous/components';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { docs } from '@modules/miscellaneous/urls/creatorHub';
-import { ExperimentMetricToRAQIV2Metric } from '../../api/makeValidatedExperimentationAPI';
+import { resultsMetricLabel } from '../utils/resultsMetric';
 import type { ConfidenceIntervalTableProps } from './ConfidenceIntervalTable';
 import ConfidenceIntervalTable from './ConfidenceIntervalTable';
 
@@ -63,9 +62,7 @@ const ConfidenceIntervalDialog: FC<ConfidenceIntervalDialogProps> = ({
             TranslationNamespace.UniverseConfigAndExperimentation,
           ),
           {
-            metric: translate(
-              getAnalyticsMetricDisplayConfig(ExperimentMetricToRAQIV2Metric[metric]).localizedName,
-            ),
+            metric: resultsMetricLabel(metric, translate),
           },
         )}
       </DialogTitle>

@@ -23,8 +23,8 @@ import {
 import type { TableValueTypes } from '@modules/charts-generic/tables/types/GenericTableType';
 import getAnalyticsMetricDisplayConfig from '@modules/experience-analytics-shared/constants/AnalyticsMetricDisplayConfig';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import { ExperimentMetricToRAQIV2Metric } from '../../api/makeValidatedExperimentationAPI';
-import type { ExperimentMetric } from '../../api/universeExperimentationClientEnums';
+import type { ResultsMetric } from '../utils/resultsMetric';
+import { resultsMetricLabel, resultsMetricRaqiMetric } from '../utils/resultsMetric';
 import { ConfidenceIntervalCellContent, ConfidenceIntervalCellHeader } from './ConfidenceInterval';
 
 enum ColumnKey {
@@ -46,15 +46,18 @@ export type CellDataWithConfidenceInterval = {
   cellData: TableValueTypes[ColumnType.Number];
   variantName: string;
   confidenceInterval: [number, number];
+  liftPercentage?: number;
 };
 
 export type ConfidenceIntervalTableProps = {
-  metric: ExperimentMetric;
+  metric: ResultsMetric;
   statSigThreshold: number;
   orderedCellDataWithConfidenceInterval: Array<[string, CellDataWithConfidenceInterval]>;
 };
 
 const confidenceIntervalPadding = '56px';
+// Keep the percentage axis nonzero when all intervals and lifts are zero.
+const MINIMUM_AXIS_STEP = 0.01;
 
 const useStyles = makeStyles()((theme) => ({
   tableHeaderCell: {
@@ -106,43 +109,51 @@ const ConfidenceIntervalTable: FC<ConfidenceIntervalTableProps> = ({
   const { translate } = useTranslationWrapper(useTranslation());
   const locale = useLocale();
   const theme = useTheme();
+  const { isPositiveGood } = getAnalyticsMetricDisplayConfig(resultsMetricRaqiMetric(metric));
 
   const marks = useMemo(() => {
     let globalMax = Math.max(statSigThreshold, 0);
     let globalMin = Math.max(-statSigThreshold, 0);
 
-    orderedCellDataWithConfidenceInterval.forEach(([, { confidenceInterval, cellData }]) => {
-      const [localMin, localMax] = confidenceInterval;
+    orderedCellDataWithConfidenceInterval.forEach(
+      ([, { confidenceInterval, cellData, liftPercentage }]) => {
+        const [localMin, localMax] = confidenceInterval;
 
-      if (Number.isFinite(localMin)) {
-        if (localMin < 0) {
-          globalMin = Math.max(globalMin, -localMin);
-        } else {
-          globalMax = Math.max(globalMax, localMin);
+        if (Number.isFinite(localMin)) {
+          if (localMin < 0) {
+            globalMin = Math.max(globalMin, -localMin);
+          } else {
+            globalMax = Math.max(globalMax, localMin);
+          }
         }
-      }
-      if (Number.isFinite(localMax)) {
-        if (localMax > 0) {
-          globalMax = Math.max(globalMax, localMax);
-        } else {
-          globalMin = Math.max(globalMin, -localMax);
+        if (Number.isFinite(localMax)) {
+          if (localMax > 0) {
+            globalMax = Math.max(globalMax, localMax);
+          } else {
+            globalMin = Math.max(globalMin, -localMax);
+          }
         }
-      }
 
-      // Include the point-estimate lift so its marker stays inside the visible axis.
-      if (cellData.comparisonChipSpec) {
-        const liftMagnitude = cellData.comparisonChipSpec.percentage;
-        const liftSigned = cellData.comparisonChipSpec.isUp ? liftMagnitude : -liftMagnitude;
-        if (liftSigned < 0) {
-          globalMin = Math.max(globalMin, liftMagnitude);
-        } else {
-          globalMax = Math.max(globalMax, liftMagnitude);
+        // Include the point-estimate lift so its marker stays inside the visible axis.
+        if (liftPercentage !== undefined || cellData.comparisonChipSpec) {
+          const chipLift = cellData.comparisonChipSpec;
+          const liftSigned =
+            liftPercentage ?? (chipLift?.isUp ? 1 : -1) * (chipLift?.percentage ?? 0);
+          const liftMagnitude = Math.abs(liftSigned);
+          if (liftSigned < 0) {
+            globalMin = Math.max(globalMin, liftMagnitude);
+          } else {
+            globalMax = Math.max(globalMax, liftMagnitude);
+          }
         }
-      }
-    });
+      },
+    );
 
     const maxNumberOfSteps = 2;
-    const stepSize = Math.ceil((Math.max(globalMax, globalMin) * 100) / maxNumberOfSteps) / 100;
+    const stepSize = Math.max(
+      MINIMUM_AXIS_STEP,
+      Math.ceil((Math.max(globalMax, globalMin) * 100) / maxNumberOfSteps) / 100,
+    );
     const results = [0];
     if (stepSize > 0) {
       while (results[results.length - 1] <= globalMax) {
@@ -164,7 +175,7 @@ const ConfidenceIntervalTable: FC<ConfidenceIntervalTableProps> = ({
     const targetAxisAlpha = (statSigThreshold - minMark) / (maxMark - minMark);
 
     return orderedCellDataWithConfidenceInterval.map(
-      ([variantId, { cellData, variantName, confidenceInterval }]) => {
+      ([variantId, { cellData, variantName, confidenceInterval, liftPercentage }]) => {
         let confidenceIntervalContent: React.ReactNode | null = null;
 
         // Clamp non-finite CI bounds
@@ -180,7 +191,8 @@ const ConfidenceIntervalTable: FC<ConfidenceIntervalTableProps> = ({
           confidenceIntervalContent = Number.isNaN(cellData.value) ? null : (
             <ConfidenceIntervalCellContent
               marks={marks}
-              metricValueLiftPercentage={0}
+              metricValueLiftPercentage={liftPercentage ?? 0}
+              isPositiveGood={isPositiveGood}
               interval={clampedInterval}
               isMinUnbounded={isMinUnbounded}
               isMaxUnbounded={isMaxUnbounded}
@@ -188,14 +200,17 @@ const ConfidenceIntervalTable: FC<ConfidenceIntervalTableProps> = ({
             />
           );
         } else {
-          const metricValueLiftPercentage = cellData.comparisonChipSpec.isUp
-            ? cellData.comparisonChipSpec.percentage
-            : -cellData.comparisonChipSpec.percentage;
+          const metricValueLiftPercentage =
+            liftPercentage ??
+            (cellData.comparisonChipSpec.isUp
+              ? cellData.comparisonChipSpec.percentage
+              : -cellData.comparisonChipSpec.percentage);
 
           confidenceIntervalContent = (
             <ConfidenceIntervalCellContent
               marks={marks}
               metricValueLiftPercentage={metricValueLiftPercentage}
+              isPositiveGood={isPositiveGood}
               interval={clampedInterval}
               isMinUnbounded={isMinUnbounded}
               isMaxUnbounded={isMaxUnbounded}
@@ -231,6 +246,7 @@ const ConfidenceIntervalTable: FC<ConfidenceIntervalTableProps> = ({
     );
   }, [
     orderedCellDataWithConfidenceInterval,
+    isPositiveGood,
     theme,
     locale,
     translate,
@@ -260,10 +276,7 @@ const ConfidenceIntervalTable: FC<ConfidenceIntervalTableProps> = ({
               align='right'
               classes={{ root: tableHeaderCell }}
               data-testid='header-metric'>
-              {translate(
-                getAnalyticsMetricDisplayConfig(ExperimentMetricToRAQIV2Metric[metric])
-                  .localizedName,
-              )}
+              {resultsMetricLabel(metric, translate)}
             </TableCell>
             <TableCell
               classes={{ root: cx(tableHeaderCell, confidenceIntervalCell) }}

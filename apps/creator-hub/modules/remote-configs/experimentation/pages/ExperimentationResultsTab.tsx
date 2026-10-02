@@ -241,7 +241,11 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({ experim
               : [{ dimension: RAQIV2Dimension.Experiment, values: [experimentId] }];
           const breakdown =
             resultsMetric.type === 'custom'
-              ? [RAQIV2Dimension.ExperimentMetricKey, RAQIV2Dimension.ExperimentVariant]
+              ? [
+                  RAQIV2Dimension.ExperimentMetricKey,
+                  RAQIV2Dimension.ExperimentVariant,
+                  RAQIV2Dimension.MetricResultType,
+                ]
               : [RAQIV2Dimension.ExperimentVariant];
           const raqiMetric =
             resultsMetric.type === 'builtIn'

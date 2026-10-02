@@ -159,12 +159,14 @@ const IntervalTrack = ({
   style: positionStyle,
   ownerState,
   statSigThreshold,
+  isPositiveGood,
 }: {
   metricValueLiftPercentage: number;
   valueLabelFormat: ({ value }: { value: number }) => string;
   isMinUnbounded: boolean;
   isMaxUnbounded: boolean;
   statSigThreshold: number;
+  isPositiveGood: boolean;
 
   // props injected by mui slider
   style: CSSProperties;
@@ -191,9 +193,9 @@ const IntervalTrack = ({
   const className = useMemo(() => {
     let status: 'error' | 'success' | 'warning' = 'success';
     if (max < statSigThreshold) {
-      status = 'error';
+      status = isPositiveGood ? 'error' : 'success';
     } else if (min > statSigThreshold) {
-      status = 'success';
+      status = isPositiveGood ? 'success' : 'error';
     } else {
       status = 'warning';
     }
@@ -212,10 +214,11 @@ const IntervalTrack = ({
     min,
     max,
     statSigThreshold,
+    isPositiveGood,
   ]);
 
   const metricValueRelativePosition = useMemo(
-    () => `${((metricValueLiftPercentage - min) / (max - min)) * 100}%`,
+    () => (min === max ? '50%' : `${((metricValueLiftPercentage - min) / (max - min)) * 100}%`),
     [max, metricValueLiftPercentage, min],
   );
   return (
@@ -268,6 +271,7 @@ export const ConfidenceIntervalCellContent = ({
   statSigThreshold,
   isMinUnbounded = false,
   isMaxUnbounded = false,
+  isPositiveGood = true,
 }: {
   marks: number[];
   metricValueLiftPercentage: number;
@@ -275,6 +279,7 @@ export const ConfidenceIntervalCellContent = ({
   statSigThreshold: number;
   isMinUnbounded?: boolean;
   isMaxUnbounded?: boolean;
+  isPositiveGood?: boolean;
 }) => {
   const { translate } = useTranslationWrapper(useTranslation());
   const locale = useLocale();
@@ -316,6 +321,7 @@ export const ConfidenceIntervalCellContent = ({
           isMinUnbounded,
           isMaxUnbounded,
           statSigThreshold,
+          isPositiveGood,
         },
       },
     };
@@ -325,6 +331,7 @@ export const ConfidenceIntervalCellContent = ({
     isMinUnbounded,
     isMaxUnbounded,
     statSigThreshold,
+    isPositiveGood,
   ]);
 
   return (
