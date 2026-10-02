@@ -2,6 +2,7 @@ import {
   AgeBracketEnum,
   AudienceReachNoticeKeyEnum,
   CreatorEligibilityEnum,
+  CreatorTierEnum,
   HighlyEngagedPlayersStatusEnum,
   PublishingFeeStatusEnum,
   UniverseAudienceReachEnum,
@@ -33,7 +34,9 @@ export type TAudienceReachDestination =
 export type TMapAudienceReachRequirementsInput = {
   eligibility: readonly CreatorEligibilityEnum[];
   ageBracket?: AgeBracketEnum;
-  isGroupMemberNotOwner: boolean;
+  /** Acting user is not the experience owner (user-owned or group-owned). */
+  isNotExperienceOwner: boolean;
+  universeCreatorTier: CreatorTierEnum | undefined;
   reach: TPublishingAudienceReach;
   /** Epoch milliseconds, compared with the expedited fee's refund date. */
   now: number;
@@ -71,9 +74,13 @@ const mapIdentityVerification = (
   const hasEligibility = (eligibility: CreatorEligibilityEnum) =>
     input.eligibility.includes(eligibility);
 
-  // Only the owner can verify, so there's nowhere useful to send a group member.
-  if (input.isGroupMemberNotOwner) {
-    return { variant: 'OwnerIdentity', status: 'Incomplete' };
+  // Only the owner can verify, so there's nowhere useful to send a non-owner collaborator.
+  if (input.isNotExperienceOwner) {
+    const isComplete = input.universeCreatorTier === CreatorTierEnum.Everyone;
+    return {
+      variant: 'OwnerIdentity',
+      status: requirementStatus(isComplete),
+    };
   }
 
   if (input.ageBracket === AgeBracketEnum.Under13) {
@@ -105,8 +112,12 @@ const mapIdentityVerification = (
 const mapTwoStepVerification = (
   input: TMapAudienceReachRequirementsInput,
 ): TAudienceReachRequirementsModel['twoStepVerification'] => {
-  if (input.isGroupMemberNotOwner) {
-    return { variant: 'GroupOwner', status: 'Incomplete' };
+  if (input.isNotExperienceOwner) {
+    const isComplete = input.universeCreatorTier === CreatorTierEnum.Everyone;
+    return {
+      variant: 'GroupOwner',
+      status: requirementStatus(isComplete),
+    };
   }
 
   const isComplete = input.eligibility.includes(CreatorEligibilityEnum.Has2SvEnabled);

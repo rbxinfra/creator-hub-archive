@@ -18,6 +18,7 @@ import {
   ExperienceQuestionnaireRoute,
   PublishingPermissionsRoute,
 } from '../../v1/constants/audienceReachConstants';
+import { useUniverseCreatorEligibility } from '../../v1/hooks/useUniverseCreatorEligibility';
 import ExpeditedReviewDialog from '../../v2/components/ExpeditedReviewDialog';
 import TransactionDepositDialog from '../../v2/components/TransactionDepositDialog';
 import { audienceReachQueryKey } from '../../v2/hooks/useUniverseAudienceReach';
@@ -38,7 +39,6 @@ const AudienceReachV3Container: FC<TPublishingAudienceReachProps> = ({
   universeId,
   isPrivate,
   groupId,
-  isGroupMemberNotOwner,
   audienceReach,
 }) => {
   const { translateWithNamespace } = useTranslation();
@@ -46,6 +46,12 @@ const AudienceReachV3Container: FC<TPublishingAudienceReachProps> = ({
   const queryClient = useQueryClient();
   const eligibilityQuery = useCreatorEligibility();
   const { refetch: refetchEligibility } = eligibilityQuery;
+  // Non-owners infer ID/2SV from the experience owner's universe creator tier.
+  const isNotExperienceOwner = audienceReach !== null && !audienceReach.creatorReach.isCreator;
+  const universeCreatorEligibilityQuery = useUniverseCreatorEligibility(
+    isNotExperienceOwner ? universeId : 0,
+  );
+  const { refetch: refetchUniverseCreatorEligibility } = universeCreatorEligibilityQuery;
   const [isFeeDialogOpen, setIsFeeDialogOpen] = useState(false);
   const [isExpeditedDialogOpen, setIsExpeditedDialogOpen] = useState(false);
   // Captured once so the refund-eligible row doesn't flip between renders.
@@ -88,13 +94,18 @@ const AudienceReachV3Container: FC<TPublishingAudienceReachProps> = ({
   );
 
   const reach = useMemo((): TAudienceReachV3Props | undefined => {
-    if (!audienceReach || !eligibilityQuery.data) {
+    if (
+      !audienceReach ||
+      !eligibilityQuery.data ||
+      (isNotExperienceOwner && !universeCreatorEligibilityQuery.data)
+    ) {
       return undefined;
     }
     const mapped = mapAudienceReachRequirements({
       eligibility: eligibilityQuery.data.creatorEligibility ?? [],
       ageBracket: eligibilityQuery.data.ageBracket,
-      isGroupMemberNotOwner,
+      isNotExperienceOwner,
+      universeCreatorTier: universeCreatorEligibilityQuery.data?.creatorTier,
       reach: audienceReach,
       now: renderedAt,
     });
@@ -142,10 +153,11 @@ const AudienceReachV3Container: FC<TPublishingAudienceReachProps> = ({
   }, [
     audienceReach,
     eligibilityQuery.data,
-    isGroupMemberNotOwner,
+    isNotExperienceOwner,
     isPrivate,
     renderedAt,
     selectDestination,
+    universeCreatorEligibilityQuery.data,
   ]);
 
   const closeSnackbar = useCallback(() => setSnackbarMessage(null), []);
@@ -153,9 +165,22 @@ const AudienceReachV3Container: FC<TPublishingAudienceReachProps> = ({
   const retry = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: audienceReachQueryKey(universeId) });
     void refetchEligibility();
-  }, [queryClient, refetchEligibility, universeId]);
+    if (isNotExperienceOwner) {
+      void refetchUniverseCreatorEligibility();
+    }
+  }, [
+    isNotExperienceOwner,
+    queryClient,
+    refetchEligibility,
+    refetchUniverseCreatorEligibility,
+    universeId,
+  ]);
 
-  if (audienceReach === null || eligibilityQuery.isError) {
+  if (
+    audienceReach === null ||
+    eligibilityQuery.isError ||
+    universeCreatorEligibilityQuery.isError
+  ) {
     return <AudienceReachV3LoadError onRetry={retry} />;
   }
 
