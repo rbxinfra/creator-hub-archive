@@ -372,6 +372,7 @@ const AppBreadcrumbs: FunctionComponent<{ inLayoutHeader?: boolean }> = ({
 
 export default withTranslation(AppBreadcrumbs, [
   TranslationNamespace.Creations,
+  TranslationNamespace.AudienceReach,
   TranslationNamespace.Features,
   TranslationNamespace.AssetTypes,
   TranslationNamespace.SendrNotificationPreferences,

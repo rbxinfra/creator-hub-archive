@@ -126,7 +126,10 @@ PublishingPage.getPageLayout = (page: ReactNode) =>
   getCreationsPageLayout(page, {
     flag: isUpdatedPublishingFlowEnabled,
     title: (
-      <Translate translationKey='Heading.Publishing' namespace='CreatorDashboard.Publishing' />
+      <Translate
+        translationKey='Heading.ManageAudience'
+        namespace='CreatorDashboard.AudienceReach'
+      />
     ),
   });
 PublishingPage.loggerConfig = { rosId: RosTeams.Publishing };

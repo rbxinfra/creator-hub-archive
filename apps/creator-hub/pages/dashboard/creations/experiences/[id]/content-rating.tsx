@@ -10,7 +10,7 @@ ContentRating.getPageLayout = (page: ReactNode) =>
   getCreationsPageLayout(page, {
     flag: isUpdatedPublishingFlowEnabled,
     title: (
-      <Translate namespace='CreatorDashboard.Navigation' translationKey='Heading.ContentRatings' />
+      <Translate namespace='CreatorDashboard.Navigation' translationKey='Heading.ContentRating' />
     ),
   });
 ContentRating.loggerConfig = { rosId: RosTeams.Publishing };

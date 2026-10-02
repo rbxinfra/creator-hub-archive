@@ -231,22 +231,11 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
               isUpdatedPublishingFlowEnabledReady && isUpdatedPublishingFlowEnabled,
           };
     const filterFeatures = filterDisabledItems(allFeatures, mergedSettings);
+    const publishingFlowEnabled =
+      isUpdatedPublishingFlowEnabledReady && isUpdatedPublishingFlowEnabled;
 
     const mapFeature = (currentFeature: Feature<CreationsFeatureSettings>) => {
       switch (currentFeature.key) {
-        case 'publishing':
-          return {
-            ...currentFeature,
-            displayName: 'Heading.Publishing',
-          };
-        case 'configureCategory':
-          return {
-            ...currentFeature,
-            nameKey:
-              isUpdatedPublishingFlowEnabledReady && isUpdatedPublishingFlowEnabled
-                ? 'Heading.Configurations'
-                : currentFeature.nameKey,
-          };
         case 'editInStudio':
           return {
             ...currentFeature,
@@ -277,7 +266,7 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
       }
     };
 
-    const mappedFeatures = filterFeatures.map((currentFeature) => {
+    return filterFeatures.flatMap((currentFeature) => {
       let feature = currentFeature;
       if (currentFeature.subFeatures != null) {
         const subFeatures =
@@ -289,10 +278,25 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
           subFeatures: subFeatures.map(mapFeature),
         };
       }
-      return mapFeature(feature);
-    });
+      feature = mapFeature(feature);
 
-    return mappedFeatures;
+      if (!publishingFlowEnabled || feature.key !== 'safetyCategory') {
+        return [feature];
+      }
+
+      const moderation = feature.subFeatures?.find((subFeature) => subFeature.key === 'bans');
+      if (!moderation) {
+        return [feature];
+      }
+
+      return [
+        { ...moderation, sectionTitleKey: undefined },
+        {
+          ...feature,
+          subFeatures: feature.subFeatures?.filter((subFeature) => subFeature.key !== 'bans'),
+        },
+      ];
+    });
   }, [
     gameDetails,
     user?.id,
@@ -441,6 +445,7 @@ const GameLeftNavigationWithProvider: FunctionComponent = () => {
 
 export default withTranslation(GameLeftNavigationWithProvider, [
   TranslationNamespace.Creations,
+  TranslationNamespace.AudienceReach,
   TranslationNamespace.AssetTypes,
   TranslationNamespace.Navigation,
   TranslationNamespace.Environments,

@@ -117,7 +117,7 @@ const overviewFeature: Feature<CreationsFeatureSettings> = {
 
 const publishingFeature: Feature<CreationsFeatureSettings> = {
   key: 'publishing',
-  nameKey: 'Heading.Publishing',
+  nameKey: 'Heading.ManageAudience',
   path: '/publishing',
   isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
     (settings?.canConfigure ?? false) && (settings?.isUpdatedPublishingFlowEnabled ?? false),
@@ -139,7 +139,7 @@ const gameDetailsFeature: Feature<CreationsFeatureSettings> = {
 
 const contentRatingFeature: Feature<CreationsFeatureSettings> = {
   key: 'contentRating',
-  nameKey: 'Heading.ContentRatings',
+  nameKey: 'Heading.ContentRating',
   path: '/experience-questionnaire',
   sectionTitleKey: 'Heading.Settings',
   isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
@@ -150,24 +150,13 @@ const contentRatingFeature: Feature<CreationsFeatureSettings> = {
 
 const gameJoinFeature: Feature<CreationsFeatureSettings> = {
   key: 'gameJoin',
-  nameKey: 'Heading.GameAccess',
+  nameKey: 'Heading.AdvancedSettings',
   path: '/access',
   sectionTitleKey: 'Heading.Settings',
   isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
     process.env.buildTarget !== 'luobu' &&
     (settings?.canConfigure ?? false) &&
     (settings?.isUpdatedPublishingFlowEnabled ?? false),
-};
-
-const audienceReachFeature: Feature<CreationsFeatureSettings> = {
-  key: 'audienceReach',
-  nameKey: 'Heading.AudienceReach',
-  path: '/audience-reach',
-  sectionTitleKey: 'Heading.Settings',
-  isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
-    (settings?.canConfigure ?? false) &&
-    (settings?.isUpdatedPublishingFlowEnabled ?? false) &&
-    canViewAudienceReach(settings),
 };
 
 // Content
@@ -790,14 +779,8 @@ creationsFeatureManager.addFeature(overviewFeature);
 // Settings
 const topLevelSettingsFeature: Feature<CreationsFeatureSettings> = {
   key: 'settings',
-  nameKey: 'Heading.Settings',
-  subFeatures: [
-    publishingFeature,
-    gameDetailsFeature,
-    contentRatingFeature,
-    audienceReachFeature,
-    gameJoinFeature,
-  ],
+  nameKey: 'Heading.PublishSettings',
+  subFeatures: [publishingFeature, gameDetailsFeature, contentRatingFeature],
   isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
     (settings?.canConfigure ?? false) &&
     (topLevelSettingsFeature.subFeatures
@@ -984,6 +967,7 @@ const audienceCategoryFeature: Feature<CreationsFeatureSettings> = {
     accessFeature,
     communicationSettingsFeature,
     localizationFeature,
+    gameJoinFeature,
   ],
   isEnabledOnSettings: (settings) =>
     audienceCategoryFeature.subFeatures

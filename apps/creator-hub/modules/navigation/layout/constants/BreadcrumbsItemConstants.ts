@@ -742,7 +742,9 @@ export const RouterParseItemToBreadcrumbItemDetails: { [key: string]: Breadcrumb
   'experience-questionnaire': {
     displayName: ({ translate, enableQuestionnaireV2, isUpdatedPublishingFlowEnabled }) => {
       let key = 'Heading.ExperienceQuestionnaire';
-      if (enableQuestionnaireV2 || isUpdatedPublishingFlowEnabled) {
+      if (isUpdatedPublishingFlowEnabled) {
+        key = 'Heading.ContentRating';
+      } else if (enableQuestionnaireV2) {
         key = 'Heading.ContentRatings';
       }
       return createNameWithTranslate({ key }, translate);
@@ -900,7 +902,7 @@ export const RouterParseItemToBreadcrumbItemDetails: { [key: string]: Breadcrumb
         {
           key:
             isUpdatedPublishingFlowEnabled && !isPlaceAccess
-              ? 'Heading.GameAccess'
+              ? 'Heading.AdvancedSettings'
               : 'Heading.AccessSettings',
         },
         translate,
@@ -1159,20 +1161,33 @@ export const RouterParseItemToBreadcrumbItemDetails: { [key: string]: Breadcrumb
     breadcrumbType: BreadcrumbItemType.GameDetails,
   },
   'content-rating': {
-    displayName: ({ translate }) => {
-      return createNameWithTranslate({ key: 'Heading.ContentRatings' }, translate);
+    displayName: ({ translate, isUpdatedPublishingFlowEnabled }) => {
+      return createNameWithTranslate(
+        {
+          key: isUpdatedPublishingFlowEnabled ? 'Heading.ContentRating' : 'Heading.ContentRatings',
+        },
+        translate,
+      );
     },
     breadcrumbType: BreadcrumbItemType.ContentRating,
   },
   'game-join': {
-    displayName: ({ translate }) => {
-      return createNameWithTranslate({ key: 'Heading.GameAccess' }, translate);
+    displayName: ({ translate, isUpdatedPublishingFlowEnabled }) => {
+      return createNameWithTranslate(
+        {
+          key: isUpdatedPublishingFlowEnabled ? 'Heading.AdvancedSettings' : 'Heading.GameAccess',
+        },
+        translate,
+      );
     },
     breadcrumbType: BreadcrumbItemType.GameJoin,
   },
   publishing: {
-    displayName: ({ translate }) => {
-      return createNameWithTranslate({ key: 'Heading.Publishing' }, translate);
+    displayName: ({ translate, isUpdatedPublishingFlowEnabled }) => {
+      return createNameWithTranslate(
+        { key: isUpdatedPublishingFlowEnabled ? 'Heading.ManageAudience' : 'Heading.Publishing' },
+        translate,
+      );
     },
     breadcrumbType: BreadcrumbItemType.Publishing,
   },

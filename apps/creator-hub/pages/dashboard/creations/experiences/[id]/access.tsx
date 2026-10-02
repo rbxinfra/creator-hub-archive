@@ -36,7 +36,9 @@ const AccessPageLayout: FC<{ page: ReactNode }> = ({ page }) => {
       <Translate
         namespace='CreatorDashboard.Navigation'
         translationKey={
-          ready && isUpdatedPublishingFlowEnabledValue ? 'Heading.GameAccess' : 'Heading.Access'
+          ready && isUpdatedPublishingFlowEnabledValue
+            ? 'Heading.AdvancedSettings'
+            : 'Heading.Access'
         }
       />
     ),

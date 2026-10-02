@@ -10,7 +10,10 @@ GameJoin.getPageLayout = (page: ReactNode) =>
   getCreationsPageLayout(page, {
     flag: isUpdatedPublishingFlowEnabled,
     title: (
-      <Translate namespace='CreatorDashboard.Navigation' translationKey='Heading.GameAccess' />
+      <Translate
+        namespace='CreatorDashboard.Navigation'
+        translationKey='Heading.AdvancedSettings'
+      />
     ),
   });
 GameJoin.loggerConfig = { rosId: RosTeams.Publishing };
