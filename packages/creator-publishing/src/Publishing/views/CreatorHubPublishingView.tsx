@@ -1,4 +1,5 @@
 import React, { type FunctionComponent, type ReactNode, useCallback, useState } from 'react';
+import { UniverseAudienceReachEnum } from '@rbx/client-core-content-api/v1';
 import { Card } from '@rbx/foundation-ui';
 import QuestionnaireIntro from '../../Questionnaire/QuestionnaireIntro';
 import type { TPublishingOperationStatus } from '../../telemetry/publishingEvents';
@@ -8,13 +9,17 @@ import { usePublishingData } from '../contexts/PublishingDataContext';
 import GameDetailsDialog from '../game-details/GameDetailsDialog';
 import InviteDialog from '../invite/InviteDialog';
 import PublishingErrorAlert from '../PublishingErrorAlert';
+import PublishingStatusSectionError from '../status/PublishingStatusSectionError';
+import { PublishStatusVariant } from '../status/PublishStatus';
 import PublishStatusActionList from '../status/PublishStatusActionList';
 import PublishStatusSummary from '../status/PublishStatusSummary';
 import UnpublishedExperience from '../UnpublishedExperience';
+import { audienceReachToPublicStatusVariant } from '../utils/audienceUtils';
 import PublishingQuestionnaireDialog from './PublishingQuestionnaireDialog';
 import PublishingViewFadeIn, { type TPublishingViewDestination } from './PublishingViewFadeIn';
 
 const noop = () => {};
+const noopPlaytest: (experienceUrl: string) => void = () => {};
 
 type TCreatorHubPublishingDestination = Exclude<
   TPublishingViewDestination,
@@ -48,6 +53,8 @@ const CreatorHubPublishingView: FunctionComponent = () => {
     groupId,
     isGroupMemberNotOwner = false,
     audienceReach = null,
+    statusSectionError,
+    retryStatusSection,
   } = usePublishingData();
   const [isInviteOperationPending, setIsInviteOperationPending] = useState(false);
   const destination = getCreatorHubPublishingDestination(state.step, status.isUnpublished);
@@ -87,8 +94,61 @@ const CreatorHubPublishingView: FunctionComponent = () => {
     [actions],
   );
 
+  const renderAudienceReachSection = () =>
+    host.renderAudienceReach?.({
+      universeId,
+      isPrivate:
+        statusSectionError === undefined
+          ? status.isPrivate
+          : audienceReach?.universeAudienceReach === UniverseAudienceReachEnum.Private,
+      groupId,
+      isGroupMemberNotOwner,
+      audienceReach,
+    });
+
+  const universeAudienceReach = audienceReach?.universeAudienceReach;
+  const statusSummaryVariant =
+    universeAudienceReach === undefined
+      ? undefined
+      : universeAudienceReach === UniverseAudienceReachEnum.Private
+        ? PublishStatusVariant.PrivateNoPlaytesters
+        : audienceReachToPublicStatusVariant(universeAudienceReach);
+
   let baseView: ReactNode;
-  if (destination === 'ageVerification') {
+  if (
+    statusSectionError !== undefined &&
+    (destination === 'status' || destination === 'unpublished')
+  ) {
+    baseView = (
+      <div
+        data-publishing-transition-content
+        className='flex max-width-[800px] flex-col gap-xxlarge '>
+        <Card variant='Emphasis' density='Default'>
+          <div className='flex flex-col gap-xxlarge'>
+            {statusSummaryVariant === undefined ? (
+              <PublishingStatusSectionError
+                variant={statusSectionError}
+                onRefresh={retryStatusSection}
+              />
+            ) : (
+              <PublishStatusSummary
+                experience={configuration.experience}
+                iconUrl={status.iconUrl}
+                experienceUrl={undefined}
+                variant={statusSummaryVariant}
+                isPrivate={universeAudienceReach === UniverseAudienceReachEnum.Private}
+                onEditDetails={noop}
+                onPlaytest={noopPlaytest}
+                useCreatorHubStatusLayout
+                hideActions
+              />
+            )}
+          </div>
+        </Card>
+        {renderAudienceReachSection()}
+      </div>
+    );
+  } else if (destination === 'ageVerification') {
     baseView = (
       <FacialAgeEstimation
         onBack={actions.backFromAgeVerification}
@@ -156,13 +216,7 @@ const CreatorHubPublishingView: FunctionComponent = () => {
             </div>
           )}
         </Card>
-        {host.renderAudienceReach?.({
-          universeId,
-          isPrivate: status.isPrivate,
-          groupId,
-          isGroupMemberNotOwner,
-          audienceReach,
-        })}
+        {renderAudienceReachSection()}
       </div>
     );
   }

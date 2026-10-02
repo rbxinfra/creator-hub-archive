@@ -1,16 +1,18 @@
 import React, {
   createContext,
+  useCallback,
   useContext,
   useMemo,
   type FunctionComponent,
   type PropsWithChildren,
 } from 'react';
-import { useQuery, useSuspenseQueries } from '@tanstack/react-query';
+import { useQuery, useQueryClient, useSuspenseQueries } from '@tanstack/react-query';
 import {
   getUniverseAudienceReachQueryOptions,
   type TUniverseAudienceReach,
 } from '../../queries/coreContentQueries';
 import {
+  getPlaytestersQueryKey,
   getPlaytestersQueryOptions,
   getUniverseConfigurationQueryOptions,
 } from '../../queries/developQueries';
@@ -35,6 +37,10 @@ import {
   type TPublishingPlatform,
 } from '../../telemetry/publishingEvents';
 import { PublishingTelemetryProvider } from '../../telemetry/PublishingTelemetryContext';
+import {
+  HttpStatusFallbackTranslationKey,
+  getHttpStatusFallbackTranslationKey,
+} from '../../utils/getHttpStatusFallbackTranslationKey';
 import useAgeVerificationStatus, {
   type TAgeVerificationStatusResult,
 } from '../age-verification/useAgeVerificationStatus';
@@ -43,7 +49,8 @@ import {
   type TExperienceGenre,
   type TExperienceSubgenre,
 } from '../game-details/experienceGenres';
-import type { TPublicPublishStatusVariant, TPublishStatusVariant } from '../status/PublishStatus';
+import { PublishingAccessDeniedError } from '../PublishingAccessDeniedError';
+import type { TPublishStatusVariant } from '../status/PublishStatus';
 import {
   audienceReachToPublicStatusVariant,
   audiencesToReleaseType,
@@ -84,7 +91,15 @@ export type TPublishingData = {
   isGroupMemberNotOwner?: boolean;
   /** `null` when the lookup failed. */
   audienceReach?: TUniverseAudienceReach | null;
+  /** Set when the status card cannot be shown. The checklist can still render. */
+  statusSectionError?: TPublishingStatusSectionError;
+  retryStatusSection?: () => Promise<void>;
 };
+
+export type TPublishingStatusSectionError = 'forbidden' | 'load';
+
+const isForbiddenQueryError = (error: Error): boolean =>
+  getHttpStatusFallbackTranslationKey(error) === HttpStatusFallbackTranslationKey.Forbidden;
 
 export const PublishingDataContext = createContext<TPublishingData | undefined>(undefined);
 
@@ -162,9 +177,7 @@ type TPublishingConfigurationLoaderProps = PropsWithChildren<{
   iconUrl: string | undefined;
   thumbnailUrl: string | undefined;
   thumbnailIds: number[];
-  publicStatusVariant: TPublicPublishStatusVariant;
   ageVerification: TAgeVerificationStatusResult;
-  audienceReach: TUniverseAudienceReach | null;
 }>;
 
 const PublishingConfigurationLoader: FunctionComponent<TPublishingConfigurationLoaderProps> = ({
@@ -174,13 +187,22 @@ const PublishingConfigurationLoader: FunctionComponent<TPublishingConfigurationL
   iconUrl,
   thumbnailUrl,
   thumbnailIds,
-  publicStatusVariant,
   ageVerification,
-  audienceReach,
   platform,
   unifiedLoggerClient,
   children,
 }) => {
+  const queryClient = useQueryClient();
+  // Kept out of the games/icon suspense batch so a failure stays on this section.
+  const {
+    data: audienceReachData,
+    error: audienceReachError,
+    isPending: isAudienceReachPending,
+  } = useQuery(getUniverseAudienceReachQueryOptions(universeId));
+  const audienceReach = audienceReachData ?? null;
+  const publicStatusVariant = audienceReachToPublicStatusVariant(
+    audienceReach?.universeAudienceReach,
+  );
   const universeConfigurationQueryOptions = getUniverseConfigurationQueryOptions(
     universeId,
     rootPlaceId,
@@ -227,11 +249,13 @@ const PublishingConfigurationLoader: FunctionComponent<TPublishingConfigurationL
     queries: authenticatedUserQueryOptions,
   });
 
-  // Playtesters is fetched without suspense so a failure degrades to "no playtesters" here
-  // instead of reaching an error boundary, while Invite still sees the rejection it needs.
-  const { data: playtesters, isPending: isPlaytestersPending } = useQuery(
-    getPlaytestersQueryOptions(universeId),
-  );
+  // Playtesters stays non-suspense so Invite can read the rejection. Studio treats a failure as
+  // no playtesters. Creator Hub reports it on the status section instead of guessing that state.
+  const {
+    data: playtesters,
+    error: playtestersError,
+    isPending: isPlaytestersPending,
+  } = useQuery(getPlaytestersQueryOptions(universeId));
   const { data: ageRecommendations } = useQuery(getAgeRecommendationsQueryOptions(universeId));
   // A failed background refresh still supplies the last successful response. Preserve that
   // rating; only a lookup with no data leaves eligibility unknown.
@@ -293,6 +317,35 @@ const PublishingConfigurationLoader: FunctionComponent<TPublishingConfigurationL
     ],
   );
 
+  const retryStatusSection = useCallback(async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({
+        queryKey: getUniverseConfigurationQueryOptions(universeId, rootPlaceId).queryKey,
+      }),
+      queryClient.invalidateQueries({
+        queryKey: getPlacePublishStatusQueryOptions(rootPlaceId).queryKey,
+      }),
+      queryClient.invalidateQueries({ queryKey: getPlaytestersQueryKey(universeId) }),
+    ]);
+  }, [queryClient, rootPlaceId, universeId]);
+  const statusErrors = [
+    platform === PublishingPlatform.CreatorHub && universeConfiguration === undefined
+      ? universeConfigurationError
+      : null,
+    platform === PublishingPlatform.CreatorHub && hasPublishedVersion === undefined
+      ? publishStatusError
+      : null,
+    platform === PublishingPlatform.CreatorHub && playtesters === undefined
+      ? playtestersError
+      : null,
+  ].filter((error): error is Error => error instanceof Error);
+  const statusSectionError: TPublishingStatusSectionError | undefined =
+    statusErrors.length > 0
+      ? statusErrors.every(isForbiddenQueryError)
+        ? 'forbidden'
+        : 'load'
+      : undefined;
+
   const publishingData = useMemo<TPublishingData>(
     () => ({
       universeId,
@@ -315,6 +368,8 @@ const PublishingConfigurationLoader: FunctionComponent<TPublishingConfigurationL
       publishStatusVariant,
       ageVerification,
       hasContentRating,
+      statusSectionError,
+      retryStatusSection,
     }),
     [
       ageVerification,
@@ -329,18 +384,13 @@ const PublishingConfigurationLoader: FunctionComponent<TPublishingConfigurationL
       isGroupMemberNotOwner,
       platform,
       publishStatusVariant,
+      retryStatusSection,
+      statusSectionError,
       thumbnailIds,
       thumbnailUrl,
       universeId,
     ],
   );
-
-  if (universeConfigurationError) {
-    throw universeConfigurationError;
-  }
-  if (platform === PublishingPlatform.CreatorHub && publishStatusError) {
-    throw publishStatusError;
-  }
 
   // Hold the status card back until required data, playtesters, and genre settle so it doesn't
   // flash the wrong variant or empty genre fields.
@@ -349,9 +399,29 @@ const PublishingConfigurationLoader: FunctionComponent<TPublishingConfigurationL
       creatorHubUniverseConfigurationQuery.isPending) ||
     (platform === PublishingPlatform.CreatorHub && isPublishStatusPending) ||
     isPlaytestersPending ||
-    isExperienceGenrePending
+    isExperienceGenrePending ||
+    isAudienceReachPending
   ) {
     return null;
+  }
+
+  if (
+    platform === PublishingPlatform.Studio &&
+    universeConfiguration === undefined &&
+    universeConfigurationError
+  ) {
+    throw universeConfigurationError;
+  }
+  if (
+    statusErrors.length > 0 &&
+    audienceReachData === undefined &&
+    audienceReachError instanceof Error
+  ) {
+    const failures = [...statusErrors, audienceReachError];
+    if (failures.every(isForbiddenQueryError)) {
+      throw new PublishingAccessDeniedError();
+    }
+    throw failures.find((error) => !isForbiddenQueryError(error)) ?? failures[0];
   }
 
   return (
@@ -380,19 +450,14 @@ export const PublishingDataProvider: FunctionComponent<TPublishingDataProviderPr
   unifiedLoggerClient,
   children,
 }) => {
-  const [{ data: gamesDetails }, { data: iconUrl }, { data: thumbnail }, { data: audienceReach }] =
-    useSuspenseQueries({
-      queries: [
-        getGamesDetailsQueryOptions([universeId]),
-        getGameIconQueryOptions(universeId),
-        getGameThumbnailQueryOptions(universeId),
-        getUniverseAudienceReachQueryOptions(universeId),
-      ],
-    });
+  const [{ data: gamesDetails }, { data: iconUrl }, { data: thumbnail }] = useSuspenseQueries({
+    queries: [
+      getGamesDetailsQueryOptions([universeId]),
+      getGameIconQueryOptions(universeId),
+      getGameThumbnailQueryOptions(universeId),
+    ],
+  });
 
-  const publicStatusVariant = audienceReachToPublicStatusVariant(
-    audienceReach?.universeAudienceReach,
-  );
   const ageVerification = useAgeVerificationStatus(universeId);
 
   const gameDetails = gamesDetails?.data?.[0];
@@ -410,9 +475,7 @@ export const PublishingDataProvider: FunctionComponent<TPublishingDataProviderPr
       iconUrl={iconUrl}
       thumbnailUrl={thumbnail?.imageUrl}
       thumbnailIds={thumbnail?.thumbnailIds ?? EmptyThumbnailIds}
-      publicStatusVariant={publicStatusVariant}
       ageVerification={ageVerification}
-      audienceReach={audienceReach}
       platform={platform}
       unifiedLoggerClient={unifiedLoggerClient}>
       {children}

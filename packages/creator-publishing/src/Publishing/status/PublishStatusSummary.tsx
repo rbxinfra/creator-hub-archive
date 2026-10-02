@@ -12,7 +12,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@rbx/foundation-ui';
-import { useTranslation } from '@rbx/intl';
+import { Translate, useTranslation } from '@rbx/intl';
 import type { TPublishStatusVariant } from './PublishStatus';
 
 type TExperience = {
@@ -29,6 +29,8 @@ type TPublishStatusSummaryProps = {
   onPlaytest: (experienceUrl: string) => void;
   useCreatorHubStatusLayout?: boolean;
   onManageAccess?: VoidFunction;
+  /** Hides playtest/edit/copy buttons, Creator Hub overflow menu, and Manage. */
+  hideActions?: boolean;
 };
 
 const PublishingNamespace = 'CreatorDashboard.Publishing';
@@ -74,6 +76,7 @@ const PublishStatusSummary: FunctionComponent<TPublishStatusSummaryProps> = ({
   onPlaytest,
   useCreatorHubStatusLayout = false,
   onManageAccess,
+  hideActions = false,
 }) => {
   const { translateWithNamespace } = useTranslation();
   const [hasCopiedExperienceUrl, setHasCopiedExperienceUrl] = useState(false);
@@ -121,11 +124,12 @@ const PublishStatusSummary: FunctionComponent<TPublishStatusSummaryProps> = ({
   const copyGameLinkLabel = translateWithNamespace(PublishingNamespace, 'Action.CopyGameLink');
   const copiedLabel = translateWithNamespace(PublishingNamespace, 'Action.Copied');
   const moreOptionsLabel = translateWithNamespace(ControlsNamespace, 'Action.MoreOptions');
+  const useLargeIcon = !isPrivate;
   const iconFrameClass = clsx(
     'shrink-0 radius-medium',
-    isPrivate
-      ? 'size-1200 stroke-thin stroke-muted [.studio-webview_&]:size-1000'
-      : 'size-2600 [.studio-webview_&]:size-2300',
+    useLargeIcon
+      ? 'size-2600 [.studio-webview_&]:size-2300'
+      : 'size-1200 stroke-thin stroke-muted [.studio-webview_&]:size-1000',
   );
 
   const icon = iconUrl ? (
@@ -140,7 +144,7 @@ const PublishStatusSummary: FunctionComponent<TPublishStatusSummaryProps> = ({
     <div className={clsx('flex items-center justify-center bg-shift-200', iconFrameClass)}>
       <Icon
         name='icon-regular-tilt'
-        size={isPrivate ? 'Small' : 'Large'}
+        size={useLargeIcon ? 'Large' : 'Small'}
         className='content-emphasis'
       />
     </div>
@@ -159,7 +163,7 @@ const PublishStatusSummary: FunctionComponent<TPublishStatusSummaryProps> = ({
               isPrivate ? 'items-start gap-large' : 'items-center gap-xlarge',
             ),
       )}>
-      {isPrivate && !useCreatorHubStatusLayout ? (
+      {isPrivate && !useCreatorHubStatusLayout && !hideActions ? (
         // The icon is a second affordance for editing game details, per the design annotation. The
         // wrapper centers the pencil over it and keeps it hidden until hover or focus; the button
         // cannot position itself, since its own `relative` beats an `absolute` passed to className.
@@ -212,7 +216,7 @@ const PublishStatusSummary: FunctionComponent<TPublishStatusSummaryProps> = ({
           </div>
         </div>
 
-        {!useCreatorHubStatusLayout && (isPrivate || experienceUrl) && (
+        {!hideActions && !useCreatorHubStatusLayout && (isPrivate || experienceUrl) && (
           <div className='flex gap-small'>
             {isPrivate ? (
               <>
@@ -268,7 +272,7 @@ const PublishStatusSummary: FunctionComponent<TPublishStatusSummaryProps> = ({
           </div>
         )}
       </div>
-      {useCreatorHubStatusLayout && isPrivate ? (
+      {!hideActions && useCreatorHubStatusLayout && isPrivate ? (
         <Popover open={isActionsMenuOpen} onOpenChange={setIsActionsMenuOpen}>
           <PopoverTrigger asChild>
             <IconButton
@@ -299,9 +303,13 @@ const PublishStatusSummary: FunctionComponent<TPublishStatusSummaryProps> = ({
           </PopoverContent>
         </Popover>
       ) : undefined}
-      {useCreatorHubStatusLayout && !isPrivate && onManageAccess !== undefined ? (
+      {!hideActions && useCreatorHubStatusLayout && !isPrivate && onManageAccess !== undefined ? (
         <Button type='button' variant='Standard' size='Medium' onClick={onManageAccess}>
-          {translateWithNamespace(PublishingNamespace, 'Action.Manage')}
+          <Translate
+            translationKey='Action.ManageAccess'
+            namespace={PublishingNamespace}
+            fallback='Manage Access'
+          />
         </Button>
       ) : undefined}
     </section>

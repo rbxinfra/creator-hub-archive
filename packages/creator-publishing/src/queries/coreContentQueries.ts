@@ -15,14 +15,14 @@ export const getUniverseAudienceReachQueryKey = (universeId: number) =>
   ['coreContent', 'audienceReach', universeId] as const;
 
 const fetchUniverseAudienceReach = async (universeId: number) => {
-  const { data, error } = await getCoreContentClient().GET(
+  const { data, error, response } = await getCoreContentClient().GET(
     '/v2/universe/{universeId}/audience-reach',
     {
       params: { path: { universeId } },
     },
   );
   if (error || !data) {
-    return null;
+    throw createQueryError('Failed to fetch universe audience reach.', error, response);
   }
   return data;
 };

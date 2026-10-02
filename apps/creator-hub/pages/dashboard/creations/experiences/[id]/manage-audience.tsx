@@ -1,10 +1,10 @@
-import { Suspense, useCallback } from 'react';
+import { Component, Suspense, useCallback } from 'react';
 import type { ReactNode } from 'react';
 import type { NextLayoutPage } from 'next';
 import { useRouter } from 'next/router';
 import { ErrorBoundary } from '@sentry/nextjs';
 import LoadError from '@rbx/creator-publishing/LoadError';
-import Publishing from '@rbx/creator-publishing/Publishing';
+import Publishing, { PublishingAccessDeniedError } from '@rbx/creator-publishing/Publishing';
 import type {
   TPublishingAudienceReachRenderer,
   TPublishingContainerProps,
@@ -28,6 +28,37 @@ const creatorHubPlatform = 'creatorHub' satisfies NonNullable<
   TPublishingContainerProps['platform']
 >;
 const refreshPage = () => window.location.reload();
+
+type TPublishingAccessBoundaryState = {
+  error: unknown;
+};
+
+// Error boundaries have to be classes. This one keeps a full-page permission failure off the
+// load-error boundary, and rethrows anything else so that boundary still handles it.
+class PublishingAccessBoundary extends Component<
+  { children: ReactNode },
+  TPublishingAccessBoundaryState
+> {
+  state: TPublishingAccessBoundaryState = { error: undefined };
+
+  static getDerivedStateFromError(error: unknown): TPublishingAccessBoundaryState {
+    return { error };
+  }
+
+  render() {
+    const { error } = this.state;
+    if (error instanceof PublishingAccessDeniedError) {
+      return <AccessDeniedPage />;
+    }
+    if (error instanceof Error) {
+      throw error;
+    }
+    if (error !== undefined) {
+      throw new Error('Publishing failed to load.', { cause: error });
+    }
+    return this.props.children;
+  }
+}
 const renderQuestionnaire: TPublishingQuestionnaireRenderer = (props) => (
   <CreatorHubPublishingQuestionnaire {...props} />
 );
@@ -101,7 +132,7 @@ const PublishingPage: NextLayoutPage = () => {
   return (
     <ErrorBoundary fallback={<LoadError onRefresh={refreshPage} />}>
       <Suspense fallback={<PageLoading />}>
-        <>
+        <PublishingAccessBoundary>
           <Publishing
             platform={creatorHubPlatform}
             unifiedLoggerClient={unifiedLoggerClient}
@@ -116,7 +147,7 @@ const PublishingPage: NextLayoutPage = () => {
             renderAudienceReach={renderAudienceReach}
           />
           {studioDialog}
-        </>
+        </PublishingAccessBoundary>
       </Suspense>
     </ErrorBoundary>
   );

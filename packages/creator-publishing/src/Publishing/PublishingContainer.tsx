@@ -20,6 +20,7 @@ import CreatorHubPublishingView from './views/CreatorHubPublishingView';
 import StudioPublishingView from './views/StudioPublishingView';
 
 export { universeConfigurationQueryKeys } from '../queries/developQueries';
+export { PublishingAccessDeniedError } from './PublishingAccessDeniedError';
 
 export type TPublishingResize = {
   width?: number;
