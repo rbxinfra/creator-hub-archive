@@ -278,14 +278,19 @@ const useAudienceReachV3Copy = ({
       };
       break;
     // Exempt games skip the engagement threshold, so neither the player count nor the maintenance
-    // requirement applies to them.
+    // requirement applies to them. The footer explains why instead.
     case 'Exempt':
       highlyEngagedPlayersCopy = {
         id: 'HighlyEngagedPlayers',
         title: tPendingTranslation(
-          'Completed the Kids & Select review',
+          '250 highly engaged players waived',
           'Audience reach checklist title when the game is exempt from the Kids & Select review.',
           translationKey('Heading.V3.HepExempt', TranslationNamespace.AudienceReach),
+        ),
+        footer: tPendingTranslation(
+          "You don't need to meet this requirement based on your account.",
+          'Audience reach checklist footer explaining that the account is exempt from the highly engaged players requirement.',
+          translationKey('Description.V3.HepExempt', TranslationNamespace.AudienceReach),
         ),
         status: 'Complete',
         onSelect: requirements.highlyEngagedPlayers.onSelect,
@@ -497,7 +502,7 @@ const useAudienceReachV3Copy = ({
           translationKey('Description.V3.ChecklistPlaytest', TranslationNamespace.AudienceReach),
         )
       : tPendingTranslation(
-          'Finish these steps to open your game to players under 16 and in more regions.',
+          'Complete these steps to open your game to younger players and more regions.',
           'Description below the Audience Reach requirements checklist heading for a public experience.',
           translationKey('Description.V3.Checklist', TranslationNamespace.AudienceReach),
         ),

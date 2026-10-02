@@ -132,14 +132,19 @@ const mapTwoStepVerification = (
 const KIDS_AND_SELECT_MAXIMUM_MINIMUM_AGE = 16;
 
 /**
- * core-content reports NotApplicable whenever the engagement threshold doesn't apply. Being unrated
- * or private is temporary (the creator can rate or publish the game), so the review is still ahead
- * of them. A rated 16+, restricted, or Select N/A game will never need it.
+ * core-content reports NotApplicable whenever the engagement threshold doesn't apply. Being unrated,
+ * private, rated 16+, or restricted is temporary (the creator can rate, publish, re-rate, or lift
+ * the restriction on the game), so the review is still ahead of them. Only a Select N/A game will
+ * never need it.
  */
-const isEngagementThresholdPending = (reach: TPublishingAudienceReach): boolean =>
+const isEngagementThresholdPending = (
+  reach: TPublishingAudienceReach,
+  noticeKeys: Set<AudienceReachNoticeKeyEnum>,
+): boolean =>
   reach.contentMaturity.isUnrated ||
-  (reach.universeAudienceReach === UniverseAudienceReachEnum.Private &&
-    reach.contentMaturity.minimumAge < KIDS_AND_SELECT_MAXIMUM_MINIMUM_AGE);
+  reach.universeAudienceReach === UniverseAudienceReachEnum.Private ||
+  reach.contentMaturity.minimumAge >= KIDS_AND_SELECT_MAXIMUM_MINIMUM_AGE ||
+  noticeKeys.has(AudienceReachNoticeKeyEnum.Restricted);
 
 const mapHighlyEngagedPlayers = (
   reach: TPublishingAudienceReach,
@@ -175,7 +180,7 @@ const mapHighlyEngagedPlayers = (
   } else if (
     players.status === HighlyEngagedPlayersStatusEnum.Exempt ||
     (players.status === HighlyEngagedPlayersStatusEnum.NotApplicable &&
-      !isEngagementThresholdPending(reach))
+      !isEngagementThresholdPending(reach, noticeKeys))
   ) {
     state = 'Exempt';
   } else if (players.status === HighlyEngagedPlayersStatusEnum.Eligible) {
