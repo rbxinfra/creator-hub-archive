@@ -11,8 +11,8 @@ import { ErrorPage } from '@modules/miscellaneous/error';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
 import ChatTabOptions from '../enums/ChatTabOptions';
+import QuickWordsTab from '../preset-chat/components/QuickWordsTab';
 import ChatNavigation, { CHAT_TABS } from './ChatNavigation';
-import QuickWordsTab from './QuickWordsTab';
 
 const ChatPage: FunctionComponent = () => {
   const { gameDetails } = useCurrentGame();
