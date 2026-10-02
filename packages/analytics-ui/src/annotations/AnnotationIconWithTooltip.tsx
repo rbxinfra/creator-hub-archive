@@ -48,9 +48,9 @@ const ClickableTooltipContentClassName = clsx(
   'hover:after:bg-[color-mix(in_srgb,currentColor_18%,transparent)] focus-visible:after:bg-[color-mix(in_srgb,currentColor_18%,transparent)]',
 );
 
-// Moving from the icon onto adjacent clickable content leaves one and enters the other within a
-// single pointer event, so a zero-delay close is cancelled before it runs.
-const InteractiveCloseDelayMs = 0;
+// Tooltip content can hold its own links, so leaving the icon waits long enough for the pointer to
+// cross the gap into the tooltip, which cancels the close.
+export const TooltipCloseDelayMs = 150;
 
 const preventAutoFocus = (event: Event) => {
   event.preventDefault();
@@ -67,7 +67,7 @@ type AnnotationIconWithTooltipProps = {
   onActivate?: (annotationId: string) => void;
   onTooltipClick?: AnnotationTooltipClickHandler;
   /**
-   * Called when the pointer leaves this icon. Deactivating the annotation is left to the caller:
+   * Called when the pointer has left this icon and its tooltip. Deactivating is left to the caller:
    * a grouped icon is only one of several the pointer travels across, so the group keeps itself
    * active instead of clearing, while a standalone annotation clears.
    */
@@ -90,6 +90,13 @@ const AnnotationIconWithTooltip: FC<AnnotationIconWithTooltipProps> = ({
     closeTimerRef.current = undefined;
   }, []);
   useEffect(() => cancelScheduledClose, [cancelScheduledClose]);
+  // Another annotation took over while this one was waiting to close, and closing now would
+  // deactivate that one instead.
+  useEffect(() => {
+    if (!active) {
+      cancelScheduledClose();
+    }
+  }, [active, cancelScheduledClose]);
 
   const handleTooltipOpen = useCallback(() => {
     cancelScheduledClose();
@@ -97,12 +104,12 @@ const AnnotationIconWithTooltip: FC<AnnotationIconWithTooltipProps> = ({
   }, [annotation.id, cancelScheduledClose, onActivate]);
   const handlePointerLeave = useCallback(() => {
     cancelScheduledClose();
-    if (isInteractive) {
-      closeTimerRef.current = setTimeout(onTooltipClose, InteractiveCloseDelayMs);
+    if (annotation.tooltip) {
+      closeTimerRef.current = setTimeout(onTooltipClose, TooltipCloseDelayMs);
     } else {
       onTooltipClose();
     }
-  }, [cancelScheduledClose, isInteractive, onTooltipClose]);
+  }, [annotation.tooltip, cancelScheduledClose, onTooltipClose]);
   const handleOpenChange = useCallback(
     (isOpen: boolean) => {
       if (!isOpen) {
@@ -169,7 +176,14 @@ const AnnotationIconWithTooltip: FC<AnnotationIconWithTooltipProps> = ({
   return (
     <Tooltip
       // Foundation colors the title's own wrapper, so the surface's text color is set again here.
-      title={<div className='content-inverse-emphasis'>{annotation.tooltip}</div>}
+      title={
+        <div
+          className='content-inverse-emphasis'
+          onMouseEnter={cancelScheduledClose}
+          onMouseLeave={handlePointerLeave}>
+          {annotation.tooltip}
+        </div>
+      }
       position='top-center'
       hasBeak={false}
       open={active}

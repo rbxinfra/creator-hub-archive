@@ -1,5 +1,5 @@
 import type { FC, CSSProperties } from 'react';
-import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { clsx } from '@rbx/foundation-ui';
 import { useActivatedAnnotation } from '../context/ActivatedAnnotationContext';
 import type { ChartPlotPosition } from '../highchart-options/annotationsOptions';
@@ -9,7 +9,10 @@ import type {
   FormatXForAnnotationTooltip,
   GroupAnnotationWithPosition,
 } from '../types/Annotation';
-import AnnotationIconWithTooltip, { iconSize } from './AnnotationIconWithTooltip';
+import AnnotationIconWithTooltip, {
+  iconSize,
+  TooltipCloseDelayMs,
+} from './AnnotationIconWithTooltip';
 import AnnotationXAxisLabel from './AnnotationXAxisLabel';
 import getViewPositionLeft from './getViewPositionLeft';
 import { dimmedAnnotationOpacity } from './opacity';
@@ -138,21 +141,47 @@ const GroupAnnotation: FC<GroupAnnotationProps> = ({
   }, [active, chartPlotLeft, chartPlotTop, dimmed, interactionDisabled, numOfColumns, groupLeft]);
 
   const pointerInsideGroupRef = useRef(false);
+  const deactivationTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const cancelScheduledDeactivation = useCallback(() => {
+    clearTimeout(deactivationTimerRef.current);
+    deactivationTimerRef.current = undefined;
+  }, []);
+  useEffect(() => cancelScheduledDeactivation, [cancelScheduledDeactivation]);
+  // Deactivating after another annotation took over would deactivate that one instead.
+  useEffect(() => {
+    if (!active) {
+      cancelScheduledDeactivation();
+    }
+  }, [active, cancelScheduledDeactivation]);
   const onGroupMouseEnter = useCallback(() => {
     pointerInsideGroupRef.current = true;
+    const returnedBeforeDeactivation = deactivationTimerRef.current !== undefined;
+    cancelScheduledDeactivation();
+    // React routes pointer events from the portaled tooltip through this group, so reaching the
+    // active icon's tooltip from outside lands here; the group is still expanded around it.
+    if (returnedBeforeDeactivation) {
+      return;
+    }
     setGroupTransitionStatus(GroupTransitionStatus.InTransition);
     updateActiveAnnotationId?.(groupId);
-  }, [groupId, updateActiveAnnotationId]);
+  }, [cancelScheduledDeactivation, groupId, updateActiveAnnotationId]);
   const onGroupMouseLeave = useCallback(() => {
     pointerInsideGroupRef.current = false;
-    if (activeAnnotationId === groupId || !onAnnotationTooltipClick) {
+    const activeIcon = group.find(({ id }) => id === activeAnnotationId);
+    if (activeIcon?.tooltip) {
+      // The pointer may be on its way to the active icon's tooltip.
+      deactivationTimerRef.current = setTimeout(
+        () => updateActiveAnnotationId?.(null),
+        TooltipCloseDelayMs,
+      );
+    } else if (activeAnnotationId === groupId || activeIcon) {
       updateActiveAnnotationId?.(null);
     }
-  }, [activeAnnotationId, groupId, onAnnotationTooltipClick, updateActiveAnnotationId]);
+  }, [activeAnnotationId, group, groupId, updateActiveAnnotationId]);
   // An icon's tooltip closes whenever the pointer leaves that icon, which includes crossing the
   // gap to the next icon of an expanded group. Do not enqueue another activation while the
   // pointer remains inside: that update could commit after a subsequent group exit. When the
-  // pointer is outside, closing the tooltip owns deactivation for interactive tooltip content.
+  // pointer is outside, closing the tooltip owns deactivation for tooltip content.
   const onIconTooltipClose = useCallback(() => {
     if (!pointerInsideGroupRef.current) {
       updateActiveAnnotationId?.(null);
