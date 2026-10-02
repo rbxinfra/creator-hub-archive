@@ -185,7 +185,7 @@ const useAudienceReachV3Copy = ({
       : {
           id: 'ContentRating',
           title: tPendingTranslation(
-            'Complete content rating questionnaire',
+            'Complete the content rating questionnaire',
             'Audience reach checklist title for the content rating requirement.',
             translationKey('Heading.V3.ContentRating', TranslationNamespace.AudienceReach),
           ),
@@ -221,12 +221,6 @@ const useAudienceReachV3Copy = ({
     translationKey('Description.V3.HepReviewComplete', TranslationNamespace.AudienceReach),
   );
 
-  const hepCompleteTitle = tPendingTranslation(
-    'Completed the Kids & Select review',
-    'Audience reach checklist title when the Kids & Select review is complete.',
-    translationKey('Heading.V3.HepComplete', TranslationNamespace.AudienceReach),
-  );
-
   let highlyEngagedPlayersCopy: TAudienceReachRequirementCopy;
   switch (requirements.highlyEngagedPlayers.state) {
     case 'ExpeditedReview': {
@@ -235,11 +229,20 @@ const useAudienceReachV3Copy = ({
         refundEligibleAt !== undefined && refundEligibleAt.getTime() <= renderedAt;
       highlyEngagedPlayersCopy = {
         id: 'HighlyEngagedPlayers',
-        title: tPendingTranslation(
-          'Expedited the Kids & Select review',
-          'Audience reach checklist title after the creator paid for an expedited Kids & Select review.',
-          translationKey('Heading.V3.HepReviewExpedited', TranslationNamespace.AudienceReach),
-        ),
+        title: isRefundEligible
+          ? tPendingTranslation(
+              'Ask for a refund of the expedited review fee',
+              'Audience reach checklist title for an expedited review once its fee is eligible for a refund.',
+              translationKey(
+                'Heading.V3.HepExpeditedRefundAvailable',
+                TranslationNamespace.AudienceReach,
+              ),
+            )
+          : tPendingTranslation(
+              'Paid the expedited review fee',
+              'Audience reach checklist title after the creator paid for an expedited Kids & Select review.',
+              translationKey('Heading.V3.HepReviewExpedited', TranslationNamespace.AudienceReach),
+            ),
         description: isRefundEligible
           ? tPendingTranslation(
               'You can ask for a refund of the expedited review fee now. To keep reaching players under 16, your game needs to keep at least 25 highly engaged players.',
@@ -263,7 +266,11 @@ const useAudienceReachV3Copy = ({
     case 'Complete':
       highlyEngagedPlayersCopy = {
         id: 'HighlyEngagedPlayers',
-        title: hepCompleteTitle,
+        title: tPendingTranslation(
+          'Reached 250 highly engaged players',
+          'Audience reach checklist title when the game reached the highly engaged player threshold.',
+          translationKey('Heading.V3.HepComplete', TranslationNamespace.AudienceReach),
+        ),
         description: hepMaintainDescription,
         footer: hepFooter,
         status: 'Complete',
@@ -275,7 +282,11 @@ const useAudienceReachV3Copy = ({
     case 'Exempt':
       highlyEngagedPlayersCopy = {
         id: 'HighlyEngagedPlayers',
-        title: hepCompleteTitle,
+        title: tPendingTranslation(
+          'Completed the Kids & Select review',
+          'Audience reach checklist title when the game is exempt from the Kids & Select review.',
+          translationKey('Heading.V3.HepExempt', TranslationNamespace.AudienceReach),
+        ),
         status: 'Complete',
         onSelect: requirements.highlyEngagedPlayers.onSelect,
       };
@@ -303,18 +314,18 @@ const useAudienceReachV3Copy = ({
       highlyEngagedPlayersCopy = {
         id: 'HighlyEngagedPlayers',
         title: tPendingTranslation(
-          'Complete the Kids & Select review',
+          'Reach 250 highly engaged players',
           'Audience reach checklist title for the Kids & Select review requirement.',
           translationKey('Heading.V3.HepIncomplete', TranslationNamespace.AudienceReach),
         ),
         description: tPendingTranslation(
-          'To reach players under 16, your game needs a safety review and 250 highly engaged players. You can pay a refundable fee to expedite this review.',
+          'To reach players under 16, we review data from highly engaged players to confirm your game is appropriate. You can pay a refundable fee to speed up the review.',
           'Audience reach checklist description for the Kids & Select review requirement.',
           translationKey('Description.V3.HighlyEngagedPlayers', TranslationNamespace.AudienceReach),
         ),
         footer: hepFooter,
         infoTooltip: tPendingHtmlTranslation(
-          'We use data from highly engaged players to decide if your game is appropriate for kids. {linkStart}View details{linkEnd}',
+          "Highly engaged players are players who've spent a lot of time on Roblox and have a history of playing and making purchases. {linkStart}View details{linkEnd}",
           'Info tooltip for the Kids & Select review checklist item; the link opens the Kids & Select documentation.',
           translationKey('Description.V3.HepInfoTooltip', TranslationNamespace.AudienceReach),
           [{ opening: 'linkStart', closing: 'linkEnd', content: KidsAndSelectDocsLink }],
@@ -337,7 +348,7 @@ const useAudienceReachV3Copy = ({
   );
 
   const publishingFeeWaivedTitle = tPendingTranslation(
-    'Waived the Kids & Select publishing fee',
+    'Kids & Select publishing fee waived',
     'Audience reach checklist title when the refundable publishing fee is waived.',
     translationKey('Heading.V3.PublishingFeeWaived', TranslationNamespace.AudienceReach),
   );
@@ -401,7 +412,7 @@ const useAudienceReachV3Copy = ({
       publishingFeeCopy = {
         id: 'PublishingFee',
         title: tPendingTranslation(
-          'Refunded the Kids & Select publishing fee',
+          'Kids & Select publishing fee refunded',
           'Audience reach checklist title after the refundable publishing fee was refunded.',
           translationKey('Heading.V3.PublishingFeeRefunded', TranslationNamespace.AudienceReach),
         ),
