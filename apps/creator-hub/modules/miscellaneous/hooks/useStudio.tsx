@@ -35,8 +35,11 @@ const useStudio = (translations?: TUseRbxStudioParameters[0]) => {
 
   const dialogEventHandlers: TUseRbxStudioParameters[1] = {
     startAttempt: (params) => trackerClient.sendEvent(studioStartAttemptEventModel(params.task)),
-    startSuccess: (params) => trackerClient.sendEvent(studioStartSuccessEventModel(params.task)),
-    download: (_params, helpers?: { getDownloadCode: () => Promise<string | undefined> }) => {
+    startSuccess: (params, helpers) =>
+      trackerClient.sendEvent(
+        studioStartSuccessEventModel(params.task, helpers?.hasAuthCode, helpers?.authCodeHash),
+      ),
+    download: (_params, helpers) => {
       if (helpers?.getDownloadCode) {
         helpers
           .getDownloadCode()

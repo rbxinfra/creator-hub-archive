@@ -43,7 +43,7 @@ const ListingsGrid: FunctionComponent<ListingsGridProps> = ({ browseViewToolbarE
   );
 
   const { isPending, isError, data } = useListIPListings({
-    limit: 30,
+    limit: 100,
     pageToken: pageTokens[pageNum],
     filter: '',
     selectedSort,

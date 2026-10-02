@@ -81,13 +81,16 @@ function generateRandomBase64(byteLength: number): string {
 // @rbx/clients-core) already performs the XSRF 403 retry, so no manual CSRF
 // handling is needed here. Returns undefined (no auto-login) when the gate is
 // off or on any failure, so callers fall back to today's launch behavior.
-const fetchStudioLaunchMagicToken = async ({
-  clientId,
-  bedev2BasePath,
-}: {
-  clientId: string;
-  bedev2BasePath: string;
-}): Promise<string | undefined> => {
+const fetchStudioLaunchMagicToken = async (
+  {
+    clientId,
+    bedev2BasePath,
+  }: {
+    clientId: string;
+    bedev2BasePath: string;
+  },
+  onError?: (error: Error) => void,
+): Promise<string | undefined> => {
   const config = new Configuration({
     basePath: `${bedev2BasePath}/oauth`,
     credentials: 'include',
@@ -96,33 +99,45 @@ const fetchStudioLaunchMagicToken = async ({
   const client = new PermissionRequestApi(config);
 
   const nonce = generateRandomBase64(NONCE_BYTE_LENGTH);
+
+  let ixpResults: Awaited<ReturnType<typeof fetchIXPParameters>> | undefined;
   try {
-    const ixpResults = await fetchIXPParameters(bedev2BasePath);
+    ixpResults = await fetchIXPParameters(bedev2BasePath);
+  } catch {
+    // The cached IXP promise keeps its rejection for the page session, so reporting here
+    // would resend the same failure on every launch, including for users outside the experiment.
+    return undefined;
+  }
 
-    if (
-      !ixpResults ||
-      (!ixpResults.enablePersonalizedStudioLaunch &&
-        !ixpResults.enablePersonalizedStudioLaunchInMac)
-    ) {
-      return undefined;
-    }
+  if (
+    !ixpResults ||
+    (!ixpResults.enablePersonalizedStudioLaunch && !ixpResults.enablePersonalizedStudioLaunchInMac)
+  ) {
+    return undefined;
+  }
 
-    if (!hasMagicGrant(client)) {
-      return undefined;
-    }
+  if (!hasMagicGrant(client)) {
+    return undefined;
+  }
 
-    const createTokenRequest: PermissionRequestCreateMagicAuthorizationGrantOperationRequest = {
-      permissionRequestCreateMagicAuthorizationGrantRequest: {
-        clientId,
-        scopes: SCOPES,
-        nonce,
-      },
-    };
+  const createTokenRequest: PermissionRequestCreateMagicAuthorizationGrantOperationRequest = {
+    permissionRequestCreateMagicAuthorizationGrantRequest: {
+      clientId,
+      scopes: SCOPES,
+      nonce,
+    },
+  };
+  try {
     const magicTokenResponse =
       await client.permissionRequestCreateMagicAuthorizationGrant(createTokenRequest);
 
     return magicTokenResponse.code;
-  } catch {
+  } catch (e) {
+    try {
+      onError?.(e instanceof Error ? e : new Error(String(e)));
+    } catch {
+      // Reporting must never break the plain-deeplink fallback.
+    }
     return undefined;
   }
 };

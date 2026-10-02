@@ -26,9 +26,7 @@ export type NotificationsEventAdditionalProperties = {
   notificationContentId?: number;
 };
 
-const downloadStudioDirectDownloadEventModel = (
-  downloadCode: string = '',
-): TrackerClientRequest => ({
+const downloadStudioDirectDownloadEventModel = (downloadCode = ''): TrackerClientRequest => ({
   eventType: CreatorDashboardEventType.DownloadStudio,
   context: CreatorDashboardContext.Click,
   additionalProperties: {
@@ -38,9 +36,7 @@ const downloadStudioDirectDownloadEventModel = (
   },
 });
 
-const downloadStudioOpenOrDownloadEventModel = (
-  downloadCode: string = '',
-): TrackerClientRequest => ({
+const downloadStudioOpenOrDownloadEventModel = (downloadCode = ''): TrackerClientRequest => ({
   eventType: CreatorDashboardEventType.DownloadStudio,
   context: CreatorDashboardContext.Click,
   additionalProperties: {
@@ -75,12 +71,18 @@ const studioStartAttemptEventModel = (task: string): TrackerClientRequest => ({
   },
 });
 
-const studioStartSuccessEventModel = (task: string): TrackerClientRequest => ({
+const studioStartSuccessEventModel = (
+  task: string,
+  hasAuthCode = false,
+  authCodeHash = '',
+): TrackerClientRequest => ({
   eventType: CreatorDashboardEventType.StudioStartSuccess,
   context: CreatorDashboardContext.Click,
   additionalProperties: {
     task: task.toLowerCase(),
     referralUrl: document.referrer,
+    hasAuthCode: String(hasAuthCode),
+    authCodeHash,
   },
 });
 

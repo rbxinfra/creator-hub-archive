@@ -313,7 +313,7 @@ const PublicLicensesTable: FunctionComponent<PublicLicensesTableProps> = ({
 
   const { isPending, isError, allLicenses, fetchNextPage, hasNextPage, isFetchingNextPage } =
     useListPublicLicenses({
-      limit: 30,
+      limit: 100,
       filter: catalogFilter,
     });
 

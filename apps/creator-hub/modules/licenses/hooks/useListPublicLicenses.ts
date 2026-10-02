@@ -1,5 +1,5 @@
-import { useInfiniteQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
+import { useInfiniteQuery } from '@tanstack/react-query';
 import type { LicenseResponse, PublicLicenseResponse } from '@rbx/client-content-licensing-api/v1';
 import { useAuthentication } from '@modules/authentication/providers';
 import contentLicensingClient from '@modules/clients/contentLicensing';
@@ -34,16 +34,16 @@ export function useListPublicLicenses({ limit, filter }: ListPublicLicensesParam
       // Short page means we've reached the end of the catalog; ignore a trailing nextPageToken
       // (filtered lists sometimes still return a token when fewer than `limit` rows exist).
       if (pageSize === 0 || pageSize < limit) {
-        return;
+        return undefined;
       }
       const token = lastPage.nextPageToken;
       if (token == null || typeof token !== 'string' || token.trim().length === 0) {
-        return;
+        return undefined;
       }
       // If the server echoes the same cursor we already used, the next request would repeat
       // the same page (seen with some filtered catalog responses).
       if (token === lastPageParam) {
-        return;
+        return undefined;
       }
       return token;
     },
@@ -63,8 +63,11 @@ export function useListPublicLicenses({ limit, filter }: ListPublicLicensesParam
   }, [query.data]);
 
   return {
-    ...query,
     isPending: !isAuthenticationFetched || query.isPending,
+    isError: query.isError,
+    fetchNextPage: query.fetchNextPage,
+    hasNextPage: query.hasNextPage,
+    isFetchingNextPage: query.isFetchingNextPage,
     allLicenses,
   };
 }

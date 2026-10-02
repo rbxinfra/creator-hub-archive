@@ -506,10 +506,14 @@ export const studioStartAttemptEventModel = (task: string): TrackerClientRequest
   parameters: { task },
 });
 
-export const studioStartSuccessEventModel = (task: string): TrackerClientRequest => ({
+export const studioStartSuccessEventModel = (
+  task: string,
+  hasAuthCode = false,
+  authCodeHash = '',
+): TrackerClientRequest => ({
   eventType: EventName.StudioStartSuccess,
   context: EventContext.Click,
-  parameters: { task },
+  parameters: { task, hasAuthCode: String(hasAuthCode), authCodeHash },
 });
 
 export const downloadStudioOpenOrDownloadEventModel = (

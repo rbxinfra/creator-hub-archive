@@ -5,6 +5,7 @@ import StudioDialog from '../components/StudioDialog';
 import { useStudioResources } from '../StudioResourcesContext';
 import type { TStudioProtocolScheme, TStudioDistributorType } from '../types';
 import {
+  AUTH_CODE_HASH_FAILED,
   EStudioTaskType,
   type StudioDialogParams,
   type StudioDialogTranslations,
@@ -112,7 +113,7 @@ const useStudio = (
         const [userChannel, token, launchToken] = await Promise.all([
           resources.fetchUserChannel(),
           fetchMagicToken(resources),
-          fetchStudioLaunchMagicToken(resources),
+          fetchStudioLaunchMagicToken(resources, (error) => resources.onError(error, params)),
         ]);
         setMagicToken(token);
 
@@ -168,7 +169,12 @@ const useStudio = (
         }
 
         openStudioProtocol(studioProtocolUrl);
-        eventHandlers?.startSuccess?.(params);
+
+        const hasAuthCode = typeof launchToken !== 'undefined' && launchToken !== '';
+        const authCodeHash = hasAuthCode
+          ? await sha1Hex(launchToken).catch(() => AUTH_CODE_HASH_FAILED)
+          : undefined;
+        eventHandlers?.startSuccess?.(params, { hasAuthCode, authCodeHash });
 
         await waitForStudioCheck();
         onDialogStateChange(EDialogState.Download);

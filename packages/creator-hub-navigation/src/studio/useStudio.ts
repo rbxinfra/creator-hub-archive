@@ -26,7 +26,10 @@ const useStudio = () => {
 
   const dialogEventHandlers: TUseRbxStudioParameters[1] = {
     startAttempt: (params) => sendEvent(studioStartAttemptEventModel(params.task)),
-    startSuccess: (params) => sendEvent(studioStartSuccessEventModel(params.task)),
+    startSuccess: (params, helpers) =>
+      sendEvent(
+        studioStartSuccessEventModel(params.task, helpers?.hasAuthCode, helpers?.authCodeHash),
+      ),
     download: (_params, helpers) => {
       if (helpers?.getDownloadCode) {
         helpers

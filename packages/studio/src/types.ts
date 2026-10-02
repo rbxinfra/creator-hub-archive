@@ -60,9 +60,17 @@ export type StudioDialogParams =
       assetId: string;
     };
 export type StudioDialogEvents = 'startAttempt' | 'startSuccess' | 'download';
+export const AUTH_CODE_HASH_FAILED = 'hash_failed';
+export type StudioDialogEventHelpers = {
+  getDownloadCode?: () => Promise<string | undefined>;
+  hasAuthCode?: boolean;
+  // Lowercase hex SHA-1 of the launch auth code; matches Studio's MagicAuthCodeHash login telemetry field.
+  // AUTH_CODE_HASH_FAILED when a code was sent but could not be hashed (e.g. no crypto.subtle off https).
+  authCodeHash?: string;
+};
 export type StudioDialogEventHandler = (
   params: StudioDialogParams,
-  helpers?: { getDownloadCode: () => Promise<string | undefined> },
+  helpers?: StudioDialogEventHelpers,
 ) => void;
 export type StudioDialogErrorHandler = (error: Error, params: StudioDialogParams) => void;
 export type StudioDialogEventHandlers = Partial<
