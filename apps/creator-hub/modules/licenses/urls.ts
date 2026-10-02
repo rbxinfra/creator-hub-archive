@@ -79,3 +79,10 @@ export const CONTENT_STANDARDS_HREF = (documentId: string) =>
 
 export const ROBLOX_EXPLORE_LICENSES_HREF = `${getProductionCreatorHubUrl(process.env.buildTarget)}/docs/ip-licensing`;
 export const CREATOR_PITCH_HREF = `${getProductionCreatorHubUrl(process.env.buildTarget)}/docs/ip-licensing/creators#pitch-details`;
+
+const CREATOR_HUB_DOCS_BASE_URL =
+  process.env.targetEnvironment === 'production'
+    ? getProductionCreatorHubUrl(process.env.buildTarget)
+    : `https://create.${process.env.targetEnvironment}.robloxlabs.com`;
+
+export const MARKETPLACE_FEES_AND_COMMISSIONS_HREF = `${CREATOR_HUB_DOCS_BASE_URL}/docs/marketplace/marketplace-fees-and-commissions`;

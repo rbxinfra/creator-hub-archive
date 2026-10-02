@@ -41,7 +41,7 @@ const RevShareOnActivationNotice: FunctionComponent<RevShareOnActivationNoticePr
   const getDescriptionText = (descriptionKey: RevShareOnActivationDescriptionKey) => {
     if (descriptionKey === 'Description.MarketplaceSalesRevenueShareTiming') {
       return tPendingTranslation(
-        'Revenue share for marketplace licenses will only start when the first avatar item associated with the license is sold either through Marketplace or in games that contain a marketplace.',
+        'Revenue share will start when the license agreement becomes active.',
         'Explanatory text shown in the revenue share timing section when the rights holder has selected their license type to be Marketplace sales license aka Avatar marketplace sales license.',
         translationKey(
           'Description.MarketplaceSalesRevenueShareTiming',

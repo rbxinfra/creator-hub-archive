@@ -7,7 +7,10 @@ import {
 } from '@rbx/client-content-licensing-api/v1';
 import { Locale, useLocalization, useTranslation } from '@rbx/intl';
 import { Button, Tooltip } from '@rbx/ui';
+import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
+import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { Flex } from '@modules/miscellaneous/components/Flex';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import useIpSnackbar from '../../../hooks/useIpSnackbar';
 import { LicenseManagerClickEvent, useLicenseManagerLogger } from '../../utils/logger';
 import { getDateRangeLabel } from '../../utils/timeLimitedLicense';
@@ -39,7 +42,9 @@ interface IphAgreementActionsProps {
  */
 const IphAgreementActions: React.FC<IphAgreementActionsProps> = ({ agreement }) => {
   const { locale } = useLocalization();
-  const { translate } = useTranslation();
+  const translation = useTranslation();
+  const { translate } = translation;
+  const { tPendingTranslation } = useTranslationWrapper(translation);
   const { logEvent } = useLicenseManagerLogger();
   const { enqueueErrorSnackbar, enqueueSuccessSnackbar } = useIpSnackbar();
   const { confirmWithLoading, confirmationContent } = useConfirmation();
@@ -209,11 +214,13 @@ const IphAgreementActions: React.FC<IphAgreementActionsProps> = ({ agreement }) 
 
     const [result, closeConfirmation] = await confirmWithLoading({
       title: translate('Heading.ConfirmRejectDispute'),
-      description: translate(
-        isConditionalOfferDisputeAlert
-          ? 'Message.ConfirmRejectConditionalOfferDispute'
-          : 'Message.ConfirmRejectDispute',
-      ),
+      description: isConditionalOfferDisputeAlert
+        ? translate('Message.ConfirmRejectConditionalOfferDispute')
+        : tPendingTranslation(
+            'Rejecting a dispute means the agreement will activate in 14 days unless the creator disputes again.',
+            'License agreement offers sent from a rights holder to a Creator can be disputed by the Creator. This text allows the rights holder to reject a dispute.',
+            translationKey('Message.ConfirmRejectDispute', TranslationNamespace.AgreementsManager),
+          ),
       primaryActionLabel: translate('Action.Reject'),
       isDangerous: true,
     });
@@ -355,7 +362,14 @@ const IphAgreementActions: React.FC<IphAgreementActionsProps> = ({ agreement }) 
       <Tooltip
         arrow
         placement='bottom'
-        title={translate('Label.TooltipChangeRequestInProgress')}
+        title={tPendingTranslation(
+          'Existing change request in progress',
+          'Tooltip shown to rights holders to explain why the button to initiate a change request is disabled',
+          translationKey(
+            'Label.TooltipChangeRequestInProgress',
+            TranslationNamespace.AgreementsManager,
+          ),
+        )}
         disableHoverListener={!hasActiveChangeRequest}
         disableFocusListener={!hasActiveChangeRequest}
         disableTouchListener={!hasActiveChangeRequest}>

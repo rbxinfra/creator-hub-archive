@@ -16,6 +16,7 @@ import {
   isInGameSalesLicensingEnabled as isInGameSalesLicensingEnabledFlag,
 } from '@generated/flags/contentLicensing';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
+import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import LinkButton from '@modules/ip/components/LinkButton';
 import AmDivider from '@modules/ip/license-manager/components/AmDivider';
 import { getDauLicenseLabelFromEnum } from '@modules/ip/license-manager/utils/dauEnum';
@@ -33,8 +34,8 @@ import { getCreatorEarningsRequirementText } from '../utils/creatorEarningsRequi
 import { formatRoyaltyRate } from '../utils/format';
 import {
   getEffectiveLicenseTypeForDisplay,
+  getLicenseTypeDetailText,
   getLicenseTypeTooltipText,
-  getLicenseTypeTranslationKeys,
 } from '../utils/licenseTypeTranslationKeys';
 import { getIsNonZeroRevShareFromValue } from '../utils/revShare';
 
@@ -181,7 +182,11 @@ const LicenseDetailsModal: FunctionComponent<LicenseDetailsModalProps> = ({
     isInGameSalesLicensingEnabled,
     isAvatarItemLicensingEnabled,
   );
-  const licenseTypeLabels = getLicenseTypeTranslationKeys(effectiveLicenseType);
+  const licenseTypeDetailText = getLicenseTypeDetailText(
+    effectiveLicenseType,
+    translate,
+    tPendingTranslation,
+  );
   const licenseTypeTooltipText = getLicenseTypeTooltipText(
     effectiveLicenseType,
     translate,
@@ -194,11 +199,23 @@ const LicenseDetailsModal: FunctionComponent<LicenseDetailsModalProps> = ({
     translate,
     tPendingTranslation,
   );
-  const resaleLabel = translate('Label.Resale');
+  const resaleLabel = tPendingTranslation(
+    'Resale',
+    'Label for whether items created under an Avatar Marketplace license may be resold.',
+    translationKey('Label.Resale', TranslationNamespace.Licenses),
+  );
   const resaleValue =
     license.licenseTerms?.reselling === ResellingPermission.Allowed
-      ? translate('Label.Allowed')
-      : translate('Label.NotAllowed');
+      ? tPendingTranslation(
+          'Allowed',
+          'Used in signaling that resale is allowed for an avatar license',
+          translationKey('Label.Allowed', TranslationNamespace.Licenses),
+        )
+      : tPendingTranslation(
+          'Not Allowed',
+          'Used in signaling that resale is not allowed for an avatar license',
+          translationKey('Label.NotAllowed', TranslationNamespace.Licenses),
+        );
 
   const listingId = license.listingId;
   const licenseId = license.id;
@@ -214,8 +231,20 @@ const LicenseDetailsModal: FunctionComponent<LicenseDetailsModalProps> = ({
 
   const licenseDurationTooltipTitle =
     license.licenseDuration?.durationType === LicenseDurationType.TimeLimited
-      ? translate('Tooltip.LicenseDurationTimeLimited')
+      ? tPendingTranslation(
+          'This license grants use of the IP for a limited time',
+          'Tooltip text shown to users viewing the license duration of a time-limited license; this tooltip explains that perpetual licenses permit the use and integration of IP (intellectual property) for an specified amount of time, after which termination will be automatic',
+          translationKey(
+            'Tooltip.LicenseDurationTimeLimited',
+            TranslationNamespace.AgreementsManager,
+          ),
+        )
       : translate('Tooltip.LicenseDurationPerpetual');
+  const revShareTimingTooltip = tPendingTranslation(
+    "'On activation' means revenue share will start when agreement is active; 'Later' is a time decided by the rights holder",
+    'Tooltip shown to explain what revenue share timing means',
+    translationKey('Label.TooltipRevShareTiming', TranslationNamespace.Licenses),
+  );
 
   return (
     <Dialog
@@ -251,12 +280,12 @@ const LicenseDetailsModal: FunctionComponent<LicenseDetailsModalProps> = ({
                           : 'Label.RevShareLater',
                       )}
                       label={translate('Label.RevShareTiming')}
-                      tooltipTitle={translate('Label.TooltipRevShareTiming')}
+                      tooltipTitle={revShareTimingTooltip}
                     />
                   </div>
                   <div className={classes.subtitleMetricRow}>
                     <LicenseDetailTile
-                      title={translate(licenseTypeLabels.detail)}
+                      title={licenseTypeDetailText}
                       label={translate('Label.LicenseType')}
                       tooltipTitle={licenseTypeTooltipText}
                     />
@@ -286,11 +315,11 @@ const LicenseDetailsModal: FunctionComponent<LicenseDetailsModalProps> = ({
                           : 'Label.RevShareLater',
                       )}
                       label={translate('Label.RevShareTiming')}
-                      tooltipTitle={translate('Label.TooltipRevShareTiming')}
+                      tooltipTitle={revShareTimingTooltip}
                     />
                   )}
                   <LicenseDetailTile
-                    title={translate(licenseTypeLabels.detail)}
+                    title={licenseTypeDetailText}
                     label={translate('Label.LicenseType')}
                     tooltipTitle={licenseTypeTooltipText}
                   />
@@ -383,7 +412,14 @@ const LicenseDetailsModal: FunctionComponent<LicenseDetailsModalProps> = ({
                         <Tooltip
                           arrow
                           placement='right'
-                          title={translate('Label.TooltipMaxMaturityRating')}>
+                          title={tPendingTranslation(
+                            'This is the highest allowed content maturity for this IP',
+                            'Tooltip text shown to explain what maximum maturity rating means',
+                            translationKey(
+                              'Label.TooltipMaxMaturityRating',
+                              TranslationNamespace.Licenses,
+                            ),
+                          )}>
                           <InfoOutlinedIcon fontSize='small' className={classes.icon} />
                         </Tooltip>
                       </Grid>
@@ -446,7 +482,14 @@ const LicenseDetailsModal: FunctionComponent<LicenseDetailsModalProps> = ({
                       <Tooltip
                         arrow
                         placement='right'
-                        title={translate('Label.TooltipGuidelinesAndRestrictions')}>
+                        title={tPendingTranslation(
+                          'This is a document that describes the restrictions and useful reference materials on how to use this IP',
+                          'Tooltip shown to explain guidelines and restrictions',
+                          translationKey(
+                            'Label.TooltipGuidelinesAndRestrictions',
+                            TranslationNamespace.Licenses,
+                          ),
+                        )}>
                         <InfoOutlinedIcon
                           fontSize='small'
                           className={classes.icon}

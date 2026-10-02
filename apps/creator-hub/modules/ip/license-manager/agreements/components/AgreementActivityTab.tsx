@@ -241,6 +241,7 @@ const AgreementActivityStepper: FunctionComponent<AgreementActivityStepperProps>
                           translate,
                           listingName ?? translate('Label.IpHolder'),
                           resolvedRegisteredRevenueTarget?.name,
+                          tPendingTranslation,
                         )}
                       </Typography>
                     </Grid>

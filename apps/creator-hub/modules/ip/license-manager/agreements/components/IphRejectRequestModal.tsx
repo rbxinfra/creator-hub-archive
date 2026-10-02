@@ -4,8 +4,11 @@ import { ModerationStatus, RejectionReason } from '@rbx/client-content-licensing
 import { Dialog, DialogBody, DialogContent, DialogFooter, DialogTitle } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import { Button } from '@rbx/ui';
+import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
+import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import useContentModerationMutation from '@modules/licenses/hooks/useContentModerationMutation';
 import getKeyFromModerationReason from '@modules/licenses/utils/moderationReason';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import {
   TextFieldWithEnhancedHelperTextV2,
   getMaxLengthValidationRule,
@@ -33,7 +36,9 @@ const IphRejectRequestModal: React.FC<IphRejectRequestModalProps> = ({
   onConfirm,
   isLoading = false,
 }) => {
-  const { translate } = useTranslation();
+  const translation = useTranslation();
+  const { translate } = translation;
+  const { tPendingTranslation } = useTranslationWrapper(translation);
   const [moderationError, setModerationError] = useState<string | undefined>(undefined);
   const contentModerationMutation = useContentModerationMutation();
 
@@ -95,7 +100,14 @@ const IphRejectRequestModal: React.FC<IphRejectRequestModalProps> = ({
             {translate('Heading.ConfirmRejectAgreement')}
           </DialogTitle>
           <span className='text-body-medium content-default padding-bottom-small'>
-            {translate('Message.ConfirmRejectAgreement')}
+            {tPendingTranslation(
+              'If you reject this license request, the creator will not receive permission to use the listed IP.',
+              'Confirmation warning before rejecting a creator’s license request.',
+              translationKey(
+                'Message.ConfirmRejectAgreement',
+                TranslationNamespace.AgreementsManager,
+              ),
+            )}
           </span>
 
           <div className='flex flex-col gap-medium'>

@@ -14,6 +14,9 @@ import {
 } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import { Stepper, Step, StepLabel, FormControlLabel, FormHelperText, Link } from '@rbx/ui';
+import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
+import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { foundationRadioLabel } from '../../agreements/components/foundationRadioLabel';
 import { FAIR_USE_HREF } from '../../urls';
 import {
@@ -57,7 +60,9 @@ const CreatorDisputeModal: FunctionComponent<CreatorDisputeModalProps> = ({
   submitDispute,
   isSubmitting = false,
 }) => {
-  const { translate, translateHTML } = useTranslation();
+  const translation = useTranslation();
+  const { translate, translateHTML } = translation;
+  const { tPendingTranslation } = useTranslationWrapper(translation);
   const { classes } = useCreatorDisputeModalStyles();
   const { logEvent } = useLicenseManagerLogger();
   const rightsholderCheckboxLabelId = useId();
@@ -173,7 +178,14 @@ const CreatorDisputeModal: FunctionComponent<CreatorDisputeModalProps> = ({
                   label={foundationRadioLabel(
                     <>
                       <div className='text-body-large content-emphasis'>
-                        {translate('Label.DisputeReasonNotUsingIP')}
+                        {tPendingTranslation(
+                          'My creation does not use this IP',
+                          'Dispute reason when a creation does not use IP.',
+                          translationKey(
+                            'Label.DisputeReasonNotUsingIP',
+                            TranslationNamespace.AgreementsManager,
+                          ),
+                        )}
                       </div>
                       <div className='text-body-medium content-muted'>
                         {translate('Label.DisputeReasonNotUsingIPSupport')}
@@ -188,7 +200,14 @@ const CreatorDisputeModal: FunctionComponent<CreatorDisputeModalProps> = ({
                   label={foundationRadioLabel(
                     <>
                       <div className='text-body-large content-emphasis'>
-                        {translate('Label.DisputeReasonFairUse')}
+                        {tPendingTranslation(
+                          'My use of the content is authorized',
+                          'Dispute reason for authorized use of licensed content.',
+                          translationKey(
+                            'Label.DisputeReasonFairUse',
+                            TranslationNamespace.AgreementsManager,
+                          ),
+                        )}
                       </div>
                       <div className='text-body-medium content-muted'>
                         {translateHTML('Label.DisputeReasonFairUseSupport', [
@@ -249,7 +268,14 @@ const CreatorDisputeModal: FunctionComponent<CreatorDisputeModalProps> = ({
                   <span
                     id={rightsholderCheckboxLabelId}
                     className='text-body-large content-emphasis'>
-                    {translate('Label.IUnderstandRightsholderReviews')}
+                    {tPendingTranslation(
+                      'I understand that the rights holder will be able to review my dispute including my username or group name and reason for dispute. If the rights holder disagrees with the dispute, they may choose to submit a takedown notice or take legal action against me.',
+                      'Acknowledgment that rights holders can review creator disputes.',
+                      translationKey(
+                        'Label.IUnderstandRightsholderReviews',
+                        TranslationNamespace.AgreementsManager,
+                      ),
+                    )}
                   </span>
                 }
               />
@@ -270,7 +296,14 @@ const CreatorDisputeModal: FunctionComponent<CreatorDisputeModalProps> = ({
                 }
                 label={
                   <span id={fraudulentCheckboxLabelId} className='text-body-large content-emphasis'>
-                    {translate('Label.IUnderstandFradulentDisputes')}
+                    {tPendingTranslation(
+                      'I understand that submitting abusive disputes is against Roblox terms and policies.',
+                      'Acknowledgment that abusive disputes violate Roblox policies.',
+                      translationKey(
+                        'Label.IUnderstandFradulentDisputes',
+                        TranslationNamespace.AgreementsManager,
+                      ),
+                    )}
                   </span>
                 }
               />
@@ -340,24 +373,33 @@ const CreatorDisputeModal: FunctionComponent<CreatorDisputeModalProps> = ({
             {translate('Heading.AreYouSure')}
           </DialogTitle>
           <span className='text-body-medium content-muted margin-none'>
-            {translate('Description.FinalDisputeInfo')}
+            {tPendingTranslation(
+              'This is the final dispute action you can take on this license offer. If the rights holder disagrees with the dispute, they may choose to submit a takedown notice or take legal action against you.',
+              'Warning shown before a creator’s final dispute.',
+              translationKey(
+                'Description.FinalDisputeInfo',
+                TranslationNamespace.AgreementsManager,
+              ),
+            )}
           </span>
         </DialogBody>
-        <DialogFooter className='flex flex-col gap-small small:flex-row small:justify-end'>
-          <Button
-            size='Large'
-            variant='Standard'
-            onClick={onCancelConfirmation}
-            isDisabled={isSubmitting}>
-            {translate('Action.Cancel')}
-          </Button>
-          <Button
-            size='Large'
-            variant='Emphasis'
-            onClick={handleContinueConfirmation}
-            isDisabled={isSubmitting}>
-            {translate('Action.Continue')}
-          </Button>
+        <DialogFooter className='flex flex-col gap-small'>
+          <div className='flex flex-row justify-between items-center width-full'>
+            <Button
+              size='Large'
+              variant='Standard'
+              onClick={onCancelConfirmation}
+              isDisabled={isSubmitting}>
+              {translate('Action.Cancel')}
+            </Button>
+            <Button
+              size='Large'
+              variant='Emphasis'
+              onClick={handleContinueConfirmation}
+              isDisabled={isSubmitting}>
+              {translate('Action.Continue')}
+            </Button>
+          </div>
         </DialogFooter>
       </DialogContent>
     </Dialog>

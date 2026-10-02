@@ -590,7 +590,7 @@ const LicenseForm = ({
     }
     if (licenseType === LicenseType.MarketplaceSale) {
       return tPendingTranslation(
-        'Revenue share will start when the first avatar item associated with the license has been sold either through Marketplace or in games that enable Marketplace.',
+        'Revenue share for marketplace licenses will start on the day the license agreement is live.',
         'Explanatory text shown in the revenue share timing section when the rights holder has selected their license type to be Marketplace sales license aka Avatar marketplace sales license.',
         translationKey(
           'Description.MarketplaceSalesRevenueShareTiming',
@@ -1254,7 +1254,7 @@ const LicenseForm = ({
           </Typography>
           <Typography color='secondary' component='p' className={classes.semanticGapLargerBottom}>
             {tPendingTranslation(
-              'Select the revenue share percentage for this license. This percentage will not be editable once any license agreement with a creator is created. Not all creations earn on Roblox. This is the percentage you may receive of the creator’s earnings under this license after platform fees.',
+              'Select the revenue share percentage for this license. This percentage will not be editable once any license agreement with a creator is created. Not all creations earn on Roblox.',
               'Description for revenue share form',
               translationKey(
                 'Description.RevenueShareEditable',
@@ -1303,7 +1303,14 @@ const LicenseForm = ({
               <div className={classes.revenueShareTimingDescriptions}>
                 {isTimeLimitedLicense && (
                   <Typography color='secondary' component='p'>
-                    {translate('Description.TimelimitedRevenueShareTiming')}
+                    {tPendingTranslation(
+                      'Revenue share for time-limited licenses will start on the day the license agreement is live, which will be the start date designated by the creator. Note, you will have the ability to accept the proposed dates from the creator.',
+                      "Description text shown to rights holders to explain how revenue share timing (otherwise known as monetization timing) works with time-limited licenses. Rights holder sets up licenses to allow Creators to use the rights holders' intellectual property in their experience; the license becomes an agreement once it has been requested by the Creator.",
+                      translationKey(
+                        'Description.TimelimitedRevenueShareTiming',
+                        TranslationNamespace.AgreementsManager,
+                      ),
+                    )}
                   </Typography>
                 )}
                 {licenseTypeRevenueShareTimingDescription != null && (

@@ -21,12 +21,13 @@ import {
   isInGameSalesLicensingEnabled as isInGameSalesLicensingEnabledFlag,
 } from '@generated/flags/contentLicensing';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
+import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { EXPLORE_LISTING_DETAILS } from '@modules/licenses/urls';
 import { formatRoyaltyRate } from '@modules/licenses/utils/format';
 import {
   getEffectiveLicenseTypeForDisplay,
+  getLicenseTypeDetailText,
   getLicenseTypeTooltipText,
-  getLicenseTypeTranslationKeys,
 } from '@modules/licenses/utils/licenseTypeTranslationKeys';
 import { Flex } from '@modules/miscellaneous/components/Flex';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
@@ -53,9 +54,14 @@ import { getRevShareTimingKeys } from '../../utils/revShareTiming';
 import { getDateRangeLabel } from '../../utils/timeLimitedLicense';
 import CreatorIntent from './CreatorIntent';
 
-const useStyles = makeStyles()(() => ({
+const useStyles = makeStyles()((theme) => ({
   inlineLinkButton: {
+    color: theme.palette.content.standard,
     paddingTop: '2px',
+    textDecoration: 'underline',
+    '&:hover': {
+      color: theme.palette.content.standard,
+    },
   },
 }));
 
@@ -77,7 +83,9 @@ const CreationDetails: React.FC<{
   experienceGuidelines: string;
   creator?: AgreementCreator;
 }> = ({ universe, effectiveLicenseType, agreement, experienceGuidelines, creator }) => {
-  const { translate } = useTranslation();
+  const translation = useTranslation();
+  const { translate } = translation;
+  const { tPendingTranslation } = useTranslationWrapper(translation);
 
   const universeDisplayName = universe?.name ?? '';
   const universeNumericId = universe?.id ?? 0;
@@ -145,7 +153,11 @@ const CreationDetails: React.FC<{
           <KeyValuePair
             label={translate('Label.ContentMaturity')}
             value={experienceGuidelines}
-            tooltipText={translate('Label.TooltipContentMaturity')}
+            tooltipText={tPendingTranslation(
+              'This is the current content maturity rating for this creation',
+              'Tooltip that explains what content maturity in the creation details section means',
+              translationKey('Label.TooltipContentMaturity', TranslationNamespace.Licenses),
+            )}
           />
 
           <KeyValuePair
@@ -184,7 +196,7 @@ const CreatorAgreementDetailsTabContent: React.FC<CreatorAgreementDetailsProps> 
   const { classes } = useStyles();
   const translation = useTranslation();
   const { translate, translateHTML } = translation;
-  const { tPendingTranslation } = useTranslationWrapper(translation);
+  const { tPendingHtmlTranslation, tPendingTranslation } = useTranslationWrapper(translation);
   const { locale } = useLocalization();
   const { logEvent } = useLicenseManagerLogger();
   const { ready: isInGameSalesLicensingFlagReady, value: inGameSalesLicensingFlagValue } = useFlag(
@@ -200,7 +212,11 @@ const CreatorAgreementDetailsTabContent: React.FC<CreatorAgreementDetailsProps> 
     isInGameSalesLicensingEnabled,
     isAvatarItemLicensingEnabled,
   );
-  const licenseTypeLabels = getLicenseTypeTranslationKeys(effectiveLicenseType);
+  const licenseTypeDetailText = getLicenseTypeDetailText(
+    effectiveLicenseType,
+    translate,
+    tPendingTranslation,
+  );
   const licenseTypeTooltipText = getLicenseTypeTooltipText(
     effectiveLicenseType,
     translate,
@@ -315,9 +331,16 @@ const CreatorAgreementDetailsTabContent: React.FC<CreatorAgreementDetailsProps> 
     ? translateHTML('Description.ConditionalOfferCreatorActions', disputeLinkTags, {
         date: formattedStatusExpireDate,
       })
-    : translateHTML('Description.DisputeReceivedLicense', disputeLinkTags, {
-        date: formattedStatusExpireDate,
-      });
+    : tPendingHtmlTranslation(
+        'If you believe that you are not using this IP in your creation, you can {linkStart}dispute this license offer{linkEnd} before {date}. If you do not dispute, this license agreement automatically becomes active on {date} and the relevant content will be subject to the accompanying guidelines and restrictions.',
+        'Pending offer guidance for creators considering a dispute.',
+        translationKey(
+          'Description.DisputeReceivedLicense',
+          TranslationNamespace.AgreementsManager,
+        ),
+        disputeLinkTags,
+        { date: formattedStatusExpireDate },
+      );
 
   const licenseThumbnailId = listing.thumbnailAssetIds?.[0];
   const licenseDisplayName = license.name ?? '';
@@ -433,7 +456,7 @@ const CreatorAgreementDetailsTabContent: React.FC<CreatorAgreementDetailsProps> 
         {isInGameSalesLicensingEnabled && (
           <KeyValuePair
             label={translate('Label.LicenseType')}
-            value={translate(licenseTypeLabels.detail)}
+            value={licenseTypeDetailText}
             tooltipText={licenseTypeTooltipText}
           />
         )}
@@ -453,7 +476,11 @@ const CreatorAgreementDetailsTabContent: React.FC<CreatorAgreementDetailsProps> 
               </LinkButton>
             </Flex>
           }
-          tooltipText={translate('Label.TooltipGuidelinesAndRestrictions')}
+          tooltipText={tPendingTranslation(
+            'This is a document that describes the restrictions and useful reference materials on how to use this IP',
+            'Tooltip shown to explain guidelines and restrictions',
+            translationKey('Label.TooltipGuidelinesAndRestrictions', TranslationNamespace.Licenses),
+          )}
         />
 
         {!isMarketplaceSaleLicense && (

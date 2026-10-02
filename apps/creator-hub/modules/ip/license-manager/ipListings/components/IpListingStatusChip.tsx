@@ -2,6 +2,9 @@ import React from 'react';
 import { ListingStatus } from '@rbx/client-content-licensing-api/v1';
 import { useTranslation } from '@rbx/intl';
 import { AccessTimeIcon, ErrorOutlineOutlinedIcon, Tooltip } from '@rbx/ui';
+import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
+import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import StatusLabel from '../../../components/StatusLabel';
 
 interface Props {
@@ -13,7 +16,9 @@ interface Props {
  * Chip showing the status of a IP listing
  */
 const IpListingStatusChip: React.FC<Props> = ({ status, isPublic }) => {
-  const { translate } = useTranslation();
+  const translation = useTranslation();
+  const { translate } = translation;
+  const { tPendingTranslation } = useTranslationWrapper(translation);
 
   if (!status) {
     return null;
@@ -50,8 +55,22 @@ const IpListingStatusChip: React.FC<Props> = ({ status, isPublic }) => {
   if (status === ListingStatus.Approved) {
     const approvedText = isPublic ? translate('Label.Public') : translate('Label.Private');
     const approvedTooltipText = isPublic
-      ? translate('Description.LicenseListingPublic')
-      : translate('Description.LicenseListingPrivate');
+      ? tPendingTranslation(
+          'This listing is public because you have one or more licenses that are public; creators will be able to discover this listing and in our license catalog',
+          'Tooltip on shown on "Public" status for a License Listing',
+          translationKey(
+            'Description.LicenseListingPublic',
+            TranslationNamespace.AgreementsManager,
+          ),
+        )
+      : tPendingTranslation(
+          'This listing is private and is not visible in our license catalog; to make this listing public, please add one or more public licenses to this listing',
+          'Tooltip shown on Private License Listings',
+          translationKey(
+            'Description.LicenseListingPrivate',
+            TranslationNamespace.AgreementsManager,
+          ),
+        );
 
     const variant = isPublic ? 'success' : 'default';
 

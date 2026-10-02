@@ -20,13 +20,15 @@ import {
   isInGameSalesLicensingEnabled as isInGameSalesLicensingEnabledFlag,
 } from '@generated/flags/contentLicensing';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
+import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { formatRoyaltyRate } from '@modules/licenses/utils/format';
 import {
   getEffectiveLicenseTypeForDisplay,
+  getLicenseTypeDetailText,
   getLicenseTypeTooltipText,
-  getLicenseTypeTranslationKeys,
 } from '@modules/licenses/utils/licenseTypeTranslationKeys';
 import { Flex } from '@modules/miscellaneous/components/Flex';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import LinkButton from '../../../components/LinkButton';
 import AgreementCreatorLink from '../../components/AgreementCreatorLink';
@@ -77,7 +79,9 @@ const CreationDetails: React.FC<{
   experienceGuidelines: string;
   creator?: AgreementCreator;
 }> = ({ universe, effectiveLicenseType, agreement, experienceGuidelines, creator }) => {
-  const { translate } = useTranslation();
+  const translation = useTranslation();
+  const { translate } = translation;
+  const { tPendingTranslation } = useTranslationWrapper(translation);
 
   const universeDisplayName = universe?.name ?? '';
   const universeCreatorName = getUniverseCreatorName(universe);
@@ -142,7 +146,11 @@ const CreationDetails: React.FC<{
           <KeyValuePair
             label={translate('Label.ContentMaturity')}
             value={experienceGuidelines}
-            tooltipText={translate('Label.TooltipContentMaturity')}
+            tooltipText={tPendingTranslation(
+              'This is the current content maturity rating for this creation',
+              'Tooltip that explains what content maturity in the creation details section means',
+              translationKey('Label.TooltipContentMaturity', TranslationNamespace.Licenses),
+            )}
           />
 
           <KeyValuePair
@@ -207,7 +215,11 @@ const AgreementDetailsTab: FunctionComponent<AgreementDetailsTabProps> = ({
     isInGameSalesLicensingEnabled,
     isAvatarItemLicensingEnabled,
   );
-  const licenseTypeLabels = getLicenseTypeTranslationKeys(effectiveLicenseType);
+  const licenseTypeDetailText = getLicenseTypeDetailText(
+    effectiveLicenseType,
+    translate,
+    tPendingTranslation,
+  );
   const licenseTypeTooltipText = getLicenseTypeTooltipText(
     effectiveLicenseType,
     translate,
@@ -339,7 +351,7 @@ const AgreementDetailsTab: FunctionComponent<AgreementDetailsTabProps> = ({
         {isInGameSalesLicensingEnabled && (
           <KeyValuePair
             label={translate('Label.LicenseType')}
-            value={translate(licenseTypeLabels.detail)}
+            value={licenseTypeDetailText}
             tooltipText={licenseTypeTooltipText}
           />
         )}
@@ -359,7 +371,11 @@ const AgreementDetailsTab: FunctionComponent<AgreementDetailsTabProps> = ({
               </LinkButton>
             </Flex>
           }
-          tooltipText={translate('Label.TooltipGuidelinesAndRestrictions')}
+          tooltipText={tPendingTranslation(
+            'This is a document that describes the restrictions and useful reference materials on how to use this IP',
+            'Tooltip shown to explain guidelines and restrictions',
+            translationKey('Label.TooltipGuidelinesAndRestrictions', TranslationNamespace.Licenses),
+          )}
         />
 
         {!isMarketplaceSaleLicense && (

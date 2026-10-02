@@ -22,6 +22,7 @@ import {
   isInGameSalesLicensingEnabled as isInGameSalesLicensingEnabledFlag,
 } from '@generated/flags/contentLicensing';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
+import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import {
   LicenseManagerClickEvent,
   LicenseManagerImpressionEvent,
@@ -36,8 +37,9 @@ import { LICENSE_APPLY_HREF } from '../urls';
 import { formatRoyaltyRate } from '../utils/format';
 import {
   getEffectiveLicenseTypeForDisplay,
+  getLicenseTypeDetailText,
+  getLicenseTypeSummaryText,
   getLicenseTypeTooltipText,
-  getLicenseTypeTranslationKeys,
 } from '../utils/licenseTypeTranslationKeys';
 import { getIsNonZeroRevShareFromLicense } from '../utils/revShare';
 
@@ -138,7 +140,16 @@ const LicenseAccordion: FunctionComponent<LicenseAccordionProps> = ({
     isInGameSalesLicensingEnabled,
     isAvatarItemLicensingEnabled,
   );
-  const licenseTypeLabels = getLicenseTypeTranslationKeys(effectiveLicenseType);
+  const licenseTypeSummaryText = getLicenseTypeSummaryText(
+    effectiveLicenseType,
+    translate,
+    tPendingTranslation,
+  );
+  const licenseTypeDetailText = getLicenseTypeDetailText(
+    effectiveLicenseType,
+    translate,
+    tPendingTranslation,
+  );
   const licenseTypeTooltipText = getLicenseTypeTooltipText(
     effectiveLicenseType,
     translate,
@@ -176,7 +187,7 @@ const LicenseAccordion: FunctionComponent<LicenseAccordionProps> = ({
               )}
               <Grid item>
                 <Typography variant='body1' color='secondary'>
-                  {translate(licenseTypeLabels.summary)}
+                  {licenseTypeSummaryText}
                 </Typography>
               </Grid>
               {showDurationInSummary && (
@@ -247,7 +258,14 @@ const LicenseAccordion: FunctionComponent<LicenseAccordionProps> = ({
                     <Tooltip
                       arrow
                       placement='right'
-                      title={translate('Label.TooltipRevShareTiming')}>
+                      title={tPendingTranslation(
+                        "'On activation' means revenue share will start when agreement is active; 'Later' is a time decided by the rights holder",
+                        'Tooltip shown to explain what revenue share timing means',
+                        translationKey(
+                          'Label.TooltipRevShareTiming',
+                          TranslationNamespace.Licenses,
+                        ),
+                      )}>
                       <InfoOutlinedIcon fontSize='medium' className={classes.icon} />
                     </Tooltip>
                   </Grid>
@@ -256,7 +274,7 @@ const LicenseAccordion: FunctionComponent<LicenseAccordionProps> = ({
             )}
             <Grid item container flexDirection='column' width='auto'>
               <Grid item>
-                <Typography variant='h2'>{translate(licenseTypeLabels.detail)}</Typography>
+                <Typography variant='h2'>{licenseTypeDetailText}</Typography>
               </Grid>
               <Grid item container className={classes.tooltipContainer}>
                 <Grid item>
@@ -293,7 +311,14 @@ const LicenseAccordion: FunctionComponent<LicenseAccordionProps> = ({
                     title={
                       license.licenseDuration?.durationType === LicenseDurationType.Perpetual
                         ? translate('Tooltip.LicenseDurationPerpetual')
-                        : translate('Tooltip.LicenseDurationTimeLimited')
+                        : tPendingTranslation(
+                            'This license grants use of the IP for a limited time',
+                            'Tooltip text shown to users viewing the license duration of a time-limited license; this tooltip explains that perpetual licenses permit the use and integration of IP (intellectual property) for an specified amount of time, after which termination will be automatic',
+                            translationKey(
+                              'Tooltip.LicenseDurationTimeLimited',
+                              TranslationNamespace.AgreementsManager,
+                            ),
+                          )
                     }>
                     <InfoOutlinedIcon
                       fontSize='medium'

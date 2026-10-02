@@ -52,7 +52,41 @@ export function getLicenseTypeTooltipText(
       translationKey('Label.TooltipCollaborationLicense', TranslationNamespace.Licenses),
     );
   }
-  return translate(getLicenseTypeTranslationKeys(licenseType).tooltip);
+  return tPendingTranslation(
+    'A marketplace license allows creators to sell IP-based items on the Marketplace',
+    'Tooltip explaining what a Avatar marketplace license means',
+    translationKey('Label.TooltipMarketplaceSaleLicense', TranslationNamespace.Licenses),
+  );
+}
+
+export function getLicenseTypeSummaryText(
+  licenseType: LicenseType,
+  translate: (key: string) => string,
+  tPendingTranslation: TPendingTranslationFunction,
+): string {
+  if (licenseType === LicenseType.MarketplaceSale) {
+    return tPendingTranslation(
+      'Marketplace license',
+      'Label for when we want to show the license type Avatar marketplace (as opposed to In-game sales or Full Experience)',
+      translationKey('Label.LicenseTypeMarketplaceSaleLicense', TranslationNamespace.Licenses),
+    );
+  }
+  return translate(getLicenseTypeTranslationKeys(licenseType).summary);
+}
+
+export function getLicenseTypeDetailText(
+  licenseType: LicenseType,
+  translate: (key: string) => string,
+  tPendingTranslation: TPendingTranslationFunction,
+): string {
+  if (licenseType === LicenseType.MarketplaceSale) {
+    return tPendingTranslation(
+      'Marketplace',
+      'Short hand label for when we want to show the license type Avatar marketplace (as opposed to In-game sales or Full Experience)',
+      translationKey('Label.LicenseTypeMarketplaceSale', TranslationNamespace.Licenses),
+    );
+  }
+  return translate(getLicenseTypeTranslationKeys(licenseType).detail);
 }
 
 /** Falls back to Full Experience when the runtime flag for the API license type is disabled. */

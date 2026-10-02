@@ -734,11 +734,25 @@ const MatchOfferPanelContent = ({
       buttons={footerButtons}>
       <div className={creationTile == null ? 'margin-bottom-small' : undefined}>
         <Typography color='primary' component='p' className={classes.largeBottomMargin}>
-          {translate('Description.AgreementsSentInfo')}
+          {tPendingTranslation(
+            'Sending an offer will allow the creator to continue using your IP in the selected creation. In return, sales will be subject to revenue share and the creator is expected to adhere to the terms, including Content Standards and Brand Guidelines, of the selected license. Offers will be sent to creators and they will have 14 days to dispute.',
+            'Explains outcomes of sending a license offer to creators.',
+            translationKey(
+              'Description.AgreementsSentInfo',
+              TranslationNamespace.AgreementsManager,
+            ),
+          )}
         </Typography>
 
         <Typography variant='h6' component='h2' gutterBottom>
-          {translate('Heading.CreationSendingAgreement')}
+          {tPendingTranslation(
+            'Creation you’re sending an offer to',
+            'Heading for the creation receiving a license offer.',
+            translationKey(
+              'Heading.CreationSendingAgreement',
+              TranslationNamespace.AgreementsManager,
+            ),
+          )}
         </Typography>
         <div>
           {creationTile ??
@@ -769,7 +783,14 @@ const MatchOfferPanelContent = ({
         </Typography>
 
         <Typography color='primary' component='p' className={classes.largeBottomMargin}>
-          {translate('Description.ChooseLicenseForAgreement')}
+          {tPendingTranslation(
+            'Choose which license you would like to offer the creator.',
+            'Instructions for selecting a license to offer.',
+            translationKey(
+              'Description.ChooseLicenseForAgreement',
+              TranslationNamespace.AgreementsManager,
+            ),
+          )}
         </Typography>
 
         <Flex flexDirection='column' gap={12}>

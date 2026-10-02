@@ -376,17 +376,25 @@ const GroupRoles: FunctionComponent<React.PropsWithChildren<GroupRolesProps>> = 
         };
 
         setLocalRoles((prevRoles) => {
-          if (!prevRoles) {
-            return prevRoles;
-          }
-          const memberIndex = prevRoles.findIndex(
-            (r) => r.metadata?.id === DefaultMemberRoleIdNumber,
+          // A fast refetch may already contain the created role; keep exactly one entry.
+          const roles = (prevRoles ?? []).filter(
+            (existingRole) => existingRole.metadata?.id !== createRoleResponse.id,
           );
-          const insertIndex = memberIndex >= 0 ? memberIndex + 1 : prevRoles.length;
+          const lowestRoleIndex = roles.findIndex(
+            (existingRole) =>
+              existingRole.metadata?.id !== DefaultMemberRoleIdNumber &&
+              existingRole.metadata?.rank !== GuestRoleRank,
+          );
+          // The host resolves this flag from group-settings.hasLegacyAutoAssignRole.
+          // Roles are ascending: preserve the auto-assigned lowest role, or insert above base.
+          const insertionIndex =
+            lowestRoleIndex === -1
+              ? roles.length
+              : lowestRoleIndex + (showLowestRoleWarning ? 1 : 0);
           return [
-            ...prevRoles.slice(0, insertIndex),
+            ...roles.slice(0, insertionIndex),
             roleCreationMetadata,
-            ...prevRoles.slice(insertIndex),
+            ...roles.slice(insertionIndex),
           ];
         });
         setSelectedRole(roleCreationMetadata);
@@ -403,7 +411,14 @@ const GroupRoles: FunctionComponent<React.PropsWithChildren<GroupRolesProps>> = 
         setIsRoleSaving(false);
       }
     },
-    [organization, refreshPermission, showToast, translateWithNamespace, createRoleAsync],
+    [
+      organization,
+      refreshPermission,
+      showToast,
+      translateWithNamespace,
+      createRoleAsync,
+      showLowestRoleWarning,
+    ],
   );
 
   const handleUpdateRoleSettings = useCallback(

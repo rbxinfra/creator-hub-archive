@@ -4,6 +4,9 @@ import type { AgreementCandidateType } from '@rbx/client-content-licensing-api/v
 import { Button } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import { Typography, Radio, RadioGroup, FormControlLabel } from '@rbx/ui';
+import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
+import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import useIpSnackbar, { useNeutralIpSnackbar } from '../../../hooks/useIpSnackbar';
 import {
   LicenseManagerClickEvent,
@@ -36,7 +39,9 @@ const IgnoreMatchPanelContent: FunctionComponent<IgnoreMatchPanelContentProps> =
   onClose,
   onIgnored,
 }) => {
-  const { translate } = useTranslation();
+  const translation = useTranslation();
+  const { translate } = translation;
+  const { tPendingTranslation } = useTranslationWrapper(translation);
   const { logEvent } = useLicenseManagerLogger();
   const { enqueueErrorSnackbar } = useIpSnackbar();
   const enqueueNeutralSnackbar = useNeutralIpSnackbar();
@@ -129,7 +134,11 @@ const IgnoreMatchPanelContent: FunctionComponent<IgnoreMatchPanelContentProps> =
   const ignoreReasonOptions: Array<{ reason: IgnoreReason; label: string }> = [
     {
       reason: IgnoreReason.IgnoredNotInterested,
-      label: translate('Label.IgnoreReasonNotInterested'),
+      label: tPendingTranslation(
+        'I do not want to make an offer.',
+        'Reason an IP holder selects to dismiss a match because they are not interested in it.',
+        translationKey('Label.IgnoreReasonNotInterested', TranslationNamespace.AgreementsManager),
+      ),
     },
     {
       reason: IgnoreReason.IgnoredDoesNotUseMyIp,

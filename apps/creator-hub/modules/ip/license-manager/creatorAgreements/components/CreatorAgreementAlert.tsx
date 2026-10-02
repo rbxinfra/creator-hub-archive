@@ -12,6 +12,7 @@ import { Locale, useLocalization, useTranslation } from '@rbx/intl';
 import { useLocalStorage } from '@rbx/react-utilities';
 import { Alert, AlertTitle, Button, makeStyles } from '@rbx/ui';
 import { isImageAttachmentEnabledInLicenseApplication } from '@generated/flags/contentLicensing';
+import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { isNonEmptyString } from '@modules/miscellaneous/utils';
 import AgreementDetailsTabs from '../../agreements/enums/AgreementDetailsTabs';
 import {
@@ -22,7 +23,11 @@ import {
   getConditionalChangeRequestWindowExpireDate,
 } from '../../agreements/utils/agreementActivity';
 import formatDate from '../../agreements/utils/formatDate';
-import { getLatestDisputeReasonLabelKey, MAX_DISPUTE_ATTEMPTS } from '../../utils/disputeReason';
+import {
+  getLatestDisputeReasonLabelKey,
+  MAX_DISPUTE_ATTEMPTS,
+  translateDisputeReasonKey,
+} from '../../utils/disputeReason';
 import { LicenseManagerClickEvent, useLicenseManagerLogger } from '../../utils/logger';
 import { isWithinThreeDaysOfDate } from '../../utils/timeLimitedLicense';
 
@@ -362,7 +367,9 @@ const CreatorAgreementAlert: React.FC<Props> = ({
   handlePitchImageRejectedEditImages,
 }) => {
   const { locale } = useLocalization();
-  const { translate } = useTranslation();
+  const translation = useTranslation();
+  const { translate } = translation;
+  const { tPendingTranslation } = useTranslationWrapper(translation);
   const {
     classes: { fullWidth, alertAction, buttonContainer, actionButtonLabel },
   } = useStyles();
@@ -496,7 +503,11 @@ const CreatorAgreementAlert: React.FC<Props> = ({
     } else {
       // Otherwise, alertTypes with bodyTextHasReason are Disputed, DisputeAccepted, and DisputeMaxed
       bodyText = translate(content.bodyText, {
-        reason: translate(getLatestDisputeReasonLabelKey(agreement)),
+        reason: translateDisputeReasonKey(
+          getLatestDisputeReasonLabelKey(agreement),
+          translate,
+          tPendingTranslation,
+        ),
       });
     }
   }

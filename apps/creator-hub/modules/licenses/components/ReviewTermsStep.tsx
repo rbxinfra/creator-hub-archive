@@ -1,6 +1,6 @@
 import type { FunctionComponent } from 'react';
 import React, { useState, useCallback, useId } from 'react';
-import type { LicenseResponse } from '@rbx/client-content-licensing-api/v1';
+import { LicenseType, type LicenseResponse } from '@rbx/client-content-licensing-api/v1';
 import { Checkbox } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import { Button, FormControlLabel, FormHelperText, Grid, Typography } from '@rbx/ui';
@@ -12,11 +12,12 @@ import {
   LicenseManagerImpressionEvent,
   useLicenseManagerLoggerLogOnce,
 } from '@modules/ip/license-manager/utils/logger';
-import { PageLoading } from '@modules/miscellaneous/components';
+import { Link, PageLoading } from '@modules/miscellaneous/components';
 import { Flex } from '@modules/miscellaneous/components/Flex';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import useApplyToLicenseContainerStyles from '../containers/ApplyToLicenseContainer.styles';
+import { MARKETPLACE_FEES_AND_COMMISSIONS_HREF } from '../urls';
 
 export interface ReviewTermsState {
   isConsentChecked: boolean;
@@ -44,7 +45,7 @@ const ReviewTermsStep: FunctionComponent<ReviewTermsStepProps> = ({
 }) => {
   const translation = useTranslation();
   const { translate, translateHTML } = translation;
-  const { tPendingHtmlTranslation } = useTranslationWrapper(translation);
+  const { tPendingHtmlTranslation, tPendingTranslation } = useTranslationWrapper(translation);
   const { classes } = useApplyToLicenseContainerStyles();
   const { isFetched } = useSettings();
   const guidelinesCheckboxLabelId = useId();
@@ -138,6 +139,20 @@ const ReviewTermsStep: FunctionComponent<ReviewTermsStepProps> = ({
       },
     },
   ];
+  const marketplaceTermTags = [
+    ...termTags,
+    {
+      opening: 'linkStart',
+      closing: 'linkEnd',
+      content(chunks: React.ReactNode) {
+        return (
+          <Link href={MARKETPLACE_FEES_AND_COMMISSIONS_HREF} target='_blank'>
+            {chunks}
+          </Link>
+        );
+      },
+    },
+  ];
 
   if (!isFetched) {
     return <PageLoading />;
@@ -159,19 +174,29 @@ const ReviewTermsStep: FunctionComponent<ReviewTermsStepProps> = ({
           width='50%'>
           <Grid item>
             <Typography variant='body2'>
-              {tPendingHtmlTranslation(
-                '{boldStart}Revenue Share & Data.{boldEnd} The rights holder will receive a share of the gross Robux you earn from the licensed creation. They will also receive certain data about the creation. Some rights holders may defer collecting their revenue share on a license to a future date of their choosing.',
-                'Migrated from a json, contact Angelica Quach (aquach) for more info',
-                translationKey('Label.TermsRevShareAndData', TranslationNamespace.Licenses),
-                termTags,
-              )}
+              {license.licenseType === LicenseType.MarketplaceSale
+                ? tPendingHtmlTranslation(
+                    '{boldStart}Revenue Share & Data.{boldEnd} The rights holder will receive a share of the gross Robux you earn from the licensed creation. They will also receive certain data about the creation. Some rights holders may defer collecting their revenue share on a license to a future date of their choosing. Once the rights holder has accepted your offer, you will link this license to the IP-based items (and only those items) during publication. Sales of the IP-based items will continue to be subject to {linkStart}marketplace fees{linkEnd}, before the revenue share with the rights holder.',
+                    'Updated terms for revenue share and data shown to creators in the license request flow for a marketplace license',
+                    translationKey(
+                      'Label.TermsRevShareAndDataMarketplaceLicense',
+                      TranslationNamespace.Licenses,
+                    ),
+                    marketplaceTermTags,
+                  )
+                : tPendingHtmlTranslation(
+                    '{boldStart}Revenue Share & Data.{boldEnd} The rights holder will receive a share of the gross Robux you earn from the licensed creation. They will also receive certain data about the creation. Some rights holders may defer collecting their revenue share on a license to a future date of their choosing.',
+                    'License request terms covering revenue share and data.',
+                    translationKey('Label.TermsRevShareAndData', TranslationNamespace.Licenses),
+                    termTags,
+                  )}
             </Typography>
           </Grid>
           <Grid item>
             <Typography variant='body2'>
               {tPendingHtmlTranslation(
                 '{boldStart}Content Standards & Brand Guidelines.{boldEnd} You must comply with all Content Standards and Brand Guidelines provided by the rights holder.',
-                'Migrated from a json, contact Angelica Quach (aquach) for more info',
+                'License request terms covering content standards and brand guidelines.',
                 translationKey('Label.TermsContentStandards', TranslationNamespace.Licenses),
                 termTags,
               )}
@@ -200,7 +225,17 @@ const ReviewTermsStep: FunctionComponent<ReviewTermsStepProps> = ({
           <Grid item>
             <Typography variant='body2'>
               {tPendingHtmlTranslation(
-                '{boldStart}License Expiration and Termination.{boldEnd} In the scenario that the time-limited license expires or the license is terminated (by you, the rights holder, or Roblox), you may be required to stop using the IP, including removing the licensed IP from your content or halting sales of the content if the content cannot be modified. Learn more here.',
+                '{boldStart}Cancellations.{boldEnd} You can cancel a pending license request under certain conditions, including after a rights holder sends a conditional approval.',
+                'Terms for Cancellation shown to creators as part of their license request flow',
+                translationKey('Label.TermsCancellation', TranslationNamespace.Licenses),
+                termTags,
+              )}
+            </Typography>
+          </Grid>
+          <Grid item>
+            <Typography variant='body2'>
+              {tPendingHtmlTranslation(
+                '{boldStart}License Expiration and Termination.{boldEnd} In the scenario that the time-limited license expires or the license is terminated (by you, the rights holder, or Roblox), you may be required to stop using the IP, including removing the licensed IP from your content or halting sales of the content if the content cannot be modified.',
                 'Terms specific to Termination that is shown to Creator\'s in the "Acknowledge Terms" step when they are requesting a license. An approved license request would allow the Creator to use the rights holder\'s IP (intellectual property) in their creation.',
                 translationKey('Label.TermsTerminationV2', TranslationNamespace.Licenses),
                 termTags,
@@ -211,7 +246,7 @@ const ReviewTermsStep: FunctionComponent<ReviewTermsStepProps> = ({
             <Typography variant='body2'>
               {tPendingHtmlTranslation(
                 '{boldStart}Inbox for Updates.{boldEnd} Keep an eye on your Inbox messages for important communications from the rights holder, such as change requests to conform with their Content Standards and Brand Guidelines. Some requests may require a timely response. Failure to respond could result in loss of your license.',
-                'Migrated from a json, contact Angelica Quach (aquach) for more info',
+                'License request terms covering inbox updates and timely responses.',
                 translationKey('Label.TermsInboxForUpdates', TranslationNamespace.Licenses),
                 termTags,
               )}
@@ -294,7 +329,11 @@ const ReviewTermsStep: FunctionComponent<ReviewTermsStepProps> = ({
               }
               label={
                 <span id={consentCheckboxLabelId}>
-                  {translate('Label.ParentalConsentCheckbox')}
+                  {tPendingTranslation(
+                    'I am over the age of 18 or am the authorized parent or legal guardian of the creator',
+                    'Confirmation of creator adulthood or guardian authorization.',
+                    translationKey('Label.ParentalConsentCheckbox', TranslationNamespace.Licenses),
+                  )}
                 </span>
               }
             />

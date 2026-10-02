@@ -174,7 +174,7 @@ const MarketplaceAgreementRevenueTargetsContent: FunctionComponent<
           hasCloseAffordance={false}>
           {agreementStatus === AgreementStatus.Cancelled
             ? tPendingTranslation(
-                'This license request or agreement was cancelled, so no additional avatar items can be attached to it.',
+                'This license request or agreement was cancelled. No additional avatar items can be attached to it.',
                 'Description shown in Marketplace creation details for a cancelled license agreement.',
                 translationKey(
                   'Description.CancelledMarketplaceSales',
@@ -182,7 +182,7 @@ const MarketplaceAgreementRevenueTargetsContent: FunctionComponent<
                 ),
               )
             : tPendingTranslation(
-                'This license request or agreement was archived, so no additional avatar items can be attached to it.',
+                'This license request or agreement was archived.',
                 'Description shown in Marketplace creation details for an archived license agreement.',
                 translationKey(
                   'Description.ArchivedMarketplaceSales',
@@ -200,7 +200,7 @@ const MarketplaceAgreementRevenueTargetsContent: FunctionComponent<
           hasCloseAffordance={false}>
           {revenueTargets.length > 0
             ? tPendingTranslation(
-                'This license agreement is no longer active, so the following avatar items have been taken off-sale.',
+                'This license agreement is no longer active. The following avatar items have been taken off-sale.',
                 'Notice shown above avatar items in the creation details section when their Avatar Marketplace license agreement has expired or terminated.',
                 translationKey(
                   'Description.NoLongerActiveMarketplaceSales',

@@ -8,6 +8,7 @@ import {
   AgreementStatus,
   RevenueTargetType,
 } from '@rbx/client-content-licensing-api/v1';
+import type { TPendingTranslationFunction } from '@modules/analytics-translations/types';
 import {
   DAYS_FOR_CREATOR_TO_COMPLETE_CHANGE_REQUEST,
   DAYS_FOR_CREATOR_TO_COMPLETE_CONDITIONAL_CHANGE_REQUEST,
@@ -16,7 +17,7 @@ import {
   MS_PER_DAY,
 } from '../../constants';
 import { resolveCancellationNotesToLabelKey } from '../../utils/cancellationReason';
-import { getReasonFromString } from '../../utils/disputeReason';
+import { getReasonFromString, translateDisputeReasonKey } from '../../utils/disputeReason';
 
 export const TIME_TO_RESPONSE_TO_NEW_CHANGE_REQUEST =
   DAYS_FOR_CREATOR_TO_COMPLETE_CHANGE_REQUEST * MS_PER_DAY;
@@ -528,6 +529,7 @@ export const getNotesBodyFromAgreementActivity = (
   ) => string,
   listingName: string,
   registeredRevenueTargetName?: string,
+  tPendingTranslation?: TPendingTranslationFunction,
 ): string => {
   const { transition } = activity;
 
@@ -549,7 +551,10 @@ export const getNotesBodyFromAgreementActivity = (
   }
 
   if (transition === AgreementTransition.DisputeOffer) {
-    return translate(getReasonFromString(activity.notes ?? ''));
+    const reasonKey = getReasonFromString(activity.notes ?? '');
+    return tPendingTranslation
+      ? translateDisputeReasonKey(reasonKey, translate, tPendingTranslation)
+      : translate(reasonKey);
   }
 
   return activity.notes ?? translate('Label.Unknown');

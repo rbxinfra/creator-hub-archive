@@ -22,7 +22,10 @@ import { isNonEmptyString } from '@modules/miscellaneous/utils';
 import ReportIpMessageMenu from '../../../components/ReportIpMessageMenu';
 import { EXTERNAL_EXPERIENCE_HREF } from '../../urls';
 import { getCreatorDisplayName } from '../../utils/creatorName';
-import { getLatestDisputeReasonLabelKey } from '../../utils/disputeReason';
+import {
+  getLatestDisputeReasonLabelKey,
+  translateDisputeReasonKey,
+} from '../../utils/disputeReason';
 import { LicenseManagerClickEvent, useLicenseManagerLogger } from '../../utils/logger';
 import AgreementDetailsTabs from '../enums/AgreementDetailsTabs';
 import normalizeTerminatesAt from '../utils/agreement';
@@ -531,7 +534,11 @@ const IphAgreementAlerts: React.FC<IphAgreementAlertsProps> = ({
   const creatorDisplayName = getCreatorDisplayName(creatorType, creatorName);
   const bodyTranslationArgs = {
     creatorName: creatorDisplayName,
-    disputeReason: translate(getLatestDisputeReasonLabelKey(agreement)),
+    disputeReason: translateDisputeReasonKey(
+      getLatestDisputeReasonLabelKey(agreement),
+      translate,
+      tPendingTranslation,
+    ),
     cancelReason: translate(getCancelReasonLabelKey(agreement.activityLog ?? [])),
     listingName,
     date: formatDate(bodyDate, alertLocale),
