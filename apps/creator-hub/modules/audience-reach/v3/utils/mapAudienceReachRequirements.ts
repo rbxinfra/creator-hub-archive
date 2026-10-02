@@ -22,7 +22,8 @@ export const AudienceReachDestination = {
   PublishingPermissions: 'PublishingPermissions',
   AccountSecurity: 'AccountSecurity',
   Questionnaire: 'Questionnaire',
-  EngagementDocs: 'EngagementDocs',
+  ExpediteReview: 'ExpediteReview',
+  RefundExpeditedFee: 'RefundExpeditedFee',
   PayPublishingFee: 'PayPublishingFee',
 } as const;
 
@@ -34,6 +35,8 @@ export type TMapAudienceReachRequirementsInput = {
   ageBracket?: AgeBracketEnum;
   isGroupMemberNotOwner: boolean;
   reach: TPublishingAudienceReach;
+  /** Epoch milliseconds, compared with the expedited fee's refund date. */
+  now: number;
 };
 
 type TRequirementDestination = {
@@ -68,12 +71,9 @@ const mapIdentityVerification = (
   const hasEligibility = (eligibility: CreatorEligibilityEnum) =>
     input.eligibility.includes(eligibility);
 
+  // Only the owner can verify, so there's nowhere useful to send a group member.
   if (input.isGroupMemberNotOwner) {
-    return {
-      variant: 'OwnerIdentity',
-      status: 'Incomplete',
-      destination: AudienceReachDestination.PublishingPermissions,
-    };
+    return { variant: 'OwnerIdentity', status: 'Incomplete' };
   }
 
   if (input.ageBracket === AgeBracketEnum.Under13) {
@@ -106,11 +106,7 @@ const mapTwoStepVerification = (
   input: TMapAudienceReachRequirementsInput,
 ): TAudienceReachRequirementsModel['twoStepVerification'] => {
   if (input.isGroupMemberNotOwner) {
-    return {
-      variant: 'GroupOwner',
-      status: 'Incomplete',
-      destination: AudienceReachDestination.PublishingPermissions,
-    };
+    return { variant: 'GroupOwner', status: 'Incomplete' };
   }
 
   const isComplete = input.eligibility.includes(CreatorEligibilityEnum.Has2SvEnabled);
@@ -137,8 +133,19 @@ const isEngagementThresholdPending = (reach: TPublishingAudienceReach): boolean 
 const mapHighlyEngagedPlayers = (
   reach: TPublishingAudienceReach,
   noticeKeys: Set<AudienceReachNoticeKeyEnum>,
+  now: number,
 ): TAudienceReachRequirementsModel['highlyEngagedPlayers'] => {
   const expeditedFee = reach.expeditedPublishingFee;
+  // Only a paid fee can be refunded, so other statuses get neither the refund copy nor the action.
+  const refundEligibleAt =
+    expeditedFee.status === PublishingFeeStatusEnum.Paid
+      ? toDate(expeditedFee.refundAvailableAt)
+      : undefined;
+  // Matches v2, which only offers expediting when core-content sends the upsell and the experience
+  // isn't eligible for allowlist self-enrollment instead.
+  const canExpedite =
+    noticeKeys.has(AudienceReachNoticeKeyEnum.ExpeditedUpsell) &&
+    !noticeKeys.has(AudienceReachNoticeKeyEnum.AllowlistSelfEnrollment);
   const isExpedited =
     expeditedFee.status === PublishingFeeStatusEnum.Paid ||
     noticeKeys.has(AudienceReachNoticeKeyEnum.ExpeditedPending) ||
@@ -149,9 +156,11 @@ const mapHighlyEngagedPlayers = (
 
   if (isExpedited) {
     state = 'ExpeditedReview';
+    if (refundEligibleAt !== undefined && refundEligibleAt.getTime() <= now) {
+      destination = AudienceReachDestination.RefundExpeditedFee;
+    }
   } else if (noticeKeys.has(AudienceReachNoticeKeyEnum.ThresholdAtRisk)) {
     state = 'AtRisk';
-    destination = AudienceReachDestination.EngagementDocs;
   } else if (
     players.status === HighlyEngagedPlayersStatusEnum.Exempt ||
     (players.status === HighlyEngagedPlayersStatusEnum.NotApplicable &&
@@ -162,15 +171,14 @@ const mapHighlyEngagedPlayers = (
     state = 'Complete';
   } else {
     state = 'Incomplete';
-    destination = AudienceReachDestination.EngagementDocs;
+    destination = canExpedite ? AudienceReachDestination.ExpediteReview : undefined;
   }
 
   return {
     state,
     count: players.engagedPlayersCount ?? 0,
     updatedAt: toDate(players.updatedAt),
-    refundEligibleAt:
-      state === 'ExpeditedReview' ? toDate(expeditedFee.refundAvailableAt) : undefined,
+    refundEligibleAt: state === 'ExpeditedReview' ? refundEligibleAt : undefined,
     destination,
   };
 };
@@ -226,7 +234,7 @@ export const mapAudienceReachRequirements = (
       status: input.reach.contentMaturity.isUnrated ? 'Incomplete' : 'Complete',
       destination: AudienceReachDestination.Questionnaire,
     },
-    highlyEngagedPlayers: mapHighlyEngagedPlayers(input.reach, noticeKeys),
+    highlyEngagedPlayers: mapHighlyEngagedPlayers(input.reach, noticeKeys, input.now),
     publishingFee: mapPublishingFee(input),
   };
 };

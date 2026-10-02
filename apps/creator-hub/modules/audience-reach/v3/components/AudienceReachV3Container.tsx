@@ -1,9 +1,9 @@
 import { useCallback, useMemo, useState, type FC } from 'react';
 import { useRouter } from 'next/router';
 import { useQueryClient } from '@tanstack/react-query';
+import { CreatorTierEnum } from '@rbx/client-core-content-api/v1';
 import { TransactionVariantEnum } from '@rbx/client-core-content-transaction-api/v1';
 import type { TPublishingAudienceReachProps } from '@rbx/creator-publishing/Publishing';
-import { getProductionCreatorHubUrl } from '@rbx/env-utils';
 import { Snackbar } from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
@@ -18,6 +18,7 @@ import {
   ExperienceQuestionnaireRoute,
   PublishingPermissionsRoute,
 } from '../../v1/constants/audienceReachConstants';
+import ExpeditedReviewDialog from '../../v2/components/ExpeditedReviewDialog';
 import TransactionDepositDialog from '../../v2/components/TransactionDepositDialog';
 import { audienceReachQueryKey } from '../../v2/hooks/useUniverseAudienceReach';
 import type { TAudienceReachV3Props } from '../types/audienceReachV3';
@@ -46,22 +47,26 @@ const AudienceReachV3Container: FC<TPublishingAudienceReachProps> = ({
   const eligibilityQuery = useCreatorEligibility();
   const { refetch: refetchEligibility } = eligibilityQuery;
   const [isFeeDialogOpen, setIsFeeDialogOpen] = useState(false);
+  const [isExpeditedDialogOpen, setIsExpeditedDialogOpen] = useState(false);
+  // Captured once so the refund-eligible row doesn't flip between renders.
+  const [renderedAt] = useState(() => Date.now());
   const [snackbarMessage, setSnackbarMessage] = useState<string | null>(null);
 
   const selectDestination = useCallback(
     (destination: TAudienceReachDestination) => {
       switch (destination) {
+        // Account settings live on www, so open them in a new tab to keep the publishing flow.
         case AudienceReachDestination.IdVerification:
-          window.location.assign(idVerificationActionUrl);
+          window.open(idVerificationActionUrl, '_blank', 'noopener,noreferrer');
           return;
         case AudienceReachDestination.AgeVerification:
-          window.location.assign(ageVerificationActionUrl);
+          window.open(ageVerificationActionUrl, '_blank', 'noopener,noreferrer');
           return;
         case AudienceReachDestination.ParentPermission:
-          window.location.assign(parentLinkActionUrl);
+          window.open(parentLinkActionUrl, '_blank', 'noopener,noreferrer');
           return;
         case AudienceReachDestination.AccountSecurity:
-          window.location.assign(getAccountSecurityUrl());
+          window.open(getAccountSecurityUrl(), '_blank', 'noopener,noreferrer');
           return;
         case AudienceReachDestination.PublishingPermissions:
           void router.push(PublishingPermissionsRoute);
@@ -71,12 +76,9 @@ const AudienceReachV3Container: FC<TPublishingAudienceReachProps> = ({
             `/dashboard/creations/experiences/${universeId}${ExperienceQuestionnaireRoute}`,
           );
           return;
-        case AudienceReachDestination.EngagementDocs:
-          window.open(
-            `${getProductionCreatorHubUrl(process.env.buildTarget)}/docs/production/publishing/kids-and-select#publishing-requirements`,
-            '_blank',
-            'noopener,noreferrer',
-          );
+        case AudienceReachDestination.ExpediteReview:
+        case AudienceReachDestination.RefundExpeditedFee:
+          setIsExpeditedDialogOpen(true);
           return;
         case AudienceReachDestination.PayPublishingFee:
           setIsFeeDialogOpen(true);
@@ -94,6 +96,7 @@ const AudienceReachV3Container: FC<TPublishingAudienceReachProps> = ({
       ageBracket: eligibilityQuery.data.ageBracket,
       isGroupMemberNotOwner,
       reach: audienceReach,
+      now: renderedAt,
     });
     const select = (destination?: TAudienceReachDestination) =>
       destination === undefined ? undefined : () => selectDestination(destination);
@@ -136,7 +139,14 @@ const AudienceReachV3Container: FC<TPublishingAudienceReachProps> = ({
         },
       },
     };
-  }, [audienceReach, eligibilityQuery.data, isGroupMemberNotOwner, isPrivate, selectDestination]);
+  }, [
+    audienceReach,
+    eligibilityQuery.data,
+    isGroupMemberNotOwner,
+    isPrivate,
+    renderedAt,
+    selectDestination,
+  ]);
 
   const closeSnackbar = useCallback(() => setSnackbarMessage(null), []);
   // The publishing flow owns the reach query; invalidating its key refetches it and updates props.
@@ -182,6 +192,16 @@ const AudienceReachV3Container: FC<TPublishingAudienceReachProps> = ({
           forceGroupFunds={refundableFee.forceGroupFunds}
         />
       ) : null}
+      <ExpeditedReviewDialog
+        universeId={universeId}
+        isAccountAllAgesTier={audienceReach.creatorReach.creatorTier === CreatorTierEnum.Everyone}
+        isRated={!audienceReach.contentMaturity.isUnrated}
+        expeditedPublishingFee={audienceReach.expeditedPublishingFee}
+        open={isExpeditedDialogOpen}
+        onOpenChange={setIsExpeditedDialogOpen}
+        openSuccessSnackbar={setSnackbarMessage}
+        groupId={groupId}
+      />
       {snackbarMessage !== null ? (
         <Snackbar
           title={snackbarMessage}

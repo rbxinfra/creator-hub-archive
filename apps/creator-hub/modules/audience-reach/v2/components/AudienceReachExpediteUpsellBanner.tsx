@@ -4,14 +4,11 @@ import {
   PublishingFeeStatusEnum,
   type GetUniverseAudienceReachResponseRefundablePublishingFee,
 } from '@rbx/client-core-content-api/v1';
-import { TransactionVariantEnum } from '@rbx/client-core-content-transaction-api/v1';
 import { Alert } from '@rbx/foundation-ui';
 import { useLocalization, useTranslation } from '@rbx/intl';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import ExpeditedIneligibleDialog from '../../v1/components/ExpeditedIneligibleDialog';
 import { SelectReviewDocsLink } from '../../v1/constants/audienceReachConstants';
-import TransactionDepositDialog from './TransactionDepositDialog';
-import TransactionRefundDialog from './TransactionRefundDialog';
+import ExpeditedReviewDialog from './ExpeditedReviewDialog';
 
 interface AudienceReachExpediteUpsellBannerProps {
   universeId: number;
@@ -41,7 +38,6 @@ const AudienceReachExpediteUpsellBanner: FC<AudienceReachExpediteUpsellBannerPro
   }
 
   const expeditedReviewFee = expeditedPublishingFee.amount ?? null;
-  const expeditedReviewFeeRefundPeriodDays = expeditedPublishingFee.refundPeriodDays;
   const refundEligibleTime = expeditedPublishingFee.refundAvailableAt
     ? new Date(expeditedPublishingFee.refundAvailableAt)
     : null;
@@ -73,66 +69,6 @@ const AudienceReachExpediteUpsellBanner: FC<AudienceReachExpediteUpsellBannerPro
       TranslationNamespace.AudienceReach,
       'Description.ExpeditedReviewBanner',
       { number: numberFormatter.format(expeditedReviewFee ?? 0) },
-    );
-  }
-
-  const expeditedDialogBody = (
-    <>
-      <p className='text-body-medium margin-none'>
-        {translateWithNamespace(
-          TranslationNamespace.AudienceReach,
-          'Description.ExpeditedReviewModal1',
-          { number: String(expeditedReviewFeeRefundPeriodDays ?? 0) },
-        )}
-      </p>
-      <p className='text-body-medium margin-none'>
-        {translateWithNamespace(
-          TranslationNamespace.AudienceReach,
-          'Description.ExpeditedReviewModal2',
-          { number: String(expeditedReviewFeeRefundPeriodDays ?? 0) },
-        )}
-      </p>
-    </>
-  );
-
-  let ctaDialog;
-  if (hasDeposit) {
-    ctaDialog = (
-      <TransactionRefundDialog
-        universeId={universeId}
-        amount={expeditedReviewFee ?? 0}
-        open={isDialogOpen}
-        onOpenChange={setIsDialogOpen}
-        openSuccessSnackbar={openSuccessSnackbar}
-      />
-    );
-  } else if (isRated && isAccountAllAgesTier) {
-    ctaDialog = (
-      <TransactionDepositDialog
-        universeId={universeId}
-        variant={TransactionVariantEnum.Expedited}
-        open={isDialogOpen}
-        onOpenChange={setIsDialogOpen}
-        openSuccessSnackbar={openSuccessSnackbar}
-        modalHeading={translateWithNamespace(
-          TranslationNamespace.AudienceReach,
-          'Heading.ExpeditedReviewModal',
-        )}
-        modalBody={expeditedDialogBody}
-        fee={expeditedReviewFee}
-        groupId={groupId}
-        forceGroupFunds={expeditedPublishingFee.forceGroupFunds}
-      />
-    );
-  } else {
-    ctaDialog = (
-      <ExpeditedIneligibleDialog
-        open={isDialogOpen}
-        onOpenChange={setIsDialogOpen}
-        universeId={universeId}
-        isRated={isRated}
-        isAccountAllAgesTier={isAccountAllAgesTier}
-      />
     );
   }
 
@@ -171,7 +107,16 @@ const AudienceReachExpediteUpsellBanner: FC<AudienceReachExpediteUpsellBannerPro
           <span>{bannerDescription}</span>
         </div>
       </Alert>
-      {ctaDialog}
+      <ExpeditedReviewDialog
+        universeId={universeId}
+        isAccountAllAgesTier={isAccountAllAgesTier}
+        isRated={isRated}
+        expeditedPublishingFee={expeditedPublishingFee}
+        open={isDialogOpen}
+        onOpenChange={setIsDialogOpen}
+        openSuccessSnackbar={openSuccessSnackbar}
+        groupId={groupId}
+      />
     </>
   );
 };
