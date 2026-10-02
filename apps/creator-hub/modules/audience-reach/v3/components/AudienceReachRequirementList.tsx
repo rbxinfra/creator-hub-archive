@@ -1,5 +1,6 @@
 import type { FC } from 'react';
-import { Card, List } from '@rbx/foundation-ui';
+import { Fragment } from 'react';
+import { Divider, List } from '@rbx/foundation-ui';
 import type { TAudienceReachRequirementCopy } from '../hooks/useAudienceReachV3Copy';
 import type { TAudienceReachRequirementStatus } from '../types/audienceReachV3';
 import AudienceReachRequirementRow from './AudienceReachRequirementRow';
@@ -36,18 +37,26 @@ const AudienceReachRequirementList: FC<TAudienceReachRequirementListProps> = ({
     .map(({ requirement }) => requirement);
 
   return (
-    <Card density='Compact'>
+    // Card's padding can't be removed, so this uses its Standard/Compact surface directly to let
+    // the dividers run edge to edge. Dividers use Foundation's Divider (inline border styles)
+    // because ListItem's divider class loses to `stroke-none` in some stylesheet orders.
+    <div className='flex flex-col width-full clip radius-medium bg-none stroke-standard stroke-default'>
       <List>
         {sortedRequirements.map((requirement, index) => (
-          <AudienceReachRequirementRow
-            key={requirement.id}
-            {...requirement}
-            divider={index === sortedRequirements.length - 1 ? 'None' : 'Full'}
-            statusLabel={statusLabels[requirement.status]}
-          />
+          <Fragment key={requirement.id}>
+            {index > 0 ? (
+              <li aria-hidden className='[list-style:none]'>
+                <Divider />
+              </li>
+            ) : null}
+            <AudienceReachRequirementRow
+              {...requirement}
+              statusLabel={statusLabels[requirement.status]}
+            />
+          </Fragment>
         ))}
       </List>
-    </Card>
+    </div>
   );
 };
 

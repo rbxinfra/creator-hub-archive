@@ -18,7 +18,6 @@ import type { TAudienceReachRequirementCopy } from '../hooks/useAudienceReachV3C
 import type { TAudienceReachRequirementStatus } from '../types/audienceReachV3';
 
 type TAudienceReachRequirementRowProps = TAudienceReachRequirementCopy & {
-  divider: 'Full' | 'None';
   statusLabel: string;
 };
 
@@ -82,11 +81,9 @@ const DetailedRequirementRow: FC<TAudienceReachRequirementRowProps> = ({
 
   return (
     <li className='[list-style:none]'>
-      {/* ListItem's divider class is overridden by its own `stroke-none`, so its rows render without a
-      visible divider; this row matches that rather than drawing one. */}
       <div
         className={clsx(
-          'relative flex gap-medium padding-x-medium',
+          'relative flex gap-medium padding-x-xlarge',
           status === 'Complete' && COMPLETE_TEXT_CLASS_NAME,
         )}>
         {onSelect ? (
@@ -95,7 +92,11 @@ const DetailedRequirementRow: FC<TAudienceReachRequirementRowProps> = ({
             type='button'
             onClick={onSelect}
             aria-labelledby={`${statusId} ${titleId}`}
-            aria-describedby={footer ? `${descriptionId} ${footerId}` : descriptionId}
+            aria-describedby={
+              [description ? descriptionId : undefined, footer ? footerId : undefined]
+                .filter(Boolean)
+                .join(' ') || undefined
+            }
             className='absolute [inset:0] bg-none stroke-none clip cursor-pointer group/interactable focus-visible:outline-focus focus-visible:[outline-offset:calc(var(--stroke-thicker)*-1)]'>
             <div
               aria-hidden
@@ -114,7 +115,7 @@ const DetailedRequirementRow: FC<TAudienceReachRequirementRowProps> = ({
               {title}
             </div>
             <div className='content-default text-align-x-start padding-top-xsmall text-body-medium'>
-              <span id={descriptionId}>{description}</span>
+              {description ? <span id={descriptionId}>{description}</span> : null}
               {infoTooltip && infoTooltipLabel ? (
                 <span className='relative inline-flex [z-index:1] [vertical-align:middle]'>
                   <EducationalTooltip>
@@ -155,17 +156,8 @@ const DetailedRequirementRow: FC<TAudienceReachRequirementRowProps> = ({
 };
 
 const AudienceReachRequirementRow: FC<TAudienceReachRequirementRowProps> = (props) => {
-  const {
-    title,
-    description,
-    metadata,
-    footer,
-    infoTooltip,
-    status,
-    onSelect,
-    divider,
-    statusLabel,
-  } = props;
+  const { title, description, metadata, footer, infoTooltip, status, onSelect, statusLabel } =
+    props;
 
   if (footer !== undefined || infoTooltip !== undefined) {
     return <DetailedRequirementRow {...props} />;
@@ -173,10 +165,10 @@ const AudienceReachRequirementRow: FC<TAudienceReachRequirementRowProps> = (prop
 
   return (
     <ListItem
-      isContained
+      isContained={false}
       size='Large'
       alignment='Top'
-      divider={divider}
+      divider='None'
       title={title}
       metadata={metadata}
       description={description}

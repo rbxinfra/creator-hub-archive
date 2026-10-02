@@ -18,7 +18,7 @@ export type TAudienceReachRequirementCopy = {
     | 'PublishingFee'
     | 'TwoStepVerification';
   title: string;
-  description: string;
+  description?: string;
   metadata?: string;
   /** Secondary line rendered below the description. */
   footer?: string;
@@ -194,6 +194,12 @@ const useAudienceReachV3Copy = ({
     translationKey('Description.V3.HepReviewComplete', TranslationNamespace.AudienceReach),
   );
 
+  const hepCompleteTitle = tPendingTranslation(
+    'Completed the Kids & Select review',
+    'Audience reach checklist title when the Kids & Select review is complete.',
+    translationKey('Heading.V3.HepComplete', TranslationNamespace.AudienceReach),
+  );
+
   let highlyEngagedPlayersCopy: TAudienceReachRequirementCopy;
   switch (requirements.highlyEngagedPlayers.state) {
     case 'ExpeditedReview': {
@@ -230,13 +236,19 @@ const useAudienceReachV3Copy = ({
     case 'Complete':
       highlyEngagedPlayersCopy = {
         id: 'HighlyEngagedPlayers',
-        title: tPendingTranslation(
-          'Completed the Kids & Select review',
-          'Audience reach checklist title when the Kids & Select review is complete.',
-          translationKey('Heading.V3.HepComplete', TranslationNamespace.AudienceReach),
-        ),
+        title: hepCompleteTitle,
         description: hepMaintainDescription,
         footer: hepFooter,
+        status: 'Complete',
+        onSelect: requirements.highlyEngagedPlayers.onSelect,
+      };
+      break;
+    // Exempt games skip the engagement threshold, so neither the player count nor the maintenance
+    // requirement applies to them.
+    case 'Exempt':
+      highlyEngagedPlayersCopy = {
+        id: 'HighlyEngagedPlayers',
+        title: hepCompleteTitle,
         status: 'Complete',
         onSelect: requirements.highlyEngagedPlayers.onSelect,
       };

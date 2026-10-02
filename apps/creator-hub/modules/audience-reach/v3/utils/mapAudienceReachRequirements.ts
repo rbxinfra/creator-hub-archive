@@ -4,6 +4,7 @@ import {
   CreatorEligibilityEnum,
   HighlyEngagedPlayersStatusEnum,
   PublishingFeeStatusEnum,
+  UniverseAudienceReachEnum,
 } from '@rbx/client-core-content-api/v1';
 import type { TPublishingAudienceReach } from '@rbx/creator-publishing/Publishing';
 import type {
@@ -120,6 +121,19 @@ const mapTwoStepVerification = (
   };
 };
 
+// Kids & Select reach is for players under 16, matching core-content's threshold check.
+const KIDS_AND_SELECT_MAXIMUM_MINIMUM_AGE = 16;
+
+/**
+ * core-content reports NotApplicable whenever the engagement threshold doesn't apply. Being unrated
+ * or private is temporary (the creator can rate or publish the game), so the review is still ahead
+ * of them. A rated 16+, restricted, or Select N/A game will never need it.
+ */
+const isEngagementThresholdPending = (reach: TPublishingAudienceReach): boolean =>
+  reach.contentMaturity.isUnrated ||
+  (reach.universeAudienceReach === UniverseAudienceReachEnum.Private &&
+    reach.contentMaturity.minimumAge < KIDS_AND_SELECT_MAXIMUM_MINIMUM_AGE);
+
 const mapHighlyEngagedPlayers = (
   reach: TPublishingAudienceReach,
   noticeKeys: Set<AudienceReachNoticeKeyEnum>,
@@ -139,10 +153,12 @@ const mapHighlyEngagedPlayers = (
     state = 'AtRisk';
     destination = AudienceReachDestination.EngagementDocs;
   } else if (
-    players.status === HighlyEngagedPlayersStatusEnum.Eligible ||
     players.status === HighlyEngagedPlayersStatusEnum.Exempt ||
-    players.status === HighlyEngagedPlayersStatusEnum.NotApplicable
+    (players.status === HighlyEngagedPlayersStatusEnum.NotApplicable &&
+      !isEngagementThresholdPending(reach))
   ) {
+    state = 'Exempt';
+  } else if (players.status === HighlyEngagedPlayersStatusEnum.Eligible) {
     state = 'Complete';
   } else {
     state = 'Incomplete';
