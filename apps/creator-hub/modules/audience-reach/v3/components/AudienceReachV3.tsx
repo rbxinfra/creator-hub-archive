@@ -10,7 +10,11 @@ const AudienceReachV3: FC<TAudienceReachV3Props> = (props) => {
 
   return (
     <div className='flex flex-col gap-xxlarge width-full'>
-      <AudienceReachChecklist heading={copy.checklistHeading} requirements={copy.requirements} />
+      <AudienceReachChecklist
+        heading={copy.checklistHeading}
+        description={copy.checklistDescription}
+        requirements={copy.requirements}
+      />
     </div>
   );
 };

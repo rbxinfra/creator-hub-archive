@@ -8,19 +8,19 @@ import AudienceReachRequirementList from './AudienceReachRequirementList';
 
 export type TAudienceReachChecklistProps = {
   heading: string;
+  description: string;
   requirements: TAudienceReachRequirementCopy[];
 };
 
-const AudienceReachChecklist: FC<TAudienceReachChecklistProps> = ({ heading, requirements }) => {
+const AudienceReachChecklist: FC<TAudienceReachChecklistProps> = ({
+  heading,
+  description,
+  requirements,
+}) => {
   const intl = useTranslation();
   const { translate } = intl;
   const { tPendingTranslation } = useTranslationWrapper(intl);
 
-  const description = tPendingTranslation(
-    'Complete requirements to unlock access for players under 16 and in additional regions.',
-    'Description below the Audience Reach requirements checklist heading.',
-    translationKey('Description.V3.Checklist', TranslationNamespace.AudienceReach),
-  );
   const statusLabels = {
     Incomplete: tPendingTranslation(
       'Incomplete',
