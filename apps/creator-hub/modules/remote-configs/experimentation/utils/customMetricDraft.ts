@@ -230,6 +230,19 @@ export const buildAutoMetricName = (
   return `${primary}${calculationPart}${filterPart}`;
 };
 
+const MIN_FUNNEL_TARGET_STEP = 2;
+const MAX_FUNNEL_TARGET_STEP = 2 ** 31 - 1;
+
+// CETS requires an Int32 target step after the starting step.
+export const isValidFunnelTargetStep = (value: string | null): boolean => {
+  if (value === null || !/^[0-9]+$/.test(value)) {
+    return false;
+  }
+
+  const step = Number(value);
+  return step >= MIN_FUNNEL_TARGET_STEP && step <= MAX_FUNNEL_TARGET_STEP;
+};
+
 // Whether the draft is complete enough to save: a name, a calculation, every
 // primary selection its category defines (e.g. funnel needs both a funnel and a
 // funnel step), and no filter that the chosen calculation disallows (a
@@ -247,6 +260,12 @@ export const isDraftValid = (draft: CustomMetricDraft): boolean => {
     return false;
   }
   if (!isCalculationAllowedWithFilters(draft.calculation, draft.filters)) {
+    return false;
+  }
+  if (
+    draft.category === CustomMetricCategory.Funnel &&
+    !isValidFunnelTargetStep(draft.funnelStep)
+  ) {
     return false;
   }
   return PRIMARY_SELECTIONS_BY_CATEGORY[draft.category].every((selection) => {

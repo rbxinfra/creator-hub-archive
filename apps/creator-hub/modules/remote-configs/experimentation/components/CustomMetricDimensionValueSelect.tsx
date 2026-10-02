@@ -1,6 +1,10 @@
 import type { FC } from 'react';
-import { RAQIV2DateRangeType, RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
-import type { RAQIV2Dimension, TRAQIV2APIMetric } from '@rbx/creator-hub-analytics-config';
+import {
+  RAQIV2DateRangeType,
+  RAQIV2Dimension,
+  RAQIV2MetricGranularity,
+} from '@rbx/creator-hub-analytics-config';
+import type { TRAQIV2APIMetric } from '@rbx/creator-hub-analytics-config';
 import { Dropdown, Menu, MenuItem } from '@rbx/foundation-ui';
 import { FoundationLikeMultiSelect } from '@modules/charts-generic/components/FoundationLikeMultiSelect/FoundationLikeMultiSelect';
 import {
@@ -11,6 +15,7 @@ import type { RAQIV2APIQueryFilter, RAQIV2ChartResource } from '@modules/clients
 import useRAQIV2DimensionChoiceRenderBundle from '@modules/experience-analytics-shared/hooks/useRAQIV2DimensionChoiceRenderBundle';
 import type TDateRangeSelection from '@modules/experience-analytics-shared/types/DateRangeSelection';
 import { DateRangeSelectionType } from '@modules/experience-analytics-shared/types/DateRangeSelection';
+import { isValidFunnelTargetStep } from '../utils/customMetricDraft';
 
 // Fixed window for the dimension-value lookup. The value list only needs to be
 // broad enough to surface the experience's events/currencies/funnels the
@@ -65,7 +70,11 @@ const CustomMetricDimensionValueSelect: FC<CustomMetricDimensionValueSelectProps
   hasError = false,
   hint,
 }) => {
-  const { enumOptions, isDataLoading, formatOption } = useRAQIV2DimensionChoiceRenderBundle(
+  const {
+    enumOptions: dimensionOptions,
+    isDataLoading,
+    formatOption,
+  } = useRAQIV2DimensionChoiceRenderBundle(
     resource,
     dimension,
     contextMetrics,
@@ -73,6 +82,10 @@ const CustomMetricDimensionValueSelect: FC<CustomMetricDimensionValueSelectProps
     { onlyFilterSupportedValues: true, filter: scopingFilter },
   );
 
+  const enumOptions =
+    dimension === RAQIV2Dimension.FunnelStep
+      ? dimensionOptions.filter(isValidFunnelTargetStep)
+      : dimensionOptions;
   const isChoiceDisabled = isDisabled || isDataLoading || enumOptions.length === 0;
 
   if (multiple) {
