@@ -280,6 +280,10 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
       }
       feature = mapFeature(feature);
 
+      if (publishingFlowEnabled && feature.key === 'configureCategory') {
+        feature = { ...feature, nameKey: 'Heading.Configurations' };
+      }
+
       if (!publishingFlowEnabled || feature.key !== 'safetyCategory') {
         return [feature];
       }

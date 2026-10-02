@@ -1182,7 +1182,7 @@ export const RouterParseItemToBreadcrumbItemDetails: { [key: string]: Breadcrumb
     },
     breadcrumbType: BreadcrumbItemType.GameJoin,
   },
-  publishing: {
+  'manage-audience': {
     displayName: ({ translate, isUpdatedPublishingFlowEnabled }) => {
       return createNameWithTranslate(
         { key: isUpdatedPublishingFlowEnabled ? 'Heading.ManageAudience' : 'Heading.Publishing' },

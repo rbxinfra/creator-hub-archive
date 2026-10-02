@@ -254,7 +254,7 @@ const GameDetailsPageForm: FunctionComponent<TGameDetailsPageFormProps> = ({
   );
   const iconHref = creatorHub.dashboard.getPlaceIconUrl(universeId, rootPlaceId);
   const thumbnailHref = creatorHub.dashboard.getPlaceThumbnailsUrl(universeId, rootPlaceId);
-  const audienceReachHref = `/dashboard/creations/experiences/${universeId}/audience-reach`;
+  const manageAudienceHref = `/dashboard/creations/experiences/${universeId}/manage-audience`;
   const availableSubgenres = selectedGenre in genreToSubgenre ? genreToSubgenre[selectedGenre] : [];
   const handleGenreChange = useCallback(
     (value: string) => {
@@ -523,7 +523,7 @@ const GameDetailsPageForm: FunctionComponent<TGameDetailsPageFormProps> = ({
                     content(chunks) {
                       return (
                         <Link asChild variant='Inline' size='Medium' underline='always'>
-                          <NextLink href={audienceReachHref}>{chunks}</NextLink>
+                          <NextLink href={manageAudienceHref}>{chunks}</NextLink>
                         </Link>
                       );
                     },

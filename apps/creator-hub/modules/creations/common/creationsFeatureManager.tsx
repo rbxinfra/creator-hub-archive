@@ -118,7 +118,7 @@ const overviewFeature: Feature<CreationsFeatureSettings> = {
 const publishingFeature: Feature<CreationsFeatureSettings> = {
   key: 'publishing',
   nameKey: 'Heading.ManageAudience',
-  path: '/publishing',
+  path: '/manage-audience',
   isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
     (settings?.canConfigure ?? false) && (settings?.isUpdatedPublishingFlowEnabled ?? false),
 };
