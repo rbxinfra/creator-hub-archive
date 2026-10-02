@@ -5423,6 +5423,9 @@
 .\[grid-template-columns\:7fr_5fr\] {
   grid-template-columns: 7fr 5fr;
 }
+.\[grid-template-columns\:auto_minmax\(0\2c 1fr\)_auto\] {
+  grid-template-columns: auto minmax(0,1fr) auto;
+}
 .\[grid-template-columns\:minmax\(0\2c 1fr\)\] {
   grid-template-columns: minmax(0,1fr);
 }

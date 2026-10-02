@@ -149,12 +149,14 @@ export type TPublishingFlow = {
     isAgeVerificationBlocked: boolean;
     isInvitingEarlyTesters: boolean;
     isAgeVerificationPolling: boolean;
+    isUnrated: boolean;
     publishErrorKey: string | undefined;
   };
   gameDetails: TGameDetailsEditor;
   invite: Pick<TInviteProps, 'universeId' | 'userId'> | undefined;
   host: {
     onManageCollaborators: VoidFunction | undefined;
+    onManageAccess: ((isGroupOwned: boolean, isUnrated: boolean) => void) | undefined;
     onTitleChanged: (title: string) => void;
     viewTransition: TPublishingViewTransition;
     renderQuestionnaire: TPublishingQuestionnaireRenderer | undefined;
@@ -181,6 +183,7 @@ export type TPublishingProviderProps = PropsWithChildren<{
   onPromoteWithAds?: VoidFunction;
   onReachPlayersUnder16?: VoidFunction;
   onManageReach?: VoidFunction;
+  onManageAccess?: (isGroupOwned: boolean, isUnrated: boolean) => void;
   renderQuestionnaire?: TPublishingQuestionnaireRenderer;
   renderAudienceReach?: TPublishingAudienceReachRenderer;
   onStartAgeVerification?: VoidFunction;
@@ -198,6 +201,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
   onPromoteWithAds = noop,
   onReachPlayersUnder16 = noop,
   onManageReach = noop,
+  onManageAccess,
   renderQuestionnaire,
   renderAudienceReach,
   onStartAgeVerification = noop,
@@ -232,7 +236,8 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
     'publish',
   );
   const [hasCompletedQuestionnaire, setHasCompletedQuestionnaire] = useState(false);
-  const hasContentRating = hasCompletedQuestionnaire || hasServerContentRating;
+  const hasContentRating = hasCompletedQuestionnaire || hasServerContentRating === true;
+  const isUnrated = !hasContentRating && hasServerContentRating === false;
   const pendingQuestionnaireContinuation = useRef(false);
   const questionnaireContinuationResolver = useRef<VoidFunction | null>(null);
   const hasAcceptedQuestionnaireSubmission = useRef(false);
@@ -453,8 +458,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
   // Already-rated Continue calls publishPublicly immediately, and canSkipAgeVerification is false
   // while the age-verification query is still loading. Wait for status the same way the
   // questionnaire continuation does so verified creators are not sent to FAE.
-  const isWaitingForAgeVerification =
-    hasContentRating === true && ageVerification.status === undefined;
+  const isWaitingForAgeVerification = hasContentRating && ageVerification.status === undefined;
 
   const handleBeginPublishing = useCallback(() => {
     telemetry.logActionClicked(PublishingAction.ReleaseOnRoblox);
@@ -501,7 +505,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
   const leaveQuestionnaire = useCallback(
     async (action: typeof PublishingAction.Back | typeof PublishingAction.Cancel) => {
       telemetry.logActionClicked(action);
-      let hasCompletedRating = hasContentRating === true;
+      let hasCompletedRating = hasContentRating;
       try {
         // An existing fetch may be paused or retrying under the host's policy.
         await queryClient.cancelQueries({
@@ -856,6 +860,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
         isAgeVerificationBlocked,
         isInvitingEarlyTesters: ageVerificationOrigin === 'invite',
         isAgeVerificationPolling: ageVerification.isPolling,
+        isUnrated,
         publishErrorKey,
       },
       gameDetails,
@@ -863,6 +868,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
         experienceOwnerId === undefined ? undefined : { universeId, userId: experienceOwnerId },
       host: {
         onManageCollaborators,
+        onManageAccess,
         onTitleChanged,
         viewTransition,
         renderQuestionnaire,
@@ -882,6 +888,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
       experienceUrl,
       gameDetails,
       hasPlaytesters,
+      isUnrated,
       iconUrl,
       isAgeVerificationBlocked,
       isAllAges,
@@ -891,6 +898,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
       isUnpublished,
       isWaitingForAgeVerification,
       onManageCollaborators,
+      onManageAccess,
       onTitleChanged,
       platform,
       publishErrorKey,

@@ -3,6 +3,7 @@ import {
   ReleaseStatus,
   type GetReleaseStatusResponse,
 } from '@rbx/client-experience-releases-api/v1';
+import { universeConfigurationQueryKeys } from '@rbx/creator-publishing/Publishing';
 import developClient from '@modules/clients/develop';
 import { updateExperienceReleaseStatus } from '@modules/clients/experienceReleasesRequests';
 import { isPrivateAudienceSelection } from '@modules/creations/basicSettings/components/AudienceControls/audienceValidation';
@@ -65,6 +66,9 @@ export const useChangeAccess = (universeId: number) => {
       const experienceReleaseQueryKeys = getExperienceReleaseStatusQueryKeys(universeId);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: universeConfigurationQueryKey(universeId) }),
+        queryClient.invalidateQueries({
+          queryKey: universeConfigurationQueryKeys.byUniverse(universeId),
+        }),
         queryClient.invalidateQueries({ queryKey: audienceReachQueryKey(universeId) }),
         ...experienceReleaseQueryKeys.map((queryKey) =>
           queryClient.invalidateQueries({ queryKey }),

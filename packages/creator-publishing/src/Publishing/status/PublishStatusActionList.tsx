@@ -24,6 +24,8 @@ type TPublishStatusActionListProps = {
   canInvitePlaytesters: boolean;
   isAgeEstimationVerified: boolean;
   isGroupOwned?: boolean;
+  /** The Creator Hub status card provides the surrounding context heading. */
+  hideHeading?: boolean;
   onInvitePlaytesters: VoidFunction;
   onManagePlaytesters: VoidFunction;
   onPublishPublicly: VoidFunction;
@@ -72,6 +74,7 @@ const PublishStatusActionList: FunctionComponent<TPublishStatusActionListProps> 
   canInvitePlaytesters,
   isAgeEstimationVerified,
   isGroupOwned = false,
+  hideHeading = false,
   onInvitePlaytesters,
   onManagePlaytesters,
   onPublishPublicly,
@@ -87,12 +90,14 @@ const PublishStatusActionList: FunctionComponent<TPublishStatusActionListProps> 
 
   return (
     <section className='flex flex-col gap-medium'>
-      <h2 className='text-heading-small [.studio-webview_&]:text-title-large content-emphasis margin-none'>
-        {translateWithNamespace(
-          PublishingNamespace,
-          isPrivate ? 'Heading.WhatsNext' : 'Heading.GrowYourAudience',
-        )}
-      </h2>
+      {!hideHeading && (
+        <h2 className='text-heading-small [.studio-webview_&]:text-title-large content-emphasis margin-none'>
+          {translateWithNamespace(
+            PublishingNamespace,
+            isPrivate ? 'Heading.WhatsNext' : 'Heading.GrowYourAudience',
+          )}
+        </h2>
+      )}
 
       {isPrivate ? (
         <List className='stroke-thin stroke-default radius-large padding-x-none padding-y-[6px] clip'>

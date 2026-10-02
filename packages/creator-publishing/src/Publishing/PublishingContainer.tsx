@@ -19,6 +19,8 @@ import { PublishingDataProvider } from './contexts/PublishingDataContext';
 import CreatorHubPublishingView from './views/CreatorHubPublishingView';
 import StudioPublishingView from './views/StudioPublishingView';
 
+export { universeConfigurationQueryKeys } from '../queries/developQueries';
+
 export type TPublishingResize = {
   width?: number;
   height?: number;
@@ -41,6 +43,8 @@ export type TPublishingContainerProps = {
   onPromoteWithAds?: VoidFunction;
   onReachPlayersUnder16?: VoidFunction;
   onManageReach?: VoidFunction;
+  /** Creator Hub only: opens the host's access-management dialog. */
+  onManageAccess?: (isGroupOwned: boolean, isUnrated: boolean) => void;
   renderQuestionnaire?: TPublishingQuestionnaireRenderer;
   /** Creator Hub only: rendered below the published status view. */
   renderAudienceReach?: TPublishingAudienceReachRenderer;
@@ -62,6 +66,7 @@ const PublishingFlow: FunctionComponent<TPublishingContainerProps & { universeId
   onPromoteWithAds,
   onReachPlayersUnder16,
   onManageReach,
+  onManageAccess,
   renderQuestionnaire,
   renderAudienceReach,
   onStartAgeVerification,
@@ -91,6 +96,7 @@ const PublishingFlow: FunctionComponent<TPublishingContainerProps & { universeId
         onPromoteWithAds={onPromoteWithAds}
         onReachPlayersUnder16={onReachPlayersUnder16}
         onManageReach={onManageReach}
+        onManageAccess={onManageAccess}
         renderQuestionnaire={renderQuestionnaire}
         renderAudienceReach={renderAudienceReach}
         onStartAgeVerification={onStartAgeVerification}
@@ -116,7 +122,7 @@ const PublishingContainer: FunctionComponent<TPublishingContainerProps> = (props
   return <PublishingFlow key={universeId} {...props} universeId={universeId} />;
 };
 
-export default withTranslation(PublishingContainer, [
+const PublishingTranslationNamespaces: string[] = [
   'CreatorDashboard.Publishing',
   'CreatorDashboard.ConfigureItem',
   'CreatorDashboard.Controls',
@@ -125,4 +131,22 @@ export default withTranslation(PublishingContainer, [
   'CreatorDashboard.DeveloperQuestionnaire',
   'CreatorDashboard.Error',
   'Experience.Genre',
+];
+
+const CreatorHubPublishingContainer = withTranslation(PublishingContainer, [
+  ...PublishingTranslationNamespaces,
+  'CreatorDashboard.AudienceReach',
 ]);
+const StudioPublishingContainer = withTranslation(
+  PublishingContainer,
+  PublishingTranslationNamespaces,
+);
+
+const TranslatedPublishingContainer: FunctionComponent<TPublishingContainerProps> = (props) =>
+  props.platform === PublishingPlatform.CreatorHub ? (
+    <CreatorHubPublishingContainer {...props} />
+  ) : (
+    <StudioPublishingContainer {...props} />
+  );
+
+export default TranslatedPublishingContainer;

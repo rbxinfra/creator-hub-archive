@@ -12,6 +12,7 @@ import type {
 } from '@rbx/creator-publishing/Publishing';
 import { Translate } from '@rbx/intl';
 import { isUpdatedPublishingFlowEnabled } from '@generated/flags/creatorPlatform';
+import { openChangeAccessDialog } from '@modules/audience-reach/v2/components/ChangeAccessDialog';
 import AudienceReachV3Container from '@modules/audience-reach/v3/components/AudienceReachV3Container';
 import getCreationsPageLayout from '@modules/creations/common/implementations/getCreationsPageLayout';
 import CreatorHubPublishingQuestionnaire from '@modules/creations/publishing/components/CreatorHubPublishingQuestionnaire';
@@ -64,6 +65,16 @@ const PublishingPage: NextLayoutPage = () => {
     navigateToExperiencePage('audience-reach');
   }, [navigateToExperiencePage]);
 
+  const handleManageAccess = useCallback(
+    (isGroupOwned: boolean, isUnrated: boolean) => {
+      if (universeId === undefined) {
+        return;
+      }
+      openChangeAccessDialog({ universeId, isGroupOwned, isUnrated });
+    },
+    [universeId],
+  );
+
   const handleReachPlayersUnder16 = useCallback(() => {
     void router.push(publishingPermissionsPath);
   }, [router]);
@@ -96,6 +107,7 @@ const PublishingPage: NextLayoutPage = () => {
             unifiedLoggerClient={unifiedLoggerClient}
             onClose={handleClose}
             onManageReach={handleManageReach}
+            onManageAccess={handleManageAccess}
             onReachPlayersUnder16={handleReachPlayersUnder16}
             onPromoteWithAds={handlePromoteWithAds}
             onPlaytest={handlePlaytest}

@@ -1,4 +1,5 @@
 import React, { type FunctionComponent, type ReactNode, useCallback, useState } from 'react';
+import { Card } from '@rbx/foundation-ui';
 import QuestionnaireIntro from '../../Questionnaire/QuestionnaireIntro';
 import type { TPublishingOperationStatus } from '../../telemetry/publishingEvents';
 import FacialAgeEstimation from '../age-verification/FacialAgeEstimation';
@@ -50,6 +51,10 @@ const CreatorHubPublishingView: FunctionComponent = () => {
   } = usePublishingData();
   const [isInviteOperationPending, setIsInviteOperationPending] = useState(false);
   const destination = getCreatorHubPublishingDestination(state.step, status.isUnpublished);
+
+  const handleManageAccess = useCallback(() => {
+    host.onManageAccess?.(status.isGroupOwned === true, configuration.isUnrated);
+  }, [configuration.isUnrated, host, status.isGroupOwned]);
 
   const handleGameDetailsOpenChange = useCallback(
     (open: boolean) => {
@@ -118,30 +123,39 @@ const CreatorHubPublishingView: FunctionComponent = () => {
         {configuration.publishErrorKey !== undefined && (
           <PublishingErrorAlert translationKey={configuration.publishErrorKey} />
         )}
-        <PublishStatusSummary
-          experience={configuration.experience}
-          iconUrl={status.iconUrl}
-          experienceUrl={status.experienceUrl}
-          variant={status.variant}
-          isPrivate={status.isPrivate}
-          onEditDetails={actions.editGameDetails}
-          onPlaytest={actions.onPlaytest}
-        />
-        <PublishStatusActionList
-          isPrivate={status.isPrivate}
-          hasPlaytesters={status.hasPlaytesters}
-          isAllAges={status.isAllAges}
-          isPublishing={configuration.isPublishing}
-          size='Large'
-          canInvitePlaytesters={status.canInvitePlaytesters}
-          isAgeEstimationVerified={status.isAgeEstimationVerified}
-          isGroupOwned={status.isGroupOwned}
-          onInvitePlaytesters={invite === undefined ? noop : actions.inviteToPlaytest}
-          onManagePlaytesters={invite === undefined ? noop : actions.inviteToPlaytest}
-          onPublishPublicly={actions.beginPublishing}
-          onPromoteWithAds={actions.promoteWithAds}
-          onReachPlayersUnder16={actions.reachPlayersUnder16}
-        />
+        <Card variant='Emphasis' density='Default'>
+          <PublishStatusSummary
+            experience={configuration.experience}
+            iconUrl={status.iconUrl}
+            experienceUrl={status.experienceUrl}
+            variant={status.variant}
+            isPrivate={status.isPrivate}
+            onEditDetails={actions.editGameDetails}
+            onPlaytest={actions.onPlaytest}
+            useCreatorHubStatusLayout
+            onManageAccess={host.onManageAccess === undefined ? undefined : handleManageAccess}
+          />
+          {status.isPrivate && (
+            <div className='padding-top-xxlarge'>
+              <PublishStatusActionList
+                isPrivate={status.isPrivate}
+                hasPlaytesters={status.hasPlaytesters}
+                isAllAges={status.isAllAges}
+                isPublishing={configuration.isPublishing}
+                size='Large'
+                canInvitePlaytesters={status.canInvitePlaytesters}
+                isAgeEstimationVerified={status.isAgeEstimationVerified}
+                isGroupOwned={status.isGroupOwned}
+                hideHeading
+                onInvitePlaytesters={invite === undefined ? noop : actions.inviteToPlaytest}
+                onManagePlaytesters={invite === undefined ? noop : actions.inviteToPlaytest}
+                onPublishPublicly={actions.beginPublishing}
+                onPromoteWithAds={actions.promoteWithAds}
+                onReachPlayersUnder16={actions.reachPlayersUnder16}
+              />
+            </div>
+          )}
+        </Card>
         {host.renderAudienceReach?.({
           universeId,
           isPrivate: status.isPrivate,

@@ -16,9 +16,17 @@ const getDevelopClient = createLazyFetchClient(createFetchClient, {
   enableMrRouter: true,
 });
 
+const UniverseConfigurationQueryKey = 'universeConfiguration';
+
+export const universeConfigurationQueryKeys = {
+  byUniverse: (universeId: number) => [UniverseConfigurationQueryKey, universeId] as const,
+  byUniverseAndRootPlace: (universeId: number, rootPlaceId: number) =>
+    [UniverseConfigurationQueryKey, universeId, rootPlaceId] as const,
+};
+
 export const getUniverseConfigurationQueryOptions = (universeId: number, rootPlaceId: number) => {
   return queryOptions({
-    queryKey: ['universeConfiguration', universeId, rootPlaceId],
+    queryKey: universeConfigurationQueryKeys.byUniverseAndRootPlace(universeId, rootPlaceId),
     queryFn: async () => {
       const { data, error, response } = await getDevelopClient().GET(
         '/v2/universes/{universeId}/configuration',

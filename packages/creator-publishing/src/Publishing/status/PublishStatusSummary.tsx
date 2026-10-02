@@ -1,5 +1,17 @@
 import React, { type FunctionComponent, useCallback, useEffect, useState } from 'react';
-import { Button, clsx, Icon, IconButton, Media } from '@rbx/foundation-ui';
+import {
+  Button,
+  clsx,
+  Icon,
+  IconButton,
+  Media,
+  Menu,
+  MenuItem,
+  MenuSection,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import type { TPublishStatusVariant } from './PublishStatus';
 
@@ -15,10 +27,13 @@ type TPublishStatusSummaryProps = {
   isPrivate: boolean;
   onEditDetails: VoidFunction;
   onPlaytest: (experienceUrl: string) => void;
+  useCreatorHubStatusLayout?: boolean;
+  onManageAccess?: VoidFunction;
 };
 
 const PublishingNamespace = 'CreatorDashboard.Publishing';
 const ControlsNamespace = 'CreatorDashboard.Controls';
+const AudienceReachNamespace = 'CreatorDashboard.AudienceReach';
 const CopiedFeedbackDurationMs = 2000;
 
 // Keyed by literal rather than PublishStatusVariant so this stays a type-only import of
@@ -57,9 +72,12 @@ const PublishStatusSummary: FunctionComponent<TPublishStatusSummaryProps> = ({
   isPrivate,
   onEditDetails,
   onPlaytest,
+  useCreatorHubStatusLayout = false,
+  onManageAccess,
 }) => {
   const { translateWithNamespace } = useTranslation();
   const [hasCopiedExperienceUrl, setHasCopiedExperienceUrl] = useState(false);
+  const [isActionsMenuOpen, setIsActionsMenuOpen] = useState(false);
 
   const handleCopyExperienceUrl = useCallback(async () => {
     if (!experienceUrl) {
@@ -72,6 +90,18 @@ const PublishStatusSummary: FunctionComponent<TPublishStatusSummaryProps> = ({
       // Clipboard API unavailable or denied — silently ignore.
     }
   }, [experienceUrl]);
+
+  const handlePlaytestSelect = useCallback(() => {
+    if (experienceUrl !== undefined) {
+      onPlaytest(experienceUrl);
+    }
+    setIsActionsMenuOpen(false);
+  }, [experienceUrl, onPlaytest]);
+
+  const handleEditDetailsSelect = useCallback(() => {
+    onEditDetails();
+    setIsActionsMenuOpen(false);
+  }, [onEditDetails]);
 
   useEffect(() => {
     if (!hasCopiedExperienceUrl) {
@@ -86,9 +116,11 @@ const PublishStatusSummary: FunctionComponent<TPublishStatusSummaryProps> = ({
   }, [hasCopiedExperienceUrl]);
 
   const subtextKey = subtextKeys[variant];
+  const isCreatorHubPublic = useCreatorHubStatusLayout && !isPrivate;
   const editDetailsLabel = translateWithNamespace(PublishingNamespace, 'Action.EditDetails');
   const copyGameLinkLabel = translateWithNamespace(PublishingNamespace, 'Action.CopyGameLink');
   const copiedLabel = translateWithNamespace(PublishingNamespace, 'Action.Copied');
+  const moreOptionsLabel = translateWithNamespace(ControlsNamespace, 'Action.MoreOptions');
   const iconFrameClass = clsx(
     'shrink-0 radius-medium',
     isPrivate
@@ -117,10 +149,17 @@ const PublishStatusSummary: FunctionComponent<TPublishStatusSummaryProps> = ({
   return (
     <section
       className={clsx(
-        'flex padding-top-small [.studio-webview_&]:padding-top-none',
-        isPrivate ? 'items-start gap-large' : 'items-center gap-xlarge',
+        '[.studio-webview_&]:padding-top-none',
+        !useCreatorHubStatusLayout && 'padding-top-small',
+        isCreatorHubPublic
+          ? 'grid width-full [grid-template-columns:auto_minmax(0,1fr)_auto] items-center gap-small'
+          : clsx(
+              'flex',
+              useCreatorHubStatusLayout && 'width-full',
+              isPrivate ? 'items-start gap-large' : 'items-center gap-xlarge',
+            ),
       )}>
-      {isPrivate ? (
+      {isPrivate && !useCreatorHubStatusLayout ? (
         // The icon is a second affordance for editing game details, per the design annotation. The
         // wrapper centers the pencil over it and keeps it hidden until hover or focus; the button
         // cannot position itself, since its own `relative` beats an `absolute` passed to className.
@@ -142,26 +181,38 @@ const PublishStatusSummary: FunctionComponent<TPublishStatusSummaryProps> = ({
         icon
       )}
 
-      <div className='flex min-width-0 flex-col items-start gap-small'>
-        <div className='flex min-width-0 width-full flex-col gap-xsmall'>
-          <div className='flex gap-small items-center'>
-            {!isPrivate && (
-              <Icon name='icon-filled-circle-check' className='content-system-success shrink-0' />
-            )}
-            <h1 className='text-heading-small [.studio-webview_&]:text-title-large content-emphasis margin-none min-width-0'>
+      <div
+        className={clsx(
+          'flex min-width-0 flex-col items-start gap-small',
+          useCreatorHubStatusLayout && isPrivate && 'grow',
+        )}>
+        <div className={clsx('flex min-width-0 width-full', !isPrivate && 'items-start gap-small')}>
+          {!isPrivate && (
+            <Icon name='icon-filled-circle-check' className='content-system-success shrink-0' />
+          )}
+          <div className='flex min-width-0 flex-col gap-xsmall'>
+            <h1 className='text-heading-small [.studio-webview_&]:text-title-large text-wrap content-emphasis margin-none min-width-0'>
               {translateWithNamespace(PublishingNamespace, headingKeys[variant], {
                 experienceName: experience.name ?? '',
               })}
             </h1>
+            {subtextKey && (
+              <span className='text-body-small content-muted text-truncate-end'>
+                {translateWithNamespace(PublishingNamespace, subtextKey)}
+              </span>
+            )}
+            {useCreatorHubStatusLayout && !isPrivate && (
+              <span className='text-body-medium content-default'>
+                {translateWithNamespace(
+                  AudienceReachNamespace,
+                  'Description.MaturityRestrictionsApply',
+                )}
+              </span>
+            )}
           </div>
-          {subtextKey && (
-            <span className='text-body-small content-muted text-truncate-end'>
-              {translateWithNamespace(PublishingNamespace, subtextKey)}
-            </span>
-          )}
         </div>
 
-        {(isPrivate || experienceUrl) && (
+        {!useCreatorHubStatusLayout && (isPrivate || experienceUrl) && (
           <div className='flex gap-small'>
             {isPrivate ? (
               <>
@@ -217,6 +268,42 @@ const PublishStatusSummary: FunctionComponent<TPublishStatusSummaryProps> = ({
           </div>
         )}
       </div>
+      {useCreatorHubStatusLayout && isPrivate ? (
+        <Popover open={isActionsMenuOpen} onOpenChange={setIsActionsMenuOpen}>
+          <PopoverTrigger asChild>
+            <IconButton
+              type='button'
+              icon='icon-filled-three-dots-horizontal'
+              ariaLabel={moreOptionsLabel}
+              variant='Utility'
+              size='Small'
+              isCircular
+            />
+          </PopoverTrigger>
+          <PopoverContent side='bottom' align='end' ariaLabel={moreOptionsLabel}>
+            <Menu size='Medium' className='min-width-[280px]'>
+              <MenuSection>
+                <MenuItem
+                  value='playtest'
+                  title={translateWithNamespace(PublishingNamespace, 'Action.Playtest')}
+                  disabled={experienceUrl === undefined}
+                  onSelect={handlePlaytestSelect}
+                />
+                <MenuItem
+                  value='edit-details'
+                  title={editDetailsLabel}
+                  onSelect={handleEditDetailsSelect}
+                />
+              </MenuSection>
+            </Menu>
+          </PopoverContent>
+        </Popover>
+      ) : undefined}
+      {useCreatorHubStatusLayout && !isPrivate && onManageAccess !== undefined ? (
+        <Button type='button' variant='Standard' size='Medium' onClick={onManageAccess}>
+          {translateWithNamespace(PublishingNamespace, 'Action.Manage')}
+        </Button>
+      ) : undefined}
     </section>
   );
 };
