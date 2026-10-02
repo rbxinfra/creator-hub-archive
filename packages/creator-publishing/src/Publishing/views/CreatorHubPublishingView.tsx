@@ -10,14 +10,14 @@ import PublishingErrorAlert from '../PublishingErrorAlert';
 import PublishStatusActionList from '../status/PublishStatusActionList';
 import PublishStatusSummary from '../status/PublishStatusSummary';
 import UnpublishedExperience from '../UnpublishedExperience';
-import PublishingQuestionnaireStep from './PublishingQuestionnaireStep';
+import PublishingQuestionnaireDialog from './PublishingQuestionnaireDialog';
 import PublishingViewFadeIn, { type TPublishingViewDestination } from './PublishingViewFadeIn';
 
 const noop = () => {};
 
 type TCreatorHubPublishingDestination = Exclude<
   TPublishingViewDestination,
-  'gameDetails' | 'invite'
+  'gameDetails' | 'invite' | 'questionnaire'
 >;
 
 const getCreatorHubPublishingDestination = (
@@ -28,9 +28,9 @@ const getCreatorHubPublishingDestination = (
     case 'ageVerification':
       return 'ageVerification';
     case 'configuring':
-      return 'configuring';
     case 'questionnaire':
-      return 'questionnaire';
+      // The questionnaire opens in a dialog over the yes/no question.
+      return 'configuring';
     case 'status':
     case 'invite':
       return isUnpublished ? 'unpublished' : 'status';
@@ -94,15 +94,13 @@ const CreatorHubPublishingView: FunctionComponent = () => {
         publishErrorKey={configuration.publishErrorKey}
       />
     );
-  } else if (destination === 'questionnaire') {
-    baseView = <PublishingQuestionnaireStep />;
   } else if (destination === 'configuring') {
     baseView = (
       <QuestionnaireIntro
         choice={configuration.questionnaireChoice}
         isPublishing={configuration.isPublishing}
         isAgeVerified={configuration.isAgeVerified}
-        hideSelectedIndicator
+        actionsAlignment='Start'
         publishErrorKey={configuration.publishErrorKey}
         onSelect={actions.setQuestionnaireChoice}
         onBack={actions.backFromConfiguring}
@@ -165,6 +163,7 @@ const CreatorHubPublishingView: FunctionComponent = () => {
         open={state.editor === 'gameDetails'}
         onOpenChange={handleGameDetailsOpenChange}
       />
+      <PublishingQuestionnaireDialog open={state.step === 'questionnaire'} />
       {invite !== undefined ? (
         <InviteDialog
           {...invite}

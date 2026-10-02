@@ -10,9 +10,9 @@ import type {
   PreviewSubmissionResponse,
   RestrictedCountry,
 } from '@rbx/client-experience-questionnaire/v1';
-import { Button } from '@rbx/foundation-ui';
+import { Button, Link } from '@rbx/foundation-ui';
 import { useTranslation, useLocalization } from '@rbx/intl';
-import { Alert, Dialog, DialogTemplate, Grid, Typography } from '@rbx/ui';
+import { Alert, Grid, Typography } from '@rbx/ui';
 import experienceGuidelinesClient from '../clients/experienceGuidelinesService';
 import experienceQuestionnaireClient from '../clients/experienceQuestionnaire';
 import QuestionnairePreviewCommonText from '../components/QuestionnairePreviewCommonText';
@@ -28,6 +28,9 @@ import {
 import convertToRobloxLocale from '../utils/localizationHelper';
 import useExperienceGuidelinesStyles from './ExperienceGuidelines.styles';
 import ExperienceGuidelinesTables from './ExperienceGuidelinesTables';
+
+const RESTRICTED_MINIMUM_AGE = 18;
+const RESTRICTED_CONTENT_POLICY_ARTICLE = '15869919570708-Restricted-Content-Policy';
 
 export interface QuestionnairePreviewContainerProps {
   universeId: number;
@@ -72,9 +75,7 @@ const QuestionnairePreviewContainer: FunctionComponent<
   >([]);
   const [ageDisplay, setAgeDisplay] = useState<string | null>(null);
   const [minimumAge, setMinimumAge] = useState<number | null>(null);
-  const [currentAge, setCurrentAge] = useState<number | null>(null);
   const [restrictedCountries, setRestrictedCountries] = useState<RestrictedCountry[]>([]);
-  const [isDialogOpen, setIsDialogOpen] = useState<boolean>(false);
 
   const [creatorOverrides, setCreatorOverrides] = useState<CreatorOverrides | null>(null);
 
@@ -85,16 +86,9 @@ const QuestionnairePreviewContainer: FunctionComponent<
           () => experienceGuidelinesClient.getDetailedGuidelines(universeId),
         );
 
-      setCurrentAge(
-        currentDetailedGuidelines.ageRecommendationDetails?.ageRecommendationSummary
-          ?.ageRecommendation?.minimumAge ?? null,
-      );
-
       setCreatorOverrides(currentDetailedGuidelines.creatorOverrides ?? null);
     } catch {
-      throw new Error(
-        `Unable to get current guidelines, defaulting to null which will trigger confirmation.`,
-      );
+      throw new Error(`Unable to get current guidelines.`);
     }
   }, [universeId]);
 
@@ -150,31 +144,12 @@ const QuestionnairePreviewContainer: FunctionComponent<
     [universeId, questionnaireId, getAndSetCurrentGuidelines, showToastUserError],
   );
 
-  const toggleDialog = useCallback(
-    (event?: React.MouseEvent<HTMLButtonElement>) => {
-      if (event) {
-        event.preventDefault();
-      }
-
-      // Check if we're moving to Restricted (18+), bug fix for UCS-2219
-      if (minimumAge === 18 && currentAge !== 18) {
-        setIsDialogOpen(!isDialogOpen);
-      } else {
-        attemptSubmit();
-      }
-    },
-    [attemptSubmit, currentAge, isDialogOpen, minimumAge],
-  );
-
-  const onConfirmButton = useCallback(
-    (event?: React.MouseEvent<HTMLButtonElement>) => {
-      if (event) {
-        event.preventDefault();
-      }
+  const handleSubmit = useCallback(
+    (event: React.MouseEvent<HTMLButtonElement>) => {
+      event.preventDefault();
       attemptSubmit();
-      setIsDialogOpen(!isDialogOpen);
     },
-    [attemptSubmit, isDialogOpen],
+    [attemptSubmit],
   );
 
   useEffect(() => {
@@ -199,12 +174,17 @@ const QuestionnairePreviewContainer: FunctionComponent<
     return <PageLoading />;
   }
 
-  const getContentMessage = () => {
-    if (!isContentMaturityEnabled) {
-      return 'This experience will become accessible to only age-verified 17+ users. The age recommendation of “Ages 17+” cannot be removed.';
-    }
-    return translate('Message.RestrictedLabelWarningAge18Plus');
-  };
+  const isRestricted = (minimumAge ?? 0) >= RESTRICTED_MINIMUM_AGE;
+  const learnMoreLink = (
+    <Link
+      href={`https://en.help.roblox.com/hc/${locale}/articles/${RESTRICTED_CONTENT_POLICY_ARTICLE}`}
+      target='_blank'
+      rel='noopener noreferrer'
+      variant='Inline'
+      underline='always'>
+      {translate('Action.LearnMore')}
+    </Link>
+  );
 
   return (
     <section>
@@ -224,12 +204,31 @@ const QuestionnairePreviewContainer: FunctionComponent<
               isIncreaseMaturityEnabled={isIncreaseMaturityEnabled}
             />
             <QuestionnairePreviewCommonText isContentMaturityEnabled={isContentMaturityEnabled} />
-            {previewInfoMessage && (
+            {isRestricted ? (
+              // The service's info message already explains the 18+ consequences, so it becomes the
+              // restricted-content warning rather than a second alert.
               <Grid item className='margin-bottom-small'>
-                <Alert severity='info' variant='standard'>
-                  <Typography>{parseText(previewInfoMessage)}</Typography>
+                <Alert severity='warning' variant='standard'>
+                  {previewInfoMessage ? (
+                    <>
+                      <Typography>{parseText(previewInfoMessage)}</Typography>
+                      <Typography>{learnMoreLink}</Typography>
+                    </>
+                  ) : (
+                    <Typography>
+                      {translate('Description.RestrictedContentPreview')} {learnMoreLink}
+                    </Typography>
+                  )}
                 </Alert>
               </Grid>
+            ) : (
+              previewInfoMessage && (
+                <Grid item className='margin-bottom-small'>
+                  <Alert severity='info' variant='standard'>
+                    <Typography>{parseText(previewInfoMessage)}</Typography>
+                  </Alert>
+                </Grid>
+              )
             )}
           </>
         </Grid>
@@ -257,7 +256,7 @@ const QuestionnairePreviewContainer: FunctionComponent<
         <div className='flex gap-small margin-top-small'>
           <Button
             isDisabled={isSubmitDisabled || isSaving}
-            onClick={(e) => toggleDialog(e)}
+            onClick={handleSubmit}
             variant='Emphasis'
             size='Large'
             isLoading={isSaving}>
@@ -267,27 +266,6 @@ const QuestionnairePreviewContainer: FunctionComponent<
             {translate('Button.BackToEdit')}
           </Button>
         </div>
-        <Dialog onClose={() => toggleDialog()} open={isDialogOpen}>
-          <DialogTemplate
-            cancelText='Cancel'
-            color='primaryBrand'
-            confirmText={
-              isContentMaturityEnabled
-                ? translate('Message.ConfirmRestrictedLabel')
-                : 'Yes, make experience ages 17+'
-            }
-            content={getContentMessage()}
-            onCancel={(e) => toggleDialog(e)}
-            onConfirm={(e) => onConfirmButton(e)}
-            title={
-              isContentMaturityEnabled
-                ? translate('Title.ConfirmRestrictedLabel')
-                : // oxlint-disable-next-line rbx/no-hardcoded-translation-string -- pre-existing hardcoded copy (localization debt)
-                  'Make experience Ages 17+?'
-            }
-            variant='alert'
-          />
-        </Dialog>
       </Grid>
     </section>
   );

@@ -50,6 +50,16 @@ export interface TPublishingQuestionnaireProps {
    * loading until a returned promise settles.
    */
   onSubmitted: () => void | Promise<void>;
+  /**
+   * `Dialog` fits a host dialog that owns the title and close affordance: actions lead the footer
+   * and there is no cancel link. `Standalone` (default) is the full-view Studio layout.
+   */
+  variant?: 'Dialog' | 'Standalone';
+  /**
+   * Reports whether answers are saving or submitting, or the questionnaire is exiting, so a host
+   * dialog can keep itself open until the operation settles.
+   */
+  onBusyChange?: (isBusy: boolean) => void;
 }
 
 type TContentQuestionnaireProps = {
@@ -63,6 +73,7 @@ type TContentQuestionnaireProps = {
   onExit: VoidFunction;
   onCancel: VoidFunction;
   telemetry: QuestionnaireTelemetryContextValue;
+  isDialog: boolean;
 };
 
 const ContentQuestionnaire: FunctionComponent<TContentQuestionnaireProps> = ({
@@ -76,6 +87,7 @@ const ContentQuestionnaire: FunctionComponent<TContentQuestionnaireProps> = ({
   onExit,
   onCancel,
   telemetry,
+  isDialog,
 }) => {
   const { translate } = useTranslation();
   const navigation = useQuestionnaireSectionStepper({
@@ -110,13 +122,53 @@ const ContentQuestionnaire: FunctionComponent<TContentQuestionnaireProps> = ({
 
   const linkDividerCharacter = '•';
 
+  const backButton = (
+    <Button variant='Standard' size='Small' className='shrink-0' onClick={handleBack}>
+      {translate('Button.Back')}
+    </Button>
+  );
+  const nextButton = isLastStep ? (
+    <Button
+      variant='Emphasis'
+      size='Small'
+      className='shrink-0'
+      isDisabled={!areAllSectionsComplete || isSaving}
+      isLoading={isSaving}
+      onClick={onPreview}>
+      {translate('Button.PreviewRating')}
+    </Button>
+  ) : (
+    <Button
+      variant='Emphasis'
+      size='Small'
+      className='shrink-0'
+      isDisabled={!isActiveSectionComplete || isSaving}
+      isLoading={isSaving}
+      onClick={goToNextStep}>
+      {translate('Button.Continue')}
+    </Button>
+  );
+
   return (
-    <div className='flex height-full width-full flex-col [box-sizing:border-box] gap-large padding-large [.studio-webview_&]:padding-none'>
+    <div
+      className={`flex height-full width-full flex-col [box-sizing:border-box] gap-large ${
+        isDialog ? '' : 'padding-large [.studio-webview_&]:padding-none'
+      }`}>
       <div className='flex shrink-0 flex-col [.studio-webview_&]:padding-x-xxlarge'>
-        <QuestionnaireContentHeader />
+        {isDialog ? (
+          <span className='text-body-medium content-default'>
+            {translate('Description.ContentQuestionnaire')}
+          </span>
+        ) : (
+          <QuestionnaireContentHeader />
+        )}
       </div>
 
-      <div className='[flex-grow:1] [min-height:0] [overflow-y:auto]'>
+      {/* In a Creator Hub dialog, match the page's thin grey scrollbar (`useScrollStyles`). */}
+      <div
+        className={`[flex-grow:1] [min-height:0] [overflow-y:auto] ${
+          isDialog ? '[scrollbar-width:thin] [scrollbar-color:grey_transparent]' : ''
+        }`}>
         <div className='flex flex-col gap-medium [.studio-webview_&]:padding-x-xxlarge'>
           <QuestionnaireTelemetryProvider value={telemetry}>
             <QuestionnaireSectionStepperBody
@@ -129,43 +181,29 @@ const ContentQuestionnaire: FunctionComponent<TContentQuestionnaireProps> = ({
         </div>
       </div>
 
-      <div className='flex shrink-0 gap-small [align-items:center] [justify-content:flex-end] [.studio-webview_&]:padding-x-xxlarge'>
-        <span className='text-body-small content-muted'>{progressLabel}</span>
-        <span aria-hidden className='text-body-small content-muted'>
-          {linkDividerCharacter}
-        </span>
-        <Link
-          as='button'
-          underline='always'
-          onClick={onCancel}
-          className='text-body-small content-muted [margin-right:auto]'>
-          {translate('Button.Cancel')}
-        </Link>
-        <Button variant='Standard' size='Small' className='shrink-0' onClick={handleBack}>
-          {translate('Button.Back')}
-        </Button>
-        {isLastStep ? (
-          <Button
-            variant='Emphasis'
-            size='Small'
-            className='shrink-0'
-            isDisabled={!areAllSectionsComplete || isSaving}
-            isLoading={isSaving}
-            onClick={onPreview}>
-            {translate('Button.PreviewRating')}
-          </Button>
-        ) : (
-          <Button
-            variant='Emphasis'
-            size='Small'
-            className='shrink-0'
-            isDisabled={!isActiveSectionComplete || isSaving}
-            isLoading={isSaving}
-            onClick={goToNextStep}>
-            {translate('Button.Continue')}
-          </Button>
-        )}
-      </div>
+      {isDialog ? (
+        <div className='flex shrink-0 gap-small items-center'>
+          {nextButton}
+          {backButton}
+          <span className='text-body-small content-muted margin-left-auto'>{progressLabel}</span>
+        </div>
+      ) : (
+        <div className='flex shrink-0 gap-small [align-items:center] [justify-content:flex-end] [.studio-webview_&]:padding-x-xxlarge'>
+          <span className='text-body-small content-muted'>{progressLabel}</span>
+          <span aria-hidden className='text-body-small content-muted'>
+            {linkDividerCharacter}
+          </span>
+          <Link
+            as='button'
+            underline='always'
+            onClick={onCancel}
+            className='text-body-small content-muted [margin-right:auto]'>
+            {translate('Button.Cancel')}
+          </Link>
+          {backButton}
+          {nextButton}
+        </div>
+      )}
     </div>
   );
 };
@@ -177,7 +215,10 @@ const QuestionnairePublishingFlow: FunctionComponent<TPublishingQuestionnairePro
   onSubmitted,
   canSkipAgeVerification,
   entryPoint: explicitEntryPoint,
+  variant = 'Standalone',
+  onBusyChange,
 }) => {
+  const isDialog = variant === 'Dialog';
   const { showToastError } = useQuestionnaireToast();
   const { translateWithNamespace } = useTranslation();
   const { translate } = useTranslationWithNamespace(TranslationNamespace.DeveloperQuestionnaire);
@@ -185,10 +226,10 @@ const QuestionnairePublishingFlow: FunctionComponent<TPublishingQuestionnairePro
   const localeCode = convertToRobloxLocale(locale);
 
   const [errors, setErrors] = useState<QuestionnaireResponseErrors>({});
-  const [isSaving, setIsSaving] = useState(false);
+  const [isSaving, setIsSavingState] = useState(false);
   const [editedAnswers, setEditedAnswers] = useState<ValidatedAnswer[] | null>(null);
   const [isPreviewing, setIsPreviewing] = useState(false);
-  const [isLeaving, setIsLeaving] = useState(false);
+  const [isLeaving, setIsLeavingState] = useState(false);
 
   const isMounted = useRef(true);
   useEffect(() => {
@@ -197,6 +238,32 @@ const QuestionnairePublishingFlow: FunctionComponent<TPublishingQuestionnairePro
       isMounted.current = false;
     };
   }, []);
+
+  // Busy is reported from the handlers that change it, so a host dialog never lags behind.
+  const busy = useRef({ isSaving: false, isLeaving: false });
+  const reportBusy = useCallback(
+    (next: Partial<typeof busy.current>) => {
+      busy.current = { ...busy.current, ...next };
+      onBusyChange?.(busy.current.isSaving || busy.current.isLeaving);
+    },
+    [onBusyChange],
+  );
+  const setIsSaving = useCallback(
+    (value: boolean) => {
+      setIsSavingState(value);
+      reportBusy({ isSaving: value });
+    },
+    [reportBusy],
+  );
+  const setIsLeaving = useCallback(
+    (value: boolean) => {
+      setIsLeavingState(value);
+      reportBusy({ isLeaving: value });
+    },
+    [reportBusy],
+  );
+  // An unmount mid-operation (e.g. after a successful submit) skips the handlers' resets.
+  useEffect(() => () => onBusyChange?.(false), [onBusyChange]);
 
   const {
     data: questionnaireIdData,
@@ -335,6 +402,7 @@ const QuestionnairePublishingFlow: FunctionComponent<TPublishingQuestionnairePro
       translate,
       saveAnswers,
       pendingAnswers,
+      setIsSaving,
     ],
   );
 
@@ -379,6 +447,7 @@ const QuestionnairePublishingFlow: FunctionComponent<TPublishingQuestionnairePro
     translate,
     validateAnswers,
     pendingAnswers,
+    setIsSaving,
   ]);
 
   const handleSubmit = useCallback(async () => {
@@ -429,6 +498,7 @@ const QuestionnairePublishingFlow: FunctionComponent<TPublishingQuestionnairePro
     showNetworkError,
     translate,
     submitAnswers,
+    setIsSaving,
   ]);
 
   const goToQuestionnaire = useCallback(() => {
@@ -459,7 +529,7 @@ const QuestionnairePublishingFlow: FunctionComponent<TPublishingQuestionnairePro
         }
       }
     },
-    [isLeaving, showNetworkError],
+    [isLeaving, setIsLeaving, showNetworkError],
   );
   const handleBack = useCallback(() => handleExit(onBack), [handleExit, onBack]);
   const handleCancel = useCallback(() => handleExit(onCancel), [handleExit, onCancel]);
@@ -469,6 +539,21 @@ const QuestionnairePublishingFlow: FunctionComponent<TPublishingQuestionnairePro
   }
 
   if (shouldShowLoadFailure) {
+    const loadFailureBackButton = (
+      <Button size='Small' variant='Standard' onClick={handleBack}>
+        {translate('Button.Back')}
+      </Button>
+    );
+    const refreshButton = (
+      <Button
+        size='Small'
+        variant='Emphasis'
+        isLoading={isRetryingLoad}
+        isDisabled={isRetryingLoad}
+        onClick={handleRetryLoad}>
+        {translateWithNamespace('CreatorDashboard.Publishing', 'Action.Refresh')}
+      </Button>
+    );
     return (
       <div className='flex height-full min-height-0 flex-col'>
         <div
@@ -481,19 +566,17 @@ const QuestionnairePublishingFlow: FunctionComponent<TPublishingQuestionnairePro
             {translateWithNamespace('CreatorDashboard.Publishing', 'Description.RefreshToTryAgain')}
           </p>
         </div>
-        <div className='flex shrink-0 justify-between gap-small padding-x-xxlarge padding-top-large'>
-          <Button size='Small' variant='Standard' onClick={handleBack}>
-            {translate('Button.Back')}
-          </Button>
-          <Button
-            size='Small'
-            variant='Emphasis'
-            isLoading={isRetryingLoad}
-            isDisabled={isRetryingLoad}
-            onClick={handleRetryLoad}>
-            {translateWithNamespace('CreatorDashboard.Publishing', 'Action.Refresh')}
-          </Button>
-        </div>
+        {isDialog ? (
+          <div className='flex shrink-0 gap-small padding-top-large'>
+            {refreshButton}
+            {loadFailureBackButton}
+          </div>
+        ) : (
+          <div className='flex shrink-0 justify-between gap-small padding-x-xxlarge padding-top-large'>
+            {loadFailureBackButton}
+            {refreshButton}
+          </div>
+        )}
       </div>
     );
   }
@@ -510,6 +593,7 @@ const QuestionnairePublishingFlow: FunctionComponent<TPublishingQuestionnairePro
         canSkipAgeVerification={canSkipAgeVerification}
         isContentMaturityEnabled
         isIncreaseMaturityEnabled={false}
+        variant={variant}
       />
     );
   }
@@ -526,6 +610,7 @@ const QuestionnairePublishingFlow: FunctionComponent<TPublishingQuestionnairePro
       onExit={handleBack}
       onCancel={handleCancel}
       telemetry={telemetry}
+      isDialog={isDialog}
     />
   );
 };

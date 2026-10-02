@@ -1,9 +1,18 @@
 import React, { type FunctionComponent } from 'react';
+import type { TPublishingQuestionnaireProps } from '../../Questionnaire/containers/PublishingQuestionnaire';
 import { PublishingPlatform } from '../../telemetry/publishingEvents';
 import { usePublishing } from '../contexts/PublishingContext';
 import { usePublishingData } from '../contexts/PublishingDataContext';
 
-const PublishingQuestionnaireStep: FunctionComponent = () => {
+type TPublishingQuestionnaireStepProps = Pick<
+  TPublishingQuestionnaireProps,
+  'variant' | 'onBusyChange'
+>;
+
+const PublishingQuestionnaireStep: FunctionComponent<TPublishingQuestionnaireStepProps> = ({
+  variant,
+  onBusyChange,
+}) => {
   const { universeId } = usePublishingData();
   const { actions, configuration, host, platform } = usePublishing();
   return (
@@ -16,6 +25,8 @@ const PublishingQuestionnaireStep: FunctionComponent = () => {
         onBack: actions.backFromQuestionnaire,
         onCancel: actions.cancelQuestionnaire,
         onSubmitted: actions.questionnaireSubmitted,
+        variant,
+        onBusyChange,
       })}
     </>
   );

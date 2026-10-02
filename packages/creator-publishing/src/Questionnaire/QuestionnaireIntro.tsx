@@ -12,9 +12,10 @@ export type TQuestionnaireIntroProps = {
   choice: TIntroChoice | undefined;
   isPublishing?: boolean;
   isAgeVerified?: boolean;
-  hideSelectedIndicator?: boolean;
   usePublishOnRobloxLabel?: boolean;
   publishErrorKey?: string;
+  /** `Start` leads with the primary action (Creator Hub); `End` trails with it (Studio). */
+  actionsAlignment?: 'Start' | 'End';
   onSelect: (choice: TIntroChoice) => void;
   onBack: VoidFunction;
   onContinue: VoidFunction;
@@ -24,9 +25,9 @@ export type TQuestionnaireIntroProps = {
 const QuestionnaireIntro: FunctionComponent<TQuestionnaireIntroProps> = ({
   choice,
   isPublishing = false,
-  hideSelectedIndicator = false,
   usePublishOnRobloxLabel = false,
   publishErrorKey,
+  actionsAlignment = 'End',
   onSelect,
   onBack,
   onContinue,
@@ -36,6 +37,39 @@ const QuestionnaireIntro: FunctionComponent<TQuestionnaireIntroProps> = ({
   const hasNoRestrictedContent = choice === 'no';
   const handleSelectYes = useCallback(() => onSelect('yes'), [onSelect]);
   const handleSelectNo = useCallback(() => onSelect('no'), [onSelect]);
+  const isStartAligned = actionsAlignment === 'Start';
+
+  const publishDescription = hasNoRestrictedContent ? (
+    <span
+      className={`text-body-small content-muted ${
+        isStartAligned ? 'margin-left-auto' : 'margin-right-auto'
+      }`}>
+      <Translate translationKey='Description.Publish' namespace={NAMESPACE} />
+    </span>
+  ) : null;
+  const backButton = (
+    <Button variant='Standard' size='Small' onClick={onBack}>
+      <Translate translationKey='Button.Back' namespace={NAMESPACE} />
+    </Button>
+  );
+  const primaryButton = hasNoRestrictedContent ? (
+    <Button
+      variant='Emphasis'
+      size='Small'
+      isLoading={isPublishing}
+      isDisabled={isPublishing}
+      onClick={onPublish}>
+      {usePublishOnRobloxLabel ? (
+        <Translate translationKey='Action.PublishOnRoblox' namespace={PUBLISHING_NAMESPACE} />
+      ) : (
+        <Translate translationKey='Button.Publish' namespace={NAMESPACE} />
+      )}
+    </Button>
+  ) : (
+    <Button variant='Emphasis' size='Small' isDisabled={choice === undefined} onClick={onContinue}>
+      <Translate translationKey='Button.Continue' namespace={NAMESPACE} />
+    </Button>
+  );
 
   return (
     <div className='flex flex-col [box-sizing:border-box] gap-large padding-y-large max-width-[640px] [.studio-webview_&]:height-[100vh] [.studio-webview_&]:padding-none'>
@@ -76,7 +110,6 @@ const QuestionnaireIntro: FunctionComponent<TQuestionnaireIntroProps> = ({
                 layout='Horizontal'
                 size='Small'
                 type='Checkmark'
-                hideSelectedIndicator={hideSelectedIndicator}
                 label={<Translate translationKey='Questionnaire.Yes' namespace={NAMESPACE} />}
                 isSelected={choice === 'yes'}
                 onSelect={handleSelectYes}
@@ -85,7 +118,6 @@ const QuestionnaireIntro: FunctionComponent<TQuestionnaireIntroProps> = ({
                 layout='Horizontal'
                 size='Small'
                 type='Checkmark'
-                hideSelectedIndicator={hideSelectedIndicator}
                 label={<Translate translationKey='Questionnaire.No' namespace={NAMESPACE} />}
                 isSelected={choice === 'no'}
                 onSelect={handleSelectNo}
@@ -97,36 +129,22 @@ const QuestionnaireIntro: FunctionComponent<TQuestionnaireIntroProps> = ({
         </div>
       </div>
 
-      <footer className='flex shrink-0 gap-small items-center justify-end padding-x-large [.studio-webview_&]:padding-x-xxlarge'>
-        {hasNoRestrictedContent ? (
-          <span className='text-body-small content-muted margin-right-auto'>
-            <Translate translationKey='Description.Publish' namespace={NAMESPACE} />
-          </span>
-        ) : null}
-        <Button variant='Standard' size='Small' onClick={onBack}>
-          <Translate translationKey='Button.Back' namespace={NAMESPACE} />
-        </Button>
-        {hasNoRestrictedContent ? (
-          <Button
-            variant='Emphasis'
-            size='Small'
-            isLoading={isPublishing}
-            isDisabled={isPublishing}
-            onClick={onPublish}>
-            {usePublishOnRobloxLabel ? (
-              <Translate translationKey='Action.PublishOnRoblox' namespace={PUBLISHING_NAMESPACE} />
-            ) : (
-              <Translate translationKey='Button.Publish' namespace={NAMESPACE} />
-            )}
-          </Button>
+      <footer
+        className={`flex shrink-0 gap-small items-center padding-x-large [.studio-webview_&]:padding-x-xxlarge ${
+          isStartAligned ? '' : 'justify-end'
+        }`}>
+        {isStartAligned ? (
+          <>
+            {primaryButton}
+            {backButton}
+            {publishDescription}
+          </>
         ) : (
-          <Button
-            variant='Emphasis'
-            size='Small'
-            isDisabled={choice === undefined}
-            onClick={onContinue}>
-            <Translate translationKey='Button.Continue' namespace={NAMESPACE} />
-          </Button>
+          <>
+            {publishDescription}
+            {backButton}
+            {primaryButton}
+          </>
         )}
       </footer>
     </div>

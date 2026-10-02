@@ -2566,6 +2566,9 @@
 .max-height-\[800px\] {
   max-height: 800px;
 }
+.max-height-\[90vh\] {
+  max-height: 90vh;
+}
 .max-height-\[calc\(\(var\(--size-600\)\+var\(--gap-medium\)\)\*15-var\(--gap-medium\)\)\] {
   max-height: calc((var(--size-600) + var(--gap-medium)) * 15 - var(--gap-medium));
 }
@@ -5905,6 +5908,9 @@
 }
 .\[row-gap\:12px\] {
   row-gap: 12px;
+}
+.\[scrollbar-color\:grey_transparent\] {
+  scrollbar-color: grey transparent;
 }
 .\[scrollbar-gutter\:stable\] {
   scrollbar-gutter: stable;

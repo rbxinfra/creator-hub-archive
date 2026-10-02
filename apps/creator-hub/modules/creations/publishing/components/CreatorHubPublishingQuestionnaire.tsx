@@ -26,7 +26,7 @@ const questionnaireTypography: QuestionnaireHostContextValue['questionnaireTypog
 const CreatorHubPublishingQuestionnaire: FunctionComponent<TPublishingQuestionnaireProps> = (
   props,
 ) => (
-  <div className='height-[560px] width-full max-width-[800px]'>
+  <div className='width-full [flex-grow:1] [min-height:0]'>
     <QuestionnaireHostProvider
       scrollContainerId={SCROLL_CONTAINER_ID}
       onNotify={showQuestionnaireNotification}

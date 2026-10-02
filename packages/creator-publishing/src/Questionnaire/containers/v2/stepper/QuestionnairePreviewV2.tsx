@@ -377,7 +377,7 @@ const QuestionnairePreviewV2: FunctionComponent<QuestionnairePreviewV2Props> = (
                 title=''
                 description={translate('Description.RestrictedContentPreview')}
                 variant='Standard'
-                severity='Info'
+                severity='Warning'
                 primaryActionLabel={translate('Action.LearnMore')}
                 onPrimaryAction={() =>
                   window.open(

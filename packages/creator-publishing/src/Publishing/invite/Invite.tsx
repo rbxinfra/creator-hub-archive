@@ -25,6 +25,7 @@ export type TInviteProps = {
   onCancel: VoidFunction;
   onShareStart: VoidFunction;
   onShareComplete: (status: TPublishingOperationStatus) => void;
+  variant?: 'Dialog' | 'Standalone';
 };
 
 const PublishingNamespace = 'CreatorDashboard.Publishing';
@@ -41,7 +42,6 @@ const AddMoreCollaboratorsLinkProps = {
   size: 'Small',
   color: 'Standard',
   underline: 'always',
-  className: 'min-width-0 grow text-truncate-end content-muted',
 } as const;
 
 const Invite: FunctionComponent<TInviteProps> = ({
@@ -52,8 +52,10 @@ const Invite: FunctionComponent<TInviteProps> = ({
   onCancel,
   onShareStart,
   onShareComplete,
+  variant = 'Standalone',
 }) => {
   const { translateWithNamespace } = useTranslation();
+  const isDialog = variant === 'Dialog';
   const queryClient = useQueryClient();
   const [searchValue, setSearchValue] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
@@ -259,6 +261,48 @@ const Invite: FunctionComponent<TInviteProps> = ({
     onShareComplete,
   ]);
 
+  // Creator Hub dialogs lead with the actions and push the link right; Studio keeps actions right.
+  const addMoreCollaboratorsLinkClassName = isDialog
+    ? 'min-width-0 margin-left-auto text-truncate-end content-muted'
+    : 'min-width-0 grow text-truncate-end content-muted';
+  const addMoreCollaboratorsLink =
+    onManageCollaborators === undefined ? (
+      <Link
+        {...AddMoreCollaboratorsLinkProps}
+        className={addMoreCollaboratorsLinkClassName}
+        href={getCreatorHubCollaboratorsUrl(universeId)}
+        isExternal={false}
+        onClick={onAddMoreCollaborators}>
+        {addMoreCollaboratorsLabel}
+      </Link>
+    ) : (
+      <Link
+        {...AddMoreCollaboratorsLinkProps}
+        className={addMoreCollaboratorsLinkClassName}
+        as='button'
+        type='button'
+        onClick={handleAddMoreCollaborators}>
+        {addMoreCollaboratorsLabel}
+      </Link>
+    );
+  const cancelButton = (
+    <Button variant='Standard' size='Small' onClick={onCancel} isDisabled={isMutating}>
+      {translateWithNamespace(PublishingNamespace, 'Action.Cancel')}
+    </Button>
+  );
+  const shareButton = (
+    <Button
+      size='Small'
+      className='min-width-1200'
+      onClick={handleShare}
+      isLoading={isMutating}
+      isDisabled={isListLoading || isMutating || hasNoFriends}>
+      {!hasExistingPlaytesters || hasNewPlaytesters
+        ? translateWithNamespace(PublishingNamespace, 'Action.Invite')
+        : translateWithNamespace(ControlsNamespace, 'Action.Save')}
+    </Button>
+  );
+
   return (
     <main className='flex height-[560px] max-width-[640px] flex-col'>
       <div
@@ -344,44 +388,23 @@ const Invite: FunctionComponent<TInviteProps> = ({
         {loadError || isRefreshing ? (
           <Button
             size='Small'
-            className='margin-left-auto'
+            className={isDialog ? undefined : 'margin-left-auto'}
             isLoading={isRefreshing}
             isDisabled={isRefreshing}
             onClick={handleRefresh}>
             {translateWithNamespace(PublishingNamespace, 'Action.Refresh')}
           </Button>
+        ) : isDialog ? (
+          <>
+            {shareButton}
+            {cancelButton}
+            {addMoreCollaboratorsLink}
+          </>
         ) : (
           <>
-            {onManageCollaborators === undefined ? (
-              <Link
-                {...AddMoreCollaboratorsLinkProps}
-                href={getCreatorHubCollaboratorsUrl(universeId)}
-                isExternal={false}
-                onClick={onAddMoreCollaborators}>
-                {addMoreCollaboratorsLabel}
-              </Link>
-            ) : (
-              <Link
-                {...AddMoreCollaboratorsLinkProps}
-                as='button'
-                type='button'
-                onClick={handleAddMoreCollaborators}>
-                {addMoreCollaboratorsLabel}
-              </Link>
-            )}
-            <Button variant='Standard' size='Small' onClick={onCancel} isDisabled={isMutating}>
-              {translateWithNamespace(PublishingNamespace, 'Action.Cancel')}
-            </Button>
-            <Button
-              size='Small'
-              className='min-width-1200'
-              onClick={handleShare}
-              isLoading={isMutating}
-              isDisabled={isListLoading || isMutating || hasNoFriends}>
-              {!hasExistingPlaytesters || hasNewPlaytesters
-                ? translateWithNamespace(PublishingNamespace, 'Action.Invite')
-                : translateWithNamespace(ControlsNamespace, 'Action.Save')}
-            </Button>
+            {addMoreCollaboratorsLink}
+            {cancelButton}
+            {shareButton}
           </>
         )}
       </footer>

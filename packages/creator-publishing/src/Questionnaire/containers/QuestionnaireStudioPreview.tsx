@@ -11,7 +11,6 @@ import type {
 } from '@rbx/client-experience-questionnaire/v1';
 import { Alert, Button, Link } from '@rbx/foundation-ui';
 import { Translate, useLocalization, useTranslation } from '@rbx/intl';
-import { Dialog, DialogTemplate } from '@rbx/ui';
 import experienceGuidelinesClient from '../clients/experienceGuidelinesService';
 import experienceQuestionnaireClient from '../clients/experienceQuestionnaire';
 import PageLoading from '../components/shared/PageLoading';
@@ -31,6 +30,7 @@ const PUBLISHING_NAMESPACE = 'CreatorDashboard.Publishing';
 const POLICY_APIS_URL = 'https://create.roblox.com/docs/reference/engine/classes/PolicyService';
 
 const RESTRICTED_MINIMUM_AGE = 18;
+const RESTRICTED_CONTENT_POLICY_ARTICLE = '15869919570708-Restricted-Content-Policy';
 
 export interface QuestionnaireStudioPreviewProps {
   universeId: number;
@@ -43,6 +43,8 @@ export interface QuestionnaireStudioPreviewProps {
   isIncreaseMaturityEnabled: boolean;
   /** When false, submitting hands the creator on to facial age estimation instead of finishing. */
   canSkipAgeVerification?: boolean;
+  /** `Dialog` leads the footer with the actions for a host dialog; `Standalone` trails with them. */
+  variant?: 'Dialog' | 'Standalone';
 }
 
 const QuestionnaireStudioPreview: FunctionComponent<QuestionnaireStudioPreviewProps> = ({
@@ -55,8 +57,10 @@ const QuestionnaireStudioPreview: FunctionComponent<QuestionnaireStudioPreviewPr
   isContentMaturityEnabled,
   isIncreaseMaturityEnabled,
   canSkipAgeVerification = true,
+  variant = 'Standalone',
 }) => {
-  const { translate, translateWithNamespaceHTML } = useTranslation();
+  const isDialog = variant === 'Dialog';
+  const { translateWithNamespaceHTML } = useTranslation();
   const { parseText } = useMarkdownParser();
   const { locale } = useLocalization();
   const localeCode = convertToRobloxLocale(locale);
@@ -68,13 +72,11 @@ const QuestionnaireStudioPreview: FunctionComponent<QuestionnaireStudioPreviewPr
   >([]);
   const [ageDisplay, setAgeDisplay] = useState<string | null>(null);
   const [minimumAge, setMinimumAge] = useState<number | null>(null);
-  const [currentAge, setCurrentAge] = useState<number | null>(null);
   const [restrictedCountries, setRestrictedCountries] = useState<RestrictedCountry[]>([]);
   const [creatorOverrides, setCreatorOverrides] = useState<CreatorOverrides | null>(null);
   const [previewErrorMessage, setPreviewErrorMessage] = useState<string | null>(null);
   const [previewWarningMessage, setPreviewWarningMessage] = useState<string | null>(null);
   const [previewInfoMessage, setPreviewInfoMessage] = useState<string | null>(null);
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
 
   const loadPreview = useCallback(async () => {
     try {
@@ -103,10 +105,6 @@ const QuestionnaireStudioPreview: FunctionComponent<QuestionnaireStudioPreviewPr
         await networkRequestManager.attemptNetworkRequestWithRetry<V1Beta1GetDetailedGuidelinesResponse>(
           () => experienceGuidelinesClient.getDetailedGuidelines(universeId),
         );
-      setCurrentAge(
-        currentGuidelines.ageRecommendationDetails?.ageRecommendationSummary?.ageRecommendation
-          ?.minimumAge ?? null,
-      );
       setCreatorOverrides(currentGuidelines.creatorOverrides ?? null);
 
       setIsSubmitDisabled(Boolean(previewResponse.disableSubmitButton));
@@ -123,26 +121,21 @@ const QuestionnaireStudioPreview: FunctionComponent<QuestionnaireStudioPreviewPr
     void loadPreview();
   }, [loadPreview]);
 
-  const handlePublish = useCallback(() => {
-    if (minimumAge === RESTRICTED_MINIMUM_AGE && currentAge !== RESTRICTED_MINIMUM_AGE) {
-      setIsDialogOpen(true);
-      return;
-    }
-    onPublish();
-  }, [currentAge, minimumAge, onPublish]);
-
-  const handleConfirmPublish = useCallback(() => {
-    setIsDialogOpen(false);
-    onPublish();
-  }, [onPublish]);
-
-  const closeDialog = useCallback(() => {
-    setIsDialogOpen(false);
-  }, []);
-
   if (isLoading) {
     return <PageLoading />;
   }
+
+  const isRestricted = (minimumAge ?? 0) >= RESTRICTED_MINIMUM_AGE;
+  const learnMoreLink = (
+    <Link
+      href={`https://en.help.roblox.com/hc/${locale}/articles/${RESTRICTED_CONTENT_POLICY_ARTICLE}`}
+      target='_blank'
+      rel='noopener noreferrer'
+      variant='Inline'
+      underline='always'>
+      <Translate translationKey='Action.LearnMore' namespace={NAMESPACE} />
+    </Link>
+  );
 
   const boldTag = {
     opening: 'boldStart',
@@ -171,13 +164,54 @@ const QuestionnaireStudioPreview: FunctionComponent<QuestionnaireStudioPreviewPr
     },
   ]);
 
+  const publishDescription = canSkipAgeVerification ? (
+    <span
+      className={`text-body-small content-muted ${
+        isDialog ? 'margin-left-auto' : '[margin-right:auto]'
+      }`}>
+      <Translate translationKey='Description.Publish' namespace={NAMESPACE} />
+    </span>
+  ) : null;
+  const backButton = (
+    <Button
+      variant='Standard'
+      size='Small'
+      className='shrink-0'
+      isDisabled={isPublishing}
+      onClick={onBack}>
+      <Translate translationKey='Button.Back' namespace={NAMESPACE} />
+    </Button>
+  );
+  const publishButton = (
+    <Button
+      variant='Emphasis'
+      size='Small'
+      className='shrink-0'
+      isDisabled={isSubmitDisabled || isPublishing}
+      isLoading={isPublishing}
+      onClick={onPublish}>
+      {canSkipAgeVerification ? (
+        <Translate translationKey='Action.PublishOnRoblox' namespace={PUBLISHING_NAMESPACE} />
+      ) : (
+        <Translate translationKey='Button.Continue' namespace={NAMESPACE} />
+      )}
+    </Button>
+  );
+
   return (
-    <div className='flex height-full width-full flex-col [box-sizing:border-box] gap-large padding-large [.studio-webview_&]:padding-none'>
+    <div
+      className={`flex height-full width-full flex-col [box-sizing:border-box] gap-large ${
+        isDialog ? '' : 'padding-large [.studio-webview_&]:padding-none'
+      }`}>
       <span className='shrink-0 text-title-large content-emphasis [.studio-webview_&]:padding-x-xxlarge'>
         <Translate translationKey='Title.GuidelinesPreview' namespace={NAMESPACE} />
       </span>
 
-      <div className='[flex-grow:1] [min-height:0] [overflow-y:auto]'>
+      {/* In a Creator Hub dialog, match the page's thin grey scrollbar (`useScrollStyles`). */}
+      <div
+        className={`[flex-grow:1] [min-height:0] [overflow-y:auto] ${
+          isDialog ? '[scrollbar-width:thin] [scrollbar-color:grey_transparent]' : ''
+        }`}>
         <div className='flex flex-col gap-medium [.studio-webview_&]:padding-x-xxlarge'>
           {previewErrorMessage && (
             <Alert severity='Error' variant='Feedback' hasCloseAffordance={false}>
@@ -189,10 +223,31 @@ const QuestionnaireStudioPreview: FunctionComponent<QuestionnaireStudioPreviewPr
               <div>{parseText(previewWarningMessage)}</div>
             </Alert>
           )}
-          {previewInfoMessage && (
-            <Alert severity='Info' variant='Feedback' hasCloseAffordance={false}>
-              <div>{parseText(previewInfoMessage)}</div>
+          {isRestricted ? (
+            // The service's info message already explains the 18+ consequences, so it becomes the
+            // restricted-content warning rather than a second alert; the fallback covers its absence.
+            <Alert severity='Warning' variant='Feedback' hasCloseAffordance={false}>
+              {previewInfoMessage ? (
+                <div className='flex flex-col gap-xsmall'>
+                  <div>{parseText(previewInfoMessage)}</div>
+                  <div>{learnMoreLink}</div>
+                </div>
+              ) : (
+                <div>
+                  <Translate
+                    translationKey='Description.RestrictedContentPreview'
+                    namespace={NAMESPACE}
+                  />{' '}
+                  {learnMoreLink}
+                </div>
+              )}
             </Alert>
+          ) : (
+            previewInfoMessage && (
+              <Alert severity='Info' variant='Feedback' hasCloseAffordance={false}>
+                <div>{parseText(previewInfoMessage)}</div>
+              </Alert>
+            )
           )}
           <ExperienceGuidelinesTables
             universeId={universeId}
@@ -222,47 +277,19 @@ const QuestionnaireStudioPreview: FunctionComponent<QuestionnaireStudioPreviewPr
         </div>
       </div>
 
-      <div className='flex shrink-0 gap-small [align-items:center] [justify-content:flex-end] [.studio-webview_&]:padding-x-xxlarge'>
-        {canSkipAgeVerification ? (
-          <span className='text-body-small content-muted [margin-right:auto]'>
-            <Translate translationKey='Description.Publish' namespace={NAMESPACE} />
-          </span>
-        ) : null}
-        <Button
-          variant='Standard'
-          size='Small'
-          className='shrink-0'
-          isDisabled={isPublishing}
-          onClick={onBack}>
-          <Translate translationKey='Button.Back' namespace={NAMESPACE} />
-        </Button>
-        <Button
-          variant='Emphasis'
-          size='Small'
-          className='shrink-0'
-          isDisabled={isSubmitDisabled || isPublishing}
-          isLoading={isPublishing}
-          onClick={handlePublish}>
-          {canSkipAgeVerification ? (
-            <Translate translationKey='Action.PublishOnRoblox' namespace={PUBLISHING_NAMESPACE} />
-          ) : (
-            <Translate translationKey='Button.Continue' namespace={NAMESPACE} />
-          )}
-        </Button>
-      </div>
-
-      <Dialog onClose={closeDialog} open={isDialogOpen}>
-        <DialogTemplate
-          cancelText={translate('Button.Cancel')}
-          color='primaryBrand'
-          confirmText={translate('Message.ConfirmRestrictedLabel')}
-          content={translate('Message.RestrictedLabelWarningAge18Plus')}
-          onCancel={closeDialog}
-          onConfirm={handleConfirmPublish}
-          title={translate('Title.ConfirmRestrictedLabel')}
-          variant='alert'
-        />
-      </Dialog>
+      {isDialog ? (
+        <div className='flex shrink-0 gap-small items-center'>
+          {publishButton}
+          {backButton}
+          {publishDescription}
+        </div>
+      ) : (
+        <div className='flex shrink-0 gap-small [align-items:center] [justify-content:flex-end] [.studio-webview_&]:padding-x-xxlarge'>
+          {publishDescription}
+          {backButton}
+          {publishButton}
+        </div>
+      )}
     </div>
   );
 };

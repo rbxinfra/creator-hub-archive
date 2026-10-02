@@ -33,7 +33,7 @@ const InviteDialog: FunctionComponent<TInviteDialogProps> = ({
               translationKey='Heading.InviteEarlyTesters'
             />
           </DialogTitle>
-          <Invite {...inviteProps} />
+          <Invite {...inviteProps} variant='Dialog' />
         </DialogBody>
       </DialogContent>
     </Dialog>
