@@ -34,7 +34,7 @@ import {
   useSubmitAnswers,
   useValidateAnswers,
 } from '../utils/queries';
-import QuestionnaireStudioPreview from './QuestionnaireStudioPreview';
+import PublishingQuestionnairePreview from './PublishingQuestionnairePreview';
 
 export interface TPublishingQuestionnaireProps {
   universeId: number;
@@ -169,7 +169,11 @@ const ContentQuestionnaire: FunctionComponent<TContentQuestionnaireProps> = ({
         className={`[flex-grow:1] [min-height:0] [overflow-y:auto] ${
           isDialog ? '[scrollbar-width:thin] [scrollbar-color:grey_transparent]' : ''
         }`}>
-        <div className='flex flex-col gap-medium [.studio-webview_&]:padding-x-xxlarge'>
+        {/* In a dialog, keep the content clear of the scrollbar. */}
+        <div
+          className={`flex flex-col gap-medium [.studio-webview_&]:padding-x-xxlarge ${
+            isDialog ? 'padding-right-medium' : ''
+          }`}>
           <QuestionnaireTelemetryProvider value={telemetry}>
             <QuestionnaireSectionStepperBody
               navigation={navigation}
@@ -583,7 +587,7 @@ const QuestionnairePublishingFlow: FunctionComponent<TPublishingQuestionnairePro
 
   if (isPreviewing) {
     return (
-      <QuestionnaireStudioPreview
+      <PublishingQuestionnairePreview
         universeId={universeId}
         questionnaireId={questionnaireId}
         answers={pendingAnswers}

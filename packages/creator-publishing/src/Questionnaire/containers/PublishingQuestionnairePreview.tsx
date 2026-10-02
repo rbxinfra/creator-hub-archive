@@ -32,7 +32,7 @@ const POLICY_APIS_URL = 'https://create.roblox.com/docs/reference/engine/classes
 const RESTRICTED_MINIMUM_AGE = 18;
 const RESTRICTED_CONTENT_POLICY_ARTICLE = '15869919570708-Restricted-Content-Policy';
 
-export interface QuestionnaireStudioPreviewProps {
+export interface PublishingQuestionnairePreviewProps {
   universeId: number;
   questionnaireId: string;
   answers: ValidatedAnswer[];
@@ -47,7 +47,19 @@ export interface QuestionnaireStudioPreviewProps {
   variant?: 'Dialog' | 'Standalone';
 }
 
-const QuestionnaireStudioPreview: FunctionComponent<QuestionnaireStudioPreviewProps> = ({
+// The restricted-content warning uses the design's small body text instead of the parser's
+// legacy typography; a service-provided heading keeps its emphasis at the same size.
+const renderWarningText = (content: ReactNode, key: number, kind: 'body' | 'title') => (
+  <span
+    key={key}
+    className={
+      kind === 'title' ? 'text-caption-medium content-emphasis' : 'text-body-small content-default'
+    }>
+    {content}
+  </span>
+);
+
+const PublishingQuestionnairePreview: FunctionComponent<PublishingQuestionnairePreviewProps> = ({
   universeId,
   questionnaireId,
   answers,
@@ -212,7 +224,11 @@ const QuestionnaireStudioPreview: FunctionComponent<QuestionnaireStudioPreviewPr
         className={`[flex-grow:1] [min-height:0] [overflow-y:auto] ${
           isDialog ? '[scrollbar-width:thin] [scrollbar-color:grey_transparent]' : ''
         }`}>
-        <div className='flex flex-col gap-medium [.studio-webview_&]:padding-x-xxlarge'>
+        {/* In a dialog, keep the content clear of the scrollbar. */}
+        <div
+          className={`flex flex-col gap-medium [.studio-webview_&]:padding-x-xxlarge ${
+            isDialog ? 'padding-right-medium' : ''
+          }`}>
           {previewErrorMessage && (
             <Alert severity='Error' variant='Feedback' hasCloseAffordance={false}>
               <div>{parseText(previewErrorMessage)}</div>
@@ -228,12 +244,12 @@ const QuestionnaireStudioPreview: FunctionComponent<QuestionnaireStudioPreviewPr
             // restricted-content warning rather than a second alert; the fallback covers its absence.
             <Alert severity='Warning' variant='Feedback' hasCloseAffordance={false}>
               {previewInfoMessage ? (
-                <div className='flex flex-col gap-xsmall'>
-                  <div>{parseText(previewInfoMessage)}</div>
+                <div className='flex flex-col gap-xsmall text-body-small content-default'>
+                  <div>{parseText(previewInfoMessage, { renderBody: renderWarningText })}</div>
                   <div>{learnMoreLink}</div>
                 </div>
               ) : (
-                <div>
+                <div className='text-body-small content-default'>
                   <Translate
                     translationKey='Description.RestrictedContentPreview'
                     namespace={NAMESPACE}
@@ -294,4 +310,4 @@ const QuestionnaireStudioPreview: FunctionComponent<QuestionnaireStudioPreviewPr
   );
 };
 
-export default QuestionnaireStudioPreview;
+export default PublishingQuestionnairePreview;
