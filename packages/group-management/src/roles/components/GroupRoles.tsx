@@ -331,7 +331,7 @@ const GroupRoles: FunctionComponent<React.PropsWithChildren<GroupRolesProps>> = 
     setSelectedRole(nextSelectedRole);
     setSelectedTab(
       getSelectedConfigureRoleTab(
-        undefined,
+        selectedTab,
         getConfigureRoleTabs(
           nextSelectedRole?.metadata?.id,
           nextSelectedRole?.metadata?.rank,
