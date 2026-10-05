@@ -146,7 +146,8 @@ const genericRAQIV2TimeSeriesSplineChartAdapter = ({
   chart: TimeSeriesSplineChartSpec;
   summary: Array<ChartSummaryItemSpec>;
 } => {
-  const { response, comparisonResponse } = combineRAQIV2QueryResponses(responses);
+  const { response, comparisonResponse, periodSummary, comparisonPeriodSummary } =
+    combineRAQIV2QueryResponses(responses);
   const { series, timestamps, summary, comparisonSeries } =
     adaptAllRaqiV2SeriesWithComparisonAndSummary(
       {
@@ -162,6 +163,8 @@ const genericRAQIV2TimeSeriesSplineChartAdapter = ({
         relativeOffset: comparisonRelativeOffset,
         customStartDate: comparisonCustomStartDate,
         showComparisonChip,
+        periodSummary,
+        comparisonPeriodSummary,
       },
     );
 

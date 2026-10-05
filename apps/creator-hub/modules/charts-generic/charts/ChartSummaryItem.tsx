@@ -77,6 +77,7 @@ export type NumericChartSummaryItemSpec = BaseChartSummaryItemSpec & {
   formattingSpec: TFormattingSpec;
   summaryType: Exclude<ChartSummaryType, ChartSummaryType.TopBreakdown>;
   averageLabelGranularity?: RAQIV2MetricGranularity;
+  periodSummaryMethod?: 'WEIGHTED_AVERAGE' | 'AVERAGE_OF_DAILY_VALUES';
 };
 
 export type StringChartSummaryItemSpec = BaseChartSummaryItemSpec & {
@@ -179,6 +180,29 @@ export const getChartSummaryDescription = (
 ): FormattedText => {
   if (item.summaryValueType === SummaryValueType.String) {
     return item.specificLabel;
+  }
+
+  if (
+    !item.specificLabel &&
+    tPendingTranslation &&
+    item.periodSummaryMethod === 'WEIGHTED_AVERAGE'
+  ) {
+    return tPendingTranslation(
+      'Average over selected period',
+      'Label for a backend-computed weighted average over the selected time range.',
+      translationKey('Label.AverageOverSelectedPeriod', TranslationNamespace.Analytics),
+    );
+  }
+  if (
+    !item.specificLabel &&
+    tPendingTranslation &&
+    item.periodSummaryMethod === 'AVERAGE_OF_DAILY_VALUES'
+  ) {
+    return tPendingTranslation(
+      'Average of daily values',
+      'Label for an arithmetic mean of daily values over the selected time range.',
+      translationKey('Label.AverageOfDailyValues', TranslationNamespace.Analytics),
+    );
   }
 
   const averageSummaryLabel =

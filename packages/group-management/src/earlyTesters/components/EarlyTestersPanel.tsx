@@ -40,7 +40,7 @@ export type EarlyTestersPanelProps = {
 
 const EarlyTestersPanel: FunctionComponent<EarlyTestersPanelProps> = ({ entity }) => {
   const { translate } = useTranslation();
-  const { translate: translatePermission } = usePermissionsTranslation();
+  const { translate: translatePermission, displayMessage } = usePermissionsTranslation();
   const {
     organization,
     isOwnerAgeVerified,
@@ -288,6 +288,7 @@ const EarlyTestersPanel: FunctionComponent<EarlyTestersPanelProps> = ({ entity }
       if (pendingRole.id == null) {
         setSavedDraftRoleId(targetRole.id);
       }
+      displayMessage(translatePermission('Messages.PermissionsSaved'));
     } catch {
       showToast(translate('Response.UnknownError'), true);
     }
@@ -309,6 +310,8 @@ const EarlyTestersPanel: FunctionComponent<EarlyTestersPanelProps> = ({ entity }
     pendingMemberList,
     showToast,
     translate,
+    displayMessage,
+    translatePermission,
   ]);
 
   const handleCancel = useCallback(() => {

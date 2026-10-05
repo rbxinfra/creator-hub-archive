@@ -792,8 +792,8 @@ export type MakeRAQIV2RequestOptions = {
   fetchTotalSeries?: boolean;
   fetchComparison?: FetchComparisonOptions;
   /**
-   * Fetches the temporary backend-computed period value for an unbroken-down
-   * summary card. Omitted responses retain the existing client-side summary.
+   * Fetches the backend-computed period value for the unbroken-down total
+   * series, including a filtered total on a breakdown chart.
    */
   fetchPeriodSummary?: boolean;
   /**
@@ -1960,7 +1960,7 @@ const makeRAQIV2Request = async (
   snappedRequestBase.breakdown = apiBreakdown || undefined;
   const fetchPeriodSummaryForRequest =
     resolvedOptions.fetchPeriodSummary === true &&
-    apiBreakdown.length === 0 &&
+    (apiBreakdown.length === 0 || resolvedOptions.fetchTotalSeries === true) &&
     metricFanoutPseudoBreakdown.length === 0;
 
   // Scope of the initial ACE variant fanout rollout (DSA-5784): standard
@@ -2045,10 +2045,9 @@ const makeRAQIV2Request = async (
     periodSummaryRequest && comparisonPeriodSummaryRange
       ? getRequestWithMetric(
           {
-            ...snappedRequestBase,
-            breakdown: undefined,
+            ...periodSummaryRequest,
             timeSpec: {
-              ...snappedRequestBase.timeSpec,
+              ...periodSummaryRequest.timeSpec,
               startTime: comparisonPeriodSummaryRange.comparisonStartDate,
               endTime: comparisonPeriodSummaryRange.comparisonEndDate,
             },

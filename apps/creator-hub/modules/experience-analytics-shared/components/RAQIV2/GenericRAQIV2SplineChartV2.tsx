@@ -48,6 +48,7 @@ import useAnalyticsBenchmarksHook from '../../hooks/useAnalyticsBenchmarks';
 import { useAnalyticsQuota } from '../../hooks/useAnalyticsQuota';
 import useBreakdownColors from '../../hooks/useBreakdownColors';
 import useChartLoadTelemetry from '../../hooks/useChartLoadTelemetry';
+import useChartPeriodSummaryEnabled from '../../hooks/useChartPeriodSummaryEnabled';
 import useChartTimeSeriesAnnotations from '../../hooks/useChartTimeSeriesAnnotations';
 import useCurrentAnnotationsBundleProvider from '../../hooks/useCurrentAnnotationsBundleProvider';
 import useMetricAwareYAxisFormatterEnabled from '../../hooks/useMetricAwareYAxisFormatterEnabled';
@@ -176,6 +177,8 @@ const GenericRAQIV2SplineChartV2: FC<GenericRAQIV2SplineChartV2Props> = ({
       ),
     };
   }, [spec, summarySpec]);
+  const { isReady: isPeriodSummaryReady, isEnabled: fetchPeriodSummary } =
+    useChartPeriodSummaryEnabled(spec, summarySpecOrDefault);
 
   // Metric-driven quota lines normally retain comparison series for
   // percentage-usage summaries. The explicit quota-with-breakdown mode keeps
@@ -213,6 +216,7 @@ const GenericRAQIV2SplineChartV2: FC<GenericRAQIV2SplineChartV2Props> = ({
       ),
       allowComparisonWithBreakdown,
       fillMissingDatapoints,
+      fetchPeriodSummary,
     };
   }, [
     metric,
@@ -226,6 +230,7 @@ const GenericRAQIV2SplineChartV2: FC<GenericRAQIV2SplineChartV2Props> = ({
     hideTotalSeriesInChart,
     resolvedComparison.rangePolicy,
     summarySpecOrDefault,
+    fetchPeriodSummary,
   ]);
 
   const queryRequest: RAQIV2UIQueryRequest = useMemo(() => {
@@ -251,7 +256,7 @@ const GenericRAQIV2SplineChartV2: FC<GenericRAQIV2SplineChartV2Props> = ({
     requestIdentity,
     requestVersion,
     resolvedOptions,
-  } = useRAQIV2Request(queryRequest, RAQIV2RequestOptions, ignoreCache);
+  } = useRAQIV2Request(queryRequest, RAQIV2RequestOptions, ignoreCache, isPeriodSummaryReady);
   const telemetryBreakdown = useMemo(() => breakdown?.slice(), [breakdown]);
   const telemetryTimeSpecs = useMemo(() => [timeSpec], [timeSpec]);
   const telemetryBundle = useChartLoadTelemetry({

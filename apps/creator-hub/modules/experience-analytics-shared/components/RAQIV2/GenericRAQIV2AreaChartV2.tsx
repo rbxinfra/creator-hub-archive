@@ -21,6 +21,7 @@ import useExperienceAnalyticsCurrentXAxisGranularity from '../../context/useExpe
 import getEmptyArray from '../../emptyArray';
 import useBreakdownColors from '../../hooks/useBreakdownColors';
 import useChartLoadTelemetry from '../../hooks/useChartLoadTelemetry';
+import useChartPeriodSummaryEnabled from '../../hooks/useChartPeriodSummaryEnabled';
 import useChartTimeSeriesAnnotations from '../../hooks/useChartTimeSeriesAnnotations';
 import useCurrentAnnotationsBundleProvider from '../../hooks/useCurrentAnnotationsBundleProvider';
 import useMetricAwareYAxisFormatterEnabled from '../../hooks/useMetricAwareYAxisFormatterEnabled';
@@ -101,6 +102,8 @@ const GenericRAQIV2AreaChartV2: FC<GenericRAQIV2ChartProps> = ({
     () => summarySpec ?? getDefaultSummarySpec(spec),
     [spec, summarySpec],
   );
+  const { isReady: isPeriodSummaryReady, isEnabled: fetchPeriodSummary } =
+    useChartPeriodSummaryEnabled(spec, summarySpecOrDefault);
   const resolvedComparison = useMemo(() => resolveComparisonConfig(comparison), [comparison]);
   const showComparisonChip =
     resolvedComparison.chip && summaryRendersComparisonChip(summarySpecOrDefault);
@@ -116,12 +119,14 @@ const GenericRAQIV2AreaChartV2: FC<GenericRAQIV2ChartProps> = ({
       // Breakdown charts strip comparison fetches by default; opt in when the
       // summary renders a period-over-period chip so it is not lost.
       allowComparisonWithBreakdown: showComparisonChip,
+      fetchPeriodSummary,
     }),
     [
       breakdown,
       granularity,
       resolvedComparison.rangePolicy,
       showComparisonChip,
+      fetchPeriodSummary,
       spec.metricVariant,
     ],
   );
@@ -135,7 +140,7 @@ const GenericRAQIV2AreaChartV2: FC<GenericRAQIV2ChartProps> = ({
     requestIdentity,
     requestVersion,
     resolvedOptions,
-  } = useRAQIV2Request(spec, RAQIV2RequestOptions, ignoreCache);
+  } = useRAQIV2Request(spec, RAQIV2RequestOptions, ignoreCache, isPeriodSummaryReady);
   const telemetryBreakdown = useMemo(() => breakdown?.slice(), [breakdown]);
   const telemetryTimeSpecs = useMemo(() => [timeSpec], [timeSpec]);
   const telemetryBundle = useChartLoadTelemetry({

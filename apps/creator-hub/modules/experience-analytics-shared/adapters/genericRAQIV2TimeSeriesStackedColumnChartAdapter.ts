@@ -7,7 +7,7 @@ import type { RAQIV2TranslationDependencies } from '../types/RAQIV2DimensionRend
 import type { RAQIV2QueryResponses } from '../utils/combineRAQIV2QueryResponses';
 import combineRAQIV2QueryResponses from '../utils/combineRAQIV2QueryResponses';
 import { buildChartUnitOptions } from './genericRAQIV2ChartAdapter';
-import adaptAllRaqiV2SeriesWithComparisonAndSummary from './genericRAQIV2ChartAdapterWithComparison';
+import { adaptAllRaqiV2SeriesWithComparisonAndSummary } from './genericRAQIV2ChartAdapterWithComparison';
 import type { RAQIV2SummarySpec } from './genericRAQIV2ChartSummaryAdapter';
 
 type GenericRAQIV2TimeSeriesStackedColumnChartAdapterProps = {
@@ -34,7 +34,8 @@ const genericRAQIV2TimeSeriesStackedColumnChartAdapter = ({
   chart: TimeSeriesStackedColumnChartSpec;
   summary: Array<ChartSummaryItemSpec>;
 } => {
-  const { response, comparisonResponse } = combineRAQIV2QueryResponses(responses);
+  const { response, comparisonResponse, periodSummary, comparisonPeriodSummary } =
+    combineRAQIV2QueryResponses(responses);
   const { series, timestamps, summary } = adaptAllRaqiV2SeriesWithComparisonAndSummary(
     {
       response,
@@ -44,7 +45,7 @@ const genericRAQIV2TimeSeriesStackedColumnChartAdapter = ({
     },
     summarySpec,
     comparisonResponse,
-    { numberContextMetadata, showComparisonChip },
+    { numberContextMetadata, showComparisonChip, periodSummary, comparisonPeriodSummary },
   );
 
   const chart: TimeSeriesStackedColumnChartSpec = {

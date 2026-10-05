@@ -308,7 +308,7 @@ const PublishStatusSummary: FunctionComponent<TPublishStatusSummaryProps> = ({
           <Translate
             translationKey='Action.ManageAccess'
             namespace={PublishingNamespace}
-            fallback='Manage Access'
+            fallback='Manage access'
           />
         </Button>
       ) : undefined}

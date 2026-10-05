@@ -2,6 +2,8 @@ import { RAQIV2DateRangeType } from '@rbx/creator-hub-analytics-config';
 import type { TNumberContextMetadata } from '@modules/charts-generic/charts/numberFormatters';
 import type { RAQIV2QueryResult } from '@modules/clients/analytics';
 import type { ComparisonOverlay } from '../types/RAQIV2ChartSpec';
+import { applyPeriodSummaryToChartSummaries } from '../utils/applyPeriodSummaryToChartSummaries';
+import type { RAQIV2QueryResponses } from '../utils/combineRAQIV2QueryResponses';
 import getComparisonRange from '../utils/getComparisonRange';
 import type { GenericRaqiV2ChartAdapterSpec } from './genericRAQIV2ChartAdapter';
 import { ingestAllRaqiV2Series, ingestRaqiV2ComparisonSeries } from './genericRAQIV2ChartAdapter';
@@ -13,6 +15,8 @@ type AdaptComparisonOptions = {
   relativeOffset?: ComparisonOverlay['relativeOffset'];
   customStartDate?: ComparisonOverlay['customStartDate'];
   showComparisonChip?: boolean;
+  periodSummary?: RAQIV2QueryResponses['periodSummary'];
+  comparisonPeriodSummary?: RAQIV2QueryResponses['comparisonPeriodSummary'];
 };
 
 export const adaptAllRaqiV2SeriesWithComparisonAndSummary = (
@@ -24,6 +28,8 @@ export const adaptAllRaqiV2SeriesWithComparisonAndSummary = (
     relativeOffset,
     customStartDate,
     showComparisonChip = true,
+    periodSummary,
+    comparisonPeriodSummary,
   }: AdaptComparisonOptions = {},
 ) => {
   const { series, timestamps } = ingestAllRaqiV2Series(spec);
@@ -75,7 +81,19 @@ export const adaptAllRaqiV2SeriesWithComparisonAndSummary = (
       : null,
     numberContextMetadata,
   );
-  return { series, timestamps, summary, comparisonSeries };
+  return {
+    series,
+    timestamps,
+    summary: applyPeriodSummaryToChartSummaries(summary, {
+      summary: periodSummary,
+      comparisonSummary: comparisonPeriodSummary,
+      spec: chartSpec,
+      translationDependencies,
+      showComparisonChip,
+      comparisonRange: { comparisonStartDate, comparisonEndDate },
+    }),
+    comparisonSeries,
+  };
 };
 
 export default adaptAllRaqiV2SeriesWithComparisonAndSummary;

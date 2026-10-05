@@ -223,7 +223,7 @@ const useAudienceReachV3Copy = ({
       );
 
   const hepMaintainDescription = tPendingTranslation(
-    'To keep reaching players under 16, your game needs to keep at least 25 highly engaged players.',
+    'Keep at least 25 highly engaged players to stay eligible.',
     'Audience reach checklist description after the Kids & Select review is complete.',
     translationKey('Description.V3.HepReviewComplete', TranslationNamespace.AudienceReach),
   );
@@ -252,7 +252,7 @@ const useAudienceReachV3Copy = ({
             ),
         description: isRefundEligible
           ? tPendingTranslation(
-              'You can ask for a refund of the expedited review fee now. To keep reaching players under 16, your game needs to keep at least 25 highly engaged players.',
+              'You can ask for a refund of the expedited review fee now. Keep at least 25 highly engaged players to stay eligible.',
               'Audience reach checklist description for an expedited review once its fee is eligible for a refund.',
               translationKey(
                 'Description.V3.HepExpeditedRefundAvailable',
@@ -260,7 +260,7 @@ const useAudienceReachV3Copy = ({
               ),
             )
           : tPendingTranslation(
-              'You can ask for a refund of the expedited review fee after 90 days. To keep reaching players under 16, your game needs to keep at least 25 highly engaged players.',
+              'You can ask for a refund of the expedited review fee after 90 days. Keep at least 25 highly engaged players to stay eligible.',
               'Audience reach checklist description for an expedited review before its fee is eligible for a refund.',
               translationKey('Description.V3.ExpeditedReview', TranslationNamespace.AudienceReach),
             ),
@@ -312,7 +312,7 @@ const useAudienceReachV3Copy = ({
           translationKey('Heading.V3.HepAtRisk', TranslationNamespace.AudienceReach),
         ),
         description: tPendingTranslation(
-          'To keep reaching players under 16, your game needs more highly engaged players.',
+          'Your game is at risk of losing access to players under 16. You need at least 25 highly engaged players.',
           'Audience reach checklist warning description when engagement is below its maintenance threshold.',
           translationKey('Description.V3.HepBelowMinimum', TranslationNamespace.AudienceReach),
         ),
@@ -478,7 +478,7 @@ const useAudienceReachV3Copy = ({
         id: 'PublishingFee',
         title: publishingFeeTitle,
         description: tPendingTranslation(
-          'Every game needs to pay this refundable 1,000 Robux fee to reach players under 16.',
+          'To reach players under 16, pay a refundable fee of 1,000 Robux.',
           'Audience reach checklist description when the publishing fee is required.',
           translationKey('Description.V3.PublishingFee', TranslationNamespace.AudienceReach),
         ),
