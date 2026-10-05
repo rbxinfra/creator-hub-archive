@@ -95,6 +95,7 @@ function mapResponseLogs(response: ListGameServerLogsResponse): GameServerLog[] 
         context: log.context,
         skippedCount: log.skippedCount,
         rateLimitedCount: log.rateLimitedCount,
+        structuredStackTrace: log.structuredStackTrace,
       };
     });
 }

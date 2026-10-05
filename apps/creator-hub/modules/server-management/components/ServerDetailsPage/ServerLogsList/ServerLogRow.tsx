@@ -1,12 +1,59 @@
 import type { FunctionComponent } from 'react';
 import { useCallback, useMemo, useState } from 'react';
-import { Badge, IconButton, Tooltip, TooltipTrigger } from '@rbx/foundation-ui';
+import type { StructuredStackFrame } from '@rbx/client-server-management-service/v1';
+import { Badge, IconButton, Link, Tooltip, TooltipTrigger } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
+import { EStudioTaskType, type StudioDialogParams } from '@rbx/studio';
 import { Card, TableCell, TableRow, Typography } from '@rbx/ui';
+import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLoggerProvider';
 import type { GameServerLog } from '../../../types/GameServerLog';
 
 export interface ServerLogRowProps {
   log: GameServerLog;
+  showStructuredStackTraces: boolean;
+  openStudio: (params: StudioDialogParams) => void;
+}
+
+const OPEN_IN_STUDIO_EVENT = 'clickServerLogStackFrame.openInStudio';
+function stackFrameFunctionName(frame: StructuredStackFrame): string {
+  // oxlint-disable-next-line no-underscore-dangle -- generated OpenAPI field is named `_function`
+  return frame._function ?? '';
+}
+
+function formatStackFrameLabel(frame: StructuredStackFrame, lineLabel: string): string {
+  const functionName = stackFrameFunctionName(frame);
+  const scriptPath = frame.scriptPath ?? '';
+  let location = functionName;
+  if (scriptPath.length > 0) {
+    location = functionName.length > 0 ? `${scriptPath}.${functionName}` : scriptPath;
+  }
+  return [location, lineLabel].filter((part) => part.length > 0).join(', ');
+}
+
+function toEditPlaceRevisionParams(
+  log: GameServerLog,
+  frame: StructuredStackFrame,
+): StudioDialogParams | null {
+  if (!log.placeId || !log.universeId || !log.placeVersion) {
+    return null;
+  }
+
+  if (!frame.scriptUniqueId || frame.isDynamic !== false) {
+    return null;
+  }
+
+  const params: StudioDialogParams = {
+    task: EStudioTaskType.EditPlaceRevision,
+    universeId: String(log.universeId),
+    placeId: log.placeId,
+    placeVersion: log.placeVersion,
+    scriptUniqueId: frame.scriptUniqueId,
+  };
+  if (frame.line != null && frame.line > 0) {
+    params.startLine = frame.line;
+    params.endLine = frame.line;
+  }
+  return params;
 }
 
 const TIMESTAMP_COLUMN_WIDTH = 150;
@@ -15,13 +62,38 @@ const MESSAGE_LINE_HEIGHT = 1.4;
 const COLLAPSED_MESSAGE_MAX_HEIGHT = `calc(${COLLAPSED_MESSAGE_LINES} * ${MESSAGE_LINE_HEIGHT}em)`;
 const COLLAPSED_MESSAGE_FADE = `linear-gradient(to bottom, black 0%, black 60%, transparent 100%)`;
 
-const ServerLogRow: FunctionComponent<ServerLogRowProps> = ({ log }) => {
+const ServerLogRow: FunctionComponent<ServerLogRowProps> = ({
+  log,
+  showStructuredStackTraces,
+  openStudio,
+}) => {
   const { translateWithNamespace } = useTranslation();
+  const { unifiedLogger } = useUnifiedLoggerProvider();
   const [isExpanded, setIsExpanded] = useState(false);
   const [isOverflowing, setIsOverflowing] = useState(false);
 
+  const structuredFrames =
+    showStructuredStackTraces && log.structuredStackTrace && log.structuredStackTrace.length > 0
+      ? log.structuredStackTrace
+      : [];
+
   const hasExtraData =
-    !!log.stackTrace || !!log.messageTemplate || (!!log.context && log.context !== '{}');
+    structuredFrames.length > 0 ||
+    !!log.stackTrace ||
+    !!log.messageTemplate ||
+    (!!log.context && log.context !== '{}');
+
+  const handleOpenFrame = useCallback(
+    (frame: StructuredStackFrame) => {
+      const params = toEditPlaceRevisionParams(log, frame);
+      if (!params) {
+        return;
+      }
+      unifiedLogger.logClickEvent({ eventName: OPEN_IN_STUDIO_EVENT });
+      openStudio(params);
+    },
+    [log, openStudio, unifiedLogger],
+  );
 
   const measureMessageOverflow = useCallback((node: HTMLDivElement | null) => {
     if (node) {
@@ -245,7 +317,7 @@ const ServerLogRow: FunctionComponent<ServerLogRowProps> = ({ log }) => {
                   </Card>
                 </>
               )}
-              {!!log.stackTrace && (
+              {(structuredFrames.length > 0 || !!log.stackTrace) && (
                 <>
                   <Typography>
                     {translateWithNamespace(
@@ -254,14 +326,59 @@ const ServerLogRow: FunctionComponent<ServerLogRowProps> = ({ log }) => {
                     )}
                   </Typography>
                   <Card variant='outlined' className='padding-large'>
-                    <span
-                      className="[font-family:'Builder_Mono']"
-                      style={{
-                        whiteSpace: 'pre-wrap',
-                        wordBreak: 'break-word',
-                      }}>
-                      {log.stackTrace}
-                    </span>
+                    {structuredFrames.length > 0 ? (
+                      <div className='flex flex-col gap-xsmall'>
+                        {structuredFrames.map((frame, index) => {
+                          const lineLabel =
+                            frame.line != null && frame.line > 0
+                              ? translateWithNamespace(
+                                  'CreatorDashboard.ServerManagement',
+                                  'ServerDetailsPage.Logs.Line',
+                                  { lineNumber: String(frame.line) },
+                                )
+                              : '';
+                          const label = formatStackFrameLabel(frame, lineLabel);
+                          const canOpen = toEditPlaceRevisionParams(log, frame) !== null;
+                          const frameKey = `${frame.scriptPath ?? ''}:${frame.scriptUniqueId ?? ''}:${frame.line ?? ''}:${index}`;
+                          const frameText = (
+                            <span
+                              className="[font-family:'Builder_Mono']"
+                              style={{
+                                whiteSpace: 'pre-wrap',
+                                wordBreak: 'break-word',
+                              }}>
+                              {label}
+                            </span>
+                          );
+                          if (!canOpen) {
+                            return <span key={frameKey}>{frameText}</span>;
+                          }
+                          return (
+                            <Link
+                              key={frameKey}
+                              as='button'
+                              color='Standard'
+                              className='text-align-x-left'
+                              aria-label={translateWithNamespace(
+                                'CreatorDashboard.ServerManagement',
+                                'ServerDetailsPage.Logs.OpenInStudio',
+                              )}
+                              onClick={() => handleOpenFrame(frame)}>
+                              <span className='underline'>{frameText}</span>
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <span
+                        className="[font-family:'Builder_Mono']"
+                        style={{
+                          whiteSpace: 'pre-wrap',
+                          wordBreak: 'break-word',
+                        }}>
+                        {log.stackTrace}
+                      </span>
+                    )}
                   </Card>
                 </>
               )}

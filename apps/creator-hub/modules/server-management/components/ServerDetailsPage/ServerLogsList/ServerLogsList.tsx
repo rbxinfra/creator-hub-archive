@@ -2,9 +2,12 @@ import type { FunctionComponent } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
 import InfiniteScroll from 'react-infinite-scroll-component';
+import { useFlag } from '@rbx/flags';
 import { Dropdown, Menu, MenuItem, ProgressCircle, TextInput } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import { Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@rbx/ui';
+import { isServerLogStructuredStackTracesEnabled } from '@generated/flags/creatorServicesInsights';
+import useStudio from '@modules/miscellaneous/hooks/useStudio';
 import { POLLING_CONSTANTS } from '../../../constants';
 import useDebounce from '../../../hooks/useDebounce';
 import useGameServerLogs from '../../../hooks/useGameServerLogs';
@@ -53,6 +56,11 @@ export interface ServerLogsListProps {
 
 const ServerLogsList: FunctionComponent<ServerLogsListProps> = ({ placeId, jobId }) => {
   const { translateWithNamespace } = useTranslation();
+  const { open: openStudio, dialog: studioDialog } = useStudio();
+  const { ready: structuredStackTracesReady, value: structuredStackTracesEnabled } = useFlag(
+    isServerLogStructuredStackTracesEnabled,
+  );
+  const showStructuredStackTraces = structuredStackTracesReady && structuredStackTracesEnabled;
 
   const router = useRouter();
   const routerRef = useRef(router);
@@ -158,6 +166,7 @@ const ServerLogsList: FunctionComponent<ServerLogsListProps> = ({ placeId, jobId
 
   return (
     <div className='flex flex-col gap-xlarge'>
+      {studioDialog}
       <div className='flex flex-row justify-between items-start'>
         <div className='flex flex-row gap-medium max-width-fit'>
           <ServerLogsDateRangeControl
@@ -281,7 +290,12 @@ const ServerLogsList: FunctionComponent<ServerLogsListProps> = ({ placeId, jobId
             </TableHead>
             <TableBody>
               {logs.map((log) => (
-                <ServerLogRow log={log} key={log.id} />
+                <ServerLogRow
+                  log={log}
+                  key={log.id}
+                  showStructuredStackTraces={showStructuredStackTraces}
+                  openStudio={openStudio}
+                />
               ))}
             </TableBody>
           </Table>

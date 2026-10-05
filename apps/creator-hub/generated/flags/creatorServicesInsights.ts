@@ -7,3 +7,8 @@ export const isCsmExtendedMetricsEnabled = defineFlag({
     name: 'isCsmExtendedMetricsEnabled',
     defaultValue: false,
   });
+export const isServerLogStructuredStackTracesEnabled = defineFlag({
+    namespace: 'creator-services-insights',
+    name: 'isServerLogStructuredStackTracesEnabled',
+    defaultValue: false,
+  });

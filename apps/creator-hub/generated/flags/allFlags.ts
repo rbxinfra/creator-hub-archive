@@ -849,6 +849,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: creatorServicesInsightsFlags.isServerLogStructuredStackTracesEnabled,
+      metadata: {
+        namespace: 'creator-services-insights',
+        name: 'isServerLogStructuredStackTracesEnabled',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
       flag: devexFlags.shouldUseWatermarkFiatCalculation,
       metadata: {
         namespace: 'devex',

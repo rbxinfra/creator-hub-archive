@@ -93,7 +93,10 @@ const useStudio = (translations?: TUseRbxStudioParameters[0]) => {
       };
 
       const openAsync = async () => {
-        if (params.task === EStudioTaskType.EditPlace) {
+        if (
+          params.task === EStudioTaskType.EditPlace ||
+          params.task === EStudioTaskType.EditPlaceRevision
+        ) {
           try {
             const allowed = await checkPlaceModerationForEdit(params.universeId, params.placeId);
             if (!allowed) {
