@@ -7,7 +7,7 @@ import type {
 } from './importStore';
 
 const STORAGE_PREFIX = 'creator-hub.bulk-import.v1';
-const IMPORT_FILE_TYPES = new Set<string>(['image', 'audio', 'video', 'unknown']);
+const IMPORT_FILE_TYPES = new Set<string>(['image', 'audio', 'video', 'text', 'unknown']);
 const IMPORT_FILE_STATUSES = new Set<string>([
   'queued',
   'invalid',

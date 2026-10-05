@@ -1,5 +1,6 @@
 import { memo, useEffect, useMemo, type FunctionComponent } from 'react';
 import {
+  Button,
   Icon,
   IconButton,
   ProgressCircle,
@@ -30,11 +31,13 @@ const FILE_TYPE_ICONS: Record<
   | 'icon-regular-image'
   | 'icon-regular-speaker'
   | 'icon-regular-video-camera'
+  | 'icon-regular-page'
   | 'icon-regular-file-box'
 > = {
   image: 'icon-regular-image',
   audio: 'icon-regular-speaker',
   video: 'icon-regular-video-camera',
+  text: 'icon-regular-page',
   unknown: 'icon-regular-file-box',
 };
 
@@ -122,14 +125,15 @@ const ImportAssetLockup: FunctionComponent<ImportAssetLockupProps> = ({
           <div className='flex items-center gap-xxsmall min-width-0'>
             <Tooltip position='top-center' title={translations.clickToCopyAssetId}>
               <TooltipTrigger asChild>
-                <button
-                  type='button'
-                  className='text-body-small content-emphasis text-no-wrap bg-none stroke-none padding-none cursor-pointer'
+                <Button
+                  variant='Link'
+                  size='XSmall'
+                  className='text-no-wrap !text-body-small !padding-x-none !bg-none !content-emphasis [&>div[role=presentation]]:!bg-none [&>div[role=presentation]]:!transition-none'
                   onClick={() => {
                     void navigator.clipboard?.writeText(String(file.assetId));
                   }}>
                   {translations.assetId(file.assetId)}
-                </button>
+                </Button>
               </TooltipTrigger>
             </Tooltip>
             <IconButton

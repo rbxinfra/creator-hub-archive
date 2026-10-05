@@ -39,6 +39,12 @@ const buildImportQueueTranslations = ({
       'File type label for video in the bulk asset upload queue.',
       translationKey('Label.BulkUpload.FileType.Video', TranslationNamespace.Creations),
     ),
+    // "Text" matches the development items inventory tab for text documents.
+    text: tPendingTranslation(
+      'Text',
+      'File type label for a text document in the bulk asset upload queue.',
+      translationKey('Label.BulkUpload.FileType.Text', TranslationNamespace.Creations),
+    ),
     unknown: tPendingTranslation(
       'Unknown',
       'File type label for an unsupported file in the bulk asset upload queue.',

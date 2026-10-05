@@ -47,6 +47,7 @@ import {
   resolveDroppedItems,
   type ImportFileAddSource,
   type ImportableFileType,
+  type SupportedImportableFileType,
 } from '../importStore';
 import useImportQueueTranslations from '../useImportQueueTranslations';
 import ImportCostConfirmation from './ImportCostConfirmation';
@@ -55,8 +56,11 @@ import ImportStatusAlert from './ImportStatusAlert';
 
 type ImportTypeFilter = ImportableFileType | 'all';
 
-const isImportTypeFilter = (value: string): value is ImportTypeFilter =>
-  value === 'all' || value === 'image' || value === 'audio' || value === 'video';
+const isImportTypeFilter = (
+  value: string,
+  supportedFileTypes: readonly SupportedImportableFileType[],
+): value is ImportTypeFilter =>
+  value === 'all' || supportedFileTypes.some((fileType) => fileType === value);
 
 // EducationalTooltipDescription ships text-body-medium; put label-medium on the inner
 // wrapper so the two typography tokens do not collide on the same node.
@@ -88,6 +92,7 @@ const ImportQueue: FunctionComponent = () => {
     feesLoading,
     batchStats,
     batchStatus,
+    supportedFileTypes,
     importProgress,
     statusAlertDismissed,
     refreshCanceledUploadCount,
@@ -339,12 +344,19 @@ const ImportQueue: FunctionComponent = () => {
     openStudio({ task: EStudioTaskType.Default });
   }, [openStudio]);
 
-  const supportedExtensions = Object.values(SUPPORTED_EXTENSIONS).flat().join(',');
-  const supportedAssetTypeEntries = [
-    { label: translations.decalsAssetType, extensions: SUPPORTED_EXTENSIONS.image },
-    { label: translations.fileTypeLabels.audio, extensions: SUPPORTED_EXTENSIONS.audio },
-    { label: translations.fileTypeLabels.video, extensions: SUPPORTED_EXTENSIONS.video },
-  ];
+  const assetTypeLabels: Record<SupportedImportableFileType, string> = {
+    image: translations.decalsAssetType,
+    audio: translations.fileTypeLabels.audio,
+    video: translations.fileTypeLabels.video,
+    text: translations.fileTypeLabels.text,
+  };
+  const supportedExtensions = supportedFileTypes
+    .flatMap((fileType) => SUPPORTED_EXTENSIONS[fileType])
+    .join(',');
+  const supportedAssetTypeEntries = supportedFileTypes.map((fileType) => ({
+    label: assetTypeLabels[fileType],
+    extensions: SUPPORTED_EXTENSIONS[fileType],
+  }));
   const videoCount = batchStats.chargeableVideo;
 
   return (
@@ -445,15 +457,19 @@ const ImportQueue: FunctionComponent = () => {
                             ariaLabel={translations.filterByFileType}
                             isDisabled={importInProgress}
                             onValueChange={(value) => {
-                              if (isImportTypeFilter(value)) {
+                              if (isImportTypeFilter(value, supportedFileTypes)) {
                                 setTypeFilter(value);
                               }
                             }}>
                             <Menu className='padding-small'>
                               <MenuItem value='all' title={translations.allTypes} />
-                              <MenuItem value='image' title={translations.decalsAssetType} />
-                              <MenuItem value='audio' title={translations.fileTypeLabels.audio} />
-                              <MenuItem value='video' title={translations.fileTypeLabels.video} />
+                              {supportedFileTypes.map((fileType) => (
+                                <MenuItem
+                                  key={fileType}
+                                  value={fileType}
+                                  title={assetTypeLabels[fileType]}
+                                />
+                              ))}
                             </Menu>
                           </Dropdown>
                         </div>

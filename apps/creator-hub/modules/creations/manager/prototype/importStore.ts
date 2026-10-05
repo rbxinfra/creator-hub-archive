@@ -9,6 +9,7 @@ import { pollForCompletedOperation } from '@modules/clients/assetsUploadPolling'
 import economyClient from '@modules/clients/economy';
 import itemconfigurationClient from '@modules/clients/itemconfiguration';
 import Asset from '@modules/miscellaneous/common/enums/Asset';
+import useTextDocumentGate from '../../home/hooks/useTextDocumentGate';
 import {
   clearPersistedImportQueue,
   createRestoredImportFile,
@@ -29,7 +30,9 @@ export interface InventoryScope {
   groupId?: number;
 }
 
-export type ImportableFileType = 'image' | 'audio' | 'video' | 'unknown';
+export type ImportableFileType = 'image' | 'audio' | 'video' | 'text' | 'unknown';
+
+export type SupportedImportableFileType = Exclude<ImportableFileType, 'unknown'>;
 
 export type ImportFileError =
   | 'missing_creator_scope'
@@ -161,13 +164,34 @@ export const SUPPORTED_EXTENSIONS: Record<ImportableFileType, string[]> = {
   image: ['.png', '.jpg', '.jpeg', '.tga', '.bmp'],
   audio: ['.ogg', '.mp3', '.flac', '.wav'],
   video: ['.mp4', '.mov'],
+  text: ['.md', '.txt'],
   unknown: [],
 };
 
+const UNGATED_IMPORT_FILE_TYPES: readonly SupportedImportableFileType[] = [
+  'image',
+  'audio',
+  'video',
+];
+
+const ALL_IMPORT_FILE_TYPES: readonly SupportedImportableFileType[] = [
+  ...UNGATED_IMPORT_FILE_TYPES,
+  'text',
+];
+
+// Text is gated on `isTextDocumentEnabled`, like the development items tab, so the uploader never
+// accepts a type the creator cannot then browse. An unresolved gate (`undefined`) reads as off.
+const getSupportedImportFileTypes = (
+  isTextDocumentEnabled: boolean | undefined,
+): readonly SupportedImportableFileType[] =>
+  isTextDocumentEnabled === true ? ALL_IMPORT_FILE_TYPES : UNGATED_IMPORT_FILE_TYPES;
+
+// Text maps to TextDocument (93), never the unrelated legacy Text type (7).
 const FILE_TYPE_TO_ASSET_TYPE: Record<ImportableFileType, AssetType | null> = {
   image: AssetType.Decal,
   audio: AssetType.Audio,
   video: AssetType.Video,
+  text: AssetType.TextDocument,
   unknown: null,
 };
 
@@ -177,6 +201,7 @@ const ASSET_TYPE_FOR_FEE: Record<ImportableFileType, string | null> = {
   audio: null,
   video: 'Video',
   image: null,
+  text: null,
   unknown: null,
 };
 
@@ -203,9 +228,11 @@ function getFileExtension(fileName: string): string {
   return idx >= 0 ? fileName.slice(idx).toLowerCase() : '';
 }
 
-function classifyFileType(extension: string): ImportableFileType {
-  const fileTypes: ImportableFileType[] = ['image', 'audio', 'video'];
-  for (const type of fileTypes) {
+function classifyFileType(
+  extension: string,
+  supportedFileTypes: readonly SupportedImportableFileType[],
+): ImportableFileType {
+  for (const type of supportedFileTypes) {
     if (SUPPORTED_EXTENSIONS[type].includes(extension)) {
       return type;
     }
@@ -213,7 +240,7 @@ function classifyFileType(extension: string): ImportableFileType {
   return 'unknown';
 }
 
-function getMaxFileSizeMB(fileType: Exclude<ImportableFileType, 'unknown'>): number {
+function getMaxFileSizeMB(fileType: SupportedImportableFileType): number {
   switch (fileType) {
     case 'image':
       return maxFileSizeMB(Asset.Decal);
@@ -221,6 +248,8 @@ function getMaxFileSizeMB(fileType: Exclude<ImportableFileType, 'unknown'>): num
       return maxFileSizeMB(Asset.Audio);
     case 'video':
       return maxFileSizeMB(Asset.Video);
+    case 'text':
+      return maxFileSizeMB(Asset.TextDocument);
   }
   return 0;
 }
@@ -271,21 +300,27 @@ function getCreatorType(scope: InventoryScope | null | undefined): 'group' | 'us
   return scope?.ownerType === 'groups' ? 'group' : 'user';
 }
 
-function countAddedFileTypes(files: File[]) {
+function countAddedFileTypes(
+  files: File[],
+  supportedFileTypes: readonly SupportedImportableFileType[],
+) {
   let image_count = 0;
   let audio_count = 0;
   let video_count = 0;
+  let text_count = 0;
   for (const file of files) {
-    const fileType = classifyFileType(getFileExtension(file.name));
+    const fileType = classifyFileType(getFileExtension(file.name), supportedFileTypes);
     if (fileType === 'image') {
       image_count += 1;
     } else if (fileType === 'audio') {
       audio_count += 1;
     } else if (fileType === 'video') {
       video_count += 1;
+    } else if (fileType === 'text') {
+      text_count += 1;
     }
   }
-  return { audio_count, image_count, video_count };
+  return { audio_count, image_count, text_count, video_count };
 }
 
 function filterImportFiles(
@@ -703,6 +738,8 @@ export function useImportStore(
   const { user } = useAuthentication();
   const authenticatedUserId = user?.id ?? 0;
   const queuePersistenceOwner = persistenceOwner;
+  const isTextDocumentEnabled = useTextDocumentGate();
+  const supportedFileTypes = getSupportedImportFileTypes(isTextDocumentEnabled);
 
   const [isOpen, setIsOpen] = useState(false);
   const [files, setFiles] = useState<ImportFile[]>(() =>
@@ -1392,7 +1429,7 @@ export function useImportStore(
         const rejected = filesToConsider.length;
         analytics?.logAction('files_added', {
           added_count: 0,
-          ...countAddedFileTypes(filesToConsider),
+          ...countAddedFileTypes(filesToConsider, supportedFileTypes),
           creator_type: getCreatorType(defaultCreator),
           queue_count: filesRef.current.length,
           rejected_count: rejected,
@@ -1420,7 +1457,7 @@ export function useImportStore(
 
       const importFiles: ImportFile[] = filesToAdd.map((file) => {
         const extension = getFileExtension(file.name);
-        const fileType = classifyFileType(extension);
+        const fileType = classifyFileType(extension, supportedFileTypes);
         const validation = validateFile(file, extension, fileType);
 
         if (validation.valid) {
@@ -1461,7 +1498,7 @@ export function useImportStore(
 
       analytics?.logAction('files_added', {
         added_count: filesToAdd.length,
-        ...countAddedFileTypes(filesToAdd),
+        ...countAddedFileTypes(filesToAdd, supportedFileTypes),
         creator_type: getCreatorType(defaultCreator),
         invalid_count: [...validationErrorCounts.values()].reduce((sum, count) => sum + count, 0),
         queue_count: nextQueueCount,
@@ -1490,7 +1527,7 @@ export function useImportStore(
 
       return { added: filesToAdd.length, rejected, overLimit: rejected > 0 };
     },
-    [analytics, defaultCreator, fetchCreatorBalance, fetchUploadFees],
+    [analytics, defaultCreator, fetchCreatorBalance, fetchUploadFees, supportedFileTypes],
   );
 
   const removeFile = useCallback(
@@ -2234,6 +2271,7 @@ export function useImportStore(
       refreshCanceledUploadCount,
       batchStats,
       batchStatus,
+      supportedFileTypes,
       openImporter,
       closeImporter,
       resetImporter,
@@ -2287,6 +2325,7 @@ export function useImportStore(
       statusAlertDismissed,
       stopImport,
       stoppingImport,
+      supportedFileTypes,
       typeFilter,
     ],
   );

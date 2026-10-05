@@ -33,6 +33,8 @@ export const maxFileSizeMB = (asset: Asset) => {
       return 20;
     case Asset.Video:
       return 30;
+    case Asset.TextDocument:
+      return 100;
     default:
       return 0;
   }
