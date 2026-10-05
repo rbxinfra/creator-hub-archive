@@ -10,6 +10,7 @@ const ControlsNamespace = 'CreatorDashboard.Controls';
 export type TFacialAgeEstimationProps = {
   onBack: VoidFunction;
   onContinue: VoidFunction;
+  variant?: 'Dialog' | 'Standalone';
   isLoading?: boolean;
   isAgeVerificationBlocked?: boolean;
   isInvitingEarlyTesters?: boolean;
@@ -51,55 +52,72 @@ const FacialAgeEstimationIllustration: FunctionComponent = () => (
 const FacialAgeEstimation: FunctionComponent<TFacialAgeEstimationProps> = ({
   onBack,
   onContinue,
+  variant = 'Standalone',
   isLoading = false,
   isAgeVerificationBlocked = false,
   isInvitingEarlyTesters = false,
   publishErrorKey,
-}) => (
-  <div className='flex height-[560px] max-width-[640px] flex-col'>
-    <div data-publishing-transition-content className='min-height-0 grow scroll-y'>
-      <div className='flex min-height-full flex-col gap-medium padding-x-xxlarge padding-top-small [.studio-webview_&]:padding-top-none'>
-        {publishErrorKey !== undefined && <PublishingErrorAlert translationKey={publishErrorKey} />}
-        <div className='flex flex-col gap-xxsmall'>
-          <h1 className='text-title-large content-emphasis margin-none'>
-            <Translate
-              namespace={PublishingNamespace}
-              translationKey={
-                isInvitingEarlyTesters
-                  ? 'Heading.VerifyAgeBeforeInvitingEarlyTesters'
-                  : 'Heading.VerifyHumanAndPublish'
-              }
-            />
-          </h1>
-          <p className='text-body-medium content-muted margin-none'>
-            <Translate
-              namespace={PublishingNamespace}
-              translationKey='Description.FacialAgeEstimation'
-            />
-          </p>
-        </div>
-        <div className='flex grow items-center justify-center'>
-          <FacialAgeEstimationIllustration />
+}) => {
+  const isDialog = variant === 'Dialog';
+
+  return (
+    <div className='flex height-[560px] max-width-[640px] flex-col'>
+      <div data-publishing-transition-content className='min-height-0 grow scroll-y'>
+        <div
+          className={
+            isDialog
+              ? 'flex min-height-full flex-col gap-medium'
+              : 'flex min-height-full flex-col gap-medium padding-x-xxlarge padding-top-small [.studio-webview_&]:padding-top-none'
+          }>
+          {publishErrorKey !== undefined && (
+            <PublishingErrorAlert translationKey={publishErrorKey} />
+          )}
+          <div className='flex flex-col gap-xxsmall'>
+            <h1 className='text-title-large content-emphasis margin-none'>
+              <Translate
+                namespace={PublishingNamespace}
+                translationKey={
+                  isInvitingEarlyTesters
+                    ? 'Heading.VerifyAgeBeforeInvitingEarlyTesters'
+                    : 'Heading.VerifyHumanAndPublish'
+                }
+              />
+            </h1>
+            <p className='text-body-medium content-muted margin-none'>
+              <Translate
+                namespace={PublishingNamespace}
+                translationKey='Description.FacialAgeEstimation'
+              />
+            </p>
+          </div>
+          <div className='flex grow items-center justify-center'>
+            <FacialAgeEstimationIllustration />
+          </div>
         </div>
       </div>
-    </div>
-    <footer className='flex shrink-0 items-center justify-end gap-small padding-x-xxlarge padding-top-medium padding-bottom-xxlarge [.studio-webview_&]:padding-bottom-none'>
-      <Button type='button' size='Small' variant='Standard' onClick={onBack}>
-        <Translate namespace={ControlsNamespace} translationKey='Action.Back' />
-      </Button>
-      {!isAgeVerificationBlocked && (
-        <Button
-          type='button'
-          size='Small'
-          variant='Emphasis'
-          isLoading={isLoading}
-          isDisabled={isLoading}
-          onClick={onContinue}>
-          <Translate namespace={ControlsNamespace} translationKey='Action.Continue' />
+      <footer
+        className={
+          isDialog
+            ? 'flex shrink-0 items-center justify-end gap-small padding-top-medium padding-bottom-xlarge'
+            : 'flex shrink-0 items-center justify-end gap-small padding-x-xxlarge padding-top-medium padding-bottom-xxlarge [.studio-webview_&]:padding-bottom-none'
+        }>
+        <Button type='button' size='Small' variant='Standard' onClick={onBack}>
+          <Translate namespace={ControlsNamespace} translationKey='Action.Back' />
         </Button>
-      )}
-    </footer>
-  </div>
-);
+        {!isAgeVerificationBlocked && (
+          <Button
+            type='button'
+            size='Small'
+            variant='Emphasis'
+            isLoading={isLoading}
+            isDisabled={isLoading}
+            onClick={onContinue}>
+            <Translate namespace={ControlsNamespace} translationKey='Action.Continue' />
+          </Button>
+        )}
+      </footer>
+    </div>
+  );
+};
 
 export default FacialAgeEstimation;

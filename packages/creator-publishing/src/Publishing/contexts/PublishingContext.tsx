@@ -97,6 +97,8 @@ export type TPublishingViewTransition = 'none' | 'fadeIn';
 /** `rating` submits a content rating without publishing, then returns to the status view. */
 export type TPublishingQuestionnairePurpose = 'publish' | 'rating';
 
+type TAgeVerificationBaseDestination = 'configuring' | 'status' | 'unpublished';
+
 export type TPublishingFlowState = {
   step: TPublishingStep;
   editor: 'closed' | 'gameDetails';
@@ -155,6 +157,7 @@ export type TPublishingFlow = {
     releaseType: TPublishReleaseType | undefined;
     questionnaireChoice: TIntroChoice | undefined;
     questionnairePurpose: TPublishingQuestionnairePurpose;
+    ageVerificationBaseDestination: TAgeVerificationBaseDestination;
     isPublishing: boolean;
     isAgeVerified: boolean;
     isAgeVerificationBlocked: boolean;
@@ -246,6 +249,8 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
   const [ageVerificationOrigin, setAgeVerificationOrigin] = useState<'invite' | 'publish'>(
     'publish',
   );
+  const [ageVerificationBaseDestination, setAgeVerificationBaseDestination] =
+    useState<TAgeVerificationBaseDestination>('status');
   const [hasCompletedQuestionnaire, setHasCompletedQuestionnaire] = useState(false);
   const hasContentRating = hasCompletedQuestionnaire || hasServerContentRating === true;
   const isUnrated = !hasContentRating && hasServerContentRating === false;
@@ -404,10 +409,18 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
       finishFlow();
       return;
     }
+    // FAE is a dialog in Creator Hub, so retain the screen that initiated it underneath.
+    setAgeVerificationBaseDestination(
+      state.step === 'configuring' || state.step === 'questionnaire'
+        ? 'configuring'
+        : isUnpublished
+          ? 'unpublished'
+          : 'status',
+    );
     setAgeVerificationOrigin('publish');
     telemetry.logStepViewed({ step: PublishingStep.FacialAgeEstimation });
     setState({ step: 'ageVerification', editor: 'closed' });
-  }, [canSkipAgeVerification, finishFlow, telemetry]);
+  }, [canSkipAgeVerification, finishFlow, isUnpublished, state.step, telemetry]);
 
   const publishPublicly = useCallback(
     async (submitRating: boolean, returnToStatusOnFailure = false) => {
@@ -702,6 +715,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
     telemetry.logActionClicked(PublishingAction.InvitePlaytesters);
     setPublishErrorKey(undefined);
     if (ageVerification.status === false) {
+      setAgeVerificationBaseDestination(isUnpublished ? 'unpublished' : 'status');
       setAgeVerificationOrigin('invite');
       telemetry.logStepViewed({ step: PublishingStep.FacialAgeEstimation });
       setState({ step: 'ageVerification', editor: 'closed' });
@@ -712,7 +726,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
       tab: PublishingCollaboratorsTab.Playtesters,
     });
     setState({ step: 'invite', editor: 'closed' });
-  }, [ageVerification.status, telemetry]);
+  }, [ageVerification.status, isUnpublished, telemetry]);
 
   const handleAddMoreCollaborators = useCallback(() => {
     telemetry.logActionClicked(PublishingAction.AddMoreCollaborators);
@@ -910,6 +924,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
         releaseType,
         questionnaireChoice,
         questionnairePurpose,
+        ageVerificationBaseDestination,
         isPublishing: isPublishing || isWaitingForAgeVerification,
         isAgeVerified: canSkipAgeVerification,
         isAgeVerificationBlocked,
@@ -934,6 +949,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
     [
       actions,
       ageVerificationOrigin,
+      ageVerificationBaseDestination,
       ageVerification.canInvitePlaytesters,
       ageVerification.isPolling,
       ageVerification.status,

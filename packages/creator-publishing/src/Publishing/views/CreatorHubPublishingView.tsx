@@ -3,7 +3,7 @@ import { UniverseAudienceReachEnum } from '@rbx/client-core-content-api/v1';
 import { Card } from '@rbx/foundation-ui';
 import QuestionnaireIntro from '../../Questionnaire/QuestionnaireIntro';
 import type { TPublishingOperationStatus } from '../../telemetry/publishingEvents';
-import FacialAgeEstimation from '../age-verification/FacialAgeEstimation';
+import AgeVerificationDialog from '../age-verification/AgeVerificationDialog';
 import {
   usePublishing,
   type TPublishingQuestionnairePurpose,
@@ -34,10 +34,11 @@ const getCreatorHubPublishingDestination = (
   step: TPublishingStep,
   isUnpublished: boolean,
   questionnairePurpose: TPublishingQuestionnairePurpose,
+  ageVerificationBaseDestination: TCreatorHubPublishingDestination,
 ): TCreatorHubPublishingDestination => {
   switch (step) {
     case 'ageVerification':
-      return 'ageVerification';
+      return ageVerificationBaseDestination;
     case 'questionnaire':
       // The questionnaire opens in a dialog over the yes/no question, or over the status view
       // (and its checklist) when it only rates content.
@@ -71,6 +72,7 @@ const CreatorHubPublishingView: FunctionComponent = () => {
     state.step,
     status.isUnpublished,
     configuration.questionnairePurpose,
+    configuration.ageVerificationBaseDestination,
   );
 
   const handleManageAccess = useCallback(() => {
@@ -93,6 +95,15 @@ const CreatorHubPublishingView: FunctionComponent = () => {
       }
     },
     [actions, isInviteOperationPending],
+  );
+
+  const handleAgeVerificationOpenChange = useCallback(
+    (open: boolean) => {
+      if (!open) {
+        actions.backFromAgeVerification();
+      }
+    },
+    [actions],
   );
 
   const handleInviteOperationStarted = useCallback(() => {
@@ -162,17 +173,6 @@ const CreatorHubPublishingView: FunctionComponent = () => {
         </Card>
         {renderAudienceReachSection()}
       </div>
-    );
-  } else if (destination === 'ageVerification') {
-    baseView = (
-      <FacialAgeEstimation
-        onBack={actions.backFromAgeVerification}
-        onContinue={actions.continueAgeVerification}
-        isLoading={configuration.isAgeVerificationPolling || configuration.isPublishing}
-        isAgeVerificationBlocked={configuration.isAgeVerificationBlocked}
-        isInvitingEarlyTesters={configuration.isInvitingEarlyTesters}
-        publishErrorKey={configuration.publishErrorKey}
-      />
     );
   } else if (destination === 'configuring') {
     baseView = (
@@ -247,6 +247,16 @@ const CreatorHubPublishingView: FunctionComponent = () => {
         onOpenChange={handleGameDetailsOpenChange}
       />
       <PublishingQuestionnaireDialog open={state.step === 'questionnaire'} />
+      <AgeVerificationDialog
+        open={state.step === 'ageVerification'}
+        onOpenChange={handleAgeVerificationOpenChange}
+        onBack={actions.backFromAgeVerification}
+        onContinue={actions.continueAgeVerification}
+        isLoading={configuration.isAgeVerificationPolling || configuration.isPublishing}
+        isAgeVerificationBlocked={configuration.isAgeVerificationBlocked}
+        isInvitingEarlyTesters={configuration.isInvitingEarlyTesters}
+        publishErrorKey={configuration.publishErrorKey}
+      />
       {invite !== undefined ? (
         <InviteDialog
           {...invite}
