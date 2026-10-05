@@ -1,10 +1,12 @@
 import {
+  type CreatorAcknowledgment,
   DefaultApi,
   type GetRestrictionResponse,
+  type ListCreatorAcknowledgmentsResponse,
 } from '@rbx/client-creator-transparency-service/v1';
 import { createClientConfiguration } from './utils/createClientConfiguration';
 
-export type { GetRestrictionResponse };
+export type { CreatorAcknowledgment, GetRestrictionResponse, ListCreatorAcknowledgmentsResponse };
 
 class CreatorTransparencyClient {
   private api: DefaultApi;
@@ -22,6 +24,29 @@ class CreatorTransparencyClient {
   ): Promise<GetRestrictionResponse> {
     return this.api.creatorTransparencyServiceGetRestriction(
       { contentId, contentType },
+      initOverrides,
+    );
+  }
+
+  async listCreatorAcknowledgments(
+    cursor?: string,
+    limit?: number,
+    initOverrides?: RequestInit,
+  ): Promise<ListCreatorAcknowledgmentsResponse> {
+    return this.api.creatorTransparencyServiceListCreatorAcknowledgments(
+      { cursor, limit },
+      initOverrides,
+    );
+  }
+
+  async listUniverseCreatorAcknowledgments(
+    universeId: number,
+    cursor?: string,
+    limit?: number,
+    initOverrides?: RequestInit,
+  ): Promise<ListCreatorAcknowledgmentsResponse> {
+    return this.api.creatorTransparencyServiceListUniverseCreatorAcknowledgments(
+      { universeId, cursor, limit },
       initOverrides,
     );
   }

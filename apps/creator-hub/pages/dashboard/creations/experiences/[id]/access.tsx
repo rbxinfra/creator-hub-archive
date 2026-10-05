@@ -1,5 +1,6 @@
-import type { FC, ReactNode } from 'react';
+import { useEffect } from 'react';
 import type { NextLayoutPage } from 'next';
+import { useRouter } from 'next/router';
 import { useFlag } from '@rbx/flags';
 import { Translate } from '@rbx/intl';
 import { SnackbarProvider } from '@rbx/ui';
@@ -13,8 +14,38 @@ import Authenticated from '@modules/authentication/Authenticated';
 import ExperienceAccessContainer from '@modules/creations/access/containers/ExperienceAccessContainer';
 import getCreationsPageLayout from '@modules/creations/common/implementations/getCreationsPageLayout';
 import MarketplacePublishingRequirementsContextProvider from '@modules/marketplacePublishingRequirements/MarketplacePublishingRequirementsProvider';
+import { PageLoading } from '@modules/miscellaneous/components';
 
+/**
+ * Legacy `/access` route: when the updated publishing flow is on, Advanced Settings
+ * lives at `/advanced-settings`.
+ */
 const Access: NextLayoutPage = () => {
+  const router = useRouter();
+  const { ready, value: isUpdatedPublishingFlowEnabledValue } = useFlag(
+    isUpdatedPublishingFlowEnabled,
+  );
+
+  useEffect(() => {
+    if (!router.isReady || !ready || !isUpdatedPublishingFlowEnabledValue) {
+      return;
+    }
+
+    const { id, ...query } = router.query;
+    if (typeof id !== 'string') {
+      return;
+    }
+
+    void router.replace({
+      pathname: `/dashboard/creations/experiences/${id}/advanced-settings`,
+      query,
+    });
+  }, [router, ready, isUpdatedPublishingFlowEnabledValue]);
+
+  if (!ready || isUpdatedPublishingFlowEnabledValue) {
+    return <PageLoading />;
+  }
+
   return (
     <Authenticated>
       <MarketplacePublishingRequirementsContextProvider>
@@ -26,26 +57,10 @@ const Access: NextLayoutPage = () => {
   );
 };
 
-const AccessPageLayout: FC<{ page: ReactNode }> = ({ page }) => {
-  const { ready, value: isUpdatedPublishingFlowEnabledValue } = useFlag(
-    isUpdatedPublishingFlowEnabled,
-  );
-
-  return getCreationsPageLayout(page, {
-    title: (
-      <Translate
-        namespace='CreatorDashboard.Navigation'
-        translationKey={
-          ready && isUpdatedPublishingFlowEnabledValue
-            ? 'Heading.AdvancedSettings'
-            : 'Heading.Access'
-        }
-      />
-    ),
+Access.getPageLayout = (page) =>
+  getCreationsPageLayout(page, {
+    title: <Translate namespace='CreatorDashboard.Navigation' translationKey='Heading.Access' />,
   });
-};
-
-Access.getPageLayout = (page: ReactNode) => <AccessPageLayout page={page} />;
 Access.loggerConfig = { rosId: RosTeams.CollaborativeTools };
 
 export default Access;

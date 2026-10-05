@@ -140,7 +140,7 @@ const gameDetailsFeature: Feature<CreationsFeatureSettings> = {
 const contentRatingFeature: Feature<CreationsFeatureSettings> = {
   key: 'contentRating',
   nameKey: 'Heading.ContentRating',
-  path: '/experience-questionnaire',
+  path: '/content-rating',
   sectionTitleKey: 'Heading.Settings',
   isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
     process.env.buildTarget !== 'luobu' &&
@@ -151,7 +151,7 @@ const contentRatingFeature: Feature<CreationsFeatureSettings> = {
 const gameJoinFeature: Feature<CreationsFeatureSettings> = {
   key: 'gameJoin',
   nameKey: 'Heading.AdvancedSettings',
-  path: '/access',
+  path: '/advanced-settings',
   sectionTitleKey: 'Heading.Settings',
   isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
     process.env.buildTarget !== 'luobu' &&

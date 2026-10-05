@@ -7,8 +7,9 @@ import type {
 import { UnifiedLogger } from '@rbx/unified-logger';
 import { eventStreamBaseUrl } from './tracker';
 
-// url pattern: https://create.roblox.com/creations/experiences/<id>/access
-const ExperienceAccessRegex = /experiences\/.+\/access\/*$/;
+// url pattern: https://create.roblox.com/dashboard/creations/experiences/<id>/advanced-settings
+// Place access stays on /access and keeps this tag.
+const ExperienceAccessRegex = /experiences\/.+\/(?:access|advanced-settings)\/*$/;
 // url pattern: https://create.roblox.com/creations/experiences/<id>/passes/*, https://create.roblox.com/creations/experiences/<id>/associated-items?activeTab=Pass
 const GamepassRegex = /experiences\/.+\/(associated-items\?activeTab=Pass|passes)\/?/;
 // url pattern: https://create.roblox.com/creations/experiences/<id>/permissions

@@ -1,6 +1,6 @@
-import { useRouter } from 'next/router';
 import type { FunctionComponent } from 'react';
 import React from 'react';
+import { useRouter } from 'next/router';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import {
   Dialog,
@@ -41,15 +41,15 @@ const StepsToGoPublicModal: FunctionComponent<
   const isMaturityLabelComplete = activationEligibility?.maturityRated ?? false;
 
   const handlePublicPublishManage = () => {
-    router.push('/settings/eligibility/publishing-permissions');
+    void router.push('/settings/eligibility/publishing-permissions');
     onClose();
   };
 
   const handleMaturityLabelManage = () => {
     if (universeId) {
-      router.push(`/dashboard/creations/experiences/${universeId}/experience-questionnaire`);
+      void router.push(`/dashboard/creations/experiences/${universeId}/experience-questionnaire`);
     } else {
-      router.push('/dashboard/creations');
+      void router.push('/dashboard/creations');
     }
     onClose();
   };

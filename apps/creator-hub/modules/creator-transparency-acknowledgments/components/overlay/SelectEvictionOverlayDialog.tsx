@@ -1,0 +1,137 @@
+import { useCallback, useMemo } from 'react';
+import type { SelectGracePeriodValues } from '@rbx/client-creator-transparency-service/v1';
+import {
+  Alert,
+  Button,
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogFooter,
+  DialogTitle,
+  ProgressCircle,
+} from '@rbx/foundation-ui';
+import { Locale, useLocalization, useTranslation, withTranslation } from '@rbx/intl';
+import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
+import { useAuthentication } from '@modules/authentication/providers';
+import type { CreatorAcknowledgment } from '@modules/clients/creatorTransparency';
+import { useUniverseDetailsQuery } from '@modules/ip/license-manager/agreements/hooks/useUniverseDetailsQuery';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import useModerationViolation from '../../hooks/useModerationViolation';
+import getViolationDetailsUrl from '../../utils/getViolationDetailsUrl';
+import ViolationDetails from './ViolationDetails';
+
+type SelectEvictionOverlayDialogProps = {
+  acknowledgment: CreatorAcknowledgment;
+  values: SelectGracePeriodValues;
+  onDismiss: (acknowledgment: CreatorAcknowledgment) => void;
+};
+
+const SelectEvictionOverlayDialog = ({
+  acknowledgment,
+  values,
+  onDismiss,
+}: SelectEvictionOverlayDialogProps) => {
+  const { translateWithNamespace, translateWithNamespaceHTML } =
+    useTranslationWrapper(useTranslation());
+  const { locale } = useLocalization();
+  const { user } = useAuthentication();
+  const {
+    data: violation,
+    isLoading,
+    error,
+  } = useModerationViolation(user?.id, values.decisionEventId);
+  const { data: universe } = useUniverseDetailsQuery(acknowledgment.universeId);
+
+  const title = translateWithNamespace(
+    TranslationNamespace.DashboardModeration,
+    'Heading.GameHasIssue',
+  );
+  const okLabel = translateWithNamespace(TranslationNamespace.Controls, 'Action.OK');
+
+  const fixByDate = useMemo(
+    () =>
+      acknowledgment.expiresAt &&
+      new Intl.DateTimeFormat(locale ?? Locale.English, { dateStyle: 'medium' }).format(
+        acknowledgment.expiresAt,
+      ),
+    [acknowledgment.expiresAt, locale],
+  );
+
+  const handleDismiss = useCallback(() => {
+    onDismiss(acknowledgment);
+  }, [acknowledgment, onDismiss]);
+
+  let body;
+  if (isLoading) {
+    body = (
+      <div className='flex justify-center padding-y-large'>
+        <ProgressCircle
+          ariaLabel={translateWithNamespace(TranslationNamespace.Creations, 'Label.Loading')}
+          size='Medium'
+          variant='Indeterminate'
+        />
+      </div>
+    );
+  } else if (error || !violation) {
+    body = (
+      <p className='text-body-medium margin-none margin-top-medium'>
+        {translateWithNamespace(TranslationNamespace.Error, 'Response.UnknownError')}
+      </p>
+    );
+  } else {
+    body = (
+      <div className='margin-top-medium'>
+        <ViolationDetails
+          violation={violation}
+          detailsUrl={getViolationDetailsUrl(values.decisionEventId)}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <Dialog open size='Medium' isModal hasCloseAffordance={false}>
+      <DialogContent>
+        <DialogBody>
+          <DialogTitle className='text-heading-small margin-none'>{title}</DialogTitle>
+          {universe?.name && <p className='content-default'>{universe.name}</p>}
+          {fixByDate && (
+            <div className='margin-top-small'>
+              <Alert variant='Feedback' severity='Warning' hasCloseAffordance={false}>
+                <span>
+                  {translateWithNamespaceHTML(
+                    TranslationNamespace.DashboardModeration,
+                    'Description.AvoidSelectRemoval',
+                    [
+                      {
+                        opening: 'boldStart',
+                        closing: 'boldEnd',
+                        content: (chunks) => <strong>{chunks}</strong>,
+                      },
+                    ],
+                    { date: fixByDate },
+                  )}
+                </span>
+              </Alert>
+            </div>
+          )}
+          {body}
+        </DialogBody>
+        <DialogFooter>
+          <div className='flex justify-end width-full'>
+            <Button variant='Emphasis' type='button' onClick={handleDismiss} className='width-full'>
+              {okLabel}
+            </Button>
+          </div>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+};
+
+export default withTranslation(SelectEvictionOverlayDialog, [
+  TranslationNamespace.DashboardModeration,
+  TranslationNamespace.Controls,
+  TranslationNamespace.Creations,
+  TranslationNamespace.Error,
+]);

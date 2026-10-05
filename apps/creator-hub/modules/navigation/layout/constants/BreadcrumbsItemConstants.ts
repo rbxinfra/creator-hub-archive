@@ -894,19 +894,8 @@ export const RouterParseItemToBreadcrumbItemDetails: { [key: string]: Breadcrumb
     breadcrumbType: BreadcrumbItemType.Videos,
   },
   access: {
-    displayName: ({ translate, isUpdatedPublishingFlowEnabled, pathname }) => {
-      // The `access` URL segment is shared with place Access
-      // (`.../places/[placeId]/access`). Only the experience-level page is Game Access.
-      const isPlaceAccess = pathname?.split('/').includes('places') ?? false;
-      return createNameWithTranslate(
-        {
-          key:
-            isUpdatedPublishingFlowEnabled && !isPlaceAccess
-              ? 'Heading.AdvancedSettings'
-              : 'Heading.AccessSettings',
-        },
-        translate,
-      );
+    displayName: ({ translate }) => {
+      return createNameWithTranslate({ key: 'Heading.AccessSettings' }, translate);
     },
     breadcrumbType: BreadcrumbItemType.Access,
   },
@@ -1161,15 +1150,29 @@ export const RouterParseItemToBreadcrumbItemDetails: { [key: string]: Breadcrumb
     breadcrumbType: BreadcrumbItemType.GameDetails,
   },
   'content-rating': {
+    displayName: ({ translate, enableQuestionnaireV2, isUpdatedPublishingFlowEnabled }) => {
+      let key = 'Heading.ExperienceQuestionnaire';
+      if (isUpdatedPublishingFlowEnabled) {
+        key = 'Heading.ContentRating';
+      } else if (enableQuestionnaireV2) {
+        key = 'Heading.ContentRatings';
+      }
+      return createNameWithTranslate({ key }, translate);
+    },
+    breadcrumbType: BreadcrumbItemType.ContentRating,
+  },
+  'advanced-settings': {
     displayName: ({ translate, isUpdatedPublishingFlowEnabled }) => {
       return createNameWithTranslate(
         {
-          key: isUpdatedPublishingFlowEnabled ? 'Heading.ContentRating' : 'Heading.ContentRatings',
+          key: isUpdatedPublishingFlowEnabled
+            ? 'Heading.AdvancedSettings'
+            : 'Heading.AccessSettings',
         },
         translate,
       );
     },
-    breadcrumbType: BreadcrumbItemType.ContentRating,
+    breadcrumbType: BreadcrumbItemType.AdvancedSettings,
   },
   'game-join': {
     displayName: ({ translate, isUpdatedPublishingFlowEnabled }) => {

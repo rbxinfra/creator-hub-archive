@@ -46,6 +46,7 @@ import PreloadL2TranslationNamespaces from '@modules/creator-hub-layout/PreloadL
 import AuthenticatedThemeModeProvider from '@modules/creator-settings/hooks/AuthenticatedThemeModeProvider';
 import CreatorNotificationsSettingsProvider from '@modules/creator-settings/hooks/CreatorNotificationsSettingsContext';
 import ModeResponsiveThemeProvider from '@modules/creator-settings/hooks/ModeResponsiveThemeProvider';
+import CreatorTransparencyAcknowledgmentsOverlay from '@modules/creator-transparency-acknowledgments/components/overlay/CreatorTransparencyAcknowledgmentsOverlay';
 import { EventTrackerProvider } from '@modules/eventStream/eventTrackerProvider';
 import trackerClient, { eventStreamBaseUrl } from '@modules/eventStream/tracker';
 import unifiedLoggerClient from '@modules/eventStream/unifiedLoggerClient';
@@ -247,6 +248,7 @@ not change */
           <MonetizationSnackbarOutlet />
           <MonetizationDialogOutlet />
           <ModerationOverlay />
+          <CreatorTransparencyAcknowledgmentsOverlay />
           <UserAgreementCheck />
           <FeatureFlagLocalOverrideWidget />
           <PageHead openGraphMetadata={openGraphMetadata} />

@@ -6101,6 +6101,9 @@
 .\[white-space\:nowrap\] {
   white-space: nowrap;
 }
+.\[white-space\:pre-line\] {
+  white-space: pre-line;
+}
 .\[white-space\:pre-wrap\] {
   white-space: pre-wrap;
 }
@@ -6176,6 +6179,9 @@
 }
 .\[width\:min\(640px\2c calc\(100vw-40px\)\)\] {
   width: min(640px, calc(100vw - 40px));
+}
+.\[word-break\:break-word\] {
+  word-break: break-word;
 }
 .\[z-index\:0\] {
   z-index: 0;

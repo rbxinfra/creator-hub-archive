@@ -4,8 +4,10 @@ import dynamic from 'next/dynamic';
 import { makeStyles, useMediaQuery } from '@rbx/ui';
 import AudienceReachGrowthOpportunitiesBanner from '@modules/audience-reach/v1/components/AudienceReachGrowthOpportunitiesBanner';
 import { OverviewVariant } from '@modules/creations-overview/hooks/useOverviewVariant';
+import UniverseCreatorAcknowledgmentBanners from '@modules/creator-transparency-acknowledgments/components/banner/UniverseCreatorAcknowledgmentBanners';
 import type { ExperienceAnalyticsPageControl } from '@modules/experience-analytics-shared/layout/ExperienceAnalyticsPageControlBar/ExperienceAnalyticsPageControlBar';
 import NonConfigurationBasedSpecialExperienceAnalyticsPageLayout from '@modules/experience-analytics-shared/layout/NonConfigurationBasedSpecialExperienceAnalyticsPageLayout';
+import { useCurrentGame } from '@modules/providers/game/GameProvider';
 import OverviewPageBanners from './banners/OverviewPageBanners';
 
 const InsightsOverviewContent = dynamic(() => import('./InsightsOverviewContent'), {
@@ -41,6 +43,7 @@ const ExperienceOverviewPageContent: FC<ExperienceOverviewPageContentProps> = ({
     cx,
   } = useStyles();
   const isCompactView = useMediaQuery((theme) => theme.breakpoints.down('Medium'));
+  const { gameDetails } = useCurrentGame();
 
   const insightsContent = useMemo(() => {
     switch (variant) {
@@ -74,6 +77,7 @@ const ExperienceOverviewPageContent: FC<ExperienceOverviewPageContentProps> = ({
       controls={emptyControls}
       addHeroDivider={isCompactView}
       heroElement={heroElement}>
+      {gameDetails?.id && <UniverseCreatorAcknowledgmentBanners universeId={gameDetails.id} />}
       <AudienceReachGrowthOpportunitiesBanner />
       <OverviewPageBanners />
       {insightsContent}

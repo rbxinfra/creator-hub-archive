@@ -119,6 +119,7 @@ enum BreadcrumbItemType {
   PlayerSupportTicket = 'player-support-ticket',
   GameDetails = 'game-details',
   ContentRating = 'content-rating',
+  AdvancedSettings = 'advanced-settings',
   GameJoin = 'game-join',
   Publishing = 'publishing',
 }
