@@ -138,7 +138,7 @@ const CreatorHubPublishingView: FunctionComponent = () => {
       <div
         data-publishing-transition-content
         className='flex max-width-[800px] flex-col gap-xxlarge '>
-        <Card variant='Emphasis' density='Default'>
+        <Card variant='Emphasis' density='Comfortable'>
           <div className='flex flex-col gap-xxlarge'>
             {statusSummaryVariant === undefined ? (
               <PublishingStatusSectionError
@@ -198,7 +198,7 @@ const CreatorHubPublishingView: FunctionComponent = () => {
         {configuration.publishErrorKey !== undefined && (
           <PublishingErrorAlert translationKey={configuration.publishErrorKey} />
         )}
-        <Card variant='Emphasis' density='Default'>
+        <Card variant='Emphasis' density='Comfortable'>
           <PublishStatusSummary
             experience={configuration.experience}
             iconUrl={status.iconUrl}

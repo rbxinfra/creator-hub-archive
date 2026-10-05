@@ -10,8 +10,6 @@ import {
   Icon,
   IconButton,
   ListItem,
-  ListItemChevronTrailingAccessory,
-  ListItemLeadingIcon,
   VisuallyHidden,
 } from '@rbx/foundation-ui';
 import type { TAudienceReachRequirementCopy } from '../hooks/useAudienceReachV3Copy';
@@ -25,10 +23,7 @@ const ICON_BY_STATUS = {
   Incomplete: 'icon-regular-circle',
   Complete: 'icon-filled-circle-check',
   Warning: 'icon-filled-triangle-exclamation',
-} as const satisfies Record<
-  TAudienceReachRequirementStatus,
-  Parameters<typeof ListItemLeadingIcon>[0]['name']
->;
+} as const satisfies Record<TAudienceReachRequirementStatus, Parameters<typeof Icon>[0]['name']>;
 
 const ICON_CLASS_BY_STATUS = {
   Incomplete: 'content-muted',
@@ -43,19 +38,21 @@ const COMPLETE_TEXT_CLASS_NAME =
 type TStatusIconProps = {
   status: TAudienceReachRequirementStatus;
   statusLabel: string;
-  // ListItem accessories read their size from ListItem context, so the custom row renders the
-  // Large-size Icon they resolve to directly.
-  isInListItem: boolean;
 };
 
-const StatusIcon: FC<TStatusIconProps> = ({ status, statusLabel, isInListItem }) => (
-  <span>
-    {isInListItem ? (
-      <ListItemLeadingIcon name={ICON_BY_STATUS[status]} className={ICON_CLASS_BY_STATUS[status]} />
-    ) : (
-      <Icon name={ICON_BY_STATUS[status]} size='Large' className={ICON_CLASS_BY_STATUS[status]} />
-    )}
+// ListItem's leading gap is fixed at gap-medium, so the extra padding widens it to Figma's 16px.
+const StatusIcon: FC<TStatusIconProps> = ({ status, statusLabel }) => (
+  <span className='flex padding-right-xsmall'>
+    <Icon name={ICON_BY_STATUS[status]} size='Medium' className={ICON_CLASS_BY_STATUS[status]} />
     <VisuallyHidden>{statusLabel}</VisuallyHidden>
+  </span>
+);
+
+// Figma centers the chevron on the row while the status icon stays top-aligned, which ListItem's
+// single `alignment` can't express, so the chevron fills its column and centers itself.
+const RequirementChevron: FC = () => (
+  <span className='flex grow items-center padding-left-medium'>
+    <Icon name='icon-regular-chevron-small-right' size='Medium' />
   </span>
 );
 
@@ -106,7 +103,7 @@ const DetailedRequirementRow: FC<TAudienceReachRequirementRowProps> = ({
         ) : null}
         <div className='flex flex-col padding-y-large justify-start'>
           <span id={statusId}>
-            <StatusIcon status={status} statusLabel={statusLabel} isInListItem={false} />
+            <StatusIcon status={status} statusLabel={statusLabel} />
           </span>
         </div>
         <div className='flex fill clip-x padding-y-large gap-x-medium'>
@@ -145,8 +142,8 @@ const DetailedRequirementRow: FC<TAudienceReachRequirementRowProps> = ({
             ) : null}
           </div>
           {onSelect ? (
-            <div className='flex flex-col justify-start'>
-              <Icon name='icon-filled-chevron-large-right' size='Large' />
+            <div className='flex flex-col'>
+              <RequirementChevron />
             </div>
           ) : null}
         </div>
@@ -174,8 +171,8 @@ const AudienceReachRequirementRow: FC<TAudienceReachRequirementRowProps> = (prop
       description={description}
       onSelect={onSelect}
       className={status === 'Complete' ? COMPLETE_TEXT_CLASS_NAME : undefined}
-      leading={<StatusIcon status={status} statusLabel={statusLabel} isInListItem />}
-      trailing={onSelect ? <ListItemChevronTrailingAccessory /> : undefined}
+      leading={<StatusIcon status={status} statusLabel={statusLabel} />}
+      trailing={onSelect ? <RequirementChevron /> : undefined}
     />
   );
 };

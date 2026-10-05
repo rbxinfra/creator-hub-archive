@@ -11,6 +11,7 @@ import { getSelectedMaturity, IncreaseMaturityOptions } from '../components/Incr
 import QuestionnaireContentHeader from '../components/QuestionnaireContentHeader';
 import QuestionnaireProgress from '../components/QuestionnaireProgress';
 import QuestionnaireSectionStepperBody from '../components/QuestionnaireSectionStepperBody';
+import QuestionnaireSectionSteps from '../components/QuestionnaireSectionSteps';
 import PageLoading from '../components/shared/PageLoading';
 import QuestionnaireSubmissionState from '../components/SubmissionState';
 import {
@@ -183,6 +184,13 @@ const ContentQuestionnaire: FunctionComponent<TContentQuestionnaireProps> = ({
         </div>
       )}
 
+      {/* In a dialog, the stepper stays fixed above the scrolling questions. */}
+      {isDialog ? (
+        <div className='shrink-0'>
+          <QuestionnaireSectionSteps navigation={navigation} />
+        </div>
+      ) : null}
+
       {/* In a Creator Hub dialog, match the page's thin grey scrollbar (`useScrollStyles`). */}
       <div
         className={`[flex-grow:1] [min-height:0] [overflow-y:auto] ${
@@ -199,6 +207,7 @@ const ContentQuestionnaire: FunctionComponent<TContentQuestionnaireProps> = ({
               answers={answers}
               errors={errors}
               showCompletionSummary={false}
+              isStepperHidden={isDialog}
             />
           </QuestionnaireTelemetryProvider>
         </div>

@@ -1,9 +1,7 @@
 import type { FunctionComponent } from 'react';
 import React, { useCallback } from 'react';
-import { Stepper } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import QuestionnaireQuestionContainer from '../containers/QuestionnaireQuestionContainer';
-import { useQuestionnaireHost } from '../contexts/QuestionnaireHostContext';
 import {
   QuestionnaireSectionTelemetryProvider,
   useQuestionnaireTelemetryContext,
@@ -16,6 +14,7 @@ import type {
   ValidatedAnswer,
 } from '../interfaces/types';
 import useMarkdownParser from '../parser/useMarkdownParser';
+import QuestionnaireSectionSteps from './QuestionnaireSectionSteps';
 
 type TActiveSectionProps = {
   section: DeepValidateSection;
@@ -60,6 +59,8 @@ export type TQuestionnaireSectionStepperBodyProps = {
   errors: QuestionnaireResponseErrors;
   introDescription?: string | null;
   showCompletionSummary?: boolean;
+  /** Set when the host renders `QuestionnaireSectionSteps` outside the scrolling body. */
+  isStepperHidden?: boolean;
 };
 
 const QuestionnaireSectionStepperBody: FunctionComponent<TQuestionnaireSectionStepperBodyProps> = ({
@@ -68,32 +69,11 @@ const QuestionnaireSectionStepperBody: FunctionComponent<TQuestionnaireSectionSt
   errors,
   introDescription,
   showCompletionSummary = true,
+  isStepperHidden = false,
 }) => {
   const { translate } = useTranslation();
   const { parseText } = useMarkdownParser();
-  const { questionnaireStepper } = useQuestionnaireHost();
-  const {
-    steps,
-    activeStepIndex,
-    activeSection,
-    sectionsCount,
-    completedSectionsCount,
-    goToStep,
-    updateAnswer,
-  } = navigation;
-
-  // Foundation's Stepper renders steps as plain list items, so map a click back to its index.
-  const goToClickedStep = useCallback(
-    (event: React.MouseEvent) => {
-      const step =
-        event.target instanceof Element ? event.target.closest('[role="listitem"]') : null;
-      const index = Number(step?.getAttribute('aria-posinset')) - 1;
-      if (steps[index]?.state === 'complete') {
-        goToStep(index);
-      }
-    },
-    [goToStep, steps],
-  );
+  const { activeSection, sectionsCount, completedSectionsCount, updateAnswer } = navigation;
 
   if (!activeSection) {
     return null;
@@ -126,17 +106,7 @@ const QuestionnaireSectionStepperBody: FunctionComponent<TQuestionnaireSectionSt
           })}
         </div>
       )}
-      {/* Stepper has no per-step className; completed steps render .icon-filled-check. */}
-      <div
-        className='[&_[role=listitem]:has(.icon-filled-check)]:cursor-pointer'
-        role='presentation'
-        onClick={goToClickedStep}>
-        <Stepper
-          steps={steps}
-          currentStepIndex={activeStepIndex}
-          size={questionnaireStepper.size}
-        />
-      </div>
+      {isStepperHidden ? null : <QuestionnaireSectionSteps navigation={navigation} />}
       <ActiveSection
         key={activeSection.id}
         section={activeSection}
