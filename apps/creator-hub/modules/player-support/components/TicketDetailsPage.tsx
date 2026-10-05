@@ -1005,7 +1005,7 @@ const DetailsSidebar: React.FunctionComponent<{
           {isCategoryChangeEnabled === true ? (
             <Dropdown
               ariaLabel={translate('Label.PlayerSupport.Filter.Category')}
-              className='width-fit max-width-full [&>button]:!radius-circle'
+              className='width-fit max-width-full [&>button]:!radius-circle [&>button]:!text-label-small'
               placeholder={categoryLabel}
               size='Small'
               variant='Contrast'

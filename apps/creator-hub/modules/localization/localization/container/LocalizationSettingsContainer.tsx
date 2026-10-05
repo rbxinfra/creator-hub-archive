@@ -302,8 +302,25 @@ const LocalizationSettingsContainer: FunctionComponent<
     },
   ]);
 
-  const automaticAssetCaptureTitle = translate('Title.AutomaticAssetCapture');
-  const useImageTranslationTitle = translate('Title.UseImageTranslation');
+  const automaticImageCaptureTitle = translate('Title.AutomaticImageCapture');
+  const automaticImageCaptureDescription = translateHTML('Description.AutomaticImageCapture', [
+    {
+      opening: 'startLink',
+      closing: 'endLink',
+      content(chunks) {
+        return (
+          <Link
+            href={`${getProductionCreatorHubUrl(process.env.buildTarget)}/docs/production/localization/automatic-translation`}
+            target='_blank'
+            underline='always'>
+            {chunks}
+          </Link>
+        );
+      },
+    },
+  ]);
+  const enableTranslatedTextLabel = translate('Description.EnableTranslatedText');
+  const enableTranslatedImageLabel = translate('Description.EnableTranslatedImage');
 
   return (
     <Grid>
@@ -352,50 +369,16 @@ const LocalizationSettingsContainer: FunctionComponent<
           </Grid>
         </Grid>
       </Grid>
-      <Divider className={divider} />
-      <Grid item container direction='row'>
-        <Grid item container direction='column' XSmall={3}>
-          <Typography variant='subtitle2'>{translate('Title.UseTranslatedContent')}</Typography>
-        </Grid>
-        <Grid item container direction='column' XSmall={8}>
-          <Grid className={descriptionText}>
-            <Typography variant='captionBody'>
-              {translate('Description.UseTranslatedContent')}
-            </Typography>
-          </Grid>
-        </Grid>
-        <Grid
-          item
-          container
-          direction='column'
-          XSmall={1}
-          display='flex'
-          justifyContent='space-between'
-          alignItems='end'>
-          <Grid item>
-            <Switch
-              className={toggleButton}
-              aria-label='should use localization table'
-              size='medium'
-              checked={shouldUseLocalizationTable}
-              onChange={() => onTranslatedContentToggleChange(!shouldUseLocalizationTable)}
-              loading={TranslatedContentToggleLoading}
-            />
-          </Grid>
-        </Grid>
-      </Grid>
       {enableImageLocalizationSettings && (
         <>
           <Divider className={divider} />
           <Grid item container direction='row'>
             <Grid item container direction='column' XSmall={3}>
-              <Typography variant='subtitle2'>{automaticAssetCaptureTitle}</Typography>
+              <Typography variant='subtitle2'>{automaticImageCaptureTitle}</Typography>
             </Grid>
             <Grid item container direction='column' XSmall={8}>
-              <Grid className={descriptionText}>
-                <Typography variant='captionBody'>
-                  {translate('Description.AutomaticAssetCapture')}
-                </Typography>
+              <Grid>
+                <Typography variant='captionBody'>{automaticImageCaptureDescription}</Typography>
               </Grid>
             </Grid>
             <Grid
@@ -409,7 +392,7 @@ const LocalizationSettingsContainer: FunctionComponent<
               <Grid item>
                 <Switch
                   className={toggleButton}
-                  aria-label={automaticAssetCaptureTitle}
+                  aria-label={automaticImageCaptureTitle}
                   size='medium'
                   checked={isAutoLocalizationForImageEnabled}
                   onChange={() => onAssetCaptureToggleChange(!isAutoLocalizationForImageEnabled)}
@@ -418,15 +401,44 @@ const LocalizationSettingsContainer: FunctionComponent<
               </Grid>
             </Grid>
           </Grid>
-          <Divider className={divider} />
-          <Grid item container direction='row'>
-            <Grid item container direction='column' XSmall={3}>
-              <Typography variant='subtitle2'>{useImageTranslationTitle}</Typography>
+        </>
+      )}
+      <Divider className={divider} />
+      <Grid item container direction='row'>
+        <Grid item container direction='column' XSmall={3}>
+          <Typography variant='subtitle2'>{translate('Title.UseTranslatedContent')}</Typography>
+        </Grid>
+        {enableImageLocalizationSettings ? (
+          // Each setting is its own label+toggle row so the two line up and sit close together
+          // (a parallel label-column/toggle-column layout left a large gap between the rows).
+          <Grid item container direction='column' XSmall={9}>
+            <Grid item container direction='row' alignItems='center' justifyContent='space-between'>
+              <Typography variant='captionBody'>{enableTranslatedTextLabel}</Typography>
+              <Switch
+                aria-label={enableTranslatedTextLabel}
+                size='medium'
+                checked={shouldUseLocalizationTable}
+                onChange={() => onTranslatedContentToggleChange(!shouldUseLocalizationTable)}
+                loading={TranslatedContentToggleLoading}
+              />
             </Grid>
+            <Grid item container direction='row' alignItems='center' justifyContent='space-between'>
+              <Typography variant='captionBody'>{enableTranslatedImageLabel}</Typography>
+              <Switch
+                aria-label={enableTranslatedImageLabel}
+                size='medium'
+                checked={shouldUseImageLocalizationTable}
+                onChange={() => onUseImageTranslationToggleChange(!shouldUseImageLocalizationTable)}
+                loading={imageTranslationToggleLoading}
+              />
+            </Grid>
+          </Grid>
+        ) : (
+          <>
             <Grid item container direction='column' XSmall={8}>
               <Grid className={descriptionText}>
                 <Typography variant='captionBody'>
-                  {translate('Description.UseImageTranslation')}
+                  {translate('Description.UseTranslatedContent')}
                 </Typography>
               </Grid>
             </Grid>
@@ -436,24 +448,22 @@ const LocalizationSettingsContainer: FunctionComponent<
               direction='column'
               XSmall={1}
               display='flex'
-              justifyContent='space-between'
+              justifyContent='flex-start'
               alignItems='end'>
               <Grid item>
                 <Switch
                   className={toggleButton}
-                  aria-label={useImageTranslationTitle}
+                  aria-label={enableTranslatedTextLabel}
                   size='medium'
-                  checked={shouldUseImageLocalizationTable}
-                  onChange={() =>
-                    onUseImageTranslationToggleChange(!shouldUseImageLocalizationTable)
-                  }
-                  loading={imageTranslationToggleLoading}
+                  checked={shouldUseLocalizationTable}
+                  onChange={() => onTranslatedContentToggleChange(!shouldUseLocalizationTable)}
+                  loading={TranslatedContentToggleLoading}
                 />
               </Grid>
             </Grid>
-          </Grid>
-        </>
-      )}
+          </>
+        )}
+      </Grid>
       <Divider className={divider} />
       <Panel title={translate('Title.ClearUntranslatedAutoCapture')} className={panelStyle}>
         <Grid container wrap='nowrap' className={container}>

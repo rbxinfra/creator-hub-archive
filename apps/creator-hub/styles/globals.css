@@ -7552,6 +7552,11 @@ html.studio-webview.dark-theme,
   padding: var(--padding-medium);
 }
 
+.\[\&\>button\]\:\!text-label-small>button {
+  font: var(--typography-label-small-font) !important;
+  letter-spacing: var(--typography-label-small-letter-spacing) !important;
+}
+
 .\[\&\>div\:first-child\]\:hidden>div:first-child {
   display: none;
 }

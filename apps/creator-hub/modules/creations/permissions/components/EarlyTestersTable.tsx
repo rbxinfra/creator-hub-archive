@@ -1,6 +1,4 @@
 import type { FC } from 'react';
-import { useCallback, useState } from 'react';
-import InviteDialog from '@rbx/creator-publishing/Invite';
 import {
   Badge,
   Icon,
@@ -11,63 +9,42 @@ import {
   TableRow,
 } from '@rbx/foundation-ui';
 import { useTranslationWithNamespace } from '@rbx/intl';
-import { useEarlyTesterProfiles, usePlaytesters } from '../hooks/useEarlyTesters';
-import useExperienceOwnerId from '../hooks/useExperienceOwnerId';
+import { useEarlyTesterProfiles } from '../hooks/useEarlyTesters';
 import EarlyTesterRow from './EarlyTesterRow';
-import EarlyTestersEmptyStateRow from './EarlyTestersEmptyStateRow';
 import EarlyTestersFailedToLoadRow from './EarlyTestersFailedToLoadRow';
 import EarlyTesterSkeletonRow from './EarlyTesterSkeletonRow';
 
 type EarlyTestersTableProps = {
-  universeId: number;
+  playtesterIds: number[];
+  playtestersError: Error | null;
   pendingRemovalIds: ReadonlySet<number>;
   onRemoveEarlyTester: (userId: number, displayName: string) => void;
+  onOpenInvite: () => void;
   isSaving: boolean;
 };
 
-const MAX_EARLY_TESTERS = 10;
-const noop = () => {};
+export const MAX_EARLY_TESTERS = 10;
 
 const EarlyTestersTable: FC<EarlyTestersTableProps> = ({
-  universeId,
+  playtesterIds,
+  playtestersError,
   pendingRemovalIds,
   onRemoveEarlyTester,
+  onOpenInvite,
   isSaving,
 }) => {
   const { translate } = useTranslationWithNamespace('CreatorDashboard.Creations');
-  const {
-    playtesterIds,
-    isLoading: isPlaytestersLoading,
-    error: playtestersError,
-    refetch,
-  } = usePlaytesters(universeId);
   const {
     data: profiles,
     isLoading: isProfilesLoading,
     error: profilesError,
   } = useEarlyTesterProfiles(playtesterIds);
-  const ownerUserId = useExperienceOwnerId();
-  const [isInviteOpen, setIsInviteOpen] = useState(false);
 
-  const openInvite = useCallback(() => setIsInviteOpen(true), []);
-  const closeInvite = useCallback(() => setIsInviteOpen(false), []);
-  const handleShareComplete = useCallback(
-    (status: string) => {
-      void refetch();
-      if (status === 'success') {
-        setIsInviteOpen(false);
-      }
-    },
-    [refetch],
-  );
-
-  const isLoading = isPlaytestersLoading || (playtesterIds.length > 0 && isProfilesLoading);
+  const isLoading = playtesterIds.length > 0 && isProfilesLoading;
 
   const serverCount = playtesterIds.length;
   const visibleProfiles = profiles.filter((profile) => !pendingRemovalIds.has(profile.id));
 
-  // When we make a mutation that would put the table in a loading state, the number of loading skeletons
-  // is the same as the previous size of the table to reduce layout shift
   const skeletonKeys = Array.from(
     { length: Math.max(serverCount, 1) },
     (_, index) => `early-tester-skeleton-${index}`,
@@ -91,19 +68,16 @@ const EarlyTestersTable: FC<EarlyTestersTableProps> = ({
           size='Small'
         />
       </div>
-      {
-        // This class removes the grey BG from the table to match the design spec
-      }
       <div className='[&>div]:bg-none'>
         <Table variant='Framed'>
           <TableHeader>
-            <TableRow isInteractive isHoverable onClick={openInvite}>
+            <TableRow isInteractive isHoverable onClick={onOpenInvite}>
               <TableHeaderCell colSpan={2} className='width-full'>
                 <label className='content-emphasis text-title-medium'>
                   {translate('Action.AddFriends')}
                 </label>
               </TableHeaderCell>
-              <TableHeaderCell>
+              <TableHeaderCell align='center'>
                 <Icon
                   name='icon-filled-chevron-large-right'
                   size='Large'
@@ -117,8 +91,6 @@ const EarlyTestersTable: FC<EarlyTestersTableProps> = ({
               skeletonKeys.map((key) => <EarlyTesterSkeletonRow key={key} />)
             ) : playtestersError || profilesError ? (
               <EarlyTestersFailedToLoadRow />
-            ) : visibleProfiles.length === 0 ? (
-              <EarlyTestersEmptyStateRow />
             ) : (
               visibleProfiles.map((profile) => (
                 <EarlyTesterRow
@@ -132,18 +104,6 @@ const EarlyTestersTable: FC<EarlyTestersTableProps> = ({
           </TableBody>
         </Table>
       </div>
-      {ownerUserId !== undefined && (
-        <InviteDialog
-          open={isInviteOpen}
-          onOpenChange={setIsInviteOpen}
-          hasCloseAffordance
-          universeId={universeId}
-          userId={ownerUserId}
-          onCancel={closeInvite}
-          onShareStart={noop}
-          onShareComplete={handleShareComplete}
-        />
-      )}
     </>
   );
 };
