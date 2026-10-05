@@ -1,5 +1,6 @@
 import type { NextLayoutPage } from 'next';
 import { useRouter } from 'next/router';
+import { Translate } from '@rbx/intl';
 import MatchmakingEditAttributesContainer from '@modules/matchmaking/container/MatchmakingEditAttributesContainer';
 import AttributeType from '@modules/matchmaking/enums/AttributeType';
 import getMatchmakingPageLayout from '@modules/matchmaking/getMatchmakingPageLayout';
@@ -15,7 +16,15 @@ const EditPlayerAttribute: NextLayoutPage = () => {
   );
 };
 
-EditPlayerAttribute.getPageLayout = getMatchmakingPageLayout;
+EditPlayerAttribute.getPageLayout = (page) =>
+  getMatchmakingPageLayout(page, {
+    title: (
+      <Translate
+        namespace='CreatorDashboard.CustomMatchmaking'
+        translationKey='Label.EditPlayerAttribute'
+      />
+    ),
+  });
 EditPlayerAttribute.loggerConfig = { rosId: RosTeams.Matchmaking };
 
 export default EditPlayerAttribute;

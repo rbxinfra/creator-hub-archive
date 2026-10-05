@@ -14,7 +14,12 @@ const Create: NextLayoutPage = () => {
 
 Create.getPageLayout = (page) =>
   getCreationsPageLayout(page, {
-    title: <Translate namespace='CreatorDashboard.Navigation' translationKey='Heading.Events' />,
+    title: (
+      <Translate
+        namespace='CreatorDashboard.Creations'
+        translationKey='Heading.EECreateEventOrUpdate'
+      />
+    ),
   });
 Create.loggerConfig = { rosId: RosTeams.GameOperations };
 

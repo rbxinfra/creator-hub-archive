@@ -3,10 +3,9 @@ import { usePathname } from 'next/navigation';
 import { useFlag } from '@rbx/flags';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { creatorAnalytics } from '@generated/flags/communities';
-import { isIpLicensingEarningsEnabled } from '@generated/flags/contentLicensing';
 import AnalyticsQueryParams from '@modules/charts-generic/enums/AnalyticsQueryParams';
 import { AnalyticsHomeTab } from '@modules/clients/analytics';
-import useCurrentAccount from '@modules/ip/rights/hooks/useCurrentAccount';
+import { useCurrentAccount } from '@modules/ip/rights/hooks/useCurrentAccount';
 import { useQueryParams } from '@modules/miscellaneous/hooks';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import LeftNavigationMenuV2 from '@modules/navigation/leftNavigation/components/LeftNavigationMenuV2';
@@ -76,11 +75,7 @@ export function useAnalyticsNavigation(): {
     currentGroup && isCommunityFlagReady && isCreatorAnalyticsEnabled,
   );
 
-  const { ready: isIpLicensingFlagReady, value: isIpLicensingEnabled } = useFlag(
-    isIpLicensingEarningsEnabled,
-  );
-  const showIpLicensingTab =
-    isIpLicensingFlagReady && isIpLicensingEnabled && accountFeatures.enableAgreements;
+  const showIpLicensingTab = accountFeatures.enableAgreements;
 
   const selectedKey = useMemo(() => {
     if (pathname === IP_EARNINGS_PATH || pathname.endsWith('/ip-earnings')) {

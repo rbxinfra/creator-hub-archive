@@ -6,10 +6,8 @@ import {
   RAQIV2Metric,
   RAQIV2MetricGranularity,
 } from '@rbx/creator-hub-analytics-config';
-import { useFlag } from '@rbx/flags';
 import { useTranslation } from '@rbx/intl';
 import { DownloadIcon, Grid, InfoOutlinedIcon, Typography, useSnackbar } from '@rbx/ui';
-import { isIpLicensingEarningsEnabled } from '@generated/flags/contentLicensing';
 import AnalyticsComponentType from '@modules/analytics-configurations/AnalyticsComponentType';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
@@ -33,9 +31,7 @@ import type {
 } from '@modules/experience-analytics-shared/types/RAQIV2PageConfig';
 import { CreatorAnalyticsPageMode } from '@modules/experience-analytics-shared/types/RAQIV2PageConfig';
 import { RAQIV2SpecialLayoutType } from '@modules/experience-analytics-shared/types/RAQIV2SpecialLayoutConfig';
-import useCurrentAccount from '@modules/ip/rights/hooks/useCurrentAccount';
-import { PageLoading } from '@modules/miscellaneous/components';
-import { PageNotFound } from '@modules/miscellaneous/error';
+import { useCurrentAccount } from '@modules/ip/rights/hooks/useCurrentAccount';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { tabbedChartConfigIphEarnings } from './chartConfigs';
 import IphGatewayInterceptor from './IphGatewayInterceptor';
@@ -84,11 +80,10 @@ const DateRangeSync: FC<{ onSync: (startDate: Date, endDate: Date) => void }> = 
 
 /**
  * Analytics page for IP holders (IPHs) to view and export earnings data for their
- * licensed IP across all Roblox experiences. Gated by the isIpLicensingEarningsEnabled
- * flag — only accessible to onboarded rights holders.
+ * licensed IP across all Roblox experiences. The Licenses tab is shown to onboarded
+ * rights holders.
  */
 const IpLicensingEarningsPage = () => {
-  const { ready: isFlagReady, value: isEnabled } = useFlag(isIpLicensingEarningsEnabled);
   const { account, isPending: isAccountPending } = useCurrentAccount();
   const [isDownloading, setIsDownloading] = useState(false);
   const dateRangeRef = useRef<{ startDate: Date; endDate: Date } | null>(null);
@@ -234,14 +229,6 @@ const IpLicensingEarningsPage = () => {
     }),
     [dateSyncConfig, dynamicTableConfig],
   );
-
-  if (!isFlagReady) {
-    return <PageLoading />;
-  }
-
-  if (!isEnabled) {
-    return <PageNotFound />;
-  }
 
   return getCreatorAnalyticsPageLayout(
     <IphGatewayInterceptor>

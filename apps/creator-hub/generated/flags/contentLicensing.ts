@@ -12,11 +12,6 @@ export const enableIpPlatformLicenseRecommendations = defineFlag({
     name: 'enableIpPlatformLicenseRecommendations',
     defaultValue: false,
   });
-export const isIpLicensingEarningsEnabled = defineFlag({
-    namespace: 'content-licensing',
-    name: 'isIpLicensingEarningsEnabled',
-    defaultValue: false,
-  });
 export const isImageAttachmentEnabledInLicenseApplication = defineFlag({
     namespace: 'content-licensing',
     name: 'isImageAttachmentEnabledInLicenseApplication',

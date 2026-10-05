@@ -1,6 +1,6 @@
-import { useRouter } from 'next/router';
 import type { FunctionComponent } from 'react';
 import React, { useCallback, useMemo, useState } from 'react';
+import { useRouter } from 'next/router';
 import { buildTitle, HubMeta } from '@rbx/creator-hub-history';
 import { getProductionCreatorHubUrl } from '@rbx/env-utils';
 import { useTranslation } from '@rbx/intl';
@@ -20,6 +20,11 @@ import DeleteDialog from '../DeleteDialog';
 import useConfigureAttributesFormStyles from './ConfigureAttributesForm.styles';
 import PlayerAttributesForm from './PlayerAttributesForm';
 import ServerAttributesForm from './ServerAttributesForm';
+
+const attributeTypeByValue: Readonly<Record<string, AttributeType>> = {
+  [AttributeType.Player]: AttributeType.Player,
+  [AttributeType.Server]: AttributeType.Server,
+};
 
 export type ConfigureAttributesFormProps = {
   isEditingAttribute: boolean;
@@ -64,7 +69,7 @@ const ConfigureAttributesForm: FunctionComponent<
   }, [currentPlayerAttribute, currentServerAttribute?.name, isEditingAttribute]);
 
   const handleFormCancel = useCallback(() => {
-    router.push(dashboard.getCustomMatchmakingAttributesDashboardUrl(Number(gameDetails?.id)));
+    void router.push(dashboard.getCustomMatchmakingAttributesDashboardUrl(Number(gameDetails?.id)));
   }, [gameDetails?.id, router]);
 
   const handlePlayerFormSave = useCallback(
@@ -77,10 +82,12 @@ const ConfigureAttributesForm: FunctionComponent<
         success = await handleAddPlayerAttribute(attribute);
       }
       if (success) {
-        router.push(dashboard.getCustomMatchmakingAttributesDashboardUrl(Number(gameDetails?.id)));
-        showSuccessToast(getAttributeSuccessLabel(false, !!isEditingAttribute), translate);
+        void router.push(
+          dashboard.getCustomMatchmakingAttributesDashboardUrl(Number(gameDetails?.id)),
+        );
+        showSuccessToast(getAttributeSuccessLabel(false, isEditingAttribute), translate);
       } else {
-        showFailureToast(getAttributeFailureLabel(false, !!isEditingAttribute), translate);
+        showFailureToast(getAttributeFailureLabel(false, isEditingAttribute), translate);
       }
     },
     [
@@ -104,11 +111,13 @@ const ConfigureAttributesForm: FunctionComponent<
       } else {
         success = await handleAddServerAttribute(attribute);
       }
-      router.push(dashboard.getCustomMatchmakingAttributesDashboardUrl(Number(gameDetails?.id)));
+      void router.push(
+        dashboard.getCustomMatchmakingAttributesDashboardUrl(Number(gameDetails?.id)),
+      );
       if (success) {
-        showSuccessToast(getAttributeSuccessLabel(false, !!isEditingAttribute), translate);
+        showSuccessToast(getAttributeSuccessLabel(false, isEditingAttribute), translate);
       } else {
-        showFailureToast(getAttributeFailureLabel(false, !!isEditingAttribute), translate);
+        showFailureToast(getAttributeFailureLabel(false, isEditingAttribute), translate);
       }
     },
     [
@@ -130,11 +139,11 @@ const ConfigureAttributesForm: FunctionComponent<
     } else {
       success = await handleDeleteServerAttribute(currentServerAttribute?.id);
     }
-    router.push(dashboard.getCustomMatchmakingAttributesDashboardUrl(Number(gameDetails?.id)));
+    void router.push(dashboard.getCustomMatchmakingAttributesDashboardUrl(Number(gameDetails?.id)));
     if (success) {
-      showSuccessToast(getAttributeSuccessLabel(true, !!isEditingAttribute), translate);
+      showSuccessToast(getAttributeSuccessLabel(true, isEditingAttribute), translate);
     } else {
-      showFailureToast(getAttributeFailureLabel(true, !!isEditingAttribute), translate);
+      showFailureToast(getAttributeFailureLabel(true, isEditingAttribute), translate);
     }
   }, [
     currentPlayerAttribute?.id,
@@ -151,7 +160,7 @@ const ConfigureAttributesForm: FunctionComponent<
   ]);
 
   const handleAttributeTypeChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const selectedType = AttributeType[event.target.value as keyof typeof AttributeType];
+    const selectedType = attributeTypeByValue[event.target.value] ?? null;
     setSelectedAttributeType(selectedType);
   };
 
@@ -185,7 +194,6 @@ const ConfigureAttributesForm: FunctionComponent<
     <Grid container direction='column'>
       <HubMeta hubOnly title={buildTitle(translate(attributeHeading))} />
       <Grid container direction='column' className={title}>
-        <Typography variant='h1'>{translate(attributeHeading)}</Typography>
         <Typography variant='body1'>{attributeDescription}</Typography>
       </Grid>
 
@@ -196,10 +204,10 @@ const ConfigureAttributesForm: FunctionComponent<
             id='attributeType'
             fullWidth
             required
-            disabled={!!isEditingAttribute}
+            disabled={isEditingAttribute}
             value={selectedAttributeType}
             InputLabelProps={{
-              shrink: !!selectedAttributeType,
+              shrink: selectedAttributeType !== null,
             }}
             onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
               handleAttributeTypeChange(e);
@@ -216,7 +224,7 @@ const ConfigureAttributesForm: FunctionComponent<
               onSave={handlePlayerFormSave}
               onCancel={handleFormCancel}
               onDelete={() => setIsDialogOpen(true)}
-              isEditingAttribute={!!isEditingAttribute}
+              isEditingAttribute={isEditingAttribute}
             />
           )}
           {selectedAttributeType === AttributeType.Server && (
@@ -226,7 +234,7 @@ const ConfigureAttributesForm: FunctionComponent<
               onSave={handleServerFormSave}
               onCancel={handleFormCancel}
               onDelete={() => setIsDialogOpen(true)}
-              isEditingAttribute={!!isEditingAttribute}
+              isEditingAttribute={isEditingAttribute}
             />
           )}
         </Grid>

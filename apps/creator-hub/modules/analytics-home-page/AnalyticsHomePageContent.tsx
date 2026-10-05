@@ -3,7 +3,6 @@ import React, { useCallback, useMemo } from 'react';
 import { useFlag } from '@rbx/flags';
 import { Grid } from '@rbx/ui';
 import { creatorAnalytics } from '@generated/flags/communities';
-import { isIpLicensingEarningsEnabled } from '@generated/flags/contentLicensing';
 import type { FormattedText } from '@modules/analytics-translations/types';
 import withNamespaceSwitchedTranslation from '@modules/analytics-translations/withNamespaceSwitchedTranslation';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
@@ -25,7 +24,7 @@ import useRAQIV2TranslationDependencies from '@modules/experience-analytics-shar
 import { useAnalyticsBannerConfiguration } from '@modules/experience-analytics-shared/hooks/useStatusConfiguration';
 import AnalyticsHomePageLayout from '@modules/experience-analytics-shared/layout/AnalyticsHomePageLayout';
 import { logTabLoad } from '@modules/experience-analytics-shared/logging/experienceAnalyticsUnifiedLogger';
-import useCurrentAccount from '@modules/ip/rights/hooks/useCurrentAccount';
+import { useCurrentAccount } from '@modules/ip/rights/hooks/useCurrentAccount';
 import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLoggerProvider';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
@@ -146,11 +145,7 @@ const AnalyticsHomePageContent: FunctionComponent = () => {
     currentGroup && isCommunityFlagReady && isCreatorAnalyticsEnabled,
   );
 
-  const { ready: isIpLicensingFlagReady, value: isIpLicensingEnabled } = useFlag(
-    isIpLicensingEarningsEnabled,
-  );
-  const showIpLicensingTab =
-    isIpLicensingFlagReady && isIpLicensingEnabled && accountFeatures.enableAgreements;
+  const showIpLicensingTab = accountFeatures.enableAgreements;
 
   const orderedTabs = useMemo(() => {
     if (!tabOrder?.homeTabOrders || isResponseFailed) {

@@ -118,13 +118,12 @@ const ConfigurationSimulationContainer: FunctionComponent<
     currentConfigurationDraftExperiment,
   ]);
 
-  const { control, formState, watch, setValue, getValues } = useForm<ConfigurationDetailedInfo>({
+  const { control, formState, setValue, getValues } = useForm<ConfigurationDetailedInfo>({
     mode: FormMode.OnTouched,
     reValidateMode: FormMode.OnChange,
     defaultValues: getConfigurationDefaultValues(currentConfiguration),
   });
   const { errors, isDirty } = formState;
-  const formValues = watch();
   const [hasWeightSetterError, setHasWeightSetterError] = useState<boolean>(false);
   const [isInfoDialogOpen, setIsInfoDialogOpen] = useState(false);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -140,6 +139,7 @@ const ConfigurationSimulationContainer: FunctionComponent<
   );
 
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- Keep editable local weights synchronized when the loaded configuration changes.
     setDefaultSignalsMap(getDefaultSignalsWeightsMap(currentConfiguration?.defaultSignals));
   }, [currentConfiguration?.defaultSignals]);
 
@@ -350,7 +350,7 @@ const ConfigurationSimulationContainer: FunctionComponent<
         currentConfiguration.id,
         selectedPlaceIds,
       );
-      const isConfigUpdateSuccessful = await handleUpdateConfiguration(formValues);
+      const isConfigUpdateSuccessful = await handleUpdateConfiguration(getValues());
       if (isApplyToPlacesSuccessful && isConfigUpdateSuccessful) {
         void router.push(dashboard.getCustomMatchmakingDashboardUrl(Number(gameDetails?.id)));
         showSuccessToast('Message.ConfigurationUpdateSuccess', translate);
@@ -360,8 +360,8 @@ const ConfigurationSimulationContainer: FunctionComponent<
     },
     [
       currentConfiguration.id,
-      formValues,
       gameDetails?.id,
+      getValues,
       handleApplyConfigurationToPlaceIds,
       handleUpdateConfiguration,
       router,
@@ -393,11 +393,6 @@ const ConfigurationSimulationContainer: FunctionComponent<
   return (
     <Grid>
       <Grid item display='flex' direction='column' className={title}>
-        <Typography variant='h1'>
-          {isEditingConfiguration
-            ? translate('Heading.EditCustomConfiguration')
-            : translate('Heading.CustomConfiguration')}
-        </Typography>
         <HubMeta
           hubOnly
           title={buildTitle(

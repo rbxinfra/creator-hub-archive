@@ -209,16 +209,6 @@ export const generatedFlags = [
       },
     },
     {
-      flag: contentLicensingFlags.isIpLicensingEarningsEnabled,
-      metadata: {
-        namespace: 'content-licensing',
-        name: 'isIpLicensingEarningsEnabled',
-        defaultValue: false,
-        valueType: 'boolean',
-        contextType: 'static',
-      },
-    },
-    {
       flag: contentLicensingFlags.isImageAttachmentEnabledInLicenseApplication,
       metadata: {
         namespace: 'content-licensing',

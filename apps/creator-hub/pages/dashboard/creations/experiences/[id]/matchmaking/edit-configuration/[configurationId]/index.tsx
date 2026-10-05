@@ -1,5 +1,6 @@
 import type { NextLayoutPage } from 'next';
 import { useRouter } from 'next/router';
+import { Translate } from '@rbx/intl';
 import { client as universeExperimentationApi } from '@modules/clients/analytics/universeExperimentation';
 import MatchmakingEditConfigurationContainer from '@modules/matchmaking/container/MatchmakingEditConfigurationContainer';
 import getMatchmakingPageLayout from '@modules/matchmaking/getMatchmakingPageLayout';
@@ -28,7 +29,15 @@ const EditConfiguration: NextLayoutPage = () => {
   );
 };
 
-EditConfiguration.getPageLayout = getMatchmakingPageLayout;
+EditConfiguration.getPageLayout = (page) =>
+  getMatchmakingPageLayout(page, {
+    title: (
+      <Translate
+        namespace='CreatorDashboard.CustomMatchmaking'
+        translationKey='Heading.EditCustomConfiguration'
+      />
+    ),
+  });
 EditConfiguration.loggerConfig = { rosId: RosTeams.Matchmaking };
 
 export default EditConfiguration;

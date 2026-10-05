@@ -418,33 +418,26 @@ const ConfigureEventFormV2: FunctionComponent<PropsWithChildren<ConfigureEventFo
   return (
     <Grid container direction='column'>
       {!isCompactView && (
-        <>
-          <Typography variant='h1'>
-            {initialEventDetails?.id
-              ? translate('Heading.EEEditEventOrUpdate')
-              : translate('Heading.EECreateEventOrUpdate')}
-          </Typography>
-          <Typography>
-            {/* This code formatting is a little wonky because we're concatenating an old banner header
+        <Typography>
+          {/* This code formatting is a little wonky because we're concatenating an old banner header
             and body, which also contains a Link subcomponent. */}
-            {`${translate('Message.OldUpdatesPageBanner')} `}
-            {translateHTML('Message.AccessOldUpdatesPage', [
-              {
-                opening: 'updatesLinkStart',
-                closing: 'updatesLinkEnd',
-                content(chunks) {
-                  return (
-                    <Link
-                      href={`/dashboard/creations/experiences/${universeId}/updates`}
-                      target='_blank'>
-                      {chunks}
-                    </Link>
-                  );
-                },
+          {`${translate('Message.OldUpdatesPageBanner')} `}
+          {translateHTML('Message.AccessOldUpdatesPage', [
+            {
+              opening: 'updatesLinkStart',
+              closing: 'updatesLinkEnd',
+              content(chunks) {
+                return (
+                  <Link
+                    href={`/dashboard/creations/experiences/${universeId}/updates`}
+                    target='_blank'>
+                    {chunks}
+                  </Link>
+                );
               },
-            ])}
-          </Typography>
-        </>
+            },
+          ])}
+        </Typography>
       )}
       <Grid className={inputsContainer} marginTop='32px'>
         <Grid container direction='column' gap='16px'>
