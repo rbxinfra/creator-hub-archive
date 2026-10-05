@@ -1,9 +1,12 @@
 import { useCallback, useMemo, useState, type FC } from 'react';
 import { useRouter } from 'next/router';
 import { useQueryClient } from '@tanstack/react-query';
-import { CreatorTierEnum } from '@rbx/client-core-content-api/v1';
+import { CreatorEligibilityEnum, CreatorTierEnum } from '@rbx/client-core-content-api/v1';
 import { TransactionVariantEnum } from '@rbx/client-core-content-transaction-api/v1';
-import type { TPublishingAudienceReachProps } from '@rbx/creator-publishing/Publishing';
+import {
+  refreshVerificationStatus,
+  type TPublishingAudienceReachProps,
+} from '@rbx/creator-publishing/Publishing';
 import { Snackbar } from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
@@ -13,12 +16,12 @@ import {
   idVerificationActionUrl,
   parentLinkActionUrl,
 } from '@modules/publishing-permissions/constants/tiers';
-import { useCreatorEligibility } from '@modules/publishing-permissions/hooks/useCreatorEligibility';
 import { PublishingPermissionsRoute } from '../../v1/constants/audienceReachConstants';
 import { useUniverseCreatorEligibility } from '../../v1/hooks/useUniverseCreatorEligibility';
 import ExpeditedReviewDialog from '../../v2/components/ExpeditedReviewDialog';
 import TransactionDepositDialog from '../../v2/components/TransactionDepositDialog';
 import { audienceReachQueryKey } from '../../v2/hooks/useUniverseAudienceReach';
+import { useCreatorEligibilityPolling } from '../hooks/useCreatorEligibilityPolling';
 import type { TAudienceReachV3Props } from '../types/audienceReachV3';
 import {
   AudienceReachDestination,
@@ -38,11 +41,19 @@ const AudienceReachV3Container: FC<TPublishingAudienceReachProps> = ({
   groupId,
   audienceReach,
   onOpenQuestionnaire,
+  isAgeVerificationPolling,
 }) => {
   const { translateWithNamespace } = useTranslation();
   const router = useRouter();
   const queryClient = useQueryClient();
-  const eligibilityQuery = useCreatorEligibility();
+  // Verifying changes the age estimation status the publishing flow gates on, and can raise the
+  // creator's tier, which changes the experience's reach.
+  const handleVerified = useCallback(() => {
+    void refreshVerificationStatus(queryClient, universeId);
+  }, [queryClient, universeId]);
+  const { eligibilityQuery, startPolling: startEligibilityPolling } =
+    // The publishing flow's age verification dialog polls on its own, so only one poller runs.
+    useCreatorEligibilityPolling(handleVerified, { isPaused: isAgeVerificationPolling });
   const { refetch: refetchEligibility } = eligibilityQuery;
   // Non-owners infer ID/2SV from the experience owner's universe creator tier.
   const isNotExperienceOwner = audienceReach !== null && !audienceReach.creatorReach.isCreator;
@@ -59,12 +70,15 @@ const AudienceReachV3Container: FC<TPublishingAudienceReachProps> = ({
   const selectDestination = useCallback(
     (destination: TAudienceReachDestination) => {
       switch (destination) {
-        // Account settings live on www, so open them in a new tab to keep the publishing flow.
+        // Account settings live on www, so open them in a new tab to keep the publishing flow, and
+        // poll so the row checks off once the creator verifies there.
         case AudienceReachDestination.IdVerification:
           window.open(idVerificationActionUrl, '_blank', 'noopener,noreferrer');
+          startEligibilityPolling(CreatorEligibilityEnum.IdVerified);
           return;
         case AudienceReachDestination.AgeVerification:
           window.open(ageVerificationActionUrl, '_blank', 'noopener,noreferrer');
+          startEligibilityPolling(CreatorEligibilityEnum.AgeEstimationVerified);
           return;
         case AudienceReachDestination.ParentPermission:
           window.open(parentLinkActionUrl, '_blank', 'noopener,noreferrer');
@@ -86,7 +100,7 @@ const AudienceReachV3Container: FC<TPublishingAudienceReachProps> = ({
           setIsFeeDialogOpen(true);
       }
     },
-    [onOpenQuestionnaire, router],
+    [onOpenQuestionnaire, router, startEligibilityPolling],
   );
 
   const reach = useMemo((): TAudienceReachV3Props | undefined => {
@@ -108,6 +122,7 @@ const AudienceReachV3Container: FC<TPublishingAudienceReachProps> = ({
     const select = (destination?: TAudienceReachDestination) =>
       destination === undefined ? undefined : () => selectDestination(destination);
     const {
+      reviewState,
       identityVerification,
       twoStepVerification,
       contentRating,
@@ -117,6 +132,7 @@ const AudienceReachV3Container: FC<TPublishingAudienceReachProps> = ({
 
     return {
       publicationState: isPrivate ? 'Playtest' : 'Public',
+      reviewState,
       requirements: {
         identityVerification: {
           variant: identityVerification.variant,
@@ -174,7 +190,8 @@ const AudienceReachV3Container: FC<TPublishingAudienceReachProps> = ({
 
   if (
     audienceReach === null ||
-    eligibilityQuery.isError ||
+    // A failed verification poll keeps the last eligibility, so only fail when there's none.
+    (eligibilityQuery.isError && !eligibilityQuery.data) ||
     universeCreatorEligibilityQuery.isError
   ) {
     return <AudienceReachV3LoadError onRetry={retry} />;

@@ -29,14 +29,21 @@ export type TAudienceReachRequirementCopy = {
   onSelect?: VoidFunction;
 };
 
+export type TAudienceReachReviewBannerCopy = {
+  heading: string;
+  description: string;
+};
+
 type TAudienceReachV3Copy = {
   checklistHeading: string;
   checklistDescription: string;
+  reviewBanner?: TAudienceReachReviewBannerCopy;
   requirements: TAudienceReachRequirementCopy[];
 };
 
 const useAudienceReachV3Copy = ({
   publicationState,
+  reviewState,
   requirements,
 }: TAudienceReachV3Props): TAudienceReachV3Copy => {
   const intl = useTranslation();
@@ -483,7 +490,33 @@ const useAudienceReachV3Copy = ({
 
   const isPlaytest = publicationState === 'Playtest';
 
+  let reviewBanner: TAudienceReachReviewBannerCopy | undefined;
+  if (reviewState === 'ExpeditedComplete') {
+    reviewBanner = {
+      heading: translateWithNamespace(
+        TranslationNamespace.AudienceReach,
+        'Heading.V3.FinalReviewComplete',
+      ),
+      description: translateWithNamespace(
+        TranslationNamespace.AudienceReach,
+        'Description.V3.ExpeditedReviewComplete',
+      ),
+    };
+  } else if (reviewState === 'Pending' || reviewState === 'ExpeditedPending') {
+    reviewBanner = {
+      heading: translateWithNamespace(
+        TranslationNamespace.AudienceReach,
+        'Heading.V3.FinalReviewInProgress',
+      ),
+      description: translateWithNamespace(
+        TranslationNamespace.AudienceReach,
+        'Description.V3.FinalReviewInProgress',
+      ),
+    };
+  }
+
   return {
+    reviewBanner,
     checklistHeading: isPlaytest
       ? tPendingTranslation(
           'Get ready to reach more players',

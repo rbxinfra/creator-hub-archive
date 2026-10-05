@@ -10,6 +10,7 @@ import {
 import type { TPublishingAudienceReach } from '@rbx/creator-publishing/Publishing';
 import type {
   TAudienceReachRequirementStatus,
+  TAudienceReachReviewState,
   THighlyEngagedPlayersRequirement,
   TIdentityVerificationRequirement,
   TPublishingFeeRequirement,
@@ -47,6 +48,7 @@ type TRequirementDestination = {
 };
 
 export type TAudienceReachRequirementsModel = {
+  reviewState?: TAudienceReachReviewState;
   identityVerification: TIdentityVerificationRequirement & TRequirementDestination;
   twoStepVerification: TTwoStepVerificationRequirement & TRequirementDestination;
   contentRating: {
@@ -55,6 +57,21 @@ export type TAudienceReachRequirementsModel = {
   };
   highlyEngagedPlayers: THighlyEngagedPlayersRequirement & TRequirementDestination;
   publishingFee: TPublishingFeeRequirement & TRequirementDestination;
+};
+
+const mapReviewState = (
+  noticeKeys: Set<AudienceReachNoticeKeyEnum>,
+): TAudienceReachReviewState | undefined => {
+  if (noticeKeys.has(AudienceReachNoticeKeyEnum.ExpeditedCompleted)) {
+    return 'ExpeditedComplete';
+  }
+  if (noticeKeys.has(AudienceReachNoticeKeyEnum.ExpeditedPending)) {
+    return 'ExpeditedPending';
+  }
+  if (noticeKeys.has(AudienceReachNoticeKeyEnum.UnderReview)) {
+    return 'Pending';
+  }
+  return undefined;
 };
 
 const toDate = (value: Date | string | null | undefined): Date | undefined => {
@@ -244,6 +261,7 @@ export const mapAudienceReachRequirements = (
   const noticeKeys = new Set((input.reach.notices ?? []).map((notice) => notice.key));
 
   return {
+    reviewState: mapReviewState(noticeKeys),
     identityVerification: mapIdentityVerification(input),
     twoStepVerification: mapTwoStepVerification(input),
     contentRating: {

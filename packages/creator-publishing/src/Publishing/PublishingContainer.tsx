@@ -19,6 +19,7 @@ import { PublishingDataProvider } from './contexts/PublishingDataContext';
 import CreatorHubPublishingView from './views/CreatorHubPublishingView';
 import StudioPublishingView from './views/StudioPublishingView';
 
+export { refreshVerificationStatus } from '../queries/coreContentQueries';
 export { universeConfigurationQueryKeys } from '../queries/developQueries';
 export { PublishingAccessDeniedError } from './PublishingAccessDeniedError';
 

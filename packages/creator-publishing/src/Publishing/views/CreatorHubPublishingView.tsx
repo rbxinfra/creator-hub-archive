@@ -130,6 +130,7 @@ const CreatorHubPublishingView: FunctionComponent = () => {
       isGroupMemberNotOwner,
       audienceReach,
       onOpenQuestionnaire: actions.openQuestionnaireForRating,
+      isAgeVerificationPolling: configuration.isAgeVerificationPolling,
     });
 
   const universeAudienceReach = audienceReach?.universeAudienceReach;

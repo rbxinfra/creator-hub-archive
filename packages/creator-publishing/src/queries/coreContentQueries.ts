@@ -135,3 +135,16 @@ export const getUniverseAgeEstimationStatusQueryOptions = (universeId: number) =
     queryKey: getUniverseAgeEstimationStatusQueryKey(universeId),
     queryFn: () => fetchUniverseAgeEstimationStatus(universeId),
   });
+
+/**
+ * Refetches what a creator's ID or facial age verification changes: the age estimation status the
+ * publishing flow gates on, and the audience reach that follows the creator's tier.
+ */
+export const refreshVerificationStatus = async (queryClient: QueryClient, universeId: number) => {
+  await Promise.all([
+    queryClient.invalidateQueries({
+      queryKey: getUniverseAgeEstimationStatusQueryKey(universeId),
+    }),
+    queryClient.invalidateQueries({ queryKey: getUniverseAudienceReachQueryKey(universeId) }),
+  ]);
+};

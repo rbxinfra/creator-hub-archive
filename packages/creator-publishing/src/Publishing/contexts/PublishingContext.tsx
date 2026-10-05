@@ -87,6 +87,11 @@ export type TPublishingAudienceReachProps = {
   audienceReach: TPublishingAudienceReach | null;
   /** Opens the questionnaire dialog to rate content without publishing. */
   onOpenQuestionnaire: VoidFunction;
+  /**
+   * The facial age estimation dialog, which opens over the checklist, is polling for verification.
+   * The checklist should hold off its own verification polling meanwhile.
+   */
+  isAgeVerificationPolling: boolean;
 };
 
 /** Creator Hub only: rendered below the published status view. */
