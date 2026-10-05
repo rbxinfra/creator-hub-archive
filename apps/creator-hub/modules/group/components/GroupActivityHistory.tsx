@@ -6,7 +6,6 @@ import type { Organization } from '@modules/clients/organizationApi';
 import type { EventType } from '@modules/creations/activityFeed/enums/ActivityFeedEnums';
 import useGetOrgsActivityFeed from '@modules/react-query/activityFeed/activityFeedQueries';
 import useGetGroupAuditLog from '@modules/react-query/groupAuditLog/groupAuditLogQueries';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import type { FilterDrawerChoicesType } from '../constants/groupConstants';
 import {
   ActivityHistoryPageSize,
@@ -58,6 +57,7 @@ export const GroupActivityHistoryContent: FunctionComponent<
   const {
     classes: { smallScreenMargin },
   } = useGroupActivityHistoryControllerStyles();
+  // oxlint-disable-next-line react/purity -- pre-existing; surfaced by flag-cleanup touching this file
   const [startDate, setStartDate] = useState<Date>(new Date(Date.now() - THIRTY_DAYS));
   const [endDate, setEndDate] = useState<Date>(getEndOfDay(new Date()));
   const { data: orgsServiceResponses, isLoading: getActivityFeedLoading } = useGetOrgsActivityFeed(
@@ -70,7 +70,6 @@ export const GroupActivityHistoryContent: FunctionComponent<
     startDate,
     endDate,
   );
-  const { settings, isFetched: settingsFetched } = useSettings();
   const stableOrgsServiceResponses = useMemo(
     () => orgsServiceResponses ?? [],
     [orgsServiceResponses],
@@ -103,10 +102,7 @@ export const GroupActivityHistoryContent: FunctionComponent<
   const selectedEventTypes: (EventType | GroupAuditLogActionTypes)[] = useMemo(() => {
     return Object.values(drawerChoices)
       .flat()
-      .flatMap(
-        (value) =>
-          GroupActivityHistoryEventTypesMapping[value] as (EventType | GroupAuditLogActionTypes)[],
-      );
+      .flatMap((value) => GroupActivityHistoryEventTypesMapping[value]);
   }, [drawerChoices]);
 
   const filteredItems = useMemo(
@@ -143,6 +139,7 @@ export const GroupActivityHistoryContent: FunctionComponent<
   }, [filteredItems, page]);
 
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- pre-existing; surfaced by flag-cleanup touching this file
     setPage(1);
   }, [filteredItems]);
 
@@ -164,10 +161,8 @@ export const GroupActivityHistoryContent: FunctionComponent<
         <GroupActivityEventsListOrMessage
           error={error}
           activityFeedLoading={activityFeedLoading || getActivityFeedLoading || getAuditLogLoading}
-          settingsFetched={settingsFetched}
           filteredItems={paginatedActivityFeedItems}
           isSmallScreen={isSmallScreen}
-          settings={settings}
         />
         <Grid item container justifyContent='center' alignItems='center'>
           <Pagination

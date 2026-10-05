@@ -17,6 +17,12 @@ import { getCreatorHubCollaboratorsUrl } from './getCreatorHubCollaboratorsUrl';
 import useUserProfiles from './hooks/useUserProfiles';
 import PlaytesterList from './PlaytesterList';
 
+/** Number of playtesters a share added and removed; both are 0 when the selection was unchanged. */
+export type TInviteShareSummary = {
+  added: number;
+  removed: number;
+};
+
 export type TInviteProps = {
   universeId: number;
   userId: number; // Note: this should be the experience owner, who may not be the authed user
@@ -24,7 +30,7 @@ export type TInviteProps = {
   onManageCollaborators?: VoidFunction;
   onCancel: VoidFunction;
   onShareStart: VoidFunction;
-  onShareComplete: (status: TPublishingOperationStatus) => void;
+  onShareComplete: (status: TPublishingOperationStatus, summary: TInviteShareSummary) => void;
   variant?: 'Dialog' | 'Standalone';
 };
 
@@ -247,7 +253,7 @@ const Invite: FunctionComponent<TInviteProps> = ({
 
     isSharingRef.current = false;
     setIsSharing(false);
-    onShareComplete(status);
+    onShareComplete(status, { added: toAdd.length, removed: toRemove.length });
   }, [
     currentSelection,
     initialPlaytesterIds,

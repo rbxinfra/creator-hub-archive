@@ -5,7 +5,6 @@
  *   Sitetest1: https://admin.sitetest1.simulpong.com/application-settings?groupName=Roblox.Platform.ClientSettings.Properties.ClientApplications&namePattern=CreatorDashboard&valuePattern=
  */
 export enum FeatureFlagName {
-  enableActivityFeedLocation = 'enableActivityFeedLocation',
   enableEnvironments = 'enableEnvironments',
   enableImageTranslationEnrollment = 'enableImageTranslationEnrollment',
   enableImageTranslationListingTab = 'enableImageTranslationListingTab',
@@ -21,7 +20,6 @@ const defineFeatureFlagDefaults = <T extends { readonly [K in FeatureFlagName]: 
 ) => t;
 
 export const featureFlagDefaults = defineFeatureFlagDefaults({
-  [FeatureFlagName.enableActivityFeedLocation]: false,
   [FeatureFlagName.enableEnvironments]: false,
 
   [FeatureFlagName.enableImageTranslationEnrollment]: false,

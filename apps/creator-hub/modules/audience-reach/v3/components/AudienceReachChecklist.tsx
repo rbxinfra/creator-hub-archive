@@ -1,7 +1,5 @@
 import type { FC } from 'react';
 import { useTranslation, withTranslation } from '@rbx/intl';
-import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
-import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import type { TAudienceReachRequirementCopy } from '../hooks/useAudienceReachV3Copy';
 import AudienceReachRequirementList from './AudienceReachRequirementList';
@@ -17,21 +15,14 @@ const AudienceReachChecklist: FC<TAudienceReachChecklistProps> = ({
   description,
   requirements,
 }) => {
-  const intl = useTranslation();
-  const { translate } = intl;
-  const { tPendingTranslation } = useTranslationWrapper(intl);
+  const { translate, translateWithNamespace } = useTranslation();
 
   const statusLabels = {
-    Incomplete: tPendingTranslation(
-      'Incomplete',
-      'Accessible status label for an incomplete audience reach requirement.',
-      translationKey('Label.V3.StatusIncomplete', TranslationNamespace.AudienceReach),
+    Incomplete: translateWithNamespace(
+      TranslationNamespace.AudienceReach,
+      'Label.V3.StatusIncomplete',
     ),
-    Complete: tPendingTranslation(
-      'Complete',
-      'Accessible status label for a completed audience reach requirement.',
-      translationKey('Label.V3.StatusComplete', TranslationNamespace.AudienceReach),
-    ),
+    Complete: translateWithNamespace(TranslationNamespace.AudienceReach, 'Label.V3.StatusComplete'),
     Warning: translate('Badge.AtRisk'),
   };
 

@@ -20,7 +20,6 @@ import ActivityFeedItemCardContainer from './ActivityFeedItemCardContainer';
 interface ActivityFeedItemProps {
   activityFeedItemInfo: ActivityFeedItemInfo;
   isSmallScreen: boolean;
-  includeLocation: boolean;
 }
 
 const thumbnailContainerClass =
@@ -29,7 +28,6 @@ const thumbnailContainerClass =
 const ActivityFeedItem: FunctionComponent<React.PropsWithChildren<ActivityFeedItemProps>> = ({
   activityFeedItemInfo,
   isSmallScreen,
-  includeLocation,
 }) => {
   const hasDescriptionDetails = Boolean(activityFeedItemInfo.descriptionDetails?.length);
   const hasActivityFeedItemLinks = [
@@ -196,25 +194,7 @@ const ActivityFeedItem: FunctionComponent<React.PropsWithChildren<ActivityFeedIt
                     {activityFeedItemInfo.username}
                   </span>
                 )}
-                {includeLocation && activityFeedItemInfo.iconType === ResourceType.Place && (
-                  <span className='shrink-0 margin-x-[var(--size-250)]'>•</span>
-                )}
               </div>
-
-              {includeLocation && activityFeedItemInfo.iconType === ResourceType.Place && (
-                <div className='min-width-0'>
-                  <Link
-                    href={activityFeedItemInfo.locationLink}
-                    target='_blank'
-                    variant='Inline'
-                    underline='hover'
-                    isExternal={false}
-                    size='Large'
-                    className='min-width-0 clip [overflow-wrap:break-word] text-truncate-end'>
-                    {activityFeedItemInfo.location}
-                  </Link>
-                </div>
-              )}
             </div>
           </div>
         </div>
@@ -261,29 +241,6 @@ const ActivityFeedItem: FunctionComponent<React.PropsWithChildren<ActivityFeedIt
           <span className='block clip text-truncate-end'>{activityFeedItemInfo.username}</span>
         )}
       </TableCell>
-      {includeLocation && (
-        <TableCell className='max-width-full clip !padding-y-xlarge !padding-left-large !padding-right-small'>
-          <Link
-            href={activityFeedItemInfo.locationLink}
-            target='_blank'
-            variant='Inline'
-            underline='hover'
-            isExternal={false}
-            size='Large'
-            onClick={() =>
-              // Log click event for "Location" button
-              unifiedLoggerClient.logClickEvent({
-                eventName: 'clickActivityFeedEvent.location',
-                parameters: {
-                  eventType: getEventTypeName(activityFeedItemInfo.filters.eventType),
-                },
-              })
-            }
-            className='block clip text-no-wrap text-truncate-end'>
-            {activityFeedItemInfo.location}
-          </Link>
-        </TableCell>
-      )}
       <TableCell
         align='end'
         className='!padding-y-none !padding-left-none !padding-right-[var(--size-250)]'>

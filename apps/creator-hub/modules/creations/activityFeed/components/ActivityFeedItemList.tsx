@@ -9,12 +9,11 @@ import ActivityFeedItem from './ActivityFeedItem';
 interface ActivityFeedItemListProps {
   activityFeedItems: ActivityFeedItemInfo[];
   isSmallScreen: boolean;
-  includeLocationColumn: boolean;
 }
 
 const ActivityFeedItemList: FunctionComponent<
   React.PropsWithChildren<ActivityFeedItemListProps>
-> = ({ activityFeedItems, isSmallScreen, includeLocationColumn }) => {
+> = ({ activityFeedItems, isSmallScreen }) => {
   const { translate } = useTranslation();
 
   const tableHeader = useMemo(
@@ -29,11 +28,6 @@ const ActivityFeedItemList: FunctionComponent<
           <TableHeaderCell className='height-1400 !padding-y-large !padding-x-large [&>div]:content-emphasis'>
             {translate('Heading.TableColumnChangedBy')}
           </TableHeaderCell>
-          {includeLocationColumn && (
-            <TableHeaderCell className='height-1400 !padding-y-large !padding-x-large [&>div]:content-emphasis'>
-              {translate('Heading.TableColumnLocation')}
-            </TableHeaderCell>
-          )}
           <TableHeaderCell
             className='height-1400 !padding-y-large !padding-x-large'
             style={{ width: '5%' }}
@@ -43,7 +37,7 @@ const ActivityFeedItemList: FunctionComponent<
         </TableRow>
       </TableHeader>
     ),
-    [translate, includeLocationColumn],
+    [translate],
   );
 
   return (
@@ -56,7 +50,6 @@ const ActivityFeedItemList: FunctionComponent<
               key={item.id}
               activityFeedItemInfo={item}
               isSmallScreen={isSmallScreen}
-              includeLocation={includeLocationColumn}
             />
           ))}
         </TableBody>

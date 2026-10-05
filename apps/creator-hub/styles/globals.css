@@ -1524,10 +1524,6 @@
   margin-left: var(--size-200);
   margin-right: var(--size-200);
 }
-.margin-x-\[var\(--size-250\)\] {
-  margin-left: var(--size-250);
-  margin-right: var(--size-250);
-}
 .margin-x-\[var\(--size-300\)\] {
   margin-left: var(--size-300);
   margin-right: var(--size-300);

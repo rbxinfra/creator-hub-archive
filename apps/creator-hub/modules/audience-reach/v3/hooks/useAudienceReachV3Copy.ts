@@ -1,8 +1,6 @@
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { useLocalization, useTranslation } from '@rbx/intl';
-import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
-import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import KidsAndSelectDocsLink from '../components/KidsAndSelectDocsLink';
 import type {
@@ -46,12 +44,10 @@ const useAudienceReachV3Copy = ({
   reviewState,
   requirements,
 }: TAudienceReachV3Props): TAudienceReachV3Copy => {
-  const intl = useTranslation();
-  const { translateWithNamespace } = intl;
+  const { translateWithNamespace, translateWithNamespaceHTML } = useTranslation();
   const { locale } = useLocalization();
   // Captured once so the refund-eligible copy doesn't flip between renders.
   const [renderedAt] = useState(() => Date.now());
-  const { tPendingTranslation, tPendingHtmlTranslation } = useTranslationWrapper(intl);
   const formatNumber = (value: number): string => value.toLocaleString(locale ?? 'en-us');
   const formatDate = (value: Date): string =>
     value.toLocaleDateString(locale ?? 'en-us', {
@@ -66,15 +62,10 @@ const useAudienceReachV3Copy = ({
     case 'Age':
       identityCopy = {
         id: 'IdentityVerification',
-        title: tPendingTranslation(
-          'Verify age',
-          'Audience reach checklist requirement title for an owner who must complete an age check.',
-          translationKey('Heading.V3.VerifyAge', TranslationNamespace.AudienceReach),
-        ),
-        description: tPendingTranslation(
-          'Complete an age check using your camera.',
-          'Audience reach checklist description for camera-based age verification.',
-          translationKey('Description.V3.VerifyAge', TranslationNamespace.AudienceReach),
+        title: translateWithNamespace(TranslationNamespace.AudienceReach, 'Heading.V3.VerifyAge'),
+        description: translateWithNamespace(
+          TranslationNamespace.AudienceReach,
+          'Description.V3.VerifyAge',
         ),
         status: requirements.identityVerification.status,
         onSelect: requirements.identityVerification.onSelect,
@@ -83,28 +74,21 @@ const useAudienceReachV3Copy = ({
     case 'OwnerIdentity':
       identityCopy = {
         id: 'IdentityVerification',
-        title: tPendingTranslation(
-          'Verify owner identity',
-          'Audience reach checklist requirement title shown to a non-owner group member.',
-          translationKey('Heading.V3.VerifyOwnerIdentity', TranslationNamespace.AudienceReach),
+        title: translateWithNamespace(
+          TranslationNamespace.AudienceReach,
+          'Heading.V3.VerifyOwnerIdentity',
         ),
-        description: tPendingTranslation(
-          'Ask your group owner to verify their identity.',
-          'Audience reach checklist description asking a non-owner group member to have the owner verify their identity.',
-          translationKey('Description.V3.VerifyOwnerIdentity', TranslationNamespace.AudienceReach),
+        description: translateWithNamespace(
+          TranslationNamespace.AudienceReach,
+          'Description.V3.VerifyOwnerIdentity',
         ),
-        infoTooltip: tPendingTranslation(
-          'Publishing rules require the owner of the game or group to verify their identity.',
-          'Info tooltip explaining why the owner identity verification checklist item is required.',
-          translationKey(
-            'Description.V3.OwnerIdentityInfoTooltip',
-            TranslationNamespace.AudienceReach,
-          ),
+        infoTooltip: translateWithNamespace(
+          TranslationNamespace.AudienceReach,
+          'Description.V3.OwnerIdentityInfoTooltip',
         ),
-        infoTooltipLabel: tPendingTranslation(
-          'About owner identity verification',
-          'Accessible label for the info button next to the owner identity verification description.',
-          translationKey('Label.V3.OwnerIdentityInfoTooltip', TranslationNamespace.AudienceReach),
+        infoTooltipLabel: translateWithNamespace(
+          TranslationNamespace.AudienceReach,
+          'Label.V3.OwnerIdentityInfoTooltip',
         ),
         status: requirements.identityVerification.status,
         onSelect: requirements.identityVerification.onSelect,
@@ -114,15 +98,13 @@ const useAudienceReachV3Copy = ({
     default:
       identityCopy = {
         id: 'IdentityVerification',
-        title: tPendingTranslation(
-          'Verify identity',
-          'Audience reach checklist requirement title for government ID verification.',
-          translationKey('Heading.V3.VerifyIdentity', TranslationNamespace.AudienceReach),
+        title: translateWithNamespace(
+          TranslationNamespace.AudienceReach,
+          'Heading.V3.VerifyIdentity',
         ),
-        description: tPendingTranslation(
-          "Confirm you're a real person using a government ID.",
-          'Audience reach checklist description for government ID verification.',
-          translationKey('Description.V3.VerifyIdentity', TranslationNamespace.AudienceReach),
+        description: translateWithNamespace(
+          TranslationNamespace.AudienceReach,
+          'Description.V3.VerifyIdentity',
         ),
         status: requirements.identityVerification.status,
         onSelect: requirements.identityVerification.onSelect,
@@ -132,25 +114,19 @@ const useAudienceReachV3Copy = ({
 
   const twoStepVerificationCopy: TAudienceReachRequirementCopy = {
     id: 'TwoStepVerification',
-    title: tPendingTranslation(
-      'Turn on 2-step verification',
-      'Audience reach checklist title for the account security requirement.',
-      translationKey('Heading.V3.TwoStepVerification', TranslationNamespace.AudienceReach),
+    title: translateWithNamespace(
+      TranslationNamespace.AudienceReach,
+      'Heading.V3.TwoStepVerification',
     ),
     description:
       requirements.twoStepVerification.variant === 'GroupOwner'
-        ? tPendingTranslation(
-            'Ask your group owner to turn on 2-step verification.',
-            'Audience reach checklist description shown to a non-owner group member.',
-            translationKey('Description.V3.GroupOwnerTwoStep', TranslationNamespace.AudienceReach),
+        ? translateWithNamespace(
+            TranslationNamespace.AudienceReach,
+            'Description.V3.GroupOwnerTwoStep',
           )
-        : tPendingTranslation(
-            'Protect your game and account from hackers.',
-            'Audience reach checklist description for turning on 2-step verification.',
-            translationKey(
-              'Description.V3.TwoStepVerification',
-              TranslationNamespace.AudienceReach,
-            ),
+        : translateWithNamespace(
+            TranslationNamespace.AudienceReach,
+            'Description.V3.TwoStepVerification',
           ),
     status: requirements.twoStepVerification.status,
     onSelect: requirements.twoStepVerification.onSelect,
@@ -160,72 +136,51 @@ const useAudienceReachV3Copy = ({
     requirements.contentRating.status === 'Complete'
       ? {
           id: 'ContentRating',
-          title: tPendingTranslation(
-            'Review content rating',
-            'Audience reach checklist title when the content rating questionnaire is complete.',
-            translationKey('Heading.V3.ReviewContentRating', TranslationNamespace.AudienceReach),
+          title: translateWithNamespace(
+            TranslationNamespace.AudienceReach,
+            'Heading.V3.ReviewContentRating',
           ),
-          description: tPendingTranslation(
-            'Review your answers and see your ratings by region.',
-            'Audience reach checklist description when the content rating questionnaire is complete.',
-            translationKey(
-              'Description.V3.ReviewContentRating',
-              TranslationNamespace.AudienceReach,
-            ),
+          description: translateWithNamespace(
+            TranslationNamespace.AudienceReach,
+            'Description.V3.ReviewContentRating',
           ),
-          infoTooltip: tPendingTranslation(
-            "If you change your answers, we'll check your content rating again. This may change who can play.",
-            'Info tooltip explaining that editing completed content rating questionnaire answers can change who can play.',
-            translationKey(
-              'Description.V3.ContentRatingInfoTooltip',
-              TranslationNamespace.AudienceReach,
-            ),
+          infoTooltip: translateWithNamespace(
+            TranslationNamespace.AudienceReach,
+            'Description.V3.ContentRatingInfoTooltip',
           ),
-          infoTooltipLabel: tPendingTranslation(
-            'About content rating changes',
-            'Accessible label for the info button next to the completed content rating description.',
-            translationKey('Label.V3.ContentRatingInfoTooltip', TranslationNamespace.AudienceReach),
+          infoTooltipLabel: translateWithNamespace(
+            TranslationNamespace.AudienceReach,
+            'Label.V3.ContentRatingInfoTooltip',
           ),
           status: 'Complete',
           onSelect: requirements.contentRating.onSelect,
         }
       : {
           id: 'ContentRating',
-          title: tPendingTranslation(
-            'Complete the content rating questionnaire',
-            'Audience reach checklist title for the content rating requirement.',
-            translationKey('Heading.V3.ContentRating', TranslationNamespace.AudienceReach),
+          title: translateWithNamespace(
+            TranslationNamespace.AudienceReach,
+            'Heading.V3.ContentRating',
           ),
-          description: tPendingTranslation(
-            'Answer questions about your game to get a content rating. This rating affects which ages and regions can play.',
-            'Audience reach checklist description for completing the content rating questionnaire.',
-            translationKey('Description.V3.ContentRating', TranslationNamespace.AudienceReach),
+          description: translateWithNamespace(
+            TranslationNamespace.AudienceReach,
+            'Description.V3.ContentRating',
           ),
           status: 'Incomplete',
           onSelect: requirements.contentRating.onSelect,
         };
 
   const hepFooter = requirements.highlyEngagedPlayers.updatedAt
-    ? tPendingTranslation(
-        '{count} players • Updated {date}',
-        'Highly engaged player count and the date it was last updated, shown below the checklist item description.',
-        translationKey('Label.V3.HepCountAsOf', TranslationNamespace.AudienceReach),
-        {
-          count: formatNumber(requirements.highlyEngagedPlayers.count),
-          date: formatDate(requirements.highlyEngagedPlayers.updatedAt),
-        },
-      )
-    : tPendingTranslation(
-        '{count} players',
-        'Highly engaged player count when no update date is available, shown below the checklist item description.',
-        translationKey('Label.V3.HepCount', TranslationNamespace.AudienceReach),
-        { count: formatNumber(requirements.highlyEngagedPlayers.count) },
-      );
+    ? translateWithNamespace(TranslationNamespace.AudienceReach, 'Label.V3.HepCountAsOf', {
+        count: formatNumber(requirements.highlyEngagedPlayers.count),
+        date: formatDate(requirements.highlyEngagedPlayers.updatedAt),
+      })
+    : translateWithNamespace(TranslationNamespace.AudienceReach, 'Label.V3.HepCount', {
+        count: formatNumber(requirements.highlyEngagedPlayers.count),
+      });
 
-  const hepMaintainDescription = tPendingTranslation(
-    'Keep at least 25 highly engaged players to stay eligible.',
-    'Audience reach checklist description after the Kids & Select review is complete.',
-    translationKey('Description.V3.HepReviewComplete', TranslationNamespace.AudienceReach),
+  const hepMaintainDescription = translateWithNamespace(
+    TranslationNamespace.AudienceReach,
+    'Description.V3.HepReviewComplete',
   );
 
   let highlyEngagedPlayersCopy: TAudienceReachRequirementCopy;
@@ -237,32 +192,22 @@ const useAudienceReachV3Copy = ({
       highlyEngagedPlayersCopy = {
         id: 'HighlyEngagedPlayers',
         title: isRefundEligible
-          ? tPendingTranslation(
-              'Ask for a refund of the expedited review fee',
-              'Audience reach checklist title for an expedited review once its fee is eligible for a refund.',
-              translationKey(
-                'Heading.V3.HepExpeditedRefundAvailable',
-                TranslationNamespace.AudienceReach,
-              ),
+          ? translateWithNamespace(
+              TranslationNamespace.AudienceReach,
+              'Heading.V3.HepExpeditedRefundAvailable',
             )
-          : tPendingTranslation(
-              'Paid the expedited review fee',
-              'Audience reach checklist title after the creator paid for an expedited Kids & Select review.',
-              translationKey('Heading.V3.HepReviewExpedited', TranslationNamespace.AudienceReach),
+          : translateWithNamespace(
+              TranslationNamespace.AudienceReach,
+              'Heading.V3.HepReviewExpedited',
             ),
         description: isRefundEligible
-          ? tPendingTranslation(
-              'You can ask for a refund of the expedited review fee now. Keep at least 25 highly engaged players to stay eligible.',
-              'Audience reach checklist description for an expedited review once its fee is eligible for a refund.',
-              translationKey(
-                'Description.V3.HepExpeditedRefundAvailable',
-                TranslationNamespace.AudienceReach,
-              ),
+          ? translateWithNamespace(
+              TranslationNamespace.AudienceReach,
+              'Description.V3.HepExpeditedRefundAvailable',
             )
-          : tPendingTranslation(
-              'You can ask for a refund of the expedited review fee after 90 days. Keep at least 25 highly engaged players to stay eligible.',
-              'Audience reach checklist description for an expedited review before its fee is eligible for a refund.',
-              translationKey('Description.V3.ExpeditedReview', TranslationNamespace.AudienceReach),
+          : translateWithNamespace(
+              TranslationNamespace.AudienceReach,
+              'Description.V3.ExpeditedReview',
             ),
         footer: hepFooter,
         status: 'Complete',
@@ -273,11 +218,7 @@ const useAudienceReachV3Copy = ({
     case 'Complete':
       highlyEngagedPlayersCopy = {
         id: 'HighlyEngagedPlayers',
-        title: tPendingTranslation(
-          'Reached 250 highly engaged players',
-          'Audience reach checklist title when the game reached the highly engaged player threshold.',
-          translationKey('Heading.V3.HepComplete', TranslationNamespace.AudienceReach),
-        ),
+        title: translateWithNamespace(TranslationNamespace.AudienceReach, 'Heading.V3.HepComplete'),
         description: hepMaintainDescription,
         footer: hepFooter,
         status: 'Complete',
@@ -289,15 +230,10 @@ const useAudienceReachV3Copy = ({
     case 'Exempt':
       highlyEngagedPlayersCopy = {
         id: 'HighlyEngagedPlayers',
-        title: tPendingTranslation(
-          '250 highly engaged players waived',
-          'Audience reach checklist title when the game is exempt from the Kids & Select review.',
-          translationKey('Heading.V3.HepExempt', TranslationNamespace.AudienceReach),
-        ),
-        footer: tPendingTranslation(
-          "You don't need to meet this requirement based on your account.",
-          'Audience reach checklist footer explaining that the account is exempt from the highly engaged players requirement.',
-          translationKey('Description.V3.HepExempt', TranslationNamespace.AudienceReach),
+        title: translateWithNamespace(TranslationNamespace.AudienceReach, 'Heading.V3.HepExempt'),
+        footer: translateWithNamespace(
+          TranslationNamespace.AudienceReach,
+          'Description.V3.HepExempt',
         ),
         status: 'Complete',
         onSelect: requirements.highlyEngagedPlayers.onSelect,
@@ -306,15 +242,10 @@ const useAudienceReachV3Copy = ({
     case 'AtRisk':
       highlyEngagedPlayersCopy = {
         id: 'HighlyEngagedPlayers',
-        title: tPendingTranslation(
-          'Keep at least 25 highly engaged players',
-          'Audience reach checklist warning title when engagement is below its maintenance threshold.',
-          translationKey('Heading.V3.HepAtRisk', TranslationNamespace.AudienceReach),
-        ),
-        description: tPendingTranslation(
-          'Your game is at risk of losing access to players under 16. You need at least 25 highly engaged players.',
-          'Audience reach checklist warning description when engagement is below its maintenance threshold.',
-          translationKey('Description.V3.HepBelowMinimum', TranslationNamespace.AudienceReach),
+        title: translateWithNamespace(TranslationNamespace.AudienceReach, 'Heading.V3.HepAtRisk'),
+        description: translateWithNamespace(
+          TranslationNamespace.AudienceReach,
+          'Description.V3.HepBelowMinimum',
         ),
         footer: hepFooter,
         status: 'Warning',
@@ -325,27 +256,23 @@ const useAudienceReachV3Copy = ({
     default:
       highlyEngagedPlayersCopy = {
         id: 'HighlyEngagedPlayers',
-        title: tPendingTranslation(
-          'Reach 250 highly engaged players',
-          'Audience reach checklist title for the Kids & Select review requirement.',
-          translationKey('Heading.V3.HepIncomplete', TranslationNamespace.AudienceReach),
+        title: translateWithNamespace(
+          TranslationNamespace.AudienceReach,
+          'Heading.V3.HepIncomplete',
         ),
-        description: tPendingTranslation(
-          'To reach players under 16, we review data from highly engaged players to confirm your game is appropriate. You can pay a refundable fee to speed up the review.',
-          'Audience reach checklist description for the Kids & Select review requirement.',
-          translationKey('Description.V3.HighlyEngagedPlayers', TranslationNamespace.AudienceReach),
+        description: translateWithNamespace(
+          TranslationNamespace.AudienceReach,
+          'Description.V3.HighlyEngagedPlayers',
         ),
         footer: hepFooter,
-        infoTooltip: tPendingHtmlTranslation(
-          "Highly engaged players are players who've spent a lot of time on Roblox and have a history of playing and making purchases. {linkStart}View details{linkEnd}",
-          'Info tooltip for the Kids & Select review checklist item; the link opens the Kids & Select documentation.',
-          translationKey('Description.V3.HepInfoTooltip', TranslationNamespace.AudienceReach),
+        infoTooltip: translateWithNamespaceHTML(
+          TranslationNamespace.AudienceReach,
+          'Description.V3.HepInfoTooltip',
           [{ opening: 'linkStart', closing: 'linkEnd', content: KidsAndSelectDocsLink }],
         ),
-        infoTooltipLabel: tPendingTranslation(
-          'About highly engaged players',
-          'Accessible label for the info button next to the Kids & Select review description.',
-          translationKey('Label.V3.HepInfoTooltip', TranslationNamespace.AudienceReach),
+        infoTooltipLabel: translateWithNamespace(
+          TranslationNamespace.AudienceReach,
+          'Label.V3.HepInfoTooltip',
         ),
         status: 'Incomplete',
         onSelect: requirements.highlyEngagedPlayers.onSelect,
@@ -353,16 +280,14 @@ const useAudienceReachV3Copy = ({
       break;
   }
 
-  const publishingFeeTitle = tPendingTranslation(
-    'Pay the Kids & Select publishing fee',
-    'Audience reach checklist title for the refundable publishing fee before it is paid.',
-    translationKey('Heading.V3.PublishingFee', TranslationNamespace.AudienceReach),
+  const publishingFeeTitle = translateWithNamespace(
+    TranslationNamespace.AudienceReach,
+    'Heading.V3.PublishingFee',
   );
 
-  const publishingFeeWaivedTitle = tPendingTranslation(
-    'Kids & Select publishing fee waived',
-    'Audience reach checklist title when the refundable publishing fee is waived.',
-    translationKey('Heading.V3.PublishingFeeWaived', TranslationNamespace.AudienceReach),
+  const publishingFeeWaivedTitle = translateWithNamespace(
+    TranslationNamespace.AudienceReach,
+    'Heading.V3.PublishingFeeWaived',
   );
 
   let publishingFeeCopy: TAudienceReachRequirementCopy;
@@ -371,10 +296,9 @@ const useAudienceReachV3Copy = ({
       publishingFeeCopy = {
         id: 'PublishingFee',
         title: publishingFeeWaivedTitle,
-        description: tPendingTranslation(
-          "You don't need to pay this fee because you're a Roblox Plus subscriber.",
-          'Audience reach checklist description when Roblox Plus waives the publishing fee.',
-          translationKey('Description.V3.FeeWaivedByPlus', TranslationNamespace.AudienceReach),
+        description: translateWithNamespace(
+          TranslationNamespace.AudienceReach,
+          'Description.V3.FeeWaivedByPlus',
         ),
         status: 'Complete',
         onSelect: requirements.publishingFee.onSelect,
@@ -384,10 +308,9 @@ const useAudienceReachV3Copy = ({
       publishingFeeCopy = {
         id: 'PublishingFee',
         title: publishingFeeWaivedTitle,
-        description: tPendingTranslation(
-          "You don't need to pay this fee because you paid the expedited review fee.",
-          'Audience reach checklist description when an expedited review waives the publishing fee.',
-          translationKey('Description.V3.FeeWaivedByExpedited', TranslationNamespace.AudienceReach),
+        description: translateWithNamespace(
+          TranslationNamespace.AudienceReach,
+          'Description.V3.FeeWaivedByExpedited',
         ),
         status: 'Complete',
         onSelect: requirements.publishingFee.onSelect,
@@ -397,22 +320,17 @@ const useAudienceReachV3Copy = ({
       const refundDate = requirements.publishingFee.refundDate;
       publishingFeeCopy = {
         id: 'PublishingFee',
-        title: tPendingTranslation(
-          'Paid the Kids & Select publishing fee',
-          'Audience reach checklist title after the creator paid the refundable publishing fee.',
-          translationKey('Heading.V3.PublishingFeePaid', TranslationNamespace.AudienceReach),
+        title: translateWithNamespace(
+          TranslationNamespace.AudienceReach,
+          'Heading.V3.PublishingFeePaid',
         ),
         description: refundDate
-          ? tPendingTranslation(
-              'Your publishing fee will be refunded on {date}.',
-              'Audience reach checklist description for a paid publishing fee with its refund date.',
-              translationKey('Description.V3.FeePaid', TranslationNamespace.AudienceReach),
-              { date: formatDate(refundDate) },
-            )
-          : tPendingTranslation(
-              'Your publishing fee will be refunded after 90 days.',
-              'Audience reach checklist description for a paid publishing fee before its refund date is known.',
-              translationKey('Description.V3.FeePaidNoDate', TranslationNamespace.AudienceReach),
+          ? translateWithNamespace(TranslationNamespace.AudienceReach, 'Description.V3.FeePaid', {
+              date: formatDate(refundDate),
+            })
+          : translateWithNamespace(
+              TranslationNamespace.AudienceReach,
+              'Description.V3.FeePaidNoDate',
             ),
         status: 'Complete',
         onSelect: requirements.publishingFee.onSelect,
@@ -423,25 +341,19 @@ const useAudienceReachV3Copy = ({
       const refundDate = requirements.publishingFee.refundDate;
       publishingFeeCopy = {
         id: 'PublishingFee',
-        title: tPendingTranslation(
-          'Kids & Select publishing fee refunded',
-          'Audience reach checklist title after the refundable publishing fee was refunded.',
-          translationKey('Heading.V3.PublishingFeeRefunded', TranslationNamespace.AudienceReach),
+        title: translateWithNamespace(
+          TranslationNamespace.AudienceReach,
+          'Heading.V3.PublishingFeeRefunded',
         ),
         description: refundDate
-          ? tPendingTranslation(
-              'Your publishing fee was refunded on {date}.',
-              'Audience reach checklist description for a refunded publishing fee with its refund date.',
-              translationKey('Description.V3.FeeRefunded', TranslationNamespace.AudienceReach),
+          ? translateWithNamespace(
+              TranslationNamespace.AudienceReach,
+              'Description.V3.FeeRefunded',
               { date: formatDate(refundDate) },
             )
-          : tPendingTranslation(
-              'Your publishing fee has been refunded.',
-              'Audience reach checklist description for a refunded publishing fee.',
-              translationKey(
-                'Description.V3.FeeRefundedNoDate',
-                TranslationNamespace.AudienceReach,
-              ),
+          : translateWithNamespace(
+              TranslationNamespace.AudienceReach,
+              'Description.V3.FeeRefundedNoDate',
             ),
         status: 'Complete',
         onSelect: requirements.publishingFee.onSelect,
@@ -477,10 +389,9 @@ const useAudienceReachV3Copy = ({
       publishingFeeCopy = {
         id: 'PublishingFee',
         title: publishingFeeTitle,
-        description: tPendingTranslation(
-          'To reach players under 16, pay a refundable fee of 1,000 Robux.',
-          'Audience reach checklist description when the publishing fee is required.',
-          translationKey('Description.V3.PublishingFee', TranslationNamespace.AudienceReach),
+        description: translateWithNamespace(
+          TranslationNamespace.AudienceReach,
+          'Description.V3.PublishingFee',
         ),
         status: 'Incomplete',
         onSelect: requirements.publishingFee.onSelect,
@@ -518,27 +429,17 @@ const useAudienceReachV3Copy = ({
   return {
     reviewBanner,
     checklistHeading: isPlaytest
-      ? tPendingTranslation(
-          'Get ready to reach more players',
-          'Audience reach checklist heading for an experience in playtest.',
-          translationKey('Heading.V3.PrepareToMaximizeReach', TranslationNamespace.AudienceReach),
+      ? translateWithNamespace(
+          TranslationNamespace.AudienceReach,
+          'Heading.V3.PrepareToMaximizeReach',
         )
-      : tPendingTranslation(
-          'Reach more players',
-          'Audience reach checklist heading for a public experience.',
-          translationKey('Heading.V3.MaximizeReach', TranslationNamespace.AudienceReach),
-        ),
+      : translateWithNamespace(TranslationNamespace.AudienceReach, 'Heading.V3.MaximizeReach'),
     checklistDescription: isPlaytest
-      ? tPendingTranslation(
-          "To reach players under 16 and in more regions, you'll need to finish these steps after you publish your game on Roblox. You can start now.",
-          'Description below the Audience Reach requirements checklist heading for an experience in playtest.',
-          translationKey('Description.V3.ChecklistPlaytest', TranslationNamespace.AudienceReach),
+      ? translateWithNamespace(
+          TranslationNamespace.AudienceReach,
+          'Description.V3.ChecklistPlaytest',
         )
-      : tPendingTranslation(
-          'Complete these steps to open your game to younger players and more regions.',
-          'Description below the Audience Reach requirements checklist heading for a public experience.',
-          translationKey('Description.V3.Checklist', TranslationNamespace.AudienceReach),
-        ),
+      : translateWithNamespace(TranslationNamespace.AudienceReach, 'Description.V3.Checklist'),
     requirements: [
       identityCopy,
       twoStepVerificationCopy,

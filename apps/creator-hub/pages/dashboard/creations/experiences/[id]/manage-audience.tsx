@@ -16,6 +16,7 @@ import { openChangeAccessDialog } from '@modules/audience-reach/v2/components/Ch
 import AudienceReachV3Container from '@modules/audience-reach/v3/components/AudienceReachV3Container';
 import getCreationsPageLayout from '@modules/creations/common/implementations/getCreationsPageLayout';
 import CreatorHubPublishingQuestionnaire from '@modules/creations/publishing/components/CreatorHubPublishingQuestionnaire';
+import showPublishingNotification from '@modules/creations/publishing/utils/showPublishingNotification';
 import unifiedLoggerClient from '@modules/eventStream/unifiedLoggerClient';
 import PageLoading from '@modules/miscellaneous/components/PageLoading';
 import AccessDeniedPage from '@modules/miscellaneous/error/components/AccessDeniedPage';
@@ -143,6 +144,7 @@ const PublishingPage: NextLayoutPage = () => {
             onPromoteWithAds={handlePromoteWithAds}
             onPlaytest={handlePlaytest}
             onOpenStudio={openStudio}
+            onNotify={showPublishingNotification}
             renderQuestionnaire={renderQuestionnaire}
             renderAudienceReach={renderAudienceReach}
           />

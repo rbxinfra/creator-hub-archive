@@ -2,8 +2,7 @@ import type { FunctionComponent } from 'react';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from '@rbx/intl';
 import { CircularProgress, Grid } from '@rbx/ui';
-import ItemGridEmptyView from '@modules/creations/common/components/ItemGridEmptyView/ItemGridEmptyView';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
+import ItemGridEmptyView from '../../common/components/ItemGridEmptyView/ItemGridEmptyView';
 import useActivityFeedStyles from '../components/ActivityFeed.styles';
 import ActivityFeedDateRange from '../components/ActivityFeedDateRange';
 import ActivityFeedFilterMenu from '../components/ActivityFeedFilterMenu';
@@ -29,7 +28,6 @@ export const ActivityFeedGridContent: FunctionComponent<
     classes: { smallScreenMargin },
   } = useActivityFeedStyles();
   const { serviceResponses, fetchServiceResponses } = useActivityFeedService();
-  const { settings, isFetched: settingsFetched } = useSettings();
   const {
     activityFeedItemInfo,
     usernames: allUsernames,
@@ -44,13 +42,14 @@ export const ActivityFeedGridContent: FunctionComponent<
 
   useEffect(() => {
     if (!mockServiceResponsesForTesting) {
-      fetchServiceResponses(universeId ?? 0);
+      void fetchServiceResponses(universeId ?? 0);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- intentionally excludes fetchServiceResponses and universeId; codeowners should triage
   }, [mockServiceResponsesForTesting]);
 
   const selectedEventTypeIds = useMemo(() => {
     return (selectedCategories.length === 0 ? allCategoriesEnums : selectedCategories).flatMap(
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- pre-existing; surfaced by flag-cleanup touching this file
       (category) => categoryEventMapping[category as Categories],
     );
   }, [selectedCategories]);
@@ -89,15 +88,11 @@ export const ActivityFeedGridContent: FunctionComponent<
     if (error) {
       return <ItemGridEmptyView emptyMessage={translate('Message.FailedToLoadPage')} />;
     }
-    if (activityFeedLoading || !settingsFetched) {
+    if (activityFeedLoading) {
       return <CircularProgress />;
     }
     return filteredItems.length !== 0 ? (
-      <ActivityFeedItemList
-        activityFeedItems={filteredItems}
-        isSmallScreen={isSmallScreen}
-        includeLocationColumn={settings.enableActivityFeedLocation}
-      />
+      <ActivityFeedItemList activityFeedItems={filteredItems} isSmallScreen={isSmallScreen} />
     ) : (
       <ItemGridEmptyView emptyMessage={translate('Message.EmptyActivityFeed')} />
     );

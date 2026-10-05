@@ -9,11 +9,9 @@ import useGroupActivityHistoryControllerStyles from './GroupActivityHistoryContr
 const GroupActivityEventsListOrMessage: FunctionComponent<{
   error: boolean;
   activityFeedLoading: boolean;
-  settingsFetched: boolean;
   filteredItems: ActivityFeedItemInfo[];
   isSmallScreen: boolean;
-  settings: { enableActivityFeedLocation: boolean };
-}> = ({ error, activityFeedLoading, settingsFetched, filteredItems, isSmallScreen, settings }) => {
+}> = ({ error, activityFeedLoading, filteredItems, isSmallScreen }) => {
   const { translate } = useTranslation();
   const {
     classes: { root, textHeader, restoreIcon },
@@ -22,15 +20,11 @@ const GroupActivityEventsListOrMessage: FunctionComponent<{
   if (error) {
     return <ItemGridEmptyView emptyMessage={translate('Message.FailedToLoadPage')} />;
   }
-  if (activityFeedLoading || !settingsFetched) {
+  if (activityFeedLoading) {
     return <CircularProgress />;
   }
   return filteredItems.length !== 0 ? (
-    <ActivityFeedItemList
-      activityFeedItems={filteredItems}
-      isSmallScreen={isSmallScreen}
-      includeLocationColumn={settings.enableActivityFeedLocation}
-    />
+    <ActivityFeedItemList activityFeedItems={filteredItems} isSmallScreen={isSmallScreen} />
   ) : (
     <Grid className={root} container direction='column' alignItems='center' justifyContent='center'>
       <Grid item>

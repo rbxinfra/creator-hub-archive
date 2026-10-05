@@ -11,6 +11,7 @@ import {
 } from '../contexts/PublishingContext';
 import { usePublishingData } from '../contexts/PublishingDataContext';
 import GameDetailsDialog from '../game-details/GameDetailsDialog';
+import type { TInviteShareSummary } from '../invite/Invite';
 import InviteDialog from '../invite/InviteDialog';
 import PublishingErrorAlert from '../PublishingErrorAlert';
 import PublishingStatusSectionError from '../status/PublishingStatusSectionError';
@@ -112,9 +113,9 @@ const CreatorHubPublishingView: FunctionComponent = () => {
   }, [actions]);
 
   const handleInviteOperationCompleted = useCallback(
-    (operationStatus: TPublishingOperationStatus) => {
+    (operationStatus: TPublishingOperationStatus, summary: TInviteShareSummary) => {
       setIsInviteOperationPending(false);
-      actions.inviteOperationCompleted(operationStatus);
+      actions.inviteOperationCompleted(operationStatus, summary);
     },
     [actions],
   );

@@ -33,7 +33,7 @@ enum NotAgeVerifiedColumnKey {
 const NotAgeVerifiedTable: FunctionComponent<{ collaborators: OwnerCollaborator[] }> = ({
   collaborators,
 }) => {
-  const { tPendingTranslation } = useTranslationWrapper(useTranslation());
+  const { translate } = useTranslationWrapper(useTranslation());
   const { classes } = useStyles();
   const columnConfigs: TableColumnConfig<NotAgeVerifiedColumnKey>[] = useMemo(
     () => [
@@ -46,15 +46,11 @@ const NotAgeVerifiedTable: FunctionComponent<{ collaborators: OwnerCollaborator[
       {
         columnKey: NotAgeVerifiedColumnKey.Status,
         columnType: ColumnType.Other,
-        titleKey: tPendingTranslation(
-          'Status',
-          'Column header of a table that will display all impacted accounts, corresponding to the account status of the impacted account',
-          translationKey('TableHeader.Status', TranslationNamespace.Creations),
-        ),
+        titleKey: translationKey('TableHeader.Status', TranslationNamespace.Creations),
         widthWeight: 7,
       },
     ],
-    [tPendingTranslation],
+    [],
   );
 
   const rowData = useMemo(
@@ -72,9 +68,7 @@ const NotAgeVerifiedTable: FunctionComponent<{ collaborators: OwnerCollaborator[
             NotAgeVerifiedColumnKey.Status,
             {
               type: ColumnType.Other,
-              value: tPendingTranslation(
-                'Age Verification Needed',
-                'This text is displayed next to all accounts that still have not obtained age verification for their account. This will be shown to the Owner when trying to inspect why their experience has been impacted by age gating',
+              value: translate(
                 translationKey('Message.AgeVerificationNeeded', TranslationNamespace.Creations),
               ),
             },
@@ -82,7 +76,7 @@ const NotAgeVerifiedTable: FunctionComponent<{ collaborators: OwnerCollaborator[
         ];
         return new Map<NotAgeVerifiedColumnKey, CellDataType>(cells);
       }),
-    [collaborators, tPendingTranslation],
+    [collaborators, translate],
   );
 
   const getRowKey = useCallback(

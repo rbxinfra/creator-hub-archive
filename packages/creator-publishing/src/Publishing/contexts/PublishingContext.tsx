@@ -11,6 +11,7 @@ import React, {
   type ReactNode,
 } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslationWithNamespace } from '@rbx/intl';
 import {
   getUniverseAgeEstimationStatusQueryOptions,
   markAudienceReachRated,
@@ -53,7 +54,7 @@ import {
   getCreatorHubPlaceThumbnailsUrl,
 } from '../game-details/getCreatorHubPlaceMediaUrl';
 import useGameDetailsEditor, { type TGameDetailsEditor } from '../hooks/useGameDetailsEditor';
-import type { TInviteProps } from '../invite/Invite';
+import type { TInviteProps, TInviteShareSummary } from '../invite/Invite';
 import { getExperienceUrl } from '../status/getExperienceUrl';
 import {
   PublishStatusVariant,
@@ -99,6 +100,17 @@ export type TPublishingAudienceReachRenderer = (props: TPublishingAudienceReachP
 
 export type TPublishingViewTransition = 'none' | 'fadeIn';
 
+export type TPublishingNotificationSeverity = 'error' | 'success';
+
+/** Translated feedback for the host to present (toast, snackbar, inline alert, ...). */
+export type TPublishingNotification = {
+  severity: TPublishingNotificationSeverity;
+  title: string;
+  message?: string;
+};
+
+export type TPublishingNotificationHandler = (notification: TPublishingNotification) => void;
+
 /** `rating` submits a content rating without publishing, then returns to the status view. */
 export type TPublishingQuestionnairePurpose = 'publish' | 'rating';
 
@@ -121,7 +133,10 @@ export type TPublishingFlowActions = {
   addMoreCollaborators: VoidFunction;
   cancelInviteToPlaytest: VoidFunction;
   inviteOperationStarted: VoidFunction;
-  inviteOperationCompleted: (status: TPublishingOperationStatus) => void;
+  inviteOperationCompleted: (
+    status: TPublishingOperationStatus,
+    summary?: TInviteShareSummary,
+  ) => void;
   close: VoidFunction;
   managePlaytesters: VoidFunction;
   promoteWithAds: VoidFunction;
@@ -192,6 +207,8 @@ const AgeVerificationOperationStatus = {
 
 const noop = () => {};
 
+const PublishingNamespace = 'CreatorDashboard.Publishing';
+
 const PublishingContext = createContext<TPublishingFlow | undefined>(undefined);
 
 export type TPublishingProviderProps = PropsWithChildren<{
@@ -210,6 +227,8 @@ export type TPublishingProviderProps = PropsWithChildren<{
   viewTransition?: TPublishingViewTransition;
   onPlaytest?: (experienceUrl: string) => void;
   onOpenStudio?: (universeId: number, rootPlaceId: number) => void;
+  /** Presents feedback, such as the early testers success toast, in the host's notification UI. */
+  onNotify?: TPublishingNotificationHandler;
 }>;
 
 export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = ({
@@ -228,6 +247,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
   viewTransition = 'none',
   onPlaytest = noop,
   onOpenStudio = noop,
+  onNotify = noop,
   children,
 }) => {
   const {
@@ -248,6 +268,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
   } = usePublishingData();
   const queryClient = useQueryClient();
   const telemetry = usePublishingTelemetry();
+  const { translate } = useTranslationWithNamespace(PublishingNamespace);
   const canSkipAgeVerification =
     skipAgeVerification ||
     (ageVerification.status !== undefined && ageVerification.status !== false);
@@ -749,16 +770,20 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
   }, [startOperation]);
 
   const handleInviteOperationCompleted = useCallback(
-    (status: TPublishingOperationStatus) => {
+    (status: TPublishingOperationStatus, summary?: TInviteShareSummary) => {
       const startedAt = inviteOperationStartedAt.current ?? Date.now();
       completeOperation(PublishingOperation.InvitePlaytesters, startedAt, status);
       inviteOperationStartedAt.current = null;
       if (status === PublishingOperationStatus.Success) {
+        // An unchanged selection saves nothing, so there is nothing to confirm.
+        if (summary !== undefined && (summary.added > 0 || summary.removed > 0)) {
+          onNotify({ severity: 'success', title: translate('Message.EarlyTestersUpdated') });
+        }
         telemetry.logStepViewed({ step: PublishingStep.Initial });
         setState({ step: 'status', editor: 'closed' });
       }
     },
-    [completeOperation, telemetry],
+    [completeOperation, onNotify, telemetry, translate],
   );
 
   const handlePromoteWithAds = useCallback(() => {

@@ -12,6 +12,8 @@ import {
   type TPublishingAudienceReach,
   type TPublishingAudienceReachProps,
   type TPublishingAudienceReachRenderer,
+  type TPublishingNotification,
+  type TPublishingNotificationHandler,
   type TPublishingQuestionnaireRenderer,
   type TPublishingViewTransition,
 } from './contexts/PublishingContext';
@@ -32,6 +34,8 @@ export type {
   TPublishingAudienceReach,
   TPublishingAudienceReachProps,
   TPublishingAudienceReachRenderer,
+  TPublishingNotification,
+  TPublishingNotificationHandler,
   TPublishingQuestionnaireRenderer,
   TPublishingViewTransition,
 };
@@ -56,6 +60,8 @@ export type TPublishingContainerProps = {
   viewTransition?: TPublishingViewTransition;
   onPlaytest?: (experienceUrl: string) => void;
   onOpenStudio?: (universeId: number, rootPlaceId: number) => void;
+  /** Presents translated feedback (e.g. early testers saved) in the host's notification UI. */
+  onNotify?: TPublishingNotificationHandler;
 };
 
 const PublishingFlow: FunctionComponent<TPublishingContainerProps & { universeId: number }> = ({
@@ -76,6 +82,7 @@ const PublishingFlow: FunctionComponent<TPublishingContainerProps & { universeId
   viewTransition,
   onPlaytest,
   onOpenStudio,
+  onNotify,
 }) => {
   const resolvedUnifiedLoggerClient = useMemo<PublishingTelemetryLogger>(
     () => resolvePublishingLogger(unifiedLoggerClient, process.env.robloxSiteDomain),
@@ -105,7 +112,8 @@ const PublishingFlow: FunctionComponent<TPublishingContainerProps & { universeId
         onTitleChanged={onTitleChanged}
         viewTransition={viewTransition}
         onPlaytest={onPlaytest}
-        onOpenStudio={onOpenStudio}>
+        onOpenStudio={onOpenStudio}
+        onNotify={onNotify}>
         <View />
       </PublishingProvider>
     </PublishingDataProvider>

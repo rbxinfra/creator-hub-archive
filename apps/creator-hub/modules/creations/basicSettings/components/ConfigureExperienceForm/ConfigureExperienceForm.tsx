@@ -185,8 +185,7 @@ const ConfigureExperienceForm: FunctionComponent<
   const { user } = useAuthentication();
   const useTranslationResult = useTranslation();
   const { translate, translateHTML } = useTranslationResult;
-  const { translate: translateKey, tPendingTranslation } =
-    useTranslationWrapper(useTranslationResult);
+  const { translate: translateKey } = useTranslationWrapper(useTranslationResult);
   const { enqueue, close } = useSnackbar();
   const router = useRouter();
   const { genreToSubgenre, genreToLocalization } = useExperienceGenres();
@@ -1109,7 +1108,6 @@ const ConfigureExperienceForm: FunctionComponent<
       enableAudienceControls
         ? mapStateToBannerProps(validation.state, {
             translate: translateKey,
-            tPendingTranslation,
             onViewMyPermissions: handleViewMyPermissions,
             onAddLabel: handleAddLabel,
             onReachMorePlayers: handleReachMorePlayers,
@@ -1121,7 +1119,6 @@ const ConfigureExperienceForm: FunctionComponent<
       enableAudienceControls,
       validation.state,
       translateKey,
-      tPendingTranslation,
       handleViewMyPermissions,
       handleAddLabel,
       handleReachMorePlayers,

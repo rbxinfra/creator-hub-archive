@@ -1,15 +1,11 @@
 import type { TFeedbackBannerProps } from '@rbx/foundation-ui';
-import type {
-  TPendingTranslationFunction,
-  TranslationKeyToFormattedText,
-} from '@modules/analytics-translations/types';
+import type { TranslationKeyToFormattedText } from '@modules/analytics-translations/types';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import type { AudienceValidationState } from './audienceValidation';
 
 export type AudienceBannerCallbacks = {
   translate: TranslationKeyToFormattedText;
-  tPendingTranslation: TPendingTranslationFunction;
   onViewMyPermissions: () => void;
   onAddLabel: () => void;
   onReachMorePlayers: () => void;
@@ -25,7 +21,7 @@ export const mapStateToBannerProps = (
   state: AudienceValidationState,
   callbacks: AudienceBannerCallbacks,
 ): TFeedbackBannerProps | null => {
-  const { translate, tPendingTranslation } = callbacks;
+  const { translate } = callbacks;
   switch (state.type) {
     case 'none':
       return null;
@@ -59,9 +55,7 @@ export const mapStateToBannerProps = (
                 TranslationNamespace.ConfigureItem,
               ),
             ),
-            primaryActionLabel: tPendingTranslation(
-              'View Audience reach',
-              'Action label on the error banner shown when the experience owner is at the Private creator tier; navigates to the experience audience reach page',
+            primaryActionLabel: translate(
               translationKey('Action.ViewAudienceReach', TranslationNamespace.ConfigureItem),
             ),
             onPrimaryAction: callbacks.onViewAudienceReach,
@@ -106,17 +100,13 @@ export const mapStateToBannerProps = (
             title: '',
             severity: 'Warning',
             layout: 'Inline',
-            description: tPendingTranslation(
-              'Publishing reach at risk. At next publish, your game will lose access to its current audience reach.',
-              'Description of the warning banner shown when the experience is about to lose its current publishing reach (Select eligibility) on next publish',
+            description: translate(
               translationKey(
                 'Description.AudiencePublishingReachAtRisk',
                 TranslationNamespace.ConfigureItem,
               ),
             ),
-            primaryActionLabel: tPendingTranslation(
-              'View eligibility',
-              'Action label on the warning banner shown when the user is about to lose Select eligibility; opens the eligibility docs',
+            primaryActionLabel: translate(
               translationKey('Action.RestoreSelectEligibility', TranslationNamespace.ConfigureItem),
             ),
             onPrimaryAction: () => {
