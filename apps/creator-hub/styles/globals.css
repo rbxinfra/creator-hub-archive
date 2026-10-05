@@ -1571,6 +1571,9 @@
 .\!margin-left-auto {
   margin-left: auto !important;
 }
+.margin-bottom-\[0\.35em\] {
+  margin-bottom: 0.35em;
+}
 .margin-bottom-\[16px\] {
   margin-bottom: 16px;
 }
@@ -7782,8 +7785,17 @@ html.studio-webview.dark-theme,
   width: 95%;
 }
 
+.\[\&\>span\]\:\!padding-x-none>span {
+  padding-left: var(--padding-none) !important;
+  padding-right: var(--padding-none) !important;
+}
+
 .\[\&\>span\]\:\!content-\[var\(--ALPHA-Color-AlertStandard-Foreground\2c \#FD7968\)\]>span {
   color: var(--ALPHA-Color-AlertStandard-Foreground,#FD7968) !important;
+}
+
+.\[\&\>span\]\:\!content-action-utility>span {
+  color: var(--color-action-utility-foreground) !important;
 }
 
 .\[\&\>tr\>td\]\:\!height-2000>tr>td {
