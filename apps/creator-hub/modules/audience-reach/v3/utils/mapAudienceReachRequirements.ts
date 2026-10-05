@@ -8,6 +8,7 @@ import {
   UniverseAudienceReachEnum,
 } from '@rbx/client-core-content-api/v1';
 import type { TPublishingAudienceReach } from '@rbx/creator-publishing/Publishing';
+import { parseAudienceReachUtcDate } from '../../utils/parseAudienceReachUtcDate';
 import type {
   TAudienceReachRequirementStatus,
   TAudienceReachReviewState,
@@ -210,7 +211,7 @@ const mapHighlyEngagedPlayers = (
   return {
     state,
     count: players.engagedPlayersCount ?? 0,
-    updatedAt: toDate(players.updatedAt),
+    updatedAt: parseAudienceReachUtcDate(players.updatedAt),
     refundEligibleAt: state === 'ExpeditedReview' ? refundEligibleAt : undefined,
     destination,
   };

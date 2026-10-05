@@ -56,6 +56,14 @@ const useAudienceReachV3Copy = ({
       month: 'short',
       day: 'numeric',
     });
+  const formatUpdatedAt = (value: Date): string =>
+    value.toLocaleString(locale ?? 'en-us', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: 'numeric',
+    });
 
   let identityCopy: TAudienceReachRequirementCopy;
   switch (requirements.identityVerification.variant) {
@@ -172,7 +180,7 @@ const useAudienceReachV3Copy = ({
   const hepFooter = requirements.highlyEngagedPlayers.updatedAt
     ? translateWithNamespace(TranslationNamespace.AudienceReach, 'Label.V3.HepCountAsOf', {
         count: formatNumber(requirements.highlyEngagedPlayers.count),
-        date: formatDate(requirements.highlyEngagedPlayers.updatedAt),
+        date: formatUpdatedAt(requirements.highlyEngagedPlayers.updatedAt),
       })
     : translateWithNamespace(TranslationNamespace.AudienceReach, 'Label.V3.HepCount', {
         count: formatNumber(requirements.highlyEngagedPlayers.count),

@@ -5,9 +5,10 @@ import {
   type GetUniverseAudienceReachResponseHighlyEngagedPlayers,
 } from '@rbx/client-core-content-api/v1';
 import { getProductionCreatorHubUrl } from '@rbx/env-utils';
-import { Alert, IconButton, Tooltip, TooltipTrigger } from '@rbx/foundation-ui';
+import { Alert } from '@rbx/foundation-ui';
 import { useLocalization, useTranslation } from '@rbx/intl';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import { parseAudienceReachUtcDate } from '../../utils/parseAudienceReachUtcDate';
 import ContentThresholdBar from './ContentThresholdBar';
 
 interface HighlyEngagedPlayersCardProps {
@@ -35,6 +36,8 @@ const HighlyEngagedPlayersCard: FC<HighlyEngagedPlayersCardProps> = ({
         day: 'numeric',
       })
     : '';
+
+  const updatedAt = parseAudienceReachUtcDate(highlyEngagedPlayers.updatedAt);
 
   let valueLabel: string;
   switch (highlyEngagedPlayers.status) {
@@ -111,32 +114,17 @@ const HighlyEngagedPlayersCard: FC<HighlyEngagedPlayersCardProps> = ({
         thresholdTrigger={highlyEngagedPlayers.thresholdTrigger}
         barColor={highlyEngagedPlayers.thresholdBarColor}
       />
-      {highlyEngagedPlayers.updatedAt && (
+      {updatedAt && (
         <div className='flex items-center gap-xsmall text-body-medium content-muted'>
           {translateWithNamespace(TranslationNamespace.AudienceReach, 'Label.LastUpdated', {
-            date: new Date(highlyEngagedPlayers.updatedAt).toLocaleDateString(locale ?? 'en-us', {
-              timeZone: 'UTC',
+            date: updatedAt.toLocaleString(locale ?? 'en-us', {
+              year: 'numeric',
+              month: 'numeric',
+              day: 'numeric',
+              hour: 'numeric',
+              minute: 'numeric',
             }),
           })}
-          <Tooltip
-            position='bottom-center'
-            title={translateWithNamespace(
-              TranslationNamespace.AudienceReach,
-              'Label.HepGraphUpdateFrequency',
-            )}>
-            <TooltipTrigger asChild>
-              <IconButton
-                icon='icon-regular-circle-i'
-                variant='Utility'
-                size='XSmall'
-                isCircular
-                ariaLabel={translateWithNamespace(
-                  TranslationNamespace.AudienceReach,
-                  'Label.HepGraphUpdateFrequency',
-                )}
-              />
-            </TooltipTrigger>
-          </Tooltip>
         </div>
       )}
     </div>
