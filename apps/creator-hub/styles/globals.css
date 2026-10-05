@@ -5792,6 +5792,9 @@
 .\[opacity\:0\.3\] {
   opacity: 0.3;
 }
+.\[opacity\:0\.5\] {
+  opacity: 0.5;
+}
 .\[opacity\:0\.6\] {
   opacity: 0.6;
 }
@@ -7884,9 +7887,17 @@ html.studio-webview.dark-theme,
   padding-bottom: var(--padding-medium);
 }
 
+.\[\&_\.text-body-small\]\:\[opacity\:0\.5\] .text-body-small {
+  opacity: 0.5;
+}
+
 .\[\&_\.text-heading-small\]\:\!text-title-large .text-heading-small {
   font: var(--typography-title-large-font) !important;
   letter-spacing: var(--typography-title-large-letter-spacing) !important;
+}
+
+.\[\&_\.text-title-medium\]\:\[opacity\:0\.5\] .text-title-medium {
+  opacity: 0.5;
 }
 
 .\[\&_\[data-publishing-transition-content\]\]\:transition-opacity [data-publishing-transition-content] {

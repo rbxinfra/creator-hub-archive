@@ -11,6 +11,7 @@ export type TPlaytesterListProps = {
   hasError: boolean;
   searchQuery: string;
   selectedUserIds: Set<number>;
+  ineligibleUserIds: Set<number>;
   onToggleUser: (userId: number) => void;
 };
 
@@ -29,6 +30,7 @@ const PlaytesterList: FunctionComponent<TPlaytesterListProps> = ({
   hasError,
   searchQuery,
   selectedUserIds,
+  ineligibleUserIds,
   onToggleUser,
 }) => {
   const { translate } = useTranslationWithNamespace('CreatorDashboard.Publishing');
@@ -95,6 +97,7 @@ const PlaytesterList: FunctionComponent<TPlaytesterListProps> = ({
               user={user}
               onClick={() => onToggleUser(user.id)}
               isSelected={selectedUserIds.has(user.id)}
+              isDisabled={ineligibleUserIds.has(user.id)}
             />
           ))}
         </List>

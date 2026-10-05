@@ -5,6 +5,7 @@ import { Alert, Badge, Button, IconButton, Link, SearchInput } from '@rbx/founda
 import { useTranslation } from '@rbx/intl';
 import {
   getAddPlaytestersMutationOptions,
+  getPlaytesterEligibilityQueryOptions,
   getPlaytestersQueryKey,
   getPlaytestersQueryOptions,
   getRemovePlaytestersMutationOptions,
@@ -151,6 +152,27 @@ const Invite: FunctionComponent<TInviteProps> = ({
     refetch: refetchProfiles,
   } = useUserProfiles(profileIds);
 
+  const idsToCheck = useMemo(() => {
+    const ids = new Set(profileIds);
+    for (const id of initialPlaytesterIds) {
+      ids.add(id);
+    }
+    return [...ids];
+  }, [profileIds, initialPlaytesterIds]);
+
+  const { data: eligibilityData, isFetching: isEligibilityFetching } = useQuery(
+    getPlaytesterEligibilityQueryOptions(universeId, idsToCheck),
+  );
+  const ineligibleUserIds = useMemo(() => {
+    const set = new Set<number>();
+    for (const entry of eligibilityData?.playtesters ?? []) {
+      if (!entry.isEligible && entry.userId) {
+        set.add(entry.userId);
+      }
+    }
+    return set;
+  }, [eligibilityData]);
+
   // Sort playtesters to the top
   const sortedUsers = useMemo(() => {
     const rank = (id: number) => (initialPlaytesterIds.has(id) ? 0 : 1);
@@ -160,6 +182,17 @@ const Invite: FunctionComponent<TInviteProps> = ({
   const [selectedPlaytesters, setSelectedPlaytesters] = useState<Set<number> | null>(null);
 
   const currentSelection = selectedPlaytesters ?? initialPlaytesterIds;
+
+  const selectionCount = useMemo(() => {
+    let count = 0;
+    for (const id of currentSelection) {
+      if (!ineligibleUserIds.has(id)) {
+        // Ineligible users are removed on submit so they are excluded from the count
+        count++;
+      }
+    }
+    return count;
+  }, [currentSelection, ineligibleUserIds]);
 
   const {
     mutateAsync: addPlaytesters,
@@ -176,21 +209,25 @@ const Invite: FunctionComponent<TInviteProps> = ({
 
   const toggleSelectedPlaytester = useCallback(
     (playtesterId: number) => {
+      if (ineligibleUserIds.has(playtesterId)) {
+        return;
+      }
       setSelectedPlaytesters((previous) => {
         const next = new Set(previous ?? initialPlaytesterIds);
         if (next.has(playtesterId)) {
           next.delete(playtesterId);
-        } else if (next.size < MAX_COLLABORATORS) {
+        } else if (selectionCount < MAX_COLLABORATORS) {
           next.add(playtesterId);
         }
         return next;
       });
     },
-    [initialPlaytesterIds],
+    [selectionCount, initialPlaytesterIds, ineligibleUserIds],
   );
 
   const isMutating = isSharing || isAddPending || isRemovePending;
-  const isListLoading = isPlaytestersLoading || isFriendsLoading || isProfilesLoading;
+  const isListLoading =
+    isPlaytestersLoading || isFriendsLoading || isProfilesLoading || isEligibilityFetching;
   const loadError = playtestersError ?? friendsError ?? profilesError;
   const hasExistingPlaytesters = initialPlaytesterIds.size > 0;
   const hasNewPlaytesters = [...currentSelection].some((id) => !initialPlaytesterIds.has(id));
@@ -230,8 +267,12 @@ const Invite: FunctionComponent<TInviteProps> = ({
 
     // There's one endpoint to remove playtesters and one to add them, so we calculate the diff
     // and then call these in sequence
-    const toRemove = [...initialPlaytesterIds].filter((id) => !currentSelection.has(id));
-    const toAdd = [...currentSelection].filter((id) => !initialPlaytesterIds.has(id));
+    const toRemove = [...initialPlaytesterIds].filter(
+      (id) => !currentSelection.has(id) || ineligibleUserIds.has(id),
+    );
+    const toAdd = [...currentSelection].filter(
+      (id) => !initialPlaytesterIds.has(id) && !ineligibleUserIds.has(id),
+    );
 
     let status: TPublishingOperationStatus = PublishingOperationStatus.Success;
     try {
@@ -257,6 +298,7 @@ const Invite: FunctionComponent<TInviteProps> = ({
   }, [
     currentSelection,
     initialPlaytesterIds,
+    ineligibleUserIds,
     addPlaytesters,
     removePlaytesters,
     resetAdd,
@@ -330,7 +372,7 @@ const Invite: FunctionComponent<TInviteProps> = ({
               </h1>
               <Badge
                 label={translateWithNamespace(PublishingNamespace, 'Label.UsersOutOfTotal', {
-                  number: currentSelection.size.toString(),
+                  number: selectionCount.toString(),
                   maximum: MAX_COLLABORATORS.toString(),
                 })}
                 variant='Standard'
@@ -385,6 +427,7 @@ const Invite: FunctionComponent<TInviteProps> = ({
               hasError={Boolean(loadError) && !isRefreshing}
               searchQuery={searchQuery}
               selectedUserIds={currentSelection}
+              ineligibleUserIds={ineligibleUserIds}
               onToggleUser={toggleSelectedPlaytester}
             />
           </div>

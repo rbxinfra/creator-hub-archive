@@ -79,6 +79,32 @@ const updateUniverseConfigurationFn = async ({
 export const getPlaytestersQueryKey = (universeId: number) =>
   ['universePlaytesters', universeId] as const;
 
+export const getPlaytesterEligibilityQueryKey = (universeId: number, candidateIds: number[]) =>
+  ['universePlaytesterEligibility', universeId, candidateIds] as const;
+
+export const getPlaytesterEligibilityQueryOptions = (
+  universeId: number,
+  candidateIds: number[],
+) => {
+  return queryOptions({
+    queryKey: getPlaytesterEligibilityQueryKey(universeId, candidateIds),
+    enabled: candidateIds.length > 0,
+    queryFn: async () => {
+      const { data, error, response } = await getDevelopClient().POST(
+        '/v1/universes/{universeId}/configuration/playtesters/eligibility',
+        {
+          params: { path: { universeId } },
+          body: { playtesters: candidateIds },
+        },
+      );
+      if (error) {
+        throw createQueryError('Failed to fetch playtester eligibility.', error, response);
+      }
+      return data;
+    },
+  });
+};
+
 const fetchPlaytesters = async (universeId: number) => {
   const { data, error, response } = await getDevelopClient().GET(
     '/v1/universes/{universeId}/configuration/playtesters',
