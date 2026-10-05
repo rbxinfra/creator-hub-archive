@@ -3,7 +3,7 @@ import { ReleaseStatus } from '@rbx/client-experience-releases-api/v1';
 import { updateExperienceReleaseStatus } from '@modules/clients/experienceReleasesRequests';
 import { getExperienceReleaseStatusQueryKeys } from '@modules/react-query/experience-releases/experienceReleasesQueries';
 
-export const useUpdateReleaseStatus = (universeId: number) => {
+const useUpdateReleaseStatus = (universeId: number) => {
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -15,10 +15,10 @@ export const useUpdateReleaseStatus = (universeId: number) => {
         },
       }),
     onSuccess: async () => {
-      const experienceReleaseQueryKeys = getExperienceReleaseStatusQueryKeys(universeId);
-      await Promise.all(
-        experienceReleaseQueryKeys.map((queryKey) => queryClient.invalidateQueries({ queryKey })),
-      );
+      const queryKeys = getExperienceReleaseStatusQueryKeys(universeId);
+      await Promise.all(queryKeys.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
     },
   });
 };
+
+export default useUpdateReleaseStatus;

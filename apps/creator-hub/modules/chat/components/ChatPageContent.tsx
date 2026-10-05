@@ -8,10 +8,12 @@ import { presetChatEnabled } from '@generated/flags/presetChat';
 import { uninitializedUniverseId } from '@modules/miscellaneous/common';
 import { EmptyGrid } from '@modules/miscellaneous/components/EmptyGrid';
 import { ErrorPage } from '@modules/miscellaneous/error';
+import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLoggerProvider';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
 import ChatTabOptions from '../enums/ChatTabOptions';
 import QuickWordsTab from '../preset-chat/components/QuickWordsTab';
+import { logChatSelectTab } from '../utils/chatAnalytics';
 import ChatNavigation, { CHAT_TABS } from './ChatNavigation';
 
 const ChatPage: FunctionComponent = () => {
@@ -20,11 +22,16 @@ const ChatPage: FunctionComponent = () => {
     universeId: gameDetails?.id ?? uninitializedUniverseId,
   });
   const { ready, translateWithNamespace } = useTranslation();
+  const { unifiedLogger } = useUnifiedLoggerProvider();
   const [currentTab, setCurrentTab] = useState<ChatTabOptions>(ChatTabOptions.QuickWords);
 
-  const handleSelectTab = useCallback((value: ChatTabOptions) => {
-    setCurrentTab(value);
-  }, []);
+  const handleSelectTab = useCallback(
+    (value: ChatTabOptions) => {
+      setCurrentTab(value);
+      logChatSelectTab(unifiedLogger, { universeId: gameDetails?.id, tab: value });
+    },
+    [unifiedLogger, gameDetails?.id],
+  );
 
   if (!flagReady) {
     return (

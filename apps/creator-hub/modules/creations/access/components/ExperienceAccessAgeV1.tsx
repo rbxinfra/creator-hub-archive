@@ -12,7 +12,7 @@ type Props = {
   methods: UseFormReturn<ExperienceAccessFormType>;
 };
 
-function ExperienceAccessAge({ methods }: Props) {
+function ExperienceAccessAgeV1({ methods }: Props) {
   const {
     classes: { section, controls },
   } = useExperienceAccessFormStyles();
@@ -74,4 +74,4 @@ function ExperienceAccessAge({ methods }: Props) {
   );
 }
 
-export default ExperienceAccessAge;
+export default ExperienceAccessAgeV1;

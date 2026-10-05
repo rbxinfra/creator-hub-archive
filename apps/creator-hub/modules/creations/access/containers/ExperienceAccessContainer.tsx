@@ -210,7 +210,9 @@ export default withTranslation(ExperienceAccessContainer, [
   TranslationNamespace.Error,
   TranslationNamespace.ConfigureItem,
   TranslationNamespace.Access,
+  TranslationNamespace.AudienceReach,
   TranslationNamespace.Controls,
+  TranslationNamespace.ExperienceReleases,
   TranslationNamespace.FiatPaidAccess,
   TranslationNamespace.RegionalPricing,
 ]);

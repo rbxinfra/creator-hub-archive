@@ -1,23 +1,15 @@
 import { useState } from 'react';
 import type { ControllerRenderProps } from 'react-hook-form';
 import { Controller, useFormContext } from 'react-hook-form';
+import { Radio, RadioGroup } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
-import {
-  Typography,
-  Grid,
-  RadioGroup,
-  FormControlLabel,
-  Radio,
-  FormHelperText,
-  Link,
-  Alert,
-  AlertTitle,
-  Button,
-  OpenInNewIcon,
-} from '@rbx/ui';
+import { Typography, Grid, Link, Alert, AlertTitle, Button, OpenInNewIcon } from '@rbx/ui';
 import { FiatProductModerationStatus } from '@modules/clients/develop';
 import FiatPaidAccessChecks from '@modules/fiat-paid-access/components/PaidAccessChecks/PaidAccessChecks';
-import { FIAT_PAID_ACCESS_LEARN_MORE_URL } from '../constants/AccessConstants';
+import {
+  FIAT_PAID_ACCESS_LEARN_MORE_URL,
+  RADIO_CONTENT_INDENT_PX,
+} from '../constants/AccessConstants';
 import type {
   ExperienceAccessFormType,
   UniverseAccessConfiguration,
@@ -29,7 +21,7 @@ import ExperienceAccessPaymentSettings from './ExperienceAccessPaymentSettings';
 
 type Props = {
   handlePaymentTypeChange: (
-    e: React.ChangeEvent<HTMLInputElement>,
+    value: PaymentType,
     fieldOnChange: ControllerRenderProps['onChange'],
   ) => void;
   isAccessPublic: boolean;
@@ -43,7 +35,7 @@ type Props = {
   isAudienceNonPublicLocked?: boolean;
 };
 
-function ExperienceAccessPaymentType({
+function ExperienceAccessPaymentTypeV2({
   handlePaymentTypeChange,
   isAccessPublic,
   currentPaymentType,
@@ -55,13 +47,7 @@ function ExperienceAccessPaymentType({
 }: Props) {
   const { translate } = useTranslation();
   const {
-    classes: {
-      switchStyle,
-      paymentSelectionLabel,
-      paymentSelectionContainer,
-      title,
-      paymentSettingsCard,
-    },
+    classes: { title, paymentSettingsCard },
   } = useExperienceAccessFormStyles();
   const [isEligibleForFiatPaidAccess, setIsEligibleForFiatPaidAccess] = useState<boolean>(false);
   const { control, formState } = useFormContext<ExperienceAccessFormType>();
@@ -95,99 +81,82 @@ function ExperienceAccessPaymentType({
         FiatProductModerationStatus.Rejected);
 
   return (
-    <Grid item XSmall={12} classes={{ root: switchStyle }}>
+    <div>
       <Controller
         name='paymentType'
         control={control}
         render={({ field }) => (
           <RadioGroup
-            {...field}
             value={field.value}
-            id='paymentType'
-            onChange={(e) => handlePaymentTypeChange(e, field.onChange)}>
-            <FormControlLabel
-              value='free'
-              control={
-                <Radio
-                  aria-label={translate('Label.FreeToPlay')}
-                  disabled={isPaymentTypeSelectionDisabled}
-                />
+            onValueChange={(value) => {
+              if (value === 'free') {
+                handlePaymentTypeChange(PaymentType.Free, field.onChange);
+              } else if (value === 'robux') {
+                handlePaymentTypeChange(PaymentType.Robux, field.onChange);
+              } else if (value === 'fiat') {
+                handlePaymentTypeChange(PaymentType.Fiat, field.onChange);
               }
-              classes={{ root: paymentSelectionContainer }}
-              label={
-                <Grid container direction='column' className={paymentSelectionLabel}>
-                  <Typography variant='body1'>{translate('Label.FreeToPlay')}</Typography>
-                  <FormHelperText>{translate('Description.FreeToPlay')}</FormHelperText>
-                </Grid>
+            }}
+            size='Medium'
+            placement='Start'>
+            <Radio
+              value={PaymentType.Free}
+              label={translate('Label.FreeToPlay')}
+              hint={translate('Description.FreeToPlay')}
+              isDisabled={isPaymentTypeSelectionDisabled}
+            />
+            <Radio
+              value={PaymentType.Robux}
+              label={translate('Label.RequiresRobux')}
+              hint={translate('Description.RequiresRobux')}
+              isDisabled={
+                isPaymentTypeSelectionDisabled ||
+                !isAccessPublic ||
+                currentIsPrivateServersAllowedValue ||
+                isAudienceNonPublicLocked
               }
             />
-            <FormControlLabel
-              value='robux'
-              control={
-                <Radio
-                  aria-label={translate('Label.RequiresRobux')}
-                  disabled={
-                    isPaymentTypeSelectionDisabled ||
-                    !isAccessPublic ||
-                    currentIsPrivateServersAllowedValue ||
-                    isAudienceNonPublicLocked
-                  }
+            <div
+              className='text-body-medium content-default'
+              style={{ marginLeft: RADIO_CONTENT_INDENT_PX }}>
+              {translate('Message.PaymentInfo')}
+            </div>
+            {isAccessPublic && currentPaymentType === PaymentType.Robux ? (
+              <div style={{ marginLeft: RADIO_CONTENT_INDENT_PX }}>
+                <ExperienceAccessPayment
+                  commissionRate={experienceMarketPlaceCommissionRate}
+                  fieldName='price'
+                  isFiatPaidAccessEnabled
+                  universeId={universeAccessConfiguration.id}
                 />
-              }
-              classes={{ root: paymentSelectionContainer }}
-              label={
-                <Grid container direction='column' className={paymentSelectionLabel}>
-                  <Typography variant='body1'>{translate('Label.RequiresRobux')}</Typography>
-                  <FormHelperText>
-                    <span>{translate('Description.RequiresRobux')}</span>
-                    <br />
-                    <span>{translate('Message.PaymentInfo')}</span>
-                  </FormHelperText>
-                  {isAccessPublic && currentPaymentType === PaymentType.Robux && (
-                    <ExperienceAccessPayment
-                      commissionRate={experienceMarketPlaceCommissionRate}
-                      fieldName='price'
-                      isFiatPaidAccessEnabled
-                      universeId={universeAccessConfiguration.id}
-                    />
-                  )}
-                </Grid>
+              </div>
+            ) : null}
+            <Radio
+              value={PaymentType.Fiat}
+              label={translate('Label.RequiresLocalCurrency')}
+              hint={translate('Description.RequiresLocalCurrencyPayment')}
+              isDisabled={
+                isPaymentTypeSelectionDisabled ||
+                !isAccessPublic ||
+                currentIsPrivateServersAllowedValue ||
+                isAudienceNonPublicLocked
               }
             />
-            <FormControlLabel
-              value='fiat'
-              control={
-                <Radio
-                  aria-label={translate('Label.RequiresLocalCurrency')}
-                  disabled={
-                    isPaymentTypeSelectionDisabled ||
-                    !isAccessPublic ||
-                    currentIsPrivateServersAllowedValue ||
-                    isAudienceNonPublicLocked
-                  }
-                />
-              }
-              className={paymentSelectionContainer}
-              label={
-                <Grid container gap={2} alignContent='flex-start' className={paymentSelectionLabel}>
+            <div
+              className='text-body-medium content-default'
+              style={{ marginLeft: RADIO_CONTENT_INDENT_PX }}>
+              {translate('Description.RequiresLocalCurrencyAccess')}
+            </div>
+            {currentPaymentType === PaymentType.Fiat ? (
+              <div style={{ marginLeft: RADIO_CONTENT_INDENT_PX }}>
+                <Grid container gap={2} alignContent='flex-start'>
                   <Grid item XSmall={12}>
-                    <Typography variant='body1'>
-                      {translate('Label.RequiresLocalCurrency')}
-                    </Typography>
-                    <FormHelperText>
-                      <span>
-                        {translate('Description.RequiresLocalCurrencyPayment')}
-                        &nbsp;
-                      </span>
-                      <Link
-                        aria-label={translate('Label.LearnMore')}
-                        href={FIAT_PAID_ACCESS_LEARN_MORE_URL}
-                        target='_blank'>
-                        {translate('Label.LearnMore')}
-                      </Link>
-                      <br />
-                      <span>{translate('Description.RequiresLocalCurrencyAccess')}</span>
-                    </FormHelperText>
+                    <Link
+                      aria-label={translate('Label.LearnMore')}
+                      href={FIAT_PAID_ACCESS_LEARN_MORE_URL}
+                      target='_blank'>
+                      {translate('Label.LearnMore')}
+                    </Link>
                   </Grid>
                   {currentPaymentType === PaymentType.Fiat && showGroupPermissionAlert && (
                     <>
@@ -253,13 +222,13 @@ function ExperienceAccessPaymentType({
                     </Grid>
                   )}
                 </Grid>
-              }
-            />
+              </div>
+            ) : null}
           </RadioGroup>
         )}
       />
-    </Grid>
+    </div>
   );
 }
 
-export default ExperienceAccessPaymentType;
+export default ExperienceAccessPaymentTypeV2;

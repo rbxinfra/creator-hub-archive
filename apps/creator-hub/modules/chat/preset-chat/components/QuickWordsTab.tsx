@@ -18,6 +18,8 @@ import { CircularProgress } from '@rbx/ui';
 import { PresetChatApiError } from '@modules/clients/presetChatApi';
 import { EmptyGrid } from '@modules/miscellaneous/components/EmptyGrid';
 import LoadError from '@modules/miscellaneous/error/LoadError';
+import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLoggerProvider';
+import useFormSubmissionAnalytics from '@modules/miscellaneous/hooks/useFormSubmissionAnalytics';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
 import {
@@ -31,6 +33,11 @@ import { useGetPresetChatState } from '../queries/useGetPresetChatState';
 import { usePublish } from '../queries/usePublish';
 import { useRevertToDefaults } from '../queries/useRevertToDefaults';
 import { useUpsertDraft } from '../queries/useUpsertDraft';
+import {
+  PRESET_CHAT_PUBLISH_FORM,
+  PRESET_CHAT_SAVE_DRAFT_FORM,
+  logPresetChatRevert,
+} from '../utils/presetChatAnalytics';
 import { areCategoriesValid } from '../utils/validateCategories';
 import { PublishStatusBanner } from './PublishStatusBanner';
 import QuickWordsContent from './QuickWordsContent';
@@ -40,6 +47,9 @@ import RevertToDefaultDialog from './RevertToDefaultDialog';
 const QuickWordsTab: FunctionComponent = () => {
   const { gameDetails } = useCurrentGame();
   const { ready, translateWithNamespace, translateWithNamespaceHTML } = useTranslation();
+  const { unifiedLogger } = useUnifiedLoggerProvider();
+  const publishAnalytics = useFormSubmissionAnalytics(PRESET_CHAT_PUBLISH_FORM);
+  const saveAnalytics = useFormSubmissionAnalytics(PRESET_CHAT_SAVE_DRAFT_FORM);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const {
     data: presetChatState,
@@ -61,13 +71,14 @@ const QuickWordsTab: FunctionComponent = () => {
   );
 
   const {
-    mutate: publish,
+    mutateAsync: publishAsync,
     isPending: isPublishPending,
     isError: isPublishError,
     error: publishError,
   } = usePublish(gameDetails?.id);
   const {
     mutate: saveDraft,
+    mutateAsync: saveDraftAsync,
     isPending: isSavePending,
     isError: isSaveError,
   } = useUpsertDraft(gameDetails?.id);
@@ -98,13 +109,21 @@ const QuickWordsTab: FunctionComponent = () => {
     setIsPublishErrorDismissed(false);
     setIsSaveErrorDismissed(false);
     removeEmptyCategories();
-    saveDraft(getSaveCategories(), {
-      onSuccess: () => {
+    publishAnalytics.started();
+    void saveDraftAsync(getSaveCategories())
+      .then(() => {
         markCategoriesSaved();
-        publish();
-      },
-    });
-  }, [publish, saveDraft, getSaveCategories, removeEmptyCategories, markCategoriesSaved]);
+        return publishAsync();
+      })
+      .then(publishAnalytics.succeeded, publishAnalytics.failed);
+  }, [
+    publishAsync,
+    saveDraftAsync,
+    getSaveCategories,
+    removeEmptyCategories,
+    markCategoriesSaved,
+    publishAnalytics,
+  ]);
 
   const handleDismissPublishSuccess = useCallback(() => {
     setIsPublishSuccessDismissed(true);
@@ -118,13 +137,19 @@ const QuickWordsTab: FunctionComponent = () => {
     setShowSaveSnackbar(false);
     setIsSaveErrorDismissed(false);
     removeEmptyCategories();
-    saveDraft(getSaveCategories(), {
-      onSuccess: () => {
-        markCategoriesSaved();
-        setShowSaveSnackbar(true);
-      },
-    });
-  }, [getSaveCategories, saveDraft, removeEmptyCategories, markCategoriesSaved]);
+    saveAnalytics.started();
+    void saveDraftAsync(getSaveCategories()).then(() => {
+      markCategoriesSaved();
+      setShowSaveSnackbar(true);
+      saveAnalytics.succeeded();
+    }, saveAnalytics.failed);
+  }, [
+    getSaveCategories,
+    saveDraftAsync,
+    removeEmptyCategories,
+    markCategoriesSaved,
+    saveAnalytics,
+  ]);
 
   const handleDismissSaveError = useCallback(() => {
     setIsSaveErrorDismissed(true);
@@ -142,8 +167,9 @@ const QuickWordsTab: FunctionComponent = () => {
   const handleRevert = useCallback(() => {
     setIsRevertDialogOpen(false);
     setIsSaveErrorDismissed(false);
+    logPresetChatRevert(unifiedLogger, gameDetails?.id);
     saveDraft(getSaveCategories(), { onSuccess: () => revert() });
-  }, [revert, saveDraft, getSaveCategories]);
+  }, [revert, saveDraft, getSaveCategories, unifiedLogger, gameDetails?.id]);
 
   const handleReload = useCallback(() => {
     void refetchPresetChatState();

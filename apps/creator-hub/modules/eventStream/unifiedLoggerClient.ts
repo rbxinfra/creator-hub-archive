@@ -32,6 +32,8 @@ const LicenseManagerLicenseListingsRegex = /license-manager\/license-listings\/.
 const LicenseManagerCreatorAgreementsRegex = /license-manager\/creator-agreements\/.+\/*$/;
 // url pattern: https://https://create.roblox.com/ip/ip-library/<id>
 const IpIpLibraryRegex = /ip\/ip-library\/.+\/*$/;
+// url pattern: https://create.roblox.com/dashboard/creations/experiences/<id>/chat
+const ChatRegex = /experiences\/[^/]+\/chat\/*$/;
 
 const unifiedLoggerClient = new UnifiedLogger({
   eventBaseUrl: eventStreamBaseUrl,
@@ -220,6 +222,8 @@ const tagEvent = (event: ApiVitalsEvent | PageLoadEvent | SessionEvent) => {
     event.addTag('events/configure');
   } else if (FeedbackRegex.test(pathname)) {
     event.addTag('player-feedback');
+  } else if (ChatRegex.test(pathname)) {
+    event.addTag('experiences/chat');
   } else if (pathname.endsWith('rights-manager') || pathname.endsWith('rights-manager/register')) {
     event.addTag('rights-manager/register');
   } else if (pathname.endsWith('rights-manager/removal-requests')) {

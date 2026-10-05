@@ -12,7 +12,7 @@ type Props = {
   allCountries: CountryInfo[];
 };
 
-function ExperienceAccessRegion({ methods: { control }, allCountries }: Props) {
+function ExperienceAccessRegionV1({ methods: { control }, allCountries }: Props) {
   const {
     classes: {
       autocomplete,
@@ -176,4 +176,4 @@ function ExperienceAccessRegion({ methods: { control }, allCountries }: Props) {
   );
 }
 
-export default ExperienceAccessRegion;
+export default ExperienceAccessRegionV1;

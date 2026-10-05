@@ -14,6 +14,13 @@ export const PrivateServerRegionalPricingMinPrice = 10;
 export const PrivateServerMaxPrice = 500;
 export const PrivateServerPriceChangeCooldownDays = 60;
 
+// Advanced Settings layout sizes from Publishing 2.0 Figma.
+export const FORM_MAX_WIDTH_PX = 989;
+export const FORM_SECTION_GAP_PX = 32;
+export const PAYMENT_ALERT_MAX_WIDTH_PX = 828;
+export const REGION_CONTROL_MAX_WIDTH_PX = 313;
+export const RADIO_CONTENT_INDENT_PX = 36;
+
 // Hours a creator must wait before re-enabling Robux paid access after turning it off.
 export const PaidAccessReactivationCooldownHours = 24;
 
