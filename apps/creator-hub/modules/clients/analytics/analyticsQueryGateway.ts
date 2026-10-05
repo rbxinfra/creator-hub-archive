@@ -252,10 +252,11 @@ export const fetchAnalyticsQueryGatewayPeriodSummary = async (
   queryRequest: AnalyticsQueryGatewayAPIQueryRequest,
   options: RAQIClientOptions = RAQIV2WithPollingDefaults,
 ): Promise<AnalyticsQueryGatewayPeriodSummary | undefined> => {
-  // The request has no period-summary field. The query engine attaches
-  // `periodSummary` to any `METRIC_GRANULARITY_NONE` query whose metric has a
-  // summary config while its `PeriodSummaryEnabled` setting is on. If the
-  // backend ever requires an explicit opt-in, this request must send it.
+  // The backend computes period summaries only for a `METRIC_GRANULARITY_NONE`
+  // query that opts in via `requestSummary`; without it the engine skips the
+  // summary entirely (developer-analytics#3917). This companion request is the
+  // only analytics query that needs the flag — main chart requests run at a
+  // bucketed granularity and never carry a period summary.
   const makeRequest = async (): Promise<AnalyticsQueryGatewayPeriodSummaryOperation> => {
     const resourceType = mapChartResourceTypeToTargetResourceType(
       queryRequest.resource.type,
@@ -277,6 +278,7 @@ export const fetchAnalyticsQueryGatewayPeriodSummary = async (
             granularity: RAQIV2MetricGranularity.None,
             filter: clientToApiFilter(queryRequest.filter),
             limit: queryRequest.limit,
+            requestSummary: true,
           },
         },
       },
