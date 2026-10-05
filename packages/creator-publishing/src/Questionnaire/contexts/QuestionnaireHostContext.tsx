@@ -1,4 +1,4 @@
-import type { FunctionComponent, PropsWithChildren, ReactNode } from 'react';
+import type { FunctionComponent, PropsWithChildren } from 'react';
 import React, { createContext, useContext, useMemo } from 'react';
 import type { TStepperSize } from '@rbx/foundation-ui';
 
@@ -12,17 +12,6 @@ import type { TStepperSize } from '@rbx/foundation-ui';
  * Keeping this out of the package is a hard Studio constraint — the shared module must not import
  * `@rbx/flags`, `@modules/*` IXP, or app layout internals.
  */
-
-/** Result of the v1 section-stepper IXP gate (mirrors the app's `TQuestionnaireSectionStepperGate`). */
-export type QuestionnaireSectionStepperGate = {
-  isSectionStepperEnabled: boolean;
-  isFetched: boolean;
-};
-
-/** Render-prop component that resolves the IXP section-stepper gate (enrollment or cache read). */
-export type QuestionnaireSectionStepperGateComponent = FunctionComponent<{
-  children: (gate: QuestionnaireSectionStepperGate) => ReactNode;
-}>;
 
 export type QuestionnaireNotificationSeverity = 'error' | 'success';
 
@@ -58,13 +47,6 @@ export interface QuestionnaireHostContextValue {
     shouldUseV2: boolean;
     isFetched: boolean;
   };
-  /** v1 section-stepper experiment (host `@rbx/flags` flag + IXP enrollment/cache). */
-  sectionStepper: {
-    isExperimentReady: boolean;
-    isExperimentEnabled: boolean;
-    Enrollment: QuestionnaireSectionStepperGateComponent;
-    Cache: QuestionnaireSectionStepperGateComponent;
-  };
   /** Typography used for question prompts in the host's questionnaire surface. */
   questionnaireTypography: {
     questionPrompt: QuestionnaireQuestionPromptTypography;
@@ -77,15 +59,6 @@ export interface QuestionnaireHostContextValue {
   onNotify?: QuestionnaireNotificationHandler;
 }
 
-const DISABLED_SECTION_STEPPER_GATE: QuestionnaireSectionStepperGate = {
-  isSectionStepperEnabled: false,
-  isFetched: true,
-};
-
-const DisabledSectionStepperGateComponent: QuestionnaireSectionStepperGateComponent = ({
-  children,
-}) => <>{children(DISABLED_SECTION_STEPPER_GATE)}</>;
-
 const ignoreNotification: QuestionnaireNotificationHandler = () => undefined;
 
 // Shared defaults preserve the legacy questionnaire presentation; hosts provide typography explicitly.
@@ -96,12 +69,6 @@ const DEFAULT_HOST_VALUE: QuestionnaireHostContextValue = {
   questionnaireVersion: {
     shouldUseV2: true,
     isFetched: true,
-  },
-  sectionStepper: {
-    isExperimentReady: true,
-    isExperimentEnabled: false,
-    Enrollment: DisabledSectionStepperGateComponent,
-    Cache: DisabledSectionStepperGateComponent,
   },
   questionnaireTypography: {
     questionPrompt: 'BodyLarge',
@@ -128,7 +95,6 @@ export const QuestionnaireHostProvider: FunctionComponent<QuestionnaireHostProvi
   isHostReady = DEFAULT_HOST_VALUE.isHostReady,
   startOnQuestionnaire = DEFAULT_HOST_VALUE.startOnQuestionnaire,
   questionnaireVersion,
-  sectionStepper,
   questionnaireTypography,
   questionnaireStepper,
   onNotify = DEFAULT_HOST_VALUE.onNotify,
@@ -142,10 +108,6 @@ export const QuestionnaireHostProvider: FunctionComponent<QuestionnaireHostProvi
       questionnaireVersion: {
         ...DEFAULT_HOST_VALUE.questionnaireVersion,
         ...questionnaireVersion,
-      },
-      sectionStepper: {
-        ...DEFAULT_HOST_VALUE.sectionStepper,
-        ...sectionStepper,
       },
       questionnaireTypography: {
         ...DEFAULT_HOST_VALUE.questionnaireTypography,
@@ -162,7 +124,6 @@ export const QuestionnaireHostProvider: FunctionComponent<QuestionnaireHostProvi
       startOnQuestionnaire,
       onNotify,
       questionnaireVersion,
-      sectionStepper,
       questionnaireTypography,
       questionnaireStepper,
     ],

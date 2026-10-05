@@ -54,17 +54,12 @@ const QuestionnaireContainer: FunctionComponent<PropsWithChildren<QuestionnaireC
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [editedAnswers, setEditedAnswers] = useState<ValidatedAnswer[] | null>(null);
   const [subPage, setSubPage] = useState<SubPage>(SubPage.Landing);
-  const [hasExistingAnswersAtEntry, setHasExistingAnswersAtEntry] = useState(false);
   const [isEditingFromPreview, setIsEditingFromPreview] = useState(false);
-  const priorSubPageRef = useRef(subPage);
   const { locale } = useLocalization();
   const localeCode = convertToRobloxLocale(locale);
   const explicitEntryPoint =
     typeof router.query.entryPoint === 'string' ? router.query.entryPoint : undefined;
   const host = useQuestionnaireHost();
-  const isSectionStepperFlagReady = host.sectionStepper.isExperimentReady;
-  const isSectionStepperFlagEnabled = host.sectionStepper.isExperimentEnabled;
-  const isStepperExperimentEnabled = isSectionStepperFlagReady && isSectionStepperFlagEnabled;
 
   const setAnswers = useCallback(
     (questionId: string, answers: ValidatedAnswer[]) => {
@@ -108,14 +103,6 @@ const QuestionnaireContainer: FunctionComponent<PropsWithChildren<QuestionnaireC
     () => editedAnswers ?? answersData ?? [],
     [editedAnswers, answersData],
   );
-
-  useLayoutEffect(() => {
-    if (subPage === SubPage.Questionnaire && priorSubPageRef.current !== SubPage.Questionnaire) {
-      setHasExistingAnswersAtEntry(pendingAnswers.length > 0);
-      setIsEditingFromPreview(priorSubPageRef.current === SubPage.Preview);
-    }
-    priorSubPageRef.current = subPage;
-  }, [subPage, pendingAnswers]);
 
   const { data: submissionData, isLoading: isSubmissionLoading } = useLatestSubmission(universeId);
 
@@ -248,6 +235,7 @@ const QuestionnaireContainer: FunctionComponent<PropsWithChildren<QuestionnaireC
   }, []);
 
   const handleStartQuestionnaire = useCallback(() => {
+    setIsEditingFromPreview(false);
     startAttempt({ onStarted: goToQuestionnaire });
   }, [goToQuestionnaire, startAttempt]);
 
@@ -256,8 +244,7 @@ const QuestionnaireContainer: FunctionComponent<PropsWithChildren<QuestionnaireC
     isAnswerLoading ||
     isSubmissionLoading ||
     isQuestionnaireLoading ||
-    isDetailedGuidelinesLoading ||
-    !isSectionStepperFlagReady;
+    isDetailedGuidelinesLoading;
 
   // Hosts that opt in (e.g. Studio) skip the landing/status sub-page and open straight on the form
   // once its data has loaded.
@@ -315,6 +302,7 @@ const QuestionnaireContainer: FunctionComponent<PropsWithChildren<QuestionnaireC
         );
         return;
       }
+      setIsEditingFromPreview(true);
       goToQuestionnaire();
     } catch (e) {
       networkRequestManager.handleNetworkRequestFailure(e, showToastUserError);
@@ -334,13 +322,11 @@ const QuestionnaireContainer: FunctionComponent<PropsWithChildren<QuestionnaireC
     [pendingAnswers, errors, isSaving, setAnswers, attemptShowPreview, attemptSave, goToLanding],
   );
 
-  const showSectionStepper = (isIxpStepperEnabled: boolean, isIxpFetched: boolean): boolean =>
-    isStepperExperimentEnabled && !isEditingFromPreview && isIxpFetched && isIxpStepperEnabled;
+  if (isInitialDataLoading) {
+    return <PageLoading />;
+  }
 
-  const isWaitingForIxpAssignment = (isIxpFetched: boolean): boolean =>
-    isStepperExperimentEnabled && !hasExistingAnswersAtEntry && !isIxpFetched;
-
-  const renderQuestionnaireContent = (isIxpStepperEnabled: boolean, isIxpFetched: boolean) => (
+  return (
     <div className='flex flex-col gap-xxlarge max-width-[700px]'>
       {subPage === SubPage.Landing && (
         <QuestionnaireProgress
@@ -353,25 +339,21 @@ const QuestionnaireContainer: FunctionComponent<PropsWithChildren<QuestionnaireC
         />
       )}
 
-      {subPage === SubPage.Questionnaire &&
-        questionnaireData &&
-        (isWaitingForIxpAssignment(isIxpFetched) ? (
-          <PageLoading />
-        ) : (
-          <QuestionnaireTelemetryProvider value={telemetry}>
-            {showSectionStepper(isIxpStepperEnabled, isIxpFetched) ? (
-              <QuestionnaireSectionStepper
-                questionnaire={questionnaireData}
-                {...questionnaireFormProps}
-              />
-            ) : (
-              <QuestionnaireAccordions
-                questionnaire={questionnaireData}
-                {...questionnaireFormProps}
-              />
-            )}
-          </QuestionnaireTelemetryProvider>
-        ))}
+      {subPage === SubPage.Questionnaire && questionnaireData && (
+        <QuestionnaireTelemetryProvider value={telemetry}>
+          {isEditingFromPreview ? (
+            <QuestionnaireAccordions
+              questionnaire={questionnaireData}
+              {...questionnaireFormProps}
+            />
+          ) : (
+            <QuestionnaireSectionStepper
+              questionnaire={questionnaireData}
+              {...questionnaireFormProps}
+            />
+          )}
+        </QuestionnaireTelemetryProvider>
+      )}
 
       {subPage === SubPage.Preview && questionnaireId && (
         <QuestionnairePreviewContainer
@@ -390,40 +372,6 @@ const QuestionnaireContainer: FunctionComponent<PropsWithChildren<QuestionnaireC
       )}
     </div>
   );
-
-  if (isInitialDataLoading) {
-    return <PageLoading />;
-  }
-
-  const shouldEnrollInSectionStepperExperiment =
-    isStepperExperimentEnabled && subPage === SubPage.Questionnaire && !hasExistingAnswersAtEntry;
-
-  const shouldReadSectionStepperIxpFromCache =
-    isStepperExperimentEnabled && subPage === SubPage.Questionnaire && hasExistingAnswersAtEntry;
-
-  const { Enrollment, Cache } = host.sectionStepper;
-
-  if (shouldEnrollInSectionStepperExperiment) {
-    return (
-      <Enrollment>
-        {({ isSectionStepperEnabled: isIxpStepperEnabled, isFetched: isIxpFetched }) =>
-          renderQuestionnaireContent(isIxpStepperEnabled, isIxpFetched)
-        }
-      </Enrollment>
-    );
-  }
-
-  if (shouldReadSectionStepperIxpFromCache) {
-    return (
-      <Cache>
-        {({ isSectionStepperEnabled: isIxpStepperEnabled, isFetched: isIxpFetched }) =>
-          renderQuestionnaireContent(isIxpStepperEnabled, isIxpFetched)
-        }
-      </Cache>
-    );
-  }
-
-  return renderQuestionnaireContent(false, true);
 };
 
 export default withTranslation(QuestionnaireContainer, [

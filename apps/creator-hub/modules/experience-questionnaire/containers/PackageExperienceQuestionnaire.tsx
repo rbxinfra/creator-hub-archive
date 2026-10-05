@@ -7,17 +7,11 @@ import {
   type QuestionnaireNotification,
   type QuestionnaireNotificationHandler,
 } from '@rbx/creator-publishing/Questionnaire';
-import { useFlag } from '@rbx/flags';
 import { Alert, AlertTitle, useSnackbar } from '@rbx/ui';
-import { questionnaireSectionStepperEnabled } from '@generated/flags/contentSuitability';
 import { IXPLayers } from '@modules/clients/ixpExperiments';
 import { SCROLL_CONTAINER_ID } from '@modules/creator-hub-layout/CreatorHubLayoutInner';
 import { useIXPParameters } from '@modules/miscellaneous/hooks';
 import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
-import {
-  QuestionnaireSectionStepperIxpCache,
-  QuestionnaireSectionStepperIxpEnrollment,
-} from '../hooks/useQuestionnaireSectionStepperGate';
 import useQuestionnaireV2Gate from '../hooks/useQuestionnaireV2Gate';
 
 interface PackageExperienceQuestionnaireProps {
@@ -56,32 +50,20 @@ const PackageQuestionnaireV2: FunctionComponent<PackageQuestionnaireProps> = ({
 };
 
 /**
- * V1 branch. Supplies only what the v1 container needs — the section-stepper experiment (flag + IXP
- * enrollment/cache render props) and the scroll-container id. Does not touch the
- * `CreatorHubNavigationUser` layer or host settings, so v1 users keep their prior experiment
- * exposure.
+ * V1 branch. Supplies the scroll container, typography, and version. Does not touch the
+ * `CreatorHubNavigationUser` layer or host settings.
  */
 const PackageQuestionnaireV1: FunctionComponent<PackageQuestionnaireProps> = ({
   universeId,
   onNotify,
 }) => {
-  const { ready: isStepperReady, value: isStepperEnabled } = useFlag(
-    questionnaireSectionStepperEnabled,
-  );
-
   return (
     <QuestionnaireHostProvider
       scrollContainerId={SCROLL_CONTAINER_ID}
       onNotify={onNotify}
       questionnaireStepper={{ size: 'Medium' as const }}
       questionnaireTypography={{ questionPrompt: 'BodyMedium' as const }}
-      questionnaireVersion={{ shouldUseV2: false, isFetched: true }}
-      sectionStepper={{
-        isExperimentReady: isStepperReady,
-        isExperimentEnabled: isStepperEnabled ?? false,
-        Enrollment: QuestionnaireSectionStepperIxpEnrollment,
-        Cache: QuestionnaireSectionStepperIxpCache,
-      }}>
+      questionnaireVersion={{ shouldUseV2: false, isFetched: true }}>
       <QuestionnaireContainer universeId={universeId} />
     </QuestionnaireHostProvider>
   );

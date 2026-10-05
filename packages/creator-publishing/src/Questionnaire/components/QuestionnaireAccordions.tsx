@@ -270,7 +270,7 @@ const QuestionnaireAccordions: FunctionComponent<TQuestionnaireAccordionsProps> 
             variant='Standard'
             size='Medium'
             onClick={onSaveDraft}>
-            {translate('Action.SaveDraft')}
+            {translate('Action.Leave')}
           </Button>
         </Flex>
       )}
