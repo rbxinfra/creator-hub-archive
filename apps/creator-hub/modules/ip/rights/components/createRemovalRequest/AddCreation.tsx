@@ -10,8 +10,7 @@ import {
   type IPContent,
 } from '@rbx/client-rights/v1';
 import { uuidService } from '@rbx/core';
-import { getProductionCreatorHubUrl } from '@rbx/env-utils';
-import { Alert, Link } from '@rbx/foundation-ui';
+import { Link } from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { Button, Grid, MenuItem, Select, TextField, Typography, makeStyles } from '@rbx/ui';
 import { IXPLayers } from '@modules/clients/ixpExperiments';
@@ -30,6 +29,7 @@ import useContentPermissions from '../../hooks/useContentPermissions';
 import useValidateContentIds from '../../hooks/useValidateContentIds';
 import type { TakedownRequest } from '../../types/types';
 import ControlledDescription from '../common/ControlledDescription';
+import EuIpReportAlert from '../common/EuIpReportAlert';
 import {
   COPYRIGHT_EMAIL,
   MAX_CLAIM_REQUESTS,
@@ -395,37 +395,7 @@ const AddCreation: FunctionComponent<React.PropsWithChildren<TAddCreationProps>>
         <Grid item XSmall container columnSpacing={3} rowGap={3} marginBottom='40px'>
           {!isEditing && (
             <Grid item XSmall={12}>
-              <Alert severity='Info' variant='Feedback' hasCloseAffordance={false}>
-                <span className='min-width-0 width-full'>
-                  {translateHTML('Label.EUIPReportAlert', [
-                    {
-                      opening: 'mailtoLinkStart',
-                      closing: 'mailtoLinkEnd',
-                      content: (chunks) => (
-                        <Link
-                          href='mailto:dsa-ip-reporting@roblox.com'
-                          variant='Inline'
-                          underline='always'>
-                          {chunks}
-                        </Link>
-                      ),
-                    },
-                    {
-                      opening: 'hcaLinkStart',
-                      closing: 'hcaLinkEnd',
-                      content: (chunks) => (
-                        <Link
-                          href={`${getProductionCreatorHubUrl(process.env.buildTarget)}/docs/production/publishing/dsa-ip-reporting`}
-                          target='_blank'
-                          variant='Inline'
-                          underline='always'>
-                          {chunks}
-                        </Link>
-                      ),
-                    },
-                  ])}
-                </span>
-              </Alert>
+              <EuIpReportAlert />
             </Grid>
           )}
           <Grid item XSmall={12} Large={12}>

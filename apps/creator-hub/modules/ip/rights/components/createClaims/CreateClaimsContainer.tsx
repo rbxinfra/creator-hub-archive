@@ -1,5 +1,5 @@
-import { useRouter } from 'next/router';
 import React, { useState, useCallback, useEffect } from 'react';
+import { useRouter } from 'next/router';
 import { AccountStatusEnum } from '@rbx/client-rights/v1';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { Grid, Typography, Stepper, Step, StepLabel, makeStyles } from '@rbx/ui';
@@ -9,6 +9,7 @@ import { useCurrentAccountContext } from '../../../components/AccountProvider';
 import useCreateClaimHandler from '../../hooks/useCreateClaimHandler';
 import type { ClaimRequest } from '../../types/types';
 import { ACCOUNT_HREF, CLAIMS_HREF } from '../../urls';
+import EuIpReportAlert from '../common/EuIpReportAlert';
 import ConflictClaimSubmittedDialog from '../createRemovalRequest/ConflictClaimSubmittedDialog';
 import LegalAgreementsContainer from '../createRemovalRequest/LegalAgreementsContainer';
 import createClaimHandlerErrorDialog from '../error/CreateClaimHandlerErrorDialog';
@@ -40,7 +41,6 @@ const CreateClaimsContainer = () => {
     classes: { hiddenContainer, fullWidth },
   } = useStyles();
   const [claimRequests, setClaimRequests] = useState<ClaimRequest[]>([]);
-  const [isErrorDialogOpen, setIsErrorDialogOpen] = useState(false);
   const {
     handler,
     handlerReset,
@@ -53,6 +53,14 @@ const CreateClaimsContainer = () => {
     shouldRetryCreateClaim,
     shouldToastRateLimit,
   } = useCreateClaimHandler();
+  const [isErrorDialogOpen, setIsErrorDialogOpen] = useState(false);
+  const [previousHandlerIsError, setPreviousHandlerIsError] = useState(handlerIsError);
+  if (handlerIsError !== previousHandlerIsError) {
+    setPreviousHandlerIsError(handlerIsError);
+    if (handlerIsError) {
+      setIsErrorDialogOpen(true);
+    }
+  }
 
   const onClickNext = useCallback(() => {
     if (activeStep < LAST_STEP) {
@@ -68,14 +76,8 @@ const CreateClaimsContainer = () => {
     }
   }, [activeStep, setActiveStep]);
 
-  useEffect(() => {
-    if (handlerIsError && !isErrorDialogOpen) {
-      setIsErrorDialogOpen(true);
-    }
-  }, [handlerIsError, isErrorDialogOpen]);
-
   const reset = useCallback(() => {
-    router.push(CLAIMS_HREF);
+    void router.push(CLAIMS_HREF);
     handlerReset();
   }, [handlerReset, router]);
 
@@ -94,7 +96,7 @@ const CreateClaimsContainer = () => {
   }
 
   if (account && account.status && account.status !== AccountStatusEnum.Verified) {
-    router.push(ACCOUNT_HREF);
+    void router.push(ACCOUNT_HREF);
     return null;
   }
 
@@ -155,10 +157,15 @@ const CreateClaimsContainer = () => {
             </Step>
           </Stepper>
         </Grid>
+        <Grid item className={fullWidth} paddingBottom='24px'>
+          <EuIpReportAlert />
+        </Grid>
         <Grid item className={activeStep === 0 ? '' : hiddenContainer}>
           <AddCreationsForm
             onNext={onClickNext}
-            onBack={() => router.push(CLAIMS_HREF)}
+            onBack={() => {
+              void router.push(CLAIMS_HREF);
+            }}
             claimRequests={claimRequests}
             setClaimRequests={setClaimRequests}
           />
