@@ -6,6 +6,8 @@ import { Button, Dropdown, Menu, MenuItem } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
+import { FoundationLikeMultiSelect } from '@modules/charts-generic/components/FoundationLikeMultiSelect/FoundationLikeMultiSelect';
+import { Menu as MultiSelectMenu } from '@modules/charts-generic/components/FoundationLikeMultiSelect/FoundationLikeMultiSelectMenu';
 import type { RAQIV2ChartResource } from '@modules/clients/analytics';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
@@ -27,8 +29,9 @@ type CustomMetricFilterRowsProps = {
 /**
  * "Filters" section of the custom-metric drawer: an optional, repeatable list of
  * `{ dimension, values }` rows that narrow what the metric tracks. Each row is a
- * dimension dropdown (scoped to the category's allow-list and de-duplicated
- * against the other rows) plus a gateway-backed value multi-select. Driven by
+ * dimension dropdown (starting unselected, scoped to the category's allow-list
+ * and de-duplicated against the other rows) plus a gateway-backed value
+ * multi-select (disabled until a dimension is picked). Driven by
  * the drawer's nested `CustomMetricDraft` form via `useFieldArray`.
  */
 const CustomMetricFilterRows: FC<CustomMetricFilterRowsProps> = ({
@@ -60,28 +63,21 @@ const CustomMetricFilterRows: FC<CustomMetricFilterRowsProps> = ({
   const filtersUnsupported =
     availableDimensions.length === 0 && getIncompatibleFilterDimensions(calculation).length > 0;
 
-  // The first category dimension not already taken by an existing row — used to
-  // seed a new row (so every filter always carries a concrete dimension).
-  const nextUnusedDimension = useMemo<RAQIV2Dimension | undefined>(() => {
-    const used = new Set((filtersWatch ?? []).map((filter) => filter.dimension));
-    return availableDimensions.find((dimension) => !used.has(dimension));
-  }, [availableDimensions, filtersWatch]);
+  // A new row starts with no dimension (the creator picks one) and every row
+  // needs a distinct dimension, so another row can be added only while there
+  // are more available dimensions than rows.
+  const hasUnusedDimension = (filtersWatch ?? []).length < availableDimensions.length;
 
   const dimensionLabel = (dimension: RAQIV2Dimension): string =>
     translate(RAQIV2DimensionDisplayConfig[dimension].name);
 
   const onAddFilter = useCallback(() => {
-    if (!nextUnusedDimension) {
-      return;
-    }
-    append({ dimension: nextUnusedDimension, values: [] });
-  }, [append, nextUnusedDimension]);
+    append({ dimension: null, values: [] });
+  }, [append]);
 
-  const canAddFilter = !disabled && nextUnusedDimension !== undefined;
+  const canAddFilter = !disabled && hasUnusedDimension;
 
-  const valuesPlaceholder = tPendingTranslation(
-    'Select values',
-    'Placeholder for the value multi-select on a custom metric filter row.',
+  const valuesPlaceholder = translate(
     translationKey(
       'Placeholder.ExperimentCreation.CustomMetricFilterValues',
       TranslationNamespace.UniverseConfigAndExperimentation,
@@ -152,10 +148,8 @@ const CustomMetricFilterRows: FC<CustomMetricFilterRowsProps> = ({
                     <Dropdown
                       size='Medium'
                       isDisabled={disabled}
-                      value={field.value}
-                      placeholder={tPendingTranslation(
-                        'Select dimension',
-                        'Placeholder for the dimension dropdown on a custom metric filter row.',
+                      value={field.value ?? undefined}
+                      placeholder={translate(
                         translationKey(
                           'Placeholder.ExperimentCreation.CustomMetricFilterDimension',
                           TranslationNamespace.UniverseConfigAndExperimentation,
@@ -183,7 +177,7 @@ const CustomMetricFilterRows: FC<CustomMetricFilterRowsProps> = ({
                   );
                 }}
               />
-              {rowDimension && (
+              {rowDimension ? (
                 <Controller
                   name={`filters.${index}.values`}
                   control={control}
@@ -201,6 +195,16 @@ const CustomMetricFilterRows: FC<CustomMetricFilterRowsProps> = ({
                     />
                   )}
                 />
+              ) : (
+                // No dimension yet: show the value select disabled so the row's
+                // shape is clear before a dimension is picked.
+                <FoundationLikeMultiSelect
+                  size='Medium'
+                  placeholder={valuesPlaceholder}
+                  value={[]}
+                  isDisabled>
+                  <MultiSelectMenu>{null}</MultiSelectMenu>
+                </FoundationLikeMultiSelect>
               )}
               <div className='flex justify-end'>
                 <Button

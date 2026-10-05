@@ -35,9 +35,9 @@ export type CustomMetricDrawerLabels = {
 };
 
 /**
- * All user-facing copy for the custom-metric drawer body, resolved via
- * `tPendingTranslation` (copy isn't finalized, so the keys are intentionally
- * unregistered). Extracted from {@link CustomMetricDrawer} so the sizeable
+ * All user-facing copy for the custom-metric drawer body. Keys already
+ * registered in Translations Hub (e.g. the dropdown placeholders) use
+ * `translate`; the rest still resolve via `tPendingTranslation`. Extracted from {@link CustomMetricDrawer} so the sizeable
  * per-category / per-calculation label maps don't clutter the render. Each
  * calculation and source keeps its own key so they can be localized
  * independently.
@@ -78,9 +78,7 @@ const useCustomMetricDrawerLabels = (): CustomMetricDrawerLabels => {
         TranslationNamespace.UniverseConfigAndExperimentation,
       ),
     ),
-    sourcePlaceholder: tPendingTranslation(
-      'Select source',
-      'Placeholder for the source dropdown in the custom metric drawer.',
+    sourcePlaceholder: translate(
       translationKey(
         'Placeholder.ExperimentCreation.CustomMetricSource',
         TranslationNamespace.UniverseConfigAndExperimentation,
@@ -147,33 +145,25 @@ const useCustomMetricDrawerLabels = (): CustomMetricDrawerLabels => {
       ),
     },
     primaryPlaceholder: {
-      currency: tPendingTranslation(
-        'Select currency',
-        'Placeholder for the currency selection in the economy custom metric drawer.',
+      currency: translate(
         translationKey(
           'Placeholder.ExperimentCreation.CustomMetricCurrency',
           TranslationNamespace.UniverseConfigAndExperimentation,
         ),
       ),
-      funnel: tPendingTranslation(
-        'Select funnel',
-        'Placeholder for the funnel selection in the funnel custom metric drawer.',
+      funnel: translate(
         translationKey(
           'Placeholder.ExperimentCreation.CustomMetricFunnel',
           TranslationNamespace.UniverseConfigAndExperimentation,
         ),
       ),
-      funnelStep: tPendingTranslation(
-        'Select step',
-        'Placeholder for the funnel step selection in the funnel custom metric drawer.',
+      funnelStep: translate(
         translationKey(
           'Placeholder.ExperimentCreation.CustomMetricFunnelStep',
           TranslationNamespace.UniverseConfigAndExperimentation,
         ),
       ),
-      customEvent: tPendingTranslation(
-        'Select event type',
-        'Placeholder for the event type selection in the custom event metric drawer.',
+      customEvent: translate(
         translationKey(
           'Placeholder.ExperimentCreation.CustomMetricEventType',
           TranslationNamespace.UniverseConfigAndExperimentation,
@@ -188,9 +178,7 @@ const useCustomMetricDrawerLabels = (): CustomMetricDrawerLabels => {
         TranslationNamespace.UniverseConfigAndExperimentation,
       ),
     ),
-    calculationPlaceholder: tPendingTranslation(
-      'Select calculation',
-      'Placeholder for the calculation dropdown in the custom metric drawer.',
+    calculationPlaceholder: translate(
       translationKey(
         'Placeholder.ExperimentCreation.CustomMetricCalculation',
         TranslationNamespace.UniverseConfigAndExperimentation,
@@ -349,9 +337,7 @@ const useCustomMetricDrawerLabels = (): CustomMetricDrawerLabels => {
         TranslationNamespace.UniverseConfigAndExperimentation,
       ),
     ),
-    namePlaceholder: tPendingTranslation(
-      'Metric name',
-      'Placeholder for the metric name field in the custom metric drawer.',
+    namePlaceholder: translate(
       translationKey(
         'Placeholder.ExperimentCreation.CustomMetricName',
         TranslationNamespace.UniverseConfigAndExperimentation,

@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import {
   RAQIV2Dimension,
   RAQIV2DimensionDisplayConfig,
@@ -16,7 +16,7 @@ import { useCachedAnalyticsQueryGateway } from '../context/AnalyticsQueryGateway
 import type TDateRangeSelection from '../types/DateRangeSelection';
 import { isLoadingRAQIV2Prerequisites } from '../utils/RAQIV2InternalException';
 import resolveDateRangeSelection from '../utils/resolveDateRangeSelection';
-import type { TUseApiRequestResponse } from './useApiRequest';
+import type { TUseApiRequestOptions, TUseApiRequestResponse } from './useApiRequest';
 import useApiRequest from './useApiRequest';
 
 export type RAQIV2CombinedDimensionValuesResult = null | {
@@ -33,6 +33,7 @@ const useRAQIV2DimensionValuesRequest = (
   // [Place]`) can be narrowed by the values currently picked in sibling
   // filter dropdowns.
   filter?: readonly RAQIV2APIQueryFilter[],
+  requestOptions?: Pick<TUseApiRequestOptions, 'refetchShouldSetLoading'>,
 ): TUseApiRequestResponse<RAQIV2CombinedDimensionValuesResult> => {
   const {
     client: { getDimensionValues: platformGetDimension },
@@ -54,7 +55,7 @@ const useRAQIV2DimensionValuesRequest = (
   // we want the full set of available values, not just ones already
   // selected — and drop empty-value entries so we don't no-op filter on
   // the backend.
-  const scopingFilters = useMemo<readonly RAQIV2APIQueryFilter[] | undefined>(() => {
+  const cleanedScopingFilters = useMemo<readonly RAQIV2APIQueryFilter[] | undefined>(() => {
     if (!filter || filter.length === 0) {
       return undefined;
     }
@@ -63,6 +64,21 @@ const useRAQIV2DimensionValuesRequest = (
     );
     return cleaned.length > 0 ? cleaned : undefined;
   }, [filter, dimension]);
+
+  // Callers often build `filter` as a fresh array literal each render. Keep the
+  // previous identity while the contents are unchanged so `makeRequest` (and
+  // thus the request, and any `refetchShouldSetLoading` loading state) only
+  // changes when the scoping actually does.
+  const scopingSignature = JSON.stringify(cleanedScopingFilters ?? null);
+  const [stableScoping, setStableScoping] = useState({
+    signature: scopingSignature,
+    filters: cleanedScopingFilters,
+  });
+  if (stableScoping.signature !== scopingSignature) {
+    setStableScoping({ signature: scopingSignature, filters: cleanedScopingFilters });
+  }
+  const scopingFilters =
+    stableScoping.signature === scopingSignature ? stableScoping.filters : cleanedScopingFilters;
 
   const makeRequest = useCallback(async (): Promise<RAQIV2CombinedDimensionValuesResult> => {
     switch (dimensionValueType) {
@@ -133,7 +149,7 @@ const useRAQIV2DimensionValuesRequest = (
     scopingFilters,
   ]);
 
-  return useApiRequest(makeRequest);
+  return useApiRequest(makeRequest, requestOptions);
 };
 
 export default useRAQIV2DimensionValuesRequest;

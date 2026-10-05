@@ -170,6 +170,10 @@ const useRAQIV2DimensionChoiceRenderBundle = <T extends string>(
     // dimensions (e.g. PlaceVersion narrowed by the currently selected Place)
     // request only the relevant subset of options.
     filter?: readonly RAQIV2APIQueryFilter[];
+    // When true, `isDataLoading` flips back on whenever the request inputs
+    // change (e.g. a new dimension) instead of only on the first load, so
+    // callers never render the previous request's values as the current ones.
+    refetchShouldSetLoading?: boolean;
   },
 ): {
   enumOptions: T[];
@@ -182,6 +186,8 @@ const useRAQIV2DimensionChoiceRenderBundle = <T extends string>(
   const translationDependencies = useRAQIV2TranslationDependencies();
   const onlyFilterSupportedValues = options?.onlyFilterSupportedValues ?? false;
   const filter = options?.filter;
+  const refetchShouldSetLoading = options?.refetchShouldSetLoading ?? false;
+  const requestOptions = useMemo(() => ({ refetchShouldSetLoading }), [refetchShouldSetLoading]);
 
   const { data, isDataLoading } = useRAQIV2DimensionValuesRequest(
     resource,
@@ -189,6 +195,7 @@ const useRAQIV2DimensionChoiceRenderBundle = <T extends string>(
     contextMetrics,
     dateRangeSelection,
     filter,
+    requestOptions,
   );
   const visibleOptions: T[] = useMemo(
     () =>

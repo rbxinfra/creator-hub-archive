@@ -6,6 +6,14 @@ import { CustomMetricCategory, MAX_CUSTOM_METRIC_NAME_LENGTH } from '../types/Cu
 import type { CustomMetricCalculation } from '../types/CustomMetricCalculation';
 import { isCalculationAllowedWithFilters, stripIncompatibleFilters } from './customMetricOptions';
 
+// One filter row as edited in the drawer. Unlike a persisted `RAQIMetricFilter`,
+// a freshly added row has no dimension yet (the creator must pick one), so
+// `dimension` is nullable here; {@link draftToMetric} drops such rows.
+export type CustomMetricDraftFilter = {
+  dimension: RAQIV2Dimension | null;
+  values: string[];
+};
+
 // Draft fields that hold a category's "primary" (dimension-value) selection.
 export type PrimarySelectionField = 'currency' | 'funnel' | 'funnelStep' | 'customEvent';
 
@@ -33,7 +41,7 @@ export type CustomMetricDraft = {
   funnel: string | null; // Funnel: value for RAQIV2Dimension.FunnelName
   funnelStep: string | null; // Funnel: value for RAQIV2Dimension.FunnelStep
   customEvent: string | null; // Custom: value for RAQIV2Dimension.CustomEventName
-  filters: RAQIMetricFilter<RAQIV2Dimension>[];
+  filters: CustomMetricDraftFilter[];
 };
 
 // One primary selection: a draft field backed by an analytics dimension whose
@@ -137,8 +145,8 @@ export const getPrimaryValue = (draft: CustomMetricDraft): string | null => {
 
 // Narrow a draft back to the concrete `CustomMetric` union variant its category
 // defines, stamping the provided client id. Assumes the draft is valid
-// (see isDraftValid) — filters with no values are dropped so value-less rows the
-// user left half-open don't get persisted. A `CustomMetric` always has a
+// (see isDraftValid) — filters with no dimension or no values are dropped so
+// half-built rows the user left open don't get persisted. A `CustomMetric` always has a
 // calculation, so this throws if given a still-incomplete draft (the caller must
 // gate on `isDraftValid` first).
 export const draftToMetric = (draft: CustomMetricDraft, id: string): CustomMetric => {
@@ -150,7 +158,10 @@ export const draftToMetric = (draft: CustomMetricDraft, id: string): CustomMetri
     name: draft.name.trim(),
     calculation: draft.calculation,
     filters: draft.filters
-      .filter((filter) => filter.values.length > 0)
+      .filter(
+        (filter): filter is RAQIMetricFilter<RAQIV2Dimension> =>
+          filter.dimension !== null && filter.values.length > 0,
+      )
       .map((filter) => ({ ...filter, values: [...filter.values] })),
   };
   switch (draft.category) {

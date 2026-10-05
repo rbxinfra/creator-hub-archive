@@ -133,10 +133,11 @@ const CustomMetricDrawerContent: FC<CustomMetricDrawerContentProps> = ({
       setValue('funnel', null);
       setValue('funnelStep', null);
       setValue('customEvent', null);
-      // Drop filters whose dimension isn't valid for the new category.
+      // Drop filters whose dimension isn't valid for the new category (a row
+      // with no dimension picked yet fits any category, so it stays).
       const validDimensions = new Set<string>(FILTER_DIMENSIONS_BY_CATEGORY[next]);
-      const keptFilters = getValues('filters').filter((filter) =>
-        validDimensions.has(filter.dimension),
+      const keptFilters = getValues('filters').filter(
+        (filter) => filter.dimension === null || validDimensions.has(filter.dimension),
       );
       setValue('filters', keptFilters);
     },
@@ -250,7 +251,8 @@ const CustomMetricDrawerContent: FC<CustomMetricDrawerContentProps> = ({
                         setValue(
                           'filters',
                           getValues('filters').filter(
-                            (filter) => !incompatible.includes(filter.dimension),
+                            (filter) =>
+                              filter.dimension === null || !incompatible.includes(filter.dimension),
                           ),
                         );
                       }

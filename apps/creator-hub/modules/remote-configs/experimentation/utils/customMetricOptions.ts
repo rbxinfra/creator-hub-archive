@@ -119,14 +119,18 @@ export const isFilterDimensionAllowedForCalculation = (
 // row narrows nothing and is dropped on save (see `draftToMetric`).
 export const isCalculationAllowedWithFilters = (
   calculation: CustomMetricCalculation,
-  filters: readonly RAQIMetricFilter<RAQIV2Dimension>[],
+  // Accepts draft rows too, whose dimension may not be chosen yet.
+  filters: readonly { dimension: RAQIV2Dimension | null; values: readonly string[] }[],
 ): boolean => {
   const incompatible = getIncompatibleFilterDimensions(calculation);
   if (incompatible.length === 0) {
     return true;
   }
   return !filters.some(
-    (filter) => filter.values.length > 0 && incompatible.includes(filter.dimension),
+    (filter) =>
+      filter.dimension !== null &&
+      filter.values.length > 0 &&
+      incompatible.includes(filter.dimension),
   );
 };
 

@@ -6,6 +6,9 @@ import {
 } from '@rbx/creator-hub-analytics-config';
 import type { TRAQIV2APIMetric } from '@rbx/creator-hub-analytics-config';
 import { Dropdown, Menu, MenuItem } from '@rbx/foundation-ui';
+import { useTranslation } from '@rbx/intl';
+import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
+import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { FoundationLikeMultiSelect } from '@modules/charts-generic/components/FoundationLikeMultiSelect/FoundationLikeMultiSelect';
 import {
   Menu as MultiSelectMenu,
@@ -15,6 +18,7 @@ import type { RAQIV2APIQueryFilter, RAQIV2ChartResource } from '@modules/clients
 import useRAQIV2DimensionChoiceRenderBundle from '@modules/experience-analytics-shared/hooks/useRAQIV2DimensionChoiceRenderBundle';
 import type TDateRangeSelection from '@modules/experience-analytics-shared/types/DateRangeSelection';
 import { DateRangeSelectionType } from '@modules/experience-analytics-shared/types/DateRangeSelection';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { isValidFunnelTargetStep } from '../utils/customMetricDraft';
 
 // Fixed window for the dimension-value lookup. The value list only needs to be
@@ -55,6 +59,13 @@ export type CustomMetricDimensionValueSelectProps = {
  * single-select. Callers must ensure a real `dimension` is passed (guard the
  * "no dimension chosen yet" state upstream) so the value-fetch hook runs
  * unconditionally, per the Rules of Hooks.
+ *
+ * While the lookup is in flight (including after `dimension` / `scopingFilter`
+ * change) the dropdown is disabled with a loading placeholder, so values from a
+ * previous request are never offered as the current ones; an empty lookup
+ * likewise disables it with a placeholder saying so. A caller-disabled
+ * select (e.g. awaiting the selection it is scoped by) keeps the caller's
+ * placeholder.
  */
 const CustomMetricDimensionValueSelect: FC<CustomMetricDimensionValueSelectProps> = ({
   resource,
@@ -70,6 +81,7 @@ const CustomMetricDimensionValueSelect: FC<CustomMetricDimensionValueSelectProps
   hasError = false,
   hint,
 }) => {
+  const { tPendingTranslation } = useTranslationWrapper(useTranslation());
   const {
     enumOptions: dimensionOptions,
     isDataLoading,
@@ -79,7 +91,7 @@ const CustomMetricDimensionValueSelect: FC<CustomMetricDimensionValueSelectProps
     dimension,
     contextMetrics,
     VALUE_LOOKUP_DATE_RANGE,
-    { onlyFilterSupportedValues: true, filter: scopingFilter },
+    { onlyFilterSupportedValues: true, filter: scopingFilter, refetchShouldSetLoading: true },
   );
 
   const enumOptions =
@@ -88,6 +100,36 @@ const CustomMetricDimensionValueSelect: FC<CustomMetricDimensionValueSelectProps
       : dimensionOptions;
   const isChoiceDisabled = isDisabled || isDataLoading || enumOptions.length === 0;
 
+  // The placeholder doubles as the lookup status while there is nothing to pick.
+  // An existing selection still renders over it (it's only shown when empty).
+  const getStatusPlaceholder = (): string => {
+    if (isDisabled) {
+      return placeholder;
+    }
+    if (isDataLoading) {
+      return tPendingTranslation(
+        'Loading...',
+        'Placeholder of a disabled custom metric value dropdown while its available values are being fetched.',
+        translationKey(
+          'Message.ExperimentCreation.CustomMetricValuesLoading',
+          TranslationNamespace.UniverseConfigAndExperimentation,
+        ),
+      );
+    }
+    if (enumOptions.length === 0) {
+      return tPendingTranslation(
+        'No values',
+        'Placeholder of a disabled custom metric value dropdown when the selected dimension has no values to choose from.',
+        translationKey(
+          'Message.ExperimentCreation.CustomMetricValuesEmpty',
+          TranslationNamespace.UniverseConfigAndExperimentation,
+        ),
+      );
+    }
+    return placeholder;
+  };
+  const statusPlaceholder = getStatusPlaceholder();
+
   if (multiple) {
     const formatValue = (selected: string[]) =>
       selected.length === 0 ? '' : selected.map((option) => formatOption(option)).join(', ');
@@ -95,7 +137,7 @@ const CustomMetricDimensionValueSelect: FC<CustomMetricDimensionValueSelectProps
     return (
       <FoundationLikeMultiSelect
         size='Medium'
-        placeholder={placeholder}
+        placeholder={statusPlaceholder}
         value={value}
         onValueChange={onChange}
         onOpenChange={(open) => {
@@ -122,7 +164,7 @@ const CustomMetricDimensionValueSelect: FC<CustomMetricDimensionValueSelectProps
   return (
     <Dropdown
       size='Medium'
-      placeholder={placeholder}
+      placeholder={statusPlaceholder}
       value={dropdownValue}
       isDisabled={isChoiceDisabled}
       hasError={hasError}
