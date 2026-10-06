@@ -5,14 +5,24 @@ import { useCurrentGame } from '@modules/providers/game/GameProvider';
 const useUniverseRelatedSession = () => {
   const { query } = useRouter();
   const { gameDetails, isErrorLoadingGame, isLoadingGame } = useCurrentGame();
-  const hasUniverseId = gameDetails?.id != null;
+  const loadedUniverseId = gameDetails?.id;
+  const hasUniverseId = loadedUniverseId != null;
   const sessionId = typeof query.sessionId === 'string' ? query.sessionId : undefined;
+  const routeUniverseId = typeof query.id === 'string' ? Number(query.id) : undefined;
+  // `GameProvider` stays mounted across experience pages, and while it fetches the experience a new
+  // URL points at, it keeps serving the previous one's details without reporting a load. Pages built
+  // on this hook would otherwise spend that moment querying the previous experience under the new
+  // URL. That includes the session browser deciding which saved filters to restore, whose place,
+  // version, and event filters only make sense for the experience they came from. Until the loaded
+  // experience is the one in the URL, it reports no universe and a load in progress. The pages then
+  // show their loading state, and mount fresh for the new experience once it arrives.
+  const isLoadedUniverseForRoute = loadedUniverseId != null && loadedUniverseId === routeUniverseId;
 
   return {
-    universeId: gameDetails?.id ?? uninitializedUniverseId,
+    universeId: isLoadedUniverseForRoute ? loadedUniverseId : uninitializedUniverseId,
     sessionId,
     isErrorLoadingUniverse: isErrorLoadingGame ? true : !hasUniverseId,
-    isLoadingUniverse: isLoadingGame,
+    isLoadingUniverse: isLoadingGame || (hasUniverseId && !isLoadedUniverseForRoute),
   };
 };
 

@@ -3,6 +3,7 @@ import { useCallback, useMemo } from 'react';
 import NextLink from 'next/link';
 import { StatusBadge, Tooltip, TooltipTrigger } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
+import { useLocalStorage } from '@rbx/react-utilities';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import withNamespaceSwitchedTranslation from '@modules/analytics-translations/withNamespaceSwitchedTranslation';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
@@ -33,6 +34,7 @@ import { getClientSessionStatusBadge } from '../utils/clientSessionStatusBadgeVa
 
 const DEFAULT_PAGE_SIZE = 10;
 const ROWS_PER_PAGE_OPTIONS = [10, 25, 50];
+const PAGE_SIZE_STORAGE_KEY = 'creator-hub:client-session-browser-page-size';
 
 enum ClientSessionBrowserColumnKey {
   Status = 'status',
@@ -178,6 +180,13 @@ const ClientSessionBrowserTable: FC<ClientSessionBrowserTableProps> = ({
   );
 
   const sessions = useMemo<ClientSession[]>(() => [...(data ?? [])], [data]);
+  const [storedPageSize, setStoredPageSize] = useLocalStorage<number>(
+    PAGE_SIZE_STORAGE_KEY,
+    DEFAULT_PAGE_SIZE,
+  );
+  const controlledPageSize = ROWS_PER_PAGE_OPTIONS.includes(storedPageSize)
+    ? storedPageSize
+    : DEFAULT_PAGE_SIZE;
   const {
     paginatedData,
     page,
@@ -188,7 +197,10 @@ const ClientSessionBrowserTable: FC<ClientSessionBrowserTableProps> = ({
     setPageSize,
     hasNext,
     hasPrevious,
-  } = useLocalPaginatedAdapter(sessions, DEFAULT_PAGE_SIZE);
+  } = useLocalPaginatedAdapter(sessions, DEFAULT_PAGE_SIZE, {
+    pageSize: controlledPageSize,
+    onPageSizeChange: setStoredPageSize,
+  });
 
   const rowData = useMemo<ClientSessionBrowserRow[]>(
     () =>

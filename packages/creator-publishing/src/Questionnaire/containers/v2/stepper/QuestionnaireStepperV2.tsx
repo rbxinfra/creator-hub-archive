@@ -246,7 +246,13 @@ const QuestionnaireStepperV2: FunctionComponent<QuestionnaireStepperV2Props> = (
               backgroundColor: theme.palette.navigation.default,
               overflow: 'hidden',
             }}>
-            <Stepper steps={steps} currentStepIndex={activeStep} size='Medium' />
+            {/* Stepper hides its scrollbar only via `scrollbar-width`, which WebKit < 18.2 ignores. */}
+            <Stepper
+              className='[&::-webkit-scrollbar]:[display:none]'
+              steps={steps}
+              currentStepIndex={activeStep}
+              size='Medium'
+            />
           </div>
 
           {activeStep < additionalStepIndex && (

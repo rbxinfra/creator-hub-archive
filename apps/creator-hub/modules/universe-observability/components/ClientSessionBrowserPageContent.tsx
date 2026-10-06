@@ -10,7 +10,7 @@ import DateRangeControl from './DateRangeControl';
 
 const ClientSessionBrowserPageContent: FC<{ universeId: number }> = ({ universeId }) => {
   const { dateRange, sessionFilters, updateDateRange, updateSessionFilters, isUrlReady } =
-    useSessionBrowserFilters();
+    useSessionBrowserFilters(universeId);
   const queryOptions = useMemo(() => {
     const bounds = getDateRangeBounds(dateRange);
     return SessionFilterOptionsSchema.parse({
@@ -20,6 +20,9 @@ const ClientSessionBrowserPageContent: FC<{ universeId: number }> = ({ universeI
     });
   }, [dateRange, sessionFilters]);
 
+  // Not ready until the router has read the URL and any filters the creator left the browser on
+  // have been restored into it. Rendering earlier would query the default filters, then query again
+  // once the real ones arrived.
   if (!isUrlReady) {
     return null;
   }

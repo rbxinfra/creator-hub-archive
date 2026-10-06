@@ -25,7 +25,7 @@ export const getQueryString = (query: QueryRecord, key: string): string | undefi
   return Array.isArray(value) ? value[0] : value;
 };
 
-const toStringList = (value: string | string[] | undefined): string[] => {
+export const toStringList = (value: string | string[] | undefined): string[] => {
   if (value === undefined) {
     return [];
   }

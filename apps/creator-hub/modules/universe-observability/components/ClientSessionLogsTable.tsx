@@ -1,5 +1,6 @@
 import type { FC } from 'react';
 import { useCallback, useMemo, useState } from 'react';
+import useClientSessionLogSeverities from '../hooks/useClientSessionLogSeverities';
 import useClientSessionLogsTable from '../hooks/useClientSessionLogsTable';
 import useClientSessionMetadata from '../hooks/useClientSessionMetadata';
 import { LogSeverity } from '../types/LogSeverity';
@@ -9,15 +10,8 @@ import ClientSessionLogsDownloadButton from './ClientSessionLogsDownloadButton';
 import LogSearchInput from './LogSearchInput';
 import SeveritySelector from './SeveritySelector';
 
-const CLIENT_LOG_SEVERITIES = [
-  LogSeverity.Output,
-  LogSeverity.Info,
-  LogSeverity.Warning,
-  LogSeverity.Error,
-] as const;
-
-// An empty selection means every severity, which is also how the table starts out.
-const NO_SEVERITIES: LogSeverity[] = [];
+// Output and Info logs still appear in the table; creators just can't filter down to them.
+const CLIENT_LOG_SEVERITIES = [LogSeverity.Warning, LogSeverity.Error] as const;
 
 // The logs table is the last thing on the page, so it takes the viewport left over after the page
 // chrome above it (app header, breadcrumbs, session title, section heading, and the filter row)
@@ -33,7 +27,9 @@ type ClientSessionLogsTableProps = {
 };
 
 const ClientSessionLogsTable: FC<ClientSessionLogsTableProps> = ({ universeId, sessionId }) => {
-  const [severities, setSeverities] = useState<LogSeverity[]>(NO_SEVERITIES);
+  // Carried from session to session, so triaging one session after another keeps the same
+  // severity filter. An empty selection means every severity.
+  const [severities, setSeverities] = useClientSessionLogSeverities(CLIENT_LOG_SEVERITIES);
   const [logSearchKey, setLogSearchKey] = useState('');
   const filter = useMemo(() => getLogFilter(severities, logSearchKey), [logSearchKey, severities]);
   const handleLogSearchChange = useCallback((nextLogSearchKey: string) => {

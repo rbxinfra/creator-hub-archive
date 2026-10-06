@@ -20,6 +20,7 @@ import {
   dateRangeToQueryParams,
   getQueryString,
   replaceManagedQueryParams,
+  toStringList,
   urlParamsToDateRange,
   type QueryRecord,
   type QueryValue,
@@ -343,11 +344,28 @@ const drawerFiltersToQueryParams = (filters: SessionFilters): Record<string, Que
   return queryParams;
 };
 
+const sessionBrowserFiltersToQueryParams = (
+  dateRange: DateRangeSelection,
+  sessionFilters: SessionFilters,
+): Record<string, QueryValue> => ({
+  ...dateRangeToQueryParams(DateRangeSelectionSchema.parse(dateRange)),
+  ...drawerFiltersToQueryParams(SessionFilterFormSchema.parse(sessionFilters)),
+});
+
 /** URL query → validated date range and applied session filters. */
 export const urlParamsToSessionBrowserFilters = (query: QueryRecord) => ({
   dateRange: urlParamsToDateRange(query),
   ...parseDrawerFilters(query),
 });
+
+/**
+ * Whether the URL query sets any session browser filter, the date range included.
+ *
+ * Tells a return through a link that dropped the filters (bare URL) apart from one that kept them,
+ * like Back. Saved filters are only restored into the bare one; filters in the URL always win.
+ */
+export const hasSessionBrowserFilterParams = (query: QueryRecord): boolean =>
+  MANAGED_QUERY_KEYS.some((key) => query[key] !== undefined);
 
 /** Applied date range and session filters → URL query (shallow replace). */
 export const syncSessionBrowserFiltersToUrl = (
@@ -355,12 +373,47 @@ export const syncSessionBrowserFiltersToUrl = (
   dateRange: DateRangeSelection,
   sessionFilters: SessionFilters,
 ): void => {
-  const parsedDateRange = DateRangeSelectionSchema.parse(dateRange);
-  const parsedSessionFilters = SessionFilterFormSchema.parse(sessionFilters);
-  const newParams: Record<string, QueryValue> = {
-    ...dateRangeToQueryParams(parsedDateRange),
-    ...drawerFiltersToQueryParams(parsedSessionFilters),
-  };
+  replaceManagedQueryParams(
+    router,
+    MANAGED_QUERY_KEYS,
+    sessionBrowserFiltersToQueryParams(dateRange, sessionFilters),
+  );
+};
 
-  replaceManagedQueryParams(router, MANAGED_QUERY_KEYS, newParams);
+/**
+ * Applied date range and session filters → query string; the default filters serialize to `''`.
+ *
+ * This is the form the browser saves its filters in while a creator looks at a session. It's
+ * written exactly the way the URL is, so restoring the filters later is the same as reading them
+ * from the URL.
+ */
+export const sessionBrowserFiltersToSearch = (
+  dateRange: DateRangeSelection,
+  sessionFilters: SessionFilters,
+): string => {
+  const searchParams = new URLSearchParams();
+  Object.entries(sessionBrowserFiltersToQueryParams(dateRange, sessionFilters)).forEach(
+    ([key, value]) => {
+      toStringList(value).forEach((entry) => {
+        searchParams.append(key, entry);
+      });
+    },
+  );
+  return searchParams.toString();
+};
+
+/**
+ * Query string → validated date range and session filters, dropping anything the browser can't read.
+ *
+ * Reads back filters saved by `sessionBrowserFiltersToSearch`. They go through the same validation
+ * as the URL because they can outlive a deploy: a filter removed or renamed in between is dropped
+ * instead of being sent to the API.
+ */
+export const searchToSessionBrowserFilters = (search: string) => {
+  const searchParams = new URLSearchParams(search);
+  return urlParamsToSessionBrowserFilters(
+    Object.fromEntries(
+      [...new Set(searchParams.keys())].map((key) => [key, searchParams.getAll(key)]),
+    ),
+  );
 };

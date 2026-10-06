@@ -1,19 +1,40 @@
-import { useCallback, useMemo, useState, useEffect } from 'react';
+import { useCallback, useMemo, useState } from 'react';
+
+type LocalPaginatedAdapterOptions = {
+  /** Owns the page size outside the hook, e.g. to persist it; `initialPageSize` is then unused. */
+  readonly pageSize?: number;
+  readonly onPageSizeChange?: (pageSize: number) => void;
+};
 
 // Create fake pagination with local data
-const useLocalPaginatedAdapter = <T>(data: T[], initialPageSize: number = 10) => {
+const useLocalPaginatedAdapter = <T>(
+  data: T[],
+  initialPageSize = 10,
+  { pageSize: controlledPageSize, onPageSizeChange }: LocalPaginatedAdapterOptions = {},
+) => {
   const [page, setPage] = useState(0);
-  const [pageSize, setPageSize] = useState(initialPageSize);
+  const [uncontrolledPageSize, setUncontrolledPageSize] = useState(initialPageSize);
+  const pageSize = controlledPageSize ?? uncontrolledPageSize;
+  const [pagedData, setPagedData] = useState(data);
+  const [pagedPageSize, setPagedPageSize] = useState(pageSize);
+
+  // Adjusting during render rather than in an effect skips a frame of the stale page. New data
+  // starts again from the first page; a new page size, wherever it was set, keeps the first visible
+  // row in view.
+  if (pagedData !== data) {
+    setPagedData(data);
+    setPagedPageSize(pageSize);
+    setPage(0);
+  } else if (pagedPageSize !== pageSize) {
+    setPagedPageSize(pageSize);
+    setPage(Math.floor((page * pagedPageSize) / pageSize));
+  }
 
   const paginatedData = useMemo(() => {
     const start = page * pageSize;
     const end = start + pageSize;
     return data.slice(start, end);
   }, [data, page, pageSize]);
-
-  useEffect(() => {
-    setPage(0);
-  }, [data]);
 
   const total = useMemo(() => data.length, [data]);
 
@@ -27,10 +48,10 @@ const useLocalPaginatedAdapter = <T>(data: T[], initialPageSize: number = 10) =>
 
   const setPageSizeCallback = useCallback(
     (newPageSize: number) => {
-      setPageSize(newPageSize);
-      setPage((currentPage) => Math.floor((currentPage * pageSize) / newPageSize));
+      setUncontrolledPageSize(newPageSize);
+      onPageSizeChange?.(newPageSize);
     },
-    [pageSize],
+    [onPageSizeChange],
   );
 
   const hasNext = useMemo(() => page * pageSize + pageSize < total, [page, pageSize, total]);

@@ -30,6 +30,11 @@ const parseClientSession = (session: PlaySession): ClientSession[] => {
   return [parseResult.data];
 };
 
+// Module-level so React Query reruns it only when the response changes, not on every render;
+// tables paginating these rows rely on the array keeping its identity between renders.
+const selectClientSessions = (sessions: PlaySession[]): ClientSession[] =>
+  sessions.flatMap(parseClientSession);
+
 // The play-session-query endpoint has no cursor and caps its result set (currently 500 rows),
 // so this hook fetches the full capped list once and the table paginates over it client-side.
 const useClientSessions = ({ universeId, ...filterOptions }: UseClientSessionsParams) => {
@@ -51,7 +56,7 @@ const useClientSessions = ({ universeId, ...filterOptions }: UseClientSessionsPa
       return response.playSessions ?? [];
     },
     enabled: universeId != null && universeId > 0,
-    select: (sessions) => sessions.flatMap(parseClientSession),
+    select: selectClientSessions,
   });
 };
 

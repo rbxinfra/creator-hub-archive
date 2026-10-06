@@ -34,7 +34,14 @@ const QuestionnaireSectionSteps: FunctionComponent<TQuestionnaireSectionStepsPro
       className='[&_[role=listitem]:has(.icon-filled-check)]:cursor-pointer'
       role='presentation'
       onClick={goToClickedStep}>
-      <Stepper steps={steps} currentStepIndex={activeStepIndex} size={questionnaireStepper.size} />
+      {/* Stepper hides its scrollbar only via `scrollbar-width`, which WebKit < 18.2 ignores in
+          favour of Studio's styled `::-webkit-scrollbar`. */}
+      <Stepper
+        className='[&::-webkit-scrollbar]:[display:none]'
+        steps={steps}
+        currentStepIndex={activeStepIndex}
+        size={questionnaireStepper.size}
+      />
     </div>
   );
 };
