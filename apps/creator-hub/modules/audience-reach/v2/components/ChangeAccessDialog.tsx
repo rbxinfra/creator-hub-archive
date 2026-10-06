@@ -173,9 +173,10 @@ const ChangeAccessDialogContent = ({
     }
   }, [handleClose, isPending, isRestricted, mode, mutateAsync]);
 
-  const heading = translateWithNamespace(
+  const heading = translateWithNamespace(TranslationNamespace.Publishing, 'Action.ManageAccess');
+  const subtitle = translateWithNamespace(
     TranslationNamespace.AudienceReach,
-    'Heading.ChangeAccess',
+    'Description.ManageAccess',
   );
 
   return (
@@ -188,7 +189,10 @@ const ChangeAccessDialogContent = ({
       closeLabel={translateWithNamespace(TranslationNamespace.Controls, 'Action.Close')}>
       <DialogContent className='!min-width-[320px] width-full'>
         <DialogBody className='flex flex-col gap-large'>
-          <DialogTitle className='text-heading-small margin-y-none'>{heading}</DialogTitle>
+          <div className='flex flex-col gap-xsmall'>
+            <DialogTitle className='text-heading-small margin-y-none'>{heading}</DialogTitle>
+            <p className='text-body-medium margin-none'>{subtitle}</p>
+          </div>
           {isLoading ? (
             <div className='flex justify-center items-center padding-y-xlarge'>
               <CircularProgress />
@@ -281,6 +285,7 @@ const TranslatedChangeAccessDialogContent = withTranslation(ChangeAccessDialogCo
   TranslationNamespace.AudienceReach,
   TranslationNamespace.ConfigureItem,
   TranslationNamespace.Controls,
+  TranslationNamespace.Publishing,
 ]);
 
 export const openChangeAccessDialog = (

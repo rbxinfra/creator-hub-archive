@@ -26,6 +26,7 @@ export const AudienceReachDestination = {
   AccountSecurity: 'AccountSecurity',
   Questionnaire: 'Questionnaire',
   ExpediteReview: 'ExpediteReview',
+  EnrollAllowlist: 'EnrollAllowlist',
   RefundExpeditedFee: 'RefundExpeditedFee',
   PayPublishingFee: 'PayPublishingFee',
 } as const;
@@ -53,8 +54,15 @@ type TRequirementDestination = {
   destination?: TAudienceReachDestination;
 };
 
-export type TAudienceReachRequirementsModel = {
+export type TAudienceReachNoticesModel = {
   reviewState?: TAudienceReachReviewState;
+  isRestricted: boolean;
+  isDiscoveryBlocked: boolean;
+  isPublishingTierAtRisk: boolean;
+};
+
+export type TAudienceReachRequirementsModel = TAudienceReachNoticesModel & {
+  isAges18Plus: boolean;
   identityVerification: TIdentityVerificationRequirement & TRequirementDestination;
   twoStepVerification: TTwoStepVerificationRequirement & TRequirementDestination;
   contentRating: {
@@ -180,11 +188,10 @@ const mapHighlyEngagedPlayers = (
     expeditedFee.status === PublishingFeeStatusEnum.Paid
       ? toDate(expeditedFee.refundAvailableAt)
       : undefined;
-  // Matches v2, which only offers expediting when core-content sends the upsell and the experience
-  // isn't eligible for allowlist self-enrollment instead.
+  // Matches v2: allowlist self-enrollment replaces the paid expedite upsell when both would apply.
+  const canEnrollAllowlist = noticeKeys.has(AudienceReachNoticeKeyEnum.AllowlistSelfEnrollment);
   const canExpedite =
-    noticeKeys.has(AudienceReachNoticeKeyEnum.ExpeditedUpsell) &&
-    !noticeKeys.has(AudienceReachNoticeKeyEnum.AllowlistSelfEnrollment);
+    noticeKeys.has(AudienceReachNoticeKeyEnum.ExpeditedUpsell) && !canEnrollAllowlist;
   const isExpedited =
     expeditedFee.status === PublishingFeeStatusEnum.Paid ||
     noticeKeys.has(AudienceReachNoticeKeyEnum.ExpeditedPending) ||
@@ -210,11 +217,21 @@ const mapHighlyEngagedPlayers = (
     state = 'Complete';
   } else {
     state = 'Incomplete';
-    destination = canExpedite ? AudienceReachDestination.ExpediteReview : undefined;
+    if (canEnrollAllowlist) {
+      destination = AudienceReachDestination.EnrollAllowlist;
+    } else if (canExpedite) {
+      destination = AudienceReachDestination.ExpediteReview;
+    }
   }
 
   return {
     state,
+    incompleteOffer:
+      destination === AudienceReachDestination.EnrollAllowlist
+        ? 'Allowlist'
+        : destination === AudienceReachDestination.ExpediteReview
+          ? 'Expedite'
+          : undefined,
     count: players.engagedPlayersCount ?? 0,
     updatedAt: parseAudienceReachUtcDate(players.updatedAt),
     refundEligibleAt: state === 'ExpeditedReview' ? refundEligibleAt : undefined,
@@ -261,13 +278,35 @@ const mapPublishingFee = (
   }
 };
 
-export const mapAudienceReachRequirements = (
-  input: TMapAudienceReachRequirementsInput,
-): TAudienceReachRequirementsModel => {
-  const noticeKeys = new Set((input.reach.notices ?? []).map((notice) => notice.key));
+const getNoticeKeys = (reach: TPublishingAudienceReach) =>
+  new Set((reach.notices ?? []).map((notice) => notice.key));
+
+export const mapAudienceReachNotices = (
+  reach: TPublishingAudienceReach,
+): TAudienceReachNoticesModel => {
+  const noticeKeys = getNoticeKeys(reach);
 
   return {
     reviewState: mapReviewState(noticeKeys),
+    isRestricted: noticeKeys.has(AudienceReachNoticeKeyEnum.Restricted),
+    isDiscoveryBlocked: noticeKeys.has(AudienceReachNoticeKeyEnum.DiscoveryBlocked),
+    isPublishingTierAtRisk: noticeKeys.has(AudienceReachNoticeKeyEnum.PublishingTierAtRisk),
+  };
+};
+
+// 18+ games can never reach players under 16, so Kids & Select steps don't apply to them.
+const ADULT_MINIMUM_AGE = 18;
+
+export const mapAudienceReachRequirements = (
+  input: TMapAudienceReachRequirementsInput,
+): TAudienceReachRequirementsModel => {
+  const noticeKeys = getNoticeKeys(input.reach);
+
+  return {
+    ...mapAudienceReachNotices(input.reach),
+    isAges18Plus:
+      !input.reach.contentMaturity.isUnrated &&
+      input.reach.contentMaturity.minimumAge >= ADULT_MINIMUM_AGE,
     identityVerification: mapIdentityVerification(input),
     twoStepVerification: mapTwoStepVerification(input),
     contentRating: {

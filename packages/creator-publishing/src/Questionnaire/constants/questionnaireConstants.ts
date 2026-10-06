@@ -92,3 +92,12 @@ export const POLICY_API_LINKS = `${getProductionCreatorHubUrl(process.env.buildT
 export const EXPERIENCE_GUIDELINES_LINKS = `${getProductionCreatorHubUrl(process.env.buildTarget as TBuildTarget)}/docs/production/promotion/experience-guidelines`;
 
 export const UNITED_KINGDOM_COUNTRY_CODE = 'GB';
+
+// Foundation's Accordion `hasDivider` skips the last item and only applies within one Accordion,
+// so questionnaire accordions draw their own bottom divider under every section.
+export const ACCORDION_DIVIDER_CLASS_NAME =
+  'stroke-default [border-bottom-style:solid] [border-bottom-width:var(--stroke-standard)]';
+
+// Foundation wraps trigger children in a content-sized span; grow it so trigger rows can push
+// status badges and icons to the trailing edge with `justify-between`.
+export const ACCORDION_TRIGGER_CLASS_NAME = '[&>div>span]:grow-1';

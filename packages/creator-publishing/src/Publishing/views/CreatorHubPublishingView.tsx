@@ -1,11 +1,15 @@
 import React, { type FunctionComponent, type ReactNode, useCallback, useState } from 'react';
-import { UniverseAudienceReachEnum } from '@rbx/client-core-content-api/v1';
+import {
+  AudienceReachNoticeKeyEnum,
+  UniverseAudienceReachEnum,
+} from '@rbx/client-core-content-api/v1';
 import { Card } from '@rbx/foundation-ui';
 import QuestionnaireIntro from '../../Questionnaire/QuestionnaireIntro';
 import type { TPublishingOperationStatus } from '../../telemetry/publishingEvents';
 import AgeVerificationDialog from '../age-verification/AgeVerificationDialog';
 import {
   usePublishing,
+  type TPublishingAudienceReachSlots,
   type TPublishingQuestionnairePurpose,
   type TPublishingStep,
 } from '../contexts/PublishingContext';
@@ -25,6 +29,15 @@ import PublishingViewFadeIn, { type TPublishingViewDestination } from './Publish
 
 const noop = () => {};
 const noopPlaytest: (experienceUrl: string) => void = () => {};
+
+const isAudienceReachSlots = (
+  value: ReactNode | TPublishingAudienceReachSlots,
+): value is TPublishingAudienceReachSlots =>
+  typeof value === 'object' &&
+  value !== null &&
+  !Array.isArray(value) &&
+  !React.isValidElement(value) &&
+  'content' in value;
 
 type TCreatorHubPublishingDestination = Exclude<
   TPublishingViewDestination,
@@ -120,8 +133,8 @@ const CreatorHubPublishingView: FunctionComponent = () => {
     [actions],
   );
 
-  const renderAudienceReachSection = () =>
-    host.renderAudienceReach?.({
+  const renderAudienceReachSection = (): TPublishingAudienceReachSlots => {
+    const rendered = host.renderAudienceReach?.({
       universeId,
       isPrivate:
         statusSectionError === undefined
@@ -134,7 +147,19 @@ const CreatorHubPublishingView: FunctionComponent = () => {
       isAgeVerificationPolling: configuration.isAgeVerificationPolling,
     });
 
+    if (rendered === undefined || rendered === null) {
+      return { content: null };
+    }
+    if (isAudienceReachSlots(rendered)) {
+      return rendered;
+    }
+    return { content: rendered };
+  };
+
   const universeAudienceReach = audienceReach?.universeAudienceReach;
+  const isRestricted =
+    audienceReach?.notices?.some(({ key }) => key === AudienceReachNoticeKeyEnum.Restricted) ===
+    true;
   const statusSummaryVariant =
     universeAudienceReach === undefined
       ? undefined
@@ -147,10 +172,12 @@ const CreatorHubPublishingView: FunctionComponent = () => {
     statusSectionError !== undefined &&
     (destination === 'status' || destination === 'unpublished')
   ) {
+    const audienceReachSlots = renderAudienceReachSection();
     baseView = (
       <div
         data-publishing-transition-content
         className='flex max-width-[800px] flex-col gap-xxlarge '>
+        {audienceReachSlots.notices}
         <Card variant='Emphasis' density='Comfortable'>
           <div className='flex flex-col gap-xxlarge'>
             {statusSummaryVariant === undefined ? (
@@ -169,11 +196,12 @@ const CreatorHubPublishingView: FunctionComponent = () => {
                 onPlaytest={noopPlaytest}
                 useCreatorHubStatusLayout
                 hideActions
+                isRestricted={isRestricted}
               />
             )}
           </div>
         </Card>
-        {renderAudienceReachSection()}
+        {audienceReachSlots.content}
       </div>
     );
   } else if (destination === 'configuring') {
@@ -193,10 +221,12 @@ const CreatorHubPublishingView: FunctionComponent = () => {
   } else if (destination === 'unpublished') {
     baseView = <UnpublishedExperience onOpenStudio={actions.openStudio} />;
   } else {
+    const audienceReachSlots = renderAudienceReachSection();
     baseView = (
       <div
         data-publishing-transition-content
         className='flex max-width-[800px] flex-col gap-xxlarge '>
+        {audienceReachSlots.notices}
         {configuration.publishErrorKey !== undefined && (
           <PublishingErrorAlert translationKey={configuration.publishErrorKey} />
         )}
@@ -211,6 +241,7 @@ const CreatorHubPublishingView: FunctionComponent = () => {
             onPlaytest={actions.onPlaytest}
             useCreatorHubStatusLayout
             onManageAccess={host.onManageAccess === undefined ? undefined : handleManageAccess}
+            isRestricted={isRestricted}
           />
           {status.isPrivate && (
             <div className='padding-top-xxlarge'>
@@ -235,7 +266,7 @@ const CreatorHubPublishingView: FunctionComponent = () => {
             </div>
           )}
         </Card>
-        {renderAudienceReachSection()}
+        {audienceReachSlots.content}
       </div>
     );
   }

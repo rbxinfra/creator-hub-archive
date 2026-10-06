@@ -17,6 +17,7 @@ import {
   parentLinkActionUrl,
 } from '@modules/publishing-permissions/constants/tiers';
 import { PublishingPermissionsRoute } from '../../v1/constants/audienceReachConstants';
+import { useEnrollAllowlistSelfEnrollment } from '../../v1/hooks/useAllowlistSelfEnrollment';
 import {
   contentRatingDetailsQueryKey,
   useContentRatingDetails,
@@ -108,6 +109,8 @@ const AudienceReachV3Container: FC<TPublishingAudienceReachProps> = ({
   // Captured once so the refund-eligible row doesn't flip between renders.
   const [renderedAt] = useState(() => Date.now());
   const [snackbarMessage, setSnackbarMessage] = useState<string | null>(null);
+  const { mutateAsync: enrollAllowlist, isPending: isEnrollingAllowlist } =
+    useEnrollAllowlistSelfEnrollment(universeId);
 
   const selectDestination = useCallback(
     (destination: TAudienceReachDestination) => {
@@ -138,11 +141,40 @@ const AudienceReachV3Container: FC<TPublishingAudienceReachProps> = ({
         case AudienceReachDestination.RefundExpeditedFee:
           setIsExpeditedDialogOpen(true);
           return;
+        case AudienceReachDestination.EnrollAllowlist:
+          if (isEnrollingAllowlist) {
+            return;
+          }
+          void enrollAllowlist()
+            .then(() => {
+              setSnackbarMessage(
+                translateWithNamespace(
+                  TranslationNamespace.AudienceReach,
+                  'Message.SelfEnrollmentSuccess',
+                ),
+              );
+            })
+            .catch(() => {
+              setSnackbarMessage(
+                translateWithNamespace(
+                  TranslationNamespace.AudienceReach,
+                  'Message.SelfEnrollmentFailed',
+                ),
+              );
+            });
+          return;
         case AudienceReachDestination.PayPublishingFee:
           setIsFeeDialogOpen(true);
       }
     },
-    [onOpenQuestionnaire, router, startEligibilityPolling],
+    [
+      enrollAllowlist,
+      isEnrollingAllowlist,
+      onOpenQuestionnaire,
+      router,
+      startEligibilityPolling,
+      translateWithNamespace,
+    ],
   );
 
   const reach = useMemo((): TAudienceReachV3Props | undefined => {
@@ -166,7 +198,7 @@ const AudienceReachV3Container: FC<TPublishingAudienceReachProps> = ({
     const select = (destination?: TAudienceReachDestination) =>
       destination === undefined ? undefined : () => selectDestination(destination);
     const {
-      reviewState,
+      isAges18Plus,
       identityVerification,
       twoStepVerification,
       contentRating,
@@ -176,7 +208,7 @@ const AudienceReachV3Container: FC<TPublishingAudienceReachProps> = ({
 
     return {
       publicationState: isPrivate ? 'Playtest' : 'Public',
-      reviewState,
+      isAges18Plus,
       requirements: {
         identityVerification: {
           variant: identityVerification.variant,
@@ -194,6 +226,7 @@ const AudienceReachV3Container: FC<TPublishingAudienceReachProps> = ({
         },
         highlyEngagedPlayers: {
           state: highlyEngagedPlayers.state,
+          incompleteOffer: highlyEngagedPlayers.incompleteOffer,
           count: highlyEngagedPlayers.count,
           updatedAt: highlyEngagedPlayers.updatedAt,
           refundEligibleAt: highlyEngagedPlayers.refundEligibleAt,
@@ -299,4 +332,7 @@ const AudienceReachV3Container: FC<TPublishingAudienceReachProps> = ({
   );
 };
 
-export default withTranslation(AudienceReachV3Container, [TranslationNamespace.AudienceReach]);
+export default withTranslation(AudienceReachV3Container, [
+  TranslationNamespace.AudienceReach,
+  TranslationNamespace.PublicPublish,
+]);

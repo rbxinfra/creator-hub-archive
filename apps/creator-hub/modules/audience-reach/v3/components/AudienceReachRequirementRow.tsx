@@ -68,6 +68,7 @@ const DetailedRequirementRow: FC<TAudienceReachRequirementRowProps> = ({
   infoTooltipLabel,
   status,
   onSelect,
+  isDisabled = false,
   statusLabel,
 }) => {
   const id = useId();
@@ -75,6 +76,7 @@ const DetailedRequirementRow: FC<TAudienceReachRequirementRowProps> = ({
   const titleId = `${id}-title`;
   const descriptionId = `${id}-description`;
   const footerId = `${id}-footer`;
+  const canSelect = onSelect !== undefined && !isDisabled;
 
   return (
     <li className='[list-style:none]'>
@@ -82,8 +84,9 @@ const DetailedRequirementRow: FC<TAudienceReachRequirementRowProps> = ({
         className={clsx(
           'relative flex gap-medium padding-x-xlarge',
           status === 'Complete' && COMPLETE_TEXT_CLASS_NAME,
+          isDisabled && 'opacity-[0.5]',
         )}>
-        {onSelect ? (
+        {canSelect ? (
           // oxlint-disable-next-line react/forbid-elements -- Foundation's ListItem is the matching row control, but it can't render a footer or host the info button without nesting buttons, so this native button stretches behind the row content.
           <button
             type='button'
@@ -113,7 +116,7 @@ const DetailedRequirementRow: FC<TAudienceReachRequirementRowProps> = ({
             </div>
             <div className='content-default text-align-x-start padding-top-xsmall text-body-medium'>
               {description ? <span id={descriptionId}>{description}</span> : null}
-              {infoTooltip && infoTooltipLabel ? (
+              {infoTooltip && infoTooltipLabel && !isDisabled ? (
                 <span className='relative inline-flex [z-index:1] [vertical-align:middle]'>
                   <EducationalTooltip>
                     <EducationalTooltipTrigger asChild>
@@ -141,7 +144,7 @@ const DetailedRequirementRow: FC<TAudienceReachRequirementRowProps> = ({
               </div>
             ) : null}
           </div>
-          {onSelect ? (
+          {canSelect ? (
             <div className='flex flex-col'>
               <RequirementChevron />
             </div>
@@ -153,12 +156,23 @@ const DetailedRequirementRow: FC<TAudienceReachRequirementRowProps> = ({
 };
 
 const AudienceReachRequirementRow: FC<TAudienceReachRequirementRowProps> = (props) => {
-  const { title, description, metadata, footer, infoTooltip, status, onSelect, statusLabel } =
-    props;
+  const {
+    title,
+    description,
+    metadata,
+    footer,
+    infoTooltip,
+    status,
+    onSelect,
+    isDisabled,
+    statusLabel,
+  } = props;
 
   if (footer !== undefined || infoTooltip !== undefined) {
     return <DetailedRequirementRow {...props} />;
   }
+
+  const canSelect = onSelect !== undefined && isDisabled !== true;
 
   return (
     <ListItem
@@ -169,10 +183,13 @@ const AudienceReachRequirementRow: FC<TAudienceReachRequirementRowProps> = (prop
       title={title}
       metadata={metadata}
       description={description}
-      onSelect={onSelect}
-      className={status === 'Complete' ? COMPLETE_TEXT_CLASS_NAME : undefined}
+      onSelect={canSelect ? onSelect : undefined}
+      className={clsx(
+        status === 'Complete' && COMPLETE_TEXT_CLASS_NAME,
+        isDisabled === true && 'opacity-[0.5]',
+      )}
       leading={<StatusIcon status={status} statusLabel={statusLabel} />}
-      trailing={onSelect ? <RequirementChevron /> : undefined}
+      trailing={canSelect ? <RequirementChevron /> : undefined}
     />
   );
 };

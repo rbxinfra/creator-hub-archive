@@ -3,7 +3,7 @@ import { Button, FeedbackBanner } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import { developerForum } from '@modules/miscellaneous/urls/creatorHub';
 
-const SAFETY_POLICY_FORUM_URL = `${developerForum.getBaseUrl()}/t/strengthening-our-safety-policies-and-tools/3882864`;
+export const SAFETY_POLICY_FORUM_URL = `${developerForum.getBaseUrl()}/t/strengthening-our-safety-policies-and-tools/3882864`;
 // Mirrors the "View violation details" destination already used elsewhere in creator-hub
 // (e.g. CommerceProductsTable) when no specific reviewTaskId is available.
 const REPORT_APPEALS_URL = `https://www.${process.env.robloxSiteDomain ?? 'roblox.com'}/report-appeals`;

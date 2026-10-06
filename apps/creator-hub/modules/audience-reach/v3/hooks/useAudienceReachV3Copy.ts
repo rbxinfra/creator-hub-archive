@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useState } from 'react';
-import { useLocalization, useTranslation } from '@rbx/intl';
+import { useLocalization, useTranslation, type TTranslationKey } from '@rbx/intl';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import KidsAndSelectDocsLink from '../components/KidsAndSelectDocsLink';
 import type {
@@ -25,23 +25,18 @@ export type TAudienceReachRequirementCopy = {
   infoTooltipLabel?: string;
   status: TAudienceReachRequirementStatus;
   onSelect?: VoidFunction;
-};
-
-export type TAudienceReachReviewBannerCopy = {
-  heading: string;
-  description: string;
+  isDisabled?: boolean;
 };
 
 type TAudienceReachV3Copy = {
   checklistHeading: string;
   checklistDescription: string;
-  reviewBanner?: TAudienceReachReviewBannerCopy;
   requirements: TAudienceReachRequirementCopy[];
 };
 
 const useAudienceReachV3Copy = ({
   publicationState,
-  reviewState,
+  isAges18Plus = false,
   requirements,
 }: TAudienceReachV3Props): TAudienceReachV3Copy => {
   const { translateWithNamespace, translateWithNamespaceHTML } = useTranslation();
@@ -264,14 +259,26 @@ const useAudienceReachV3Copy = ({
     default:
       highlyEngagedPlayersCopy = {
         id: 'HighlyEngagedPlayers',
-        title: translateWithNamespace(
-          TranslationNamespace.AudienceReach,
-          'Heading.V3.HepIncomplete',
-        ),
-        description: translateWithNamespace(
-          TranslationNamespace.AudienceReach,
-          'Description.V3.HighlyEngagedPlayers',
-        ),
+        title:
+          requirements.highlyEngagedPlayers.incompleteOffer === 'Allowlist'
+            ? translateWithNamespace(
+                TranslationNamespace.AudienceReach,
+                'Heading.EnrollForExpeditedOptional',
+              )
+            : translateWithNamespace(
+                TranslationNamespace.AudienceReach,
+                'Heading.V3.HepIncomplete',
+              ),
+        description:
+          requirements.highlyEngagedPlayers.incompleteOffer === 'Allowlist'
+            ? translateWithNamespace(
+                TranslationNamespace.AudienceReach,
+                'Description.EnrollForExpeditedReview',
+              )
+            : translateWithNamespace(
+                TranslationNamespace.AudienceReach,
+                'Description.V3.HighlyEngagedPlayers',
+              ),
         footer: hepFooter,
         infoTooltip: translateWithNamespaceHTML(
           TranslationNamespace.AudienceReach,
@@ -409,33 +416,40 @@ const useAudienceReachV3Copy = ({
 
   const isPlaytest = publicationState === 'Playtest';
 
-  let reviewBanner: TAudienceReachReviewBannerCopy | undefined;
-  if (reviewState === 'ExpeditedComplete') {
-    reviewBanner = {
-      heading: translateWithNamespace(
-        TranslationNamespace.AudienceReach,
-        'Heading.V3.FinalReviewComplete',
-      ),
-      description: translateWithNamespace(
-        TranslationNamespace.AudienceReach,
-        'Description.V3.ExpeditedReviewComplete',
-      ),
+  if (isAges18Plus) {
+    const { refundEligibleAt, state } = requirements.highlyEngagedPlayers;
+    const keepRefundAction =
+      state === 'ExpeditedReview' &&
+      refundEligibleAt !== undefined &&
+      refundEligibleAt.getTime() <= renderedAt &&
+      highlyEngagedPlayersCopy.onSelect !== undefined;
+    highlyEngagedPlayersCopy = {
+      ...highlyEngagedPlayersCopy,
+      onSelect: keepRefundAction ? highlyEngagedPlayersCopy.onSelect : undefined,
+      isDisabled: !keepRefundAction,
     };
-  } else if (reviewState === 'Pending' || reviewState === 'ExpeditedPending') {
-    reviewBanner = {
-      heading: translateWithNamespace(
-        TranslationNamespace.AudienceReach,
-        'Heading.V3.FinalReviewInProgress',
-      ),
-      description: translateWithNamespace(
-        TranslationNamespace.AudienceReach,
-        'Description.V3.FinalReviewInProgress',
-      ),
+    publishingFeeCopy = {
+      ...publishingFeeCopy,
+      onSelect: undefined,
+      isDisabled: true,
+      ...(requirements.publishingFee.state === 'Incomplete'
+        ? {
+            description:
+              translateWithNamespace(
+                TranslationNamespace.AudienceReach,
+                // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- pending CreatorDashboard.AudienceReach key
+                'Description.V3.FeeUnavailableForMaturity' as unknown as TTranslationKey<'CreatorDashboard.AudienceReach'>,
+              ) ||
+              translateWithNamespace(
+                TranslationNamespace.AudienceReach,
+                'Description.V3.PublishingFee',
+              ),
+          }
+        : {}),
     };
   }
 
   return {
-    reviewBanner,
     checklistHeading: isPlaytest
       ? translateWithNamespace(
           TranslationNamespace.AudienceReach,

@@ -95,8 +95,19 @@ export type TPublishingAudienceReachProps = {
   isAgeVerificationPolling: boolean;
 };
 
-/** Creator Hub only: rendered below the published status view. */
-export type TPublishingAudienceReachRenderer = (props: TPublishingAudienceReachProps) => ReactNode;
+/**
+ * Creator Hub can return `{ notices, content }` so notices render under the page header above the
+ * status card, while `content` stays below it. A bare ReactNode is treated as content only.
+ */
+export type TPublishingAudienceReachSlots = {
+  notices?: ReactNode;
+  content: ReactNode;
+};
+
+/** Creator Hub only: rendered on the published status view. */
+export type TPublishingAudienceReachRenderer = (
+  props: TPublishingAudienceReachProps,
+) => ReactNode | TPublishingAudienceReachSlots;
 
 export type TPublishingViewTransition = 'none' | 'fadeIn';
 

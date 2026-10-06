@@ -2,28 +2,26 @@
 import type { CSSProperties, FunctionComponent, ReactNode } from 'react';
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Button, SystemBanner } from '@rbx/foundation-ui';
-import { withTranslation, useLocalization, useTranslation } from '@rbx/intl';
 import {
-  Grid,
-  Typography,
-  Table,
-  TableHead,
-  TableBody,
-  TableRow,
-  TableCell,
-  makeStyles,
   Accordion,
-  AccordionSummary,
-  AccordionDetails,
-  ExpandMoreIcon,
-} from '@rbx/ui';
+  AccordionItem,
+  AccordionItemContent,
+  AccordionItemTrigger,
+  Button,
+  SystemBanner,
+} from '@rbx/foundation-ui';
+import { withTranslation, useLocalization, useTranslation } from '@rbx/intl';
+import { Grid, Typography, Table, TableHead, TableBody, TableRow, TableCell } from '@rbx/ui';
 import type { PreviewSubmissionsResponse } from '../../../clients/experienceQuestionnaire';
 import ContextBanner from '../../../components/ContextBanner';
 import FailureView from '../../../components/shared/FailureView';
 import Link from '../../../components/shared/Link';
 import PageLoading from '../../../components/shared/PageLoading';
-import { POLICY_API_LINKS } from '../../../constants/questionnaireConstants';
+import {
+  ACCORDION_DIVIDER_CLASS_NAME,
+  ACCORDION_TRIGGER_CLASS_NAME,
+  POLICY_API_LINKS,
+} from '../../../constants/questionnaireConstants';
 import { TranslationNamespace } from '../../../constants/translationNamespaces';
 import useQuestionnaireToast from '../../../hooks/useQuestionnaireToast';
 import useCommonTableStyles from '../../../utils/commonTableStyles';
@@ -81,26 +79,6 @@ const ScrollableTable = ({ children, className }: { children: ReactNode; classNa
     <Table className={className}>{children}</Table>
   </div>
 );
-
-const useStyles = makeStyles()((theme) => ({
-  accordionRoot: {
-    border: 'unset',
-    borderBottom: `1px solid ${theme.palette.components.divider}`,
-    '&.Mui-expanded': {
-      margin: 0,
-    },
-    '::before': {
-      content: 'none',
-    },
-  },
-  accordionSummaryContent: {
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingRight: 'var(--padding-small)',
-    display: 'flex',
-    gap: 'var(--gap-medium)',
-  },
-}));
 
 const generateVersions = (policyList: { id: string; label: string }[]) => {
   const numPolicies = policyList.length;
@@ -226,9 +204,6 @@ const QuestionnairePreviewV2: FunctionComponent<QuestionnairePreviewV2Props> = (
   const { mutateAsync: publishQuestionnaires, isPending: isPublishing } =
     usePublishQuestionnaires(universeId);
 
-  const {
-    classes: { accordionRoot, accordionSummaryContent },
-  } = useStyles();
   const {
     classes: { borderedTable },
   } = useCommonTableStyles();
@@ -387,244 +362,244 @@ const QuestionnairePreviewV2: FunctionComponent<QuestionnairePreviewV2Props> = (
                 }
               />
             )}
-            <Accordion square variant='outlined' classes={{ root: accordionRoot }} defaultExpanded>
-              <AccordionSummary
-                expandIcon={<ExpandMoreIcon />}
-                classes={{ content: accordionSummaryContent }}>
-                <span className='text-heading-small'>
-                  {translate('Title.PreviewContentMaturityRatings')}
-                </span>
-              </AccordionSummary>
-              <AccordionDetails>
-                <div style={gridContentStyle}>
-                  <Typography className='content-muted'>
-                    {translate('Description.RobloxMaturityLabel')}
-                  </Typography>
+            <Accordion size='Large' isContained className='gap-medium'>
+              <AccordionItem defaultOpen className={ACCORDION_DIVIDER_CLASS_NAME}>
+                <AccordionItemTrigger className={ACCORDION_TRIGGER_CLASS_NAME}>
+                  <span className='text-heading-small content-emphasis'>
+                    {translate('Title.PreviewContentMaturityRatings')}
+                  </span>
+                </AccordionItemTrigger>
+                <AccordionItemContent className='padding-x-medium'>
+                  <div style={gridContentStyle}>
+                    <Typography className='content-muted'>
+                      {translate('Description.RobloxMaturityLabel')}
+                    </Typography>
 
-                  <ScrollableTable className={`${borderedTable} radius-medium clip`}>
-                    <TableHead>
-                      <TableRow>
-                        <HeaderCell>{translate('Label.Rating')}</HeaderCell>
-                        <HeaderCell>{translate('TableHead.Descriptors')}</HeaderCell>
-                      </TableRow>
-                    </TableHead>
-                    <TableBody>
-                      <TableRow>
-                        <TableCell>
-                          <span className='text-body-medium'>{contentMaturityLabel || '—'}</span>
-                        </TableCell>
-                        <TableCell>
-                          <div className='flex flex-col'>
-                            {descriptorUsages
-                              .map((usage) => usage.descriptor?.displayName)
-                              .filter(Boolean)
-                              .map((name) => (
-                                <span key={name} className='text-body-medium'>
-                                  {name}
-                                </span>
-                              ))}
-                            {descriptorUsages.length === 0 && (
-                              <span className='text-body-medium'>—</span>
-                            )}
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    </TableBody>
-                  </ScrollableTable>
-                </div>
-              </AccordionDetails>
-            </Accordion>
-
-            <Accordion square variant='outlined' classes={{ root: accordionRoot }} defaultExpanded>
-              <AccordionSummary
-                expandIcon={<ExpandMoreIcon />}
-                classes={{ content: accordionSummaryContent }}>
-                <span className='text-heading-small'>{translate('Title.PreviewIARCRatings')}</span>
-              </AccordionSummary>
-              <AccordionDetails>
-                <div style={gridContentStyle}>
-                  <Typography className='content-muted'>
-                    {translateHTML('Description.ReviewRatingsMarch', [
-                      {
-                        opening: 'PolicyServiceApiLinkStart',
-                        closing: 'PolicyServiceApiLinkEnd',
-                        content(chunks: ReactNode) {
-                          return (
-                            <Link href={POLICY_API_LINKS} target='_blank'>
-                              {chunks}
-                            </Link>
-                          );
-                        },
-                      },
-                    ])}
-                  </Typography>
-
-                  {isU18 && (
-                    <ContextBanner
-                      description={translateWithNamespace(
-                        TranslationNamespace.DeveloperQuestionnaire,
-                        'Description.U18IARCUnsupported',
-                      )}
-                      linkLabel={translate('Action.LearnMore')}
-                      linkHref='https://en.help.roblox.com/hc/en-us/articles/15869919570708-Restricted-Content-Policy'
-                    />
-                  )}
-
-                  <ScrollableTable className={`${borderedTable} radius-medium clip`}>
-                    <TableHead>
-                      <TableRow>
-                        <HeaderCell>{translate('Label.RatingSystem')}</HeaderCell>
-                        <HeaderCell>{translate('Label.Rating')}</HeaderCell>
-                        <HeaderCell>{translate('Label.InteractiveElements')}</HeaderCell>
-                        <HeaderCell>{translate('Label.IARCDescriptors')}</HeaderCell>
-                        <HeaderCell>{translate('Label.RobloxDescriptors')}</HeaderCell>
-                      </TableRow>
-                    </TableHead>
-                    <TableBody>
-                      {sortedRatings.length > 0 ? (
-                        sortedRatings.map((rating: RatingEntry) => (
-                          <TableRow key={`${rating.systemName}-${rating.ratingCode}`}>
-                            <TableCell>
-                              <div className='flex flex-col gap-xsmall'>
-                                <span className='text-body-medium'>{rating.systemName}</span>
-                                {rating.regionName && (
-                                  <span className='text-body-small content-muted'>
-                                    {rating.regionName}
-                                  </span>
-                                )}
-                              </div>
-                            </TableCell>
-                            <TableCell>
-                              <div className='flex items-center gap-small'>
-                                {rating.ageRatingIconUrl && (
-                                  <img
-                                    src={rating.ageRatingIconUrl}
-                                    alt={rating.ratingCode}
-                                    className='height-[32px] width-[32px] radius-small'
-                                  />
-                                )}
-                                <span className='text-body-medium'>{rating.ratingLabel}</span>
-                              </div>
-                            </TableCell>
-                            <TableCell>
-                              <span className='text-body-medium'>{rating.interactiveElements}</span>
-                            </TableCell>
-                            <TableCell>
-                              <span className='text-body-medium'>{rating.iarcDescriptors}</span>
-                            </TableCell>
-                            <TableCell>
-                              <div className='flex flex-col'>
-                                {rating.robloxDescriptors.map((name) => (
+                    <ScrollableTable className={`${borderedTable} radius-medium clip`}>
+                      <TableHead>
+                        <TableRow>
+                          <HeaderCell>{translate('Label.Rating')}</HeaderCell>
+                          <HeaderCell>{translate('TableHead.Descriptors')}</HeaderCell>
+                        </TableRow>
+                      </TableHead>
+                      <TableBody>
+                        <TableRow>
+                          <TableCell>
+                            <span className='text-body-medium'>{contentMaturityLabel || '—'}</span>
+                          </TableCell>
+                          <TableCell>
+                            <div className='flex flex-col'>
+                              {descriptorUsages
+                                .map((usage) => usage.descriptor?.displayName)
+                                .filter(Boolean)
+                                .map((name) => (
                                   <span key={name} className='text-body-medium'>
                                     {name}
                                   </span>
                                 ))}
-                                {rating.robloxDescriptors.length === 0 && (
-                                  <span className='text-body-medium'>—</span>
-                                )}
-                              </div>
-                            </TableCell>
-                          </TableRow>
-                        ))
-                      ) : (
-                        <TableRow>
-                          <TableCell>
-                            <span className='text-body-medium'>—</span>
-                          </TableCell>
-                          <TableCell>
-                            <span className='text-body-medium'>—</span>
-                          </TableCell>
-                          <TableCell>
-                            <span className='text-body-medium'>—</span>
-                          </TableCell>
-                          <TableCell>
-                            <span className='text-body-medium'>—</span>
-                          </TableCell>
-                          <TableCell>
-                            <span className='text-body-medium'>—</span>
+                              {descriptorUsages.length === 0 && (
+                                <span className='text-body-medium'>—</span>
+                              )}
+                            </div>
                           </TableCell>
                         </TableRow>
-                      )}
-                    </TableBody>
-                  </ScrollableTable>
-                </div>
-              </AccordionDetails>
-            </Accordion>
+                      </TableBody>
+                    </ScrollableTable>
+                  </div>
+                </AccordionItemContent>
+              </AccordionItem>
 
-            <Accordion square variant='outlined' classes={{ root: accordionRoot }} defaultExpanded>
-              <AccordionSummary
-                expandIcon={<ExpandMoreIcon />}
-                classes={{ content: accordionSummaryContent }}>
-                <span className='text-heading-small'>
-                  {translate('Title.PreviewRegionalLimitations')}
-                </span>
-              </AccordionSummary>
-              <AccordionDetails>
-                <div style={gridContentStyle}>
-                  <Typography className='content-muted'>
-                    {translateHTML('Description.NonCompliantRegions', [
-                      {
-                        opening: 'policyApisLinkStart',
-                        closing: 'policyApisLinkEnd',
-                        content(chunks) {
-                          return (
-                            <Link
-                              href='https://create.roblox.com/docs/reference/engine/classes/PolicyService'
-                              target='_blank'>
-                              {chunks}
-                            </Link>
-                          );
+              <AccordionItem defaultOpen className={ACCORDION_DIVIDER_CLASS_NAME}>
+                <AccordionItemTrigger className={ACCORDION_TRIGGER_CLASS_NAME}>
+                  <span className='text-heading-small content-emphasis'>
+                    {translate('Title.PreviewIARCRatings')}
+                  </span>
+                </AccordionItemTrigger>
+                <AccordionItemContent className='padding-x-medium'>
+                  <div style={gridContentStyle}>
+                    <Typography className='content-muted'>
+                      {translateHTML('Description.ReviewRatingsMarch', [
+                        {
+                          opening: 'PolicyServiceApiLinkStart',
+                          closing: 'PolicyServiceApiLinkEnd',
+                          content(chunks: ReactNode) {
+                            return (
+                              <Link href={POLICY_API_LINKS} target='_blank'>
+                                {chunks}
+                              </Link>
+                            );
+                          },
                         },
-                      },
-                    ])}
-                  </Typography>
+                      ])}
+                    </Typography>
 
-                  <ScrollableTable className={`${borderedTable} radius-medium clip`}>
-                    <TableHead>
-                      <TableRow>
-                        <HeaderCell>{translate('Title.Location')}</HeaderCell>
-                        <HeaderCell>{translate('TableHead.Descriptors')}</HeaderCell>
-                        <HeaderCell>{translate('Title.GuidelinesAgeRestriction')}</HeaderCell>
-                      </TableRow>
-                    </TableHead>
-                    <TableBody>
-                      {restrictedCountries.length > 0 ? (
-                        restrictedCountries.map((country, index) => (
-                          <TableRow key={country.countryCode ?? index}>
+                    {isU18 && (
+                      <ContextBanner
+                        description={translateWithNamespace(
+                          TranslationNamespace.DeveloperQuestionnaire,
+                          'Description.U18IARCUnsupported',
+                        )}
+                        linkLabel={translate('Action.LearnMore')}
+                        linkHref='https://en.help.roblox.com/hc/en-us/articles/15869919570708-Restricted-Content-Policy'
+                      />
+                    )}
+
+                    <ScrollableTable className={`${borderedTable} radius-medium clip`}>
+                      <TableHead>
+                        <TableRow>
+                          <HeaderCell>{translate('Label.RatingSystem')}</HeaderCell>
+                          <HeaderCell>{translate('Label.Rating')}</HeaderCell>
+                          <HeaderCell>{translate('Label.InteractiveElements')}</HeaderCell>
+                          <HeaderCell>{translate('Label.IARCDescriptors')}</HeaderCell>
+                          <HeaderCell>{translate('Label.RobloxDescriptors')}</HeaderCell>
+                        </TableRow>
+                      </TableHead>
+                      <TableBody>
+                        {sortedRatings.length > 0 ? (
+                          sortedRatings.map((rating: RatingEntry) => (
+                            <TableRow key={`${rating.systemName}-${rating.ratingCode}`}>
+                              <TableCell>
+                                <div className='flex flex-col gap-xsmall'>
+                                  <span className='text-body-medium'>{rating.systemName}</span>
+                                  {rating.regionName && (
+                                    <span className='text-body-small content-muted'>
+                                      {rating.regionName}
+                                    </span>
+                                  )}
+                                </div>
+                              </TableCell>
+                              <TableCell>
+                                <div className='flex items-center gap-small'>
+                                  {rating.ageRatingIconUrl && (
+                                    <img
+                                      src={rating.ageRatingIconUrl}
+                                      alt={rating.ratingCode}
+                                      className='height-[32px] width-[32px] radius-small'
+                                    />
+                                  )}
+                                  <span className='text-body-medium'>{rating.ratingLabel}</span>
+                                </div>
+                              </TableCell>
+                              <TableCell>
+                                <span className='text-body-medium'>
+                                  {rating.interactiveElements}
+                                </span>
+                              </TableCell>
+                              <TableCell>
+                                <span className='text-body-medium'>{rating.iarcDescriptors}</span>
+                              </TableCell>
+                              <TableCell>
+                                <div className='flex flex-col'>
+                                  {rating.robloxDescriptors.map((name) => (
+                                    <span key={name} className='text-body-medium'>
+                                      {name}
+                                    </span>
+                                  ))}
+                                  {rating.robloxDescriptors.length === 0 && (
+                                    <span className='text-body-medium'>—</span>
+                                  )}
+                                </div>
+                              </TableCell>
+                            </TableRow>
+                          ))
+                        ) : (
+                          <TableRow>
                             <TableCell>
-                              <span className='text-body-medium'>
-                                {country.displayCountryName ?? '—'}
-                              </span>
+                              <span className='text-body-medium'>—</span>
                             </TableCell>
                             <TableCell>
-                              <span className='text-body-medium'>
-                                {country.displayDescriptorName ?? '—'}
-                              </span>
+                              <span className='text-body-medium'>—</span>
                             </TableCell>
                             <TableCell>
-                              <span className='text-body-medium'>
-                                {country.displayAgeRangeName ?? '—'}
-                              </span>
+                              <span className='text-body-medium'>—</span>
+                            </TableCell>
+                            <TableCell>
+                              <span className='text-body-medium'>—</span>
+                            </TableCell>
+                            <TableCell>
+                              <span className='text-body-medium'>—</span>
                             </TableCell>
                           </TableRow>
-                        ))
-                      ) : (
+                        )}
+                      </TableBody>
+                    </ScrollableTable>
+                  </div>
+                </AccordionItemContent>
+              </AccordionItem>
+
+              <AccordionItem defaultOpen className={ACCORDION_DIVIDER_CLASS_NAME}>
+                <AccordionItemTrigger className={ACCORDION_TRIGGER_CLASS_NAME}>
+                  <span className='text-heading-small content-emphasis'>
+                    {translate('Title.PreviewRegionalLimitations')}
+                  </span>
+                </AccordionItemTrigger>
+                <AccordionItemContent className='padding-x-medium'>
+                  <div style={gridContentStyle}>
+                    <Typography className='content-muted'>
+                      {translateHTML('Description.NonCompliantRegions', [
+                        {
+                          opening: 'policyApisLinkStart',
+                          closing: 'policyApisLinkEnd',
+                          content(chunks) {
+                            return (
+                              <Link
+                                href='https://create.roblox.com/docs/reference/engine/classes/PolicyService'
+                                target='_blank'>
+                                {chunks}
+                              </Link>
+                            );
+                          },
+                        },
+                      ])}
+                    </Typography>
+
+                    <ScrollableTable className={`${borderedTable} radius-medium clip`}>
+                      <TableHead>
                         <TableRow>
-                          <TableCell>
-                            <span className='text-body-medium'>—</span>
-                          </TableCell>
-                          <TableCell>
-                            <span className='text-body-medium'>—</span>
-                          </TableCell>
-                          <TableCell>
-                            <span className='text-body-medium'>—</span>
-                          </TableCell>
+                          <HeaderCell>{translate('Title.Location')}</HeaderCell>
+                          <HeaderCell>{translate('TableHead.Descriptors')}</HeaderCell>
+                          <HeaderCell>{translate('Title.GuidelinesAgeRestriction')}</HeaderCell>
                         </TableRow>
-                      )}
-                    </TableBody>
-                  </ScrollableTable>
-                </div>
-              </AccordionDetails>
+                      </TableHead>
+                      <TableBody>
+                        {restrictedCountries.length > 0 ? (
+                          restrictedCountries.map((country, index) => (
+                            <TableRow key={country.countryCode ?? index}>
+                              <TableCell>
+                                <span className='text-body-medium'>
+                                  {country.displayCountryName ?? '—'}
+                                </span>
+                              </TableCell>
+                              <TableCell>
+                                <span className='text-body-medium'>
+                                  {country.displayDescriptorName ?? '—'}
+                                </span>
+                              </TableCell>
+                              <TableCell>
+                                <span className='text-body-medium'>
+                                  {country.displayAgeRangeName ?? '—'}
+                                </span>
+                              </TableCell>
+                            </TableRow>
+                          ))
+                        ) : (
+                          <TableRow>
+                            <TableCell>
+                              <span className='text-body-medium'>—</span>
+                            </TableCell>
+                            <TableCell>
+                              <span className='text-body-medium'>—</span>
+                            </TableCell>
+                            <TableCell>
+                              <span className='text-body-medium'>—</span>
+                            </TableCell>
+                          </TableRow>
+                        )}
+                      </TableBody>
+                    </ScrollableTable>
+                  </div>
+                </AccordionItemContent>
+              </AccordionItem>
             </Accordion>
           </div>
         )}

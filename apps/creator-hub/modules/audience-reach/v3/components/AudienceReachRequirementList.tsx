@@ -35,6 +35,11 @@ const AudienceReachRequirementList: FC<TAudienceReachRequirementListProps> = ({
         left.originalIndex - right.originalIndex,
     )
     .map(({ requirement }) => requirement);
+  // Disabled rows stay under every row that can still be acted on.
+  const orderedRequirements = [
+    ...sortedRequirements.filter((requirement) => requirement.isDisabled !== true),
+    ...sortedRequirements.filter((requirement) => requirement.isDisabled === true),
+  ];
 
   return (
     // Card's padding can't be removed, so this uses its Standard/Compact surface directly to let
@@ -42,7 +47,7 @@ const AudienceReachRequirementList: FC<TAudienceReachRequirementListProps> = ({
     // because ListItem's divider class loses to `stroke-none` in some stylesheet orders.
     <div className='flex flex-col width-full clip radius-medium bg-none stroke-standard stroke-default'>
       <List>
-        {sortedRequirements.map((requirement, index) => (
+        {orderedRequirements.map((requirement, index) => (
           <Fragment key={requirement.id}>
             {index > 0 ? (
               <li aria-hidden className='[list-style:none]'>

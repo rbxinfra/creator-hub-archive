@@ -35,7 +35,12 @@ type TQuestionnaireAccordionsProps = {
   violatedSectionIds?: Set<string>;
 };
 
-// Scrolls to the section after the accordion collapse animation completes (~300ms) so
+// Matches the delay used before the Foundation migration. Foundation's accordion animation
+// runs for 200ms, but it starts only after React commits the expanded-section change, so keep
+// the extra headroom before measuring scroll positions.
+const ACCORDION_ANIMATION_SETTLE_MS = 300;
+
+// Scrolls to the section after the accordion collapse animation completes so
 // the target's position is stable. Manually offsets for any sticky elements (e.g. the
 // stepper bar) pinned at the top of the scroll container so the header isn't hidden behind them.
 const scrollToSectionAfterAnimation = (id: string): void => {
@@ -79,7 +84,7 @@ const scrollToSectionAfterAnimation = (id: string): void => {
       top: scrollParent.scrollTop + elRect.top - containerRect.top - stickyOffset,
       behavior: 'smooth',
     });
-  }, 300);
+  }, ACCORDION_ANIMATION_SETTLE_MS);
 };
 
 const QuestionnaireAccordions: FunctionComponent<TQuestionnaireAccordionsProps> = ({

@@ -17,6 +17,7 @@ import { isUpdatedPublishingFlowEnabled } from '@generated/flags/creatorPlatform
 import { enableGroupGameEarlyTesters } from '@generated/flags/groups';
 import { openChangeAccessDialog } from '@modules/audience-reach/v2/components/ChangeAccessDialog';
 import AudienceReachV3Container from '@modules/audience-reach/v3/components/AudienceReachV3Container';
+import AudienceReachNoticesView from '@modules/audience-reach/v3/components/AudienceReachV3Notices';
 import getCreationsPageLayout from '@modules/creations/common/implementations/getCreationsPageLayout';
 import CreatorHubPublishingQuestionnaire from '@modules/creations/publishing/components/CreatorHubPublishingQuestionnaire';
 import showPublishingNotification from '@modules/creations/publishing/utils/showPublishingNotification';
@@ -67,11 +68,18 @@ const renderQuestionnaire: TPublishingQuestionnaireRenderer = (props) => (
   <CreatorHubPublishingQuestionnaire {...props} />
 );
 // Its own boundary keeps a checklist failure from replacing the publishing view.
-const renderAudienceReach: TPublishingAudienceReachRenderer = (props) => (
-  <ErrorBoundary fallback={<div />}>
-    <AudienceReachV3Container {...props} />
-  </ErrorBoundary>
-);
+const renderAudienceReach: TPublishingAudienceReachRenderer = (props) => ({
+  notices: (
+    <ErrorBoundary fallback={<div />}>
+      <AudienceReachNoticesView {...props} />
+    </ErrorBoundary>
+  ),
+  content: (
+    <ErrorBoundary fallback={<div />}>
+      <AudienceReachV3Container {...props} />
+    </ErrorBoundary>
+  ),
+});
 
 const PublishingPage: NextLayoutPage = () => {
   const router = useRouter();

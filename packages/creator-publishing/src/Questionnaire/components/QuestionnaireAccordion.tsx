@@ -2,14 +2,15 @@ import type { FunctionComponent } from 'react';
 import React from 'react';
 import {
   Accordion,
-  AccordionDetails,
-  AccordionSummary,
-  CheckCircleOutlineIcon,
-  ErrorOutlineOutlinedIcon,
-  makeStyles,
-  Typography,
-} from '@rbx/ui';
+  AccordionItem,
+  AccordionItemContent,
+  AccordionItemTrigger,
+} from '@rbx/foundation-ui';
 import QuestionnaireFlex from '../components/shared/Flex';
+import {
+  ACCORDION_DIVIDER_CLASS_NAME,
+  ACCORDION_TRIGGER_CLASS_NAME,
+} from '../constants/questionnaireConstants';
 import QuestionnaireQuestionContainer from '../containers/QuestionnaireQuestionContainer';
 import {
   QuestionnaireSectionTelemetryProvider,
@@ -21,24 +22,6 @@ import type {
   ValidatedAnswer,
   ValidatedGeneralQuestion,
 } from '../interfaces/types';
-
-const useStyles = makeStyles()((theme) => ({
-  accordionRoot: {
-    border: 'unset',
-    borderBottom: `1px solid ${theme.palette.components.divider}`,
-    '&.Mui-expanded': {
-      margin: 0,
-    },
-    '::before': {
-      content: 'none',
-    },
-  },
-  accordionSummaryContent: {
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingRight: 'var(--padding-small)',
-  },
-}));
 
 type TQuestionnaireAccordionProps = {
   id: string;
@@ -77,40 +60,48 @@ const QuestionnaireAccordion: FunctionComponent<
   );
   useTimedQuestionnaireView(expanded && !!onSectionViewed, handleSectionViewEnd);
 
-  const {
-    classes: { accordionRoot, accordionSummaryContent },
-  } = useStyles();
-
   return (
-    <Accordion
-      square
-      variant='outlined'
-      expanded={expanded}
-      onChange={() => onChange(id)}
-      classes={{ root: accordionRoot }}>
-      <AccordionSummary
-        classes={{ content: accordionSummaryContent }}
-        id={id}
-        data-testid={`${id}-summary`}>
-        <Typography variant='h5'>{name}</Typography>
-        {violated && <ErrorOutlineOutlinedIcon color='error' />}
-        {!violated && completed && <CheckCircleOutlineIcon color='success' />}
-      </AccordionSummary>
-      <AccordionDetails>
-        <QuestionnaireSectionTelemetryProvider isActive={expanded}>
-          {questions.map((question) => (
-            <QuestionnaireQuestionContainer
-              errors={errors}
-              validatedAnswers={answers}
-              key={question.id}
-              question={question}
-              updateAnswer={updateAnswer}
-            />
-          ))}
-          <QuestionnaireFlex gap={10}>{children}</QuestionnaireFlex>
-        </QuestionnaireSectionTelemetryProvider>
-      </AccordionDetails>
-    </Accordion>
+    // The section id lives on the wrapper because Foundation's trigger doesn't accept one;
+    // QuestionnaireAccordions scrolls to it by id.
+    <div id={id} className={ACCORDION_DIVIDER_CLASS_NAME}>
+      <Accordion size='Large' isContained>
+        <AccordionItem isOpen={expanded} onOpenChange={() => onChange(id)}>
+          <AccordionItemTrigger className={ACCORDION_TRIGGER_CLASS_NAME}>
+            <span className='flex items-center justify-between gap-medium width-full'>
+              <span className='text-heading-small content-emphasis'>{name}</span>
+              {violated && (
+                <span
+                  aria-hidden
+                  data-testid={`${id}-violated-icon`}
+                  className='icon icon-regular-triangle-exclamation content-system-alert size-500 shrink-0'
+                />
+              )}
+              {!violated && completed && (
+                <span
+                  aria-hidden
+                  data-testid={`${id}-completed-icon`}
+                  className='icon icon-regular-circle-check content-system-success size-500 shrink-0'
+                />
+              )}
+            </span>
+          </AccordionItemTrigger>
+          <AccordionItemContent className='padding-x-medium'>
+            <QuestionnaireSectionTelemetryProvider isActive={expanded}>
+              {questions.map((question) => (
+                <QuestionnaireQuestionContainer
+                  errors={errors}
+                  validatedAnswers={answers}
+                  key={question.id}
+                  question={question}
+                  updateAnswer={updateAnswer}
+                />
+              ))}
+              <QuestionnaireFlex gap={10}>{children}</QuestionnaireFlex>
+            </QuestionnaireSectionTelemetryProvider>
+          </AccordionItemContent>
+        </AccordionItem>
+      </Accordion>
+    </div>
   );
 };
 

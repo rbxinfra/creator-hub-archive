@@ -4,6 +4,7 @@ import {
   clsx,
   Icon,
   IconButton,
+  Link,
   Media,
   Menu,
   MenuItem,
@@ -31,7 +32,11 @@ type TPublishStatusSummaryProps = {
   onManageAccess?: VoidFunction;
   /** Hides playtest/edit/copy buttons, Creator Hub overflow menu, and Manage. */
   hideActions?: boolean;
+  /** Creator Hub only: the experience was sequestered for a policy violation. */
+  isRestricted?: boolean;
 };
+
+const reportAppealsUrl = `https://www.${process.env.robloxSiteDomain}/report-appeals`;
 
 const PublishingNamespace = 'CreatorDashboard.Publishing';
 const ControlsNamespace = 'CreatorDashboard.Controls';
@@ -77,7 +82,9 @@ const PublishStatusSummary: FunctionComponent<TPublishStatusSummaryProps> = ({
   useCreatorHubStatusLayout = false,
   onManageAccess,
   hideActions = false,
+  isRestricted = false,
 }) => {
+  const isUnplayable = useCreatorHubStatusLayout && isRestricted;
   const { translateWithNamespace } = useTranslation();
   const [hasCopiedExperienceUrl, setHasCopiedExperienceUrl] = useState(false);
   const [isActionsMenuOpen, setIsActionsMenuOpen] = useState(false);
@@ -190,22 +197,51 @@ const PublishStatusSummary: FunctionComponent<TPublishStatusSummaryProps> = ({
           'flex min-width-0 flex-col items-start gap-small',
           useCreatorHubStatusLayout && isPrivate && 'grow',
         )}>
-        <div className={clsx('flex min-width-0 width-full', !isPrivate && 'items-start gap-small')}>
-          {!isPrivate && (
-            <Icon name='icon-filled-circle-check' className='content-system-success shrink-0' />
+        <div
+          className={clsx(
+            'flex min-width-0 width-full',
+            (!isPrivate || isUnplayable) && 'items-start gap-small',
+          )}>
+          {isUnplayable ? (
+            <Icon name='icon-filled-circle-x' className='content-system-alert shrink-0' />
+          ) : (
+            !isPrivate && (
+              <Icon name='icon-filled-circle-check' className='content-system-success shrink-0' />
+            )
           )}
           <div className='flex min-width-0 flex-col gap-xsmall'>
             <h1 className='text-heading-small [.studio-webview_&]:text-title-large text-wrap content-emphasis margin-none min-width-0'>
-              {translateWithNamespace(PublishingNamespace, headingKeys[variant], {
-                experienceName: experience.name ?? '',
-              })}
+              {isUnplayable ? (
+                <Translate
+                  translationKey='Heading.ExperienceUnplayable'
+                  namespace={PublishingNamespace}
+                  args={{ experienceName: experience.name ?? '' }}
+                  fallback={`${experience.name ?? ''} is unplayable.`}
+                />
+              ) : (
+                translateWithNamespace(PublishingNamespace, headingKeys[variant], {
+                  experienceName: experience.name ?? '',
+                })
+              )}
             </h1>
-            {subtextKey && (
+            {subtextKey && !isUnplayable && (
               <span className='text-body-small content-muted text-truncate-end'>
                 {translateWithNamespace(PublishingNamespace, subtextKey)}
               </span>
             )}
-            {useCreatorHubStatusLayout && !isPrivate && (
+            {isUnplayable && (
+              <span className='text-body-medium content-default'>
+                {translateWithNamespace(AudienceReachNamespace, 'Description.GameUnplayable')}{' '}
+                <Link
+                  href={reportAppealsUrl}
+                  target='_blank'
+                  rel='noopener noreferrer'
+                  underline='always'>
+                  {translateWithNamespace(AudienceReachNamespace, 'Action.ViewViolation')}
+                </Link>
+              </span>
+            )}
+            {useCreatorHubStatusLayout && !isPrivate && !isUnplayable && (
               <span className='text-body-medium content-default'>
                 {translateWithNamespace(
                   AudienceReachNamespace,

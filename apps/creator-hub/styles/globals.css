@@ -5082,6 +5082,9 @@
 .\[border-bottom-style\:solid\] {
   border-bottom-style: solid;
 }
+.\[border-bottom-width\:var\(--stroke-standard\)\] {
+  border-bottom-width: var(--stroke-standard);
+}
 .\[border-bottom-width\:var\(--stroke-thin\)\] {
   border-bottom-width: var(--stroke-thin);
 }
@@ -7657,6 +7660,10 @@ html.studio-webview.dark-theme,
 
 .\[\&\>div\>div\]\:\!\[padding-block\:var\(--size-800\)\]>div>div {
   padding-block: var(--size-800) !important;
+}
+
+.\[\&\>div\>span\]\:grow-1>div>span {
+  flex-grow: 1;
 }
 
 .\[\&\>div\[aria-hidden\=true\]\]\:\!bg-shift-100>div[aria-hidden=true] {
