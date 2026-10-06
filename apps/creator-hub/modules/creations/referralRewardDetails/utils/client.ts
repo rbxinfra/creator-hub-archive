@@ -18,9 +18,3 @@ export const createRewardMetadataClient = () => {
 export const updateRewardMetadataClient = () => {
   return new UpdateRewardMetadataApi(configuration);
 };
-
-export default {
-  getAllRewardMetadataClient,
-  createRewardMetadataClient,
-  updateRewardMetadataClient,
-};

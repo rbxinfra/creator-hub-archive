@@ -30,8 +30,6 @@ export function useGetSignalCharts(
   return charts;
 }
 
-export default useGetSignalCharts;
-
 export function renderSignalChartElement(element: SignalChartElement): React.ReactElement {
   const key = element.dedupKey;
 

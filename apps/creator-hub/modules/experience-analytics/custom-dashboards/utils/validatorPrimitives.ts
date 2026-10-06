@@ -57,7 +57,7 @@ export function asNumber(value: unknown, field: string): number {
   return value;
 }
 
-export function asOptionalFiniteNumber(value: unknown, field: string): number | undefined {
+function asOptionalFiniteNumber(value: unknown, field: string): number | undefined {
   if (value === undefined) {
     return undefined;
   }
@@ -68,7 +68,7 @@ function isComparisonOffset(value: unknown): value is TComparisonOffset {
   return typeof value === 'string' && ComparisonOffset.some((offset) => offset === value);
 }
 
-export function validateOptionalComparisonOffset(
+function validateOptionalComparisonOffset(
   value: unknown,
   field: string,
 ): TComparisonOffset | undefined {

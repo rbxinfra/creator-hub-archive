@@ -62,7 +62,7 @@ export type BannerConfigurationWithoutKeyAndCategory = Omit<
 
 export type BannerConfiguration<T extends string> = { key: T } & BannerConfigurationWithoutKey;
 
-export const SingleStatusBanner = <T extends string>({
+const SingleStatusBanner = <T extends string>({
   bannerConfig,
   bannerClassNameOverride,
   universeId,

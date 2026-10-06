@@ -7,13 +7,13 @@ import { ChartType } from '@modules/charts-generic/charts/types/ChartTypes';
 import AnalyticsConfigChart from '@modules/experience-analytics-shared/components/RAQIV2/AnalyticsConfigChart';
 import type { ArbitraryComponentConfig } from '@modules/experience-analytics-shared/components/RAQIV2/layout/AnalyticsArbitraryComponent';
 import type { ChartConfig } from '@modules/experience-analytics-shared/constants/RAQIV2PredefinedChartConfig';
-import RAQIV2SummaryType from '@modules/experience-analytics-shared/enums/RAQIV2SummaryType';
+import { RAQIV2SummaryType } from '@modules/experience-analytics-shared/enums/RAQIV2SummaryType';
 import type RAQIV2ChartContext from '@modules/experience-analytics-shared/types/RAQIV2ChartContext';
 import { ChartOverlay } from '@modules/experience-analytics-shared/types/RAQIV2ChartSpec';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import CreatorRewardsTimeSeriesChartExporter from './CreatorRewardsTimeSeriesChartExporter';
 
-export const chartConfigCreatorRewardsEarnedRobux = {
+const chartConfigCreatorRewardsEarnedRobux = {
   type: AnalyticsComponentType.Chart,
   titleKey: translationKey('Title.CreatorRewardsEarnedRobux', TranslationNamespace.Analytics),
   definitionTooltipKey: translationKey(

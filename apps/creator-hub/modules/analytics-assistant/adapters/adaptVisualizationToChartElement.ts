@@ -67,8 +67,6 @@ export function adaptVisualizationToChartElement(
   }
 }
 
-export default adaptVisualizationToChartElement;
-
 export function formatVisualizationValue(
   value: number | string | null | undefined,
   valueFormat?: VisualizationValueFormat,
@@ -88,9 +86,7 @@ export function formatVisualizationValue(
   );
 }
 
-export function makeVisualizationFormattingSpec(
-  valueFormat?: VisualizationValueFormat,
-): TFormattingSpec {
+function makeVisualizationFormattingSpec(valueFormat?: VisualizationValueFormat): TFormattingSpec {
   const maximumFractionDigits = valueFormat?.precision ?? DEFAULT_MAX_FRACTION_DIGITS;
   const unit = valueFormat?.unit;
   const numberFormatOptions: Intl.NumberFormatOptions = {
@@ -330,7 +326,7 @@ function getInputScale(valueFormat?: VisualizationValueFormat): number {
   return unitDefault * (valueFormat?.inputScale ?? 1);
 }
 
-export function getSeriesValueFormatKey(id: string | undefined, name: string): string {
+function getSeriesValueFormatKey(id: string | undefined, name: string): string {
   return id ?? name;
 }
 

@@ -10,7 +10,7 @@ export type UpdateRewardFields = {
   imageUrl: string | null;
 };
 
-export const UpdateRewardContext = createContext<
+const UpdateRewardContext = createContext<
   | {
       updateReward: UpdateRewardFields | null;
       setUpdateReward: React.Dispatch<React.SetStateAction<UpdateRewardFields | null>>;

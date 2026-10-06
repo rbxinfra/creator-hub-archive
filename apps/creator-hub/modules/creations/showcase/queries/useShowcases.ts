@@ -8,7 +8,7 @@ type Options<TData = Showcase[]> = Omit<
   'queryKey' | 'queryFn'
 >;
 
-export function useShowcases<TData = Showcase[]>(
+function useShowcases<TData = Showcase[]>(
   communityId: number | undefined,
   options: Options<TData> = {},
 ) {

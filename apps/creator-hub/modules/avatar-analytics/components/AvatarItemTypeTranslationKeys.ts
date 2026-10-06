@@ -1,11 +1,6 @@
 import type { TranslationKey } from '@modules/analytics-translations/types';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
-import {
-  AllAvatarItemSalesTypesOption,
-  AllAvatarItemTypesOption,
-  AvatarItemSalesType,
-  AvatarItemType,
-} from '@modules/clients/analytics';
+import { AllAvatarItemTypesOption, AvatarItemType } from '@modules/clients/analytics';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 
 const AvatarItemTypeTranslationKeys: Partial<Record<AvatarItemType, TranslationKey>> = {
@@ -127,24 +122,4 @@ export const FormatAvatarItemTypeRaw = (
     return translationKey('Label.AllAvatarItemTypes', TranslationNamespace.AvatarAnalytics);
   }
   return AvatarItemTypeTranslationKeys[avatarItemType] ?? defaultKey;
-};
-
-const AvatarItemSalesTypeTranslationKeys: Record<AvatarItemSalesType, TranslationKey> = {
-  [AvatarItemSalesType.Limited]: translationKey(
-    'Label.Limited',
-    TranslationNamespace.AvatarAnalytics,
-  ),
-  [AvatarItemSalesType.Unlimited]: translationKey(
-    'Label.NonLimited',
-    TranslationNamespace.AvatarAnalytics,
-  ),
-};
-
-export const FormatAvatarItemSalesTypeRaw = (
-  avatarItemSalesType: AvatarItemSalesType | typeof AllAvatarItemSalesTypesOption | undefined,
-): TranslationKey => {
-  if (avatarItemSalesType === undefined || avatarItemSalesType === AllAvatarItemSalesTypesOption) {
-    return translationKey('Label.AllAvatarItemSalesTypes', TranslationNamespace.AvatarAnalytics);
-  }
-  return AvatarItemSalesTypeTranslationKeys[avatarItemSalesType];
 };

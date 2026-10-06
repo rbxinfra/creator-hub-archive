@@ -10,6 +10,9 @@ export enum DataSharingEntityType {
   LuauDataset = 'LuauDataset',
 }
 
+export const isDataSharingEntityType = (value: string): value is DataSharingEntityType =>
+  Object.values<string>(DataSharingEntityType).includes(value);
+
 export const getFormRowKey = (entityType: DataSharingEntityType, entityId: string | number) =>
   `${entityType}*${entityId}*selected`;
 
@@ -24,11 +27,11 @@ export function toDataSharingDefaultSettingsKey(preference: PreferenceType) {
     case PreferenceType.CreatorStoreAssets:
       return DataSharingDefaultSettingsKey.CreatorStore;
     default:
-      throw new Error(`Unknown preference type: ${preference}`);
+      throw new Error(`Unknown preference type: ${String(preference)}`);
   }
 }
 
-export function toPreferenceType(key: DataSharingDefaultSettingsKey) {
+function toPreferenceType(key: DataSharingDefaultSettingsKey) {
   switch (key) {
     case DataSharingDefaultSettingsKey.Experiences:
       return PreferenceType.Universes;
@@ -38,7 +41,7 @@ export function toPreferenceType(key: DataSharingDefaultSettingsKey) {
       return PreferenceType.CreatorStoreAssets;
     default: {
       const exhaustiveCheck: never = key;
-      throw new Error(`Unknown settings key: ${exhaustiveCheck}`);
+      throw new Error(`Unknown settings key: ${String(exhaustiveCheck)}`);
     }
   }
 }
@@ -78,22 +81,20 @@ export function getSharedAndUnsharedCounts(
   unshared: ChangedDataCount;
 } {
   const changedDataSharingValues = getChangedData(initialValues, currentValues);
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- pre-existing; counts start empty and fill per entity type
   const shared: ChangedDataCount = {} as ChangedDataCount;
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- pre-existing; counts start empty and fill per entity type
   const unshared: ChangedDataCount = {} as ChangedDataCount;
 
   Object.entries(changedDataSharingValues).forEach(([formKey, isSelected]) => {
     const [dataType, , property] = splitFormKey(formKey);
-    if (
-      property !== 'selected' ||
-      !Object.values(DataSharingEntityType).includes(dataType as DataSharingEntityType)
-    ) {
+    if (property !== 'selected' || !isDataSharingEntityType(dataType)) {
       throw new Error(`Invalid form key for entity: ${formKey}`);
     }
-    const dataTypeAsKey: DataSharingEntityType = dataType as DataSharingEntityType;
     if (isSelected) {
-      shared[dataTypeAsKey] = (shared[dataTypeAsKey] || 0) + 1;
+      shared[dataType] = (shared[dataType] || 0) + 1;
     } else {
-      unshared[dataTypeAsKey] = (unshared[dataTypeAsKey] || 0) + 1;
+      unshared[dataType] = (unshared[dataType] || 0) + 1;
     }
   });
 
@@ -129,7 +130,7 @@ export function parseFormDataToConfigurations(
 
   Object.entries(changedDataSharingValues).forEach(([formKey, isSelected]) => {
     const [entityType, entityId, property] = splitFormKey(formKey);
-    if (property !== 'selected') {
+    if (property !== 'selected' || !isDataSharingEntityType(entityType)) {
       return;
     }
 

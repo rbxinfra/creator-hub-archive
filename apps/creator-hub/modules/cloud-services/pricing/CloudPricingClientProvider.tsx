@@ -223,7 +223,7 @@ export type CloudPricingClientProvider = {
   getConsumerFreeTierUsage: (universeId: number) => Promise<FreeTierUsagesResponse>;
 };
 
-export const CloudPricingClientContext = React.createContext<CloudPricingClientProvider>({
+const CloudPricingClientContext = React.createContext<CloudPricingClientProvider>({
   getAccountActivity(): Promise<{ balanceInfo: BalanceInfo; activityInfo: ActivityRowInfo[] }> {
     return Promise.reject(new Error('not implemented'));
   },
@@ -284,11 +284,11 @@ export const useCloudPricingClient = (): CloudPricingClientProvider => {
 
 // Keyed by raw HTTP status numbers so callers don't need to assert that an
 // arbitrary `getErrorStatus()` return value is a valid `StatusCodes` member.
-export const SEErrorStatusToMessageKey: Partial<Record<number, string>> = {
+const SEErrorStatusToMessageKey: Partial<Record<number, string>> = {
   [StatusCodes.UNAUTHORIZED]: 'Error.NotAuthorized',
 };
-export const DEFAULT_ERROR_KEY = 'Error.TryAgainLater';
-export const unlockServiceFormToRequest = (
+const DEFAULT_ERROR_KEY = 'Error.TryAgainLater';
+const unlockServiceFormToRequest = (
   data: TUnlockServiceForm,
   serviceIndexRef: TResourceIndexInfo[],
   originalServiceConfigurations?: ServiceConfiguration[],
@@ -389,7 +389,7 @@ export const unlockServiceFormToRequest = (
 
       return {
         serviceId: serviceInfo.serviceId,
-        budgetLevel: serviceInfo.budgetLevel as BudgetLevel,
+        budgetLevel: serviceInfo.budgetLevel,
         monthlyBudget: serviceBudget,
         resourceConfigurations,
       };

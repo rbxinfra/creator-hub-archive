@@ -1,6 +1,5 @@
 import { UniversesApi } from '@rbx/client-organizations-service-api/v1';
 import { Locale } from '@rbx/intl';
-import type { V2CloudProtos } from '@rbx/open-cloud';
 import { google } from '@rbx/open-cloud/dist/v2/protos/protos';
 import { createClientConfiguration } from '@modules/clients/utils/createClientConfiguration';
 
@@ -45,13 +44,6 @@ export async function loadCursorPage<TResponse, TItem>(
 const orgApiConfiguration = createClientConfiguration('orgs', 'bedev2');
 
 const universesApi = new UniversesApi(orgApiConfiguration);
-
-export function createTimestamp(seconds: number, nanos: number): google.protobuf.ITimestamp {
-  const timestamp = new google.protobuf.Timestamp();
-  timestamp.seconds = seconds;
-  timestamp.nanos = nanos;
-  return timestamp;
-}
 
 export function createTimestampFromDate(date: Date | undefined): google.protobuf.ITimestamp {
   if (date === undefined) {
@@ -100,36 +92,6 @@ export function formatBytes(bytes: string) {
   return `${formattedValue} ${units[i]}`;
 }
 
-export const extractValues = (data: google.protobuf.IValue | null | undefined): unknown => {
-  if (!data || data === null) {
-    return '';
-  }
-  if (data.structValue) {
-    const result: { [key: string]: unknown } = {};
-    Object.entries(data.structValue.fields ?? {}).forEach(([key, value]) => {
-      result[key] = extractValues(value);
-    });
-    return result;
-  }
-  if (data.stringValue !== undefined) {
-    return data.stringValue;
-  }
-  if (data.numberValue !== undefined) {
-    return data.numberValue;
-  }
-  if (data.boolValue !== undefined) {
-    return data.boolValue;
-  }
-  if (
-    data.listValue !== undefined &&
-    data.listValue !== null &&
-    data.listValue.values !== undefined
-  ) {
-    return data.listValue.values?.map((item: google.protobuf.IValue) => extractValues(item)) ?? [];
-  }
-  return data;
-};
-
 export function formatNumberToKMB(numberStr: string): string {
   if (numberStr === '--') {
     return '--';
@@ -154,17 +116,6 @@ export function formatNumberToKMB(numberStr: string): string {
 
   return `${roundedValue}${units[i]}`;
 }
-
-export const extractStructValues = (data: google.protobuf.IStruct | null | undefined): unknown => {
-  const result: { [key: string]: unknown } = {};
-  if (!data || data === null) {
-    return result;
-  }
-  Object.entries(data.fields ?? {}).forEach(([key, value]) => {
-    result[key] = extractValues(value); // Recursively extract the values of fields
-  });
-  return result;
-};
 
 export const formatDate = (
   date: Date,
@@ -204,34 +155,6 @@ export const parseEntryPathForRevision = (path: string) => {
   }
   return null;
 };
-
-export function parseValueAndMetadataForDiff(data: V2CloudProtos.IDataStoreEntry): {
-  value: string;
-  metadata: string;
-} {
-  const restOfEntry = extractValues(data.value);
-
-  const entryValue = (() => {
-    try {
-      return typeof restOfEntry === 'string'
-        ? JSON.stringify(JSON.parse(restOfEntry), null, 2) // Parse and re-stringify if it's a string
-        : JSON.stringify(restOfEntry, null, 2); // Indent if it's an object
-    } catch {
-      return typeof restOfEntry === 'string' ? restOfEntry : String(restOfEntry); // Fallback to raw value
-    }
-  })();
-
-  const metadataValue = JSON.stringify(
-    {
-      attributes: extractStructValues(data.attributes),
-      users: data.users,
-    },
-    null,
-    2,
-  );
-
-  return { value: entryValue, metadata: metadataValue };
-}
 
 export async function doesUserHaveDeleteDataStoreEntryPermission(
   universeId: number,

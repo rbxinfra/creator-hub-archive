@@ -21,7 +21,7 @@ export const DASHBOARD_TITLE_ACTION_HEADER_ACTIONS_CLASS =
 export const DASHBOARD_TITLE_ACTION_HEADER_ACTION_GROUP_CLASS =
   'flex wrap items-center gap-small width-full medium:width-fit medium:justify-end';
 
-export const DASHBOARD_TITLE_TEXT_CLASS =
+const DASHBOARD_TITLE_TEXT_CLASS =
   'text-heading-large content-emphasis margin-none text-truncate-end min-width-0 max-width-full';
 
 type DashboardTitleTextProps = {

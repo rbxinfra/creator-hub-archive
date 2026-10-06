@@ -41,15 +41,6 @@ export const validateBirthDate = (
   return oneHundredthBirthday < today ? 'InvalidAge' : true;
 };
 
-export const getValidatorForField = (type: FieldMetadata['type']): FieldValidator =>
-  type === 'dateInput' ? validateBirthDate : requiredFieldValidator;
-
-export const isFieldRequired = (
-  fieldId: string,
-  _formValues: FormValues,
-  fieldMetadataById: Record<string, FieldMetadata>,
-): boolean => fieldMetadataById[fieldId]?.required ?? false;
-
 export const evaluateDependsOn = (
   dependsOn: DependsOn | null | undefined,
   formValues: FormValues,

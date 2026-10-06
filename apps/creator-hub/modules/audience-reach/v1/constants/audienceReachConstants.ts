@@ -9,7 +9,6 @@ export const Ages16PlusThreshold = 16;
  */
 export const ContentMayVaryDescriptor = 'content-may-vary';
 
-export const AudienceReachRoute = '/audience-reach';
 export const PublishingPermissionsRoute = '/settings/eligibility/publishing-permissions';
 export const ExperienceQuestionnaireRoute = '/experience-questionnaire';
 export const SelectReviewDocsLink =

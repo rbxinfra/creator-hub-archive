@@ -7,7 +7,7 @@ import { EventCategory } from '@rbx/client-virtual-events-api/v1';
 export const millisecondsInMinute = 60 * 1000;
 export const millisecondsInHour = millisecondsInMinute * 60;
 export const millisecondsInDay = millisecondsInHour * 24;
-export const bytesPerKB = 1024;
+const bytesPerKB = 1024;
 export const bytesPerMB = bytesPerKB * 1024;
 
 /*
@@ -66,9 +66,6 @@ export enum FieldErrorType {
   Pattern = 'pattern',
   Required = 'required',
 }
-// Size/length constants
-export const minimumStartOffsetMinutes = 15;
-export const minimumStartOffsetMs = minimumStartOffsetMinutes * millisecondsInMinute;
 export const minimumEventDurationMinutes = 15;
 export const minimumEventDurationMs = minimumEventDurationMinutes * millisecondsInMinute;
 export const maximumEventDurationDays = 90;
@@ -86,33 +83,6 @@ export const acceptedExperienceThumbnailFormats = ['jpg', 'jpeg', 'gif', 'png', 
 export const maxImageThumbnailSizeMB = 20;
 export const thumbnailUploadPollingMaxRetries = 10;
 export const thumbnailUploadPollingIntervalMS = 1000;
-
-export const eventTypesM2 = [
-  {
-    key: 1,
-    value: EventCategory.ContentUpdate,
-    label: 'Label.EEContentUpdate',
-    description: 'Label.EEContentUpdateExplain',
-  },
-  {
-    key: 2,
-    value: EventCategory.LocationUpdate,
-    label: 'Label.EELocationUpdate',
-    description: 'Label.EELocationUpdateExplain',
-  },
-  {
-    key: 3,
-    value: EventCategory.SystemUpdate,
-    label: 'Label.EESystemUpdate',
-    description: 'Label.EESystemUpdateExplain',
-  },
-  {
-    key: 4,
-    value: EventCategory.Activity,
-    label: 'Label.EEActivity',
-    description: 'Label.EEActivityExplain',
-  },
-];
 
 export const eventCategoriesM3 = [
   {

@@ -3,7 +3,7 @@ import { useLocalization } from '@rbx/intl';
 import TranslationNamespace from '@modules/miscellaneous/localization/enums/TranslationNamespace';
 import type TranslationResourceProvider from '@modules/miscellaneous/localization/implementations/TranslationResourceProvider';
 
-export const L2_TRANSLATION_CACHE_NAMESPACES = [
+const L2_TRANSLATION_CACHE_NAMESPACES = [
   // Updates
   TranslationNamespace.Home,
   TranslationNamespace.RoadMap,

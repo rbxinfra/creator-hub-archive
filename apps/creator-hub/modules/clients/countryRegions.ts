@@ -10,7 +10,7 @@ export type CountryRegionsRequest = V1CountryRegionsGetRequest;
 export type CountryRegionsResponse = RobloxLocaleApiCountryRegionListResponse;
 export type CountryRegion = RobloxLocaleApiCountryRegion;
 
-export class CountryRegionsClient {
+class CountryRegionsClient {
   private countryRegionsApi: CountryRegionsApi;
 
   constructor() {

@@ -14,7 +14,6 @@ const transactionRecordsV1Config = createClientConfiguration('transaction-record
 export {
   CurrencyHolderType,
   LedgerReason,
-  LedgerDomain,
   TransactionEntityType,
   TransactionType,
   AgentType,

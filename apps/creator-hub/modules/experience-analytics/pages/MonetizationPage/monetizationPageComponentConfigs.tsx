@@ -33,7 +33,7 @@ import PersonalizedShopPromotionBanner from '@modules/shops/banners/Personalized
 import { useIsPersonalizedShopPromotionBannerShown } from '@modules/shops/banners/usePersonalizedShopPromotionBanner';
 import MonetizationSubpageDiscoveryCards from './components/MonetizationSubpageDiscoveryCards';
 
-export const chartConfigHourlyRevenueBySource = {
+const chartConfigHourlyRevenueBySource = {
   type: AnalyticsComponentType.Chart,
   titleKey: translationKey('Title.HourlySales', TranslationNamespace.Analytics),
   definitionTooltipKey: translationKey('Description.RobuxHourly', TranslationNamespace.Analytics),

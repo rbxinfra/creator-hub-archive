@@ -3,7 +3,7 @@ import { uninitializedUniverseId } from '@modules/miscellaneous/common';
 
 type RouterUniverseIdSource = Pick<NextRouter, 'pathname' | 'query'>;
 
-export const isExperienceUniverseRoute = (pathname: string): boolean =>
+const isExperienceUniverseRoute = (pathname: string): boolean =>
   pathname.includes('/creations/experiences/');
 
 export const parseExperienceUniverseIdFromRouter = (router: RouterUniverseIdSource): number => {

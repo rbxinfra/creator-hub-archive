@@ -24,7 +24,7 @@ import type { ColumnDataPoints } from '../RetentionPage/useCombineRowDataCallbac
 import type { CohortTimeInterval } from '../RetentionPage/useRetentionCohortPagination';
 import { SpecialCohortColumnKey } from './cohortTableConfigs';
 
-export const CohortTimeIntervalToRAQIV2Metric: Record<
+const CohortTimeIntervalToRAQIV2Metric: Record<
   CohortTimeInterval,
   { metric: RAQIV2Metric; breakdownDimension: RAQIV2Dimension }
 > = {

@@ -8,7 +8,7 @@ import RAQIV2PredefinedTabbedChartKey from '@modules/experience-analytics-shared
 import type { TabbedChartConfig } from '@modules/experience-analytics-shared/types/RAQIV2TabbedChartConfig';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 
-export const chartConfigStoreAssetSales = {
+const chartConfigStoreAssetSales = {
   type: AnalyticsComponentType.Chart,
   chartKey: RAQIV2PredefinedChartKey.StoreAssetSales,
   titleKey: translationKey('Title.TotalSales', TranslationNamespace.Analytics),
@@ -18,7 +18,7 @@ export const chartConfigStoreAssetSales = {
   chartType: ChartType.Spline,
 } as const satisfies ChartConfig;
 
-export const chartConfigStoreAssetRevenue = {
+const chartConfigStoreAssetRevenue = {
   type: AnalyticsComponentType.Chart,
   chartKey: RAQIV2PredefinedChartKey.StoreAssetRevenue,
   titleKey: translationKey('Title.TotalRevenue', TranslationNamespace.Analytics),

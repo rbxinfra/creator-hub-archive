@@ -7,7 +7,7 @@ export type {
   ListDatastoresResponseEntry,
 } from '@rbx/client-datastores-api/v1';
 
-export class DatastoresClient {
+class DatastoresClient {
   private datastoresApi: DatastoresApi;
 
   constructor() {

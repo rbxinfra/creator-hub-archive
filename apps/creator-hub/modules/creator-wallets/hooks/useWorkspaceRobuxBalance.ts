@@ -40,5 +40,3 @@ export const useWorkspaceRobuxBalance = () => {
     scope,
   };
 };
-
-export default useWorkspaceRobuxBalance;

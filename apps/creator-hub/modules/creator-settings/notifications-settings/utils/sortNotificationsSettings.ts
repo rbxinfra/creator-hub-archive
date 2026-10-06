@@ -32,7 +32,7 @@ import type {
  * CategoryA_NotificationTypeA will come before CategoryA_NotificationTypeB within Category A
  * Any NotificationType not defined in CategoryA will come after anything defined in the array in alphabetical order
  */
-export const CATEGORY_AND_NOTIFICATION_TYPE_ORDER_OVERRIDE: Record<string, string[]> = {
+const CATEGORY_AND_NOTIFICATION_TYPE_ORDER_OVERRIDE: Record<string, string[]> = {
   ExperienceGuidelines: [],
   CreatorExperiencePermissions: [],
   CloudServices: [],
@@ -116,11 +116,8 @@ export const sortNotificationsSettings = (
   categoryArray: CreatorNotificationCategory[],
 ): CreatorNotificationCategory[] => {
   sortCategories(categoryArray);
-  for (let categoryIndex = 0; categoryIndex < categoryArray.length; categoryIndex += 1) {
-    sortNotificationTypes(
-      categoryArray[categoryIndex].notificationCategoryName || '',
-      categoryArray[categoryIndex].notifications || [],
-    );
+  for (const category of categoryArray) {
+    sortNotificationTypes(category.notificationCategoryName ?? '', category.notifications ?? []);
   }
   return categoryArray;
 };

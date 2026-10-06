@@ -2,9 +2,9 @@ import { skipToken, useQuery } from '@tanstack/react-query';
 import itemconfigurationClient from '@modules/clients/itemconfiguration';
 import unifiedLoggerClient from '@modules/eventStream/unifiedLoggerClient';
 
-export const collectiblesMetadataQueryKey = ['itemConfiguration', 'collectiblesMetadata'] as const;
+const collectiblesMetadataQueryKey = ['itemConfiguration', 'collectiblesMetadata'] as const;
 
-export const getItemQueryKey = (isBundle: boolean, id: string) =>
+const getItemQueryKey = (isBundle: boolean, id: string) =>
   ['itemConfiguration', 'item', isBundle, id] as const;
 
 const logLoadFailure = (failedCall: string, error: unknown) => {

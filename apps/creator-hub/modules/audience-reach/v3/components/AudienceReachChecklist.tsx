@@ -1,5 +1,5 @@
 import type { FC } from 'react';
-import { useTranslation, withTranslation } from '@rbx/intl';
+import { useTranslation } from '@rbx/intl';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import type { TAudienceReachRequirementCopy } from '../hooks/useAudienceReachV3Copy';
 import AudienceReachRequirementList from './AudienceReachRequirementList';
@@ -38,4 +38,3 @@ const AudienceReachChecklist: FC<TAudienceReachChecklistProps> = ({
 };
 
 export { AudienceReachChecklist };
-export default withTranslation(AudienceReachChecklist, [TranslationNamespace.AudienceReach]);

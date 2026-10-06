@@ -82,7 +82,7 @@ export { isRecord };
  * authoritative lists when classifying upstream data — there should be one
  * source of truth for "what's a known aggregation" and it lives here.
  */
-export const SUMMARY_CARD_AGGREGATIONS: ReadonlySet<SummaryCardAggregation> = new Set([
+const SUMMARY_CARD_AGGREGATIONS: ReadonlySet<SummaryCardAggregation> = new Set([
   CustomDashboardSummaryCardAggregation.AverageOverTimePeriod,
   CustomDashboardSummaryCardAggregation.MostRecentDataPoint,
   CustomDashboardSummaryCardAggregation.Total,
@@ -101,7 +101,7 @@ export const SUMMARY_CARD_AGGREGATIONS: ReadonlySet<SummaryCardAggregation> = ne
   RAQIV2PercentileType.P90,
 ]);
 
-export const CHART_AGGREGATIONS: ReadonlySet<ChartAggregation> = new Set([
+const CHART_AGGREGATIONS: ReadonlySet<ChartAggregation> = new Set([
   RAQIV2AggregationType.Average,
   RAQIV2AggregationType.AveragePerUser,
   RAQIV2AggregationType.Count,
@@ -116,7 +116,7 @@ export const CHART_AGGREGATIONS: ReadonlySet<ChartAggregation> = new Set([
 ]);
 
 /** Authoring DTO literals; mapped to `RAQIV2MetricGranularity` in `granularityMapping`. */
-export const KNOWN_TIME_INTERVALS: ReadonlySet<TimeInterval> = new Set([
+const KNOWN_TIME_INTERVALS: ReadonlySet<TimeInterval> = new Set([
   'Cumulative',
   'Day',
   'Week',
@@ -126,11 +126,11 @@ export const KNOWN_TIME_INTERVALS: ReadonlySet<TimeInterval> = new Set([
 ]);
 
 /** Persisted chart types on tiles; same vocabulary as render `ChartType` (subset). */
-export const KNOWN_CHART_TYPES: ReadonlySet<CustomDashboardChartType> = new Set(
+const KNOWN_CHART_TYPES: ReadonlySet<CustomDashboardChartType> = new Set(
   CUSTOM_DASHBOARD_CHART_TYPES,
 );
 
-export const KNOWN_DASHBOARD_STATUSES: ReadonlySet<CustomDashboardStatus> = new Set([
+const KNOWN_DASHBOARD_STATUSES: ReadonlySet<CustomDashboardStatus> = new Set([
   'draft',
   'published',
 ]);
@@ -197,7 +197,7 @@ export function isDefaultAnnotationType(value: string): value is AnnotationType 
   return ANNOTATION_TYPE_VALUES.includes(value);
 }
 
-export function isSummaryCardAggregation(value: string): value is SummaryCardAggregation {
+function isSummaryCardAggregation(value: string): value is SummaryCardAggregation {
   return setHas(SUMMARY_CARD_AGGREGATIONS, value) || CUSTOM_PERCENTILE_PATTERN.test(value);
 }
 
@@ -205,7 +205,7 @@ export function isChartAggregation(value: string): value is ChartAggregation {
   return setHas(CHART_AGGREGATIONS, value) || CUSTOM_PERCENTILE_PATTERN.test(value);
 }
 
-export function isTimeInterval(value: string): value is TimeInterval {
+function isTimeInterval(value: string): value is TimeInterval {
   return setHas(KNOWN_TIME_INTERVALS, value);
 }
 
@@ -224,15 +224,15 @@ export function isRAQIV2PercentileType(value: unknown): value is RAQIV2Percentil
   return typeof value === 'string' && setHas(RAQIV2_PERCENTILE_TYPES, value);
 }
 
-export function isChartType(value: string): value is CustomDashboardChartType {
+function isChartType(value: string): value is CustomDashboardChartType {
   return setHas(KNOWN_CHART_TYPES, value);
 }
 
-export function isSmoothing(value: unknown): value is ChartTileSmoothing {
+function isSmoothing(value: unknown): value is ChartTileSmoothing {
   return value === 'none' || value === 'weekly';
 }
 
-export function isDashboardStatus(value: unknown): value is CustomDashboardStatus {
+function isDashboardStatus(value: unknown): value is CustomDashboardStatus {
   return typeof value === 'string' && setHas(KNOWN_DASHBOARD_STATUSES, value);
 }
 
@@ -240,7 +240,7 @@ export function isMetricKey(value: string): value is CustomDashboardMetricKey {
   return isNumericUIMetric(value);
 }
 
-export function isNonEmptyString(value: unknown): value is string {
+function isNonEmptyString(value: unknown): value is string {
   return typeof value === 'string' && value.length > 0;
 }
 

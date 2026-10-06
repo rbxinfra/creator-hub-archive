@@ -39,7 +39,7 @@ export function chartComponentNode(chart: ChartTileConfig): DashboardLayoutNode 
   };
 }
 
-export function summaryCardComponentNode(summaryCard: SummaryCardTileConfig): DashboardLayoutNode {
+function summaryCardComponentNode(summaryCard: SummaryCardTileConfig): DashboardLayoutNode {
   return {
     type: 'Component',
     component: {

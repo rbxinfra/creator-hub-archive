@@ -30,7 +30,7 @@ const AnalyticsHomePageHeading: React.FC = () => {
   );
 };
 
-export const AnalyticsHomePageTitle = withTranslation(
+const AnalyticsHomePageTitle = withTranslation(
   AnalyticsHomePageHeading,
   ANALYTICS_NAVIGATION_NAMESPACES,
 );

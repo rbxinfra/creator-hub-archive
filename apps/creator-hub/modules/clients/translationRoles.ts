@@ -21,7 +21,7 @@ export enum UserRoleType {
   owner = 'owner',
 }
 
-export class TranslationRoleClient {
+class TranslationRoleClient {
   private gameLocalizationRolesAPI: GameLocalizationRolesApi;
 
   constructor() {

@@ -11,7 +11,7 @@ export type SongArtist = {
 
 const USER_LOOKUP_BATCH_SIZE = 50;
 
-export const getFriendsAsSongArtistsQueryKey = (userId?: number) =>
+const getFriendsAsSongArtistsQueryKey = (userId?: number) =>
   ['friends-as-song-artists', userId] as const;
 
 const getFriendsAsSongArtists = async (userId: number): Promise<SongArtist[]> => {

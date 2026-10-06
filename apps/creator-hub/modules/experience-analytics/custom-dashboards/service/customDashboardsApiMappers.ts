@@ -69,7 +69,7 @@ export function getHeadEtag(metadata: ApiDashboardMetadata): string | undefined 
   return metadata.headEtag ?? undefined;
 }
 
-export function getLatestPublishedVersion(metadata: ApiDashboardMetadata): number | undefined {
+function getLatestPublishedVersion(metadata: ApiDashboardMetadata): number | undefined {
   return metadata.latestPublishedVersion;
 }
 

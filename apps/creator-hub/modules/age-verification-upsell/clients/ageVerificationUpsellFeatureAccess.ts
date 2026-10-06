@@ -8,7 +8,6 @@ const basePath = getBEDEV2ServiceBasePath('access-management');
 const NAMESPACE = encodeURIComponent('studio/CollaborationSettings');
 
 const AGE_VERIFICATION_UPSELL_FEATURE_NAME = 'ShouldShowCreatorHubBanner';
-const ESTABLISH_TRUST_FEATURE_NAME = 'ShowEstablishTrustBanner';
 
 const HAS_ACCESS_LITERAL = 'Granted';
 
@@ -30,22 +29,24 @@ Example GET response:
 }
 */
 
-const sendWithRetry = async (url: string, count: number = 0): Promise<string> => {
+const sendWithRetry = async (url: string, count = 0): Promise<unknown> => {
   const response = await fetch(url, { credentials: 'include' });
   const status = (response.status % 100) * 100;
 
   // retry with exponential backoff; max 3 attempts
   // try, fail, wait 1s, try, fail, wait 2s, try, fail, error
   if (!response.ok && status === 500 && count < 2) {
-    await new Promise((resolve) => setTimeout(resolve, 2 ** (count + 1) * 500));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 2 ** (count + 1) * 500);
+    });
     return sendWithRetry(url, count + 1);
   }
   if (status === 500 && count === 2) {
     throw new Error('Failed to get feature access after 3 attempts');
   }
 
-  const json = await response.json();
-  if (!('access' in json)) {
+  const json: unknown = await response.json();
+  if (typeof json !== 'object' || json === null || !('access' in json)) {
     throw new Error('"access" not found in response');
   }
   return json.access;
@@ -58,10 +59,4 @@ export const getAgeVerificationUpsellFeatureAccess = async (): Promise<boolean> 
     (await sendWithRetry(getFeatureUrl(AGE_VERIFICATION_UPSELL_FEATURE_NAME))) ===
     HAS_ACCESS_LITERAL
   );
-};
-
-export const getEstablishTrustFeatureAccess = async (): Promise<boolean> => {
-  // GRANTED -> U16 and has completed FAE but has not enabled trusted connections
-  // DENIED -> Not U16 or has not completed FAE or has enabled trusted connections
-  return (await sendWithRetry(getFeatureUrl(ESTABLISH_TRUST_FEATURE_NAME))) === HAS_ACCESS_LITERAL;
 };

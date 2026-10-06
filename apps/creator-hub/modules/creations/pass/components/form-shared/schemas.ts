@@ -22,8 +22,8 @@ export const configurePassMetadataSchema = {
 // Sales configuration
 // ================================
 
-export const MIN_PASS_PRICE = 1;
-export const MAX_PASS_PRICE = 999_999_999;
+const MIN_PASS_PRICE = 1;
+const MAX_PASS_PRICE = 999_999_999;
 
 // NOTE(@jeminpark): we are temporarily using isRegionalPricingEnabled to match the old form such
 // that components are reused. This should be changed to isManagedPricingEnabled in the future.

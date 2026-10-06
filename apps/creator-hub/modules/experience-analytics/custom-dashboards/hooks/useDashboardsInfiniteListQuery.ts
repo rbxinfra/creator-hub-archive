@@ -8,7 +8,7 @@ import type { CustomDashboardListItem, CustomDashboardListResult } from '../type
 import { LIST_STALE_TIME_MS, customDashboardQueryKeys } from './customDashboardsQueryConfig';
 
 /** Server page size for the add-to-dashboard picker's cursor pagination. */
-export const DASHBOARD_PICKER_PAGE_SIZE = 25;
+const DASHBOARD_PICKER_PAGE_SIZE = 25;
 
 type UseDashboardsInfiniteListQueryOptions = {
   readonly enabled?: boolean;

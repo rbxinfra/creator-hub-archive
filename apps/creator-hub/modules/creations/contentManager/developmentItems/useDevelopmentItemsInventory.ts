@@ -18,7 +18,7 @@ const PAGE_SIZE_OPTIONS = [10, 25, 30, 50, 100, 250, 500] as const;
 // Avoid redundant requests during quick inventory interactions.
 const INVENTORY_STALE_TIME_MS = 30_000;
 
-export const developmentItemsInventoryQueryKey = ({
+const developmentItemsInventoryQueryKey = ({
   assetType,
   pageSize,
   pageToken,

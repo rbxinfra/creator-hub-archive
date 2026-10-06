@@ -310,7 +310,7 @@ const parseRawFiringConditions = (
       : { firingValue };
   });
 
-export const parseAnalyticsAlertFiringMetadata = (
+const parseAnalyticsAlertFiringMetadata = (
   raw: RawAnalyticsAlertFiringMetadata,
 ): AnalyticsAlertFiringMetadata => ({
   filter: parseRawFilters(raw.filter),

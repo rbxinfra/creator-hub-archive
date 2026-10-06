@@ -14,7 +14,7 @@ import {
 import type { TranslationKey } from '@modules/analytics-translations/types';
 import { StaticInsightType } from '@modules/clients/analytics';
 import useRAQIV2TranslationDependencies from '@modules/experience-analytics-shared/hooks/useRAQIV2TranslationDependencies';
-import Flex from '@modules/miscellaneous/components/Flex';
+import { Flex } from '@modules/miscellaneous/components/Flex';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import InsightAction from './actions/InsightAction';
 
@@ -53,7 +53,6 @@ const insightIcons: Record<
 };
 
 const namespace = TranslationNamespace.Insights;
-export const takeActionKey: TranslationKey = { key: 'Action.TakeAction', namespace };
 
 const StaticInsightTypeStrings: Record<
   StaticInsightType,

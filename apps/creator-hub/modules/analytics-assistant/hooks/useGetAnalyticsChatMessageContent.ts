@@ -71,5 +71,3 @@ export function useGetAnalyticsChatMessageContent(
     [textContent, chartElements, thinkingSteps, askQuestion],
   );
 }
-
-export default useGetAnalyticsChatMessageContent;

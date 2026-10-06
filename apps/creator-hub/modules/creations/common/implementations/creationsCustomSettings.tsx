@@ -13,7 +13,7 @@ import CreationsCustomSettingsManager from './CreationsCustomSettingsManager';
  * Please update all implementations of `useUniverseIdDerivedFromRouter` in sync
  * (We often cannot import from `creations/common` due to test-breaking circular dependencies)
  */
-export function useUniverseIdDerivedFromRouter(): number | undefined {
+function useUniverseIdDerivedFromRouter(): number | undefined {
   const router = useRouter();
 
   const universeId = useMemo(() => {

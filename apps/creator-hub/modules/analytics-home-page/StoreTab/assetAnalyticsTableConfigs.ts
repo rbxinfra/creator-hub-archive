@@ -14,7 +14,7 @@ enum StoreTableKey {
   StoreRevenueAmount = 'StoreRevenueAmount',
 }
 
-export const tableColumnConfigStoreTransactionCount = {
+const tableColumnConfigStoreTransactionCount = {
   key: StoreTableKey.StoreTransactionCount,
   metric: RAQIV2Metric.StoreTransactions,
   overrides: {
@@ -29,7 +29,7 @@ export const tableColumnConfigStoreTransactionCount = {
   },
 } as const satisfies TAnalyticsMetricTableColumnConfig;
 
-export const tableColumnConfigStoreRevenueAmount = {
+const tableColumnConfigStoreRevenueAmount = {
   key: StoreTableKey.StoreRevenueAmount,
   metric: RAQIV2Metric.StoreRevenue,
   overrides: {

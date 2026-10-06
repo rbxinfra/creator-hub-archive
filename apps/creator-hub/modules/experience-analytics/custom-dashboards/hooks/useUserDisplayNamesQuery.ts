@@ -35,7 +35,7 @@ const selectUserDisplayNames = (
   return displayNamesById;
 };
 
-export const userDisplayNamesQueryKey = (userIds: ReadonlyArray<number>) =>
+const userDisplayNamesQueryKey = (userIds: ReadonlyArray<number>) =>
   ['user-display-names', ...userIds] as const;
 
 /** Batch-resolves user ids to display names, falling back to usernames when necessary. */

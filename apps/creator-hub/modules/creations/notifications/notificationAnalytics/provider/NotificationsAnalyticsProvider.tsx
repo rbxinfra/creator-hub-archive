@@ -5,7 +5,7 @@ import { useAuthentication } from '@modules/authentication/providers';
 import { notificationsClient } from '@modules/clients/notifications';
 import { getResponseFromError } from '@modules/clients/utils';
 import { useEventTrackerProvider } from '@modules/eventStream/eventTrackerProvider';
-import useUniverseID from '@modules/experience-analytics-shared/context/useUniverseID';
+import { useUniverseIdDeprecatedFromAnalytics as useUniverseID } from '@modules/experience-analytics-shared/context/useUniverseID';
 import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
 import createNotificationAnalyticsViewEvent from '../../constants/notificationAnalyticsEventConstant';
 import type {
@@ -45,9 +45,9 @@ const NotificationsAnalyticsContext = createContext<NotificationsAnalyticsContex
   isGetNotificationsAnalyticsFailed: false,
   isNotificationsAnalyticsDataFetched: false,
   isUserForbidden: false,
-  notificationContentDismissWarning: () => new Promise((resolve) => resolve(null)),
-  downloadNotificationsContentAnalytics: () => new Promise((resolve) => resolve(null)),
-  initializeNotificationsContentAnalytics: () => new Promise((resolve) => resolve(null)),
+  notificationContentDismissWarning: () => Promise.resolve(null),
+  downloadNotificationsContentAnalytics: () => Promise.resolve(null),
+  initializeNotificationsContentAnalytics: () => Promise.resolve(null),
 });
 
 NotificationsAnalyticsContext.displayName = 'NotificationsAnalyticsContext';
@@ -68,13 +68,27 @@ const getNotificationsContentAnalyticsSummaryFromData = (
   };
 };
 
+const generateNotificationsContentAnalyticsList = (
+  campaigns: NotificationsContentCampaignAnalytics[],
+): NotificationsContentCampaignAnalyticsTableRow[] => {
+  return campaigns.map((campaign) => ({
+    campaignName: campaign.campaignName,
+    impressions: campaign.metrics.impressions,
+    clicks: campaign.metrics.clicks,
+    clickthroughRate: campaign.metrics.clickthroughRate,
+    turnoffRate: campaign.metrics.turnoffRate,
+    dismissRate: campaign.metrics.dismissRate,
+    firstImpressionDate: campaign.metrics.firstImpressionDate,
+  }));
+};
+
 const NotificationsAnalyticsProvider: FunctionComponent<React.PropsWithChildren> = ({
   children,
 }) => {
   const router = useRouter();
   const universeId = useUniverseID();
   if (!universeId) {
-    router.push('/dashboard/creations');
+    void router.push('/dashboard/creations');
   }
   const { trackerClient } = useEventTrackerProvider();
   const currentGroup = useCurrentGroup();
@@ -91,6 +105,7 @@ const NotificationsAnalyticsProvider: FunctionComponent<React.PropsWithChildren>
   const [notificationsContentAnalyticsSummary, setNotificationsContentAnalyticsSummary] =
     useState<NotificationsContentAnalyticsSummary>(defaultNotificationsContentAnalyticsSummary);
   const { user } = useAuthentication();
+  const currentUserId = user?.id;
 
   const getNotificationsContentAnalytics = useCallback(
     async (
@@ -99,37 +114,25 @@ const NotificationsAnalyticsProvider: FunctionComponent<React.PropsWithChildren>
       sDate: Date,
       eDate: Date,
     ): Promise<NotificationsContentAnalyticsResponse> => {
-      return (await notificationsClient.getNotificationAnalytics(
+      const response = await notificationsClient.getNotificationAnalytics(
         universeID,
         userId,
         sDate,
         eDate,
-      )) as NotificationsContentAnalyticsResponse;
+      );
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the generated response marks summary and campaign fields optional
+      return response as NotificationsContentAnalyticsResponse;
     },
     [],
   );
 
   const notificationContentDismissWarning = useCallback(async (contentId: string) => {
-    return new Promise((resolve) => resolve(contentId));
+    return contentId;
   }, []);
 
   const downloadNotificationsContentAnalytics = useCallback(async () => {
-    return new Promise((resolve) => resolve(null));
+    return null;
   }, []);
-
-  const generateNotificationsContentAnalyticsList = (
-    campaigns: NotificationsContentCampaignAnalytics[],
-  ): NotificationsContentCampaignAnalyticsTableRow[] => {
-    return campaigns.map((campaign) => ({
-      campaignName: campaign.campaignName,
-      impressions: campaign.metrics.impressions,
-      clicks: campaign.metrics.clicks,
-      clickthroughRate: campaign.metrics.clickthroughRate,
-      turnoffRate: campaign.metrics.turnoffRate,
-      dismissRate: campaign.metrics.dismissRate,
-      firstImpressionDate: campaign.metrics.firstImpressionDate,
-    }));
-  };
 
   const initializeNotificationsContentAnalytics = useCallback(
     async (startDate: Date, endDate: Date) => {
@@ -140,7 +143,7 @@ const NotificationsAnalyticsProvider: FunctionComponent<React.PropsWithChildren>
       try {
         const data: NotificationsContentAnalyticsResponse = await getNotificationsContentAnalytics(
           universeId,
-          user?.id ?? 0,
+          currentUserId ?? 0,
           startDate,
           endDate,
         );
@@ -171,12 +174,14 @@ const NotificationsAnalyticsProvider: FunctionComponent<React.PropsWithChildren>
         setIsGetNotificationsAnalyticsFailed(true);
         setIsNotificationAnalyticsLoading(false);
       }
-      trackerClient?.sendEvent(createNotificationAnalyticsViewEvent(user?.id, universeId, isGroup));
+      trackerClient?.sendEvent(
+        createNotificationAnalyticsViewEvent(currentUserId, universeId, isGroup),
+      );
     },
     [
       getNotificationsContentAnalytics,
       universeId,
-      user?.id,
+      currentUserId,
       isNotificationAnalyticsLoading,
       trackerClient,
       isGroup,
@@ -219,8 +224,4 @@ const useNotificationsAnalyticsContext = () => {
   return useContext(NotificationsAnalyticsContext);
 };
 
-export {
-  NotificationsAnalyticsContext,
-  NotificationsAnalyticsProvider,
-  useNotificationsAnalyticsContext,
-};
+export { NotificationsAnalyticsProvider, useNotificationsAnalyticsContext };

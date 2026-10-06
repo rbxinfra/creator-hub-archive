@@ -806,5 +806,3 @@ export function useAnalyticsChat({
     conversationId,
   };
 }
-
-export default useAnalyticsChat;

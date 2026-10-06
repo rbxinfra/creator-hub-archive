@@ -21,7 +21,7 @@ type CatalogAssetDetailsResponseArray =
 export type CatalogAssetDetailsResponse = RobloxCatalogApiCatalogSearchDetailedResponseItem;
 export type CreatorType = RobloxCatalogApiCatalogSearchDetailedResponseItemCreatorTypeEnum;
 
-export class CatalogClient {
+class CatalogClient {
   private catalogAPI: CatalogApi;
 
   private searchAPI: SearchApi;
@@ -53,7 +53,7 @@ export class CatalogClient {
       items.push({
         id: item,
         itemType: RobloxCatalogApiMultigetItemDetailsRequestItemItemTypeEnum.NUMBER_1,
-      } as RobloxCatalogApiMultigetItemDetailsRequestItem);
+      });
     });
     const model: RobloxCatalogApiMultigetItemDetailsRequestModel = {
       items,
@@ -70,7 +70,7 @@ export class CatalogClient {
       items.push({
         id: item,
         itemType: RobloxCatalogApiMultigetItemDetailsRequestItemItemTypeEnum.NUMBER_2,
-      } as RobloxCatalogApiMultigetItemDetailsRequestItem);
+      });
     });
     const model: RobloxCatalogApiMultigetItemDetailsRequestModel = {
       items,
@@ -89,7 +89,7 @@ export class CatalogClient {
       items.push({
         id: item.id,
         itemType: item.itemType,
-      } as RobloxCatalogApiMultigetItemDetailsRequestItem);
+      });
     });
     const model: RobloxCatalogApiMultigetItemDetailsRequestModel = {
       items,

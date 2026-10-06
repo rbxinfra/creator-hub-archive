@@ -25,7 +25,7 @@ export enum UploadPreviewOperationStage {
   ASSOCIATION_COMPLETION = 'ASSOCIATION_COMPLETION',
 }
 
-export class UploadPreviewOperationError extends Error {
+class UploadPreviewOperationError extends Error {
   public stage: UploadPreviewOperationStage;
 
   public httpStatus?: number;

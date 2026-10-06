@@ -46,7 +46,7 @@ export function normalizeEstimatedFiatResponse(
  * O18 balance counts toward redemption only when the API allows showing effective O18
  * in the UI (`shouldDisplayEffectiveO18Robux`).
  */
-export function effectiveO18BalanceForRedemption(norm: NormalizedEstimatedFiat): number {
+function effectiveO18BalanceForRedemption(norm: NormalizedEstimatedFiat): number {
   return norm.shouldDisplayEffectiveO18Robux ? norm.effectiveO18Robux : 0;
 }
 

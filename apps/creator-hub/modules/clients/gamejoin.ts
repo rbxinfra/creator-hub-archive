@@ -5,7 +5,7 @@ import type {
 import { GameJoinApi } from '@rbx/client-gamejoin/v1';
 import { createClientConfiguration } from './utils/createClientConfiguration';
 
-export class GamejoinClient {
+class GamejoinClient {
   private gamejoinApi: GameJoinApi;
 
   constructor() {

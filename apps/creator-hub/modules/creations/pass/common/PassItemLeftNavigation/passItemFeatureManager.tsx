@@ -8,7 +8,7 @@ const passItemFeatureManager = new NavigationFeatureManager(
   '/dashboard/creations/experiences/[id]/passes',
 );
 
-export const basicSettings: Feature = {
+const basicSettings: Feature = {
   key: 'basicSettings',
   nameKey: 'Heading.BasicSettings',
   path: '/[passId]/configure',

@@ -56,16 +56,6 @@ export const logClickBenchmarkScoreCard = (
   });
 };
 
-export const logClickLearnHowToUseBenchmarks = (client: UnifiedLogger, universeId: number) => {
-  const eventName = OverviewEventName.ClickLearnHowToUseBenchmarks;
-  client.logClickEvent({
-    eventName,
-    parameters: {
-      universe_id: `${universeId}`,
-    },
-  });
-};
-
 export const logClickViewAllBenchmarks = (client: UnifiedLogger, universeId: number) => {
   const eventName = OverviewEventName.ClickViewAllBenchmarks;
   client.logClickEvent({

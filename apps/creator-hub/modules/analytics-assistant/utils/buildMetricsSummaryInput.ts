@@ -422,7 +422,6 @@ export {
   extractBreakdowns,
   extractFilters,
   extractLimit,
-  buildQueriesFromMetricAndOverrides,
   buildQueriesFromChart,
   buildQueriesFromTabbedChart,
   buildQueriesFromTable,

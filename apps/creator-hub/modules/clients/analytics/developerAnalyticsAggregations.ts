@@ -18,11 +18,8 @@ import {
   UniverseAnalyticsAggregationsApi,
   Dimension,
   OwnerType,
-  AvatarMonetizationDetailsSortOrder as AvatarItemDetailsSortOrder,
-  MetricGranularity,
   AnalyticsHomeApi,
   AnalyticsHomeTab,
-  SalesType,
 } from '@rbx/client-developer-analytics-aggregations/v1';
 import { createClientConfiguration } from '../utils/createClientConfiguration';
 import type { AvatarItemType } from './avatarItemTypes';
@@ -35,7 +32,7 @@ const featurePermissionsApi = new FeaturePermissionsApi(configuration);
 
 const analyticsHomeApi = new AnalyticsHomeApi(configuration);
 
-export const EngagementDimension = {
+const EngagementDimension = {
   [Dimension.AgeGroup]: Dimension.AgeGroup,
   [Dimension.Locale]: Dimension.Locale,
   [Dimension.OperatingSystem]: Dimension.OperatingSystem,
@@ -78,15 +75,7 @@ type AvatarItemDetail = AvatarMonetizationDetail & {
   targetType?: AvatarItemType | null;
 };
 
-export {
-  Dimension as AllRAQIDimensions,
-  StaticInsightType,
-  OwnerType,
-  AvatarItemDetailsSortOrder,
-  MetricGranularity,
-  AnalyticsHomeTab,
-  SalesType,
-};
+export { StaticInsightType, OwnerType, AnalyticsHomeTab };
 export type {
   AggregationMetadataResponse,
   FeaturePermissionsResponse,

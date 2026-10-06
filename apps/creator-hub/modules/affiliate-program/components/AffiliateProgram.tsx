@@ -6,7 +6,7 @@ import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { creatorRewardsLandingPage } from '../constants/links';
 import AffiliateProgramChecks from './AffiliateProgramChecks';
 
-export const useAffiliateProgramStyles = makeStyles()(() => ({
+const useAffiliateProgramStyles = makeStyles()(() => ({
   container: {
     display: 'flex',
     flexDirection: 'column',

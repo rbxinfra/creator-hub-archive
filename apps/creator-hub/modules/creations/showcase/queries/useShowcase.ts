@@ -8,7 +8,7 @@ type Options = Omit<
   'queryKey' | 'queryFn'
 >;
 
-export function useShowcase(showcaseId: string | undefined, options: Options = {}) {
+function useShowcase(showcaseId: string | undefined, options: Options = {}) {
   return useQuery({
     queryKey: showcaseKeys.detail(showcaseId ?? ''),
     queryFn: ({ signal }) => showcaseDataSource.getShowcase(showcaseId ?? '', signal),

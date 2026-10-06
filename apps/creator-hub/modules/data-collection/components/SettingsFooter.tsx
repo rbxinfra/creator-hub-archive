@@ -17,35 +17,27 @@ import {
 } from '@rbx/ui';
 import { Flex } from '@modules/miscellaneous/components';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import DataSharingDefaultSettingsKey from '../enums/DataSharingDefaultSettingsKey';
 import type { ChangedDataCount } from '../utils/formDiffUtils';
 import {
   DataSharingEntityType,
   getChangedData,
   getSharedAndUnsharedCounts,
+  isDataSharingEntityType,
 } from '../utils/formDiffUtils';
 
-export const defaultSettingsKeys: DataSharingDefaultSettingsKey[] = [
-  DataSharingDefaultSettingsKey.Experiences,
-  DataSharingDefaultSettingsKey.AvatarItems,
-  DataSharingDefaultSettingsKey.CreatorStore,
-];
+const TAB_TRANSLATION_KEYS: Record<DataSharingEntityType, string> = {
+  [DataSharingEntityType.Experience]: 'Tab.Experiences',
+  [DataSharingEntityType.LuauDataset]: 'Tab.PublicLuau',
+  [DataSharingEntityType.AvatarAsset]: 'Tab.Bundles',
+  [DataSharingEntityType.AvatarBundle]: 'Tab.Bundles',
+  [DataSharingEntityType.CreatorStoreAsset]: 'Tab.Products',
+};
 
 function getTranslationKeyForTab(key: string): string {
-  switch (key) {
-    case DataSharingEntityType.Experience:
-      return 'Tab.Experiences';
-    case DataSharingEntityType.LuauDataset:
-      return 'Tab.PublicLuau';
-    case DataSharingEntityType.AvatarAsset:
-    case DataSharingEntityType.AvatarBundle:
-      return 'Tab.Bundles';
-    case DataSharingEntityType.CreatorStoreAsset:
-      return 'Tab.Products';
-    default: {
-      throw new Error(`Unknown tab key: ${key}`);
-    }
+  if (!isDataSharingEntityType(key)) {
+    throw new Error(`Unknown tab key: ${key}`);
   }
+  return TAB_TRANSLATION_KEYS[key];
 }
 
 const useStyle = makeStyles()((theme) => ({

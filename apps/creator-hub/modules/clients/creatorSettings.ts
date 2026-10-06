@@ -1,11 +1,4 @@
 import type {
-  GetOrCreateCreatorSettingsByUserIdAndSettingsTypeResponse,
-  UpdateCreatorSettingsByUserIdAndSettingsTypeResponse,
-  EmailSettings,
-  PrivacySettings,
-  ValidateUnsubscribeHashResponse,
-  UnsubscribeType,
-  UnsubscribeByHashResponse,
   GetAllCreatorNotificationSettingsResponse,
   CreatorNotification,
   UnsubscribeChoice,
@@ -15,15 +8,8 @@ import type {
   UpdateOrCreateGenericCreatorSettingsByUserIdAndSettingTypeResponse,
   GetAllGenericCreatorSettingsByUserIdResponse,
 } from '@rbx/client-creator-settings/v1';
-import {
-  CreatorSettingsAPIApi,
-  SettingsType,
-  TalentHubRestrictions,
-} from '@rbx/client-creator-settings/v1';
+import { CreatorSettingsAPIApi } from '@rbx/client-creator-settings/v1';
 import { createClientConfiguration } from './utils/createClientConfiguration';
-
-type CreatorSettingsResponse = GetOrCreateCreatorSettingsByUserIdAndSettingsTypeResponse;
-type CreatorSettingsUpdateResponse = UpdateCreatorSettingsByUserIdAndSettingsTypeResponse;
 
 const configuration = createClientConfiguration('creator-settings', 'bedev2');
 
@@ -33,69 +19,6 @@ const creatorSettingsApi = new CreatorSettingsAPIApi(configuration);
 // expose notification channel as a string instead of an enum. This type is made
 // to temporarily mitigate that problem.
 export type NotificationChannel = 'Email' | 'Webhook';
-
-/**
- * This wrapper around creator settings was taken from the talent hub repo.
- */
-export const talentHubCreatorSettingsClient = {
-  getCreatorSettings: (
-    userId: string,
-    settingsType?: SettingsType,
-  ): Promise<CreatorSettingsResponse> => {
-    const getCreatorSettingsRequest = {
-      getOrCreateCreatorSettingsByUserIdAndSettingsTypeRequest: {
-        userId: Number(userId),
-        settingsType: settingsType ?? SettingsType.TalentHub,
-      },
-    };
-    return creatorSettingsApi.v1SettingsPost(getCreatorSettingsRequest);
-  },
-
-  updateCreatorSettings: (
-    userId: string,
-    settingsType: SettingsType,
-    emailSettings: EmailSettings,
-  ): Promise<CreatorSettingsUpdateResponse> => {
-    const temporaryHardCodedPrivacySettings: PrivacySettings = {
-      talentHubRestrictions: TalentHubRestrictions.Blocked,
-    };
-    const talentHubSettings = { emailSettings, privacySettings: temporaryHardCodedPrivacySettings };
-    const updateCreatorSettingsRequest = {
-      updateCreatorSettingsByUserIdAndSettingsTypeRequest: {
-        userId: Number(userId),
-        settingsType,
-        talentHubSettings,
-      },
-    };
-    return creatorSettingsApi.v1SettingsPatch(updateCreatorSettingsRequest);
-  },
-  validateUnsubscribeRequest: (
-    hash: string,
-    userId: string,
-    unsubscribeType?: UnsubscribeType,
-  ): Promise<ValidateUnsubscribeHashResponse> => {
-    return creatorSettingsApi.v1UnsubscribeValidatePost({
-      validateUnsubscribeHashRequest: {
-        hash,
-        userId: Number(userId),
-        unsubscribeType,
-      },
-    });
-  },
-  unsubscribeFromNotification: (
-    hash: string,
-    userId: string,
-    unsubscribeType?: UnsubscribeType,
-  ): Promise<UnsubscribeByHashResponse> => {
-    return creatorSettingsApi.v1UnsubscribeUnsubscribePost({
-      unsubscribeByHashRequest: {
-        hash,
-        userId: Number(userId),
-        unsubscribeType,
-      },
-    });
-  },
-};
 
 /**
  * Creator Settings APIs that specifically use SENDR

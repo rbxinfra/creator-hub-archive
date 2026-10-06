@@ -64,7 +64,7 @@ export const analyticsItemMonetizationAvatarItemsNavigationItem = {
   group: analyticsMonetizationNavigationItem,
 } as const satisfies AnalyticsNavigationItem;
 
-export const analyticsItemAnalyticsNavigationItem = {
+const analyticsItemAnalyticsNavigationItem = {
   path: '/creations/catalog',
   pathPattern: /\/creations\/catalog/,
   title: translationKey('Heading.ItemAnalytics', TranslationNamespace.Analytics),
@@ -264,7 +264,7 @@ export const analyticsConfigsNavigationItem = {
   title: translationKey('Heading.Configs', TranslationNamespace.Navigation),
 } as const satisfies AnalyticsNavigationItem;
 
-export const analyticsConfigCreateNavigationItem = {
+const analyticsConfigCreateNavigationItem = {
   path: '/configs/config-create',
   pathPattern: /\/configs\/config-create/,
   title: translationKey('Heading.ConfigCreate', TranslationNamespace.Navigation),
@@ -346,7 +346,7 @@ export const analyticsCreationOverviewNavigationItem = {
   title: translationKey('Heading.Overview', TranslationNamespace.Navigation),
 } as const satisfies AnalyticsNavigationItem;
 
-export const analyticsThumbnailsNavigationItem = {
+const analyticsThumbnailsNavigationItem = {
   // buildExperienceAnalyticsUrlWithParams demands a string but doesn't have place ID
   // so it cannot populate /places/:placeId/thumbnails properly.
   path: '/thumbnails',

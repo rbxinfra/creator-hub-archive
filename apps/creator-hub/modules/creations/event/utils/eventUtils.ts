@@ -2,7 +2,6 @@ import type { EventMedia, EventRankedCategory } from '@rbx/client-virtual-events
 import { EventStatus, EventVisibility } from '@rbx/client-virtual-events-api/v1';
 import type { Locale } from '@rbx/intl';
 import type { TGroup } from '@modules/authentication/types';
-import type CreationData from '../../common/interfaces/CreationData';
 import {
   eventCreationsSubtabs,
   ExperienceEventState,
@@ -13,14 +12,6 @@ import {
 } from '../components/common/constants';
 import type { EventThumbnail } from '../components/CreateEventForm/types';
 import maybeAppendQueryParam from './urlHelper';
-
-export const isPastEvent = (eventItem: CreationData): boolean => {
-  return (
-    (eventItem.eventStatus && eventItem.eventStatus === EventStatus.Cancelled) ||
-    (eventItem.endTime && eventItem.endTime.getTime() < Date.now()) ||
-    false
-  );
-};
 
 export const maybeAppendGroupIdToUrl = (
   targetPath: string,
@@ -64,11 +55,11 @@ export const toRankedThumbnails = (thumbnails: EventThumbnail[]): EventMedia[] =
     if (!thumbnail.id) {
       return {};
     }
-    return { mediaId: Number(thumbnail.id), rank: index };
+    return { mediaId: thumbnail.id, rank: index };
   });
 };
 
-export const statusToVisibility = (status: string | EventStatus): EventVisibility => {
+export const statusToVisibility = (status: string): EventVisibility => {
   if (status === EventStatus.Active) {
     return EventVisibility.Public;
   }
@@ -79,19 +70,6 @@ export const statusToVisibility = (status: string | EventStatus): EventVisibilit
     return EventVisibility.Moderated;
   }
   return EventVisibility.Private;
-};
-
-export const visibilityToStatus = (visibility: string | EventVisibility): EventStatus => {
-  if (visibility === EventVisibility.Private) {
-    return EventStatus.Unpublished;
-  }
-  if (visibility === EventVisibility.Public) {
-    return EventStatus.Active;
-  }
-  if (visibility === EventVisibility.Moderated) {
-    return EventStatus.Moderated;
-  }
-  return EventStatus.Unpublished;
 };
 
 export const eventStateToTiming = (state: ExperienceEventState) => {
@@ -193,14 +171,14 @@ export const toLocalizedTimeString = (targetTime: Date | undefined, locale: Loca
 
 export const getEventCategory = (eventCategories: EventRankedCategory[] | null | undefined) => {
   if (!eventCategories || eventCategories?.length === 0) {
-    return;
+    return undefined;
   }
   return eventCategories[0].category;
 };
 
 export const getEventThumbnailId = (eventThumbnails: EventMedia[] | null | undefined) => {
   if (!eventThumbnails || eventThumbnails?.length === 0) {
-    return;
+    return undefined;
   }
   return eventThumbnails[0].mediaId;
 };

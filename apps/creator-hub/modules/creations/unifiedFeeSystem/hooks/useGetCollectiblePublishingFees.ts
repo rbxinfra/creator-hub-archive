@@ -21,7 +21,7 @@ export interface UseGetCollectiblePublishingFeesParams extends CollectiblePublis
  * Shared query-key factory so every call site (and any future cache invalidation) agrees on the
  * key shape. The key encodes every input that affects the fee.
  */
-export const collectiblePublishingFeesKeys = {
+const collectiblePublishingFeesKeys = {
   all: ['collectiblePublishingFees'] as const,
   fee: ({
     isBundle,

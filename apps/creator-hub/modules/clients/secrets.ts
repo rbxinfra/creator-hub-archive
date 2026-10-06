@@ -4,7 +4,7 @@ import { createClientConfiguration } from './utils/createClientConfiguration';
 
 export type { Secret, SecretPaginatedList };
 
-export class SecretsStoreClient {
+class SecretsStoreClient {
   private secretsStoreApi: SecretsStoreApiServiceApi;
 
   constructor() {

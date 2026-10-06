@@ -21,7 +21,7 @@ export enum BonusOptInModerationStatus {
 
 export type { GetBonusOptInInfoResponse, PaymentsBonusServiceGetBonusOptInInfoRequest };
 
-export class BonusItemClient {
+class BonusItemClient {
   private bonusItemApi;
 
   constructor() {
@@ -36,13 +36,14 @@ export class BonusItemClient {
     // Skip PaymentsBonusService calls in Luobu environment
     if (process.env.buildTarget === 'luobu') {
       // Return a default response indicating the feature is not available
-      // oxlint-disable-next-line no-unsafe-type-assertion -- object literal matches GetBonusOptInInfoResponse; dual value/type export pattern confuses TS
-      return Promise.resolve({
+      const unavailableResponse = {
         isBonusOptedIn: false,
         moderationStatus: BonusOptInModerationStatus.Unspecified,
         isEligible: false,
         isBonusOptInVisible: false,
-      } as GetBonusOptInInfoResponse);
+      };
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- object literal matches GetBonusOptInInfoResponse; dual value/type export pattern confuses TS
+      return Promise.resolve(unavailableResponse as GetBonusOptInInfoResponse);
     }
 
     return this.bonusItemApi.paymentsBonusServiceGetBonusOptInInfo(request);

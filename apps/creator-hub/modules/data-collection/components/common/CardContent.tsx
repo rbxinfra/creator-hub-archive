@@ -15,7 +15,7 @@ type TCardContentProps = {
   classes?: Partial<{ root: string }>;
 };
 
-export const CardContent: FunctionComponent<React.PropsWithChildren<TCardContentProps>> = ({
+const CardContent: FunctionComponent<React.PropsWithChildren<TCardContentProps>> = ({
   classes,
   children,
 }) => {

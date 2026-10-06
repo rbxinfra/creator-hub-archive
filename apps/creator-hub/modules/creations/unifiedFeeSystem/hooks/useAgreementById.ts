@@ -61,5 +61,3 @@ export function useAgreementById({
 }
 
 export type UseAgreementByIdResult = ReturnType<typeof useAgreementById>;
-
-export default useAgreementById;

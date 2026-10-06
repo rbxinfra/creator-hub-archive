@@ -51,5 +51,3 @@ export const useAgeVerificationAlertItem = (): UnifiedAlertItem | null => {
     trackingParams: { variant },
   };
 };
-
-export default useAgeVerificationAlertItem;

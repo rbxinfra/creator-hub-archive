@@ -12,7 +12,7 @@ export type LocaleRequest = V1LocalesGetRequest;
 export type LocaleDataResponse = RobloxLocaleApiSupportedLocale;
 export type LocaleDataArrayResponseWithUserLocus = RobloxLocaleApiSupportedLocaleLocus;
 
-export class LocaleClient {
+class LocaleClient {
   private localeApi: LocaleApi;
 
   constructor() {

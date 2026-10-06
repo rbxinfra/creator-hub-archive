@@ -18,7 +18,7 @@ import { createClientConfiguration } from './utils/createClientConfiguration';
  * method names so callers stay decoupled from the generated class surface and from the
  * V1/V2 split.
  */
-export class PriceExperimentationApiClient {
+class PriceExperimentationApiClient {
   private api: PriceExperimentationApiApi;
 
   private apiV2: PriceExperimentationApiV2Api;

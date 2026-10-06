@@ -60,30 +60,6 @@ function normalizeBadUtterances(
   });
 }
 
-export function isNotApprovedJson(value: unknown): value is NotApprovedJson {
-  if (!isRecord(value)) {
-    return false;
-  }
-
-  if (
-    'interventionId' in value &&
-    value.interventionId !== undefined &&
-    typeof value.interventionId !== 'string'
-  ) {
-    return false;
-  }
-
-  if (
-    'intervention_id' in value &&
-    value.intervention_id !== undefined &&
-    typeof value.intervention_id !== 'string'
-  ) {
-    return false;
-  }
-
-  return true;
-}
-
 export function mapNotApprovedResponseToDevExIntervention(
   raw: unknown,
 ): DevExInterventionDetail | null {

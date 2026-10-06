@@ -8,7 +8,7 @@ import { fetchUniverseWebhooks } from '@modules/react-query/webhooks/universeWeb
  * means the alert form's read-only listing shares a React Query cache slot
  * with the Experience Webhooks settings page, so opening one warms the other.
  */
-export const universeWebhooksQueryKey = (universeId: number | undefined) =>
+const universeWebhooksQueryKey = (universeId: number | undefined) =>
   ['universeWebhooks', universeId ?? 0] as const;
 
 /**

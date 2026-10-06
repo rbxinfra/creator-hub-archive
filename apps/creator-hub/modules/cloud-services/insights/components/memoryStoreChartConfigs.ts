@@ -28,7 +28,7 @@ export const chartConfigMemoryStoreMemoryUsageBytes = {
   },
 } as const satisfies ChartConfig;
 
-export const chartConfigMemoryStoreRequestUnits = {
+const chartConfigMemoryStoreRequestUnits = {
   type: AnalyticsComponentType.Chart,
   titleKey: translationKey('Title.ApiRequestUnits', TranslationNamespace.CloudServices),
   definitionTooltipKey: translationKey(
@@ -47,7 +47,7 @@ export const chartConfigMemoryStoreRequestUnits = {
   },
 } as const satisfies ChartConfig;
 
-export const chartConfigMemoryStoreRequestUnitsByEndpoint = {
+const chartConfigMemoryStoreRequestUnitsByEndpoint = {
   type: AnalyticsComponentType.Chart,
   titleKey: translationKey('Title.ApiRequestUnits', TranslationNamespace.CloudServices),
   definitionTooltipKey: translationKey(
@@ -136,7 +136,7 @@ export const chartConfigMemoryStoreRequestsByStatus = {
   },
 } as const satisfies ChartConfig;
 
-export const chartConfigMemoryStoreRequestsByApiStatus = {
+const chartConfigMemoryStoreRequestsByApiStatus = {
   type: AnalyticsComponentType.Chart,
   titleKey: translationKey('Title.RequestsByApiStatus', TranslationNamespace.CloudServices),
   definitionTooltipKey: translationKey(

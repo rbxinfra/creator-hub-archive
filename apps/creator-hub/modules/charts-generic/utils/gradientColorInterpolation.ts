@@ -8,16 +8,6 @@ interface RgbColor {
   b: number;
 }
 
-interface PercentileRange {
-  min: number;
-  max: number;
-}
-
-interface SegmentGradientColors {
-  startColor: string;
-  endColor: string;
-}
-
 /**
  * Validates if a string is a valid hex color
  */
@@ -49,15 +39,16 @@ const hexToRgb = (hex: string): RgbColor => {
   };
 };
 
+const toHex = (n: number): string => {
+  const clamped = Math.round(Math.max(0, Math.min(255, n)));
+  const hex = clamped.toString(16);
+  return hex.length === 1 ? `0${hex}` : hex;
+};
+
 /**
  * Converts RGB values to hex color
  */
 const rgbToHex = (rgb: RgbColor): string => {
-  const toHex = (n: number): string => {
-    const clamped = Math.round(Math.max(0, Math.min(255, n)));
-    const hex = clamped.toString(16);
-    return hex.length === 1 ? `0${hex}` : hex;
-  };
   return `#${toHex(rgb.r)}${toHex(rgb.g)}${toHex(rgb.b)}`;
 };
 
@@ -77,7 +68,7 @@ const interpolateRgb = (color1: RgbColor, color2: RgbColor, fraction: number): R
 /**
  * Interpolates a color from a gradient array based on position
  */
-export const interpolateGradientColor = (colors: string[], position: number): string => {
+const interpolateGradientColor = (colors: string[], position: number): string => {
   if (colors.length === 0) {
     return '#000000';
   }
@@ -118,17 +109,4 @@ export const getGradientColorAtPercentile = (
   const clampedPercentile = Math.max(0, Math.min(100, percentile));
   const position = clampedPercentile / 100;
   return interpolateGradientColor(gradientColors, position);
-};
-
-/**
- * Calculates the gradient colors for a specific segment based on its percentile range
- */
-export const getSegmentGradientColors = (
-  gradientColors: string[],
-  segmentPercentileRange: PercentileRange,
-): SegmentGradientColors => {
-  const { min, max } = segmentPercentileRange;
-  const startColor = interpolateGradientColor(gradientColors, min / 100);
-  const endColor = interpolateGradientColor(gradientColors, max / 100);
-  return { startColor, endColor };
 };

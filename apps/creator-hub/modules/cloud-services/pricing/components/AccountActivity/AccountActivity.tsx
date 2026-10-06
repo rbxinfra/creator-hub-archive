@@ -30,7 +30,7 @@ export type AccountActivityProps = {
   isLoading: boolean;
 };
 
-export const AccountActivity: FunctionComponent<AccountActivityProps> = ({ data, isLoading }) => {
+const AccountActivity: FunctionComponent<AccountActivityProps> = ({ data, isLoading }) => {
   const {
     classes: { descriptionText },
   } = useAccountActivityStyles();
@@ -55,6 +55,7 @@ export const AccountActivity: FunctionComponent<AccountActivityProps> = ({ data,
   }, [data, page, rowsPerPage]);
 
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- resetting to the first page when the data set changes is intentional
     setPage(0);
   }, [data]);
 

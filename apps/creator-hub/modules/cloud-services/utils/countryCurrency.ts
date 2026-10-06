@@ -67,7 +67,7 @@ const COUNTRY_TO_CURRENCY: Readonly<Record<string, string>> = {
   ZA: 'ZAR',
 };
 
-export function getCurrencyCodeForCountry(country?: string | null): string | null {
+function getCurrencyCodeForCountry(country?: string | null): string | null {
   if (!country) {
     return null;
   }

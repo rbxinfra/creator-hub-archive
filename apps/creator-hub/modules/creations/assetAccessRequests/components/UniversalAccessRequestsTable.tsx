@@ -152,6 +152,4 @@ const UniversalAccessRequestsTable: FC<UniversalAccessRequestsTableProps> = ({
     </TableContainer>
   );
 };
-
-export { DEFAULT_ROWS_PER_PAGE };
 export default UniversalAccessRequestsTable;

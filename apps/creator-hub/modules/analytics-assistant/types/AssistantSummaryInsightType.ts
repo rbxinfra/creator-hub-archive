@@ -22,9 +22,3 @@ export const isPlayerFeedbackReport = (
     t === InsightTypeV2.PlayerFeedbackReport7Days || t === InsightTypeV2.PlayerFeedbackReport28Days
   );
 };
-
-export const isMetricsSummary = (
-  t: TAssistantSummaryInsight,
-): t is InsightTypeV2.MetricsSummary => {
-  return t === InsightTypeV2.MetricsSummary;
-};

@@ -1,5 +1,3 @@
-import type { AgeGroup as ApiAgeGroupValue } from '@rbx/creator-wallets/core';
-import { AgeGroup as ApiAgeGroup } from '@rbx/creator-wallets/core';
 import type {
   CreatorWalletOnboardingState,
   EmailVerificationStatus,
@@ -30,13 +28,7 @@ export type {
   WalletTarget,
 } from '@rbx/creator-wallets/core';
 
-export {
-  AgeGroup,
-  Currency,
-  IneligibilityReason,
-  moneyAttosToNumber,
-  numberToMoneyAttos,
-} from '@rbx/creator-wallets/core';
+export { AgeGroup, moneyAttosToNumber, numberToMoneyAttos } from '@rbx/creator-wallets/core';
 
 export type OnboardingStatus =
   | 'notStarted'
@@ -66,13 +58,6 @@ export function getOnboardingStatus(state: CreatorWalletOnboardingState): Onboar
     return 'rejected';
   }
   return null;
-}
-
-export function isAgeGroupBlockedFromKyc(ageGroup: ApiAgeGroupValue | undefined): boolean {
-  if (ageGroup === undefined) {
-    return false;
-  }
-  return ageGroup !== ApiAgeGroup.Adult && ageGroup !== ApiAgeGroup.NotVerified;
 }
 
 export function isEmailVerificationConfirmed(status: EmailVerificationStatus | undefined): boolean {

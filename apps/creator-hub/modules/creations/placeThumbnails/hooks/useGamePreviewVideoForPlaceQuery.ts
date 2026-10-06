@@ -27,7 +27,7 @@ const emptyGamePreviewVideo: GamePreviewVideoForPlace = {
   moderationState: ModerationState.Unspecified,
 };
 
-export const getGamePreviewVideoForPlaceQueryKey = (
+const getGamePreviewVideoForPlaceQueryKey = (
   placeId: number,
   universeId?: number,
   shouldFetchContentQuality?: boolean,

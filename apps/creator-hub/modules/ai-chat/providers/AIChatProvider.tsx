@@ -448,5 +448,3 @@ export const useAIChatContext = (): AIChatContextValue => {
   }
   return context;
 };
-
-export default AIChatProvider;

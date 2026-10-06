@@ -8,7 +8,7 @@ export const getLoginUrl = async (redirectPath: string) => {
   return getAuthorizationEndpoint({ redirectUri });
 };
 
-export const publicLuauTabQuery = new URLSearchParams({
+const publicLuauTabQuery = new URLSearchParams({
   [DataSharingQueryParams.Tab]: DataSharingTabKey.LuauDataset,
 }).toString();
 

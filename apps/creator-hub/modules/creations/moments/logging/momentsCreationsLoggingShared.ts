@@ -38,7 +38,7 @@ export type MomentsCreationsContext = {
 
 const MAX_INPUT_VALUE_LENGTH = 200;
 
-export const truncateMomentsCreationsInputValue = (value: string): string =>
+const truncateMomentsCreationsInputValue = (value: string): string =>
   value.length <= MAX_INPUT_VALUE_LENGTH ? value : value.slice(0, MAX_INPUT_VALUE_LENGTH);
 
 export const appendMomentsCreationsContextParameters = (

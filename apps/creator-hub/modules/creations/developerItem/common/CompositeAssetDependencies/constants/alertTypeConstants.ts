@@ -130,5 +130,3 @@ export const alertTypeConstants: Record<DependenciesAlertType, AlertTypeConstant
     shouldFetchCreatorNameForDependencies: false, // We only show dependencies for the parent creator
   },
 };
-
-export default alertTypeConstants;

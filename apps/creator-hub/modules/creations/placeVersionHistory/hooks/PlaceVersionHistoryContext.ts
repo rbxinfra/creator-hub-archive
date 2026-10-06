@@ -1,7 +1,7 @@
 import { createContext } from 'react';
 import type { RobloxApiDevelopAssetVersion } from '@rbx/client-develop/v1';
 
-export const DEFAULT_PAGE_SIZE = 10;
+const DEFAULT_PAGE_SIZE = 10;
 export interface PlaceVersionHistoryContext {
   isLoadingCurrentVersionHistory: boolean;
   isRestoring: boolean;

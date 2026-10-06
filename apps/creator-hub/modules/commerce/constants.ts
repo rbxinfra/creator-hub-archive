@@ -20,5 +20,3 @@ export enum CommerceTranslationKeys {
 export const CommerceDocLinks: AnalyticsDocLink[] = [
   '/docs/production/monetization/commerce-products',
 ];
-
-export default { InventorySelectionType, CommerceTranslationKeys, CommerceDocLinks };

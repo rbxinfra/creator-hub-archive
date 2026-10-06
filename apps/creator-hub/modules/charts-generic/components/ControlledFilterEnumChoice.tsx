@@ -4,7 +4,7 @@ import type { FormattedText } from '@modules/analytics-translations/types';
 import FilterStringChoice from './FilterStringChoice';
 import type { BlankHandlingConfig } from './FilterStringChoice';
 
-export const CONTROLLED_FILTER_ENUM_MAX_INLINE_OPTIONS = 6;
+const CONTROLLED_FILTER_ENUM_MAX_INLINE_OPTIONS = 6;
 const CONTROLLED_FILTER_ENUM_SINGLE_COLUMN_MAX_OPTIONS = 3;
 
 const ROOT_CLASS_NAME = 'flex flex-col gap-small width-full';

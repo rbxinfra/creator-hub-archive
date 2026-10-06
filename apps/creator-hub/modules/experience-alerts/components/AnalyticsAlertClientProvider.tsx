@@ -154,7 +154,7 @@ export type AnalyticsAlertClient = {
   deleteAlert: (universeId: number, alertId: string) => Promise<void>;
 };
 
-export const AnalyticsAlertClientContext = React.createContext<AnalyticsAlertClient | null>(null);
+const AnalyticsAlertClientContext = React.createContext<AnalyticsAlertClient | null>(null);
 
 /**
  * Returns the alert client when called inside an `AnalyticsAlertClientProvider`,

@@ -12,7 +12,7 @@ export enum InsightActionType {
   CopyLink = 'CopyLink',
 }
 
-export const hideInMobile = new Set<StaticInsightType>([StaticInsightType.OnboardRegularUpdates]);
+const hideInMobile = new Set<StaticInsightType>([StaticInsightType.OnboardRegularUpdates]);
 
 const ONBOARD_CORE_LOOP_DOC_LINK = '/docs/production/analytics/retention#improve-day-1-retention';
 

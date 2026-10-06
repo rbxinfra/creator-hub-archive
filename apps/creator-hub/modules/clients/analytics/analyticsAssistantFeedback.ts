@@ -5,7 +5,7 @@ const configuration = createClientConfiguration('feedback', 'bedev2');
 
 const analyticsAssistantApi = new AnalyticsAssistantApi(configuration);
 
-export const createAnalyticsAssistantFeedback = async ({
+const createAnalyticsAssistantFeedback = async ({
   url,
   feedbackId,
   feedbackOption,

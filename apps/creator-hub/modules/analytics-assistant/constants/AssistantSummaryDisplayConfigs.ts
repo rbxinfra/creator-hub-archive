@@ -111,7 +111,7 @@ type AssistantSummaryDisplayConfig = {
   preloadCanvasSections?: boolean;
 };
 
-export const AssistantSummaryDisplayConfigs: Record<
+const AssistantSummaryDisplayConfigs: Record<
   TAssistantSummaryInsight,
   AssistantSummaryDisplayConfig
 > = {

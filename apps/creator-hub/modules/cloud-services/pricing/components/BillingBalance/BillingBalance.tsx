@@ -21,14 +21,12 @@ import { translationKey } from '@modules/analytics-translations/wrapperFunctions
 import { getResponseFromError } from '@modules/clients/utils';
 import type { CreatorType } from '@modules/miscellaneous/common';
 import CreatorDashboardLink from '@modules/miscellaneous/components/CreatorDashboardLink';
-import Flex from '@modules/miscellaneous/components/Flex';
+import { Flex } from '@modules/miscellaneous/components/Flex';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { creatorHub } from '@modules/miscellaneous/urls';
 import { currencyNumberFormatter } from '../../../utils/formatters';
 import useTopMessage from '../../../utils/useTopMessage';
-import CloudPricingClientProvider, {
-  useCloudPricingClient,
-} from '../../CloudPricingClientProvider';
+import CloudPricingProvider, { useCloudPricingClient } from '../../CloudPricingClientProvider';
 import type { BalanceInfo, PaymentProfile } from '../../types';
 import PaymentMethodIcons from '../PaymentMethodIcons/PaymentMethodIcons';
 import StripeElementsProvider from '../StripeElementsProvider/StripeElementsProvider';
@@ -45,7 +43,7 @@ export type BillingBalanceProps = {
   setLoading: (isLoading: boolean) => void;
 };
 
-export const BillingBalance: FunctionComponent<BillingBalanceProps> = ({
+const BillingBalance: FunctionComponent<BillingBalanceProps> = ({
   balanceInfo,
   creatorType,
   id,
@@ -186,7 +184,7 @@ export const BillingBalance: FunctionComponent<BillingBalanceProps> = ({
   // When Stripe is done, we will close the dialog and refresh the payment
   const handleStripeElementsProviderResponse = useCallback(async () => {
     close();
-    getPaymentInfo(false);
+    void getPaymentInfo(false);
   }, [close, getPaymentInfo]);
 
   const defaultMenuItem = isPaymentProfilesNull ? (
@@ -205,7 +203,7 @@ export const BillingBalance: FunctionComponent<BillingBalanceProps> = ({
   // When we are on the group page we will be adding to the group owner's list of payment methods.
   const addPaymentMethodDialog = useMemo(() => {
     return (
-      <CloudPricingClientProvider>
+      <CloudPricingProvider>
         <StripeElementsProvider
           setAsDefault={false}
           creatorId={userId}
@@ -215,7 +213,7 @@ export const BillingBalance: FunctionComponent<BillingBalanceProps> = ({
           confirmAddressAndCard={() => {}}
           handleStripeResponse={handleStripeElementsProviderResponse}
         />
-      </CloudPricingClientProvider>
+      </CloudPricingProvider>
     );
   }, [close, userId, handleStripeElementsProviderResponse]);
 
@@ -261,7 +259,8 @@ export const BillingBalance: FunctionComponent<BillingBalanceProps> = ({
   };
 
   useEffect(() => {
-    getPaymentInfo(false);
+    // oxlint-disable-next-line react/set-state-in-effect -- loads payment info on mount and when the target user or group changes
+    void getPaymentInfo(false);
     setSelectedValue('default');
   }, [setSelectedValue, getPaymentInfo]);
 
@@ -398,7 +397,7 @@ export const BillingBalance: FunctionComponent<BillingBalanceProps> = ({
                       <PaymentMethodIcons
                         paymentMethodType={
                           defaultPaymentProfile
-                            ? defaultPaymentProfile.cardNetwork || 'default'
+                            ? (defaultPaymentProfile.cardNetwork ?? 'default')
                             : 'default'
                         }
                         largeIcon={false}
@@ -418,7 +417,7 @@ export const BillingBalance: FunctionComponent<BillingBalanceProps> = ({
                     <div style={{ marginRight: '5px' }}>
                       <PaymentMethodIcons
                         paymentMethodType={
-                          paymentProfile ? paymentProfile.cardNetwork || 'default' : 'default'
+                          paymentProfile ? (paymentProfile.cardNetwork ?? 'default') : 'default'
                         }
                         largeIcon={false}
                         smallIcon={false}

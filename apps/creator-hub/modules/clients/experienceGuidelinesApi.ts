@@ -22,7 +22,7 @@ export type {
   ExperienceDescriptorUsage,
 } from '@rbx/client-experience-guidelines-api/v1';
 
-export class ExperienceGuidelinesApiClient {
+class ExperienceGuidelinesApiClient {
   private experienceGuidelinesApi: ExperienceGuidelinesApi;
 
   constructor() {

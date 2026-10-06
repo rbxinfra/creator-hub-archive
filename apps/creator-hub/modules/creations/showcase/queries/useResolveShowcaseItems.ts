@@ -9,7 +9,7 @@ type ResolveVariables = {
 };
 
 /** Turns hand-entered asset ids into items, reporting per-id rejections. */
-export function useResolveShowcaseItems(communityId: number | undefined) {
+function useResolveShowcaseItems(communityId: number | undefined) {
   return useMutation<ResolvedShowcaseItem[], Error, ResolveVariables>({
     mutationFn: ({ assetIds, existingAssetIds }) =>
       showcaseDataSource.resolveItemsByAssetId(communityId ?? 0, assetIds, existingAssetIds),

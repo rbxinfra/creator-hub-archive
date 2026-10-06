@@ -5,7 +5,7 @@ import { Grid, Paper, Typography, makeStyles } from '@rbx/ui';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
 
-export const inProgressImagePath = `${process.env.assetPathPrefix}/ownershipTransfer/inProgress.svg`;
+const inProgressImagePath = `${process.env.assetPathPrefix}/ownershipTransfer/inProgress.svg`;
 
 const useInProgressTransferPageStyles = makeStyles()((theme) => ({
   root: {

@@ -8,10 +8,10 @@ import {
   transformCreatorDashboardTree,
 } from '../utils/taxonomyCategoriesUtils';
 
-export const getTaxonomyCategoriesQueryKey = (categoryDomain: CategoryDomain) =>
+const getTaxonomyCategoriesQueryKey = (categoryDomain: CategoryDomain) =>
   ['getTaxonomyCategories', categoryDomain] as const;
 
-export const getAvatarItemsEntryPointAssetTypesQueryKey = () =>
+const getAvatarItemsEntryPointAssetTypesQueryKey = () =>
   ['getAvatarItemsEntryPointAssetTypes'] as const;
 
 /**

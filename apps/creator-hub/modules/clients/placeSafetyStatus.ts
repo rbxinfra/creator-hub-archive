@@ -2,7 +2,7 @@ import type { GetPlaceSafetyStatusByIdResponse } from '@rbx/client-content-safet
 import { PlaceSafetyStatusApi } from '@rbx/client-content-safety-proxy/v1';
 import { createClientConfiguration } from './utils/createClientConfiguration';
 
-export class PlaceSafetyStatusApiClient {
+class PlaceSafetyStatusApiClient {
   private placeSafetyStatusApi;
 
   constructor() {

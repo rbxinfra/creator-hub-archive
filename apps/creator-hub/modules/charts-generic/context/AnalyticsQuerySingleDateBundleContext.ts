@@ -16,7 +16,7 @@ async function emptyAsyncFunction() {
   // noop
 }
 
-export const DefaultAnalyticsQuerySingleDateBundleContext = {
+const DefaultAnalyticsQuerySingleDateBundleContext = {
   onChangeDate: emptyAsyncFunction,
   date: getMaxDate(),
   maxEndDate: new Date(),

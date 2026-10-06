@@ -40,5 +40,3 @@ export const getCreatorSettingsAppNavigationLayout = (
     </CreatorHubLayout>
   );
 };
-
-export default CreatorSettingsAppNavigationLayout;

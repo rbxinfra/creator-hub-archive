@@ -1,8 +1,8 @@
 import type { FC } from 'react';
 
 /** Elasticsearch highlighter tags from universe-performance-raqi `ErrorLoggingQueryService`. */
-export const HIGHLIGHT_PRE_TAG = '<|highlight|>';
-export const HIGHLIGHT_POST_TAG = '</|highlight|>';
+const HIGHLIGHT_PRE_TAG = '<|highlight|>';
+const HIGHLIGHT_POST_TAG = '</|highlight|>';
 
 export const containsHighlightTags = (input: string): boolean => input.includes(HIGHLIGHT_PRE_TAG);
 

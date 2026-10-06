@@ -13,7 +13,7 @@ import { TranslationNamespace } from '@modules/miscellaneous/localization';
  * Column Configs
  */
 
-export const tableColumnConfigEventRsvpCount = {
+const tableColumnConfigEventRsvpCount = {
   key: 'EventRsvpCount',
   metric: RAQIV2Metric.RSVPCount,
   overrides: {
@@ -29,7 +29,7 @@ export const tableColumnConfigEventRsvpCount = {
   },
 } as const satisfies TAnalyticsMetricTableColumnConfig;
 
-export const tableColumnConfigEventNotificationJoins = {
+const tableColumnConfigEventNotificationJoins = {
   key: 'EventNotificationJoins',
   metric: RAQIV2Metric.UsersJoinedFromNotifications,
   overrides: {
@@ -45,7 +45,7 @@ export const tableColumnConfigEventNotificationJoins = {
   },
 } as const satisfies TAnalyticsMetricTableColumnConfig;
 
-export const tableColumnConfigEventAvgDailyActiveUsers = {
+const tableColumnConfigEventAvgDailyActiveUsers = {
   key: 'EventAvgDailyActiveUsers',
   metric: RAQIV2Metric.EventAvgDailyActiveUsers,
   overrides: {
@@ -61,7 +61,7 @@ export const tableColumnConfigEventAvgDailyActiveUsers = {
   },
 } as const satisfies TAnalyticsMetricTableColumnConfig;
 
-export const tableColumnConfigEventAvgDailyUserPlaytimeMinutes = {
+const tableColumnConfigEventAvgDailyUserPlaytimeMinutes = {
   key: 'EventAvgDailyUserPlaytimeMinutes',
   metric: RAQIV2Metric.EventAvgDailyUserPlaytimeMinutes,
   overrides: {
@@ -77,7 +77,7 @@ export const tableColumnConfigEventAvgDailyUserPlaytimeMinutes = {
   },
 } as const satisfies TAnalyticsMetricTableColumnConfig;
 
-export const tableColumnConfigEventAvgDailyRevenue = {
+const tableColumnConfigEventAvgDailyRevenue = {
   key: 'EventAvgDailyRevenue',
   metric: RAQIV2Metric.EventAvgDailyRevenue,
   overrides: {
@@ -93,7 +93,7 @@ export const tableColumnConfigEventAvgDailyRevenue = {
   },
 } as const satisfies TAnalyticsMetricTableColumnConfig;
 
-export const tableColumnConfigEventAvgRevenuePerDailyActiveUser = {
+const tableColumnConfigEventAvgRevenuePerDailyActiveUser = {
   key: 'EventAvgRevenuePerDailyActiveUser',
   metric: RAQIV2Metric.EventAvgRevenuePerDailyActiveUser,
   overrides: {

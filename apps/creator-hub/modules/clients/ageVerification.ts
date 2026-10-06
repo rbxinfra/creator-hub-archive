@@ -4,7 +4,7 @@ import { createClientConfiguration } from './utils/createClientConfiguration';
 
 export type { VerifiedAgeResponse };
 
-export class AgeVerificationClient {
+class AgeVerificationClient {
   private ageVerificationApi;
 
   constructor() {

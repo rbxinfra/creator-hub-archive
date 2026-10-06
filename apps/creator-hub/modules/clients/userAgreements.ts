@@ -7,13 +7,12 @@ import type {
 import {
   AcceptanceApi,
   AgreementResolutionApi,
-  AgreementType,
   ClientType,
   RegulationType,
 } from '@rbx/client-user-agreements-service/v1';
 import { createClientConfiguration } from './utils/createClientConfiguration';
 
-export { ClientType as UserAgreementClientType, AgreementType as UserAgreementType };
+export { ClientType as UserAgreementClientType };
 
 export type { AgreementResolutionResponse };
 export type AgreementFetchRequest = AgreementResolutionGetByContextRequest;
@@ -29,7 +28,7 @@ export type LuobuUserAgreements = {
   TermOfService: Agreement;
 };
 
-export class UserAgreementsClient {
+class UserAgreementsClient {
   private agreementResolutionApi: AgreementResolutionApi;
 
   private acceptanceApi: AcceptanceApi;

@@ -7,7 +7,7 @@ import {
 import type { DevExInterventionDetail } from './userModerationTypes';
 import { createClientConfiguration } from './utils/createClientConfiguration';
 
-export class BehaviorInterventionClient extends DefaultApi {
+class BehaviorInterventionClient extends DefaultApi {
   constructor() {
     super(createClientConfiguration('usermoderation', 'bedev1'));
   }

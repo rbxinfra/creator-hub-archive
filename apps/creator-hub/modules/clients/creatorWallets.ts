@@ -48,7 +48,7 @@ export type {
   WalletBeneficiary,
   WalletTarget,
 } from '@rbx/creator-wallets/core';
-export { AgeGroup, Currency, IneligibilityReason } from '@rbx/creator-wallets/core';
+export { Currency } from '@rbx/creator-wallets/core';
 
 export function createCreatorWalletsApi(): CreatorWalletsAPIApi {
   return new CreatorWalletsAPIApi(createClientConfiguration('creator-wallets', 'bedev2'));

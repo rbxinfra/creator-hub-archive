@@ -14,12 +14,3 @@ export const MOMENTS_VIDEO_MEDIA_STORE_NAME = 'momentMedia';
 
 /** Width of the inline table thumbnail (px). */
 export const MOMENT_VIDEO_THUMBNAIL_SIZE_PX = 48;
-
-/** Max width of the hover preview popover video (px). */
-export const MOMENT_VIDEO_HOVER_PREVIEW_MAX_WIDTH_PX = 120;
-
-/** Max height of the hover preview popover video (px). */
-export const MOMENT_VIDEO_HOVER_PREVIEW_MAX_HEIGHT_PX = 160;
-
-/** Height of the edit-drawer moment video preview container (px). */
-export const MOMENT_VIDEO_EDIT_DRAWER_PREVIEW_HEIGHT_PX = 240;

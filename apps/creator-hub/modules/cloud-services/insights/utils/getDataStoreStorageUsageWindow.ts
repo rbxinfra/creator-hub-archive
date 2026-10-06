@@ -6,7 +6,7 @@ import { earlierDate, subHours } from '@modules/charts-generic/utils/dateUtils';
  * as a misleading drop toward zero. Matches the delay quoted to creators in
  * `Description.StorageDelayV2`.
  */
-export const DATA_STORE_STORAGE_USAGE_DELAY_HOURS = 4;
+const DATA_STORE_STORAGE_USAGE_DELAY_HOURS = 4;
 
 type StorageUsageWindow = {
   startTime: Date;

@@ -41,5 +41,3 @@ export function useUpdateGamePassBonusOptIn(
     },
   });
 }
-
-export default useUpdateGamePassBonusOptIn;

@@ -30,7 +30,7 @@ export type {
 
 export type PlacesItems = GetOwnedPlacesByCreationContextOperationResponseModelDataItems;
 
-export class UniversesClient {
+class UniversesClient {
   private placesApi;
 
   private searchApi;

@@ -5,7 +5,7 @@ import type { AnnotationsClientProviderState } from '../types/AnnotationsClientP
 import { CreatorAnnotationsClientContext } from './annotations/CreatorAnnotationsClientProvider';
 import { UniverseAnnotationsClientContext } from './annotations/UniverseAnnotationsClientProvider';
 
-export const getAnnotationsClientProvider = (
+const getAnnotationsClientProvider = (
   resourceType: ChartResourceType,
 ): Context<AnnotationsClientProviderState | null> => {
   switch (resourceType) {
@@ -17,7 +17,7 @@ export const getAnnotationsClientProvider = (
       return CreatorAnnotationsClientContext;
     default: {
       const exhaustiveCheck: never = resourceType;
-      throw new Error(`Invalid resource type ${exhaustiveCheck}`);
+      throw new Error(`Invalid resource type ${String(exhaustiveCheck)}`);
     }
   }
 };

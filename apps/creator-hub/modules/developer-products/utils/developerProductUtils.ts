@@ -1,7 +1,7 @@
 import type { DeveloperProductConfigV2 } from '@rbx/client-developer-products-api/v1';
 import type { DeveloperProductConfig } from '../types';
 
-export function isSelectableForRegionalPricing(product: DeveloperProductConfigV2): boolean {
+function isSelectableForRegionalPricing(product: DeveloperProductConfigV2): boolean {
   return (
     product.isForSale &&
     product.priceInformation?.defaultPriceInRobux !== null &&
@@ -10,7 +10,7 @@ export function isSelectableForRegionalPricing(product: DeveloperProductConfigV2
   );
 }
 
-export function isSelectableForManagedPricing(product: DeveloperProductConfigV2): boolean {
+function isSelectableForManagedPricing(product: DeveloperProductConfigV2): boolean {
   return (
     product.isForSale &&
     product.priceInformation?.defaultPriceInRobux !== null &&

@@ -13,7 +13,7 @@ type Options = Omit<
  * already published and approved). Page-based rather than infinite so the picker
  * can show a "1-10 of 50" readout.
  */
-export function useShowcaseEligibleItems(
+function useShowcaseEligibleItems(
   communityId: number | undefined,
   page: number,
   pageSize: number,

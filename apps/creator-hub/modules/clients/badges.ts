@@ -47,7 +47,6 @@ export type GetBadgeByIdResponse = RobloxBadgesApiBadgeResponse;
 export type GetBadgesMetadataResponse = RobloxBadgesApiBadgeMetadataResponse;
 export type PostNewBadgeResponse = RobloxWebResponsesBadgesBadgeResponseV2;
 export type PostBadgeIconResponse = RobloxBadgesApiIconUploadResponse;
-export { V1UniversesUniverseIdBadgesPostRequestPaymentSourceTypeEnum as PostNewBadgePaymentSourceType };
 export interface BadgesClient {
   getBadges(
     universeId: number,

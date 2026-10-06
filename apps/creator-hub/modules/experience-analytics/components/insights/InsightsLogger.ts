@@ -23,7 +23,7 @@ export enum InsightsEventName {
   QualitySignalCardsImpression = 'analytics/insights/qualitySignalCardsImpression',
 }
 
-export const toUTCCalendarDay = (date: Date): string => {
+const toUTCCalendarDay = (date: Date): string => {
   const offsetMillis = date.getTimezoneOffset() * 60 * 1000;
   return new Date(date.getTime() - offsetMillis).toISOString().slice(0, 10);
 };

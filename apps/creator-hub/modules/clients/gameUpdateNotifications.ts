@@ -10,7 +10,7 @@ import { createClientConfiguration } from './utils/createClientConfiguration';
 
 export type { GameUpdateMessageModel };
 
-export class GameUpdateNotificationsApiClient {
+class GameUpdateNotificationsApiClient {
   private gameUpdateNotificationsApi;
 
   constructor() {

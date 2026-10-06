@@ -1,6 +1,6 @@
-import { useRouter } from 'next/router';
 import type { FunctionComponent } from 'react';
 import React, { createContext, useCallback, useContext, useState, useMemo } from 'react';
+import { useRouter } from 'next/router';
 import { useAuthentication } from '@modules/authentication/providers';
 import type { ConfigureExperienceNotificationResponse } from '@modules/clients/notifications';
 import { notificationsClient } from '@modules/clients/notifications';
@@ -22,8 +22,8 @@ export type NotificationContentContextValue = {
 
 const NotificationsContentContext = createContext<NotificationContentContextValue>({
   notificationsContentList: [],
-  archiveNotificationContent: () => new Promise((resolve) => resolve()),
-  initializeNotificationsContentList: () => new Promise((resolve) => resolve()),
+  archiveNotificationContent: () => Promise.resolve(),
+  initializeNotificationsContentList: () => Promise.resolve(),
   isNotificationContentLoading: true,
   isGetNotificationsContentListFailed: false,
 });
@@ -42,7 +42,7 @@ const NotificationsContentProvider: FunctionComponent<React.PropsWithChildren> =
   const universeId = useUniverseId();
 
   if (!universeId) {
-    router.push('/dashboard/creations');
+    void router.push('/dashboard/creations');
   }
 
   const getNotificationsContentList = async (universeID: number | undefined) => {
@@ -107,4 +107,4 @@ const useNotificationsContent = () => {
   return useContext(NotificationsContentContext);
 };
 
-export { NotificationsContentContext, NotificationsContentProvider, useNotificationsContent };
+export { NotificationsContentProvider, useNotificationsContent };

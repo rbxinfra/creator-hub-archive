@@ -151,5 +151,3 @@ export const useAdaptFeedbackSummaryReport = () => {
     [isPlayerFeedbackExampleCommentsEnabled],
   );
 };
-
-export default useAdaptFeedbackSummaryReport;

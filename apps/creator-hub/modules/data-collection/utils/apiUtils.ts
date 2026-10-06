@@ -105,19 +105,6 @@ export const getUserExperiences = async (
   );
 };
 
-export const getExperiences = async (
-  groupIds: number[],
-  enableAudiencesReplacement = false,
-): Promise<UniverseResponse[]> => {
-  const response = await Promise.all([
-    ...groupIds.map((groupId) =>
-      getGroupExperiences(groupId, undefined, enableAudiencesReplacement),
-    ),
-    getUserExperiences(undefined, enableAudiencesReplacement),
-  ]);
-  return response.flat();
-};
-
 export const getUserExperiencesV2 = async (
   sortDir: V1UserUniversesGetSortOrderEnum,
   pageSize: V1UserUniversesGetLimitEnum,

@@ -14,7 +14,7 @@ export type {
 } from '@rbx/client-brand-platform-api/v1';
 export { CreatorContactType, CreatorType, TaxIdType } from '@rbx/client-brand-platform-api/v1';
 
-export class BrandPlatformApiClient {
+class BrandPlatformApiClient {
   public brandMetadataApi: BrandMetadataApi;
 
   constructor() {

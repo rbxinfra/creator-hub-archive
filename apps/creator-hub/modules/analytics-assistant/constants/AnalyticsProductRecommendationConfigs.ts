@@ -13,7 +13,7 @@ export type AnalyticsProductRecommendationConfig = {
   descriptionKey: TranslationKey;
 };
 
-export const AttributedAnalyticsProductRecommendation = [
+const AttributedAnalyticsProductRecommendation = [
   RecommendationType.ProductRegionalPricing,
 ] as const;
 

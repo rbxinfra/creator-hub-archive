@@ -1,5 +1,3 @@
-import { SalesType as AvatarItemSalesType } from './developerAnalyticsAggregations';
-
 // NOTE(shumingxu, 12/01/2023): Type strings are a combination of {Asset/Bundle}_{Category ID} generated
 // in developer-analytics-aggregations, where {Category ID} is returned by asset registry / bundle details apis.
 // When a new category ID (or even new target type) is introduced, this enum could break and
@@ -43,48 +41,6 @@ export enum AvatarItemType {
 }
 
 export const AllAvatarItemTypesOption = 'AllAvatarItemTypesOption';
-
-export const SupportedAvatarItemTypeFilterOrder: Array<
-  AvatarItemType | typeof AllAvatarItemTypesOption
-> = [
-  AllAvatarItemTypesOption,
-  AvatarItemType.TShirt,
-  AvatarItemType.Hat,
-  AvatarItemType.Shirt,
-  AvatarItemType.Pants,
-  AvatarItemType.HairAccessory,
-  AvatarItemType.FaceAccessory,
-  AvatarItemType.NeckAccessory,
-  AvatarItemType.ShoulderAccessory,
-  AvatarItemType.FrontAccessory,
-  AvatarItemType.BackAccessory,
-  AvatarItemType.WaistAccessory,
-  AvatarItemType.EmoteAnimation,
-  AvatarItemType.TShirtAccessory,
-  AvatarItemType.ShirtAccessory,
-  AvatarItemType.PantsAccessory,
-  AvatarItemType.JacketAccessory,
-  AvatarItemType.SweaterAccessory,
-  AvatarItemType.ShortsAccessory,
-  AvatarItemType.DressSkirtAccessory,
-  AvatarItemType.EyebrowAccessory,
-  AvatarItemType.EyelashAccessory,
-  AvatarItemType.FaceMakeup,
-  AvatarItemType.LipMakeup,
-  AvatarItemType.EyeMakeup,
-  AvatarItemType.Heads,
-  AvatarItemType.Bodies,
-  AvatarItemType.Shoes,
-  AvatarItemType.AvatarAnimations,
-];
-
-export const AllAvatarItemSalesTypesOption = 'AllAvatarItemSalesTypesOption';
-
-export const SupportedAvatarItemSalesTypeFilterOrder = [
-  AllAvatarItemSalesTypesOption,
-  AvatarItemSalesType.Limited,
-  AvatarItemSalesType.Unlimited,
-];
 
 export const enum AvatarItemTargetType {
   AssetItem = 'AssetItem',

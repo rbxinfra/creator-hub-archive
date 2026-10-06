@@ -235,11 +235,11 @@ const toValidatedQueryFilter = (dangerous: DangerousQueryFilter): QueryFilter | 
 };
 
 const toValidatedKpiChangeData = (dangerous: DangerousKpiChangeData): ValidatedKpiChangeData => {
-  const breakdowns = (dangerous.breakdowns || [])
+  const breakdowns = (dangerous.breakdowns ?? [])
     .map(toValidatedBreakdownValue)
     .filter((b): b is ValidatedBreakdownValue => b !== null);
 
-  const filters = (dangerous.filters || [])
+  const filters = (dangerous.filters ?? [])
     .map(toValidatedQueryFilter)
     .filter((f): f is QueryFilter => f !== null);
 
@@ -273,11 +273,11 @@ const toValidatedOnboardingFunnelData = (
 };
 
 const toValidatedOutlierData = (dangerous: DangerousOutlierData): ValidatedOutlierData => {
-  const breakdowns = (dangerous.breakdowns || [])
+  const breakdowns = (dangerous.breakdowns ?? [])
     .map(toValidatedBreakdownValue)
     .filter((b): b is ValidatedBreakdownValue => b !== null);
 
-  const filters = (dangerous.filters || [])
+  const filters = (dangerous.filters ?? [])
     .map(toValidatedQueryFilter)
     .filter((f): f is QueryFilter => f !== null);
 
@@ -302,7 +302,7 @@ const toValidatedBenchmarkData = (dangerous: DangerousBenchmarkData): ValidatedB
 const toValidatedUnderPerformingSegmentData = (
   dangerous: DangerousUnderPerformingSegmentData,
 ): ValidatedUnderPerformingSegmentData => {
-  const breakdowns = (dangerous.breakdowns || [])
+  const breakdowns = (dangerous.breakdowns ?? [])
     .map(toValidatedBreakdownValue)
     .filter((b): b is ValidatedBreakdownValue => b !== null);
 
@@ -313,6 +313,35 @@ const toValidatedUnderPerformingSegmentData = (
     segmentSize: dangerous.segmentSize,
     segmentValue: dangerous.segmentValue,
     breakdowns,
+  };
+};
+
+const validatePowerCurve = (
+  curve:
+    | { coefficient?: number; exponent?: number; rSquared?: number; pointCount?: number }
+    | undefined,
+  curveName: string,
+) => {
+  if (!curve) {
+    throw new Error(`${curveName} is missing`);
+  }
+  if (curve.coefficient === undefined || curve.coefficient === null) {
+    throw new Error(`${curveName} missing required coefficient`);
+  }
+  if (curve.exponent === undefined || curve.exponent === null) {
+    throw new Error(`${curveName} missing required exponent`);
+  }
+  if (curve.rSquared === undefined || curve.rSquared === null) {
+    throw new Error(`${curveName} missing required rSquared`);
+  }
+  if (curve.pointCount === undefined || curve.pointCount === null) {
+    throw new Error(`${curveName} missing required pointCount`);
+  }
+  return {
+    coefficient: curve.coefficient,
+    exponent: curve.exponent,
+    rSquared: curve.rSquared,
+    pointCount: curve.pointCount,
   };
 };
 
@@ -331,35 +360,6 @@ const toValidatedRetentionPowerCurveData = (
     throw new Error('RetentionPowerCurveData missing required result');
   }
 
-  const validatePowerCurve = (
-    curve:
-      | { coefficient?: number; exponent?: number; rSquared?: number; pointCount?: number }
-      | undefined,
-    curveName: string,
-  ) => {
-    if (!curve) {
-      throw new Error(`${curveName} is missing`);
-    }
-    if (curve.coefficient === undefined || curve.coefficient === null) {
-      throw new Error(`${curveName} missing required coefficient`);
-    }
-    if (curve.exponent === undefined || curve.exponent === null) {
-      throw new Error(`${curveName} missing required exponent`);
-    }
-    if (curve.rSquared === undefined || curve.rSquared === null) {
-      throw new Error(`${curveName} missing required rSquared`);
-    }
-    if (curve.pointCount === undefined || curve.pointCount === null) {
-      throw new Error(`${curveName} missing required pointCount`);
-    }
-    return {
-      coefficient: curve.coefficient,
-      exponent: curve.exponent,
-      rSquared: curve.rSquared,
-      pointCount: curve.pointCount,
-    };
-  };
-
   return {
     universeCurve: validatePowerCurve(dangerous.universeCurve, 'universeCurve'),
     benchmarkCurve: validatePowerCurve(dangerous.benchmarkCurve, 'benchmarkCurve'),
@@ -371,7 +371,7 @@ const toValidatedRetentionPowerCurveData = (
 const toValidatedRatioKpiChangeAttributionData = (
   dangerous: DangerousRatioKpiChangeAttributionData,
 ): ValidatedRatioKpiChangeAttributionData => {
-  const denominatorTopContributors = (dangerous.denominatorTopContributors || [])
+  const denominatorTopContributors = (dangerous.denominatorTopContributors ?? [])
     .map(toValidatedBreakdownValue)
     .filter((b): b is ValidatedBreakdownValue => b !== null);
 
@@ -440,6 +440,7 @@ const mapToRaqiV2MetricGranularity = (
       return RAQIV2MetricGranularity.None;
     case MetricGranularity.DefaultGranularity:
     case MetricGranularity.Invalid:
+    case undefined:
     default:
       return RAQIV2MetricGranularity.OneDay;
   }
@@ -461,14 +462,11 @@ const toValidatedGenericSignalChart = (
     .flatMap((b) => b.dimensions ?? [])
     .filter((d): d is RAQIV2Dimension => d !== undefined && isValidEnumValue(RAQIV2Dimension, d));
 
-  const filter = (query.filter ?? [])
-    .filter(
-      (f) => f.dimension && f.values?.length && isValidEnumValue(RAQIV2Dimension, f.dimension),
-    )
-    .map((f) => ({
-      dimension: f.dimension as RAQIV2Dimension,
-      values: f.values as string[],
-    }));
+  const filter = (query.filter ?? []).flatMap((f) =>
+    f.dimension && f.values?.length && isValidEnumValue(RAQIV2Dimension, f.dimension)
+      ? [{ dimension: f.dimension, values: f.values }]
+      : [],
+  );
 
   const parsed =
     query.resourceType === ResourceType.Universe && query.resourceId
@@ -477,11 +475,13 @@ const toValidatedGenericSignalChart = (
   const universeId = Number.isNaN(parsed) ? undefined : parsed;
 
   return {
-    metric: query.metric as TRAQIV2Metric,
+    metric: query.metric,
     granularity: mapToRaqiV2MetricGranularity(query.granularity),
     breakdown,
     filter,
+    // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- an empty string also means no start time
     startTime: query.startTime || undefined,
+    // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- an empty string also means no end time
     endTime: query.endTime || undefined,
     universeId,
     limit: query.limit,
@@ -638,7 +638,7 @@ const toValidatedSignalData = (dangerous: DangerousSignal): ValidatedSignalData 
 
     default: {
       const exhaustiveCheck: never = dangerous.signalType;
-      throw new Error(`Unhandled signal type: ${exhaustiveCheck}`);
+      throw new Error(`Unhandled signal type: ${String(exhaustiveCheck)}`);
     }
   }
 };
@@ -669,49 +669,49 @@ export const toValidatedSignal = (dangerous: DangerousSignal): ValidatedSignal =
   };
 };
 
-export const toValidatedReportSection = (
+const toValidatedReportSection = (
   dangerous: DangerousReportSection,
 ): ValidatedReportSection | null => {
   try {
-    const signals = (dangerous.signals || [])
+    const signals = (dangerous.signals ?? [])
       .map((signal) => {
         try {
           return toValidatedSignal(signal);
         } catch (err) {
-          logAnalyticsError(`Error validating signal: ${err}`);
+          logAnalyticsError(`Error validating signal: ${String(err)}`);
           return null;
         }
       })
       .filter((signal): signal is ValidatedSignal => signal !== null);
 
     return {
-      content: dangerous.content || '',
+      content: dangerous.content ?? '',
       signals,
-      recommendations: dangerous.recommendations?.map((r) => r.recommendationType || '') || [],
+      recommendations: dangerous.recommendations?.map((r) => r.recommendationType ?? '') ?? [],
     };
   } catch (err) {
-    logAnalyticsError(`Error validating report section: ${err}`);
+    logAnalyticsError(`Error validating report section: ${String(err)}`);
     return null;
   }
 };
 
-export const toValidatedReport = (dangerous: DangerousReport): ValidatedReport => {
-  const sections = (dangerous.sections || [])
+const toValidatedReport = (dangerous: DangerousReport): ValidatedReport => {
+  const sections = (dangerous.sections ?? [])
     .map(toValidatedReportSection)
     .filter((section): section is ValidatedReportSection => section !== null);
 
   return { sections };
 };
 
-export const toValidatedSummaryReportEvidence = (
+const toValidatedSummaryReportEvidence = (
   dangerous: DangerousSummaryReportEvidence,
 ): ValidatedSummaryReportEvidence => {
-  const signals = (dangerous.signals || [])
+  const signals = (dangerous.signals ?? [])
     .map((signal) => {
       try {
         return toValidatedSignal(signal);
       } catch (err) {
-        logAnalyticsError(`Error validating signal in evidence: ${err}`);
+        logAnalyticsError(`Error validating signal in evidence: ${String(err)}`);
         return null;
       }
     })
@@ -723,7 +723,7 @@ export const toValidatedSummaryReportEvidence = (
   };
 };
 
-export const toValidatedMetricsSummaryEvidence = (
+const toValidatedMetricsSummaryEvidence = (
   dangerous: DangerousMetricsSummaryEvidence,
 ): ValidatedMetricsSummaryEvidence => {
   return {
@@ -751,6 +751,6 @@ export const toValidatedInsight = (dangerous: DangerousInsight): ValidatedInsigh
     metricsSummaryEvidence: dangerous.metricsSummaryEvidence
       ? toValidatedMetricsSummaryEvidence(dangerous.metricsSummaryEvidence)
       : undefined,
-    recommendations: dangerous.recommendations?.map((r) => r.recommendationType || '') || [],
+    recommendations: dangerous.recommendations?.map((r) => r.recommendationType ?? '') ?? [],
   };
 };

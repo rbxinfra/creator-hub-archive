@@ -47,7 +47,7 @@ export function buildDashboardPageTimeRangeOptions(
   };
 }
 
-export function getDashboardDefaultDateRange(
+function getDashboardDefaultDateRange(
   controls: DashboardSurfaceControls | undefined,
 ): DashboardDateRangeDefault | undefined {
   return controls?.timeRangeOptions?.type === 'DateRange'

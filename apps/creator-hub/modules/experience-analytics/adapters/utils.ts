@@ -12,11 +12,8 @@ export const getBenchmarkTypeDisplayName = (
       return translate(translationKey('Label.SimilarExperiences', TranslationNamespace.Insights));
     case BenchmarkType.Genre:
       return translate(translationKey('Label.Genre', TranslationNamespace.Insights));
+    case BenchmarkType.Invalid:
     default:
       return type;
   }
-};
-
-export default {
-  getBenchmarkTypeDisplayName,
 };

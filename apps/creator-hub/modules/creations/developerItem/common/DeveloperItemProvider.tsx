@@ -39,7 +39,7 @@ const defaultDetails: DeveloperItemContextValue = {
   },
 };
 
-export const DeveloperItemContext = createContext<DeveloperItemContextValue>(defaultDetails);
+const DeveloperItemContext = createContext<DeveloperItemContextValue>(defaultDetails);
 DeveloperItemContext.displayName = 'DeveloperItemDetail';
 
 export const DeveloperItemProvider: FunctionComponent<React.PropsWithChildren> = ({ children }) => {

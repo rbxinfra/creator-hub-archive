@@ -3,7 +3,7 @@ import type { GetUniverseCreatorEligibilityResponse } from '@rbx/client-core-con
 import coreContentClient from '@modules/clients/coreContent';
 import { TransientQueryRetry, transientQueryRetryDelay } from '../constants/audienceReachConstants';
 
-export const universeCreatorEligibilityQueryKey = (universeId: number) =>
+const universeCreatorEligibilityQueryKey = (universeId: number) =>
   ['coreContent', 'universeCreatorEligibility', universeId] as const;
 
 export const useUniverseCreatorEligibility = (universeId: number) => {

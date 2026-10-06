@@ -1,5 +1,4 @@
 import { getBEDEV2ServiceBasePath } from './utils';
-import arrayMemoize from './utils/arrayMemoize';
 import mapMemoizeSingleParamFunction from './utils/mapMemoizeSingleParamFunction';
 
 /**
@@ -247,7 +246,7 @@ export type CreatorHubDocumentationSearchUserIdParameterResults = {
 
 type IXPParamEnum = Record<string, string>;
 // NOTE(gperkins@ 20221026): For layers with universe units, we don't need to send the params -- we get all of them back by default
-export const IXPParameters: Record<IXPLayers, IXPParamEnum> = {
+const IXPParameters: Record<IXPLayers, IXPParamEnum> = {
   [IXPLayers.CreatorDashboard]: CreatorDashboardParameters,
   [IXPLayers.CreatorHubHomePage]: CreatorHubHomePageParameters,
   [IXPLayers.CreatorHubHomePageOpportunitiesSection]:
@@ -310,27 +309,3 @@ async function fetchIXPParametersForCurrentUserUncached<Layer extends IXPLayers>
 export const fetchIXPParametersForCurrentUser = mapMemoizeSingleParamFunction(
   fetchIXPParametersForCurrentUserUncached,
 );
-
-/** For universes we need to POST the universeID to a different endpoint */
-async function fetchIXPParametersForUniverseUncached<Layer extends IXPUniverseLayers>(
-  layerID: Layer,
-  universeID: number,
-): Promise<TIXPParameterResults[Layer]> {
-  const baseURL = getBEDEV2ServiceBasePath('product-experimentation-platform');
-  const payload = { layers: { [layerID]: { universeid: universeID } } };
-  const url = `${baseURL}/v1/projects/1/values`;
-  const response = await fetch(url, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(payload),
-    credentials: 'include',
-  });
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- response.json() is untyped
-  const body = (await response.json()) as {
-    layers: Record<string, { parameters: TIXPParameterResults[Layer] }>;
-  };
-  return body.layers[layerID].parameters;
-}
-export const fetchIXPParametersForUniverse = arrayMemoize(fetchIXPParametersForUniverseUncached);

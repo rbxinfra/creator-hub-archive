@@ -6,15 +6,10 @@ import {
   CommerceClicksTitleTranslationKey,
   CommerceCheckoutsTitleTranslationKey,
   CommerceOrdersTitleTranslationKey,
-  CommerceUniqueCheckoutsTitleTranslationKey,
-  CommerceUniqueClicksTitleTranslationKey,
-  CommerceUniqueEventsTitleTranslationKey,
-  CommerceUniqueOrdersTitleTranslationKey,
   CommerceGMVAndQuantitySoldTitleTranslationKey,
   CommerceGMVTabLabelTranslationKey,
   CommerceQuantitySoldTabLabelTranslationKey,
   CommerceGMVAndQuantitySoldDefinitionTooltipKey,
-  CommerceUniqueProductEventsDefinitionTooltipKey,
   CommerceProductEventsDefinitionTooltipKey,
 } from './constants';
 
@@ -52,27 +47,6 @@ export const productEventsTabbedChartConfigs: TabbedChartConfig = {
     {
       chart: RAQIV2PredefinedChartKey.CommerceOrders,
       tabLabel: CommerceOrdersTitleTranslationKey,
-    },
-  ],
-};
-
-export const uniqueEventsTabbedChartConfigs: TabbedChartConfig = {
-  type: AnalyticsComponentType.TabbedChart,
-  chartKey: 'CommerceUniqueEvents',
-  titleKey: CommerceUniqueEventsTitleTranslationKey,
-  definitionTooltipKey: CommerceUniqueProductEventsDefinitionTooltipKey,
-  tabs: [
-    {
-      chart: RAQIV2PredefinedChartKey.CommerceUniqueClicks,
-      tabLabel: CommerceUniqueClicksTitleTranslationKey,
-    },
-    {
-      chart: RAQIV2PredefinedChartKey.CommerceUniqueCheckouts,
-      tabLabel: CommerceUniqueCheckoutsTitleTranslationKey,
-    },
-    {
-      chart: RAQIV2PredefinedChartKey.CommerceUniqueOrders,
-      tabLabel: CommerceUniqueOrdersTitleTranslationKey,
     },
   ],
 };

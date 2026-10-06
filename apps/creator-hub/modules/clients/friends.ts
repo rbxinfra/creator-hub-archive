@@ -7,7 +7,7 @@ import type {
 import { FriendsApi } from '@rbx/client-friends/v1';
 import { createClientConfiguration } from './utils/createClientConfiguration';
 
-export class FriendsApiClient {
+class FriendsApiClient {
   public friendsApi: FriendsApi;
 
   constructor() {

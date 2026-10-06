@@ -21,7 +21,7 @@ export type AgeVerificationUpsellContextValue = {
   dismissBanner: () => Promise<void>;
 };
 
-export const AgeVerificationUpsellContext = createContext<AgeVerificationUpsellContextValue>({
+const AgeVerificationUpsellContext = createContext<AgeVerificationUpsellContextValue>({
   isBannerVisible: false,
   isBannerEligible: false,
   isHighPriority: false,
@@ -46,7 +46,7 @@ export const isoDateStringToLocalDate = (isoDateString: string) => {
   );
 };
 
-export const getEligibility = async (): Promise<UpsellEligibility> => {
+const getEligibility = async (): Promise<UpsellEligibility> => {
   const eligibleForAgeVerification = await getAgeVerificationUpsellFeatureAccess();
   if (eligibleForAgeVerification) {
     return 'ageVerification';

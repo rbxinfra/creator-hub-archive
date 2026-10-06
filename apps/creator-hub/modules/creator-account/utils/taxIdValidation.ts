@@ -4,7 +4,7 @@ import { TaxIdType } from '@modules/clients/brandPlatform';
  * Regular expression patterns for validating tax ID formats by type.
  * Each pattern corresponds to the official format requirements for that tax ID type.
  */
-export const TAX_ID_VALIDATION_PATTERNS: Record<string, string> = {
+const TAX_ID_VALIDATION_PATTERNS: Record<string, string> = {
   invalid: '',
 
   // United States EIN: Format XX-XXXXXXX (2 digits, dash, 7 digits)
@@ -37,7 +37,7 @@ export const TAX_ID_VALIDATION_PATTERNS: Record<string, string> = {
  * Sample tax ID formats to show as placeholders for each tax ID type.
  * These examples help users understand the expected format.
  */
-export const TAX_ID_PLACEHOLDER_EXAMPLES: Record<string, string> = {
+const TAX_ID_PLACEHOLDER_EXAMPLES: Record<string, string> = {
   united_states_ein: '12-3456789',
   european_vat_number: 'DE123456789',
   united_kingdom_vat_number: 'GB123456789',
@@ -53,7 +53,7 @@ export const TAX_ID_PLACEHOLDER_EXAMPLES: Record<string, string> = {
  * @param taxIdType - The type of tax ID to validate against
  * @returns true if the tax ID is valid for the given type, false otherwise
  */
-export const validateTaxIdFormat = (taxId: string, taxIdType?: string | TaxIdType): boolean => {
+export const validateTaxIdFormat = (taxId: string, taxIdType?: string): boolean => {
   if (!taxId || !taxIdType || taxIdType === 'invalid' || taxIdType === TaxIdType.Invalid) {
     return true; // No validation needed if no tax ID or invalid type
   }
@@ -85,7 +85,7 @@ export const validateTaxIdFormat = (taxId: string, taxIdType?: string | TaxIdTyp
  * @param taxIdType - The tax ID type
  * @returns The placeholder example string, or empty string if not found
  */
-export const getTaxIdPlaceholderExample = (taxIdType?: string | TaxIdType): string => {
+export const getTaxIdPlaceholderExample = (taxIdType?: string): string => {
   if (!taxIdType || taxIdType === 'invalid' || taxIdType === TaxIdType.Invalid) {
     return '';
   }

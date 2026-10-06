@@ -67,12 +67,10 @@ type OptimisticUploadedDevelopmentItemsByAssetId = ReadonlyMap<
 >;
 
 export const DEVELOPMENT_ITEMS_INVENTORY_QUERY_KEY = ['development-items-inventory'] as const;
-export const DEVELOPMENT_ITEM_METADATA_OVERRIDES_QUERY_KEY = [
+const DEVELOPMENT_ITEM_METADATA_OVERRIDES_QUERY_KEY = [
   'development-item-metadata-overrides',
 ] as const;
-export const DEVELOPMENT_ITEM_UPLOAD_OVERRIDES_QUERY_KEY = [
-  'development-item-upload-overrides',
-] as const;
+const DEVELOPMENT_ITEM_UPLOAD_OVERRIDES_QUERY_KEY = ['development-item-upload-overrides'] as const;
 export const DEVELOPMENT_ITEM_METADATA_OVERRIDE_TTL_MS = 30_000;
 export const DEVELOPMENT_ITEM_UPLOAD_OVERRIDE_TTL_MS = 5 * 60_000;
 

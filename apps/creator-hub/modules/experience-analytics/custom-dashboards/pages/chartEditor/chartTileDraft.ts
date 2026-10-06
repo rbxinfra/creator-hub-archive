@@ -412,7 +412,7 @@ export function timeIntervalToGranularity(timeInterval: TimeInterval): TUIGranul
   return TIME_INTERVAL_TO_GRANULARITY[timeInterval];
 }
 
-export function granularityToTimeInterval(granularity: TUIGranularity): TimeInterval | undefined {
+function granularityToTimeInterval(granularity: TUIGranularity): TimeInterval | undefined {
   return GRANULARITY_TO_TIME_INTERVAL[granularity];
 }
 
@@ -588,13 +588,13 @@ export function chartTileSmoothingToEditorState(
   return smoothing === 'weekly' ? 'l7-moving-average' : 'none';
 }
 
-export function editorSmoothingToChartTileSmoothing(
+function editorSmoothingToChartTileSmoothing(
   smoothingOption: SmoothingOption,
 ): ChartTileSmoothing | undefined {
   return smoothingOption === 'l7-moving-average' ? 'weekly' : undefined;
 }
 
-export function isSupportedSummaryCardEditorAggregation(
+function isSupportedSummaryCardEditorAggregation(
   aggregation: SummaryCardAggregation,
 ): aggregation is CustomDashboardSummaryCardAggregation {
   return SUPPORTED_SUMMARY_CARD_EDITOR_AGGREGATION_SET.has(aggregation);

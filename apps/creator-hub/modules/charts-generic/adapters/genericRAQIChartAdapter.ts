@@ -1,6 +1,7 @@
 import type { RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
 import type { Locale } from '@rbx/intl';
 import type { FormattedText } from '@modules/analytics-translations/types';
+import { brandPretranslatedText } from '@modules/analytics-translations/wrapperFunctions';
 import type { RAQIBreakdownValue, RAQIMetricValue } from '@modules/clients/analytics';
 import type { ChartSummaryItemSpec, NumericChartSummaryItemSpec } from '../charts/ChartSummaryItem';
 import { SummaryValueType } from '../charts/ChartSummaryItem';
@@ -260,10 +261,9 @@ export function buildSeriesInfo<TSeriesID>({
   const entries = Array.from(pointsBySeries.entries());
   return (sortFn ? entries.sort(([a], [b]) => sortFn(a, b)) : entries)
     .map(([seriesId, dataPoints], index): SingleSeriesInfo<TSeriesID> => {
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- ADHOC-cleanup - pre-existing tech debt surfaced by PR #13823 (proxy-module cleanup)
-      const legendName = (
-        legendNames ? legendNames[index] : translateNameFn(seriesId)
-      ) as FormattedText;
+      const legendName = legendNames
+        ? brandPretranslatedText(legendNames[index])
+        : translateNameFn(seriesId);
       const summaryLabel = summaryLabelFn(seriesId);
       return buildSingleSeriesInfo({
         seriesId,
@@ -278,12 +278,3 @@ export function buildSeriesInfo<TSeriesID>({
     })
     .filter(({ sum }) => sum !== 0);
 }
-
-export default {
-  processTimestamps,
-  ingestRAQIMetricValues,
-  sortTotalBreakdownFirst,
-  buildSeriesInfo,
-  totalDatapointsAcrossSeries,
-  getTotalFromPointsSeries,
-};

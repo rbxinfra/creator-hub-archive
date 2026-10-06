@@ -9,7 +9,7 @@ export type AnalyticsPageSummaryContainerProps = {
   isUserForbidden: boolean;
   isResponseFailed: boolean;
 };
-export const AnalyticsPageSummaryContainer: FC<
+const AnalyticsPageSummaryContainer: FC<
   React.PropsWithChildren<AnalyticsPageSummaryContainerProps>
 > = ({ children, isDataLoading, isUserForbidden, isResponseFailed }) => {
   const { translate } = useTranslation();

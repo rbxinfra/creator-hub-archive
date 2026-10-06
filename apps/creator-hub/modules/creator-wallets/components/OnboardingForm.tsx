@@ -2,9 +2,7 @@ import type { ComponentProps } from 'react';
 import { useCallback, useEffect, useMemo } from 'react';
 import { captureException } from '@sentry/nextjs';
 import { Button, Divider, ProgressCircle } from '@rbx/foundation-ui';
-import withNamespaceSwitchedTranslation from '@modules/analytics-translations/withNamespaceSwitchedTranslation';
 import LoadError from '@modules/miscellaneous/error/LoadError';
-import TranslationNamespace from '@modules/miscellaneous/localization/enums/TranslationNamespace';
 import {
   CreatorWalletsOnboardingProvider,
   useCreatorWalletsOnboarding,
@@ -172,5 +170,3 @@ export const OnboardingForm = ({
     </CreatorWalletsOnboardingProvider>
   );
 };
-
-export default withNamespaceSwitchedTranslation(OnboardingForm, [TranslationNamespace.Wallet]);

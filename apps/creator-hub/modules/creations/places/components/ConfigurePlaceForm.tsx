@@ -22,12 +22,12 @@ import tryParseResponseError from '@modules/clients/utils/tryParseResponseError'
 import FormMode from '@modules/miscellaneous/common/enums/FormMode';
 import { getEnumKeyByValue } from '@modules/miscellaneous/utils/enumUtils';
 import PremiumPayoutPageUrl from '../../common/constants/externalLinkConstants';
-import PlacesError from '../enums/PlacesError';
+import { PlacesError } from '../enums/PlacesError';
 import useCurrentPlace from '../hooks/useCurrentPlace';
 import type { PlaceConfiguration } from '../types/PlaceConfiguration';
 import useConfigurePlaceFormStyles from './ConfigurePlaceForm.styles';
 
-export const ConfigurePlaceRegisterOptions = {
+const ConfigurePlaceRegisterOptions = {
   name: {
     required: 'Error.Required',
     maxLength: 50,
@@ -45,6 +45,15 @@ export type ConfigurePlaceFormType = {
 export type TConfigurePlaceFormProps = {
   placeDetailsInfo: PlaceConfiguration;
   refreshData: () => void;
+};
+
+const getErrorMessageKey = async (e: unknown) => {
+  const err = await tryParseResponseError(e);
+  if (!err) {
+    return 'Error.UnknownError';
+  }
+  const nameOfError = getEnumKeyByValue(PlacesError, err.code);
+  return nameOfError ? `Error.${nameOfError}` : 'Error.UnknownError';
 };
 
 const ConfigurePlaceForm: FunctionComponent<React.PropsWithChildren<TConfigurePlaceFormProps>> = ({
@@ -96,15 +105,6 @@ const ConfigurePlaceForm: FunctionComponent<React.PropsWithChildren<TConfigurePl
     );
   }, [enqueue, translate]);
 
-  const getErrorMessageKey = async (e: unknown) => {
-    const err = await tryParseResponseError(e);
-    if (!err) {
-      return 'Error.UnknownError';
-    }
-    const nameOfError = getEnumKeyByValue(PlacesError, err.code);
-    return nameOfError ? `Error.${nameOfError}` : 'Error.UnknownError';
-  };
-
   const patchNameAndDescriptionData = useCallback(
     async (name: string, description: string) => {
       try {
@@ -113,7 +113,7 @@ const ConfigurePlaceForm: FunctionComponent<React.PropsWithChildren<TConfigurePl
       } catch (e) {
         let errorMsgKey = 'Error.UnknownError';
         errorMsgKey = await getErrorMessageKey(e);
-        return Promise.reject(new Error(errorMsgKey));
+        throw new Error(errorMsgKey, { cause: e });
       }
     },
     [placeDetailsInfo.id],
@@ -124,7 +124,8 @@ const ConfigurePlaceForm: FunctionComponent<React.PropsWithChildren<TConfigurePl
       const errorFields = [];
       let failureReasonKey = '';
       if (patchNameAndDescriptionResult.status === 'rejected') {
-        failureReasonKey = patchNameAndDescriptionResult.reason.message;
+        const reason: unknown = patchNameAndDescriptionResult.reason;
+        failureReasonKey = reason instanceof Error ? reason.message : 'Error.UnknownError';
         if (dirtyFields.name) {
           errorFields.push(translate('Label.Name'));
         }
@@ -171,7 +172,7 @@ const ConfigurePlaceForm: FunctionComponent<React.PropsWithChildren<TConfigurePl
   );
 
   const handleFormCancel = useCallback(() => {
-    router.push(`/dashboard/creations/experiences/${router.query.id}/places`);
+    void router.push(`/dashboard/creations/experiences/${String(router.query.id)}/places`);
     /* eslint-disable-next-line react-hooks/exhaustive-deps --
      * (jcountryman, 2/6/24): Turned off to check in @rbx/ui upgrade. Codeowners is
      * responsible for triaging issue.

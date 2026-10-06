@@ -1,16 +1,16 @@
 import type { UnifiedLogger } from '@rbx/unified-logger';
 import type { TaxDocumentationStatusVariant } from './taxDocumentationStatus';
 
-export const TAX_HUB_ENTRY_CLICK_EVENT = 'tax_hub_entry_click';
-export const TAX_HUB_FLOW_STARTED_EVENT = 'tax_hub_flow_started';
-export const TAX_HUB_FLOW_STEP_VIEWED_EVENT = 'tax_hub_flow_step_viewed';
-export const TAX_HUB_FLOW_COMPLETED_EVENT = 'tax_hub_flow_completed';
-export const TAX_HUB_FLOW_DURATION_EVENT = 'tax_hub_flow_duration';
-export const TAX_HUB_HELP_RAIL_TOGGLE_EVENT = 'tax_hub_help_rail_toggle';
-export const TAX_HUB_ERROR_OUT_EVENT = 'tax_hub_error_out';
-export const TAX_HUB_DELIVERY_CONSENT_PROMPT_EVENT = 'tax_hub_delivery_consent_prompt';
-export const TAX_HUB_DELIVERY_CONSENT_SELECT_EVENT = 'tax_hub_delivery_consent_select';
-export const TAX_HUB_DELIVERY_CONSENT_ERROR_EVENT = 'tax_hub_delivery_consent_error';
+const TAX_HUB_ENTRY_CLICK_EVENT = 'tax_hub_entry_click';
+const TAX_HUB_FLOW_STARTED_EVENT = 'tax_hub_flow_started';
+const TAX_HUB_FLOW_STEP_VIEWED_EVENT = 'tax_hub_flow_step_viewed';
+const TAX_HUB_FLOW_COMPLETED_EVENT = 'tax_hub_flow_completed';
+const TAX_HUB_FLOW_DURATION_EVENT = 'tax_hub_flow_duration';
+const TAX_HUB_HELP_RAIL_TOGGLE_EVENT = 'tax_hub_help_rail_toggle';
+const TAX_HUB_ERROR_OUT_EVENT = 'tax_hub_error_out';
+const TAX_HUB_DELIVERY_CONSENT_PROMPT_EVENT = 'tax_hub_delivery_consent_prompt';
+const TAX_HUB_DELIVERY_CONSENT_SELECT_EVENT = 'tax_hub_delivery_consent_select';
+const TAX_HUB_DELIVERY_CONSENT_ERROR_EVENT = 'tax_hub_delivery_consent_error';
 
 export type TaxEntryPoint = 'devex_banner' | 'tax_status_card' | 'replace_form_dialog';
 export type TaxEntryAction = 'view' | 'start' | 'continue' | 'new_form' | 'replace_form';

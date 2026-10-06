@@ -37,7 +37,7 @@ export const MAX_TITLE_LENGTH = 50;
 export const MAX_URI_LENGTH = 256;
 export const AGE_13_OR_OVER_AGE_BRACKET = 0;
 export const TRY_ASSET_ENABLED_ASSET_TYPES = [AssetType.Model, AssetType.MeshPart];
-export const PUBLIC_UNIVERSE_PRIVACY_TYPE = 'Public';
+const PUBLIC_UNIVERSE_PRIVACY_TYPE = 'Public';
 
 // ============================================================================
 // External Types (Excludes TRY_ASSET)

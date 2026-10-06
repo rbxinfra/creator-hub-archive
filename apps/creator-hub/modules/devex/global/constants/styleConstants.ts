@@ -10,18 +10,6 @@ export const LEARN_MORE_LINK_STYLES = (theme: TTheme) => ({
   },
 });
 
-export const DEVEX_BANNER_STYLES = (theme: TTheme) => ({
-  backgroundColor: 'transparent',
-  color: theme.palette.common.white,
-  borderColor: theme.palette.surface.outline,
-  '& .MuiAlert-icon': {
-    color: theme.palette.actionV2.primaryBrand.fill,
-  },
-  '& .MuiAlert-message': {
-    color: theme.palette.common.white,
-  },
-});
-
 export const DEVEX_BANNER_TITLE_STYLES = (theme: TTheme) => ({
   mb: theme.spacing(0.5),
 });

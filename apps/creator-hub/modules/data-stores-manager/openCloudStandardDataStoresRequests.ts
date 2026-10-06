@@ -65,7 +65,7 @@ export async function updateEntry(
   return updateResponse;
 }
 
-export async function listDataStores(
+async function listDataStores(
   universeId: number,
   maxPageSize?: number,
   pageToken?: string,

@@ -37,7 +37,7 @@ function ClonedGhostContent({ ghost }: { readonly ghost: ColumnDragGhost }) {
   return <div ref={hostRef} className={styles.content} />;
 }
 
-export function TableColumnDragGhostFrame({
+function TableColumnDragGhostFrame({
   ghost,
   variant,
   decoration,

@@ -27,7 +27,7 @@ export class PresetChatApiError extends Error {
   }
 }
 
-export class PresetChatApiClient {
+class PresetChatApiClient {
   private api: V2CreatorApi;
 
   constructor() {

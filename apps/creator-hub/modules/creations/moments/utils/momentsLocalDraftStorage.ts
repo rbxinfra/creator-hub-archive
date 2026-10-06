@@ -26,7 +26,7 @@ export type MomentsLocalStoragePayload = {
   moments: DraftMomentCreation[];
 };
 
-export const EMPTY_MOMENTS_LOCAL_STORAGE_PAYLOAD: MomentsLocalStoragePayload = {
+const EMPTY_MOMENTS_LOCAL_STORAGE_PAYLOAD: MomentsLocalStoragePayload = {
   version: MOMENTS_LOCAL_STORAGE_VERSION,
   moments: [],
 };
@@ -166,7 +166,7 @@ export const addMomentToMoments = (
   moment: DraftMomentCreation,
 ): AddMomentResult => addMomentsToMoments(moments, [moment]);
 
-export { applyLocalDraftStoragePolicy, markMomentsLocalVideoRemoved };
+export { applyLocalDraftStoragePolicy };
 
 /**
  * Returns the ids of stored records that are not drafts, reading raw records so it can still see

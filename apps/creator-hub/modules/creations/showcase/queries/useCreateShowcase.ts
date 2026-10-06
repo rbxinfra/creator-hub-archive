@@ -3,7 +3,7 @@ import showcaseDataSource from '../data/showcaseDataSource';
 import type { Showcase, ShowcaseDraft } from '../types';
 import { showcaseKeys } from './constants';
 
-export function useCreateShowcase(communityId: number | undefined) {
+function useCreateShowcase(communityId: number | undefined) {
   const queryClient = useQueryClient();
 
   return useMutation<Showcase, Error, ShowcaseDraft>({

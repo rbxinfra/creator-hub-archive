@@ -8,7 +8,7 @@ import GenericBEDEV1Error from './errors/GenericBEDEV1Error';
 import { createClientConfiguration } from './utils/createClientConfiguration';
 import tryParseResponseError from './utils/tryParseResponseError';
 
-export class PackagesClient {
+class PackagesClient {
   private packagesApi: PackageVersionNoteApi;
 
   constructor() {

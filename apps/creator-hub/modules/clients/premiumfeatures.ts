@@ -13,7 +13,7 @@ export type UserSubscriptionResponse =
 export type UserSubscriptionMetadataResponse =
   RobloxPremiumFeaturesApiSubscriptionsMetadataDisplayResponse;
 
-export class PremiumfeaturesClient {
+class PremiumfeaturesClient {
   private premiumFeaturesUsersApi: PremiumFeaturesUsersApi;
 
   constructor() {

@@ -4,7 +4,7 @@ import {
 } from '@rbx/client-player-hosted-events-api/v1';
 import { createClientConfiguration } from './utils/createClientConfiguration';
 
-export class PlayerHostedEventsClient {
+class PlayerHostedEventsClient {
   private api: RobloxPlayerhostedeventsPlayerhostedeventsV1beta1PlayerHostedEventsAPIApi;
 
   constructor() {

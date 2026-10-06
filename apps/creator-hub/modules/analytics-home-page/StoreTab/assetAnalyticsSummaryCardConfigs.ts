@@ -3,16 +3,14 @@ import AnalyticsComponentType from '@modules/analytics-configurations/AnalyticsC
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import type { RAQIV2BreakdownValue } from '@modules/clients/analytics';
 import type { AnalyticsSummaryCardConfig } from '@modules/experience-analytics-shared/constants/RAQIV2PredefinedSummaryCardConfig';
-import RAQIV2SummaryCardType from '@modules/experience-analytics-shared/constants/RAQIV2SummaryCardType';
-import RAQIV2SummaryType from '@modules/experience-analytics-shared/enums/RAQIV2SummaryType';
+import { RAQIV2SummaryCardType } from '@modules/experience-analytics-shared/constants/RAQIV2SummaryCardType';
+import { RAQIV2SummaryType } from '@modules/experience-analytics-shared/enums/RAQIV2SummaryType';
 import type { ItemMetadata } from '@modules/experience-analytics-shared/types/RAQIV2SummaryCardShared';
 import { Item } from '@modules/miscellaneous/common';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { creatorHub } from '@modules/miscellaneous/urls';
 
-export const getLibraryAssetMetadata = (
-  breakdowns: RAQIV2BreakdownValue[],
-): Promise<ItemMetadata> => {
+const getLibraryAssetMetadata = (breakdowns: RAQIV2BreakdownValue[]): Promise<ItemMetadata> => {
   const rawValue =
     breakdowns.find((breakdown) => breakdown.dimension === RAQIV2Dimension.StoreItemId)?.value ??
     '';

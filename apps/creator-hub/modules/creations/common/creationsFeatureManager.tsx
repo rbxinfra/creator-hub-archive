@@ -872,7 +872,7 @@ creationsFeatureManager.addFeature(analyticsFeature);
 
 // Custom Dashboards
 
-export const customDashboardsManageFeature: Feature<CreationsFeatureSettings> = {
+const customDashboardsManageFeature: Feature<CreationsFeatureSettings> = {
   key: 'customDashboardsManage',
   nameKey: 'Label.ManageAll',
   path: analyticsCustomDashboardsManageNavigationItem.path,

@@ -10,14 +10,16 @@ type TCardProps = {
 
 const useStyles = makeStyles<TCardProps>()((theme, { variant }) => ({
   root: {
+    // oxlint-disable-next-line typescript/no-deprecated -- pre-existing; moving to surface tokens is a visual change
     backgroundColor: variant !== 'outlined' ? theme.palette.background.paper : undefined,
     '&:hover': {
+      // oxlint-disable-next-line typescript/no-deprecated -- pre-existing; moving to actionV2 tokens is a visual change
       border: variant === 'outlined' ? `1px solid ${theme.palette.action.active}` : undefined,
     },
   },
 }));
 
-export const Card: FunctionComponent<React.PropsWithChildren<TCardProps>> = ({
+const Card: FunctionComponent<React.PropsWithChildren<TCardProps>> = ({
   classes,
   variant,
   children,

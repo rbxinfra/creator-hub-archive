@@ -1,7 +1,4 @@
-import type {
-  NotificationContentFormTypesType,
-  NotificationContentFormType,
-} from '../types/notificationContentForm';
+import type { NotificationContentFormTypesType } from '../types/notificationContentForm';
 
 export const NotificationContentFormTypes: Record<string, NotificationContentFormTypesType> = {
   create: 'CREATE',
@@ -14,9 +11,4 @@ export const NotificationContentFormRegisterOptions = {
     maxLength: 50,
   },
   content: { required: 'Message.RequiredFieldMissed', maxLength: 99 },
-};
-
-export const NotificationContentFormDefaultValue: NotificationContentFormType = {
-  name: '',
-  content: '',
 };

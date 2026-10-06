@@ -32,7 +32,7 @@ export type {
 
 export { ErrorCode as DeveloperProductsErrorCodes };
 
-export class DeveloperProductsApiClient {
+class DeveloperProductsApiClient {
   private developerProductsApi;
 
   private developerProductsV2Api;

@@ -78,7 +78,3 @@ export const commerceEventsTableConfig: TAnalyticsSerializableTableConfig = {
   titleKey: CommerceProductEventsTitleTranslationKey,
   definitionTooltipKey: CommerceUniqueProductEventsDefinitionTooltipKey,
 };
-
-export default {
-  commerceEventsTableConfig,
-};

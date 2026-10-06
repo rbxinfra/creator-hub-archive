@@ -13,7 +13,7 @@ type ExtractedField = {
   parentDependsOn: DependsOn | null;
 };
 
-export const extractFieldsWithId = (
+const extractFieldsWithId = (
   fields: FormField[],
   parentDependsOn: DependsOn | null = null,
 ): ExtractedField[] => {

@@ -11,7 +11,7 @@ export type {
   GetUniverseStorageResponse,
 } from '@rbx/client-data-stores/v1';
 
-export class DataStoresV2Client {
+class DataStoresV2Client {
   private dataStores: DataStoresService;
 
   constructor() {

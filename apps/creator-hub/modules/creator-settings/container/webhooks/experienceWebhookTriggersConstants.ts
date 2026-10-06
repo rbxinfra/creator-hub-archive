@@ -1,6 +1,6 @@
 import type { CreatorNotificationCategory } from '@rbx/client-creator-settings/v1';
 
-export const ExperienceWebhookCategoryName = 'CustomAlerts';
+const ExperienceWebhookCategoryName = 'CustomAlerts';
 export const ExperienceWebhookNotificationType = 'AnalyticsAlert';
 
 export const experienceWebhookTriggers: CreatorNotificationCategory[] = [

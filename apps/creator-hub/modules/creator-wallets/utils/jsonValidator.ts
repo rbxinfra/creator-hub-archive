@@ -108,7 +108,7 @@ const validateFields = (
   return true;
 };
 
-export const validateFormSchema = (value: unknown): SchemaValidationResult => {
+const validateFormSchema = (value: unknown): SchemaValidationResult => {
   const errors: SchemaValidationError[] = [];
   if (!isRecord(value) || !isRecord(value.creatorHubOnboardingFlow)) {
     return { valid: false, errors: [{ path: 'root', message: 'Missing onboarding flow' }] };

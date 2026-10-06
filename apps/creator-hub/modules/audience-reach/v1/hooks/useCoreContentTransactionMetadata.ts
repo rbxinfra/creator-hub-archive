@@ -3,7 +3,7 @@ import type { MetadataResponse } from '@rbx/client-core-content-transaction-api/
 import coreContentTransactionClient from '@modules/clients/coreContentTransactions';
 import { TransientQueryRetry, transientQueryRetryDelay } from '../constants/audienceReachConstants';
 
-export const transactionMetadataQueryKey = ['coreContentTransaction', 'metadata'] as const;
+const transactionMetadataQueryKey = ['coreContentTransaction', 'metadata'] as const;
 
 export const useCoreContentTransactionMetadata = () => {
   return useQuery({

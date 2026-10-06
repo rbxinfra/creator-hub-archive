@@ -2,10 +2,10 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import itemConfigurationClient from '@modules/clients/itemconfiguration';
 
-export const restockEligibilityQueryKey = (collectibleItemId: string) =>
+const restockEligibilityQueryKey = (collectibleItemId: string) =>
   ['restockEligibility', collectibleItemId] as const;
 
-export const restockingFeesQueryKey = (collectibleItemId: string, additionalQuantity: number) =>
+const restockingFeesQueryKey = (collectibleItemId: string, additionalQuantity: number) =>
   ['restockingFees', collectibleItemId, additionalQuantity] as const;
 
 export interface RestockState {

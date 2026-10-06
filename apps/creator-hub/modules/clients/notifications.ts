@@ -11,7 +11,7 @@ import { createClientConfiguration } from './utils/createClientConfiguration';
 
 const maxNotificationContentCount = 100;
 
-export class NotificationsClient {
+class NotificationsClient {
   private notificationsDeveloperConfigApi: NotificationsDeveloperConfigurationApi;
 
   private notificationsAggregatedAnalyticsApi: NotificationsAggregatedAnalyticsApi;

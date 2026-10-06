@@ -24,7 +24,7 @@ export type TGroupEligibilityChecks = Awaited<
   ReturnType<TransferApi['transferGetGroupEligibility']>
 >;
 
-export class TransferClient {
+class TransferClient {
   private transferApi: TransferApi;
 
   private userApi: UserApi;

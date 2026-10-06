@@ -10,10 +10,7 @@ import AnalyticsQueryParams from '@modules/charts-generic/enums/AnalyticsQueryPa
 import { AnnotationType, type RAQIV2QueryFilter } from '@modules/clients/analytics';
 import type { ChartConfiguratorChartType } from '@modules/experience-analytics-shared/chartConfigurator/ChartConfiguratorChartTypes';
 import { toSelectableBreakdownDimensions } from '@modules/experience-analytics-shared/chartConfigurator/ChartConfiguratorDimensions';
-import {
-  type TChartConfiguratorMetrics,
-  isChartConfiguratorMetric,
-} from '@modules/experience-analytics-shared/chartConfigurator/chartConfiguratorMetricsConfig';
+import type { TChartConfiguratorMetrics } from '@modules/experience-analytics-shared/chartConfigurator/chartConfiguratorMetricsConfig';
 import {
   buildControlledChartConfiguratorInitialState,
   type ControlledChartConfiguratorInitialState,
@@ -274,7 +271,7 @@ const isSerializedTableColumnDocument = (
   return candidate.version === 1 && Array.isArray(candidate.columns);
 };
 
-export const serializeExploreTableMetricFilters = (
+const serializeExploreTableMetricFilters = (
   filters: readonly RAQIV2QueryFilter[] | undefined,
 ): string => {
   if (!filters?.length) {
@@ -283,7 +280,7 @@ export const serializeExploreTableMetricFilters = (
   return encodeURIComponent(JSON.stringify(filters));
 };
 
-export const deserializeExploreTableMetricFilters = (
+const deserializeExploreTableMetricFilters = (
   serialized: string,
 ): RAQIV2QueryFilter[] | undefined => {
   if (!serialized) {
@@ -440,7 +437,7 @@ const toTableMetricColumns = (
     filters,
   }));
 
-export const toExploreTableMetricColumnsWithMetric = (
+const toExploreTableMetricColumnsWithMetric = (
   columns: readonly AnalyticsTableMetricColumn[],
 ): Extract<AnalyticsTableMetricColumn, { type: 'metric' }>[] =>
   columns.filter(
@@ -448,7 +445,7 @@ export const toExploreTableMetricColumnsWithMetric = (
       column.type === 'metric' && column.metric !== null,
   );
 
-export function deserializeExploreChartTypeParam(
+function deserializeExploreChartTypeParam(
   queryChartType: QueryParamValue,
   availableChartTypes: readonly ChartConfiguratorChartType[],
 ): ChartConfiguratorChartType | null {
@@ -456,7 +453,7 @@ export function deserializeExploreChartTypeParam(
   return chartType && isValidArrayEnumValue(availableChartTypes, chartType) ? chartType : null;
 }
 
-export function deserializeExploreGranularityParam(
+function deserializeExploreGranularityParam(
   queryGranularity: QueryParamValue,
   defaultGranularity: TUIGranularity = RAQIV2MetricGranularity.OneDay,
 ): TUIGranularity {
@@ -486,14 +483,12 @@ export function deserializeExploreBreakdownParam(
   );
 }
 
-export function deserializeExploreL7SmoothingParam(queryL7Smoothing: QueryParamValue): boolean {
+function deserializeExploreL7SmoothingParam(queryL7Smoothing: QueryParamValue): boolean {
   const smoothingValue = getFirstQueryString(queryL7Smoothing);
   return smoothingValue === L7_SMOOTHING_QUERY_VALUE;
 }
 
-export function deserializeExploreOverlayOptionParam(
-  queryOverlays: QueryParamValue,
-): OverlayOption {
+function deserializeExploreOverlayOptionParam(queryOverlays: QueryParamValue): OverlayOption {
   const deserialized = deserializeOverlayParam(queryOverlays);
   if (deserialized === undefined || deserialized === 'none') {
     return 'none';
@@ -859,15 +854,4 @@ export function serializeExploreMetricParams({
         ? L7_SMOOTHING_QUERY_VALUE
         : null,
   };
-}
-
-export function deserializeExploreMetricParam(
-  queryMetric: QueryParamValue,
-  allowedMetrics: readonly TChartConfiguratorMetrics[],
-): TChartConfiguratorMetrics | null {
-  const metric = getFirstQueryString(queryMetric);
-  if (!metric || !isChartConfiguratorMetric(metric)) {
-    return null;
-  }
-  return allowedMetrics.includes(metric) ? metric : null;
 }

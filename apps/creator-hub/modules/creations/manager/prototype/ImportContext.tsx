@@ -24,7 +24,3 @@ export function useImport(): ImportStore {
   }
   return ctx;
 }
-
-export function useOptionalImport(): ImportStore | null {
-  return useContext(ImportContext);
-}

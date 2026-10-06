@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 
 export const MANAGE_PAGE_SIZE_OPTIONS = [10, 25, 50, 100] as const;
-export const DEFAULT_MANAGE_PAGE_SIZE = 10 as const;
+const DEFAULT_MANAGE_PAGE_SIZE = 10 as const;
 
 export type ManagePageState = {
   readonly searchQuery: string;

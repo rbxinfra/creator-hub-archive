@@ -10,7 +10,6 @@
 
 export const LIST_STALE_TIME_MS = 30_000;
 export const DETAIL_STALE_TIME_MS = 30_000;
-export const SUGGESTED_NAME_STALE_TIME_MS = 60_000;
 
 /** Stale after five minutes; the next observer/focus/reconnect may refetch. */
 export const CAPABILITIES_STALE_TIME_MS = 300_000;

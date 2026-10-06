@@ -26,5 +26,3 @@ export const createRoadmapFeedback = async ({
     },
   });
 };
-
-export default createRoadmapFeedback;

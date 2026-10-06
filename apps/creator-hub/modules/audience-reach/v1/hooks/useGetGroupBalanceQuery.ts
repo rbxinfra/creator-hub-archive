@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import economyClient from '@modules/clients/economy';
 
-export const getGroupBalanceQueryKey = (groupId: number) => ['getGroupBalance', groupId] as const;
+const getGroupBalanceQueryKey = (groupId: number) => ['getGroupBalance', groupId] as const;
 
 const useGetGroupBalanceQuery = (groupId: number) => {
   return useQuery({

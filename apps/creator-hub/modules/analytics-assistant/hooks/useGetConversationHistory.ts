@@ -31,5 +31,3 @@ export function useGetConversationHistory(conversationId: string | undefined, un
     shouldResume,
   };
 }
-
-export default useGetConversationHistory;

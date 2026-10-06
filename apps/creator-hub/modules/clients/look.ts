@@ -20,7 +20,7 @@ export type {
   PagedLookItem,
 } from '@rbx/client-look-api/v1';
 
-export class LookClient extends BaseAPI {
+class LookClient extends BaseAPI {
   private looksV1Api: LookApi;
   private avatarUniverseLinkApi: AvatarUniverseLinkApi;
 

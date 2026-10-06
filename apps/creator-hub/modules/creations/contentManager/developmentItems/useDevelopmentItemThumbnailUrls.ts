@@ -123,7 +123,7 @@ export const fetchDevelopmentItemThumbnailUrls = async (
   return result.urls;
 };
 
-export const usePendingDevelopmentItemThumbnailUrls = (
+const usePendingDevelopmentItemThumbnailUrls = (
   assetIds: readonly number[],
   initialResult: DevelopmentItemThumbnailResult | undefined,
   initialStartedAt: number,

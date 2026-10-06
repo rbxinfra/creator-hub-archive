@@ -5,7 +5,7 @@ export enum EDistributionStatus {
   Failed = 3,
 }
 
-export const getDistributionStatus = (isIdVerified: boolean, isTosSigned: boolean) => {
+const getDistributionStatus = (isIdVerified: boolean, isTosSigned: boolean) => {
   return isIdVerified && isTosSigned
     ? EDistributionStatus.Approved
     : EDistributionStatus.NotStarted;

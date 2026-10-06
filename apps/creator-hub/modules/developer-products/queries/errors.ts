@@ -27,7 +27,7 @@ export const developerProductsErrorToDescription: {
 /**
  * Mapping of Developer Products API image upload error codes to their corresponding translation keys
  */
-export const developerProductsImageUploadErrorCodes: Record<string, string> = {
+const developerProductsImageUploadErrorCodes: Record<string, string> = {
   InternalAssetUploadFailed: 'ErrorImageUpload.InternalAssetUploadFailed',
   InternalAssetUploadTookTooLong: 'ErrorImageUpload.InternalAssetUploadTookTooLong',
 };

@@ -18,7 +18,7 @@ export type GetDevExInfoResponse = RobloxEconomyApiControllersV1CashoutInfoRespo
 export type GetGroupUserPayoutEligibilityResponse =
   RobloxEconomyApiModelsUserGroupPayoutEligibilityResponseModel;
 
-export class EconomyClient {
+class EconomyClient {
   private currencyApi: CurrencyApi;
 
   private cashoutApi: CashOutApi;

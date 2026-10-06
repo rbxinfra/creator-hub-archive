@@ -6,74 +6,84 @@ import type {
   FormattedText,
   TranslationKeyToFormattedText,
 } from '@modules/analytics-translations/types';
-import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
+import {
+  brandUntranslatableText,
+  translationKey,
+} from '@modules/analytics-translations/wrapperFunctions';
 import type { RAQIV2TranslationDependencies } from '@modules/experience-analytics-shared/types/RAQIV2DimensionRenderer';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { getCurrentDate } from '../../utils/dateUtils';
 import logAnalyticsError from '../../utils/logAnalyticsError';
 import { DurationBucketType } from '../types/DurationSplineChartTypes';
 
-export const formatDateWithoutYear = (
+const formatDateWithoutYear = (
   locale: Locale,
   timestamp: Date,
   useNumericDay = false,
 ): FormattedText => {
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- ADHOC-cleanup - pre-existing tech debt surfaced by PR #13823 (proxy-module cleanup)
-  return dateTimeFormatter(locale).getCustomDateTime(timestamp, {
-    month: 'short',
-    day: useNumericDay ? 'numeric' : '2-digit',
-  }) as FormattedText;
+  return brandUntranslatableText(
+    dateTimeFormatter(locale).getCustomDateTime(timestamp, {
+      month: 'short',
+      day: useNumericDay ? 'numeric' : '2-digit',
+    }),
+  );
 };
 
-export const formatDateUsingDefaultFormat = (locale: Locale, timestamp: Date): FormattedText => {
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- ADHOC-cleanup - pre-existing tech debt surfaced by PR #13823 (proxy-module cleanup)
-  return dateTimeFormatter(locale).getCustomDateTime(timestamp, {
-    timeStyle: undefined,
-  }) as FormattedText;
+const formatDateUsingDefaultFormat = (locale: Locale, timestamp: Date): FormattedText => {
+  return brandUntranslatableText(
+    dateTimeFormatter(locale).getCustomDateTime(timestamp, {
+      timeStyle: undefined,
+    }),
+  );
 };
 
 export const formatShortDateTime = (timestamp: Date, locale: Locale): FormattedText => {
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- ADHOC-cleanup - pre-existing tech debt surfaced by PR #13823 (proxy-module cleanup)
-  return dateTimeFormatter(locale).getCustomDateTime(timestamp, {
-    dateStyle: 'short',
-    timeStyle: 'short',
-  }) as FormattedText;
+  return brandUntranslatableText(
+    dateTimeFormatter(locale).getCustomDateTime(timestamp, {
+      dateStyle: 'short',
+      timeStyle: 'short',
+    }),
+  );
 };
 
 export const formatShortDateTimeWithoutYear = (timestamp: Date, locale: Locale): FormattedText => {
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- ADHOC-cleanup - pre-existing tech debt surfaced by PR #13823 (proxy-module cleanup)
-  return dateTimeFormatter(locale).getCustomDateTime(timestamp, {
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  }) as FormattedText;
+  return brandUntranslatableText(
+    dateTimeFormatter(locale).getCustomDateTime(timestamp, {
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    }),
+  );
 };
 
 export const formatShortDateTimeWithYear = (timestamp: Date, locale: Locale): FormattedText => {
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- ADHOC-cleanup - pre-existing tech debt surfaced by PR #13823 (proxy-module cleanup)
-  return dateTimeFormatter(locale).getCustomDateTime(timestamp, {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  }) as FormattedText;
+  return brandUntranslatableText(
+    dateTimeFormatter(locale).getCustomDateTime(timestamp, {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    }),
+  );
 };
 
 export const formatMediumDate = (timestamp: Date, locale: Locale): FormattedText => {
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- ADHOC-cleanup - pre-existing tech debt surfaced by PR #13823 (proxy-module cleanup)
-  return dateTimeFormatter(locale).getCustomDateTime(timestamp, {
-    dateStyle: 'medium',
-  }) as FormattedText;
+  return brandUntranslatableText(
+    dateTimeFormatter(locale).getCustomDateTime(timestamp, {
+      dateStyle: 'medium',
+    }),
+  );
 };
 
 export const formatMediumDateTime = (timestamp: Date, locale: Locale): FormattedText => {
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- ADHOC-cleanup - pre-existing tech debt surfaced by PR #13823 (proxy-module cleanup)
-  return dateTimeFormatter(locale).getCustomDateTime(timestamp, {
-    dateStyle: 'medium',
-    timeStyle: 'medium',
-  }) as FormattedText;
+  return brandUntranslatableText(
+    dateTimeFormatter(locale).getCustomDateTime(timestamp, {
+      dateStyle: 'medium',
+      timeStyle: 'medium',
+    }),
+  );
 };
 
 export const shiftLocalizedDateValueFromUserTimezoneToUTC = (valueGiven: Date): Date => {
@@ -83,7 +93,7 @@ export const shiftLocalizedDateValueFromUserTimezoneToUTC = (valueGiven: Date): 
   return newValue;
 };
 
-export const formatShortDateInUTC = (
+const formatShortDateInUTC = (
   timestamp: Date,
   locale: Locale,
   translate: TranslationKeyToFormattedText,
@@ -95,14 +105,6 @@ export const formatShortDateInUTC = (
   return translate(translationKey('Timestamp.ShortDateInUTC', TranslationNamespace.Analytics), {
     date,
   });
-};
-
-export const formatMediumDateInUTC = (timestamp: Date, locale: Locale): FormattedText => {
-  const utc = shiftLocalizedDateValueFromUserTimezoneToUTC(timestamp);
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- ADHOC-cleanup - pre-existing tech debt surfaced by PR #13823 (proxy-module cleanup)
-  return dateTimeFormatter(locale).getCustomDateTime(utc, {
-    dateStyle: 'medium',
-  }) as FormattedText;
 };
 
 export const formatDateInUTCWithCurrentYearHidden = ({
@@ -126,20 +128,12 @@ export const formatDateInUTCWithCurrentYearHidden = ({
   // of the options provided.
   const hideYear = timestamp.getUTCFullYear() === today.getUTCFullYear();
 
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- ADHOC-cleanup - pre-existing tech debt surfaced by PR #13823 (proxy-module cleanup)
-  return dateTimeFormatter(locale).getCustomDateTime(utc, {
-    ...options,
-    year: hideYear ? undefined : options?.year,
-  }) as FormattedText;
-};
-
-export const formatDateWithoutYearInUTC = (timestamp: Date, locale: Locale): FormattedText => {
-  const utc = shiftLocalizedDateValueFromUserTimezoneToUTC(timestamp);
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- ADHOC-cleanup - pre-existing tech debt surfaced by PR #13823 (proxy-module cleanup)
-  return dateTimeFormatter(locale).getCustomDateTime(utc, {
-    month: 'numeric',
-    day: '2-digit',
-  }) as FormattedText;
+  return brandUntranslatableText(
+    dateTimeFormatter(locale).getCustomDateTime(utc, {
+      ...options,
+      year: hideYear ? undefined : options?.year,
+    }),
+  );
 };
 
 // NOTE: (lucaswang 2023-02-10) Only being exported for tests

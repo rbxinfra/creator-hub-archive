@@ -88,5 +88,3 @@ export function useSelectableLicenseAgreements({
 export type UseSelectableLicenseAgreementsResult = ReturnType<
   typeof useSelectableLicenseAgreements
 >;
-
-export default useSelectableLicenseAgreements;

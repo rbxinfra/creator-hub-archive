@@ -68,7 +68,7 @@ async function attemptNetworkRequestWithRetry<T>(callback: () => Promise<T>): Pr
   }
 }
 
-export class ExperienceGuidelinesServiceApiClient {
+class ExperienceGuidelinesServiceApiClient {
   private experienceGuidelinesServiceApi: ExperienceGuidelinesServiceAPIApi;
 
   constructor() {

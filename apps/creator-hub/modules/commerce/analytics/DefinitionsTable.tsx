@@ -12,7 +12,7 @@ import {
 } from '@rbx/ui';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 
-export const DefinitionsTable = () => {
+const DefinitionsTable = () => {
   const { translate } = useTranslation();
 
   return (

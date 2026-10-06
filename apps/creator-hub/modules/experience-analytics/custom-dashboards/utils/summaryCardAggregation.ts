@@ -7,7 +7,7 @@ import { CustomDashboardSummaryCardAggregation, type SummaryCardAggregation } fr
 
 export const SUMMARY_CARD_TIME_SERIES_GRANULARITY = RAQIV2MetricGranularity.OneDay;
 
-export function getSummaryCardAggregationGranularity(
+function getSummaryCardAggregationGranularity(
   aggregation: SummaryCardAggregation,
 ): RAQIV2MetricGranularity {
   return aggregation === CustomDashboardSummaryCardAggregation.Cumulative

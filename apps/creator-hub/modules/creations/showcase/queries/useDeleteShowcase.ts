@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import showcaseDataSource from '../data/showcaseDataSource';
 import { showcaseKeys } from './constants';
 
-export function useDeleteShowcase(communityId: number | undefined) {
+function useDeleteShowcase(communityId: number | undefined) {
   const queryClient = useQueryClient();
 
   return useMutation<void, Error, string>({

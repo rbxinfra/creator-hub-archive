@@ -16,5 +16,3 @@ export function useGetConversation(conversationId: string | undefined, universeI
     gcTime: 0,
   });
 }
-
-export default useGetConversation;

@@ -5,7 +5,6 @@ export const MESSAGES_URL = `https://www.${process.env.robloxSiteDomain}/my/mess
 export const TRANSACTIONS_URL = `https://www.${process.env.robloxSiteDomain}/transactions`;
 export const SETTINGS_URL = `https://www.${process.env.robloxSiteDomain}/my/account`;
 export const DEVEX_APPEAL_URL = `https://www.${process.env.robloxSiteDomain}/report-appeals/#/`;
-export const DEVEX_UPDATES_URL = `https://devforum.roblox.com/t/developer-exchange-program-minimum-requirements-changes/2170564`;
 export const DEVEX_HELP_URL = `https://create.${process.env.robloxSiteDomain}/docs/production/monetization/18-plus-devex-rate`;
 export const DEVEX_TAX_HELP_URL = `https://create.${process.env.robloxSiteDomain}/docs/production/monetization/tax-information`;
 const DEVEX_INFO_URL = `https://www.${process.env.robloxSiteDomain}/info/devex-info`;

@@ -21,7 +21,7 @@ export interface QuestionSelection {
 export const EMPTY_SELECTION: QuestionSelection = { optionIds: [] };
 
 /** A missing or fully-cleared selection: treated as an explicit skip. */
-export const SKIPPED_SELECTION: QuestionSelection = { optionIds: [], skipped: true };
+const SKIPPED_SELECTION: QuestionSelection = { optionIds: [], skipped: true };
 
 const LABEL_SEPARATOR = ', ';
 

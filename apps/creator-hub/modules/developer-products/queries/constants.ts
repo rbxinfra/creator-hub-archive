@@ -13,10 +13,7 @@ export const DEFAULT_PAGE_SIZE = 400 as number;
 export const INITIAL_FETCH_TOTAL = 3000 as number;
 
 /** Default stale time for individual queries */
-export const DEFAULT_STALE_TIME = 10 * 60 * 1000; // 10 minutes
-
-/** Maximum number of allowable writes for the server */
-export const MAX_WRITE_LIMIT = 50 as number;
+export const DEFAULT_STALE_TIME = 10 * 60 * 1000;
 
 /**
  * Maximum allowable number of products to update in total.

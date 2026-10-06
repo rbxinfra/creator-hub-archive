@@ -41,7 +41,3 @@ export const anySelectedProductsNeedBundlingFeeApproval = (products: CommercePro
     );
   });
 };
-
-export default {
-  isProductApproved,
-};

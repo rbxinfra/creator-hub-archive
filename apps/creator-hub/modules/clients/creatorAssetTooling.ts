@@ -7,7 +7,7 @@ import {
 } from '@rbx/client-creator-asset-tooling-api/v1';
 import { createClientConfiguration } from './utils/createClientConfiguration';
 
-export class CreatorAssetToolingClient {
+class CreatorAssetToolingClient {
   private assetDependenciesApi: AssetDependenciesApi;
 
   private deepCopyApi: DeepCopyApi;

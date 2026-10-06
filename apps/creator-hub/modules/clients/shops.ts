@@ -23,7 +23,7 @@ export type {
 };
 export type { ScopeType as ShopsScopeType };
 
-export class ShopsApiClient {
+class ShopsApiClient {
   private shopsCreatorApi: ShopsCreatorApi;
 
   constructor() {

@@ -9,7 +9,7 @@ import useTaxIdValidationState from '../../../hooks/useTaxIdValidationState';
 import type { InputFormData } from '../../../types';
 import { TaxIdValidationState } from '../../../types';
 
-export const taxIdTypeToTranslationKey: Record<TaxIdType, string> = {
+const taxIdTypeToTranslationKey: Record<TaxIdType, string> = {
   [TaxIdType.Invalid]: 'Label.None',
   [TaxIdType.UnitedStatesEin]: 'Label.TaxIdType.UnitedStatesEin',
   [TaxIdType.EuropeanVatNumber]: 'Label.TaxIdType.EuropeanVatNumber',
@@ -57,7 +57,7 @@ const AccountTaxIdTypeInput = () => {
             {...field}
             value={field.value !== TaxIdType.Invalid ? field.value : null}
             onChange={(event, value) => {
-              const newValue = value || TaxIdType.Invalid;
+              const newValue = value ?? TaxIdType.Invalid;
 
               // If clearing the type, also clear the tax ID immediately
               if (!newValue || newValue === TaxIdType.Invalid) {
@@ -79,6 +79,7 @@ const AccountTaxIdTypeInput = () => {
                 label={translate('Label.Account.TaxIdType')}
                 error={!!formState.errors.accountInfo?.taxId?.type}
                 helperText={
+                  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- react-hook-form merges a field named `type` with FieldError['type']
                   (formState.errors.accountInfo?.taxId?.type as FieldError | undefined)?.message
                 }
               />

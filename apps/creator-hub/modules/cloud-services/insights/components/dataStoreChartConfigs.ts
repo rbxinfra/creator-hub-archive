@@ -81,7 +81,7 @@ export const chartConfigDataStoreRequestsByStatus = {
   },
 } as const satisfies ChartConfig;
 
-export const chartConfigDataStoreRequestsByEndpointStatus = {
+const chartConfigDataStoreRequestsByEndpointStatus = {
   type: AnalyticsComponentType.Chart,
   // chartKey: RAQIV2PredefinedChartKey.DataStoreRequestsByEndpointStatus,
   titleKey: translationKey('Title.RequestsByApiStatus', TranslationNamespace.CloudServices),
@@ -105,7 +105,7 @@ export const chartConfigDataStoreRequestsByEndpointStatus = {
   },
 } as const satisfies ChartConfig;
 
-export const chartConfigDataStoreReadRequests = {
+const chartConfigDataStoreReadRequests = {
   type: AnalyticsComponentType.Chart,
   // chartKey: RAQIV2PredefinedChartKey.DataStoreReadRequests,
   titleKey: translationKey('Title.DataStoreReadApiUsage', TranslationNamespace.CloudServices),
@@ -125,7 +125,7 @@ export const chartConfigDataStoreReadRequests = {
   },
 } as const satisfies ChartConfig;
 
-export const chartConfigDataStoreReadRequestsByEndpoint = {
+const chartConfigDataStoreReadRequestsByEndpoint = {
   type: AnalyticsComponentType.Chart,
   // chartKey: RAQIV2PredefinedChartKey.DataStoreReadRequestsByEndpoint,
   titleKey: translationKey('Title.ReadRequestsQuota', TranslationNamespace.CloudServices),
@@ -149,7 +149,7 @@ export const chartConfigDataStoreReadRequestsByEndpoint = {
   },
 } as const satisfies ChartConfig;
 
-export const chartConfigDataStoreWriteRequests = {
+const chartConfigDataStoreWriteRequests = {
   type: AnalyticsComponentType.Chart,
   // chartKey: RAQIV2PredefinedChartKey.DataStoreWriteRequests,
   titleKey: translationKey('Title.DataStoreWriteApiUsage', TranslationNamespace.CloudServices),
@@ -169,7 +169,7 @@ export const chartConfigDataStoreWriteRequests = {
   },
 } as const satisfies ChartConfig;
 
-export const chartConfigDataStoreWriteRequestsByEndpoint = {
+const chartConfigDataStoreWriteRequestsByEndpoint = {
   type: AnalyticsComponentType.Chart,
   // chartKey: RAQIV2PredefinedChartKey.DataStoreWriteRequestsByEndpoint,
   titleKey: translationKey('Title.WriteRequestsQuota', TranslationNamespace.CloudServices),
@@ -193,7 +193,7 @@ export const chartConfigDataStoreWriteRequestsByEndpoint = {
   },
 } as const satisfies ChartConfig;
 
-export const chartConfigDataStoreListRequests = {
+const chartConfigDataStoreListRequests = {
   type: AnalyticsComponentType.Chart,
   // chartKey: RAQIV2PredefinedChartKey.DataStoreListRequests,
   titleKey: translationKey('Title.DataStoreListApiUsage', TranslationNamespace.CloudServices),
@@ -213,7 +213,7 @@ export const chartConfigDataStoreListRequests = {
   },
 } as const satisfies ChartConfig;
 
-export const chartConfigDataStoreListRequestsByEndpoint = {
+const chartConfigDataStoreListRequestsByEndpoint = {
   type: AnalyticsComponentType.Chart,
   // chartKey: RAQIV2PredefinedChartKey.DataStoreListRequestsByEndpoint,
   titleKey: translationKey('Title.ListRequestsQuota', TranslationNamespace.CloudServices),
@@ -237,7 +237,7 @@ export const chartConfigDataStoreListRequestsByEndpoint = {
   },
 } as const satisfies ChartConfig;
 
-export const chartConfigDataStoreRemoveRequests = {
+const chartConfigDataStoreRemoveRequests = {
   type: AnalyticsComponentType.Chart,
   // chartKey: RAQIV2PredefinedChartKey.DataStoreRemoveRequests,
   titleKey: translationKey('Title.DataStoreRemoveApiUsage', TranslationNamespace.CloudServices),
@@ -257,7 +257,7 @@ export const chartConfigDataStoreRemoveRequests = {
   },
 } as const satisfies ChartConfig;
 
-export const chartConfigDataStoreRemoveRequestsByEndpoint = {
+const chartConfigDataStoreRemoveRequestsByEndpoint = {
   type: AnalyticsComponentType.Chart,
   // chartKey: RAQIV2PredefinedChartKey.DataStoreListRequestsByEndpoint,
   titleKey: translationKey('Title.RemoveRequestsQuota', TranslationNamespace.CloudServices),
@@ -350,39 +350,6 @@ export const chartConfigDataStoreConsumedListRequests = {
   },
 } as const satisfies ChartConfig;
 
-export const chartConfigDataStoreConsumedReadRequestsBySource = {
-  ...chartConfigDataStoreConsumedReadRequests,
-  overrides: {
-    breakdown: {
-      override: [RAQIV2Dimension.DataStoreRequestSource],
-    },
-  },
-  overlays: [],
-  showQuotaWithBreakdown: true,
-} as const satisfies ChartConfig;
-
-export const chartConfigDataStoreConsumedWriteRequestsBySource = {
-  ...chartConfigDataStoreConsumedWriteRequests,
-  overrides: {
-    breakdown: {
-      override: [RAQIV2Dimension.DataStoreRequestSource],
-    },
-  },
-  overlays: [],
-  showQuotaWithBreakdown: true,
-} as const satisfies ChartConfig;
-
-export const chartConfigDataStoreConsumedListRequestsBySource = {
-  ...chartConfigDataStoreConsumedListRequests,
-  overrides: {
-    breakdown: {
-      override: [RAQIV2Dimension.DataStoreRequestSource],
-    },
-  },
-  overlays: [],
-  showQuotaWithBreakdown: true,
-} as const satisfies ChartConfig;
-
 export const chartConfigDataStoreConsumedRemoveRequests = {
   type: AnalyticsComponentType.Chart,
   // chartKey: RAQIV2PredefinedChartKey.DataStoreConsumedRemoveRequests,
@@ -404,17 +371,6 @@ export const chartConfigDataStoreConsumedRemoveRequests = {
     perBreakdownSummaryTypes: [],
     aggregatedBreakdownSummaryTypes: [],
   },
-} as const satisfies ChartConfig;
-
-export const chartConfigDataStoreConsumedRemoveRequestsBySource = {
-  ...chartConfigDataStoreConsumedRemoveRequests,
-  overrides: {
-    breakdown: {
-      override: [RAQIV2Dimension.DataStoreRequestSource],
-    },
-  },
-  overlays: [],
-  showQuotaWithBreakdown: true,
 } as const satisfies ChartConfig;
 
 export const tabbedChartConfigDataStoreReadRequests = {

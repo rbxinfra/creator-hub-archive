@@ -1,9 +1,9 @@
-import { useMutation } from '@tanstack/react-query';
 import { useMemo } from 'react';
+import { useMutation } from '@tanstack/react-query';
 import assetsUploadApiClient from '@modules/clients/assetsupload';
 import useProgressTracker from './useProgressTracker';
 
-export class PollOperationNotDoneError extends Error {
+class PollOperationNotDoneError extends Error {
   public status = 418; // I'm a teapot
 }
 

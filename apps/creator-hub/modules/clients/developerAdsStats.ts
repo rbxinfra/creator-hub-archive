@@ -9,14 +9,6 @@ export enum ModerationStatus {
   Unreviewable = 4,
   ProhibitedContent = 5,
 }
-
-export {
-  AdStatType,
-  BreakdownType as AdStatBreakdownType,
-  ValidationStatus as AdStatValidationStatus,
-  PlacementStatusEnum,
-  PlacementRewardStatusEnum,
-} from '@rbx/client-developer-ads-stats-api/v1';
 export type {
   AdStatSeries,
   AdStatValue,

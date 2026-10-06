@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useAuthentication } from '@modules/authentication/providers';
 import ageVerificationClient from '@modules/clients/ageVerification';
 
-export const getIsOwnerAgeVerifiedQueryKey = (userId?: number) =>
+const getIsOwnerAgeVerifiedQueryKey = (userId?: number) =>
   ['permissions.earlyTesters.isOwnerAgeVerified', userId ?? ''] as const;
 
 /**

@@ -43,8 +43,6 @@ export interface AvatarItemDropdown {
   isRecents?: boolean;
 }
 
-export const MarketplaceItemsApiLimit = 25;
-
 export const GetItemsByCreatorApiLimit = 30;
 
 export const MaxItemsPerFolderAddRequest = 50;

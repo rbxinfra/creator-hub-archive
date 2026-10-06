@@ -19,7 +19,7 @@ export type GetUserByIdResponse = RobloxUsersApiGetUserResponse;
 export type AgeBracketResponse = RobloxUsersApiUserAgeBracketResponse;
 export type MultiGetUserResponse = RobloxUsersApiMultiGetUserResponse;
 
-export class UsersClassClient {
+class UsersClassClient {
   private displayNameApi: DisplayNamesApi;
 
   private usersApi: UsersApi;

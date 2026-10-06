@@ -4,7 +4,7 @@ import type { ControllerProps } from 'react-hook-form';
 import { Controller, useFormContext } from 'react-hook-form';
 import { useTranslation } from '@rbx/intl';
 import { Grid, TextField } from '@rbx/ui';
-import useDebouncedFunction from '@modules/miscellaneous/hooks/useDebouncedFunction';
+import { useDebouncedFunction } from '@modules/miscellaneous/hooks/useDebouncedFunction';
 import useBasicInfoFormStyles from './BasicInfoForm.styles';
 
 const NAME_KEY = 'name';
@@ -19,7 +19,7 @@ export type BasicInfoFormProps = {
   betweenNameAndDescriptionSlot?: React.ReactNode;
 };
 
-export const BasicInfoFormDefaultRules = {
+const BasicInfoFormDefaultRules = {
   description: { maxLength: DESCRIPTION_MAX_LENGTH },
   name: { required: 'Error.Required', maxLength: NAME_MAX_LENGTH },
 };

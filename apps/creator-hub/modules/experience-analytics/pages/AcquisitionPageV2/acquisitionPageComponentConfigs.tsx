@@ -24,7 +24,3 @@ export const arbitraryComponentConfigThumbnailUpsell = {
     },
   },
 } as const satisfies ArbitraryComponentConfig;
-
-export default {
-  arbitraryComponentConfigSimilarExperiencesCards,
-};

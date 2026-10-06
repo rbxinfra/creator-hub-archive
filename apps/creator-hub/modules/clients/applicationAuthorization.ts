@@ -30,7 +30,6 @@ import {
   AuthorizationApi,
   DiscoveryApi,
   ScopeApi,
-  RobloxOpenCloudScopeManagementModelsAuthenticationSystem,
   ApplicationAuthorizationsApiModelsEnumErrorCode as ApplicationErrorResponseCode,
 } from '@rbx/client-application-authorizations-api/v1';
 import { createClientConfiguration } from './utils/createClientConfiguration';
@@ -72,9 +71,9 @@ export enum EApplicationErrorResponseFields {
   RequestedCategory = 'requestedCategory',
 }
 
-export { RobloxOpenCloudScopeManagementModelsAuthenticationSystem, ApplicationErrorResponseCode };
+export { ApplicationErrorResponseCode };
 
-export class ApplicationAuthorizationClient {
+class ApplicationAuthorizationClient {
   private applicationApi;
 
   private scopeApi;

@@ -376,11 +376,6 @@ export function applyResizeAction(rows: Rows, action: RowResizeAction): Rows {
   return next;
 }
 
-export function canAppendTileToLastRow(rows: Rows): boolean {
-  const lastRow = rows[rows.length - 1];
-  return !!lastRow && hasOpenSecondSlot(lastRow);
-}
-
 export function appendTileAsRow(rows: Rows, tile: ChartTileConfig, targetRowIndex?: number): Rows {
   const rowIndex = targetRowIndex ?? rows.length - 1;
   const targetRow = rows[rowIndex];
@@ -435,6 +430,4 @@ export function replaceTile(rows: Rows, tileId: TileId, replacement: ChartTileCo
     };
   });
 }
-
-export { MAX_TILES_PER_ROW };
 export { halfWidthRow, singleTileRow, twoTileRow } from './chartRow';

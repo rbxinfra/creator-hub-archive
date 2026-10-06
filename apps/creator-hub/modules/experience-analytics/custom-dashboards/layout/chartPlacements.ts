@@ -37,8 +37,7 @@ export type ChartEmptySlotPlacement = {
 
 export type ChartPlacement = ChartTilePlacement | ChartEmptySlotPlacement;
 
-export const getEmptyChartSlotId = (rowIndex: number): string =>
-  `${EMPTY_CHART_SLOT_PREFIX}${rowIndex}`;
+const getEmptyChartSlotId = (rowIndex: number): string => `${EMPTY_CHART_SLOT_PREFIX}${rowIndex}`;
 
 export const getEmptyChartSlotTarget = (id: string | null): EmptyChartSlotTarget | null => {
   if (!id?.startsWith(EMPTY_CHART_SLOT_PREFIX)) {

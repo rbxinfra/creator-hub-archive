@@ -8,13 +8,13 @@ import {
   type AnalyticsChatMessage,
 } from '../types/AnalyticsChatTypes';
 
-export function isTextContentPart(
+function isTextContentPart(
   part: ContentPart,
 ): part is ContentPart & { type: 'text'; text: string } {
   return part.type === 'text' && typeof part.text === 'string';
 }
 
-export function isDataContentPart(
+function isDataContentPart(
   part: ContentPart,
 ): part is ContentPart & { type: 'data'; data: DataPart } {
   return (
@@ -94,5 +94,3 @@ export function transformConversationItemsToUIMessages(
       ),
   }));
 }
-
-export default transformConversationItemsToUIMessages;

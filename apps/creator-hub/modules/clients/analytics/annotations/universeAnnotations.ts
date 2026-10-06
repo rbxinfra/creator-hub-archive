@@ -182,7 +182,7 @@ export const getIconThumbnails = async ({
   return result;
 };
 
-export const getCustomAlertAnnotation = async ({
+const getCustomAlertAnnotation = async ({
   resource,
   startUtc,
   endUtc,

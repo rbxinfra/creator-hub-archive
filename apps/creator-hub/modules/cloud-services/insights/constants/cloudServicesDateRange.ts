@@ -10,5 +10,3 @@
  * windows the backend has no data for.
  */
 export const CLOUD_SERVICES_METRIC_RETENTION_DAYS = 28;
-
-export default CLOUD_SERVICES_METRIC_RETENTION_DAYS;

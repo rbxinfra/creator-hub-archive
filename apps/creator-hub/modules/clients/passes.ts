@@ -27,7 +27,7 @@ export type {
 
 export { ErrorCode as GamePassErrorCode };
 
-export class PassesClient {
+class PassesClient {
   private passesApi;
 
   constructor() {

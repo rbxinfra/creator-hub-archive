@@ -1,7 +1,5 @@
 import type { FC } from 'react';
 import { Alert } from '@rbx/foundation-ui';
-import { withTranslation } from '@rbx/intl';
-import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import useAudienceReachV3Copy from '../hooks/useAudienceReachV3Copy';
 import type { TAudienceReachV3Props } from '../types/audienceReachV3';
 import { AudienceReachChecklist } from './AudienceReachChecklist';
@@ -30,4 +28,3 @@ const AudienceReachV3: FC<TAudienceReachV3Props> = (props) => {
 };
 
 export { AudienceReachV3 };
-export default withTranslation(AudienceReachV3, [TranslationNamespace.AudienceReach]);

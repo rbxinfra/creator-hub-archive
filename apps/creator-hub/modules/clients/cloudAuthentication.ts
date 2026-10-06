@@ -43,7 +43,7 @@ export enum ListApiKeySortOrder {
   Desc = 'Desc',
 }
 
-export class CloudAuthenticationClient {
+class CloudAuthenticationClient {
   private cloudAuthApi: CloudAuthServiceApi;
 
   private cloudAuthBetaApi: CloudAuthServiceBetaApi;

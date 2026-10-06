@@ -7,7 +7,7 @@ import type {
 import { DefaultApi as AtfsApi } from '@rbx/client-asset-text-filter-settings/v1';
 import { createClientConfiguration } from './utils/createClientConfiguration';
 
-export class AtfsApiClient {
+class AtfsApiClient {
   private atfsApi: AtfsApi;
 
   constructor() {

@@ -79,7 +79,7 @@ export type AutolocalizationSettingsRequest = V1AutolocalizationGamesGameIdSetti
 export { RobloxLocalizationTablesApiEntryTranslationFeedbackReasonsEnum as FeedbackReasonType };
 export { RobloxLocalizationTablesApiTranslatorAgentTypeEnum as ChangeAgentType };
 
-export class LocalizationTableClient {
+class LocalizationTableClient {
   private localizationTableApi: LocalizationTableApi;
 
   private autoLocalizationTableApi: AutoLocalizationTableApi;

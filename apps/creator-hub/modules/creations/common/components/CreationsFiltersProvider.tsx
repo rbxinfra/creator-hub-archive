@@ -3,7 +3,7 @@ import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { SortOrder } from '@rbx/core';
 import { useLocalStorage } from '@rbx/react-utilities';
 import { useAuthentication } from '@modules/authentication/providers';
-import CreationsFiltersContext, { defaultAssetsSort } from '../contexts/CreationsFiltersContext';
+import FiltersContext, { defaultAssetsSort } from '../contexts/CreationsFiltersContext';
 import type { AssetSorts } from '../interfaces/CreationsFilters';
 
 const defaultFilters = {
@@ -14,24 +14,26 @@ const defaultFilters = {
   isOnMarketplace: false,
 };
 
-export const CreationsFiltersProvider: FunctionComponent<React.PropsWithChildren> = ({
-  children,
-}) => {
+const CreationsFiltersProvider: FunctionComponent<React.PropsWithChildren> = ({ children }) => {
   const { user: currentUser } = useAuthentication();
 
-  const [rawSort, setSort] = useLocalStorage(
+  const [rawSort, setSort] = useLocalStorage<AssetSorts>(
     `creationSort.${currentUser?.id}`,
     defaultFilters.sort,
-  ) as [AssetSorts, Dispatch<SetStateAction<AssetSorts>>];
+  );
 
   const stableSortRef = useRef(rawSort);
   const sort = useMemo(() => {
     const prev = stableSortRef.current;
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Object.keys returns string[]
     const keys = Object.keys(rawSort) as Array<keyof AssetSorts>;
+    // oxlint-disable-next-line react/refs -- keeps the sort object referentially stable while localStorage returns a new object with the same values
     const changed = keys.some((k) => rawSort[k] !== prev[k]);
     if (changed) {
+      // oxlint-disable-next-line react/refs -- keeps the sort object referentially stable while localStorage returns a new object with the same values
       stableSortRef.current = rawSort;
     }
+    // oxlint-disable-next-line react/refs -- keeps the sort object referentially stable while localStorage returns a new object with the same values
     return stableSortRef.current;
   }, [rawSort]);
   const [sortOrder, setSortOrder] = useLocalStorage(
@@ -86,9 +88,8 @@ export const CreationsFiltersProvider: FunctionComponent<React.PropsWithChildren
   );
 
   return (
-    <CreationsFiltersContext.Provider value={contextValue}>
-      {children}
-    </CreationsFiltersContext.Provider>
+    // oxlint-disable-next-line react/refs -- keeps the sort object referentially stable while localStorage returns a new object with the same values
+    <FiltersContext.Provider value={contextValue}>{children}</FiltersContext.Provider>
   );
 };
 

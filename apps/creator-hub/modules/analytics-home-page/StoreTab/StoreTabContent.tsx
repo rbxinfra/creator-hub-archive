@@ -26,7 +26,7 @@ const intersectionObserverThreshold = 0.5;
 
 const developerForumLink = developerForum.getBaseUrl();
 
-export const CategoryTypeToTranslationKey = new Map<CategoryType, string>([
+const CategoryTypeToTranslationKey = new Map<CategoryType, string>([
   [CategoryType.Model, 'Label.Models'],
   [CategoryType.Plugin, 'Label.Plugins'],
 ]);
@@ -38,6 +38,7 @@ const StoreTabContent: FunctionComponent<StoreTabContentSpec> = ({ forceNonStick
   const [assetType, setAssetType] = React.useState<CategoryType>(CategoryType.Model);
 
   const onChangeAssetType = useCallback(async (event: ChangeEvent<{ value: unknown }>) => {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the Select only renders CategoryType options
     const type = event.target.value as CategoryType;
     setAssetType(type);
   }, []);

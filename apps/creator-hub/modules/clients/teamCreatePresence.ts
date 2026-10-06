@@ -9,7 +9,7 @@ import tryParseResponseError from './utils/tryParseResponseError';
 
 export type { ActiveUser } from '@rbx/client-team-create-presence/v1';
 
-export class TeamCreatePresenceClient {
+class TeamCreatePresenceClient {
   private teamCreatePresenceApi: TeamCreatePresenceApi;
 
   constructor() {

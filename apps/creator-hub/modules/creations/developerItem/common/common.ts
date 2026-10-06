@@ -11,11 +11,7 @@ import gamesClient from '@modules/clients/games';
 import type { DeveloperItemDistributionQuota } from '@modules/clients/publish';
 import publishClient, { QuotaDuration } from '@modules/clients/publish';
 import Creator from '@modules/miscellaneous/common/enums/Creator';
-import type {
-  AssetPermissionResponseModel,
-  DefaultDeveloperItemRequest,
-  PermissionAllowedUniverseDetailsType,
-} from './types';
+import type { DefaultDeveloperItemRequest, PermissionAllowedUniverseDetailsType } from './types';
 import type { DeveloperItemDetails } from './types';
 
 export const postDeveloperItemDetails = (
@@ -52,36 +48,9 @@ export const getDeveloperItemDistributionQuota = async (assetType: string) => {
   throw new Error('empty quota');
 };
 
-export const getAssetPermissionIds = async (assetId: number) => {
-  const response = await assetPermissionsApiClient.getAssetPermissions(assetId);
-  const subjectIds = response.map((permission: AssetPermissionResponseModel) =>
-    Number(permission.subjectId),
-  );
-  return subjectIds;
-};
-
 export const getAssetPermissions = async (assetId: number) => {
   const response = await assetPermissionsApiClient.getAssetPermissions(assetId);
   return response;
-};
-
-export const canAssetBePublic = async (
-  assetId: number,
-  assetPermissions?: AssetPermissionResponseModel[],
-) => {
-  const permissions = assetPermissions ?? (await getAssetPermissions(assetId));
-  return permissions?.some((permission) => permission.subjectType === SubjectType.All);
-};
-
-export const getAssetPermissionIdsForUniverse = async (
-  assetId: number,
-  assetPermissions?: AssetPermissionResponseModel[],
-) => {
-  const permissions = assetPermissions ?? (await getAssetPermissions(assetId));
-  const subjectIds = permissions
-    ?.filter((permission) => permission.subjectType === SubjectType.Universe)
-    .map((permission) => Number(permission.subjectId));
-  return subjectIds;
 };
 
 export const getUniverseHasPermission = async (assetId: number, universeIds: number[]) => {
@@ -138,14 +107,15 @@ export const getExperienceDetails = async (universeIds: number[]) => {
           item.creator.type,
       )
       .map((universe) => {
-        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- pre-existing: filter guarantees fields exist
-        return {
+        const details = {
           universeId: universe.id,
           experienceName: universe.name,
           creatorName: universe.creator?.name,
           creatorId: universe.creator?.id,
           creatorType: universe.creator?.type,
-        } as PermissionAllowedUniverseDetailsType;
+        };
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- pre-existing: filter guarantees fields exist
+        return details as PermissionAllowedUniverseDetailsType;
       });
   }
   return null;

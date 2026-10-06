@@ -11,11 +11,6 @@ export const CommerceOrdersTitleTranslationKey = translationKey(
   TranslationNamespace.Analytics,
 );
 
-export const CommerceImpressionsTitleTranslationKey = translationKey(
-  'Title.CommerceImpressions',
-  TranslationNamespace.Analytics,
-);
-
 export const CommerceClicksTitleTranslationKey = translationKey(
   'Title.CommerceClicks',
   TranslationNamespace.Analytics,
@@ -23,31 +18,6 @@ export const CommerceClicksTitleTranslationKey = translationKey(
 
 export const CommerceProductEventsTitleTranslationKey = translationKey(
   'Title.CommerceProductEvents',
-  TranslationNamespace.Analytics,
-);
-
-export const CommerceUniqueEventsTitleTranslationKey = translationKey(
-  'Title.CommerceUniqueProductEvents',
-  TranslationNamespace.Analytics,
-);
-
-export const CommerceUniqueImpressionsTitleTranslationKey = translationKey(
-  'Title.CommerceUniqueImpressions',
-  TranslationNamespace.Analytics,
-);
-
-export const CommerceUniqueClicksTitleTranslationKey = translationKey(
-  'Title.CommerceUniqueClicks',
-  TranslationNamespace.Analytics,
-);
-
-export const CommerceUniqueCheckoutsTitleTranslationKey = translationKey(
-  'Title.CommerceUniqueCheckouts',
-  TranslationNamespace.Analytics,
-);
-
-export const CommerceUniqueOrdersTitleTranslationKey = translationKey(
-  'Title.CommerceUniqueOrders',
   TranslationNamespace.Analytics,
 );
 
@@ -80,22 +50,3 @@ export const CommerceProductEventsDefinitionTooltipKey = translationKey(
   'CommerceProductEventsDefinitionTooltipKey',
   TranslationNamespace.Analytics,
 );
-
-export default {
-  CommerceCheckoutsTitleTranslationKey,
-  CommerceOrdersTitleTranslationKey,
-  CommerceImpressionsTitleTranslationKey,
-  CommerceClicksTitleTranslationKey,
-  CommerceProductEventsTitleTranslationKey,
-  CommerceUniqueEventsTitleTranslationKey,
-  CommerceUniqueImpressionsTitleTranslationKey,
-  CommerceUniqueClicksTitleTranslationKey,
-  CommerceUniqueCheckoutsTitleTranslationKey,
-  CommerceUniqueOrdersTitleTranslationKey,
-  CommerceGMVAndQuantitySoldTitleTranslationKey,
-  CommerceGMVTabLabelTranslationKey,
-  CommerceQuantitySoldTabLabelTranslationKey,
-  CommerceGMVAndQuantitySoldDefinitionTooltipKey,
-  CommerceUniqueProductEventsDefinitionTooltipKey,
-  CommerceProductEventsDefinitionTooltipKey,
-};

@@ -3,7 +3,7 @@ import { Thumbnail2d, ThumbnailTypes } from '@rbx/thumbnails';
 import type { TTheme } from '@rbx/ui';
 import { makeStyles, Skeleton } from '@rbx/ui';
 
-export const useThumbnailStyles = makeStyles()((theme: TTheme) => ({
+const useThumbnailStyles = makeStyles()((theme: TTheme) => ({
   container: {
     paddingTop: `${(150 / 150) * 100}%`,
     position: 'relative',
@@ -74,7 +74,7 @@ export const ThumbnailImage = ({
         <Thumbnail2d
           skeletonVariant='rectangular'
           type={thumbnailType}
-          targetId={Number(imageAssetId)}
+          targetId={imageAssetId}
           alt={alt}
           includeBackground
           containerClass={classes.img}
@@ -99,5 +99,3 @@ export const ThumbnailImage = ({
 
   return <span className={cx(classes.container, classes.background)}>{renderThumbnail()}</span>;
 };
-
-export default ThumbnailImage;

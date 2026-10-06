@@ -40,7 +40,7 @@ const getSortValue = <TActionType extends string, TActionOn = string>(
       return null;
     default: {
       const exhaustiveCheck: never = type;
-      throw new Error(`Unhandled column type: ${exhaustiveCheck}`);
+      throw new Error(`Unhandled column type: ${String(exhaustiveCheck)}`);
     }
   }
 };
@@ -49,7 +49,7 @@ const isNumeric = (val: TSortableType): boolean => {
   return !Number.isNaN(Number(val));
 };
 
-export function descendingComparator<
+function descendingComparator<
   TColumnKey extends string | number,
   TActionType extends string,
   TActionOn = string,

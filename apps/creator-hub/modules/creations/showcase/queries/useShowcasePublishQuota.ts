@@ -8,7 +8,7 @@ type Options = Omit<
   'queryKey' | 'queryFn'
 >;
 
-export function useShowcasePublishQuota(communityId: number | undefined, options: Options = {}) {
+function useShowcasePublishQuota(communityId: number | undefined, options: Options = {}) {
   return useQuery({
     queryKey: showcaseKeys.quota(communityId ?? 0),
     queryFn: ({ signal }) => showcaseDataSource.getPublishQuota(communityId ?? 0, signal),

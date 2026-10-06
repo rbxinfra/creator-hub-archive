@@ -10,7 +10,7 @@ import type {
 } from '@modules/clients/analytics';
 import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 
-export class RAQIValidationError extends Error {
+class RAQIValidationError extends Error {
   public status = 418; // I'm a teapot
 }
 export class RAQIValidationUnhandledEnumValueError extends RAQIValidationError {}

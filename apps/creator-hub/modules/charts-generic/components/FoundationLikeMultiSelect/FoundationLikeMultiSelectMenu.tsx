@@ -79,6 +79,7 @@ export const Menu = ({ children, className, size: sizeProp }: TMenuProps) => {
   const size = sizeProp ?? dropdownContext?.size ?? 'Medium';
 
   const menuClassName = clsx(
+    // oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- shadow-transient-high comes from @rbx/foundation-ui/style, not Foundation Tailwind
     'bg-surface-100 stroke-standard stroke-default shadow-transient-high',
     MENU_RADIUS_CLASS_BY_SIZE[size],
     className,
@@ -132,6 +133,7 @@ export type TMenuSeparatorProps = {
 };
 
 export const MenuSeparator = ({ className }: TMenuSeparatorProps) => (
+  // oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- pre-existing; swapping in Foundation stroke classes would restyle the separator
   <hr className={clsx('border-0 border-t border-stroke-default', className)} />
 );
 
@@ -146,43 +148,6 @@ export type TMenuLabelProps = {
   trailing?: ReactNode;
   disabled?: boolean;
   className?: string;
-};
-
-export const MenuLabel = ({
-  title,
-  description,
-  leading,
-  trailing,
-  disabled,
-  className,
-}: TMenuLabelProps) => {
-  const dropdownContext = useContext(DropdownContext);
-  const size = dropdownContext?.size ?? 'Medium';
-
-  const labelClassName = clsx(
-    'flex items-center content-default text-truncate-split text-align-x-left width-full',
-    TEXT_CLASS_BY_SIZE[size],
-    MENU_PADDING_X_CLASS_BY_SIZE[size],
-    MENU_ITEM_PADDING_Y_CLASS_BY_SIZE[size],
-    MENU_ITEM_GAP_X_CLASS_BY_SIZE[size],
-    disabled && disabledOpacity,
-    className,
-  );
-
-  return (
-    <div role='none' className={labelClassName}>
-      {leading}
-      <div
-        className={clsx(
-          'grow-1 text-truncate-split flex flex-col',
-          MENU_ITEM_GAP_Y_CLASS_BY_SIZE[size],
-        )}>
-        <span className='text-no-wrap text-truncate-split content-emphasis'>{title}</span>
-        {description && <div className='content-muted'>{description}</div>}
-      </div>
-      {trailing}
-    </div>
-  );
 };
 
 // ---------------------------------------------------------------------------

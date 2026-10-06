@@ -1,6 +1,6 @@
 import type { AnnotationsClient } from './annotations';
 
-export const creatorAnnotationsClient: AnnotationsClient = {
+const creatorAnnotationsClient: AnnotationsClient = {
   getAnnotations: () => Promise.resolve([]),
   getCustomAlertAnnotation: () => Promise.resolve([]),
 };

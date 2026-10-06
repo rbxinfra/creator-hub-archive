@@ -134,13 +134,6 @@ async function requestJson<TResponse>(
   return json as TResponse;
 }
 
-async function requestNoResponseBody(
-  relativePath: string,
-  options: RequestInit & { signal?: AbortSignal } = {},
-): Promise<void> {
-  await request(relativePath, options);
-}
-
 export async function getConfigRepositoryFull({
   universeId,
   repository,
@@ -255,17 +248,4 @@ export async function getExtendedServicesCoresPlaceIds(universeId: string): Prom
     return [];
   }
   return raw.filter((v): v is number => typeof v === 'number' && Number.isFinite(v));
-}
-
-export async function deleteConfigEntry({
-  universeId,
-  repository,
-  key,
-}: CreatorConfigsPublicApiRequestOptions & { key: string }): Promise<void> {
-  return requestNoResponseBody(
-    `/v1/configs/universes/${encodeURIComponent(universeId)}/repositories/${encodeURIComponent(
-      repository,
-    )}/entries/${encodeURIComponent(key)}`,
-    { method: 'DELETE' },
-  );
 }

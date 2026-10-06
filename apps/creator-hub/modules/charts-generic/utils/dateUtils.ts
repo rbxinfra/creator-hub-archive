@@ -38,8 +38,6 @@ const timeRangeEndDateDisplayOptions: Intl.DateTimeFormatOptions = {
 
 export const hourInMilliseconds = 60 * 60 * 1000;
 
-export default { getCurrentDate, subHours, getCurrentHourDate, hourInMilliseconds };
-
 export const earlierDate = (a: Date, b: Date): Date => {
   return a < b ? a : b;
 };

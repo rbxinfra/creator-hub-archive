@@ -44,7 +44,7 @@ export const getFallbackNoDataSeriesValue = (noDataFallback: FallbackValue) => {
   return fallbackNoDataSeriesValueConfig[noDataFallback];
 };
 
-export const formatAbbreviatedNumber = (value: number, locale: Locale): string => {
+const formatAbbreviatedNumber = (value: number, locale: Locale): string => {
   // Guard non-finite inputs so we don't render `"NaN"` or `"∞T"`.
   if (!Number.isFinite(value)) {
     return NON_FINITE_PLACEHOLDER;

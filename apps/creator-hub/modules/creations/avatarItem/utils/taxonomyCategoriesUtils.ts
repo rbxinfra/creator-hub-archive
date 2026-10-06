@@ -8,12 +8,12 @@ import type { AvatarItemDropdown } from '../constants/avatarItemConstants';
  * tree nests these under "Clothing"; the Creator Dashboard lifts them into a dedicated, taxonomy
  * agnostic "Classics" L1 (see {@link transformCreatorDashboardTree}).
  */
-export const CLASSIC_ASSET_TYPE_IDS = new Set<number>([2, 11, 12]);
+const CLASSIC_ASSET_TYPE_IDS = new Set<number>([2, 11, 12]);
 
 /** Makeup asset type ids (Eye/Lip/Face Makeup, Eyelashes, Eyebrows). */
-export const MAKEUP_ASSET_TYPE_IDS = new Set<number>([76, 77, 88, 89, 90]);
+const MAKEUP_ASSET_TYPE_IDS = new Set<number>([76, 77, 88, 89, 90]);
 
-export const BACKGROUND_ASSET_TYPE_IDS = new Set<number>([92]);
+const BACKGROUND_ASSET_TYPE_IDS = new Set<number>([92]);
 
 /**
  * Bundle type ids that are UGC-publishable but are still reported as non-publishable by the
@@ -21,7 +21,7 @@ export const BACKGROUND_ASSET_TYPE_IDS = new Set<number>([92]);
  * disappear from the sub-selector.
  * TODO(taxonomy): remove once the tree reports isPublishable correctly for these nodes.
  */
-export const PUBLISHABLE_DESPITE_TREE_BUNDLE_TYPE_IDS = new Set<number>([4]);
+const PUBLISHABLE_DESPITE_TREE_BUNDLE_TYPE_IDS = new Set<number>([4]);
 
 /** Stable, synthetic identifier for the FE-only "Classics" L1 (has no server-side taxonomy id). */
 export const CLASSICS_L1_KEY = 'classics';
@@ -55,15 +55,15 @@ function nodeMatchesAssetTypes(node: CategoryNode, ids: Set<number>): boolean {
   return assetTypeIdsOf(node).some((id) => ids.has(id));
 }
 
-export function isClassicLeaf(node: CategoryNode): boolean {
+function isClassicLeaf(node: CategoryNode): boolean {
   return nodeMatchesAssetTypes(node, CLASSIC_ASSET_TYPE_IDS);
 }
 
-export function isMakeupLeaf(node: CategoryNode): boolean {
+function isMakeupLeaf(node: CategoryNode): boolean {
   return nodeMatchesAssetTypes(node, MAKEUP_ASSET_TYPE_IDS);
 }
 
-export function isBackgroundNode(node: CategoryNode): boolean {
+function isBackgroundNode(node: CategoryNode): boolean {
   return nodeMatchesAssetTypes(node, BACKGROUND_ASSET_TYPE_IDS);
 }
 

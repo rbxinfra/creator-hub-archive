@@ -1,7 +1,7 @@
 import { CONSERVATIVE_DASHBOARD_LIMITS } from '../../../capabilities/dashboardLimits';
 
-export const SUMMARY_ROW_BASELINE_EMPTY_SKELETONS = 2;
-export const SUMMARY_ROW_BASELINE_TRAILER_SLOTS = 3;
+const SUMMARY_ROW_BASELINE_EMPTY_SKELETONS = 2;
+const SUMMARY_ROW_BASELINE_TRAILER_SLOTS = 3;
 
 type SummaryTrailerCounts = {
   readonly addPlaceholderAllowed: boolean;

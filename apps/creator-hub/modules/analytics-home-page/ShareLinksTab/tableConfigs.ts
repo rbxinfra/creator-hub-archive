@@ -10,7 +10,7 @@ import type { TAnalyticsMetricTableColumnConfig } from '@modules/experience-anal
 import type { TAnalyticsSerializableTableConfig } from '@modules/experience-analytics-shared/constants/RAQIV2PredefinedTableConfig';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 
-export const tableColumnConfigShareLinksBookingsPerReactivationSpender = {
+const tableColumnConfigShareLinksBookingsPerReactivationSpender = {
   key: 'AffiliateLinkDailyAverageRobuxBookingsPerReactivationSpender',
   metric: RAQIV2Metric.AffiliateLinkDailyAverageRobuxBookingsPerReactivationSpender,
   overrides: {
@@ -21,7 +21,7 @@ export const tableColumnConfigShareLinksBookingsPerReactivationSpender = {
   },
 } as const satisfies TAnalyticsMetricTableColumnConfig;
 
-export const tableColumnConfigShareLinksBookingsPerSignupSpender = {
+const tableColumnConfigShareLinksBookingsPerSignupSpender = {
   key: 'AffiliateLinkDailyAverageRobuxBookingsPerSignupSpender',
   metric: RAQIV2Metric.AffiliateLinkDailyAverageRobuxBookingsPerSignupSpender,
   overrides: {
@@ -32,19 +32,18 @@ export const tableColumnConfigShareLinksBookingsPerSignupSpender = {
   },
 } as const satisfies TAnalyticsMetricTableColumnConfig;
 
-export const tableColumnConfigShareLinksLifetimeEstimatedAffiliateActiveSpenderReactivationsPayout =
-  {
-    key: 'AffiliateLinkDailyAffiliateActiveSpenderReactivationsPayoutRobux',
-    metric: RAQIV2Metric.AffiliateLinkDailyAffiliateActiveSpenderReactivationsPayoutRobux,
-    overrides: {
-      breakdown: {
-        override: [RAQIV2Dimension.AffiliateLinkDailyCampaignName],
-      },
-      granularity: { override: RAQIV2MetricGranularity.None },
+const tableColumnConfigShareLinksLifetimeEstimatedAffiliateActiveSpenderReactivationsPayout = {
+  key: 'AffiliateLinkDailyAffiliateActiveSpenderReactivationsPayoutRobux',
+  metric: RAQIV2Metric.AffiliateLinkDailyAffiliateActiveSpenderReactivationsPayoutRobux,
+  overrides: {
+    breakdown: {
+      override: [RAQIV2Dimension.AffiliateLinkDailyCampaignName],
     },
-  } as const satisfies TAnalyticsMetricTableColumnConfig;
+    granularity: { override: RAQIV2MetricGranularity.None },
+  },
+} as const satisfies TAnalyticsMetricTableColumnConfig;
 
-export const tableColumnConfigShareLinksLifetimeEstimatedAffiliateCombinedPayout = {
+const tableColumnConfigShareLinksLifetimeEstimatedAffiliateCombinedPayout = {
   key: 'AffiliateLinkDailyTotalPayoutRobux',
   metric: RAQIV2Metric.AffiliateLinkDailyTotalPayoutRobux,
   overrides: {
@@ -55,7 +54,7 @@ export const tableColumnConfigShareLinksLifetimeEstimatedAffiliateCombinedPayout
   },
 } as const satisfies TAnalyticsMetricTableColumnConfig;
 
-export const tableColumnConfigShareLinksLifetimeEstimatedAffiliateReactivationsPayout = {
+const tableColumnConfigShareLinksLifetimeEstimatedAffiliateReactivationsPayout = {
   key: 'AffiliateLinkDailyAffiliateReactivationsPayoutRobux',
   metric: RAQIV2Metric.AffiliateLinkDailyAffiliateReactivationsPayoutRobux,
   overrides: {
@@ -66,7 +65,7 @@ export const tableColumnConfigShareLinksLifetimeEstimatedAffiliateReactivationsP
   },
 } as const satisfies TAnalyticsMetricTableColumnConfig;
 
-export const tableColumnConfigShareLinksLifetimeEstimatedAffiliateSignupsPayout = {
+const tableColumnConfigShareLinksLifetimeEstimatedAffiliateSignupsPayout = {
   key: 'AffiliateLinkDailyAffiliateSignupsPayoutRobux',
   metric: RAQIV2Metric.AffiliateLinkDailyAffiliateSignupsPayoutRobux,
   overrides: {
@@ -77,7 +76,7 @@ export const tableColumnConfigShareLinksLifetimeEstimatedAffiliateSignupsPayout 
   },
 } as const satisfies TAnalyticsMetricTableColumnConfig;
 
-export const tableColumnConfigShareLinksLifetimeQualifiedActiveSpenderReactivations = {
+const tableColumnConfigShareLinksLifetimeQualifiedActiveSpenderReactivations = {
   key: 'AffiliateLinkDailyQualifiedActiveSpenderReactivations',
   metric: RAQIV2Metric.AffiliateLinkDailyQualifiedActiveSpenderReactivations,
   overrides: {
@@ -88,18 +87,7 @@ export const tableColumnConfigShareLinksLifetimeQualifiedActiveSpenderReactivati
   },
 } as const satisfies TAnalyticsMetricTableColumnConfig;
 
-export const tableColumnConfigShareLinksLifetimeQualifiedReactivationsBookings = {
-  key: 'AffiliateLinkDailyQualifiedReactivationsBookingsRobux',
-  metric: RAQIV2Metric.AffiliateLinkDailyQualifiedReactivationsBookingsRobux,
-  overrides: {
-    breakdown: {
-      override: [RAQIV2Dimension.AffiliateLinkDailyCampaignName],
-    },
-    granularity: { override: RAQIV2MetricGranularity.None },
-  },
-} as const satisfies TAnalyticsMetricTableColumnConfig;
-
-export const tableColumnConfigShareLinksLifetimeQualifiedReactivationsSpenders = {
+const tableColumnConfigShareLinksLifetimeQualifiedReactivationsSpenders = {
   key: 'AffiliateLinkDailyQualifiedReactivationsSpenders',
   metric: RAQIV2Metric.AffiliateLinkDailyQualifiedReactivationsSpenders,
   overrides: {
@@ -110,7 +98,7 @@ export const tableColumnConfigShareLinksLifetimeQualifiedReactivationsSpenders =
   },
 } as const satisfies TAnalyticsMetricTableColumnConfig;
 
-export const tableColumnConfigShareLinksLifetimeQualifiedReactivations = {
+const tableColumnConfigShareLinksLifetimeQualifiedReactivations = {
   key: 'AffiliateLinkDailyQualifiedReactivations',
   metric: RAQIV2Metric.AffiliateLinkDailyQualifiedReactivations,
   overrides: {
@@ -121,7 +109,7 @@ export const tableColumnConfigShareLinksLifetimeQualifiedReactivations = {
   },
 } as const satisfies TAnalyticsMetricTableColumnConfig;
 
-export const tableColumnConfigShareLinksLifetimeQualifiedSignupSpenders = {
+const tableColumnConfigShareLinksLifetimeQualifiedSignupSpenders = {
   key: 'AffiliateLinkDailyQualifiedSignupSpenders',
   metric: RAQIV2Metric.AffiliateLinkDailyQualifiedSignupSpenders,
   overrides: {
@@ -132,18 +120,7 @@ export const tableColumnConfigShareLinksLifetimeQualifiedSignupSpenders = {
   },
 } as const satisfies TAnalyticsMetricTableColumnConfig;
 
-export const tableColumnConfigShareLinksLifetimeQualifiedSignupsBookings = {
-  key: 'AffiliateLinkDailyQualifiedSignupsBookingsRobux',
-  metric: RAQIV2Metric.AffiliateLinkDailyQualifiedSignupsBookingsRobux,
-  overrides: {
-    breakdown: {
-      override: [RAQIV2Dimension.AffiliateLinkDailyCampaignName],
-    },
-    granularity: { override: RAQIV2MetricGranularity.None },
-  },
-} as const satisfies TAnalyticsMetricTableColumnConfig;
-
-export const tableColumnConfigShareLinksLifetimeCombinedBookings = {
+const tableColumnConfigShareLinksLifetimeCombinedBookings = {
   key: 'AffiliateLinkDailyBookingsPerSpenderCombined',
   metric: RAQIV2Metric.AffiliateLinkDailyBookingsPerSpenderCombined,
   overrides: {
@@ -154,7 +131,7 @@ export const tableColumnConfigShareLinksLifetimeCombinedBookings = {
   },
 } as const satisfies TAnalyticsMetricTableColumnConfig;
 
-export const tableColumnConfigShareLinksLifetimeQualifiedSignups = {
+const tableColumnConfigShareLinksLifetimeQualifiedSignups = {
   key: 'AffiliateLinkDailyQualifiedSignups',
   metric: RAQIV2Metric.AffiliateLinkDailyQualifiedSignups,
   overrides: {
@@ -165,7 +142,7 @@ export const tableColumnConfigShareLinksLifetimeQualifiedSignups = {
   },
 } as const satisfies TAnalyticsMetricTableColumnConfig;
 
-export const tableColumnConfigShareLinksLifetimeVisits = {
+const tableColumnConfigShareLinksLifetimeVisits = {
   key: 'AffiliateLinkDailyVisits',
   metric: RAQIV2Metric.AffiliateLinkDailyVisits,
   overrides: {
@@ -178,7 +155,7 @@ export const tableColumnConfigShareLinksLifetimeVisits = {
 
 /// table configs
 
-export const tableConfigCreatorRewardsStarCodeShareLinksAllUsers = {
+const tableConfigCreatorRewardsStarCodeShareLinksAllUsers = {
   type: AnalyticsComponentType.Table,
   tableKey: 'CreatorRewardsShareLinksStarCodeAllUsers',
   tableConfig: {
@@ -199,7 +176,7 @@ export const tableConfigCreatorRewardsStarCodeShareLinksAllUsers = {
   isTotalRowIncluded: true,
 } as const satisfies TAnalyticsSerializableTableConfig;
 
-export const tableConfigCreatorRewardsShareLinksAllUsers = {
+const tableConfigCreatorRewardsShareLinksAllUsers = {
   type: AnalyticsComponentType.Table,
   tableKey: 'CreatorRewardsShareLinksAllUsers',
   tableConfig: {
@@ -219,7 +196,7 @@ export const tableConfigCreatorRewardsShareLinksAllUsers = {
   isTotalRowIncluded: true,
 } as const satisfies TAnalyticsSerializableTableConfig;
 
-export const tableConfigCreatorRewardsShareLinksNewUsers = {
+const tableConfigCreatorRewardsShareLinksNewUsers = {
   type: AnalyticsComponentType.Table,
   tableKey: 'CreatorRewardsShareLinksNewUsers',
   tableConfig: {
@@ -237,7 +214,7 @@ export const tableConfigCreatorRewardsShareLinksNewUsers = {
   isTotalRowIncluded: true,
 } as const satisfies TAnalyticsSerializableTableConfig;
 
-export const tableConfigCreatorRewardsShareLinksReactivatedUsers = {
+const tableConfigCreatorRewardsShareLinksReactivatedUsers = {
   type: AnalyticsComponentType.Table,
   tableKey: 'CreatorRewardsShareLinksReactivatedUsers',
   tableConfig: {
@@ -255,7 +232,7 @@ export const tableConfigCreatorRewardsShareLinksReactivatedUsers = {
   isTotalRowIncluded: true,
 } as const satisfies TAnalyticsSerializableTableConfig;
 
-export const tableConfigCreatorRewardsShareLinksActiveSpenders = {
+const tableConfigCreatorRewardsShareLinksActiveSpenders = {
   type: AnalyticsComponentType.Table,
   tableKey: 'CreatorRewardsShareLinksStarCodeActiveSpenders',
   tableConfig: {

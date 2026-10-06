@@ -7,7 +7,7 @@ import { createClientConfiguration } from './utils/createClientConfiguration';
 
 export const COMBINED_NAME_FIELD_MASK = ['names.combinedName', 'names.username'];
 
-export class UserProfileApiClient {
+class UserProfileApiClient {
   public userProfileApi: UserProfileApiApi;
 
   constructor() {

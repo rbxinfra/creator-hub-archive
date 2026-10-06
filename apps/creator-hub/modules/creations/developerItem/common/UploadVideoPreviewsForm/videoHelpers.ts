@@ -13,7 +13,7 @@ export const REQUIRED_ASPECT_RATIO = 16 / 9;
 export const RECOMMENDED_BITRATE_MBPS = 15;
 
 // MIME type mapping for video files
-export const VIDEO_MIME_TYPES: Record<string, string[]> = {
+const VIDEO_MIME_TYPES: Record<string, string[]> = {
   mp4: ['video/mp4'],
   mov: ['video/quicktime'],
 };
@@ -40,6 +40,7 @@ export const getVideoMetadata = (
     const video = document.createElement('video');
     video.preload = 'metadata';
 
+    // oxlint-disable-next-line unicorn/prefer-add-event-listener -- videoHelpers.test.ts fires the on* handlers on a mock element
     video.onloadedmetadata = () => {
       const metadata = {
         duration: video.duration,
@@ -50,6 +51,7 @@ export const getVideoMetadata = (
       resolve(metadata);
     };
 
+    // oxlint-disable-next-line unicorn/prefer-add-event-listener -- videoHelpers.test.ts fires the on* handlers on a mock element
     video.onerror = () => {
       window.URL.revokeObjectURL(video.src);
       reject(new Error('Failed to load video metadata'));

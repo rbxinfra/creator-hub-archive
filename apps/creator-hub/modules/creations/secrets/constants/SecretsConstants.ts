@@ -1,4 +1,3 @@
-export const confirmButtonInactiveTime = 2000;
 export const MAX_SECRETS = 500;
 export const SECRETS_TABLE_ROWS_PER_PAGE_OPTIONS = [10, 20, 50];
 export const DEFAULT_SECRETS_TABLE_ROWS_PER_PAGE = 10; // must be an element in above variable
