@@ -126,6 +126,7 @@ const StudioPublishingView: FunctionComponent = () => {
         onEditDetails={actions.editGameDetails}
         onInvitePlaytesters={invite === undefined ? noop : actions.inviteToPlaytest}
         onManagePlaytesters={actions.managePlaytesters}
+        onManageGroupPlaytesters={actions.manageGroupPlaytesters}
         onPublishPublicly={actions.beginPublishing}
         onPromoteWithAds={actions.promoteWithAds}
         onReachPlayersUnder16={actions.reachPlayersUnder16}

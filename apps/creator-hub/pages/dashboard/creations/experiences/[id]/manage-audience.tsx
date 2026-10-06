@@ -10,8 +10,11 @@ import type {
   TPublishingContainerProps,
   TPublishingQuestionnaireRenderer,
 } from '@rbx/creator-publishing/Publishing';
+import { useFlag } from '@rbx/flags';
 import { Translate } from '@rbx/intl';
+import { enableEarlyTestersUserOwnedGame } from '@generated/flags/creatorGameops';
 import { isUpdatedPublishingFlowEnabled } from '@generated/flags/creatorPlatform';
+import { enableGroupGameEarlyTesters } from '@generated/flags/groups';
 import { openChangeAccessDialog } from '@modules/audience-reach/v2/components/ChangeAccessDialog';
 import AudienceReachV3Container from '@modules/audience-reach/v3/components/AudienceReachV3Container';
 import getCreationsPageLayout from '@modules/creations/common/implementations/getCreationsPageLayout';
@@ -74,6 +77,17 @@ const PublishingPage: NextLayoutPage = () => {
   const router = useRouter();
   const { canConfigure, isLoadingGame } = useCurrentGame();
   const { launch: openStudio, dialog: studioDialog } = useStudioEditPlaceLauncher();
+  const { ready: isGroupEarlyTestersFlagReady, value: isGroupEarlyTestersEnabled } = useFlag(
+    enableGroupGameEarlyTesters,
+  );
+  const { ready: isEarlyTestersFlagReady, value: isEarlyTestersEnabled } = useFlag(
+    enableEarlyTestersUserOwnedGame,
+  );
+  const isGroupTesterManagementEnabled =
+    isGroupEarlyTestersFlagReady &&
+    isGroupEarlyTestersEnabled &&
+    isEarlyTestersFlagReady &&
+    isEarlyTestersEnabled;
   const universeId =
     typeof router.query.id === 'string' && /^\d+$/.test(router.query.id)
       ? Number(router.query.id)
@@ -95,6 +109,10 @@ const PublishingPage: NextLayoutPage = () => {
 
   const handleManageReach = useCallback(() => {
     navigateToExperiencePage('audience-reach');
+  }, [navigateToExperiencePage]);
+
+  const handleManagePlaytesters = useCallback(() => {
+    navigateToExperiencePage('permissions?tab=earlyTesters');
   }, [navigateToExperiencePage]);
 
   const handleManageAccess = useCallback(
@@ -140,6 +158,8 @@ const PublishingPage: NextLayoutPage = () => {
             onClose={handleClose}
             onManageReach={handleManageReach}
             onManageAccess={handleManageAccess}
+            onManagePlaytesters={handleManagePlaytesters}
+            isGroupTesterManagementEnabled={isGroupTesterManagementEnabled}
             onReachPlayersUnder16={handleReachPlayersUnder16}
             onPromoteWithAds={handlePromoteWithAds}
             onPlaytest={handlePlaytest}

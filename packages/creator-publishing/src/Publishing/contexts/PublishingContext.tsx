@@ -139,6 +139,7 @@ export type TPublishingFlowActions = {
   ) => void;
   close: VoidFunction;
   managePlaytesters: VoidFunction;
+  manageGroupPlaytesters: VoidFunction;
   promoteWithAds: VoidFunction;
   reachPlayersUnder16: VoidFunction;
   manageReach: VoidFunction;
@@ -169,6 +170,7 @@ export type TPublishingFlow = {
     | 'canInvitePlaytesters'
     | 'isAgeEstimationVerified'
     | 'isGroupOwned'
+    | 'isGroupTesterManagementEnabled'
   > & { isUnpublished: boolean };
   configuration: {
     experience: TPublishingExperience;
@@ -216,6 +218,8 @@ export type TPublishingProviderProps = PropsWithChildren<{
   onClose?: VoidFunction;
   onManageCollaborators?: VoidFunction;
   onManagePlaytesters?: VoidFunction;
+  /** Whether group-owned early testers can be managed on Creator Hub; otherwise the row shows "Coming soon". */
+  isGroupTesterManagementEnabled?: boolean;
   onPromoteWithAds?: VoidFunction;
   onReachPlayersUnder16?: VoidFunction;
   onManageReach?: VoidFunction;
@@ -236,6 +240,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
   onClose = noop,
   onManageCollaborators,
   onManagePlaytesters = noop,
+  isGroupTesterManagementEnabled = false,
   onPromoteWithAds = noop,
   onReachPlayersUnder16 = noop,
   onManageReach = noop,
@@ -819,6 +824,11 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
     onManagePlaytesters();
   }, [onManagePlaytesters, platform, telemetry]);
 
+  const handleManageGroupPlaytesters = useCallback(() => {
+    telemetry.logActionClicked(PublishingAction.ManagePlaytesters);
+    onManagePlaytesters();
+  }, [onManagePlaytesters, telemetry]);
+
   const handleManageOnCreatorHub = useCallback(
     (callback: VoidFunction) => {
       telemetry.logActionClicked(PublishingAction.ManageOnCreatorHub);
@@ -902,6 +912,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
       inviteOperationCompleted: handleInviteOperationCompleted,
       close: handleClose,
       managePlaytesters: handleManagePlaytesters,
+      manageGroupPlaytesters: handleManageGroupPlaytesters,
       promoteWithAds: handlePromoteWithAds,
       reachPlayersUnder16: handleReachPlayersUnder16,
       manageReach: handleManageReach,
@@ -929,6 +940,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
       handleInviteToPlaytest,
       handleAddMoreCollaborators,
       handleManagePlaytesters,
+      handleManageGroupPlaytesters,
       handleManageReach,
       handleOpenQuestionnaire,
       handleOpenQuestionnaireForRating,
@@ -960,6 +972,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
         canInvitePlaytesters: ageVerification.canInvitePlaytesters,
         isAgeEstimationVerified: ageVerification.status === true,
         isGroupOwned,
+        isGroupTesterManagementEnabled,
       },
       configuration: {
         experience,
@@ -1008,6 +1021,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
       isAgeVerificationBlocked,
       isAllAges,
       isGroupOwned,
+      isGroupTesterManagementEnabled,
       isPrivate,
       isPublishing,
       isUnpublished,

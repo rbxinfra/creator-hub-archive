@@ -44,10 +44,12 @@ export type TPublishStatusProps = {
   canInvitePlaytesters: boolean;
   isAgeEstimationVerified: boolean;
   isGroupOwned?: boolean;
+  isGroupTesterManagementEnabled?: boolean;
   onClose: VoidFunction;
   onEditDetails: VoidFunction;
   onInvitePlaytesters: VoidFunction;
   onManagePlaytesters: VoidFunction;
+  onManageGroupPlaytesters: VoidFunction;
   onPublishPublicly: VoidFunction;
   onPromoteWithAds: VoidFunction;
   onReachPlayersUnder16: VoidFunction;
@@ -70,10 +72,12 @@ const PublishStatus: FunctionComponent<TPublishStatusProps> = ({
   canInvitePlaytesters,
   isAgeEstimationVerified,
   isGroupOwned = false,
+  isGroupTesterManagementEnabled = false,
   onClose,
   onEditDetails,
   onInvitePlaytesters,
   onManagePlaytesters,
+  onManageGroupPlaytesters,
   onPublishPublicly,
   onPromoteWithAds,
   onReachPlayersUnder16,
@@ -107,8 +111,10 @@ const PublishStatus: FunctionComponent<TPublishStatusProps> = ({
             canInvitePlaytesters={canInvitePlaytesters}
             isAgeEstimationVerified={isAgeEstimationVerified}
             isGroupOwned={isGroupOwned}
+            isGroupTesterManagementEnabled={isGroupTesterManagementEnabled}
             onInvitePlaytesters={onInvitePlaytesters}
             onManagePlaytesters={onManagePlaytesters}
+            onManageGroupPlaytesters={onManageGroupPlaytesters}
             onPublishPublicly={onPublishPublicly}
             onPromoteWithAds={onPromoteWithAds}
             onReachPlayersUnder16={onReachPlayersUnder16}

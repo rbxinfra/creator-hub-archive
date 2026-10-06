@@ -223,9 +223,11 @@ const CreatorHubPublishingView: FunctionComponent = () => {
                 canInvitePlaytesters={status.canInvitePlaytesters}
                 isAgeEstimationVerified={status.isAgeEstimationVerified}
                 isGroupOwned={status.isGroupOwned}
+                isGroupTesterManagementEnabled={status.isGroupTesterManagementEnabled}
                 hideHeading
                 onInvitePlaytesters={invite === undefined ? noop : actions.inviteToPlaytest}
                 onManagePlaytesters={invite === undefined ? noop : actions.inviteToPlaytest}
+                onManageGroupPlaytesters={actions.manageGroupPlaytesters}
                 onPublishPublicly={actions.beginPublishing}
                 onPromoteWithAds={actions.promoteWithAds}
                 onReachPlayersUnder16={actions.reachPlayersUnder16}

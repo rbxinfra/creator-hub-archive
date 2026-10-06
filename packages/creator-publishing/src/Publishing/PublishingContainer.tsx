@@ -46,6 +46,8 @@ export type TPublishingContainerProps = {
   onClose?: VoidFunction;
   onManageCollaborators?: VoidFunction;
   onManagePlaytesters?: VoidFunction;
+  /** Whether group-owned early testers can be managed on Creator Hub; otherwise the row shows "Coming soon". */
+  isGroupTesterManagementEnabled?: boolean;
   onPromoteWithAds?: VoidFunction;
   onReachPlayersUnder16?: VoidFunction;
   onManageReach?: VoidFunction;
@@ -71,6 +73,7 @@ const PublishingFlow: FunctionComponent<TPublishingContainerProps & { universeId
   onClose,
   onManageCollaborators,
   onManagePlaytesters,
+  isGroupTesterManagementEnabled,
   onPromoteWithAds,
   onReachPlayersUnder16,
   onManageReach,
@@ -102,6 +105,7 @@ const PublishingFlow: FunctionComponent<TPublishingContainerProps & { universeId
         onClose={onClose}
         onManageCollaborators={onManageCollaborators}
         onManagePlaytesters={onManagePlaytesters}
+        isGroupTesterManagementEnabled={isGroupTesterManagementEnabled}
         onPromoteWithAds={onPromoteWithAds}
         onReachPlayersUnder16={onReachPlayersUnder16}
         onManageReach={onManageReach}

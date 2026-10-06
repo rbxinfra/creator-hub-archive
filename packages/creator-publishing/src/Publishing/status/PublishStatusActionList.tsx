@@ -10,11 +10,6 @@ import {
 } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 
-/** Group early testers. Set `isEnabled` when that ships (~10/1). */
-export const groupPlaytesterInvite = {
-  isEnabled: false,
-};
-
 type TPublishStatusActionListProps = {
   isPrivate: boolean;
   hasPlaytesters: boolean;
@@ -24,10 +19,13 @@ type TPublishStatusActionListProps = {
   canInvitePlaytesters: boolean;
   isAgeEstimationVerified: boolean;
   isGroupOwned?: boolean;
+  /** Group early testers are managed on Creator Hub; until enabled the row shows "Coming soon". */
+  isGroupTesterManagementEnabled?: boolean;
   /** The Creator Hub status card provides the surrounding context heading. */
   hideHeading?: boolean;
   onInvitePlaytesters: VoidFunction;
   onManagePlaytesters: VoidFunction;
+  onManageGroupPlaytesters: VoidFunction;
   onPublishPublicly: VoidFunction;
   onPromoteWithAds: VoidFunction;
   onReachPlayersUnder16: VoidFunction;
@@ -74,19 +72,19 @@ const PublishStatusActionList: FunctionComponent<TPublishStatusActionListProps> 
   canInvitePlaytesters,
   isAgeEstimationVerified,
   isGroupOwned = false,
+  isGroupTesterManagementEnabled = false,
   hideHeading = false,
   onInvitePlaytesters,
   onManagePlaytesters,
+  onManageGroupPlaytesters,
   onPublishPublicly,
   onPromoteWithAds,
   onReachPlayersUnder16,
 }) => {
   const { translateWithNamespace } = useTranslation();
-  const isGroupInviteComingSoon =
-    isGroupOwned && !groupPlaytesterInvite.isEnabled && !hasPlaytesters;
   /** Under nine owners cannot use Early Testers feature */
   const showInviteRow =
-    isGroupInviteComingSoon || canInvitePlaytesters || !isAgeEstimationVerified || hasPlaytesters;
+    isGroupOwned || canInvitePlaytesters || !isAgeEstimationVerified || hasPlaytesters;
 
   return (
     <section className='flex flex-col gap-medium'>
@@ -118,7 +116,7 @@ const PublishStatusActionList: FunctionComponent<TPublishStatusActionListProps> 
                 className={LeadingIconGap}
                 leading={<ListItemLeadingIcon name='icon-regular-two-people' />}
                 trailing={
-                  isGroupInviteComingSoon ? (
+                  isGroupOwned && !isGroupTesterManagementEnabled ? (
                     <Button
                       type='button'
                       variant='SoftEmphasis'
@@ -126,6 +124,15 @@ const PublishStatusActionList: FunctionComponent<TPublishStatusActionListProps> 
                       className='width-[110px]'
                       isDisabled>
                       {translateWithNamespace(PublishingNamespace, 'Action.ComingSoon')}
+                    </Button>
+                  ) : isGroupOwned ? (
+                    <Button
+                      type='button'
+                      variant='SoftEmphasis'
+                      size='Small'
+                      className='width-[110px]'
+                      onClick={onManageGroupPlaytesters}>
+                      {translateWithNamespace(PublishingNamespace, 'Action.Manage')}
                     </Button>
                   ) : (
                     <Button
