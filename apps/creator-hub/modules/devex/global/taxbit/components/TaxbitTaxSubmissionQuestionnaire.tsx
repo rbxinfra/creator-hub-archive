@@ -13,6 +13,8 @@ import TaxbitHelpCenter, { type TaxbitProgress } from './TaxbitHelpCenter';
 import styles from './TaxbitTaxSubmissionQuestionnaire.module.css';
 
 const ENABLE_TREATY_CLAIMS = true;
+// Preserve the royalty treaty claims offered by SDK 4; SDK 5+ requires an explicit income type.
+const TAXBIT_TYPES_OF_INCOME = ['ROYALTIES_OTHER'];
 
 export type TaxbitTaxSubmissionQuestionnaireProps = {
   adaptiveMode?: 'skipEdit';
@@ -146,6 +148,7 @@ const TaxbitTaxSubmissionQuestionnaire: FunctionComponent<
           prepopulateWithSavedData={false}
           questionnaire='W-FORM'
           treatyClaims={ENABLE_TREATY_CLAIMS}
+          typesOfIncome={TAXBIT_TYPES_OF_INCOME}
         />
       </div>
     </div>

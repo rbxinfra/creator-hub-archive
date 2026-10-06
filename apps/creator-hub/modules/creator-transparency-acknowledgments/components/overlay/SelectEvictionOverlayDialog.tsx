@@ -47,6 +47,8 @@ const SelectEvictionOverlayDialog = ({
     'Heading.GameHasIssue',
   );
   const okLabel = translateWithNamespace(TranslationNamespace.Controls, 'Action.OK');
+  const viewDetailsLabel = translateWithNamespace(TranslationNamespace.Home, 'Label.ViewDetails');
+  const detailsUrl = getViolationDetailsUrl(values.decisionEventId);
 
   const fixByDate = useMemo(
     () =>
@@ -74,19 +76,12 @@ const SelectEvictionOverlayDialog = ({
     );
   } else if (error || !violation) {
     body = (
-      <p className='text-body-medium margin-none margin-top-medium'>
+      <p className='text-body-medium margin-none'>
         {translateWithNamespace(TranslationNamespace.Error, 'Response.UnknownError')}
       </p>
     );
   } else {
-    body = (
-      <div className='margin-top-medium'>
-        <ViolationDetails
-          violation={violation}
-          detailsUrl={getViolationDetailsUrl(values.decisionEventId)}
-        />
-      </div>
-    );
+    body = <ViolationDetails violation={violation} />;
   }
 
   return (
@@ -115,7 +110,18 @@ const SelectEvictionOverlayDialog = ({
               </Alert>
             </div>
           )}
-          {body}
+          <div className='flex flex-col gap-medium margin-top-medium'>
+            {body}
+            <Button
+              as='a'
+              href={detailsUrl}
+              target='_blank'
+              variant='Standard'
+              size='Small'
+              className='width-full'>
+              <span className='text-body-medium'>{viewDetailsLabel}</span>
+            </Button>
+          </div>
         </DialogBody>
         <DialogFooter>
           <div className='flex justify-end width-full'>
@@ -130,6 +136,7 @@ const SelectEvictionOverlayDialog = ({
 };
 
 export default withTranslation(SelectEvictionOverlayDialog, [
+  TranslationNamespace.Home,
   TranslationNamespace.DashboardModeration,
   TranslationNamespace.Controls,
   TranslationNamespace.Creations,

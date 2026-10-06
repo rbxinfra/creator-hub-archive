@@ -103,7 +103,7 @@
   width: 100%;
 }
 
-.root :global(.taxbit-row-value:has(button.taxbit-show-button, button.taxbit-hide-button)) {
+.root :global(.taxbit-row-content:has(button.taxbit-show-button, button.taxbit-hide-button)) {
   align-items: flex-start;
   display: flex;
   gap: 8px;
@@ -111,7 +111,8 @@
 
 .root
   :global(
-    .taxbit-row-value:has(button.taxbit-show-button, button.taxbit-hide-button) .taxbit-input-status
+    .taxbit-row-content:has(button.taxbit-show-button, button.taxbit-hide-button)
+      > .taxbit-row-value
   ) {
   flex: 1 1 auto;
   min-width: 0;
@@ -254,8 +255,7 @@
   outline-offset: 2px;
 }
 
-.root :global(.taxbit-check-box input),
-.root :global(input.taxbit-check-box) {
+.root :global(input.taxbit-checkbox) {
   -webkit-appearance: none;
      -moz-appearance: none;
           appearance: none;
@@ -269,8 +269,7 @@
   width: 24px;
 }
 
-.root :global(.taxbit-check-box input:checked),
-.root :global(input.taxbit-check-box:checked) {
+.root :global(input.taxbit-checkbox:checked) {
   background-color: var(--color-system-contrast);
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath fill='%23202227' d='M9.55 16.6 4.95 12l1.4-1.4 3.2 3.2 8.1-8.1 1.4 1.4-9.5 9.5Z'/%3E%3C/svg%3E");
   background-position: center;
@@ -279,21 +278,21 @@
   border-color: transparent;
 }
 
-.root :global(.taxbit-checkBox-label) {
+.root :global(.taxbit-checkbox-label) {
   align-items: flex-start;
   display: flex;
   gap: 12px;
 }
 
-.root :global(.taxbit-checkBox-label:has(input.taxbit-check-box:disabled)) {
+.root :global(.taxbit-checkbox-label:has(input.taxbit-checkbox:disabled)) {
   opacity: 0.5;
 }
 
-.root :global(input.taxbit-check-box:disabled) {
+.root :global(input.taxbit-checkbox:disabled) {
   cursor: default;
 }
 
-.root :global(.taxbit-checkBox-label label) {
+.root :global(.taxbit-checkbox-label label) {
   color: var(--color-content-default);
   font-size: 14px;
   line-height: 20px;
@@ -387,7 +386,10 @@
   color: var(--color-action-emphasis-foreground);
 }
 
-.root :global(.taxbit-primary-actions > button.taxbit-button:hover) {
+.root
+  :global(
+    .taxbit-primary-actions > button.taxbit-button:hover:not(:disabled):not([aria-disabled='true'])
+  ) {
   box-shadow: inset 0 0 0 999px var(--color-state-hover);
 }
 
@@ -408,6 +410,7 @@
 }
 
 .root :global(button.taxbit-button.taxbit-button-disabled),
+.root :global(button.taxbit-button[aria-disabled='true']),
 .root :global(button.taxbit-button:disabled) {
   background-color: var(--color-shift-300);
   color: var(--color-content-muted);

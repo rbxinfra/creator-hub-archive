@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { z } from 'zod';
-import { Button, Divider, ProgressCircle } from '@rbx/foundation-ui';
+import { Divider, ProgressCircle } from '@rbx/foundation-ui';
 import {
   Locale,
   type TTranslationKey,
@@ -102,10 +102,9 @@ type ViolationDetailsProps = {
   violation: Violation;
   /** How the decision was made (e.g. automated or human review), when the host has it. */
   decisionMethod?: string;
-  detailsUrl?: string;
 };
 
-const ViolationDetails = ({ violation, decisionMethod, detailsUrl }: ViolationDetailsProps) => {
+const ViolationDetails = ({ violation, decisionMethod }: ViolationDetailsProps) => {
   const { translateWithNamespace } = useTranslation();
   const { locale } = useLocalization();
 
@@ -159,7 +158,6 @@ const ViolationDetails = ({ violation, decisionMethod, detailsUrl }: ViolationDe
     TranslationNamespace.NotApproved,
     'Label.DecisionMethod',
   );
-  const viewDetailsLabel = translateWithNamespace(TranslationNamespace.Home, 'Label.ViewDetails');
 
   return (
     <div className='flex flex-col gap-medium'>
@@ -237,24 +235,12 @@ const ViolationDetails = ({ violation, decisionMethod, detailsUrl }: ViolationDe
           value={formatDate(new Date(violation.create_time))}
         />
         {decisionMethod && <EvidenceField label={decisionMethodLabel} value={decisionMethod} />}
-        {detailsUrl && (
-          <Button
-            as='a'
-            href={detailsUrl}
-            target='_blank'
-            variant='Standard'
-            size='Small'
-            className='width-full'>
-            <span className='text-body-medium'>{viewDetailsLabel}</span>
-          </Button>
-        )}
       </div>
     </div>
   );
 };
 
 export default withTranslation(ViolationDetails, [
-  TranslationNamespace.Home,
   TranslationNamespace.DashboardModeration,
   TranslationNamespace.AppealsPortal,
   TranslationNamespace.NotApproved,
