@@ -118,19 +118,22 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({ experim
 
   // Disable metric requests if EHD period and flag is not ready
   const areMetricRequestsEnabled = !experiment?.isEarlyHarmAnalysisPeriod || isEhdResultsFlagReady;
-  const { experimentVariantsResults, isLoading: isLoadingExperimentVariantsResults } =
-    useExperimentVariantsResults({
-      experimentId,
-      resultsSource: isEarlyHarmAnalysisPeriod
-        ? ExperimentResultsSource.Ehd
-        : ExperimentResultsSource.Batch,
-      fallbackResultsSource: isEhdResultsEnabled ? ExperimentResultsSource.Ehd : undefined,
-      disabled:
-        !isEhdResultsFlagReady ||
-        isExperimentLoading ||
-        experiment == null ||
-        !areMetricRequestsEnabled,
-    });
+  const {
+    experimentVariantsResults,
+    resultsSource,
+    isLoading: isLoadingExperimentVariantsResults,
+  } = useExperimentVariantsResults({
+    experimentId,
+    resultsSource: isEarlyHarmAnalysisPeriod
+      ? ExperimentResultsSource.Ehd
+      : ExperimentResultsSource.Batch,
+    fallbackResultsSource: isEhdResultsEnabled ? ExperimentResultsSource.Ehd : undefined,
+    disabled:
+      !isEhdResultsFlagReady ||
+      isExperimentLoading ||
+      experiment == null ||
+      !areMetricRequestsEnabled,
+  });
 
   const isHarmDetected = useMemo(
     () => isExperimentHarmDetected(experimentVariantsResults),
@@ -492,6 +495,7 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({ experim
         raqiResponseByMetric={responsesByGoalMetric}
         metricsByKey={metricsByKey}
         experimentVariantsResults={experimentVariantsResults}
+        resultsSource={resultsSource}
         showResultsUpdatedAt={!isSRMDetected}
         isSRMDetected={isSRMDetected}
         isEarlyHarmAnalysisPeriod={isEarlyHarmAnalysisPeriod}
@@ -510,6 +514,7 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({ experim
         raqiResponseByMetric={responsesByLearningMetric}
         metricsByKey={metricsByKey}
         experimentVariantsResults={experimentVariantsResults}
+        resultsSource={resultsSource}
         isSRMDetected={isSRMDetected}
         isEarlyHarmAnalysisPeriod={isEarlyHarmAnalysisPeriod}
       />

@@ -32,7 +32,10 @@ import { generateAnalyticsNumberFormattingSpec } from '@modules/experience-analy
 import type { RAQIV2QueryResponses } from '@modules/experience-analytics-shared/utils/combineRAQIV2QueryResponses';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
-import { ExperimentMetric } from '../../api/universeExperimentationClientEnums';
+import {
+  ExperimentMetric,
+  ExperimentResultsSource,
+} from '../../api/universeExperimentationClientEnums';
 import type {
   ValidExperimentConfiguration,
   ValidExperimentVariantsResults,
@@ -61,6 +64,7 @@ const tableConfig: TableConfig<string> = {
   // Enforce minimum row height since disabled rows without CI button have shorted height
   rowHeight: 64,
 };
+const SECONDS_PER_MINUTE = 60;
 const MetricColumnKey = 'metric';
 const ActionColumnKey = 'action';
 
@@ -83,6 +87,7 @@ type ExperimentMetricsResultTableProps = {
   // (which carries its display name + queryable RAQI metric).
   metricsByKey: Map<string, ResultsMetric>;
   experimentVariantsResults?: ValidExperimentVariantsResults;
+  resultsSource?: ExperimentResultsSource;
   /** Metrics will be sorted alphabetically unless a custom sort order (of stable keys) is provided */
   metricsSortOrder?: string[];
   showResultsUpdatedAt?: boolean;
@@ -98,6 +103,7 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
   raqiResponseByMetric,
   metricsByKey,
   experimentVariantsResults,
+  resultsSource = ExperimentResultsSource.Batch,
   metricsSortOrder,
   showResultsUpdatedAt,
   isSRMDetected,
@@ -322,9 +328,10 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
             .get(variantId)
             ?.get(metric.metric);
 
+          let confidenceIntervalCellData = cellData;
           let liftPercentage = 0;
           if (cellData.comparisonChipSpec) {
-            liftPercentage = cellData.comparisonChipSpec.isGood
+            liftPercentage = cellData.comparisonChipSpec.isUp
               ? cellData.comparisonChipSpec.percentage
               : -cellData.comparisonChipSpec.percentage;
           }
@@ -340,6 +347,45 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
               ciUpper === 0 ? Number.EPSILON : ciUpper,
             ];
             statSigThreshold = -(metricResultForVariant.harmThreshold ?? 0);
+
+            const { lift, treatmentMean, isStatisticallySignificant } = metricResultForVariant;
+            if (
+              lift !== undefined &&
+              Number.isFinite(lift) &&
+              treatmentMean !== undefined &&
+              Number.isFinite(treatmentMean)
+            ) {
+              // Keep the displayed value and lift on the same results snapshot as the bounds.
+              const { isPositiveGood } = getAnalyticsMetricDisplayConfig(
+                resultsMetricRaqiMetric(metric),
+              );
+              const isGood = lift >= 0 ? isPositiveGood : !isPositiveGood;
+              const isBatchTimeMetric =
+                resultsSource === ExperimentResultsSource.Batch &&
+                (metric.metric === ExperimentMetric.PlaytimePerUser ||
+                  metric.metric === ExperimentMetric.AverageSessionTime);
+              liftPercentage = lift;
+              confidenceIntervalCellData = {
+                ...cellData,
+                value: isBatchTimeMetric ? treatmentMean / SECONDS_PER_MINUTE : treatmentMean,
+                comparisonChipSpec: {
+                  percentage: Math.abs(lift),
+                  isUp: lift > 0,
+                  isGood,
+                  dimmedLabel: !isStatisticallySignificant,
+                  maximumDecimals: 2,
+                  useWarningBackgroundWhenNotGood: isStatisticallySignificant,
+                },
+                cellBackground: isStatisticallySignificant
+                  ? {
+                      type: CellBackgroundType.ConstantFill,
+                      color: isGood
+                        ? TableCellBackgroundColor.Positive
+                        : TableCellBackgroundColor.Negative,
+                    }
+                  : undefined,
+              };
+            }
           } else if (cellData.comparisonChipSpec) {
             confidenceInterval = [liftPercentage - Number.EPSILON, liftPercentage + Number.EPSILON];
           }
@@ -347,9 +393,10 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
           cellDataWithConfidenceInterval.push([
             variantId,
             {
-              cellData,
+              cellData: confidenceIntervalCellData,
               variantName,
               confidenceInterval,
+              liftPercentage,
             },
           ]);
         }
@@ -375,6 +422,7 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
       onShowConfidenceInterval,
       orderedExperimentVariants,
       raqiResponseByMetric,
+      resultsSource,
     ],
   );
 

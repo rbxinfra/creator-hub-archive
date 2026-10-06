@@ -94,10 +94,11 @@ const useExperimentVariantsResultsFromSource = ({
   return useMemo(
     () => ({
       experimentVariantsResults: data,
+      resultsSource,
       isLoading: isPending,
       error,
     }),
-    [data, isPending, error],
+    [data, resultsSource, isPending, error],
   );
 };
 
@@ -143,6 +144,10 @@ const useExperimentVariantsResults = ({
         shouldUseFallback && fallback.experimentVariantsResults
           ? fallback.experimentVariantsResults
           : primary.experimentVariantsResults,
+      resultsSource:
+        shouldUseFallback && fallback.experimentVariantsResults
+          ? fallback.resultsSource
+          : primary.resultsSource,
       isLoading: primary.isLoading || (shouldUseFallback && fallback.isLoading),
       error: primary.error,
     }),
