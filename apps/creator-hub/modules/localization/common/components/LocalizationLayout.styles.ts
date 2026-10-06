@@ -9,18 +9,16 @@ const useLocalizationLayoutStyles = makeStyles()((theme) => ({
 
   title: {
     marginBottom: theme.spacing(1),
+    maxWidth: `${bodyMaxWidthByDesign}px`,
   },
 
   divider: {
     marginBottom: theme.spacing(2),
+    maxWidth: `${bodyMaxWidthByDesign}px`,
   },
 
   hidden: {
     display: 'none',
-  },
-
-  container: {
-    width: '40%',
   },
 }));
 

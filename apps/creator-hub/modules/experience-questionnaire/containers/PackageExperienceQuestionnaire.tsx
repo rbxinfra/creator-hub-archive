@@ -1,18 +1,17 @@
 import type { FunctionComponent } from 'react';
-import React, { useCallback } from 'react';
+import React from 'react';
 import {
   QuestionnaireContainer,
   QuestionnaireContainerV2,
   QuestionnaireHostProvider,
-  type QuestionnaireNotification,
   type QuestionnaireNotificationHandler,
 } from '@rbx/creator-publishing/Questionnaire';
-import { Alert, AlertTitle, useSnackbar } from '@rbx/ui';
 import { IXPLayers } from '@modules/clients/ixpExperiments';
 import { SCROLL_CONTAINER_ID } from '@modules/creator-hub-layout/CreatorHubLayoutInner';
 import { useIXPParameters } from '@modules/miscellaneous/hooks';
 import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import useQuestionnaireV2Gate from '../hooks/useQuestionnaireV2Gate';
+import showQuestionnaireNotification from '../utils/showQuestionnaireNotification';
 
 interface PackageExperienceQuestionnaireProps {
   universeId: number;
@@ -80,31 +79,11 @@ const PackageExperienceQuestionnaire: FunctionComponent<PackageExperienceQuestio
   universeId,
 }) => {
   const { shouldUseV2 } = useQuestionnaireV2Gate();
-  const { enqueue, close: closeSnackbar } = useSnackbar();
-  const onNotify = useCallback(
-    ({ severity, title, message }: QuestionnaireNotification) => {
-      enqueue({
-        anchorOrigin: {
-          vertical: 'top',
-          horizontal: 'center',
-        },
-        children: (
-          <Alert severity={severity}>
-            <AlertTitle>{title}</AlertTitle>
-            {message}
-          </Alert>
-        ),
-        autoHide: true,
-        onClose: closeSnackbar,
-      });
-    },
-    [closeSnackbar, enqueue],
-  );
 
   return shouldUseV2 ? (
-    <PackageQuestionnaireV2 universeId={universeId} onNotify={onNotify} />
+    <PackageQuestionnaireV2 universeId={universeId} onNotify={showQuestionnaireNotification} />
   ) : (
-    <PackageQuestionnaireV1 universeId={universeId} onNotify={onNotify} />
+    <PackageQuestionnaireV1 universeId={universeId} onNotify={showQuestionnaireNotification} />
   );
 };
 

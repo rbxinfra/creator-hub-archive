@@ -1,14 +1,13 @@
 import type { FunctionComponent } from 'react';
-import React, { useCallback } from 'react';
+import React from 'react';
 import { useRouter } from 'next/router';
 import { StatusCodes } from '@rbx/core';
 import {
   QuestionnaireHostProvider,
-  type QuestionnaireNotification,
   useQuestionnaireStatus,
 } from '@rbx/creator-publishing/Questionnaire';
 import { withTranslation } from '@rbx/intl';
-import { Alert, AlertTitle, Grid, useSnackbar } from '@rbx/ui';
+import { Grid } from '@rbx/ui';
 import { PageLoading } from '@modules/miscellaneous/components';
 import { ErrorPage } from '@modules/miscellaneous/error';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
@@ -17,6 +16,7 @@ import NotEligible from '../components/NotEligible';
 import QuestionnaireState from '../constants/questionnaireState';
 import useQuestionnaireFeature from '../hooks/useQuestionnaireFeature';
 import useQuestionnaireV2Gate from '../hooks/useQuestionnaireV2Gate';
+import showQuestionnaireNotification from '../utils/showQuestionnaireNotification';
 import useExperienceQuestionnaireStyles from './ExperienceQuestionnaireContainer.styles';
 import PackageExperienceQuestionnaire from './PackageExperienceQuestionnaire';
 
@@ -79,34 +79,11 @@ const ExperienceQuestionnaireContent: FunctionComponent = () => {
   }
 };
 
-const ExperienceQuestionnaireContainer: FunctionComponent = () => {
-  const { enqueue, close: closeSnackbar } = useSnackbar();
-  const onNotify = useCallback(
-    ({ severity, title, message }: QuestionnaireNotification) => {
-      enqueue({
-        anchorOrigin: {
-          vertical: 'top',
-          horizontal: 'center',
-        },
-        children: (
-          <Alert severity={severity}>
-            <AlertTitle>{title}</AlertTitle>
-            {message}
-          </Alert>
-        ),
-        autoHide: true,
-        onClose: closeSnackbar,
-      });
-    },
-    [closeSnackbar, enqueue],
-  );
-
-  return (
-    <QuestionnaireHostProvider onNotify={onNotify}>
-      <ExperienceQuestionnaireContent />
-    </QuestionnaireHostProvider>
-  );
-};
+const ExperienceQuestionnaireContainer: FunctionComponent = () => (
+  <QuestionnaireHostProvider onNotify={showQuestionnaireNotification}>
+    <ExperienceQuestionnaireContent />
+  </QuestionnaireHostProvider>
+);
 
 export default withTranslation(ExperienceQuestionnaireContainer, [
   TranslationNamespace.DeveloperQuestionnaire,
