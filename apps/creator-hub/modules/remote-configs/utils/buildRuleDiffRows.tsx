@@ -21,7 +21,7 @@ export const areRuleTokensEqual = (
   return JSON.stringify(lhs) === JSON.stringify(rhs);
 };
 
-export const ruleTokensToCellData = (
+const ruleTokensToCellData = (
   tokens: ValidConditionRule['tokens'] | undefined,
 ): CellDataType<string, ValidConfigEntryStaged> => {
   if (!tokens?.length) {

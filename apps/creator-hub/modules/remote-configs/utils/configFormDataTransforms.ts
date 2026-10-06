@@ -19,7 +19,7 @@ import prettyPrintJson from './prettyPrintJson';
 // ---------------------------------------------------------------------------
 
 let nextTargetingId = 0;
-export const makeTargetingId = (): string => {
+const makeTargetingId = (): string => {
   nextTargetingId += 1;
   return `targeting-${nextTargetingId}`;
 };
@@ -200,7 +200,7 @@ export const createDefaultClause = (): TargetingClauseFormData => ({
   joinerToNext: RpnOperator.And,
 });
 
-export const createDefaultTargetingState = (): Pick<
+const createDefaultTargetingState = (): Pick<
   TargetingConditionFormData,
   'mode' | 'conditionName' | 'clauses'
 > => ({
@@ -311,7 +311,7 @@ export const parseRuleTokensToClauses = (
     rawClauses.push({
       id: makeTargetingId(),
       dimension,
-      operator: operator as Exclude<RpnOperator, RpnOperator.And | RpnOperator.Or>,
+      operator,
       values: [value],
       joinerToNext: RpnOperator.And,
     });

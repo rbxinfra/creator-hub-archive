@@ -1,12 +1,12 @@
-import { useQuery } from '@tanstack/react-query';
 import { useCallback } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import type {
   RobloxThumbnailsApisModelsThumbnailBatchRequestTypeEnum,
   RobloxWebResponsesThumbnailsThumbnailResponse,
 } from '@rbx/client-thumbnails/v1';
 import { AssetThumbnailSize, getThumbnailsClient, ThumbnailFormat } from '@rbx/thumbnails';
 
-export const useGetThumbnailUrlsMap = (
+const useGetThumbnailUrlsMap = (
   targetIds: number[],
   type: RobloxThumbnailsApisModelsThumbnailBatchRequestTypeEnum,
 ) => {

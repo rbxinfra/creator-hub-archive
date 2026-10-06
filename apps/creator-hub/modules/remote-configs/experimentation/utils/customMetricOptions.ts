@@ -91,7 +91,7 @@ export const FILTER_DIMENSIONS_BY_CATEGORY: Record<
  *
  * A calculation absent from this map has no filter restrictions.
  */
-export const INCOMPATIBLE_FILTER_DIMENSIONS_BY_CALCULATION: Partial<
+const INCOMPATIBLE_FILTER_DIMENSIONS_BY_CALCULATION: Partial<
   Record<CustomMetricCalculation, readonly RAQIV2Dimension[]>
 > = {
   [CustomMetricCalculation.CustomPenetration]: [

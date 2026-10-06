@@ -153,10 +153,6 @@ export const DefaultMemberRoleIdNumber = 12884901889;
 // Guest role can only be identified by rank of 0. Guest role will be deprecated in the future.
 export const GuestRoleRank = 0;
 
-export const DefaultMemberIdPlaceholder = '-1';
-
-export const noResultsIconPath = `${process.env.assetPathPrefix}/group/no_results.svg`;
-
 export const MaximumRoles = 100;
 
 export const DefaultRoleNameMaxLength = 100;
@@ -169,8 +165,6 @@ export const RoleVisibility = {
   Public: 'public',
   Private: 'private',
 } as const;
-
-export const InviteQueryKey = 'invitationGroupId';
 
 export enum GroupMembersMenuState {
   Members = 'Members',

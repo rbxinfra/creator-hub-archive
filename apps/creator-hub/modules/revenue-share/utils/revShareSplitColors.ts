@@ -1,13 +1,11 @@
 // Defines deterministic colors for managing-group, recipient, and unallocated revenue share chart segments.
 import { ChartColor } from '@rbx/analytics-ui';
-
-export const MANAGING_GROUP_COLOR = '#00A2FF';
 export const AGGREGATE_REMAINING_COLOR = 'var(--color-extended-gray-600)';
 
 export const MANAGING_GROUP_CHART_COLOR = ChartColor.Blue;
 export const AGGREGATE_REMAINING_CHART_COLOR = ChartColor.Blue3;
 
-export const RECIPIENT_CHART_COLORS = [
+const RECIPIENT_CHART_COLORS = [
   ChartColor.Purple2,
   ChartColor.Green,
   ChartColor.Orange,

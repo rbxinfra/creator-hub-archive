@@ -6,7 +6,7 @@ import { useCreatorExperimentationClient } from '../../CreatorExperimentationCli
 import type { CustomMetric } from '../types/CustomMetric';
 import { experimentIdPlaceholder } from './useExperiment';
 
-export const getExperimentCustomMetricsQueryKey = (experimentId: string, universeId: number) => [
+const getExperimentCustomMetricsQueryKey = (experimentId: string, universeId: number) => [
   'get-creator-experiment-custom-metrics',
   experimentId,
   universeId,

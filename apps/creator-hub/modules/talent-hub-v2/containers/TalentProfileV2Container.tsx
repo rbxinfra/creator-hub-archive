@@ -1,6 +1,6 @@
+import React, { useCallback, useEffect, useState } from 'react';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
-import React, { useCallback, useEffect, useState } from 'react';
 import { Button, Snackbar } from '@rbx/foundation-ui';
 import { useAuthentication } from '@modules/authentication/providers';
 import {
@@ -9,7 +9,7 @@ import {
   logTalentProfileCreate,
 } from '../analytics';
 import { LoadingState } from '../components/feedback/LoadingState';
-import ProfileForm from '../components/profile/ProfileForm';
+import { ProfileForm } from '../components/profile/ProfileForm';
 import ProfileReadView from '../components/profile/ProfileReadView';
 import PageContent from '../components/shared/PageContent';
 import useAgeVerification from '../hooks/useAgeVerification';
@@ -88,7 +88,7 @@ export const TalentProfileV2Container: React.FC<TalentProfileV2ContainerProps> =
       setSuccessSnackbar(null);
       setSaveError(null);
       try {
-        await createProfile.mutateAsync(payload as ApiTalentProfileCreateRequest);
+        await createProfile.mutateAsync(payload);
         logTalentProfileCreate();
         setSuccessSnackbar('Profile created');
       } catch {
@@ -103,7 +103,7 @@ export const TalentProfileV2Container: React.FC<TalentProfileV2ContainerProps> =
       setSuccessSnackbar(null);
       setSaveError(null);
       try {
-        const result = await updateProfile.mutateAsync(payload as ApiTalentProfileUpdateRequest);
+        const result = await updateProfile.mutateAsync(payload);
         logTalentProfileSave(result);
         setSuccessSnackbar('Profile saved');
         setIsEditing(false);
@@ -128,6 +128,7 @@ export const TalentProfileV2Container: React.FC<TalentProfileV2ContainerProps> =
 
   useEffect(() => {
     if (forceEdit && myProfile) {
+      // oxlint-disable-next-line react/set-state-in-effect -- opens edit mode once the profile loads with forceEdit set
       setIsEditing(true);
     }
   }, [forceEdit, myProfile]);
@@ -143,6 +144,7 @@ export const TalentProfileV2Container: React.FC<TalentProfileV2ContainerProps> =
 
   const head = (
     <Head>
+      {/* oxlint-disable-next-line rbx/no-hardcoded-translation-string -- pre-existing English copy without a translation key */}
       <title>Talent Profile - Talent Hub</title>
       <meta name='description' content='Create and update your talent profile.' key='description' />
       <meta property='og:title' content='Talent Profile - Talent Hub' key='og:title' />
@@ -162,10 +164,13 @@ export const TalentProfileV2Container: React.FC<TalentProfileV2ContainerProps> =
           <PageContent testId='talent-hub-v2-profile-prompt'>
             <div className={styles.appliedEmptyState}>
               <TalentProfileEmptyIllustration />
+              {/* oxlint-disable rbx/no-hardcoded-translation-string -- pre-existing English copy without a translation key */}
+              {/* oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- pre-existing; swapping in a Foundation class would change styling */}
               <div className='text-align-center text-heading-medium'>
                 Create your talent profile
               </div>
               <div
+                // oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- pre-existing; swapping in a Foundation class would change styling
                 className={`text-align-center content-muted text-body-medium ${styles.appliedEmptyText}`}>
                 Build your profile to showcase your skills, experience, and game development
                 projects. A complete profile helps studios discover your talent and increases your
@@ -191,6 +196,7 @@ export const TalentProfileV2Container: React.FC<TalentProfileV2ContainerProps> =
                   </Button>
                 ) : null}
               </div>
+              {/* oxlint-enable rbx/no-hardcoded-translation-string */}
             </div>
           </PageContent>
         </>
@@ -248,5 +254,3 @@ export const TalentProfileV2Container: React.FC<TalentProfileV2ContainerProps> =
     </>
   );
 };
-
-export default TalentProfileV2Container;

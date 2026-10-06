@@ -54,7 +54,7 @@ export const isPlatformEvidence = (
   return true;
 };
 
-export const zPlatformElement = z.discriminatedUnion('type', [
+const zPlatformElement = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('text'),
     labelKey: z.string(),
@@ -92,6 +92,7 @@ export const isPlatformElementValid = (element: object): element is PlatformElem
 /**
  * This represents fully valid platform evidence, including valid elements.
  */
+// oxlint-disable-next-line typescript/no-deprecated -- the zod peer range covers v3 and v4; switching to extend is a separate change
 const zPlatformEvidenceFullyTyped = zPlatformEvidence.merge(
   z.object({
     elements: z.optional(z.array(zPlatformElement)),

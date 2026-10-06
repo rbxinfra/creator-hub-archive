@@ -274,5 +274,3 @@ export const JobFilters: React.FC<JobFiltersProps> = ({
     </div>
   );
 };
-
-export default JobFilters;

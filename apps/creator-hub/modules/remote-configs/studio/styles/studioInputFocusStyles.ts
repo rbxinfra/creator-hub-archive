@@ -44,5 +44,3 @@ export const studioInputFocusStyles = `
     }
   }
 `;
-
-export default studioInputFocusStyles;

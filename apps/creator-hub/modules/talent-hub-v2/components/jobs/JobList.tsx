@@ -2,8 +2,8 @@ import React from 'react';
 import { useTranslation } from '@rbx/intl';
 import type { JobViewModel } from '../../types';
 import EmptyState from '../feedback/EmptyState';
-import ErrorState from '../feedback/ErrorState';
-import LoadingState from '../feedback/LoadingState';
+import { ErrorState } from '../feedback/ErrorState';
+import { LoadingState } from '../feedback/LoadingState';
 import { JobCard } from './JobCard';
 import styles from '../shared/Layout.module.css';
 
@@ -57,5 +57,3 @@ export const JobList: React.FC<JobListProps> = ({
     </div>
   );
 };
-
-export default JobList;

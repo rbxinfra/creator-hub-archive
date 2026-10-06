@@ -197,7 +197,7 @@ export const SearchFilterProvider: FC<PropsWithChildren<SearchFilterProviderProp
     }
 
     // Hub selected, Learn non-docs: no limit
-    return;
+    return undefined;
   }, [isFilterDefault, displayFilter, isDocSiteContext]);
 
   const value = useMemo<SearchFilterState>(
@@ -249,5 +249,3 @@ export const SearchFilterProvider: FC<PropsWithChildren<SearchFilterProviderProp
 export function useSearchFilter(): SearchFilterState {
   return useContext(SearchFilterContext);
 }
-
-export default SearchFilterContext;

@@ -20,5 +20,3 @@ export const getErrorCodeFromHttpResponse = (error: unknown): number | undefined
   const code: unknown = firstError.code;
   return typeof code === 'number' ? code : undefined;
 };
-
-export default getErrorCodeFromHttpResponse;

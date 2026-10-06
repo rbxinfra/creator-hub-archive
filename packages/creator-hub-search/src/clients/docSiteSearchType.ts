@@ -6,13 +6,6 @@ import {
   DocumentationSubType as DocsSearchDocumentationSubType,
   DocumentationThirdType as DocsSearchDocumentationThirdType,
 } from '@rbx/creator-docs-search';
-import {
-  classesBasePath,
-  datatypesBasePath,
-  enumsBasePath,
-  globalsBasePath,
-  librariesBasePath,
-} from '../apiReference/page/constants/apiReferenceConstants';
 import { validate } from '../utilities/utils/enum';
 
 /**
@@ -75,7 +68,7 @@ export const getDisplayCategory = (
 export type DocumentationContentType =
   (typeof DocumentationContentType)[keyof typeof DocumentationContentType];
 
-export const DocumentationArticleSubType = {
+const DocumentationArticleSubType = {
   Guide: DocsSearchDocumentationSubType.Guide,
   Education: DocsSearchDocumentationSubType.Education,
 } as const;
@@ -92,14 +85,6 @@ export const DocumentationLuaType = {
 } as const;
 
 export type DocumentationLuaType = (typeof DocumentationLuaType)[keyof typeof DocumentationLuaType];
-
-export const luaTypeToPathMapping: Record<DocumentationLuaType, string> = {
-  [DocumentationLuaType.Class]: classesBasePath,
-  [DocumentationLuaType.DataType]: datatypesBasePath,
-  [DocumentationLuaType.Enum]: enumsBasePath,
-  [DocumentationLuaType.Global]: globalsBasePath,
-  [DocumentationLuaType.Library]: librariesBasePath,
-};
 
 export const DocumentationCloudApiType = {
   CloudApi: DocsSearchDocumentationSubType.CloudAPI,

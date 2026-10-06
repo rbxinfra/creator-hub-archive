@@ -1,5 +1,5 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useMemo } from 'react';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
   FindThumbnailsResponse,
   HomepageThumbnail,
@@ -120,7 +120,9 @@ export const useGetHomepageThumbnailsQuery = (universeId?: number, cursor?: stri
         );
         assets = (await Promise.all(assetsResponses))
           .flatMap((response) => response.data)
-          .filter(Boolean) as RobloxWebResponsesThumbnailsThumbnailResponse[];
+          .filter((asset): asset is RobloxWebResponsesThumbnailsThumbnailResponse =>
+            Boolean(asset),
+          );
       } catch {
         return { homepageThumbnails, nextCursor, assets: [] };
       }
@@ -136,8 +138,7 @@ export const useGetHomepageThumbnailsQuery = (universeId?: number, cursor?: stri
       }
 
       const { thumbnails } = select(state.data);
-      for (let index = 0; index < thumbnails.length; index += 1) {
-        const thumbnail = thumbnails[index];
+      for (const thumbnail of thumbnails) {
         if (thumbnail.moderationStatus === ModerationStatus.Approved && thumbnail.isAssetPending) {
           // It's possible that thumbnail is approved but its asset is still pending during "asset generation" phase
           // see https://roblox.slack.com/archives/CHGEFCAUT/p1729275678566589?thread_ts=1729271791.164929&cid=CHGEFCAUT
@@ -242,7 +243,7 @@ export const useUploadMultipleHomepageThumbnailsMutation = (
     onSuccess: (data) => {
       const thumbnailIds = data
         .map(({ homepageThumbnailId }) => homepageThumbnailId)
-        .filter(Boolean) as string[];
+        .filter((id): id is string => Boolean(id));
       onSuccess?.(thumbnailIds);
     },
     onError: () => {
@@ -267,10 +268,7 @@ export const useUploadMultipleHomepageThumbnailsMutation = (
   );
 };
 
-export const findHomepageThumbnailPersonalizationQueryKey = (
-  universeId: number,
-  active: boolean,
-) => {
+const findHomepageThumbnailPersonalizationQueryKey = (universeId: number, active: boolean) => {
   return [`${queryKeyPrefix}-findHomepageThumbnailPersonalization`, universeId, active] as const;
 };
 
@@ -335,7 +333,7 @@ export const useDeleteHomepageThumbnailMutation = (
       onError?.(e, thumbnailIds);
     },
     onSettled() {
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: [
           getHomepageThumbnailsQueryKey(universeId),
           findHomepageThumbnailPersonalizationQueryKey(universeId, true),
@@ -407,7 +405,7 @@ export const useCreateHomepageThumbnailPersonalizationMutation = (
       onError?.();
     },
     onSettled() {
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: [
           getHomepageThumbnailsQueryKey(universeId),
           findHomepageThumbnailPersonalizationQueryKey(universeId, true),
@@ -485,7 +483,7 @@ export const useUpdateHomepageThumbnailPersonalizationMutation = (
       onError?.();
     },
     onSettled() {
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: [
           getHomepageThumbnailsQueryKey(universeId),
           findHomepageThumbnailPersonalizationQueryKey(universeId, true),

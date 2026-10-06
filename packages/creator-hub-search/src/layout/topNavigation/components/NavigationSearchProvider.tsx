@@ -16,7 +16,7 @@ interface NavigationSearchProviderProps {
   locale?: Locale;
 }
 
-export const NavigationSearchProvider: React.FC<NavigationSearchProviderProps> = ({
+const NavigationSearchProvider: React.FC<NavigationSearchProviderProps> = ({
   children,
   locale = Locale.English,
 }) => {

@@ -94,14 +94,6 @@ export const ExtendedCategoricalChartColors = [
   ChartColor.Purple4,
 ] as const;
 
-/**
- * Dark-theme hex palette retained for internal consumers that need raw CSS
- * values instead of semantic {@link ChartColor} identifiers.
- */
-export const ExtendedCategoricalColorsDark: readonly string[] = ExtendedCategoricalChartColors.map(
-  (color) => DarkColorHexByChartColor[color],
-);
-
 const lightColors = OrderedChartColors.map((color) => LightColorHexByChartColor[color]);
 const darkColors = OrderedChartColors.map((color) => DarkColorHexByChartColor[color]);
 

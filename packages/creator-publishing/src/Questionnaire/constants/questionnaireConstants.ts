@@ -1,12 +1,8 @@
 /* oxlint-disable typescript/no-unsafe-type-assertion -- Lifted verbatim from apps/creator-hub/modules/questionnaire during package extraction; pre-existing findings tracked for follow-up cleanup. */
 import { getProductionCreatorHubUrl, type TBuildTarget } from '@rbx/env-utils';
-
-export const QUESTIONS_COUNT = 25;
-export const TOAST_AUTO_HIDE_DURATION_MILLISECONDS = 5000;
 export const RADIO_BUTTON_QUESTION_TYPE = 'RadioButtonQuestion';
 export const CHECKBOX_QUESTION_TYPE = 'CheckBoxQuestion';
 export const TEXTBOX_QUESTION_TYPE = 'TextBoxQuestion';
-export const QUESTIONNAIRE_FIRST_STEP = 0;
 export const QUESTIONNAIRE_TRANSLATION_KEYS = {
   MISSING_QUESTIONNAIRE_ID_TITLE: 'Title.MissingQuestionnaireId',
   MISSING_QUESTIONNAIRE_ID_MESSAGE: 'Message.MissingQuestionnaireId',
@@ -90,8 +86,6 @@ export const PROGRESS_STATES = {
 export const POLICY_API_LINKS = `${getProductionCreatorHubUrl(process.env.buildTarget as TBuildTarget)}/docs/reference/engine/classes/PolicyService`;
 
 export const EXPERIENCE_GUIDELINES_LINKS = `${getProductionCreatorHubUrl(process.env.buildTarget as TBuildTarget)}/docs/production/promotion/experience-guidelines`;
-
-export const UNITED_KINGDOM_COUNTRY_CODE = 'GB';
 
 // Foundation's Accordion `hasDivider` skips the last item and only applies within one Accordion,
 // so questionnaire accordions draw their own bottom divider under every section.

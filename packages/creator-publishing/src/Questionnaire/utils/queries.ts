@@ -14,7 +14,6 @@ import type {
 } from '../clients/experienceGuidelinesService';
 import experienceQuestionnaireClient, {
   experienceQuestionnaireV2Client,
-  type GetLatestAdditionalSubmissionResponse,
   type PreviewSubmissionsResponse,
   type SubmitResponseResponse,
   type SubmitResponseResponseV2,
@@ -283,30 +282,6 @@ export const useSubmitAnswersV2 = (
       });
     },
     ...options,
-  });
-};
-
-export const useAdditionalLatestSubmissionV2 = (universeId: number) => {
-  return useQuery<GetLatestAdditionalSubmissionResponse | null>({
-    queryKey: ['experienceQuestionnaireV2', 'getAdditionalLatestSubmission', universeId],
-    queryFn: async () => {
-      try {
-        return await experienceQuestionnaireV2Client.getAdditionalLatestSubmission(universeId);
-      } catch (e) {
-        const status = getResponseFromError(e)?.status;
-        if (status === 404) {
-          return null;
-        }
-        console.warn(
-          'Failed to fetch additional latest submission, proceeding with empty state',
-          e,
-        );
-        return null;
-      }
-    },
-    retry,
-    gcTime: 0,
-    refetchOnMount: 'always',
   });
 };
 

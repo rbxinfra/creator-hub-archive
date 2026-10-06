@@ -1,7 +1,7 @@
 // Client-side table page state for Foundation TablePagination (known total, filter-then-page).
 import { useCallback, useState } from 'react';
 
-export const REV_SHARE_DEFAULT_ROWS_PER_PAGE = 100;
+const REV_SHARE_DEFAULT_ROWS_PER_PAGE = 100;
 export const REV_SHARE_ROWS_PER_PAGE_OPTIONS = [25, 50, 100] as const;
 
 type UseRevShareClientTablePaginationConfig = {

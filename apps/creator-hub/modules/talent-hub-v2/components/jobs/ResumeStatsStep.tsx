@@ -66,6 +66,7 @@ const ResumeRow: React.FC<{
 
   return (
     <div
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the row contains download and delete buttons, which a <button> cannot nest
       role='button'
       tabIndex={0}
       onClick={handleSelect}
@@ -82,6 +83,7 @@ const ResumeRow: React.FC<{
         isSelected && styles.resumeRowSelected,
       )}>
       <Icon name='icon-regular-page' size='Small' />
+      {/* oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- pre-existing; swapping in a Foundation class would change styling */}
       <div className='flex-1 min-width-0 flex flex-col'>
         <span className='text-body-medium text-truncate-end'>{resume.fileName}</span>
         {resume.confirmedAt ? (
@@ -95,6 +97,7 @@ const ResumeRow: React.FC<{
           </span>
         ) : null}
       </div>
+      {/* oxlint-disable-next-line react/forbid-elements -- pre-existing native control; a Foundation control would change styling */}
       <button
         type='button'
         className={styles.resumeDownloadButton}
@@ -105,6 +108,7 @@ const ResumeRow: React.FC<{
         aria-label={downloadResumeLabel}>
         <Icon name='icon-regular-arrow-down-to-line' size='Medium' />
       </button>
+      {/* oxlint-disable-next-line react/forbid-elements -- pre-existing native control; a Foundation control would change styling */}
       <button
         type='button'
         className={styles.resumeDeleteButton}
@@ -227,6 +231,7 @@ export const ResumeStatsStep: React.FC<ResumeStatsStepProps> = ({
             {tr('Action.Upload', 'Upload')}
           </Button>
           {resumes.length > MAX_VISIBLE_RESUMES && !showAllResumes ? (
+            // oxlint-disable-next-line react/forbid-elements -- pre-existing native control; a Foundation control would change styling
             <button
               type='button'
               className={clsx(styles.buttonReset, 'content-link text-body-medium')}
@@ -237,6 +242,7 @@ export const ResumeStatsStep: React.FC<ResumeStatsStepProps> = ({
         </div>
 
         {uploadError ? (
+          // oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- pre-existing; swapping in a Foundation class would change styling
           <div className='content-alert text-body-small'>
             {tr(
               uploadError,
@@ -244,6 +250,7 @@ export const ResumeStatsStep: React.FC<ResumeStatsStepProps> = ({
             )}
           </div>
         ) : null}
+        {/* oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- pre-existing; swapping in a Foundation class would change styling */}
         {resumeError ? <div className='content-alert text-body-small'>{resumeError}</div> : null}
 
         <div className='content-muted text-body-small'>
@@ -257,6 +264,7 @@ export const ResumeStatsStep: React.FC<ResumeStatsStepProps> = ({
           <span>.</span>
         </div>
 
+        {/* oxlint-disable-next-line react/forbid-elements -- hidden native file input behind the upload button; Foundation has no file input */}
         <input
           ref={fileInputRef}
           type='file'
@@ -316,5 +324,3 @@ export const ResumeStatsStep: React.FC<ResumeStatsStepProps> = ({
     </div>
   );
 };
-
-export default ResumeStatsStep;

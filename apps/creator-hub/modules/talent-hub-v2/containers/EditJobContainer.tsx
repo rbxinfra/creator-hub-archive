@@ -96,6 +96,7 @@ export const EditJobContainer: React.FC<EditJobContainerProps> = ({ jobId }) => 
       // eslint-disable-next-line no-underscore-dangle -- generated API field name
       const nextJobFunction = job._function ?? 0;
       const nextJobType = job.jobType ?? 0;
+      // oxlint-disable-next-line react/set-state-in-effect -- seeds the edit form once the job loads
       setForm({
         title: job.title ?? '',
         jobFunction: isJobFunctionValue(nextJobFunction) ? nextJobFunction : 0,
@@ -201,6 +202,7 @@ export const EditJobContainer: React.FC<EditJobContainerProps> = ({ jobId }) => 
         <div className='text-title-large'>{translate('Heading.EditJob')}</div>
 
         {saveError ? (
+          // oxlint-disable-next-line typescript/no-deprecated -- moving to Alert needs design review
           <FeedbackBanner
             title=''
             description={saveError}
@@ -210,6 +212,7 @@ export const EditJobContainer: React.FC<EditJobContainerProps> = ({ jobId }) => 
           />
         ) : null}
         {isSuccess ? (
+          // oxlint-disable-next-line typescript/no-deprecated -- moving to Alert needs design review
           <FeedbackBanner
             title=''
             description={translate('Status.JobSavedSuccessfully')}
@@ -225,6 +228,7 @@ export const EditJobContainer: React.FC<EditJobContainerProps> = ({ jobId }) => 
             value={form.title}
             isRequired
             onChange={(e) => updateField('title', e.target.value)}
+            // oxlint-disable-next-line rbx/no-hardcoded-translation-string -- pre-existing English copy without a translation key
             placeholder='Software Engineer — [Your Game Name]'
           />
 
@@ -288,6 +292,7 @@ export const EditJobContainer: React.FC<EditJobContainerProps> = ({ jobId }) => 
                   label={translate('Description.LocationFreeform')}
                   value={form.locationDetail}
                   onChange={(e) => updateField('locationDetail', e.target.value)}
+                  // oxlint-disable-next-line rbx/no-hardcoded-translation-string -- pre-existing English copy without a translation key
                   placeholder='San Francisco, CA'
                 />
               </div>
@@ -298,6 +303,7 @@ export const EditJobContainer: React.FC<EditJobContainerProps> = ({ jobId }) => 
             label={`${translate('Heading.AboutTheRole')} *`}
             value={form.description}
             onChange={(e) => updateField('description', e.target.value)}
+            // oxlint-disable-next-line rbx/no-hardcoded-translation-string -- pre-existing English copy without a translation key
             placeholder='[Your Studio] is hiring a Software Engineer to join the team behind [Your Game Name], one of the top experiences on Roblox. You will ship player-facing features, improve performance across client and server, and work closely with designers and artists to bring new ideas to life. This is a full-time, fully remote role open to candidates worldwide.'
             rows={6}
           />
@@ -306,10 +312,12 @@ export const EditJobContainer: React.FC<EditJobContainerProps> = ({ jobId }) => 
             label={`${translate('Heading.Responsibilities')} *`}
             value={form.responsibilities}
             onChange={(e) => updateField('responsibilities', e.target.value)}
+            // oxlint-disable rbx/no-hardcoded-translation-string -- pre-existing English copy without a translation key
             placeholder='Design, build, and maintain gameplay systems in Luau across client and server
 Partner with designers, artists, and producers to scope and ship new features
 Debug live issues, optimize performance, and raise the technical bar of the codebase
 Mentor other engineers through code reviews and technical design discussions'
+            // oxlint-enable rbx/no-hardcoded-translation-string
             rows={6}
           />
 
@@ -317,10 +325,12 @@ Mentor other engineers through code reviews and technical design discussions'
             label={`${translate('Heading.Requirements')} *`}
             value={form.qualifications}
             onChange={(e) => updateField('qualifications', e.target.value)}
+            // oxlint-disable rbx/no-hardcoded-translation-string -- pre-existing English copy without a translation key
             placeholder='3+ years of professional software engineering experience, ideally shipping live games
 Strong Luau or Lua skills and deep familiarity with Roblox Studio
 Experience owning features end-to-end, from design doc through live release
 Clear written communication and the ability to work independently in a remote team'
+            // oxlint-enable rbx/no-hardcoded-translation-string
             rows={6}
           />
 
@@ -339,9 +349,11 @@ Clear written communication and the ability to work independently in a remote te
                   : ''
               }
               helperText={applyMethodHelperText}
+              // oxlint-disable-next-line rbx/no-hardcoded-translation-string -- pre-existing English copy without a translation key
               placeholder='https://api.ashbyhq.com/posting-api/your_link_here'
             />
             {applyMethodUrlInvalid ? (
+              // oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- pre-existing; swapping in a Foundation class would change styling
               <div className='content-alert text-body-small'>
                 {tr('Description.IncludeHttpOrHttps', 'Include http:// or https://.')}
               </div>
@@ -366,5 +378,3 @@ Clear written communication and the ability to work independently in a remote te
     </>
   );
 };
-
-export default EditJobContainer;

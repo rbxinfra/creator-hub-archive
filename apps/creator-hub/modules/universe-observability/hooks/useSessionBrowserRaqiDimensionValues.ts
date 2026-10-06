@@ -15,7 +15,7 @@ import useRAQIV2SortedDimensionValues from '@modules/experience-analytics-shared
 import { DateRangeSelectionType } from '@modules/experience-analytics-shared/types/DateRangeSelection';
 import { isLoadingRAQIV2Prerequisites } from '@modules/experience-analytics-shared/utils/RAQIV2InternalException';
 
-export const SESSION_BROWSER_RAQI_DIMENSION_DATE_RANGE = {
+const SESSION_BROWSER_RAQI_DIMENSION_DATE_RANGE = {
   type: DateRangeSelectionType.Preset,
   rangeType: RAQIV2DateRangeType.Last90Days,
   granularity: RAQIV2MetricGranularity.OneDay,

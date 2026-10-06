@@ -33,7 +33,7 @@ export type RevShareUgcTargetPage = {
   nextPageParam?: RevShareUgcTargetPageParam;
 };
 
-export const revShareUgcTargetKey = (managingGroupId: string) =>
+const revShareUgcTargetKey = (managingGroupId: string) =>
   ['revenueShareAgreements', 'targetInventory', 'ugc', managingGroupId] as const;
 
 const EMPTY_ITEMS: RevShareUgcTargetItem[] = [];

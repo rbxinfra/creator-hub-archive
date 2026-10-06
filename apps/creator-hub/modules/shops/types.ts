@@ -1,7 +1,7 @@
 /* istanbul ignore file */
 import type { Category, ItemIdentifier, ProductType } from '@rbx/client-shops-api/v1';
 
-export const PERSONALIZED_SHOPS_TABS = ['overview', 'item-catalog'] as const;
+const PERSONALIZED_SHOPS_TABS = ['overview', 'item-catalog'] as const;
 export type PersonalizedShopsTab = (typeof PERSONALIZED_SHOPS_TABS)[number];
 
 // -------------------------------------------------------------------------------------------------
@@ -56,7 +56,7 @@ export function parseShopItemKey(key: string): ItemIdentifier | undefined {
   }
 }
 
-export const SORTABLE_SHOP_ITEM_COLUMNS = ['name', 'type', 'isVisibleInShop', 'category'] as const;
+const SORTABLE_SHOP_ITEM_COLUMNS = ['name', 'type', 'isVisibleInShop', 'category'] as const;
 export type SortableShopItemColumn = (typeof SORTABLE_SHOP_ITEM_COLUMNS)[number];
 
 export type ShopItemsFilters = {

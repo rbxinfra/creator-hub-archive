@@ -14,11 +14,12 @@ const useStyles = makeStyles()((theme) => ({
     height: 20,
     marginRight: 8,
     backgroundColor: 'transparent',
+    // oxlint-disable-next-line typescript/no-deprecated -- legacy palette token; moving to surface would change the border color
     borderColor: theme.palette.background.paper,
   },
 }));
 
-export const TileAvatar: FunctionComponent<React.PropsWithChildren<TTileAvatarProps>> = ({
+const TileAvatar: FunctionComponent<React.PropsWithChildren<TTileAvatarProps>> = ({
   authorName,
   authorAvatarUrl,
   authorUserId,

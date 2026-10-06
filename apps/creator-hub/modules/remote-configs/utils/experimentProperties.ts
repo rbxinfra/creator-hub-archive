@@ -121,7 +121,7 @@ export type ExperimentHarmMetricResult = {
   lift: number;
 };
 
-export const getExperimentHarmMetricResults = (
+const getExperimentHarmMetricResults = (
   experimentVariantsResults?: ValidExperimentVariantsResults,
 ): ExperimentHarmMetricResult[] => {
   if (!experimentVariantsResults) {
@@ -143,7 +143,7 @@ export const getExperimentHarmMetricResults = (
   return harmMetricResults;
 };
 
-export const getMostHarmfulExperimentMetric = (
+const getMostHarmfulExperimentMetric = (
   harmMetricResults: ExperimentHarmMetricResult[],
 ): ExperimentHarmMetricResult | undefined => {
   if (harmMetricResults.length === 0) {
@@ -155,7 +155,7 @@ export const getMostHarmfulExperimentMetric = (
   );
 };
 
-export const getUniqueHarmfulExperimentMetricsCount = (
+const getUniqueHarmfulExperimentMetricsCount = (
   harmMetricResults: ExperimentHarmMetricResult[],
 ): number => {
   return new Set(harmMetricResults.map(({ metric }) => metric)).size;

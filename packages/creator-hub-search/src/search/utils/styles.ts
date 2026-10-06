@@ -19,7 +19,3 @@ export const textClamp = (line = 1): Record<string, string | number> => {
     boxOrient: 'vertical',
   };
 };
-
-export default {
-  textClamp,
-};

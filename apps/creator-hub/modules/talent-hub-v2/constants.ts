@@ -109,5 +109,3 @@ export const STUDIO_ONBOARDING_SURVEY_URL = 'https://survey.roblox.com/jfe/form/
 export const LOGO_SIZE_SMALL = 32;
 export const LOGO_SIZE_MEDIUM = 40;
 export const LOGO_SIZE_LARGE = 80;
-
-export const CREATION_CARD_SIZE = 380;

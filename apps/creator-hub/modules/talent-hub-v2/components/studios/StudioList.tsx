@@ -2,8 +2,8 @@ import React from 'react';
 import { useTranslation } from '@rbx/intl';
 import type { StudioViewModel } from '../../types';
 import EmptyState from '../feedback/EmptyState';
-import ErrorState from '../feedback/ErrorState';
-import LoadingState from '../feedback/LoadingState';
+import { ErrorState } from '../feedback/ErrorState';
+import { LoadingState } from '../feedback/LoadingState';
 import { StudioCard } from './StudioCard';
 import styles from '../shared/Layout.module.css';
 
@@ -17,7 +17,7 @@ type StudioListProps = {
   preferCommunityLink?: boolean;
 };
 
-export const StudioList: React.FC<StudioListProps> = ({
+const StudioList: React.FC<StudioListProps> = ({
   studios,
   isLoading,
   error,

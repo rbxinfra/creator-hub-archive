@@ -35,8 +35,6 @@ export type DwtCoeffs = {
   hh: Float64Array;
 };
 
-const SQRT2_INV = 1 / Math.SQRT2;
-
 export function dwt2Haar(input: Float64Array, width: number, height: number): DwtCoeffs {
   if (width % 2 !== 0 || height % 2 !== 0) {
     throw new Error(`dwt2Haar: width and height must be even (got ${width}x${height})`);
@@ -96,6 +94,3 @@ export function idwt2Haar(coeffs: DwtCoeffs): Float64Array {
 
   return out;
 }
-
-/** Normalisation factor used by dwt2Haar (0.5 = SQRT2_INV * SQRT2_INV). Exported for tests. */
-export const HAAR_NORM = SQRT2_INV * SQRT2_INV;

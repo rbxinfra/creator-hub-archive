@@ -1,6 +1,6 @@
 import type { ForecastRestartResponse } from '@rbx/client-server-management-service/v1';
 import type { GameServerFilters } from '../types/GameServerControls';
-import type { PlaceSummary, PlaceSummaryV2, ForecastResponse } from '../types/PlaceSummary';
+import type { PlaceSummaryV2, ForecastResponse } from '../types/PlaceSummary';
 
 export interface ImpactCalculationResult {
   placesImpacted: number;
@@ -43,98 +43,6 @@ const getFilteredTotals = (
   instances: sumPerVersion(summary.instancesPerVersion, versions),
   players: sumPerVersion(summary.playersPerVersion, versions),
 });
-
-/**
- * Calculates the impact of a server restart operation based on the API response and user selections
- */
-export const calculateImpact = ({
-  apiResponse,
-  selectedPlaces,
-  restartOutdatedOnly,
-  translate,
-}: ImpactCalculationParams): ImpactCalculationResult => {
-  let totalServers = 0;
-  let totalPlayers = 0;
-  let relevantPlaces = 0;
-  let warning: string | undefined;
-
-  if (selectedPlaces.length > 0) {
-    const selectedPlaceSummaries = apiResponse.placeSummaries.filter(
-      (summary: PlaceSummary) =>
-        summary.placeId !== undefined && selectedPlaces.includes(summary.placeId),
-    );
-
-    if (restartOutdatedOnly) {
-      totalServers = selectedPlaceSummaries.reduce(
-        (sum: number, summary: PlaceSummary) => sum + (summary.instancesToBeClosed || 0),
-        0,
-      );
-      totalPlayers = selectedPlaceSummaries.reduce(
-        (sum: number, summary: PlaceSummary) => sum + (summary.playersToBeKicked || 0),
-        0,
-      );
-    } else {
-      totalServers = selectedPlaceSummaries.reduce(
-        (sum: number, summary: PlaceSummary) => sum + (summary.totalInstances || 0),
-        0,
-      );
-      totalPlayers = selectedPlaceSummaries.reduce(
-        (sum: number, summary: PlaceSummary) => sum + (summary.totalPlayers || 0),
-        0,
-      );
-    }
-
-    relevantPlaces = selectedPlaceSummaries.length;
-    const placesWithNoOutdatedServers = selectedPlaceSummaries.filter(
-      (summary: PlaceSummary) => (summary.instancesToBeClosed || 0) === 0,
-    );
-
-    if (placesWithNoOutdatedServers.length > 0) {
-      const placeCount = placesWithNoOutdatedServers.length;
-      warning = translate('Warning.MultiplePlacesText', { placeCount: placeCount.toString() });
-    }
-  } else {
-    if (restartOutdatedOnly) {
-      totalServers = apiResponse.placeSummaries.reduce(
-        (sum: number, summary: PlaceSummary) => sum + (summary.instancesToBeClosed || 0),
-        0,
-      );
-      totalPlayers = apiResponse.placeSummaries.reduce(
-        (sum: number, summary: PlaceSummary) => sum + (summary.playersToBeKicked || 0),
-        0,
-      );
-    } else {
-      totalServers = apiResponse.placeSummaries.reduce(
-        (sum: number, summary: PlaceSummary) => sum + (summary.totalInstances || 0),
-        0,
-      );
-      totalPlayers = apiResponse.placeSummaries.reduce(
-        (sum: number, summary: PlaceSummary) => sum + (summary.totalPlayers || 0),
-        0,
-      );
-    }
-
-    relevantPlaces = apiResponse.placeSummaries.length;
-
-    const placesWithNoOutdatedServers = apiResponse.placeSummaries.filter(
-      (summary: PlaceSummary) => summary.instancesToBeClosed === 0,
-    );
-
-    if (
-      placesWithNoOutdatedServers.length === apiResponse.placeSummaries.length &&
-      apiResponse.placeSummaries.length > 0
-    ) {
-      warning = translate('Warning.AllPlacesUpdated');
-    }
-  }
-
-  return {
-    placesImpacted: relevantPlaces,
-    serversImpacted: totalServers,
-    playersImpacted: totalPlayers,
-    warning,
-  };
-};
 
 /**
  * Calculates the impact of a server restart operation based on the V2 forecast response and user selections

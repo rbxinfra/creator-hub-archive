@@ -216,7 +216,7 @@ export const toValidConditionalEntryIdentity = (
   };
 };
 
-export const toValidConfigEntry = (entry: DangerousValueConfigEntry): ValidConfigEntry => {
+const toValidConfigEntry = (entry: DangerousValueConfigEntry): ValidConfigEntry => {
   if (!entry.key) {
     throw new Error('ConfigEntry key is required');
   }

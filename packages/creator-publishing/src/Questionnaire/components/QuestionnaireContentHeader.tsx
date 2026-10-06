@@ -2,7 +2,7 @@ import type { FunctionComponent } from 'react';
 import React from 'react';
 import { useTranslation } from '@rbx/intl';
 
-export const QuestionnaireContentHeaderTitleSize = {
+const QuestionnaireContentHeaderTitleSize = {
   TitleLarge: 'TitleLarge',
   HeadingSmall: 'HeadingSmall',
 } as const;

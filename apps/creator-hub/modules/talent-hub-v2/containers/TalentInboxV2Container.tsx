@@ -1,9 +1,9 @@
-import Head from 'next/head';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import Head from 'next/head';
 import { Badge, Button, Chip, Icon, clsx } from '@rbx/foundation-ui';
 import { logInboxPageView } from '../analytics';
 import { LoadingState } from '../components/feedback/LoadingState';
-import ApplicantDetailSheet from '../components/inbox/ApplicantDetailSheet';
+import { ApplicantDetailSheet } from '../components/inbox/ApplicantDetailSheet';
 import PageContent from '../components/shared/PageContent';
 import { useStudioApplicantViewModel } from '../hooks/useApplicantViewModel';
 import { useGetApplication } from '../hooks/useApplications';
@@ -62,7 +62,9 @@ const ApplicantCard: React.FC<ApplicantCardProps> = ({
   );
 
   return (
+    // oxlint-disable-next-line jsx-a11y/control-has-associated-label -- the card's visible text (talent name, date) labels it
     <div
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the card contains a star Button, which a <button> cannot nest
       role='button'
       tabIndex={0}
       onClick={handleSelect}
@@ -74,12 +76,15 @@ const ApplicantCard: React.FC<ApplicantCardProps> = ({
       )}>
       <div className='items-start justify-between gap-small flex'>
         <div className='min-width-0 gap-xxsmall flex flex-col'>
+          {/* oxlint-disable-next-line typescript/prefer-nullish-coalescing -- an empty name shows the dash placeholder */}
           <div className='text-title-small'>{item.talentName || '—'}</div>
           {item.talentUserId !== undefined ? (
+            // oxlint-disable-next-line rbx/no-hardcoded-translation-string -- pre-existing English copy without a translation key
             <div className='content-muted text-body-small'>User ID {item.talentUserId}</div>
           ) : null}
         </div>
         <div className={clsx('items-end gap-xxsmall flex flex-col', styles.applicantMeta)}>
+          {/* oxlint-disable-next-line rbx/no-hardcoded-translation-string -- pre-existing English copy without a translation key */}
           {item.favorite ? <Badge label='Starred' variant='Success' /> : null}
           {submittedAt ? (
             <div className='content-muted text-label-small text-no-wrap'>
@@ -95,6 +100,7 @@ const ApplicantCard: React.FC<ApplicantCardProps> = ({
           size='Small'
           onClick={handleFavorite}>
           <Icon name={item.favorite ? 'icon-filled-star' : 'icon-regular-star'} size='XSmall' />
+          {/* oxlint-disable-next-line rbx/no-hardcoded-translation-string -- pre-existing English copy without a translation key */}
           <span>{item.favorite ? 'Starred' : 'Star'}</span>
         </Button>
       </div>
@@ -102,7 +108,7 @@ const ApplicantCard: React.FC<ApplicantCardProps> = ({
   );
 };
 
-export const TalentInboxV2Container: React.FC = () => {
+const TalentInboxV2Container: React.FC = () => {
   const { data: myStudiosData, isFetching: isStudiosFetching } = useMyStudios();
   const studioId = myStudiosData?.studios?.[0]?.id ?? undefined;
   const { applicants, isFetching: isInboxFetching } = useStudioInbox(studioId);
@@ -121,6 +127,7 @@ export const TalentInboxV2Container: React.FC = () => {
         return applicants.filter((a) => a.favorite);
       case 'unreviewed':
         return applicants.filter((a) => !a.viewed);
+      case 'all':
       default:
         return applicants;
     }
@@ -223,6 +230,7 @@ export const TalentInboxV2Container: React.FC = () => {
   return (
     <>
       <Head>
+        {/* oxlint-disable-next-line rbx/no-hardcoded-translation-string -- pre-existing English copy without a translation key */}
         <title>Studio Inbox - Talent Hub</title>
         <meta
           name='description'
@@ -238,10 +246,12 @@ export const TalentInboxV2Container: React.FC = () => {
       </Head>
       <PageContent testId='talent-hub-v2-inbox'>
         <div className='gap-xsmall flex flex-col'>
+          {/* oxlint-disable rbx/no-hardcoded-translation-string -- pre-existing English copy without a translation key */}
           <div className='text-title-large'>Applicant inbox</div>
           <div className='content-muted text-body-medium'>
             Review applicants for your open positions.
           </div>
+          {/* oxlint-enable rbx/no-hardcoded-translation-string */}
         </div>
 
         <div className='gap-xsmall flex'>
@@ -282,7 +292,7 @@ export const TalentInboxV2Container: React.FC = () => {
             )}
           </div>
           {selectedApplicantViewModel ? (
-            <React.Fragment>
+            <>
               {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- mobile backdrop tap-to-dismiss */}
               <div className={styles.mobileBackdrop} onClick={handleCloseDetail} />
               <div className={styles.overlayRail}>
@@ -295,7 +305,7 @@ export const TalentInboxV2Container: React.FC = () => {
                   onNext={selectedIndex < flatApplicants.length - 1 ? handleNext : undefined}
                 />
               </div>
-            </React.Fragment>
+            </>
           ) : null}
         </div>
       </PageContent>

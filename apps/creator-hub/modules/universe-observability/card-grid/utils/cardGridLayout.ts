@@ -46,13 +46,13 @@ export type CardGridColumnSpan = 2 | 3 | 4 | 6;
 /** The widths a card can take, narrowest first. */
 export const CARD_GRID_COLUMN_SPANS: readonly CardGridColumnSpan[] = [2, 3, 4, 6];
 
-export const CARD_GRID_FULL_COLUMN_SPAN: CardGridColumnSpan = 6;
+const CARD_GRID_FULL_COLUMN_SPAN: CardGridColumnSpan = 6;
 
 /** The widest a card can be while leaving room for a partner. */
 const MAX_PAIR_COLUMN_SPAN: CardGridColumnSpan = 4;
 
 /** How a row of two starts out split, before a reader resizes it. */
-export const DEFAULT_CARD_GRID_PAIR_SPLIT: CardGridPairSplit = CardGridRowSplit.Even;
+const DEFAULT_CARD_GRID_PAIR_SPLIT: CardGridPairSplit = CardGridRowSplit.Even;
 
 const PAIR_SPLIT_COLUMN_SPANS: Record<
   CardGridPairSplit,

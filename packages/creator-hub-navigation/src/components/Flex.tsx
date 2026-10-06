@@ -66,7 +66,7 @@ type TFlexProps = {
   alignItems?: 'flex-start' | 'flex-end' | 'center';
 };
 
-export const Flex = forwardRef<HTMLDivElement, PropsWithChildren<TFlexProps>>(
+const Flex = forwardRef<HTMLDivElement, PropsWithChildren<TFlexProps>>(
   ({ classes, flexDirection, flexWrap, justifyContent, alignItems, children }, ref) => {
     const {
       classes: { flex, ...styles },
@@ -79,10 +79,12 @@ export const Flex = forwardRef<HTMLDivElement, PropsWithChildren<TFlexProps>>(
         className={cx(
           flex,
           classes?.root,
+          /* oxlint-disable typescript/no-unsafe-type-assertion -- unset or unknown props build keys that are missing from styles, which cx ignores */
           styles[`flexDirection${snakeToPascalCase(flexDirection ?? '')}` as keyof typeof styles],
           styles[`flexWrap${snakeToPascalCase(flexWrap ?? '')}` as keyof typeof styles],
           styles[`alignItems${snakeToPascalCase(alignItems ?? '')}` as keyof typeof styles],
           styles[`justifyContent${snakeToPascalCase(justifyContent ?? '')}` as keyof typeof styles],
+          /* oxlint-enable typescript/no-unsafe-type-assertion */
         )}>
         {children}
       </div>

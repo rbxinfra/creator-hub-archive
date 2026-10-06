@@ -1,6 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useRouter } from 'next/router';
 import { useCallback, useEffect, useState } from 'react';
+import { useRouter } from 'next/router';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { resumeClient } from '../api/resumeClient';
 import { th2QueryKeys } from '../queryKeys';
 import type { ApiResume, ApiResumeListResponse } from '../types';
@@ -31,6 +31,7 @@ const MOCK_RESUMES: ApiResume[] = [
 
 function useClientReady(): boolean {
   const [isReady, setIsReady] = useState(false);
+  // oxlint-disable-next-line react/set-state-in-effect -- flips to ready after the first client render
   useEffect(() => setIsReady(true), []);
   return isReady;
 }
@@ -41,7 +42,8 @@ function readMockResumes(): ApiResume[] {
   }
   try {
     const stored = window.sessionStorage.getItem(MOCK_RESUMES_STORAGE_KEY);
-    const parsed = stored ? JSON.parse(stored) : [];
+    const parsed: unknown = stored ? JSON.parse(stored) : [];
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- sessionStorage holds resumes written by writeMockResume
     const persisted = Array.isArray(parsed) ? (parsed as ApiResume[]) : [];
     if (isNoResumesMockEnabled()) {
       return persisted;
@@ -101,12 +103,6 @@ export function useResumes() {
   });
 }
 
-export function useActiveResume(): ApiResume | null {
-  const { data } = useResumes();
-  const active = data?.resumes?.filter((r) => r.status === 'active') ?? [];
-  return active[0] ?? null;
-}
-
 export function useDeleteResume() {
   const queryClient = useQueryClient();
   const router = useRouter();
@@ -139,7 +135,7 @@ export function useDeleteResume() {
       if (mocks) {
         return;
       }
-      queryClient.invalidateQueries({ queryKey: th2QueryKeys.resumes.all });
+      void queryClient.invalidateQueries({ queryKey: th2QueryKeys.resumes.all });
     },
   });
 }
@@ -213,7 +209,7 @@ export function useResumeUpload() {
             resumes: [confirmed, ...(old?.resumes ?? []).filter((r) => r.id !== confirmed.id)],
           }),
         );
-        queryClient.invalidateQueries({ queryKey: th2QueryKeys.resumes.all });
+        void queryClient.invalidateQueries({ queryKey: th2QueryKeys.resumes.all });
 
         setState({ isUploading: false, progress: 'done', error: null });
         return confirmed;

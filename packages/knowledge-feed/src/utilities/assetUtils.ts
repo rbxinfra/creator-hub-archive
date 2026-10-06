@@ -1,6 +1,6 @@
 import type { TTargetEnv } from '../types';
 
-export const getAssetsPath = (targetEnv: TTargetEnv) => {
+const getAssetsPath = (targetEnv: TTargetEnv) => {
   if (targetEnv === 'production') {
     return 'https://prod.docsiteassets.roblox.com';
   }
@@ -28,7 +28,7 @@ export const formatAuthorAvatarUrl = (targetEnv: TTargetEnv, authorAvatarUrl: st
   return authorAvatarUrl.replace(FORUM_AVATAR_URL_SIZE_REGEX, AVATAR_SIZE.toString());
 };
 
-export const isAbsoluteUrl = (url: string): boolean => {
+const isAbsoluteUrl = (url: string): boolean => {
   return /^\s*https?:\/\//i.test(url); // ignore http case
 };
 

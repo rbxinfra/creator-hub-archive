@@ -1,8 +1,6 @@
 import type { SortOrder, FallbackType } from '@rbx/client-affiliate-links-api/v1';
-import { AffiliateLinksApi, ReferralCodeType } from '@rbx/client-affiliate-links-api/v1';
+import { AffiliateLinksApi } from '@rbx/client-affiliate-links-api/v1';
 import { createClientConfiguration } from '@modules/clients/utils/createClientConfiguration';
-
-export { ReferralCodeType };
 
 const configuration = createClientConfiguration('affiliate-links', 'bedev2');
 

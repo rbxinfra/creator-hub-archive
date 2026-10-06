@@ -46,6 +46,7 @@ export const FindJobsV2Container: React.FC = () => {
   }, []);
 
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- reads the current date on the client after mount
     setFeaturedStudioSeed(dailySeed());
   }, []);
 
@@ -54,6 +55,7 @@ export const FindJobsV2Container: React.FC = () => {
     if (!studioId) {
       return;
     }
+    // oxlint-disable-next-line react/set-state-in-effect -- syncs the studio filter from the URL query
     setFilters((prev) => {
       if (prev.studioId?.length === 1 && prev.studioId[0] === studioId) {
         return prev;
@@ -186,6 +188,7 @@ export const FindJobsV2Container: React.FC = () => {
   return (
     <>
       <Head>
+        {/* oxlint-disable-next-line rbx/no-hardcoded-translation-string -- pre-existing English copy without a translation key */}
         <title>Talent Hub Jobs</title>
         <meta
           name='description'
@@ -204,8 +207,10 @@ export const FindJobsV2Container: React.FC = () => {
           {featuredStudios.length > 0 ? (
             <div className={styles.recentStudiosSection}>
               <div className={styles.recentStudiosHeader}>
+                {/* oxlint-disable-next-line rbx/no-hardcoded-translation-string -- pre-existing English copy without a translation key */}
                 <div className='text-heading-medium'>Browse studios</div>
                 <Link href={allStudiosHref} className={styles.recentStudiosSeeAll}>
+                  {/* oxlint-disable-next-line rbx/no-hardcoded-translation-string -- pre-existing English copy without a translation key */}
                   <span>See all studios</span>
                   <span aria-hidden='true'>{'>'}</span>
                 </Link>
@@ -223,6 +228,7 @@ export const FindJobsV2Container: React.FC = () => {
               </div>
             </div>
           ) : null}
+          {/* oxlint-disable-next-line rbx/no-hardcoded-translation-string -- pre-existing English copy without a translation key */}
           <div className={`text-heading-medium ${styles.browseJobsHeading}`}>Browse jobs</div>
           <JobFilters
             filters={filters}
@@ -251,5 +257,3 @@ export const FindJobsV2Container: React.FC = () => {
     </>
   );
 };
-
-export default FindJobsV2Container;

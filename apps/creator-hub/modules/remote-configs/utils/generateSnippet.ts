@@ -17,7 +17,7 @@ export const getEscapedLuaKey = (key: string): string => {
   return snakeCase.replaceAll(/[^a-zA-Z0-9_]/g, '_');
 };
 
-export const getEscapedLuaIdentifier = (key: string): string => {
+const getEscapedLuaIdentifier = (key: string): string => {
   const cleaned = key.replaceAll(/[^a-zA-Z0-9_]/g, '_').replaceAll(/_+/g, '_');
   if (!cleaned) {
     return '';
@@ -31,7 +31,7 @@ export const getEscapedLuaIdentifier = (key: string): string => {
 const generateSnippet = (key: string, isTargetingConfigsEnabled = false): string => {
   const luaKey = getEscapedLuaKey(key);
   const valueIdentifier = getEscapedLuaIdentifier(key) || 'value';
-  const escapedKeyLiteral = key.replaceAll(/\\/g, '\\\\').replaceAll(/"/g, '\\"');
+  const escapedKeyLiteral = key.replaceAll('\\', '\\\\').replaceAll('"', '\\"');
 
   if (isTargetingConfigsEnabled) {
     return `local ConfigService = game:GetService("ConfigService")

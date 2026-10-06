@@ -1,5 +1,5 @@
-import Link from 'next/link';
 import React from 'react';
+import Link from 'next/link';
 import { useTranslation } from '@rbx/intl';
 import { Breadcrumbs, Link as UILink, Typography } from '@rbx/ui';
 import styles from './Layout.module.css';
@@ -27,6 +27,7 @@ export const TalentHubBreadcrumbs: React.FC<TalentHubBreadcrumbsProps> = ({ crum
 
   return (
     <nav aria-label='Breadcrumb' className='items-center min-width-0 flex'>
+      {/* oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- pre-existing; swapping in a Foundation class would change styling */}
       <span className={`${styles.mobileOnly} font-semibold content-emphasis text-body-medium`}>
         {translate('Heading.Talent')}
       </span>
@@ -43,7 +44,8 @@ export const TalentHubBreadcrumbs: React.FC<TalentHubBreadcrumbsProps> = ({ crum
               color='inherit'
               className={
                 isLast
-                  ? 'font-semibold content-emphasis text-body-medium'
+                  ? // oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- pre-existing; swapping in a Foundation class would change styling
+                    'font-semibold content-emphasis text-body-medium'
                   : 'content-muted text-body-medium'
               }
               aria-current={isLast ? 'page' : undefined}>
@@ -64,5 +66,3 @@ export const TalentHubBreadcrumbs: React.FC<TalentHubBreadcrumbsProps> = ({ crum
     </nav>
   );
 };
-
-export default TalentHubBreadcrumbs;

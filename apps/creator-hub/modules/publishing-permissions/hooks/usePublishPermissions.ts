@@ -3,7 +3,7 @@ import type { CreatorPublishPermissionsResponse } from '@rbx/client-core-content
 import { useAuthentication } from '@modules/authentication/providers';
 import coreContentClient from '@modules/clients/coreContent';
 
-export const publishPermissionsQueryKey = (userId?: number) =>
+const publishPermissionsQueryKey = (userId?: number) =>
   ['publishPermissions', userId ?? null] as const;
 
 interface UsePublishPermissionsOptions {

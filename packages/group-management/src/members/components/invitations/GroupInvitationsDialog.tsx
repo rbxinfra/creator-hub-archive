@@ -75,7 +75,7 @@ const createLogParams = (
   return logParams;
 };
 
-export const GroupInvitationsDialog: FunctionComponent<
+const GroupInvitationsDialog: FunctionComponent<
   React.PropsWithChildren<GroupInvitationsDialogProps>
 > = ({ open, onClose }) => {
   const { organization, navigation, showToast, unifiedLogger } = useCurrentGroup();

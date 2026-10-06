@@ -927,7 +927,7 @@ const SignalRInitializer: React.FC<{ children?: React.ReactNode }> = ({
   return <>{initializerChildren}</>;
 };
 
-export const NotificationBell: FunctionComponent<NotificationBellProps> = ({ user, ...props }) => {
+const NotificationBell: FunctionComponent<NotificationBellProps> = ({ user, ...props }) => {
   const { sendEvent, enableNotificationsM2 } = useNavigationConfigs();
 
   if (user === null || !user.id) {

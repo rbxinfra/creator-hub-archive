@@ -8,5 +8,3 @@ const gamesApiV1 = new GamesApiV1(defaultConfiguration);
 export const getGameDetails = (universeIds: number[]) => {
   return gamesApiV1.v1GamesGet({ universeIds });
 };
-
-export default getGameDetails;

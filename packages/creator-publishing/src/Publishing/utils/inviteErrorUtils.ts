@@ -31,5 +31,3 @@ export const getInviteErrorTranslationKey = (error: unknown): string => {
       return 'Description.FailedToInvite';
   }
 };
-
-export default getInviteErrorTranslationKey;

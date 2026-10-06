@@ -16,7 +16,6 @@ export const RAIL_DIVIDER_WIDTH = 1;
 export const PRIMARY_RAIL_DRAWER_Z_INDEX = 100;
 // NOTE (@mbae, 2026-02-09): foundation-web-portal-zindex uses 1050 zIndex, which conflicts if we don't set this directly on the primaryRail
 export const PRIMARY_RAIL_Z_INDEX = 1049;
-export const TRANSITION_TIME = 200;
 export const COMPACT_TRANSITION_DURATION = 225;
 export const COLUMN_WIDTH = 190;
 

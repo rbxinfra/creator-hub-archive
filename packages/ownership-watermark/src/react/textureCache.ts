@@ -135,7 +135,7 @@ export function resolveWatermarkStrength(hostLuma: number | null | undefined): n
  * backdrops get clipped to reduce visible peaks; light backdrops are
  * not clipped (excursion is already below JND).
  */
-export function resolveWatermarkClip(hostLuma: number | null | undefined): number | null {
+function resolveWatermarkClip(hostLuma: number | null | undefined): number | null {
   const resolved = hostLuma ?? DEFAULT_CARRIER_HOST_LUMA;
   return resolved < DARK_HOST_LUMA_THRESHOLD ? DARK_CLIP_EXCURSION : null;
 }

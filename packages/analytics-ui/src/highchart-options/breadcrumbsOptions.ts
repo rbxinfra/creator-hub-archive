@@ -55,5 +55,3 @@ export const useTreemapBreadcrumbOptions = (): PlotTreemapBreadcrumbsOptions => 
     [breadcrumbFormatter, theme],
   );
 };
-
-export default useTreemapBreadcrumbOptions;

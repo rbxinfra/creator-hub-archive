@@ -34,7 +34,7 @@ function toPrimaryRole(profile: TalentProfileViewModel): string {
   return first;
 }
 
-export const ProfileReadView: React.FC<ProfileReadViewProps> = ({ profile, onEdit }) => {
+const ProfileReadView: React.FC<ProfileReadViewProps> = ({ profile, onEdit }) => {
   return (
     <div className='gap-large flex flex-col'>
       <div className={styles.pageHeader}>
@@ -53,6 +53,7 @@ export const ProfileReadView: React.FC<ProfileReadViewProps> = ({ profile, onEdi
           ) : null}
           <div className='gap-xxsmall flex flex-col'>
             <div className='text-heading-medium'>
+              {/* oxlint-disable-next-line rbx/no-hardcoded-translation-string -- pre-existing English copy without a translation key */}
               {profile.displayName || profile.robloxUsername || 'Talent profile'}
             </div>
             {profile.robloxUsername ? (
@@ -62,22 +63,27 @@ export const ProfileReadView: React.FC<ProfileReadViewProps> = ({ profile, onEdi
           </div>
         </div>
         <div className={styles.pageHeaderActions}>
+          {/* oxlint-disable rbx/no-hardcoded-translation-string -- pre-existing English copy without a translation key */}
           <Button variant='Standard' size='Medium' onClick={onEdit}>
             Edit profile
           </Button>
+          {/* oxlint-enable rbx/no-hardcoded-translation-string */}
         </div>
       </div>
 
       <div className='gap-large flex flex-col'>
         <div className='gap-small flex flex-col'>
+          {/* oxlint-disable-next-line better-tailwindcss/no-unknown-classes, rbx/no-hardcoded-translation-string -- pre-existing English copy and non-Foundation class; changing either alters what renders */}
           <h2 className='m-0 text-heading-small'>About</h2>
           <div className='text-body-large'>{profile.bio || '\u2014'}</div>
         </div>
 
         <div className='flex flex-col'>
+          {/* oxlint-disable-next-line better-tailwindcss/no-unknown-classes, rbx/no-hardcoded-translation-string -- pre-existing English copy and non-Foundation class; changing either alters what renders */}
           <h2 className='m-0 text-heading-small'>Information</h2>
 
           <div className={styles.infoRow}>
+            {/* oxlint-disable-next-line rbx/no-hardcoded-translation-string -- pre-existing English copy without a translation key */}
             <span className='content-muted text-body-medium shrink-0'>Email</span>
             <span className={`text-body-medium ${styles.infoRowValue}`}>
               {profile.contactEmail || '\u2014'}
@@ -85,6 +91,7 @@ export const ProfileReadView: React.FC<ProfileReadViewProps> = ({ profile, onEdi
           </div>
 
           <div className={styles.infoRow}>
+            {/* oxlint-disable-next-line rbx/no-hardcoded-translation-string -- pre-existing English copy without a translation key */}
             <span className='content-muted text-body-medium shrink-0'>Website</span>
             <span className={`text-body-medium ${styles.infoRowValue}`}>
               {profile.website ? (
@@ -98,6 +105,7 @@ export const ProfileReadView: React.FC<ProfileReadViewProps> = ({ profile, onEdi
           </div>
 
           <div className={styles.infoRow}>
+            {/* oxlint-disable-next-line rbx/no-hardcoded-translation-string -- pre-existing English copy without a translation key */}
             <span className='content-muted text-body-medium shrink-0'>Location</span>
             <span className={`text-body-medium ${styles.infoRowValue}`}>
               {profile.location || '\u2014'}
@@ -105,6 +113,7 @@ export const ProfileReadView: React.FC<ProfileReadViewProps> = ({ profile, onEdi
           </div>
 
           <div className={styles.infoRow}>
+            {/* oxlint-disable-next-line rbx/no-hardcoded-translation-string -- pre-existing English copy without a translation key */}
             <span className='content-muted text-body-medium shrink-0'>Open to relocation?</span>
             <span className={`text-body-medium ${styles.infoRowValue}`}>
               {toRelocationLabel(profile)}

@@ -22,9 +22,6 @@ export const asNumberTypedId = (id: string): number => id as unknown as number;
 
 const BASIS_POINT_FRACTION_DIGITS = 2;
 
-// Kept for compatibility with the percent input on the master baseline.
-export const PERCENT_FRACTION_DIGITS = BASIS_POINT_FRACTION_DIGITS;
-
 /** Coerce wire/display values to a safe integer basis-point amount. */
 export const asSafeBasisPoints = (value: unknown): number => {
   if (typeof value === 'number' && Number.isSafeInteger(value)) {

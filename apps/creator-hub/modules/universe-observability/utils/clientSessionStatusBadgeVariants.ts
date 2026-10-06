@@ -4,7 +4,7 @@ import { MISSING_VALUE_PLACEHOLDER } from './clientSessionFormatters';
 
 const MISSING_STATUS_BADGE_VARIANT: TStatusBadgeVariant = 'Standard';
 
-export const CLIENT_SESSION_STATUS_BADGE_VARIANTS = {
+const CLIENT_SESSION_STATUS_BADGE_VARIANTS = {
   [ClientSessionExitReason.Active]: 'Success',
   [ClientSessionExitReason.Ended]: 'Standard',
   [ClientSessionExitReason.Crashed]: 'Alert',

@@ -1,4 +1,4 @@
-export const CHANGELOG_TAG_LABELS = [
+const CHANGELOG_TAG_LABELS = [
   'Featured',
   'Studio',
   'Engine',

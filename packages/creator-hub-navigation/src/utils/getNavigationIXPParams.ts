@@ -117,7 +117,7 @@ export async function fetchNavigationIXPParametersForLayer(
   return data;
 }
 
-export async function getNavigationIXPParamsUncached(
+async function getNavigationIXPParamsUncached(
   target: TBuildTarget,
   environment: TTargetEnvironment,
   params: Record<string, string>,

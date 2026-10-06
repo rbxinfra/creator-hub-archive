@@ -3,7 +3,7 @@ import { skipToken, useQuery } from '@tanstack/react-query';
 import type { ThumbnailTypes } from '@rbx/thumbnails';
 import { ThumbnailClient } from '@rbx/thumbnails';
 
-export const getWorkspaceThumbnailQueryKey = (thumbnailType: ThumbnailTypes, targetId: number) =>
+const getWorkspaceThumbnailQueryKey = (thumbnailType: ThumbnailTypes, targetId: number) =>
   ['workspaceThumbnail', thumbnailType, targetId] as const;
 
 const useGetWorkspaceThumbnail = (

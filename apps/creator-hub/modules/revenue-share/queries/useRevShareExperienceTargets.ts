@@ -25,7 +25,7 @@ export type RevShareExperienceTargetPage = {
   hasNextPage: boolean;
 };
 
-export const revShareExperienceTargetKey = (managingGroupId: string) =>
+const revShareExperienceTargetKey = (managingGroupId: string) =>
   ['revenueShareAgreements', 'targetInventory', 'experiences', managingGroupId] as const;
 
 const EMPTY_ITEMS: RevShareExperienceTargetItem[] = [];

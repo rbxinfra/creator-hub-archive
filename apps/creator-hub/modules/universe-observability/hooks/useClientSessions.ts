@@ -8,10 +8,7 @@ export type UseClientSessionsParams = SessionFilterOptions & {
   readonly universeId: number | undefined;
 };
 
-export const getClientSessionsQueryKey = ({
-  universeId,
-  ...filterOptions
-}: UseClientSessionsParams) =>
+const getClientSessionsQueryKey = ({ universeId, ...filterOptions }: UseClientSessionsParams) =>
   ['universe-observability', 'client-sessions', { universeId, ...filterOptions }] as const;
 
 const parseClientSession = (session: PlaySession): ClientSession[] => {

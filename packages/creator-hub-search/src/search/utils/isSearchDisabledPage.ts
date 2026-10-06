@@ -14,5 +14,3 @@ export function isSearchDisabledPage(): boolean {
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
   );
 }
-
-export default isSearchDisabledPage;

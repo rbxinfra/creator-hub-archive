@@ -201,8 +201,6 @@ export function useRevShareRecipientNames(
   };
 }
 
-export const targetKey = (target: RevShareTarget) => `${target.type}:${target.id}`;
-
 export type ProposeRevShareArgs = {
   target: RevShareTarget;
   activeRevShareId: string | null;

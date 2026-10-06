@@ -200,5 +200,3 @@ export const TalentHubSideNav: FC = () => {
     </nav>
   );
 };
-
-export default TalentHubSideNav;

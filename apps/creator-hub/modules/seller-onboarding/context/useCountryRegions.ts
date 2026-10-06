@@ -5,7 +5,7 @@ import type { CountryRegionsRequest } from '@modules/clients/countryRegions';
 import countryRegionsClient from '@modules/clients/countryRegions';
 import { useAsyncAction } from '@modules/clients/utils';
 
-export function useCountryRegionsGivenLocale(locale: Locale | null) {
+function useCountryRegionsGivenLocale(locale: Locale | null) {
   const [countryRegionsList, setCountryRegionsList] = useState<
     RobloxLocaleApiCountryRegion[] | null
   >();

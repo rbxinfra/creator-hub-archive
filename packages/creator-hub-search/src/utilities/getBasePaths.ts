@@ -34,7 +34,7 @@ export function getCreatorHubDocsBaseUrl(robloxSiteDomain: string): string {
  * @param robloxSiteDomain - The Roblox site domain (e.g., 'roblox.com')
  * @returns The BEDEV2 API base URL (e.g., 'https://apis.roblox.com')
  */
-export function getBedev2BasePath(robloxSiteDomain: string): string {
+function getBedev2BasePath(robloxSiteDomain: string): string {
   // Handle luobu production specially
   if (robloxSiteDomain === 'roblox.qq.com') {
     return 'https://apis.api.robloxdev.cn';

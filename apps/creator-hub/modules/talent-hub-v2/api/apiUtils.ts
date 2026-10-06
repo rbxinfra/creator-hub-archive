@@ -33,7 +33,7 @@ function toApiErrorBody(value: unknown): ApiErrorBody {
     return {};
   }
 
-  const errorsValue = Reflect.get(value, 'errors');
+  const errorsValue: unknown = Reflect.get(value, 'errors');
   const errors: Record<string, string[]> = {};
   if (isRecord(errorsValue)) {
     Object.entries(errorsValue).forEach(([key, entryValue]) => {
@@ -44,14 +44,16 @@ function toApiErrorBody(value: unknown): ApiErrorBody {
     });
   }
 
+  const type: unknown = Reflect.get(value, 'type');
+  const title: unknown = Reflect.get(value, 'title');
+  const status: unknown = Reflect.get(value, 'status');
+  const detail: unknown = Reflect.get(value, 'detail');
+
   return {
-    type: typeof Reflect.get(value, 'type') === 'string' ? Reflect.get(value, 'type') : undefined,
-    title:
-      typeof Reflect.get(value, 'title') === 'string' ? Reflect.get(value, 'title') : undefined,
-    status:
-      typeof Reflect.get(value, 'status') === 'number' ? Reflect.get(value, 'status') : undefined,
-    detail:
-      typeof Reflect.get(value, 'detail') === 'string' ? Reflect.get(value, 'detail') : undefined,
+    type: typeof type === 'string' ? type : undefined,
+    title: typeof title === 'string' ? title : undefined,
+    status: typeof status === 'number' ? status : undefined,
+    detail: typeof detail === 'string' ? detail : undefined,
     errors: Object.keys(errors).length > 0 ? errors : undefined,
   };
 }
@@ -60,15 +62,11 @@ export function hasResponseStatus(err: unknown): err is { response: { status: nu
   if (!isRecord(err)) {
     return false;
   }
-  const response = Reflect.get(err, 'response');
+  const response: unknown = Reflect.get(err, 'response');
   if (!isRecord(response)) {
     return false;
   }
   return typeof Reflect.get(response, 'status') === 'number';
-}
-
-export function isApiRequestError(err: unknown): err is ApiRequestError {
-  return err instanceof Error && hasResponseStatus(err);
 }
 
 export async function handleResponse<T>(response: Response): Promise<T> {
@@ -80,6 +78,7 @@ export async function handleResponse<T>(response: Response): Promise<T> {
     } catch {
       /* non-JSON response */
     }
+    // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- an empty detail or title falls back to the next message
     const message = body.detail || body.title || `HTTP ${response.status}`;
     const requestError: ApiRequestError = Object.assign(new Error(message), {
       response: { status: response.status },
@@ -87,6 +86,7 @@ export async function handleResponse<T>(response: Response): Promise<T> {
     });
     throw requestError;
   }
+  // oxlint-disable-next-line typescript/no-unsafe-return -- callers supply the expected response body type as T
   return response.json();
 }
 

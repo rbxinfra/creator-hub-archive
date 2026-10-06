@@ -138,7 +138,7 @@ export const metricToDraft = (metric: CustomMetric): CustomMetricDraft => {
 // The draft's leading primary-selection value (custom event / currency / funnel
 // name — the first selection for the category), or null if not yet chosen. Used
 // to seed the auto-generated name.
-export const getPrimaryValue = (draft: CustomMetricDraft): string | null => {
+const getPrimaryValue = (draft: CustomMetricDraft): string | null => {
   const [firstSelection] = PRIMARY_SELECTIONS_BY_CATEGORY[draft.category];
   return draft[firstSelection.field];
 };
@@ -186,7 +186,7 @@ export const draftToMetric = (draft: CustomMetricDraft, id: string): CustomMetri
 // How many filter values are listed inline in the auto-generated name before
 // the remainder is collapsed into a "+N more" suffix (see the auto-naming
 // spec). Keeps long names readable while still surfacing the leading filters.
-export const AUTO_METRIC_NAME_MAX_SHOWN_FILTERS = 2;
+const AUTO_METRIC_NAME_MAX_SHOWN_FILTERS = 2;
 
 // Localized copy needed to build a metric name. Injected (rather than resolved
 // inside this util) so the generated name is localized to the creator's locale

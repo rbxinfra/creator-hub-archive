@@ -29,7 +29,7 @@ type TShowMoreCardProps = {
   onClick?: () => void;
 };
 
-export const ShowMoreCard: FunctionComponent<React.PropsWithChildren<TShowMoreCardProps>> = ({
+const ShowMoreCard: FunctionComponent<React.PropsWithChildren<TShowMoreCardProps>> = ({
   url,
   headerText,
   descriptionText,

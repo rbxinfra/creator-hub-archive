@@ -11,43 +11,6 @@ import type {
 import { isMocksEnabled, isNoProfileMockEnabled, TH2_QUERY_OPTIONS } from '../utils';
 
 /**
- * Fetch a talent profile by Roblox user id. Callers pass a numeric Roblox user
- * id (the same one that identifies accounts everywhere else in the product).
- * Used by recruiter views that look up a known applicant's profile.
- */
-export function useTalentProfile(userId: number | string | undefined) {
-  const mocks = isMocksEnabled();
-  let numericUserId: number | undefined;
-  if (typeof userId === 'string') {
-    numericUserId = Number(userId);
-  } else if (typeof userId === 'number') {
-    numericUserId = userId;
-  } else {
-    numericUserId = undefined;
-  }
-  return useQuery<ApiTalentProfile>({
-    queryKey:
-      numericUserId !== undefined
-        ? th2QueryKeys.talentProfile.profile(String(numericUserId))
-        : th2QueryKeys.talentProfile.placeholder,
-    queryFn:
-      numericUserId !== undefined || mocks
-        ? async () => {
-            if (mocks) {
-              const { MOCK_TALENT_PROFILE_V2 } = await import('../mocks/mockData');
-              return MOCK_TALENT_PROFILE_V2;
-            }
-            if (numericUserId === undefined) {
-              throw new Error('Missing required user id');
-            }
-            return talentProfileClient.getTalentProfile(numericUserId);
-          }
-        : skipToken,
-    ...TH2_QUERY_OPTIONS,
-  });
-}
-
-/**
  * "My profile" fetches `/api/TalentProfiles/{userId}` using the authenticated
  * user id from `useAuthentication()`. The left-nav user selector uses the
  * same user id, so there's no separate lookup. Returns `null` (not an error)

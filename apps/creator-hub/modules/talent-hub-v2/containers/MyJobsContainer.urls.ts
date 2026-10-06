@@ -2,7 +2,7 @@ import { JobStatus } from '../types';
 import type { JobsListJobsRequest } from '../types';
 
 export type TalentHubQuery = Record<string, string | string[] | undefined>;
-export const TALENT_HUB_QUERY_KEYS = ['th2', 'th2m2', 'mocks', 'local'] as const;
+const TALENT_HUB_QUERY_KEYS = ['th2', 'th2m2', 'mocks', 'local'] as const;
 
 export function buildTalentHubQueryString(query: TalentHubQuery): string {
   const qs = new URLSearchParams();

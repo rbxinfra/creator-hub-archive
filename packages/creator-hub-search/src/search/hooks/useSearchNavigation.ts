@@ -18,7 +18,7 @@ export enum ESearchNavigationElement {
 export const SEARCH_INPUT_ID = 'search-input';
 
 // Type-safe selectors
-export const SELECTORS = {
+const SELECTORS = {
   searchInput: `#${SEARCH_INPUT_ID}`,
   listItems: `[${SearchableContainer.List}] [data-search-navigation-element="${ESearchNavigationElement.ListItem}"]`,
   chips: `[${SearchableContainer.Chips}] [data-search-navigation-element="${ESearchNavigationElement.Chip}"]`,

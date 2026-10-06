@@ -6,7 +6,7 @@ import {
   type SessionPlacesWithVersions,
 } from '../types/SessionPlacesWithVersions';
 
-export const getSessionPlacesWithVersionsQueryKey = (universeId: number | undefined) =>
+const getSessionPlacesWithVersionsQueryKey = (universeId: number | undefined) =>
   ['universe-observability', 'session-places-with-versions', { universeId }] as const;
 
 export {

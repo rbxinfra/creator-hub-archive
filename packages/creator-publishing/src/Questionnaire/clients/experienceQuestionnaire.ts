@@ -76,11 +76,7 @@ export type {
   ImageLink,
   VideoLink,
 } from '@rbx/client-experience-questionnaire/v1';
-export {
-  TextBoxValidationType,
-  EligibilityType,
-  MetadataStatus,
-} from '@rbx/client-experience-questionnaire/v1';
+export { TextBoxValidationType, MetadataStatus } from '@rbx/client-experience-questionnaire/v1';
 
 export type {
   Answer as AnswerV2,
@@ -106,7 +102,6 @@ export type {
   ImageLink as ImageLinkV2,
   VideoLink as VideoLinkV2,
 } from '@rbx/client-experience-questionnaire-v2/v2';
-export { TextBoxValidationType as TextBoxValidationTypeV2 } from '@rbx/client-experience-questionnaire-v2/v2';
 
 // Built lazily on first use (not at import) so the host's `configureCreatorPublishingClients` runs
 // before `createClientConfiguration` reads the injected logger.

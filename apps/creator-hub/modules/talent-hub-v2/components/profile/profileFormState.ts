@@ -24,7 +24,7 @@ export type FormState = {
   preferredJobType: JobType;
 };
 
-export const EMPTY_FORM_STATE: FormState = {
+const EMPTY_FORM_STATE: FormState = {
   displayName: '',
   jobFunction: '',
   bio: '',
@@ -39,7 +39,7 @@ export const EMPTY_FORM_STATE: FormState = {
 
 export const JOB_FUNCTION_OPTIONS = getUniqueJobFunctionOptions();
 
-export function isJobFunction(value: number): value is JobFunction {
+function isJobFunction(value: number): value is JobFunction {
   return Object.hasOwn(API_JOB_FUNCTION_LABELS, value);
 }
 

@@ -255,7 +255,7 @@ const useCustomMetricDrawerLabels = (): CustomMetricDrawerLabels => {
     // well while the dropdown keeps its descriptive labels.
     calculationShortLabel: {
       [CustomMetricCalculation.AverageCustomValue]: tPendingTranslation(
-        'Avg',
+        'avg',
         'Short calculation label in an auto-generated metric name: average value per participant.',
         translationKey(
           'Label.CustomMetricNameCalc.AverageCustomValue',
@@ -263,7 +263,7 @@ const useCustomMetricDrawerLabels = (): CustomMetricDrawerLabels => {
         ),
       ),
       [CustomMetricCalculation.AverageCustomValueAllUsers]: tPendingTranslation(
-        'All-user avg',
+        'all-user avg',
         'Short calculation label in an auto-generated metric name: average value per all users.',
         translationKey(
           'Label.CustomMetricNameCalc.AverageCustomValueAllUsers',
@@ -271,7 +271,7 @@ const useCustomMetricDrawerLabels = (): CustomMetricDrawerLabels => {
         ),
       ),
       [CustomMetricCalculation.CustomPenetration]: tPendingTranslation(
-        'Participation',
+        'participation',
         'Short calculation label in an auto-generated metric name: participation (% all users).',
         translationKey(
           'Label.CustomMetricNameCalc.CustomPenetration',
@@ -279,7 +279,7 @@ const useCustomMetricDrawerLabels = (): CustomMetricDrawerLabels => {
         ),
       ),
       [CustomMetricCalculation.AverageNetCurrencyDelta]: tPendingTranslation(
-        'Net avg',
+        'net avg',
         'Short calculation label in an auto-generated metric name: net amount per participant.',
         translationKey(
           'Label.CustomMetricNameCalc.AverageNetCurrencyDelta',
@@ -287,7 +287,7 @@ const useCustomMetricDrawerLabels = (): CustomMetricDrawerLabels => {
         ),
       ),
       [CustomMetricCalculation.AverageCurrencySourceDelta]: tPendingTranslation(
-        'Source avg',
+        'source avg',
         'Short calculation label in an auto-generated metric name: source amount per participant.',
         translationKey(
           'Label.CustomMetricNameCalc.AverageCurrencySourceDelta',
@@ -295,7 +295,7 @@ const useCustomMetricDrawerLabels = (): CustomMetricDrawerLabels => {
         ),
       ),
       [CustomMetricCalculation.AverageCurrencySinkDelta]: tPendingTranslation(
-        'Sink avg',
+        'sink avg',
         'Short calculation label in an auto-generated metric name: sink amount per participant.',
         translationKey(
           'Label.CustomMetricNameCalc.AverageCurrencySinkDelta',
@@ -303,7 +303,7 @@ const useCustomMetricDrawerLabels = (): CustomMetricDrawerLabels => {
         ),
       ),
       [CustomMetricCalculation.PerUserFunnelConversion]: tPendingTranslation(
-        'User conversion',
+        'user conversion',
         'Short calculation label in an auto-generated metric name: per-user conversion %.',
         translationKey(
           'Label.CustomMetricNameCalc.PerUserFunnelConversion',
@@ -311,7 +311,7 @@ const useCustomMetricDrawerLabels = (): CustomMetricDrawerLabels => {
         ),
       ),
       [CustomMetricCalculation.PerInstanceFunnelConversion]: tPendingTranslation(
-        'Funnel session conversion',
+        'funnel session conversion',
         'Short calculation label in an auto-generated metric name: per-funnel session conversion %.',
         translationKey(
           'Label.CustomMetricNameCalc.PerInstanceFunnelConversion',

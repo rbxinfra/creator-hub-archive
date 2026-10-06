@@ -77,7 +77,7 @@ type TargetingClausesToTargetingCriteriaOptions = {
   shouldPreserveEmptyRule?: boolean;
 };
 
-export function isCompleteTargetingClause(clause: TargetingClauseFormData): boolean {
+function isCompleteTargetingClause(clause: TargetingClauseFormData): boolean {
   return (
     clause.dimension !== undefined && clause.operator !== undefined && clause.values.length > 0
   );

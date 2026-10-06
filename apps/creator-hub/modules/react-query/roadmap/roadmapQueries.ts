@@ -118,5 +118,3 @@ export function useToggleRoadmapLike(options: ToggleRoadmapLikeOptions = {}) {
     },
   });
 }
-
-export default useGetRoadmapItems;

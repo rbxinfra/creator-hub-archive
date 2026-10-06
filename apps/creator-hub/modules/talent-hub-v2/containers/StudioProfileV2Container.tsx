@@ -255,9 +255,11 @@ export const StudioProfileV2Container: React.FC<StudioProfileV2ContainerProps> =
   if (studioError || !studio) {
     return (
       <ErrorState
+        // oxlint-disable rbx/no-hardcoded-translation-string -- pre-existing English copy without a translation key
         title='Unable to load studio'
         description='Please try again in a moment.'
         actionLabel='Try again'
+        // oxlint-enable rbx/no-hardcoded-translation-string
         onAction={() => {
           void refetch();
         }}
@@ -268,6 +270,7 @@ export const StudioProfileV2Container: React.FC<StudioProfileV2ContainerProps> =
   return (
     <>
       <Head>
+        {/* oxlint-disable-next-line rbx/no-hardcoded-translation-string -- pre-existing English copy without a translation key */}
         <title>{`${studio.name} - Talent Hub`}</title>
         <meta
           name='description'
@@ -316,6 +319,7 @@ export const StudioProfileV2Container: React.FC<StudioProfileV2ContainerProps> =
                 />
                 <div className='min-width-0 gap-xsmall flex flex-col'>
                   <div className='text-heading-medium text-truncate-end'>{studio.name}</div>
+                  {/* oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- pre-existing; swapping in a Foundation class would change styling */}
                   <div className='flex-wrap items-center gap-xsmall flex'>
                     {studioGroupHref ? (
                       <a
@@ -470,5 +474,3 @@ export const StudioProfileV2Container: React.FC<StudioProfileV2ContainerProps> =
     </>
   );
 };
-
-export default StudioProfileV2Container;

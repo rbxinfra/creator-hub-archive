@@ -18,8 +18,8 @@ import { LOGO_SIZE_MEDIUM, LOGO_SIZE_LARGE } from '../../constants';
 import type { JobViewModel } from '../../types';
 import type { ApplyDisabledBanner } from '../../utils';
 import StudioLogo from '../shared/StudioLogo';
-import VerifiedBadgeIcon from '../shared/VerifiedBadgeIcon';
-import CloseJobDialog from './CloseJobDialog';
+import { VerifiedBadgeIcon } from '../shared/VerifiedBadgeIcon';
+import { CloseJobDialog } from './CloseJobDialog';
 import styles from '../shared/Layout.module.css';
 
 type JobDetailPanelProps = {
@@ -139,6 +139,7 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
       {responsibilities.length > 0 ? (
         <ul
           className={clsx(
+            // oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- pre-existing; swapping in a Foundation class would change styling
             'list-disc padding-left-medium text-body-medium content-muted',
             styles.bulletList,
             styles.preWrapText,
@@ -159,6 +160,7 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
       {requirements.length > 0 ? (
         <ul
           className={clsx(
+            // oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- pre-existing; swapping in a Foundation class would change styling
             'list-disc padding-left-medium text-body-medium content-muted',
             styles.bulletList,
             styles.preWrapText,
@@ -244,6 +246,7 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
           title={applyDisabledTooltip}
           contentClassName={styles.applyDisabledTooltipContent}>
           <TooltipTrigger asChild>
+            {/* oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- pre-existing; swapping in a Foundation class would change styling */}
             <span className='flex flex-1'>
               <Button variant='Emphasis' size='Medium' isDisabled className='width-full'>
                 {applyLabel ?? translate('Action.Apply')}
@@ -304,6 +307,7 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
           <div className={`flex flex-col min-width-0 ${isDrawer ? 'gap-xxsmall' : 'gap-xsmall'}`}>
             <div className={titleClass}>{job.title}</div>
             {!hideStudioHeader && (
+              // oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- pre-existing; swapping in a Foundation class would change styling
               <div className='flex items-center gap-xsmall flex-wrap'>
                 <a
                   href={resolvedStudioHref}
@@ -316,6 +320,7 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
             )}
           </div>
         </div>
+        {/* oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- pre-existing; swapping in a Foundation class would change styling */}
         {headerActions ? <div className='flex-shrink-0'>{headerActions}</div> : null}
       </div>
       {headerSupplement}
@@ -396,5 +401,3 @@ export const JobDetailPanel: React.FC<JobDetailPanelProps> = ({
     </div>
   );
 };
-
-export default JobDetailPanel;

@@ -12,5 +12,3 @@ export function getResponseFromError(e: unknown) {
 
   return null;
 }
-
-export default getResponseFromError;

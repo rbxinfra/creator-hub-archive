@@ -57,9 +57,11 @@ export const ProfileCreations: React.FC<ProfileCreationsProps> = ({
   return (
     <div className='gap-small flex flex-col'>
       <div className='items-center gap-xxsmall flex'>
+        {/* oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- pre-existing; swapping in a Foundation class would change styling */}
         <h2 className='m-0 text-heading-small'>{title}</h2>
         <Tooltip
           position='top-center'
+          // oxlint-disable-next-line rbx/no-hardcoded-translation-string -- pre-existing English copy without a translation key
           title='Creations are self-reported. We recommend verifying work experience with applicants.'>
           <TooltipTrigger asChild>
             <span className='items-center content-muted inline-flex'>
@@ -118,6 +120,7 @@ export const ProfileCreations: React.FC<ProfileCreationsProps> = ({
                 )}
                 <div className={`width-full flex flex-col ${styles.profileCreationCaption}`}>
                   <div className='text-title-small'>{name}</div>
+                  {/* oxlint-disable-next-line rbx/no-hardcoded-translation-string -- pre-existing English copy without a translation key */}
                   <div className='content-muted text-body-small'>Self-selected</div>
                 </div>
               </a>
@@ -128,5 +131,3 @@ export const ProfileCreations: React.FC<ProfileCreationsProps> = ({
     </div>
   );
 };
-
-export default ProfileCreations;

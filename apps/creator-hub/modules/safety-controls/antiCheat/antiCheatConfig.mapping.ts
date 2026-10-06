@@ -21,7 +21,7 @@ import {
  * Policy applied when the toggle enables hardware attestation: block limited and untrusted devices,
  * ignore trusted and established ones.
  */
-export const ENABLED_ATTESTATION_POLICY: AntiCheatHardwareAttestationPolicy = {
+const ENABLED_ATTESTATION_POLICY: AntiCheatHardwareAttestationPolicy = {
   trusted: AntiCheatEnforcementAction.Ignore,
   established: AntiCheatEnforcementAction.Ignore,
   limited: AntiCheatEnforcementAction.Block,

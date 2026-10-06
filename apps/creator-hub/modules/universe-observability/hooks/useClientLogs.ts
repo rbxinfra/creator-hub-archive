@@ -26,7 +26,7 @@ type ClientLogsQueryScope = {
   readonly placeId?: number;
 };
 
-export const getClientLogsQueryKey = ({
+const getClientLogsQueryKey = ({
   universeId,
   sessionId,
   jobId,

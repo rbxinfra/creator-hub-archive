@@ -42,6 +42,7 @@ export const RoleSelect: React.FC<RoleSelectProps> = ({ selectedRoles, onChange 
       value={displayedRoleIds}
       SelectProps={{
         MenuProps: {
+          // oxlint-disable-next-line typescript/no-deprecated -- moving to slotProps.paper is a separate MUI migration
           PaperProps: {
             className: 'max-height-[300px]',
           },
@@ -86,5 +87,3 @@ export const RoleSelect: React.FC<RoleSelectProps> = ({ selectedRoles, onChange 
     </Select>
   );
 };
-
-export default RoleSelect;

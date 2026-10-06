@@ -12,6 +12,7 @@ export function toStudioViewModel(studio: Studio): StudioViewModel {
     email: raw.email ?? undefined,
     description: raw.description ?? '',
     teamSize: raw.teamSize ?? undefined,
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- an undefined teamSize misses the label map and returns the fallback
     teamSizeLabel: getEnumLabel(API_TEAM_SIZE_LABELS, raw.teamSize as number, 'Team size'),
     location: raw.location ?? undefined,
     group: raw.group ?? undefined,
@@ -22,10 +23,6 @@ export function toStudioViewModel(studio: Studio): StudioViewModel {
     topExperienceUniverseIds: raw.topExperienceUniverseIds ?? undefined,
     createdAt: raw.createdAt ?? new Date(),
   };
-}
-
-export function useStudioViewModel(studio: Studio | undefined): StudioViewModel | undefined {
-  return useMemo(() => (studio ? toStudioViewModel(studio) : undefined), [studio]);
 }
 
 export function useStudiosViewModel(studios: Studio[] = []): StudioViewModel[] {

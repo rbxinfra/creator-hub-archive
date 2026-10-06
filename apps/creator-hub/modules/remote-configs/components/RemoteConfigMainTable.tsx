@@ -129,7 +129,6 @@ const columnConfigsWithoutSort: TableColumnConfigWithoutSort<RemoteConfigColumn>
     columnAlignment: 'right',
   },
 ] as const;
-export { columnConfigsWithoutSort as columnConfigs };
 
 export type ConfigEntryTableActions = {
   onDelete?: () => void;

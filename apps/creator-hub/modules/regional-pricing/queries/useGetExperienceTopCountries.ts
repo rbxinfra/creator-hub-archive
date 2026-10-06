@@ -10,7 +10,7 @@ type Options<TData = string[]> = Omit<
   'queryKey' | 'queryFn'
 >;
 
-export const getExperienceTopCountriesQueryKey = (universeId: number, locale?: Locale) =>
+const getExperienceTopCountriesQueryKey = (universeId: number, locale?: Locale) =>
   [rootQueryKey, universeId, experienceTopCountriesQueryKey, locale] as const;
 
 export function useGetExperienceTopCountries<TData = string[]>(

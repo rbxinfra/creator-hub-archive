@@ -106,5 +106,3 @@ export function SearchConfigProvider({
 export function useSearchConfig(): SearchConfig {
   return useContext(SearchConfigContext);
 }
-
-export default SearchConfigContext;

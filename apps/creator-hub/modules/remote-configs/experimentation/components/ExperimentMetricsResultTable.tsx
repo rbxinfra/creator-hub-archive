@@ -576,6 +576,10 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
                       dimmedLabel: !statsSig,
                       maximumDecimals: 2,
                       useWarningBackgroundWhenNotGood: statsSig,
+                      // A treatment value of 0 is a real result (e.g. the
+                      // variant drove the metric to 0), so still show the
+                      // −100% difference rather than suppressing the chip.
+                      allowZeroCurrent: true,
                     })
                   : undefined;
 

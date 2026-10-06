@@ -139,5 +139,3 @@ export const StudioFilters: React.FC<StudioFiltersProps> = ({ filters, onChange,
     </div>
   );
 };
-
-export default StudioFilters;

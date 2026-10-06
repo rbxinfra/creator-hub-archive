@@ -1,6 +1,6 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { logStudioCardClick, logStudiosPageView } from '../analytics';
 import PageContent from '../components/shared/PageContent';
 import { StudioFilters, type StudioFiltersState } from '../components/studios/StudioFilters';
@@ -88,12 +88,13 @@ export const FindStudiosV2Container: React.FC = () => {
 
   const handleReset = useCallback(() => setFilters({}), []);
   const handleRetry = useCallback(() => {
-    refetch();
+    void refetch();
   }, [refetch]);
 
   return (
     <>
       <Head>
+        {/* oxlint-disable-next-line rbx/no-hardcoded-translation-string -- pre-existing English copy without a translation key */}
         <title>Talent Hub Studios</title>
         <meta
           name='description'
@@ -122,5 +123,3 @@ export const FindStudiosV2Container: React.FC = () => {
     </>
   );
 };
-
-export default FindStudiosV2Container;

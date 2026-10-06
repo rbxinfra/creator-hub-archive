@@ -157,5 +157,3 @@ export const SearchInStoreItem: FunctionComponent<SearchInStoreItemProps> = ({
     </a>
   );
 };
-
-export default SearchInStoreItem;

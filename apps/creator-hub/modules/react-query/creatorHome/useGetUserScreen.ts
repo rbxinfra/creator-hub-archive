@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { CreatorHomeClient } from '@modules/clients/creatorHome';
 
-export const userScreenQueryKey = ['creatorHome', 'userScreen'] as const;
+const userScreenQueryKey = ['creatorHome', 'userScreen'] as const;
 
 function useGetUserScreen() {
   return useQuery({

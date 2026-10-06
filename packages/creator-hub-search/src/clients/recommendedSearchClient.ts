@@ -41,9 +41,9 @@ export const isRecommendedSearchEnabled = () =>
   process.env.recommendedSearchType === RecommendedSearchType.M1ReleaseVariant1 ||
   process.env.recommendedSearchType === RecommendedSearchType.M1ReleaseVariant2;
 
-export const isUnscored = () => process.env.recommendedSearchType === RecommendedSearchType.Titles;
+const isUnscored = () => process.env.recommendedSearchType === RecommendedSearchType.Titles;
 
-export const isScored = () =>
+const isScored = () =>
   process.env.recommendedSearchType === RecommendedSearchType.ScoredTitles ||
   process.env.recommendedSearchType === RecommendedSearchType.M1ReleaseVariant1 ||
   process.env.recommendedSearchType === RecommendedSearchType.M1ReleaseVariant2;
@@ -78,7 +78,7 @@ const isRecommendationData = (data: unknown): data is Data => {
 const isScoredSearchData = (data: SearchData): data is SearchData & ScoredRecommendationData =>
   'rrf' in data;
 
-export const processDatasets = (datasets: Data[][]): SearchData[] =>
+const processDatasets = (datasets: Data[][]): SearchData[] =>
   datasets
     .flat()
     .sort((a, b) => getRrfScore(b) - getRrfScore(a))
@@ -87,7 +87,7 @@ export const processDatasets = (datasets: Data[][]): SearchData[] =>
       searchValue: cleanSearchValue(data.value),
     }));
 
-export const initializeFuse = (dataset: SearchData[]) => {
+const initializeFuse = (dataset: SearchData[]) => {
   return new Fuse(dataset, {
     includeScore: true,
     includeMatches: true,

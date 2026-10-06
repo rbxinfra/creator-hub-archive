@@ -344,6 +344,7 @@ export const JobApplicationsContainer: React.FC<JobApplicationsContainerProps> =
   return (
     <>
       <Head>
+        {/* oxlint-disable-next-line rbx/no-hardcoded-translation-string -- pre-existing English copy without a translation key */}
         <title>{`${job?.title ?? 'Job'} - Applications - Talent Hub`}</title>
       </Head>
 
@@ -364,7 +365,9 @@ export const JobApplicationsContainer: React.FC<JobApplicationsContainerProps> =
           </div>
 
           <div className={styles.pageHeader}>
+            {/* oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- pre-existing; swapping in a Foundation class would change styling */}
             <div className='flex-wrap items-center min-width-0 gap-small flex'>
+              {/* oxlint-disable-next-line better-tailwindcss/no-unknown-classes, rbx/no-hardcoded-translation-string -- pre-existing English copy and non-Foundation class; changing either alters what renders */}
               <h1 className='m-0 text-heading-large'>{job?.title ?? 'Job'}</h1>
               {isJobClosed ? <Badge label={translate('Tab.Closed')} variant='Neutral' /> : null}
             </div>
@@ -388,6 +391,7 @@ export const JobApplicationsContainer: React.FC<JobApplicationsContainerProps> =
               variant='Inlined'>
               <TabsList>
                 <TabsTrigger value='applications'>
+                  {/* oxlint-disable-next-line rbx/no-hardcoded-translation-string -- pre-existing English copy without a translation key */}
                   {`Applications (${allApplicants.length})`}
                 </TabsTrigger>
                 <TabsTrigger value='details'>{translate('Tab.Details')}</TabsTrigger>
@@ -422,6 +426,7 @@ export const JobApplicationsContainer: React.FC<JobApplicationsContainerProps> =
                       {emptyApplicantsMessage}
                     </div>
                   ) : (
+                    // oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- pre-existing; swapping in a Foundation class would change styling
                     <div className={clsx('overflow-hidden radius-medium', styles.borderedCard)}>
                       <table className={styles.applicantTable}>
                         <thead>
@@ -435,6 +440,7 @@ export const JobApplicationsContainer: React.FC<JobApplicationsContainerProps> =
                             <th
                               className='content-muted text-label-medium'
                               aria-sort={getAriaSort('date', sortColumn, sortDir)}>
+                              {/* oxlint-disable-next-line react/forbid-elements -- pre-existing native control; a Foundation control would change styling */}
                               <button
                                 type='button'
                                 className={clsx(
@@ -448,10 +454,12 @@ export const JobApplicationsContainer: React.FC<JobApplicationsContainerProps> =
                             </th>
                             <th
                               className={clsx(
+                                // oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- pre-existing; swapping in a Foundation class would change styling
                                 'text-right content-muted text-label-medium',
                                 styles.starCell,
                               )}
                               aria-sort={getAriaSort('starred', sortColumn, sortDir)}>
+                              {/* oxlint-disable-next-line react/forbid-elements -- pre-existing native control; a Foundation control would change styling */}
                               <button
                                 type='button'
                                 className={styles.buttonReset}
@@ -519,5 +527,3 @@ export const JobApplicationsContainer: React.FC<JobApplicationsContainerProps> =
     </>
   );
 };
-
-export default JobApplicationsContainer;

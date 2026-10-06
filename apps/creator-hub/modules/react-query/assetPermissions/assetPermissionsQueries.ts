@@ -50,11 +50,11 @@ function getAssetOpenUseKey(assetId: number) {
   return [`${KEY_PREFIX}getAssetOpenUse`, assetId];
 }
 
-export function getUserAssetPrivacyDefaultKey(userId: number) {
+function getUserAssetPrivacyDefaultKey(userId: number) {
   return [`${KEY_PREFIX}getUserAssetPrivacyDefault`, userId];
 }
 
-export function getGroupAssetPrivacyDefaultKey(groupId: number) {
+function getGroupAssetPrivacyDefaultKey(groupId: number) {
   return [`${KEY_PREFIX}getGroupAssetPrivacyDefault`, groupId];
 }
 

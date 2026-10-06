@@ -12,7 +12,6 @@ import { useSearchConfig } from '../contexts/SearchConfigContext';
 import type { TTranslateFunction } from '../localization/types/TranslateFunction';
 import throwError from '../utilities/error';
 import { getBEDEV2ServiceBasePath } from '../utilities/getBasePaths';
-import { CategoryTitles } from './CategoryTitles';
 import {
   DocumentationContentType,
   DocumentationCloudApiSubType,
@@ -26,7 +25,6 @@ import {
 } from './docSiteSearchType';
 
 export type { DocSiteResult };
-export { parseDocumentationContentType, parseDocumentationSubType, parseDocumentationThirdType };
 
 /**
  * Creates a SearchApi instance with the given robloxSiteDomain.
@@ -129,7 +127,7 @@ function hasServerErrorStatus(error: unknown): boolean {
  * (`searchSearchCreatorHub`). Results are normalized to `DocSiteResult`s
  * and re-prefixed with the request locale when applicable.
  */
-export function createSearchClient(searchApi: SearchApi): SearchClient {
+function createSearchClient(searchApi: SearchApi): SearchClient {
   return {
     async search({
       keyword,
@@ -347,47 +345,6 @@ export function useDocSiteSearchClient(): SearchClient {
   const { robloxSiteDomain } = useSearchConfig();
 
   return useMemo(() => createSearchClient(createSearchApi(robloxSiteDomain)), [robloxSiteDomain]);
-}
-
-export function getCategoryName(result: DocSiteResult): string | null {
-  const {
-    documentationContentType: contentType,
-    documentationSubType: subType,
-    documentationThirdType: thirdType,
-  } = result;
-  if (contentType === null) {
-    return null;
-  }
-  if (contentType === DocumentationContentType.LuaAPI) {
-    const engineTitle = CategoryTitles.Engine;
-    if (subType === null) {
-      return engineTitle;
-    }
-    if (thirdType === null) {
-      return `${engineTitle}: ${subType}`;
-    }
-    return `${engineTitle}: ${subType}: ${thirdType}`;
-  }
-  if (contentType === DocumentationContentType.Article) {
-    return subType;
-  }
-  if (contentType === DocumentationContentType.CloudAPI) {
-    return CategoryTitles.Cloud;
-  }
-  if (contentType === DocumentationContentType.Video) {
-    return CategoryTitles.Video;
-  }
-  if (contentType === DocumentationContentType.DevForum) {
-    const devForumTitle = CategoryTitles.DevForum;
-    if (subType === null) {
-      return devForumTitle;
-    }
-    if (thirdType === null) {
-      return `${devForumTitle}: ${subType}`;
-    }
-    return `${devForumTitle}: ${subType}: ${thirdType}`;
-  }
-  return null;
 }
 
 export function getCategoryTranslationLabels(result: DocSiteResult): string[] {

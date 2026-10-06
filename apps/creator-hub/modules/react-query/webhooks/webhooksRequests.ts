@@ -7,7 +7,7 @@ import { createClientConfiguration } from '@modules/clients/utils/createClientCo
 
 const configuration = createClientConfiguration('webhook-configuration', 'bedev2');
 
-export const webhookConfigurationApi = new WebhookConfigurationApi(configuration);
+const webhookConfigurationApi = new WebhookConfigurationApi(configuration);
 
 export type Webhook = {
   id: string;

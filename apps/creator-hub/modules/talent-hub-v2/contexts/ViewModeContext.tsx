@@ -1,5 +1,5 @@
-import { useRouter } from 'next/router';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { useRouter } from 'next/router';
 import { useAuthentication } from '@modules/authentication/providers';
 
 export type ViewMode = 'studio' | 'applicant';
@@ -45,7 +45,7 @@ export const ViewModeProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   useEffect(() => {
     if (effectiveViewMode === 'applicant' && STUDIO_ONLY_ROUTES.includes(router.pathname)) {
-      router.replace('/hire');
+      void router.replace('/hire');
     }
   }, [effectiveViewMode, router.pathname]); // eslint-disable-line react-hooks/exhaustive-deps -- router.replace is stable, only react to viewMode/pathname changes
 
@@ -73,5 +73,3 @@ export const ViewModeProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 export function useViewMode(): ViewModeContextValue {
   return useContext(ViewModeContext);
 }
-
-export default ViewModeContext;

@@ -13,7 +13,7 @@ import type { MasterChangeCallback } from './cross-tab';
  * @param crossTabEnabled - Whether cross-tab coordination is enabled. If false, always returns true (treat as master).
  * @returns boolean indicating if this tab is the master
  */
-export function useMasterElectionState(crossTabEnabled: boolean = true): boolean {
+export function useMasterElectionState(crossTabEnabled = true): boolean {
   const [isMaster, setIsMaster] = useState<boolean>(() => {
     // If cross-tab is disabled or unavailable, treat this tab as master
     if (!crossTabEnabled || !isPubSubAvailable()) {
@@ -25,8 +25,9 @@ export function useMasterElectionState(crossTabEnabled: boolean = true): boolean
   useEffect(() => {
     // If cross-tab is disabled or unavailable, no need to subscribe
     if (!crossTabEnabled || !isPubSubAvailable()) {
+      // oxlint-disable-next-line react/set-state-in-effect -- resets to master when crossTabEnabled turns off after mount
       setIsMaster(true);
-      return;
+      return undefined;
     }
 
     const handler: MasterChangeCallback = (newIsMaster: boolean) => {
@@ -45,5 +46,3 @@ export function useMasterElectionState(crossTabEnabled: boolean = true): boolean
 
   return isMaster;
 }
-
-export default useMasterElectionState;

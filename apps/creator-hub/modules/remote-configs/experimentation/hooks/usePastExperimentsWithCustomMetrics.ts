@@ -15,7 +15,7 @@ export type UsePastExperimentsWithCustomMetricsResult = {
   isError: boolean;
 };
 
-export const getPastExperimentsWithCustomMetricsQueryKey = (universeId: number) => [
+const getPastExperimentsWithCustomMetricsQueryKey = (universeId: number) => [
   'past-experiments-with-custom-metrics',
   universeId,
 ];

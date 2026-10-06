@@ -4,7 +4,6 @@ import { th2QueryKeys } from '../queryKeys';
 import type {
   ApiApplication,
   ApiApplicationListItem,
-  ApiCreateApplicationRequest,
   ApiListApplicationsParams,
   ApiListApplicationsResponse,
 } from '../types';
@@ -82,7 +81,7 @@ export function useHasAppliedToJob(jobId: string | undefined, enabled = true) {
       const response = await applicationsClient.listApplications({});
       const applications = response.items ?? [];
       const inlineMatch = applications.some((item) => {
-        const itemJobId = Reflect.get(Object(item), 'jobId');
+        const itemJobId: unknown = Reflect.get(new Object(item), 'jobId');
         return itemJobId === jobId;
       });
       if (inlineMatch) {
@@ -102,35 +101,6 @@ export function useHasAppliedToJob(jobId: string | undefined, enabled = true) {
   });
 }
 
-export function useCreateApplication() {
-  const queryClient = useQueryClient();
-  const mocks = isMocksEnabled();
-
-  return useMutation({
-    mutationFn: async (payload: ApiCreateApplicationRequest) => {
-      if (mocks) {
-        const { MOCK_TALENT_PROFILE_V2 } = await import('../mocks/mockData');
-        return {
-          id: `mock-app-${Date.now()}`,
-          jobId: payload.jobId,
-          userId: 123,
-          resumeId: payload.resumeId ?? null,
-          status: 0,
-          consentToShareSignal: payload.consentToShareSignal ?? false,
-          favorite: false,
-          lastViewedAt: undefined,
-          createdAt: new Date(),
-          talentProfile: MOCK_TALENT_PROFILE_V2,
-        } satisfies ApiApplication;
-      }
-      return applicationsClient.createApplication(payload);
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: th2QueryKeys.applications.all });
-    },
-  });
-}
-
 export function useToggleFavorite() {
   const queryClient = useQueryClient();
   const mocks = isMocksEnabled();
@@ -145,7 +115,6 @@ export function useToggleFavorite() {
       } else {
         await applicationsClient.unfavoriteApplication(id);
       }
-      return;
     },
     onMutate: async ({ id, favorite }) => {
       // Optimistic update — match all `list(...)` cache entries under the
@@ -180,43 +149,10 @@ export function useToggleFavorite() {
       if (mocks) {
         return;
       }
-      queryClient.invalidateQueries({ queryKey: th2QueryKeys.applications.all });
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({ queryKey: th2QueryKeys.applications.all });
+      void queryClient.invalidateQueries({
         queryKey: th2QueryKeys.applications.detail(variables.id),
       });
-    },
-  });
-}
-
-export function useWithdrawApplication() {
-  const queryClient = useQueryClient();
-  const mocks = isMocksEnabled();
-
-  return useMutation({
-    mutationFn: async (id: string) => {
-      if (mocks) {
-        return;
-      }
-      await applicationsClient.withdrawApplication(id);
-      return;
-    },
-    onMutate: async (id: string) => {
-      await queryClient.cancelQueries({ queryKey: th2QueryKeys.applications.all });
-      queryClient.setQueriesData<ApiListApplicationsResponse>(
-        { queryKey: th2QueryKeys.applications.all },
-        (old: ApiListApplicationsResponse | undefined) => {
-          if (!old) {
-            return old;
-          }
-          return {
-            ...old,
-            items: (old.items ?? []).filter((item) => item.id !== id),
-          };
-        },
-      );
-    },
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: th2QueryKeys.applications.all });
     },
   });
 }

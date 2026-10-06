@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { getGameDetails } from './gameRequest';
 
-export function useGetGameDetails(universeIds: number[]) {
+function useGetGameDetails(universeIds: number[]) {
   return useQuery({
     queryKey: ['games', universeIds],
     queryFn: () => {

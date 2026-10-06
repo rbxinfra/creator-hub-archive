@@ -45,7 +45,7 @@ declare global {
   }
 }
 
-export const callEvidonApi = async (shouldCallEvidon: boolean): Promise<void> => {
+const callEvidonApi = async (shouldCallEvidon: boolean): Promise<void> => {
   if (!shouldCallEvidon) {
     return;
   }
@@ -59,7 +59,7 @@ export const callEvidonApi = async (shouldCallEvidon: boolean): Promise<void> =>
   }
 };
 
-export const listenToEvidonSignals = (callback: (gpcSignal: boolean) => void): (() => void) => {
+const listenToEvidonSignals = (callback: (gpcSignal: boolean) => void): (() => void) => {
   if (typeof window === 'undefined') {
     return () => {};
   }

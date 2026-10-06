@@ -26,7 +26,7 @@ export const ColumnTypesToTranslationKey = new Map<ColumnType, string>([
   [ColumnType.Source, 'Label.Source'],
 ]);
 
-export const IncomingPaymentColumns = [
+const IncomingPaymentColumns = [
   ColumnType.Date,
   ColumnType.Purchaser,
   ColumnType.AssetDescription,
@@ -36,7 +36,7 @@ export const IncomingPaymentColumns = [
   ColumnType.NetAmount,
 ];
 
-export const OutgoingPaymentColumns = [
+const OutgoingPaymentColumns = [
   ColumnType.Date,
   ColumnType.Seller,
   ColumnType.AssetDescription,

@@ -35,7 +35,7 @@ export enum AvatarMarketplacePublishingError {
   ERROR_INSUFFICIENT_ROBUX = 'ERROR_INSUFFICIENT_ROBUX',
 }
 
-export const AMPGErrorLabelDictionary: { [errorCode: string]: string } = {
+const AMPGErrorLabelDictionary: { [errorCode: string]: string } = {
   [AvatarMarketplacePublishingError.ERROR_INVALID]: 'Label.InvalidError',
   [AvatarMarketplacePublishingError.ERROR_USER_MISSING_ID_VERIFICATION]:
     'Message.MissingIdVerification',
@@ -64,10 +64,6 @@ export enum OCAvatarCreationTokenError {
   UserMissingGroupPermissionsToListAvatarCreationTokens = 3,
   AccessDeniedToListAvatarCreationTokens = 4,
 }
-
-export const ErrorLabelDictionary = {
-  [OCAvatarCreationTokenError.NotEnoughRobux]: 'Label.InsufficientRobux',
-};
 
 function ParsedErrorToEnum(str: string): AvatarMarketplacePublishingError {
   const enumStr = `ERROR${str

@@ -31,5 +31,3 @@ export const asConditionNameChipCellData = <TActionOn = string,>(
   type: ColumnType.Other,
   value: <ConditionNameChip label={label} />,
 });
-
-export default ConditionNameChip;

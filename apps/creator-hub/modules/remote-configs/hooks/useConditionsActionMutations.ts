@@ -1,9 +1,6 @@
 import { useCallback, useMemo } from 'react';
 import { useUniverseResource } from '@modules/experience-analytics-shared/hooks/useChartResourceProvider';
-import type {
-  InternalV2DraftUniversesUniverseIdConditionPutRequest,
-  ValidConditionRule,
-} from '../api/validTypes';
+import type { ValidConditionRule } from '../api/validTypes';
 import { useCreatorConfigsClient } from '../CreatorConfigsClientProvider';
 import useConfigsMutation, { type MutateOptions } from './useConfigsMutation';
 
@@ -49,26 +46,6 @@ export const useUpdateConditionMutation = () => {
       clearUpdateError: clearError,
     }),
     [updateCondition, data, error, isPending, clearError],
-  );
-};
-
-export const useCreateConditionMutation = () => {
-  const client = useCreatorConfigsClient();
-
-  const { mutate, data, error, isPending, clearError } = useConfigsMutation(
-    (variables: InternalV2DraftUniversesUniverseIdConditionPutRequest) =>
-      client.v2DraftUniversesUniverseIdConditionPut(variables),
-  );
-
-  return useMemo(
-    () => ({
-      createCondition: mutate,
-      data,
-      createError: error,
-      isCreating: isPending,
-      clearCreateError: clearError,
-    }),
-    [mutate, data, error, isPending, clearError],
   );
 };
 

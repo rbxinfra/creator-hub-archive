@@ -4,9 +4,9 @@ import {
   REV_SHARE_TOTAL_BASIS_POINTS,
 } from '../interface/RevShareViewModel';
 
-export const REV_SHARE_PERCENT_FRACTION_DIGITS = 2;
+const REV_SHARE_PERCENT_FRACTION_DIGITS = 2;
 /** Max digits allowed left of the decimal, not counting the special whole value `100`. */
-export const REV_SHARE_PERCENT_INTEGER_DIGITS = 2;
+const REV_SHARE_PERCENT_INTEGER_DIGITS = 2;
 
 /** Keeps digits and at most the decimal point characters; strips all other junk. */
 export const stripRevSharePercentNoise = (value: string): string => value.replaceAll(/[^\d.]/g, '');
@@ -43,7 +43,7 @@ export const isTransientRevSharePercent = (draftValue: string): boolean => {
   return true;
 };
 
-export const normalizeRevSharePercentDraft = (draftValue: string): string =>
+const normalizeRevSharePercentDraft = (draftValue: string): string =>
   draftValue.endsWith('.') ? draftValue.slice(0, -1) : draftValue;
 
 export const parseRevSharePercentToBasisPoints = (percent: string): number | null => {
@@ -96,7 +96,7 @@ const isDeleteBackwardInputType = (inputType: string): boolean =>
   inputType === '' ||
   (inputType.startsWith('delete') && !isDeleteForwardInputType(inputType));
 
-export const computeRevSharePercentEditValue = ({
+const computeRevSharePercentEditValue = ({
   value,
   selectionStart,
   selectionEnd,

@@ -16,15 +16,7 @@ export type TClientSettings = {
   readonly [K in FeatureFlagName]: Widen<(typeof featureFlagDefaults)[K]>;
 };
 
-export const defaultClientSettings: TClientSettings = (
-  Object.keys(featureFlagDefaults) as Array<keyof typeof featureFlagDefaults>
-).reduce(
-  (acc, key) => ({
-    ...acc,
-    [key]: featureFlagDefaults[key],
-  }),
-  {} as TClientSettings,
-);
+export const defaultClientSettings: TClientSettings = { ...featureFlagDefaults };
 
 export type TIsUserEligibleForDevExSettings = {
   isUserEligibleForDevEx: boolean;
@@ -42,7 +34,7 @@ export const defaultIsUserEligibleForDevExSettings = {
   isUserEligibleForDevEx: false,
 };
 
-export const defaultExperienceEventsSettings = {
+const defaultExperienceEventsSettings = {
   isExperienceCreatedByCurrentUserOrGroup: false,
 };
 
@@ -52,11 +44,11 @@ export const defaultSettings: TSettings = {
   ...defaultExperienceEventsSettings,
 };
 
-export const getLocalFlagOverrides = async (): Promise<Record<string, string>> => {
+const getLocalFlagOverrides = async (): Promise<Record<string, string>> => {
   try {
     const response = await fetch('/flag-overrides.json');
-    const overrides = await response.json();
-    return overrides as Record<string, string>;
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- local dev overrides file maps flag names to string values
+    return (await response.json()) as Record<string, string>;
   } catch {
     return {};
   }
@@ -74,13 +66,16 @@ export const getClientSettings = async (): Promise<TClientSettings> => {
     const parsedResponse: Record<string, boolean | string | number> = {};
     Object.entries(applicationSettings).forEach(([key, value]) => {
       try {
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- keys without a default read undefined, and typeof handles that
         const settingType = typeof defaultClientSettings[key as keyof TClientSettings];
+        // oxlint-disable-next-line typescript/no-unsafe-assignment -- boolean and number settings arrive as JSON strings
         parsedResponse[key] =
           settingType === 'boolean' || settingType === 'number' ? JSON.parse(value) : value;
       } catch (error) {
         console.error(error);
       }
     });
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- response values are parsed by default type but not schema-validated
     return parsedResponse as TClientSettings;
   } catch {
     return defaultClientSettings;

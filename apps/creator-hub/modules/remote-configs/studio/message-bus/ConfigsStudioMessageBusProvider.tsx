@@ -1,9 +1,8 @@
-import React, { createContext } from 'react';
+import React from 'react';
 import { useSearchParams } from 'next/navigation';
 import type {
   EmptyParams,
   RequestResponseParams,
-  StudioWebViewMessageBusContextType,
   StudioWebViewMessageBusEventTypesWithDefaults,
 } from '@rbx/studio-webview';
 import {
@@ -90,11 +89,6 @@ export type ConfigsMessageBusEventTypes = StudioWebViewMessageBusEventTypesWithD
     EmptyParams
   >;
 };
-type ConfigsStudioMessageBusProviderContextType =
-  StudioWebViewMessageBusContextType<ConfigsMessageBusEventTypes>;
-
-export const ConfigsStudioMessageBusProviderContext =
-  createContext<ConfigsStudioMessageBusProviderContextType | null>(null);
 
 export type ConfigsStudioMessageBusProviderProps = React.PropsWithChildren;
 

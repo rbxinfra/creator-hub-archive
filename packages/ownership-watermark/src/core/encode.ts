@@ -71,7 +71,6 @@ const DEFAULT_PAIRS: SignalPair[] = [
 
 /** Minimum image side (in CSS pixels) for the watermark to be embeddable at all. */
 export const MIN_EMBED_SIZE = 32;
-export const CHANNELS_PER_BLOCK = DEFAULT_PAIRS.length;
 
 export function watermarkImage(
   image: ImageLike,

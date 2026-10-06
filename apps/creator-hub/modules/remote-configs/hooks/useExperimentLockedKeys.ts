@@ -12,7 +12,7 @@ import {
 const EXPERIMENT_LOCK_QUERY_KEY_PREFIX = 'experiment-locked-keys';
 const ACTIVE_EXPERIMENT_PAGE_SIZE = 1000;
 
-export const getExperimentLockedKeysQueryKey = (universeId: number) => [
+const getExperimentLockedKeysQueryKey = (universeId: number) => [
   EXPERIMENT_LOCK_QUERY_KEY_PREFIX,
   universeId,
 ];

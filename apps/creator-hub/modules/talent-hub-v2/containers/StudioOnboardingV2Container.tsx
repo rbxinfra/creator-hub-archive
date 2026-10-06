@@ -72,10 +72,12 @@ export function StudioOnboardingSurveyCTA() {
     <PageContent testId='talent-hub-v2-onboarding-survey'>
       <div className={styles.appliedEmptyState}>
         <Icon name='icon-regular-person' size='XLarge' />
+        {/* oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- pre-existing; swapping in a Foundation class would change styling */}
         <div className='text-align-center text-heading-medium'>
           {translate('Heading.GetYourStudioOnTalentHub')}
         </div>
         <div
+          // oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- pre-existing; swapping in a Foundation class would change styling
           className={`text-align-center content-muted text-body-medium ${styles.appliedEmptyText}`}>
           {translate('Description.GetYourStudioOnTalentHub')}
         </div>
@@ -270,12 +272,15 @@ export const StudioOnboardingV2Container: React.FC<StudioOnboardingV2ContainerPr
         className={styles.postJobShell}>
         <div>
           <div className='text-heading-large'>{translate('Heading.PostAJob')}</div>
+          {/* oxlint-disable rbx/no-hardcoded-translation-string -- pre-existing English copy without a translation key */}
           <div className='margin-top-small content-muted text-body-medium'>
             Please include enough detail to attract quality talent.
           </div>
+          {/* oxlint-enable rbx/no-hardcoded-translation-string */}
         </div>
 
         {saveError ? (
+          // oxlint-disable-next-line typescript/no-deprecated -- moving to Alert needs design review
           <FeedbackBanner
             title=''
             description={saveError}
@@ -297,6 +302,7 @@ export const StudioOnboardingV2Container: React.FC<StudioOnboardingV2ContainerPr
                 ? translate('Error.PositionRequired')
                 : ''
             }
+            // oxlint-disable-next-line rbx/no-hardcoded-translation-string -- pre-existing English copy without a translation key
             placeholder='Software Engineer — [Your Game Name]'
           />
 
@@ -316,6 +322,7 @@ export const StudioOnboardingV2Container: React.FC<StudioOnboardingV2ContainerPr
                 </Menu>
               </Dropdown>
               {hasSubmitted && form.jobFunction.length === 0 ? (
+                // oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- pre-existing; swapping in a Foundation class would change styling
                 <div className='content-alert text-body-small'>
                   {translate('Error.JobFunctionsRequired')}
                 </div>
@@ -336,6 +343,7 @@ export const StudioOnboardingV2Container: React.FC<StudioOnboardingV2ContainerPr
                 </Menu>
               </Dropdown>
               {hasSubmitted && form.jobType.length === 0 ? (
+                // oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- pre-existing; swapping in a Foundation class would change styling
                 <div className='content-alert text-body-small'>
                   {translate('Error.JobTypeRequired')}
                 </div>
@@ -356,6 +364,7 @@ export const StudioOnboardingV2Container: React.FC<StudioOnboardingV2ContainerPr
                 </Menu>
               </Dropdown>
               {hasSubmitted && form.location.length === 0 ? (
+                // oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- pre-existing; swapping in a Foundation class would change styling
                 <div className='content-alert text-body-small'>
                   {translate('Error.LocationRequired')}
                 </div>
@@ -365,6 +374,7 @@ export const StudioOnboardingV2Container: React.FC<StudioOnboardingV2ContainerPr
                   label={translate('Description.LocationFreeform')}
                   value={form.locationDetail}
                   onChange={(event) => updateField('locationDetail', event.target.value)}
+                  // oxlint-disable-next-line rbx/no-hardcoded-translation-string -- pre-existing English copy without a translation key
                   placeholder='San Francisco, CA'
                 />
               </div>
@@ -376,10 +386,12 @@ export const StudioOnboardingV2Container: React.FC<StudioOnboardingV2ContainerPr
             value={form.description}
             onChange={(event) => updateField('description', event.target.value)}
             hasError={hasSubmitted && form.description.trim().length === 0}
+            // oxlint-disable-next-line rbx/no-hardcoded-translation-string -- pre-existing English copy without a translation key
             placeholder='[Your Studio] is hiring a Software Engineer to join the team behind [Your Game Name], one of the top experiences on Roblox. You will ship player-facing features, improve performance across client and server, and work closely with designers and artists to bring new ideas to life. This is a full-time, fully remote role open to candidates worldwide.'
             rows={6}
           />
           {hasSubmitted && form.description.trim().length === 0 ? (
+            // oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- pre-existing; swapping in a Foundation class would change styling
             <div className='content-alert text-body-small'>
               {translate('Error.AboutRoleRequired')}
             </div>
@@ -390,13 +402,16 @@ export const StudioOnboardingV2Container: React.FC<StudioOnboardingV2ContainerPr
             value={form.responsibilities}
             onChange={(event) => updateField('responsibilities', event.target.value)}
             hasError={hasSubmitted && form.responsibilities.trim().length === 0}
+            // oxlint-disable rbx/no-hardcoded-translation-string -- pre-existing English copy without a translation key
             placeholder='Design, build, and maintain gameplay systems in Luau across client and server
 Partner with designers, artists, and producers to scope and ship new features
 Debug live issues, optimize performance, and raise the technical bar of the codebase
 Mentor other engineers through code reviews and technical design discussions'
+            // oxlint-enable rbx/no-hardcoded-translation-string
             rows={6}
           />
           {hasSubmitted && form.responsibilities.trim().length === 0 ? (
+            // oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- pre-existing; swapping in a Foundation class would change styling
             <div className='content-alert text-body-small'>
               {translate('Error.ResponsibilitiesRequired')}
             </div>
@@ -407,19 +422,23 @@ Mentor other engineers through code reviews and technical design discussions'
             value={form.qualifications}
             onChange={(event) => updateField('qualifications', event.target.value)}
             hasError={hasSubmitted && form.qualifications.trim().length === 0}
+            // oxlint-disable rbx/no-hardcoded-translation-string -- pre-existing English copy without a translation key
             placeholder='3+ years of professional software engineering experience, ideally shipping live games
 Strong Luau or Lua skills and deep familiarity with Roblox Studio
 Experience owning features end-to-end, from design doc through live release
 Clear written communication and the ability to work independently in a remote team'
+            // oxlint-enable rbx/no-hardcoded-translation-string
             rows={6}
           />
           {hasSubmitted && form.qualifications.trim().length === 0 ? (
+            // oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- pre-existing; swapping in a Foundation class would change styling
             <div className='content-alert text-body-small'>
               {translate('Error.RequirementsRequired')}
             </div>
           ) : null}
 
           <div className='gap-xxsmall flex flex-col'>
+            {/* oxlint-disable-next-line rbx/no-hardcoded-translation-string -- pre-existing English copy without a translation key */}
             <div className='text-title-large content-emphasis'>External job link (optional)</div>
             <TextInput
               value={form.applyMethod}
@@ -434,9 +453,11 @@ Clear written communication and the ability to work independently in a remote te
                   : ''
               }
               helperText={applyMethodHelperText}
+              // oxlint-disable-next-line rbx/no-hardcoded-translation-string -- pre-existing English copy without a translation key
               placeholder='https://api.ashbyhq.com/posting-api/your_link_here'
             />
             {applyMethodUrlInvalid ? (
+              // oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- pre-existing; swapping in a Foundation class would change styling
               <div className='content-alert text-body-small'>
                 {tr('Description.IncludeHttpOrHttps', 'Include http:// or https://.')}
               </div>
@@ -461,5 +482,3 @@ Clear written communication and the ability to work independently in a remote te
     </>
   );
 };
-
-export default StudioOnboardingV2Container;

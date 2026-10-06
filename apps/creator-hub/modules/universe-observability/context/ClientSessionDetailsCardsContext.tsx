@@ -81,5 +81,3 @@ export const useClientSessionDetailsCards = (): ClientSessionDetailsCardsContext
   }
   return value;
 };
-
-export default ClientSessionDetailsCardsContext;

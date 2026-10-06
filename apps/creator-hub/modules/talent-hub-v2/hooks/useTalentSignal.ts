@@ -29,5 +29,3 @@ export function useTalentSignal(variant: 'self' | 'application', applicationId: 
     staleTime: 60 * 60 * 1000, // 1 hr
   });
 }
-
-export default useTalentSignal;

@@ -158,6 +158,7 @@ export const StoreCategoryTilesSection: FunctionComponent<StoreCategoryTilesSect
         component='h2'
         color='secondary'
         className={classes.sectionTitle}>
+        {/* oxlint-disable-next-line rbx/no-hardcoded-translation-string -- English fallback when the translation is missing */}
         {translate('Label.FilterByCategory') || 'Filter by category'}
       </Typography>
       <div className={classes.tileGrid}>
@@ -185,5 +186,3 @@ export const StoreCategoryTilesSection: FunctionComponent<StoreCategoryTilesSect
     </div>
   );
 };
-
-export default StoreCategoryTilesSection;

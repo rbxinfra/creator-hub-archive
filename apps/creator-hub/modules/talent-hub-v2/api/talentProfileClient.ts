@@ -32,5 +32,3 @@ export const talentProfileClient = {
 
   deleteTalentProfile: async (): Promise<void> => talentProfilesApi.apiTalentProfilesDelete(),
 };
-
-export default talentProfileClient;

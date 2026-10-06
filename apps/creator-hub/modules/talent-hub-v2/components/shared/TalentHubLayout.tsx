@@ -234,5 +234,3 @@ export const TalentHubLayout: React.FC<TalentHubLayoutProps> = ({ crumbs, childr
     </ViewModeProvider>
   );
 };
-
-export default withTranslation(TalentHubLayout, [TranslationNamespace.TalentHubV2]);

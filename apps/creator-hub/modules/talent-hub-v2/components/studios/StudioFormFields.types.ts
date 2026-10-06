@@ -59,7 +59,7 @@ export interface StudioFormState {
  * form will begin sending them. Until then, fields render and validate but are
  * dropped on submit.
  */
-export const SUBMIT_INCORPORATION_FIELDS = false;
+const SUBMIT_INCORPORATION_FIELDS = false;
 
 export const EMPTY_STUDIO_FORM_STATE: StudioFormState = {
   name: '',

@@ -14,5 +14,3 @@ export const MocksAuthBypass: React.FC<React.PropsWithChildren> = ({ children })
   }
   return <Authenticated>{children}</Authenticated>;
 };
-
-export default MocksAuthBypass;

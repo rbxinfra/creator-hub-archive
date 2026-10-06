@@ -29,10 +29,10 @@ import {
 } from '@rbx/creator-analytics-config';
 
 /** Reserved id meaning "absent / unknown" for any query-summary field. */
-export const QUERY_REGISTRY_UNKNOWN_ID = 0;
+const QUERY_REGISTRY_UNKNOWN_ID = 0;
 
 /** Query summary bit fields allocate 13 bits per registry id. */
-export const QUERY_REGISTRY_MAX_ID = (1 << 13) - 1;
+const QUERY_REGISTRY_MAX_ID = (1 << 13) - 1;
 
 /**
  * Config ids are 0-based and id 0 is a valid metric/dimension, but the payload

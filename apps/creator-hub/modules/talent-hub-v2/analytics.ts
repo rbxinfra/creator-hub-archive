@@ -138,20 +138,6 @@ export function logTalentProfileCreate() {
   });
 }
 
-export function logApplicantStatusChange(applicantId: string, interested: boolean) {
-  unifiedLoggerClient.logClickEvent({
-    eventName: CreatorDashboardEventType.TalentHubV2ApplicantStatusChange,
-    parameters: { applicantId, interested: String(interested) },
-  });
-}
-
-export function logJobClose(jobId: string) {
-  unifiedLoggerClient.logClickEvent({
-    eventName: CreatorDashboardEventType.TalentHubV2JobClose,
-    parameters: { jobId },
-  });
-}
-
 export function logCreateStudioSubmit() {
   unifiedLoggerClient.logClickEvent({
     eventName: CreatorDashboardEventType.TalentHubV2CreateStudioSubmit,

@@ -61,20 +61,6 @@ export const creatorHubTab: NavigationTab = {
   path: '',
 };
 
-export const creatorHubTabStaging: NavigationTab = {
-  key: 'CreatorHub',
-  title: 'Heading.Creator',
-  href: globalCreatorHubBasePathStaging,
-  path: '',
-};
-
-export const creatorHubTabDevelopment: NavigationTab = {
-  key: 'CreatorHub',
-  title: 'Heading.Creator',
-  href: globalCreatorHubBasePathDevelopment,
-  path: '',
-};
-
 export const homeTab: NavigationTab = {
   icon: <HomeOutlinedIcon />,
   activeIcon: <HomeIcon />,
@@ -102,7 +88,7 @@ export const homeTabDevelopment: NavigationTab = {
   path: '/',
 };
 
-export const documentationTab: NavigationTab = {
+const documentationTab: NavigationTab = {
   icon: <BookOutlinedIcon />,
   activeIcon: <BookIcon />,
   key: 'Documentation',
@@ -127,7 +113,7 @@ export const documentationTabStaging: NavigationTab = {
   path: '/docs',
 };
 
-export const documentationTabDevelopment: NavigationTab = {
+const documentationTabDevelopment: NavigationTab = {
   icon: <BookOutlinedIcon />,
   activeIcon: <BookIcon />,
   key: 'Documentation',
@@ -136,7 +122,7 @@ export const documentationTabDevelopment: NavigationTab = {
   path: '/docs',
 };
 
-export const exploreTab: NavigationTab = {
+const exploreTab: NavigationTab = {
   icon: <LanguageIcon />,
   activeIcon: <LanguageIcon />,
   key: 'Explore',
@@ -158,7 +144,7 @@ export const exploreTabStaging: NavigationTab = {
   tabPath: '/explore/licenses',
 };
 
-export const exploreTabDevelopment: NavigationTab = {
+const exploreTabDevelopment: NavigationTab = {
   icon: <LanguageIcon />,
   activeIcon: <LanguageIcon />,
   key: 'Explore',
@@ -169,7 +155,7 @@ export const exploreTabDevelopment: NavigationTab = {
   tabPath: '/explore/licenses',
 };
 
-export const forumTab: NavigationTab = {
+const forumTab: NavigationTab = {
   icon: <ForumOutlinedIcon />,
   activeIcon: <ForumIcon />,
   key: 'Forum',
@@ -177,7 +163,7 @@ export const forumTab: NavigationTab = {
   href: 'https://devforum.roblox.com/',
 };
 
-export const luobuForumTab: NavigationTab = {
+const luobuForumTab: NavigationTab = {
   icon: <ForumOutlinedIcon />,
   activeIcon: <ForumIcon />,
   key: 'Forum',
@@ -185,7 +171,7 @@ export const luobuForumTab: NavigationTab = {
   href: 'https://forum.robloxdev.cn/',
 };
 
-export const forumTabStaging: NavigationTab = {
+const forumTabStaging: NavigationTab = {
   icon: <ForumOutlinedIcon />,
   activeIcon: <ForumIcon />,
   key: 'Forum',
@@ -193,7 +179,7 @@ export const forumTabStaging: NavigationTab = {
   href: 'https://devforum.sitetest1.robloxlabs.com',
 };
 
-export const forumTabDevelopment: NavigationTab = {
+const forumTabDevelopment: NavigationTab = {
   icon: <ForumOutlinedIcon />,
   activeIcon: <ForumIcon />,
   key: 'Forum',
@@ -218,14 +204,14 @@ export const communityTab: NavigationTab = {
   subTabs: [forumTab, creatorEventsTab],
 };
 
-export const advertiseTab: NavigationTab = {
+const advertiseTab: NavigationTab = {
   key: 'Advertise',
   title: 'Heading.AdsManager',
   href: globalCreatorHubBasePath,
   path: '/advertise',
 };
 
-export const talentTab: NavigationTab = {
+const talentTab: NavigationTab = {
   key: 'Talent',
   title: 'Heading.Talent',
   href: globalCreatorHubBasePath,

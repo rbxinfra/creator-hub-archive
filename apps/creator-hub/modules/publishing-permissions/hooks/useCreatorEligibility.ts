@@ -3,7 +3,7 @@ import type { GetCreatorEligibilityResponse } from '@rbx/client-core-content-api
 import { useAuthentication } from '@modules/authentication/providers';
 import coreContentClient from '@modules/clients/coreContent';
 
-export const creatorEligibilityQueryKey = (userId?: number) =>
+const creatorEligibilityQueryKey = (userId?: number) =>
   ['creatorEligibility', userId ?? null] as const;
 
 interface UseCreatorEligibilityOptions {

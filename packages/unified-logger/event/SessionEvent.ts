@@ -3,7 +3,7 @@ import type { TTaggableEventParams } from './TaggableEvent';
 import TaggableEvent from './TaggableEvent';
 
 // No custom eventName for session event
-export const SESSION_START_EVENT_NAME = 'sessionStart';
+const SESSION_START_EVENT_NAME = 'sessionStart';
 
 export type TSessionEventName = typeof SESSION_START_EVENT_NAME;
 

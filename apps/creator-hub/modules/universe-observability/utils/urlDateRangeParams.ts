@@ -10,9 +10,9 @@ import {
 export type QueryRecord = Record<string, string | string[] | undefined>;
 export type QueryValue = string | string[];
 
-export const RANGE_TYPE_QUERY_KEY = 'rangeType';
-export const MIN_TIME_QUERY_KEY = 'minTime';
-export const MAX_TIME_QUERY_KEY = 'maxTime';
+const RANGE_TYPE_QUERY_KEY = 'rangeType';
+const MIN_TIME_QUERY_KEY = 'minTime';
+const MAX_TIME_QUERY_KEY = 'maxTime';
 
 export const DATE_RANGE_QUERY_KEYS = [
   RANGE_TYPE_QUERY_KEY,

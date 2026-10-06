@@ -167,7 +167,7 @@ const configEntryStagedToExpandedConditionValues = (
   ];
 };
 
-export const configEntryValueToCodeCellData = (
+const configEntryValueToCodeCellData = (
   value: ReturnType<typeof configEntryToStringValueForTable>,
 ): CellDataType<string, ValidConfigEntryStaged> => ({
   type: ColumnType.Other,

@@ -15,11 +15,11 @@ import { useBackgroundPageLoader } from '@modules/monetization-shared/useBackgro
 // the full cursor chain. Matches the largest option the owner tables offer.
 const REQUESTS_PAGE_SIZE = 50;
 
-export function getListAssetPermissionRequestsKey(assetId: number) {
+function getListAssetPermissionRequestsKey(assetId: number) {
   return ['assetAccessRequestsApi_listAssetPermissionRequests', assetId] as const;
 }
 
-export function listReceivedRequestsQueryKey() {
+function listReceivedRequestsQueryKey() {
   return ['assetAccessRequests_listReceived'] as const;
 }
 

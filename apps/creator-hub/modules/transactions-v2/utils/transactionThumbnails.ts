@@ -7,7 +7,7 @@ export interface ThumbnailedTransaction {
   thumbnail?: TransactionThumbnailTarget;
 }
 
-export const ThumbnailTargetTypeOrder = [
+const ThumbnailTargetTypeOrder = [
   ThumbnailTargetType.Asset,
   ThumbnailTargetType.Bundle,
   ThumbnailTargetType.GamePass,

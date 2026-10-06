@@ -4,23 +4,11 @@ import {
   getTranslatedCategoryDisplayText,
   getCategoryTranslationLabels,
 } from '../../clients/docSiteSearch';
-import {
-  DocumentationContentType,
-  SearchDisplayCategory,
-  getDisplayCategory,
-} from '../../clients/docSiteSearchType';
+import { DocumentationContentType } from '../../clients/docSiteSearchType';
 import { NavigationTypeRaw } from '../../utilities/pageBuild/types/NavigationRaw';
 import { parseTitleBreadcrumb } from '../searchListItemUtils';
-import type {
-  TCategorizedSearchListItems,
-  TCategorizedSearchListItemsByDisplay,
-  TSearchListItem,
-} from '../types/SearchListItem';
-import type {
-  TCategorizedSearchResults,
-  TCategorizedSearchResultsByDisplay,
-  TSearchResult,
-} from '../types/SearchResult';
+import type { TCategorizedSearchListItems, TSearchListItem } from '../types/SearchListItem';
+import type { TCategorizedSearchResults, TSearchResult } from '../types/SearchResult';
 
 export const processCreatorSearchResponse = (
   response: DocSiteSearchResponse,
@@ -30,11 +18,13 @@ export const processCreatorSearchResponse = (
     return [];
   }
   return response.results.map((result) => ({
-    searchSessionId: response.searchSessionId || '',
+    searchSessionId: response.searchSessionId ?? '',
+    // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- an empty highlightedTitle falls back to title
     title: result.highlightedTitle || result.title || '',
+    // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- an empty highlighted summary falls back to displayedSummary
     description: result.highlightedDisplayedSummary || result.displayedSummary || '',
-    url: result.url || '',
-    category: getTranslatedCategoryDisplayText(result, translate) || '',
+    url: result.url ?? '',
+    category: getTranslatedCategoryDisplayText(result, translate) ?? '',
     documentationContentType: result.documentationContentType,
     documentationSubType: result.documentationSubType,
     documentationThirdType: result.documentationThirdType,
@@ -46,8 +36,8 @@ export const processCreatorSearchResponse = (
       false,
     isSemantic: response.isSemantic ?? false,
     isQueryUnderstandApplied: response.isQueryUnderstandApplied,
-    createdAtUtc: result.createdAtUtc || '',
-    updatedAtUtc: result.updatedAtUtc || '',
+    createdAtUtc: result.createdAtUtc ?? '',
+    updatedAtUtc: result.updatedAtUtc ?? '',
     views: result.views,
     clicks: result.clicks,
     author: result.author,
@@ -66,7 +56,7 @@ export interface ProcessedSearchData {
   maxItemsPerCategory?: number;
 }
 
-export const convertToSearchListItems = (results: TSearchResult[]): TSearchListItem[] => {
+const convertToSearchListItems = (results: TSearchResult[]): TSearchListItem[] => {
   return results.map((result) => {
     const contentType = result.documentationContentType;
     let type: NavigationTypeRaw;
@@ -96,7 +86,8 @@ export const convertToSearchListItems = (results: TSearchResult[]): TSearchListI
 
     const entityName = isCreatorHub ? result.experienceName : undefined;
     const hubBreadcrumb = isCreatorHub
-      ? (titleBreadcrumb ?? (result.breadcrumb || undefined))
+      ? // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- an empty breadcrumb maps to undefined
+        (titleBreadcrumb ?? (result.breadcrumb || undefined))
       : undefined;
     const authorName = isCreatorHub ? result.creatorName : undefined;
 
@@ -147,13 +138,14 @@ export const processSearchResults = (
     maxResultsPerCategory != null && numberOfCategories > 1 ? maxResultsPerCategory : undefined;
 
   // limit cardinality of each category to maxResultsPerCategory
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- Object.fromEntries loses key type
-  const resultsByContentType = Object.fromEntries(
+  const limitedResultsByContentType = Object.fromEntries(
     Object.entries(allResultsByContentType).map(([contentType, allResults]) => [
       contentType,
       allResults.slice(0, maxItemsPerCategory),
     ]),
-  ) as TCategorizedSearchResults;
+  );
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Object.fromEntries loses key type
+  const resultsByContentType = limitedResultsByContentType as TCategorizedSearchResults;
 
   // Convert results to list items
   const searchListItems =
@@ -182,78 +174,4 @@ export const processSearchResults = (
     numberOfCategories,
     numberOfItems,
   };
-};
-
-/**
- * Groups search results by display category (Hub/Learn).
- * Hub = CreatorHub pages, Learn = everything else (Engine API, Cloud API, Articles, Videos, DevForum)
- */
-export const groupResultsByDisplayCategory = (
-  results: TSearchResult[],
-): TCategorizedSearchResultsByDisplay => {
-  if (results.length === 0) {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- empty result
-    return {} as TCategorizedSearchResultsByDisplay;
-  }
-
-  return results.reduce((acc, result) => {
-    const displayCategory = getDisplayCategory(result.documentationContentType);
-    acc[displayCategory] = [...(acc[displayCategory] || []), result];
-    return acc;
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- accumulator starts empty
-  }, {} as TCategorizedSearchResultsByDisplay);
-};
-
-/**
- * Groups search list items by display category (Hub/Learn).
- */
-export const groupListItemsByDisplayCategory = (
-  items: TSearchListItem[],
-): TCategorizedSearchListItemsByDisplay => {
-  if (items.length === 0) {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- empty result
-    return {} as TCategorizedSearchListItemsByDisplay;
-  }
-
-  return items.reduce((acc, item) => {
-    const displayCategory = getDisplayCategory(item.documentationContentType ?? null);
-    acc[displayCategory] = [...(acc[displayCategory] || []), item];
-    return acc;
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- accumulator starts empty
-  }, {} as TCategorizedSearchListItemsByDisplay);
-};
-
-/**
- * Filters search results by display category.
- * @param results - All search results
- * @param displayCategory - The display category to filter by (Hub/Learn)
- * @returns Filtered results for the specified display category
- */
-export const filterResultsByDisplayCategory = (
-  results: TSearchResult[],
-  displayCategory: SearchDisplayCategory,
-): TSearchResult[] => {
-  if (displayCategory === SearchDisplayCategory.All) {
-    return results;
-  }
-
-  return results.filter(
-    (result) => getDisplayCategory(result.documentationContentType) === displayCategory,
-  );
-};
-
-/**
- * Filters search list items by display category.
- */
-export const filterListItemsByDisplayCategory = (
-  items: TSearchListItem[],
-  displayCategory: SearchDisplayCategory,
-): TSearchListItem[] => {
-  if (displayCategory === SearchDisplayCategory.All) {
-    return items;
-  }
-
-  return items.filter(
-    (item) => getDisplayCategory(item.documentationContentType ?? null) === displayCategory,
-  );
 };

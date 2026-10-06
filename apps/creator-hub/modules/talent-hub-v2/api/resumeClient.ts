@@ -17,6 +17,7 @@ function toApiResume(resume: Resume): ApiResumeConfirmResponse {
       case ResumeStatus.NUMBER_2:
         return 'deleted';
       case ResumeStatus.NUMBER_1:
+      case undefined:
       default:
         return 'active';
     }
@@ -88,5 +89,3 @@ export const resumeClient = {
     await resumesApi.apiResumesIdDelete({ id: resumeId });
   },
 };
-
-export default resumeClient;

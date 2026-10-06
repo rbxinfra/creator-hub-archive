@@ -4,8 +4,6 @@ import strictly, { unstrict } from '../foundation-utils/strictly';
 
 const tabButtonActiveBackground = '#282931';
 
-export const headerIconSize = 'small';
-
 export const foundationClasses = {
   tableRow: strictly(
     'flex',

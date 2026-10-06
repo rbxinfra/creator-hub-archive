@@ -25,7 +25,7 @@ export interface TextMeasurer {
   measureText: (text: string, fontSize: number, fontFamily?: string) => number;
 }
 
-export const defaultTextMeasurer: TextMeasurer = {
+const defaultTextMeasurer: TextMeasurer = {
   measureText: measureTextWidth,
 };
 

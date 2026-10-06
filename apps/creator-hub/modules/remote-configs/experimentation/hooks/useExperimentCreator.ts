@@ -1,10 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import usersClient from '@modules/clients/users';
 
-export const getExperimentCreatorQueryKey = (createdBy?: string) => [
-  'get-experiment-creator',
-  createdBy,
-];
+const getExperimentCreatorQueryKey = (createdBy?: string) => ['get-experiment-creator', createdBy];
 
 const useExperimentCreator = (createdBy?: string) => {
   return useQuery({

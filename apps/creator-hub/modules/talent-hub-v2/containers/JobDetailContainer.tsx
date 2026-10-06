@@ -185,13 +185,14 @@ export const JobDetailContainer: React.FC<JobDetailContainerProps> = ({ jobId })
     void router.push(href);
   }, [isOwnerRoute, jobId, qaParams, router]);
 
+  const jobStudioId = job?.studioId;
   const studioProfileHref = useMemo(() => {
     const params = new URLSearchParams(qaParams);
     params.set('from', 'jobs');
     const queryString = params.toString();
-    const base = job?.studioId ? `/hire/studios/${job.studioId}` : '/hire/studios';
+    const base = jobStudioId ? `/hire/studios/${jobStudioId}` : '/hire/studios';
     return `${base}${queryString ? `?${queryString}` : ''}`;
-  }, [job?.studioId, qaParams]);
+  }, [jobStudioId, qaParams]);
 
   // Matches the side-panel flow: always open the in-app ApplyDialog on click.
   // The old behavior (mailto:/external ATS) is superseded by the in-app flow
@@ -309,6 +310,7 @@ export const JobDetailContainer: React.FC<JobDetailContainerProps> = ({ jobId })
       )}
       {showSubmittedSnackbar ? (
         <Snackbar
+          // oxlint-disable-next-line rbx/no-hardcoded-translation-string -- pre-existing English copy without a translation key
           title='Application Submitted! The studio will contact you via email if they’re interested.'
           shouldAutoDismiss
           onClose={() => setShowSubmittedSnackbar(false)}
@@ -317,5 +319,3 @@ export const JobDetailContainer: React.FC<JobDetailContainerProps> = ({ jobId })
     </>
   );
 };
-
-export default JobDetailContainer;

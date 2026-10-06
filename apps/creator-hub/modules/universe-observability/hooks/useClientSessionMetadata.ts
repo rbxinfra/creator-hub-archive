@@ -8,7 +8,7 @@ export type UseClientSessionMetadataParams = {
   readonly sessionId: string | undefined;
 };
 
-export const getClientSessionMetadataQueryKey = ({
+const getClientSessionMetadataQueryKey = ({
   universeId,
   sessionId,
 }: UseClientSessionMetadataParams) =>

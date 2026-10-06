@@ -15,4 +15,3 @@ const basePaths: Record<TTargetEnvironment, RealTimeNotificationsBasePath> = {
 export function getRealTimeNotificationsBasePath(environment: TTargetEnvironment) {
   return basePaths[environment];
 }
-export default getRealTimeNotificationsBasePath;

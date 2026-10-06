@@ -1,5 +1,5 @@
-import Link from 'next/link';
 import React from 'react';
+import Link from 'next/link';
 import { Thumbnail2d, ThumbnailTypes, ReturnPolicy, UniverseThumbnailSize } from '@rbx/thumbnails';
 import { LOGO_SIZE_SMALL } from '../../constants';
 import type { StudioViewModel } from '../../types';
@@ -65,6 +65,7 @@ export const StudioCard: React.FC<StudioCardProps> = ({
             <div className={`absolute ${styles.jobsBadgePosition}`}>
               <span className={styles.jobsBadge}>
                 <OpenJobsBadgeIcon className={styles.jobsBadgeIcon} />
+                {/* oxlint-disable-next-line rbx/no-hardcoded-translation-string -- pre-existing English copy without a translation key */}
                 <span className={styles.jobsBadgeLabel}>{studio.openJobsCount} Open Jobs</span>
               </span>
             </div>
@@ -81,6 +82,7 @@ export const StudioCard: React.FC<StudioCardProps> = ({
           <div className='flex flex-col gap-xxsmall min-width-0'>
             <div className='text-body-large text-truncate-end'>{studio.name}</div>
             <div className='text-body-small content-muted text-truncate-end'>
+              {/* oxlint-disable-next-line rbx/no-hardcoded-translation-string -- pre-existing English copy without a translation key */}
               {`Remote | ${studio.teamSizeLabel} employees`}
             </div>
           </div>
@@ -94,5 +96,3 @@ export const StudioCard: React.FC<StudioCardProps> = ({
     </Link>
   );
 };
-
-export default StudioCard;

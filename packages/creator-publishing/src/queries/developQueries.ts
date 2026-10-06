@@ -105,19 +105,6 @@ export const getPlaytesterEligibilityQueryOptions = (
   });
 };
 
-const fetchPlaytesters = async (universeId: number) => {
-  const { data, error, response } = await getDevelopClient().GET(
-    '/v1/universes/{universeId}/configuration/playtesters',
-    {
-      params: { path: { universeId } },
-    },
-  );
-  if (error) {
-    throw createQueryError('Failed to fetch playtesters.', error, response);
-  }
-  return data;
-};
-
 export const getPlaytestersQueryOptions = (universeId: number) => {
   return queryOptions({
     queryKey: getPlaytestersQueryKey(universeId),
@@ -135,12 +122,6 @@ export const getPlaytestersQueryOptions = (universeId: number) => {
     },
   });
 };
-
-export const getRequiredPlaytestersQueryOptions = (universeId: number) =>
-  queryOptions({
-    queryKey: getPlaytestersQueryKey(universeId),
-    queryFn: async () => fetchPlaytesters(universeId),
-  });
 
 const addPlaytestersFn = async ({
   universeId,

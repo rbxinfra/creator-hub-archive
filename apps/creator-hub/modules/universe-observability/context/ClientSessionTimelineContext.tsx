@@ -91,5 +91,3 @@ export const useExternalClientSessionTimestamp = (
   const { selection } = useClientSessionTimeline();
   return selection === undefined || selection.source === source ? undefined : selection.timestampMs;
 };
-
-export default ClientSessionTimelineContext;

@@ -66,6 +66,7 @@ export const AppliedJobsTable: React.FC<{
 
   return (
     <div
+      // oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- pre-existing; swapping in a Foundation class would change styling
       className={clsx('overflow-hidden radius-medium', styles.borderedCard)}
       data-testid='applied-jobs-list'>
       <table className={styles.applicantTable}>
@@ -229,11 +230,13 @@ const AppliedJobsView: React.FC = () => {
         <PageContent testId='talent-hub-v2-applied-empty' className={styles.centeredEmptyPage}>
           <div className={styles.appliedEmptyState}>
             <NoApplicationsIllustration />
+            {/* oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- pre-existing; swapping in a Foundation class would change styling */}
             <div className='text-align-center text-heading-medium'>
               {translate('Empty.NoApplicationsYet')}
             </div>
             <div
               className={clsx(
+                // oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- pre-existing; swapping in a Foundation class would change styling
                 'text-align-center content-muted text-body-medium',
                 styles.appliedEmptyText,
               )}>
@@ -302,6 +305,7 @@ const AppliedJobsView: React.FC = () => {
                         </span>
                       </Button>
                       {resumeDownloadError ? (
+                        // oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- pre-existing; swapping in a Foundation class would change styling
                         <span className='content-alert text-body-small'>{resumeDownloadError}</span>
                       ) : null}
                     </div>
@@ -416,10 +420,12 @@ export const MyJobsContainer: React.FC = () => {
         <PageContent testId='talent-hub-v2-my-jobs-empty'>
           <div className={styles.appliedEmptyState}>
             <NoApplicationsIllustration />
+            {/* oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- pre-existing; swapping in a Foundation class would change styling */}
             <div className='text-align-center text-heading-medium'>
               {translate('Empty.NoJobsPostedYet')}
             </div>
             <div
+              // oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- pre-existing; swapping in a Foundation class would change styling
               className={`text-align-center content-muted text-body-medium ${styles.appliedEmptyText}`}>
               {translate('Description.PostFirstJobListing')}
             </div>
@@ -442,9 +448,11 @@ export const MyJobsContainer: React.FC = () => {
           <div className='min-width-0 gap-xxsmall flex flex-col'>
             <div className='text-heading-large'>{translate('Heading.MyJobs')}</div>
             <div className='content-muted text-body-medium'>
+              {/* oxlint-disable rbx/no-hardcoded-translation-string -- pre-existing English copy without a translation key */}
               {`${translate(jobs.length === 1 ? 'Text.JobCount' : 'Text.JobCountPlural', {
                 count: String(jobs.length),
               })} posted`}
+              {/* oxlint-enable rbx/no-hardcoded-translation-string */}
             </div>
           </div>
           <div className={styles.pageHeaderActions}>
@@ -474,6 +482,7 @@ export const MyJobsContainer: React.FC = () => {
 
         {filtered.length === 0 ? (
           <div className='content-muted text-body-medium padding-medium'>
+            {/* oxlint-disable-next-line rbx/no-hardcoded-translation-string -- pre-existing English copy without a translation key */}
             {`No ${statusFilter} jobs.`}
           </div>
         ) : (
@@ -495,5 +504,3 @@ export const MyJobsContainer: React.FC = () => {
     </>
   );
 };
-
-export default MyJobsContainer;

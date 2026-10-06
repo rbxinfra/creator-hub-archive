@@ -41,7 +41,7 @@ const useFilterChipsSectionStyles = makeStyles()(() => ({
   },
 }));
 
-export const FilterChip: FunctionComponent<{
+const FilterChip: FunctionComponent<{
   filter: SearchCategory;
   onClickFilter: (filter: SearchCategory, interaction: TCategoryClickedInteraction) => void;
   translate: (key: string, args?: Record<string, string>) => string;
@@ -84,7 +84,7 @@ export const FilterChip: FunctionComponent<{
 /**
  * Display category filter chip (Hub/Learn)
  */
-export const DisplayFilterChip: FunctionComponent<{
+const DisplayFilterChip: FunctionComponent<{
   filter: SearchDisplayCategoryDef;
   onClickFilter: (
     filter: SearchDisplayCategoryDef,
@@ -141,6 +141,7 @@ export const FilterChipsSection: FunctionComponent<FilterChipsSectionProps> = ({
         component='h2'
         color='secondary'
         className={classes.filterChipsSectionTitle}>
+        {/* oxlint-disable-next-line rbx/no-hardcoded-translation-string -- English fallback when the translation is missing */}
         {translate('Label.FilterByCategory') || 'Filter by category'}
       </Typography>
       <div className={classes.filterChips} data-filter-chips-container={SearchableContainer.Chips}>
@@ -174,6 +175,7 @@ export const DisplayCategoryChipsSection: FunctionComponent<DisplayCategoryChips
         component='h2'
         color='secondary'
         className={classes.filterChipsSectionTitle}>
+        {/* oxlint-disable-next-line rbx/no-hardcoded-translation-string -- English fallback when the translation is missing */}
         {translate('Label.FilterByCategory') || 'Filter by category'}
       </Typography>
       <div className={classes.filterChips} data-filter-chips-container={SearchableContainer.Chips}>

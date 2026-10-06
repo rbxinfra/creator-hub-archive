@@ -9,10 +9,3 @@ export const INVALID_UNIVERSE_ACCESS_MESSAGE = 'not authorized to access univers
 export const FILTER_LAUNCH_DATA_MESSAGE = 'Argument {0} is invalid.';
 
 // Shared constants
-export default {
-  SearchDebounceMilliseconds,
-  MAX_CHARACTER_LENGTH,
-  NOT_UNIQUE_ERROR_MESSAGE,
-  CAMPAIGN_NAME_TOO_LONG_MESSAGE,
-  FILTER_CAMPAIGN_NAME_MESSAGE,
-};

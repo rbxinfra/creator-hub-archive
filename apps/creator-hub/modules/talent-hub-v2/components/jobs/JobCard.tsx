@@ -1,5 +1,5 @@
-import Link from 'next/link';
 import React from 'react';
+import Link from 'next/link';
 import { Icon } from '@rbx/foundation-ui';
 import { LOGO_SIZE_MEDIUM } from '../../constants';
 import type { JobViewModel } from '../../types';
@@ -26,12 +26,14 @@ export const JobCard: React.FC<JobCardProps> = ({ job, onClick, variant = 'list'
         onClick={handleClick}
         data-testid={`job-card-${job.id}`}
         aria-label={`${job.title} at ${job.studioName ?? 'Studio'}`}>
+        {/* oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- pre-existing; swapping in a Foundation class would change styling */}
         <div className='flex flex-col gap-xsmall min-width-0 flex-1'>
           <div className='text-title-large text-truncate-end'>{job.title}</div>
           <div className='text-body-small content-muted text-truncate-end'>
             {job.jobTypeLabel} | {job.locationLabel}
           </div>
         </div>
+        {/* oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- pre-existing; swapping in a Foundation class would change styling */}
         <span className='content-muted flex-shrink-0'>
           <Icon name='icon-regular-chevron-small-right' size='Small' />
         </span>
@@ -41,18 +43,21 @@ export const JobCard: React.FC<JobCardProps> = ({ job, onClick, variant = 'list'
 
   if (variant === 'card') {
     return (
+      // oxlint-disable-next-line react/forbid-elements -- pre-existing native control; a Foundation control would change styling
       <button
         type='button'
         className={`${styles.buttonReset} ${ROW_BUTTON_CLASSES} ${styles.studioProfileJobRow} flex items-center justify-between gap-small`}
         onClick={handleClick}
         data-testid={`job-card-${job.id}`}
         aria-label={`${job.title} at ${job.studioName ?? 'Studio'}`}>
+        {/* oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- pre-existing; swapping in a Foundation class would change styling */}
         <div className='flex flex-col gap-xsmall min-width-0 flex-1'>
           <div className='text-title-large text-truncate-end'>{job.title}</div>
           <div className='text-body-small content-muted text-truncate-end'>
             {job.jobTypeLabel} | {job.locationLabel}
           </div>
         </div>
+        {/* oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- pre-existing; swapping in a Foundation class would change styling */}
         <span className='content-muted flex-shrink-0'>
           <Icon name='icon-regular-chevron-small-right' size='Small' />
         </span>
@@ -61,6 +66,7 @@ export const JobCard: React.FC<JobCardProps> = ({ job, onClick, variant = 'list'
   }
 
   return (
+    // oxlint-disable-next-line react/forbid-elements -- pre-existing native control; a Foundation control would change styling
     <button
       type='button'
       className={`${styles.buttonReset} ${ROW_BUTTON_CLASSES} ${styles.jobCardRow} flex items-center gap-small`}
@@ -73,9 +79,11 @@ export const JobCard: React.FC<JobCardProps> = ({ job, onClick, variant = 'list'
         size={LOGO_SIZE_MEDIUM}
         className='radius-small'
       />
+      {/* oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- pre-existing; swapping in a Foundation class would change styling */}
       <div className='flex flex-col gap-xxsmall min-width-0 flex-1'>
         <div className='text-title-large text-truncate-end'>{job.title}</div>
         <div className='text-body-large content-muted text-truncate-end'>
+          {/* oxlint-disable-next-line rbx/no-hardcoded-translation-string -- pre-existing English copy without a translation key */}
           {job.studioName ?? 'Studio'}
         </div>
         <div className='text-body-small content-muted text-truncate-end'>
@@ -85,5 +93,3 @@ export const JobCard: React.FC<JobCardProps> = ({ job, onClick, variant = 'list'
     </button>
   );
 };
-
-export default JobCard;

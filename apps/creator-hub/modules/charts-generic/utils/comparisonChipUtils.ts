@@ -77,6 +77,7 @@ export const getComparisonChipSpec = ({
   numberContextMetadata,
   dimmedLabel,
   maximumDecimals,
+  allowZeroCurrent = false,
 }: {
   isPositiveGood: boolean;
   current: number | null;
@@ -87,8 +88,17 @@ export const getComparisonChipSpec = ({
   numberContextMetadata?: TNumberContextMetadata;
   dimmedLabel?: boolean;
   maximumDecimals?: number;
+  // By default a `current` of 0 is treated as "no data" and suppresses the
+  // chip. Set this when a 0 is a real measured value (e.g. a treatment variant
+  // that drove a metric to 0) so the difference still renders (−100% vs. a
+  // non-zero baseline). A 0/null/NaN `previous` always suppresses the chip —
+  // there is no meaningful percentage change from a 0 baseline.
+  allowZeroCurrent?: boolean;
 }): ComparisonChipSpec | undefined => {
-  if (!previous || !current) {
+  const previousIsMissing = previous == null || Number.isNaN(previous) || previous === 0;
+  const currentIsMissing =
+    current == null || Number.isNaN(current) || (!allowZeroCurrent && current === 0);
+  if (previousIsMissing || currentIsMissing) {
     return undefined;
   }
 

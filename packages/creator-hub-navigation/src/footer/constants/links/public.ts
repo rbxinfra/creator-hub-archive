@@ -30,7 +30,7 @@ const roadmapLink: TLink = {
   title: 'Heading.Roadmap',
 };
 
-export const creatorHubColumn: TLinkColumn = {
+const creatorHubColumn: TLinkColumn = {
   title: 'Label.CreatorHub',
   links: [homeLink, dashboardLink, learnLink, storeLink, roadmapLink],
 };
@@ -55,7 +55,7 @@ const talentLink: TLink = {
   title: 'Heading.Talent',
 };
 
-export const communityColumn: TLinkColumn = {
+const communityColumn: TLinkColumn = {
   title: 'Heading.Community',
   links: [forumLink, creatorEventsLink, announcementsLink, talentLink],
 };
@@ -80,7 +80,7 @@ const aboutLink: TLink = {
   title: 'Label.About',
 };
 
-export const robloxColumn: TLinkColumn = {
+const robloxColumn: TLinkColumn = {
   title: 'Heading.Roblox',
   links: [robloxLink, newsLink, careersLink, aboutLink],
 };
@@ -105,7 +105,7 @@ const contactLink: TLink = {
   title: 'Label.Contact',
 };
 
-export const supportColumn: TLinkColumn = {
+const supportColumn: TLinkColumn = {
   title: 'Label.Support',
   links: [helpCenterLink, accessibilityLink, safetyCivilityLink, contactLink],
 };
@@ -130,7 +130,7 @@ const licensesLink: TLink = {
   title: 'Heading.Licenses',
 };
 
-export const exploreColumn: TLinkColumn = {
+const exploreColumn: TLinkColumn = {
   title: 'Heading.Explore',
   links: [advertiseLink, brandsLink, educationLink, licensesLink],
 };

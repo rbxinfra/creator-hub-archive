@@ -94,7 +94,7 @@ export type GetUpdateStatusRequest = V1GameInstancesGetUpdateStatusGetRequest;
 
 const configuration = createClientConfiguration('matchmaking-api', 'bedev2');
 
-export class MatchmakingClient {
+class MatchmakingClient {
   matchmakingApi = new MatchmakingCustomizationApi(configuration);
 
   gameInstancesApi = new GameInstancesApi(configuration);

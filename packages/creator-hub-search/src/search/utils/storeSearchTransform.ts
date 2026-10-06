@@ -101,7 +101,7 @@ export function mapStoreResultsToListItems(
 }
 
 /** Default number of results shown per category on the Store "all results" view. */
-export const STORE_RESULTS_PER_CATEGORY = 2;
+const STORE_RESULTS_PER_CATEGORY = 2;
 
 /**
  * Orders Store results for the "all results" view: up to `perCategory` results

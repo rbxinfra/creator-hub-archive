@@ -7,8 +7,8 @@ const m2TrayMarginBottom = 12;
 const m2TrayMobileMarginTop = 2;
 // 0px unless the viewport meta uses `viewport-fit=cover`.
 const m2TrayBottomInset = 'env(safe-area-inset-bottom, 0px)';
-export const m2DesktopTrayMarginRight = 12;
-export const m2DesktopTrayMarginLeft = 12;
+const m2DesktopTrayMarginRight = 12;
+const m2DesktopTrayMarginLeft = 12;
 
 const useNotificationListStyles = makeStyles()((theme) => ({
   skeleton: {

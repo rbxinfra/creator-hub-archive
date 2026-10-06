@@ -11,8 +11,7 @@ export type AntiCheatPlace = {
   name: string;
 };
 
-export const getUniversePlacesQueryKey = (universeId: number) =>
-  ['universePlaces', universeId] as const;
+const getUniversePlacesQueryKey = (universeId: number) => ['universePlaces', universeId] as const;
 
 // Pages through every place in the universe. Most experiences have far fewer than one
 // page (100) of places; recursion (rather than a while-loop) mirrors the existing

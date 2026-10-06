@@ -105,8 +105,5 @@ export type CustomMetric = EconomyCustomMetric | FunnelCustomMetric | CustomEven
 // Maximum number of custom metrics a creator may define per experiment.
 export const MAX_CUSTOM_METRICS = 3;
 
-// Maximum number of values a single filter dimension may hold.
-export const MAX_CUSTOM_METRIC_FILTER_VALUES = 10;
-
 // Maximum length of a metric name (and of a single filter value).
 export const MAX_CUSTOM_METRIC_NAME_LENGTH = 256;

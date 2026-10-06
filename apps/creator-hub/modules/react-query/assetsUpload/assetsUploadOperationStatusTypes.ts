@@ -1,10 +1,8 @@
 import type { ModerationState } from '@rbx/client-assets-upload-api/v1';
 
-export const ASSETS_UPLOAD_OPERATION_STATUS_QUERY_KEY_PREFIX =
-  'assetsUploadOperationStatus' as const;
+const ASSETS_UPLOAD_OPERATION_STATUS_QUERY_KEY_PREFIX = 'assetsUploadOperationStatus' as const;
 
-export const ASSETS_UPLOAD_MODERATION_STATUS_QUERY_KEY_PREFIX =
-  'assetsUploadModerationStatus' as const;
+const ASSETS_UPLOAD_MODERATION_STATUS_QUERY_KEY_PREFIX = 'assetsUploadModerationStatus' as const;
 
 export const ASSETS_UPLOAD_POLLING_INTERVAL_MS = 1000;
 export const ASSETS_UPLOAD_POLLING_MAX_RETRIES = 25;

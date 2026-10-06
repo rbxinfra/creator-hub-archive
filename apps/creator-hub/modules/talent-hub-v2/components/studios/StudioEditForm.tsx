@@ -144,6 +144,7 @@ export const StudioEditForm: React.FC<StudioEditFormProps> = ({
 
       <div className='gap-medium flex flex-col'>
         {saveError ? (
+          // oxlint-disable-next-line typescript/no-deprecated -- moving to Alert needs design review
           <FeedbackBanner
             title=''
             description={saveError}
@@ -180,5 +181,3 @@ export const StudioEditForm: React.FC<StudioEditFormProps> = ({
     </div>
   );
 };
-
-export default StudioEditForm;

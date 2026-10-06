@@ -45,5 +45,3 @@ export function useIsM2Enabled(): { m2Enabled: boolean; isFetched: boolean } {
     isFetched: isFlagFetched && isIxpFetched && router.isReady,
   };
 }
-
-export default useIsM2Enabled;

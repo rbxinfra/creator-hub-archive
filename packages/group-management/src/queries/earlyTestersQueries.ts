@@ -11,7 +11,7 @@ export const getEarlyTesterAssignmentQueryKey = (groupId?: number, universeId?: 
   universeId,
 ];
 
-export const getRoleEarlyTesterAssignmentQueryKey = (groupId?: number, roleId?: number) => [
+const getRoleEarlyTesterAssignmentQueryKey = (groupId?: number, roleId?: number) => [
   EARLY_TESTER_KEY_PREFIX,
   'role',
   groupId,

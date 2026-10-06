@@ -113,6 +113,7 @@ export const ApplyDialog: React.FC<ApplyDialogProps> = ({
 
   useEffect(() => {
     if (profile && step === 'create-profile') {
+      // oxlint-disable-next-line react/set-state-in-effect -- moves past the create step once a profile loads
       setCurrentProfile(profile);
       setStep('profile-preview');
     }
@@ -127,6 +128,7 @@ export const ApplyDialog: React.FC<ApplyDialogProps> = ({
       const bTs = b.confirmedAt ? new Date(b.confirmedAt).getTime() : 0;
       return bTs - aTs;
     });
+    // oxlint-disable-next-line react/set-state-in-effect -- preselects the most recent resume once resumes load
     setSelectedResumeId(sorted[0]?.id);
   }, [allResumes, selectedResumeId]);
 
@@ -411,5 +413,3 @@ export const ApplyDialog: React.FC<ApplyDialogProps> = ({
     </Dialog>
   );
 };
-
-export default ApplyDialog;

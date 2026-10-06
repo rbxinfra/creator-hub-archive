@@ -59,5 +59,3 @@ export function useIsV2Enabled(): { v2Enabled: boolean; isFetched: boolean } {
     isFetched: isV2FlagReady && isM2FlagReady && isIxpFetched && router.isReady,
   };
 }
-
-export default useIsV2Enabled;

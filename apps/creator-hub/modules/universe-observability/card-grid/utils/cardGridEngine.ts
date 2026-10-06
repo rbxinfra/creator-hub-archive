@@ -41,7 +41,7 @@ const CURSOR_CSS: Record<CardGridDragData['kind'], string> = {
 };
 
 /** Reads the grid's width and column gap, or null if it has not been laid out. */
-export const readCardGridMetrics = (gridElement: HTMLElement | null): CardGridMetrics | null => {
+const readCardGridMetrics = (gridElement: HTMLElement | null): CardGridMetrics | null => {
   const gridWidthPx = gridElement?.getBoundingClientRect().width ?? 0;
   if (!gridElement || gridWidthPx <= 0) {
     return null;

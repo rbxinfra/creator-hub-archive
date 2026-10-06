@@ -29,14 +29,14 @@ export type Step =
   | 'resume-stats'
   | 'review';
 
-export const STEP_SLOT: Record<Step, number> = {
+const STEP_SLOT: Record<Step, number> = {
   'create-profile': 0,
   'profile-preview': 0,
   'edit-profile': 0,
   'resume-stats': 1,
   review: 2,
 };
-export const TOTAL_SLOTS = 3;
+const TOTAL_SLOTS = 3;
 
 export function stepProgress(step: Step): number {
   const idx = STEP_SLOT[step];

@@ -353,7 +353,7 @@ const OwnershipWatermark: React.FC<OwnershipWatermarkProps> = ({
       // the options argument, some browsers still populate it, but
       // passing it is explicit and spec-correct.
       try {
-        ro.observe(node, { box: 'device-pixel-content-box' } as ResizeObserverOptions);
+        ro.observe(node, { box: 'device-pixel-content-box' });
       } catch {
         // Safari <15.4 etc.: fall back to default observe().
         ro.observe(node);
@@ -567,10 +567,5 @@ const OwnershipWatermark: React.FC<OwnershipWatermarkProps> = ({
     </>
   );
 };
-
-/** Visible for tests that need to reset the small-surface warning state. */
-export function clearSmallSurfaceWarningsForTest(): void {
-  warnedSmallSurface.clear();
-}
 
 export default OwnershipWatermark;

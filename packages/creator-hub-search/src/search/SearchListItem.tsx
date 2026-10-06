@@ -45,12 +45,7 @@ import { sanitizeHighlightHtml } from './utils/sanitizeHighlightHtml';
 
 // Re-export shared utils so existing consumers don't break
 export type { EndAdornment } from './searchListItemUtils';
-export {
-  placeholderEndAdornment,
-  getSearchListItemLabelTranslated,
-  getSearchListItemTypeTranslated,
-  getDefaultAriaLabel,
-} from './searchListItemUtils';
+export { placeholderEndAdornment } from './searchListItemUtils';
 
 export type SearchListItemProps = {
   item: TSearchListItem;
@@ -231,6 +226,7 @@ export const SearchListItem = React.memo<SearchListItemProps>(
                   {/* @ts-expect-error -- see above */}
                   {item.deprecated && (
                     <Chip
+                      // oxlint-disable-next-line rbx/no-hardcoded-translation-string -- English fallback when the translation is missing
                       label={translate('Label.Deprecated') || 'Deprecated'}
                       className={classes.titleAdornment}
                       size='small'

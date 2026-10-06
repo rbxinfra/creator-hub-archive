@@ -79,7 +79,7 @@ async function attemptNetworkRequestWithRetry<T>(callback: () => Promise<T>): Pr
   }
 }
 
-export class ExperienceGuidelinesServiceApiClient {
+class ExperienceGuidelinesServiceApiClient {
   // Built lazily on first use (not in the constructor) so the host's
   // `configureCreatorPublishingClients` runs before `createClientConfiguration` reads the injected
   // logger.

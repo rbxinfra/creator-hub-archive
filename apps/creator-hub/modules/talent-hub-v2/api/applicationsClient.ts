@@ -93,5 +93,3 @@ export const applicationsClient = {
     }
   },
 };
-
-export default applicationsClient;

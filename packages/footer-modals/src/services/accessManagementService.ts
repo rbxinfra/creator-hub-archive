@@ -6,22 +6,6 @@ export interface FeatureCheckResponse {
   [key: string]: unknown;
 }
 
-function getBEDEV2ServiceBasePath(serviceName: string) {
-  return `${process.env.bedev2BaseUrl}/${serviceName}`;
-}
-
-const basePath = getBEDEV2ServiceBasePath('access-management');
-
-const configuration = new Configuration({
-  robloxSiteDomain: process.env.robloxSiteDomain,
-  basePath,
-  credentials: 'include',
-  enableMrRouter: true,
-});
-
-const accessManagementService = new AccessManagementAPIApi(configuration);
-export default accessManagementService;
-
 // Cache clients by basePath to avoid creating new clients per request
 const accessManagementClientCache = new Map<string, AccessManagementAPIApi>();
 
