@@ -899,6 +899,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: financialPlatformFlags.showOct20ShutoffBanner,
+      metadata: {
+        namespace: 'financial-platform',
+        name: 'ShowOct20ShutoffBanner',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
       flag: financialPlatformFlags.isTaxDocumentationOpenToDevexEligible,
       metadata: {
         namespace: 'financial-platform',

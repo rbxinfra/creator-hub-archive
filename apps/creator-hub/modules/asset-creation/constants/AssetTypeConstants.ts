@@ -13,6 +13,7 @@ export const dashboardAssetTypeToOpenCloudAssetType: { [key in Asset]?: AssetTyp
   [Asset.Shirt]: AssetType.Shirt,
   [Asset.Pants]: AssetType.Pants,
   [Asset.AvatarBackground]: AssetType.AvatarBackground,
+  [Asset.TextDocument]: AssetType.TextDocument,
 };
 
 export const assetTypeInfoTextMessage: { [key in Asset]?: string | null } = {
@@ -30,11 +31,10 @@ export const maxFileSizeMB = (asset: Asset) => {
     case Asset.Pants:
     case Asset.Audio:
     case Asset.AvatarBackground:
+    case Asset.TextDocument:
       return 20;
     case Asset.Video:
       return 30;
-    case Asset.TextDocument:
-      return 100;
     default:
       return 0;
   }
@@ -73,6 +73,8 @@ export const allowedAssetTypeFormats = (asset: Asset) => {
       return ['mp3', 'ogg', 'flac', 'wav'];
     case Asset.Video:
       return ['mp4', 'mov'];
+    case Asset.TextDocument:
+      return ['md', 'txt'];
     default:
       return [];
   }
@@ -94,12 +96,16 @@ export const getInfoUrl = (asset: Asset) => {
       return docs.getAssetsUrl();
     case Asset.AvatarBackground:
       return docs.getAvatarItemsUrl();
+    case Asset.TextDocument:
+      return docs.getAssetsUrl();
     default:
       return '';
   }
 };
 
-export const isCreateAssetAvailable = (asset: Asset) => {
+// Text documents are gated on `isTextDocumentEnabled`, which callers resolve via
+// useTextDocumentGate; callers that don't pass it never offer text uploads.
+export const isCreateAssetAvailable = (asset: Asset, isTextDocumentEnabled = false) => {
   const isCatalogEnabled = process.env.buildTarget !== 'luobu';
   // eslint-disable-next-line typescript/switch-exhaustiveness-check -- intentional default fallback for unhandled asset types
   switch (asset) {
@@ -112,6 +118,8 @@ export const isCreateAssetAvailable = (asset: Asset) => {
     case Asset.Pants:
     case Asset.AvatarBackground:
       return isCatalogEnabled;
+    case Asset.TextDocument:
+      return isTextDocumentEnabled;
     default:
       return false;
   }

@@ -7,6 +7,7 @@ import { useTranslation, withTranslation } from '@rbx/intl';
 import { Grid, Button, Typography } from '@rbx/ui';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
+import useTextDocumentGate from '@modules/creations/home/hooks/useTextDocumentGate';
 import { Asset } from '@modules/miscellaneous/common';
 import { bytesPerMB } from '@modules/miscellaneous/components/uploaders/constants/size';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
@@ -68,6 +69,7 @@ const AssetCreationEntryway: FunctionComponent<
   // Gated (Backgrounds-eligible) creators see the entry CTA relabeled to "Create asset" and styled
   // like the avatar background "Create background" button.
   const showCtaEnhancements = useAvatarBackgroundAccess();
+  const isTextDocumentEnabled = useTextDocumentGate();
   const showEnhancedCta = showCtaEnhancements && !preserveUploadAssetCta;
   const createAssetTitle = tPendingTranslation(
     'Create asset',
@@ -132,7 +134,10 @@ const AssetCreationEntryway: FunctionComponent<
             }
           });
 
-          if (potentialTypes.length > 0 && isCreateAssetAvailable(potentialTypes[0])) {
+          if (
+            potentialTypes.length > 0 &&
+            isCreateAssetAvailable(potentialTypes[0], isTextDocumentEnabled)
+          ) {
             updateDroppedFile(file);
             redirectToCreateAssetForm(potentialTypes[0]);
           }
