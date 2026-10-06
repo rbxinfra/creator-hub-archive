@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useState } from 'react';
-import { useLocalization, useTranslation, type TTranslationKey } from '@rbx/intl';
+import { useLocalization, useTranslation } from '@rbx/intl';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import KidsAndSelectDocsLink from '../components/KidsAndSelectDocsLink';
 import type {
@@ -32,6 +32,8 @@ type TAudienceReachV3Copy = {
   checklistHeading: string;
   checklistDescription: string;
   requirements: TAudienceReachRequirementCopy[];
+  /** Shared note under disabled 18+ rows (HEP + fee). */
+  unavailableNote?: string;
 };
 
 const useAudienceReachV3Copy = ({
@@ -432,20 +434,6 @@ const useAudienceReachV3Copy = ({
       ...publishingFeeCopy,
       onSelect: undefined,
       isDisabled: true,
-      ...(requirements.publishingFee.state === 'Incomplete'
-        ? {
-            description:
-              translateWithNamespace(
-                TranslationNamespace.AudienceReach,
-                // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- pending CreatorDashboard.AudienceReach key
-                'Description.V3.FeeUnavailableForMaturity' as unknown as TTranslationKey<'CreatorDashboard.AudienceReach'>,
-              ) ||
-              translateWithNamespace(
-                TranslationNamespace.AudienceReach,
-                'Description.V3.PublishingFee',
-              ),
-          }
-        : {}),
     };
   }
 
@@ -469,6 +457,14 @@ const useAudienceReachV3Copy = ({
       highlyEngagedPlayersCopy,
       publishingFeeCopy,
     ],
+    ...(isAges18Plus
+      ? {
+          unavailableNote: translateWithNamespace(
+            TranslationNamespace.AudienceReach,
+            'Description.V3.CurrentlyUnavailableForMaturity',
+          ),
+        }
+      : {}),
   };
 };
 

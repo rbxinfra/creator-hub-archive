@@ -11,6 +11,7 @@ const AudienceReachV3: FC<TAudienceReachV3Props> = (props) => {
       heading={copy.checklistHeading}
       description={copy.checklistDescription}
       requirements={copy.requirements}
+      unavailableNote={copy.unavailableNote}
     />
   );
 };
