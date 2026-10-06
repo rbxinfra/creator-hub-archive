@@ -42,6 +42,8 @@ export const DEFAULT_MAX_PRESETS_PER_CATEGORY = 10;
 
 export const PUBLISH_POLL_INTERVAL_MS = 10_000;
 
+export const REMAINING_PUBLISHES_THRESHOLD = 3;
+
 // Workaround: foundation-ui Alert uses items-start internally, preventing vertical centering.
 // This className override centers the icon and text. Remove when fixed upstream.
 export const ALERT_CENTER_CLASS =

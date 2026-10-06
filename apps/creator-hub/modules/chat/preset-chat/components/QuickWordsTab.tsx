@@ -25,6 +25,7 @@ import { useCurrentGame } from '@modules/providers/game/GameProvider';
 import {
   ALERT_CENTER_CLASS,
   DEFAULT_MIN_PRESETS_PER_CATEGORY,
+  REMAINING_PUBLISHES_THRESHOLD,
   collapseWhitespace,
   isCategoryEmpty,
 } from '../constants/presetChatConstants';
@@ -84,6 +85,9 @@ const QuickWordsTab: FunctionComponent = () => {
   } = useUpsertDraft(gameDetails?.id);
   const { mutate: revert, isPending: isRevertPending } = useRevertToDefaults(gameDetails?.id);
   const [showSaveSnackbar, setShowSaveSnackbar] = useState(false);
+  const [remainingPublishesSnackbarCount, setRemainingPublishesSnackbarCount] = useState<
+    number | null
+  >(null);
   const [isSaveErrorDismissed, setIsSaveErrorDismissed] = useState(false);
   const [isPublishSuccessDismissed, setIsPublishSuccessDismissed] = useState(false);
   const [isPublishErrorDismissed, setIsPublishErrorDismissed] = useState(false);
@@ -108,6 +112,7 @@ const QuickWordsTab: FunctionComponent = () => {
     setIsPublishSuccessDismissed(false);
     setIsPublishErrorDismissed(false);
     setIsSaveErrorDismissed(false);
+    setRemainingPublishesSnackbarCount(null);
     removeEmptyCategories();
     publishAnalytics.started();
     void saveDraftAsync(getSaveCategories())
@@ -115,7 +120,12 @@ const QuickWordsTab: FunctionComponent = () => {
         markCategoriesSaved();
         return publishAsync();
       })
-      .then(publishAnalytics.succeeded, publishAnalytics.failed);
+      .then(({ remainingPublishes }) => {
+        if (remainingPublishes != null && remainingPublishes <= REMAINING_PUBLISHES_THRESHOLD) {
+          setRemainingPublishesSnackbarCount(remainingPublishes);
+        }
+        publishAnalytics.succeeded();
+      }, publishAnalytics.failed);
   }, [
     publishAsync,
     saveDraftAsync,
@@ -177,6 +187,10 @@ const QuickWordsTab: FunctionComponent = () => {
 
   const handleCloseSnackbar = useCallback(() => {
     setShowSaveSnackbar(false);
+  }, []);
+
+  const handleCloseRemainingPublishesSnackbar = useCallback(() => {
+    setRemainingPublishesSnackbarCount(null);
   }, []);
 
   if (!ready || !gameDetails?.id || isPresetChatLoading) {
@@ -382,6 +396,18 @@ const QuickWordsTab: FunctionComponent = () => {
           title={translateWithNamespace(TranslationNamespace.PresetChat, 'Success.Saved')}
           shouldAutoDismiss
           onClose={handleCloseSnackbar}
+        />
+      )}
+      {remainingPublishesSnackbarCount != null && (
+        <Snackbar
+          className='min-width-fit gap-x-xxsmall'
+          title={translateWithNamespace(
+            TranslationNamespace.PresetChat,
+            'Label.RemainingPublishAttempts',
+            { remainingPublishes: String(remainingPublishesSnackbarCount) },
+          )}
+          shouldAutoDismiss
+          onClose={handleCloseRemainingPublishesSnackbar}
         />
       )}
       <RevertToDefaultDialog
