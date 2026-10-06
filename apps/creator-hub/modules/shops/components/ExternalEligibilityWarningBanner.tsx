@@ -1,9 +1,9 @@
-import NextLink from 'next/link';
-import { Alert, Button } from '@rbx/foundation-ui';
-import { useTranslation, withTranslation } from '@rbx/intl';
+import { Alert } from '@rbx/foundation-ui';
+import { useTranslationWithNamespace, withTranslation } from '@rbx/intl';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { dashboard } from '@modules/miscellaneous/urls/creatorHub';
-import { useHasExternallyIneligibleShopItems } from '../hooks/useHasExternallyIneligibleShopItems';
+import { ButtonLink } from '@modules/monetization-shared/button-link';
+import { useGetCreatorShopConfig } from '../queries/useGetCreatorShopConfig';
 
 type ExternalEligibilityWarningBannerProps = {
   shopId: number;
@@ -14,8 +14,11 @@ function ExternalEligibilityWarningBanner({
   shopId,
   universeId,
 }: ExternalEligibilityWarningBannerProps) {
-  const { translate } = useTranslation();
-  const hasExternallyIneligibleShopItems = useHasExternallyIneligibleShopItems(shopId);
+  const { translate } = useTranslationWithNamespace(TranslationNamespace.PersonalizedShop);
+  const { data: shopConfig } = useGetCreatorShopConfig(shopId);
+
+  const hasExternallyIneligibleShopItems =
+    shopConfig?.outOfExperienceSummary.externalEligibility === 'Ineligible';
 
   if (!hasExternallyIneligibleShopItems) {
     return null;
@@ -28,11 +31,13 @@ function ExternalEligibilityWarningBanner({
           <strong>{translate('Heading.ExternalEligibilityWarning')}</strong>
           <span>{translate('Description.ExternalEligibilityWarning')}</span>
         </div>
-        <Button asChild className='shrink-0' variant='Standard' size='Medium'>
-          <NextLink href={dashboard.getDeveloperProductPurchasesBlockedUrl(universeId)}>
-            {translate('Action.ViewExternalEligibilityReport')}
-          </NextLink>
-        </Button>
+        <ButtonLink
+          href={dashboard.getDeveloperProductPurchasesBlockedUrl(universeId)}
+          className='shrink-0'
+          variant='Standard'
+          size='Medium'>
+          {translate('Action.ViewExternalEligibilityReport')}
+        </ButtonLink>
       </div>
     </Alert>
   );
