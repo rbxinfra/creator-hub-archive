@@ -2,7 +2,6 @@ import {
   RAQIV2AggregationType,
   RAQIV2Dimension,
   RAQIV2Metric,
-  RAQIV2MetricToSupportedGranularities,
   RAQIV2PercentileType,
   RAQIV2UIPseudoDimension,
 } from '@rbx/creator-hub-analytics-config';
@@ -40,6 +39,7 @@ import {
   getUIMetricsFromMetricLike,
   type ComputedMetric,
 } from '@modules/experience-analytics-shared/types/ComputedMetric';
+import { getSelectableGranularitiesForMetric } from '@modules/experience-analytics-shared/utils/selectableMetricGranularities';
 import type { TUIGranularity } from '@modules/experience-analytics-shared/utils/seriesGranularities';
 import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import { getChartRows } from '../../layout/dashboardLayout';
@@ -434,12 +434,13 @@ function isGranularityIntrinsicallySupportedByEveryMetric(
   granularity: TUIGranularity,
 ): boolean {
   return metrics.every((item) => {
-    if (!(item in RAQIV2MetricToSupportedGranularities)) {
+    const selectableGranularities = getSelectableGranularitiesForMetric(item);
+    if (!selectableGranularities) {
       // Metrics missing from the codegen map keep the stored interval for
       // existing tiles (DSA-6135) rather than guessing a fallback.
       return true;
     }
-    return RAQIV2MetricToSupportedGranularities[item].includes(granularity);
+    return selectableGranularities.includes(granularity);
   });
 }
 

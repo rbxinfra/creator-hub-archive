@@ -1,8 +1,6 @@
-import {
-  RAQIV2MetricGranularity,
-  RAQIV2MetricToSupportedGranularities,
-} from '@rbx/creator-hub-analytics-config';
+import { RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
 import type { TRAQIV2UIMetric } from '@rbx/creator-hub-analytics-config';
+import { isGranularitySelectableForMetric } from '@modules/experience-analytics-shared/utils/selectableMetricGranularities';
 import { CustomDashboardSummaryCardAggregation, type SummaryCardAggregation } from '../types';
 
 export const SUMMARY_CARD_TIME_SERIES_GRANULARITY = RAQIV2MetricGranularity.OneDay;
@@ -19,7 +17,8 @@ export function isSummaryCardAggregationSupported(
   metric: TRAQIV2UIMetric,
   aggregation: SummaryCardAggregation,
 ): boolean {
-  return RAQIV2MetricToSupportedGranularities[metric].includes(
+  return isGranularitySelectableForMetric(
+    metric,
     getSummaryCardAggregationGranularity(aggregation),
   );
 }

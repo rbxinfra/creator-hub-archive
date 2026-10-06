@@ -3,7 +3,6 @@ import type { TRAQIV2Dimension, TRAQIV2UIMetric } from '@rbx/creator-hub-analyti
 import {
   RAQIV2Metric,
   RAQIV2MetricGranularity,
-  RAQIV2MetricToSupportedGranularities,
   RAQIV2UIMetric,
 } from '@rbx/creator-hub-analytics-config';
 import type { TranslationKey } from '@modules/analytics-translations/types';
@@ -14,6 +13,7 @@ import { getRecordEntries } from '@modules/miscellaneous/utils/helperUtils';
 import { isDurationBucketDimension } from '../constants/RAQIV2DurationBucketDimensions';
 import type { GranularityConstraintRule } from '../types/RAQIV2PageConfig';
 import isGranularityAllowedByConstraints from '../utils/isGranularityAllowedByConstraints';
+import { getSelectableGranularitiesForMetric } from '../utils/selectableMetricGranularities';
 import type { TUIGranularity } from '../utils/seriesGranularities';
 
 // Categories based on the provided start date
@@ -255,7 +255,7 @@ const getGranularityOptionsForMetric = ({
   configConstraints?: Partial<Record<TUIGranularity, GranularityConstraintRule[]>>;
 }): Array<GranularityOption> => {
   const supportedGranularities: readonly RAQIV2MetricGranularity[] =
-    RAQIV2MetricToSupportedGranularities[metric];
+    getSelectableGranularitiesForMetric(metric) ?? [];
 
   const allowedOptions = supportedGranularities.filter((granularity) => {
     // Page-config constraints replace the matrix for the granularities they list:

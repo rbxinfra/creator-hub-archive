@@ -1,11 +1,7 @@
 import type { FC } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { RAQIV2DateRangeType, TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
-import {
-  RAQIV2Dimension,
-  RAQIV2MetricToSupportedGranularities,
-  RAQIV2UIPseudoDimension,
-} from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Dimension, RAQIV2UIPseudoDimension } from '@rbx/creator-hub-analytics-config';
 import { IconButton, Tooltip, TooltipTrigger } from '@rbx/foundation-ui';
 import { withTranslation, useTranslation } from '@rbx/intl';
 import { makeStyles, useMediaQuery } from '@rbx/ui';
@@ -130,6 +126,7 @@ import {
   metricVariantAllowedForFilterOnlyDimensions,
   supportedMetricVariantForDimensions,
 } from '@modules/experience-analytics-shared/utils/metricVariant';
+import { getSelectableGranularitiesForMetric } from '@modules/experience-analytics-shared/utils/selectableMetricGranularities';
 import {
   getSeriesDefaultGranularity,
   type TUIGranularity,
@@ -1351,7 +1348,7 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
           return false;
         }
       }
-      const supportedGranularities = RAQIV2MetricToSupportedGranularities[m];
+      const supportedGranularities = getSelectableGranularitiesForMetric(m);
       // Treat a missing entry as "no granularities supported" (matches the
       // breakdown branch above): better to surface the gap than to silently
       // include a metric whose query would fail at request time.
@@ -1385,7 +1382,7 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
         }
         const supported = chartConfiguratorDims[col.metric] || [];
         const breakdownOk = breakdownForPicker.every((b) => supported.includes(b));
-        const supportedGranularities = RAQIV2MetricToSupportedGranularities[col.metric];
+        const supportedGranularities = getSelectableGranularitiesForMetric(col.metric);
         const granularityOk = supportedGranularities?.includes(tableGranularity) ?? false;
         if (breakdownOk && granularityOk) {
           return col;

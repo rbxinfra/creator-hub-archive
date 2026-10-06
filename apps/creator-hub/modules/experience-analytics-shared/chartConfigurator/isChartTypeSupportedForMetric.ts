@@ -3,7 +3,6 @@ import {
   RAQIV2MetricDisplayType,
   RAQIV2MetricGranularity,
   RAQIV2MetricToSupportedDimensions,
-  RAQIV2MetricToSupportedGranularities,
   type TRAQIV2Metric,
 } from '@rbx/creator-hub-analytics-config';
 import type { TranslationKey } from '@modules/analytics-translations/types';
@@ -12,6 +11,7 @@ import { ChartType } from '@modules/charts-generic/charts/types/ChartTypes';
 import logAnalyticsError from '@modules/charts-generic/utils/logAnalyticsError';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import getAnalyticsMetricDisplayConfig from '../constants/AnalyticsMetricDisplayConfig';
+import { isGranularitySelectableForMetric } from '../utils/selectableMetricGranularities';
 
 const DURATION_CHART_TYPES: ReadonlySet<ChartType> = new Set([
   ChartType.DurationSpline,
@@ -28,10 +28,8 @@ const isCountMetric = (metric: TRAQIV2Metric): boolean => {
   return String(config.metricDisplayType) !== NonCountMetricDisplayType;
 };
 
-const supportsCumulativeGranularity = (metric: TRAQIV2Metric): boolean => {
-  const granularities = RAQIV2MetricToSupportedGranularities[metric];
-  return granularities?.includes(RAQIV2MetricGranularity.None) ?? false;
-};
+const supportsCumulativeGranularity = (metric: TRAQIV2Metric): boolean =>
+  isGranularitySelectableForMetric(metric, RAQIV2MetricGranularity.None);
 
 const hasDurationChartType = (metric: TRAQIV2Metric): boolean => {
   const { exploreModeChartType } = getAnalyticsMetricDisplayConfig(metric);
