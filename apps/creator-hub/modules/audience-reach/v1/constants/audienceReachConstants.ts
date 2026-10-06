@@ -3,6 +3,12 @@ export const AllAgesThreshold = 9;
 /** Age boundary at and above which reach is capped at 16+. */
 export const Ages16PlusThreshold = 16;
 
+/**
+ * Experience descriptor that experience-guidelines applies to a simplified rating, for creators who
+ * haven't finished the full questionnaire. Shown as "Content May Vary".
+ */
+export const ContentMayVaryDescriptor = 'content-may-vary';
+
 export const AudienceReachRoute = '/audience-reach';
 export const PublishingPermissionsRoute = '/settings/eligibility/publishing-permissions';
 export const ExperienceQuestionnaireRoute = '/experience-questionnaire';

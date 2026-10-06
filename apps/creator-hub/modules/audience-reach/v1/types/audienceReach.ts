@@ -37,6 +37,8 @@ export interface ContentRatingDetails {
   minimumAge: number;
   descriptors: string[];
   isUnrated: boolean;
+  /** Rated from the simplified flow instead of the full questionnaire. */
+  isContentMayVary: boolean;
 }
 
 export interface AudienceReachState {

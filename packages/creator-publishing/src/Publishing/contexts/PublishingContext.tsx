@@ -279,7 +279,11 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
     useState<TAgeVerificationBaseDestination>('status');
   const [hasCompletedQuestionnaire, setHasCompletedQuestionnaire] = useState(false);
   const hasContentRating = hasCompletedQuestionnaire || hasServerContentRating === true;
-  const isUnrated = !hasContentRating && hasServerContentRating === false;
+  // A simplified ("Content May Vary") rating still rates the experience for access changes, but it
+  // doesn't change where the flow navigates.
+  const [hasSubmittedSimplifiedRating, setHasSubmittedSimplifiedRating] = useState(false);
+  const isUnrated =
+    !hasContentRating && !hasSubmittedSimplifiedRating && hasServerContentRating === false;
   const pendingQuestionnaireContinuation = useRef(false);
   const questionnaireContinuationResolver = useRef<VoidFunction | null>(null);
   const hasAcceptedQuestionnaireSubmission = useRef(false);
@@ -460,6 +464,14 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
       try {
         if (submitRating) {
           await submitSimplifiedRating();
+          // A submitted rating is authoritative for this mounted flow, even before its query
+          // refreshes, so the cached unrated recommendations don't block later access changes.
+          if (isMounted.current) {
+            setHasSubmittedSimplifiedRating(true);
+          }
+          void queryClient.invalidateQueries({
+            queryKey: getAgeRecommendationsQueryKey(universeId),
+          });
         }
         if (!canSkipAgeVerification) {
           finishOrVerifyAge();
@@ -492,9 +504,11 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
       completePublishOperation,
       finishFlow,
       finishOrVerifyAge,
+      queryClient,
       startOperation,
       submitSimplifiedRating,
       telemetry,
+      universeId,
       updateAudience,
     ],
   );

@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState, type FC } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FC } from 'react';
 import { useRouter } from 'next/router';
 import { useQueryClient } from '@tanstack/react-query';
 import { CreatorEligibilityEnum, CreatorTierEnum } from '@rbx/client-core-content-api/v1';
@@ -17,6 +17,10 @@ import {
   parentLinkActionUrl,
 } from '@modules/publishing-permissions/constants/tiers';
 import { PublishingPermissionsRoute } from '../../v1/constants/audienceReachConstants';
+import {
+  contentRatingDetailsQueryKey,
+  useContentRatingDetails,
+} from '../../v1/hooks/useContentRatingDetails';
 import { useUniverseCreatorEligibility } from '../../v1/hooks/useUniverseCreatorEligibility';
 import ExpeditedReviewDialog from '../../v2/components/ExpeditedReviewDialog';
 import TransactionDepositDialog from '../../v2/components/TransactionDepositDialog';
@@ -33,6 +37,9 @@ import AudienceReachV3LoadError from './AudienceReachV3LoadError';
 import AudienceReachV3Loading from './AudienceReachV3Loading';
 
 const SUCCESS_SNACKBAR_DURATION_MS = 3000;
+// experience-guidelines removes "Content May Vary" asynchronously after a full questionnaire.
+const CMV_RECHECK_ATTEMPTS = 10;
+const CMV_RECHECK_INTERVAL_MS = 1500;
 
 /** Rendered by the publishing flow below its Creator Hub status view. */
 const AudienceReachV3Container: FC<TPublishingAudienceReachProps> = ({
@@ -61,6 +68,41 @@ const AudienceReachV3Container: FC<TPublishingAudienceReachProps> = ({
     isNotExperienceOwner ? universeId : 0,
   );
   const { refetch: refetchUniverseCreatorEligibility } = universeCreatorEligibilityQuery;
+  // Audience reach counts a "Content May Vary" rating as rated, so experience-guidelines decides
+  // whether the full questionnaire is still needed. A failed lookup falls back to reach's rating.
+  const contentRatingQuery = useContentRatingDetails(universeId);
+  const isContentMayVary = contentRatingQuery.data?.isContentMayVary ?? false;
+  const { refetch: refetchContentRating } = contentRatingQuery;
+  const contentMaturity = audienceReach?.contentMaturity;
+  const previousContentMaturity = useRef(contentMaturity);
+  // The publishing flow updates reach right after a questionnaire submission. Recheck until
+  // "Content May Vary" is gone, since reach may not change again once the rating is applied.
+  useEffect(() => {
+    if (previousContentMaturity.current === contentMaturity) {
+      return undefined;
+    }
+    previousContentMaturity.current = contentMaturity;
+    let isCancelled = false;
+    void (async () => {
+      for (let attempt = 0; attempt < CMV_RECHECK_ATTEMPTS; attempt += 1) {
+        if (attempt > 0) {
+          await new Promise<void>((resolve) => {
+            setTimeout(resolve, CMV_RECHECK_INTERVAL_MS);
+          });
+        }
+        if (isCancelled) {
+          return;
+        }
+        const { data } = await refetchContentRating();
+        if (isCancelled || data?.isContentMayVary !== true) {
+          return;
+        }
+      }
+    })();
+    return () => {
+      isCancelled = true;
+    };
+  }, [contentMaturity, refetchContentRating]);
   const [isFeeDialogOpen, setIsFeeDialogOpen] = useState(false);
   const [isExpeditedDialogOpen, setIsExpeditedDialogOpen] = useState(false);
   // Captured once so the refund-eligible row doesn't flip between renders.
@@ -107,6 +149,7 @@ const AudienceReachV3Container: FC<TPublishingAudienceReachProps> = ({
     if (
       !audienceReach ||
       !eligibilityQuery.data ||
+      contentRatingQuery.isPending ||
       (isNotExperienceOwner && !universeCreatorEligibilityQuery.data)
     ) {
       return undefined;
@@ -117,6 +160,7 @@ const AudienceReachV3Container: FC<TPublishingAudienceReachProps> = ({
       isNotExperienceOwner,
       universeCreatorTier: universeCreatorEligibilityQuery.data?.creatorTier,
       reach: audienceReach,
+      isContentMayVary,
       now: renderedAt,
     });
     const select = (destination?: TAudienceReachDestination) =>
@@ -164,7 +208,9 @@ const AudienceReachV3Container: FC<TPublishingAudienceReachProps> = ({
     };
   }, [
     audienceReach,
+    contentRatingQuery.isPending,
     eligibilityQuery.data,
+    isContentMayVary,
     isNotExperienceOwner,
     isPrivate,
     renderedAt,
@@ -176,6 +222,7 @@ const AudienceReachV3Container: FC<TPublishingAudienceReachProps> = ({
   // The publishing flow owns the reach query; invalidating its key refetches it and updates props.
   const retry = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: audienceReachQueryKey(universeId) });
+    void queryClient.invalidateQueries({ queryKey: contentRatingDetailsQueryKey(universeId) });
     void refetchEligibility();
     if (isNotExperienceOwner) {
       void refetchUniverseCreatorEligibility();

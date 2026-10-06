@@ -1,6 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import experienceGuidelinesServiceApiClient from '@modules/clients/experienceGuidelinesService';
-import { TransientQueryRetry, transientQueryRetryDelay } from '../constants/audienceReachConstants';
+import {
+  ContentMayVaryDescriptor,
+  TransientQueryRetry,
+  transientQueryRetryDelay,
+} from '../constants/audienceReachConstants';
 import type { ContentRatingDetails } from '../types/audienceReach';
 
 export const contentRatingDetailsQueryKey = (universeId: number) =>
@@ -14,7 +18,13 @@ export const useContentRatingDetails = (universeId: number) => {
         await experienceGuidelinesServiceApiClient.getDetailedGuidelinesV2(universeId);
 
       if (!response) {
-        return { ratingLabel: null, minimumAge: 0, descriptors: [], isUnrated: true };
+        return {
+          ratingLabel: null,
+          minimumAge: 0,
+          descriptors: [],
+          isUnrated: true,
+          isContentMayVary: false,
+        };
       }
 
       const ageRecommendation =
@@ -25,12 +35,17 @@ export const useContentRatingDetails = (universeId: number) => {
       const ratingLabel = ageRecommendation?.displayName ?? null;
       const minimumAge = ageRecommendation?.minimumAge ?? 0;
 
-      const descriptors =
-        response.ageRecommendationDetails?.experienceDescriptorUsages?.items
-          ?.map((item) => item.experienceDescriptor?.displayName)
-          .filter((name): name is string => !!name) ?? [];
+      const descriptorUsages =
+        response.ageRecommendationDetails?.experienceDescriptorUsages?.items ?? [];
+      const descriptors = descriptorUsages
+        .map((item) => item.experienceDescriptor?.displayName)
+        .filter((name): name is string => !!name);
+      // experience-guidelines matches this descriptor name case-insensitively.
+      const isContentMayVary = descriptorUsages.some(
+        (item) => item.contains === true && item.name?.toLowerCase() === ContentMayVaryDescriptor,
+      );
 
-      return { ratingLabel, minimumAge, descriptors, isUnrated };
+      return { ratingLabel, minimumAge, descriptors, isUnrated, isContentMayVary };
     },
     enabled: !!universeId,
     retry: TransientQueryRetry,

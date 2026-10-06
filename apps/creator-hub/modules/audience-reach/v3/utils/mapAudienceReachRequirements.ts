@@ -40,6 +40,11 @@ export type TMapAudienceReachRequirementsInput = {
   isNotExperienceOwner: boolean;
   universeCreatorTier: CreatorTierEnum | undefined;
   reach: TPublishingAudienceReach;
+  /**
+   * Rated "Content May Vary" through the simplified flow. Audience reach counts that as rated, but
+   * the creator still has to finish the full questionnaire.
+   */
+  isContentMayVary: boolean;
   /** Epoch milliseconds, compared with the expedited fee's refund date. */
   now: number;
 };
@@ -266,7 +271,8 @@ export const mapAudienceReachRequirements = (
     identityVerification: mapIdentityVerification(input),
     twoStepVerification: mapTwoStepVerification(input),
     contentRating: {
-      status: input.reach.contentMaturity.isUnrated ? 'Incomplete' : 'Complete',
+      status:
+        input.reach.contentMaturity.isUnrated || input.isContentMayVary ? 'Incomplete' : 'Complete',
       destination: AudienceReachDestination.Questionnaire,
     },
     highlyEngagedPlayers: mapHighlyEngagedPlayers(input.reach, noticeKeys, input.now),
