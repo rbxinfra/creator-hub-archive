@@ -1,3 +1,7 @@
+import type { TPendingTranslationFunction } from '@modules/analytics-translations/types';
+import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
+
 // Matches DraftValidationHelper.cs AllowedKeyCharactersRegex — entry key rules
 const JOURNEY_NAME_ALLOWED = /^[a-zA-Z0-9._-]+$/;
 export const JOURNEY_NAME_MAX_LENGTH = 250;
@@ -76,4 +80,52 @@ export function getDuplicateNodeIds(
     }
   }
   return duplicates;
+}
+
+export function translateNodeNameError(
+  error: NodeNameError,
+  tPendingTranslation: TPendingTranslationFunction,
+): string {
+  switch (error) {
+    case 'required':
+      return tPendingTranslation(
+        'Node name is required.',
+        'Validation error when a node event name is empty',
+        translationKey('Error.NodeNameRequired', TranslationNamespace.Analytics),
+      );
+    case 'whitespaceOnly':
+      return tPendingTranslation(
+        'Node name cannot be whitespace only.',
+        'Validation error when a node name contains only whitespace characters',
+        translationKey('Error.NodeNameWhitespaceOnly', TranslationNamespace.Analytics),
+      );
+    case 'reservedPrefix':
+      return tPendingTranslation(
+        "Node name cannot start with '__' (reserved prefix).",
+        'Validation error when a node name starts with double underscore',
+        translationKey('Error.NodeNameReservedPrefix', TranslationNamespace.Analytics),
+      );
+    case 'forbiddenChars':
+      return tPendingTranslation(
+        'Node name cannot contain , " \' or line breaks.',
+        'Validation error when a node name contains forbidden characters',
+        translationKey('Error.NodeNameForbiddenChars', TranslationNamespace.Analytics),
+      );
+    case 'tooLong':
+      return tPendingTranslation(
+        'Node name cannot exceed 50 characters.',
+        'Validation error when a node name exceeds the maximum length',
+        translationKey('Error.NodeNameTooLong', TranslationNamespace.Analytics),
+      );
+    case 'duplicate':
+      return tPendingTranslation(
+        'Node names must be unique within a stage.',
+        'Validation error when two nodes in the same stage share a name',
+        translationKey('Error.NodeNameDuplicate', TranslationNamespace.Analytics),
+      );
+    default: {
+      const exhaustive: never = error;
+      return String(exhaustive);
+    }
+  }
 }

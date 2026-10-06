@@ -19,6 +19,8 @@ import ConfirmationDialog from '@modules/charts-generic/components/ConfirmationD
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import type { JourneyFormValues } from '../journeyFormValues';
 import { formValuesToEntry } from '../journeyFormValues';
+import type { JourneyFormStages } from '../journeyStagesJson';
+import { getInitialStagesJson } from '../journeyStagesJson';
 import type { JourneyNameError, NodeNameError } from '../journeyValidation';
 import {
   NODES_PER_STAGE_MAX,
@@ -27,9 +29,11 @@ import {
   getDuplicateNodeIds,
   getJourneyNameError,
   getNodeNameError,
+  translateNodeNameError as translateNodeNameErrorMessage,
 } from '../journeyValidation';
 import type { JourneyEntry } from '../useJourneyConfigStorage';
 import { useSaveJourneyConfig } from '../useJourneyConfigStorage';
+import JourneyStagesJsonEditorDialog from './JourneyStagesJsonEditorDialog';
 
 type StageFieldsProps = {
   stageIdx: number;
@@ -182,6 +186,7 @@ const JourneyForm: FC<JourneyFormProps> = ({
     fields: stages,
     append: appendStage,
     remove: removeStage,
+    replace: replaceStages,
   } = useFieldArray({ control, name: 'stages' });
 
   // Only prefilled forms validate on mount, so a disabled Next on stored values
@@ -198,9 +203,30 @@ const JourneyForm: FC<JourneyFormProps> = ({
   // stage/node collapses the others. -1 means all collapsed.
   const [expandedStageIdx, setExpandedStageIdx] = useState<number>(0);
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
+  const [isJsonEditorOpen, setIsJsonEditorOpen] = useState(false);
+  const [jsonEditorInitialValue, setJsonEditorInitialValue] = useState('');
   // Keep persist failures out of RHF: `setError('root.*')` force-sets `isValid`
   // to false, which would disable Next and block retry until a field is edited.
   const [saveError, setSaveError] = useState<string | null>(null);
+
+  const openJsonEditor = useCallback(() => {
+    setJsonEditorInitialValue(getInitialStagesJson(getValues('stages')));
+    setIsJsonEditorOpen(true);
+  }, [getValues]);
+
+  const closeJsonEditor = useCallback(() => {
+    setIsJsonEditorOpen(false);
+  }, []);
+
+  const applyJsonEditorStages = useCallback(
+    (nextStages: JourneyFormStages) => {
+      replaceStages(nextStages);
+      setExpandedStageIdx(0);
+      setIsJsonEditorOpen(false);
+      void trigger('stages');
+    },
+    [replaceStages, trigger],
+  );
 
   const translateJourneyNameError = (error: JourneyNameError): string => {
     switch (error) {
@@ -236,50 +262,7 @@ const JourneyForm: FC<JourneyFormProps> = ({
   };
 
   const translateNodeNameError = useCallback(
-    (error: NodeNameError): string => {
-      switch (error) {
-        case 'required':
-          return tPendingTranslation(
-            'Node name is required.',
-            'Validation error when a node event name is empty',
-            translationKey('Error.NodeNameRequired', TranslationNamespace.Analytics),
-          );
-        case 'whitespaceOnly':
-          return tPendingTranslation(
-            'Node name cannot be whitespace only.',
-            'Validation error when a node name contains only whitespace characters',
-            translationKey('Error.NodeNameWhitespaceOnly', TranslationNamespace.Analytics),
-          );
-        case 'reservedPrefix':
-          return tPendingTranslation(
-            "Node name cannot start with '__' (reserved prefix).",
-            'Validation error when a node name starts with double underscore',
-            translationKey('Error.NodeNameReservedPrefix', TranslationNamespace.Analytics),
-          );
-        case 'forbiddenChars':
-          return tPendingTranslation(
-            'Node name cannot contain , " \' or line breaks.',
-            'Validation error when a node name contains forbidden characters',
-            translationKey('Error.NodeNameForbiddenChars', TranslationNamespace.Analytics),
-          );
-        case 'tooLong':
-          return tPendingTranslation(
-            'Node name cannot exceed 50 characters.',
-            'Validation error when a node name exceeds the maximum length',
-            translationKey('Error.NodeNameTooLong', TranslationNamespace.Analytics),
-          );
-        case 'duplicate':
-          return tPendingTranslation(
-            'Node names must be unique within a stage.',
-            'Validation error when two nodes in the same stage share a name',
-            translationKey('Error.NodeNameDuplicate', TranslationNamespace.Analytics),
-          );
-        default: {
-          const exhaustive: never = error;
-          return String(exhaustive);
-        }
-      }
-    },
+    (error: NodeNameError): string => translateNodeNameErrorMessage(error, tPendingTranslation),
     [tPendingTranslation],
   );
 
@@ -436,13 +419,22 @@ const JourneyForm: FC<JourneyFormProps> = ({
       </div>
 
       <div className='flex flex-col'>
-        <h2 className='text-title-medium content-emphasis'>
-          {tPendingTranslation(
-            'Stages',
-            'Section heading for the list of stages in a journey config',
-            translationKey('Heading.JourneyStages', TranslationNamespace.Analytics),
-          )}
-        </h2>
+        <div className='flex items-center justify-between gap-small'>
+          <h2 className='text-title-medium content-emphasis'>
+            {tPendingTranslation(
+              'Stages',
+              'Section heading for the list of stages in a journey config',
+              translationKey('Heading.JourneyStages', TranslationNamespace.Analytics),
+            )}
+          </h2>
+          <Button variant='Standard' size='Small' type='button' onClick={openJsonEditor}>
+            {tPendingTranslation(
+              'JSON editor',
+              'Label for the journey stages JSON editor',
+              translationKey('Label.JsonEditor', TranslationNamespace.Analytics),
+            )}
+          </Button>
+        </div>
 
         <div className='[border:var(--stroke-thin)_solid_var(--color-stroke-default)] radius-medium [overflow:hidden]'>
           <Accordion hasDivider isContained>
@@ -529,6 +521,13 @@ const JourneyForm: FC<JourneyFormProps> = ({
           'Label on a button for acknowledge action',
           translationKey('Action.Acknowledge', TranslationNamespace.Controls),
         )}
+      />
+
+      <JourneyStagesJsonEditorDialog
+        open={isJsonEditorOpen}
+        initialValue={jsonEditorInitialValue}
+        onCancel={closeJsonEditor}
+        onConfirm={applyJsonEditorStages}
       />
 
       {actionBarContainer ? (

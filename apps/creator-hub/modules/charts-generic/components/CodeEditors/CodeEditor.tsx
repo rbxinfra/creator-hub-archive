@@ -1,8 +1,8 @@
 'use client';
 
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import type { EditorProps, Monaco } from '@monaco-editor/react';
 import type { editor } from 'monaco-editor';
-import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { useTheme } from '@rbx/ui';
 import useCodeEditorStyles from './CodeEditor.styles';
 import type CodeEditorSupportedLanguages from './CodeEditorSupportedLanguages';
@@ -16,7 +16,7 @@ type CodeEditorProps = {
   onChange?: (value: string | undefined) => void;
   onBlur?: (value: string | undefined) => void;
   className?: string;
-  height?: string | 'auto' | '100%';
+  height?: string;
   language?: CodeEditorSupportedLanguages;
   placeholder?: string;
   formatOnBlur?: boolean;
@@ -24,7 +24,7 @@ type CodeEditorProps = {
   isInDiffContext?: boolean;
 };
 
-const getInitialHeight = (height: string | 'auto' | '100%' | undefined) => {
+const getInitialHeight = (height: string | undefined) => {
   if (height === 'auto') {
     return '0';
   }
@@ -56,17 +56,26 @@ const CodeEditor = ({
 
   const [isLoading, setIsLoading] = useState(true);
   const [currentHeight, setCurrentHeight] = useState<string | undefined>(getInitialHeight(height));
+  // Callers such as the remote-configs JSON dialog update `value` only on blur,
+  // so emptiness has to follow the editor model while the user is typing.
+  const [isEditorEmpty, setIsEditorEmpty] = useState(() => (value ?? '') === '');
+  const [placeholderLayout, setPlaceholderLayout] = useState<{
+    contentLeft: number;
+    width: number;
+    top: number;
+    fontFamily: string;
+    fontSize: number;
+    lineHeight: number;
+  } | null>(null);
   const autoHeight = height === 'auto';
   const fillHeight = height === '100%';
   /** To fill the position:relative container, we need height: 100% all the way down */
   const fillHeightStyle = fillHeight ? { height: '100%' } : {};
+  const showPlaceholder = Boolean(placeholder) && isEditorEmpty;
 
   const editorOptions: EditorProps['options'] = useMemo(() => {
-    return {
-      ...getEditorOptions(theme, readOnly, autoHeight),
-      placeholder,
-    };
-  }, [placeholder, readOnly, theme, autoHeight]);
+    return getEditorOptions(theme, readOnly, autoHeight);
+  }, [readOnly, theme, autoHeight]);
 
   const handleEditorBeforeMount = useCallback(
     (monacoInstance: Monaco) => {
@@ -99,7 +108,7 @@ const CodeEditor = ({
   const handleBlur = useCallback(
     (editorInstance: editor.IStandaloneCodeEditor) => {
       if (formatOnBlur) {
-        editorInstance.getAction('editor.action.formatDocument')?.run();
+        void editorInstance.getAction('editor.action.formatDocument')?.run();
       }
       onBlur?.(editorInstance.getValue());
     },
@@ -107,8 +116,26 @@ const CodeEditor = ({
   );
 
   const handleEditorOnMount = useCallback(
-    (editorInstance: editor.IStandaloneCodeEditor) => {
+    (editorInstance: editor.IStandaloneCodeEditor, monaco: Monaco) => {
       editorRef.current = editorInstance;
+      const syncEditorEmpty = () => {
+        setIsEditorEmpty((editorInstance.getModel()?.getValueLength() ?? 0) === 0);
+      };
+      const syncPlaceholderLayout = () => {
+        const layoutInfo = editorInstance.getLayoutInfo();
+        setPlaceholderLayout({
+          contentLeft: layoutInfo.contentLeft,
+          width: Math.max(0, layoutInfo.contentWidth - layoutInfo.verticalScrollbarWidth),
+          top: editorInstance.getTopForLineNumber(0),
+          fontFamily: editorInstance.getOption(monaco.editor.EditorOption.fontFamily),
+          fontSize: editorInstance.getOption(monaco.editor.EditorOption.fontSize),
+          lineHeight: editorInstance.getOption(monaco.editor.EditorOption.lineHeight),
+        });
+      };
+      syncEditorEmpty();
+      syncPlaceholderLayout();
+      editorInstance.onDidChangeModelContent(syncEditorEmpty);
+      editorInstance.onDidLayoutChange(syncPlaceholderLayout);
       editorInstance.onDidBlurEditorText(() => {
         handleBlur(editorInstance);
       });
@@ -134,7 +161,7 @@ const CodeEditor = ({
   }, [theme.palette.mode, editorTheme]);
 
   return (
-    <div ref={containerRef} style={{ ...fillHeightStyle }}>
+    <div ref={containerRef} style={{ position: 'relative', ...fillHeightStyle }}>
       {isLoading && <MonacoLoading />}
       {/* Hide editor until Monaco height is fully loaded to prevent height flickering */}
       <div
@@ -156,6 +183,24 @@ const CodeEditor = ({
           onMount={handleEditorOnMount}
           loading={<MonacoLoading />}
         />
+        {showPlaceholder && placeholderLayout != null ? (
+          <div
+            aria-hidden
+            data-testid='code-editor-placeholder'
+            className='absolute max-height-full clip pointer-events-none select-none'
+            style={{
+              top: placeholderLayout.top,
+              left: placeholderLayout.contentLeft,
+              width: placeholderLayout.width,
+              opacity: 0.5,
+              whiteSpace: 'pre-wrap',
+              fontFamily: placeholderLayout.fontFamily,
+              fontSize: placeholderLayout.fontSize,
+              lineHeight: `${placeholderLayout.lineHeight}px`,
+            }}>
+            {placeholder}
+          </div>
+        ) : null}
       </div>
     </div>
   );
