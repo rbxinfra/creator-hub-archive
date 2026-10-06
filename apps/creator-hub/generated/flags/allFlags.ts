@@ -739,6 +739,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: creatorCreationsFlags.isMomentsShareLinkEnabled,
+      metadata: {
+        namespace: 'creator-creations',
+        name: 'isMomentsShareLinkEnabled',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
       flag: creatorCreationsFlags.isMomentsPostCreationEnabled,
       metadata: {
         namespace: 'creator-creations',

@@ -33,6 +33,7 @@ import { MomentCreationStatus } from '../types/MomentCreation';
 import { getMomentRowKey } from '../utils/momentsIdentityUtils';
 import type { MomentMetadataUpdate } from '../utils/momentsLocalDraftStorage';
 import { formatMomentContentLanguage } from '../utils/momentsUploadLocaleUtils';
+import MomentShareLinkButton from './MomentShareLinkButton';
 import MomentStatusIndicator from './MomentStatusIndicator';
 import MomentVideoThumbnail from './MomentVideoThumbnail';
 
@@ -167,6 +168,7 @@ const MomentTableRow: FC<MomentTableRowProps> = ({
       </TableCell>
       <TableCell align='end'>
         <div className='inline-flex items-center gap-xsmall'>
+          <MomentShareLinkButton moment={moment} />
           <Tooltip position='top-center' title={editLabel}>
             <TooltipTrigger asChild>
               <IconButton

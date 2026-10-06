@@ -6,6 +6,10 @@ import { useAuthentication } from '@modules/authentication/providers';
 import momentsCreationsClient from '@modules/creations/moments/clients/momentsCreationsClient';
 import { deleteMoment as deleteMomentRequest } from '@modules/creations/moments/clients/momentsDeleteClient';
 import { publishMoment as publishMomentRequest } from '@modules/creations/moments/clients/momentsPublishClient';
+import {
+  createMomentShareLink as createMomentShareLinkRequest,
+  type CreateMomentShareLinkRequest,
+} from '@modules/creations/moments/clients/momentsShareLinkClient';
 import useMomentsFeedIdEnabled from '@modules/creations/moments/hooks/useMomentsFeedIdEnabled';
 import useMomentsPostCreationEnabled from '@modules/creations/moments/hooks/useMomentsPostCreationEnabled';
 import useMomentsUploadLanguageSelectEnabled from '@modules/creations/moments/hooks/useMomentsUploadLanguageSelectEnabled';
@@ -120,6 +124,19 @@ export function useMomentsDelete() {
     deletingMomentKey: isPending && variables != null ? getMomentRowKey(variables.moment) : null,
     isDeleting: isPending,
   };
+}
+
+export function useCreateMomentShareLink() {
+  const { mutateAsync, isPending } = useMutation({
+    mutationFn: (request: CreateMomentShareLinkRequest) => createMomentShareLinkRequest(request),
+  });
+
+  const createMomentShareLink = useCallback(
+    (request: CreateMomentShareLinkRequest) => mutateAsync(request),
+    [mutateAsync],
+  );
+
+  return { createMomentShareLink, isCreatingMomentShareLink: isPending };
 }
 
 type PublishMomentVariables = {
