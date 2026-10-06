@@ -119,7 +119,7 @@ export const convertNumDaysToDurationBucket = (
   if (!numDays) {
     return undefined;
   }
-  return numDays in LicenseDurationBucket ? (numDays as LicenseDurationBucket) : undefined;
+  return numDays in LicenseDurationBucket ? numDays : undefined;
 };
 
 /**
@@ -191,7 +191,7 @@ export const buildLicenseDurationForRequest = (
  * Returns the given date at UTC midnight (00:00:00.000).
  * Used for calendar-day comparisons in UTC.
  */
-export const getUtcMidnight = (date: Date | string | null | undefined): Date | null => {
+const getUtcMidnight = (date: Date | string | null | undefined): Date | null => {
   if (date == null) {
     return null;
   }

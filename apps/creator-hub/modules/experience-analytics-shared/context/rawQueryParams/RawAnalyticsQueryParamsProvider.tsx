@@ -287,5 +287,3 @@ export const useRawAnalyticsQueryParams = (): RawAnalyticsQueryParamsBundle => {
   }
   return context;
 };
-
-export default RawAnalyticsQueryParamsProvider;

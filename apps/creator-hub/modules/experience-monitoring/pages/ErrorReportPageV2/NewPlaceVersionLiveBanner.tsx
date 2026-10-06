@@ -234,7 +234,3 @@ export const useNewPlaceVersionLiveBannerElement = (): ReactElement | undefined 
     />
   );
 };
-
-const NewPlaceVersionLiveBanner: FC = () => useNewPlaceVersionLiveBannerElement() ?? null;
-
-export default NewPlaceVersionLiveBanner;

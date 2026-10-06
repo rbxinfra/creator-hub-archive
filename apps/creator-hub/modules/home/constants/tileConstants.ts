@@ -19,11 +19,6 @@ export const StudioUpsellImageSize = {
   height: 337,
 };
 
-export const AvatarItemTileSize: TTileSize = {
-  large: { width: 250, height: 447 },
-  small: { width: 200, height: 307 },
-};
-
 export const AvatarItemWithAnalyticsTileSize: TTileSize = {
   large: { width: 400, height: 447 },
   small: { width: 250, height: 307 },

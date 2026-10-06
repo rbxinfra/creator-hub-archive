@@ -9,7 +9,7 @@ export enum Sorts {
   IphResponseTimeLowToHigh = 'iph-response-time-low-to-high',
 }
 
-export const listIPListingsKey = 'contentLicensingApiClient/listPublicIpListingsPaginated';
+const listIPListingsKey = 'contentLicensingApiClient/listPublicIpListingsPaginated';
 
 export interface ListIPListingsParams {
   limit: number;
@@ -34,10 +34,13 @@ function sortPublicIpListings(
 ): PublicIpListing[] {
   let publicIpListings = [...listings];
   if (selectedSort === Sorts.AlphabeticalLowToHigh) {
+    // oxlint-disable-next-line typescript/no-non-null-assertion -- generated API type marks every field optional; a fallback would change sort behavior
     publicIpListings = publicIpListings.sort((a, b) => a.name!.localeCompare(b.name!));
   } else if (selectedSort === Sorts.AlphabeticalHighToLow) {
+    // oxlint-disable-next-line typescript/no-non-null-assertion -- generated API type marks every field optional; a fallback would change sort behavior
     publicIpListings = publicIpListings.sort((a, b) => b.name!.localeCompare(a.name!));
   } else if (selectedSort === Sorts.MostRecentlyCreated) {
+    // oxlint-disable-next-line typescript/no-non-null-assertion -- generated API type marks every field optional; a fallback would change sort behavior
     publicIpListings = publicIpListings.sort((a, b) => (b.createdAt! < a.createdAt! ? -1 : 1));
   } else if (isAuthenticatedUser && selectedSort === Sorts.IphResponseTimeLowToHigh) {
     publicIpListings = publicIpListings.sort((a, b) => {
@@ -101,9 +104,8 @@ export const useListIPListings = ({
   });
 
   return {
+    // oxlint-disable-next-line @tanstack/query/no-rest-destructuring -- returning the whole query result is this hook's API
     ...query,
     isPending: !isAuthenticationFetched || query.isPending,
   };
 };
-
-export default useListIPListings;

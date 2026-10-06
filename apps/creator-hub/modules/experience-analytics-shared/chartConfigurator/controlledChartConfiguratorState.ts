@@ -958,9 +958,3 @@ export function normalizePersistedComputedMetric(
     ? { ...withoutL7Smoothing, l7Smoothing: true }
     : withoutL7Smoothing;
 }
-
-export function isL7SmoothingDisabledForChartType(
-  selectedChartType: ChartConfiguratorChartType,
-): boolean {
-  return isDurationChartType(selectedChartType);
-}

@@ -99,3 +99,5 @@ export const ThumbnailImage = ({
 
   return <span className={cx(classes.container, classes.background)}>{renderThumbnail()}</span>;
 };
+
+export default ThumbnailImage;

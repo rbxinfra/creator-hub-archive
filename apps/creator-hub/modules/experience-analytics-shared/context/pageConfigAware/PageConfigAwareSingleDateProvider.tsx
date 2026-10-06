@@ -164,5 +164,3 @@ export const PageConfigAwareSingleDateProvider: FC<PageConfigAwareSingleDateProv
     </AnalyticsQuerySingleDateBundleContext.Provider>
   );
 };
-
-export default PageConfigAwareSingleDateProvider;

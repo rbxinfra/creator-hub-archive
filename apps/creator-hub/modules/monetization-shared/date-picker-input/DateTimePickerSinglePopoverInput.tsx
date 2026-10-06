@@ -182,6 +182,7 @@ export function DateTimePickerSinglePopoverInput({
       )}
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild disabled={isDisabled}>
+          {/* oxlint-disable-next-line react/forbid-elements -- the trigger is styled as a Foundation input field; a Foundation Button would add button chrome */}
           <button
             type='button'
             ref={ref}
@@ -200,6 +201,7 @@ export function DateTimePickerSinglePopoverInput({
               HEIGHT_CLASS_BY_SIZE[size],
               PADDING_X_CLASS_BY_SIZE[size],
               TEXT_CLASS_BY_SIZE[size],
+              // oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- supplied by @rbx/foundation-ui internal/Common.css but not exported by Foundation Tailwind
               hasError ? 'stroke-system-alert' : 'stroke-contrast-alpha',
               hasSelection ? 'content-default' : 'content-muted',
             )}>
@@ -239,5 +241,3 @@ export function DateTimePickerSinglePopoverInput({
 }
 
 DateTimePickerSinglePopoverInput.displayName = 'DateTimePickerSinglePopoverInput';
-
-export default DateTimePickerSinglePopoverInput;

@@ -2018,18 +2018,6 @@ export const chartConfigRFYDurationGreaterThan600 = {
   chartType: ChartType.Spline,
 } as const satisfies ChartConfig;
 
-export const chartConfigRFYL7PlaySessionsPerUser = {
-  type: AnalyticsComponentType.Chart,
-  titleKey: translationKey('Label.Metric.RFYL7PlaySessionsPerUser', TranslationNamespace.Analytics),
-  definitionTooltipKey: translationKey(
-    'Description.RFYL7PlaySessionsPerUser',
-    TranslationNamespace.Analytics,
-  ),
-  metric: RAQIV2Metric.RFYL7PlaySessionsPerUser,
-  overrides: {},
-  chartType: ChartType.Spline,
-} as const satisfies ChartConfig;
-
 export const chartConfigUniqueNotInterestedUsers = {
   type: AnalyticsComponentType.Chart,
   titleKey: translationKey(

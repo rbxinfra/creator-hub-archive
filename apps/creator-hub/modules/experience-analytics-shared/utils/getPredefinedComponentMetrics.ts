@@ -12,9 +12,7 @@ import { RAQIV2SpecialLayoutType } from '../types/RAQIV2SpecialLayoutConfig';
 import { getAPIMetricFromUIMetric } from './getAPIMetricFromUIMetric';
 import { getTypedUIOrLayoutComponent } from './getTypedComponentKey';
 
-export const getPredefinedComponentUIMetrics = (
-  given: RAQIV2UIComponent,
-): Array<TRAQIV2UIMetric> => {
+const getPredefinedComponentUIMetrics = (given: RAQIV2UIComponent): Array<TRAQIV2UIMetric> => {
   const typedComponent = getTypedUIOrLayoutComponent(given);
   const { type } = typedComponent;
   switch (type) {

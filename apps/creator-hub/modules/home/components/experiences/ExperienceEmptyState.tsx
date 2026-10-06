@@ -95,7 +95,7 @@ type TExperienceCarouselProps = {
   isBeta?: boolean;
 };
 
-export const ExperienceUpsellCarousel: FunctionComponent<
+const ExperienceUpsellCarousel: FunctionComponent<
   React.PropsWithChildren<TExperienceCarouselProps>
 > = ({ data, isBeta = false }) => {
   const [tileHeight, setTileHeight] = useState<number>(ExperienceWithAnalyticsTileSizeV2.height);

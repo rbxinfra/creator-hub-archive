@@ -46,8 +46,6 @@ const RAQIV2PredefinedTabbedChartConfig: Record<
     tabbedChartConfigExperienceAnalyticsSummaryV3,
 };
 
-export default RAQIV2PredefinedTabbedChartConfig;
-
 export const getTabbedConfigFromKeyOrConfig = (
   chartKeyOrConfig: TabbedChartConfigOrPredefinedKey,
 ): TabbedChartConfig => {

@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 
-export const DEFAULT_ROWS_PER_PAGE = 50;
+const DEFAULT_ROWS_PER_PAGE = 50;
 
 type UsePaginationConfig = {
   count: number;

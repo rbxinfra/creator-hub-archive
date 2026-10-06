@@ -6,12 +6,12 @@ export const isPassEligibleForRegionalPricing = (pass: GamePass): boolean =>
   !pass.isInActivePriceOptimizationExperiment &&
   pass.defaultPriceInRobux !== null;
 
-export const isPassEligibleForManagedPricing = (pass: GamePass): boolean =>
+const isPassEligibleForManagedPricing = (pass: GamePass): boolean =>
   pass.isForSale &&
   !pass.isInActivePriceOptimizationExperiment &&
   pass.defaultPriceInRobux !== null;
 
-export function hasRegionalPricingEnabled(pass: GamePassConfigV2): boolean {
+function hasRegionalPricingEnabled(pass: GamePassConfigV2): boolean {
   return pass.priceInformation?.enabledFeatures?.includes('RegionalPricing') ?? false;
 }
 

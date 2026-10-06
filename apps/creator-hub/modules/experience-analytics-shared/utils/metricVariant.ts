@@ -46,10 +46,10 @@ export const isMetricVariantFanout = (
   metricVariant: MetricVariant | null | undefined,
 ): metricVariant is MetricVariantFanout => metricVariant?.mode === 'fanout';
 
-export const metricVariantKindToDimension = (kind: MetricVariantKind): RAQIV2UIPseudoDimension =>
+const metricVariantKindToDimension = (kind: MetricVariantKind): RAQIV2UIPseudoDimension =>
   MetricVariantKindToDimension[kind];
 
-export const dimensionToMetricVariantKind = (
+const dimensionToMetricVariantKind = (
   dimension: TRAQIV2Dimension,
 ): MetricVariantKind | undefined => {
   if (dimension === RAQIV2UIPseudoDimension.PercentileType) {

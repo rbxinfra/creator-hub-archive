@@ -1,7 +1,6 @@
 import TranslationFeatureOptions from './enums/TranslationFeatureOptions';
 
 export const characterNumberThreshold = 20;
-export const hoverDelay = 100;
 export const maxFileSizeMB = 4;
 export const acceptedImageTypes = ['jpg', 'jpeg', 'png'];
 export const iconResolutionWidth = 512;

@@ -41,8 +41,6 @@ export const CREATOR_AGREEMENT_DETAILS_HREF = (id: string) =>
 
 export const EXTERNAL_EXPERIENCE_HREF = (id: string | number) =>
   `https://www.${process.env.robloxSiteDomain}/games/${id}`;
-export const EXTERNAL_PROFILE_HREF = (id: string | number) =>
-  `https://www.${process.env.robloxSiteDomain}/users/${id}`;
 export const EXTERNAL_MY_TRANSACTIONS_HREF = () =>
   `https://www.${process.env.robloxSiteDomain}/transactions`;
 

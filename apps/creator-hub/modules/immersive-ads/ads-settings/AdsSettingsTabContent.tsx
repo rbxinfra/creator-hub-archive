@@ -30,7 +30,7 @@ import type { SettingsStatusType } from './SettingsStatusMessage';
 import TranslatedSettingsStatusMessage from './SettingsStatusMessage';
 
 const AD_SERVING_NOT_ENABLED_STATUS_CODE = 400;
-export const AD_TYPE_INFO_BANNER_STORAGE_KEY = 'showRewardedAdsAdTypeInfoBanner';
+const AD_TYPE_INFO_BANNER_STORAGE_KEY = 'showRewardedAdsAdTypeInfoBanner';
 
 const AdsSettingsTabContent = () => {
   const router = useRouter();

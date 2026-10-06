@@ -1,7 +1,7 @@
 import { isValidArrayEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 
 /** Explore Mode chart configurator smoothing radio values. */
-export const ChartConfiguratorSmoothingOptions = ['none', 'l7-moving-average'] as const;
+const ChartConfiguratorSmoothingOptions = ['none', 'l7-moving-average'] as const;
 
 export type SmoothingOption = (typeof ChartConfiguratorSmoothingOptions)[number];
 

@@ -1,7 +1,7 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import type { UseQueryResult } from '@tanstack/react-query';
 import type { FunctionComponent } from 'react';
 import React, { useContext, useMemo, useCallback } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import type { UseQueryResult } from '@tanstack/react-query';
 import type { SingleTreemapSeries } from '@rbx/analytics-ui';
 import crashDumpsClient, {
   type CrashDumpData,
@@ -17,7 +17,7 @@ import convertCrashDumpToTreemapSeries from '../../adapters/serverMemoryDumpsTre
 const CRASH_DUMP_FILE_QUERY_KEY = ['crashDumps', 'getCrashDumpFile'] as const;
 const CRASH_DUMP_FILE_STALE_TIME_MS = 5 * 60_000;
 
-export const EMPTY_TREEMAP: SingleTreemapSeries = [];
+const EMPTY_TREEMAP: SingleTreemapSeries = [];
 
 const crashDumpFileQueryKey = (dumpId: string) => [...CRASH_DUMP_FILE_QUERY_KEY, dumpId] as const;
 
@@ -72,7 +72,7 @@ export type CrashDumpsApiClient = {
   getCrashDumpFile: (dumpId: string) => Promise<SingleTreemapSeries>;
 };
 
-export const CrashDumpsClientContext = React.createContext<CrashDumpsApiClient>({
+const CrashDumpsClientContext = React.createContext<CrashDumpsApiClient>({
   getCrashDumpsPaginated: async () => ({ total: 0, values: [] }),
   getCrashDumpFile: async () => [],
 });

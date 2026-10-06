@@ -4,7 +4,7 @@ import { WhatsNewTileSize } from '../../constants/tileConstants';
 
 const MODAL_TOP_OFFSET_DESKTOP_PX = 133.58;
 // Content (3-line title ~59px + gap 4px + metadata ~20px) + padding top 24 + padding bottom 24 = 131
-export const CAROUSEL_TILE_HEIGHT = 131;
+const CAROUSEL_TILE_HEIGHT = 131;
 const MODAL_TOP_OFFSET_MOBILE_PX = 73.58;
 
 /** Shared base styles for carousel tiles (loading skeleton + announcement card). */
@@ -470,6 +470,7 @@ const useUpdatesStyles = makeStyles()((theme) => ({
   },
   modalNavButtonText: {
     display: '-webkit-box',
+    // oxlint-disable-next-line typescript/no-deprecated -- required for -webkit-box line clamping
     WebkitBoxOrient: 'vertical',
     WebkitLineClamp: 1,
     overflow: 'hidden',

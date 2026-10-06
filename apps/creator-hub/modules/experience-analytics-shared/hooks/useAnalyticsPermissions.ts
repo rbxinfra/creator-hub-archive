@@ -8,7 +8,7 @@ import { getResponseFromError } from '@modules/clients/utils';
 const ANALYTICS_PERMISSIONS_QUERY_KEY = 'analytics-permissions';
 const INVALID_ANALYTICS_EXPERIENCE_PERMISSIONS_QUERY_SCOPE = 'invalid-experience';
 
-export const ANALYTICS_EXPERIENCE_PERMISSIONS = [
+const ANALYTICS_EXPERIENCE_PERMISSIONS = [
   'experienceHasPerformanceMonitoringAccess',
   'userCanViewAnalyticsForUniverse',
   'userCanManageAnalyticsAlertForUniverse',

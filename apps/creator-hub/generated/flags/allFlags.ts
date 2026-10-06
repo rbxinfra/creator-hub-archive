@@ -1019,6 +1019,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: immersiveAdsFlags.isRewardItemAnalyticsEnabled,
+      metadata: {
+        namespace: 'immersive-ads',
+        name: 'isRewardItemAnalyticsEnabled',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
       flag: leaderboardsFlags.isLeaderboardConfigsEnabled,
       metadata: {
         namespace: 'leaderboards',

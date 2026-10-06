@@ -202,7 +202,7 @@ export const mergeUIFiltersIntoQueryParams = (
   return result;
 };
 
-export function getFilterValuesForDimension<DimensionValue extends string>(
+function getFilterValuesForDimension<DimensionValue extends string>(
   filters: UIFilters,
   dim: UIFilterDimension,
   defaultValues: DimensionValue[] | null,

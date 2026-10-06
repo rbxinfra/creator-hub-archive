@@ -8,7 +8,7 @@ export const SearchDebounceMilliseconds = 500;
 
 export const EconomyEligibilityMaxPageSize = 5; // Economy api only supports 5 users at a time
 
-export const LatestOneTimePayoutMaxPageSize = 20;
+const LatestOneTimePayoutMaxPageSize = 20;
 
 export const MaxPayoutCount = 20;
 

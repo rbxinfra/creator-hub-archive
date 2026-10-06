@@ -1,4 +1,3 @@
-import { useMutation } from '@tanstack/react-query';
 import type { Asset, AssetPrivacy, AssetType, Creator } from '@rbx/client-assets-upload-api/v1';
 import assetsUploadApiClient from '@modules/clients/assetsupload';
 
@@ -41,19 +40,9 @@ export const uploadAsset = async ({
     if (operation?.error) {
       throw new Error(`Operation failed: ${operation.error.code}: ${operation.error.message}`);
     }
-    await new Promise((resolve) => setTimeout(resolve, pollInterval));
+    await new Promise((resolve) => {
+      setTimeout(resolve, pollInterval);
+    });
   }
   throw new Error('Upload polling timed out');
 };
-
-/**
- * Provides a useMutation hook for uploading assets to Roblox.
- */
-const useUploadAsset = () => {
-  const mutation = useMutation({
-    mutationFn: uploadAsset,
-  });
-  return mutation;
-};
-
-export default useUploadAsset;

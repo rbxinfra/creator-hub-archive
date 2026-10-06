@@ -24,9 +24,6 @@ export interface TranslatorItemProps {
   translatorData: TranslatorAssigneeData;
 }
 
-export const TOAST_AUTO_HIDE_DURATION_MILLISECONDS = 5000;
-export const TRANSLATOR_ITEM_SKELETON_HEIGHT = 72;
-
 const TranslatorItem: FunctionComponent<React.PropsWithChildren<TranslatorItemProps>> = ({
   translatorData,
 }) => {
@@ -53,6 +50,7 @@ const TranslatorItem: FunctionComponent<React.PropsWithChildren<TranslatorItemPr
         return `@${translatorData.name}`;
       case TranslatorType.Group:
         return translate('Label.EntireGroup');
+      case TranslatorType.GroupRole:
       default:
         return translatorData.name;
     }
@@ -66,16 +64,16 @@ const TranslatorItem: FunctionComponent<React.PropsWithChildren<TranslatorItemPr
     );
   }
 
+  const isGroupRole = translatorData.type === TranslatorType.GroupRole;
+  // oxlint-disable-next-line typescript/no-non-null-assertion -- groupId is optional in the shared type; a fallback would change the thumbnail target
+  const thumbnailTargetId = isGroupRole ? translatorData.groupId! : translatorData.id;
+
   return (
     <ListItem className={translatorListItem}>
       <ListItemAvatar>
         <Avatar variant='circular' alt='avatar'>
           <Thumbnail2d
-            targetId={
-              translatorData.type === TranslatorType.GroupRole
-                ? translatorData.groupId!
-                : translatorData.id
-            }
+            targetId={thumbnailTargetId}
             type={
               translatorData.type === TranslatorType.User
                 ? ThumbnailTypes.avatarHeadshot

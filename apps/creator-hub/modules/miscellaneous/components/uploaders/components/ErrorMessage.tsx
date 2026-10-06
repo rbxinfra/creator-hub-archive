@@ -9,7 +9,7 @@ export interface ErrorMessageProps {
   alert?: boolean;
 }
 
-export const ErrorMessage: FunctionComponent<React.PropsWithChildren<ErrorMessageProps>> = ({
+const ErrorMessage: FunctionComponent<React.PropsWithChildren<ErrorMessageProps>> = ({
   errors,
   className,
   alert = false,
@@ -23,11 +23,11 @@ export const ErrorMessage: FunctionComponent<React.PropsWithChildren<ErrorMessag
     <div className={cx(errorStyle, className)}>
       {errors.map((error) =>
         !alert ? (
-          <Typography key={error.toString()} variant='body2' color='error'>
+          <Typography key={error} variant='body2' color='error'>
             {error}
           </Typography>
         ) : (
-          <Alert key={error.toString()} severity='error' className={errorAlertStyle}>
+          <Alert key={error} severity='error' className={errorAlertStyle}>
             {error}
           </Alert>
         ),

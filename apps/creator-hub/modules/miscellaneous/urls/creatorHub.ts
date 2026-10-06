@@ -410,9 +410,7 @@ export const docs = {
 };
 
 export const getUrl = () => `/`;
-export const getDataCollectionUrl = () => `/data-collection`;
 export const getRoadmapUrl = () => `/roadmap`;
-export const getShareLinksUrl = () => `/affiliate`;
 
 export const getGroupRoleUrl = (roleId: string) => `/dashboard/group/roles/${roleId}`;
 

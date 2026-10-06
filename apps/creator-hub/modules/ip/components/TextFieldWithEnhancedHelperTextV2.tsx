@@ -20,10 +20,7 @@ const HELPER_TEXT_BODY_CLASS_BY_TEXT_INPUT_SIZE: Record<TTextInputSize, string> 
   Large: 'text-body-large',
 };
 
-export {
-  getMaxLengthValidationRule,
-  getMinMaxLengthValidationRule,
-} from './TextFieldWithEnhancedHelperText';
+export { getMaxLengthValidationRule } from './TextFieldWithEnhancedHelperText';
 
 type SharedProps = {
   value?: string;

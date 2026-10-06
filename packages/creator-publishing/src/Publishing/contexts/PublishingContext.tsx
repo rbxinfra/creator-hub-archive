@@ -378,9 +378,10 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
   }, [logBaseStepViewed, telemetry]);
 
   const handleGameDetailsSaveSucceeded = useCallback(() => {
+    onNotify({ severity: 'success', title: translate('Message.GameDetailsUpdated') });
     logBaseStepViewed();
     setState((currentState) => ({ ...currentState, editor: 'closed' }));
-  }, [logBaseStepViewed]);
+  }, [logBaseStepViewed, onNotify, translate]);
 
   const handleGameDetailsSaveStarted = useCallback(() => {
     gameDetailsOperationStartedAt.current = Date.now();

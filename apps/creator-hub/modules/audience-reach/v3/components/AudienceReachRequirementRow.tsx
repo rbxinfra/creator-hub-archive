@@ -21,7 +21,7 @@ type TAudienceReachRequirementRowProps = TAudienceReachRequirementCopy & {
 
 const ICON_BY_STATUS = {
   Incomplete: 'icon-regular-circle',
-  Complete: 'icon-filled-circle-check',
+  Complete: 'icon-regular-circle-check',
   Warning: 'icon-filled-triangle-exclamation',
 } as const satisfies Record<TAudienceReachRequirementStatus, Parameters<typeof Icon>[0]['name']>;
 

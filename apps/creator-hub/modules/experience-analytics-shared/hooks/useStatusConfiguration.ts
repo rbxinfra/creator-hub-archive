@@ -94,7 +94,7 @@ const isValidBannerConfigItem = (item: {
   return isValidBannerKey(item.key) && isValidBannerCategory(item.category);
 };
 
-export const useBannerConfiguration = (
+const useBannerConfiguration = (
   pageIncludedTargets: string[],
   universeId?: number,
 ): BannerConfiguration[] => {

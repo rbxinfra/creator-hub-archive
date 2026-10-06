@@ -111,7 +111,7 @@ const getCustomDataFromSeries = (series: TimeSeriesInfo): SeriesCustomMetaData |
     : undefined;
 };
 
-export const decorateSeries = (
+const decorateSeries = (
   allSeries: TimeSeriesInfoWithDataStatusZones[],
   translationDependencies: RAQIV2TranslationDependencies,
 ) => {

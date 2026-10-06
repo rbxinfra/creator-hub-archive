@@ -24,7 +24,7 @@ import {
   getAnnotationTypesFromAnnotationOptions,
 } from '../../constants/annotationConfig';
 import { useBestSupportedChartResourceOfTypes } from '../../hooks/useChartResourceProvider';
-import useTimeSeriesAnnotations from '../../hooks/useTimeSeriesAnnotations';
+import { useTimeSeriesAnnotations } from '../../hooks/useTimeSeriesAnnotations';
 import type { AnalyticsCurrentAnnotationsBundleContextType } from '../../types/AnalyticsCurrentAnnotationsBundleContext';
 import type { CreatorAnalyticsPageSurfaceConfig } from '../../types/RAQIV2PageConfig';
 import { useRAQIAnalyticsCurrentFilterBundle } from '../AnalyticsCurrentFilterBundleProvider';
@@ -213,5 +213,3 @@ export const PageConfigAwareAnnotationProvider: FC<PageConfigAwareAnnotationProv
 
   return <ContextProvider value={contextValue}>{children}</ContextProvider>;
 };
-
-export default PageConfigAwareAnnotationProvider;

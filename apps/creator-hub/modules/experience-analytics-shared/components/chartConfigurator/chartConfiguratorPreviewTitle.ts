@@ -5,7 +5,7 @@ import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import type { ComputedMetric } from '../../types/ComputedMetric';
 import { collapseComputedMetricToSimple } from './computedMetricUrlOwnership';
 
-export const SMOOTHING_CHART_TITLE_ENGLISH = '{metricName} (7 day moving average)';
+const SMOOTHING_CHART_TITLE_ENGLISH = '{metricName} (7 day moving average)';
 
 export const chartSmoothingTitleTranslationKey = translationKey(
   'Label.ExploreMode.Smoothing.ChartTitleFormat',

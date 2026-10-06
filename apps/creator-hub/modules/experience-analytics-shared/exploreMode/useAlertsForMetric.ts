@@ -43,6 +43,4 @@ const useAlertsForMetric = (
 
   return useMemo(() => ({ alerts, isLoading }), [alerts, isLoading]);
 };
-
-export { EMPTY_ALERTS };
 export default useAlertsForMetric;

@@ -197,19 +197,19 @@ const PublishStatusSummary: FunctionComponent<TPublishStatusSummaryProps> = ({
           'flex min-width-0 flex-col items-start gap-small',
           useCreatorHubStatusLayout && isPrivate && 'grow',
         )}>
-        <div
-          className={clsx(
-            'flex min-width-0 width-full',
-            (!isPrivate || isUnplayable) && 'items-start gap-small',
-          )}>
-          {isUnplayable ? (
-            <Icon name='icon-filled-circle-x' className='content-system-alert shrink-0' />
-          ) : (
-            !isPrivate && (
-              <Icon name='icon-filled-circle-check' className='content-system-success shrink-0' />
-            )
-          )}
-          <div className='flex min-width-0 flex-col gap-xsmall'>
+        <div className='flex min-width-0 width-full flex-col gap-xsmall'>
+          <div
+            className={clsx(
+              'flex min-width-0 width-full',
+              (!isPrivate || isUnplayable) && 'items-center gap-small',
+            )}>
+            {isUnplayable ? (
+              <Icon name='icon-filled-circle-x' className='content-system-alert shrink-0' />
+            ) : (
+              !isPrivate && (
+                <Icon name='icon-filled-circle-check' className='content-system-success shrink-0' />
+              )
+            )}
             <h1 className='text-heading-small [.studio-webview_&]:text-title-large text-wrap content-emphasis margin-none min-width-0'>
               {isUnplayable ? (
                 <Translate
@@ -224,32 +224,32 @@ const PublishStatusSummary: FunctionComponent<TPublishStatusSummaryProps> = ({
                 })
               )}
             </h1>
-            {subtextKey && !isUnplayable && (
-              <span className='text-body-small content-muted text-truncate-end'>
-                {translateWithNamespace(PublishingNamespace, subtextKey)}
-              </span>
-            )}
-            {isUnplayable && (
-              <span className='text-body-medium content-default'>
-                {translateWithNamespace(AudienceReachNamespace, 'Description.GameUnplayable')}{' '}
-                <Link
-                  href={reportAppealsUrl}
-                  target='_blank'
-                  rel='noopener noreferrer'
-                  underline='always'>
-                  {translateWithNamespace(AudienceReachNamespace, 'Action.ViewViolation')}
-                </Link>
-              </span>
-            )}
-            {useCreatorHubStatusLayout && !isPrivate && !isUnplayable && (
-              <span className='text-body-medium content-default'>
-                {translateWithNamespace(
-                  AudienceReachNamespace,
-                  'Description.MaturityRestrictionsApply',
-                )}
-              </span>
-            )}
           </div>
+          {subtextKey && !isUnplayable && (
+            <span className='text-body-small content-muted text-truncate-end'>
+              {translateWithNamespace(PublishingNamespace, subtextKey)}
+            </span>
+          )}
+          {isUnplayable && (
+            <span className='text-body-medium content-default'>
+              {translateWithNamespace(AudienceReachNamespace, 'Description.GameUnplayable')}{' '}
+              <Link
+                href={reportAppealsUrl}
+                target='_blank'
+                rel='noopener noreferrer'
+                underline='always'>
+                {translateWithNamespace(AudienceReachNamespace, 'Action.ViewViolation')}
+              </Link>
+            </span>
+          )}
+          {useCreatorHubStatusLayout && !isPrivate && !isUnplayable && (
+            <span className='text-body-medium content-default'>
+              {translateWithNamespace(
+                AudienceReachNamespace,
+                'Description.MaturityRestrictionsApply',
+              )}
+            </span>
+          )}
         </div>
 
         {!hideActions && !useCreatorHubStatusLayout && (isPrivate || experienceUrl) && (

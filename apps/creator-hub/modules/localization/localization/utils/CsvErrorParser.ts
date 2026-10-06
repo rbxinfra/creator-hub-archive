@@ -55,7 +55,7 @@ function formatFailedEntryLine(
   })} \n`;
 }
 
-export function parseErrorsToMessage(
+function parseErrorsToMessage(
   error: CsvParsingErrorInfo,
   translate: (
     key: string,
@@ -80,6 +80,7 @@ export function parseErrorsToMessage(
       })} \n`;
     case CsvUploadFailureStatus.EntryUpdateFailed:
     case CsvUploadFailureStatus.DeleteEntryFailed: {
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- entry failures are built with a string[] of source, context, and message
       const entryDetails = error.failedTexts as string[];
       return formatFailedEntryLine(entryDetails, translate);
     }

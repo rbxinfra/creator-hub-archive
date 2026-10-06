@@ -6,7 +6,7 @@ type TTranslate = UseTranslationResult['translate'];
  * Formats a date to a relative time string (e.g. "2 days ago", "1 hour ago")
  * Supports "just now" (for future or 0 seconds), seconds, minutes, hours, days, months, years
  */
-export const formatDateFromNow = (date: Date, translate: TTranslate): string => {
+const formatDateFromNow = (date: Date, translate: TTranslate): string => {
   const getTimeAgoString = (
     timeElapsed: number,
     unitTranslationLabelSingular: string,

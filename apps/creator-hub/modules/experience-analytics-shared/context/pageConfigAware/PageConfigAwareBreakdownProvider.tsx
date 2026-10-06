@@ -6,7 +6,7 @@ import type { FC } from 'react';
  * for breakdown dimensions. It provides to the EXISTING AnalyticsCurrentBreakdownContext
  * so that existing hooks continue to work unchanged.
  */
-import React, { useMemo, useCallback, useContext, useEffect, useRef } from 'react';
+import React, { useMemo, useCallback, useEffect, useRef } from 'react';
 import type { TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
 import {
   toSelectableBreakdownDimension,
@@ -18,8 +18,6 @@ import { useRawAnalyticsQueryParams } from '../rawQueryParams/RawAnalyticsQueryP
 import type { ExperienceAnalyticsBreakdownBundle } from '../useQueryBasedBreakdownBundle';
 
 // Re-export for convenience
-export { AnalyticsCurrentBreakdownContext as PageConfigAwareBreakdownContext };
-
 type PageConfigAwareBreakdownProviderProps = {
   children: React.ReactNode;
   config?: CreatorAnalyticsPageSurfaceConfig;
@@ -122,14 +120,3 @@ export const PageConfigAwareBreakdownProvider: FC<PageConfigAwareBreakdownProvid
     </AnalyticsCurrentBreakdownContext.Provider>
   );
 };
-
-/**
- * Hook to get breakdown bundle that is filtered to supported dimensions
- * and has defaults applied. This uses the same context as existing hooks,
- * so it's equivalent to useAnalyticsCurrentBreakdownBundleUnfiltered.
- */
-export const usePageConfigAwareBreakdownBundle = (): ExperienceAnalyticsBreakdownBundle => {
-  return useContext(AnalyticsCurrentBreakdownContext);
-};
-
-export default PageConfigAwareBreakdownProvider;

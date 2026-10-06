@@ -87,5 +87,3 @@ export const AnnouncementNameMapProvider: FunctionComponent<React.PropsWithChild
     </AnnouncementNameMapContext.Provider>
   );
 };
-
-export default AnnouncementNameMapProvider;

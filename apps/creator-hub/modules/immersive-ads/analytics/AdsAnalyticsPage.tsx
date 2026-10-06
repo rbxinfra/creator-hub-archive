@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useCallback, useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
 import { withTranslation } from '@rbx/intl';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
@@ -25,19 +25,22 @@ const AdsAnalyticsPage = () => {
     }
   }, [router.isReady, router.query]);
 
-  const handleAnalyticsViewTypeChange = (newViewType: AnalyticsViewType) => {
-    setAnalyticsViewType(newViewType);
+  const handleAnalyticsViewTypeChange = useCallback(
+    (newViewType: AnalyticsViewType) => {
+      setAnalyticsViewType(newViewType);
 
-    const newQuery = { ...router.query, adType: newViewType };
-    void router.push(
-      {
-        pathname: router.pathname,
-        query: newQuery,
-      },
-      undefined,
-      { shallow: true },
-    );
-  };
+      const newQuery = { ...router.query, adType: newViewType };
+      void router.push(
+        {
+          pathname: router.pathname,
+          query: newQuery,
+        },
+        undefined,
+        { shallow: true },
+      );
+    },
+    [router],
+  );
 
   return (
     <>

@@ -26,5 +26,3 @@ export const HomeUnifiedAlertBanner = withTranslation(HomeUnifiedAlertBannerComp
   TranslationNamespace.Home,
   TranslationNamespace.PublicPublish,
 ]);
-
-export default HomeUnifiedAlertBanner;

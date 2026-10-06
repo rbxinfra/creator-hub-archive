@@ -813,7 +813,7 @@ export type MakeRAQIV2RequestOptions = {
   enableAceVariantFanout?: boolean;
 };
 
-export const SupportedGranularitiesForFillMissingDatapoints = [
+const SupportedGranularitiesForFillMissingDatapoints = [
   RAQIV2MetricGranularity.OneMinute,
   RAQIV2MetricGranularity.OneHour,
   RAQIV2MetricGranularity.HalfHour,

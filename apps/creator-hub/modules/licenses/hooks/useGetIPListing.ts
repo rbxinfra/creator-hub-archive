@@ -2,7 +2,7 @@ import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { useAuthentication } from '@modules/authentication/providers';
 import contentLicensingClient from '@modules/clients/contentLicensing';
 
-export const getIPListingKey = 'contentLicensingApiClient/getIPListing';
+const getIPListingKey = 'contentLicensingApiClient/getIPListing';
 
 export interface GetIPListingParams {
   listingId: string;
@@ -30,6 +30,7 @@ export const useGetIPListing = ({ listingId }: GetIPListingParams): UseGetIPList
   });
 
   return {
+    // oxlint-disable-next-line @tanstack/query/no-rest-destructuring -- returning the whole query result is this hook's API
     ...query,
     isPending: !isAuthenticationFetched || query.isPending,
   };

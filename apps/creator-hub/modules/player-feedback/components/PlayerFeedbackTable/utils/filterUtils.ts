@@ -7,7 +7,7 @@ import { PlayerFeedbackFilterDimension } from '../types/PlayerFeedbackFilters';
  * @param filterState - Current filter state
  * @returns Filtered array of reviews
  */
-export const applyFiltersToReviews = (
+const applyFiltersToReviews = (
   reviews: ExperienceReview[],
   filterState: Record<PlayerFeedbackFilterDimension, string[]>,
 ): ExperienceReview[] => {
@@ -32,36 +32,6 @@ export const applyFiltersToReviews = (
   }
 
   return filteredReviews;
-};
-
-/**
- * Check if there are any active filters
- * @param filterState - Current filter state
- * @returns True if any filters are active
- */
-export const hasActiveFilters = (
-  filterState: Record<PlayerFeedbackFilterDimension, string[]>,
-): boolean => {
-  return Object.values(filterState).some((values) => values.length > 0);
-};
-
-/**
- * Get filter summary for debugging/logging
- * @param filterState - Current filter state
- * @returns Object with filter counts and summary
- */
-export const getFilterSummary = (filterState: Record<PlayerFeedbackFilterDimension, string[]>) => {
-  return {
-    operatingSystem: {
-      count: filterState[PlayerFeedbackFilterDimension.OperatingSystem].length,
-      values: filterState[PlayerFeedbackFilterDimension.OperatingSystem],
-    },
-    deviceType: {
-      count: filterState[PlayerFeedbackFilterDimension.DeviceType].length,
-      values: filterState[PlayerFeedbackFilterDimension.DeviceType],
-    },
-    totalActive: Object.values(filterState).reduce((sum, values) => sum + values.length, 0),
-  };
 };
 
 /**
@@ -92,22 +62,6 @@ export const hasEnoughFilteredDataForNextPage = (
   const filteredData = applyFiltersToReviews(rawData, filterState);
   const nextPageStartIndex = (pageNumber + 1) * pageSize;
   return filteredData.length > nextPageStartIndex;
-};
-
-/**
- * Check if we have enough raw data for the next page
- * @param rawData - Raw data array
- * @param pageNumber - Current page number
- * @param pageSize - Page size
- * @returns True if we have enough raw data for the next page
- */
-export const hasEnoughRawDataForNextPage = (
-  rawData: ExperienceReview[],
-  pageNumber: number,
-  pageSize: number,
-): boolean => {
-  const nextPageStartIndex = (pageNumber + 1) * pageSize;
-  return rawData.length > nextPageStartIndex;
 };
 
 /**

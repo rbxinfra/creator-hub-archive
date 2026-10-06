@@ -2,7 +2,7 @@ import type CreationData from '@modules/creations/common/interfaces/CreationData
 import TranslatorGamesSortingOptions from '../enums/TranslatorGamesSortingOptions';
 import type { TranslatorPortalPagingParameters } from '../types/TranslatorPortalPagingParameters';
 
-export function alphabaticalSort(game1: CreationData, game2: CreationData): number {
+function alphabaticalSort(game1: CreationData, game2: CreationData): number {
   if (typeof game1.name !== 'undefined' && typeof game2.name !== 'undefined') {
     if (game1.name < game2.name) {
       return -1;
@@ -14,7 +14,7 @@ export function alphabaticalSort(game1: CreationData, game2: CreationData): numb
   return 0;
 }
 
-export const TranslatorSortingMap: {
+const TranslatorSortingMap: {
   [key in TranslatorGamesSortingOptions]: (game1: CreationData, game2: CreationData) => number;
 } = {
   [TranslatorGamesSortingOptions.Alphabetical]: alphabaticalSort,

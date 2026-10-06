@@ -5,7 +5,7 @@ import contentLicensingClient, {
   type GetLicenseRecommendationsResponse,
 } from '@modules/clients/contentLicensing';
 
-export const getLicenseRecommendationsKey = 'contentLicensingApiClient/getLicenseRecommendations';
+const getLicenseRecommendationsKey = 'contentLicensingApiClient/getLicenseRecommendations';
 
 const STALE_TIME_MS = 5 * 60_000; // Recommendations change infrequently.
 
@@ -16,9 +16,7 @@ export type UseGetLicenseRecommendationsResult = Omit<
   isPending: boolean;
 };
 
-export const useGetLicenseRecommendations = (
-  enabled = true,
-): UseGetLicenseRecommendationsResult => {
+const useGetLicenseRecommendations = (enabled = true): UseGetLicenseRecommendationsResult => {
   const { user, isFetched: isAuthenticationFetched } = useAuthentication();
   const userId = user?.id;
 

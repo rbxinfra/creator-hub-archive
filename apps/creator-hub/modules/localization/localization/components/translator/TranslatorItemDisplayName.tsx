@@ -12,7 +12,7 @@ export interface TranslatorItemDisplayNameProps {
   translatorData: TranslatorAssigneeData;
 }
 
-export const TRANSLATOR_ITEM_DISPLAYNAME_SKELETON_HEIGHT = 100;
+const TRANSLATOR_ITEM_DISPLAYNAME_SKELETON_HEIGHT = 100;
 
 const TranslatorItemDisplayName: FunctionComponent<
   React.PropsWithChildren<TranslatorItemDisplayNameProps>
@@ -55,8 +55,10 @@ const TranslatorItemDisplayName: FunctionComponent<
         await getGroupDisplayName(translatorData.id);
         break;
       case TranslatorType.GroupRole:
+        // oxlint-disable-next-line typescript/no-non-null-assertion -- groupId is optional in the shared type; a fallback would change which group is fetched
         await getGroupDisplayName(translatorData.groupId!);
         break;
+      case TranslatorType.User:
       default:
         await getUserDisplayName();
     }
@@ -64,7 +66,8 @@ const TranslatorItemDisplayName: FunctionComponent<
   }, [translatorData, getUserDisplayName, getGroupDisplayName]);
 
   useEffect(() => {
-    loadDisplayName();
+    // oxlint-disable-next-line react/set-state-in-effect -- the effect starts a fetch that sets its loading flag first
+    void loadDisplayName();
   }, [loadDisplayName]);
 
   if (displayName === null || isDisplayNameLoading) {

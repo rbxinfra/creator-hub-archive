@@ -8,11 +8,11 @@ import {
 import type { EntryCsvInfo } from '../types/EntryCsvInfo';
 
 export function replaceHyphensWithUnderscores(input: string): string {
-  return input.replaceAll(/-/g, '_');
+  return input.replaceAll('-', '_');
 }
 
-export function replaceUnderscoresWithHyphens(input: string): string {
-  return input.replaceAll(/_/g, '-');
+function replaceUnderscoresWithHyphens(input: string): string {
+  return input.replaceAll('_', '-');
 }
 
 /** Ensures each row has one cell per header so trailing empty fields are still read (Excel often drops them). */
@@ -20,6 +20,7 @@ export function padCsvRowToHeaderCount(row: string[], headerCount: number): stri
   if (row.length >= headerCount) {
     return row.slice(0, headerCount);
   }
+  // oxlint-disable-next-line unicorn/new-for-builtins -- unicorn/no-new-array rejects the new form; Array.from({ length }) would not throw on a non-integer count
   return row.concat(Array(headerCount - row.length).fill(''));
 }
 
@@ -50,7 +51,7 @@ const getEscapedString = (source: string | null | undefined) => {
   if (source?.includes(',')) {
     return source;
   }
-  return `"${source.replaceAll(/"/g, '""')}"`;
+  return `"${source.replaceAll('"', '""')}"`;
 };
 
 export function getFilename(universeId: string): string {
@@ -143,6 +144,11 @@ export function parseToString(str: string[] | string | number | undefined) {
       return str?.toString();
     case 'string':
       return str;
+    case 'bigint':
+    case 'boolean':
+    case 'function':
+    case 'object':
+    case 'symbol':
     default:
       return str.length > 1 ? str.join(', ') : str.toString();
   }

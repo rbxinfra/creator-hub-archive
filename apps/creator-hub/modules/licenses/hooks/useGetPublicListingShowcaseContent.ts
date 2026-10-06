@@ -6,7 +6,7 @@ type UseGetPublicListingShowcaseContentParams = {
   enabled: boolean;
 };
 
-export const getPublicListingShowcaseContentKey =
+const getPublicListingShowcaseContentKey =
   'contentLicensingApiClient/getPublicListingShowcaseContent';
 
 const useGetPublicListingShowcaseContent = ({

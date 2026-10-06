@@ -19,12 +19,7 @@ export const getCreatorUrl = (creatorType: Creator, creatorId: number) => {
   }
   return getUserUrl(creatorId);
 };
-export const getFriendsUrl = (userId: number) => `${basePath}/users/${userId}/friends#!/friends`;
 export const AdsManagerUrl = baseAdsManagerPath;
-export const getAdvertiseAssetUrl = (assetId: number) =>
-  `${baseAdsManagerPath}?targetId=${assetId}&targetType=Asset`;
-export const getAdvertisePassUrl = (assetId: number) =>
-  `${baseAdsManagerPath}?targetId=${assetId}&targetType=GamePass`;
 export const getSponsorExperienceUrl = (universeId: number) =>
   `${baseAdsManagerPath}?universeId=${universeId}`;
 export const getSponsorExperienceCreateUrl = (universeId: number) =>

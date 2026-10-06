@@ -217,5 +217,3 @@ export const PageConfigAwareDateRangeProvider: FC<PageConfigAwareDateRangeProvid
     </AnalyticsQueryDateRangeBundleContext.Provider>
   );
 };
-
-export default PageConfigAwareDateRangeProvider;

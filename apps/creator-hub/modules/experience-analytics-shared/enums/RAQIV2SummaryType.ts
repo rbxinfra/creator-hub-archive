@@ -49,12 +49,6 @@ export const isRAQIV2DoubleMetricSummaryType = (
   return isValidArrayEnumValue(RAQIV2DoubleMetricSummaryType, type.type);
 };
 
-export const isRAQIV2AggregatedBreakdownSummaryType = (
-  type: RAQIV2CompoundAggregatedBreakdownSummaryType,
-): type is RAQIV2CompoundAggregatedBreakdownSummaryType => {
-  return isValidArrayEnumValue(RAQIV2AggregatedBreakdownSummaryType, type.type);
-};
-
 export const isRAQIV2SingleMetricSummaryType = (
   type: RAQIV2CompoundSummaryType,
 ): type is RAQIV2CompoundSingleMetricSummaryType => {

@@ -67,7 +67,7 @@ const defaultBaseMetricDisplayConfig: BaseMetricDisplayConfig = {
   defaultTotalSummaryTypes: [{ type: RAQIV2SummaryType.Average }],
 };
 
-export const RAQIV2NonNumericUIMetric = [RAQIV2Metric.ThumbnailWinningSegments] as const;
+const RAQIV2NonNumericUIMetric = [RAQIV2Metric.ThumbnailWinningSegments] as const;
 export type TRAQIV2NonNumericUIMetric = (typeof RAQIV2NonNumericUIMetric)[number];
 export type TRAQIV2NumericUIMetric = Exclude<TRAQIV2UIMetric, TRAQIV2NonNumericUIMetric>;
 

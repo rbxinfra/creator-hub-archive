@@ -57,8 +57,3 @@ export const useRobloxOwnedScriptErrorsRemovedBannerElement = (): ReactElement |
     [currentTime, handleDismiss, isDismissed],
   );
 };
-
-const RobloxOwnedScriptErrorsRemovedBanner: FC = () =>
-  useRobloxOwnedScriptErrorsRemovedBannerElement() ?? null;
-
-export default RobloxOwnedScriptErrorsRemovedBanner;

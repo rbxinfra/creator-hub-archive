@@ -205,7 +205,7 @@ export function isChartAggregation(value: string): value is ChartAggregation {
   return setHas(CHART_AGGREGATIONS, value) || CUSTOM_PERCENTILE_PATTERN.test(value);
 }
 
-function isTimeInterval(value: string): value is TimeInterval {
+export function isTimeInterval(value: string): value is TimeInterval {
   return setHas(KNOWN_TIME_INTERVALS, value);
 }
 
@@ -224,7 +224,7 @@ export function isRAQIV2PercentileType(value: unknown): value is RAQIV2Percentil
   return typeof value === 'string' && setHas(RAQIV2_PERCENTILE_TYPES, value);
 }
 
-function isChartType(value: string): value is CustomDashboardChartType {
+export function isChartType(value: string): value is CustomDashboardChartType {
   return setHas(KNOWN_CHART_TYPES, value);
 }
 

@@ -74,7 +74,7 @@ type ExploreHeaderActionsByLayout = {
   readonly menuAction?: ChartCardHeaderAction;
 };
 
-export function useExploreHeaderAction({
+function useExploreHeaderAction({
   chartKeyOrConfig,
   spec,
   visibleTimeSeriesAnnotations,
@@ -124,7 +124,7 @@ type UseCreateAlertHeaderActionArgs = {
  * the user/universe/metric are not eligible, hiding the action entirely. The
  * metric and current selections are read from `spec`.
  */
-export function useCreateAlertHeaderAction({
+function useCreateAlertHeaderAction({
   spec,
 }: UseCreateAlertHeaderActionArgs): ExploreHeaderActionsByLayout {
   const createAlertAction = useCreateAlertAction(spec);
@@ -162,7 +162,7 @@ export function useCreateAlertHeaderAction({
   }, [createAlertAction]);
 }
 
-export function useDownloadHeaderActions({
+function useDownloadHeaderActions({
   kpiType,
   exporter,
   disabled,
@@ -201,7 +201,7 @@ export function useDownloadHeaderActions({
   );
 }
 
-export function useViewSourceQueryHeaderAction(spec: RAQIV2ChartSpec): ChartCardHeaderAction {
+function useViewSourceQueryHeaderAction(spec: RAQIV2ChartSpec): ChartCardHeaderAction {
   const [sourceDialogOpen, setSourceDialogOpen] = useState(false);
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
   const label = tPendingTranslation(
@@ -247,7 +247,7 @@ export function useViewSourceQueryHeaderAction(spec: RAQIV2ChartSpec): ChartCard
  * Separated from `useDefaultChartHeaderActions` so surfaces with chart
  * context can compose primitives directly without the RAQI preset.
  */
-export function useResolvedChartHeaderActions({
+function useResolvedChartHeaderActions({
   primaryActions,
   secondaryActions,
   chartActionsMenuLabel,

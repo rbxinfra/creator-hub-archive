@@ -40,14 +40,14 @@ const bwChart = (
 // ServerMemoryUsage. The percentile is chosen per-section by the in-chart
 // control below. The Ups and MaxBytes groups are not fanned out and stay on
 // RAQIV2Metric.
-export const chartConfigBandwidthTotalRecvBps = bwChart(
+const chartConfigBandwidthTotalRecvBps = bwChart(
   RAQIV2UIMetric.BandwidthTotalRecvBps,
   RAQIV2UIPseudoDimension.TopInstanceTypeBwTotalRecvBps,
   'Label.Metric.BandwidthTotalRecvBps',
   ChartType.Area,
 );
 
-export const chartConfigBandwidthTotalSendBps = bwChart(
+const chartConfigBandwidthTotalSendBps = bwChart(
   RAQIV2UIMetric.BandwidthTotalSendBps,
   RAQIV2UIPseudoDimension.TopInstanceTypeBwTotalSendBps,
   'Label.Metric.BandwidthTotalSendBps',
@@ -74,13 +74,13 @@ const tabbedChartConfigBandwidthTotalBps = {
 } as const satisfies TabbedChartConfig;
 
 // Group 2 — Update rate (updates/sec), area charts
-export const chartConfigBandwidthTotalRecvUps = bwChart(
+const chartConfigBandwidthTotalRecvUps = bwChart(
   RAQIV2Metric.BandwidthTotalRecvUpdatesPerSecond,
   RAQIV2UIPseudoDimension.TopInstanceTypeBwTotalRecvUps,
   'Label.Metric.BandwidthTotalRecvUpdatesPerSecond',
   ChartType.Area,
 );
-export const chartConfigBandwidthTotalSendUps = bwChart(
+const chartConfigBandwidthTotalSendUps = bwChart(
   RAQIV2Metric.BandwidthTotalSendUpdatesPerSecond,
   RAQIV2UIPseudoDimension.TopInstanceTypeBwTotalSendUps,
   'Label.Metric.BandwidthTotalSendUpdatesPerSecond',
@@ -107,13 +107,13 @@ const tabbedChartConfigBandwidthTotalUps = {
 } as const satisfies TabbedChartConfig;
 
 // Group 3 — Max single-update size (KB), area charts.
-export const chartConfigBandwidthTotalRecvMaxBytes = bwChart(
+const chartConfigBandwidthTotalRecvMaxBytes = bwChart(
   RAQIV2Metric.BandwidthTotalRecvMaxBytes,
   RAQIV2UIPseudoDimension.TopInstanceTypeBwTotalRecvMaxBytes,
   'Label.Metric.BandwidthTotalRecvMaxBytes',
   ChartType.Area,
 );
-export const chartConfigBandwidthTotalSendMaxBytes = bwChart(
+const chartConfigBandwidthTotalSendMaxBytes = bwChart(
   RAQIV2Metric.BandwidthTotalSendMaxBytes,
   RAQIV2UIPseudoDimension.TopInstanceTypeBwTotalSendMaxBytes,
   'Label.Metric.BandwidthTotalSendMaxBytes',

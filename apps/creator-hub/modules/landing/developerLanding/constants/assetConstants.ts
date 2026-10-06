@@ -1,16 +1,7 @@
 import type { TVideoSource } from '../../common/types';
 
 const ASSET_BASE_PATH = `${process.env.assetPathPrefix}/landing`;
-
-export const heroBackgroundPoster = `${ASSET_BASE_PATH}/creator_hero_poster.webp`;
 export const heroBackgroundImage = `${ASSET_BASE_PATH}/hero_background.webp`;
-export const heroBackgroundVideoSources: Array<TVideoSource> = [
-  {
-    url: `${ASSET_BASE_PATH}/creator_hero.webm`,
-    type: 'video/webm',
-  },
-  { url: `${ASSET_BASE_PATH}/creator_hero.mp4`, type: 'video/mp4' },
-];
 export const creatorProgramsImage = `${ASSET_BASE_PATH}/creatorPrograms.webp`;
 export const metadataPath = `${ASSET_BASE_PATH}/metadata.jpg`;
 
@@ -32,33 +23,7 @@ export const inExperiencePurchasesImage = `${ASSET_BASE_PATH}/chest.webp`;
 export const avatarItemsImage = `${ASSET_BASE_PATH}/headphones.webp`;
 export const pluginsImage = `${ASSET_BASE_PATH}/plugins.webp`;
 export const robux3dImage = `${ASSET_BASE_PATH}/robux.webp`;
-
-// Studio section
-export const studioPosterImage = `${ASSET_BASE_PATH}/studio_poster.webp`;
-export const studioSquarePosterImage = `${ASSET_BASE_PATH}/studio_square_poster.webp`;
 export const studioVideoThumbnailImage = `${ASSET_BASE_PATH}/studio_video_thumbnail.webp`;
-
-export const studioVideoSources: Array<TVideoSource> = [
-  {
-    url: `${ASSET_BASE_PATH}/studio_video.webm`,
-    type: 'video/webm',
-  },
-  {
-    url: `${ASSET_BASE_PATH}/studio_video.mp4`,
-    type: 'video/mp4',
-  },
-];
-
-export const studioVideoSquareSources: Array<TVideoSource> = [
-  {
-    url: `${ASSET_BASE_PATH}/studio_video_square.webm`,
-    type: 'video/webm',
-  },
-  {
-    url: `${ASSET_BASE_PATH}/studio_video_square.mp4`,
-    type: 'video/mp4',
-  },
-];
 
 export const waveBackgroundShortImage = `${ASSET_BASE_PATH}/wave_background_short.webp`;
 export const waveBackgroundShortVideoSources: Array<TVideoSource> = [

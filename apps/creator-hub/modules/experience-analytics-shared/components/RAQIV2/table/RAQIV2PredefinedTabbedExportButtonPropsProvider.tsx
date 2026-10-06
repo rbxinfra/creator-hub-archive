@@ -10,7 +10,7 @@ type TTableExportButtonPropsContext = {
   updateTableExportButtonProps: (data: TTableExportButtonProps) => void;
 };
 
-export const TableExportButtonPropsContext = createContext<TTableExportButtonPropsContext>({
+const TableExportButtonPropsContext = createContext<TTableExportButtonPropsContext>({
   tableExportButtonProps: null,
   updateTableExportButtonProps: () => {
     throw new Error('TableExportButtonPropsContext not properly initialized');

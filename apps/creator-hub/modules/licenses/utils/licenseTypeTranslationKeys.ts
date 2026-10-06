@@ -9,7 +9,7 @@ export type LicenseTypeTranslationKeys = {
   tooltip: string;
 };
 
-export const LICENSE_TYPE_TRANSLATION_KEYS: Record<LicenseType, LicenseTypeTranslationKeys> = {
+const LICENSE_TYPE_TRANSLATION_KEYS: Record<LicenseType, LicenseTypeTranslationKeys> = {
   [LicenseType.FullExperience]: {
     summary: 'Label.LicenseTypeFullExperienceLicense',
     detail: 'Label.LicenseTypeFullExperience',

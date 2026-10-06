@@ -130,25 +130,6 @@ export const tableColumnConfigAcquisitionUsersWithPlays = {
   },
 } as const satisfies TAnalyticsMetricTableColumnConfig;
 
-export const tableColumnConfigAcquisitionQualifiedUsersWithPlays = {
-  key: RAQIV2PredefinedTableColumnKey.AcquisitionQualifiedUsersWithPlays,
-  metric: RAQIV2Metric.QualifiedUniqueUsersWithPlaySessions,
-  overrides: {
-    granularity: { override: RAQIV2MetricGranularity.None },
-    breakdown: {
-      override: [RAQIV2Dimension.AcquisitionSource],
-    },
-    filter: {
-      intersect: [
-        {
-          dimension: RAQIV2Dimension.IsNewUser,
-          values: [RAQIV2IsNewUser.New],
-        },
-      ],
-    },
-  },
-} as const satisfies TAnalyticsMetricTableColumnConfig;
-
 export const tableColumnConfigAcquisitionConversionRate = {
   key: RAQIV2PredefinedTableColumnKey.AcquisitionConversionRate,
   metric: RAQIV2Metric.EndToEndCVR,
@@ -168,26 +149,7 @@ export const tableColumnConfigAcquisitionConversionRate = {
   },
 } as const satisfies TAnalyticsMetricTableColumnConfig;
 
-export const tableColumnConfigAcquisitionQualifiedConversionRate = {
-  key: RAQIV2PredefinedTableColumnKey.AcquisitionQualifiedConversionRate,
-  metric: RAQIV2Metric.QualifiedEndToEndCVR,
-  overrides: {
-    granularity: { override: RAQIV2MetricGranularity.None },
-    breakdown: {
-      override: [RAQIV2Dimension.AcquisitionSource],
-    },
-    filter: {
-      intersect: [
-        {
-          dimension: RAQIV2Dimension.IsNewUser,
-          values: [RAQIV2IsNewUser.New],
-        },
-      ],
-    },
-  },
-} as const satisfies TAnalyticsMetricTableColumnConfig;
-
-export const tableColumnConfigAcquisitionUsersWithImpressions = {
+const tableColumnConfigAcquisitionUsersWithImpressions = {
   key: RAQIV2PredefinedTableColumnKey.AcquisitionUsersWithImpressions,
   metric: RAQIV2Metric.UniqueUsersWithImpressions,
   overrides: {
@@ -206,7 +168,7 @@ export const tableColumnConfigAcquisitionUsersWithImpressions = {
   },
 } as const satisfies TAnalyticsMetricTableColumnConfig;
 
-export const tableColumnConfigAcquisitionUsersImpressionCTR = {
+const tableColumnConfigAcquisitionUsersImpressionCTR = {
   key: RAQIV2PredefinedTableColumnKey.AcquisitionUsersImpressionCTR,
   metric: RAQIV2Metric.ImpressionCVR,
   overrides: {
@@ -225,7 +187,7 @@ export const tableColumnConfigAcquisitionUsersImpressionCTR = {
   },
 } as const satisfies TAnalyticsMetricTableColumnConfig;
 
-export const tableColumnConfigAcquisitionUsersWithDetailPageVisits = {
+const tableColumnConfigAcquisitionUsersWithDetailPageVisits = {
   key: RAQIV2PredefinedTableColumnKey.AcquisitionUsersWithDetailPageVisits,
   metric: RAQIV2Metric.UniqueUsersWithClicks,
   overrides: {
@@ -244,7 +206,7 @@ export const tableColumnConfigAcquisitionUsersWithDetailPageVisits = {
   },
 } as const satisfies TAnalyticsMetricTableColumnConfig;
 
-export const tableColumnConfigAcquisitionUsersDetailPageCTR = {
+const tableColumnConfigAcquisitionUsersDetailPageCTR = {
   key: RAQIV2PredefinedTableColumnKey.AcquisitionUsersDetailPageCTR,
   metric: RAQIV2Metric.ClickCVR,
   overrides: {
@@ -414,28 +376,9 @@ export const tableColumnConfigAcquisitionUsersWithPlaysMigration = {
   },
 } as const satisfies TAnalyticsMetricTableColumnConfig;
 
-export const tableColumnConfigAcquisitionQualifiedUsersWithPlaysMigration = {
+const tableColumnConfigAcquisitionQualifiedUsersWithPlaysMigration = {
   key: RAQIV2PredefinedTableColumnKey.AcquisitionQualifiedUsersWithPlaysMigration,
   metric: RAQIV2Metric.QualifiedUniqueUsersWithPlaySessionsMigration,
-  overrides: {
-    granularity: { override: RAQIV2MetricGranularity.None },
-    breakdown: {
-      override: [RAQIV2Dimension.AcquisitionSource],
-    },
-    filter: {
-      intersect: [
-        {
-          dimension: RAQIV2Dimension.IsNewUser,
-          values: [RAQIV2IsNewUser.New],
-        },
-      ],
-    },
-  },
-} as const satisfies TAnalyticsMetricTableColumnConfig;
-
-export const tableColumnConfigAcquisitionConversionRateMigration = {
-  key: RAQIV2PredefinedTableColumnKey.AcquisitionConversionRateMigration,
-  metric: RAQIV2Metric.EndToEndCVRMigration,
   overrides: {
     granularity: { override: RAQIV2MetricGranularity.None },
     breakdown: {
@@ -471,7 +414,7 @@ export const tableColumnConfigAcquisitionQualifiedConversionRateMigration = {
   },
 } as const satisfies TAnalyticsMetricTableColumnConfig;
 
-export const tableColumnConfigAcquisitionUsersWithImpressionsMigration = {
+const tableColumnConfigAcquisitionUsersWithImpressionsMigration = {
   key: RAQIV2PredefinedTableColumnKey.AcquisitionUsersWithImpressionsMigration,
   metric: RAQIV2Metric.UniqueUsersWithImpressionsMigration,
   overrides: {
@@ -490,7 +433,7 @@ export const tableColumnConfigAcquisitionUsersWithImpressionsMigration = {
   },
 } as const satisfies TAnalyticsMetricTableColumnConfig;
 
-export const tableColumnConfigAcquisitionUsersImpressionCTRMigration = {
+const tableColumnConfigAcquisitionUsersImpressionCTRMigration = {
   key: RAQIV2PredefinedTableColumnKey.AcquisitionUsersImpressionCTRMigration,
   metric: RAQIV2Metric.ImpressionCVRMigration,
   overrides: {
@@ -509,7 +452,7 @@ export const tableColumnConfigAcquisitionUsersImpressionCTRMigration = {
   },
 } as const satisfies TAnalyticsMetricTableColumnConfig;
 
-export const tableColumnConfigAcquisitionUsersWithDetailPageVisitsMigration = {
+const tableColumnConfigAcquisitionUsersWithDetailPageVisitsMigration = {
   key: RAQIV2PredefinedTableColumnKey.AcquisitionUsersWithDetailPageVisitsMigration,
   metric: RAQIV2Metric.UniqueUsersWithClicksMigration,
   overrides: {
@@ -528,7 +471,7 @@ export const tableColumnConfigAcquisitionUsersWithDetailPageVisitsMigration = {
   },
 } as const satisfies TAnalyticsMetricTableColumnConfig;
 
-export const tableColumnConfigAcquisitionUsersDetailPageCTRMigration = {
+const tableColumnConfigAcquisitionUsersDetailPageCTRMigration = {
   key: RAQIV2PredefinedTableColumnKey.AcquisitionUsersDetailPageCTRMigration,
   metric: RAQIV2Metric.ClickCVRMigration,
   overrides: {
@@ -694,13 +637,11 @@ const withSessionAcquisitionSource = <T extends TAnalyticsMetricTableColumnConfi
 export const tableColumnConfigSessionAcquisitionUsersWithPlays = withSessionAcquisitionSource(
   tableColumnConfigAcquisitionUsersWithPlays,
 );
-export const tableColumnConfigSessionAcquisitionQualifiedUsersWithPlays =
-  withSessionAcquisitionSource(tableColumnConfigAcquisitionQualifiedUsersWithPlays);
+
 export const tableColumnConfigSessionAcquisitionConversionRate = withSessionAcquisitionSource(
   tableColumnConfigAcquisitionConversionRate,
 );
-export const tableColumnConfigSessionAcquisitionQualifiedConversionRate =
-  withSessionAcquisitionSource(tableColumnConfigAcquisitionQualifiedConversionRate);
+
 export const tableColumnConfigSessionAcquisitionUsersWithImpressions = withSessionAcquisitionSource(
   tableColumnConfigAcquisitionUsersWithImpressions,
 );
@@ -716,8 +657,7 @@ export const tableColumnConfigSessionAcquisitionUsersWithPlaysMigration =
   withSessionAcquisitionSource(tableColumnConfigAcquisitionUsersWithPlaysMigration);
 export const tableColumnConfigSessionAcquisitionQualifiedUsersWithPlaysMigration =
   withSessionAcquisitionSource(tableColumnConfigAcquisitionQualifiedUsersWithPlaysMigration);
-export const tableColumnConfigSessionAcquisitionConversionRateMigration =
-  withSessionAcquisitionSource(tableColumnConfigAcquisitionConversionRateMigration);
+
 export const tableColumnConfigSessionAcquisitionQualifiedConversionRateMigration =
   withSessionAcquisitionSource(tableColumnConfigAcquisitionQualifiedConversionRateMigration);
 export const tableColumnConfigSessionAcquisitionUsersWithImpressionsMigration =
@@ -729,47 +669,9 @@ export const tableColumnConfigSessionAcquisitionUsersWithDetailPageVisitsMigrati
 export const tableColumnConfigSessionAcquisitionUsersDetailPageCTRMigration =
   withSessionAcquisitionSource(tableColumnConfigAcquisitionUsersDetailPageCTRMigration);
 
-export const tableColumnConfigShareLinkAcquisitionUsersWithPlays = {
-  key: RAQIV2PredefinedTableColumnKey.ShareLinkAcquisitionUsersWithPlays,
-  metric: RAQIV2Metric.ShareLinkUniqueUsersWithPlaySessions,
-  overrides: {
-    granularity: { override: RAQIV2MetricGranularity.None },
-    breakdown: {
-      override: [RAQIV2Dimension.CampaignName],
-    },
-    filter: {
-      intersect: [
-        {
-          dimension: RAQIV2Dimension.IsNewUser,
-          values: [RAQIV2IsNewUser.New],
-        },
-      ],
-    },
-  },
-} as const satisfies TAnalyticsMetricTableColumnConfig;
-
 export const tableColumnConfigShareLinkAcquisitionQualifiedUsersWithPlays = {
   key: RAQIV2PredefinedTableColumnKey.ShareLinkAcquisitionQualifiedUsersWithPlays,
   metric: RAQIV2Metric.ShareLinkQualifiedUniqueUsersWithPlaySessions,
-  overrides: {
-    granularity: { override: RAQIV2MetricGranularity.None },
-    breakdown: {
-      override: [RAQIV2Dimension.CampaignName],
-    },
-    filter: {
-      intersect: [
-        {
-          dimension: RAQIV2Dimension.IsNewUser,
-          values: [RAQIV2IsNewUser.New],
-        },
-      ],
-    },
-  },
-} as const satisfies TAnalyticsMetricTableColumnConfig;
-
-export const tableColumnConfigShareLinkAcquisitionConversionRate = {
-  key: RAQIV2PredefinedTableColumnKey.ShareLinkAcquisitionConversionRate,
-  metric: RAQIV2Metric.EndToEndCVR,
   overrides: {
     granularity: { override: RAQIV2MetricGranularity.None },
     breakdown: {
@@ -824,42 +726,9 @@ export const tableColumnConfigShareLinkAcquisitionUsersWithDetailPageVisits = {
   },
 } as const satisfies TAnalyticsMetricTableColumnConfig;
 
-export const tableColumnConfigShareLinkAcquisitionD1Retention = {
-  key: RAQIV2PredefinedTableColumnKey.ShareLinkAcquisitionD1Retention,
-  metric: RAQIV2Metric.ShareLinkAttributionD1RetentionRatio,
-  overrides: {
-    granularity: { override: RAQIV2MetricGranularity.None },
-    breakdown: {
-      override: [RAQIV2Dimension.CampaignName],
-    },
-  },
-} as const satisfies TAnalyticsMetricTableColumnConfig;
-
 export const tableColumnConfigShareLinkAcquisitionD7Retention = {
   key: RAQIV2PredefinedTableColumnKey.ShareLinkAcquisitionD7Retention,
   metric: RAQIV2Metric.ShareLinkAttributionD7RetentionRatio,
-  overrides: {
-    granularity: { override: RAQIV2MetricGranularity.None },
-    breakdown: {
-      override: [RAQIV2Dimension.CampaignName],
-    },
-  },
-} as const satisfies TAnalyticsMetricTableColumnConfig;
-
-export const tableColumnConfigShareLinkAcquisitionD30Retention = {
-  key: RAQIV2PredefinedTableColumnKey.ShareLinkAcquisitionD30Retention,
-  metric: RAQIV2Metric.ShareLinkAttributionD30RetentionRatio,
-  overrides: {
-    granularity: { override: RAQIV2MetricGranularity.None },
-    breakdown: {
-      override: [RAQIV2Dimension.CampaignName],
-    },
-  },
-} as const satisfies TAnalyticsMetricTableColumnConfig;
-
-export const tableColumnConfigShareLinkAcquisition1DPlaytimePerUser = {
-  key: RAQIV2PredefinedTableColumnKey.ShareLinkAcquisition1DPlaytimePerUser,
-  metric: RAQIV2Metric.ShareLinkAttribution1DPlaytimePerUserInMinutes,
   overrides: {
     granularity: { override: RAQIV2MetricGranularity.None },
     breakdown: {
@@ -879,64 +748,9 @@ export const tableColumnConfigShareLinkAcquisition7DPlaytimePerUser = {
   },
 } as const satisfies TAnalyticsMetricTableColumnConfig;
 
-export const tableColumnConfigShareLinkAcquisition30DPlaytimePerUser = {
-  key: RAQIV2PredefinedTableColumnKey.ShareLinkAcquisition30DPlaytimePerUser,
-  metric: RAQIV2Metric.ShareLinkAttribution30DPlaytimePerUserInMinutes,
-  overrides: {
-    granularity: { override: RAQIV2MetricGranularity.None },
-    breakdown: {
-      override: [RAQIV2Dimension.CampaignName],
-    },
-  },
-} as const satisfies TAnalyticsMetricTableColumnConfig;
-
-export const tableColumnConfigShareLinkAcquisition1DPayerConversion = {
-  key: RAQIV2PredefinedTableColumnKey.ShareLinkAcquisition1DPayerConversion,
-  metric: RAQIV2Metric.ShareLinkAttribution1DPayerConversionRatio,
-  overrides: {
-    granularity: { override: RAQIV2MetricGranularity.None },
-    breakdown: {
-      override: [RAQIV2Dimension.CampaignName],
-    },
-  },
-} as const satisfies TAnalyticsMetricTableColumnConfig;
-
-export const tableColumnConfigShareLinkAcquisition7DPayerConversion = {
-  key: RAQIV2PredefinedTableColumnKey.ShareLinkAcquisition7DPayerConversion,
-  metric: RAQIV2Metric.ShareLinkAttribution7DPayerConversionRatio,
-  overrides: {
-    granularity: { override: RAQIV2MetricGranularity.None },
-    breakdown: {
-      override: [RAQIV2Dimension.CampaignName],
-    },
-  },
-} as const satisfies TAnalyticsMetricTableColumnConfig;
-
 export const tableColumnConfigShareLinkAcquisition30DPayerConversion = {
   key: RAQIV2PredefinedTableColumnKey.ShareLinkAcquisition30DPayerConversion,
   metric: RAQIV2Metric.ShareLinkAttribution30DPayerConversionRatio,
-  overrides: {
-    granularity: { override: RAQIV2MetricGranularity.None },
-    breakdown: {
-      override: [RAQIV2Dimension.CampaignName],
-    },
-  },
-} as const satisfies TAnalyticsMetricTableColumnConfig;
-
-export const tableColumnConfigShareLinkAcquisition1DRevenuePerUser = {
-  key: RAQIV2PredefinedTableColumnKey.ShareLinkAcquisition1DRevenuePerUser,
-  metric: RAQIV2Metric.ShareLinkAttribution1DRobuxPerUser,
-  overrides: {
-    granularity: { override: RAQIV2MetricGranularity.None },
-    breakdown: {
-      override: [RAQIV2Dimension.CampaignName],
-    },
-  },
-} as const satisfies TAnalyticsMetricTableColumnConfig;
-
-export const tableColumnConfigShareLinkAcquisition7DRevenuePerUser = {
-  key: RAQIV2PredefinedTableColumnKey.ShareLinkAcquisition7DRevenuePerUser,
-  metric: RAQIV2Metric.ShareLinkAttribution7DRobuxPerUser,
   overrides: {
     granularity: { override: RAQIV2MetricGranularity.None },
     breakdown: {
@@ -1268,15 +1082,6 @@ export const tableColumnConfigJourneyNodeUserCount = {
   },
 } as const satisfies TAnalyticsMetricTableColumnConfig;
 
-export const tableColumnConfigJourneyNodeUserChurnCount = {
-  key: RAQIV2PredefinedTableColumnKey.JourneyNodeUserChurnCount,
-  metric: RAQIV2Metric.JourneyNodeUserChurnCount,
-  overrides: {
-    breakdown: { override: nodePctBreakdown },
-    granularity: { override: RAQIV2MetricGranularity.None },
-  },
-} as const satisfies TAnalyticsMetricTableColumnConfig;
-
 export const tableColumnConfigJourneyNodeUserChurnRate = {
   key: RAQIV2PredefinedTableColumnKey.JourneyNodeUserChurnRate,
   metric: RAQIV2Metric.JourneyNodeUserChurnRate,
@@ -1290,15 +1095,6 @@ export const tableColumnConfigJourneyNodeUserChurnRate = {
 export const tableColumnConfigJourneyNodeTransitionCount = {
   key: RAQIV2PredefinedTableColumnKey.JourneyNodeTransitionCount,
   metric: RAQIV2Metric.JourneyNodeTransitionCount,
-  overrides: {
-    breakdown: { override: nodePctBreakdown },
-    granularity: { override: RAQIV2MetricGranularity.None },
-  },
-} as const satisfies TAnalyticsMetricTableColumnConfig;
-
-export const tableColumnConfigJourneyNodeTransitionChurnCount = {
-  key: RAQIV2PredefinedTableColumnKey.JourneyNodeTransitionChurnCount,
-  metric: RAQIV2Metric.JourneyNodeTransitionChurnCount,
   overrides: {
     breakdown: { override: nodePctBreakdown },
     granularity: { override: RAQIV2MetricGranularity.None },

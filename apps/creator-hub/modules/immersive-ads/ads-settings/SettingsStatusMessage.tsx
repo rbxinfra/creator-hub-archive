@@ -9,7 +9,7 @@ interface SettingsStatusMessageProps {
   status: SettingsStatusType;
 }
 
-export const SettingsStatusMessage: FC<SettingsStatusMessageProps> = ({ status }) => {
+const SettingsStatusMessage: FC<SettingsStatusMessageProps> = ({ status }) => {
   const { translate } = useTranslation();
 
   if (!status) {

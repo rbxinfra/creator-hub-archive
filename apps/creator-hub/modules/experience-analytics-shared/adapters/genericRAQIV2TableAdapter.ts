@@ -48,7 +48,7 @@ export const TIMESTAMP_PSEUDO_DIMENSION = '__pseudo_timestamp__';
  * the table is implicitly time-bucketed and a synthetic Timestamp column is
  * added.
  */
-export const isTimeBucketedTableSpecs = (
+const isTimeBucketedTableSpecs = (
   specs: ReadonlyMap<RAQIV2TableColumnKey, MetricTableColumnSpec<RAQIV2TableColumnKey>>,
 ): boolean =>
   Array.from(specs.values()).some(
@@ -72,14 +72,14 @@ function formattedTextLabelFromApiTimestampBreakdown(isoTimestampFromApi: string
   return isoTimestampFromApi as FormattedText;
 }
 
-export const isCustomQueryResponse = (
+const isCustomQueryResponse = (
   response: RAQIV2QueryResponses | CellDataType[] | null,
 ): response is CellDataType[] => {
   // RAQIV2QueryResponses is a nested object not a simple array
   return Array.isArray(response);
 };
 
-export const isRAQIV2QueryResponse = (
+const isRAQIV2QueryResponse = (
   response: RAQIV2QueryResponses | CellDataType[] | null,
 ): response is RAQIV2QueryResponses => {
   return response !== null && !isCustomQueryResponse(response);
@@ -513,7 +513,7 @@ export const buildMetricCellValue = (
  */
 export type DimensionOrTimestampColumnKey = TRAQIV2Dimension | typeof TIMESTAMP_PSEUDO_DIMENSION;
 
-export const buildRowsFromColumnarData = ({
+const buildRowsFromColumnarData = ({
   metricData,
   customData,
   specs,
@@ -696,41 +696,6 @@ const genericRAQIV2TableAdapter = ({
     effectiveDimensionColumnKeys,
     specs,
   );
-};
-
-export const convertMetricDataToColumnar = ({
-  ingestedRAQIData,
-  specs,
-  translationDependencies,
-  rowOrder,
-}: {
-  ingestedRAQIData: Map<RAQIV2TableColumnKey, NumericOrNonNumericColumnData>;
-  specs: Map<RAQIV2TableColumnKey, TableColumnSpec<RAQIV2TableColumnKey>>;
-  translationDependencies: RAQIV2TranslationDependencies;
-  rowOrder: RAQIV2TableRowID[];
-}): Map<RAQIV2TableColumnKey, CellDataType[]> => {
-  const metricColumnarData = new Map<RAQIV2TableColumnKey, CellDataType[]>();
-
-  specs.forEach((spec, metricColumnKey) => {
-    if (!isRAQIV2TableColumnSpec(spec)) {
-      return;
-    }
-
-    const columnData = ingestedRAQIData.get(metricColumnKey);
-    if (!columnData || Array.isArray(columnData)) {
-      return;
-    }
-
-    const cellValues: CellDataType[] = [];
-    rowOrder.forEach((hash) => {
-      const cellValue = buildMetricCellValue(hash, columnData, spec, translationDependencies);
-      cellValues.push(cellValue);
-    });
-
-    metricColumnarData.set(metricColumnKey, cellValues);
-  });
-
-  return metricColumnarData;
 };
 
 export default genericRAQIV2TableAdapter;

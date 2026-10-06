@@ -370,8 +370,6 @@ export const itemTypeToLearnMoreUrl: { [key in Item]?: string } = {
 };
 
 export const uninitializedUniverseId = -1;
-export const numSecondsInOneYear = 31536000;
-export const numSecondsInOneWeek = 604800;
 export const numDaysInOneWeek = 7;
 export const toastDurationTime = 3000;
 export const AllSettlePromiseSuccess = 'fulfilled';

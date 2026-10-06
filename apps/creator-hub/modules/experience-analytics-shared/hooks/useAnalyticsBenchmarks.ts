@@ -53,7 +53,7 @@ export const mapApiBenchmarkTypeToOverlayType = (
   return null;
 };
 
-export const mapOverlayTypeToApiBenchmarkType = (
+const mapOverlayTypeToApiBenchmarkType = (
   overlayType: BenchmarkOverlayType | undefined,
 ): AnalyticsBenchmarkType | undefined => {
   if (overlayType === BenchmarkType.Genre) {
@@ -187,7 +187,7 @@ export const getBenchmarkMetricByFilter = (
   return filterMapping.benchmarkMetricByFilterValue[filter.values[0]] ?? null;
 };
 
-export const getBenchmarkMetric = (
+const getBenchmarkMetric = (
   spec: RAQIV2ChartSpec,
   benchmarkMetricMappingConfig: BenchmarkMetricMappingConfig = BenchmarkMetricMapping,
 ): BenchmarkMetric | null => {

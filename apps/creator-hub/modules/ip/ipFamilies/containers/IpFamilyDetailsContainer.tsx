@@ -158,8 +158,6 @@ const IpContentDisplayValue = ({ item }: IPContentDisplayValueProps) => {
   }
 };
 
-export const IPContentImageSuccess = 'IPContentImageSuccess';
-
 // Assets that are not images and trademarks should not be editable
 const isEditable = (item: IPContent) =>
   item.status === IPContentStatusEnum.Rejected &&

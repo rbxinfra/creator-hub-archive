@@ -6,7 +6,7 @@ type ThumbnailUrlsMapBundle = {
   thumbnailUrlsMap: ReadonlyMap<string, string>;
   addAssetIds: (ids: number[]) => void;
 };
-export const ThumbnailUrlsMapContext = createContext<ThumbnailUrlsMapBundle>({
+const ThumbnailUrlsMapContext = createContext<ThumbnailUrlsMapBundle>({
   thumbnailUrlsMap: new Map<string, string>(),
   addAssetIds: () => {},
 });

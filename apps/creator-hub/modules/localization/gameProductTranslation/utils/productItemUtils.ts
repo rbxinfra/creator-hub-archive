@@ -53,5 +53,3 @@ export const getImageStatus = (
   }
   return null;
 };
-
-export default getImageStatus;

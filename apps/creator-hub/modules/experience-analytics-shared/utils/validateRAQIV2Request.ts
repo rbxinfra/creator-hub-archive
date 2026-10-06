@@ -221,5 +221,3 @@ export const validateRAQIV2Request = (request: RAQIV2UIQueryRequest): RAQIV2Vali
 
   return errors;
 };
-
-export default validateRAQIV2Request;

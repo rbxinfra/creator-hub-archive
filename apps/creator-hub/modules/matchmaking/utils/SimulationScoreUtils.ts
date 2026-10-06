@@ -21,26 +21,26 @@ export function roundToDecimalPlaces(value: number) {
   return isInvalidValue ? 0 : result;
 }
 
-export function getDivisionResult(numerator: number, denominator: number, weight: number) {
+function getDivisionResult(numerator: number, denominator: number, weight: number) {
   return roundToDecimalPlaces((numerator / denominator) * weight);
 }
 
-export function calculateAgeScore(playerAge: number, avgAge: number, weight: number) {
+function calculateAgeScore(playerAge: number, avgAge: number, weight: number) {
   const unweightedScore = 1 - Math.min(1, Math.abs(playerAge - avgAge) / 25);
   return roundToDecimalPlaces(unweightedScore * weight);
 }
 
-export function calculateLatencyScore(latency: number, weight: number) {
+function calculateLatencyScore(latency: number, weight: number) {
   const unweightedScore = 1 - Math.min(1, latency / 100);
   return roundToDecimalPlaces(unweightedScore * weight);
 }
 
-export function calculatePlayHistory(playerHistory: number, avgHistory: number, weight: number) {
+function calculatePlayHistory(playerHistory: number, avgHistory: number, weight: number) {
   const unweightedScore = 1 - Math.min(1, Math.abs(playerHistory - avgHistory) / 4.6);
   return roundToDecimalPlaces(unweightedScore * weight);
 }
 
-export function calculateCustomNumerical(
+function calculateCustomNumerical(
   serverValue: number,
   playerValue: number,
   maxDiff: number,
@@ -50,7 +50,7 @@ export function calculateCustomNumerical(
   return roundToDecimalPlaces(unweightedScore * weight);
 }
 
-export function calculatePlayerCategorical(
+function calculatePlayerCategorical(
   distributionType: MatchmakingSignalCurveType | undefined,
   serverValue: number,
   playerWithCategory: number,
@@ -66,7 +66,7 @@ export function calculatePlayerCategorical(
   return 0;
 }
 
-export function calculateServerCategorical(
+function calculateServerCategorical(
   serverValue: string | undefined,
   joiningPlayerValue: string | undefined,
   weight: number,
@@ -134,7 +134,7 @@ export function getServerValues(
   });
 }
 
-export function getScoreFromScoreMap(scoreMap: Map<string, number>) {
+function getScoreFromScoreMap(scoreMap: Map<string, number>) {
   const scores = Array.from(scoreMap.values()).filter((num) => !Number.isNaN(num));
   const totalScore = scores.reduce((accumulator, currentValue) => accumulator + currentValue, 0);
   return roundToDecimalPlaces(totalScore);

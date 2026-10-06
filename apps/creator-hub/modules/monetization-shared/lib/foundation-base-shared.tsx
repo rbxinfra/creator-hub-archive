@@ -1,5 +1,5 @@
 /* istanbul ignore file */
-import { createContext, useCallback, useRef } from 'react';
+import { createContext, useRef } from 'react';
 import type {
   TTailwindBgClass,
   TTailwindGapClass,
@@ -53,19 +53,15 @@ let globalId = 0;
 
 export const useId = (prefix = ':r'): string => {
   const idRef = useRef<string>(undefined);
+  // oxlint-disable-next-line react/refs -- lazy ref init keeps one id per component instance
   if (!idRef.current) {
+    // oxlint-disable-next-line react/globals -- the module counter is the id source; replacing it would change generated ids
     globalId += 1;
     idRef.current = `${prefix}${globalId}`;
   }
+  // oxlint-disable-next-line react/refs -- lazy ref init keeps one id per component instance
   return idRef.current;
 };
-
-// ---------------------------------------------------------------------------
-// useTypeahead – keyboard typeahead search for option lists
-// ---------------------------------------------------------------------------
-
-const TYPEAHEAD_TIMEOUT = 500;
-const LETTER_REGEX = /^[a-z0-9]$/i;
 
 export type TTypeaheadOptions = {
   getItems: () => HTMLElement[];
@@ -74,70 +70,6 @@ export type TTypeaheadOptions = {
   getCurrentIndex?: (items: HTMLElement[]) => number;
   onMatch: (element: HTMLElement) => void;
 };
-
-const defaultGetLabel = (el: HTMLElement): string => el.dataset.label ?? '';
-
-const defaultIsDisabled = (el: HTMLElement): boolean => el.getAttribute('aria-disabled') === 'true';
-
-const defaultGetCurrentIndex = (items: HTMLElement[]): number => {
-  const active = document.activeElement;
-  return items.findIndex((el) => el === active || el.contains(active));
-};
-
-export function useTypeahead({
-  getItems,
-  getLabel = defaultGetLabel,
-  isDisabled = defaultIsDisabled,
-  getCurrentIndex = defaultGetCurrentIndex,
-  onMatch,
-}: TTypeaheadOptions) {
-  const searchRef = useRef('');
-  const timerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
-
-  const isTypeaheadKey = useCallback((key: string) => LETTER_REGEX.test(key), []);
-
-  const reset = useCallback(() => {
-    clearTimeout(timerRef.current);
-    searchRef.current = '';
-  }, []);
-
-  const handleTypeahead = useCallback(
-    (key: string) => {
-      clearTimeout(timerRef.current);
-      const isStarting = searchRef.current.length === 0;
-      searchRef.current += key.toLowerCase();
-      timerRef.current = setTimeout(() => {
-        searchRef.current = '';
-      }, TYPEAHEAD_TIMEOUT);
-
-      const items = getItems();
-      const search = searchRef.current;
-      const currentIdx = getCurrentIndex(items);
-
-      const enabledMatches = items
-        .map((el, i) => ({ el, i }))
-        .filter(({ el }) => {
-          if (isDisabled(el)) {
-            return false;
-          }
-          return getLabel(el).toLowerCase().startsWith(search);
-        });
-
-      if (enabledMatches.length === 0) {
-        return;
-      }
-
-      const next = isStarting
-        ? (enabledMatches.find(({ i }) => i > currentIdx) ?? enabledMatches[0])
-        : (enabledMatches.find(({ i }) => i >= currentIdx) ?? enabledMatches[0]);
-
-      onMatch(next.el);
-    },
-    [getItems, getLabel, isDisabled, getCurrentIndex, onMatch],
-  );
-
-  return { handleTypeahead, isTypeaheadKey, reset } as const;
-}
 
 // ---------------------------------------------------------------------------
 // Dropdown / MultiSelect shared context & size maps

@@ -50,13 +50,13 @@ export const ValidateDataType = (
 
 export const GetValidatedNumber = (value: number | string | null) => {
   if (!value) {
-    return;
+    return undefined;
   }
   const stringValue = value.toString();
   if (IsNumericValue(stringValue)) {
     return parseFloat(stringValue);
   }
-  return;
+  return undefined;
 };
 
 export const ValidateNumber = (value: number | string | null) => {
@@ -73,7 +73,7 @@ export const ValidateData = (value: string | null | undefined) => {
   }
 
   // valid number
-  if (IsNumericValue(value.toString()) || value === '0') {
+  if (IsNumericValue(value) || value === '0') {
     return true;
   }
   // valid boolean value
@@ -171,6 +171,8 @@ const getDefaultValue = (
       return value?.toString() ?? '';
     case AttributeDataType.String:
       return value?.toString() ?? '';
+    case null:
+    case undefined:
     default:
       return '';
   }
@@ -212,16 +214,6 @@ export function getBooleanValueType(value: string | null): BooleanValueType | nu
   }
   return null;
 }
-
-export const getRuleSuccessLabel = (isDelete: boolean, isEditing: boolean) => {
-  if (isDelete) {
-    return 'Message.RuleDeleteSuccess';
-  }
-  if (isEditing) {
-    return 'Message.RuleUpdateSuccess';
-  }
-  return 'Message.RuleCreationSuccess';
-};
 
 export const getAttributeSuccessLabel = (isDelete: boolean, isEditing: boolean) => {
   if (isDelete) {
@@ -430,6 +422,8 @@ export function getCustomSignalDefaultValues(
           currentSignal?.serverCategoricalSignalConfiguration?.comparisonType,
         ),
       };
+    case CustomSignalType.Invalid:
+    case undefined:
     default:
       return undefined;
   }

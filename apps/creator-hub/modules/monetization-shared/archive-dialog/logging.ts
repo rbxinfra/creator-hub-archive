@@ -1,7 +1,7 @@
 import unifiedLoggerClient from '@modules/eventStream/unifiedLoggerClient';
 
 /** Single event for every archive/unarchive entry point so it rolls up into one dashboard. */
-export const PRODUCT_ARCHIVE_EVENT_NAME = 'monetization/productArchive';
+const PRODUCT_ARCHIVE_EVENT_NAME = 'monetization/productArchive';
 
 export type ArchivableProductType = 'developerProduct' | 'gamePass';
 

@@ -85,5 +85,3 @@ export const PageConfigAwareGranularityProvider: FC<PageConfigAwareGranularityPr
     </AnalyticsCurrentGranularityBundleContext.Provider>
   );
 };
-
-export default PageConfigAwareGranularityProvider;

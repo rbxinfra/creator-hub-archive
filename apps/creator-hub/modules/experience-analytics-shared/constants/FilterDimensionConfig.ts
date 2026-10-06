@@ -31,7 +31,7 @@ import { isDurationBucketDimension } from './RAQIV2DurationBucketDimensions';
 import type { TExperimentDimension } from './RAQIV2ExperimentDimensions';
 import { isExperimentDimension } from './RAQIV2ExperimentDimensions';
 
-export const supportedFilterBarDimensionsV1 = [
+const supportedFilterBarDimensionsV1 = [
   NonRAQIUIDimension.Version,
   NonRAQIUIDimension.Text,
 ] as const;

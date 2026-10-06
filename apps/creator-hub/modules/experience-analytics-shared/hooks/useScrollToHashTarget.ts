@@ -148,5 +148,3 @@ export function useScrollToHashTarget<T extends HTMLElement = HTMLDivElement>(
 
   return scrollTargetRef;
 }
-
-export default useScrollToHashTarget;

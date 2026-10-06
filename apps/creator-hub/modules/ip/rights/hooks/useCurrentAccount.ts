@@ -1,5 +1,5 @@
-import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import type { AccountFlag } from '@rbx/client-rights/v1';
 import { AccountFlagFlagNameEnum } from '@rbx/client-rights/v1';
 import rightsClient from '@modules/clients/rights';
@@ -102,9 +102,9 @@ export const useCurrentAccount = (enabled?: boolean) => {
     enabled,
   });
 
-  const account = response.data?.account || {};
-  const user = response.data?.user || {};
-  const acks = response.data?.acks || [];
+  const account = response.data?.account ?? {};
+  const user = response.data?.user ?? {};
+  const acks = response.data?.acks ?? [];
   const accountStatus = account?.status;
 
   const features = useMemo(() => getAccountFeatures(account?.flags), [account?.flags]);
@@ -115,6 +115,7 @@ export const useCurrentAccount = (enabled?: boolean) => {
     acks,
     accountStatus,
     features,
+    // oxlint-disable-next-line @tanstack/query/no-rest-destructuring -- returning the whole query result is this hook's API
     ...response,
   };
 };

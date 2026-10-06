@@ -61,5 +61,3 @@ export const AvatarItemNamesMapProvider: FC<AvatarItemNamesMapProviderProps> = (
     </AvatarItemNamesMapContext.Provider>
   );
 };
-
-export default AvatarItemNamesMapProvider;

@@ -72,10 +72,6 @@ export const youtubeHash = 'vIiVbFiDbBE';
 export const talentHubImage = `${ASSET_BASE_PATH}/talent_hub.webp`;
 export const fundingImage = `${ASSET_BASE_PATH}/funding.webp`;
 export const ipLicensingImage = `${ASSET_BASE_PATH}/ip_licensing.webp`;
-
-// Beginner Tools
-export const learnWithAssistantDarkImage = `${ASSET_BASE_PATH}/learn_with_assistant_dark.webp`;
 export const browseStoreDarkImage = `${ASSET_BASE_PATH}/browse_store_dark.webp`;
-export const learnWithAssistantLightImage = `${ASSET_BASE_PATH}/learn_with_assistant_light.webp`;
 export const browseStoreLightImage = `${ASSET_BASE_PATH}/browse_store_light.webp`;
 export const buildWithRobloxImage = `${ASSET_BASE_PATH}/build_with_roblox.webp`;

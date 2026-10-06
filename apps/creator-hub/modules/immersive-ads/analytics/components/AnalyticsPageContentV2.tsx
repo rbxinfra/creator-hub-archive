@@ -34,8 +34,13 @@ import {
   viewTypeSpecificBreakdownDimensions,
   viewTypeSpecificFilters,
 } from '../pageLayouts';
-import { AnalyticsViewType, analyticsViewItems } from '../utils';
-import type { AnalyticsView } from '../utils';
+import {
+  AnalyticsViewType,
+  RewardedProductType,
+  analyticsViewItems,
+  rewardedProductTypeToViewType,
+} from '../utils';
+import RewardedVideoProductTypeChip from './RewardedVideoProductTypeChip';
 
 // Placement ids are positive, so filtering on this matches no rows. It stands in
 // for "include nothing" on a filter that only supports IN.
@@ -91,7 +96,7 @@ const AnalyticsPageContentV2 = ({
   setAnalyticsViewType,
 }: AnalyticsPageContentV2Props) => {
   const { classes } = useAdsAnalyticsStyles();
-  const { translate, tPendingTranslation } = useTranslationWrapper(useTranslation());
+  const { translate } = useTranslationWrapper(useTranslation());
 
   const { value: adsPageRedesignFlagValue } = useFlag(isAdsPageRedesignEnabled);
   const isAdsPageRedesignOn = adsPageRedesignFlagValue ?? false;
@@ -114,48 +119,49 @@ const AnalyticsPageContentV2 = ({
     isLoading: arePlacementIdsLoading,
   } = usePlayWithRewardPlacementIds(isManagedRewardedTabOn);
 
-  // The tab has nothing to say about a universe with no Play with Reward
-  // placements, and cannot even be scoped for one: the ids are what scopes it,
-  // and `sanitizeFilterValuesForBackend` drops a filter with no values, so an
-  // empty set would report all rewarded video as Play with Reward.
+  // The Roblox-owned product type has nothing to say about a universe with no
+  // Play with Reward placements, and cannot even be scoped for one: the ids are
+  // what scopes it, and `sanitizeFilterValuesForBackend` drops a filter with no
+  // values, so an empty set would report all rewarded video as Play with Reward.
   const isManagedRewardedTabAvailable =
     isManagedRewardedTabOn && playWithRewardPlacementIds.length > 0;
 
-  // Splitting rewarded video into Managed and Custom is one change, so the
-  // Custom side only takes effect once the Managed tab is actually live for this
-  // universe. Until then the tab keeps its old name and every placement, which
-  // is also the safe outcome when the placement lookup fails or the flag is off:
-  // both leave `playWithRewardPlacementIds` empty, so this is false and the
-  // Play with Reward data stays visible here rather than nowhere at all.
+  // Splitting rewarded video into Roblox-owned and In-game custom is one change,
+  // so the custom side only narrows once Roblox-owned is actually available for
+  // this universe. Until then the tab chip has no product type menu and covers
+  // every placement, which is also the safe outcome when the placement lookup
+  // fails or the flag is off: both leave `playWithRewardPlacementIds` empty, so
+  // this is false and the Play with Reward data stays visible here rather than
+  // nowhere at all.
   const isRewardedVideoSplitActive = isManagedRewardedTabAvailable;
 
-  const visibleAnalyticsViewItems = useMemo(
-    () =>
-      analyticsViewItems.filter(
-        (item) => item.type !== AnalyticsViewType.ManagedRewarded || isManagedRewardedTabAvailable,
-      ),
-    [isManagedRewardedTabAvailable],
-  );
-
   // Deep links carry the view type in a query param, so a stale or hand-edited
-  // `adType` can select a gated tab. Fall back to Overview rather than render a
-  // tab with no chip to navigate away from.
+  // `adType` can select Managed Rewarded where it is unavailable. Fall back to
+  // the unsplit rewarded video view, which is where it would otherwise live.
   const activeAnalyticsViewType =
     analyticsViewType === AnalyticsViewType.ManagedRewarded && !isManagedRewardedTabAvailable
-      ? AnalyticsViewType.Overview
+      ? AnalyticsViewType.RewardedAds
       : analyticsViewType;
 
+  // Managed Rewarded is a product type of the rewarded video tab rather than a
+  // tab of its own, so it lights up the rewarded video chip.
+  const selectedChipViewType =
+    activeAnalyticsViewType === AnalyticsViewType.ManagedRewarded
+      ? AnalyticsViewType.RewardedAds
+      : activeAnalyticsViewType;
+
   // Both the flag and the placement ids resolve asynchronously, and neither
-  // rewarded view can be mounted correctly until they have. A Managed Rewarded
-  // deep link would otherwise mount the Overview layout and fire its queries on
-  // the first render, then swap once the answers arrive. Custom Rewarded has the
-  // mirror problem: its filter is the complement of the Play with Reward ids, so
-  // rendering early queries every placement, managed ones included, and then
-  // refetches. Hold both views back until the answers are in.
+  // rewarded product type can be mounted correctly until they have. A Managed
+  // Rewarded deep link would otherwise mount the unsplit rewarded video layout
+  // and fire its queries on the first render, then swap once the answers arrive.
+  // In-game custom has the mirror problem: its filter is the complement of the
+  // Play with Reward ids, so rendering early queries every placement, managed
+  // ones included, and then refetches. Hold both views back until the answers
+  // are in.
   //
   // Safe when the flag is off: the placement query is disabled, and a disabled
   // query is pending but not fetching, so `isLoading` is false and this never
-  // holds back the Custom Rewarded view for creators who have no Managed tab.
+  // holds back the rewarded video tab for creators who have no product types.
   const isPlacementScopingPending =
     (analyticsViewType === AnalyticsViewType.ManagedRewarded ||
       analyticsViewType === AnalyticsViewType.RewardedAds) &&
@@ -196,6 +202,12 @@ const AnalyticsPageContentV2 = ({
     return analyticsViewTypeToPageLayoutMap[activeAnalyticsViewType] || [];
   }, [activeAnalyticsViewType, isAdsPageRedesignOn, ctrBenchmarkLow, ctrBenchmarkHigh]);
 
+  const selectedRewardedProductType = isManagedRewardedTabActive
+    ? RewardedProductType.RobloxOwned
+    : isCustomRewardedScoped
+      ? RewardedProductType.InGameCustom
+      : null;
+
   const analyticsPageConfig: CreatorAnalyticsEmbeddedSurfaceConfig = useMemo(
     () => ({
       mode: CreatorAnalyticsPageMode.Embedded,
@@ -204,9 +216,10 @@ const AnalyticsPageContentV2 = ({
       surfaceAnnotationOptions: immersiveAdsSurfaceAnnotationOptions,
       filterDimensions: [...filterDimensions, ...viewTypeSpecificFilters[activeAnalyticsViewType]],
       // Not listed in `filterDimensions`, so no filter chip appears for it — the
-      // scoping is a property of the tab, not something a creator picks. The two
-      // rewarded tabs are complements of one another: Managed includes the Play
-      // with Reward placements, Custom includes every other placement.
+      // scoping is a property of the product type, not something a creator picks
+      // from the filters. The two product types are complements of one another:
+      // Roblox-owned includes the Play with Reward placements, In-game custom
+      // includes every other placement.
       defaultFilters: isManagedRewardedTabActive
         ? [
             {
@@ -239,35 +252,33 @@ const AnalyticsPageContentV2 = ({
     ],
   );
 
-  // "Rewarded Video" only needs the "Custom" qualifier once Managed Rewarded is
-  // there to be distinguished from; on its own it would be qualifying against
-  // nothing. The key is new, so it goes through `tPendingTranslation` to render
-  // the English string until the Translations Hub picks it up.
-  const getAnalyticsViewLabel = ({ type, nameKey }: AnalyticsView) =>
-    type === AnalyticsViewType.RewardedAds && isRewardedVideoSplitActive
-      ? tPendingTranslation(
-          'Custom Rewarded',
-          'Tab label. Rewarded ad placements the creator implements and controls inside their own experience.',
-          translationKey('Heading.CustomRewarded', TranslationNamespace.ImmersiveAdsAnalytics),
-        )
-      : translate(nameKey);
-
   return (
     <div>
       <div className={clsx('flex', classes.subMenu)}>
         <div className={clsx('flex', classes.subMenuChips)}>
-          {visibleAnalyticsViewItems.map((analyticsViewItem) => (
-            <Chip
-              key={analyticsViewItem.type}
-              label={getAnalyticsViewLabel(analyticsViewItem)}
-              clickable
-              color={activeAnalyticsViewType === analyticsViewItem.type ? 'primary' : 'secondary'}
-              onClick={() => setAnalyticsViewType(analyticsViewItem.type)}
-              role='tab'
-              aria-selected={activeAnalyticsViewType === analyticsViewItem.type}
-              tabIndex={0}
-            />
-          ))}
+          {analyticsViewItems.map((analyticsViewItem) =>
+            analyticsViewItem.type === AnalyticsViewType.RewardedAds &&
+            isRewardedVideoSplitActive ? (
+              <RewardedVideoProductTypeChip
+                key={analyticsViewItem.type}
+                selectedProductType={selectedRewardedProductType}
+                onSelect={(productType) =>
+                  setAnalyticsViewType(rewardedProductTypeToViewType[productType])
+                }
+              />
+            ) : (
+              <Chip
+                key={analyticsViewItem.type}
+                label={translate(analyticsViewItem.nameKey)}
+                clickable
+                color={selectedChipViewType === analyticsViewItem.type ? 'primary' : 'secondary'}
+                onClick={() => setAnalyticsViewType(analyticsViewItem.type)}
+                role='tab'
+                aria-selected={selectedChipViewType === analyticsViewItem.type}
+                tabIndex={0}
+              />
+            ),
+          )}
         </div>
         <Typography variant='h6' color='primary'>
           {translate(

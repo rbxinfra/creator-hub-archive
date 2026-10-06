@@ -30,5 +30,3 @@ export const CardContainer: FunctionComponent<React.PropsWithChildren<TCardProps
     </UICard>
   );
 };
-
-export default CardContainer;

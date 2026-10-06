@@ -6,7 +6,6 @@ import {
   useGetInsights,
   useGetMostRecentInsights,
 } from '@modules/react-query/universeAnalyticsInsights';
-import { useGetInsightByInsightId } from '@modules/react-query/universeAnalyticsInsights/useUniverseAnalyticsInsightsQueries';
 import adaptFeedbackReport from '../adapters/feedbackInsightAdapter';
 import {
   adaptPercentChangeInsight,
@@ -134,64 +133,6 @@ async function buildInsightsV2SpecsFromInsights(insightsData: Insight[]) {
     achievementSpecs,
   };
 }
-
-export const useGetInsightV2SpecByInsightId = (universeId: number, insightId?: string) => {
-  const { data: insight } = useGetInsightByInsightId(universeId, insightId);
-
-  const makeGetInsightRequest = useCallback(async () => {
-    if (!insight) {
-      return null;
-    }
-
-    switch (insight.insightType) {
-      case InsightTypeV2.PercentChange:
-        return {
-          insightType: InsightTypeV2.PercentChange,
-          spec: adaptPercentChangeInsight(insight),
-        };
-      case InsightTypeV2.LowEndAndroidCrashRate:
-        return {
-          insightType: InsightTypeV2.LowEndAndroidCrashRate,
-          spec: adaptLowEndAndroidCrashRateInsight(insight),
-        };
-      case InsightTypeV2.ExperienceQuality:
-        return {
-          insightType: InsightTypeV2.ExperienceQuality,
-          spec: adaptQualitySignalInsight(insight),
-        };
-      case InsightTypeV2.PeriodHigh:
-        return {
-          insightType: InsightTypeV2.PeriodHigh,
-          spec: adaptPeriodHighInsight(insight),
-        };
-      case InsightTypeV2.AdsPerformance7Days:
-        return {
-          insightType: InsightTypeV2.AdsPerformance7Days,
-          spec: adaptAdsPerformanceInsight(insight),
-        };
-      case InsightTypeV2.SummaryReport:
-        return {
-          insightType: InsightTypeV2.SummaryReport,
-          spec: adaptSummaryReport(insight),
-        };
-      case InsightTypeV2.SummaryReport7Days:
-        return {
-          insightType: InsightTypeV2.SummaryReport7Days,
-          spec: adaptSummaryReport7Days(insight),
-        };
-      case InsightTypeV2.PlayerFeedbackReport7Days:
-      case InsightTypeV2.PlayerFeedbackReport28Days:
-        return {
-          insightType: insight.insightType,
-          spec: adaptFeedbackReport(insight),
-        };
-      default:
-        return null;
-    }
-  }, [insight]);
-
-  return useApiRequest(makeGetInsightRequest);
-};
 
 const useInsightsV2SpecsApiRequest = (insightsData: Insight[] | undefined) => {
   const makeRequest = useCallback(async () => {

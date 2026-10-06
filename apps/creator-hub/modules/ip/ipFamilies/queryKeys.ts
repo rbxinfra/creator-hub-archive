@@ -31,12 +31,6 @@ export const HAS_APPROVED_SEARCHABLE_IMAGES = (accountId: string) => [
   accountId,
   'has_approved_searchable_images',
 ];
-export const LIST_IP_CONTENTS_BY_ACCOUNT_PAGINATED = (
-  accountId: string,
-  filter: string | undefined,
-  pageSize: number | undefined,
-  pageToken: string | undefined,
-) => [rootIpContentByAccountKey, accountId, filter ?? '', pageSize ?? 0, pageToken ?? ''];
 export const LIST_IP_CONTENTS_BY_ACCOUNT_INFINITE = (
   accountId: string,
   filter: string | undefined,

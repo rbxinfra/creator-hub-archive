@@ -6,9 +6,7 @@ type TUseLiveEventsDialogContext = {
   defaultEventType: RecommendedEventType;
 };
 
-export const LiveEventsDialogContext = React.createContext<TUseLiveEventsDialogContext | null>(
-  null,
-);
+const LiveEventsDialogContext = React.createContext<TUseLiveEventsDialogContext | null>(null);
 
 export const useLiveEventsDialog = (): TUseLiveEventsDialogContext => {
   const context = React.useContext(LiveEventsDialogContext);

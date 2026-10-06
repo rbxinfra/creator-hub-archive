@@ -22,7 +22,7 @@ const getTimeSpan = (granularity: RAQIV2MetricGranularity): number | null => {
       return null;
     default: {
       const exhaustiveCheck: never = granularity;
-      throw new Error(`Unhandled granularity: ${exhaustiveCheck}`);
+      throw new Error(`Unhandled granularity: ${String(exhaustiveCheck)}`);
     }
   }
 };
@@ -76,7 +76,7 @@ const snapToLatestTimestep = (timestamp: Date, granularity: RAQIV2MetricGranular
     }
     default: {
       const exhaustiveCheck: never = granularity;
-      throw new Error(`Unhandled granularity: ${exhaustiveCheck}`);
+      throw new Error(`Unhandled granularity: ${String(exhaustiveCheck)}`);
     }
   }
 };
@@ -121,7 +121,7 @@ export const snapToLatestEndTime = (
     }
     default: {
       const exhaustiveCheck: never = granularity;
-      throw new Error(`Unhandled granularity: ${exhaustiveCheck}`);
+      throw new Error(`Unhandled granularity: ${String(exhaustiveCheck)}`);
     }
   }
 };
@@ -131,4 +131,3 @@ export const snapToLatestStartTime = snapToLatestTimestep;
 /**
  * @deprecated -- use snapToLatestEndTime or snapToLatestStartTime according to your use case
  */
-export default snapToLatestTimestep;

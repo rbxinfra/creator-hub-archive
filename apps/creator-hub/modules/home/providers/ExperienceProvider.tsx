@@ -429,5 +429,3 @@ export const ExperienceProvider: FunctionComponent<
 
   return <ExperienceContext.Provider value={value}>{children}</ExperienceContext.Provider>;
 };
-
-export default ExperienceProvider;

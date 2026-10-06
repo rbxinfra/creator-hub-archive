@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import useQueryParams from '@modules/miscellaneous/hooks/useQueryParams';
 
-export const VIEW_QUERY_KEY = 'view' as const;
+const VIEW_QUERY_KEY = 'view' as const;
 const QUERY_KEYS = [VIEW_QUERY_KEY] as const;
 const TRANSITION_OPTIONS = { scroll: false };
 

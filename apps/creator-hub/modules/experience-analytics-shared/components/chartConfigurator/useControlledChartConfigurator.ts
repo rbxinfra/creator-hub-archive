@@ -146,11 +146,7 @@ function toTileQueryFilters(filters: UIFilters): readonly TQueryFilter[] {
 }
 
 export type { ControlledChartConfiguratorInitialState } from '../../chartConfigurator/controlledChartConfiguratorState';
-export {
-  ControlledChartConfiguratorActionType,
-  ControlledChartConfiguratorInitialMetricMode,
-  buildControlledChartConfiguratorInitialState,
-} from '../../chartConfigurator/controlledChartConfiguratorState';
+export { buildControlledChartConfiguratorInitialState } from '../../chartConfigurator/controlledChartConfiguratorState';
 
 /**
  * Inputs for the shared controlled configurator adapter.

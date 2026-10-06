@@ -71,8 +71,6 @@ export const getMetricLabelFromMetricLike = (
   );
 };
 
-export const getExportLabelFromMetricLike = getMetricLabelFromMetricLike;
-
 /**
  * The TranslationKey used everywhere in explore mode for an unnamed
  * computed metric (formula card placeholder, chart title fallback, table

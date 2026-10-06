@@ -2,7 +2,7 @@ import { useMemo, useCallback } from 'react';
 import { useQueryParams } from '@modules/miscellaneous/hooks';
 
 export const TAB_QUERY_KEY = 'tab' as const;
-export const QUERY_KEYS = [TAB_QUERY_KEY] as const;
+const QUERY_KEYS = [TAB_QUERY_KEY] as const;
 
 /**
  * URL-driven tab state hook.

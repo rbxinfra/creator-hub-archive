@@ -6,8 +6,6 @@ import {
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import type { AnalyticsTabbedTableConfig } from '../RAQIV2PredefinedTabbedTableConfigs';
 import {
-  tableConfigFunnelsProgressionBySessionRealtime,
-  tableConfigFunnelsProgressionByUserRealtime,
   tableConfigJourneyByNodeChurnSessions,
   tableConfigJourneyByNodeChurnUsers,
   tableConfigJourneyByPathBreakdownSessions,
@@ -102,26 +100,6 @@ export const tabbedTableConfigNewUsersFunnelV2Migration = {
   ),
   titleKey: translationKey('Title.Table.NewUsersFunnelV2', TranslationNamespace.Analytics),
   tooltipKey: translationKey('Description.Table.NewUsersFunnelV2', TranslationNamespace.Analytics),
-} as const satisfies AnalyticsTabbedTableConfig;
-
-export const tabbedTableConfigFunnelProgressionBySessionAndUserRealtime = {
-  type: AnalyticsComponentType.TabbedTable,
-  tableKey: RAQIV2PredefinedTabbedTableKey.FunnelProgressionBySessionAndUserRealtime,
-  tabs: [
-    {
-      key: tableConfigFunnelsProgressionByUserRealtime.tableKey,
-      config: tableConfigFunnelsProgressionByUserRealtime,
-      labelKey: translationKeyWithoutNamespace('Label.TableTab.FunnelsProgressionByUser'),
-    },
-    {
-      key: tableConfigFunnelsProgressionBySessionRealtime.tableKey,
-      config: tableConfigFunnelsProgressionBySessionRealtime,
-      labelKey: translationKeyWithoutNamespace('Label.TableTab.FunnelsProgressionBySession'),
-    },
-  ],
-  tabMobileLabelKey: translationKey('Heading.Funnels', TranslationNamespace.Analytics),
-  titleKey: translationKey('Heading.Funnels', TranslationNamespace.Analytics),
-  tooltipKey: translationKey('Description.Table.Funnels', TranslationNamespace.Analytics),
 } as const satisfies AnalyticsTabbedTableConfig;
 
 export const tabbedTableConfigJourneySessions = {

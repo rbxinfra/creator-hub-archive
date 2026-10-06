@@ -6,7 +6,6 @@ export const CREATE_REMOVAL_REQUEST_HREF = '/dashboard/rights-manager/removal-re
 export const REGISTRATION_HREF = '/dashboard/rights-manager/apply';
 export const ACCOUNT_HREF = '/dashboard/rights-manager/account';
 export const ACCOUNTS_HREF = '/dashboard/rights-manager/accounts';
-export const MATCHES_HREF = '/dashboard/rights-manager/matches';
 
 export const VIEW_CLAIM_ITEM_HREF = (claimID: string, claimItemID: string) =>
   `/dashboard/rights-manager/claims/${claimID}/items/${claimItemID}`;

@@ -237,19 +237,3 @@ export const getEconomicRestrictionErrorMsg = (
     hour: String(timeoutInHours),
   });
 };
-
-export default {
-  isPayoutMetadata,
-  getPayoutStyle,
-  getRandomPayoutChartColor,
-  getNextColor,
-  validateNumberInput,
-  validatePayoutAmountsLessThanOrEqualTo100,
-  validatePositiveIntegerInput,
-  validateTotalGroupPayoutSum,
-  validateAllPayoutsNonZero,
-  calculatePayoutsTotal,
-  getPayoutChartThemedColors,
-  truncateString,
-  getEconomicRestrictionErrorMsg,
-};

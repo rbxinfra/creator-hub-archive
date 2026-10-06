@@ -23,7 +23,7 @@ type WatchlistMutationState = {
 const uninitializedFunction = () => {
   throw new Error('Analytics Watchlist context not properly initialized');
 };
-export const AnalyticsWatchlistProviderContext = createContext<AnalyticsWatchlistProviderState>({
+const AnalyticsWatchlistProviderContext = createContext<AnalyticsWatchlistProviderState>({
   currentWatchlist: null,
   isDataLoading: false,
   isUserForbidden: false,

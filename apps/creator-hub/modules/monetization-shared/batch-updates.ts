@@ -11,7 +11,7 @@ export const DEFAULT_BATCH_RETRIES = 4 satisfies RetryOptions['retry'];
  * Default retry delay function for each batch call.
  * Uses linear backoff with jitter.
  */
-export const DEFAULT_BATCH_RETRY_DELAY = (retryAttempt: number) =>
+const DEFAULT_BATCH_RETRY_DELAY = (retryAttempt: number) =>
   Math.ceil(500 * (Math.random() + 1) * retryAttempt) satisfies RetryOptions['retryDelay'];
 
 /**
@@ -241,9 +241,9 @@ export async function executeBatchedUpdates<TUpdate, TError, TResponse>(
   const responses = await Promise.allSettled(
     batches.map((chunk, index) => {
       const delayMs = Math.ceil(batchDelay * index);
-      return new Promise((resolve) => setTimeout(resolve, delayMs)).then(() =>
-        retryAsync(() => callbacks.executeBatch(chunk), { retry, retryDelay }),
-      );
+      return new Promise((resolve) => {
+        setTimeout(resolve, delayMs);
+      }).then(() => retryAsync(() => callbacks.executeBatch(chunk), { retry, retryDelay }));
     }),
   );
 

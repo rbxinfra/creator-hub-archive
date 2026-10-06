@@ -7,28 +7,23 @@
  */
 
 import type { FC } from 'react';
-import React, { useMemo, useCallback, useContext, useEffect, useRef } from 'react';
+import React, { useMemo, useCallback, useEffect, useRef } from 'react';
 import {
   RAQIV2DimensionDisplayConfig,
   RAQIV2DimensionValueType,
   type TRAQIV2Dimension,
 } from '@rbx/creator-hub-analytics-config';
-import legacyFiltersToRAQIV2 from '../../adapters/legacyFiltersToRAQIV2';
 import { toSupportedReplacementDimension } from '../../chartConfigurator/ChartConfiguratorDimensions';
 import { getFilterBarDimensionForRAQIV2Dimension } from '../../constants/FilterDimensionConfig';
 import type {
-  UIFilterChangeOptions,
   UIFilters,
   UIFilterDimension,
 } from '../../layout/ExperienceAnalyticsPageControlBar/filterUtils';
 import type { CreatorAnalyticsPageSurfaceConfig } from '../../types/RAQIV2PageConfig';
-import type { ExperienceAnalyticsCurrentFilterBundle } from '../AnalyticsCurrentFilterBundleProvider';
 import { AnalyticsCurrentFilterBundleContext } from '../AnalyticsCurrentFilterBundleProvider';
 import { useRawAnalyticsQueryParams } from '../rawQueryParams/RawAnalyticsQueryParamsProvider';
 
 // Re-export for convenience
-export { AnalyticsCurrentFilterBundleContext as PageConfigAwareFilterContext };
-
 type PageConfigAwareFilterProviderProps = {
   children: React.ReactNode;
   config?: CreatorAnalyticsPageSurfaceConfig;
@@ -150,49 +145,3 @@ export const PageConfigAwareFilterProvider: FC<PageConfigAwareFilterProviderProp
     </AnalyticsCurrentFilterBundleContext.Provider>
   );
 };
-
-/**
- * Hook to get filter bundle that is filtered to supported dimensions
- * and has defaults applied. This is a convenience hook for Layer 2-aware code.
- * Existing code can continue using useRAQIAnalyticsCurrentFilterBundle.
- */
-export const usePageConfigAwareFilterBundle = (
-  raqiDimensions: ReadonlyArray<TRAQIV2Dimension>,
-): ExperienceAnalyticsCurrentFilterBundle => {
-  const {
-    knownFilters,
-    onKnownFiltersChange,
-    onUnsupportedDimensionFilterDelete,
-    clearFilterDimensions,
-  } = useContext(AnalyticsCurrentFilterBundleContext);
-  const raqiFilters = useMemo(() => {
-    return legacyFiltersToRAQIV2(knownFilters);
-  }, [knownFilters]);
-
-  const knownDimensions = useMemo(() => {
-    return raqiDimensions.flatMap((dim) => getFilterBarDimensionForRAQIV2Dimension(dim) ?? []);
-  }, [raqiDimensions]);
-
-  return useMemo(() => {
-    const knownDimensionSet = new Set<UIFilterDimension>(knownDimensions);
-    const filters = knownFilters.filter(({ dimension }) => knownDimensionSet.has(dimension));
-    const onFiltersChange = (newFilters: UIFilters, options?: UIFilterChangeOptions) =>
-      onKnownFiltersChange(newFilters, knownDimensions, options);
-    return {
-      filters,
-      onFiltersChange,
-      raqiFilters,
-      onUnsupportedDimensionFilterDelete,
-      clearFilterDimensions,
-    };
-  }, [
-    knownDimensions,
-    knownFilters,
-    raqiFilters,
-    onUnsupportedDimensionFilterDelete,
-    clearFilterDimensions,
-    onKnownFiltersChange,
-  ]);
-};
-
-export default PageConfigAwareFilterProvider;

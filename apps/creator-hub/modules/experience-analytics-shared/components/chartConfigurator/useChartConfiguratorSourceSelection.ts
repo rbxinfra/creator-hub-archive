@@ -19,7 +19,7 @@ export const customEventsSourceKey: TranslationKey = {
   namespace: TranslationNamespace.Analytics,
 };
 
-export const economySourceKey: TranslationKey = {
+const economySourceKey: TranslationKey = {
   key: 'Heading.Economy',
   namespace: TranslationNamespace.Analytics,
 };

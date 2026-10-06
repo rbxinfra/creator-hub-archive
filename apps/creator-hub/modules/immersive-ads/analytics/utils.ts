@@ -16,14 +16,13 @@ interface AnalyticsView {
   nameKey: TranslationKey;
 }
 
+// Managed Rewarded has no chip of its own: it is the Roblox-owned product type
+// of the rewarded video tab, picked from the tab's Product type selector. It
+// keeps its own view type so `adType` deep links can still land on it.
 const analyticsViewItems: AnalyticsView[] = [
   {
     type: AnalyticsViewType.Overview,
     nameKey: translationKey('Heading.Overview', TranslationNamespace.ImmersiveAdsAnalytics),
-  },
-  {
-    type: AnalyticsViewType.ManagedRewarded,
-    nameKey: translationKey('Heading.ManagedRewarded', TranslationNamespace.ImmersiveAdsAnalytics),
   },
   {
     type: AnalyticsViewType.RewardedAds,
@@ -43,5 +42,23 @@ const analyticsViewItems: AnalyticsView[] = [
   },
 ];
 
-export { AnalyticsViewType, analyticsViewItems };
+// The design also has an "In-game template" product type. It is left out until
+// template placements can be told apart from custom ones; the placement type
+// field only distinguishes Play with Reward from everything else.
+enum RewardedProductType {
+  RobloxOwned = 'RobloxOwned',
+  InGameCustom = 'InGameCustom',
+}
+
+const rewardedProductTypeToViewType: Record<RewardedProductType, AnalyticsViewType> = {
+  [RewardedProductType.RobloxOwned]: AnalyticsViewType.ManagedRewarded,
+  [RewardedProductType.InGameCustom]: AnalyticsViewType.RewardedAds,
+};
+
+export {
+  AnalyticsViewType,
+  RewardedProductType,
+  analyticsViewItems,
+  rewardedProductTypeToViewType,
+};
 export type { AnalyticsView };

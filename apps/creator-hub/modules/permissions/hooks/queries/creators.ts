@@ -99,7 +99,7 @@ async function getLegacyRoles(
   return groupDetails;
 }
 
-export function getQueryKey(
+function getQueryKey(
   creatorFilter?: CreatorFilter,
   entity?: EntityDetails,
   organization?: Organization,

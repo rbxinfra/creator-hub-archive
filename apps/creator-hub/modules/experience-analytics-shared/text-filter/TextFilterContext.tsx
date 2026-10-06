@@ -48,5 +48,3 @@ export const useTextFilter = (): TextFilterFn => {
   }
   return filterText;
 };
-
-export default TextFilterContext;

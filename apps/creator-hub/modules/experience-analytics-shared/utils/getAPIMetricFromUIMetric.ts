@@ -48,5 +48,3 @@ export const getAllAPIMetricsFromUIMetric = (givenMetric: RAQIV2UIMetric) => {
     }
   }
 };
-
-export default getAPIMetricFromUIMetric;

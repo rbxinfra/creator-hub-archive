@@ -7,10 +7,8 @@ const contentLicensingCustomSettingsManager = new ContentLicensingCustomSettings
   contentLicensingClient,
 );
 
-const { CustomSettingsProvider, useCustomSettings } =
-  createCustomSettings<ContentLicensingCustomSettings>(contentLicensingCustomSettingsManager);
+const { CustomSettingsProvider } = createCustomSettings<ContentLicensingCustomSettings>(
+  contentLicensingCustomSettingsManager,
+);
 
-export {
-  CustomSettingsProvider as ContentLicensingCustomSettingsProvider,
-  useCustomSettings as useContentLicensingCustomSettings,
-};
+export { CustomSettingsProvider as ContentLicensingCustomSettingsProvider };

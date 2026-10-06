@@ -13,7 +13,7 @@ import getDimensionRenderer from '../components/getDimensionRenderer';
 import { isSeverityBreakdownValue } from '../constants/alertAnnotationConfigs';
 import type { RAQIV2QueryResponses } from '../utils/combineRAQIV2QueryResponses';
 
-export const getSeverityBreakdownTooltip = (
+const getSeverityBreakdownTooltip = (
   breakdownValue: RAQIV2BreakdownValue,
   translateHTML: TranslationKeyAndTagsToFormattedReactNode,
   descriptionLink?: string,

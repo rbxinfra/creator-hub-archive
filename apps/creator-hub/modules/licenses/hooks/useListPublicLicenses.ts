@@ -4,7 +4,7 @@ import type { LicenseResponse, PublicLicenseResponse } from '@rbx/client-content
 import { useAuthentication } from '@modules/authentication/providers';
 import contentLicensingClient from '@modules/clients/contentLicensing';
 
-export const listPublicLicensesKey = 'contentLicensingApiClient/listPublicLicensesPaginated';
+const listPublicLicensesKey = 'contentLicensingApiClient/listPublicLicensesPaginated';
 
 export interface ListPublicLicensesParams {
   limit: number;
@@ -73,5 +73,3 @@ export function useListPublicLicenses({ limit, filter }: ListPublicLicensesParam
 }
 
 export type UseListPublicLicensesResult = ReturnType<typeof useListPublicLicenses>;
-
-export default useListPublicLicenses;

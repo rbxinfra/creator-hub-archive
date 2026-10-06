@@ -133,16 +133,5 @@ export const sortRolesById = (a: RoleMetadata, b: RoleMetadata) => {
 export const getRandomRoleColorType = () => {
   const randomIndex = Math.floor(Math.random() * SupportedRoleColorTypes.length);
   const randomColor = SupportedRoleColorTypes[randomIndex];
-  return RoleColorType[randomColor as keyof typeof RoleColorType];
-};
-
-export default {
-  sanitizeGroupLinkType,
-  validateGroupSocialLink,
-  findGroupMemberByUsername,
-  sortRolesByName,
-  sortRolesById,
-  getRandomRoleColorType,
-  checkGroupMembership,
-  searchUsers,
+  return RoleColorType[randomColor];
 };

@@ -42,7 +42,7 @@ type FormulaParseFailure = {
 
 export type FormulaParseResult = FormulaParseSuccess | FormulaParseFailure;
 export const COMPUTED_METRIC_VARIABLE_KEYS = ['A', 'B', 'C', 'D'] as const;
-export const MAX_COMPUTED_METRIC_VARIABLE_COUNT = COMPUTED_METRIC_VARIABLE_KEYS.length;
+const MAX_COMPUTED_METRIC_VARIABLE_COUNT = COMPUTED_METRIC_VARIABLE_KEYS.length;
 
 const precedence: Record<BinaryOperator, number> = {
   '+': 1,

@@ -16,7 +16,7 @@ export type ShowcaseContentTileProps = {
 /**
  * Presentational base tile for showcase content. Selection behavior belongs in a wrapper.
  */
-export const ShowcaseContentTile: FunctionComponent<ShowcaseContentTileProps> = ({
+const ShowcaseContentTile: FunctionComponent<ShowcaseContentTileProps> = ({
   universeId,
   name,
   link,

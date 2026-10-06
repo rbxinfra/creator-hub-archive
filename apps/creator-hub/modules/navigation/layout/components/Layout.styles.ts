@@ -10,7 +10,7 @@ export const leftNavigationWidths = {
   compact: 0,
 };
 
-export const contentPadding = {
+const contentPadding = {
   large: 48,
   medium: 24,
   small: 0,

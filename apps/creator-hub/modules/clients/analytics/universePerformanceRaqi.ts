@@ -9,6 +9,7 @@ import type {
   LiveStatsMetricFilter,
   LiveStatsQueryRequest,
   QueryResponse as clientQueryResponse,
+  MetricsPageType,
 } from '@rbx/client-universe-performance-raqi/v1';
 import {
   ErrorLoggingApi,
@@ -19,12 +20,11 @@ import {
   LiveStatsApi,
   LiveStatsMetric,
   LiveStatsDimension,
-  MetricsPageType,
 } from '@rbx/client-universe-performance-raqi/v1';
 import { createClientConfiguration } from '../utils/createClientConfiguration';
 
 // Proxy export types from client
-export { ErrorLoggingDimension, ErrorLoggingMetric, LiveStatsMetric, MetricsPageType };
+export { LiveStatsMetric };
 
 export type {
   DataPoint as RAQIDataPoint,

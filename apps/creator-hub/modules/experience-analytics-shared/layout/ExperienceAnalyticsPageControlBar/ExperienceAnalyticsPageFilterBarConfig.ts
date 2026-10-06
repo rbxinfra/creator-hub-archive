@@ -94,11 +94,6 @@ export type FilterBarConfig = Array<FilterBarDimensionConfig<any>>;
 export type DimensionConfigGenerator<T> = (
   translate: TranslationKeyToFormattedText,
 ) => SingleChoiceConfig<T>;
-
-export const avatarFilterDimensions = [
-  NonRAQIUIDimension.AvatarItemCategory,
-  NonRAQIUIDimension.SalesType,
-] as const;
 export const recommendedEventsLiveEventsFilterDimensions = [
   NonRAQIUIDimension.UserId,
   NonRAQIUIDimension.Text,

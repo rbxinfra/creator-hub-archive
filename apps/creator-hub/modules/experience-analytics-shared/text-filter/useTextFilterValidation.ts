@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import useDebouncedFunction from '@modules/miscellaneous/hooks/useDebouncedFunction';
+import { useDebouncedFunction } from '@modules/miscellaneous/hooks/useDebouncedFunction';
 import { useTextFilter } from './TextFilterContext';
 import type { TextFilterFormat } from './TextFilterContext';
 
@@ -11,7 +11,7 @@ import type { TextFilterFormat } from './TextFilterContext';
  * user is mid-typing), while staying short enough that the confirmed
  * value catches up to the user's pause without feeling laggy.
  */
-export const DEFAULT_TEXT_FILTER_DEBOUNCE_MS = 400;
+const DEFAULT_TEXT_FILTER_DEBOUNCE_MS = 400;
 
 export type TextFilterStatus = 'idle' | 'pending' | 'ok' | 'blocked';
 

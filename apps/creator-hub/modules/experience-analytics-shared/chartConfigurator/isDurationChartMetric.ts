@@ -2,7 +2,7 @@ import { ChartType } from '@modules/charts-generic/charts/types/ChartTypes';
 import getMetricDisplayConfig from '../constants/AnalyticsMetricDisplayConfig';
 import type { TChartConfiguratorMetrics } from './chartConfiguratorMetricsConfig';
 
-export const DURATION_CHART_TYPES: ReadonlySet<ChartType> = new Set([
+const DURATION_CHART_TYPES: ReadonlySet<ChartType> = new Set([
   ChartType.DurationSpline,
   ChartType.DurationArea,
 ]);

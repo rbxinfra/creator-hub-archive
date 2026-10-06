@@ -20,5 +20,3 @@ export const isChartConfiguratorSupportedChartType = (
     (supportedChartType) => supportedChartType === chartType,
   );
 };
-
-export default chartConfiguratorSupportedChartTypes;

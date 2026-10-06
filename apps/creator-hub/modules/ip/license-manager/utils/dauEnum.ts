@@ -1,20 +1,4 @@
 import { DauBucket, LifetimeVisitBucket } from '@rbx/client-content-licensing-api/v1';
-import type { MinimumDAUValue } from '../ipListings/components/licenseFormTypes';
-import { MinimumDAU } from '../ipListings/components/licenseFormTypes';
-
-/**
- * Convert a minimum DAU internal representation to the API enum value.
- * Internally we represent the minDau as three values, but the API represents it
- * as two values + undefined (which is less convenient for the frontend).
- *
- * Returns only Small or Large (or undefined for NoRequirement).
- */
-export const convertMinDauToEnum = (minDau: MinimumDAUValue): DauBucket | undefined => {
-  if (minDau === MinimumDAU.NoRequirement) {
-    return undefined;
-  }
-  return minDau as DauBucket;
-};
 
 /**
  * Get DAU minimum value, used for when displaying license information.
@@ -44,6 +28,7 @@ export const getCreationDauRangeLabelFromEnum = (dauEnum?: DauBucket): string =>
       return 'Label.DauLowRange';
     case DauBucket.Large:
       return 'Label.DauHighRange';
+    case undefined:
     default:
       return 'Label.Unknown';
   }
@@ -62,6 +47,7 @@ export const getLifetimeVisitsRangeLabelFromEnum = (
       return 'Label.LifetimeVisitsRangeMedium';
     case LifetimeVisitBucket.Large:
       return 'Label.LifetimeVisitsRangeHigh';
+    case undefined:
     default:
       return 'Label.Unknown';
   }

@@ -14,7 +14,7 @@ export const baseSplineChartConfig = {
   overrides: {},
 } as const satisfies Partial<ChartConfig>;
 
-export const basePieChartConfig = {
+const basePieChartConfig = {
   type: AnalyticsComponentType.Chart,
   chartType: ChartType.Pie,
   overrides: {},
@@ -39,15 +39,6 @@ export const baseSplineChartConfigWithTotalAndAverageSummary = {
   },
 } as const satisfies Partial<ChartConfig>;
 
-export const baseSplineChartConfigWithTotalSummary = {
-  ...baseSplineChartConfig,
-  summarySpec: {
-    totalSummaryTypes: [{ type: RAQIV2SummaryType.Total }],
-    perBreakdownSummaryTypes: [],
-    aggregatedBreakdownSummaryTypes: [],
-  },
-} as const satisfies Partial<ChartConfig>;
-
 export const baseSplineChartConfigWithAverageSummary = {
   ...baseSplineChartConfig,
   summarySpec: {
@@ -57,7 +48,7 @@ export const baseSplineChartConfigWithAverageSummary = {
   },
 } as const satisfies Partial<ChartConfig>;
 
-export const baseTableConfig = {
+const baseTableConfig = {
   type: AnalyticsComponentType.Table,
   tableConfig: {
     stickyHeader: true,
@@ -104,15 +95,3 @@ export const noBreakdownOverride = {
     override: [],
   },
 } as const satisfies Partial<SpecOverride>;
-
-export default {
-  baseSplineChartConfig,
-  baseSplineChartConfigWithTotalAndAverageSummary,
-  baseSplineChartConfigWithAverageSummary,
-  baseTableConfig,
-  baseTableConfigForAdInstanceName,
-  baseTableConfigForAdPlacement,
-  baseAdInstanceNameDataColumnConfig,
-  noBreakdownOverride,
-  basePieChartConfigWithTotalBreakdownSummary,
-};

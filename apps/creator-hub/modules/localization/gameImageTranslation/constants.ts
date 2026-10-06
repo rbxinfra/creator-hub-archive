@@ -2,8 +2,6 @@ import type { TTranslationKey } from '@rbx/intl';
 import { ReasonType } from '@modules/clients/feedback';
 import type { TranslationNamespace } from '@modules/miscellaneous/localization';
 
-export const entryListPageSize = 20;
-
 /** Feature name passed to the locale service to fetch image-translation-eligible locales. */
 export const imageTranslationFeatureName = 'image-translation';
 

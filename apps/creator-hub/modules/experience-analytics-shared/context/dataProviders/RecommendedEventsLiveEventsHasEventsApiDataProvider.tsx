@@ -50,5 +50,4 @@ export const RecommendedEventsLiveEventsHasEventsApiDataContextProvider: FC<
   );
 };
 
-export default RecommendedEventsLiveEventsHasEventsApiDataContextProvider;
 export { useRecommendedEventsLiveEventsHasEventsApiData };

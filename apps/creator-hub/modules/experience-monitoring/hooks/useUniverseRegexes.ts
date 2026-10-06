@@ -41,7 +41,7 @@ const isRetriableError = (error: unknown): boolean => {
   return true;
 };
 
-export const universeRegexesQueryKey = (universeId: number, status: RegexStatus) =>
+const universeRegexesQueryKey = (universeId: number, status: RegexStatus) =>
   [...UNIVERSE_REGEXES_QUERY_KEY, universeId, status] as const;
 
 export type UseUniverseRegexesQueryParams = {

@@ -24,7 +24,7 @@ const isSupportedDimension = (value: string): value is TRAQIV2Dimension =>
   isValidEnumValue(RAQIV2Dimension, value) || isValidEnumValue(RAQIV2UIPseudoDimension, value);
 
 // Query param granularity to UI granularity mapping
-export const queryGranularityToUIGranularity: Record<QueryParamGranularity, TUIGranularity> = {
+const queryGranularityToUIGranularity: Record<QueryParamGranularity, TUIGranularity> = {
   [QueryParamGranularity.Monthly]: RAQIV2MetricGranularity.OneMonth,
   [QueryParamGranularity.Weekly]: RAQIV2MetricGranularity.OneWeek,
   [QueryParamGranularity.Daily]: RAQIV2MetricGranularity.OneDay,

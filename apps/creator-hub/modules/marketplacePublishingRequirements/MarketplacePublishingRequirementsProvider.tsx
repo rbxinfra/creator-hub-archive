@@ -189,22 +189,6 @@ export function useMarketplacePublishingRequirementsProvider(): MarketplacePubli
   return context;
 }
 
-export function useFetchAssetConfigurationRestrictions(assetType: AssetType, assetId: number) {
-  const context = useContext(MarketplacePublishingRequirementsProviderContext);
-  if (context === null) {
-    throw new Error(
-      'useFetchAssetConfigurationRestrictions must be used within an MarketplacePublishingRequirementsProviderContext',
-    );
-  }
-  const { fetchAssetConfigurationRestrictions } = context;
-
-  const action = useCallback(async () => {
-    return fetchAssetConfigurationRestrictions(assetType, assetId);
-  }, [assetId, assetType, fetchAssetConfigurationRestrictions]);
-
-  return useAsyncAction(action);
-}
-
 export function useFetchOnboardingRestrictions() {
   const context = useContext(MarketplacePublishingRequirementsProviderContext);
   if (context === null) {

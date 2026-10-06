@@ -7,7 +7,7 @@ export type AnalyticsHomeApiClient = {
   getAnalyticsHomeTabOrder: DeveloperAnalyticsAggregationsClientWrapper['getAnalyticsHomeTabOrder'];
 };
 
-export const AnalyticsHomeClientContext = React.createContext<AnalyticsHomeApiClient>(
+const AnalyticsHomeClientContext = React.createContext<AnalyticsHomeApiClient>(
   developerAnalyticsAggregationsClient,
 );
 export const useAnalyticsHomeClient = (): AnalyticsHomeApiClient => {

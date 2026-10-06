@@ -19,4 +19,3 @@ export const codegenChartConfiguratorMetricToGroup = (
   }
   return translationKey('Label.None', TranslationNamespace.Analytics);
 };
-export default codegenChartConfiguratorMetricToGroup;

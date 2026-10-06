@@ -33,5 +33,3 @@ export const getAuthorizationEndpoint = async (options: TAuthorizationEndpointOp
   authUrl.search = searchParams.toString();
   return authUrl.href;
 };
-
-export default { getAuthorizationEndpoint };

@@ -1,6 +1,4 @@
-import type { RAQIV2DateRangeType } from '@rbx/creator-hub-analytics-config';
 import type { UnifiedLogger } from '@rbx/unified-logger';
-import type SingleDateType from '@modules/charts-generic/enums/SingleDateType';
 import type { QueryParamGranularity } from '../context/AnalyticsCurrentGranularityProvider';
 import type { AnalyticsHomeLoggingTarget } from './AnalyticsHomeLoggingTarget';
 import type { LoggingTarget } from './LoggingTarget';
@@ -21,106 +19,6 @@ export enum AnalyticsEventNames {
   AnalyticsHomeWatchlistImpression = 'analytics/page/home/watchlistImpression',
   AnalyticsHomeExperiencesTableImpression = 'analytics/page/home/experiencesTableImpression',
 }
-
-export const logRangeTypeChange = (
-  client: UnifiedLogger,
-  {
-    loggingTarget,
-    oldRangeType,
-    newRangeType,
-  }: {
-    loggingTarget?: LoggingTarget;
-    oldRangeType: RAQIV2DateRangeType;
-    newRangeType: RAQIV2DateRangeType;
-  },
-) => {
-  const eventName = AnalyticsEventNames.PageRangeTypeChange;
-  client.logClickEvent({
-    eventName,
-    parameters: {
-      prior: oldRangeType,
-      value: newRangeType,
-      ...loggingTargetToParameter(loggingTarget),
-    },
-  });
-};
-
-export const logRangeCustomStartChange = (
-  client: UnifiedLogger,
-  {
-    loggingTarget,
-    oldStart,
-    newStart,
-    end,
-  }: {
-    loggingTarget?: LoggingTarget;
-    oldStart: Date | null;
-    newStart: Date | null;
-    end: Date | null;
-  },
-) => {
-  const eventName = AnalyticsEventNames.PageRangeCustomStartChange;
-  const prior = oldStart ? oldStart.toISOString() : 'null';
-  const value = newStart ? newStart.toISOString() : 'null';
-  const resultRange = `${value} - ${end ? end.toISOString() : '?'}`;
-  client.logClickEvent({
-    eventName,
-    parameters: {
-      prior,
-      value,
-      resultRange,
-      ...loggingTargetToParameter(loggingTarget),
-    },
-  });
-};
-
-export const logRangeCustomEndChange = (
-  client: UnifiedLogger,
-  {
-    loggingTarget,
-    oldEnd,
-    newEnd,
-    start,
-  }: {
-    loggingTarget?: LoggingTarget;
-    oldEnd: Date | null;
-    newEnd: Date | null;
-    start: Date | null;
-  },
-) => {
-  const eventName = AnalyticsEventNames.PageRangeCustomEndChange;
-  const prior = oldEnd ? oldEnd.toISOString() : 'null';
-  const value = newEnd ? newEnd.toISOString() : 'null';
-  const resultRange = `${start ? start.toISOString() : '?'} - ${value}`;
-  client.logClickEvent({
-    eventName,
-    parameters: {
-      prior,
-      value,
-      resultRange,
-      ...loggingTargetToParameter(loggingTarget),
-    },
-  });
-};
-
-export const logDateTypeChange = (
-  client: UnifiedLogger,
-  {
-    loggingTarget,
-    oldDateType,
-    newDateType,
-  }: { loggingTarget?: LoggingTarget; oldDateType: SingleDateType; newDateType: SingleDateType },
-) => {
-  const eventName = AnalyticsEventNames.PageDateTypeChange;
-  client.logClickEvent({
-    eventName,
-    parameters: {
-      prior: oldDateType,
-      value: newDateType,
-      ...loggingTargetToParameter(loggingTarget),
-    },
-  });
-};
 
 export const logTabChange = (
   client: UnifiedLogger,

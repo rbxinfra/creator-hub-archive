@@ -8,5 +8,3 @@ export const getCreatorUrl = (type: string, id: number) => {
 
   return '';
 };
-
-export default getCreatorUrl;

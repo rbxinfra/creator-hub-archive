@@ -8,7 +8,7 @@ import { updateFilterValues, getCurrentDimensionValues, getNewFilterValues } fro
 
 // NOTE(gperkins@20230323): Copied from @modules/creations/socialLinks/components/FormItem.tsx
 //  (presumably copied in turn from https://stackoverflow.com/a/52551100)
-export const showMenuBelowSelector: Partial<React.ComponentProps<typeof Select>['SelectProps']> = {
+const showMenuBelowSelector: Partial<React.ComponentProps<typeof Select>['SelectProps']> = {
   MenuProps: {
     anchorOrigin: {
       vertical: 'bottom',
@@ -51,6 +51,7 @@ const FilterBarMultiSelector = <T extends string>({
   });
   const onChange = useCallback(
     (event: React.ChangeEvent<{ value: unknown }>) => {
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a multiple Select emits its selected values as string[]
       const given = event.target.value as string[];
       const newValues = getNewFilterValues(current, given, blankOption, defaultOptions);
       const newFilters = updateFilterValues(filters, dimension, newValues);

@@ -78,10 +78,7 @@ export enum NumberVerbosity {
   Abbreviate = 'abbreviate',
 }
 
-export const getVerbosity = (
-  metric: TRAQIV2Metric,
-  numberContext: NumberContext,
-): NumberVerbosity => {
+const getVerbosity = (metric: TRAQIV2Metric, numberContext: NumberContext): NumberVerbosity => {
   const metricDisplayConfig = getMetricDisplayConfig(metric);
   if (metricDisplayConfig.valueType !== RAQIV2MetricValueType.Numeric) {
     throw new Error(`Metric ${metric} is not a numeric metric`);
@@ -137,7 +134,7 @@ export const getVerbosity = (
   }
 };
 
-export const MetricUnitNumberFormatterSettingOverride: Partial<
+const MetricUnitNumberFormatterSettingOverride: Partial<
   Record<RAQIV2MetricUnit, Intl.NumberFormatOptions>
 > = {
   [RAQIV2MetricUnit.Usd]: {
@@ -153,10 +150,7 @@ export const MetricUnitNumberFormatterSettingOverride: Partial<
     style: 'percent',
   },
 };
-
-export const scientificNotationThreshold = 1e12;
 export const maxRequiredDecimalPrecision = 3;
-export const robuxDecimalThreshold = 100; // special case for showing decimal for robux values <= 100
 
 export type TNumberContextMetadata = {
   chartSpec: Pick<RAQIV2ChartSpec, 'filter'> | null;

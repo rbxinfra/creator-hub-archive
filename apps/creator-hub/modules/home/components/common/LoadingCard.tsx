@@ -17,7 +17,7 @@ type TLoadingCardProps = {
   classes?: Partial<{ root: string }>;
 };
 
-export const LoadingCard: FunctionComponent<React.PropsWithChildren<TLoadingCardProps>> = ({
+const LoadingCard: FunctionComponent<React.PropsWithChildren<TLoadingCardProps>> = ({
   classes,
 }) => {
   const {

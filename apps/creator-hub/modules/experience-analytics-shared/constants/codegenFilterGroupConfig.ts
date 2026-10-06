@@ -17,7 +17,7 @@ const defaultFilterGroup: TranslationKey = translationKey(
  *
  * NonRAQI dimensions (Version, Text) default to the Metric group.
  */
-export const codegenFilterBarDimensionToGroup = (
+const codegenFilterBarDimensionToGroup = (
   dimension: TSupportedFilterBarDimensions,
 ): TranslationKey => {
   if (dimension === NonRAQIUIDimension.Version || dimension === NonRAQIUIDimension.Text) {

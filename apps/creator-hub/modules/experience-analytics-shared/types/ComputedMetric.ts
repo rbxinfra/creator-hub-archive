@@ -91,7 +91,7 @@ export const isCustomEventsAtomicMetricLike = (
 const isNumericUIMetricFromUnknown = (metric: unknown): metric is TRAQIV2NumericUIMetric =>
   isNonEmptyString(metric) && isNumericUIMetric(metric);
 
-export const isAtomicMetricLike = <TMetric extends TRAQIV2UIMetric>(
+const isAtomicMetricLike = <TMetric extends TRAQIV2UIMetric>(
   metric: unknown,
 ): metric is AtomicMetricLike<TMetric> =>
   isNumericUIMetricFromUnknown(metric) || isCustomEventsAtomicMetricLike(metric);
@@ -143,15 +143,6 @@ export const isComputedMetric = (
   return value.sources.every(isComputedMetricSourceShape);
 };
 
-export const assertAtomicMetric = <TMetric extends TRAQIV2UIMetric>(
-  metricLike: MetricLike<TMetric>,
-): AtomicMetricLike<TMetric> => {
-  if (isComputedMetric(metricLike)) {
-    throw new Error('Expected an atomic metric but received a computed metric');
-  }
-  return metricLike;
-};
-
 export const getUIMetricsFromMetricLike = <TMetric extends TRAQIV2UIMetric>(
   metricLike: MetricLike<TMetric>,
 ): (TMetric | typeof RAQIV2UIMetric.CustomEventsV2)[] => {
@@ -165,7 +156,7 @@ export const getUIMetricsFromMetricLike = <TMetric extends TRAQIV2UIMetric>(
   return Array.from(seen);
 };
 
-export const getMetricCacheKeyFromAtomicMetricLike = <TMetric extends TRAQIV2UIMetric>(
+const getMetricCacheKeyFromAtomicMetricLike = <TMetric extends TRAQIV2UIMetric>(
   metric: AtomicMetricLike<TMetric>,
 ): string => {
   if (!isCustomEventsAtomicMetricLike(metric)) {
@@ -175,13 +166,7 @@ export const getMetricCacheKeyFromAtomicMetricLike = <TMetric extends TRAQIV2UIM
   return `${metric.metric}:${metric.customEventName}:${aggregationType}`;
 };
 
-export const atomicMetricLikeEquals = <TMetric extends TRAQIV2UIMetric>(
-  left: AtomicMetricLike<TMetric>,
-  right: AtomicMetricLike<TMetric>,
-): boolean =>
-  getMetricCacheKeyFromAtomicMetricLike(left) === getMetricCacheKeyFromAtomicMetricLike(right);
-
-export const getAtomicMetricLikesFromMetricLike = <TMetric extends TRAQIV2UIMetric>(
+const getAtomicMetricLikesFromMetricLike = <TMetric extends TRAQIV2UIMetric>(
   metricLike: MetricLike<TMetric>,
 ): AtomicMetricLike<TMetric>[] => {
   if (!isComputedMetric(metricLike)) {

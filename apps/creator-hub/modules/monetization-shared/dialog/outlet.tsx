@@ -8,7 +8,7 @@ function isComponentTuple(render: DialogRender): render is ComponentTuple {
 }
 
 /** Delay before clearing content after close, allows exit animations to complete. */
-export const UNMOUNT_DELAY_MS = 150;
+const UNMOUNT_DELAY_MS = 150;
 
 /**
  * Renders the current dialog from the store. Place once near the top of the
@@ -35,7 +35,7 @@ export function DialogOutlet({ store: externalStore }: { store?: DialogStore }) 
 
   useEffect(() => {
     if (isOpen || options === null || !options.shouldUnmountOnClose) {
-      return;
+      return undefined;
     }
     const timer = setTimeout(() => store.clearContent(), UNMOUNT_DELAY_MS);
     return () => clearTimeout(timer);
@@ -58,6 +58,7 @@ export function DialogOutlet({ store: externalStore }: { store?: DialogStore }) 
     });
   }
 
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- options is the content/standalone union; this path renders as content mode
   const resolved = (options ?? DEFAULT_RESOLVED_CONTENT_OPTIONS) as ResolvedContentOptions;
 
   const rendered = isComponentTuple(render)

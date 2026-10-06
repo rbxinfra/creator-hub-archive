@@ -22,7 +22,6 @@ import {
   chartConfigPerformanceServerMemoryUsageV2,
   chartConfigThumbnailImpressions,
   chartConfigThumbnailL7QualifiedPTR,
-  chartConfigThumbnailQualifiedPTR,
 } from './PredefinedChartConfigLiterals';
 import { getTabbedChartConfigExperienceAnalyticsSummaryV3 } from './PredefinedTabbedChartConfigLiterals';
 
@@ -88,19 +87,6 @@ export const controlledSubcontextConfigPerformanceServerMemoryUsageByAgeCategory
       },
     },
   ],
-} as const satisfies AnalyticsControlledSubcontextConfig;
-
-export const controlledSubcontextConfigThumbnailQualifiedPTRDateRange = {
-  type: AnalyticsComponentType.ControlledSubcontext,
-  subcontextType: RAQIV2ControlledSubcontextType.TimeRangeOverride,
-  controlMode: RAQIV2TimeRangeControlMode.DateRangeDropdown,
-  body: chartConfigThumbnailQualifiedPTR,
-  dateRangeOptions: [RAQIV2DateRangeType.Last7Days, RAQIV2DateRangeType.Last1Day],
-  defaultDateRangeType: RAQIV2DateRangeType.Last7Days,
-  granularityByDateRangeOverride: {
-    [RAQIV2DateRangeType.Last7Days]: RAQIV2MetricGranularity.OneHour,
-    [RAQIV2DateRangeType.Last1Day]: RAQIV2MetricGranularity.OneHour,
-  },
 } as const satisfies AnalyticsControlledSubcontextConfig;
 
 export const controlledSubcontextConfigThumbnailL7QualifiedPTRDateRange = {

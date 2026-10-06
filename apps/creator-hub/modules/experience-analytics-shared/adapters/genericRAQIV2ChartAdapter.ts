@@ -203,7 +203,7 @@ export const getBreakdownName = (
   return renderedBreakdownValues.join(BreakdownSeparator) as FormattedText;
 };
 
-export const getBreakdownImageUrl = (
+const getBreakdownImageUrl = (
   breakdownValues: RAQIV2BreakdownValue[],
   deps: RAQIV2TranslationDependencies,
 ): string | undefined => {
@@ -272,11 +272,12 @@ const interpolateTimestampsFromGranularity = (
 
   const result: Array<Timestamp> = [];
   const end = timestampsOldestFirst[0];
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- branded type constructor
-  let current = Math.min(
+  const latest = Math.min(
     timestampsOldestFirst[timestampsOldestFirst.length - 1],
     endTime.getTime(),
-  ) as Timestamp;
+  );
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- branded type constructor
+  let current = latest as Timestamp;
   while (current >= end) {
     result.push(current);
     current = priorTimestamp(current, granularity);
@@ -288,7 +289,9 @@ const interpolateTimestampsFromGranularity = (
  * Normalizes the data status to a consistent value.
  * Valid, Invalid, undefined, and null are all treated as Valid (the default).
  */
-const normalizeDataStatus = (status: AnalyticsDataStatus | undefined | null): AnalyticsDataStatus =>
+const normalizeDataStatus = (
+  status: AnalyticsDataStatus | undefined | null,
+): AnalyticsDataStatus =>
   status === AnalyticsDataStatus.Valid ||
   status === AnalyticsDataStatus.Invalid ||
   status === undefined ||

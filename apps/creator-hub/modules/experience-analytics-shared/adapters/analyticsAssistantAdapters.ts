@@ -64,11 +64,11 @@ export const adaptProductRecommendations = (
         type: AnalyticsAssistantRecommendationType.Product,
         recommendationType: recommendation.recommendationType,
         attributes: recommendation.attributes,
-      })) || []
+      })) ?? []
   );
 };
 
-export const adaptNonProductRecommendations = (
+const adaptNonProductRecommendations = (
   recommendations?: Recommendation[],
 ): TAnalyticsNonProductRecommendation[] => {
   return (
@@ -81,7 +81,7 @@ export const adaptNonProductRecommendations = (
       .map((rec) => ({
         type: AnalyticsAssistantRecommendationType.NonProduct,
         recommendationType: rec.recommendationType,
-      })) || []
+      })) ?? []
   );
 };
 

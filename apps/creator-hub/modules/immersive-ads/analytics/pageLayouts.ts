@@ -40,7 +40,7 @@ export const overviewPageLayoutRedesign: RAQIV2UIComponent[] = [
   },
 ];
 
-export const portalsPageLayout: RAQIV2UIComponent[] = [
+const portalsPageLayout: RAQIV2UIComponent[] = [
   {
     type: RAQIV2SpecialLayoutType.FullWidthLayout,
     items: [chartConfigs.portalEarningsChartConfig],
@@ -139,8 +139,9 @@ export const rewardedVideoPageLayout: RAQIV2UIComponent[] = [
   },
 ];
 
-// Managed Rewarded page layout: Play with Reward placements. Unlike the rewarded
-// video tab this is a short page — one summary row, earnings and impressions
+// Managed Rewarded page layout: the Roblox-owned product type of the rewarded
+// video tab, covering Play with Reward placements. Unlike the In-game custom
+// product type this is a short page — one summary row, earnings and impressions
 // side by side, then CTR — and it carries no section titles.
 //
 // The summary row deliberately carries no CTR card. CTR keeps its full-width
@@ -149,17 +150,17 @@ export const rewardedVideoPageLayout: RAQIV2UIComponent[] = [
 //
 // Two pieces of the design are missing because both key on the individual reward
 // item, and the ads publisher reporting namespace exposes no reward dimension:
-// the per-reward series on the CTR chart, and the "Top reward items" table. Both
-// land with that dimension rather than ahead of it — the chart takes an
+// the per-reward series on the CTR chart, and the reward items table. Both land
+// with that dimension rather than ahead of it, behind
+// `isRewardItemAnalyticsEnabled` — the chart takes an
 // `overrides.breakdown.override` on it, and the table is built and added here.
 //
 // The Video2D metrics behind this layout blend Play with Reward with
-// in-experience rewarded video, so the tab is scoped by a page-level filter on
-// the universe's Play with Reward placement ids, applied in
+// in-experience rewarded video, so the product type is scoped by a page-level
+// filter on the universe's Play with Reward placement ids, applied in
 // `AnalyticsPageContentV2`. That filter applies to every panel here, which is why
 // earnings and impressions can reuse the shared configs rather than needing
-// Managed-Rewarded-specific copies. The layout stays behind
-// `isManagedRewardedTabEnabled` until the reward dimension lands.
+// Managed-Rewarded-specific copies.
 //
 // Takes the CTR benchmark bounds as an argument because they come from flags
 // resolved in `AnalyticsPageContentV2`; everything else here is static.
@@ -168,7 +169,11 @@ export const makeManagedRewardedPageLayout = (
 ): RAQIV2UIComponent[] => [
   {
     type: RAQIV2SpecialLayoutType.RowLayout,
-    items: [cardConfigs.totalEarningsCardConfig, cardConfigs.totalImpressionsCardConfig],
+    items: [
+      cardConfigs.totalEarningsCardConfig,
+      cardConfigs.totalImpressionsCardConfig,
+      cardConfigs.epmCardConfig,
+    ],
   },
   {
     type: RAQIV2SpecialLayoutType.TwoPerRowLayout,
@@ -187,7 +192,7 @@ export const makeManagedRewardedPageLayout = (
 export const managedRewardedPageLayout: RAQIV2UIComponent[] =
   makeManagedRewardedPageLayout(defaultCtrBenchmarkBounds);
 
-export const immersiveVideoPageLayout: RAQIV2UIComponent[] = [
+const immersiveVideoPageLayout: RAQIV2UIComponent[] = [
   {
     type: RAQIV2SpecialLayoutType.VerticalPriorityLayout,
     firstColumn: [chartConfigs.immersiveVideoEarningsChartConfig],
@@ -195,7 +200,7 @@ export const immersiveVideoPageLayout: RAQIV2UIComponent[] = [
   },
 ];
 
-export const immersiveImagePageLayout: RAQIV2UIComponent[] = [
+const immersiveImagePageLayout: RAQIV2UIComponent[] = [
   {
     type: RAQIV2SpecialLayoutType.FullWidthLayout,
     items: [chartConfigs.immersiveDisplayEarningsChartConfig],

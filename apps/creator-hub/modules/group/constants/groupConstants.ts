@@ -94,8 +94,6 @@ const MigratedGroupStatus = 'Migrated';
 const NewGroupPrice = 100;
 
 const GroupNameChangeCost = 100;
-// maximum number of invitations to fetched to display as invited in the User select component
-const MaxInvitationsFetchSize = 1000;
 
 enum GroupActivityHistoryFilterDimensions {
   Creator = 'Creator',
@@ -308,7 +306,6 @@ export {
   GroupActivityHistoryFilterCategoriesMapping,
   GroupActivityHistoryFilterOptionsMapping,
   GroupActivityHistoryEventTypesMapping,
-  MaxInvitationsFetchSize,
   universeEvents,
   THIRTY_DAYS,
 };

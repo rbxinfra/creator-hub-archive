@@ -24,8 +24,6 @@ import {
   getStudioDistributorType,
 } from './studioHelpers';
 
-export const CHECKING_STUDIO_DURATION_MILLISECONDS = 3000;
-
 type TUseRbxStudioParameters = Parameters<typeof useRbxStudio>;
 const useStudio = (translations?: TUseRbxStudioParameters[0]) => {
   const { user } = useAuthentication();

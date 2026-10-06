@@ -10,9 +10,9 @@ import type {
   DialogStore,
 } from './types';
 
-export const DEFAULT_DIALOG_SIZE: NonNullable<TDialogProps['size']> = 'Medium';
-export const DEFAULT_DIALOG_IS_MODAL = true;
-export const DEFAULT_DIALOG_SHOULD_UNMOUNT_ON_CLOSE = true;
+const DEFAULT_DIALOG_SIZE: NonNullable<TDialogProps['size']> = 'Medium';
+const DEFAULT_DIALOG_IS_MODAL = true;
+const DEFAULT_DIALOG_SHOULD_UNMOUNT_ON_CLOSE = true;
 
 export function resolveOptions(options?: DialogOptions): ResolvedDialogOptions {
   if (options?.mode === 'standalone') {
@@ -38,6 +38,7 @@ export function resolveOptions(options?: DialogOptions): ResolvedDialogOptions {
 
 /** Content-mode defaults from `resolveOptions()` — use as outlet fallback when `options` is null. */
 export const DEFAULT_RESOLVED_CONTENT_OPTIONS: ResolvedContentOptions =
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- resolveOptions() without options returns content mode
   resolveOptions() as ResolvedContentOptions; // See above, prob gonna iterate on making this strongly typed later
 
 const INITIAL_STATE: DialogState = {

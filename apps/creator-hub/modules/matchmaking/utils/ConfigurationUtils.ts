@@ -43,16 +43,16 @@ export const initialPlayerRowValues: PlayerValues[] = [
   },
 ];
 
-export function getSumFromPlayerRows(playerRows: PlayerValues[]) {
+function getSumFromPlayerRows(playerRows: PlayerValues[]) {
   return playerRows.reduce((accumulator, row) => accumulator + row.value, 0);
 }
 
-export function getAverageValue(sum: number, length: number) {
+function getAverageValue(sum: number, length: number) {
   const avg = sum / length;
   return Math.round(avg * 1000) / 1000;
 }
 
-export function getMedian(playerRows: PlayerValues[]): number {
+function getMedian(playerRows: PlayerValues[]): number {
   if (playerRows.length === 0) {
     return 0;
   }
@@ -73,7 +73,7 @@ export function getAttributeFromId(
   allAttributes: AttributesInfo[] | undefined,
 ) {
   if (!attributeId || !allAttributes) {
-    return;
+    return undefined;
   }
   return allAttributes?.find((attr) => attr.id === attributeId);
 }
@@ -95,13 +95,15 @@ export function getAttributeInfoFromCustomSignal(
     case CustomSignalType.ServerCategorical:
       signalAttrId = signal?.serverAttributeId ?? undefined;
       break;
+    case CustomSignalType.Invalid:
+    case undefined:
     default:
       return undefined;
   }
   return getAttributeFromId(signalAttrId, allAttributes);
 }
 
-export function getAttributeTypeFromCustomSignalType(signalType: CustomSignalType | undefined) {
+function getAttributeTypeFromCustomSignalType(signalType: CustomSignalType | undefined) {
   switch (signalType) {
     case CustomSignalType.PlayerNumerical:
     case CustomSignalType.PlayerCategorical:
@@ -109,14 +111,16 @@ export function getAttributeTypeFromCustomSignalType(signalType: CustomSignalTyp
     case CustomSignalType.ServerNumerical:
     case CustomSignalType.ServerCategorical:
       return AttributeType.Server;
+    case CustomSignalType.Invalid:
+    case undefined:
     default:
-      return;
+      return undefined;
   }
 }
 
 export function getAttributeName(attribute: AttributesInfo | undefined) {
   if (!attribute) {
-    return;
+    return undefined;
   }
   const attributeType = getAttributeTypeFromCustomSignalType(attribute.customSignalType);
   switch (attributeType) {
@@ -124,17 +128,18 @@ export function getAttributeName(attribute: AttributesInfo | undefined) {
       return attribute?.playerAttribute?.name;
     case AttributeType.Server:
       return attribute?.serverAttribute?.name;
+    case undefined:
     default:
-      return;
+      return undefined;
   }
 }
 
 export function getAggregationType(signal: CustomSignal | undefined) {
   if (!signal) {
-    return;
+    return undefined;
   }
   if (signal.customSignalType !== CustomSignalType.PlayerNumerical) {
-    return;
+    return undefined;
   }
   switch (signal.playerNumericalSignalConfiguration?.aggregation?.aggregationFunction) {
     case AttributeAggregationFunction.Average:
@@ -143,25 +148,29 @@ export function getAggregationType(signal: CustomSignal | undefined) {
       return AggregationType.Median;
     case AttributeAggregationFunction.Sum:
       return AggregationType.Sum;
+    case AttributeAggregationFunction.Invalid:
+    case undefined:
     default:
-      return;
+      return undefined;
   }
 }
 
 export function getDistributionType(signal: CustomSignal | undefined) {
   if (!signal) {
-    return;
+    return undefined;
   }
   if (signal.customSignalType !== CustomSignalType.PlayerCategorical) {
-    return;
+    return undefined;
   }
   switch (signal.playerCategoricalSignalConfiguration?.curveType) {
     case MatchmakingSignalCurveType.PositiveLinear:
       return DistributionType.Cluster;
     case MatchmakingSignalCurveType.NegativeLinear:
       return DistributionType.Diversify;
+    case MatchmakingSignalCurveType.Invalid:
+    case undefined:
     default:
-      return;
+      return undefined;
   }
 }
 
@@ -169,15 +178,16 @@ export function getComparisonTypeFromNumericalAttribute(
   numericalComparisonType: MatchmakingNumericalAttributeComparisonType | undefined,
 ) {
   if (!numericalComparisonType) {
-    return;
+    return undefined;
   }
   switch (numericalComparisonType) {
     case MatchmakingNumericalAttributeComparisonType.AbsoluteDifferentToConstant:
       return ComparisonType.ConstantValue;
     case MatchmakingNumericalAttributeComparisonType.AbsoluteDifferentToPlayer:
       return ComparisonType.Player;
+    case MatchmakingNumericalAttributeComparisonType.Invalid:
     default:
-      return;
+      return undefined;
   }
 }
 
@@ -185,25 +195,17 @@ export function getComparisonTypeFromServerAttribute(
   categoricalComparisonType: MatchmakingCategoricalAttributeComparisonType | undefined,
 ) {
   if (!categoricalComparisonType) {
-    return;
+    return undefined;
   }
   switch (categoricalComparisonType) {
     case MatchmakingCategoricalAttributeComparisonType.EqualityToConstant:
       return ComparisonType.ConstantValue;
     case MatchmakingCategoricalAttributeComparisonType.EqualityToPlayer:
       return ComparisonType.Player;
+    case MatchmakingCategoricalAttributeComparisonType.Invalid:
     default:
-      return;
+      return undefined;
   }
-}
-
-export function getCustomSignalsMapFromConfig(
-  signals: CustomSignal[] | undefined,
-): Map<string, CustomSignal> {
-  if (!signals) {
-    return new Map();
-  }
-  return new Map(signals.map((signal) => [signal.name, signal]));
 }
 
 export function getCustomSignalsWeightsMapFromConfig(
@@ -263,7 +265,7 @@ export function getDefaultSignalsWeightsMap(
 
 export function getClientCurveType(distributionType: DistributionType | undefined) {
   if (!distributionType) {
-    return;
+    return undefined;
   }
   switch (distributionType) {
     case DistributionType.Cluster:
@@ -271,13 +273,13 @@ export function getClientCurveType(distributionType: DistributionType | undefine
     case DistributionType.Diversify:
       return MatchmakingSignalCurveType.NegativeLinear;
     default:
-      return;
+      return undefined;
   }
 }
 
 export function getClientNumericalComparisonType(comparisonType: ComparisonType | undefined) {
   if (!comparisonType) {
-    return;
+    return undefined;
   }
   switch (comparisonType) {
     case ComparisonType.ConstantValue:
@@ -285,13 +287,13 @@ export function getClientNumericalComparisonType(comparisonType: ComparisonType 
     case ComparisonType.Player:
       return MatchmakingNumericalAttributeComparisonType.AbsoluteDifferentToPlayer;
     default:
-      return;
+      return undefined;
   }
 }
 
 export function getClientCategoricalComparisonType(comparisonType: ComparisonType | undefined) {
   if (!comparisonType) {
-    return;
+    return undefined;
   }
   switch (comparisonType) {
     case ComparisonType.ConstantValue:
@@ -299,7 +301,7 @@ export function getClientCategoricalComparisonType(comparisonType: ComparisonTyp
     case ComparisonType.Player:
       return MatchmakingCategoricalAttributeComparisonType.EqualityToPlayer;
     default:
-      return;
+      return undefined;
   }
 }
 
@@ -313,6 +315,7 @@ export function getServerValueFromAggregationType(
     case AggregationType.Median:
       return getMedian(playerRows);
     case AggregationType.Sum:
+    case undefined:
     default:
       return getSumFromPlayerRows(playerRows);
   }
@@ -320,7 +323,7 @@ export function getServerValueFromAggregationType(
 
 export function getClientAggregationType(aggregationType: AggregationType | undefined) {
   if (!aggregationType) {
-    return;
+    return undefined;
   }
   switch (aggregationType) {
     case AggregationType.Average:
@@ -336,7 +339,7 @@ export function getClientAggregationType(aggregationType: AggregationType | unde
         aggregationFunction: AttributeAggregationFunction.Sum,
       };
     default:
-      return;
+      return undefined;
   }
 }
 
@@ -360,7 +363,7 @@ export function getConfigurationDetailedInfo(
   placeToConfigurationMap: Map<PlaceInfo, MatchmakingScoringConfiguration> | undefined,
 ) {
   if (scoringConfiguration === undefined || !placeToConfigurationMap) {
-    return;
+    return undefined;
   }
   const appliedPlaces = getAppliedPlaceInfoFromConfigId(
     scoringConfiguration.id,

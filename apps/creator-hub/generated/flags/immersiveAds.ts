@@ -22,3 +22,8 @@ export const managedRewardedCtrBenchmarkHigh = defineFlag({
     name: 'managedRewardedCtrBenchmarkHigh',
     defaultValue: 0.05,
   });
+export const isRewardItemAnalyticsEnabled = defineFlag({
+    namespace: 'immersive-ads',
+    name: 'isRewardItemAnalyticsEnabled',
+    defaultValue: false,
+  });
