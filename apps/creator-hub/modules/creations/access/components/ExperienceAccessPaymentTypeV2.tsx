@@ -3,7 +3,7 @@ import type { ControllerRenderProps } from 'react-hook-form';
 import { Controller, useFormContext } from 'react-hook-form';
 import { Radio, RadioGroup } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
-import { Typography, Grid, Link, Alert, AlertTitle, Button, OpenInNewIcon } from '@rbx/ui';
+import { Typography, Grid, Link, Alert, AlertTitle, Button } from '@rbx/ui';
 import { FiatProductModerationStatus } from '@modules/clients/develop';
 import FiatPaidAccessChecks from '@modules/fiat-paid-access/components/PaidAccessChecks/PaidAccessChecks';
 import {
@@ -200,8 +200,7 @@ function ExperienceAccessPaymentTypeV2({
                         action={
                           <Button
                             sx={{ whiteSpace: 'nowrap' }}
-                            onClick={() => window.open(FIAT_PAID_ACCESS_LEARN_MORE_URL, '_blank')}
-                            endIcon={<OpenInNewIcon />}>
+                            onClick={() => window.open(FIAT_PAID_ACCESS_LEARN_MORE_URL, '_blank')}>
                             {translate('Action.LearnMoreLinkText')}
                           </Button>
                         }>

@@ -36,6 +36,8 @@ const genericRAQIV2TimeSeriesStackedColumnChartAdapter = ({
 } => {
   const { response, comparisonResponse, periodSummary, comparisonPeriodSummary } =
     combineRAQIV2QueryResponses(responses);
+  // This stacked-column adapter uses comparison responses for summary chips only.
+  // The helper's comparisonSeries is deliberately omitted from chart.series.
   const { series, timestamps, summary } = adaptAllRaqiV2SeriesWithComparisonAndSummary(
     {
       response,

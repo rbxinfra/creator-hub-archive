@@ -23,6 +23,7 @@ import {
   Card,
 } from '@rbx/ui';
 import { useQueryParams } from '@modules/miscellaneous/hooks';
+import { dashboard } from '@modules/miscellaneous/urls/creatorHub';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
 import {
   POLLING_CONSTANTS,
@@ -36,6 +37,7 @@ import useServerManagementV2 from '../../hooks/useServerManagementV2';
 import useUniversePlaces from '../../hooks/useUniversePlaces';
 import type { Place } from '../../types/Place';
 import type { PlaceSummaryV2 } from '../../types/PlaceSummary';
+import { isObservabilityServerManagementPath } from '../../utils/serverManagementRoutes';
 import useToast from '../../utils/useToast';
 import RestartServersModalV2 from '../RestartServersModal/RestartServersModalV2';
 import useSelectablePlacesTableV2Styles from './SelectablePlacesTableV2.styles';
@@ -208,6 +210,7 @@ const SelectablePlacesTableV2: FunctionComponent<Props> = ({
   }, [gameDetails?.id, handleForecastRestart, placesInfo]);
 
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- pre-existing initial load updates local places state asynchronously
     void fetchPlaces();
   }, [fetchPlaces]);
 
@@ -224,11 +227,13 @@ const SelectablePlacesTableV2: FunctionComponent<Props> = ({
 
   useEffect(() => {
     if (clearSelectionTrigger && clearSelectionTrigger > 0) {
+      // oxlint-disable-next-line react/set-state-in-effect -- pre-existing reset driven by the parent's clear-selection trigger
       setSelected([]);
     }
   }, [clearSelectionTrigger]);
 
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- pre-existing pagination reset when the search term changes
     setPage(0);
   }, [search]);
 
@@ -270,9 +275,12 @@ const SelectablePlacesTableV2: FunctionComponent<Props> = ({
 
   const handleViewDetails = useCallback(
     (placeId: number) => {
-      const universeId = String(router.query.id ?? '');
       void router.push(
-        `/dashboard/creations/experiences/${universeId}/server-management/${placeId}/servers`,
+        dashboard.getServerManagementServersUrl(
+          Number(router.query.id),
+          String(placeId),
+          isObservabilityServerManagementPath(router.pathname),
+        ),
       );
     },
     [router],

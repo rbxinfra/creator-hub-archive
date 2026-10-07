@@ -1,9 +1,10 @@
 import type { FC } from 'react';
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Controller, FormProvider, useForm } from 'react-hook-form';
 import {
   Button,
   Dropdown,
+  IconButton,
   Menu,
   MenuItem,
   SheetActions,
@@ -82,18 +83,16 @@ const CustomMetricDrawerContent: FC<CustomMetricDrawerContentProps> = ({
   );
 
   const methods = useForm<CustomMetricDraft>({ defaultValues: initialDraft });
-  const { control, setValue, getValues, reset, watch } = methods;
+  const { control, setValue, setFocus, getValues, reset, watch } = methods;
 
-  // Whether the creator has hand-edited the name. Until then the name tracks the
-  // auto-generated suggestion. An existing metric's name (edit mode) is treated
-  // as already user-owned so we never clobber it.
-  const nameManuallyEditedRef = useRef(mode === 'edit');
+  // Preserve an existing metric's name until the creator explicitly resets it.
+  const [nameManuallyEdited, setNameManuallyEdited] = useState(mode === 'edit');
 
   const draft = watch();
   const category = draft.category;
 
   // Localized copy for the auto-generated name, mirrored into a ref so the
-  // form-change subscription below (created once) always reads the latest
+  // form-change subscription below always reads the latest
   // translations without needing to re-subscribe on every render.
   const autoNameLabelsRef = useRef<AutoMetricNameLabels>({
     calculationLabels: labels.calculationShortLabel,
@@ -110,8 +109,8 @@ const CustomMetricDrawerContent: FC<CustomMetricDrawerContentProps> = ({
   useEffect(() => {
     // oxlint-disable-next-line react/incompatible-library -- react-hook-form watch() returns a subscription the React Compiler cannot safely memoize
     const subscription = watch((_values, { name: changedField }) => {
-      // Skip our own writes / the creator's manual edits to the name field.
-      if (changedField === 'name' || nameManuallyEditedRef.current) {
+      // A full form reset has no field name and must preserve its supplied name.
+      if (!changedField || changedField === 'name' || nameManuallyEdited) {
         return;
       }
       const nextName = buildAutoMetricName(getValues(), autoNameLabelsRef.current);
@@ -120,7 +119,7 @@ const CustomMetricDrawerContent: FC<CustomMetricDrawerContentProps> = ({
       }
     });
     return () => subscription.unsubscribe();
-  }, [watch, getValues, setValue]);
+  }, [watch, getValues, setValue, nameManuallyEdited]);
 
   const handleCategoryChange = useCallback(
     (next: string) => {
@@ -155,9 +154,17 @@ const CustomMetricDrawerContent: FC<CustomMetricDrawerContentProps> = ({
     onClose();
   }, [getValues, onSave, onClose]);
 
+  const handleResetName = useCallback(() => {
+    setNameManuallyEdited(false);
+    setValue('name', buildAutoMetricName(getValues(), autoNameLabelsRef.current), {
+      shouldDirty: true,
+    });
+    setFocus('name');
+  }, [getValues, setValue, setFocus]);
+
   const handleResetAll = useCallback(() => {
+    setNameManuallyEdited(mode === 'edit');
     reset(initialDraft);
-    nameManuallyEditedRef.current = mode === 'edit';
   }, [reset, initialDraft, mode]);
 
   return (
@@ -167,14 +174,18 @@ const CustomMetricDrawerContent: FC<CustomMetricDrawerContentProps> = ({
           {mode === 'edit' ? labels.editTitle : labels.addTitle}
         </SheetTitle>
         <SheetBody>
-          <div className='flex flex-col gap-large'>
+          {/* 32px (size-800) between the major sections per Figma; the gap
+              scale tops out at gap-xxlarge (24px) so this uses an on-token
+              arbitrary value. */}
+          <div className='flex flex-col gap-[var(--size-800)]'>
             <span className='text-label-large content-emphasis'>{labels.definition}</span>
 
-            {/* Source (category) */}
-            <div className='flex flex-col gap-xxsmall'>
-              <span className='text-label-medium content-emphasis'>{labels.sourceLabel}</span>
+            {/* The definition fields sit 24px apart (gap-xxlarge) per Figma. */}
+            <div className='flex flex-col gap-xxlarge'>
+              {/* Source (category) */}
               <Dropdown
                 size='Medium'
+                label={labels.sourceLabel}
                 value={category}
                 isDisabled={disabled}
                 placeholder={labels.sourcePlaceholder}
@@ -185,25 +196,21 @@ const CustomMetricDrawerContent: FC<CustomMetricDrawerContentProps> = ({
                   ))}
                 </Menu>
               </Dropdown>
-            </div>
 
-            {/* Primary selection(s): one dimension-value dropdown per entry — a
+              {/* Primary selection(s): one dimension-value dropdown per entry — a
                 category can expose more than one (funnel = funnel + funnel step).
                 Values fetch from the gateway; a scoped selection (funnel step)
                 stays disabled until the selection it depends on is chosen. */}
-            {PRIMARY_SELECTIONS_BY_CATEGORY[category].map((selection) => {
-              const scopeValue = selection.scopedBy ? draft[selection.scopedBy.field] : null;
-              const scopingFilter =
-                selection.scopedBy && scopeValue
-                  ? [{ dimension: selection.scopedBy.dimension, values: [scopeValue] }]
-                  : undefined;
-              const awaitingScope = selection.scopedBy != null && !scopeValue;
-              return (
-                <div key={selection.field} className='flex flex-col gap-xxsmall'>
-                  <span className='text-label-medium content-emphasis'>
-                    {labels.primaryLabel[selection.field]}
-                  </span>
+              {PRIMARY_SELECTIONS_BY_CATEGORY[category].map((selection) => {
+                const scopeValue = selection.scopedBy ? draft[selection.scopedBy.field] : null;
+                const scopingFilter =
+                  selection.scopedBy && scopeValue
+                    ? [{ dimension: selection.scopedBy.dimension, values: [scopeValue] }]
+                    : undefined;
+                const awaitingScope = selection.scopedBy != null && !scopeValue;
+                return (
                   <Controller
+                    key={selection.field}
                     name={selection.field}
                     control={control}
                     render={({ field }) => (
@@ -213,6 +220,7 @@ const CustomMetricDrawerContent: FC<CustomMetricDrawerContentProps> = ({
                         contextMetrics={CONTEXT_METRICS_BY_CATEGORY[category]}
                         scopingFilter={scopingFilter}
                         multiple={false}
+                        label={labels.primaryLabel[selection.field]}
                         value={field.value ? [field.value] : []}
                         onChange={(nextValues) => field.onChange(nextValues[0] ?? null)}
                         onBlur={field.onBlur}
@@ -221,19 +229,17 @@ const CustomMetricDrawerContent: FC<CustomMetricDrawerContentProps> = ({
                       />
                     )}
                   />
-                </div>
-              );
-            })}
+                );
+              })}
 
-            {/* Calculation */}
-            <div className='flex flex-col gap-xxsmall'>
-              <span className='text-label-medium content-emphasis'>{labels.calculationLabel}</span>
+              {/* Calculation */}
               <Controller
                 name='calculation'
                 control={control}
                 render={({ field }) => (
                   <Dropdown
                     size='Medium'
+                    label={labels.calculationLabel}
                     value={field.value ?? undefined}
                     isDisabled={disabled}
                     placeholder={labels.calculationPlaceholder}
@@ -285,16 +291,33 @@ const CustomMetricDrawerContent: FC<CustomMetricDrawerContentProps> = ({
               control={control}
               render={({ field }) => (
                 <TextInput
+                  ref={field.ref}
+                  size='Medium'
                   label={labels.nameLabel}
                   placeholder={labels.namePlaceholder}
                   helperText={labels.nameHint}
                   maxLength={MAX_CUSTOM_METRIC_NAME_LENGTH}
                   isDisabled={disabled}
                   value={field.value}
+                  onBlur={field.onBlur}
                   onChange={(event) => {
-                    nameManuallyEditedRef.current = true;
+                    setNameManuallyEdited(true);
                     field.onChange(event.currentTarget.value);
                   }}
+                  trailingIconNode={
+                    nameManuallyEdited ? (
+                      <IconButton
+                        type='button'
+                        icon='icon-regular-arrow-spin-counter-clockwise'
+                        ariaLabel={labels.resetName}
+                        variant='Utility'
+                        size='Small'
+                        className='shrink-0'
+                        isDisabled={disabled}
+                        onClick={handleResetName}
+                      />
+                    ) : undefined
+                  }
                 />
               )}
             />

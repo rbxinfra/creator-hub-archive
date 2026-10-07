@@ -19,6 +19,7 @@ import { Item, toastDurationTime } from '@modules/miscellaneous/common';
 import { getUrlForItemType } from '@modules/miscellaneous/urls';
 import { dashboard } from '@modules/miscellaneous/urls/creatorHub';
 import { useGetActivationEligibilityForUniverse } from '@modules/react-query/develop';
+import { resolveServerManagementUrl } from '@modules/server-management/utils/serverManagementRoutes';
 import ItemCardAddToFolderButton from '../../avatarItem/components/ItemCardAddToFolderButton';
 import ItemCardExperienceSubscriptionActivationButton from '../../experienceSubscriptions/components/ItemCardContextMenu/ItemCardExperienceSubscriptionActivationButton';
 import ItemCardExperienceSubscriptionDeactivationButton from '../../experienceSubscriptions/components/ItemCardContextMenu/ItemCardExperienceSubscriptionDeactivationButton';
@@ -501,9 +502,9 @@ const ItemCardContextMenu: FunctionComponent<React.PropsWithChildren<ItemCardCon
       {shouldShowRestartMenu && (
         <TrackedMenuItem
           onClick={() => {
-            // oxlint-disable-next-line rbx/no-router-navigation-in-click-handler -- pre-existing router.push
-            void router.push(
-              `/dashboard/creations/experiences/${creation.universeId}/server-management`,
+            void resolveServerManagementUrl(creation.universeId ?? 0).then((serverManagementUrl) =>
+              // oxlint-disable-next-line rbx/no-router-navigation-in-click-handler -- pre-existing router.push
+              router.push(serverManagementUrl),
             );
             handleClose();
           }}

@@ -1,9 +1,9 @@
-import type { FunctionComponent, SyntheticEvent } from 'react';
+import type { FunctionComponent } from 'react';
 import { useCallback } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { withTranslation, useTranslation } from '@rbx/intl';
-import { Button, Divider, Tab, Tabs } from '@rbx/ui';
+import { Button } from '@rbx/ui';
 import AffiliateProgramBanner from '@modules/affiliate-program/components/AffiliateProgramBanner';
 import AnalyticsQueryParams from '@modules/charts-generic/enums/AnalyticsQueryParams';
 import itemconfigurationClient from '@modules/clients/itemconfiguration';
@@ -15,6 +15,8 @@ import { dashboard } from '@modules/miscellaneous/urls/creatorHub';
 import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import { readQueryValue } from '@modules/miscellaneous/utils/queryToString';
 import useGetMetadata from '@modules/react-query/itemConfiguration/itemConfigurationQueries';
+import ShareLinkType from '@modules/share-links/components/ShareLinkType';
+import ShareLinkTypeChips from '@modules/share-links/components/ShareLinkTypeChips';
 import CreatorRewardsShareLinksAnalytics from './CreatorRewardsShareLinksAnalytics';
 import MarketplaceAffiliateLinksAnalytics from './MarketplaceAffiliateLinksAnalytics';
 import ShareLinksSubTab from './ShareLinksSubTab';
@@ -52,46 +54,54 @@ const ShareLinksTabContent: FunctionComponent = () => {
       ? subTabQueryValue
       : ShareLinksSubTab.ExperienceLinks;
 
-  const onSelectSubTab = useCallback(
-    (_: SyntheticEvent, value: ShareLinksSubTab) => {
+  const onSelectLinkType = useCallback(
+    (linkType: ShareLinkType) => {
       setSubTabQuery({
         ...clearedShareLinksSurfaceQueryParams,
-        [AnalyticsQueryParams.ShareLinksTab]: value,
+        [AnalyticsQueryParams.ShareLinksTab]:
+          linkType === ShareLinkType.Marketplace
+            ? ShareLinksSubTab.MarketplaceLinks
+            : ShareLinksSubTab.ExperienceLinks,
       });
     },
     [setSubTabQuery],
   );
 
-  const manageShareLinksHref = dashboard.getUrl(
-    readQueryValue(query.groupId),
-    undefined,
-    'ShareLink',
-  );
-
-  const manageShareLinksButton = (
-    <Flex>
-      <Button
-        variant='contained'
-        color='secondary'
-        size='large'
-        component={Link}
-        href={manageShareLinksHref}>
-        {translate('Label.ViewShareLinksV2')}
-      </Button>
-    </Flex>
-  );
+  const getManageShareLinksButton = (subTab: ShareLinksSubTab) => {
+    const manageShareLinksHref = dashboard.getUrl(
+      readQueryValue(query.groupId),
+      undefined,
+      'ShareLink',
+    );
+    return (
+      <Flex>
+        <Button
+          variant='contained'
+          color='secondary'
+          size='large'
+          component={Link}
+          href={
+            subTab === ShareLinksSubTab.MarketplaceLinks
+              ? `${manageShareLinksHref}&${AnalyticsQueryParams.ShareLinksTab}=${subTab}`
+              : manageShareLinksHref
+          }>
+          {translate('Label.ViewShareLinksV2')}
+        </Button>
+      </Flex>
+    );
+  };
 
   const experienceLinksContent = (
     <>
       <AffiliateProgramBanner style={{ marginBottom: '24px' }} />
-      {manageShareLinksButton}
+      {getManageShareLinksButton(ShareLinksSubTab.ExperienceLinks)}
       <CreatorRewardsShareLinksAnalytics />
     </>
   );
 
   const marketplaceLinksContent = (
     <>
-      {manageShareLinksButton}
+      {getManageShareLinksButton(ShareLinksSubTab.MarketplaceLinks)}
       <MarketplaceAffiliateLinksAnalytics />
     </>
   );
@@ -104,22 +114,15 @@ const ShareLinksTabContent: FunctionComponent = () => {
 
   return (
     <AnalyticsTabContentLayout controls={[]}>
-      <Tabs
-        value={selectedSubTab}
-        onChange={onSelectSubTab}
-        orientation='horizontal'
-        variant='scrollable'
-        data-testid='share-links-sub-tabs'>
-        <Tab
-          label={translate('Label.ExperienceAffiliateLinks')}
-          value={ShareLinksSubTab.ExperienceLinks}
-        />
-        <Tab
-          label={translate('Label.MarketplaceAffiliateLinks')}
-          value={ShareLinksSubTab.MarketplaceLinks}
-        />
-      </Tabs>
-      <Divider className='margin-bottom-medium' />
+      <ShareLinkTypeChips
+        value={
+          selectedSubTab === ShareLinksSubTab.MarketplaceLinks
+            ? ShareLinkType.Marketplace
+            : ShareLinkType.Experience
+        }
+        onChange={onSelectLinkType}
+        className='margin-bottom-large'
+      />
       {selectedSubTab === ShareLinksSubTab.ExperienceLinks
         ? experienceLinksContent
         : marketplaceLinksContent}

@@ -31,7 +31,7 @@ class ShopsApiClient {
   }
 
   async getShopFeatureEligibility(initOverrides?: RequestInit) {
-    return this.shopsCreatorApi.v1EligibilityGet({}, initOverrides);
+    return this.shopsCreatorApi.v1EligibilityGet(initOverrides);
   }
 
   async listShopsByScope(

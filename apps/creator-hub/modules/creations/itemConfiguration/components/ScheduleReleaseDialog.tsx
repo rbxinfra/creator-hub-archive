@@ -159,7 +159,7 @@ function ScheduleReleaseDialog({
       return undefined;
     }
     return tPendingTranslation(
-      'This license allows sale between {start} and {end}.',
+      'This license agreement allows sale between {start} and {end}.',
       'Caption showing the sale window set by a time-bound license agreement with both a start and end time',
       translationKey('Message.LicenseAgreementScheduleBetween', TranslationNamespace.ConfigureItem),
       {

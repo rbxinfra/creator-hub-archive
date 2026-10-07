@@ -48,6 +48,9 @@ export const developerForum = {
 
 export type TConfigurableItem = Item.Game | Item.Bundle | Item.CatalogAsset;
 
+const getServerManagementBaseUrl = (universeId: number, isObservabilityRoute: boolean) =>
+  `/dashboard/creations/experiences/${universeId}${isObservabilityRoute ? '/observability' : ''}/server-management`;
+
 export const dashboard = {
   getUrl: (groupId?: string, assetType?: Exclude<Asset, 'Place' | 'Event'>, activeTab?: string) => {
     const params: Record<string, string> = {
@@ -262,10 +265,20 @@ export const dashboard = {
   getExtendedServicesUnlock: (universeId: number) =>
     `/dashboard/creations/experiences/${universeId}/extended-services`,
   getPaymentsUrl: () => `/dashboard/payments`,
-  getServerManagementUrl: (universeId: number) =>
-    `/dashboard/creations/experiences/${universeId}/server-management`,
-  getServerManagementDetailsUrl: (universeId: number, placeId: string, jobId: string) =>
-    `/dashboard/creations/experiences/${universeId}/server-management/${placeId}/servers/${jobId}/details`,
+  getServerManagementUrl: (universeId: number, isObservabilityRoute = false) =>
+    getServerManagementBaseUrl(universeId, isObservabilityRoute),
+  getServerManagementServersUrl: (
+    universeId: number,
+    placeId: string,
+    isObservabilityRoute = false,
+  ) => `${getServerManagementBaseUrl(universeId, isObservabilityRoute)}/${placeId}/servers`,
+  getServerManagementDetailsUrl: (
+    universeId: number,
+    placeId: string,
+    jobId: string,
+    isObservabilityRoute = false,
+  ) =>
+    `${getServerManagementBaseUrl(universeId, isObservabilityRoute)}/${placeId}/servers/${jobId}/details`,
   getClientSessionsUrl: (universeId: number) =>
     `/dashboard/creations/experiences/${universeId}/observability/client-sessions`,
   getClientSessionDetailsUrl: (universeId: number, sessionId: string) =>

@@ -283,7 +283,12 @@ const ClientSessionMetadata: FC<ClientSessionMetadataProps> = ({ universeId, ses
       {data != null && (
         <Button asChild variant='Emphasis' size='Medium'>
           <NextLink
-            href={dashboard.getServerManagementDetailsUrl(universeId, data.placeId, data.jobId)}
+            href={dashboard.getServerManagementDetailsUrl(
+              universeId,
+              data.placeId,
+              data.jobId,
+              true,
+            )}
             target='_blank'
             rel='noopener noreferrer'>
             {viewServerLogsLabel}

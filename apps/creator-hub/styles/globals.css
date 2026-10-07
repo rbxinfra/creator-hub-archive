@@ -2601,6 +2601,9 @@
 .max-width-\[1085px\] {
   max-width: 1085px;
 }
+.max-width-\[1086px\] {
+  max-width: 1086px;
+}
 .max-width-\[1200px\] {
   max-width: 1200px;
 }
@@ -4392,6 +4395,9 @@
 }
 .icon-filled-arrow-small-up {
   --svg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' width='32' height='32'%3E%3Cpath d='M9.93942 11.0605C9.3904 10.5115 9.35579 9.64284 9.83591 9.05368L9.93942 8.93942L14.9394 3.93942L15.0537 3.83591C15.6428 3.35579 16.5115 3.3904 17.0605 3.93942L22.0605 8.93942C22.6463 9.52521 22.6463 10.4747 22.0605 11.0605C21.4747 11.6463 20.5252 11.6463 19.9394 11.0605L17.5 8.62106L17.5 27C17.5 27.8284 16.8284 28.5 16 28.5C15.1715 28.5 14.5 27.8284 14.5 27L14.5 8.62106L12.0605 11.0605L11.9463 11.164C11.3571 11.6442 10.4884 11.6095 9.93942 11.0605Z' fill='black'/%3E%3C/svg%3E");
+}
+.icon-regular-arrow-spin-counter-clockwise {
+  --svg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' width='32' height='32'%3E%3Cpath d='M16 2C23.732 2 30 8.26801 30 16C30 23.732 23.732 30 16 30C12.2388 30 8.82213 28.5155 6.30762 26.1025C5.90917 25.7202 5.89601 25.087 6.27832 24.6885C6.66069 24.29 7.2939 24.2769 7.69238 24.6592C9.84944 26.7292 12.7753 28 16 28C22.6274 28 28 22.6274 28 16C28 9.37258 22.6274 4 16 4C11.1586 4 6.98476 6.86736 5.08789 11H9C9.55228 11 10 11.4477 10 12C10 12.5523 9.55228 13 9 13H3C2.44772 13 2 12.5523 2 12V6C2 5.44772 2.44772 5 3 5C3.55228 5 4 5.44772 4 6V8.78516C6.44909 4.72049 10.906 2 16 2Z' fill='black'/%3E%3C/svg%3E");
 }
 .icon-filled-arrow-spin-counter-clockwise {
   --svg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' width='32' height='32'%3E%3Cpath d='M16 1.5C24.0081 1.5 30.5 7.99187 30.5 16C30.5 24.0081 24.0081 30.5 16 30.5C12.1046 30.5 8.56483 28.9617 5.96094 26.4629C5.36357 25.8893 5.34448 24.9394 5.91797 24.3418C6.49161 23.7444 7.44146 23.7253 8.03906 24.2988C10.1067 26.2829 12.9096 27.5 16 27.5C22.3513 27.5 27.5 22.3513 27.5 16C27.5 9.64873 22.3513 4.5 16 4.5C12.063 4.5 8.58728 6.47965 6.51367 9.5H9C9.82843 9.5 10.5 10.1716 10.5 11C10.5 11.8284 9.82843 12.5 9 12.5H3C2.17157 12.5 1.5 11.8284 1.5 11V5C1.5 4.17157 2.17157 3.5 3 3.5C3.82843 3.5 4.5 4.17157 4.5 5V7.16992C7.14979 3.72368 11.3137 1.5 16 1.5Z' fill='black'/%3E%3C/svg%3E");
@@ -6185,6 +6191,9 @@
 .\[width\:min\(640px\2c calc\(100vw-40px\)\)\] {
   width: min(640px, calc(100vw - 40px));
 }
+.\[word-break\:break-all\] {
+  word-break: break-all;
+}
 .\[word-break\:break-word\] {
   word-break: break-word;
 }
@@ -6619,6 +6628,10 @@ html.studio-webview.dark-theme,
   border-style: solid;
   border-width: var(--stroke-standard);
   box-sizing: border-box;
+}
+
+.data-\[state\=open\]\:stroke-system-emphasis[data-state="open"] {
+  border-color: var(--color-system-emphasis);
 }
 
 .data-\[state\=active\]\:content-inverse-emphasis[data-state="active"] {

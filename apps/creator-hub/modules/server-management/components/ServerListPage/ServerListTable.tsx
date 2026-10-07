@@ -28,6 +28,7 @@ import {
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import { dashboard } from '@modules/miscellaneous/urls/creatorHub';
 import { PAGINATION_CONSTANTS, POLLING_CONSTANTS } from '../../constants';
 import useGameServers from '../../hooks/useGameServers';
 import { seedServerSummary } from '../../hooks/useServerSummary';
@@ -38,6 +39,7 @@ import formatUptime from '../../utils/formatUptime';
 import { isRetriableGatewayError } from '../../utils/listGameServersWithRetry';
 import { formatStartTime } from '../../utils/RestartActivityUtils';
 import { joinGameInstance, shutdownGameInstance } from '../../utils/ServerActions';
+import { isObservabilityServerManagementPath } from '../../utils/serverManagementRoutes';
 import { getStatusDescriptionKey } from '../../utils/serverStatus';
 import { syncTableStateToUrl, urlParamsToTableState } from '../../utils/urlServerFilterParams';
 import useToast from '../../utils/useToast';
@@ -542,7 +544,12 @@ const ServerListTable: FunctionComponent<ServerListTableProps> = ({
 
       const idParam = router.query.id;
       const universeId = Array.isArray(idParam) ? idParam[0] : idParam;
-      const detailsPath = `/dashboard/creations/experiences/${universeId}/server-management/${placeId}/servers/${server.jobId}/details`;
+      const detailsPath = dashboard.getServerManagementDetailsUrl(
+        Number(universeId),
+        String(placeId),
+        server.jobId,
+        isObservabilityServerManagementPath(router.pathname),
+      );
       seedServerSummary(
         queryClient,
         { universeId, placeId, jobId: server.jobId },

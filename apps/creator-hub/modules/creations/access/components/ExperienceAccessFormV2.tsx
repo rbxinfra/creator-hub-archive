@@ -770,7 +770,7 @@ function ExperienceAccessFormV2({
                     target='_blank'
                     variant='Inline'
                     underline='always'
-                    isExternal>
+                    isExternal={false}>
                     {chunks}
                   </FoundationLink>
                 );
@@ -830,26 +830,7 @@ function ExperienceAccessFormV2({
           )}
         </ExperienceAccessSection>
 
-        <ExperienceAccessSection
-          title={translate('Heading.AdditionalSettings')}
-          description={translateHTML('Message.LearnMoreAboutPlaceAccessControls', [
-            {
-              opening: 'linkStart',
-              closing: 'linkEnd',
-              content(chunks) {
-                return (
-                  <FoundationLink
-                    href={TELEPORT_LEARN_MORE_URL}
-                    target='_blank'
-                    variant='Inline'
-                    underline='always'
-                    isExternal>
-                    {chunks}
-                  </FoundationLink>
-                );
-              },
-            },
-          ])}>
+        <ExperienceAccessSection title={translate('Heading.AdditionalSettings')}>
           <div>
             <Controller
               name='isPrivateServersAllowed'

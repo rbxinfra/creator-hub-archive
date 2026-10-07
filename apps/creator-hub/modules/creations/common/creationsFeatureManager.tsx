@@ -257,7 +257,19 @@ const serverManagementFeature: Feature<CreationsFeatureSettings> = {
   path: '/server-management',
   sectionTitleKey: 'Heading.Access',
   isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
-    process.env.buildTarget !== 'luobu' && (settings?.canConfigure ?? false),
+    process.env.buildTarget !== 'luobu' &&
+    (settings?.canConfigure ?? false) &&
+    !(settings?.isClientSessionsEnabled ?? false),
+};
+
+const observabilityServerManagementFeature: Feature<CreationsFeatureSettings> = {
+  ...serverManagementFeature,
+  key: 'observabilityServerManagement',
+  path: '/observability/server-management',
+  isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
+    process.env.buildTarget !== 'luobu' &&
+    (settings?.canConfigure ?? false) &&
+    (settings?.isClientSessionsEnabled ?? false),
 };
 
 const clientSessionsFeature: Feature<CreationsFeatureSettings> = {
@@ -834,12 +846,12 @@ const configureCategoryFeature: Feature<CreationsFeatureSettings> = {
 };
 creationsFeatureManager.addFeature(configureCategoryFeature);
 
-// Observability — Client Sessions when isClientSessionsEnabled
+// Observability — Client Sessions and Server Management when isClientSessionsEnabled
 const observabilityCategoryFeature: Feature<CreationsFeatureSettings> = {
   key: 'observabilityCategory',
   nameKey: 'Heading.Observability',
   displayName: 'Observability',
-  subFeatures: [clientSessionsFeature],
+  subFeatures: [clientSessionsFeature, observabilityServerManagementFeature],
   isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
     (settings?.isClientSessionsEnabled ?? false) &&
     (observabilityCategoryFeature.subFeatures

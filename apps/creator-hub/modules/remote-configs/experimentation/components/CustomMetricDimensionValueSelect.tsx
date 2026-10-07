@@ -49,6 +49,10 @@ export type CustomMetricDimensionValueSelectProps = {
   isDisabled?: boolean;
   hasError?: boolean;
   hint?: string;
+  // Optional native field label rendered above the select (with the same
+  // label-to-input spacing the foundation inputs use). Used by the drawer's
+  // primary-selection field so it matches the other definition fields.
+  label?: string;
 };
 
 /**
@@ -80,6 +84,7 @@ const CustomMetricDimensionValueSelect: FC<CustomMetricDimensionValueSelectProps
   isDisabled = false,
   hasError = false,
   hint,
+  label,
 }) => {
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
   const {
@@ -137,6 +142,7 @@ const CustomMetricDimensionValueSelect: FC<CustomMetricDimensionValueSelectProps
     return (
       <FoundationLikeMultiSelect
         size='Medium'
+        label={label}
         placeholder={statusPlaceholder}
         value={value}
         onValueChange={onChange}
@@ -164,6 +170,7 @@ const CustomMetricDimensionValueSelect: FC<CustomMetricDimensionValueSelectProps
   return (
     <Dropdown
       size='Medium'
+      label={label}
       placeholder={statusPlaceholder}
       value={dropdownValue}
       isDisabled={isChoiceDisabled}

@@ -2,13 +2,13 @@ import type { NextRouter } from 'next/router';
 import type AnalyticsQueryParams from '@modules/charts-generic/enums/AnalyticsQueryParams';
 import { creatorHub } from '@modules/miscellaneous/urls';
 
-type AnalyticsRouterQueryParams = AnalyticsQueryParams | 'id';
+type RouterQueryParams = AnalyticsQueryParams | 'id' | 'placeId' | 'jobId';
 
 export type TUrlRedirectSetting = {
   oldUrl: string;
   getNewUrl: (query: NextRouter['query']) => string | null;
   preserveQueryParams: boolean;
-  queryParamsToIgnore?: AnalyticsRouterQueryParams[];
+  queryParamsToIgnore?: RouterQueryParams[];
 };
 
 const urlRedirectSettings: TUrlRedirectSetting[] = [
@@ -62,6 +62,36 @@ const urlRedirectSettings: TUrlRedirectSetting[] = [
     getNewUrl: (query) => creatorHub.dashboard.getAnalyticsAgentUrl(Number(query.id)),
     preserveQueryParams: true,
     queryParamsToIgnore: ['id'],
+  },
+  {
+    oldUrl: '/dashboard/creations/experiences/[id]/server-management',
+    getNewUrl: (query) => creatorHub.dashboard.getServerManagementUrl(Number(query.id), true),
+    preserveQueryParams: true,
+    queryParamsToIgnore: ['id'],
+  },
+  {
+    oldUrl: '/dashboard/creations/experiences/[id]/server-management/[placeId]/servers',
+    getNewUrl: (query) =>
+      creatorHub.dashboard.getServerManagementServersUrl(
+        Number(query.id),
+        String(query.placeId),
+        true,
+      ),
+    preserveQueryParams: true,
+    queryParamsToIgnore: ['id', 'placeId'],
+  },
+  {
+    oldUrl:
+      '/dashboard/creations/experiences/[id]/server-management/[placeId]/servers/[jobId]/details',
+    getNewUrl: (query) =>
+      creatorHub.dashboard.getServerManagementDetailsUrl(
+        Number(query.id),
+        String(query.placeId),
+        String(query.jobId),
+        true,
+      ),
+    preserveQueryParams: true,
+    queryParamsToIgnore: ['id', 'placeId', 'jobId'],
   },
 ];
 

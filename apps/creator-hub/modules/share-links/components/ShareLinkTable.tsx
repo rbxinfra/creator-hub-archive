@@ -1,6 +1,6 @@
-import { useRouter } from 'next/router';
 import type { FunctionComponent } from 'react';
 import { useCallback, useState } from 'react';
+import { useRouter } from 'next/router';
 import type { AffiliateLink } from '@rbx/client-affiliate-links-api/v1';
 import { Locale, useLocalization, useTranslation } from '@rbx/intl';
 import type { TTablePaginationProps } from '@rbx/ui';
@@ -15,8 +15,6 @@ import {
   TableFooter,
   TablePagination,
   Link,
-  makeStyles,
-  tableCellClasses,
   FileCopyOutlinedIcon,
   EditOutlinedIcon,
   VanityLinkIcon,
@@ -29,54 +27,7 @@ import buildExperienceAnalyticsUrlWithParams from '@modules/charts-generic/utils
 import useCurrentOrganization from '@modules/group/hooks/useCurrentOrganization';
 import { formatDate } from '@modules/miscellaneous/utils/dateUtils';
 import getShareLink from './getShareLink';
-
-const useShareLinkTableStyles = makeStyles()((theme) => ({
-  tableContainer: {
-    overflowX: 'auto',
-    whiteSpace: 'nowrap',
-    [`& .${tableCellClasses.root}`]: {
-      overflow: 'hidden',
-      textOverflow: 'ellipsis',
-      whiteSpace: 'nowrap',
-      width: 'fit-content',
-      maxWidth: 300,
-    },
-  },
-
-  shrinkingTableCell: {
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-    whiteSpace: 'nowrap',
-    maxWidth: 0,
-    minWidth: 250,
-  },
-  actionColumn: {
-    width: 36,
-    textAlign: 'right',
-    visibility: 'visible',
-    '@media (hover: hover)': {
-      ':not(:hover)': {
-        opacity: 0,
-      },
-    },
-  },
-  actionColumnVisible: {
-    opacity: 1,
-  },
-  hoveredRowBackground: {
-    backgroundColor: theme.palette.states.hover,
-  },
-  icon: {
-    marginLeft: 8,
-  },
-  iconRow: {
-    display: 'flex',
-    alignItems: 'center',
-  },
-  iconWrapper: {
-    display: 'inline-flex',
-  },
-}));
+import useShareLinkTableStyles from './ShareLinkTable.styles';
 
 type TShareLinkTableProps = {
   shareLinks: AffiliateLink[];
@@ -130,7 +81,7 @@ const ShareLinkTable: FunctionComponent<TShareLinkTableProps> = ({
         affiliateLink.universe?.universeId,
       );
 
-      router.push(url);
+      void router.push(url);
     },
     [router],
   );

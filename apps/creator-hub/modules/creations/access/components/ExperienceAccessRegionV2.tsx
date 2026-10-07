@@ -29,7 +29,7 @@ function ExperienceAccessRegionV2({ methods: { control }, allCountries }: Props)
                 target='_blank'
                 variant='Inline'
                 underline='always'
-                isExternal>
+                isExternal={false}>
                 {chunks}
               </Link>
             );

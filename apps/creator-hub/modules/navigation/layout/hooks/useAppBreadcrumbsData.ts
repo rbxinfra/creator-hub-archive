@@ -67,6 +67,7 @@ export default function useAppBreadcrumbsData() {
       environmentId: environmentId ?? undefined,
       experimentId: experimentId ?? undefined,
       lookId: lookId ?? undefined,
+      pathname,
     } satisfies getLinkPathParams;
   }, [
     id,
@@ -82,6 +83,7 @@ export default function useAppBreadcrumbsData() {
     environmentId,
     experimentId,
     lookId,
+    pathname,
   ]);
 
   return {

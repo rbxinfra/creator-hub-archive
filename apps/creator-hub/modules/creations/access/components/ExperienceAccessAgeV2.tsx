@@ -30,7 +30,7 @@ function ExperienceAccessAgeV2({ methods }: Props) {
                 target='_blank'
                 variant='Inline'
                 underline='always'
-                isExternal>
+                isExternal={false}>
                 {chunks}
               </Link>
             );

@@ -22,6 +22,7 @@ import {
 import { Item, itemFullNameKeys, itemTypeToSingularNameKeys } from '@modules/miscellaneous/common';
 import { creatorHub } from '@modules/miscellaneous/urls';
 import { dashboard } from '@modules/miscellaneous/urls/creatorHub';
+import { isObservabilityServerManagementPath } from '@modules/server-management/utils/serverManagementRoutes';
 import BreadcrumbItemType from '../enums/BreadcrumbsItemType';
 
 export type BreadcrumbItemDetails = {
@@ -62,6 +63,7 @@ export type getLinkPathParams = {
   experienceSubscriptionId?: string;
   lookId?: string;
   alertId?: string;
+  pathname?: string;
 };
 
 const createNameWithTranslate = (
@@ -920,7 +922,10 @@ export const RouterParseItemToBreadcrumbItemDetails: { [key: string]: Breadcrumb
     },
     breadcrumbType: BreadcrumbItemType.ServerManagement,
     getLinkPath: (getLinkPathParams) => {
-      return dashboard.getServerManagementUrl(Number(getLinkPathParams.baseId));
+      return dashboard.getServerManagementUrl(
+        Number(getLinkPathParams.baseId),
+        isObservabilityServerManagementPath(getLinkPathParams.pathname ?? ''),
+      );
     },
   },
   'client-sessions': {

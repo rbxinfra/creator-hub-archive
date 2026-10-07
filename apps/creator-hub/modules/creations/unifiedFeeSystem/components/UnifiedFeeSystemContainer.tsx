@@ -43,6 +43,7 @@ import {
 } from '../helper/UnifiedFeeSystemHelper';
 import { useAgreementById } from '../hooks/useAgreementById';
 import { useRestockState } from '../hooks/useRestockState';
+import { useSelectableLicenseAgreements } from '../hooks/useSelectableLicenseAgreements';
 import ItemAttributes from './ItemAttributes';
 import ItemAttributesPostPublish from './ItemAttributesPostPublish';
 import ItemDetails from './ItemDetails';
@@ -151,6 +152,15 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
     isAvatarItemLicensingEnabled &&
     licensingInfo?.state != null &&
     LICENSING_STATES_WITH_AGREEMENT.has(licensingInfo.state);
+  const isItemCollectible = itemDetails?.item?.isCollectible ?? false;
+  const { agreements: selectableAgreements } = useSelectableLicenseAgreements({
+    creatorType: isGroup ? CreatorType.Group : CreatorType.User,
+    creatorId: creatorTargetId != null ? creatorTargetId.toString() : '',
+    enabled: isAvatarItemLicensingEnabled && !isItemCollectible,
+  });
+  const shouldShowLicensePicker =
+    isAvatarItemLicensingEnabled &&
+    (isItemCollectible ? hasLinkedAgreementFromReadPath : selectableAgreements.length > 0);
   const { agreement: agreementFromReadPathQuery } = useAgreementById({
     creatorType: isGroup ? CreatorType.Group : CreatorType.User,
     creatorId: creatorTargetId != null ? creatorTargetId.toString() : '',
@@ -653,12 +663,12 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
     // ItemAttributesPostPublish construct the component. Gated on the backend licensing flag.
     // `disabled` is keyed off the synchronous `item.isCollectible` flag (not the async
     // `isCollectible` state) so published items never briefly fire the agreements fetch.
-    const isItemCollectible = itemDetails?.item?.isCollectible ?? false;
     const licensePickerBaseProps: Omit<LicensePickerProps, 'disabled'> | null =
-      (collectiblesMetadata?.isAvatarItemLicensingEnabled ?? false)
+      shouldShowLicensePicker
         ? {
             creatorType: isGroup ? CreatorType.Group : CreatorType.User,
             creatorId: creatorTargetId != null ? creatorTargetId.toString() : '',
+            agreements: isItemCollectible ? undefined : selectableAgreements,
             selectedAgreement,
             onSelect: handleAgreementSelect,
           }
@@ -927,6 +937,9 @@ function UnifiedFeeSystemContainer(props: UnifiedFeeSystemContainerProps) {
     handleAgreementSelect,
     relevantAgreement,
     isAvatarItemLicensingEnabled,
+    isItemCollectible,
+    selectableAgreements,
+    shouldShowLicensePicker,
     resaleDisallowedByAgreement,
     licenseAgreementQuotaExceeded,
     isReadPathAgreementUnresolved,

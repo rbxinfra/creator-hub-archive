@@ -2,7 +2,7 @@ import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import { CustomMetricCategory } from '../types/CustomMetric';
+import { CustomMetricCategory, MAX_CUSTOM_METRIC_NAME_LENGTH } from '../types/CustomMetric';
 import { CustomMetricCalculation } from '../types/CustomMetricCalculation';
 import type { PrimarySelectionField } from '../utils/customMetricDraft';
 
@@ -32,6 +32,7 @@ export type CustomMetricDrawerLabels = {
   save: string;
   cancel: string;
   resetAll: string;
+  resetName: string;
 };
 
 /**
@@ -344,15 +345,24 @@ const useCustomMetricDrawerLabels = (): CustomMetricDrawerLabels => {
       ),
     ),
     nameHint: tPendingTranslation(
-      'Auto-generated based on your selections. You can edit or reset this anytime.',
-      'Helper text under the metric name field in the custom metric drawer.',
+      'Auto-generated based on your selections. Edit or reset anytime. Max {maxLength} characters.',
+      'Helper text under the metric name field; {maxLength} is the maximum name length.',
       translationKey(
-        'Message.ExperimentCreation.CustomMetricNameHint',
+        'Message.CustomMetric.NameHintWithLimit',
         TranslationNamespace.UniverseConfigAndExperimentation,
       ),
+      { maxLength: String(MAX_CUSTOM_METRIC_NAME_LENGTH) },
     ),
     save: translate(translationKey('Action.Save', TranslationNamespace.Controls)),
     cancel: translate(translationKey('Action.Cancel', TranslationNamespace.Controls)),
+    resetName: tPendingTranslation(
+      'Reset metric name',
+      'Restore the generated metric name without changing its definition.',
+      translationKey(
+        'Action.CustomMetric.ResetName',
+        TranslationNamespace.UniverseConfigAndExperimentation,
+      ),
+    ),
     resetAll: tPendingTranslation(
       'Reset all',
       'Button that resets all fields in the custom metric drawer.',

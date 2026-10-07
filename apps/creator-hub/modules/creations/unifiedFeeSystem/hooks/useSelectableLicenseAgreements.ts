@@ -5,7 +5,9 @@ import type {
   HydratedListAgreementResponse,
 } from '@rbx/client-content-licensing-api/v1';
 import { AgreementStatus, LicenseType } from '@rbx/client-content-licensing-api/v1';
+import { StatusCodes } from '@rbx/core';
 import contentLicensingClient from '@modules/clients/contentLicensing';
+import { getErrorStatus } from '@modules/clients/utils/errorHelpers';
 
 export const listAgreementsByCreatorKey = 'contentLicensingApiClient/listAgreementsByCreator';
 
@@ -31,6 +33,21 @@ const RELEVANT_STATUSES: ReadonlySet<AgreementStatus> = new Set([
 // Marketplace-sale agreements per creator are few; a single generous page covers them.
 // If a creator ever exceeds this, pagination would need to be added (CL follow-up).
 const PAGE_SIZE = 100;
+const RETRIABLE_FAILURE_COUNT = 2;
+const RETRIABLE_STATUS_CODES: ReadonlySet<number> = new Set([
+  StatusCodes.BAD_GATEWAY,
+  StatusCodes.GATEWAY_TIMEOUT,
+  StatusCodes.REQUEST_TIMEOUT,
+  StatusCodes.INTERNAL_SERVER_ERROR,
+  StatusCodes.SERVICE_UNAVAILABLE,
+]);
+
+function shouldRetryAgreementList(failureCount: number, error: unknown): boolean {
+  const status = getErrorStatus(error);
+  return (
+    failureCount < RETRIABLE_FAILURE_COUNT && status != null && RETRIABLE_STATUS_CODES.has(status)
+  );
+}
 
 export function isRelevantAgreement(agreement: HydratedListAgreementResponse): boolean {
   return (
@@ -68,6 +85,7 @@ export function useSelectableLicenseAgreements({
   const query = useQuery({
     queryKey: [listAgreementsByCreatorKey, creatorType, creatorId],
     enabled: enabled && creatorId !== '',
+    retry: shouldRetryAgreementList,
     queryFn: () =>
       contentLicensingClient.listAgreementsByCreator(creatorType, creatorId, PAGE_SIZE),
   });

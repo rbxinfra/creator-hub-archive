@@ -20,11 +20,8 @@ const ForYouRecommendationsSection: FC<Props> = ({
   onCheckedChange,
 }) => {
   const { translateWithNamespace } = useTranslation();
-  const heading = translateWithNamespace(
-    TranslationNamespace.Access,
-    'Heading.ForYouRecommendations',
-  );
-  const label = translateWithNamespace(TranslationNamespace.ExperienceReleases, 'Label.OptOut');
+  const heading = translateWithNamespace(TranslationNamespace.Access, 'Heading.Recommendations');
+  const label = translateWithNamespace(TranslationNamespace.ExperienceReleases, 'Label.Unlisted');
   const description = translateWithNamespace(
     TranslationNamespace.ExperienceReleases,
     'Description.Unlisted',

@@ -2,17 +2,20 @@ import type { NextLayoutPage } from 'next';
 import { Translate } from '@rbx/intl';
 import Authenticated from '@modules/authentication/Authenticated';
 import getCreationsPageLayout from '@modules/creations/common/implementations/getCreationsPageLayout';
-import ServerManagementPage from '@modules/server-management/pages/ServerManagementPageContainer';
+import ServerManagementRouteGate from '../components/ServerManagementRouteGate';
+import ServerManagementPage from './ServerManagementPageContainer';
 
-const ServerManagement: NextLayoutPage = () => {
+const ServerManagementRoute: NextLayoutPage = () => {
   return (
     <Authenticated>
-      <ServerManagementPage />
+      <ServerManagementRouteGate>
+        <ServerManagementPage />
+      </ServerManagementRouteGate>
     </Authenticated>
   );
 };
 
-ServerManagement.getPageLayout = (page) =>
+ServerManagementRoute.getPageLayout = (page) =>
   getCreationsPageLayout(page, {
     title: (
       <Translate
@@ -21,6 +24,6 @@ ServerManagement.getPageLayout = (page) =>
       />
     ),
   });
-ServerManagement.loggerConfig = { rosId: RosTeams.ServerManagement };
+ServerManagementRoute.loggerConfig = { rosId: RosTeams.ServerManagement };
 
-export default ServerManagement;
+export default ServerManagementRoute;

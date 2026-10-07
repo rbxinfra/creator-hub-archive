@@ -43,7 +43,11 @@ const FINANCES_PATHS = [
   '/dashboard/group/revenue-share-agreements',
 ];
 
-const CREATOR_WALLETS_FINANCES_PATHS = ['/dashboard/finance/overview', '/dashboard/roblox-cash'];
+const CREATOR_WALLETS_FINANCES_PATHS = [
+  '/dashboard/finance/analytics',
+  '/dashboard/finance/overview',
+  '/dashboard/roblox-cash',
+];
 
 export const isFinancesPath = (pathname: string, showCreatorWallets: boolean): boolean =>
   FINANCES_PATHS.includes(pathname) ||

@@ -1,0 +1,64 @@
+import type { AffiliateLink, ListLinksResponse } from '@rbx/client-creator-links-service/v1';
+import { CreatorLinksApi } from '@rbx/client-creator-links-service/v1';
+import { createClientConfiguration } from './utils/createClientConfiguration';
+
+export type {
+  AffiliateLink as CreatorLink,
+  ListLinksResponse as ListCreatorLinksResponse,
+} from '@rbx/client-creator-links-service/v1';
+
+/** What a creator link points at. */
+export type CreatorLinkTargetType = 'asset' | 'bundle' | 'look';
+
+/** Lifecycle status of a creator link. */
+export type CreatorLinkStatus = 'active' | 'inactive';
+
+/** Owner of a creator link; omit both to use the signed-in user. */
+export type CreatorLinkOwner = { ownerUserId?: number; ownerGroupId?: number };
+
+export type CreateCreatorLinkParams = CreatorLinkOwner & {
+  targetId: string;
+  targetType: CreatorLinkTargetType;
+  linkName?: string;
+};
+
+export type ListCreatorLinksParams = CreatorLinkOwner & {
+  targetId?: string;
+  targetType?: CreatorLinkTargetType;
+  /** Omit to list links in any status. */
+  status?: CreatorLinkStatus;
+  pageSize?: number;
+  pageToken?: string;
+};
+
+/** Creator share links for Marketplace items (creator-links-service). */
+export class CreatorLinksClient {
+  private creatorLinksApi: CreatorLinksApi;
+
+  constructor() {
+    this.creatorLinksApi = new CreatorLinksApi(
+      createClientConfiguration('creator-links', 'bedev2'),
+    );
+  }
+
+  createLink(params: CreateCreatorLinkParams): Promise<AffiliateLink> {
+    return this.creatorLinksApi.creatorLinksCreateLink({ creatorLinksCreateLinkRequest: params });
+  }
+
+  listLinks(params: ListCreatorLinksParams = {}): Promise<ListLinksResponse> {
+    return this.creatorLinksApi.creatorLinksListLinks(params);
+  }
+
+  getLink(linkId: string): Promise<AffiliateLink> {
+    return this.creatorLinksApi.creatorLinksGetLink({ linkId });
+  }
+
+  /** Deactivates the link; succeeds for links that are already inactive or missing. */
+  deleteLink(linkId: string): Promise<void> {
+    return this.creatorLinksApi.creatorLinksDeleteLink({ linkId });
+  }
+}
+
+const creatorLinksClient = new CreatorLinksClient();
+
+export default creatorLinksClient;

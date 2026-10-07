@@ -7,11 +7,14 @@ import type {
 import { withTranslation } from '@rbx/intl';
 import { Dialog } from '@rbx/ui';
 import { useAffiliateProgram } from '@modules/affiliate-program/providers/AffiliateProgramProvider';
+import type { CreatorLink } from '@modules/clients/creatorLinks';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import CreatedShareLinkDialog from './CreatedShareLinkDialog';
+import CreateMarketplaceShareLinkDialog from './CreateMarketplaceShareLinkDialog';
 import CreateShareLinkDialog from './CreateShareLinkDialog';
 import EditShareLinkDialog from './EditShareLinkDialog';
 import getShareLink from './getShareLink';
+import ShareLinkType from './ShareLinkType';
 
 export type TCreateShareLinkRequestProps = {
   campaignName: string;
@@ -20,6 +23,9 @@ export type TCreateShareLinkRequestProps = {
 
 type TShareLinkDialogProps = {
   isOpen: boolean;
+  linkType?: ShareLinkType;
+  createdMarketplaceShareUrl?: string;
+  onCreateMarketplaceLink?: (link: CreatorLink) => void;
   close: VoidFunction;
   copyLink: (link: string) => void;
   onCreateOrUpdateLink: (link: CreateAffiliateLinkResponseAffiliateLink) => void;
@@ -33,6 +39,9 @@ type TShareLinkDialogProps = {
 
 const ShareLinkDialog: FunctionComponent<TShareLinkDialogProps> = ({
   isOpen,
+  linkType = ShareLinkType.Experience,
+  createdMarketplaceShareUrl,
+  onCreateMarketplaceLink,
   close,
   getUniverseId,
   copyLink,
@@ -43,13 +52,17 @@ const ShareLinkDialog: FunctionComponent<TShareLinkDialogProps> = ({
 }) => {
   const { creatorMetadata } = useAffiliateProgram();
 
+  const isMarketplace = linkType === ShareLinkType.Marketplace;
+
   const shareLink = useMemo(() => {
+    if (isMarketplace) {
+      return createdMarketplaceShareUrl;
+    }
     if (createdAffiliateLink) {
       return getShareLink(createdAffiliateLink);
     }
-
-    return;
-  }, [createdAffiliateLink]);
+    return undefined;
+  }, [createdAffiliateLink, createdMarketplaceShareUrl, isMarketplace]);
 
   const onCreateOrUpdateLinkWrapper = useCallback(
     (link: CreateAffiliateLinkResponseAffiliateLink) => {
@@ -62,7 +75,23 @@ const ShareLinkDialog: FunctionComponent<TShareLinkDialogProps> = ({
   if (shareLink) {
     return (
       <Dialog open={isOpen} maxWidth='Medium' fullWidth>
-        <CreatedShareLinkDialog copyLink={copyLink} shareLink={shareLink} close={close} />
+        <CreatedShareLinkDialog
+          copyLink={copyLink}
+          shareLink={shareLink}
+          close={close}
+          isMarketplaceLink={isMarketplace}
+        />
+      </Dialog>
+    );
+  }
+
+  if (isMarketplace) {
+    return (
+      <Dialog open={isOpen} maxWidth='Medium' fullWidth>
+        <CreateMarketplaceShareLinkDialog
+          onCreateLink={onCreateMarketplaceLink ?? close}
+          close={close}
+        />
       </Dialog>
     );
   }

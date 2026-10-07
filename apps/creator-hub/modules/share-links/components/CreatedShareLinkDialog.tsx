@@ -1,5 +1,6 @@
 import type { FunctionComponent } from 'react';
 import React, { useCallback } from 'react';
+import { IconButton } from '@rbx/foundation-ui';
 import { withTranslation, useTranslation } from '@rbx/intl';
 import {
   Button,
@@ -17,12 +18,14 @@ type TCreatedShareLinkDialogProps = {
   shareLink: string;
   close: VoidFunction;
   copyLink: (link: string) => void;
+  isMarketplaceLink?: boolean;
 };
 
 const CreatedShareLinkDialog: FunctionComponent<TCreatedShareLinkDialogProps> = ({
   shareLink,
   copyLink,
   close,
+  isMarketplaceLink = false,
 }) => {
   const { translate } = useTranslation();
   const theme = useTheme();
@@ -44,7 +47,9 @@ const CreatedShareLinkDialog: FunctionComponent<TCreatedShareLinkDialogProps> = 
       </DialogTitle>
       <DialogContent>
         <Typography variant='body1' color='secondary'>
-          {translate('Description.ShareYourLink')}
+          {isMarketplaceLink
+            ? translate('Description.ShareYourAvatarItemLink')
+            : translate('Description.ShareYourLink')}
         </Typography>
         <TextField
           id='share-link'
@@ -52,17 +57,27 @@ const CreatedShareLinkDialog: FunctionComponent<TCreatedShareLinkDialogProps> = 
           value={shareLink}
           disabled
           fullWidth
+          multiline={isMarketplaceLink}
           classes={{ root: shareLinkResult }}
           sx={{
             '& .MuiInputBase-input.Mui-disabled': {
               WebkitTextFillColor: theme.palette.content.standard,
             },
           }}
+          inputProps={{
+            'data-testid': 'share-link',
+            className: isMarketplaceLink ? '[word-break:break-all]' : undefined,
+          }}
           InputProps={{
             endAdornment: (
-              <Button color='secondary' variant='contained' size='small' onClick={copyShareLink}>
-                {translate('Action.Copy')}
-              </Button>
+              <IconButton
+                icon='icon-regular-two-stacked-squares'
+                ariaLabel={translate('Action.Copy')}
+                variant='Standard'
+                size='Medium'
+                className='shrink-0 margin-left-small'
+                onClick={copyShareLink}
+              />
             ),
           }}
         />

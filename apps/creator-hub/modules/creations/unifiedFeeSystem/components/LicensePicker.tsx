@@ -41,6 +41,8 @@ const STATUS_PRESENTATION: Partial<Record<AgreementStatus, StatusPresentation>> 
 export interface LicensePickerProps {
   creatorType: CreatorType;
   creatorId: string;
+  /** Already-resolved selectable agreements, supplied by the Configure-page container. */
+  agreements?: HydratedListAgreementResponse[];
   /** The currently-selected agreement, or undefined when none is chosen. */
   selectedAgreement?: HydratedListAgreementResponse;
   onSelect: (agreement: HydratedListAgreementResponse | undefined) => void;
@@ -57,6 +59,7 @@ export interface LicensePickerProps {
 const LicensePicker: FunctionComponent<LicensePickerProps> = ({
   creatorType,
   creatorId,
+  agreements: suppliedAgreements,
   selectedAgreement,
   onSelect,
   disabled = false,
@@ -70,12 +73,15 @@ const LicensePicker: FunctionComponent<LicensePickerProps> = ({
   const { tPendingTranslation } = useTranslationWrapper(intl);
   const { locale } = useLocalization();
 
-  const { agreements, isPending } = useSelectableLicenseAgreements({
-    creatorType,
-    creatorId,
-    // No point fetching for an item that can no longer change its license.
-    enabled: !disabled,
-  });
+  const { agreements: fetchedAgreements, isPending: isFetchingAgreements } =
+    useSelectableLicenseAgreements({
+      creatorType,
+      creatorId,
+      // No point fetching for an item that can no longer change its license.
+      enabled: !disabled && suppliedAgreements == null,
+    });
+  const agreements = suppliedAgreements ?? fetchedAgreements;
+  const isPending = suppliedAgreements == null && isFetchingAgreements;
 
   const isEmpty = !isPending && agreements.length === 0;
   // Per the "If no IP agreements" mock, the field stays open/clickable even when there's
@@ -169,7 +175,7 @@ const LicensePicker: FunctionComponent<LicensePickerProps> = ({
       return undefined;
     }
     return tPendingTranslation(
-      'This license allows sale between {start} and {end}.',
+      'This license agreement allows sale between {start} and {end}.',
       'Caption showing the sale window set by a time-bound license agreement with both a start and end time',
       translationKey('Message.LicenseAgreementScheduleBetween', TranslationNamespace.ConfigureItem),
       {
