@@ -1,11 +1,34 @@
 import type { AffiliateLink, ListLinksResponse } from '@rbx/client-creator-links-service/v1';
-import { CreatorLinksApi } from '@rbx/client-creator-links-service/v1';
+import { CreatorLinksApi, ErrorResponseErrorCodeEnum } from '@rbx/client-creator-links-service/v1';
 import { createClientConfiguration } from './utils/createClientConfiguration';
+import getResponseFromError from './utils/getResponseFromError';
 
 export type {
   AffiliateLink as CreatorLink,
   ListLinksResponse as ListCreatorLinksResponse,
 } from '@rbx/client-creator-links-service/v1';
+
+/** The `errorCode` on a failed creator-links-service response. */
+export const CreatorLinkErrorCode = ErrorResponseErrorCodeEnum;
+export type CreatorLinkErrorCode = ErrorResponseErrorCodeEnum;
+
+const isCreatorLinkErrorCode = (value: unknown): value is CreatorLinkErrorCode =>
+  typeof value === 'string' && Object.values<string>(CreatorLinkErrorCode).includes(value);
+
+/** Reads the error code from a thrown client error; undefined when the body has no known code. */
+export const readCreatorLinkErrorCode = async (
+  error: unknown,
+): Promise<CreatorLinkErrorCode | undefined> => {
+  try {
+    const body: unknown = await getResponseFromError(error)?.clone().json();
+    if (typeof body === 'object' && body !== null && 'errorCode' in body) {
+      return isCreatorLinkErrorCode(body.errorCode) ? body.errorCode : undefined;
+    }
+    return undefined;
+  } catch {
+    return undefined;
+  }
+};
 
 /** What a creator link points at. */
 export type CreatorLinkTargetType = 'asset' | 'bundle' | 'look';
