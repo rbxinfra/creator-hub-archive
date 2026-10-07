@@ -231,6 +231,9 @@ const Invite: FunctionComponent<TInviteProps> = ({
   const loadError = playtestersError ?? friendsError ?? profilesError;
   const hasExistingPlaytesters = initialPlaytesterIds.size > 0;
   const hasNewPlaytesters = [...currentSelection].some((id) => !initialPlaytesterIds.has(id));
+  const hasChanges =
+    currentSelection.size !== initialPlaytesterIds.size ||
+    [...currentSelection].some((id) => !initialPlaytesterIds.has(id));
   const hasNoFriends =
     !isListLoading &&
     !loadError &&
@@ -344,7 +347,7 @@ const Invite: FunctionComponent<TInviteProps> = ({
       className='min-width-1200'
       onClick={handleShare}
       isLoading={isMutating}
-      isDisabled={isListLoading || isMutating || hasNoFriends}>
+      isDisabled={isListLoading || isMutating || hasNoFriends || !hasChanges}>
       {!hasExistingPlaytesters || hasNewPlaytesters
         ? translateWithNamespace(PublishingNamespace, 'Action.Invite')
         : translateWithNamespace(ControlsNamespace, 'Action.Save')}
