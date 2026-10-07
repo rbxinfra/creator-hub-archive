@@ -51,7 +51,13 @@ export type OnboardingStatus =
   | 'underReview'
   | 'requestedForInformation'
   | 'accountCreated'
+  | 'verified'
   | 'rejected';
+
+/** Statuses whose wallet exists; onboarding is finished for these. */
+export function isWalletAccountOpen(status: OnboardingStatus | null): boolean {
+  return status === 'accountCreated' || status === 'verified';
+}
 
 export function getOnboardingStatus(state: CreatorWalletOnboardingState): OnboardingStatus | null {
   if (state.notStarted !== undefined) {
@@ -65,6 +71,9 @@ export function getOnboardingStatus(state: CreatorWalletOnboardingState): Onboar
   }
   if (state.requestedForInformation !== undefined) {
     return 'requestedForInformation';
+  }
+  if (state.verified !== undefined) {
+    return 'verified';
   }
   if (state.accountCreated !== undefined) {
     return 'accountCreated';

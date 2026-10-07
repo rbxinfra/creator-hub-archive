@@ -1,9 +1,8 @@
 'use client';
 
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useId } from 'react';
 import Link from 'next/link';
 import type { WalletTarget } from '@rbx/creator-wallets/core';
-import { WalletTransferDialog } from '@rbx/creator-wallets/transfer';
 import { Button, Card, Icon, Skeleton } from '@rbx/foundation-ui';
 import { Locale, useLocalization, useTranslation, withTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
@@ -27,7 +26,6 @@ import { useWalletTransferCopy } from '../useWalletTransferCopy';
 import { AvailableBalanceSkeleton, PendingBalanceSkeleton } from '../WalletBalanceSkeletons';
 import WalletCardCarousel, { WalletCardSlot } from '../WalletCardCarousel';
 
-const FIAT_CURRENCY_SCALE = 2;
 const BUY_ROBUX_HREF = getBuyRobuxUrl(BUY_ROBUX_CTX_CREATOR_HUB);
 
 /** Next SVG imports are typed inconsistently (`string` vs `any`); normalize for img src. */
@@ -123,10 +121,10 @@ const ActiveOverviewView: React.FC<ActiveOverviewViewProps> = ({
     isFinanceActionsPermissionLoading,
     retryFinanceActionsPermission,
   } = useCanManageFinanceActions();
-  const [isTransferOpen, setIsTransferOpen] = useState(false);
+  const transferLockedDescriptionId = useId();
   const { locale } = useLocalization();
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
-  const { copy: transferCopy, ready: isTransferCopyReady } = useWalletTransferCopy();
+  const { copy: transferCopy } = useWalletTransferCopy();
   const resolvedLocale =
     locale === Locale.SimplifiedChineseJV ? Locale.SimplifiedChinese : (locale ?? Locale.English);
   const balance = React.useMemo(
@@ -147,17 +145,6 @@ const ActiveOverviewView: React.FC<ActiveOverviewViewProps> = ({
           'Fallback shown when a wallet balance is unavailable.',
           translationKey('Label.BalanceUnavailable', TranslationNamespace.Wallet),
         );
-  const sourceLabel = walletTarget?.groupId
-    ? tPendingTranslation(
-        'Group Roblox Wallet',
-        'Label for a group Roblox Wallet.',
-        translationKey('Label.GroupWallet', TranslationNamespace.Wallet),
-      )
-    : tPendingTranslation(
-        'Roblox Wallet',
-        'Label for a personal Roblox Wallet.',
-        translationKey('Label.PersonalWallet', TranslationNamespace.Wallet),
-      );
   const transactionHref = walletTarget?.groupId
     ? `/dashboard/transactions?tab=wallet&groupId=${encodeURIComponent(walletTarget.groupId)}`
     : '/dashboard/transactions?tab=wallet';
@@ -288,22 +275,40 @@ const ActiveOverviewView: React.FC<ActiveOverviewViewProps> = ({
                   )}
                 </div>
               ) : null}
-              {/* Single Transfer CTA (Figma 31056:129420) — locked until setup completes. */}
+              {/*
+                Single Transfer CTA (Figma 31056:129420). Withdrawals require a Verified wallet
+                (tax onboarding complete and 2-step verification on), which renders the matured
+                view instead, so Transfer stays locked here.
+              */}
               {isFinanceActionsPermissionLoading ? (
                 <FinanceActionSkeleton />
               ) : canManageFinanceActions && !isFinanceActionsPermissionError ? (
-                <Button
-                  variant='Standard'
-                  size='Medium'
-                  isDisabled={walletBalance.isError || !availableAmount || !isTransferCopyReady}
-                  className='width-full'
-                  onClick={() => setIsTransferOpen(true)}>
-                  {tPendingTranslation(
-                    'Transfer',
-                    'Button for transferring between wallets.',
-                    translationKey('Action.WalletTransfer', TranslationNamespace.Wallet),
-                  )}
-                </Button>
+                <div className='flex width-full flex-col gap-small'>
+                  <Button
+                    variant='Standard'
+                    size='Medium'
+                    isDisabled
+                    className='width-full'
+                    aria-describedby={transferLockedDescriptionId}>
+                    {tPendingTranslation(
+                      'Transfer',
+                      'Button for transferring between wallets.',
+                      translationKey('Action.WalletTransfer', TranslationNamespace.Wallet),
+                    )}
+                  </Button>
+                  <span
+                    id={transferLockedDescriptionId}
+                    className='text-label-small content-default'>
+                    {tPendingTranslation(
+                      'To transfer, finish your tax information and turn on 2-step verification.',
+                      'Explains why Transfer is locked on a new Roblox Wallet and how to unlock it.',
+                      translationKey(
+                        'Description.WalletTransferLocked',
+                        TranslationNamespace.Wallet,
+                      ),
+                    )}
+                  </span>
+                </div>
               ) : null}
             </div>
           </WalletCardSlot>
@@ -384,19 +389,6 @@ const ActiveOverviewView: React.FC<ActiveOverviewViewProps> = ({
         illustrationDarkSrc={svgHref(CashIllustrationDark)}
         illustrationAlt=''
       />
-
-      {availableAmount && isTransferCopyReady ? (
-        <WalletTransferDialog
-          open={isTransferOpen}
-          onOpenChange={setIsTransferOpen}
-          airwallexEnvironment={process.env.targetEnvironment === 'production' ? 'prod' : 'demo'}
-          sourceWallet={{ label: sourceLabel }}
-          maxWithdrawAmount={availableAmount}
-          currencyScale={FIAT_CURRENCY_SCALE}
-          copy={transferCopy}
-          walletTarget={walletTarget}
-        />
-      ) : null}
     </div>
   );
 };

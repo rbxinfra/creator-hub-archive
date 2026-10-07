@@ -1,12 +1,8 @@
 import { type FunctionComponent, useCallback, useMemo } from 'react';
-import { useRouter } from 'next/router';
 import { useFlag } from '@rbx/flags';
 import { ProgressCircle } from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
-import {
-  creatorWalletsOverviewPreview,
-  newTransactionsFlag,
-} from '@generated/flags/creatorBusiness';
+import { newTransactionsFlag } from '@generated/flags/creatorBusiness';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { useOnboardingState } from '@modules/creator-wallets/hooks/useCreatorWalletsApi';
@@ -18,10 +14,13 @@ import ActiveOverviewView from './views/ActiveOverviewView';
 import MaturedOverviewView from './views/MaturedOverviewView';
 import UnverifiedOverviewView from './views/UnverifiedOverviewView';
 
-const FinanceOverviewContent: FunctionComponent<{
-  isVerifiedPreview: boolean;
-  loadingLabel: string;
-}> = ({ isVerifiedPreview, loadingLabel }) => {
+const FinanceOverviewPage: FunctionComponent = () => {
+  const { tPendingTranslation } = useTranslationWrapper(useTranslation());
+  const loadingLabel = tPendingTranslation(
+    'Loading wallet overview',
+    'Accessible label while the wallet finance overview loads.',
+    translationKey('Label.LoadingOverview', TranslationNamespace.Wallet),
+  );
   const currentGroup = useCurrentGroup();
   const walletTarget = useMemo(
     () => (currentGroup ? { groupId: String(currentGroup.id) } : undefined),
@@ -31,14 +30,13 @@ const FinanceOverviewContent: FunctionComponent<{
   const onboardingStatus = onboardingState.data?.onboardingState
     ? getOnboardingStatus(onboardingState.data.onboardingState)
     : null;
-  const isAccountCreated = onboardingStatus === 'accountCreated';
   const { ready: isTransactionsFlagReady, value: showNewTransactionLinks } =
     useFlag(newTransactionsFlag);
   const retryOnboarding = useCallback(() => {
     onboardingState.refetch().catch(() => undefined);
   }, [onboardingState]);
 
-  if (!isVerifiedPreview && onboardingState.isLoading) {
+  if (onboardingState.isLoading) {
     return (
       <div className='flex min-height-[60vh] items-center justify-center'>
         <ProgressCircle ariaLabel={loadingLabel} size='Large' variant='Indeterminate' />
@@ -46,12 +44,8 @@ const FinanceOverviewContent: FunctionComponent<{
     );
   }
 
-  if (!isVerifiedPreview && onboardingState.isError) {
+  if (onboardingState.isError) {
     return <LoadError onReload={retryOnboarding} />;
-  }
-
-  if (!isVerifiedPreview && !isAccountCreated) {
-    return <UnverifiedOverviewView />;
   }
 
   const viewProps = {
@@ -59,38 +53,13 @@ const FinanceOverviewContent: FunctionComponent<{
     walletTarget,
   };
 
-  return isVerifiedPreview ? (
-    <MaturedOverviewView {...viewProps} />
-  ) : (
-    <ActiveOverviewView {...viewProps} />
-  );
-};
-
-const FinanceOverviewPage: FunctionComponent = () => {
-  const router = useRouter();
-  const isVerifiedPreviewRequested = router.query.state === 'verified';
-  const { ready, value: isPreviewEnabled } = useFlag(creatorWalletsOverviewPreview);
-  const { tPendingTranslation } = useTranslationWrapper(useTranslation());
-  const loadingLabel = tPendingTranslation(
-    'Loading wallet overview',
-    'Accessible label while the wallet finance overview loads.',
-    translationKey('Label.LoadingOverview', TranslationNamespace.Wallet),
-  );
-
-  if (isVerifiedPreviewRequested && !ready) {
-    return (
-      <div className='flex min-height-[60vh] items-center justify-center'>
-        <ProgressCircle ariaLabel={loadingLabel} size='Large' variant='Indeterminate' />
-      </div>
-    );
+  if (onboardingStatus === 'verified') {
+    return <MaturedOverviewView {...viewProps} />;
   }
-
-  return (
-    <FinanceOverviewContent
-      isVerifiedPreview={ready && isPreviewEnabled && isVerifiedPreviewRequested}
-      loadingLabel={loadingLabel}
-    />
-  );
+  if (onboardingStatus === 'accountCreated') {
+    return <ActiveOverviewView {...viewProps} />;
+  }
+  return <UnverifiedOverviewView />;
 };
 
 export default withTranslation(FinanceOverviewPage, [TranslationNamespace.Wallet]);

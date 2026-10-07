@@ -10,7 +10,10 @@ import {
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { useOnboardingState } from '@modules/creator-wallets/hooks/useCreatorWalletsApi';
-import { getOnboardingStatus } from '@modules/creator-wallets/types/creatorWalletsApi';
+import {
+  getOnboardingStatus,
+  isWalletAccountOpen,
+} from '@modules/creator-wallets/types/creatorWalletsApi';
 import { useTaxDocumentationAccess } from '@modules/devex/global/taxes/hooks/useTaxDocumentationAccess';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import LeftNavigationMenuV2 from '@modules/navigation/leftNavigation/components/LeftNavigationMenuV2';
@@ -43,7 +46,9 @@ const FinanceRail: React.FC = () => {
   // the API has positively confirmed that this workspace already has a Wallet account.
   const showWalletOnboarding =
     showCreatorWallets &&
-    (onboardingState.isLoading || onboardingState.isError || onboardingStatus !== 'accountCreated');
+    (onboardingState.isLoading ||
+      onboardingState.isError ||
+      !isWalletAccountOpen(onboardingStatus));
   const taxesLabel = tPendingTranslation(
     'Taxes',
     'Page title / navigation label for the DevEx taxes page.',

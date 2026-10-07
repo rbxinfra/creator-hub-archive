@@ -17,11 +17,6 @@ export const newCreatorWallets = defineFlag({
     name: 'newCreatorWallets',
     defaultValue: false,
   });
-export const creatorWalletsOverviewPreview = defineFlag({
-    namespace: 'creator-business',
-    name: 'creatorWalletsOverviewPreview',
-    defaultValue: false,
-  });
 export const newTransactionsFlag = defineFlag({
     namespace: 'creator-business',
     name: 'newTransactionsFlag',

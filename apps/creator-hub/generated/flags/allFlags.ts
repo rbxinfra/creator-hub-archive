@@ -659,16 +659,6 @@ export const generatedFlags = [
       },
     },
     {
-      flag: creatorBusinessFlags.creatorWalletsOverviewPreview,
-      metadata: {
-        namespace: 'creator-business',
-        name: 'creatorWalletsOverviewPreview',
-        defaultValue: false,
-        valueType: 'boolean',
-        contextType: 'static',
-      },
-    },
-    {
       flag: creatorBusinessFlags.newTransactionsFlag,
       metadata: {
         namespace: 'creator-business',

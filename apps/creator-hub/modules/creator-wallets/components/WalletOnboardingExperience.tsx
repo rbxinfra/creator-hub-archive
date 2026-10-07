@@ -13,7 +13,7 @@ import {
   useOnboardingState,
 } from '../hooks/useCreatorWalletsApi';
 import { useWalletTranslation } from '../hooks/useWalletTranslation';
-import { AgeGroup, getOnboardingStatus } from '../types/creatorWalletsApi';
+import { AgeGroup, getOnboardingStatus, isWalletAccountOpen } from '../types/creatorWalletsApi';
 import type { OnboardingStatus } from '../types/creatorWalletsApi';
 import type { TranslationDescriptor } from '../types/walletTranslation';
 import { getUnmetKycPrerequisites } from '../utils/creatorWalletsApiClient';
@@ -60,8 +60,9 @@ const LandingActionByStatus: Record<OnboardingStatus, LandingAction> = {
   accountOnboardingInitiated: 'start',
   underReview: 'review',
   requestedForInformation: 'rfi',
-  // Account-created users redirect before the landing action is rendered.
+  // Users with an open wallet redirect before the landing action is rendered.
   accountCreated: 'start',
+  verified: 'start',
   // Rejected applicants may correct their information and restart onboarding.
   rejected: 'start',
 };
@@ -84,7 +85,7 @@ const getOutcome = (status: OnboardingStatus | null): OnboardingOutcome => {
   if (status === 'requestedForInformation') {
     return 'requestedForInformation';
   }
-  if (status === 'accountCreated') {
+  if (isWalletAccountOpen(status)) {
     return 'walletOpen';
   }
   return 'submitted';
@@ -169,7 +170,7 @@ const WalletOnboardingExperience = () => {
   const markLegalNameAdded = useCallback(() => setIsLegalNameAdded(true), []);
 
   useEffect(() => {
-    if (status === 'accountCreated' && view.type !== 'outcome') {
+    if (isWalletAccountOpen(status) && view.type !== 'outcome') {
       router.replace('/dashboard/finance/overview').catch(() => undefined);
     }
   }, [router, status, view.type]);
@@ -191,7 +192,7 @@ const WalletOnboardingExperience = () => {
   if (view.type === 'outcome') {
     return <OnboardingOutcomeStep outcome={getOutcome(status)} />;
   }
-  if (status === 'accountCreated') {
+  if (isWalletAccountOpen(status)) {
     return <PageLoading />;
   }
   if (view.type === 'step') {

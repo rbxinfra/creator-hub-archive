@@ -21,7 +21,6 @@ import { useWalletBalance } from '@modules/creator-wallets/hooks/useCreatorWalle
 import { useWorkspaceRobuxBalance } from '@modules/creator-wallets/hooks/useWorkspaceRobuxBalance';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { transactionHistoryKeys } from '@modules/react-query/transactionHistory/transactionHistoryQueries';
-import maturedOverviewData from '../../mockData/maturedOverviewData';
 import BalanceNumber from '../BalanceNumber';
 import BuyRobuxDialog from '../BuyRobuxDialog';
 import FinanceActionSkeleton from '../FinanceActionSkeleton';
@@ -35,9 +34,6 @@ import { useUpcomingWalletPayout } from '../useUpcomingWalletPayout';
 import { useWalletTransferCopy } from '../useWalletTransferCopy';
 import { AvailableBalanceSkeleton, PendingBalanceSkeleton } from '../WalletBalanceSkeletons';
 import WalletCardCarousel, { WalletCardSlot } from '../WalletCardCarousel';
-import WalletOverviewAnalytics from '../WalletOverviewAnalytics';
-
-const data = maturedOverviewData;
 
 const TRANSACTIONS_HREF = '/dashboard/transactions';
 const FIAT_CURRENCY_SCALE = 2;
@@ -301,8 +297,6 @@ const MaturedOverviewView: React.FC<MaturedOverviewViewProps> = ({
           </WalletCardSlot>
         </WalletCardCarousel>
       </div>
-
-      <WalletOverviewAnalytics data={data} />
 
       {showNewTransactionLinks ? (
         <div className='flex width-full flex-col gap-large'>

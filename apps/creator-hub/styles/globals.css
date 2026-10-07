@@ -1993,9 +1993,6 @@
 .clip {
   overflow: hidden;
 }
-.\!no-clip {
-  overflow: visible !important;
-}
 .no-clip {
   overflow: visible;
 }
@@ -2340,9 +2337,6 @@
 }
 .\!width-\[279px\] {
   width: 279px !important;
-}
-.\!width-\[351px\] {
-  width: 351px !important;
 }
 .\!width-\[429px\] {
   width: 429px !important;
@@ -7660,10 +7654,6 @@ html.studio-webview.dark-theme,
 
 .\[\&\>div\>div\]\:height-200>div>div {
   height: var(--size-200);
-}
-
-.\[\&\>div\>div\]\:\!padding-xxlarge>div>div {
-  padding: var(--padding-xxlarge) !important;
 }
 
 .\[\&\>div\>div\]\:\!padding-x-xxlarge>div>div {
