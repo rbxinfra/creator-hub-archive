@@ -32,8 +32,6 @@ type TAudienceReachV3Copy = {
   checklistHeading: string;
   checklistDescription: string;
   requirements: TAudienceReachRequirementCopy[];
-  /** Shared note under disabled 18+ rows (HEP + fee). */
-  unavailableNote?: string;
 };
 
 const useAudienceReachV3Copy = ({
@@ -457,14 +455,6 @@ const useAudienceReachV3Copy = ({
       highlyEngagedPlayersCopy,
       publishingFeeCopy,
     ],
-    ...(isAges18Plus
-      ? {
-          unavailableNote: translateWithNamespace(
-            TranslationNamespace.AudienceReach,
-            'Description.V3.CurrentlyUnavailableForMaturity',
-          ),
-        }
-      : {}),
   };
 };
 

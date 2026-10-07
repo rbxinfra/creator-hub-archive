@@ -79,17 +79,17 @@ const AudienceReachV3Notices: FC<TPublishingAudienceReachProps> = ({ audienceRea
   }
   // Restricted is shown on the status card; a not-discoverable warning on top would be noise.
   if (isDiscoveryBlocked && !isRestricted) {
-    const learnMore = translateWithNamespace(namespace, 'Action.LearnMore');
+    const viewDetails = translateWithNamespace(namespace, 'Action.ViewDetails');
     notices.push(
       <NoticeAlert
         key='discoveryBlocked'
         severity='Warning'
         heading={translateWithNamespace(namespace, 'Heading.NonDiscoverableExperience')}
         description={translateWithNamespace(namespace, 'Description.NonDiscoverableExperience')}
-        actionLabel={learnMore}
+        actionLabel={viewDetails}
         actionLink={
           <a href={SAFETY_POLICY_FORUM_URL} target='_blank' rel='noopener noreferrer'>
-            {learnMore}
+            {viewDetails}
           </a>
         }
       />,

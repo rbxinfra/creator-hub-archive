@@ -8,14 +8,12 @@ export type TAudienceReachChecklistProps = {
   heading: string;
   description: string;
   requirements: TAudienceReachRequirementCopy[];
-  unavailableNote?: string;
 };
 
 const AudienceReachChecklist: FC<TAudienceReachChecklistProps> = ({
   heading,
   description,
   requirements,
-  unavailableNote,
 }) => {
   const { translate, translateWithNamespace } = useTranslation();
 
@@ -34,11 +32,7 @@ const AudienceReachChecklist: FC<TAudienceReachChecklistProps> = ({
         <h2 className='text-heading-small margin-none'>{heading}</h2>
         <p className='text-body-medium content-default margin-none'>{description}</p>
       </div>
-      <AudienceReachRequirementList
-        requirements={requirements}
-        statusLabels={statusLabels}
-        unavailableNote={unavailableNote}
-      />
+      <AudienceReachRequirementList requirements={requirements} statusLabels={statusLabels} />
     </section>
   );
 };

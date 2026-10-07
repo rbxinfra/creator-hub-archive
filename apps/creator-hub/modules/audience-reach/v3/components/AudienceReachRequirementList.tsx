@@ -8,7 +8,6 @@ import AudienceReachRequirementRow from './AudienceReachRequirementRow';
 type TAudienceReachRequirementListProps = {
   requirements: TAudienceReachRequirementCopy[];
   statusLabels: Record<TAudienceReachRequirementStatus, string>;
-  unavailableNote?: string;
 };
 
 const STATUS_PRIORITY = {
@@ -65,7 +64,6 @@ const RequirementCard: FC<TRequirementCardProps> = ({ requirements, statusLabels
 const AudienceReachRequirementList: FC<TAudienceReachRequirementListProps> = ({
   requirements,
   statusLabels,
-  unavailableNote,
 }) => {
   // Order warnings before incomplete and completed tasks, then put clickable completed tasks
   // before static ones while preserving the configured order within each priority group.
@@ -84,15 +82,7 @@ const AudienceReachRequirementList: FC<TAudienceReachRequirementListProps> = ({
         <RequirementCard requirements={availableRequirements} statusLabels={statusLabels} />
       ) : null}
       {unavailableRequirements.length > 0 ? (
-        <div className='flex flex-col gap-xsmall'>
-          <RequirementCard requirements={unavailableRequirements} statusLabels={statusLabels} />
-          {unavailableNote !== undefined ? (
-            <p className='text-body-small content-muted margin-none'>
-              <span aria-hidden>* </span>
-              {unavailableNote}
-            </p>
-          ) : null}
-        </div>
+        <RequirementCard requirements={unavailableRequirements} statusLabels={statusLabels} />
       ) : null}
     </div>
   );
