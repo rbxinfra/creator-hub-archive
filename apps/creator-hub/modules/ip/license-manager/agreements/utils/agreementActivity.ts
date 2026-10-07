@@ -333,6 +333,9 @@ export const getLabelFromContentLicensingActivity = (
   if (endStatus === AgreementStatus.Cancelled) {
     return 'Label.ActivityCreatorCancelled';
   }
+  if (startStatus !== AgreementStatus.Terminated && endStatus === AgreementStatus.Terminated) {
+    return 'Label.ActivityTerminated';
+  }
   if (startStatus === AgreementStatus.Inquired && endStatus === AgreementStatus.Accepted) {
     return 'Label.ActivityIphApprovedRequest';
   }
