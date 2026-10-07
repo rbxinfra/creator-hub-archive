@@ -1020,6 +1020,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: immersiveAdsFlags.isInGameTemplatePlacementEnabled,
+      metadata: {
+        namespace: 'immersive-ads',
+        name: 'isInGameTemplatePlacementEnabled',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
       flag: immersiveAdsFlags.managedRewardedCtrBenchmarkLow,
       metadata: {
         namespace: 'immersive-ads',

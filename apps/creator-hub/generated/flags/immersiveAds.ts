@@ -12,6 +12,11 @@ export const isManagedRewardedTabEnabled = defineFlag({
     name: 'isManagedRewardedTabEnabled',
     defaultValue: false,
   });
+export const isInGameTemplatePlacementEnabled = defineFlag({
+    namespace: 'immersive-ads',
+    name: 'isInGameTemplatePlacementEnabled',
+    defaultValue: false,
+  });
 export const managedRewardedCtrBenchmarkLow = defineFlag({
     namespace: 'immersive-ads',
     name: 'managedRewardedCtrBenchmarkLow',

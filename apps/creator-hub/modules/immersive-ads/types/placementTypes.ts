@@ -11,6 +11,7 @@ export enum PlacementType {
   Unspecified = 0,
   RewardedVideo = 1,
   PlayWithReward = 2,
+  AdPlacement = 4,
 }
 
 export const SHOW_MANAGE_TOOLTIP_QUERY_PARAM = 'showManageTooltip';
@@ -54,7 +55,11 @@ function normalizeRewards(apiRewards?: ApiPlacementReward[]): PlacementReward[] 
 }
 
 function normalizePlacementType(type?: number): PlacementType {
-  if (type === PlacementType.RewardedVideo || type === PlacementType.PlayWithReward) {
+  if (
+    type === PlacementType.RewardedVideo ||
+    type === PlacementType.PlayWithReward ||
+    type === PlacementType.AdPlacement
+  ) {
     return type;
   }
   return PlacementType.Unspecified;
