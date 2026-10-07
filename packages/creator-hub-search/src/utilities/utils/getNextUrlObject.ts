@@ -35,7 +35,7 @@ const getNextUrlObject = (
 
   // NOTE (tchu, 2025-08-22):
   // This is a special case for paths that should not have a locale prefix.
-  // For example, /assistant, /courses, etc.
+  // For example, /assistant
   if (pathsWithNoLocale.has(basePath)) {
     return {
       pathname: basePath,

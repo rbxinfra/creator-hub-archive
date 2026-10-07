@@ -17,6 +17,7 @@ type SearchItemIconProps = {
 };
 
 const SearchItemIcon: React.FC<SearchItemIconProps> = ({ item }) => {
+  // oxlint-disable-next-line typescript/switch-exhaustiveness-check -- default handles all remaining item types
   switch (item.type) {
     case NavigationTypeRaw.Assistant:
       return <SvgIconAssistant />;
@@ -38,7 +39,6 @@ const SearchItemIcon: React.FC<SearchItemIconProps> = ({ item }) => {
       return <SvgIconPlayCircleOutlineFilled />;
     case NavigationTypeRaw.Markdown:
     case NavigationTypeRaw.ReleaseNote:
-    case NavigationTypeRaw.Lesson:
     default:
       return getPageIcon(item);
   }

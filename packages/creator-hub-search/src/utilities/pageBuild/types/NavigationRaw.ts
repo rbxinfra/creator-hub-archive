@@ -11,10 +11,8 @@ export enum NavigationTypeRaw {
   EngineAPIMember = 'engineapimember',
   Custom = 'custom',
   Assistant = 'assistant',
-  Courses = 'courses',
   Videos = 'videos',
   Forum = 'forum',
-  Lesson = 'lesson',
 }
 
 export const NavigationTypeRawLabelMap: Record<NavigationTypeRaw, string> = {
@@ -29,10 +27,8 @@ export const NavigationTypeRawLabelMap: Record<NavigationTypeRaw, string> = {
   [NavigationTypeRaw.EngineAPIMember]: 'Label.EngineReference',
   [NavigationTypeRaw.Custom]: 'Label.Article',
   [NavigationTypeRaw.Assistant]: 'Button.Assistant',
-  [NavigationTypeRaw.Courses]: 'Label.Courses',
   [NavigationTypeRaw.Videos]: 'Label.Videos',
   [NavigationTypeRaw.Forum]: 'Label.DevForum',
-  [NavigationTypeRaw.Lesson]: 'Label.Lesson',
 };
 
 export type Navigation = {

@@ -78,7 +78,6 @@ const NavigationConfigsProvider: FunctionComponent<NavigationConfigsProviderProp
     disableProducts: ['CommunityEvents'],
     enableLuobu: false,
     creatorEventsVariant: null,
-    enableCourses: false,
     enableNotificationsM2: false,
     enableTalentHubV2M2: false,
     creatorHubSearchIxpParams: DEFAULT_CREATOR_HUB_SEARCH_VERSION,
@@ -108,7 +107,6 @@ const NavigationConfigsProvider: FunctionComponent<NavigationConfigsProviderProp
     const {
       creatorEventsVariant,
       enableAssistant,
-      enableCourses,
       enableNotificationsM2, // TODO @ahua (1/30/2026): Remove once notifications M2 is fully released
       enableTalentHubV2M2,
       creatorHubSearchIxpParams,
@@ -117,7 +115,6 @@ const NavigationConfigsProvider: FunctionComponent<NavigationConfigsProviderProp
       ...navigationFlags,
       creatorEventsVariant,
       enableAssistant,
-      enableCourses,
       enableNotificationsM2,
       enableTalentHubV2M2,
       creatorHubSearchIxpParams,
@@ -161,7 +158,6 @@ const NavigationConfigsProvider: FunctionComponent<NavigationConfigsProviderProp
       currentProduct,
       ...navigationFlags,
       disableProducts,
-      enableCourses: navigationFlags.enableCourses ?? false,
       enableTalentHubV2M2:
         navigationFlags.enableTalentHubV2M2 === true || navigationFlags.enableTalentHubV2M2 === 1,
       useStaticTranslations,

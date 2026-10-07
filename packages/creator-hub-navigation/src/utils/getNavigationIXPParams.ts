@@ -15,7 +15,6 @@ enum NavigationIXPParameters {
   enableLuobu = 'enableLuobu',
   creatorEventsVariant = 'creatorEventsVariant',
   enableAssistant = 'enableAssistant',
-  enableCourses = 'enableCourses',
   enableNotificationsM2 = 'enableNotificationsM2',
 }
 
@@ -29,7 +28,6 @@ const navigationIXPResultsSchema = z.object({
   [NavigationIXPParameters.disableProducts]: z.array(z.string()).nullable().default(null),
   [NavigationIXPParameters.enableLuobu]: z.boolean().nullable().default(null),
   [NavigationIXPParameters.creatorEventsVariant]: z.string().nullable().default(null),
-  [NavigationIXPParameters.enableCourses]: z.boolean().nullable().default(false),
   [TalentHubIXPParameters.enableTalentHubV2M2]: z
     .union([z.boolean(), z.number()])
     .nullable()
@@ -46,7 +44,6 @@ const navigationConfigsSchema = z.object({
   enableAssistant: z.boolean().default(false),
   creatorEventsVariant: z.string().nullable().default(null),
   layoutVariant: z.string().nullable().default(null),
-  enableCourses: z.boolean().default(false),
   enableTalentHubV2M2: z.union([z.boolean(), z.number()]).default(false),
   creatorHubSearchIxpParams: z.number().nullable().default(DEFAULT_CREATOR_HUB_SEARCH_VERSION),
 });
@@ -76,12 +73,6 @@ const navigationIXPResponseSchema = z
   })
   .catch({});
 
-const creatorDocumentationIXPResponseSchema = z
-  .object({
-    enableCourses: optionalBooleanSchema,
-  })
-  .catch({});
-
 const creatorHubSearchIXPResponseSchema = z
   .object({
     searchVersion: optionalNumberSchema,
@@ -97,7 +88,7 @@ const talentHubIXPResponseSchema = z
   .catch({});
 
 // update storage key everytime we change ixp params setup
-export const storageKey = '_navigation';
+export const storageKey = '_navigation_v2';
 
 export const defaultIXPParamsValue = navigationIXPResultsSchema.parse({});
 
@@ -122,46 +113,38 @@ async function getNavigationIXPParamsUncached(
   environment: TTargetEnvironment,
   params: Record<string, string>,
 ) {
-  const [
-    ixpParams,
-    ixpParamsByUser,
-    ixpParamsByUserId,
-    ixpParamsCreatorHubSearchLayer,
-    ixpParamsTalentHubLayer,
-  ] = await Promise.allSettled([
-    fetchNavigationIXPParametersForLayer('CreatorHub.Navigation', target, environment, params),
-    fetchNavigationIXPParametersForLayer('CreatorHub.Navigation.User', target, environment, params),
-    fetchNavigationIXPParametersForLayer(
-      'CreatorHub.CreatorDocumentation.UserId',
-      target,
-      environment,
-      { enableCourses: 'enableCourses' },
-    ),
-    fetchNavigationIXPParametersForLayer(
-      'CreatorHub.CreatorDocumentation.Search.UserId',
-      target,
-      environment,
-      { searchVersion: 'searchVersion' },
-    ),
-    fetchNavigationIXPParametersForLayer(
-      'CreatorHub.TalentHub.UserId',
-      target,
-      environment,
-      TalentHubIXPParameters,
-    ),
-  ]);
+  const [ixpParams, ixpParamsByUser, ixpParamsCreatorHubSearchLayer, ixpParamsTalentHubLayer] =
+    await Promise.allSettled([
+      fetchNavigationIXPParametersForLayer('CreatorHub.Navigation', target, environment, params),
+      fetchNavigationIXPParametersForLayer(
+        'CreatorHub.Navigation.User',
+        target,
+        environment,
+        params,
+      ),
+      fetchNavigationIXPParametersForLayer(
+        'CreatorHub.CreatorDocumentation.Search.UserId',
+        target,
+        environment,
+        { searchVersion: 'searchVersion' },
+      ),
+      fetchNavigationIXPParametersForLayer(
+        'CreatorHub.TalentHub.UserId',
+        target,
+        environment,
+        TalentHubIXPParameters,
+      ),
+    ]);
 
   if (
     ixpParams.status === 'fulfilled' &&
     ixpParamsByUser.status === 'fulfilled' &&
-    ixpParamsByUserId.status === 'fulfilled' &&
     ixpParamsCreatorHubSearchLayer.status === 'fulfilled' &&
     ixpParamsTalentHubLayer.status === 'fulfilled'
   ) {
     return {
       ixpParamsValue: navigationIXPResponseSchema.parse(ixpParams.value),
       ixpParamsByUserValue: navigationIXPResponseSchema.parse(ixpParamsByUser.value),
-      ixpParamsByUserIdValue: creatorDocumentationIXPResponseSchema.parse(ixpParamsByUserId.value),
       ixpParamsCreatorHubSearchValue: creatorHubSearchIXPResponseSchema.parse(
         ixpParamsCreatorHubSearchLayer.value,
       ),
@@ -180,7 +163,6 @@ async function getNavigationConfigsUncached(
     const {
       ixpParamsValue,
       ixpParamsByUserValue,
-      ixpParamsByUserIdValue,
       ixpParamsCreatorHubSearchValue,
       ixpParamsTalentHubValue,
     } = res;
@@ -196,7 +178,6 @@ async function getNavigationConfigsUncached(
       creatorEventsVariant:
         ixpParamsValue.creatorEventsVariant ?? ixpParamsByUserValue.creatorEventsVariant,
       layoutVariant: ixpParamsValue.layoutVariant ?? ixpParamsByUserValue.layoutVariant,
-      enableCourses: ixpParamsByUserIdValue.enableCourses,
       enableTalentHubV2M2: ixpParamsTalentHubValue.enableTalentHubV2M2,
       creatorHubSearchIxpParams: ixpParamsCreatorHubSearchValue.searchVersion,
     });

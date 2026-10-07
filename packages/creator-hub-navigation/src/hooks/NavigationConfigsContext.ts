@@ -30,7 +30,6 @@ export type NavigationConfigsContextValue = NavigationDrawerState & {
   drawerVariant: 'fullScreen' | 'belowAppBar';
   sendEvent: (clientRequest: TrackerClientRequest) => void;
   navigationDropdownTabs: TProductKey[] | null;
-  enableCourses: boolean;
   enableNotificationsM2: boolean; // TODO @ahua (1/30/2026): Remove once notifications M2 is fully released
   enableTalentHubV2M2: boolean;
   creatorHubSearchIxpParams: CreatorHubSearchIxpParams;
@@ -57,7 +56,6 @@ const defaultContextValue: NavigationConfigsContextValue = {
   creatorEventsVariant: null,
   drawerVariant: 'fullScreen',
   navigationDropdownTabs: null,
-  enableCourses: false,
   enableNotificationsM2: false, // TODO @ahua (1/30/2026): Remove once notifications M2 is fully released
   enableTalentHubV2M2: false,
   creatorHubSearchIxpParams: DEFAULT_CREATOR_HUB_SEARCH_VERSION,

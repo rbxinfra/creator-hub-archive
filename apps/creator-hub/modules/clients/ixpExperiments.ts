@@ -202,7 +202,6 @@ export enum IXPLayers {
   RightsManager = 'CreatorDashboard.RightsManager',
   StarterPlaceCreation = 'CRK.StarterPlace.StarterPlaceCreation',
   CreatorSuccessOrganizations = 'CreatorSuccess.OrganizationsV2',
-  CreatorHubDocumentation = 'CreatorHub.CreatorDocumentation.UserId',
   CreatorHubDocumentationSearch = 'CreatorHub.CreatorDocumentation.Search.UserId',
   CreatorHubCreationsPermission = 'CreatorHub.Creations.Permission',
   CreatorHubExperienceWebhooks = 'CreatorHub.ExperienceWebhooks.UserId',
@@ -226,14 +225,6 @@ export type CreatorDashboardUniversesParameterResults = {
   [CreatorDashboardUniversesParameters.EnableSubscriptionActivationTest]: boolean | null;
   [CreatorDashboardUniversesParameters.ShowSecrets]: boolean | null;
   [CreatorDashboardUniversesParameters.ShowQualitySignalCards]: boolean | null;
-};
-
-export enum CreatorHubDocumentationUserIdParameters {
-  EnableCourses = 'enableCourses',
-}
-
-export type CreatorHubDocumentationUserIdParameterResults = {
-  [CreatorHubDocumentationUserIdParameters.EnableCourses]: boolean | null;
 };
 
 export enum CreatorHubDocumentationSearchUserIdParameters {
@@ -260,7 +251,6 @@ const IXPParameters: Record<IXPLayers, IXPParamEnum> = {
   [IXPLayers.RightsManager]: RightsManagerParameters,
   [IXPLayers.StarterPlaceCreation]: StarterPlaceParameters,
   [IXPLayers.CreatorSuccessOrganizations]: CreatorSuccessOrganizationsParameters,
-  [IXPLayers.CreatorHubDocumentation]: CreatorHubDocumentationUserIdParameters,
   [IXPLayers.CreatorHubDocumentationSearch]: CreatorHubDocumentationSearchUserIdParameters,
   [IXPLayers.CreatorHubCreationsPermission]: CreatorHubCreationsPermissionParameters,
   [IXPLayers.CreatorHubExperienceWebhooks]: CreatorHubExperienceWebhooksParameters,
@@ -283,7 +273,6 @@ export type TIXPParameterResults = {
   [IXPLayers.RightsManager]: RightsManagerParameterResults;
   [IXPLayers.StarterPlaceCreation]: StarterPlaceParameterResults;
   [IXPLayers.CreatorSuccessOrganizations]: CreatorSuccessOrganizationsParameterResults;
-  [IXPLayers.CreatorHubDocumentation]: CreatorHubDocumentationUserIdParameterResults;
   [IXPLayers.CreatorHubDocumentationSearch]: CreatorHubDocumentationSearchUserIdParameterResults;
   [IXPLayers.CreatorHubCreationsPermission]: CreatorHubCreationsPermissionParameterResults;
   [IXPLayers.CreatorHubExperienceWebhooks]: CreatorHubExperienceWebhooksParameterResults;
