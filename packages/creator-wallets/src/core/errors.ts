@@ -1,4 +1,5 @@
 import { ResponseError } from '@rbx/clients-core';
+import { KycPrerequisite } from './types';
 
 /**
  * The generated client throws `ResponseError` from `@rbx/clients-core` on
@@ -30,6 +31,52 @@ function isResponseError(err: unknown): err is ResponseError {
       'response' in err &&
       err.response instanceof Response)
   );
+}
+
+const KycPrerequisitesNotMetTypeSuffix = '.KycPrerequisitesNotMet';
+
+const KnownKycPrerequisites: ReadonlySet<string> = new Set(
+  Object.values(KycPrerequisite).filter((value) => value !== KycPrerequisite.Invalid),
+);
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function isKycPrerequisite(value: unknown): value is KycPrerequisite {
+  return typeof value === 'string' && KnownKycPrerequisites.has(value);
+}
+
+/**
+ * `InitializeKycEmbedding` rejects with gRPC `FailedPrecondition` and a
+ * `KycPrerequisitesNotMet` entry in the `google.rpc.Status` details when the
+ * creator has skipped an onboarding step. Returns the unmet prerequisites so
+ * callers can route back to that step, or `null` for any other failure.
+ * Unknown prerequisite values are dropped so a newer server cannot route a
+ * caller somewhere it does not understand.
+ */
+export function getUnmetKycPrerequisites(err: unknown): KycPrerequisite[] | null {
+  if (!(err instanceof CreatorWalletsApiError) || !isRecord(err.body)) {
+    return null;
+  }
+  const { details } = err.body;
+  if (!Array.isArray(details)) {
+    return null;
+  }
+  for (const detail of details) {
+    if (!isRecord(detail) || !Array.isArray(detail.unmetPrerequisites)) {
+      continue;
+    }
+    const type = detail['@type'];
+    if (typeof type === 'string' && !type.endsWith(KycPrerequisitesNotMetTypeSuffix)) {
+      continue;
+    }
+    const unmet = detail.unmetPrerequisites.filter(isKycPrerequisite);
+    if (unmet.length > 0) {
+      return unmet;
+    }
+  }
+  return null;
 }
 
 export async function wrapError<T>(promise: Promise<T>): Promise<T> {

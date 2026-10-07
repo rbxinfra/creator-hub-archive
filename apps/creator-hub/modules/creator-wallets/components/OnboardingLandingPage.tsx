@@ -9,6 +9,7 @@ import { getUrl } from '@modules/miscellaneous/urls/www';
 import ChildAgeBlockDialog from './ChildAgeBlockDialog';
 import IneligibleDialog from './IneligibleDialog';
 import MinorParentSetupDialog from './MinorParentSetupDialog';
+import OnboardingDraftBanner from './OnboardingDraftBanner';
 import styles from './OnboardingLandingPage.module.css';
 
 export type AgeGroup = 'adult' | 'minor' | 'child';
@@ -20,6 +21,8 @@ export interface OnboardingLandingPageProps {
   isIneligible?: boolean;
   primaryActionLabel: string;
   primaryActionDisabled?: boolean;
+  /** Shows the in-progress banner, whose Continue resumes through `onStart`. */
+  hasApplicationInProgress?: boolean;
 }
 
 type ComparisonRow = {
@@ -117,6 +120,7 @@ const OnboardingLandingPage = ({
   isIneligible = false,
   primaryActionLabel,
   primaryActionDisabled = false,
+  hasApplicationInProgress = false,
 }: OnboardingLandingPageProps) => {
   const { ready, tPendingTranslation } = useTranslationWrapper(useTranslation());
   const [isMinorDialogOpen, setIsMinorDialogOpen] = useState(false);
@@ -493,6 +497,13 @@ const OnboardingLandingPage = ({
 
   return (
     <div id='landing-page-root' className={styles.landingRoot}>
+      {hasApplicationInProgress && (
+        <OnboardingDraftBanner
+          onContinue={onStart}
+          className={styles.draftBanner}
+          dialogOverlayClassName={styles.dialogOverlay}
+        />
+      )}
       <section className={styles.heroPanel}>
         <div className={styles.heroOrb} />
         <div className={styles.heroContent}>

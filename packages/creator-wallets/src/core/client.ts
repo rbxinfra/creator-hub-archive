@@ -17,6 +17,9 @@ import {
 import { Configuration, type ConfigurationParameters } from '@rbx/clients-core';
 import { wrapError } from './errors';
 import type {
+  AcceptOnboardingTermsRequest,
+  AcceptOnboardingTermsResponse,
+  GetOnboardingRequirementsResponse,
   GetOnboardingStateResponse,
   GetWalletBalanceResponse,
   GetWalletEarningsEstimateResponse,
@@ -30,6 +33,8 @@ import type {
   InitiateWithdrawalResponse,
   ListBeneficiariesResponse,
   SaveBeneficiaryRequest,
+  SelectOnboardingAccountTypeRequest,
+  SelectOnboardingAccountTypeResponse,
   WalletBeneficiary,
 } from './types';
 
@@ -52,6 +57,15 @@ export interface ListBeneficiariesOptions {
 
 export interface CreatorWalletsClient {
   getOnboardingState(groupId?: string, init?: RequestInit): Promise<GetOnboardingStateResponse>;
+  /** The onboarding draft endpoints exist only for the signed-in user's own wallet. */
+  getOnboardingRequirements(init?: RequestInit): Promise<GetOnboardingRequirementsResponse>;
+  selectOnboardingAccountType(
+    request: SelectOnboardingAccountTypeRequest,
+  ): Promise<SelectOnboardingAccountTypeResponse>;
+  acceptOnboardingTerms(
+    request: AcceptOnboardingTermsRequest,
+  ): Promise<AcceptOnboardingTermsResponse>;
+  deleteOnboardingDraft(): Promise<object>;
   getWalletBalance(groupId?: string, init?: RequestInit): Promise<GetWalletBalanceResponse>;
   getWalletEarningsEstimate(
     groupId?: string,
@@ -146,6 +160,26 @@ export function createCreatorWalletsClient(
           ? api.v1SelfOnboardingStateGet({}, init)
           : api.v1GroupCreatorWalletIdGroupIdOnboardingStateGet({ creatorWalletIdGroupId }, init),
       );
+    },
+
+    getOnboardingRequirements(init) {
+      return wrapError(api.v1SelfOnboardingRequirementsGet({}, init));
+    },
+
+    selectOnboardingAccountType(request) {
+      return wrapError(
+        api.v1SelfOnboardingAccountTypeselectPost({ selectOnboardingAccountTypeRequest: request }),
+      );
+    },
+
+    acceptOnboardingTerms(request) {
+      return wrapError(
+        api.v1SelfOnboardingTermsacceptPost({ acceptOnboardingTermsRequest: request }),
+      );
+    },
+
+    deleteOnboardingDraft() {
+      return wrapError(api.v1SelfOnboardingDraftDelete({}));
     },
 
     getWalletBalance(groupId, init) {

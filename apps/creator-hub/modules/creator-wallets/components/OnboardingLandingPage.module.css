@@ -12,6 +12,12 @@
   width: 100%;
 }
 
+.draftBanner {
+  margin-left: -48px;
+  margin-right: -48px;
+  width: calc(100% + 96px);
+}
+
 .heroPanel,
 .bottomCtaPanel {
   align-items: center;

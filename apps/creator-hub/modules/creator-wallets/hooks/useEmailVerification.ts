@@ -1,8 +1,8 @@
 import { useCallback, useRef } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { isEmailVerificationConfirmed } from '../types/creatorWalletsApi';
-import { getOnboardingState } from '../utils/creatorWalletsApiClient';
-import { creatorWalletsKeys, useOnboardingState } from './useCreatorWalletsApi';
+import { getOnboardingRequirements } from '../utils/creatorWalletsApiClient';
+import { creatorWalletsKeys, useOnboardingRequirements } from './useCreatorWalletsApi';
 
 const CLICK_THROTTLE_MS = 10_000;
 
@@ -16,8 +16,8 @@ export interface UseEmailVerificationResult {
 
 export function useEmailVerification(): UseEmailVerificationResult {
   const queryClient = useQueryClient();
-  const stateQuery = useOnboardingState();
-  const { refetch } = stateQuery;
+  const requirementsQuery = useOnboardingRequirements();
+  const { refetch } = requirementsQuery;
   const lastClickRef = useRef(0);
   const {
     mutateAsync,
@@ -27,8 +27,8 @@ export function useEmailVerification(): UseEmailVerificationResult {
   } = useMutation({
     mutationFn: () =>
       queryClient.fetchQuery({
-        queryKey: creatorWalletsKeys.onboardingState(),
-        queryFn: () => getOnboardingState(),
+        queryKey: creatorWalletsKeys.onboardingRequirements(),
+        queryFn: () => getOnboardingRequirements(),
         staleTime: 0,
       }),
   });
@@ -39,8 +39,8 @@ export function useEmailVerification(): UseEmailVerificationResult {
     }
     lastClickRef.current = now;
     try {
-      const state = await mutateAsync();
-      return isEmailVerificationConfirmed(state?.eligibility?.eligible?.emailVerificationStatus);
+      const response = await mutateAsync();
+      return isEmailVerificationConfirmed(response?.requirements?.emailVerificationStatus);
     } catch (error) {
       lastClickRef.current = 0;
       throw error;
@@ -53,10 +53,10 @@ export function useEmailVerification(): UseEmailVerificationResult {
 
   return {
     isEmailVerified: isEmailVerificationConfirmed(
-      stateQuery.data?.eligibility?.eligible?.emailVerificationStatus,
+      requirementsQuery.data?.requirements?.emailVerificationStatus,
     ),
-    isLoading: stateQuery.isLoading || isMutationPending,
-    isError: stateQuery.isError || isMutationError,
+    isLoading: requirementsQuery.isLoading || isMutationPending,
+    isError: requirementsQuery.isError || isMutationError,
     verify,
     retry,
   };

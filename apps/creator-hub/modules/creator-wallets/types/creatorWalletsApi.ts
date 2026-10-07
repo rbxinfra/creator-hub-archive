@@ -1,14 +1,19 @@
+import { BirthdateRequirementStatus } from '@rbx/creator-wallets/core';
 import type {
   CreatorWalletOnboardingState,
   EmailVerificationStatus,
+  OnboardingDraft,
+  OnboardingRequirements,
 } from '@rbx/creator-wallets/core';
 
 export type {
+  AcceptOnboardingTermsRequest,
   CreatorWalletBalance,
   CreatorWalletId,
   CreatorWalletOnboardingState,
   Eligible,
   EmailVerificationStatus,
+  GetOnboardingRequirementsResponse,
   GetOnboardingStateResponse,
   GetWalletBalanceResponse,
   InitializeBeneficiaryEmbeddingRequest,
@@ -21,14 +26,24 @@ export type {
   InitiateWithdrawalResponse,
   ListBeneficiariesResponse,
   MoneyAttos,
+  OnboardingDraft,
   OnboardingEligibility,
   OnboardingRequestedForInformation,
+  OnboardingRequirements,
   SaveBeneficiaryRequest,
+  SelectOnboardingAccountTypeRequest,
   WalletBeneficiary,
   WalletTarget,
 } from '@rbx/creator-wallets/core';
 
-export { AgeGroup, moneyAttosToNumber, numberToMoneyAttos } from '@rbx/creator-wallets/core';
+export {
+  AgeGroup,
+  BirthdateRequirementStatus,
+  KycPrerequisite,
+  moneyAttosToNumber,
+  numberToMoneyAttos,
+  OnboardingAccountType,
+} from '@rbx/creator-wallets/core';
 
 export type OnboardingStatus =
   | 'notStarted'
@@ -62,4 +77,25 @@ export function getOnboardingStatus(state: CreatorWalletOnboardingState): Onboar
 
 export function isEmailVerificationConfirmed(status: EmailVerificationStatus | undefined): boolean {
   return typeof status?.verifiedEmail === 'string';
+}
+
+export function isBirthdateEligible(status: BirthdateRequirementStatus | undefined): boolean {
+  return (
+    status === BirthdateRequirementStatus.EligibleEditable ||
+    status === BirthdateRequirementStatus.EligibleLocked
+  );
+}
+
+/** Whether the server-checked requirements (birth date and email) are met. */
+export function areOnboardingRequirementsMet(
+  requirements: OnboardingRequirements | undefined,
+): boolean {
+  return (
+    isBirthdateEligible(requirements?.birthdateStatus) &&
+    isEmailVerificationConfirmed(requirements?.emailVerificationStatus)
+  );
+}
+
+export function hasAcceptedOnboardingTerms(draft: OnboardingDraft | undefined): boolean {
+  return Boolean(draft?.acceptedTermsVersion);
 }

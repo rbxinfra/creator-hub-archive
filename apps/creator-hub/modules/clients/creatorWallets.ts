@@ -5,7 +5,9 @@ import {
 } from '@rbx/client-creator-wallets-api/v1';
 import {
   wrapError,
+  type AcceptOnboardingTermsResponse,
   type CreatorWalletsClient,
+  type GetOnboardingRequirementsResponse,
   type GetOnboardingStateResponse,
   type GetWalletBalanceResponse,
   type GetWalletEarningsEstimateResponse,
@@ -19,16 +21,20 @@ import {
   type InitiateWithdrawalResponse,
   type ListBeneficiariesResponse,
   type SaveBeneficiaryRequest,
+  type SelectOnboardingAccountTypeResponse,
   type WalletBeneficiary,
 } from '@rbx/creator-wallets/core';
 import { createClientConfiguration } from './utils/createClientConfiguration';
 
 export type {
+  AcceptOnboardingTermsRequest,
+  AcceptOnboardingTermsResponse,
   CreatorWalletBalance,
   CreatorWalletId,
   CreatorWalletOnboardingState,
   Eligible,
   EmailVerificationStatus,
+  GetOnboardingRequirementsResponse,
   GetOnboardingStateResponse,
   GetWalletBalanceResponse,
   GetWalletEarningsEstimateResponse,
@@ -42,9 +48,13 @@ export type {
   InitiateWithdrawalResponse,
   ListBeneficiariesResponse,
   MoneyAttos,
+  OnboardingDraft,
   OnboardingEligibility,
   OnboardingRequestedForInformation,
+  OnboardingRequirements,
   SaveBeneficiaryRequest,
+  SelectOnboardingAccountTypeRequest,
+  SelectOnboardingAccountTypeResponse,
   WalletBeneficiary,
   WalletTarget,
 } from '@rbx/creator-wallets/core';
@@ -96,6 +106,26 @@ const creatorWalletsClient: CreatorWalletsClient = {
         ? api.v1SelfOnboardingStateGet({}, init)
         : api.v1GroupCreatorWalletIdGroupIdOnboardingStateGet({ creatorWalletIdGroupId }, init),
     );
+  },
+
+  getOnboardingRequirements(init): Promise<GetOnboardingRequirementsResponse> {
+    return wrapError(api.v1SelfOnboardingRequirementsGet({}, init));
+  },
+
+  selectOnboardingAccountType(request): Promise<SelectOnboardingAccountTypeResponse> {
+    return wrapError(
+      api.v1SelfOnboardingAccountTypeselectPost({ selectOnboardingAccountTypeRequest: request }),
+    );
+  },
+
+  acceptOnboardingTerms(request): Promise<AcceptOnboardingTermsResponse> {
+    return wrapError(
+      api.v1SelfOnboardingTermsacceptPost({ acceptOnboardingTermsRequest: request }),
+    );
+  },
+
+  deleteOnboardingDraft(): Promise<object> {
+    return wrapError(api.v1SelfOnboardingDraftDelete({}));
   },
 
   getWalletBalance(groupId, init): Promise<GetWalletBalanceResponse> {

@@ -7,7 +7,7 @@ import TranslationNamespace from '@modules/miscellaneous/localization/enums/Tran
 import { useInitializeKycRfiEmbedding, useOnboardingState } from '../hooks/useCreatorWalletsApi';
 import { useWalletTranslation } from '../hooks/useWalletTranslation';
 import { getOnboardingStatus } from '../types/creatorWalletsApi';
-import type { TranslationDescriptor } from '../types/formSchema';
+import type { TranslationDescriptor } from '../types/walletTranslation';
 import AirwallexOnboardingEmbed from './AirwallexOnboardingEmbed';
 import OnboardingPendingScreen from './OnboardingPendingScreen';
 

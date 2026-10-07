@@ -9,6 +9,7 @@ __turbopack_context__.v({
   "comparisonTableFrame": "OnboardingLandingPage-module__hu7EGG__comparisonTableFrame",
   "comparisonValueCell": "OnboardingLandingPage-module__hu7EGG__comparisonValueCell",
   "dialogOverlay": "OnboardingLandingPage-module__hu7EGG__dialogOverlay",
+  "draftBanner": "OnboardingLandingPage-module__hu7EGG__draftBanner",
   "faqAccordion": "OnboardingLandingPage-module__hu7EGG__faqAccordion",
   "faqContent": "OnboardingLandingPage-module__hu7EGG__faqContent",
   "faqItem": "OnboardingLandingPage-module__hu7EGG__faqItem",

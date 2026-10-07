@@ -4,7 +4,7 @@ import type { InitializeKycEmbeddingResponse } from '@rbx/creator-wallets/core';
 import { Button, Icon, ProgressCircle } from '@rbx/foundation-ui';
 import { useLocalization } from '@rbx/intl';
 import { useWalletTranslation } from '../hooks/useWalletTranslation';
-import type { TranslationDescriptor } from '../types/formSchema';
+import type { TranslationDescriptor } from '../types/walletTranslation';
 
 type EmbedMode = 'kyc' | 'kycRfi';
 type InitializeEmbedding = (codeChallenge: string) => Promise<InitializeKycEmbeddingResponse>;

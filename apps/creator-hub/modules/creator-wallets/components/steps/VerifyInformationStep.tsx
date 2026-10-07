@@ -1,0 +1,237 @@
+import { useCallback, useMemo } from 'react';
+import { List, ProgressCircle } from '@rbx/foundation-ui';
+import { useLocalization, useTranslation } from '@rbx/intl';
+import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
+import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
+import LoadError from '@modules/miscellaneous/error/LoadError';
+import TranslationNamespace from '@modules/miscellaneous/localization/enums/TranslationNamespace';
+import { getAccountSettingsUrl } from '@modules/miscellaneous/urls/www';
+import { useOnboardingRequirements } from '../../hooks/useCreatorWalletsApi';
+import { useEmailVerification } from '../../hooks/useEmailVerification';
+import { BirthdateRequirementStatus, isBirthdateEligible } from '../../types/creatorWalletsApi';
+import ListItemVerify, { type ListItemVerifyStatus } from '../ListItemVerify';
+import OnboardingStepLayout from './OnboardingStepLayout';
+
+interface VerifyInformationStepProps {
+  isLegalNameAdded: boolean;
+  onLegalNameAdded: () => void;
+  onBack: () => void;
+  onContinue: () => void;
+  onCancel: () => void;
+}
+
+const BirthdateFormatOptions: Intl.DateTimeFormatOptions = {
+  month: 'short',
+  day: 'numeric',
+  year: 'numeric',
+  timeZone: 'UTC',
+};
+
+const openAccountSettings = () => {
+  window.open(getAccountSettingsUrl(), '_blank', 'noopener,noreferrer');
+};
+
+const getBirthdateRowStatus = (
+  status: BirthdateRequirementStatus | undefined,
+): ListItemVerifyStatus => {
+  if (status === BirthdateRequirementStatus.Under18) {
+    return 'error';
+  }
+  return isBirthdateEligible(status) ? 'complete' : 'incomplete';
+};
+
+const VerifyInformationStep = ({
+  isLegalNameAdded,
+  onLegalNameAdded,
+  onBack,
+  onContinue,
+  onCancel,
+}: VerifyInformationStepProps) => {
+  const { tPendingTranslation } = useTranslationWrapper(useTranslation());
+  const { locale } = useLocalization();
+  // Creators edit their birth date and email on roblox.com in another tab.
+  const requirementsQuery = useOnboardingRequirements({ refetchOnWindowFocus: 'always' });
+  const emailVerification = useEmailVerification();
+  const copy = useMemo(
+    () => ({
+      title: tPendingTranslation(
+        'Basic information',
+        'Heading of the Roblox Wallet setup step that checks the creator’s account details.',
+        translationKey('Heading.WalletBasicInformation', TranslationNamespace.Wallet),
+      ),
+      description: tPendingTranslation(
+        'To continue, make sure your information is correct.',
+        'Introduces the account details checked during Roblox Wallet setup.',
+        translationKey('Description.WalletBasicInformation', TranslationNamespace.Wallet),
+      ),
+      loading: tPendingTranslation(
+        'Loading basic information',
+        'Accessible label while the creator’s account details load during Roblox Wallet setup.',
+        translationKey('Label.BasicInformationLoading', TranslationNamespace.Wallet),
+      ),
+      add: tPendingTranslation(
+        'Add',
+        'Button that adds a missing account detail during Roblox Wallet setup.',
+        translationKey('Action.AddBasicInformation', TranslationNamespace.Wallet),
+      ),
+      edit: tPendingTranslation(
+        'Edit',
+        'Button that changes an account detail during Roblox Wallet setup.',
+        translationKey('Action.EditBasicInformation', TranslationNamespace.Wallet),
+      ),
+      statusLabels: {
+        complete: tPendingTranslation(
+          'Complete',
+          'Accessible label for an account detail that is ready for Roblox Wallet setup.',
+          translationKey('Label.BasicInformationComplete', TranslationNamespace.Wallet),
+        ),
+        incomplete: tPendingTranslation(
+          'Not added',
+          'Accessible label for an account detail that is missing for Roblox Wallet setup.',
+          translationKey('Label.BasicInformationIncomplete', TranslationNamespace.Wallet),
+        ),
+        error: tPendingTranslation(
+          'Needs attention',
+          'Accessible label for an account detail that blocks Roblox Wallet setup.',
+          translationKey('Label.BasicInformationNeedsAttention', TranslationNamespace.Wallet),
+        ),
+      } satisfies Record<ListItemVerifyStatus, string>,
+      birthdateTitle: tPendingTranslation(
+        'Date of birth',
+        'Title of the birth date row during Roblox Wallet setup.',
+        translationKey('Label.WalletDateOfBirth', TranslationNamespace.Wallet),
+      ),
+      birthdateDescription: tPendingTranslation(
+        "Roblox Wallet is currently available to creators 18 and up. We'll verify your age as part of the setup process later.",
+        'Explains the Roblox Wallet minimum age on the birth date row.',
+        translationKey('Description.WalletDateOfBirth', TranslationNamespace.Wallet),
+      ),
+      under18: tPendingTranslation(
+        'You must be 18 or older to set up a Roblox Wallet. Update your date of birth if it is incorrect.',
+        'Error shown when the birth date on the creator’s account is under 18.',
+        translationKey('Error.WalletBirthdateUnder18', TranslationNamespace.Wallet),
+      ),
+      emailTitle: tPendingTranslation(
+        'Verified email',
+        'Title of the verified email row during Roblox Wallet setup.',
+        translationKey('Label.WalletVerifiedEmail', TranslationNamespace.Wallet),
+      ),
+      emailDescription: tPendingTranslation(
+        'We’ll use this to reach you about important updates related to earnings and transactions.',
+        'Explains why Roblox Wallet needs a verified email.',
+        translationKey('Description.WalletVerifiedEmail', TranslationNamespace.Wallet),
+      ),
+      legalNameTitle: tPendingTranslation(
+        'Legal name',
+        'Title of the legal name row during Roblox Wallet setup.',
+        translationKey('Label.WalletLegalName', TranslationNamespace.Wallet),
+      ),
+      legalNameDescription: tPendingTranslation(
+        "Make sure your name matches the name documented on your government ID. We'll verify your name as part of the setup process later.",
+        'Explains how the legal name is used during Roblox Wallet setup.',
+        translationKey('Description.WalletLegalName', TranslationNamespace.Wallet),
+      ),
+    }),
+    [tPendingTranslation],
+  );
+  const { verify, retry } = emailVerification;
+  const handleAddEmail = useCallback(() => {
+    verify()
+      .then((isVerified) => {
+        if (isVerified === false) {
+          openAccountSettings();
+        }
+      })
+      .catch(() => undefined);
+  }, [verify]);
+  const retryRequirements = useCallback(() => {
+    retry();
+  }, [retry]);
+
+  const requirements = requirementsQuery.data?.requirements;
+  const birthdateStatus = requirements?.birthdateStatus;
+  const isBirthdateReady = isBirthdateEligible(birthdateStatus);
+  const birthdateRowStatus = getBirthdateRowStatus(birthdateStatus);
+  const isBirthdateMissing = birthdateRowStatus === 'incomplete';
+  const formattedBirthdate =
+    !isBirthdateMissing && requirements?.birthdate
+      ? new Intl.DateTimeFormat(locale ?? undefined, BirthdateFormatOptions).format(
+          new Date(requirements.birthdate),
+        )
+      : undefined;
+  const { isEmailVerified } = emailVerification;
+  const canContinue = isBirthdateReady && isEmailVerified && isLegalNameAdded;
+
+  const renderContent = () => {
+    if (requirementsQuery.isLoading) {
+      return (
+        <div className='flex justify-center padding-xlarge'>
+          <ProgressCircle ariaLabel={copy.loading} size='Large' variant='Indeterminate' />
+        </div>
+      );
+    }
+    if (requirementsQuery.isError || emailVerification.isError) {
+      return <LoadError onReload={retryRequirements} />;
+    }
+    return (
+      <div className='flex flex-col gap-small'>
+        <List className='radius-large stroke-standard stroke-default padding-y-small margin-none'>
+          <ListItemVerify
+            title={copy.birthdateTitle}
+            description={copy.birthdateDescription}
+            metadata={formattedBirthdate}
+            status={birthdateRowStatus}
+            statusLabel={copy.statusLabels[birthdateRowStatus]}
+            actionLabel={isBirthdateMissing ? copy.add : copy.edit}
+            isActionEmphasized={isBirthdateMissing}
+            actionHref={getAccountSettingsUrl()}
+            hasDivider
+          />
+          <ListItemVerify
+            title={copy.emailTitle}
+            description={copy.emailDescription}
+            status={isEmailVerified ? 'complete' : 'incomplete'}
+            statusLabel={copy.statusLabels[isEmailVerified ? 'complete' : 'incomplete']}
+            actionLabel={isEmailVerified ? copy.edit : copy.add}
+            isActionEmphasized={!isEmailVerified}
+            actionHref={isEmailVerified ? getAccountSettingsUrl() : undefined}
+            onAction={handleAddEmail}
+            isActionDisabled={!isEmailVerified && !isBirthdateReady}
+            isActionLoading={emailVerification.isLoading}
+            hasDivider
+          />
+          <ListItemVerify
+            title={copy.legalNameTitle}
+            description={copy.legalNameDescription}
+            status={isLegalNameAdded ? 'complete' : 'incomplete'}
+            statusLabel={copy.statusLabels[isLegalNameAdded ? 'complete' : 'incomplete']}
+            actionLabel={isLegalNameAdded ? copy.edit : copy.add}
+            isActionEmphasized={!isLegalNameAdded}
+            onAction={onLegalNameAdded}
+            isActionDisabled={!isBirthdateReady}
+            hasDivider={false}
+          />
+        </List>
+        {birthdateRowStatus === 'error' && (
+          <p role='alert' className='text-body-small content-system-alert margin-none'>
+            {copy.under18}
+          </p>
+        )}
+      </div>
+    );
+  };
+
+  return (
+    <OnboardingStepLayout
+      title={copy.title}
+      description={copy.description}
+      onBack={onBack}
+      onContinue={onContinue}
+      onCancel={onCancel}
+      isContinueDisabled={!canContinue}>
+      {renderContent()}
+    </OnboardingStepLayout>
+  );
+};
+
+export default VerifyInformationStep;

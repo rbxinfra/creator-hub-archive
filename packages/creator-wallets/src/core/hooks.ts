@@ -4,6 +4,9 @@ import { useCreatorWalletsClient } from './CreatorWalletsProvider';
 import type { CreatorWalletsApiError } from './errors';
 import { withInvalidation } from './queryCompat';
 import type {
+  AcceptOnboardingTermsRequest,
+  AcceptOnboardingTermsResponse,
+  GetOnboardingRequirementsResponse,
   GetOnboardingStateResponse,
   GetWalletBalanceResponse,
   InitializeBeneficiaryEmbeddingRequest,
@@ -16,6 +19,8 @@ import type {
   InitiateWithdrawalResponse,
   ListBeneficiariesResponse,
   SaveBeneficiaryRequest,
+  SelectOnboardingAccountTypeRequest,
+  SelectOnboardingAccountTypeResponse,
   WalletBeneficiary,
   WalletTarget,
 } from './types';
@@ -28,6 +33,7 @@ export const creatorWalletsKeys = {
   all: ['creatorWallets'] as const,
   onboardingState: (groupId?: string) =>
     ['creatorWallets', 'onboardingState', groupId ?? 'self'] as const,
+  onboardingRequirements: () => ['creatorWallets', 'onboardingRequirements', 'self'] as const,
   walletBalance: (groupId?: string) =>
     ['creatorWallets', 'walletBalance', groupId ?? 'self'] as const,
   walletEarningsEstimate: (groupId?: string) =>
@@ -60,6 +66,11 @@ type BeneficiariesQueryOptions = Omit<
   'queryKey' | 'queryFn'
 >;
 
+type OnboardingRequirementsQueryOptions = Omit<
+  UseQueryOptions<GetOnboardingRequirementsResponse, CreatorWalletsApiError>,
+  'queryKey' | 'queryFn'
+>;
+
 /**
  * Single source of truth for both the onboarding state oneof and the
  * eligibility verdict. The response carries `onboardingState` (the proto
@@ -74,6 +85,20 @@ export function useOnboardingState(target?: WalletTarget, options?: OnboardingSt
   return useQuery<GetOnboardingStateResponse, CreatorWalletsApiError>({
     queryKey: creatorWalletsKeys.onboardingState(groupId),
     queryFn: ({ signal }) => client.getOnboardingState(groupId, { signal }),
+    ...options,
+  });
+}
+
+/**
+ * Birth date and email checks for the signed-in user's onboarding. The server
+ * re-evaluates the same checks before KYC, so this only drives the UI.
+ */
+export function useOnboardingRequirements(options?: OnboardingRequirementsQueryOptions) {
+  const client = useCreatorWalletsClient();
+
+  return useQuery<GetOnboardingRequirementsResponse, CreatorWalletsApiError>({
+    queryKey: creatorWalletsKeys.onboardingRequirements(),
+    queryFn: ({ signal }) => client.getOnboardingRequirements({ signal }),
     ...options,
   });
 }
@@ -145,6 +170,83 @@ type ArchiveBeneficiaryMutationOptions = Omit<
   UseMutationOptions<object, CreatorWalletsApiError, string>,
   'mutationFn'
 >;
+
+type SelectOnboardingAccountTypeMutationOptions = Omit<
+  UseMutationOptions<
+    SelectOnboardingAccountTypeResponse,
+    CreatorWalletsApiError,
+    SelectOnboardingAccountTypeRequest
+  >,
+  'mutationFn'
+>;
+
+type AcceptOnboardingTermsMutationOptions = Omit<
+  UseMutationOptions<
+    AcceptOnboardingTermsResponse,
+    CreatorWalletsApiError,
+    AcceptOnboardingTermsRequest
+  >,
+  'mutationFn'
+>;
+
+type DeleteOnboardingDraftMutationOptions = Omit<
+  UseMutationOptions<object, CreatorWalletsApiError>,
+  'mutationFn'
+>;
+
+/** Creates the onboarding draft, or updates its account type when one exists. */
+export function useSelectOnboardingAccountType(
+  options?: SelectOnboardingAccountTypeMutationOptions,
+) {
+  const client = useCreatorWalletsClient();
+  const queryClient = useQueryClient();
+
+  return useMutation<
+    SelectOnboardingAccountTypeResponse,
+    CreatorWalletsApiError,
+    SelectOnboardingAccountTypeRequest
+  >({
+    ...options,
+    mutationFn: (request) => client.selectOnboardingAccountType(request),
+    onSuccess: withInvalidation(
+      () => queryClient.invalidateQueries({ queryKey: creatorWalletsKeys.onboardingState() }),
+      options?.onSuccess,
+    ),
+  });
+}
+
+export function useAcceptOnboardingTerms(options?: AcceptOnboardingTermsMutationOptions) {
+  const client = useCreatorWalletsClient();
+  const queryClient = useQueryClient();
+
+  return useMutation<
+    AcceptOnboardingTermsResponse,
+    CreatorWalletsApiError,
+    AcceptOnboardingTermsRequest
+  >({
+    ...options,
+    mutationFn: (request) => client.acceptOnboardingTerms(request),
+    onSuccess: withInvalidation(
+      () => queryClient.invalidateQueries({ queryKey: creatorWalletsKeys.onboardingState() }),
+      options?.onSuccess,
+    ),
+  });
+}
+
+/** Discards the onboarding draft. The server allows this only before KYC is submitted. */
+export function useDeleteOnboardingDraft(options?: DeleteOnboardingDraftMutationOptions) {
+  const client = useCreatorWalletsClient();
+  const queryClient = useQueryClient();
+
+  return useMutation<object, CreatorWalletsApiError>({
+    ...options,
+    mutationFn: () => client.deleteOnboardingDraft(),
+    onSuccess: withInvalidation(
+      () => queryClient.invalidateQueries({ queryKey: creatorWalletsKeys.onboardingState() }),
+      options?.onSuccess,
+    ),
+  });
+}
 
 export function useInitializeKycEmbedding(
   target?: WalletTarget,
