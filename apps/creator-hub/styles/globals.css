@@ -7963,6 +7963,10 @@ html.studio-webview.dark-theme,
   cursor: pointer;
 }
 
+.\[\&_\[role\=listitem\]\>\.flex-col\]\:max-width-\[max\(250px\2c calc\(100cqw\/var\(--questionnaire-step-count\)_-_40px\)\)\] [role=listitem]>.flex-col {
+  max-width: max(250px, calc(100cqw / var(--questionnaire-step-count) - 40px));
+}
+
 .\[\&_a\]\:\[pointer-events\:auto\] a {
   pointer-events: auto;
 }
