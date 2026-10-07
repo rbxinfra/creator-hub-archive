@@ -1,6 +1,6 @@
 // Must stay first: `BigInt` has to be installed before any module that evaluates zod.
 import '@rbx/polyfills';
-import React, { type FunctionComponent, useEffect, useMemo } from 'react';
+import React, { type FunctionComponent, useCallback, useEffect, useMemo, useState } from 'react';
 import '@rbx/webfont';
 // Foundation UI ships its component CSS as a standalone stylesheet rather than injecting it at
 // import time, so its components render without elevation, stacking, and theme variables
@@ -189,6 +189,11 @@ export const CustomApp: CustomAppFC = ({ Component, pageProps, cache }) => {
     () => ({ ...defaultOpenGraphMetadata, ...Component.pageMetadata }),
     [Component.pageMetadata],
   );
+  const [userAgreementDialogFinished, setUserAgreementDialogFinished] = useState(false);
+  const onUserAgreementDialogCompletion = useCallback(
+    () => setUserAgreementDialogFinished(true),
+    [],
+  );
 
   useMaintenanceObserver(process.env.baseUrl);
 
@@ -248,8 +253,8 @@ not change */
           <MonetizationSnackbarOutlet />
           <MonetizationDialogOutlet />
           <ModerationOverlay />
-          <CreatorTransparencyAcknowledgmentsOverlay />
-          <UserAgreementCheck />
+          <CreatorTransparencyAcknowledgmentsOverlay isSuppressed={!userAgreementDialogFinished} />
+          <UserAgreementCheck onDialogCompletion={onUserAgreementDialogCompletion} />
           <FeatureFlagLocalOverrideWidget />
           <PageHead openGraphMetadata={openGraphMetadata} />
           {getPageLayout(<Component {...pageProps} />, { query })}

@@ -1,5 +1,4 @@
-import type { FunctionComponent } from 'react';
-import React, { useCallback, useEffect, useState, useRef } from 'react';
+import { type FunctionComponent, useCallback, useEffect, useRef, useState } from 'react';
 import Router, { useRouter } from 'next/router';
 import { ClientType } from '@rbx/client-user-agreements-service/v1';
 import { StatusCodes } from '@rbx/core';
@@ -14,7 +13,11 @@ import { useMetricsMonitoring } from '@modules/miscellaneous/metricsMonitoring';
 import { dontShowAgreementPaths, maxUpdateRetryCount } from '../constants';
 import { getAgreementName } from '../utils';
 
-const UserAgreementCheck: FunctionComponent<React.PropsWithChildren> = () => {
+type UserAgreementCheckProps = {
+  onDialogCompletion?: () => void;
+};
+
+const UserAgreementCheck: FunctionComponent<UserAgreementCheckProps> = ({ onDialogCompletion }) => {
   const router = useRouter();
   const { translate } = useTranslation();
   const { user, logout } = useAuthentication();
@@ -64,8 +67,9 @@ const UserAgreementCheck: FunctionComponent<React.PropsWithChildren> = () => {
       error('Logout after user reject update agreements failed');
     } finally {
       setShowDialog(false);
+      onDialogCompletion?.(); // Dialog was closed, it's completed
     }
-  }, [captureError, error, logout]);
+  }, [captureError, error, logout, onDialogCompletion]);
 
   const handleConfirm = useCallback(async () => {
     const agreementIdsNeedsUpdate = updateAgreements.map((agreements) => agreements.id);
@@ -73,7 +77,8 @@ const UserAgreementCheck: FunctionComponent<React.PropsWithChildren> = () => {
     await tryUpdateAgreements(agreementIdsNeedsUpdate);
     setUpdatingAgreements(false);
     setShowDialog(false);
-  }, [tryUpdateAgreements, updateAgreements]);
+    onDialogCompletion?.(); // Dialog was confirmed, it's completed
+  }, [tryUpdateAgreements, updateAgreements, onDialogCompletion]);
 
   const fetchUpdateUserAgreements = useCallback(async () => {
     try {
@@ -89,14 +94,17 @@ const UserAgreementCheck: FunctionComponent<React.PropsWithChildren> = () => {
       if (response.length > 0) {
         setUpdateAgreements([...response]);
         setShowDialog(true);
+      } else {
+        onDialogCompletion?.(); // Dialog is never shown
       }
     } catch (e) {
+      onDialogCompletion?.(); // Dialog is never shown
       error('Fetch update user-agreements failed');
       if (e instanceof Error) {
         captureError(e);
       }
     }
-  }, [captureError, error]);
+  }, [captureError, error, onDialogCompletion]);
 
   useEffect(() => {
     if (

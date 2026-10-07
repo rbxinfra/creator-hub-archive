@@ -7,7 +7,13 @@ import useCreatorAcknowledgments from '../../hooks/useCreatorAcknowledgments';
 import { useOverlayAcknowledgmentsLocalStorage } from '../../hooks/useCreatorAcknowledgmentsLocalStorage';
 import SelectEvictionOverlayDialog from './SelectEvictionOverlayDialog';
 
-const CreatorTransparencyAcknowledgmentsOverlay = () => {
+type CreatorTransparencyAcknowledgmentsOverlayProps = {
+  isSuppressed?: boolean;
+};
+
+const CreatorTransparencyAcknowledgmentsOverlay = ({
+  isSuppressed = false,
+}: CreatorTransparencyAcknowledgmentsOverlayProps) => {
   const { themeMode } = useThemeMode();
   const { status } = useAuthentication();
   const isAuthenticated = status === 'success';
@@ -39,7 +45,7 @@ const CreatorTransparencyAcknowledgmentsOverlay = () => {
   );
 
   const values = currentAcknowledgment?.values;
-  if (!isAuthenticated || isLoading || error || !currentAcknowledgment || !values) {
+  if (isSuppressed || !isAuthenticated || isLoading || error || !currentAcknowledgment || !values) {
     return null;
   }
 
