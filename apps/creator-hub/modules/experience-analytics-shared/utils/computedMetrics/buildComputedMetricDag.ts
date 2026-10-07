@@ -175,10 +175,23 @@ const toAcePseudoDimensionValue = (
 
   const { dimension } = RAQIV2UIMetricToAPIConfig[uiMetric];
   switch (dimension) {
-    case RAQIV2UIPseudoDimension.PercentileType:
-      return values.percentile ?? undefined;
-    case RAQIV2UIPseudoDimension.AggregationType:
-      return values.aggregationType ?? undefined;
+    case RAQIV2UIPseudoDimension.PercentileType: {
+      const config = getMetricFanoutDimensionInfo({ mode: 'fanout', kind: 'percentile' }, [
+        uiMetric,
+      ])?.config;
+      return values.percentile && config?.supportedDimensionValues.includes(values.percentile)
+        ? values.percentile
+        : undefined;
+    }
+    case RAQIV2UIPseudoDimension.AggregationType: {
+      const config = getMetricFanoutDimensionInfo({ mode: 'fanout', kind: 'aggregation' }, [
+        uiMetric,
+      ])?.config;
+      return values.aggregationType &&
+        config?.supportedDimensionValues.includes(values.aggregationType)
+        ? values.aggregationType
+        : undefined;
+    }
     default: {
       const exhaustiveCheck: never = dimension;
       throw new Error(`Unhandled fanout dimension: ${String(exhaustiveCheck)}`);
@@ -627,7 +640,10 @@ export const buildComputedMetricDag = (
     ...topNConfigs.map((config) => config.dimension),
   ]);
   const metricFanoutBreakdown = isMetricVariantFanout(metricVariant)
-    ? getMetricFanoutDimensionInfo(metricVariant)
+    ? getMetricFanoutDimensionInfo(
+        metricVariant,
+        referencedSources.map((source) => getUIMetricFromAtomicMetricLike(source.metric)),
+      )
     : undefined;
   if (metricFanoutBreakdown && !sharedSupportedDimensions.has(metricFanoutBreakdown.dimension)) {
     throw new RAQIV2ValidationError(

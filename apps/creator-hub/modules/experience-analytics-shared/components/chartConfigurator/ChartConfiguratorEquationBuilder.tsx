@@ -518,6 +518,7 @@ const ChartConfiguratorEquationBuilder: FC<ChartConfiguratorEquationBuilderProps
   const handleSourceFiltersChange = useCallback(
     (index: number, nextFilters: UIFilters) => {
       const raqiFilters = legacyFiltersToRAQIV2(nextFilters);
+      const sourceMetric = sources[index]?.metric ?? undefined;
       // Split at the drawer seam into three slots:
       //   1. `pseudoDimensionValues` — fanout pseudo-dimensions (extracted
       //      structurally below, narrowing the residue to `RAQIV2APIQueryFilter`).
@@ -527,8 +528,10 @@ const ChartConfiguratorEquationBuilder: FC<ChartConfiguratorEquationBuilderProps
       //      `ComputedMetricSourceFilter`, matching `MetricSource.filters`
       //      and (transitively) `ComputedMetricSource.filters`.
       // Downstream consumers (DAG builder, serializer) never see mixed state.
-      const { realFilters, pseudoDimensionValues } =
-        extractPseudoDimensionsFromFilters(raqiFilters);
+      const { realFilters, pseudoDimensionValues } = extractPseudoDimensionsFromFilters(
+        raqiFilters,
+        sourceMetric,
+      );
       const customEventName = realFilters.find(
         (filter) => filter.dimension === RAQIV2Dimension.CustomEventName,
       )?.values[0];
@@ -553,7 +556,7 @@ const ChartConfiguratorEquationBuilder: FC<ChartConfiguratorEquationBuilderProps
         ),
       );
     },
-    [breakdown],
+    [breakdown, sources],
   );
   const getSourceFilterDrawerConfigForMetric = useCallback(
     (

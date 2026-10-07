@@ -1,4 +1,5 @@
 import {
+  type TRAQIV2UIMetric,
   RAQIV2AggregationType,
   RAQIV2PercentileType,
   RAQIV2UIPseudoDimension,
@@ -9,6 +10,10 @@ import type {
   TQueryFilter as RAQIV2QueryFilter,
 } from '@modules/clients/analytics/analyticsRAQIShared';
 import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
+import {
+  getSupportedFilterDimensionOptions,
+  isSupportedMetricFanoutDimensionValue,
+} from './getAPIMetricFromUIMetric';
 
 export type PseudoDimensionExtractionResult = {
   /**
@@ -43,10 +48,11 @@ export type PseudoDimensionExtractionResult = {
  * and (b) the fanout filters do not leak into ACE query nodes.
  *
  * Only the first value of each fanout filter is honored. Values that fail
- * enum validation are dropped silently.
+ * enum validation or are unsupported by `uiMetric` are dropped silently.
  */
 const extractPseudoDimensionsFromFilters = (
   filters: readonly RAQIV2QueryFilter[] | undefined,
+  uiMetric?: TRAQIV2UIMetric,
 ): PseudoDimensionExtractionResult => {
   const realFilters: RAQIV2APIQueryFilter[] = [];
   let aggregationType: RAQIV2AggregationType | null = null;
@@ -77,6 +83,16 @@ const extractPseudoDimensionsFromFilters = (
     // metric from a single source — so we deliberately drop them.
     const firstValue = filter.values[0];
     if (!firstValue) {
+      return;
+    }
+    const supportedValues = getSupportedFilterDimensionOptions(
+      uiMetric ? [uiMetric] : [],
+      filter.dimension,
+    );
+    if (
+      supportedValues !== undefined &&
+      !isSupportedMetricFanoutDimensionValue(supportedValues, firstValue)
+    ) {
       return;
     }
     if (

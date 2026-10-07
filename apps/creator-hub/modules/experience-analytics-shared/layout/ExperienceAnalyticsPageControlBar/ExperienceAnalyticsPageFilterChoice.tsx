@@ -20,9 +20,15 @@ import {
   OptionType,
   raqiSupportedFilterBarDimensions,
 } from '../../constants/FilterDimensionConfig';
+import useCurrentAnalyticsPageContextMetrics from '../../hooks/useCurrentAnalyticsPageContextMetrics';
 import useRAQIV2TranslationDependencies from '../../hooks/useRAQIV2TranslationDependencies';
 import RAQIV2FilterRenderPosition from '../../types/RAQIV2FilterRenderPosition';
 import filterPositionOnPageByDimension from '../../utils/filterPositionOnPageByDimension';
+import {
+  getSupportedFilterDimensionOptions,
+  isSupportedMetricFanoutDimensionValue,
+} from '../../utils/getAPIMetricFromUIMetric';
+import { getUIMetric } from '../../utils/getUIMetric';
 import ExperienceAnalyticsPageFilterChoiceDynamicRAQIV2 from './ExperienceAnalyticsPageFilterChoiceDynamicRAQIV2';
 import type ExperienceAnalyticsPageFilterChoiceProps from './ExperienceAnalyticsPageFilterChoiceProps';
 import FilterPlaceVersionChoiceWrapper from './ExperienceAnalyticsPageFilterPlaceVersionChoiceWrapper';
@@ -183,6 +189,27 @@ function ExperienceAnalyticsPageFilterChoiceV2<TEnum extends string>({
   className,
   filterPositionOverrides,
 }: ExperienceAnalyticsPageFilterChoiceV2Props<TEnum>) {
+  const contextMetrics = useCurrentAnalyticsPageContextMetrics();
+  const supportedValues = useMemo(
+    () =>
+      contextMetrics
+        ? getSupportedFilterDimensionOptions(contextMetrics.map(getUIMetric), raqiDimension)
+        : undefined,
+    [contextMetrics, raqiDimension],
+  );
+  const supportedEnumOptions = useMemo(
+    () =>
+      supportedValues === undefined
+        ? enumOptions
+        : enumOptions.filter((option) =>
+            isSupportedMetricFanoutDimensionValue(supportedValues, option),
+          ),
+    [enumOptions, supportedValues],
+  );
+  const supportedOptionOrder = useMemo(
+    () => optionOrder?.filter((option) => supportedEnumOptions.includes(option)),
+    [optionOrder, supportedEnumOptions],
+  );
   const filter = useMemo(() => {
     const filtersV2 = legacyFiltersToRAQIV2(uiFilters);
     return filtersV2.find((f) => f.dimension === raqiDimension);
@@ -233,8 +260,8 @@ function ExperienceAnalyticsPageFilterChoiceV2<TEnum extends string>({
   // appear in `enumOptions`.
   const selectedValues = useMemo<TEnum[]>(() => {
     const rawValues = filter?.values ?? [];
-    return rawValues.filter((v): v is TEnum => isValidArrayEnumValue(enumOptions, v));
-  }, [enumOptions, filter?.values]);
+    return rawValues.filter((v): v is TEnum => isValidArrayEnumValue(supportedEnumOptions, v));
+  }, [filter?.values, supportedEnumOptions]);
 
   switch (position) {
     case RAQIV2FilterRenderPosition.FilterDrawer:
@@ -243,9 +270,9 @@ function ExperienceAnalyticsPageFilterChoiceV2<TEnum extends string>({
           key={filterBarDimension}
           name={name}
           description={description}
-          enumOptions={enumOptions}
+          enumOptions={supportedEnumOptions}
           initial={selectedValues}
-          optionOrder={optionOrder}
+          optionOrder={supportedOptionOrder}
           formatOption={formatOption}
           onChangeSubmit={onChangeSubmit}
           overrideSignal={selectedValues}
@@ -267,7 +294,7 @@ function ExperienceAnalyticsPageFilterChoiceV2<TEnum extends string>({
           label={name}
           onChange={onChangeSubmit}
           selectedOptions={selectedValues}
-          options={enumOptions}
+          options={supportedEnumOptions}
           formatOption={formatOption}
           blankHandling={blankHandling}
           multiple={multiple}

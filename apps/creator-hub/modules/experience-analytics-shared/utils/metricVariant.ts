@@ -1,5 +1,6 @@
 import { VariantKind, type BreakdownSpec } from '@rbx/client-analytics-query-gateway/v1';
 import {
+  type TRAQIV2UIMetric,
   type TRAQIV2Dimension,
   type TUIPseudoDimensionMetricFanoutConfig,
   type RAQIV2AggregationType,
@@ -8,6 +9,10 @@ import {
   RAQIV2UIPseudoDimension,
   RAQIV2UIPseudoDimensionType,
 } from '@rbx/creator-hub-analytics-config';
+import {
+  getSupportedFilterDimensionOptions,
+  isSupportedMetricFanoutDimensionValue,
+} from './getAPIMetricFromUIMetric';
 
 export type MetricVariantKind = 'percentile' | 'aggregation';
 
@@ -104,13 +109,36 @@ export const getVariantKind = (dimension: RAQIV2UIPseudoDimension): VariantKind 
 
 export const getMetricFanoutDimensionInfo = (
   metricVariant: MetricVariantFanout,
+  metrics: readonly TRAQIV2UIMetric[],
 ): MetricFanoutDimensionInfo | undefined => {
   const dimension = metricVariantKindToDimension(metricVariant.kind);
   const config = RAQIV2DimensionDisplayConfig[dimension].pseudoDimensionConfig;
   if (config.type !== RAQIV2UIPseudoDimensionType.MetricFanout) {
     return undefined;
   }
-  return { dimension, config };
+  const supportedValues = getSupportedFilterDimensionOptions(metrics, dimension);
+  if (supportedValues === undefined) {
+    return { dimension, config };
+  }
+
+  const supportedDimensionValues = config.supportedDimensionValues.filter((value) =>
+    isSupportedMetricFanoutDimensionValue(supportedValues, value),
+  );
+  const totalSeries = supportedDimensionValues.includes(config.totalSeries)
+    ? config.totalSeries
+    : supportedDimensionValues[0];
+  if (totalSeries === undefined) {
+    return undefined;
+  }
+
+  return {
+    dimension,
+    config: {
+      ...config,
+      supportedDimensionValues,
+      totalSeries,
+    },
+  };
 };
 
 export const buildVariantBreakdownSpec = (breakdown: MetricFanoutDimensionInfo): BreakdownSpec => {

@@ -25,6 +25,7 @@ import {
   controlledSubcontextConfigPerformanceClientCpuTimeCategory,
   controlledSubcontextConfigPerformanceClientFpsByPercentile,
   controlledSubcontextConfigPerformanceCpuTimeCategory,
+  controlledSubcontextConfigPerformanceExperienceLaunchTimeByPercentile,
   controlledSubcontextConfigPerformanceServerFpsByPercentile,
   controlledSubcontextConfigPerformanceServerMemoryUsageByAgeCategory,
   controlledSubcontextConfigPerformanceServerMemoryUsageCategory,
@@ -86,6 +87,7 @@ type TPerformanceTabKeys = (typeof orderedTabKeys)[number];
 const getPerformancePageConfig = (
   isNetworkTabEnabled: boolean,
   serverTabPrependedBody: RAQIV2UIComponent[] = [],
+  isExperienceLaunchTimeChartEnabled = false,
 ): CreatorAnalyticsFixedTabPageConfig<TPerformanceTabKeys> => {
   return {
     mode: CreatorAnalyticsPageMode.FixedTab,
@@ -124,6 +126,9 @@ const getPerformancePageConfig = (
         body: [
           chartConfigPerformancePeakConcurrentPlayers,
           chartConfigPerformanceSessionTime,
+          ...(isExperienceLaunchTimeChartEnabled
+            ? [controlledSubcontextConfigPerformanceExperienceLaunchTimeByPercentile]
+            : []),
           tabbedChartConfigPerformanceClientCrashRate,
           chartConfigPerformanceClientOomUnexpectedExits,
           chartConfigPerformanceClientMemoryUsage,

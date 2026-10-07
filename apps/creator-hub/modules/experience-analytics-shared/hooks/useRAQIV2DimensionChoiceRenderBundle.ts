@@ -18,6 +18,9 @@ import type {
 import { getSingleDimensionBreakdownLabel } from '../adapters/genericRAQIV2ChartAdapter';
 import type TDateRangeSelection from '../types/DateRangeSelection';
 import { makePartialOrderSortFunction } from '../utils/breakdownValueOrdering';
+import { getSupportedFilterDimensionOptions } from '../utils/getAPIMetricFromUIMetric';
+import { getUIMetric } from '../utils/getUIMetric';
+import isMetricFanoutDimension from '../utils/isMetricFanoutDimension';
 import useRAQIV2DimensionValuesRequest from './useRAQIV2DimensionValuesRequest';
 import useRAQIV2TranslationDependencies from './useRAQIV2TranslationDependencies';
 
@@ -97,11 +100,20 @@ const filterUnsupportedValues = <T extends string, TDimension extends TRAQIV2Dim
 const getVisibleOptions = <T extends string, TDimension extends TRAQIV2Dimension>(
   config: (typeof RAQIV2DimensionDisplayConfig)[TDimension],
   dataValues: RAQIV2BreakdownValue[] | undefined,
-  { onlyFilterSupportedValues = false }: { onlyFilterSupportedValues?: boolean } = {},
+  {
+    onlyFilterSupportedValues = false,
+    supportedValues,
+  }: { onlyFilterSupportedValues?: boolean; supportedValues?: readonly string[] } = {},
 ): T[] => {
   const { valueType: dimensionValueType, breakdownOrdering } = config;
-  const applyFilterSupport = (values: T[]): T[] =>
-    onlyFilterSupportedValues ? filterUnsupportedValues(config, values) : values;
+  const applyFilterSupport = (values: T[]): T[] => {
+    const filterSupportedValues = onlyFilterSupportedValues
+      ? filterUnsupportedValues(config, values)
+      : values;
+    return supportedValues === undefined
+      ? filterSupportedValues
+      : filterSupportedValues.filter((value) => supportedValues.includes(value));
+  };
 
   switch (dimensionValueType) {
     case RAQIV2DimensionValueType.DynamicWithPreset:
@@ -186,6 +198,13 @@ const useRAQIV2DimensionChoiceRenderBundle = <T extends string>(
   const translationDependencies = useRAQIV2TranslationDependencies();
   const onlyFilterSupportedValues = options?.onlyFilterSupportedValues ?? false;
   const filter = options?.filter;
+  const supportedValues = useMemo(
+    () =>
+      isMetricFanoutDimension(raqiDimension)
+        ? getSupportedFilterDimensionOptions(contextMetrics.map(getUIMetric), raqiDimension)
+        : undefined,
+    [contextMetrics, raqiDimension],
+  );
   const refetchShouldSetLoading = options?.refetchShouldSetLoading ?? false;
   const requestOptions = useMemo(() => ({ refetchShouldSetLoading }), [refetchShouldSetLoading]);
 
@@ -202,9 +221,9 @@ const useRAQIV2DimensionChoiceRenderBundle = <T extends string>(
       getVisibleOptions<T, typeof raqiDimension>(
         RAQIV2DimensionDisplayConfig[raqiDimension],
         data?.values,
-        { onlyFilterSupportedValues },
+        { onlyFilterSupportedValues, supportedValues },
       ),
-    [raqiDimension, data?.values, onlyFilterSupportedValues],
+    [raqiDimension, data?.values, onlyFilterSupportedValues, supportedValues],
   );
 
   const formatOption = useCallback(

@@ -119,6 +119,7 @@ import {
   chartConfigCommerceUniqueImpressions,
   chartConfigCommerceUniqueOrders,
   chartConfigSponsoredAdPlays,
+  chartConfigPerformanceExperienceLaunchTime,
 } from './chart-configs/PredefinedChartConfigLiterals';
 import RAQIV2PredefinedChartKey from './RAQIV2PredefinedChartKey';
 
@@ -312,6 +313,8 @@ const RAQIV2PredefinedChartConfig: Record<TRAQIV2PredefinedChartKey, ChartConfig
   [RAQIV2PredefinedChartKey.CommerceGMV]: chartConfigCommerceGMV,
   [RAQIV2PredefinedChartKey.CommerceQuantitySold]: chartConfigCommerceQuantitySold,
   [RAQIV2PredefinedChartKey.SponsoredAdPlays]: chartConfigSponsoredAdPlays,
+  [RAQIV2PredefinedChartKey.PerformanceExperienceLaunchTime]:
+    chartConfigPerformanceExperienceLaunchTime,
 };
 
 export type ChartConfigOrPredefinedKey = TRAQIV2PredefinedChartKey | ChartConfig;

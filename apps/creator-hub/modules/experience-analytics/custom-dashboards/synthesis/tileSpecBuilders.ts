@@ -9,6 +9,7 @@ import {
 } from '@rbx/creator-hub-analytics-config';
 import type { TQueryFilter } from '@modules/clients/analytics/analyticsRAQIShared';
 import { toSelectableBreakdownDimensions } from '@modules/experience-analytics-shared/chartConfigurator/ChartConfiguratorDimensions';
+import type { TRAQIV2NumericUIMetric } from '@modules/experience-analytics-shared/constants/AnalyticsMetricDisplayConfig';
 import type { SpecOverride } from '@modules/experience-analytics-shared/utils/computeRAQIV2SpecOverride';
 import extractPseudoDimensionsFromFilters from '@modules/experience-analytics-shared/utils/extractPseudoDimensionsFromFilters';
 import type { ChartTileConfig, DashboardMetricReference, TileFilter } from '../types';
@@ -167,8 +168,11 @@ function getCustomEventNameFilter(filters: readonly TQueryFilter[]): string | un
   return typeof value === 'string' && value.length > 0 ? value : undefined;
 }
 
-export function getMetricMappingOptions(filters: readonly TQueryFilter[]) {
-  const { pseudoDimensionValues } = extractPseudoDimensionsFromFilters(filters);
+export function getMetricMappingOptions(
+  filters: readonly TQueryFilter[],
+  metric?: TRAQIV2NumericUIMetric,
+) {
+  const { pseudoDimensionValues } = extractPseudoDimensionsFromFilters(filters, metric);
   const customEventName = getCustomEventNameFilter(filters);
   return {
     ...(customEventName ? { customEventName } : {}),

@@ -18,6 +18,7 @@ import * as engineNetworkingFlags from './engineNetworking';
 import * as financialPlatformFlags from './financialPlatform';
 import * as gameDiscoveryServingFlags from './gameDiscoveryServing';
 import * as gameEngineGeometryFlags from './gameEngineGeometry';
+import * as gameEngineStreamingFlags from './gameEngineStreaming';
 import * as groupsFlags from './groups';
 import * as immersiveAdsFlags from './immersiveAds';
 import * as leaderboardsFlags from './leaderboards';
@@ -956,6 +957,16 @@ export const generatedFlags = [
         defaultValue: false,
         valueType: 'boolean',
         contextType: 'static',
+      },
+    },
+    {
+      flag: gameEngineStreamingFlags.enableExperienceLaunchTimeChart,
+      metadata: {
+        namespace: 'game-engine-streaming',
+        name: 'enableExperienceLaunchTimeChart',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'universe',
       },
     },
     {

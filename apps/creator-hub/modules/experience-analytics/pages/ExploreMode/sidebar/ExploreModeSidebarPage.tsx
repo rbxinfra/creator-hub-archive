@@ -916,7 +916,10 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
     if (!isNumericUIMetric(activeUIMetric)) {
       return null;
     }
-    const { pseudoDimensionValues } = extractPseudoDimensionsFromFilters(raqiFilters);
+    const { pseudoDimensionValues } = extractPseudoDimensionsFromFilters(
+      raqiFilters,
+      activeUIMetric,
+    );
     return getMetricForL7Smoothing(activeUIMetric, isL7SmoothingEnabled, {
       ...(activeUIMetric === customEventsMetric && selectedCustomEventNameFilter
         ? { customEventName: selectedCustomEventNameFilter }

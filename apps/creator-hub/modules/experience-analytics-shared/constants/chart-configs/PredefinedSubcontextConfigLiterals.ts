@@ -16,6 +16,7 @@ import {
 import {
   chartConfigClientCPUTime,
   chartConfigPerformanceClientFps,
+  chartConfigPerformanceExperienceLaunchTime,
   chartConfigPerformanceServerCpuTimeV2,
   chartConfigPerformanceServerFpsV2,
   chartConfigPerformanceServerMemoryUsageByAge,
@@ -147,6 +148,19 @@ export const controlledSubcontextConfigPerformanceClientFpsByPercentile = {
       filterDimension: RAQIV2UIPseudoDimension.PercentileType,
       breakdownDimensions: [],
       defaultFilterDimensionValue: RAQIV2PercentileType.P10,
+    },
+  ],
+} as const satisfies AnalyticsControlledSubcontextConfig;
+
+export const controlledSubcontextConfigPerformanceExperienceLaunchTimeByPercentile = {
+  type: AnalyticsComponentType.ControlledSubcontext,
+  subcontextType: RAQIV2ControlledSubcontextType.DimensionFilterAndBreakdownOverride,
+  body: chartConfigPerformanceExperienceLaunchTime,
+  controlConfigs: [
+    {
+      filterDimension: RAQIV2UIPseudoDimension.PercentileType,
+      breakdownDimensions: [],
+      defaultFilterDimensionValue: RAQIV2PercentileType.P50,
     },
   ],
 } as const satisfies AnalyticsControlledSubcontextConfig;

@@ -63,7 +63,10 @@ export const useRAQIV2PredefinedSubcontextControlChoiceBundle = ({
     filterDimension,
     contextMetrics,
     undefined,
-    { onlyFilterSupportedValues: true, filter: dimensionValueScopingFilters },
+    {
+      onlyFilterSupportedValues: true,
+      filter: dimensionValueScopingFilters,
+    },
   );
   const lastOption = enumOptions.at(-1);
   const pinnedOptions = useMemo(

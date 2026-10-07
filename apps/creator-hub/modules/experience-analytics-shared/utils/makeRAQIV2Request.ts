@@ -1634,7 +1634,10 @@ const makeComputedMetricRequest = async ({
 
   const responses = await executeAceDagComparison(executeForTimeSpec, snappedTimeSpec, comparison);
   const fanoutInfo = isMetricVariantFanout(metricVariant)
-    ? getMetricFanoutDimensionInfo(metricVariant)
+    ? getMetricFanoutDimensionInfo(
+        metricVariant,
+        metric.sources.map((source) => getUIMetricFromAtomicMetricLike(source.metric)),
+      )
     : undefined;
   if (!fanoutInfo) {
     return responses;
@@ -1850,7 +1853,7 @@ const makeRAQIV2Request = async (
     givenBreakdown,
   );
   const metricFanoutFromVariant = isMetricVariantFanout(metricVariant)
-    ? getMetricFanoutDimensionInfo(metricVariant)
+    ? getMetricFanoutDimensionInfo(metricVariant, [uiMetric])
     : undefined;
   const metricDimensions = RAQIV2MetricToSupportedDimensions[uiMetric];
   if (

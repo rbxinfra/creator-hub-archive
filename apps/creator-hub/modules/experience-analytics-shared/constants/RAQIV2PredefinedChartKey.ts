@@ -65,6 +65,7 @@ enum RAQIV2PredefinedChartKey {
   PerformanceServerCpuEfficiency = 'PerformanceServerCpuEfficiency',
   PerformanceServerMemoryUsage = 'PerformanceServerMemoryUsage',
   PerformanceServerCpuUsage = 'PerformanceServerCpuUsage',
+  PerformanceExperienceLaunchTime = 'PerformanceExperienceLaunchTime',
 
   OverviewMiniConcurrentPlayers = 'OverviewConcurrentPlayers',
 

@@ -21,6 +21,7 @@ export const chartConfiguratorPerformancePageMetrics: ReadonlySet<TChartConfigur
     RAQIV2UIMetric.ClientFps,
     RAQIV2UIMetric.ClientMemoryUsage,
     RAQIV2UIMetric.ClientMemoryUsagePercentage,
+    RAQIV2UIMetric.ExperienceLaunchTime,
     RAQIV2Metric.CpuCoreUtilization,
     RAQIV2Metric.OomUnexpectedExits,
     RAQIV2Metric.PeakConcurrentPlayers,

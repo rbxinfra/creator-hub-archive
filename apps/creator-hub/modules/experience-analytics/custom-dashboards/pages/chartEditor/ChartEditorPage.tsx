@@ -5,6 +5,7 @@ import {
   isRotraceMetricEnabled as isRotraceMetricEnabledFlag,
   isTelemetryMigrationEnabled as isTelemetryMigrationEnabledFlag,
 } from '@generated/flags/creatorAnalytics';
+import { enableExperienceLaunchTimeChart } from '@generated/flags/gameEngineStreaming';
 import getEnabledChartConfiguratorMetrics from '@modules/experience-analytics-shared/chartConfigurator/getEnabledChartConfiguratorMetrics';
 import { customEventsMetric } from '@modules/experience-analytics-shared/components/chartConfigurator/useChartConfiguratorSourceSelection';
 import { useUniverseResource } from '@modules/experience-analytics-shared/hooks/useChartResourceProvider';
@@ -47,9 +48,16 @@ const ChartEditorPage: FC = () => {
     },
   );
   const isTelemetryMigrationEnabled = isTelemetryMigrationReady && isTelemetryMigrationEnabledValue;
+  const {
+    ready: isExperienceLaunchTimeChartReady,
+    value: isExperienceLaunchTimeChartEnabledValue,
+  } = useFlag(enableExperienceLaunchTimeChart, { universeId });
+  const isExperienceLaunchTimeChartEnabled =
+    isExperienceLaunchTimeChartReady && isExperienceLaunchTimeChartEnabledValue;
 
   const allowedMetrics = useMemo(() => {
     const metrics = getEnabledChartConfiguratorMetrics({
+      isExperienceLaunchTimeChartEnabled,
       isRotraceMetricEnabled,
       isTelemetryMigrationEnabled,
     });
@@ -57,7 +65,7 @@ const ChartEditorPage: FC = () => {
       return [...metrics, customEventsMetric];
     }
     return metrics;
-  }, [isRotraceMetricEnabled, isTelemetryMigrationEnabled]);
+  }, [isExperienceLaunchTimeChartEnabled, isRotraceMetricEnabled, isTelemetryMigrationEnabled]);
 
   const handleBackToEditor = useCallback(
     (nextDraftId?: string) => {

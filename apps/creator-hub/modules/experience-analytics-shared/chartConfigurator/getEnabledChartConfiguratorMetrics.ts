@@ -8,14 +8,17 @@ import {
 import { precomputedL7Metrics } from './l7MetricMapping';
 
 const getEnabledChartConfiguratorMetrics = ({
+  isExperienceLaunchTimeChartEnabled,
   isRotraceMetricEnabled,
   isTelemetryMigrationEnabled,
 }: {
+  isExperienceLaunchTimeChartEnabled: boolean;
   isRotraceMetricEnabled: boolean;
   isTelemetryMigrationEnabled: boolean;
 }): readonly TChartConfiguratorMetrics[] => {
   const disabledMetrics = [
     ...getChartConfiguratorExcludedMetrics(),
+    ...(!isExperienceLaunchTimeChartEnabled ? [RAQIV2UIMetric.ExperienceLaunchTime] : []),
     ...(!isRotraceMetricEnabled ? [RAQIV2Metric.RotraceTotalCalls] : []),
     ...(!isTelemetryMigrationEnabled
       ? [

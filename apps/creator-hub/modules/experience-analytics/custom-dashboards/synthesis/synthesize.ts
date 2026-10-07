@@ -506,7 +506,7 @@ function resolveTablePrimaryMetric(
   const primaryMetric = getPrimaryChartMetric(tile);
   const computedMetric = primaryMetric?.metric.computedMetric;
   const shouldApplySmoothing = tile.chartSpec.smoothing === 'weekly';
-  const mappingOptions = getMetricMappingOptions(filters);
+  const mappingOptions = getMetricMappingOptions(filters, metric);
   if (computedMetric) {
     return applyChartTileSmoothingToComputedMetric(computedMetric, shouldApplySmoothing);
   }
@@ -535,7 +535,7 @@ function buildTableMetricColumnInput(
       getMetricForL7Smoothing(
         metric,
         tile.chartSpec.smoothing === 'weekly',
-        getMetricMappingOptions([...filters, ...columnFilters]),
+        getMetricMappingOptions([...filters, ...columnFilters], metric),
       ),
     filter: columnFilters,
   };
@@ -674,10 +674,13 @@ function synthesizeChartTile(
     ? getCustomEventNameFromMetricReference(primaryMetric.metric, tile.dataSpec.filters)
     : undefined;
   const shouldApplySmoothing = tile.chartSpec.smoothing === 'weekly';
-  const metricMappingOptions = getMetricMappingOptions([
-    ...effectiveFilters,
-    ...(primaryMetric ? buildMetricVariantFilters(primaryMetric.metric) : []),
-  ]);
+  const metricMappingOptions = getMetricMappingOptions(
+    [
+      ...effectiveFilters,
+      ...(primaryMetric ? buildMetricVariantFilters(primaryMetric.metric) : []),
+    ],
+    metric,
+  );
   const smoothedMetric = getMetricForL7Smoothing(
     metric,
     shouldApplySmoothing,

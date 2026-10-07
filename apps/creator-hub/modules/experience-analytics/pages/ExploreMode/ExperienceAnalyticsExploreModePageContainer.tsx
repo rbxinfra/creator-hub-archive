@@ -5,6 +5,7 @@ import {
   isRotraceMetricEnabled as isRotraceMetricEnabledFlag,
   isTelemetryMigrationEnabled as isTelemetryMigrationEnabledFlag,
 } from '@generated/flags/creatorAnalytics';
+import { enableExperienceLaunchTimeChart } from '@generated/flags/gameEngineStreaming';
 import gameUpdateNotificationsClient from '@modules/clients/gameUpdateNotifications';
 import type { TChartConfiguratorMetrics } from '@modules/experience-analytics-shared/chartConfigurator/chartConfiguratorMetricsConfig';
 import getEnabledChartConfiguratorMetrics from '@modules/experience-analytics-shared/chartConfigurator/getEnabledChartConfiguratorMetrics';
@@ -56,11 +57,19 @@ const ExperienceAnalyticsExploreModePageWithFlags: FC<{ universeId: number }> = 
     isTelemetryMigrationEnabledFlag,
     { universeId },
   );
+  const {
+    ready: isExperienceLaunchTimeChartReady,
+    value: isExperienceLaunchTimeChartEnabledValue,
+  } = useFlag(enableExperienceLaunchTimeChart, { universeId });
   const isRotraceMetricEnabled = isRotraceMetricReady && isRotraceMetricEnabledValue;
   const isTelemetryMigrationEnabled = isTelemetryMigrationReady && isTelemetryMigrationEnabledValue;
-  const featureFlagsFetched = isRotraceMetricReady && isTelemetryMigrationReady;
+  const isExperienceLaunchTimeChartEnabled =
+    isExperienceLaunchTimeChartReady && isExperienceLaunchTimeChartEnabledValue;
+  const featureFlagsFetched =
+    isExperienceLaunchTimeChartReady && isRotraceMetricReady && isTelemetryMigrationReady;
   const allowedMetrics = useMemo(() => {
     const metrics = getEnabledChartConfiguratorMetrics({
+      isExperienceLaunchTimeChartEnabled,
       isRotraceMetricEnabled,
       isTelemetryMigrationEnabled,
     });
@@ -68,7 +77,7 @@ const ExperienceAnalyticsExploreModePageWithFlags: FC<{ universeId: number }> = 
       return [...metrics, customEventsMetric];
     }
     return metrics;
-  }, [isRotraceMetricEnabled, isTelemetryMigrationEnabled]);
+  }, [isExperienceLaunchTimeChartEnabled, isRotraceMetricEnabled, isTelemetryMigrationEnabled]);
 
   // Do not initialize URL-backed configurator state against the default flag
   // values. Otherwise a gated metric can be treated as unavailable during the

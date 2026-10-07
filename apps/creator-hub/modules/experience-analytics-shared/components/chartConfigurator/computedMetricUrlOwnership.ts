@@ -66,7 +66,7 @@ export function buildSeededComputedMetricFromSimple(
     metric === customEventsMetric
       ? (filters.find((f) => f.dimension === RAQIV2Dimension.CustomEventName)?.values?.[0] ?? null)
       : null;
-  const { pseudoDimensionValues } = extractPseudoDimensionsFromFilters(raqiFilters);
+  const { pseudoDimensionValues } = extractPseudoDimensionsFromFilters(raqiFilters, metric);
   const includePseudo = hasPseudoDimensionValues(pseudoDimensionValues);
   // For CustomEventsV2 the AggregationType is part of the atomic metric's
   // source identity, not a per-source pseudo-dimension. Lift it onto the

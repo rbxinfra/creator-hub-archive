@@ -576,7 +576,10 @@ export function useControlledChartConfiguratorFromDraft({
       null,
     );
     const customEventQueryFilters = toCustomEventQueryFilters(customEventFilters);
-    const { pseudoDimensionValues } = extractPseudoDimensionsFromFilters(customEventQueryFilters);
+    const { pseudoDimensionValues } = extractPseudoDimensionsFromFilters(
+      customEventQueryFilters,
+      activeUIMetric,
+    );
     return getMetricForL7Smoothing(
       activeUIMetric,
       !isL7SmoothingDisabled && smoothingOption === SmoothingOptionValue.L7MovingAverage,

@@ -7,6 +7,7 @@ import {
   isRotraceMetricEnabled as isRotraceMetricEnabledFlag,
   isTelemetryMigrationEnabled as isTelemetryMigrationEnabledFlag,
 } from '@generated/flags/creatorAnalytics';
+import { enableExperienceLaunchTimeChart } from '@generated/flags/gameEngineStreaming';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import getEnabledChartConfiguratorMetrics from '@modules/experience-analytics-shared/chartConfigurator/getEnabledChartConfiguratorMetrics';
 import { customEventsMetric } from '@modules/experience-analytics-shared/components/chartConfigurator/useChartConfiguratorSourceSelection';
@@ -173,8 +174,15 @@ const EditPageContent: FC<EditPageContentProps> = ({
     },
   );
   const isTelemetryMigrationEnabled = isTelemetryMigrationReady && isTelemetryMigrationEnabledValue;
+  const {
+    ready: isExperienceLaunchTimeChartReady,
+    value: isExperienceLaunchTimeChartEnabledValue,
+  } = useFlag(enableExperienceLaunchTimeChart, { universeId });
+  const isExperienceLaunchTimeChartEnabled =
+    isExperienceLaunchTimeChartReady && isExperienceLaunchTimeChartEnabledValue;
   const allowedMetrics = useMemo(() => {
     const metrics = getEnabledChartConfiguratorMetrics({
+      isExperienceLaunchTimeChartEnabled,
       isRotraceMetricEnabled,
       isTelemetryMigrationEnabled,
     });
@@ -182,7 +190,7 @@ const EditPageContent: FC<EditPageContentProps> = ({
       return [...metrics, customEventsMetric];
     }
     return metrics;
-  }, [isRotraceMetricEnabled, isTelemetryMigrationEnabled]);
+  }, [isExperienceLaunchTimeChartEnabled, isRotraceMetricEnabled, isTelemetryMigrationEnabled]);
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
   const duplicateNameSuffixes = useMemo(
     () => createDuplicateDashboardNameSuffixes({ tPendingTranslation }),

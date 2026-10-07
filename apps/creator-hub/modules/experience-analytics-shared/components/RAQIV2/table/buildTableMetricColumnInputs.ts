@@ -1,5 +1,6 @@
-import { RAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Dimension, RAQIV2UIMetric } from '@rbx/creator-hub-analytics-config';
 import type { RAQIV2QueryFilter } from '@modules/clients/analytics';
+import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import { getMetricForL7Smoothing } from '../../../chartConfigurator/l7MetricMapping';
 import extractPseudoDimensionsFromFilters from '../../../utils/extractPseudoDimensionsFromFilters';
 import type { AnalyticsTableMetricColumn } from './AnalyticsTableMetricColumn';
@@ -28,7 +29,10 @@ export default function buildTableMetricColumnInputs(
       ];
     }
     const filters = mergePerColumnAndPageLevelFilters(column.filters, pageLevelFilters);
-    const { pseudoDimensionValues } = extractPseudoDimensionsFromFilters(filters);
+    const { pseudoDimensionValues } = extractPseudoDimensionsFromFilters(
+      filters,
+      isValidEnumValue(RAQIV2UIMetric, column.metric) ? column.metric : undefined,
+    );
     const customEventName = filters.find(
       (filter) => filter.dimension === RAQIV2Dimension.CustomEventName,
     )?.values[0];

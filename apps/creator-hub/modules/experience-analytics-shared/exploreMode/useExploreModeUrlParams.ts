@@ -5,6 +5,7 @@ import {
   isRotraceMetricEnabled as isRotraceMetricEnabledFlag,
   isTelemetryMigrationEnabled as isTelemetryMigrationEnabledFlag,
 } from '@generated/flags/creatorAnalytics';
+import { enableExperienceLaunchTimeChart } from '@generated/flags/gameEngineStreaming';
 import type { TimeSeriesAnnotation } from '@modules/charts-generic/charts/types/Annotations';
 import type { AnalyticsSearchParams } from '@modules/charts-generic/utils/analyticsUrlBuilder';
 import { AnnotationType } from '@modules/clients/analytics';
@@ -47,17 +48,25 @@ const useExploreModeUrlParams = (
     isTelemetryMigrationEnabledFlag,
     { universeId: resource.id ?? 0 },
   );
+  const {
+    ready: isExperienceLaunchTimeChartReady,
+    value: isExperienceLaunchTimeChartEnabledValue,
+  } = useFlag(enableExperienceLaunchTimeChart, { universeId: resource.id ?? 0 });
   const isRotraceMetricEnabled = isRotraceMetricReady && isRotraceMetricEnabledValue;
   const isTelemetryMigrationEnabled = isTelemetryMigrationReady && isTelemetryMigrationEnabledValue;
+  const isExperienceLaunchTimeChartEnabled =
+    isExperienceLaunchTimeChartReady && isExperienceLaunchTimeChartEnabledValue;
   const allowedMetrics = useMemo(
     () =>
       getEnabledExploreModeMetrics({
+        isExperienceLaunchTimeChartEnabled,
         isRotraceMetricEnabled,
         isTelemetryMigrationEnabled,
       }),
-    [isRotraceMetricEnabled, isTelemetryMigrationEnabled],
+    [isExperienceLaunchTimeChartEnabled, isRotraceMetricEnabled, isTelemetryMigrationEnabled],
   );
-  const featureFlagsFetched = isRotraceMetricReady && isTelemetryMigrationReady;
+  const featureFlagsFetched =
+    isExperienceLaunchTimeChartReady && isRotraceMetricReady && isTelemetryMigrationReady;
 
   const metric = useMemo(() => {
     if (!preset || !featureFlagsFetched) {

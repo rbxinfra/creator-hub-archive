@@ -1401,6 +1401,24 @@ export const chartConfigPerformanceClientFps = {
   chartType: ChartType.Spline,
 } as const satisfies ChartConfig;
 
+export const chartConfigPerformanceExperienceLaunchTime = {
+  type: AnalyticsComponentType.Chart,
+  chartKey: RAQIV2PredefinedChartKey.PerformanceExperienceLaunchTime,
+  titleKey: translationKey('Label.Metric.ExperienceLaunchTime', TranslationNamespace.Analytics),
+  definitionTooltipKey: translationKey(
+    'Description.ExperienceLaunchTime',
+    TranslationNamespace.Analytics,
+  ),
+  metric: RAQIV2UIMetric.ExperienceLaunchTime,
+  overrides: {},
+  chartType: ChartType.Spline,
+  summarySpec: {
+    totalSummaryTypes: [{ type: RAQIV2SummaryType.Average }],
+    perBreakdownSummaryTypes: [],
+    aggregatedBreakdownSummaryTypes: [],
+  },
+} as const satisfies ChartConfig;
+
 export const chartConfigPerformanceClientMemoryUsage = {
   type: AnalyticsComponentType.Chart,
   chartKey: RAQIV2PredefinedChartKey.PerformanceClientMemoryUsage,
