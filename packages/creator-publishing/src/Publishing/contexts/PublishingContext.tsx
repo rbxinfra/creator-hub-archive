@@ -228,12 +228,12 @@ export type TPublishingProviderProps = PropsWithChildren<{
   platform?: TPublishingPlatform;
   onClose?: VoidFunction;
   onManageCollaborators?: VoidFunction;
-  onManagePlaytesters?: VoidFunction;
+  onManagePlaytesters?: (groupId?: number) => void;
   /** Whether group-owned early testers can be managed on Creator Hub; otherwise the row shows "Coming soon". */
   isGroupTesterManagementEnabled?: boolean;
-  onPromoteWithAds?: VoidFunction;
-  onReachPlayersUnder16?: VoidFunction;
-  onManageReach?: VoidFunction;
+  onPromoteWithAds?: (groupId?: number) => void;
+  onReachPlayersUnder16?: (groupId?: number) => void;
+  onManageReach?: (groupId?: number) => void;
   onManageAccess?: (isGroupOwned: boolean, isUnrated: boolean) => void;
   renderQuestionnaire?: TPublishingQuestionnaireRenderer;
   renderAudienceReach?: TPublishingAudienceReachRenderer;
@@ -281,6 +281,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
     skipAgeVerification = false,
     hasContentRating: hasServerContentRating,
     isGroupOwned = false,
+    groupId,
   } = usePublishingData();
   const queryClient = useQueryClient();
   const telemetry = usePublishingTelemetry();
@@ -819,8 +820,8 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
 
   const handlePromoteWithAds = useCallback(() => {
     telemetry.logActionClicked(PublishingAction.PromoteAds);
-    onPromoteWithAds();
-  }, [onPromoteWithAds, telemetry]);
+    onPromoteWithAds(groupId);
+  }, [groupId, onPromoteWithAds, telemetry]);
 
   const handleManagePlaytesters = useCallback(() => {
     telemetry.logActionClicked(PublishingAction.ManagePlaytesters);
@@ -833,20 +834,20 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
       setState({ step: 'invite', editor: 'closed' });
       return;
     }
-    onManagePlaytesters();
-  }, [onManagePlaytesters, platform, telemetry]);
+    onManagePlaytesters(groupId);
+  }, [groupId, onManagePlaytesters, platform, telemetry]);
 
   const handleManageGroupPlaytesters = useCallback(() => {
     telemetry.logActionClicked(PublishingAction.ManagePlaytesters);
-    onManagePlaytesters();
-  }, [onManagePlaytesters, telemetry]);
+    onManagePlaytesters(groupId);
+  }, [groupId, onManagePlaytesters, telemetry]);
 
   const handleManageOnCreatorHub = useCallback(
-    (callback: VoidFunction) => {
+    (callback: (groupId?: number) => void) => {
       telemetry.logActionClicked(PublishingAction.ManageOnCreatorHub);
-      callback();
+      callback(groupId);
     },
-    [telemetry],
+    [groupId, telemetry],
   );
   const handleReachPlayersUnder16 = useCallback(
     () => handleManageOnCreatorHub(onReachPlayersUnder16),

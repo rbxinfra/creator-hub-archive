@@ -47,12 +47,12 @@ export type TPublishingContainerProps = {
   unifiedLoggerClient?: PublishingTelemetryLogger;
   onClose?: VoidFunction;
   onManageCollaborators?: VoidFunction;
-  onManagePlaytesters?: VoidFunction;
+  onManagePlaytesters?: (groupId?: number) => void;
   /** Whether group-owned early testers can be managed on Creator Hub; otherwise the row shows "Coming soon". */
   isGroupTesterManagementEnabled?: boolean;
-  onPromoteWithAds?: VoidFunction;
-  onReachPlayersUnder16?: VoidFunction;
-  onManageReach?: VoidFunction;
+  onPromoteWithAds?: (groupId?: number) => void;
+  onReachPlayersUnder16?: (groupId?: number) => void;
+  onManageReach?: (groupId?: number) => void;
   /** Creator Hub only: opens the host's access-management dialog. */
   onManageAccess?: (isGroupOwned: boolean, isUnrated: boolean) => void;
   renderQuestionnaire?: TPublishingQuestionnaireRenderer;

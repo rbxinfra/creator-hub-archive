@@ -135,6 +135,8 @@ const useStudio = (
               task: params.task,
               universeId: params.universeId,
               placeId: params.placeId,
+              adPlacementId: params.adPlacementId,
+              referrerId: params.referrerId,
             });
             break;
           case EStudioTaskType.EditPlaceRevision:

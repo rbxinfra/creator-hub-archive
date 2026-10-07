@@ -2,8 +2,13 @@ import { useCallback } from 'react';
 import gamejoinClient from '@modules/clients/gamejoin';
 import useStudio, { EStudioTaskType } from './useStudio';
 
+type StudioEditPlaceLaunchOptions = {
+  adPlacementId?: number;
+  referrerId?: string;
+};
+
 type StudioEditPlaceLauncher = {
-  launch: (universeId: number, placeId: number) => void;
+  launch: (universeId: number, placeId: number, options?: StudioEditPlaceLaunchOptions) => void;
   dialog: React.ReactElement;
   isCompatible: boolean;
 };
@@ -12,7 +17,7 @@ const useStudioEditPlaceLauncher = (): StudioEditPlaceLauncher => {
   const { open, dialog, isCompatible } = useStudio();
 
   const launch = useCallback(
-    (universeId: number, placeId: number) => {
+    (universeId: number, placeId: number, options?: StudioEditPlaceLaunchOptions) => {
       // Pre-launch the Team Create RCC server so it is ready by the time Studio finishes starting
       gamejoinClient.teamCreatePreemptive(placeId);
 
@@ -20,6 +25,8 @@ const useStudioEditPlaceLauncher = (): StudioEditPlaceLauncher => {
         task: EStudioTaskType.EditPlace,
         universeId: universeId.toString(),
         placeId: placeId.toString(),
+        adPlacementId: options?.adPlacementId?.toString(),
+        referrerId: options?.referrerId,
       });
     },
     [open],

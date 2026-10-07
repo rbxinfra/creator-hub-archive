@@ -42,6 +42,12 @@ export type StudioDialogParams =
       task: EStudioTaskType.EditPlace;
       universeId: string;
       placeId: string;
+      adPlacementId?: string;
+      /**
+       * Process ID of the Studio instance that linked out, so Studio can route back to it.
+       * Only sent with `adPlacementId`.
+       */
+      referrerId?: string;
     }
   | {
       task: EStudioTaskType.EditPlaceRevision;

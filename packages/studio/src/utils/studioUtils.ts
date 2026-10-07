@@ -63,6 +63,13 @@ export const getStudioProtocolURL = (params: TStudioProtocolParams): string => {
         `placeId:${params.placeId}`,
         `universeId:${params.universeId}`,
       );
+      if (params.adPlacementId) {
+        protocol.push(`adPlacementId:${params.adPlacementId}`);
+        // Studio rejects a referrerId without an adPlacementId.
+        if (params.referrerId) {
+          protocol.push(`referrerId:${params.referrerId}`);
+        }
+      }
     }
 
     if (params.task === EStudioTaskType.EditPlaceRevision) {
