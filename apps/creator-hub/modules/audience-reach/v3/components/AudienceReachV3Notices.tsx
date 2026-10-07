@@ -4,6 +4,7 @@ import { Alert, type TAlertSeverity } from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { SAFETY_POLICY_FORUM_URL } from '../../v1/components/RestrictedExperienceBanner';
+import { PublishingPermissionsRoute } from '../../v1/constants/audienceReachConstants';
 import { mapAudienceReachNotices } from '../utils/mapAudienceReachRequirements';
 
 type TNoticeAlertProps = {
@@ -96,12 +97,15 @@ const AudienceReachV3Notices: FC<TPublishingAudienceReachProps> = ({ audienceRea
     );
   }
   if (isPublishingTierAtRisk) {
+    const viewDetails = translateWithNamespace(namespace, 'Action.ViewDetails');
     notices.push(
       <NoticeAlert
         key='publishingTierAtRisk'
         severity='Warning'
         heading={translateWithNamespace(namespace, 'Heading.PublishingTierAtRisk')}
         description={translateWithNamespace(namespace, 'Description.PublishingTierAtRisk')}
+        actionLabel={viewDetails}
+        actionLink={<a href={PublishingPermissionsRoute}>{viewDetails}</a>}
       />,
     );
   }

@@ -208,10 +208,16 @@ const useAudienceReachV3Copy = ({
               TranslationNamespace.AudienceReach,
               'Description.V3.HepExpeditedRefundAvailable',
             )
-          : translateWithNamespace(
-              TranslationNamespace.AudienceReach,
-              'Description.V3.ExpeditedReview',
-            ),
+          : refundEligibleAt !== undefined
+            ? translateWithNamespace(
+                TranslationNamespace.AudienceReach,
+                'Description.V3.ExpeditedReview',
+                { date: formatDate(refundEligibleAt) },
+              )
+            : translateWithNamespace(
+                TranslationNamespace.AudienceReach,
+                'Description.V3.ExpeditedReview',
+              ),
         footer: hepFooter,
         status: 'Complete',
         onSelect: requirements.highlyEngagedPlayers.onSelect,
