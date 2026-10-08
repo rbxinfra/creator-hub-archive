@@ -2,12 +2,15 @@ import type { FunctionComponent } from 'react';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useTranslation } from '@rbx/intl';
 import { Button, Tooltip } from '@rbx/ui';
+import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
+import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import type { TGroup } from '@modules/authentication/types';
 import { AccountSettingsClient } from '@modules/clients/accountSettings';
 import developClient from '@modules/clients/develop';
 import { IXPLayers } from '@modules/clients/ixpExperiments';
 import type { User } from '@modules/clients/users';
 import useIXPParameters from '@modules/miscellaneous/hooks/useIXPParameters';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import InitiateTransferDialog from './InitiateTransferDialog';
 import type { InitiateTransferDialogStage } from './types';
 
@@ -20,7 +23,9 @@ export type InitiateTransferButtonProps = {
 const InitiateTransferButton: FunctionComponent<
   React.PropsWithChildren<InitiateTransferButtonProps>
 > = ({ universeId, experienceCreator, onSubmit }) => {
-  const { translate } = useTranslation();
+  const translations = useTranslation();
+  const { translate } = translations;
+  const { tPendingTranslation } = useTranslationWrapper(translations);
 
   // States are controlled here so the button will properly reset states without flashing
   const [dialogOpen, setDialogOpen] = useState<boolean>(false);
@@ -99,7 +104,11 @@ const InitiateTransferButton: FunctionComponent<
               setTargetGroupId(undefined);
               setDialogOpen(true);
             }}>
-            {translate('Action.InitiateOwnershipTransfer')}
+            {tPendingTranslation(
+              'Transfer Experience',
+              "Button in an experience's Ownership section that opens the experience ownership transfer flow.",
+              translationKey('Action.TransferExperience', TranslationNamespace.OwnershipTransfer),
+            )}
           </Button>
         </span>
       </Tooltip>

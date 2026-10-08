@@ -2,16 +2,14 @@ import { useCallback, useMemo } from 'react';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { useQueries } from '@tanstack/react-query';
 import { RAQIV2DateRangeType, RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
-import { useAnalyticsCurrentDateRangeBundle } from '@modules/charts-generic/context/AnalyticsQueryDateRangeBundleContext';
 import ChartResourceType from '@modules/charts-generic/enums/ChartResourceType';
 import type { TRAQIV2NumericUIMetric } from '@modules/experience-analytics-shared/constants/AnalyticsMetricDisplayConfig';
 import { useRAQIV2Client } from '@modules/experience-analytics-shared/context/RAQIV2ClientProvider';
 import type RAQIV2TableContext from '@modules/experience-analytics-shared/types/RAQIV2TableContext';
 import type { RAQIV2QueryResponses } from '@modules/experience-analytics-shared/utils/combineRAQIV2QueryResponses';
 import computeRAQIV2SpecOverride from '@modules/experience-analytics-shared/utils/computeRAQIV2SpecOverride';
-import makeRAQIV2Request, {
-  FetchComparisonSeriesMode,
-} from '@modules/experience-analytics-shared/utils/makeRAQIV2Request';
+import { calculateDatesFromRangeType } from '@modules/experience-analytics-shared/utils/dateRangeUtils';
+import makeRAQIV2Request from '@modules/experience-analytics-shared/utils/makeRAQIV2Request';
 import { uninitializedUniverseId } from '@modules/miscellaneous/common';
 import type { ExperiencesTableMetricKeys } from './experiencesTable/ExperiencesTableMetrics';
 import { ExperiencesTableMetricKeyConfig } from './experiencesTable/ExperiencesTableMetrics';
@@ -34,7 +32,14 @@ const useExperiencesColumnData = ({
   keys: ExperiencesTableMetricKeys[];
 }) => {
   const { client } = useRAQIV2Client(false);
-  const { startDate, endDate } = useAnalyticsCurrentDateRangeBundle();
+  const { startDate, endDate } = useMemo(() => {
+    const now = new Date();
+    return calculateDatesFromRangeType({
+      rangeType: RAQIV2DateRangeType.Last7Days,
+      maxEndDate: now,
+      minStartDate: now,
+    });
+  }, []);
 
   const universeIdWithSpec = useMemo(() => {
     return universeIds.flatMap((universeId) =>
@@ -46,7 +51,7 @@ const useExperiencesColumnData = ({
             id: universeId,
           },
           timeSpec: {
-            rangeType: RAQIV2DateRangeType.Custom,
+            rangeType: RAQIV2DateRangeType.Last7Days,
             startTime: startDate,
             endTime: endDate,
           },
@@ -91,7 +96,7 @@ const useExperiencesColumnData = ({
   );
 
   return useQueries({
-    queries: universeIdWithSpec.map(({ spec, metric }) => {
+    queries: universeIdWithSpec.map(({ spec, metric, key }) => {
       const {
         timeSpec: { startTime, endTime },
         resource,
@@ -102,10 +107,12 @@ const useExperiencesColumnData = ({
       return {
         queryKey: [
           'getExperienceMetric',
+          key,
           metric,
           resource.id,
           startTime.getTime(),
           endTime.getTime(),
+          filter,
         ],
         queryFn: async () => {
           const queryRequest = {
@@ -118,10 +125,6 @@ const useExperiencesColumnData = ({
           };
           return makeRAQIV2Request(queryRequest, client, {
             fetchTotalSeries: true,
-            fetchComparison: {
-              mode: FetchComparisonSeriesMode.Combined,
-              granularity: spec.granularity,
-            },
           });
         },
         enabled: resource.id !== uninitializedUniverseId,

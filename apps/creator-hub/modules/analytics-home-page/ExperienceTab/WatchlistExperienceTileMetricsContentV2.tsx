@@ -5,7 +5,6 @@ import { Typography } from '@rbx/ui';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { filterNumericChartSummaryItemSpecs } from '@modules/charts-generic/charts/ChartSummaryItem';
 import { NumberContext } from '@modules/charts-generic/charts/numberFormatters';
-import { useAnalyticsCurrentDateRangeBundle } from '@modules/charts-generic/context/AnalyticsQueryDateRangeBundleContext';
 import ChartResourceType from '@modules/charts-generic/enums/ChartResourceType';
 import genericRAQIV2SeriesSummaryAdapter from '@modules/experience-analytics-shared/adapters/genericRAQIV2SeriesSummaryAdapter';
 import AnalyticsMetricsOverview from '@modules/experience-analytics-shared/components/AnalyticsMetricsOverview/AnalyticsMetricsOverview';
@@ -16,9 +15,8 @@ import useRAQIV2TranslationDependencies from '@modules/experience-analytics-shar
 import type RAQIV2ChartSpec from '@modules/experience-analytics-shared/types/RAQIV2ChartSpec';
 import { generateAnalyticsNumberFormattingSpec } from '@modules/experience-analytics-shared/utils/analyticsNumberFormattingSpec';
 import computeRAQIV2SpecOverride from '@modules/experience-analytics-shared/utils/computeRAQIV2SpecOverride';
-import makeRAQIV2Request, {
-  FetchComparisonSeriesMode,
-} from '@modules/experience-analytics-shared/utils/makeRAQIV2Request';
+import { calculateDatesFromRangeType } from '@modules/experience-analytics-shared/utils/dateRangeUtils';
+import makeRAQIV2Request from '@modules/experience-analytics-shared/utils/makeRAQIV2Request';
 import { EmptyGrid } from '@modules/miscellaneous/components';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import type { WatchlistExperienceTileMetricKeys } from './WatchlistExperienceTileMetrics';
@@ -39,7 +37,14 @@ const WatchlistExperienceTileMetricsContentV2: FC<WatchlistExperienceTileMetrics
 }) => {
   const translationDependencies = useRAQIV2TranslationDependencies();
   const { client } = useRAQIV2Client(false);
-  const { startDate, endDate } = useAnalyticsCurrentDateRangeBundle();
+  const { startDate, endDate } = useMemo(() => {
+    const now = new Date();
+    return calculateDatesFromRangeType({
+      rangeType: RAQIV2DateRangeType.Last7Days,
+      maxEndDate: now,
+      minStartDate: now,
+    });
+  }, []);
 
   const specByKey = useMemo(() => {
     return new Map(
@@ -52,7 +57,7 @@ const WatchlistExperienceTileMetricsContentV2: FC<WatchlistExperienceTileMetrics
           },
           metric,
           timeSpec: {
-            rangeType: RAQIV2DateRangeType.Custom,
+            rangeType: RAQIV2DateRangeType.Last7Days,
             startTime: startDate,
             endTime: endDate,
           },
@@ -77,10 +82,6 @@ const WatchlistExperienceTileMetricsContentV2: FC<WatchlistExperienceTileMetrics
 
         return makeRAQIV2Request(spec, client, {
           fetchTotalSeries: true,
-          fetchComparison: {
-            mode: FetchComparisonSeriesMode.Combined,
-            granularity: spec.granularity,
-          },
         });
       });
 

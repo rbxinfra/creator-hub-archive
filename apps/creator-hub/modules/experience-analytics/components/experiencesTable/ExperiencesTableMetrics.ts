@@ -72,7 +72,7 @@ export const ExperiencesTableMetricKeyConfig: Record<ExperiencesTableMetricKeys,
     metric: RAQIV2Metric.DailyActiveUsers,
   },
   [ExperiencesTableMetricKeys.newUsers]: {
-    metric: RAQIV2Metric.UniqueUsersWithPlaySessionsMigration,
+    metric: RAQIV2Metric.DailyActiveUsers,
     overrides: {
       filter: {
         override: [

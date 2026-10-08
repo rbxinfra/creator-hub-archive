@@ -69,7 +69,7 @@ const DeactivateGroupDialog: FunctionComponent<DeactivateGroupDialogProps> = ({
         <Button
           data-testid='deactivate-group-confirm-button'
           variant='contained'
-          color='secondary'
+          color='destructive'
           disabled={!isAcknowledged || isConfirming}
           loading={isConfirming}
           onClick={onConfirm}>

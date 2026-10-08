@@ -60,7 +60,7 @@ export const WatchlistExperienceTileMetricKeyConfig: Record<
     metric: RAQIV2Metric.DailyActiveUsers,
   },
   [WatchlistExperienceTileMetricKeys.newUsers]: {
-    metric: RAQIV2Metric.UniqueUsersWithPlaySessionsMigration,
+    metric: RAQIV2Metric.DailyActiveUsers,
     overrides: {
       filter: {
         override: [

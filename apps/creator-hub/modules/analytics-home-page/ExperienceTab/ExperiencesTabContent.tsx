@@ -1,18 +1,18 @@
 import type { FunctionComponent } from 'react';
-import { useEffect, useMemo } from 'react';
+import { useMemo } from 'react';
 import { subDays } from '@rbx/core';
 import { RAQIV2DateRangeType } from '@rbx/creator-hub-analytics-config';
 import { withTranslation } from '@rbx/intl';
 import { Grid, Typography, useMediaQuery } from '@rbx/ui';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { formatSingleDate } from '@modules/charts-generic/charts/formatters/timeFormatters';
-import { useAnalyticsCurrentDateRangeBundle } from '@modules/charts-generic/context/AnalyticsQueryDateRangeBundleContext';
 import useLocale from '@modules/charts-generic/context/useLocale';
 import { alignToUTCMidnight } from '@modules/charts-generic/utils/datePickerUtilities';
 import { useAnalyticsWatchlist } from '@modules/experience-analytics-shared/context/AnalyticsWatchlistProvider';
 import useOwner from '@modules/experience-analytics-shared/context/useOwner';
 import useRAQIV2TranslationDependencies from '@modules/experience-analytics-shared/hooks/useRAQIV2TranslationDependencies';
 import AnalyticsTabContentLayout from '@modules/experience-analytics-shared/layout/AnalyticsTabContentLayout';
+import { calculateDatesFromRangeType } from '@modules/experience-analytics-shared/utils/dateRangeUtils';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import MostRecentExperiencesTableWithZeroState from './MostRecentExperiencesTableWithZeroState';
 import WatchlistExperienceTiles from './WatchlistExperienceTiles';
@@ -31,13 +31,14 @@ const ExperiencesTabContent: FunctionComponent<ExperiencesTabContentSpec> = ({
   const isMobileView = useMediaQuery((theme) => theme.breakpoints.down('XLarge'));
   const isNoDragDrop = useMediaQuery((theme) => theme.breakpoints.down('Large'));
 
-  const { startDate, endDate, rangeType, onChangeRangeType } = useAnalyticsCurrentDateRangeBundle();
-  // Force 7 day average for experiences
-  useEffect(() => {
-    if (rangeType !== RAQIV2DateRangeType.Last7Days) {
-      onChangeRangeType(RAQIV2DateRangeType.Last7Days);
-    }
-  }, [rangeType, onChangeRangeType]);
+  const { startDate, endDate } = useMemo(() => {
+    const now = new Date();
+    return calculateDatesFromRangeType({
+      rangeType: RAQIV2DateRangeType.Last7Days,
+      maxEndDate: now,
+      minStartDate: now,
+    });
+  }, []);
 
   const { currentWatchlist } = useAnalyticsWatchlist();
   const owner = useOwner();
