@@ -52,6 +52,18 @@ const MetricSetSelector: FunctionComponent<MetricSetSelectorProps> = ({ disabled
     ),
   );
 
+  // Shown under the dropdown when the Ads set is selected: it has no goal-metric
+  // picker (the goals are fixed server-side), so this mirrors the goal-metric
+  // dropdown's "default metrics" helper text to surface what Ads optimizes for.
+  const adsGoalMetricsHint = tPendingTranslation(
+    'Impressions per user and total earning per user are default goal metrics for ads.',
+    'Helper text under the metric set dropdown when the Ads set is selected, naming its default goal metrics.',
+    translationKey(
+      'Message.MetricSet.AdsGoalMetricsHint',
+      TranslationNamespace.UniverseConfigAndExperimentation,
+    ),
+  );
+
   const optionContent: Record<MetricTemplateType, { label: string; description: string }> = {
     [MetricTemplateType.Default]: {
       label: tPendingTranslation(
@@ -73,7 +85,7 @@ const MetricSetSelector: FunctionComponent<MetricSetSelectorProps> = ({ disabled
     },
     [MetricTemplateType.Ads]: {
       label: tPendingTranslation(
-        'Ads',
+        'Rewarded Video Earnings',
         'Name of the Ads metric set option in the experiment create flow.',
         translationKey(
           'Label.MetricSet.Ads',
@@ -81,7 +93,7 @@ const MetricSetSelector: FunctionComponent<MetricSetSelectorProps> = ({ disabled
         ),
       ),
       description: tPendingTranslation(
-        'Optimized for ad performance. Tracks impressions, click-through rates, and total ad revenue.',
+        'Built for rewarded video optimization: evaluate total revenue, ad earnings, and viewer engagement.',
         'Description of the Ads metric set option.',
         translationKey(
           'Message.MetricSet.AdsDescription',
@@ -122,6 +134,7 @@ const MetricSetSelector: FunctionComponent<MetricSetSelectorProps> = ({ disabled
             data-testid='metric-set-label'
             label={label}
             placeholder={placeholder}
+            helperText={field.value === MetricTemplateType.Ads ? adsGoalMetricsHint : undefined}
             renderValue={(selected) => {
               const value = METRIC_SET_OPTION_ORDER.find((option) => option === selected);
               return value ? optionContent[value].label : placeholder;
