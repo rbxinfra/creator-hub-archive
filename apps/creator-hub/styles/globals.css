@@ -3855,6 +3855,9 @@
 .padding-right-xxsmall {
   padding-right: var(--padding-xxsmall);
 }
+.padding-top-\[--size-2500\] {
+  padding-top: var(--size-2500);
+}
 .padding-top-\[128px\] {
   padding-top: 128px;
 }
