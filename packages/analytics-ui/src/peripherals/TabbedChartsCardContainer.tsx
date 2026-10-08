@@ -1,6 +1,7 @@
 import React, { memo, useMemo, useState } from 'react';
 import type { TSystemBannerProps } from '@rbx/foundation-ui';
 import { clsx, IconButton } from '@rbx/foundation-ui';
+import type { ChartIconName } from '../types/ChartIcon';
 import useMediaQuery, { breakpointDown } from '../utils/useMediaQuery';
 import type { ChartCardProps } from './ChartCard';
 import ChartCard from './ChartCard';
@@ -16,6 +17,8 @@ type TabSpec<TTabKey> = {
   key: TTabKey;
   summaryValue: string;
   description: string;
+  /** Shown before the summary value, such as the Robux icon for a Robux amount. */
+  startSummaryIcon?: ChartIconName;
   comparisonChipSpec?: ComparisonChipProps;
   abnormalState?: ChartPlaceholderProps;
   tooltip?: string;
@@ -67,12 +70,21 @@ const TabbedChartsCardContainer = <TTabKey extends string | number>({
   const tabLabels = useMemo(
     () =>
       tabSpecs.map(
-        ({ key, comparisonChipSpec, description, summaryValue, abnormalState, tooltip }) => ({
+        ({
+          key,
+          comparisonChipSpec,
+          description,
+          summaryValue,
+          startSummaryIcon,
+          abnormalState,
+          tooltip,
+        }) => ({
           key,
           label: (
             <ChartSummary
               summaryValue={summaryValue}
               description={description}
+              startSummaryIcon={startSummaryIcon}
               comparisonChipSpec={comparisonChipSpec}
               abnormalStatus={abnormalState?.status}
               tooltip={tooltip}
