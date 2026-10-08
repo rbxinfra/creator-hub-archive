@@ -74,7 +74,7 @@ const ShareLinkDialog: FunctionComponent<TShareLinkDialogProps> = ({
 
   if (shareLink) {
     return (
-      <Dialog open={isOpen} maxWidth='Medium' fullWidth>
+      <Dialog open={isOpen} maxWidth='Medium' fullWidth onClose={close}>
         <CreatedShareLinkDialog
           copyLink={copyLink}
           shareLink={shareLink}
@@ -87,7 +87,7 @@ const ShareLinkDialog: FunctionComponent<TShareLinkDialogProps> = ({
 
   if (isMarketplace) {
     return (
-      <Dialog open={isOpen} maxWidth='Medium' fullWidth>
+      <Dialog open={isOpen} maxWidth='Medium' fullWidth onClose={close}>
         <CreateMarketplaceShareLinkDialog
           onCreateLink={onCreateMarketplaceLink ?? close}
           close={close}
@@ -97,7 +97,7 @@ const ShareLinkDialog: FunctionComponent<TShareLinkDialogProps> = ({
   }
 
   return (
-    <Dialog open={isOpen} maxWidth='Medium' fullWidth>
+    <Dialog open={isOpen} maxWidth='Medium' fullWidth onClose={close}>
       {existingAffiliateLink ? (
         <EditShareLinkDialog
           affiliateLink={existingAffiliateLink}
