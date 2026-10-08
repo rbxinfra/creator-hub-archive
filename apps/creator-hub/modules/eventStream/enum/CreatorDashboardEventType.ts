@@ -175,6 +175,10 @@ enum CreatorDashboardEventType {
   CreatorInventoryBulkUploadAction = 'creatorInventoryBulkUploadAction',
   CreatorInventoryBulkUploadBatch = 'creatorInventoryBulkUploadBatch',
   CreatorInventoryBulkUploadError = 'creatorInventoryBulkUploadError',
+  SelectEvictionAckBannerImpression = 'selectEvictionAckBannerImpression',
+  SelectEvictionAckBannerDetailClick = 'selectEvictionAckBannerDetailClick',
+  SelectEvictionAckOverlayImpression = 'selectEvictionAckOverlayImpression',
+  SelectEvictionAckOverlayDetailClick = 'selectEvictionAckOverlayDetailClick',
 }
 
 export default CreatorDashboardEventType;

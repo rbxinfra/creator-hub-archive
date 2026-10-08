@@ -16,6 +16,7 @@ const useUniverseCreatorAcknowledgments = (universeId: number, enabled: boolean)
         getPageToken: (response) => response.nextCursor,
       }),
     }),
+    staleTime: Infinity,
     enabled,
   });
 

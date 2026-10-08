@@ -1,10 +1,14 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import type { SelectGracePeriodValues } from '@rbx/client-creator-transparency-service/v1';
 import { Alert } from '@rbx/foundation-ui';
 import { useLocalization, useTranslation, withTranslation } from '@rbx/intl';
+import { UnifiedLogger } from '@rbx/unified-logger';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import type { CreatorAcknowledgment } from '@modules/clients/creatorTransparency';
+import CreatorDashboardEventType from '@modules/eventStream/enum/CreatorDashboardEventType';
+import { eventStreamBaseUrl } from '@modules/eventStream/tracker';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import getSelectEvictionLogParameters from '../../utils/getSelectEvictionLogParameters';
 import getViolationDetailsUrl from '../../utils/getViolationDetailsUrl';
 
 export const EXPIRATION_DATE_FORMAT_OPTIONS = {
@@ -35,13 +39,39 @@ const SelectEvictionBanner = ({ acknowledgment, values, onDismiss }: SelectEvict
   const { locale } = useLocalization();
   const { translateWithNamespace, translateWithNamespaceHTML } =
     useTranslationWrapper(useTranslation());
+  const unifiedLogger = useMemo(
+    () =>
+      new UnifiedLogger({
+        product: 'CreatorDashboard',
+        eventBaseUrl: eventStreamBaseUrl,
+      }),
+    [],
+  );
   const expirationDate = useMemo(
     () => getExpirationDateLabel(acknowledgment.expiresAt, locale ?? undefined),
     [acknowledgment.expiresAt, locale],
   );
+  const logParameters = useMemo(
+    () => getSelectEvictionLogParameters(acknowledgment, values),
+    [acknowledgment, values],
+  );
+  useEffect(() => {
+    unifiedLogger.logImpressionEvent({
+      eventName: CreatorDashboardEventType.SelectEvictionAckBannerImpression,
+      parameters: logParameters,
+    });
+  }, [unifiedLogger, logParameters]);
+
   const handleDismiss = useCallback(() => {
     onDismiss(acknowledgment);
   }, [acknowledgment, onDismiss]);
+
+  const handleViewDetailsClick = useCallback(() => {
+    unifiedLogger.logClickEvent({
+      eventName: CreatorDashboardEventType.SelectEvictionAckBannerDetailClick,
+      parameters: logParameters,
+    });
+  }, [unifiedLogger, logParameters]);
 
   const message = translateWithNamespaceHTML(
     TranslationNamespace.DashboardModeration,
@@ -65,6 +95,7 @@ const SelectEvictionBanner = ({ acknowledgment, values, onDismiss }: SelectEvict
       // Alert is designed weirdly. I would have just liked to use primaryActionHref, but this doesn't allow target='_blank',
       // so we have to use primaryActionLinkTarget instead. The text is still somehow sourced from primaryActionLabel, though.
       primaryActionLabel={viewDetailsLabel}
+      onPrimaryAction={handleViewDetailsClick}
       primaryActionLinkTarget={
         <a href={getViolationDetailsUrl(values.decisionEventId)} target='_blank'>
           {viewDetailsLabel}

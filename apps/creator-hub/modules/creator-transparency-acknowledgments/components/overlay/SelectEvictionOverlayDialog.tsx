@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import type { SelectGracePeriodValues } from '@rbx/client-creator-transparency-service/v1';
 import {
   Alert,
@@ -11,12 +11,16 @@ import {
   ProgressCircle,
 } from '@rbx/foundation-ui';
 import { Locale, useLocalization, useTranslation, withTranslation } from '@rbx/intl';
+import { UnifiedLogger } from '@rbx/unified-logger';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { useAuthentication } from '@modules/authentication/providers';
 import type { CreatorAcknowledgment } from '@modules/clients/creatorTransparency';
+import CreatorDashboardEventType from '@modules/eventStream/enum/CreatorDashboardEventType';
+import { eventStreamBaseUrl } from '@modules/eventStream/tracker';
 import { useUniverseDetailsQuery } from '@modules/ip/license-manager/agreements/hooks/useUniverseDetailsQuery';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import useModerationViolation from '../../hooks/useModerationViolation';
+import getSelectEvictionLogParameters from '../../utils/getSelectEvictionLogParameters';
 import getViolationDetailsUrl from '../../utils/getViolationDetailsUrl';
 import ViolationDetails from './ViolationDetails';
 
@@ -34,6 +38,14 @@ const SelectEvictionOverlayDialog = ({
   const { translateWithNamespace, translateWithNamespaceHTML } =
     useTranslationWrapper(useTranslation());
   const { locale } = useLocalization();
+  const unifiedLogger = useMemo(
+    () =>
+      new UnifiedLogger({
+        product: 'CreatorDashboard',
+        eventBaseUrl: eventStreamBaseUrl,
+      }),
+    [],
+  );
   const { user } = useAuthentication();
   const {
     data: violation,
@@ -50,6 +62,11 @@ const SelectEvictionOverlayDialog = ({
   const viewDetailsLabel = translateWithNamespace(TranslationNamespace.Home, 'Label.ViewDetails');
   const detailsUrl = getViolationDetailsUrl(values.decisionEventId);
 
+  const logParameters = useMemo(
+    () => getSelectEvictionLogParameters(acknowledgment, values),
+    [acknowledgment, values],
+  );
+
   const fixByDate = useMemo(
     () =>
       acknowledgment.expiresAt &&
@@ -59,9 +76,23 @@ const SelectEvictionOverlayDialog = ({
     [acknowledgment.expiresAt, locale],
   );
 
+  useEffect(() => {
+    unifiedLogger.logImpressionEvent({
+      eventName: CreatorDashboardEventType.SelectEvictionAckOverlayImpression,
+      parameters: logParameters,
+    });
+  }, [unifiedLogger, logParameters]);
+
   const handleDismiss = useCallback(() => {
     onDismiss(acknowledgment);
   }, [acknowledgment, onDismiss]);
+
+  const handleViewDetailsClick = useCallback(() => {
+    unifiedLogger.logClickEvent({
+      eventName: CreatorDashboardEventType.SelectEvictionAckOverlayDetailClick,
+      parameters: logParameters,
+    });
+  }, [unifiedLogger, logParameters]);
 
   let body;
   if (isLoading) {
@@ -118,7 +149,8 @@ const SelectEvictionOverlayDialog = ({
               target='_blank'
               variant='Standard'
               size='Small'
-              className='width-full'>
+              className='width-full'
+              onClick={handleViewDetailsClick}>
               <span className='text-body-medium'>{viewDetailsLabel}</span>
             </Button>
           </div>
