@@ -122,6 +122,7 @@ enum BreadcrumbItemType {
   AdvancedSettings = 'advanced-settings',
   GameJoin = 'game-join',
   Publishing = 'publishing',
+  GameViolation = 'game-violation',
 }
 
 export default BreadcrumbItemType;

@@ -172,6 +172,14 @@ export type CreatorHubExperienceWebhooksParameterResults = {
   [CreatorHubExperienceWebhooksParameters.EnableExperienceWebhooks]: boolean | null;
 };
 
+enum CreatorHubGameAppealsParameters {
+  GameAppealsEnabled = 'gameAppealsEnabled',
+}
+
+export type CreatorHubGameAppealsParameterResults = {
+  [CreatorHubGameAppealsParameters.GameAppealsEnabled]: boolean | null;
+};
+
 enum CreatorHubHomePageExperienceTileParameters {
   EnableExperienceDataTileV2 = 'enableExperienceDataTileV2',
 }
@@ -205,6 +213,7 @@ export enum IXPLayers {
   CreatorHubDocumentationSearch = 'CreatorHub.CreatorDocumentation.Search.UserId',
   CreatorHubCreationsPermission = 'CreatorHub.Creations.Permission',
   CreatorHubExperienceWebhooks = 'CreatorHub.ExperienceWebhooks.UserId',
+  CreatorHubGameAppeals = 'CreatorHub.GameAppeals.UserId',
   CreatorHubChangelog = 'CreatorHub.Changelog',
   TalentHub = 'CreatorHub.TalentHub.UserId',
 }
@@ -254,6 +263,7 @@ const IXPParameters: Record<IXPLayers, IXPParamEnum> = {
   [IXPLayers.CreatorHubDocumentationSearch]: CreatorHubDocumentationSearchUserIdParameters,
   [IXPLayers.CreatorHubCreationsPermission]: CreatorHubCreationsPermissionParameters,
   [IXPLayers.CreatorHubExperienceWebhooks]: CreatorHubExperienceWebhooksParameters,
+  [IXPLayers.CreatorHubGameAppeals]: CreatorHubGameAppealsParameters,
   [IXPLayers.CreatorHubHomePageExperienceTile]: CreatorHubHomePageExperienceTileParameters,
   [IXPLayers.CreatorHubChangelog]: CreatorHubChangelogParameters,
   [IXPLayers.TalentHub]: TalentHubParameters,
@@ -276,6 +286,7 @@ export type TIXPParameterResults = {
   [IXPLayers.CreatorHubDocumentationSearch]: CreatorHubDocumentationSearchUserIdParameterResults;
   [IXPLayers.CreatorHubCreationsPermission]: CreatorHubCreationsPermissionParameterResults;
   [IXPLayers.CreatorHubExperienceWebhooks]: CreatorHubExperienceWebhooksParameterResults;
+  [IXPLayers.CreatorHubGameAppeals]: CreatorHubGameAppealsParameterResults;
   [IXPLayers.CreatorHubHomePageExperienceTile]: CreatorHubHomePageExperienceTileParameterResults;
   [IXPLayers.CreatorHubChangelog]: CreatorHubChangelogParameterResults;
   [IXPLayers.TalentHub]: TalentHubParameterResults;

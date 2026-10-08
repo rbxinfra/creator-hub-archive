@@ -3,10 +3,17 @@ import {
   DefaultApi,
   type GetRestrictionResponse,
   type ListCreatorAcknowledgmentsResponse,
+  type ListUniverseViolationsResponse,
+  type Violation,
 } from '@rbx/client-creator-transparency-service/v1';
 import { createClientConfiguration } from './utils/createClientConfiguration';
 
-export type { CreatorAcknowledgment, GetRestrictionResponse, ListCreatorAcknowledgmentsResponse };
+export type {
+  CreatorAcknowledgment,
+  GetRestrictionResponse,
+  ListCreatorAcknowledgmentsResponse,
+  Violation,
+};
 
 class CreatorTransparencyClient {
   private api: DefaultApi;
@@ -49,6 +56,13 @@ class CreatorTransparencyClient {
       { universeId, cursor, limit },
       initOverrides,
     );
+  }
+
+  async listUniverseViolations(
+    universeId: number,
+    initOverrides?: RequestInit,
+  ): Promise<ListUniverseViolationsResponse> {
+    return this.api.creatorTransparencyServiceListUniverseViolations({ universeId }, initOverrides);
   }
 }
 
