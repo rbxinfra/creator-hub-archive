@@ -62,6 +62,8 @@ import useBaselinePublishedConfigEntry from '../hooks/useBaselinePublishedConfig
 import useExperiment from '../hooks/useExperiment';
 import useExperimentDetailCustomMetrics from '../hooks/useExperimentDetailCustomMetrics';
 import useExperimentSRMDetected from '../hooks/useExperimentSRMDetected';
+import { MetricTemplateType } from '../types/MetricTemplateType';
+import { METRIC_SET_LABEL_TRANSLATION_KEYS } from '../utils/metricSetOptions';
 
 type ExperimentationDetailsTabProps = {
   experimentId: string;
@@ -334,8 +336,36 @@ const ExperimentationDetailsTab: FC<ExperimentationDetailsTabProps> = ({
         };
       });
 
-    return results;
-  }, [experiment, experimentQueryState, locale, translate]);
+    if (!isExperimentationTemplatesEnabled) {
+      return results;
+    }
+
+    // The variants are already listed below, so the variant count is redundant
+    // here — surface the configured metric set instead, which is more useful at
+    // a glance. Swap it into the same slot the variant count occupied. An
+    // experiment with no set configured uses the default metrics. The label
+    // keys are shared with the create-flow dropdown so they stay in sync.
+    const metricSetCard = {
+      key: 'metric_set',
+      label: {
+        labelText: translate(
+          translationKey(
+            'Label.ExperimentCreation.MetricSet',
+            TranslationNamespace.UniverseConfigAndExperimentation,
+          ),
+        ),
+      },
+      value: translate(
+        METRIC_SET_LABEL_TRANSLATION_KEYS[
+          experiment?.metricTemplateType ?? MetricTemplateType.Default
+        ],
+      ),
+      ...experimentQueryState,
+    };
+
+    const numberOfVariantsKey: string = DetailCardKey.NumberOfVariants;
+    return results.map((card) => (card.key === numberOfVariantsKey ? metricSetCard : card));
+  }, [experiment, experimentQueryState, locale, translate, isExperimentationTemplatesEnabled]);
 
   const targetingSummaryCard = useMemo(() => {
     const targetingCriteria = experiment?.targetingCriteria;
