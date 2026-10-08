@@ -83,6 +83,7 @@ import getNavigationEnvironment from '@modules/navigation/utils/getNavigationEnv
 import { GroupsProvider } from '@modules/providers/groups/GroupsProvider';
 import { SettingsProvider } from '@modules/settings/SettingsProvider/SettingsProvider';
 import UserAgreementCheck from '@modules/user-agreements/components/UserAgreementCheck';
+import UserAgreementCheckProvider from '@modules/user-agreements/components/UserAgreementCheckProvider';
 
 const { authenticationApi } = AuthClient;
 const { discoveryApi } = ApplicationAuthorizationsClient;
@@ -245,6 +246,7 @@ not change */
             <CookieConsentProvider robloxSiteDomain={process.env.robloxSiteDomain} />,
             <AgeVerificationUpsellProvider />,
             <UniversalFeatureRestrictionsProvider />,
+            <UserAgreementCheckProvider />,
             /* eslint-enable react/jsx-key -- NOTE(jcountryman, 05/06/24): This is manually managed and does
 not change */
           ]}>

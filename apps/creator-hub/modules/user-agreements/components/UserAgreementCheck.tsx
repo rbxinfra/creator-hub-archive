@@ -1,4 +1,4 @@
-import { type FunctionComponent, useCallback, useEffect, useRef, useState } from 'react';
+import { type FunctionComponent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Router, { useRouter } from 'next/router';
 import { ClientType } from '@rbx/client-user-agreements-service/v1';
 import { StatusCodes } from '@rbx/core';
@@ -12,6 +12,7 @@ import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useMetricsMonitoring } from '@modules/miscellaneous/metricsMonitoring';
 import { dontShowAgreementPaths, maxUpdateRetryCount } from '../constants';
 import { getAgreementName } from '../utils';
+import { useUserAgreementCheck } from './UserAgreementCheckProvider';
 
 type UserAgreementCheckProps = {
   onDialogCompletion?: () => void;
@@ -22,6 +23,8 @@ const UserAgreementCheck: FunctionComponent<UserAgreementCheckProps> = ({ onDial
   const { translate } = useTranslation();
   const { user, logout } = useAuthentication();
   const isAgreementFetched = useRef(false);
+  const [hasConfirmedAgreement, setHasConfirmedAgreement] = useState(false);
+  const { completeCheck } = useUserAgreementCheck();
   const { captureError, error, info } = useMetricsMonitoring();
   const [showDialog, setShowDialog] = useState<boolean>(false);
   const [updatingAgreements, setUpdatingAgreements] = useState<boolean>(false);
@@ -75,6 +78,7 @@ const UserAgreementCheck: FunctionComponent<UserAgreementCheckProps> = ({ onDial
     const agreementIdsNeedsUpdate = updateAgreements.map((agreements) => agreements.id);
     setUpdatingAgreements(true);
     await tryUpdateAgreements(agreementIdsNeedsUpdate);
+    setHasConfirmedAgreement(true);
     setUpdatingAgreements(false);
     setShowDialog(false);
     onDialogCompletion?.(); // Dialog was confirmed, it's completed
@@ -95,6 +99,7 @@ const UserAgreementCheck: FunctionComponent<UserAgreementCheckProps> = ({ onDial
         setUpdateAgreements([...response]);
         setShowDialog(true);
       } else {
+        completeCheck();
         onDialogCompletion?.(); // Dialog is never shown
       }
     } catch (e) {
@@ -103,8 +108,21 @@ const UserAgreementCheck: FunctionComponent<UserAgreementCheckProps> = ({ onDial
       if (e instanceof Error) {
         captureError(e);
       }
+      completeCheck();
     }
-  }, [captureError, error, onDialogCompletion]);
+  }, [captureError, completeCheck, error, onDialogCompletion]);
+
+  const transitionProps = useMemo(
+    () => ({
+      onExited: () => {
+        // Keep the next prompt closed during the exit animation and after a rejection.
+        if (hasConfirmedAgreement) {
+          completeCheck();
+        }
+      },
+    }),
+    [completeCheck, hasConfirmedAgreement],
+  );
 
   useEffect(() => {
     if (
@@ -119,7 +137,7 @@ const UserAgreementCheck: FunctionComponent<UserAgreementCheckProps> = ({ onDial
   }, [user, fetchUpdateUserAgreements, router.isReady, router.pathname]);
 
   return (
-    <Dialog open={showDialog}>
+    <Dialog open={showDialog} TransitionProps={transitionProps}>
       <DialogTemplate
         onConfirm={handleConfirm}
         onCancel={handleClose}

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLoggerProvider';
+import { useUserAgreementCheck } from '@modules/user-agreements/components/UserAgreementCheckProvider';
 import {
   useGetTaxFormDeliveryPreference,
   useSignElectronicTaxFormDelivery,
@@ -27,6 +28,7 @@ const useTaxFormDeliveryConsentDialog = ({
   onAutoOpen,
 }: TaxFormDeliveryConsentDialogOptions = {}) => {
   const { unifiedLogger } = useUnifiedLoggerProvider();
+  const { isPending: isUserAgreementCheckPending } = useUserAgreementCheck();
   const { data, isPending, isSuccess } = useGetTaxFormDeliveryPreference();
   const {
     mutate: signElectronicDelivery,
@@ -41,13 +43,13 @@ const useTaxFormDeliveryConsentDialog = ({
   const hasNoAgreement = data?.mailingPreference === 'MAILING_PREFERENCE_NONE_SELECTED';
 
   const openDialog = useCallback(() => {
-    if (isSaveInFlight.current) {
+    if (isSaveInFlight.current || isUserAgreementCheckPending) {
       return;
     }
     resetSave();
     setConsentAttemptId(crypto.randomUUID());
     setIsDialogOpen(true);
-  }, [resetSave]);
+  }, [isUserAgreementCheckPending, resetSave]);
 
   const dismissDialog = useCallback(() => {
     if (isSaveInFlight.current) {
@@ -89,21 +91,27 @@ const useTaxFormDeliveryConsentDialog = ({
 
   useEffect(() => {
     // An explicit physical-mail choice keeps the manual opt-in without prompting again.
-    if (!autoOpen || !isSuccess || !hasNoAgreement || hasAutoOpened) {
+    if (
+      isUserAgreementCheckPending ||
+      !autoOpen ||
+      !isSuccess ||
+      !hasNoAgreement ||
+      hasAutoOpened
+    ) {
       return;
     }
 
     hasAutoOpened = true;
     openDialog();
     onAutoOpen?.();
-  }, [autoOpen, hasNoAgreement, isSuccess, onAutoOpen, openDialog]);
+  }, [autoOpen, hasNoAgreement, isSuccess, isUserAgreementCheckPending, onAutoOpen, openDialog]);
 
   return {
     agreeToElectronicDelivery,
     dismissDialog,
     hasConsented,
     hasSaveError,
-    isDialogOpen,
+    isDialogOpen: isDialogOpen && !isUserAgreementCheckPending,
     isSaving,
     isPreferencePending: isPending,
     openDialog,
