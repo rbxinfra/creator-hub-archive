@@ -7,6 +7,7 @@ import { useFlag } from '@rbx/flags';
 import { useLocalization, useTranslation, withTranslation } from '@rbx/intl';
 import { useLocalStorage } from '@rbx/react-utilities';
 import { Divider, Grid } from '@rbx/ui';
+import { enableEnvironments as enableEnvironmentsFlag } from '@generated/flags/collaborativeTools';
 import {
   isAnalyticsAssistantChatEnabled as isAnalyticsAssistantChatEnabledFlag,
   isClientSessionsEnabled as isClientSessionsEnabledFlag,
@@ -150,6 +151,8 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
   } = useFlag(isLimitedAnalyticsAdminMonitoringNavigationEnabledFlag);
   const { ready: isUpdatedPublishingFlowEnabledReady, value: isUpdatedPublishingFlowEnabled } =
     useFlag(isUpdatedPublishingFlowEnabledFlag);
+  const { ready: enableEnvironmentsReady, value: enableEnvironmentsValue } =
+    useFlag(enableEnvironmentsFlag);
   const { ready: showVideoServiceDashboardReady, value: showVideoServiceDashboardValue } = useFlag(
     showVideoServiceDashboardFlag,
   );
@@ -229,6 +232,7 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
             canGetSelectEligibilityData,
             isUpdatedPublishingFlowEnabled:
               isUpdatedPublishingFlowEnabledReady && isUpdatedPublishingFlowEnabled,
+            enableEnvironments: enableEnvironmentsReady && enableEnvironmentsValue,
           };
     const filterFeatures = filterDisabledItems(allFeatures, mergedSettings);
     const publishingFlowEnabled =
@@ -339,6 +343,8 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
     pinnedDashboardFeatures,
     isUpdatedPublishingFlowEnabledReady,
     isUpdatedPublishingFlowEnabled,
+    enableEnvironmentsReady,
+    enableEnvironmentsValue,
   ]);
 
   const activeFeature = useMemo(() => {

@@ -1,6 +1,7 @@
 import type { WidgetProps } from '@rbx/flags/widget';
 import * as antiCheatFlags from './antiCheat';
 import * as avatarMarketplaceFlags from './avatarMarketplace';
+import * as collaborativeToolsFlags from './collaborativeTools';
 import * as communitiesFlags from './communities';
 import * as contentAccessAndInventoryFlags from './contentAccessAndInventory';
 import * as contentLicensingFlags from './contentLicensing';
@@ -104,6 +105,16 @@ export const generatedFlags = [
       metadata: {
         namespace: 'avatar-marketplace',
         name: 'enableCoreContentGatedBanner',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
+      flag: collaborativeToolsFlags.enableEnvironments,
+      metadata: {
+        namespace: 'collaborative-tools',
+        name: 'enableEnvironments',
         defaultValue: false,
         valueType: 'boolean',
         contextType: 'static',

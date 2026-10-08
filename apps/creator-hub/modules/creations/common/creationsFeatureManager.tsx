@@ -74,6 +74,7 @@ export type CreationsFeatureSettings = TSettings &
     canViewMonitoringNavigation: boolean;
     isOwnershipTransferTarget: boolean;
     isUpdatedPublishingFlowEnabled: boolean;
+    enableEnvironments: boolean;
   } & Pick<
     AnalyticsExperiencePermissions,
     'userCanViewAnalyticsForUniverse' | 'userCanManageAnalyticsAlertForUniverse'

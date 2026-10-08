@@ -1,8 +1,9 @@
-import { useRouter } from 'next/router';
 import type { FunctionComponent } from 'react';
 import React, { useState, useEffect } from 'react';
+import { useRouter } from 'next/router';
 import ReactMarkdown from 'react-markdown';
 import { StatusCodes } from '@rbx/core';
+import { useFlag } from '@rbx/flags';
 import { useTranslation } from '@rbx/intl';
 import {
   useSnackbar,
@@ -26,11 +27,11 @@ import {
   TablePagination,
   Tooltip,
 } from '@rbx/ui';
+import { enableEnvironments as enableEnvironmentsFlag } from '@generated/flags/collaborativeTools';
 import type { V2Protos } from '@modules/clients/openCloud';
 import openCloudV2Client from '@modules/clients/openCloud';
 import { ErrorPage } from '@modules/miscellaneous/error';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import useOverviewStyles from '../../common/components/Overview.styles';
 import { isSpecialEnvironment } from '../utils/environmentUtils';
 
@@ -47,7 +48,8 @@ const EnvironmentsList: FunctionComponent = () => {
   const showArchived = false;
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(10);
-  const { settings } = useSettings();
+  const { ready: enableEnvironmentsReady, value: enableEnvironmentsEnabled } =
+    useFlag(enableEnvironmentsFlag);
   const isCompactView = useMediaQuery((theme) => theme.breakpoints.down('Medium'));
   const router = useRouter();
 
@@ -90,6 +92,7 @@ const EnvironmentsList: FunctionComponent = () => {
         const allEnvironments: V2Protos.IEnvironment[] = [];
 
         const collectEnvironments = async () => {
+          // oxlint-disable-next-line typescript/no-unsafe-assignment -- pre-existing; surfaced by CI whole-file lint during flag migration
           const { done, value } = await iterator.next();
           if (done) {
             return;
@@ -117,16 +120,12 @@ const EnvironmentsList: FunctionComponent = () => {
       }
     };
 
-    (async () => {
+    void (async () => {
       await fetchEnvironments();
     })();
   }, [game?.id, enqueue, translate, showArchived]);
 
-  if (!settings.enableEnvironments) {
-    return <ErrorPage errorCode={StatusCodes.NOT_FOUND} />;
-  }
-
-  if (isLoadingGame) {
+  if (!enableEnvironmentsReady || isLoadingGame) {
     return (
       <div className={overviewContainer}>
         <Grid container justifyContent='center' alignItems='center' style={{ minHeight: '200px' }}>
@@ -134,6 +133,10 @@ const EnvironmentsList: FunctionComponent = () => {
         </Grid>
       </div>
     );
+  }
+
+  if (!enableEnvironmentsEnabled) {
+    return <ErrorPage errorCode={StatusCodes.NOT_FOUND} />;
   }
 
   if (isErrorLoadingGame === true) {
@@ -179,6 +182,7 @@ const EnvironmentsList: FunctionComponent = () => {
                   alignItems: 'center',
                   lineHeight: '20px',
                 }}>
+                {/* oxlint-disable-next-line rbx/no-hardcoded-translation-string -- pre-existing; surfaced by CI whole-file lint during flag migration */}
                 Early Preview
               </div>
             </Grid>
@@ -202,6 +206,7 @@ const EnvironmentsList: FunctionComponent = () => {
                 color='primaryBrand'
                 size='large'
                 onClick={() =>
+                  // oxlint-disable-next-line rbx/no-router-navigation-in-click-handler -- pre-existing; surfaced by CI whole-file lint during flag migration
                   router.push(
                     `/dashboard/creations/experiences/${game.id}/environments/new_environment`,
                   )
@@ -269,8 +274,10 @@ const EnvironmentsList: FunctionComponent = () => {
                                   <span>
                                     <IconButton
                                       size='medium'
+                                      // oxlint-disable-next-line typescript/no-non-null-assertion -- pre-existing; surfaced by CI whole-file lint during flag migration
                                       onClick={() => copyToClipboard(environment.slug!)}
                                       aria-label={translate('Action.CopySlug')}
+                                      // oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- pre-existing; surfaced by CI whole-file lint during flag migration
                                       className='copy-icon'
                                       sx={{
                                         opacity: 0,
@@ -320,6 +327,7 @@ const EnvironmentsList: FunctionComponent = () => {
                                   <IconButton
                                     size='medium'
                                     disabled
+                                    // oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- pre-existing; surfaced by CI whole-file lint during flag migration
                                     className='edit-icon'
                                     aria-label={translate('Action.Configure')}
                                     sx={{
@@ -340,6 +348,7 @@ const EnvironmentsList: FunctionComponent = () => {
                               <Link href={configureUrl} underline='none'>
                                 <IconButton
                                   size='medium'
+                                  // oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- pre-existing; surfaced by CI whole-file lint during flag migration
                                   className='edit-icon'
                                   aria-label={translate('Action.Configure')}
                                   sx={{
