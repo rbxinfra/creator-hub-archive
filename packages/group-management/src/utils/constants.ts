@@ -173,6 +173,9 @@ export enum GroupMembersMenuState {
 
 export const MAX_EARLY_TESTERS = 10;
 
+/** Display only; core-content's AMP check enforces the requirement. */
+export const EARLY_TESTER_MIN_OWNER_AGE = 9;
+
 export const EARLY_TESTER_PERMISSION_ID = 'Universe.EarlyTester';
 
 export const GROUP_ROLES_HREF = '/dashboard/group/roles';

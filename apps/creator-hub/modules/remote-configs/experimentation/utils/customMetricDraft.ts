@@ -199,6 +199,11 @@ export type AutoMetricNameLabels = {
   // Localized "+N more" suffix listing how many filter values were truncated.
   // Only called with a positive `overflowCount`.
   formatMoreFilters: (overflowCount: number) => string;
+  // Resolves a stored dimension value to its human-readable display label
+  // (e.g. the funnel value `FUNNEL_TYPE_ONBOARDING` → "Onboarding"). The raw
+  // value and its label often differ, so the auto name uses the label.
+  // Optional; defaults to the identity (the raw value) when not provided.
+  resolveValueLabel?: (value: string) => string;
 };
 
 // The trailing " - filter, filter +N more" clause of the auto-generated name.
@@ -233,12 +238,13 @@ export const buildAutoMetricName = (
   if (!primary) {
     return '';
   }
+  const primaryLabel = labels.resolveValueLabel ? labels.resolveValueLabel(primary) : primary;
   const calculationPart = draft.calculation
     ? ` (${labels.calculationLabels[draft.calculation]})`
     : '';
   const filterValues = draft.filters.flatMap((filter) => filter.values);
   const filterPart = buildFilterClause(filterValues, labels.formatMoreFilters);
-  return `${primary}${calculationPart}${filterPart}`;
+  return `${primaryLabel}${calculationPart}${filterPart}`;
 };
 
 const MIN_FUNNEL_TARGET_STEP = 2;

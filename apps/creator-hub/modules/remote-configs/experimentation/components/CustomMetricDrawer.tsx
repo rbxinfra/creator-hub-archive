@@ -91,16 +91,27 @@ const CustomMetricDrawerContent: FC<CustomMetricDrawerContentProps> = ({
   const draft = watch();
   const category = draft.category;
 
+  // Display labels (value → label) captured from the primary value dropdown so
+  // the auto-generated name can show e.g. "Onboarding" instead of the stored
+  // dimension value "FUNNEL_TYPE_ONBOARDING". Populated as the creator selects.
+  const primaryValueLabelsRef = useRef<Record<string, string>>({});
+  const resolveValueLabel = useCallback(
+    (value: string): string => primaryValueLabelsRef.current[value] ?? value,
+    [],
+  );
+
   // Localized copy for the auto-generated name, mirrored into a ref so the
   // form-change subscription below always reads the latest
   // translations without needing to re-subscribe on every render.
   const autoNameLabelsRef = useRef<AutoMetricNameLabels>({
     calculationLabels: labels.calculationShortLabel,
     formatMoreFilters: labels.formatMoreFilters,
+    resolveValueLabel,
   });
   autoNameLabelsRef.current = {
     calculationLabels: labels.calculationShortLabel,
     formatMoreFilters: labels.formatMoreFilters,
+    resolveValueLabel,
   };
 
   // Keep the name in sync with the selections until the creator edits it. Driven
@@ -223,6 +234,9 @@ const CustomMetricDrawerContent: FC<CustomMetricDrawerContentProps> = ({
                         label={labels.primaryLabel[selection.field]}
                         value={field.value ? [field.value] : []}
                         onChange={(nextValues) => field.onChange(nextValues[0] ?? null)}
+                        onValueLabelsChange={(labelsByValue) => {
+                          Object.assign(primaryValueLabelsRef.current, labelsByValue);
+                        }}
                         onBlur={field.onBlur}
                         placeholder={labels.primaryPlaceholder[selection.field]}
                         isDisabled={disabled || awaitingScope}

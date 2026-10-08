@@ -31,7 +31,7 @@ import {
   useGetGroupMigrationStatus,
   useGetGroupProductFeatures,
 } from '@modules/react-query/groups/groupQueries';
-import { useIsOwnerAgeVerified } from '../hooks/useIsOwnerAgeVerified';
+import { useIsCreatorAgeEligible } from '../hooks/useIsCreatorAgeEligible';
 
 const MIGRATED_STATUS = 'Migrated';
 
@@ -53,15 +53,6 @@ const CollaboratorPermissionsContent: FunctionComponent<CollaboratorPermissionsC
     'enablePlayerSupport',
     { universeId },
   );
-  const {
-    isOwnerAgeVerified,
-    isPending: isOwnerAgeVerifiedPending,
-    isError: isOwnerAgeVerifiedError,
-    refetch: refetchOwnerAgeVerification,
-  } = useIsOwnerAgeVerified();
-  const retryOwnerAgeVerification = useCallback(() => {
-    void refetchOwnerAgeVerification();
-  }, [refetchOwnerAgeVerification]);
   const { ready: isEarlyTestersFlagReady, value: isEarlyTestersEnabled } = useFlag(
     enableGroupGameEarlyTesters,
   );
@@ -77,6 +68,18 @@ const CollaboratorPermissionsContent: FunctionComponent<CollaboratorPermissionsC
   );
   const shouldUseUnifiedPermissions =
     !!organization && !!user && isUnifiedUIEnabled && migrationStatus?.status === MIGRATED_STATUS;
+  const {
+    eligibilityResponse: ownerAgeEligibility,
+    isError: isOwnerAgeVerifiedError,
+    refetch: refetchOwnerAgeEligibility,
+  } = useIsCreatorAgeEligible(
+    shouldUseUnifiedPermissions && isEarlyTestersFlagReady && isEarlyTestersEnabled
+      ? universeId
+      : undefined,
+  );
+  const retryOwnerAgeVerification = useCallback(() => {
+    void refetchOwnerAgeEligibility();
+  }, [refetchOwnerAgeEligibility]);
 
   const uiConfig = useMemo(() => {
     return {
@@ -191,7 +194,8 @@ const CollaboratorPermissionsContent: FunctionComponent<CollaboratorPermissionsC
         user={groupUser}
         showToast={showToast}
         studio={studio}
-        isOwnerAgeVerified={isOwnerAgeVerifiedPending ? null : isOwnerAgeVerified}
+        ownerCanInvitePlaytesters={ownerAgeEligibility?.canInvitePlaytesters ?? null}
+        isOwnerAgeEstimationVerified={ownerAgeEligibility?.isAgeEstimationVerified ?? null}
         isOwnerAgeVerifiedError={isOwnerAgeVerifiedError}
         retryOwnerAgeVerification={retryOwnerAgeVerification}>
         <UnifiedPermissionsContainer

@@ -53,6 +53,12 @@ export type CustomMetricDimensionValueSelectProps = {
   // label-to-input spacing the foundation inputs use). Used by the drawer's
   // primary-selection field so it matches the other definition fields.
   label?: string;
+  // Reports the human-readable display labels for the just-selected values
+  // (value → label, from the gateway's `formatOption`). The stored dimension
+  // value often differs from its label (e.g. `FUNNEL_TYPE_ONBOARDING` →
+  // "Onboarding"), so callers that render the value elsewhere (the drawer's
+  // auto-generated metric name) can show the label instead of the raw enum.
+  onValueLabelsChange?: (labelsByValue: Record<string, string>) => void;
 };
 
 /**
@@ -85,6 +91,7 @@ const CustomMetricDimensionValueSelect: FC<CustomMetricDimensionValueSelectProps
   hasError = false,
   hint,
   label,
+  onValueLabelsChange,
 }) => {
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
   const {
@@ -135,6 +142,17 @@ const CustomMetricDimensionValueSelect: FC<CustomMetricDimensionValueSelectProps
   };
   const statusPlaceholder = getStatusPlaceholder();
 
+  // Surface the display labels for a selection so callers can render the label
+  // (e.g. "Onboarding") instead of the stored value (e.g. "FUNNEL_TYPE_ONBOARDING").
+  const reportLabels = (selected: string[]): void => {
+    if (!onValueLabelsChange) {
+      return;
+    }
+    onValueLabelsChange(
+      Object.fromEntries(selected.map((option) => [option, String(formatOption(option))])),
+    );
+  };
+
   if (multiple) {
     const formatValue = (selected: string[]) =>
       selected.length === 0 ? '' : selected.map((option) => formatOption(option)).join(', ');
@@ -145,7 +163,10 @@ const CustomMetricDimensionValueSelect: FC<CustomMetricDimensionValueSelectProps
         label={label}
         placeholder={statusPlaceholder}
         value={value}
-        onValueChange={onChange}
+        onValueChange={(next) => {
+          reportLabels(next);
+          onChange(next);
+        }}
         onOpenChange={(open) => {
           if (!open) {
             onBlur?.();
@@ -182,6 +203,7 @@ const CustomMetricDimensionValueSelect: FC<CustomMetricDimensionValueSelectProps
         }
       }}
       onValueChange={(next) => {
+        reportLabels([next]);
         onChange([next]);
         onBlur?.();
       }}>

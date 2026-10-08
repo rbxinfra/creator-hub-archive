@@ -29,6 +29,7 @@ import { useSaveEarlyTesters } from '../hooks/useSaveEarlyTesters';
 import AddEarlyTesterMembersDialog from './AddEarlyTesterMembersDialog';
 import ChooseEarlyTestersPanel from './ChooseEarlyTestersPanel';
 import DisabledPermissionTooltip from './DisabledPermissionTooltip';
+import EarlyTestersAgeBlockedState from './EarlyTestersAgeBlockedState';
 import ManageEarlyTestersPanel from './ManageEarlyTestersPanel';
 import RolePickerDialog from './RolePickerDialog';
 import RolePickerPanel from './RolePickerPanel';
@@ -44,7 +45,8 @@ const EarlyTestersPanel: FunctionComponent<EarlyTestersPanelProps> = ({ entity }
   const { translate: translatePermission, displayMessage } = usePermissionsTranslation();
   const {
     organization,
-    isOwnerAgeVerified,
+    ownerCanInvitePlaytesters,
+    isOwnerAgeEstimationVerified,
     isOwnerAgeVerifiedError,
     retryOwnerAgeVerification,
     showToast,
@@ -339,7 +341,15 @@ const EarlyTestersPanel: FunctionComponent<EarlyTestersPanelProps> = ({ entity }
     return <ErrorState onRetry={retryOwnerAgeVerification} />;
   }
 
-  if (canEditAssignment && isOwnerAgeVerified === false) {
+  if (
+    canEditAssignment &&
+    ownerCanInvitePlaytesters === false &&
+    isOwnerAgeEstimationVerified === true
+  ) {
+    return <EarlyTestersAgeBlockedState />;
+  }
+
+  if (canEditAssignment && ownerCanInvitePlaytesters === false) {
     return (
       <EmptyState
         illustration={VERIFY_AGE_ILLUSTRATION}
@@ -362,7 +372,7 @@ const EarlyTestersPanel: FunctionComponent<EarlyTestersPanelProps> = ({ entity }
     );
   }
 
-  if ((canEditAssignment && isOwnerAgeVerified == null) || isAssignmentPending) {
+  if ((canEditAssignment && ownerCanInvitePlaytesters == null) || isAssignmentPending) {
     return (
       <div className='flex justify-center padding-large'>
         <ProgressCircle
