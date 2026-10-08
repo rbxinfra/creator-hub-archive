@@ -847,7 +847,10 @@ const ConfigureGroupForm: FunctionComponent<React.PropsWithChildren<ConfigureGro
           transferRecipient={transferRecipient}
         />
         <Grid container item XSmall={12} className={innerSectionPadding}>
-          <OwnershipSection groupConfiguration={groupConfiguration} />
+          <OwnershipSection
+            groupConfiguration={groupConfiguration}
+            isDeactivateDisabled={disabled}
+          />
         </Grid>
       </Grid>
       <Grid container item XSmall={12} XLarge={8}>

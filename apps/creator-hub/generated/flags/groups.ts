@@ -12,3 +12,8 @@ export const enableGroupModerationPage = defineFlag({
     name: 'enableGroupModerationPage',
     defaultValue: false,
   });
+export const enableGroupDeactivation = defineFlag({
+    namespace: 'groups',
+    name: 'enableGroupDeactivation',
+    defaultValue: false,
+  });

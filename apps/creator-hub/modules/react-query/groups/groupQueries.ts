@@ -8,6 +8,7 @@ import groupsClient from '@modules/clients/groups';
 import type { GroupSocialLink } from '@modules/clients/groups';
 import tryParseResponseError from '@modules/clients/utils/tryParseResponseError';
 import { SocialLinksVerificationStatus } from '@modules/social-links/constants';
+import { mayHideCommit, toDeactivateGroupError } from './deactivateGroupErrors';
 
 const GROUPS_KEY_PREFIX = 'groups_';
 
@@ -149,6 +150,59 @@ export const useCreateGroup = () => {
       }
 
       return response;
+    },
+  });
+};
+
+const isGroupDeactivated = async (groupId: number) => {
+  try {
+    return await groupsClient.getGroupIsDeactivated(groupId);
+  } catch {
+    return false;
+  }
+};
+
+// groups-api caches groups and drops a changed one within about two seconds.
+export const DEACTIVATE_GROUP_REREAD_DELAY_MS = 2000;
+
+// Long enough to outlast groups-api still listing the owner in a group it just deactivated.
+const DEACTIVATED_GROUP_LIST_HOLD_MS = 30_000;
+
+export const useDeactivateGroup = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationKey: [`${GROUPS_KEY_PREFIX}Deactivate`],
+    // groups-api removes the owner after replying, so a refetch here can still return the group.
+    // Cancel running list fetches and keep the edited list fresh so mounting layouts don't refetch it.
+    onSuccess: async (_data, groupId) => {
+      await queryClient.cancelQueries({ queryKey: getGroupsQueryKey });
+      queryClient.setQueryData<ListGroupResponse>(
+        getGroupsQueryKey,
+        (data) =>
+          data?.groups ? { ...data, groups: data.groups.filter(({ id }) => id !== groupId) } : data,
+        { updatedAt: Date.now() + DEACTIVATED_GROUP_LIST_HOLD_MS },
+      );
+    },
+    mutationFn: async (groupId: number) => {
+      try {
+        await groupsClient.postGroupDeactivate({ groupId });
+      } catch (error) {
+        const failure = await toDeactivateGroupError(error);
+        // A deactivate can commit after its reply is lost, and a retry then gets 404 InvalidGroupId
+        // because deactivated groups are hidden like locked ones. Either way the owner's goal is done.
+        if (await isGroupDeactivated(groupId)) {
+          return;
+        }
+        if (mayHideCommit(failure)) {
+          await new Promise((resolve) => {
+            setTimeout(resolve, DEACTIVATE_GROUP_REREAD_DELAY_MS);
+          });
+          if (await isGroupDeactivated(groupId)) {
+            return;
+          }
+        }
+        throw failure;
+      }
     },
   });
 };

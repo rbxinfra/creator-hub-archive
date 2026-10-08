@@ -19,6 +19,10 @@ export enum OrganizationsEventName {
   ClickOrgsGroupInvitationsDialogSearchResult = 'clickOrgsGroupInvitationsDialogSearchResult',
   ClickOrgsGroupInvitationsDialogInviteSelectedUsers = 'clickOrgsGroupInvitationsDialogInviteSelectedUsers',
   ClickOrgsGroupInvitationsDialogCancel = 'clickOrgsGroupInvitationsDialogCancel',
+  ClickOrgsOpenDeactivateGroupDialog = 'clickOrgsOpenDeactivateGroupDialog',
+  ClickOrgsCancelDeactivateGroupDialog = 'clickOrgsCancelDeactivateGroupDialog',
+  ClickOrgsConfirmDeactivateGroup = 'clickOrgsConfirmDeactivateGroup',
+  ClickOrgsDeactivateGroupResult = 'clickOrgsDeactivateGroupResult',
 }
 
 export const logOrganizationsEvent = (

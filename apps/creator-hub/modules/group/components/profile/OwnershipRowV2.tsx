@@ -1,4 +1,4 @@
-import type { FunctionComponent } from 'react';
+import type { FunctionComponent, ReactNode } from 'react';
 import React, { useMemo } from 'react';
 import { useTranslation } from '@rbx/intl';
 import { makeStyles, Tooltip } from '@rbx/ui';
@@ -23,6 +23,7 @@ export interface OwnershipRowProps {
   userToDisplay: User;
   hasPendingTransfer?: boolean;
   isGroupTransferOnCooldown?: boolean;
+  deactivateButton?: ReactNode;
   onClick: () => void;
 }
 
@@ -31,6 +32,7 @@ const OwnershipRow: FunctionComponent<React.PropsWithChildren<OwnershipRowProps>
   userToDisplay,
   hasPendingTransfer,
   isGroupTransferOnCooldown,
+  deactivateButton,
   onClick,
 }) => {
   const { classes } = useStyles();
@@ -67,7 +69,7 @@ const OwnershipRow: FunctionComponent<React.PropsWithChildren<OwnershipRowProps>
       return <OwnershipTransferButton variant='Cancel' onClick={onClick} />;
     }
 
-    return;
+    return undefined;
   }, [
     translate,
     canUpdateOwnership,
@@ -85,7 +87,10 @@ const OwnershipRow: FunctionComponent<React.PropsWithChildren<OwnershipRowProps>
         targetType={CreatorType.User}
         label={isDisplayingGroupOwner ? undefined : translate('Label.PendingTransfer')}
       />
-      {transferButton}
+      <div className='flex items-center gap-small'>
+        {transferButton}
+        {deactivateButton}
+      </div>
     </div>
   );
 };

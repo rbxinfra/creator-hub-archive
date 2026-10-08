@@ -19,6 +19,7 @@ import type {
   V1GroupsGroupIdNamePatchRequest,
   RobloxGroupsApiUpdateGroupNameResponse,
   V1GroupsGroupIdChangeOwnerPostRequest,
+  V1GroupsGroupIdDeactivatePostRequest,
   RobloxWebResponsesGroupsGroupResponseV2,
   V1GroupsCreatePostRequest,
   V1GroupsGroupIdPayoutsGetRequest,
@@ -199,6 +200,7 @@ export interface GroupsClient {
     cursor?: string,
   ): Promise<RobloxGroupsApiGroupSearchPageResponse>;
   getGroupInfo(groupId: number): Promise<RobloxGroupsApiGroupDetailResponse>;
+  getGroupIsDeactivated(groupId: number): Promise<boolean>;
   getGroupsInfo(
     groupIds: number[],
   ): Promise<RobloxWebWebAPIModelsApiArrayResponseRobloxWebResponsesGroupsGroupResponseV2>;
@@ -227,6 +229,7 @@ export interface GroupsClient {
   ): Promise<RobloxGroupsApiGroupDescriptionResponse>;
   createGroup(request: V1GroupsCreatePostRequest): Promise<RobloxWebResponsesGroupsGroupResponseV2>;
   postGroupOwner(request: V1GroupsGroupIdChangeOwnerPostRequest): Promise<unknown>;
+  postGroupDeactivate(request: V1GroupsGroupIdDeactivatePostRequest): Promise<unknown>;
   getGroupSocialLinks(groupId: number): Promise<RobloxGroupsApiGetSocialLinkResponse>;
   patchGroupSocialLink(
     request: V1GroupsGroupIdSocialLinksSocialLinkIdPatchRequest,
@@ -280,6 +283,10 @@ const groupsClient: GroupsClient = {
       groupId,
     };
     return groupApi.v1GroupsGroupIdGet(usersGroupRequest);
+  },
+  async getGroupIsDeactivated(groupId: number): Promise<boolean> {
+    const group = await groupApi.v1GroupsGroupIdGet({ groupId });
+    return Boolean(group.isDeactivated);
   },
   getGroupsInfo(groupIds: number[]) {
     // Groups V2 returns 400 when `groupIds` is empty / unparseable.
@@ -337,6 +344,9 @@ const groupsClient: GroupsClient = {
   },
   postGroupOwner(request: V1GroupsGroupIdChangeOwnerPostRequest) {
     return membershipApi.v1GroupsGroupIdChangeOwnerPost(request);
+  },
+  postGroupDeactivate(request: V1GroupsGroupIdDeactivatePostRequest) {
+    return membershipApi.v1GroupsGroupIdDeactivatePost(request);
   },
   getGroupSocialLinks(groupId: number) {
     const socialLinksRequest = {
