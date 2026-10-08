@@ -52,6 +52,7 @@ export const recommendedEventsIntervalGranularityOptions = {
     RAQIV2MetricGranularity.OneMonth,
   ],
   constraints: {
+    // Recommended Events data older than seven days is rolled up to daily.
     [RAQIV2MetricGranularity.OneHour]: [{ type: 'freshness', startWithinDays: 7 }],
   },
 } satisfies ConfigurableGranularityOptions;

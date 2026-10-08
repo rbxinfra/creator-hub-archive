@@ -21,7 +21,6 @@ import ChartConfiguratorDateRangeControl from '../../chartConfigurator/component
 
 type UseRAQIV2PredefinedSurfaceControlsBundleOptions = {
   readonly useFoundationDateRangeControl?: boolean;
-  readonly hidePartialGranularitySupportDescription?: boolean;
   readonly hideGranularityControl?: boolean;
 };
 
@@ -169,18 +168,11 @@ const useRAQIV2PredefinedSurfaceControlsBundle = (
           key='granularity'
           options={granularityOptions}
           chartContext={chartContext}
-          hidePartialSupportDescription={options.hidePartialGranularitySupportDescription}
         />,
       ];
     }
     return [];
-  }, [
-    chartContext,
-    granularityOptions,
-    options.hidePartialGranularitySupportDescription,
-    options.hideGranularityControl,
-    pageGranularityConfig,
-  ]);
+  }, [chartContext, granularityOptions, options.hideGranularityControl, pageGranularityConfig]);
 
   const breakdownControls = useMemo(() => {
     if (allowableBreakdownDimensions.length > 0) {

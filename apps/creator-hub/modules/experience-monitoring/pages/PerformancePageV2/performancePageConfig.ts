@@ -52,6 +52,7 @@ import {
 } from './performancePageComponentsConfig';
 
 const performanceDocLink: AnalyticsDocLink = '/docs/production/analytics/performance';
+const performanceMinutelyMaxRangeMs = 6 * 60 * 60 * 1000;
 
 const chartConfigPerformanceClientCrashCount = {
   type: AnalyticsComponentType.Chart,
@@ -190,6 +191,11 @@ const getPerformancePageConfig = (
             RAQIV2MetricGranularity.HalfHour,
             RAQIV2MetricGranularity.OneMinute,
           ],
+          constraints: {
+            [RAQIV2MetricGranularity.OneMinute]: [
+              { type: 'duration', maxDurationMs: performanceMinutelyMaxRangeMs },
+            ],
+          },
         },
         endDateBehavior: EndDateBehavior.LatestAvailableForMetrics,
       },
@@ -248,6 +254,11 @@ const getPerformancePageConfig = (
             RAQIV2MetricGranularity.HalfHour,
             RAQIV2MetricGranularity.OneMinute,
           ],
+          constraints: {
+            [RAQIV2MetricGranularity.OneMinute]: [
+              { type: 'duration', maxDurationMs: performanceMinutelyMaxRangeMs },
+            ],
+          },
         },
         endDateBehavior: EndDateBehavior.LatestAvailableForMetrics,
       },

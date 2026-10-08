@@ -320,7 +320,7 @@ function ItemAttributes(props: ItemAttributesProps) {
                         />
                         <span className='text-body-medium content-default'>
                           {tPendingTranslation(
-                            'This license does not allow resale of IP-based items',
+                            'This license agreement does not allow resale of IP-based items',
                             "Message shown under the Resellable toggle when the selected license agreement's terms disallow reselling",
                             translationKey(
                               'Message.ResaleDisallowedByAgreement',

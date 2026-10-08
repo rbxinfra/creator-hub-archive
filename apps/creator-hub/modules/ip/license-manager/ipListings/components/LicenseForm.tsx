@@ -1254,7 +1254,7 @@ const LicenseForm = ({
           </Typography>
           <Typography color='secondary' component='p' className={classes.semanticGapLargerBottom}>
             {tPendingTranslation(
-              'Select the revenue share percentage for this license. This percentage will not be editable once any license agreement with a creator is created. Not all creations earn on Roblox.',
+              'Select the revenue share percentage for this license. This percentage will not be editable once any license agreement with a creator is created. Not all licensed creations earn on Roblox.',
               'Description for revenue share form',
               translationKey(
                 'Description.RevenueShareEditable',

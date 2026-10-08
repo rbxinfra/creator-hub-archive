@@ -11,7 +11,10 @@ import { getCurrentHourDate, subHours } from '@modules/charts-generic/utils/date
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { getRecordEntries } from '@modules/miscellaneous/utils/helperUtils';
 import { isDurationBucketDimension } from '../constants/RAQIV2DurationBucketDimensions';
-import type { GranularityConstraintRule } from '../types/RAQIV2PageConfig';
+import type {
+  GranularityConstraintRule,
+  GranularityUnavailableReason,
+} from '../types/RAQIV2PageConfig';
 import isGranularityAllowedByConstraints from '../utils/isGranularityAllowedByConstraints';
 import { getSelectableGranularitiesForMetric } from '../utils/selectableMetricGranularities';
 import type { TUIGranularity } from '../utils/seriesGranularities';
@@ -229,7 +232,8 @@ export type GranularityOption =
   | {
       granularity: RAQIV2MetricGranularity;
       isAllowed: false;
-      messageKey: TranslationKey;
+      unavailableReason?: GranularityUnavailableReason;
+      messageKey?: TranslationKey;
     };
 
 // Produces the available granularities for a metric based on its date range and breakdown selection.
@@ -373,8 +377,31 @@ const getGranularityOptionsForMetric = ({
     }
   });
 
+  const unavailableConfiguredOptions = supportedGranularities.flatMap((granularity) => {
+    const rules = configConstraints?.[granularity];
+    if (
+      rules == null ||
+      rules.length === 0 ||
+      isGranularityAllowedByConstraints({
+        constraints: configConstraints,
+        granularity,
+        startDate,
+        endDate,
+      })
+    ) {
+      return [];
+    }
+    return [
+      {
+        granularity,
+        isAllowed: false as const,
+        unavailableReason: { type: 'constraints' as const, rules },
+      },
+    ];
+  });
+
   // Display only those granularities that are permitted, sorting them in a fixed order for consistency in the UI
-  const orderedAllowedOptions = allowedOptions
+  const orderedAllowedOptions: GranularityOption[] = allowedOptions
     .sort((a, b) => {
       const aIndex = GranularityOrdering.indexOf(a);
       const bIndex = GranularityOrdering.indexOf(b);
@@ -396,21 +423,22 @@ const getGranularityOptionsForMetric = ({
   // unsupported granularity is simply not listed.
   if (
     !allowedOptions.includes(RAQIV2MetricGranularity.None) &&
-    supportedGranularities.includes(RAQIV2MetricGranularity.None)
+    supportedGranularities.includes(RAQIV2MetricGranularity.None) &&
+    configConstraints?.[RAQIV2MetricGranularity.None] == null
   ) {
-    return [
-      ...orderedAllowedOptions,
-      {
-        granularity: RAQIV2MetricGranularity.None,
-        isAllowed: false,
-        messageKey: translationKey(
-          'Description.NeedsBreakdownForBarChart',
-          TranslationNamespace.Analytics,
-        ),
-      } as const,
-    ];
+    orderedAllowedOptions.push({
+      granularity: RAQIV2MetricGranularity.None,
+      isAllowed: false,
+      messageKey: translationKey(
+        'Description.NeedsBreakdownForBarChart',
+        TranslationNamespace.Analytics,
+      ),
+    } as const);
   }
-  return orderedAllowedOptions;
+  return [...orderedAllowedOptions, ...unavailableConfiguredOptions].sort(
+    (a, b) =>
+      GranularityOrdering.indexOf(a.granularity) - GranularityOrdering.indexOf(b.granularity),
+  );
 };
 
 export default getGranularityOptionsForMetric;

@@ -113,7 +113,7 @@ export type GranularityDurationConstraintRule = {
  *
  * Example: matchmaking allows `OneHour` only when the range starts within the
  * most-recent 7 full days. For older starts no rule matches, so `OneHour` is
- * hidden (`OneDay`, absent from `constraints`, stays governed by the matrix):
+ * visible but disabled (`OneDay`, absent from `constraints`, stays governed by the matrix):
  *
  * ```ts
  * granularity: {
@@ -133,7 +133,8 @@ export type GranularityFreshnessConstraintRule = {
  * A single matcher rule used to gate a granularity in `granularity.constraints`.
  *
  * A granularity listed in `constraints` is allowed iff at least one rule in
- * its list matches the current request. See each variant for matcher
+ * its list matches the current request. If none match, page-level selectors
+ * keep the interval visible but disabled. See each variant for matcher
  * semantics and usage examples.
  *
  * Multiple rules can be combined with OR semantics in the same list, e.g. to
@@ -151,6 +152,12 @@ export type GranularityFreshnessConstraintRule = {
 export type GranularityConstraintRule =
   | GranularityDurationConstraintRule
   | GranularityFreshnessConstraintRule;
+
+/** Explains why an explicitly configured granularity is unavailable in a range. */
+export type GranularityUnavailableReason = {
+  type: 'constraints';
+  rules: GranularityConstraintRule[];
+};
 
 export enum EndDateBehavior {
   /**

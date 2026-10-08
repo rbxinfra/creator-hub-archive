@@ -225,7 +225,7 @@ const ReviewTermsStep: FunctionComponent<ReviewTermsStepProps> = ({
           <Grid item>
             <Typography variant='body2'>
               {tPendingHtmlTranslation(
-                '{boldStart}Cancellations.{boldEnd} You can cancel a pending license request under certain conditions, including after a rights holder sends a conditional approval.',
+                '{boldStart}Cancellations.{boldEnd} You can cancel a pending license request under certain conditions, including after a rights holder sends a conditional approval. Failure to cancel a license agreement within the cancellation window means that your content will be subject to the terms of the license, including the revenue share.',
                 'Terms for Cancellation shown to creators as part of their license request flow',
                 translationKey('Label.TermsCancellation', TranslationNamespace.Licenses),
                 termTags,
