@@ -3,13 +3,19 @@ import { useCallback, useState } from 'react';
 import InviteDialog from '@rbx/creator-publishing/Invite';
 import { Button, Link } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
+import { useAuthentication } from '@modules/authentication/providers';
 import { PageLoading } from '@modules/miscellaneous/components';
+import LoadError from '@modules/miscellaneous/error/LoadError';
 import { useSnackbar } from '@modules/monetization-shared/snackbar/actions';
 import { snackbarStore } from '@modules/monetization-shared/snackbar/store';
+import { useCurrentGame } from '@modules/providers/game/GameProvider';
+import AgeCheckRequiredScreen from '../components/AgeCheckRequiredScreen';
+import EarlyTestersAgeBlockedScreen from '../components/EarlyTestersAgeBlockedScreen';
 import EarlyTestersEmptyState from '../components/EarlyTestersEmptyState';
 import EarlyTestersTable from '../components/EarlyTestersTable';
 import { usePlaytesters, useRemovePlaytesters } from '../hooks/useEarlyTesters';
 import useExperienceOwnerId from '../hooks/useExperienceOwnerId';
+import { useIsCreatorAgeEligible } from '../hooks/useIsCreatorAgeEligible';
 
 type CollaboratorPermissionsEarlyTestersContainerProps = {
   universeId: number;
@@ -20,6 +26,20 @@ const CollaboratorPermissionsEarlyTestersContainer: FC<
 > = ({ universeId }) => {
   const { translateWithNamespace } = useTranslation();
   const { enqueue } = useSnackbar();
+  const { user } = useAuthentication();
+  const { gameDetails } = useCurrentGame();
+  // Note: this logic does not work if the game is group owned, but this component only shows
+  // for user owned games.
+  const isOwner = user?.id != null && gameDetails?.creator?.id === user.id;
+  const {
+    eligibilityResponse,
+    isLoading: isAgeEligibilityLoading,
+    isError: isAgeEligibilityError,
+    refetch: refetchEligibility,
+  } = useIsCreatorAgeEligible(universeId);
+  const reloadEligibility = useCallback(() => {
+    void refetchEligibility();
+  }, [refetchEligibility]);
   const { mutate: removePlaytesters, isPending: isSaving } = useRemovePlaytesters(universeId);
   const {
     playtesterIds,
@@ -119,8 +139,21 @@ const CollaboratorPermissionsEarlyTestersContainer: FC<
 
   const noop = useCallback(() => {}, []);
 
-  if (isPlaytestersLoading) {
+  if (isPlaytestersLoading || isAgeEligibilityLoading) {
     return <PageLoading />;
+  }
+
+  if (isAgeEligibilityError) {
+    return <LoadError onReload={reloadEligibility} />;
+  }
+
+  if (!eligibilityResponse?.isAgeEstimationVerified) {
+    return <AgeCheckRequiredScreen isOwner={isOwner} />;
+  }
+
+  // User does not meet the age requirement
+  if (!eligibilityResponse.canInvitePlaytesters) {
+    return <EarlyTestersAgeBlockedScreen />;
   }
 
   return (
