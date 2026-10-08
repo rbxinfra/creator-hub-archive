@@ -24,6 +24,7 @@ import { CustomMetricCalculation } from '../types/CustomMetricCalculation';
 import type { MetricSelectionConfiguration } from '../types/MetricSelectionConfiguration';
 import { MetricTemplateType } from '../types/MetricTemplateType';
 import { CALCULATIONS_BY_CATEGORY, getMetricPrimaryValue } from './customMetricOptions';
+import { ADS_GOAL_METRIC } from './goalMetricOptions';
 
 /**
  * Adapter between the create-experiment form's metric-set / custom-metric domain
@@ -307,7 +308,8 @@ const namedMetricInput = (goalMetric: ExperimentMetric): ExperimentMetricInput =
  *
  * - The primary goal is the single `goalMetrics` entry: the custom metric named
  *   by `goalCustomMetricClientId` if set (and present), otherwise the built-in
- *   `goalMetric`.
+ *   `goalMetric`. The Ads set always sends {@link ADS_GOAL_METRIC}, ignoring
+ *   `goalMetric` — the backend's Ads template only resolves for that goal.
  * - For the Custom set the remaining (non-primary) custom metrics are sent as
  *   `learningMetrics`, not goals — only the chosen primary is a goal metric.
  */
@@ -341,7 +343,9 @@ export const buildMetricConfiguration = ({
     );
 
   const goalMetrics: ExperimentMetricInput[] = [];
-  if (primaryCustomMetric) {
+  if (metricTemplateType === MetricTemplateType.Ads) {
+    goalMetrics.push(namedMetricInput(ADS_GOAL_METRIC));
+  } else if (primaryCustomMetric) {
     goalMetrics.push(toInput(primaryCustomMetric));
   } else if (goalMetric) {
     goalMetrics.push(namedMetricInput(goalMetric));

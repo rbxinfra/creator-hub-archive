@@ -45,12 +45,16 @@ import type { CustomMetric } from '../types/CustomMetric';
 import type { SetupStepFormData } from '../types/FormData';
 import { MetricTemplateType } from '../types/MetricTemplateType';
 import ExperimentTypeTranslationKeys from '../utils/experimentTypeTranslationKeys';
-import { getSelectableGoalMetrics } from '../utils/goalMetricOptions';
+import { ORDERED_DEFAULT_GOAL_METRICS } from '../utils/goalMetricOptions';
 import CreationStepperButtons from './CreationStepperButtons';
 import CustomMetricsCard from './CustomMetricsCard';
 import ExperimentTargetingCopyModal from './ExperimentTargetingCopyModal';
 import MDECardInForm from './MDECardInForm';
 import MetricSetSelector from './MetricSetSelector';
+
+// Built-in goal metrics the picker offers (widened so `.includes` accepts any
+// `ExperimentMetric`). The Ads set has no picker — its goal is fixed.
+const SELECTABLE_GOAL_METRICS: readonly ExperimentMetric[] = ORDERED_DEFAULT_GOAL_METRICS;
 
 type ExperimentSetupStepProps = {
   onNext: () => void;
@@ -114,19 +118,16 @@ const ExperimentSetupStep: FunctionComponent<ExperimentSetupStepProps> = ({
   const goalCustomMetricClientId = useWatch({ control, name: 'goalCustomMetricClientId' });
   const goalMetric = useWatch({ control, name: 'goalMetric' });
 
-  // Built-in goal metrics offered for the selected metric set: the Ads set shows
-  // the three ads metrics, every other set keeps the default list.
-  const selectableGoalMetrics = useMemo(
-    () => getSelectableGoalMetrics(metricTemplateType),
-    [metricTemplateType],
-  );
+  // The Ads set has a fixed goal (impressions, applied when the request is
+  // built), so the goal picker is hidden and not validated for it.
+  const isAdsMetricSet = metricTemplateType === MetricTemplateType.Ads;
 
-  // The effective built-in goal is the chosen metric only while it belongs to
-  // the selected set — derived during render (no effect) so a goal left over
-  // after a metric-set change simply stops being shown/selected. `validateGoalMetric`
-  // applies the same membership check, so an out-of-set goal can't be submitted.
+  // The effective built-in goal is the chosen metric only while it is one of the
+  // selectable built-ins — derived during render (no effect) so a goal left over
+  // from an older Ads experiment simply isn't shown as selected. `validateGoalMetric`
+  // applies the same membership check, so such a goal can't be submitted.
   const effectiveGoalMetric =
-    goalMetric && selectableGoalMetrics.includes(goalMetric) ? goalMetric : null;
+    goalMetric && SELECTABLE_GOAL_METRICS.includes(goalMetric) ? goalMetric : null;
 
   // A custom metric can be picked as the goal only when the custom metrics UI is
   // shown (metric set = Custom) AND the backend can actually persist it — so the
@@ -311,6 +312,10 @@ const ExperimentSetupStep: FunctionComponent<ExperimentSetupStepProps> = ({
   // Goal metric selector validator
   const validateGoalMetric: Validate<ExperimentMetric | null, SetupStepFormData> = useCallback(
     (value, formValues) => {
+      // The Ads set's goal is fixed (impressions), so there is nothing to pick.
+      if (formValues.metricTemplateType === MetricTemplateType.Ads) {
+        return true;
+      }
       // A goal is set when either a built-in metric is chosen, or a custom metric
       // goal is chosen that still exists (a stale id for a deleted metric doesn't
       // count).
@@ -323,10 +328,9 @@ const ExperimentSetupStep: FunctionComponent<ExperimentSetupStepProps> = ({
         formValues.customMetrics.some(
           (metric) => metric.id === formValues.goalCustomMetricClientId,
         );
-      // A built-in goal counts only when it belongs to the selected metric set,
-      // so a goal left over from a different set never passes validation.
-      const hasValidBuiltInGoal =
-        !!value && getSelectableGoalMetrics(formValues.metricTemplateType).includes(value);
+      // A built-in goal counts only when it is one of the selectable built-ins,
+      // so a goal left over from an older Ads experiment never passes validation.
+      const hasValidBuiltInGoal = !!value && SELECTABLE_GOAL_METRICS.includes(value);
       if (hasValidBuiltInGoal || hasValidCustomGoal) {
         return true;
       }
@@ -453,82 +457,78 @@ const ExperimentSetupStep: FunctionComponent<ExperimentSetupStepProps> = ({
           />
         </Grid>
       )}
-      {/* Goal metric selector */}
-      <Grid item>
-        <Controller
-          name='goalMetric'
-          control={control}
-          rules={{
-            validate: validateGoalMetric,
-          }}
-          render={({ field, fieldState: { error } }) => (
-            <FormControl fullWidth>
-              <Select
-                {...field}
-                // The goal can be a built-in metric or one of the custom metrics;
-                // show whichever is selected and route the change to the matching
-                // form field. A stale custom id (metric deleted / set changed)
-                // falls back to the built-in value.
-                value={
-                  (hasSelectableCustomGoal ? goalCustomMetricClientId : effectiveGoalMetric) ?? ''
-                }
-                onChange={(e) => {
-                  const selected = e.target.value;
-                  if (selectableCustomMetrics.some((metric) => metric.id === selected)) {
-                    setValue('goalCustomMetricClientId', selected, { shouldDirty: true });
-                    field.onChange(null);
-                  } else {
-                    setValue('goalCustomMetricClientId', null, { shouldDirty: true });
-                    field.onChange(e);
+      {/* Goal metric selector — not shown for the Ads set, whose goal is fixed */}
+      {!isAdsMetricSet && (
+        <Grid item>
+          <Controller
+            name='goalMetric'
+            control={control}
+            rules={{
+              validate: validateGoalMetric,
+            }}
+            render={({ field, fieldState: { error } }) => (
+              <FormControl fullWidth>
+                <Select
+                  {...field}
+                  // The goal can be a built-in metric or one of the custom metrics;
+                  // show whichever is selected and route the change to the matching
+                  // form field. A stale custom id (metric deleted / set changed)
+                  // falls back to the built-in value.
+                  value={
+                    (hasSelectableCustomGoal ? goalCustomMetricClientId : effectiveGoalMetric) ?? ''
                   }
-                }}
-                data-testid='goal-metric-label'
-                label={translate(
-                  translationKey(
-                    'Label.ExperimentCreation.GoalMetric',
-                    TranslationNamespace.UniverseConfigAndExperimentation,
-                  ),
-                )}
-                placeholder={translate(
-                  translationKey(
-                    'Placeholder.ExperimentCreation.GoalMetric',
-                    TranslationNamespace.UniverseConfigAndExperimentation,
-                  ),
-                )}
-                helperText={
-                  error?.message ??
-                  // The default-goal-metrics helper ("Playtime and average revenue
-                  // per user are default goal metrics") only holds for sets that
-                  // add those as companion goals. The Ads set uses its own goal
-                  // metrics instead, so the message doesn't apply there.
-                  (metricTemplateType === MetricTemplateType.Ads
-                    ? undefined
-                    : translate(
-                        translationKey(
-                          'Message.ExperimentCreation.GoalMetricHelperText',
-                          TranslationNamespace.UniverseConfigAndExperimentation,
-                        ),
-                      ))
-                }
-                error={!!error}>
-                {selectableGoalMetrics.map((metric) => (
-                  <MenuItem key={metric} value={metric}>
-                    {translate(
-                      getAnalyticsMetricDisplayConfig(ExperimentMetricToRAQIV2Metric[metric])
-                        .localizedName,
-                    )}
-                  </MenuItem>
-                ))}
-                {selectableCustomMetrics.map((metric) => (
-                  <MenuItem key={metric.id} value={metric.id}>
-                    {metric.name}
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
-          )}
-        />
-      </Grid>
+                  onChange={(e) => {
+                    const selected = e.target.value;
+                    if (selectableCustomMetrics.some((metric) => metric.id === selected)) {
+                      setValue('goalCustomMetricClientId', selected, { shouldDirty: true });
+                      field.onChange(null);
+                    } else {
+                      setValue('goalCustomMetricClientId', null, { shouldDirty: true });
+                      field.onChange(e);
+                    }
+                  }}
+                  data-testid='goal-metric-label'
+                  label={translate(
+                    translationKey(
+                      'Label.ExperimentCreation.GoalMetric',
+                      TranslationNamespace.UniverseConfigAndExperimentation,
+                    ),
+                  )}
+                  placeholder={translate(
+                    translationKey(
+                      'Placeholder.ExperimentCreation.GoalMetric',
+                      TranslationNamespace.UniverseConfigAndExperimentation,
+                    ),
+                  )}
+                  helperText={
+                    error?.message ??
+                    translate(
+                      translationKey(
+                        'Message.ExperimentCreation.GoalMetricHelperText',
+                        TranslationNamespace.UniverseConfigAndExperimentation,
+                      ),
+                    )
+                  }
+                  error={!!error}>
+                  {SELECTABLE_GOAL_METRICS.map((metric) => (
+                    <MenuItem key={metric} value={metric}>
+                      {translate(
+                        getAnalyticsMetricDisplayConfig(ExperimentMetricToRAQIV2Metric[metric])
+                          .localizedName,
+                      )}
+                    </MenuItem>
+                  ))}
+                  {selectableCustomMetrics.map((metric) => (
+                    <MenuItem key={metric.id} value={metric.id}>
+                      {metric.name}
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+            )}
+          />
+        </Grid>
+      )}
       {/** Planned duration selector */}
       <Grid item>
         <Controller

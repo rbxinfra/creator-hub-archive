@@ -5,6 +5,7 @@ import { makeStyles, Tooltip } from '@rbx/ui';
 import { ExperimentProductType } from '../../api/universeExperimentationClientEnums';
 import { targetingClausesToTargetingCriteria } from '../../utils/experimentTargetingTransforms';
 import type { ExperimentFormData } from '../types/FormData';
+import { MetricTemplateType } from '../types/MetricTemplateType';
 import { isAdsGoalMetric } from '../utils/goalMetricOptions';
 import MinimumDetectableEffectCard from './MinimumDetectableEffectCard';
 
@@ -46,6 +47,7 @@ const MDECardInForm: React.FC<{ forceInSeparateContainer?: boolean }> = ({
     matchmakingVariants,
     type,
     targetingClauses,
+    metricTemplateType,
   ] = useWatch({
     control,
     name: [
@@ -56,6 +58,7 @@ const MDECardInForm: React.FC<{ forceInSeparateContainer?: boolean }> = ({
       'matchmakingVariants',
       'type',
       'targetingClauses',
+      'metricTemplateType',
     ],
   });
 
@@ -64,8 +67,14 @@ const MDECardInForm: React.FC<{ forceInSeparateContainer?: boolean }> = ({
   const card = useMemo(() => {
     // Ads goal metrics have no legacy `universeGoalMetric` the MDE endpoint can
     // compute against (they only persist via the newer metricConfiguration
-    // path), so skip the MDE card rather than show a perpetual error state.
-    if (!selectedGoalMetric || !type || isAdsGoalMetric(selectedGoalMetric)) {
+    // path), so skip the MDE card rather than show a perpetual error state. The
+    // Ads set's goal is always an ads metric, whatever `goalMetric` holds.
+    if (
+      !selectedGoalMetric ||
+      !type ||
+      metricTemplateType === MetricTemplateType.Ads ||
+      isAdsGoalMetric(selectedGoalMetric)
+    ) {
       return null;
     }
 
@@ -118,6 +127,7 @@ const MDECardInForm: React.FC<{ forceInSeparateContainer?: boolean }> = ({
     variants,
     matchmakingVariants,
     targetingClauses,
+    metricTemplateType,
   ]);
 
   const popperProps: TTooltipProps['PopperProps'] = useMemo(
