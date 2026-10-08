@@ -6,20 +6,20 @@ import DevexContainer from '@modules/devex/global/pageContainer/components/Devex
 import LuobuDevexContainer from '@modules/devex/luobu/devex/components/Devex';
 import getFinanceLayout from '@modules/finance/getFinanceLayout';
 import { PageLoading } from '@modules/miscellaneous/components';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
+import { useIsUserEligibleForDevEx } from '@modules/react-query/devex/useIsUserEligibleForDevEx';
 
 const Devex: NextLayoutPage = () => {
-  const { settings, isFetched } = useSettings();
+  const { isUserEligibleForDevEx, isFetched } = useIsUserEligibleForDevEx();
 
   const content = useMemo(() => {
-    if (process.env.buildTarget === 'global' && isFetched && settings.isUserEligibleForDevEx) {
+    if (process.env.buildTarget === 'global' && isFetched && isUserEligibleForDevEx) {
       return <DevexContainer />;
     }
     if (process.env.buildTarget === 'luobu') {
       return <LuobuDevexContainer />;
     }
     return <PageLoading />;
-  }, [isFetched, settings.isUserEligibleForDevEx]);
+  }, [isFetched, isUserEligibleForDevEx]);
 
   return <Authenticated>{content}</Authenticated>;
 };

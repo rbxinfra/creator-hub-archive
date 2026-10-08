@@ -1,5 +1,4 @@
 import { settingsClient } from '@modules/clients/clientsettings';
-import economyClient from '@modules/clients/economy';
 import type { FeatureFlagName } from './featureFlags';
 import { featureFlagDefaults } from './featureFlags';
 
@@ -18,30 +17,14 @@ export type TClientSettings = {
 
 export const defaultClientSettings: TClientSettings = { ...featureFlagDefaults };
 
-export type TIsUserEligibleForDevExSettings = {
-  isUserEligibleForDevEx: boolean;
-};
-
-export type TExperienceEventsSettings = {
-  isExperienceCreatedByCurrentUserOrGroup: boolean;
-};
-
-export type TSettings = TClientSettings &
-  TIsUserEligibleForDevExSettings &
-  TExperienceEventsSettings;
-
-export const defaultIsUserEligibleForDevExSettings = {
-  isUserEligibleForDevEx: false,
-};
-
-const defaultExperienceEventsSettings = {
-  isExperienceCreatedByCurrentUserOrGroup: false,
-};
+// TSettings now carries only clientsettings. Non-flag concerns that previously
+// rode on this provider have been extracted:
+//   - isUserEligibleForDevEx -> useIsUserEligibleForDevEx (react-query/devex)
+//   - isExperienceCreatedByCurrentUserOrGroup -> CreationsCustomSettings
+export type TSettings = TClientSettings;
 
 export const defaultSettings: TSettings = {
   ...defaultClientSettings,
-  ...defaultIsUserEligibleForDevExSettings,
-  ...defaultExperienceEventsSettings,
 };
 
 const getLocalFlagOverrides = async (): Promise<Record<string, string>> => {
@@ -81,13 +64,3 @@ export const getClientSettings = async (): Promise<TClientSettings> => {
     return defaultClientSettings;
   }
 };
-
-export const getIsUserEligibleForDevExSettings =
-  async (): Promise<TIsUserEligibleForDevExSettings> => {
-    try {
-      await economyClient.getDeveloperExchangeInfo();
-      return { isUserEligibleForDevEx: true };
-    } catch {
-      return defaultIsUserEligibleForDevExSettings;
-    }
-  };
