@@ -11,6 +11,7 @@ import { Grid, Button, useSnackbar, LinearProgress, makeStyles } from '@rbx/ui';
 import AffiliateProgramBanner from '@modules/affiliate-program/components/AffiliateProgramBanner';
 import ShareLinksSubTab from '@modules/analytics-home-page/ShareLinksTab/ShareLinksSubTab';
 import AnalyticsQueryParams from '@modules/charts-generic/enums/AnalyticsQueryParams';
+import type { GenericTablePaginationSpec } from '@modules/charts-generic/tables/GenericTablePagination';
 import type { CreatorLink } from '@modules/clients/creatorLinks';
 import itemconfigurationClient from '@modules/clients/itemconfiguration';
 import universesClient from '@modules/clients/universes';
@@ -37,6 +38,7 @@ const useStyles = makeStyles()(() => {
 });
 
 const linkTypeQueryParamKeys = [AnalyticsQueryParams.ShareLinksTab] as const;
+const ROWS_PER_PAGE_OPTIONS = [10, 25, 50, 100];
 
 const ShareLinkContainer: FunctionComponent = () => {
   const { translate } = useTranslation();
@@ -166,20 +168,23 @@ const ShareLinkContainer: FunctionComponent = () => {
     setCreateDialogOpen(true);
   }, []);
 
-  const onPageChange = useCallback(
-    (_: React.MouseEvent<HTMLButtonElement> | null, pageNumber: number) => {
-      setCurrentPage(pageNumber);
-    },
-    [],
-  );
-
-  const onRowsPerPageChange = useCallback(
-    (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-      setRowsPerPage(parseInt(event.target.value, 10));
-      setCurrentPage(0);
-      setPageTokens([undefined]);
-    },
-    [],
+  const pagination: GenericTablePaginationSpec = useMemo(
+    () => ({
+      page: currentPage,
+      total: count,
+      pageSize: rowsPerPage,
+      pageSizeOptions: ROWS_PER_PAGE_OPTIONS,
+      setPageSize: (newPageSize: number) => {
+        setRowsPerPage(newPageSize);
+        setCurrentPage(0);
+        setPageTokens([undefined]);
+      },
+      onNextPage: () => setCurrentPage((page) => page + 1),
+      onPreviousPage: () => setCurrentPage((page) => Math.max(0, page - 1)),
+      hasNext: Boolean(data?.nextPageToken),
+      hasPrevious: currentPage > 0,
+    }),
+    [count, currentPage, data?.nextPageToken, rowsPerPage],
   );
 
   const onCreateMarketplaceLink = useCallback((link: CreatorLink) => {
@@ -236,12 +241,8 @@ const ShareLinkContainer: FunctionComponent = () => {
         <ShareLinkTable
           copyLink={copyLink}
           editLink={editLink}
-          count={count}
-          page={currentPage}
-          rowsPerPage={rowsPerPage}
           shareLinks={shareLinks}
-          onPageChange={onPageChange}
-          onRowsPerPageChange={onRowsPerPageChange}
+          pagination={pagination}
         />
       </Grid>
     );

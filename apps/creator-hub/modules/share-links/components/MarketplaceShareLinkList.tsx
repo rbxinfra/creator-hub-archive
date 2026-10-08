@@ -1,9 +1,10 @@
 import type { FunctionComponent } from 'react';
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import NextLink from 'next/link';
 import { ProgressCircle } from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { Button, Dialog, DialogTemplate, useSnackbar } from '@rbx/ui';
+import type { GenericTablePaginationSpec } from '@modules/charts-generic/tables/GenericTablePagination';
 import type { CreatorLink } from '@modules/clients/creatorLinks';
 import creatorLinksClient from '@modules/clients/creatorLinks';
 import EmptyState from '@modules/miscellaneous/components/EmptyState/EmptyState';
@@ -17,6 +18,7 @@ import {
 import MarketplaceShareLinkTable from './MarketplaceShareLinkTable';
 
 const DEFAULT_ROWS_PER_PAGE = 10;
+const ROWS_PER_PAGE_OPTIONS = [10, 25, 50, 100];
 
 type TMarketplaceShareLinkListProps = {
   copyLink: (url: string) => void;
@@ -55,8 +57,8 @@ const MarketplaceShareLinkList: FunctionComponent<TMarketplaceShareLinkListProps
   const visiblePage = Math.min(page, Math.max(lastPageWithLinks, 0));
   const visibleLinks = loadedPages[visiblePage]?.links ?? [];
 
-  const onPageChange = useCallback(
-    (_: React.MouseEvent<HTMLButtonElement> | null, newPage: number) => {
+  const goToPage = useCallback(
+    (newPage: number) => {
       if (newPage < loadedPages.length) {
         setPage(newPage);
         return;
@@ -66,12 +68,22 @@ const MarketplaceShareLinkList: FunctionComponent<TMarketplaceShareLinkListProps
     [fetchNextPage, loadedPages.length],
   );
 
-  const onRowsPerPageChange = useCallback(
-    (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-      setRowsPerPage(parseInt(event.target.value, 10));
-      setPage(0);
-    },
-    [],
+  const pagination: GenericTablePaginationSpec = useMemo(
+    () => ({
+      page: visiblePage,
+      total: hasNextPage ? undefined : loadedLinkCount,
+      pageSize: rowsPerPage,
+      pageSizeOptions: ROWS_PER_PAGE_OPTIONS,
+      setPageSize: (newPageSize: number) => {
+        setRowsPerPage(newPageSize);
+        setPage(0);
+      },
+      onNextPage: () => goToPage(visiblePage + 1),
+      onPreviousPage: () => goToPage(Math.max(0, visiblePage - 1)),
+      hasNext: visiblePage < lastPageWithLinks || hasNextPage,
+      hasPrevious: visiblePage > 0,
+    }),
+    [goToPage, hasNextPage, lastPageWithLinks, loadedLinkCount, rowsPerPage, visiblePage],
   );
 
   const showSnackbar = useCallback(
@@ -154,11 +166,7 @@ const MarketplaceShareLinkList: FunctionComponent<TMarketplaceShareLinkListProps
         links={visibleLinks}
         copyLink={copyLink}
         deleteLink={setLinkToDelete}
-        count={hasNextPage ? -1 : loadedLinkCount}
-        page={visiblePage}
-        rowsPerPage={rowsPerPage}
-        onPageChange={onPageChange}
-        onRowsPerPageChange={onRowsPerPageChange}
+        pagination={pagination}
       />
       <Dialog
         open={linkToDelete !== undefined}

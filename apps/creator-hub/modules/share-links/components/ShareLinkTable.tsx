@@ -1,67 +1,103 @@
 import type { FunctionComponent } from 'react';
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useRouter } from 'next/router';
 import type { AffiliateLink } from '@rbx/client-affiliate-links-api/v1';
-import { Locale, useLocalization, useTranslation } from '@rbx/intl';
-import type { TTablePaginationProps } from '@rbx/ui';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  IconButton,
-  TableFooter,
-  TablePagination,
-  Link,
-  FileCopyOutlinedIcon,
-  EditOutlinedIcon,
-  VanityLinkIcon,
-  Tooltip,
-  Typography,
-  BarChartIcon,
-} from '@rbx/ui';
+import { Locale, useLocalization, useTranslation, withTranslation } from '@rbx/intl';
+import { Link, Tooltip } from '@rbx/ui';
+import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { analyticsUserAcquisitionNavigationItem } from '@modules/charts-generic/constants/analyticsNavigationItems';
+import type { GenericTablePaginationSpec } from '@modules/charts-generic/tables/GenericTablePagination';
+import GenericTableV2 from '@modules/charts-generic/tables/GenericTableV2';
+import type { TableColumnConfig } from '@modules/charts-generic/tables/types/GenericColumnType';
+import { ColumnType } from '@modules/charts-generic/tables/types/GenericColumnType';
+import type {
+  ActionCellAction,
+  CellDataType,
+} from '@modules/charts-generic/tables/types/GenericTableType';
 import buildExperienceAnalyticsUrlWithParams from '@modules/charts-generic/utils/analyticsUrlBuilder';
 import useCurrentOrganization from '@modules/group/hooks/useCurrentOrganization';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { formatDate } from '@modules/miscellaneous/utils/dateUtils';
 import getShareLink from './getShareLink';
-import useShareLinkTableStyles from './ShareLinkTable.styles';
+import {
+  CopyLinkIcon,
+  EditLinkIcon,
+  VanityLinkMarkerIcon,
+  ViewAcquisitionIcon,
+} from './ShareLinkTableIcons';
+import ShareLinkUrlCell, { URL_COLUMN_WIDTH_WEIGHT } from './ShareLinkUrlCell';
+
+enum ShareLinkColumn {
+  CampaignName = 'campaignName',
+  Target = 'target',
+  DateCreated = 'dateCreated',
+  LaunchData = 'launchData',
+  Url = 'url',
+  Actions = 'actions',
+}
+
+enum ShareLinkAction {
+  Copy = 'copy',
+  Edit = 'edit',
+  ViewAcquisition = 'viewAcquisition',
+}
+
+type TRow = Map<ShareLinkColumn, CellDataType<ShareLinkAction, AffiliateLink>>;
+
+const columnConfigs: TableColumnConfig<ShareLinkColumn>[] = [
+  {
+    columnKey: ShareLinkColumn.CampaignName,
+    columnType: ColumnType.Other,
+    titleKey: translationKey('Label.CampaignName', TranslationNamespace.ShareLinksManagement),
+    endAdormentColumnKeyInCompactView: ShareLinkColumn.Actions,
+  },
+  {
+    columnKey: ShareLinkColumn.Target,
+    columnType: ColumnType.Other,
+    titleKey: translationKey('Label.Target', TranslationNamespace.ShareLinksManagement),
+  },
+  {
+    columnKey: ShareLinkColumn.DateCreated,
+    columnType: ColumnType.Text,
+    titleKey: translationKey('Label.DateCreated', TranslationNamespace.ShareLinksManagement),
+  },
+  {
+    columnKey: ShareLinkColumn.LaunchData,
+    columnType: ColumnType.Other,
+    titleKey: translationKey('Label.LaunchData', TranslationNamespace.ShareLinksManagement),
+  },
+  {
+    columnKey: ShareLinkColumn.Url,
+    columnType: ColumnType.Other,
+    titleKey: translationKey('Label.Url', TranslationNamespace.ShareLinksManagement),
+    widthWeight: URL_COLUMN_WIDTH_WEIGHT,
+  },
+  {
+    columnKey: ShareLinkColumn.Actions,
+    columnType: ColumnType.Actions,
+    titleKey: translationKey('Title.Table.Actions', TranslationNamespace.Analytics),
+    titleOverride: '',
+    columnAlignment: 'right',
+  },
+];
 
 type TShareLinkTableProps = {
   shareLinks: AffiliateLink[];
   copyLink: (url: string) => void;
   editLink: (affiliateLink: AffiliateLink) => void;
-} & Pick<
-  TTablePaginationProps,
-  'onPageChange' | 'onRowsPerPageChange' | 'rowsPerPage' | 'count' | 'page'
->;
+  pagination: GenericTablePaginationSpec;
+};
 
 const ShareLinkTable: FunctionComponent<TShareLinkTableProps> = ({
   shareLinks,
   copyLink,
   editLink,
-  ...paginationProps
+  pagination,
 }) => {
-  const { translate } = useTranslation();
+  const { translate, translateWithNamespace } = useTranslation();
   const { locale } = useLocalization();
   const { organization, permissions, isOrganizationLoading } = useCurrentOrganization();
   const router = useRouter();
-  const {
-    classes: {
-      tableContainer,
-      shrinkingTableCell,
-      actionColumn,
-      actionColumnVisible,
-      hoveredRowBackground,
-      icon,
-      iconRow,
-      iconWrapper,
-    },
-    cx,
-  } = useShareLinkTableStyles();
-  const [hoveredRow, setHoveredRow] = useState<number | null>(null);
 
   // User can view analytics if they are in a user context or group context with canViewAnalytics eligibility
   const canViewAnalytics = isOrganizationLoading
@@ -71,124 +107,150 @@ const ShareLinkTable: FunctionComponent<TShareLinkTableProps> = ({
   const onClickViewAcquisition = useCallback(
     (affiliateLink: AffiliateLink) => {
       if (!affiliateLink.universe?.universeId) {
-        // There is no universeId, so we can't navigate to the acquisition page
         return;
       }
-
       const url = buildExperienceAnalyticsUrlWithParams(
         analyticsUserAcquisitionNavigationItem,
-        {}, // No query params
-        affiliateLink.universe?.universeId,
+        {},
+        affiliateLink.universe.universeId,
       );
-
       void router.push(url);
     },
     [router],
   );
 
-  return (
-    <TableContainer classes={{ root: tableContainer }}>
-      <Table>
-        <TableHead>
-          <TableRow>
-            <TableCell>{translate('Label.CampaignName')}</TableCell>
-            <TableCell>{translate('Label.Target')}</TableCell>
-            <TableCell>{translate('Label.DateCreated')}</TableCell>
-            <TableCell>{translate('Label.LaunchData')}</TableCell>
-            <TableCell classes={{ root: shrinkingTableCell }}>{translate('Label.Url')}</TableCell>
-            <TableCell classes={{ root: actionColumn }} />
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {shareLinks.map((shareLink, index) => {
-            const { campaignName, createdUtc, universe, referralCodeType } = shareLink;
-            const link = getShareLink(shareLink);
+  const rowData = useMemo(
+    () =>
+      shareLinks.map((shareLink): TRow => {
+        const { campaignName, createdUtc, universe, referralCodeType, launchData } = shareLink;
+        const link = getShareLink(shareLink);
 
-            return (
-              <TableRow
-                key={campaignName}
-                classes={{
-                  root: cx({ [hoveredRowBackground]: hoveredRow === index }),
-                }}
-                onMouseEnter={() => setHoveredRow(index)}
-                onMouseLeave={() => setHoveredRow(null)}>
-                <TableCell>
-                  <div className={iconRow}>
-                    {campaignName}
-                    {referralCodeType === 'Custom' && (
-                      <Tooltip
-                        title={translate('Label.VanityLinkTooltip')}
-                        placement='top'
-                        arrow
-                        enterTouchDelay={0}
-                        leaveTouchDelay={3000}>
-                        <span className={iconWrapper}>
-                          <VanityLinkIcon classes={{ root: icon }} fontSize='small' />
-                        </span>
-                      </Tooltip>
-                    )}
-                  </div>
-                </TableCell>
-                <TableCell>
-                  {universe?.rootPlaceId && universe?.universeName ? (
-                    <Link
-                      href={`https://www.${process.env.robloxSiteDomain}/games/${universe.rootPlaceId}`}
-                      target='_blank'>
-                      {universe.universeName}
-                    </Link>
-                  ) : (
-                    translate('Label.EmptyExperienceLink')
-                  )}
-                </TableCell>
-                <TableCell>{formatDate(createdUtc, locale ?? Locale.English)}</TableCell>
-                <TableCell>
-                  {shareLink.launchData ? (
-                    decodeURI(shareLink.launchData)
-                  ) : (
-                    <Typography color='disabled'>{translate('Label.None')}</Typography>
-                  )}
-                </TableCell>
-                <TableCell classes={{ root: shrinkingTableCell }}>
-                  <Typography variant='codeDense'>{link}</Typography>
-                </TableCell>
-                <TableCell
-                  classes={{
-                    root: cx(actionColumn, { [actionColumnVisible]: hoveredRow === index }),
-                  }}>
-                  <IconButton color='default' aria-label='copy' onClick={() => copyLink(link)}>
-                    <FileCopyOutlinedIcon fontSize='large' />
-                  </IconButton>
-                  <IconButton color='default' aria-label='edit' onClick={() => editLink(shareLink)}>
-                    <EditOutlinedIcon fontSize='large' />
-                  </IconButton>
+        const actions: ActionCellAction<ShareLinkAction, AffiliateLink>[] = [
+          {
+            actionType: ShareLinkAction.Copy,
+            actionOn: shareLink,
+            onActionInvoked: () => copyLink(link),
+            displayLabel: translate('Action.CopyLink'),
+            renderedAsInNonCompactTable: 'dedicated-button',
+            Icon: CopyLinkIcon,
+          },
+          {
+            actionType: ShareLinkAction.Edit,
+            actionOn: shareLink,
+            onActionInvoked: editLink,
+            displayLabel: translateWithNamespace(TranslationNamespace.Controls, 'Action.Edit'),
+            renderedAsInNonCompactTable: 'dedicated-button',
+            Icon: EditLinkIcon,
+          },
+        ];
+        if (universe?.universeId && canViewAnalytics === true) {
+          actions.push({
+            actionType: ShareLinkAction.ViewAcquisition,
+            actionOn: shareLink,
+            onActionInvoked: onClickViewAcquisition,
+            displayLabel: translate('Label.ViewAcquisition'),
+            renderedAsInNonCompactTable: 'dedicated-button',
+            Icon: ViewAcquisitionIcon,
+          });
+        }
 
-                  {shareLink.universe?.universeId && canViewAnalytics === true && (
+        return new Map<ShareLinkColumn, CellDataType<ShareLinkAction, AffiliateLink>>([
+          [
+            ShareLinkColumn.CampaignName,
+            {
+              type: ColumnType.Other,
+              value: (
+                <span className='flex items-center gap-small'>
+                  {campaignName}
+                  {referralCodeType === 'Custom' && (
                     <Tooltip
-                      title={translate('Label.ViewAcquisition')}
+                      title={translate('Label.VanityLinkTooltip')}
                       placement='top'
-                      enterTouchDelay={0}
-                      leaveTouchDelay={3000}>
-                      <IconButton
-                        color='default'
-                        aria-label='view-analytics'
-                        onClick={() => onClickViewAcquisition(shareLink)}>
-                        <BarChartIcon fontSize='large' />
-                      </IconButton>
+                      arrow
+                      enterTouchDelay={0}>
+                      <span className='inline-flex'>
+                        <VanityLinkMarkerIcon />
+                      </span>
                     </Tooltip>
                   )}
-                </TableCell>
-              </TableRow>
-            );
-          })}
-        </TableBody>
-        <TableFooter>
-          <TableRow>
-            <TablePagination rowsPerPageOptions={[10, 25, 50, 100]} {...paginationProps} />
-          </TableRow>
-        </TableFooter>
-      </Table>
-    </TableContainer>
+                </span>
+              ),
+            },
+          ],
+          [
+            ShareLinkColumn.Target,
+            {
+              type: ColumnType.Other,
+              value:
+                universe?.rootPlaceId && universe.universeName ? (
+                  <Link
+                    href={`https://www.${process.env.robloxSiteDomain}/games/${universe.rootPlaceId}`}
+                    target='_blank'>
+                    {universe.universeName}
+                  </Link>
+                ) : (
+                  translate('Label.EmptyExperienceLink')
+                ),
+            },
+          ],
+          [
+            ShareLinkColumn.DateCreated,
+            { type: ColumnType.Text, value: formatDate(createdUtc, locale ?? Locale.English) },
+          ],
+          [
+            ShareLinkColumn.LaunchData,
+            {
+              type: ColumnType.Other,
+              value: launchData ? (
+                decodeURI(launchData)
+              ) : (
+                <span className='content-muted'>{translate('Label.None')}</span>
+              ),
+            },
+          ],
+          [
+            ShareLinkColumn.Url,
+            {
+              type: ColumnType.Other,
+              value: <ShareLinkUrlCell url={link} />,
+            },
+          ],
+          [ShareLinkColumn.Actions, { type: ColumnType.Actions, actions }],
+        ]);
+      }),
+    [
+      canViewAnalytics,
+      copyLink,
+      editLink,
+      locale,
+      onClickViewAcquisition,
+      shareLinks,
+      translate,
+      translateWithNamespace,
+    ],
+  );
+
+  const getRowKey = useCallback(
+    (_: TRow, index: number) => shareLinks[index]?.linkId ?? `${index}`,
+    [shareLinks],
+  );
+
+  return (
+    <GenericTableV2
+      columnConfigs={columnConfigs}
+      rowData={rowData}
+      isDataLoading={false}
+      isResponseFailed={false}
+      isUserForbidden={false}
+      showNoDataMessage={false}
+      pagination={pagination}
+      tableConfig={{ hover: true, tableBorder: true, stickyLastColumn: true }}
+      getRowKey={getRowKey}
+    />
   );
 };
 
-export default ShareLinkTable;
+export default withTranslation(ShareLinkTable, [
+  TranslationNamespace.Controls,
+  TranslationNamespace.ShareLinksManagement,
+]);
