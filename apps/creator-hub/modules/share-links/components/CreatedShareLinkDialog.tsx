@@ -19,6 +19,7 @@ type TCreatedShareLinkDialogProps = {
   close: VoidFunction;
   copyLink: (link: string) => void;
   isMarketplaceLink?: boolean;
+  secondaryAction?: React.ReactNode;
 };
 
 const CreatedShareLinkDialog: FunctionComponent<TCreatedShareLinkDialogProps> = ({
@@ -26,6 +27,7 @@ const CreatedShareLinkDialog: FunctionComponent<TCreatedShareLinkDialogProps> = 
   copyLink,
   close,
   isMarketplaceLink = false,
+  secondaryAction,
 }) => {
   const { translate } = useTranslation();
   const theme = useTheme();
@@ -83,6 +85,7 @@ const CreatedShareLinkDialog: FunctionComponent<TCreatedShareLinkDialogProps> = 
         />
       </DialogContent>
       <DialogActions>
+        {secondaryAction}
         <Button size='large' variant='contained' onClick={close}>
           {translate('Action.Done')}
         </Button>

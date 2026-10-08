@@ -21,6 +21,7 @@ import { dashboard } from '@modules/miscellaneous/urls/creatorHub';
 import { useGetActivationEligibilityForUniverse } from '@modules/react-query/develop';
 import { resolveServerManagementUrl } from '@modules/server-management/utils/serverManagementRoutes';
 import ItemCardAddToFolderButton from '../../avatarItem/components/ItemCardAddToFolderButton';
+import ItemCardCreateShareLinkButton from '../../avatarItem/components/ItemCardCreateShareLinkButton';
 import ItemCardExperienceSubscriptionActivationButton from '../../experienceSubscriptions/components/ItemCardContextMenu/ItemCardExperienceSubscriptionActivationButton';
 import ItemCardExperienceSubscriptionDeactivationButton from '../../experienceSubscriptions/components/ItemCardContextMenu/ItemCardExperienceSubscriptionDeactivationButton';
 import ItemCardExperienceSubscriptionDeletionButton from '../../experienceSubscriptions/components/ItemCardContextMenu/ItemCardExperienceSubscriptionDeletionButton';
@@ -393,6 +394,16 @@ const ItemCardContextMenu: FunctionComponent<React.PropsWithChildren<ItemCardCon
           Lorem ipsum
         </TrackedMenuItem>
       )}
+
+      {(itemType === Item.CatalogAsset || itemType === Item.Bundle) &&
+        !creation.isIEC &&
+        !onlyShowToggleEnableMenuItem && (
+          <ItemCardCreateShareLinkButton
+            creation={creation}
+            itemType={itemType}
+            handleClose={handleClose}
+          />
+        )}
 
       {(itemType === Item.CatalogAsset || itemType === Item.Bundle) &&
         !creation.isIEC &&

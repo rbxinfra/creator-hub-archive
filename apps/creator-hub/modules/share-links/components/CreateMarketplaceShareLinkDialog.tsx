@@ -15,9 +15,11 @@ import creatorLinksClient, {
   CreatorLinkErrorCode,
   readCreatorLinkErrorCode,
 } from '@modules/clients/creatorLinks';
+import type { Asset } from '@modules/miscellaneous/common';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
 import { useCreateCreatorLinkMutation } from '@modules/react-query/creatorLinks/creatorLinksQueries';
+import MarketplaceLinkPreview from './MarketplaceLinkPreview';
 import useShareLinkDialogStyles from './ShareLinkDialog.styles';
 
 export const MAX_AVATAR_LINK_NAME_LENGTH = 32;
@@ -26,19 +28,27 @@ const POSITIVE_INTEGER_PATTERN = /^[1-9][0-9]*$/;
 type TCreateMarketplaceShareLinkDialogProps = {
   onCreateLink: (link: CreatorLink) => void;
   close: VoidFunction;
+  lockedTarget?: {
+    targetType: CreatorLinkTargetType;
+    targetId: string;
+    name?: string;
+    assetType?: Asset;
+  };
 };
 
 const CreateMarketplaceShareLinkDialog: FunctionComponent<
   TCreateMarketplaceShareLinkDialogProps
-> = ({ onCreateLink, close }) => {
+> = ({ onCreateLink, close, lockedTarget }) => {
   const { translate, translateWithNamespace } = useTranslation();
   const {
     classes: { dialogSpacing },
   } = useShareLinkDialogStyles();
   const group = useCurrentGroup();
 
-  const [targetType, setTargetType] = useState<CreatorLinkTargetType>('asset');
-  const [targetIdInput, setTargetIdInput] = useState('');
+  const [targetType, setTargetType] = useState<CreatorLinkTargetType>(
+    lockedTarget?.targetType ?? 'asset',
+  );
+  const [targetIdInput, setTargetIdInput] = useState(lockedTarget?.targetId ?? '');
   const [linkName, setLinkName] = useState('');
   const [linkNameError, setLinkNameError] = useState<string>();
   const [submitError, setSubmitError] = useState<string>();
@@ -191,32 +201,39 @@ const CreateMarketplaceShareLinkDialog: FunctionComponent<
     <>
       <DialogTitle classes={{ root: dialogSpacing }}>{translate('Heading.CreateLink')}</DialogTitle>
       <DialogContent>
-        <TextField
-          select
-          fullWidth
-          margin='dense'
-          id='marketplace-share-link-target-type'
-          label={translate('Label.ItemType')}
-          value={targetType}
-          onChange={onTargetTypeChange}
-          helperText=' '
-          inputProps={{ 'data-testid': 'marketplace-share-link-target-type' }}>
-          <MenuItem value='asset'>{translate('Label.TargetTypeAsset')}</MenuItem>
-          <MenuItem value='bundle'>{translate('Label.TargetTypeBundle')}</MenuItem>
-        </TextField>
-        <TextField
-          fullWidth
-          required
-          margin='dense'
-          id='marketplace-share-link-target-id'
-          autoComplete='off'
-          label={isAsset ? translate('Label.AssetId') : translate('Label.BundleId')}
-          value={targetIdInput}
-          onChange={onTargetIdChange}
-          error={isTargetIdInvalid}
-          helperText=' '
-          inputProps={{ inputMode: 'numeric', 'data-testid': 'marketplace-share-link-target-id' }}
-        />
+        {!lockedTarget && (
+          <>
+            <TextField
+              select
+              fullWidth
+              margin='dense'
+              id='marketplace-share-link-target-type'
+              label={translate('Label.ItemType')}
+              value={targetType}
+              onChange={onTargetTypeChange}
+              helperText=' '
+              inputProps={{ 'data-testid': 'marketplace-share-link-target-type' }}>
+              <MenuItem value='asset'>{translate('Label.TargetTypeAsset')}</MenuItem>
+              <MenuItem value='bundle'>{translate('Label.TargetTypeBundle')}</MenuItem>
+            </TextField>
+            <TextField
+              fullWidth
+              required
+              margin='dense'
+              id='marketplace-share-link-target-id'
+              autoComplete='off'
+              label={isAsset ? translate('Label.AssetId') : translate('Label.BundleId')}
+              value={targetIdInput}
+              onChange={onTargetIdChange}
+              error={isTargetIdInvalid}
+              helperText=' '
+              inputProps={{
+                inputMode: 'numeric',
+                'data-testid': 'marketplace-share-link-target-id',
+              }}
+            />
+          </>
+        )}
         <TextField
           fullWidth
           margin='dense'
@@ -240,6 +257,14 @@ const CreateMarketplaceShareLinkDialog: FunctionComponent<
             {submitError}
           </Typography>
         )}
+        {lockedTarget && (
+          <MarketplaceLinkPreview
+            targetType={lockedTarget.targetType}
+            targetId={lockedTarget.targetId}
+            name={lockedTarget.name}
+            assetType={lockedTarget.assetType}
+          />
+        )}
       </DialogContent>
       <DialogActions>
         <Button variant='outlined' color='secondary' onClick={close}>
@@ -256,4 +281,5 @@ const CreateMarketplaceShareLinkDialog: FunctionComponent<
 export default withTranslation(CreateMarketplaceShareLinkDialog, [
   TranslationNamespace.ShareLinksManagement,
   TranslationNamespace.Error,
+  TranslationNamespace.ItemModel,
 ]);

@@ -1,6 +1,7 @@
 import type { FunctionComponent } from 'react';
 import React from 'react';
 import { useTranslation } from '@rbx/intl';
+import type { Thumbnail2dContainerProps } from '@rbx/thumbnails';
 import { ReturnPolicy, Thumbnail2d, ThumbnailTypes, UniverseThumbnailSize } from '@rbx/thumbnails';
 import {
   Grid,
@@ -18,7 +19,10 @@ type LinkPreviewProps = {
 };
 
 type LinkPreviewPresenterProps = {
-  universeId: number;
+  targetId: number;
+  thumbnailType?: ThumbnailTypes;
+  thumbnailSize?: Thumbnail2dContainerProps['size'];
+  isSquareThumbnail?: boolean;
   name?: string;
   description?: string;
 };
@@ -61,7 +65,11 @@ const useLinkPreviewStyles = makeStyles()((theme) => ({
 }));
 
 export const LinkPreviewPresenter: FunctionComponent<LinkPreviewPresenterProps> = ({
-  universeId,
+  targetId,
+  thumbnailType = ThumbnailTypes.universeThumbnail,
+  // eslint-disable-next-line no-underscore-dangle -- This is a valid enum
+  thumbnailSize = UniverseThumbnailSize._576x324,
+  isSquareThumbnail = false,
   description,
   name,
 }) => {
@@ -75,34 +83,43 @@ export const LinkPreviewPresenter: FunctionComponent<LinkPreviewPresenterProps> 
       linkPreview,
       linkPreviewLabel,
     },
+    cx,
   } = useLinkPreviewStyles();
   const { translate } = useTranslation();
+
+  const thumbnail = (
+    <Thumbnail2d
+      containerClass={isSquareThumbnail ? 'block' : thumbnailContainer}
+      includeBackground={isSquareThumbnail}
+      type={thumbnailType}
+      targetId={targetId}
+      size={thumbnailSize}
+      returnPolicy={ReturnPolicy.PlaceHolder}
+      alt={name ?? ''}
+    />
+  );
 
   return (
     <Grid container direction='column' columnGap={8} className={container}>
       <Grid container item direction='row' rowGap={0} className={linkPreview}>
-        <Label variant='text' labelText='Link Preview' className={linkPreviewLabel} />
+        <Label
+          variant='text'
+          labelText={translate('Label.LinkPreview')}
+          className={linkPreviewLabel}
+        />
         <Tooltip arrow placement='top' title={translate('Label.LinkPreviewTooltip')}>
           <IconButton aria-label='affiliate-preview-info-icon' color='default' size='small'>
             <InfoOutlinedIcon />
           </IconButton>
         </Tooltip>
       </Grid>
-      <Grid container className={previewContainer}>
-        <Grid className={imageContainer}>
-          <Thumbnail2d
-            containerClass={thumbnailContainer}
-            type={ThumbnailTypes.universeThumbnail}
-            targetId={universeId}
-            // eslint-disable-next-line no-underscore-dangle -- This is a valid enum
-            size={UniverseThumbnailSize._576x324}
-            returnPolicy={ReturnPolicy.PlaceHolder}
-            alt={`${name} Thumbnail`}
-          />
+      <Grid container className={cx(previewContainer, 'stroke-standard stroke-default')}>
+        <Grid className={isSquareThumbnail ? 'height-full aspect-1-1 shrink-0' : imageContainer}>
+          {thumbnail}
         </Grid>
         <Grid container className={textContainer}>
           <Typography variant='body2' color='secondary'>
-            roblox.com
+            {process.env.robloxSiteDomain}
           </Typography>
           <Typography variant='subtitle1'>{name}</Typography>
           <Typography variant='body2' color='secondary'>
@@ -124,7 +141,7 @@ const LinkPreview: FunctionComponent<LinkPreviewProps> = ({ universeId }) => {
   const [details] = data.data;
   const { description, name } = details;
 
-  return <LinkPreviewPresenter universeId={universeId} description={description} name={name} />;
+  return <LinkPreviewPresenter targetId={universeId} description={description} name={name} />;
 };
 
 export default LinkPreview;

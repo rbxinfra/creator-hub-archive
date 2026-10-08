@@ -210,6 +210,7 @@ export async function loadCreationsByCreator(
           status: translateItemStatus(item.saleStatus, item.moderationStatus),
           isLimited2: item.collectibleItemType === CollectibleItemType.NUMBER_1,
           isDelisted: item.delistingStatus?.status === 1,
+          saleLocationType: item.saleLocation?.saleLocationType,
           isCreatedForBundle: item.cannotBePublishedReason === 3,
           scheduledStartDate: getDateForScheduledRelease(item.scheduledRelease?.onSaleTime),
           scheduledEndDate: getDateForScheduledRelease(item.scheduledRelease?.offSaleTime),
@@ -401,6 +402,7 @@ export async function loadCreationsByFolder(
           ),
           isLimited2: marketplaceItem?.collectibleItemType === CollectibleItemType.NUMBER_1,
           isDelisted: marketplaceItem?.delistingStatus?.status === 1,
+          saleLocationType: marketplaceItem?.saleLocation?.saleLocationType,
           isCreatedForBundle: marketplaceItem?.cannotBePublishedReason === 3,
           scheduledStartDate: getDateForScheduledRelease(
             marketplaceItem?.scheduledRelease?.onSaleTime,
