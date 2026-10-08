@@ -1,4 +1,13 @@
 /**
+ * ⚠️ DEPRECATED — Client Settings.
+ *
+ * Do NOT add new flags here. Use Runtime Feature Flags (`@rbx/flags`, configured from
+ * `configurations/*.yml`) for all new feature flags — see `docs/FEATURE_FLAGS.md`.
+ * This registry is retained only to maintain existing settings until they are migrated
+ * or removed (CRF-7125).
+ */
+
+/**
  * This registry is the single source of truth for all frontend client settings managed by admin site.
  * keep consistent with Roblox.Platform.ClientSettings.Properties.ClientApplications value for CreatorDashboard
  *   Prod: https://admin.simulprod.com/application-settings?groupName=Roblox.Platform.ClientSettings.Properties.ClientApplications&namePattern=CreatorDashboard

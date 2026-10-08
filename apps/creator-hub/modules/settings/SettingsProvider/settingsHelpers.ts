@@ -1,3 +1,7 @@
+/**
+ * ⚠️ DEPRECATED — Client Settings. Use Runtime Feature Flags (`@rbx/flags`) for new feature
+ * flags — see `docs/FEATURE_FLAGS.md`. Retained only to maintain existing settings (CRF-7125).
+ */
 import { settingsClient } from '@modules/clients/clientsettings';
 import type { FeatureFlagName } from './featureFlags';
 import { featureFlagDefaults } from './featureFlags';

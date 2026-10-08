@@ -1,3 +1,11 @@
+/**
+ * ⚠️ DEPRECATED — Client Settings provider (`useSettings`).
+ *
+ * Do NOT use `useSettings` for new feature flags. Use Runtime Feature Flags (`@rbx/flags`)
+ * via `useFlag` instead — see `docs/FEATURE_FLAGS.md`. `useSettings` is retained only to
+ * read existing client settings until they are migrated or removed.
+ */
+
 /*
  * This module is slated for removal in the CRF-7125 useSettings/SettingsProvider
  * decommission. The findings below are all pre-existing and not worth refactoring
