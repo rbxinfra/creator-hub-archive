@@ -44,9 +44,12 @@ import {
   DEFAULT_EARLY_HARM_DURATION_HRS,
   DEFAULT_EARLY_HARM_UPDATE_FREQUENCY_MINS,
 } from '../constants/earlyHarmAnalysisDefaults';
-import { getCustomMetricConfidenceInterval } from '../utils/customMetricConfidenceInterval';
+import { getRaqiConfidenceInterval } from '../utils/raqiConfidenceInterval';
 import type { ResultsMetric } from '../utils/resultsMetric';
 import {
+  builtInRaqiResultsMetric,
+  hasRaqiConfidenceInterval,
+  resultsMetricExperimentMetricKey,
   resultsMetricKey,
   resultsMetricLabel,
   resultsMetricRaqiMetric,
@@ -288,13 +291,17 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
 
         // Determine confidence interval for lift value
         if (variantName && cellData.type === ColumnType.Number) {
-          if (metric.type === 'custom') {
+          // Custom and ads metrics carry their CI bounds in the RAQI response
+          // (MetricResultType breakdown); other built-ins use the results API.
+          // Spelled out (vs `hasRaqiConfidenceInterval`) so `metric` narrows to a
+          // built-in below.
+          if (metric.type === 'custom' || builtInRaqiResultsMetric(metric.metric) !== undefined) {
             if (!baselineVariant) {
               return;
             }
-            const confidenceInterval = getCustomMetricConfidenceInterval(
+            const confidenceInterval = getRaqiConfidenceInterval(
               raqiResponseByMetric.get(resultsMetricKey(metric)),
-              metric.experimentMetricKey,
+              resultsMetricExperimentMetricKey(metric),
               variantName,
               baselineVariant.label,
             );
@@ -543,14 +550,15 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
           const baselineValue =
             baselineCellData?.type === ColumnType.Number ? baselineCellData.value : Number.NaN;
 
-          const hasCustomInterval =
-            resultsMetric.type === 'custom' &&
+          const usesRaqiInterval = hasRaqiConfidenceInterval(resultsMetric);
+          const hasRaqiInterval =
+            usesRaqiInterval &&
             orderedExperimentVariants.some(
               (variant) =>
                 !variant.isBaseline &&
-                getCustomMetricConfidenceInterval(
+                getRaqiConfidenceInterval(
                   responses.get(key),
-                  resultsMetric.experimentMetricKey,
+                  resultsMetricExperimentMetricKey(resultsMetric),
                   variant.label,
                   baselineVariant.label,
                 ) !== undefined,
@@ -641,7 +649,9 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
           );
 
           if (
-            (builtInMetric !== undefined || hasCustomInterval) &&
+            // A RAQI-sourced CI (custom/ads) is only offered when the response
+            // has valid bounds; other built-ins always offer the results-API CI.
+            (usesRaqiInterval ? hasRaqiInterval : builtInMetric !== undefined) &&
             !isSRMDetected &&
             !isUnavailableEarlyHarmMetric
           ) {

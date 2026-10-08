@@ -12,6 +12,7 @@ import {
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { isNonEmptyArray } from '@modules/charts-generic/types/NonEmptyArray';
+import type { TRAQIV2NumericUIMetric } from '@modules/experience-analytics-shared/constants/AnalyticsMetricDisplayConfig';
 import { useRAQIV2Client } from '@modules/experience-analytics-shared/context/RAQIV2ClientProvider';
 import { useUniverseResource } from '@modules/experience-analytics-shared/hooks/useChartResourceProvider';
 import useMappedApiRequest from '@modules/experience-analytics-shared/hooks/useMappedApiRequest';
@@ -53,7 +54,11 @@ import useExperiment from '../hooks/useExperiment';
 import useExperimentSRMDetected from '../hooks/useExperimentSRMDetected';
 import useExperimentVariantsResults from '../hooks/useExperimentVariantsResults';
 import type { ResultsMetric } from '../utils/resultsMetric';
-import { resultsMetricKey, toResultsMetrics } from '../utils/resultsMetric';
+import {
+  builtInRaqiResultsMetric,
+  resultsMetricKey,
+  toResultsMetrics,
+} from '../utils/resultsMetric';
 
 const emptyArray: never[] = [];
 
@@ -242,18 +247,31 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({ experim
                   },
                 ]
               : [{ dimension: RAQIV2Dimension.Experiment, values: [experimentId] }];
-          const breakdown =
-            resultsMetric.type === 'custom'
-              ? [
-                  RAQIV2Dimension.ExperimentMetricKey,
-                  RAQIV2Dimension.ExperimentVariant,
-                  RAQIV2Dimension.MetricResultType,
-                ]
-              : [RAQIV2Dimension.ExperimentVariant];
-          const raqiMetric =
+          // Built-ins without results-API confidence intervals (the ads metrics)
+          // query their V2 result metric broken down by MetricResultType, so the
+          // value (Mean) and the CI bounds come from the same RAQI response.
+          const builtInRaqiMetric =
             resultsMetric.type === 'builtIn'
-              ? ExperimentMetricToRAQIV2Metric[resultsMetric.metric]
-              : resultsMetric.raqiMetric;
+              ? builtInRaqiResultsMetric(resultsMetric.metric)
+              : undefined;
+          let breakdown: RAQIV2Dimension[];
+          if (resultsMetric.type === 'custom') {
+            breakdown = [
+              RAQIV2Dimension.ExperimentMetricKey,
+              RAQIV2Dimension.ExperimentVariant,
+              RAQIV2Dimension.MetricResultType,
+            ];
+          } else if (builtInRaqiMetric) {
+            breakdown = [RAQIV2Dimension.ExperimentVariant, RAQIV2Dimension.MetricResultType];
+          } else {
+            breakdown = [RAQIV2Dimension.ExperimentVariant];
+          }
+          let raqiMetric: TRAQIV2NumericUIMetric;
+          if (resultsMetric.type === 'custom') {
+            raqiMetric = resultsMetric.raqiMetric;
+          } else {
+            raqiMetric = builtInRaqiMetric ?? ExperimentMetricToRAQIV2Metric[resultsMetric.metric];
+          }
 
           const response = await makeRAQIV2Request(
             {
