@@ -23,6 +23,7 @@ import {
   GuestRoleRank,
   MAX_EARLY_TESTERS,
 } from '../../utils/constants';
+import useEarlyTesterEligibility from '../hooks/useEarlyTesterEligibility';
 import { useEarlyTesterRoleAccess } from '../hooks/useEarlyTesterRoleAccess';
 import { useSaveEarlyTesters } from '../hooks/useSaveEarlyTesters';
 import AddEarlyTesterMembersDialog from './AddEarlyTesterMembersDialog';
@@ -186,6 +187,11 @@ const EarlyTestersPanel: FunctionComponent<EarlyTestersPanelProps> = ({ entity }
   }, [roleMembers, roleMembersReady]);
   const pendingMemberList = useMemo(() => Array.from(pendingMembers.values()), [pendingMembers]);
   const existingMemberIds = useMemo(() => new Set(pendingMembers.keys()), [pendingMembers]);
+  const memberEligibility = useEarlyTesterEligibility(
+    universeId,
+    Array.from(pendingMembers.keys()),
+    pendingRole != null,
+  );
 
   const canAdd =
     canEditAssignment &&
@@ -394,12 +400,14 @@ const EarlyTestersPanel: FunctionComponent<EarlyTestersPanelProps> = ({ entity }
           canChangeRole={canEditAssignment}
           canEditMembers={canEditMembers}
           readOnlyTooltip={readOnlyTooltip}
+          eligibility={memberEligibility}
         />
       ) : (
         canEditAssignment &&
         groupId !== undefined && (
           <ChooseEarlyTestersPanel
             groupId={groupId}
+            universeId={universeId}
             selection={pendingMembers}
             onToggleMember={handleToggleMember}
             onOpenRolePicker={handleOpenRolePicker}
@@ -472,6 +480,7 @@ const EarlyTestersPanel: FunctionComponent<EarlyTestersPanelProps> = ({ entity }
         <AddEarlyTesterMembersDialog
           open={isAddMembersOpen}
           groupId={groupId}
+          universeId={universeId}
           roleName={pendingRole.name ?? ''}
           memberCount={pendingMembers.size}
           maxMembers={MAX_EARLY_TESTERS}
