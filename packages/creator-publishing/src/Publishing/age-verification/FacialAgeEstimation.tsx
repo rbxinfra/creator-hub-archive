@@ -3,6 +3,7 @@ import React from 'react';
 import { Button } from '@rbx/foundation-ui';
 import { Translate } from '@rbx/intl';
 import PublishingErrorAlert from '../PublishingErrorAlert';
+import type { TAgeVerificationMethod } from './getAgeVerificationUrl';
 
 const PublishingNamespace = 'CreatorDashboard.Publishing';
 const ControlsNamespace = 'CreatorDashboard.Controls';
@@ -11,6 +12,7 @@ export type TFacialAgeEstimationProps = {
   onBack: VoidFunction;
   onContinue: VoidFunction;
   variant?: 'Dialog' | 'Standalone';
+  verificationMethod?: TAgeVerificationMethod;
   isLoading?: boolean;
   isAgeVerificationBlocked?: boolean;
   isInvitingEarlyTesters?: boolean;
@@ -53,12 +55,14 @@ const FacialAgeEstimation: FunctionComponent<TFacialAgeEstimationProps> = ({
   onBack,
   onContinue,
   variant = 'Standalone',
+  verificationMethod = 'facialAge',
   isLoading = false,
   isAgeVerificationBlocked = false,
   isInvitingEarlyTesters = false,
   publishErrorKey,
 }) => {
   const isDialog = variant === 'Dialog';
+  const isIdVerification = verificationMethod === 'id';
 
   return (
     <div className='flex height-[560px] max-width-[640px] flex-col'>
@@ -77,16 +81,22 @@ const FacialAgeEstimation: FunctionComponent<TFacialAgeEstimationProps> = ({
               <Translate
                 namespace={PublishingNamespace}
                 translationKey={
-                  isInvitingEarlyTesters
-                    ? 'Heading.VerifyAgeBeforeInvitingEarlyTesters'
-                    : 'Heading.VerifyHumanAndPublish'
+                  isIdVerification
+                    ? 'Heading.VerifyIdentityToReachMorePlayers'
+                    : isInvitingEarlyTesters
+                      ? 'Heading.VerifyAgeBeforeInvitingEarlyTesters'
+                      : 'Heading.VerifyHumanAndPublish'
                 }
               />
             </h1>
             <p className='text-body-medium content-muted margin-none'>
               <Translate
                 namespace={PublishingNamespace}
-                translationKey='Description.FacialAgeEstimation'
+                translationKey={
+                  isIdVerification
+                    ? 'Description.IdVerification'
+                    : 'Description.FacialAgeEstimation'
+                }
               />
             </p>
           </div>

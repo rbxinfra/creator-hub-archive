@@ -7,6 +7,7 @@ import {
   type TPublishingPlatform,
 } from '../telemetry/publishingEvents';
 import { resolvePublishingLogger } from '../telemetry/publishingLogger';
+import type { TAgeVerificationMethod } from './age-verification/getAgeVerificationUrl';
 import {
   PublishingProvider,
   type TPublishingAudienceReach,
@@ -59,6 +60,8 @@ export type TPublishingContainerProps = {
   /** Creator Hub only: rendered below the published status view. */
   renderAudienceReach?: TPublishingAudienceReachRenderer;
   onStartAgeVerification?: VoidFunction;
+  onIdentityVerified?: () => Promise<void>;
+  verificationMethod?: TAgeVerificationMethod;
   onResize?: (size: TPublishingResize) => void;
   onTitleChanged?: (title: string) => void;
   viewTransition?: TPublishingViewTransition;
@@ -83,6 +86,8 @@ const PublishingFlow: FunctionComponent<TPublishingContainerProps & { universeId
   renderQuestionnaire,
   renderAudienceReach,
   onStartAgeVerification,
+  onIdentityVerified,
+  verificationMethod,
   onTitleChanged,
   viewTransition,
   onPlaytest,
@@ -115,6 +120,8 @@ const PublishingFlow: FunctionComponent<TPublishingContainerProps & { universeId
         renderQuestionnaire={renderQuestionnaire}
         renderAudienceReach={renderAudienceReach}
         onStartAgeVerification={onStartAgeVerification}
+        onIdentityVerified={onIdentityVerified}
+        verificationMethod={verificationMethod}
         onTitleChanged={onTitleChanged}
         viewTransition={viewTransition}
         onPlaytest={onPlaytest}

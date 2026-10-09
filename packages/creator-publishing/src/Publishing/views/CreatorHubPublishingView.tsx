@@ -144,6 +144,7 @@ const CreatorHubPublishingView: FunctionComponent = () => {
       isGroupMemberNotOwner,
       audienceReach,
       onOpenQuestionnaire: actions.openQuestionnaireForRating,
+      onOpenAgeVerification: actions.openAgeVerification,
       isAgeVerificationPolling: configuration.isAgeVerificationPolling,
     });
 
@@ -291,6 +292,7 @@ const CreatorHubPublishingView: FunctionComponent = () => {
         isAgeVerificationBlocked={configuration.isAgeVerificationBlocked}
         isInvitingEarlyTesters={configuration.isInvitingEarlyTesters}
         publishErrorKey={configuration.publishErrorKey}
+        verificationMethod={configuration.verificationMethod}
       />
       {invite !== undefined ? (
         <InviteDialog

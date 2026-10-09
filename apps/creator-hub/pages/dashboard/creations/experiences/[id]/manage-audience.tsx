@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import type { NextLayoutPage } from 'next';
 import { useRouter } from 'next/router';
 import { ErrorBoundary } from '@sentry/nextjs';
+import { useQueryClient } from '@tanstack/react-query';
 import LoadError from '@rbx/creator-publishing/LoadError';
 import Publishing, { PublishingAccessDeniedError } from '@rbx/creator-publishing/Publishing';
 import type {
@@ -27,6 +28,7 @@ import AccessDeniedPage from '@modules/miscellaneous/error/components/AccessDeni
 import useStudioEditPlaceLauncher from '@modules/miscellaneous/hooks/useStudioEditPlaceLauncher';
 import { www } from '@modules/miscellaneous/urls';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
+import { creatorEligibilityQueryKeyPrefix } from '@modules/publishing-permissions/hooks/useCreatorEligibility';
 
 const publishingPermissionsPath = '/settings/eligibility/publishing-permissions';
 const creatorHubPlatform = 'creatorHub' satisfies NonNullable<
@@ -83,6 +85,7 @@ const renderAudienceReach: TPublishingAudienceReachRenderer = (props) => ({
 
 const PublishingPage: NextLayoutPage = () => {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { canConfigure, isLoadingGame } = useCurrentGame();
   const { launch: openStudio, dialog: studioDialog } = useStudioEditPlaceLauncher();
   const { ready: isGroupEarlyTestersFlagReady, value: isGroupEarlyTestersEnabled } = useFlag(
@@ -148,6 +151,11 @@ const PublishingPage: NextLayoutPage = () => {
     window.open(experienceUrl, '_blank', 'noopener,noreferrer');
   }, []);
 
+  const handleIdentityVerified = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: creatorEligibilityQueryKeyPrefix }),
+    [queryClient],
+  );
+
   if (isLoadingGame) {
     return <PageLoading />;
   }
@@ -171,6 +179,7 @@ const PublishingPage: NextLayoutPage = () => {
             onReachPlayersUnder16={handleReachPlayersUnder16}
             onPromoteWithAds={handlePromoteWithAds}
             onPlaytest={handlePlaytest}
+            onIdentityVerified={handleIdentityVerified}
             onOpenStudio={openStudio}
             onNotify={showPublishingNotification}
             renderQuestionnaire={renderQuestionnaire}

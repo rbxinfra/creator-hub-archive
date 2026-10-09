@@ -13,7 +13,6 @@ import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { getAccountSecurityUrl } from '@modules/miscellaneous/urls/www';
 import {
   ageVerificationActionUrl,
-  idVerificationActionUrl,
   parentLinkActionUrl,
 } from '@modules/publishing-permissions/constants/tiers';
 import { PublishingPermissionsRoute } from '../../v1/constants/audienceReachConstants';
@@ -49,6 +48,7 @@ const AudienceReachV3Container: FC<TPublishingAudienceReachProps> = ({
   groupId,
   audienceReach,
   onOpenQuestionnaire,
+  onOpenAgeVerification,
   isAgeVerificationPolling,
 }) => {
   const { translateWithNamespace } = useTranslation();
@@ -115,12 +115,11 @@ const AudienceReachV3Container: FC<TPublishingAudienceReachProps> = ({
   const selectDestination = useCallback(
     (destination: TAudienceReachDestination) => {
       switch (destination) {
+        case AudienceReachDestination.IdVerification:
+          onOpenAgeVerification('id');
+          return;
         // Account settings live on www, so open them in a new tab to keep the publishing flow, and
         // poll so the row checks off once the creator verifies there.
-        case AudienceReachDestination.IdVerification:
-          window.open(idVerificationActionUrl, '_blank', 'noopener,noreferrer');
-          startEligibilityPolling(CreatorEligibilityEnum.IdVerified);
-          return;
         case AudienceReachDestination.AgeVerification:
           window.open(ageVerificationActionUrl, '_blank', 'noopener,noreferrer');
           startEligibilityPolling(CreatorEligibilityEnum.AgeEstimationVerified);
@@ -170,6 +169,7 @@ const AudienceReachV3Container: FC<TPublishingAudienceReachProps> = ({
     [
       enrollAllowlist,
       isEnrollingAllowlist,
+      onOpenAgeVerification,
       onOpenQuestionnaire,
       router,
       startEligibilityPolling,

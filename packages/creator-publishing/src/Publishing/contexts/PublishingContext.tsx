@@ -16,6 +16,7 @@ import {
   getUniverseAgeEstimationStatusQueryOptions,
   markAudienceReachRated,
   pollAudienceReachUntilRated,
+  refreshVerificationStatus,
 } from '../../queries/coreContentQueries';
 import type { TUniverseAudienceReach } from '../../queries/coreContentQueries';
 import {
@@ -43,7 +44,11 @@ import {
   type TPublishingOperationStatus,
 } from '../../telemetry/publishingEvents';
 import { usePublishingTelemetry } from '../../telemetry/PublishingTelemetryContext';
-import { getAgeVerificationUrl } from '../age-verification/getAgeVerificationUrl';
+import {
+  getAgeVerificationUrl,
+  getIdVerificationUrl,
+  type TAgeVerificationMethod,
+} from '../age-verification/getAgeVerificationUrl';
 import {
   AgeVerificationPollingStopReason,
   type TAgeVerificationPollingStopReason,
@@ -88,6 +93,8 @@ export type TPublishingAudienceReachProps = {
   audienceReach: TPublishingAudienceReach | null;
   /** Opens the questionnaire dialog to rate content without publishing. */
   onOpenQuestionnaire: VoidFunction;
+  /** Opens the age-verification dialog for facial age estimation or ID verification. */
+  onOpenAgeVerification: (method: TAgeVerificationMethod) => void;
   /**
    * The facial age estimation dialog, which opens over the checklist, is polling for verification.
    * The checklist should hold off its own verification polling meanwhile.
@@ -156,6 +163,7 @@ export type TPublishingFlowActions = {
   manageReach: VoidFunction;
   openQuestionnaire: VoidFunction;
   openQuestionnaireForRating: VoidFunction;
+  openAgeVerification: (method: TAgeVerificationMethod) => void;
   backFromQuestionnaire: () => Promise<void>;
   cancelQuestionnaire: () => Promise<void>;
   questionnaireSubmitted: () => Promise<void>;
@@ -196,6 +204,7 @@ export type TPublishingFlow = {
     isAgeVerificationBlocked: boolean;
     isInvitingEarlyTesters: boolean;
     isAgeVerificationPolling: boolean;
+    verificationMethod: TAgeVerificationMethod;
     isUnrated: boolean;
     publishErrorKey: string | undefined;
   };
@@ -219,6 +228,7 @@ const AgeVerificationOperationStatus = {
 } as const satisfies Record<TAgeVerificationPollingStopReason, TPublishingOperationStatus>;
 
 const noop = () => {};
+const noopIdentityVerified = () => Promise.resolve();
 
 const PublishingNamespace = 'CreatorDashboard.Publishing';
 
@@ -238,6 +248,8 @@ export type TPublishingProviderProps = PropsWithChildren<{
   renderQuestionnaire?: TPublishingQuestionnaireRenderer;
   renderAudienceReach?: TPublishingAudienceReachRenderer;
   onStartAgeVerification?: VoidFunction;
+  onIdentityVerified?: () => Promise<void>;
+  verificationMethod?: TAgeVerificationMethod;
   onTitleChanged?: (title: string) => void;
   viewTransition?: TPublishingViewTransition;
   onPlaytest?: (experienceUrl: string) => void;
@@ -259,6 +271,8 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
   renderQuestionnaire,
   renderAudienceReach,
   onStartAgeVerification = noop,
+  onIdentityVerified = noopIdentityVerified,
+  verificationMethod: defaultVerificationMethod = 'facialAge',
   onTitleChanged = noop,
   viewTransition = 'none',
   onPlaytest = noop,
@@ -289,9 +303,11 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
   const canSkipAgeVerification =
     skipAgeVerification ||
     (ageVerification.status !== undefined && ageVerification.status !== false);
-  const [ageVerificationOrigin, setAgeVerificationOrigin] = useState<'invite' | 'publish'>(
-    'publish',
-  );
+  const [ageVerificationOrigin, setAgeVerificationOrigin] = useState<
+    'invite' | 'publish' | 'identity'
+  >('publish');
+  const [verificationMethod, setVerificationMethod] =
+    useState<TAgeVerificationMethod>(defaultVerificationMethod);
   const [ageVerificationBaseDestination, setAgeVerificationBaseDestination] =
     useState<TAgeVerificationBaseDestination>('status');
   const [hasCompletedQuestionnaire, setHasCompletedQuestionnaire] = useState(false);
@@ -465,10 +481,18 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
           ? 'unpublished'
           : 'status',
     );
+    setVerificationMethod(defaultVerificationMethod);
     setAgeVerificationOrigin('publish');
     telemetry.logStepViewed({ step: PublishingStep.FacialAgeEstimation });
     setState({ step: 'ageVerification', editor: 'closed' });
-  }, [canSkipAgeVerification, finishFlow, isUnpublished, state.step, telemetry]);
+  }, [
+    canSkipAgeVerification,
+    defaultVerificationMethod,
+    finishFlow,
+    isUnpublished,
+    state.step,
+    telemetry,
+  ]);
 
   const publishPublicly = useCallback(
     async (submitRating: boolean, returnToStatusOnFailure = false) => {
@@ -661,7 +685,11 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
     }
     telemetry.logActionClicked(PublishingAction.Back);
     setPublishErrorKey(undefined);
-    if (ageVerificationOrigin === 'invite' || hasContentRating) {
+    if (
+      ageVerificationOrigin === 'invite' ||
+      ageVerificationOrigin === 'identity' ||
+      hasContentRating
+    ) {
       telemetry.logStepViewed({ step: PublishingStep.Initial });
       setState({ step: 'status', editor: 'closed' });
       return;
@@ -682,13 +710,20 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
     ageVerification.stopPolling();
     setPublishErrorKey(undefined);
     // Studio's WebView cannot host the camera flow, so verification always opens in the browser.
-    window.open(getAgeVerificationUrl(), '_blank', 'noopener,noreferrer');
+    window.open(
+      verificationMethod === 'id' ? getIdVerificationUrl() : getAgeVerificationUrl(),
+      '_blank',
+      'noopener,noreferrer',
+    );
     onStartAgeVerification();
 
-    // Start polling for FAE status
     const startedAt = Date.now();
     startOperation(PublishingOperation.FacialAgeEstimation);
     ageVerification.startPolling({
+      idVerificationUserId:
+        verificationMethod === 'id' && experienceOwnerId !== undefined
+          ? experienceOwnerId
+          : undefined,
       onStopped: (reason) => {
         completeOperation(
           PublishingOperation.FacialAgeEstimation,
@@ -702,6 +737,19 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
         // Keep Continue loading from verification through publication.
         setIsPublishing(true);
         void (async () => {
+          if (ageVerificationOrigin === 'identity') {
+            await Promise.all([
+              refreshVerificationStatus(queryClient, universeId),
+              onIdentityVerified(),
+            ]);
+            if (!isMounted.current) {
+              return;
+            }
+            telemetry.logStepViewed({ step: PublishingStep.Initial });
+            setState({ step: 'status', editor: 'closed' });
+            return;
+          }
+
           const ageStatus = await queryClient.fetchQuery({
             ...getUniverseAgeEstimationStatusQueryOptions(universeId),
             staleTime: 0,
@@ -753,14 +801,17 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
     ageVerificationOrigin,
     completeOperation,
     completePublishOperation,
+    experienceOwnerId,
     finishFlow,
     onStartAgeVerification,
+    onIdentityVerified,
     hasCompletedQuestionnaire,
     queryClient,
     startOperation,
     telemetry,
     universeId,
     updateAudience,
+    verificationMethod,
   ]);
 
   const handleEditGameDetails = useCallback(() => {
@@ -773,6 +824,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
     telemetry.logActionClicked(PublishingAction.InvitePlaytesters);
     setPublishErrorKey(undefined);
     if (ageVerification.status === false) {
+      setVerificationMethod(defaultVerificationMethod);
       setAgeVerificationBaseDestination(isUnpublished ? 'unpublished' : 'status');
       setAgeVerificationOrigin('invite');
       telemetry.logStepViewed({ step: PublishingStep.FacialAgeEstimation });
@@ -784,7 +836,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
       tab: PublishingCollaboratorsTab.Playtesters,
     });
     setState({ step: 'invite', editor: 'closed' });
-  }, [ageVerification.status, isUnpublished, telemetry]);
+  }, [ageVerification.status, defaultVerificationMethod, isUnpublished, telemetry]);
 
   const handleAddMoreCollaborators = useCallback(() => {
     telemetry.logActionClicked(PublishingAction.AddMoreCollaborators);
@@ -869,6 +921,18 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
     setState({ step: 'questionnaire', editor: 'closed' });
   }, [renderQuestionnaire, telemetry]);
 
+  const handleOpenAgeVerification = useCallback(
+    (method: TAgeVerificationMethod) => {
+      setVerificationMethod(method);
+      setAgeVerificationBaseDestination(isUnpublished ? 'unpublished' : 'status');
+      setAgeVerificationOrigin('identity');
+      setPublishErrorKey(undefined);
+      telemetry.logStepViewed({ step: PublishingStep.FacialAgeEstimation });
+      setState({ step: 'ageVerification', editor: 'closed' });
+    },
+    [isUnpublished, telemetry],
+  );
+
   const handleOpenQuestionnaireForRating = useCallback(() => {
     if (!renderQuestionnaire) {
       return;
@@ -931,6 +995,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
       manageReach: handleManageReach,
       openQuestionnaire: handleOpenQuestionnaire,
       openQuestionnaireForRating: handleOpenQuestionnaireForRating,
+      openAgeVerification: handleOpenAgeVerification,
       backFromQuestionnaire: handleBackFromQuestionnaire,
       cancelQuestionnaire: handleCancelQuestionnaire,
       questionnaireSubmitted: handleQuestionnaireSubmitted,
@@ -957,6 +1022,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
       handleManageReach,
       handleOpenQuestionnaire,
       handleOpenQuestionnaireForRating,
+      handleOpenAgeVerification,
       handleBackFromQuestionnaire,
       handleCancelQuestionnaire,
       handleQuestionnaireSubmitted,
@@ -1000,6 +1066,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
         isAgeVerificationBlocked,
         isInvitingEarlyTesters: ageVerificationOrigin === 'invite',
         isAgeVerificationPolling: ageVerification.isPolling,
+        verificationMethod,
         isUnrated,
         publishErrorKey,
       },
@@ -1052,6 +1119,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
       releaseType,
       state,
       universeId,
+      verificationMethod,
       viewTransition,
     ],
   );

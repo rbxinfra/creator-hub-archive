@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  getCreatorPublishPermissionsQueryOptions,
   getUniverseAgeEstimationStatusQueryOptions,
   isAgeEstimationVerified,
+  isIdVerificationFulfilled,
 } from '../../queries/coreContentQueries';
 import {
   PublishingAgeVerificationStatus,
@@ -24,6 +26,8 @@ export type TAgeVerificationPollingStopReason =
 
 export type TAgeVerificationPollingCallbacks = {
   onStopped?: (reason: TAgeVerificationPollingStopReason) => void;
+  /** Poll publish permissions for this user instead of universe age estimation. */
+  idVerificationUserId?: number;
 };
 
 export type TAgeVerificationStatusResult = {
@@ -78,6 +82,7 @@ const useAgeVerificationStatus = (universeId: number): TAgeVerificationStatusRes
       const session = pollingSessionRef.current + 1;
       pollingSessionRef.current = session;
       callbacksRef.current = callbacks;
+      const { idVerificationUserId } = callbacks;
       setIsPolling(true);
       timeoutTimerRef.current = setTimeout(
         () => finishPolling(AgeVerificationPollingStopReason.Timeout),
@@ -90,15 +95,26 @@ const useAgeVerificationStatus = (universeId: number): TAgeVerificationStatusRes
         }
 
         try {
-          const result = await queryClient.fetchQuery({
-            ...getUniverseAgeEstimationStatusQueryOptions(universeId),
-            retry: false,
-            staleTime: 0,
-          });
+          const verified =
+            idVerificationUserId === undefined
+              ? isAgeEstimationVerified(
+                  await queryClient.fetchQuery({
+                    ...getUniverseAgeEstimationStatusQueryOptions(universeId),
+                    retry: false,
+                    staleTime: 0,
+                  }),
+                )
+              : isIdVerificationFulfilled(
+                  await queryClient.fetchQuery({
+                    ...getCreatorPublishPermissionsQueryOptions(idVerificationUserId),
+                    retry: false,
+                    staleTime: 0,
+                  }),
+                );
           if (!mountedRef.current || pollingSessionRef.current !== session) {
             return;
           }
-          if (isAgeEstimationVerified(result)) {
+          if (verified) {
             finishPolling(AgeVerificationPollingStopReason.Verified);
             return;
           }

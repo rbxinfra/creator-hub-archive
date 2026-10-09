@@ -1,6 +1,9 @@
 import { queryOptions, type QueryClient } from '@tanstack/react-query';
 import createFetchClient from '@rbx/client-core-content-api';
-import type { GetUniverseAgeEstimationStatusResponse } from '@rbx/client-core-content-api/v1';
+import {
+  CreatorEligibilityEnum,
+  type GetUniverseAgeEstimationStatusResponse,
+} from '@rbx/client-core-content-api/v1';
 import createLazyFetchClient from '../clients/createLazyFetchClient';
 import createQueryError from './utils/createQueryError';
 import { getBEDEV2ServiceBasePath } from './utils/getBasePaths';
@@ -134,6 +137,48 @@ export const getUniverseAgeEstimationStatusQueryOptions = (universeId: number) =
   queryOptions({
     queryKey: getUniverseAgeEstimationStatusQueryKey(universeId),
     queryFn: () => fetchUniverseAgeEstimationStatus(universeId),
+  });
+
+export const getCreatorPublishPermissionsQueryKey = (userId: number) =>
+  ['coreContent', 'publishPermissions', userId] as const;
+
+type TIdVerificationPermissions = {
+  requirements: readonly { id: string; isCompleted: boolean }[];
+};
+
+/**
+ * ID verification is fulfilled when the IdVerified requirement is completed, or when core-content
+ * omits it. Under-18 creators are not asked for ID verification, so the requirement is absent.
+ */
+export const isIdVerificationFulfilled = (
+  data: TIdVerificationPermissions | undefined,
+): boolean => {
+  if (data === undefined) {
+    return false;
+  }
+  const idVerification = data.requirements.find(
+    (requirement) => requirement.id === CreatorEligibilityEnum.IdVerified,
+  );
+  return idVerification === undefined || idVerification.isCompleted;
+};
+
+export const fetchCreatorPublishPermissions = async (userId: number) => {
+  const { data, error, response } = await getCoreContentClient().GET(
+    '/v2/user/{userId}/publish-permissions',
+    {
+      params: { path: { userId } },
+    },
+  );
+  if (error || !data) {
+    throw createQueryError('Failed to fetch creator publish permissions.', error, response);
+  }
+  return data;
+};
+
+export const getCreatorPublishPermissionsQueryOptions = (userId: number) =>
+  queryOptions({
+    queryKey: getCreatorPublishPermissionsQueryKey(userId),
+    queryFn: () => fetchCreatorPublishPermissions(userId),
   });
 
 /**

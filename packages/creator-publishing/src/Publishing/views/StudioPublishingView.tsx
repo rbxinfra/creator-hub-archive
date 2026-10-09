@@ -2,6 +2,7 @@ import React, { type FunctionComponent, type ReactNode, useEffect } from 'react'
 import { useTranslation } from '@rbx/intl';
 import QuestionnaireIntro from '../../Questionnaire/QuestionnaireIntro';
 import FacialAgeEstimation from '../age-verification/FacialAgeEstimation';
+import type { TAgeVerificationMethod } from '../age-verification/getAgeVerificationUrl';
 import { usePublishing, type TPublishingFlowState } from '../contexts/PublishingContext';
 import GameDetailsForm from '../game-details/GameDetailsForm';
 import Invite from '../invite/Invite';
@@ -43,6 +44,7 @@ const getStudioPublishingDestination = (
 const getStudioPublishingTitle = (
   destination: TStudioPublishingDestination,
   translateWithNamespace: TTranslateWithNamespace,
+  verificationMethod?: TAgeVerificationMethod,
 ) => {
   switch (destination) {
     case 'gameDetails':
@@ -57,7 +59,12 @@ const getStudioPublishingTitle = (
     case 'configuring':
       return translateWithNamespace('CreatorDashboard.DeveloperQuestionnaire', 'Heading.Rating');
     case 'ageVerification':
-      return translateWithNamespace('CreatorDashboard.Publishing', 'Heading.FacialAgeEstimation');
+      return translateWithNamespace(
+        'CreatorDashboard.Publishing',
+        verificationMethod === 'id'
+          ? 'Heading.VerifyIdentityToReachMorePlayers'
+          : 'Heading.FacialAgeEstimation',
+      );
     case 'status':
       return translateWithNamespace('CreatorDashboard.ConfigureItem', 'Action.Publish');
   }
@@ -71,7 +78,11 @@ const StudioPublishingView: FunctionComponent = () => {
   const { state, actions, status, configuration, gameDetails, invite, host } = usePublishing();
   const { onManageCollaborators, onTitleChanged, viewTransition } = host;
   const destination = getStudioPublishingDestination(state, invite !== undefined);
-  const title = getStudioPublishingTitle(destination, translateWithNamespace);
+  const title = getStudioPublishingTitle(
+    destination,
+    translateWithNamespace,
+    configuration.verificationMethod,
+  );
 
   useEffect(() => {
     onTitleChanged(title);
@@ -100,6 +111,7 @@ const StudioPublishingView: FunctionComponent = () => {
         isAgeVerificationBlocked={configuration.isAgeVerificationBlocked}
         isInvitingEarlyTesters={configuration.isInvitingEarlyTesters}
         publishErrorKey={configuration.publishErrorKey}
+        verificationMethod={configuration.verificationMethod}
       />
     );
   } else if (destination === 'questionnaire') {

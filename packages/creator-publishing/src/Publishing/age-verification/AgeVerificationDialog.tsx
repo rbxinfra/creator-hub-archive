@@ -13,9 +13,11 @@ const PublishingNamespace = 'CreatorDashboard.Publishing';
 const AgeVerificationDialog: FunctionComponent<TAgeVerificationDialogProps> = ({
   open,
   onOpenChange,
+  verificationMethod,
   ...ageVerificationProps
 }) => {
   const { translate } = useTranslationWithNamespace(PublishingNamespace);
+  const isIdVerification = verificationMethod === 'id';
 
   return (
     <Dialog
@@ -30,10 +32,18 @@ const AgeVerificationDialog: FunctionComponent<TAgeVerificationDialogProps> = ({
           <DialogTitle hidden>
             <Translate
               namespace={PublishingNamespace}
-              translationKey='Heading.FacialAgeEstimation'
+              translationKey={
+                isIdVerification
+                  ? 'Heading.VerifyIdentityToReachMorePlayers'
+                  : 'Heading.FacialAgeEstimation'
+              }
             />
           </DialogTitle>
-          <FacialAgeEstimation {...ageVerificationProps} variant='Dialog' />
+          <FacialAgeEstimation
+            {...ageVerificationProps}
+            verificationMethod={verificationMethod}
+            variant='Dialog'
+          />
         </DialogBody>
       </DialogContent>
     </Dialog>
