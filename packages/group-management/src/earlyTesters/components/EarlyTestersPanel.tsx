@@ -270,6 +270,7 @@ const EarlyTestersPanel: FunctionComponent<EarlyTestersPanelProps> = ({ entity }
           isPrivate: true,
         });
         if (targetRole.id != null) {
+          setMembersRoleId(targetRole.id);
           setPendingRole(targetRole);
         }
       }
