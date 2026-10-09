@@ -197,41 +197,41 @@ const PublishStatusSummary: FunctionComponent<TPublishStatusSummaryProps> = ({
           'flex min-width-0 flex-col items-start gap-small',
           useCreatorHubStatusLayout && isPrivate && 'grow',
         )}>
-        <div className='flex min-width-0 width-full flex-col gap-xsmall'>
-          <div
-            className={clsx(
-              'flex min-width-0 width-full',
-              (!isPrivate || isUnplayable) && 'items-center gap-small',
-            )}>
+        <div
+          className={clsx(
+            'min-width-0 width-full',
+            !isPrivate || isUnplayable
+              ? 'grid [grid-template-columns:auto_minmax(0,1fr)] items-center gap-x-small gap-y-xsmall'
+              : 'flex flex-col gap-xsmall',
+          )}>
+          {isUnplayable ? (
+            <Icon name='icon-filled-circle-x' className='content-system-alert shrink-0' />
+          ) : (
+            !isPrivate && (
+              <Icon name='icon-filled-circle-check' className='content-system-success shrink-0' />
+            )
+          )}
+          <h1 className='text-heading-small [.studio-webview_&]:text-title-large text-wrap content-emphasis margin-none min-width-0'>
             {isUnplayable ? (
-              <Icon name='icon-filled-circle-x' className='content-system-alert shrink-0' />
+              <Translate
+                translationKey='Heading.ExperienceUnplayable'
+                namespace={PublishingNamespace}
+                args={{ experienceName: experience.name ?? '' }}
+                fallback={`${experience.name ?? ''} is unplayable.`}
+              />
             ) : (
-              !isPrivate && (
-                <Icon name='icon-filled-circle-check' className='content-system-success shrink-0' />
-              )
+              translateWithNamespace(PublishingNamespace, headingKeys[variant], {
+                experienceName: experience.name ?? '',
+              })
             )}
-            <h1 className='text-heading-small [.studio-webview_&]:text-title-large text-wrap content-emphasis margin-none min-width-0'>
-              {isUnplayable ? (
-                <Translate
-                  translationKey='Heading.ExperienceUnplayable'
-                  namespace={PublishingNamespace}
-                  args={{ experienceName: experience.name ?? '' }}
-                  fallback={`${experience.name ?? ''} is unplayable.`}
-                />
-              ) : (
-                translateWithNamespace(PublishingNamespace, headingKeys[variant], {
-                  experienceName: experience.name ?? '',
-                })
-              )}
-            </h1>
-          </div>
+          </h1>
           {subtextKey && !isUnplayable && (
             <span className='text-body-small content-muted text-truncate-end'>
               {translateWithNamespace(PublishingNamespace, subtextKey)}
             </span>
           )}
           {isUnplayable && (
-            <span className='text-body-medium content-default'>
+            <span className='[grid-column:2] text-body-medium content-default'>
               {translateWithNamespace(AudienceReachNamespace, 'Description.GameUnplayable')}{' '}
               <Link
                 href={reportAppealsUrl}
@@ -243,7 +243,7 @@ const PublishStatusSummary: FunctionComponent<TPublishStatusSummaryProps> = ({
             </span>
           )}
           {useCreatorHubStatusLayout && !isPrivate && !isUnplayable && (
-            <span className='text-body-medium content-default'>
+            <span className='[grid-column:2] text-body-medium content-default'>
               {translateWithNamespace(
                 AudienceReachNamespace,
                 'Description.MaturityRestrictionsApply',

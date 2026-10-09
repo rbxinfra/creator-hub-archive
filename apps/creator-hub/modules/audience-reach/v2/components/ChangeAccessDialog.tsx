@@ -14,10 +14,13 @@ import {
 } from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { CircularProgress } from '@rbx/ui';
+import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
+import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { openDialog } from '@modules/monetization-shared/dialog/actions';
 import { useGetUniverseConfiguration } from '@modules/react-query/develop';
 import { ExperienceQuestionnaireRoute } from '../../v1/constants/audienceReachConstants';
+import { useContentRatingDetails } from '../../v1/hooks/useContentRatingDetails';
 import { useChangeAccess } from '../hooks/useChangeAccess';
 import {
   ChangeAccessMode,
@@ -51,8 +54,12 @@ const ChangeAccessDialogContent = ({
   open,
   onOpenChange,
 }: ChangeAccessDialogProps) => {
-  const { translateWithNamespace, translateWithNamespaceHTML } = useTranslation();
+  const translation = useTranslation();
+  const { translateWithNamespace, translateWithNamespaceHTML } = translation;
+  const { tPendingTranslation } = useTranslationWrapper(translation);
   const { data, isLoading, isError } = useGetUniverseConfiguration(universeId);
+  const contentRatingQuery = useContentRatingDetails(universeId);
+  const isContentMayVary = contentRatingQuery.data?.isContentMayVary === true;
   const { mutateAsync, isPending } = useChangeAccess(universeId);
   const [draft, setDraft] = useState<ChangeAccessDraft | null>(null);
   const [hasSaveError, setHasSaveError] = useState(false);
@@ -71,7 +78,10 @@ const ChangeAccessDialogContent = ({
   );
   const { mode, hasPlaytesters, isPublicRestricted } = draft ?? derivedDraft;
   const isRestricted = mode === ChangeAccessMode.Playtest ? !hasPlaytesters : isPublicRestricted;
+  const showContentMayVaryBanner =
+    isContentMayVary && mode === ChangeAccessMode.Playtest && hasPlaytesters;
   const showUnratedBanner = isUnrated && (mode === ChangeAccessMode.Public || hasPlaytesters);
+  const showRatingBanner = showContentMayVaryBanner || showUnratedBanner;
   const questionnaireHref = `/dashboard/creations/experiences/${universeId}${ExperienceQuestionnaireRoute}`;
 
   const playtestLabel = translateWithNamespace(
@@ -92,8 +102,17 @@ const ChangeAccessDialogContent = ({
     'Label.AudiencePlaytesters',
   );
   const restrictedPublicLabel = isGroupOwned
-    ? translateWithNamespace(TranslationNamespace.AudienceReach, 'Label.CommunityOnly')
-    : translateWithNamespace(TranslationNamespace.AudienceReach, 'Label.FriendsOnly');
+    ? tPendingTranslation(
+        'Group members',
+        'Checkbox label that limits experience access to members of the owning group.',
+        translationKey('Label.GroupMembers', TranslationNamespace.AudienceReach),
+      )
+    : translateWithNamespace(TranslationNamespace.ConfigureItem, 'Label.AudienceFriends');
+  const limitToLabel = tPendingTranslation(
+    'Limit to:',
+    'Label above options that restrict who can access an experience.',
+    translationKey('Label.LimitTo', TranslationNamespace.AudienceReach),
+  );
   const saveErrorLabel = translateWithNamespace(
     TranslationNamespace.AudienceReach,
     'Error.ChangeAccessFailed',
@@ -206,7 +225,7 @@ const ChangeAccessDialogContent = ({
               )}
               {!isError && (
                 <>
-                  {showUnratedBanner && (
+                  {showRatingBanner && (
                     <Alert variant='Feedback' severity='Error' hasCloseAffordance={false}>
                       <span>{unratedBannerDescription}</span>
                     </Alert>
@@ -241,14 +260,17 @@ const ChangeAccessDialogContent = ({
                       />
                     </div>
                   ) : (
-                    <Checkbox
-                      size='Medium'
-                      placement='Start'
-                      label={restrictedPublicLabel}
-                      isChecked={isRestricted}
-                      isDisabled={isPending}
-                      onCheckedChange={handleAudienceChange}
-                    />
+                    <div className='flex flex-col gap-small'>
+                      <p className='text-title-medium margin-none'>{limitToLabel}</p>
+                      <Checkbox
+                        size='Medium'
+                        placement='Start'
+                        label={restrictedPublicLabel}
+                        isChecked={isRestricted}
+                        isDisabled={isPending}
+                        onCheckedChange={handleAudienceChange}
+                      />
+                    </div>
                   )}
                 </>
               )}
