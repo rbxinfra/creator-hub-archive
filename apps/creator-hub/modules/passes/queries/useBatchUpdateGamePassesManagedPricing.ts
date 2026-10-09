@@ -63,6 +63,7 @@ async function bulkUpdateManagedPricingForPasses({
       createBatchFailureError: (update, reason): GamePassUpdateError => ({
         gamePassId: update.gamePassId,
         error: {
+          errorCode: 'InternalError',
           errorMessage: reason instanceof Error ? reason.message : 'Unknown error',
         },
       }),
