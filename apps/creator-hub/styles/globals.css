@@ -7810,6 +7810,15 @@ html.studio-webview.dark-theme,
   letter-spacing: var(--typography-body-small-letter-spacing);
 }
 
+.\[\&\>span\:nth-child\(2\)\>span\:nth-child\(1\)\]\:text-wrap>span:nth-child(2)>span:nth-child(1) {
+  white-space: normal;
+}
+
+.\[\&\>span\:nth-child\(2\)\>span\:nth-child\(1\)\]\:text-truncate-none>span:nth-child(2)>span:nth-child(1) {
+  overflow: visible;
+  text-overflow: clip;
+}
+
 .\[\&\>span\:nth-child\(2\)\>span\:nth-child\(1\)\]\:width-full>span:nth-child(2)>span:nth-child(1) {
   width: 100%;
 }
