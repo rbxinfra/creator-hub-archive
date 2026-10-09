@@ -19,6 +19,7 @@ import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import CashoutForm from '../../cashOut/components/Form';
 import DevexLanding from '../../devex/components/Devex';
 import DevExModerationDialogs from '../../devex/components/DevExModerationDialogs';
+import { useDevexEligibility } from '../../devex/hooks/useDevexEligibility';
 import {
   applyAtRiskNudgeAcknowledged,
   isCashOutBlockedBySuspension,
@@ -38,6 +39,7 @@ const DevexContainer: FunctionComponent<React.PropsWithChildren> = () => {
   const [showCashoutForm, setShowCashoutForm] = useState<boolean>(false);
 
   const { user } = useAuthentication();
+  const { state: devexEligibility } = useDevexEligibility();
   const [userRobux, setUserRobux] = useState<number>();
   const [cashoutInfo, setCashoutInfo] = useState<GetDevExInfoResponse | undefined>();
   const [errorLoading, setErrorLoading] = useState<boolean>(false);
@@ -69,7 +71,11 @@ const DevexContainer: FunctionComponent<React.PropsWithChildren> = () => {
   };
 
   const onCashoutClick = () => {
-    if (cashoutInfo && isCashOutBlockedBySuspension(cashoutInfo)) {
+    if (
+      devexEligibility.isLoading ||
+      !devexEligibility.isCashOutAllowed ||
+      (cashoutInfo && isCashOutBlockedBySuspension(cashoutInfo))
+    ) {
       return;
     }
     unifiedLoggerClient.logClickEvent({ eventName: 'clickCashoutBox' });
@@ -184,7 +190,7 @@ const DevexContainer: FunctionComponent<React.PropsWithChildren> = () => {
     }
   }, [cashoutSuccess, ready, cashoutInfo, addSnackbar, translate]);
 
-  if (errorLoading) {
+  if (errorLoading || (!devexEligibility.isLoading && devexEligibility.isUnavailable)) {
     return (
       <FailureView
         title={translate('Heading.FailedToLoadPage')}
@@ -195,7 +201,7 @@ const DevexContainer: FunctionComponent<React.PropsWithChildren> = () => {
     );
   }
 
-  if (!cashoutInfo || !ready) {
+  if (!cashoutInfo || !ready || devexEligibility.isLoading) {
     return <PageLoading />;
   }
 
@@ -216,7 +222,7 @@ const DevexContainer: FunctionComponent<React.PropsWithChildren> = () => {
           onAutoOpen={onTaxConsentAutoOpen}
         />
       </DevExModerationDialogs>
-      {showCashoutForm ? (
+      {showCashoutForm && devexEligibility.isCashOutAllowed ? (
         <CashoutForm
           cashoutInfo={cashoutInfo}
           submitRequest={submitCashoutRequest}
@@ -227,6 +233,7 @@ const DevexContainer: FunctionComponent<React.PropsWithChildren> = () => {
           cashoutInfo={cashoutInfo}
           userRobux={userRobux}
           onCashoutClick={onCashoutClick}
+          devexEligibility={devexEligibility}
         />
       )}
     </>

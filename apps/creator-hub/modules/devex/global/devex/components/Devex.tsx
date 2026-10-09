@@ -16,6 +16,7 @@ import {
 import { useTaxDocumentationAccess } from '../../taxes/hooks/useTaxDocumentationAccess';
 import { useGetTaxOnboardingStatus } from '../../taxes/queries/useGetTaxOnboardingStatus';
 import { resolveTaxDocumentationStatusVariant } from '../../taxes/utils/taxDocumentationStatus';
+import type { DevexEligibilityState } from '../hooks/useDevexEligibility';
 import { isDevExSuspended } from '../utils/devexEligibility';
 import CashOutBox from './CashOutBox';
 import useDevexStyles from './Devex.styles';
@@ -27,12 +28,14 @@ interface DevexProps {
   cashoutInfo: GetDevExInfoResponse;
   userRobux?: number;
   onCashoutClick: () => void;
+  devexEligibility?: Extract<DevexEligibilityState, { isLoading: false }>;
 }
 
 const Devex: FunctionComponent<React.PropsWithChildren<DevexProps>> = ({
   cashoutInfo,
   userRobux,
   onCashoutClick,
+  devexEligibility,
 }) => {
   const {
     classes: { root, cashOutBoxContainer, marginBottom, bulletListIcon, bulletListItem },
@@ -109,6 +112,7 @@ const Devex: FunctionComponent<React.PropsWithChildren<DevexProps>> = ({
           userRobux={userRobux}
           cashoutInfo={cashoutInfo}
           onCashoutClick={onCashoutClick}
+          devexEligibility={devexEligibility}
         />
         {isIXPFetched && ixpParams?.enableDevexEarnedRobux && (
           <Typography color='secondary' component='p' variant='caption'>

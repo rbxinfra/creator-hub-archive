@@ -15,6 +15,7 @@ import {
 } from '../../cashOut/utils/devexWatermarkUtil';
 import { SETTINGS_URL } from '../../constants/externalLinkConstants';
 import { useGetDevexEligibleRobux } from '../../queries/useGetDevexEligibleRobux';
+import type { DevexEligibilityState } from '../hooks/useDevexEligibility';
 import { isCashOutBlockedBySuspension, isDevExSuspended } from '../utils/devexEligibility';
 import useCashOutBoxStyles from './CashOutBox.styles';
 import EarnedRatesDialog from './EarnedRatesDialog';
@@ -24,12 +25,14 @@ interface CashOutBoxProps {
   userRobux?: number;
   cashoutInfo: GetDevExInfoResponse;
   onCashoutClick: () => void;
+  devexEligibility?: Extract<DevexEligibilityState, { isLoading: false }>;
 }
 
 const CashOutBox: FunctionComponent<React.PropsWithChildren<CashOutBoxProps>> = ({
   userRobux,
   cashoutInfo,
   onCashoutClick,
+  devexEligibility,
 }) => {
   const {
     classes: {
@@ -107,6 +110,9 @@ const CashOutBox: FunctionComponent<React.PropsWithChildren<CashOutBoxProps>> = 
   const getStatusMessage = () => {
     if (isDevExSuspended(cashoutInfo)) {
       return translate('Message.DevExSuspendedStatus');
+    }
+    if (devexEligibility?.isCashOutAllowed === false) {
+      return translate('Message.CashoutIneligibleV2');
     }
     if (
       cashoutInfo.canProceedToCashout &&
@@ -199,7 +205,11 @@ const CashOutBox: FunctionComponent<React.PropsWithChildren<CashOutBoxProps>> = 
           variant='contained'
           color='primaryBrand'
           onClick={onCashoutClick}
-          disabled={!cashoutInfo.canProceedToCashout || isCashOutBlockedBySuspension(cashoutInfo)}
+          disabled={
+            devexEligibility?.isCashOutAllowed === false ||
+            !cashoutInfo.canProceedToCashout ||
+            isCashOutBlockedBySuspension(cashoutInfo)
+          }
           data-testid='devex-form-open-button'>
           {translate('Action.CashOut')}
         </Button>

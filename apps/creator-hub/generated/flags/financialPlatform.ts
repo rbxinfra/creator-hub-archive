@@ -22,3 +22,8 @@ export const taxFormDeliveryConsentRolloutPercentage = defineFlag({
     name: 'taxFormDeliveryConsentRolloutPercentage',
     defaultValue: 100,
   });
+export const devexFinancialPolicyRolloutPercentage = defineFlag({
+    namespace: 'financial-platform',
+    name: 'devexFinancialPolicyRolloutPercentage',
+    defaultValue: 0,
+  });

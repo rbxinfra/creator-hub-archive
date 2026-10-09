@@ -951,6 +951,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: financialPlatformFlags.devexFinancialPolicyRolloutPercentage,
+      metadata: {
+        namespace: 'financial-platform',
+        name: 'devexFinancialPolicyRolloutPercentage',
+        defaultValue: 0,
+        valueType: 'number',
+        contextType: 'static',
+      },
+    },
+    {
       flag: gameDiscoveryServingFlags.isAcquisitionThumbnailUpsellEnabled,
       metadata: {
         namespace: 'game-discovery-serving',
