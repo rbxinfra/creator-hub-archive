@@ -9,6 +9,7 @@ import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { useAuthentication } from '@modules/authentication/providers';
+import { TransactionExportSchemaVersion } from '@modules/clients/transactionHistory';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
 import {
@@ -246,6 +247,7 @@ const WalletTransactionsWorkspace: FC<WalletTransactionsWorkspaceProps> = ({
             earningsSources: exportQuery.earningsSources,
           },
           format: ExportFormat.Csv,
+          schemaVersion: TransactionExportSchemaVersion,
         },
       });
     },

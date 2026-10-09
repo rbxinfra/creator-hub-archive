@@ -64,6 +64,9 @@ export interface CreateTransactionExportParams extends TransactionHolder {
   request: TransactionHistoryCreateTransactionExportRequest;
 }
 
+/** Stable CSV schema accepted by CreateTransactionExport. */
+export const TransactionExportSchemaVersion = 1;
+
 const requestInit = (signal: AbortSignal | undefined): RequestInit | undefined =>
   signal === undefined ? undefined : { signal };
 
@@ -79,7 +82,10 @@ export const createTransactionExport = async ({
     holderId,
     acceptLanguage,
     idempotencyKey,
-    transactionHistoryCreateTransactionExportRequest: request,
+    transactionHistoryCreateTransactionExportRequest: {
+      ...request,
+      schemaVersion: request.schemaVersion ?? TransactionExportSchemaVersion,
+    },
   });
 
 export const searchVirtualTransactions = async (

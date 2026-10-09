@@ -9,6 +9,7 @@ import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { useAuthentication } from '@modules/authentication/providers';
+import { TransactionExportSchemaVersion } from '@modules/clients/transactionHistory';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { www } from '@modules/miscellaneous/urls';
 import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
@@ -563,6 +564,7 @@ const VirtualTransactionsWorkspace: FC<VirtualTransactionsWorkspaceProps> = ({
             virtualTransactionTypes: exportQuery.virtualTransactionTypes,
           },
           format: ExportFormat.Csv,
+          schemaVersion: TransactionExportSchemaVersion,
         },
       });
     },
