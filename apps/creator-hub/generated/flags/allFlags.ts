@@ -301,6 +301,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: contentPublishingFlags.isExperienceNameCharacterValidationEnabled,
+      metadata: {
+        namespace: 'content-publishing',
+        name: 'isExperienceNameCharacterValidationEnabled',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
       flag: contentSuitabilityFlags.questionnaireV2Allowlist,
       metadata: {
         namespace: 'content-suitability',

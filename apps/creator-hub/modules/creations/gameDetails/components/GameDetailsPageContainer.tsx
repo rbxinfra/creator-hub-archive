@@ -1,6 +1,8 @@
 import type { FunctionComponent } from 'react';
 import { useCallback, useMemo, useState } from 'react';
+import { useFlag } from '@rbx/flags';
 import { useTranslation, withTranslation } from '@rbx/intl';
+import { isExperienceNameCharacterValidationEnabled } from '@generated/flags/contentPublishing';
 import { useAnalyticsExperiencePermissions } from '@modules/experience-analytics-shared/hooks/useAnalyticsPermissions';
 import genreToSubgenre from '@modules/experience-genre/constants/taxonomy';
 import { getGenreAndSubgenre } from '@modules/experience-genre/utils/genreTypeUtils';
@@ -51,6 +53,8 @@ const GameDetailsPageContainer: FunctionComponent = () => {
   const canViewAudienceReach =
     userCanViewAnalyticsForUniverse || universePermissions?.publish === true;
   const isPromotionalTextEnabled = usePromotionalTextEnabled(configuration?.promotionalText);
+  const isNameCharacterValidationEnabled =
+    useFlag(isExperienceNameCharacterValidationEnabled).value === true;
   const genreQuery = useGetExperienceGenre(gameDetails?.id);
   const { refetch: refetchGenre } = genreQuery;
   const handleGenreReload = useCallback(() => {
@@ -171,6 +175,7 @@ const GameDetailsPageContainer: FunctionComponent = () => {
       isGenreLocked={isGenreLocked}
       genreLockExpirationTime={genreLockExpirationTime ?? undefined}
       isPromotionalTextEnabled={isPromotionalTextEnabled}
+      isNameCharacterValidationEnabled={isNameCharacterValidationEnabled}
       canViewAudienceReach={canViewAudienceReach}
       isSaving={updateConfiguration.isPending || updateGenre.isPending}
       submissionErrorKey={submissionErrorKey}

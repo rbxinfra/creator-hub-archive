@@ -24,26 +24,26 @@ import { getGenreType } from '@modules/experience-genre/utils/genreTypeUtils';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { creatorHub, www } from '@modules/miscellaneous/urls';
 import OwnershipContainer from '../../basicSettings/components/Ownership/OwnershipContainer';
+import hasInvalidNameCharacters from '../../basicSettings/utils/hasInvalidNameCharacters';
 import { isConfigureItemErrorKey } from '../utils/getConfigureUniverseErrorKey';
 
 const ExperienceNameMaxLength = 50;
 const PromotionalTextMaxLength = 25;
-const ExperienceTitleMaxLength = 50;
+const PromotionalTextTruncationLength = 12;
 const DescriptionMaxLength = 1000;
 const DescriptionRows = 2;
 const NoSubgenreValue = 'none';
 const RequiredErrorKey = 'Error.Required';
 const NameTooLongErrorKey = 'Error.NameTooLong';
+const NameContainsInvalidCharactersErrorKey = 'Error.NameContainsInvalidCharacters';
 const NameOrDescriptionRejectedErrorKey = 'Error.NameOrDescriptionRejected';
 const PromotionalTextRejectedErrorKey = 'Error.PromotionalTextRejected';
 const PromotionalTextSafetyUnavailableErrorKey = 'Error.PromotionalTextSafetyUnavailable';
-const ExperienceTitleTooLongErrorKey = 'Error.ExperienceTitleTooLong';
 const PromotionalTextTooLongErrorKey = 'Error.PromotionalTextTooLong';
+const PromotionalTextTruncationWarningKey = 'Message.PromotionalTextMayBeTruncated';
 const CreatorAccountTooYoungErrorKey = 'Error.CreatorAccountTooYoung';
 const hasValidPromotionalTextLength = (value?: string) =>
   (value ?? '').length <= PromotionalTextMaxLength;
-const hasValidExperienceTitleLength = (name?: string, promotionalText?: string) =>
-  (name ?? '').length + (promotionalText ?? '').length <= ExperienceTitleMaxLength;
 
 const FieldHelperText: FunctionComponent<{ children: ReactNode }> = ({ children }) => (
   <span className='text-body-small content-muted'>{children}</span>
@@ -134,6 +134,7 @@ type TGameDetailsPageFormProps = {
   isGenreLocked: boolean;
   genreLockExpirationTime?: Date;
   isPromotionalTextEnabled: boolean;
+  isNameCharacterValidationEnabled: boolean;
   canViewAudienceReach: boolean;
   isSaving: boolean;
   submissionErrorKey: string | null;
@@ -185,6 +186,7 @@ const GameDetailsPageForm: FunctionComponent<TGameDetailsPageFormProps> = ({
   isGenreLocked,
   genreLockExpirationTime,
   isPromotionalTextEnabled,
+  isNameCharacterValidationEnabled,
   canViewAudienceReach,
   isSaving,
   submissionErrorKey,
@@ -199,8 +201,6 @@ const GameDetailsPageForm: FunctionComponent<TGameDetailsPageFormProps> = ({
     handleSubmit,
     reset,
     setValue,
-    getValues,
-    trigger,
     formState: { errors, isValid },
   } = useForm<TGameDetailsPageFormValues>({
     mode: 'onChange',
@@ -301,11 +301,10 @@ const GameDetailsPageForm: FunctionComponent<TGameDetailsPageFormProps> = ({
               required: RequiredErrorKey,
               maxLength: ExperienceNameMaxLength,
               validate: {
-                experienceTitleLength: (value) =>
-                  !isPromotionalTextEnabled ||
-                  hasValidExperienceTitleLength(value, getValues('promotionalText'))
-                    ? true
-                    : ExperienceTitleTooLongErrorKey,
+                nameCharacters: (value) =>
+                  !isNameCharacterValidationEnabled ||
+                  !hasInvalidNameCharacters(value) ||
+                  NameContainsInvalidCharactersErrorKey,
               },
             }}
             render={({ field }) => (
@@ -318,7 +317,7 @@ const GameDetailsPageForm: FunctionComponent<TGameDetailsPageFormProps> = ({
                 hasError={Boolean(errors.name) || nameSubmissionErrorKey !== undefined}
                 error={
                   errors.name?.message === RequiredErrorKey ||
-                  errors.name?.message === ExperienceTitleTooLongErrorKey
+                  errors.name?.message === NameContainsInvalidCharactersErrorKey
                     ? translateConfigureItem(errors.name.message)
                     : nameSubmissionErrorKey !== undefined
                       ? translate(nameSubmissionErrorKey)
@@ -332,12 +331,6 @@ const GameDetailsPageForm: FunctionComponent<TGameDetailsPageFormProps> = ({
                     })}
                   </FieldHelperText>
                 }
-                onChange={(event) => {
-                  field.onChange(event);
-                  if (errors.promotionalText?.type === 'experienceTitleLength') {
-                    void trigger('promotionalText');
-                  }
-                }}
               />
             )}
           />
@@ -350,10 +343,6 @@ const GameDetailsPageForm: FunctionComponent<TGameDetailsPageFormProps> = ({
                 validate: {
                   promotionalTextLength: (value) =>
                     hasValidPromotionalTextLength(value) ? true : PromotionalTextTooLongErrorKey,
-                  experienceTitleLength: (value) =>
-                    hasValidExperienceTitleLength(getValues('name'), value)
-                      ? true
-                      : ExperienceTitleTooLongErrorKey,
                 },
               }}
               render={({ field }) => (
@@ -368,28 +357,27 @@ const GameDetailsPageForm: FunctionComponent<TGameDetailsPageFormProps> = ({
                     promotionalTextSubmissionErrorKey !== undefined
                   }
                   error={
-                    errors.promotionalText?.message === PromotionalTextTooLongErrorKey ||
-                    errors.promotionalText?.message === ExperienceTitleTooLongErrorKey
+                    errors.promotionalText?.message === PromotionalTextTooLongErrorKey
                       ? translateConfigureItem(errors.promotionalText.message)
                       : promotionalTextSubmissionErrorKey !== undefined
                         ? translate(promotionalTextSubmissionErrorKey)
                         : undefined
                   }
                   helperText={
-                    <FieldHelperText>
-                      {translateWithNamespaceHTML(
-                        TranslationNamespace.ConfigureItem,
-                        'Description.PromotionalTextLearnMore',
-                        [PromotionalTextLearnMoreLinkTag],
-                      )}
-                    </FieldHelperText>
+                    (field.value ?? '').length > PromotionalTextTruncationLength ? (
+                      <span className='text-body-small content-system-warning'>
+                        {translate(PromotionalTextTruncationWarningKey)}
+                      </span>
+                    ) : (
+                      <FieldHelperText>
+                        {translateWithNamespaceHTML(
+                          TranslationNamespace.ConfigureItem,
+                          'Description.PromotionalTextLearnMore',
+                          [PromotionalTextLearnMoreLinkTag],
+                        )}
+                      </FieldHelperText>
+                    )
                   }
-                  onChange={(event) => {
-                    field.onChange(event);
-                    if (errors.name?.type === 'experienceTitleLength') {
-                      void trigger('name');
-                    }
-                  }}
                 />
               )}
             />

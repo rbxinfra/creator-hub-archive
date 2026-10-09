@@ -7,3 +7,8 @@ export const isPromotionalTextEnabled = defineFlag({
     name: 'isPromotionalTextEnabled',
     defaultValue: false,
   });
+export const isExperienceNameCharacterValidationEnabled = defineFlag({
+    namespace: 'content-publishing',
+    name: 'isExperienceNameCharacterValidationEnabled',
+    defaultValue: false,
+  });

@@ -43,6 +43,7 @@ import {
   useSnackbar,
   WarningIcon,
 } from '@rbx/ui';
+import { isExperienceNameCharacterValidationEnabled } from '@generated/flags/contentPublishing';
 import { enableMeshTextureApiRemoveIdVerification } from '@generated/flags/gameEngineGeometry';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { useAuthentication } from '@modules/authentication/providers';
@@ -84,6 +85,7 @@ import {
   useUpdateUniverseHostingPolicy,
 } from '../../hooks/useUniverseHostingPolicy';
 import { fetchUserAmpStatusOfEnableMeshTextureApi } from '../../utils/checkConfigureEligibility';
+import hasInvalidNameCharacters from '../../utils/hasInvalidNameCharacters';
 import { mapStateToBannerProps } from '../AudienceControls/audienceBannerProps';
 import AudienceControls from '../AudienceControls/AudienceControls';
 import {
@@ -107,12 +109,10 @@ const DailyPublishLimitReachedDocURL = `${getProductionCreatorHubUrl(process.env
 const SelectEligibilityDocsURL = `${getProductionCreatorHubUrl(process.env.buildTarget)}/docs/production/publishing/kids-and-select#publishing-requirements`;
 
 const PromotionalTextMaxLength = 25;
-const ExperienceTitleMaxLength = 50;
+const PromotionalTextTruncationLength = 12;
 const ExperienceNameMaxLength = 50;
 const hasValidPromotionalTextLength = (value?: string) =>
   (value ?? '').length <= PromotionalTextMaxLength;
-const hasValidExperienceTitleLength = (name?: string, promotionalText?: string) =>
-  (name ?? '').length + (promotionalText ?? '').length <= ExperienceTitleMaxLength;
 
 const ConfigureExperienceRegisterOptions = {
   name: {
@@ -233,6 +233,8 @@ const ConfigureExperienceForm: FunctionComponent<
   // When on, the toggle drops all ID-verification/ownership gating. Stays gated (safe
   // default) until the flag resolves, since `value` is null while `ready` is false.
   const isRemoveIdvEnabled = useFlag(enableMeshTextureApiRemoveIdVerification).value === true;
+  const isNameCharacterValidationEnabled =
+    useFlag(isExperienceNameCharacterValidationEnabled).value === true;
   const [genreLocked, setGenreLocked] = useState(genreLockExpirationTime > new Date());
   const [renderedGenreLockTime, setRenderedGenreLockTime] = useState(genreLockExpirationTime);
 
@@ -256,7 +258,7 @@ const ConfigureExperienceForm: FunctionComponent<
 
   const isPromotionalTextEnabled = usePromotionalTextEnabled(universeConfiguration.promotionalText);
   const promotionalTextLengthError = translate('Error.PromotionalTextTooLong');
-  const experienceTitleLengthError = translate('Error.ExperienceTitleTooLong');
+  const promotionalTextTruncationWarning = translate('Message.PromotionalTextMayBeTruncated');
   const configureExperienceFormDefaultValue = useMemo(() => {
     return {
       name: universeConfiguration.name,
@@ -274,22 +276,13 @@ const ConfigureExperienceForm: FunctionComponent<
     };
   }, [universeConfiguration, isPromotionalTextEnabled, isReleaseStatusEnabled]);
 
-  const {
-    handleSubmit,
-    control,
-    watch,
-    setValue,
-    formState,
-    reset,
-    resetField,
-    trigger,
-    getValues,
-  } = useForm<ConfigureExperienceFormType>({
-    mode: FormMode.OnChange,
-    reValidateMode: FormMode.OnChange,
-    defaultValues: configureExperienceFormDefaultValue,
-    shouldUnregister: true,
-  });
+  const { handleSubmit, control, watch, setValue, formState, reset, resetField, getValues } =
+    useForm<ConfigureExperienceFormType>({
+      mode: FormMode.OnChange,
+      reValidateMode: FormMode.OnChange,
+      defaultValues: configureExperienceFormDefaultValue,
+      shouldUnregister: true,
+    });
   const { isSubmitting, errors, isValid, isValidating, isDirty, dirtyFields } = formState;
 
   useEffect(() => {
@@ -1198,21 +1191,15 @@ const ConfigureExperienceForm: FunctionComponent<
             rules={{
               ...ConfigureExperienceRegisterOptions.name,
               validate: {
-                experienceTitleLength: (value) =>
-                  !isPromotionalTextEnabled ||
-                  hasValidExperienceTitleLength(value, getValues('promotionalText')) ||
-                  experienceTitleLengthError,
+                nameCharacters: (value) =>
+                  !isNameCharacterValidationEnabled ||
+                  !hasInvalidNameCharacters(value) ||
+                  'Error.NameContainsInvalidCharacters',
               },
             }}
             render={({ field }) => (
               <TextField
                 {...field}
-                onChange={(event) => {
-                  field.onChange(event);
-                  if (errors.promotionalText?.type === 'experienceTitleLength') {
-                    void trigger('promotionalText');
-                  }
-                }}
                 error={!!errors.name}
                 fullWidth
                 multiline
@@ -1222,9 +1209,7 @@ const ConfigureExperienceForm: FunctionComponent<
                 label={translate('Label.Name')}
                 helperText={
                   errors.name && errors.name.message
-                    ? errors.name.type === 'experienceTitleLength'
-                      ? errors.name.message
-                      : translate(errors.name.message)
+                    ? translate(errors.name.message)
                     : translate('Message.CharacterLimit', {
                         limit: ExperienceNameMaxLength.toString(),
                       })
@@ -1243,21 +1228,12 @@ const ConfigureExperienceForm: FunctionComponent<
                 validate: {
                   promotionalTextLength: (value) =>
                     hasValidPromotionalTextLength(value) || promotionalTextLengthError,
-                  experienceTitleLength: (value) =>
-                    hasValidExperienceTitleLength(getValues('name'), value) ||
-                    experienceTitleLengthError,
                 },
               }}
               render={({ field }) => (
                 <TextField
                   {...field}
                   value={field.value ?? ''}
-                  onChange={(event) => {
-                    field.onChange(event);
-                    if (errors.name?.type === 'experienceTitleLength') {
-                      void trigger('name');
-                    }
-                  }}
                   error={!!errors.promotionalText}
                   fullWidth
                   id='promotionalText'
@@ -1266,22 +1242,24 @@ const ConfigureExperienceForm: FunctionComponent<
                   helperText={
                     errors.promotionalText && errors.promotionalText.message
                       ? errors.promotionalText.message
-                      : translateHTML('Description.PromotionalTextLearnMore', [
-                          {
-                            opening: 'linkStart',
-                            closing: 'linkEnd',
-                            content(chunks) {
-                              return (
-                                <Link
-                                  href={creatorHub.docs.getMakeExperiencePublicUrl()}
-                                  color='inherit'
-                                  underline='always'>
-                                  {chunks}
-                                </Link>
-                              );
+                      : (field.value ?? '').length > PromotionalTextTruncationLength
+                        ? promotionalTextTruncationWarning
+                        : translateHTML('Description.PromotionalTextLearnMore', [
+                            {
+                              opening: 'linkStart',
+                              closing: 'linkEnd',
+                              content(chunks) {
+                                return (
+                                  <Link
+                                    href={creatorHub.docs.getMakeExperiencePublicUrl()}
+                                    color='inherit'
+                                    underline='always'>
+                                    {chunks}
+                                  </Link>
+                                );
+                              },
                             },
-                          },
-                        ])
+                          ])
                   }
                 />
               )}
