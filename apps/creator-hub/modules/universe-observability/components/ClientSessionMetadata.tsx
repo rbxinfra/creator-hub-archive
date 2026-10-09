@@ -1,9 +1,11 @@
 import type { FC, ReactNode } from 'react';
 import { Fragment, useMemo } from 'react';
+import dynamic from 'next/dynamic';
 import NextLink from 'next/link';
 import { useFlag } from '@rbx/flags';
 import { Button, Divider, Tooltip, TooltipTrigger } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
+import { isClientSessionDetailsV2Enabled as isClientSessionDetailsV2EnabledFlag } from '@generated/flags/creatorAnalytics';
 import { enablePlayerSupport } from '@generated/flags/creatorGameops';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import withNamespaceSwitchedTranslation from '@modules/analytics-translations/withNamespaceSwitchedTranslation';
@@ -29,6 +31,10 @@ import {
   formatClientSessionStartTimeUtc,
 } from '../utils/clientSessionFormatters';
 
+const ClientSessionHeaderSourcesSheet = dynamic(() => import('./ClientSessionHeaderSourcesSheet'), {
+  ssr: false,
+});
+
 type MetadataEntry = {
   readonly label: string;
   readonly value: ReactNode;
@@ -48,6 +54,10 @@ const ClientSessionMetadata: FC<ClientSessionMetadataProps> = ({ universeId, ses
     { universeId },
   );
   const shouldShowPlayerSupportRequests = isPlayerSupportFlagReady && isPlayerSupportEnabled;
+  const { ready: isDetailsV2FlagReady, value: isDetailsV2Enabled } = useFlag(
+    isClientSessionDetailsV2EnabledFlag,
+    { universeId },
+  );
   const closeLabel = translate(translationKey('Action.Close', TranslationNamespace.Controls));
 
   const viewDetailsLabel = tPendingTranslation(
@@ -280,7 +290,10 @@ const ClientSessionMetadata: FC<ClientSessionMetadataProps> = ({ universeId, ses
 
   return (
     <div className='flex items-center gap-small'>
-      {data != null && (
+      {isDetailsV2FlagReady && isDetailsV2Enabled && (
+        <ClientSessionHeaderSourcesSheet universeId={universeId} sessionId={sessionId} />
+      )}
+      {isDetailsV2FlagReady && !isDetailsV2Enabled && data != null && (
         <Button asChild variant='Emphasis' size='Medium'>
           <NextLink
             href={dashboard.getServerManagementDetailsUrl(

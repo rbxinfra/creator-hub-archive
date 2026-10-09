@@ -2,7 +2,7 @@ import type { FC, PropsWithChildren } from 'react';
 import { createContext, useCallback, useContext, useMemo, useState } from 'react';
 
 /** Which component last moved the session's position in time. */
-export type ClientSessionTimelineSource = 'timeline' | 'logs';
+export type ClientSessionTimelineSource = 'timeline' | 'logs' | 'controls';
 
 /**
  * `change` reports a position an interaction is still passing through, such as a scrubber drag.
@@ -28,6 +28,11 @@ export type ClientSessionTimelineContextValue = {
   /** The last position an interaction came to rest at. */
   readonly committedTimestampMs: number | undefined;
   readonly selectTimestamp: (update: ClientSessionTimelineUpdate) => void;
+  /** Whether the timeline controls are stepping the position forward on their own. */
+  readonly isPlaying: boolean;
+  readonly setIsPlaying: (isPlaying: boolean) => void;
+  /** Stops playback and forgets the position, for when the timeline starts describing another span. */
+  readonly resetSelection: () => void;
 };
 
 const ClientSessionTimelineContext = createContext<ClientSessionTimelineContextValue | null>(null);
@@ -41,13 +46,22 @@ const ClientSessionTimelineContext = createContext<ClientSessionTimelineContextV
  * selection also publishes one, and following its own publication would fight the reader who
  * caused it. Use `useExternalClientSessionTimestamp` rather than `selection` to follow a position
  * somewhere else on the page set.
+ *
+ * While playing, the playback owns the position. A reader who moves it themselves — by taking hold
+ * of the timeline scrubber or by scrolling the logs table — pauses the playback, since the two
+ * would otherwise pull the position between them. Neither publishes while it is only following
+ * the playback, so only a reader's own move reaches here.
  */
 export const ClientSessionTimelineProvider: FC<PropsWithChildren> = ({ children }) => {
   const [selection, setSelection] = useState<ClientSessionTimelineSelection>();
   const [committedTimestampMs, setCommittedTimestampMs] = useState<number>();
+  const [isPlaying, setIsPlaying] = useState(false);
 
   const selectTimestamp = useCallback(
     ({ phase, source, timestampMs }: ClientSessionTimelineUpdate) => {
+      if (isPlaying && source !== 'controls') {
+        setIsPlaying(false);
+      }
       setSelection((currentSelection) =>
         currentSelection?.timestampMs === timestampMs && currentSelection.source === source
           ? currentSelection
@@ -57,12 +71,25 @@ export const ClientSessionTimelineProvider: FC<PropsWithChildren> = ({ children 
         setCommittedTimestampMs(timestampMs);
       }
     },
-    [],
+    [isPlaying],
   );
 
+  const resetSelection = useCallback(() => {
+    setIsPlaying(false);
+    setSelection(undefined);
+    setCommittedTimestampMs(undefined);
+  }, []);
+
   const value = useMemo(
-    () => ({ committedTimestampMs, selectTimestamp, selection }),
-    [committedTimestampMs, selectTimestamp, selection],
+    () => ({
+      committedTimestampMs,
+      isPlaying,
+      resetSelection,
+      selectTimestamp,
+      selection,
+      setIsPlaying,
+    }),
+    [committedTimestampMs, isPlaying, resetSelection, selectTimestamp, selection],
   );
 
   return (

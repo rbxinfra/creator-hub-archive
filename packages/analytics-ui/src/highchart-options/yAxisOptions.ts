@@ -93,13 +93,17 @@ export const useLineChartYAxisOptions = ({
   isAnnotationOn,
   minYAxisOverride,
   hasHorizontalBlocks,
+  horizontalBlocksTrackBoundaries,
 }: {
   chartStyleMode: ChartStyleMode;
   yAxisConfigs?: YAxisConfig[];
   isAnnotationOn?: boolean;
   minYAxisOverride?: number;
   hasHorizontalBlocks?: boolean;
+  /** Lane axis positions to rule a grid line at, so each track reads as its own row. */
+  horizontalBlocksTrackBoundaries?: number[];
 }): YAxisOptions[] => {
+  const theme = useChartTheme();
   const defaultYAxisOptions = useDefaultYAxisOptions({
     chartStyleMode,
     isAnnotationOn,
@@ -153,11 +157,37 @@ export const useLineChartYAxisOptions = ({
         ? [defaultYAxisOptions]
         : yAxisConfigs.map(getYAxisOptionsByConfig);
 
+    if (!hasHorizontalBlocks) {
+      return options;
+    }
+
     // Horizontal blocks are positioned as a fraction of the plot height rather
     // than in the units of the series, so they get their own hidden axis. It is
     // appended so the configured axes keep the indexes consumers reference.
-    return hasHorizontalBlocks ? [...options, horizontalBlocksYAxisOptions] : options;
-  }, [defaultYAxisOptions, getYAxisOptionsByConfig, hasHorizontalBlocks, yAxisConfigs]);
+    // To rule lines around tracks it has to be visible, so it opts out of
+    // drawing anything else an axis would.
+    const laneAxisOptions: YAxisOptions = horizontalBlocksTrackBoundaries?.length
+      ? {
+          ...horizontalBlocksYAxisOptions,
+          visible: true,
+          tickPositions: horizontalBlocksTrackBoundaries,
+          gridLineColor: getChartThemedColors(theme).gridLine,
+          gridLineDashStyle: 'ShortDash',
+          gridLineWidth: 1,
+          lineWidth: 0,
+          labels: { enabled: false },
+          title: { text: undefined },
+        }
+      : horizontalBlocksYAxisOptions;
+    return [...options, laneAxisOptions];
+  }, [
+    defaultYAxisOptions,
+    getYAxisOptionsByConfig,
+    hasHorizontalBlocks,
+    horizontalBlocksTrackBoundaries,
+    theme,
+    yAxisConfigs,
+  ]);
 };
 
 export const useAreaChartYAxisOptions = ({

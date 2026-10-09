@@ -1,5 +1,7 @@
 import {
   CLIENT_SESSION_MAX_FRAMES_PER_SECOND,
+  ClientSessionDumpType,
+  type ClientSessionDumpRange,
   type ClientSessionMemorySection,
   type ClientSessionMicroprofilerFrame,
 } from '../types/ClientSessionDump';
@@ -31,6 +33,40 @@ const MEMORY_DRIFT_AMPLITUDE = 0.25;
 const MEMORY_DRIFT_PERIOD_SECONDS = 45;
 const MEMORY_NOISE_MIN = 0.9;
 const MEMORY_NOISE_RANGE = 0.2;
+// Real dumps take a few seconds to arrive, so every mock fetch waits a random 3 to 5 seconds.
+const MOCK_FETCH_MIN_LATENCY_MS = 3000;
+const MOCK_FETCH_LATENCY_RANGE_MS = 2000;
+
+type MockDumpRangeSpec = {
+  readonly type: ClientSessionDumpType;
+  readonly seedSalt: number;
+  readonly minGapSeconds: number;
+  readonly maxGapSeconds: number;
+  readonly minDurationSeconds: number;
+  readonly maxDurationSeconds: number;
+};
+
+// MicroProfiler dumps record a stretch of frames, while memory dumps are snapshots a few seconds
+// long, so each type is captured a handful of times over a session with gaps in between. Each
+// type draws from its own seed, so one type gaining a range does not reshuffle the other.
+const MOCK_DUMP_RANGE_SPECS: readonly MockDumpRangeSpec[] = [
+  {
+    type: ClientSessionDumpType.Microprofiler,
+    seedSalt: 2_654_435_761,
+    minGapSeconds: 60,
+    maxGapSeconds: 240,
+    minDurationSeconds: 15,
+    maxDurationSeconds: 45,
+  },
+  {
+    type: ClientSessionDumpType.Memory,
+    seedSalt: 2_246_822_519,
+    minGapSeconds: 45,
+    maxGapSeconds: 180,
+    minDurationSeconds: 1,
+    maxDurationSeconds: 4,
+  },
+];
 
 type MockMemorySectionSpec = {
   readonly id: string;
@@ -206,4 +242,71 @@ export const getMockMemorySections = (timestampMs: number): ClientSessionMemoryS
   });
 
   return sections;
+};
+
+/**
+ * The ranges a session's dumps were captured over, in order. Ranges sit at seeded offsets from the
+ * session start, so a session still in progress keeps its earlier ranges as its end moves.
+ */
+export const getMockClientSessionDumpRanges = ({
+  sessionStartMs,
+  sessionEndMs,
+}: {
+  readonly sessionStartMs: number;
+  readonly sessionEndMs: number;
+}): ClientSessionDumpRange[] =>
+  MOCK_DUMP_RANGE_SPECS.flatMap(
+    ({ type, seedSalt, minGapSeconds, maxGapSeconds, minDurationSeconds, maxDurationSeconds }) => {
+      const random = createSeededRandom(getSecondIndex(sessionStartMs) ^ seedSalt);
+      const ranges: ClientSessionDumpRange[] = [];
+      let startMs =
+        sessionStartMs + randomInteger(random, 0, maxGapSeconds) * MILLISECONDS_PER_SECOND;
+      while (startMs < sessionEndMs) {
+        const endMs = Math.min(
+          startMs +
+            randomInteger(random, minDurationSeconds, maxDurationSeconds) * MILLISECONDS_PER_SECOND,
+          sessionEndMs,
+        );
+        ranges.push({ type, startTime: new Date(startMs), endTime: new Date(endMs) });
+        startMs =
+          endMs + randomInteger(random, minGapSeconds, maxGapSeconds) * MILLISECONDS_PER_SECOND;
+      }
+      return ranges;
+    },
+  );
+
+const waitForMockFetchLatency = (signal: AbortSignal): Promise<void> =>
+  new Promise((resolve, reject) => {
+    if (signal.aborted) {
+      reject(signal.reason);
+      return;
+    }
+    const onAbort = () => {
+      clearTimeout(timeoutId);
+      reject(signal.reason);
+    };
+    const timeoutId = setTimeout(
+      () => {
+        signal.removeEventListener('abort', onAbort);
+        resolve();
+      },
+      MOCK_FETCH_MIN_LATENCY_MS + Math.random() * MOCK_FETCH_LATENCY_RANGE_MS,
+    );
+    signal.addEventListener('abort', onAbort, { once: true });
+  });
+
+export const fetchMockMicroprofilerFrames = async (
+  timestampMs: number,
+  signal: AbortSignal,
+): Promise<ClientSessionMicroprofilerFrame[]> => {
+  await waitForMockFetchLatency(signal);
+  return getMockMicroprofilerFrames(timestampMs);
+};
+
+export const fetchMockMemorySections = async (
+  timestampMs: number,
+  signal: AbortSignal,
+): Promise<ClientSessionMemorySection[]> => {
+  await waitForMockFetchLatency(signal);
+  return getMockMemorySections(timestampMs);
 };

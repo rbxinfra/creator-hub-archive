@@ -1,9 +1,15 @@
 /* oxlint-disable typescript/no-deprecated -- Client Sessions explicitly opts into evaluating the experimental ChartWithTimelineScrubber. */
 
-import type { FC } from 'react';
-import { useCallback, useMemo } from 'react';
-import type { SingleLineSeries, YAxisConfig } from '@rbx/analytics-ui';
+import type { FC, ReactNode } from 'react';
+import { useCallback, useMemo, useRef } from 'react';
+import type {
+  HorizontalBlock,
+  HorizontalBlocks,
+  SingleLineSeries,
+  YAxisConfig,
+} from '@rbx/analytics-ui';
 import {
+  ChartColor,
   ChartStyleMode,
   ChartWithTimelineScrubber,
   EmptyChart,
@@ -15,24 +21,29 @@ import { Locale, useLocalization, useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import withNamespaceSwitchedTranslation from '@modules/analytics-translations/withNamespaceSwitchedTranslation';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
+import useComponentSize from '@modules/charts-generic/components/useComponentSize';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import {
   useClientSessionTimeline,
   useExternalClientSessionTimestamp,
 } from '../context/ClientSessionTimelineContext';
-import useClientSessionMetadata from '../hooks/useClientSessionMetadata';
+import useClientSessionDumpRanges from '../hooks/useClientSessionDumpRanges';
+import useClientSessionTimelineBounds from '../hooks/useClientSessionTimelineBounds';
+import { ClientSessionDetailsSide } from '../types/ClientSessionDetailsSide';
+import { ClientSessionDumpType, type ClientSessionDumpRange } from '../types/ClientSessionDump';
 import { MILLISECONDS_PER_MINUTE } from '../utils/clientSessionFormatters';
 
-const CHART_HEIGHT = 100;
+// Just above the 150px `maxHeight` responsive rule, which would fold each dump range's tooltip into
+// one shared tooltip, with room left over for the legend `ChartStyleMode.Normal` renders below.
+const CHART_HEIGHT = 151;
 const MILLISECONDS_PER_SECOND = 1000;
 // The axis is ruled in minutes; the scrubber snaps per second so a drag can land between ticks.
 const TIMELINE_STEP_MS = MILLISECONDS_PER_SECOND;
-// A session that just started has no span to scrub over yet, and an axis whose ends meet leaves
-// the scrubber without anywhere to travel.
-const MINIMUM_TIMELINE_SPAN_MS = MILLISECONDS_PER_MINUTE;
-// Ticks stay a whole number of minutes apart, widening past a single minute only so that a long
-// session does not rule its axis into hundreds of labels.
-const MAXIMUM_TICK_COUNT = 16;
+// Wide enough for a localized time label such as "10:07 AM", with room to spare on either side.
+const MINIMUM_TICK_SPACING_PX = 96;
+// Each new width re-rules the axis, which costs the chart a full update, so a resize does it at
+// most this often.
+const RESIZE_THROTTLE_MS = 100;
 
 // The timeline and session metadata drawer both use the creator's local clock.
 export const TIMELINE_AXIS_TIME_FORMAT_OPTIONS: Intl.DateTimeFormatOptions = {
@@ -58,15 +69,28 @@ const TIMELINE_PLACEHOLDER_SERIES: SingleLineSeries<number, number> = {
   showInLegend: false,
 };
 
-// Hoisted rather than inlined in the JSX: a fresh object each render defeats `LineChart`'s memo,
-// and the chart would run a full `chart.update` for every value the scrubber emits.
-const TIMELINE_DATA = { series: [TIMELINE_PLACEHOLDER_SERIES] };
+const TIMELINE_SERIES = [TIMELINE_PLACEHOLDER_SERIES];
+const DUMP_RANGE_COLORS: Record<ClientSessionDumpType, ChartColor> = {
+  [ClientSessionDumpType.Microprofiler]: ChartColor.Orange,
+  [ClientSessionDumpType.Memory]: ChartColor.Green,
+};
 const TIMELINE_X_AXIS_TYPE = { type: 'datetime', granularity: XAxisGranularity.Minute } as const;
 const HIDDEN_Y_AXIS_CONFIGS = [{ visible: false }] satisfies YAxisConfig[];
 
-const getTimelineTickPositions = ([start, end]: [number, number]): number[] => {
-  const spanMinutes = Math.max(1, Math.ceil((end - start) / MILLISECONDS_PER_MINUTE));
-  const intervalMs = Math.ceil(spanMinutes / (MAXIMUM_TICK_COUNT - 1)) * MILLISECONDS_PER_MINUTE;
+/**
+ * Ticks stay a whole number of minutes apart, widening past a single minute only as far as it
+ * takes for every label to get `MINIMUM_TICK_SPACING_PX` of the axis's `widthPx`. Highcharts sizes
+ * every label by the average tick spacing, so it would not catch two ticks closer than that.
+ */
+export const getTimelineTickPositions = (
+  [start, end]: [number, number],
+  widthPx: number,
+): number[] => {
+  const spanMs = end - start;
+  const maximumIntervalCount = Math.max(1, Math.floor(widthPx / MINIMUM_TICK_SPACING_PX));
+  const spanMinutes = Math.max(1, Math.ceil(spanMs / MILLISECONDS_PER_MINUTE));
+  const intervalMs = Math.ceil(spanMinutes / maximumIntervalCount) * MILLISECONDS_PER_MINUTE;
+  const minimumGapMs = widthPx > 0 ? (MINIMUM_TICK_SPACING_PX / widthPx) * spanMs : spanMs;
   const positions: number[] = [];
   for (let tick = start; tick < end; tick += intervalMs) {
     positions.push(tick);
@@ -74,20 +98,42 @@ const getTimelineTickPositions = ([start, end]: [number, number]): number[] => {
 
   // A session almost never ends on a whole interval, so stepping alone leaves the last stretch of
   // the ruler unmarked. Close it off at the real end instead, and drop the tick before it when the
-  // remainder is only a sliver, since those two labels would otherwise sit on top of each other.
-  if (end - (positions[positions.length - 1] ?? start) <= intervalMs / 2) {
+  // two would sit closer than a label needs, since their labels would otherwise overlap.
+  if (positions.length > 1 && end - (positions[positions.length - 1] ?? start) < minimumGapMs) {
     positions.pop();
   }
   positions.push(end);
   return positions;
 };
 
+// A dump type with no ranges stays out of the legend rather than announcing data it lacks.
+const getDumpRangeBlocks = (
+  dumpRanges: readonly ClientSessionDumpRange[],
+  namesByType: Record<ClientSessionDumpType, string>,
+): Array<HorizontalBlock<number>> =>
+  Object.values(ClientSessionDumpType).flatMap((type) => {
+    const dataPoints = dumpRanges
+      .filter((range) => range.type === type)
+      .map(({ startTime, endTime }): [number, number] => [startTime.getTime(), endTime.getTime()]);
+    return dataPoints.length === 0
+      ? []
+      : [
+          {
+            id: `${type}-ranges`,
+            name: namesByType[type],
+            color: DUMP_RANGE_COLORS[type],
+            dataPoints,
+          },
+        ];
+  });
+
 type ClientSessionTimelineProps = {
   readonly universeId: number | undefined;
   readonly sessionId: string | undefined;
+  readonly side: ClientSessionDetailsSide;
 };
 
-const ClientSessionTimeline: FC<ClientSessionTimelineProps> = ({ universeId, sessionId }) => {
+const ClientSessionTimeline: FC<ClientSessionTimelineProps> = ({ universeId, sessionId, side }) => {
   const { locale } = useLocalization();
   const { selectTimestamp } = useClientSessionTimeline();
   // Follow only the positions something else on the page set. Reading its own publications back
@@ -107,28 +153,19 @@ const ClientSessionTimeline: FC<ClientSessionTimelineProps> = ({ universeId, ses
   );
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
   const {
-    data: metadata,
-    dataUpdatedAt,
+    bounds: timelineBounds,
     isError,
     isPending,
-  } = useClientSessionMetadata({ universeId, sessionId });
+  } = useClientSessionTimelineBounds({ universeId, sessionId, side });
+  const { data: clientDumpRanges } = useClientSessionDumpRanges({ universeId, sessionId });
+  // Dumps are captured on the client, so the server's timeline has none to mark.
+  const dumpRanges = side === ClientSessionDetailsSide.Client ? clientDumpRanges : undefined;
 
-  const timelineBounds = useMemo<[number, number] | undefined>(() => {
-    if (!metadata) {
-      return undefined;
-    }
-
-    const start = metadata.startedTime.getTime();
-    // A session still in progress reports no duration, so its timeline runs up to the moment the
-    // metadata was read. Reading the clock during render would instead move the axis on every
-    // re-render, and each move costs the chart a full `chart.update`.
-    const end =
-      metadata.durationMilliseconds == null ? dataUpdatedAt : start + metadata.durationMilliseconds;
-    return [start, Math.max(end, start + MINIMUM_TIMELINE_SPAN_MS)];
-  }, [dataUpdatedAt, metadata]);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const { width: containerWidth } = useComponentSize(containerRef, RESIZE_THROTTLE_MS);
   const timelineTickPositions = useMemo(
-    () => (timelineBounds ? getTimelineTickPositions(timelineBounds) : undefined),
-    [timelineBounds],
+    () => (timelineBounds ? getTimelineTickPositions(timelineBounds, containerWidth) : undefined),
+    [containerWidth, timelineBounds],
   );
 
   const axisTimeFormatter = useMemo(
@@ -167,41 +204,82 @@ const ClientSessionTimeline: FC<ClientSessionTimelineProps> = ({ universeId, ses
     'Error shown when the metadata a client session timeline spans fails to load.',
     translationKey('Message.ClientSessionTimelineLoadError', TranslationNamespace.ServerManagement),
   );
-
-  if (isError) {
-    return <p className='text-body-medium content-muted margin-none'>{timelineErrorLabel}</p>;
-  }
-
-  if (isPending || !timelineBounds || !timelineTickPositions) {
-    return <EmptyChart height={CHART_HEIGHT} />;
-  }
-
-  return (
-    <ChartWithTimelineScrubber
-      ariaLabel={timelinePositionLabel}
-      // A session is read from its beginning, and the logs table below opens on its oldest row,
-      // so the page describes the start of the session until a reader moves somewhere else.
-      defaultValue={timelineBounds[0]}
-      formatValue={formatTimelineValue}
-      max={timelineBounds[1]}
-      min={timelineBounds[0]}
-      onValueChange={handleValueChange}
-      onValueCommit={handleValueCommit}
-      step={TIMELINE_STEP_MS}
-      value={externalTimestampMs}>
-      <LineChart
-        chartStyleMode={ChartStyleMode.Normal}
-        data={TIMELINE_DATA}
-        height={CHART_HEIGHT}
-        tooltipFormatters={tooltipFormatters}
-        xAxisBounds={timelineBounds}
-        xAxisFormatter={formatTimelineAxisValue}
-        xAxisTickPositions={timelineTickPositions}
-        xAxisType={TIMELINE_X_AXIS_TYPE}
-        yAxisConfigs={HIDDEN_Y_AXIS_CONFIGS}
-      />
-    </ChartWithTimelineScrubber>
+  const microprofilerDumpAvailableLabel = tPendingTranslation(
+    'MicroProfiler dump available',
+    'Legend label for the stretches of a client session timeline a MicroProfiler dump was captured over.',
+    translationKey(
+      'Label.ClientSessionTimelineMicroprofilerDumpAvailable',
+      TranslationNamespace.ServerManagement,
+    ),
   );
+  const memoryDumpAvailableLabel = tPendingTranslation(
+    'Memory dump available',
+    'Legend label for the stretches of a client session timeline a memory dump was captured over.',
+    translationKey(
+      'Label.ClientSessionTimelineMemoryDumpAvailable',
+      TranslationNamespace.ServerManagement,
+    ),
+  );
+
+  // Memoized rather than built inline in the JSX: a fresh object each render defeats `LineChart`'s
+  // memo, and the chart would run a full `chart.update` for every value the scrubber emits.
+  const timelineData = useMemo(
+    () => ({
+      series: TIMELINE_SERIES,
+      // Each dump type gets its own track, so a memory dump captured during a MicroProfiler
+      // range stays visible instead of hiding behind it.
+      horizontalBlocks: {
+        type: 'multi_tracks',
+        blocks: getDumpRangeBlocks(dumpRanges ?? [], {
+          [ClientSessionDumpType.Microprofiler]: microprofilerDumpAvailableLabel,
+          [ClientSessionDumpType.Memory]: memoryDumpAvailableLabel,
+        }),
+      } satisfies HorizontalBlocks<number>,
+    }),
+    [dumpRanges, memoryDumpAvailableLabel, microprofilerDumpAvailableLabel],
+  );
+
+  let timeline: ReactNode;
+  if (isError) {
+    timeline = <p className='text-body-medium content-muted margin-none'>{timelineErrorLabel}</p>;
+  } else if (isPending || !timelineBounds || !timelineTickPositions) {
+    timeline = <EmptyChart height={CHART_HEIGHT} />;
+  } else {
+    timeline = (
+      // Keyed by side so switching opens the scrubber at the start of the span it now describes.
+      // Only the chart remounts: the container below stays, so the axis keeps its measured width
+      // instead of being ruled for no width for a frame.
+      <ChartWithTimelineScrubber
+        key={side}
+        ariaLabel={timelinePositionLabel}
+        // A session is read from its beginning, and the logs table below opens on its oldest row,
+        // so the page describes the start of the session until a reader moves somewhere else.
+        defaultValue={timelineBounds[0]}
+        formatValue={formatTimelineValue}
+        max={timelineBounds[1]}
+        min={timelineBounds[0]}
+        onValueChange={handleValueChange}
+        onValueCommit={handleValueCommit}
+        step={TIMELINE_STEP_MS}
+        value={externalTimestampMs}>
+        <LineChart
+          chartStyleMode={ChartStyleMode.Normal}
+          data={timelineData}
+          height={CHART_HEIGHT}
+          legendAlign='left'
+          tooltipFormatters={tooltipFormatters}
+          xAxisBounds={timelineBounds}
+          xAxisFormatter={formatTimelineAxisValue}
+          xAxisTickPositions={timelineTickPositions}
+          xAxisType={TIMELINE_X_AXIS_TYPE}
+          yAxisConfigs={HIDDEN_Y_AXIS_CONFIGS}
+        />
+      </ChartWithTimelineScrubber>
+    );
+  }
+
+  // Stays mounted through loading so the axis width is already measured when the chart draws.
+  return <div ref={containerRef}>{timeline}</div>;
 };
 
 export default withNamespaceSwitchedTranslation(ClientSessionTimeline, [

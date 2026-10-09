@@ -23,6 +23,8 @@ import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { CARD_GRID_CARD_CONTENT_HEIGHT_PX } from '../card-grid/utils/cardGridLayout';
 import useClientSessionMicroprofilerDump from '../hooks/useClientSessionMicroprofilerDump';
 import { CLIENT_SESSION_MAX_FRAMES_PER_SECOND } from '../types/ClientSessionDump';
+import { FRESH_DUMP_CLASS_NAME, STALE_DUMP_CLASS_NAME } from '../utils/clientSessionDumpStaleness';
+import ClientSessionDumpLoadingIndicator from './ClientSessionDumpLoadingIndicator';
 
 const NO_CHART_SUMMARIES: SingleChartCardContainerProps['chartSummarySpecs'] = [];
 const LINEAR_X_AXIS_TYPE = { type: 'linear' } as const;
@@ -44,8 +46,10 @@ const ClientSessionMicroprofilerDumpChart: FC<ClientSessionMicroprofilerDumpChar
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
   const {
     data: frames,
+    isAvailable,
     isError,
     isPending,
+    isStale,
   } = useClientSessionMicroprofilerDump({
     universeId,
     sessionId,
@@ -55,6 +59,14 @@ const ClientSessionMicroprofilerDumpChart: FC<ClientSessionMicroprofilerDumpChar
     'Frame time',
     'Series label for frame duration in a client session MicroProfiler dump.',
     translationKey('Label.ClientSessionFrameTime', TranslationNamespace.ServerManagement),
+  );
+  const notCapturedLabel = tPendingTranslation(
+    'No MicroProfiler dump was captured during this second.',
+    'Empty state for a client session MicroProfiler dump when the selected second falls outside every captured range.',
+    translationKey(
+      'Message.ClientSessionMicroprofilerNotCaptured',
+      TranslationNamespace.ServerManagement,
+    ),
   );
   const noFramesLabel = tPendingTranslation(
     'No frames were rendered during this second.',
@@ -80,11 +92,14 @@ const ClientSessionMicroprofilerDumpChart: FC<ClientSessionMicroprofilerDumpChar
     if (isPending) {
       return { status: ChartAbnormalStatus.Loading };
     }
+    if (!isAvailable) {
+      return { status: ChartAbnormalStatus.NoData, description: notCapturedLabel };
+    }
     if (!frames?.length) {
       return { status: ChartAbnormalStatus.NoData, description: noFramesLabel };
     }
     return undefined;
-  }, [frames, isError, isPending, loadErrorLabel, noFramesLabel]);
+  }, [frames, isAvailable, isError, isPending, loadErrorLabel, noFramesLabel, notCapturedLabel]);
 
   const data = useMemo(
     () => ({
@@ -133,18 +148,21 @@ const ClientSessionMicroprofilerDumpChart: FC<ClientSessionMicroprofilerDumpChar
     <SingleChartCardContainer
       abnormalState={abnormalState}
       chartSummarySpecs={NO_CHART_SUMMARIES}
+      headerActions={isStale ? <ClientSessionDumpLoadingIndicator /> : undefined}
       titleLabel={titleLabel}>
-      <ColumnChart
-        chartStyleMode={ChartStyleMode.Normal}
-        data={data}
-        height={CARD_GRID_CARD_CONTENT_HEIGHT_PX}
-        stacking={false}
-        tooltipFormatters={tooltipFormatters}
-        xAxisBounds={X_AXIS_BOUNDS}
-        xAxisFormatter={formatXAxis}
-        xAxisType={LINEAR_X_AXIS_TYPE}
-        yAxisConfig={yAxisConfig}
-      />
+      <div aria-busy={isStale} className={isStale ? STALE_DUMP_CLASS_NAME : FRESH_DUMP_CLASS_NAME}>
+        <ColumnChart
+          chartStyleMode={ChartStyleMode.Normal}
+          data={data}
+          height={CARD_GRID_CARD_CONTENT_HEIGHT_PX}
+          stacking={false}
+          tooltipFormatters={tooltipFormatters}
+          xAxisBounds={X_AXIS_BOUNDS}
+          xAxisFormatter={formatXAxis}
+          xAxisType={LINEAR_X_AXIS_TYPE}
+          yAxisConfig={yAxisConfig}
+        />
+      </div>
     </SingleChartCardContainer>
   );
 };

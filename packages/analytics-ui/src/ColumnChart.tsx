@@ -30,7 +30,7 @@ import type { YAxisConfig } from './highchart-options/yAxisOptions';
 import { useColumnChartYAxisOptions } from './highchart-options/yAxisOptions';
 import showLocalizedTime from './showLocalizedTimeForGranularity';
 import useChartTheme from './theme/useChartTheme';
-import type { ChartDependencyStatus } from './types/BaseChart';
+import type { ChartDependencyStatus, ChartLegendAlign } from './types/BaseChart';
 import { ChartStyleMode, ChartType, SeriesDataTypes } from './types/BaseChart';
 import type {
   CategoricalSingleColumnSeries,
@@ -68,6 +68,8 @@ type ColumnChartProps<CategoricalX extends string, X extends number, Y extends n
   yAxisConfig?: YAxisConfig;
 
   stacking?: boolean;
+  /** Where the legend sits along the bottom of the chart. Centered when omitted. */
+  legendAlign?: ChartLegendAlign;
 
   chartStyleMode?: ChartStyleMode;
   /**
@@ -96,6 +98,7 @@ const ColumnChart = <CategoricalX extends string, X extends number, Y extends nu
   onChartDependencyStatus,
   tooltipFormatters,
   stacking = true,
+  legendAlign,
   chartStyleMode = ChartStyleMode.Normal,
 }: ColumnChartProps<CategoricalX, X, Y>) => {
   const theme = useChartTheme();
@@ -255,6 +258,7 @@ const ColumnChart = <CategoricalX extends string, X extends number, Y extends nu
 
   const legendTitleAndCreditOptions = useLegendTitleAndCreditOptions({
     chartStyleMode,
+    legendAlign,
   });
   const smallHeightResponsiveRulesOptions = useSmallHeightResponsiveRulesOptions();
   const narrowWidthResponsiveRulesOptions = useNarrowWidthResponsiveRulesOptions();

@@ -2,16 +2,18 @@ import { useMemo } from 'react';
 import type { CreditsOptions, LegendOptions, TitleOptions } from 'highcharts';
 import { getChartThemedColors } from '../color';
 import useChartTheme from '../theme/useChartTheme';
-import { ChartStyleMode } from '../types/BaseChart';
+import { ChartStyleMode, type ChartLegendAlign } from '../types/BaseChart';
 import { escapeHtmlFn, escapeHtmlString } from '../utils/escape-html';
 import sanitizeImageUrl from '../utils/sanitize-url';
 
 const useLegendTitleAndCreditOptions = ({
   chartStyleMode,
   forceHideLegends,
+  legendAlign,
 }: {
   chartStyleMode: ChartStyleMode;
   forceHideLegends?: boolean;
+  legendAlign?: ChartLegendAlign;
 }): {
   legend: LegendOptions;
   title: TitleOptions;
@@ -22,6 +24,9 @@ const useLegendTitleAndCreditOptions = ({
     return {
       legend: {
         enabled: forceHideLegends ? false : chartStyleMode !== ChartStyleMode.Minimal,
+        // Left unset unless asked for, so every chart that does not choose keeps Highcharts'
+        // centered legend.
+        ...(legendAlign === undefined ? {} : { align: legendAlign }),
         itemStyle: {
           color: getChartThemedColors(theme).legendText,
           fontSize: '12px',
@@ -58,7 +63,7 @@ const useLegendTitleAndCreditOptions = ({
       title: { style: { display: 'none' } },
       credits: { enabled: false },
     };
-  }, [chartStyleMode, forceHideLegends, theme]);
+  }, [chartStyleMode, forceHideLegends, legendAlign, theme]);
 };
 
 export type MapChartLegendLabelFormatter = ({ from, to }: { from?: number; to?: number }) => string;

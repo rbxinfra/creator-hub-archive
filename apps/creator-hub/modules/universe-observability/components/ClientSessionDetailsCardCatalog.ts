@@ -12,7 +12,7 @@ import ClientSessionTimelineLogsTable from './ClientSessionTimelineLogsTable';
 export const ClientSessionDetailsCardId = {
   Microprofiler: 'microprofiler',
   Memory: 'memory',
-  Logs: 'logs',
+  ClientLogs: 'clientLogs',
 } as const;
 
 export type ClientSessionDetailsCardId =
@@ -89,14 +89,14 @@ const CLIENT_SESSION_DETAILS_CARD_SPECS: readonly ClientSessionDetailsCardSpec[]
       ),
   },
   {
-    id: ClientSessionDetailsCardId.Logs,
+    id: ClientSessionDetailsCardId.ClientLogs,
     Component: ClientSessionTimelineLogsTable,
     defaultEnabled: true,
     title: (tPendingTranslation) =>
       tPendingTranslation(
-        'Logs',
-        'Section heading for logs from an individual client session.',
-        translationKey('Heading.ClientSessionLogs', TranslationNamespace.ServerManagement),
+        'Client logs',
+        'Heading and source-picker label for the logs the player client reported during a client session.',
+        translationKey('Heading.ClientSessionClientLogs', TranslationNamespace.ServerManagement),
       ),
   },
 ];

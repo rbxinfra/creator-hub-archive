@@ -1,4 +1,3 @@
-import { useDeferredValue } from 'react';
 import { useClientSessionTimeline } from '../context/ClientSessionTimelineContext';
 import { MILLISECONDS_PER_SECOND } from '../utils/clientSessionFormatters';
 import useClientSessionMetadata from './useClientSessionMetadata';
@@ -9,19 +8,15 @@ type UseClientSessionDumpSecondParams = {
 };
 
 /**
- * The second of the session a dump chart describes. Dumps follow every position a scrubber drag
- * passes through, not only where it comes to rest, and describe the start of the session until a
- * reader moves elsewhere.
- *
- * The position is deferred so the scrubber repaints under the reader's hand first, and chart
- * renders that a faster drag has already moved past are dropped rather than queued.
+ * The second of the session a dump chart describes. Dumps are fetched per second, so they follow
+ * only where an interaction comes to rest, not every position a scrubber drag passes through, and
+ * describe the start of the session until a reader moves elsewhere.
  */
 const useClientSessionDumpSecond = ({
   universeId,
   sessionId,
 }: UseClientSessionDumpSecondParams) => {
-  const { selection } = useClientSessionTimeline();
-  const selectedTimestampMs = useDeferredValue(selection?.timestampMs);
+  const { committedTimestampMs } = useClientSessionTimeline();
   const {
     data: metadata,
     isError,
@@ -30,7 +25,7 @@ const useClientSessionDumpSecond = ({
     universeId,
     sessionId,
   });
-  const timestampMs = selectedTimestampMs ?? metadata?.startedTime.getTime();
+  const timestampMs = committedTimestampMs ?? metadata?.startedTime.getTime();
 
   if (timestampMs === undefined) {
     return { secondStartMs: undefined, isError, isPending: !isError && isPending };

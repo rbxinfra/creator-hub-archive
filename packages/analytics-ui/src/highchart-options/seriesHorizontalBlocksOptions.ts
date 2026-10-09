@@ -1,12 +1,14 @@
 import type {
+  Chart,
   FormatterCallbackFunction,
   Point,
   SeriesXrangeOptions,
   XrangePointOptionsObject,
 } from 'highcharts';
+import Highcharts from 'highcharts';
 import { getChartColorHexString } from '../color';
 import type { ChartTheme } from '../theme/chartTheme';
-import type { HorizontalBlock } from '../types/LineChart';
+import type { HorizontalBlock, HorizontalBlocks } from '../types/LineChart';
 import { horizontalBlocksYAxisId } from './yAxisOptions';
 
 // Block height as a fraction of the plot height, capped so tall charts don't get
@@ -14,28 +16,212 @@ import { horizontalBlocksYAxisId } from './yAxisOptions';
 const BlockHeightFraction = 0.1;
 const BlockMaxHeightPx = 14;
 
-// Clearance between the bottom of a block and the x-axis. Highcharts centers a
-// block on its `y`, so the lane sits half a block above the gap. Once
-// `BlockMaxHeightPx` caps the height the clearance grows past this fraction,
-// which only ever moves blocks further off the axis.
+// Blocks shorter than this on screen are widened evenly about their center, so a
+// block lasting a moment of a long range is still wide enough to hover or click.
+const BlockMinWidthPx = 8;
+
+// Clearance between the bottom of a single track's blocks and the x-axis.
+// Highcharts centers a block on its `y`, so the lane sits half a block above
+// the gap. Once `BlockMaxHeightPx` caps the height the clearance grows past this
+// fraction, which only ever moves blocks further off the axis.
 const BlockAxisGapFraction = 0.02;
-const BlockLaneY = BlockHeightFraction / 2 + BlockAxisGapFraction;
+
+// Multiple tracks are ruled into rows, and a block fills this share of its row
+// so the rest pads it evenly from the lines above and below. Once
+// `BlockMaxHeightPx` caps the block height, the padding grows instead.
+const TrackBlockShareOfRow = 0.75;
+const TrackRowFraction = 0.15;
+// Clearance between the x-axis and the line under the first row.
+const TrackAxisGapFraction = 0.01;
+
+const hasDrawableBlock = <X>({ dataPoints }: HorizontalBlock<X>): boolean =>
+  dataPoints.some(([, end]) => end !== null);
+
+/**
+ * The track each category is drawn on, counted up from the x-axis. Multiple
+ * tracks give each color the track of its first category; a category without a
+ * color is painted from the chart palette, so it never shares a track. A
+ * category with nothing to draw takes no track, so it leaves no empty row.
+ */
+const getTrackIndexes = <X>({
+  type,
+  blocks,
+}: HorizontalBlocks<X>): { trackIndexes: number[]; trackCount: number } => {
+  if (type === 'single_track') {
+    return { trackIndexes: blocks.map(() => 0), trackCount: 1 };
+  }
+
+  const trackIndexByColor = new Map<HorizontalBlock<X>['color'], number>();
+  let trackCount = 0;
+  const trackIndexes = blocks.map((category) => {
+    const { color } = category;
+    if (!hasDrawableBlock(category)) {
+      return 0;
+    }
+    if (color === undefined) {
+      trackCount += 1;
+      return trackCount - 1;
+    }
+    const existingTrackIndex = trackIndexByColor.get(color);
+    if (existingTrackIndex !== undefined) {
+      return existingTrackIndex;
+    }
+    trackIndexByColor.set(color, trackCount);
+    trackCount += 1;
+    return trackCount - 1;
+  });
+  return { trackIndexes, trackCount };
+};
+
+/**
+ * Where each category's blocks sit on the lane axis, which spans the plot
+ * height from 0 to 1, and where the lines between multiple tracks fall.
+ */
+const getTrackLayout = <X>(
+  horizontalBlocks: HorizontalBlocks<X>,
+): {
+  trackIndexes: number[];
+  blockHeight: number;
+  getTrackY: (trackIndex: number) => number;
+  boundaries: number[];
+} => {
+  const { trackIndexes, trackCount } = getTrackIndexes(horizontalBlocks);
+  if (horizontalBlocks.type === 'single_track') {
+    return {
+      trackIndexes,
+      blockHeight: BlockHeightFraction,
+      getTrackY: () => BlockAxisGapFraction + BlockHeightFraction / 2,
+      boundaries: [],
+    };
+  }
+
+  // Rows shrink only when there are too many to stack within the plot.
+  const rowHeight = Math.min(
+    TrackRowFraction,
+    (1 - TrackAxisGapFraction) / Math.max(1, trackCount),
+  );
+  return {
+    trackIndexes,
+    blockHeight: rowHeight * TrackBlockShareOfRow,
+    getTrackY: (trackIndex) => TrackAxisGapFraction + (trackIndex + 0.5) * rowHeight,
+    boundaries:
+      trackCount === 0
+        ? []
+        : Array.from(
+            { length: trackCount + 1 },
+            (_, index) => TrackAxisGapFraction + index * rowHeight,
+          ),
+  };
+};
+
+/**
+ * Where the lane axis rules a grid line around each of multiple tracks, as
+ * fractions of the plot height: one below every row and one above the last, so
+ * each track reads as its own row. A single track is left unruled, as it always
+ * has been.
+ */
+export const getHorizontalBlocksTrackBoundaries = <X>(
+  horizontalBlocks: HorizontalBlocks<X>,
+): number[] => getTrackLayout(horizontalBlocks).boundaries;
+
+// An xrange point draws its block as a `rect` inside the point's group.
+const getBlockShape = ({ graphic }: Point): Highcharts.SVGElement | undefined => {
+  const shape: unknown = graphic && 'rect' in graphic ? graphic.rect : undefined;
+  return shape instanceof Highcharts.SVGElement ? shape : undefined;
+};
+
+// A 1px grid line is drawn through the middle of a pixel row, at `row + 0.5`.
+const getGridLineRow = (axis: Highcharts.Axis, position: number): number | undefined => {
+  const path = axis.ticks[position]?.gridLine?.element.getAttribute('d') ?? '';
+  const [, y] = path.match(/-?\d+(?:\.\d+)?/g)?.map(Number) ?? [];
+  return y === undefined ? undefined : Math.floor(y);
+};
+
+/**
+ * The pixel rows a block of about `height` rows fills to sit midway between the
+ * grid lines drawn on `upperLineRow` and `lowerLineRow`. When the rows left
+ * over cannot be split evenly, the block grows a row, or loses one when growing
+ * would leave it touching a line.
+ */
+export const centerBlockBetweenLineRows = ({
+  upperLineRow,
+  lowerLineRow,
+  height,
+}: {
+  upperLineRow: number;
+  lowerLineRow: number;
+  height: number;
+}): { top: number; height: number } => {
+  const freeRows = lowerLineRow - upperLineRow - 1;
+  let centeredHeight = Math.max(0, Math.min(Math.round(height), freeRows));
+  if ((freeRows - centeredHeight) % 2 !== 0) {
+    centeredHeight += freeRows - centeredHeight >= 3 ? 1 : -1;
+  }
+  return { top: upperLineRow + 1 + (freeRows - centeredHeight) / 2, height: centeredHeight };
+};
+
+/**
+ * Highcharts rounds each block's top edge, its height, and each grid line to
+ * whole pixels on its own, so a block in a short row can land a pixel closer
+ * to one of its lines than the other. Once a chart with multiple tracks has
+ * drawn, this moves every block to the middle of the pixel rows between the
+ * lines it was ruled with, growing it a pixel (or trimming one when there is
+ * no room) when the space left over cannot be split evenly.
+ */
+export const centerHorizontalBlocksInTracks = (chart: Chart): void => {
+  const laneAxis = chart.yAxis.find(({ options }) => options.id === horizontalBlocksYAxisId);
+  const boundaries = laneAxis?.tickPositions;
+  if (!laneAxis || !boundaries || boundaries.length < 2) {
+    return;
+  }
+
+  for (const series of laneAxis.series) {
+    for (const point of series.points) {
+      const shape = getBlockShape(point);
+      const pointY = point.y;
+      const height: unknown = point.shapeArgs?.height;
+      const rowIndex =
+        pointY === undefined || pointY === null
+          ? -1
+          : boundaries.findIndex(
+              (boundary, index) => boundary < pointY && pointY < (boundaries[index + 1] ?? 0),
+            );
+      const lowerLineRow = getGridLineRow(laneAxis, boundaries[rowIndex] ?? Number.NaN);
+      const upperLineRow = getGridLineRow(laneAxis, boundaries[rowIndex + 1] ?? Number.NaN);
+      if (
+        !shape ||
+        typeof height !== 'number' ||
+        lowerLineRow === undefined ||
+        upperLineRow === undefined
+      ) {
+        continue;
+      }
+
+      // Each redraw puts the block back where Highcharts placed it, and this
+      // runs again after it, so the block never stays off center.
+      const centered = centerBlockBetweenLineRows({ upperLineRow, lowerLineRow, height });
+      shape.attr({ y: centered.top - chart.plotTop, height: centered.height });
+    }
+  }
+};
 
 const buildSeriesHorizontalBlocksOptions = <X extends number>({
   horizontalBlocks,
   theme,
   blockFormatter,
 }: {
-  horizontalBlocks: Array<HorizontalBlock<X>>;
+  horizontalBlocks: HorizontalBlocks<X>;
   theme: ChartTheme;
   blockFormatter?: FormatterCallbackFunction<Point>;
 }): SeriesXrangeOptions[] => {
   const results: Array<SeriesXrangeOptions> = [];
   const longestBlockBySeries = new Map<SeriesXrangeOptions, number>();
+  const { trackIndexes, blockHeight, getTrackY } = getTrackLayout(horizontalBlocks);
 
-  for (const horizontalBlock of horizontalBlocks) {
+  for (const [categoryIndex, horizontalBlock] of horizontalBlocks.blocks.entries()) {
     const { id, name, color, dataPoints } = horizontalBlock;
     const blocks: Array<{ start: X; end: X }> = [];
+    const trackY = getTrackY(trackIndexes[categoryIndex] ?? 0);
 
     for (const [start, end] of dataPoints) {
       if (end === null) {
@@ -52,7 +238,7 @@ const buildSeriesHorizontalBlocksOptions = <X extends number>({
     const data: XrangePointOptionsObject[] = blocks.map(({ start, end }) => ({
       x: start,
       x2: end,
-      y: BlockLaneY,
+      y: trackY,
     }));
 
     const result: SeriesXrangeOptions = {
@@ -69,13 +255,17 @@ const buildSeriesHorizontalBlocksOptions = <X extends number>({
       // Keep categories in the same lane instead of splitting the slot into
       // thinner per-series strips.
       grouping: false,
-      // On the lane axis these three fix the block height at
-      // `BlockHeightFraction` of the plot height; the paddings would otherwise
-      // shave a column-sized margin off it.
-      pointRange: BlockHeightFraction,
+      // On the lane axis these three fix the block height at `blockHeight` of
+      // the plot height; the paddings would otherwise shave a column-sized
+      // margin off it.
+      pointRange: blockHeight,
       groupPadding: 0,
       pointPadding: 0,
       maxPointWidth: BlockMaxHeightPx,
+      minPointLength: BlockMinWidthPx,
+      // Draw blocks straight to their place rather than animating them there,
+      // so a redraw does not animate a block back off the center of its track.
+      animationLimit: 1,
       borderWidth: 0,
       showInLegend: true,
       // A block reads as an interval, so it gets its own tooltip content rather

@@ -16,6 +16,13 @@ export enum ChartStyleMode {
   Minimal = 'Minimal',
 }
 
+/**
+ * Where a chart's legend sits along its bottom edge. Highcharts aligns the legend to the chart's
+ * outer box, not the plot area, so on a chart with a visible y-axis `'left'` starts at the axis
+ * labels rather than at the plot.
+ */
+export type ChartLegendAlign = 'left' | 'center';
+
 export type ChartUpdatePolicy = 'default' | 'non-animated';
 
 export type ChartDependencyStatus =

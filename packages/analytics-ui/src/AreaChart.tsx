@@ -26,7 +26,7 @@ import { useAreaChartYAxisOptions } from './highchart-options/yAxisOptions';
 import showLocalizedTime from './showLocalizedTimeForGranularity';
 import useChartTheme from './theme/useChartTheme';
 import type { SingleAreaSeries } from './types/AreaChart';
-import type { ChartDependencyStatus } from './types/BaseChart';
+import type { ChartDependencyStatus, ChartLegendAlign } from './types/BaseChart';
 import { ChartStyleMode, ChartType } from './types/BaseChart';
 import useCombinedChartRenderCallback from './useCombinedChartRenderCallback';
 import useCyclingTimeSeriesLegendItemClickHandler from './useCyclingTimeSeriesLegendItemClickHandler';
@@ -54,6 +54,8 @@ type AreaChartProps<X extends number, Y extends number> = {
   xAxisBounds?: [number, number];
 
   yAxisConfig?: YAxisConfig;
+  /** Where the legend sits along the bottom of the chart. Centered when omitted. */
+  legendAlign?: ChartLegendAlign;
 
   chartStyleMode?: ChartStyleMode;
   /**
@@ -82,6 +84,7 @@ const AreaChart = <X extends number, Y extends number>({
   xAxisTickPositions,
   xAxisBounds,
   yAxisConfig,
+  legendAlign,
   chartStyleMode = ChartStyleMode.Normal,
 }: AreaChartProps<X, Y>) => {
   const theme = useChartTheme();
@@ -178,6 +181,7 @@ const AreaChart = <X extends number, Y extends number>({
 
   const legendTitleAndCreditOptions = useLegendTitleAndCreditOptions({
     chartStyleMode,
+    legendAlign,
   });
 
   const highchartsOptions = useMemo(() => {

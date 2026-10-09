@@ -22,7 +22,7 @@ export const CARD_GRID_COLUMN_COUNT = 6;
  * however the row is split. Cards taller than their content is worth are still preferable to a
  * ragged row of card bottoms.
  */
-export const CARD_GRID_CARD_CONTENT_HEIGHT_PX = 320;
+export const CARD_GRID_CARD_CONTENT_HEIGHT_PX = 400;
 
 export const CardGridRowSplit = {
   /** One card across the whole row. */

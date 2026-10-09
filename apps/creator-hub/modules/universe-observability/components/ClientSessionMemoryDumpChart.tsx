@@ -22,6 +22,8 @@ import { translationKey } from '@modules/analytics-translations/wrapperFunctions
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { CARD_GRID_CARD_CONTENT_HEIGHT_PX } from '../card-grid/utils/cardGridLayout';
 import useClientSessionMemoryDump from '../hooks/useClientSessionMemoryDump';
+import { FRESH_DUMP_CLASS_NAME, STALE_DUMP_CLASS_NAME } from '../utils/clientSessionDumpStaleness';
+import ClientSessionDumpLoadingIndicator from './ClientSessionDumpLoadingIndicator';
 
 const NO_CHART_SUMMARIES: SingleChartCardContainerProps['chartSummarySpecs'] = [];
 
@@ -39,8 +41,10 @@ const ClientSessionMemoryDumpChart: FC<ClientSessionMemoryDumpChartProps> = ({
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
   const {
     data: sections,
+    isAvailable,
     isError,
     isPending,
+    isStale,
   } = useClientSessionMemoryDump({
     universeId,
     sessionId,
@@ -50,6 +54,11 @@ const ClientSessionMemoryDumpChart: FC<ClientSessionMemoryDumpChartProps> = ({
     'Memory snapshot',
     'Root label for a client session memory dump treemap.',
     translationKey('Label.ClientSessionMemorySnapshot', TranslationNamespace.ServerManagement),
+  );
+  const notCapturedLabel = tPendingTranslation(
+    'No memory dump was captured during this second.',
+    'Empty state for a client session memory dump when the selected second falls outside every captured range.',
+    translationKey('Message.ClientSessionMemoryNotCaptured', TranslationNamespace.ServerManagement),
   );
   const noSectionsLabel = tPendingTranslation(
     'No memory was reported during this second.',
@@ -69,11 +78,22 @@ const ClientSessionMemoryDumpChart: FC<ClientSessionMemoryDumpChartProps> = ({
     if (isPending) {
       return { status: ChartAbnormalStatus.Loading };
     }
+    if (!isAvailable) {
+      return { status: ChartAbnormalStatus.NoData, description: notCapturedLabel };
+    }
     if (!sections?.length) {
       return { status: ChartAbnormalStatus.NoData, description: noSectionsLabel };
     }
     return undefined;
-  }, [isError, isPending, loadErrorLabel, noSectionsLabel, sections]);
+  }, [
+    isAvailable,
+    isError,
+    isPending,
+    loadErrorLabel,
+    noSectionsLabel,
+    notCapturedLabel,
+    sections,
+  ]);
 
   // Top-level sections have no parent, so the treemap adds a root named after `rootName`.
   const data = useMemo<SingleTreemapSeries>(
@@ -97,21 +117,24 @@ const ClientSessionMemoryDumpChart: FC<ClientSessionMemoryDumpChartProps> = ({
     <SingleChartCardContainer
       abnormalState={abnormalState}
       chartSummarySpecs={NO_CHART_SUMMARIES}
+      headerActions={isStale ? <ClientSessionDumpLoadingIndicator /> : undefined}
       titleLabel={titleLabel}>
-      {/* The treemap does not clear itself in an abnormal state the way series charts do, so an
-          empty chart holds the card's height under the placeholder instead. */}
-      {abnormalState ? (
-        <EmptyChart height={CARD_GRID_CARD_CONTENT_HEIGHT_PX} />
-      ) : (
-        <TreemapChart
-          chartStyleMode={ChartStyleMode.Normal}
-          data={data}
-          formatDataLabel={formatDataLabel}
-          height={CARD_GRID_CARD_CONTENT_HEIGHT_PX}
-          rootName={memorySnapshotLabel}
-          tooltipFormatter={formatTooltip}
-        />
-      )}
+      <div aria-busy={isStale} className={isStale ? STALE_DUMP_CLASS_NAME : FRESH_DUMP_CLASS_NAME}>
+        {/* The treemap does not clear itself in an abnormal state the way series charts do, so an
+            empty chart holds the card's height under the placeholder instead. */}
+        {abnormalState ? (
+          <EmptyChart height={CARD_GRID_CARD_CONTENT_HEIGHT_PX} />
+        ) : (
+          <TreemapChart
+            chartStyleMode={ChartStyleMode.Normal}
+            data={data}
+            formatDataLabel={formatDataLabel}
+            height={CARD_GRID_CARD_CONTENT_HEIGHT_PX}
+            rootName={memorySnapshotLabel}
+            tooltipFormatter={formatTooltip}
+          />
+        )}
+      </div>
     </SingleChartCardContainer>
   );
 };

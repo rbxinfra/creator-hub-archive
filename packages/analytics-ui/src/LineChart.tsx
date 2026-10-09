@@ -1,5 +1,7 @@
 import React, { useMemo } from 'react';
 import type {
+  Chart,
+  ChartRenderCallbackFunction,
   Options,
   SeriesAreasplinerangeOptions,
   SeriesSplineOptions,
@@ -32,7 +34,10 @@ import {
   useNarrowWidthResponsiveRulesOptions,
   useSmallHeightResponsiveRulesOptions,
 } from './highchart-options/responsiveRulesOptions';
-import buildSeriesHorizontalBlocksOptions from './highchart-options/seriesHorizontalBlocksOptions';
+import buildSeriesHorizontalBlocksOptions, {
+  centerHorizontalBlocksInTracks,
+  getHorizontalBlocksTrackBoundaries,
+} from './highchart-options/seriesHorizontalBlocksOptions';
 import buildSeriesRangeOptions from './highchart-options/seriesRangeOptions';
 import { getLineStyleOptionsByDataType } from './highchart-options/seriesStylesOptions';
 import { useLineChartTooltipOptions } from './highchart-options/tooltipOptions';
@@ -44,8 +49,8 @@ import getLineChartZonesOptions from './highchart-options/zonesOptions';
 import showLocalizedTime from './showLocalizedTimeForGranularity';
 import useChartTheme from './theme/useChartTheme';
 import { ChartStyleMode, ChartType, SeriesDataTypes } from './types/BaseChart';
-import type { ChartDependencyStatus, ChartUpdatePolicy } from './types/BaseChart';
-import type { SingleLineSeries, LineRange, HorizontalBlock } from './types/LineChart';
+import type { ChartDependencyStatus, ChartLegendAlign, ChartUpdatePolicy } from './types/BaseChart';
+import type { SingleLineSeries, LineRange, HorizontalBlocks } from './types/LineChart';
 import useCombinedChartRenderCallback from './useCombinedChartRenderCallback';
 import useCyclingTimeSeriesLegendItemClickHandler from './useCyclingTimeSeriesLegendItemClickHandler';
 import type { SelectionCallback } from './useOnSelectChartRegion';
@@ -68,7 +73,7 @@ type LineChartProps<X extends number, Y extends number, RangeTag> = {
   data: {
     series: Array<SingleLineSeries<X, Y>>;
     range?: LineRange<X, Y, RangeTag>;
-    horizontalBlocks?: Array<HorizontalBlock<X>>;
+    horizontalBlocks?: HorizontalBlocks<X>;
   };
 
   /**
@@ -91,6 +96,8 @@ type LineChartProps<X extends number, Y extends number, RangeTag> = {
   yAxisConfigs?: YAxisConfig[];
 
   zoneLegendItemFormatter?: (type: SeriesDataTypes) => string;
+  /** Where the legend sits along the bottom of the chart. Centered when omitted. */
+  legendAlign?: ChartLegendAlign;
 
   chartStyleMode?: ChartStyleMode;
   /**
@@ -121,6 +128,7 @@ const LineChart = <X extends number, Y extends number, RangeTag>({
   height,
   tooltipFormatters,
   zoneLegendItemFormatter,
+  legendAlign,
   chartStyleMode = ChartStyleMode.Normal,
   chartUpdatePolicy,
 }: LineChartProps<X, Y, RangeTag>) => {
@@ -349,20 +357,36 @@ const LineChart = <X extends number, Y extends number, RangeTag>({
     xAxisBounds: isChartInAbnormalState ? undefined : xAxisBounds,
   });
 
+  const horizontalBlocksTrackBoundaries = useMemo(
+    () => (horizontalBlocks ? getHorizontalBlocksTrackBoundaries(horizontalBlocks) : undefined),
+    [horizontalBlocks],
+  );
   const yAxisOptions = useLineChartYAxisOptions({
     chartStyleMode,
     yAxisConfigs,
     minYAxisOverride,
     isAnnotationOn: !!annotations?.length,
     hasHorizontalBlocks: series.some(({ type }) => type === 'xrange'),
+    horizontalBlocksTrackBoundaries,
   });
 
   const onAnnotationsChartRender = useAnnotationsCallback({
     annotations,
     onAnnotationsPositionsUpdated,
   });
+  const hasTrackBoundaries = !!horizontalBlocksTrackBoundaries?.length;
+  const onAnnotationsAndTracksChartRender = useMemo<ChartRenderCallbackFunction | undefined>(
+    () =>
+      hasTrackBoundaries
+        ? function onTracksChartRender(this: Chart, event: Event) {
+            onAnnotationsChartRender?.call(this, event);
+            centerHorizontalBlocksInTracks(this);
+          }
+        : onAnnotationsChartRender,
+    [hasTrackBoundaries, onAnnotationsChartRender],
+  );
   const onChartRender = useCombinedChartRenderCallback(
-    onAnnotationsChartRender,
+    onAnnotationsAndTracksChartRender,
     onChartRenderCallback,
   );
   const chartOptions = useLineChartChartOptions({
@@ -377,6 +401,7 @@ const LineChart = <X extends number, Y extends number, RangeTag>({
 
   const legendTitleAndCreditOptions = useLegendTitleAndCreditOptions({
     chartStyleMode,
+    legendAlign,
   });
   const smallHeightResponsiveRulesOptions = useSmallHeightResponsiveRulesOptions();
   const narrowWidthResponsiveRulesOptions = useNarrowWidthResponsiveRulesOptions();
