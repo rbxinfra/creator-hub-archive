@@ -1,4 +1,15 @@
 import { useMemo } from 'react';
+import {
+  RAQIV2DateRangeType,
+  RAQIV2Metric,
+  RAQIV2MetricGranularity,
+} from '@rbx/creator-hub-analytics-config';
+import { useAuthentication } from '@modules/authentication/providers';
+import ChartResourceType from '@modules/charts-generic/enums/ChartResourceType';
+import type { RAQIV2QueryResult } from '@modules/clients/analytics';
+import useRAQIV2Request from '@modules/experience-analytics-shared/hooks/useRAQIV2Request';
+import type { RAQIV2UIQueryRequest } from '@modules/experience-analytics-shared/types/RAQIV2UIQueryRequest';
+import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
 import type {
   FinanceAnalyticsData,
   FinanceAnalyticsDailyPoint,
@@ -7,6 +18,7 @@ import type {
   FinanceAnalyticsPeriod,
   FinanceAnalyticsSummary,
 } from '../types/financeAnalytics';
+import { mapFinanceAnalyticsResponses } from '../utils/mapFinanceAnalyticsResponses';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const DAILY_MAX_RANGE_DAYS = 365;
@@ -103,23 +115,91 @@ export const selectFinanceAnalyticsData = (
   };
 };
 
-const NO_POINTS: FinanceAnalyticsDailyPoint[] = [];
+const hasDataPoints = (response: RAQIV2QueryResult | null) =>
+  (response?.values?.[0]?.dataPoints?.length ?? 0) > 0;
+
+/** `useRAQIV2Request` keeps the previous response when a request fails, so drop it. */
+const getCurrentResponse = ({
+  data,
+  isResponseFailed,
+}: ReturnType<typeof useRAQIV2Request>): RAQIV2QueryResult | null =>
+  isResponseFailed ? null : (data?.response ?? null);
+
+export type FinanceAnalyticsRequestState = {
+  isLoading: boolean;
+  isError: boolean;
+  isForbidden: boolean;
+};
+
+/** Each chart reports only its own requests so one failed metric doesn't take down both charts. */
+const getRequestState = (
+  requests: Array<ReturnType<typeof useRAQIV2Request>>,
+): FinanceAnalyticsRequestState => ({
+  isLoading: requests.some(({ isDataLoading }) => isDataLoading),
+  isError: requests.some(
+    ({ isResponseFailed, isUserForbidden }) => isResponseFailed || isUserForbidden,
+  ),
+  isForbidden: requests.some(({ isUserForbidden }) => isUserForbidden),
+});
+
+const useWalletMetricRequest = (
+  metric: RAQIV2Metric,
+  baseRequest: Omit<RAQIV2UIQueryRequest, 'metric'>,
+) => {
+  const request = useMemo(() => ({ ...baseRequest, metric }), [baseRequest, metric]);
+  return useRAQIV2Request(request, undefined, false, baseRequest.resource.id !== 0);
+};
 
 /**
- * Returns no data until the wallet analytics metrics can be queried; replace `NO_POINTS` with the
- * query result. `range.endDate` is the inclusive start (00:00 UTC) of the last selected day, while
- * the finance analytics queries take an exclusive end, so send `endDate + 1 day` as the query end
- * or the last day (today) will be dropped. Weekly periods are rolled up here because the
- * ClickHouse-backed wallet metrics only serve daily data.
+ * `range.endDate` is the inclusive start (00:00 UTC) of the last selected day, while the wallet
+ * metrics take an exclusive end, so the query ends at `endDate + 1 day` to include the last day
+ * (today). Weekly periods are rolled up here because the ClickHouse-backed wallet metrics only
+ * serve daily data.
  */
-const useFinanceAnalyticsData = (range: FinanceAnalyticsDateRange) => {
-  const data = useMemo(() => selectFinanceAnalyticsData(NO_POINTS, range), [range]);
+const useFinanceAnalyticsData = (range: FinanceAnalyticsDateRange, startAtFirstData = false) => {
+  const { user } = useAuthentication();
+  const groupId = useCurrentGroup()?.id;
+  const baseRequest = useMemo(
+    () => ({
+      resource:
+        groupId !== undefined
+          ? { id: groupId, type: ChartResourceType.Group }
+          : { id: user?.id ?? 0, type: ChartResourceType.User },
+      granularity: RAQIV2MetricGranularity.OneDay,
+      timeSpec: {
+        rangeType: RAQIV2DateRangeType.Custom,
+        startTime: range.startDate,
+        endTime: new Date(range.endDate.getTime() + DAY_MS),
+      },
+    }),
+    [groupId, user?.id, range],
+  );
+  const balance = useWalletMetricRequest(RAQIV2Metric.CreatorWalletClosingBalanceUsd, baseRequest);
+  const incoming = useWalletMetricRequest(RAQIV2Metric.CreatorWalletIncomingUsd, baseRequest);
+  const outgoing = useWalletMetricRequest(RAQIV2Metric.CreatorWalletOutgoingUsd, baseRequest);
+
+  const balanceResponse = getCurrentResponse(balance);
+  const incomingResponse = getCurrentResponse(incoming);
+  const outgoingResponse = getCurrentResponse(outgoing);
+  const data = useMemo(() => {
+    const responses = {
+      balance: balanceResponse,
+      incoming: incomingResponse,
+      outgoing: outgoingResponse,
+    };
+    if (!Object.values(responses).some(hasDataPoints)) {
+      return null;
+    }
+    return selectFinanceAnalyticsData(
+      mapFinanceAnalyticsResponses(responses, range, new Date(), startAtFirstData),
+      range,
+    );
+  }, [balanceResponse, incomingResponse, outgoingResponse, range, startAtFirstData]);
 
   return {
     data,
-    isLoading: false,
-    isError: false,
-    error: null,
+    balanceState: getRequestState([balance]),
+    cashFlowState: getRequestState([incoming, outgoing]),
   } as const;
 };
 

@@ -169,6 +169,33 @@ export const isPureL7SmoothingComputedMetric = (metric: ComputedMetric): boolean
   Boolean(metric.l7Smoothing) && isIdentityFormulaComputedMetric(metric);
 
 /**
+ * Returns the base metric whose period summary can stand in for the Average
+ * of a pure L7-smoothed chart, or `undefined` when the chart has none.
+ *
+ * The Average of a smoothed chart should describe the selected range, not
+ * the mean of overlapping 7-day windows, so callers query the base metric
+ * over the visible range without the rolling lookback. Only a plain numeric
+ * metric without a source filter or fanout selection qualifies: those carry
+ * identity the period-summary request does not model.
+ */
+export const getPeriodSummaryBaseMetricForL7 = (
+  metric: ComputedMetric,
+): RAQIV2Metric | undefined => {
+  if (!isPureL7SmoothingComputedMetric(metric)) {
+    return undefined;
+  }
+  const [source] = metric.sources;
+  if (
+    typeof source.metric !== 'string' ||
+    (source.filters?.length ?? 0) > 0 ||
+    (source.pseudoDimensionValues && hasPseudoDimensionValues(source.pseudoDimensionValues))
+  ) {
+    return undefined;
+  }
+  return isValidEnumValue(RAQIV2Metric, source.metric) ? source.metric : undefined;
+};
+
+/**
  * If `metric` is a pre-computed L7 metric, returns the corresponding base metric.
  * Otherwise returns `null`.
  */

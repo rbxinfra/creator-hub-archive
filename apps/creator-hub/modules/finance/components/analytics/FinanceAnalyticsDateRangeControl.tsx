@@ -37,7 +37,7 @@ const LAST_DAYS_RANGE_TYPES = [
   RAQIV2DateRangeType.Last28Days,
   RAQIV2DateRangeType.Last56Days,
 ] as const;
-const ALL_TIME_RANGE_TYPE = 'AllTime';
+export const ALL_TIME_RANGE_TYPE = 'AllTime';
 const PRESET_RANGE_TYPES = [...LAST_DAYS_RANGE_TYPES, ALL_TIME_RANGE_TYPE] as const;
 
 type PresetRangeType = (typeof PRESET_RANGE_TYPES)[number];

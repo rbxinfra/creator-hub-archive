@@ -48,7 +48,10 @@ import {
   type RAQIV2CombinedAPIQueryRequest,
 } from '@modules/clients/analytics/analyticsRAQIShared';
 import { isValidEnumValue, isValidArrayEnumValue } from '@modules/miscellaneous/utils/enumUtils';
-import { isIdentityFormulaComputedMetric } from '../chartConfigurator/l7MetricMapping';
+import {
+  getPeriodSummaryBaseMetricForL7,
+  isIdentityFormulaComputedMetric,
+} from '../chartConfigurator/l7MetricMapping';
 import getAnalyticsMetricDisplayConfig from '../constants/AnalyticsMetricDisplayConfig';
 import type { TComparisonOffset } from '../constants/comparisonOffset';
 import type { TDurationBucketDimension } from '../constants/RAQIV2DurationBucketDimensions';
@@ -194,6 +197,50 @@ const getRequestWithMetric = (
   resource,
   metric,
 });
+
+/**
+ * Fetches the unbroken-down period summary for `metric` over the request range,
+ * and over the comparison range when one is requested. A failed or unsupported
+ * summary resolves to null so the chart falls back to its client-side average.
+ */
+const fetchPeriodSummaries = async (
+  request: RAQIV2CombinedUIQueryRequestWithoutMetric,
+  metric: TRAQIV2APIMetric,
+  clients: CombinedAPIClientWrapper,
+  comparison: FetchComparisonOptions | undefined,
+): Promise<Pick<RAQIV2QueryResponses, 'periodSummary' | 'comparisonPeriodSummary'>> => {
+  const periodSummaryRequest = getRequestWithMetric(
+    { ...request, breakdown: undefined, granularity: RAQIV2MetricGranularity.None },
+    metric,
+  );
+  const comparisonRange = comparison
+    ? getComparisonRange(
+        request.timeSpec,
+        comparison.granularity,
+        comparison.relativeOffset,
+        comparison.customStartDate,
+      )
+    : undefined;
+  const fetchSummary = (summaryRequest: RAQIV2CombinedUIQueryRequest) =>
+    catchRequestFail(
+      clients.platformGatewayRAQIClient.getPeriodSummary?.(timeSpecToQueryTime(summaryRequest)) ??
+        Promise.resolve(undefined),
+    );
+  const [periodSummary, comparisonPeriodSummary] = await Promise.all([
+    fetchSummary(periodSummaryRequest),
+    comparisonRange
+      ? fetchSummary({
+          ...periodSummaryRequest,
+          timeSpec: {
+            ...periodSummaryRequest.timeSpec,
+            startTime: comparisonRange.comparisonStartDate,
+            endTime: comparisonRange.comparisonEndDate,
+          },
+        })
+      : Promise.resolve(undefined),
+  ]);
+  return { periodSummary, comparisonPeriodSummary };
+};
 
 const fetchSeparateComparisonSeries = async (
   request: RAQIV2CombinedUIQueryRequest,
@@ -1571,6 +1618,7 @@ const makeComputedMetricRequest = async ({
   metric,
   clients,
   fetchTotalSeries,
+  fetchPeriodSummary,
   comparison,
 }: {
   queryRequest: RAQIV2UIQueryRequest;
@@ -1578,6 +1626,7 @@ const makeComputedMetricRequest = async ({
   metric: ComputedMetric;
   clients: CombinedAPIClientWrapper;
   fetchTotalSeries: boolean | undefined;
+  fetchPeriodSummary: boolean | undefined;
   comparison?: FetchComparisonOptions;
 }): Promise<RAQIV2QueryResponses> => {
   const { metricVariant, breakdown } = splitMetricVariantFromBreakdown(
@@ -1632,15 +1681,39 @@ const makeComputedMetricRequest = async ({
     });
   };
 
-  const responses = await executeAceDagComparison(executeForTimeSpec, snappedTimeSpec, comparison);
   const fanoutInfo = isMetricVariantFanout(metricVariant)
     ? getMetricFanoutDimensionInfo(
         metricVariant,
         metric.sources.map((source) => getUIMetricFromAtomicMetricLike(source.metric)),
       )
     : undefined;
+  const periodSummaryMetric =
+    fetchPeriodSummary && !fanoutInfo ? getPeriodSummaryBaseMetricForL7(metric) : undefined;
+  const periodSummaryFilters = periodSummaryMetric
+    ? processFilterPseudoDimensions(queryRequest.filter).apiFilters.filter(
+        ({ dimension }) =>
+          dimension !== RAQIV2Dimension.CustomEventName &&
+          RAQIV2MetricToSupportedDimensions[periodSummaryMetric]?.includes(dimension),
+      )
+    : [];
+  const [responses, periodSummaries] = await Promise.all([
+    executeAceDagComparison(executeForTimeSpec, snappedTimeSpec, comparison),
+    periodSummaryMetric
+      ? fetchPeriodSummaries(
+          {
+            resource: queryRequest.resource,
+            granularity: queryRequest.granularity,
+            filter: periodSummaryFilters.length ? periodSummaryFilters : undefined,
+            timeSpec: snappedTimeSpec,
+          },
+          periodSummaryMetric,
+          clients,
+          comparison,
+        )
+      : Promise.resolve(undefined),
+  ]);
   if (!fanoutInfo) {
-    return responses;
+    return periodSummaries ? { ...responses, ...periodSummaries } : responses;
   }
   return normalizeVariantBreakdownValues(responses, buildVariantDisplayMap([fanoutInfo]));
 };
@@ -1841,6 +1914,7 @@ const makeRAQIV2Request = async (
       metric: metricSelection.metric,
       clients,
       fetchTotalSeries: resolvedOptions.fetchTotalSeries,
+      fetchPeriodSummary: resolvedOptions.fetchPeriodSummary,
       comparison: fetchComparison,
     });
   }
@@ -2023,69 +2097,25 @@ const makeRAQIV2Request = async (
     return aceResponse;
   }
 
-  // we need to have the main request contain the additional filters
-  // but not any total request
-  const periodSummaryRequest = fetchPeriodSummaryForRequest
-    ? getRequestWithMetric(
-        {
-          ...snappedRequestBase,
-          breakdown: undefined,
-          granularity: RAQIV2MetricGranularity.None,
-        },
-        metricForTotalSeries,
-      )
-    : undefined;
-  const comparisonPeriodSummaryRange =
-    periodSummaryRequest && fetchComparison
-      ? getComparisonRange(
-          snappedRequestBase.timeSpec,
-          fetchComparison.granularity,
-          fetchComparison.relativeOffset,
-          fetchComparison.customStartDate,
-        )
-      : undefined;
-  const comparisonPeriodSummaryRequest =
-    periodSummaryRequest && comparisonPeriodSummaryRange
-      ? getRequestWithMetric(
-          {
-            ...periodSummaryRequest,
-            timeSpec: {
-              ...periodSummaryRequest.timeSpec,
-              startTime: comparisonPeriodSummaryRange.comparisonStartDate,
-              endTime: comparisonPeriodSummaryRange.comparisonEndDate,
-            },
-          },
-          metricForTotalSeries,
-        )
-      : undefined;
-  const [{ mainResponse, totalResponse }, metricMetadata, periodSummary, comparisonPeriodSummary] =
-    await Promise.all([
-      makeMainAndTotalAndOtherRequests(
-        snappedRequestBase,
-        { apiMetrics, metricForTotalSeries, allAPIMetrics },
-        apiBreakdown,
-        metricFanoutPseudoBreakdown,
-        clients,
-        resolvedOptions,
-        topNApiFilters.concat(otherSeriesFilters),
-        otherTopNApiFilters.concat(otherSeriesNotContainsFilters),
-      ),
-      metricMetadataPromise,
-      periodSummaryRequest
-        ? catchRequestFail(
-            clients.platformGatewayRAQIClient.getPeriodSummary?.(
-              timeSpecToQueryTime(periodSummaryRequest),
-            ) ?? Promise.resolve(undefined),
-          )
-        : Promise.resolve(undefined),
-      comparisonPeriodSummaryRequest
-        ? catchRequestFail(
-            clients.platformGatewayRAQIClient.getPeriodSummary?.(
-              timeSpecToQueryTime(comparisonPeriodSummaryRequest),
-            ) ?? Promise.resolve(undefined),
-          )
-        : Promise.resolve(undefined),
-    ]);
+  const [{ mainResponse, totalResponse }, metricMetadata, periodSummaries] = await Promise.all([
+    makeMainAndTotalAndOtherRequests(
+      snappedRequestBase,
+      { apiMetrics, metricForTotalSeries, allAPIMetrics },
+      apiBreakdown,
+      metricFanoutPseudoBreakdown,
+      clients,
+      resolvedOptions,
+      topNApiFilters.concat(otherSeriesFilters),
+      otherTopNApiFilters.concat(otherSeriesNotContainsFilters),
+    ),
+    metricMetadataPromise,
+    // The main request carries the topN filters; the period summary does not.
+    fetchPeriodSummaryForRequest
+      ? fetchPeriodSummaries(snappedRequestBase, metricForTotalSeries, clients, fetchComparison)
+      : Promise.resolve(undefined),
+  ]);
+  const periodSummary = periodSummaries?.periodSummary;
+  const comparisonPeriodSummary = periodSummaries?.comparisonPeriodSummary;
 
   // Apply data filling if enabled (with transparent fallback on metadata failure)
   if (shouldFillMissingDatapoints) {

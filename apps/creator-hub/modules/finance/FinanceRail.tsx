@@ -4,7 +4,6 @@ import { useFlag } from '@rbx/flags';
 import { useTranslation } from '@rbx/intl';
 import { Divider } from '@rbx/ui';
 import {
-  creatorWalletsAnalyticsPreview,
   isRevenueShareAgreementsEnabled,
   newCreatorWallets,
 } from '@generated/flags/creatorBusiness';
@@ -29,15 +28,11 @@ const FinanceRail: React.FC = () => {
   const { tPendingTranslation } = useTranslationWrapper(translation);
   const { value: revShareAgreementsEnabled } = useFlag(isRevenueShareAgreementsEnabled);
   const { ready: creatorWalletsReady, value: creatorWalletsEnabled } = useFlag(newCreatorWallets);
-  const { ready: analyticsPreviewReady, value: analyticsPreviewEnabled } = useFlag(
-    creatorWalletsAnalyticsPreview,
-  );
   const { canAccessTaxDocumentation } = useTaxDocumentationAccess();
   const group = useCurrentGroup();
   const pathname = usePathname();
   const hasGroup = Boolean(group);
   const showCreatorWallets = creatorWalletsReady && creatorWalletsEnabled;
-  const showAnalytics = showCreatorWallets && analyticsPreviewReady && analyticsPreviewEnabled;
   const walletTarget = useMemo(() => (group ? { groupId: String(group.id) } : undefined), [group]);
   const onboardingState = useOnboardingState(walletTarget, {
     enabled: showCreatorWallets,
@@ -64,7 +59,10 @@ const FinanceRail: React.FC = () => {
     TranslationNamespace.Navigation,
     'Heading.RobloxWallet',
   );
-  const analyticsLabel = translateWithNamespace(TranslationNamespace.Wallet, 'Heading.Analytics');
+  const analyticsLabel = translateWithNamespace(
+    TranslationNamespace.Navigation,
+    'Heading.Analytics',
+  );
   const activeKey = useMemo(() => getFinanceActiveKey(pathname), [pathname]);
 
   const [topItems, bottomItems] = useMemo(() => {
@@ -72,18 +70,18 @@ const FinanceRail: React.FC = () => {
     const bottomMenuItems = [];
     const baseUrl = '/dashboard';
     if (showCreatorWallets) {
-      topMenuItems.push({
-        key: 'overview',
-        href: `${baseUrl}/finance/overview`,
-        label: overviewLabel,
-      });
-      if (showAnalytics) {
-        topMenuItems.push({
+      topMenuItems.push(
+        {
+          key: 'overview',
+          href: `${baseUrl}/finance/overview`,
+          label: overviewLabel,
+        },
+        {
           key: 'analytics',
           href: `${baseUrl}/finance/analytics`,
           label: analyticsLabel,
-        });
-      }
+        },
+      );
     }
     topMenuItems.push({
       key: 'devex',
@@ -167,7 +165,6 @@ const FinanceRail: React.FC = () => {
     hasGroup,
     overviewLabel,
     revShareAgreementsEnabled,
-    showAnalytics,
     showCreatorWallets,
     showWalletOnboarding,
     taxesLabel,

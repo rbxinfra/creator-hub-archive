@@ -6,10 +6,13 @@ import { useTranslationWithNamespace, withTranslation } from '@rbx/intl';
 import useLocale from '@modules/charts-generic/context/useLocale';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useEventListener } from '@modules/monetization-shared/useEventListener';
-import useFinanceAnalyticsData from '../../hooks/useFinanceAnalyticsData';
+import useFinanceAnalyticsData, {
+  type FinanceAnalyticsRequestState,
+} from '../../hooks/useFinanceAnalyticsData';
 import type { FinanceAnalyticsDateRange } from '../../types/financeAnalytics';
 import BalanceOverTimeChart from './BalanceOverTimeChart';
 import FinanceAnalyticsDateRangeControl, {
+  ALL_TIME_RANGE_TYPE,
   type FinanceAnalyticsDateRangeType,
   getPresetRange,
   getRangeEndingOn,
@@ -17,7 +20,8 @@ import FinanceAnalyticsDateRangeControl, {
 import IncomingOutgoingChart from './IncomingOutgoingChart';
 
 const DEFAULT_RANGE_DAYS = 28;
-const AVAILABLE_RANGE_DAYS = 730;
+// The analytics gateway rejects daily queries spanning 2 years (730 days) or more.
+const AVAILABLE_RANGE_DAYS = 729;
 
 const getUtcToday = (): Date => {
   const now = new Date();
@@ -26,6 +30,38 @@ const getUtcToday = (): Date => {
 
 const getMinStartDate = (today: Date) => getRangeEndingOn(today, AVAILABLE_RANGE_DAYS).startDate;
 
+const useChartAbnormalState = (
+  { isLoading, isError, isForbidden }: FinanceAnalyticsRequestState,
+  hasData: boolean,
+) => {
+  const { translate } = useTranslationWithNamespace(TranslationNamespace.Wallet);
+  return useMemo(() => {
+    if (isLoading) {
+      return { status: ChartAbnormalStatus.Loading };
+    }
+    if (isForbidden) {
+      return {
+        status: ChartAbnormalStatus.NoAccess,
+        description: translate('Message.NoAccess'),
+        secondaryDescription: translate('Message.NoAccessSecondary'),
+      };
+    }
+    if (isError) {
+      return {
+        status: ChartAbnormalStatus.Error,
+        description: translate('Message.RequestFailed'),
+        secondaryDescription: translate('Message.RequestFailedSecondary'),
+      };
+    }
+    return hasData
+      ? undefined
+      : {
+          status: ChartAbnormalStatus.NoData,
+          description: translate('Message.NoDataForSelectedPeriod'),
+        };
+  }, [isLoading, isError, isForbidden, hasData, translate]);
+};
+
 type DateSelection = {
   rangeType: FinanceAnalyticsDateRangeType;
   range: FinanceAnalyticsDateRange;
@@ -33,7 +69,6 @@ type DateSelection = {
 
 const FinanceAnalyticsPage: FC = () => {
   const locale = useLocale();
-  const { translate } = useTranslationWithNamespace(TranslationNamespace.Wallet);
   const [maxEndDate, setMaxEndDate] = useState(getUtcToday);
   const minStartDate = useMemo(() => getMinStartDate(maxEndDate), [maxEndDate]);
   const [dateSelection, setDateSelection] = useState<DateSelection>(() => ({
@@ -56,7 +91,10 @@ const FinanceAnalyticsPage: FC = () => {
     );
   }, [maxEndDate]);
   useEventListener('focus', refreshToday);
-  const { data, isLoading, isError } = useFinanceAnalyticsData(dateSelection.range);
+  const { data, balanceState, cashFlowState } = useFinanceAnalyticsData(
+    dateSelection.range,
+    dateSelection.rangeType === ALL_TIME_RANGE_TYPE,
+  );
   const currencyFormatter = useMemo(
     () =>
       new Intl.NumberFormat(locale, {
@@ -77,25 +115,8 @@ const FinanceAnalyticsPage: FC = () => {
     },
     [],
   );
-  const abnormalStatus = isLoading
-    ? ChartAbnormalStatus.Loading
-    : isError
-      ? ChartAbnormalStatus.Error
-      : data === null
-        ? ChartAbnormalStatus.NoData
-        : undefined;
-  const noDataDescription = translate('Message.NoDataForSelectedPeriod');
-  const abnormalState = useMemo(
-    () =>
-      abnormalStatus
-        ? {
-            status: abnormalStatus,
-            description:
-              abnormalStatus === ChartAbnormalStatus.NoData ? noDataDescription : undefined,
-          }
-        : undefined,
-    [abnormalStatus, noDataDescription],
-  );
+  const balanceAbnormalState = useChartAbnormalState(balanceState, Boolean(data?.balanceSummary));
+  const cashFlowAbnormalState = useChartAbnormalState(cashFlowState, data !== null);
 
   return (
     <div className='flex width-full max-width-[1086px] flex-col gap-xlarge'>
@@ -110,14 +131,14 @@ const FinanceAnalyticsPage: FC = () => {
       <div className='flex flex-col gap-large'>
         <BalanceOverTimeChart
           data={data}
-          abnormalState={abnormalState}
+          abnormalState={balanceAbnormalState}
           formatCurrency={formatCurrency}
           locale={locale}
           includesToday={dateSelection.range.endDate.getTime() === maxEndDate.getTime()}
         />
         <IncomingOutgoingChart
           data={data}
-          abnormalState={abnormalState}
+          abnormalState={cashFlowAbnormalState}
           formatCurrency={formatCurrency}
           locale={locale}
         />

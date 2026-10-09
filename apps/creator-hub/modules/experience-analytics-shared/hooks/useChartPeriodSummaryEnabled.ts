@@ -6,6 +6,7 @@ import {
 import ChartResourceType from '@modules/charts-generic/enums/ChartResourceType';
 import ChartSummaryType from '@modules/charts-generic/enums/ChartSummaryType';
 import type { RAQIV2SummarySpec } from '../adapters/genericRAQIV2ChartSummaryAdapter';
+import { getPeriodSummaryBaseMetricForL7 } from '../chartConfigurator/l7MetricMapping';
 import getAnalyticsMetricDisplayConfig from '../constants/AnalyticsMetricDisplayConfig';
 import { getUIMetricFromAtomicMetricLike, isComputedMetric } from '../types/ComputedMetric';
 import type RAQIV2ChartSpec from '../types/RAQIV2ChartSpec';
@@ -17,9 +18,10 @@ const useChartPeriodSummaryEnabled = (spec: RAQIV2ChartSpec, summarySpec: RAQIV2
     spec.resource.type === ChartResourceType.Universe ? spec.resource.id : undefined,
   );
   const metric = spec.metric;
+  // A pure L7-smoothed chart summarizes its base metric over the visible range.
   const atomicMetric = !isComputedMetric(metric)
     ? getUIMetricFromAtomicMetricLike(metric)
-    : undefined;
+    : getPeriodSummaryBaseMetricForL7(metric);
   const displayConfig = atomicMetric ? getAnalyticsMetricDisplayConfig(atomicMetric) : undefined;
   const supportsNone =
     atomicMetric !== undefined &&
