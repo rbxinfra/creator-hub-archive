@@ -694,7 +694,6 @@ const VirtualTransactionsWorkspace: FC<VirtualTransactionsWorkspaceProps> = ({
           onNextPage={isWalletPayoutView ? nextPayoutPage : nextPage}
           onPageSizeChange={changePageSize}
           onTransactionClick={setSelectedTransaction}
-          onRelatedItemClick={setSelectedTransaction}
         />
       )}
       {!isWalletPayoutView && (

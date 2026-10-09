@@ -47,6 +47,9 @@ export const getSourceThumbnailTarget = ({
   if (kind === 'group') {
     return { type: ThumbnailTargetType.Group, id: targetId };
   }
+  if (kind === 'experience') {
+    return { type: ThumbnailTargetType.Universe, id: targetId };
+  }
   return undefined;
 };
 

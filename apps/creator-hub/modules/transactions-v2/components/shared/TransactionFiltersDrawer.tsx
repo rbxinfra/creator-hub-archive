@@ -488,20 +488,20 @@ const TransactionFiltersDrawer: FC<TransactionFiltersDrawerProps> = ({
       <SheetContent
         largeScreenVariant='side'
         className={styles.dimmedSheet}
-        largeScreenClassName={`${styles.sideSheet} margin-[var(--padding-medium)] !margin-left-auto max-height-[calc(100vh-var(--padding-medium)*2)] self-start height-fit radius-large`}
+        largeScreenClassName={`${styles.sideSheet} !margin-left-auto self-start height-fit radius-large`}
         closeLabel={tPendingTranslation(
           'Close filters',
           'Accessible label for closing the transaction filters',
           translationKey('Aria.CloseFilters', TranslationNamespace.Wallet),
         )}>
-        <SheetTitle>
+        <SheetTitle className='shrink-0'>
           {tPendingTranslation(
             'Filter by',
             'Title for transaction filters',
             translationKey('Heading.FilterBy', TranslationNamespace.Wallet),
           )}
         </SheetTitle>
-        <SheetBody className='min-height-0'>
+        <SheetBody className='min-height-0 grow-1'>
           <SheetDescription>
             <p className='absolute size-[1px] padding-none margin-[-1px] clip [clip:rect(0,0,0,0)] [white-space:nowrap] stroke-none'>
               {tPendingTranslation(

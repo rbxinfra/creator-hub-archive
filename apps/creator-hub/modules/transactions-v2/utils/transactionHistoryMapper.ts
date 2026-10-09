@@ -4,6 +4,7 @@ import {
   EntityReferenceType,
   FiatMovementType,
   FiatTransactionStatus,
+  ProductType,
   ThumbnailTargetType,
   VirtualTransactionStatus,
   VirtualTransactionType,
@@ -36,6 +37,7 @@ const FiatMovementTypes: readonly string[] = Object.values(FiatMovementType);
 const VirtualTransactionTypes: readonly string[] = Object.values(VirtualTransactionType);
 const EarningsSources: readonly string[] = Object.values(EarningsSource);
 const ThumbnailTargetTypes: readonly string[] = Object.values(ThumbnailTargetType);
+const ProductTypes: readonly string[] = Object.values(ProductType);
 
 const isValidDate = (value: Date | undefined | null): value is Date =>
   value instanceof Date && !Number.isNaN(value.getTime());
@@ -159,11 +161,13 @@ export const mapVirtualTransaction = (
     return null;
   }
 
+  const productType = transaction.product?.type;
   const product =
     transaction.product?.id && transaction.product.displayName?.trim()
       ? {
           id: transaction.product.id,
           displayName: transaction.product.displayName.trim(),
+          ...(hasValue(ProductTypes, productType) ? { type: productType } : {}),
         }
       : undefined;
   const location = mapLocation(transaction);

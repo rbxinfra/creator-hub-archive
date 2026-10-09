@@ -1,11 +1,23 @@
 /*
- * Foundation side sheets already anchor right, stretch to the viewport height,
- * and keep an equal --padding-medium gap on every side. They cap their width at
+ * Foundation side sheets already anchor right and keep an equal
+ * --padding-medium (or safe-area) gap on every side. They cap their width at
  * 360px with a high-specificity selector; transaction sheets use the
  * Figma-specified 440px.
+ *
+ * Foundation also caps their height at 100vh on top of those margins, which
+ * pushes the bottom edge off-screen once a sheet reaches that height. On iOS
+ * Safari 100vh also counts the area under the address and tab bars. Subtract
+ * the same margins so the gap below the sheet matches the gap above it, and
+ * measure the visible viewport where dvh is supported.
  */
 .sideSheet {
+  --transaction-sheet-margin-y: calc(
+    max(env(safe-area-inset-top), var(--padding-medium)) +
+      max(env(safe-area-inset-bottom), var(--padding-medium))
+  );
   max-width: 440px !important;
+  max-height: calc(100vh - var(--transaction-sheet-margin-y)) !important;
+  max-height: calc(100dvh - var(--transaction-sheet-margin-y)) !important;
 }
 
 /*

@@ -1485,9 +1485,6 @@
 .margin-\[-1px\] {
   margin: -1px;
 }
-.margin-\[var\(--padding-medium\)\] {
-  margin: var(--padding-medium);
-}
 .margin-large {
   margin: var(--margin-large);
 }
@@ -2064,6 +2061,10 @@
   width: var(--size-1800) !important;
   height: var(--size-1800) !important;
 }
+.\!size-500 {
+  width: var(--size-500) !important;
+  height: var(--size-500) !important;
+}
 .\!size-600 {
   width: var(--size-600) !important;
   height: var(--size-600) !important;
@@ -2555,9 +2556,6 @@
 }
 .max-height-\[calc\(\(var\(--size-600\)\+var\(--gap-medium\)\)\*15-var\(--gap-medium\)\)\] {
   max-height: calc((var(--size-600) + var(--gap-medium)) * 15 - var(--gap-medium));
-}
-.max-height-\[calc\(100vh-var\(--padding-medium\)\*2\)\] {
-  max-height: calc(100vh - var(--padding-medium) * 2);
 }
 .max-height-\[calc\(var\(--size-600\)\*3\+var\(--gap-small\)\*2\)\] {
   max-height: calc(var(--size-600) * 3 + var(--gap-small) * 2);

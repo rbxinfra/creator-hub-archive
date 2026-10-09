@@ -2,6 +2,7 @@ import type {
   EarningsSource,
   FiatMovementType,
   FiatTransactionStatus,
+  ProductType,
   ThumbnailTargetType,
   VirtualTransactionStatus,
   VirtualTransactionType,
@@ -43,6 +44,8 @@ export interface TransactionSource {
 export interface RelatedProduct {
   id: string;
   displayName: string;
+  /** Absent when the API omits the type or sends one this client doesn't know. */
+  type?: ProductType;
 }
 
 export interface TransactionThumbnailTarget {

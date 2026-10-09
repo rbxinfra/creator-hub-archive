@@ -1,11 +1,11 @@
-import { type FC, useMemo } from 'react';
+import { type FC, type ReactNode, useMemo } from 'react';
 import { VirtualTransactionStatus } from '@rbx/client-transaction-history-api/v1';
-import type { TTailwindIconClass } from '@rbx/foundation-tailwind/classes';
 import {
   Alert,
   Button,
   Icon,
   IconButton,
+  Link,
   Tooltip,
   TooltipTrigger,
   VisuallyHidden,
@@ -14,10 +14,20 @@ import { Locale, useLocalization, useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import useExperienceSourceRootPlaces from '../../hooks/useExperienceSourceRootPlaces';
 import useTransactionSourceLabel from '../../hooks/useTransactionSourceLabel';
+import useTransactionThumbnails from '../../hooks/useTransactionThumbnails';
 import useVirtualTransactionLabels from '../../hooks/useVirtualTransactionLabels';
 import type { TransactionSource, VirtualTransaction, WalletPayout } from '../../types';
 import { formatFixedPointWholeNumber } from '../../utils/fixedPointFormatting';
+import { getLocationUrl, getProductUrl, getSourceUrl } from '../../utils/transactionLinks';
+import {
+  getSourceThumbnailTarget,
+  getTransactionThumbnailUrl,
+  isProductThumbnailTarget,
+} from '../../utils/transactionThumbnails';
+import ProductThumbnail from '../shared/ProductThumbnail';
+import SourceThumbnail from '../shared/SourceThumbnail';
 import {
   CopyableTransactionId,
   TransactionDetailRow,
@@ -30,15 +40,6 @@ import TransactionDetailsSheet from '../shared/TransactionDetailsSheet';
 import { TransactionListSkeletonRows } from '../shared/TransactionSkeletons';
 
 const MaxRecentTransactions = 3;
-
-const SourceIcons: Record<TransactionSource['kind'], TTailwindIconClass> = {
-  user: 'icon-regular-circle-person',
-  group: 'icon-regular-circle-person',
-  experience: 'icon-regular-controller',
-  platform: 'icon-filled-tilt',
-  beneficiary: 'icon-regular-building-bank',
-  unknown: 'icon-regular-circle-question',
-};
 
 type ResolvedWalletPayout = WalletPayout | { status: 'processing'; transactionId?: undefined };
 
@@ -57,12 +58,26 @@ export interface VirtualTransactionDetailsSheetProps {
   onViewWalletTransaction?: (walletTransactionId: string) => void;
 }
 
-const SourceIcon: FC<{ source: TransactionSource }> = ({ source }) => (
-  <span
-    className={`${source.kind === 'user' ? 'radius-circle' : 'radius-small'} flex size-500 shrink-0 items-center justify-center bg-shift-300`}>
-    <Icon name={SourceIcons[source.kind]} size='XSmall' aria-hidden='true' />
-  </span>
-);
+/** Opens `href` on roblox.com in a new tab; renders the value unlinked when there is no URL. */
+const DetailValueLink: FC<{ href: string | undefined; children: ReactNode }> = ({
+  href,
+  children,
+}) =>
+  href === undefined ? (
+    children
+  ) : (
+    <Link
+      href={href}
+      target='_blank'
+      rel='noopener noreferrer'
+      variant='Inline'
+      color='Standard'
+      isExternal={false}
+      className='flex min-width-0 items-center gap-small'>
+      {children}
+      <Icon name='icon-regular-arrow-up-right-from-square' size='Small' aria-hidden='true' />
+    </Link>
+  );
 
 const resolveWalletPayout = (transaction: VirtualTransaction): ResolvedWalletPayout | null => {
   if (transaction.amount.direction !== 'credit') {
@@ -290,6 +305,12 @@ const VirtualTransactionDetailsSheet: FC<VirtualTransactionDetailsSheetProps> = 
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
   const { typeLabel, statusLabel } = useVirtualTransactionLabels();
   const sourceLabel = useTransactionSourceLabel();
+  const linkedTransactions = useMemo(
+    () => (transaction === null ? [] : [transaction]),
+    [transaction],
+  );
+  const thumbnailUrls = useTransactionThumbnails(linkedTransactions);
+  const experienceRootPlaceIds = useExperienceSourceRootPlaces(linkedTransactions);
   const recentRows = useMemo(
     () =>
       transaction === null
@@ -338,10 +359,22 @@ const VirtualTransactionDetailsSheet: FC<VirtualTransactionDetailsSheetProps> = 
             <Icon name='icon-regular-robux' size='Large' aria-hidden='true' />
             {formatFixedPointWholeNumber(transaction.amount.magnitude, activeLocale)}
           </span>
-          {transaction.product && (
-            <span className='flex size-900 shrink-0 items-center justify-center bg-shift-300 radius-medium'>
-              <Icon name='icon-regular-tshirt' size='Medium' aria-hidden='true' />
-            </span>
+          {(transaction.product !== undefined ||
+            isProductThumbnailTarget(transaction.thumbnail)) && (
+            <ProductThumbnail
+              size='Large'
+              src={
+                isProductThumbnailTarget(transaction.thumbnail)
+                  ? getTransactionThumbnailUrl(thumbnailUrls, transaction.thumbnail)
+                  : undefined
+              }
+              alt={tPendingTranslation(
+                '{name} thumbnail',
+                'Accessible product thumbnail in a Robux transaction row; {name} is the product or transaction type',
+                translationKey('Aria.RobuxProductThumbnail', TranslationNamespace.Wallet),
+                { name: transaction.product?.displayName ?? typeLabel(transaction.type) },
+              )}
+            />
           )}
         </div>
         <div>
@@ -352,15 +385,23 @@ const VirtualTransactionDetailsSheet: FC<VirtualTransactionDetailsSheetProps> = 
               'Label for the source of a Robux transaction',
               translationKey('Label.RobuxSource', TranslationNamespace.Wallet),
             )}>
-            <SourceIcon source={transaction.source} />
-            <span className='text-truncate-end'>{sourceLabel(transaction.source)}</span>
-            {transaction.source.id && (
-              <Icon
-                name='icon-regular-arrow-up-right-from-square'
+            <DetailValueLink href={getSourceUrl(transaction.source, experienceRootPlaceIds)}>
+              <SourceThumbnail
                 size='Small'
-                aria-hidden='true'
+                source={transaction.source}
+                src={getTransactionThumbnailUrl(
+                  thumbnailUrls,
+                  getSourceThumbnailTarget(transaction.source),
+                )}
+                alt={tPendingTranslation(
+                  '{name} avatar',
+                  'Accessible source avatar in a Robux transaction row; {name} is the source name',
+                  translationKey('Aria.RobuxSourceAvatar', TranslationNamespace.Wallet),
+                  { name: sourceLabel(transaction.source) },
+                )}
               />
-            )}
+              <span className='text-truncate-end'>{sourceLabel(transaction.source)}</span>
+            </DetailValueLink>
           </TransactionDetailRow>
           <TransactionDetailRow
             labelTone='default'
@@ -379,12 +420,9 @@ const VirtualTransactionDetailsSheet: FC<VirtualTransactionDetailsSheetProps> = 
                 'Related item for a Robux transaction',
                 translationKey('Label.RobuxItem', TranslationNamespace.Wallet),
               )}>
-              {transaction.product.displayName}
-              <Icon
-                name='icon-regular-arrow-up-right-from-square'
-                size='Small'
-                aria-hidden='true'
-              />
+              <DetailValueLink href={getProductUrl(transaction)}>
+                <span className='text-truncate-end'>{transaction.product.displayName}</span>
+              </DetailValueLink>
             </TransactionDetailRow>
           )}
           {transaction.location && (
@@ -395,12 +433,9 @@ const VirtualTransactionDetailsSheet: FC<VirtualTransactionDetailsSheetProps> = 
                 'Label for the experience associated with a Robux transaction',
                 translationKey('Label.RobuxLocation', TranslationNamespace.Wallet),
               )}>
-              {transaction.location.displayName}
-              <Icon
-                name='icon-regular-arrow-up-right-from-square'
-                size='Small'
-                aria-hidden='true'
-              />
+              <DetailValueLink href={getLocationUrl(transaction.location)}>
+                <span className='text-truncate-end'>{transaction.location.displayName}</span>
+              </DetailValueLink>
             </TransactionDetailRow>
           )}
           <TransactionDetailRow

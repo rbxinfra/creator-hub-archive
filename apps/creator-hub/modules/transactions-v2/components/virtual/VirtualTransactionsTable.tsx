@@ -6,7 +6,6 @@ import {
   Icon,
   IconButton,
   Link,
-  Media,
   Menu,
   MenuItem,
   MenuSection,
@@ -34,11 +33,13 @@ import useVirtualTransactionLabels from '../../hooks/useVirtualTransactionLabels
 import type { VirtualTransaction } from '../../types';
 import { formatFixedPointWholeNumber, formatWholeNumber } from '../../utils/fixedPointFormatting';
 import { getPaginationTotal } from '../../utils/paginationTotal';
+import { getProductUrl } from '../../utils/transactionLinks';
 import {
   getSourceThumbnailTarget,
   getTransactionThumbnailUrl,
   isProductThumbnailTarget,
 } from '../../utils/transactionThumbnails';
+import ProductThumbnail from '../shared/ProductThumbnail';
 import SourceThumbnail from '../shared/SourceThumbnail';
 import {
   PaginationRangeSkeleton,
@@ -57,34 +58,32 @@ const PageSizes = [10, 25, 50] as const;
 const HeaderCellClass = '!padding-y-[var(--size-300)] !padding-x-[var(--size-500)]';
 const BodyCellClass = '!padding-[var(--size-500)]';
 
-interface ProductThumbnailProps {
-  src?: string;
-  alt: string;
-}
-
-const ProductThumbnail: FC<ProductThumbnailProps> = ({ src, alt }) => {
-  const [failedSrc, setFailedSrc] = useState<string>();
-  if (src && failedSrc !== src) {
+const ProductName: FC<{ transaction: VirtualTransaction }> = ({ transaction }) => {
+  if (transaction.product === undefined) {
+    return null;
+  }
+  const productUrl = getProductUrl(transaction);
+  if (productUrl === undefined) {
     return (
-      <Media
-        src={src}
-        alt={alt}
-        aspectRatio='1:1'
-        containerClassName='size-800 shrink-0 bg-shift-200 radius-small'
-        className='size-full'
-        onError={() => setFailedSrc(src)}
-      />
+      <span className='text-body-small content-default text-truncate-end'>
+        {transaction.product.displayName}
+      </span>
     );
   }
   return (
-    <span className='radius-small bg-shift-200 flex size-800 shrink-0 items-center justify-center'>
-      <Icon
-        name='icon-regular-tshirt'
-        size='Small'
-        className='content-default'
-        aria-hidden='true'
-      />
-    </span>
+    <Link
+      href={productUrl}
+      target='_blank'
+      rel='noopener noreferrer'
+      variant='Inline'
+      color='Standard'
+      underline='always'
+      isExternal={false}
+      onKeyDown={(event) => event.stopPropagation()}
+      onClick={(event) => event.stopPropagation()}
+      className='text-body-small text-truncate-end self-stretch text-align-x-left [text-underline-offset:auto] [text-underline-position:from-font]'>
+      {transaction.product.displayName}
+    </Link>
   );
 };
 
@@ -107,7 +106,6 @@ export interface VirtualTransactionsTableProps {
   onNextPage: () => void;
   onPageSizeChange: (pageSize: number) => void;
   onTransactionClick: (transaction: VirtualTransaction) => void;
-  onRelatedItemClick?: (transaction: VirtualTransaction) => void;
 }
 
 const VirtualTransactionsTable: FC<VirtualTransactionsTableProps> = ({
@@ -122,7 +120,6 @@ const VirtualTransactionsTable: FC<VirtualTransactionsTableProps> = ({
   onNextPage,
   onPageSizeChange,
   onTransactionClick,
-  onRelatedItemClick,
 }) => {
   const [pageSizeOpen, setPageSizeOpen] = useState(false);
   const { locale } = useLocalization();
@@ -290,22 +287,7 @@ const VirtualTransactionsTable: FC<VirtualTransactionsTableProps> = ({
                         <span className='text-body-medium content-default'>
                           {typeLabel(transaction.type)}
                         </span>
-                        {transaction.product && (
-                          <Link
-                            as='button'
-                            type='button'
-                            variant='Inline'
-                            color='Standard'
-                            underline='always'
-                            onKeyDown={(event) => event.stopPropagation()}
-                            onClick={(event) => {
-                              event.stopPropagation();
-                              (onRelatedItemClick ?? onTransactionClick)(transaction);
-                            }}
-                            className='text-body-small text-truncate-end self-stretch text-align-x-left [text-underline-offset:auto] [text-underline-position:from-font]'>
-                            {transaction.product.displayName}
-                          </Link>
-                        )}
+                        <ProductName transaction={transaction} />
                       </span>
                     </span>
                   </TableCell>
