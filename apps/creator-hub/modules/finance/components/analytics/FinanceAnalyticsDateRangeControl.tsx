@@ -45,6 +45,11 @@ export type FinanceAnalyticsDateRangeType = PresetRangeType | RAQIV2DateRangeTyp
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+export const getUtcToday = (): Date => {
+  const now = new Date();
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+};
+
 /** Inclusive range of `dayCount` whole UTC days ending on the UTC-midnight `endDate`. */
 export const getRangeEndingOn = (endDate: Date, dayCount: number): FinanceAnalyticsDateRange => ({
   startDate: new Date(endDate.getTime() - (dayCount - 1) * DAY_MS),

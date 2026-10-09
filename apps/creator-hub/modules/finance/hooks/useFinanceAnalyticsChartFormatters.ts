@@ -1,5 +1,6 @@
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import {
+  ChartAbnormalStatus,
   SeriesDataTypes,
   XAxisGranularity,
   type LineChartZones,
@@ -15,6 +16,53 @@ import type {
   FinanceAnalyticsSnapshot,
   FinanceAnalyticsSummary,
 } from '../types/financeAnalytics';
+import type { FinanceAnalyticsRequestState } from './useFinanceAnalyticsData';
+
+export const useChartAbnormalState = (
+  { isLoading, isError, isForbidden }: FinanceAnalyticsRequestState,
+  hasData: boolean,
+) => {
+  const { translate } = useTranslationWithNamespace(TranslationNamespace.Wallet);
+  return useMemo(() => {
+    if (isLoading) {
+      return { status: ChartAbnormalStatus.Loading };
+    }
+    if (isForbidden) {
+      return {
+        status: ChartAbnormalStatus.NoAccess,
+        description: translate('Message.NoAccess'),
+        secondaryDescription: translate('Message.NoAccessSecondary'),
+      };
+    }
+    if (isError) {
+      return {
+        status: ChartAbnormalStatus.Error,
+        description: translate('Message.RequestFailed'),
+        secondaryDescription: translate('Message.RequestFailedSecondary'),
+      };
+    }
+    return hasData
+      ? undefined
+      : {
+          status: ChartAbnormalStatus.NoData,
+          description: translate('Message.NoDataForSelectedPeriod'),
+        };
+  }, [isLoading, isError, isForbidden, hasData, translate]);
+};
+
+export const useFinanceAnalyticsCurrencyFormatter = (locale: Locale) => {
+  const currencyFormatter = useMemo(
+    () =>
+      new Intl.NumberFormat(locale, {
+        style: 'currency',
+        currency: 'USD',
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      }),
+    [locale],
+  );
+  return useCallback((value: number) => currencyFormatter.format(value), [currencyFormatter]);
+};
 
 export const makeFinanceAnalyticsSummarySpecs = (
   summary: FinanceAnalyticsSummary | null | undefined,

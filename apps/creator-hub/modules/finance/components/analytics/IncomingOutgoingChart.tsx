@@ -28,6 +28,8 @@ type IncomingOutgoingChartProps = {
   abnormalState: SingleChartCardContainerProps['abnormalState'];
   formatCurrency: (value: number) => string;
   locale: Locale;
+  /** Shows the incoming, outgoing, and net income totals inside the chart card. */
+  showSummary?: boolean;
 };
 
 const IncomingOutgoingChart: FC<IncomingOutgoingChartProps> = ({
@@ -35,6 +37,7 @@ const IncomingOutgoingChart: FC<IncomingOutgoingChartProps> = ({
   abnormalState,
   formatCurrency,
   locale,
+  showSummary = true,
 }) => {
   const { translate } = useTranslationWithNamespace(TranslationNamespace.Wallet);
   const snapshotLabels = useFinanceAnalyticsSnapshotLabels();
@@ -91,7 +94,7 @@ const IncomingOutgoingChart: FC<IncomingOutgoingChartProps> = ({
   return (
     <SingleChartCardContainer
       titleLabel={translate('Heading.IncomingOutgoingOverTime')}
-      chartSummarySpecs={chartSummarySpecs}
+      chartSummarySpecs={showSummary ? chartSummarySpecs : []}
       abnormalState={abnormalState}>
       <ColumnChart
         data={chartData}

@@ -27,6 +27,7 @@ import FinanceActionSkeleton from '../FinanceActionSkeleton';
 import FinanceActionsPermissionAlert from '../FinanceActionsPermissionAlert';
 import FinanceLoadError from '../FinanceLoadError';
 import OverviewSectionHeading from '../OverviewSectionHeading';
+import RecentWalletAnalytics from '../RecentWalletAnalytics';
 import RecentWalletTransactions from '../RecentWalletTransactions';
 import UpcomingWalletPayoutCard from '../UpcomingWalletPayoutCard';
 import { useCanManageFinanceActions } from '../useCanManageFinanceActions';
@@ -297,6 +298,8 @@ const MaturedOverviewView: React.FC<MaturedOverviewViewProps> = ({
           </WalletCardSlot>
         </WalletCardCarousel>
       </div>
+
+      <RecentWalletAnalytics />
 
       {showNewTransactionLinks ? (
         <div className='flex width-full flex-col gap-large'>

@@ -131,6 +131,13 @@ export type FinanceAnalyticsRequestState = {
   isForbidden: boolean;
 };
 
+/** A disabled `useApiRequest` never settles, so it reports loading forever. */
+const SKIPPED_REQUEST_STATE: FinanceAnalyticsRequestState = {
+  isLoading: false,
+  isError: false,
+  isForbidden: false,
+};
+
 /** Each chart reports only its own requests so one failed metric doesn't take down both charts. */
 const getRequestState = (
   requests: Array<ReturnType<typeof useRAQIV2Request>>,
@@ -145,9 +152,10 @@ const getRequestState = (
 const useWalletMetricRequest = (
   metric: RAQIV2Metric,
   baseRequest: Omit<RAQIV2UIQueryRequest, 'metric'>,
+  enabled = true,
 ) => {
   const request = useMemo(() => ({ ...baseRequest, metric }), [baseRequest, metric]);
-  return useRAQIV2Request(request, undefined, false, baseRequest.resource.id !== 0);
+  return useRAQIV2Request(request, undefined, false, enabled && baseRequest.resource.id !== 0);
 };
 
 /**
@@ -156,7 +164,10 @@ const useWalletMetricRequest = (
  * (today). Weekly periods are rolled up here because the ClickHouse-backed wallet metrics only
  * serve daily data.
  */
-const useFinanceAnalyticsData = (range: FinanceAnalyticsDateRange, startAtFirstData = false) => {
+const useFinanceAnalyticsData = (
+  range: FinanceAnalyticsDateRange,
+  { startAtFirstData = false, includeBalance = true } = {},
+) => {
   const { user } = useAuthentication();
   const groupId = useCurrentGroup()?.id;
   const baseRequest = useMemo(
@@ -174,11 +185,15 @@ const useFinanceAnalyticsData = (range: FinanceAnalyticsDateRange, startAtFirstD
     }),
     [groupId, user?.id, range],
   );
-  const balance = useWalletMetricRequest(RAQIV2Metric.CreatorWalletClosingBalanceUsd, baseRequest);
+  const balance = useWalletMetricRequest(
+    RAQIV2Metric.CreatorWalletClosingBalanceUsd,
+    baseRequest,
+    includeBalance,
+  );
   const incoming = useWalletMetricRequest(RAQIV2Metric.CreatorWalletIncomingUsd, baseRequest);
   const outgoing = useWalletMetricRequest(RAQIV2Metric.CreatorWalletOutgoingUsd, baseRequest);
 
-  const balanceResponse = getCurrentResponse(balance);
+  const balanceResponse = includeBalance ? getCurrentResponse(balance) : null;
   const incomingResponse = getCurrentResponse(incoming);
   const outgoingResponse = getCurrentResponse(outgoing);
   const data = useMemo(() => {
@@ -198,7 +213,7 @@ const useFinanceAnalyticsData = (range: FinanceAnalyticsDateRange, startAtFirstD
 
   return {
     data,
-    balanceState: getRequestState([balance]),
+    balanceState: includeBalance ? getRequestState([balance]) : SKIPPED_REQUEST_STATE,
     cashFlowState: getRequestState([incoming, outgoing]),
   } as const;
 };

@@ -5,6 +5,7 @@ import { useTranslation } from '@rbx/intl';
 import { newCreatorWallets } from '@generated/flags/creatorBusiness';
 import Authenticated from '@modules/authentication/Authenticated';
 import GatedWalletFinanceLayout from '@modules/creator-wallets/components/GatedWalletFinanceLayout';
+import RAQIV2ClientProvider from '@modules/experience-analytics-shared/context/RAQIV2ClientProvider';
 import FinanceOverviewPage from '@modules/finance/components/FinanceOverviewPage';
 import PageLoading from '@modules/miscellaneous/components/PageLoading';
 import PageNotFound from '@modules/miscellaneous/error/components/PageNotFound';
@@ -28,7 +29,9 @@ const FinanceOverview: NextLayoutPage = () => {
 
   return (
     <Authenticated>
-      <FinanceOverviewPage />
+      <RAQIV2ClientProvider>
+        <FinanceOverviewPage />
+      </RAQIV2ClientProvider>
     </Authenticated>
   );
 };

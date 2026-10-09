@@ -5487,6 +5487,9 @@
 .\[grid-template-columns\:repeat\(auto-fill\2c minmax\(min\(290px\2c 100\%\)\2c 1fr\)\)\] {
   grid-template-columns: repeat(auto-fill,minmax(min(290px, 100%),1fr));
 }
+.\[grid-template-columns\:repeat\(auto-fit\2c minmax\(200px\2c 1fr\)\)\] {
+  grid-template-columns: repeat(auto-fit,minmax(200px,1fr));
+}
 .\[grid-template-columns\:repeat\(auto-fit\2c minmax\(var\(--card-min-width\)\2c 1fr\)\)\] {
   grid-template-columns: repeat(auto-fit,minmax(var(--card-min-width),1fr));
 }
@@ -8011,6 +8014,11 @@ html.studio-webview.dark-theme,
 
 .\[\&_h2\]\:margin-none h2 {
   margin: var(--margin-none);
+}
+
+.\[\&_h6\]\:\!text-title-large h6 {
+  font: var(--typography-title-large-font) !important;
+  letter-spacing: var(--typography-title-large-letter-spacing) !important;
 }
 
 .\[\&_img\]\:block img {

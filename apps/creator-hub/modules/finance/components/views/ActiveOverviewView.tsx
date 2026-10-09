@@ -3,24 +3,23 @@
 import React, { useCallback, useId } from 'react';
 import Link from 'next/link';
 import type { WalletTarget } from '@rbx/creator-wallets/core';
-import { Button, Card, Icon, Skeleton } from '@rbx/foundation-ui';
+import { Button, Icon, Skeleton } from '@rbx/foundation-ui';
 import { Locale, useLocalization, useTranslation, withTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { useWalletBalance } from '@modules/creator-wallets/hooks/useCreatorWalletsApi';
 import { useWorkspaceRobuxBalance } from '@modules/creator-wallets/hooks/useWorkspaceRobuxBalance';
-import ThemedImage from '@modules/miscellaneous/components/ThemedImage';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { BUY_ROBUX_CTX_CREATOR_HUB, getBuyRobuxUrl } from '@modules/miscellaneous/urls/www';
 import CashIllustrationDark from '../../images/cash_dark.svg';
 import CashIllustrationLight from '../../images/cash_light.svg';
-import LineChartIllustrationDark from '../../images/line_chart_dark.svg';
-import LineChartIllustrationLight from '../../images/line_chart_light.svg';
 import BalanceNumber from '../BalanceNumber';
+import EmptyStatePanel, { svgHref } from '../EmptyStatePanel';
 import FinanceActionSkeleton from '../FinanceActionSkeleton';
 import FinanceActionsPermissionAlert from '../FinanceActionsPermissionAlert';
 import FinanceLoadError from '../FinanceLoadError';
 import OverviewSectionHeading from '../OverviewSectionHeading';
+import RecentWalletAnalytics from '../RecentWalletAnalytics';
 import { useCanManageFinanceActions } from '../useCanManageFinanceActions';
 import { useWalletTransferCopy } from '../useWalletTransferCopy';
 import { AvailableBalanceSkeleton, PendingBalanceSkeleton } from '../WalletBalanceSkeletons';
@@ -28,68 +27,10 @@ import WalletCardCarousel, { WalletCardSlot } from '../WalletCardCarousel';
 
 const BUY_ROBUX_HREF = getBuyRobuxUrl(BUY_ROBUX_CTX_CREATOR_HUB);
 
-/** Next SVG imports are typed inconsistently (`string` vs `any`); normalize for img src. */
-const svgHref = (value: unknown): string => (typeof value === 'string' ? value : '');
-
-type EmptyStateSectionProps = {
-  title: string;
-  href?: string;
-  body: string;
-  /*
-    Light/dark illustration sources. Each Figma export bakes in the
-    tilted 96×96 rounded-square frame + the icon glyph, so we don't
-    construct the frame in JSX — `<ThemedImage>` just swaps the
-    appropriate-theme source on a single `<img>`. Decorative
-    illustrations, so callers pass `alt=''`.
-  */
-  illustrationLightSrc: string;
-  illustrationDarkSrc: string;
-  illustrationAlt: string;
-};
-
-/**
- * Bordered empty-state panel used by both the "Analytics in last 7 days" and
- * "Recent transactions" sections (Figma 29235:712072 / 29235:712082).
- *
- * Section heading: ALPHA heading-small (20/24/700/-0.2px).
- * Body: ALPHA body-medium (14/20/400/0).
- */
-const EmptyStateSection: React.FC<EmptyStateSectionProps> = ({
-  title,
-  href,
-  body,
-  illustrationLightSrc,
-  illustrationDarkSrc,
-  illustrationAlt,
-}) => (
-  <div className='flex width-full flex-col gap-xxlarge'>
-    {href ? (
-      <OverviewSectionHeading href={href} title={title} />
-    ) : (
-      <h2 className='margin-none text-heading-small content-emphasis'>{title}</h2>
-    )}
-    <Card
-      variant='Standard'
-      className='!stroke-emphasis !radius-medium [&>div>div]:!padding-x-xxlarge [&>div>div]:![padding-block:var(--size-800)]'>
-      <div className='flex flex-col items-center justify-center gap-large'>
-        <ThemedImage
-          lightSrc={illustrationLightSrc}
-          darkSrc={illustrationDarkSrc}
-          alt={illustrationAlt}
-          className='block width-[220px] max-width-full [height:auto]'
-        />
-        <span className='max-width-[480px] text-align-x-center text-body-medium content-default'>
-          {body}
-        </span>
-      </div>
-    </Card>
-  </div>
-);
-
 /**
  * Finance Overview — *active wallet* state. Three cards: account-setup
  * checklist, available USD balance with locked actions, and Robux balance,
- * followed by empty-state placeholders for analytics and recent transactions.
+ * followed by empty-state placeholders for recent analytics and transactions.
  *
  * Figma: `Creator Wallets MVP` → `MaxWidth=1920px` (29235:712035).
  *
@@ -148,6 +89,11 @@ const ActiveOverviewView: React.FC<ActiveOverviewViewProps> = ({
   const transactionHref = walletTarget?.groupId
     ? `/dashboard/transactions?tab=wallet&groupId=${encodeURIComponent(walletTarget.groupId)}`
     : '/dashboard/transactions?tab=wallet';
+  const transactionsTitle = tPendingTranslation(
+    'Recent transactions',
+    'Heading for recent Roblox Wallet transactions.',
+    translationKey('Heading.RecentWalletTransactions', TranslationNamespace.Wallet),
+  );
   const previousCardLabel = tPendingTranslation(
     'Show previous wallet card',
     'Accessible label for the previous wallet summary card button.',
@@ -351,44 +297,24 @@ const ActiveOverviewView: React.FC<ActiveOverviewViewProps> = ({
         </WalletCardCarousel>
       </div>
 
-      {/*
-        SVG default-imports resolve to plain URL strings in this
-        Next.js setup (PNG imports give `StaticImageData` with `.src`,
-        SVG imports do not). Pass the import value directly — using
-        `.src` here would resolve to `undefined`.
-      */}
-      <EmptyStateSection
-        title={tPendingTranslation(
-          'Analytics in last 7 days',
-          'Heading for recent Roblox Wallet analytics.',
-          translationKey('Heading.WalletAnalytics', TranslationNamespace.Wallet),
+      <RecentWalletAnalytics placeholderOnly />
+      <div className='flex width-full flex-col gap-xxlarge'>
+        {showNewTransactionLinks ? (
+          <OverviewSectionHeading href={transactionHref} title={transactionsTitle} />
+        ) : (
+          <h2 className='margin-none text-heading-small content-emphasis'>{transactionsTitle}</h2>
         )}
-        href='/dashboard/analytics'
-        body={tPendingTranslation(
-          'Once you start earning or spending, your charts will appear here.',
-          'Empty state shown before Roblox Wallet analytics are available.',
-          translationKey('Description.EmptyWalletAnalytics', TranslationNamespace.Wallet),
-        )}
-        illustrationLightSrc={svgHref(LineChartIllustrationLight)}
-        illustrationDarkSrc={svgHref(LineChartIllustrationDark)}
-        illustrationAlt=''
-      />
-      <EmptyStateSection
-        title={tPendingTranslation(
-          'Recent transactions',
-          'Heading for recent Roblox Wallet transactions.',
-          translationKey('Heading.RecentWalletTransactions', TranslationNamespace.Wallet),
-        )}
-        href={showNewTransactionLinks ? transactionHref : undefined}
-        body={tPendingTranslation(
-          'Once you start earning or spending, your transactions will appear here.',
-          'Empty state shown before Roblox Wallet transactions are available.',
-          translationKey('Description.EmptyWalletTransactions', TranslationNamespace.Wallet),
-        )}
-        illustrationLightSrc={svgHref(CashIllustrationLight)}
-        illustrationDarkSrc={svgHref(CashIllustrationDark)}
-        illustrationAlt=''
-      />
+        <EmptyStatePanel
+          body={tPendingTranslation(
+            'Once you start earning or spending, your transactions will appear here.',
+            'Empty state shown before Roblox Wallet transactions are available.',
+            translationKey('Description.EmptyWalletTransactions', TranslationNamespace.Wallet),
+          )}
+          illustrationLightSrc={svgHref(CashIllustrationLight)}
+          illustrationDarkSrc={svgHref(CashIllustrationDark)}
+          illustrationAlt=''
+        />
+      </div>
     </div>
   );
 };
