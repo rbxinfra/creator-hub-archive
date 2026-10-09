@@ -63,7 +63,13 @@ const EarlyTestersPanel: FunctionComponent<EarlyTestersPanelProps> = ({ entity }
     isError: isAssignmentError,
     refetch: refetchAssignment,
   } = useEarlyTesterAssignment(groupId, universeId);
-  const { data: allRoles } = useGetGroupsRoles(organization?.groupId);
+  const {
+    data: allRoles,
+    isPending: isRolesPending,
+    isError: isRolesError,
+    isPlaceholderData: isRolesPlaceholderData,
+    refetch: refetchRoles,
+  } = useGetGroupsRoles(organization?.groupId);
   const eligibleRoles = useMemo(
     () =>
       (allRoles ?? [])
@@ -197,6 +203,9 @@ const EarlyTestersPanel: FunctionComponent<EarlyTestersPanelProps> = ({ entity }
 
   const canAdd =
     canEditAssignment &&
+    !isRolesPending &&
+    !isRolesError &&
+    !isRolesPlaceholderData &&
     pendingRole === null &&
     pendingMembers.size > 0 &&
     pendingMembers.size <= MAX_EARLY_TESTERS;
@@ -236,12 +245,16 @@ const EarlyTestersPanel: FunctionComponent<EarlyTestersPanelProps> = ({ entity }
   }, []);
 
   const handleCreateDraft = useCallback(() => {
-    const roleName = translate('Label.EarlyTesterRole', { experienceName: entity.name ?? '' });
+    const experienceName = entity.name ?? '';
+    const defaultRoleName = translate('Label.EarlyTesterRole', { experienceName });
+    const roleName = allRoles?.some((role) => role.name === defaultRoleName)
+      ? translate('Label.EarlyTesterRoleCopy', { experienceName, universeId })
+      : defaultRoleName;
     setPendingRole({
       name: roleName,
       isPrivate: true,
     });
-  }, [translate, entity.name]);
+  }, [translate, entity.name, universeId, allRoles]);
 
   const handleSave = useCallback(async () => {
     if (groupId === undefined || pendingRole === null) {
@@ -387,6 +400,10 @@ const EarlyTestersPanel: FunctionComponent<EarlyTestersPanelProps> = ({ entity }
 
   if (isAssignmentError) {
     return <ErrorState onRetry={refetchAssignment} />;
+  }
+
+  if (isRolesError && pendingRole === null) {
+    return <ErrorState onRetry={refetchRoles} />;
   }
 
   const isSavePending = isSaving || isCreatingRole;
