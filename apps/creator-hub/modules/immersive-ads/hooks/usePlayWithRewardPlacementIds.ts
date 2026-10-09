@@ -29,21 +29,43 @@ const usePlayWithRewardPlacementIds = (isEnabled: boolean) => {
   // operator — every filter is an IN, so the only way to exclude is to include
   // everything else. Same empty-set caveat as above: an empty list means
   // "cannot scope", not "no filter".
-  const { placementIds, otherPlacementIds } = useMemo(() => {
-    const placements = normalizePlacements(data ?? []);
-    const toId = (placement: { id: number | string }) => String(placement.id);
+  //
+  // `templatePlacementIds` are the In-game template (AdPlacement) placements,
+  // and `customPlacementIds` are the ones that are neither Play with Reward nor
+  // a template, for callers that split templates out of In-game custom too.
+  const { placementIds, otherPlacementIds, templatePlacementIds, customPlacementIds } =
+    useMemo(() => {
+      const placements = normalizePlacements(data ?? []);
+      const toId = (placement: { id: number | string }) => String(placement.id);
 
-    return {
-      placementIds: placements
-        .filter((placement) => placement.type === PlacementType.PlayWithReward)
-        .map(toId),
-      otherPlacementIds: placements
-        .filter((placement) => placement.type !== PlacementType.PlayWithReward)
-        .map(toId),
-    };
-  }, [data]);
+      return {
+        placementIds: placements
+          .filter((placement) => placement.type === PlacementType.PlayWithReward)
+          .map(toId),
+        otherPlacementIds: placements
+          .filter((placement) => placement.type !== PlacementType.PlayWithReward)
+          .map(toId),
+        templatePlacementIds: placements
+          .filter((placement) => placement.type === PlacementType.AdPlacement)
+          .map(toId),
+        customPlacementIds: placements
+          .filter(
+            (placement) =>
+              placement.type !== PlacementType.PlayWithReward &&
+              placement.type !== PlacementType.AdPlacement,
+          )
+          .map(toId),
+      };
+    }, [data]);
 
-  return { placementIds, otherPlacementIds, isError, isLoading };
+  return {
+    placementIds,
+    otherPlacementIds,
+    templatePlacementIds,
+    customPlacementIds,
+    isError,
+    isLoading,
+  };
 };
 
 export default usePlayWithRewardPlacementIds;

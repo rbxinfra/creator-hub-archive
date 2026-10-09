@@ -99,7 +99,7 @@ const OverviewHeaderInfoSection: FC<OverviewHeaderInfoSectionProps> = ({
       ? `/dashboard/creations/experiences/${universeDetails?.id}/audience-reach`
       : `/dashboard/creations/experiences/${universeDetails?.id}/configure`;
     const accessLevelLabel = useChangeAccessIngress
-      ? translate('Label.ChangeAccess')
+      ? translate('Label.GameAccess')
       : translate('Label.AccessLevel');
 
     return (

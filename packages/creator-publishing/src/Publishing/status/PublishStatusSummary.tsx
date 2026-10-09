@@ -204,12 +204,16 @@ const PublishStatusSummary: FunctionComponent<TPublishStatusSummaryProps> = ({
               ? 'grid [grid-template-columns:auto_minmax(0,1fr)] items-center gap-x-small gap-y-xsmall'
               : 'flex flex-col gap-xsmall',
           )}>
-          {isUnplayable ? (
-            <Icon name='icon-filled-circle-x' className='content-system-alert shrink-0' />
-          ) : (
-            !isPrivate && (
-              <Icon name='icon-filled-circle-check' className='content-system-success shrink-0' />
-            )
+          {(isUnplayable || !isPrivate) && (
+            // Pinned to the top of the row and sized to one heading line (`1lh`) so the icon centers
+            // on the first line of a wrapped heading instead of the whole heading block.
+            <span className='flex shrink-0 items-center self-start height-[1lh] text-heading-small [.studio-webview_&]:text-title-large'>
+              {isUnplayable ? (
+                <Icon name='icon-filled-circle-x' className='content-system-alert shrink-0' />
+              ) : (
+                <Icon name='icon-filled-circle-check' className='content-system-success shrink-0' />
+              )}
+            </span>
           )}
           <h1 className='text-heading-small [.studio-webview_&]:text-title-large text-wrap content-emphasis margin-none min-width-0'>
             {isUnplayable ? (

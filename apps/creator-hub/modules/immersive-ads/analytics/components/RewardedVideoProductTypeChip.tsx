@@ -18,25 +18,39 @@ import { RewardedProductType } from '../utils';
 interface RewardedVideoProductTypeChipProps {
   /** The product type being viewed, or null when another tab is selected. */
   selectedProductType: RewardedProductType | null;
+  /** The product types offered in the menu, in display order. */
+  productTypes: RewardedProductType[];
   onSelect: (productType: RewardedProductType) => void;
 }
 
-const productTypeLabelKeys: Record<RewardedProductType, string> = {
-  [RewardedProductType.RobloxOwned]: 'Label.ProductType.RobloxOwned',
-  [RewardedProductType.InGameCustom]: 'Label.ProductType.InGameCustom',
-};
-
 const RewardedVideoProductTypeChip = ({
   selectedProductType,
+  productTypes,
   onSelect,
 }: RewardedVideoProductTypeChipProps) => {
   const { translate, tPendingTranslation } = useTranslationWrapper(useTranslation());
   const [isOpen, setIsOpen] = useState(false);
 
-  const getProductTypeLabel = (productType: RewardedProductType) =>
-    translate(
-      translationKey(productTypeLabelKeys[productType], TranslationNamespace.ImmersiveAdsAnalytics),
+  const getProductTypeLabel = (productType: RewardedProductType) => {
+    if (productType === RewardedProductType.InGameTemplate) {
+      return tPendingTranslation(
+        'In-game template',
+        'Rewarded video product type on the ads analytics page for placements built from pre-made ad objects in Studio',
+        translationKey(
+          'Label.ProductType.InGameTemplate',
+          TranslationNamespace.ImmersiveAdsAnalytics,
+        ),
+      );
+    }
+    return translate(
+      translationKey(
+        productType === RewardedProductType.RobloxOwned
+          ? 'Label.ProductType.RobloxOwned'
+          : 'Label.ProductType.InGameCustom',
+        TranslationNamespace.ImmersiveAdsAnalytics,
+      ),
     );
+  };
 
   const rewardedVideoLabel = translate(
     translationKey('Heading.RewardedAds', TranslationNamespace.ImmersiveAdsAnalytics),
@@ -77,7 +91,7 @@ const RewardedVideoProductTypeChip = ({
       <PopoverContent side='bottom' align='start' ariaLabel={rewardedVideoLabel}>
         <Menu size='Medium'>
           <MenuSection>
-            {Object.values(RewardedProductType).map((productType) => (
+            {productTypes.map((productType) => (
               <MenuItem
                 key={productType}
                 value={productType}

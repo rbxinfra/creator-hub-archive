@@ -6,6 +6,7 @@ enum AnalyticsViewType {
   Overview = 'Overview',
   RewardedAds = 'RewardedAds',
   ManagedRewarded = 'ManagedRewarded',
+  TemplateRewarded = 'TemplateRewarded',
   VideoAds = 'VideoAds',
   PortalAds = 'PortalAds',
   ImageAds = 'ImageAds',
@@ -16,9 +17,10 @@ interface AnalyticsView {
   nameKey: TranslationKey;
 }
 
-// Managed Rewarded has no chip of its own: it is the Roblox-owned product type
-// of the rewarded video tab, picked from the tab's Product type selector. It
-// keeps its own view type so `adType` deep links can still land on it.
+// Managed Rewarded and Template Rewarded have no chip of their own: they are the
+// Roblox-owned and In-game template product types of the rewarded video tab,
+// picked from the tab's Product type selector. They keep their own view types so
+// `adType` deep links can still land on them.
 const analyticsViewItems: AnalyticsView[] = [
   {
     type: AnalyticsViewType.Overview,
@@ -42,16 +44,15 @@ const analyticsViewItems: AnalyticsView[] = [
   },
 ];
 
-// The design also has an "In-game template" product type. It is left out until
-// template placements can be told apart from custom ones; the placement type
-// field only distinguishes Play with Reward from everything else.
 enum RewardedProductType {
   RobloxOwned = 'RobloxOwned',
+  InGameTemplate = 'InGameTemplate',
   InGameCustom = 'InGameCustom',
 }
 
 const rewardedProductTypeToViewType: Record<RewardedProductType, AnalyticsViewType> = {
   [RewardedProductType.RobloxOwned]: AnalyticsViewType.ManagedRewarded,
+  [RewardedProductType.InGameTemplate]: AnalyticsViewType.TemplateRewarded,
   [RewardedProductType.InGameCustom]: AnalyticsViewType.RewardedAds,
 };
 
