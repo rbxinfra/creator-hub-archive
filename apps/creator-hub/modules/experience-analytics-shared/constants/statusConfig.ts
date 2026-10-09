@@ -26,7 +26,9 @@ export type TBannerTarget = TRAQIV2APIMetric | BannerCustomTarget;
 
 export const bannerConfig: Record<BannerKey, BannerConfigurationWithoutKeyAndCategory> = {
   [BannerKey.GeneralDataDelayed]: {
+    // "We're experiencing analytics reporting delays."
     titleKey: translationKey('Title.GeneralBreakglassBanner', TranslationNamespace.Analytics),
+    // "Thanks for your patience as we work to fix this."
     descriptionKey: translationKey(
       'Description.GeneralBreakglassBanner',
       TranslationNamespace.Analytics,
@@ -34,7 +36,9 @@ export const bannerConfig: Record<BannerKey, BannerConfigurationWithoutKeyAndCat
     severity: BannerSeverity.Warning,
   },
   [BannerKey.GeneralDataIssue]: {
+    // "We're investigating issues with analytics data."
     titleKey: translationKey('Title.GeneralDataIssueBanner', TranslationNamespace.Analytics),
+    // "Thanks for your patience as we work to fix this."
     descriptionKey: translationKey(
       'Description.GeneralBreakglassBanner',
       TranslationNamespace.Analytics,
@@ -42,7 +46,9 @@ export const bannerConfig: Record<BannerKey, BannerConfigurationWithoutKeyAndCat
     severity: BannerSeverity.Warning,
   },
   [BannerKey.MonetizationDataDelayed]: {
+    // "We are experiencing monetization reporting delays."
     titleKey: translationKey('Title.MonetizationBreakglassBanner', TranslationNamespace.Analytics),
+    // "Your actual payouts remain unaffected. Thanks for your patience as we work to fix this."
     descriptionKey: translationKey(
       'Description.MonetizationBreakglassBanner',
       TranslationNamespace.Analytics,
@@ -50,10 +56,12 @@ export const bannerConfig: Record<BannerKey, BannerConfigurationWithoutKeyAndCat
     severity: BannerSeverity.Warning,
   },
   [BannerKey.AcquisitionDataIssue]: {
+    // "Plays and impressions data for friends and Other channels was impacted by a reporting error from 8/29 - 9/3."
     titleKey: translationKey(
       'Title.AcquisitionDataIssueBanner.FriendsRename',
       TranslationNamespace.Analytics,
     ),
+    // "Thanks for your patience as we work to fix this."
     descriptionKey: translationKey(
       'Description.GeneralBreakglassBanner',
       TranslationNamespace.Analytics,
@@ -61,13 +69,16 @@ export const bannerConfig: Record<BannerKey, BannerConfigurationWithoutKeyAndCat
     severity: BannerSeverity.Warning,
   },
   [BannerKey.MiddleEastTakedown]: {
+    // English string is not published for Title.MiddleEastTakedownBanner.
     titleKey: translationKey('Title.MiddleEastTakedownBanner', TranslationNamespace.Analytics),
+    // English string is not published for Description.MiddleEastTakedownBanner.
     descriptionKey: translationKey(
       'Description.MiddleEastTakedownBanner',
       TranslationNamespace.Analytics,
     ),
     severity: BannerSeverity.Info,
     primaryActionConfig: {
+      // English string is not published for Action.ViewDetails in CreatorDashboard.Analytics.
       text: translationKey('Action.ViewDetails', TranslationNamespace.Analytics),
       link: '',
     },
@@ -75,7 +86,9 @@ export const bannerConfig: Record<BannerKey, BannerConfigurationWithoutKeyAndCat
     dismissalKey: 'middleEastTakedown',
   },
   [BannerKey.MessagingServiceServersConnectedIssue]: {
+    // "We're investigating issues with analytics data."
     titleKey: translationKey('Title.GeneralDataIssueBanner', TranslationNamespace.Analytics),
+    // "The 'Game servers subscribed' chart has been removed from this page due to inaccurate data in certain circumstances. Thank you for your understanding while we work to resolve this."
     descriptionKey: translationKey(
       'Description.MessagingServiceServersConnectedIssue',
       TranslationNamespace.Analytics,
@@ -83,7 +96,9 @@ export const bannerConfig: Record<BannerKey, BannerConfigurationWithoutKeyAndCat
     severity: BannerSeverity.Warning,
   },
   [BannerKey.ExperienceAlertsIssue]: {
+    // "We're investigating issues with alerts."
     titleKey: translationKey('Title.ExperienceAlertsIssueBanner', TranslationNamespace.Analytics),
+    // "Thanks for your patience as we work to fix this."
     descriptionKey: translationKey(
       'Description.GeneralBreakglassBanner',
       TranslationNamespace.Analytics,
@@ -112,6 +127,7 @@ export const annotationConfig: Record<
   }
 > = {
   [AnnotationKey.GenericDataIssue]: {
+    // "Data may be inaccurate around this time."
     translationKey: translationKey(
       'Label.Annotation.GenericDataIssue',
       TranslationNamespace.Analytics,
@@ -119,6 +135,7 @@ export const annotationConfig: Record<
     links: [],
   },
   [AnnotationKey.QPlays202512]: {
+    // "Update to key signals. {linkStart}Learn More{linkEnd}"
     translationKey: translationKey(
       'Label.Annotation.MetricChange.QPlays202512',
       TranslationNamespace.Analytics,
@@ -128,6 +145,7 @@ export const annotationConfig: Record<
     ],
   },
   [AnnotationKey.AgeCheck20260107]: {
+    // "Age demographics now reflect age checked users only"
     translationKey: translationKey(
       'Label.Annotation.MetricChange.AgeCheck20260107',
       TranslationNamespace.Analytics,
@@ -135,6 +153,7 @@ export const annotationConfig: Record<
     links: [],
   },
   [AnnotationKey.AgeCheck20260415]: {
+    // "Age demographics now reflect age checked users only"
     translationKey: translationKey(
       // using the same label as AgeCheck20260107
       'Label.Annotation.MetricChange.AgeCheck20260107',
@@ -143,6 +162,7 @@ export const annotationConfig: Record<
     links: [],
   },
   [AnnotationKey.AgeGroupUpdate20251020]: {
+    // "Age groups are updated."
     translationKey: translationKey(
       'Label.Annotation.MetricChange.AgeGroupUpdate20251020',
       TranslationNamespace.Analytics,
@@ -150,14 +170,16 @@ export const annotationConfig: Record<
     links: [],
   },
   [AnnotationKey.AgeGroupUpdate20260116]: {
-    // using the same label as AgeGroupUpdate20251020
+    // "Age groups are updated."
     translationKey: translationKey(
+      // using the same label as AgeGroupUpdate20251020
       'Label.Annotation.MetricChange.AgeGroupUpdate20251020',
       TranslationNamespace.Analytics,
     ),
     links: [],
   },
   [AnnotationKey.ErrorReportClean20260810]: {
+    // "Errors and warnings from Roblox-owned scripts were removed from your reports."
     translationKey: translationKey(
       'Label.Annotation.MetricChange.ErrorReportClean20260810',
       TranslationNamespace.Analytics,
@@ -165,6 +187,7 @@ export const annotationConfig: Record<
     links: [],
   },
   [AnnotationKey.OOMBotTrafficExcluded20260824]: {
+    // "Bot traffic excluded from this time forward."
     translationKey: translationKey(
       'Label.Annotation.MetricChange.BotTrafficExcluded',
       TranslationNamespace.Analytics,
@@ -181,6 +204,7 @@ export enum ChartWarningKey {
 export type TChartWarningConfig = { descriptionKey: TranslationKey };
 export const chartWarningConfig: Record<ChartWarningKey, TChartWarningConfig> = {
   [ChartWarningKey.GeneralDataIssueWarning]: {
+    // "We're investigating issues with analytics data."
     descriptionKey: translationKey('Title.GeneralDataIssueBanner', TranslationNamespace.Analytics),
   },
 };
