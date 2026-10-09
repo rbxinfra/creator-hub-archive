@@ -83,11 +83,11 @@ const ExperimentSetupStep: FunctionComponent<ExperimentSetupStepProps> = ({
   const isExperimentTargetingEnabled =
     isExperimentTargetingFlagReady && (isExperimentTargetingFlagValue ?? false);
   const { ready: isExperimentationTemplatesFlagReady, value: isExperimentationTemplatesFlagValue } =
-    useFlag(isExperimentationTemplatesEnabledFlag);
+    useFlag(isExperimentationTemplatesEnabledFlag, { universeId });
   const isExperimentationTemplatesEnabled =
     isExperimentationTemplatesFlagReady && (isExperimentationTemplatesFlagValue ?? false);
   const { ready: isCustomMetricsBackendFlagReady, value: isCustomMetricsBackendFlagValue } =
-    useFlag(isCustomMetricsBackendEnabledFlag);
+    useFlag(isCustomMetricsBackendEnabledFlag, { universeId });
   const isCustomMetricsBackendEnabled =
     isCustomMetricsBackendFlagReady && (isCustomMetricsBackendFlagValue ?? false);
   const { translate, tPendingTranslation } = useTranslationWrapper(useTranslation());

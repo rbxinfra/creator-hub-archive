@@ -4,6 +4,7 @@ import { useFormContext, useWatch } from 'react-hook-form';
 import { useFlag } from '@rbx/flags';
 import { Grid } from '@rbx/ui';
 import { isCustomMetricsBackendEnabled as isCustomMetricsBackendEnabledFlag } from '@generated/flags/creatorAnalytics';
+import { useUniverseResource } from '@modules/experience-analytics-shared/hooks/useChartResourceProvider';
 import {
   ExperimentOperationStatus,
   ExperimentProductType,
@@ -41,6 +42,7 @@ const ExperimentConfigurationStep: FC<ExperimentConfigurationStepProps> = ({
   experiment: givenExperiment,
   onNext,
 }) => {
+  const { id: universeId } = useUniverseResource();
   const { canPublish, publishErrorMessage } = useCanConfigureOrPublish();
   const {
     control,
@@ -57,6 +59,7 @@ const ExperimentConfigurationStep: FC<ExperimentConfigurationStepProps> = ({
     useVariantsConfigurationProvider(experimentType);
   const { ready: isCustomMetricsBackendReady, value: isCustomMetricsBackendValue } = useFlag(
     isCustomMetricsBackendEnabledFlag,
+    { universeId },
   );
   const useMetricConfiguration =
     isCustomMetricsBackendReady && (isCustomMetricsBackendValue ?? false);

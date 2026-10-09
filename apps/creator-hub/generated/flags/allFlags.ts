@@ -367,7 +367,7 @@ export const generatedFlags = [
         name: 'isExperimentationTemplatesEnabled',
         defaultValue: false,
         valueType: 'boolean',
-        contextType: 'static',
+        contextType: 'universe',
       },
     },
     {
@@ -377,7 +377,7 @@ export const generatedFlags = [
         name: 'isCustomMetricsBackendEnabled',
         defaultValue: false,
         valueType: 'boolean',
-        contextType: 'static',
+        contextType: 'universe',
       },
     },
     {

@@ -51,7 +51,7 @@ const usePastExperimentsWithCustomMetrics = ({
 }: { enabled?: boolean } = {}): UsePastExperimentsWithCustomMetricsResult => {
   const { id: universeId, isLoading: isUniverseLoading } = useUniverseResource();
   const client = useCreatorExperimentationClient();
-  const { ready, value } = useFlag(isCustomMetricsBackendEnabledFlag);
+  const { ready, value } = useFlag(isCustomMetricsBackendEnabledFlag, { universeId });
   const isBackendEnabled = ready && (value ?? false);
 
   const { data, isPending, error } = useQuery({

@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useFlag } from '@rbx/flags';
 import { isCustomMetricsBackendEnabled as isCustomMetricsBackendEnabledFlag } from '@generated/flags/creatorAnalytics';
+import { useUniverseResource } from '@modules/experience-analytics-shared/hooks/useChartResourceProvider';
 import type { ValidExperiment } from '../../api/validExperimentationTypes';
 import type { CustomMetric } from '../types/CustomMetric';
 import { MetricTemplateType } from '../types/MetricTemplateType';
@@ -20,7 +21,8 @@ import { MOCK_EXPERIMENT_CUSTOM_METRICS } from '../utils/mockExperimentCustomMet
  * backend read ships everywhere.
  */
 const useExperimentDetailCustomMetrics = (experiment?: ValidExperiment): CustomMetric[] => {
-  const { ready, value } = useFlag(isCustomMetricsBackendEnabledFlag);
+  const { id: universeId } = useUniverseResource();
+  const { ready, value } = useFlag(isCustomMetricsBackendEnabledFlag, { universeId });
   const isBackendEnabled = ready && (value ?? false);
 
   return useMemo(() => {
