@@ -25,6 +25,7 @@ import type { OverlayOption } from '@modules/experience-analytics-shared/compone
 import useControlledChartConfiguratorDraft from '@modules/experience-analytics-shared/components/chartConfigurator/useControlledChartConfiguratorDraft';
 import type { AnalyticsTableMetricColumn } from '@modules/experience-analytics-shared/components/RAQIV2/table/AnalyticsTableMetricColumn';
 import type { AnnotationOptions } from '@modules/experience-analytics-shared/constants/annotationConfig';
+import { serializeExploreTableColumnsV1 } from '@modules/experience-analytics-shared/exploreMode/exploreTableColumnsUrlCodec';
 import { isL7SmoothingDisabled } from '@modules/experience-analytics-shared/exploreMode/l7SmoothingEligibility';
 import type { BenchmarkOverlayType } from '@modules/experience-analytics-shared/hooks/useAnalyticsBenchmarks';
 import useMetricVariantChartStateEnabled from '@modules/experience-analytics-shared/hooks/useMetricVariantChartStateEnabled';
@@ -48,7 +49,6 @@ import {
   serializeExploreCustomEventsSourceParams,
   serializeExploreMetricParams,
   serializeExploreOverlayParams,
-  serializeExploreTableColumnsV1,
 } from './exploreControlledChartConfiguratorState';
 
 const withL7Smoothing = (

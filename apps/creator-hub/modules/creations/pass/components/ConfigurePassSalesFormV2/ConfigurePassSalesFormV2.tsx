@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { SubmitHandler } from 'react-hook-form';
 import { useForm, FormProvider, useFormContext, Controller } from 'react-hook-form';
-import { Button, clsx, Toggle } from '@rbx/foundation-ui';
+import { Button, clsx, TextInput, Toggle } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import { withManagedPricingSubmitGuard } from '@modules/managed-pricing/dialogs/withManagedPricingSubmitGuard';
 import type { ManagedPricingOnboardingStatus } from '@modules/managed-pricing/types';
@@ -29,6 +29,8 @@ type Props = {
   shopId?: number;
   isArchived: boolean;
   isArchiveEnabled: boolean;
+  isTrialEnabled?: boolean;
+  isConfigureTrialsAvailable?: boolean;
 };
 
 const getPassesUrl = dashboard.getMonetizationPassesUrl;
@@ -44,6 +46,7 @@ const ConfigureSalesForm = ({
   shopId,
   isArchived,
   isArchiveEnabled,
+  isConfigureTrialsAvailable,
 }: Props) => {
   const { translate } = useTranslation();
 
@@ -80,13 +83,22 @@ const ConfigureSalesForm = ({
     const values = getValues();
 
     try {
-      await updateGamePass({
-        isForSale: values.isForSale,
-        price: values.price,
-        // NOTE(@jeminpark): we are temporarily using isRegionalPricingEnabled to match the old form such
-        // that components are reused. This should be changed to isManagedPricingEnabled in the future.
-        isManagedPricingEnabled: values.isRegionalPricingEnabled,
-      });
+      // Price fields are locked during a price experiment, so only the trial setting is sent
+      const request: Parameters<typeof updateGamePass>[0] = isInActivePriceOptimizationExperiment
+        ? {}
+        : {
+            isForSale: values.isForSale,
+            price: values.price,
+            // NOTE(@jeminpark): we are temporarily using isRegionalPricingEnabled to match the old form such
+            // that components are reused. This should be changed to isManagedPricingEnabled in the future.
+            isManagedPricingEnabled: values.isRegionalPricingEnabled,
+          };
+
+      if (isConfigureTrialsAvailable && values.isTrialEnabled !== null) {
+        request.isTrialEnabled = values.isTrialEnabled ?? false;
+      }
+
+      await updateGamePass(request);
 
       reset(values);
 
@@ -94,11 +106,24 @@ const ConfigureSalesForm = ({
     } catch {
       setErrorMessage(translate('Error.PassConfigureGeneralError'));
     }
-  }, [getValues, updateGamePass, reset, translate]);
+  }, [
+    getValues,
+    updateGamePass,
+    reset,
+    translate,
+    isConfigureTrialsAvailable,
+    isInActivePriceOptimizationExperiment,
+  ]);
 
   const initiateSaveChanges: SubmitHandler<ConfigureSalesFormValues> = useCallback(
     async (data) => {
       if (isArchived) {
+        return;
+      }
+
+      // Managed pricing can't change during a price experiment, so its confirmation dialogs don't apply
+      if (isInActivePriceOptimizationExperiment) {
+        await saveChanges(data);
         return;
       }
 
@@ -114,7 +139,14 @@ const ConfigureSalesForm = ({
         },
       });
     },
-    [isArchived, saveChanges, isManagedPricingEnabled, universeId, managedPricingOnboardingStatus],
+    [
+      isArchived,
+      isInActivePriceOptimizationExperiment,
+      saveChanges,
+      isManagedPricingEnabled,
+      universeId,
+      managedPricingOnboardingStatus,
+    ],
   );
 
   // Note: we only need to revalidate price, as the other fields don't have cross-field validation
@@ -143,7 +175,10 @@ const ConfigureSalesForm = ({
   );
 
   const isSubmitDisabled =
-    isArchived || isInActivePriceOptimizationExperiment || !isDirty || !isValid;
+    isArchived ||
+    (isInActivePriceOptimizationExperiment && !isConfigureTrialsAvailable) ||
+    !isDirty ||
+    !isValid;
   const isAllPending = isSubmitting || !!isPending || isUpdateGamePassPending;
 
   // Archiving and unarchiving are the same write, and the API refuses both while a price
@@ -223,6 +258,42 @@ const ConfigureSalesForm = ({
         />
       </div>
 
+      {isConfigureTrialsAvailable && (
+        <div className='flex flex-col gap-large max-width-[678px]'>
+          <div className='flex justify-between items-center'>
+            <label
+              htmlFor='trialDuration'
+              className={clsx('text-title-large', !currentIsForSale && 'opacity-[0.5]')}>
+              {translate('Label.FreeTrial')}
+            </label>
+            <Controller
+              name='isTrialEnabled'
+              control={control}
+              render={({ field }) => (
+                <Toggle
+                  label={translate('Label.OfferFreeTrial')}
+                  size='Medium'
+                  placement='Start'
+                  ref={field.ref}
+                  name={field.name}
+                  isChecked={field.value ?? false}
+                  onCheckedChange={(isChecked) => field.onChange(isChecked)}
+                  onBlur={field.onBlur}
+                  isDisabled={(field.disabled ?? false) || isArchived || !currentIsForSale}
+                />
+              )}
+            />
+          </div>
+
+          <TextInput
+            id='trialDuration'
+            value={translate('Label.FullSession')}
+            readOnly
+            isDisabled={isArchived || !currentIsForSale}
+          />
+        </div>
+      )}
+
       <div className='flex flex-col gap-large max-width-[678px]'>
         <div className='flex justify-between items-center'>
           <span className={clsx('text-title-large', !currentIsForSale && 'opacity-[0.5]')}>
@@ -281,7 +352,7 @@ const ConfigureSalesForm = ({
 };
 
 function ConfigurePassSalesFormContainer(props: Props) {
-  const { isForSale, price, isManagedPricingEnabled, universeId } = props;
+  const { isForSale, price, isManagedPricingEnabled, isTrialEnabled, universeId } = props;
 
   const methods = useForm<ConfigureSalesFormValues>({
     mode: 'onChange',
@@ -291,6 +362,7 @@ function ConfigurePassSalesFormContainer(props: Props) {
       // NOTE(@jeminpark): we are temporarily using isRegionalPricingEnabled to match the old form such
       // that components are reused. This should be changed to isManagedPricingEnabled in the future.
       isRegionalPricingEnabled: isManagedPricingEnabled,
+      isTrialEnabled: isTrialEnabled ?? null,
     },
   });
 
@@ -302,8 +374,9 @@ function ConfigurePassSalesFormContainer(props: Props) {
       // NOTE(@jeminpark): we are temporarily using isRegionalPricingEnabled to match the old form such
       // that components are reused. This should be changed to isManagedPricingEnabled in the future.
       isRegionalPricingEnabled: isManagedPricingEnabled,
+      isTrialEnabled: isTrialEnabled ?? null,
     });
-  }, [isForSale, price, isManagedPricingEnabled, reset]);
+  }, [isForSale, price, isManagedPricingEnabled, isTrialEnabled, reset]);
 
   return (
     <FormProvider {...methods}>

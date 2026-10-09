@@ -9,7 +9,6 @@ import { enableExperienceLaunchTimeChart } from '@generated/flags/gameEngineStre
 import gameUpdateNotificationsClient from '@modules/clients/gameUpdateNotifications';
 import type { TChartConfiguratorMetrics } from '@modules/experience-analytics-shared/chartConfigurator/chartConfiguratorMetricsConfig';
 import getEnabledChartConfiguratorMetrics from '@modules/experience-analytics-shared/chartConfigurator/getEnabledChartConfiguratorMetrics';
-import { customEventsMetric } from '@modules/experience-analytics-shared/components/chartConfigurator/useChartConfiguratorSourceSelection';
 import RecommendedEventsLiveStatsClientProvider from '@modules/experience-analytics-shared/context/RecommendedEventsLiveStatsClientProvider';
 import { useUniverseResource } from '@modules/experience-analytics-shared/hooks/useChartResourceProvider';
 import {
@@ -73,9 +72,6 @@ const ExperienceAnalyticsExploreModePageWithFlags: FC<{ universeId: number }> = 
       isRotraceMetricEnabled,
       isTelemetryMigrationEnabled,
     });
-    if (!metrics.includes(customEventsMetric)) {
-      return [...metrics, customEventsMetric];
-    }
     return metrics;
   }, [isExperienceLaunchTimeChartEnabled, isRotraceMetricEnabled, isTelemetryMigrationEnabled]);
 

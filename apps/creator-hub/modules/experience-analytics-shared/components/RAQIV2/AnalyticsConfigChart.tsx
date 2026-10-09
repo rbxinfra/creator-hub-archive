@@ -179,7 +179,7 @@ const AnalyticsConfigChart: FC<AnalyticsConfigChartProps> = ({
       definitionTooltipKey: effectiveDefinitionTooltipKey,
       quotaConfig: getQuotaConfigFromPredefinedChart(chartKeyOrConfig),
     };
-    const chartType = getChartTypeFromPredefinedChart(chartKeyOrConfig, chartSpecs[0]);
+    const chartType = getChartTypeFromPredefinedChart(chartKeyOrConfig, chartSpecs[0]?.granularity);
     if (chartType === ChartType.MultipleMetricSpline) {
       return {
         ...commonProps,

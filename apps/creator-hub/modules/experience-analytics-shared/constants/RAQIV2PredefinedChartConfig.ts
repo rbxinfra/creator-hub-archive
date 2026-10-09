@@ -478,12 +478,11 @@ export const getTooltipKeyFromPredefinedChart = (
 
 export const getChartTypeFromPredefinedChart = (
   chartKeyOrConfig: ChartConfigOrPredefinedKey,
-  chartContext?: RAQIV2ChartContext,
+  chartGranularity?: RAQIV2MetricGranularity,
 ): ChartType => {
   // We cannot display none granularity with a spline chart
   if (
-    chartContext &&
-    chartContext.granularity === RAQIV2MetricGranularity.None &&
+    chartGranularity === RAQIV2MetricGranularity.None &&
     getConfigFromKeyOrConfig(chartKeyOrConfig).chartType === ChartType.Spline
   ) {
     return ChartType.Bar;
@@ -504,7 +503,7 @@ export const getExploreModeChartType = (
       : ChartType.Spline;
   }
   const chartTypeFromPresetOrMetric = preset
-    ? getChartTypeFromPredefinedChart(preset, chartContext)
+    ? getChartTypeFromPredefinedChart(preset, chartContext.granularity)
     : getAnalyticsMetricDisplayConfig(metric).exploreModeChartType;
 
   const { breakdown, granularity } = chartContext;

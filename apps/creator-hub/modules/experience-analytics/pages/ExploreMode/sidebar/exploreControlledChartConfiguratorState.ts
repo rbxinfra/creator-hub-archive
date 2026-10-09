@@ -27,7 +27,6 @@ import {
   type ComparisonCustomStartDateValue,
   type ComparisonOffsetValue,
 } from '@modules/experience-analytics-shared/chartConfigurator/overlayUrlParams';
-import { isComputedMetricAllowedForChartConfigurator } from '@modules/experience-analytics-shared/chartConfigurator/resolveChartConfiguratorComputedMetricSources';
 import {
   SmoothingOptionValue,
   type SmoothingOption,
@@ -46,6 +45,11 @@ import {
   QueryParamGranularity,
   uiGranularityToQueryGranularity,
 } from '@modules/experience-analytics-shared/context/AnalyticsCurrentGranularityProvider';
+import {
+  deserializeExploreTableColumnsV1,
+  serializeExploreTableColumnsV1,
+  isSerializedQueryFilterArray,
+} from '@modules/experience-analytics-shared/exploreMode/exploreTableColumnsUrlCodec';
 import resolveExploreModeQueryState, {
   L7_SMOOTHING_QUERY_VALUE,
 } from '@modules/experience-analytics-shared/exploreMode/resolveExploreModeQueryState';
@@ -54,15 +58,8 @@ import {
   getUIMetricFromAtomicMetricLike,
   type ComputedMetric,
 } from '@modules/experience-analytics-shared/types/ComputedMetric';
-import {
-  deserializeComputedMetricFromQueryParam,
-  serializeComputedMetricToQueryParam,
-} from '@modules/experience-analytics-shared/types/ComputedMetricQueryParam';
+import { serializeComputedMetricToQueryParam } from '@modules/experience-analytics-shared/types/ComputedMetricQueryParam';
 import type { OverlayType } from '@modules/experience-analytics-shared/types/RAQIV2ChartSpec';
-import {
-  compressQueryParamPayload,
-  decompressQueryParamPayload,
-} from '@modules/experience-analytics-shared/utils/compressedQueryParam';
 import { splitMetricVariantFromBreakdown } from '@modules/experience-analytics-shared/utils/metricVariant';
 import type { TUIGranularity } from '@modules/experience-analytics-shared/utils/seriesGranularities';
 import { isValidArrayEnumValue, isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
@@ -158,28 +155,6 @@ export type ExploreControlledTableAdditionalColumnsUrlInput = {
   readonly availableMetrics: readonly TChartConfiguratorMetrics[];
 };
 
-export type ExploreControlledTableColumnsUrlInput = {
-  readonly queryTableColumnsV1: QueryParamValue;
-  readonly availableMetrics: readonly TChartConfiguratorMetrics[];
-};
-
-type SerializedExploreTableColumnV1 =
-  | {
-      readonly key: string;
-      readonly type: 'metric';
-      readonly metric: TChartConfiguratorMetrics;
-      readonly filters?: readonly RAQIV2QueryFilter[];
-    }
-  | {
-      readonly key: string;
-      readonly type: 'formula';
-      readonly metric: string;
-    };
-
-const CompressedExploreTableColumnsV1Prefix = 'tc1.';
-const MaxExploreTableColumnsQueryParamLength = 32_768;
-const MaxDecompressedExploreTableColumnsPayloadLength = 65_536;
-
 export type ExploreControlledAnnotationsUrlInput = {
   readonly queryAnnotation: QueryParamValue;
   readonly queryFilterAnnotation: QueryParamValue;
@@ -246,31 +221,6 @@ const getQueryArray = (value: QueryParamValue): string[] =>
 
 const getMaxAdditionalMetricCount = (): number => Math.max(0, MAX_TABLE_METRIC_COLUMNS - 1);
 
-const isSerializedQueryFilterEntry = (entry: unknown): entry is RAQIV2QueryFilter => {
-  if (typeof entry !== 'object' || entry === null) {
-    return false;
-  }
-  const candidate: { dimension?: unknown; values?: unknown } = entry;
-  return (
-    typeof candidate.dimension === 'string' &&
-    Array.isArray(candidate.values) &&
-    candidate.values.every((value: unknown) => typeof value === 'string')
-  );
-};
-
-const isSerializedQueryFilterArray = (value: unknown): value is RAQIV2QueryFilter[] =>
-  Array.isArray(value) && value.every((entry: unknown) => isSerializedQueryFilterEntry(entry));
-
-const isSerializedTableColumnDocument = (
-  value: unknown,
-): value is { version: 1; columns: unknown[] } => {
-  if (typeof value !== 'object' || value === null) {
-    return false;
-  }
-  const candidate: { version?: unknown; columns?: unknown } = value;
-  return candidate.version === 1 && Array.isArray(candidate.columns);
-};
-
 const serializeExploreTableMetricFilters = (
   filters: readonly RAQIV2QueryFilter[] | undefined,
 ): string => {
@@ -292,139 +242,6 @@ const deserializeExploreTableMetricFilters = (
   } catch {
     return undefined;
   }
-};
-
-/**
- * The canonical table URL owns the complete ordered list, including the
- * primary item. Formula payloads reuse the bounded, versioned computed-metric
- * serializer instead of accepting unvalidated formula objects from the URL.
- */
-export const deserializeExploreTableColumnsV1 = ({
-  queryTableColumnsV1,
-  availableMetrics,
-}: ExploreControlledTableColumnsUrlInput): AnalyticsTableMetricColumn[] | null => {
-  const serialized = getFirstQueryString(queryTableColumnsV1);
-  if (!serialized) {
-    return null;
-  }
-  const payload = serialized.startsWith(CompressedExploreTableColumnsV1Prefix)
-    ? serialized.length <= MaxExploreTableColumnsQueryParamLength
-      ? decompressQueryParamPayload(
-          serialized.slice(CompressedExploreTableColumnsV1Prefix.length),
-          MaxDecompressedExploreTableColumnsPayloadLength,
-        )
-      : null
-    : serialized.length <= MaxDecompressedExploreTableColumnsPayloadLength
-      ? serialized
-      : null;
-  if (!payload) {
-    return null;
-  }
-  try {
-    const document: unknown = JSON.parse(payload);
-    if (!isSerializedTableColumnDocument(document)) {
-      return null;
-    }
-    if (document.columns.length === 0 || document.columns.length > MAX_TABLE_METRIC_COLUMNS) {
-      return null;
-    }
-    const keys = new Set<string>();
-    const columns: AnalyticsTableMetricColumn[] = [];
-    for (const entry of document.columns) {
-      if (typeof entry !== 'object' || entry === null) {
-        return null;
-      }
-      const candidate: { key?: unknown; type?: unknown; metric?: unknown; filters?: unknown } =
-        entry;
-      if (
-        typeof candidate.key !== 'string' ||
-        candidate.key.length === 0 ||
-        candidate.key.length > 128 ||
-        keys.has(candidate.key)
-      ) {
-        return null;
-      }
-      keys.add(candidate.key);
-      if (candidate.type === 'metric') {
-        if (
-          typeof candidate.metric !== 'string' ||
-          !isValidArrayEnumValue(availableMetrics, candidate.metric) ||
-          (candidate.filters !== undefined && !isSerializedQueryFilterArray(candidate.filters))
-        ) {
-          return null;
-        }
-        columns.push({
-          type: 'metric',
-          key: candidate.key,
-          metric: candidate.metric,
-          ...(candidate.filters ? { filters: candidate.filters } : {}),
-        });
-        continue;
-      }
-      if (candidate.type !== 'formula' || typeof candidate.metric !== 'string') {
-        return null;
-      }
-      const metric = deserializeComputedMetricFromQueryParam(candidate.metric);
-      if (
-        !metric ||
-        !isComputedMetricAllowedForChartConfigurator({
-          computedMetric: metric,
-          allowedMetrics: availableMetrics,
-        })
-      ) {
-        return null;
-      }
-      columns.push({ type: 'formula', key: candidate.key, metric });
-    }
-    return columns;
-  } catch {
-    return null;
-  }
-};
-
-export const serializeExploreTableColumnsV1 = (
-  tableColumns: readonly AnalyticsTableMetricColumn[],
-): string | null => {
-  const completedColumns = tableColumns
-    .slice(0, MAX_TABLE_METRIC_COLUMNS)
-    .filter((column) => column.metric !== null);
-  if (completedColumns.length === 0) {
-    return null;
-  }
-  const serializedColumns = completedColumns.flatMap<SerializedExploreTableColumnV1>((column) => {
-    if (column.metric === null) {
-      return [];
-    }
-    if (column.type === 'metric') {
-      return [
-        {
-          key: column.key,
-          type: column.type,
-          metric: column.metric,
-          ...(column.filters ? { filters: column.filters } : {}),
-        },
-      ];
-    }
-    const serializedMetric = serializeComputedMetricToQueryParam(column.metric);
-    if (!serializedMetric) {
-      return [];
-    }
-    return [
-      {
-        key: column.key,
-        type: column.type,
-        metric: serializedMetric,
-      },
-    ];
-  });
-  if (serializedColumns.length !== completedColumns.length) {
-    return null;
-  }
-  const payload = JSON.stringify({
-    version: 1,
-    columns: serializedColumns,
-  });
-  return `${CompressedExploreTableColumnsV1Prefix}${compressQueryParamPayload(payload)}`;
 };
 
 const toTableMetricColumns = (

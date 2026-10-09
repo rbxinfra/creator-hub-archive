@@ -267,16 +267,18 @@ const ChartConfiguratorPreview: FC<ChartConfiguratorPreviewProps> = ({
         }
       : tableOptions.config;
     return (
-      <div className={styles.previewTableFrame} data-testid='chart-configurator-preview-table'>
-        <AnalyticsConfigTable
-          config={config}
-          tableContext={tableOptions.context}
-          onExporterReady={tableOptions.onExporterReady}
-          onMetricColumnOrderChange={tableOptions.onMetricColumnOrderChange}
-        />
-      </div>
+      <ChartActionsProvider value={chartOptions.actionsPolicy ?? false}>
+        <div className={styles.previewTableFrame} data-testid='chart-configurator-preview-table'>
+          <AnalyticsConfigTable
+            config={config}
+            tableContext={tableOptions.context}
+            onExporterReady={tableOptions.onExporterReady}
+            onMetricColumnOrderChange={tableOptions.onMetricColumnOrderChange}
+          />
+        </div>
+      </ChartActionsProvider>
     );
-  }, [selectedChartType, tableOptions, title]);
+  }, [chartOptions.actionsPolicy, selectedChartType, tableOptions, title]);
 
   const chart = useMemo(() => {
     if (selectedChartType === ChartType.Table) {

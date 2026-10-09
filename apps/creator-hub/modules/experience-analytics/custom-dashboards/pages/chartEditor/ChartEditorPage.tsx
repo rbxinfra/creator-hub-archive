@@ -7,7 +7,6 @@ import {
 } from '@generated/flags/creatorAnalytics';
 import { enableExperienceLaunchTimeChart } from '@generated/flags/gameEngineStreaming';
 import getEnabledChartConfiguratorMetrics from '@modules/experience-analytics-shared/chartConfigurator/getEnabledChartConfiguratorMetrics';
-import { customEventsMetric } from '@modules/experience-analytics-shared/components/chartConfigurator/useChartConfiguratorSourceSelection';
 import { useUniverseResource } from '@modules/experience-analytics-shared/hooks/useChartResourceProvider';
 import CustomDashboardsShell from '../../shell/CustomDashboardsShell';
 import ChartEditorPageContainer from './ChartEditorPageContainer';
@@ -61,9 +60,6 @@ const ChartEditorPage: FC = () => {
       isRotraceMetricEnabled,
       isTelemetryMigrationEnabled,
     });
-    if (!metrics.includes(customEventsMetric)) {
-      return [...metrics, customEventsMetric];
-    }
     return metrics;
   }, [isExperienceLaunchTimeChartEnabled, isRotraceMetricEnabled, isTelemetryMigrationEnabled]);
 

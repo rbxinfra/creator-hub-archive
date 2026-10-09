@@ -8,6 +8,7 @@ import { useMonetizationFlags } from '@modules/monetization-shared/flags/useMone
 import { ProgressCircleLoader } from '@modules/monetization-shared/loaders';
 import { useUniversePermissions } from '@modules/react-query/organizations';
 import { usePersonalizedShop } from '@modules/shops/hooks/usePersonalizedShop';
+import { useGetShopFeatureEligibility } from '@modules/shops/queries/useGetShopFeatureEligibility';
 import ConfigurePassForm from '../components/ConfigurePassForm/ConfigurePassForm';
 import ConfigurePassSalesFormV2 from '../components/ConfigurePassSalesFormV2/ConfigurePassSalesFormV2';
 import { useCurrentPass } from '../contexts/PassContext';
@@ -37,7 +38,11 @@ const ConfigurePassContainer = ({ universeId, passId, pageType }: Props) => {
     });
 
   const { data: shop, isLoading: isLoadingShop } = usePersonalizedShop(universeId);
-  const shopId = shop?.shopId;
+
+  const { data: isConfigureTrialsAvailable, isLoading: isLoadingShopFeatureEligibility } =
+    useGetShopFeatureEligibility({
+      select: (data) => data.isGamePassTrialsEnabled ?? false,
+    });
 
   const { isProductArchiveEnabled, ready: isArchiveFlagReady } =
     useMonetizationFlags('isProductArchiveEnabled');
@@ -47,6 +52,7 @@ const ConfigurePassContainer = ({ universeId, passId, pageType }: Props) => {
     isPassLoading ||
     isLoadingManagedPricingStatus ||
     isLoadingShop ||
+    isLoadingShopFeatureEligibility ||
     !isArchiveFlagReady;
   if (isLoading) {
     return <ProgressCircleLoader />;
@@ -82,7 +88,7 @@ const ConfigurePassContainer = ({ universeId, passId, pageType }: Props) => {
         isArchived={pass.isArchived ?? false}
         isArchiveEnabled={!!isProductArchiveEnabled}
         isInActivePriceOptimizationExperiment={isInActivePriceOptimizationExperiment}
-        shopId={shopId}
+        shopId={shop?.shopId}
       />
     );
   }
@@ -100,7 +106,9 @@ const ConfigurePassContainer = ({ universeId, passId, pageType }: Props) => {
       isInActivePriceOptimizationExperiment={isInActivePriceOptimizationExperiment}
       managedPricingOnboardingStatus={managedPricingOnboardingStatus}
       isPending={isPassDetailsRefetching}
-      shopId={shopId}
+      shopId={shop?.shopId}
+      isTrialEnabled={pass.isTrialEnabled ?? undefined}
+      isConfigureTrialsAvailable={isConfigureTrialsAvailable}
     />
   );
 };

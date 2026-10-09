@@ -4,6 +4,8 @@ import type GenericCsvExporter from '@modules/charts-generic/charts/exporters/Ge
 import type { GenericTableV2RowExpansionConfig } from '@modules/charts-generic/tables/types/GenericTableType';
 import { isCustomTableColumnConfig } from '../../../constants/RAQIV2PredefinedTableColumnConfig';
 import type { AnalyticsTableConfig } from '../../../constants/RAQIV2PredefinedTableConfig';
+import getExploreTableState from '../../../exploreMode/getExploreTableState';
+import useExploreModeAction from '../../../exploreMode/useExploreModeAction';
 import useRAQIV2PredefinedWarnings from '../../../hooks/useRAQIV2PredefinedWarnings';
 import useRAQIV2TranslationDependencies from '../../../hooks/useRAQIV2TranslationDependencies';
 import type RAQIV2TableContext from '../../../types/RAQIV2TableContext';
@@ -100,13 +102,32 @@ const AnalyticsConfigTable: FC<RAQIV2PredefinedTableProps> = ({
   );
   const dragDropContext = useAnalyticsChartContainerDragDropContext();
   const actionsPolicy = useChartActionsPolicy();
+  const exploreState = useMemo(
+    () => getExploreTableState(config, tableContext),
+    [config, tableContext],
+  );
+  const exploreAction = useExploreModeAction(exploreState);
   const chartContainerId = useMemo(() => getUniqueKeyForAnalyticsComponent(config), [config]);
   const headerActionItems = useMemo(() => {
     if (actionsPolicy && typeof actionsPolicy === 'object' && 'actions' in actionsPolicy) {
       return actionsPolicy.actions;
     }
+    if (
+      actionsPolicy !== false &&
+      !isInTabSwitchedContext &&
+      exploreAction &&
+      !(
+        actionsPolicy &&
+        'strategy' in actionsPolicy &&
+        actionsPolicy.overrides?.showExploreAction === false
+      )
+    ) {
+      return [
+        { id: 'explore', kind: 'link' as const, ...exploreAction, testId: 'chart-explore-button' },
+      ];
+    }
     return [];
-  }, [actionsPolicy]);
+  }, [actionsPolicy, exploreAction, isInTabSwitchedContext]);
   const resolvedTitleLabel = titleLabel?.trim()
     ? titleLabel.trim()
     : titleKey && ready

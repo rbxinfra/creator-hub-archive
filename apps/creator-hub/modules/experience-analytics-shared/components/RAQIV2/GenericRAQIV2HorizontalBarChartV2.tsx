@@ -26,7 +26,7 @@ import type { MakeRAQIV2RequestOptions } from '../../utils/makeRAQIV2Request';
 import { getMetricLabelFromMetricLike } from '../../utils/metricLikeSemantics';
 import getDimensionRenderer from '../getDimensionRenderer';
 import genericChartStateToChartAbnormalState from './genericChartStateToChartAbnormalState';
-import RAQIV2SingleChartCard, { downloadOnlyChartActionLayout } from './RAQIV2SingleChartCard';
+import RAQIV2SingleChartCard from './RAQIV2SingleChartCard';
 import useMetricOwnershipWatermarkSlots from './useMetricOwnershipWatermarkSlots';
 
 const GenericRAQIV2HorizontalBarChartV2: FC<
@@ -370,8 +370,7 @@ const GenericRAQIV2HorizontalBarChartV2: FC<
       chartWarnings={chartWarnings}
       footerProps={footerProps}
       abnormalState={abnormalState}
-      slots={ownershipWatermarkSlots}
-      actionLayout={downloadOnlyChartActionLayout}>
+      slots={ownershipWatermarkSlots}>
       {chartComponent}
     </RAQIV2SingleChartCard>
   );

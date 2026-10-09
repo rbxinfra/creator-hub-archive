@@ -17,7 +17,11 @@ const getEnabledChartConfiguratorMetrics = ({
   isTelemetryMigrationEnabled: boolean;
 }): readonly TChartConfiguratorMetrics[] => {
   const disabledMetrics = [
-    ...getChartConfiguratorExcludedMetrics(),
+    // Custom events are excluded from the ordinary metric picker, but remain eligible
+    // for dedicated event controls and Explore links. The picker filters them separately.
+    ...getChartConfiguratorExcludedMetrics().filter(
+      (metric) => metric !== RAQIV2UIMetric.CustomEventsV2,
+    ),
     ...(!isExperienceLaunchTimeChartEnabled ? [RAQIV2UIMetric.ExperienceLaunchTime] : []),
     ...(!isRotraceMetricEnabled ? [RAQIV2Metric.RotraceTotalCalls] : []),
     ...(!isTelemetryMigrationEnabled

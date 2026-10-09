@@ -13,6 +13,7 @@ import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import type { ChartConfigOrPredefinedKey } from '../../constants/RAQIV2PredefinedChartConfig';
 import useCreateAlertAction from '../../createAlert/useCreateAlertAction';
 import emptyFunction from '../../emptyFunction';
+import type ExploreNavigationTarget from '../../exploreMode/ExploreNavigationTarget';
 import useExploreModeAction from '../../exploreMode/useExploreModeAction';
 import useChartOverflowMenu from '../../hooks/useChartOverflowMenu';
 import type RAQIV2ChartSpec from '../../types/RAQIV2ChartSpec';
@@ -79,7 +80,14 @@ function useExploreHeaderAction({
   spec,
   visibleTimeSeriesAnnotations,
 }: UseExploreHeaderActionArgs): ExploreHeaderActionsByLayout {
-  const exploreAction = useExploreModeAction(chartKeyOrConfig, spec, visibleTimeSeriesAnnotations);
+  const target = useMemo<ExploreNavigationTarget | null>(
+    () =>
+      chartKeyOrConfig
+        ? { kind: 'chart', preset: chartKeyOrConfig, context: spec, contextIsResolved: true }
+        : null,
+    [chartKeyOrConfig, spec],
+  );
+  const exploreAction = useExploreModeAction(target, visibleTimeSeriesAnnotations);
 
   return useMemo(() => {
     if (!exploreAction) {

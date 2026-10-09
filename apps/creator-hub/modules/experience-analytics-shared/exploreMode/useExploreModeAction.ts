@@ -4,10 +4,9 @@ import type { TimeSeriesAnnotation } from '@modules/charts-generic/charts/types/
 import { analyticsExploreNavigationItem } from '@modules/charts-generic/constants/analyticsNavigationItems';
 import buildExperienceAnalyticsUrlWithParams from '@modules/charts-generic/utils/analyticsUrlBuilder';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import type { ChartConfigOrPredefinedKey } from '../constants/RAQIV2PredefinedChartConfig';
 import { useUniverseResource } from '../hooks/useChartResourceProvider';
 import useRAQIV2TranslationDependencies from '../hooks/useRAQIV2TranslationDependencies';
-import type RAQIV2ChartContext from '../types/RAQIV2ChartContext';
+import type ExploreNavigationTarget from './ExploreNavigationTarget';
 import useExploreModeUrlParams from './useExploreModeUrlParams';
 
 // Resolves the Explore CTA target for a chart. Callers render this as a single
@@ -16,16 +15,11 @@ import useExploreModeUrlParams from './useExploreModeUrlParams';
 // invalid markup that Chromium mishandles during history navigation, which
 // broke the browser Back button after entering Explore (Firefox tolerated it).
 const useExploreModeAction = (
-  preset: ChartConfigOrPredefinedKey | null,
-  chartContextOverride?: RAQIV2ChartContext,
+  target: ExploreNavigationTarget | null,
   visibleTimeSeriesAnnotations?: readonly TimeSeriesAnnotation[],
 ) => {
   const { translate } = useRAQIV2TranslationDependencies();
-  const params = useExploreModeUrlParams(
-    preset,
-    chartContextOverride,
-    visibleTimeSeriesAnnotations,
-  );
+  const params = useExploreModeUrlParams(target, visibleTimeSeriesAnnotations);
   const { id: universeId } = useUniverseResource();
 
   const href = useMemo(() => {

@@ -10,7 +10,6 @@ import {
 import { enableExperienceLaunchTimeChart } from '@generated/flags/gameEngineStreaming';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import getEnabledChartConfiguratorMetrics from '@modules/experience-analytics-shared/chartConfigurator/getEnabledChartConfiguratorMetrics';
-import { customEventsMetric } from '@modules/experience-analytics-shared/components/chartConfigurator/useChartConfiguratorSourceSelection';
 import {
   filterBarDimensionToQueryKey,
   type UIFilterChangeOptions,
@@ -186,9 +185,6 @@ const EditPageContent: FC<EditPageContentProps> = ({
       isRotraceMetricEnabled,
       isTelemetryMigrationEnabled,
     });
-    if (!metrics.includes(customEventsMetric)) {
-      return [...metrics, customEventsMetric];
-    }
     return metrics;
   }, [isExperienceLaunchTimeChartEnabled, isRotraceMetricEnabled, isTelemetryMigrationEnabled]);
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());

@@ -13,20 +13,23 @@ import { isValidArrayEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import { isChartConfiguratorSupportedChartType } from '../chartConfigurator/ChartConfiguratorChartTypes';
 import { getChartConfiguratorDimensions } from '../chartConfigurator/ChartConfiguratorDimensions';
 import getEnabledExploreModeMetrics from '../chartConfigurator/getEnabledChartConfiguratorMetrics';
-import type { ChartConfigOrPredefinedKey } from '../constants/RAQIV2PredefinedChartConfig';
+import resolveChartConfiguratorComputedMetricSources, {
+  isComputedMetricAllowedForChartConfigurator,
+} from '../chartConfigurator/resolveChartConfiguratorComputedMetricSources';
 import {
   getFirstMetricFromPredefinedChart,
   getChartTypeFromPredefinedChart,
+  getExecutionMetricFromPredefinedChart,
 } from '../constants/RAQIV2PredefinedChartConfig';
 import { useExperienceAnalyticsCurrentAnnotationsBundle } from '../context/ExperienceAnalyticsCurrentAnnotationsBundleProvider';
 import { useUniverseResource } from '../hooks/useChartResourceProvider';
-import type RAQIV2ChartContext from '../types/RAQIV2ChartContext';
-import getExploreModeUrlParams from './getExploreModeUrlParams';
+import { isComputedMetric } from '../types/ComputedMetric';
+import type ExploreNavigationTarget from './ExploreNavigationTarget';
+import getExploreModeUrlParams, { getExploreTableUrlParams } from './getExploreModeUrlParams';
 import useCurrentChartContext from './useCurrentChartContext';
 
 const useExploreModeUrlParams = (
-  preset: ChartConfigOrPredefinedKey | null,
-  chartContextOverride?: RAQIV2ChartContext,
+  target: ExploreNavigationTarget | null,
   /**
    * The chart's currently-visible annotations (i.e. the post-filter set
    * actually rendered on the chart). When the user navigates to Explore
@@ -37,6 +40,8 @@ const useExploreModeUrlParams = (
    */
   visibleTimeSeriesAnnotations?: readonly TimeSeriesAnnotation[],
 ): AnalyticsSearchParams | null => {
+  const preset = target?.kind === 'chart' ? target.preset : null;
+  const chartContextOverride = target?.kind === 'chart' ? target.context : undefined;
   const resource = useUniverseResource();
   const { ready: isRotraceMetricReady, value: isRotraceMetricEnabledValue } = useFlag(
     isRotraceMetricEnabledFlag,
@@ -74,6 +79,17 @@ const useExploreModeUrlParams = (
     }
 
     const presetMetric = getFirstMetricFromPredefinedChart(preset);
+    const executionMetric = getExecutionMetricFromPredefinedChart(preset);
+    if (isComputedMetric(executionMetric)) {
+      const resolution = resolveChartConfiguratorComputedMetricSources({
+        executionMetric,
+        fallbackMetric: null,
+        allowedMetrics,
+      });
+      return resolution.hasUnsupportedSourceMetrics
+        ? null
+        : (resolution.displaySourceMetrics[0] ?? null);
+    }
     if (isValidArrayEnumValue(allowedMetrics, presetMetric)) {
       return presetMetric;
     }
@@ -82,7 +98,8 @@ const useExploreModeUrlParams = (
   }, [allowedMetrics, featureFlagsFetched, preset]);
 
   const chartType = useMemo(
-    () => (preset ? getChartTypeFromPredefinedChart(preset, chartContextOverride) : null),
+    () =>
+      preset ? getChartTypeFromPredefinedChart(preset, chartContextOverride?.granularity) : null,
     [chartContextOverride, preset],
   );
 
@@ -123,15 +140,51 @@ const useExploreModeUrlParams = (
   }, [visibleTimeSeriesAnnotations]);
 
   return useMemo(() => {
-    return preset && metric && chartType && isChartConfiguratorSupportedChartType(chartType)
-      ? getExploreModeUrlParams({
-          preset,
-          chartContext,
-          annotationOptions: annotations,
-          routerForReferrerParam: router,
-          alertIdsToPreselect,
-        })
-      : null;
-  }, [annotations, chartContext, chartType, metric, preset, router, alertIdsToPreselect]);
+    if (target?.kind === 'table') {
+      if (
+        !featureFlagsFetched ||
+        target.columns.length === 0 ||
+        target.columns.some(
+          (column) =>
+            column.metric === null ||
+            (column.type === 'formula'
+              ? !isComputedMetricAllowedForChartConfigurator({
+                  computedMetric: column.metric,
+                  allowedMetrics,
+                })
+              : !allowedMetrics.includes(column.metric)),
+        )
+      ) {
+        return null;
+      }
+      return getExploreTableUrlParams({
+        target,
+        annotationOptions: annotations,
+        routerForReferrerParam: router,
+      });
+    }
+    if (!preset || !metric || !chartType || !isChartConfiguratorSupportedChartType(chartType)) {
+      return null;
+    }
+    return getExploreModeUrlParams({
+      preset,
+      chartContext,
+      annotationOptions: annotations,
+      routerForReferrerParam: router,
+      alertIdsToPreselect,
+      chartContextIsResolved: target?.kind === 'chart' && target.contextIsResolved,
+    });
+  }, [
+    annotations,
+    chartContext,
+    chartType,
+    metric,
+    preset,
+    router,
+    alertIdsToPreselect,
+    target,
+    featureFlagsFetched,
+    allowedMetrics,
+  ]);
 };
 export default useExploreModeUrlParams;

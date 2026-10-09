@@ -4,7 +4,10 @@ import {
   type RAQIV2MetricGranularity,
   type TRAQIV2Dimension,
 } from '@rbx/creator-hub-analytics-config';
-import type { TExplicitTimeRangeSpec } from '@modules/charts-generic/charts/types/ChartTypes';
+import {
+  ChartType,
+  type TExplicitTimeRangeSpec,
+} from '@modules/charts-generic/charts/types/ChartTypes';
 import AnalyticsQueryParams from '@modules/charts-generic/enums/AnalyticsQueryParams';
 import type { AnalyticsSearchParams } from '@modules/charts-generic/utils/analyticsUrlBuilder';
 import type { RAQIV2QueryFilter } from '@modules/clients/analytics';
@@ -46,7 +49,14 @@ import computeRAQIV2SpecOverride from '../utils/computeRAQIV2SpecOverride';
 import getOverlayAvailability from '../utils/getOverlayAvailability';
 import { getQuotaConfigForMetric } from '../utils/getQuotaConfigForMetric';
 import { getRAQIV2BenchmarkMetricFromMetricLike } from '../utils/metricLikeSemantics';
+import {
+  serializeMetricVariantFanout,
+  isMetricVariantFanout,
+  type MetricVariant,
+} from '../utils/metricVariant';
 import { UIGranularities } from '../utils/seriesGranularities';
+import type ExploreNavigationTarget from './ExploreNavigationTarget';
+import { serializeExploreTableColumnsForNavigation } from './exploreTableColumnsUrlCodec';
 import { L7_SMOOTHING_QUERY_VALUE } from './resolveExploreModeQueryState';
 
 // Time window lives under `timeSpec` to match `RAQIV2ChartContext` /
@@ -57,6 +67,7 @@ type TExploreModeChartContext = {
   breakdown?: readonly TRAQIV2Dimension[];
   filter?: readonly RAQIV2QueryFilter[];
   timeSpec?: TExplicitTimeRangeSpec;
+  metricVariant?: MetricVariant;
 } & Partial<Pick<RAQIV2ChartSpec, 'resource' | 'timeAxisBounds' | 'benchmarkPercentiles'>>;
 
 const getTimeRangeQueryParamsFromTimeSpec = (
@@ -103,6 +114,44 @@ const getTimeRangeQueryParams = (
   };
 };
 
+const getReferrerQueryParams = (router?: NextRouter): Partial<AnalyticsSearchParams> => {
+  if (!router) {
+    return {};
+  }
+  try {
+    return { [AnalyticsQueryParams.Referrer]: btoa(router.asPath) };
+  } catch {
+    // btoa cannot encode non-Latin1 paths.
+    return {};
+  }
+};
+
+export const getExploreTableUrlParams = ({
+  target,
+  annotationOptions,
+  routerForReferrerParam,
+}: {
+  target: Extract<ExploreNavigationTarget, { kind: 'table' }>;
+  annotationOptions: AnnotationOptions[] | null;
+  routerForReferrerParam?: NextRouter;
+}): AnalyticsSearchParams | null => {
+  const columns = serializeExploreTableColumnsForNavigation(target.columns);
+  if (!columns) {
+    return null;
+  }
+  return {
+    ...getSharedChartContextQueryParams({ metric: null, ...target.context }),
+    ...getTimeRangeQueryParamsFromTimeSpec(target.context.timeSpec),
+    ...getReferrerQueryParams(routerForReferrerParam),
+    [AnalyticsQueryParams.ChartType]: ChartType.Table,
+    [AnalyticsQueryParams.TableColumnsV1]: columns,
+    [AnalyticsQueryParams.Overlays]: serializeOverlayParam('none'),
+    [AnalyticsQueryParams.FilterAnnotation]: getAnnotationTypesFromAnnotationOptions(
+      annotationOptions ?? [],
+    ),
+  };
+};
+
 /**
  * Serializes the chart-context fields shared by every analytics deep link
  * (atomic metric, granularity, breakdown, filters) into query params.
@@ -122,11 +171,13 @@ export const getSharedChartContextQueryParams = ({
   granularity,
   breakdown = [],
   filter = [],
+  metricVariant,
 }: {
   metric: TRAQIV2NumericUIMetric | null;
   granularity?: RAQIV2MetricGranularity;
   breakdown?: readonly TRAQIV2Dimension[];
   filter?: readonly RAQIV2QueryFilter[];
+  metricVariant?: MetricVariant | null;
 }): AnalyticsSearchParams => {
   // Omit the granularity param when the chart's granularity has no UI-enum
   // mapping so we never serialize `granularity=undefined`.
@@ -145,6 +196,12 @@ export const getSharedChartContextQueryParams = ({
     ...(metric ? { [AnalyticsQueryParams.Metric]: metric } : {}),
     ...granularityParam,
     [AnalyticsQueryParams.Breakdown]: [...breakdown],
+    ...(isMetricVariantFanout(metricVariant)
+      ? {
+          [AnalyticsQueryParams.MetricVariant]:
+            serializeMetricVariantFanout(metricVariant) ?? undefined,
+        }
+      : {}),
     ...filterQueryParams,
   };
 };
@@ -156,6 +213,7 @@ const getExploreModeUrlParams = ({
   routerForReferrerParam,
   overlays,
   alertIdsToPreselect,
+  chartContextIsResolved = false,
 }: {
   preset: ChartConfigOrPredefinedKey;
   chartContext: TExploreModeChartContext;
@@ -170,6 +228,8 @@ const getExploreModeUrlParams = ({
    * `Alerts` cascading sub-menu.
    */
   alertIdsToPreselect?: readonly string[];
+  /** Chart renderers pass the effective spec, so its overrides must not be applied twice. */
+  chartContextIsResolved?: boolean;
 }): AnalyticsSearchParams => {
   const [{ metric, computedMetric, overrides: predefinedChartSpecOverride }] =
     getMetricRelatedConfigFromPredefinedChart(preset);
@@ -181,7 +241,9 @@ const getExploreModeUrlParams = ({
   const effectiveOverlays =
     overlays ?? getOverlays(getNonMetricRelatedConfigFromPredefinedChart(preset));
 
-  const spec = computeRAQIV2SpecOverride(chartContext, predefinedChartSpecOverride);
+  const spec = chartContextIsResolved
+    ? chartContext
+    : computeRAQIV2SpecOverride(chartContext, predefinedChartSpecOverride);
 
   const { granularity: raqiGranularity, filter: raqiFilter = [], breakdown } = spec;
 
@@ -193,13 +255,14 @@ const getExploreModeUrlParams = ({
     granularity: raqiGranularity,
     breakdown,
     filter: raqiFilter,
+    metricVariant: spec.metricVariant,
   });
 
   let timeRangeQueryParams: Partial<AnalyticsSearchParams> = {};
   if (isFormulaComputedMetric || isComputedMetric(metric)) {
-    timeRangeQueryParams = getTimeRangeQueryParamsFromTimeSpec(chartContext.timeSpec) ?? {};
+    timeRangeQueryParams = getTimeRangeQueryParamsFromTimeSpec(spec.timeSpec) ?? {};
   } else if (atomicMetric) {
-    timeRangeQueryParams = getTimeRangeQueryParams(atomicMetric, chartContext);
+    timeRangeQueryParams = getTimeRangeQueryParams(atomicMetric, spec);
   }
 
   const resolvedPreset = getPredefinedChartKey(preset);
@@ -228,16 +291,11 @@ const getExploreModeUrlParams = ({
       annotationOptions ?? [],
     )?.filter((x) => isValidEnumValue(AnnotationType, x)),
     ...timeRangeQueryParams,
+    ...getReferrerQueryParams(routerForReferrerParam),
   };
-
-  if (routerForReferrerParam) {
-    try {
-      const currentUri = routerForReferrerParam.asPath;
-      const analyticsReferrer = btoa(currentUri);
-      result[AnalyticsQueryParams.Referrer] = analyticsReferrer;
-    } catch {
-      // btoa throws on non-Latin1 characters — skip referrer rather than crash navigation
-    }
+  const chartType = getChartTypeFromPredefinedChart(preset, spec.granularity);
+  if (isChartConfiguratorSupportedChartType(chartType)) {
+    result[AnalyticsQueryParams.ChartType] = chartType;
   }
 
   // De-dupe but preserve the caller-supplied order so the Explore-Mode
@@ -282,10 +340,9 @@ const getExploreModeUrlParams = ({
       ...chartContext,
       ...spec,
       resource: chartContext.resource,
-      timeSpec: chartContext.timeSpec,
+      timeSpec: spec.timeSpec ?? chartContext.timeSpec,
       timeAxisBounds: chartContext.timeAxisBounds ?? null,
     };
-    const chartType = getChartTypeFromPredefinedChart(preset, resolvedChartContext);
     const supportedChartType = isChartConfiguratorSupportedChartType(chartType)
       ? chartType
       : undefined;
