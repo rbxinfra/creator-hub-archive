@@ -15,7 +15,6 @@ const useGroupActivityHistoryControllerStyles = makeStyles()((theme) => {
   const drawerRootZIndex = theme.zIndex.modal + 1;
   const dropdownMenuZIndex = drawerRootZIndex + 1;
 
-  const controlBarSelectorMargin = '0 8px 16px 0';
   const controlBarSelectorWidth = {
     width: '220px',
     [theme.breakpoints.down('XSmall')]: {
@@ -38,7 +37,9 @@ const useGroupActivityHistoryControllerStyles = makeStyles()((theme) => {
       fontSize: '50px',
     },
     controlBarFilter: {
-      margin: controlBarSelectorMargin,
+      '& > button': {
+        minHeight: theme.spacing(7),
+      },
       '& .MuiFormControl-root': {
         ...controlBarSelectorWidth,
       },
@@ -155,7 +156,9 @@ const useGroupActivityHistoryControllerStyles = makeStyles()((theme) => {
     tooltip: {
       lineClamp: 5,
       WebkitLineClamp: 5,
+      // oxlint-disable-next-line typescript/no-deprecated -- Required for legacy multi-line truncation.
       boxOrient: 'vertical',
+      // oxlint-disable-next-line typescript/no-deprecated -- Required for -webkit-box line clamping.
       WebkitBoxOrient: 'vertical',
       '@supports (display: -webkit-box)': {
         display: '-webkit-box',

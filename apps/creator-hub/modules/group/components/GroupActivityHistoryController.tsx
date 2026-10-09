@@ -65,12 +65,7 @@ const GroupActivityHistoryController = ({
         className={controlBarPadding}
         alignItems={isCompactView ? 'left' : 'center'}>
         <Grid item>
-          <Grid
-            container
-            justifyContent='flex-start'
-            direction='row'
-            spacing={1}
-            alignItems='center'>
+          <Grid container justifyContent='flex-start' direction='row' gap={1} alignItems='center'>
             <DateRangeSelector
               disableFuture
               maxLookbackMonths={24}
