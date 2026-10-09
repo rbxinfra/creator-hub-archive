@@ -25,7 +25,11 @@ export function isEarlyTesterRole(
   if (roleId == null || assignment == null) {
     return false;
   }
-  return assignment.universeRole?.id === roleId || assignment.groupRole?.id === roleId;
+  return (
+    assignment.universeRole?.id === roleId ||
+    assignment.groupRole?.id === roleId ||
+    assignment.isAssignedAtAnyGroupUniverse === true
+  );
 }
 
 /**
