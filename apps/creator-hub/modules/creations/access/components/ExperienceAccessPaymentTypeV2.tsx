@@ -9,6 +9,7 @@ import FiatPaidAccessChecks from '@modules/fiat-paid-access/components/PaidAcces
 import {
   FIAT_PAID_ACCESS_LEARN_MORE_URL,
   RADIO_CONTENT_INDENT_PX,
+  unselectedRadioStrokeClassName,
 } from '../constants/AccessConstants';
 import type {
   ExperienceAccessFormType,
@@ -100,12 +101,14 @@ function ExperienceAccessPaymentTypeV2({
             size='Medium'
             placement='Start'>
             <Radio
+              className={unselectedRadioStrokeClassName}
               value={PaymentType.Free}
               label={translate('Label.FreeToPlay')}
               hint={translate('Description.FreeToPlay')}
               isDisabled={isPaymentTypeSelectionDisabled}
             />
             <Radio
+              className={unselectedRadioStrokeClassName}
               value={PaymentType.Robux}
               label={translate('Label.RequiresRobux')}
               hint={translate('Description.RequiresRobux')}
@@ -132,6 +135,7 @@ function ExperienceAccessPaymentTypeV2({
               </div>
             ) : null}
             <Radio
+              className={unselectedRadioStrokeClassName}
               value={PaymentType.Fiat}
               label={translate('Label.RequiresLocalCurrency')}
               hint={translate('Description.RequiresLocalCurrencyPayment')}

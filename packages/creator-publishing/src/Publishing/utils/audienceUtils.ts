@@ -7,16 +7,31 @@ export type TAudience = 1 | 2 | 3 | 4;
 
 const AUDIENCE_EDITOR: TAudience = 1;
 const AUDIENCE_PLAYTEST: TAudience = 2;
-// AUDIENCE 3 is friends/group members
+const AUDIENCE_FRIENDS: TAudience = 3; // friends and group members
 const AUDIENCE_PUBLIC: TAudience = 4;
+const PrivacyPublic = 'Public';
+const PrivacyPrivate = 'Private';
+
+const audiencesAreUnset = (audiences: readonly number[] | undefined): boolean =>
+  audiences == null || audiences.length === 0;
 
 export function audiencesToReleaseType(
   audiences: readonly number[] | undefined,
+  privacyType?: string,
 ): TPublishReleaseType | undefined {
-  if (audiences?.includes(AUDIENCE_PUBLIC)) {
+  if (audiences?.includes(AUDIENCE_PUBLIC) || audiences?.includes(AUDIENCE_FRIENDS)) {
     return 'Public';
   }
   if (audiences?.includes(AUDIENCE_PLAYTEST)) {
+    return 'PrivatePlaytest';
+  }
+  if (!audiencesAreUnset(audiences)) {
+    return undefined;
+  }
+  if (privacyType === PrivacyPublic) {
+    return 'Public';
+  }
+  if (privacyType === PrivacyPrivate) {
     return 'PrivatePlaytest';
   }
   return undefined;

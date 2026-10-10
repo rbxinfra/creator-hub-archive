@@ -9,10 +9,11 @@ import type {
   PreviewSubmissionResponse,
   RestrictedCountry,
 } from '@rbx/client-experience-questionnaire/v1';
-import { Alert, Button, Link } from '@rbx/foundation-ui';
+import { Alert, Button } from '@rbx/foundation-ui';
 import { Translate, useLocalization, useTranslation } from '@rbx/intl';
 import experienceGuidelinesClient from '../clients/experienceGuidelinesService';
 import experienceQuestionnaireClient from '../clients/experienceQuestionnaire';
+import Link from '../components/shared/Link';
 import PageLoading from '../components/shared/PageLoading';
 import networkRequestManager from '../implementations/QuestionnaireNetworkRequestManager';
 import type { ValidatedAnswer } from '../interfaces/types';
@@ -148,7 +149,8 @@ const PublishingQuestionnairePreview: FunctionComponent<PublishingQuestionnaireP
       target='_blank'
       rel='noopener noreferrer'
       variant='Inline'
-      underline='always'>
+      underline='always'
+      isExternal={false}>
       <Translate translationKey='Action.LearnMore' namespace={NAMESPACE} />
     </Link>
   );
@@ -173,7 +175,12 @@ const PublishingQuestionnairePreview: FunctionComponent<PublishingQuestionnaireP
       opening: 'linkStart',
       closing: 'linkEnd',
       content: (chunks: ReactNode) => (
-        <Link href={POLICY_APIS_URL} target='_blank' rel='noopener noreferrer' variant='Inline'>
+        <Link
+          href={POLICY_APIS_URL}
+          target='_blank'
+          rel='noopener noreferrer'
+          variant='Inline'
+          isExternal={false}>
           {chunks}
         </Link>
       ),

@@ -16,6 +16,10 @@ export const PAYMENT_ALERT_MAX_WIDTH_PX = 828;
 export const REGION_CONTROL_MAX_WIDTH_PX = 313;
 export const RADIO_CONTENT_INDENT_PX = 36;
 
+// Unselected Advanced settings radios use Foundation Stroke Contrast in light mode.
+export const unselectedRadioStrokeClassName =
+  'data-[state=unchecked]:[border-color:var(--color-stroke-contrast-alpha)]';
+
 // Hours a creator must wait before re-enabling Robux paid access after turning it off.
 export const PaidAccessReactivationCooldownHours = 24;
 

@@ -12,6 +12,7 @@ export type TPlaytesterListProps = {
   searchQuery: string;
   selectedUserIds: Set<number>;
   ineligibleUserIds: Set<number>;
+  isSelectionFull: boolean;
   onToggleUser: (userId: number) => void;
 };
 
@@ -31,6 +32,7 @@ const PlaytesterList: FunctionComponent<TPlaytesterListProps> = ({
   searchQuery,
   selectedUserIds,
   ineligibleUserIds,
+  isSelectionFull,
   onToggleUser,
 }) => {
   const { translate } = useTranslationWithNamespace('CreatorDashboard.Publishing');
@@ -91,15 +93,20 @@ const PlaytesterList: FunctionComponent<TPlaytesterListProps> = ({
         </p>
       ) : (
         <List className='flex flex-col'>
-          {users.map((user) => (
-            <UserRow
-              key={user.id}
-              user={user}
-              onClick={() => onToggleUser(user.id)}
-              isSelected={selectedUserIds.has(user.id)}
-              isDisabled={ineligibleUserIds.has(user.id)}
-            />
-          ))}
+          {users.map((user) => {
+            const isSelected = selectedUserIds.has(user.id);
+            const isIneligible = ineligibleUserIds.has(user.id);
+            return (
+              <UserRow
+                key={user.id}
+                user={user}
+                onClick={() => onToggleUser(user.id)}
+                isSelected={isSelected}
+                isIneligible={isIneligible}
+                isDisabled={isIneligible || (isSelectionFull && !isSelected)}
+              />
+            );
+          })}
         </List>
       )}
     </div>

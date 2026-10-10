@@ -8,6 +8,7 @@ import AudienceReachRequirementRow from './AudienceReachRequirementRow';
 type TAudienceReachRequirementListProps = {
   requirements: TAudienceReachRequirementCopy[];
   statusLabels: Record<TAudienceReachRequirementStatus, string>;
+  unavailableNote?: string;
 };
 
 const STATUS_PRIORITY = {
@@ -42,7 +43,7 @@ type TRequirementCardProps = {
 // the dividers run edge to edge. Dividers use Foundation's Divider (inline border styles)
 // because ListItem's divider class loses to `stroke-none` in some stylesheet orders.
 const RequirementCard: FC<TRequirementCardProps> = ({ requirements, statusLabels }) => (
-  <div className='flex flex-col width-full clip radius-medium bg-none stroke-standard stroke-default'>
+  <div className='flex flex-col width-full clip radius-large bg-none stroke-standard stroke-default'>
     <List>
       {requirements.map((requirement, index) => (
         <Fragment key={requirement.id}>
@@ -64,6 +65,7 @@ const RequirementCard: FC<TRequirementCardProps> = ({ requirements, statusLabels
 const AudienceReachRequirementList: FC<TAudienceReachRequirementListProps> = ({
   requirements,
   statusLabels,
+  unavailableNote,
 }) => {
   // Order warnings before incomplete and completed tasks, then put clickable completed tasks
   // before static ones while preserving the configured order within each priority group.
@@ -82,7 +84,12 @@ const AudienceReachRequirementList: FC<TAudienceReachRequirementListProps> = ({
         <RequirementCard requirements={availableRequirements} statusLabels={statusLabels} />
       ) : null}
       {unavailableRequirements.length > 0 ? (
-        <RequirementCard requirements={unavailableRequirements} statusLabels={statusLabels} />
+        <div className='flex flex-col gap-xsmall'>
+          <RequirementCard requirements={unavailableRequirements} statusLabels={statusLabels} />
+          {unavailableNote !== undefined ? (
+            <p className='text-body-small content-muted margin-none'>{unavailableNote}</p>
+          ) : null}
+        </div>
       ) : null}
     </div>
   );

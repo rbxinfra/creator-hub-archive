@@ -16,9 +16,16 @@ export type TUserRowProps = {
   onClick: () => void;
   isSelected: boolean;
   isDisabled?: boolean;
+  isIneligible?: boolean;
 };
 
-const UserRow: FunctionComponent<TUserRowProps> = ({ user, onClick, isSelected, isDisabled }) => {
+const UserRow: FunctionComponent<TUserRowProps> = ({
+  user,
+  onClick,
+  isSelected,
+  isDisabled,
+  isIneligible,
+}) => {
   const { translate } = useTranslationWithNamespace('CreatorDashboard.Publishing');
 
   const cantInviteBadge: ReactNode = (
@@ -45,7 +52,7 @@ const UserRow: FunctionComponent<TUserRowProps> = ({ user, onClick, isSelected, 
         />
       }
       trailing={
-        isDisabled ? (
+        isIneligible ? (
           cantInviteBadge
         ) : isSelected ? (
           <ListItemTrailingIcon name='icon-filled-check' />

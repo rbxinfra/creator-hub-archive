@@ -391,7 +391,11 @@ const useGameDetailsEditor = ({
       if (hasDetailsChanged && detailsResult.status === 'fulfilled') {
         queryClient.setQueryData(
           getUniverseConfigurationQueryOptions(universeId, rootPlaceId).queryKey,
-          { ...detailsResult.value, ...options },
+          (current) => ({
+            ...detailsResult.value,
+            ...options,
+            privacyType: current?.privacyType,
+          }),
         );
       }
       if (hasGenreChanged && genreResult.status === 'fulfilled') {

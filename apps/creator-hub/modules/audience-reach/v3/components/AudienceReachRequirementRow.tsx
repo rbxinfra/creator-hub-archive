@@ -111,7 +111,7 @@ const DetailedRequirementRow: FC<TAudienceReachRequirementRowProps> = ({
         </div>
         <div className='flex fill clip-x padding-y-large gap-x-medium'>
           <div className='flex flex-col fill clip-x justify-center'>
-            <div id={titleId} className='content-emphasis text-align-x-start text-title-large'>
+            <div id={titleId} className='content-emphasis text-align-x-start text-title-medium'>
               {title}
             </div>
             <div className='content-default text-align-x-start padding-top-xsmall text-body-medium'>
@@ -177,7 +177,7 @@ const AudienceReachRequirementRow: FC<TAudienceReachRequirementRowProps> = (prop
   return (
     <ListItem
       isContained={false}
-      size='Large'
+      size='Medium'
       alignment='Top'
       divider='None'
       title={title}

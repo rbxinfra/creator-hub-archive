@@ -3,7 +3,10 @@ import { Controller } from 'react-hook-form';
 import { getProductionCreatorHubUrl } from '@rbx/env-utils';
 import { Link, Radio, RadioGroup } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
-import { ageRestrictionTypeTranslationKeys } from '../constants/AccessConstants';
+import {
+  ageRestrictionTypeTranslationKeys,
+  unselectedRadioStrokeClassName,
+} from '../constants/AccessConstants';
 import type { ExperienceAccessFormType } from '../ExperienceAccessTypes';
 import { AgeRestrictionType } from '../ExperienceAccessTypes';
 import ExperienceAccessSection from './ExperienceAccessSection';
@@ -50,7 +53,14 @@ function ExperienceAccessAgeV2({ methods }: Props) {
               const label = translate(ageRestrictionTypeTranslationKeys[ageType], {
                 age: ageType,
               });
-              return <Radio key={ageType} value={ageType} label={label} />;
+              return (
+                <Radio
+                  key={ageType}
+                  className={unselectedRadioStrokeClassName}
+                  value={ageType}
+                  label={label}
+                />
+              );
             })}
           </RadioGroup>
         )}

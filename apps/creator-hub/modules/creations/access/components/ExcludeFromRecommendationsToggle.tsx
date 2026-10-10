@@ -36,15 +36,17 @@ const ExcludeFromRecommendationsToggle: FC<Props> = ({ universeId, canManage }) 
   const [hasSaveError, setHasSaveError] = useState(false);
 
   const releaseStatus = releaseStatusData?.releaseStatus;
-  const hasKnownReleaseStatus =
-    releaseStatus === ReleaseStatus.Beta || releaseStatus === ReleaseStatus.None;
   const isChecked = releaseStatus === ReleaseStatus.Beta;
   const isInCooldown = canSetReleaseStatusData?.reasonEnum === ReleaseTransitionError.Cooldown;
-  const isToggleVisible = (canSetReleaseStatusData?.allowed ?? false) || isInCooldown;
+  const canEdit =
+    (canSetReleaseStatusData?.allowed ?? false) &&
+    (releaseStatus === ReleaseStatus.Beta ||
+      releaseStatus === ReleaseStatus.None ||
+      releaseStatus === ReleaseStatus.Invalid);
 
   const handleCheckedChange = useCallback(
     (checked: boolean) => {
-      if (isPending || !hasKnownReleaseStatus || isInCooldown) {
+      if (isPending || !canEdit) {
         return;
       }
       setHasSaveError(false);
@@ -52,22 +54,21 @@ const ExcludeFromRecommendationsToggle: FC<Props> = ({ universeId, canManage }) 
         setHasSaveError(true);
       });
     },
-    [hasKnownReleaseStatus, isInCooldown, isPending, mutateAsync],
+    [canEdit, isPending, mutateAsync],
   );
 
-  if (
-    !isFlagReady ||
-    !isUpdatedPublishingFlowEnabled ||
-    !canManage ||
-    isReleaseStatusLoading ||
-    isReleaseStatusError ||
-    isCanSetReleaseStatusLoading ||
-    isCanSetReleaseStatusError ||
-    !hasKnownReleaseStatus ||
-    !isToggleVisible
-  ) {
+  if (!isFlagReady || !isUpdatedPublishingFlowEnabled || !canManage) {
     return null;
   }
+
+  const isToggleDisabled =
+    isPending ||
+    isInCooldown ||
+    isReleaseStatusLoading ||
+    isCanSetReleaseStatusLoading ||
+    isReleaseStatusError ||
+    isCanSetReleaseStatusError ||
+    !canEdit;
 
   const cooldownMessage =
     isInCooldown && !isChecked
@@ -80,7 +81,7 @@ const ExcludeFromRecommendationsToggle: FC<Props> = ({ universeId, canManage }) 
   return (
     <ForYouRecommendationsSection
       isChecked={isChecked}
-      isDisabled={isPending || isInCooldown}
+      isDisabled={isToggleDisabled}
       cooldownMessage={cooldownMessage}
       saveErrorMessage={saveErrorMessage}
       onCheckedChange={handleCheckedChange}

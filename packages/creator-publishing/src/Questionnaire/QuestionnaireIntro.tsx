@@ -1,7 +1,8 @@
 import React, { type FunctionComponent, useCallback } from 'react';
-import { Button, Link, OptionSelector } from '@rbx/foundation-ui';
+import { Button, OptionSelector } from '@rbx/foundation-ui';
 import { Locale, Translate, useLocalization } from '@rbx/intl';
 import PublishingErrorAlert from '../Publishing/PublishingErrorAlert';
+import Link from './components/shared/Link';
 
 const NAMESPACE = 'CreatorDashboard.DeveloperQuestionnaire';
 const PUBLISHING_NAMESPACE = 'CreatorDashboard.Publishing';

@@ -242,6 +242,7 @@ const CreatorHubPublishingView: FunctionComponent = () => {
             onPlaytest={actions.onPlaytest}
             useCreatorHubStatusLayout
             onManageAccess={host.onManageAccess === undefined ? undefined : handleManageAccess}
+            isUnrated={configuration.isUnrated}
             isRestricted={isRestricted}
           />
           {status.isPrivate && (
@@ -251,7 +252,7 @@ const CreatorHubPublishingView: FunctionComponent = () => {
                 hasPlaytesters={status.hasPlaytesters}
                 isAllAges={status.isAllAges}
                 isPublishing={configuration.isPublishing}
-                size='Large'
+                size='Medium'
                 canInvitePlaytesters={status.canInvitePlaytesters}
                 isAgeEstimationVerified={status.isAgeEstimationVerified}
                 isGroupOwned={status.isGroupOwned}

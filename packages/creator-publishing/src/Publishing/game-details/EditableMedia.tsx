@@ -120,13 +120,6 @@ const MediaOverflowMenu: FunctionComponent<TMediaOverflowMenuProps> = ({
                     value='edit-on-creator-hub'
                     title={translate('Label.MoreControls')}
                     description={translate('Action.EditOnCreatorHub')}
-                    trailing={
-                      <Icon
-                        name='icon-regular-arrow-up-right-from-square'
-                        size='Small'
-                        className='self-start content-muted'
-                      />
-                    }
                     className={MediaMenuItemWithDescriptionClassName}
                   />
                 )}

@@ -23,6 +23,7 @@ const Link: FunctionComponent<PropsWithChildren<LinkProps>> = ({
   variant = 'Inline',
   color = 'Standard',
   isExternal = false,
+  className,
   ...props
 }) => (
   <FoundationLink
@@ -31,6 +32,7 @@ const Link: FunctionComponent<PropsWithChildren<LinkProps>> = ({
     variant={variant}
     color={color}
     isExternal={isExternal}
+    className={className ? `!content-default ${className}` : '!content-default'}
     {...props}
   />
 );

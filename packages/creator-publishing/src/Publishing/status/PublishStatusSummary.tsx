@@ -30,6 +30,8 @@ type TPublishStatusSummaryProps = {
   onPlaytest: (experienceUrl: string) => void;
   useCreatorHubStatusLayout?: boolean;
   onManageAccess?: VoidFunction;
+  /** Ready to test hides Manage access only while unrated. Content May Vary is rated. */
+  isUnrated?: boolean;
   /** Hides playtest/edit/copy buttons, Creator Hub overflow menu, and Manage. */
   hideActions?: boolean;
   /** Creator Hub only: the experience was sequestered for a policy violation. */
@@ -81,6 +83,7 @@ const PublishStatusSummary: FunctionComponent<TPublishStatusSummaryProps> = ({
   onPlaytest,
   useCreatorHubStatusLayout = false,
   onManageAccess,
+  isUnrated = false,
   hideActions = false,
   isRestricted = false,
 }) => {
@@ -170,7 +173,7 @@ const PublishStatusSummary: FunctionComponent<TPublishStatusSummaryProps> = ({
               isPrivate ? 'items-start gap-large' : 'items-center gap-xlarge',
             ),
       )}>
-      {isPrivate && !useCreatorHubStatusLayout && !hideActions ? (
+      {isPrivate && !hideActions ? (
         // The icon is a second affordance for editing game details, per the design annotation. The
         // wrapper centers the pencil over it and keeps it hidden until hover or focus; the button
         // cannot position itself, since its own `relative` beats an `absolute` passed to className.
@@ -215,7 +218,7 @@ const PublishStatusSummary: FunctionComponent<TPublishStatusSummaryProps> = ({
               )}
             </span>
           )}
-          <h1 className='text-heading-small [.studio-webview_&]:text-title-large text-wrap content-emphasis margin-none min-width-0'>
+          <h1 className='text-title-large text-wrap content-emphasis margin-none min-width-0'>
             {isUnplayable ? (
               <Translate
                 translationKey='Heading.ExperienceUnplayable'
@@ -241,7 +244,8 @@ const PublishStatusSummary: FunctionComponent<TPublishStatusSummaryProps> = ({
                 href={reportAppealsUrl}
                 target='_blank'
                 rel='noopener noreferrer'
-                underline='always'>
+                underline='always'
+                isExternal={false}>
                 {translateWithNamespace(AudienceReachNamespace, 'Action.ViewViolation')}
               </Link>
             </span>
@@ -312,6 +316,18 @@ const PublishStatusSummary: FunctionComponent<TPublishStatusSummaryProps> = ({
           </div>
         )}
       </div>
+      {!hideActions &&
+      useCreatorHubStatusLayout &&
+      onManageAccess !== undefined &&
+      !(isPrivate && isUnrated) ? (
+        <Button type='button' variant='Standard' size='Medium' onClick={onManageAccess}>
+          <Translate
+            translationKey='Action.ManageAccess'
+            namespace={PublishingNamespace}
+            fallback='Manage access'
+          />
+        </Button>
+      ) : undefined}
       {!hideActions && useCreatorHubStatusLayout && isPrivate ? (
         <Popover open={isActionsMenuOpen} onOpenChange={setIsActionsMenuOpen}>
           <PopoverTrigger asChild>
@@ -342,15 +358,6 @@ const PublishStatusSummary: FunctionComponent<TPublishStatusSummaryProps> = ({
             </Menu>
           </PopoverContent>
         </Popover>
-      ) : undefined}
-      {!hideActions && useCreatorHubStatusLayout && !isPrivate && onManageAccess !== undefined ? (
-        <Button type='button' variant='Standard' size='Medium' onClick={onManageAccess}>
-          <Translate
-            translationKey='Action.ManageAccess'
-            namespace={PublishingNamespace}
-            fallback='Manage access'
-          />
-        </Button>
       ) : undefined}
     </section>
   );

@@ -10,16 +10,16 @@ import HelpDialog from './HelpDialog';
 
 const QUESTION_PROMPT_CLASSES = {
   BodySmall: {
-    body: 'text-body-small',
-    title: 'text-title-small',
+    body: 'text-body-small content-default',
+    title: 'text-title-small content-emphasis',
   },
   BodyMedium: {
-    body: 'text-body-medium',
-    title: 'text-title-medium',
+    body: 'text-body-medium content-default',
+    title: 'text-title-medium content-emphasis',
   },
   BodyLarge: {
-    body: 'text-body-large',
-    title: 'text-title-large',
+    body: 'text-body-large content-default',
+    title: 'text-title-large content-emphasis',
   },
 } as const;
 
@@ -77,7 +77,7 @@ const QuestionLabel: FunctionComponent<React.PropsWithChildren<QuestionLabelProp
             {hasHelpInfo && (
               <Link
                 as='button'
-                className='margin-left-[4px]'
+                className='margin-left-[4px] !content-default'
                 color='Standard'
                 onClick={handleOpenDialog}
                 type='button'

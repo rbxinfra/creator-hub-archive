@@ -1,6 +1,7 @@
 import type { FunctionComponent } from 'react';
 import React from 'react';
-import { Icon, Link } from '@rbx/foundation-ui';
+import { Icon } from '@rbx/foundation-ui';
+import Link from './shared/Link';
 
 interface ContextBannerProps {
   description: string;

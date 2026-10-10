@@ -131,7 +131,7 @@ const PublishStatus: FunctionComponent<TPublishStatusProps> = ({
               size='Small'
               color='Standard'
               underline='always'
-              isExternal
+              isExternal={false}
               className='[.studio-webview_&]:content-muted'
               onClick={onManageReach}>
               {translateWithNamespace(PublishingNamespace, 'Action.ManageReachOnCreatorHub')}

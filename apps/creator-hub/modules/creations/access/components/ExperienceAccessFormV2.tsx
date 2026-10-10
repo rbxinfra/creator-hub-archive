@@ -61,6 +61,7 @@ import {
   MinimumRobuxPriceForPlaceSales,
   PAYMENT_ALERT_MAX_WIDTH_PX,
   TELEPORT_LEARN_MORE_URL,
+  unselectedRadioStrokeClassName,
 } from '../constants/AccessConstants';
 import { openAccessChangeConfirmationDialog } from '../dialogs/AccessChangeConfirmationDialog';
 import type { AccessChangeType } from '../dialogs/AccessChangeConfirmationDialog';
@@ -793,6 +794,7 @@ function ExperienceAccessFormV2({
                 ].map((restrictionType) => (
                   <FoundationRadio
                     key={restrictionType}
+                    className={unselectedRadioStrokeClassName}
                     value={String(restrictionType)}
                     label={translate(
                       `Label.PlaceJoinRestriction.${getEnumKeyByValue(
@@ -830,7 +832,7 @@ function ExperienceAccessFormV2({
           )}
         </ExperienceAccessSection>
 
-        <ExperienceAccessSection title={translate('Heading.AdditionalSettings')}>
+        <ExperienceAccessSection title={translate('Heading.PrivateServers')}>
           <div>
             <Controller
               name='isPrivateServersAllowed'
@@ -914,13 +916,7 @@ function ExperienceAccessFormV2({
           </div>
         </ExperienceAccessSection>
 
-        <div
-          className='sticky flex gap-small padding-y-xxlarge'
-          style={{
-            bottom: 0,
-            backdropFilter: 'blur(25px)',
-            backgroundColor: 'var(--components-stickyfooter-fill)',
-          }}>
+        <div className='sticky bottom-[0px] flex width-full gap-small bg-surface-0 padding-y-xxlarge [z-index:1]'>
           <FoundationButton
             type='button'
             data-testid='save-experience-access-button'

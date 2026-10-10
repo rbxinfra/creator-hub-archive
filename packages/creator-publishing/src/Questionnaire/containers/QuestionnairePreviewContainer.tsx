@@ -10,13 +10,14 @@ import type {
   PreviewSubmissionResponse,
   RestrictedCountry,
 } from '@rbx/client-experience-questionnaire/v1';
-import { Button, Link } from '@rbx/foundation-ui';
+import { Button } from '@rbx/foundation-ui';
 import { useTranslation, useLocalization } from '@rbx/intl';
 import { Alert, Grid, Typography } from '@rbx/ui';
 import experienceGuidelinesClient from '../clients/experienceGuidelinesService';
 import experienceQuestionnaireClient from '../clients/experienceQuestionnaire';
 import QuestionnairePreviewCommonText from '../components/QuestionnairePreviewCommonText';
 import SeventeenPlusRestrictedCountriesText from '../components/SeventeenPlusRestrictedCountriesText';
+import Link from '../components/shared/Link';
 import PageLoading from '../components/shared/PageLoading';
 import useQuestionnaireToast from '../hooks/useQuestionnaireToast';
 import networkRequestManager from '../implementations/QuestionnaireNetworkRequestManager';
@@ -181,7 +182,8 @@ const QuestionnairePreviewContainer: FunctionComponent<
       target='_blank'
       rel='noopener noreferrer'
       variant='Inline'
-      underline='always'>
+      underline='always'
+      isExternal={false}>
       {translate('Action.LearnMore')}
     </Link>
   );

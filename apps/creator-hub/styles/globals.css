@@ -6704,6 +6704,10 @@ html.studio-webview.dark-theme,
   --svg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' width='32' height='32'%3E%3Cpath d='M23.5 14.5C24.3284 14.5 25 15.1716 25 16C25 16.8284 24.3284 17.5 23.5 17.5C13.0512 17.5 19.8215 17.5 8.5 17.5C7.67157 17.5 7 16.8284 7 16C7 15.1716 7.67157 14.5 8.5 14.5C19.1461 14.5 11.9213 14.5 23.5 14.5Z' fill='black'/%3E%3C/svg%3E");
 }
 
+.data-\[state\=unchecked\]\:\[border-color\:var\(--color-stroke-contrast-alpha\)\][data-state="unchecked"] {
+  border-color: var(--color-stroke-contrast-alpha);
+}
+
 .group\/toggle[data-state="checked"] .group-data-\[state\=checked\]\/toggle\:fill {
   flex: 1 1 auto;
 }

@@ -28,7 +28,8 @@ export const getUniverseConfigurationQueryOptions = (universeId: number, rootPla
   return queryOptions({
     queryKey: universeConfigurationQueryKeys.byUniverseAndRootPlace(universeId, rootPlaceId),
     queryFn: async () => {
-      const { data, error, response } = await getDevelopClient().GET(
+      const client = getDevelopClient();
+      const { data, error, response } = await client.GET(
         '/v2/universes/{universeId}/configuration',
         {
           params: { path: { universeId } },
@@ -38,7 +39,23 @@ export const getUniverseConfigurationQueryOptions = (universeId: number, rootPla
       if (error) {
         throw createQueryError('Failed to fetch universe configuration.', error, response);
       }
-      return data;
+      if (!data) {
+        return data;
+      }
+      let privacyType: string | undefined;
+      if (data.audiences == null || data.audiences.length === 0) {
+        try {
+          const legacy = await client.GET('/v1/universes/{universeId}/configuration', {
+            params: { path: { universeId } },
+          });
+          if (legacy && !legacy.error) {
+            privacyType = legacy.data?.privacyType;
+          }
+        } catch {
+          privacyType = undefined;
+        }
+      }
+      return { ...data, privacyType };
     },
   });
 };

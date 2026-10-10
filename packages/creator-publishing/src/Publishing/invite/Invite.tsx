@@ -193,6 +193,7 @@ const Invite: FunctionComponent<TInviteProps> = ({
     }
     return count;
   }, [currentSelection, ineligibleUserIds]);
+  const isSelectionFull = selectionCount >= MAX_COLLABORATORS;
 
   const {
     mutateAsync: addPlaytesters,
@@ -431,6 +432,7 @@ const Invite: FunctionComponent<TInviteProps> = ({
               searchQuery={searchQuery}
               selectedUserIds={currentSelection}
               ineligibleUserIds={ineligibleUserIds}
+              isSelectionFull={isSelectionFull}
               onToggleUser={toggleSelectedPlaytester}
             />
           </div>

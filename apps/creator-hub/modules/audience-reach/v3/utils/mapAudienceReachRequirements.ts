@@ -262,10 +262,7 @@ const mapPublishingFee = (
       if (input.eligibility.includes(CreatorEligibilityEnum.HasActiveSubscription)) {
         return { state: 'WaivedByPlus' };
       }
-      return {
-        state: 'Exempt',
-        destination: AudienceReachDestination.PublishingPermissions,
-      };
+      return { state: 'Exempt' };
     case PublishingFeeStatusEnum.NotSubmitted:
     case PublishingFeeStatusEnum.NotAvailable:
     default:

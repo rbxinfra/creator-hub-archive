@@ -269,7 +269,10 @@ const PublishingConfigurationLoader: FunctionComponent<TPublishingConfigurationL
     getExperienceGenreQueryOptions(universeId),
   );
 
-  const currentReleaseType = audiencesToReleaseType(universeConfiguration?.audiences);
+  const currentReleaseType = audiencesToReleaseType(
+    universeConfiguration?.audiences,
+    universeConfiguration?.privacyType,
+  );
   const hasPlaytesters = (playtesters?.playtesters?.length ?? 0) > 0;
   const publishStatusVariant = getPublishStatusVariant(
     currentReleaseType,

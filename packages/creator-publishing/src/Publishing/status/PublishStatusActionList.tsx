@@ -2,9 +2,9 @@ import React, { type FunctionComponent } from 'react';
 import {
   Button,
   Divider,
+  Icon,
   List,
   ListItem,
-  ListItemLeadingIcon,
   ListItemTrailingIcon,
   type TListItemSize,
 } from '@rbx/foundation-ui';
@@ -114,7 +114,7 @@ const PublishStatusActionList: FunctionComponent<TPublishStatusActionListProps> 
                 size={size}
                 divider='None'
                 className={LeadingIconGap}
-                leading={<ListItemLeadingIcon name='icon-regular-two-people' />}
+                leading={<Icon name='icon-regular-two-people' size='Small' />}
                 trailing={
                   isGroupOwned && !isGroupTesterManagementEnabled ? (
                     <Button
@@ -159,7 +159,7 @@ const PublishStatusActionList: FunctionComponent<TPublishStatusActionListProps> 
             size={size}
             divider='None'
             className={LeadingIconGap}
-            leading={<ListItemLeadingIcon name='icon-regular-globe-detailed' />}
+            leading={<Icon name='icon-regular-globe-detailed' size='Small' />}
             trailing={
               <Button
                 type='button'
