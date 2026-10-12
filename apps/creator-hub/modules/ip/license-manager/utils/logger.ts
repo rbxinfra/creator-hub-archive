@@ -210,6 +210,7 @@ export enum LicenseManagerImpressionEvent {
   AgreementRevenueTargetGridImpressionEvent = 'agreementRevenueTargetGridImpressionEvent',
   AgreementRevenueTargetTileImpressionEvent = 'agreementRevenueTargetTileImpressionEvent',
   AgreementRevenueTargetResolutionFailureImpressionEvent = 'agreementRevenueTargetResolutionFailureImpressionEvent',
+  CreatorLicenseRequestFailureImpressionEvent = 'creatorLicenseRequestFailureImpressionEvent',
 }
 
 export enum LicenseManagerApiVitalsEvent {
