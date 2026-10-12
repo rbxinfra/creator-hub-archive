@@ -14,6 +14,7 @@ export enum BannerKey {
   MiddleEastTakedown = 'MiddleEastTakedown',
   MessagingServiceServersConnectedIssue = 'MessagingServiceServersConnectedIssue',
   ExperienceAlertsIssue = 'ExperienceAlertsIssue',
+  DiscoveryTelemetryMigration = 'DiscoveryTelemetryMigration',
 }
 
 export enum BannerCustomTarget {
@@ -105,6 +106,23 @@ export const bannerConfig: Record<BannerKey, BannerConfigurationWithoutKeyAndCat
     ),
     severity: BannerSeverity.Warning,
   },
+  [BannerKey.DiscoveryTelemetryMigration]: {
+    titleKey: translationKey(
+      'Title.DiscoveryTelemetryMigrationBanner',
+      TranslationNamespace.Analytics,
+    ),
+    descriptionKey: translationKey(
+      'Description.DiscoveryTelemetryMigrationBanner',
+      TranslationNamespace.Analytics,
+    ),
+    severity: BannerSeverity.Info,
+    primaryActionConfig: {
+      text: translationKey('Action.LearnMore', TranslationNamespace.Analytics),
+      link: 'https://devforum.roblox.com/t/improved-discovery-measurement-in-creator-analytics/4930122',
+    },
+    logKey: 'discoveryTelemetryMigration',
+    dismissalKey: 'discoveryTelemetryMigration',
+  },
 };
 
 // Annotations
@@ -117,6 +135,7 @@ export enum AnnotationKey {
   AgeGroupUpdate20260116 = 'AgeGroupUpdate20260116',
   ErrorReportClean20260810 = 'ErrorReportClean20260810',
   OOMBotTrafficExcluded20260824 = 'OOMBotTrafficExcluded20260824',
+  DiscoveryTelemetryMigration20261012 = 'DiscoveryTelemetryMigration20261012',
 }
 
 export const annotationConfig: Record<
@@ -193,6 +212,15 @@ export const annotationConfig: Record<
       TranslationNamespace.Analytics,
     ),
     links: [],
+  },
+  [AnnotationKey.DiscoveryTelemetryMigration20261012]: {
+    translationKey: translationKey(
+      'Label.Annotation.MetricChange.DiscoveryTelemetry20261012',
+      TranslationNamespace.Analytics,
+    ),
+    links: [
+      'https://devforum.roblox.com/t/improved-discovery-measurement-in-creator-analytics/4930122',
+    ],
   },
 };
 
