@@ -33,7 +33,7 @@ type Props = GamePass & {
 
 const getConfigurePassLink = dashboard.getConfigurePassUrl;
 
-function PassIdCell({
+export function PassIdCell({
   passId,
   cellRef,
 }: {

@@ -1,7 +1,7 @@
 /* istanbul ignore file */
 import type { Category, ItemIdentifier, ProductType } from '@rbx/client-shops-api/v1';
 
-const PERSONALIZED_SHOPS_TABS = ['overview', 'item-catalog'] as const;
+const PERSONALIZED_SHOPS_TABS = ['overview', 'item-catalog', 'free-trials'] as const;
 export type PersonalizedShopsTab = (typeof PERSONALIZED_SHOPS_TABS)[number];
 
 // -------------------------------------------------------------------------------------------------

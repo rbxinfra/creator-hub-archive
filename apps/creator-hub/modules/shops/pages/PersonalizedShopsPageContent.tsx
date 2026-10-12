@@ -13,12 +13,14 @@ import { useUniversePermissions } from '@modules/react-query/organizations';
 import PersonalizedShopPromotionBanner from '../banners/PersonalizedShopPromotionBanner';
 import ExternalEligibilityWarningBanner from '../components/ExternalEligibilityWarningBanner';
 import { GLOBAL_ICON_ENTRY_POINT_NAME } from '../constants';
+import FreeTrialsTabContainer from '../free-trials/containers/FreeTrialsTabContainer';
 import { useHasSeenPersonalizedShops } from '../hooks/useHasSeenPersonalizedShops';
 import { usePersonalizedShop } from '../hooks/usePersonalizedShop';
 import ItemCatalogTabContainer from '../item-catalog/containers/ItemCatalogTabContainer';
 import OverviewTabContainer from '../overview/containers/OverviewTabContainer';
 import { useCreateShop } from '../queries/useCreateShop';
 import { useGetCreatorShopConfig } from '../queries/useGetCreatorShopConfig';
+import { useGetShopFeatureEligibility } from '../queries/useGetShopFeatureEligibility';
 import { useUpdateEntryPoints } from '../queries/useUpdateEntryPoints';
 import type { PersonalizedShopsTab } from '../types';
 
@@ -45,6 +47,9 @@ function PersonalizedShopsPageContent({ universeId }: { universeId: number }) {
   const shopId = shop?.shopId;
   const { isLoading: isShopConfigLoading, isError: isShopConfigError } =
     useGetCreatorShopConfig(shopId);
+  const { data: isGamePassTrialsEnabled = false } = useGetShopFeatureEligibility({
+    select: (data) => data.isGamePassTrialsEnabled ?? false,
+  });
   const noGlobalIconEntryPoint =
     !!shop && !shop.entryPoints.some((ep) => ep.name === GLOBAL_ICON_ENTRY_POINT_NAME);
 
@@ -104,6 +109,14 @@ function PersonalizedShopsPageContent({ universeId }: { universeId: number }) {
     },
   ];
 
+  if (isGamePassTrialsEnabled) {
+    tabs.push({
+      key: 'free-trials',
+      label: translate('Heading.FreeTrials'),
+      content: <FreeTrialsTabContainer universeId={universeId} />,
+    });
+  }
+
   return (
     <div className='flex flex-col gap-xxlarge margin-bottom-medium'>
       <PersonalizedShopPromotionBanner universeId={universeId} />
@@ -118,4 +131,5 @@ export default withTranslation(PersonalizedShopsPageContent, [
   TranslationNamespace.Table,
   TranslationNamespace.Creations,
   TranslationNamespace.PersonalizedShop,
+  TranslationNamespace.ProductTrials,
 ]);
