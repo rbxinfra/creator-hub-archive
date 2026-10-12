@@ -6,6 +6,7 @@ import { withTranslation } from '@rbx/intl';
 import PageLoading from '@modules/miscellaneous/components/PageLoading';
 import LoadError from '@modules/miscellaneous/error/LoadError';
 import TranslationNamespace from '@modules/miscellaneous/localization/enums/TranslationNamespace';
+import { RobloxWalletRfiRoute } from '../consts/robloxWalletRoutes';
 import {
   creatorWalletsKeys,
   useInitializeKycEmbedding,
@@ -127,7 +128,7 @@ const WalletOnboardingExperience = () => {
   }, [onboardingState]);
   const openRfi = useCallback(() => {
     // Leaves the onboarding route for the existing RFI experience.
-    router.push('/dashboard/roblox-cash/rfi').catch(() => undefined);
+    router.push(RobloxWalletRfiRoute).catch(() => undefined);
   }, [router]);
   const initializeKyc = useCallback(
     async (codeChallenge: string) => {

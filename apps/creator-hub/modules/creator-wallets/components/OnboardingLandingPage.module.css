@@ -12,12 +12,22 @@
   width: 100%;
 }
 
+/* The page scroll container pads by 32px (20px below 601px) and clips horizontal overflow, so the
+   banner bleeds by exactly that gutter to keep its own padding visible on both sides. */
 .draftBanner {
-  margin-left: -48px;
-  margin-right: -48px;
-  width: calc(100% + 96px);
+  --page-gutter: 32px;
+  margin-left: calc(var(--page-gutter) * -1);
+  margin-right: calc(var(--page-gutter) * -1);
+  width: calc(100% + var(--page-gutter) * 2);
 }
 
+@media (max-width: 600.95px) {
+  .draftBanner {
+    --page-gutter: 20px;
+  }
+}
+
+/* The hero and closing panels bleed past the page padding to the content edges. */
 .heroPanel,
 .bottomCtaPanel {
   align-items: center;
@@ -31,17 +41,17 @@
     linear-gradient(180deg, #101116 0%, #0f1015 100%);
   display: flex;
   justify-content: center;
+  margin-left: -48px;
+  margin-right: -48px;
   min-height: 413px;
   overflow: hidden;
   padding: 48px 32px;
   position: relative;
   width: calc(100% + 96px);
-  margin-left: -48px;
-  margin-right: -48px;
 }
 
 .bottomCtaPanel {
-  min-height: 292px;
+  min-height: 288px;
 }
 
 .heroPanel::before,
@@ -77,36 +87,20 @@
   transform: rotate(16deg);
 }
 
-.heroContent,
-.bottomCtaContent {
-  align-items: center;
-  display: flex;
-  flex-direction: column;
-  gap: 32px;
-  position: relative;
-  z-index: 1;
+/* Figma sets the display headings in Builder Extended, which no Foundation text token uses. */
+.displayHeading:global(.text-heading-large) {
+  font-family: 'Builder Extended';
+  font-size: 32px;
+  font-weight: 785;
+  letter-spacing: -0.32px;
+  line-height: 120%;
 }
 
-.bannerContentEmphasis {
-  color: var(--semantic-content-emphasis, white);
-  text-align: center;
-}
-
-/*
- * The banner is an always-dark surface, so the secondary button must keep the
- * dark-palette bluish fill in both light and dark mode. Foundation's inverse
- * token flips with the active theme, so it is pinned to the Figma value
- * (Color/ActionStandard/Background in dark, Inverse/ActionStandard/Background
- * in light — both resolve to #d0d9fb1f).
- */
-.bannerSecondaryButton {
-  background-color: rgba(208, 217, 251, 0.12) !important;
-}
-
-.heroButtonGroup {
-  display: flex;
-  gap: 8px;
-  width: 353px;
+.sectionHeading:global(.text-heading-medium) {
+  font-family: 'Builder Extended';
+  font-weight: 785;
+  letter-spacing: -0.24px;
+  line-height: 126%;
 }
 
 .sections {
@@ -114,7 +108,7 @@
   display: flex;
   flex-direction: column;
   gap: 80px;
-  padding: 60px 32px 80px;
+  padding: 60px 32px;
   width: 100%;
 }
 
@@ -135,148 +129,28 @@
   max-width: 1087px;
 }
 
-.comparisonTableFrame {
-  border: 1px solid var(--color-stroke-emphasis);
-  border-radius: var(--radius-large);
-  overflow: hidden;
-  width: 100%;
+/* Foundation's Table paints its own surface; Figma shows the page background behind it. */
+.comparisonFrame > div {
+  background-color: transparent;
 }
 
-.comparisonTable {
-  border-collapse: separate;
-  border-spacing: 0;
-  table-layout: fixed;
-  width: 100%;
-}
-
-.comparisonTable th,
-.comparisonTable td {
-  background: transparent;
+.comparisonTable tbody th,
+.comparisonTable tbody td {
   border-bottom: 1px solid var(--color-stroke-default);
-  border-right: 1px solid var(--color-stroke-emphasis);
-  height: 60px;
-  padding: 20px;
-  vertical-align: middle;
-  width: 33.333%;
-}
-
-.comparisonTable thead th {
-  height: 48px;
-  padding-bottom: 12px;
-  padding-top: 12px;
 }
 
 .comparisonTable tbody tr:last-child th,
 .comparisonTable tbody tr:last-child td {
-  border-bottom: 0;
+  border-bottom: none;
 }
 
-.comparisonTable th:last-child,
-.comparisonTable td:last-child {
-  border-right: 0;
+.comparisonTable thead th:not(:last-child) {
+  border-right: 1px solid var(--color-stroke-default);
 }
 
-.comparisonLabelCell {
-  text-align: left;
-}
-
-.comparisonValueCell,
-.walletColumn {
-  text-align: center;
-}
-
-.walletColumn {
-  background: var(--color-shift-100) !important;
-}
-
-.featureGrid {
-  display: grid;
-  gap: 16px;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  width: 100%;
-}
-
-.featureCard {
-  align-items: flex-start;
-  background: var(--color-shift-100);
-  border-radius: var(--radius-large);
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-height: 192px;
-  overflow: hidden;
-  padding: 24px;
-}
-
-.iconTile {
-  align-items: center;
-  background: var(--color-shift-100);
-  border-radius: var(--radius-medium);
-  display: flex;
-  justify-content: center;
-  padding: 16px;
-}
-
-.faqAccordion {
-  border: 1px solid var(--color-stroke-emphasis);
-  border-radius: var(--radius-large);
-  overflow: hidden;
-  width: 100%;
-}
-
-.faqItem {
-  border-bottom: 1px solid var(--color-stroke-default);
-  width: 100%;
-}
-
-.faqItem:last-child {
-  border-bottom: 0;
-}
-
-.faqTrigger {
-  align-items: center;
-  background: transparent;
-  border: 0;
-  color: inherit;
-  cursor: pointer;
-  display: flex;
-  gap: 8px;
-  min-height: 60px;
-  padding: 20px 24px;
-  text-align: left;
-  width: 100%;
-}
-
-.faqTrigger > span:first-child {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-.faqTrigger > span:last-child {
-  flex: 0 0 auto;
-}
-
-.faqContent {
-  padding: 0 24px 20px;
-}
-
-.whatsNextGrid {
-  display: grid;
-  gap: 16px;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  min-height: 213px;
-  width: 100%;
-}
-
-.whatsNextCard {
-  align-items: flex-start;
-  background: var(--color-shift-100);
-  border-radius: var(--radius-large);
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  min-height: 213px;
-  padding: 24px;
+.comparisonTable tbody th,
+.comparisonTable tbody td:not(:last-child) {
+  border-right: 1px solid var(--color-stroke-emphasis);
 }
 
 .minorDialogHero {
@@ -289,16 +163,6 @@
 }
 
 @media (max-width: 768px) {
-  .heroButtonGroup,
-  .bottomCtaContent > div:last-child {
-    width: 100%;
-  }
-
-  .featureGrid,
-  .whatsNextGrid {
-    grid-template-columns: 1fr;
-  }
-
   .sections {
     gap: 64px;
     padding-left: 16px;

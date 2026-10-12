@@ -5,12 +5,12 @@ import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import TranslationNamespace from '@modules/miscellaneous/localization/enums/TranslationNamespace';
+import { RobloxWalletRfiRoute } from '../../consts/robloxWalletRoutes';
 import WalletStatusScreen from '../WalletStatusScreen';
 
 export type OnboardingOutcome = 'submitted' | 'requestedForInformation' | 'walletOpen';
 
 const FinanceOverviewHref = '/dashboard/finance/overview';
-const RfiHref = '/dashboard/roblox-cash/rfi';
 
 interface OutcomeContent {
   icon: TTailwindIconClass;
@@ -66,7 +66,7 @@ const OnboardingOutcomeStep = ({ outcome }: OnboardingOutcomeStepProps) => {
           'Button that opens the Roblox Wallet additional information form.',
           translationKey('Action.WalletProvideMoreInformation', TranslationNamespace.Wallet),
         ),
-        actionHref: RfiHref,
+        actionHref: RobloxWalletRfiRoute,
         actionVariant: 'Standard',
       },
       walletOpen: {

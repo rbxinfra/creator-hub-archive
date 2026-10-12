@@ -15,7 +15,7 @@ const WalletTitle: FunctionComponent = () => {
   return <>{translateWithNamespace(TranslationNamespace.Navigation, 'Heading.RobloxWallet')}</>;
 };
 
-const RobloxCash: NextLayoutPage = () => {
+const RobloxWallet: NextLayoutPage = () => {
   const { ready, value: isEnabled } = useFlag(newCreatorWallets);
   if (!ready) {
     return <PageLoading />;
@@ -30,9 +30,9 @@ const RobloxCash: NextLayoutPage = () => {
   );
 };
 
-RobloxCash.getPageLayout = (page) => (
+RobloxWallet.getPageLayout = (page) => (
   <GatedWalletFinanceLayout page={page} title={<WalletTitle />} />
 );
-RobloxCash.loggerConfig = { rosId: RosTeams.CreatorEconomy };
+RobloxWallet.loggerConfig = { rosId: RosTeams.CreatorEconomy };
 
-export default RobloxCash;
+export default RobloxWallet;

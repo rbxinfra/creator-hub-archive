@@ -1,6 +1,22 @@
-import { useMemo, useState, type CSSProperties } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import type { TTailwindIconClass } from '@rbx/foundation-tailwind/classes';
-import { Button, Icon, ProgressCircle } from '@rbx/foundation-ui';
+import {
+  Accordion,
+  AccordionItem,
+  AccordionItemContent,
+  AccordionItemTrigger,
+  Badge,
+  Button,
+  Icon,
+  ProgressCircle,
+  Table,
+  TableBody,
+  TableCell,
+  TableHeader,
+  TableHeaderCell,
+  TableRow,
+  VisuallyHidden,
+} from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
@@ -51,67 +67,64 @@ type FutureCard = {
   body: string;
 };
 
-const HeroHeadingStyle: CSSProperties = {
-  fontSize: 32,
-  fontWeight: 700,
-  lineHeight: '120%',
-  letterSpacing: '-0.32px',
-  margin: 0,
-};
+const SectionHeadingClassName = `text-heading-medium content-emphasis text-align-x-center margin-none ${styles.sectionHeading}`;
 
-const CtaHeadingStyle: CSSProperties = {
-  fontSize: 28,
-  fontWeight: 700,
-  lineHeight: '120%',
-  letterSpacing: '-0.28px',
-  margin: 0,
-};
+const CardGridClassName =
+  'grid width-full gap-large max-[768px]:[grid-template-columns:minmax(0,1fr)]';
 
-const BodyLargeStyle: CSSProperties = {
-  fontSize: 16,
-  fontWeight: 400,
-  lineHeight: '22px',
-  margin: 0,
-};
+const CardClassName =
+  'flex flex-col items-start gap-medium padding-xxlarge radius-large bg-shift-100';
 
-const SectionHeadingStyle: CSSProperties = {
-  fontSize: 24,
-  fontWeight: 700,
-  lineHeight: 'normal',
-  letterSpacing: '-0.24px',
-  margin: 0,
-};
+interface CallToActionPanelProps {
+  className: string;
+  orbClassName: string;
+  headingLevel: 'h1' | 'h2';
+  heading: ReactNode;
+  body: string;
+  primaryActionLabel: string;
+  primaryActionDisabled: boolean;
+  onPrimaryAction: () => void;
+  announcementLabel: string;
+}
 
-const HeaderTagBaseStyle: CSSProperties = {
-  display: 'inline-flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  height: 20,
-  padding: '0 6px',
-  borderRadius: 4,
-  fontSize: 12,
-  fontWeight: 600,
-  lineHeight: '18px',
-  whiteSpace: 'nowrap',
-};
-
-const TodayTagStyle: CSSProperties = {
-  ...HeaderTagBaseStyle,
-  backgroundColor: 'var(--color-shift-200, rgba(208, 217, 251, 0.08))',
-  color: 'var(--color-content-emphasis)',
-};
-
-const NewTagStyle: CSSProperties = {
-  ...HeaderTagBaseStyle,
-  backgroundColor: 'var(--color-action-emphasis-background, #335fff)',
-  color: 'var(--color-action-emphasis-foreground, #f7f7f8)',
-};
-
-const ComingSoonTagStyle: CSSProperties = {
-  ...HeaderTagBaseStyle,
-  backgroundColor: 'var(--color-shift-200, rgba(208, 217, 251, 0.08))',
-  color: 'var(--color-content-emphasis)',
-};
+const CallToActionPanel = ({
+  className,
+  orbClassName,
+  headingLevel: HeadingTag,
+  heading,
+  body,
+  primaryActionLabel,
+  primaryActionDisabled,
+  onPrimaryAction,
+  announcementLabel,
+}: CallToActionPanelProps) => (
+  <section className={className}>
+    <div className={orbClassName} />
+    <div className='relative flex flex-col items-center gap-[var(--size-800)] text-align-x-center content-[var(--color-extended-white-100)] [z-index:1]'>
+      <div className='flex flex-col items-center gap-medium'>
+        <HeadingTag className={`text-heading-large margin-none ${styles.displayHeading}`}>
+          {heading}
+        </HeadingTag>
+        <p className='text-body-large margin-none'>{body}</p>
+      </div>
+      <div className='flex flex-col gap-small width-[280px] max-width-full'>
+        <Button
+          variant='Emphasis'
+          size='Medium'
+          className='width-full'
+          onClick={onPrimaryAction}
+          isDisabled={primaryActionDisabled}>
+          {primaryActionLabel}
+        </Button>
+        <Button asChild variant='Utility' size='Medium' className='width-full'>
+          <a href={getUrl()} target='_blank' rel='noreferrer'>
+            <span className='content-[var(--color-extended-white-100)]'>{announcementLabel}</span>
+          </a>
+        </Button>
+      </div>
+    </div>
+  </section>
+);
 
 const OnboardingLandingPage = ({
   onStart,
@@ -126,7 +139,6 @@ const OnboardingLandingPage = ({
   const [isMinorDialogOpen, setIsMinorDialogOpen] = useState(false);
   const [isChildDialogOpen, setIsChildDialogOpen] = useState(false);
   const [isIneligibleDialogOpen, setIsIneligibleDialogOpen] = useState(false);
-  const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(null);
   const copy = useMemo(
     () => ({
       loading: tPendingTranslation(
@@ -148,21 +160,6 @@ const OnboardingLandingPage = ({
         'Apply today with $0 fee',
         'Short description beneath the Roblox Wallet landing heading.',
         translationKey('Description.ApplyNoFee', TranslationNamespace.Wallet),
-      ),
-      learnMore: tPendingTranslation(
-        'Learn more',
-        'Button that scrolls to the Roblox Wallet comparison.',
-        translationKey('Action.ViewWalletComparison', TranslationNamespace.Wallet),
-      ),
-      heroFootnoteLine1: tPendingTranslation(
-        'Once set up, you can cash out your existing',
-        'First line of supporting text beneath the Roblox Wallet landing actions.',
-        translationKey('Description.CashOutExistingLine1', TranslationNamespace.Wallet),
-      ),
-      heroFootnoteLine2: tPendingTranslation(
-        'Robux earnings directly into USD.',
-        'Second line of supporting text beneath the Roblox Wallet landing actions.',
-        translationKey('Description.CashOutExistingLine2', TranslationNamespace.Wallet),
       ),
       comparisonTitle: tPendingTranslation(
         'See the difference for yourself',
@@ -262,9 +259,9 @@ const OnboardingLandingPage = ({
             translationKey('Value.DevExPayoutSchedule', TranslationNamespace.Wallet),
           ),
           wallet: tPendingTranslation(
-            'Every day',
+            'Every business day',
             'Roblox Wallet payout schedule in the wallet comparison.',
-            translationKey('Value.WalletPayoutSchedule', TranslationNamespace.Wallet),
+            translationKey('Value.WalletPayoutScheduleBusinessDay', TranslationNamespace.Wallet),
           ),
         },
       ] satisfies ComparisonRow[],
@@ -345,9 +342,9 @@ const OnboardingLandingPage = ({
             translationKey('Faq.Eligibility.Question', TranslationNamespace.Wallet),
           ),
           answer: tPendingTranslation(
-            "Creator Wallets are rolling out gradually. If you're eligible, you'll see the option to set one up right here.",
+            "Roblox Wallets are rolling out gradually. If you're eligible, you'll see the option to set one up right here.",
             'Answer explaining current Roblox Wallet eligibility.',
-            translationKey('Faq.Eligibility.Answer', TranslationNamespace.Wallet),
+            translationKey('Faq.Eligibility.RobloxWalletAnswer', TranslationNamespace.Wallet),
           ),
         },
         {
@@ -358,9 +355,9 @@ const OnboardingLandingPage = ({
             translationKey('Faq.ExistingRobux.Question', TranslationNamespace.Wallet),
           ),
           answer: tPendingTranslation(
-            "Your existing Robux balance stays exactly where it is — setting up a Creator Wallet doesn't move or change it.",
+            "Your existing Robux balance stays exactly where it is — setting up a Roblox Wallet doesn't move or change it.",
             'Answer explaining how wallet setup affects existing Robux.',
-            translationKey('Faq.ExistingRobux.Answer', TranslationNamespace.Wallet),
+            translationKey('Faq.ExistingRobux.RobloxWalletAnswer', TranslationNamespace.Wallet),
           ),
         },
         {
@@ -371,9 +368,9 @@ const OnboardingLandingPage = ({
             translationKey('Faq.Optional.Question', TranslationNamespace.Wallet),
           ),
           answer: tPendingTranslation(
-            "No. Creator Wallets are optional, and you can keep using DevEx for as long as it's available.",
+            "No. Roblox Wallets are optional, and you can keep using DevEx for as long as it's available.",
             'Answer explaining that Roblox Wallet is optional.',
-            translationKey('Faq.Optional.Answer', TranslationNamespace.Wallet),
+            translationKey('Faq.Optional.RobloxWalletAnswer', TranslationNamespace.Wallet),
           ),
         },
         {
@@ -435,9 +432,9 @@ const OnboardingLandingPage = ({
             translationKey('Future.Availability.Title', TranslationNamespace.Wallet),
           ),
           body: tPendingTranslation(
-            "We're bringing Creator Wallets to more countries, and to creators 13+, over time.",
+            "We're bringing Roblox Wallets to more countries, and to creators 13+, over time.",
             'Description of the planned wallet availability expansion.',
-            translationKey('Future.Availability.Body', TranslationNamespace.Wallet),
+            translationKey('Future.Availability.RobloxWalletBody', TranslationNamespace.Wallet),
           ),
         },
         {
@@ -448,9 +445,9 @@ const OnboardingLandingPage = ({
             translationKey('Future.Card.Title', TranslationNamespace.Wallet),
           ),
           body: tPendingTranslation(
-            'Spend your earnings directly in the real world with a personalized Creator Wallet card.',
+            'Spend your earnings directly in the real world with a personalized Roblox Wallet card.',
             'Description of the planned Roblox Wallet card feature.',
-            translationKey('Future.Card.Body', TranslationNamespace.Wallet),
+            translationKey('Future.Card.RobloxWalletBody', TranslationNamespace.Wallet),
           ),
         },
       ] satisfies FutureCard[],
@@ -504,174 +501,117 @@ const OnboardingLandingPage = ({
           dialogOverlayClassName={styles.dialogOverlay}
         />
       )}
-      <section className={styles.heroPanel}>
-        <div className={styles.heroOrb} />
-        <div className={styles.heroContent}>
-          <div className='flex flex-col items-center' style={{ gap: 12 }}>
-            <h1 className={styles.bannerContentEmphasis} style={HeroHeadingStyle}>
-              <span>{copy.heroTitlePrefix}</span>
-              <br />
-              <span>{copy.walletName}</span>
-            </h1>
-            <p className={styles.bannerContentEmphasis} style={BodyLargeStyle}>
-              {copy.heroBody}
-            </p>
-          </div>
-          <div className='flex flex-col items-center' style={{ gap: 12 }}>
-            <div className={styles.heroButtonGroup}>
-              <Button
-                variant='Emphasis'
-                size='Medium'
-                onClick={handleSetUp}
-                isDisabled={primaryActionDisabled}
-                style={{ flex: '1 1 0%' }}>
-                {primaryActionLabel}
-              </Button>
-              <Button
-                asChild
-                variant='Standard'
-                size='Medium'
-                className={styles.bannerSecondaryButton}
-                style={{ flex: '1 1 0%' }}>
-                <a href='#wallet-comparison'>
-                  <span className={styles.bannerContentEmphasis}>{copy.learnMore}</span>
-                </a>
-              </Button>
-            </div>
-            <p className={`text-body-small ${styles.bannerContentEmphasis}`} style={{ margin: 0 }}>
-              <span>{copy.heroFootnoteLine1}</span>
-              <br />
-              <span>{copy.heroFootnoteLine2}</span>
-            </p>
-          </div>
-        </div>
-      </section>
+      <CallToActionPanel
+        className={styles.heroPanel}
+        orbClassName={styles.heroOrb}
+        headingLevel='h1'
+        heading={
+          <>
+            <span>{copy.heroTitlePrefix}</span>
+            <br />
+            <span>{copy.walletName}</span>
+          </>
+        }
+        body={copy.heroBody}
+        primaryActionLabel={primaryActionLabel}
+        primaryActionDisabled={primaryActionDisabled}
+        onPrimaryAction={handleSetUp}
+        announcementLabel={copy.viewAnnouncement}
+      />
 
       <div className={styles.sections}>
-        <section id='wallet-comparison' className={styles.narrowSection}>
-          <h2 className='content-emphasis text-align-x-center' style={SectionHeadingStyle}>
-            {copy.comparisonTitle}
-          </h2>
-          <div className={styles.comparisonTableFrame}>
-            <table className={styles.comparisonTable}>
-              <thead>
-                <tr>
-                  <th aria-label={copy.comparisonCategory} className={styles.comparisonLabelCell} />
-                  <th className={styles.comparisonValueCell} scope='col' aria-label={copy.devex}>
-                    <span className='flex items-center justify-center' style={{ gap: 8 }}>
-                      <span>{copy.devex}</span>
-                      <span style={TodayTagStyle}>{copy.today}</span>
+        <section className={styles.narrowSection}>
+          <h2 className={SectionHeadingClassName}>{copy.comparisonTitle}</h2>
+          <div
+            className={`width-full radius-large clip stroke-standard stroke-default ${styles.comparisonFrame}`}>
+            <Table size='Medium' className={`[table-layout:fixed] ${styles.comparisonTable}`}>
+              <TableHeader>
+                <TableRow>
+                  <TableHeaderCell>
+                    <VisuallyHidden>{copy.comparisonCategory}</VisuallyHidden>
+                  </TableHeaderCell>
+                  <TableHeaderCell align='center' aria-label={copy.devex}>
+                    <span className='flex items-center gap-small'>
+                      <span className='text-title-large content-default'>{copy.devex}</span>
+                      <Badge label={copy.today} variant='Standard' size='Small' shape='Box' />
                     </span>
-                  </th>
-                  <th className={styles.walletColumn} scope='col' aria-label={copy.wallet}>
-                    <span className='flex items-center justify-center' style={{ gap: 8 }}>
-                      <span>{copy.wallet}</span>
-                      <span style={NewTagStyle}>{copy.newLabel}</span>
+                  </TableHeaderCell>
+                  <TableHeaderCell align='center' aria-label={copy.wallet} className='bg-shift-100'>
+                    <span className='flex items-center gap-small'>
+                      <span className='text-title-large content-emphasis'>{copy.wallet}</span>
+                      <Badge label={copy.newLabel} variant='Emphasis' size='Small' shape='Box' />
                     </span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
+                  </TableHeaderCell>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {copy.rows.map((row) => (
-                  <tr key={row.key}>
-                    <th className={styles.comparisonLabelCell} scope='row'>
-                      <span className='flex items-center' style={{ gap: 4 }}>
-                        <span className='text-title-small content-emphasis'>{row.title}</span>
+                  <TableRow key={row.key}>
+                    <TableHeaderCell scope='row'>
+                      <span className='flex items-center gap-small'>
+                        <span className='text-title-medium content-emphasis'>{row.title}</span>
                         <Icon
                           name='icon-regular-circle-i'
-                          size='Small'
+                          size='Medium'
                           className='content-emphasis'
                         />
                       </span>
-                    </th>
-                    <td className={styles.comparisonValueCell}>
-                      <span className='content-default'>{row.devex}</span>
-                    </td>
-                    <td className={styles.walletColumn}>
+                    </TableHeaderCell>
+                    <TableCell align='center'>{row.devex}</TableCell>
+                    <TableCell align='center' className='bg-shift-100'>
                       <span className='content-emphasis'>{row.wallet}</span>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         </section>
 
         <section className={styles.narrowSection}>
-          <h2 className='content-emphasis text-align-x-center' style={SectionHeadingStyle}>
-            {copy.earnSmarterTitle}
-          </h2>
-          <div className={styles.featureGrid}>
+          <h2 className={SectionHeadingClassName}>{copy.earnSmarterTitle}</h2>
+          <div className={`${CardGridClassName} [grid-template-columns:repeat(2,minmax(0,1fr))]`}>
             {copy.features.map((card) => (
-              <div key={card.key} className={styles.featureCard}>
-                <div className={styles.iconTile}>
+              <div key={card.key} className={CardClassName}>
+                <div className='flex items-center justify-center padding-large radius-medium bg-shift-100'>
                   <Icon name={card.icon} size='XLarge' className='content-emphasis' />
                 </div>
-                <span className='text-title-medium content-emphasis'>{card.title}</span>
-                <p className='text-body-medium content-default' style={{ margin: 0 }}>
-                  {card.body}
-                </p>
+                <h3 className='text-title-medium content-emphasis margin-none'>{card.title}</h3>
+                <p className='text-body-medium content-default margin-none'>{card.body}</p>
               </div>
             ))}
           </div>
         </section>
 
         <section className={styles.narrowSection}>
-          <h2 className='content-emphasis text-align-x-center' style={SectionHeadingStyle}>
-            {copy.faqTitle}
-          </h2>
-          <div className={styles.faqAccordion}>
-            {copy.faqItems.map((item, index) => (
-              <div key={item.key} className={styles.faqItem}>
-                {/* oxlint-disable-next-line react/forbid-elements -- Preserve the original landing-page accordion DOM and exact row geometry. */}
-                <button
-                  type='button'
-                  className={styles.faqTrigger}
-                  aria-expanded={openFaqIndex === index}
-                  onClick={() => setOpenFaqIndex(openFaqIndex === index ? null : index)}>
-                  <span className='text-title-small content-default'>{item.question}</span>
-                  <Icon
-                    name='icon-regular-chevron-large-down'
-                    size='Medium'
-                    className='content-default'
-                    style={{
-                      transform: openFaqIndex === index ? 'rotate(180deg)' : undefined,
-                      transition: 'transform 120ms ease',
-                    }}
-                  />
-                </button>
-                {openFaqIndex === index && (
-                  <div className={styles.faqContent}>
-                    <p
-                      className='content-default'
-                      style={{
-                        fontSize: 14,
-                        fontWeight: 400,
-                        lineHeight: '20px',
-                        margin: 0,
-                      }}>
-                      {item.answer}
-                    </p>
-                  </div>
-                )}
-              </div>
+          <h2 className={SectionHeadingClassName}>{copy.faqTitle}</h2>
+          <Accordion
+            size='Medium'
+            isContained
+            hasDivider
+            className='radius-large clip stroke-standard stroke-emphasis'>
+            {copy.faqItems.map((item) => (
+              <AccordionItem key={item.key}>
+                <AccordionItemTrigger className='!min-height-1500 !padding-x-xxlarge !padding-y-xlarge'>
+                  {item.question}
+                </AccordionItemTrigger>
+                <AccordionItemContent className='padding-x-xxlarge'>
+                  <p className='text-body-medium content-default margin-none'>{item.answer}</p>
+                </AccordionItemContent>
+              </AccordionItem>
             ))}
-          </div>
+          </Accordion>
         </section>
 
         <section className={styles.wideSection}>
-          <h2 className='content-emphasis text-align-x-center' style={SectionHeadingStyle}>
-            {copy.whatsNextTitle}
-          </h2>
-          <div className={styles.whatsNextGrid}>
+          <h2 className={SectionHeadingClassName}>{copy.whatsNextTitle}</h2>
+          <div className={`${CardGridClassName} [grid-template-columns:repeat(3,minmax(0,1fr))]`}>
             {copy.futureCards.map((card) => (
-              <div key={card.key} className={styles.whatsNextCard}>
-                <span style={ComingSoonTagStyle}>{copy.comingSoon}</span>
-                <div className='flex flex-col' style={{ gap: 12 }}>
-                  <span className='text-heading-small content-emphasis'>{card.title}</span>
-                  <p className='text-body-medium content-emphasis' style={{ margin: 0 }}>
-                    {card.body}
-                  </p>
+              <div key={card.key} className={`${CardClassName} justify-between min-height-[213px]`}>
+                <Badge label={copy.comingSoon} variant='Standard' size='Small' shape='Box' />
+                <div className='flex flex-col gap-medium'>
+                  <h3 className='text-heading-small content-emphasis margin-none'>{card.title}</h3>
+                  <p className='text-body-medium content-default margin-none'>{card.body}</p>
                 </div>
               </div>
             ))}
@@ -679,34 +619,17 @@ const OnboardingLandingPage = ({
         </section>
       </div>
 
-      <section className={styles.bottomCtaPanel}>
-        <div className={styles.bottomCtaOrb} />
-        <div className={styles.bottomCtaContent}>
-          <div className='flex flex-col items-center' style={{ gap: 12 }}>
-            <h2 className={styles.bannerContentEmphasis} style={CtaHeadingStyle}>
-              {copy.finalCtaTitle}
-            </h2>
-            <p className={styles.bannerContentEmphasis} style={BodyLargeStyle}>
-              {copy.heroBody}
-            </p>
-          </div>
-          <div className='flex flex-col' style={{ gap: 16, width: 263 }}>
-            <Button
-              variant='Emphasis'
-              size='Medium'
-              onClick={handleSetUp}
-              isDisabled={primaryActionDisabled}
-              style={{ width: '100%' }}>
-              {primaryActionLabel}
-            </Button>
-            <Button asChild variant='Utility' size='Medium' style={{ width: '100%' }}>
-              <a href={getUrl()} target='_blank' rel='noreferrer'>
-                <span className={styles.bannerContentEmphasis}>{copy.viewAnnouncement}</span>
-              </a>
-            </Button>
-          </div>
-        </div>
-      </section>
+      <CallToActionPanel
+        className={styles.bottomCtaPanel}
+        orbClassName={styles.bottomCtaOrb}
+        headingLevel='h2'
+        heading={copy.finalCtaTitle}
+        body={copy.heroBody}
+        primaryActionLabel={primaryActionLabel}
+        primaryActionDisabled={primaryActionDisabled}
+        onPrimaryAction={handleSetUp}
+        announcementLabel={copy.viewAnnouncement}
+      />
 
       <MinorParentSetupDialog
         open={isMinorDialogOpen}

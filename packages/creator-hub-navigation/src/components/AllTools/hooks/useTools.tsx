@@ -65,7 +65,7 @@ export const getTalentHref = (talentHome: string, enableTalentHubV2M2?: boolean)
 
 export const getCreatorWalletFinanceItems = (
   capability: CreatorWalletsNavigationCapability | undefined,
-  urls: { financeOverview: string; robloxCash: string },
+  urls: { financeOverview: string; robloxWallet: string },
   labels: { overview: string; wallet: string },
 ): { overview?: TToolItem; wallet?: TToolItem } =>
   capability?.visible
@@ -76,9 +76,9 @@ export const getCreatorWalletFinanceItems = (
           href: urls.financeOverview,
         },
         wallet: {
-          key: 'robloxCash',
+          key: 'robloxWallet',
           label: labels.wallet,
-          href: urls.robloxCash,
+          href: urls.robloxWallet,
         },
       }
     : {};
@@ -97,14 +97,14 @@ const useTools = (searchTerm = '') => {
         creatorWalletsNavigation,
         {
           financeOverview: Dashboard.financeOverview,
-          robloxCash: Dashboard.robloxCash,
+          robloxWallet: Dashboard.robloxWallet,
         },
         {
           overview: translate('Heading.Overview'),
           wallet: translate('Heading.RobloxWallet'),
         },
       ),
-    [creatorWalletsNavigation, Dashboard.financeOverview, Dashboard.robloxCash, translate],
+    [creatorWalletsNavigation, Dashboard.financeOverview, Dashboard.robloxWallet, translate],
   );
 
   const tools = useMemo(

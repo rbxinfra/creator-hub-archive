@@ -6,6 +6,7 @@ import { Button, Card, Icon, Skeleton } from '@rbx/foundation-ui';
 import { Locale, useLocalization, useTranslation, withTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
+import { RobloxWalletRoute } from '@modules/creator-wallets/consts/robloxWalletRoutes';
 import { useWorkspaceRobuxBalance } from '@modules/creator-wallets/hooks/useWorkspaceRobuxBalance';
 import ThemedImage from '@modules/miscellaneous/components/ThemedImage';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
@@ -19,7 +20,6 @@ import FinanceLoadError from '../FinanceLoadError';
 import { useCanManageFinanceActions } from '../useCanManageFinanceActions';
 import WalletCardCarousel, { WalletCardSlot } from '../WalletCardCarousel';
 
-const LEARN_MORE_HREF = '/dashboard/roblox-cash';
 const BUY_ROBUX_HREF = getBuyRobuxUrl(BUY_ROBUX_CTX_CREATOR_HUB);
 
 /** Next SVG imports are typed inconsistently (`string` vs `any`); normalize for img src. */
@@ -135,7 +135,7 @@ const UnverifiedOverviewView: React.FC = () => {
               ) : canManageFinanceActions && !isFinanceActionsPermissionError ? (
                 <Button asChild variant='Emphasis' size='Medium' className='width-full'>
                   <Link
-                    href='/dashboard/roblox-cash'
+                    href={RobloxWalletRoute}
                     className='flex items-center justify-center text-align-x-center [text-decoration:none]'>
                     {tPendingTranslation(
                       'Set up',
@@ -215,7 +215,7 @@ const UnverifiedOverviewView: React.FC = () => {
             </span>
           </div>
           <Button asChild variant='Standard' size='Medium'>
-            <Link href={LEARN_MORE_HREF}>
+            <Link href={RobloxWalletRoute}>
               {tPendingTranslation(
                 'Learn more',
                 'Button that opens more information about Roblox Wallet.',

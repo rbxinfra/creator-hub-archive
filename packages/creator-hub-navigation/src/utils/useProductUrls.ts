@@ -54,7 +54,7 @@ const useProductUrls = () => {
         creatorSettings: `${creatorHubBasePath}settings/preferences`,
         devEx: `${creatorHubBasePath}dashboard/devex`,
         financeOverview: `${creatorHubBasePath}dashboard/finance/overview`,
-        robloxCash: `${creatorHubBasePath}dashboard/roblox-cash`,
+        robloxWallet: `${creatorHubBasePath}dashboard/roblox-wallet`,
         payouts: `${creatorHubBasePath}dashboard/transactions?paymentType=Payouts`,
         transactions: `${creatorHubBasePath}dashboard/transactions`,
         intellectualProperty: `${creatorHubBasePath}dashboard/ip`,

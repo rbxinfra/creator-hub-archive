@@ -9,6 +9,7 @@ import {
 } from '@generated/flags/creatorBusiness';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
+import { RobloxWalletRoute } from '@modules/creator-wallets/consts/robloxWalletRoutes';
 import { useOnboardingState } from '@modules/creator-wallets/hooks/useCreatorWalletsApi';
 import {
   getOnboardingStatus,
@@ -147,8 +148,8 @@ const FinanceRail: React.FC = () => {
     });
     if (showWalletOnboarding) {
       bottomMenuItems.push({
-        key: 'roblox-cash',
-        href: `${baseUrl}/roblox-cash`,
+        key: 'roblox-wallet',
+        href: RobloxWalletRoute,
         label: walletLabel,
       });
     }

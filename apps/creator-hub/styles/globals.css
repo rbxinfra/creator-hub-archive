@@ -2323,6 +2323,9 @@
 .\!min-height-0 {
   min-height: var(--size-0) !important;
 }
+.\!min-height-1500 {
+  min-height: var(--size-1500) !important;
+}
 .\!min-height-2400 {
   min-height: var(--size-2400) !important;
 }
@@ -2822,6 +2825,9 @@
 .min-height-\[20px\] {
   min-height: 20px;
 }
+.min-height-\[213px\] {
+  min-height: 213px;
+}
 .min-height-\[222px\] {
   min-height: 222px;
 }
@@ -3239,6 +3245,9 @@
 }
 .width-\[267px\] {
   width: 267px;
+}
+.width-\[280px\] {
+  width: 280px;
 }
 .width-\[28px\] {
   width: 28px;
@@ -4042,6 +4051,9 @@
 }
 .content-\[var\(--color-extended-gray-400\)\] {
   color: var(--color-extended-gray-400);
+}
+.content-\[var\(--color-extended-white-100\)\] {
+  color: var(--color-extended-white-100);
 }
 .content-\[var\(--dark-mode-content-emphasis\)\] {
   color: var(--dark-mode-content-emphasis);
@@ -6839,6 +6851,12 @@ html.studio-webview.dark-theme,
   }
   .max-\[800px\]\:width-full {
     width: 100%;
+  }
+}
+
+@media (max-width: 768px) {
+  .max-\[768px\]\:\[grid-template-columns\:minmax\(0\2c 1fr\)\] {
+    grid-template-columns: minmax(0,1fr);
   }
 }
 

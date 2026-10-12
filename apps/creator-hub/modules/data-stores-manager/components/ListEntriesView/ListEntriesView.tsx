@@ -63,6 +63,24 @@ import useListEntriesViewStyles from './ListEntriesView.styles';
 
 // oxlint-disable rbx/no-hardcoded-translation-string -- This legacy component's existing copy awaits a dedicated translation migration.
 
+const GLOBAL_SCOPE = 'global';
+
+/**
+ * Builds the `id.startsWith(...)` prefix for an entries search.
+ * - No scope and no key: empty prefix (all scopes).
+ * - Key without scope: the scope defaults to `global`.
+ * - Scope without key: the scope and delimiter, so similarly named scopes do not match.
+ */
+function buildEntriesPrefix(scopeValue: string, keyValue: string): string {
+  const trimmedScope = scopeValue.trim();
+  const hasKey = keyValue.trim() !== '';
+  if (!trimmedScope && !hasKey) {
+    return '';
+  }
+  const effectiveScope = trimmedScope || GLOBAL_SCOPE;
+  return hasKey ? `${effectiveScope}/${keyValue}` : `${effectiveScope}/`;
+}
+
 interface ListEntriesViewProps {
   universeId: number;
   dataStoreName: string;
@@ -505,15 +523,6 @@ const ListEntriesView: FunctionComponent<ListEntriesViewProps> = ({
     setKeyNameSearchValue(value);
   }, []);
 
-  const buildSearchPrefix = useCallback(() => {
-    if (scopeSearchValue.trim()) {
-      return keyNameSearchValue.trim()
-        ? `${scopeSearchValue}/${keyNameSearchValue}`
-        : scopeSearchValue;
-    }
-    return keyNameSearchValue.trim();
-  }, [scopeSearchValue, keyNameSearchValue]);
-
   const handleEntriesSearch = useCallback(
     async (
       prefix: string,
@@ -522,14 +531,13 @@ const ListEntriesView: FunctionComponent<ListEntriesViewProps> = ({
     ) => {
       setIsLoading(true);
       try {
-        const effectiveScope = searchScope.trim();
+        const effectiveScope = searchScope.trim() || GLOBAL_SCOPE;
         const exactKey = searchKey;
-        const exactEntryPromise =
-          exactKey.trim() && effectiveScope
-            ? getEntryIfExists(universeId, dataStoreName, effectiveScope, exactKey).catch(
-                () => undefined,
-              )
-            : Promise.resolve(undefined);
+        const exactEntryPromise = exactKey.trim()
+          ? getEntryIfExists(universeId, dataStoreName, effectiveScope, exactKey).catch(
+              () => undefined,
+            )
+          : Promise.resolve(undefined);
         const firstPage = await listEntries(
           universeId,
           dataStoreName,
@@ -605,11 +613,19 @@ const ListEntriesView: FunctionComponent<ListEntriesViewProps> = ({
     (event: React.KeyboardEvent) => {
       // oxlint-disable-next-line typescript/no-unsafe-enum-comparison -- Key.Enter is the existing keyboard constant for this handler.
       if (event.key === Key.Enter) {
-        const prefix = buildSearchPrefix();
-        void handleEntriesSearch(prefix);
+        const trimmedScope = scopeSearchValue.trim();
+        const trimmedKey = keyNameSearchValue.trim();
+        if (!trimmedScope && !trimmedKey) {
+          void handleEntriesSearch('', '', '');
+          return;
+        }
+
+        const searchScope = trimmedScope || GLOBAL_SCOPE;
+        setScopeSearchValue(searchScope);
+        void handleEntriesSearch(buildEntriesPrefix(searchScope, keyNameSearchValue), searchScope);
       }
     },
-    [buildSearchPrefix, handleEntriesSearch],
+    [handleEntriesSearch, keyNameSearchValue, scopeSearchValue],
   );
 
   const handleEntryClick = useCallback(
@@ -638,23 +654,6 @@ const ListEntriesView: FunctionComponent<ListEntriesViewProps> = ({
     },
     [loadEntryValue, loadEntryRevisions],
   );
-
-  useEffect(() => {
-    // Parse currentPrefix into scope and keyName
-    if (currentPrefix) {
-      const slashIndex = currentPrefix.indexOf('/');
-      if (slashIndex !== -1) {
-        setScopeSearchValue(currentPrefix.slice(0, slashIndex));
-        setKeyNameSearchValue(currentPrefix.slice(slashIndex + 1));
-      } else {
-        setScopeSearchValue(currentPrefix);
-        setKeyNameSearchValue('');
-      }
-    } else {
-      setScopeSearchValue('');
-      setKeyNameSearchValue('');
-    }
-  }, [currentPrefix]);
 
   const handleMenuOpen = (event: React.MouseEvent<HTMLElement>, entryId: string) => {
     event.stopPropagation();
@@ -1041,8 +1040,9 @@ const ListEntriesView: FunctionComponent<ListEntriesViewProps> = ({
                       <CancelIcon
                         onClick={() => {
                           setScopeSearchValue('');
-                          const newPrefix = keyNameSearchValue.trim();
-                          void handleEntriesSearch(newPrefix, '', keyNameSearchValue);
+                          if (!keyNameSearchValue.trim()) {
+                            void handleEntriesSearch('', '', '');
+                          }
                         }}
                         fontSize='small'
                         sx={{ cursor: 'pointer' }}
@@ -1078,8 +1078,11 @@ const ListEntriesView: FunctionComponent<ListEntriesViewProps> = ({
                       <CancelIcon
                         onClick={() => {
                           setKeyNameSearchValue('');
-                          const newPrefix = scopeSearchValue.trim() || '';
-                          void handleEntriesSearch(newPrefix, scopeSearchValue, '');
+                          void handleEntriesSearch(
+                            buildEntriesPrefix(scopeSearchValue, ''),
+                            scopeSearchValue,
+                            '',
+                          );
                         }}
                         fontSize='small'
                         sx={{ cursor: 'pointer' }}

@@ -4,6 +4,7 @@ import { Button, ProgressCircle } from '@rbx/foundation-ui';
 import { withTranslation } from '@rbx/intl';
 import LoadError from '@modules/miscellaneous/error/LoadError';
 import TranslationNamespace from '@modules/miscellaneous/localization/enums/TranslationNamespace';
+import { RobloxWalletRoute } from '../consts/robloxWalletRoutes';
 import { useInitializeKycRfiEmbedding, useOnboardingState } from '../hooks/useCreatorWalletsApi';
 import { useWalletTranslation } from '../hooks/useWalletTranslation';
 import { getOnboardingStatus } from '../types/creatorWalletsApi';
@@ -67,7 +68,7 @@ const WalletRfiExperience = () => {
     onboardingState.refetch().catch(() => undefined);
   }, [onboardingState]);
   const goBack = useCallback(() => {
-    window.location.assign('/dashboard/roblox-cash');
+    window.location.assign(RobloxWalletRoute);
   }, []);
   const finishReview = useCallback(() => {
     window.location.assign('/dashboard/finance/overview');

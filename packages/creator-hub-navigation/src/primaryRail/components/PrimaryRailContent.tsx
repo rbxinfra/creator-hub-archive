@@ -46,7 +46,7 @@ const FINANCES_PATHS = [
 const CREATOR_WALLETS_FINANCES_PATHS = [
   '/dashboard/finance/analytics',
   '/dashboard/finance/overview',
-  '/dashboard/roblox-cash',
+  '/dashboard/roblox-wallet',
 ];
 
 export const isFinancesPath = (pathname: string, showCreatorWallets: boolean): boolean =>

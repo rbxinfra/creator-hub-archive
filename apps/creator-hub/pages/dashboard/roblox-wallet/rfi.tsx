@@ -27,7 +27,7 @@ const WalletRfiTitle: FunctionComponent = () => {
 
 const TranslatedWalletRfiTitle = withTranslation(WalletRfiTitle, [TranslationNamespace.Wallet]);
 
-const RobloxCashRfi: NextLayoutPage = () => {
+const RobloxWalletRfi: NextLayoutPage = () => {
   const { ready, value: isEnabled } = useFlag(newCreatorWallets);
   if (!ready) {
     return <PageLoading />;
@@ -42,9 +42,9 @@ const RobloxCashRfi: NextLayoutPage = () => {
   );
 };
 
-RobloxCashRfi.getPageLayout = (page) => (
+RobloxWalletRfi.getPageLayout = (page) => (
   <GatedWalletFinanceLayout page={page} title={<TranslatedWalletRfiTitle />} />
 );
-RobloxCashRfi.loggerConfig = { rosId: RosTeams.CreatorEconomy };
+RobloxWalletRfi.loggerConfig = { rosId: RosTeams.CreatorEconomy };
 
-export default RobloxCashRfi;
+export default RobloxWalletRfi;
