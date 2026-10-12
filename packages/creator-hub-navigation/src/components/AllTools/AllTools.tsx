@@ -139,7 +139,7 @@ const AllTools: React.FC<TAllToolsProps> = ({ onToolSelect, onClose }) => {
     const sectionTools = [tools.finance, tools.analytics];
 
     if (creatorType === CreatorType.Group) {
-      sectionTools.push(tools.collaboration);
+      sectionTools.push(tools.collaboration, tools.issuesAndAppeals);
     }
 
     sectionTools.push(tools.ads);
@@ -156,6 +156,7 @@ const AllTools: React.FC<TAllToolsProps> = ({ onToolSelect, onClose }) => {
     tools.collaboration,
     tools.finance,
     tools.intellectualProperty,
+    tools.issuesAndAppeals,
   ]);
 
   const lastSectionTools = useMemo(

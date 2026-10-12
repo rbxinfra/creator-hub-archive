@@ -44,6 +44,7 @@ export type NavigationConfigsContextValue = NavigationDrawerState & {
    */
   useStaticTranslations: boolean;
   enableGroupModeration: boolean;
+  enableGameAppeals: boolean;
   creatorWalletsNavigation?: CreatorWalletsNavigationCapability;
 };
 const defaultContextValue: NavigationConfigsContextValue = {
@@ -66,6 +67,7 @@ const defaultContextValue: NavigationConfigsContextValue = {
   },
   useStaticTranslations: false,
   enableGroupModeration: false,
+  enableGameAppeals: false,
   creatorWalletsNavigation: undefined,
   ...defaultNavigationDrawerState,
   sendEvent: () => {

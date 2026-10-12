@@ -38,6 +38,8 @@ export type NavigationConfigsProviderProps = {
    */
   useStaticTranslations?: boolean;
   enableGroupModeration?: boolean;
+  /** Shows Issues & appeals in All tools. Inherited from the parent provider when unset. */
+  enableGameAppeals?: boolean;
   /**
    * Destination for the top-nav nebula analytics assistant chat entrypoint (experience-scoped).
    * When set, the nebula links here instead of the docs assistant. The app sets it on experience
@@ -64,6 +66,7 @@ const NavigationConfigsProvider: FunctionComponent<NavigationConfigsProviderProp
   signalRCrossTab = defaultSignalRCrossTab,
   useStaticTranslations = false,
   enableGroupModeration = false,
+  enableGameAppeals,
   analyticsAssistantChatHref,
   analyticsAssistantChatUniverseId,
   creatorWalletsNavigation,
@@ -73,6 +76,7 @@ const NavigationConfigsProvider: FunctionComponent<NavigationConfigsProviderProp
   const robloxEnv = robloxEnvironment ?? getRobloxEnvironment(environment);
   const effectiveCreatorWalletsNavigation =
     creatorWalletsNavigation ?? parentConfigs.creatorWalletsNavigation;
+  const effectiveEnableGameAppeals = enableGameAppeals ?? parentConfigs.enableGameAppeals;
   const [navigationFlags, setNavigationFlags] = useState<TNavigationIXPResults>({
     enableAssistant: false,
     disableProducts: ['CommunityEvents'],
@@ -167,6 +171,7 @@ const NavigationConfigsProvider: FunctionComponent<NavigationConfigsProviderProp
       isCompact,
       signalRCrossTab,
       enableGroupModeration,
+      enableGameAppeals: effectiveEnableGameAppeals,
       analyticsAssistantChatHref,
       analyticsAssistantChatUniverseId,
       creatorWalletsNavigation: effectiveCreatorWalletsNavigation,
@@ -185,6 +190,7 @@ const NavigationConfigsProvider: FunctionComponent<NavigationConfigsProviderProp
       isCompact,
       signalRCrossTab,
       enableGroupModeration,
+      effectiveEnableGameAppeals,
       analyticsAssistantChatHref,
       analyticsAssistantChatUniverseId,
       effectiveCreatorWalletsNavigation,

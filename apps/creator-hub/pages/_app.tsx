@@ -40,6 +40,7 @@ import { AuthenticationProvider } from '@modules/authentication/providers';
 import { ApplicationAuthorizationsClient } from '@modules/clients/applicationAuthorization';
 import { AuthClient } from '@modules/clients/auth';
 import creatorWalletsClient from '@modules/clients/creatorWallets';
+import { IXPLayers } from '@modules/clients/ixpExperiments';
 import { UsersClient } from '@modules/clients/users';
 import { getBEDEV1ServiceBasePath } from '@modules/clients/utils';
 import PreloadL2TranslationNamespaces from '@modules/creator-hub-layout/PreloadL2TranslationNamespaces';
@@ -63,6 +64,7 @@ import {
   usePageEventsTracker,
 } from '@modules/miscellaneous/hooks';
 import { UnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLoggerProvider';
+import useIXPParameters from '@modules/miscellaneous/hooks/useIXPParameters';
 import {
   TranslationResourceProvider,
   defaultLocale,
@@ -149,6 +151,7 @@ const NavigationConfigsWithSettings: React.FC<{
   children?: React.ReactNode;
 }> = ({ children }) => {
   const { value: isGroupModerationPageEnabled } = useFlag(enableGroupModerationPage);
+  const { params: gameAppealsParams } = useIXPParameters(IXPLayers.CreatorHubGameAppeals);
   const creatorWalletsNavigation = useCreatorWalletsNavigation();
   return (
     <NavigationConfigsProvider
@@ -159,7 +162,8 @@ const NavigationConfigsWithSettings: React.FC<{
       drawerVariant='belowAppBar'
       signalRCrossTab={SIGNAL_R_CROSS_TAB}
       creatorWalletsNavigation={creatorWalletsNavigation}
-      enableGroupModeration={isGroupModerationPageEnabled ?? false}>
+      enableGroupModeration={isGroupModerationPageEnabled ?? false}
+      enableGameAppeals={gameAppealsParams.gameAppealsEnabled ?? false}>
       {children}
     </NavigationConfigsProvider>
   );

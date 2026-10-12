@@ -65,6 +65,7 @@ const useProductUrls = () => {
         licenses: `${creatorHubBasePath}explore/licenses`,
         build: `${creatorHubBasePath}build`,
         groupModeration: `${creatorHubBasePath}dashboard/group/moderation`,
+        issuesAndAppeals: `${creatorHubBasePath}dashboard/issues-and-appeals`,
       },
       Store: {
         home: currentProduct === 'Store' ? '/models' : storeBasePath,
