@@ -78,6 +78,7 @@ import {
   MAIN_OUTPUT_NODE_ID,
 } from './computedMetrics/buildComputedMetricDag';
 import { PRESET_DATE_RANGE_DURATION_MS } from './dateRangeUtils';
+import { executeWithPeriodSummaries } from './executeWithPeriodSummaries';
 import { getAPIMetricFromUIMetric } from './getAPIMetricFromUIMetric';
 import getComparisonRange, { type ComparisonRangeSpec } from './getComparisonRange';
 import { getUIMetric } from './getUIMetric';
@@ -197,50 +198,6 @@ const getRequestWithMetric = (
   resource,
   metric,
 });
-
-/**
- * Fetches the unbroken-down period summary for `metric` over the request range,
- * and over the comparison range when one is requested. A failed or unsupported
- * summary resolves to null so the chart falls back to its client-side average.
- */
-const fetchPeriodSummaries = async (
-  request: RAQIV2CombinedUIQueryRequestWithoutMetric,
-  metric: TRAQIV2APIMetric,
-  clients: CombinedAPIClientWrapper,
-  comparison: FetchComparisonOptions | undefined,
-): Promise<Pick<RAQIV2QueryResponses, 'periodSummary' | 'comparisonPeriodSummary'>> => {
-  const periodSummaryRequest = getRequestWithMetric(
-    { ...request, breakdown: undefined, granularity: RAQIV2MetricGranularity.None },
-    metric,
-  );
-  const comparisonRange = comparison
-    ? getComparisonRange(
-        request.timeSpec,
-        comparison.granularity,
-        comparison.relativeOffset,
-        comparison.customStartDate,
-      )
-    : undefined;
-  const fetchSummary = (summaryRequest: RAQIV2CombinedUIQueryRequest) =>
-    catchRequestFail(
-      clients.platformGatewayRAQIClient.getPeriodSummary?.(timeSpecToQueryTime(summaryRequest)) ??
-        Promise.resolve(undefined),
-    );
-  const [periodSummary, comparisonPeriodSummary] = await Promise.all([
-    fetchSummary(periodSummaryRequest),
-    comparisonRange
-      ? fetchSummary({
-          ...periodSummaryRequest,
-          timeSpec: {
-            ...periodSummaryRequest.timeSpec,
-            startTime: comparisonRange.comparisonStartDate,
-            endTime: comparisonRange.comparisonEndDate,
-          },
-        })
-      : Promise.resolve(undefined),
-  ]);
-  return { periodSummary, comparisonPeriodSummary };
-};
 
 const fetchSeparateComparisonSeries = async (
   request: RAQIV2CombinedUIQueryRequest,
@@ -1696,26 +1653,31 @@ const makeComputedMetricRequest = async ({
           RAQIV2MetricToSupportedDimensions[periodSummaryMetric]?.includes(dimension),
       )
     : [];
-  const [responses, periodSummaries] = await Promise.all([
-    executeAceDagComparison(executeForTimeSpec, snappedTimeSpec, comparison),
-    periodSummaryMetric
-      ? fetchPeriodSummaries(
-          {
+  return executeWithPeriodSummaries({
+    client: clients.platformGatewayRAQIClient,
+    plan: periodSummaryMetric
+      ? {
+          request: {
             resource: queryRequest.resource,
             granularity: queryRequest.granularity,
             filter: periodSummaryFilters.length ? periodSummaryFilters : undefined,
             timeSpec: snappedTimeSpec,
           },
-          periodSummaryMetric,
-          clients,
+          metric: periodSummaryMetric,
           comparison,
-        )
-      : Promise.resolve(undefined),
-  ]);
-  if (!fanoutInfo) {
-    return periodSummaries ? { ...responses, ...periodSummaries } : responses;
-  }
-  return normalizeVariantBreakdownValues(responses, buildVariantDisplayMap([fanoutInfo]));
+        }
+      : undefined,
+    execute: async () => {
+      const responses = await executeAceDagComparison(
+        executeForTimeSpec,
+        snappedTimeSpec,
+        comparison,
+      );
+      return fanoutInfo
+        ? normalizeVariantBreakdownValues(responses, buildVariantDisplayMap([fanoutInfo]))
+        : responses;
+    },
+  });
 };
 
 const buildStandardMetricVariantFanoutDag = (
@@ -2002,155 +1964,145 @@ const makeRAQIV2Request = async (
     ((apiBreakdownBase.length === 0 && topNPseudoBreakdown.length === 0) ||
       resolvedOptions.fetchTotalSeries === true) &&
     metricFanoutPseudoBreakdown.length === 0;
-  // Summary inputs are independent of rank selection and chart execution.
-  const periodSummariesPromise = fetchPeriodSummaryForRequest
-    ? fetchPeriodSummaries(snappedRequestBase, metricForTotalSeries, clients, fetchComparison)
-    : Promise.resolve(undefined);
+  return executeWithPeriodSummaries({
+    client: clients.platformGatewayRAQIClient,
+    plan: fetchPeriodSummaryForRequest
+      ? { request: snappedRequestBase, metric: metricForTotalSeries, comparison: fetchComparison }
+      : undefined,
+    execute: async () => {
+      const aceRankResponse = await makeTopNRankAceRequest({
+        clients,
+        request: snappedRequestBase,
+        metric: metricForTotalSeries,
+        apiBreakdown: apiBreakdownBase,
+        topNBreakdownConfigs: topNPseudoBreakdown.map(({ config }) => config),
+        fetchTotalSeries: resolvedOptions.fetchTotalSeries,
+        comparison: fetchComparison,
+        legacyOnlyFeatures: {
+          fillsMissingDatapoints: shouldFillMissingDatapoints,
+          hasMetricFanoutBreakdown: metricFanoutPseudoBreakdown.length > 0,
+          hasMetricFanoutFilters: metricFanoutPseudoFilters.length > 0,
+          hasOtherSeriesFilters: otherSeriesFilters.length > 0,
+          hasOtherSeriesNotContainsFilters: otherSeriesNotContainsFilters.length > 0,
+        },
+      });
+      if (aceRankResponse !== null) {
+        return aceRankResponse;
+      }
 
-  const aceRankResponse = await makeTopNRankAceRequest({
-    clients,
-    request: snappedRequestBase,
-    metric: metricForTotalSeries,
-    apiBreakdown: apiBreakdownBase,
-    topNBreakdownConfigs: topNPseudoBreakdown.map(({ config }) => config),
-    fetchTotalSeries: resolvedOptions.fetchTotalSeries,
-    comparison: fetchComparison,
-    legacyOnlyFeatures: {
-      fillsMissingDatapoints: shouldFillMissingDatapoints,
-      hasMetricFanoutBreakdown: metricFanoutPseudoBreakdown.length > 0,
-      hasMetricFanoutFilters: metricFanoutPseudoFilters.length > 0,
-      hasOtherSeriesFilters: otherSeriesFilters.length > 0,
-      hasOtherSeriesNotContainsFilters: otherSeriesNotContainsFilters.length > 0,
+      const {
+        breakdown: topNApiBreakdowns,
+        mainFilters: topNApiFilters,
+        otherFilters: otherTopNApiFilters,
+      } = await processTopNBreakdowns(topNPseudoBreakdown, clients, {
+        ...snappedRequestBase,
+        metric: metricForTotalSeries,
+      });
+
+      // Do not make the request if there are no values.
+      if (topNApiFilters.some((filter) => filter.values.length === 0)) {
+        return {
+          response: { values: [] },
+        };
+      }
+
+      const apiBreakdown = [...apiBreakdownBase, ...topNApiBreakdowns];
+      snappedRequestBase.breakdown = apiBreakdown || undefined;
+
+      // Scope of the initial ACE variant fanout rollout (DSA-5784): standard
+      // metrics with a metric-fanout pseudo *breakdown* (e.g. percentile) and no
+      // competing concerns. Intentionally excluded for now, each falling back to
+      // the legacy client-side fanout:
+      //   - metric-fanout pseudo *filters* (e.g. a single selected percentile, and
+      //     custom-events aggregation-as-identity which always injects one) —
+      //     routing these through ACE needs AFC/ACE filter-side resolution and is
+      //     tracked as a separate follow-up.
+      //   - Total series and NotContains other-series, which the single fanout DAG
+      //     does not yet model.
+      //   - "Other" topN buckets and a query-level `limit`: ACE query nodes have no
+      //     `limit` field (series limiting goes through topN/rank inside
+      //     `breakdownSpecs`), so a request carrying an explicit limit stays on the
+      //     legacy path that honors it rather than silently returning more series.
+      const canUseAceVariantFanout =
+        resolvedOptions.enableAceVariantFanout === true &&
+        Array.isArray(apiMetrics) &&
+        metricFanoutPseudoBreakdown.length > 0 &&
+        metricFanoutPseudoFilters.length === 0 &&
+        !resolvedOptions.fetchTotalSeries &&
+        otherTopNApiFilters.length === 0 &&
+        otherSeriesNotContainsFilters.length === 0 &&
+        limit == null;
+
+      if (canUseAceVariantFanout) {
+        const aceFilters = apiFilters.concat(topNApiFilters, otherSeriesFilters);
+        const [aceResponse, metricMetadata] = await Promise.all([
+          makeStandardMetricVariantFanoutRequest({
+            snappedRequestBase,
+            metric: uiMetric,
+            apiBreakdown,
+            apiFilters: aceFilters,
+            metricFanoutPseudoBreakdown,
+            clients,
+            comparison: fetchComparison,
+          }),
+          metricMetadataPromise,
+        ]);
+
+        if (shouldFillMissingDatapoints) {
+          return fillMissingDataPointsForResponse(
+            snappedRequestBase,
+            metricMetadata,
+            {
+              result: aceResponse.response,
+              comparisonResult: aceResponse.comparisonResponse,
+            },
+            undefined,
+            fetchComparison,
+            granularity,
+            allAPIMetrics,
+          );
+        }
+
+        return aceResponse;
+      }
+
+      const [{ mainResponse, totalResponse }, metricMetadata] = await Promise.all([
+        makeMainAndTotalAndOtherRequests(
+          snappedRequestBase,
+          { apiMetrics, metricForTotalSeries, allAPIMetrics },
+          apiBreakdown,
+          metricFanoutPseudoBreakdown,
+          clients,
+          resolvedOptions,
+          topNApiFilters.concat(otherSeriesFilters),
+          otherTopNApiFilters.concat(otherSeriesNotContainsFilters),
+        ),
+        metricMetadataPromise,
+      ]);
+
+      // Apply data filling if enabled (with transparent fallback on metadata failure)
+      if (shouldFillMissingDatapoints) {
+        const filledResponses = fillMissingDataPointsForResponse(
+          snappedRequestBase,
+          metricMetadata,
+          mainResponse,
+          totalResponse,
+          fetchComparison,
+          granularity,
+          allAPIMetrics,
+        );
+        return filledResponses;
+      }
+
+      const responses = {
+        response: mainResponse.result,
+        comparisonResponse: mainResponse.comparisonResult,
+        totalSeriesResponse: totalResponse?.result ?? undefined,
+        totalSeriesComparisonResponse: totalResponse?.comparisonResult,
+      };
+      return responses;
     },
   });
-  if (aceRankResponse !== null) {
-    const periodSummaries = await periodSummariesPromise;
-    return periodSummaries ? { ...aceRankResponse, ...periodSummaries } : aceRankResponse;
-  }
-
-  const {
-    breakdown: topNApiBreakdowns,
-    mainFilters: topNApiFilters,
-    otherFilters: otherTopNApiFilters,
-  } = await processTopNBreakdowns(topNPseudoBreakdown, clients, {
-    ...snappedRequestBase,
-    metric: metricForTotalSeries,
-  });
-
-  // Do not make the request if there are no values.
-  if (topNApiFilters.some((filter) => filter.values.length === 0)) {
-    return {
-      response: { values: [] },
-    };
-  }
-
-  const apiBreakdown = [...apiBreakdownBase, ...topNApiBreakdowns];
-  snappedRequestBase.breakdown = apiBreakdown || undefined;
-
-  // Scope of the initial ACE variant fanout rollout (DSA-5784): standard
-  // metrics with a metric-fanout pseudo *breakdown* (e.g. percentile) and no
-  // competing concerns. Intentionally excluded for now, each falling back to
-  // the legacy client-side fanout:
-  //   - metric-fanout pseudo *filters* (e.g. a single selected percentile, and
-  //     custom-events aggregation-as-identity which always injects one) —
-  //     routing these through ACE needs AFC/ACE filter-side resolution and is
-  //     tracked as a separate follow-up.
-  //   - Total series and NotContains other-series, which the single fanout DAG
-  //     does not yet model.
-  //   - "Other" topN buckets and a query-level `limit`: ACE query nodes have no
-  //     `limit` field (series limiting goes through topN/rank inside
-  //     `breakdownSpecs`), so a request carrying an explicit limit stays on the
-  //     legacy path that honors it rather than silently returning more series.
-  const canUseAceVariantFanout =
-    resolvedOptions.enableAceVariantFanout === true &&
-    Array.isArray(apiMetrics) &&
-    metricFanoutPseudoBreakdown.length > 0 &&
-    metricFanoutPseudoFilters.length === 0 &&
-    !resolvedOptions.fetchTotalSeries &&
-    otherTopNApiFilters.length === 0 &&
-    otherSeriesNotContainsFilters.length === 0 &&
-    limit == null;
-
-  if (canUseAceVariantFanout) {
-    const aceFilters = apiFilters.concat(topNApiFilters, otherSeriesFilters);
-    const [aceResponse, metricMetadata] = await Promise.all([
-      makeStandardMetricVariantFanoutRequest({
-        snappedRequestBase,
-        metric: uiMetric,
-        apiBreakdown,
-        apiFilters: aceFilters,
-        metricFanoutPseudoBreakdown,
-        clients,
-        comparison: fetchComparison,
-      }),
-      metricMetadataPromise,
-    ]);
-
-    if (shouldFillMissingDatapoints) {
-      return fillMissingDataPointsForResponse(
-        snappedRequestBase,
-        metricMetadata,
-        {
-          result: aceResponse.response,
-          comparisonResult: aceResponse.comparisonResponse,
-        },
-        undefined,
-        fetchComparison,
-        granularity,
-        allAPIMetrics,
-      );
-    }
-
-    return aceResponse;
-  }
-
-  const [{ mainResponse, totalResponse }, metricMetadata, periodSummaries] = await Promise.all([
-    makeMainAndTotalAndOtherRequests(
-      snappedRequestBase,
-      { apiMetrics, metricForTotalSeries, allAPIMetrics },
-      apiBreakdown,
-      metricFanoutPseudoBreakdown,
-      clients,
-      resolvedOptions,
-      topNApiFilters.concat(otherSeriesFilters),
-      otherTopNApiFilters.concat(otherSeriesNotContainsFilters),
-    ),
-    metricMetadataPromise,
-    // The main request carries the topN filters; the period summary does not.
-    periodSummariesPromise,
-  ]);
-  const periodSummary = periodSummaries?.periodSummary;
-  const comparisonPeriodSummary = periodSummaries?.comparisonPeriodSummary;
-
-  // Apply data filling if enabled (with transparent fallback on metadata failure)
-  if (shouldFillMissingDatapoints) {
-    const filledResponses = fillMissingDataPointsForResponse(
-      snappedRequestBase,
-      metricMetadata,
-      mainResponse,
-      totalResponse,
-      fetchComparison,
-      granularity,
-      allAPIMetrics,
-    );
-    return {
-      ...filledResponses,
-      periodSummary,
-      comparisonPeriodSummary,
-    };
-  }
-
-  const responses = {
-    response: mainResponse.result,
-    comparisonResponse: mainResponse.comparisonResult,
-    totalSeriesResponse: totalResponse?.result ?? undefined,
-    totalSeriesComparisonResponse: totalResponse?.comparisonResult,
-  };
-  return {
-    ...responses,
-    periodSummary,
-    comparisonPeriodSummary,
-  };
 };
 
 export default makeRAQIV2Request;
