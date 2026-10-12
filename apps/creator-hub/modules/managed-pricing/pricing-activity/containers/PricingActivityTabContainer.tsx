@@ -12,7 +12,7 @@ function PricingActivityTabContainer({ universeId }: { universeId: number }) {
   const { translate } = useTranslation();
   const router = useRouter();
 
-  const { data: events = [], isLoading, isError } = useListAllManagedPricingEvents(universeId);
+  const { data: events = [], isLoading, isError } = useListAllManagedPricingEvents({ universeId });
 
   if (isLoading) {
     return <ProgressCircleLoader />;

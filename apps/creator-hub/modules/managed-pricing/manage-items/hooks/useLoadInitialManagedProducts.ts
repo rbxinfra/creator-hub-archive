@@ -53,7 +53,7 @@ export function useLoadInitialManagedProducts({
     data: hasEligiblePasses,
     isLoading: isPassesLoading,
     isError: isPassesError,
-  } = useListAllPassesForUniverse(universeId, { enabled, select: hasAnyEligiblePasses });
+  } = useListAllPassesForUniverse({ universeId }, { enabled, select: hasAnyEligiblePasses });
 
   const isEmpty = isDevProductsEmpty && !hasEligiblePasses;
   const isLoading = isDevProductsLoading || isPassesLoading;

@@ -45,10 +45,10 @@ function GamePassesTableContainer({
     data: passes = [],
     isError: isGetAllPassesError,
     isLoading: isLoadingPasses,
-  } = useListAllPassesForUniverse(universeId, {
-    select: transformGamePassesForTable,
-    isArchived,
-  });
+  } = useListAllPassesForUniverse(
+    { universeId, isArchived },
+    { select: transformGamePassesForTable },
+  );
 
   // Both are withheld until permissions resolve: the list query can fail fast for a universe
   // the creator cannot monetize, and the access-denied message is the more useful of the two.

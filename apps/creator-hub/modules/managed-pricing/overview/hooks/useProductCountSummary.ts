@@ -70,9 +70,7 @@ export function useProductCountSummary(
     },
     isLoading: isLoadingPasses,
     isError: isErrorPasses,
-  } = useListAllPassesForUniverse(universeId, {
-    select: getPassProductCounts,
-  });
+  } = useListAllPassesForUniverse({ universeId }, { select: getPassProductCounts });
 
   const {
     data: summary,

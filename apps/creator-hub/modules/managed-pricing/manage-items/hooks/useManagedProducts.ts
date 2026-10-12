@@ -59,7 +59,7 @@ export function useManagedProducts({
 
   // TODO: increase pagination limit for game passes
   const { data: gamePasses = EMPTY_PRODUCTS, isLoading: isPassesLoading } =
-    useListAllPassesForUniverse(universeId, { select: selectEligibleGamePasses, enabled });
+    useListAllPassesForUniverse({ universeId }, { select: selectEligibleGamePasses, enabled });
 
   const isAllProductsLoaded = !hasNextDevProductsPage && !isDevProductsLoading && !isPassesLoading;
 

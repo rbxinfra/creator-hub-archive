@@ -2,7 +2,8 @@ import { queryOptions, useQuery, type UseQueryOptions } from '@tanstack/react-qu
 import passesClient, { type GamePassConfigV2 } from '@modules/clients/passes';
 import { DEFAULT_RETRIES, DEFAULT_STALE_TIME, gamePassKeys } from './constants';
 
-type ListAllPassesParams = {
+type UseListAllPassesForUniverseParams = {
+  universeId: number;
   pageSize?: number;
   isArchived?: boolean;
 };
@@ -11,15 +12,15 @@ type ListAllPassesParams = {
 type Options<TData = GamePassConfigV2[]> = Omit<
   UseQueryOptions<GamePassConfigV2[], Error, TData>,
   'queryKey' | 'queryFn'
-> &
-  ListAllPassesParams;
+>;
 
 const DEFAULT_PAGE_SIZE = 400;
 
-async function listAllPassesForUniverse(
-  universeId: number,
-  { pageSize = DEFAULT_PAGE_SIZE, isArchived }: ListAllPassesParams,
-): Promise<GamePassConfigV2[]> {
+async function listAllPassesForUniverse({
+  universeId,
+  pageSize = DEFAULT_PAGE_SIZE,
+  isArchived,
+}: UseListAllPassesForUniverseParams): Promise<GamePassConfigV2[]> {
   const request = {
     universeId,
     pageSize,
@@ -42,13 +43,13 @@ async function listAllPassesForUniverse(
 }
 
 export function listAllPassesForUniverseQueryOptions<TData = GamePassConfigV2[]>(
-  params: { universeId: number } & ListAllPassesParams,
+  params: UseListAllPassesForUniverseParams,
   options?: Options<TData>,
 ) {
   const { universeId, pageSize, isArchived } = params;
   return queryOptions<GamePassConfigV2[], Error, TData>({
     queryKey: gamePassKeys.listAll(universeId, { pageSize, isArchived }),
-    queryFn: async () => listAllPassesForUniverse(universeId, { pageSize, isArchived }),
+    queryFn: () => listAllPassesForUniverse({ universeId, pageSize, isArchived }),
     staleTime: DEFAULT_STALE_TIME,
     retry: DEFAULT_RETRIES,
     ...options,
@@ -57,10 +58,8 @@ export function listAllPassesForUniverseQueryOptions<TData = GamePassConfigV2[]>
 
 /** General query hook for fetching all passes for a universe. */
 export function useListAllPassesForUniverse<TData = GamePassConfigV2[]>(
-  universeId: number,
-  { pageSize, isArchived, ...options }: Options<TData> = {},
+  params: UseListAllPassesForUniverseParams,
+  options: Options<TData> = {},
 ) {
-  return useQuery(
-    listAllPassesForUniverseQueryOptions({ universeId, pageSize, isArchived }, options),
-  );
+  return useQuery(listAllPassesForUniverseQueryOptions(params, options));
 }
