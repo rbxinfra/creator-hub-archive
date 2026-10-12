@@ -105,6 +105,7 @@ export interface ItemCardContextMenuProps {
   toggleEnableItem?: (enable: boolean) => void;
   isMarketplaceAssetType?: boolean;
   isVariantAllowed?: boolean;
+  openShareLinkDialog?: () => void;
 }
 
 const ItemCardContextMenu: FunctionComponent<React.PropsWithChildren<ItemCardContextMenuProps>> = ({
@@ -121,6 +122,7 @@ const ItemCardContextMenu: FunctionComponent<React.PropsWithChildren<ItemCardCon
   toggleEnableItem,
   isMarketplaceAssetType,
   isVariantAllowed,
+  openShareLinkDialog,
 }) => {
   const copyMenuItemRef = React.useRef<HTMLLIElement | null>(null);
   const [activeSubmenu, setActiveSubmenu] = useState('');
@@ -397,11 +399,12 @@ const ItemCardContextMenu: FunctionComponent<React.PropsWithChildren<ItemCardCon
 
       {(itemType === Item.CatalogAsset || itemType === Item.Bundle) &&
         !creation.isIEC &&
-        !onlyShowToggleEnableMenuItem && (
+        !onlyShowToggleEnableMenuItem &&
+        openShareLinkDialog && (
           <ItemCardCreateShareLinkButton
             creation={creation}
             itemType={itemType}
-            handleClose={handleClose}
+            onOpenDialog={openShareLinkDialog}
           />
         )}
 

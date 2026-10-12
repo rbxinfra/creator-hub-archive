@@ -12,7 +12,6 @@ import AffiliateProgramBanner from '@modules/affiliate-program/components/Affili
 import ShareLinksSubTab from '@modules/analytics-home-page/ShareLinksTab/ShareLinksSubTab';
 import AnalyticsQueryParams from '@modules/charts-generic/enums/AnalyticsQueryParams';
 import type { GenericTablePaginationSpec } from '@modules/charts-generic/tables/GenericTablePagination';
-import type { CreatorLink } from '@modules/clients/creatorLinks';
 import itemconfigurationClient from '@modules/clients/itemconfiguration';
 import universesClient from '@modules/clients/universes';
 import LoadError from '@modules/miscellaneous/error/LoadError';
@@ -95,7 +94,6 @@ const ShareLinkContainer: FunctionComponent = () => {
   );
   const [createdAffiliateLink, setCreatedAffiliateLink] =
     useState<CreateAffiliateLinkResponseAffiliateLink>();
-  const [createdMarketplaceShareUrl, setCreatedMarketplaceShareUrl] = useState<string>();
   const { data, refetch, error, isPending } = useGetAffiliateLinks({
     maxPageSize: rowsPerPage,
     pageToken: pageTokens[currentPage],
@@ -163,7 +161,6 @@ const ShareLinkContainer: FunctionComponent = () => {
 
   const onCreateLink = useCallback(() => {
     setCreatedAffiliateLink(undefined);
-    setCreatedMarketplaceShareUrl(undefined);
     setExistingAffiliateLink(undefined);
     setCreateDialogOpen(true);
   }, []);
@@ -186,14 +183,6 @@ const ShareLinkContainer: FunctionComponent = () => {
     }),
     [count, currentPage, data?.nextPageToken, rowsPerPage],
   );
-
-  const onCreateMarketplaceLink = useCallback((link: CreatorLink) => {
-    if (link.shareUrl) {
-      setCreatedMarketplaceShareUrl(link.shareUrl);
-    } else {
-      setCreateDialogOpen(false);
-    }
-  }, []);
 
   const onCreateOrUpdateLink = useCallback(() => {
     setCurrentPage(0);
@@ -276,8 +265,6 @@ const ShareLinkContainer: FunctionComponent = () => {
         copyLink={copyLink}
         isOpen={createDialogOpen}
         linkType={linkType}
-        createdMarketplaceShareUrl={createdMarketplaceShareUrl}
-        onCreateMarketplaceLink={onCreateMarketplaceLink}
         close={() => setCreateDialogOpen(false)}
         onCreateOrUpdateLink={onCreateOrUpdateLink}
         getUniverseId={getUniverseId}

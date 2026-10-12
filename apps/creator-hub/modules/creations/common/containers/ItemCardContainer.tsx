@@ -15,6 +15,7 @@ import { Link } from '@modules/miscellaneous/components';
 import useStudio, { EStudioTaskType } from '@modules/miscellaneous/hooks/useStudio';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { getUrlForItemType } from '@modules/miscellaneous/urls';
+import MarketplaceShareLinkDialog from '@modules/share-links/components/MarketplaceShareLinkDialog';
 import {
   dynamicAvatarItemsAssetTypes,
   dynamicAvatarItemsBundleTypes,
@@ -193,6 +194,20 @@ const ItemCardContainer: FunctionComponent<React.PropsWithChildren<ItemCardConta
     setIsMenuOpen(false);
   }, []);
 
+  // A Foundation dialog inside the @rbx/ui menu would sit under it and lose focus to it.
+  const [isShareLinkDialogOpen, setIsShareLinkDialogOpen] = useState(false);
+  const openShareLinkDialog = useCallback(() => {
+    setIsShareLinkDialogOpen(true);
+    setIsMenuOpen(false);
+  }, []);
+  const closeShareLinkDialog = useCallback(() => setIsShareLinkDialogOpen(false), []);
+  const isShareLinkBundle = item.itemType === Item.Bundle;
+  const shareLinkTargetId = isShareLinkBundle
+    ? item.bundleId
+    : item.itemType === Item.CatalogAsset
+      ? item.assetId
+      : undefined;
+
   const updateItemPrivacy = useCallback(
     (isActive: boolean, reachStatus?: ReachStatus) => {
       updateItem({
@@ -309,7 +324,21 @@ const ItemCardContainer: FunctionComponent<React.PropsWithChildren<ItemCardConta
             toggleEnableItem={toggleEnableItem}
             isMarketplaceAssetType={isMarketplaceAssetType}
             isVariantAllowed={isVariantAllowed}
+            openShareLinkDialog={shareLinkTargetId === undefined ? undefined : openShareLinkDialog}
           />
+          {shareLinkTargetId !== undefined && !item.isIEC && (
+            <MarketplaceShareLinkDialog
+              open={isShareLinkDialogOpen}
+              onClose={closeShareLinkDialog}
+              lockedTarget={{
+                targetType: isShareLinkBundle ? 'bundle' : 'asset',
+                targetId: String(shareLinkTargetId),
+                name: item.name,
+                assetType: item.assetType,
+              }}
+              linkToShareLinksPage
+            />
+          )}
           {dialog}
         </>
       )}

@@ -1,22 +1,14 @@
 import type { FunctionComponent } from 'react';
-import { Fragment, useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { SubmitHandler, ControllerRenderProps } from 'react-hook-form';
-import { useForm, FormProvider, Controller } from 'react-hook-form';
+import { useForm, useWatch, FormProvider, Controller } from 'react-hook-form';
 import type {
   AffiliateLink,
   CreateAffiliateLinkResponseAffiliateLink,
 } from '@rbx/client-affiliate-links-api/v1';
 import { FallbackType } from '@rbx/client-affiliate-links-api/v1';
+import { Button, DialogBody, DialogFooter, DialogTitle, TextInput } from '@rbx/foundation-ui';
 import { withTranslation, useTranslation } from '@rbx/intl';
-import {
-  Button,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  FormHelperText,
-  TextField,
-  Typography,
-} from '@rbx/ui';
 import type { TExperience } from '@modules/home/providers/ExperienceProvider';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
@@ -29,7 +21,6 @@ import getShareLink from './getShareLink';
 import LaunchDataInput from './LaunchDataInput';
 import LinkFallbackToggle from './LinkFallbackToggle';
 import LinkPreview from './LinkPreview';
-import useShareLinkDialogStyles from './ShareLinkDialog.styles';
 import type { TAffiliateLinkForm } from './types';
 
 type TEditShareLinkDialogProps = {
@@ -49,9 +40,6 @@ const EditShareLinkDialog: FunctionComponent<TEditShareLinkDialogProps> = ({
 }) => {
   const { translate, translateHTML } = useTranslation();
   const group = useCurrentGroup();
-  const {
-    classes: { helperText, dialogSpacing },
-  } = useShareLinkDialogStyles();
   const methods = useForm<TAffiliateLinkForm>({
     mode: 'all',
     defaultValues: {
@@ -64,7 +52,7 @@ const EditShareLinkDialog: FunctionComponent<TEditShareLinkDialogProps> = ({
         : undefined,
       launchData: affiliateLink.launchData ? decodeURI(affiliateLink.launchData) : undefined,
       launchDataEnabled: Boolean(affiliateLink.launchData),
-      fallbackToHome: Boolean(affiliateLink.fallbackType === FallbackType.Home),
+      fallbackToHome: affiliateLink.fallbackType === FallbackType.Home,
     },
   });
   const {
@@ -72,18 +60,17 @@ const EditShareLinkDialog: FunctionComponent<TEditShareLinkDialogProps> = ({
     handleSubmit,
     setError,
     clearErrors,
-    watch,
     setValue,
     control,
     formState: { errors, isSubmitting, isValid, isValidating, isDirty },
   } = methods;
 
   const { mutate: editAffiliateLink, error, isPending } = useEditAffiliateLink(group?.id);
-  const [genericError, setGenericError] = useState<string>();
   const [experienceUrlError, setExperienceUrlError] = useState<string>();
-  const launchDataEnabled = watch('launchDataEnabled');
-  const experience = watch('experience');
-  const fallbackToHome = watch('fallbackToHome');
+  const [launchDataEnabled, experience, fallbackToHome] = useWatch({
+    control,
+    name: ['launchDataEnabled', 'experience', 'fallbackToHome'],
+  });
 
   useEffect(() => {
     if (experienceUrlError) {
@@ -123,22 +110,18 @@ const EditShareLinkDialog: FunctionComponent<TEditShareLinkDialogProps> = ({
     }
   }, [setValue, affiliateLink.fallbackType]);
 
-  useEffect(() => {
-    if (!error) {
-      setGenericError(undefined);
-      return;
-    }
+  const isUniverseAccessError = error?.message?.endsWith(INVALID_UNIVERSE_ACCESS_MESSAGE) === true;
+  const genericError =
+    error && !isUniverseAccessError ? translate('Label.SomethingWentWrong') : undefined;
 
-    if (error.message?.endsWith(INVALID_UNIVERSE_ACCESS_MESSAGE)) {
+  useEffect(() => {
+    if (isUniverseAccessError) {
       setError('experience', {
         type: 'validate',
         message: translate('Label.InvalidUniverseAccess'),
       });
-      return;
     }
-
-    setGenericError(translate('Label.SomethingWentWrong'));
-  }, [error, setError, translate]);
+  }, [isUniverseAccessError, setError, translate]);
 
   const onSubmit: SubmitHandler<TAffiliateLinkForm> = useCallback(
     async (data) => {
@@ -172,66 +155,58 @@ const EditShareLinkDialog: FunctionComponent<TEditShareLinkDialogProps> = ({
     ],
   );
 
-  const hasFormChanged = useCallback(() => {
-    return (
-      !isValid ||
+  const canSave = useCallback(() => {
+    const hasChanged =
       isDirty ||
       Boolean(affiliateLink.launchData) !== launchDataEnabled ||
-      Boolean(affiliateLink.fallbackType === FallbackType.Home) !== Boolean(fallbackToHome)
-    );
+      (affiliateLink.fallbackType === FallbackType.Home) !== Boolean(fallbackToHome);
+    return isValid && hasChanged;
   }, [isValid, isDirty, launchDataEnabled, fallbackToHome, affiliateLink]);
 
   return (
     <FormProvider {...methods}>
-      <DialogTitle classes={{ root: dialogSpacing }}>
-        {affiliateLink.referralCodeType === 'Custom'
-          ? translate('Label.EditVanityLink')
-          : translate('Label.EditLink')}
-      </DialogTitle>
-      <DialogContent>
-        <div className={dialogSpacing}>
-          <Typography variant='body1' color='secondary'>
-            {/** NOTE (@mbae, 10/03/24): This translation is for both normal and vanity links */}
-            {translateHTML(
-              'Label.SelectVanityLinkExperience',
-              [
-                {
-                  opening: 'joinLinkStart',
-                  closing: 'joinLinkEnd',
-                  content(chunks) {
-                    return <b>{chunks}</b>;
-                  },
-                },
-              ],
+      <DialogBody className='flex flex-col gap-medium'>
+        <DialogTitle className='text-heading-small margin-y-none'>
+          {affiliateLink.referralCodeType === 'Custom'
+            ? translate('Label.EditVanityLink')
+            : translate('Label.EditLink')}
+        </DialogTitle>
+        <span className='text-body-medium content-muted'>
+          {/** NOTE (@mbae, 10/03/24): This translation is for both normal and vanity links */}
+          {translateHTML(
+            'Label.SelectVanityLinkExperience',
+            [
               {
-                joinLink: getShareLink(affiliateLink).replace(/^https:\/\/www\./, ''),
+                opening: 'joinLinkStart',
+                closing: 'joinLinkEnd',
+                content(chunks) {
+                  return <b>{chunks}</b>;
+                },
               },
-            )}
-          </Typography>
-        </div>
-        <TextField
+            ],
+            {
+              joinLink: getShareLink(affiliateLink).replace(/^https:\/\/www\./, ''),
+            },
+          )}
+        </span>
+        <TextInput
           {...register('campaignName', {})}
-          disabled
-          fullWidth
+          size='Large'
+          isDisabled
           value={affiliateLink.campaignName}
           id='campaignName'
           label={translate('Label.CampaignName')}
           type='text'
-          margin='dense'
+          helperText={translate('Label.CampaignNameNotChangeable')}
         />
-        <div className={dialogSpacing}>
-          <FormHelperText disabled classes={{ root: helperText }}>
-            {translate('Label.CampaignNameNotChangeable')}
-          </FormHelperText>
-        </div>
 
-        <Controller
-          name='experience'
-          control={control}
-          rules={{ required: !isAllowedToCreateForAnyExperience }}
-          render={({ field }) => (
-            <>
-              {isAllowedToCreateForAnyExperience ? (
+        <div className='flex flex-col gap-xsmall'>
+          <Controller
+            name='experience'
+            control={control}
+            rules={{ required: !isAllowedToCreateForAnyExperience }}
+            render={({ field }) =>
+              isAllowedToCreateForAnyExperience ? (
                 <DebouncedPlaceUrlTextField
                   setExperience={(value) => {
                     handleExperienceChange(value, field.onChange);
@@ -254,13 +229,15 @@ const EditShareLinkDialog: FunctionComponent<TEditShareLinkDialogProps> = ({
                   textPlaceholder={translate('Label.SelectExperience')}
                   required
                 />
-              )}
-            </>
+              )
+            }
+          />
+          {errors.experience?.message && (
+            <span className='text-body-small content-system-alert'>
+              {errors.experience.message}
+            </span>
           )}
-        />
-        <FormHelperText classes={{ root: helperText }} error>
-          {errors.experience?.message}
-        </FormHelperText>
+        </div>
 
         {isAllowedToCreateForAnyExperience && (
           <LinkFallbackToggle disabled={experience?.id !== undefined} />
@@ -269,24 +246,23 @@ const EditShareLinkDialog: FunctionComponent<TEditShareLinkDialogProps> = ({
         <LaunchDataInput disabled={!experience?.id} />
 
         {genericError && (
-          <FormHelperText classes={{ root: helperText }} error>
-            {genericError}
-          </FormHelperText>
+          <span className='text-body-medium content-system-alert'>{genericError}</span>
         )}
         {experience?.id && <LinkPreview universeId={experience.id} />}
-      </DialogContent>
-      <DialogActions>
-        <Button variant='outlined' color='secondary' onClick={close}>
+      </DialogBody>
+      <DialogFooter className='flex flex-row justify-end gap-small'>
+        <Button variant='Standard' size='Medium' onClick={close}>
           {translate('Action.Cancel')}
         </Button>
         <Button
+          variant='Emphasis'
+          size='Medium'
           onClick={handleSubmit(onSubmit)}
-          variant='contained'
-          disabled={!hasFormChanged()}
-          loading={isSubmitting || isPending || isValidating}>
+          isDisabled={!canSave()}
+          isLoading={isSubmitting || isPending || isValidating}>
           {translate('Label.SaveChanges')}
         </Button>
-      </DialogActions>
+      </DialogFooter>
     </FormProvider>
   );
 };

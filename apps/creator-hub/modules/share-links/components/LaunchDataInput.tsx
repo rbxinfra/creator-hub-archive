@@ -1,70 +1,42 @@
 import type { FunctionComponent } from 'react';
 import React from 'react';
-import { useFormContext } from 'react-hook-form';
+import { useFormContext, useWatch } from 'react-hook-form';
 import { getProductionCreatorHubUrl } from '@rbx/env-utils';
+import { Link, TextArea, Toggle } from '@rbx/foundation-ui';
 import { withTranslation, useTranslation } from '@rbx/intl';
-import { FormHelperText, Grid, Link, makeStyles, Switch, TextField, Typography } from '@rbx/ui';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import type { TAffiliateLinkForm } from './types';
 
-const useStyles = makeStyles()(() => ({
-  container: {
-    display: 'grid',
-    gridTemplateAreas: `
-      "switch label"
-      ". helperText"
-    `,
-  },
-
-  switchClass: {
-    gridArea: 'switch',
-  },
-  label: {
-    gridArea: 'label',
-    alignContent: 'center',
-  },
-  helperText: {
-    gridArea: 'helperText',
-  },
-}));
-
-type LaunchDataSwitchProps = {
+type TLaunchDataSwitchProps = {
   disabled?: boolean;
 };
 
-const LaunchDataSwitch: FunctionComponent<LaunchDataSwitchProps> = ({ disabled = false }) => {
+const LaunchDataSwitch: FunctionComponent<TLaunchDataSwitchProps> = ({ disabled = false }) => {
   const { translate, translateHTML } = useTranslation();
   const {
-    classes: { container, switchClass, label, helperText },
-  } = useStyles();
-  const {
-    watch,
+    control,
     register,
     setValue,
     formState: { errors },
   } = useFormContext<TAffiliateLinkForm>();
 
-  const launchDataEnabled = watch('launchDataEnabled');
+  const launchDataEnabled = useWatch({ control, name: 'launchDataEnabled' });
+  const launchDataError = errors.launchData?.message;
 
   return (
-    <>
-      <Grid classes={{ root: container }} paddingTop='16px'>
-        <Switch
-          classes={{ root: switchClass }}
-          aria-label='switch'
-          checked={launchDataEnabled}
-          disabled={disabled}
-          inputProps={
-            {
-              'data-testid': 'launch-data-switch',
-            } as React.InputHTMLAttributes<HTMLInputElement>
-          }
-          onChange={(event) => {
-            setValue('launchDataEnabled', event.target.checked);
+    <div className='flex flex-col gap-small'>
+      <div className='flex flex-col gap-xsmall'>
+        <Toggle
+          size='Large'
+          placement='Start'
+          label={translate('Label.CustomLaunchData')}
+          isChecked={launchDataEnabled}
+          isDisabled={disabled}
+          onCheckedChange={(isChecked) => {
+            setValue('launchDataEnabled', isChecked);
           }}
         />
-        <Typography classes={{ root: label }}>{translate('Label.CustomLaunchData')}</Typography>
-        <FormHelperText classes={{ root: helperText }}>
+        <span className='text-body-small content-muted'>
           {translateHTML('Label.ConfigureLaunchData', [
             {
               opening: 'linkStart',
@@ -72,40 +44,35 @@ const LaunchDataSwitch: FunctionComponent<LaunchDataSwitchProps> = ({ disabled =
               content(chunks: React.ReactNode) {
                 return (
                   <Link
-                    href={`${getProductionCreatorHubUrl(process.env.buildTarget)}/docs/reference/engine/classes/Player#LaunchData`}>
+                    href={`${getProductionCreatorHubUrl(process.env.buildTarget)}/docs/reference/engine/classes/Player#LaunchData`}
+                    variant='Inline'>
                     {chunks}
                   </Link>
                 );
               },
             },
           ])}
-        </FormHelperText>
-      </Grid>
+        </span>
+      </div>
       {launchDataEnabled && (
-        <Grid>
-          <TextField
-            {...register('launchData', {
-              validate: (launchData) => {
-                if (launchData && encodeURI(launchData).length > 200) {
-                  return translate('Label.LaunchDataToLong');
-                }
-                return true;
-              },
-            })}
-            id='launchData'
-            label={translate('Label.LaunchDataParameter')}
-            fullWidth
-            margin='normal'
-            type='text'
-            error={Boolean(errors.launchData?.message)}
-            multiline
-          />
-          <FormHelperText classes={{ root: helperText }} error>
-            {errors.launchData?.message}
-          </FormHelperText>
-        </Grid>
+        <TextArea
+          {...register('launchData', {
+            validate: (launchData) => {
+              if (launchData && encodeURI(launchData).length > 200) {
+                return translate('Label.LaunchDataToLong');
+              }
+              return true;
+            },
+          })}
+          size='Large'
+          id='launchData'
+          label={translate('Label.LaunchDataParameter')}
+          rows={2}
+          hasError={Boolean(launchDataError)}
+          helperText={launchDataError}
+        />
       )}
-    </>
+    </div>
   );
 };
 

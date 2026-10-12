@@ -1,18 +1,11 @@
 import type { FunctionComponent } from 'react';
-import { Fragment, useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { SubmitHandler, ControllerRenderProps } from 'react-hook-form';
-import { useForm, FormProvider, Controller } from 'react-hook-form';
+import { useForm, useWatch, FormProvider, Controller } from 'react-hook-form';
 import type { CreateAffiliateLinkResponseAffiliateLink } from '@rbx/client-affiliate-links-api/v1';
 import { FallbackType } from '@rbx/client-affiliate-links-api/v1';
+import { Button, DialogBody, DialogFooter, DialogTitle, TextInput } from '@rbx/foundation-ui';
 import { withTranslation, useTranslation } from '@rbx/intl';
-import {
-  Button,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  FormHelperText,
-  TextField,
-} from '@rbx/ui';
 import type { TExperience } from '@modules/home/providers/ExperienceProvider';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
@@ -31,8 +24,14 @@ import DebouncedPlaceUrlTextField from './DebouncedPlaceUrlTextField';
 import LaunchDataInput from './LaunchDataInput';
 import LinkFallbackToggle from './LinkFallbackToggle';
 import LinkPreview from './LinkPreview';
-import useShareLinkDialogStyles from './ShareLinkDialog.styles';
 import type { TAffiliateLinkForm } from './types';
+
+const FIELD_ERROR_MESSAGES: ReadonlySet<string> = new Set([
+  NOT_UNIQUE_ERROR_MESSAGE,
+  FILTER_CAMPAIGN_NAME_MESSAGE,
+  CAMPAIGN_NAME_TOO_LONG_MESSAGE,
+  FILTER_LAUNCH_DATA_MESSAGE,
+]);
 
 type TCreateShareLinkDialogProps = {
   close: VoidFunction;
@@ -49,9 +48,6 @@ const CreateShareLinkDialog: FunctionComponent<TCreateShareLinkDialogProps> = ({
 }) => {
   const { translate } = useTranslation();
   const group = useCurrentGroup();
-  const {
-    classes: { helperText, dialogSpacing },
-  } = useShareLinkDialogStyles();
   const methods = useForm<TAffiliateLinkForm>({
     mode: 'all',
     defaultValues: { launchDataEnabled: false },
@@ -61,19 +57,17 @@ const CreateShareLinkDialog: FunctionComponent<TCreateShareLinkDialogProps> = ({
     handleSubmit,
     setError,
     clearErrors,
-    watch,
     setValue,
     control,
     formState: { errors, isSubmitting, isValid },
   } = methods;
 
   const { mutate: createAffiliateLink, error, isPending } = useCreateAffiliateLink(group?.id);
-  const [genericError, setGenericError] = useState<string>();
   const [experienceUrlError, setExperienceUrlError] = useState<string>();
-  const launchDataEnabled = watch('launchDataEnabled');
-  const campaignName = watch('campaignName');
-  const experience = watch('experience');
-  const fallbackToHome = watch('fallbackToHome');
+  const [launchDataEnabled, campaignName, experience, fallbackToHome] = useWatch({
+    control,
+    name: ['launchDataEnabled', 'campaignName', 'experience', 'fallbackToHome'],
+  });
 
   useEffect(() => {
     if (experienceUrlError) {
@@ -91,17 +85,20 @@ const CreateShareLinkDialog: FunctionComponent<TCreateShareLinkDialogProps> = ({
     [setValue],
   );
 
+  const errorMessage =
+    error && typeof error === 'object' && 'message' in error ? error.message : undefined;
+  const isFieldError =
+    errorMessage !== undefined &&
+    (errorMessage.endsWith(INVALID_UNIVERSE_ACCESS_MESSAGE) ||
+      FIELD_ERROR_MESSAGES.has(errorMessage));
+  const genericError = error && !isFieldError ? translate('Label.SomethingWentWrong') : undefined;
+
   useEffect(() => {
-    if (!error) {
-      setGenericError(undefined);
+    if (!errorMessage) {
       return;
     }
-    let errorMessage;
-    if (typeof error === 'object' && 'message' in error) {
-      errorMessage = error.message;
-    }
 
-    if (errorMessage?.endsWith(INVALID_UNIVERSE_ACCESS_MESSAGE)) {
+    if (errorMessage.endsWith(INVALID_UNIVERSE_ACCESS_MESSAGE)) {
       setError('experience', {
         type: 'validate',
         message: translate('Label.InvalidUniverseAccess'),
@@ -126,10 +123,9 @@ const CreateShareLinkDialog: FunctionComponent<TCreateShareLinkDialogProps> = ({
         setError('launchData', { type: 'custom', message: translate('Label.FilterError') });
         break;
       default:
-        setGenericError(translate('Label.SomethingWentWrong'));
         break;
     }
-  }, [error, setError, translate]);
+  }, [errorMessage, setError, translate]);
 
   // If the experience is not set, disable launchDataEnabled and fallbackToHome
   useEffect(() => {
@@ -174,9 +170,11 @@ const CreateShareLinkDialog: FunctionComponent<TCreateShareLinkDialogProps> = ({
 
   return (
     <FormProvider {...methods}>
-      <DialogTitle classes={{ root: dialogSpacing }}>{translate('Heading.CreateLink')}</DialogTitle>
-      <DialogContent>
-        <TextField
+      <DialogBody className='flex flex-col gap-medium'>
+        <DialogTitle className='text-heading-small margin-y-none'>
+          {translate('Heading.CreateLink')}
+        </DialogTitle>
+        <TextInput
           {...register('campaignName', {
             maxLength: {
               value: MAX_CHARACTER_LENGTH,
@@ -187,32 +185,27 @@ const CreateShareLinkDialog: FunctionComponent<TCreateShareLinkDialogProps> = ({
               message: translate('Label.CampaignNameRequired'),
             },
           })}
-          fullWidth
+          size='Large'
           id='campaignName'
           label={translate('Label.CampaignName')}
           placeholder={translate('Label.CampaignNamePlaceholder')}
           type='text'
-          margin='dense'
-          error={!!errors.campaignName?.message}
+          hasError={Boolean(errors.campaignName?.message)}
+          helperText={
+            errors.campaignName?.message ??
+            (campaignName
+              ? translate('Label.CampaignNameGood')
+              : translate('Description.CampaignNameHelperText'))
+          }
         />
-        <div className={dialogSpacing}>
-          <FormHelperText
-            classes={{ root: helperText }}
-            error={Boolean(errors.campaignName?.message)}>
-            {errors.campaignName?.message ||
-              (campaignName
-                ? translate('Label.CampaignNameGood')
-                : translate('Description.CampaignNameHelperText'))}
-          </FormHelperText>
-        </div>
 
-        <Controller
-          name='experience'
-          control={control}
-          rules={{ required: !isAllowedToCreateForAnyExperience }}
-          render={({ field }) => (
-            <>
-              {isAllowedToCreateForAnyExperience ? (
+        <div className='flex flex-col gap-xsmall'>
+          <Controller
+            name='experience'
+            control={control}
+            rules={{ required: !isAllowedToCreateForAnyExperience }}
+            render={({ field }) =>
+              isAllowedToCreateForAnyExperience ? (
                 <DebouncedPlaceUrlTextField
                   setExperience={(value) => {
                     handleExperienceChange(value, field.onChange);
@@ -230,13 +223,15 @@ const CreateShareLinkDialog: FunctionComponent<TCreateShareLinkDialogProps> = ({
                   textPlaceholder={translate('Label.SelectExperience')}
                   required
                 />
-              )}
-            </>
+              )
+            }
+          />
+          {errors.experience?.message && (
+            <span className='text-body-small content-system-alert'>
+              {errors.experience.message}
+            </span>
           )}
-        />
-        <FormHelperText classes={{ root: helperText }} error>
-          {errors.experience?.message}
-        </FormHelperText>
+        </div>
 
         {isAllowedToCreateForAnyExperience && (
           <LinkFallbackToggle disabled={experience?.id !== undefined} />
@@ -245,24 +240,23 @@ const CreateShareLinkDialog: FunctionComponent<TCreateShareLinkDialogProps> = ({
         <LaunchDataInput disabled={!experience?.id} />
 
         {genericError && (
-          <FormHelperText classes={{ root: helperText }} error>
-            {genericError}
-          </FormHelperText>
+          <span className='text-body-medium content-system-alert'>{genericError}</span>
         )}
         {experience?.id && <LinkPreview universeId={experience.id} />}
-      </DialogContent>
-      <DialogActions>
-        <Button variant='outlined' color='secondary' onClick={close}>
+      </DialogBody>
+      <DialogFooter className='flex flex-row justify-end gap-small'>
+        <Button variant='Standard' size='Medium' onClick={close}>
           {translate('Action.Cancel')}
         </Button>
         <Button
+          variant='Emphasis'
+          size='Medium'
           onClick={handleSubmit(onSubmit)}
-          variant='contained'
-          disabled={!isValid}
-          loading={isSubmitting || isPending}>
+          isDisabled={!isValid}
+          isLoading={isSubmitting || isPending}>
           {translate('Action.GenerateLink')}
         </Button>
-      </DialogActions>
+      </DialogFooter>
     </FormProvider>
   );
 };

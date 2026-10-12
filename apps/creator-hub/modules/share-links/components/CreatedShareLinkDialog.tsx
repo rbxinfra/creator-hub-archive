@@ -1,18 +1,16 @@
 import type { FunctionComponent } from 'react';
 import React, { useCallback } from 'react';
-import { IconButton } from '@rbx/foundation-ui';
-import { withTranslation, useTranslation } from '@rbx/intl';
 import {
   Button,
-  DialogActions,
-  DialogContent,
+  DialogBody,
+  DialogFooter,
   DialogTitle,
-  TextField,
-  Typography,
-  useTheme,
-} from '@rbx/ui';
+  IconButton,
+  TextArea,
+  TextInput,
+} from '@rbx/foundation-ui';
+import { withTranslation, useTranslation } from '@rbx/intl';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import useShareLinkDialogStyles from './ShareLinkDialog.styles';
 
 type TCreatedShareLinkDialogProps = {
   shareLink: string;
@@ -30,11 +28,6 @@ const CreatedShareLinkDialog: FunctionComponent<TCreatedShareLinkDialogProps> = 
   secondaryAction,
 }) => {
   const { translate } = useTranslation();
-  const theme = useTheme();
-
-  const {
-    classes: { shareLinkResult, dialogSpacing },
-  } = useShareLinkDialogStyles();
 
   const copyShareLink = useCallback(() => {
     if (shareLink) {
@@ -42,54 +35,61 @@ const CreatedShareLinkDialog: FunctionComponent<TCreatedShareLinkDialogProps> = 
     }
   }, [copyLink, shareLink]);
 
+  const copyButton = (
+    <IconButton
+      icon='icon-regular-two-stacked-squares'
+      ariaLabel={translate('Action.Copy')}
+      variant='Standard'
+      size='Medium'
+      className='shrink-0'
+      onClick={copyShareLink}
+    />
+  );
+
   return (
     <>
-      <DialogTitle classes={{ root: dialogSpacing }}>
-        {translate('Heading.ShareYourLinkV2')}
-      </DialogTitle>
-      <DialogContent>
-        <Typography variant='body1' color='secondary'>
+      <DialogBody className='flex flex-col gap-medium'>
+        <DialogTitle className='text-heading-small margin-y-none'>
+          {translate('Heading.ShareYourLinkV2')}
+        </DialogTitle>
+        <span className='text-body-medium content-muted'>
           {isMarketplaceLink
             ? translate('Description.ShareYourAvatarItemLink')
             : translate('Description.ShareYourLink')}
-        </Typography>
-        <TextField
-          id='share-link'
-          label=''
-          value={shareLink}
-          disabled
-          fullWidth
-          multiline={isMarketplaceLink}
-          classes={{ root: shareLinkResult }}
-          sx={{
-            '& .MuiInputBase-input.Mui-disabled': {
-              WebkitTextFillColor: theme.palette.content.standard,
-            },
-          }}
-          inputProps={{
-            'data-testid': 'share-link',
-            className: isMarketplaceLink ? '[word-break:break-all]' : undefined,
-          }}
-          InputProps={{
-            endAdornment: (
-              <IconButton
-                icon='icon-regular-two-stacked-squares'
-                ariaLabel={translate('Action.Copy')}
-                variant='Standard'
-                size='Medium'
-                className='shrink-0 margin-left-small'
-                onClick={copyShareLink}
-              />
-            ),
-          }}
-        />
-      </DialogContent>
-      <DialogActions>
+        </span>
+        {isMarketplaceLink ? (
+          // TextArea has no trailing slot, so the copy button is positioned inside it.
+          <div className='relative' data-testid='share-link-field'>
+            <TextArea
+              size='Large'
+              id='share-link'
+              aria-label={translate('Heading.ShareYourLinkV2')}
+              value={shareLink}
+              readOnly
+              rows={2}
+              data-testid='share-link'
+              textareaClassName='[word-break:break-all] [resize:none] padding-right-[48px]'
+            />
+            <div className='absolute top-[4px] right-[4px]'>{copyButton}</div>
+          </div>
+        ) : (
+          <TextInput
+            size='Large'
+            id='share-link'
+            aria-label={translate('Heading.ShareYourLinkV2')}
+            value={shareLink}
+            readOnly
+            data-testid='share-link'
+            trailingIconNode={copyButton}
+          />
+        )}
+      </DialogBody>
+      <DialogFooter className='flex flex-row justify-end gap-small'>
         {secondaryAction}
-        <Button size='large' variant='contained' onClick={close}>
+        <Button variant='Emphasis' size='Medium' onClick={close}>
           {translate('Action.Done')}
         </Button>
-      </DialogActions>
+      </DialogFooter>
     </>
   );
 };

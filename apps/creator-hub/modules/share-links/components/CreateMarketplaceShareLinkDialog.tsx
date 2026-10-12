@@ -1,15 +1,16 @@
 import type { FunctionComponent } from 'react';
 import { useCallback, useState } from 'react';
-import { useTranslation, withTranslation } from '@rbx/intl';
 import {
   Button,
-  DialogActions,
-  DialogContent,
+  DialogBody,
+  DialogFooter,
   DialogTitle,
+  Dropdown,
+  Menu,
   MenuItem,
-  TextField,
-  Typography,
-} from '@rbx/ui';
+  TextInput,
+} from '@rbx/foundation-ui';
+import { useTranslation, withTranslation } from '@rbx/intl';
 import type { CreatorLink, CreatorLinkTargetType } from '@modules/clients/creatorLinks';
 import creatorLinksClient, {
   CreatorLinkErrorCode,
@@ -20,12 +21,11 @@ import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
 import { useCreateCreatorLinkMutation } from '@modules/react-query/creatorLinks/creatorLinksQueries';
 import MarketplaceLinkPreview from './MarketplaceLinkPreview';
-import useShareLinkDialogStyles from './ShareLinkDialog.styles';
 
 export const MAX_AVATAR_LINK_NAME_LENGTH = 32;
 const POSITIVE_INTEGER_PATTERN = /^[1-9][0-9]*$/;
 
-type TCreateMarketplaceShareLinkDialogProps = {
+export type TCreateMarketplaceShareLinkDialogProps = {
   onCreateLink: (link: CreatorLink) => void;
   close: VoidFunction;
   lockedTarget?: {
@@ -40,9 +40,6 @@ const CreateMarketplaceShareLinkDialog: FunctionComponent<
   TCreateMarketplaceShareLinkDialogProps
 > = ({ onCreateLink, close, lockedTarget }) => {
   const { translate, translateWithNamespace } = useTranslation();
-  const {
-    classes: { dialogSpacing },
-  } = useShareLinkDialogStyles();
   const group = useCurrentGroup();
 
   const [targetType, setTargetType] = useState<CreatorLinkTargetType>(
@@ -62,33 +59,23 @@ const CreateMarketplaceShareLinkDialog: FunctionComponent<
   const isTargetIdInvalid = targetId !== '' && !POSITIVE_INTEGER_PATTERN.test(targetId);
   const canSubmit = targetId !== '' && !isTargetIdInvalid && !isNameTooLong && !isCreating;
 
-  const onTargetIdChange = useCallback(
-    (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-      setTargetIdInput(event.target.value);
-      setSubmitError(undefined);
-    },
-    [],
-  );
+  const onTargetIdChange = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
+    setTargetIdInput(event.target.value);
+    setSubmitError(undefined);
+  }, []);
 
-  const onTargetTypeChange = useCallback(
-    (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-      const { value } = event.target;
-      if (value === 'asset' || value === 'bundle') {
-        setTargetType(value);
-        setSubmitError(undefined);
-      }
-    },
-    [],
-  );
-
-  const onLinkNameChange = useCallback(
-    (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-      setLinkName(event.target.value);
-      setLinkNameError(undefined);
+  const onTargetTypeChange = useCallback((value: string) => {
+    if (value === 'asset' || value === 'bundle') {
+      setTargetType(value);
       setSubmitError(undefined);
-    },
-    [],
-  );
+    }
+  }, []);
+
+  const onLinkNameChange = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
+    setLinkName(event.target.value);
+    setLinkNameError(undefined);
+    setSubmitError(undefined);
+  }, []);
 
   const getCreateError = useCallback(
     (
@@ -199,50 +186,45 @@ const CreateMarketplaceShareLinkDialog: FunctionComponent<
 
   return (
     <>
-      <DialogTitle classes={{ root: dialogSpacing }}>{translate('Heading.CreateLink')}</DialogTitle>
-      <DialogContent>
+      <DialogBody className='flex flex-col gap-medium'>
+        <DialogTitle className='text-heading-small margin-y-none'>
+          {translate('Heading.CreateLink')}
+        </DialogTitle>
         {!lockedTarget && (
           <>
-            <TextField
-              select
-              fullWidth
-              margin='dense'
-              id='marketplace-share-link-target-type'
+            <Dropdown
               label={translate('Label.ItemType')}
+              placeholder={translate('Label.ItemType')}
+              size='Large'
               value={targetType}
-              onChange={onTargetTypeChange}
-              helperText=' '
-              inputProps={{ 'data-testid': 'marketplace-share-link-target-type' }}>
-              <MenuItem value='asset'>{translate('Label.TargetTypeAsset')}</MenuItem>
-              <MenuItem value='bundle'>{translate('Label.TargetTypeBundle')}</MenuItem>
-            </TextField>
-            <TextField
-              fullWidth
-              required
-              margin='dense'
+              onValueChange={onTargetTypeChange}>
+              <Menu>
+                <MenuItem value='asset' title={translate('Label.TargetTypeAsset')} />
+                <MenuItem value='bundle' title={translate('Label.TargetTypeBundle')} />
+              </Menu>
+            </Dropdown>
+            <TextInput
+              size='Large'
+              isRequired
               id='marketplace-share-link-target-id'
               autoComplete='off'
+              inputMode='numeric'
               label={isAsset ? translate('Label.AssetId') : translate('Label.BundleId')}
               value={targetIdInput}
               onChange={onTargetIdChange}
-              error={isTargetIdInvalid}
-              helperText=' '
-              inputProps={{
-                inputMode: 'numeric',
-                'data-testid': 'marketplace-share-link-target-id',
-              }}
+              hasError={isTargetIdInvalid}
+              data-testid='marketplace-share-link-target-id'
             />
           </>
         )}
-        <TextField
-          fullWidth
-          margin='dense'
+        <TextInput
+          size='Large'
           id='marketplace-share-link-name'
           autoComplete='off'
           label={translate('Label.LinkNameOptional')}
           value={linkName}
           onChange={onLinkNameChange}
-          error={isNameTooLong || linkNameError !== undefined}
+          hasError={isNameTooLong || linkNameError !== undefined}
           helperText={
             isNameTooLong
               ? translate('Error.LinkNameTooLong', {
@@ -250,12 +232,10 @@ const CreateMarketplaceShareLinkDialog: FunctionComponent<
                 })
               : (linkNameError ?? `${linkName.trim().length}/${MAX_AVATAR_LINK_NAME_LENGTH}`)
           }
-          inputProps={{ 'data-testid': 'marketplace-share-link-name' }}
+          data-testid='marketplace-share-link-name'
         />
         {submitError && (
-          <Typography variant='body2' color='error'>
-            {submitError}
-          </Typography>
+          <span className='text-body-medium content-system-alert'>{submitError}</span>
         )}
         {lockedTarget && (
           <MarketplaceLinkPreview
@@ -265,15 +245,20 @@ const CreateMarketplaceShareLinkDialog: FunctionComponent<
             assetType={lockedTarget.assetType}
           />
         )}
-      </DialogContent>
-      <DialogActions>
-        <Button variant='outlined' color='secondary' onClick={close}>
+      </DialogBody>
+      <DialogFooter className='flex flex-row justify-end gap-small'>
+        <Button variant='Standard' size='Medium' onClick={close}>
           {translate('Action.Cancel')}
         </Button>
-        <Button onClick={onSubmit} variant='contained' disabled={!canSubmit} loading={isCreating}>
+        <Button
+          variant='Emphasis'
+          size='Medium'
+          onClick={onSubmit}
+          isDisabled={!canSubmit}
+          isLoading={isCreating}>
           {translate('Action.GenerateLink')}
         </Button>
-      </DialogActions>
+      </DialogFooter>
     </>
   );
 };

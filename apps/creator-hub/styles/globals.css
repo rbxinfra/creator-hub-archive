@@ -1416,6 +1416,9 @@
 .right-\[24px\] {
   right: 24px;
 }
+.right-\[4px\] {
+  right: 4px;
+}
 .right-\[6px\] {
   right: 6px;
 }
@@ -1445,6 +1448,9 @@
 }
 .top-\[43\.36px\] {
   top: 43.36px;
+}
+.top-\[4px\] {
+  top: 4px;
 }
 .top-\[50\%\] {
   top: 50%;
@@ -2292,6 +2298,9 @@
 }
 .\!height-full {
   height: 100% !important;
+}
+.\!max-width-\[601px\] {
+  max-width: 601px !important;
 }
 .\!max-width-\[608px\] {
   max-width: 608px !important;
@@ -3819,6 +3828,9 @@
 }
 .padding-right-\[20px\] {
   padding-right: 20px;
+}
+.padding-right-\[48px\] {
+  padding-right: 48px;
 }
 .padding-right-\[64px\] {
   padding-right: 64px;

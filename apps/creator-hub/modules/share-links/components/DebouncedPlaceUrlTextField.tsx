@@ -1,33 +1,12 @@
 import type { FunctionComponent } from 'react';
 import { useState, useCallback, useRef } from 'react';
+import { IconButton, ProgressCircle, TextInput } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
-import { CircularProgress, SearchIcon, InputAdornment, CancelIcon, makeStyles } from '@rbx/ui';
-import DebouncedTextField from '@modules/charts-generic/charts/DebouncedTextField';
 import gamesClient from '@modules/clients/games';
 import type { TExperience } from '@modules/home/providers/ExperienceProvider';
+import { useDebouncedFunction } from '@modules/miscellaneous/hooks/useDebouncedFunction';
 import { SearchDebounceMilliseconds } from '../constants/shareLinkConstants';
 import parseGameUrl from './parseGameUrl';
-
-const useDebouncedPlaceUrlTextFieldStyles = makeStyles()((theme) => ({
-  pointerIcon: {
-    cursor: 'pointer',
-    color: theme.palette.content.muted,
-  },
-
-  inputAdornments: {
-    '&:first-child': {
-      marginLeft: 8,
-    },
-    '& > *:not(:first-child)': {
-      marginLeft: 10,
-    },
-  },
-
-  helperText: {
-    paddingLeft: 14,
-    gridArea: 'helper',
-  },
-}));
 
 export interface DebouncedPlaceUrlTextFieldProps {
   setExperience: (value?: TExperience) => void;
@@ -44,15 +23,10 @@ const DebouncedPlaceUrlTextField: FunctionComponent<DebouncedPlaceUrlTextFieldPr
   setError,
   error,
 }) => {
-  const searchInputRef = useRef<HTMLInputElement>(null);
-  const {
-    classes: { pointerIcon, inputAdornments },
-  } = useDebouncedPlaceUrlTextFieldStyles();
-
   const { translate } = useTranslation();
 
   const [loading, setLoading] = useState<boolean>(false);
-  const [inputValue, setInputValue] = useState<string>(defaultValue || '');
+  const [inputValue, setInputValue] = useState<string>(defaultValue ?? '');
 
   const cacheRef = useRef<{ [key: number]: TExperience }>({});
 
@@ -89,13 +63,19 @@ const DebouncedPlaceUrlTextField: FunctionComponent<DebouncedPlaceUrlTextFieldPr
         }
 
         const gameDetailsResponse = await gamesClient.getDetails([uId]);
-        if (gameDetailsResponse.data === undefined || gameDetailsResponse?.data?.length === 0) {
+        const gameDetails = gameDetailsResponse.data?.[0];
+        if (gameDetails?.id === undefined) {
           setExperience(undefined);
           setError?.(translate('Label.InvalidExperienceUrl'));
           return;
         }
 
-        const gameDetailsAsExperience = gameDetailsResponse.data[0] as TExperience;
+        const gameDetailsAsExperience: TExperience = {
+          id: gameDetails.id,
+          name: gameDetails.name,
+          description: gameDetails.description,
+          rootPlaceId: gameDetails.rootPlaceId,
+        };
         cacheRef.current[parsedPlaceId] = gameDetailsAsExperience;
         setExperience(gameDetailsAsExperience);
         setError?.(undefined);
@@ -109,48 +89,87 @@ const DebouncedPlaceUrlTextField: FunctionComponent<DebouncedPlaceUrlTextFieldPr
     [getUniverseId, setError, setExperience, translate],
   );
 
-  const onDebouncedChange = useCallback(
-    (input: string) => {
-      setInputValue(input);
-      validateUrl(input.trim());
+  const [debouncedValidateUrl, cancelValidateUrl, validateUrlTimeoutRef] = useDebouncedFunction(
+    (placeUrl: string) => {
+      void validateUrl(placeUrl);
     },
-    [validateUrl],
+    SearchDebounceMilliseconds,
   );
 
+  const validateUrlNow = useCallback(
+    (placeUrl: string) => {
+      cancelValidateUrl();
+      void validateUrl(placeUrl);
+    },
+    [cancelValidateUrl, validateUrl],
+  );
+
+  // An emptied field is cleared right away, so a quick submit can't keep the removed experience.
+  const onChange = useCallback(
+    (event: React.ChangeEvent<HTMLInputElement>) => {
+      const placeUrl = event.target.value.trim();
+      setInputValue(event.target.value);
+      if (placeUrl === '') {
+        validateUrlNow('');
+      } else {
+        debouncedValidateUrl(placeUrl);
+      }
+    },
+    [debouncedValidateUrl, validateUrlNow],
+  );
+
+  const flushValidateUrl = useCallback(() => {
+    if (validateUrlTimeoutRef.current !== null) {
+      validateUrlNow(inputValue.trim());
+    }
+  }, [inputValue, validateUrlNow, validateUrlTimeoutRef]);
+
+  const onKeyDown = useCallback(
+    (event: React.KeyboardEvent<HTMLInputElement>) => {
+      if (event.key === 'Enter') {
+        flushValidateUrl();
+      }
+    },
+    [flushValidateUrl],
+  );
+
+  const clear = useCallback(() => {
+    setInputValue('');
+    validateUrlNow('');
+  }, [validateUrlNow]);
+
+  let trailing: React.ReactNode;
+  if (loading) {
+    trailing = (
+      <ProgressCircle variant='Indeterminate' size='Small' ariaLabel={translate('Label.Loading')} />
+    );
+  } else if (inputValue.length > 0) {
+    trailing = (
+      <IconButton
+        icon='icon-regular-x'
+        size='Small'
+        variant='Utility'
+        ariaLabel={translate('Action.ClearExperienceUrl')}
+        onClick={clear}
+      />
+    );
+  }
+
   return (
-    <DebouncedTextField
-      fullWidth
+    <TextInput
+      size='Large'
       value={inputValue}
-      size='small'
-      onDebouncedChange={onDebouncedChange}
-      debounceTime={SearchDebounceMilliseconds}
-      error={error}
+      onChange={onChange}
+      onBlur={flushValidateUrl}
+      onKeyDown={onKeyDown}
+      hasError={error}
       label={translate('Label.ExperienceUrlOptional')}
       id='experience-url'
       data-testid='experience-url'
       placeholder={translate('Label.ExperienceUrlPlaceHolder')}
-      margin='dense'
       type='text'
-      InputProps={{
-        startAdornment: (
-          <InputAdornment position='start' className={inputAdornments}>
-            <SearchIcon />
-          </InputAdornment>
-        ),
-        endAdornment: (
-          <InputAdornment position='start'>
-            {loading ? <CircularProgress color='secondary' size={20} /> : null}
-            {!loading && inputValue.length > 0 && (
-              <CancelIcon
-                fontSize='small'
-                onClick={() => onDebouncedChange('')}
-                className={pointerIcon}
-              />
-            )}
-          </InputAdornment>
-        ),
-        ref: searchInputRef,
-      }}
+      leadingIconName='icon-regular-magnifying-glass'
+      trailingIconNode={trailing}
     />
   );
 };
