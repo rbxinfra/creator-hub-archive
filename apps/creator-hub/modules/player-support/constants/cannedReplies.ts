@@ -48,7 +48,8 @@ const CANNED_REPLIES = [
   },
 ] as const satisfies readonly CannedReply[];
 
-const REPLIES_BY_CATEGORY: Record<TicketCategory, readonly TicketResponse[]> = {
+// Categories without an entry, such as Suggestion, fall back to the Other replies.
+const REPLIES_BY_CATEGORY: Partial<Record<TicketCategory, readonly TicketResponse[]>> = {
   [TicketCategory.BugReport]: [
     TicketResponse.IssueFixed,
     TicketResponse.RequestUserInformation,
@@ -88,7 +89,7 @@ export const getCannedRepliesForCategory = (
   const normalizedCategory =
     category && category in REPLIES_BY_CATEGORY ? category : FALLBACK_CATEGORY;
 
-  return REPLIES_BY_CATEGORY[normalizedCategory].flatMap((value) => {
+  return (REPLIES_BY_CATEGORY[normalizedCategory] ?? []).flatMap((value) => {
     if (!includeRequestUserInformation && value === TicketResponse.RequestUserInformation) {
       return [];
     }

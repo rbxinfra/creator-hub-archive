@@ -13,7 +13,9 @@ export {
   TicketResponse,
   UserResponse,
   CreatorTicketReadFilter,
+  CreatorTicketSpamFilter,
   CreatorTicketUpdateTimeSortOrder,
+  CreatorSpamOverrideAction,
 } from '@rbx/client-creator-communication-service/v1';
 export type {
   BulkManageCreatorTicketResult,
@@ -22,6 +24,7 @@ export type {
   CreatorTicket,
   CreatorTicketExportRow,
   CreatorTicketSummary,
+  DeleteCreatorTicketResponse,
   ExportCreatorTicketsRequest,
   ExportCreatorTicketsResponse,
   GetTicketAsCreatorResponse,
@@ -31,6 +34,7 @@ export type {
   ReportCreatorTicketResponse,
   RerouteCreatorTicketToRobloxCSRequest,
   RerouteCreatorTicketToRobloxCSResponse,
+  UpdateCreatorSpamOverrideResponse,
   UpdateTicketAsCreatorResponse,
   UpdateTicketCategoryAsCreatorResponse,
   UpdateViewedByCreatorResponse,
