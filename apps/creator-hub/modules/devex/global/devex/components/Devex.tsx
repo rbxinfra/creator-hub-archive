@@ -14,14 +14,12 @@ import {
   // DEVEX_UPDATES_URL,
 } from '../../constants/externalLinkConstants';
 import { useTaxDocumentationAccess } from '../../taxes/hooks/useTaxDocumentationAccess';
-import { useGetTaxOnboardingStatus } from '../../taxes/queries/useGetTaxOnboardingStatus';
-import { resolveTaxDocumentationStatusVariant } from '../../taxes/utils/taxDocumentationStatus';
 import type { DevexEligibilityState } from '../hooks/useDevexEligibility';
 import { isDevExSuspended } from '../utils/devexEligibility';
 import CashOutBox from './CashOutBox';
 import useDevexStyles from './Devex.styles';
+import DevExBlockedTaxMigrationBanner from './DevExBlockedTaxMigrationBanner';
 import DevExOct20ShutoffBanner from './DevExOct20ShutoffBanner';
-import DevExTaxDocumentationBanner from './DevExTaxDocumentationBanner';
 import RequestStatusMessage from './RequestStatusMessage';
 
 interface DevexProps {
@@ -49,33 +47,22 @@ const Devex: FunctionComponent<React.PropsWithChildren<DevexProps>> = ({
   const { isFetched: isIXPFetched, params: ixpParams } = useIXPParameters(
     IXPLayers.CreatorDashboard,
   );
-
   const { canAccessTaxDocumentation } = useTaxDocumentationAccess();
-  const { data: taxOnboardingStatus } = useGetTaxOnboardingStatus({
-    enabled: canAccessTaxDocumentation,
-  });
-  const taxDocumentationStatusVariant = resolveTaxDocumentationStatusVariant(
-    taxOnboardingStatus?.onboardingStatus,
-  );
-  const taxDocumentationBannerVariant =
-    taxDocumentationStatusVariant === 'notStarted' ||
-    taxDocumentationStatusVariant === 'curingRequired' ||
-    taxDocumentationStatusVariant === 'failed'
-      ? taxDocumentationStatusVariant
-      : undefined;
-  const shouldShowTaxDocumentationBanner =
-    canAccessTaxDocumentation &&
-    taxOnboardingStatus?.onboardingStatus !== undefined &&
-    taxDocumentationBannerVariant !== undefined;
+
+  const isBlockedByTaxMigration =
+    devexEligibility?.isCashOutAllowed === false &&
+    (devexEligibility.ineligibilityReason === 'DEV_EX_INELIGIBILITY_REASON_PLATFORM_PAUSED' ||
+      devexEligibility.ineligibilityReason ===
+        'DEV_EX_INELIGIBILITY_REASON_TIPALTI_ACCOUNT_NOT_PAYABLE');
 
   return (
     <Grid className={root} container spacing={2}>
-      {(showShutoffBanner || shouldShowTaxDocumentationBanner) && (
+      {showShutoffBanner && (
         <Grid item>
-          {showShutoffBanner ? (
-            <DevExOct20ShutoffBanner />
+          {isBlockedByTaxMigration ? (
+            <DevExBlockedTaxMigrationBanner />
           ) : (
-            <DevExTaxDocumentationBanner statusVariant={taxDocumentationBannerVariant} />
+            <DevExOct20ShutoffBanner />
           )}
         </Grid>
       )}
