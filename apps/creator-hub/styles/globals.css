@@ -2186,17 +2186,9 @@
   width: 1px;
   height: 1px;
 }
-.size-\[200px\] {
-  width: 200px;
-  height: 200px;
-}
 .size-\[20px\] {
   width: 20px;
   height: 20px;
-}
-.size-\[250px\] {
-  width: 250px;
-  height: 250px;
 }
 .size-\[32px\] {
   width: 32px;
@@ -2628,6 +2620,9 @@
 }
 .max-width-\[240px\] {
   max-width: 240px;
+}
+.max-width-\[248px\] {
+  max-width: 248px;
 }
 .max-width-\[250px\] {
   max-width: 250px;
@@ -5685,9 +5680,6 @@
 .\[max-height\:14lh\] {
   max-height: 14lh;
 }
-.\[max-height\:248px\] {
-  max-height: 248px;
-}
 .\[max-height\:320px\] {
   max-height: 320px;
 }
@@ -5714,9 +5706,6 @@
 }
 .\[max-width\:1800px\] {
   max-width: 1800px;
-}
-.\[max-width\:248px\] {
-  max-width: 248px;
 }
 .\!\[max-width\:460px\] {
   max-width: 460px !important;
@@ -6745,13 +6734,6 @@ html.studio-webview.dark-theme,
 @media (prefers-reduced-motion: reduce) {
   .motion-reduce\:\[transition\:none\] {
     transition: none;
-  }
-}
-
-@media (max-width: 1343px) {
-  .max-\[1343px\]\:size-\[200px\] {
-    width: 200px;
-    height: 200px;
   }
 }
 

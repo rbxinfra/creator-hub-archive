@@ -80,9 +80,11 @@ const ItemThumbnail: FunctionComponent<React.PropsWithChildren<ItemThumbnailProp
   if (isLook) {
     // TODO (@mryumae UCP-691): Add this logic to @rbx/thumbnails
     if (lookThumbnailUrl) {
+      // thumbnailWithBackground must come first. cx lets the later class win,
+      // and callers such as ItemCard pass position: absolute.
       return (
-        <div ref={thumbnailRef} className={cx(containerClass, thumbnailWithBackground)}>
-          <img src={lookThumbnailUrl} alt={alt} className={cx(containerClass, thumbnailImage)} />
+        <div ref={thumbnailRef} className={cx(thumbnailWithBackground, containerClass)}>
+          <img src={lookThumbnailUrl} alt={alt} className={thumbnailImage} />
         </div>
       );
     }

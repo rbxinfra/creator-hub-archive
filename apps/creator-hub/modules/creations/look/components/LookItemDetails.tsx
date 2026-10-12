@@ -87,10 +87,10 @@ function LookItemDetails(props: LookItemDetailsProps) {
       />
       <div className='grid gap-medium margin-top-[16px] large:[grid-template-columns:3fr_8fr]'>
         <div>
-          <div className='[max-width:248px] [max-height:248px]'>
+          <div className='width-full max-width-[248px]'>
             <ItemThumbnail
-              containerClass='inline-block size-[250px] radius-medium max-[1343px]:size-[200px]'
-              moderatedContainerClass='relative inline-block size-[200px] radius-medium'
+              containerClass='block width-full radius-medium'
+              moderatedContainerClass='relative block width-full radius-medium'
               type={itemTypeToThumbnailType[Item.Look]}
               // TODO @asaxena UCP-1303
               // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- IDs are int64 and cannot be safely converted to JS number
