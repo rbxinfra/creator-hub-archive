@@ -1,12 +1,11 @@
 import type { FunctionComponent } from 'react';
 import { useMemo } from 'react';
+import { Icon } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
-import { ArrowUpwardIcon, ArrowDownwardIcon, Tooltip, Label } from '@rbx/ui';
-import {
-  type FormattedText,
-  TranslationKeyOrFormattedTextType,
-} from '@modules/analytics-translations/types';
+import { Tooltip, Label } from '@rbx/ui';
+import { TranslationKeyOrFormattedTextType } from '@modules/analytics-translations/types';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
+import { brandUntranslatableText } from '@modules/analytics-translations/wrapperFunctions';
 import useLocale from '../context/useLocale';
 import useComparisonChipStyles from './ComparisonChip.styles';
 import type { TNumberContextMetadata } from './numberFormatters';
@@ -43,7 +42,7 @@ const ComparisonChip: FunctionComponent<ComparisonChipSpec> = ({
   const locale = useLocale();
   const { translate } = useTranslationWrapper(useTranslation());
   const {
-    classes: { icon, labelColor, tooltipWrapper },
+    classes: { labelColor, tooltipWrapper },
   } = useComparisonChipStyles({
     isGood,
     hasBackground,
@@ -56,7 +55,7 @@ const ComparisonChip: FunctionComponent<ComparisonChipSpec> = ({
     const numberToShow = isOverflow ? comparisonChipMaxPercentage : percentage;
     // NOTE(gperkins@20240910): percentage is positive right now due to isUp, but it's not guaranteed
     const prefixIfOverflow = numberToShow > 0 ? '>' : '<';
-    const prefixText = (isOverflow ? prefixIfOverflow : '') as FormattedText;
+    const prefixText = brandUntranslatableText(isOverflow ? prefixIfOverflow : '');
 
     const minimumFractionDigits = numberContextMetadata?.inRoundedComparisonChipContext ? 0 : 1;
     const maximumFractionDigits = numberContextMetadata?.inRoundedComparisonChipContext
@@ -97,11 +96,16 @@ const ComparisonChip: FunctionComponent<ComparisonChipSpec> = ({
       <Label
         labelText={formattedNumber}
         variant={hasBackground ? 'contained' : 'text'}
-        icon={isUp ? <ArrowUpwardIcon className={icon} /> : <ArrowDownwardIcon className={icon} />}
+        icon={
+          <Icon
+            name={isUp ? 'icon-regular-arrow-large-up' : 'icon-regular-arrow-large-down'}
+            size='XSmall'
+          />
+        }
         classes={{ root: labelColor }}
       />
     );
-  }, [formattedNumber, hasBackground, icon, isUp, labelColor]);
+  }, [formattedNumber, hasBackground, isUp, labelColor]);
 
   return tooltip ? (
     <Tooltip title={tooltip} placement='right' arrow>

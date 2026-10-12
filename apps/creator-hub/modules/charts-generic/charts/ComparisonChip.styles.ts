@@ -24,17 +24,13 @@ const useComparisonChipStyles = makeStyles<{
   const backgroundColor = getBackgroundColor(isGood, hasBackground, theme);
 
   let color = theme.palette.content.standard;
-  let iconStroke = theme.palette.content.standard;
 
   if (dimmedLabel) {
     color = theme.palette.content.muted;
-    iconStroke = theme.palette.content.muted;
   } else if (isGood) {
     color = theme.palette.content.alert.active;
-    iconStroke = theme.palette.content.alert.active;
   } else if (!isGood && useWarningBackgroundWhenNotGood) {
     color = theme.palette.content.alert.important;
-    iconStroke = theme.palette.content.alert.important;
   }
 
   return {
@@ -42,9 +38,6 @@ const useComparisonChipStyles = makeStyles<{
       color,
       backgroundColor,
       lineHeight: '140%',
-    },
-    icon: {
-      stroke: iconStroke,
     },
     tooltipWrapper: { display: 'inline-block' },
   };
