@@ -4,7 +4,6 @@ import { translationKey } from '@modules/analytics-translations/wrapperFunctions
 import { analyticsItemMonetizationDeveloperProductsNavigationItem } from '@modules/charts-generic/constants/analyticsNavigationItems';
 import DeveloperProductsTableContainer from '@modules/developer-products/containers/DeveloperProductsTableContainer';
 import CreatorAnalyticsLayout from '@modules/experience-analytics-shared/components/RAQIV2/layout/CreatorAnalyticsLayout';
-import useOwner from '@modules/experience-analytics-shared/context/useOwner';
 import { useAnalyticsExperiencePermissions } from '@modules/experience-analytics-shared/hooks/useAnalyticsPermissions';
 import useRAQIV2TranslationDependencies from '@modules/experience-analytics-shared/hooks/useRAQIV2TranslationDependencies';
 import ManagedPricingPromotionBanner from '@modules/managed-pricing/banners/ManagedPricingPromotionBanner';
@@ -21,7 +20,7 @@ import GenericTabbedPageLayout, {
 import { useUniversePermissions } from '@modules/react-query/organizations';
 import ItemMonetizationTabs from '../../constants/ItemMonetizationTabs';
 import { useItemMonetizationClient } from '../../context/ItemMonetizationClientProvider';
-import getTransactionPageUrl from '../../utils/getTransactionPageUrl';
+import useExperienceTransactionPageUrl from '../../hooks/useExperienceTransactionPageUrl';
 import buildDevProductsPageConfig from './buildDevProductsPageConfig';
 
 function DeveloperProductsPageContent({ universeId }: { universeId: number }) {
@@ -44,8 +43,7 @@ function DeveloperProductsPageContent({ universeId }: { universeId: number }) {
   const { isProductArchiveEnabled, ready: isArchiveFlagReady } =
     useMonetizationFlags('isProductArchiveEnabled');
 
-  const owner = useOwner();
-  const transactionPageUrl = useMemo(() => getTransactionPageUrl(owner), [owner]);
+  const transactionPageUrl = useExperienceTransactionPageUrl();
 
   const creationsTab = useMemo<TabConfig<ItemMonetizationTabs>>(
     () => ({

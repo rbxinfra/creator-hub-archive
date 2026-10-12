@@ -3,7 +3,6 @@ import { withTranslation } from '@rbx/intl';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { analyticsItemMonetizationPassesNavigationItem } from '@modules/charts-generic/constants/analyticsNavigationItems';
 import CreatorAnalyticsLayout from '@modules/experience-analytics-shared/components/RAQIV2/layout/CreatorAnalyticsLayout';
-import useOwner from '@modules/experience-analytics-shared/context/useOwner';
 import { useAnalyticsExperiencePermissions } from '@modules/experience-analytics-shared/hooks/useAnalyticsPermissions';
 import useRAQIV2TranslationDependencies from '@modules/experience-analytics-shared/hooks/useRAQIV2TranslationDependencies';
 import ManagedPricingPromotionBanner from '@modules/managed-pricing/banners/ManagedPricingPromotionBanner';
@@ -19,7 +18,7 @@ import GamePassesTableContainer from '@modules/passes/containers/GamePassesTable
 import { useUniversePermissions } from '@modules/react-query/organizations';
 import ItemMonetizationTabs from '../../constants/ItemMonetizationTabs';
 import { useItemMonetizationClient } from '../../context/ItemMonetizationClientProvider';
-import getTransactionPageUrl from '../../utils/getTransactionPageUrl';
+import useExperienceTransactionPageUrl from '../../hooks/useExperienceTransactionPageUrl';
 import buildGamePassPageConfig from './buildGamePassPageConfig';
 
 function GamePassesPageContent({ universeId }: { universeId: number }) {
@@ -54,8 +53,7 @@ function GamePassesPageContent({ universeId }: { universeId: number }) {
     [translate, universeId, managedPricingOnboardingStatus, isProductArchiveEnabled],
   );
 
-  const owner = useOwner();
-  const transactionPageUrl = useMemo(() => getTransactionPageUrl(owner), [owner]);
+  const transactionPageUrl = useExperienceTransactionPageUrl();
 
   const itemMonetizationPageConfig = useMemo(
     () => buildGamePassPageConfig(universeId, client, transactionPageUrl),

@@ -5,7 +5,6 @@ import { translationKey } from '@modules/analytics-translations/wrapperFunctions
 import { analyticsItemMonetizationAvatarItemsNavigationItem } from '@modules/charts-generic/constants/analyticsNavigationItems';
 import SingleAssociatedItemTypeContentContainer from '@modules/creations/associatedItems/containers/SingleAssociatedItemTypeContentContainer';
 import CreatorAnalyticsLayout from '@modules/experience-analytics-shared/components/RAQIV2/layout/CreatorAnalyticsLayout';
-import useOwner from '@modules/experience-analytics-shared/context/useOwner';
 import { useAnalyticsExperiencePermissions } from '@modules/experience-analytics-shared/hooks/useAnalyticsPermissions';
 import { useUniverseResource } from '@modules/experience-analytics-shared/hooks/useChartResourceProvider';
 import useRAQIV2TranslationDependencies from '@modules/experience-analytics-shared/hooks/useRAQIV2TranslationDependencies';
@@ -16,7 +15,7 @@ import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useUniversePermissions } from '@modules/react-query/organizations';
 import ItemMonetizationTabs from '../../constants/ItemMonetizationTabs';
 import { useItemMonetizationClient } from '../../context/ItemMonetizationClientProvider';
-import getTransactionPageUrl from '../../utils/getTransactionPageUrl';
+import useExperienceTransactionPageUrl from '../../hooks/useExperienceTransactionPageUrl';
 import buildCommissionAvatarPageConfig from './buildCommissionAvatarPageConfig';
 
 function AvatarItemsPageContent() {
@@ -26,8 +25,7 @@ function AvatarItemsPageContent() {
     useAnalyticsExperiencePermissions(universeId);
   const { data: permissions, isLoading: isLoadingPermissions } = useUniversePermissions(universeId);
   const client = useItemMonetizationClient();
-  const owner = useOwner();
-  const transactionPageUrl = useMemo(() => getTransactionPageUrl(owner), [owner]);
+  const transactionPageUrl = useExperienceTransactionPageUrl();
 
   const creationsTab = useMemo(
     () => ({

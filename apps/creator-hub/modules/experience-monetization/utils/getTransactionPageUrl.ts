@@ -1,14 +1,13 @@
-import { OwnerType } from '@modules/clients/analytics';
+import Creator from '@modules/miscellaneous/common/enums/Creator';
 import { www } from '@modules/miscellaneous/urls';
 
-type PartialOwner = { isFetched: boolean } & Partial<{ ownerType: OwnerType; ownerId: number }>;
+type ExperienceCreator = { type?: string; id?: number };
 
-export default function getTransactionPageUrl(owner: PartialOwner): string {
-  if (!owner.isFetched || owner.ownerType === undefined) {
-    return www.getTransactionsUrl();
-  }
-  if (owner.ownerType === OwnerType.Group) {
-    return www.getConfigureGroupRevenueSalesUrl(owner?.ownerId ?? 0);
+// Sales are recorded against the experience's owner, so route on the experience's creator rather
+// than the account selected in the Creator Hub context switcher.
+export default function getTransactionPageUrl(creator: ExperienceCreator | undefined): string {
+  if (creator?.type === Creator.Group && creator.id) {
+    return www.getConfigureGroupRevenueSalesUrl(creator.id);
   }
   return www.getTransactionsUrl();
 }
