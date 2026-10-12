@@ -150,13 +150,16 @@ export const buildFiatTransactionQuery = (
   sort: serializeSort(sortOrder),
 });
 
+// THA rejects virtual exports without an explicit endUtc, so an open-ended range pins "now" once per query.
 export const buildVirtualTransactionQuery = (
   filters: WalletFilterState,
   dateRange: TransactionDateRange,
   sortOrder: TransactionSortOrder,
   ranges: readonly AmountRange[],
+  now: Date = new Date(),
 ): VirtualTransactionQuery => ({
   filter: {
+    endUtc: now,
     ...commonFilter(filters, dateRange, ranges),
     currency: 'Robux',
     ...(filters.virtualStatuses.length === 0 ? {} : { statuses: filters.virtualStatuses }),
