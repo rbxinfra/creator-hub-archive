@@ -17,6 +17,7 @@ import { translationKey } from '@modules/analytics-translations/wrapperFunctions
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { closeDialog, openDialog } from '@modules/monetization-shared/dialog/actions';
 import { toast } from '@modules/monetization-shared/snackbar/actions';
+import styles from './DownloadCsvDialog.module.css';
 
 export type DownloadRange = 'current' | 'all';
 export type DownloadConfirmationVariant = 'robux' | 'wallet';
@@ -106,8 +107,7 @@ const DownloadCsvDialogContent: FC<DownloadCsvDialogContentProps> = ({
           ),
           shouldAutoDismiss: true,
           autoDismissDurationMs: 4000,
-          className:
-            'fixed [left:auto] right-[var(--padding-xlarge)] top-[var(--padding-xlarge)] [bottom:auto] [transform:none] [z-index:var(--foundation-portal-zindex,9999)] !width-[22.0625rem] !min-width-0 !max-width-[calc(100vw-var(--padding-xlarge)*2)] !min-height-2400 !padding-xlarge !bg-surface-100 !stroke-none [&>div:first-child]:hidden [&>div:last-child]:width-full [&>div:last-child]:justify-start [&>div:last-child>button:last-child]:hidden',
+          className: `${styles.slideFromRight} fixed ![left:auto] right-[var(--padding-xlarge)] top-[var(--padding-xlarge)] ![bottom:auto] ![transform:none] [z-index:var(--foundation-portal-zindex,9999)] !width-[22.0625rem] !min-width-0 !max-width-[calc(100vw-var(--padding-xlarge)*2)] !min-height-2400 !padding-xlarge !bg-surface-100 !stroke-none [&>div:first-child]:hidden [&>div:last-child]:width-full [&>div:last-child]:justify-start [&>div:last-child>button:last-child]:hidden`,
         });
         return;
       }

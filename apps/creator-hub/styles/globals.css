@@ -5227,8 +5227,8 @@
 .\[bottom\:0\] {
   bottom: 0;
 }
-.\[bottom\:auto\] {
-  bottom: auto;
+.\!\[bottom\:auto\] {
+  bottom: auto !important;
 }
 .\[bottom\:var\(--gap-small\)\] {
   bottom: var(--gap-small);
@@ -5559,8 +5559,8 @@
 .\[left\:8px\] {
   left: 8px;
 }
-.\[left\:auto\] {
-  left: auto;
+.\!\[left\:auto\] {
+  left: auto !important;
 }
 .\[left\:calc\(var\(--license-hero-side-space\)_\+_\(var\(--license-hero-card-width\)_\+_var\(--license-hero-gap\)\)\)\] {
   left: calc(var(--license-hero-side-space) + (var(--license-hero-card-width) + var(--license-hero-gap)));
@@ -6033,8 +6033,8 @@
 .\[transform-origin\:bottom_left\] {
   transform-origin: bottom left;
 }
-.\[transform\:none\] {
-  transform: none;
+.\!\[transform\:none\] {
+  transform: none !important;
 }
 .\[transform\:rotate\(-15deg\)\] {
   transform: rotate(-15deg);
