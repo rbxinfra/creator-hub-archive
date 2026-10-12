@@ -7,14 +7,23 @@ type StudioEditPlaceLaunchOptions = {
   referrerId?: string;
 };
 
+type StudioEditPlaceLauncherOptions = {
+  /** Called when the Studio launch dialog closes, either dismissed or after Studio takes focus. */
+  onDialogClose?: () => void;
+};
+
 type StudioEditPlaceLauncher = {
   launch: (universeId: number, placeId: number, options?: StudioEditPlaceLaunchOptions) => void;
   dialog: React.ReactElement;
   isCompatible: boolean;
 };
 
-const useStudioEditPlaceLauncher = (): StudioEditPlaceLauncher => {
-  const { open, dialog, isCompatible } = useStudio();
+const useStudioEditPlaceLauncher = (
+  launcherOptions?: StudioEditPlaceLauncherOptions,
+): StudioEditPlaceLauncher => {
+  const { open, dialog, isCompatible } = useStudio(undefined, {
+    onDialogClose: launcherOptions?.onDialogClose,
+  });
 
   const launch = useCallback(
     (universeId: number, placeId: number, options?: StudioEditPlaceLaunchOptions) => {

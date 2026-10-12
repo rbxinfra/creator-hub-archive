@@ -1,3 +1,4 @@
+import type { ParsedUrlQuery } from 'node:querystring';
 import {
   PlacementRewardStatusEnum,
   PlacementStatusEnum,
@@ -15,6 +16,40 @@ export enum PlacementType {
 }
 
 export const SHOW_MANAGE_TOOLTIP_QUERY_PARAM = 'showManageTooltip';
+
+export const CREATE_PLACEMENT_TYPE_QUERY_PARAM = 'type';
+export const IN_GAME_TEMPLATE_QUERY_VALUE = 'template';
+
+/** Sent by Studio when it links out to create a placement, and echoed back on Open in Studio. */
+export interface StudioReferrer {
+  placeId: number;
+  referrerId: string;
+}
+
+const STUDIO_PLACE_ID_PATTERN = /^[1-9]\d*$/;
+// Echoed into the Studio protocol URL, whose `key:value` pairs are joined with `+`.
+const STUDIO_REFERRER_ID_PATTERN = /^[\w-]{1,64}$/;
+
+export const getStudioReferrer = (query: ParsedUrlQuery): StudioReferrer | undefined => {
+  const { placeId, referrerId } = query;
+  if (
+    typeof placeId !== 'string' ||
+    typeof referrerId !== 'string' ||
+    !STUDIO_PLACE_ID_PATTERN.test(placeId) ||
+    !STUDIO_REFERRER_ID_PATTERN.test(referrerId)
+  ) {
+    return undefined;
+  }
+  return { placeId: Number(placeId), referrerId };
+};
+
+export const MAX_PLACEMENT_NAME_LENGTH = 40;
+export const placementNameSpecialCharacters = ['&', '<', '>', '"', "'"];
+const placementNameSpecialCharactersRegex = new RegExp(
+  `[${placementNameSpecialCharacters.join('')}]`,
+);
+export const hasPlacementNameSpecialCharacters = (input: string) =>
+  placementNameSpecialCharactersRegex.test(input);
 
 export interface PlacementReward {
   productId: number;

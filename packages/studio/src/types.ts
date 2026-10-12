@@ -65,7 +65,7 @@ export type StudioDialogParams =
       task: EStudioTaskType.ViewAsset;
       assetId: string;
     };
-export type StudioDialogEvents = 'startAttempt' | 'startSuccess' | 'download';
+export type StudioDialogEvents = 'startAttempt' | 'startSuccess' | 'download' | 'close';
 export const AUTH_CODE_HASH_FAILED = 'hash_failed';
 export type StudioDialogEventHelpers = {
   getDownloadCode?: () => Promise<string | undefined>;

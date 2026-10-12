@@ -25,11 +25,15 @@ import {
 } from './studioHelpers';
 
 type TUseRbxStudioParameters = Parameters<typeof useRbxStudio>;
-const useStudio = (translations?: TUseRbxStudioParameters[0]) => {
+type TUseStudioOptions = {
+  onDialogClose?: () => void;
+};
+const useStudio = (translations?: TUseRbxStudioParameters[0], options?: TUseStudioOptions) => {
   const { user } = useAuthentication();
   const { locale } = useLocalization();
   const { translate } = useTranslation();
   const { trackerClient } = useEventTrackerProvider();
+  const onDialogClose = options?.onDialogClose;
 
   const dialogEventHandlers: TUseRbxStudioParameters[1] = {
     startAttempt: (params) => trackerClient.sendEvent(studioStartAttemptEventModel(params.task)),
@@ -57,6 +61,7 @@ const useStudio = (translations?: TUseRbxStudioParameters[0]) => {
         trackerClient.sendEvent(downloadStudioOpenOrDownloadEventModel());
       }
     },
+    close: () => onDialogClose?.(),
   };
 
   // default namespace is TranslationNamespace.Creations, which is already included in any page using AppLayout
@@ -73,7 +78,10 @@ const useStudio = (translations?: TUseRbxStudioParameters[0]) => {
   );
 
   const [experienceLockedDialogOpen, setExperienceLockedDialogOpen] = useState(false);
-  const closeExperienceLockedDialog = useCallback(() => setExperienceLockedDialogOpen(false), []);
+  const closeExperienceLockedDialog = useCallback(() => {
+    setExperienceLockedDialogOpen(false);
+    onDialogClose?.();
+  }, [onDialogClose]);
 
   type TOpenParameters = Parameters<typeof open>;
   const openWithContext = useCallback(

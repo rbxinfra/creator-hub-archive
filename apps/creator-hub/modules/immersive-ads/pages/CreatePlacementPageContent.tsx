@@ -4,10 +4,12 @@ import {
   PlacementRewardStatusEnum,
   type PlacementTypeDefaults,
 } from '@rbx/client-developer-ads-stats-api/v1';
+import { useFlag } from '@rbx/flags';
 import type { TStepperStep } from '@rbx/foundation-ui';
 import { Button, Divider, Stepper } from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { Alert, CircularProgress, Typography } from '@rbx/ui';
+import { isInGameTemplatePlacementEnabled } from '@generated/flags/immersiveAds';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import developerAdsStatsClient from '@modules/clients/developerAdsStats';
@@ -18,6 +20,9 @@ import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { creatorHub } from '@modules/miscellaneous/urls';
 import CreatePlacementProcessReceiptStep from '../components/CreatePlacementProcessReceiptStep';
 import CreatePlacementSetupStep from '../components/CreatePlacementSetupStep';
+import FinishInStudioDialog, {
+  type CreatedTemplatePlacement,
+} from '../components/FinishInStudioDialog';
 import { PlayWithRewardTestModeInfoDialog } from '../components/PlayWithRewardConfirmationDialog';
 import { EligibilityProvider, useEligibility } from '../contexts/EligibilityContext';
 import {
@@ -26,8 +31,12 @@ import {
   type UniverseAdsSettingsState,
 } from '../contexts/UniverseAdsSettingsContext';
 import {
+  CREATE_PLACEMENT_TYPE_QUERY_PARAM,
+  getStudioReferrer,
+  IN_GAME_TEMPLATE_QUERY_VALUE,
   PlacementType,
   SHOW_MANAGE_TOOLTIP_QUERY_PARAM,
+  hasPlacementNameSpecialCharacters,
   normalizePlacements,
   type Placement,
 } from '../types/placementTypes';
@@ -47,15 +56,17 @@ interface CreatePlacementFormProps {
   initialSettings: UniverseAdsSettingsState;
   pwrPlacement?: Placement;
   placementDefaults?: PlacementTypeDefaults;
+  isTemplate: boolean;
 }
 
 const CreatePlacementForm = ({
   initialSettings,
   pwrPlacement,
   placementDefaults,
+  isTemplate,
 }: CreatePlacementFormProps) => {
   const router = useRouter();
-  const { translate } = useTranslationWrapper(useTranslation());
+  const { translate, tPendingTranslation } = useTranslationWrapper(useTranslation());
   const { id: universeId } = useUniverseResource();
   const showSnackbarMessage = useSnackbarAlert();
 
@@ -86,6 +97,15 @@ const CreatePlacementForm = ({
   const [isExcludeLikelyPayers, setIsExcludeLikelyPayers] = useState(initialExcludeLikelyPayers);
   const [isCreating, setIsCreating] = useState(false);
   const [isTestModeInfoDialogOpen, setIsTestModeInfoDialogOpen] = useState(false);
+  const [placementName, setPlacementName] = useState('');
+  const [createdTemplatePlacement, setCreatedTemplatePlacement] = useState<
+    CreatedTemplatePlacement | undefined
+  >(undefined);
+  const isPlacementNameValid =
+    placementName.trim() !== '' && !hasPlacementNameSpecialCharacters(placementName);
+  // A template's cap is only saved when its type defaults enable frequency capping.
+  const showFrequencyCapping = !isTemplate || placementDefaults?.enableFrequencyCapping === true;
+  const isFrequencyCapValid = !showFrequencyCapping || isValidFrequencyCap(impressions);
   const productIds = useMemo(
     () => rewardItems.map((rewardItem) => rewardItem.productId),
     [rewardItems],
@@ -176,6 +196,81 @@ const CreatePlacementForm = ({
     setIsTestModeInfoDialogOpen(false);
     navigateToPlacementSettings();
   }, [navigateToPlacementSettings]);
+
+  const handleCreateTemplate = useCallback(async () => {
+    if (rewardItems.length === 0 || !isPlacementNameValid || !isFrequencyCapValid) {
+      return;
+    }
+
+    setIsCreating(true);
+    try {
+      const name = placementName.trim();
+      const createResponse = await developerAdsStatsClient.createPlacement({
+        createPlacementRequest: {
+          name,
+          universeId,
+          placementType: PlacementType.AdPlacement,
+        },
+      });
+      const newPlacementId = createResponse.placementId;
+      if (!newPlacementId) {
+        throw new Error('CreatePlacement did not return a placement ID');
+      }
+
+      await developerAdsStatsClient.setPlacementRewards({
+        adPlacementId: newPlacementId,
+        setPlacementRewardsRequest: { universeId, productIds },
+      });
+      // Creating an AdPlacement placement ignores `excludeLikelyPayers`, so settings are set here.
+      await developerAdsStatsClient.updatePlacement({
+        adPlacementId: newPlacementId,
+        updatePlacementRequest: {
+          universeId,
+          excludeLikelyPayers: isExcludeLikelyPayers,
+          isFrequencyCapEnabled: placementDefaults?.enableFrequencyCapping,
+          ...(placementDefaults?.enableFrequencyCapping && {
+            frequencyCapSettings: {
+              frequencyCapLimit: Number(impressions),
+              frequencyCapWindowMinutes: FREQUENCY_CAP_WINDOW_MINUTES,
+            },
+          }),
+        },
+      });
+
+      setCreatedTemplatePlacement({ id: newPlacementId, name, rewardItems });
+    } catch {
+      showSnackbarMessage(
+        'error',
+        translate(
+          translationKey(
+            'Description.SettingsUpdateError',
+            TranslationNamespace.ImmersiveAdsAnalytics,
+          ),
+        ),
+      );
+    } finally {
+      setIsCreating(false);
+    }
+  }, [
+    impressions,
+    isExcludeLikelyPayers,
+    isFrequencyCapValid,
+    isPlacementNameValid,
+    placementDefaults,
+    placementName,
+    productIds,
+    rewardItems,
+    showSnackbarMessage,
+    translate,
+    universeId,
+  ]);
+
+  const handleCloseFinishInStudioDialog = useCallback(() => {
+    setCreatedTemplatePlacement(undefined);
+    void router.replace(
+      `${creatorHub.dashboard.getMonetizationImmersiveAdsUrl(universeId)}?tab=PlacementSettings`,
+    );
+  }, [router, universeId]);
 
   const handleCreate = useCallback(async () => {
     if (rewardItems.length === 0 || !isValidFrequencyCap(impressions)) {
@@ -345,17 +440,28 @@ const CreatePlacementForm = ({
     universeId,
   ]);
 
+  const handleCreateForType = isTemplate ? handleCreateTemplate : handleCreate;
+
   return (
     <div className='flex flex-col gap-large'>
       {/* Page title */}
       <div className='flex flex-col gap-small'>
         <h1 className='text-heading-large margin-none'>
-          {translate(
-            translationKey(
-              'Title.PlayWithRewardCreationPage',
-              TranslationNamespace.ImmersiveAdsAnalytics,
-            ),
-          )}
+          {isTemplate
+            ? tPendingTranslation(
+                'Create an in-game placement',
+                'Page title for creating an In-game template rewarded placement',
+                translationKey(
+                  'Title.InGameTemplateCreationPage',
+                  TranslationNamespace.ImmersiveAdsAnalytics,
+                ),
+              )
+            : translate(
+                translationKey(
+                  'Title.PlayWithRewardCreationPage',
+                  TranslationNamespace.ImmersiveAdsAnalytics,
+                ),
+              )}
         </h1>
         <Typography variant='body1' color='secondary'>
           {translate(
@@ -384,6 +490,9 @@ const CreatePlacementForm = ({
             onRewardItemsChange={handleRewardItemsChange}
             maxRewardItems={placementDefaults?.maxProductIds}
             existingProductIds={productIds}
+            placementName={isTemplate ? placementName : undefined}
+            onPlacementNameChange={setPlacementName}
+            showFrequencyCapping={showFrequencyCapping}
           />
         )}
         {activeStep === PROCESS_RECEIPT_STEP && (
@@ -404,11 +513,13 @@ const CreatePlacementForm = ({
             <Button
               variant='Emphasis'
               size='Medium'
-              onClick={activeStep === PLACEMENT_SETUP_STEP ? handleNext : handleCreate}
+              onClick={activeStep === PLACEMENT_SETUP_STEP ? handleNext : handleCreateForType}
               isLoading={activeStep === PROCESS_RECEIPT_STEP && isCreating}
               isDisabled={
                 activeStep === PLACEMENT_SETUP_STEP
-                  ? rewardItems.length === 0 || !isValidFrequencyCap(impressions)
+                  ? rewardItems.length === 0 ||
+                    !isFrequencyCapValid ||
+                    (isTemplate && !isPlacementNameValid)
                   : isCreating
               }>
               {activeStep === PLACEMENT_SETUP_STEP
@@ -436,11 +547,18 @@ const CreatePlacementForm = ({
       {isTestModeInfoDialogOpen && (
         <PlayWithRewardTestModeInfoDialog onClose={handleCloseTestModeInfoDialog} />
       )}
+      {createdTemplatePlacement && (
+        <FinishInStudioDialog
+          placement={createdTemplatePlacement}
+          studioReferrer={getStudioReferrer(router.query)}
+          onClose={handleCloseFinishInStudioDialog}
+        />
+      )}
     </div>
   );
 };
 
-const CreatePlacementContent = () => {
+const CreatePlacementContent = ({ isTemplate }: { isTemplate: boolean }) => {
   const { translate } = useTranslationWrapper(useTranslation());
   const { state: universeAdsSettings } = useUniverseAdsSettings();
   const { id: universeId } = useUniverseResource();
@@ -490,7 +608,10 @@ const CreatePlacementContent = () => {
         if (cancelled) {
           return;
         }
-        const defaults = response.placementTypeDefaults?.[String(PlacementType.PlayWithReward)];
+        const defaults =
+          response.placementTypeDefaults?.[
+            String(isTemplate ? PlacementType.AdPlacement : PlacementType.PlayWithReward)
+          ];
         setPlacementDefaults(defaults);
       } catch {
         if (!cancelled) {
@@ -506,7 +627,7 @@ const CreatePlacementContent = () => {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [isTemplate]);
 
   if (universeAdsSettings.isLoading || isLoadingPlacements || isLoadingMetadata) {
     return <CircularProgress />;
@@ -530,25 +651,32 @@ const CreatePlacementContent = () => {
   return (
     <CreatePlacementForm
       initialSettings={universeAdsSettings}
-      pwrPlacement={pwrPlacement}
+      pwrPlacement={isTemplate ? undefined : pwrPlacement}
       placementDefaults={placementDefaults}
+      isTemplate={isTemplate}
     />
   );
 };
 
 const CreatePlacementGuard = () => {
+  const router = useRouter();
   const { eligibilityState } = useEligibility();
   const { isFetched, showPwRSettings } = eligibilityState;
+  const { ready: isTemplateFlagReady, value: inGameTemplateFlagValue } = useFlag(
+    isInGameTemplatePlacementEnabled,
+  );
+  const isTemplate =
+    router.query[CREATE_PLACEMENT_TYPE_QUERY_PARAM] === IN_GAME_TEMPLATE_QUERY_VALUE;
 
-  if (!isFetched) {
+  if (!router.isReady || !isFetched || (isTemplate && !isTemplateFlagReady)) {
     return <CircularProgress />;
   }
 
-  if (!showPwRSettings) {
+  if (!showPwRSettings || (isTemplate && !inGameTemplateFlagValue)) {
     return <PageNotFound />;
   }
 
-  return <CreatePlacementContent />;
+  return <CreatePlacementContent key={String(isTemplate)} isTemplate={isTemplate} />;
 };
 
 const CreatePlacementPageContent = () => {
@@ -565,4 +693,7 @@ const CreatePlacementPageContent = () => {
 
 export default withTranslation(CreatePlacementPageContent, [
   TranslationNamespace.ImmersiveAdsAnalytics,
+  // The Studio launch and experience locked dialogs behind Open in Studio read from these.
+  TranslationNamespace.Creations,
+  TranslationNamespace.Controls,
 ]);

@@ -4,6 +4,7 @@ import {
   PlacementRewardStatusEnum,
   UpdatePlacementRequestStatusEnum,
 } from '@rbx/client-developer-ads-stats-api/v1';
+import { useFlag } from '@rbx/flags';
 import {
   Button as FoundationButton,
   EducationalTooltip,
@@ -39,6 +40,7 @@ import {
   Alert,
   Tooltip,
 } from '@rbx/ui';
+import { isInGameTemplatePlacementEnabled } from '@generated/flags/immersiveAds';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import developerAdsStatsClient from '@modules/clients/developerAdsStats';
@@ -52,6 +54,8 @@ import RewardTable, { type RewardTableRow } from '../components/RewardTable';
 import StatusBadge from '../components/StatusBadge';
 import useModal from '../hooks/useModal';
 import {
+  CREATE_PLACEMENT_TYPE_QUERY_PARAM,
+  IN_GAME_TEMPLATE_QUERY_VALUE,
   PlacementType,
   PlacementStatus,
   SHOW_MANAGE_TOOLTIP_QUERY_PARAM,
@@ -191,7 +195,18 @@ const ImmersiveAdsPlacementTabContent: React.FC<ImmersiveAdsPlacementTabContentP
   } = useImmersiveAdsPageStyles();
   const translation = useTranslation();
   const { translate } = translation;
-  const { translate: translateKey, translateHTML } = useTranslationWrapper(translation);
+  const {
+    translate: translateKey,
+    translateHTML,
+    tPendingTranslation,
+  } = useTranslationWrapper(translation);
+  const { value: inGameTemplateFlagValue } = useFlag(isInGameTemplatePlacementEnabled);
+  const isInGameTemplateOn = inGameTemplateFlagValue ?? false;
+  const inGameTemplateLabel = tPendingTranslation(
+    'In-game template',
+    'Product type for a rewarded placement built from pre-made ad objects in Studio',
+    translationKey('Label.InGameTemplate', TranslationNamespace.ImmersiveAdsAnalytics),
+  );
   const inGameCustomLabel = translateKey(
     translationKey('Label.InGameCustom', TranslationNamespace.ImmersiveAdsAnalytics),
   );
@@ -209,6 +224,7 @@ const ImmersiveAdsPlacementTabContent: React.FC<ImmersiveAdsPlacementTabContentP
     maxProductIds?: number;
     maxInGamePlacements?: number;
     maxPlayWithRewardPlacements?: number;
+    maxTemplatePlacements?: number;
   }>({});
 
   useEffect(() => {
@@ -236,10 +252,13 @@ const ImmersiveAdsPlacementTabContent: React.FC<ImmersiveAdsPlacementTabContentP
           response.placementTypeDefaults?.[String(PlacementType.PlayWithReward)];
         const inGameDefaults =
           response.placementTypeDefaults?.[String(PlacementType.RewardedVideo)];
+        const templateDefaults =
+          response.placementTypeDefaults?.[String(PlacementType.AdPlacement)];
         setImmersiveAdsMetadata({
           maxProductIds: playWithRewardDefaults?.maxProductIds,
           maxPlayWithRewardPlacements: playWithRewardDefaults?.maxAllowedPlacements,
           maxInGamePlacements: inGameDefaults?.maxAllowedPlacements,
+          maxTemplatePlacements: templateDefaults?.maxAllowedPlacements,
         });
       } catch {
         // metadata is non-critical, fall through
@@ -254,7 +273,12 @@ const ImmersiveAdsPlacementTabContent: React.FC<ImmersiveAdsPlacementTabContentP
   const { isModalOpen, openModal, closeModal, modalContent } = useModal();
 
   const rewardedVideoPlacements = placements.filter(
-    (placement) => placement.type !== PlacementType.PlayWithReward,
+    (placement) =>
+      placement.type !== PlacementType.PlayWithReward &&
+      placement.type !== PlacementType.AdPlacement,
+  );
+  const templatePlacements = placements.filter(
+    (placement) => placement.type === PlacementType.AdPlacement,
   );
   const pwrPlacement = placements.find(
     (placement) => placement.type === PlacementType.PlayWithReward,
@@ -340,6 +364,13 @@ const ImmersiveAdsPlacementTabContent: React.FC<ImmersiveAdsPlacementTabContentP
     handlePlayWithRewardEdit();
     setIsCreateMenuOpen(false);
   }, [handlePlayWithRewardEdit]);
+
+  const handleCreateInGameTemplate = useCallback(() => {
+    void router.push(
+      `${createPlacementUrl}?${CREATE_PLACEMENT_TYPE_QUERY_PARAM}=${IN_GAME_TEMPLATE_QUERY_VALUE}`,
+    );
+    setIsCreateMenuOpen(false);
+  }, [createPlacementUrl, router]);
 
   const handleCreateInGameCustom = useCallback(() => {
     handleCreateClick();
@@ -451,6 +482,11 @@ const ImmersiveAdsPlacementTabContent: React.FC<ImmersiveAdsPlacementTabContentP
   const playWithRewardCount = pwrPlacement ? 1 : 0;
   const isMaxPlacementsReached = rewardedVideoPlacements.length >= maxInGamePlacements;
   const isMaxPlayWithRewardPlacementsReached = playWithRewardCount >= maxPlayWithRewardPlacements;
+  const { maxTemplatePlacements } = immersiveAdsMetadata;
+  const isMaxTemplatePlacementsReached =
+    maxTemplatePlacements != null &&
+    maxTemplatePlacements > 0 &&
+    templatePlacements.length >= maxTemplatePlacements;
   const isDisabled = isMaxPlacementsReached || rewardedVideoPlacements.length === 0;
   const numberFormatter = new Intl.NumberFormat();
   const withCountLabel = (label: string, count: number, max: number) =>
@@ -711,7 +747,31 @@ const ImmersiveAdsPlacementTabContent: React.FC<ImmersiveAdsPlacementTabContentP
     ),
   }));
 
-  const rewardedPlacementRows = [...playWithRewardRows, ...inExperienceRows];
+  const templateRows: RewardTableRow[] = templatePlacements.map((placement) => ({
+    key: placement.id,
+    name: <span className='text-body-medium'>{placement.name}</span>,
+    placementId: placement.id,
+    status: <StatusBadge type='placement' status={placement.status} />,
+    productType: <span className='text-body-medium'>{inGameTemplateLabel}</span>,
+    rewardItem: (
+      <span className='text-body-medium'>
+        {translateKey(
+          translationKey('Label.RewardItemCount', TranslationNamespace.ImmersiveAdsAnalytics),
+          {
+            active: String(
+              placement.rewards.filter(
+                (r) => r.status === PlacementRewardStatusEnum.REWARD_STATUS_ACTIVE,
+              ).length,
+            ),
+            total: String(placement.rewards.length),
+          },
+        )}
+      </span>
+    ),
+    lastUpdate: formatLastUpdate(placement.updatedTimestampMs),
+  }));
+
+  const rewardedPlacementRows = [...playWithRewardRows, ...templateRows, ...inExperienceRows];
 
   return (
     <div className={placementTabContainer}>
@@ -758,6 +818,29 @@ const ImmersiveAdsPlacementTabContent: React.FC<ImmersiveAdsPlacementTabContentP
                     disabled={isMaxPlayWithRewardPlacementsReached}
                     onSelect={handleCreateJoinWithReward}
                   />
+                  {isInGameTemplateOn && (
+                    <CreateMenuItem
+                      disabledReason={
+                        isMaxTemplatePlacementsReached
+                          ? translate('Tooltip.MaxPlacementReached')
+                          : ''
+                      }>
+                      <FoundationMenuItem
+                        value='in-game-template'
+                        title={inGameTemplateLabel}
+                        description={tPendingTranslation(
+                          'Pre-made ad objects in Studio',
+                          'Create menu description for the In-game template product type',
+                          translationKey(
+                            'Description.InGameTemplate',
+                            TranslationNamespace.ImmersiveAdsAnalytics,
+                          ),
+                        )}
+                        disabled={isMaxTemplatePlacementsReached}
+                        onSelect={handleCreateInGameTemplate}
+                      />
+                    </CreateMenuItem>
+                  )}
                   <CreateMenuItem disabledReason={getInExperienceTooltipTitle()}>
                     <FoundationMenuItem
                       value='in-game-custom'

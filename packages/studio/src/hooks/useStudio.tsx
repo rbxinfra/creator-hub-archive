@@ -89,12 +89,26 @@ const useStudio = (
 
     setDialogState(state);
   }, []);
-  const handleWindowBlur = useCallback(() => {
-    if (dialogStateRef.current === EDialogState.Download) {
-      onDialogParamsChange(undefined);
-      onDialogStateChange(undefined);
+  // Callers may pass a fresh handlers object every render; reading it through a ref keeps
+  // closeDialog, and with it the window blur listener, stable.
+  const eventHandlersRef = useRef(eventHandlers);
+  useEffect(() => {
+    eventHandlersRef.current = eventHandlers;
+  }, [eventHandlers]);
+  const closeDialog = useCallback(() => {
+    const params = paramsRef.current;
+    onDialogParamsChange(undefined);
+    onDialogStateChange(undefined);
+    if (typeof params !== 'undefined') {
+      eventHandlersRef.current?.close?.(params);
     }
   }, [onDialogParamsChange, onDialogStateChange]);
+
+  const handleWindowBlur = useCallback(() => {
+    if (dialogStateRef.current === EDialogState.Download) {
+      closeDialog();
+    }
+  }, [closeDialog]);
 
   useEffect(() => {
     window.addEventListener('blur', handleWindowBlur);
@@ -201,20 +215,14 @@ const useStudio = (
         )}
         {dialogState === EDialogState.Error && (
           <StudioDialog.Error
-            onClose={() => {
-              onDialogParamsChange(undefined);
-              onDialogStateChange(undefined);
-            }}
+            onClose={closeDialog}
             logoSrc={resources.logoSrc}
             translations={translations}
           />
         )}
         {dialogState === EDialogState.Download && (
           <StudioDialog.Download
-            onClose={() => {
-              onDialogParamsChange(undefined);
-              onDialogStateChange(undefined);
-            }}
+            onClose={closeDialog}
             onDownload={() => {
               if (typeof paramsRef.current !== 'undefined') {
                 eventHandlers?.download?.(paramsRef.current, { getDownloadCode });
@@ -228,13 +236,12 @@ const useStudio = (
       </Dialog>
     ),
     [
+      closeDialog,
       dialog,
       dialogState,
       getDownloadCode,
       downloadUrl,
       eventHandlers,
-      onDialogParamsChange,
-      onDialogStateChange,
       resources.logoSrc,
       translations,
     ],

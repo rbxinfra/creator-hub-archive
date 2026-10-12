@@ -17,6 +17,11 @@ import { translationKey } from '@modules/analytics-translations/wrapperFunctions
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { docs } from '@modules/miscellaneous/urls/creatorHub';
 import TableBase from '@modules/monetization-shared/table-v1/TableBase';
+import {
+  MAX_PLACEMENT_NAME_LENGTH,
+  hasPlacementNameSpecialCharacters,
+  placementNameSpecialCharacters,
+} from '../types/placementTypes';
 import type { RewardItem } from '../types/rewardTypes';
 import AddRewardItemModal from './AddRewardItemModal';
 import StatusBadge from './StatusBadge';
@@ -33,6 +38,10 @@ interface CreatePlacementSetupStepProps {
   onRewardItemsChange: (rewardItems: RewardItem[]) => void;
   maxRewardItems?: number;
   existingProductIds?: number[];
+  /** Shows an editable placement name field when set. */
+  placementName?: string;
+  onPlacementNameChange?: (value: string) => void;
+  showFrequencyCapping?: boolean;
 }
 
 const CreatePlacementSetupStep = ({
@@ -44,10 +53,18 @@ const CreatePlacementSetupStep = ({
   onRewardItemsChange,
   maxRewardItems = DEFAULT_MAX_REWARD_ITEMS,
   existingProductIds = EMPTY_PRODUCT_IDS,
+  placementName,
+  onPlacementNameChange,
+  showFrequencyCapping = true,
 }: CreatePlacementSetupStepProps) => {
-  const { translate } = useTranslationWrapper(useTranslation());
+  const { translate, tPendingTranslation } = useTranslationWrapper(useTranslation());
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
 
+  const placementNameLabel = translate(
+    translationKey('Heading.PlacementName', TranslationNamespace.ImmersiveAdsAnalytics),
+  );
+  const hasPlacementNameError =
+    placementName != null && hasPlacementNameSpecialCharacters(placementName);
   const rewardCount = rewardItems.length;
   const frequencyCap = Number(impressions);
   const hasFrequencyCapError = !Number.isInteger(frequencyCap) || frequencyCap <= 0;
@@ -70,6 +87,33 @@ const CreatePlacementSetupStep = ({
 
   return (
     <div className='flex flex-col gap-large padding-y-small'>
+      {placementName != null && (
+        <TextInput
+          variant='Standard'
+          size='Medium'
+          label={placementNameLabel}
+          placeholder={placementNameLabel}
+          value={placementName}
+          maxLength={MAX_PLACEMENT_NAME_LENGTH}
+          isRequired
+          onChange={(e) => onPlacementNameChange?.(e.target.value)}
+          hasError={hasPlacementNameError}
+          error={
+            hasPlacementNameError
+              ? tPendingTranslation(
+                  'We do not allow these characters for this field: {characters}',
+                  'Validation message under the placement name field; {characters} is a space-separated list of disallowed characters.',
+                  translationKey(
+                    'Error.PlacementNameInvalidCharacters',
+                    TranslationNamespace.ImmersiveAdsAnalytics,
+                  ),
+                  { characters: placementNameSpecialCharacters.join(' ') },
+                )
+              : undefined
+          }
+        />
+      )}
+
       {/* Reward items table */}
       <div className='flex flex-col gap-small'>
         <div className='flex flex-col gap-none'>
@@ -308,57 +352,62 @@ const CreatePlacementSetupStep = ({
         </div>
 
         {/* Frequency capping */}
-        <div className='flex flex-col gap-small'>
-          <div className='flex items-center gap-xsmall'>
-            <span className='text-title-large'>
-              {translate(
-                translationKey(
-                  'Title.FrequencyCapping',
-                  TranslationNamespace.ImmersiveAdsAnalytics,
-                ),
-              )}
-            </span>
-            <Tooltip
-              title={translate(
-                translationKey(
-                  'Description.FrequencyCapping',
-                  TranslationNamespace.ImmersiveAdsAnalytics,
-                ),
-              )}
-              position='right-center'
-              contentClassName='max-width-[250px] [font-weight:700]'>
-              <TooltipTrigger asChild>
-                <span className='inline-flex'>
-                  <Icon name='icon-regular-circle-i' size='Small' />
-                </span>
-              </TooltipTrigger>
-            </Tooltip>
-          </div>
+        {showFrequencyCapping && (
+          <div className='flex flex-col gap-small'>
+            <div className='flex items-center gap-xsmall'>
+              <span className='text-title-large'>
+                {translate(
+                  translationKey(
+                    'Title.FrequencyCapping',
+                    TranslationNamespace.ImmersiveAdsAnalytics,
+                  ),
+                )}
+              </span>
+              <Tooltip
+                title={translate(
+                  translationKey(
+                    'Description.FrequencyCapping',
+                    TranslationNamespace.ImmersiveAdsAnalytics,
+                  ),
+                )}
+                position='right-center'
+                contentClassName='max-width-[250px] [font-weight:700]'>
+                <TooltipTrigger asChild>
+                  <span className='inline-flex'>
+                    <Icon name='icon-regular-circle-i' size='Small' />
+                  </span>
+                </TooltipTrigger>
+              </Tooltip>
+            </div>
 
-          {/* Impressions row */}
-          <div className='flex items-center gap-small'>
-            <span className='text-title-medium'>
-              {translate(
-                translationKey('Label.Impressions', TranslationNamespace.ImmersiveAdsAnalytics),
-              )}
-            </span>
+            {/* Impressions row */}
+            <div className='flex items-center gap-small'>
+              <span className='text-title-medium'>
+                {translate(
+                  translationKey('Label.Impressions', TranslationNamespace.ImmersiveAdsAnalytics),
+                )}
+              </span>
+            </div>
+            <div className='flex items-center gap-small'>
+              <TextInput
+                variant='Standard'
+                size='Medium'
+                value={impressions}
+                onChange={(e) => onImpressionsChange(e.target.value)}
+                hasError={hasFrequencyCapError}
+                className='width-full max-width-[160px]'
+              />
+              <span className='text-body-medium content-muted'>
+                {translate(
+                  translationKey(
+                    'Label.ImpressionsUnit',
+                    TranslationNamespace.ImmersiveAdsAnalytics,
+                  ),
+                )}
+              </span>
+            </div>
           </div>
-          <div className='flex items-center gap-small'>
-            <TextInput
-              variant='Standard'
-              size='Medium'
-              value={impressions}
-              onChange={(e) => onImpressionsChange(e.target.value)}
-              hasError={hasFrequencyCapError}
-              className='width-full max-width-[160px]'
-            />
-            <span className='text-body-medium content-muted'>
-              {translate(
-                translationKey('Label.ImpressionsUnit', TranslationNamespace.ImmersiveAdsAnalytics),
-              )}
-            </span>
-          </div>
-        </div>
+        )}
       </div>
     </div>
   );
