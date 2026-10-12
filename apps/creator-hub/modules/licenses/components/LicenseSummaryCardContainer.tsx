@@ -1,5 +1,5 @@
 import type { FunctionComponent } from 'react';
-import React from 'react';
+import React, { useContext } from 'react';
 import type { LicenseResponse, LicenseType } from '@rbx/client-content-licensing-api/v1';
 import { useTranslation } from '@rbx/intl';
 import { Grid, Typography } from '@rbx/ui';
@@ -11,8 +11,14 @@ import {
 } from '@modules/ip/license-manager/components/KeyValuePair';
 import { getDauLicenseLabelFromEnum } from '@modules/ip/license-manager/utils/dauEnum';
 import { getMaturityRatingLabel } from '@modules/ip/license-manager/utils/maturityRating';
-import useGetIPListing from '../hooks/useGetIPListing';
+import SelectedCreatorContext from '../context/SelectedCreatorContext';
+import { useGetIPListing } from '../hooks/useGetIPListing';
+import { useLogCreatorLicenseRequestFailureOnce } from '../hooks/useLogCreatorLicenseRequestFailure';
 import { getCreatorEarningsRequirementText } from '../utils/creatorEarningsRequirementText';
+import {
+  CreatorLicenseRequestFailureOperation,
+  CreatorLicenseRequestFailureStep,
+} from '../utils/creatorLicenseRequestFailure';
 import { formatRoyaltyRate } from '../utils/format';
 import { licenseUsesExperienceMaturityRating } from '../utils/licenseUsesExperienceMaturityRating';
 import { getIsNonZeroRevShareFromLicense } from '../utils/revShare';
@@ -23,11 +29,12 @@ interface LicenseSummaryCardContainerProps {
   license: LicenseResponse;
   listingId: string;
   effectiveLicenseType: LicenseType;
+  licenseId?: string;
 }
 
 const LicenseSummaryCardContainer: FunctionComponent<
   React.PropsWithChildren<LicenseSummaryCardContainerProps>
-> = ({ license, listingId, effectiveLicenseType }) => {
+> = ({ license, listingId, effectiveLicenseType, licenseId }) => {
   const translation = useTranslation();
   const { translate } = translation;
   const { tPendingTranslation } = useTranslationWrapper(translation);
@@ -35,7 +42,16 @@ const LicenseSummaryCardContainer: FunctionComponent<
     classes: { summaryContainer },
   } = useCommonSummaryCardContainerStyles();
 
-  const { isPending, isError, data: listing } = useGetIPListing({ listingId });
+  const { selectedCreator } = useContext(SelectedCreatorContext);
+  const { isPending, isError, error: listingError, data: listing } = useGetIPListing({ listingId });
+
+  useLogCreatorLicenseRequestFailureOnce(isError ? listingError : null, {
+    step: CreatorLicenseRequestFailureStep.SubmitApplication,
+    operation: CreatorLicenseRequestFailureOperation.LoadLicenseListing,
+    licenseId: licenseId ?? license.id,
+    creatorId: selectedCreator?.creatorId,
+    creatorType: selectedCreator?.creatorType,
+  });
   const creatorEarningsRequirementText = getCreatorEarningsRequirementText(
     license,
     effectiveLicenseType,

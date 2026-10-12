@@ -3,6 +3,9 @@ import { useTranslation } from '@rbx/intl';
 import { Thumbnail2d } from '@rbx/thumbnails';
 import type { TTextFieldProps } from '@rbx/ui';
 import { TextField, CircularProgress, CancelIcon, FormHelperText, Button } from '@rbx/ui';
+import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
+import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useSalesAvenueProductInput } from '../hooks/useSalesAvenueProductInput';
 import {
   getSalesAvenueThumbnailSize,
@@ -30,11 +33,14 @@ export type SalesAvenueTextFieldProps = Omit<TTextFieldProps, 'onChange' | 'valu
   requiredErrorMessage?: string;
   showUnsubmittedError?: boolean;
   unsubmittedErrorMessage?: string;
+  onLookupFailure?: (error: unknown) => void;
 };
 
 export const SalesAvenueTextField = React.forwardRef<HTMLDivElement, SalesAvenueTextFieldProps>(
   function SalesAvenueTextField(props, ref) {
-    const { translate } = useTranslation();
+    const translation = useTranslation();
+    const { translate } = translation;
+    const { tPendingTranslation } = useTranslationWrapper(translation);
     const { classes } = useSalesAvenueTextFieldStyles();
 
     const {
@@ -48,6 +54,7 @@ export const SalesAvenueTextField = React.forwardRef<HTMLDivElement, SalesAvenue
       requiredErrorMessage,
       showUnsubmittedError = false,
       unsubmittedErrorMessage,
+      onLookupFailure,
       onBlur,
       onFocus,
       name,
@@ -108,6 +115,7 @@ export const SalesAvenueTextField = React.forwardRef<HTMLDivElement, SalesAvenue
       resolvedId: value?.id,
       onResolved: handleResolved,
       onError: setValidationError,
+      onLookupFailure,
       onPendingChange: handlePendingChange,
     });
 
@@ -130,12 +138,26 @@ export const SalesAvenueTextField = React.forwardRef<HTMLDivElement, SalesAvenue
           ? translate('Error.NoMatchingGamePass')
           : translate('Error.NoMatchingDeveloperProduct');
       }
+      if (validationErrorCode === 'lookup-failed') {
+        return productType === 'GamePass'
+          ? tPendingTranslation(
+              "Couldn't look up this game pass. Try again.",
+              'Error shown when looking up a game pass ID fails because the request itself failed.',
+              translationKey('Error.CouldNotLookUpGamePass', TranslationNamespace.Licenses),
+            )
+          : tPendingTranslation(
+              "Couldn't look up this developer product. Try again.",
+              'Error shown when looking up a developer product ID fails because the request itself failed.',
+              translationKey('Error.CouldNotLookUpDeveloperProduct', TranslationNamespace.Licenses),
+            );
+      }
       return undefined;
     }, [
       inputValue,
       productType,
       requiredErrorMessage,
       showRequiredError,
+      tPendingTranslation,
       translate,
       validationErrorCode,
       value,
@@ -175,7 +197,7 @@ export const SalesAvenueTextField = React.forwardRef<HTMLDivElement, SalesAvenue
           universeId != null &&
           !isLoading &&
           inputValue.trim().length > 0 &&
-          validationErrorCode === undefined
+          (validationErrorCode === undefined || validationErrorCode === 'lookup-failed')
         ) {
           handleAddClick();
         }
@@ -205,7 +227,9 @@ export const SalesAvenueTextField = React.forwardRef<HTMLDivElement, SalesAvenue
     const isResolved = !!value?.name;
     const isFieldDisabled = (disabled ?? false) || isLoading || universeId == null;
     const isAddDisabled =
-      isFieldDisabled || inputValue.trim().length === 0 || validationErrorCode !== undefined;
+      isFieldDisabled ||
+      inputValue.trim().length === 0 ||
+      (validationErrorCode !== undefined && validationErrorCode !== 'lookup-failed');
     const showClearAffordance =
       !isFieldDisabled && (isResolved || isLoading || inputValue.length > 0);
 

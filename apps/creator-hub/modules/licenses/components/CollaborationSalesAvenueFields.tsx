@@ -9,7 +9,12 @@ import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { dashboard } from '@modules/miscellaneous/urls/creatorHub';
 import SelectedCreatorContext from '../context/SelectedCreatorContext';
 import useCheckSalesAvenueLicenseRegistration from '../hooks/useCheckSalesAvenueLicenseRegistration';
+import { useLogCreatorLicenseRequestFailure } from '../hooks/useLogCreatorLicenseRequestFailure';
 import { toContentLicensingCreatorType } from '../utils/creatorContentType';
+import {
+  CreatorLicenseRequestFailureOperation,
+  CreatorLicenseRequestFailureStep,
+} from '../utils/creatorLicenseRequestFailure';
 import {
   getTotalResolvedSalesAvenues,
   hasResolvedSalesAvenue,
@@ -27,7 +32,10 @@ type SalesAvenueInputStatuses = {
   gamePass: SalesAvenueInputStatus;
 };
 
-type SalesAvenueFieldError = { kind: 'duplicate' } | { kind: 'registered'; licenseName: string };
+type SalesAvenueFieldError =
+  | { kind: 'duplicate' }
+  | { kind: 'registered'; licenseName: string }
+  | { kind: 'registrationCheckFailed' };
 
 type SalesAvenueFieldErrors = {
   developerProduct: SalesAvenueFieldError | null;
@@ -54,12 +62,16 @@ function getSalesAvenueFieldErrorMessage(
   fieldError: SalesAvenueFieldError | null,
   duplicateMessage: string,
   getRegisteredMessage: (licenseName: string) => string,
+  registrationCheckFailedMessage: string,
 ): string | undefined {
   if (fieldError?.kind === 'duplicate') {
     return duplicateMessage;
   }
   if (fieldError?.kind === 'registered') {
     return getRegisteredMessage(fieldError.licenseName);
+  }
+  if (fieldError?.kind === 'registrationCheckFailed') {
+    return registrationCheckFailedMessage;
   }
   return undefined;
 }
@@ -99,6 +111,7 @@ interface CollaborationSalesAvenueFieldsProps {
   showRequiredErrors?: boolean;
   showUnsubmittedErrors?: boolean;
   onUnsubmittedErrorReset?: () => void;
+  licenseId?: string;
 }
 
 const CollaborationSalesAvenueFields: FunctionComponent<CollaborationSalesAvenueFieldsProps> = ({
@@ -109,11 +122,13 @@ const CollaborationSalesAvenueFields: FunctionComponent<CollaborationSalesAvenue
   showRequiredErrors = false,
   showUnsubmittedErrors = false,
   onUnsubmittedErrorReset,
+  licenseId,
 }) => {
   const translation = useTranslation();
   const { translate } = translation;
   const { tPendingTranslation } = useTranslationWrapper(translation);
   const { selectedCreator } = useContext(SelectedCreatorContext);
+  const logFailure = useLogCreatorLicenseRequestFailure();
   const { mutateAsync: checkSalesAvenueLicenseRegistration } =
     useCheckSalesAvenueLicenseRegistration();
   const registrationRequestIdRef = useRef(0);
@@ -153,6 +168,11 @@ const CollaborationSalesAvenueFields: FunctionComponent<CollaborationSalesAvenue
       ),
       { licenseName },
     );
+  const registrationCheckFailedMessage = tPendingTranslation(
+    "Couldn't check whether this item is used in an existing license agreement. Try again.",
+    'Error shown when the creator license request flow cannot check whether a game pass or developer product is already used in a license agreement.',
+    translationKey('Error.CouldNotCheckLicenseRegistration', TranslationNamespace.Licenses),
+  );
   const developerProductsHref = useMemo(
     () =>
       universeId != null
@@ -250,8 +270,28 @@ const CollaborationSalesAvenueFields: FunctionComponent<CollaborationSalesAvenue
               productType,
               productId: selection.id,
             });
-          } catch {
-            occupyingLicenseName = null;
+          } catch (error) {
+            if (registrationRequestIdRef.current !== requestId) {
+              return;
+            }
+
+            logFailure(error, {
+              step: CreatorLicenseRequestFailureStep.SetLicenseRequirements,
+              operation: CreatorLicenseRequestFailureOperation.CheckSalesAvenueRegistration,
+              licenseId,
+              creatorId,
+              creatorType,
+              experienceId: universeId,
+            });
+            const emptyStatuses = { ...resolvingStatuses, [statusKey]: 'empty' as const };
+            setFieldErrors((current) => ({
+              ...current,
+              [statusKey]: { kind: 'registrationCheckFailed' },
+            }));
+            setInputStatuses(emptyStatuses);
+            notifyStateChange({ statuses: emptyStatuses });
+            remountSalesAvenueInput(productType);
+            return;
           }
         }
 
@@ -301,6 +341,8 @@ const CollaborationSalesAvenueFields: FunctionComponent<CollaborationSalesAvenue
     [
       checkSalesAvenueLicenseRegistration,
       inputStatuses,
+      licenseId,
+      logFailure,
       notifyStateChange,
       onChange,
       remountSalesAvenueInput,
@@ -323,6 +365,34 @@ const CollaborationSalesAvenueFields: FunctionComponent<CollaborationSalesAvenue
       handleSalesAvenueResolved(SalesAvenueProductType.GamePass, gamePass);
     },
     [handleSalesAvenueResolved],
+  );
+
+  const handleDeveloperProductLookupFailure = useCallback(
+    (lookupError: unknown) => {
+      logFailure(lookupError, {
+        step: CreatorLicenseRequestFailureStep.SetLicenseRequirements,
+        operation: CreatorLicenseRequestFailureOperation.LookupDeveloperProduct,
+        licenseId,
+        creatorId: selectedCreator?.creatorId,
+        creatorType: selectedCreator?.creatorType,
+        experienceId: universeId ?? undefined,
+      });
+    },
+    [licenseId, logFailure, selectedCreator?.creatorId, selectedCreator?.creatorType, universeId],
+  );
+
+  const handleGamePassLookupFailure = useCallback(
+    (lookupError: unknown) => {
+      logFailure(lookupError, {
+        step: CreatorLicenseRequestFailureStep.SetLicenseRequirements,
+        operation: CreatorLicenseRequestFailureOperation.LookupGamePass,
+        licenseId,
+        creatorId: selectedCreator?.creatorId,
+        creatorType: selectedCreator?.creatorType,
+        experienceId: universeId ?? undefined,
+      });
+    },
+    [licenseId, logFailure, selectedCreator?.creatorId, selectedCreator?.creatorType, universeId],
   );
 
   const handleRemoveDeveloperProduct = useCallback(
@@ -416,6 +486,7 @@ const CollaborationSalesAvenueFields: FunctionComponent<CollaborationSalesAvenue
             onChange={handleDeveloperProductResolved}
             onInputStatusChange={handleDeveloperProductInputStatusChange}
             onDuplicateErrorReset={clearFieldErrors}
+            onLookupFailure={handleDeveloperProductLookupFailure}
             disabled={inputsDisabled || isLookupPending}
             showRequiredError={showRequiredError && developerProductFieldError == null}
             requiredErrorMessage={translate('Error.CollaborationLicenseRevenueTargetRequired')}
@@ -426,6 +497,7 @@ const CollaborationSalesAvenueFields: FunctionComponent<CollaborationSalesAvenue
               developerProductFieldError,
               translate('Error.DuplicateCollaborationLicenseRevenueTarget'),
               alreadyRegisteredErrorMessage,
+              registrationCheckFailedMessage,
             )}
             fullWidth
           />
@@ -455,6 +527,7 @@ const CollaborationSalesAvenueFields: FunctionComponent<CollaborationSalesAvenue
             onChange={handleGamePassResolved}
             onInputStatusChange={handleGamePassInputStatusChange}
             onDuplicateErrorReset={clearFieldErrors}
+            onLookupFailure={handleGamePassLookupFailure}
             disabled={inputsDisabled || isLookupPending}
             showRequiredError={showRequiredError && gamePassFieldError == null}
             requiredErrorMessage={translate('Error.CollaborationLicenseRevenueTargetRequired')}
@@ -465,6 +538,7 @@ const CollaborationSalesAvenueFields: FunctionComponent<CollaborationSalesAvenue
               gamePassFieldError,
               translate('Error.DuplicateCollaborationLicenseRevenueTarget'),
               alreadyRegisteredErrorMessage,
+              registrationCheckFailedMessage,
             )}
             fullWidth
           />

@@ -18,6 +18,7 @@ interface CreatorPitchAttachmentsProps {
   onChange: CreatorPitchAttachmentsOnChange;
   showErrors?: boolean;
   isRequired?: boolean;
+  licenseId?: string;
 }
 
 /**
@@ -29,6 +30,7 @@ const CreatorPitchAttachments: FunctionComponent<CreatorPitchAttachmentsProps> =
   onChange,
   showErrors = false,
   isRequired = false,
+  licenseId,
 }) => {
   const { user } = useAuthentication();
   const inputId = useId();
@@ -41,6 +43,7 @@ const CreatorPitchAttachments: FunctionComponent<CreatorPitchAttachmentsProps> =
     attachments,
     onChange,
     userId: user?.id,
+    licenseId,
   });
 
   return (
@@ -60,6 +63,7 @@ const CreatorPitchAttachments: FunctionComponent<CreatorPitchAttachmentsProps> =
             data-testid='creator-pitch-attachments-upload'>
             {uploadButtonLabel}
           </Button>
+          {/* oxlint-disable-next-line react/forbid-elements -- Foundation Web has no file-picker input component. */}
           <input
             id={inputId}
             type='file'

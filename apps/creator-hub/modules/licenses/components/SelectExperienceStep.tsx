@@ -3,6 +3,8 @@ import { useState, useCallback, useContext, useMemo } from 'react';
 import type { LicenseResponse } from '@rbx/client-content-licensing-api/v1';
 import { useTranslation } from '@rbx/intl';
 import { Button, FormHelperText, Grid, Typography } from '@rbx/ui';
+import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
+import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { useAuthentication } from '@modules/authentication/providers';
 import { getDauLicenseLabelFromEnum } from '@modules/ip/license-manager/utils/dauEnum';
 import {
@@ -13,12 +15,19 @@ import { getMaturityRatingLabel } from '@modules/ip/license-manager/utils/maturi
 import type { Creator } from '@modules/miscellaneous/common';
 import { CreatorType } from '@modules/miscellaneous/common';
 import { PageLoading } from '@modules/miscellaneous/components';
+import FailureView from '@modules/miscellaneous/components/FailureView/FailureView';
 import { Flex } from '@modules/miscellaneous/components/Flex';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import useApplyToLicenseContainerStyles from '../containers/ApplyToLicenseContainer.styles';
 import SelectedCreatorContext from '../context/SelectedCreatorContext';
 import SelectedExperienceContext from '../context/SelectedExperienceContext';
 import { useGetUsersGroupRolesV2 } from '../hooks/useGetGroupsDetails';
+import { useLogCreatorLicenseRequestFailureOnce } from '../hooks/useLogCreatorLicenseRequestFailure';
 import { GROUP_OWNER_ROLESET_RANK } from '../utils/constants';
+import {
+  CreatorLicenseRequestFailureOperation,
+  CreatorLicenseRequestFailureStep,
+} from '../utils/creatorLicenseRequestFailure';
 import CreatorSelect from './CreatorSelect';
 import ExperienceSelector from './ExperienceSelector';
 
@@ -34,13 +43,39 @@ const SelectExperienceStep: FunctionComponent<SelectExperienceStepProps> = ({
   onCancel,
   license,
 }) => {
-  const { translate } = useTranslation();
+  const translation = useTranslation();
+  const { translate } = translation;
+  const { tPendingTranslation } = useTranslationWrapper(translation);
   const { classes } = useApplyToLicenseContainerStyles();
   const { selectedExperienceId, setSelectedExperienceId } = useContext(SelectedExperienceContext);
   const { selectedCreator, setSelectedCreator } = useContext(SelectedCreatorContext);
   const { user: authenticatedUser } = useAuthentication();
-  const { data: groupMemberships, isPending: isGroupsPending } = useGetUsersGroupRolesV2({
+  const {
+    data: groupMemberships,
+    isPending: isGroupsPending,
+    isError: isGroupsError,
+    error: groupsError,
+    refetch: refetchGroups,
+  } = useGetUsersGroupRolesV2({
     userId: authenticatedUser?.id,
+  });
+  const couldNotLoadGroupsTitle = tPendingTranslation(
+    "Couldn't load your groups",
+    'Title shown when the creator license request flow cannot load the groups the signed-in user belongs to.',
+    translationKey('Heading.CouldNotLoadGroups', TranslationNamespace.Licenses),
+  );
+  const couldNotLoadGroupsMessage = tPendingTranslation(
+    'Something went wrong while loading the groups you belong to. Try again.',
+    'Message shown when the creator license request flow cannot load the groups the signed-in user belongs to.',
+    translationKey('Message.CouldNotLoadGroups', TranslationNamespace.Licenses),
+  );
+
+  useLogCreatorLicenseRequestFailureOnce(isGroupsError ? groupsError : null, {
+    step: CreatorLicenseRequestFailureStep.SelectExperience,
+    operation: CreatorLicenseRequestFailureOperation.LoadGroupRoles,
+    licenseId: license.id,
+    creatorId: authenticatedUser?.id,
+    creatorType: authenticatedUser?.id != null ? CreatorType.User : undefined,
   });
 
   const { logOnce } = useLicenseManagerLoggerLogOnce();
@@ -92,6 +127,18 @@ const SelectExperienceStep: FunctionComponent<SelectExperienceStepProps> = ({
     },
     [setSelectedCreator, setSelectedExperienceId],
   );
+
+  if (isGroupsError) {
+    return (
+      <FailureView
+        title={couldNotLoadGroupsTitle}
+        message={couldNotLoadGroupsMessage}
+        onReload={() => {
+          void refetchGroups();
+        }}
+      />
+    );
+  }
 
   if (isGroupsPending || !currentCreator.creatorId) {
     return <PageLoading />;

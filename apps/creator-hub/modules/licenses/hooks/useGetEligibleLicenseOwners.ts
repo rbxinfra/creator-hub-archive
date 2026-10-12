@@ -12,6 +12,17 @@ export type LicenseOwnerCandidateKey = {
   creatorType: CreatorType;
 };
 
+export type EligibleLicenseOwnerFailure = {
+  error: unknown;
+  creatorId: number;
+  creatorType: CreatorType;
+};
+
+export type EligibleLicenseOwnersResult = {
+  eligibleCandidates: LicenseOwnerCandidateKey[];
+  partialFailure: EligibleLicenseOwnerFailure | null;
+};
+
 const STALE_TIME_MS = 5 * 60_000;
 /** Earnings are checked one creator at a time, so waves keep owners of many groups from flooding the endpoint. */
 const MAX_CONCURRENT_ELIGIBILITY_REQUESTS = 5;
@@ -56,9 +67,9 @@ const useGetEligibleLicenseOwners = ({
 }: UseGetEligibleLicenseOwnersParams) => {
   return useQuery({
     queryKey: getEligibleLicenseOwnersQueryKey(minimumEarningsBucket, candidates),
-    queryFn: async () => {
+    queryFn: async (): Promise<EligibleLicenseOwnersResult> => {
       const eligibleCandidates: LicenseOwnerCandidateKey[] = [];
-      const failures: unknown[] = [];
+      const failures: EligibleLicenseOwnerFailure[] = [];
 
       for (let index = 0; index < candidates.length; index += MAX_CONCURRENT_ELIGIBILITY_REQUESTS) {
         const wave = candidates.slice(index, index + MAX_CONCURRENT_ELIGIBILITY_REQUESTS);
@@ -77,9 +88,17 @@ const useGetEligibleLicenseOwners = ({
           }),
         );
 
-        waveResults.forEach((waveResult) => {
+        waveResults.forEach((waveResult, waveIndex) => {
+          const candidate = wave[waveIndex];
+          if (candidate == null) {
+            return;
+          }
           if (waveResult.status === 'rejected') {
-            failures.push(waveResult.reason);
+            failures.push({
+              error: waveResult.reason,
+              creatorId: candidate.creatorId,
+              creatorType: candidate.creatorType,
+            });
           } else if (waveResult.value != null) {
             eligibleCandidates.push(waveResult.value);
           }
@@ -90,11 +109,15 @@ const useGetEligibleLicenseOwners = ({
       // eligibility list reads as "none of your accounts qualify" and dead-ends the step. When no
       // account resolved as eligible, a failed check may be hiding one that does, so surface a
       // retryable error instead.
-      if (failures.length > 0 && eligibleCandidates.length === 0) {
-        throw failures[0];
+      const partialFailure = failures[0] ?? null;
+      if (partialFailure != null && eligibleCandidates.length === 0) {
+        throw partialFailure.error;
       }
 
-      return eligibleCandidates;
+      return {
+        eligibleCandidates,
+        partialFailure: eligibleCandidates.length > 0 ? partialFailure : null,
+      };
     },
     enabled: enabled && candidates.length > 0,
     staleTime: STALE_TIME_MS,

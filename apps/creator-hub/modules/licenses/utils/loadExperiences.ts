@@ -6,6 +6,10 @@ import { attemptNetworkRequestWithRetry } from '@modules/clients/utils';
 import { Audience } from '@modules/creations/common/audiences';
 import type { CreatorType } from '@modules/miscellaneous/common';
 import { Asset, Item } from '@modules/miscellaneous/common';
+import {
+  CreatorLicenseRequestFailureOperation,
+  LicenseRequestDependencyError,
+} from './creatorLicenseRequestFailure';
 
 export interface LoadExperiencesParameters {
   licenseId: string;
@@ -40,6 +44,41 @@ export interface ExperienceData {
   creatorType?: CreatorType;
 }
 
+async function listEligibleContents(
+  parameters: LoadExperiencesParameters,
+  contentType: 'Universe',
+  pageToken: string | undefined,
+) {
+  try {
+    return await attemptNetworkRequestWithRetry(() =>
+      contentLicensingClient.listEligibleContentsByLicense(
+        parameters.licenseId,
+        contentType,
+        parameters.loadPageSize,
+        pageToken,
+        parameters.creatorId.toString(),
+        parameters.creatorType,
+      ),
+    );
+  } catch (error) {
+    throw new LicenseRequestDependencyError(
+      CreatorLicenseRequestFailureOperation.LoadEligibleExperiences,
+      error,
+    );
+  }
+}
+
+async function getUniverseDetails(universeIds: number[]) {
+  try {
+    return await developClient.getUniversesDetails(universeIds);
+  } catch (error) {
+    throw new LicenseRequestDependencyError(
+      CreatorLicenseRequestFailureOperation.LoadUniverseDetails,
+      error,
+    );
+  }
+}
+
 /**
  * Fetches eligible universe IDs for the license from the content licensing API
  */
@@ -51,16 +90,7 @@ async function fetchEligibleUniverseIds(parameters: LoadExperiencesParameters): 
 
   const pageToken = parameters.pageIndex ?? parameters.cursor;
 
-  const eligibleContents = await attemptNetworkRequestWithRetry(() =>
-    contentLicensingClient.listEligibleContentsByLicense(
-      parameters.licenseId,
-      contentType,
-      parameters.loadPageSize,
-      pageToken,
-      parameters.creatorId.toString(),
-      parameters.creatorType,
-    ),
-  );
+  const eligibleContents = await listEligibleContents(parameters, contentType, pageToken);
 
   // Convert the contentId which is a string to a number
   const universeIds =
@@ -161,7 +191,7 @@ async function loadExperiences(
     };
   }
 
-  const universeDetails = await developClient.getUniversesDetails(universeIdsInOrder);
+  const universeDetails = await getUniverseDetails(universeIdsInOrder);
   const formattedData =
     universeDetails.data?.map((universe) =>
       transformUniverseToExperienceData(universe, parameters.enableAudiencesReplacement === true),

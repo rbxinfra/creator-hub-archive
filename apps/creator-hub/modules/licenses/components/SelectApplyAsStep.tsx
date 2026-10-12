@@ -8,6 +8,7 @@ import { Button, Grid, Typography, Tooltip } from '@rbx/ui';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { useAuthentication } from '@modules/authentication/providers';
+import { CreatorType } from '@modules/miscellaneous/common';
 import type Creator from '@modules/miscellaneous/common/interfaces/Creator';
 import { PageLoading } from '@modules/miscellaneous/components';
 import FailureView from '@modules/miscellaneous/components/FailureView/FailureView';
@@ -15,7 +16,12 @@ import { Flex } from '@modules/miscellaneous/components/Flex';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import SelectedCreatorContext from '../context/SelectedCreatorContext';
 import useApplyAsLicenseOwners from '../hooks/useApplyAsLicenseOwners';
+import { useLogCreatorLicenseRequestFailureOnce } from '../hooks/useLogCreatorLicenseRequestFailure';
 import { getCreatorEarningsRequirementText } from '../utils/creatorEarningsRequirementText';
+import {
+  CreatorLicenseRequestFailureOperation,
+  CreatorLicenseRequestFailureStep,
+} from '../utils/creatorLicenseRequestFailure';
 import CreatorSelect from './CreatorSelect';
 
 /** Full width on narrow screens, fixed width once there is room; literals required for Tailwind JIT. */
@@ -67,12 +73,62 @@ const SelectApplyAsStep: FunctionComponent<SelectApplyAsStepProps> = ({
     currentCreator,
     isPending,
     error,
+    errorOperation,
+    earningsPartialFailure,
     refetch,
   } = useApplyAsLicenseOwners({
     user: authenticatedUser,
     selectedCreator,
     minimumEarningsBucket,
     hasMinimumEarningsRequirement,
+  });
+
+  const couldNotLoadGroupsTitle = tPendingTranslation(
+    "Couldn't load your groups",
+    'Title shown when the creator license request flow cannot load the groups the signed-in user belongs to.',
+    translationKey('Heading.CouldNotLoadGroups', TranslationNamespace.Licenses),
+  );
+  const couldNotLoadGroupsMessage = tPendingTranslation(
+    'Something went wrong while loading the groups you belong to. Try again.',
+    'Message shown when the creator license request flow cannot load the groups the signed-in user belongs to.',
+    translationKey('Message.CouldNotLoadGroups', TranslationNamespace.Licenses),
+  );
+  const couldNotVerifyGroupOwnershipTitle = tPendingTranslation(
+    "Couldn't verify group ownership",
+    'Title shown when the creator license request flow cannot check which groups the signed-in user owns.',
+    translationKey('Heading.CouldNotVerifyGroupOwnership', TranslationNamespace.Licenses),
+  );
+  const couldNotVerifyGroupOwnershipMessage = tPendingTranslation(
+    'Something went wrong while checking which groups you own. Try again.',
+    'Message shown when the creator license request flow cannot check which groups the signed-in user owns.',
+    translationKey('Message.CouldNotVerifyGroupOwnership', TranslationNamespace.Licenses),
+  );
+  const couldNotCheckEarningsTitle = tPendingTranslation(
+    "Couldn't check eligibility",
+    'Title shown when the creator license request flow cannot check Marketplace earnings eligibility.',
+    translationKey('Heading.CouldNotCheckEarnings', TranslationNamespace.Licenses),
+  );
+  const couldNotCheckEarningsMessage = tPendingTranslation(
+    'Something went wrong while checking Marketplace earnings. Try again.',
+    'Message shown when the creator license request flow cannot check Marketplace earnings eligibility.',
+    translationKey('Message.CouldNotCheckEarnings', TranslationNamespace.Licenses),
+  );
+
+  const failureContext = {
+    step: CreatorLicenseRequestFailureStep.SelectApplyAs,
+    licenseId: license.id,
+    creatorId: authenticatedUser?.id,
+    creatorType: authenticatedUser?.id != null ? CreatorType.User : undefined,
+  };
+  useLogCreatorLicenseRequestFailureOnce(error, {
+    ...failureContext,
+    operation: errorOperation ?? CreatorLicenseRequestFailureOperation.LoadGroupRoles,
+  });
+  useLogCreatorLicenseRequestFailureOnce(earningsPartialFailure?.error ?? null, {
+    ...failureContext,
+    operation: CreatorLicenseRequestFailureOperation.CheckMarketplaceEarningsPartial,
+    creatorId: earningsPartialFailure?.creatorId ?? failureContext.creatorId,
+    creatorType: earningsPartialFailure?.creatorType ?? failureContext.creatorType,
   });
 
   const onSelectCreator = useCallback(
@@ -96,13 +152,17 @@ const SelectApplyAsStep: FunctionComponent<SelectApplyAsStepProps> = ({
   }
 
   if (error) {
-    return (
-      <FailureView
-        title={translate('Heading.FailedToLoadPage')}
-        message={translate('Message.FailedToLoadPage')}
-        onReload={refetch}
-      />
-    );
+    let failureTitle = couldNotLoadGroupsTitle;
+    let failureMessage = couldNotLoadGroupsMessage;
+    if (errorOperation === CreatorLicenseRequestFailureOperation.LoadGroupOwnership) {
+      failureTitle = couldNotVerifyGroupOwnershipTitle;
+      failureMessage = couldNotVerifyGroupOwnershipMessage;
+    } else if (errorOperation === CreatorLicenseRequestFailureOperation.CheckMarketplaceEarnings) {
+      failureTitle = couldNotCheckEarningsTitle;
+      failureMessage = couldNotCheckEarningsMessage;
+    }
+
+    return <FailureView title={failureTitle} message={failureMessage} onReload={refetch} />;
   }
 
   return (

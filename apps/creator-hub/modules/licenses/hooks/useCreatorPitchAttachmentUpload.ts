@@ -1,16 +1,24 @@
 import type { ChangeEvent } from 'react';
-import { createElement, useCallback, useEffect, useMemo, useRef } from 'react';
+import { createElement, useCallback, useContext, useEffect, useMemo, useRef } from 'react';
 import { Alert } from '@rbx/ui';
 import useIpSnackbar from '@modules/ip/hooks/useIpSnackbar';
+import { CreatorType } from '@modules/miscellaneous/common';
 import { AssetsUploadOperationStatus } from '@modules/react-query/assetsUpload/assetsUploadOperationStatusTypes';
 import useAssetsUploadOperationStatusPolling from '@modules/react-query/assetsUpload/useAssetsUploadOperationStatusPolling';
+import SelectedCreatorContext from '../context/SelectedCreatorContext';
+import SelectedExperienceContext from '../context/SelectedExperienceContext';
 import useCreatorPitchAttachmentLabels from '../hooks/useCreatorPitchAttachmentLabels';
+import { useLogCreatorLicenseRequestFailure } from '../hooks/useLogCreatorLicenseRequestFailure';
 import useUploadCreatorPitchImageMutation from '../hooks/useUploadCreatorPitchImageMutation';
 import {
   CreatorPitchAttachmentErrorType,
   CreatorPitchAttachmentStatus,
   MAX_CREATOR_PITCH_ATTACHMENT_COUNT,
 } from '../utils/constants';
+import {
+  CreatorLicenseRequestFailureOperation,
+  CreatorLicenseRequestFailureStep,
+} from '../utils/creatorLicenseRequestFailure';
 import type {
   CreatorPitchAttachment,
   CreatorPitchAttachmentsOnChange,
@@ -27,6 +35,7 @@ interface UseCreatorPitchAttachmentUploadParams {
   attachments: CreatorPitchAttachment[];
   onChange: CreatorPitchAttachmentsOnChange;
   userId: number | undefined;
+  licenseId?: string;
 }
 
 const isResumablePitchAttachmentUpload = (
@@ -38,10 +47,14 @@ const useCreatorPitchAttachmentUpload = ({
   attachments,
   onChange,
   userId,
+  licenseId,
 }: UseCreatorPitchAttachmentUploadParams) => {
   const { mutateAsync: createUploadOperation } = useUploadCreatorPitchImageMutation();
   const { getAttachmentErrorTextForType } = useCreatorPitchAttachmentLabels();
   const { enqueueWithDefaults } = useIpSnackbar();
+  const { selectedCreator } = useContext(SelectedCreatorContext);
+  const { selectedExperienceId } = useContext(SelectedExperienceContext);
+  const logFailure = useLogCreatorLicenseRequestFailure();
   const { addOperationId, getUploadStatus, uploadingOperationIds, moderatingOperationIds } =
     useAssetsUploadOperationStatusPolling();
   const pendingUploadAttachmentIds = useRef(new Set<string>());
@@ -49,12 +62,23 @@ const useCreatorPitchAttachmentUpload = ({
 
   // Failed images are dropped from the list, so the error is only surfaced as a toast.
   const reportAttachmentError = useCallback(
-    (attachmentId: string, errorType: CreatorPitchAttachmentErrorType) => {
+    (attachmentId: string, errorType: CreatorPitchAttachmentErrorType, error?: unknown) => {
       if (reportedFailedAttachmentIds.current.has(attachmentId)) {
         return;
       }
 
       reportedFailedAttachmentIds.current.add(attachmentId);
+      if (errorType === CreatorPitchAttachmentErrorType.UploadFailed) {
+        logFailure(error ?? new Error('Pitch image upload failed'), {
+          step: CreatorLicenseRequestFailureStep.SelectCreationReadiness,
+          operation: CreatorLicenseRequestFailureOperation.UploadPitchImage,
+          licenseId,
+          creatorId: selectedCreator?.creatorId ?? userId,
+          creatorType:
+            selectedCreator?.creatorType ?? (userId != null ? CreatorType.User : undefined),
+          experienceId: selectedExperienceId ?? undefined,
+        });
+      }
       enqueueWithDefaults({
         children: createElement(
           Alert,
@@ -63,7 +87,16 @@ const useCreatorPitchAttachmentUpload = ({
         ),
       });
     },
-    [enqueueWithDefaults, getAttachmentErrorTextForType],
+    [
+      enqueueWithDefaults,
+      getAttachmentErrorTextForType,
+      licenseId,
+      logFailure,
+      selectedCreator?.creatorId,
+      selectedCreator?.creatorType,
+      selectedExperienceId,
+      userId,
+    ],
   );
 
   const operationIdsToResume = useMemo(
@@ -83,29 +116,37 @@ const useCreatorPitchAttachmentUpload = ({
   }, [addOperationId, operationIdsToResume]);
 
   useEffect(() => {
-    const failedAttachments = new Map<string, CreatorPitchAttachmentErrorType>();
+    const failedAttachments = new Map<
+      string,
+      { errorType: CreatorPitchAttachmentErrorType; error?: unknown }
+    >();
 
     attachments.forEach((attachment) => {
       if (attachment.operationId == null) {
         return;
       }
 
-      const { status } = getUploadStatus(attachment.operationId);
+      const uploadStatus = getUploadStatus(attachment.operationId);
       if (
-        status === AssetsUploadOperationStatus.UploadFailed ||
-        status === AssetsUploadOperationStatus.UploadTimedOut
+        uploadStatus.status === AssetsUploadOperationStatus.UploadFailed ||
+        uploadStatus.status === AssetsUploadOperationStatus.UploadTimedOut
       ) {
-        failedAttachments.set(attachment.id, CreatorPitchAttachmentErrorType.UploadFailed);
+        failedAttachments.set(attachment.id, {
+          errorType: CreatorPitchAttachmentErrorType.UploadFailed,
+          error: new Error(uploadStatus.errorMessage ?? 'Pitch image upload failed'),
+        });
         return;
       }
 
-      if (status === AssetsUploadOperationStatus.Rejected) {
-        failedAttachments.set(attachment.id, CreatorPitchAttachmentErrorType.Moderated);
+      if (uploadStatus.status === AssetsUploadOperationStatus.Rejected) {
+        failedAttachments.set(attachment.id, {
+          errorType: CreatorPitchAttachmentErrorType.Moderated,
+        });
       }
     });
 
-    failedAttachments.forEach((errorType, attachmentId) => {
-      reportAttachmentError(attachmentId, errorType);
+    failedAttachments.forEach(({ errorType, error }, attachmentId) => {
+      reportAttachmentError(attachmentId, errorType, error);
       pendingUploadAttachmentIds.current.delete(attachmentId);
     });
 
@@ -169,10 +210,10 @@ const useCreatorPitchAttachmentUpload = ({
         if (attachmentStillExists) {
           addOperationId(operationId);
         }
-      } catch {
+      } catch (error) {
         if (pendingUploadAttachmentIds.current.has(attachmentId)) {
           pendingUploadAttachmentIds.current.delete(attachmentId);
-          reportAttachmentError(attachmentId, CreatorPitchAttachmentErrorType.UploadFailed);
+          reportAttachmentError(attachmentId, CreatorPitchAttachmentErrorType.UploadFailed, error);
         }
 
         onChange((previousAttachments) => {

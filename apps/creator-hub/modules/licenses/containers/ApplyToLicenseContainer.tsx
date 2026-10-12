@@ -33,12 +33,17 @@ import SubmitApplicationStep from '../components/SubmitApplicationStep';
 import SelectedCreatorContext from '../context/SelectedCreatorContext';
 import SelectedExperienceContext from '../context/SelectedExperienceContext';
 import useGetPublicLicenseById from '../hooks/useGetPublicLicenseById';
+import { useLogCreatorLicenseRequestFailureOnce } from '../hooks/useLogCreatorLicenseRequestFailure';
 import {
   EXPLORE_LICENSES_WITH_ATTRIBUTION,
   EXPLORE_LISTING_DETAILS_WITH_ATTRIBUTION,
   LICENSE_REQUEST_RETURN_TO_QUERY,
   LicenseRequestCancelReturnTo,
 } from '../urls';
+import {
+  CreatorLicenseRequestFailureOperation,
+  CreatorLicenseRequestFailureStep,
+} from '../utils/creatorLicenseRequestFailure';
 import type { CreatorPitchAttachment } from '../utils/creatorPitchAttachmentTypes';
 import { isAvatarLicenseApplyFlow } from '../utils/isAvatarLicenseApplyFlow';
 import { getEffectiveLicenseTypeForDisplay } from '../utils/licenseTypeTranslationKeys';
@@ -210,7 +215,37 @@ const ApplyToLicenseContainer: FunctionComponent<ApplyToLicenseContainerProps> =
     return { selectedCreator: selectedCreator ?? defaultCreator, setSelectedCreator };
   }, [authenticatedUser, selectedCreator, setSelectedCreator]);
 
-  const { isPending, isError, data: license } = useGetPublicLicenseById({ licenseId });
+  const {
+    isPending,
+    isError,
+    error: licenseLoadError,
+    data: license,
+    refetch: refetchLicense,
+  } = useGetPublicLicenseById({ licenseId });
+  const isLicenseRequestReady =
+    isFetched && isInGameSalesLicensingFlagReady && isAvatarItemLicensingFlagReady && !isPending;
+  const emptyLicenseError = useMemo(() => new Error('License response was empty'), []);
+  const couldNotLoadLicenseTitle = tPendingTranslation(
+    "Couldn't load this license",
+    'Title shown when the creator license request page cannot load the license being requested.',
+    translationKey('Heading.CouldNotLoadLicense', TranslationNamespace.Licenses),
+  );
+  const couldNotLoadLicenseMessage = tPendingTranslation(
+    'Something went wrong while loading this license. Try again.',
+    'Message shown when the creator license request page cannot load the license being requested.',
+    translationKey('Message.CouldNotLoadLicense', TranslationNamespace.Licenses),
+  );
+
+  useLogCreatorLicenseRequestFailureOnce(
+    isLicenseRequestReady && (isError || !license) ? (licenseLoadError ?? emptyLicenseError) : null,
+    {
+      step: CreatorLicenseRequestFailureStep.LoadLicense,
+      operation: CreatorLicenseRequestFailureOperation.LoadPublicLicense,
+      licenseId,
+      creatorId: authenticatedUser?.id,
+      creatorType: authenticatedUser?.id != null ? CreatorType.User : undefined,
+    },
+  );
 
   const effectiveLicenseType = getEffectiveLicenseTypeForDisplay(
     license?.licenseType,
@@ -327,8 +362,11 @@ const ApplyToLicenseContainer: FunctionComponent<ApplyToLicenseContainerProps> =
   if (isError || !license) {
     return (
       <FailureView
-        title={translate('Heading.FailedToLoadPage')}
-        message={translate('Message.FailedToLoadPage')}
+        title={couldNotLoadLicenseTitle}
+        message={couldNotLoadLicenseMessage}
+        onReload={() => {
+          void refetchLicense();
+        }}
       />
     );
   }
@@ -359,6 +397,7 @@ const ApplyToLicenseContainer: FunctionComponent<ApplyToLicenseContainerProps> =
           )}
           {activeStepKey === 'SelectCreationReadiness' && (
             <SelectCreationReadinessStep
+              licenseId={license.id ?? undefined}
               revShareValue={license.royaltyRate ?? 0}
               isRevShareNowTimingPreferred={
                 isRevShareNowTimingPreferred ?? license.enableMonetization
@@ -384,6 +423,7 @@ const ApplyToLicenseContainer: FunctionComponent<ApplyToLicenseContainerProps> =
           )}
           {activeStepKey === 'SetLicenseRequirements' && (
             <SetLicenseRequirementsStep
+              licenseId={license.id ?? undefined}
               revShareValue={license.royaltyRate ?? 0}
               isRevShareNowTimingPreferred={
                 isRevShareNowTimingPreferred ?? license.enableMonetization

@@ -3,9 +3,11 @@ import type { CreatorEarningsBucket } from '@rbx/client-content-licensing-api/v1
 import type { TUser } from '@modules/authentication/types';
 import CreatorType from '@modules/miscellaneous/common/enums/Creator';
 import type Creator from '@modules/miscellaneous/common/interfaces/Creator';
+import { CreatorLicenseRequestFailureOperation } from '../utils/creatorLicenseRequestFailure';
 import { toLicenseOwnerGroup } from '../utils/toLicenseOwnerGroup';
 import useGetEligibleLicenseOwners, {
   isEligibleLicenseOwner,
+  type EligibleLicenseOwnerFailure,
   type LicenseOwnerCandidateKey,
 } from './useGetEligibleLicenseOwners';
 import { useGetUsersGroupRolesV2 } from './useGetGroupsDetails';
@@ -78,7 +80,7 @@ const useApplyAsLicenseOwners = ({
     [ownerCandidates],
   );
   const {
-    data: eligibleKeys,
+    data: eligibleLicenseOwners,
     isPending: isEligibilityPending,
     error: eligibilityError,
     refetch: refetchEligibility,
@@ -91,9 +93,11 @@ const useApplyAsLicenseOwners = ({
   const eligibleCreators = useMemo(
     () =>
       hasMinimumEarningsRequirement
-        ? ownerCandidates.filter((candidate) => isEligibleLicenseOwner(candidate, eligibleKeys))
+        ? ownerCandidates.filter((candidate) =>
+            isEligibleLicenseOwner(candidate, eligibleLicenseOwners?.eligibleCandidates),
+          )
         : ownerCandidates,
-    [eligibleKeys, hasMinimumEarningsRequirement, ownerCandidates],
+    [eligibleLicenseOwners?.eligibleCandidates, hasMinimumEarningsRequirement, ownerCandidates],
   );
   const currentCreator =
     eligibleCreators.find(
@@ -120,6 +124,18 @@ const useApplyAsLicenseOwners = ({
     void Promise.all([refetchGroups(), refetchOwnership(), refetchEligibility()]);
   }, [refetchEligibility, refetchGroups, refetchOwnership]);
 
+  const error = groupsError ?? ownershipError ?? eligibilityError;
+  let errorOperation: CreatorLicenseRequestFailureOperation | null = null;
+  if (groupsError) {
+    errorOperation = CreatorLicenseRequestFailureOperation.LoadGroupRoles;
+  } else if (ownershipError) {
+    errorOperation = CreatorLicenseRequestFailureOperation.LoadGroupOwnership;
+  } else if (eligibilityError) {
+    errorOperation = CreatorLicenseRequestFailureOperation.CheckMarketplaceEarnings;
+  }
+  const earningsPartialFailure: EligibleLicenseOwnerFailure | null =
+    error == null ? (eligibleLicenseOwners?.partialFailure ?? null) : null;
+
   return {
     authenticatedUser,
     groups,
@@ -129,7 +145,9 @@ const useApplyAsLicenseOwners = ({
       isOwnershipLoading ||
       user?.id == null ||
       (hasMinimumEarningsRequirement && isEligibilityPending),
-    error: groupsError ?? ownershipError ?? eligibilityError,
+    error,
+    errorOperation,
+    earningsPartialFailure,
     refetch,
   };
 };

@@ -1,5 +1,5 @@
 import type { Dispatch, FunctionComponent, SetStateAction } from 'react';
-import { useState, useCallback, useRef } from 'react';
+import { useState, useCallback, useRef, useContext } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import type { LicenseDurationResponse } from '@rbx/client-content-licensing-api/v1';
 import {
@@ -24,9 +24,16 @@ import { PageLoading } from '@modules/miscellaneous/components';
 import { Flex } from '@modules/miscellaneous/components/Flex';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
+import SelectedCreatorContext from '../context/SelectedCreatorContext';
+import SelectedExperienceContext from '../context/SelectedExperienceContext';
 import useContentModerationMutation from '../hooks/useContentModerationMutation';
+import { useLogCreatorLicenseRequestFailure } from '../hooks/useLogCreatorLicenseRequestFailure';
 import { CREATOR_PITCH_HREF } from '../urls';
 import { MIN_CREATOR_PITCH_LENGTH, MAX_CREATOR_PITCH_LENGTH } from '../utils/constants';
+import {
+  CreatorLicenseRequestFailureOperation,
+  CreatorLicenseRequestFailureStep,
+} from '../utils/creatorLicenseRequestFailure';
 import {
   type CreatorPitchAttachment,
   isCreatorPitchAttachmentsRequired,
@@ -67,6 +74,7 @@ interface SelectCreationReadinessStepProps {
   enableMarketplaceSalesLicensing?: boolean;
   contentMode?: SelectCreationReadinessContentMode;
   showBackButton?: boolean;
+  licenseId?: string;
 }
 
 /** A component that displays a step in the request license flow where the user selects how ready
@@ -94,6 +102,7 @@ const SelectCreationReadinessStep: FunctionComponent<SelectCreationReadinessStep
   enableMarketplaceSalesLicensing = false,
   contentMode = 'full',
   showBackButton = true,
+  licenseId,
   onNext,
   onPrev,
   onCancel,
@@ -102,6 +111,9 @@ const SelectCreationReadinessStep: FunctionComponent<SelectCreationReadinessStep
   const { translate } = translation;
   const { tPendingHtmlTranslation, tPendingTranslation } = useTranslationWrapper(translation);
   const { isFetched } = useSettings();
+  const { selectedCreator } = useContext(SelectedCreatorContext);
+  const { selectedExperienceId } = useContext(SelectedExperienceContext);
+  const logFailure = useLogCreatorLicenseRequestFailure();
   const isPitchOnly = contentMode === 'pitchOnly';
   const creatorPitchAttachmentsFieldRef = useRef<CreatorPitchAttachmentsFieldHandle>(null);
 
@@ -133,6 +145,11 @@ const SelectCreationReadinessStep: FunctionComponent<SelectCreationReadinessStep
 
   const [moderationError, setModerationError] = useState<string | undefined>(undefined);
   const contentModerationMutation = useContentModerationMutation();
+  const couldNotCheckPitchMessage = tPendingTranslation(
+    "Couldn't review your pitch. Try again.",
+    'Error shown when the creator license request flow cannot send the pitch for review.',
+    translationKey('Error.CouldNotCheckPitch', TranslationNamespace.Licenses),
+  );
 
   const persistRevShareNowTimingPreference = useCallback(() => {
     setRevShareNowTimingPreference(
@@ -157,25 +174,44 @@ const SelectCreationReadinessStep: FunctionComponent<SelectCreationReadinessStep
     }
 
     const formValues = getValues();
-    const { response } = await contentModerationMutation.mutateAsync(formValues.creatorPitch);
-    if (response.status === ModerationStatus.Accepted) {
-      setCreatorPitch(formValues.creatorPitch);
-      if (!isPitchOnly && licenseDuration?.durationType === LicenseDurationType.TimeLimited) {
-        setDateRange(formValues.dateRange ?? undefined);
+    try {
+      const { response } = await contentModerationMutation.mutateAsync(formValues.creatorPitch);
+      if (response.status === ModerationStatus.Accepted) {
+        setCreatorPitch(formValues.creatorPitch);
+        if (!isPitchOnly && licenseDuration?.durationType === LicenseDurationType.TimeLimited) {
+          setDateRange(formValues.dateRange ?? undefined);
+        }
+        setModerationError(undefined);
+        onNext();
+        return;
       }
-      setModerationError(undefined);
-      onNext();
-    } else {
+
       const reason = response.reason ?? undefined;
       setModerationError(translate(getKeyFromModerationReason(reason)));
+    } catch (error) {
+      logFailure(error, {
+        step: CreatorLicenseRequestFailureStep.SelectCreationReadiness,
+        operation: CreatorLicenseRequestFailureOperation.ModeratePitch,
+        licenseId,
+        creatorId: selectedCreator?.creatorId,
+        creatorType: selectedCreator?.creatorType,
+        experienceId: selectedExperienceId ?? undefined,
+      });
+      setModerationError(couldNotCheckPitchMessage);
     }
   }, [
     isPitchOnly,
     persistRevShareNowTimingPreference,
     getValues,
     contentModerationMutation,
+    couldNotCheckPitchMessage,
+    licenseId,
+    logFailure,
+    selectedCreator?.creatorId,
+    selectedCreator?.creatorType,
+    selectedExperienceId,
     setCreatorPitch,
-    licenseDuration?.durationType,
+    licenseDuration,
     onNext,
     setDateRange,
     translate,
@@ -335,6 +371,7 @@ const SelectCreationReadinessStep: FunctionComponent<SelectCreationReadinessStep
           attachments={creatorPitchAttachments}
           onAttachmentsChange={setCreatorPitchAttachments}
           isRequired={isCreatorPitchAttachmentsRequired(licenseType)}
+          licenseId={licenseId}
         />
       </Grid>
 

@@ -27,6 +27,11 @@ import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider
 import SelectedCreatorContext from '../context/SelectedCreatorContext';
 import SelectedExperienceContext from '../context/SelectedExperienceContext';
 import useApplyToPublicLicenseMutation from '../hooks/useApplyToLicenseMutation';
+import { useLogCreatorLicenseRequestFailure } from '../hooks/useLogCreatorLicenseRequestFailure';
+import {
+  CreatorLicenseRequestFailureOperation,
+  CreatorLicenseRequestFailureStep,
+} from '../utils/creatorLicenseRequestFailure';
 import {
   type CreatorPitchAttachment,
   hasBlockingCreatorPitchAttachments,
@@ -76,8 +81,9 @@ const SubmitApplicationStep: FunctionComponent<SubmitApplicationStepProps> = ({
   collaborationSalesAvenues,
   logClickEvent,
 }) => {
-  const { translate } = useTranslation();
-  const { tPendingTranslation } = useTranslationWrapper(useTranslation());
+  const translation = useTranslation();
+  const { translate } = translation;
+  const { tPendingTranslation } = useTranslationWrapper(translation);
   const { locale } = useLocalization();
   const { isFetched } = useSettings();
   const { ready: isImageAttachmentFlagReady, value: isImageAttachmentEnabled } = useFlag(
@@ -94,6 +100,11 @@ const SubmitApplicationStep: FunctionComponent<SubmitApplicationStepProps> = ({
     'Selected user account or group',
     'Heading on the review-and-submit step showing who was chosen as the license owner (apply-as target).',
     translationKey('Label.SelectedLicenseOwner', TranslationNamespace.Licenses),
+  );
+  const couldNotSubmitMessage = tPendingTranslation(
+    "Couldn't submit your license request. Try again.",
+    'Error shown when submitting a creator license request fails.',
+    translationKey('Error.CouldNotSubmitLicenseRequest', TranslationNamespace.Licenses),
   );
   const requestLabel = tPendingTranslation(
     'Request',
@@ -126,6 +137,7 @@ const SubmitApplicationStep: FunctionComponent<SubmitApplicationStepProps> = ({
     enableCollaborationLicensing &&
     license.licenseType === LicenseType.CollaborationInExperienceSale;
 
+  const logFailure = useLogCreatorLicenseRequestFailure();
   const applyToLicenseMutation = useApplyToPublicLicenseMutation(
     licenseId ?? '',
     revShareOnActivation ? true : (enableMonetization ?? false),
@@ -172,7 +184,16 @@ const SubmitApplicationStep: FunctionComponent<SubmitApplicationStepProps> = ({
             : undefined,
           pitchImageAssetIds: pitchImageAssetIds.length > 0 ? pitchImageAssetIds : undefined,
         })
-        .catch(() => undefined);
+        .catch((error: unknown) => {
+          logFailure(error, {
+            step: CreatorLicenseRequestFailureStep.SubmitApplication,
+            operation: CreatorLicenseRequestFailureOperation.SubmitApplication,
+            licenseId,
+            creatorId: applyCreatorId,
+            creatorType: applyCreatorType,
+            experienceId: selectedExperienceId ?? undefined,
+          });
+        });
     }
   }, [
     isSubmitBlockedByAttachments,
@@ -184,6 +205,8 @@ const SubmitApplicationStep: FunctionComponent<SubmitApplicationStepProps> = ({
     creatorPitch,
     creatorPitchAttachments,
     applyToLicenseMutation,
+    logFailure,
+    licenseId,
     license.licenseDuration,
     dateRange,
     showCollaborationSalesAvenueFields,
@@ -222,6 +245,7 @@ const SubmitApplicationStep: FunctionComponent<SubmitApplicationStepProps> = ({
               license={license}
               listingId={listingId}
               effectiveLicenseType={effectiveLicenseType}
+              licenseId={licenseId}
             />
           </Grid>
           {isAvatarLicense && selectedCreator != null && (
@@ -242,6 +266,7 @@ const SubmitApplicationStep: FunctionComponent<SubmitApplicationStepProps> = ({
               </Typography>
               <ExperienceSummaryCardContainer
                 experienceId={selectedExperienceId}
+                licenseId={licenseId}
                 creationDetailsContent={
                   showCollaborationSalesAvenueFields && collaborationSalesAvenues ? (
                     <KeyValuePairContainer>
@@ -335,7 +360,7 @@ const SubmitApplicationStep: FunctionComponent<SubmitApplicationStepProps> = ({
       {applyToLicenseMutation.isError && (
         <Grid item>
           <Typography variant='body2' color='error'>
-            {translate('Label.FailedToSubmitApplication')}
+            {couldNotSubmitMessage}
           </Typography>
         </Grid>
       )}

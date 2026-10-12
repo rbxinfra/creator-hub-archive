@@ -13,6 +13,7 @@ interface CreatorPitchAttachmentsFieldProps {
   attachments: CreatorPitchAttachment[];
   onAttachmentsChange: Dispatch<SetStateAction<CreatorPitchAttachment[]>>;
   isRequired?: boolean;
+  licenseId?: string;
 }
 
 /**
@@ -22,7 +23,7 @@ interface CreatorPitchAttachmentsFieldProps {
 const CreatorPitchAttachmentsField = forwardRef<
   CreatorPitchAttachmentsFieldHandle,
   CreatorPitchAttachmentsFieldProps
->(({ attachments, onAttachmentsChange, isRequired = false }, ref) => {
+>(({ attachments, onAttachmentsChange, isRequired = false, licenseId }, ref) => {
   const { isEnabled, onChange, showErrors, validateForNext } = useCreatorPitchAttachments({
     attachments,
     onAttachmentsChange,
@@ -42,6 +43,7 @@ const CreatorPitchAttachmentsField = forwardRef<
         onChange={onChange}
         showErrors={showErrors}
         isRequired={isRequired}
+        licenseId={licenseId}
       />
     </Grid>
   );

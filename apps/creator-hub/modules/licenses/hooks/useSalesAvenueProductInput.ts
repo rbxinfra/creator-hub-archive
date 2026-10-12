@@ -23,6 +23,7 @@ export interface UseSalesAvenueProductInputOptions {
   resolvedId?: number;
   onResolved: (selection: SalesAvenueSelection | undefined) => void;
   onError?: (message: string | undefined) => void;
+  onLookupFailure?: (error: unknown) => void;
   onPendingChange?: (isPending: boolean) => void;
 }
 
@@ -43,6 +44,7 @@ export function useSalesAvenueProductInput({
   resolvedId,
   onResolved,
   onError,
+  onLookupFailure,
   onPendingChange,
 }: UseSalesAvenueProductInputOptions): UseSalesAvenueProductInputResult {
   const [inputValue, setInputValue] = useState(resolvedId != null ? String(resolvedId) : '');
@@ -109,9 +111,10 @@ export function useSalesAvenueProductInput({
           onError?.('product-not-found');
           onResolved(undefined);
         }
-      } catch {
+      } catch (error) {
         if (requestIdRef.current === requestId) {
-          onError?.('product-not-found');
+          onLookupFailure?.(error);
+          onError?.('lookup-failed');
           onResolved(undefined);
         }
       } finally {
@@ -121,7 +124,7 @@ export function useSalesAvenueProductInput({
         }
       }
     })();
-  }, [inputValue, onError, onPendingChange, onResolved, productType, universeId]);
+  }, [inputValue, onError, onLookupFailure, onPendingChange, onResolved, productType, universeId]);
 
   return { inputValue, handleChange, handleSubmit, isLoading };
 }

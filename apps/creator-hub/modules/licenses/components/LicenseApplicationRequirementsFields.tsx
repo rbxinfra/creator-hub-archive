@@ -65,6 +65,7 @@ interface LicenseApplicationRequirementsFieldsProps {
   showSalesAvenueRequiredErrors?: boolean;
   showSalesAvenueUnsubmittedErrors?: boolean;
   onSalesAvenueUnsubmittedErrorReset?: () => void;
+  licenseId?: string;
 }
 
 /** Non-pitch license application inputs: rev-share timing, date range, and sales avenues. */
@@ -89,6 +90,7 @@ const LicenseApplicationRequirementsFields: FunctionComponent<
   showSalesAvenueRequiredErrors = false,
   showSalesAvenueUnsubmittedErrors = false,
   onSalesAvenueUnsubmittedErrorReset,
+  licenseId,
 }) => {
   const { translate, translateHTML } = useTranslation();
   const { locale: localizationLocale } = useLocalization();
@@ -305,6 +307,7 @@ const LicenseApplicationRequirementsFields: FunctionComponent<
           showRequiredErrors={showSalesAvenueRequiredErrors}
           showUnsubmittedErrors={showSalesAvenueUnsubmittedErrors}
           onUnsubmittedErrorReset={onSalesAvenueUnsubmittedErrorReset}
+          licenseId={licenseId}
         />
       )}
     </>

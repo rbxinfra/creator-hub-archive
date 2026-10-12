@@ -42,6 +42,7 @@ interface SetLicenseRequirementsStepProps {
   onNext: () => void;
   onPrev: () => void;
   onCancel: () => void;
+  licenseId?: string;
 }
 
 function shouldShowCollaborationSalesAvenueFields(
@@ -68,6 +69,7 @@ const SetLicenseRequirementsStep: FunctionComponent<SetLicenseRequirementsStepPr
   onNext,
   onPrev,
   onCancel,
+  licenseId,
 }) => {
   const { translate } = useTranslation();
   const { isFetched } = useSettings();
@@ -211,6 +213,7 @@ const SetLicenseRequirementsStep: FunctionComponent<SetLicenseRequirementsStepPr
         showSalesAvenueRequiredErrors={salesAvenueValidation.showRequiredErrors}
         showSalesAvenueUnsubmittedErrors={salesAvenueValidation.showUnsubmittedErrors}
         onSalesAvenueUnsubmittedErrorReset={salesAvenueValidation.resetUnsubmittedErrors}
+        licenseId={licenseId}
       />
 
       {/* TODO - aquach - remove marginTop once StickyFooter is implemented */}

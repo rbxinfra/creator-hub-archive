@@ -1,7 +1,9 @@
 import type { FunctionComponent } from 'react';
-import { useMemo, useCallback } from 'react';
+import { useMemo, useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from '@rbx/intl';
 import { makeStyles } from '@rbx/ui';
+import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
+import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { IXPLayers } from '@modules/clients/ixpExperiments';
 import ItemGridContainer from '@modules/creations/common/containers/ItemGridContainer';
 import {
@@ -9,10 +11,17 @@ import {
   useLicenseManagerLoggerLogOnce,
 } from '@modules/ip/license-manager/utils/logger';
 import type { CreatorType } from '@modules/miscellaneous/common';
-import { Item } from '@modules/miscellaneous/common';
 import EmptyState from '@modules/miscellaneous/components/EmptyState/EmptyState';
+import FailureView from '@modules/miscellaneous/components/FailureView/FailureView';
 import { Flex } from '@modules/miscellaneous/components/Flex';
 import useIXPParameters from '@modules/miscellaneous/hooks/useIXPParameters';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import { useLogCreatorLicenseRequestFailure } from '../hooks/useLogCreatorLicenseRequestFailure';
+import {
+  CreatorLicenseRequestFailureOperation,
+  CreatorLicenseRequestFailureStep,
+  LicenseRequestDependencyError,
+} from '../utils/creatorLicenseRequestFailure';
 import type { ExperienceData, LoadExperiencesParameters } from '../utils/loadExperiences';
 import loadExperiences from '../utils/loadExperiences';
 import ExperienceCardContainer from './ExperienceCardContainer';
@@ -29,7 +38,7 @@ const useStyles = makeStyles()((theme) => ({
     ...theme.border.radius.large,
     border: `1px solid ${theme.palette.components.divider}`,
     width: '100%',
-    height: '212px',
+    height: '362px',
   },
 }));
 
@@ -40,14 +49,58 @@ const ExperienceSelector: FunctionComponent<ExperienceSelectorProps> = ({
   creatorType,
   loadPageSize,
 }) => {
-  const { translate } = useTranslation();
+  const translation = useTranslation();
+  const { translate } = translation;
+  const { tPendingTranslation } = useTranslationWrapper(translation);
   const { logOnce } = useLicenseManagerLoggerLogOnce();
+  const logFailure = useLogCreatorLicenseRequestFailure();
+  const requestKey = `${licenseId}:${creatorType}:${creatorId}`;
+  const currentRequestKeyRef = useRef(requestKey);
+  const [failedRequestKey, setFailedRequestKey] = useState<string | null>(null);
+  const hasLoadError = failedRequestKey === requestKey;
+  useLayoutEffect(() => {
+    currentRequestKeyRef.current = requestKey;
+  }, [requestKey]);
+  const couldNotLoadExperiencesMessage = tPendingTranslation(
+    'Something went wrong while loading your experiences. Try again.',
+    'Message shown when the creator license request flow cannot load experiences the creator can apply with.',
+    translationKey('Message.CouldNotLoadExperiences', TranslationNamespace.Licenses),
+  );
   const {
     classes: { emptyStateContainer },
   } = useStyles();
   const {
     params: { enableAudiencesReplacement },
   } = useIXPParameters(IXPLayers.CreatorHubCreationsPermission);
+
+  const loadItems = useCallback(
+    async (parameters: LoadExperiencesParameters) => {
+      const loadRequestKey = `${parameters.licenseId}:${parameters.creatorType}:${parameters.creatorId}`;
+      try {
+        const page = await loadExperiences(parameters);
+        if (currentRequestKeyRef.current === loadRequestKey) {
+          setFailedRequestKey(null);
+        }
+        return page;
+      } catch (loadError) {
+        if (currentRequestKeyRef.current === loadRequestKey) {
+          setFailedRequestKey(loadRequestKey);
+          logFailure(loadError, {
+            step: CreatorLicenseRequestFailureStep.SelectExperience,
+            operation:
+              loadError instanceof LicenseRequestDependencyError
+                ? loadError.operation
+                : CreatorLicenseRequestFailureOperation.LoadEligibleExperiences,
+            licenseId: parameters.licenseId,
+            creatorId: parameters.creatorId,
+            creatorType: parameters.creatorType,
+          });
+        }
+        throw loadError;
+      }
+    },
+    [logFailure],
+  );
 
   const pagingParameters: LoadExperiencesParameters = useMemo(() => {
     return {
@@ -76,6 +129,7 @@ const ExperienceSelector: FunctionComponent<ExperienceSelectorProps> = ({
         <EmptyState
           title={translate('Label.NoExperiencesFound')}
           description={translate('Description.NoExperiencesFound')}
+          illustration='experiences'
           size='small'
         />
       </Flex>
@@ -93,16 +147,25 @@ const ExperienceSelector: FunctionComponent<ExperienceSelectorProps> = ({
     [logOnce],
   );
 
+  if (hasLoadError) {
+    return (
+      <FailureView
+        message={couldNotLoadExperiencesMessage}
+        onReload={() => {
+          setFailedRequestKey(null);
+        }}
+      />
+    );
+  }
+
   return (
     <ItemGridContainer
       pagingParameters={pagingParameters}
-      loadItems={loadExperiences}
+      loadItems={loadItems}
       updateItems={updateItems}
       getItemKey={(item) => item.universeId ?? 0}
       GridItemComponent={ExperienceCardContainer}
-      errorMessage={translate('Message.LoadItemsError', {
-        itemType: Item.Game,
-      })}
+      errorMessage={couldNotLoadExperiencesMessage}
       emptyMessage={emptyContent}
       onFirstPageLoad={handleFirstPageLoad}
       useWideIcons
