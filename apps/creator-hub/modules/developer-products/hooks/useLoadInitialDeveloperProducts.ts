@@ -19,6 +19,7 @@ export function useLoadInitialDeveloperProducts(
     universeId,
     pageSize = DEFAULT_PAGE_SIZE,
     isArchived,
+    isForSale,
     initialTotal = INITIAL_FETCH_TOTAL,
     getPageCount,
     shouldShortCircuit,
@@ -26,7 +27,7 @@ export function useLoadInitialDeveloperProducts(
   options: UseInfiniteListDeveloperProductsQueryOptions = {},
 ) {
   const countResult = useCountDeveloperProducts(
-    { universeId, pageSize, isArchived, getPageCount, shouldShortCircuit },
+    { universeId, pageSize, isArchived, isForSale, getPageCount, shouldShortCircuit },
     options,
   );
 

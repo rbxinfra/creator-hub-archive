@@ -53,13 +53,16 @@ export function useManagedProducts({
     fetchNextPage,
     isLoading: isDevProductsLoading,
   } = useInfiniteListDeveloperProducts(
-    { universeId, pageSize },
+    { universeId, pageSize, isForSale: true },
     { select: flattenEligibleDeveloperProducts, enabled },
   );
 
   // TODO: increase pagination limit for game passes
   const { data: gamePasses = EMPTY_PRODUCTS, isLoading: isPassesLoading } =
-    useListAllPassesForUniverse({ universeId }, { select: selectEligibleGamePasses, enabled });
+    useListAllPassesForUniverse(
+      { universeId, isForSale: true },
+      { select: selectEligibleGamePasses, enabled },
+    );
 
   const isAllProductsLoaded = !hasNextDevProductsPage && !isDevProductsLoading && !isPassesLoading;
 

@@ -7,8 +7,10 @@ export const MAX_WRITE_LIMIT = 50 as number;
 
 export const gamePassKeys = {
   all: (universeId: number) => ['passes', universeId] as const,
-  listAll: (universeId: number, params?: { pageSize?: number; isArchived?: boolean }) =>
-    [...gamePassKeys.all(universeId), 'listAll', params] as const,
+  listAll: (
+    universeId: number,
+    params?: { pageSize?: number; isArchived?: boolean; isForSale?: boolean },
+  ) => [...gamePassKeys.all(universeId), 'listAll', params] as const,
   config: (universeId: number, gamePassId: number) =>
     [...gamePassKeys.all(universeId), 'config', gamePassId] as const,
   batchConfigs: (universeId: number, gamePassIds: number[]) =>
@@ -25,7 +27,7 @@ export const gamePassKeys = {
 
 /**
  * Predicate that matches any `gamePassKeys.listAll(universeId, ...)` query.
- * Key shape: `['passes', universeId, 'listAll', { pageSize?: number; isArchived?: boolean }]`
+ * Key shape: `['passes', universeId, 'listAll', { pageSize?: number; isArchived?: boolean; isForSale?: boolean }]`
  */
 export function matchesGamePassListAllQuery(query: Query, universeId: number): boolean {
   const key = query.queryKey;

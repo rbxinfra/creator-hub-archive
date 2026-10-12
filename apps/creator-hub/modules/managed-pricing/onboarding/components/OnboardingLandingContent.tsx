@@ -26,7 +26,7 @@ function OnboardingLandingContent({ universeId, className }: Props) {
   const { translate } = useTranslation();
 
   // Prefetch passes to warm the query cache before the user opens the dialog
-  useListAllPassesForUniverse({ universeId });
+  useListAllPassesForUniverse({ universeId, isForSale: true });
 
   const handleGetStarted = useCallback(() => {
     openManagedPricingOnboardingDialog({ universeId });

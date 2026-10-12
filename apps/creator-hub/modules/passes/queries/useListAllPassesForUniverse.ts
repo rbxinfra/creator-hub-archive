@@ -6,6 +6,7 @@ type UseListAllPassesForUniverseParams = {
   universeId: number;
   pageSize?: number;
   isArchived?: boolean;
+  isForSale?: boolean;
 };
 
 // Generalizing final data type for `select` transformations.
@@ -20,11 +21,13 @@ async function listAllPassesForUniverse({
   universeId,
   pageSize = DEFAULT_PAGE_SIZE,
   isArchived,
+  isForSale,
 }: UseListAllPassesForUniverseParams): Promise<GamePassConfigV2[]> {
   const request = {
     universeId,
     pageSize,
     isArchived,
+    isForSale,
   };
 
   // Errors will be propagated to the caller
@@ -46,10 +49,10 @@ export function listAllPassesForUniverseQueryOptions<TData = GamePassConfigV2[]>
   params: UseListAllPassesForUniverseParams,
   options?: Options<TData>,
 ) {
-  const { universeId, pageSize, isArchived } = params;
+  const { universeId, pageSize, isArchived, isForSale } = params;
   return queryOptions<GamePassConfigV2[], Error, TData>({
-    queryKey: gamePassKeys.listAll(universeId, { pageSize, isArchived }),
-    queryFn: () => listAllPassesForUniverse({ universeId, pageSize, isArchived }),
+    queryKey: gamePassKeys.listAll(universeId, { pageSize, isArchived, isForSale }),
+    queryFn: () => listAllPassesForUniverse({ universeId, pageSize, isArchived, isForSale }),
     staleTime: DEFAULT_STALE_TIME,
     retry: DEFAULT_RETRIES,
     ...options,

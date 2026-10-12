@@ -45,6 +45,7 @@ export function useProductCountSummary(
     isInitialError: isInitialErrorDevProducts,
   } = useLoadInitialDeveloperProducts({
     universeId,
+    isForSale: true,
     initialTotal,
   });
 
@@ -52,6 +53,7 @@ export function useProductCountSummary(
   const { data: eligibleDevProductCount, isError: isErrorEligibleDevProducts } =
     useCountDeveloperProducts({
       universeId,
+      isForSale: true,
       shouldShortCircuit: (acc) => acc >= initialTotal,
       getPageCount: getEligibleDeveloperProductCount,
     });
@@ -59,6 +61,7 @@ export function useProductCountSummary(
   const { data: managedDevProductCount, isError: isErrorManagedDevProducts } =
     useCountDeveloperProducts({
       universeId,
+      isForSale: true,
       shouldShortCircuit: (acc) => acc >= initialTotal,
       getPageCount: getManagedDeveloperProductCount,
     });
@@ -70,7 +73,10 @@ export function useProductCountSummary(
     },
     isLoading: isLoadingPasses,
     isError: isErrorPasses,
-  } = useListAllPassesForUniverse({ universeId }, { select: getPassProductCounts });
+  } = useListAllPassesForUniverse(
+    { universeId, isForSale: true },
+    { select: getPassProductCounts },
+  );
 
   const {
     data: summary,

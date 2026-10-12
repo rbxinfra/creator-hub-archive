@@ -21,9 +21,6 @@ const getEligibleProductCount = (page: ListDeveloperProductsConfigsResponse) =>
 /**
  * Hook to load initial managed products for a given universe ID.
  * Should be loaded at the container level.
- *
- * Note: loading all game passes is a temporary measure - longer term we want to incorporate
- * a filter in the API to get only onsale passes, which there are a finite amount of.
  */
 export function useLoadInitialManagedProducts({
   universeId,
@@ -40,6 +37,7 @@ export function useLoadInitialManagedProducts({
       universeId,
       initialTotal,
       pageSize,
+      isForSale: true,
       getPageCount: getEligibleProductCount,
       shouldShortCircuit: (acc) => acc >= initialTotal,
     },
@@ -53,7 +51,10 @@ export function useLoadInitialManagedProducts({
     data: hasEligiblePasses,
     isLoading: isPassesLoading,
     isError: isPassesError,
-  } = useListAllPassesForUniverse({ universeId }, { enabled, select: hasAnyEligiblePasses });
+  } = useListAllPassesForUniverse(
+    { universeId, isForSale: true },
+    { enabled, select: hasAnyEligiblePasses },
+  );
 
   const isEmpty = isDevProductsEmpty && !hasEligiblePasses;
   const isLoading = isDevProductsLoading || isPassesLoading;

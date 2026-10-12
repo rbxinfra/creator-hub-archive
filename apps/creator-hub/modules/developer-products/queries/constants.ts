@@ -29,8 +29,10 @@ export const BULK_UPDATE_LIMIT = 3000 as number;
 /** Query keys for the developer product queries */
 export const developerProductKeys = {
   all: (universeId: number) => ['universes', universeId, 'developerproducts'] as const,
-  list: (universeId: number, params: { pageSize?: number; isArchived?: boolean }) =>
-    [...developerProductKeys.all(universeId), 'list', params] as const,
+  list: (
+    universeId: number,
+    params: { pageSize?: number; isArchived?: boolean; isForSale?: boolean },
+  ) => [...developerProductKeys.all(universeId), 'list', params] as const,
   config: (universeId: number, productId: number) =>
     [...developerProductKeys.all(universeId), 'config', productId] as const,
   batchConfigs: (universeId: number, productIds: number[]) =>
@@ -49,7 +51,7 @@ export const developerProductKeys = {
 
 /**
  * Predicate that matches any `developerProductKeys.list(universeId, ...)` query.
- * Key shape: `['universes', universeId, 'developerproducts', 'list', { pageSize?: number; isArchived?: boolean }]`
+ * Key shape: `['universes', universeId, 'developerproducts', 'list', { pageSize?: number; isArchived?: boolean; isForSale?: boolean }]`
  */
 export function matchesDeveloperProductListQuery(query: Query, universeId: number): boolean {
   const key = query.queryKey;

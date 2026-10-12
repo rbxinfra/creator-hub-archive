@@ -39,7 +39,7 @@ export function useOnboardManagedPricing({ universeId }: UseOnboardManagedPricin
       if (enableEligiblePasses) {
         try {
           const passes = await queryClient.ensureQueryData(
-            listAllPassesForUniverseQueryOptions({ universeId }),
+            listAllPassesForUniverseQueryOptions({ universeId, isForSale: true }),
           );
 
           const eligiblePassIds = passes

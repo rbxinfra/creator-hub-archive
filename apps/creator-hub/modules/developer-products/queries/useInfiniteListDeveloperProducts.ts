@@ -19,6 +19,7 @@ type UseListDeveloperProductsParams = {
   universeId: number;
   pageSize?: number;
   isArchived?: boolean;
+  isForSale?: boolean;
 };
 
 export type ListDeveloperProductsConfigsResponse = {
@@ -45,14 +46,19 @@ export type UseInfiniteListDeveloperProductsResult<TData = InfiniteListDeveloper
   UseInfiniteQueryResult<TData>;
 
 export function useInfiniteListDeveloperProducts<TData = InfiniteListDeveloperProductsData>(
-  { universeId, pageSize = DEFAULT_PAGE_SIZE, isArchived }: UseListDeveloperProductsParams,
+  {
+    universeId,
+    pageSize = DEFAULT_PAGE_SIZE,
+    isArchived,
+    isForSale,
+  }: UseListDeveloperProductsParams,
   options: UseInfiniteListDeveloperProductsOptions<TData> = {},
 ): UseInfiniteListDeveloperProductsResult<TData> {
   return useInfiniteQuery({
-    queryKey: developerProductKeys.list(universeId, { pageSize, isArchived }),
+    queryKey: developerProductKeys.list(universeId, { pageSize, isArchived, isForSale }),
     queryFn: async ({ pageParam: pageToken, signal }) => {
       const response = await developerProductsClient.listDeveloperProductConfigsByUniverse(
-        { universeId, pageSize, pageToken, isArchived },
+        { universeId, pageSize, pageToken, isArchived, isForSale },
         { signal },
       );
 

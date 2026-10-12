@@ -13,6 +13,8 @@ export type UseCountDeveloperProductsParams = {
   pageSize?: number;
   /** Filter by archived status. Omit for no filter, true for archived only, false for active only. */
   isArchived?: boolean;
+  /** Filter by for-sale status. Omit for no filter, true for on-sale only, false for off-sale only. */
+  isForSale?: boolean;
   /** A function to extract the count from a single page. Default collects count of all products - use for filtering */
   getPageCount?: (page: ListDeveloperProductsConfigsResponse) => number;
   /** Optional function to break the counter early if a condition is met. This will still continue to load in the background. */
@@ -30,6 +32,7 @@ export function useCountDeveloperProducts(
     universeId,
     pageSize = DEFAULT_PAGE_SIZE,
     isArchived,
+    isForSale,
     getPageCount = getDefaultPageCount,
     shouldShortCircuit,
   }: UseCountDeveloperProductsParams,
@@ -38,7 +41,7 @@ export function useCountDeveloperProducts(
   const countTotalDeveloperProducts = useInfiniteCounter(getPageCount, shouldShortCircuit);
 
   return useInfiniteListDeveloperProducts(
-    { universeId, pageSize, isArchived },
+    { universeId, pageSize, isArchived, isForSale },
     { ...options, select: countTotalDeveloperProducts },
   );
 }
