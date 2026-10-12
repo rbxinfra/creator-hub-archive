@@ -36,7 +36,7 @@ export const applyPeriodSummaryToChartSummaries = (
     return items;
   }
 
-  return items.map((item) => {
+  return items.map((item, index) => {
     if (
       item.summaryValueType !== SummaryValueType.Numeric ||
       item.summaryType !== ChartSummaryType.Average ||
@@ -49,11 +49,12 @@ export const applyPeriodSummaryToChartSummaries = (
     const { comparisonStartDate, comparisonEndDate } =
       comparisonRange ?? getComparisonRange(spec.timeSpec, spec.granularity);
     const comparisonChipSpec =
-      showComparisonChip && comparisonSummary && item.comparisonChipSpec
+      showComparisonChip && comparisonSummary && index === 0
         ? getComparisonChipSpec({
             isPositiveGood: getIsPositiveGoodFromMetricLike(spec.metric),
             current: summary.value,
             previous: comparisonSummary.value,
+            allowZeroCurrent: true,
             hasBackground: true,
             tooltip: getComparisonChipTooltip({
               translate: translationDependencies.translate,

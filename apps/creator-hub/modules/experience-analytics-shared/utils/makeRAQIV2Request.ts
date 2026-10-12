@@ -1997,6 +1997,16 @@ const makeRAQIV2Request = async (
     timeSpec: snappedTimeSpec,
   };
 
+  const fetchPeriodSummaryForRequest =
+    resolvedOptions.fetchPeriodSummary === true &&
+    ((apiBreakdownBase.length === 0 && topNPseudoBreakdown.length === 0) ||
+      resolvedOptions.fetchTotalSeries === true) &&
+    metricFanoutPseudoBreakdown.length === 0;
+  // Summary inputs are independent of rank selection and chart execution.
+  const periodSummariesPromise = fetchPeriodSummaryForRequest
+    ? fetchPeriodSummaries(snappedRequestBase, metricForTotalSeries, clients, fetchComparison)
+    : Promise.resolve(undefined);
+
   const aceRankResponse = await makeTopNRankAceRequest({
     clients,
     request: snappedRequestBase,
@@ -2014,7 +2024,8 @@ const makeRAQIV2Request = async (
     },
   });
   if (aceRankResponse !== null) {
-    return aceRankResponse;
+    const periodSummaries = await periodSummariesPromise;
+    return periodSummaries ? { ...aceRankResponse, ...periodSummaries } : aceRankResponse;
   }
 
   const {
@@ -2035,10 +2046,6 @@ const makeRAQIV2Request = async (
 
   const apiBreakdown = [...apiBreakdownBase, ...topNApiBreakdowns];
   snappedRequestBase.breakdown = apiBreakdown || undefined;
-  const fetchPeriodSummaryForRequest =
-    resolvedOptions.fetchPeriodSummary === true &&
-    (apiBreakdown.length === 0 || resolvedOptions.fetchTotalSeries === true) &&
-    metricFanoutPseudoBreakdown.length === 0;
 
   // Scope of the initial ACE variant fanout rollout (DSA-5784): standard
   // metrics with a metric-fanout pseudo *breakdown* (e.g. percentile) and no
@@ -2110,9 +2117,7 @@ const makeRAQIV2Request = async (
     ),
     metricMetadataPromise,
     // The main request carries the topN filters; the period summary does not.
-    fetchPeriodSummaryForRequest
-      ? fetchPeriodSummaries(snappedRequestBase, metricForTotalSeries, clients, fetchComparison)
-      : Promise.resolve(undefined),
+    periodSummariesPromise,
   ]);
   const periodSummary = periodSummaries?.periodSummary;
   const comparisonPeriodSummary = periodSummaries?.comparisonPeriodSummary;

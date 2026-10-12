@@ -8,11 +8,9 @@ import { useAuthentication } from '@modules/authentication/providers';
 import useActivityFeedStyles from '@modules/creations/activityFeed/components/ActivityFeed.styles';
 import { EmptyGrid } from '@modules/miscellaneous/components';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import { creatorHub, www } from '@modules/miscellaneous/urls';
 import { useGetGroupProductFeatures } from '@modules/react-query/groups/groupQueries';
 import GroupActivityHistory from '../components/GroupActivityHistory';
 import PermissionDeniedPage from '../components/PermissionDeniedPage';
-import useBottomToast from '../hooks/useBottomToast';
 import useCurrentOrganization from '../hooks/useCurrentOrganization';
 
 const GroupActivityHistoryContainer: FunctionComponent<PropsWithChildren> = () => {
@@ -23,7 +21,6 @@ const GroupActivityHistoryContainer: FunctionComponent<PropsWithChildren> = () =
   const { translate } = useTranslation();
   const { organization, permissions, refreshPermission } = useCurrentOrganization();
   const { user } = useAuthentication();
-  const { showBottomToast } = useBottomToast();
   const groupId = organization?.groupId ? Number(organization.groupId) : undefined;
   const { data: productFeatures, isLoading: isProductFeaturesLoading } =
     useGetGroupProductFeatures(groupId);
@@ -54,13 +51,7 @@ const GroupActivityHistoryContainer: FunctionComponent<PropsWithChildren> = () =
       ) : (
         <>
           {groupId && user?.id && isUnifiedUIEnabled && permissions?.isOwner && (
-            <UnificationOptInModal
-              groupId={groupId}
-              userId={user.id}
-              getCreatorHubRoleUrl={creatorHub.getGroupRoleUrl}
-              getLegacyRolesUrl={www.getConfigureGroupRolesUrl}
-              showToast={showBottomToast}
-            />
+            <UnificationOptInModal groupId={groupId} userId={user.id} />
           )}
           {!permissions?.isOwner && !permissions?.canViewAuditLogs ? (
             <PermissionDeniedPage />

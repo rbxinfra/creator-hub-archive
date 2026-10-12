@@ -8,7 +8,6 @@ import { Alert, CircularProgress, Grid } from '@rbx/ui';
 import { useAuthentication } from '@modules/authentication/providers';
 import { ErrorPage } from '@modules/miscellaneous/error';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import { creatorHub, www } from '@modules/miscellaneous/urls';
 import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
 import {
   AssetPrivacyLevel,
@@ -20,14 +19,12 @@ import useSocialLinksBehavior from '@modules/social-links/hooks/useSocialLinksBe
 import ConfigureGroupForm from '../components/profile/ConfigureGroupForm';
 import GroupOwnershipTransferAlert from '../components/profile/GroupOwnershipTransferAlert';
 import type { GroupConfiguration } from '../ConfigureGroupTypes';
-import useBottomToast from '../hooks/useBottomToast';
 import useCanAccessGroupProfile from '../hooks/useCanAccessGroupProfile';
 import useCurrentOrganization from '../hooks/useCurrentOrganization';
 
 const GroupProfileContainer: FunctionComponent<React.PropsWithChildren> = () => {
   const { translate } = useTranslation();
   const currentGroup = useCurrentGroup();
-  const { showBottomToast } = useBottomToast();
   const { user } = useAuthentication();
   const { canAccess, isLoading: isLoadingAccess } = useCanAccessGroupProfile(currentGroup?.id);
   const { permissions } = useCurrentOrganization();
@@ -114,13 +111,7 @@ const GroupProfileContainer: FunctionComponent<React.PropsWithChildren> = () => 
       />
       <GroupOwnershipTransferAlert groupConfiguration={groupConfiguration} />
       {currentGroup?.id && user?.id && isUnifiedUIEnabled && permissions?.isOwner && (
-        <UnificationOptInModal
-          groupId={currentGroup.id}
-          userId={user.id}
-          getCreatorHubRoleUrl={creatorHub.getGroupRoleUrl}
-          getLegacyRolesUrl={www.getConfigureGroupRolesUrl}
-          showToast={showBottomToast}
-        />
+        <UnificationOptInModal groupId={currentGroup.id} userId={user.id} />
       )}
       {!canAccess && (
         <Grid container>
