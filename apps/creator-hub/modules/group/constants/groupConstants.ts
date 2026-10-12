@@ -42,8 +42,6 @@ const GroupSocialLinkTypesToNameMap: Map<RobloxGroupsApiSocialLinkResponseTypeEn
     [RobloxGroupsApiSocialLinkResponseTypeEnum.NUMBER_7, 'Amazon'],
   ]);
 
-const MembersPageSize = 10;
-
 const ActivityHistoryPageSize = 20;
 
 const RoleColorTypeToHexMap: Map<RoleColorType, string> = new Map([
@@ -85,11 +83,7 @@ const DefaultMemberIdPlaceholder = '-1';
 
 const noResultsIconPath = `${process.env.assetPathPrefix}/group/no_results.svg`;
 
-const MaximumRoles = 99;
-
 const InviteQueryKey = 'invitationGroupId';
-
-const MigratedGroupStatus = 'Migrated';
 
 const NewGroupPrice = 100;
 
@@ -287,16 +281,13 @@ export {
   GroupSocialLinkTypesPatternMap,
   GroupSocialLinkTypesToNameMap,
   SocialLinksLimit,
-  MembersPageSize,
   ActivityHistoryPageSize,
   RoleColorTypeToHexMap,
   SupportedRoleColorTypes,
   DefaultMemberRoleId,
   DefaultMemberIdPlaceholder,
   noResultsIconPath,
-  MaximumRoles,
   InviteQueryKey,
-  MigratedGroupStatus,
   NewGroupPrice,
   GroupNameChangeCost,
   GroupMembersMenuState,

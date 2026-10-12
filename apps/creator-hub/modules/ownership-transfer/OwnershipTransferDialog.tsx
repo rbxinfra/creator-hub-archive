@@ -1,4 +1,5 @@
 import React, { useCallback, useState } from 'react';
+import { GenericCreatorSettingType } from '@rbx/client-creator-settings/v1';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import {
   Button,
@@ -11,10 +12,9 @@ import {
   makeStyles,
 } from '@rbx/ui';
 import { useAuthentication } from '@modules/authentication/providers';
-import groupsClient from '@modules/clients/groups';
+import { genericCreatorSettingsClient } from '@modules/clients/creatorSettings';
 import { TransferResourceType, type TransferCreator } from '@modules/clients/ownershipTransferApi';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import { useAcknowledgeGroupUnification } from '@modules/react-query/creatorSettings/creatorSettingsQueries';
 import {
   useAcceptTransfer,
   useCancelTransfer,
@@ -42,6 +42,36 @@ type TOwnershipTransferDialogProps = {
 
 const STAGE_CONTENT_GAP = 24;
 const DIVIDER_GAP = 12;
+const acknowledgementSetting = GenericCreatorSettingType.GroupUnifiedAcknowledgement;
+
+const acknowledgeGroupUnification = async (userId: number, groupId: number) => {
+  try {
+    const { settingValue } = await genericCreatorSettingsClient.getGenericCreatorSetting(
+      userId,
+      acknowledgementSetting,
+    );
+    const parsedValue: unknown = settingValue ? JSON.parse(settingValue) : [];
+    if (!Array.isArray(parsedValue)) {
+      return;
+    }
+
+    const acknowledgedGroupIds: number[] = [];
+    for (const value of parsedValue) {
+      if (typeof value !== 'number' || !Number.isSafeInteger(value)) {
+        return;
+      }
+      acknowledgedGroupIds.push(value);
+    }
+
+    await genericCreatorSettingsClient.updateGenericCreatorSetting(
+      userId,
+      acknowledgementSetting,
+      JSON.stringify([...new Set([...acknowledgedGroupIds, groupId])]),
+    );
+  } catch {
+    // Acknowledging unification is best effort after a successful group transfer.
+  }
+};
 
 const useStyles = makeStyles()(() => ({
   topDivider: {
@@ -98,7 +128,6 @@ const OwnershipTransferDialog: React.FC<TOwnershipTransferDialogProps> = ({
   const { mutateAsync: acceptTransferAsync, isPending: isAcceptingTransfer } = useAcceptTransfer();
   const { mutate: rejectTransfer, isPending: isRejectingTransfer } = useRejectTransfer();
   const { mutate: cancelTransfer, isPending: isCancelingTransfer } = useCancelTransfer();
-  const { mutateAsync: acknowledgeGroupUnificationAsync } = useAcknowledgeGroupUnification();
 
   const [currentStageIndex, setCurrentStageIndex] = useState<number>(0);
 
@@ -198,17 +227,7 @@ const OwnershipTransferDialog: React.FC<TOwnershipTransferDialogProps> = ({
         });
 
         if (user && resource.resourceType === TransferResourceType.Group) {
-          try {
-            const status = await groupsClient.getGroupMigrationStatus(resource.resourceId);
-            if (status?.status === 'Migrated') {
-              await acknowledgeGroupUnificationAsync({
-                userId: user.id,
-                groupId: resource.resourceId,
-              });
-            }
-          } catch {
-            // Acknowledging migration is best effort after a successful transfer.
-          }
+          await acknowledgeGroupUnification(user.id, resource.resourceId);
         }
 
         showTransferSuccess('acceptTransfer');

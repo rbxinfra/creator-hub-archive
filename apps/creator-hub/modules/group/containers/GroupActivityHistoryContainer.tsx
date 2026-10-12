@@ -8,7 +8,6 @@ import { useAuthentication } from '@modules/authentication/providers';
 import useActivityFeedStyles from '@modules/creations/activityFeed/components/ActivityFeed.styles';
 import { EmptyGrid } from '@modules/miscellaneous/components';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import { useGetGroupProductFeatures } from '@modules/react-query/groups/groupQueries';
 import GroupActivityHistory from '../components/GroupActivityHistory';
 import PermissionDeniedPage from '../components/PermissionDeniedPage';
 import useCurrentOrganization from '../hooks/useCurrentOrganization';
@@ -22,10 +21,6 @@ const GroupActivityHistoryContainer: FunctionComponent<PropsWithChildren> = () =
   const { organization, permissions, refreshPermission } = useCurrentOrganization();
   const { user } = useAuthentication();
   const groupId = organization?.groupId ? Number(organization.groupId) : undefined;
-  const { data: productFeatures, isLoading: isProductFeaturesLoading } =
-    useGetGroupProductFeatures(groupId);
-
-  const isUnifiedUIEnabled = productFeatures?.isUnifiedUIEnabled === true;
 
   const theme = useTheme();
   const isSmallScreen = useMediaQuery(theme.breakpoints.down('Small'));
@@ -44,13 +39,13 @@ const GroupActivityHistoryContainer: FunctionComponent<PropsWithChildren> = () =
         title={buildTitle(translate('Label.ActivityHistory'))}
         breadcrumb={buildBreadcrumb(translate('Label.Group'), translate('Label.ActivityHistory'))}
       />
-      {!organization || !initialized || isProductFeaturesLoading ? (
+      {!organization || !initialized ? (
         <Grid container justifyContent='center'>
           <CircularProgress />
         </Grid>
       ) : (
         <>
-          {groupId && user?.id && isUnifiedUIEnabled && permissions?.isOwner && (
+          {groupId && user?.id && permissions?.isOwner && (
             <UnificationOptInModal groupId={groupId} userId={user.id} />
           )}
           {!permissions?.isOwner && !permissions?.canViewAuditLogs ? (

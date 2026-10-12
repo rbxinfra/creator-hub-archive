@@ -5,7 +5,6 @@ import { withTranslation } from '@rbx/intl';
 import { CircularProgress, Grid } from '@rbx/ui';
 import { useAuthentication } from '@modules/authentication/providers';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import { useGetGroupProductFeatures } from '@modules/react-query/groups/groupQueries';
 import GroupMembersV2 from '../components/groupMembersV2/GroupMembersV2';
 import useCurrentOrganization from '../hooks/useCurrentOrganization';
 
@@ -13,9 +12,6 @@ const GroupMembersContainer: FunctionComponent<React.PropsWithChildren> = () => 
   const { organization, permissions } = useCurrentOrganization();
   const { user } = useAuthentication();
   const groupId = organization?.groupId ? Number(organization.groupId) : undefined;
-  const { data: productFeatures } = useGetGroupProductFeatures(groupId);
-
-  const isUnifiedUIEnabled = productFeatures?.isUnifiedUIEnabled === true;
 
   if (!organization) {
     return (
@@ -27,7 +23,7 @@ const GroupMembersContainer: FunctionComponent<React.PropsWithChildren> = () => 
 
   return (
     <>
-      {groupId && user?.id && isUnifiedUIEnabled && permissions?.isOwner && (
+      {groupId && user?.id && permissions?.isOwner && (
         <UnificationOptInModal groupId={groupId} userId={user.id} />
       )}
       <GroupMembersV2 />

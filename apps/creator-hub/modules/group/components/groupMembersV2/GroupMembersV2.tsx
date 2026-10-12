@@ -1,7 +1,6 @@
 import type { FunctionComponent } from 'react';
 import { useCallback, useMemo, useState } from 'react';
 import Router from 'next/router';
-import type { RoleMetadata } from '@rbx/client-organizations-service-api/v1';
 import { buildBreadcrumb, buildTitle, HubMeta } from '@rbx/creator-hub-history';
 import { ProgressCircle, Alert } from '@rbx/foundation-ui';
 import {
@@ -17,23 +16,9 @@ import { useAuthentication } from '@modules/authentication/providers';
 import { toastDurationTime } from '@modules/miscellaneous/common';
 import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLoggerProvider';
 import { creatorHub, www } from '@modules/miscellaneous/urls';
-import { useGetOrganizationRoles } from '@modules/react-query/groupMembers';
-import {
-  useGetGroupMigrationStatus,
-  useGetGroupProductFeatures,
-} from '@modules/react-query/groups/groupQueries';
-import {
-  DefaultMemberRoleId,
-  GroupMembersMenuState,
-  InviteQueryKey,
-  MigratedGroupStatus,
-} from '../../constants/groupConstants';
+import { GroupMembersMenuState, InviteQueryKey } from '../../constants/groupConstants';
 import useCurrentOrganization from '../../hooks/useCurrentOrganization';
-import GroupRolesMenu from '../GroupRolesMenu';
 import MaintenanceBanner from '../MaintenanceBanner';
-import GroupInviteButtonV2 from './GroupInviteButtonV2';
-import GroupMembersMenu from './GroupMembersMenu';
-import LegacyGroupMembersTable from './GroupMembersTableV2';
 
 const useStyles = makeStyles()((theme) => ({
   container: {
@@ -43,42 +28,21 @@ const useStyles = makeStyles()((theme) => ({
       paddingRight: 12,
     },
   },
-
-  inviteRowContainer: {
-    gap: 16,
-    paddingTop: 16,
-  },
 }));
 
 const GroupMembers: FunctionComponent = () => {
   const { translate } = useTranslation();
   const {
-    classes: { container, inviteRowContainer },
+    classes: { container },
   } = useStyles();
 
-  const { organization, permissions } = useCurrentOrganization();
+  const { organization } = useCurrentOrganization();
   const { user } = useAuthentication();
   const { unifiedLogger } = useUnifiedLoggerProvider();
   const { enqueue, close } = useSnackbar();
-  const { data: roles } = useGetOrganizationRoles(organization?.id);
   const groupId = organization?.groupId ? Number.parseInt(organization.groupId, 10) : undefined;
-  const { data: productFeatures, isLoading: isProductFeaturesLoading } =
-    useGetGroupProductFeatures(groupId);
-
-  const isUnifiedUIEnabled = productFeatures?.isUnifiedUIEnabled === true;
-
-  const { data: migrationStatus, isLoading: isMigrationStatusLoading } = useGetGroupMigrationStatus(
-    groupId,
-    isUnifiedUIEnabled,
-  );
 
   const [menuState, setMenuState] = useState(GroupMembersMenuState.Members);
-  const [roleFilter, setRoleFilter] = useState<RoleMetadata | null>(null);
-
-  const effectiveRoleFilter = useMemo(
-    () => roleFilter ?? roles?.find((role) => role.id === DefaultMemberRoleId) ?? null,
-    [roleFilter, roles],
-  );
 
   const groupProp = useMemo(() => ({ id: groupId ?? 0 }), [groupId]);
   const userProp = useMemo(() => ({ id: user?.id ?? 0 }), [user?.id]);
@@ -116,7 +80,7 @@ const GroupMembers: FunctionComponent = () => {
     [enqueue, close],
   );
 
-  if (!organization || isMigrationStatusLoading || isProductFeaturesLoading) {
+  if (!organization) {
     return (
       <Grid container justifyContent='center'>
         <ProgressCircle ariaLabel={translate('Label.Loading')} />
@@ -131,33 +95,20 @@ const GroupMembers: FunctionComponent = () => {
         breadcrumb={buildBreadcrumb(translate('Label.Group'), translate('Heading.Members'))}
       />
       <MaintenanceBanner />
-      {isUnifiedUIEnabled && migrationStatus?.status === MigratedGroupStatus ? (
-        <GroupManagementProvider
-          surface={GroupManagementSurface.Creator}
-          group={groupProp}
-          navigation={navigationProp}
-          user={userProp}
-          showToast={showToast}
-          unifiedLogger={unifiedLogger}>
-          <UnifiedGroupMembersMenu menuState={menuState} onMenuStateChange={setMenuState} />
-          <UnifiedGroupMembersTable
-            menuState={menuState}
-            toolbarStart={<UnifiedGroupInviteButton />}
-            emptyStateAction={<UnifiedGroupInviteButton />}
-          />
-        </GroupManagementProvider>
-      ) : (
-        <>
-          {permissions?.canManageMembers && (
-            <GroupMembersMenu menuState={menuState} onMenuStateChange={setMenuState} />
-          )}
-          <Grid container direction='row' className={inviteRowContainer}>
-            {permissions?.canManageMembers && <GroupInviteButtonV2 />}
-            <GroupRolesMenu value={effectiveRoleFilter} onSelect={setRoleFilter} />
-          </Grid>
-          <LegacyGroupMembersTable menuState={menuState} roleFilter={effectiveRoleFilter} />
-        </>
-      )}
+      <GroupManagementProvider
+        surface={GroupManagementSurface.Creator}
+        group={groupProp}
+        navigation={navigationProp}
+        user={userProp}
+        showToast={showToast}
+        unifiedLogger={unifiedLogger}>
+        <UnifiedGroupMembersMenu menuState={menuState} onMenuStateChange={setMenuState} />
+        <UnifiedGroupMembersTable
+          menuState={menuState}
+          toolbarStart={<UnifiedGroupInviteButton />}
+          emptyStateAction={<UnifiedGroupInviteButton />}
+        />
+      </GroupManagementProvider>
     </Grid>
   );
 };

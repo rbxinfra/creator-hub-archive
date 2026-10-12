@@ -14,7 +14,6 @@ import {
   useGetGroupAssetPrivacyDefault,
 } from '@modules/react-query/assetPermissions';
 import { useGetGroupDetails, useGetGroupSocialLinks } from '@modules/react-query/groups';
-import { useGetGroupProductFeatures } from '@modules/react-query/groups/groupQueries';
 import useSocialLinksBehavior from '@modules/social-links/hooks/useSocialLinksBehavior';
 import ConfigureGroupForm from '../components/profile/ConfigureGroupForm';
 import GroupOwnershipTransferAlert from '../components/profile/GroupOwnershipTransferAlert';
@@ -30,11 +29,6 @@ const GroupProfileContainer: FunctionComponent<React.PropsWithChildren> = () => 
   const { permissions } = useCurrentOrganization();
   const { data: assetPrivacyDefault, isFetching: assetPrivacyDefaultFetching } =
     useGetGroupAssetPrivacyDefault(currentGroup?.id ?? -1, !!currentGroup?.id);
-  const { data: productFeatures, isLoading: isProductFeaturesLoading } = useGetGroupProductFeatures(
-    currentGroup?.id,
-  );
-
-  const isUnifiedUIEnabled = productFeatures?.isUnifiedUIEnabled === true;
 
   const {
     data: groupDetails,
@@ -88,8 +82,7 @@ const GroupProfileContainer: FunctionComponent<React.PropsWithChildren> = () => 
     isLoadingAccess ||
     isGroupDetailsFetching ||
     isSocialLinksFetching ||
-    assetPrivacyDefaultFetching ||
-    isProductFeaturesLoading;
+    assetPrivacyDefaultFetching;
 
   if (isGroupDetailsError || isSocialLinksError) {
     return <ErrorPage errorCode={StatusCodes.BAD_REQUEST} />;
@@ -110,7 +103,7 @@ const GroupProfileContainer: FunctionComponent<React.PropsWithChildren> = () => 
         breadcrumb={buildBreadcrumb(translate('Label.Group'), translate('Label.GroupProfile'))}
       />
       <GroupOwnershipTransferAlert groupConfiguration={groupConfiguration} />
-      {currentGroup?.id && user?.id && isUnifiedUIEnabled && permissions?.isOwner && (
+      {currentGroup?.id && user?.id && permissions?.isOwner && (
         <UnificationOptInModal groupId={currentGroup.id} userId={user.id} />
       )}
       {!canAccess && (

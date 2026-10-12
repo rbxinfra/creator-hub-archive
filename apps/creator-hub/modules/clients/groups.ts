@@ -40,9 +40,6 @@ import type {
   RobloxGroupsApiSetFeaturesRequestModel,
   RobloxGroupsApiSetFeaturesResponseModel,
   RobloxGroupsApiSetFeaturesRequestModelFeatures,
-  RobloxGroupsApiGroupMigrationStatusResponse,
-  V1GroupsGroupIdMigrationGetRequest,
-  RobloxGroupsApiPropertiesCommunityProductFeatures,
   RobloxGroupsApiGroupSettingsResponse,
 } from '@rbx/client-groups/v1';
 import {
@@ -53,7 +50,6 @@ import {
   MembershipApi,
   SocialLinksApi,
   RevenueApi,
-  MigrationApi,
   V1GroupsGroupIdAuditLogGetActionTypeEnum,
   V1GroupsGroupIdAuditLogGetLimitEnum,
   RobloxGroupsApiGroupFeatureResponseFeatureEnum,
@@ -142,7 +138,6 @@ const roleApi = new RolesApi(configuration);
 const membershipApi = new MembershipApi(configuration);
 const socialLinksApi = new SocialLinksApi(configuration);
 const revenueApi = new RevenueApi(configuration);
-const migrationApi = new MigrationApi(configuration);
 
 export type GroupSearchResponse = RobloxGroupsApiGroupSearchPageResponse;
 export type { RobloxGroupsApiGroupDetailResponse } from '@rbx/client-groups/v1';
@@ -182,7 +177,6 @@ export type GetGroupFeaturesStatusResponse = RobloxGroupsApiHasGroupFeaturesBloc
 export type SetGroupFeaturesRequest = RobloxGroupsApiSetFeaturesRequestModel;
 export type SetGroupFeaturesResponse = RobloxGroupsApiSetFeaturesResponseModel;
 export type SetGroupFeaturesRequestFeatures = RobloxGroupsApiSetFeaturesRequestModelFeatures;
-export type GroupProductFeaturesResponse = RobloxGroupsApiPropertiesCommunityProductFeatures;
 
 export const SetGroupFeaturesEnum = {
   On: RobloxGroupsApiSetFeaturesRequestModelFeaturesPayoutsEnum.On,
@@ -263,8 +257,6 @@ export interface GroupsClient {
     groupId: number,
     request: SetGroupFeaturesRequest,
   ): Promise<SetGroupFeaturesResponse>;
-  getGroupMigrationStatus(groupId: number): Promise<RobloxGroupsApiGroupMigrationStatusResponse>;
-  getGroupProductFeatures(groupId: number): Promise<GroupProductFeaturesResponse>;
   getGroupSettings(groupId: number): Promise<RobloxGroupsApiGroupSettingsResponse>;
   getAnnouncementNames(groupId: number, announcementIds: string[]): Promise<Map<string, string>>;
 }
@@ -420,15 +412,6 @@ const groupsClient: GroupsClient = {
       groupId,
       request,
     });
-  },
-  getGroupMigrationStatus(groupId: number) {
-    const request: V1GroupsGroupIdMigrationGetRequest = {
-      groupId,
-    };
-    return migrationApi.v1GroupsGroupIdMigrationGet(request);
-  },
-  getGroupProductFeatures(groupId: number) {
-    return groupApi.v1GroupsGroupIdProductFeaturesGet({ groupId });
   },
   getGroupSettings(groupId: number) {
     return groupApi.v1GroupsGroupIdSettingsGet({ groupId });

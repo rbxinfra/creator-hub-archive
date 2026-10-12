@@ -27,13 +27,7 @@ import { PermissionsContainer } from '@modules/permissions/containers/Permission
 import { CreatorTypes, EntityTypes } from '@modules/permissions/utils/enums';
 import { useCreatorGameopsFlags } from '@modules/player-support/flags/useCreatorGameopsFlags';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
-import {
-  useGetGroupMigrationStatus,
-  useGetGroupProductFeatures,
-} from '@modules/react-query/groups/groupQueries';
 import { useIsCreatorAgeEligible } from '../hooks/useIsCreatorAgeEligible';
-
-const MIGRATED_STATUS = 'Migrated';
 
 type CollaboratorPermissionsContentProps = {
   universeId: number;
@@ -57,23 +51,13 @@ const CollaboratorPermissionsContent: FunctionComponent<CollaboratorPermissionsC
     enableGroupGameEarlyTesters,
   );
   const groupId = organization?.groupId ? Number.parseInt(organization.groupId, 10) : undefined;
-  const { data: productFeatures, isLoading: isProductFeaturesLoading } =
-    useGetGroupProductFeatures(groupId);
-
-  const isUnifiedUIEnabled = productFeatures?.isUnifiedUIEnabled === true;
-
-  const { data: migrationStatus, isLoading: isMigrationStatusLoading } = useGetGroupMigrationStatus(
-    groupId,
-    isUnifiedUIEnabled,
-  );
-  const shouldUseUnifiedPermissions =
-    !!organization && !!user && isUnifiedUIEnabled && migrationStatus?.status === MIGRATED_STATUS;
+  const hasGroupManagementContext = organization != null && user != null;
   const {
     eligibilityResponse: ownerAgeEligibility,
     isError: isOwnerAgeVerifiedError,
     refetch: refetchOwnerAgeEligibility,
   } = useIsCreatorAgeEligible(
-    shouldUseUnifiedPermissions && isEarlyTestersFlagReady && isEarlyTestersEnabled
+    hasGroupManagementContext && isEarlyTestersFlagReady && isEarlyTestersEnabled
       ? universeId
       : undefined,
   );
@@ -143,9 +127,7 @@ const CollaboratorPermissionsContent: FunctionComponent<CollaboratorPermissionsC
   if (
     isLoadingGame ||
     isOrganizationLoading ||
-    (gameDetails?.creator?.type === CreatorType.Group && !permissions) ||
-    isMigrationStatusLoading ||
-    isProductFeaturesLoading
+    (gameDetails?.creator?.type === CreatorType.Group && !permissions)
   ) {
     return <PageLoading />;
   }
@@ -156,7 +138,7 @@ const CollaboratorPermissionsContent: FunctionComponent<CollaboratorPermissionsC
 
   if (
     gameDetails.creator?.type === CreatorType.Group &&
-    !shouldUseUnifiedPermissions &&
+    !hasGroupManagementContext &&
     !permissions?.isOwner &&
     !permissions?.assignableRoleIds?.length &&
     !permissions?.permissionEditableRoleIds?.length &&
@@ -185,7 +167,7 @@ const CollaboratorPermissionsContent: FunctionComponent<CollaboratorPermissionsC
 
   const creatorFilter = [CreatorTypes.ROLE, CreatorTypes.USER, CreatorTypes.LEGACY_ROLE];
 
-  if (shouldUseUnifiedPermissions) {
+  if (hasGroupManagementContext) {
     return (
       <GroupManagementProvider
         surface={GroupManagementSurface.Creator}
