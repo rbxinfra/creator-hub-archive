@@ -138,6 +138,7 @@ enum TranslationNamespace {
   PresetChat = 'CreatorDashboard.PresetChat',
   Publishing = 'CreatorDashboard.Publishing',
   ItemModel = 'Feature.ItemModel',
+  ProductTrials = 'CreatorDashboard.ProductTrials',
 }
 
 export default TranslationNamespace;
