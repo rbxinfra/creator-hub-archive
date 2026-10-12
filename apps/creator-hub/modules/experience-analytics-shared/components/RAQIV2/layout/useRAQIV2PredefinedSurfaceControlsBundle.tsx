@@ -14,7 +14,7 @@ import PageGranularityControl from '../../../layout/ExperienceAnalyticsPageContr
 import type RAQIV2ChartContext from '../../../types/RAQIV2ChartContext';
 import type { CreatorAnalyticsPageSurfaceConfig } from '../../../types/RAQIV2PageConfig';
 import getPageGranularityOptions from '../../../utils/getPageGranularityOptions';
-import { getPageSurfaceMetrics } from '../../../utils/getPredefinedComponentMetrics';
+import { getPageGranularityMetrics } from '../../../utils/getPredefinedComponentMetrics';
 import { getClosestAllowedGranularity } from '../../../utils/seriesGranularities';
 import { snapToLatestEndTime, snapToLatestStartTime } from '../../../utils/snapToLatestTimestep';
 import ChartConfiguratorDateRangeControl from '../../chartConfigurator/components/ChartConfiguratorDateRangeControl';
@@ -70,7 +70,7 @@ const useRAQIV2PredefinedSurfaceControlsBundle = (
     defaultFilters,
   });
 
-  const pageMetrics = useMemo(() => getPageSurfaceMetrics(body), [body]);
+  const pageMetrics = useMemo(() => getPageGranularityMetrics(body), [body]);
 
   const granularityOptions = useMemo(
     () =>
