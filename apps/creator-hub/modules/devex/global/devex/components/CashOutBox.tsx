@@ -2,11 +2,17 @@ import type { FunctionComponent } from 'react';
 import React, { useState, useEffect, useCallback } from 'react';
 import { numberFormatter } from '@rbx/core';
 import { useFlag } from '@rbx/flags';
+import { Button as FoundationButton } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import { Button, Grid, Typography, Link, RobuxIcon, CircularProgress } from '@rbx/ui';
 import { shouldUseWatermarkFiatCalculation } from '@generated/flags/devex';
+import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
+import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import billingClient from '@modules/clients/billing';
+import { TAX_ONBOARDING_INCOMPLETE } from '@modules/clients/devexEligibility';
 import type { GetDevExInfoResponse } from '@modules/clients/economy';
+import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLoggerProvider';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import {
   allocateDevexWatermarkBuckets,
   normalizeEstimatedFiatResponse,
@@ -15,6 +21,7 @@ import {
 } from '../../cashOut/utils/devexWatermarkUtil';
 import { SETTINGS_URL } from '../../constants/externalLinkConstants';
 import { useGetDevexEligibleRobux } from '../../queries/useGetDevexEligibleRobux';
+import { logTaxHubEntryClick } from '../../taxes/utils/taxTelemetry';
 import type { DevexEligibilityState } from '../hooks/useDevexEligibility';
 import { isCashOutBlockedBySuspension, isDevExSuspended } from '../utils/devexEligibility';
 import useCashOutBoxStyles from './CashOutBox.styles';
@@ -26,6 +33,7 @@ interface CashOutBoxProps {
   cashoutInfo: GetDevExInfoResponse;
   onCashoutClick: () => void;
   devexEligibility?: Extract<DevexEligibilityState, { isLoading: false }>;
+  canAccessTaxDocumentation?: boolean;
 }
 
 const CashOutBox: FunctionComponent<React.PropsWithChildren<CashOutBoxProps>> = ({
@@ -33,6 +41,7 @@ const CashOutBox: FunctionComponent<React.PropsWithChildren<CashOutBoxProps>> = 
   cashoutInfo,
   onCashoutClick,
   devexEligibility,
+  canAccessTaxDocumentation = false,
 }) => {
   const {
     classes: {
@@ -47,7 +56,24 @@ const CashOutBox: FunctionComponent<React.PropsWithChildren<CashOutBoxProps>> = 
     },
   } = useCashOutBoxStyles();
 
-  const { translate, translateHTML } = useTranslation();
+  const translation = useTranslation();
+  const { translate, translateHTML } = translation;
+  const { tPendingTranslation } = useTranslationWrapper(translation);
+  const { unifiedLogger } = useUnifiedLoggerProvider();
+  const isCashOutOtherwiseAllowed =
+    cashoutInfo.canProceedToCashout === true && !isCashOutBlockedBySuspension(cashoutInfo);
+  const showCompleteTaxInfo =
+    canAccessTaxDocumentation &&
+    devexEligibility?.isCashOutAllowed === false &&
+    devexEligibility.ineligibilityReason === TAX_ONBOARDING_INCOMPLETE;
+  const completeTaxInfoLabel = tPendingTranslation(
+    'Complete tax info',
+    'Button that directs people to taxes page.',
+    translationKey('Action.CompleteTaxInfo', TranslationNamespace.DevEx),
+  );
+  const onCompleteTaxInfoClick = useCallback(() => {
+    logTaxHubEntryClick(unifiedLogger, { entryPoint: 'devex_cash_out', action: 'view' });
+  }, [unifiedLogger]);
 
   const { data: devexEligibleData, isSuccess: isEligibleRobuxLoaded } = useGetDevexEligibleRobux();
 
@@ -200,19 +226,28 @@ const CashOutBox: FunctionComponent<React.PropsWithChildren<CashOutBoxProps>> = 
         </Grid>
       </Grid>
       <Grid item XSmall={12} Medium='auto'>
-        <Button
-          fullWidth
-          variant='contained'
-          color='primaryBrand'
-          onClick={onCashoutClick}
-          disabled={
-            devexEligibility?.isCashOutAllowed === false ||
-            !cashoutInfo.canProceedToCashout ||
-            isCashOutBlockedBySuspension(cashoutInfo)
-          }
-          data-testid='devex-form-open-button'>
-          {translate('Action.CashOut')}
-        </Button>
+        {showCompleteTaxInfo ? (
+          <FoundationButton
+            as='a'
+            href='/dashboard/devex/taxes'
+            variant='Standard'
+            size='Large'
+            className='width-full'
+            onClick={onCompleteTaxInfoClick}
+            data-testid='devex-complete-tax-info-button'>
+            {completeTaxInfoLabel}
+          </FoundationButton>
+        ) : (
+          <Button
+            fullWidth
+            variant='contained'
+            color='primaryBrand'
+            onClick={onCashoutClick}
+            disabled={devexEligibility?.isCashOutAllowed === false || !isCashOutOtherwiseAllowed}
+            data-testid='devex-form-open-button'>
+            {translate('Action.CashOut')}
+          </Button>
+        )}
       </Grid>
       <EarnedRatesDialog
         open={ratesDialogOpen}

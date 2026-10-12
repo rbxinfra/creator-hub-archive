@@ -113,6 +113,7 @@ const Devex: FunctionComponent<React.PropsWithChildren<DevexProps>> = ({
           cashoutInfo={cashoutInfo}
           onCashoutClick={onCashoutClick}
           devexEligibility={devexEligibility}
+          canAccessTaxDocumentation={canAccessTaxDocumentation}
         />
         {isIXPFetched && ixpParams?.enableDevexEarnedRobux && (
           <Typography color='secondary' component='p' variant='caption'>

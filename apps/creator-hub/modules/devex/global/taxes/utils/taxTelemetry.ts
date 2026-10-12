@@ -12,7 +12,11 @@ const TAX_HUB_DELIVERY_CONSENT_PROMPT_EVENT = 'tax_hub_delivery_consent_prompt';
 const TAX_HUB_DELIVERY_CONSENT_SELECT_EVENT = 'tax_hub_delivery_consent_select';
 const TAX_HUB_DELIVERY_CONSENT_ERROR_EVENT = 'tax_hub_delivery_consent_error';
 
-export type TaxEntryPoint = 'devex_banner' | 'tax_status_card' | 'replace_form_dialog';
+export type TaxEntryPoint =
+  | 'devex_banner'
+  | 'devex_cash_out'
+  | 'tax_status_card'
+  | 'replace_form_dialog';
 export type TaxEntryAction = 'view' | 'start' | 'continue' | 'new_form' | 'replace_form';
 export type TaxFlowType = 'tax_form' | 'curing';
 export type TaxFlowStartReason = 'new' | 'resume' | 'replace' | 'curing';
@@ -117,14 +121,18 @@ export const mapTaxbitProgressToTaxFlowStep = (
 
 export const logTaxHubEntryClick = (
   logger: TaxTelemetryLogger,
-  { entryPoint, action, taxStatus }: TaxEntryClickParameters,
+  {
+    entryPoint,
+    action,
+    taxStatus,
+  }: Omit<TaxEntryClickParameters, 'taxStatus'> & { taxStatus?: TaxTelemetryStatus },
 ) => {
   logger.logClickEvent({
     eventName: TAX_HUB_ENTRY_CLICK_EVENT,
     parameters: {
       entry_point: entryPoint,
       action,
-      tax_status: taxStatus,
+      ...(taxStatus !== undefined ? { tax_status: taxStatus } : {}),
     },
   });
 };
