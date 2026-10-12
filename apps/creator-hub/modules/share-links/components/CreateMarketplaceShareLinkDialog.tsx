@@ -5,9 +5,7 @@ import {
   DialogBody,
   DialogFooter,
   DialogTitle,
-  Dropdown,
-  Menu,
-  MenuItem,
+  ProgressCircle,
   TextInput,
 } from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
@@ -20,10 +18,13 @@ import type { Asset } from '@modules/miscellaneous/common';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
 import { useCreateCreatorLinkMutation } from '@modules/react-query/creatorLinks/creatorLinksQueries';
+import type { TMarketplaceItem } from '../hooks/useMarketplaceItemSearch';
+import type { TMarketplaceShareLinkTargetCheck } from '../hooks/useMarketplaceShareLinkTargetCheck';
+import useMarketplaceShareLinkTargetCheck from '../hooks/useMarketplaceShareLinkTargetCheck';
+import MarketplaceItemSearch from './MarketplaceItemSearch';
 import MarketplaceLinkPreview from './MarketplaceLinkPreview';
 
 export const MAX_AVATAR_LINK_NAME_LENGTH = 32;
-const POSITIVE_INTEGER_PATTERN = /^[1-9][0-9]*$/;
 
 export type TCreateMarketplaceShareLinkDialogProps = {
   onCreateLink: (link: CreatorLink) => void;
@@ -42,10 +43,7 @@ const CreateMarketplaceShareLinkDialog: FunctionComponent<
   const { translate, translateWithNamespace } = useTranslation();
   const group = useCurrentGroup();
 
-  const [targetType, setTargetType] = useState<CreatorLinkTargetType>(
-    lockedTarget?.targetType ?? 'asset',
-  );
-  const [targetIdInput, setTargetIdInput] = useState(lockedTarget?.targetId ?? '');
+  const [selectedItem, setSelectedItem] = useState<TMarketplaceItem>();
   const [linkName, setLinkName] = useState('');
   const [linkNameError, setLinkNameError] = useState<string>();
   const [submitError, setSubmitError] = useState<string>();
@@ -53,22 +51,45 @@ const CreateMarketplaceShareLinkDialog: FunctionComponent<
   const { mutate: createLink, isPending: isCreating } =
     useCreateCreatorLinkMutation(creatorLinksClient);
 
-  const isAsset = targetType === 'asset';
-  const targetId = targetIdInput.trim();
+  const target:
+    | { targetType: CreatorLinkTargetType; targetId: string; name?: string; assetType?: Asset }
+    | undefined = lockedTarget ?? selectedItem;
+  // A locked target was already checked by the caller (the item card).
+  const itemToCheck: TMarketplaceItem | undefined = lockedTarget ? undefined : selectedItem;
+  const check: TMarketplaceShareLinkTargetCheck | undefined =
+    useMarketplaceShareLinkTargetCheck(itemToCheck);
+  const isTargetUsable = check === undefined || check.status === 'eligible';
   const isNameTooLong = linkName.trim().length > MAX_AVATAR_LINK_NAME_LENGTH;
-  const isTargetIdInvalid = targetId !== '' && !POSITIVE_INTEGER_PATTERN.test(targetId);
-  const canSubmit = targetId !== '' && !isTargetIdInvalid && !isNameTooLong && !isCreating;
+  const canSubmit = target !== undefined && isTargetUsable && !isNameTooLong && !isCreating;
 
-  const onTargetIdChange = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
-    setTargetIdInput(event.target.value);
-    setSubmitError(undefined);
-  }, []);
-
-  const onTargetTypeChange = useCallback((value: string) => {
-    if (value === 'asset' || value === 'bundle') {
-      setTargetType(value);
-      setSubmitError(undefined);
+  const getCheckError = (): string | undefined => {
+    if (check?.status === 'error') {
+      return translate('Label.SomethingWentWrong');
     }
+    if (check?.status !== 'ineligible') {
+      return undefined;
+    }
+    switch (check.problem) {
+      case 'notFound':
+        return translate('Error.ItemNotFound');
+      case 'noAccess':
+        return translateWithNamespace(
+          TranslationNamespace.Error,
+          'Error.Publish.InvalidPermissions',
+        );
+      case 'notOwner':
+        return translate('Error.NotItemCreator');
+      case 'notEligible':
+        return translate('Error.ItemNotEligible');
+      default:
+        return translate('Label.SomethingWentWrong');
+    }
+  };
+  const checkError = getCheckError();
+
+  const onSelectItem = useCallback((item: TMarketplaceItem | undefined) => {
+    setSelectedItem(item);
+    setSubmitError(undefined);
   }, []);
 
   const onLinkNameChange = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
@@ -162,7 +183,7 @@ const CreateMarketplaceShareLinkDialog: FunctionComponent<
   );
 
   const onSubmit = () => {
-    if (!canSubmit) {
+    if (!canSubmit || !target) {
       return;
     }
     setLinkNameError(undefined);
@@ -170,8 +191,8 @@ const CreateMarketplaceShareLinkDialog: FunctionComponent<
     const trimmedName = linkName.trim();
     createLink(
       {
-        targetId,
-        targetType,
+        targetId: target.targetId,
+        targetType: target.targetType,
         linkName: trimmedName === '' ? undefined : trimmedName,
         ownerGroupId: group?.id,
       },
@@ -191,31 +212,13 @@ const CreateMarketplaceShareLinkDialog: FunctionComponent<
           {translate('Heading.CreateLink')}
         </DialogTitle>
         {!lockedTarget && (
-          <>
-            <Dropdown
-              label={translate('Label.ItemType')}
-              placeholder={translate('Label.ItemType')}
-              size='Large'
-              value={targetType}
-              onValueChange={onTargetTypeChange}>
-              <Menu>
-                <MenuItem value='asset' title={translate('Label.TargetTypeAsset')} />
-                <MenuItem value='bundle' title={translate('Label.TargetTypeBundle')} />
-              </Menu>
-            </Dropdown>
-            <TextInput
-              size='Large'
-              isRequired
-              id='marketplace-share-link-target-id'
-              autoComplete='off'
-              inputMode='numeric'
-              label={isAsset ? translate('Label.AssetId') : translate('Label.BundleId')}
-              value={targetIdInput}
-              onChange={onTargetIdChange}
-              hasError={isTargetIdInvalid}
-              data-testid='marketplace-share-link-target-id'
-            />
-          </>
+          <MarketplaceItemSearch
+            value={selectedItem}
+            onChange={onSelectItem}
+            isRequired
+            label={translate('Label.Item')}
+            placeholder={translate('Label.SearchItemsOrEnterId')}
+          />
         )}
         <TextInput
           size='Large'
@@ -237,12 +240,31 @@ const CreateMarketplaceShareLinkDialog: FunctionComponent<
         {submitError && (
           <span className='text-body-medium content-system-alert'>{submitError}</span>
         )}
-        {lockedTarget && (
+        {check?.status === 'loading' && (
+          <div className='flex justify-center padding-medium'>
+            <ProgressCircle
+              variant='Indeterminate'
+              size='Medium'
+              ariaLabel={translate('Label.Loading')}
+            />
+          </div>
+        )}
+        {checkError && (
+          <span
+            className='text-body-medium content-system-alert'
+            data-testid='marketplace-share-link-item-error'>
+            {checkError}
+          </span>
+        )}
+        {target && isTargetUsable && (
           <MarketplaceLinkPreview
-            targetType={lockedTarget.targetType}
-            targetId={lockedTarget.targetId}
-            name={lockedTarget.name}
-            assetType={lockedTarget.assetType}
+            key={`${target.targetType}:${target.targetId}`}
+            targetType={target.targetType}
+            targetId={target.targetId}
+            name={target.name ?? (check?.status === 'eligible' ? check.name : undefined)}
+            assetType={
+              target.assetType ?? (check?.status === 'eligible' ? check.assetType : undefined)
+            }
           />
         )}
       </DialogBody>
