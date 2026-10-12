@@ -1,5 +1,5 @@
 import type { FunctionComponent, ReactNode } from 'react';
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback, useMemo } from 'react';
 import type { Change } from 'diff';
 import { diffLines } from 'diff';
 import type { Token } from 'prism-react-renderer';
@@ -167,6 +167,8 @@ const CodeBlockCard: FunctionComponent<CodeBlockCardProps> = ({
 
 interface DiffColumnProps {
   selectorProps: VersionSelectorProps;
+  valueTitle: string;
+  metadataTitle: string;
   valueContent: ReactNode;
   metadataContent: ReactNode;
   cardContainer: string;
@@ -177,6 +179,8 @@ interface DiffColumnProps {
 
 const DiffColumn: FunctionComponent<DiffColumnProps> = ({
   selectorProps,
+  valueTitle,
+  metadataTitle,
   valueContent,
   metadataContent,
   cardContainer,
@@ -184,17 +188,17 @@ const DiffColumn: FunctionComponent<DiffColumnProps> = ({
   valueTypography,
   isLoadingVersion,
 }) => (
-  <Grid container item XSmall={6} spacing={1}>
+  <Grid container item XSmall={6} rowSpacing={1}>
     <VersionSelector {...selectorProps} />
     <CodeBlockCard
-      title='Value'
+      title={valueTitle}
       content={valueContent}
       className={cardContainer}
       valueTypography={valueTypography}
       isLoading={isLoadingVersion}
     />
     <CodeBlockCard
-      title='Metadata'
+      title={metadataTitle}
       content={metadataContent}
       className={metadataCardContainer}
       valueTypography={valueTypography}
@@ -272,7 +276,7 @@ const DiffViewDialog: FunctionComponent<DiffViewDialogProps> = ({
           setAvailableVersions({
             entries: response.entries,
             cursor: response.cursor,
-          } as EntryList);
+          });
         }
       } catch {
         setAvailableVersions({ entries: [], cursor: null });
@@ -306,14 +310,6 @@ const DiffViewDialog: FunctionComponent<DiffViewDialogProps> = ({
     loadMoreVersions,
   );
 
-  // State for diff calculation
-  const [groups, setGroups] = useState<Change[]>([]);
-  const [metaDataGroups, setMetaDataGroups] = useState<Change[]>([]);
-  const [leftData, setLeftData] = useState<string>('');
-  const [rightData, setRightData] = useState<string>('');
-  const [leftMetadata, setLeftMetadata] = useState<string>('');
-  const [rightMetadata, setRightMetadata] = useState<string>('');
-
   // Load specific version data
   const loadVersionData = useCallback(
     async (versionId: string, isLeft: boolean) => {
@@ -342,81 +338,53 @@ const DiffViewDialog: FunctionComponent<DiffViewDialogProps> = ({
   const clearDiffStateAndLoad = useCallback(
     (versionId: string, isLeft: boolean) => {
       setIsLoadingVersionData(true);
-
-      setGroups([]);
-      setMetaDataGroups([]);
-      setLeftData('');
-      setRightData('');
-      setLeftMetadata('');
-      setRightMetadata('');
-
       void loadVersionData(versionId, isLeft);
     },
     [loadVersionData],
   );
 
-  // Initialize with the original entry data on first load
-  useEffect(() => {
-    if (originalEntry && currentEntry && !leftVersionData && !rightVersionData) {
-      setLeftVersionData(originalEntry);
-      setRightVersionData(currentEntry);
-    }
-  }, [originalEntry, currentEntry, leftVersionData, rightVersionData]);
+  const { groups, metaDataGroups, leftData, rightData, leftMetadata, rightMetadata } =
+    useMemo(() => {
+      if (!isLoadingVersionData && leftVersionData && rightVersionData) {
+        const newLeftData = JSON.stringify(leftVersionData?.value ?? '', null, 2);
+        const newRightData = JSON.stringify(rightVersionData?.value ?? '', null, 2);
+        const newLeftMetadata = JSON.stringify(
+          {
+            attributes: leftVersionData.attributes ?? '',
+            users: leftVersionData.users ?? '',
+          },
+          null,
+          2,
+        );
 
-  useEffect(() => {
-    if (isLoadingVersionData) {
-      setGroups([]);
-      setMetaDataGroups([]);
-      setLeftData('');
-      setRightData('');
-      setLeftMetadata('');
-      setRightMetadata('');
-      return;
-    }
+        const newRightMetadata = JSON.stringify(
+          {
+            attributes: rightVersionData.attributes ?? '',
+            users: rightVersionData.users ?? '',
+          },
+          null,
+          2,
+        );
 
-    // Both sides must be loaded and have data before we diff
-    if (leftVersionData && rightVersionData) {
-      const newLeftData = JSON.stringify(leftVersionData?.value ?? '', null, 2);
-      const newRightData = JSON.stringify(rightVersionData?.value ?? '', null, 2);
+        return {
+          groups: diffLines(newLeftData, newRightData),
+          metaDataGroups: diffLines(newLeftMetadata, newRightMetadata),
+          leftData: newLeftData,
+          rightData: newRightData,
+          leftMetadata: newLeftMetadata,
+          rightMetadata: newRightMetadata,
+        };
+      }
 
-      const newGroups = diffLines(newLeftData, newRightData);
-
-      const newLeftMetadata = JSON.stringify(
-        {
-          attributes: leftVersionData.attributes ?? '',
-          users: leftVersionData.users ?? '',
-        },
-        null,
-        2,
-      );
-
-      const newRightMetadata = JSON.stringify(
-        {
-          attributes: rightVersionData.attributes ?? '',
-          users: rightVersionData.users ?? '',
-        },
-        null,
-        2,
-      );
-
-      const newMetaDataGroups = diffLines(newLeftMetadata, newRightMetadata);
-
-      // Set all new data at once to prevent partial updates
-      setLeftData(newLeftData);
-      setRightData(newRightData);
-      setGroups(newGroups);
-      setLeftMetadata(newLeftMetadata);
-      setRightMetadata(newRightMetadata);
-      setMetaDataGroups(newMetaDataGroups);
-    } else {
-      setGroups([]);
-      setMetaDataGroups([]);
-      setLeftData('');
-      setRightData('');
-      setLeftMetadata('');
-      setRightMetadata('');
-    }
-  }, [leftVersionData, rightVersionData, isLoadingVersionData]);
+      return {
+        groups: [] as Change[],
+        metaDataGroups: [] as Change[],
+        leftData: '',
+        rightData: '',
+        leftMetadata: '',
+        rightMetadata: '',
+      };
+    }, [leftVersionData, rightVersionData, isLoadingVersionData]);
 
   const renderDiffCodeBlock = (code: string, isComparison: boolean, diffGroups = groups) => {
     const diffHighlights = isComparison
@@ -510,6 +478,8 @@ const DiffViewDialog: FunctionComponent<DiffViewDialogProps> = ({
               versionList,
               locale,
             }}
+            valueTitle={translate('Label.Value')}
+            metadataTitle={translate('Label.Metadata')}
             valueContent={renderDiffCodeBlock(leftData, false)}
             metadataContent={renderDiffCodeBlock(leftMetadata, false, metaDataGroups)}
             cardContainer={cardContainer}
@@ -530,6 +500,8 @@ const DiffViewDialog: FunctionComponent<DiffViewDialogProps> = ({
               versionList,
               locale,
             }}
+            valueTitle={translate('Label.Value')}
+            metadataTitle={translate('Label.Metadata')}
             valueContent={renderDiffCodeBlock(rightData, true)}
             metadataContent={renderDiffCodeBlock(rightMetadata, true, metaDataGroups)}
             cardContainer={cardContainer}
