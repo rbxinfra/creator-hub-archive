@@ -1,5 +1,6 @@
 import type {
   CreatorTicketReadFilter,
+  CreatorTicketSpamFilter,
   CreatorTicketUpdateTimeSortOrder,
   TicketCategory,
   TicketStatus,
@@ -17,7 +18,11 @@ export interface PlayerSupportTicketsQueryKeyParams {
   pageToken?: string;
   pageSize: number;
   updateTimeSortOrder: CreatorTicketUpdateTimeSortOrder;
+  spamFilter?: CreatorTicketSpamFilter;
 }
+
+/** Position of `spamFilter` in the tickets query key, for cache updates that read it back. */
+export const PLAYER_SUPPORT_QUERY_SPAM_FILTER_INDEX = 11;
 
 const getPlayerSupportTicketsQueryKey = ({
   universeId,
@@ -30,6 +35,7 @@ const getPlayerSupportTicketsQueryKey = ({
   pageToken,
   pageSize,
   updateTimeSortOrder,
+  spamFilter,
 }: PlayerSupportTicketsQueryKeyParams) =>
   [
     'playerSupportTickets',
@@ -43,6 +49,7 @@ const getPlayerSupportTicketsQueryKey = ({
     pageToken,
     pageSize,
     updateTimeSortOrder,
+    spamFilter,
   ] as const;
 
 export const getPlayerSupportTicketDetailQueryKey = (creatorTicketId: string) =>

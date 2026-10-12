@@ -5,18 +5,11 @@ import { useQueryClient } from '@tanstack/react-query';
 import type { WalletTarget } from '@rbx/creator-wallets/core';
 import { moneyAttosToNumber } from '@rbx/creator-wallets/core';
 import { WalletTransferDialog } from '@rbx/creator-wallets/transfer';
-import {
-  Button,
-  Icon,
-  IconButton,
-  Skeleton,
-  Snackbar,
-  Tooltip,
-  TooltipTrigger,
-} from '@rbx/foundation-ui';
+import { Button, Icon, Skeleton, Snackbar } from '@rbx/foundation-ui';
 import { Locale, useLocalization, useTranslation, withTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
+import InfoTooltip from '@modules/creator-wallets/components/InfoTooltip';
 import { useWalletBalance } from '@modules/creator-wallets/hooks/useCreatorWalletsApi';
 import { useWorkspaceRobuxBalance } from '@modules/creator-wallets/hooks/useWorkspaceRobuxBalance';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
@@ -207,21 +200,14 @@ const MaturedOverviewView: React.FC<MaturedOverviewViewProps> = ({
                           )}
                     </span>
                   )}
-                  <Tooltip
+                  <InfoTooltip
                     position='right-center'
                     title={pendingBalanceTooltip}
                     ariaLabel={pendingBalanceTooltip}
-                    contentClassName='text-wrap text-truncate-none no-clip text-align-x-left max-width-[300px]'>
-                    <TooltipTrigger asChild>
-                      <IconButton
-                        variant='Utility'
-                        size='XSmall'
-                        icon='icon-regular-circle-i'
-                        ariaLabel={pendingBalanceTooltip}
-                        className='content-muted cursor-help'
-                      />
-                    </TooltipTrigger>
-                  </Tooltip>
+                    contentClassName='text-wrap text-truncate-none no-clip text-align-x-left max-width-[300px]'
+                    iconAriaLabel={pendingBalanceTooltip}
+                    iconClassName='content-muted cursor-help'
+                  />
                 </div>
               ) : null}
               {isFinanceActionsPermissionLoading ? (

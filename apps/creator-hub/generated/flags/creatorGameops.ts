@@ -32,6 +32,11 @@ export const enablePlayerSupportCategoryChange = defineFlag({
     name: 'enablePlayerSupportCategoryChange',
     defaultValue: false,
   });
+export const enablePlayerSupportSpamManagement = defineFlag({
+    namespace: 'creator-gameops',
+    name: 'enablePlayerSupportSpamManagement',
+    defaultValue: false,
+  });
 export const enableEarlyTestersUserOwnedGame = defineFlag({
     namespace: 'creator-gameops',
     name: 'enableEarlyTestersUserOwnedGame',

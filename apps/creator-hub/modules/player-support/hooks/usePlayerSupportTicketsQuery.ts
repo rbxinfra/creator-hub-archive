@@ -21,6 +21,7 @@ const usePlayerSupportTicketsQuery = ({
   pageToken,
   pageSize,
   updateTimeSortOrder,
+  spamFilter,
   enabled = true,
   shouldKeepPreviousData = false,
 }: UsePlayerSupportTicketsQueryParams) =>
@@ -36,6 +37,7 @@ const usePlayerSupportTicketsQuery = ({
       pageToken,
       pageSize,
       updateTimeSortOrder,
+      spamFilter,
     }),
     queryFn: () =>
       creatorCommunicationApi.v1beta1CreatorCommunicationApiUniversesUniverseIdCreatorTicketsSearchGet(
@@ -50,6 +52,7 @@ const usePlayerSupportTicketsQuery = ({
           pageToken,
           pageSize,
           updateTimeSortOrder,
+          spamFilter,
         },
       ),
     enabled: enabled && universeId > 0,

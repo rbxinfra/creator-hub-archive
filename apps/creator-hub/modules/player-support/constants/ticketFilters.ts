@@ -2,10 +2,38 @@ import { DateRangePreset } from '@rbx/date-range-picker';
 import {
   CreatorTicketReadFilter,
   TicketCategory,
+  TicketStatus,
   type CreatorTicketReadFilter as CreatorTicketReadFilterValue,
 } from '@modules/clients/creatorCommunication';
 
 export const PLAYER_SUPPORT_SEARCH_DEBOUNCE_DELAY_MS = 500;
+
+/**
+ * Tabs on the request list, stored in the `status` query param. The spam tab lists
+ * needs-action tickets flagged as potential spam, so it has no ticket status of its own.
+ */
+export const PlayerSupportTab = {
+  NeedsAction: TicketStatus.NeedsAction,
+  Archived: TicketStatus.Archived,
+  Spam: 'spam',
+} as const;
+export type PlayerSupportTab = (typeof PlayerSupportTab)[keyof typeof PlayerSupportTab];
+
+/** Empty state copy for each tab when no search or filters are applied. */
+export const PLAYER_SUPPORT_TAB_EMPTY_STATE_TRANSLATION_KEYS = {
+  [PlayerSupportTab.NeedsAction]: {
+    title: 'Description.PlayerSupport.NoNeedsActionSupportRequests',
+    description: 'Description.PlayerSupport.NoNeedsActionSupportRequestsDesc',
+  },
+  [PlayerSupportTab.Archived]: {
+    title: 'Description.PlayerSupport.NoArchivedSupportRequests',
+    description: 'Description.PlayerSupport.NoArchivedSupportRequestsDesc',
+  },
+  [PlayerSupportTab.Spam]: {
+    title: 'Description.PlayerSupport.NoSpam',
+    description: 'Description.PlayerSupport.NoSpamDesc',
+  },
+} as const satisfies Record<PlayerSupportTab, { title: string; description: string }>;
 
 export const PlayerSupportViewFilter = {
   All: 'all',

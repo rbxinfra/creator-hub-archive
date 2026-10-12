@@ -1,18 +1,10 @@
 import { type FC, type ReactNode, useMemo } from 'react';
 import { VirtualTransactionStatus } from '@rbx/client-transaction-history-api/v1';
-import {
-  Alert,
-  Button,
-  Icon,
-  IconButton,
-  Link,
-  Tooltip,
-  TooltipTrigger,
-  VisuallyHidden,
-} from '@rbx/foundation-ui';
+import { Alert, Button, Icon, Link, VisuallyHidden } from '@rbx/foundation-ui';
 import { Locale, useLocalization, useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
+import InfoTooltip from '@modules/creator-wallets/components/InfoTooltip';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import useExperienceSourceRootPlaces from '../../hooks/useExperienceSourceRootPlaces';
 import useTransactionSourceLabel from '../../hooks/useTransactionSourceLabel';
@@ -166,7 +158,7 @@ const WalletPayoutCard: FC<WalletPayoutCardProps> = ({
                   translationKey('Status.PayoutProcessing', TranslationNamespace.Wallet),
                 )}
               </span>
-              <Tooltip
+              <InfoTooltip
                 position='bottom-end'
                 title={
                   <span className='text-label-small'>
@@ -183,20 +175,13 @@ const WalletPayoutCard: FC<WalletPayoutCardProps> = ({
                   'Accessible wallet payout processing explanation',
                   translationKey('Aria.PayoutProcessing', TranslationNamespace.Wallet),
                   { description: payoutProcessingDescription },
-                )}>
-                <TooltipTrigger asChild>
-                  <IconButton
-                    variant='Utility'
-                    size='XSmall'
-                    icon='icon-regular-circle-i'
-                    ariaLabel={tPendingTranslation(
-                      'Payout processing information',
-                      'Accessible label for opening wallet payout processing information',
-                      translationKey('Aria.PayoutProcessingInfo', TranslationNamespace.Wallet),
-                    )}
-                  />
-                </TooltipTrigger>
-              </Tooltip>
+                )}
+                iconAriaLabel={tPendingTranslation(
+                  'Payout processing information',
+                  'Accessible label for opening wallet payout processing information',
+                  translationKey('Aria.PayoutProcessingInfo', TranslationNamespace.Wallet),
+                )}
+              />
             </>
           )}
         </TransactionDetailRow>

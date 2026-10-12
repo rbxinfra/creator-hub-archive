@@ -10,7 +10,6 @@ import {
   Button,
   Checkbox,
   Icon,
-  IconButton,
   Radio,
   RadioGroup,
   SheetBody,
@@ -18,12 +17,11 @@ import {
   SheetDescription,
   SheetRoot,
   SheetTitle,
-  Tooltip,
-  TooltipTrigger,
 } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
+import InfoTooltip from '@modules/creator-wallets/components/InfoTooltip';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import {
   EMPTY_WALLET_FILTER_STATE,
@@ -258,17 +256,7 @@ const AmountOptionSection: FC<AmountOptionSectionProps> = ({
     <Section
       title={title}
       titleAccessory={
-        <Tooltip title={tooltip} position='right-center' hasBeak>
-          <TooltipTrigger asChild>
-            <IconButton
-              variant='Utility'
-              size='XSmall'
-              icon='icon-regular-circle-i'
-              ariaLabel={tooltip}
-              type='button'
-            />
-          </TooltipTrigger>
-        </Tooltip>
+        <InfoTooltip title={tooltip} position='right-center' hasBeak iconAriaLabel={tooltip} />
       }>
       <OptionGrid>
         <Checkbox

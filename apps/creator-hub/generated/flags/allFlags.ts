@@ -831,6 +831,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: creatorGameopsFlags.enablePlayerSupportSpamManagement,
+      metadata: {
+        namespace: 'creator-gameops',
+        name: 'enablePlayerSupportSpamManagement',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
       flag: creatorGameopsFlags.enableEarlyTestersUserOwnedGame,
       metadata: {
         namespace: 'creator-gameops',

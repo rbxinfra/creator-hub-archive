@@ -1,10 +1,11 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Badge, Button, IconButton, Tooltip, TooltipTrigger } from '@rbx/foundation-ui';
+import { Badge, Button } from '@rbx/foundation-ui';
 import { Locale, useLocalization, useTranslation, withTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
+import InfoTooltip from '@modules/creator-wallets/components/InfoTooltip';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import type { UpcomingWalletPayoutMock } from '../types/maturedOverview';
 import BalanceNumber, { DISPLAY_FONT_CLASS } from './BalanceNumber';
@@ -152,21 +153,14 @@ const UpcomingWalletPayoutCard: React.FC<UpcomingWalletPayoutCardProps> = ({
       <div className='flex min-width-0 flex-col gap-small'>
         <div className='flex items-center gap-xsmall'>
           <span className='text-title-medium content-muted'>{title}</span>
-          <Tooltip
+          <InfoTooltip
             position='bottom-start'
             title={titleTooltip}
             ariaLabel={titleTooltip}
-            contentClassName='text-wrap text-truncate-none no-clip text-align-x-left max-width-[200px]'>
-            <TooltipTrigger asChild>
-              <IconButton
-                variant='Utility'
-                size='XSmall'
-                icon='icon-regular-circle-i'
-                ariaLabel={titleTooltip}
-                className='content-muted cursor-help'
-              />
-            </TooltipTrigger>
-          </Tooltip>
+            contentClassName='text-wrap text-truncate-none no-clip text-align-x-left max-width-[200px]'
+            iconAriaLabel={titleTooltip}
+            iconClassName='content-muted cursor-help'
+          />
         </div>
         <PayoutAmount value={currencyFormatter.format(payout.amountUsd)} />
       </div>

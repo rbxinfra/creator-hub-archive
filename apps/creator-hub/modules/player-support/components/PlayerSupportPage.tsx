@@ -13,10 +13,14 @@ import { Icon, ProgressCircle, Snackbar, Tabs, TabsList, TabsTrigger } from '@rb
 import { withTranslation, useTranslation } from '@rbx/intl';
 import { useDebounce } from '@rbx/react-utilities';
 import { useMediaQuery, type TTheme } from '@rbx/ui';
-import { enablePlayerSupport } from '@generated/flags/creatorGameops';
+import {
+  enablePlayerSupport,
+  enablePlayerSupportSpamManagement,
+} from '@generated/flags/creatorGameops';
 import useLocale from '@modules/charts-generic/context/useLocale';
 import GenericTablePagination from '@modules/charts-generic/tables/GenericTablePagination';
 import {
+  CreatorTicketSpamFilter,
   CreatorTicketUpdateTimeSortOrder,
   TicketStatus,
   type CreatorTicketSummary,
@@ -36,9 +40,11 @@ import {
   isPlayerSupportDateFilter,
   isPlayerSupportViewFilter,
   PLAYER_SUPPORT_SEARCH_DEBOUNCE_DELAY_MS,
+  PLAYER_SUPPORT_TAB_EMPTY_STATE_TRANSLATION_KEYS,
   PLAYER_SUPPORT_VIEW_FILTER_VALUES,
   PlayerSupportCategoryFilter,
   PlayerSupportDateFilter,
+  PlayerSupportTab,
   PlayerSupportViewFilter,
 } from '../constants/ticketFilters';
 import usePlayerSupportExportMutation from '../hooks/usePlayerSupportExportMutation';
@@ -87,12 +93,18 @@ const clearSelectedTicketIdsToRestore = () => {
   selectedTicketIdsToRestore = new Set();
 };
 
-const getPrevTokensStorageKey = (universeId: number, status: TicketStatus) =>
-  `playerSupport:prevTokens:${universeId}:${status}`;
+const TAB_LOG_NAMES: Record<PlayerSupportTab, string> = {
+  [PlayerSupportTab.NeedsAction]: 'needsAction',
+  [PlayerSupportTab.Archived]: 'archived',
+  [PlayerSupportTab.Spam]: 'spam',
+};
 
-const readPrevTokens = (universeId: number, status: TicketStatus): string[] => {
+const getPrevTokensStorageKey = (universeId: number, tab: PlayerSupportTab) =>
+  `playerSupport:prevTokens:${universeId}:${tab}`;
+
+const readPrevTokens = (universeId: number, tab: PlayerSupportTab): string[] => {
   try {
-    const raw = sessionStorage.getItem(getPrevTokensStorageKey(universeId, status));
+    const raw = sessionStorage.getItem(getPrevTokensStorageKey(universeId, tab));
     if (!raw) {
       return [];
     }
@@ -106,9 +118,9 @@ const readPrevTokens = (universeId: number, status: TicketStatus): string[] => {
   }
 };
 
-const writePrevTokens = (universeId: number, status: TicketStatus, tokens: string[]) => {
+const writePrevTokens = (universeId: number, tab: PlayerSupportTab, tokens: string[]) => {
   try {
-    const key = getPrevTokensStorageKey(universeId, status);
+    const key = getPrevTokensStorageKey(universeId, tab);
     if (tokens.length === 0) {
       sessionStorage.removeItem(key);
     } else {
@@ -124,6 +136,7 @@ const PlayerSupportPage: React.FunctionComponent = () => {
   const { gameDetails } = useCurrentGame();
   const universeId = gameDetails?.id ?? 0;
   const { value: isSearchAndFiltersEnabled } = useFlag(enablePlayerSupport, { universeId });
+  const { value: isSpamManagementEnabled } = useFlag(enablePlayerSupportSpamManagement);
   const isMobile = useMediaQuery((theme: TTheme) => theme.breakpoints.down('Medium'));
   const locale = useLocale();
   const router = useRouter();
@@ -135,8 +148,19 @@ const PlayerSupportPage: React.FunctionComponent = () => {
 
   const pageToken = typeof queryParams.pageToken === 'string' ? queryParams.pageToken : undefined;
   const pageSize = queryParams.pageSize ? Number(queryParams.pageSize) : DEFAULT_PAGE_SIZE;
+  let selectedTab: PlayerSupportTab = PlayerSupportTab.NeedsAction;
+  if (queryParams.status === PlayerSupportTab.Archived) {
+    selectedTab = PlayerSupportTab.Archived;
+  } else if (isSpamManagementEnabled === true && queryParams.status === PlayerSupportTab.Spam) {
+    selectedTab = PlayerSupportTab.Spam;
+  }
+  const isSpamTab = selectedTab === PlayerSupportTab.Spam;
   const selectedStatus =
-    queryParams.status === TicketStatus.Archived ? TicketStatus.Archived : TicketStatus.NeedsAction;
+    selectedTab === PlayerSupportTab.Archived ? TicketStatus.Archived : TicketStatus.NeedsAction;
+  let spamFilter: CreatorTicketSpamFilter | undefined;
+  if (isSpamManagementEnabled === true) {
+    spamFilter = isSpamTab ? CreatorTicketSpamFilter.PotentialSpam : CreatorTicketSpamFilter.Normal;
+  }
   const query =
     isSearchAndFiltersEnabled && typeof queryParams.query === 'string' ? queryParams.query : '';
   const selectedView =
@@ -193,12 +217,12 @@ const PlayerSupportPage: React.FunctionComponent = () => {
 
   // Scopes the selection and the card layout's selection mode to the rows they were made
   // on, so neither survives a new query, page, or layout.
-  const ticketPageKey = `${isMobile ? 'mobile' : 'desktop'}:${isSearchAndFiltersEnabled ? 'bulk' : 'basic'}:${selectedStatus}:${pageToken ?? ''}:${pageSize}:${debouncedQuery}:${selectedView}:${selectedCategory}:${startTime ?? ''}:${endTime ?? ''}:${updateTimeSortOrder}`;
+  const ticketPageKey = `${isMobile ? 'mobile' : 'desktop'}:${isSearchAndFiltersEnabled ? 'bulk' : 'basic'}:${selectedTab}:${pageToken ?? ''}:${pageSize}:${debouncedQuery}:${selectedView}:${selectedCategory}:${startTime ?? ''}:${endTime ?? ''}:${updateTimeSortOrder}`;
   const [selectionModePageKey, setSelectionModePageKey] = useState<string | undefined>(undefined);
   const isMobileSelectionMode = selectionModePageKey === ticketPageKey;
 
   const [prevTokens, setPrevTokens] = useState<string[]>(() =>
-    readPrevTokens(universeId, selectedStatus),
+    readPrevTokens(universeId, selectedTab),
   );
 
   // Keep prevTokens in sync with the URL across browser back/forward and hard refreshes.
@@ -211,12 +235,12 @@ const PlayerSupportPage: React.FunctionComponent = () => {
   // oxlint-disable-next-line react/refs -- intentional render-time ref sync so the effect below can read the latest prevTokens without listing it as a dependency (see comment above re: router race)
   prevTokensRef.current = prevTokens;
   useEffect(() => {
-    const storedTokens = readPrevTokens(universeId, selectedStatus);
+    const storedTokens = readPrevTokens(universeId, selectedTab);
     const currentLength = prevTokensRef.current.length;
     if (!pageToken) {
       if (currentLength > 0) {
         setPrevTokens([]);
-        writePrevTokens(universeId, selectedStatus, []);
+        writePrevTokens(universeId, selectedTab, []);
       }
       return;
     }
@@ -225,12 +249,12 @@ const PlayerSupportPage: React.FunctionComponent = () => {
       const corrected = storedTokens.slice(0, idx);
       if (corrected.length !== currentLength) {
         setPrevTokens(corrected);
-        writePrevTokens(universeId, selectedStatus, corrected);
+        writePrevTokens(universeId, selectedTab, corrected);
       }
     } else if (storedTokens.length !== currentLength) {
       setPrevTokens(storedTokens);
     }
-  }, [pageToken, universeId, selectedStatus]);
+  }, [pageToken, universeId, selectedTab]);
 
   // Log a single page-view event once the experience id is available, regardless of
   // how the user arrived (left nav, direct link, in-app navigation).
@@ -258,6 +282,7 @@ const PlayerSupportPage: React.FunctionComponent = () => {
     pageToken,
     pageSize,
     updateTimeSortOrder,
+    spamFilter,
     shouldKeepPreviousData: true,
   });
 
@@ -321,6 +346,7 @@ const PlayerSupportPage: React.FunctionComponent = () => {
     pageToken: nextPageToken,
     pageSize,
     updateTimeSortOrder,
+    spamFilter,
     enabled: !!nextPageToken && !isPlaceholderData,
   });
 
@@ -328,9 +354,9 @@ const PlayerSupportPage: React.FunctionComponent = () => {
 
   const resetPagination = useCallback(() => {
     clearSelectedTicketIdsToRestore();
-    writePrevTokens(universeId, selectedStatus, []);
+    writePrevTokens(universeId, selectedTab, []);
     setPrevTokens([]);
-  }, [selectedStatus, universeId]);
+  }, [selectedTab, universeId]);
 
   const handleSortOrderChange = useCallback(() => {
     resetPagination();
@@ -353,23 +379,23 @@ const PlayerSupportPage: React.FunctionComponent = () => {
     clearSelectedTicketIdsToRestore();
     setPrevTokens((prev) => {
       const next = [...prev, pageToken ?? ''];
-      writePrevTokens(universeId, selectedStatus, next);
+      writePrevTokens(universeId, selectedTab, next);
       return next;
     });
     setQueryParams({ pageToken: nextPageToken });
-  }, [nextPageToken, pageToken, setQueryParams, universeId, selectedStatus]);
+  }, [nextPageToken, pageToken, setQueryParams, universeId, selectedTab]);
 
   const handlePrevPage = useCallback(() => {
     clearSelectedTicketIdsToRestore();
     setPrevTokens((prev) => {
       const next = [...prev];
       const token = next.pop();
-      writePrevTokens(universeId, selectedStatus, next);
+      writePrevTokens(universeId, selectedTab, next);
       const prevPageToken = token === undefined || token === '' ? null : token;
       setQueryParams({ pageToken: prevPageToken });
       return next;
     });
-  }, [setQueryParams, universeId, selectedStatus]);
+  }, [setQueryParams, universeId, selectedTab]);
 
   const handleSearchChange = useCallback(
     (value: string) => {
@@ -448,28 +474,29 @@ const PlayerSupportPage: React.FunctionComponent = () => {
     );
   }, [resetPagination, setQueryParams]);
 
-  const handleStatusChange = useCallback(
-    (status: TicketStatus) => {
+  const handleTabChange = useCallback(
+    (tab: PlayerSupportTab) => {
       unifiedLoggerClient.logClickEvent({
         eventName: 'playerSupport.tabSwitch',
         parameters: {
           universeId: String(universeId),
-          tab: status === TicketStatus.Archived ? 'archived' : 'needsAction',
+          tab: TAB_LOG_NAMES[tab],
         },
       });
       resetPagination();
-      setQueryParams({ status, pageToken: null });
+      setQueryParams({ status: tab, pageToken: null });
     },
     [resetPagination, setQueryParams, universeId],
   );
 
   const handleTabValueChange = useCallback(
     (value: string) => {
-      handleStatusChange(
-        value === TicketStatus.Archived ? TicketStatus.Archived : TicketStatus.NeedsAction,
+      handleTabChange(
+        Object.values(PlayerSupportTab).find((tab) => tab === value) ??
+          PlayerSupportTab.NeedsAction,
       );
     },
-    [handleStatusChange],
+    [handleTabChange],
   );
 
   const handlePageSizeChange = useCallback(
@@ -489,7 +516,7 @@ const PlayerSupportPage: React.FunctionComponent = () => {
           universeId: String(universeId),
           ticketId,
           ticketCategory: ticketCategory ?? '',
-          status: selectedStatus === TicketStatus.Archived ? 'archived' : 'needsAction',
+          status: TAB_LOG_NAMES[selectedTab],
           isMobile: String(isMobile),
         },
       });
@@ -498,7 +525,7 @@ const PlayerSupportPage: React.FunctionComponent = () => {
         `/dashboard/creations/experiences/${pathUniverseId}/player-support/${ticketId}`,
       );
     },
-    [router, universeId, selectedStatus, isMobile, selectedTicketIds],
+    [router, universeId, selectedTab, isMobile, selectedTicketIds],
   );
 
   // Exporting mid-debounce would send a query the visible rows don't reflect yet.
@@ -597,6 +624,11 @@ const PlayerSupportPage: React.FunctionComponent = () => {
   const noRequestsFoundDescription = translate(
     'Description.PlayerSupport.NoFilteredSupportRequestsDesc',
   );
+  const emptyStateKeys = PLAYER_SUPPORT_TAB_EMPTY_STATE_TRANSLATION_KEYS[selectedTab];
+  const emptyStateTitle = hasActiveFilters ? noRequestsFoundTitle : translate(emptyStateKeys.title);
+  const emptyStateDescription = hasActiveFilters
+    ? noRequestsFoundDescription
+    : translate(emptyStateKeys.description);
 
   return (
     <>
@@ -632,21 +664,28 @@ const PlayerSupportPage: React.FunctionComponent = () => {
           <div className='flex flex-col'>
             <div className='width-full [box-shadow:inset_0_calc(-1*var(--stroke-thick))_0_var(--color-stroke-muted)]'>
               <Tabs
-                value={selectedStatus}
+                value={selectedTab}
                 onValueChange={handleTabValueChange}
                 variant='Inlined'
                 fitBehavior='Fit'>
                 <TabsList>
                   <TabsTrigger
-                    value={TicketStatus.NeedsAction}
+                    value={PlayerSupportTab.NeedsAction}
                     className='width-[137px] !padding-y-none'>
                     {translate('Label.TicketFilter.SupportRequests')}
                   </TabsTrigger>
                   <TabsTrigger
-                    value={TicketStatus.Archived}
+                    value={PlayerSupportTab.Archived}
                     className='width-[137px] !padding-y-none'>
                     {translate('Label.TicketFilter.ArchivedRequests')}
                   </TabsTrigger>
+                  {isSpamManagementEnabled === true && (
+                    <TabsTrigger
+                      value={PlayerSupportTab.Spam}
+                      className='width-[137px] !padding-y-none'>
+                      {translate('Label.TicketFilter.MarkedAsSpam')}
+                    </TabsTrigger>
+                  )}
                 </TabsList>
               </Tabs>
             </div>
@@ -738,24 +777,8 @@ const PlayerSupportPage: React.FunctionComponent = () => {
                   </div>
                 </div>
                 <div className='items-center text-align-x-center gap-xsmall flex flex-col'>
-                  <span className='content-emphasis text-heading-small'>
-                    {hasActiveFilters
-                      ? noRequestsFoundTitle
-                      : translate(
-                          selectedStatus === TicketStatus.Archived
-                            ? 'Description.PlayerSupport.NoArchivedSupportRequests'
-                            : 'Description.PlayerSupport.NoNeedsActionSupportRequests',
-                        )}
-                  </span>
-                  <span className='content-default text-body-medium'>
-                    {hasActiveFilters
-                      ? noRequestsFoundDescription
-                      : translate(
-                          selectedStatus === TicketStatus.Archived
-                            ? 'Description.PlayerSupport.NoArchivedSupportRequestsDesc'
-                            : 'Description.PlayerSupport.NoNeedsActionSupportRequestsDesc',
-                        )}
-                  </span>
+                  <span className='content-emphasis text-heading-small'>{emptyStateTitle}</span>
+                  <span className='content-default text-body-medium'>{emptyStateDescription}</span>
                 </div>
               </div>
             )}
