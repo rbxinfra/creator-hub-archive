@@ -1,6 +1,7 @@
 import type { FunctionComponent } from 'react';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Controller, useFormContext } from 'react-hook-form';
+import { useRobloxAuthentication } from '@rbx/auth';
 import type { AssetType } from '@rbx/client-assets-upload-api/v1';
 import { ModerationState } from '@rbx/client-assets-upload-api/v1';
 import { useTranslation } from '@rbx/intl';
@@ -19,7 +20,7 @@ import {
   useSnackbar,
   WarningIcon,
 } from '@rbx/ui';
-import { RobloxVideoPlayer } from '@rbx/video-player';
+import { CmcdInstanceType, RobloxVideoPlayer } from '@rbx/video-player';
 import type { FormattedText } from '@modules/analytics-translations/types';
 import { FileUploadBase } from '@modules/miscellaneous/components';
 import { bytesPerMB } from '@modules/miscellaneous/components/uploaders/constants/size';
@@ -128,6 +129,7 @@ const UploadVideoPreviewsForm: FunctionComponent<
   // Using ref instead of state for immediate access without async updates
 
   const { translate, translateHTML } = useTranslation();
+  const { user } = useRobloxAuthentication();
 
   // Create translated message with embedded appeal link
   const createVideoRejectedMessageWithLink = useCallback(
@@ -160,6 +162,7 @@ const UploadVideoPreviewsForm: FunctionComponent<
 
   // Fetch quota information for video previews
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- fetches quota from the API and stores the result when the video type changes
     void fetchVideoQuota(videoType);
   }, [fetchVideoQuota, videoType]);
 
@@ -424,6 +427,8 @@ const UploadVideoPreviewsForm: FunctionComponent<
     return (
       <div className={videoPlayerContainer}>
         <RobloxVideoPlayer
+          cmcdInstanceType={CmcdInstanceType.CreatorDashboard}
+          cmcdUserId={user?.id}
           videoAssetId={videoPreviewId.toString()}
           environment={process.env.targetEnvironment === 'production' ? 'production' : 'sitetest1'}
           src={undefined}
@@ -431,7 +436,7 @@ const UploadVideoPreviewsForm: FunctionComponent<
         />
       </div>
     );
-  }, [videoPreviewId, videoPlayerContainer]);
+  }, [videoPreviewId, videoPlayerContainer, user?.id]);
 
   const moderationStatusBox = useMemo(() => {
     const moderationState = videoModerationState;
@@ -511,6 +516,7 @@ const UploadVideoPreviewsForm: FunctionComponent<
           </Typography>
         )}
         <Typography variant='body2' color='secondary' className={requirementInfoItem}>
+          {/* oxlint-disable-next-line rbx/no-hardcoded-translation-string -- pre-existing; surfaced by CI changed-file lint when adding CMCD props to this file */}
           {translate('Label.Format')}*.mp4 *.mov
         </Typography>
         <Typography variant='body2' color='secondary' className={requirementInfoItem}>

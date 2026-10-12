@@ -107,7 +107,7 @@ const ConfigurePassContainer = ({ universeId, passId, pageType }: Props) => {
       managedPricingOnboardingStatus={managedPricingOnboardingStatus}
       isPending={isPassDetailsRefetching}
       shopId={shop?.shopId}
-      isTrialEnabled={pass.isTrialEnabled ?? undefined}
+      isTrialEnabled={pass.isTrialEnabled}
       isConfigureTrialsAvailable={isConfigureTrialsAvailable}
     />
   );

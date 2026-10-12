@@ -5,8 +5,9 @@ import React, {
   useMemo,
   useState,
 } from 'react';
+import { useRobloxAuthentication } from '@rbx/auth';
 import { Grid, Skeleton, useTheme } from '@rbx/ui';
-import { RobloxVideoPlayer } from '@rbx/video-player';
+import { CmcdInstanceType, RobloxVideoPlayer } from '@rbx/video-player';
 import { Asset } from '@modules/miscellaneous/common';
 
 export type SnapshotMediaVariant = 'full' | 'mini';
@@ -89,6 +90,7 @@ const SnapshotMediaPreview: FunctionComponent<SnapshotMediaPreviewProps> = ({
   fallback = null,
 }) => {
   const theme = useTheme();
+  const { user } = useRobloxAuthentication();
   const config = VARIANT_CONFIG[variant];
   const isVideo = assetType === Asset.Video;
   const [browserImageLoadState, setBrowserImageLoadState] = useState<{
@@ -166,7 +168,9 @@ const SnapshotMediaPreview: FunctionComponent<SnapshotMediaPreviewProps> = ({
     return (
       <Grid sx={[getVideoContainerSx(config.objectFit), variantSx]} style={style}>
         <RobloxVideoPlayer
-          videoAssetId={contentId || ''}
+          cmcdInstanceType={CmcdInstanceType.CreatorDashboard}
+          cmcdUserId={user?.id}
+          videoAssetId={contentId ?? ''}
           environment={process.env.targetEnvironment === 'production' ? 'production' : 'sitetest1'}
           src={contentUri}
           manifestUrl={contentUri}

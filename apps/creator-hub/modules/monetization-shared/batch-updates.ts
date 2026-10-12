@@ -204,7 +204,7 @@ export type BatchUpdateResult<TError> = {
  *   {
  *     executeBatch: (chunk) => client.updatePasses({
  *       universeId,
- *       gamePassesBulkUpdateRequest: { gamePassUpdates: chunk },
+ *       gamePassBulkUpdateRequest: { gamePassUpdates: chunk },
  *     }),
  *     getPartialErrors: (response) => response.errors ?? [],
  *     createBatchFailureError: (update, reason) => ({

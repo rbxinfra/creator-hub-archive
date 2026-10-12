@@ -55,7 +55,7 @@ async function bulkUpdateManagedPricingForPasses({
       executeBatch: (chunk) =>
         passesClient.batchUpdateGamePasses({
           universeId,
-          gamePassesBulkUpdateRequest: {
+          gamePassBulkUpdateRequest: {
             gamePassUpdates: chunk,
           },
         }),

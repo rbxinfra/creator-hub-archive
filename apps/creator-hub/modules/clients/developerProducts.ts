@@ -2,14 +2,14 @@ import type {
   DeveloperProductsApiListDeveloperProductsCursoredRequest,
   ListDeveloperProductsResponse,
   ErrorResponse,
+  BulkUpdateDeveloperProductsRequest,
   DeveloperProductsApiBulkUpdateDeveloperProductsRequest,
-  DeveloperProductsApiBulkUpdateDeveloperProductsOperationRequest,
-  DeveloperProductsApiSetGiftingTradingStatusOperationRequest,
+  DeveloperProductsApiSetGiftingTradingStatusRequest,
   DeveloperProductsGetDeveloperProductConfigV2Request,
   DeveloperProductsCreateDeveloperProductV2Request,
   DeveloperProductConfigV2,
   DeveloperProductsUpdateDeveloperProductV2Request,
-  DeveloperProductsBatchGetDeveloperProductConfigsOperationRequest,
+  DeveloperProductsBatchGetDeveloperProductConfigsRequest,
   DeveloperProductsListDeveloperProductConfigsByUniverseV2Request,
   DeveloperProductDetailsResponse,
   ListDeveloperProductConfigsV2Response,
@@ -75,14 +75,14 @@ class DeveloperProductsApiClient {
   }
 
   batchUpdateDeveloperProducts(
-    request: { universeId: number; body: DeveloperProductsApiBulkUpdateDeveloperProductsRequest },
+    request: { universeId: number; body: BulkUpdateDeveloperProductsRequest },
     options: RequestInit = {},
   ) {
     return this.developerProductsApi.developerProductsApiBulkUpdateDeveloperProducts(
       {
         universeId: request.universeId,
-        developerProductsApiBulkUpdateDeveloperProductsRequest: request.body,
-      } satisfies DeveloperProductsApiBulkUpdateDeveloperProductsOperationRequest,
+        bulkUpdateDeveloperProductsRequest: request.body,
+      } satisfies DeveloperProductsApiBulkUpdateDeveloperProductsRequest,
       options,
     );
   }
@@ -101,10 +101,10 @@ class DeveloperProductsApiClient {
     return this.developerProductsApi.developerProductsApiSetGiftingTradingStatus(
       {
         universeId: request.universeId,
-        developerProductsApiSetGiftingTradingStatusRequest: {
+        setGiftingTradingStatusRequest: {
           hasGiftingTrading: request.hasGiftingTrading,
         },
-      } satisfies DeveloperProductsApiSetGiftingTradingStatusOperationRequest,
+      } satisfies DeveloperProductsApiSetGiftingTradingStatusRequest,
       options,
     );
   }
@@ -126,10 +126,10 @@ class DeveloperProductsApiClient {
     return this.developerProductsV2Api.developerProductsBatchGetDeveloperProductConfigs(
       {
         universeId: request.universeId,
-        developerProductsBatchGetDeveloperProductConfigsRequest: {
+        batchGetDeveloperProductConfigsRequest: {
           productIds: request.productIds,
         },
-      } satisfies DeveloperProductsBatchGetDeveloperProductConfigsOperationRequest,
+      } satisfies DeveloperProductsBatchGetDeveloperProductConfigsRequest,
       options,
     );
   }

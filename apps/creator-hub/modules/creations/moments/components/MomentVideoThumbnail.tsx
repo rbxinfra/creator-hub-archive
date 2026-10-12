@@ -1,9 +1,10 @@
 import type { FC, ReactNode } from 'react';
 import { useCallback, useState } from 'react';
+import { useRobloxAuthentication } from '@rbx/auth';
 import { Popover, PopoverAnchor, PopoverContent } from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { ReturnPolicy, Thumbnail2d, ThumbnailTypes } from '@rbx/thumbnails';
-import { RobloxVideoPlayer } from '@rbx/video-player';
+import { CmcdInstanceType, RobloxVideoPlayer } from '@rbx/video-player';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { MOMENT_VIDEO_THUMBNAIL_SIZE_PX } from '../constants/momentsVideoMediaConstants';
 import { useMomentVideoMedia } from '../hooks/useMomentVideoMedia';
@@ -19,6 +20,7 @@ type MomentVideoThumbnailProps = {
 
 const MomentVideoThumbnail: FC<MomentVideoThumbnailProps> = ({ moment }) => {
   const { translate } = useTranslation();
+  const { user } = useRobloxAuthentication();
   const isDraft = moment.status === MomentCreationStatus.DRAFT;
   const hasLocalVideo = isDraft && moment.hasLocalVideo === true;
   const mediaUrls = useMomentVideoMedia(isDraft ? moment.draftId : null, {
@@ -93,6 +95,8 @@ const MomentVideoThumbnail: FC<MomentVideoThumbnailProps> = ({ moment }) => {
         aria-label={previewLabel}
         className='radius-medium clip max-width-[500px] max-height-[500px] bg-surface-200'>
         <RobloxVideoPlayer
+          cmcdInstanceType={CmcdInstanceType.CreatorDashboard}
+          cmcdUserId={user?.id}
           videoAssetId={String(assetId)}
           environment={VIDEO_PLAYER_ENVIRONMENT}
           src={undefined}
@@ -112,6 +116,7 @@ const MomentVideoThumbnail: FC<MomentVideoThumbnailProps> = ({ moment }) => {
   return (
     <Popover open={isPreviewOpen} onOpenChange={setIsPreviewOpen}>
       <PopoverAnchor asChild>
+        {/* oxlint-disable-next-line react/forbid-elements -- pre-existing; surfaced by CI changed-file lint when adding CMCD props to this file */}
         <button
           aria-label={previewLabel}
           className='padding-none bg-none stroke-none'

@@ -1,7 +1,8 @@
 import type { FC } from 'react';
+import { useRobloxAuthentication } from '@rbx/auth';
 import { Button, Icon } from '@rbx/foundation-ui';
 import { useTranslationWithNamespace } from '@rbx/intl';
-import { RobloxVideoPlayer } from '@rbx/video-player';
+import { CmcdInstanceType, RobloxVideoPlayer } from '@rbx/video-player';
 import TranslationNamespace from '@modules/miscellaneous/localization/enums/TranslationNamespace';
 import {
   GamePreviewVideoTileStatus,
@@ -49,6 +50,7 @@ const GamePreviewVideoTileBody: FC<GamePreviewVideoTileBodyProps> = ({
   videoPreviewId,
 }) => {
   const { translate } = useTranslationWithNamespace(TranslationNamespace.ConfigureItem);
+  const { user } = useRobloxAuthentication();
 
   if (status === GamePreviewVideoTileStatus.Empty) {
     return (
@@ -79,6 +81,8 @@ const GamePreviewVideoTileBody: FC<GamePreviewVideoTileBodyProps> = ({
     return (
       <div className='width-full height-full [&>div]:width-full [&>div]:height-full [&_video]:width-full [&_video]:height-full'>
         <RobloxVideoPlayer
+          cmcdInstanceType={CmcdInstanceType.CreatorDashboard}
+          cmcdUserId={user?.id}
           videoAssetId={videoPreviewId.toString()}
           environment={process.env.targetEnvironment === 'production' ? 'production' : 'sitetest1'}
           src={undefined}

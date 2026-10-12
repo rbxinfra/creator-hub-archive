@@ -2,7 +2,7 @@ import type {
   GamePassesGetSalesLimitInfoRequest as GetSalesLimitInfoRequest,
   GamePass,
   GamePassConfigV2,
-  GamePassesBulkUpdateOperationRequest,
+  GamePassesBulkUpdateRequest,
   GamePassesListGamePassesByUniverseRequest,
   GamePassesListGamePassConfigsByUniverseRequest,
   GamePassesGetGamePassConfigRequest,
@@ -46,7 +46,7 @@ class PassesClient {
     return this.passesApi.gamePassesGetPassProductInfo({ gamePassId }, options);
   }
 
-  batchUpdateGamePasses(request: GamePassesBulkUpdateOperationRequest, options?: RequestInit) {
+  batchUpdateGamePasses(request: GamePassesBulkUpdateRequest, options?: RequestInit) {
     return this.passesApi.gamePassesBulkUpdate(request, options);
   }
 
@@ -75,7 +75,7 @@ class PassesClient {
     return this.passesApi.gamePassesBatchGetGamePassConfigs(
       {
         universeId: request.universeId,
-        gamePassesBatchGetGamePassConfigsRequest: {
+        batchGetGamePassConfigsRequest: {
           gamePassIds: request.gamePassIds,
         },
       },
