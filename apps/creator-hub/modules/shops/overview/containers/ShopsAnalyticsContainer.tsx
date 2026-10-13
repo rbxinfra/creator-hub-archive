@@ -19,15 +19,12 @@ import type {
   PaginatedColumnRequest,
   RowDataResponse,
 } from '@modules/experience-analytics-shared/components/RAQIV2/table/GenericDataTable';
-import type { TRAQIV2NumericUIMetric } from '@modules/experience-analytics-shared/constants/AnalyticsMetricDisplayConfig';
 import type { ChartConfig } from '@modules/experience-analytics-shared/constants/RAQIV2PredefinedChartConfig';
-import type { AnalyticsSummaryCardConfig } from '@modules/experience-analytics-shared/constants/RAQIV2PredefinedSummaryCardConfig';
 import type {
   TAnalyticsCustomTableColumnConfig,
   TAnalyticsMetricTableColumnConfig,
 } from '@modules/experience-analytics-shared/constants/RAQIV2PredefinedTableColumnConfig';
 import type { TAnalyticsNonSerializableTableConfig } from '@modules/experience-analytics-shared/constants/RAQIV2PredefinedTableConfig';
-import RAQIV2SummaryCardType from '@modules/experience-analytics-shared/constants/RAQIV2SummaryCardType';
 import { RAQIV2SummaryType } from '@modules/experience-analytics-shared/enums/RAQIV2SummaryType';
 import type { PaginationResponse } from '@modules/experience-analytics-shared/hooks/usePaginatedRequest';
 import {
@@ -45,35 +42,21 @@ import parseProductKeyBreakdownValue, {
   type ParsedProductKey,
 } from '@modules/experience-monetization/utils/parseProductKeyBreakdownValue';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import { createMetricSummaryCard } from '../../utils/summaryMetrics';
 
-const createSummaryCard = (
-  summaryKey: string,
-  metric: TRAQIV2NumericUIMetric,
-): AnalyticsSummaryCardConfig =>
-  ({
-    type: AnalyticsComponentType.SummaryCard,
-    summaryKey,
-    cardType: RAQIV2SummaryCardType.Metric,
-    metric,
-    summaryType: { type: RAQIV2SummaryType.Total },
-    overrides: { granularity: { override: RAQIV2MetricGranularity.None } },
-    label: {
-      key: translationKey(`Label.Metric.${metric}`, TranslationNamespace.Analytics),
-      tooltip: translationKey(`Description.${metric}`, TranslationNamespace.Analytics),
-      type: 'simple',
-    },
-  }) as const satisfies AnalyticsSummaryCardConfig;
-
-const summaryCardRevenue = createSummaryCard('ShopsRevenue', RAQIV2Metric.PersonalizedShopsRevenue);
-const summaryCardImpressions = createSummaryCard(
+const summaryCardRevenue = createMetricSummaryCard(
+  'ShopsRevenue',
+  RAQIV2Metric.PersonalizedShopsRevenue,
+);
+const summaryCardImpressions = createMetricSummaryCard(
   'ShopsImpressions',
   RAQIV2Metric.PersonalizedShopsImpressions,
 );
-const summaryCardPurchases = createSummaryCard(
+const summaryCardPurchases = createMetricSummaryCard(
   'ShopsPurchases',
   RAQIV2Metric.PersonalizedShopsPurchases,
 );
-const summaryCardConversionRate = createSummaryCard(
+const summaryCardConversionRate = createMetricSummaryCard(
   'ShopsConversionRate',
   RAQIV2Metric.PersonalizedShopsConversionRate,
 );

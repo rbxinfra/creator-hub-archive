@@ -2,6 +2,7 @@
 import { useEffect } from 'react';
 import { useRouter } from 'next/router';
 import { useTranslation, withTranslation } from '@rbx/intl';
+import { UniverseAnalyticsTabLayoutProviders } from '@modules/experience-analytics-shared/pages/getUniverseAnalyticsTabLayout';
 import EmptyState from '@modules/miscellaneous/components/EmptyState/EmptyState';
 import FailureView from '@modules/miscellaneous/components/FailureView/FailureView';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
@@ -113,7 +114,11 @@ function PersonalizedShopsPageContent({ universeId }: { universeId: number }) {
     tabs.push({
       key: 'free-trials',
       label: translate('Heading.FreeTrials'),
-      content: <FreeTrialsTabContainer universeId={universeId} />,
+      content: (
+        <UniverseAnalyticsTabLayoutProviders>
+          <FreeTrialsTabContainer universeId={universeId} />
+        </UniverseAnalyticsTabLayoutProviders>
+      ),
     });
   }
 

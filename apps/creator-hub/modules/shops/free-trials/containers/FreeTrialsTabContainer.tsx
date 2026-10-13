@@ -7,6 +7,7 @@ import { ProgressCircleLoader } from '@modules/monetization-shared/loaders';
 import PassesTableEmptyState from '@modules/passes/components/PassesTableEmptyState';
 import { useListAllPassesForUniverse } from '@modules/passes/queries/useListAllPassesForUniverse';
 import { useUniversePermissions } from '@modules/react-query/organizations';
+import FreeTrialsAnalyticsSummary from '../components/FreeTrialsAnalyticsSummary';
 import FreeTrialsTable from '../components/FreeTrialsTable';
 
 type Props = {
@@ -53,7 +54,12 @@ function FreeTrialsTabContainer({ universeId }: Props) {
     return <PassesTableEmptyState universeId={universeId} />;
   }
 
-  return <FreeTrialsTable universeId={universeId} passes={passes} />;
+  return (
+    <div className='flex flex-col gap-xlarge'>
+      <FreeTrialsAnalyticsSummary universeId={universeId} />
+      <FreeTrialsTable universeId={universeId} passes={passes} />
+    </div>
+  );
 }
 
 export default withTranslation(FreeTrialsTabContainer, [
