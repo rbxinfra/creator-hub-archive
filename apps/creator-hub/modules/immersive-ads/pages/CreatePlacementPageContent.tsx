@@ -237,6 +237,19 @@ const CreatePlacementForm = ({
         },
       });
 
+      const testItem =
+        rewardItems.find((r) => r.status === PlacementRewardStatusEnum.REWARD_STATUS_TEST) ??
+        rewardItems[0];
+      await developerAdsStatsClient.updatePlacementReward({
+        adPlacementId: newPlacementId,
+        productId: testItem.productId,
+        updatePlacementRewardRequest: {
+          universeId,
+          status: PlacementRewardStatus.PLACEMENT_REWARD_STATUS_ACTIVE,
+          accessMode: RewardAccessMode.PLACEMENT_REWARD_ACCESS_MODE_TEST,
+        },
+      });
+
       setCreatedTemplatePlacement({ id: newPlacementId, name, rewardItems });
     } catch {
       showSnackbarMessage(

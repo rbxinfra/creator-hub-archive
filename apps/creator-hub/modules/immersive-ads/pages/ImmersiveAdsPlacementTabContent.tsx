@@ -218,6 +218,10 @@ const ImmersiveAdsPlacementTabContent: React.FC<ImmersiveAdsPlacementTabContentP
   const [isDisablePlacementModalOpen, setIsDisablePlacementModalOpen] = useState(false);
   const [isUpdatingPlayWithRewardEnabled, setIsUpdatingPlayWithRewardEnabled] = useState(false);
   const [isRewardItemsDrawerOpen, setIsRewardItemsDrawerOpen] = useState(false);
+  // Kept after the drawer closes so it can animate out with the same placement's rewards.
+  const [rewardItemsDrawerPlacementId, setRewardItemsDrawerPlacementId] = useState<number | null>(
+    null,
+  );
   const [isCreateMenuOpen, setIsCreateMenuOpen] = useState(false);
   const [showManageTooltip, setShowManageTooltip] = useState(false);
   const [immersiveAdsMetadata, setImmersiveAdsMetadata] = useState<{
@@ -441,9 +445,17 @@ const ImmersiveAdsPlacementTabContent: React.FC<ImmersiveAdsPlacementTabContentP
     setIsRewardItemsDrawerOpen(false);
   }, []);
 
-  const handleOpenRewardItemsDrawer = useCallback(() => {
+  const handleOpenRewardItemsDrawer = useCallback((placementId: number) => {
+    setRewardItemsDrawerPlacementId(placementId);
     setIsRewardItemsDrawerOpen(true);
   }, []);
+
+  const pwrPlacementId = pwrPlacement?.id;
+  const handleOpenPwrRewardItemsDrawer = useCallback(() => {
+    if (pwrPlacementId != null) {
+      handleOpenRewardItemsDrawer(pwrPlacementId);
+    }
+  }, [handleOpenRewardItemsDrawer, pwrPlacementId]);
 
   // Only the close affordance dismisses the one-time Manage tip; ignore trigger-click opens so
   // clicking Manage (which opens the drawer) can't re-surface it. It's shown via the nav signal.
@@ -638,7 +650,7 @@ const ImmersiveAdsPlacementTabContent: React.FC<ImmersiveAdsPlacementTabContentP
                     <FoundationButton
                       variant='Standard'
                       size='Medium'
-                      onClick={handleOpenRewardItemsDrawer}>
+                      onClick={handleOpenPwrRewardItemsDrawer}>
                       {translateKey(
                         translationKey('Action.Manage', TranslationNamespace.ImmersiveAdsAnalytics),
                       )}
@@ -769,7 +781,23 @@ const ImmersiveAdsPlacementTabContent: React.FC<ImmersiveAdsPlacementTabContentP
       </span>
     ),
     lastUpdate: formatLastUpdate(placement.updatedTimestampMs),
+    actions: (
+      <div className='flex width-full items-center justify-end'>
+        <FoundationButton
+          variant='Standard'
+          size='Medium'
+          onClick={() => handleOpenRewardItemsDrawer(placement.id)}>
+          {translateKey(
+            translationKey('Action.Manage', TranslationNamespace.ImmersiveAdsAnalytics),
+          )}
+        </FoundationButton>
+      </div>
+    ),
   }));
+
+  const rewardItemsDrawerPlacement =
+    placements.find((placement) => placement.id === rewardItemsDrawerPlacementId) ?? pwrPlacement;
+  const isPwrDrawerPlacement = rewardItemsDrawerPlacement?.id === pwrPlacement?.id;
 
   const rewardedPlacementRows = [...playWithRewardRows, ...templateRows, ...inExperienceRows];
 
@@ -944,15 +972,22 @@ const ImmersiveAdsPlacementTabContent: React.FC<ImmersiveAdsPlacementTabContentP
           onClose={handleCloseDisablePlacementModal}
         />
       )}
-      {pwrPlacement && (
+      {rewardItemsDrawerPlacement && (
         <RewardItemsDrawer
           open={isRewardItemsDrawerOpen}
           onClose={handleCloseRewardItemsDrawer}
-          placementId={pwrPlacement.id}
+          title={
+            isPwrDrawerPlacement
+              ? joinWithRewardLabel
+              : rewardItemsDrawerPlacement.name === ''
+                ? inGameTemplateLabel
+                : rewardItemsDrawerPlacement.name
+          }
+          placementId={rewardItemsDrawerPlacement.id}
           universeId={universeId}
-          rewards={pwrRewards}
+          rewards={rewardItemsDrawerPlacement.rewards}
           onRewardUpdated={handleRewardUpdated}
-          onEditSettings={handlePlayWithRewardEdit}
+          onEditSettings={isPwrDrawerPlacement ? handlePlayWithRewardEdit : undefined}
         />
       )}
     </div>

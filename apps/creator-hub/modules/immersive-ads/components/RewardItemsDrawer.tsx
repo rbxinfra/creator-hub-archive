@@ -32,11 +32,13 @@ import StatusBadge from './StatusBadge';
 interface RewardItemsDrawerProps {
   open: boolean;
   onClose: () => void;
+  title: string;
   placementId: number;
   universeId: number;
   rewards: PlacementReward[];
   onRewardUpdated: () => void;
-  onEditSettings: () => void;
+  /** Omitted for placements with no settings page, which hides "Edit settings". */
+  onEditSettings?: () => void;
 }
 
 const isToggleable = (status: PlacementRewardStatusEnum): boolean =>
@@ -51,6 +53,7 @@ const isTestModeStatus = (status: PlacementRewardStatusEnum): boolean =>
 function RewardItemsDrawer({
   open,
   onClose,
+  title,
   placementId,
   universeId,
   rewards,
@@ -221,9 +224,12 @@ function RewardItemsDrawer({
   };
 
   // Overflow menu shown on every row, regardless of status. "Enable test mode" only applies to
-  // togglable statuses; "Edit settings" is always available.
+  // togglable statuses; "Edit settings" is available whenever the placement has a settings page.
   const renderOverflowMenu = (reward: PlacementReward) => {
     const canEnableTestMode = isToggleable(reward.status);
+    if (!canEnableTestMode && !onEditSettings) {
+      return null;
+    }
 
     return (
       <Popover
@@ -252,14 +258,16 @@ function RewardItemsDrawer({
                 }}
               />
             )}
-            <FoundationMenuItem
-              value='edit-settings'
-              title={translate('Action.EditSettings')}
-              onSelect={() => {
-                onEditSettings();
-                setActiveMenuOpenFor(null);
-              }}
-            />
+            {onEditSettings && (
+              <FoundationMenuItem
+                value='edit-settings'
+                title={translate('Action.EditSettings')}
+                onSelect={() => {
+                  onEditSettings();
+                  setActiveMenuOpenFor(null);
+                }}
+              />
+            )}
           </FoundationMenu>
         </PopoverContent>
       </Popover>
@@ -279,9 +287,7 @@ function RewardItemsDrawer({
         largeScreenVariant='side'
         closeLabel={translate('Action.Close')}
         largeScreenClassName='!width-[608px] !max-width-[608px]'>
-        <SheetTitle className='!padding-bottom-none'>
-          {translate('Heading.JoinWithReward')}
-        </SheetTitle>
+        <SheetTitle className='!padding-bottom-none'>{title}</SheetTitle>
         <SheetBody>
           <p className='text-body-medium content-default margin-bottom-medium'>
             {translate('Description.RewardItemsDrawer')}{' '}
