@@ -41,6 +41,8 @@ import type { PaginatedColumnRequest, RowDataResponse } from './GenericDataTable
 import type { MetricTableColumnSpec, TableColumnSpec } from './types';
 import { isRAQIV2TableColumnSpec } from './types';
 
+type GetTranslationDependencies = () => RAQIV2TranslationDependencies;
+
 /**
  * Resolve the set of API dimensions that come from a TopN pseudo-dimension in
  * the given UI breakdown (e.g. `TopCountries` -> `Country`).
@@ -285,7 +287,7 @@ export const makeRAQITableRequest = async <TColumnKey extends string>(
   dataSpec: MetricTableColumnSpec<string>,
   request: PaginatedColumnRequest<RAQIV2BreakdownValue[], RAQIV2TableRowID, TColumnKey>,
   client: RAQIV2CombinedAPIClientWrapper,
-  translationDependencies: RAQIV2TranslationDependencies,
+  getTranslationDependencies: GetTranslationDependencies,
   isTotalRowIncluded?: boolean,
   requiredBreakdownRows?: RAQIV2BreakdownValue[][],
   mergeBreakdownRowsFromMetricSpecs?: readonly MetricTableColumnSpec<string>[],
@@ -371,6 +373,7 @@ export const makeRAQITableRequest = async <TColumnKey extends string>(
   ]);
   const rowOrder = sortBreakdownRows(specs, allRowBreakdowns);
   const ingestedColumn = ingestColumnData(raqiResponse, dataSpec);
+  const translationDependencies = getTranslationDependencies();
 
   // Convert to row-based format - filter out rows with null cell values
   const rowBasedData: RowDataResponse<RAQIV2BreakdownValue[], RAQIV2TableRowID>[] = [];
@@ -513,7 +516,7 @@ export const makeRAQIV2TableBreakdownColumnRequest = async <TColumnKey extends s
   dimension: TRAQIV2Dimension | typeof TIMESTAMP_PSEUDO_DIMENSION,
   allBreakdowns: TRAQIV2Dimension[],
   client: RAQIV2CombinedAPIClientWrapper,
-  translationDependencies: RAQIV2TranslationDependencies,
+  getTranslationDependencies: GetTranslationDependencies,
   requiredBreakdownRows?: RAQIV2BreakdownValue[][],
   columnTypeOverride?: ColumnType,
   /**
@@ -566,6 +569,7 @@ export const makeRAQIV2TableBreakdownColumnRequest = async <TColumnKey extends s
     [firstMetric.columnKey, firstMetric],
   ]);
   const rowOrder = sortBreakdownRows(specs, allRowBreakdowns);
+  const translationDependencies = getTranslationDependencies();
   const allValues = rowOrder.map((hash) => {
     const breakdownTuple = allRowBreakdowns.get(hash) ?? [];
     return breakdownToColumnDataResponse(

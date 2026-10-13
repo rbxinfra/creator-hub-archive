@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
 import type { GenericTablePaginationSpec } from '@modules/charts-generic/tables/GenericTablePagination';
 import { millisecondsInInterval } from '@modules/charts-generic/utils/granularityUtils';
@@ -23,18 +23,44 @@ const useRetentionCohortPagination = ({
   granularity: RAQIV2MetricGranularity;
   pageSize?: number;
 }): GenericTablePaginationSpec => {
-  const [page, setPage] = useState(0);
-  const onNextPage = useCallback(() => {
-    setPage(page + 1);
-  }, [page]);
-  const onPreviousPage = useCallback(() => {
-    setPage(page - 1);
-  }, [page]);
+  // Reset to the first page whenever the granularity changes. Setting state
+  // during render is the React-recommended alternative to a reset effect:
+  // the update commits immediately, before anything else can observe the
+  // stale page.
+  const [paginationState, setPaginationState] = useState(() => ({
+    granularity,
+    page: 0,
+  }));
+  if (paginationState.granularity !== granularity) {
+    setPaginationState({ granularity, page: 0 });
+  }
+  // Single source of truth for the granularity-reset rule: the current page
+  // only counts when it belongs to the active granularity; anything else is
+  // the first page. Shared by the render-phase reset, the reported page, and
+  // both pagination callbacks. Memoized so the pagination callbacks keep a
+  // stable identity across renders.
+  const firstPageForGranularity = useCallback(
+    (prev: { granularity: RAQIV2MetricGranularity; page: number }) =>
+      prev.granularity === granularity ? prev.page : 0,
+    [granularity],
+  );
+  // Handles the discarded pre-reset pass: after the render-phase setState
+  // above, this render still finishes with the stale state, so keep the
+  // reported page consistent for the remainder of this throwaway pass.
+  const page = firstPageForGranularity(paginationState);
 
-  // Reset page when granularity changes
-  useEffect(() => {
-    setPage(0);
-  }, [granularity]);
+  const onNextPage = useCallback(() => {
+    setPaginationState((prev) => ({
+      granularity,
+      page: firstPageForGranularity(prev) + 1,
+    }));
+  }, [firstPageForGranularity, granularity]);
+  const onPreviousPage = useCallback(() => {
+    setPaginationState((prev) => ({
+      granularity,
+      page: Math.max(0, firstPageForGranularity(prev) - 1),
+    }));
+  }, [firstPageForGranularity, granularity]);
 
   const total = useMemo(() => {
     const timeIntervalMs = millisecondsInInterval(granularity);
