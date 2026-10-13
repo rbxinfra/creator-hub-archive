@@ -1,5 +1,5 @@
 import type { FC } from 'react';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import NextLink from 'next/link';
 import { StatusBadge, Tooltip, TooltipTrigger } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
@@ -52,6 +52,10 @@ type ClientSessionBrowserRow = Map<ClientSessionBrowserColumnKey, CellDataType>;
 type ClientSessionBrowserTableProps = {
   readonly universeId: number;
   readonly queryOptions: SessionFilterOptions;
+  /** Zero-based page to open on. Read when the sessions first load, so it can change until then. */
+  readonly initialPage?: number;
+  /** Reports the page the table is on, or while its sessions load, the page it will open on. */
+  readonly onPageChange?: (page: number) => void;
 };
 
 const numberCell = (value: number | null): CellDataType => ({
@@ -62,6 +66,8 @@ const numberCell = (value: number | null): CellDataType => ({
 const ClientSessionBrowserTable: FC<ClientSessionBrowserTableProps> = ({
   universeId,
   queryOptions,
+  initialPage,
+  onPageChange,
 }) => {
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
   const { data, isError, isPending } = useClientSessions({ universeId, ...queryOptions });
@@ -200,7 +206,15 @@ const ClientSessionBrowserTable: FC<ClientSessionBrowserTableProps> = ({
   } = useLocalPaginatedAdapter(sessions, DEFAULT_PAGE_SIZE, {
     pageSize: controlledPageSize,
     onPageSizeChange: setStoredPageSize,
+    initialPage,
+    resetKey: queryOptions,
   });
+  // Until the sessions arrive the adapter shows the first page of an empty list, but the table is
+  // still headed for `initialPage`, which is the page to save if the creator leaves in the meantime.
+  const currentPage = data === undefined ? (initialPage ?? 0) : page;
+  useEffect(() => {
+    onPageChange?.(currentPage);
+  }, [currentPage, onPageChange]);
 
   const rowData = useMemo<ClientSessionBrowserRow[]>(
     () =>
@@ -240,7 +254,7 @@ const ClientSessionBrowserTable: FC<ClientSessionBrowserTableProps> = ({
               value: (
                 <NextLink
                   href={sessionDetailsHref}
-                  className='content-inherit no-underline hover:underline'>
+                  className='block text-truncate-end text-no-wrap content-inherit no-underline hover:underline'>
                   {session.id}
                 </NextLink>
               ),

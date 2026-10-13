@@ -1,8 +1,13 @@
 import type { FunctionComponent } from 'react';
 import { useCallback, useMemo, useState } from 'react';
+import { useRouter } from 'next/router';
 import { useFlag } from '@rbx/flags';
 import { useTranslation, withTranslation } from '@rbx/intl';
-import { isExperienceNameCharacterValidationEnabled } from '@generated/flags/contentPublishing';
+import { usePageSettled } from '@rbx/unified-logger/react';
+import {
+  isExperienceNameCharacterValidationEnabled,
+  isPromotionalTextEnabled as isPromotionalTextEnabledFlag,
+} from '@generated/flags/contentPublishing';
 import { useAnalyticsExperiencePermissions } from '@modules/experience-analytics-shared/hooks/useAnalyticsPermissions';
 import genreToSubgenre from '@modules/experience-genre/constants/taxonomy';
 import { getGenreAndSubgenre } from '@modules/experience-genre/utils/genreTypeUtils';
@@ -17,7 +22,6 @@ import {
   useUpdateExperienceGenre,
 } from '@modules/react-query/experienceGenre/experienceGenreQueries';
 import { useUniversePermissions } from '@modules/react-query/organizations';
-import usePromotionalTextEnabled from '../../basicSettings/hooks/usePromotionalTextEnabled';
 import {
   useGameDetailsPageData,
   useUpdateGameDetailsConfiguration,
@@ -30,7 +34,8 @@ import GameDetailsPageForm, {
 } from './GameDetailsPageForm';
 
 const GameDetailsPageContainer: FunctionComponent = () => {
-  const { translate } = useTranslation();
+  const { translate, ready: areTranslationsReady } = useTranslation();
+  const router = useRouter();
   const [loadedAt] = useState(Date.now);
   const {
     gameDetails,
@@ -52,9 +57,13 @@ const GameDetailsPageContainer: FunctionComponent = () => {
     useUniversePermissions(gameDetails?.id);
   const canViewAudienceReach =
     userCanViewAnalyticsForUniverse || universePermissions?.publish === true;
-  const isPromotionalTextEnabled = usePromotionalTextEnabled(configuration?.promotionalText);
-  const isNameCharacterValidationEnabled =
-    useFlag(isExperienceNameCharacterValidationEnabled).value === true;
+  const promotionalTextFlag = useFlag(isPromotionalTextEnabledFlag);
+  const isPromotionalTextEnabled =
+    promotionalTextFlag.ready &&
+    promotionalTextFlag.value &&
+    configuration?.promotionalText !== undefined;
+  const nameValidationFlag = useFlag(isExperienceNameCharacterValidationEnabled);
+  const isNameCharacterValidationEnabled = nameValidationFlag.value === true;
   const genreQuery = useGetExperienceGenre(gameDetails?.id);
   const { refetch: refetchGenre } = genreQuery;
   const handleGenreReload = useCallback(() => {
@@ -127,12 +136,27 @@ const GameDetailsPageContainer: FunctionComponent = () => {
     ],
   );
 
-  if (
+  const isPageLoading =
     isLoading ||
     genreQuery.isLoading ||
     isPendingAnalyticsExperiencePermissions ||
-    isPendingUniversePermissions
-  ) {
+    isPendingUniversePermissions;
+  const isPageError =
+    isError ||
+    gameDetails == null ||
+    genreQuery.isError ||
+    !canConfigure ||
+    configuration === undefined ||
+    gameDetails.id === undefined ||
+    gameDetails.rootPlaceId === undefined;
+  const isTelemetryPending =
+    isPageLoading ||
+    !areTranslationsReady ||
+    (gameDetails?.id !== undefined && String(gameDetails.id) !== router.query.id) ||
+    (!isPageError && (!promotionalTextFlag.ready || !nameValidationFlag.ready));
+  usePageSettled(isTelemetryPending ? undefined : isPageError ? 'error' : 'ready');
+
+  if (isPageLoading) {
     return <PageLoading />;
   }
   if (isError || gameDetails === null || gameDetails === undefined) {

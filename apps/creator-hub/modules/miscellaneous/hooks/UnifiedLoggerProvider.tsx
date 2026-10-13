@@ -19,7 +19,7 @@ type Props = PropsWithChildren<{
 
 export const UnifiedLoggerProvider: FC<Props> = ({ children, unifiedLogger, pageLoggerConfig }) => {
   const logger = unifiedLogger ?? defaultUnifiedLoggerClient;
-  const { pathname } = useRouter();
+  const { pathname, asPath, basePath, isReady } = useRouter();
   const path = useMemo(() => {
     if (!pathname || typeof window === 'undefined') {
       return undefined;
@@ -31,7 +31,9 @@ export const UnifiedLoggerProvider: FC<Props> = ({ children, unifiedLogger, page
     <BaseUnifiedLoggerProvider
       unifiedLogger={logger}
       pageLoggerConfig={pageLoggerConfig}
-      path={path}>
+      path={path}
+      url={`${basePath}${asPath}`}
+      isReady={isReady}>
       {children}
     </BaseUnifiedLoggerProvider>
   );

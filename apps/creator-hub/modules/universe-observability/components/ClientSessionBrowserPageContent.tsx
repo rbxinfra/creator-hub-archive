@@ -9,8 +9,15 @@ import ClientSessionBrowserTable from './ClientSessionBrowserTable';
 import DateRangeControl from './DateRangeControl';
 
 const ClientSessionBrowserPageContent: FC<{ universeId: number }> = ({ universeId }) => {
-  const { dateRange, sessionFilters, updateDateRange, updateSessionFilters, isUrlReady } =
-    useSessionBrowserFilters(universeId);
+  const {
+    dateRange,
+    sessionFilters,
+    updateDateRange,
+    updateSessionFilters,
+    isUrlReady,
+    returnPage,
+    recordPage,
+  } = useSessionBrowserFilters(universeId);
   const queryOptions = useMemo(() => {
     const bounds = getDateRangeBounds(dateRange);
     return SessionFilterOptionsSchema.parse({
@@ -46,7 +53,12 @@ const ClientSessionBrowserPageContent: FC<{ universeId: number }> = ({ universeI
         filters={sessionFilters}
         onChange={updateSessionFilters}
       />
-      <ClientSessionBrowserTable universeId={universeId} queryOptions={queryOptions} />
+      <ClientSessionBrowserTable
+        universeId={universeId}
+        queryOptions={queryOptions}
+        initialPage={returnPage}
+        onPageChange={recordPage}
+      />
     </div>
   );
 };

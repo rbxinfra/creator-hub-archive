@@ -11,10 +11,15 @@ import {
 import ApiVitalsEvent from '../event/ApiVitalsEvent';
 import FormVitalsEvent from '../event/FormVitalsEvent';
 import type { TSessionEventName } from '../event/SessionEvent';
-import { CreatorWebEventLogger, HostRoutedEventStreamLogger } from '../eventLogger';
+import {
+  CreatorWebEventLogger,
+  HostRoutedEventStreamLogger,
+  PageSettledTracker,
+} from '../eventLogger';
 import ConsoleEventLogger from '../eventLogger/ConsoleEventLogger';
 import type EventLogger from '../eventLogger/EventLogger';
 import type { HostRoutedEventProperties } from '../eventLogger/HostRoutedEventStreamLogger';
+import type { TPageSettledOutcome } from '../eventLogger/PageSettledTracker';
 import emitter from '../utils/emitter';
 import getCurrentUrl from '../utils/getCurrentUrl';
 import type { ISessionService } from '../utils/SessionService';
@@ -51,6 +56,11 @@ export type TRawImpressionEvent = TRawTaggableEvent;
 export type TRawClickEvent = TRawTaggableEvent;
 export type TRawHoverEvent = TRawTaggableEvent;
 export type TRawWebVitalsEvent = TRawTaggableEvent;
+export type TRawPageSettledEvent = {
+  navigationId: number;
+  page: string;
+  outcome: TPageSettledOutcome;
+};
 export type TRawAPIErrorEvent = TRawTaggableEvent;
 export type TRawAPILoadEvent = TRawTaggableEvent;
 export type TRawErrorEvent = TRawTaggableEvent;
@@ -119,6 +129,9 @@ export default class UnifiedLogger {
   private isAutoCollectEnabled = false;
 
   events = emitter<EventsMap>();
+
+  // Navigation state belongs to this logger and survives page component remounts.
+  readonly pageSettledTracker = new PageSettledTracker();
 
   // /**
   //  * Creates an instance of UnifiedLogger.
@@ -320,6 +333,23 @@ export default class UnifiedLogger {
 
     this.events.emit('hover', event);
     this.logEventToLogger(event);
+  }
+
+  logPageSettledEvent({ navigationId, page, outcome }: TRawPageSettledEvent) {
+    if (!this.pageSettledTracker.claim(navigationId)) {
+      return;
+    }
+    const navigation = this.pageSettledTracker.getSnapshot();
+    this.logWebVitalsEvent({
+      eventName: 'pageSettled',
+      parameters: {
+        page,
+        durationMs: String(Math.round(performance.now() - navigation.startedAt)),
+        outcome,
+        navigationType: navigation.type,
+        navigationId: String(navigationId),
+      },
+    });
   }
 
   logWebVitalsEvent({ eventName, parameters, tags }: TRawWebVitalsEvent) {

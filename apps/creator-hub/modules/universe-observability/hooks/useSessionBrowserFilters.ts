@@ -29,8 +29,12 @@ const useSessionBrowserFilters = (universeId: number) => {
   );
   // Coming back from a session through the breadcrumb or left nav lands here without the filters
   // the creator had set, because those links can't carry this page's query string. This puts the
-  // filters back; see `useSessionBrowserReturn` for the full reasoning.
-  const isRestoringFilters = useSessionBrowserReturn({ universeId, dateRange, sessionFilters });
+  // filters and the table's page back; see `useSessionBrowserReturn` for the full reasoning.
+  const {
+    isRestoring: isRestoringFilters,
+    returnPage,
+    recordPage,
+  } = useSessionBrowserReturn({ universeId, dateRange, sessionFilters });
 
   const updateDateRange = useCallback(
     (nextDateRange: DateRangeSelection) => {
@@ -54,6 +58,8 @@ const useSessionBrowserFilters = (universeId: number) => {
     // While restored filters are on their way into the URL, the filters above are still the
     // defaults. Reporting the URL as not ready keeps the page from querying them in the meantime.
     isUrlReady: router.isReady && !isRestoringFilters,
+    returnPage,
+    recordPage,
   };
 };
 

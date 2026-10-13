@@ -14,6 +14,9 @@ export type PageContext = {
   tags: TTag[];
   rosId: number | undefined;
   path: string | undefined;
+  // Current router URL and readiness, supplied once by the host provider.
+  url?: string;
+  isReady?: boolean;
 };
 
 export type UnifiedLoggerProviderState = {
@@ -25,6 +28,8 @@ type Props = React.PropsWithChildren<{
   unifiedLogger: UnifiedLogger;
   pageLoggerConfig?: PageLoggerConfig;
   path?: string;
+  url?: string;
+  isReady?: boolean;
 }>;
 
 const UnifiedLoggerProviderContext = createContext<UnifiedLoggerProviderState | null>(null);
@@ -58,10 +63,15 @@ export const UnifiedLoggerProvider: FC<Props> = ({
   unifiedLogger,
   pageLoggerConfig,
   path,
+  url,
+  isReady = true,
 }) => {
   const tags = pageLoggerConfig?.tags ?? emptyTags;
   const rosId = pageLoggerConfig?.rosId;
-  const pageContext = useMemo<PageContext>(() => ({ tags, rosId, path }), [tags, rosId, path]);
+  const pageContext = useMemo<PageContext>(
+    () => ({ tags, rosId, path, url, isReady }),
+    [tags, rosId, path, url, isReady],
+  );
   const initialPageContextRef = useRef(pageContext);
   const pageContextRef = useRef(pageContext);
 
