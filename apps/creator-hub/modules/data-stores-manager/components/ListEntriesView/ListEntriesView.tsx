@@ -1,5 +1,5 @@
 import type { FunctionComponent } from 'react';
-import React, { useState, useCallback, useEffect, useMemo } from 'react';
+import React, { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { Key } from '@rbx/core';
 import type { Locale } from '@rbx/intl';
 import { withTranslation, useTranslation } from '@rbx/intl';
@@ -28,6 +28,7 @@ import {
   TableRow,
   CircularProgress,
   DeleteOutlinedIcon,
+  RestoreIcon,
   Menu,
   MenuItem,
   MoreVertIcon,
@@ -40,6 +41,9 @@ import {
 import { getResponseFromError } from '@modules/clients/utils';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import {
+  extractStructValues,
+  extractValues,
+  formatBytes,
   MAX_PAGE_SIZE,
   parseEntryIdAndScopeFromObjectKey,
   formatTimestamp,
@@ -52,6 +56,7 @@ import {
   listEntryVersions,
   getEntryVersion,
   updateEntry,
+  restoreDeletedEntry,
 } from '../../openCloudStandardDataStoresRequests';
 import type { EntryList } from '../../types';
 import { DataStoreState } from '../../types';
@@ -86,14 +91,50 @@ interface ListEntriesViewProps {
   dataStoreName: string;
   userHasEditPermission: boolean;
   locale: Locale;
+  deepLinkedEntryKey?: string;
+  deepLinkedEntryScope?: string;
+  onEntrySelect?: (entryKey?: string, entryScope?: string) => void;
   onBack?: () => void;
 }
+
+const payloadByteLength = (payload: unknown): number => {
+  const serialized = typeof payload === 'string' ? payload : JSON.stringify(payload);
+  return new TextEncoder().encode(serialized).length;
+};
+
+const getApproximateEntrySize = (
+  entry: V2CloudProtos.IDataStoreEntry | undefined,
+): string | null => {
+  if (!entry) {
+    return null;
+  }
+
+  try {
+    let totalBytes = entry.value == null ? 0 : payloadByteLength(extractValues(entry.value));
+
+    const attributes = extractStructValues(entry.attributes);
+    if (attributes && typeof attributes === 'object' && Object.keys(attributes).length > 0) {
+      totalBytes += payloadByteLength(attributes);
+    }
+
+    if (entry.users && entry.users.length > 0) {
+      totalBytes += payloadByteLength(entry.users);
+    }
+
+    return formatBytes(totalBytes.toString());
+  } catch {
+    return null;
+  }
+};
 
 const ListEntriesView: FunctionComponent<ListEntriesViewProps> = ({
   universeId,
   dataStoreName,
   userHasEditPermission,
   locale,
+  deepLinkedEntryKey,
+  deepLinkedEntryScope,
+  onEntrySelect,
   onBack,
 }) => {
   const {
@@ -139,6 +180,9 @@ const ListEntriesView: FunctionComponent<ListEntriesViewProps> = ({
   const [entryToDelete, setEntryToDelete] = useState<string | null>(null);
   const [showDeleted, setShowDeleted] = useState<boolean>(false);
   const [dataStoreStatus, setDataStoreStatus] = useState<DataStoreState>(DataStoreState.ACTIVE);
+  const [isRestoringEntry, setIsRestoringEntry] = useState(false);
+  const lastDeepLinkedEntry = useRef<string | undefined>(undefined);
+  const isInitialEntriesLoad = useRef(true);
   const { translate } = useTranslation();
 
   // Version pagination states
@@ -464,6 +508,44 @@ const ListEntriesView: FunctionComponent<ListEntriesViewProps> = ({
     }
   };
 
+  const handleRestoreEntry = useCallback(
+    async (objectKey: string) => {
+      const { scope: parsedScope, entryId: parsedEntry } =
+        parseEntryIdAndScopeFromObjectKey(objectKey);
+      setIsRestoringEntry(true);
+      setAnchorEl(null);
+      try {
+        await restoreDeletedEntry(universeId, dataStoreName, parsedScope, parsedEntry);
+        showToast(translate('Message.RestoreEntrySuccess'), false);
+        setListEntryData((prevData) =>
+          prevData.map((entry) =>
+            entry.id === objectKey
+              ? { ...entry, state: V2CloudProtos.DataStoreEntry.State.ACTIVE }
+              : entry,
+          ),
+        );
+        if (`${parsedScope}/${parsedEntry}` === `${entryScope}/${selectedEntry}`) {
+          await loadEntryValue(parsedScope, parsedEntry);
+          await loadEntryRevisions(parsedScope, parsedEntry);
+        }
+      } catch {
+        showToast(translate('Message.RestoreEntryFailed'), true);
+      } finally {
+        setIsRestoringEntry(false);
+      }
+    },
+    [
+      universeId,
+      dataStoreName,
+      showToast,
+      entryScope,
+      selectedEntry,
+      loadEntryValue,
+      loadEntryRevisions,
+      translate,
+    ],
+  );
+
   const handleEntriesPageChange = async (page: number) => {
     setIsLoading(true);
     try {
@@ -529,6 +611,8 @@ const ListEntriesView: FunctionComponent<ListEntriesViewProps> = ({
       searchScope: string = scopeSearchValue,
       searchKey: string = keyNameSearchValue,
     ) => {
+      const preserveInitialDeepLink = isInitialEntriesLoad.current && Boolean(deepLinkedEntryKey);
+      isInitialEntriesLoad.current = false;
       setIsLoading(true);
       try {
         const effectiveScope = searchScope.trim() || GLOBAL_SCOPE;
@@ -569,6 +653,8 @@ const ListEntriesView: FunctionComponent<ListEntriesViewProps> = ({
         setDataStoreStatus(DataStoreState.ACTIVE);
 
         if (exactEntry) {
+          lastDeepLinkedEntry.current = `${effectiveScope}/${exactKey}`;
+          onEntrySelect?.(exactKey, effectiveScope);
           setSelectedEntry(exactKey);
           setEntryScope(effectiveScope);
           setSelectedEntryValue(exactEntry);
@@ -578,7 +664,7 @@ const ListEntriesView: FunctionComponent<ListEntriesViewProps> = ({
           setVersionsPage(0);
           setIsLoadingMoreVersions(false);
           void loadEntryRevisions(effectiveScope, exactKey);
-        } else {
+        } else if (!preserveInitialDeepLink) {
           setSelectedEntry(null);
           setSelectedEntryValue(undefined);
           setOriginalEntry(undefined);
@@ -598,7 +684,9 @@ const ListEntriesView: FunctionComponent<ListEntriesViewProps> = ({
     },
     [
       dataStoreName,
+      deepLinkedEntryKey,
       keyNameSearchValue,
+      onEntrySelect,
       loadEntryRevisions,
       loadPageWithAutomaticPagination,
       rowsPerPage,
@@ -632,6 +720,8 @@ const ListEntriesView: FunctionComponent<ListEntriesViewProps> = ({
     async (entryName: string) => {
       const { scope: parsedScope, entryId: parsedEntry } =
         parseEntryIdAndScopeFromObjectKey(entryName);
+      lastDeepLinkedEntry.current = entryName;
+      onEntrySelect?.(parsedEntry, parsedScope);
       setSelectedEntry(parsedEntry);
       setEntryScope(parsedScope);
       setSelectedVersion(''); // Reset version selection when changing entries
@@ -652,7 +742,7 @@ const ListEntriesView: FunctionComponent<ListEntriesViewProps> = ({
         setIsEntryValueError(false);
       }
     },
-    [loadEntryValue, loadEntryRevisions],
+    [loadEntryValue, loadEntryRevisions, onEntrySelect],
   );
 
   const handleMenuOpen = (event: React.MouseEvent<HTMLElement>, entryId: string) => {
@@ -678,6 +768,18 @@ const ListEntriesView: FunctionComponent<ListEntriesViewProps> = ({
     }
   }, [listEntryVersionsData.entries]);
 
+  useEffect(() => {
+    if (!deepLinkedEntryKey) {
+      return;
+    }
+
+    const objectKey = `${deepLinkedEntryScope ?? 'global'}/${deepLinkedEntryKey}`;
+    if (lastDeepLinkedEntry.current !== objectKey) {
+      lastDeepLinkedEntry.current = objectKey;
+      void handleEntryClick(objectKey);
+    }
+  }, [deepLinkedEntryKey, deepLinkedEntryScope, handleEntryClick]);
+
   const handleToggleShowDeleted = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const newShowDeleted = event.target.checked;
     setShowDeleted(newShowDeleted);
@@ -699,6 +801,7 @@ const ListEntriesView: FunctionComponent<ListEntriesViewProps> = ({
           setOriginalEntry(undefined);
           setIsEntryValueError(false);
           setListEntryVersionsData({ entries: [], cursor: null });
+          onEntrySelect?.();
         }
 
         if (entryToDelete) {
@@ -720,7 +823,7 @@ const ListEntriesView: FunctionComponent<ListEntriesViewProps> = ({
       setAnchorEl(null);
       close();
     },
-    [close, showToast, entryToDelete, entryScope, selectedEntry, showDeleted],
+    [close, showToast, entryToDelete, entryScope, selectedEntry, showDeleted, onEntrySelect],
   );
 
   const openEntryDialog = useCallback(
@@ -774,6 +877,9 @@ const ListEntriesView: FunctionComponent<ListEntriesViewProps> = ({
     locale,
   ]);
 
+  const entryToDeleteState = listEntryData.find((entry) => entry.id === entryToDelete)?.state;
+  const isEntryToDeleteDeleted = entryToDeleteState === V2CloudProtos.DataStoreEntry.State.DELETED;
+
   const menu = useMemo(() => {
     return (
       <Menu
@@ -788,18 +894,30 @@ const ListEntriesView: FunctionComponent<ListEntriesViewProps> = ({
           vertical: 'top',
           horizontal: 'right',
         }}>
-        <MenuItem
-          onClick={() => {
-            setAnchorEl(null);
-            configure(openEntryDialog(dataStoreName, entryToDelete ?? ''));
-            open();
-          }}
-          data-testid={`${entryToDelete}-delete-entry-button`}>
-          <ListItemIcon className={listIcon}>
-            <DeleteOutlinedIcon />
-          </ListItemIcon>
-          <Typography>{translate('Label.MarkForDeletion')}</Typography>
-        </MenuItem>
+        {isEntryToDeleteDeleted ? (
+          <MenuItem
+            onClick={() => handleRestoreEntry(entryToDelete ?? '')}
+            disabled={isRestoringEntry}
+            data-testid={`${entryToDelete}-restore-entry-button`}>
+            <ListItemIcon className={listIcon}>
+              <RestoreIcon />
+            </ListItemIcon>
+            <Typography>{translate('Label.Restore')}</Typography>
+          </MenuItem>
+        ) : (
+          <MenuItem
+            onClick={() => {
+              setAnchorEl(null);
+              configure(openEntryDialog(dataStoreName, entryToDelete ?? ''));
+              open();
+            }}
+            data-testid={`${entryToDelete}-delete-entry-button`}>
+            <ListItemIcon className={listIcon}>
+              <DeleteOutlinedIcon />
+            </ListItemIcon>
+            <Typography>{translate('Label.MarkForDeletion')}</Typography>
+          </MenuItem>
+        )}
       </Menu>
     );
   }, [
@@ -807,11 +925,18 @@ const ListEntriesView: FunctionComponent<ListEntriesViewProps> = ({
     configure,
     dataStoreName,
     entryToDelete,
+    isEntryToDeleteDeleted,
+    isRestoringEntry,
+    handleRestoreEntry,
     open,
     openEntryDialog,
     translate,
     listIcon,
   ]);
+
+  const approximateKeySize = isLoadingEntryValue
+    ? null
+    : getApproximateEntrySize(selectedEntryValue);
 
   const content = (
     <TableContainer className={listEntriesTable}>
@@ -904,7 +1029,6 @@ const ListEntriesView: FunctionComponent<ListEntriesViewProps> = ({
                     <TableCell className={actionMenuCell} align='right'>
                       <IconButton
                         onClick={(event) => handleMenuOpen(event, entry.id ?? '')}
-                        disabled={entry.state === V2CloudProtos.DataStoreEntry.State.DELETED}
                         data-testid={`${entry.id}-action-menu`}
                         size='small'
                         color='secondary'
@@ -1224,6 +1348,25 @@ const ListEntriesView: FunctionComponent<ListEntriesViewProps> = ({
                     <Grid item XSmall={7} container justifyContent='flex-end'>
                       <Typography variant='body2' color='secondary' className={versionIdText}>
                         {selectedEntryValue?.revisionId ?? '--'}
+                      </Typography>
+                    </Grid>
+                    <Grid item XSmall={12}>
+                      <Divider />
+                    </Grid>
+                  </Grid>
+                  <Grid container item XSmall={12} spacing={1}>
+                    <Grid item XSmall={5}>
+                      <Typography variant='body2' color='secondary'>
+                        {translate('Label.ApproximateSize')}
+                      </Typography>
+                    </Grid>
+                    <Grid item XSmall={7} container justifyContent='flex-end'>
+                      <Typography variant='body2' className={versionIdText}>
+                        {approximateKeySize
+                          ? translate('Label.ApproximateSizeWithLimit', {
+                              size: approximateKeySize,
+                            })
+                          : '--'}
                       </Typography>
                     </Grid>
                     <Grid item XSmall={12}>

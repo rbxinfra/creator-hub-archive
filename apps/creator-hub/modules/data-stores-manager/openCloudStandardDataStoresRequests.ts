@@ -16,6 +16,12 @@ import { DataStoreState } from './types';
 const ocConfiguration = createClientConfiguration('user', 'bedev2');
 const cloudApi = new CloudApi(ocConfiguration);
 
+interface UpdateEntryOptions {
+  allowMissing?: boolean;
+  users?: DataStoreEntry['users'];
+  attributes?: DataStoreEntry['attributes'];
+}
+
 // Converts a DataStoreEntry to a V2CloudProtos.DataStoreEntry
 function toDataStoreEntry(e: DataStoreEntry): V2CloudProtos.DataStoreEntry {
   const state =
@@ -45,11 +51,14 @@ export async function updateEntry(
   entryId: string,
   entryValue: unknown,
   currentVersion: string,
+  options: UpdateEntryOptions = {},
 ): Promise<DataStoreEntry> {
   const dataStoreEntry: DataStoreEntry = {
     // oxlint-disable-next-line typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-type-assertion
     value: entryValue as DataStoreEntry['value'],
     etag: currentVersion,
+    users: options.users,
+    attributes: options.attributes,
   };
 
   const encodedEntryId = encodeURIComponent(entryId);
@@ -59,10 +68,66 @@ export async function updateEntry(
     scopeId: scope,
     entryId: encodedEntryId,
     dataStoreEntry,
-    allowMissing: false,
+    allowMissing: options.allowMissing ?? false,
   });
 
   return updateResponse;
+}
+
+export async function restoreDeletedEntry(
+  universeId: number,
+  dataStoreName: string,
+  scope: string,
+  entryId: string,
+): Promise<void> {
+  // Page through versions to find the most recent non-tombstone revision
+  let pageToken: string | undefined;
+  let lastActiveVersion: DataStoreEntry | null = null;
+
+  do {
+    const response = await cloudApi.cloudListDataStoreEntryRevisionsUsingUniversesDataStoresScopes({
+      universeId: universeId.toString(),
+      dataStoreId: dataStoreName,
+      scopeId: scope,
+      entryId,
+      maxPageSize: MAX_PAGE_SIZE,
+      pageToken,
+    });
+
+    const entries = response.dataStoreEntries ?? [];
+
+    const activeVersion = entries.find((e) => e.state !== DataStoreEntryStateEnum.Deleted);
+
+    if (activeVersion) {
+      lastActiveVersion = activeVersion;
+      break;
+    }
+
+    pageToken = response.nextPageToken ?? undefined;
+  } while (pageToken);
+
+  if (!lastActiveVersion) {
+    throw new Error('No restorable version found');
+  }
+
+  // Fetch the full value for that revision
+  const requestEntryId = lastActiveVersion.revisionId
+    ? `${entryId}@${lastActiveVersion.revisionId}`
+    : entryId;
+
+  const fullEntry = await cloudApi.cloudGetDataStoreEntryUsingUniversesDataStoresScopes({
+    universeId: universeId.toString(),
+    dataStoreId: dataStoreName,
+    scopeId: scope,
+    entryId: requestEntryId,
+  });
+
+  // Write the full revision back with allowMissing so it recreates the deleted entry.
+  await updateEntry(universeId, dataStoreName, scope, entryId, fullEntry.value, '', {
+    allowMissing: true,
+    users: fullEntry.users,
+    attributes: fullEntry.attributes,
+  });
 }
 
 export async function listDataStores(

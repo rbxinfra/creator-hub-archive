@@ -50,7 +50,15 @@ const DataStoresMainPageContainer: FunctionComponent = () => {
 
   // Page states
   const [useDataStoreStorageEndpoint, setUseDataStoresStorageEndpoint] = useState<boolean>(true);
-  const [query, setQueryParamValues] = useQueryParams(['activeTab', 'ds', 's', 'e', 'v']);
+  const [query, setQueryParamValues] = useQueryParams([
+    'activeTab',
+    'ds',
+    'key',
+    'scope',
+    's',
+    'e',
+    'v',
+  ]);
 
   // User Permissions
   const [userHasDeletePermission, setUserHasDeletePermission] = useState<boolean>(false);
@@ -72,6 +80,8 @@ const DataStoresMainPageContainer: FunctionComponent = () => {
     ? query.activeTab
     : DataStoresTabs.Manager;
   const selectedDataStoreName = typeof query.ds === 'string' ? query.ds : undefined;
+  const deepLinkedEntryKey = typeof query.key === 'string' ? query.key : undefined;
+  const deepLinkedEntryScope = typeof query.scope === 'string' ? query.scope : undefined;
 
   // Set the activeTab query param if it's not present or invalid
   useEffect(() => {
@@ -135,7 +145,21 @@ const DataStoresMainPageContainer: FunctionComponent = () => {
   // Handle page navigation
   const loadEntryList = useCallback(
     async (dataStoreName: string) => {
-      setQueryParamValues({ ds: dataStoreName });
+      setQueryParamValues({ ds: dataStoreName, key: undefined, scope: undefined });
+    },
+    [setQueryParamValues],
+  );
+
+  const handleBackToDataStores = useCallback(() => {
+    setQueryParamValues({ ds: undefined, key: undefined, scope: undefined });
+  }, [setQueryParamValues]);
+
+  const handleEntrySelect = useCallback(
+    (entryKey?: string, entryScope?: string) => {
+      setQueryParamValues({
+        key: entryKey,
+        scope: entryScope === 'global' ? undefined : entryScope,
+      });
     },
     [setQueryParamValues],
   );
@@ -230,7 +254,10 @@ const DataStoresMainPageContainer: FunctionComponent = () => {
                       dataStoreName={selectedDataStoreName}
                       userHasEditPermission={userHasEditPermission}
                       locale={locale ?? Locale.English}
-                      onBack={() => setQueryParamValues({ ds: undefined })}
+                      deepLinkedEntryKey={deepLinkedEntryKey}
+                      deepLinkedEntryScope={deepLinkedEntryScope}
+                      onEntrySelect={handleEntrySelect}
+                      onBack={handleBackToDataStores}
                     />
                   )}
                 </Grid>

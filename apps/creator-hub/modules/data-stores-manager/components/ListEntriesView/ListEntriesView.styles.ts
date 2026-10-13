@@ -104,6 +104,7 @@ const useListEntriesViewStyles = makeStyles()(() => {
     },
     objectKeyText: {
       fontSize: 14,
+      display: 'inline',
     },
     statusText: {
       marginRight: 8,
