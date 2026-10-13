@@ -1633,6 +1633,9 @@
 .margin-left-\[var\(--size-100\)\] {
   margin-left: var(--size-100);
 }
+.margin-left-\[var\(--size-700\)\] {
+  margin-left: var(--size-700);
+}
 .margin-left-auto {
   margin-left: auto;
 }
@@ -3509,9 +3512,6 @@
 }
 .padding-\[16px\] {
   padding: 16px;
-}
-.padding-\[20px\] {
-  padding: 20px;
 }
 .padding-\[24px\] {
   padding: 24px;

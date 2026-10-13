@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Icon } from '@rbx/foundation-ui';
+import { Divider, Icon } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
@@ -53,10 +53,13 @@ const PreparationStep = ({ onBack, onContinue, onCancel }: PreparationStepProps)
             'Name a sole proprietor needs for Roblox Wallet setup.',
             translationKey('Label.PrepareLegalName', TranslationNamespace.Wallet),
           ),
-          description: tPendingTranslation(
+        },
+        {
+          key: 'homeAddress',
+          title: tPendingTranslation(
             'Your home address by default, unless you have filed differently with your local jurisdiction.',
-            'Explains which address goes with the legal or trading name during Roblox Wallet setup.',
-            translationKey('Description.PrepareLegalName', TranslationNamespace.Wallet),
+            'Address a sole proprietor needs for Roblox Wallet setup.',
+            translationKey('Label.PrepareHomeAddress', TranslationNamespace.Wallet),
           ),
         },
         {
@@ -79,15 +82,20 @@ const PreparationStep = ({ onBack, onContinue, onCancel }: PreparationStepProps)
       onBack={onBack}
       onContinue={onContinue}
       onCancel={onCancel}>
-      <ul className='flex flex-col gap-large padding-[20px] margin-none radius-medium stroke-standard stroke-default'>
-        {copy.items.map((item) => (
-          <li key={item.key} className='flex gap-small'>
-            <Icon name='icon-regular-check' size='Medium' className='content-default shrink-0' />
-            <div className='flex flex-col gap-xxsmall'>
-              <span className='text-title-medium content-emphasis'>{item.title}</span>
-              {item.description && (
-                <span className='text-body-medium content-default'>{item.description}</span>
-              )}
+      <ul className='flex flex-col gap-medium padding-xlarge margin-none radius-medium stroke-standard stroke-emphasis'>
+        {copy.items.map((item, index) => (
+          <li key={item.key} className='flex flex-col gap-medium'>
+            {index > 0 && <Divider className='margin-left-[var(--size-700)]' />}
+            <div className='flex gap-small'>
+              <span className='flex size-500 shrink-0 items-center justify-center'>
+                <Icon name='icon-regular-check' size='Small' className='content-default' />
+              </span>
+              <div className='flex flex-col gap-small'>
+                <span className='text-body-medium content-default'>{item.title}</span>
+                {item.description && (
+                  <span className='text-body-small content-default'>{item.description}</span>
+                )}
+              </div>
             </div>
           </li>
         ))}

@@ -34,7 +34,7 @@ interface ExperienceSelectorProps {
 }
 
 const useStyles = makeStyles()((theme) => ({
-  emptyStateContainer: {
+  borderContainer: {
     ...theme.border.radius.large,
     border: `1px solid ${theme.palette.components.divider}`,
     width: '100%',
@@ -67,7 +67,7 @@ const ExperienceSelector: FunctionComponent<ExperienceSelectorProps> = ({
     translationKey('Message.CouldNotLoadExperiences', TranslationNamespace.Licenses),
   );
   const {
-    classes: { emptyStateContainer },
+    classes: { borderContainer },
   } = useStyles();
   const {
     params: { enableAudiencesReplacement },
@@ -125,7 +125,7 @@ const ExperienceSelector: FunctionComponent<ExperienceSelectorProps> = ({
 
   const emptyContent = useMemo(() => {
     return (
-      <Flex classes={{ root: emptyStateContainer }}>
+      <Flex classes={{ root: borderContainer }}>
         <EmptyState
           title={translate('Label.NoExperiencesFound')}
           description={translate('Description.NoExperiencesFound')}
@@ -134,7 +134,7 @@ const ExperienceSelector: FunctionComponent<ExperienceSelectorProps> = ({
         />
       </Flex>
     );
-  }, [translate, emptyStateContainer]);
+  }, [translate, borderContainer]);
 
   const handleFirstPageLoad = useCallback(
     (isEmpty: boolean) => {
@@ -149,12 +149,14 @@ const ExperienceSelector: FunctionComponent<ExperienceSelectorProps> = ({
 
   if (hasLoadError) {
     return (
-      <FailureView
-        message={couldNotLoadExperiencesMessage}
-        onReload={() => {
-          setFailedRequestKey(null);
-        }}
-      />
+      <Flex classes={{ root: borderContainer }}>
+        <FailureView
+          message={couldNotLoadExperiencesMessage}
+          onReload={() => {
+            setFailedRequestKey(null);
+          }}
+        />
+      </Flex>
     );
   }
 
