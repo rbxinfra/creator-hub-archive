@@ -7,6 +7,11 @@ export const enablePlayerSupport = defineFlag({
     name: 'enablePlayerSupport',
     defaultValue: false,
   });
+export const enablePlayerSupportTicketTranslation = defineFlag({
+    namespace: 'creator-gameops',
+    name: 'enablePlayerSupportTicketTranslation',
+    defaultValue: false,
+  });
 export const enablePlayerHostedEvents = defineFlag({
     namespace: 'creator-gameops',
     name: 'enablePlayerHostedEvents',

@@ -781,6 +781,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: creatorGameopsFlags.enablePlayerSupportTicketTranslation,
+      metadata: {
+        namespace: 'creator-gameops',
+        name: 'enablePlayerSupportTicketTranslation',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
       flag: creatorGameopsFlags.enablePlayerHostedEvents,
       metadata: {
         namespace: 'creator-gameops',

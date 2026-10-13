@@ -1,10 +1,9 @@
 import { useMutation, useQueryClient, type UseMutationResult } from '@tanstack/react-query';
 import creatorCommunicationApi, {
-  type GetTicketAsCreatorResponse,
   type SearchCreatorTicketsResponse,
   type UpdateTicketAsCreatorResponse,
 } from '@modules/clients/creatorCommunication';
-import { getPlayerSupportTicketDetailQueryKey } from '../queryKeys';
+import { updateTicketDetailCache } from '../utils/updateTicketDetailCache';
 import useIdempotencyKey, { idempotentRetryConfig } from './useIdempotencyKey';
 
 export interface UseArchiveTicketMutationParams {
@@ -62,10 +61,7 @@ const useArchiveTicketMutation = ({
         refetchType: 'none',
       });
       if (response.creatorTicket) {
-        queryClient.setQueryData<GetTicketAsCreatorResponse>(
-          getPlayerSupportTicketDetailQueryKey(ticketId),
-          { creatorTicket: response.creatorTicket },
-        );
+        updateTicketDetailCache(queryClient, ticketId, response.creatorTicket);
       }
       onSuccess?.(response);
     },

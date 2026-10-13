@@ -1,0 +1,262 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { hashKey, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { Locale } from '@rbx/intl';
+import creatorCommunicationApi, {
+  type CreatorTicket,
+  type GetTicketAsCreatorResponse,
+  type TicketComment,
+} from '@modules/clients/creatorCommunication';
+import { getResponseFromError } from '@modules/clients/utils';
+import {
+  TICKET_TRANSLATION_MAX_REQUESTS,
+  TICKET_TRANSLATION_POLL_INTERVAL_MS,
+  TICKET_TRANSLATION_TIMEOUT_MS,
+} from '../constants/timeConstants';
+import {
+  getPlayerSupportTicketDetailQueryKey,
+  getPlayerSupportTicketTranslationQueryKey,
+} from '../queryKeys';
+
+interface TranslationSession {
+  scope: string;
+  id: number;
+  startedAt: number;
+  stopped: boolean;
+  showOriginal: boolean;
+}
+
+interface TranslationData {
+  messages: (string | undefined)[];
+  pendingMessages: boolean[];
+  sourceLanguageCode: string | undefined;
+  complete: boolean;
+  sourceChanged: boolean;
+  redactedTicket: CreatorTicket | undefined;
+}
+
+interface TicketTranslationOptions {
+  ticketId: string | undefined;
+  ticket: CreatorTicket | undefined;
+  creatorId: string;
+  locale: Locale;
+  enabled: boolean;
+}
+
+const getSourceSnapshot = (comments: TicketComment[] = []) =>
+  JSON.stringify(
+    comments.map(({ author, message, createTime, commentEnum, userCommentEnum }) => [
+      author,
+      message,
+      createTime,
+      commentEnum,
+      userCommentEnum,
+    ]),
+  );
+
+const useTicketTranslationQuery = ({
+  ticketId,
+  ticket,
+  creatorId,
+  locale,
+  enabled,
+}: TicketTranslationOptions) => {
+  const queryClient = useQueryClient();
+  const [session, setSession] = useState<TranslationSession>();
+  const requestCount = useRef(0);
+  const sourceSnapshot = getSourceSnapshot(ticket?.comments);
+  const scope = hashKey([ticketId, creatorId, locale, sourceSnapshot]);
+  const eligibleComments = (ticket?.comments ?? []).map(
+    (comment) =>
+      Boolean(comment.message?.trim()) &&
+      comment.author !== String(ticket?.summary?.universeId) &&
+      comment.commentEnum == null &&
+      comment.userCommentEnum == null,
+  );
+  const canTranslate = Boolean(
+    enabled &&
+    ticketId &&
+    creatorId &&
+    !ticket?.summary?.reportedToRoblox &&
+    !ticket?.summary?.forwardedToRoblox &&
+    eligibleComments.some(Boolean),
+  );
+  if (session && (!canTranslate || session.scope !== scope)) {
+    setSession(undefined);
+  }
+  const currentSession = canTranslate && session?.scope === scope ? session : undefined;
+  const sessionId = currentSession?.id ?? 0;
+  const queryKey = useMemo(
+    () =>
+      getPlayerSupportTicketTranslationQueryKey(
+        ticketId ?? '',
+        creatorId,
+        locale,
+        sourceSnapshot,
+        sessionId,
+      ),
+    [ticketId, creatorId, locale, sourceSnapshot, sessionId],
+  );
+
+  const query = useQuery({
+    queryKey,
+    queryFn: async ({ signal }): Promise<TranslationData> => {
+      if (!ticketId || !ticket || !currentSession) {
+        throw new Error('Missing ticket translation session');
+      }
+      const requestNumber = ++requestCount.current;
+      const response =
+        await creatorCommunicationApi.v1beta1CreatorCommunicationApiCreatorTicketsCreatorTicketIdTranslatePost(
+          { creatorTicketId: ticketId, translateTicketAsCreatorRequest: {} },
+          { signal },
+        );
+      const returned = response.creatorTicket;
+      const reportedToRoblox = returned?.summary?.reportedToRoblox === true;
+      const forwardedToRoblox = returned?.summary?.forwardedToRoblox === true;
+      const redacted = reportedToRoblox || forwardedToRoblox;
+      const sourceChanged = !redacted && getSourceSnapshot(returned?.comments) !== sourceSnapshot;
+      const previous = queryClient.getQueryData<TranslationData>(queryKey);
+      const messages =
+        redacted || sourceChanged
+          ? []
+          : (ticket.comments ?? []).map((comment, index) => {
+              const translated = returned?.comments?.[index]?.translatedMessage;
+              return translated && translated !== comment.message
+                ? translated
+                : previous?.messages[index];
+            });
+      const pendingMessages = eligibleComments.map(
+        (eligible, index) =>
+          eligible &&
+          messages[index] == null &&
+          !returned?.comments?.[index]?.translatedMessage &&
+          previous?.pendingMessages[index] !== false,
+      );
+      const sourceLanguages = new Set(
+        (returned?.comments ?? []).flatMap((comment, index) =>
+          eligibleComments[index] ? [comment.sourceLanguageCode] : [],
+        ),
+      );
+      return {
+        messages,
+        pendingMessages,
+        sourceLanguageCode:
+          !redacted && !sourceChanged && sourceLanguages.size === 1
+            ? sourceLanguages.values().next().value
+            : undefined,
+        complete:
+          redacted ||
+          sourceChanged ||
+          !pendingMessages.some(Boolean) ||
+          requestNumber >= TICKET_TRANSLATION_MAX_REQUESTS,
+        sourceChanged,
+        redactedTicket: redacted ? returned : undefined,
+      };
+    },
+    enabled: Boolean(currentSession && !currentSession.stopped),
+    refetchInterval: ({ state }) =>
+      state.status === 'error' ||
+      state.data?.complete ||
+      requestCount.current >= TICKET_TRANSLATION_MAX_REQUESTS
+        ? false
+        : TICKET_TRANSLATION_POLL_INTERVAL_MS,
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    refetchOnMount: false,
+    retry: false,
+    gcTime: 0,
+  });
+
+  const data = currentSession ? query.data : undefined;
+  const status = getResponseFromError(query.error)?.status;
+  const isAccessDenied = Boolean(
+    currentSession && (status === 401 || status === 403 || status === 404),
+  );
+  const isTranslating = Boolean(
+    currentSession && !currentSession.stopped && !query.isError && !data?.complete,
+  );
+
+  useEffect(() => {
+    if (!currentSession || !isTranslating) {
+      return undefined;
+    }
+    const remaining = Math.max(
+      0,
+      currentSession.startedAt + TICKET_TRANSLATION_TIMEOUT_MS - Date.now(),
+    );
+    const timer = setTimeout(() => {
+      setSession((previous) =>
+        previous?.id === sessionId && previous.scope === scope
+          ? { ...previous, stopped: true }
+          : previous,
+      );
+      void queryClient.cancelQueries({ queryKey, exact: true });
+    }, remaining);
+    return () => clearTimeout(timer);
+  }, [currentSession, isTranslating, queryClient, queryKey, scope, sessionId]);
+
+  useEffect(() => {
+    if (!ticketId) {
+      return;
+    }
+    const detailQueryKey = getPlayerSupportTicketDetailQueryKey(ticketId);
+    if (data?.redactedTicket || isAccessDenied) {
+      // Redaction belongs to the ticket cache, not the toggle. Cancel older reads before replacing it.
+      void queryClient.cancelQueries({ queryKey: detailQueryKey, exact: true });
+      queryClient.setQueryData<GetTicketAsCreatorResponse>(detailQueryKey, {
+        creatorTicket: data?.redactedTicket,
+      });
+    } else if (data?.sourceChanged) {
+      void queryClient.invalidateQueries({ queryKey: detailQueryKey, exact: true });
+    }
+  }, [data?.sourceChanged, data?.redactedTicket, isAccessDenied, queryClient, ticketId]);
+
+  const startTranslation = useCallback(() => {
+    if (!canTranslate || isTranslating) {
+      return;
+    }
+    requestCount.current = 0;
+    setSession((previous) => ({
+      scope,
+      id: (previous?.id ?? 0) + 1,
+      startedAt: Date.now(),
+      stopped: false,
+      showOriginal: false,
+    }));
+  }, [canTranslate, isTranslating, scope]);
+
+  const toggleOriginal = useCallback(() => {
+    setSession((previous) =>
+      previous?.scope === scope ? { ...previous, showOriginal: !previous.showOriginal } : previous,
+    );
+  }, [scope]);
+
+  const hasTranslation = Boolean(!isAccessDenied && data?.messages.some(Boolean));
+  return {
+    canTranslate,
+    startTranslation,
+    toggleOriginal,
+    isTranslating,
+    isAccessDenied,
+    isError: Boolean(
+      currentSession &&
+      !isTranslating &&
+      !isAccessDenied &&
+      !data?.sourceChanged &&
+      !data?.redactedTicket &&
+      (query.isError || currentSession.stopped || data?.pendingMessages.some(Boolean)),
+    ),
+    hasTranslation,
+    showOriginal: currentSession?.showOriginal ?? false,
+    messages: hasTranslation && !currentSession?.showOriginal ? data?.messages : undefined,
+    pendingMessages:
+      isTranslating && !currentSession?.showOriginal
+        ? (data?.pendingMessages ?? eligibleComments)
+        : undefined,
+    sourceLanguageCode: hasTranslation ? data?.sourceLanguageCode : undefined,
+    reportedToRoblox: data?.redactedTicket?.summary?.reportedToRoblox ?? false,
+    forwardedToRoblox: data?.redactedTicket?.summary?.forwardedToRoblox ?? false,
+  };
+};
+
+export default useTicketTranslationQuery;

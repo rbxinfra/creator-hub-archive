@@ -18,6 +18,7 @@ import {
   MenuSection,
   MenuSeparator,
   ProgressCircle,
+  Skeleton,
   Snackbar,
   Timeline,
   TimelineItem,
@@ -36,14 +37,15 @@ import { isClientSessionsEnabled as isClientSessionsEnabledFlag } from '@generat
 import {
   enablePlayerSupportCategoryChange,
   enablePlayerSupportCreatorTicketReroute,
+  enablePlayerSupportTicketTranslation,
 } from '@generated/flags/creatorGameops';
+import { useAuthentication } from '@modules/authentication/providers';
 import useLocale from '@modules/charts-generic/context/useLocale';
 import {
   TicketResponse,
   TicketStatus,
   UserResponse,
   type CreatorTicket,
-  type GetTicketAsCreatorResponse,
   type UpdateTicketAsCreatorResponse,
 } from '@modules/clients/creatorCommunication';
 import { getResponseFromError } from '@modules/clients/utils';
@@ -74,15 +76,17 @@ import useSendTicketReplyMutation from '../hooks/useSendTicketReplyMutation';
 import useTicketCaptureTimesQuery from '../hooks/useTicketCaptureTimesQuery';
 import useTicketCaptureUrlsQuery from '../hooks/useTicketCaptureUrlsQuery';
 import useTicketDetailQuery from '../hooks/useTicketDetailQuery';
+import useTicketTranslationQuery from '../hooks/useTicketTranslationQuery';
 import useTicketUsernamesQuery, { type UsernameMap } from '../hooks/useTicketUsernamesQuery';
 import useUpdateTicketCategoryMutation from '../hooks/useUpdateTicketCategoryMutation';
-import { getPlayerSupportTicketDetailQueryKey } from '../queryKeys';
 import {
   ARCHIVE_TOAST_CLASS,
   ARCHIVE_TOAST_LIFETIME_MS,
   getArchiveToastMessage,
 } from '../utils/archiveToast';
+import { updateTicketDetailCache } from '../utils/updateTicketDetailCache';
 import TicketActionsMenu from './TicketActionsMenu';
+import TicketTranslationButton from './TicketTranslationButton';
 
 const PLAY_SESSION_METADATA_KEY = 'play_session_id';
 const COMMUNITY_POST_METADATA_KEY = 'community_post';
@@ -388,7 +392,19 @@ const ActivitySection: React.FunctionComponent<{
   usernameMap: UsernameMap;
   ticketId?: string;
   onReplySuccess?: (response: UpdateTicketAsCreatorResponse) => void;
-}> = ({ ticket, locale, usernameMap, ticketId, onReplySuccess }) => {
+  translatedMessages?: readonly (string | undefined)[];
+  pendingMessages?: readonly boolean[];
+  translationControl?: React.ReactNode;
+}> = ({
+  ticket,
+  locale,
+  usernameMap,
+  ticketId,
+  onReplySuccess,
+  translatedMessages,
+  pendingMessages,
+  translationControl,
+}) => {
   const { translate } = useTranslation();
   const { summary, comments, assetIds } = ticket;
   const firstComment = comments?.[0];
@@ -438,16 +454,32 @@ const ActivitySection: React.FunctionComponent<{
     return usernameMap[author] ?? author;
   };
 
+  const renderMessage = (message: string, index: number) =>
+    pendingMessages?.[index] ? (
+      <output aria-label={translate('Action.Translating')} className='gap-xsmall flex flex-col'>
+        <Skeleton variant='Text' height='var(--size-400)' />
+        <Skeleton variant='Text' width='89%' height='var(--size-400)' />
+        <Skeleton variant='Text' width='73%' height='var(--size-400)' />
+      </output>
+    ) : (
+      <p className='content-default text-body-medium margin-none [overflow-wrap:anywhere]'>
+        {translatedMessages?.[index] ?? message}
+      </p>
+    );
+
   return (
-    <div className='gap-xsmall flex flex-col'>
+    <div className={`flex flex-col ${translationControl ? 'gap-large' : 'gap-xsmall'}`}>
       <div className='gap-xsmall flex flex-col'>
         <h3 className='content-emphasis text-heading-small margin-none'>
           {translate('Heading.Activity')}
         </h3>
-        <span className='content-muted text-label-small'>
-          {translate('Label.Activity.OldestToNewest')}
-        </span>
+        {!translationControl && (
+          <span className='content-muted text-label-small'>
+            {translate('Label.Activity.OldestToNewest')}
+          </span>
+        )}
       </div>
+      {translationControl}
       {/* Foundation sizes the separator column to the connector line (width-50), so the
           Medium icon overflows it and eats into the row's gap-medium. Widening the column to
           the icon's own width leaves the full 12px between icon and title; the line stays
@@ -466,9 +498,7 @@ const ActivitySection: React.FunctionComponent<{
                   {resolveAuthor(firstComment.author)}
                 </span>
               </div>
-              <p className='content-default text-body-medium margin-none [overflow-wrap:anywhere]'>
-                {firstComment.message ?? ''}
-              </p>
+              {renderMessage(firstComment.message ?? '', 0)}
             </div>
           )}
           <TicketCaptures assetIds={assetIds} inspectorTitle={universeName} locale={locale} />
@@ -500,13 +530,12 @@ const ActivitySection: React.FunctionComponent<{
                     {resolveAuthor(comment.author)}
                   </span>
                 </div>
-                <p className='content-default text-body-medium margin-none [overflow-wrap:anywhere]'>
-                  {isSharedUserId && comment.author
-                    ? translate('Message.CannedResponse.UserSharedID', {
-                        userId: comment.author,
-                      })
-                    : (comment.message ?? '')}
-                </p>
+                {renderMessage(
+                  isSharedUserId && comment.author
+                    ? translate('Message.CannedResponse.UserSharedID', { userId: comment.author })
+                    : (comment.message ?? ''),
+                  index + 1,
+                )}
               </div>
             </TimelineItem>
           );
@@ -1117,6 +1146,7 @@ const DetailsSidebar: React.FunctionComponent<{
 
 const TicketDetailsPage: React.FunctionComponent = () => {
   const { translate } = useTranslation();
+  const showSnackbarMessage = useSnackbarAlert();
   const router = useRouter();
   const ticketId = typeof router.query.ticketId === 'string' ? router.query.ticketId : undefined;
   const universeIdResult = useUniverseId();
@@ -1135,6 +1165,17 @@ const TicketDetailsPage: React.FunctionComponent = () => {
   const ticketMatchesPathUniverse =
     pathUniverseId != null && ticket?.summary?.universeId === pathUniverseId;
   const { usernameMap } = useTicketUsernamesQuery(ticket);
+  const { user } = useAuthentication();
+  const { ready: translationFlagReady, value: isTranslationEnabled } = useFlag(
+    enablePlayerSupportTicketTranslation,
+  );
+  const translation = useTicketTranslationQuery({
+    ticketId,
+    ticket,
+    creatorId: user?.id == null ? '' : String(user.id),
+    locale,
+    enabled: translationFlagReady && isTranslationEnabled && ticketMatchesPathUniverse,
+  });
 
   const { mutate: markAsViewed } = useMarkTicketViewedMutation();
 
@@ -1152,16 +1193,40 @@ const TicketDetailsPage: React.FunctionComponent = () => {
       if (!ticketId || !response.creatorTicket) {
         return;
       }
-      queryClient.setQueryData<GetTicketAsCreatorResponse>(
-        getPlayerSupportTicketDetailQueryKey(ticketId),
-        { creatorTicket: response.creatorTicket },
-      );
+      updateTicketDetailCache(queryClient, ticketId, response.creatorTicket);
       void queryClient.invalidateQueries({
         queryKey: ['playerSupportTickets'],
       });
     },
     [queryClient, ticketId],
   );
+
+  const {
+    hasTranslation,
+    toggleOriginal,
+    startTranslation,
+    isError: isTranslationError,
+  } = translation;
+  useEffect(() => {
+    if (isTranslationError) {
+      showSnackbarMessage('error', translate('Heading.PlayerSupport.SomethingWentWrong'));
+    }
+  }, [isTranslationError, showSnackbarMessage, translate]);
+
+  const handleTranslationClick = useCallback(() => {
+    if (hasTranslation) {
+      toggleOriginal();
+      return;
+    }
+    unifiedLoggerClient.logClickEvent({
+      eventName: 'playerSupport.translateTicket',
+      parameters: {
+        universeId: String(ticket?.summary?.universeId ?? ''),
+        ticketId: ticketId ?? '',
+      },
+    });
+    startTranslation();
+  }, [ticket?.summary?.universeId, ticketId, hasTranslation, startTranslation, toggleOriginal]);
 
   if (isPending || universeIdResult.isLoading) {
     return (
@@ -1187,7 +1252,7 @@ const TicketDetailsPage: React.FunctionComponent = () => {
     );
   }
 
-  if (!ticket || isNotFoundError || !ticketMatchesPathUniverse) {
+  if (!ticket || isNotFoundError || !ticketMatchesPathUniverse || translation.isAccessDenied) {
     return (
       <div className='items-center padding-xlarge margin-top-large gap-medium flex flex-col'>
         <Icon name='icon-regular-triangle-exclamation' className='content-emphasis !size-1800' />
@@ -1203,8 +1268,10 @@ const TicketDetailsPage: React.FunctionComponent = () => {
     );
   }
 
-  const isReportedToRoblox = ticket.summary?.reportedToRoblox === true;
-  const isForwardedToRoblox = ticket.summary?.forwardedToRoblox === true;
+  const isReportedToRoblox =
+    ticket.summary?.reportedToRoblox === true || translation.reportedToRoblox;
+  const isForwardedToRoblox =
+    ticket.summary?.forwardedToRoblox === true || translation.forwardedToRoblox;
   if (isReportedToRoblox || isForwardedToRoblox) {
     return (
       <div className='items-center padding-xlarge margin-top-large gap-medium flex flex-col'>
@@ -1223,13 +1290,15 @@ const TicketDetailsPage: React.FunctionComponent = () => {
     );
   }
 
+  const title = translation.messages?.[0] ?? ticket.summary?.title ?? '';
+
   return (
     <div className='width-full max-width-[1200px] margin-x-auto gap-large flex flex-col'>
       <div className={`gap-xlarge flex ${isMobile ? 'items-stretch flex-col' : 'items-start'}`}>
         {/* Activity & Reply (top on mobile, left column on desktop) */}
         <div className='width-full min-width-[0px] gap-xlarge flex flex-col grow-1 shrink-1'>
           <h1 className='content-emphasis text-heading-large margin-none text-no-wrap text-truncate-end'>
-            {ticket.summary?.title ?? ''}
+            {title}
           </h1>
           <ActivitySection
             ticket={ticket}
@@ -1237,6 +1306,20 @@ const TicketDetailsPage: React.FunctionComponent = () => {
             usernameMap={usernameMap}
             ticketId={ticketId}
             onReplySuccess={handleMutationSuccess}
+            translatedMessages={translation.messages}
+            pendingMessages={translation.pendingMessages}
+            translationControl={
+              translation.canTranslate && (
+                <TicketTranslationButton
+                  locale={locale}
+                  sourceLanguageCode={translation.sourceLanguageCode}
+                  hasTranslation={translation.hasTranslation}
+                  showOriginal={translation.showOriginal}
+                  isTranslating={translation.isTranslating}
+                  onClick={handleTranslationClick}
+                />
+              )
+            }
           />
         </div>
         {/* Details sidebar (bottom on mobile, right column on desktop) */}
