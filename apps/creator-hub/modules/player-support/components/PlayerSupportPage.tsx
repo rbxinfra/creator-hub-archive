@@ -63,6 +63,8 @@ import {
   getUpdatedTimeRange,
   parseDateParam,
 } from '../utils/playerSupportDateRange';
+import type { PlayerSupportSpamChange } from '../utils/spamTicketCache';
+import { getSpamChangeMessage } from '../utils/spamToast';
 import { getSelectedTicketIds, getTicketId, isTicketSelectable } from '../utils/ticketSelection';
 import PlayerSupportBulkActions from './PlayerSupportBulkActions';
 import PlayerSupportExportMenu, {
@@ -175,7 +177,7 @@ const PlayerSupportPage: React.FunctionComponent = () => {
     queryParams.sortOrder === CreatorTicketUpdateTimeSortOrder.Asc
       ? CreatorTicketUpdateTimeSortOrder.Asc
       : CreatorTicketUpdateTimeSortOrder.Desc;
-  const [archiveToast, setArchiveToast] = useState<{ id: number; count: number }>();
+  const [actionToast, setActionToast] = useState<{ id: number; message: string }>();
   const [searchState, setSearchState] = useState(() => ({
     externalValue: query,
     inputValue: query,
@@ -594,11 +596,24 @@ const PlayerSupportPage: React.FunctionComponent = () => {
       onExport={handleExport}
     />
   );
-  const showArchiveToast = useCallback((count: number) => {
-    setArchiveToast((previous) => ({ id: (previous?.id ?? 0) + 1, count }));
+  const showActionToast = useCallback((message: string) => {
+    setActionToast((previous) => ({ id: (previous?.id ?? 0) + 1, message }));
   }, []);
+  const showArchiveToast = useCallback(
+    (count: number) => showActionToast(getArchiveToastMessage(translate, count)),
+    [showActionToast, translate],
+  );
+  const showSpamChangeToast = useCallback(
+    (change: PlayerSupportSpamChange, count: number) =>
+      showActionToast(getSpamChangeMessage(translate, change, count)),
+    [showActionToast, translate],
+  );
   const handleTicketArchived = useCallback(() => showArchiveToast(1), [showArchiveToast]);
-  const handleArchiveToastClose = useCallback(() => setArchiveToast(undefined), []);
+  const handleTicketSpamChange = useCallback(
+    (change: PlayerSupportSpamChange) => showSpamChangeToast(change, 1),
+    [showSpamChangeToast],
+  );
+  const handleActionToastClose = useCallback(() => setActionToast(undefined), []);
   const bulkActions = (
     <PlayerSupportBulkActions
       universeId={universeId}
@@ -608,15 +623,15 @@ const PlayerSupportPage: React.FunctionComponent = () => {
       onArchived={showArchiveToast}
     />
   );
-  const archiveConfirmationToast =
-    archiveToast !== undefined ? (
+  const actionConfirmationToast =
+    actionToast !== undefined ? (
       <Snackbar
-        key={archiveToast.id}
-        title={getArchiveToastMessage(translate, archiveToast.count)}
+        key={actionToast.id}
+        title={actionToast.message}
         className={ARCHIVE_TOAST_CLASS}
         shouldAutoDismiss
         autoDismissDurationMs={ARCHIVE_TOAST_LIFETIME_MS}
-        onClose={handleArchiveToastClose}
+        onClose={handleActionToastClose}
       />
     ) : null;
 
@@ -740,6 +755,7 @@ const PlayerSupportPage: React.FunctionComponent = () => {
                   updateTimeSortOrder={updateTimeSortOrder}
                   onSortOrderChange={handleSortOrderChange}
                   onTicketArchived={handleTicketArchived}
+                  onTicketSpamChange={handleTicketSpamChange}
                 />
                 <table className='width-full'>
                   <tfoot>
@@ -785,7 +801,7 @@ const PlayerSupportPage: React.FunctionComponent = () => {
           </div>
         </TableSelectionProvider>
       )}
-      {archiveConfirmationToast}
+      {actionConfirmationToast}
     </>
   );
 };

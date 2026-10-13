@@ -18,11 +18,20 @@ import {
   PopoverTrigger,
 } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
-import { enablePlayerSupportArchive } from '@generated/flags/creatorGameops';
+import {
+  enablePlayerSupportArchive,
+  enablePlayerSupportSpamManagement,
+} from '@generated/flags/creatorGameops';
+import { CreatorSpamOverrideAction } from '@modules/clients/creatorCommunication';
 import unifiedLoggerClient from '@modules/eventStream/unifiedLoggerClient';
 import useSnackbarAlert from '@modules/miscellaneous/hooks/useSnackbarAlert';
 import useArchiveTicketMutation from '../hooks/useArchiveTicketMutation';
+import useDeleteTicketMutation from '../hooks/useDeleteTicketMutation';
 import useReportTicketMutation from '../hooks/useReportTicketMutation';
+import useSpamOverrideMutation from '../hooks/useSpamOverrideMutation';
+import { PlayerSupportSpamChange } from '../utils/spamTicketCache';
+
+const SNACKBAR_ANCHOR = { vertical: 'bottom', horizontal: 'center' } as const;
 
 export interface TicketActionsMenuProps {
   universeId: number;
@@ -38,13 +47,17 @@ export interface TicketActionsMenuProps {
   surface?: 'list' | 'detail';
   onReported?: () => void;
   onArchived?: () => void;
+  /** Whether the ticket is marked as potential spam, which swaps archive for the spam actions. */
+  isPotentialSpam?: boolean;
+  onSpamChange?: (change: PlayerSupportSpamChange) => void;
 }
 
 /**
- * Vertical kebab + popover menu shown alongside a ticket. Currently exposes a
- * single "Report" action that — after a confirmation dialog — escalates the
- * ticket to Roblox via `useReportTicketMutation`. Stops click/keydown
- * propagation so it can sit inside a row that's also acting as a link.
+ * Vertical kebab + popover menu shown alongside a ticket. "Report" escalates the
+ * ticket to Roblox via `useReportTicketMutation` after a confirmation dialog.
+ * Spam tickets offer "Mark as not spam" and "Delete" in place of "Archive"; other
+ * tickets can be marked as spam. Stops click/keydown propagation so it can sit
+ * inside a row that's also acting as a link.
  */
 const TicketActionsMenu: React.FunctionComponent<TicketActionsMenuProps> = ({
   universeId,
@@ -53,22 +66,61 @@ const TicketActionsMenu: React.FunctionComponent<TicketActionsMenuProps> = ({
   surface,
   onReported,
   onArchived,
+  isPotentialSpam = false,
+  onSpamChange,
 }) => {
   const { translate } = useTranslation();
   const { value: isArchiveEnabled } = useFlag(enablePlayerSupportArchive);
+  const { value: isSpamManagementEnabled } = useFlag(enablePlayerSupportSpamManagement);
+  const isSpamTicket = isSpamManagementEnabled === true && isPotentialSpam;
   const showSnackbarMessage = useSnackbarAlert();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
+
+  const { mutate: updateSpamOverride, isPending: isUpdatingSpam } = useSpamOverrideMutation({
+    universeId,
+    ticketId,
+    onSuccess: (_response, action) =>
+      onSpamChange?.(
+        action === CreatorSpamOverrideAction.MarkAsSpam
+          ? PlayerSupportSpamChange.MarkedAsSpam
+          : PlayerSupportSpamChange.MarkedAsNotSpam,
+      ),
+    onError: () => {
+      showSnackbarMessage(
+        'error',
+        translate('Message.PlayerSupport.BulkActionFailure'),
+        'standard',
+        SNACKBAR_ANCHOR,
+      );
+    },
+  });
+
+  const { mutate: deleteTicket, isPending: isDeleting } = useDeleteTicketMutation({
+    universeId,
+    ticketId,
+    onSuccess: () => onSpamChange?.(PlayerSupportSpamChange.Deleted),
+    onError: () => {
+      showSnackbarMessage(
+        'error',
+        translate('Message.PlayerSupport.BulkActionFailure'),
+        'standard',
+        SNACKBAR_ANCHOR,
+      );
+    },
+  });
 
   const { mutate: archiveTicket, isPending: isArchiving } = useArchiveTicketMutation({
     universeId,
     ticketId,
     onSuccess: () => onArchived?.(),
     onError: () => {
-      showSnackbarMessage('error', translate('Message.PlayerSupport.ArchiveFailure'), 'standard', {
-        vertical: 'bottom',
-        horizontal: 'center',
-      });
+      showSnackbarMessage(
+        'error',
+        translate('Message.PlayerSupport.ArchiveFailure'),
+        'standard',
+        SNACKBAR_ANCHOR,
+      );
     },
   });
 
@@ -132,11 +184,54 @@ const TicketActionsMenu: React.FunctionComponent<TicketActionsMenuProps> = ({
     archiveTicket();
   }, [archiveTicket, universeId, ticketId, surface]);
 
+  const handleSpamOverrideSelected = useCallback(
+    (action: CreatorSpamOverrideAction) => {
+      unifiedLoggerClient.logClickEvent({
+        eventName:
+          action === CreatorSpamOverrideAction.MarkAsSpam
+            ? 'playerSupport.selectMarkAsSpam'
+            : 'playerSupport.selectMarkAsNotSpam',
+        parameters: {
+          universeId: String(universeId),
+          ticketId,
+          surface: surface ?? '',
+        },
+      });
+      setIsMenuOpen(false);
+      updateSpamOverride(action);
+    },
+    [updateSpamOverride, universeId, ticketId, surface],
+  );
+
+  const handleMarkAsSpamSelected = useCallback(
+    () => handleSpamOverrideSelected(CreatorSpamOverrideAction.MarkAsSpam),
+    [handleSpamOverrideSelected],
+  );
+
+  const handleMarkAsNotSpamSelected = useCallback(
+    () => handleSpamOverrideSelected(CreatorSpamOverrideAction.MarkAsNotSpam),
+    [handleSpamOverrideSelected],
+  );
+
+  const handleDeleteSelected = useCallback(() => {
+    unifiedLoggerClient.logClickEvent({
+      eventName: 'playerSupport.selectDelete',
+      parameters: {
+        universeId: String(universeId),
+        ticketId,
+        surface: surface ?? '',
+      },
+    });
+    setIsMenuOpen(false);
+    deleteTicket();
+  }, [deleteTicket, universeId, ticketId, surface]);
+
   const stopPropagation = useCallback((e: React.SyntheticEvent) => {
     e.stopPropagation();
   }, []);
 
   const archiveLabel = translate('Action.PlayerSupport.Archive');
+  const isActionPending = isReporting || isArchiving || isUpdatingSpam || isDeleting;
 
   // Foundation Tailwind exposes `opacity` only via arbitrary values, so use
   // the first-class `invisible`/`visible` utilities instead.
@@ -160,7 +255,7 @@ const TicketActionsMenu: React.FunctionComponent<TicketActionsMenuProps> = ({
             size='Small'
             variant='Utility'
             isCircular
-            isDisabled={isReporting || isArchiving}
+            isDisabled={isActionPending}
             ariaLabel={translate('Action.MoreOptions')}
           />
         </PopoverTrigger>
@@ -171,17 +266,44 @@ const TicketActionsMenu: React.FunctionComponent<TicketActionsMenuProps> = ({
                 value='report'
                 title={translate('Action.Report')}
                 leading={<Icon name='icon-regular-flag' size='Small' />}
-                disabled={isReporting || isArchiving}
+                disabled={isActionPending}
                 onSelect={handleReportSelected}
               />
-              {isArchiveEnabled && (
+              {isArchiveEnabled && !isSpamTicket && (
                 <MenuItem
                   value='archive'
                   title={archiveLabel}
                   leading={<Icon name='icon-regular-file-box' size='Small' />}
-                  disabled={isReporting || isArchiving}
+                  disabled={isActionPending}
                   onSelect={handleArchiveSelected}
                 />
+              )}
+              {isSpamManagementEnabled && !isSpamTicket && (
+                <MenuItem
+                  value='mark-as-spam'
+                  title={translate('Action.PlayerSupport.MarkAsSpam')}
+                  leading={<Icon name='icon-regular-triangle-exclamation' size='Small' />}
+                  disabled={isActionPending}
+                  onSelect={handleMarkAsSpamSelected}
+                />
+              )}
+              {isSpamTicket && (
+                <>
+                  <MenuItem
+                    value='mark-as-not-spam'
+                    title={translate('Action.PlayerSupport.MarkAsNotSpam')}
+                    leading={<Icon name='icon-regular-triangle-exclamation' size='Small' />}
+                    disabled={isActionPending}
+                    onSelect={handleMarkAsNotSpamSelected}
+                  />
+                  <MenuItem
+                    value='delete'
+                    title={translate('Action.PlayerSupport.Delete')}
+                    leading={<Icon name='icon-regular-trash-can' size='Small' />}
+                    disabled={isActionPending}
+                    onSelect={handleDeleteSelected}
+                  />
+                </>
               )}
             </MenuSection>
           </Menu>

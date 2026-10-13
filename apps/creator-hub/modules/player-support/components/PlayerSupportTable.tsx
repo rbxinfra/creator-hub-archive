@@ -15,6 +15,7 @@ import {
   TICKET_CATEGORY_TRANSLATION_KEY,
 } from '../constants/ticketLabels';
 import { BULK_MANAGE_TICKETS_MUTATION_KEY } from '../hooks/useBulkManageTicketsMutation';
+import type { PlayerSupportSpamChange } from '../utils/spamTicketCache';
 import {
   PlayerSupportTableHeaderCheckbox,
   PlayerSupportTableRowCheckbox,
@@ -38,6 +39,7 @@ interface PlayerSupportTableProps {
   updateTimeSortOrder: CreatorTicketUpdateTimeSortOrder;
   onSortOrderChange: () => void;
   onTicketArchived: () => void;
+  onTicketSpamChange: (change: PlayerSupportSpamChange) => void;
 }
 
 interface TicketRowProps {
@@ -48,6 +50,7 @@ interface TicketRowProps {
   isSelectionDisabled: boolean;
   onClick: (ticketId: string, category?: string) => void;
   onArchived: () => void;
+  onSpamChange: (change: PlayerSupportSpamChange) => void;
 }
 
 const TicketRow = ({
@@ -58,6 +61,7 @@ const TicketRow = ({
   isSelectionDisabled,
   onClick,
   onArchived,
+  onSpamChange,
 }: TicketRowProps) => {
   const { translate } = useTranslation();
   const categoryKey =
@@ -144,7 +148,9 @@ const TicketRow = ({
               universeId={universeId}
               ticketId={ticket.creatorTicketId}
               surface='list'
+              isPotentialSpam={ticket.isPotentialSpam === true}
               onArchived={onArchived}
+              onSpamChange={onSpamChange}
             />
           )}
       </td>
@@ -160,6 +166,7 @@ interface MobileTicketCardProps {
   isSelectionDisabled: boolean;
   onClick: (ticketId: string, category?: string) => void;
   onArchived: () => void;
+  onSpamChange: (change: PlayerSupportSpamChange) => void;
 }
 
 const MobileTicketCard = ({
@@ -170,6 +177,7 @@ const MobileTicketCard = ({
   isSelectionDisabled,
   onClick,
   onArchived,
+  onSpamChange,
 }: MobileTicketCardProps) => {
   const { translate } = useTranslation();
   const categoryKey =
@@ -268,7 +276,9 @@ const MobileTicketCard = ({
               ticketId={ticket.creatorTicketId}
               alwaysVisible
               surface='list'
+              isPotentialSpam={ticket.isPotentialSpam === true}
               onArchived={onArchived}
+              onSpamChange={onSpamChange}
             />
           ) : (
             <span className='size-800 shrink-0' aria-hidden />
@@ -309,6 +319,7 @@ const PlayerSupportTable = ({
   updateTimeSortOrder,
   onSortOrderChange,
   onTicketArchived,
+  onTicketSpamChange,
 }: PlayerSupportTableProps) => {
   const { translate } = useTranslation();
   // Selection freezes until a bulk action settles. The actions live outside this table,
@@ -345,6 +356,7 @@ const PlayerSupportTable = ({
               isSelectionDisabled={isBulkActionPending}
               onClick={onTicketClick}
               onArchived={onTicketArchived}
+              onSpamChange={onTicketSpamChange}
             />
           ))}
         </div>
@@ -416,6 +428,7 @@ const PlayerSupportTable = ({
               isSelectionDisabled={isBulkActionPending}
               onClick={onTicketClick}
               onArchived={onTicketArchived}
+              onSpamChange={onTicketSpamChange}
             />
           ))}
         </tbody>
