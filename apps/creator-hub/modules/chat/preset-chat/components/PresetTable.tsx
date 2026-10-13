@@ -18,6 +18,7 @@ import {
 } from '@rbx/foundation-ui';
 import { useTranslationWithNamespace } from '@rbx/intl';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import { QUICK_WORDS_DOCS_URL } from '../constants/presetChatConstants';
 import type { Preset, PresetStatus } from '../types';
 import PresetRow from './PresetRow';
 
@@ -100,7 +101,7 @@ const PresetTable: FunctionComponent<PresetTableProps> = ({
                           <Link
                             className='content-link'
                             variant='Inline'
-                            href='https://create.roblox.com/docs/chat/preset-system-guidelines'
+                            href={QUICK_WORDS_DOCS_URL}
                             target='_blank'
                             isExternal={false}>
                             {translate('Action.LearnMore')}
@@ -109,7 +110,9 @@ const PresetTable: FunctionComponent<PresetTableProps> = ({
                       }
                       ariaLabel={translate('Tooltip.StatusInfo')}>
                       <TooltipTrigger asChild>
-                        <span className='flex items-center content-muted cursor-pointer'>
+                        <span
+                          aria-label={translate('Tooltip.StatusInfo')}
+                          className='flex items-center content-muted cursor-pointer'>
                           <Icon size='Small' name='icon-regular-circle-i' />
                         </span>
                       </TooltipTrigger>

@@ -1,11 +1,11 @@
 import { Alert } from '@rbx/foundation-ui';
 import { useTranslationWithNamespace } from '@rbx/intl';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import { ALERT_CENTER_CLASS } from '../constants/presetChatConstants';
+import { ALERT_CENTER_CLASS, QUICK_WORDS_DOCS_URL } from '../constants/presetChatConstants';
 import type { PresetStatus } from '../types';
 
 const openGuidelinesDoc = () => {
-  window.open('https://create.roblox.com/docs/chat/preset-system-guidelines', '_blank');
+  window.open(QUICK_WORDS_DOCS_URL, '_blank');
 };
 
 type PublishStatusBannerProps = {

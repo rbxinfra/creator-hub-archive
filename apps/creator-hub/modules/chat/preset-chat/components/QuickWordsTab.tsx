@@ -25,6 +25,7 @@ import { useCurrentGame } from '@modules/providers/game/GameProvider';
 import {
   ALERT_CENTER_CLASS,
   DEFAULT_MIN_PRESETS_PER_CATEGORY,
+  QUICK_WORDS_DOCS_URL,
   REMAINING_PUBLISHES_THRESHOLD,
   collapseWhitespace,
   isCategoryEmpty,
@@ -228,7 +229,7 @@ const QuickWordsTab: FunctionComponent = () => {
                     content(chunks) {
                       return (
                         <Link
-                          href='https://create.roblox.com/docs/chat/preset-system-guidelines'
+                          href={QUICK_WORDS_DOCS_URL}
                           target='_blank'
                           underline='hover'
                           isExternal={false}>
@@ -354,7 +355,7 @@ const QuickWordsTab: FunctionComponent = () => {
               TranslationNamespace.PresetChat,
               'Action.LearnMore',
             )}
-            primaryActionHref='https://create.roblox.com/docs/chat/preset-system-guidelines'>
+            primaryActionHref={QUICK_WORDS_DOCS_URL}>
             {translateWithNamespace(TranslationNamespace.PresetChat, 'Warning.PublishRateLimited')}
           </Alert>
         )}

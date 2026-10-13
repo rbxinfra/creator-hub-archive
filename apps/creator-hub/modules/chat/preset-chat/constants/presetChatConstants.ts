@@ -48,3 +48,5 @@ export const REMAINING_PUBLISHES_THRESHOLD = 3;
 // This className override centers the icon and text. Remove when fixed upstream.
 export const ALERT_CENTER_CLASS =
   '[&>div:nth-child(2)]:items-center [&>div:nth-child(2)>div:first-child]:[align-self:center] [&>div:nth-child(2)>div:nth-child(2)]:items-center [&>div:nth-child(2)>div:nth-child(2)>div:first-child]:[padding-top:0]';
+
+export const QUICK_WORDS_DOCS_URL = 'https://create.roblox.com/docs/chat/quick-words';
