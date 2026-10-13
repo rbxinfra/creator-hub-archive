@@ -165,7 +165,10 @@ const CollaboratorPermissionsContent: FunctionComponent<CollaboratorPermissionsC
     type: GroupManagementEntityTypes.UNIVERSE,
   };
 
-  const creatorFilter = [CreatorTypes.ROLE, CreatorTypes.USER, CreatorTypes.LEGACY_ROLE];
+  const creatorFilter =
+    gameDetails.creator?.type === CreatorType.Group
+      ? [CreatorTypes.ROLE, CreatorTypes.USER]
+      : [CreatorTypes.ROLE, CreatorTypes.USER, CreatorTypes.LEGACY_ROLE];
 
   if (hasGroupManagementContext) {
     return (
