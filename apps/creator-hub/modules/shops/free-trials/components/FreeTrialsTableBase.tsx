@@ -1,6 +1,7 @@
 import { memo } from 'react';
 import { useTranslation } from '@rbx/intl';
 import { TableBody, TableCell, TableHead, TableRow } from '@rbx/ui';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import SortableTableHeader from '@modules/monetization-shared/table-sort/SortableTableHeader';
 import type { SortOrder } from '@modules/monetization-shared/table-sort/types';
 import TableBase from '@modules/monetization-shared/table-v1/TableBase';
@@ -19,7 +20,7 @@ function FreeTrialsTableBase({
   onSort,
   children,
 }: React.PropsWithChildren<Props>) {
-  const { translate } = useTranslation();
+  const { translate, translateWithNamespace } = useTranslation();
 
   return (
     <TableBase>
@@ -41,24 +42,18 @@ function FreeTrialsTableBase({
             onSort={onSort}
           />
 
-          {/* Temporary column for Creator GA testing */}
-          <SortableTableHeader
-            column='gamePassId'
-            label={translate('Heading.PassID')}
-            sx={{ minWidth: '150px' }}
-            activeColumn={sortColumn}
-            sortOrder={sortOrder}
-            onSort={onSort}
-          />
-
           <SortableTableHeader
             column='isTrialEnabled'
-            label={translate('Label.FreeTrial')}
+            label={translateWithNamespace(TranslationNamespace.ProductTrials, 'Label.FreeTrial')}
             sx={{ minWidth: '170px' }}
             activeColumn={sortColumn}
             sortOrder={sortOrder}
             onSort={onSort}
           />
+
+          <TableCell className='text-label-medium text-no-wrap' sx={{ minWidth: '150px' }}>
+            {translateWithNamespace(TranslationNamespace.ProductTrials, 'Label.TrialsStarted')}
+          </TableCell>
         </TableRow>
       </TableHead>
       <TableBody>{children}</TableBody>

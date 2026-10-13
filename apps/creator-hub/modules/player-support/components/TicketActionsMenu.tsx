@@ -16,6 +16,7 @@ import {
   Popover,
   PopoverContent,
   PopoverTrigger,
+  ProgressCircle,
 } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import {
@@ -77,7 +78,11 @@ const TicketActionsMenu: React.FunctionComponent<TicketActionsMenuProps> = ({
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
 
-  const { mutate: updateSpamOverride, isPending: isUpdatingSpam } = useSpamOverrideMutation({
+  const {
+    mutate: updateSpamOverride,
+    isPending: isUpdatingSpam,
+    variables: pendingSpamAction,
+  } = useSpamOverrideMutation({
     universeId,
     ticketId,
     onSuccess: (_response, action) =>
@@ -233,10 +238,28 @@ const TicketActionsMenu: React.FunctionComponent<TicketActionsMenuProps> = ({
   const archiveLabel = translate('Action.PlayerSupport.Archive');
   const isActionPending = isReporting || isArchiving || isUpdatingSpam || isDeleting;
 
+  // Menu actions run after the popover closes, so the trigger turns into a spinner
+  // labelled with the running action. Report shows its progress in its dialog instead.
+  const getPendingActionLabel = (): string | undefined => {
+    if (isArchiving) {
+      return archiveLabel;
+    }
+    if (isDeleting) {
+      return translate('Action.PlayerSupport.Delete');
+    }
+    if (isUpdatingSpam) {
+      return pendingSpamAction === CreatorSpamOverrideAction.MarkAsSpam
+        ? translate('Action.PlayerSupport.MarkAsSpam')
+        : translate('Action.PlayerSupport.MarkAsNotSpam');
+    }
+    return undefined;
+  };
+  const pendingActionLabel = getPendingActionLabel();
+
   // Foundation Tailwind exposes `opacity` only via arbitrary values, so use
   // the first-class `invisible`/`visible` utilities instead.
   const visibilityClass = clsx(
-    alwaysVisible || isMenuOpen || isConfirmOpen
+    alwaysVisible || isMenuOpen || isConfirmOpen || pendingActionLabel
       ? 'visible'
       : 'invisible group-hover:visible group-focus-within:visible',
   );
@@ -247,68 +270,74 @@ const TicketActionsMenu: React.FunctionComponent<TicketActionsMenuProps> = ({
       onClick={stopPropagation}
       onKeyDown={stopPropagation}
       role='presentation'>
-      <Popover open={isMenuOpen} onOpenChange={setIsMenuOpen}>
-        <PopoverTrigger asChild>
-          <IconButton
-            as='button'
-            icon='icon-filled-three-dots-vertical'
-            size='Small'
-            variant='Utility'
-            isCircular
-            isDisabled={isActionPending}
-            ariaLabel={translate('Action.MoreOptions')}
-          />
-        </PopoverTrigger>
-        <PopoverContent side='bottom' align='end' ariaLabel={translate('Action.MoreOptions')}>
-          <Menu size='Medium'>
-            <MenuSection>
-              <MenuItem
-                value='report'
-                title={translate('Action.Report')}
-                leading={<Icon name='icon-regular-flag' size='Small' />}
-                disabled={isActionPending}
-                onSelect={handleReportSelected}
-              />
-              {isArchiveEnabled && !isSpamTicket && (
+      {pendingActionLabel ? (
+        <div className='size-800 items-center justify-center flex'>
+          <ProgressCircle variant='Indeterminate' size='Small' ariaLabel={pendingActionLabel} />
+        </div>
+      ) : (
+        <Popover open={isMenuOpen} onOpenChange={setIsMenuOpen}>
+          <PopoverTrigger asChild>
+            <IconButton
+              as='button'
+              icon='icon-filled-three-dots-vertical'
+              size='Small'
+              variant='Utility'
+              isCircular
+              isDisabled={isActionPending}
+              ariaLabel={translate('Action.MoreOptions')}
+            />
+          </PopoverTrigger>
+          <PopoverContent side='bottom' align='end' ariaLabel={translate('Action.MoreOptions')}>
+            <Menu size='Medium'>
+              <MenuSection>
                 <MenuItem
-                  value='archive'
-                  title={archiveLabel}
-                  leading={<Icon name='icon-regular-file-box' size='Small' />}
+                  value='report'
+                  title={translate('Action.Report')}
+                  leading={<Icon name='icon-regular-flag' size='Small' />}
                   disabled={isActionPending}
-                  onSelect={handleArchiveSelected}
+                  onSelect={handleReportSelected}
                 />
-              )}
-              {isSpamManagementEnabled && !isSpamTicket && (
-                <MenuItem
-                  value='mark-as-spam'
-                  title={translate('Action.PlayerSupport.MarkAsSpam')}
-                  leading={<Icon name='icon-regular-triangle-exclamation' size='Small' />}
-                  disabled={isActionPending}
-                  onSelect={handleMarkAsSpamSelected}
-                />
-              )}
-              {isSpamTicket && (
-                <>
+                {isArchiveEnabled && !isSpamTicket && (
                   <MenuItem
-                    value='mark-as-not-spam'
-                    title={translate('Action.PlayerSupport.MarkAsNotSpam')}
+                    value='archive'
+                    title={archiveLabel}
+                    leading={<Icon name='icon-regular-file-box' size='Small' />}
+                    disabled={isActionPending}
+                    onSelect={handleArchiveSelected}
+                  />
+                )}
+                {isSpamManagementEnabled && !isSpamTicket && (
+                  <MenuItem
+                    value='mark-as-spam'
+                    title={translate('Action.PlayerSupport.MarkAsSpam')}
                     leading={<Icon name='icon-regular-triangle-exclamation' size='Small' />}
                     disabled={isActionPending}
-                    onSelect={handleMarkAsNotSpamSelected}
+                    onSelect={handleMarkAsSpamSelected}
                   />
-                  <MenuItem
-                    value='delete'
-                    title={translate('Action.PlayerSupport.Delete')}
-                    leading={<Icon name='icon-regular-trash-can' size='Small' />}
-                    disabled={isActionPending}
-                    onSelect={handleDeleteSelected}
-                  />
-                </>
-              )}
-            </MenuSection>
-          </Menu>
-        </PopoverContent>
-      </Popover>
+                )}
+                {isSpamTicket && (
+                  <>
+                    <MenuItem
+                      value='mark-as-not-spam'
+                      title={translate('Action.PlayerSupport.MarkAsNotSpam')}
+                      leading={<Icon name='icon-regular-triangle-exclamation' size='Small' />}
+                      disabled={isActionPending}
+                      onSelect={handleMarkAsNotSpamSelected}
+                    />
+                    <MenuItem
+                      value='delete'
+                      title={translate('Action.PlayerSupport.Delete')}
+                      leading={<Icon name='icon-regular-trash-can' size='Small' />}
+                      disabled={isActionPending}
+                      onSelect={handleDeleteSelected}
+                    />
+                  </>
+                )}
+              </MenuSection>
+            </Menu>
+          </PopoverContent>
+        </Popover>
+      )}
       <Dialog
         open={isConfirmOpen}
         onOpenChange={setIsConfirmOpen}

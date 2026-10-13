@@ -5,6 +5,7 @@ import { useFlag } from '@rbx/flags';
 import {
   Badge,
   Button,
+  ContextBanner,
   Dialog,
   DialogBody,
   DialogContent,
@@ -37,11 +38,13 @@ import { isClientSessionsEnabled as isClientSessionsEnabledFlag } from '@generat
 import {
   enablePlayerSupportCategoryChange,
   enablePlayerSupportCreatorTicketReroute,
+  enablePlayerSupportSpamManagement,
   enablePlayerSupportTicketTranslation,
 } from '@generated/flags/creatorGameops';
 import { useAuthentication } from '@modules/authentication/providers';
 import useLocale from '@modules/charts-generic/context/useLocale';
 import {
+  CreatorSpamOverrideAction,
   TicketResponse,
   TicketStatus,
   UserResponse,
@@ -64,6 +67,7 @@ import { CLIENT_SESSION_LOG_RETENTION_DAYS } from '@modules/universe-observabili
 import { DateRangePreset } from '@modules/universe-observability/types/Filters';
 import { appendDateRangeToHref } from '@modules/universe-observability/utils/urlDateRangeParams';
 import { getCannedRepliesForCategory } from '../constants/cannedReplies';
+import { PlayerSupportTab } from '../constants/ticketFilters';
 import {
   hasTicketCategoryTranslationKey,
   TICKET_CATEGORIES_REQUIRING_USER_ID,
@@ -73,6 +77,7 @@ import { SECONDS_PER_DAY, SECONDS_PER_HOUR, SECONDS_PER_MINUTE } from '../consta
 import useMarkTicketViewedMutation from '../hooks/useMarkTicketViewedMutation';
 import useRerouteTicketMutation from '../hooks/useRerouteTicketMutation';
 import useSendTicketReplyMutation from '../hooks/useSendTicketReplyMutation';
+import useSpamOverrideMutation from '../hooks/useSpamOverrideMutation';
 import useTicketCaptureTimesQuery from '../hooks/useTicketCaptureTimesQuery';
 import useTicketCaptureUrlsQuery from '../hooks/useTicketCaptureUrlsQuery';
 import useTicketDetailQuery from '../hooks/useTicketDetailQuery';
@@ -84,6 +89,8 @@ import {
   ARCHIVE_TOAST_LIFETIME_MS,
   getArchiveToastMessage,
 } from '../utils/archiveToast';
+import { PlayerSupportSpamChange } from '../utils/spamTicketCache';
+import { getSpamChangeMessage } from '../utils/spamToast';
 import { updateTicketDetailCache } from '../utils/updateTicketDetailCache';
 import TicketActionsMenu from './TicketActionsMenu';
 import TicketTranslationButton from './TicketTranslationButton';
@@ -391,6 +398,8 @@ const ActivitySection: React.FunctionComponent<{
   locale: Locale;
   usernameMap: UsernameMap;
   ticketId?: string;
+  /** Spam tickets can't be replied to, so the reply options give way to a notice. */
+  isSpamTicket?: boolean;
   onReplySuccess?: (response: UpdateTicketAsCreatorResponse) => void;
   translatedMessages?: readonly (string | undefined)[];
   pendingMessages?: readonly boolean[];
@@ -400,6 +409,7 @@ const ActivitySection: React.FunctionComponent<{
   locale,
   usernameMap,
   ticketId,
+  isSpamTicket = false,
   onReplySuccess,
   translatedMessages,
   pendingMessages,
@@ -548,9 +558,33 @@ const ActivitySection: React.FunctionComponent<{
             className='[&>div:last-child>div:last-child]:padding-bottom-[40px]'
           />
         )}
-        {ticketId && (
-          <ReplySelector ticketId={ticketId} ticket={ticket} onSendSuccess={onReplySuccess} />
-        )}
+        {/* TimelineItem always renders its children on a row below the icon, so this item lays
+            out Foundation's separator itself to keep the notice beside its icon. */}
+        {ticketId &&
+          (isSpamTicket ? (
+            <li className='padding-x-medium [list-style:none]'>
+              <div className='gap-medium flex'>
+                <div className='items-center gap-y-xsmall shrink-0 grow-0 width-50 flex flex-col'>
+                  <span className='grow-1 stroke-standard stroke-default' />
+                  <Icon
+                    name='icon-regular-speech-bubble-align-center'
+                    size='Medium'
+                    className='shrink-0 content-emphasis'
+                  />
+                  <span className='grow-1 invisible' />
+                </div>
+                <ContextBanner
+                  className='fill'
+                  leading={<Icon name='icon-regular-circle-i' size='Small' />}>
+                  <span className='text-body-medium'>
+                    {translate('Label.ReplySelector.RepliesDisabled')}
+                  </span>
+                </ContextBanner>
+              </div>
+            </li>
+          ) : (
+            <ReplySelector ticketId={ticketId} ticket={ticket} onSendSuccess={onReplySuccess} />
+          ))}
       </Timeline>
     </div>
   );
@@ -856,7 +890,9 @@ const DetailsSidebar: React.FunctionComponent<{
   ticket: CreatorTicket;
   locale: Locale;
   usernameMap: UsernameMap;
-}> = ({ ticket, locale, usernameMap }) => {
+  isSpamTicket: boolean;
+  onSpamChange: (change: PlayerSupportSpamChange) => void;
+}> = ({ ticket, locale, usernameMap, isSpamTicket, onSpamChange }) => {
   const { translate } = useTranslation();
   const [archiveToastId, setArchiveToastId] = useState(0);
   const showSnackbarMessage = useSnackbarAlert();
@@ -994,7 +1030,9 @@ const DetailsSidebar: React.FunctionComponent<{
               ticketId={ticketId}
               alwaysVisible
               surface='detail'
+              isPotentialSpam={isSpamTicket}
               onArchived={handleArchived}
+              onSpamChange={onSpamChange}
             />
           )}
       </div>
@@ -1157,10 +1195,67 @@ const TicketDetailsPage: React.FunctionComponent = () => {
   const locale = useLocale();
   const queryClient = useQueryClient();
   const isMobile = useMediaQuery((theme: TTheme) => theme.breakpoints.down('Medium'));
+  const { enqueue, close } = useSnackbar();
+  const { value: isSpamManagementEnabled } = useFlag(enablePlayerSupportSpamManagement);
 
   const { data, isPending, error, refetch } = useTicketDetailQuery(ticketId);
 
   const ticket = data?.creatorTicket;
+  const isSpamTicket =
+    isSpamManagementEnabled === true &&
+    ticket?.summary?.isPotentialSpam === true &&
+    ticket.summary.status !== TicketStatus.Archived;
+
+  // The ticket leaves the list this page came from, so return to the list it now belongs
+  // in. The toast is enqueued globally so it outlives this page.
+  const handleSpamChange = useCallback(
+    (change: PlayerSupportSpamChange) => {
+      enqueue({
+        children: (
+          <div className='bg-inverse-surface-0 content-inverse-default radius-medium padding-x-medium padding-y-small text-body-medium'>
+            {getSpamChangeMessage(translate, change, 1)}
+          </div>
+        ),
+        anchorOrigin: SNACKBAR_ANCHOR,
+        autoHideDuration: toastDurationTime,
+        autoHide: true,
+        onClose: close,
+        className: 'margin-bottom-large',
+      });
+      const routeUniverseId = typeof router.query.id === 'string' ? router.query.id : '';
+      const tabQuery =
+        change === PlayerSupportSpamChange.MarkedAsSpam ? '' : `?status=${PlayerSupportTab.Spam}`;
+      void router.push(
+        `/dashboard/creations/experiences/${routeUniverseId}/player-support${tabQuery}`,
+      );
+    },
+    [close, enqueue, router, translate],
+  );
+
+  const { mutate: markAsNotSpam, isPending: isMarkingAsNotSpam } = useSpamOverrideMutation({
+    universeId: ticket?.summary?.universeId ?? 0,
+    ticketId: ticketId ?? '',
+    onSuccess: () => handleSpamChange(PlayerSupportSpamChange.MarkedAsNotSpam),
+    onError: () => {
+      showSnackbarMessage(
+        'error',
+        translate('Message.PlayerSupport.BulkActionFailure'),
+        'standard',
+        SNACKBAR_ANCHOR,
+      );
+    },
+  });
+  const handleMarkAsNotSpam = useCallback(() => {
+    unifiedLoggerClient.logClickEvent({
+      eventName: 'playerSupport.selectMarkAsNotSpam',
+      parameters: {
+        universeId: String(ticket?.summary?.universeId ?? ''),
+        ticketId: ticketId ?? '',
+        surface: 'detailBanner',
+      },
+    });
+    markAsNotSpam(CreatorSpamOverrideAction.MarkAsNotSpam);
+  }, [markAsNotSpam, ticket?.summary?.universeId, ticketId]);
 
   const ticketMatchesPathUniverse =
     pathUniverseId != null && ticket?.summary?.universeId === pathUniverseId;
@@ -1300,11 +1395,28 @@ const TicketDetailsPage: React.FunctionComponent = () => {
           <h1 className='content-emphasis text-heading-large margin-none text-no-wrap text-truncate-end'>
             {title}
           </h1>
+          {isSpamTicket && (
+            <ContextBanner
+              trailing={
+                <Button
+                  variant='Standard'
+                  size='Small'
+                  isLoading={isMarkingAsNotSpam}
+                  onClick={handleMarkAsNotSpam}>
+                  {translate('Action.PlayerSupport.MarkAsNotSpam')}
+                </Button>
+              }>
+              <span className='text-body-medium'>
+                {translate('Description.PlayerSupport.AutoMarkedAsSpam')}
+              </span>
+            </ContextBanner>
+          )}
           <ActivitySection
             ticket={ticket}
             locale={locale}
             usernameMap={usernameMap}
             ticketId={ticketId}
+            isSpamTicket={isSpamTicket}
             onReplySuccess={handleMutationSuccess}
             translatedMessages={translation.messages}
             pendingMessages={translation.pendingMessages}
@@ -1324,7 +1436,13 @@ const TicketDetailsPage: React.FunctionComponent = () => {
         </div>
         {/* Details sidebar (bottom on mobile, right column on desktop) */}
         <div className={isMobile ? 'width-full' : 'max-width-[600px] min-width-[350px] shrink-0'}>
-          <DetailsSidebar ticket={ticket} locale={locale} usernameMap={usernameMap} />
+          <DetailsSidebar
+            ticket={ticket}
+            locale={locale}
+            usernameMap={usernameMap}
+            isSpamTicket={isSpamTicket}
+            onSpamChange={handleSpamChange}
+          />
         </div>
       </div>
     </div>

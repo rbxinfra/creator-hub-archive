@@ -5,13 +5,11 @@ type CompareFn = (a: FreeTrialPass, b: FreeTrialPass) => number;
 
 const compareByName: CompareFn = (a, b) =>
   a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
-const compareByPassId: CompareFn = (a, b) => a.gamePassId - b.gamePassId;
 const compareByTrialEnabled: CompareFn = (a, b) =>
   Number(!!b.isTrialEnabled) - Number(!!a.isTrialEnabled);
 
 const comparators = {
   name: compareByName,
-  gamePassId: compareByPassId,
   isTrialEnabled: compareByTrialEnabled,
 } as const satisfies Record<SortableFreeTrialColumn, CompareFn>;
 

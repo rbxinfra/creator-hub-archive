@@ -23,11 +23,8 @@ const ToggleFreeTrialButton = memo(({ onBulkAction }: Pick<Props, 'onBulkAction'
 
   return (
     <Button
-      className={clsx(
-        'min-width-full medium:min-width-fit',
-        action === 'none' && 'medium:invisible',
-      )}
-      variant={action === 'enabling' ? 'Emphasis' : 'Standard'}
+      className='min-width-full medium:min-width-fit'
+      variant={action === 'disabling' ? 'Standard' : 'Emphasis'}
       size='Medium'
       isDisabled={action === 'none'}
       onClick={() => action !== 'none' && onBulkAction(action)}>

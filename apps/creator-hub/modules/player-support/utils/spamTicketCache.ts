@@ -96,10 +96,20 @@ export const applySpamChangeToTicketCaches = (
     }
   });
 
-  // The search index can lag behind the write. An immediate refetch would bring the
-  // moved rows back from stale list data, so mark the caches stale without refetching.
+  // The search index can lag behind the write, so any refetch soon after (including the
+  // one a list makes when it mounts) can bring moved rows back. Lists the tickets left
+  // keep the edits above; only the lists they now belong in are marked stale, without
+  // refetching, so they pick the tickets up on a later visit.
+  if (change === PlayerSupportSpamChange.Deleted) {
+    return;
+  }
+  const joinedSpamFilter = isPotentialSpam
+    ? CreatorTicketSpamFilter.PotentialSpam
+    : CreatorTicketSpamFilter.Normal;
   void queryClient.invalidateQueries({
     queryKey: ['playerSupportTickets'],
     refetchType: 'none',
+    predicate: ({ queryKey }) =>
+      queryKey[PLAYER_SUPPORT_QUERY_SPAM_FILTER_INDEX] === joinedSpamFilter,
   });
 };

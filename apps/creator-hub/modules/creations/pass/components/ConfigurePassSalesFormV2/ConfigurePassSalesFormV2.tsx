@@ -264,7 +264,7 @@ const ConfigureSalesForm = ({
             <label
               htmlFor='trialDuration'
               className={clsx('text-title-large', !currentIsForSale && 'opacity-[0.5]')}>
-              {translate('Label.FreeTrial')}
+              {translate('Label.FreeTrialDuration')}
             </label>
             <Controller
               name='isTrialEnabled'

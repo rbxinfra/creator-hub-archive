@@ -1,14 +1,17 @@
-import { memo, useRef } from 'react';
+import { memo } from 'react';
 import NextLink from 'next/link';
 import { Badge } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import { ReturnPolicy, Thumbnail2d, ThumbnailTypes } from '@rbx/thumbnails';
 import { Avatar, TableCell, TableRow } from '@rbx/ui';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { dashboard } from '@modules/miscellaneous/urls/creatorHub';
-import { PassIdCell } from '@modules/passes/components/PassesTableRow';
 import { FROM_SHOP } from '../../constants';
 import type { FreeTrialPass } from '../types';
 import { FreeTrialsTableRowCheckbox } from './FreeTrialsTableCheckbox';
+
+// TODO: replace with the per-pass trials started count once the metric exists.
+const TRIALS_STARTED_PLACEHOLDER = '-';
 
 type Props = {
   universeId: number;
@@ -16,9 +19,7 @@ type Props = {
 };
 
 function FreeTrialsTableRow({ universeId, pass }: Props) {
-  const { translate } = useTranslation();
-
-  const passIdCellRef = useRef<HTMLTableCellElement>(null);
+  const { translate, translateWithNamespace } = useTranslation();
 
   const configureUrl = dashboard.getConfigurePassSalesUrl(universeId, pass.gamePassId);
 
@@ -44,13 +45,15 @@ function FreeTrialsTableRow({ universeId, pass }: Props) {
               alt=''
             />
           </Avatar>
-          <span className='text-body-medium text-no-wrap text-truncate-end'>{pass.name}</span>
+          <div className='flex flex-col min-width-0'>
+            <span className='text-body-medium text-no-wrap text-truncate-end'>{pass.name}</span>
+            <span className='text-body-small content-muted'>
+              {translateWithNamespace(TranslationNamespace.PersonalizedShop, 'Label.ID', {
+                id: pass.gamePassId.toString(),
+              })}
+            </span>
+          </div>
         </NextLink>
-      </TableCell>
-
-      {/* Temporary column for Creator GA testing */}
-      <TableCell ref={passIdCellRef}>
-        <PassIdCell passId={pass.gamePassId} cellRef={passIdCellRef} />
       </TableCell>
 
       <TableCell>
@@ -59,6 +62,10 @@ function FreeTrialsTableRow({ universeId, pass }: Props) {
           variant={pass.isTrialEnabled ? 'Neutral' : 'Warning'}
           className='flex justify-center min-width-1600'
         />
+      </TableCell>
+
+      <TableCell>
+        <span className='text-body-medium'>{TRIALS_STARTED_PLACEHOLDER}</span>
       </TableCell>
     </TableRow>
   );

@@ -67,5 +67,6 @@ export default withTranslation(FreeTrialsTabContainer, [
   TranslationNamespace.AssetTypes,
   TranslationNamespace.Table,
   TranslationNamespace.Passes,
+  TranslationNamespace.PersonalizedShop,
   TranslationNamespace.ProductTrials,
 ]);
