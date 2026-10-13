@@ -5,7 +5,7 @@ export type ListItemVerifyStatus = 'incomplete' | 'complete' | 'error';
 
 const StatusIcons: Record<ListItemVerifyStatus, { name: TTailwindIconClass; className: string }> = {
   incomplete: { name: 'icon-regular-circle-i', className: 'content-default' },
-  complete: { name: 'icon-filled-circle-check', className: 'content-system-success' },
+  complete: { name: 'icon-filled-circle-check', className: 'content-emphasis' },
   error: { name: 'icon-filled-triangle-exclamation', className: 'content-system-alert' },
 };
 
