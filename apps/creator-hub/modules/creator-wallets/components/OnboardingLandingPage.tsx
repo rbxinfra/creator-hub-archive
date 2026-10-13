@@ -24,6 +24,7 @@ import { translationKey } from '@modules/analytics-translations/wrapperFunctions
 import TranslationNamespace from '@modules/miscellaneous/localization/enums/TranslationNamespace';
 import { getUrl } from '@modules/miscellaneous/urls/www';
 import ChildAgeBlockDialog from './ChildAgeBlockDialog';
+import ContinueApplicationDialog from './ContinueApplicationDialog';
 import IneligibleDialog from './IneligibleDialog';
 import MinorParentSetupDialog from './MinorParentSetupDialog';
 import OnboardingDraftBanner from './OnboardingDraftBanner';
@@ -40,6 +41,14 @@ export interface OnboardingLandingPageProps {
   primaryActionDisabled?: boolean;
   /** Shows the in-progress banner, whose Continue resumes through `onStart`. */
   hasApplicationInProgress?: boolean;
+  /**
+   * Makes Get started ask whether to resume through `onStart` or discard the draft and call
+   * `onStartNewApplication`. Only a saved draft can be discarded, so leave this off once KYC has
+   * started without one.
+   */
+  hasSavedDraft?: boolean;
+  onStartNewApplication: () => void;
+  draftSavedAt?: Date;
 }
 
 type ComparisonRow = {
@@ -137,11 +146,15 @@ const OnboardingLandingPage = ({
   primaryActionLabel,
   primaryActionDisabled = false,
   hasApplicationInProgress = false,
+  hasSavedDraft = false,
+  onStartNewApplication,
+  draftSavedAt,
 }: OnboardingLandingPageProps) => {
   const { ready, tPendingTranslation } = useTranslationWrapper(useTranslation());
   const [isMinorDialogOpen, setIsMinorDialogOpen] = useState(false);
   const [isChildDialogOpen, setIsChildDialogOpen] = useState(false);
   const [isIneligibleDialogOpen, setIsIneligibleDialogOpen] = useState(false);
+  const [isContinueDialogOpen, setIsContinueDialogOpen] = useState(false);
   const copy = useMemo(
     () => ({
       loading: tPendingTranslation(
@@ -474,7 +487,11 @@ const OnboardingLandingPage = ({
     }
     switch (ageGroup) {
       case 'adult':
-        onStart();
+        if (hasSavedDraft) {
+          setIsContinueDialogOpen(true);
+        } else {
+          onStart();
+        }
         break;
       case 'minor':
         setIsMinorDialogOpen(true);
@@ -654,6 +671,14 @@ const OnboardingLandingPage = ({
       <IneligibleDialog
         open={isIneligibleDialogOpen}
         onOpenChange={setIsIneligibleDialogOpen}
+        overlayClassName={styles.dialogOverlay}
+      />
+      <ContinueApplicationDialog
+        open={isContinueDialogOpen}
+        onOpenChange={setIsContinueDialogOpen}
+        onContinue={onStart}
+        onStartNewApplication={onStartNewApplication}
+        draftSavedAt={draftSavedAt}
         overlayClassName={styles.dialogOverlay}
       />
     </div>

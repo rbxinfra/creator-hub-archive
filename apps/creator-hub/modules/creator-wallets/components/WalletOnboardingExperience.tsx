@@ -180,6 +180,7 @@ const WalletOnboardingExperience = () => {
       }),
     );
   }, [draft, openRfi, requirements.data, showStep, status]);
+  const startNewApplication = useCallback(() => showStep('accountType'), [showStep]);
   const markLegalNameAdded = useCallback(() => setIsLegalNameAdded(true), []);
 
   useEffect(() => {
@@ -267,6 +268,9 @@ const WalletOnboardingExperience = () => {
       primaryActionLabel={translateDescriptor(actionCopy)}
       primaryActionDisabled={action === 'review'}
       hasApplicationInProgress={action === 'start' && hasApplicationInProgress}
+      hasSavedDraft={action === 'start' && draft !== undefined}
+      onStartNewApplication={startNewApplication}
+      draftSavedAt={draft?.termsAcceptedTime}
     />
   );
 };
