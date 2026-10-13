@@ -2,6 +2,11 @@ import { defineFlag } from '@rbx/flags';
 
 // oxlint-disable-next-line typescript-eslint/triple-slash-reference -- generated flags need registry augmentation in type-aware consumers
 /// <reference path='./registry.d.ts' />
+export const showDevExWithholdingAmount = defineFlag({
+    namespace: 'financial-platform',
+    name: 'ShowDevExWithholdingAmount',
+    defaultValue: 0,
+  });
 export const showOct20ShutoffBanner = defineFlag({
     namespace: 'financial-platform',
     name: 'ShowOct20ShutoffBanner',

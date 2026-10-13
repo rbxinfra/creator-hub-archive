@@ -931,6 +931,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: financialPlatformFlags.showDevExWithholdingAmount,
+      metadata: {
+        namespace: 'financial-platform',
+        name: 'ShowDevExWithholdingAmount',
+        defaultValue: 0,
+        valueType: 'number',
+        contextType: 'static',
+      },
+    },
+    {
       flag: financialPlatformFlags.showOct20ShutoffBanner,
       metadata: {
         namespace: 'financial-platform',
