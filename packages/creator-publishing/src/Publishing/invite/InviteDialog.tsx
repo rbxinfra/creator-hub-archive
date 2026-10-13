@@ -13,6 +13,7 @@ const InviteDialog: FunctionComponent<TInviteDialogProps> = ({
   open,
   onOpenChange,
   hasCloseAffordance,
+  onFriendsAvailability,
   ...inviteProps
 }) => {
   const { translate } = useTranslationWithNamespace('CreatorDashboard.Publishing');
@@ -33,7 +34,11 @@ const InviteDialog: FunctionComponent<TInviteDialogProps> = ({
               translationKey='Heading.InviteEarlyTesters'
             />
           </DialogTitle>
-          <Invite {...inviteProps} variant='Dialog' />
+          <Invite
+            {...inviteProps}
+            variant='Dialog'
+            onFriendsAvailability={open ? onFriendsAvailability : undefined}
+          />
         </DialogBody>
       </DialogContent>
     </Dialog>

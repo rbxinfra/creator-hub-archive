@@ -32,6 +32,7 @@ export type TInviteProps = {
   onCancel: VoidFunction;
   onShareStart: VoidFunction;
   onShareComplete: (status: TPublishingOperationStatus, summary: TInviteShareSummary) => void;
+  onFriendsAvailability?: (hasFriends: boolean | undefined) => void;
   variant?: 'Dialog' | 'Standalone';
 };
 
@@ -59,6 +60,7 @@ const Invite: FunctionComponent<TInviteProps> = ({
   onCancel,
   onShareStart,
   onShareComplete,
+  onFriendsAvailability,
   variant = 'Standalone',
 }) => {
   const { translateWithNamespace } = useTranslation();
@@ -121,6 +123,41 @@ const Invite: FunctionComponent<TInviteProps> = ({
     error: friendsError,
     refetch: refetchFriends,
   } = useQuery(getSearchUserFriendsQueryOptions(userId, searchQuery));
+  const {
+    data: allFriendsData,
+    isSuccess: isAllFriendsSuccess,
+    isError: isAllFriendsError,
+    isFetching: isAllFriendsFetching,
+  } = useQuery(getSearchUserFriendsQueryOptions(userId, ''));
+  const hasReportedFriendsAvailability = useRef(false);
+
+  // Report the unfiltered friend list once each time the invite step is shown.
+  useEffect(() => {
+    if (onFriendsAvailability === undefined) {
+      hasReportedFriendsAvailability.current = false;
+      return;
+    }
+    if (hasReportedFriendsAvailability.current || isAllFriendsFetching) {
+      return;
+    }
+    if (!isAllFriendsSuccess && !isAllFriendsError) {
+      return;
+    }
+    hasReportedFriendsAvailability.current = true;
+    if (!isAllFriendsSuccess) {
+      onFriendsAvailability(undefined);
+      return;
+    }
+    const hasFriends = (allFriendsData?.PageItems ?? []).some((friend) => friend.id != null);
+    onFriendsAvailability(hasFriends);
+  }, [
+    allFriendsData,
+    isAllFriendsError,
+    isAllFriendsFetching,
+    isAllFriendsSuccess,
+    onFriendsAvailability,
+  ]);
+
   const friendIds = useMemo(
     () =>
       (friendsData?.PageItems ?? [])

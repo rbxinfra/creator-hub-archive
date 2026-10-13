@@ -17,6 +17,7 @@ import {
   logPublishingOperationStarted,
   logPublishingStepViewed,
   type PublishingTelemetryLogger,
+  type TInviteOperationCounts,
   type TPublishingAction,
   type TPublishingEventContext,
   type TPublishingOperation,
@@ -35,6 +36,7 @@ type TPublishingTelemetry = {
     operation: TPublishingOperation,
     duration: number,
     status: TPublishingOperationStatus,
+    inviteCounts?: TInviteOperationCounts,
   ) => void;
   logFlowExited: VoidFunction;
   logFlowCompleted: VoidFunction;
@@ -88,9 +90,16 @@ export const PublishingTelemetryProvider: FunctionComponent<TPublishingTelemetry
         logOrQueue((client, context) => logPublishingActionClicked(client, context, action)),
       logOperationStarted: (operation) =>
         logOrQueue((client, context) => logPublishingOperationStarted(client, context, operation)),
-      logOperationCompleted: (operation, duration, status) =>
+      logOperationCompleted: (operation, duration, status, inviteCounts) =>
         logOrQueue((client, context) =>
-          logPublishingOperationCompleted(client, context, operation, duration, status),
+          logPublishingOperationCompleted(
+            client,
+            context,
+            operation,
+            duration,
+            status,
+            inviteCounts,
+          ),
         ),
       logFlowExited: () =>
         logOrQueue((client, context) => logPublishingFlowExited(client, context)),

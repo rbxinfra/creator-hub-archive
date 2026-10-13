@@ -43,6 +43,7 @@ export type TPublishingStepViewedProperties =
   | {
       step: typeof PublishingStep.Collaborators;
       tab: (typeof PublishingCollaboratorsTab)[keyof typeof PublishingCollaboratorsTab];
+      hasFriends?: boolean;
     };
 
 export const PublishingAction = {
@@ -56,6 +57,9 @@ export const PublishingAction = {
   Cancel: 'cancel',
   Continue: 'continue',
   ReviewContentRating: 'reviewContentRating',
+  RestrictedContentYes: 'restrictedContentYes',
+  RestrictedContentNo: 'restrictedContentNo',
+  CompleteQuestionnaire: 'completeQuestionnaire',
 } as const;
 
 export type TPublishingAction = (typeof PublishingAction)[keyof typeof PublishingAction];
@@ -78,6 +82,11 @@ export const PublishingOperationStatus = {
 
 export type TPublishingOperationStatus =
   (typeof PublishingOperationStatus)[keyof typeof PublishingOperationStatus];
+
+export type TInviteOperationCounts = {
+  playtestersAdded: number;
+  playtestersRemoved: number;
+};
 
 export type TPublishingEventContext = {
   initialPublishState: TPublishStatusVariant;
@@ -119,12 +128,19 @@ export const logPublishingStepViewed = (
   context: TPublishingEventContext,
   properties: TPublishingStepViewedProperties,
 ): void => {
+  const parameters: Record<string, string> = {
+    ...getCommonParameters(context),
+    step: properties.step,
+  };
+  if (properties.step === PublishingStep.Collaborators) {
+    parameters.tab = properties.tab;
+    if (properties.hasFriends !== undefined) {
+      parameters.hasFriends = properties.hasFriends ? 'true' : 'false';
+    }
+  }
   logger.logImpressionEvent({
     eventName: PUBLISHING_STEP_VIEWED_EVENT,
-    parameters: {
-      ...getCommonParameters(context),
-      ...properties,
-    },
+    parameters,
   });
 };
 
@@ -156,21 +172,29 @@ export const logPublishingOperationStarted = (
   });
 };
 
+const nonnegativeInteger = (value: number): string => String(Math.max(Math.round(value), 0));
+
 export const logPublishingOperationCompleted = (
   logger: PublishingTelemetryLogger,
   context: TPublishingEventContext,
   operation: TPublishingOperation,
   duration: number,
   status: TPublishingOperationStatus,
+  inviteCounts?: TInviteOperationCounts,
 ): void => {
+  const parameters: Record<string, string> = {
+    ...getCommonParameters(context),
+    operation,
+    duration: nonnegativeInteger(duration),
+    status,
+  };
+  if (operation === PublishingOperation.InvitePlaytesters && inviteCounts !== undefined) {
+    parameters.playtestersAdded = nonnegativeInteger(inviteCounts.playtestersAdded);
+    parameters.playtestersRemoved = nonnegativeInteger(inviteCounts.playtestersRemoved);
+  }
   logger.logImpressionEvent({
     eventName: PUBLISHING_OPERATION_COMPLETED_EVENT,
-    parameters: {
-      ...getCommonParameters(context),
-      operation,
-      duration: String(Math.max(Math.round(duration), 0)),
-      status,
-    },
+    parameters,
   });
 };
 

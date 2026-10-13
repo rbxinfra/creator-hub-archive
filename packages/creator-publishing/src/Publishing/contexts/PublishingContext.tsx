@@ -39,9 +39,10 @@ import {
   PublishingOperationStatus,
   PublishingPlatform,
   PublishingStep,
-  type TPublishingPlatform,
+  type TInviteOperationCounts,
   type TPublishingOperation,
   type TPublishingOperationStatus,
+  type TPublishingPlatform,
 } from '../../telemetry/publishingEvents';
 import { usePublishingTelemetry } from '../../telemetry/PublishingTelemetryContext';
 import {
@@ -209,7 +210,7 @@ export type TPublishingFlow = {
     publishErrorKey: string | undefined;
   };
   gameDetails: TGameDetailsEditor;
-  invite: Pick<TInviteProps, 'universeId' | 'userId'> | undefined;
+  invite: Pick<TInviteProps, 'universeId' | 'userId' | 'onFriendsAvailability'> | undefined;
   host: {
     onManageCollaborators: VoidFunction | undefined;
     onManageAccess: ((isGroupOwned: boolean, isUnrated: boolean) => void) | undefined;
@@ -337,6 +338,10 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
     currentReleaseType,
   );
   const [questionnaireChoice, setQuestionnaireChoice] = useState<TIntroChoice | undefined>();
+  const questionnaireChoiceRef = useRef(questionnaireChoice);
+  useEffect(() => {
+    questionnaireChoiceRef.current = questionnaireChoice;
+  }, [questionnaireChoice]);
   const [questionnairePurpose, setQuestionnairePurpose] =
     useState<TPublishingQuestionnairePurpose>('publish');
   const [publishErrorKey, setPublishErrorKey] = useState<string | undefined>();
@@ -345,7 +350,14 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
   const inviteOperationStartedAt = useRef<number | null>(null);
   const gameDetailsOperationStartedAt = useRef<number | null>(null);
   const publishOperationStartedAt = useRef<number | null>(null);
+  const ageVerificationOperationStartedAt = useRef<number | null>(null);
+  const publishAwaitingAgeVerification = useRef(false);
   const hasCompletedFlow = useRef(false);
+  const hasExitedFlow = useRef(false);
+  const stopAgeVerificationPolling = useRef(ageVerification.stopPolling);
+  useEffect(() => {
+    stopAgeVerificationPolling.current = ageVerification.stopPolling;
+  }, [ageVerification.stopPolling]);
 
   const { mutateAsync: updateAudience } = useMutation({
     ...getUpdateUniverseAudienceMutationOptions(universeId, experience.rootPlaceId),
@@ -371,8 +383,13 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
   }, [telemetry]);
 
   const completeOperation = useCallback(
-    (operation: TPublishingOperation, startedAt: number, status: TPublishingOperationStatus) => {
-      telemetry.logOperationCompleted(operation, Date.now() - startedAt, status);
+    (
+      operation: TPublishingOperation,
+      startedAt: number,
+      status: TPublishingOperationStatus,
+      inviteCounts?: TInviteOperationCounts,
+    ) => {
+      telemetry.logOperationCompleted(operation, Date.now() - startedAt, status, inviteCounts);
     },
     [telemetry],
   );
@@ -419,9 +436,37 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
       const startedAt = publishOperationStartedAt.current ?? Date.now();
       completeOperation(PublishingOperation.Publish, startedAt, status);
       publishOperationStartedAt.current = null;
+      publishAwaitingAgeVerification.current = false;
     },
     [completeOperation],
   );
+
+  const exitFlow = useCallback(() => {
+    if (hasCompletedFlow.current || hasExitedFlow.current) {
+      return;
+    }
+    hasExitedFlow.current = true;
+    stopAgeVerificationPolling.current();
+    if (ageVerificationOperationStartedAt.current !== null) {
+      completeOperation(
+        PublishingOperation.FacialAgeEstimation,
+        ageVerificationOperationStartedAt.current,
+        PublishingOperationStatus.Failure,
+      );
+      ageVerificationOperationStartedAt.current = null;
+    }
+    if (publishAwaitingAgeVerification.current) {
+      completePublishOperation(PublishingOperationStatus.Failure);
+    }
+    telemetry.logFlowExited();
+  }, [completeOperation, completePublishOperation, telemetry]);
+
+  useEffect(() => {
+    if (platform !== PublishingPlatform.CreatorHub) {
+      return undefined;
+    }
+    return exitFlow;
+  }, [exitFlow, platform]);
 
   const iconCreatorHubUrl = getCreatorHubPlaceIconUrl(universeId, experience.rootPlaceId);
   const thumbnailCreatorHubUrl = getCreatorHubPlaceThumbnailsUrl(
@@ -516,6 +561,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
           });
         }
         if (!canSkipAgeVerification) {
+          publishAwaitingAgeVerification.current = true;
           finishOrVerifyAge();
           return;
         }
@@ -559,9 +605,10 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
     if (!releaseType) {
       return;
     }
+    telemetry.logActionClicked(PublishingAction.ReleaseOnRoblox);
     setPublishErrorKey(undefined);
     await publishPublicly(true);
-  }, [publishPublicly, releaseType]);
+  }, [publishPublicly, releaseType, telemetry]);
 
   // Already-rated Continue calls publishPublicly immediately, and canSkipAgeVerification is false
   // while the age-verification query is still loading. Wait for status the same way the
@@ -591,6 +638,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
       return;
     }
     hasAcceptedQuestionnaireSubmission.current = true;
+    telemetry.logActionClicked(PublishingAction.CompleteQuestionnaire);
     setHasCompletedQuestionnaire(true);
     void queryClient.invalidateQueries({ queryKey: getAgeRecommendationsQueryKey(universeId) });
     if (questionnairePurpose === 'rating') {
@@ -718,6 +766,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
     onStartAgeVerification();
 
     const startedAt = Date.now();
+    ageVerificationOperationStartedAt.current = startedAt;
     startOperation(PublishingOperation.FacialAgeEstimation);
     ageVerification.startPolling({
       idVerificationUserId:
@@ -725,11 +774,15 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
           ? experienceOwnerId
           : undefined,
       onStopped: (reason) => {
+        if (ageVerificationOperationStartedAt.current !== startedAt) {
+          return;
+        }
         completeOperation(
           PublishingOperation.FacialAgeEstimation,
           startedAt,
           AgeVerificationOperationStatus[reason],
         );
+        ageVerificationOperationStartedAt.current = null;
         if (reason !== AgeVerificationPollingStopReason.Verified) {
           return;
         }
@@ -760,10 +813,6 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
           }
           if (ageVerificationOrigin === 'invite') {
             if (ageStatus.canInvitePlaytesters) {
-              telemetry.logStepViewed({
-                step: PublishingStep.Collaborators,
-                tab: PublishingCollaboratorsTab.Playtesters,
-              });
               setState({ step: 'invite', editor: 'closed' });
               return;
             }
@@ -774,6 +823,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
           }
 
           try {
+            publishAwaitingAgeVerification.current = false;
             await updateAudience(releaseTypeToAudiences('Public'));
             await activateUniverse();
             completePublishOperation(PublishingOperationStatus.Success);
@@ -820,8 +870,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
     setState((currentState) => ({ ...currentState, editor: 'gameDetails' }));
   }, [gameDetails.actions, telemetry]);
 
-  const handleInviteToPlaytest = useCallback(() => {
-    telemetry.logActionClicked(PublishingAction.InvitePlaytesters);
+  const beginPlaytesterInvite = useCallback(() => {
     setPublishErrorKey(undefined);
     if (ageVerification.status === false) {
       setVerificationMethod(defaultVerificationMethod);
@@ -831,12 +880,13 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
       setState({ step: 'ageVerification', editor: 'closed' });
       return;
     }
-    telemetry.logStepViewed({
-      step: PublishingStep.Collaborators,
-      tab: PublishingCollaboratorsTab.Playtesters,
-    });
     setState({ step: 'invite', editor: 'closed' });
   }, [ageVerification.status, defaultVerificationMethod, isUnpublished, telemetry]);
+
+  const handleInviteToPlaytest = useCallback(() => {
+    telemetry.logActionClicked(PublishingAction.InvitePlaytesters);
+    beginPlaytesterInvite();
+  }, [beginPlaytesterInvite, telemetry]);
 
   const handleAddMoreCollaborators = useCallback(() => {
     telemetry.logActionClicked(PublishingAction.AddMoreCollaborators);
@@ -856,7 +906,14 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
   const handleInviteOperationCompleted = useCallback(
     (status: TPublishingOperationStatus, summary?: TInviteShareSummary) => {
       const startedAt = inviteOperationStartedAt.current ?? Date.now();
-      completeOperation(PublishingOperation.InvitePlaytesters, startedAt, status);
+      completeOperation(
+        PublishingOperation.InvitePlaytesters,
+        startedAt,
+        status,
+        summary === undefined
+          ? undefined
+          : { playtestersAdded: summary.added, playtestersRemoved: summary.removed },
+      );
       inviteOperationStartedAt.current = null;
       if (status === PublishingOperationStatus.Success) {
         // An unchanged selection saves nothing, so there is nothing to confirm.
@@ -877,17 +934,13 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
 
   const handleManagePlaytesters = useCallback(() => {
     telemetry.logActionClicked(PublishingAction.ManagePlaytesters);
-    setPublishErrorKey(undefined);
-    telemetry.logStepViewed({
-      step: PublishingStep.Collaborators,
-      tab: PublishingCollaboratorsTab.Playtesters,
-    });
     if (platform === PublishingPlatform.Studio) {
+      setPublishErrorKey(undefined);
       setState({ step: 'invite', editor: 'closed' });
       return;
     }
-    onManagePlaytesters(groupId);
-  }, [groupId, onManagePlaytesters, platform, telemetry]);
+    beginPlaytesterInvite();
+  }, [beginPlaytesterInvite, platform, telemetry]);
 
   const handleManageGroupPlaytesters = useCallback(() => {
     telemetry.logActionClicked(PublishingAction.ManagePlaytesters);
@@ -946,12 +999,10 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
   }, [renderQuestionnaire, telemetry]);
 
   const handleClose = useCallback(() => {
-    if (!hasCompletedFlow.current) {
-      telemetry.logFlowExited();
-    }
+    exitFlow();
     setPublishErrorKey(undefined);
     onClose();
-  }, [onClose, telemetry]);
+  }, [exitFlow, onClose]);
 
   const handleOpenStudio = useCallback(() => {
     onOpenStudio(universeId, experience.rootPlaceId);
@@ -968,10 +1019,32 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
     publishStatusVariant === PublishStatusVariant.PublicAllAges ||
     publishStatusVariant === PublishStatusVariant.PublicAges5Plus;
 
-  const handleSetQuestionnaireChoice = useCallback((choice: TIntroChoice) => {
-    setPublishErrorKey(undefined);
-    setQuestionnaireChoice(choice);
-  }, []);
+  const handlePlaytestersViewed = useCallback(
+    (hasFriends?: boolean) => {
+      telemetry.logStepViewed({
+        step: PublishingStep.Collaborators,
+        tab: PublishingCollaboratorsTab.Playtesters,
+        ...(hasFriends === undefined ? {} : { hasFriends }),
+      });
+    },
+    [telemetry],
+  );
+
+  const handleSetQuestionnaireChoice = useCallback(
+    (choice: TIntroChoice) => {
+      setPublishErrorKey(undefined);
+      if (questionnaireChoiceRef.current !== choice) {
+        telemetry.logActionClicked(
+          choice === 'yes'
+            ? PublishingAction.RestrictedContentYes
+            : PublishingAction.RestrictedContentNo,
+        );
+        questionnaireChoiceRef.current = choice;
+      }
+      setQuestionnaireChoice(choice);
+    },
+    [telemetry],
+  );
 
   const actions = useMemo<TPublishingFlowActions>(
     () => ({
@@ -1072,7 +1145,13 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
       },
       gameDetails,
       invite:
-        experienceOwnerId === undefined ? undefined : { universeId, userId: experienceOwnerId },
+        experienceOwnerId === undefined
+          ? undefined
+          : {
+              universeId,
+              userId: experienceOwnerId,
+              onFriendsAvailability: handlePlaytestersViewed,
+            },
       host: {
         onManageCollaborators,
         onManageAccess,
@@ -1095,6 +1174,7 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
       experienceOwnerId,
       experienceUrl,
       gameDetails,
+      handlePlaytestersViewed,
       hasPlaytesters,
       isUnrated,
       iconUrl,
