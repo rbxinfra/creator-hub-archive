@@ -98,7 +98,7 @@ function ManagedPricingPageContent({ universeId }: { universeId: number }) {
   // Only show product transaction volumes when the eligibility pipeline has volume data for this universe.
   const showTransactionVolume =
     isExperimentEligibilityEnabled === true &&
-    managedPricingSummary?.experimentEligibility.universeTransactionVolumeLast30Days != null;
+    managedPricingSummary?.experimentEligibility.universeTransactionVolumeLast30Days !== undefined;
 
   const tabs: TabConfig<ManagedPricingTab>[] = [
     {
@@ -126,9 +126,7 @@ function ManagedPricingPageContent({ universeId }: { universeId: number }) {
           universeId={universeId}
           giftingTradingStatus={giftingTradingStatus}
           showTransactionVolume={showTransactionVolume}
-          transactionVolumesLastUpdated={
-            managedPricingSummary?.experimentEligibility.lastUpdated ?? undefined
-          }
+          transactionVolumesLastUpdated={managedPricingSummary?.experimentEligibility.lastUpdated}
         />
       ),
     },

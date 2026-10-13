@@ -174,7 +174,7 @@ function getRecentCancellationEligibilityError(
 
   const { cancellationReason } = currentEvent;
   if (
-    cancellationReason == null ||
+    cancellationReason === undefined ||
     !INSUFFICIENT_VOLUME_CANCELLATION_REASONS.has(cancellationReason)
   ) {
     return undefined;
