@@ -2889,6 +2889,9 @@
 .min-height-\[calc\(var\(--size-2300\)\*2\)\] {
   min-height: calc(var(--size-2300) * 2);
 }
+.min-height-\[calc\(var\(--size-2500\)\*2\)\] {
+  min-height: calc(var(--size-2500) * 2);
+}
 .min-height-\[calc\(var\(--size-2600\)\*2\)\] {
   min-height: calc(var(--size-2600) * 2);
 }
@@ -5119,6 +5122,9 @@
 }
 .\[border-color\:rgba\(59\2c 130\2c 246\2c 0\.65\)\] {
   border-color: rgba(59,130,246,0.65);
+}
+.\[border-color\:transparent\] {
+  border-color: transparent;
 }
 .\[border-color\:var\(--color-action-emphasis-background\)\] {
   border-color: var(--color-action-emphasis-background);

@@ -88,13 +88,11 @@ const OnboardingStepLayout = ({
           )}
         </div>
         <div className='flex items-center justify-between gap-large'>
-          <div>
-            {onBack && (
-              <Button type='button' variant='Standard' size='Medium' onClick={onBack}>
-                {copy.back}
-              </Button>
-            )}
-          </div>
+          {onBack && (
+            <Button type='button' variant='Standard' size='Medium' onClick={onBack}>
+              {copy.back}
+            </Button>
+          )}
           <div className='flex gap-medium'>
             <Button
               type='button'

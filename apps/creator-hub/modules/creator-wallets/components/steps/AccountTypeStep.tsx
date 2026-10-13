@@ -1,19 +1,17 @@
 import { useCallback, useMemo } from 'react';
-import { Badge, OptionSelector } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import TranslationNamespace from '@modules/miscellaneous/localization/enums/TranslationNamespace';
 import { useSelectOnboardingAccountType } from '../../hooks/useCreatorWalletsApi';
 import { OnboardingAccountType } from '../../types/creatorWalletsApi';
+import AccountTypeOption from './AccountTypeOption';
 import OnboardingStepLayout from './OnboardingStepLayout';
 
 interface AccountTypeStepProps {
   onContinue: () => void;
   onCancel: () => void;
 }
-
-const ignoreSelection = () => undefined;
 
 const AccountTypeStep = ({ onContinue, onCancel }: AccountTypeStepProps) => {
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
@@ -76,49 +74,21 @@ const AccountTypeStep = ({ onContinue, onCancel }: AccountTypeStepProps) => {
       onCancel={onCancel}
       isContinueLoading={selectAccountType.isPending}
       hasError={selectAccountType.isError}>
-      <div className='flex flex-col gap-xlarge'>
-        <OptionSelector
-          layout='Vertical'
-          size='Small'
-          type='Radio'
-          hideSelectedIndicator
-          isSelected
-          onSelect={ignoreSelection}
-          label={
-            <>
-              <Badge
-                variant='Success'
-                size='Small'
-                shape='Box'
-                label={copy.availableNow}
-                className='margin-bottom-small'
-              />
-              {copy.soleProprietor}
-            </>
-          }
+      <div role='radiogroup' aria-label={copy.title} className='flex flex-col gap-xxlarge'>
+        <AccountTypeOption
+          icon='icon-regular-person'
+          badgeLabel={copy.availableNow}
+          label={copy.soleProprietor}
           description={copy.soleProprietorDescription}
+          isSelected
         />
-        <OptionSelector
-          layout='Vertical'
-          size='Small'
-          type='Radio'
-          hideSelectedIndicator
-          isDisabled
-          isSelected={false}
-          onSelect={ignoreSelection}
-          label={
-            <>
-              <Badge
-                variant='Standard'
-                size='Small'
-                shape='Box'
-                label={copy.comingSoon}
-                className='margin-bottom-small'
-              />
-              {copy.incorporatedCompany}
-            </>
-          }
+        <AccountTypeOption
+          icon='icon-regular-three-people'
+          badgeLabel={copy.comingSoon}
+          label={copy.incorporatedCompany}
           description={copy.incorporatedCompanyDescription}
+          isSelected={false}
+          isDisabled
         />
       </div>
     </OnboardingStepLayout>
