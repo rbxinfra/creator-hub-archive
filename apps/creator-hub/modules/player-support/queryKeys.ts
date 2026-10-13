@@ -55,6 +55,22 @@ const getPlayerSupportTicketsQueryKey = ({
 export const getPlayerSupportTicketDetailQueryKey = (creatorTicketId: string) =>
   ['playerSupportTicketDetail', creatorTicketId] as const;
 
+export const getPlayerSupportTicketTranslationQueryKey = (
+  ticketId: string,
+  creatorId: string,
+  locale: string,
+  sourceSnapshot: string,
+  sessionId: number,
+) =>
+  [
+    'playerSupportTicketTranslation',
+    ticketId,
+    creatorId,
+    locale,
+    sourceSnapshot,
+    sessionId,
+  ] as const;
+
 export const getPlayerSupportTicketUsernamesQueryKey = (userIds: readonly number[]) =>
   ['playerSupportTicketUsernames', [...userIds].toSorted((a, b) => a - b)] as const;
 

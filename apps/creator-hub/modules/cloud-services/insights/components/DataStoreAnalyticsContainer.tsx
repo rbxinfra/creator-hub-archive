@@ -23,45 +23,62 @@ import type {
 } from '@modules/experience-analytics-shared/types/RAQIV2PageConfig';
 import { CreatorAnalyticsPageMode } from '@modules/experience-analytics-shared/types/RAQIV2PageConfig';
 import { RAQIV2SpecialLayoutType } from '@modules/experience-analytics-shared/types/RAQIV2SpecialLayoutConfig';
-import PageLoading from '@modules/miscellaneous/components/PageLoading';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { creatorHub } from '@modules/miscellaneous/urls';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import { CLOUD_SERVICES_METRIC_RETENTION_DAYS } from '../constants/cloudServicesDateRange';
 import getDataStoreStorageUsageWindow from '../utils/getDataStoreStorageUsageWindow';
 import {
-  chartConfigDataStoreRequestsByEndpoint,
   chartConfigDataStoreRequestsByStatus,
   chartConfigDataStoreStorageUsageBytes,
   controlledSubcontextConfigDataStoreRequestsByEndpointStatus,
-  chartConfigDataStoreConsumedReadRequests,
-  chartConfigDataStoreConsumedRemoveRequests,
-  chartConfigDataStoreConsumedWriteRequests,
-  chartConfigDataStoreConsumedListRequests,
-  tabbedChartConfigDataStoreReadRequests,
-  tabbedChartConfigDataStoreWriteRequests,
-  tabbedChartConfigDataStoreListRequests,
-  tabbedChartConfigDataStoreRemoveRequests,
+  chartConfigDataStoreConsumedListRequestsBySource,
+  chartConfigDataStoreConsumedReadRequestsBySource,
+  chartConfigDataStoreConsumedRemoveRequestsBySource,
+  chartConfigDataStoreConsumedWriteRequestsBySource,
 } from './dataStoreChartConfigs';
+import DataStoreRequestsByApiChart, {
+  DataStoreRequestsByApiChartControlSpacer,
+} from './DataStoreRequestsByApiChart';
 
 const dataStoreObservabilityDocLink: AnalyticsDocLink =
   '/docs/cloud-services/data-stores/observability';
 const dataStoreLimitsDocLink: AnalyticsDocLink = '/docs/cloud-services/data-stores#limits';
 
-const getLegacyDataStoreAnalyticsBody = (): NonNullable<
+const getRequestSourceAnalyticsBody = (): NonNullable<
   CreatorAnalyticsUntabbedPageConfig['body']
 > => [
   {
     type: RAQIV2SpecialLayoutType.SectionTitle,
-    titleKey: translationKey('Title.AccessUsage', TranslationNamespace.CloudServices),
-    description: [
-      {
-        key: translationKey('Description.IncompleteDataAlert', TranslationNamespace.CloudServices),
-      },
-    ],
+    titleKey: translationKey('Title.ServerAccessUsage', TranslationNamespace.CloudServices),
   },
-  chartConfigDataStoreRequestsByEndpoint,
-  chartConfigDataStoreRequestsByStatus,
+  {
+    type: AnalyticsComponentType.NonGeneric,
+    metrics: [RAQIV2Metric.DataStoreRequestsByEndpoint],
+    renderer: {
+      type: 'withChartContext',
+      render: (chartContext, onSelectChartRegion) => (
+        <DataStoreRequestsByApiChart
+          chartContext={chartContext}
+          onSelectChartRegion={onSelectChartRegion}
+        />
+      ),
+    },
+  },
+  {
+    type: AnalyticsComponentType.NonGeneric,
+    metrics: [RAQIV2Metric.DataStoreRequestsByStatus],
+    renderer: {
+      type: 'withChartContext',
+      render: (chartContext, onSelectChartRegion) => (
+        <AnalyticsConfigChart
+          chartKeyOrConfig={chartConfigDataStoreRequestsByStatus}
+          chartContext={chartContext}
+          onSelectChartRegion={onSelectChartRegion}
+          chartControl={<DataStoreRequestsByApiChartControlSpacer />}
+        />
+      ),
+    },
+  },
   {
     type: RAQIV2SpecialLayoutType.FullWidthLayout,
     items: [controlledSubcontextConfigDataStoreRequestsByEndpointStatus],
@@ -70,14 +87,22 @@ const getLegacyDataStoreAnalyticsBody = (): NonNullable<
     type: RAQIV2SpecialLayoutType.SectionTitle,
     titleKey: translationKey('Title.RequestTypeUsage', TranslationNamespace.CloudServices),
   },
-  tabbedChartConfigDataStoreReadRequests,
-  chartConfigDataStoreConsumedReadRequests,
-  tabbedChartConfigDataStoreWriteRequests,
-  chartConfigDataStoreConsumedWriteRequests,
-  tabbedChartConfigDataStoreListRequests,
-  chartConfigDataStoreConsumedListRequests,
-  tabbedChartConfigDataStoreRemoveRequests,
-  chartConfigDataStoreConsumedRemoveRequests,
+  {
+    type: RAQIV2SpecialLayoutType.FullWidthLayout,
+    items: [chartConfigDataStoreConsumedReadRequestsBySource],
+  },
+  {
+    type: RAQIV2SpecialLayoutType.FullWidthLayout,
+    items: [chartConfigDataStoreConsumedWriteRequestsBySource],
+  },
+  {
+    type: RAQIV2SpecialLayoutType.FullWidthLayout,
+    items: [chartConfigDataStoreConsumedListRequestsBySource],
+  },
+  {
+    type: RAQIV2SpecialLayoutType.FullWidthLayout,
+    items: [chartConfigDataStoreConsumedRemoveRequestsBySource],
+  },
 ];
 
 const getPageConfig = (universeId: number): CreatorAnalyticsUntabbedPageConfig => {
@@ -187,7 +212,7 @@ const getPageConfig = (universeId: number): CreatorAnalyticsUntabbedPageConfig =
           },
         ],
       },
-      ...getLegacyDataStoreAnalyticsBody(),
+      ...getRequestSourceAnalyticsBody(),
     ],
     hideHeroDivider: false,
   };
@@ -195,11 +220,6 @@ const getPageConfig = (universeId: number): CreatorAnalyticsUntabbedPageConfig =
 };
 const DataStoreAnalyticsContainer: FunctionComponent = () => {
   const { id: universeId } = useUniverseResource();
-  const { isFetched } = useSettings();
-
-  if (!isFetched) {
-    return <PageLoading />;
-  }
 
   return <CreatorAnalyticsLayout config={getPageConfig(universeId)} />;
 };

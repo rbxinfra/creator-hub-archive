@@ -18,6 +18,8 @@ export {
   CreatorSpamOverrideAction,
 } from '@rbx/client-creator-communication-service/v1';
 export type {
+  Comment as TicketComment,
+  TranslateTicketAsCreatorResponse,
   BulkManageCreatorTicketResult,
   BulkManageCreatorTicketsRequest,
   BulkManageCreatorTicketsResponse,

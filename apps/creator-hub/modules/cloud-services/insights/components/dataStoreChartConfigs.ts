@@ -350,6 +350,39 @@ export const chartConfigDataStoreConsumedListRequests = {
   },
 } as const satisfies ChartConfig;
 
+export const chartConfigDataStoreConsumedReadRequestsBySource = {
+  ...chartConfigDataStoreConsumedReadRequests,
+  overrides: {
+    breakdown: {
+      override: [RAQIV2Dimension.DataStoreRequestSource],
+    },
+  },
+  overlays: [],
+  showQuotaWithBreakdown: true,
+} as const satisfies ChartConfig;
+
+export const chartConfigDataStoreConsumedWriteRequestsBySource = {
+  ...chartConfigDataStoreConsumedWriteRequests,
+  overrides: {
+    breakdown: {
+      override: [RAQIV2Dimension.DataStoreRequestSource],
+    },
+  },
+  overlays: [],
+  showQuotaWithBreakdown: true,
+} as const satisfies ChartConfig;
+
+export const chartConfigDataStoreConsumedListRequestsBySource = {
+  ...chartConfigDataStoreConsumedListRequests,
+  overrides: {
+    breakdown: {
+      override: [RAQIV2Dimension.DataStoreRequestSource],
+    },
+  },
+  overlays: [],
+  showQuotaWithBreakdown: true,
+} as const satisfies ChartConfig;
+
 export const chartConfigDataStoreConsumedRemoveRequests = {
   type: AnalyticsComponentType.Chart,
   // chartKey: RAQIV2PredefinedChartKey.DataStoreConsumedRemoveRequests,
@@ -371,6 +404,17 @@ export const chartConfigDataStoreConsumedRemoveRequests = {
     perBreakdownSummaryTypes: [],
     aggregatedBreakdownSummaryTypes: [],
   },
+} as const satisfies ChartConfig;
+
+export const chartConfigDataStoreConsumedRemoveRequestsBySource = {
+  ...chartConfigDataStoreConsumedRemoveRequests,
+  overrides: {
+    breakdown: {
+      override: [RAQIV2Dimension.DataStoreRequestSource],
+    },
+  },
+  overlays: [],
+  showQuotaWithBreakdown: true,
 } as const satisfies ChartConfig;
 
 export const tabbedChartConfigDataStoreReadRequests = {

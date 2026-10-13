@@ -15,7 +15,6 @@ import type { CreatorLink } from '@modules/clients/creatorLinks';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { getBundleUrl, getCatalogUrl, getLookUrl } from '@modules/miscellaneous/urls/www';
 import { formatDate } from '@modules/miscellaneous/utils/dateUtils';
-import useCreatorLinkItemNames, { getCreatorLinkItemKey } from '../hooks/useCreatorLinkItemNames';
 import { CopyLinkIcon, DeleteLinkIcon } from './ShareLinkTableIcons';
 import ShareLinkUrlCell, { URL_COLUMN_WIDTH_WEIGHT } from './ShareLinkUrlCell';
 
@@ -95,14 +94,12 @@ const MarketplaceShareLinkTable: FunctionComponent<TMarketplaceShareLinkTablePro
 }) => {
   const { translate } = useTranslation();
   const { locale } = useLocalization();
-  const itemNames = useCreatorLinkItemNames(links);
 
   const rowData = useMemo(
     () =>
       links.map((link): TRow => {
         const itemUrl = getItemUrl(link.targetType, link.targetId);
-        const itemName =
-          itemNames.get(getCreatorLinkItemKey(link.targetType, link.targetId)) ?? link.targetId;
+        const itemName = link.targetName ?? link.targetId;
         const { shareUrl } = link;
 
         const actions: ActionCellAction<MarketplaceShareLinkAction, CreatorLink>[] = [];
@@ -169,7 +166,7 @@ const MarketplaceShareLinkTable: FunctionComponent<TMarketplaceShareLinkTablePro
           [MarketplaceShareLinkColumn.Actions, { type: ColumnType.Actions, actions }],
         ]);
       }),
-    [copyLink, deleteLink, itemNames, links, locale, translate],
+    [copyLink, deleteLink, links, locale, translate],
   );
 
   const getRowKey = useCallback(
