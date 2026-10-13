@@ -116,7 +116,7 @@ const LogDateRangeSchema = z
     path: ['max'],
   });
 
-/** Client-log filters, normalized into sparse endpoint-filter state. */
+/** Client- and server-log filters, normalized into sparse endpoint-filter state. */
 export const LogFilterSchema = z
   .object({
     dateRange: LogDateRangeSchema.optional(),

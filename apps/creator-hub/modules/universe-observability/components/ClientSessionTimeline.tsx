@@ -1,7 +1,7 @@
 /* oxlint-disable typescript/no-deprecated -- Client Sessions explicitly opts into evaluating the experimental ChartWithTimelineScrubber. */
 
 import type { FC, ReactNode } from 'react';
-import { useCallback, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import type {
   HorizontalBlock,
   HorizontalBlocks,
@@ -29,8 +29,8 @@ import {
 } from '../context/ClientSessionTimelineContext';
 import useClientSessionDumpRanges from '../hooks/useClientSessionDumpRanges';
 import useClientSessionTimelineBounds from '../hooks/useClientSessionTimelineBounds';
-import { ClientSessionDetailsSide } from '../types/ClientSessionDetailsSide';
 import { ClientSessionDumpType, type ClientSessionDumpRange } from '../types/ClientSessionDump';
+import { SessionDetailsSide } from '../types/SessionDetailsSide';
 import { MILLISECONDS_PER_MINUTE } from '../utils/clientSessionFormatters';
 
 // Just above the 150px `maxHeight` responsive rule, which would fold each dump range's tooltip into
@@ -130,12 +130,12 @@ const getDumpRangeBlocks = (
 type ClientSessionTimelineProps = {
   readonly universeId: number | undefined;
   readonly sessionId: string | undefined;
-  readonly side: ClientSessionDetailsSide;
+  readonly side: SessionDetailsSide;
 };
 
 const ClientSessionTimeline: FC<ClientSessionTimelineProps> = ({ universeId, sessionId, side }) => {
   const { locale } = useLocalization();
-  const { selectTimestamp } = useClientSessionTimeline();
+  const { selectTimestamp, selection } = useClientSessionTimeline();
   // Follow only the positions something else on the page set. Reading its own publications back
   // would fight the hand on the scrubber and re-animate it toward where it already is.
   const externalTimestampMs = useExternalClientSessionTimestamp('timeline');
@@ -154,12 +154,39 @@ const ClientSessionTimeline: FC<ClientSessionTimelineProps> = ({ universeId, ses
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
   const {
     bounds: timelineBounds,
+    openingTimestampMs,
     isError,
     isPending,
   } = useClientSessionTimelineBounds({ universeId, sessionId, side });
+  // With nothing selected, the timeline opens where the session starts. On the Client side that is
+  // also where the span starts, and everything that follows the timeline already opens there.
+  // Anywhere else, such as the session's start partway through its server's span, is selected
+  // outright so the cards below open on it too. A moment carried over from the other side that
+  // falls outside this side's span moves to the nearest end of it.
+  const selectedTimestampMs = selection?.timestampMs;
+  const timelineStartMs = timelineBounds?.[0];
+  const timelineEndMs = timelineBounds?.[1];
+  useEffect(() => {
+    if (timelineStartMs === undefined || timelineEndMs === undefined) {
+      return;
+    }
+    if (selectedTimestampMs === undefined) {
+      if (openingTimestampMs !== undefined && openingTimestampMs !== timelineStartMs) {
+        selectTimestamp({ phase: 'commit', source: 'timeline', timestampMs: openingTimestampMs });
+      }
+      return;
+    }
+    const timestampWithinSpanMs = Math.min(
+      Math.max(selectedTimestampMs, timelineStartMs),
+      timelineEndMs,
+    );
+    if (timestampWithinSpanMs !== selectedTimestampMs) {
+      selectTimestamp({ phase: 'commit', source: 'timeline', timestampMs: timestampWithinSpanMs });
+    }
+  }, [openingTimestampMs, selectTimestamp, selectedTimestampMs, timelineEndMs, timelineStartMs]);
   const { data: clientDumpRanges } = useClientSessionDumpRanges({ universeId, sessionId });
   // Dumps are captured on the client, so the server's timeline has none to mark.
-  const dumpRanges = side === ClientSessionDetailsSide.Client ? clientDumpRanges : undefined;
+  const dumpRanges = side === SessionDetailsSide.Client ? clientDumpRanges : undefined;
 
   const containerRef = useRef<HTMLDivElement>(null);
   const { width: containerWidth } = useComponentSize(containerRef, RESIZE_THROTTLE_MS);
@@ -246,15 +273,17 @@ const ClientSessionTimeline: FC<ClientSessionTimelineProps> = ({ universeId, ses
     timeline = <EmptyChart height={CHART_HEIGHT} />;
   } else {
     timeline = (
-      // Keyed by side so switching opens the scrubber at the start of the span it now describes.
+      // Keyed by side so switching opens the scrubber afresh on the span it now describes, at the
+      // moment carried over.
       // Only the chart remounts: the container below stays, so the axis keeps its measured width
       // instead of being ruled for no width for a frame.
       <ChartWithTimelineScrubber
         key={side}
         ariaLabel={timelinePositionLabel}
-        // A session is read from its beginning, and the logs table below opens on its oldest row,
-        // so the page describes the start of the session until a reader moves somewhere else.
-        defaultValue={timelineBounds[0]}
+        // A session is read from its beginning, so the page describes the start of the session
+        // until a reader moves somewhere else, or opens on the moment carried over from the other
+        // side. Read only when the chart loads.
+        defaultValue={selectedTimestampMs ?? openingTimestampMs ?? timelineBounds[0]}
         formatValue={formatTimelineValue}
         max={timelineBounds[1]}
         min={timelineBounds[0]}

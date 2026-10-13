@@ -190,6 +190,27 @@ export type AdaptiveDataTableInfiniteScroll = {
    * pass `isFetchNextPageError`. The row retries the same cursor through `onLoadMore`.
    */
   readonly isLoadMoreError?: boolean;
+  /**
+   * Cursor for the rows before the first loaded row, for a table that opens partway through its
+   * data. Null or omitted means there is nothing earlier to load.
+   */
+  readonly previousCursor?: string | null;
+  /**
+   * Requests the rows before the first loaded row once the reader nears the top. React Query
+   * consumers can ignore the argument and call `fetchPreviousPage`. The rows the reader was looking
+   * at stay where they were on screen when the earlier rows arrive above them.
+   */
+  readonly onLoadPrevious?: (cursor: string) => void;
+  /**
+   * Prevents overlapping requests for earlier rows and renders a loading row above the first row.
+   * React Query consumers can pass `isFetchingPreviousPage`.
+   */
+  readonly isLoadingPrevious?: boolean;
+  /**
+   * Renders an error row above the first row while preserving loaded rows. React Query consumers
+   * can pass `isFetchPreviousPageError`. The row retries the same cursor through `onLoadPrevious`.
+   */
+  readonly isLoadPreviousError?: boolean;
 };
 
 export type AdaptiveDataTableNavigation =

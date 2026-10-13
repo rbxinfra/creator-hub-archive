@@ -1,16 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useMemo } from 'react';
 import type { LogFilter } from '../types/Filters';
 import useClientLogs from './useClientLogs';
-
-const PAGE_SIZE = 50;
-const MAX_AUTOMATIC_PAGE_LOADS = 20;
-const ORDER_BY_BY_SORT_ORDER = {
-  ascending: 'message_timestamp asc',
-  descending: 'message_timestamp desc',
-} as const;
-
-/** Row order by message timestamp: `'descending'` is newest first, `'ascending'` is oldest first. */
-export type ClientSessionLogsSortOrder = keyof typeof ORDER_BY_BY_SORT_ORDER;
+import type { LogsSortOrder } from './useInfiniteLogsTable';
+import useInfiniteLogsTable, {
+  LOGS_ORDER_BY_BY_SORT_ORDER,
+  LOGS_TABLE_PAGE_SIZE,
+} from './useInfiniteLogsTable';
 
 type UseClientSessionLogsTableParams = {
   readonly universeId: number | undefined;
@@ -18,7 +13,7 @@ type UseClientSessionLogsTableParams = {
   readonly filter?: LogFilter;
   /** When set, pages keep loading until the table reaches this timestamp. */
   readonly selectedTimestampMs?: number;
-  readonly sortOrder?: ClientSessionLogsSortOrder;
+  readonly sortOrder?: LogsSortOrder;
 };
 
 /**
@@ -39,91 +34,23 @@ const useClientSessionLogsTable = ({
   selectedTimestampMs,
   sortOrder = 'descending',
 }: UseClientSessionLogsTableParams) => {
-  const {
-    data,
-    fetchNextPage,
-    hasNextPage,
-    isError,
-    isFetchNextPageError,
-    isFetchingNextPage,
-    isPending,
-  } = useClientLogs({
+  const query = useClientLogs({
     universeId,
     sessionId,
-    pageSize: PAGE_SIZE,
-    orderBy: ORDER_BY_BY_SORT_ORDER[sortOrder],
+    pageSize: LOGS_TABLE_PAGE_SIZE,
+    orderBy: LOGS_ORDER_BY_BY_SORT_ORDER[sortOrder],
     filter,
   });
-
-  const logs = useMemo(() => data?.pages.flatMap((page) => page.logs) ?? [], [data?.pages]);
-  const handleLoadMore = useCallback(() => {
-    if (hasNextPage && !isFetchingNextPage) {
-      void fetchNextPage({ cancelRefetch: false });
-    }
-  }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
-  const lastPage = data?.pages[data.pages.length - 1];
-  const navigation = useMemo(
-    () => ({
-      mode: 'infinite' as const,
-      nextCursor: lastPage?.nextPageToken ?? null,
-      onLoadMore: handleLoadMore,
-      isLoadingMore: isFetchingNextPage,
-      isLoadMoreError: isFetchNextPageError,
-    }),
-    [handleLoadMore, isFetchNextPageError, isFetchingNextPage, lastPage?.nextPageToken],
-  );
   const resetKey = useMemo(
     () => JSON.stringify({ universeId, sessionId, filter, sortOrder }),
     [filter, sessionId, sortOrder, universeId],
   );
-  const automaticPageLoadCountRef = useRef(0);
-  useEffect(() => {
-    automaticPageLoadCountRef.current = 0;
-  }, [resetKey, selectedTimestampMs]);
-  // How far through the session the loaded pages reach, in the direction they are paged in.
-  const loadedThroughTimestampMs = useMemo(
-    () =>
-      logs.reduce(
-        (reached, log) => {
-          const timestampMs = log.messageTimestampMs.getTime();
-          return sortOrder === 'ascending'
-            ? Math.max(reached, timestampMs)
-            : Math.min(reached, timestampMs);
-        },
-        sortOrder === 'ascending' ? Number.NEGATIVE_INFINITY : Number.POSITIVE_INFINITY,
-      ),
-    [logs, sortOrder],
-  );
-
-  // Chase a selection the loaded pages have not reached yet, but cap the work for log-heavy
-  // sessions; the table's normal incremental loading remains available after the cap.
-  useEffect(() => {
-    const needsAnotherPage =
-      selectedTimestampMs !== undefined &&
-      (logs.length === 0 ||
-        (sortOrder === 'ascending'
-          ? selectedTimestampMs > loadedThroughTimestampMs
-          : selectedTimestampMs < loadedThroughTimestampMs));
-    if (
-      needsAnotherPage &&
-      hasNextPage &&
-      !isFetchNextPageError &&
-      !isFetchingNextPage &&
-      automaticPageLoadCountRef.current < MAX_AUTOMATIC_PAGE_LOADS
-    ) {
-      automaticPageLoadCountRef.current += 1;
-      void fetchNextPage({ cancelRefetch: false });
-    }
-  }, [
-    fetchNextPage,
-    hasNextPage,
-    isFetchNextPageError,
-    isFetchingNextPage,
-    loadedThroughTimestampMs,
-    logs.length,
+  const { isError, isPending, logs, navigation } = useInfiniteLogsTable({
+    query,
+    resetKey,
     selectedTimestampMs,
     sortOrder,
-  ]);
+  });
 
   return {
     isError,

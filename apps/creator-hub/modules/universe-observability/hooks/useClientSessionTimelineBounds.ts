@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { ClientSessionDetailsSide } from '../types/ClientSessionDetailsSide';
+import { SessionDetailsSide } from '../types/SessionDetailsSide';
 import { MILLISECONDS_PER_MINUTE } from '../utils/clientSessionFormatters';
 import useClientSessionMetadata from './useClientSessionMetadata';
 import useClientSessionServer from './useClientSessionServer';
@@ -11,11 +11,16 @@ const MINIMUM_TIMELINE_SPAN_MS = MILLISECONDS_PER_MINUTE;
 type UseClientSessionTimelineBoundsParams = {
   readonly universeId: number | undefined;
   readonly sessionId: string | undefined;
-  readonly side: ClientSessionDetailsSide;
+  readonly side: SessionDetailsSide;
 };
 
 type ClientSessionTimelineBounds = {
   readonly bounds: [number, number] | undefined;
+  /**
+   * Where the timeline opens, and where a reset returns it: the start of the session on either
+   * side. The Server side spans the whole server, but a reader came to look at one session on it.
+   */
+  readonly openingTimestampMs: number | undefined;
   readonly isError: boolean;
   readonly isPending: boolean;
 };
@@ -34,7 +39,7 @@ const useClientSessionTimelineBounds = ({
   sessionId,
   side,
 }: UseClientSessionTimelineBoundsParams): ClientSessionTimelineBounds => {
-  const isServer = side === ClientSessionDetailsSide.Server;
+  const isServer = side === SessionDetailsSide.Server;
   const metadataQuery = useClientSessionMetadata({ universeId, sessionId });
   const serverQuery = useClientSessionServer({ universeId, sessionId, isEnabled: isServer });
 
@@ -61,16 +66,30 @@ const useClientSessionTimelineBounds = ({
     }
     return [start, Math.max(end, start + MINIMUM_TIMELINE_SPAN_MS)];
   }, [isServer, metadata, metadataUpdatedAt, server, serverUpdatedAt]);
+  const sessionStartMs = metadata?.startedTime.getTime();
+  const openingTimestampMs = useMemo(() => {
+    if (!bounds) {
+      return undefined;
+    }
+    const [start, end] = bounds;
+    return sessionStartMs === undefined ? start : Math.min(Math.max(sessionStartMs, start), end);
+  }, [bounds, sessionStartMs]);
 
   // The server lookup waits on the session's metadata for its place and job, so a metadata failure
   // also fails the server side rather than leaving it pending.
   return isServer
     ? {
         bounds,
+        openingTimestampMs,
         isError: metadataQuery.isError || serverQuery.isError,
         isPending: !metadataQuery.isError && serverQuery.isPending,
       }
-    : { bounds, isError: metadataQuery.isError, isPending: metadataQuery.isPending };
+    : {
+        bounds,
+        openingTimestampMs,
+        isError: metadataQuery.isError,
+        isPending: metadataQuery.isPending,
+      };
 };
 
 export default useClientSessionTimelineBounds;

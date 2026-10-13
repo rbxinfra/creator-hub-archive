@@ -7,17 +7,32 @@ import { translationKey } from '@modules/analytics-translations/wrapperFunctions
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import CardGrid from '../card-grid/components/CardGrid';
 import { useClientSessionDetailsCards } from '../context/ClientSessionDetailsCardsContext';
+import { SessionDetailsSide } from '../types/SessionDetailsSide';
 import type { ClientSessionDetailsCardDefinition } from './ClientSessionDetailsCardCatalog';
 
-/** The client session details cards a reader has turned on, arranged in a draggable card grid. */
-const ClientSessionDetailsDraggableCards: FC = () => {
-  const { tPendingTranslation } = useTranslationWrapper(useTranslation());
-  const { cardContext, catalog, commitLayout, layout } = useClientSessionDetailsCards();
+type ClientSessionDetailsDraggableCardsProps = {
+  readonly side: SessionDetailsSide;
+};
 
-  const label = tPendingTranslation(
+/** The cards a reader has turned on for one side of the page, arranged in a draggable card grid. */
+const ClientSessionDetailsDraggableCards: FC<ClientSessionDetailsDraggableCardsProps> = ({
+  side,
+}) => {
+  const { tPendingTranslation } = useTranslationWrapper(useTranslation());
+  const { cardContext, catalog, commitLayout, layout } = useClientSessionDetailsCards(side);
+
+  const clientLabel = tPendingTranslation(
     'Client session details',
     'Accessible label for the reorderable client session charts and logs section.',
     translationKey('Label.ClientSessionDraggableDetails', TranslationNamespace.ServerManagement),
+  );
+  const serverLabel = tPendingTranslation(
+    'Server details',
+    'Accessible label for the reorderable cards describing the game server a client session ran on.',
+    translationKey(
+      'Label.ClientSessionServerDraggableDetails',
+      TranslationNamespace.ServerManagement,
+    ),
   );
 
   const definitionsById = useMemo(
@@ -40,7 +55,12 @@ const ClientSessionDetailsDraggableCards: FC = () => {
   );
 
   return (
-    <CardGrid layout={layout} onLayoutChange={commitLayout} renderCard={renderCard} label={label} />
+    <CardGrid
+      layout={layout}
+      onLayoutChange={commitLayout}
+      renderCard={renderCard}
+      label={side === SessionDetailsSide.Server ? serverLabel : clientLabel}
+    />
   );
 };
 

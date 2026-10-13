@@ -1,13 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { gameObservabilityApi } from '../clients/gameObservabilityApi';
+import { ServerSessionSchema, type ServerSession } from '../types/ServerSession';
 import useClientSessionMetadata from './useClientSessionMetadata';
-
-export type ClientSessionServer = {
-  readonly jobId: string;
-  readonly createTime: Date;
-  /** `null` while the server is still running. */
-  readonly terminationTime: Date | null;
-};
 
 type UseClientSessionServerParams = {
   readonly universeId: number | undefined;
@@ -31,7 +25,7 @@ const useClientSessionServer = ({
 
   return useQuery({
     queryKey: ['universe-observability', 'client-session-server', { universeId, placeId, jobId }],
-    queryFn: async ({ signal }): Promise<ClientSessionServer> => {
+    queryFn: async ({ signal }): Promise<ServerSession> => {
       if (universeId == null || placeId == null || jobId == null) {
         throw new Error('A universe, place, and job ID are required to load a session server.');
       }
@@ -46,15 +40,19 @@ const useClientSessionServer = ({
         { signal },
       );
       const server = (response.gameServers ?? []).find((candidate) => candidate.jobId === jobId);
-      if (server?.createTime == null) {
+      if (server == null) {
         throw new Error('No game server was returned for the client session job.');
       }
 
-      return {
-        jobId,
-        createTime: new Date(server.createTime),
-        terminationTime: server.terminationTime == null ? null : new Date(server.terminationTime),
-      };
+      const parseResult = ServerSessionSchema.safeParse(server);
+      if (!parseResult.success) {
+        console.error('Failed to parse client session server response.', {
+          error: parseResult.error,
+          jobId,
+        });
+        throw parseResult.error;
+      }
+      return parseResult.data;
     },
     enabled: isEnabled && universeId != null && universeId > 0 && !!placeId && !!jobId,
   });

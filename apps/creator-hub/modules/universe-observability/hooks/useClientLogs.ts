@@ -3,7 +3,7 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { gameObservabilityApi } from '../clients/gameObservabilityApi';
 import { ClientSessionLogSchema } from '../types/ClientSession';
 import type { LogFilter } from '../types/Filters';
-import { clientLogFilterToQuery, getSessionLogDateRange } from '../utils/logFilters';
+import { getSessionLogDateRange, logFilterToQuery } from '../utils/logFilters';
 import useClientSessionMetadata from './useClientSessionMetadata';
 
 const DEFAULT_PAGE_SIZE = 50;
@@ -45,7 +45,7 @@ const getClientLogsQueryKey = ({
       placeId,
       pageSize,
       orderBy,
-      filter: clientLogFilterToQuery(filter),
+      filter: logFilterToQuery(filter),
     },
   ] as const;
 
@@ -78,7 +78,7 @@ const useClientLogs = ({
       dateRange: getSessionLogDateRange(new Date(startedTimeMs), durationMilliseconds),
     };
   }, [durationMilliseconds, filter, startedTimeMs]);
-  const filterString = useMemo(() => clientLogFilterToQuery(scopedFilter), [scopedFilter]);
+  const filterString = useMemo(() => logFilterToQuery(scopedFilter), [scopedFilter]);
   const hasSessionIdentity =
     universeId != null && universeId > 0 && sessionId != null && sessionId.length > 0;
 

@@ -17,9 +17,13 @@ type ClientSessionTimelinePlayback = {
  * Steps the shared session position forward through `bounds` while playing. Every step is a
  * commit, so the logs table and the dump charts follow the playback as they would a reader's
  * scrubbing.
+ *
+ * `openingTimestampMs` is where the session starts within `bounds`, and where a reset or a replay
+ * returns to; it defaults to the start of `bounds`.
  */
 const useClientSessionTimelinePlayback = (
   bounds: [number, number] | undefined,
+  openingTimestampMs?: number,
 ): ClientSessionTimelinePlayback => {
   const { isPlaying, selectTimestamp, selection, setIsPlaying } = useClientSessionTimeline();
   const positionMsRef = useRef(selection?.timestampMs);
@@ -68,17 +72,17 @@ const useClientSessionTimelinePlayback = (
     const [start, end] = bounds;
     // Like a video that has finished, a session played to its end plays again from the start.
     if ((positionMsRef.current ?? start) >= end) {
-      moveTo(start);
+      moveTo(openingTimestampMs ?? start);
     }
     setIsPlaying(true);
-  }, [bounds, isPlaying, moveTo, setIsPlaying]);
+  }, [bounds, isPlaying, moveTo, openingTimestampMs, setIsPlaying]);
 
   const resetPlayback = useCallback(() => {
     setIsPlaying(false);
     if (bounds) {
-      moveTo(bounds[0]);
+      moveTo(openingTimestampMs ?? bounds[0]);
     }
-  }, [bounds, moveTo, setIsPlaying]);
+  }, [bounds, moveTo, openingTimestampMs, setIsPlaying]);
 
   return { isPlaying, resetPlayback, togglePlayback };
 };

@@ -21,7 +21,7 @@ export const getLogFilter = (
   return Object.keys(filter).length > 0 ? filter : undefined;
 };
 
-export const clientLogFilterToQuery = (filter: LogFilter | undefined): string | undefined => {
+export const logFilterToQuery = (filter: LogFilter | undefined): string | undefined => {
   if (!filter) {
     return undefined;
   }

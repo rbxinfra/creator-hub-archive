@@ -3,9 +3,14 @@ import { z } from 'zod';
 import { useLocalStorage } from '@rbx/react-utilities';
 import { useAuthentication } from '@modules/authentication/providers';
 import type { CardGridLayoutInput } from '../card-grid/utils/cardGridLayout';
+import { SessionDetailsSide } from '../types/SessionDetailsSide';
 import type { ClientSessionDetailsCardLayout } from './useClientSessionDetailsCardLayout';
 
-const STORAGE_KEY_PREFIX = 'creator-hub:client-session-details-card-layout';
+const STORAGE_KEY_PREFIXES: Readonly<Record<SessionDetailsSide, string>> = {
+  // The Client key predates the Server side, and keeps it so arrangements saved before then apply.
+  [SessionDetailsSide.Client]: 'creator-hub:client-session-details-card-layout',
+  [SessionDetailsSide.Server]: 'creator-hub:client-session-details-server-card-layout',
+};
 
 /**
  * How a reader arranged their cards is checked only as far as being three lists of names. Which
@@ -24,7 +29,8 @@ type UseClientSessionDetailsCardLayoutStorageResult = readonly [
 ];
 
 /**
- * The arrangement of a reader's cards, remembered per experience.
+ * The arrangement of a reader's cards on one side of the page, remembered per experience. Each side
+ * has its own cards in a grid of their own, so each keeps its own arrangement.
  *
  * An arrangement is a reading preference rather than experience data, so it is kept on the device
  * that made it — there is no user-preference service to save it to. It is not scoped to a session:
@@ -34,9 +40,10 @@ type UseClientSessionDetailsCardLayoutStorageResult = readonly [
  */
 const useClientSessionDetailsCardLayoutStorage = (
   universeId: number | undefined,
+  side: SessionDetailsSide,
 ): UseClientSessionDetailsCardLayoutStorageResult => {
   const { user } = useAuthentication();
-  const storageKey = `${STORAGE_KEY_PREFIX}-${universeId}-${user?.id}`;
+  const storageKey = `${STORAGE_KEY_PREFIXES[side]}-${universeId}-${user?.id}`;
   const [storedLayout, setStoredLayout] = useLocalStorage<ClientSessionDetailsCardLayout | null>(
     storageKey,
     null,

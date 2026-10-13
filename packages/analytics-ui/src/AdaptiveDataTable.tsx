@@ -2,6 +2,7 @@ import type { CSSProperties, FC, ReactNode, Ref } from 'react';
 import React, {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -56,6 +57,8 @@ import prefersReducedMotion from './utils/prefersReducedMotion';
 
 const DefaultInfiniteTableHeight = 480;
 const InfiniteLoadDistance = 500;
+// Matches the state cell's `--size-1200` minimum, so the space held above the first row fits it.
+const PreviousStateRowHeight = 48;
 const AlignmentOffsetTolerance = 1.01;
 const AlignmentSettleTimeoutMs = 5_000;
 // Share of the distance still owed that an animated alignment covers each frame, which settles a
@@ -1009,6 +1012,7 @@ const AdaptiveDataTable = <
   const headerMeasurementRef = useRef<HTMLTableCellElement>(null);
   const cellMeasurementRef = useRef<HTMLTableCellElement>(null);
   const requestedCursorRef = useRef<string | null>(null);
+  const requestedPreviousCursorRef = useRef<string | null>(null);
   const previousSortRef = useRef(sort);
   const alignedRowIdRef = useRef<string>(undefined);
   const alignmentGenerationRef = useRef(0);
@@ -1047,6 +1051,17 @@ const AdaptiveDataTable = <
   // rows, so compact mode stays unframed.
   const shouldFrameScrollContainer = variant === 'Framed' && isInfinite && !isSmallScreen;
   const isLoadMoreError = navigation.mode === 'infinite' && navigation.isLoadMoreError === true;
+  const infinitePreviousCursor =
+    navigation.mode === 'infinite' ? (navigation.previousCursor ?? null) : null;
+  const isLoadingPrevious = navigation.mode === 'infinite' && navigation.isLoadingPrevious === true;
+  const isLoadPreviousError =
+    navigation.mode === 'infinite' && navigation.isLoadPreviousError === true;
+  const onLoadPrevious = navigation.mode === 'infinite' ? navigation.onLoadPrevious : undefined;
+  // The row announcing earlier rows sits in space held above the first row rather than among the
+  // virtual items, so the indexes the virtualizer, alignment, and visible range share keep meaning
+  // the same rows.
+  const showPreviousStateRow =
+    isInfinite && tableRenderItems.length > 0 && (isLoadingPrevious || isLoadPreviousError);
   const onPageSizeChange =
     navigation.mode === 'pagination' ? navigation.onPageSizeChange : undefined;
   const getVirtualItemKey = useCallback(
@@ -1081,6 +1096,7 @@ const AdaptiveDataTable = <
     getItemKey: getVirtualItemKey,
     getScrollElement: () => infiniteBodyRef.current,
     overscan: VirtualRowOverscan,
+    paddingStart: showPreviousStateRow ? PreviousStateRowHeight : 0,
   });
   const virtualRows = rowVirtualizer.getVirtualItems();
   const visibleRowRange = useMemo<AdaptiveDataTableVisibleRowRange | undefined>(() => {
@@ -1167,13 +1183,45 @@ const AdaptiveDataTable = <
     [infiniteNextCursor, isLoadMoreError, isLoading, isLoadingMore, isTableError, onLoadMore],
   );
 
+  const loadPreviousIfNeeded = useCallback(
+    (scrollContainer: HTMLElement | null) => {
+      if (
+        !scrollContainer ||
+        !onLoadPrevious ||
+        isLoading ||
+        isTableError ||
+        tableRenderItems.length === 0 ||
+        isLoadingPrevious ||
+        isLoadPreviousError ||
+        infinitePreviousCursor === null ||
+        requestedPreviousCursorRef.current === infinitePreviousCursor ||
+        scrollContainer.scrollTop >= InfiniteLoadDistance
+      ) {
+        return;
+      }
+
+      requestedPreviousCursorRef.current = infinitePreviousCursor;
+      onLoadPrevious(infinitePreviousCursor);
+    },
+    [
+      infinitePreviousCursor,
+      isLoadPreviousError,
+      isLoading,
+      isLoadingPrevious,
+      isTableError,
+      onLoadPrevious,
+      tableRenderItems.length,
+    ],
+  );
+
   const handleInfiniteScroll = useCallback(() => {
     const scrollContainer = infiniteBodyRef.current;
     if (scrollContainer && tableHeaderRef.current) {
       tableHeaderRef.current.scrollLeft = scrollContainer.scrollLeft;
     }
     loadMoreIfNeeded(scrollContainer);
-  }, [loadMoreIfNeeded]);
+    loadPreviousIfNeeded(scrollContainer);
+  }, [loadMoreIfNeeded, loadPreviousIfNeeded]);
 
   const handleRetryLoadMore = useCallback(() => {
     if (!onLoadMore || infiniteNextCursor === null || isLoadingMore) {
@@ -1182,6 +1230,13 @@ const AdaptiveDataTable = <
     requestedCursorRef.current = infiniteNextCursor;
     onLoadMore(infiniteNextCursor);
   }, [infiniteNextCursor, isLoadingMore, onLoadMore]);
+  const handleRetryLoadPrevious = useCallback(() => {
+    if (!onLoadPrevious || infinitePreviousCursor === null || isLoadingPrevious) {
+      return;
+    }
+    requestedPreviousCursorRef.current = infinitePreviousCursor;
+    onLoadPrevious(infinitePreviousCursor);
+  }, [infinitePreviousCursor, isLoadingPrevious, onLoadPrevious]);
   const handlePageSizeChange = useCallback(
     (nextValue: string) => onPageSizeChange?.(Number(nextValue)),
     [onPageSizeChange],
@@ -1211,6 +1266,55 @@ const AdaptiveDataTable = <
     }
     loadMoreIfNeeded(infiniteBodyRef.current);
   }, [infiniteNextCursor, isLoadingMore, loadMoreIfNeeded, tableRenderItems.length]);
+
+  // Likewise for earlier rows, which a table resting at its top also asks for straight away.
+  useEffect(() => {
+    if (
+      requestedPreviousCursorRef.current !== null &&
+      requestedPreviousCursorRef.current !== infinitePreviousCursor
+    ) {
+      requestedPreviousCursorRef.current = null;
+    }
+    loadPreviousIfNeeded(infiniteBodyRef.current);
+  }, [infinitePreviousCursor, isLoadingPrevious, loadPreviousIfNeeded, tableRenderItems.length]);
+
+  // Earlier rows the table asked for arrive above the first row and would push everything the
+  // reader is looking at down, so the scroll position follows the old first row to where it now
+  // sits. Applied before paint so the rows never visibly jump. Only rows the table asked for are
+  // followed: the request is still recorded here because effects clear it after layout effects.
+  // A replaced row set shares no first row with the last one and is left where it lands.
+  const firstRenderItemRowId = tableRenderItems[0]?.row.id;
+  const lastFirstRenderItemRowIdRef = useRef(firstRenderItemRowId);
+  const lastFirstRenderItemStartRef = useRef(0);
+  useLayoutEffect(() => {
+    // Reading the total size brings the virtualizer's row positions up to date with any rows
+    // measured since it last laid them out, before those positions are read below.
+    rowVirtualizer.getTotalSize();
+    const lastFirstRowId = lastFirstRenderItemRowIdRef.current;
+    const lastFirstRowStart = lastFirstRenderItemStartRef.current;
+    lastFirstRenderItemRowIdRef.current = firstRenderItemRowId;
+    lastFirstRenderItemStartRef.current = rowVirtualizer.measurementsCache[0]?.start ?? 0;
+    const scrollElement = infiniteBodyRef.current;
+    if (
+      !isInfinite ||
+      !scrollElement ||
+      requestedPreviousCursorRef.current === null ||
+      lastFirstRowId === undefined ||
+      lastFirstRowId === firstRenderItemRowId
+    ) {
+      return;
+    }
+    const lastFirstRowIndex = tableRenderItems.findIndex(
+      (item) => item.kind === 'data' && item.row.id === lastFirstRowId,
+    );
+    const lastFirstRowNewStart =
+      lastFirstRowIndex > 0
+        ? rowVirtualizer.measurementsCache[lastFirstRowIndex]?.start
+        : undefined;
+    if (lastFirstRowNewStart !== undefined) {
+      scrollElement.scrollTop += lastFirstRowNewStart - lastFirstRowStart;
+    }
+  });
 
   // Resolved against the caller's own `rows`, so the index keeps meaning the same record once
   // sorting reorders the row model.
@@ -1557,6 +1661,32 @@ const AdaptiveDataTable = <
                     }}>
                     <TableCell colSpan={columnCount} style={VirtualSpacerCellStyle} />
                   </TableRow>
+                  {showPreviousStateRow && (
+                    <TableRow key='load-previous-state' style={VirtualStateRowStyle}>
+                      <TableCell
+                        align='center'
+                        colSpan={columnCount}
+                        style={{ ...stateCellStyle, height: PreviousStateRowHeight }}>
+                        {isLoadPreviousError && !isLoadingPrevious ? (
+                          <div className='flex items-center gap-small'>
+                            <span>{labels.error}</span>
+                            <Button
+                              onClick={handleRetryLoadPrevious}
+                              size='Small'
+                              variant='Standard'>
+                              {labels.retry}
+                            </Button>
+                          </div>
+                        ) : (
+                          <ProgressCircle
+                            ariaLabel={labels.loading}
+                            size='Small'
+                            variant='Indeterminate'
+                          />
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  )}
                   {virtualRows.map((virtualRow, virtualRowIndex) => {
                     const renderItem = tableRenderItems[virtualRow.index];
                     if (!renderItem) {

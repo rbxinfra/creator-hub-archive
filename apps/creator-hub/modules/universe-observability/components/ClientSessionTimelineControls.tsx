@@ -9,16 +9,13 @@ import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useClientSessionTimeline } from '../context/ClientSessionTimelineContext';
 import useClientSessionTimelineBounds from '../hooks/useClientSessionTimelineBounds';
 import useClientSessionTimelinePlayback from '../hooks/useClientSessionTimelinePlayback';
-import {
-  ClientSessionDetailsSide,
-  isClientSessionDetailsSide,
-} from '../types/ClientSessionDetailsSide';
+import { SessionDetailsSide, isSessionDetailsSide } from '../types/SessionDetailsSide';
 
 type ClientSessionTimelineControlsProps = {
   readonly universeId: number | undefined;
   readonly sessionId: string | undefined;
-  readonly side: ClientSessionDetailsSide;
-  readonly onSideChange: (side: ClientSessionDetailsSide) => void;
+  readonly side: SessionDetailsSide;
+  readonly onSideChange: (side: SessionDetailsSide) => void;
 };
 
 /** Playback for the session timeline, and which side of the session the page below describes. */
@@ -29,8 +26,15 @@ const ClientSessionTimelineControls: FC<ClientSessionTimelineControlsProps> = ({
   onSideChange,
 }) => {
   const { tPendingTranslation, translate } = useTranslationWrapper(useTranslation());
-  const { bounds } = useClientSessionTimelineBounds({ universeId, sessionId, side });
-  const { isPlaying, resetPlayback, togglePlayback } = useClientSessionTimelinePlayback(bounds);
+  const { bounds, openingTimestampMs } = useClientSessionTimelineBounds({
+    universeId,
+    sessionId,
+    side,
+  });
+  const { isPlaying, resetPlayback, togglePlayback } = useClientSessionTimelinePlayback(
+    bounds,
+    openingTimestampMs,
+  );
   const playLabel = tPendingTranslation(
     'Play session timeline',
     'Accessible label for the button that plays a client session timeline forward in real time.',
@@ -60,22 +64,23 @@ const ClientSessionTimelineControls: FC<ClientSessionTimelineControlsProps> = ({
 
   const sideItems = useMemo(
     () => [
-      { value: ClientSessionDetailsSide.Client, label: clientLabel },
-      { value: ClientSessionDetailsSide.Server, label: serverLabel },
+      { value: SessionDetailsSide.Client, label: clientLabel },
+      { value: SessionDetailsSide.Server, label: serverLabel },
     ],
     [clientLabel, serverLabel],
   );
-  const { resetSelection } = useClientSessionTimeline();
-  // The two sides span different stretches of time, so a position on one means nothing on the
-  // other and the timeline starts over at the beginning of the side switched to.
+  const { setIsPlaying } = useClientSessionTimeline();
+  // The session ran within its server's lifetime, so the moment a reader was looking at on one side
+  // is still a moment on the other, and switching keeps it. Playback stops, though: it was stepping
+  // through the span of the side being left.
   const handleSideChange = useCallback(
     (value: string) => {
-      if (isClientSessionDetailsSide(value) && value !== side) {
-        resetSelection();
+      if (isSessionDetailsSide(value) && value !== side) {
+        setIsPlaying(false);
         onSideChange(value);
       }
     },
-    [onSideChange, resetSelection, side],
+    [onSideChange, setIsPlaying, side],
   );
   const isTimelineUnavailable = bounds === undefined;
 

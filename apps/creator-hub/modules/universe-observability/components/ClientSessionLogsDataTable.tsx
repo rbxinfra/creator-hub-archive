@@ -74,7 +74,7 @@ export type ClientSessionLogsDataTableProps = {
 const getRowId = (row: ClientLogRow): string => row.time.value;
 
 export const findClosestLogIndexAtOrAfter = (
-  logs: readonly ClientSessionLog[],
+  logs: readonly Pick<ClientSessionLog, 'messageTimestampMs'>[],
   selectedTimestampMs: number,
 ): number | undefined => {
   let closestIndex: number | undefined;

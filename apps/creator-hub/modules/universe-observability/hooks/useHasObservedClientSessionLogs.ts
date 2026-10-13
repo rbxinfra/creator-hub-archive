@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import type { ClientSessionLog } from '../types/ClientSession';
 
 type UseHasObservedClientSessionLogsParams = {
   readonly universeId: number | undefined;
   readonly sessionId: string | undefined;
-  readonly logs: readonly ClientSessionLog[];
+  /** The session's client or server logs; only whether there are any matters. */
+  readonly logs: readonly unknown[];
 };
 
 /**

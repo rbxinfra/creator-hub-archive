@@ -8,9 +8,8 @@ import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { ClientSessionDetailsCardsProvider } from '../context/ClientSessionDetailsCardsContext';
 import { ClientSessionTimelineProvider } from '../context/ClientSessionTimelineContext';
 import useUniverseRelatedSession from '../hooks/useUniverseRelatedSession';
-import { ClientSessionDetailsSide } from '../types/ClientSessionDetailsSide';
+import { SessionDetailsSide } from '../types/SessionDetailsSide';
 import ClientSessionDetailsDraggableCards from './ClientSessionDetailsDraggableCards';
-import ClientSessionServerDetails from './ClientSessionServerDetails';
 import ClientSessionTimeline from './ClientSessionTimeline';
 import ClientSessionTimelineControls from './ClientSessionTimelineControls';
 
@@ -24,11 +23,12 @@ import ClientSessionTimelineControls from './ClientSessionTimelineControls';
  *
  * The Client/Server toggle switches which side of the session the page describes. Client spans the
  * session and marks its client dumps; Server spans the lifetime of the game server the session ran
- * on and shows that server's cards. Switching starts the timeline over on the new span.
+ * on. Each side shows its own cards in its own arrangement. Switching keeps the moment selected,
+ * since the session ran within its server's lifetime.
  */
 const ClientSessionDetailsPageContentV2: FC = () => {
   const { sessionId, universeId } = useUniverseRelatedSession();
-  const [side, setSide] = useState<ClientSessionDetailsSide>(ClientSessionDetailsSide.Client);
+  const [side, setSide] = useState<SessionDetailsSide>(SessionDetailsSide.Client);
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
   const controlsHeading = tPendingTranslation(
     'Controls',
@@ -53,11 +53,9 @@ const ClientSessionDetailsPageContentV2: FC = () => {
               <ClientSessionTimeline universeId={universeId} sessionId={sessionId} side={side} />
             </div>
           </section>
-          {side === ClientSessionDetailsSide.Client ? (
-            <ClientSessionDetailsDraggableCards />
-          ) : (
-            <ClientSessionServerDetails universeId={universeId} sessionId={sessionId} />
-          )}
+          {/* Keyed by side so each side's grid starts fresh rather than animating one side's
+              cards into the other's. */}
+          <ClientSessionDetailsDraggableCards key={side} side={side} />
         </div>
       </ClientSessionDetailsCardsProvider>
     </ClientSessionTimelineProvider>
