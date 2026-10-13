@@ -1217,7 +1217,7 @@ export const generatedFlags = [
         name: 'presetChatEnabled',
         defaultValue: false,
         valueType: 'boolean',
-        contextType: 'universe',
+        contextType: 'static',
       },
     },
     {

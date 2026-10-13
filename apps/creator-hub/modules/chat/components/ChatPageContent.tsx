@@ -5,7 +5,6 @@ import { useFlag } from '@rbx/flags';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { CircularProgress } from '@rbx/ui';
 import { presetChatEnabled } from '@generated/flags/presetChat';
-import { uninitializedUniverseId } from '@modules/miscellaneous/common';
 import { EmptyGrid } from '@modules/miscellaneous/components/EmptyGrid';
 import { ErrorPage } from '@modules/miscellaneous/error';
 import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLoggerProvider';
@@ -18,9 +17,7 @@ import ChatNavigation, { CHAT_TABS } from './ChatNavigation';
 
 const ChatPage: FunctionComponent = () => {
   const { gameDetails } = useCurrentGame();
-  const { ready: flagReady, value: isPresetChatEnabled } = useFlag(presetChatEnabled, {
-    universeId: gameDetails?.id ?? uninitializedUniverseId,
-  });
+  const { ready: flagReady, value: isPresetChatEnabled } = useFlag(presetChatEnabled);
   const { ready, translateWithNamespace } = useTranslation();
   const { unifiedLogger } = useUnifiedLoggerProvider();
   const [currentTab, setCurrentTab] = useState<ChatTabOptions>(ChatTabOptions.QuickWords);
