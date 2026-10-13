@@ -17,9 +17,10 @@ interface ListItemVerifyProps {
   status: ListItemVerifyStatus;
   /** Screen reader text for the status icon. */
   statusLabel: string;
-  actionLabel: string;
+  /** Omit for a detail that can't be changed once it's on file. */
+  actionLabel?: string;
   /** "Edit" actions are de-emphasized relative to "Add". */
-  isActionEmphasized: boolean;
+  isActionEmphasized?: boolean;
   /** Opens this URL in a new tab instead of calling `onAction`. */
   actionHref?: string;
   onAction?: () => void;
@@ -35,7 +36,7 @@ const ListItemVerify = ({
   status,
   statusLabel,
   actionLabel,
-  isActionEmphasized,
+  isActionEmphasized = false,
   actionHref,
   onAction,
   isActionDisabled = false,
@@ -85,7 +86,7 @@ const ListItemVerify = ({
           <VisuallyHidden>{statusLabel}</VisuallyHidden>
         </>
       }
-      trailing={action}
+      trailing={actionLabel ? action : undefined}
     />
   );
 };

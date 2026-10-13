@@ -200,12 +200,13 @@ const VerifyInformationStep = ({
             isActionLoading={emailVerification.isLoading}
             hasDivider
           />
+          {/* Identity verification locks the legal name, so it has no Edit once added. */}
           <ListItemVerify
             title={copy.legalNameTitle}
             description={copy.legalNameDescription}
             status={isLegalNameAdded ? 'complete' : 'incomplete'}
             statusLabel={copy.statusLabels[isLegalNameAdded ? 'complete' : 'incomplete']}
-            actionLabel={isLegalNameAdded ? copy.edit : copy.add}
+            actionLabel={isLegalNameAdded ? undefined : copy.add}
             isActionEmphasized={!isLegalNameAdded}
             onAction={onLegalNameAdded}
             isActionDisabled={!isBirthdateReady}
