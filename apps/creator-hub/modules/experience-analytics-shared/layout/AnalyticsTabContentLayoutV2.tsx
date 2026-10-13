@@ -50,7 +50,10 @@ const AnalyticsTabContentLayoutV2: FunctionComponent<
   } = useAnalyticsPageStyles();
   const isCompactView = useMediaQuery((theme) => theme.breakpoints.down('Medium'));
 
-  const controlBar = (
+  const hasControlBarContent =
+    controls.length > 0 || !!rightSideControls?.length || !!raqiDimensions?.length || !!filterBar;
+
+  const controlBar = hasControlBarContent ? (
     <ExperienceAnalyticsRAQIV2FilterDrawerControls
       controls={controls}
       rightSideControls={rightSideControls}
@@ -59,10 +62,10 @@ const AnalyticsTabContentLayoutV2: FunctionComponent<
       resource={resource}
       filterPositionOverrides={filterPositionOverrides}
     />
-  );
+  ) : null;
 
   const floaterBar =
-    isCompactView || forceNonStickyControlBar ? (
+    !controlBar || isCompactView || forceNonStickyControlBar ? (
       controlBar
     ) : (
       <AppBar position='sticky' color='inherit' className={appBarStyles}>
