@@ -253,6 +253,19 @@ const AnalyticsDataTable = <TColumnKey extends string>({
 
   const requestDataColumnSpecs = requestColumns.specs;
 
+  // Primary rows hold every breakdown value only when they come from an
+  // unbounded RAQI query; custom columns may return any subset of rows.
+  const rowsCoverAllBreakdownValues = useMemo(
+    () =>
+      requestDataColumnSpecs.every(
+        (spec) =>
+          isRAQIV2TableColumnSpec(spec) &&
+          spec.limit === undefined &&
+          !spec.sort?.isServerSideSorting,
+      ),
+    [requestDataColumnSpecs],
+  );
+
   // Helper to extract resource/timeSpec/metric from the first metric spec.
   // Granularity comes along for the ride because the synthetic Timestamp
   // cell needs it for date/time formatting; using the first metric's
@@ -455,6 +468,7 @@ const AnalyticsDataTable = <TColumnKey extends string>({
           mergeMetricBreakdownRows
             ? requestDataColumnSpecs.filter(isRAQIV2TableColumnSpec)
             : undefined,
+          rowsCoverAllBreakdownValues,
         );
         loadUniverseForRowResponses(response.values);
         loadAnnouncementForRowResponses(response.values);
@@ -475,6 +489,7 @@ const AnalyticsDataTable = <TColumnKey extends string>({
       isTotalRowIncluded,
       mergeMetricBreakdownRows,
       requiredBreakdownRows,
+      rowsCoverAllBreakdownValues,
       loadUniverseForRowResponses,
       loadAnnouncementForRowResponses,
     ],

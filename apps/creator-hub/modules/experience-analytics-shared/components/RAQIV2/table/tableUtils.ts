@@ -289,6 +289,13 @@ export const makeRAQITableRequest = async <TColumnKey extends string>(
   isTotalRowIncluded?: boolean,
   requiredBreakdownRows?: RAQIV2BreakdownValue[][],
   mergeBreakdownRowsFromMetricSpecs?: readonly MetricTableColumnSpec<string>[],
+  /**
+   * Set when `request.rows` came from an unbounded query, so they already hold
+   * every value of this column's own breakdown. Filtering to those values would
+   * not change the result, only the query cache key — skipping it lets this
+   * request share the cache entry of the equivalent unfiltered query.
+   */
+  rowsCoverAllBreakdownValues = false,
 ) => {
   const { columnKey: _columnKey, ...specWithoutColumnKey } = dataSpec;
   const { rows } = request;
@@ -297,16 +304,25 @@ export const makeRAQITableRequest = async <TColumnKey extends string>(
   const breakdownValues: RAQIV2BreakdownValue[][] =
     rows.length > 0 ? rows.map((row) => row.data) : []; // Empty for primary column
 
+  const ownBreakdownDimensions = rowsCoverAllBreakdownValues
+    ? (specWithoutColumnKey.breakdown ?? []).filter((dimension): dimension is RAQIV2Dimension =>
+        isValidEnumValue(RAQIV2Dimension, dimension),
+      )
+    : [];
+
   // NOTE(yukihe@20250813): can handle pagination and sort in the future when CAaaS API supports it
   const raqiRequestSpec = {
     ...specWithoutColumnKey,
     filter: expandFiltersToIncludeBreakdownValues(
       specWithoutColumnKey.filter ?? [],
       breakdownValues,
-      // Don't replay TopN pseudo-dimension values as filters on the follow-up
-      // request: the TopN pseudo-dimension stays in `breakdown` and will be
-      // re-resolved by `makeRAQIV2Request`. See `getTopNResolvedDimensions`.
-      getTopNResolvedDimensions(specWithoutColumnKey.breakdown),
+      [
+        // Don't replay TopN pseudo-dimension values as filters on the follow-up
+        // request: the TopN pseudo-dimension stays in `breakdown` and will be
+        // re-resolved by `makeRAQIV2Request`. See `getTopNResolvedDimensions`.
+        ...getTopNResolvedDimensions(specWithoutColumnKey.breakdown),
+        ...ownBreakdownDimensions,
+      ],
     ),
   };
 
