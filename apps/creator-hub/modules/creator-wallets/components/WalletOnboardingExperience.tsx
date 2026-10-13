@@ -30,6 +30,7 @@ import OnboardingOutcomeStep, { type OnboardingOutcome } from './steps/Onboardin
 import PreparationStep from './steps/PreparationStep';
 import TermsAndConditionsStep from './steps/TermsAndConditionsStep';
 import VerifyInformationStep from './steps/VerifyInformationStep';
+import { useWalletSetupTitle } from './WalletOnboardingTitle';
 
 const Copy: Record<string, TranslationDescriptor> = {
   Loading: {
@@ -98,7 +99,15 @@ const WalletOnboardingExperience = () => {
   const { ready, translateDescriptor } = useWalletTranslation();
   const onboardingState = useOnboardingState();
   const { mutateAsync: initializeKycEmbedding } = useInitializeKycEmbedding();
-  const [view, setView] = useState<View>(LandingView);
+  const setIsSetupTitleShown = useWalletSetupTitle();
+  const [view, setViewState] = useState<View>(LandingView);
+  const setView = useCallback(
+    (nextView: View) => {
+      setViewState(nextView);
+      setIsSetupTitleShown(nextView.type === 'step');
+    },
+    [setIsSetupTitleShown],
+  );
   // The legal name row has no backend yet, so its completion only lives for this visit.
   const [isLegalNameAdded, setIsLegalNameAdded] = useState(false);
   const status = onboardingState.data?.onboardingState
@@ -110,8 +119,11 @@ const WalletOnboardingExperience = () => {
   const eligible = onboardingState.data?.eligibility?.eligible;
   const isIneligible = onboardingState.data?.eligibility?.ineligible !== undefined;
 
-  const showStep = useCallback((step: OnboardingStep) => setView({ type: 'step', step }), []);
-  const showLanding = useCallback(() => setView(LandingView), []);
+  const showStep = useCallback(
+    (step: OnboardingStep) => setView({ type: 'step', step }),
+    [setView],
+  );
+  const showLanding = useCallback(() => setView(LandingView), [setView]);
   const goTo = useMemo(
     () =>
       ({
@@ -146,12 +158,12 @@ const WalletOnboardingExperience = () => {
         throw error;
       }
     },
-    [initializeKycEmbedding, queryClient],
+    [initializeKycEmbedding, queryClient, setView],
   );
   const handleKycSuccess = useCallback(() => {
     setView({ type: 'outcome' });
     refreshState();
-  }, [refreshState]);
+  }, [refreshState, setView]);
   const handleStart = useCallback(() => {
     if (status === 'requestedForInformation') {
       openRfi();

@@ -38,11 +38,6 @@ const OnboardingStepLayout = ({
         'Accessible label while a Roblox Wallet setup step loads.',
         translationKey('Label.WalletSetupStepLoading', TranslationNamespace.Wallet),
       ),
-      heading: tPendingTranslation(
-        'Set up your Roblox Wallet',
-        'Heading shown above every Roblox Wallet setup step.',
-        translationKey('Heading.SetUpRobloxWallet', TranslationNamespace.Wallet),
-      ),
       back: tPendingTranslation(
         'Back',
         'Button that returns to the previous Roblox Wallet setup step.',
@@ -76,16 +71,13 @@ const OnboardingStepLayout = ({
   }
 
   return (
-    <div className='flex flex-col items-center gap-xxlarge padding-xxlarge width-full'>
-      <h1 className='text-heading-medium content-emphasis margin-none width-full max-width-[560px]'>
-        {copy.heading}
-      </h1>
+    <div className='flex justify-center padding-xxlarge width-full'>
       <div className='flex flex-col gap-[48px] width-full max-width-[560px]'>
         <div className='flex flex-col gap-xlarge'>
           <div className='flex flex-col'>
-            <h2 className='text-heading-small content-emphasis margin-none padding-bottom-xsmall'>
+            <h1 className='text-heading-small content-emphasis margin-none padding-bottom-xsmall'>
               {title}
-            </h2>
+            </h1>
             <p className='text-body-medium content-default margin-none'>{description}</p>
           </div>
           {children}

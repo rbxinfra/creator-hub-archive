@@ -16,6 +16,7 @@ import {
   TableHeaderCell,
   TableRow,
   VisuallyHidden,
+  type TButtonVariant,
 } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
@@ -83,6 +84,7 @@ interface CallToActionPanelProps {
   body: string;
   primaryActionLabel: string;
   primaryActionDisabled: boolean;
+  primaryActionVariant: TButtonVariant;
   onPrimaryAction: () => void;
   announcementLabel: string;
 }
@@ -95,6 +97,7 @@ const CallToActionPanel = ({
   body,
   primaryActionLabel,
   primaryActionDisabled,
+  primaryActionVariant,
   onPrimaryAction,
   announcementLabel,
 }: CallToActionPanelProps) => (
@@ -109,7 +112,7 @@ const CallToActionPanel = ({
       </div>
       <div className='flex flex-col gap-small width-[280px] max-width-full'>
         <Button
-          variant='Emphasis'
+          variant={primaryActionVariant}
           size='Medium'
           className='width-full'
           onClick={onPrimaryAction}
@@ -484,6 +487,10 @@ const OnboardingLandingPage = ({
     }
   };
 
+  const primaryActionVariant: TButtonVariant = hasApplicationInProgress
+    ? 'SoftEmphasis'
+    : 'Emphasis';
+
   if (!ready) {
     return (
       <div className='flex justify-center padding-xlarge'>
@@ -515,6 +522,7 @@ const OnboardingLandingPage = ({
         body={copy.heroBody}
         primaryActionLabel={primaryActionLabel}
         primaryActionDisabled={primaryActionDisabled}
+        primaryActionVariant={primaryActionVariant}
         onPrimaryAction={handleSetUp}
         announcementLabel={copy.viewAnnouncement}
       />
@@ -627,6 +635,7 @@ const OnboardingLandingPage = ({
         body={copy.heroBody}
         primaryActionLabel={primaryActionLabel}
         primaryActionDisabled={primaryActionDisabled}
+        primaryActionVariant={primaryActionVariant}
         onPrimaryAction={handleSetUp}
         announcementLabel={copy.viewAnnouncement}
       />

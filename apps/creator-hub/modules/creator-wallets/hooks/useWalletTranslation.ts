@@ -64,6 +64,12 @@ export const useWalletTranslation = () => {
             'Heading shown when an embedded wallet verification form fails to load.',
             translationKey('Heading.EmbeddingError', TranslationNamespace.Wallet),
           );
+        case 'Label.KycApplicationFormLoading':
+          return tPendingTranslation(
+            'Loading application form',
+            'Text below the spinner while the identity verification form loads.',
+            translationKey('Label.KycApplicationFormLoading', TranslationNamespace.Wallet),
+          );
         case 'Label.KycLoading':
           return tPendingTranslation(
             'Loading identity verification',

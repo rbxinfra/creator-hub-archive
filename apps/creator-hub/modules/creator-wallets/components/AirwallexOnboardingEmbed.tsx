@@ -45,6 +45,11 @@ const Copy: Record<string, TranslationDescriptor> = {
     key: 'Label.RfiFormLoading',
     description: 'Accessible label while the additional verification form loads.',
   },
+  KycFormLoading: {
+    source: 'Loading application form',
+    key: 'Label.KycApplicationFormLoading',
+    description: 'Text below the spinner while the identity verification form loads.',
+  },
   ErrorTitle: {
     source: 'Something went wrong',
     key: 'Heading.EmbeddingError',
@@ -316,12 +321,17 @@ const AirwallexOnboardingEmbed = ({
         }}
       />
       {isLoading && (
-        <div className='pointer-events-none absolute inset-[0px] flex items-center justify-center'>
+        <div className='pointer-events-none absolute inset-[0px] flex flex-col items-center justify-center gap-medium'>
           <ProgressCircle
             ariaLabel={translateDescriptor(mode === 'kyc' ? Copy.Loading : Copy.RfiLoading)}
             size='Large'
             variant='Indeterminate'
           />
+          {mode === 'kyc' && (
+            <span className='text-body-medium content-default'>
+              {translateDescriptor(Copy.KycFormLoading)}
+            </span>
+          )}
         </div>
       )}
     </div>
