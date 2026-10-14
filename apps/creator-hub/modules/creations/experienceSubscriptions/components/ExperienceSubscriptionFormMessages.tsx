@@ -1,4 +1,4 @@
-import { Fragment, useMemo } from 'react';
+import { useMemo } from 'react';
 import type { FieldError } from 'react-hook-form';
 import { useTranslation } from '@rbx/intl';
 import { Link, Typography } from '@rbx/ui';
@@ -11,12 +11,6 @@ import {
 import LinkType from '../enums/LinkType';
 
 type TTypographyVariant = NonNullable<TTypographyProps['variant']>;
-
-type TExperienceSubscriptionErrorMessageProps = {
-  error: FieldError | undefined;
-  charCount: number;
-  limit: number;
-};
 
 type TExperienceSubscriptionSelecterHelperMessageProps = {
   error: FieldError | undefined;
@@ -32,6 +26,7 @@ export function LearnMoreMessage({ message, type, variant }: TLearnMoreMessagePr
   const { translateHTML } = useTranslation();
 
   const linkUrl = useMemo(() => {
+    // oxlint-disable-next-line typescript/switch-exhaustiveness-check -- default
     switch (type) {
       case LinkType.Pricing:
         return SUBSCRIPTION_LEARN_MORE_PRICING_URL;
@@ -45,6 +40,7 @@ export function LearnMoreMessage({ message, type, variant }: TLearnMoreMessagePr
   }, [type]);
 
   return (
+    // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- intended fallback
     <Typography variant={variant || 'subtitle2'}>
       {translateHTML(message, [
         {
@@ -60,45 +56,6 @@ export function LearnMoreMessage({ message, type, variant }: TLearnMoreMessagePr
         },
       ])}
     </Typography>
-  );
-}
-
-export function ExperienceSubscriptionLimitErrorMessage({
-  error,
-  charCount,
-  limit,
-}: TExperienceSubscriptionErrorMessageProps) {
-  const { translate } = useTranslation();
-
-  return (
-    <Typography variant='subtitle2'>
-      {error && error.message
-        ? translate(error.message)
-        : translate('Label.CharacterCountLimit', {
-            count: charCount.toString(),
-            limit: limit.toString(),
-          })}
-    </Typography>
-  );
-}
-
-export function ExperienceSubscriptionPriceHelperMessage({
-  error,
-}: TExperienceSubscriptionSelecterHelperMessageProps) {
-  const { translate } = useTranslation();
-
-  return (
-    <>
-      {error && error.message ? (
-        <Typography variant='subtitle2'>{translate(error.message)}</Typography>
-      ) : (
-        <Fragment>
-          <Typography variant='subtitle2'>{translate('Label.PriceInfo')}</Typography>
-          <br />
-          <LearnMoreMessage message='Message.PriceAndEarningsInfo' type={LinkType.Pricing} />
-        </Fragment>
-      )}
-    </>
   );
 }
 

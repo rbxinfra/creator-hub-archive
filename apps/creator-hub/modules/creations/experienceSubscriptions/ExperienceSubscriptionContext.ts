@@ -2,7 +2,7 @@ import { createContext } from 'react';
 import type { Money, RevShareStatModel } from '@rbx/client-developer-subscriptions-api/v1';
 import type { GetExperienceSubscriptionResponse } from '@modules/clients/experienceSubscriptions';
 
-export interface ExperienceSubscriptionContext {
+interface ExperienceSubscriptionContext {
   experienceSubscriptionDetails?: GetExperienceSubscriptionResponse;
   usedSubscriptionNames: string[];
   isExperienceSubscriptionLoading: boolean;

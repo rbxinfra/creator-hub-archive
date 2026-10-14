@@ -128,18 +128,6 @@ const useSubscriptionFormStyles = makeStyles()((theme) => {
       fontWeight: 700,
       marginBottom: 8,
     },
-    radioButtonOptionText: {
-      fontWeight: 700,
-      marginBottom: 2,
-    },
-    boldBodyText: {
-      fontWeight: 700,
-    },
-    checkboxIconContainer: {
-      width: 32,
-      display: 'flex',
-      justifyContent: 'flex-start',
-    },
     optionalSubSectionContainer: (() => {
       const marginLeft = 36;
       return {

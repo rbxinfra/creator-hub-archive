@@ -21,7 +21,6 @@ import {
   SUBSCRIPTION_TERMS_OF_USE,
 } from '@modules/miscellaneous/common/constants/linkConstants';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
-import { ConfigureSubscriptionRegisterOptions } from '../../constants/ConfigureSubscriptionRegisterOptions';
 import type { CreateSubscriptionFormType } from '../../constants/CreateSubscriptionRegisterConstants';
 import { MinimumRobuxPriceForSubscription } from '../../constants/CreateSubscriptionRegisterConstants';
 import getPriceChangeCooldownErrorArgs from '../../utils/getPriceChangeCooldownErrorArgs';
@@ -182,7 +181,7 @@ const ConfigureExperienceSubscriptionFormV2 = ({
   );
 
   useEffect(() => {
-    register('file', ConfigureSubscriptionRegisterOptions.file);
+    register('file');
   }, [register]);
 
   const handleFileChange = useCallback(

@@ -1,6 +1,6 @@
-import { Fragment, useCallback, useState } from 'react';
+import { useCallback, useState } from 'react';
 import type { SubmitHandler } from 'react-hook-form';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import type { ErrorResponse } from '@rbx/client-developer-subscriptions-api/v1';
 import { FailureReason } from '@rbx/client-developer-subscriptions-api/v1';
 import {
@@ -70,7 +70,7 @@ function ShortenedExperienceNameModal({
     classes: { createButton, inputFormPadding },
   } = useSubscriptionFormStyles();
 
-  const { formState, handleSubmit, watch, control, setValue, setError } =
+  const { formState, handleSubmit, control, setValue, setError } =
     useForm<ShortenedExperienceNameModalFormType>({
       mode: FormMode.OnTouched,
       reValidateMode: FormMode.OnChange,
@@ -81,7 +81,7 @@ function ShortenedExperienceNameModal({
       shouldUnregister: true,
     });
   const { isSubmitting, errors, isValid, isValidating } = formState;
-  const name = watch('name');
+  const name = useWatch<ShortenedExperienceNameModalFormType, 'name'>({ control, name: 'name' });
   const [editMode, setEditMode] = useState(false);
 
   const handleFormSubmit: SubmitHandler<ShortenedExperienceNameModalFormType> = useCallback(
@@ -102,8 +102,10 @@ function ShortenedExperienceNameModal({
           return;
         }
 
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Response.json() is untyped; the API returns an ErrorResponse body on failure
         const d = (await errorResponse?.json()) as ErrorResponse;
 
+        // oxlint-disable-next-line typescript/switch-exhaustiveness-check -- only name-specific failures need handling; the default case covers the rest
         switch (d.failureReason) {
           case FailureReason.ShortenedNameModerated:
             setValue('name', d.hint ?? data.name);
@@ -120,8 +122,6 @@ function ShortenedExperienceNameModal({
             showCenterMsg(translate('Error.UnknownSubscriptionError'), false);
         }
       }
-
-      return;
     },
     [onSuccess, setError, setValue, showCenterMsg, translate, universeId],
   );
@@ -197,7 +197,7 @@ function ShortenedExperienceNameModal({
                       {errors.name && errors.name.message ? (
                         translate(errors.name.message)
                       ) : (
-                        <Fragment>
+                        <>
                           {editMode &&
                             `${translate('Label.CharacterCountLimit', {
                               count: field.value.length.toString(),
@@ -206,7 +206,7 @@ function ShortenedExperienceNameModal({
                             })}. ${translate('Message.UniqueNames')}\n${translate(
                               'Message.AllowedSENCharacters',
                             )}`}
-                        </Fragment>
+                        </>
                       )}
                     </Typography>
                   }

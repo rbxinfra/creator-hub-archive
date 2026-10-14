@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ProductStatusType } from '@rbx/client-developer-subscriptions-api/v1';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import {
@@ -49,7 +49,7 @@ function ItemCardExperienceSubscriptionTakeOffSaleButton({
   );
 
   const handleRadioChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const radioOption = (event.target as HTMLInputElement).value;
+    const radioOption = event.target.value;
     const radioVal = radioOption === 'true';
     setCancelRenewalsRadio(radioVal);
   };

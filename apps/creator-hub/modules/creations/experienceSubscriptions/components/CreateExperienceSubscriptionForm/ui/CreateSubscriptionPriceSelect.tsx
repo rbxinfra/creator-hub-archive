@@ -8,7 +8,7 @@ import type { CreateSubscriptionFormType } from '../../../constants/CreateSubscr
 import { CreateSubscriptionRegisterOptions } from '../../../constants/CreateSubscriptionRegisterConstants';
 import showMenuBelowSelector from '../../../utils/styles';
 
-export type TCreateSubscriptionPriceSelectProps = {
+type TCreateSubscriptionPriceSelectProps = {
   control: Control<CreateSubscriptionFormType>;
   errors: FieldErrors<CreateSubscriptionFormType>;
   priceTierMap?: Record<string, Money>;

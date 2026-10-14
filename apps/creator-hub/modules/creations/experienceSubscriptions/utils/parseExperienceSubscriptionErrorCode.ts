@@ -1,7 +1,7 @@
 import type { ErrorResponse } from '@rbx/client-developer-subscriptions-api/v1';
 import experienceSubscriptionsFailureReasonToDescription from '../constants/ExperienceSubscriptionErrorDescription';
 
-export type ParsedExperienceSubscriptionError = {
+type ParsedExperienceSubscriptionError = {
   errorKey: string;
   errorObject?: ErrorResponse;
 };
