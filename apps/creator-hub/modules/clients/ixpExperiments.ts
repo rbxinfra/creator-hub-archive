@@ -152,14 +152,6 @@ export type TalentHubParameterResults = {
   [TalentHubParameters.EnableTalentHubV2M2]: number | boolean | null;
 };
 
-export enum StarterPlaceParameters {
-  StarterPlaceTemplateId = 'starterPlaceTemplateId',
-}
-
-export type StarterPlaceParameterResults = {
-  [StarterPlaceParameters.StarterPlaceTemplateId]: number | null;
-};
-
 export enum CreatorSuccessOrganizationsParameters {}
 
 export type CreatorSuccessOrganizationsParameterResults = {};
@@ -208,7 +200,6 @@ export enum IXPLayers {
   CreatorHubPublishing = 'CreatorHub.Publishing.UserId',
   LicenseManager = 'CreatorDashboard.LicenseManager',
   RightsManager = 'CreatorDashboard.RightsManager',
-  StarterPlaceCreation = 'CRK.StarterPlace.StarterPlaceCreation',
   CreatorSuccessOrganizations = 'CreatorSuccess.OrganizationsV2',
   CreatorHubDocumentationSearch = 'CreatorHub.CreatorDocumentation.Search.UserId',
   CreatorHubCreationsPermission = 'CreatorHub.Creations.Permission',
@@ -258,7 +249,6 @@ const IXPParameters: Record<IXPLayers, IXPParamEnum> = {
   [IXPLayers.CreatorHubPublishing]: CreatorHubPublishingParameters,
   [IXPLayers.LicenseManager]: LicenseManagerParameters,
   [IXPLayers.RightsManager]: RightsManagerParameters,
-  [IXPLayers.StarterPlaceCreation]: StarterPlaceParameters,
   [IXPLayers.CreatorSuccessOrganizations]: CreatorSuccessOrganizationsParameters,
   [IXPLayers.CreatorHubDocumentationSearch]: CreatorHubDocumentationSearchUserIdParameters,
   [IXPLayers.CreatorHubCreationsPermission]: CreatorHubCreationsPermissionParameters,
@@ -281,7 +271,6 @@ export type TIXPParameterResults = {
   [IXPLayers.CreatorHubPublishing]: CreatorHubPublishingParameterResults;
   [IXPLayers.LicenseManager]: LicenseManagerParameterResults;
   [IXPLayers.RightsManager]: RightsManagerParameterResults;
-  [IXPLayers.StarterPlaceCreation]: StarterPlaceParameterResults;
   [IXPLayers.CreatorSuccessOrganizations]: CreatorSuccessOrganizationsParameterResults;
   [IXPLayers.CreatorHubDocumentationSearch]: CreatorHubDocumentationSearchUserIdParameterResults;
   [IXPLayers.CreatorHubCreationsPermission]: CreatorHubCreationsPermissionParameterResults;

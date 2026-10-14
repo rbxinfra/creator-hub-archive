@@ -63,9 +63,6 @@ export const studioLogoSvg = {
   light: `https://cdn.foundation.${process.env.robloxSiteDomain}/current/StudioLogo-Light.svg`,
   dark: `https://cdn.foundation.${process.env.robloxSiteDomain}/current/StudioLogo-Dark.svg`,
 } as const;
-export const yourPlaceImage = `${ASSET_BASE_PATH}/your_place_thumbnail.webp`;
-export const yourPlaceThumbnail = `${ASSET_BASE_PATH}/your_place_thumbnail.png`;
-export const yourPlaceIcon = `${ASSET_BASE_PATH}/your_place_icon.png`;
 export const youtubeHash = 'vIiVbFiDbBE';
 
 // Opportunities

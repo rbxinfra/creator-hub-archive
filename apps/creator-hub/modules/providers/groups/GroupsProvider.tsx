@@ -1,10 +1,11 @@
 import type { FunctionComponent } from 'react';
 import React, { useEffect, useContext, createContext, useMemo, useCallback } from 'react';
 import { useRobloxAuthentication as useAuthentication } from '@rbx/auth';
+import type { Group as TGroup } from '@rbx/client-creator-home-api/v1';
 import { useLocalStorage } from '@rbx/react-utilities';
-import type { TGroup } from '@modules/react-query/creatorHome';
-import { useGetGroupsList } from '@modules/react-query/creatorHome';
+import useGetGroupsList from '@modules/react-query/creatorHome/creatorHomeQueries';
 import calculatePriorityValue from './utils/calculatePriorityValue';
+import isCachedGroupList from './utils/isCachedGroupList';
 
 type GroupData = Record<
   string,
@@ -67,7 +68,7 @@ export const GroupsProvider: FunctionComponent<React.PropsWithChildren> = ({ chi
   const setCurrentGroup = useCallback(
     (id: number | null) => {
       setCurrentGroupId(id);
-      const key = id === null ? 'user' : id;
+      const key = id ?? 'user';
       setGroupData((prev) => {
         const current = {
           lastSelected: Date.now(),
@@ -105,9 +106,9 @@ export const GroupsProvider: FunctionComponent<React.PropsWithChildren> = ({ chi
     }
 
     try {
-      return typeof cachedGroups === 'string'
-        ? (JSON.parse(cachedGroups) as TGroup[])
-        : cachedGroups;
+      const parsedGroups: unknown =
+        typeof cachedGroups === 'string' ? JSON.parse(cachedGroups) : cachedGroups;
+      return isCachedGroupList(parsedGroups) ? parsedGroups : [];
     } catch {
       return [];
     }

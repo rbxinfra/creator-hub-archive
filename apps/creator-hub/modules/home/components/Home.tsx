@@ -12,7 +12,6 @@ import {
   type CreatorUpdatesChangelogPost,
 } from '@modules/clients/creatorUpdatesApi';
 import unifiedLoggerClient from '@modules/eventStream/unifiedLoggerClient';
-import useStarterPlace from '@modules/landing/sections/hooks/useStarterPlace';
 import {
   useCreateOrUpdateGenericCreatorSettings,
   useGetGenericCreatorSetting,
@@ -91,11 +90,6 @@ const Home: FunctionComponent = () => {
   const { data: currentLastViewedDate, isFetched: isFetchedLastViewedDate } =
     useGetGenericCreatorSetting(userId, GenericCreatorSettingType.HubHomeLastViewedDate);
 
-  const {
-    enableStarterPlace,
-    starterPlaceTemplateId,
-    isFetched: isFetchedStarterPlaceCreation,
-  } = useStarterPlace();
   const { show: showOpportunities } = useShowOpportunities();
   const knowledgeFeedRobloxSiteDomain =
     process.env.buildTarget !== 'luobu' &&
@@ -103,14 +97,8 @@ const Home: FunctionComponent = () => {
       ? process.env.robloxSiteDomain
       : null;
 
-  const shouldProceedWithUpdateSettingsLastViewedDate = useMemo(
-    () =>
-      isFetchedUserAuthentication &&
-      userId &&
-      isFetchedLastViewedDate &&
-      isFetchedStarterPlaceCreation,
-    [isFetchedUserAuthentication, userId, isFetchedLastViewedDate, isFetchedStarterPlaceCreation],
-  );
+  const shouldProceedWithUpdateSettingsLastViewedDate =
+    isFetchedUserAuthentication && Boolean(userId) && isFetchedLastViewedDate;
   const announcements = useMemo<TDevForumAnnouncement[] | null>(() => {
     if (changelogPosts === null || !isFetchedLastViewedDate) {
       return null;
@@ -176,11 +164,7 @@ const Home: FunctionComponent = () => {
       <ExperienceProvider context={context} window={analyticsTimeWindowInDays}>
         <div className={homeLayoutClassName}>
           <div className={classes.mainColumn}>
-            <OnboardingContainer
-              starterPlaceTemplateId={starterPlaceTemplateId}
-              isFetchedStarterPlaceCreation={isFetchedStarterPlaceCreation}
-              isCreatePlaceEnabled={enableStarterPlace}
-            />
+            <OnboardingContainer />
             <HomeUnifiedAlertBanner />
             <AudienceReachGrowthOpportunitiesBanner />
             <BannerContainer />

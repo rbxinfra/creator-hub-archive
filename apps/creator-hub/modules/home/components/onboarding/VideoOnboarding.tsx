@@ -12,10 +12,6 @@ import {
   Typography,
   makeStyles,
 } from '@rbx/ui';
-import type {
-  StarterPlaceParameterResults,
-  StarterPlaceParameters,
-} from '@modules/clients/ixpExperiments';
 import { downloadStudioDirectDownloadEventModel } from '@modules/eventStream/constants/eventConstants';
 import { useEventTrackerProvider } from '@modules/eventStream/eventTrackerProvider';
 import { Flex, YoutubeVideo } from '@modules/miscellaneous/components';
@@ -25,7 +21,6 @@ import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { creatorHub } from '@modules/miscellaneous/urls';
 import { youtubeHash, studioLogoSvg } from '../../constants/assetConstants';
 import Card from '../common/Card';
-import CreatePlaceCard from './CreatePlaceCard';
 import styles from './VideoOnboarding.module.css';
 
 const AUTOPLAY_OPTIONS = { playerVars: { autoplay: 1 } } as const;
@@ -37,13 +32,6 @@ const useStyles = makeStyles()((theme) => ({
     height: 40,
     top: 24,
     right: 24,
-  },
-  closeIconPlaceCard: {
-    position: 'absolute',
-    width: 40,
-    height: 40,
-    top: 4,
-    right: 4,
   },
   textContainer: {
     padding: 24,
@@ -128,16 +116,10 @@ const useStyles = makeStyles()((theme) => ({
 
 interface VideoOnboardingCardProps {
   onDismiss: () => void;
-  starterPlaceTemplateId: StarterPlaceParameterResults[StarterPlaceParameters.StarterPlaceTemplateId];
-  isFetchedStarterPlaceCreation: boolean;
-  isCreatePlaceEnabled: boolean;
 }
 
 const VideoOnboardingCard: FunctionComponent<React.PropsWithChildren<VideoOnboardingCardProps>> = ({
   onDismiss,
-  starterPlaceTemplateId,
-  isFetchedStarterPlaceCreation,
-  isCreatePlaceEnabled,
 }) => {
   const { isCompatible, getStudioDownloadUrlAsync } = useStudio();
   const { trackerClient } = useEventTrackerProvider();
@@ -147,7 +129,6 @@ const VideoOnboardingCard: FunctionComponent<React.PropsWithChildren<VideoOnboar
   // Defer mounting the YouTube iframe until the user clicks play to keep home page LCP fast.
   const [isVideoMounted, setIsVideoMounted] = useState(false);
   const { themeMode } = useThemeMode();
-  const shouldShowCreatePlace = !isCompatible && isCreatePlaceEnabled;
 
   const {
     classes: {
@@ -156,7 +137,6 @@ const VideoOnboardingCard: FunctionComponent<React.PropsWithChildren<VideoOnboar
       description,
       tileContainer,
       closeIcon,
-      closeIconPlaceCard,
       videoCard,
       videoCardVideo,
       studioCard,
@@ -174,31 +154,6 @@ const VideoOnboardingCard: FunctionComponent<React.PropsWithChildren<VideoOnboar
   const handleVideoActivate = useCallback(() => {
     setIsVideoMounted(true);
   }, []);
-
-  if (!isFetchedStarterPlaceCreation) {
-    return null;
-  }
-
-  if (shouldShowCreatePlace) {
-    return (
-      <Card ref={ref}>
-        <IconButton
-          onClick={() => {
-            onConvert('clickOnboardingCloseIcon');
-            onDismiss();
-          }}
-          classes={{ root: closeIconPlaceCard }}
-          color='secondary'
-          aria-label='close'
-          size='large'>
-          <CloseIcon fontSize='medium' />
-        </IconButton>
-        <Flex classes={{ root: tileContainer }}>
-          <CreatePlaceCard starterPlaceTemplateId={starterPlaceTemplateId} onConvert={onConvert} />
-        </Flex>
-      </Card>
-    );
-  }
 
   return (
     <Card ref={ref}>
@@ -233,6 +188,7 @@ const VideoOnboardingCard: FunctionComponent<React.PropsWithChildren<VideoOnboar
               onPlay={onPlay}
             />
           ) : (
+            // oxlint-disable-next-line react/forbid-elements -- pre-existing click-to-load video facade; a Foundation Button would impose its own chrome over the thumbnail.
             <button
               type='button'
               onClick={handleVideoActivate}

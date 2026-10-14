@@ -3,10 +3,6 @@ import React, { useState } from 'react';
 import { withTranslation } from '@rbx/intl';
 import { makeStyles } from '@rbx/ui';
 import { useAuthentication } from '@modules/authentication/providers';
-import type {
-  StarterPlaceParameterResults,
-  StarterPlaceParameters,
-} from '@modules/clients/ixpExperiments';
 import unifiedLoggerClient from '@modules/eventStream/unifiedLoggerClient';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import {
@@ -32,17 +28,7 @@ const useStyles = makeStyles()({
   },
 });
 
-interface OnboardingContainerProps {
-  starterPlaceTemplateId: StarterPlaceParameterResults[StarterPlaceParameters.StarterPlaceTemplateId];
-  isFetchedStarterPlaceCreation: boolean;
-  isCreatePlaceEnabled: boolean;
-}
-
-const OnboardingContainer: FunctionComponent<React.PropsWithChildren<OnboardingContainerProps>> = ({
-  starterPlaceTemplateId,
-  isFetchedStarterPlaceCreation,
-  isCreatePlaceEnabled,
-}) => {
+const OnboardingContainer: FunctionComponent = () => {
   const { user } = useAuthentication();
   const {
     classes: { section, dismissedSection },
@@ -66,9 +52,6 @@ const OnboardingContainer: FunctionComponent<React.PropsWithChildren<OnboardingC
     });
     unifiedLoggerClient.logClickEvent({
       eventName: 'dismissOnboardingBanner',
-      parameters: {
-        starterPlaceTemplateId: starterPlaceTemplateId?.toString() ?? '',
-      },
     });
   };
 
@@ -78,12 +61,7 @@ const OnboardingContainer: FunctionComponent<React.PropsWithChildren<OnboardingC
 
   return (
     <Section classes={{ root: cx(section, { [dismissedSection]: dismissed }) }}>
-      <VideoOnboarding
-        onDismiss={onDismiss}
-        starterPlaceTemplateId={starterPlaceTemplateId}
-        isFetchedStarterPlaceCreation={isFetchedStarterPlaceCreation}
-        isCreatePlaceEnabled={isCreatePlaceEnabled}
-      />
+      <VideoOnboarding onDismiss={onDismiss} />
     </Section>
   );
 };

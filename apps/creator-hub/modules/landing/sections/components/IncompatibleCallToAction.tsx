@@ -7,9 +7,7 @@ import { captureLandingPageEvent } from '../utils/eventUtils';
 import useStudioStyles from './StudioV2.styles';
 
 const { docs } = creatorHub;
-const IncompatibleCallToAction: FunctionComponent<{ shouldShowCreatePlace: boolean }> = ({
-  shouldShowCreatePlace,
-}) => {
+const IncompatibleCallToAction: FunctionComponent = () => {
   const { translate } = useTranslation();
   const {
     classes: { buttonLarge },
@@ -27,9 +25,7 @@ const IncompatibleCallToAction: FunctionComponent<{ shouldShowCreatePlace: boole
           window.open(docs.getSettingUpStudioUrl(), '_self');
         }, 100);
       }}>
-      {shouldShowCreatePlace
-        ? translate('Action.GetRobloxStudio')
-        : translate('Action.StartCreating')}
+      {translate('Action.StartCreating')}
     </Button>
   );
 };

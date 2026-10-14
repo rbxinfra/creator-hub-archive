@@ -115,11 +115,6 @@ const useStudioStyles = makeStyles()((theme) => ({
       marginBottom: 16,
     },
   },
-
-  link: {
-    color: theme.palette.content.standard,
-    textDecoration: 'none',
-  },
 }));
 
 export default useStudioStyles;
