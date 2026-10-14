@@ -26,7 +26,7 @@ import { useTablePagination } from '@modules/monetization-shared/table-v1/useTab
 import { useTokenizedSearch } from '@modules/monetization-shared/useTokenizedSearch';
 import { useDeveloperProducts } from '../hooks/useDeveloperProducts';
 import { BULK_UPDATE_LIMIT } from '../queries/constants';
-import { useBatchUpdateDeveloperProductsManagedPricing } from '../queries/useBatchUpdateDeveloperProductsManagedPricing';
+import { useBatchUpdateDeveloperProducts } from '../queries/useBatchUpdateDeveloperProducts';
 import type { DeveloperProductConfig } from '../types';
 import { sortDeveloperProducts } from '../utils/sortDeveloperProducts';
 import DeveloperProductsActionBarV2 from './DeveloperProductsActionBarV2';
@@ -113,7 +113,7 @@ function DeveloperProductsTable({
   const [isBulkUpdatePending, setIsBulkUpdatePending] = useState<boolean>(false);
 
   const { mutateAsync: batchUpdateManagedPricing, isPending: isBatchUpdateManagedPricingPending } =
-    useBatchUpdateDeveloperProductsManagedPricing(
+    useBatchUpdateDeveloperProducts(
       { universeId },
       {
         onPartialFailure: (errors, { productIds }) => {
@@ -146,7 +146,7 @@ function DeveloperProductsTable({
 
       try {
         const { errors } = await batchUpdateManagedPricing(
-          { productIds, enabled },
+          { productIds, enabled, property: 'isManagedPricingEnabled' },
           { onSuccess: selectionStore.reset },
         );
 

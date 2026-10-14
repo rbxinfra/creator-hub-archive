@@ -22,7 +22,7 @@ import type { TTableControlsProps } from '@modules/monetization-shared/table-v1/
 import { useCurrentPage } from '@modules/monetization-shared/table-v1/useCurrentPage';
 import { useTablePagination } from '@modules/monetization-shared/table-v1/useTablePagination';
 import { useTokenizedSearch } from '@modules/monetization-shared/useTokenizedSearch';
-import { useBatchUpdateGamePassesManagedPricing } from '../queries/useBatchUpdateGamePassesManagedPricing';
+import { useBatchUpdateGamePasses } from '../queries/useBatchUpdateGamePasses';
 import type { GamePass } from '../types';
 import { sortPasses } from '../utils/sortPasses';
 import PassesActionBarV2 from './PassesActionBarV2';
@@ -97,7 +97,7 @@ function PassesTable({
   );
 
   const { mutateAsync: batchUpdateManagedPricing, isPending: isBatchUpdateManagedPricingPending } =
-    useBatchUpdateGamePassesManagedPricing(
+    useBatchUpdateGamePasses(
       { universeId },
       {
         onPartialFailure: (errors, { passIds }) => {
@@ -116,7 +116,7 @@ function PassesTable({
       setIsBulkUpdatePending(true);
       try {
         const { errors } = await batchUpdateManagedPricing(
-          { passIds, enabled },
+          { passIds, enabled, property: 'isManagedPricingEnabled' },
           { onSuccess: selectionStore.reset },
         );
 

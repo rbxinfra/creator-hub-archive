@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { GetManagedPricingStatusResponse } from '@rbx/client-price-configuration-api/v1';
-import { useBatchUpdateGamePassesManagedPricing } from '@modules/passes/queries/useBatchUpdateGamePassesManagedPricing';
+import { useBatchUpdateGamePasses } from '@modules/passes/queries/useBatchUpdateGamePasses';
 import { listAllPassesForUniverseQueryOptions } from '@modules/passes/queries/useListAllPassesForUniverse';
 import {
   isEligibleForManagedPricing,
@@ -29,7 +29,7 @@ export function useOnboardManagedPricing({ universeId }: UseOnboardManagedPricin
   const { mutateAsync: acceptManagedPricing, isPending: isAcceptPending } =
     useAcceptManagedPricing();
   const { mutateAsync: batchUpdateGamePasses, isPending: isBatchUpdatePending } =
-    useBatchUpdateGamePassesManagedPricing({ universeId });
+    useBatchUpdateGamePasses({ universeId });
 
   const onboardManagedPricing = useCallback(
     async ({ enableEligiblePasses = false }: OnboardOptions = {}) => {
@@ -50,6 +50,7 @@ export function useOnboardManagedPricing({ universeId }: UseOnboardManagedPricin
             const { errors } = await batchUpdateGamePasses({
               passIds: eligiblePassIds,
               enabled: true,
+              property: 'isManagedPricingEnabled',
             });
 
             updatedItemsCount = eligiblePassIds.length - (errors?.length ?? 0);

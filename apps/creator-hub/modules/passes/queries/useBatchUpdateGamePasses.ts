@@ -1,22 +1,38 @@
 import { useMutation, type UseMutationOptions, type QueryClient } from '@tanstack/react-query';
-import {
+import type {
+  GamePassBulkUpdateResponse,
+  GamePassChangedProperties,
+  GamePassConfigV2,
   GamePassProperty,
-  type GamePassBulkUpdateResponse,
-  type GamePassConfigV2,
-  type GamePassUpdateError,
+  GamePassUpdateError,
 } from '@rbx/client-game-passes-http-service/v1';
 import passesClient, { type BatchGetGamePassConfigsResponse } from '@modules/clients/passes';
 import { executeBatchedUpdates } from '@modules/monetization-shared/batch-updates';
-import { hasManagedPricingEnabled } from '../utils/passesUtils';
 import {
   gamePassKeys,
   matchesGamePassBatchConfigsQuery,
   matchesGamePassListAllQuery,
 } from './constants';
 
+type BooleanConfigKey = {
+  [K in keyof GamePassConfigV2]-?: NonNullable<GamePassConfigV2[K]> extends boolean ? K : never;
+}[keyof GamePassConfigV2];
+
+// Really unfortunate that we have to map it like this due to how game-passes-http-service is set up
+const GAME_PASS_PROPERTY_FIELDS = {
+  isManagedPricingEnabled: { name: 'ManagedPricing', request: 'managedPricing' },
+  isTrialEnabled: { name: 'Trial', request: 'trial' },
+  isArchived: { name: 'Archived', request: 'archived' },
+} as const satisfies Partial<
+  Record<BooleanConfigKey, { name: GamePassProperty; request: keyof GamePassChangedProperties }>
+>;
+
+export type GamePassBatchProperty = keyof typeof GAME_PASS_PROPERTY_FIELDS;
+
 type MutationVariables = {
   passIds: number[];
   enabled: boolean;
+  property: GamePassBatchProperty;
 };
 
 type Options = Omit<
@@ -31,20 +47,23 @@ type Options = Omit<
 
 const DEFAULT_BATCH_LIMIT = 30;
 
-async function bulkUpdateManagedPricingForPasses({
+async function bulkUpdateGamePasses({
   universeId,
   passIds,
   enabled,
+  property,
 }: {
   universeId: number;
   passIds: number[];
   enabled: boolean;
+  property: GamePassBatchProperty;
 }): Promise<GamePassBulkUpdateResponse> {
+  const { name, request } = GAME_PASS_PROPERTY_FIELDS[property];
   const updates = passIds.map((gamePassId) => ({
     gamePassId,
-    changedPropertyNames: [GamePassProperty.ManagedPricing],
+    changedPropertyNames: [name],
     changedProperties: {
-      managedPricing: enabled,
+      [request]: enabled,
     },
   }));
 
@@ -71,22 +90,24 @@ async function bulkUpdateManagedPricingForPasses({
   );
 }
 
-function setPassManagedPricing(
+function setPassProperty(
   pass: Readonly<GamePassConfigV2>,
+  property: GamePassBatchProperty,
   enabled: boolean,
 ): GamePassConfigV2 {
-  if (hasManagedPricingEnabled(pass) === enabled) {
+  if ((pass[property] ?? false) === enabled) {
     return pass;
   }
-  return { ...pass, isManagedPricingEnabled: enabled };
+  return { ...pass, [property]: enabled };
 }
 
-export function updatePassesManagedPricingQueryData(params: {
+export function updatePassesPropertyQueryData(params: {
   oldData: GamePassConfigV2[] | undefined;
   updatedPassIds: Set<number>;
+  property: GamePassBatchProperty;
   enabled: boolean;
 }): GamePassConfigV2[] | undefined {
-  const { oldData, updatedPassIds, enabled } = params;
+  const { oldData, updatedPassIds, property, enabled } = params;
   if (!oldData) {
     return undefined;
   }
@@ -99,7 +120,7 @@ export function updatePassesManagedPricingQueryData(params: {
     if (!updatedPassIds.has(pass.gamePassId)) {
       return pass;
     }
-    const updated = setPassManagedPricing(pass, enabled);
+    const updated = setPassProperty(pass, property, enabled);
     if (updated !== pass) {
       hasUpdates = true;
     }
@@ -109,12 +130,13 @@ export function updatePassesManagedPricingQueryData(params: {
   return hasUpdates ? updatedData : oldData;
 }
 
-export function updateBatchGetGamePassesManagedPricingQueryData(params: {
+export function updateBatchGetGamePassesPropertyQueryData(params: {
   oldData: BatchGetGamePassConfigsResponse | undefined;
   updatedPassIds: Set<number>;
+  property: GamePassBatchProperty;
   enabled: boolean;
 }): BatchGetGamePassConfigsResponse | undefined {
-  const { oldData, updatedPassIds, enabled } = params;
+  const { oldData, updatedPassIds, property, enabled } = params;
   if (!oldData?.gamePasses) {
     return oldData;
   }
@@ -127,7 +149,7 @@ export function updateBatchGetGamePassesManagedPricingQueryData(params: {
     if (!updatedPassIds.has(pass.gamePassId)) {
       return pass;
     }
-    const updated = setPassManagedPricing(pass, enabled);
+    const updated = setPassProperty(pass, property, enabled);
     if (updated !== pass) {
       hasUpdates = true;
     }
@@ -137,35 +159,38 @@ export function updateBatchGetGamePassesManagedPricingQueryData(params: {
   return hasUpdates ? { ...oldData, gamePasses: updatedPasses } : oldData;
 }
 
-export function updateGamePassConfigManagedPricingQueryData(params: {
+export function updateGamePassConfigPropertyQueryData(params: {
   oldData: GamePassConfigV2 | undefined;
+  property: GamePassBatchProperty;
   enabled: boolean;
 }): GamePassConfigV2 | undefined {
-  const { oldData, enabled } = params;
+  const { oldData, property, enabled } = params;
   if (!oldData) {
     return undefined;
   }
-  return setPassManagedPricing(oldData, enabled);
+  return setPassProperty(oldData, property, enabled);
 }
 
 /**
  * High-level cache writer: updates all game pass cache layers
  * (list, batch-get, individual config) for the given pass IDs.
  */
-export function setGamePassManagedPricingCaches(params: {
+export function setGamePassPropertyCaches(params: {
   queryClient: QueryClient;
   universeId: number;
   updatedPassIds: Set<number>;
+  property: GamePassBatchProperty;
   enabled: boolean;
 }): void {
-  const { queryClient, universeId, updatedPassIds, enabled } = params;
+  const { queryClient, universeId, updatedPassIds, property, enabled } = params;
 
   queryClient.setQueriesData<GamePassConfigV2[]>(
     { predicate: (query) => matchesGamePassListAllQuery(query, universeId) },
     (oldData) =>
-      updatePassesManagedPricingQueryData({
+      updatePassesPropertyQueryData({
         oldData,
         updatedPassIds,
+        property,
         enabled,
       }),
   );
@@ -173,17 +198,19 @@ export function setGamePassManagedPricingCaches(params: {
   queryClient.setQueriesData<BatchGetGamePassConfigsResponse>(
     { predicate: (query) => matchesGamePassBatchConfigsQuery(query, universeId) },
     (oldData) =>
-      updateBatchGetGamePassesManagedPricingQueryData({
+      updateBatchGetGamePassesPropertyQueryData({
         oldData,
         updatedPassIds,
+        property,
         enabled,
       }),
   );
 
   updatedPassIds.forEach((passId) => {
     queryClient.setQueryData<GamePassConfigV2>(gamePassKeys.config(universeId, passId), (oldData) =>
-      updateGamePassConfigManagedPricingQueryData({
+      updateGamePassConfigPropertyQueryData({
         oldData,
+        property,
         enabled,
       }),
     );
@@ -191,17 +218,16 @@ export function setGamePassManagedPricingCaches(params: {
 }
 
 /**
- * Batch-updates the managed pricing status for game passes.
+ * Batch-updates a single boolean property (managed pricing, trial, or archived) for game passes.
  */
-export function useBatchUpdateGamePassesManagedPricing(
+export function useBatchUpdateGamePasses(
   { universeId }: { universeId: number },
   { onSuccess, onPartialFailure, ...options }: Options = {},
 ) {
   return useMutation({
     mutationKey: gamePassKeys.batchUpdate(universeId),
-    mutationFn: async ({ passIds, enabled }): Promise<GamePassBulkUpdateResponse> => {
-      return bulkUpdateManagedPricingForPasses({ universeId, passIds, enabled });
-    },
+    mutationFn: ({ passIds, enabled, property }): Promise<GamePassBulkUpdateResponse> =>
+      bulkUpdateGamePasses({ universeId, passIds, enabled, property }),
     onSuccess: (response, variables, onSuccessResult, context) => {
       const updatedPassIds = new Set(variables.passIds);
 
@@ -211,12 +237,20 @@ export function useBatchUpdateGamePassesManagedPricing(
         errors.forEach((error) => updatedPassIds.delete(error.gamePassId));
       }
 
-      setGamePassManagedPricingCaches({
+      setGamePassPropertyCaches({
         queryClient: context.client,
         universeId,
         updatedPassIds,
+        property: variables.property,
         enabled: variables.enabled,
       });
+
+      // List queries are filtered by isArchived, so archived passes need to move between lists.
+      if (variables.property === 'isArchived' && updatedPassIds.size > 0) {
+        void context.client.invalidateQueries({
+          predicate: (query) => matchesGamePassListAllQuery(query, universeId),
+        });
+      }
 
       onSuccess?.(response, variables, onSuccessResult, context);
     },

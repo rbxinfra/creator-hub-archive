@@ -1,11 +1,11 @@
 import { useCallback, useMemo } from 'react';
 import { useIsMutating } from '@tanstack/react-query';
 import { developerProductKeys } from '@modules/developer-products/queries/constants';
-import { useBatchUpdateDeveloperProductsManagedPricing } from '@modules/developer-products/queries/useBatchUpdateDeveloperProductsManagedPricing';
+import { useBatchUpdateDeveloperProducts } from '@modules/developer-products/queries/useBatchUpdateDeveloperProducts';
 import { noop } from '@modules/monetization-shared/noop';
 import { useStableCallback } from '@modules/monetization-shared/useStableCallback';
 import { gamePassKeys } from '@modules/passes/queries/constants';
-import { useBatchUpdateGamePassesManagedPricing } from '@modules/passes/queries/useBatchUpdateGamePassesManagedPricing';
+import { useBatchUpdateGamePasses } from '@modules/passes/queries/useBatchUpdateGamePasses';
 import type { ManagedProduct, ManagedProductType } from '../../types';
 
 export type ManagedProductUpdateError = {
@@ -49,10 +49,10 @@ export function useBatchUpdateManagedProductsStatus(
   { onSuccess, onPartialFailure, onError }: Options = {},
 ) {
   const { mutateAsync: updateDeveloperProducts, isPending: isDeveloperProductsPending } =
-    useBatchUpdateDeveloperProductsManagedPricing({ universeId });
+    useBatchUpdateDeveloperProducts({ universeId });
 
   const { mutateAsync: updateGamePasses, isPending: isGamePassesPending } =
-    useBatchUpdateGamePassesManagedPricing({ universeId });
+    useBatchUpdateGamePasses({ universeId });
 
   const stableOnSuccess = useStableCallback(onSuccess ?? noop);
   const stableOnPartialFailure = useStableCallback(onPartialFailure ?? noop);
@@ -69,10 +69,18 @@ export function useBatchUpdateManagedProductsStatus(
 
       const [developerProductsResult, gamePassesResult] = await Promise.allSettled([
         developerProductIds.length > 0
-          ? updateDeveloperProducts({ productIds: developerProductIds, enabled })
+          ? updateDeveloperProducts({
+              productIds: developerProductIds,
+              enabled,
+              property: 'isManagedPricingEnabled',
+            })
           : Promise.resolve({ errors: undefined }),
         gamePassIds.length > 0
-          ? updateGamePasses({ passIds: gamePassIds, enabled })
+          ? updateGamePasses({
+              passIds: gamePassIds,
+              enabled,
+              property: 'isManagedPricingEnabled',
+            })
           : Promise.resolve({ errors: undefined }),
       ]);
 

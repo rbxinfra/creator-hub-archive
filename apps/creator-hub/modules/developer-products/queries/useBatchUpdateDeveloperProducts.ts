@@ -3,13 +3,13 @@ import {
   ErrorCode,
   type BatchGetDeveloperProductConfigsResponse,
   type BulkUpdateDeveloperProductsResponse,
+  type DeveloperProductChangedProperties,
   type DeveloperProductConfigV2,
   type DeveloperProductUpdate,
   type DeveloperProductUpdateError,
 } from '@rbx/client-developer-products-api/v1';
 import developerProductsClient from '@modules/clients/developerProducts';
 import { executeBatchedUpdates } from '@modules/monetization-shared/batch-updates';
-import { hasManagedPricingEnabled } from '../utils/developerProductUtils';
 import {
   developerProductKeys,
   matchesDeveloperProductBatchConfigsQuery,
@@ -20,9 +20,14 @@ import type {
   ListDeveloperProductsConfigsResponse,
 } from './useInfiniteListDeveloperProducts';
 
+/** Request field names match the config field names, so one key covers both. */
+export type DeveloperProductProperty = keyof DeveloperProductChangedProperties &
+  keyof DeveloperProductConfigV2;
+
 type MutationVariables = {
   productIds: number[];
   enabled: boolean;
+  property: DeveloperProductProperty;
 };
 
 type Options = Omit<
@@ -37,19 +42,21 @@ type Options = Omit<
 
 const DEFAULT_BATCH_LIMIT = 30;
 
-async function bulkUpdateManagedPricingForDeveloperProducts({
+async function bulkUpdateDeveloperProducts({
   universeId,
   productIds,
   enabled,
+  property,
 }: {
   universeId: number;
   productIds: number[];
   enabled: boolean;
+  property: DeveloperProductProperty;
 }): Promise<BulkUpdateDeveloperProductsResponse> {
   const updates = productIds.map((productId) => ({
     productId,
     changedProperties: {
-      isManagedPricingEnabled: enabled,
+      [property]: enabled,
     },
   })) satisfies DeveloperProductUpdate[];
 
@@ -74,22 +81,24 @@ async function bulkUpdateManagedPricingForDeveloperProducts({
   );
 }
 
-function setDeveloperProductManagedPricing(
+function setDeveloperProductProperty(
   product: Readonly<DeveloperProductConfigV2>,
+  property: DeveloperProductProperty,
   enabled: boolean,
 ): Readonly<DeveloperProductConfigV2> {
-  if (hasManagedPricingEnabled(product) === enabled) {
+  if ((product[property] ?? false) === enabled) {
     return product;
   }
-  return { ...product, isManagedPricingEnabled: enabled };
+  return { ...product, [property]: enabled };
 }
 
-export function updateDeveloperProductsManagedPricingQueryData(params: {
+export function updateDeveloperProductsPropertyQueryData(params: {
   oldData: InfiniteListDeveloperProductsData | undefined;
   updatedProductIds: Set<number>;
+  property: DeveloperProductProperty;
   enabled: boolean;
 }): InfiniteListDeveloperProductsData | undefined {
-  const { oldData, updatedProductIds, enabled } = params;
+  const { oldData, updatedProductIds, property, enabled } = params;
   if (!oldData) {
     return undefined;
   }
@@ -103,7 +112,7 @@ export function updateDeveloperProductsManagedPricingQueryData(params: {
       if (!updatedProductIds.has(product.productId)) {
         return product;
       }
-      const updated = setDeveloperProductManagedPricing(product, enabled);
+      const updated = setDeveloperProductProperty(product, property, enabled);
       if (updated !== product) {
         hasUpdates = true;
       }
@@ -126,12 +135,13 @@ export function updateDeveloperProductsManagedPricingQueryData(params: {
   };
 }
 
-export function updateBatchGetDeveloperProductsManagedPricingQueryData(params: {
+export function updateBatchGetDeveloperProductsPropertyQueryData(params: {
   oldData: BatchGetDeveloperProductConfigsResponse | undefined;
   updatedProductIds: Set<number>;
+  property: DeveloperProductProperty;
   enabled: boolean;
 }): BatchGetDeveloperProductConfigsResponse | undefined {
-  const { oldData, updatedProductIds, enabled } = params;
+  const { oldData, updatedProductIds, property, enabled } = params;
   if (!oldData?.developerProducts) {
     return oldData;
   }
@@ -144,7 +154,7 @@ export function updateBatchGetDeveloperProductsManagedPricingQueryData(params: {
     if (!updatedProductIds.has(product.productId)) {
       return product;
     }
-    const updated = setDeveloperProductManagedPricing(product, enabled);
+    const updated = setDeveloperProductProperty(product, property, enabled);
     if (updated !== product) {
       hasUpdates = true;
     }
@@ -154,35 +164,38 @@ export function updateBatchGetDeveloperProductsManagedPricingQueryData(params: {
   return hasUpdates ? { ...oldData, developerProducts: updatedProducts } : oldData;
 }
 
-export function updateDeveloperProductConfigManagedPricingQueryData(params: {
+export function updateDeveloperProductConfigPropertyQueryData(params: {
   oldData: DeveloperProductConfigV2 | undefined;
+  property: DeveloperProductProperty;
   enabled: boolean;
 }): DeveloperProductConfigV2 | undefined {
-  const { oldData, enabled } = params;
+  const { oldData, property, enabled } = params;
   if (!oldData) {
     return undefined;
   }
-  return setDeveloperProductManagedPricing(oldData, enabled);
+  return setDeveloperProductProperty(oldData, property, enabled);
 }
 
 /**
  * High-level cache writer: updates all developer product cache layers
  * (list, batch-get, individual config) for the given product IDs.
  */
-export function setDeveloperProductManagedPricingCaches(params: {
+export function setDeveloperProductPropertyCaches(params: {
   queryClient: QueryClient;
   universeId: number;
   updatedProductIds: Set<number>;
+  property: DeveloperProductProperty;
   enabled: boolean;
 }): void {
-  const { queryClient, universeId, updatedProductIds, enabled } = params;
+  const { queryClient, universeId, updatedProductIds, property, enabled } = params;
 
   queryClient.setQueriesData<InfiniteListDeveloperProductsData>(
     { predicate: (query) => matchesDeveloperProductListQuery(query, universeId) },
     (oldData) =>
-      updateDeveloperProductsManagedPricingQueryData({
+      updateDeveloperProductsPropertyQueryData({
         oldData,
         updatedProductIds,
+        property,
         enabled,
       }),
   );
@@ -190,9 +203,10 @@ export function setDeveloperProductManagedPricingCaches(params: {
   queryClient.setQueriesData<BatchGetDeveloperProductConfigsResponse>(
     { predicate: (query) => matchesDeveloperProductBatchConfigsQuery(query, universeId) },
     (oldData) =>
-      updateBatchGetDeveloperProductsManagedPricingQueryData({
+      updateBatchGetDeveloperProductsPropertyQueryData({
         oldData,
         updatedProductIds,
+        property,
         enabled,
       }),
   );
@@ -201,8 +215,9 @@ export function setDeveloperProductManagedPricingCaches(params: {
     queryClient.setQueryData<DeveloperProductConfigV2>(
       developerProductKeys.config(universeId, productId),
       (oldData) =>
-        updateDeveloperProductConfigManagedPricingQueryData({
+        updateDeveloperProductConfigPropertyQueryData({
           oldData,
+          property,
           enabled,
         }),
     );
@@ -210,17 +225,16 @@ export function setDeveloperProductManagedPricingCaches(params: {
 }
 
 /**
- * Batch-updates the managed pricing status for developer products.
+ * Batch-updates a single boolean property (managed pricing or archived) for developer products.
  */
-export function useBatchUpdateDeveloperProductsManagedPricing(
+export function useBatchUpdateDeveloperProducts(
   { universeId }: { universeId: number },
   { onSuccess, onPartialFailure, ...options }: Options = {},
 ) {
   return useMutation({
     mutationKey: developerProductKeys.batchUpdate(universeId),
-    mutationFn: async ({ productIds, enabled }): Promise<BulkUpdateDeveloperProductsResponse> => {
-      return bulkUpdateManagedPricingForDeveloperProducts({ universeId, productIds, enabled });
-    },
+    mutationFn: ({ productIds, enabled, property }): Promise<BulkUpdateDeveloperProductsResponse> =>
+      bulkUpdateDeveloperProducts({ universeId, productIds, enabled, property }),
     onSuccess: (response, variables, onSuccessResult, context) => {
       const updatedProductIds = new Set(variables.productIds);
 
@@ -230,12 +244,20 @@ export function useBatchUpdateDeveloperProductsManagedPricing(
         response.errors.forEach((error) => updatedProductIds.delete(error.productId));
       }
 
-      setDeveloperProductManagedPricingCaches({
+      setDeveloperProductPropertyCaches({
         queryClient: context.client,
         universeId,
         updatedProductIds,
+        property: variables.property,
         enabled: variables.enabled,
       });
+
+      // List queries are filtered by isArchived, so archived products need to move between lists.
+      if (variables.property === 'isArchived' && updatedProductIds.size > 0) {
+        void context.client.invalidateQueries({
+          predicate: (query) => matchesDeveloperProductListQuery(query, universeId),
+        });
+      }
 
       onSuccess?.(response, variables, onSuccessResult, context);
     },
