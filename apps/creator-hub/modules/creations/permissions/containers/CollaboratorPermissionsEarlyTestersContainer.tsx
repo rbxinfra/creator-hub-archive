@@ -148,7 +148,13 @@ const CollaboratorPermissionsEarlyTestersContainer: FC<
   }
 
   if (!eligibilityResponse?.isAgeEstimationVerified) {
-    return <AgeCheckRequiredScreen isOwner={isOwner} />;
+    return (
+      <AgeCheckRequiredScreen
+        universeId={universeId}
+        isOwner={isOwner}
+        onVerified={reloadEligibility}
+      />
+    );
   }
 
   // User does not meet the age requirement

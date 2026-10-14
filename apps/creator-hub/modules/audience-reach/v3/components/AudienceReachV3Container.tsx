@@ -7,8 +7,10 @@ import {
   refreshVerificationStatus,
   type TPublishingAudienceReachProps,
 } from '@rbx/creator-publishing/Publishing';
-import { Snackbar } from '@rbx/foundation-ui';
+import { Button, Dialog, DialogContent, DialogTitle, Snackbar } from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
+import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
+import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { getAccountSecurityUrl } from '@modules/miscellaneous/urls/www';
 import {
@@ -51,7 +53,9 @@ const AudienceReachV3Container: FC<TPublishingAudienceReachProps> = ({
   onOpenAgeVerification,
   isAgeVerificationPolling,
 }) => {
-  const { translateWithNamespace } = useTranslation();
+  const translation = useTranslation();
+  const { translateWithNamespace } = translation;
+  const { tPendingTranslation } = useTranslationWrapper(translation);
   const router = useRouter();
   const queryClient = useQueryClient();
   // Verifying changes the age estimation status the publishing flow gates on, and can raise the
@@ -106,6 +110,7 @@ const AudienceReachV3Container: FC<TPublishingAudienceReachProps> = ({
   }, [contentMaturity, refetchContentRating]);
   const [isFeeDialogOpen, setIsFeeDialogOpen] = useState(false);
   const [isExpeditedDialogOpen, setIsExpeditedDialogOpen] = useState(false);
+  const [isExpeditedOwnerDialogOpen, setIsExpeditedOwnerDialogOpen] = useState(false);
   // Captured once so the refund-eligible row doesn't flip between renders.
   const [renderedAt] = useState(() => Date.now());
   const [snackbarMessage, setSnackbarMessage] = useState<string | null>(null);
@@ -139,6 +144,9 @@ const AudienceReachV3Container: FC<TPublishingAudienceReachProps> = ({
         case AudienceReachDestination.ExpediteReview:
         case AudienceReachDestination.RefundExpeditedFee:
           setIsExpeditedDialogOpen(true);
+          return;
+        case AudienceReachDestination.ExpediteReviewOwnerOnly:
+          setIsExpeditedOwnerDialogOpen(true);
           return;
         case AudienceReachDestination.EnrollAllowlist:
           if (isEnrollingAllowlist) {
@@ -252,6 +260,7 @@ const AudienceReachV3Container: FC<TPublishingAudienceReachProps> = ({
   ]);
 
   const closeSnackbar = useCallback(() => setSnackbarMessage(null), []);
+  const closeExpeditedOwnerDialog = useCallback(() => setIsExpeditedOwnerDialogOpen(false), []);
   // The publishing flow owns the reach query; invalidating its key refetches it and updates props.
   const retry = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: audienceReachQueryKey(universeId) });
@@ -320,6 +329,42 @@ const AudienceReachV3Container: FC<TPublishingAudienceReachProps> = ({
         openSuccessSnackbar={setSnackbarMessage}
         groupId={groupId}
       />
+      <Dialog
+        open={isExpeditedOwnerDialogOpen}
+        onOpenChange={setIsExpeditedOwnerDialogOpen}
+        size='Small'
+        isModal
+        hasCloseAffordance={false}>
+        <DialogContent>
+          <div className='flex flex-col padding-large gap-medium'>
+            <DialogTitle className='text-heading-small margin-none'>
+              {translateWithNamespace(
+                TranslationNamespace.AudienceReach,
+                'Heading.CannotManageReach',
+              )}
+            </DialogTitle>
+            <p className='text-body-medium margin-none'>
+              {tPendingTranslation(
+                'Expedited reviews can only be initiated by the game or group owner.',
+                "Body text in the dialog that opens when someone who isn't the owner clicks the expedited review row on the Audience Reach page. It tells them only the game owner or group owner can start an expedited review.",
+                translationKey(
+                  'Description.ExpeditedReviewOwnerOnly',
+                  TranslationNamespace.AudienceReach,
+                ),
+              )}
+            </p>
+            <div>
+              <Button
+                variant='Standard'
+                size='Small'
+                className='width-full'
+                onClick={closeExpeditedOwnerDialog}>
+                {translateWithNamespace(TranslationNamespace.AudienceReach, 'Action.Close')}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
       {snackbarMessage !== null ? (
         <Snackbar
           title={snackbarMessage}

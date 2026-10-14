@@ -1,6 +1,7 @@
 import {
   AgeBracketEnum,
   AudienceReachNoticeKeyEnum,
+  ContentMaturityEnum,
   CreatorEligibilityEnum,
   CreatorTierEnum,
   HighlyEngagedPlayersStatusEnum,
@@ -26,6 +27,7 @@ export const AudienceReachDestination = {
   AccountSecurity: 'AccountSecurity',
   Questionnaire: 'Questionnaire',
   ExpediteReview: 'ExpediteReview',
+  ExpediteReviewOwnerOnly: 'ExpediteReviewOwnerOnly',
   EnrollAllowlist: 'EnrollAllowlist',
   RefundExpeditedFee: 'RefundExpeditedFee',
   PayPublishingFee: 'PayPublishingFee',
@@ -177,6 +179,31 @@ const isEngagementThresholdPending = (
   reach.contentMaturity.minimumAge >= KIDS_AND_SELECT_MAXIMUM_MINIMUM_AGE ||
   noticeKeys.has(AudienceReachNoticeKeyEnum.Restricted);
 
+// core-content omits ExpeditedUpsell when the viewer can't pay. Same offer, minus canPay.
+const isExpeditedReviewOfferable = (
+  reach: TPublishingAudienceReach,
+  noticeKeys: Set<AudienceReachNoticeKeyEnum>,
+): boolean => {
+  const fee = reach.expeditedPublishingFee;
+  const players = reach.highlyEngagedPlayers;
+  const isBelowThreshold =
+    players.thresholdTrigger != null &&
+    (players.engagedPlayersCount ?? 0) < players.thresholdTrigger;
+  const isRated16Plus =
+    !reach.contentMaturity.isUnrated &&
+    reach.contentMaturity.minimumAge >= KIDS_AND_SELECT_MAXIMUM_MINIMUM_AGE;
+
+  return (
+    isBelowThreshold &&
+    reach.universeAudienceReach !== UniverseAudienceReachEnum.AllAges &&
+    reach.contentMaturity.contentMaturity !== ContentMaturityEnum.Restricted &&
+    !isRated16Plus &&
+    (fee.status === PublishingFeeStatusEnum.NotSubmitted ||
+      fee.status === PublishingFeeStatusEnum.Refunded) &&
+    !noticeKeys.has(AudienceReachNoticeKeyEnum.AllowlistSelfEnrollment)
+  );
+};
+
 const mapHighlyEngagedPlayers = (
   reach: TPublishingAudienceReach,
   noticeKeys: Set<AudienceReachNoticeKeyEnum>,
@@ -221,6 +248,8 @@ const mapHighlyEngagedPlayers = (
       destination = AudienceReachDestination.EnrollAllowlist;
     } else if (canExpedite) {
       destination = AudienceReachDestination.ExpediteReview;
+    } else if (!expeditedFee.canPay && isExpeditedReviewOfferable(reach, noticeKeys)) {
+      destination = AudienceReachDestination.ExpediteReviewOwnerOnly;
     }
   }
 
