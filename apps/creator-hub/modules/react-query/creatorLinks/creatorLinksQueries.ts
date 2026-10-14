@@ -12,6 +12,10 @@ export const creatorLinksQueryKey = ['creator-links'] as const;
 export const getCreatorLinksListQueryKey = (params: Omit<ListCreatorLinksParams, 'pageToken'>) =>
   [...creatorLinksQueryKey, 'list', params] as const;
 
+/** Key for one page of a filtered link list, outside the paged list. */
+export const getCreatorLinksPageQueryKey = (params: ListCreatorLinksParams) =>
+  [...creatorLinksQueryKey, 'list', 'page', params] as const;
+
 /** Key for a single link. */
 export const getCreatorLinkQueryKey = (linkId: string) =>
   [...creatorLinksQueryKey, 'detail', linkId] as const;

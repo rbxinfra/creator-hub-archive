@@ -17,11 +17,6 @@ export const mockHardCodedPrices = defineFlag({
     name: 'mockHardCodedPrices',
     defaultValue: false,
   });
-export const mockManagedPricingProductWrites = defineFlag({
-    namespace: 'monetization',
-    name: 'mockManagedPricingProductWrites',
-    defaultValue: false,
-  });
 export const isProductArchiveEnabled = defineFlag({
     namespace: 'monetization',
     name: 'isProductArchiveEnabled',

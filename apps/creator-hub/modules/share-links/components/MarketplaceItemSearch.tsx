@@ -1,5 +1,5 @@
 import type { FunctionComponent } from 'react';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Autocomplete, AutocompleteOption, ProgressCircle } from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import {
@@ -48,6 +48,8 @@ type TMarketplaceItemSearchProps = {
   isRequired?: boolean;
   size?: 'Small' | 'Medium' | 'Large';
   className?: string;
+  /** Keeps the pick until another item is picked or the text is cleared, as a filter does. */
+  keepsValueWhileEditing?: boolean;
 };
 
 const MarketplaceItemSearch: FunctionComponent<TMarketplaceItemSearchProps> = ({
@@ -58,6 +60,7 @@ const MarketplaceItemSearch: FunctionComponent<TMarketplaceItemSearchProps> = ({
   isRequired,
   size = 'Large',
   className,
+  keepsValueWhileEditing = false,
 }) => {
   const { translate } = useTranslation();
   // Undefined while not searching, so the field shows the picked item.
@@ -86,18 +89,33 @@ const MarketplaceItemSearch: FunctionComponent<TMarketplaceItemSearchProps> = ({
   const onInputValueChange = useCallback(
     (text: string) => {
       setSearchText(text);
-      if (value && text !== selectedText) {
+      const isPickEdited = keepsValueWhileEditing ? text.trim() === '' : text !== selectedText;
+      if (value && isPickEdited) {
         onChange(undefined);
       }
     },
-    [onChange, selectedText, value],
+    [keepsValueWhileEditing, onChange, selectedText, value],
   );
 
-  const onBlur = useCallback(() => setIsTouched(true), []);
+  const onBlur = useCallback(() => {
+    setIsTouched(true);
+    if (keepsValueWhileEditing) {
+      setSearchText(undefined);
+    }
+  }, [keepsValueWhileEditing]);
+
+  // Every option shown so far, so a pick still resolves if the options change under the click (e.g.
+  // when leaving the field restores the picked item's text).
+  const shownItemsRef = useRef(new Map<string, TMarketplaceItem>());
+  useEffect(() => {
+    options.forEach((option) => shownItemsRef.current.set(getItemValue(option), option));
+  }, [options]);
 
   const onValueChange = useCallback(
     (selected: string | undefined) => {
-      const item = options.find((option) => getItemValue(option) === selected);
+      const item =
+        options.find((option) => getItemValue(option) === selected) ??
+        (selected === undefined ? undefined : shownItemsRef.current.get(selected));
       // Picking also sets the input to the option's value, which isn't a search.
       setSearchText(undefined);
       onChange(item);

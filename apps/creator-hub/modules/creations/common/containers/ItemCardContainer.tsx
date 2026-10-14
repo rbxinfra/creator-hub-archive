@@ -17,6 +17,10 @@ import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { getUrlForItemType } from '@modules/miscellaneous/urls';
 import MarketplaceShareLinkDialog from '@modules/share-links/components/MarketplaceShareLinkDialog';
 import {
+  useItemShareLinkTarget,
+  usePrefetchItemShareLinks,
+} from '../../avatarItem/hooks/useItemShareLinks';
+import {
   dynamicAvatarItemsAssetTypes,
   dynamicAvatarItemsBundleTypes,
   getAllowedMarketplaceItemTypes,
@@ -201,6 +205,8 @@ const ItemCardContainer: FunctionComponent<React.PropsWithChildren<ItemCardConta
     setIsMenuOpen(false);
   }, []);
   const closeShareLinkDialog = useCallback(() => setIsShareLinkDialogOpen(false), []);
+  const shareLinkTarget = useItemShareLinkTarget(item);
+  const prefetchShareLinks = usePrefetchItemShareLinks(shareLinkTarget);
   const isShareLinkBundle = item.itemType === Item.Bundle;
   const shareLinkTargetId = isShareLinkBundle
     ? item.bundleId
@@ -304,6 +310,8 @@ const ItemCardContainer: FunctionComponent<React.PropsWithChildren<ItemCardConta
                 className={cx({ [menuOpenedButton]: isMenuOpen }, moreIconButton)}
                 size='small'
                 onClick={() => setIsMenuOpen(true)}
+                onPointerEnter={prefetchShareLinks}
+                onFocus={prefetchShareLinks}
                 ref={setMenuAnchorEl}>
                 <MoreHorizIcon color='action' />
               </IconButton>

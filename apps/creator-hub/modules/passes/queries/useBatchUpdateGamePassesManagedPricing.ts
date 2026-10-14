@@ -7,7 +7,6 @@ import {
 } from '@rbx/client-game-passes-http-service/v1';
 import passesClient, { type BatchGetGamePassConfigsResponse } from '@modules/clients/passes';
 import { executeBatchedUpdates } from '@modules/monetization-shared/batch-updates';
-import { useMonetizationFlags } from '@modules/monetization-shared/flags/useMonetizationFlags';
 import { hasManagedPricingEnabled } from '../utils/passesUtils';
 import {
   gamePassKeys,
@@ -198,20 +197,9 @@ export function useBatchUpdateGamePassesManagedPricing(
   { universeId }: { universeId: number },
   { onSuccess, onPartialFailure, ...options }: Options = {},
 ) {
-  const { mockManagedPricingProductWrites } = useMonetizationFlags(
-    'mockManagedPricingProductWrites',
-  );
-
   return useMutation({
     mutationKey: gamePassKeys.batchUpdate(universeId),
     mutationFn: async ({ passIds, enabled }): Promise<GamePassBulkUpdateResponse> => {
-      if (mockManagedPricingProductWrites ?? false) {
-        await new Promise((resolve) => {
-          setTimeout(resolve, 1000);
-        });
-        return { errors: [] };
-      }
-
       return bulkUpdateManagedPricingForPasses({ universeId, passIds, enabled });
     },
     onSuccess: (response, variables, onSuccessResult, context) => {

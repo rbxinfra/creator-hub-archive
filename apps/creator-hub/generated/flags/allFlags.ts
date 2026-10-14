@@ -1181,16 +1181,6 @@ export const generatedFlags = [
       },
     },
     {
-      flag: monetizationFlags.mockManagedPricingProductWrites,
-      metadata: {
-        namespace: 'monetization',
-        name: 'mockManagedPricingProductWrites',
-        defaultValue: false,
-        valueType: 'boolean',
-        contextType: 'static',
-      },
-    },
-    {
       flag: monetizationFlags.isProductArchiveEnabled,
       metadata: {
         namespace: 'monetization',

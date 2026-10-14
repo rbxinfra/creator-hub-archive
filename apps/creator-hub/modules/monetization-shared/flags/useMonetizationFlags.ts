@@ -4,7 +4,6 @@ import {
   isProductArchiveEnabled,
   mockHardCodedPrices,
   mockManagedPricingEvents,
-  mockManagedPricingProductWrites,
   mockManagedPricingSummary,
   mockShopItemsExternalEligibility,
 } from '@generated/flags/monetization';
@@ -14,7 +13,6 @@ const monetizationFlags = {
   isProductArchiveEnabled,
   mockHardCodedPrices,
   mockManagedPricingEvents,
-  mockManagedPricingProductWrites,
   mockManagedPricingSummary,
   mockShopItemsExternalEligibility,
 } as const;
@@ -52,10 +50,7 @@ function useMonetizationFlags<TFlagName extends MonetizationFlagName>(
   const { ready, value } = useFlag(monetizationFlags[flagName]);
 
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- TypeScript cannot infer the computed generic key.
-  return {
-    [flagName]: value,
-    ready,
-  } as UseMonetizationFlagsReturn<TFlagName>;
+  return { [flagName]: value, ready } as UseMonetizationFlagsReturn<TFlagName>;
 }
 
 export { useMonetizationFlags };

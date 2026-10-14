@@ -30,7 +30,9 @@ const getTargetTypeFromCatalog = (itemType: unknown) => {
   return undefined;
 };
 
-export default function useCreatorLinkItemNames(links: CreatorLink[]): Map<string, string> {
+export default function useCreatorLinkItemNames(
+  links: ReadonlyArray<Pick<CreatorLink, 'targetType' | 'targetId'>>,
+): Map<string, string> {
   const items = useMemo(
     () =>
       links.flatMap((link) => {

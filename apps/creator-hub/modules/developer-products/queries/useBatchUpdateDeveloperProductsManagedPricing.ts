@@ -9,7 +9,6 @@ import {
 } from '@rbx/client-developer-products-api/v1';
 import developerProductsClient from '@modules/clients/developerProducts';
 import { executeBatchedUpdates } from '@modules/monetization-shared/batch-updates';
-import { useMonetizationFlags } from '@modules/monetization-shared/flags/useMonetizationFlags';
 import { hasManagedPricingEnabled } from '../utils/developerProductUtils';
 import {
   developerProductKeys,
@@ -217,20 +216,9 @@ export function useBatchUpdateDeveloperProductsManagedPricing(
   { universeId }: { universeId: number },
   { onSuccess, onPartialFailure, ...options }: Options = {},
 ) {
-  const { mockManagedPricingProductWrites } = useMonetizationFlags(
-    'mockManagedPricingProductWrites',
-  );
-
   return useMutation({
     mutationKey: developerProductKeys.batchUpdate(universeId),
     mutationFn: async ({ productIds, enabled }): Promise<BulkUpdateDeveloperProductsResponse> => {
-      if (mockManagedPricingProductWrites ?? false) {
-        await new Promise((resolve) => {
-          setTimeout(resolve, 1000);
-        });
-        return { errors: [] };
-      }
-
       return bulkUpdateManagedPricingForDeveloperProducts({ universeId, productIds, enabled });
     },
     onSuccess: (response, variables, onSuccessResult, context) => {

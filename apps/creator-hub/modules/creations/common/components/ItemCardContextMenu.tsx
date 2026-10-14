@@ -403,8 +403,8 @@ const ItemCardContextMenu: FunctionComponent<React.PropsWithChildren<ItemCardCon
         openShareLinkDialog && (
           <ItemCardCreateShareLinkButton
             creation={creation}
-            itemType={itemType}
             onOpenDialog={openShareLinkDialog}
+            handleClose={handleClose}
           />
         )}
 

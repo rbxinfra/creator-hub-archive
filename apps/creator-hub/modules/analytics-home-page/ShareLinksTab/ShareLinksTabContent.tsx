@@ -2,19 +2,19 @@ import type { FunctionComponent } from 'react';
 import { useCallback } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
+import { Button } from '@rbx/foundation-ui';
 import { withTranslation, useTranslation } from '@rbx/intl';
-import { Button } from '@rbx/ui';
 import AffiliateProgramBanner from '@modules/affiliate-program/components/AffiliateProgramBanner';
 import AnalyticsQueryParams from '@modules/charts-generic/enums/AnalyticsQueryParams';
 import itemconfigurationClient from '@modules/clients/itemconfiguration';
 import AnalyticsTabContentLayout from '@modules/experience-analytics-shared/layout/AnalyticsTabContentLayout';
-import { Flex } from '@modules/miscellaneous/components';
 import { useQueryParams } from '@modules/miscellaneous/hooks';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { dashboard } from '@modules/miscellaneous/urls/creatorHub';
 import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import { readQueryValue } from '@modules/miscellaneous/utils/queryToString';
 import useGetMetadata from '@modules/react-query/itemConfiguration/itemConfigurationQueries';
+import ShareLinksHeader from '@modules/share-links/components/ShareLinksHeader';
 import ShareLinkType from '@modules/share-links/components/ShareLinkType';
 import ShareLinkTypeChips from '@modules/share-links/components/ShareLinkTypeChips';
 import CreatorRewardsShareLinksAnalytics from './CreatorRewardsShareLinksAnalytics';
@@ -67,65 +67,53 @@ const ShareLinksTabContent: FunctionComponent = () => {
     [setSubTabQuery],
   );
 
-  const getManageShareLinksButton = (subTab: ShareLinksSubTab) => {
+  const getManageShareLinksHref = (subTab: ShareLinksSubTab) => {
     const manageShareLinksHref = dashboard.getUrl(
       readQueryValue(query.groupId),
       undefined,
       'ShareLink',
     );
-    return (
-      <Flex>
-        <Button
-          variant='contained'
-          color='secondary'
-          size='large'
-          component={Link}
-          href={
-            subTab === ShareLinksSubTab.MarketplaceLinks
-              ? `${manageShareLinksHref}&${AnalyticsQueryParams.ShareLinksTab}=${subTab}`
-              : manageShareLinksHref
-          }>
-          {translate('Label.ViewShareLinksV2')}
-        </Button>
-      </Flex>
-    );
+    return subTab === ShareLinksSubTab.MarketplaceLinks
+      ? `${manageShareLinksHref}&${AnalyticsQueryParams.ShareLinksTab}=${subTab}`
+      : manageShareLinksHref;
   };
 
-  const experienceLinksContent = (
-    <>
-      <AffiliateProgramBanner style={{ marginBottom: '24px' }} />
-      {getManageShareLinksButton(ShareLinksSubTab.ExperienceLinks)}
-      <CreatorRewardsShareLinksAnalytics />
-    </>
-  );
-
-  const marketplaceLinksContent = (
-    <>
-      {getManageShareLinksButton(ShareLinksSubTab.MarketplaceLinks)}
-      <MarketplaceAffiliateLinksAnalytics />
-    </>
-  );
-
-  if (!showSubTabs) {
-    return (
-      <AnalyticsTabContentLayout controls={[]}>{experienceLinksContent}</AnalyticsTabContentLayout>
-    );
-  }
+  // Without the Marketplace links UI, a Marketplace link type in the URL still shows experience links.
+  const isMarketplace = showSubTabs && selectedSubTab === ShareLinksSubTab.MarketplaceLinks;
 
   return (
     <AnalyticsTabContentLayout controls={[]}>
-      <ShareLinkTypeChips
-        value={
-          selectedSubTab === ShareLinksSubTab.MarketplaceLinks
-            ? ShareLinkType.Marketplace
-            : ShareLinkType.Experience
-        }
-        onChange={onSelectLinkType}
+      <ShareLinksHeader
         className='margin-bottom-large'
+        chips={
+          showSubTabs && (
+            <ShareLinkTypeChips
+              value={isMarketplace ? ShareLinkType.Marketplace : ShareLinkType.Experience}
+              onChange={onSelectLinkType}
+            />
+          )
+        }
+        actions={
+          <Button asChild variant='Standard' size='Medium'>
+            <Link
+              href={getManageShareLinksHref(
+                isMarketplace
+                  ? ShareLinksSubTab.MarketplaceLinks
+                  : ShareLinksSubTab.ExperienceLinks,
+              )}>
+              {translate('Label.ViewShareLinksV2')}
+            </Link>
+          </Button>
+        }
       />
-      {selectedSubTab === ShareLinksSubTab.ExperienceLinks
-        ? experienceLinksContent
-        : marketplaceLinksContent}
+      {isMarketplace ? (
+        <MarketplaceAffiliateLinksAnalytics />
+      ) : (
+        <>
+          <AffiliateProgramBanner style={{ marginBottom: '24px' }} />
+          <CreatorRewardsShareLinksAnalytics />
+        </>
+      )}
     </AnalyticsTabContentLayout>
   );
 };

@@ -5,6 +5,7 @@ import unifiedLoggerClient from '@modules/eventStream/unifiedLoggerClient';
 
 type TrackingProps = {
   itemKey: string;
+  href?: string;
 } & TMenuItemProps;
 
 type OnClickCallback = React.MouseEventHandler<HTMLLIElement> | undefined;

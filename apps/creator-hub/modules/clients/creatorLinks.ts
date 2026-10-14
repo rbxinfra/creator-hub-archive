@@ -39,11 +39,13 @@ export type CreatorLinkStatus = 'active' | 'inactive';
 /** Owner of a creator link; omit both to use the signed-in user. */
 export type CreatorLinkOwner = { ownerUserId?: number; ownerGroupId?: number };
 
-export type CreateCreatorLinkParams = CreatorLinkOwner & {
-  targetId: string;
-  targetType: CreatorLinkTargetType;
-  linkName?: string;
-};
+/** The item a creator link points at. */
+export type CreatorLinkTarget = { targetId: string; targetType: CreatorLinkTargetType };
+
+export type CreateCreatorLinkParams = CreatorLinkOwner &
+  CreatorLinkTarget & {
+    linkName?: string;
+  };
 
 export type ListCreatorLinksParams = CreatorLinkOwner & {
   targetId?: string;

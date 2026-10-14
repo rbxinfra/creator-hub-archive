@@ -1,17 +1,17 @@
 import type { FunctionComponent } from 'react';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/router';
 import type {
   AffiliateLink,
   CreateAffiliateLinkResponseAffiliateLink,
 } from '@rbx/client-affiliate-links-api/v1';
 import { useTranslation, withTranslation } from '@rbx/intl';
-import { Grid, Button, useSnackbar, LinearProgress, makeStyles } from '@rbx/ui';
+import { Grid, useSnackbar, LinearProgress, makeStyles } from '@rbx/ui';
 import AffiliateProgramBanner from '@modules/affiliate-program/components/AffiliateProgramBanner';
 import ShareLinksSubTab from '@modules/analytics-home-page/ShareLinksTab/ShareLinksSubTab';
 import AnalyticsQueryParams from '@modules/charts-generic/enums/AnalyticsQueryParams';
 import type { GenericTablePaginationSpec } from '@modules/charts-generic/tables/GenericTablePagination';
+import type { CreatorLinkTarget } from '@modules/clients/creatorLinks';
 import itemconfigurationClient from '@modules/clients/itemconfiguration';
 import universesClient from '@modules/clients/universes';
 import LoadError from '@modules/miscellaneous/error/LoadError';
@@ -21,9 +21,13 @@ import { readQueryValue } from '@modules/miscellaneous/utils/queryToString';
 import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
 import { useGetAffiliateLinks } from '@modules/react-query/affiliateLinks';
 import useGetMetadata from '@modules/react-query/itemConfiguration/itemConfigurationQueries';
+import useCreatorLinkItemNames, { getCreatorLinkItemKey } from '../hooks/useCreatorLinkItemNames';
+import { parseMarketplaceShareLinkTarget } from '../utils/marketplaceShareLinksUrl';
 import MarketplaceShareLinkList from './MarketplaceShareLinkList';
 import ShareLinkDialog from './ShareLinkDialog';
 import ShareLinkEmptyState from './ShareLinkEmptyState';
+import ShareLinkPageActions from './ShareLinkPageActions';
+import ShareLinksHeader from './ShareLinksHeader';
 import ShareLinkTable from './ShareLinkTable';
 import ShareLinkType from './ShareLinkType';
 import ShareLinkTypeChips from './ShareLinkTypeChips';
@@ -36,7 +40,11 @@ const useStyles = makeStyles()(() => {
   };
 });
 
-const linkTypeQueryParamKeys = [AnalyticsQueryParams.ShareLinksTab] as const;
+const linkTypeQueryParamKeys = [
+  AnalyticsQueryParams.ShareLinksTab,
+  'targetType',
+  'targetId',
+] as const;
 const ROWS_PER_PAGE_OPTIONS = [10, 25, 50, 100];
 
 const ShareLinkContainer: FunctionComponent = () => {
@@ -64,11 +72,49 @@ const ShareLinkContainer: FunctionComponent = () => {
     ? selectedLinkType
     : ShareLinkType.Experience;
 
+  const marketplaceTarget = useMemo(
+    () =>
+      parseMarketplaceShareLinkTarget(
+        readQueryValue(linkTypeQuery.targetType),
+        readQueryValue(linkTypeQuery.targetId),
+      ),
+    [linkTypeQuery],
+  );
+  const marketplaceTargets = useMemo(
+    () => (marketplaceTarget ? [marketplaceTarget] : []),
+    [marketplaceTarget],
+  );
+  const marketplaceTargetKey = marketplaceTarget
+    ? getCreatorLinkItemKey(marketplaceTarget.targetType, marketplaceTarget.targetId)
+    : '';
+  // Shows a picked item's name before the catalog lookup returns.
+  const [pickedTargetName, setPickedTargetName] = useState<{ key: string; name: string }>();
+  const marketplaceTargetName =
+    useCreatorLinkItemNames(marketplaceTargets).get(marketplaceTargetKey) ??
+    (pickedTargetName?.key === marketplaceTargetKey ? pickedTargetName.name : undefined);
+
+  const setMarketplaceTarget = useCallback(
+    (target: CreatorLinkTarget | undefined, name?: string) => {
+      setPickedTargetName(
+        target && name
+          ? { key: getCreatorLinkItemKey(target.targetType, target.targetId), name }
+          : undefined,
+      );
+      setLinkTypeQuery({
+        targetType: target?.targetType ?? null,
+        targetId: target?.targetId ?? null,
+      });
+    },
+    [setLinkTypeQuery, setPickedTargetName],
+  );
+
   const onSelectLinkType = useCallback(
     (type: ShareLinkType) => {
       setLinkTypeQuery({
         [AnalyticsQueryParams.ShareLinksTab]:
           type === ShareLinkType.Marketplace ? ShareLinksSubTab.MarketplaceLinks : null,
+        targetType: null,
+        targetId: null,
       });
     },
     [setLinkTypeQuery],
@@ -212,28 +258,17 @@ const ShareLinkContainer: FunctionComponent = () => {
   } else if (isPending) {
     experienceListContent = pageLoading;
   } else if (hasShareLinks) {
+    // A block wrapper: as a direct child of the page's wrapping column Grid, the table's 100% flex
+    // basis would wrap it into a second column.
     experienceListContent = (
-      <Grid container gap='32px'>
-        <Grid container gap='12px'>
-          <Button onClick={onCreateLink} variant='contained' size='large'>
-            {translate('Action.CreateLink')}
-          </Button>
-          <Button
-            variant='contained'
-            color='secondary'
-            size='large'
-            component={Link}
-            href={getAnalyticsUrl(ShareLinksSubTab.ExperienceLinks)}>
-            {translate('Action.ViewAnalytics')}
-          </Button>
-        </Grid>
+      <div className='width-full'>
         <ShareLinkTable
           copyLink={copyLink}
           editLink={editLink}
           shareLinks={shareLinks}
           pagination={pagination}
         />
-      </Grid>
+      </div>
     );
   } else {
     experienceListContent = <ShareLinkEmptyState showPayoutAlert openCreateLink={onCreateLink} />;
@@ -244,10 +279,20 @@ const ShareLinkContainer: FunctionComponent = () => {
     return experienceListContent;
   }
 
+  const typeChips = <ShareLinkTypeChips value={linkType} onChange={onSelectLinkType} />;
+
   return (
     <Grid container gap='24px' direction='column'>
-      {isMarketplaceAffiliateLinkUiEnabled && (
-        <ShareLinkTypeChips value={linkType} onChange={onSelectLinkType} />
+      {isExperience && (
+        <ShareLinksHeader
+          chips={isMarketplaceAffiliateLinkUiEnabled ? typeChips : undefined}
+          actions={
+            <ShareLinkPageActions
+              onCreateLink={onCreateLink}
+              analyticsUrl={getAnalyticsUrl(ShareLinksSubTab.ExperienceLinks)}
+            />
+          }
+        />
       )}
       {isExperience ? (
         <>
@@ -256,15 +301,22 @@ const ShareLinkContainer: FunctionComponent = () => {
         </>
       ) : (
         <MarketplaceShareLinkList
+          typeChips={typeChips}
           copyLink={copyLink}
           openCreateLink={onCreateLink}
           analyticsUrl={getAnalyticsUrl(ShareLinksSubTab.MarketplaceLinks)}
+          targetFilter={marketplaceTarget}
+          targetName={marketplaceTargetName}
+          onTargetFilterChange={setMarketplaceTarget}
         />
       )}
       <ShareLinkDialog
         copyLink={copyLink}
         isOpen={createDialogOpen}
         linkType={linkType}
+        marketplaceTarget={
+          marketplaceTarget && { ...marketplaceTarget, name: marketplaceTargetName }
+        }
         close={() => setCreateDialogOpen(false)}
         onCreateOrUpdateLink={onCreateOrUpdateLink}
         getUniverseId={getUniverseId}

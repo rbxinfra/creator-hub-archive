@@ -6,6 +6,7 @@ import type {
 } from '@rbx/client-affiliate-links-api/v1';
 import { withTranslation } from '@rbx/intl';
 import { useAffiliateProgram } from '@modules/affiliate-program/providers/AffiliateProgramProvider';
+import type { CreatorLinkTarget } from '@modules/clients/creatorLinks';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import CreatedShareLinkDialog from './CreatedShareLinkDialog';
 import CreateShareLinkDialog from './CreateShareLinkDialog';
@@ -23,6 +24,7 @@ export type TCreateShareLinkRequestProps = {
 type TShareLinkDialogProps = {
   isOpen: boolean;
   linkType?: ShareLinkType;
+  marketplaceTarget?: CreatorLinkTarget & { name?: string };
   close: VoidFunction;
   copyLink: (link: string) => void;
   onCreateOrUpdateLink: (link: CreateAffiliateLinkResponseAffiliateLink) => void;
@@ -37,6 +39,7 @@ type TShareLinkDialogProps = {
 const ShareLinkDialog: FunctionComponent<TShareLinkDialogProps> = ({
   isOpen,
   linkType = ShareLinkType.Experience,
+  marketplaceTarget,
   close,
   getUniverseId,
   copyLink,
@@ -63,7 +66,15 @@ const ShareLinkDialog: FunctionComponent<TShareLinkDialogProps> = ({
   );
 
   if (isMarketplace) {
-    return <MarketplaceShareLinkDialog open={isOpen} onClose={close} />;
+    return (
+      <MarketplaceShareLinkDialog
+        open={isOpen}
+        onClose={close}
+        lockedTarget={marketplaceTarget}
+        // The URL filter's item hasn't been checked yet.
+        shouldCheckLockedTarget
+      />
+    );
   }
 
   if (shareLink) {

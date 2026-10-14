@@ -4,12 +4,10 @@ import NextLink from 'next/link';
 import { Button } from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { useSnackbar } from '@rbx/ui';
-import ShareLinksSubTab from '@modules/analytics-home-page/ShareLinksTab/ShareLinksSubTab';
-import AnalyticsQueryParams from '@modules/charts-generic/enums/AnalyticsQueryParams';
 import type { CreatorLink } from '@modules/clients/creatorLinks';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import { dashboard } from '@modules/miscellaneous/urls/creatorHub';
 import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
+import { getMarketplaceShareLinksUrl } from '../utils/marketplaceShareLinksUrl';
 import CreatedShareLinkDialog from './CreatedShareLinkDialog';
 import type { TCreateMarketplaceShareLinkDialogProps } from './CreateMarketplaceShareLinkDialog';
 import CreateMarketplaceShareLinkDialog from './CreateMarketplaceShareLinkDialog';
@@ -19,6 +17,7 @@ type TMarketplaceShareLinkDialogProps = {
   open: boolean;
   onClose: VoidFunction;
   lockedTarget?: TCreateMarketplaceShareLinkDialogProps['lockedTarget'];
+  shouldCheckLockedTarget?: boolean;
   linkToShareLinksPage?: boolean;
 };
 
@@ -26,7 +25,7 @@ type TMarketplaceShareLinkDialogContentProps = Omit<TMarketplaceShareLinkDialogP
 
 const MarketplaceShareLinkDialogContent: FunctionComponent<
   TMarketplaceShareLinkDialogContentProps
-> = ({ onClose, lockedTarget, linkToShareLinksPage = false }) => {
+> = ({ onClose, lockedTarget, shouldCheckLockedTarget, linkToShareLinksPage = false }) => {
   const { translate, translateWithNamespace } = useTranslation();
   const group = useCurrentGroup();
   const { enqueue } = useSnackbar();
@@ -55,11 +54,10 @@ const MarketplaceShareLinkDialogContent: FunctionComponent<
     [enqueue, translate],
   );
 
-  const shareLinksPageUrl = `${dashboard.getUrl(
-    group ? String(group.id) : undefined,
-    undefined,
-    'ShareLink',
-  )}&${AnalyticsQueryParams.ShareLinksTab}=${ShareLinksSubTab.MarketplaceLinks}`;
+  const shareLinksPageUrl = getMarketplaceShareLinksUrl(
+    group?.id,
+    lockedTarget && { targetType: lockedTarget.targetType, targetId: lockedTarget.targetId },
+  );
 
   return createdShareUrl ? (
     <CreatedShareLinkDialog
@@ -85,6 +83,7 @@ const MarketplaceShareLinkDialogContent: FunctionComponent<
       onCreateLink={onCreateLink}
       close={onClose}
       lockedTarget={lockedTarget}
+      shouldCheckLockedTarget={shouldCheckLockedTarget}
     />
   );
 };

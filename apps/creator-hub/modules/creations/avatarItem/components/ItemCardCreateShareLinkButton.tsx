@@ -1,48 +1,75 @@
 import type { FunctionComponent } from 'react';
+import { useCallback } from 'react';
+import NextLink from 'next/link';
 import { useTranslation, withTranslation } from '@rbx/intl';
-import itemconfigurationClient from '@modules/clients/itemconfiguration';
-import { Item } from '@modules/miscellaneous/common';
+import { useSnackbar } from '@rbx/ui';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import useGetMetadata from '@modules/react-query/itemConfiguration/itemConfigurationQueries';
+import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
+import { getMarketplaceShareLinksUrl } from '@modules/share-links/utils/marketplaceShareLinksUrl';
 import TrackedMenuItem from '../../common/components/TrackedMenuItem';
 import type CreationData from '../../common/interfaces/CreationData';
-import isEligibleForMarketplaceShareLink from '../utils/isEligibleForMarketplaceShareLink';
+import { useItemShareLinks, useItemShareLinkTarget } from '../hooks/useItemShareLinks';
 
 type TItemCardCreateShareLinkButtonProps = {
   creation: CreationData;
-  itemType: Item.CatalogAsset | Item.Bundle;
   onOpenDialog: VoidFunction;
+  handleClose: VoidFunction;
 };
 
 const ItemCardCreateShareLinkButton: FunctionComponent<TItemCardCreateShareLinkButtonProps> = ({
   creation,
-  itemType,
   onOpenDialog,
+  handleClose,
 }) => {
-  const { translate } = useTranslation();
-  const { data: collectiblesMetadata } = useGetMetadata(itemconfigurationClient);
+  const { translate, translateWithNamespace } = useTranslation();
+  const { enqueue } = useSnackbar();
+  const group = useCurrentGroup();
+  const target = useItemShareLinkTarget(creation);
+  const { links, hasMoreLinks } = useItemShareLinks(target);
 
-  const isMarketplaceAffiliateLinkUiEnabled =
-    collectiblesMetadata !== undefined &&
-    'isMarketplaceAffiliateLinkUiEnabled' in collectiblesMetadata &&
-    collectiblesMetadata.isMarketplaceAffiliateLinkUiEnabled === true;
-  const targetId = itemType === Item.Bundle ? creation.bundleId : creation.assetId;
+  const onlyLink = links.length === 1 && !hasMoreLinks ? links[0] : undefined;
+  const hasSeveralLinks = links.length > 1 || hasMoreLinks;
 
-  if (
-    !isMarketplaceAffiliateLinkUiEnabled ||
-    targetId === undefined ||
-    !isEligibleForMarketplaceShareLink(creation)
-  ) {
+  const copyOnlyLink = useCallback(() => {
+    if (onlyLink) {
+      void navigator.clipboard.writeText(onlyLink.shareUrl);
+      enqueue({
+        message: translate('Label.CopiedToClipboard'),
+        autoHide: true,
+        anchorOrigin: { vertical: 'bottom', horizontal: 'center' },
+      });
+    }
+    handleClose();
+  }, [enqueue, handleClose, onlyLink, translate]);
+
+  if (!target) {
     return null;
   }
 
   return (
-    <TrackedMenuItem onClick={onOpenDialog} itemKey='Action.CreateShareLink'>
-      {translate('Action.CreateShareLink')}
-    </TrackedMenuItem>
+    <>
+      <TrackedMenuItem onClick={onOpenDialog} itemKey='Action.CreateShareLink'>
+        {translate('Action.CreateShareLink')}
+      </TrackedMenuItem>
+      {onlyLink && (
+        <TrackedMenuItem onClick={copyOnlyLink} itemKey='Action.CopyShareLink'>
+          {translate('Action.CopyShareLink')}
+        </TrackedMenuItem>
+      )}
+      {hasSeveralLinks && (
+        <TrackedMenuItem
+          component={NextLink}
+          href={getMarketplaceShareLinksUrl(group?.id, target)}
+          onClick={handleClose}
+          itemKey='Label.ViewShareLinks'>
+          {translateWithNamespace(TranslationNamespace.ShareLinkAnalytics, 'Label.ViewShareLinks')}
+        </TrackedMenuItem>
+      )}
+    </>
   );
 };
 
 export default withTranslation(ItemCardCreateShareLinkButton, [
   TranslationNamespace.ShareLinksManagement,
+  TranslationNamespace.ShareLinkAnalytics,
 ]);

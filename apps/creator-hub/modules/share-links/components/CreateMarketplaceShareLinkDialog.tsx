@@ -35,11 +35,16 @@ export type TCreateMarketplaceShareLinkDialogProps = {
     name?: string;
     assetType?: Asset;
   };
+  /**
+   * Whether to check the locked target before previewing it, for callers that didn't (e.g. a target
+   * from the share links page's URL filter). The item card already checks its item.
+   */
+  shouldCheckLockedTarget?: boolean;
 };
 
 const CreateMarketplaceShareLinkDialog: FunctionComponent<
   TCreateMarketplaceShareLinkDialogProps
-> = ({ onCreateLink, close, lockedTarget }) => {
+> = ({ onCreateLink, close, lockedTarget, shouldCheckLockedTarget = false }) => {
   const { translate, translateWithNamespace } = useTranslation();
   const group = useCurrentGroup();
 
@@ -54,8 +59,16 @@ const CreateMarketplaceShareLinkDialog: FunctionComponent<
   const target:
     | { targetType: CreatorLinkTargetType; targetId: string; name?: string; assetType?: Asset }
     | undefined = lockedTarget ?? selectedItem;
-  // A locked target was already checked by the caller (the item card).
-  const itemToCheck: TMarketplaceItem | undefined = lockedTarget ? undefined : selectedItem;
+  // Looks aren't item configuration items, so the backend checks them.
+  const getItemToCheck = (): TMarketplaceItem | undefined => {
+    if (!lockedTarget) {
+      return selectedItem;
+    }
+    return shouldCheckLockedTarget && lockedTarget.targetType !== 'look'
+      ? { targetType: lockedTarget.targetType, targetId: lockedTarget.targetId }
+      : undefined;
+  };
+  const itemToCheck = getItemToCheck();
   const check: TMarketplaceShareLinkTargetCheck | undefined =
     useMarketplaceShareLinkTargetCheck(itemToCheck);
   const isTargetUsable = check === undefined || check.status === 'eligible';
