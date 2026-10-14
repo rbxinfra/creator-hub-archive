@@ -14,7 +14,7 @@
  */
 
 import { CustomDashboardMigrationGapError, CustomDashboardUnsupportedSchemaError } from './errors';
-import { CUSTOM_DASHBOARD_CURRENT_SCHEMA_VERSION, type UnknownPersistedDocument } from './types';
+import { LOCAL_STORAGE_DOCUMENT_SCHEMA_VERSION, type UnknownPersistedDocument } from './types';
 
 export type MigrationStep = {
   readonly fromVersion: number;
@@ -117,5 +117,5 @@ export function runMigrations(
 export function applyMigrations(
   raw: UnknownPersistedDocument,
 ): UnknownPersistedDocument & { schemaVersion: number } {
-  return runMigrations(raw, migrationRegistry, CUSTOM_DASHBOARD_CURRENT_SCHEMA_VERSION);
+  return runMigrations(raw, migrationRegistry, LOCAL_STORAGE_DOCUMENT_SCHEMA_VERSION);
 }

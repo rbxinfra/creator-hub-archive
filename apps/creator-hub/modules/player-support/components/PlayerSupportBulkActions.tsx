@@ -63,6 +63,7 @@ const SPAM_CHANGE_BY_ACTION: Partial<
 > = {
   [BulkManageCreatorTicketsAction.MarkAsSpam]: PlayerSupportSpamChange.MarkedAsSpam,
   [BulkManageCreatorTicketsAction.MarkAsNotSpam]: PlayerSupportSpamChange.MarkedAsNotSpam,
+  [BulkManageCreatorTicketsAction.Delete]: PlayerSupportSpamChange.Deleted,
 };
 
 /** Actions that move the tickets out of the current list, so their selection clears. */
@@ -71,6 +72,7 @@ const LIST_LEAVING_ACTIONS: ReadonlySet<BulkManageCreatorTicketsAction> = new Se
   BulkManageCreatorTicketsAction.Archive,
   BulkManageCreatorTicketsAction.MarkAsSpam,
   BulkManageCreatorTicketsAction.MarkAsNotSpam,
+  BulkManageCreatorTicketsAction.Delete,
 ]);
 
 const PlayerSupportBulkActions: FunctionComponent<PlayerSupportBulkActionsProps> = ({
@@ -259,6 +261,10 @@ const PlayerSupportBulkActions: FunctionComponent<PlayerSupportBulkActionsProps>
     void handleBulkAction(BulkManageCreatorTicketsAction.MarkAsNotSpam);
   }, [handleBulkAction]);
 
+  const handleDelete = useCallback(() => {
+    void handleBulkAction(BulkManageCreatorTicketsAction.Delete);
+  }, [handleBulkAction]);
+
   const handleExitSelectionMode = useCallback(() => {
     reset();
     onExitSelectionMode();
@@ -273,6 +279,7 @@ const PlayerSupportBulkActions: FunctionComponent<PlayerSupportBulkActionsProps>
   const markAsUnreadLabel = translate('Action.PlayerSupport.MarkAsUnread');
   const replyLabel = translate('Action.PlayerSupport.Reply');
   const archiveLabel = translate('Action.PlayerSupport.Archive');
+  const deleteLabel = translate('Action.PlayerSupport.Delete');
   const canArchive = isArchiveEnabled && selectedStatus !== TicketStatus.Archived && !isSpamTab;
   const canReply = selectedStatus !== TicketStatus.Archived && !isSpamTab;
   const canMarkAsSpam =
@@ -281,7 +288,6 @@ const PlayerSupportBulkActions: FunctionComponent<PlayerSupportBulkActionsProps>
     <Button
       variant='Emphasis'
       size='Medium'
-      className='min-width-[120px]'
       isDisabled={!canBulkReply || isPending}
       onClick={() => setIsBulkReplyOpen(true)}>
       {selectedCount === 1 ? replyLabel : translate('Action.PlayerSupport.BulkReply')}
@@ -397,6 +403,14 @@ const PlayerSupportBulkActions: FunctionComponent<PlayerSupportBulkActionsProps>
                       onSelect={handleMarkAsSpam}
                     />
                   )}
+                  {isSpamTab && (
+                    <MenuItem
+                      value='delete'
+                      title={deleteLabel}
+                      disabled={selectedCount === 0 || isPending}
+                      onSelect={handleDelete}
+                    />
+                  )}
                 </MenuSection>
               </Menu>
             </PopoverContent>
@@ -409,7 +423,9 @@ const PlayerSupportBulkActions: FunctionComponent<PlayerSupportBulkActionsProps>
 
   return (
     <div className='items-center gap-medium flex'>
-      <span className='content-default text-label-medium min-width-[120px] margin-right-small'>
+      <span
+        className='content-default text-label-medium'
+        style={{ fontVariantNumeric: 'tabular-nums' }}>
         {selectedLabel}
       </span>
       {isSpamTab && (
@@ -473,6 +489,16 @@ const PlayerSupportBulkActions: FunctionComponent<PlayerSupportBulkActionsProps>
           isLoading={pendingAction === BulkManageCreatorTicketsAction.MarkAsSpam}
           onClick={handleMarkAsSpam}>
           {translate('Action.PlayerSupport.MarkAsSpam')}
+        </Button>
+      )}
+      {isSpamTab && (
+        <Button
+          variant='Standard'
+          size='Medium'
+          isDisabled={isPending}
+          isLoading={pendingAction === BulkManageCreatorTicketsAction.Delete}
+          onClick={handleDelete}>
+          {deleteLabel}
         </Button>
       )}
       {bulkReplyDialog}

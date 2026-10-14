@@ -10,6 +10,7 @@ import { useRouter } from 'next/router';
 import { downloadBlob } from '@rbx/core';
 import { useFlag } from '@rbx/flags';
 import {
+  ContextBanner,
   Icon,
   ProgressCircle,
   Snackbar,
@@ -772,6 +773,21 @@ const PlayerSupportPage: React.FunctionComponent = () => {
                 </TabsList>
               </Tabs>
             </div>
+            {isSpamTab && (
+              <ContextBanner
+                className='margin-top-medium'
+                leading={
+                  <Icon
+                    name='icon-filled-circle-i'
+                    size='Small'
+                    className='content-system-emphasis'
+                  />
+                }>
+                <span className='text-body-medium'>
+                  {translate('Description.PlayerSupport.SpamAutoDelete')}
+                </span>
+              </ContextBanner>
+            )}
             {isSearchAndFiltersEnabled && (
               <PlayerSupportToolbar
                 search={search}

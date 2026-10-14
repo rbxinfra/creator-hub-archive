@@ -27,6 +27,7 @@ import {
   type ChartTileConfig,
   type ChartTileMetric,
   type ChartTileSmoothing,
+  type BackendDocumentSchemaVersion,
   type CustomDashboardChartType,
   type CustomDashboardConfig,
   type DashboardComponent,
@@ -105,7 +106,8 @@ type ApiDashboardChartSmoothing =
 type ApiDashboardResourceTypeKey =
   components['schemas']['Roblox.DeveloperAnalytics.CustomDashboards.V1Beta1.DashboardResourceTypeKey'];
 
-type ReadableBackendDocumentSchemaVersion = 1 | 2;
+const READABLE_BACKEND_DOCUMENT_SCHEMA_VERSION_VALUES: ReadonlyArray<number> =
+  READABLE_BACKEND_DOCUMENT_SCHEMA_VERSIONS;
 
 /** Universe-scoped surface; matches `DASHBOARD_RESOURCE_TYPE_KEY_UNIVERSE`. */
 const PROTO_RESOURCE_TYPE_UNIVERSE = 1 satisfies ApiDashboardResourceTypeKey;
@@ -287,10 +289,9 @@ function fail(message: string): never {
 
 function isReadableBackendDocumentSchemaVersion(
   value: unknown,
-): value is ReadableBackendDocumentSchemaVersion {
+): value is BackendDocumentSchemaVersion {
   return (
-    value === READABLE_BACKEND_DOCUMENT_SCHEMA_VERSIONS[0] ||
-    value === READABLE_BACKEND_DOCUMENT_SCHEMA_VERSIONS[1]
+    typeof value === 'number' && READABLE_BACKEND_DOCUMENT_SCHEMA_VERSION_VALUES.includes(value)
   );
 }
 
@@ -678,20 +679,21 @@ function fromProtoComputedMetric(raw: unknown, field: string): ComputedMetric {
           variantSelections?.filter((selection) =>
             sameStringValue(selection.pseudoDimensionKey, RAQIV2UIPseudoDimension.AggregationType),
           ) ?? [];
-        if (aggregationSelections.length !== 1) {
+        if (aggregationSelections.length > 1) {
           fail(
-            `${field}.sources[${index}] must contain exactly one ` +
-              `${RAQIV2UIPseudoDimension.AggregationType} selection for a canonical custom event.`,
+            `${field}.sources[${index}] must not contain multiple ` +
+              `${RAQIV2UIPseudoDimension.AggregationType} selections for a canonical custom event.`,
           );
         }
         const aggregationSelection = aggregationSelections[0];
-        if (!aggregationSelection || !isRAQIV2AggregationType(aggregationSelection.variantKey)) {
+        const aggregationType = aggregationSelection?.variantKey;
+        if (aggregationType !== undefined && !isRAQIV2AggregationType(aggregationType)) {
           fail(`${field}.sources[${index}] has an invalid custom-event aggregation.`);
         }
         metric = {
           metric: RAQIV2UIMetric.CustomEventsV2,
           customEventName,
-          aggregationType: aggregationSelection.variantKey,
+          ...(aggregationType !== undefined ? { aggregationType } : {}),
         };
         computedFilters = filters
           ?.filter((filter) => !sameStringValue(filter.dimension, RAQIV2Dimension.CustomEventName))
