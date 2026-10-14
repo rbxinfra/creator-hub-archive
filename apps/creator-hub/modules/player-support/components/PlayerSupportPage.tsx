@@ -618,9 +618,11 @@ const PlayerSupportPage: React.FunctionComponent = () => {
     <PlayerSupportBulkActions
       universeId={universeId}
       selectedStatus={selectedStatus}
+      isSpamTab={isSpamTab}
       isMobile={isMobile}
       onExitSelectionMode={handleExitSelectionMode}
       onArchived={showArchiveToast}
+      onSpamChange={showSpamChangeToast}
     />
   );
   const actionConfirmationToast =

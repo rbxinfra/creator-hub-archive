@@ -13,7 +13,10 @@ import {
   TooltipTrigger,
 } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
-import { enablePlayerSupportArchive } from '@generated/flags/creatorGameops';
+import {
+  enablePlayerSupportArchive,
+  enablePlayerSupportSpamManagement,
+} from '@generated/flags/creatorGameops';
 import {
   BulkManageCreatorTicketResultStatus,
   BulkManageCreatorTicketsAction,
@@ -35,6 +38,8 @@ import {
   TICKET_CATEGORY_TRANSLATION_KEY,
 } from '../constants/ticketLabels';
 import useBulkManageTicketsMutation from '../hooks/useBulkManageTicketsMutation';
+import { getBulkManageResultCounts } from '../utils/bulkManageResults';
+import { PlayerSupportSpamChange } from '../utils/spamTicketCache';
 import { getTicketId } from '../utils/ticketSelection';
 import PlayerSupportBulkReplyDialog from './PlayerSupportBulkReplyDialog';
 import { PlayerSupportTableHeaderCheckbox } from './PlayerSupportTableCheckbox';
@@ -42,29 +47,50 @@ import { PlayerSupportTableHeaderCheckbox } from './PlayerSupportTableCheckbox';
 interface PlayerSupportBulkActionsProps {
   universeId: number;
   selectedStatus: TicketStatus;
+  /** The Marked as spam tab, whose tickets can't be replied to or archived. */
+  isSpamTab: boolean;
   isMobile: boolean;
   /** Exits the card layout's selection mode, which the caller owns. */
   onExitSelectionMode: () => void;
   onArchived: (archivedCount: number) => void;
+  onSpamChange: (change: PlayerSupportSpamChange, count: number) => void;
 }
 
 const SNACKBAR_ANCHOR = { vertical: 'bottom', horizontal: 'center' } as const;
 
+const SPAM_CHANGE_BY_ACTION: Partial<
+  Record<BulkManageCreatorTicketsAction, PlayerSupportSpamChange>
+> = {
+  [BulkManageCreatorTicketsAction.MarkAsSpam]: PlayerSupportSpamChange.MarkedAsSpam,
+  [BulkManageCreatorTicketsAction.MarkAsNotSpam]: PlayerSupportSpamChange.MarkedAsNotSpam,
+};
+
+/** Actions that move the tickets out of the current list, so their selection clears. */
+const LIST_LEAVING_ACTIONS: ReadonlySet<BulkManageCreatorTicketsAction> = new Set([
+  BulkManageCreatorTicketsAction.BulkReply,
+  BulkManageCreatorTicketsAction.Archive,
+  BulkManageCreatorTicketsAction.MarkAsSpam,
+  BulkManageCreatorTicketsAction.MarkAsNotSpam,
+]);
+
 const PlayerSupportBulkActions: FunctionComponent<PlayerSupportBulkActionsProps> = ({
   universeId,
   selectedStatus,
+  isSpamTab,
   isMobile,
   onExitSelectionMode,
   onArchived,
+  onSpamChange,
 }) => {
   const { translate } = useTranslation();
   const { value: isArchiveEnabled } = useFlag(enablePlayerSupportArchive);
+  const { value: isSpamManagementEnabled } = useFlag(enablePlayerSupportSpamManagement);
   const showSnackbarMessage = useSnackbarAlert();
   const selectionStore = useTableSelectionContext<string, CreatorTicketSummary>();
   const selectionState = useSelectionStore<string, CreatorTicketSummary>();
   const { reset, toggleItem } = useSelectionActions<string, CreatorTicketSummary>();
   const { mutateAsync: manageTickets, isPending, variables } = useBulkManageTicketsMutation();
-  const isArchiving = isPending && variables?.action === BulkManageCreatorTicketsAction.Archive;
+  const pendingAction = isPending ? variables?.action : undefined;
   const [isBulkReplyOpen, setIsBulkReplyOpen] = useState(false);
 
   const selectedTickets = useMemo(
@@ -85,7 +111,8 @@ const PlayerSupportBulkActions: FunctionComponent<PlayerSupportBulkActionsProps>
   const canBulkReply =
     selectedCategory !== undefined &&
     selectedCategory !== TicketCategory.Invalid &&
-    selectedStatus !== TicketStatus.Archived;
+    selectedStatus !== TicketStatus.Archived &&
+    !isSpamTab;
   const categoryKey =
     selectedCategory && hasTicketCategoryTranslationKey(selectedCategory)
       ? TICKET_CATEGORY_TRANSLATION_KEY[selectedCategory]
@@ -94,10 +121,7 @@ const PlayerSupportBulkActions: FunctionComponent<PlayerSupportBulkActionsProps>
 
   const reconcileSelection = useCallback(
     (response: BulkManageCreatorTicketsResponse, action: BulkManageCreatorTicketsAction) => {
-      if (
-        action !== BulkManageCreatorTicketsAction.BulkReply &&
-        action !== BulkManageCreatorTicketsAction.Archive
-      ) {
+      if (!LIST_LEAVING_ACTIONS.has(action)) {
         return;
       }
 
@@ -194,27 +218,19 @@ const PlayerSupportBulkActions: FunctionComponent<PlayerSupportBulkActionsProps>
         });
         reconcileSelection(result, action);
 
-        const succeededCount =
-          result.succeededCount ??
-          (result.results ?? []).filter(
-            (ticketResult) =>
-              ticketResult.resultStatus === BulkManageCreatorTicketResultStatus.Succeeded,
-          ).length;
-        const failedCount =
-          result.failedCount ??
-          (result.results ?? []).filter(
-            (ticketResult) =>
-              ticketResult.resultStatus === BulkManageCreatorTicketResultStatus.Failed,
-          ).length;
+        const { succeededCount, failedCount } = getBulkManageResultCounts(result);
         if (failedCount > 0) {
           showFailureMessage(succeededCount, failedCount);
           return false;
         }
 
+        const spamChange = SPAM_CHANGE_BY_ACTION[action];
         if (action === BulkManageCreatorTicketsAction.BulkReply) {
           showBulkReplySuccessMessage(succeededCount || creatorTicketIds.length);
         } else if (action === BulkManageCreatorTicketsAction.Archive) {
           onArchived(succeededCount || creatorTicketIds.length);
+        } else if (spamChange) {
+          onSpamChange(spamChange, succeededCount || creatorTicketIds.length);
         }
         return true;
       } catch {
@@ -225,6 +241,7 @@ const PlayerSupportBulkActions: FunctionComponent<PlayerSupportBulkActionsProps>
     [
       manageTickets,
       onArchived,
+      onSpamChange,
       reconcileSelection,
       selectedCategory,
       selectionStore,
@@ -233,6 +250,14 @@ const PlayerSupportBulkActions: FunctionComponent<PlayerSupportBulkActionsProps>
       universeId,
     ],
   );
+
+  const handleMarkAsSpam = useCallback(() => {
+    void handleBulkAction(BulkManageCreatorTicketsAction.MarkAsSpam);
+  }, [handleBulkAction]);
+
+  const handleMarkAsNotSpam = useCallback(() => {
+    void handleBulkAction(BulkManageCreatorTicketsAction.MarkAsNotSpam);
+  }, [handleBulkAction]);
 
   const handleExitSelectionMode = useCallback(() => {
     reset();
@@ -248,7 +273,10 @@ const PlayerSupportBulkActions: FunctionComponent<PlayerSupportBulkActionsProps>
   const markAsUnreadLabel = translate('Action.PlayerSupport.MarkAsUnread');
   const replyLabel = translate('Action.PlayerSupport.Reply');
   const archiveLabel = translate('Action.PlayerSupport.Archive');
-  const canArchive = isArchiveEnabled && selectedStatus !== TicketStatus.Archived;
+  const canArchive = isArchiveEnabled && selectedStatus !== TicketStatus.Archived && !isSpamTab;
+  const canReply = selectedStatus !== TicketStatus.Archived && !isSpamTab;
+  const canMarkAsSpam =
+    isSpamManagementEnabled && selectedStatus !== TicketStatus.Archived && !isSpamTab;
   const bulkReplyButton = (
     <Button
       variant='Emphasis'
@@ -301,7 +329,7 @@ const PlayerSupportBulkActions: FunctionComponent<PlayerSupportBulkActionsProps>
             aria-label={selectedCount > 0 ? selectedLabel : undefined}>
             {selectedCount > 0 ? selectedCount : null}
           </span>
-          {selectedStatus !== TicketStatus.Archived && (
+          {canReply && (
             <Button
               variant='Emphasis'
               size='Small'
@@ -327,6 +355,14 @@ const PlayerSupportBulkActions: FunctionComponent<PlayerSupportBulkActionsProps>
               ariaLabel={translate('Action.More')}>
               <Menu size='Medium'>
                 <MenuSection>
+                  {isSpamTab && (
+                    <MenuItem
+                      value='mark-as-not-spam'
+                      title={translate('Action.PlayerSupport.MarkAsNotSpam')}
+                      disabled={selectedCount === 0 || isPending}
+                      onSelect={handleMarkAsNotSpam}
+                    />
+                  )}
                   <MenuItem
                     value='mark-as-read'
                     title={markAsReadLabel}
@@ -353,6 +389,14 @@ const PlayerSupportBulkActions: FunctionComponent<PlayerSupportBulkActionsProps>
                       }}
                     />
                   )}
+                  {canMarkAsSpam && (
+                    <MenuItem
+                      value='mark-as-spam'
+                      title={translate('Action.PlayerSupport.MarkAsSpam')}
+                      disabled={selectedCount === 0 || isPending}
+                      onSelect={handleMarkAsSpam}
+                    />
+                  )}
                 </MenuSection>
               </Menu>
             </PopoverContent>
@@ -368,7 +412,17 @@ const PlayerSupportBulkActions: FunctionComponent<PlayerSupportBulkActionsProps>
       <span className='content-default text-label-medium min-width-[120px] margin-right-small'>
         {selectedLabel}
       </span>
-      {selectedStatus !== TicketStatus.Archived &&
+      {isSpamTab && (
+        <Button
+          variant='Standard'
+          size='Medium'
+          isDisabled={isPending}
+          isLoading={pendingAction === BulkManageCreatorTicketsAction.MarkAsNotSpam}
+          onClick={handleMarkAsNotSpam}>
+          {translate('Action.PlayerSupport.MarkAsNotSpam')}
+        </Button>
+      )}
+      {canReply &&
         (canBulkReply ? (
           bulkReplyButton
         ) : (
@@ -404,11 +458,21 @@ const PlayerSupportBulkActions: FunctionComponent<PlayerSupportBulkActionsProps>
           variant='Standard'
           size='Medium'
           isDisabled={isPending}
-          isLoading={isArchiving}
+          isLoading={pendingAction === BulkManageCreatorTicketsAction.Archive}
           onClick={() => {
             void handleBulkAction(BulkManageCreatorTicketsAction.Archive);
           }}>
           {archiveLabel}
+        </Button>
+      )}
+      {canMarkAsSpam && (
+        <Button
+          variant='Standard'
+          size='Medium'
+          isDisabled={isPending}
+          isLoading={pendingAction === BulkManageCreatorTicketsAction.MarkAsSpam}
+          onClick={handleMarkAsSpam}>
+          {translate('Action.PlayerSupport.MarkAsSpam')}
         </Button>
       )}
       {bulkReplyDialog}

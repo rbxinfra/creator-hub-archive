@@ -9,6 +9,7 @@ import creatorCommunicationApi, {
   type SearchCreatorTicketsResponse,
   type TicketResponse,
 } from '@modules/clients/creatorCommunication';
+import { applySpamChangeToTicketCaches, PlayerSupportSpamChange } from '../utils/spamTicketCache';
 import useIdempotencyKey, { idempotentRetryConfig } from './useIdempotencyKey';
 
 /** Lets surfaces that render outside the bulk actions observe an in-flight bulk action. */
@@ -23,6 +24,14 @@ export interface BulkManageTicketsVariables {
 
 const PLAYER_SUPPORT_QUERY_STATUS_INDEX = 2;
 const PLAYER_SUPPORT_QUERY_READ_FILTER_INDEX = 4;
+
+const SPAM_CHANGE_BY_ACTION: Partial<
+  Record<BulkManageCreatorTicketsAction, PlayerSupportSpamChange>
+> = {
+  [BulkManageCreatorTicketsAction.MarkAsSpam]: PlayerSupportSpamChange.MarkedAsSpam,
+  [BulkManageCreatorTicketsAction.MarkAsNotSpam]: PlayerSupportSpamChange.MarkedAsNotSpam,
+  [BulkManageCreatorTicketsAction.Delete]: PlayerSupportSpamChange.Deleted,
+};
 
 const isTicketVisibleAfterStatusChange = (
   ticket: CreatorTicketSummary,
@@ -101,6 +110,18 @@ const useBulkManageTicketsMutation = (): UseMutationResult<
           )
           .map((result) => [result.creatorTicketId, result]),
       );
+
+      const spamChange = SPAM_CHANGE_BY_ACTION[action];
+      if (spamChange) {
+        applySpamChangeToTicketCaches(
+          queryClient,
+          [...successfulResults.keys()].flatMap((creatorTicketId) =>
+            creatorTicketId ? [creatorTicketId] : [],
+          ),
+          spamChange,
+        );
+        return;
+      }
 
       queryClient
         .getQueriesData<SearchCreatorTicketsResponse>({
