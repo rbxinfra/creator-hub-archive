@@ -4,6 +4,7 @@ import { useRouter } from 'next/router';
 import type { SearchCreatorType } from '@rbx/client-universes-api/v1';
 import { useTranslation } from '@rbx/intl';
 import { AddIcon, Button, Grid, LaunchIcon } from '@rbx/ui';
+import { usePageSettled } from '@rbx/unified-logger/react';
 import { IXPLayers } from '@modules/clients/ixpExperiments';
 import CreatorDashboardEventType from '@modules/eventStream/enum/CreatorDashboardEventType';
 import { useEventTrackerProvider } from '@modules/eventStream/eventTrackerProvider';
@@ -18,6 +19,7 @@ import CreationsGridEmptyState from '../../common/components/CreationsGridEmptyS
 import ItemCardContainer from '../../common/containers/ItemCardContainer';
 import ItemGridContainer from '../../common/containers/ItemGridContainer';
 import useCreationsFilters from '../../common/hooks/useCreationsFilters';
+import type { TItemPagerLoadState } from '../../common/hooks/useItemPager';
 import type CreationData from '../../common/interfaces/CreationData';
 import OpenStudioButton from '../../developerItem/common/list/openStudioButton/OpenStudioButton';
 import sendEventsAnalyticsEvent from '../../event/utils/eventsAnalyticsHelper';
@@ -35,11 +37,12 @@ export interface CreationsGridContainerProps {
   assetType: Asset;
   creatorType: SearchCreatorType;
   creatorTargetId: number;
+  isTelemetryReady?: boolean;
 }
 
 const CreationsGridContainer: FunctionComponent<
   React.PropsWithChildren<CreationsGridContainerProps>
-> = ({ assetType, creatorType, creatorTargetId }) => {
+> = ({ assetType, creatorType, creatorTargetId, isTelemetryReady = false }) => {
   const {
     classes: { gridContainer, createButtonContainer },
   } = useCreationsGridContainerStyles();
@@ -47,12 +50,17 @@ const CreationsGridContainer: FunctionComponent<
     useCreationsFilters();
   const { translate } = useTranslation();
   const [hasData, setHasData] = useState<boolean>(false);
+  const [loadResult, setLoadResult] = useState<{
+    parameters: CreationsGridPagingParameters;
+    state: TItemPagerLoadState;
+  }>();
   const { settings } = useSettings();
   const [fromUtc] = useState(() => new Date());
   const presenceRef = useRef<IdToActiveUsers>({} as IdToActiveUsers);
   const { trackerClient } = useEventTrackerProvider();
   const {
     params: { enableAudiencesReplacement },
+    isFetched: areExperimentParametersReady,
   } = useIXPParameters(IXPLayers.CreatorHubCreationsPermission);
 
   const { isCompatible, open, dialog } = useStudio();
@@ -116,6 +124,20 @@ const CreationsGridContainer: FunctionComponent<
   const { status: impactStatus } = useHasImpactedExperienceInView(
     scoutPagingParameters,
     scoutEnabled,
+  );
+
+  const onLoadStateChange = useCallback(
+    (state: TItemPagerLoadState) => setLoadResult({ parameters: pagingParameters, state }),
+    [pagingParameters],
+  );
+  usePageSettled(
+    isTelemetryReady &&
+      scoutEnabled &&
+      areExperimentParametersReady &&
+      impactStatus !== 'checking' &&
+      loadResult?.parameters === pagingParameters
+      ? loadResult.state
+      : undefined,
   );
 
   const loadItems = useCallback(
@@ -271,6 +293,7 @@ const CreationsGridContainer: FunctionComponent<
           <AgeRestrictedExperiencesList
             pagingParameters={pagingParameters}
             emptyMessage={errorContent}
+            onLoadStateChange={onLoadStateChange}
           />
         ) : (
           <ItemGridContainer
@@ -285,6 +308,7 @@ const CreationsGridContainer: FunctionComponent<
             })}
             emptyMessage={errorContent}
             onLoad={onLoad}
+            onLoadStateChange={onLoadStateChange}
             useWideIcons={itemType === Item.Event}
           />
         )}

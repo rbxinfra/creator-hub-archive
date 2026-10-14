@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { PageResponse, PagingParameters } from '@rbx/core';
 import { CursorPager, PagerError } from '@rbx/core';
 
+export type TItemPagerLoadState = 'ready' | 'empty' | 'degraded' | 'error' | undefined;
+
 function useItemPager<T, P extends PagingParameters>(
   loadItems: (pagingParameters: P) => Promise<PageResponse<T>>,
   pagingParameters: P,
@@ -18,6 +20,10 @@ function useItemPager<T, P extends PagingParameters>(
   const [isEmpty, setIsEmpty] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [currentPageItems, setCurrentPageItems] = useState<Array<T> | null>(null);
+  const [loadResult, setLoadResult] = useState<{
+    pager: CursorPager<T, P>;
+    state: TItemPagerLoadState;
+  }>();
   const lastfetchPromise = useRef<Promise<Array<T>> | null>(null);
 
   const withLoadingState = useCallback(
@@ -38,12 +44,14 @@ function useItemPager<T, P extends PagingParameters>(
         if (onLoad) {
           onLoad(response, isFirstPage);
         }
+        setLoadResult({ pager: cursorPager, state: response.length === 0 ? 'empty' : 'ready' });
         setIsLoading(false);
       } catch (e) {
         if (lastfetchPromise.current !== fetchPromise) {
           return;
         }
         if (e !== PagerError.PagingParametersChanged) {
+          setLoadResult({ pager: cursorPager, state: 'error' });
           setCurrentPageItems(null);
           if (e instanceof Error) {
             setError(e);
@@ -102,10 +110,13 @@ function useItemPager<T, P extends PagingParameters>(
   );
 
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- existing pager starts an async load when its parameters change
     void withLoadingState(cursorPager.reloadCurrentPage());
   }, [cursorPager, onLoad, withLoadingState]);
 
   return {
+    // A new pager must resolve its own data before consumers can report it loaded.
+    loadState: !isLoading && loadResult?.pager === cursorPager ? loadResult.state : undefined,
     isLoading,
     isEmpty,
     error,

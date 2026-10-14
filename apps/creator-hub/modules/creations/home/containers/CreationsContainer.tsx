@@ -1,5 +1,5 @@
 import type { FunctionComponent } from 'react';
-import React, { useCallback, useEffect, useMemo, useRef } from 'react';
+import React, { useCallback, useContext, useEffect, useMemo, useRef } from 'react';
 import dynamic from 'next/dynamic';
 import { SearchCreatorType } from '@rbx/client-universes-api/v1';
 import { buildBreadcrumb, buildTitle, HubMeta } from '@rbx/creator-hub-history';
@@ -17,6 +17,7 @@ import { useQueryParams } from '@modules/miscellaneous/hooks';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import { readQueryValue } from '@modules/miscellaneous/utils/queryToString';
+import { useGroups } from '@modules/providers/groups/GroupsProvider';
 import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import ToolboxServiceApiRoot from '@modules/toolboxService/ToolboxServiceApiProvider';
 import { isOnItemTab } from '../../avatarItem/utils/avatarMenuMapUtils';
@@ -30,6 +31,7 @@ import {
   shouldOpenTaxonomyView,
   TAXONOMY_HOST_ASSET,
 } from '../../avatarItem/utils/taxonomyRoutingUtils';
+import CreatorContextResolutionContext from '../../common/contexts/CreatorContextResolutionContext';
 import useCreationsFilters from '../../common/hooks/useCreationsFilters';
 import { isDevelopmentItemAsset } from '../../contentManager/developmentItems/developmentItemsInventoryUtils';
 import { isPrimitiveAssetType } from '../../developerItem/primitives/types';
@@ -120,11 +122,13 @@ const CreationsContainer: FunctionComponent<React.PropsWithChildren<CreationsCon
 }) => {
   const [query, setQueryParams] = useQueryParams(['activeTab', 'filterIndex']);
   const { resetAllFilters } = useCreationsFilters();
-  const { settings } = useSettings();
+  const { settings, isFetched: areSettingsReady } = useSettings();
+  const { isFetched: areGroupsReady } = useGroups();
+  const { isResolving: isResolvingCreatorContext } = useContext(CreatorContextResolutionContext);
   const isMomentsTabEnabled = useMomentsGate();
   const isTextDocumentEnabled = useTextDocumentGate();
   const isShowcasesEnabled = useShowcasesGate();
-  const { translate } = useTranslation();
+  const { translate, ready: areTranslationsReady } = useTranslation();
   const isTaxonomyEnabled = useTaxonomyDashboardGate();
   const previousAssetTypeRef = useRef<Asset | undefined>(undefined);
 
@@ -373,6 +377,14 @@ const CreationsContainer: FunctionComponent<React.PropsWithChildren<CreationsCon
         assetType={assetType}
         creatorType={currentGroup?.id ? SearchCreatorType.Group : SearchCreatorType.User}
         creatorTargetId={currentGroup?.id ?? currentUser?.id ?? 0}
+        isTelemetryReady={
+          areSettingsReady &&
+          areGroupsReady &&
+          areTranslationsReady &&
+          !isResolvingCreatorContext &&
+          currentUser?.id !== undefined &&
+          parseActiveTabQueryParam(query.activeTab) === assetType
+        }
       />
     );
   }, [
@@ -382,6 +394,11 @@ const CreationsContainer: FunctionComponent<React.PropsWithChildren<CreationsCon
     isMarketplaceAssetType,
     showDevelopmentItemsInventory,
     translate,
+    areSettingsReady,
+    areGroupsReady,
+    areTranslationsReady,
+    isResolvingCreatorContext,
+    query.activeTab,
   ]);
 
   return (

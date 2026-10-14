@@ -9,6 +9,7 @@ import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import ItemGrid from '../../common/components/ItemGrid';
 import ItemCardContainer from '../../common/containers/ItemCardContainer';
+import type { TItemPagerLoadState } from '../../common/hooks/useItemPager';
 import type CreationData from '../../common/interfaces/CreationData';
 import type { CreationsGridPagingParameters } from '../types/CreationsGridPagingParameters';
 import loadCreationsForAssetType from '../utils/loadCreationsUtils';
@@ -16,11 +17,13 @@ import loadCreationsForAssetType from '../utils/loadCreationsUtils';
 export interface AgeRestrictedExperiencesListProps {
   pagingParameters: CreationsGridPagingParameters;
   emptyMessage: React.ReactNode;
+  onLoadStateChange?: (state: TItemPagerLoadState) => void;
 }
 
 const AgeRestrictedExperiencesList: FunctionComponent<AgeRestrictedExperiencesListProps> = ({
   pagingParameters,
   emptyMessage,
+  onLoadStateChange,
 }) => {
   const { translate } = useTranslation();
   const [items, setItems] = useState<CreationData[]>([]);
@@ -41,6 +44,7 @@ const AgeRestrictedExperiencesList: FunctionComponent<AgeRestrictedExperiencesLi
       const currentFetchId = fetchIdRef.current;
       setIsLoading(true);
       setGaveUp(false);
+      onLoadStateChange?.(undefined);
 
       let currentCursor = cursor;
       let consecutiveEmpty = 0;
@@ -71,6 +75,7 @@ const AgeRestrictedExperiencesList: FunctionComponent<AgeRestrictedExperiencesLi
             setNextCursor(response.nextPageCursor);
             setExhausted(!response.nextPageCursor);
             setIsLoading(false);
+            onLoadStateChange?.('ready');
             return;
           }
 
@@ -81,6 +86,7 @@ const AgeRestrictedExperiencesList: FunctionComponent<AgeRestrictedExperiencesLi
             setNextCursor(undefined);
             setExhausted(true);
             setIsLoading(false);
+            onLoadStateChange?.(accumulated.length === 0 ? 'empty' : 'ready');
             return;
           }
 
@@ -89,6 +95,7 @@ const AgeRestrictedExperiencesList: FunctionComponent<AgeRestrictedExperiencesLi
             setNextCursor(response.nextPageCursor);
             setGaveUp(true);
             setIsLoading(false);
+            onLoadStateChange?.(accumulated.length === 0 ? 'degraded' : 'ready');
             return;
           }
 
@@ -96,11 +103,14 @@ const AgeRestrictedExperiencesList: FunctionComponent<AgeRestrictedExperiencesLi
         } catch {
           setItems(accumulated);
           setIsLoading(false);
+          if (fetchIdRef.current === currentFetchId) {
+            onLoadStateChange?.('error');
+          }
           return;
         }
       }
     },
-    [pagingParameters],
+    [pagingParameters, onLoadStateChange],
   );
 
   useEffect(() => {

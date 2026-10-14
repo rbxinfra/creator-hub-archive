@@ -11,7 +11,7 @@ import {
   gridGapThemeValue,
   gridGapThemeValueCompact,
 } from '../constants/commonConstants';
-import useItemPager from '../hooks/useItemPager';
+import useItemPager, { type TItemPagerLoadState } from '../hooks/useItemPager';
 import useNumberOfColumns from '../hooks/useNumberOfColumns';
 import type { ItemDetails } from '../interfaces/ItemDetails';
 import useItemGridContainerStyles from './ItemGridContainer.styles';
@@ -26,6 +26,7 @@ export interface ItemGridContainerProps<T, P extends PagingParameters> {
   errorMessage: string;
   emptyMessage: ReactNode;
   onLoad?: (data: T[]) => void;
+  onLoadStateChange?: (state: TItemPagerLoadState) => void;
   totalItemCount?: number;
   // Will be trigger when total-data.length === 0
   onFirstPageLoad?: (isEmpty: boolean) => void;
@@ -46,6 +47,7 @@ function ItemGridContainer<T, P extends PagingParameters>({
   errorMessage,
   emptyMessage,
   onLoad,
+  onLoadStateChange,
   onFirstPageLoad,
   totalItemCount,
   useWideIcons,
@@ -117,10 +119,16 @@ function ItemGridContainer<T, P extends PagingParameters>({
     paginationProps,
     error,
     isLoading,
+    loadState,
   } = useItemPager<T, P>(loadItems, currentPagingParameters, onDataLoad);
 
   useEffect(() => {
+    onLoadStateChange?.(loadState);
+  }, [loadState, onLoadStateChange]);
+
+  useEffect(() => {
     if (updateItems) {
+      // oxlint-disable-next-line react/set-state-in-effect -- existing grid synchronizes displayed items with the pager and enrichment callback
       setPageItems(updateItems(currentPageItems ?? emptyItems));
     } else {
       setPageItems(currentPageItems ?? emptyItems);
