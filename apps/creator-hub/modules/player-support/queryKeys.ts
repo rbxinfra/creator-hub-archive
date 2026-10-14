@@ -71,6 +71,9 @@ export const getPlayerSupportTicketTranslationQueryKey = (
     sessionId,
   ] as const;
 
+export const getPlayerSupportTicketTitleTranslationsQueryKey = (scope: string, sessionId: number) =>
+  ['playerSupportTitleTranslations', scope, sessionId] as const;
+
 export const getPlayerSupportTicketUsernamesQueryKey = (userIds: readonly number[]) =>
   ['playerSupportTicketUsernames', [...userIds].toSorted((a, b) => a - b)] as const;
 

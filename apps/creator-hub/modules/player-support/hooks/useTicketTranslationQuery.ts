@@ -6,7 +6,6 @@ import creatorCommunicationApi, {
   type GetTicketAsCreatorResponse,
   type TicketComment,
 } from '@modules/clients/creatorCommunication';
-import { getResponseFromError } from '@modules/clients/utils';
 import {
   TICKET_TRANSLATION_MAX_REQUESTS,
   TICKET_TRANSLATION_POLL_INTERVAL_MS,
@@ -16,6 +15,7 @@ import {
   getPlayerSupportTicketDetailQueryKey,
   getPlayerSupportTicketTranslationQueryKey,
 } from '../queryKeys';
+import isTicketTranslationAccessError from '../utils/isTicketTranslationAccessError';
 
 interface TranslationSession {
   scope: string;
@@ -168,10 +168,7 @@ const useTicketTranslationQuery = ({
   });
 
   const data = currentSession ? query.data : undefined;
-  const status = getResponseFromError(query.error)?.status;
-  const isAccessDenied = Boolean(
-    currentSession && (status === 401 || status === 403 || status === 404),
-  );
+  const isAccessDenied = Boolean(currentSession && isTicketTranslationAccessError(query.error));
   const isTranslating = Boolean(
     currentSession && !currentSession.stopped && !query.isError && !data?.complete,
   );
