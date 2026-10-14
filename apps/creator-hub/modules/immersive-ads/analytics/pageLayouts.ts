@@ -139,6 +139,17 @@ export const rewardedVideoPageLayout: RAQIV2UIComponent[] = [
   },
 ];
 
+// Per reward item section shared by the Roblox-owned and In-game template
+// product types. It holds the section title only until the ads publisher
+// reporting namespace publishes its reward dimension, which the CTR-by-reward
+// chart breaks down on and the reward items table (`rewardItemColumn`) rows on.
+const rewardItemPerformanceSection: RAQIV2UIComponent[] = [
+  {
+    type: RAQIV2SpecialLayoutType.SectionTitle,
+    titleKey: configConstants.RewardItemPerformanceSectionTitleKey,
+  },
+];
+
 // Managed Rewarded page layout: the Roblox-owned product type of the rewarded
 // video tab, covering Play with Reward placements. Unlike the In-game custom
 // product type this is a short page — one summary row, earnings and impressions
@@ -148,12 +159,8 @@ export const rewardedVideoPageLayout: RAQIV2UIComponent[] = [
 // chart below, and that chart's own average is where the aggregate number
 // lives, so the card was a duplicate of it.
 //
-// Two pieces of the design are missing because both key on the individual reward
-// item, and the ads publisher reporting namespace exposes no reward dimension:
-// the per-reward series on the CTR chart, and the reward items table. Both land
-// with that dimension rather than ahead of it, behind
-// `isRewardItemAnalyticsEnabled` — the chart takes an
-// `overrides.breakdown.override` on it, and the table is built and added here.
+// The reward item performance section is appended behind
+// `isRewardItemAnalyticsEnabled`; see `rewardItemPerformanceSection`.
 //
 // The Video2D metrics behind this layout blend Play with Reward with
 // in-experience rewarded video, so the product type is scoped by a page-level
@@ -162,10 +169,12 @@ export const rewardedVideoPageLayout: RAQIV2UIComponent[] = [
 // earnings and impressions can reuse the shared configs rather than needing
 // Managed-Rewarded-specific copies.
 //
-// Takes the CTR benchmark bounds as an argument because they come from flags
-// resolved in `AnalyticsPageContentV2`; everything else here is static.
+// Takes the CTR benchmark bounds and the reward item flag as arguments because
+// they come from flags resolved in `AnalyticsPageContentV2`; everything else
+// here is static.
 export const makeManagedRewardedPageLayout = (
   ctrBenchmark: CtrBenchmarkBounds,
+  isRewardItemAnalyticsOn = false,
 ): RAQIV2UIComponent[] => [
   {
     type: RAQIV2SpecialLayoutType.RowLayout,
@@ -187,10 +196,21 @@ export const makeManagedRewardedPageLayout = (
     type: RAQIV2SpecialLayoutType.FullWidthLayout,
     items: [managedRewardedChartConfigs.makeManagedRewardedCtrChartConfig(ctrBenchmark)],
   },
+  ...(isRewardItemAnalyticsOn ? rewardItemPerformanceSection : []),
 ];
 
 export const managedRewardedPageLayout: RAQIV2UIComponent[] =
   makeManagedRewardedPageLayout(defaultCtrBenchmarkBounds);
+
+// In-game template shares the In-game custom layout, plus the reward item
+// section: template placements are the ones whose reward items Creator Hub
+// manages, so it is the other product type with per-reward data to show.
+export const makeTemplateRewardedPageLayout = (
+  isRewardItemAnalyticsOn: boolean,
+): RAQIV2UIComponent[] =>
+  isRewardItemAnalyticsOn
+    ? [...rewardedVideoPageLayout, ...rewardItemPerformanceSection]
+    : rewardedVideoPageLayout;
 
 const immersiveVideoPageLayout: RAQIV2UIComponent[] = [
   {

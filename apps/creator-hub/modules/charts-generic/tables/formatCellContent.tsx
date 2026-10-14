@@ -275,12 +275,27 @@ const formatCellContent = <
         />
       );
 
-      // If we have text, render image and text together
+      // If we have text, render image and text together, with any description
+      // as a caption under the text
       if (text) {
+        const textContent = link ? (
+          <Link href={link}>{text}</Link>
+        ) : (
+          <Typography>{text}</Typography>
+        );
         return (
           <Flex alignItems='center' gap={8}>
             {imageButton}
-            {link ? <Link href={link}>{text}</Link> : <Typography>{text}</Typography>}
+            {description ? (
+              <Flex flexDirection='column'>
+                {textContent}
+                <Typography variant='caption' color='secondary'>
+                  {description}
+                </Typography>
+              </Flex>
+            ) : (
+              textContent
+            )}
           </Flex>
         );
       }

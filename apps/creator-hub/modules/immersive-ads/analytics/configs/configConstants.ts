@@ -328,6 +328,11 @@ const RewardRateTitleKey = translationKey(
   TranslationNamespace.ImmersiveAdsAnalytics,
 );
 
+const RewardItemPerformanceSectionTitleKey = translationKey(
+  'Title.RewardItemPerformance',
+  TranslationNamespace.ImmersiveAdsAnalytics,
+);
+
 // Per PM definition: the percentage of times a user watches an ad and gets a
 // reward (rewards / impressions).
 const RewardRateDescriptionKey = translationKey(
@@ -399,4 +404,5 @@ export default {
   ClickThroughRateDescriptionKey,
   RewardRateTitleKey,
   RewardRateDescriptionKey,
+  RewardItemPerformanceSectionTitleKey,
 };

@@ -8,6 +8,7 @@ import {
   isAdsPageRedesignEnabled,
   isInGameTemplatePlacementEnabled,
   isManagedRewardedTabEnabled,
+  isRewardItemAnalyticsEnabled,
   managedRewardedCtrBenchmarkHigh,
   managedRewardedCtrBenchmarkLow,
 } from '@generated/flags/immersiveAds';
@@ -29,6 +30,7 @@ import { defaultCtrBenchmarkBounds } from '../configs/managedRewardedChartConfig
 import {
   analyticsViewTypeToPageLayoutMap,
   makeManagedRewardedPageLayout,
+  makeTemplateRewardedPageLayout,
   overviewPageLayoutRedesign,
   rewardedVideoPageLayout,
   viewTypeDefaultBreakdownDimension,
@@ -118,6 +120,9 @@ const AnalyticsPageContentV2 = ({
     isInGameTemplatePlacementEnabled,
   );
   const isInGameTemplateOn = inGameTemplateFlagValue ?? false;
+
+  const { value: rewardItemAnalyticsFlagValue } = useFlag(isRewardItemAnalyticsEnabled);
+  const isRewardItemAnalyticsOn = rewardItemAnalyticsFlagValue ?? false;
 
   const {
     placementIds: playWithRewardPlacementIds,
@@ -233,20 +238,29 @@ const AnalyticsPageContentV2 = ({
     if (activeAnalyticsViewType === AnalyticsViewType.Overview && isAdsPageRedesignOn) {
       return overviewPageLayoutRedesign;
     }
-    if (
-      activeAnalyticsViewType === AnalyticsViewType.RewardedAds ||
-      activeAnalyticsViewType === AnalyticsViewType.TemplateRewarded
-    ) {
+    if (activeAnalyticsViewType === AnalyticsViewType.RewardedAds) {
       return rewardedVideoPageLayout;
     }
+    if (activeAnalyticsViewType === AnalyticsViewType.TemplateRewarded) {
+      return makeTemplateRewardedPageLayout(isRewardItemAnalyticsOn);
+    }
     if (activeAnalyticsViewType === AnalyticsViewType.ManagedRewarded) {
-      return makeManagedRewardedPageLayout({
-        low: ctrBenchmarkLow ?? defaultCtrBenchmarkBounds.low,
-        high: ctrBenchmarkHigh ?? defaultCtrBenchmarkBounds.high,
-      });
+      return makeManagedRewardedPageLayout(
+        {
+          low: ctrBenchmarkLow ?? defaultCtrBenchmarkBounds.low,
+          high: ctrBenchmarkHigh ?? defaultCtrBenchmarkBounds.high,
+        },
+        isRewardItemAnalyticsOn,
+      );
     }
     return analyticsViewTypeToPageLayoutMap[activeAnalyticsViewType] || [];
-  }, [activeAnalyticsViewType, isAdsPageRedesignOn, ctrBenchmarkLow, ctrBenchmarkHigh]);
+  }, [
+    activeAnalyticsViewType,
+    isAdsPageRedesignOn,
+    ctrBenchmarkLow,
+    ctrBenchmarkHigh,
+    isRewardItemAnalyticsOn,
+  ]);
 
   const selectedRewardedProductType = (() => {
     if (isManagedRewardedTabActive) {
