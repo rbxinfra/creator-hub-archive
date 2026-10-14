@@ -16,7 +16,6 @@ import { useQueryParams } from '@modules/miscellaneous/hooks';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { creatorHub } from '@modules/miscellaneous/urls';
 import useCreationsFilters from '../../common/hooks/useCreationsFilters';
-import useEnableBulkAssetUpload from '../../common/hooks/useEnableBulkAssetUpload';
 import { addPublishingConsolidationReturnTo } from '../../common/utils/publishingConsolidationNavigation';
 import useTextDocumentGate from '../../home/hooks/useTextDocumentGate';
 import { DevelopmentItemsBulkUpload } from './bulkUpload/DevelopmentItemsBulkUpload';
@@ -147,7 +146,6 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
   const router = useRouter();
   const { translate } = useTranslation();
   const isTextDocumentEnabled = useTextDocumentGate();
-  const isBulkAssetUploadEnabled = useEnableBulkAssetUpload();
   const { isArchived, setIsArchived } = useCreationsFilters();
   const translations = useDevelopmentItemsInventoryTranslations();
   const { inventorySourceFilter, searchSuggestion } = translations;
@@ -768,13 +766,11 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
       )}>
       <DevelopmentItemsToolbar
         actionControl={
-          isBulkAssetUploadEnabled ? (
-            <DevelopmentItemsBulkUpload
-              groupId={groupId}
-              onUploadComplete={handleBulkUploadComplete}
-              userId={userId}
-            />
-          ) : undefined
+          <DevelopmentItemsBulkUpload
+            groupId={groupId}
+            onUploadComplete={handleBulkUploadComplete}
+            userId={userId}
+          />
         }
         assetTypeControl={
           <InventoryFilterDropdown
@@ -874,11 +870,7 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
       )}
 
       {scope != null && inventoryQuery.isSuccess && items.length === 0 && !hasActiveFilters && (
-        <DevelopmentItemsLegacyEntryPoints
-          assetType={assetType}
-          hasItems={false}
-          isBulkAssetUploadEnabled={isBulkAssetUploadEnabled}
-        />
+        <DevelopmentItemsLegacyEntryPoints assetType={assetType} hasItems={false} />
       )}
 
       {scope != null && inventoryQuery.isSuccess && items.length === 0 && hasActiveFilters && (
@@ -895,11 +887,7 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
       )}
 
       {!isArchived && scope != null && inventoryQuery.isSuccess && items.length > 0 && (
-        <DevelopmentItemsLegacyEntryPoints
-          assetType={assetType}
-          hasItems
-          isBulkAssetUploadEnabled={isBulkAssetUploadEnabled}
-        />
+        <DevelopmentItemsLegacyEntryPoints assetType={assetType} hasItems />
       )}
 
       {scope != null && inventoryQuery.isSuccess && items.length > 0 && view === 'grid' && (

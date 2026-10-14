@@ -24,10 +24,11 @@ const ErrorStateContainer: FC<React.PropsWithChildren<ErrorStateContainerProps>>
   chartStyleMode,
 }) => {
   const {
+    style,
     classes: { errorState },
   } = useChartErrorStateStyles({ customChartHeight: chartHeight });
   return (
-    <Grid className={errorState}>
+    <Grid className={errorState} style={style}>
       {chartStyleMode === ChartStyleMode.Minimal ? children : <EmptyGrid>{children}</EmptyGrid>}
     </Grid>
   );

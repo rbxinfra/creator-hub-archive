@@ -115,11 +115,11 @@ export type CreatorHubNavigationUserParameterResults = {
 };
 
 export enum CreatorHubPublishingParameters {
-  EnableBulkAssetUpload = 'enableBulkAssetUpload',
+  EnableMultiAssetSearch = 'enableMultiAssetSearch',
 }
 
 export type CreatorHubPublishingParameterResults = {
-  [CreatorHubPublishingParameters.EnableBulkAssetUpload]: boolean | null;
+  [CreatorHubPublishingParameters.EnableMultiAssetSearch]: boolean | null;
 };
 
 export enum CreatorHubCreationsPermissionParameters {

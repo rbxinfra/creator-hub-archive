@@ -1,14 +1,7 @@
-import React, { useCallback, useMemo, useRef } from 'react';
+import React, { useCallback, useLayoutEffect, useMemo, useRef } from 'react';
+import { Icon, IconButton } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
-import {
-  GetAppOutlinedIcon,
-  Grid,
-  IconButton,
-  InfoOutlinedIcon,
-  Tooltip,
-  Typography,
-  useSnackbar,
-} from '@rbx/ui';
+import { useSnackbar } from '@rbx/ui';
 import type { FormattedText, TranslationKey } from '@modules/analytics-translations/types';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import {
@@ -19,6 +12,7 @@ import CreatorDashboardContext from '@modules/eventStream/enum/CreatorDashboardC
 import CreatorDashboardEventType from '@modules/eventStream/enum/CreatorDashboardEventType';
 import { useEventTrackerProvider } from '@modules/eventStream/eventTrackerProvider';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import { ChartTooltip } from './ChartHeader';
 import type GenericCsvExporter from './exporters/GenericCsvExporter';
 import GenericChartHeaderButton from './GenericChartHeaderButton';
 
@@ -27,14 +21,14 @@ const ExportButtonControlContainerForExploreModePage = ({
   children,
 }: {
   tooltip: FormattedText;
-  children: React.ReactNode;
+  children: React.ReactElement;
 }) => {
   return (
-    <Tooltip title={tooltip} arrow placement='top'>
-      <IconButton aria-label={tooltip} style={{ margin: '0 8px 16px 0' }}>
+    <div className='padding-right-small padding-bottom-large'>
+      <ChartTooltip title={tooltip} position='top-center' delayDurationMs={100}>
         {children}
-      </IconButton>
-    </Tooltip>
+      </ChartTooltip>
+    </div>
   );
 };
 
@@ -69,10 +63,10 @@ export const useExportOnClick = ({
   const onError = useCallback(() => {
     enqueue({
       message: (
-        <Grid container direction='row' alignItems='center' spacing={1}>
-          <InfoOutlinedIcon />
-          <Typography>{chartExportErrorMessage}</Typography>
-        </Grid>
+        <div className='flex flex-row wrap items-center gap-small'>
+          <Icon name='icon-regular-circle-i' size='Medium' />
+          <span className='text-body-large'>{chartExportErrorMessage}</span>
+        </div>
       ),
       anchorOrigin: { vertical: 'top', horizontal: 'center' },
       autoHideDuration: 5000,
@@ -90,7 +84,9 @@ export const useExportOnClick = ({
   // changes (e.g. title-only updates that recreate the exporter object).
   // The latest exporter is captured at call time, not at creation time.
   const exporterRef = useRef(exporter);
-  exporterRef.current = exporter;
+  useLayoutEffect(() => {
+    exporterRef.current = exporter;
+  }, [exporter]);
 
   return useCallback(async () => {
     exporterRef.current.download({ onError, onSuccess });
@@ -138,36 +134,31 @@ const GenericChartExportButton = ({
     ? translate(exportButtonConfig.definitionTooltipKey)
     : translate(translationKey('Description.ChartExportEnabled', TranslationNamespace.Analytics));
 
-  const { ButtonContainer, fontSize } = useMemo(() => {
-    if (inExploreModePage) {
-      return {
-        ButtonContainer: ExportButtonControlContainerForExploreModePage,
-        fontSize: 'large' as const,
-      };
-    }
-    return {
-      ButtonContainer: GenericChartHeaderButton,
-      fontSize: undefined,
-    };
-  }, [inExploreModePage]);
+  const ButtonContainer = inExploreModePage
+    ? ExportButtonControlContainerForExploreModePage
+    : GenericChartHeaderButton;
 
-  const handleOnClick = useCallback(() => {
-    if (exportButtonConfig?.link) {
-      window.location.href = exportButtonConfig.link;
-    } else {
-      void handleExport();
-    }
-  }, [exportButtonConfig, handleExport]);
+  const buttonProps = useMemo(
+    () => ({
+      icon: 'icon-regular-arrow-down-to-line' as const,
+      ariaLabel: chartExportEnabledTooltip,
+      variant: 'Utility' as const,
+      size: inExploreModePage ? ('Large' as const) : ('Medium' as const),
+      className: inExploreModePage
+        ? '[&>.icon]:!size-900'
+        : '!width-600 !height-[34px] hover:bg-none [&>div]:hidden',
+      'data-testid': 'chart-export-button',
+    }),
+    [chartExportEnabledTooltip, inExploreModePage],
+  );
 
   return (
     <ButtonContainer tooltip={chartExportEnabledTooltip}>
-      <GetAppOutlinedIcon
-        color='action'
-        aria-label={chartExportEnabledTooltip}
-        onClick={handleOnClick}
-        fontSize={fontSize}
-        data-testid='chart-export-button'
-      />
+      {exportButtonConfig?.link ? (
+        <IconButton as='a' href={exportButtonConfig.link} {...buttonProps} />
+      ) : (
+        <IconButton onClick={handleExport} {...buttonProps} />
+      )}
     </ButtonContainer>
   );
 };

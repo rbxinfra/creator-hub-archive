@@ -2,12 +2,12 @@ import type { FunctionComponent } from 'react';
 import { useMemo } from 'react';
 import { Icon } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
-import { Tooltip, Label } from '@rbx/ui';
+import { Label } from '@rbx/ui';
 import { TranslationKeyOrFormattedTextType } from '@modules/analytics-translations/types';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { brandUntranslatableText } from '@modules/analytics-translations/wrapperFunctions';
 import useLocale from '../context/useLocale';
-import useComparisonChipStyles from './ComparisonChip.styles';
+import { ChartTooltip } from './ChartHeader';
 import type { TNumberContextMetadata } from './numberFormatters';
 import { formatNumberWithSpec } from './numberFormatters';
 
@@ -41,14 +41,18 @@ const ComparisonChip: FunctionComponent<ComparisonChipSpec> = ({
 }) => {
   const locale = useLocale();
   const { translate } = useTranslationWrapper(useTranslation());
-  const {
-    classes: { labelColor, tooltipWrapper },
-  } = useComparisonChipStyles({
-    isGood,
-    hasBackground,
-    dimmedLabel,
-    useWarningBackgroundWhenNotGood,
-  });
+  const labelColor = dimmedLabel
+    ? '!content-default'
+    : isGood
+      ? '!content-system-success'
+      : useWarningBackgroundWhenNotGood
+        ? '!content-system-alert'
+        : '!content-emphasis';
+  const labelBackground = hasBackground
+    ? isGood
+      ? '!bg-[color-mix(in_srgb,var(--color-system-success)_16%,transparent)]'
+      : '!bg-[var(--color-stroke-emphasis)]'
+    : '';
 
   const formattedNumber = useMemo(() => {
     const isOverflow = Math.abs(percentage) > comparisonChipMaxPercentage;
@@ -102,16 +106,15 @@ const ComparisonChip: FunctionComponent<ComparisonChipSpec> = ({
             size='XSmall'
           />
         }
-        classes={{ root: labelColor }}
+        classes={{ root: `${labelColor} ${labelBackground} [line-height:140%]` }}
       />
     );
-  }, [formattedNumber, hasBackground, isUp, labelColor]);
+  }, [formattedNumber, hasBackground, isUp, labelBackground, labelColor]);
 
   return tooltip ? (
-    <Tooltip title={tooltip} placement='right' arrow>
-      {/* Note(shumingxu, 02/13/2024): need to wrap label in div for tooltip ref to work */}
-      <div className={tooltipWrapper}>{label}</div>
-    </Tooltip>
+    <ChartTooltip title={tooltip} position='right-center' delayDurationMs={100}>
+      <div className='inline-block'>{label}</div>
+    </ChartTooltip>
   ) : (
     label
   );

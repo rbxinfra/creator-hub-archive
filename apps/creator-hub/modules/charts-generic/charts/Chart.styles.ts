@@ -1,77 +1,32 @@
-import { makeStyles } from '@rbx/ui';
-import { getChartThemedColors, chartDefaultHeight } from './options';
+import { chartDefaultHeight } from './options';
 
-export const useChartErrorStateStyles = makeStyles<{ customChartHeight?: number }>()((
-  theme,
-  { customChartHeight },
-) => {
+export const useChartErrorStateStyles = ({ customChartHeight }: { customChartHeight?: number }) => {
+  let height = customChartHeight ?? chartDefaultHeight;
+  if (height === 0) {
+    height = chartDefaultHeight;
+  }
+
   return {
-    errorState: {
-      backgroundColor: getChartThemedColors(theme).background,
-      height: `${customChartHeight || chartDefaultHeight}px`,
-      padding: '20px',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
+    style: { height },
+    classes: {
+      errorState: 'bg-surface-100 padding-xlarge flex items-center justify-center',
     },
   };
-});
+};
 
-const useChartStyles = makeStyles()((theme) => {
-  return {
-    chartBodyContainer: {
-      ...theme.border.radius.large,
-      overflow: 'hidden',
-    },
-    headerContainer: {
-      display: 'flex',
-      alignItems: 'center',
-      marginBottom: '8px',
-    },
-    chartTitle: {
-      padding: theme.spacing(1, 0),
-      display: 'flex',
-      fontWeight: 'bold',
-    },
-    tooltipIconPadding: {
-      padding: theme.spacing(0, 0, 0, 0.75),
-      display: 'flex',
-    },
-    chartHeaderRightSideContainer: {
-      display: 'flex',
-      marginLeft: 'auto',
-      gap: '8px',
-    },
-    chartHeaderContainer: {
-      margin: theme.spacing(1, 0, 0),
-    },
-    secondaryText: {
-      padding: theme.spacing(0, 0.5, 1, 0),
-      display: 'inline-block',
-    },
-    warningPadding: {
-      padding: theme.spacing(1, 0),
-    },
-    annotationLegend: {
-      backgroundColor: getChartThemedColors(theme).background,
-      display: 'flex',
-      flexDirection: 'row',
-      margin: 0,
-      paddingBottom: '20px',
-      justifyContent: 'center',
-      fontSize: '12px',
-    },
-    annotationLegendItem: {
-      textAlign: 'right',
-      display: 'flex',
-      flexDirection: 'row',
-      alignItems: 'center',
-      margin: '4px 8px',
-    },
-    annotationLegendItemLine: {
-      margin: '0 4px',
-    },
-  };
-});
+const classes = {
+  chartBodyContainer: 'radius-large clip',
+  headerContainer: 'flex items-center padding-bottom-small',
+  chartTitle: 'padding-y-small flex text-heading-small content-emphasis text-align-x-left',
+  chartHeaderRightSideContainer: 'flex margin-left-auto gap-small',
+  chartHeaderContainer: 'padding-top-small',
+  secondaryText:
+    'padding-right-xsmall padding-bottom-small inline-block text-body-medium content-default text-align-x-left',
+  warningPadding: 'padding-y-small flex flex-col wrap',
+  annotationLegend:
+    'bg-surface-100 flex flex-row padding-bottom-xlarge justify-center text-body-small',
+};
+
+const useChartStyles = () => ({ classes });
 
 export default useChartStyles;

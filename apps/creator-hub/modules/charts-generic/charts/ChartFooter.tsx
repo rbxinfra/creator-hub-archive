@@ -1,7 +1,7 @@
 import type { FunctionComponent, ReactNode } from 'react';
-import { useMemo } from 'react';
+import { Children, useMemo } from 'react';
+import { Button, Link } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
-import { Button, Grid, Link, Typography } from '@rbx/ui';
 import type { TranslationKey } from '@modules/analytics-translations/types';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import useChartStyles from './Chart.styles';
@@ -21,25 +21,28 @@ const ChartFooter: FunctionComponent<ChartFooterProps> = ({
     classes: { secondaryText, warningPadding, annotationLegend },
   } = useChartStyles();
 
-  const warnings = warningTexts.map((warningText) => {
-    return (
-      <Grid item key={warningText?.toString()}>
-        <Typography align='left' className={secondaryText} variant='body2' color='secondary'>
-          {warningText}
-        </Typography>
-      </Grid>
-    );
-  });
+  const warnings =
+    Children.map(warningTexts, (warningText) => {
+      return (
+        <div>
+          <span className={secondaryText}>{warningText}</span>
+        </div>
+      );
+    }) ?? [];
 
   const actionButton = useMemo(() => {
     return actionLink ? (
-      <Grid item className={annotationLegend}>
-        <Link href={actionLink.url} onClick={actionLink.onClick}>
-          <Button color='primary' variant='outlined'>
+      <div className={annotationLegend}>
+        <Button
+          asChild
+          variant='Standard'
+          size='Medium'
+          className='!bg-none !radius-medium !stroke-standard stroke-emphasis !padding-x-large !text-label-large ![font-weight:var(--font-weight-700)]'>
+          <Link href={actionLink.url} onClick={actionLink.onClick} underline='none'>
             {translate(actionLink.label)}
-          </Button>
-        </Link>
-      </Grid>
+          </Link>
+        </Button>
+      </div>
     ) : null;
   }, [actionLink, annotationLegend, translate]);
 
@@ -48,10 +51,10 @@ const ChartFooter: FunctionComponent<ChartFooterProps> = ({
   }
 
   return (
-    <Grid container direction='column' className={warningPadding}>
+    <div className={warningPadding}>
       {actionButton}
       {warnings}
-    </Grid>
+    </div>
   );
 };
 

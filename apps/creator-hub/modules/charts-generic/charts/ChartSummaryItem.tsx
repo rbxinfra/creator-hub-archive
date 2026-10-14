@@ -1,18 +1,9 @@
 import type { FunctionComponent } from 'react';
 import React, { useMemo } from 'react';
 import { RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
+import { List, ListItem, ListItemLeadingIcon } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
-import {
-  Grid,
-  InfoOutlinedIcon,
-  List,
-  ListItem,
-  ListItemIcon,
-  ListItemText,
-  RobuxIcon,
-  Tooltip,
-  Typography,
-} from '@rbx/ui';
+import { ListItemText } from '@rbx/ui';
 import type {
   FormattedText,
   TPendingTranslationFunction,
@@ -28,7 +19,7 @@ import type { RAQIV2BreakdownValue } from '@modules/clients/analytics';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import useLocale from '../context/useLocale';
 import ChartSummaryType from '../enums/ChartSummaryType';
-import useChartSummaryStyles from './ChartSummary.styles';
+import { ChartInfoTooltip } from './ChartHeader';
 import type { ComparisonChipSpec } from './ComparisonChip';
 import ComparisonChip from './ComparisonChip';
 import type { TFormattingSpec, TNumberContextMetadata } from './numberFormatters';
@@ -248,17 +239,6 @@ const ChartSummaryItem: FunctionComponent<ChartSummaryItemSpec> = (item) => {
     }
   }, [item, translate, tPendingTranslation, locale, tooltipKey, summaryValueType]);
 
-  const {
-    classes: {
-      list,
-      listItem,
-      listItemIcon,
-      tooltipIconPadding,
-      summaryFont,
-      comparisonChipPadding,
-    },
-  } = useChartSummaryStyles();
-
   const comparisonChip = useMemo(() => {
     if (summaryValueType !== SummaryValueType.Numeric) {
       return null;
@@ -266,11 +246,11 @@ const ChartSummaryItem: FunctionComponent<ChartSummaryItemSpec> = (item) => {
     const { comparisonChipSpec, numberContextMetadata } = item;
 
     return comparisonChipSpec ? (
-      <div className={comparisonChipPadding}>
+      <div className='padding-left-small'>
         <ComparisonChip {...comparisonChipSpec} numberContextMetadata={numberContextMetadata} />
       </div>
     ) : null;
-  }, [comparisonChipPadding, item, summaryValueType]);
+  }, [item, summaryValueType]);
 
   const startingIcon = useMemo(() => {
     if (summaryValueType !== SummaryValueType.Numeric) {
@@ -278,42 +258,48 @@ const ChartSummaryItem: FunctionComponent<ChartSummaryItemSpec> = (item) => {
     }
     const { formattingSpec } = item;
     return formattingSpec?.icon === NumberIcon.Robux ? (
-      <ListItemIcon className={listItemIcon}>
-        <RobuxIcon />
-      </ListItemIcon>
+      <div className='width-[34px] shrink-0 flex items-center'>
+        <ListItemLeadingIcon name='icon-filled-robux' className='content-emphasis' />
+      </div>
     ) : null;
-  }, [item, summaryValueType, listItemIcon]);
+  }, [item, summaryValueType]);
 
   return (
-    <Grid item>
-      <List className={list}>
-        <ListItem className={listItem}>
-          <Grid container item>
-            <Typography align='left' variant='body2'>
-              {label}
-            </Typography>
-            {tooltip && (
-              <Tooltip title={tooltip} placement='top' enterTouchDelay={0} leaveTouchDelay={3000}>
-                <div className={tooltipIconPadding}>
-                  <InfoOutlinedIcon fontSize='small' />
+    <div className='padding-x-small'>
+      <List className='margin-none padding-y-medium padding-x-small'>
+        <ListItem
+          isContained
+          divider='None'
+          size='Small'
+          className='!padding-x-small !gap-none [&>div]:!padding-y-none [&>div:first-child]:fill [&>div:last-child]:hidden'
+          leading={
+            <div className='flex wrap items-center width-full'>
+              <span className='text-body-medium content-emphasis text-align-x-left'>{label}</span>
+              {tooltip && <ChartInfoTooltip title={tooltip} position='top-center' />}
+            </div>
+          }
+        />
+        <ListItem
+          isContained
+          divider='None'
+          size='Small'
+          className='!padding-x-small !gap-none [&>div]:!padding-y-none [&>div:first-child]:fill [&>div:last-child]:hidden'
+          leading={
+            <div className='flex items-center width-full'>
+              {startingIcon}
+              <ListItemText>
+                <div className='flex wrap items-center width-full'>
+                  <span className='text-heading-medium content-emphasis text-align-x-left [line-height:135%]'>
+                    {formattedValue}
+                  </span>
+                  {comparisonChip}
                 </div>
-              </Tooltip>
-            )}
-          </Grid>
-        </ListItem>
-        <ListItem className={listItem}>
-          {startingIcon}
-          <ListItemText>
-            <Grid container item alignItems='center'>
-              <Typography align='left' variant='h2' className={summaryFont}>
-                {formattedValue}
-              </Typography>
-              {comparisonChip}
-            </Grid>
-          </ListItemText>
-        </ListItem>
+              </ListItemText>
+            </div>
+          }
+        />
       </List>
-    </Grid>
+    </div>
   );
 };
 export default ChartSummaryItem;
