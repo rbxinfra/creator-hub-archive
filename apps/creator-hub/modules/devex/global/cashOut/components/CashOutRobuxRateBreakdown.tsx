@@ -2,11 +2,27 @@ import type { FunctionComponent } from 'react';
 import { numberFormatter } from '@rbx/core';
 import { useTranslation } from '@rbx/intl';
 import { Divider, Grid, InfoOutlinedIcon, RobuxIcon, Typography } from '@rbx/ui';
+import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
+import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { formatUsdPerRobuxRate } from '../utils/devexWatermarkUtil';
+import { toDevexUsdAmountMicro } from '../utils/devexWithholding';
 import useCashOutRobuxRateBreakdownStyles from './CashOutRobuxRateBreakdown.styles';
+import CashOutTaxWithholding, { type CashOutWithholdingEstimate } from './CashOutTaxWithholding';
+import CashOutWithholdingStatus from './CashOutWithholdingStatus';
+
+const MICRO_USD_PER_CENT = 10_000;
+const CENTS_PER_DOLLAR = 100;
 
 function formatCurrencyUsd(amount: number): string {
   return String(numberFormatter(amount, 'currency'));
+}
+
+/** Earnings after the tax service's rounded withholding, in cents to avoid float drift. */
+function netUsdAfterWithholding(estimate: CashOutWithholdingEstimate): number {
+  const grossCents = Math.round(estimate.usdAmountMicro / MICRO_USD_PER_CENT);
+  const withheldCents = Math.round(estimate.withheldAmountUsd * CENTS_PER_DOLLAR);
+  return (grossCents - withheldCents) / CENTS_PER_DOLLAR;
 }
 
 type AmountStackClasses = {
@@ -60,6 +76,13 @@ export type CashOutRobuxRateBreakdownProps = {
   totalUsd: number;
   /** Used for “cashed out before …” copy on the R35 row. */
   r38UsdPerRobuxRate: number;
+  /** When false, withholding rows are hidden and the total keeps its original label. */
+  showWithholding?: boolean;
+  /** Omit until an authoritative withholding estimate is available for this cash-out. */
+  withholdingEstimate?: CashOutWithholdingEstimate;
+  isWithholdingLoading?: boolean;
+  withholdingError?: Error | null;
+  onRetryWithholding?: () => void;
 };
 
 const CashOutRobuxRateBreakdown: FunctionComponent<CashOutRobuxRateBreakdownProps> = ({
@@ -69,8 +92,15 @@ const CashOutRobuxRateBreakdown: FunctionComponent<CashOutRobuxRateBreakdownProp
   totalRobux,
   totalUsd,
   r38UsdPerRobuxRate,
+  showWithholding = false,
+  withholdingEstimate,
+  isWithholdingLoading = false,
+  withholdingError,
+  onRetryWithholding,
 }) => {
-  const { translate } = useTranslation();
+  const translation = useTranslation();
+  const { translate } = translation;
+  const { tPendingTranslation } = useTranslationWrapper(translation);
   const {
     classes: {
       root,
@@ -100,10 +130,10 @@ const CashOutRobuxRateBreakdown: FunctionComponent<CashOutRobuxRateBreakdownProp
   };
 
   const laterRateFormatted = formatUsdPerRobuxRate(r38UsdPerRobuxRate);
-  const tierOrderNote =
-    translate('Message.CashOutRateBreakdownTierOrderNote' /* DevEx: CreatorDashboard.DevEx */, {
-      DevExRate: laterRateFormatted,
-    }) || `This rate will be cashed out before ${laterRateFormatted} rate`;
+  const tierOrderNote = translate(
+    'Message.CashOutRateBreakdownTierOrderNote' /* DevEx: CreatorDashboard.DevEx */,
+    { DevExRate: laterRateFormatted },
+  );
 
   const showO18Tier = o18Tier !== null && o18Tier.robux > 0;
   const showR35Tier = r35Tier.robux > 0;
@@ -111,6 +141,11 @@ const CashOutRobuxRateBreakdown: FunctionComponent<CashOutRobuxRateBreakdownProp
   const showStandardRatesSection = showR35Tier || showR38Tier;
   const showTierOrderNoteOnR35 = showR35Tier && r38UsdPerRobuxRate > 0;
   const showTierSections = showO18Tier || showStandardRatesSection;
+  const totalUsdAmountMicro = toDevexUsdAmountMicro(totalUsd);
+  const displayedTotalUsd =
+    showWithholding && totalUsdAmountMicro !== undefined
+      ? Math.round(totalUsdAmountMicro / MICRO_USD_PER_CENT) / CENTS_PER_DOLLAR
+      : totalUsd;
 
   const renderTierRow = (
     tier: CashOutRateBreakdownTierLine,
@@ -128,7 +163,7 @@ const CashOutRobuxRateBreakdown: FunctionComponent<CashOutRobuxRateBreakdownProp
         <Typography className='text-body-medium'>
           {translate('Label.CashOutRateBreakdownEarnedAt' /* DevEx: CreatorDashboard.DevEx */, {
             earnedRate: formatUsdPerRobuxRate(tier.rate),
-          }) || `Earned at ${formatUsdPerRobuxRate(tier.rate)}`}
+          })}
         </Typography>
         {options.showTierOrderNote ? (
           <Grid
@@ -168,9 +203,7 @@ const CashOutRobuxRateBreakdown: FunctionComponent<CashOutRobuxRateBreakdownProp
       {showO18Tier ? (
         <Grid item>
           <Typography component='div' className={`text-title-medium ${ratesHeading}`}>
-            {translate(
-              'Heading.CashOutRateBreakdownUs18Plus' /* DevEx: CreatorDashboard.DevEx */,
-            ) || 'US 18+ rate'}
+            {translate('Heading.CashOutRateBreakdownUs18Plus' /* DevEx: CreatorDashboard.DevEx */)}
           </Typography>
           <Grid container justifyContent='space-between' wrap='nowrap' columnSpacing={1}>
             <Grid item>
@@ -178,7 +211,7 @@ const CashOutRobuxRateBreakdown: FunctionComponent<CashOutRobuxRateBreakdownProp
                 {translate(
                   'Label.CashOutRateBreakdownEarnedAt' /* DevEx: CreatorDashboard.DevEx */,
                   { earnedRate: formatUsdPerRobuxRate(o18Tier.rate) },
-                ) || `Earned at ${formatUsdPerRobuxRate(o18Tier.rate)}`}
+                )}
               </Typography>
             </Grid>
             <Grid item className={gridItemShrink}>
@@ -198,7 +231,7 @@ const CashOutRobuxRateBreakdown: FunctionComponent<CashOutRobuxRateBreakdownProp
           <Typography component='div' className={`text-title-medium ${ratesHeading}`}>
             {translate(
               'Heading.CashOutRateBreakdownStandardRates' /* DevEx: CreatorDashboard.DevEx */,
-            ) || 'Standard rates'}
+            )}
           </Typography>
           {showR35Tier
             ? renderTierRow(r35Tier, { key: 'R35', showTierOrderNote: showTierOrderNoteOnR35 })
@@ -228,19 +261,53 @@ const CashOutRobuxRateBreakdown: FunctionComponent<CashOutRobuxRateBreakdownProp
           columnSpacing={1}>
           <Grid item className={gridItemGrow}>
             <Typography className='text-title-medium'>
-              {translate('Label.CashOutRateBreakdownTotal' /* DevEx: CreatorDashboard.DevEx */) ||
-                'Total'}
+              {showWithholding
+                ? tPendingTranslation(
+                    'Total earnings',
+                    'Replacing the "total" on devex cashout page with "total earnings"',
+                    translationKey('Description.TotalEarnings', TranslationNamespace.DevEx),
+                  )
+                : translate('Label.CashOutRateBreakdownTotal' /* DevEx: CreatorDashboard.DevEx */)}
             </Typography>
           </Grid>
           <Grid item className={gridItemShrink}>
             <AmountStack
               robux={totalRobux}
-              usdFormatted={formatCurrencyUsd(totalUsd)}
+              usdFormatted={formatCurrencyUsd(displayedTotalUsd)}
               classes={amountStackClasses}
             />
           </Grid>
         </Grid>
       </Grid>
+      {!showWithholding ? null : isWithholdingLoading || withholdingError ? (
+        <Grid item>
+          <CashOutWithholdingStatus isLoading={isWithholdingLoading} onRetry={onRetryWithholding} />
+        </Grid>
+      ) : withholdingEstimate?.robuxAmount === totalRobux &&
+        withholdingEstimate.usdAmountMicro === totalUsdAmountMicro ? (
+        <>
+          <Grid item>
+            <CashOutTaxWithholding estimate={withholdingEstimate} />
+          </Grid>
+          <Grid item className={dividerWrapper}>
+            <Divider />
+          </Grid>
+          <Grid item>
+            <div className='flex items-center justify-between gap-small width-full'>
+              <div className='text-title-medium content-emphasis min-width-0'>
+                {tPendingTranslation(
+                  'You will receive',
+                  'New post tax earnings line',
+                  translationKey('Description.YouWillReceive', TranslationNamespace.DevEx),
+                )}
+              </div>
+              <div className='text-title-medium content-emphasis text-no-wrap shrink-0'>
+                {formatCurrencyUsd(netUsdAfterWithholding(withholdingEstimate))}
+              </div>
+            </div>
+          </Grid>
+        </>
+      ) : null}
     </Grid>
   );
 };
