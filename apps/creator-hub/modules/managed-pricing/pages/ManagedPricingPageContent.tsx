@@ -5,7 +5,6 @@ import FailureView from '@modules/miscellaneous/components/FailureView/FailureVi
 import AccessDeniedPage from '@modules/miscellaneous/error/components/AccessDeniedPage';
 import PageNotFound from '@modules/miscellaneous/error/components/PageNotFound';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import { useMonetizationFlags } from '@modules/monetization-shared/flags/useMonetizationFlags';
 import { ProgressCircleLoader } from '@modules/monetization-shared/loaders';
 import GenericTabbedPageLayout, {
   type TabConfig,
@@ -46,9 +45,6 @@ function ManagedPricingPageContent({ universeId }: { universeId: number }) {
       select: (data) => data.giftingTradingStatus,
     });
 
-  const { isExperimentEligibilityEnabled, ready: isExperimentEligibilityFlagReady } =
-    useMonetizationFlags('isExperimentEligibilityEnabled');
-
   const { data: managedPricingSummary, isLoading: isLoadingManagedPricingSummary } =
     useGetManagedPricingSummary(universeId);
 
@@ -56,8 +52,7 @@ function ManagedPricingPageContent({ universeId }: { universeId: number }) {
     isLoadingManagedPricingStatus ||
     isLoadingPermissions ||
     isLoadingGiftingTradingStatus ||
-    isLoadingManagedPricingSummary ||
-    !isExperimentEligibilityFlagReady;
+    isLoadingManagedPricingSummary;
   if (isLoading) {
     return <ProgressCircleLoader />;
   }
@@ -97,7 +92,6 @@ function ManagedPricingPageContent({ universeId }: { universeId: number }) {
 
   // Only show product transaction volumes when the eligibility pipeline has volume data for this universe.
   const showTransactionVolume =
-    isExperimentEligibilityEnabled === true &&
     managedPricingSummary?.experimentEligibility.universeTransactionVolumeLast30Days !== undefined;
 
   const tabs: TabConfig<ManagedPricingTab>[] = [
@@ -108,7 +102,6 @@ function ManagedPricingPageContent({ universeId }: { universeId: number }) {
         <OverviewTabContainer
           universeId={universeId}
           giftingTradingStatus={giftingTradingStatus}
-          isExperimentEligibilityEnabled={isExperimentEligibilityEnabled === true}
           managedPricingSummary={managedPricingSummary}
         />
       ),

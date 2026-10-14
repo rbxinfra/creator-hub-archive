@@ -18,7 +18,6 @@ import { useProductCountSummary } from '../hooks/useProductCountSummary';
 type Props = {
   universeId: number;
   giftingTradingStatus?: GiftingTradingStatus;
-  isExperimentEligibilityEnabled: boolean;
   managedPricingSummary?: GetManagedPricingSummaryResponse;
 };
 
@@ -47,12 +46,7 @@ function AnalyticsProviders({ children }: { children: React.ReactNode }) {
   );
 }
 
-function OverviewTabContainer({
-  universeId,
-  giftingTradingStatus,
-  isExperimentEligibilityEnabled,
-  managedPricingSummary,
-}: Props) {
+function OverviewTabContainer({ universeId, giftingTradingStatus, managedPricingSummary }: Props) {
   const { translate } = useTranslationWithNamespace(TranslationNamespace.ManagedPricing);
 
   const { hasEligibleProducts, isLoading, isError, isLocalError } =
@@ -76,7 +70,6 @@ function OverviewTabContainer({
       <div className='flex flex-col gap-xxlarge'>
         <ManagedPricingOverviewAlerts
           universeId={universeId}
-          isExperimentEligibilityEnabled={isExperimentEligibilityEnabled}
           managedPricingSummary={managedPricingSummary}
         />
 

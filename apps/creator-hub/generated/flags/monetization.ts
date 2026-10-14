@@ -27,8 +27,3 @@ export const mockShopItemsExternalEligibility = defineFlag({
     name: 'mockShopItemsExternalEligibility',
     defaultValue: false,
   });
-export const isExperimentEligibilityEnabled = defineFlag({
-    namespace: 'monetization',
-    name: 'isExperimentEligibilityEnabled',
-    defaultValue: false,
-  });

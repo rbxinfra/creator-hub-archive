@@ -1201,16 +1201,6 @@ export const generatedFlags = [
       },
     },
     {
-      flag: monetizationFlags.isExperimentEligibilityEnabled,
-      metadata: {
-        namespace: 'monetization',
-        name: 'isExperimentEligibilityEnabled',
-        defaultValue: false,
-        valueType: 'boolean',
-        contextType: 'static',
-      },
-    },
-    {
       flag: payoutsFlags.enablePayoutWatermarkContributions,
       metadata: {
         namespace: 'payouts',

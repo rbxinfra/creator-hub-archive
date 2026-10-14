@@ -15,7 +15,6 @@ import { getExperimentEligibilityAlert } from '../utils/experiment-eligibility';
 
 type Props = {
   universeId: number;
-  isExperimentEligibilityEnabled: boolean;
   managedPricingSummary?: GetManagedPricingSummaryResponse;
 };
 
@@ -33,11 +32,7 @@ const CANCELLATION_DATE_FORMAT_OPTIONS = {
   day: 'numeric',
 } as const satisfies Intl.DateTimeFormatOptions;
 
-function ManagedPricingOverviewAlerts({
-  universeId,
-  isExperimentEligibilityEnabled,
-  managedPricingSummary,
-}: Props) {
+function ManagedPricingOverviewAlerts({ universeId, managedPricingSummary }: Props) {
   const { translate } = useTranslationWithNamespace(TranslationNamespace.ManagedPricing);
   const { locale } = useLocalization();
 
@@ -48,22 +43,17 @@ function ManagedPricingOverviewAlerts({
     totalEnabledTransactionVolumeLast30Days,
     isLoading: isTransactionVolumeSummaryLoading,
     isError: isTransactionVolumeSummaryError,
-  } = useTransactionVolumeSummary(universeId, {
-    enabled: isExperimentEligibilityEnabled,
-  });
+  } = useTransactionVolumeSummary(universeId);
 
   const experimentEligibilityAlert = useMemo(
     () =>
-      isExperimentEligibilityEnabled
-        ? getExperimentEligibilityAlert({
-            managedPricingSummary,
-            totalEnabledTransactionVolumeLast30Days: isTransactionVolumeSummaryError
-              ? undefined
-              : totalEnabledTransactionVolumeLast30Days,
-          })
-        : undefined,
+      getExperimentEligibilityAlert({
+        managedPricingSummary,
+        totalEnabledTransactionVolumeLast30Days: isTransactionVolumeSummaryError
+          ? undefined
+          : totalEnabledTransactionVolumeLast30Days,
+      }),
     [
-      isExperimentEligibilityEnabled,
       isTransactionVolumeSummaryError,
       managedPricingSummary,
       totalEnabledTransactionVolumeLast30Days,
@@ -215,9 +205,7 @@ function ManagedPricingOverviewAlerts({
     } as const satisfies TAlertProps;
   }, [dismissAlert, experimentEligibilityInfo, isAlertDismissed, translate]);
 
-  const isLoading =
-    isLoadingHardCodedPrices ||
-    (isExperimentEligibilityEnabled && isTransactionVolumeSummaryLoading);
+  const isLoading = isLoadingHardCodedPrices || isTransactionVolumeSummaryLoading;
 
   if (
     isLoading ||
