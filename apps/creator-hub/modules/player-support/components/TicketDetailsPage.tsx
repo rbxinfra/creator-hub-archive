@@ -849,6 +849,138 @@ const ReplySelector: React.FunctionComponent<{
   );
 };
 
+// ── Status & Category (sidebar on desktop, above activity on mobile) ────
+
+const TicketStatusBadge: React.FunctionComponent<{
+  ticket: CreatorTicket;
+}> = ({ ticket }) => {
+  const { translate } = useTranslation();
+  return (
+    <Badge
+      label={
+        ticket.summary?.status === TicketStatus.Archived
+          ? translate('Label.TicketStatus.Archived')
+          : translate('Label.TicketStatus.NeedsAttention')
+      }
+      variant='Standard'
+      className='!height-800 !padding-x-medium'
+    />
+  );
+};
+
+const TicketCategoryControl: React.FunctionComponent<{
+  ticket: CreatorTicket;
+}> = ({ ticket }) => {
+  const { translate } = useTranslation();
+  const showSnackbarMessage = useSnackbarAlert();
+  const { value: isCategoryChangeEnabled } = useFlag(enablePlayerSupportCategoryChange);
+  const { summary } = ticket;
+  const universeId = summary?.universeId;
+  const ticketId = summary?.creatorTicketId;
+  const isArchived = summary?.status === TicketStatus.Archived;
+  const reporterIdentified = isReporterIdentified(ticket);
+
+  const categoryKey =
+    summary?.category && hasTicketCategoryTranslationKey(summary.category)
+      ? TICKET_CATEGORY_TRANSLATION_KEY[summary.category]
+      : undefined;
+  const categoryLabel = categoryKey ? translate(categoryKey) : (summary?.category ?? '');
+
+  const categoryOptions = useMemo(() => {
+    const options = Object.entries(TICKET_CATEGORY_TRANSLATION_KEY);
+    if (reporterIdentified) {
+      return options;
+    }
+    return options.toSorted(
+      ([first], [second]) =>
+        Number(TICKET_CATEGORIES_REQUIRING_USER_ID.has(first)) -
+        Number(TICKET_CATEGORIES_REQUIRING_USER_ID.has(second)),
+    );
+  }, [reporterIdentified]);
+  const { mutate: updateCategory, isPending: isUpdatingCategory } = useUpdateTicketCategoryMutation(
+    {
+      ticketId: ticketId ?? '',
+      universeId: universeId ?? 0,
+      onError: () => {
+        showSnackbarMessage(
+          'error',
+          translate('Message.UpdateTicketCategoryError'),
+          'standard',
+          SNACKBAR_ANCHOR,
+        );
+      },
+    },
+  );
+  const handleCategoryChange = useCallback(
+    (category: string) => {
+      if (
+        isCategoryChangeEnabled !== true ||
+        !ticketId ||
+        universeId == null ||
+        isArchived ||
+        category === summary?.category ||
+        !hasTicketCategoryTranslationKey(category) ||
+        (!reporterIdentified && TICKET_CATEGORIES_REQUIRING_USER_ID.has(category))
+      ) {
+        return;
+      }
+      updateCategory(category);
+    },
+    [
+      isArchived,
+      isCategoryChangeEnabled,
+      reporterIdentified,
+      summary?.category,
+      ticketId,
+      universeId,
+      updateCategory,
+    ],
+  );
+
+  if (isCategoryChangeEnabled !== true) {
+    return (
+      <Badge label={categoryLabel} variant='Standard' className='!height-800 !padding-x-medium' />
+    );
+  }
+
+  return (
+    <Dropdown
+      ariaLabel={translate('Label.PlayerSupport.Filter.Category')}
+      className='width-fit max-width-full [&>button]:!radius-circle [&>button]:!text-label-small'
+      placeholder={categoryLabel}
+      size='Small'
+      variant='Contrast'
+      isDisabled={isArchived || isUpdatingCategory || !ticketId || universeId == null}
+      onValueChange={handleCategoryChange}
+      value={
+        summary?.category && hasTicketCategoryTranslationKey(summary.category)
+          ? summary.category
+          : undefined
+      }>
+      <Menu className='!width-max'>
+        <MenuSection>
+          {categoryOptions.map(([option, labelKey]) => (
+            <MenuItem
+              key={option}
+              disabled={!reporterIdentified && TICKET_CATEGORIES_REQUIRING_USER_ID.has(option)}
+              title={translate(labelKey)}
+              value={option}
+            />
+          ))}
+        </MenuSection>
+        {!reporterIdentified && (
+          <>
+            <MenuSeparator />
+            <p className='content-muted text-body-small text-align-x-left padding-x-xlarge padding-y-medium margin-none max-width-[240px]'>
+              {translate('Description.CategoryChangeRequiresUserId')}
+            </p>
+          </>
+        )}
+      </Menu>
+    </Dropdown>
+  );
+};
+
 // ── Details Sidebar (right column) ──────────────────────────────────────
 
 const DetailRow: React.FunctionComponent<{
@@ -892,10 +1024,18 @@ const DetailsSidebar: React.FunctionComponent<{
   usernameMap: UsernameMap;
   isSpamTicket: boolean;
   onSpamChange: (change: PlayerSupportSpamChange) => void;
-}> = ({ ticket, locale, usernameMap, isSpamTicket, onSpamChange }) => {
+  /** On mobile, status and category render above the activity instead. */
+  showStatusAndCategory?: boolean;
+}> = ({
+  ticket,
+  locale,
+  usernameMap,
+  isSpamTicket,
+  onSpamChange,
+  showStatusAndCategory = true,
+}) => {
   const { translate } = useTranslation();
   const [archiveToastId, setArchiveToastId] = useState(0);
-  const showSnackbarMessage = useSnackbarAlert();
   const handleArchived = useCallback(() => setArchiveToastId((previous) => previous + 1), []);
   const handleArchiveToastClose = useCallback(() => setArchiveToastId(0), []);
   const { summary, metadata } = ticket;
@@ -903,13 +1043,6 @@ const DetailsSidebar: React.FunctionComponent<{
   const { value: isClientSessionsEnabled } = useFlag(isClientSessionsEnabledFlag, {
     universeId: universeId ?? 0,
   });
-  const { value: isCategoryChangeEnabled } = useFlag(enablePlayerSupportCategoryChange);
-
-  const categoryKey =
-    summary?.category && hasTicketCategoryTranslationKey(summary.category)
-      ? TICKET_CATEGORY_TRANSLATION_KEY[summary.category]
-      : undefined;
-  const categoryLabel = categoryKey ? translate(categoryKey) : (summary?.category ?? '');
 
   const isArchived = summary?.status === TicketStatus.Archived;
 
@@ -963,56 +1096,6 @@ const DetailsSidebar: React.FunctionComponent<{
   };
 
   const ticketId = summary?.creatorTicketId;
-  const categoryOptions = useMemo(() => {
-    const options = Object.entries(TICKET_CATEGORY_TRANSLATION_KEY);
-    if (reporterIdentified) {
-      return options;
-    }
-    return options.toSorted(
-      ([first], [second]) =>
-        Number(TICKET_CATEGORIES_REQUIRING_USER_ID.has(first)) -
-        Number(TICKET_CATEGORIES_REQUIRING_USER_ID.has(second)),
-    );
-  }, [reporterIdentified]);
-  const { mutate: updateCategory, isPending: isUpdatingCategory } = useUpdateTicketCategoryMutation(
-    {
-      ticketId: ticketId ?? '',
-      universeId: universeId ?? 0,
-      onError: () => {
-        showSnackbarMessage(
-          'error',
-          translate('Message.UpdateTicketCategoryError'),
-          'standard',
-          SNACKBAR_ANCHOR,
-        );
-      },
-    },
-  );
-  const handleCategoryChange = useCallback(
-    (category: string) => {
-      if (
-        isCategoryChangeEnabled !== true ||
-        !ticketId ||
-        universeId == null ||
-        isArchived ||
-        category === summary?.category ||
-        !hasTicketCategoryTranslationKey(category) ||
-        (!reporterIdentified && TICKET_CATEGORIES_REQUIRING_USER_ID.has(category))
-      ) {
-        return;
-      }
-      updateCategory(category);
-    },
-    [
-      isArchived,
-      isCategoryChangeEnabled,
-      reporterIdentified,
-      summary?.category,
-      ticketId,
-      universeId,
-      updateCategory,
-    ],
-  );
 
   return (
     <div className='stroke-default stroke-thin radius-large flex flex-col'>
@@ -1057,63 +1140,16 @@ const DetailsSidebar: React.FunctionComponent<{
             </span>
           </DetailRow>
         )}
-        <DetailRow label={translate('Title.Table.Status')}>
-          <Badge
-            label={
-              isArchived
-                ? translate('Label.TicketStatus.Archived')
-                : translate('Label.TicketStatus.NeedsAttention')
-            }
-            variant='Standard'
-            className='!height-800 !padding-x-medium'
-          />
-        </DetailRow>
-        <DetailRow label={translate('Label.PlayerSupport.Filter.Category')}>
-          {isCategoryChangeEnabled === true ? (
-            <Dropdown
-              ariaLabel={translate('Label.PlayerSupport.Filter.Category')}
-              className='width-fit max-width-full [&>button]:!radius-circle [&>button]:!text-label-small'
-              placeholder={categoryLabel}
-              size='Small'
-              variant='Contrast'
-              isDisabled={isArchived || isUpdatingCategory || !ticketId || universeId == null}
-              onValueChange={handleCategoryChange}
-              value={
-                summary?.category && hasTicketCategoryTranslationKey(summary.category)
-                  ? summary.category
-                  : undefined
-              }>
-              <Menu className='!width-max'>
-                <MenuSection>
-                  {categoryOptions.map(([option, labelKey]) => (
-                    <MenuItem
-                      key={option}
-                      disabled={
-                        !reporterIdentified && TICKET_CATEGORIES_REQUIRING_USER_ID.has(option)
-                      }
-                      title={translate(labelKey)}
-                      value={option}
-                    />
-                  ))}
-                </MenuSection>
-                {!reporterIdentified && (
-                  <>
-                    <MenuSeparator />
-                    <p className='content-muted text-body-small text-align-x-left padding-x-xlarge padding-y-medium margin-none max-width-[240px]'>
-                      {translate('Description.CategoryChangeRequiresUserId')}
-                    </p>
-                  </>
-                )}
-              </Menu>
-            </Dropdown>
-          ) : (
-            <Badge
-              label={categoryLabel}
-              variant='Standard'
-              className='!height-800 !padding-x-medium'
-            />
-          )}
-        </DetailRow>
+        {showStatusAndCategory && (
+          <>
+            <DetailRow label={translate('Title.Table.Status')}>
+              <TicketStatusBadge ticket={ticket} />
+            </DetailRow>
+            <DetailRow label={translate('Label.PlayerSupport.Filter.Category')}>
+              <TicketCategoryControl ticket={ticket} />
+            </DetailRow>
+          </>
+        )}
         {summary?.createTime && (
           <DetailRow label={translate('Title.Table.Created')}>
             {formatDate(summary.createTime, locale)}
@@ -1392,9 +1428,17 @@ const TicketDetailsPage: React.FunctionComponent = () => {
       <div className={`gap-xlarge flex ${isMobile ? 'items-stretch flex-col' : 'items-start'}`}>
         {/* Activity & Reply (top on mobile, left column on desktop) */}
         <div className='width-full min-width-[0px] gap-xlarge flex flex-col grow-1 shrink-1'>
-          <h1 className='content-emphasis text-heading-large margin-none text-no-wrap text-truncate-end'>
-            {title}
-          </h1>
+          <div className='gap-medium flex flex-col'>
+            <h1 className='content-emphasis text-heading-large margin-none text-no-wrap text-truncate-end'>
+              {title}
+            </h1>
+            {isMobile && (
+              <div className='items-center gap-small flex wrap'>
+                <TicketStatusBadge ticket={ticket} />
+                <TicketCategoryControl ticket={ticket} />
+              </div>
+            )}
+          </div>
           {isSpamTicket && (
             <ContextBanner
               trailing={
@@ -1442,6 +1486,7 @@ const TicketDetailsPage: React.FunctionComponent = () => {
             usernameMap={usernameMap}
             isSpamTicket={isSpamTicket}
             onSpamChange={handleSpamChange}
+            showStatusAndCategory={!isMobile}
           />
         </div>
       </div>

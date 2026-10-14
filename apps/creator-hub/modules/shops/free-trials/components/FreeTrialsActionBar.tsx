@@ -13,30 +13,40 @@ type Props = {
   searchQuery: string;
   onSearchChange: (query: string) => void;
   onBulkAction: BulkActionHandler;
+  isBulkActionPending?: boolean;
   className?: string;
 };
 
-const ToggleFreeTrialButton = memo(({ onBulkAction }: Pick<Props, 'onBulkAction'>) => {
-  const { translate } = useTranslationWithNamespace(TranslationNamespace.ProductTrials);
+const ToggleFreeTrialButton = memo(
+  ({ onBulkAction, isBulkActionPending }: Pick<Props, 'onBulkAction' | 'isBulkActionPending'>) => {
+    const { translate } = useTranslationWithNamespace(TranslationNamespace.ProductTrials);
 
-  const action = useBulkToggleAction((pass: FreeTrialPass) => !!pass.isTrialEnabled);
+    const action = useBulkToggleAction((pass: FreeTrialPass) => !!pass.isTrialEnabled);
 
-  return (
-    <Button
-      className='min-width-full medium:min-width-fit'
-      variant={action === 'disabling' ? 'Standard' : 'Emphasis'}
-      size='Medium'
-      isDisabled={action === 'none'}
-      onClick={() => action !== 'none' && onBulkAction(action)}>
-      {action === 'disabling'
-        ? translate('Action.DisableFreeTrial')
-        : translate('Action.EnableFreeTrial')}
-    </Button>
-  );
-});
+    return (
+      <Button
+        className='min-width-full medium:min-width-fit'
+        variant={action === 'disabling' ? 'Standard' : 'Emphasis'}
+        size='Medium'
+        isDisabled={!!isBulkActionPending || action === 'none'}
+        isLoading={isBulkActionPending}
+        onClick={() => action !== 'none' && onBulkAction(action)}>
+        {action === 'disabling'
+          ? translate('Action.DisableFreeTrial')
+          : translate('Action.EnableFreeTrial')}
+      </Button>
+    );
+  },
+);
 ToggleFreeTrialButton.displayName = 'ToggleFreeTrialButton';
 
-function FreeTrialsActionBar({ searchQuery, onSearchChange, onBulkAction, className }: Props) {
+function FreeTrialsActionBar({
+  searchQuery,
+  onSearchChange,
+  onBulkAction,
+  isBulkActionPending,
+  className,
+}: Props) {
   const { translate } = useTranslation();
 
   return (
@@ -55,7 +65,10 @@ function FreeTrialsActionBar({ searchQuery, onSearchChange, onBulkAction, classN
         aria-label={translate('Label.AriaLabel.SearchItems')}
         size='Medium'
       />
-      <ToggleFreeTrialButton onBulkAction={onBulkAction} />
+      <ToggleFreeTrialButton
+        onBulkAction={onBulkAction}
+        isBulkActionPending={isBulkActionPending}
+      />
     </div>
   );
 }

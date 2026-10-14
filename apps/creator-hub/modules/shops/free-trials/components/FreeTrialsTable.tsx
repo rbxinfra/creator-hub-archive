@@ -1,4 +1,11 @@
 import { useCallback, useMemo } from 'react';
+import { useTranslation } from '@rbx/intl';
+import {
+  openRequestErrorDialog,
+  openPartialFailuresDialog,
+} from '@modules/monetization-shared/error-dialogs';
+import { pluralize } from '@modules/monetization-shared/pluralize';
+import { toast } from '@modules/monetization-shared/snackbar/actions';
 import {
   TableSelectionProvider,
   useTableSelectionStoreInstance,
@@ -13,13 +20,14 @@ import type { TTableControlsProps } from '@modules/monetization-shared/table-v1/
 import { useCurrentPage } from '@modules/monetization-shared/table-v1/useCurrentPage';
 import { useTablePagination } from '@modules/monetization-shared/table-v1/useTablePagination';
 import { useTokenizedSearch } from '@modules/monetization-shared/useTokenizedSearch';
+import { useBatchUpdateGamePasses } from '@modules/passes/queries/useBatchUpdateGamePasses';
 import type { FreeTrialPass } from '../types';
 import { sortFreeTrialPasses } from '../utils/sortFreeTrialPasses';
 import FreeTrialsActionBar from './FreeTrialsActionBar';
 import FreeTrialsTableBase from './FreeTrialsTableBase';
 import FreeTrialsTableRow from './FreeTrialsTableRow';
 
-const ROWS_PER_PAGE_OPTIONS = [10, 20, 50, 100];
+const ROWS_PER_PAGE_OPTIONS = [10, 20, 50];
 const DEFAULT_ROWS_PER_PAGE = ROWS_PER_PAGE_OPTIONS[0]; // 10
 const SEARCH_FIELDS = ['name', 'gamePassId'] as const satisfies readonly (keyof FreeTrialPass)[];
 
@@ -45,6 +53,8 @@ function FreeTrialsTable({
   initialRowsPerPage = DEFAULT_ROWS_PER_PAGE,
   rowsPerPageOptions = ROWS_PER_PAGE_OPTIONS,
 }: Props) {
+  const { translate } = useTranslation();
+
   const {
     searchQuery,
     setSearchQuery,
@@ -62,14 +72,57 @@ function FreeTrialsTable({
 
   const { currentPage } = useCurrentPage(sortedItems, { page, rowsPerPage });
 
+  const { mutate: batchUpdateFreeTrial, isPending: isBatchUpdateFreeTrialPending } =
+    useBatchUpdateGamePasses(
+      { universeId },
+      {
+        onPartialFailure: (errors, { passIds }) => {
+          if (passIds.length > 1) {
+            openPartialFailuresDialog({ count: errors.length });
+          } else {
+            openRequestErrorDialog();
+          }
+        },
+        onError: () => openRequestErrorDialog(),
+      },
+    );
+
   const selectionStore = useTableSelectionStoreInstance(
     { identifier: getPassId },
-    { currentPage, items: searchedPasses, mode: 'all' },
+    {
+      currentPage,
+      items: searchedPasses,
+      mode: 'all',
+      disabled: isBatchUpdateFreeTrialPending,
+    },
   );
 
-  const handleBulkToggleFreeTrial: BulkActionHandler = useCallback(() => {
-    // TODO: bulk update free trial status for the selected passes.
-  }, []);
+  const handleBulkToggleFreeTrial: BulkActionHandler = useCallback(
+    (action) => {
+      const passIds = selectionStore.getSelectedViewableItems().map(getPassId);
+      batchUpdateFreeTrial(
+        { passIds, enabled: action === 'enabling', property: 'isTrialEnabled' },
+        {
+          onSuccess: ({ errors }) => {
+            selectionStore.reset();
+
+            const successCount = passIds.length - (errors?.length ?? 0);
+            if (successCount > 0) {
+              const message = pluralize(
+                successCount,
+                translate('Message.SuccessfullyUpdatedSingleGamePass'),
+                translate('Message.SuccessfullyUpdatedMultipleGamePasses', {
+                  count: successCount.toString(),
+                }),
+              );
+              toast({ title: message });
+            }
+          },
+        },
+      );
+    },
+    [batchUpdateFreeTrial, selectionStore, translate],
+  );
 
   const rows = useMemo(
     () =>
@@ -87,6 +140,7 @@ function FreeTrialsTable({
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
           onBulkAction={handleBulkToggleFreeTrial}
+          isBulkActionPending={isBatchUpdateFreeTrialPending}
         />
 
         <FreeTrialsTableBase sortColumn={sortColumn} sortOrder={sortOrder} onSort={onSort}>
