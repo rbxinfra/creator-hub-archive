@@ -6,7 +6,6 @@ import {
   DialogFooter,
   DialogTitle,
   IconButton,
-  TextArea,
   TextInput,
 } from '@rbx/foundation-ui';
 import { withTranslation, useTranslation } from '@rbx/intl';
@@ -58,18 +57,13 @@ const CreatedShareLinkDialog: FunctionComponent<TCreatedShareLinkDialogProps> = 
             : translate('Description.ShareYourLink')}
         </span>
         {isMarketplaceLink ? (
-          // TextArea has no trailing slot, so the copy button is positioned inside it.
           <div className='relative' data-testid='share-link-field'>
-            <TextArea
-              size='Large'
+            <div
               id='share-link'
-              aria-label={translate('Heading.ShareYourLinkV2')}
-              value={shareLink}
-              readOnly
-              rows={2}
               data-testid='share-link'
-              textareaClassName='[word-break:break-all] [resize:none] padding-right-[48px]'
-            />
+              className='radius-medium stroke-standard stroke-default content-emphasis text-body-large padding-x-medium padding-y-small padding-right-[48px] [word-break:break-all]'>
+              {shareLink}
+            </div>
             <div className='absolute top-[4px] right-[4px]'>{copyButton}</div>
           </div>
         ) : (

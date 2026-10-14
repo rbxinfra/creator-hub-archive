@@ -1,5 +1,6 @@
 import type { FC } from 'react';
 import { useMemo } from 'react';
+import { RAQIV2MetricToSupportsPeriodSummary } from '@rbx/creator-hub-analytics-config';
 import { RobuxIcon } from '@rbx/ui';
 import type { FormattedText } from '@modules/analytics-translations/types';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
@@ -16,12 +17,14 @@ import ChartResourceType from '@modules/charts-generic/enums/ChartResourceType';
 import ChartSummaryType from '@modules/charts-generic/enums/ChartSummaryType';
 import type { AnalyticsQueryGatewayPeriodSummary } from '@modules/clients/analytics/analyticsQueryGateway';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import { getPeriodSummaryBaseMetricForL7 } from '../../../chartConfigurator/l7MetricMapping';
 import { RAQIV2SummaryCardStyle } from '../../../constants/RAQIV2PredefinedSummaryCardConfig';
 import { RAQIV2SummaryCardType } from '../../../constants/RAQIV2SummaryCardType';
 import type { RAQIV2CompoundSingleMetricSummaryType } from '../../../enums/RAQIV2SummaryType';
 import usePeriodSummaryBridgeEnabled from '../../../hooks/usePeriodSummaryBridgeEnabled';
 import useRAQIV2Summary from '../../../hooks/useRAQIV2Summary';
 import useRAQIV2TranslationDependencies from '../../../hooks/useRAQIV2TranslationDependencies';
+import { getUIMetricFromAtomicMetricLike, isComputedMetric } from '../../../types/ComputedMetric';
 import type RAQIV2ChartSpec from '../../../types/RAQIV2ChartSpec';
 import type { GenericRAQIV2SummaryLabel } from '../../../types/RAQIV2SummaryCardShared';
 import { generateAnalyticsNumberFormattingSpec } from '../../../utils/analyticsNumberFormattingSpec';
@@ -74,7 +77,13 @@ const GenericRAQIV2MetricSummaryCard: FC<GenericRAQIV2SummaryCardProps> = ({
   // Both backend methods are period averages, so only Average cards can use
   // them; fetching on a Total card would issue a companion request the card
   // then discards.
-  const supportsPeriodSummary = summaryType.type === ChartSummaryType.Average;
+  const summaryMetric = isComputedMetric(spec.metric)
+    ? getPeriodSummaryBaseMetricForL7(spec.metric)
+    : getUIMetricFromAtomicMetricLike(spec.metric);
+  const supportsPeriodSummary =
+    summaryType.type === ChartSummaryType.Average &&
+    summaryMetric !== undefined &&
+    RAQIV2MetricToSupportsPeriodSummary[summaryMetric];
   const { summary, periodSummary, periodSummaryComparisonChip, ...requestResult } =
     useRAQIV2Summary(
       spec,

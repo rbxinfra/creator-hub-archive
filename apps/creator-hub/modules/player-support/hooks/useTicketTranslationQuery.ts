@@ -16,6 +16,7 @@ import {
   getPlayerSupportTicketTranslationQueryKey,
 } from '../queryKeys';
 import isTicketTranslationAccessError from '../utils/isTicketTranslationAccessError';
+import useTicketTranslationPreference from './useTicketTranslationPreference';
 
 interface TranslationSession {
   scope: string;
@@ -61,10 +62,12 @@ const useTicketTranslationQuery = ({
   enabled,
 }: TicketTranslationOptions) => {
   const queryClient = useQueryClient();
+  const universeId = ticket?.summary?.universeId ?? 0;
+  const [savedTranslateAll] = useTicketTranslationPreference(creatorId, universeId);
   const [session, setSession] = useState<TranslationSession>();
   const requestCount = useRef(0);
   const sourceSnapshot = getSourceSnapshot(ticket?.comments);
-  const scope = hashKey([ticketId, creatorId, locale, sourceSnapshot]);
+  const scope = hashKey([ticketId, creatorId, universeId, locale, sourceSnapshot]);
   const eligibleComments = (ticket?.comments ?? []).map(
     (comment) =>
       Boolean(comment.message?.trim()) &&
@@ -221,6 +224,13 @@ const useTicketTranslationQuery = ({
       showOriginal: false,
     }));
   }, [canTranslate, isTranslating, scope]);
+
+  useEffect(() => {
+    if (canTranslate && !currentSession && savedTranslateAll) {
+      // oxlint-disable-next-line react/set-state-in-effect -- restore the saved preference with one bounded session after the ticket loads
+      startTranslation();
+    }
+  }, [canTranslate, currentSession, savedTranslateAll, startTranslation]);
 
   const toggleOriginal = useCallback(() => {
     setSession((previous) =>

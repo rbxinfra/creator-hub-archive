@@ -9,14 +9,26 @@ import React, {
 import { useRouter } from 'next/router';
 import { downloadBlob } from '@rbx/core';
 import { useFlag } from '@rbx/flags';
-import { Icon, ProgressCircle, Snackbar, Tabs, TabsList, TabsTrigger } from '@rbx/foundation-ui';
+import {
+  Icon,
+  ProgressCircle,
+  Snackbar,
+  Tabs,
+  TabsList,
+  TabsTrigger,
+  Toggle,
+} from '@rbx/foundation-ui';
 import { withTranslation, useTranslation } from '@rbx/intl';
 import { useDebounce } from '@rbx/react-utilities';
 import { useMediaQuery, type TTheme } from '@rbx/ui';
 import {
   enablePlayerSupport,
   enablePlayerSupportSpamManagement,
+  enablePlayerSupportTicketTranslation,
 } from '@generated/flags/creatorGameops';
+import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
+import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
+import { useAuthentication } from '@modules/authentication/providers';
 import useLocale from '@modules/charts-generic/context/useLocale';
 import GenericTablePagination from '@modules/charts-generic/tables/GenericTablePagination';
 import {
@@ -29,6 +41,7 @@ import { getResponseFromError } from '@modules/clients/utils';
 import unifiedLoggerClient from '@modules/eventStream/unifiedLoggerClient';
 import LoadError from '@modules/miscellaneous/error/LoadError';
 import useQueryParams from '@modules/miscellaneous/hooks/useQueryParams';
+import useSnackbarAlert from '@modules/miscellaneous/hooks/useSnackbarAlert';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import {
   TableSelectionProvider,
@@ -49,6 +62,7 @@ import {
 } from '../constants/ticketFilters';
 import usePlayerSupportExportMutation from '../hooks/usePlayerSupportExportMutation';
 import usePlayerSupportTicketsQuery from '../hooks/usePlayerSupportTicketsQuery';
+import useTicketTitleTranslations from '../hooks/useTicketTitleTranslations';
 import {
   ARCHIVE_TOAST_CLASS,
   ARCHIVE_TOAST_LIFETIME_MS,
@@ -134,7 +148,14 @@ const writePrevTokens = (universeId: number, tab: PlayerSupportTab, tokens: stri
 };
 
 const PlayerSupportPage: React.FunctionComponent = () => {
-  const { translate } = useTranslation();
+  const localization = useTranslation();
+  const { translate } = localization;
+  const { tPendingTranslation } = useTranslationWrapper(localization);
+  const showSnackbarMessage = useSnackbarAlert();
+  const { user } = useAuthentication();
+  const { ready: translationFlagReady, value: isTranslationEnabled } = useFlag(
+    enablePlayerSupportTicketTranslation,
+  );
   const { gameDetails } = useCurrentGame();
   const universeId = gameDetails?.id ?? 0;
   const { value: isSearchAndFiltersEnabled } = useFlag(enablePlayerSupport, { universeId });
@@ -149,7 +170,10 @@ const PlayerSupportPage: React.FunctionComponent = () => {
   });
 
   const pageToken = typeof queryParams.pageToken === 'string' ? queryParams.pageToken : undefined;
-  const pageSize = queryParams.pageSize ? Number(queryParams.pageSize) : DEFAULT_PAGE_SIZE;
+  const requestedPageSize = Number(queryParams.pageSize);
+  const pageSize = PAGE_SIZE_OPTIONS.includes(requestedPageSize)
+    ? requestedPageSize
+    : DEFAULT_PAGE_SIZE;
   let selectedTab: PlayerSupportTab = PlayerSupportTab.NeedsAction;
   if (queryParams.status === PlayerSupportTab.Archived) {
     selectedTab = PlayerSupportTab.Archived;
@@ -292,6 +316,25 @@ const PlayerSupportPage: React.FunctionComponent = () => {
 
   const ticketSummaries = data?.creatorTicketSummaries;
   const tickets = useMemo(() => ticketSummaries ?? [], [ticketSummaries]);
+  const translation = useTicketTitleTranslations({
+    tickets,
+    universeId,
+    creatorId: user?.id == null ? '' : String(user.id),
+    locale,
+    pageKey: ticketPageKey,
+    enabled:
+      translationFlagReady &&
+      isTranslationEnabled &&
+      !isPlaceholderData &&
+      !error &&
+      !isSearchPending,
+  });
+  const { isError: isTranslationError } = translation;
+  useEffect(() => {
+    if (isTranslationError) {
+      showSnackbarMessage('error', translate('Heading.PlayerSupport.SomethingWentWrong'));
+    }
+  }, [isTranslationError, showSnackbarMessage, translate]);
   const currentPageTicketIds = useMemo(
     () => tickets.flatMap(({ creatorTicketId }) => (creatorTicketId ? [creatorTicketId] : [])),
     [tickets],
@@ -596,6 +639,29 @@ const PlayerSupportPage: React.FunctionComponent = () => {
       onExport={handleExport}
     />
   );
+  const translationToggle =
+    translationFlagReady && isTranslationEnabled ? (
+      <Toggle
+        size='Small'
+        placement='Start'
+        label={tPendingTranslation(
+          'Translate all',
+          'Translate the support request titles on the current page',
+          translationKey('Action.TranslateAll', TranslationNamespace.PlayerFeedback),
+        )}
+        isChecked={translation.translateAll}
+        isDisabled={
+          !translation.canTranslate || (!translation.translateAll && translation.isTranslating)
+        }
+        onCheckedChange={translation.toggleAll}
+      />
+    ) : undefined;
+  const trailingActions = (
+    <div className='items-center gap-medium flex'>
+      {translationToggle}
+      {isSearchAndFiltersEnabled && exportMenu}
+    </div>
+  );
   const showActionToast = useCallback((message: string) => {
     setActionToast((previous) => ({ id: (previous?.id ?? 0) + 1, message }));
   }, []);
@@ -721,8 +787,11 @@ const PlayerSupportPage: React.FunctionComponent = () => {
                 onCategoryChange={handleCategoryChange}
                 onClearFilters={handleClearFilters}
                 bulkActions={isMobile ? undefined : bulkActions}
-                trailingActions={isMobile ? undefined : exportMenu}
+                trailingActions={isMobile ? undefined : trailingActions}
               />
+            )}
+            {!isSearchAndFiltersEnabled && !isMobile && translationToggle && (
+              <div className='justify-end margin-top-medium flex'>{translationToggle}</div>
             )}
             {isPlaceholderData && (
               <div className='justify-center padding-xlarge margin-top-large flex'>
@@ -745,6 +814,7 @@ const PlayerSupportPage: React.FunctionComponent = () => {
                 <PlayerSupportTable
                   key={ticketPageKey}
                   tickets={tickets}
+                  translation={translation}
                   universeId={universeId}
                   locale={locale}
                   isMobile={isMobile}
@@ -753,7 +823,11 @@ const PlayerSupportPage: React.FunctionComponent = () => {
                   onTicketClick={handleTicketClick}
                   onEnterSelectionMode={handleEnterSelectionMode}
                   bulkActions={isMobile ? bulkActions : undefined}
-                  trailingActions={isMobile ? exportMenu : undefined}
+                  trailingActions={
+                    isMobile && (isSearchAndFiltersEnabled || translationToggle)
+                      ? trailingActions
+                      : undefined
+                  }
                   updateTimeSortOrder={updateTimeSortOrder}
                   onSortOrderChange={handleSortOrderChange}
                   onTicketArchived={handleTicketArchived}

@@ -1,6 +1,6 @@
 import type { KeyboardEvent, ReactNode } from 'react';
 import { useIsMutating } from '@tanstack/react-query';
-import { Badge, Button, clsx } from '@rbx/foundation-ui';
+import { Badge, Button, clsx, Skeleton } from '@rbx/foundation-ui';
 import type { Locale } from '@rbx/intl';
 import { useTranslation } from '@rbx/intl';
 import { ArrowDownwardIcon, ArrowUpwardIcon } from '@rbx/ui';
@@ -15,6 +15,7 @@ import {
   TICKET_CATEGORY_TRANSLATION_KEY,
 } from '../constants/ticketLabels';
 import { BULK_MANAGE_TICKETS_MUTATION_KEY } from '../hooks/useBulkManageTicketsMutation';
+import type useTicketTitleTranslations from '../hooks/useTicketTitleTranslations';
 import type { PlayerSupportSpamChange } from '../utils/spamTicketCache';
 import {
   PlayerSupportTableHeaderCheckbox,
@@ -24,6 +25,7 @@ import TicketActionsMenu from './TicketActionsMenu';
 
 interface PlayerSupportTableProps {
   tickets: CreatorTicketSummary[];
+  translation: ReturnType<typeof useTicketTitleTranslations>;
   universeId: number;
   locale: Locale;
   isMobile: boolean;
@@ -44,6 +46,7 @@ interface PlayerSupportTableProps {
 
 interface TicketRowProps {
   ticket: CreatorTicketSummary;
+  translation: PlayerSupportTableProps['translation'];
   universeId: number;
   locale: Locale;
   isBulkManagementEnabled: boolean;
@@ -55,6 +58,7 @@ interface TicketRowProps {
 
 const TicketRow = ({
   ticket,
+  translation,
   universeId,
   locale,
   isBulkManagementEnabled,
@@ -72,9 +76,11 @@ const TicketRow = ({
   const isReportedToRoblox = ticket.reportedToRoblox === true;
   const isForwardedToRoblox = ticket.forwardedToRoblox === true;
   const isContentHidden = isReportedToRoblox || isForwardedToRoblox;
+  const ticketId = ticket.creatorTicketId ?? '';
+  const translatedTitle = translation.getTitle(ticketId);
   const displayTitle = isContentHidden
     ? translate('Label.PlayerSupport.ContentHidden')
-    : (ticket.title ?? '');
+    : (translatedTitle ?? ticket.title ?? '');
 
   const handleClick = () => {
     if (ticket.creatorTicketId) {
@@ -130,7 +136,13 @@ const TicketRow = ({
                 icon='icon-filled-flag'
               />
             )}
-            <span className='text-no-wrap text-truncate-end min-width-0'>{displayTitle}</span>
+            {translation.isPending(ticketId) && !isContentHidden ? (
+              <output aria-label={translate('Action.Translating')} className='min-width-0 clip'>
+                <Skeleton width={420} height={12} className='max-width-full' />
+              </output>
+            ) : (
+              <span className='text-no-wrap text-truncate-end min-width-0'>{displayTitle}</span>
+            )}
           </div>
         </div>
       </td>
@@ -142,11 +154,17 @@ const TicketRow = ({
       </td>
       <td className='width-[1%] padding-x-medium'>
         {ticket.creatorTicketId &&
-          ticket.status !== TicketStatus.Archived &&
+          (ticket.status !== TicketStatus.Archived || translation.canTranslateTicket(ticketId)) &&
           !isForwardedToRoblox && (
             <TicketActionsMenu
               universeId={universeId}
               ticketId={ticket.creatorTicketId}
+              canManage={ticket.status !== TicketStatus.Archived}
+              onTranslationToggle={
+                translation.canTranslateTicket(ticketId) ? translation.toggleTicket : undefined
+              }
+              hasTranslation={Boolean(translatedTitle)}
+              isTranslationDisabled={translation.isTicketDisabled(ticketId)}
               surface='list'
               isPotentialSpam={ticket.isPotentialSpam === true}
               onArchived={onArchived}
@@ -160,6 +178,7 @@ const TicketRow = ({
 
 interface MobileTicketCardProps {
   ticket: CreatorTicketSummary;
+  translation: PlayerSupportTableProps['translation'];
   universeId: number;
   locale: Locale;
   isSelectionMode: boolean;
@@ -171,6 +190,7 @@ interface MobileTicketCardProps {
 
 const MobileTicketCard = ({
   ticket,
+  translation,
   universeId,
   locale,
   isSelectionMode,
@@ -188,9 +208,11 @@ const MobileTicketCard = ({
   const isReportedToRoblox = ticket.reportedToRoblox === true;
   const isForwardedToRoblox = ticket.forwardedToRoblox === true;
   const isContentHidden = isReportedToRoblox || isForwardedToRoblox;
+  const ticketId = ticket.creatorTicketId ?? '';
+  const translatedTitle = translation.getTitle(ticketId);
   const displayTitle = isContentHidden
     ? translate('Label.PlayerSupport.ContentHidden')
-    : (ticket.title ?? '');
+    : (translatedTitle ?? ticket.title ?? '');
 
   const handleClick = () => {
     if (!isSelectionMode && ticket.creatorTicketId) {
@@ -257,7 +279,13 @@ const MobileTicketCard = ({
               )}
               <span className='items-center min-width-0 max-width-full gap-xsmall flex'>
                 <span className='content-emphasis text-body-medium min-width-0 clip [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2]'>
-                  {displayTitle}
+                  {translation.isPending(ticketId) && !isContentHidden ? (
+                    <output aria-label={translate('Action.Translating')}>
+                      <Skeleton width={420} height={12} className='max-width-full' />
+                    </output>
+                  ) : (
+                    displayTitle
+                  )}
                 </span>
                 {!ticket.viewedByCreator && (
                   <span
@@ -269,12 +297,18 @@ const MobileTicketCard = ({
             </div>
           </div>
           {ticket.creatorTicketId &&
-          ticket.status !== TicketStatus.Archived &&
+          (ticket.status !== TicketStatus.Archived || translation.canTranslateTicket(ticketId)) &&
           !isForwardedToRoblox ? (
             <TicketActionsMenu
               universeId={universeId}
               ticketId={ticket.creatorTicketId}
               alwaysVisible
+              canManage={ticket.status !== TicketStatus.Archived}
+              onTranslationToggle={
+                translation.canTranslateTicket(ticketId) ? translation.toggleTicket : undefined
+              }
+              hasTranslation={Boolean(translatedTitle)}
+              isTranslationDisabled={translation.isTicketDisabled(ticketId)}
               surface='list'
               isPotentialSpam={ticket.isPotentialSpam === true}
               onArchived={onArchived}
@@ -307,6 +341,7 @@ const MobileTicketCard = ({
 
 const PlayerSupportTable = ({
   tickets,
+  translation,
   universeId,
   locale,
   isMobile,
@@ -330,15 +365,17 @@ const PlayerSupportTable = ({
   if (isMobile) {
     return (
       <>
-        {isBulkManagementEnabled && (
+        {(isBulkManagementEnabled || trailingActions) && (
           <div className='items-center justify-between margin-top-medium gap-medium flex'>
-            <Button
-              variant='SoftEmphasis'
-              size='Small'
-              isDisabled={isSelectionMode || isBulkActionPending}
-              onClick={onEnterSelectionMode}>
-              {translate('Action.PlayerSupport.Select')}
-            </Button>
+            {isBulkManagementEnabled && (
+              <Button
+                variant='SoftEmphasis'
+                size='Small'
+                isDisabled={isSelectionMode || isBulkActionPending}
+                onClick={onEnterSelectionMode}>
+                {translate('Action.PlayerSupport.Select')}
+              </Button>
+            )}
             {trailingActions}
           </div>
         )}
@@ -350,6 +387,7 @@ const PlayerSupportTable = ({
             <MobileTicketCard
               key={ticket.creatorTicketId ?? `ticket-${index}`}
               ticket={ticket}
+              translation={translation}
               universeId={universeId}
               locale={locale}
               isSelectionMode={isCardSelectionMode}
@@ -422,6 +460,7 @@ const PlayerSupportTable = ({
             <TicketRow
               key={ticket.creatorTicketId ?? `ticket-${index}`}
               ticket={ticket}
+              translation={translation}
               universeId={universeId}
               locale={locale}
               isBulkManagementEnabled={isBulkManagementEnabled}

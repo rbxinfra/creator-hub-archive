@@ -1,7 +1,7 @@
 import {
-  RAQIV2MetricToSupportedGranularities,
   RAQIV2MetricGranularity,
   RAQIV2MetricValueType,
+  RAQIV2MetricToSupportsPeriodSummary,
 } from '@rbx/creator-hub-analytics-config';
 import ChartResourceType from '@modules/charts-generic/enums/ChartResourceType';
 import ChartSummaryType from '@modules/charts-generic/enums/ChartSummaryType';
@@ -23,11 +23,10 @@ const useChartPeriodSummaryEnabled = (spec: RAQIV2ChartSpec, summarySpec: RAQIV2
     ? getUIMetricFromAtomicMetricLike(metric)
     : getPeriodSummaryBaseMetricForL7(metric);
   const displayConfig = atomicMetric ? getAnalyticsMetricDisplayConfig(atomicMetric) : undefined;
-  const supportsNone =
-    atomicMetric !== undefined &&
-    RAQIV2MetricToSupportedGranularities[atomicMetric]?.includes(RAQIV2MetricGranularity.None);
+  // Recipe availability is independent of public chart granularities.
   const isEligible =
-    supportsNone &&
+    atomicMetric !== undefined &&
+    RAQIV2MetricToSupportsPeriodSummary[atomicMetric] &&
     displayConfig?.valueType === RAQIV2MetricValueType.Numeric &&
     !displayConfig.dataPointTransformerType &&
     spec.granularity !== RAQIV2MetricGranularity.None &&

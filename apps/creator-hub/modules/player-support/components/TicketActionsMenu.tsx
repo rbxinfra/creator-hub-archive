@@ -23,9 +23,12 @@ import {
   enablePlayerSupportArchive,
   enablePlayerSupportSpamManagement,
 } from '@generated/flags/creatorGameops';
+import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
+import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { CreatorSpamOverrideAction } from '@modules/clients/creatorCommunication';
 import unifiedLoggerClient from '@modules/eventStream/unifiedLoggerClient';
 import useSnackbarAlert from '@modules/miscellaneous/hooks/useSnackbarAlert';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import useArchiveTicketMutation from '../hooks/useArchiveTicketMutation';
 import useDeleteTicketMutation from '../hooks/useDeleteTicketMutation';
 import useReportTicketMutation from '../hooks/useReportTicketMutation';
@@ -51,15 +54,13 @@ export interface TicketActionsMenuProps {
   /** Whether the ticket is marked as potential spam, which swaps archive for the spam actions. */
   isPotentialSpam?: boolean;
   onSpamChange?: (change: PlayerSupportSpamChange) => void;
+  canManage?: boolean;
+  onTranslationToggle?: (ticketId: string) => void;
+  hasTranslation?: boolean;
+  isTranslationDisabled?: boolean;
 }
 
-/**
- * Vertical kebab + popover menu shown alongside a ticket. "Report" escalates the
- * ticket to Roblox via `useReportTicketMutation` after a confirmation dialog.
- * Spam tickets offer "Mark as not spam" and "Delete" in place of "Archive"; other
- * tickets can be marked as spam. Stops click/keydown propagation so it can sit
- * inside a row that's also acting as a link.
- */
+/** Stops click/keydown propagation so menu actions do not open the ticket. */
 const TicketActionsMenu: React.FunctionComponent<TicketActionsMenuProps> = ({
   universeId,
   ticketId,
@@ -69,8 +70,14 @@ const TicketActionsMenu: React.FunctionComponent<TicketActionsMenuProps> = ({
   onArchived,
   isPotentialSpam = false,
   onSpamChange,
+  canManage = true,
+  onTranslationToggle,
+  hasTranslation = false,
+  isTranslationDisabled = false,
 }) => {
-  const { translate } = useTranslation();
+  const translation = useTranslation();
+  const { translate } = translation;
+  const { tPendingTranslation } = useTranslationWrapper(translation);
   const { value: isArchiveEnabled } = useFlag(enablePlayerSupportArchive);
   const { value: isSpamManagementEnabled } = useFlag(enablePlayerSupportSpamManagement);
   const isSpamTicket = isSpamManagementEnabled === true && isPotentialSpam;
@@ -235,6 +242,21 @@ const TicketActionsMenu: React.FunctionComponent<TicketActionsMenuProps> = ({
     e.stopPropagation();
   }, []);
 
+  const handleTranslationSelected = useCallback(() => {
+    setIsMenuOpen(false);
+    onTranslationToggle?.(ticketId);
+  }, [onTranslationToggle, ticketId]);
+  const translationLabel = hasTranslation
+    ? tPendingTranslation(
+        'View original',
+        'Restore original ticket messages when their source language is unknown or mixed',
+        translationKey('Action.ViewOriginal', TranslationNamespace.PlayerFeedback),
+      )
+    : tPendingTranslation(
+        'View translation',
+        'Button under ticket activity that displays translated player messages',
+        translationKey('Action.ViewTranslation', TranslationNamespace.PlayerFeedback),
+      );
   const archiveLabel = translate('Action.PlayerSupport.Archive');
   const isActionPending = isReporting || isArchiving || isUpdatingSpam || isDeleting;
 
@@ -284,20 +306,34 @@ const TicketActionsMenu: React.FunctionComponent<TicketActionsMenuProps> = ({
               variant='Utility'
               isCircular
               isDisabled={isActionPending}
-              ariaLabel={translate('Action.MoreOptions')}
+              ariaLabel={translate('Label.AriaLabel.MoreOptions')}
             />
           </PopoverTrigger>
-          <PopoverContent side='bottom' align='end' ariaLabel={translate('Action.MoreOptions')}>
+          <PopoverContent
+            side='bottom'
+            align='end'
+            ariaLabel={translate('Label.AriaLabel.MoreOptions')}>
             <Menu size='Medium'>
               <MenuSection>
-                <MenuItem
-                  value='report'
-                  title={translate('Action.Report')}
-                  leading={<Icon name='icon-regular-flag' size='Small' />}
-                  disabled={isActionPending}
-                  onSelect={handleReportSelected}
-                />
-                {isArchiveEnabled && !isSpamTicket && (
+                {onTranslationToggle && (
+                  <MenuItem
+                    value='translate'
+                    title={translationLabel}
+                    leading={<Icon name='icon-regular-language-characters' size='Small' />}
+                    disabled={isActionPending || isTranslationDisabled}
+                    onSelect={handleTranslationSelected}
+                  />
+                )}
+                {canManage && (
+                  <MenuItem
+                    value='report'
+                    title={translate('Action.Report')}
+                    leading={<Icon name='icon-regular-flag' size='Small' />}
+                    disabled={isActionPending}
+                    onSelect={handleReportSelected}
+                  />
+                )}
+                {canManage && isArchiveEnabled && !isSpamTicket && (
                   <MenuItem
                     value='archive'
                     title={archiveLabel}
@@ -306,7 +342,7 @@ const TicketActionsMenu: React.FunctionComponent<TicketActionsMenuProps> = ({
                     onSelect={handleArchiveSelected}
                   />
                 )}
-                {isSpamManagementEnabled && !isSpamTicket && (
+                {canManage && isSpamManagementEnabled && !isSpamTicket && (
                   <MenuItem
                     value='mark-as-spam'
                     title={translate('Action.PlayerSupport.MarkAsSpam')}
@@ -315,7 +351,7 @@ const TicketActionsMenu: React.FunctionComponent<TicketActionsMenuProps> = ({
                     onSelect={handleMarkAsSpamSelected}
                   />
                 )}
-                {isSpamTicket && (
+                {canManage && isSpamTicket && (
                   <>
                     <MenuItem
                       value='mark-as-not-spam'
