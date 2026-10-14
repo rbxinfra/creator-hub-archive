@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
+import Link from 'next/link';
 import type { TTailwindIconClass } from '@rbx/foundation-tailwind/classes';
 import {
   Accordion,
@@ -25,7 +26,6 @@ import TranslationNamespace from '@modules/miscellaneous/localization/enums/Tran
 import { getUrl } from '@modules/miscellaneous/urls/www';
 import ChildAgeBlockDialog from './ChildAgeBlockDialog';
 import ContinueApplicationDialog from './ContinueApplicationDialog';
-import IneligibleDialog from './IneligibleDialog';
 import MinorParentSetupDialog from './MinorParentSetupDialog';
 import OnboardingDraftBanner from './OnboardingDraftBanner';
 import styles from './OnboardingLandingPage.module.css';
@@ -36,9 +36,12 @@ export interface OnboardingLandingPageProps {
   onStart: () => void;
   onVerifyId?: () => void;
   ageGroup?: AgeGroup;
-  isIneligible?: boolean;
   primaryActionLabel: string;
   primaryActionDisabled?: boolean;
+  /** Turns both calls to action into links instead of starting setup. */
+  primaryActionHref?: string;
+  /** Describes the creator's existing wallet instead of inviting them to apply. */
+  hasWallet?: boolean;
   /** Shows the in-progress banner, whose Continue resumes through `onStart`. */
   hasApplicationInProgress?: boolean;
   /**
@@ -94,6 +97,7 @@ interface CallToActionPanelProps {
   primaryActionLabel: string;
   primaryActionDisabled: boolean;
   primaryActionVariant: TButtonVariant;
+  primaryActionHref?: string;
   onPrimaryAction: () => void;
   announcementLabel: string;
 }
@@ -107,6 +111,7 @@ const CallToActionPanel = ({
   primaryActionLabel,
   primaryActionDisabled,
   primaryActionVariant,
+  primaryActionHref,
   onPrimaryAction,
   announcementLabel,
 }: CallToActionPanelProps) => (
@@ -120,14 +125,22 @@ const CallToActionPanel = ({
         <p className='text-body-large margin-none'>{body}</p>
       </div>
       <div className='flex flex-col gap-small width-[280px] max-width-full'>
-        <Button
-          variant={primaryActionVariant}
-          size='Medium'
-          className='width-full'
-          onClick={onPrimaryAction}
-          isDisabled={primaryActionDisabled}>
-          {primaryActionLabel}
-        </Button>
+        {primaryActionHref === undefined ? (
+          <Button
+            variant={primaryActionVariant}
+            size='Medium'
+            className='width-full'
+            onClick={onPrimaryAction}
+            isDisabled={primaryActionDisabled}>
+            {primaryActionLabel}
+          </Button>
+        ) : (
+          <Button asChild variant={primaryActionVariant} size='Medium' className='width-full'>
+            <Link href={primaryActionHref} className='[text-decoration:none]'>
+              {primaryActionLabel}
+            </Link>
+          </Button>
+        )}
         <Button asChild variant='Utility' size='Medium' className='width-full'>
           <a href={getUrl()} target='_blank' rel='noreferrer'>
             <span className='content-[var(--color-extended-white-100)]'>{announcementLabel}</span>
@@ -142,9 +155,10 @@ const OnboardingLandingPage = ({
   onStart,
   onVerifyId,
   ageGroup = 'adult',
-  isIneligible = false,
   primaryActionLabel,
   primaryActionDisabled = false,
+  primaryActionHref,
+  hasWallet = false,
   hasApplicationInProgress = false,
   hasSavedDraft = false,
   onStartNewApplication,
@@ -153,7 +167,6 @@ const OnboardingLandingPage = ({
   const { ready, tPendingTranslation } = useTranslationWrapper(useTranslation());
   const [isMinorDialogOpen, setIsMinorDialogOpen] = useState(false);
   const [isChildDialogOpen, setIsChildDialogOpen] = useState(false);
-  const [isIneligibleDialogOpen, setIsIneligibleDialogOpen] = useState(false);
   const [isContinueDialogOpen, setIsContinueDialogOpen] = useState(false);
   const copy = useMemo(
     () => ({
@@ -176,6 +189,11 @@ const OnboardingLandingPage = ({
         'Apply today with $0 fee',
         'Short description beneath the Roblox Wallet landing heading.',
         translationKey('Description.ApplyNoFee', TranslationNamespace.Wallet),
+      ),
+      walletOpenBody: tPendingTranslation(
+        'You already have a Roblox Wallet.',
+        'Short description beneath the Roblox Wallet landing headings for creators who already have a wallet.',
+        translationKey('Description.WalletAlreadyOpen', TranslationNamespace.Wallet),
       ),
       comparisonTitle: tPendingTranslation(
         'See the difference for yourself',
@@ -481,10 +499,6 @@ const OnboardingLandingPage = ({
     [tPendingTranslation],
   );
   const handleSetUp = () => {
-    if (isIneligible) {
-      setIsIneligibleDialogOpen(true);
-      return;
-    }
     switch (ageGroup) {
       case 'adult':
         if (hasSavedDraft) {
@@ -507,6 +521,7 @@ const OnboardingLandingPage = ({
   const primaryActionVariant: TButtonVariant = hasApplicationInProgress
     ? 'SoftEmphasis'
     : 'Emphasis';
+  const callToActionBody = hasWallet ? copy.walletOpenBody : copy.heroBody;
 
   if (!ready) {
     return (
@@ -536,10 +551,11 @@ const OnboardingLandingPage = ({
             <span>{copy.walletName}</span>
           </>
         }
-        body={copy.heroBody}
+        body={callToActionBody}
         primaryActionLabel={primaryActionLabel}
         primaryActionDisabled={primaryActionDisabled}
         primaryActionVariant={primaryActionVariant}
+        primaryActionHref={primaryActionHref}
         onPrimaryAction={handleSetUp}
         announcementLabel={copy.viewAnnouncement}
       />
@@ -649,10 +665,11 @@ const OnboardingLandingPage = ({
         orbClassName={styles.bottomCtaOrb}
         headingLevel='h2'
         heading={copy.finalCtaTitle}
-        body={copy.heroBody}
+        body={callToActionBody}
         primaryActionLabel={primaryActionLabel}
         primaryActionDisabled={primaryActionDisabled}
         primaryActionVariant={primaryActionVariant}
+        primaryActionHref={primaryActionHref}
         onPrimaryAction={handleSetUp}
         announcementLabel={copy.viewAnnouncement}
       />
@@ -666,11 +683,6 @@ const OnboardingLandingPage = ({
       <ChildAgeBlockDialog
         open={isChildDialogOpen}
         onOpenChange={setIsChildDialogOpen}
-        overlayClassName={styles.dialogOverlay}
-      />
-      <IneligibleDialog
-        open={isIneligibleDialogOpen}
-        onOpenChange={setIsIneligibleDialogOpen}
         overlayClassName={styles.dialogOverlay}
       />
       <ContinueApplicationDialog

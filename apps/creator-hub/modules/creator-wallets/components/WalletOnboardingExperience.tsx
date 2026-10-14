@@ -6,7 +6,7 @@ import { withTranslation } from '@rbx/intl';
 import PageLoading from '@modules/miscellaneous/components/PageLoading';
 import LoadError from '@modules/miscellaneous/error/LoadError';
 import TranslationNamespace from '@modules/miscellaneous/localization/enums/TranslationNamespace';
-import { RobloxWalletRfiRoute } from '../consts/robloxWalletRoutes';
+import { FinanceOverviewRoute, RobloxWalletRfiRoute } from '../consts/robloxWalletRoutes';
 import {
   creatorWalletsKeys,
   useInitializeKycEmbedding,
@@ -53,20 +53,48 @@ const Copy: Record<string, TranslationDescriptor> = {
     key: 'Action.UnderReview',
     description: 'Disabled wallet setup button shown while an application is under review.',
   },
+  ComingSoon: {
+    source: 'Coming soon',
+    key: 'Action.WalletSetupComingSoon',
+    description:
+      'Disabled wallet setup button shown when the creator is not eligible for Roblox Wallet yet.',
+  },
+  GoToWallet: {
+    source: 'Go to wallet',
+    key: 'Action.GoToWallet',
+    description:
+      'Button on the Roblox Wallet landing page that opens the finance overview for creators who already have a wallet.',
+  },
 };
 
-type LandingAction = 'rfi' | 'review' | 'start';
+type LandingAction = 'rfi' | 'review' | 'start' | 'ineligible' | 'wallet';
 
-const LandingActionByStatus: Record<OnboardingStatus, LandingAction> = {
+const LandingActionByStatus: Record<OnboardingStatus, 'rfi' | 'review' | 'start' | 'wallet'> = {
   notStarted: 'start',
   accountOnboardingInitiated: 'start',
   underReview: 'review',
   requestedForInformation: 'rfi',
-  // Users with an open wallet redirect before the landing action is rendered.
-  accountCreated: 'start',
-  verified: 'start',
+  accountCreated: 'wallet',
+  verified: 'wallet',
   // Rejected applicants may correct their information and restart onboarding.
   rejected: 'start',
+};
+
+const LandingActionCopy: Record<LandingAction, TranslationDescriptor> = {
+  start: Copy.GetStarted,
+  rfi: Copy.AddInfo,
+  review: Copy.UnderReview,
+  ineligible: Copy.ComingSoon,
+  wallet: Copy.GoToWallet,
+};
+
+/** Eligibility only gates starting an application; an existing application or wallet wins. */
+const getLandingAction = (
+  status: OnboardingStatus | null,
+  isIneligible: boolean,
+): LandingAction => {
+  const statusAction = status === null ? 'start' : LandingActionByStatus[status];
+  return isIneligible && statusAction === 'start' ? 'ineligible' : statusAction;
 };
 
 type View = { type: 'landing' } | { type: 'step'; step: OnboardingStep } | { type: 'outcome' };
@@ -184,8 +212,8 @@ const WalletOnboardingExperience = () => {
   const markLegalNameAdded = useCallback(() => setIsLegalNameAdded(true), []);
 
   useEffect(() => {
-    if (isWalletAccountOpen(status) && view.type !== 'outcome') {
-      router.replace('/dashboard/finance/overview').catch(() => undefined);
+    if (isWalletAccountOpen(status) && view.type === 'step') {
+      router.replace(FinanceOverviewRoute).catch(() => undefined);
     }
   }, [router, status, view.type]);
 
@@ -206,10 +234,10 @@ const WalletOnboardingExperience = () => {
   if (view.type === 'outcome') {
     return <OnboardingOutcomeStep outcome={getOutcome(status)} />;
   }
-  if (isWalletAccountOpen(status)) {
-    return <PageLoading />;
-  }
   if (view.type === 'step') {
+    if (isWalletAccountOpen(status)) {
+      return <PageLoading />;
+    }
     switch (view.step) {
       case 'accountType':
         return <AccountTypeStep onContinue={goTo.preparation} onCancel={showLanding} />;
@@ -256,17 +284,16 @@ const WalletOnboardingExperience = () => {
     }
   }
 
-  const action = status === null ? 'start' : LandingActionByStatus[status];
-  const actionCopy =
-    action === 'rfi' ? Copy.AddInfo : action === 'review' ? Copy.UnderReview : Copy.GetStarted;
+  const action = getLandingAction(status, isIneligible);
   return (
     <OnboardingLandingPage
       ageGroup={getLandingAgeGroup(eligible?.ageGroup)}
-      isIneligible={isIneligible}
       onStart={handleStart}
       onVerifyId={handleStart}
-      primaryActionLabel={translateDescriptor(actionCopy)}
-      primaryActionDisabled={action === 'review'}
+      primaryActionLabel={translateDescriptor(LandingActionCopy[action])}
+      primaryActionDisabled={action === 'review' || action === 'ineligible'}
+      primaryActionHref={action === 'wallet' ? FinanceOverviewRoute : undefined}
+      hasWallet={action === 'wallet'}
       hasApplicationInProgress={action === 'start' && hasApplicationInProgress}
       hasSavedDraft={action === 'start' && draft !== undefined}
       onStartNewApplication={startNewApplication}

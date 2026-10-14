@@ -34,11 +34,23 @@ export const useWalletTranslation = () => {
             'Button that starts or resumes Roblox Wallet setup.',
             translationKey('Action.GetStartedWalletSetup', TranslationNamespace.Wallet),
           );
+        case 'Action.GoToWallet':
+          return tPendingTranslation(
+            'Go to wallet',
+            'Button on the Roblox Wallet landing page that opens the finance overview for creators who already have a wallet.',
+            translationKey('Action.GoToWallet', TranslationNamespace.Wallet),
+          );
         case 'Action.UnderReview':
           return tPendingTranslation(
             'Under review',
             'Disabled wallet setup button shown while an application is under review.',
             translationKey('Action.UnderReview', TranslationNamespace.Wallet),
+          );
+        case 'Action.WalletSetupComingSoon':
+          return tPendingTranslation(
+            'Coming soon',
+            'Disabled wallet setup button shown when the creator is not eligible for Roblox Wallet yet.',
+            translationKey('Action.WalletSetupComingSoon', TranslationNamespace.Wallet),
           );
         case 'Description.KycEmbeddingError':
           return tPendingTranslation(

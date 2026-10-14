@@ -10,18 +10,11 @@ import {
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { RobloxWalletRoute } from '@modules/creator-wallets/consts/robloxWalletRoutes';
-import { useOnboardingState } from '@modules/creator-wallets/hooks/useCreatorWalletsApi';
-import {
-  getOnboardingStatus,
-  isWalletAccountOpen,
-} from '@modules/creator-wallets/types/creatorWalletsApi';
 import { useTaxDocumentationAccess } from '@modules/devex/global/taxes/hooks/useTaxDocumentationAccess';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import LeftNavigationMenuV2 from '@modules/navigation/leftNavigation/components/LeftNavigationMenuV2';
 import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
 import getFinanceActiveKey from './getFinanceActiveKey';
-
-const OnboardingStateStaleTimeMs = 5 * 60 * 1000;
 
 const FinanceRail: React.FC = () => {
   const translation = useTranslation();
@@ -34,22 +27,6 @@ const FinanceRail: React.FC = () => {
   const pathname = usePathname();
   const hasGroup = Boolean(group);
   const showCreatorWallets = creatorWalletsReady && creatorWalletsEnabled;
-  const walletTarget = useMemo(() => (group ? { groupId: String(group.id) } : undefined), [group]);
-  const onboardingState = useOnboardingState(walletTarget, {
-    enabled: showCreatorWallets,
-    notifyOnChangeProps: ['data', 'isError', 'isLoading'],
-    staleTime: OnboardingStateStaleTimeMs,
-  });
-  const onboardingStatus = onboardingState.data?.onboardingState
-    ? getOnboardingStatus(onboardingState.data.onboardingState)
-    : null;
-  // Keep the onboarding route reachable while status is loading or unavailable; hide it only when
-  // the API has positively confirmed that this workspace already has a Wallet account.
-  const showWalletOnboarding =
-    showCreatorWallets &&
-    (onboardingState.isLoading ||
-      onboardingState.isError ||
-      !isWalletAccountOpen(onboardingStatus));
   const taxesLabel = tPendingTranslation(
     'Taxes',
     'Page title / navigation label for the DevEx taxes page.',
@@ -146,7 +123,7 @@ const FinanceRail: React.FC = () => {
       href: `${baseUrl}/payments`,
       label: translate('Heading.Payments'),
     });
-    if (showWalletOnboarding) {
+    if (showCreatorWallets) {
       bottomMenuItems.push({
         key: 'roblox-wallet',
         href: RobloxWalletRoute,
@@ -167,7 +144,6 @@ const FinanceRail: React.FC = () => {
     overviewLabel,
     revShareAgreementsEnabled,
     showCreatorWallets,
-    showWalletOnboarding,
     taxesLabel,
     tPendingTranslation,
     translate,
