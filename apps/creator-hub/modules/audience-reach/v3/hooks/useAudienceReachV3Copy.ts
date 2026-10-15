@@ -265,41 +265,55 @@ const useAudienceReachV3Copy = ({
       break;
     case 'Incomplete':
     default:
-      highlyEngagedPlayersCopy = {
-        id: 'HighlyEngagedPlayers',
-        title:
-          requirements.highlyEngagedPlayers.incompleteOffer === 'Allowlist'
-            ? translateWithNamespace(
-                TranslationNamespace.AudienceReach,
-                'Heading.EnrollForExpeditedOptional',
-              )
-            : translateWithNamespace(
-                TranslationNamespace.AudienceReach,
-                'Heading.V3.HepIncomplete',
-              ),
-        description:
-          requirements.highlyEngagedPlayers.incompleteOffer === 'Allowlist'
-            ? translateWithNamespace(
-                TranslationNamespace.AudienceReach,
-                'Description.EnrollForExpeditedReview',
-              )
-            : translateWithNamespace(
-                TranslationNamespace.AudienceReach,
-                'Description.V3.HighlyEngagedPlayers',
-              ),
-        footer: hepFooter,
-        infoTooltip: translateWithNamespaceHTML(
-          TranslationNamespace.AudienceReach,
-          'Description.V3.HepInfoTooltip',
-          [{ opening: 'linkStart', closing: 'linkEnd', content: KidsAndSelectDocsLink }],
-        ),
-        infoTooltipLabel: translateWithNamespace(
-          TranslationNamespace.AudienceReach,
-          'Label.V3.HepInfoTooltip',
-        ),
-        status: 'Incomplete',
-        onSelect: requirements.highlyEngagedPlayers.onSelect,
-      };
+      // A 16+ rating is why the fee is not offerable. HEP progress and the fee upsell do not apply.
+      highlyEngagedPlayersCopy = requirements.highlyEngagedPlayers.isRated16Plus
+        ? {
+            id: 'HighlyEngagedPlayers',
+            title: translateWithNamespace(
+              TranslationNamespace.AudienceReach,
+              'Heading.V3.NotEligibleForKidsAndSelect',
+            ),
+            description: translateWithNamespace(
+              TranslationNamespace.AudienceReach,
+              'Description.V3.NotEligibleForKidsAndSelect',
+            ),
+            status: 'Incomplete',
+          }
+        : {
+            id: 'HighlyEngagedPlayers',
+            title:
+              requirements.highlyEngagedPlayers.incompleteOffer === 'Allowlist'
+                ? translateWithNamespace(
+                    TranslationNamespace.AudienceReach,
+                    'Heading.EnrollForExpeditedOptional',
+                  )
+                : translateWithNamespace(
+                    TranslationNamespace.AudienceReach,
+                    'Heading.V3.HepIncomplete',
+                  ),
+            description:
+              requirements.highlyEngagedPlayers.incompleteOffer === 'Allowlist'
+                ? translateWithNamespace(
+                    TranslationNamespace.AudienceReach,
+                    'Description.EnrollForExpeditedReview',
+                  )
+                : translateWithNamespace(
+                    TranslationNamespace.AudienceReach,
+                    'Description.V3.HighlyEngagedPlayers',
+                  ),
+            footer: hepFooter,
+            infoTooltip: translateWithNamespaceHTML(
+              TranslationNamespace.AudienceReach,
+              'Description.V3.HepInfoTooltip',
+              [{ opening: 'linkStart', closing: 'linkEnd', content: KidsAndSelectDocsLink }],
+            ),
+            infoTooltipLabel: translateWithNamespace(
+              TranslationNamespace.AudienceReach,
+              'Label.V3.HepInfoTooltip',
+            ),
+            status: 'Incomplete',
+            onSelect: requirements.highlyEngagedPlayers.onSelect,
+          };
       break;
   }
 

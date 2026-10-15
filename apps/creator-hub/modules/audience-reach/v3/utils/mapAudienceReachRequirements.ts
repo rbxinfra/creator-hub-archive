@@ -178,6 +178,10 @@ const isEngagementThresholdPending = (
   reach.contentMaturity.minimumAge >= KIDS_AND_SELECT_MAXIMUM_MINIMUM_AGE ||
   noticeKeys.has(AudienceReachNoticeKeyEnum.Restricted);
 
+const isRated16Plus = (reach: TPublishingAudienceReach): boolean =>
+  !reach.contentMaturity.isUnrated &&
+  reach.contentMaturity.minimumAge >= KIDS_AND_SELECT_MAXIMUM_MINIMUM_AGE;
+
 const mapHighlyEngagedPlayers = (
   reach: TPublishingAudienceReach,
   noticeKeys: Set<AudienceReachNoticeKeyEnum>,
@@ -236,6 +240,7 @@ const mapHighlyEngagedPlayers = (
         : destination === AudienceReachDestination.ExpediteReview
           ? 'Expedite'
           : undefined,
+    ...(isRated16Plus(reach) ? { isRated16Plus: true } : {}),
     count: players.engagedPlayersCount ?? 0,
     updatedAt: parseAudienceReachUtcDate(players.updatedAt),
     refundEligibleAt: state === 'ExpeditedReview' ? refundEligibleAt : undefined,

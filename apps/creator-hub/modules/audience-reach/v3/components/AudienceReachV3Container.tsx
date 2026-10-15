@@ -231,6 +231,7 @@ const AudienceReachV3Container: FC<TPublishingAudienceReachProps> = ({
         highlyEngagedPlayers: {
           state: highlyEngagedPlayers.state,
           incompleteOffer: highlyEngagedPlayers.incompleteOffer,
+          isRated16Plus: highlyEngagedPlayers.isRated16Plus,
           count: highlyEngagedPlayers.count,
           updatedAt: highlyEngagedPlayers.updatedAt,
           refundEligibleAt: highlyEngagedPlayers.refundEligibleAt,
