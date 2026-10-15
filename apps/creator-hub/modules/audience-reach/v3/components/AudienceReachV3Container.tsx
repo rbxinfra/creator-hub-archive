@@ -9,8 +9,6 @@ import {
 } from '@rbx/creator-publishing/Publishing';
 import { Button, Dialog, DialogContent, DialogTitle, Snackbar } from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
-import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
-import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { getAccountSecurityUrl } from '@modules/miscellaneous/urls/www';
 import {
@@ -53,9 +51,7 @@ const AudienceReachV3Container: FC<TPublishingAudienceReachProps> = ({
   onOpenAgeVerification,
   isAgeVerificationPolling,
 }) => {
-  const translation = useTranslation();
-  const { translateWithNamespace } = translation;
-  const { tPendingTranslation } = useTranslationWrapper(translation);
+  const { translateWithNamespace } = useTranslation();
   const router = useRouter();
   const queryClient = useQueryClient();
   // Verifying changes the age estimation status the publishing flow gates on, and can raise the
@@ -340,17 +336,13 @@ const AudienceReachV3Container: FC<TPublishingAudienceReachProps> = ({
             <DialogTitle className='text-heading-small margin-none'>
               {translateWithNamespace(
                 TranslationNamespace.AudienceReach,
-                'Heading.CannotManageReach',
+                'Heading.AskOwnerToExpediteReview',
               )}
             </DialogTitle>
             <p className='text-body-medium margin-none'>
-              {tPendingTranslation(
-                'Expedited reviews can only be initiated by the game or group owner.',
-                "Body text in the dialog that opens when someone who isn't the owner clicks the expedited review row on the Audience Reach page. It tells them only the game owner or group owner can start an expedited review.",
-                translationKey(
-                  'Description.ExpeditedReviewOwnerOnly',
-                  TranslationNamespace.AudienceReach,
-                ),
+              {translateWithNamespace(
+                TranslationNamespace.AudienceReach,
+                'Description.ExpeditedReviewOwnerOnly',
               )}
             </p>
             <div>
@@ -359,7 +351,7 @@ const AudienceReachV3Container: FC<TPublishingAudienceReachProps> = ({
                 size='Small'
                 className='width-full'
                 onClick={closeExpeditedOwnerDialog}>
-                {translateWithNamespace(TranslationNamespace.AudienceReach, 'Action.Close')}
+                {translateWithNamespace(TranslationNamespace.AudienceReach, 'Action.OK')}
               </Button>
             </div>
           </div>
