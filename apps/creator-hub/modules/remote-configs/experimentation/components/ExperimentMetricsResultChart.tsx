@@ -19,6 +19,7 @@ import type { ResultsMetric } from '../utils/resultsMetric';
 import {
   resultsMetricKey,
   resultsMetricLabel,
+  resultsMetricQueryMetric,
   resultsMetricRaqiMetric,
 } from '../utils/resultsMetric';
 
@@ -35,6 +36,8 @@ type ExperimentMetricsResultChartProps = {
   metrics: NonEmptyArray<ResultsMetric>;
   timeSpec: TExplicitTimeRangeSpec;
   isSRMDetected?: boolean;
+  // Query the V2 experiment metric for built-in metrics (see `isExperimentMetricsV2Enabled`).
+  useV2Metrics?: boolean;
 };
 
 const ExperimentMetricsResultChart: FC<ExperimentMetricsResultChartProps> = ({
@@ -42,6 +45,7 @@ const ExperimentMetricsResultChart: FC<ExperimentMetricsResultChartProps> = ({
   metrics,
   timeSpec,
   isSRMDetected,
+  useV2Metrics = false,
 }) => {
   const resource = useUniverseResource();
   const { translate } = useTranslationWrapper(useTranslation());
@@ -85,13 +89,13 @@ const ExperimentMetricsResultChart: FC<ExperimentMetricsResultChartProps> = ({
     titleLabel: string;
     definitionTooltipKey: TranslationKey;
   } = useMemo(() => {
-    const raqiMetric = resultsMetricRaqiMetric(metric);
-    const metricConfig = getAnalyticsMetricDisplayConfig(raqiMetric);
+    // Display config comes from the V1 metric; only the queried metric switches to V2.
+    const metricConfig = getAnalyticsMetricDisplayConfig(resultsMetricRaqiMetric(metric));
     return {
       chartSpec: {
         resource,
         timeSpec,
-        metric: raqiMetric,
+        metric: resultsMetricQueryMetric(metric, useV2Metrics),
         // A user filter requires its corresponding breakdown, so custom metrics
         // must break down by ExperimentMetricKey in addition to ExperimentVariant.
         breakdown:
@@ -114,7 +118,7 @@ const ExperimentMetricsResultChart: FC<ExperimentMetricsResultChartProps> = ({
       titleLabel: resultsMetricLabel(metric, translate),
       definitionTooltipKey: metricConfig.localizedDescription,
     };
-  }, [experimentId, metric, resource, timeSpec, translate]);
+  }, [experimentId, metric, resource, timeSpec, translate, useV2Metrics]);
 
   const chart = useMemo(() => {
     return isSRMDetected ? (

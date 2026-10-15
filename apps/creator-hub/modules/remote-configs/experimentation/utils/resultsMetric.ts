@@ -3,7 +3,10 @@ import type { TranslationKeyToFormattedText } from '@modules/analytics-translati
 import logAnalyticsError from '@modules/charts-generic/utils/logAnalyticsError';
 import type { TRAQIV2NumericUIMetric } from '@modules/experience-analytics-shared/constants/AnalyticsMetricDisplayConfig';
 import getAnalyticsMetricDisplayConfig from '@modules/experience-analytics-shared/constants/AnalyticsMetricDisplayConfig';
-import { ExperimentMetricToRAQIV2Metric } from '../../api/makeValidatedExperimentationAPI';
+import {
+  ExperimentMetricToRAQIV2Metric,
+  ExperimentMetricToRAQIV2MetricV2,
+} from '../../api/makeValidatedExperimentationAPI';
 import { ExperimentMetric } from '../../api/universeExperimentationClientEnums';
 import type { OrderedGoalMetric } from './experimentMetricConfiguration';
 import { customMetricCalculationToRAQIV2Metric } from './experimentMetricConfiguration';
@@ -44,11 +47,11 @@ export const resultsMetricRaqiMetric = (metric: ResultsMetric): TRAQIV2NumericUI
 
 // Built-in metrics whose per-variant results (value + confidence interval) are
 // queried from RAQI's `V2` experiment result metric, broken down by
-// `MetricResultType`. The ads metrics have no counterpart in the results API
-// (its `UniverseExperimentMetric` enum only covers the legacy built-ins), so
-// RAQI is their only source of confidence intervals. Each V2 metric shares its
-// display config with the `ExperimentMetricToRAQIV2Metric` entry used for
-// formatting.
+// `MetricResultType`, regardless of the V2 metrics flag. The ads metrics have no
+// counterpart in the results API (its `UniverseExperimentMetric` enum only
+// covers the legacy built-ins), so RAQI is their only source of confidence
+// intervals. Each V2 metric shares its display config with the
+// `ExperimentMetricToRAQIV2Metric` entry used for formatting.
 const RAQI_RESULTS_METRIC_BY_BUILT_IN: Partial<Record<ExperimentMetric, TRAQIV2NumericUIMetric>> = {
   [ExperimentMetric.AdsPublisherReportingArpu]: RAQIV2Metric.ExperimentMetricAdsArpuV2,
   [ExperimentMetric.AdsPublisherReportingVideo2DAdsPerDUV]:
@@ -61,22 +64,42 @@ const RAQI_RESULTS_METRIC_BY_BUILT_IN: Partial<Record<ExperimentMetric, TRAQIV2N
     RAQIV2Metric.ExperimentMetricAdsEarningsV2,
 };
 
-// The V2 RAQI result metric queried for a built-in metric whose confidence
-// interval comes from RAQI, or undefined when it comes from the results API.
+// The V2 RAQI result metric queried for a built-in metric whose value and
+// confidence interval both come from RAQI, or undefined when the confidence
+// interval comes from the results API. With `useV2` (see
+// `isExperimentMetricsV2Enabled`) every non-ads built-in is read from its V2
+// metric. The ads metrics are not part of the V2 migration: they are always read
+// from `RAQI_RESULTS_METRIC_BY_BUILT_IN`, with the flag on or off.
 export const builtInRaqiResultsMetric = (
   metric: ExperimentMetric,
-): TRAQIV2NumericUIMetric | undefined => RAQI_RESULTS_METRIC_BY_BUILT_IN[metric];
+  useV2: boolean,
+): TRAQIV2NumericUIMetric | undefined =>
+  (useV2 ? ExperimentMetricToRAQIV2MetricV2[metric] : undefined) ??
+  RAQI_RESULTS_METRIC_BY_BUILT_IN[metric];
 
 // Whether a results metric's confidence interval is read from its RAQI response
 // (`MetricResultType` breakdown) rather than the results API: every custom
-// metric, plus the built-ins in `RAQI_RESULTS_METRIC_BY_BUILT_IN`.
-export const hasRaqiConfidenceInterval = (metric: ResultsMetric): boolean =>
-  metric.type === 'custom' || builtInRaqiResultsMetric(metric.metric) !== undefined;
+// metric, plus the built-ins in {@link builtInRaqiResultsMetric}.
+export const hasRaqiConfidenceInterval = (metric: ResultsMetric, useV2: boolean): boolean =>
+  metric.type === 'custom' || builtInRaqiResultsMetric(metric.metric, useV2) !== undefined;
 
 // The `ExperimentMetricKey` breakdown value to match a metric's RAQI rows on —
 // only custom metrics are queried with that breakdown.
 export const resultsMetricExperimentMetricKey = (metric: ResultsMetric): string | undefined =>
   metric.type === 'custom' ? metric.experimentMetricKey : undefined;
+
+// The RAQI metric to *query* for a results metric. Display config and number
+// formatting always use {@link resultsMetricRaqiMetric}; only the queried metric
+// switches to the V2 experiment metric for non-ads built-ins when `useV2` is set.
+// Custom and ads metrics have no V2 mapping, so they query the same metric either
+// way.
+export const resultsMetricQueryMetric = (
+  metric: ResultsMetric,
+  useV2: boolean,
+): TRAQIV2NumericUIMetric =>
+  (useV2 && metric.type === 'builtIn'
+    ? ExperimentMetricToRAQIV2MetricV2[metric.metric]
+    : undefined) ?? resultsMetricRaqiMetric(metric);
 
 // The localized display label for a results metric: the creator-provided name
 // for custom metrics, and the metric catalog's localized name (from the

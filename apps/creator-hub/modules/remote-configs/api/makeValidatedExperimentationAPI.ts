@@ -137,6 +137,23 @@ export const ExperimentMetricToRAQIV2Metric: Record<ExperimentMetric, TRAQIV2Num
     RAQIV2Metric.ExperimentMetricAdsEarnings,
 };
 
+// V2 counterparts of the built-in metrics above. These are served by the creator
+// experimentation service (remote query) and support the `MetricResultType`
+// and segment dimensions. Display config and number formatting still come from
+// the V1 entries in `ExperimentMetricToRAQIV2Metric`.
+export const ExperimentMetricToRAQIV2MetricV2: Partial<
+  Record<ExperimentMetric, TRAQIV2NumericUIMetric>
+> = {
+  [ExperimentMetric.PlaytimePerUser]: RAQIV2Metric.ExperimentMetricPlaytimePerUserV2,
+  [ExperimentMetric.Day1Retention]: RAQIV2Metric.ExperimentMetricDay1RetentionV2,
+  [ExperimentMetric.Day7Retention]: RAQIV2Metric.ExperimentMetricDay7RetentionV2,
+  [ExperimentMetric.PayerConversionRate]: RAQIV2Metric.ExperimentMetricPayerConversionRateV2,
+  [ExperimentMetric.AverageRevenuePerUser]: RAQIV2Metric.ExperimentMetricAverageRevenuePerUserV2,
+  [ExperimentMetric.AverageRevenuePerPayingUser]:
+    RAQIV2Metric.ExperimentMetricAverageRevenuePerPayingUserV2,
+  [ExperimentMetric.AverageSessionTime]: RAQIV2Metric.ExperimentMetricAverageSessionTimeV2,
+};
+
 // The legacy `universeGoalMetrics`/MDE wire enum (`UniverseExperimentMetric`)
 // only covers the built-in metrics. Ads metrics flow via `metricConfiguration`
 // (and MDE is skipped for them), so they never reach the legacy path and map to

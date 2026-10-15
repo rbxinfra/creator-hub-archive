@@ -96,6 +96,12 @@ type ExperimentMetricsResultTableProps = {
   showResultsUpdatedAt?: boolean;
   isSRMDetected?: boolean;
   isEarlyHarmAnalysisPeriod?: boolean;
+  /**
+   * Built-in metrics were queried from their V2 metric (see
+   * `isExperimentMetricsV2Enabled`), so their confidence intervals are read from
+   * the RAQI response (`MetricResultType` breakdown) instead of the results API.
+   */
+  useV2Metrics?: boolean;
 };
 
 const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
@@ -111,6 +117,7 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
   showResultsUpdatedAt,
   isSRMDetected,
   isEarlyHarmAnalysisPeriod = false,
+  useV2Metrics = false,
 }) => {
   const {
     classes: { tooltipIcon },
@@ -291,13 +298,32 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
 
         // Determine confidence interval for lift value
         if (variantName && cellData.type === ColumnType.Number) {
-          // Custom and ads metrics carry their CI bounds in the RAQI response
-          // (MetricResultType breakdown); other built-ins use the results API.
-          // Spelled out (vs `hasRaqiConfidenceInterval`) so `metric` narrows to a
-          // built-in below.
-          if (metric.type === 'custom' || builtInRaqiResultsMetric(metric.metric) !== undefined) {
+          // Custom metrics, and built-ins queried from their V2 metric (ads
+          // metrics, or every built-in with the V2 metrics flag), carry their CI
+          // bounds in the RAQI response (MetricResultType breakdown); other
+          // built-ins use the results API. The early-harm response is built from
+          // the results API, so built-ins always use it there. Spelled out (vs
+          // `hasRaqiConfidenceInterval`) so `metric` narrows to a built-in below.
+          if (
+            metric.type === 'custom' ||
+            (!isEarlyHarmAnalysisPeriod &&
+              builtInRaqiResultsMetric(metric.metric, useV2Metrics) !== undefined)
+          ) {
             if (!baselineVariant) {
               return;
+            }
+            // The RAQI response has no sample-size or harm-threshold data, so keep
+            // reading those from the results API where it has the metric.
+            if (metric.type === 'builtIn') {
+              const metricResultForVariant = experimentVariantsResults?.variantResults
+                .get(variantId)
+                ?.get(metric.metric);
+              if (metricResultForVariant) {
+                if (!metricResultForVariant.hasSufficientSampleSize) {
+                  hasSufficientSampleSize = false;
+                }
+                statSigThreshold = -(metricResultForVariant.harmThreshold ?? 0);
+              }
             }
             const confidenceInterval = getRaqiConfidenceInterval(
               raqiResponseByMetric.get(resultsMetricKey(metric)),
@@ -426,10 +452,12 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
     [
       baselineVariant,
       experimentVariantsResults?.variantResults,
+      isEarlyHarmAnalysisPeriod,
       onShowConfidenceInterval,
       orderedExperimentVariants,
       raqiResponseByMetric,
       resultsSource,
+      useV2Metrics,
     ],
   );
 
@@ -550,7 +578,11 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
           const baselineValue =
             baselineCellData?.type === ColumnType.Number ? baselineCellData.value : Number.NaN;
 
-          const usesRaqiInterval = hasRaqiConfidenceInterval(resultsMetric);
+          // The early-harm response is built from the results API (no
+          // MetricResultType rows), so built-ins read their CI from it there.
+          const usesRaqiInterval =
+            resultsMetric.type === 'custom' ||
+            (!isEarlyHarmAnalysisPeriod && hasRaqiConfidenceInterval(resultsMetric, useV2Metrics));
           const hasRaqiInterval =
             usesRaqiInterval &&
             orderedExperimentVariants.some(
@@ -649,7 +681,7 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
           );
 
           if (
-            // A RAQI-sourced CI (custom/ads) is only offered when the response
+            // A RAQI-sourced CI (custom/V2 built-in) is only offered when the response
             // has valid bounds; other built-ins always offer the results-API CI.
             (usesRaqiInterval ? hasRaqiInterval : builtInMetric !== undefined) &&
             !isSRMDetected &&
@@ -694,6 +726,7 @@ const ExperimentMetricsResultTable: FC<ExperimentMetricsResultTableProps> = ({
       shouldShowComparisonChip,
       translate,
       updateCellValue,
+      useV2Metrics,
     ],
   );
 

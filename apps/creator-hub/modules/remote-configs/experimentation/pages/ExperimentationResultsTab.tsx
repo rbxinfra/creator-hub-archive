@@ -7,12 +7,12 @@ import { useTranslation } from '@rbx/intl';
 import { CircularProgress, Grid } from '@rbx/ui';
 import {
   isEhdResultsEnabled as isEhdResultsEnabledFlag,
+  isExperimentMetricsV2Enabled as isExperimentMetricsV2EnabledFlag,
   isExperimentSegmentationEnabled as isExperimentSegmentationEnabledFlag,
 } from '@generated/flags/creatorAnalytics';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { isNonEmptyArray } from '@modules/charts-generic/types/NonEmptyArray';
-import type { TRAQIV2NumericUIMetric } from '@modules/experience-analytics-shared/constants/AnalyticsMetricDisplayConfig';
 import { useRAQIV2Client } from '@modules/experience-analytics-shared/context/RAQIV2ClientProvider';
 import { useUniverseResource } from '@modules/experience-analytics-shared/hooks/useChartResourceProvider';
 import useMappedApiRequest from '@modules/experience-analytics-shared/hooks/useMappedApiRequest';
@@ -20,7 +20,6 @@ import useRAQIV2TranslationDependencies from '@modules/experience-analytics-shar
 import makeRAQIV2Request from '@modules/experience-analytics-shared/utils/makeRAQIV2Request';
 import { EmptyGrid } from '@modules/miscellaneous/components';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import { ExperimentMetricToRAQIV2Metric } from '../../api/makeValidatedExperimentationAPI';
 import {
   ExperimentMetric,
   ExperimentState,
@@ -57,6 +56,7 @@ import type { ResultsMetric } from '../utils/resultsMetric';
 import {
   builtInRaqiResultsMetric,
   resultsMetricKey,
+  resultsMetricQueryMetric,
   toResultsMetrics,
 } from '../utils/resultsMetric';
 
@@ -116,6 +116,11 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({ experim
   const isExperimentSegmentationEnabled =
     isExperimentationSegmentationEnabledFlagReady &&
     (isExperimentationSegmentationEnabledFlagValue ?? false);
+  const { ready: isMetricsV2FlagReady, value: isMetricsV2FlagValue } = useFlag(
+    isExperimentMetricsV2EnabledFlag,
+    { universeId: resource.id },
+  );
+  const isMetricsV2Enabled = isMetricsV2FlagReady && (isMetricsV2FlagValue ?? false);
   const { experiment, isDataLoading: isExperimentLoading } = useExperiment({
     experimentId,
   });
@@ -123,6 +128,9 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({ experim
 
   // Disable metric requests if EHD period and flag is not ready
   const areMetricRequestsEnabled = !experiment?.isEarlyHarmAnalysisPeriod || isEhdResultsFlagReady;
+  // RAQI requests also wait for the V2 metrics flag, so the metric to query is
+  // decided once instead of refetching when the flag resolves.
+  const areRaqiRequestsEnabled = areMetricRequestsEnabled && isMetricsV2FlagReady;
   const {
     experimentVariantsResults,
     resultsSource,
@@ -247,12 +255,14 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({ experim
                   },
                 ]
               : [{ dimension: RAQIV2Dimension.Experiment, values: [experimentId] }];
-          // Built-ins without results-API confidence intervals (the ads metrics)
-          // query their V2 result metric broken down by MetricResultType, so the
-          // value (Mean) and the CI bounds come from the same RAQI response.
+          // Built-ins whose CI comes from RAQI query their V2 result metric
+          // broken down by MetricResultType, so the value (Mean) and the CI bounds
+          // come from the same RAQI response. That is every built-in when the V2
+          // metrics flag is on, and only the ads metrics (which have no results-API
+          // data) when it is off.
           const builtInRaqiMetric =
             resultsMetric.type === 'builtIn'
-              ? builtInRaqiResultsMetric(resultsMetric.metric)
+              ? builtInRaqiResultsMetric(resultsMetric.metric, isMetricsV2Enabled)
               : undefined;
           let breakdown: RAQIV2Dimension[];
           if (resultsMetric.type === 'custom') {
@@ -266,12 +276,8 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({ experim
           } else {
             breakdown = [RAQIV2Dimension.ExperimentVariant];
           }
-          let raqiMetric: TRAQIV2NumericUIMetric;
-          if (resultsMetric.type === 'custom') {
-            raqiMetric = resultsMetric.raqiMetric;
-          } else {
-            raqiMetric = builtInRaqiMetric ?? ExperimentMetricToRAQIV2Metric[resultsMetric.metric];
-          }
+          const raqiMetric =
+            builtInRaqiMetric ?? resultsMetricQueryMetric(resultsMetric, isMetricsV2Enabled);
 
           const response = await makeRAQIV2Request(
             {
@@ -340,6 +346,7 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({ experim
       isD7RetentionLikelyToBeBlank,
       isEarlyHarmAnalysisPeriod,
       isEhdResultsFlagReady,
+      isMetricsV2Enabled,
       metricsByKey,
       orderedVariants,
       raqiClient,
@@ -351,13 +358,13 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({ experim
   const { data: responsesByGoalMetric, ...goalMetricState } = useMappedApiRequest(
     goalMetricKeys,
     makeRequestsForMetrics,
-    areMetricRequestsEnabled,
+    areRaqiRequestsEnabled,
   );
 
   const { data: responsesByLearningMetric, ...learningMetricState } = useMappedApiRequest(
     learningMetricKeys,
     makeRequestsForMetrics,
-    areMetricRequestsEnabled,
+    areRaqiRequestsEnabled,
   );
 
   // Deduplicate the goal + learning metrics by stable key for the chart selector.
@@ -517,6 +524,7 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({ experim
         showResultsUpdatedAt={!isSRMDetected}
         isSRMDetected={isSRMDetected}
         isEarlyHarmAnalysisPeriod={isEarlyHarmAnalysisPeriod}
+        useV2Metrics={isMetricsV2Enabled}
       />
       <ExperimentMetricsResultTable
         orderedExperimentVariants={orderedVariants}
@@ -535,6 +543,7 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({ experim
         resultsSource={resultsSource}
         isSRMDetected={isSRMDetected}
         isEarlyHarmAnalysisPeriod={isEarlyHarmAnalysisPeriod}
+        useV2Metrics={isMetricsV2Enabled}
       />
       {/* TODO (ELO-202): Show chart for EHD when enrolled in CAS */}
       {!isEarlyHarmAnalysisPeriod && isNonEmptyArray(availableMetricOptions) && (
@@ -543,6 +552,7 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({ experim
           metrics={availableMetricOptions}
           timeSpec={chartTimeSpec}
           isSRMDetected={isSRMDetected}
+          useV2Metrics={isMetricsV2Enabled}
         />
       )}
     </Grid>

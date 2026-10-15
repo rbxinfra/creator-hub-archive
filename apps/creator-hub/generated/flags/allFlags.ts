@@ -641,6 +641,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: creatorAnalyticsFlags.isExperimentMetricsV2Enabled,
+      metadata: {
+        namespace: 'creator-analytics',
+        name: 'isExperimentMetricsV2Enabled',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'universe',
+      },
+    },
+    {
       flag: creatorAnalyticsFlags.isClientSessionDetailsV2Enabled,
       metadata: {
         namespace: 'creator-analytics',
