@@ -33,7 +33,11 @@ const AudienceReachExpediteUpsellBanner: FC<AudienceReachExpediteUpsellBannerPro
   const { translateWithNamespace } = useTranslation();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const numberFormatter = new Intl.NumberFormat(locale ?? 'en-us');
-  if (!noticeKeys.includes(AudienceReachNoticeKeyEnum.ExpeditedUpsell)) {
+  const hasDeposit = expeditedPublishingFee.status === PublishingFeeStatusEnum.Paid;
+  if (
+    !noticeKeys.includes(AudienceReachNoticeKeyEnum.ExpeditedUpsell) ||
+    (!hasDeposit && !expeditedPublishingFee.canPay)
+  ) {
     return null;
   }
 
@@ -42,7 +46,6 @@ const AudienceReachExpediteUpsellBanner: FC<AudienceReachExpediteUpsellBannerPro
     ? new Date(expeditedPublishingFee.refundAvailableAt)
     : null;
   const refundIsAvailable = Boolean(refundEligibleTime && refundEligibleTime < new Date());
-  const hasDeposit = expeditedPublishingFee.status === PublishingFeeStatusEnum.Paid;
 
   let bannerDescription;
   if (hasDeposit) {

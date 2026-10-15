@@ -179,7 +179,7 @@ const isEngagementThresholdPending = (
   reach.contentMaturity.minimumAge >= KIDS_AND_SELECT_MAXIMUM_MINIMUM_AGE ||
   noticeKeys.has(AudienceReachNoticeKeyEnum.Restricted);
 
-// core-content omits ExpeditedUpsell when the viewer can't pay. Same offer, minus canPay.
+// ponytail: delete once core-content emits ExpeditedUpsell regardless of canPay
 const isExpeditedReviewOfferable = (
   reach: TPublishingAudienceReach,
   noticeKeys: Set<AudienceReachNoticeKeyEnum>,
@@ -218,7 +218,9 @@ const mapHighlyEngagedPlayers = (
   // Matches v2: allowlist self-enrollment replaces the paid expedite upsell when both would apply.
   const canEnrollAllowlist = noticeKeys.has(AudienceReachNoticeKeyEnum.AllowlistSelfEnrollment);
   const canExpedite =
-    noticeKeys.has(AudienceReachNoticeKeyEnum.ExpeditedUpsell) && !canEnrollAllowlist;
+    noticeKeys.has(AudienceReachNoticeKeyEnum.ExpeditedUpsell) &&
+    expeditedFee.canPay &&
+    !canEnrollAllowlist;
   const isExpedited =
     expeditedFee.status === PublishingFeeStatusEnum.Paid ||
     noticeKeys.has(AudienceReachNoticeKeyEnum.ExpeditedPending) ||
@@ -248,7 +250,11 @@ const mapHighlyEngagedPlayers = (
       destination = AudienceReachDestination.EnrollAllowlist;
     } else if (canExpedite) {
       destination = AudienceReachDestination.ExpediteReview;
-    } else if (!expeditedFee.canPay && isExpeditedReviewOfferable(reach, noticeKeys)) {
+    } else if (
+      !expeditedFee.canPay &&
+      (noticeKeys.has(AudienceReachNoticeKeyEnum.ExpeditedUpsell) ||
+        isExpeditedReviewOfferable(reach, noticeKeys))
+    ) {
       destination = AudienceReachDestination.ExpediteReviewOwnerOnly;
     }
   }
