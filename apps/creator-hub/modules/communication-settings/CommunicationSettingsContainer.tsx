@@ -1,13 +1,11 @@
-import { useRouter } from 'next/router';
 import type { FunctionComponent } from 'react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback } from 'react';
+import { useRouter } from 'next/router';
+import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { CircularProgress, useSnackbar } from '@rbx/ui';
 import atfsApiClient from '@modules/clients/assetTextFilterSettings';
-import {
-  getUniverseChatUniverseSettings,
-  updateUniverseChatUniverseSettings,
-} from '@modules/clients/universeChatApi';
+import { updateUniverseChatUniverseSettings } from '@modules/clients/universeChatApi';
 import { getResponseFromError } from '@modules/clients/utils';
 import { toastDurationTime } from '@modules/miscellaneous/common';
 import { EmptyGrid } from '@modules/miscellaneous/components/EmptyGrid';
@@ -15,21 +13,22 @@ import FailureView from '@modules/miscellaneous/components/FailureView/FailureVi
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import type AtfsCommunicationSetting from './AtfsCommunicationSetting';
 import CommunicationSettingsForm from './CommunicationSettingsForm';
+import type { CommunicationSettingsData } from './hooks/useCommunicationSettingsQuery';
+import useCommunicationSettingsQuery, {
+  getCommunicationSettingsQueryKey,
+} from './hooks/useCommunicationSettingsQuery';
 
 const CommunicationSettingsContainer: FunctionComponent = () => {
-  const [onSave, setOnSave] = useState(false);
   const router = useRouter();
-  const universeId = router.query.id as string;
+  const universeId = typeof router.query.id === 'string' ? router.query.id : '';
   const universeIdNumber = parseInt(universeId, 10);
   const { translate } = useTranslation();
-  const [isPageReady, setIsPageReady] = useState<boolean>(false);
-  const [communicationSetting, setCommunicationSetting] = useState<AtfsCommunicationSetting>();
-  const [isGetCommunicationSettingFailed, setIsGetCommunicationSettingFailed] =
-    useState<boolean>(false);
-  const [showCrossServerChatSetting, setShowCrossServerChatSetting] = useState(false);
-  const [crossServerChatEnabled, setCrossServerChatEnabled] = useState<boolean | undefined>(
-    undefined,
-  );
+  const queryClient = useQueryClient();
+  const {
+    data,
+    isError,
+    refetch: refetchCommunicationSettings,
+  } = useCommunicationSettingsQuery(universeId);
   const { enqueue, close } = useSnackbar();
 
   const showBottomToast = useCallback(
@@ -54,55 +53,39 @@ const CommunicationSettingsContainer: FunctionComponent = () => {
           desiredCommunicationSetting.optedOut,
         );
         if (result) {
-          setCommunicationSetting({
-            category: result.category ?? '',
-            optedOut: result.optedOut ?? false,
-          });
-          setOnSave(true);
+          queryClient.setQueryData<CommunicationSettingsData>(
+            getCommunicationSettingsQueryKey(universeId),
+            (prev) =>
+              prev
+                ? {
+                    ...prev,
+                    communicationSetting: {
+                      category: result.category ?? '',
+                      optedOut: result.optedOut ?? false,
+                    },
+                  }
+                : prev,
+          );
           showBottomToast(translate('Message.ConfigureExperienceSuccess'));
         }
       } catch (e) {
         const erroredResponse = getResponseFromError(e);
-        const message = await erroredResponse?.json();
+        const message: unknown = await erroredResponse?.json();
 
-        if (message?.error === 'Error universe age recommendation is not 17+.') {
+        if (
+          typeof message === 'object' &&
+          message !== null &&
+          'error' in message &&
+          message.error === 'Error universe age recommendation is not 17+.'
+        ) {
           showBottomToast(translate('Message.ConfigureExperienceFailAgeGuidelinesNotMet'));
         } else {
           showBottomToast(translate('Error.Unknown'));
         }
-      } finally {
-        setOnSave(false);
       }
     },
-    [showBottomToast, translate, universeId],
+    [queryClient, showBottomToast, translate, universeId],
   );
-
-  const getCommunicationSettings = useCallback(async () => {
-    setIsGetCommunicationSettingFailed(false);
-    try {
-      const atfsResponse = await atfsApiClient.getUniverseSettings(universeId);
-      const resultCommunicationSetting: AtfsCommunicationSetting = {
-        category: 'Profanity',
-        optedOut: atfsResponse.Profanity,
-      };
-      setCommunicationSetting(resultCommunicationSetting);
-
-      const universeChatResponse = await getUniverseChatUniverseSettings(universeId).catch(
-        () => null,
-      );
-      const showUi = universeChatResponse?.isEligibleToSeeGlobalChatSetting === true;
-      setShowCrossServerChatSetting(showUi);
-      if (showUi && universeChatResponse) {
-        setCrossServerChatEnabled(universeChatResponse.globalChatStatus === 'Enabled');
-      } else {
-        setCrossServerChatEnabled(undefined);
-      }
-    } catch {
-      setIsGetCommunicationSettingFailed(true);
-    } finally {
-      setIsPageReady(true);
-    }
-  }, [universeId]);
 
   const saveCrossServerChat = useCallback(
     async (enabled: boolean) => {
@@ -110,41 +93,25 @@ const CommunicationSettingsContainer: FunctionComponent = () => {
         await updateUniverseChatUniverseSettings(universeId, {
           globalChatStatus: enabled ? 'Enabled' : 'Disabled',
         });
-        setCrossServerChatEnabled(enabled);
-        setOnSave(true);
+        queryClient.setQueryData<CommunicationSettingsData>(
+          getCommunicationSettingsQueryKey(universeId),
+          (prev) => (prev ? { ...prev, crossServerChatEnabled: enabled } : prev),
+        );
         showBottomToast(translate('Message.ConfigureExperienceSuccess'));
       } catch {
         showBottomToast(translate('Error.Unknown'));
-      } finally {
-        setOnSave(false);
       }
     },
-    [showBottomToast, translate, universeId],
+    [queryClient, showBottomToast, translate, universeId],
   );
 
   const handleTryAgain = () => {
-    getCommunicationSettings();
+    void refetchCommunicationSettings();
   };
 
-  useEffect(() => {
-    // Only get if saved OR on first page load
-    if (!isPageReady) {
-      getCommunicationSettings();
-    }
-    if (onSave) {
-      getCommunicationSettings();
-    }
-  }, [onSave, isPageReady, getCommunicationSettings]);
-
-  if (!communicationSetting && !isGetCommunicationSettingFailed) {
-    return (
-      <EmptyGrid>
-        <CircularProgress data-testid='communication-settings-container-loading' />
-      </EmptyGrid>
-    );
-  }
-
-  if (isGetCommunicationSettingFailed) {
+  // Only show the failure view when there's no cached data to fall back on; a failed
+  // background refetch keeps showing the previously loaded settings.
+  if (isError && !data) {
     return (
       <FailureView
         title={translate('Heading.FailedToLoadPage')}
@@ -155,15 +122,23 @@ const CommunicationSettingsContainer: FunctionComponent = () => {
     );
   }
 
+  if (!data) {
+    return (
+      <EmptyGrid>
+        <CircularProgress data-testid='communication-settings-container-loading' />
+      </EmptyGrid>
+    );
+  }
+
   return (
     <div>
       <CommunicationSettingsForm
         universeId={universeIdNumber}
-        communicationSetting={communicationSetting!}
+        communicationSetting={data.communicationSetting}
         updateCommunicationSetting={putCommunicationSettings}
-        showCrossServerChatSetting={showCrossServerChatSetting}
-        crossServerChatEnabled={showCrossServerChatSetting ? crossServerChatEnabled : undefined}
-        updateCrossServerChat={showCrossServerChatSetting ? saveCrossServerChat : undefined}
+        showCrossServerChatSetting={data.showCrossServerChatSetting}
+        crossServerChatEnabled={data.crossServerChatEnabled}
+        updateCrossServerChat={data.showCrossServerChatSetting ? saveCrossServerChat : undefined}
       />
     </div>
   );

@@ -1,28 +1,14 @@
 import type { FunctionComponent } from 'react';
 import React, { useCallback, useEffect, useState } from 'react';
-import Router from 'next/router';
 import type { SubmitHandler } from 'react-hook-form';
 import { useForm } from 'react-hook-form';
 import { useTranslation, withTranslation } from '@rbx/intl';
-import {
-  Button,
-  Divider,
-  Grid,
-  InfoOutlinedIcon,
-  Link,
-  Switch,
-  Tooltip,
-  Typography,
-} from '@rbx/ui';
 import experienceGuidelinesServiceApiClient from '@modules/clients/experienceGuidelinesService';
 import { CONTENT_RESTRICTED } from '@modules/experience-guidelines/hooks/useCreatorEligibility';
 import FormMode from '@modules/miscellaneous/common/enums/FormMode';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import { creatorHub } from '@modules/miscellaneous/urls';
 import type AtfsCommunicationSetting from './AtfsCommunicationSetting';
-import useCommunicationSettingStyles from './CommunicationSettingsForm.styles';
-
-const { docs } = creatorHub;
+import CommunicationSettingsContent from './CommunicationSettingsContent';
 
 type CommunicationSettingsFormProps = {
   universeId: number;
@@ -50,11 +36,6 @@ const CommunicationSettingsForm: FunctionComponent<
   crossServerChatEnabled,
   updateCrossServerChat,
 }) => {
-  const {
-    classes: { formContainer, saveButton, buttonContainer },
-  } = useCommunicationSettingStyles();
-  const { classes: styles } = useCommunicationSettingStyles();
-
   const { translate } = useTranslation();
 
   const [isLoading, setIsLoading] = useState<boolean>(false);
@@ -64,6 +45,14 @@ const CommunicationSettingsForm: FunctionComponent<
     communicationSetting.optedOut,
   );
   const [isContentRestricted, setIsContentRestricted] = useState<boolean>(false);
+
+  // The settings query is cached, so the form can mount from cached data and then receive
+  // refetched values. Resync during render so a stale value isn't shown or saved back.
+  const [prevOptedOut, setPrevOptedOut] = useState<boolean>(communicationSetting.optedOut);
+  if (communicationSetting.optedOut !== prevOptedOut) {
+    setPrevOptedOut(communicationSetting.optedOut);
+    setAllowStrongLanguage(communicationSetting.optedOut);
+  }
 
   const checkIsContentRestrictedExperience = useCallback(async () => {
     let isContentRestrictedInEgs = false;
@@ -87,9 +76,10 @@ const CommunicationSettingsForm: FunctionComponent<
   });
 
   const { isSubmitting } = formState;
-  const handleFormCancel = useCallback(() => {
-    void Router.push(`/dashboard/creations/experiences/${universeId}/overview`);
-  }, [universeId]);
+  const handleFormReset = useCallback(() => {
+    setAllowStrongLanguage(communicationSetting.optedOut);
+    setAllowCrossServerChat(crossServerChatEnabled ?? false);
+  }, [communicationSetting.optedOut, crossServerChatEnabled]);
 
   const handleFormSubmit: SubmitHandler<CommunicationSettingFormType> = useCallback(async () => {
     setIsLoading(true);
@@ -137,154 +127,23 @@ const CommunicationSettingsForm: FunctionComponent<
     allowStrongLanguage !== communicationSetting.optedOut || crossServerChatChanged;
 
   return (
-    <Grid container item className={formContainer} data-testid='communication-settings-form'>
-      <Grid container item XSmall={12}>
-        <Typography variant='h1'>{translate('Heading.CommunicationSettings')}</Typography>
-      </Grid>
-
-      {showCrossServerChatSetting ? (
-        <>
-          <Grid container item XSmall={12}>
-            <Typography variant='h6'>
-              {translate(
-                'Heading.CrossServerChat' /* TranslationNamespace.CommunicationSettings */,
-              )}
-            </Typography>
-          </Grid>
-          <Grid container item XSmall={12}>
-            <Typography variant='body1'>
-              {translate(
-                'Label.CrossServerChatDescription' /* TranslationNamespace.CommunicationSettings */,
-              )}
-            </Typography>
-          </Grid>
-          <Grid className={styles.channelContainer} container direction='column'>
-            <Grid item className={styles.option}>
-              <Switch
-                aria-label='cross-server-chat-switch'
-                data-testid='cross-server-chat-switch'
-                checked={allowCrossServerChat}
-                onChange={() => setAllowCrossServerChat((prev) => !prev)}
-              />
-              <Typography>
-                {translate(
-                  'Toggle.AllowCrossServerChat' /* TranslationNamespace.CommunicationSettings */,
-                )}
-              </Typography>
-            </Grid>
-            <Typography variant='body2' component='div'>
-              <span data-testid='cross-server-chat-toggle-hint'>
-                {allowCrossServerChat
-                  ? translate(
-                      'Label.CrossServerChatToggleHintEnabled' /* TranslationNamespace.CommunicationSettings */,
-                    )
-                  : translate(
-                      'Label.CrossServerChatToggleHintDisabled' /* TranslationNamespace.CommunicationSettings */,
-                    )}
-              </span>
-              <Link
-                href={docs.getCrossServerChatUrl()}
-                style={{ marginLeft: 4 }}
-                target='_blank'
-                underline='hover'>
-                {translate('Label.LearnMore')}
-              </Link>
-            </Typography>
-          </Grid>
-
-          <Grid container item XSmall={12} XLarge={8}>
-            <Grid item XSmall={12}>
-              <Divider />
-            </Grid>
-          </Grid>
-        </>
-      ) : null}
-
-      <Grid container item XSmall={12}>
-        <Typography variant='h6'>{translate('Heading.StrongLanguage')}</Typography>
-        <Tooltip
-          title={translate('Tooltip.StrongLanguage')}
-          placement='right'
-          enterTouchDelay={0}
-          leaveTouchDelay={3000}>
-          <InfoOutlinedIcon style={{ paddingLeft: 4 }} />
-        </Tooltip>
-      </Grid>
-      <Grid container item XSmall={12}>
-        <Typography variant='body1'>
-          {translate('Label.StrongLanguageDescriptionContentMaturity')}
-        </Typography>
-      </Grid>
-      <Grid className={styles.channelContainer} container direction='column'>
-        <Grid item className={styles.option} key={communicationSetting.category}>
-          <Typography>{translate('Toggle.AllowStrongLanguage')}</Typography>
-          {!isContentRestricted ? (
-            <Tooltip
-              title={translate('Label.NonRestrictedGameNotAllowedToEnableStrongLanguage')}
-              placement='top'
-              enterTouchDelay={0}
-              leaveTouchDelay={3000}>
-              <span>
-                <Switch
-                  aria-label='switch'
-                  data-testid='strong-language-switch'
-                  checked={allowStrongLanguage}
-                  disabled={!isContentRestricted}
-                  onChange={() => {
-                    setAllowStrongLanguage((prev) => !prev);
-                  }}
-                />
-              </span>
-            </Tooltip>
-          ) : (
-            <Switch
-              aria-label='switch'
-              data-testid='strong-language-switch'
-              checked={allowStrongLanguage}
-              disabled={!isContentRestricted}
-              onChange={() => {
-                setAllowStrongLanguage((prev) => !prev);
-              }}
-            />
-          )}
-        </Grid>
-
-        <Typography variant='body2'>
-          <span data-testid='toggle-hint'>
-            {allowStrongLanguage
-              ? translate('Label.StrongLanguageToggleHintEnabled')
-              : translate('Label.StrongLanguageToggleHintDisabled')}
-          </span>
-          <Link href={docs.getStrongLanguageUrl()} target='_blank' underline='hover'>
-            {translate('Label.LearnMore')}
-          </Link>
-        </Typography>
-      </Grid>
-      <Grid container item XSmall={12} XLarge={8}>
-        <Grid item XSmall={12}>
-          <Divider />
-        </Grid>
-        <Grid container item XSmall={12} className={buttonContainer}>
-          <Button
-            variant='outlined'
-            size='large'
-            onClick={handleFormCancel}
-            disabled={isSubmitting}>
-            {translate('Action.Cancel')}
-          </Button>
-          <Button
-            className={saveButton}
-            data-testid='configure-experience-button'
-            variant='contained'
-            size='large'
-            disabled={!hasFormChanges}
-            onClick={handleSubmit(handleFormSubmit)}
-            loading={isSubmitting || isLoading}>
-            {translate('Action.Save')}
-          </Button>
-        </Grid>
-      </Grid>
-    </Grid>
+    <CommunicationSettingsContent
+      heading={
+        <h1 className='text-heading-large margin-none'>
+          {translate('Heading.CommunicationSettings')}
+        </h1>
+      }
+      showCrossServerChatSetting={showCrossServerChatSetting}
+      allowCrossServerChat={allowCrossServerChat}
+      onCrossServerChatChange={setAllowCrossServerChat}
+      allowStrongLanguage={allowStrongLanguage}
+      onStrongLanguageChange={setAllowStrongLanguage}
+      isContentRestricted={isContentRestricted}
+      hasFormChanges={hasFormChanges}
+      isSaving={isSubmitting || isLoading}
+      onCancel={handleFormReset}
+      onSave={handleSubmit(handleFormSubmit)}
+    />
   );
 };
 
