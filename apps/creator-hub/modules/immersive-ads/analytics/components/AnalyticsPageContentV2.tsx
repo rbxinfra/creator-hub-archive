@@ -17,19 +17,24 @@ import { translationKey } from '@modules/analytics-translations/wrapperFunctions
 import ChartResourceType from '@modules/charts-generic/enums/ChartResourceType';
 import { AnnotationType } from '@modules/clients/analytics';
 import CreatorAnalyticsLayout from '@modules/experience-analytics-shared/components/RAQIV2/layout/CreatorAnalyticsLayout';
+import { useUniverseResource } from '@modules/experience-analytics-shared/hooks/useChartResourceProvider';
 import type {
   AnalyticsPageConfigAnnotationOptions,
   AnalyticsPageConfigDateOptions,
   CreatorAnalyticsEmbeddedSurfaceConfig,
 } from '@modules/experience-analytics-shared/types/RAQIV2PageConfig';
 import { CreatorAnalyticsPageMode } from '@modules/experience-analytics-shared/types/RAQIV2PageConfig';
+import { useItemMonetizationClient } from '@modules/experience-monetization/context/ItemMonetizationClientProvider';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import usePlayWithRewardPlacementIds from '../../hooks/usePlayWithRewardPlacementIds';
 import useAdsAnalyticsStyles from '../AdsAnalytics.styles';
+import configConstants from '../configs/configConstants';
 import { defaultCtrBenchmarkBounds } from '../configs/managedRewardedChartConfigs';
+import { makeRewardItemTableConfig } from '../configs/tableConfigs';
 import {
   analyticsViewTypeToPageLayoutMap,
   makeManagedRewardedPageLayout,
+  makeRewardItemPerformanceSection,
   makeTemplateRewardedPageLayout,
   overviewPageLayoutRedesign,
   rewardedVideoPageLayout,
@@ -44,6 +49,7 @@ import {
   rewardedProductTypeToViewType,
 } from '../utils';
 import RewardedVideoProductTypeChip from './RewardedVideoProductTypeChip';
+import { makeRewardItemCtrChartComponentConfig } from './RewardItemCtrChart';
 
 // Placement ids are positive, so filtering on this matches no rows. It stands in
 // for "include nothing" on a filter that only supports IN.
@@ -99,7 +105,7 @@ const AnalyticsPageContentV2 = ({
   setAnalyticsViewType,
 }: AnalyticsPageContentV2Props) => {
   const { classes } = useAdsAnalyticsStyles();
-  const { translate } = useTranslationWrapper(useTranslation());
+  const { translate, tPendingTranslation } = useTranslationWrapper(useTranslation());
 
   const { value: adsPageRedesignFlagValue } = useFlag(isAdsPageRedesignEnabled);
   const isAdsPageRedesignOn = adsPageRedesignFlagValue ?? false;
@@ -124,11 +130,16 @@ const AnalyticsPageContentV2 = ({
   const { value: rewardItemAnalyticsFlagValue } = useFlag(isRewardItemAnalyticsEnabled);
   const isRewardItemAnalyticsOn = rewardItemAnalyticsFlagValue ?? false;
 
+  const { id: universeId } = useUniverseResource();
+  const itemMonetizationClient = useItemMonetizationClient();
+
   const {
     placementIds: playWithRewardPlacementIds,
     otherPlacementIds: nonPlayWithRewardPlacementIds,
     templatePlacementIds,
     customPlacementIds,
+    playWithRewardPlacements,
+    templatePlacements,
     isLoading: arePlacementIdsLoading,
   } = usePlayWithRewardPlacementIds(isManagedRewardedTabOn || isInGameTemplateOn);
 
@@ -234,6 +245,57 @@ const AnalyticsPageContentV2 = ({
     [isManagedRewardedTabAvailable, isTemplateRewardedTabAvailable],
   );
 
+  const rewardItemCtrChartTitle = tPendingTranslation(
+    'CTR by reward',
+    'Title of the chart on the ads analytics page with one click-through rate line per reward item',
+    translationKey('Title.CtrByReward', TranslationNamespace.ImmersiveAdsAnalytics),
+  );
+
+  const rewardItemPlacementLabel = tPendingTranslation(
+    'Ad placement',
+    'Label of the dropdown that picks which ad placement the click-through rate by reward chart shows',
+    translationKey('Label.RewardItemAdPlacement', TranslationNamespace.ImmersiveAdsAnalytics),
+  );
+
+  const rewardItemTableTitle = tPendingTranslation(
+    'Reward item funnel',
+    'Title of the table on the ads analytics page listing each reward item with its opportunities, clicks, click-through rate and rewards',
+    translationKey('Title.Table.RewardItemFunnel', TranslationNamespace.ImmersiveAdsAnalytics),
+  );
+
+  const playWithRewardRewardIds = useMemo(
+    () => [
+      ...new Set(
+        playWithRewardPlacements.flatMap((placement) =>
+          placement.rewards.map((reward) => String(reward.productId)),
+        ),
+      ),
+    ],
+    [playWithRewardPlacements],
+  );
+
+  const rewardItemTableColumnTitles = useMemo(
+    () => ({
+      opportunity: tPendingTranslation(
+        'Opportunity',
+        'Column header in the reward items table for how many times the reward item was offered to players',
+        translationKey('Label.RewardItemOpportunity', TranslationNamespace.ImmersiveAdsAnalytics),
+      ),
+      clicks: tPendingTranslation(
+        'Clicks',
+        'Column header in the reward items table for how many times players chose the reward item',
+        translationKey('Label.RewardItemClicks', TranslationNamespace.ImmersiveAdsAnalytics),
+      ),
+      ctr: translate(configConstants.ClickThroughRateTitleKey),
+      rewards: tPendingTranslation(
+        'Rewards',
+        'Column header in the reward items table for how many times the reward item was granted to players',
+        translationKey('Label.RewardItemRewards', TranslationNamespace.ImmersiveAdsAnalytics),
+      ),
+    }),
+    [tPendingTranslation, translate],
+  );
+
   const getPageLayout = useMemo(() => {
     if (activeAnalyticsViewType === AnalyticsViewType.Overview && isAdsPageRedesignOn) {
       return overviewPageLayoutRedesign;
@@ -242,15 +304,45 @@ const AnalyticsPageContentV2 = ({
       return rewardedVideoPageLayout;
     }
     if (activeAnalyticsViewType === AnalyticsViewType.TemplateRewarded) {
-      return makeTemplateRewardedPageLayout(isRewardItemAnalyticsOn);
+      // The CTR benchmark band is tuned for Play with Reward, so the template
+      // chart carries none. Its reward items table waits on the template funnel
+      // design, which has columns the Video2D metrics cannot split by reward.
+      return makeTemplateRewardedPageLayout(
+        isRewardItemAnalyticsOn
+          ? makeRewardItemPerformanceSection([
+              makeRewardItemCtrChartComponentConfig({
+                placements: templatePlacements,
+                title: rewardItemCtrChartTitle,
+                placementLabel: rewardItemPlacementLabel,
+              }),
+            ])
+          : [],
+      );
     }
     if (activeAnalyticsViewType === AnalyticsViewType.ManagedRewarded) {
+      const ctrBenchmark = {
+        low: ctrBenchmarkLow ?? defaultCtrBenchmarkBounds.low,
+        high: ctrBenchmarkHigh ?? defaultCtrBenchmarkBounds.high,
+      };
       return makeManagedRewardedPageLayout(
-        {
-          low: ctrBenchmarkLow ?? defaultCtrBenchmarkBounds.low,
-          high: ctrBenchmarkHigh ?? defaultCtrBenchmarkBounds.high,
-        },
-        isRewardItemAnalyticsOn,
+        ctrBenchmark,
+        isRewardItemAnalyticsOn
+          ? makeRewardItemPerformanceSection([
+              makeRewardItemCtrChartComponentConfig({
+                placements: playWithRewardPlacements,
+                title: rewardItemCtrChartTitle,
+                placementLabel: rewardItemPlacementLabel,
+                benchmark: ctrBenchmark,
+              }),
+              makeRewardItemTableConfig({
+                universeId,
+                client: itemMonetizationClient,
+                title: rewardItemTableTitle,
+                columnTitles: rewardItemTableColumnTitles,
+                rewardIds: playWithRewardRewardIds,
+              }),
+            ])
+          : [],
       );
     }
     return analyticsViewTypeToPageLayoutMap[activeAnalyticsViewType] || [];
@@ -260,6 +352,15 @@ const AnalyticsPageContentV2 = ({
     ctrBenchmarkLow,
     ctrBenchmarkHigh,
     isRewardItemAnalyticsOn,
+    rewardItemCtrChartTitle,
+    rewardItemPlacementLabel,
+    rewardItemTableTitle,
+    rewardItemTableColumnTitles,
+    playWithRewardPlacements,
+    playWithRewardRewardIds,
+    templatePlacements,
+    universeId,
+    itemMonetizationClient,
   ]);
 
   const selectedRewardedProductType = (() => {

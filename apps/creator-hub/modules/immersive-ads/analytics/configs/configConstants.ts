@@ -5,6 +5,7 @@ export const ImmersiveVideoTableViewKey = 'ImmersiveVideoTableView';
 export const ImmersiveImageTableViewKey = 'ImmersiveImageTableView';
 export const ImmersivePortalTableViewKey = 'ImmersivePortalTableView';
 export const RewardedVideoTableViewKey = 'RewardedVideoTableView';
+export const RewardItemTableViewKey = 'RewardItemTableView';
 
 const TotalImpressionsTitleKey = translationKey(
   'Label.ImpressionsSummary',
@@ -333,6 +334,16 @@ const RewardItemPerformanceSectionTitleKey = translationKey(
   TranslationNamespace.ImmersiveAdsAnalytics,
 );
 
+const TopRewardItemsTableTitleKey = translationKey(
+  'Title.Table.TopRewardItem',
+  TranslationNamespace.ImmersiveAdsAnalytics,
+);
+
+const TopRewardItemsTableDescriptionKey = translationKey(
+  'Description.Table.TopRewardItems',
+  TranslationNamespace.ImmersiveAdsAnalytics,
+);
+
 // Per PM definition: the percentage of times a user watches an ad and gets a
 // reward (rewards / impressions).
 const RewardRateDescriptionKey = translationKey(
@@ -405,4 +416,6 @@ export default {
   RewardRateTitleKey,
   RewardRateDescriptionKey,
   RewardItemPerformanceSectionTitleKey,
+  TopRewardItemsTableTitleKey,
+  TopRewardItemsTableDescriptionKey,
 };

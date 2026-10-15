@@ -1,6 +1,7 @@
 import { useCallback, useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
 import { withTranslation } from '@rbx/intl';
+import ItemMonetizationClientProvider from '@modules/experience-monetization/context/ItemMonetizationClientProvider';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import AnalyticsDataBanner from './components/AnalyticsDataBanner';
 import AnalyticsPageContentV2 from './components/AnalyticsPageContentV2';
@@ -45,10 +46,12 @@ const AdsAnalyticsPage = () => {
   return (
     <>
       <AnalyticsDataBanner />
-      <AnalyticsPageContentV2
-        analyticsViewType={analyticsViewType}
-        setAnalyticsViewType={handleAnalyticsViewTypeChange}
-      />
+      <ItemMonetizationClientProvider>
+        <AnalyticsPageContentV2
+          analyticsViewType={analyticsViewType}
+          setAnalyticsViewType={handleAnalyticsViewTypeChange}
+        />
+      </ItemMonetizationClientProvider>
     </>
   );
 };

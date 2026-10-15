@@ -1,4 +1,4 @@
-import { RAQIV2Metric } from '@rbx/creator-hub-analytics-config';
+import { RAQIV2Dimension, RAQIV2Metric } from '@rbx/creator-hub-analytics-config';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import type { ChartConfig } from '@modules/experience-analytics-shared/constants/RAQIV2PredefinedChartConfig';
 import type { ConstantBandConfig } from '@modules/experience-analytics-shared/types/RAQIV2ChartConfig';
@@ -51,11 +51,6 @@ const ctrBenchmarkBandCopy = {
 // with Reward. This is the tab's only CTR surface; the summary row carries no
 // CTR card, so the chart's own average is where the aggregate number lives.
 //
-// The design breaks this chart down by reward item, one series per reward. The
-// ads publisher reporting namespace exposes no reward dimension, so it ships
-// aggregate for now; adding the breakdown is an `overrides.breakdown.override`
-// on that dimension once it exists, following `rewardedVideoFunnelChartConfig`.
-//
 // Play with Reward scoping is not an override here: it is a page-level filter on
 // placement id, applied in `AnalyticsPageContentV2`. See
 // `usePlayWithRewardPlacementIds` for why it cannot be a placement type filter.
@@ -68,6 +63,58 @@ const makeManagedRewardedCtrChartConfig = (benchmark: CtrBenchmarkBounds) =>
     constantBand: { ...ctrBenchmarkBandCopy, ...benchmark },
   }) as const satisfies ChartConfig;
 
+// Developer product ids are positive, so filtering on this matches no rows.
+export const NO_REWARD_ID = '0';
+
+// The same CTR, one series per reward item. Series are labelled with the raw
+// reward id: the reward dimension has no server-side name lookup, and the shared
+// breakdown label lookups carry no developer product names.
+//
+// `title` is a translated string because the chart title is not registered yet;
+// `titleLabel` renders ahead of `titleKey`, which stays as the fallback.
+// The benchmark band is omitted for product types it was not tuned for.
+//
+// Scoped to one placement because reward items are configured per placement,
+// so lines from different placements are not comparable. The reward filter
+// keeps out rows logged without a reward id, which would otherwise chart as an
+// "Unknown" line. An id no reward can have stands in for "nothing" when the
+// placement has no reward items, as `sanitizeFilterValuesForBackend` drops a
+// filter with no values.
+const makeRewardItemCtrChartConfig = ({
+  title,
+  benchmark,
+  placementId,
+  rewardIds,
+}: {
+  title: string;
+  benchmark?: CtrBenchmarkBounds;
+  placementId: string;
+  rewardIds: readonly string[];
+}) =>
+  ({
+    ...baseSplineChartConfigWithAverageSummary,
+    chartKey: 'RewardItemCtr',
+    titleKey: configConstants.ClickThroughRateTitleKey,
+    titleLabel: title,
+    definitionTooltipKey: configConstants.ClickThroughRateDescriptionKey,
+    metric: RAQIV2Metric.AdsPublisherReportingVideo2DConversionRate,
+    overrides: {
+      breakdown: { override: [RAQIV2Dimension.AdRewardId] },
+      filter: {
+        intersect: [
+          { dimension: RAQIV2Dimension.AdPlacementId, values: [placementId] },
+          {
+            dimension: RAQIV2Dimension.AdRewardId,
+            values: rewardIds.length > 0 ? [...rewardIds] : [NO_REWARD_ID],
+          },
+        ],
+      },
+    },
+    hideTotalSeriesInChart: true,
+    ...(benchmark ? { constantBand: { ...ctrBenchmarkBandCopy, ...benchmark } } : {}),
+  }) as const satisfies ChartConfig;
+
 export default {
   makeManagedRewardedCtrChartConfig,
+  makeRewardItemCtrChartConfig,
 };

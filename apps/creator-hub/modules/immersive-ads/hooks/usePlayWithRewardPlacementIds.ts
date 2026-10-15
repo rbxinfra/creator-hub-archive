@@ -33,36 +33,49 @@ const usePlayWithRewardPlacementIds = (isEnabled: boolean) => {
   // `templatePlacementIds` are the In-game template (AdPlacement) placements,
   // and `customPlacementIds` are the ones that are neither Play with Reward nor
   // a template, for callers that split templates out of In-game custom too.
-  const { placementIds, otherPlacementIds, templatePlacementIds, customPlacementIds } =
-    useMemo(() => {
-      const placements = normalizePlacements(data ?? []);
-      const toId = (placement: { id: number | string }) => String(placement.id);
+  //
+  // `playWithRewardPlacements` and `templatePlacements` are the full placements
+  // behind those id lists, for callers that need names or reward items.
+  const {
+    placementIds,
+    otherPlacementIds,
+    templatePlacementIds,
+    customPlacementIds,
+    playWithRewardPlacements,
+    templatePlacements,
+  } = useMemo(() => {
+    const placements = normalizePlacements(data ?? []);
+    const toId = (placement: { id: number | string }) => String(placement.id);
+    const playWithReward = placements.filter(
+      (placement) => placement.type === PlacementType.PlayWithReward,
+    );
+    const template = placements.filter((placement) => placement.type === PlacementType.AdPlacement);
 
-      return {
-        placementIds: placements
-          .filter((placement) => placement.type === PlacementType.PlayWithReward)
-          .map(toId),
-        otherPlacementIds: placements
-          .filter((placement) => placement.type !== PlacementType.PlayWithReward)
-          .map(toId),
-        templatePlacementIds: placements
-          .filter((placement) => placement.type === PlacementType.AdPlacement)
-          .map(toId),
-        customPlacementIds: placements
-          .filter(
-            (placement) =>
-              placement.type !== PlacementType.PlayWithReward &&
-              placement.type !== PlacementType.AdPlacement,
-          )
-          .map(toId),
-      };
-    }, [data]);
+    return {
+      playWithRewardPlacements: playWithReward,
+      templatePlacements: template,
+      placementIds: playWithReward.map(toId),
+      otherPlacementIds: placements
+        .filter((placement) => placement.type !== PlacementType.PlayWithReward)
+        .map(toId),
+      templatePlacementIds: template.map(toId),
+      customPlacementIds: placements
+        .filter(
+          (placement) =>
+            placement.type !== PlacementType.PlayWithReward &&
+            placement.type !== PlacementType.AdPlacement,
+        )
+        .map(toId),
+    };
+  }, [data]);
 
   return {
     placementIds,
     otherPlacementIds,
     templatePlacementIds,
     customPlacementIds,
+    playWithRewardPlacements,
+    templatePlacements,
     isError,
     isLoading,
   };
