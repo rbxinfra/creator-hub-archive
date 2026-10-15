@@ -1,7 +1,6 @@
 import {
   AgeBracketEnum,
   AudienceReachNoticeKeyEnum,
-  ContentMaturityEnum,
   CreatorEligibilityEnum,
   CreatorTierEnum,
   HighlyEngagedPlayersStatusEnum,
@@ -179,31 +178,6 @@ const isEngagementThresholdPending = (
   reach.contentMaturity.minimumAge >= KIDS_AND_SELECT_MAXIMUM_MINIMUM_AGE ||
   noticeKeys.has(AudienceReachNoticeKeyEnum.Restricted);
 
-// ponytail: delete once core-content emits ExpeditedUpsell regardless of canPay
-const isExpeditedReviewOfferable = (
-  reach: TPublishingAudienceReach,
-  noticeKeys: Set<AudienceReachNoticeKeyEnum>,
-): boolean => {
-  const fee = reach.expeditedPublishingFee;
-  const players = reach.highlyEngagedPlayers;
-  const isBelowThreshold =
-    players.thresholdTrigger != null &&
-    (players.engagedPlayersCount ?? 0) < players.thresholdTrigger;
-  const isRated16Plus =
-    !reach.contentMaturity.isUnrated &&
-    reach.contentMaturity.minimumAge >= KIDS_AND_SELECT_MAXIMUM_MINIMUM_AGE;
-
-  return (
-    isBelowThreshold &&
-    reach.universeAudienceReach !== UniverseAudienceReachEnum.AllAges &&
-    reach.contentMaturity.contentMaturity !== ContentMaturityEnum.Restricted &&
-    !isRated16Plus &&
-    (fee.status === PublishingFeeStatusEnum.NotSubmitted ||
-      fee.status === PublishingFeeStatusEnum.Refunded) &&
-    !noticeKeys.has(AudienceReachNoticeKeyEnum.AllowlistSelfEnrollment)
-  );
-};
-
 const mapHighlyEngagedPlayers = (
   reach: TPublishingAudienceReach,
   noticeKeys: Set<AudienceReachNoticeKeyEnum>,
@@ -217,10 +191,9 @@ const mapHighlyEngagedPlayers = (
       : undefined;
   // Matches v2: allowlist self-enrollment replaces the paid expedite upsell when both would apply.
   const canEnrollAllowlist = noticeKeys.has(AudienceReachNoticeKeyEnum.AllowlistSelfEnrollment);
-  const canExpedite =
-    noticeKeys.has(AudienceReachNoticeKeyEnum.ExpeditedUpsell) &&
-    expeditedFee.canPay &&
-    !canEnrollAllowlist;
+  const hasExpeditedUpsell = noticeKeys.has(AudienceReachNoticeKeyEnum.ExpeditedUpsell);
+  const canExpedite = hasExpeditedUpsell && expeditedFee.canPay && !canEnrollAllowlist;
+  const isOwnerOnlyExpedite = hasExpeditedUpsell && !expeditedFee.canPay && !canEnrollAllowlist;
   const isExpedited =
     expeditedFee.status === PublishingFeeStatusEnum.Paid ||
     noticeKeys.has(AudienceReachNoticeKeyEnum.ExpeditedPending) ||
@@ -250,11 +223,7 @@ const mapHighlyEngagedPlayers = (
       destination = AudienceReachDestination.EnrollAllowlist;
     } else if (canExpedite) {
       destination = AudienceReachDestination.ExpediteReview;
-    } else if (
-      !expeditedFee.canPay &&
-      (noticeKeys.has(AudienceReachNoticeKeyEnum.ExpeditedUpsell) ||
-        isExpeditedReviewOfferable(reach, noticeKeys))
-    ) {
+    } else if (isOwnerOnlyExpedite) {
       destination = AudienceReachDestination.ExpediteReviewOwnerOnly;
     }
   }
