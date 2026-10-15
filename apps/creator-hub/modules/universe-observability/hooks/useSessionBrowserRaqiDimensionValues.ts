@@ -7,6 +7,7 @@ import {
 } from '@rbx/creator-hub-analytics-config';
 import {
   RAQIV2ChartResourceType,
+  type RAQIV2APIQueryFilter,
   type RAQIV2BreakdownValue,
   type RAQIV2ChartResource,
 } from '@modules/clients/analytics';
@@ -25,24 +26,44 @@ export type SessionBrowserRaqiDimensionValueSort = 'dimensionConfig' | 'localeCo
 
 export type SessionBrowserRaqiDimensionValues = {
   readonly options: string[];
+  readonly displayValues: Readonly<Record<string, string>>;
   readonly isLoading: boolean;
   readonly isError: boolean;
   readonly refresh: () => void;
 };
 
 const EMPTY_BREAKDOWN_VALUES: RAQIV2BreakdownValue[] = [];
+const EMPTY_OPTIONS: string[] = [];
+const EMPTY_DISPLAY_VALUES: Readonly<Record<string, string>> = {};
+// Selecting a parent filter replaces the empty-metric short-circuit with a real
+// request. Without this, that refetch keeps the previous null payload and the
+// control reports an error until the new response arrives.
+const DIMENSION_VALUES_REQUEST_OPTIONS = { refetchShouldSetLoading: true } as const;
 
-const toOptionNames = (breakdownValues: readonly RAQIV2BreakdownValue[]): string[] =>
-  breakdownValues.flatMap((entry) => {
-    const { value } = entry;
-    return value === undefined || value === '' ? [] : [value];
+const toDimensionOptions = (
+  breakdownValues: readonly RAQIV2BreakdownValue[],
+): { readonly options: string[]; readonly displayValues: Readonly<Record<string, string>> } => {
+  const options: string[] = [];
+  const displayValues: Record<string, string> = {};
+  breakdownValues.forEach((entry) => {
+    const { value, displayValue } = entry;
+    if (value === undefined || value === '') {
+      return;
+    }
+    options.push(value);
+    if (displayValue !== undefined && displayValue !== '') {
+      displayValues[value] = displayValue;
+    }
   });
+  return { options, displayValues };
+};
 
 const useSessionBrowserRaqiDimensionValues = (
   universeId: number,
   dimension: RAQIV2Dimension,
   contextMetrics: readonly TRAQIV2APIMetric[],
   sortMode: SessionBrowserRaqiDimensionValueSort,
+  filter?: readonly RAQIV2APIQueryFilter[],
 ): SessionBrowserRaqiDimensionValues => {
   const resource = useMemo<RAQIV2ChartResource>(
     () => ({
@@ -57,6 +78,8 @@ const useSessionBrowserRaqiDimensionValues = (
     dimension,
     contextMetrics,
     SESSION_BROWSER_RAQI_DIMENSION_DATE_RANGE,
+    filter,
+    DIMENSION_VALUES_REQUEST_OPTIONS,
   );
   const sortedBreakdownValues = useRAQIV2SortedDimensionValues(
     dimension,
@@ -64,20 +87,26 @@ const useSessionBrowserRaqiDimensionValues = (
   );
   const isResolving = isDataLoading || isLoadingRAQIV2Prerequisites(resource);
 
-  const options = useMemo(() => {
-    const names = toOptionNames(sortedBreakdownValues);
+  const { options, displayValues } = useMemo(() => {
+    const dimensionOptions = toDimensionOptions(sortedBreakdownValues);
     if (sortMode === 'localeCompare') {
-      return [...names].sort((left, right) => left.localeCompare(right));
+      return {
+        options: [...dimensionOptions.options].sort((left, right) => left.localeCompare(right)),
+        displayValues: dimensionOptions.displayValues,
+      };
     }
-    return names;
+    return dimensionOptions;
   }, [sortedBreakdownValues, sortMode]);
+  const isRequestEnabled = contextMetrics.length > 0;
 
   return {
-    options,
+    options: isRequestEnabled ? options : EMPTY_OPTIONS,
+    displayValues: isRequestEnabled ? displayValues : EMPTY_DISPLAY_VALUES,
     isLoading: isResolving,
     // Null is both a prereq short-circuit and a finished empty payload; only
     // the latter is an error (`isResolving` avoids a failure flash on mount).
-    isError: !isResolving && (isResponseFailed || data === null),
+    // An empty metric list is the short-circuit used until a parent filter is chosen.
+    isError: isRequestEnabled && !isResolving && (isResponseFailed || data === null),
     refresh,
   };
 };

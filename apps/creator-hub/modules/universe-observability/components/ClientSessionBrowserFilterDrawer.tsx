@@ -29,6 +29,7 @@ import {
   type SessionFilters,
 } from '../types/Filters';
 import ClientSessionBrowserDynamicRaqiFilterField from './ClientSessionBrowserDynamicRaqiFilterField';
+import ClientSessionBrowserFunnelFilterFields from './ClientSessionBrowserFunnelFilterFields';
 import ClientSessionBrowserNumericRangeField from './ClientSessionBrowserNumericRangeField';
 import ClientSessionBrowserPlaceFilterFields from './ClientSessionBrowserPlaceFilterFields';
 import ClientSessionBrowserRaqiEnumFilterField from './ClientSessionBrowserRaqiEnumFilterField';
@@ -95,7 +96,6 @@ const ClientSessionBrowserFilterDrawer: FC<ClientSessionBrowserFilterDrawerProps
 }) => {
   const { translate, tPendingTranslation } = useTranslationWrapper(useTranslation());
   const {
-    funnelEventsLabel,
     customEventsLabel,
     hasPlayerSupportRequestLabel,
     hasSessionLogLabel,
@@ -118,20 +118,10 @@ const ClientSessionBrowserFilterDrawer: FC<ClientSessionBrowserFilterDrawerProps
     'Filter group for duration, FPS, and memory usage.',
     translationKey('Label.SessionActivity', TranslationNamespace.ServerManagement),
   );
-  const funnelEventsSearchPlaceholder = tPendingTranslation(
-    'Search funnel events',
-    'Placeholder for the searchable funnel event filter in the filter drawer.',
-    translationKey('Placeholder.SearchFunnelEvents', TranslationNamespace.ServerManagement),
-  );
   const customEventsSearchPlaceholder = tPendingTranslation(
     'Search custom events',
     'Placeholder for the searchable custom event filter in the filter drawer.',
     translationKey('Placeholder.SearchCustomEvents', TranslationNamespace.ServerManagement),
-  );
-  const funnelEventsLoadErrorLabel = tPendingTranslation(
-    'Could not load funnel events, please try again later.',
-    'Error shown when funnel event options fail to load in the filter drawer.',
-    translationKey('Description.SessionFunnelEventsLoadFailed', TranslationNamespace.Analytics),
   );
   const customEventsLoadErrorLabel = tPendingTranslation(
     'Could not load custom events, please try again later.',
@@ -236,16 +226,9 @@ const ClientSessionBrowserFilterDrawer: FC<ClientSessionBrowserFilterDrawerProps
               isOpen={filterSectionOpenState[FILTER_SECTION_ID.metric] ?? true}
               onOpenChange={handleFilterSectionOpenChange}>
               <ClientSessionBrowserPlaceFilterFields universeId={universeId} />
+              <ClientSessionBrowserFunnelFilterFields universeId={universeId} />
               <ClientSessionBrowserDynamicRaqiFilterField
-                name='funnelTags'
-                universeId={universeId}
-                label={funnelEventsLabel}
-                searchPlaceholder={funnelEventsSearchPlaceholder}
-                noValuesAvailableLabel={noValuesAvailableLabel}
-                loadErrorLabel={funnelEventsLoadErrorLabel}
-              />
-              <ClientSessionBrowserDynamicRaqiFilterField
-                name='customTags'
+                name='customEventNames'
                 universeId={universeId}
                 label={customEventsLabel}
                 searchPlaceholder={customEventsSearchPlaceholder}

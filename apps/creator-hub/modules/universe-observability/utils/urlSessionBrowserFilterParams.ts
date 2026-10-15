@@ -29,6 +29,7 @@ import {
 const PLACE_QUERY_KEY = getQueryForDimension(RAQIV2Dimension.Place);
 const PLACE_VERSION_QUERY_KEY = getQueryForDimension(RAQIV2Dimension.PlaceVersion);
 const FUNNEL_NAME_QUERY_KEY = getQueryForDimension(RAQIV2Dimension.FunnelName);
+const FUNNEL_STEP_QUERY_KEY = getQueryForDimension(RAQIV2Dimension.FunnelStep);
 const CUSTOM_EVENT_NAME_QUERY_KEY = getQueryForDimension(RAQIV2Dimension.CustomEventName);
 const PLATFORM_QUERY_KEY = getQueryForDimension(RAQIV2Dimension.Platform);
 const OPERATING_SYSTEM_QUERY_KEY = getQueryForDimension(RAQIV2Dimension.OperatingSystem);
@@ -54,6 +55,19 @@ type UrlListField<TValue> = {
   readonly requiresPlaceIds?: boolean;
 };
 
+type UrlStringField = {
+  readonly kind: 'string';
+  readonly formKey: 'funnelName';
+  readonly queryKey: string;
+};
+
+type UrlNumberField = {
+  readonly kind: 'number';
+  readonly formKey: 'largestStep';
+  readonly queryKey: string;
+  readonly requiresFunnelName?: boolean;
+};
+
 type UrlBooleanField = {
   readonly kind: 'boolean';
   readonly formKey: keyof Pick<
@@ -75,7 +89,20 @@ type UrlRangeField = {
   readonly maxQueryKey: string;
 };
 
-type UrlFilterField = UrlListField<string> | UrlListField<number> | UrlBooleanField | UrlRangeField;
+type UrlFilterField =
+  | UrlListField<string>
+  | UrlListField<number>
+  | UrlStringField
+  | UrlNumberField
+  | UrlBooleanField
+  | UrlRangeField;
+
+const firstOnly = <TValue>(
+  values: readonly TValue[] | undefined,
+): readonly TValue[] | undefined => {
+  const first = values?.[0];
+  return first === undefined ? undefined : [first];
+};
 
 const getQueryStrings = (query: QueryRecord, key: string): string[] => {
   const value = query[key];
@@ -139,24 +166,29 @@ const SESSION_BROWSER_URL_FILTER_FIELDS: readonly UrlFilterField[] = [
     kind: 'list',
     formKey: 'placeIds',
     queryKey: PLACE_QUERY_KEY,
-    parse: parseIntegerIdStrings,
+    parse: (values) => firstOnly(parseIntegerIdStrings(values)),
   },
   {
     kind: 'list',
     formKey: 'placeVersions',
     queryKey: PLACE_VERSION_QUERY_KEY,
-    parse: parseIntegerNumbers,
+    parse: (values) => firstOnly(parseIntegerNumbers(values)),
     requiresPlaceIds: true,
   },
   {
-    kind: 'list',
-    formKey: 'funnelTags',
+    kind: 'string',
+    formKey: 'funnelName',
     queryKey: FUNNEL_NAME_QUERY_KEY,
-    parse: parseNonEmptyStrings,
+  },
+  {
+    kind: 'number',
+    formKey: 'largestStep',
+    queryKey: FUNNEL_STEP_QUERY_KEY,
+    requiresFunnelName: true,
   },
   {
     kind: 'list',
-    formKey: 'customTags',
+    formKey: 'customEventNames',
     queryKey: CUSTOM_EVENT_NAME_QUERY_KEY,
     parse: parseNonEmptyStrings,
   },
@@ -255,13 +287,48 @@ const parseRangeField = (
   return range === undefined ? {} : { [field.formKey]: range };
 };
 
+const parseStringField = (
+  field: UrlStringField,
+  query: QueryRecord,
+): Partial<SessionFilterFormValues> => {
+  const [value] = getQueryStrings(query, field.queryKey);
+  return value === undefined ? {} : { [field.formKey]: value };
+};
+
+const parsePositiveInteger = (value: string | undefined): number | undefined => {
+  if (value === undefined) {
+    return undefined;
+  }
+  const parsed = Number(value);
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : undefined;
+};
+
+const parseNumberField = (
+  field: UrlNumberField,
+  query: QueryRecord,
+  hasFunnelName: boolean,
+): Partial<SessionFilterFormValues> => {
+  if (field.requiresFunnelName && !hasFunnelName) {
+    return {};
+  }
+  const parsed = parsePositiveInteger(getQueryStrings(query, field.queryKey)[0]);
+  return parsed === undefined ? {} : { [field.formKey]: parsed };
+};
+
 const parseField = (
   field: UrlFilterField,
   query: QueryRecord,
   hasPlaceIds: boolean,
+  hasFunnelName: boolean,
 ): Partial<SessionFilterFormValues> => {
   if (field.kind === 'list') {
     return parseListField(field, query, hasPlaceIds);
+  }
+  if (field.kind === 'string') {
+    return parseStringField(field, query);
+  }
+  if (field.kind === 'number') {
+    return parseNumberField(field, query, hasFunnelName);
   }
   if (field.kind === 'boolean') {
     return parseBooleanField(field, query);
@@ -271,10 +338,11 @@ const parseField = (
 
 const parseDrawerFilters = (query: QueryRecord): SessionFilters => {
   const hasPlaceIds = parseIntegerIdStrings(getQueryStrings(query, PLACE_QUERY_KEY)) !== undefined;
+  const hasFunnelName = getQueryStrings(query, FUNNEL_NAME_QUERY_KEY).length > 0;
   const parsed: SessionFilterFormValues = {};
 
   SESSION_BROWSER_URL_FILTER_FIELDS.forEach((field) => {
-    Object.assign(parsed, parseField(field, query, hasPlaceIds));
+    Object.assign(parsed, parseField(field, query, hasPlaceIds, hasFunnelName));
   });
 
   return SessionFilterFormSchema.parse(parsed);
@@ -294,6 +362,34 @@ const writeListField = (
     return;
   }
   queryParams[field.queryKey] = toQueryValue(value.map(String));
+};
+
+const writeStringField = (
+  field: UrlStringField,
+  filters: SessionFilters,
+  queryParams: Record<string, QueryValue>,
+): void => {
+  const value = filters[field.formKey];
+  if (value === undefined || value === '') {
+    return;
+  }
+  queryParams[field.queryKey] = value;
+};
+
+const writeNumberField = (
+  field: UrlNumberField,
+  filters: SessionFilters,
+  queryParams: Record<string, QueryValue>,
+  hasFunnelName: boolean,
+): void => {
+  if (field.requiresFunnelName && !hasFunnelName) {
+    return;
+  }
+  const value = filters[field.formKey];
+  if (value === undefined) {
+    return;
+  }
+  queryParams[field.queryKey] = String(value);
 };
 
 const writeBooleanField = (
@@ -328,10 +424,19 @@ const writeRangeField = (
 const drawerFiltersToQueryParams = (filters: SessionFilters): Record<string, QueryValue> => {
   const queryParams: Record<string, QueryValue> = {};
   const hasPlaceIds = filters.placeIds !== undefined && filters.placeIds.length > 0;
+  const hasFunnelName = filters.funnelName !== undefined && filters.funnelName !== '';
 
   SESSION_BROWSER_URL_FILTER_FIELDS.forEach((field) => {
     if (field.kind === 'list') {
       writeListField(field, filters, queryParams, hasPlaceIds);
+      return;
+    }
+    if (field.kind === 'string') {
+      writeStringField(field, filters, queryParams);
+      return;
+    }
+    if (field.kind === 'number') {
+      writeNumberField(field, filters, queryParams, hasFunnelName);
       return;
     }
     if (field.kind === 'boolean') {

@@ -84,6 +84,32 @@ const optionalArray = <Item extends z.ZodType>(itemSchema: Item) =>
     .optional()
     .transform((values) => (values !== undefined && values.length > 0 ? values : undefined));
 
+/** A single-select stores one value. Extra URL values are ignored. */
+const optionalSingle = <Item extends z.ZodType>(itemSchema: Item) =>
+  z
+    .array(itemSchema)
+    .optional()
+    .transform((values) => {
+      const first = values?.[0];
+      return first === undefined ? undefined : [first];
+    });
+
+const optionalFunnelName = z
+  .string()
+  .optional()
+  .transform((value) => {
+    const trimmed = value?.trim();
+    return trimmed === undefined || trimmed === '' ? undefined : trimmed;
+  });
+
+const optionalLargestStep = z
+  .number()
+  .int()
+  .positive()
+  .nullable()
+  .optional()
+  .transform((value) => value ?? undefined);
+
 /** Place IDs are free text in the drawer; keep only the well-formed integers. */
 const toPlaceIds = (placeIds: string[] | undefined): number[] | undefined => {
   const parsedPlaceIds = (placeIds ?? []).flatMap((placeId) => {
@@ -144,13 +170,14 @@ const scaleRange = (range: SessionFilterNumericRange | undefined, factor: number
 /** Session browser drawer fields, normalized into sparse applied-filter state. */
 export const SessionFilterFormSchema = z
   .object({
-    placeIds: optionalArray(z.string()),
-    placeVersions: optionalArray(z.number()),
+    placeIds: optionalSingle(z.string()),
+    placeVersions: optionalSingle(z.number()),
     platforms: optionalArray(z.enum(Platform)),
     operatingSystems: optionalArray(z.enum(OperatingSystem)),
     exitReasons: optionalArray(z.enum(ClientSessionExitReason)),
-    customTags: optionalArray(z.string()),
-    funnelTags: optionalArray(z.string()),
+    customEventNames: optionalArray(z.string()),
+    funnelName: optionalFunnelName,
+    largestStep: optionalLargestStep,
     hasPlayerSupportRequest: z
       .boolean()
       .optional()
@@ -165,7 +192,13 @@ export const SessionFilterFormSchema = z
     minFps: NormalizedSessionFilterNumericRangeSchema,
     clientUsedMemoryMegabytes: NormalizedSessionFilterNumericRangeSchema,
   })
-  .transform(omitUndefined);
+  .transform((filters) =>
+    omitUndefined({
+      ...filters,
+      // A step is only meaningful alongside the funnel it belongs to.
+      largestStep: filters.funnelName === undefined ? undefined : filters.largestStep,
+    }),
+  );
 
 /** Values React Hook Form holds, before the schema normalizes them. */
 export type SessionFilterFormValues = z.input<typeof SessionFilterFormSchema>;
@@ -183,8 +216,9 @@ export const DEFAULT_HAS_SESSION_LOG = true;
 export const DEFAULT_SESSION_FILTER_FORM_VALUES: SessionFilterFormValues = {
   placeIds: [],
   placeVersions: [],
-  funnelTags: [],
-  customTags: [],
+  funnelName: '',
+  largestStep: null,
+  customEventNames: [],
   hasPlayerSupportRequest: false,
   hasSessionLog: DEFAULT_HAS_SESSION_LOG,
   platforms: [],
@@ -207,18 +241,30 @@ export const SessionFilterOptionsSchema = SessionFilterFormSchema.and(
     playSessionIds: optionalArray(ClientSessionSchema.shape.id),
   }),
 )
-  .transform(({ placeIds, placeVersions, durationMinutes, hasSessionLog, ...queryOptions }) => {
-    const parsedPlaceIds = toPlaceIds(placeIds);
-    return omitUndefined({
-      ...queryOptions,
-      // `false` would restrict results to sessions *without* a log; opting out means both.
-      hasSessionLog: hasSessionLog === true ? true : undefined,
-      placeIds: parsedPlaceIds,
-      // Versions are only meaningful alongside the place they belong to.
-      placeVersions: parsedPlaceIds === undefined ? undefined : placeVersions,
-      durationMilliseconds: scaleRange(durationMinutes, MILLISECONDS_PER_MINUTE),
-    });
-  })
+  .transform(
+    ({
+      placeIds,
+      placeVersions,
+      durationMinutes,
+      hasSessionLog,
+      funnelName,
+      largestStep,
+      ...queryOptions
+    }) => {
+      const parsedPlaceIds = toPlaceIds(placeIds);
+      return omitUndefined({
+        ...queryOptions,
+        // `false` would restrict results to sessions *without* a log; opting out means both.
+        hasSessionLog: hasSessionLog === true ? true : undefined,
+        placeIds: parsedPlaceIds,
+        // Versions are only meaningful alongside the place they belong to.
+        placeVersions: parsedPlaceIds === undefined ? undefined : placeVersions,
+        funnelName,
+        largestStep: funnelName === undefined ? undefined : largestStep,
+        durationMilliseconds: scaleRange(durationMinutes, MILLISECONDS_PER_MINUTE),
+      });
+    },
+  )
   .refine(
     ({ startTime, endTime }) =>
       startTime == null || endTime == null || endTime.getTime() >= startTime.getTime(),

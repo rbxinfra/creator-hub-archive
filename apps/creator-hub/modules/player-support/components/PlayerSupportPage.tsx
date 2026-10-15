@@ -597,6 +597,7 @@ const PlayerSupportPage: React.FunctionComponent = () => {
         statuses: exportsAllMatches ? [selectedStatus] : undefined,
         startTime: exportsAllMatches ? startTime : undefined,
         endTime: exportsAllMatches ? endTime : undefined,
+        spamFilter: exportsAllMatches ? spamFilter : undefined,
       });
       const csv = generatePlayerSupportCsv(response.rows ?? []);
       const exportBlob = new Blob([new TextEncoder().encode(csv)], {
@@ -615,6 +616,7 @@ const PlayerSupportPage: React.FunctionComponent = () => {
       readFilter,
       selectedStatus,
       selectedTicketIds,
+      spamFilter,
       startTime,
       universeId,
     ],

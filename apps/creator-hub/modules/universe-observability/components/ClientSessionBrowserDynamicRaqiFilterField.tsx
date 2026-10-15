@@ -3,7 +3,6 @@ import { useController } from 'react-hook-form';
 import {
   RAQIV2APIMetric,
   RAQIV2Dimension,
-  RAQIV2Metric,
   type TRAQIV2APIMetric,
 } from '@rbx/creator-hub-analytics-config';
 import { Alert } from '@rbx/foundation-ui';
@@ -22,24 +21,18 @@ import useSessionBrowserRaqiDimensionValues, {
 import useSessionFilterFormContext from '../hooks/useSessionFilterFormContext';
 
 const EMPTY_SELECTED_OPTIONS: string[] = [];
-const FUNNEL_CONTEXT_METRICS: readonly TRAQIV2APIMetric[] = [RAQIV2Metric.FunnelUserTotalCount];
 const CUSTOM_EVENT_CONTEXT_METRICS: readonly TRAQIV2APIMetric[] = [
   RAQIV2APIMetric.CustomEventCount,
 ];
 
 const DYNAMIC_RAQI_FILTER_FIELDS = {
-  funnelTags: {
-    dimension: RAQIV2Dimension.FunnelName,
-    contextMetrics: FUNNEL_CONTEXT_METRICS,
-    sortMode: 'dimensionConfig',
-  },
-  customTags: {
+  customEventNames: {
     dimension: RAQIV2Dimension.CustomEventName,
     contextMetrics: CUSTOM_EVENT_CONTEXT_METRICS,
     sortMode: 'localeCompare',
   },
 } as const satisfies Record<
-  'funnelTags' | 'customTags',
+  'customEventNames',
   {
     readonly dimension: RAQIV2Dimension;
     readonly contextMetrics: readonly TRAQIV2APIMetric[];

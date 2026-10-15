@@ -7,6 +7,7 @@ import { TranslationNamespace } from '@modules/miscellaneous/localization';
 
 export type SessionBrowserFilterLabels = {
   readonly funnelEventsLabel: FormattedText;
+  readonly largestFunnelStepLabel: FormattedText;
   readonly customEventsLabel: FormattedText;
   readonly hasPlayerSupportRequestLabel: FormattedText;
   readonly hasSessionLogLabel: FormattedText;
@@ -26,6 +27,11 @@ const useSessionBrowserFilterLabels = (): SessionBrowserFilterLabels => {
         'Contains funnel events',
         'Filter for client sessions that include selected funnel events.',
         translationKey('Label.ContainsFunnelEvents', TranslationNamespace.ServerManagement),
+      ),
+      largestFunnelStepLabel: tPendingTranslation(
+        'Largest funnel step completed',
+        'Filter for the furthest funnel step a client session completed.',
+        translationKey('Label.LargestFunnelStepCompleted', TranslationNamespace.ServerManagement),
       ),
       customEventsLabel: tPendingTranslation(
         'Contains custom events',

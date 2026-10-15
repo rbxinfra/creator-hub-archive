@@ -52,6 +52,7 @@ const ClientSessionBrowserFilterChips: FC<ClientSessionBrowserFilterChipsProps> 
   const statusLabels = useClientSessionStatusLabels();
   const {
     funnelEventsLabel,
+    largestFunnelStepLabel,
     customEventsLabel,
     hasPlayerSupportRequestLabel,
     hasSessionLogLabel,
@@ -118,6 +119,7 @@ const ClientSessionBrowserFilterChips: FC<ClientSessionBrowserFilterChipsProps> 
         placeLabel,
         placeVersionLabel,
         funnelEventsLabel,
+        largestFunnelStepLabel,
         customEventsLabel,
         hasPlayerSupportRequestLabel,
         hasSessionLogLabel,
@@ -146,6 +148,7 @@ const ClientSessionBrowserFilterChips: FC<ClientSessionBrowserFilterChipsProps> 
       formatPlaceVersions,
       formatPlatforms,
       funnelEventsLabel,
+      largestFunnelStepLabel,
       customEventsLabel,
       hasPlayerSupportRequestLabel,
       hasSessionLogLabel,

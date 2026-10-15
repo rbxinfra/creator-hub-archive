@@ -59,11 +59,11 @@ const ClientSessionBrowserPlaceFilterFields: FC<ClientSessionBrowserPlaceFilterF
   const placeVersionLabel = translate(
     translationKey('Label.Dimension.PlaceVersion', TranslationNamespace.Analytics),
   );
-  const selectPlaceLabel = translate(
-    translationKey('Label.SelectPlace', TranslationNamespace.Analytics),
-  );
-  const selectVersionLabel = translate(
-    translationKey('Label.SelectVersion', TranslationNamespace.Analytics),
+  const selectOptionLabel = translate(
+    translationKey(
+      'ServerListTable.Filter.Dropdown.Placeholder',
+      TranslationNamespace.ServerManagement,
+    ),
   );
   const selectPlaceFirstLabel = translate(
     translationKey('Label.SelectPlaceFirst', TranslationNamespace.Analytics),
@@ -84,6 +84,10 @@ const ClientSessionBrowserPlaceFilterFields: FC<ClientSessionBrowserPlaceFilterF
   const selectedPlaceVersionOptions = useMemo(
     () => (selectedPlaceVersions ?? []).map(String),
     [selectedPlaceVersions],
+  );
+  const blankHandling = useMemo(
+    () => ({ type: BlankHandlingType.Value as const, value: selectOptionLabel }),
+    [selectOptionLabel],
   );
 
   const formatPlaceOption = useCallback(
@@ -153,13 +157,12 @@ const ClientSessionBrowserPlaceFilterFields: FC<ClientSessionBrowserPlaceFilterF
         <FilterStringChoice
           size='small'
           label={placeLabel}
-          multiple
           isLoading={isLoading}
           selectedOptions={selectedPlaceIdOptions}
           options={placeIds}
           formatOption={formatPlaceOption}
           showOptionIdAsDescription
-          blankHandling={{ type: BlankHandlingType.Value, value: selectPlaceLabel }}
+          blankHandling={blankHandling}
           helperText={error ? placesLoadErrorLabel : undefined}
           hasError={Boolean(error)}
           onChange={handlePlaceIdsChange}
@@ -169,12 +172,11 @@ const ClientSessionBrowserPlaceFilterFields: FC<ClientSessionBrowserPlaceFilterF
         <FilterStringChoice
           size='small'
           label={placeVersionLabel}
-          multiple
           isLoading={isLoading}
           selectedOptions={selectedPlaceVersionOptions}
           options={versionOptions}
           formatOption={formatPlaceVersionOption}
-          blankHandling={{ type: BlankHandlingType.Value, value: selectVersionLabel }}
+          blankHandling={blankHandling}
           tooltipOnDisabled={versionDisabledTooltip}
           onChange={handlePlaceVersionsChange}
         />

@@ -20,6 +20,7 @@ export type SessionBrowserFilterChipLabels = {
   readonly placeLabel: string;
   readonly placeVersionLabel: string;
   readonly funnelEventsLabel: string;
+  readonly largestFunnelStepLabel: string;
   readonly customEventsLabel: string;
   readonly hasPlayerSupportRequestLabel: string;
   readonly hasSessionLogLabel: string;
@@ -41,6 +42,16 @@ export type SessionBrowserFilterChipLabels = {
 const GREATER_THAN_OR_EQUAL_SIGN = '\u2265';
 const LESS_THAN_OR_EQUAL_SIGN = '\u2264';
 const EN_DASH = '\u2013';
+
+const formatScalarChip = (
+  fieldLabel: string,
+  value: string | number | null | undefined,
+): string | undefined => {
+  if (value === undefined || value === null || value === '') {
+    return undefined;
+  }
+  return `${fieldLabel}: ${value}`;
+};
 
 const formatListChip = <T>(
   fieldLabel: string,
@@ -92,13 +103,11 @@ export const getSessionBrowserFilterChipDescriptors = (
     'placeVersions',
     formatListChip(labels.placeVersionLabel, filters.placeVersions, labels.formatPlaceVersions),
   );
+  pushChip('funnelName', formatScalarChip(labels.funnelEventsLabel, filters.funnelName));
+  pushChip('largestStep', formatScalarChip(labels.largestFunnelStepLabel, filters.largestStep));
   pushChip(
-    'funnelTags',
-    formatListChip(labels.funnelEventsLabel, filters.funnelTags, labels.formatEventTags),
-  );
-  pushChip(
-    'customTags',
-    formatListChip(labels.customEventsLabel, filters.customTags, labels.formatEventTags),
+    'customEventNames',
+    formatListChip(labels.customEventsLabel, filters.customEventNames, labels.formatEventTags),
   );
   if (filters.hasPlayerSupportRequest === true) {
     chips.push({ key: 'hasPlayerSupportRequest', label: labels.hasPlayerSupportRequestLabel });
@@ -152,6 +161,9 @@ export const clearSessionBrowserFilterChip = (
   if (chipKey === 'placeIds') {
     remaining = omitDrawerField(remaining, 'placeIds');
     remaining = omitDrawerField(remaining, 'placeVersions');
+  } else if (chipKey === 'funnelName') {
+    remaining = omitDrawerField(remaining, 'funnelName');
+    remaining = omitDrawerField(remaining, 'largestStep');
   } else if (chipKey === 'hasSessionLog') {
     // Session logs are filtered on by default, so dropping the field would reapply the filter.
     remaining = { ...remaining, hasSessionLog: false };

@@ -1,5 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
-import type { PlaySession } from '@rbx/client-universe-session-metadata-service/v1';
+import type {
+  PlaySession,
+  PlaySessionQueryPlaySessionsRequest,
+} from '@rbx/client-universe-session-metadata-service/v1';
 import { playSessionApi } from '../clients/universeSessionMetadataApi';
 import { ClientSessionSchema, type ClientSession } from '../types/ClientSession';
 import type { SessionFilterOptions } from '../types/Filters';
@@ -45,7 +48,8 @@ const useClientSessions = ({ universeId, ...filterOptions }: UseClientSessionsPa
       const response = await playSessionApi.playSessionQueryPlaySessions(
         {
           universeId,
-          playSessionQueryPlaySessionsRequest: filterOptions,
+          playSessionQueryPlaySessionsRequest:
+            filterOptions satisfies PlaySessionQueryPlaySessionsRequest,
         },
         { signal },
       );

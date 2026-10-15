@@ -2696,6 +2696,9 @@
 .max-width-\[576px\] {
   max-width: 576px;
 }
+.max-width-\[60\%\] {
+  max-width: 60%;
+}
 .max-width-\[600px\] {
   max-width: 600px;
 }

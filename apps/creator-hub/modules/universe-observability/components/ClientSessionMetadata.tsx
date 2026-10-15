@@ -26,10 +26,13 @@ import {
   formatClientSessionPlaceName,
   formatClientSessionPlaceVersion,
   formatClientSessionPlatform,
-  formatClientSessionPlayerRequestIds,
   formatClientSessionStartTime,
   formatClientSessionStartTimeUtc,
 } from '../utils/clientSessionFormatters';
+import ClientSessionStackedLines, {
+  toFunnelProgressLine,
+  toPlainLine,
+} from './ClientSessionStackedLines';
 
 const ClientSessionHeaderSourcesSheet = dynamic(() => import('./ClientSessionHeaderSourcesSheet'), {
   ssr: false,
@@ -152,10 +155,10 @@ const ClientSessionMetadata: FC<ClientSessionMetadataProps> = ({ universeId, ses
           TranslationNamespace.ServerManagement,
         ),
       ),
-      funnelEvents: tPendingTranslation(
-        'Contains funnel events',
-        'Filter for client sessions that include selected funnel events.',
-        translationKey('Label.ContainsFunnelEvents', TranslationNamespace.ServerManagement),
+      largestFunnelStep: tPendingTranslation(
+        'Largest funnel step completed',
+        'Filter for the furthest funnel step a client session completed.',
+        translationKey('Label.LargestFunnelStepCompleted', TranslationNamespace.ServerManagement),
       ),
       customEvents: tPendingTranslation(
         'Contains custom events',
@@ -243,39 +246,42 @@ const ClientSessionMetadata: FC<ClientSessionMetadataProps> = ({ universeId, ses
           raqiTranslationDependencies,
         ),
       },
-      ...(metadata.funnelTags.length > 0
+      ...(metadata.funnelProgresses.length > 0
         ? [
             {
-              label: labels.funnelEvents,
-              value: metadata.funnelTags.join(', '),
+              label: labels.largestFunnelStep,
+              value: (
+                <ClientSessionStackedLines
+                  lines={metadata.funnelProgresses.map(toFunnelProgressLine)}
+                />
+              ),
             },
           ]
         : []),
-      ...(metadata.customTags.length > 0
+      ...(metadata.customEventNames.length > 0
         ? [
             {
               label: labels.customEvents,
-              value: metadata.customTags.join(', '),
+              value: (
+                <ClientSessionStackedLines lines={metadata.customEventNames.map(toPlainLine)} />
+              ),
             },
           ]
         : []),
-      ...(shouldShowPlayerSupportRequests
+      ...(shouldShowPlayerSupportRequests && metadata.playerSupportRequestIds.length > 0
         ? [
             {
               label: labels.playerSupportRequests,
-              value:
-                metadata.playerSupportRequestIds.length === 0
-                  ? formatClientSessionPlayerRequestIds(metadata.playerSupportRequestIds)
-                  : metadata.playerSupportRequestIds.map((id, index) => (
-                      <Fragment key={id}>
-                        {index > 0 && ', '}
-                        <CreatorDashboardLink
-                          href={dashboard.getPlayerSupportUrl(universeId, id)}
-                          target='_blank'>
-                          {id}
-                        </CreatorDashboardLink>
-                      </Fragment>
-                    )),
+              value: metadata.playerSupportRequestIds.map((id, index) => (
+                <Fragment key={id}>
+                  {index > 0 && ', '}
+                  <CreatorDashboardLink
+                    href={dashboard.getPlayerSupportUrl(universeId, id)}
+                    target='_blank'>
+                    {id}
+                  </CreatorDashboardLink>
+                </Fragment>
+              )),
             },
           ]
         : []),
@@ -318,8 +324,10 @@ const ClientSessionMetadata: FC<ClientSessionMetadataProps> = ({ universeId, ses
             <Fragment key={label}>
               {index > 0 && <Divider orientation='horizontal' />}
               <div className='flex items-start justify-between gap-medium'>
-                <span className='text-body-medium content-muted'>{label}</span>
-                <span className='text-label-medium content-emphasis text-align-x-right padding-top-xsmall'>
+                <span className='min-width-0 grow-1 shrink-1 basis-0 text-body-medium content-muted'>
+                  {label}
+                </span>
+                <span className='shrink-0 max-width-[60%] min-width-0 text-label-medium content-emphasis text-align-x-right padding-top-xsmall'>
                   {value}
                 </span>
               </div>
