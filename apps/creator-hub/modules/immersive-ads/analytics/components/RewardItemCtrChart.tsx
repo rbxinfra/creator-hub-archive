@@ -6,6 +6,7 @@ import type { FormattedText } from '@modules/analytics-translations/types';
 import FilterStringChoice from '@modules/charts-generic/components/FilterStringChoice';
 import AnalyticsConfigChart from '@modules/experience-analytics-shared/components/RAQIV2/AnalyticsConfigChart';
 import type { ArbitraryComponentConfig } from '@modules/experience-analytics-shared/components/RAQIV2/layout/AnalyticsArbitraryComponent';
+import { DeveloperProductNameMapProvider } from '@modules/experience-analytics-shared/context/DeveloperProductNameMapProvider';
 import type RAQIV2ChartContext from '@modules/experience-analytics-shared/types/RAQIV2ChartContext';
 import { brandUserSuppliedText } from '@modules/experience-analytics-shared/utils/metricLikeSemantics';
 import type { Placement } from '../../types/placementTypes';
@@ -86,13 +87,26 @@ export const RewardItemCtrChart = ({
     [formatPlacement, handlePlacementChange, placementIds, placementLabel, selectedPlacementId],
   );
 
+  // Names the chart lines, which would otherwise show the raw reward id.
+  const rewardNamesMap = useMemo(
+    () =>
+      new Map(
+        (selectedPlacement?.rewards ?? [])
+          .filter((reward) => reward.name !== '')
+          .map((reward) => [String(reward.productId), reward.name]),
+      ),
+    [selectedPlacement],
+  );
+
   return (
-    <AnalyticsConfigChart
-      chartKeyOrConfig={chartConfig}
-      chartContext={chartContext}
-      onSelectChartRegion={onSelectChartRegion}
-      chartControl={chartControl}
-    />
+    <DeveloperProductNameMapProvider namesMap={rewardNamesMap}>
+      <AnalyticsConfigChart
+        chartKeyOrConfig={chartConfig}
+        chartContext={chartContext}
+        onSelectChartRegion={onSelectChartRegion}
+        chartControl={chartControl}
+      />
+    </DeveloperProductNameMapProvider>
   );
 };
 

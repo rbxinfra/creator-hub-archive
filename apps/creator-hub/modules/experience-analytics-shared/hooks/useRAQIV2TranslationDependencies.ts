@@ -5,6 +5,7 @@ import useLocale from '@modules/charts-generic/context/useLocale';
 import { useAnnouncementNameMapFromContext } from '../context/AnnouncementNameMapProvider';
 import { useAvatarItemNamesMapFromContext } from '../context/AvatarItemNamesMapProvider';
 import { useCountryMapFromContext } from '../context/CountryMapProvider';
+import { useDeveloperProductNameMapFromContext } from '../context/DeveloperProductNameMapProvider';
 import { useLocaleMapFromContext } from '../context/LocaleMapProvider';
 import { useThumbnailUrlsMapFromContext } from '../context/ThumbnailUrlsMapProvider';
 import { useUniverseNameMapFromContext } from '../context/UniverseNameMapProvider';
@@ -19,6 +20,7 @@ const useRAQIV2TranslationDependencies = (): RAQIV2TranslationDependencies => {
   const { universeNamesMap } = useUniverseNameMapFromContext();
   const { avatarItemNamesMap } = useAvatarItemNamesMapFromContext();
   const { announcementNamesMap } = useAnnouncementNameMapFromContext();
+  const { developerProductNamesMap } = useDeveloperProductNameMapFromContext();
   const locale = useLocale();
 
   return useMemo(() => {
@@ -33,6 +35,7 @@ const useRAQIV2TranslationDependencies = (): RAQIV2TranslationDependencies => {
       universeNamesMap,
       avatarItemNamesMap,
       announcementNamesMap,
+      developerProductNamesMap,
       ready,
       locale,
     };
@@ -48,6 +51,7 @@ const useRAQIV2TranslationDependencies = (): RAQIV2TranslationDependencies => {
     universeNamesMap,
     avatarItemNamesMap,
     announcementNamesMap,
+    developerProductNamesMap,
     locale,
   ]);
 };

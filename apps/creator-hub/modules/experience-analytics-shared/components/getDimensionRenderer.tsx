@@ -14,7 +14,10 @@ import type {
   TranslationKey,
   TranslationKeyAndTagsToFormattedReactNode,
 } from '@modules/analytics-translations/types';
-import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
+import {
+  brandUntranslatableText,
+  translationKey,
+} from '@modules/analytics-translations/wrapperFunctions';
 import { formatShortDateTimeWithoutYear } from '@modules/charts-generic/charts/formatters/timeFormatters';
 import mapMemoizeSingleParamFunction from '@modules/clients/utils/mapMemoizeSingleParamFunction';
 import { Link } from '@modules/miscellaneous/components';
@@ -240,12 +243,13 @@ const timestampToNumericDate = (
   { value: day }: RAQIV2NonNullableBreakdownValue,
   { locale }: RAQIV2TranslationDependencies,
 ) => {
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- ADHOC-cleanup - pre-existing tech debt surfaced by PR #13823 (proxy-module cleanup)
-  return new Date(Number(day)).toLocaleString([locale, 'en-us'], {
-    year: 'numeric',
-    month: 'numeric',
-    day: 'numeric',
-  }) as FormattedText;
+  return brandUntranslatableText(
+    new Date(Number(day)).toLocaleString([locale, 'en-us'], {
+      year: 'numeric',
+      month: 'numeric',
+      day: 'numeric',
+    }),
+  );
 };
 
 const experienceEventStartTimeRenderer: RAQIV2DimensionRenderer = {
@@ -343,6 +347,22 @@ const announcementIdRenderer: RAQIV2DimensionRenderer = {
   getBreakdownValueTooltip: () => undefined,
 };
 
+// Reward ids are developer product ids. Surfaces that know their reward items
+// supply the names through `DeveloperProductNameMapProvider`; anywhere else the
+// value renders as it would with the default renderer.
+const adRewardIdDefaultRenderer = buildDimensionRendererWithNoPresetValue(
+  RAQIV2DimensionDisplayConfig[RAQIV2Dimension.AdRewardId].name,
+);
+const adRewardIdRenderer: RAQIV2DimensionRenderer = {
+  ...adRewardIdDefaultRenderer,
+  getBreakdownValueName: (breakdownValue, translationDependencies) => {
+    const productName = translationDependencies.developerProductNamesMap.get(breakdownValue.value);
+    return productName !== undefined && productName !== ''
+      ? brandUserSuppliedText(productName)
+      : adRewardIdDefaultRenderer.getBreakdownValueName(breakdownValue, translationDependencies);
+  },
+};
+
 const announcementPublishDateRenderer: RAQIV2DimensionRenderer = {
   name: translationKey('Label.Dimension.AnnouncementPublishDate', TranslationNamespace.Analytics),
   getBreakdownValueName: ({ value }, { locale }) => {
@@ -394,12 +414,13 @@ const workflowTypeRenderer: RAQIV2DimensionRenderer = {
   ...buildDimensionRendererWithNoPresetValue(
     translationKey('Label.Dimension.WorkflowType', TranslationNamespace.Analytics),
   ),
-  getBreakdownValueName: ({ value, displayValue }, { translate }) =>
-    // oxlint-disable-next-line typescript/prefer-nullish-coalescing typescript/no-unsafe-type-assertion
-    (displayValue ||
-      (workflowTypeTranslationKeys[value]
-        ? translate(workflowTypeTranslationKeys[value])
-        : value)) as FormattedText,
+  getBreakdownValueName: ({ value, displayValue }, { translate }) => {
+    if (displayValue !== undefined && displayValue !== '') {
+      return brandUntranslatableText(displayValue);
+    }
+    const workflowTypeKey = workflowTypeTranslationKeys[value];
+    return workflowTypeKey ? translate(workflowTypeKey) : brandUntranslatableText(value);
+  },
 };
 
 const build = (dimension: TRAQIV2Dimension): RAQIV2DimensionRenderer => {
@@ -412,6 +433,10 @@ const build = (dimension: TRAQIV2Dimension): RAQIV2DimensionRenderer => {
 
   if (dimension === RAQIV2Dimension.AnnouncementPublishDate) {
     return announcementPublishDateRenderer;
+  }
+
+  if (dimension === RAQIV2Dimension.AdRewardId) {
+    return adRewardIdRenderer;
   }
 
   if (dimension === RAQIV2Dimension.WorkflowType) {

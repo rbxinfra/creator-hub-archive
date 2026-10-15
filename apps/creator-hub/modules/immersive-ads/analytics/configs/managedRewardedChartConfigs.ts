@@ -66,9 +66,9 @@ const makeManagedRewardedCtrChartConfig = (benchmark: CtrBenchmarkBounds) =>
 // Developer product ids are positive, so filtering on this matches no rows.
 export const NO_REWARD_ID = '0';
 
-// The same CTR, one series per reward item. Series are labelled with the raw
-// reward id: the reward dimension has no server-side name lookup, and the shared
-// breakdown label lookups carry no developer product names.
+// The same CTR, one series per reward item. The reward dimension has no
+// server-side name lookup, so series show the raw reward id unless the chart is
+// rendered under a `DeveloperProductNameMapProvider` (see `RewardItemCtrChart`).
 //
 // `title` is a translated string because the chart title is not registered yet;
 // `titleLabel` renders ahead of `titleKey`, which stays as the fallback.
