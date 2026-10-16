@@ -240,8 +240,11 @@ const communicationSettingsFeature: Feature<CreationsFeatureSettings> = {
   nameKey: 'Heading.CommunicationSettings',
   path: '/communication-settings',
   sectionTitleKey: 'Heading.Access',
+  // When the Chat page is available, communication settings live under its Settings tab instead.
   isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
-    process.env.buildTarget !== 'luobu' && (settings?.canConfigure ?? false),
+    process.env.buildTarget !== 'luobu' &&
+    (settings?.canConfigure ?? false) &&
+    !(settings?.isPresetChatEnabled ?? false),
 };
 
 const matchmakingFeature: Feature<CreationsFeatureSettings> = {

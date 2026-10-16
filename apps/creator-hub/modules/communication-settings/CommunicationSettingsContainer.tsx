@@ -18,7 +18,13 @@ import useCommunicationSettingsQuery, {
   getCommunicationSettingsQueryKey,
 } from './hooks/useCommunicationSettingsQuery';
 
-const CommunicationSettingsContainer: FunctionComponent = () => {
+type CommunicationSettingsContainerProps = {
+  isEmbedded?: boolean;
+};
+
+const CommunicationSettingsContainer: FunctionComponent<CommunicationSettingsContainerProps> = ({
+  isEmbedded = false,
+}) => {
   const router = useRouter();
   const universeId = typeof router.query.id === 'string' ? router.query.id : '';
   const universeIdNumber = parseInt(universeId, 10);
@@ -134,6 +140,7 @@ const CommunicationSettingsContainer: FunctionComponent = () => {
     <div>
       <CommunicationSettingsForm
         universeId={universeIdNumber}
+        isEmbedded={isEmbedded}
         communicationSetting={data.communicationSetting}
         updateCommunicationSetting={putCommunicationSettings}
         showCrossServerChatSetting={data.showCrossServerChatSetting}

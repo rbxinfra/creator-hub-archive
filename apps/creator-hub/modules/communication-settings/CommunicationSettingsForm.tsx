@@ -12,6 +12,8 @@ import CommunicationSettingsContent from './CommunicationSettingsContent';
 
 type CommunicationSettingsFormProps = {
   universeId: number;
+  /** Renders as the Chat page's Settings tab instead of the standalone page. */
+  isEmbedded?: boolean;
   communicationSetting: AtfsCommunicationSetting; // for now we only support one setting: Profanity
   updateCommunicationSetting(value: AtfsCommunicationSetting): Promise<void>;
   /** Feature flag: when false, cross-server chat block is hidden and not saved. */
@@ -30,6 +32,7 @@ const CommunicationSettingsForm: FunctionComponent<
   React.PropsWithChildren<CommunicationSettingsFormProps>
 > = ({
   universeId,
+  isEmbedded = false,
   communicationSetting,
   updateCommunicationSetting,
   showCrossServerChatSetting = false,
@@ -129,9 +132,15 @@ const CommunicationSettingsForm: FunctionComponent<
   return (
     <CommunicationSettingsContent
       heading={
-        <h1 className='text-heading-large margin-none'>
-          {translate('Heading.CommunicationSettings')}
-        </h1>
+        isEmbedded ? (
+          <h2 className='text-heading-medium margin-none content-emphasis'>
+            {translate('Heading.Settings' /* TranslationNamespace.Navigation */)}
+          </h2>
+        ) : (
+          <h1 className='text-heading-large margin-none'>
+            {translate('Heading.CommunicationSettings')}
+          </h1>
+        )
       }
       showCrossServerChatSetting={showCrossServerChatSetting}
       allowCrossServerChat={allowCrossServerChat}

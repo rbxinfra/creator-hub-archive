@@ -1,16 +1,35 @@
 import type { FunctionComponent } from 'react';
 import { useCallback } from 'react';
-import { Divider, Tabs, TabsList, TabsTrigger } from '@rbx/foundation-ui';
-import { useTranslationWithNamespace } from '@rbx/intl';
+import { Tabs, TabsList, TabsTrigger } from '@rbx/foundation-ui';
+import { useTranslation } from '@rbx/intl';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import ChatTabOptions from '../enums/ChatTabOptions';
 
-const isChatTabOption = (value: unknown): value is ChatTabOptions =>
+export const isChatTabOption = (value: unknown): value is ChatTabOptions =>
   Object.values<unknown>(ChatTabOptions).includes(value);
 
 export const CHAT_TABS = [
-  { value: ChatTabOptions.QuickWords, labelKey: 'Label.QuickWords' },
+  {
+    value: ChatTabOptions.QuickWords,
+    labelKey: 'Label.QuickWords',
+    namespace: TranslationNamespace.PresetChat,
+  },
+  {
+    value: ChatTabOptions.CommunicationSettings,
+    labelKey: 'Heading.Settings',
+    namespace: TranslationNamespace.Navigation,
+  },
 ] as const;
+
+/**
+ * Communication Settings is unavailable on luobu, matching the gating of the standalone
+ * communication-settings left navigation feature.
+ */
+export const getVisibleChatTabs = () =>
+  CHAT_TABS.filter(
+    (tab) =>
+      tab.value !== ChatTabOptions.CommunicationSettings || process.env.buildTarget !== 'luobu',
+  );
 
 export interface ChatNavigationProps {
   onSelectTab: (value: ChatTabOptions) => void;
@@ -18,7 +37,8 @@ export interface ChatNavigationProps {
 }
 
 const ChatNavigation: FunctionComponent<ChatNavigationProps> = ({ onSelectTab, currentTab }) => {
-  const { translate } = useTranslationWithNamespace(TranslationNamespace.PresetChat);
+  const { translateWithNamespace } = useTranslation();
+  const visibleTabs = getVisibleChatTabs();
 
   const handleValueChange = useCallback(
     (value: string) => {
@@ -31,28 +51,25 @@ const ChatNavigation: FunctionComponent<ChatNavigationProps> = ({ onSelectTab, c
 
   // With a single tab there is nothing to switch between, so don't render the tab
   // bar at all.
-  if (CHAT_TABS.length <= 1) {
+  if (visibleTabs.length <= 1) {
     return null;
   }
 
   return (
-    <div>
-      <Tabs
-        value={currentTab}
-        onValueChange={handleValueChange}
-        size='Medium'
-        variant='Inlined'
-        fitBehavior='Fit'>
-        <TabsList>
-          {CHAT_TABS.map((tab) => (
-            <TabsTrigger key={tab.value} value={tab.value} className='text-body-medium'>
-              {translate(tab.labelKey)}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </Tabs>
-      <Divider />
-    </div>
+    <Tabs
+      value={currentTab}
+      onValueChange={handleValueChange}
+      size='Medium'
+      variant='Inlined'
+      fitBehavior='Fit'>
+      <TabsList>
+        {visibleTabs.map((tab) => (
+          <TabsTrigger key={tab.value} value={tab.value} className='padding-x-medium'>
+            {translateWithNamespace(tab.namespace, tab.labelKey)}
+          </TabsTrigger>
+        ))}
+      </TabsList>
+    </Tabs>
   );
 };
 
