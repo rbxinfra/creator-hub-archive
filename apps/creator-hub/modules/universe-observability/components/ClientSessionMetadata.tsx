@@ -295,7 +295,7 @@ const ClientSessionMetadata: FC<ClientSessionMetadataProps> = ({ universeId, ses
   const entries = buildEntries(data);
 
   return (
-    <div className='flex items-center gap-small'>
+    <div className='flex flex-col items-stretch medium:flex-row medium:items-center gap-small'>
       {isDetailsV2FlagReady && isDetailsV2Enabled && (
         <ClientSessionHeaderSourcesSheet universeId={universeId} sessionId={sessionId} />
       )}
@@ -307,6 +307,10 @@ const ClientSessionMetadata: FC<ClientSessionMetadataProps> = ({ universeId, ses
               data.placeId,
               data.jobId,
               true,
+              data.startedTime.getTime(),
+              data.durationMilliseconds == null
+                ? undefined
+                : data.startedTime.getTime() + data.durationMilliseconds,
             )}
             target='_blank'
             rel='noopener noreferrer'>

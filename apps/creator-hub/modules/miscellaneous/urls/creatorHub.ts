@@ -277,8 +277,22 @@ export const dashboard = {
     placeId: string,
     jobId: string,
     isObservabilityRoute = false,
-  ) =>
-    `${getServerManagementBaseUrl(universeId, isObservabilityRoute)}/${placeId}/servers/${jobId}/details`,
+    logStart?: number,
+    logEnd?: number,
+  ) => {
+    const params = new URLSearchParams();
+    if (logStart != null || logEnd != null) {
+      params.set('logRange', 'custom');
+    }
+    if (logStart != null) {
+      params.set('logStart', String(logStart));
+    }
+    if (logEnd != null) {
+      params.set('logEnd', String(logEnd));
+    }
+    const query = params.toString();
+    return `${getServerManagementBaseUrl(universeId, isObservabilityRoute)}/${placeId}/servers/${jobId}/details${query ? `?${query}` : ''}`;
+  },
   getClientSessionsUrl: (universeId: number) =>
     `/dashboard/creations/experiences/${universeId}/observability/client-sessions`,
   getClientSessionDetailsUrl: (universeId: number, sessionId: string) =>
