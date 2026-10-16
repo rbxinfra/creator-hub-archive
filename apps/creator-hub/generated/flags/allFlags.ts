@@ -647,7 +647,7 @@ export const generatedFlags = [
         name: 'isExperimentMetricsV2Enabled',
         defaultValue: false,
         valueType: 'boolean',
-        contextType: 'universe',
+        contextType: 'static',
       },
     },
     {

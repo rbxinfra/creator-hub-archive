@@ -118,7 +118,6 @@ const ExperimentationResultsTab: FC<ExperimentationResultsTabProps> = ({ experim
     (isExperimentationSegmentationEnabledFlagValue ?? false);
   const { ready: isMetricsV2FlagReady, value: isMetricsV2FlagValue } = useFlag(
     isExperimentMetricsV2EnabledFlag,
-    { universeId: resource.id },
   );
   const isMetricsV2Enabled = isMetricsV2FlagReady && (isMetricsV2FlagValue ?? false);
   const { experiment, isDataLoading: isExperimentLoading } = useExperiment({
