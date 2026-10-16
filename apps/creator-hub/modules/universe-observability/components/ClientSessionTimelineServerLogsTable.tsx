@@ -135,5 +135,6 @@ const ClientSessionTimelineServerLogsTable: FC<ClientSessionTimelineServerLogsTa
 };
 
 export default withNamespaceSwitchedTranslation(ClientSessionTimelineServerLogsTable, [
+  TranslationNamespace.Creations, // For stack traces open in studio button
   TranslationNamespace.ServerManagement,
 ]);

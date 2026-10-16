@@ -19,17 +19,6 @@ function stackFrameFunctionName(frame: StructuredStackFrame): string {
   // oxlint-disable-next-line no-underscore-dangle -- generated OpenAPI field is named `_function`
   return frame._function ?? '';
 }
-
-function formatStackFrameLabel(frame: StructuredStackFrame, lineLabel: string): string {
-  const functionName = stackFrameFunctionName(frame);
-  const scriptPath = frame.scriptPath ?? '';
-  let location = functionName;
-  if (scriptPath.length > 0) {
-    location = functionName.length > 0 ? `${scriptPath}.${functionName}` : scriptPath;
-  }
-  return [location, lineLabel].filter((part) => part.length > 0).join(', ');
-}
-
 function toEditPlaceRevisionParams(
   log: GameServerLog,
   frame: StructuredStackFrame,
@@ -69,6 +58,29 @@ const ServerLogRow: FunctionComponent<ServerLogRowProps> = ({
 }) => {
   const { translateWithNamespace } = useTranslation();
   const { unifiedLogger } = useUnifiedLoggerProvider();
+
+  const formatStackFrameLabel = (frame: StructuredStackFrame): string => {
+    const functionName = stackFrameFunctionName(frame);
+    const unknownLabel = translateWithNamespace(
+      'CreatorDashboard.ServerManagement',
+      'ServerDetailsPage.Logs.Unknown',
+    );
+    const filePath =
+      frame.scriptPath && frame.scriptPath.length > 0 ? frame.scriptPath : unknownLabel;
+    const lineNumber = frame.line != null && frame.line > 0 ? String(frame.line) : unknownLabel;
+    if (functionName.length === 0) {
+      return translateWithNamespace(
+        'CreatorDashboard.ServerManagement',
+        'ServerDetailsPage.Logs.LineNoFunction',
+        { filePath, lineNumber },
+      );
+    }
+    return translateWithNamespace(
+      'CreatorDashboard.ServerManagement',
+      'ServerDetailsPage.Logs.Line',
+      { filePath, lineNumber, functionName },
+    );
+  };
   const [isExpanded, setIsExpanded] = useState(false);
   const [isOverflowing, setIsOverflowing] = useState(false);
 
@@ -329,15 +341,7 @@ const ServerLogRow: FunctionComponent<ServerLogRowProps> = ({
                     {structuredFrames.length > 0 ? (
                       <div className='flex flex-col gap-xsmall'>
                         {structuredFrames.map((frame, index) => {
-                          const lineLabel =
-                            frame.line != null && frame.line > 0
-                              ? translateWithNamespace(
-                                  'CreatorDashboard.ServerManagement',
-                                  'ServerDetailsPage.Logs.Line',
-                                  { lineNumber: String(frame.line) },
-                                )
-                              : '';
-                          const label = formatStackFrameLabel(frame, lineLabel);
+                          const label = formatStackFrameLabel(frame);
                           const canOpen = toEditPlaceRevisionParams(log, frame) !== null;
                           const frameKey = `${frame.scriptPath ?? ''}:${frame.scriptUniqueId ?? ''}:${frame.line ?? ''}:${index}`;
                           const frameText = (

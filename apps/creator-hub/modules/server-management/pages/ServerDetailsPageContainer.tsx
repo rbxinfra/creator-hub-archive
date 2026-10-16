@@ -23,4 +23,7 @@ const ServerDetailsPageContainer: FunctionComponent = () => {
   );
 };
 
-export default withTranslation(ServerDetailsPageContainer, [TranslationNamespace.ServerManagement]);
+export default withTranslation(ServerDetailsPageContainer, [
+  TranslationNamespace.Creations, // For server logs stack traces to open in studio
+  TranslationNamespace.ServerManagement,
+]);

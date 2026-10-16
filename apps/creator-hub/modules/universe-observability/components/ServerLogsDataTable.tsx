@@ -81,16 +81,6 @@ export type ServerLogsDataTableProps = {
 
 const getRowId = (row: ServerLogRow): string => row.time.value;
 
-const formatStackFrameLabel = (frame: ServerLogStackFrame, lineLabel: string): string => {
-  const functionName = frame.functionName ?? '';
-  const scriptPath = frame.scriptPath ?? '';
-  let location = functionName;
-  if (scriptPath.length > 0) {
-    location = functionName.length > 0 ? `${scriptPath}.${functionName}` : scriptPath;
-  }
-  return [location, lineLabel].filter((part) => part.length > 0).join(', ');
-};
-
 /** The Studio task that opens a frame's script at its line, for a frame saved to the place. */
 const getStackFrameStudioParams = (
   log: ServerLog,
@@ -210,11 +200,6 @@ const ServerLogsDataTable: FC<ServerLogsDataTableProps> = ({
           TranslationNamespace.ServerManagement,
         ),
       ),
-      line: (lineNumber: number) =>
-        translate(
-          translationKey('ServerDetailsPage.Logs.Line', TranslationNamespace.ServerManagement),
-          { lineNumber: String(lineNumber) },
-        ),
       skippedBadge: (count: number) =>
         translate(
           translationKey(
@@ -258,6 +243,31 @@ const ServerLogsDataTable: FC<ServerLogsDataTableProps> = ({
     }),
     [tPendingTranslation, translate],
   );
+  const formatStackFrameLabel = useCallback(
+    (frame: ServerLogStackFrame): string => {
+      const functionName = frame.functionName ?? '';
+      const unknownLabel = translate(
+        translationKey('ServerDetailsPage.Logs.Unknown', TranslationNamespace.ServerManagement),
+      );
+      const filePath =
+        frame.scriptPath && frame.scriptPath.length > 0 ? frame.scriptPath : unknownLabel;
+      const lineNumber = frame.line != null && frame.line > 0 ? String(frame.line) : unknownLabel;
+      if (functionName.length === 0) {
+        return translate(
+          translationKey(
+            'ServerDetailsPage.Logs.LineNoFunction',
+            TranslationNamespace.ServerManagement,
+          ),
+          { filePath, lineNumber },
+        );
+      }
+      return translate(
+        translationKey('ServerDetailsPage.Logs.Line', TranslationNamespace.ServerManagement),
+        { filePath, lineNumber, functionName },
+      );
+    },
+    [translate],
+  );
   const rows = useMemo<AdaptiveDataTableExpandableRow<ServerLogRow, ServerLogDetailRow>[]>(() => {
     const rowIdOccurrences = new Map<string, number>();
     const toDetailRow = (label: string, value: string, content: ReactNode): ServerLogDetailRow => ({
@@ -300,10 +310,7 @@ const ServerLogsDataTable: FC<ServerLogsDataTableProps> = ({
         showStructuredStackTraces === true && log.structuredStackTrace.length > 0
           ? log.structuredStackTrace.map((frame) => {
               const studioParams = onOpenInStudio ? getStackFrameStudioParams(log, frame) : null;
-              const label = formatStackFrameLabel(
-                frame,
-                frame.line != null && frame.line > 0 ? labels.line(frame.line) : '',
-              );
+              const label = formatStackFrameLabel(frame);
               return { label, studioParams };
             })
           : [];
@@ -434,6 +441,7 @@ const ServerLogsDataTable: FC<ServerLogsDataTableProps> = ({
     });
   }, [
     columnLabels,
+    formatStackFrameLabel,
     labels,
     logs,
     onOpenInStudio,
