@@ -12,23 +12,29 @@ export type DevelopmentItemsSearchScope = {
   value: string;
 };
 
+export type DevelopmentItemsSearchScopeSuggestions = {
+  getLabel: (query: string, scope: DevelopmentItemsSearchScope) => string;
+  label: string;
+  onSelect: (scope: DevelopmentItemsSearchScope, query: string) => void;
+  scopes: readonly DevelopmentItemsSearchScope[];
+};
+
 export type DevelopmentItemsScopedSearchProps = {
   ariaLabel: string;
   clearLabel: string;
-  getSuggestionLabel: (query: string, scope: DevelopmentItemsSearchScope) => string;
   onChange: (value: string) => void;
   onClear: () => void;
   onCommit: (value: string) => void;
   onDismiss: () => void;
-  onSelectScope: (scope: DevelopmentItemsSearchScope, query: string) => void;
   placeholder: string;
-  scopes: readonly DevelopmentItemsSearchScope[];
-  suggestionsLabel: string;
+  /** Searches within one asset type at a time; Enter then picks the highlighted scope. */
+  scopeSuggestions?: DevelopmentItemsSearchScopeSuggestions;
   value: string;
 };
 
-const preventMouseDownDefault = (event: ReactMouseEvent<HTMLButtonElement>) =>
-  event.preventDefault();
+const preventMouseDownDefault = (event: ReactMouseEvent<HTMLElement>) => event.preventDefault();
+
+const EMPTY_SCOPES: readonly DevelopmentItemsSearchScope[] = [];
 
 type DevelopmentItemsScopeSuggestionProps = {
   id: string;
@@ -52,11 +58,12 @@ const DevelopmentItemsScopeSuggestion: FunctionComponent<DevelopmentItemsScopeSu
   }, [onSelect, scope]);
 
   return (
-    <button
+    // oxlint-disable-next-line jsx-a11y/click-events-have-key-events -- the combobox input owns the keyboard and moves the active option through aria-activedescendant.
+    <div
       aria-label={label}
       aria-selected={isSelected}
       className={clsx(
-        'flex items-center gap-medium width-full padding-x-medium padding-y-small stroke-none cursor-pointer text-align-x-left focus-visible:outline-focus',
+        'flex items-center gap-medium width-full padding-x-medium padding-y-small cursor-pointer text-align-x-left',
         isSelected ? 'bg-shift-200' : 'bg-none hover:bg-shift-100',
       )}
       id={id}
@@ -64,34 +71,33 @@ const DevelopmentItemsScopeSuggestion: FunctionComponent<DevelopmentItemsScopeSu
       onMouseDown={preventMouseDownDefault}
       // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- rich suggestions use the WAI-ARIA listbox option pattern and cannot use native <option>.
       role='option'
-      type='button'>
+      tabIndex={-1}>
       <span className='text-no-wrap text-truncate-split'>
         <span className='text-body-medium content-default'>{labelPrefix}</span>
         {scopeLabelStart >= 0 && (
           <span className='text-label-medium content-emphasis'>{scope.label}</span>
         )}
       </span>
-    </button>
+    </div>
   );
 };
 
 const DevelopmentItemsScopedSearch: FunctionComponent<DevelopmentItemsScopedSearchProps> = ({
   ariaLabel,
   clearLabel,
-  getSuggestionLabel,
   onChange,
   onClear,
   onCommit,
   onDismiss,
-  onSelectScope,
   placeholder,
-  scopes,
-  suggestionsLabel,
+  scopeSuggestions,
   value,
 }) => {
   const [isFocused, setIsFocused] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(0);
   const suggestionsId = useId();
+  const scopes = scopeSuggestions?.scopes ?? EMPTY_SCOPES;
+  const onSelectScope = scopeSuggestions?.onSelect;
   const trimmedValue = value.trim();
   const showSuggestions = isFocused && trimmedValue.length > 0 && scopes.length > 0;
   const activeSuggestionIndex = Math.min(selectedIndex, scopes.length - 1);
@@ -114,7 +120,7 @@ const DevelopmentItemsScopedSearch: FunctionComponent<DevelopmentItemsScopedSear
   }, []);
   const handleSelectSuggestion = useCallback(
     (scope: DevelopmentItemsSearchScope) => {
-      onSelectScope(scope, trimmedValue);
+      onSelectScope?.(scope, trimmedValue);
       setIsFocused(false);
     },
     [onSelectScope, trimmedValue],
@@ -166,10 +172,10 @@ const DevelopmentItemsScopedSearch: FunctionComponent<DevelopmentItemsScopedSear
     <div className='relative width-full'>
       <SearchInput
         aria-activedescendant={showSuggestions ? activeSuggestionId : undefined}
-        aria-autocomplete='list'
+        aria-autocomplete={scopeSuggestions == null ? undefined : 'list'}
         aria-controls={showSuggestions ? suggestionsId : undefined}
-        aria-expanded={showSuggestions}
-        aria-haspopup='listbox'
+        aria-expanded={scopeSuggestions == null ? undefined : showSuggestions}
+        aria-haspopup={scopeSuggestions == null ? undefined : 'listbox'}
         aria-label={ariaLabel}
         leadingIconName='icon-regular-magnifying-glass'
         onBlur={handleDismiss}
@@ -178,7 +184,7 @@ const DevelopmentItemsScopedSearch: FunctionComponent<DevelopmentItemsScopedSear
         onKeyDown={handleKeyDown}
         placeholder={placeholder}
         // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- SearchInput renders a native <input>; the role establishes the WAI-ARIA combobox pattern.
-        role='combobox'
+        role={scopeSuggestions == null ? 'searchbox' : 'combobox'}
         size='Medium'
         tabIndex={0}
         trailingIconNode={
@@ -197,18 +203,18 @@ const DevelopmentItemsScopedSearch: FunctionComponent<DevelopmentItemsScopedSear
         }
         value={value}
       />
-      {showSuggestions && (
+      {showSuggestions && scopeSuggestions != null && (
         <div
-          aria-label={suggestionsLabel}
+          aria-label={scopeSuggestions.label}
           className='absolute left-[0] right-[0] [top:calc(100%+4px)] [z-index:10] flex flex-col padding-y-small bg-surface-100 stroke-standard stroke-default radius-medium'
           id={suggestionsId}
           // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- rich suggestion content requires the WAI-ARIA listbox pattern and cannot use native <select>.
           role='listbox'>
           <span className='text-label-small content-muted padding-x-medium padding-y-small'>
-            {suggestionsLabel}
+            {scopeSuggestions.label}
           </span>
           {scopes.map((scope, index) => {
-            const label = getSuggestionLabel(trimmedValue, scope);
+            const label = scopeSuggestions.getLabel(trimmedValue, scope);
             return (
               <DevelopmentItemsScopeSuggestion
                 id={`${suggestionsId}-${index}`}

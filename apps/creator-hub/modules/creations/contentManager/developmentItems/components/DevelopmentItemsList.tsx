@@ -2,6 +2,8 @@ import type { FunctionComponent, MouseEvent } from 'react';
 import { memo, useCallback, useState } from 'react';
 import { getInternationalizedFormattedDate } from '@rbx/core';
 import {
+  Badge,
+  Link,
   Table,
   TableBody,
   TableCell,
@@ -10,6 +12,8 @@ import {
   TableRow,
   VisuallyHidden,
 } from '@rbx/foundation-ui';
+import type { TTableHeaderCellProps } from '@rbx/foundation-ui';
+import type { CreatorInventoryAssetType } from '@modules/clients/creatorInventory';
 import { useVisibleImpression } from '@modules/licenses/hooks/useVisibleImpression';
 import { toast } from '@modules/monetization-shared/snackbar/actions';
 import {
@@ -18,8 +22,12 @@ import {
   logDevelopmentItemsMenuAction,
 } from '../developmentItemsAnalytics';
 import {
+  getDevelopmentItemsColumnSortDirection,
+  getNextDevelopmentItemsColumnSort,
   hasDevelopmentItemThumbnail,
   type DevelopmentItemsInventoryItem,
+  type DevelopmentItemsSort,
+  type DevelopmentItemsSortColumn,
 } from '../developmentItemsInventoryUtils';
 import type { DevelopmentItemToolboxIds } from '../useDevelopmentItemToolboxIds';
 import DevelopmentItemActionsMenu, {
@@ -36,6 +44,7 @@ export type DevelopmentItemsListLabels = {
   assetId: string;
   assetIdCopied: string;
   assetIdWithValue: (assetId: number) => string;
+  assetType: string;
   dateCreated: string;
   lastUpdated: string;
   name: string;
@@ -43,8 +52,16 @@ export type DevelopmentItemsListLabels = {
   source: string;
 };
 
+export type DevelopmentItemsListSorting = {
+  getSortLabel: (sort: DevelopmentItemsSort) => string;
+  onSortChange: (sort: DevelopmentItemsSort) => void;
+  sort: DevelopmentItemsSort;
+};
+
 export type DevelopmentItemsListProps = {
   archivableAssetIds: ReadonlySet<number>;
+  /** Adds an asset type column with these translated labels. Omitted hides the column. */
+  getAssetTypeLabel?: (assetType: CreatorInventoryAssetType | undefined) => string;
   getConfigureAssetUrl: (item: DevelopmentItemsInventoryItem) => string;
   getSourceLabel: (item: DevelopmentItemsInventoryItem) => string;
   getItemUrl: (item: DevelopmentItemsInventoryItem) => string;
@@ -53,8 +70,25 @@ export type DevelopmentItemsListProps = {
   onArchiveStateChange: DevelopmentItemArchiveStateChangeHandler;
   onSelectItem: (item: DevelopmentItemsInventoryItem) => void;
   pagination: DevelopmentItemsPaginationProps;
+  /** Makes the date headers sort the inventory. Omitted where the API cannot order results. */
+  sorting?: DevelopmentItemsListSorting;
   thumbnailUrls: ReadonlyMap<number, string>;
   toolboxIdsByAssetId: ReadonlyMap<number, DevelopmentItemToolboxIds>;
+};
+
+const getColumnSortProps = (
+  sorting: DevelopmentItemsListSorting | undefined,
+  column: DevelopmentItemsSortColumn,
+): Pick<TTableHeaderCellProps, 'onSort' | 'sortDirection' | 'sortLabel'> => {
+  if (sorting == null) {
+    return {};
+  }
+  const nextSort = getNextDevelopmentItemsColumnSort(sorting.sort, column);
+  return {
+    onSort: () => sorting.onSortChange(nextSort),
+    sortDirection: getDevelopmentItemsColumnSortDirection(sorting.sort, column),
+    sortLabel: sorting.getSortLabel(nextSort),
+  };
 };
 
 const STICKY_ACTIONS_HEADER_CLASS =
@@ -64,6 +98,7 @@ const STICKY_ACTIONS_CELL_CLASS =
 const NO_WRAP_CELL_CLASS = 'text-no-wrap';
 
 type DevelopmentItemsListRowProps = {
+  getAssetTypeLabel?: (assetType: CreatorInventoryAssetType | undefined) => string;
   getConfigureAssetUrl: (item: DevelopmentItemsInventoryItem) => string;
   getSourceLabel: (item: DevelopmentItemsInventoryItem) => string;
   getItemUrl: (item: DevelopmentItemsInventoryItem) => string;
@@ -81,6 +116,7 @@ type DevelopmentItemsListRowProps = {
 
 const DevelopmentItemsListRow: FunctionComponent<DevelopmentItemsListRowProps> = memo(
   ({
+    getAssetTypeLabel,
     getConfigureAssetUrl,
     getSourceLabel,
     getItemUrl,
@@ -215,14 +251,23 @@ const DevelopmentItemsListRow: FunctionComponent<DevelopmentItemsListRowProps> =
             </span>
           </a>
         </TableCell>
+        {getAssetTypeLabel != null && (
+          <TableCell className={NO_WRAP_CELL_CLASS}>
+            <Badge label={getAssetTypeLabel(item.assetType)} size='Small' variant='Neutral' />
+          </TableCell>
+        )}
         <TableCell className={NO_WRAP_CELL_CLASS} onClick={handleNonNavigatingCellClick}>
-          <button
+          <Link
             aria-label={labels.assetIdWithValue(item.assetId)}
-            className='text-body-medium content-inherit bg-none stroke-none padding-none margin-none cursor-pointer [user-select:text] radius-small focus-visible:outline-focus'
+            as='button'
+            className='!content-inherit margin-none [user-select:text]'
+            color='Standard'
             onClick={handleCopyAssetId}
-            type='button'>
+            size='Medium'
+            underline='none'
+            variant='Inline'>
             {item.assetId}
-          </button>
+          </Link>
         </TableCell>
         <TableCell className={`relative ${NO_WRAP_CELL_CLASS}`}>
           <a
@@ -285,6 +330,7 @@ const DevelopmentItemsListRow: FunctionComponent<DevelopmentItemsListRowProps> =
 
 const DevelopmentItemsList: FunctionComponent<DevelopmentItemsListProps> = ({
   archivableAssetIds,
+  getAssetTypeLabel,
   getConfigureAssetUrl,
   getSourceLabel,
   getItemUrl,
@@ -293,6 +339,7 @@ const DevelopmentItemsList: FunctionComponent<DevelopmentItemsListProps> = ({
   onArchiveStateChange,
   onSelectItem,
   pagination,
+  sorting,
   thumbnailUrls,
   toolboxIdsByAssetId,
 }) => (
@@ -305,10 +352,21 @@ const DevelopmentItemsList: FunctionComponent<DevelopmentItemsListProps> = ({
         <TableHeader>
           <TableRow>
             <TableHeaderCell className={NO_WRAP_CELL_CLASS}>{labels.name}</TableHeaderCell>
+            {getAssetTypeLabel != null && (
+              <TableHeaderCell className={NO_WRAP_CELL_CLASS}>{labels.assetType}</TableHeaderCell>
+            )}
             <TableHeaderCell className={NO_WRAP_CELL_CLASS}>{labels.assetId}</TableHeaderCell>
             <TableHeaderCell className={NO_WRAP_CELL_CLASS}>{labels.source}</TableHeaderCell>
-            <TableHeaderCell className={NO_WRAP_CELL_CLASS}>{labels.dateCreated}</TableHeaderCell>
-            <TableHeaderCell className={NO_WRAP_CELL_CLASS}>{labels.lastUpdated}</TableHeaderCell>
+            <TableHeaderCell
+              className={NO_WRAP_CELL_CLASS}
+              {...getColumnSortProps(sorting, 'created')}>
+              {labels.dateCreated}
+            </TableHeaderCell>
+            <TableHeaderCell
+              className={NO_WRAP_CELL_CLASS}
+              {...getColumnSortProps(sorting, 'updated')}>
+              {labels.lastUpdated}
+            </TableHeaderCell>
             <TableHeaderCell className={STICKY_ACTIONS_HEADER_CLASS}>
               <VisuallyHidden>{labels.actions}</VisuallyHidden>
             </TableHeaderCell>
@@ -317,6 +375,7 @@ const DevelopmentItemsList: FunctionComponent<DevelopmentItemsListProps> = ({
         <TableBody>
           {items.map((item, index) => (
             <DevelopmentItemsListRow
+              getAssetTypeLabel={getAssetTypeLabel}
               getConfigureAssetUrl={getConfigureAssetUrl}
               getSourceLabel={getSourceLabel}
               getItemUrl={getItemUrl}

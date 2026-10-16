@@ -31,7 +31,10 @@ import type { DevelopmentItemsListLabels } from './components/DevelopmentItemsLi
 import DevelopmentItemsPagination from './components/DevelopmentItemsPagination';
 import type { DevelopmentItemsPaginationProps } from './components/DevelopmentItemsPagination';
 import DevelopmentItemsScopedSearch from './components/DevelopmentItemsScopedSearch';
-import type { DevelopmentItemsSearchScope } from './components/DevelopmentItemsScopedSearch';
+import type {
+  DevelopmentItemsSearchScope,
+  DevelopmentItemsSearchScopeSuggestions,
+} from './components/DevelopmentItemsScopedSearch';
 import DevelopmentItemsToolbar from './components/DevelopmentItemsToolbar';
 import InventoryFilterDropdown from './components/InventoryFilterDropdown';
 import {
@@ -61,6 +64,7 @@ import {
   isDevelopmentItemsSourceSelection,
   isDevelopmentItemsView,
   mergeOptimisticArchivedDevelopmentItems,
+  type DevelopmentItemsAssetTypesSelection,
   type DevelopmentItemsInventoryItem,
   type DevelopmentItemsSourceSelection,
   type DevelopmentItemsView,
@@ -113,7 +117,10 @@ export const isDevelopmentItemsInventoryAccessDenied = (error: unknown) =>
   getResponseFromError(error)?.status === StatusCodes.FORBIDDEN ||
   (typeof error === 'object' && error !== null && 'status' in error && error.status === 403);
 
+const EMPTY_ASSET_TYPES: DevelopmentItemsAssetTypesSelection = [];
+
 const DEFAULT_SHEET_FILTERS: DevelopmentItemsSheetFilters = {
+  assetTypes: EMPTY_ASSET_TYPES,
   showArchived: false,
   source: CreatorInventorySourceType.Created,
 };
@@ -158,6 +165,7 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
         item: translate('Label.AssetID'),
       }),
       assetIdWithValue: translations.assetIdWithValue,
+      assetType: translations.assetType,
       dateCreated: translations.dateCreated,
       lastUpdated: translations.lastUpdated,
       name: translations.name,
@@ -169,6 +177,7 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
       translations.actions,
       translations.assetId,
       translations.assetIdWithValue,
+      translations.assetType,
       translations.dateCreated,
       translations.inventorySource,
       translations.lastUpdated,
@@ -536,11 +545,6 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
   const handleDismissSearch = useCallback(() => {
     setSearchInput(query);
   }, [query]);
-  const getSuggestionLabel = useCallback(
-    (value: string, selectedScope: DevelopmentItemsSearchScope) =>
-      searchSuggestion(value, selectedScope.label),
-    [searchSuggestion],
-  );
   const handleSelectSearchScope = useCallback(
     (selectedScope: DevelopmentItemsSearchScope, value: string) => {
       if (!isDevelopmentItemsAssetType(selectedScope.value, isTextDocumentEnabled)) {
@@ -566,6 +570,20 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
     },
     [assetType, browseContext, isArchived, isTextDocumentEnabled, setIsArchived, updateQuery],
   );
+  const scopeSuggestions = useMemo<DevelopmentItemsSearchScopeSuggestions>(
+    () => ({
+      getLabel: (value, selectedScope) => searchSuggestion(value, selectedScope.label),
+      label: translations.searchWithinAssetType,
+      onSelect: handleSelectSearchScope,
+      scopes: scopedSearchOptions,
+    }),
+    [
+      handleSelectSearchScope,
+      scopedSearchOptions,
+      searchSuggestion,
+      translations.searchWithinAssetType,
+    ],
+  );
   const handleAssetTypeChange = useCallback(
     (value: string) => {
       if (isDevelopmentItemsAssetType(value, isTextDocumentEnabled)) {
@@ -582,8 +600,8 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
     [assetType, assetTypes, isArchived, isTextDocumentEnabled, setIsArchived, updateQuery],
   );
   const sheetFilters = useMemo<DevelopmentItemsSheetFilters>(
-    () => ({ showArchived: isArchived, source }),
-    [isArchived, source],
+    () => ({ assetTypes, showArchived: isArchived, source }),
+    [assetTypes, isArchived, source],
   );
   const updateSheetFilters = useCallback(
     (
@@ -625,6 +643,10 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
       }
     },
     [browseContext, isArchived, setIsArchived, source, updateQuery],
+  );
+  const sheetDefaultFilters = useMemo<DevelopmentItemsSheetFilters>(
+    () => ({ ...DEFAULT_SHEET_FILTERS, assetTypes }),
+    [assetTypes],
   );
   const applySheetFilters = useCallback(
     (filters: DevelopmentItemsSheetFilters) => {
@@ -812,7 +834,7 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
                 : undefined
             }
             closeLabel={translate('Action.Close')}
-            defaultFilters={DEFAULT_SHEET_FILTERS}
+            defaultFilters={sheetDefaultFilters}
             filters={sheetFilters}
             onFiltersChange={applySheetFilters}
             onOpen={handleOpenFilters}
@@ -827,15 +849,12 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
           <DevelopmentItemsScopedSearch
             ariaLabel={translations.search}
             clearLabel={translations.clearSearch}
-            getSuggestionLabel={getSuggestionLabel}
             onChange={handleSearchChange}
             onClear={handleClearSearch}
             onCommit={commitSearch}
             onDismiss={handleDismissSearch}
-            onSelectScope={handleSelectSearchScope}
             placeholder={translations.search}
-            scopes={scopedSearchOptions}
-            suggestionsLabel={translations.searchWithinAssetType}
+            scopeSuggestions={scopeSuggestions}
             value={searchInput}
           />
         }

@@ -4046,6 +4046,9 @@
 .\!content-emphasis {
   color: var(--color-content-emphasis) !important;
 }
+.\!content-inherit {
+  color: inherit !important;
+}
 .\!content-link {
   color: var(--color-content-link) !important;
 }

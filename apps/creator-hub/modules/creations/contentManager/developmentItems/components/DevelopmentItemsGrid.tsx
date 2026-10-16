@@ -1,6 +1,8 @@
 import type { FunctionComponent, MouseEvent } from 'react';
 import { memo, useCallback, useState } from 'react';
 import { getInternationalizedFormattedDate } from '@rbx/core';
+import { Badge } from '@rbx/foundation-ui';
+import type { CreatorInventoryAssetType } from '@modules/clients/creatorInventory';
 import { useVisibleImpression } from '@modules/licenses/hooks/useVisibleImpression';
 import {
   logDevelopmentItemClick,
@@ -20,6 +22,8 @@ import DevelopmentItemPackageBadge from './DevelopmentItemPackageBadge';
 
 export type DevelopmentItemsGridProps = {
   archivableAssetIds: ReadonlySet<number>;
+  /** Shows each item's asset type with these translated labels. Omitted hides the asset type. */
+  getAssetTypeLabel?: (assetType: CreatorInventoryAssetType | undefined) => string;
   getConfigureAssetUrl: (item: DevelopmentItemsInventoryItem) => string;
   getItemUrl: (item: DevelopmentItemsInventoryItem) => string;
   items: readonly DevelopmentItemsInventoryItem[];
@@ -33,6 +37,7 @@ export type DevelopmentItemsGridProps = {
 };
 
 type DevelopmentItemsGridItemProps = {
+  getAssetTypeLabel?: (assetType: CreatorInventoryAssetType | undefined) => string;
   getConfigureAssetUrl: (item: DevelopmentItemsInventoryItem) => string;
   getItemUrl: (item: DevelopmentItemsInventoryItem) => string;
   isArchivable: boolean;
@@ -49,6 +54,7 @@ type DevelopmentItemsGridItemProps = {
 
 const DevelopmentItemsGridItem: FunctionComponent<DevelopmentItemsGridItemProps> = memo(
   ({
+    getAssetTypeLabel,
     getConfigureAssetUrl,
     getItemUrl,
     isArchivable,
@@ -137,6 +143,9 @@ const DevelopmentItemsGridItem: FunctionComponent<DevelopmentItemsGridItemProps>
             <span className='text-body-medium content-emphasis text-no-wrap text-truncate-split width-full'>
               {item.name}
             </span>
+            {getAssetTypeLabel != null && (
+              <Badge label={getAssetTypeLabel(item.assetType)} size='Small' variant='Neutral' />
+            )}
             {timestamp != null && (
               <span className='text-body-small content-default text-no-wrap text-truncate-split width-full'>
                 {getInternationalizedFormattedDate(timestamp)}
@@ -172,6 +181,7 @@ const DevelopmentItemsGridItem: FunctionComponent<DevelopmentItemsGridItemProps>
 
 const DevelopmentItemsGrid: FunctionComponent<DevelopmentItemsGridProps> = ({
   archivableAssetIds,
+  getAssetTypeLabel,
   getConfigureAssetUrl,
   getItemUrl,
   items,
@@ -186,6 +196,7 @@ const DevelopmentItemsGrid: FunctionComponent<DevelopmentItemsGridProps> = ({
   <div className='grid gap-large width-full min-width-0 [grid-template-columns:repeat(auto-fill,minmax(min(150px,100%),1fr))]'>
     {items.map((item, index) => (
       <DevelopmentItemsGridItem
+        getAssetTypeLabel={getAssetTypeLabel}
         getConfigureAssetUrl={getConfigureAssetUrl}
         getItemUrl={getItemUrl}
         isArchivable={archivableAssetIds.has(item.assetId)}
