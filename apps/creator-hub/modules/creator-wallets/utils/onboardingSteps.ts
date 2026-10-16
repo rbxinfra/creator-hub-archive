@@ -76,6 +76,7 @@ const DestinationByPrerequisite: Record<KycPrerequisite, PrerequisiteDestination
   [KycPrerequisite.Age]: 'verifyInformation',
   [KycPrerequisite.Email]: 'verifyInformation',
   [KycPrerequisite.Terms]: 'termsAndConditions',
+  [KycPrerequisite.SanctionsScreening]: 'verifyInformation',
 };
 
 const getDestinationRank = (destination: PrerequisiteDestination) =>

@@ -8,6 +8,7 @@ import type {
   AcceptOnboardingTermsResponse,
   GetOnboardingRequirementsResponse,
   GetOnboardingStateResponse,
+  GetSanctionsScreeningResponse,
   GetWalletBalanceResponse,
   InitializeBeneficiaryEmbeddingRequest,
   InitializeBeneficiaryEmbeddingResponse,
@@ -18,9 +19,11 @@ import type {
   InitiateWithdrawalRequest,
   InitiateWithdrawalResponse,
   ListBeneficiariesResponse,
+  SanctionsScreeningSession,
   SaveBeneficiaryRequest,
   SelectOnboardingAccountTypeRequest,
   SelectOnboardingAccountTypeResponse,
+  StartSanctionsScreeningResponse,
   WalletBeneficiary,
   WalletTarget,
 } from './types';
@@ -34,6 +37,7 @@ export const creatorWalletsKeys = {
   onboardingState: (groupId?: string) =>
     ['creatorWallets', 'onboardingState', groupId ?? 'self'] as const,
   onboardingRequirements: () => ['creatorWallets', 'onboardingRequirements', 'self'] as const,
+  sanctionsScreening: () => ['creatorWallets', 'sanctionsScreening', 'self'] as const,
   walletBalance: (groupId?: string) =>
     ['creatorWallets', 'walletBalance', groupId ?? 'self'] as const,
   walletEarningsEstimate: (groupId?: string) =>
@@ -71,6 +75,11 @@ type OnboardingRequirementsQueryOptions = Omit<
   'queryKey' | 'queryFn'
 >;
 
+type SanctionsScreeningQueryOptions = Omit<
+  UseQueryOptions<GetSanctionsScreeningResponse, CreatorWalletsApiError>,
+  'queryKey' | 'queryFn'
+>;
+
 /**
  * Single source of truth for both the onboarding state oneof and the
  * eligibility verdict. The response carries `onboardingState` (the proto
@@ -99,6 +108,20 @@ export function useOnboardingRequirements(options?: OnboardingRequirementsQueryO
   return useQuery<GetOnboardingRequirementsResponse, CreatorWalletsApiError>({
     queryKey: creatorWalletsKeys.onboardingRequirements(),
     queryFn: ({ signal }) => client.getOnboardingRequirements({ signal }),
+    ...options,
+  });
+}
+
+/**
+ * The signed-in user's sanctions screening. Financial Platform can change it at
+ * any time, so it is refetched on every mount.
+ */
+export function useSanctionsScreening(options?: SanctionsScreeningQueryOptions) {
+  const client = useCreatorWalletsClient();
+
+  return useQuery<GetSanctionsScreeningResponse, CreatorWalletsApiError>({
+    queryKey: creatorWalletsKeys.sanctionsScreening(),
+    queryFn: ({ signal }) => client.getSanctionsScreening({ signal }),
     ...options,
   });
 }
@@ -194,6 +217,16 @@ type DeleteOnboardingDraftMutationOptions = Omit<
   'mutationFn'
 >;
 
+type StartSanctionsScreeningMutationOptions = Omit<
+  UseMutationOptions<StartSanctionsScreeningResponse, CreatorWalletsApiError>,
+  'mutationFn'
+>;
+
+type SanctionsScreeningEmbeddingMutationOptions = Omit<
+  UseMutationOptions<SanctionsScreeningSession, CreatorWalletsApiError>,
+  'mutationFn'
+>;
+
 /** Creates the onboarding draft, or updates its account type when one exists. */
 export function useSelectOnboardingAccountType(
   options?: SelectOnboardingAccountTypeMutationOptions,
@@ -245,6 +278,37 @@ export function useDeleteOnboardingDraft(options?: DeleteOnboardingDraftMutation
       () => queryClient.invalidateQueries({ queryKey: creatorWalletsKeys.onboardingState() }),
       options?.onSuccess,
     ),
+  });
+}
+
+/** Starts screening, or returns the current status when a screening already exists. */
+export function useStartSanctionsScreening(options?: StartSanctionsScreeningMutationOptions) {
+  const client = useCreatorWalletsClient();
+  const queryClient = useQueryClient();
+
+  return useMutation<StartSanctionsScreeningResponse, CreatorWalletsApiError>({
+    ...options,
+    mutationFn: () => client.startSanctionsScreening(),
+    onSuccess: withInvalidation(
+      () =>
+        Promise.all([
+          queryClient.invalidateQueries({ queryKey: creatorWalletsKeys.sanctionsScreening() }),
+          queryClient.invalidateQueries({ queryKey: creatorWalletsKeys.onboardingRequirements() }),
+        ]),
+      options?.onSuccess,
+    ),
+  });
+}
+
+/** Fetches a short-lived Persona session for the user's current screening. Never cached. */
+export function useInitializeSanctionsScreeningEmbedding(
+  options?: SanctionsScreeningEmbeddingMutationOptions,
+) {
+  const client = useCreatorWalletsClient();
+
+  return useMutation<SanctionsScreeningSession, CreatorWalletsApiError>({
+    mutationFn: () => client.initializeSanctionsScreeningEmbedding(),
+    ...options,
   });
 }
 

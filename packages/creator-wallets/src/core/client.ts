@@ -12,6 +12,7 @@
 import {
   CreatorWalletsAPIApi,
   type InitializeBeneficiaryEmbeddingResponse as GeneratedInitializeBeneficiaryEmbeddingResponse,
+  type InitializeSanctionsScreeningEmbeddingResponse,
   type SaveBeneficiaryResponse,
 } from '@rbx/client-creator-wallets-api/v1';
 import { Configuration, type ConfigurationParameters } from '@rbx/clients-core';
@@ -21,6 +22,7 @@ import type {
   AcceptOnboardingTermsResponse,
   GetOnboardingRequirementsResponse,
   GetOnboardingStateResponse,
+  GetSanctionsScreeningResponse,
   GetWalletBalanceResponse,
   GetWalletEarningsEstimateResponse,
   InitializeBeneficiaryEmbeddingRequest,
@@ -32,9 +34,11 @@ import type {
   InitiateWithdrawalRequest,
   InitiateWithdrawalResponse,
   ListBeneficiariesResponse,
+  SanctionsScreeningSession,
   SaveBeneficiaryRequest,
   SelectOnboardingAccountTypeRequest,
   SelectOnboardingAccountTypeResponse,
+  StartSanctionsScreeningResponse,
   WalletBeneficiary,
 } from './types';
 
@@ -66,6 +70,11 @@ export interface CreatorWalletsClient {
     request: AcceptOnboardingTermsRequest,
   ): Promise<AcceptOnboardingTermsResponse>;
   deleteOnboardingDraft(): Promise<object>;
+  /** Sanctions screening exists only for the signed-in user's own wallet. Responses must not be cached. */
+  getSanctionsScreening(init?: RequestInit): Promise<GetSanctionsScreeningResponse>;
+  /** Starts screening only when the user has no decision and no screening in progress. */
+  startSanctionsScreening(): Promise<StartSanctionsScreeningResponse>;
+  initializeSanctionsScreeningEmbedding(): Promise<SanctionsScreeningSession>;
   getWalletBalance(groupId?: string, init?: RequestInit): Promise<GetWalletBalanceResponse>;
   getWalletEarningsEstimate(
     groupId?: string,
@@ -144,6 +153,20 @@ function narrowSavedBeneficiary(response: SaveBeneficiaryResponse): WalletBenefi
   return beneficiary;
 }
 
+/**
+ * The inquiry ID and session token are handed straight to the Persona SDK, so
+ * a malformed response fails here rather than as an opaque SDK error.
+ */
+export function narrowSanctionsScreeningSession(
+  response: InitializeSanctionsScreeningEmbeddingResponse,
+): SanctionsScreeningSession {
+  const { inquiryId, sessionToken } = response;
+  if (!inquiryId || !sessionToken) {
+    throw new TypeError('InitializeSanctionsScreeningEmbedding returned an unexpected payload');
+  }
+  return { inquiryId, sessionToken };
+}
+
 export function createCreatorWalletsClient(
   options: CreatorWalletsClientOptions,
 ): CreatorWalletsClient {
@@ -180,6 +203,25 @@ export function createCreatorWalletsClient(
 
     deleteOnboardingDraft() {
       return wrapError(api.v1SelfOnboardingDraftDelete({}));
+    },
+
+    getSanctionsScreening(init) {
+      return wrapError(api.v1SelfOnboardingSanctionsScreeningGet({}, init));
+    },
+
+    startSanctionsScreening() {
+      return wrapError(
+        api.v1SelfOnboardingSanctionsScreeningstartPost({ startSanctionsScreeningRequest: {} }),
+      );
+    },
+
+    async initializeSanctionsScreeningEmbedding() {
+      const response = await wrapError(
+        api.v1SelfOnboardingSanctionsScreeningEmbeddinginitializePost({
+          initializeSanctionsScreeningEmbeddingRequest: {},
+        }),
+      );
+      return narrowSanctionsScreeningSession(response);
     },
 
     getWalletBalance(groupId, init) {

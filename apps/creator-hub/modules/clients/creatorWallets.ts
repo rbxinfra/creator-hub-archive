@@ -9,6 +9,7 @@ import {
   type CreatorWalletsClient,
   type GetOnboardingRequirementsResponse,
   type GetOnboardingStateResponse,
+  type GetSanctionsScreeningResponse,
   type GetWalletBalanceResponse,
   type GetWalletEarningsEstimateResponse,
   type InitializeBeneficiaryEmbeddingRequest,
@@ -20,8 +21,11 @@ import {
   type InitiateWithdrawalRequest,
   type InitiateWithdrawalResponse,
   type ListBeneficiariesResponse,
+  narrowSanctionsScreeningSession,
+  type SanctionsScreeningSession,
   type SaveBeneficiaryRequest,
   type SelectOnboardingAccountTypeResponse,
+  type StartSanctionsScreeningResponse,
   type WalletBeneficiary,
 } from '@rbx/creator-wallets/core';
 import { createClientConfiguration } from './utils/createClientConfiguration';
@@ -126,6 +130,25 @@ const creatorWalletsClient: CreatorWalletsClient = {
 
   deleteOnboardingDraft(): Promise<object> {
     return wrapError(api.v1SelfOnboardingDraftDelete({}));
+  },
+
+  getSanctionsScreening(init): Promise<GetSanctionsScreeningResponse> {
+    return wrapError(api.v1SelfOnboardingSanctionsScreeningGet({}, init));
+  },
+
+  startSanctionsScreening(): Promise<StartSanctionsScreeningResponse> {
+    return wrapError(
+      api.v1SelfOnboardingSanctionsScreeningstartPost({ startSanctionsScreeningRequest: {} }),
+    );
+  },
+
+  async initializeSanctionsScreeningEmbedding(): Promise<SanctionsScreeningSession> {
+    const response = await wrapError(
+      api.v1SelfOnboardingSanctionsScreeningEmbeddinginitializePost({
+        initializeSanctionsScreeningEmbeddingRequest: {},
+      }),
+    );
+    return narrowSanctionsScreeningSession(response);
   },
 
   getWalletBalance(groupId, init): Promise<GetWalletBalanceResponse> {

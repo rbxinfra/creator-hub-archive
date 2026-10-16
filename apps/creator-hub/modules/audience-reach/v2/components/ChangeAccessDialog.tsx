@@ -14,8 +14,6 @@ import {
 } from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { CircularProgress } from '@rbx/ui';
-import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
-import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { openDialog } from '@modules/monetization-shared/dialog/actions';
 import { useGetUniverseConfiguration } from '@modules/react-query/develop';
@@ -56,7 +54,6 @@ const ChangeAccessDialogContent = ({
 }: ChangeAccessDialogProps) => {
   const translation = useTranslation();
   const { translateWithNamespace, translateWithNamespaceHTML } = translation;
-  const { tPendingTranslation } = useTranslationWrapper(translation);
   const { data, isLoading, isError } = useGetUniverseConfiguration(universeId);
   const contentRatingQuery = useContentRatingDetails(universeId);
   const isContentMayVary = contentRatingQuery.data?.isContentMayVary === true;
@@ -102,17 +99,9 @@ const ChangeAccessDialogContent = ({
     'Label.AudiencePlaytesters',
   );
   const restrictedPublicLabel = isGroupOwned
-    ? tPendingTranslation(
-        'Group members',
-        'Checkbox label that limits experience access to members of the owning group.',
-        translationKey('Label.GroupMembers', TranslationNamespace.AudienceReach),
-      )
+    ? translateWithNamespace(TranslationNamespace.AudienceReach, 'Label.GroupMembers')
     : translateWithNamespace(TranslationNamespace.ConfigureItem, 'Label.AudienceFriends');
-  const limitToLabel = tPendingTranslation(
-    'Limit to:',
-    'Label above options that restrict who can access an experience.',
-    translationKey('Label.LimitTo', TranslationNamespace.AudienceReach),
-  );
+  const limitToLabel = translateWithNamespace(TranslationNamespace.AudienceReach, 'Label.LimitTo');
   const saveErrorLabel = translateWithNamespace(
     TranslationNamespace.AudienceReach,
     'Error.ChangeAccessFailed',

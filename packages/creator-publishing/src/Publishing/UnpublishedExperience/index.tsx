@@ -31,11 +31,7 @@ const UnpublishedExperience: FunctionComponent<TUnpublishedExperienceProps> = ({
       </div>
       <div className='padding-top-xlarge'>
         <Button type='button' variant='Emphasis' size='Medium' onClick={onOpenStudio}>
-          <Translate
-            translationKey='Action.OpenInStudio'
-            namespace={PublishingNamespace}
-            fallback='Open in Studio'
-          />
+          <Translate translationKey='Action.OpenInStudio' namespace={PublishingNamespace} />
         </Button>
       </div>
     </div>

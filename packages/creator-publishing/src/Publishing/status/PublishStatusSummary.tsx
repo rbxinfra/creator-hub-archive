@@ -224,7 +224,6 @@ const PublishStatusSummary: FunctionComponent<TPublishStatusSummaryProps> = ({
                 translationKey='Heading.ExperienceUnplayable'
                 namespace={PublishingNamespace}
                 args={{ experienceName: experience.name ?? '' }}
-                fallback={`${experience.name ?? ''} is unplayable.`}
               />
             ) : (
               translateWithNamespace(PublishingNamespace, headingKeys[variant], {
@@ -321,11 +320,7 @@ const PublishStatusSummary: FunctionComponent<TPublishStatusSummaryProps> = ({
       onManageAccess !== undefined &&
       !(isPrivate && isUnrated) ? (
         <Button type='button' variant='Standard' size='Medium' onClick={onManageAccess}>
-          <Translate
-            translationKey='Action.ManageAccess'
-            namespace={PublishingNamespace}
-            fallback='Manage access'
-          />
+          <Translate translationKey='Action.ManageAccess' namespace={PublishingNamespace} />
         </Button>
       ) : undefined}
       {!hideActions && useCreatorHubStatusLayout && isPrivate ? (
