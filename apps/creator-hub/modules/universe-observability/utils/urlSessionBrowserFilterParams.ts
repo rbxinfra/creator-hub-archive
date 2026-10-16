@@ -5,6 +5,7 @@ import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import { ClientSessionExitReason } from '../types/ClientSessionExitReason';
 import {
   DEFAULT_HAS_SESSION_LOG,
+  DateRangePreset,
   DateRangeSelectionSchema,
   SessionFilterFormSchema,
   SessionFilterNumericRangeSchema,
@@ -34,7 +35,7 @@ const CUSTOM_EVENT_NAME_QUERY_KEY = getQueryForDimension(RAQIV2Dimension.CustomE
 const PLATFORM_QUERY_KEY = getQueryForDimension(RAQIV2Dimension.Platform);
 const OPERATING_SYSTEM_QUERY_KEY = getQueryForDimension(RAQIV2Dimension.OperatingSystem);
 const HAS_PLAYER_SUPPORT_REQUEST_QUERY_KEY = 'filter_HasPlayerSupportRequest';
-const HAS_SESSION_LOG_QUERY_KEY = 'filter_HasSessionLog';
+export const HAS_SESSION_LOG_QUERY_KEY = 'filter_HasSessionLog';
 const DEVICE_RAM_MIN_QUERY_KEY = 'filter_DeviceRamMin';
 const DEVICE_RAM_MAX_QUERY_KEY = 'filter_DeviceRamMax';
 const DURATION_MIN_QUERY_KEY = 'filter_DurationMin';
@@ -46,6 +47,17 @@ const USED_MEMORY_MAX_QUERY_KEY = 'filter_UsedMemoryMax';
 const EXIT_REASON_QUERY_KEY = 'filter_ExitReason';
 const TRUE_QUERY_VALUE = 'true';
 const FALSE_QUERY_VALUE = 'false';
+const SESSION_IDS_QUERY_KEY = 'sessionIds';
+
+/** Comma-separated `sessionIds` query value, with empty segments removed. */
+export const parseSessionIdsQueryParam = (value: string | string[] | undefined): string[] =>
+  toStringList(value)
+    .flatMap((entry) => entry.split(','))
+    .map((sessionId) => sessionId.trim())
+    .filter((sessionId) => sessionId !== '');
+
+export const getSessionIdsFromQuery = (query: QueryRecord): string[] =>
+  parseSessionIdsQueryParam(query[SESSION_IDS_QUERY_KEY]);
 
 type UrlListField<TValue> = {
   readonly kind: 'list';
@@ -254,7 +266,7 @@ const DRAWER_QUERY_KEYS = SESSION_BROWSER_URL_FILTER_FIELDS.flatMap((field) => {
   }
   return [field.queryKey];
 });
-const MANAGED_QUERY_KEYS = [...DATE_RANGE_QUERY_KEYS, ...DRAWER_QUERY_KEYS];
+const MANAGED_QUERY_KEYS = [...DATE_RANGE_QUERY_KEYS, ...DRAWER_QUERY_KEYS, SESSION_IDS_QUERY_KEY];
 
 const parseListField = (
   field: UrlListField<string> | UrlListField<number>,
@@ -396,12 +408,13 @@ const writeBooleanField = (
   field: UrlBooleanField,
   filters: SessionFilters,
   queryParams: Record<string, QueryValue>,
+  writeDefault = false,
 ): void => {
   const value = filters[field.formKey] ?? field.defaultValue;
-  if (value === field.defaultValue) {
+  if (value === undefined || (!writeDefault && value === field.defaultValue)) {
     return;
   }
-  queryParams[field.queryKey] = value === true ? TRUE_QUERY_VALUE : FALSE_QUERY_VALUE;
+  queryParams[field.queryKey] = value ? TRUE_QUERY_VALUE : FALSE_QUERY_VALUE;
 };
 
 const writeRangeField = (
@@ -421,7 +434,10 @@ const writeRangeField = (
   }
 };
 
-const drawerFiltersToQueryParams = (filters: SessionFilters): Record<string, QueryValue> => {
+const drawerFiltersToQueryParams = (
+  filters: SessionFilters,
+  writeDefaultHasSessionLog = false,
+): Record<string, QueryValue> => {
   const queryParams: Record<string, QueryValue> = {};
   const hasPlaceIds = filters.placeIds !== undefined && filters.placeIds.length > 0;
   const hasFunnelName = filters.funnelName !== undefined && filters.funnelName !== '';
@@ -440,7 +456,12 @@ const drawerFiltersToQueryParams = (filters: SessionFilters): Record<string, Que
       return;
     }
     if (field.kind === 'boolean') {
-      writeBooleanField(field, filters, queryParams);
+      writeBooleanField(
+        field,
+        filters,
+        queryParams,
+        writeDefaultHasSessionLog && field.formKey === 'hasSessionLog',
+      );
       return;
     }
     writeRangeField(field, filters, queryParams);
@@ -452,24 +473,62 @@ const drawerFiltersToQueryParams = (filters: SessionFilters): Record<string, Que
 const sessionBrowserFiltersToQueryParams = (
   dateRange: DateRangeSelection,
   sessionFilters: SessionFilters,
-): Record<string, QueryValue> => ({
-  ...dateRangeToQueryParams(DateRangeSelectionSchema.parse(dateRange)),
-  ...drawerFiltersToQueryParams(SessionFilterFormSchema.parse(sessionFilters)),
-});
+): Record<string, QueryValue> => {
+  const parsedRange = DateRangeSelectionSchema.parse(dateRange);
+  const parsedFilters = SessionFilterFormSchema.parse(sessionFilters);
+  const sessionIds = parsedFilters.sessionIds ?? [];
+  const hasSessionIdList = sessionIds.length > 0;
+  // Last day is normally the absent default. An ID list's absent range means All, so Last day has
+  // to be written or choosing it leaves the URL on All.
+  const dateParams: Record<string, QueryValue> =
+    hasSessionIdList && parsedRange.preset === DateRangePreset.Last1Day
+      ? { rangeType: parsedRange.preset }
+      : dateRangeToQueryParams(parsedRange);
 
-/** URL query → validated date range and applied session filters. */
-export const urlParamsToSessionBrowserFilters = (query: QueryRecord) => ({
-  dateRange: urlParamsToDateRange(query),
-  ...parseDrawerFilters(query),
-});
+  return {
+    ...dateParams,
+    ...drawerFiltersToQueryParams(parsedFilters, hasSessionIdList),
+    ...(hasSessionIdList ? { [SESSION_IDS_QUERY_KEY]: sessionIds.join(',') } : {}),
+  };
+};
+
+export type SessionBrowserUrlFilters = SessionFilters & {
+  readonly dateRange: DateRangeSelection;
+};
 
 /**
- * Whether the URL query sets any session browser filter, the date range included.
+ * URL query → validated date range and applied session filters.
+ *
+ * An ID list defaults to every retained session: no time window, and no has-session-log
+ * restriction. `false` opts out of that restriction; the request omits the field rather than
+ * asking for sessions that have no log.
+ */
+export const urlParamsToSessionBrowserFilters = (query: QueryRecord): SessionBrowserUrlFilters => {
+  const sessionIds = getSessionIdsFromQuery(query);
+  const hasSessionIdList = sessionIds.length > 0;
+  const hasExplicitDateRange = DATE_RANGE_QUERY_KEYS.some((key) => query[key] !== undefined);
+  const dateRange: DateRangeSelection =
+    hasSessionIdList && !hasExplicitDateRange
+      ? { preset: DateRangePreset.All }
+      : urlParamsToDateRange(query);
+  const drawerFilters = parseDrawerFilters(query);
+  const filters: SessionFilters =
+    hasSessionIdList && query[HAS_SESSION_LOG_QUERY_KEY] === undefined
+      ? { ...drawerFilters, hasSessionLog: false, sessionIds }
+      : { ...drawerFilters, ...(hasSessionIdList ? { sessionIds } : {}) };
+
+  return { dateRange, ...filters };
+};
+
+/**
+ * Whether the URL query sets any session browser filter, the date range and `sessionIds` included.
  *
  * Tells a return through a link that dropped the filters (bare URL) apart from one that kept them,
  * like Back. Saved filters are only restored into the bare one; filters in the URL always win.
+ * `sessionIds` counts so a saved visit does not add a time window the link did not set.
  */
 export const hasSessionBrowserFilterParams = (query: QueryRecord): boolean =>
+  getSessionIdsFromQuery(query).length > 0 ||
   MANAGED_QUERY_KEYS.some((key) => query[key] !== undefined);
 
 /** Applied date range and session filters → URL query (shallow replace). */

@@ -61,6 +61,7 @@ const ClientSessionBrowserFilterChips: FC<ClientSessionBrowserFilterChipsProps> 
     minFpsLabel,
     usedMemoryLabel,
     exitReasonLabel,
+    sessionIdsLabel,
   } = useSessionBrowserFilterLabels();
   const { data: places = EMPTY_SESSION_PLACES } = useSessionPlacesWithVersions(universeId);
   const platformRenderer = getDimensionRenderer(RAQIV2Dimension.Platform);
@@ -130,6 +131,7 @@ const ClientSessionBrowserFilterChips: FC<ClientSessionBrowserFilterChipsProps> 
         minFpsLabel,
         usedMemoryLabel,
         exitReasonLabel,
+        sessionIdsLabel,
         formatPlaceIds,
         formatPlaceVersions,
         formatEventTags,
@@ -142,6 +144,7 @@ const ClientSessionBrowserFilterChips: FC<ClientSessionBrowserFilterChipsProps> 
       durationLabel,
       exitReasonLabel,
       filters,
+      sessionIdsLabel,
       formatExitReasons,
       formatOperatingSystems,
       formatPlaceIds,

@@ -31,6 +31,7 @@ export type SessionBrowserFilterChipLabels = {
   readonly minFpsLabel: string;
   readonly usedMemoryLabel: string;
   readonly exitReasonLabel: string;
+  readonly sessionIdsLabel: string;
   readonly formatPlaceIds: (placeIds: readonly string[]) => string;
   readonly formatPlaceVersions: (placeVersions: readonly number[]) => string;
   readonly formatEventTags: (tags: readonly string[]) => string;
@@ -87,6 +88,8 @@ const formatRangeChip = (
   return `${fieldLabel}: ${formatSessionBrowserNumericRangeChipValue(compacted)}`;
 };
 
+const formatSessionIds = (sessionIds: readonly string[]): string => sessionIds.join(', ');
+
 export const getSessionBrowserFilterChipDescriptors = (
   filters: SessionFilterFormValues,
   labels: SessionBrowserFilterChipLabels,
@@ -97,6 +100,11 @@ export const getSessionBrowserFilterChipDescriptors = (
       chips.push({ key, label });
     }
   };
+
+  pushChip(
+    'sessionIds',
+    formatListChip(labels.sessionIdsLabel, filters.sessionIds, formatSessionIds),
+  );
 
   pushChip('placeIds', formatListChip(labels.placeLabel, filters.placeIds, labels.formatPlaceIds));
   pushChip(
@@ -147,7 +155,7 @@ export const getSessionBrowserFilterChipDescriptors = (
 
 const omitDrawerField = (
   filters: SessionFilters,
-  key: SessionBrowserFilterChipKey,
+  key: keyof SessionFilterFormValues,
 ): SessionFilters => {
   const { [key]: _removed, ...rest } = filters;
   return rest;

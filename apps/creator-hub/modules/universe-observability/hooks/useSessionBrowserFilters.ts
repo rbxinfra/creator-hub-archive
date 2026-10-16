@@ -1,7 +1,6 @@
 import { useCallback, useMemo } from 'react';
 import { useRouter } from 'next/router';
 import {
-  DEFAULT_DATE_RANGE_SELECTION,
   SessionFilterFormSchema,
   type DateRangeSelection,
   type SessionFilters,
@@ -16,10 +15,7 @@ const useSessionBrowserFilters = (universeId: number) => {
   const router = useRouter();
 
   const browserFilters = useMemo(
-    () =>
-      router.isReady
-        ? urlParamsToSessionBrowserFilters(router.query)
-        : { dateRange: DEFAULT_DATE_RANGE_SELECTION },
+    () => urlParamsToSessionBrowserFilters(router.isReady ? router.query : {}),
     [router.isReady, router.query],
   );
   const { dateRange } = browserFilters;

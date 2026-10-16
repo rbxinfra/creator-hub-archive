@@ -191,11 +191,16 @@ const ClientSessionBrowserFilterDrawer: FC<ClientSessionBrowserFilterDrawerProps
   }, [filters.exitReasons, handleSubmit, onApply]);
 
   const handleReset = useCallback(() => {
+    const sessionIds = filters.sessionIds ?? [];
     reset({
       ...DEFAULT_SESSION_FILTER_FORM_VALUES,
       exitReasons: filters.exitReasons ?? [],
+      sessionIds,
+      // An ID list defaults to sessions with or without logs, even though the regular browser
+      // defaults to sessions that have logs.
+      hasSessionLog: sessionIds.length === 0,
     });
-  }, [filters.exitReasons, reset]);
+  }, [filters.exitReasons, filters.sessionIds, reset]);
 
   const actions = useMemo<readonly TriggerSheetAction[]>(
     () => [

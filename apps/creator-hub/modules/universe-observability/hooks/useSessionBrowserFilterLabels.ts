@@ -16,6 +16,7 @@ export type SessionBrowserFilterLabels = {
   readonly minFpsLabel: FormattedText;
   readonly usedMemoryLabel: FormattedText;
   readonly exitReasonLabel: FormattedText;
+  readonly sessionIdsLabel: FormattedText;
 };
 
 const useSessionBrowserFilterLabels = (): SessionBrowserFilterLabels => {
@@ -72,6 +73,11 @@ const useSessionBrowserFilterLabels = (): SessionBrowserFilterLabels => {
         'Exit reason',
         'Filter for how a client session ended.',
         translationKey('Label.ExitReason', TranslationNamespace.ServerManagement),
+      ),
+      sessionIdsLabel: tPendingTranslation(
+        'Session IDs',
+        'Filter chip listing the client session IDs the browser is limited to.',
+        translationKey('Label.SessionIds', TranslationNamespace.ServerManagement),
       ),
     }),
     [tPendingTranslation, translate],

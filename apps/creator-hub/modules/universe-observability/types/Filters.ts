@@ -167,9 +167,15 @@ const scaleRange = (range: SessionFilterNumericRange | undefined, factor: number
         max: range.max === undefined ? undefined : range.max * factor,
       });
 
-/** Session browser drawer fields, normalized into sparse applied-filter state. */
+/**
+ * Session browser filters, normalized into sparse applied-filter state.
+ *
+ * The drawer renders only the fields it owns. URL-only filters such as `sessionIds` still live in
+ * this shared state so chips, URL updates, and API options can treat every applied filter alike.
+ */
 export const SessionFilterFormSchema = z
   .object({
+    sessionIds: optionalArray(ClientSessionSchema.shape.id),
     placeIds: optionalSingle(z.string()),
     placeVersions: optionalSingle(z.number()),
     platforms: optionalArray(z.enum(Platform)),
@@ -214,6 +220,7 @@ export const EMPTY_SESSION_FILTER_NUMERIC_RANGE: SessionFilterNumericRange = {};
 export const DEFAULT_HAS_SESSION_LOG = true;
 
 export const DEFAULT_SESSION_FILTER_FORM_VALUES: SessionFilterFormValues = {
+  sessionIds: [],
   placeIds: [],
   placeVersions: [],
   funnelName: '',
@@ -231,18 +238,18 @@ export const DEFAULT_SESSION_FILTER_FORM_VALUES: SessionFilterFormValues = {
 };
 
 /**
- * `PlaySessionQueryPlaySessionsRequest` derived from the form schema: the date range and session
- * IDs come from outside the drawer, and only the rescaled fields are mapped here.
+ * `PlaySessionQueryPlaySessionsRequest` derived from the filter schema: the date range comes from
+ * outside the filters, and fields whose API names or units differ are mapped here.
  */
 export const SessionFilterOptionsSchema = SessionFilterFormSchema.and(
   z.object({
     startTime: z.date().optional(),
     endTime: z.date().optional(),
-    playSessionIds: optionalArray(ClientSessionSchema.shape.id),
   }),
 )
   .transform(
     ({
+      sessionIds,
       placeIds,
       placeVersions,
       durationMinutes,
@@ -254,6 +261,7 @@ export const SessionFilterOptionsSchema = SessionFilterFormSchema.and(
       const parsedPlaceIds = toPlaceIds(placeIds);
       return omitUndefined({
         ...queryOptions,
+        playSessionIds: sessionIds,
         // `false` would restrict results to sessions *without* a log; opting out means both.
         hasSessionLog: hasSessionLog === true ? true : undefined,
         placeIds: parsedPlaceIds,
