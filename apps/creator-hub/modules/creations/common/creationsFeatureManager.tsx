@@ -75,6 +75,7 @@ export type CreationsFeatureSettings = TSettings &
     isOwnershipTransferTarget: boolean;
     isUpdatedPublishingFlowEnabled: boolean;
     enableEnvironments: boolean;
+    isEnhancedAntiCheatEnabled: boolean;
   } & Pick<
     AnalyticsExperiencePermissions,
     'userCanViewAnalyticsForUniverse' | 'userCanManageAnalyticsAlertForUniverse'
@@ -778,6 +779,17 @@ const bansFeature: Feature<CreationsFeatureSettings> = {
   sectionTitleKey: 'Heading.Safety',
 };
 
+// The page is an analytics-only trust level breakdown, so it follows analytics access.
+const antiCheatFeature: Feature<CreationsFeatureSettings> = {
+  key: 'antiCheat',
+  nameKey: 'Heading.AntiCheat',
+  path: '/safety/anti-cheat',
+  sectionTitleKey: 'Heading.Safety',
+  isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
+    (settings?.isEnhancedAntiCheatEnabled ?? false) &&
+    (settings?.userCanViewAnalyticsForUniverse ?? false),
+};
+
 const safetyCollaboratorsFeature: Feature<CreationsFeatureSettings> = {
   key: 'safetyCollaborators',
   nameKey: 'Tab.Collaborators',
@@ -1032,7 +1044,7 @@ creationsFeatureManager.addFeature(engagementCategoryFeature);
 const safetyFeature: Feature<CreationsFeatureSettings> = {
   key: 'safetyCategory',
   nameKey: 'Heading.Safety',
-  subFeatures: [safetyOverviewFeature, bansFeature, safetyCollaboratorsFeature],
+  subFeatures: [safetyOverviewFeature, bansFeature, antiCheatFeature, safetyCollaboratorsFeature],
   isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
     safetyFeature.subFeatures
       ? isSomeSubFeaturesEnabled(safetyFeature.subFeatures, settings)

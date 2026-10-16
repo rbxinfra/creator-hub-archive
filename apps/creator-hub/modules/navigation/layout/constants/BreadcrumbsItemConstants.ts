@@ -1019,8 +1019,7 @@ export const RouterParseItemToBreadcrumbItemDetails: { [key: string]: Breadcrumb
     },
     breadcrumbType: BreadcrumbItemType.Advanced,
   },
-  // Links to /safety/bans, but the page is now "Moderation" (Bans + Anti-Cheat tabs),
-  // so the breadcrumb label matches the sidebar and page header.
+  // Links to /safety/bans, but the breadcrumb label matches the sidebar and page header.
   bans: {
     displayName: ({ translate }) => {
       return createNameWithTranslate({ key: 'Heading.Moderation' }, translate);
@@ -1030,12 +1029,11 @@ export const RouterParseItemToBreadcrumbItemDetails: { [key: string]: Breadcrumb
       return creatorHub.dashboard.getUserBansUrl(Number(getLinkPathParams.baseId));
     },
   },
-  // The Anti-Cheat tab lives under the same "Moderation" page as Bans, so its breadcrumb
-  // shows the same Heading.Moderation label. itemPathCheck renders it as the non-linked
-  // leaf when you're on the anti-cheat page.
+  // Safety > Anti-cheat is a standalone page. itemPathCheck renders it as the non-linked leaf
+  // when you're on the anti-cheat page.
   'anti-cheat': {
     displayName: ({ translate }) => {
-      return createNameWithTranslate({ key: 'Heading.Moderation' }, translate);
+      return createNameWithTranslate({ key: 'Heading.AntiCheat' }, translate);
     },
     breadcrumbType: BreadcrumbItemType.AntiCheat,
     getLinkPath: (getLinkPathParams) => {

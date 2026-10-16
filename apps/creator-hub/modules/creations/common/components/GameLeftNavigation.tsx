@@ -7,6 +7,7 @@ import { useFlag } from '@rbx/flags';
 import { useLocalization, useTranslation, withTranslation } from '@rbx/intl';
 import { useLocalStorage } from '@rbx/react-utilities';
 import { Divider, Grid } from '@rbx/ui';
+import { enhancedAntiCheatAccess as enhancedAntiCheatAccessFlag } from '@generated/flags/antiCheat';
 import { enableEnvironments as enableEnvironmentsFlag } from '@generated/flags/collaborativeTools';
 import {
   isAnalyticsAssistantChatEnabled as isAnalyticsAssistantChatEnabledFlag,
@@ -141,6 +142,12 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
   const { ready: isJourneysReady, value: isJourneysEnabledValue } = useFlag(isJourneysEnabledFlag, {
     universeId: gameDetails?.id ?? uninitializedUniverseId,
   });
+  const { ready: isEnhancedAntiCheatReady, value: isEnhancedAntiCheatEnabledValue } = useFlag(
+    enhancedAntiCheatAccessFlag,
+    {
+      universeId: gameDetails?.id ?? uninitializedUniverseId,
+    },
+  );
   const {
     ready: isLimitedAnalyticsAdminMonitoringNavigationReady,
     value: isLimitedAnalyticsAdminMonitoringNavigationEnabled,
@@ -204,6 +211,7 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
               isLeaderboardConfigsReady && isLeaderboardConfigsEnabledValue,
             isPresetChatEnabled: isPresetChatReady && isPresetChatEnabledValue,
             isJourneysEnabled: isJourneysReady && isJourneysEnabledValue,
+            isEnhancedAntiCheatEnabled: isEnhancedAntiCheatReady && isEnhancedAntiCheatEnabledValue,
             canViewMonitoringNavigation:
               analyticsUserPermissions.userCanViewAnalyticsForUniverse ||
               (isLimitedAnalyticsAdminMonitoringNavigationReady &&
@@ -320,6 +328,8 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
     isPresetChatEnabledValue,
     isJourneysReady,
     isJourneysEnabledValue,
+    isEnhancedAntiCheatReady,
+    isEnhancedAntiCheatEnabledValue,
     isLimitedAnalyticsAdminMonitoringNavigationReady,
     isLimitedAnalyticsAdminMonitoringNavigationEnabled,
     showVideoServiceDashboardReady,

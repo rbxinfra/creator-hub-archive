@@ -330,6 +330,8 @@ export const docs = {
   getCreatorStorePublishingUrl: () =>
     `${docSiteUrl}/production/creator-store#distribute-and-sell-assets`,
   getDecalReferenceUrl: () => `${docSiteUrl}/reference/engine/classes/Decal`,
+  getIntegrityServiceReferenceUrl: () =>
+    `${docSiteUrl}/reference/engine/classes/IntegrityService` as const,
   getOpenCloudReferenceUrl: () => `${docSiteUrl}/reference/cloud`,
   getAudioAssetsUrl: () => `${docSiteUrl}/building-and-visuals/audio/audio-assets`,
   getAssetsUrl: () => `${docSiteUrl}/projects/assets`,
