@@ -1,3 +1,5 @@
+'use memo';
+
 import { useMemo } from 'react';
 import type { ChartCardHeaderAction } from '@rbx/analytics-ui';
 import { useTranslation } from '@rbx/intl';

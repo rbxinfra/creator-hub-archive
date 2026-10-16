@@ -1,3 +1,5 @@
+'use memo';
+
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { captureException } from '@sentry/nextjs';
 import type { GenericChartState } from '@modules/charts-generic/charts/types/ChartTypes';

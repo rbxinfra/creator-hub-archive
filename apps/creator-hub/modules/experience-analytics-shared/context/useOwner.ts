@@ -1,3 +1,5 @@
+'use memo';
+
 import { useMemo } from 'react';
 import { useAuthentication } from '@modules/authentication/providers';
 import { OwnerType } from '@modules/clients/analytics';

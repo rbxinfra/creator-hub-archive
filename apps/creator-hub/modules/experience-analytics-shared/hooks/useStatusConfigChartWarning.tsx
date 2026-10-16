@@ -1,3 +1,5 @@
+'use memo';
+
 import type { ReactNode } from 'react';
 import React, { useMemo } from 'react';
 import type { TRAQIV2UIMetric } from '@rbx/creator-hub-analytics-config';

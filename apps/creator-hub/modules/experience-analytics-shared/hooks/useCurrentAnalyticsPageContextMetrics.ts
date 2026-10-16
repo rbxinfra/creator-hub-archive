@@ -1,3 +1,5 @@
+'use memo';
+
 import { useMemo } from 'react';
 import { RAQIV2Metric, RAQIV2UIMetric } from '@rbx/creator-hub-analytics-config';
 import type { TRAQIV2APIMetric } from '@rbx/creator-hub-analytics-config';

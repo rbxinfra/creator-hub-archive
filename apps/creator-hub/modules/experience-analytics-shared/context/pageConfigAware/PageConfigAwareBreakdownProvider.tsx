@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC } from 'react';
 /**
  * Layer 2: Page Config Aware Breakdown Provider

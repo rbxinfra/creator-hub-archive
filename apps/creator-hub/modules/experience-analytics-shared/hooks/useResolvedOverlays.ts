@@ -1,3 +1,5 @@
+'use memo';
+
 import { useMemo } from 'react';
 import type { TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
 import type { ChartType } from '@modules/charts-generic/charts/types/ChartTypes';

@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FunctionComponent } from 'react';
 import React, { useContext, createContext, useMemo } from 'react';
 import AnalyticsQueryParams from '@modules/charts-generic/enums/AnalyticsQueryParams';

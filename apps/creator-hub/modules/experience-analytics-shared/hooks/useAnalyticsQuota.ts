@@ -1,3 +1,5 @@
+'use memo';
+
 import { useCallback, useMemo } from 'react';
 import { SeriesDataTypes } from '@rbx/analytics-ui';
 import { RAQIV2MetricToSupportedDimensions } from '@rbx/creator-hub-analytics-config';

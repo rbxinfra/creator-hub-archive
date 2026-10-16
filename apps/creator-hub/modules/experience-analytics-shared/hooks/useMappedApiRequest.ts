@@ -1,3 +1,5 @@
+'use memo';
+
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { GenericChartState } from '@modules/charts-generic/charts/types/ChartTypes';
 import { getResponseFromError } from '@modules/clients/utils';

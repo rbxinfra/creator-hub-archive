@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FunctionComponent } from 'react';
 import React, { useContext, useMemo } from 'react';
 import type { TUseApiRequestOptions } from '../../hooks/useApiRequest';
@@ -27,6 +29,7 @@ const getAnalyticsApiDataProvider = <T,>() => {
     return data;
   };
 
+  // oxlint-disable-next-line unicorn/consistent-function-scoping -- each generated provider closes over its matching context
   const AnalyticsApiDataProvider: FunctionComponent<
     React.PropsWithChildren<AnalyticsApiDataProviderSpec<T>>
   > = ({ children, fetchApi, options }) => {

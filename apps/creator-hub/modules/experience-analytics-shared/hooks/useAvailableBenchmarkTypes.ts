@@ -1,3 +1,5 @@
+'use memo';
+
 import { useCallback, useMemo } from 'react';
 import { BenchmarkType } from '../constants/BenchmarkType';
 import { useCachedAnalyticsBenchmark } from '../context/AnalyticsBenchmarkProvider';

@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FunctionComponent } from 'react';
 import React, { createContext, useCallback, useMemo } from 'react';
 import { useAuthentication } from '@modules/authentication/providers';
@@ -20,7 +22,9 @@ export const CreatorResourceProvider: FunctionComponent<React.PropsWithChildren>
   const currentGroup = useCurrentGroup();
 
   const getChartResource = useCallback(() => {
-    const creatorId = override.ownerId || currentGroup?.id || user?.id || uninitializedCreatorId;
+    // An override id of 0 is not a real owner, so fall back to the current group or user.
+    const overrideOwnerId = override.ownerId === 0 ? undefined : override.ownerId;
+    const creatorId = overrideOwnerId ?? currentGroup?.id ?? user?.id ?? uninitializedCreatorId;
 
     let type = null;
     if (override.ownerType) {

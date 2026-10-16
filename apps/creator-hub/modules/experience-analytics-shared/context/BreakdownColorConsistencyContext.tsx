@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC } from 'react';
 import React, { useRef, useMemo, useState, useCallback, useEffect } from 'react';
 import { OrderedChartColors } from '@rbx/analytics-ui';

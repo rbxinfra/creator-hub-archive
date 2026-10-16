@@ -1,3 +1,5 @@
+'use memo';
+
 import { useMemo } from 'react';
 import { useRouter } from 'next/router';
 import { useLocalStorage } from '@rbx/react-utilities';

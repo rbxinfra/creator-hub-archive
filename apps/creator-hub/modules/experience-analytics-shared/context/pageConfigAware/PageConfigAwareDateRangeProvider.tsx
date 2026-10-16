@@ -1,3 +1,5 @@
+'use memo';
+
 /**
  * Layer 2: Page Config Aware Date Range Provider
  *

@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FunctionComponent } from 'react';
 import React, { useContext, createContext, useMemo } from 'react';
 import { Locale } from '@rbx/intl';

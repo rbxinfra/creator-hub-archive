@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FunctionComponent } from 'react';
 import React, { useContext } from 'react';
 import type { RecommendedEventsLiveStatsClientWrapper } from '@modules/clients/analytics';

@@ -1,3 +1,5 @@
+'use memo';
+
 import { useCallback, useMemo, useRef, useState } from 'react';
 import type { TRAQIV2Dimension, TRAQIV2UIMetric } from '@rbx/creator-hub-analytics-config';
 import {

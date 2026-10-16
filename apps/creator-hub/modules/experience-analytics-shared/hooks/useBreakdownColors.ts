@@ -1,3 +1,5 @@
+'use memo';
+
 import { useContext, useEffect, useLayoutEffect, useMemo, useSyncExternalStore } from 'react';
 import { OrderedChartColors, type ChartColor } from '@rbx/analytics-ui';
 import type { TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';

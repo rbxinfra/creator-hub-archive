@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FunctionComponent } from 'react';
 import React, { useContext, createContext } from 'react';
 import { useLocaleMapGivenCurrentLanguage } from '@modules/localization/localization/hooks/useLocaleMap';

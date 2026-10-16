@@ -1,3 +1,5 @@
+'use memo';
+
 import { useMemo } from 'react';
 import type { ChartIconName, TAnnotation } from '@rbx/analytics-ui';
 import { ChartColor } from '@rbx/analytics-ui';

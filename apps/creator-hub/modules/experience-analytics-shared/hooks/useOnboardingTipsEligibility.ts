@@ -1,3 +1,5 @@
+'use memo';
+
 import { useCallback, useMemo, useState } from 'react';
 import { modelHistoryClient } from '@modules/clients/analytics';
 import { featureKeyToStepKeyOrder, OnboardingFeatureKey } from '../constants/onboardingTipsConfigs';

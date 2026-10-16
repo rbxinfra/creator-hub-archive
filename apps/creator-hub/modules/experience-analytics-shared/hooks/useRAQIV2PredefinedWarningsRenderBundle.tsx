@@ -1,3 +1,5 @@
+'use memo';
+
 import type { ReactNode } from 'react';
 import React, { useMemo } from 'react';
 import { addDays } from '@rbx/core';
@@ -57,7 +59,7 @@ const useRAQIV2PredefinedWarningsRenderBundle = (
               <WarningIcon
                 fontSize='small'
                 color='inherit'
-                className='relative top-[2px] mr-2 align-text-bottom'
+                className='relative top-[2px] margin-right-small text-align-y-bottom'
               />{' '}
               {translate(RAQIV2PredefinedWarningTranslationKey[warning])}
             </span>
@@ -79,7 +81,7 @@ const useRAQIV2PredefinedWarningsRenderBundle = (
               <WarningIcon
                 fontSize='small'
                 color='inherit'
-                className='mr-[5px] align-text-bottom'
+                className='[margin-right:5px] text-align-y-bottom'
               />
               {translateHTML(RAQIV2PredefinedWarningTranslationKey[warning], [
                 {

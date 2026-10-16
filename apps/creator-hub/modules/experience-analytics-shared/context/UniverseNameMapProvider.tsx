@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FunctionComponent } from 'react';
 import React, { useContext, createContext, useState, useMemo, useCallback } from 'react';
 import developClient from '@modules/clients/develop';

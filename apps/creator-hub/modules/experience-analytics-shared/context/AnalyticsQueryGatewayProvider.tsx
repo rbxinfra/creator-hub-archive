@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC } from 'react';
 import React, { useCallback, useMemo } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -76,6 +78,29 @@ export const useUncachedAnalyticsQueryGateway = () => {
   return uncached;
 };
 
+type QueryFilter = NonNullable<AnalyticsQueryGatewayAPIQueryRequest['filter']>[number];
+
+const compareStringArrays = (left: readonly string[], right: readonly string[]): number => {
+  for (let index = 0; index < Math.min(left.length, right.length); index += 1) {
+    const comparison = left[index].localeCompare(right[index]);
+    if (comparison !== 0) {
+      return comparison;
+    }
+  }
+  return left.length - right.length;
+};
+
+const compareQueryFilters = (left: QueryFilter, right: QueryFilter): number => {
+  const dimensionComparison = left.dimension.localeCompare(right.dimension);
+  if (dimensionComparison !== 0) {
+    return dimensionComparison;
+  }
+  const operationComparison = (left.operation ?? '').localeCompare(right.operation ?? '');
+  return operationComparison !== 0
+    ? operationComparison
+    : compareStringArrays(left.values, right.values);
+};
+
 const getQueryKey = (request: AnalyticsQueryGatewayAPIQueryRequest) => {
   const {
     resource: unstableResource,
@@ -105,13 +130,11 @@ const getQueryKey = (request: AnalyticsQueryGatewayAPIQueryRequest) => {
     granularity,
     [...(unstableBreakdown ?? [])].sort(),
     [...(unstableFilter ?? [])]
-      .sort((left, right) =>
-        left.dimension < right.dimension ? -1 : left.dimension > right.dimension ? 1 : 0,
-      )
       .map((filter) => ({
         ...filter,
         values: [...filter.values].sort(),
-      })),
+      }))
+      .sort(compareQueryFilters),
     limit,
   ]);
 };

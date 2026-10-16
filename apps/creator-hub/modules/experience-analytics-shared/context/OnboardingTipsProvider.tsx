@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FunctionComponent, PropsWithChildren, RefObject } from 'react';
 import { createContext, useContext, useState, useMemo, useCallback, useRef } from 'react';
 import {

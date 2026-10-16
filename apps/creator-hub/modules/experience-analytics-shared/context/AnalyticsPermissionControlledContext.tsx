@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC } from 'react';
 import React from 'react';
 import { StatusCodes } from '@rbx/core';

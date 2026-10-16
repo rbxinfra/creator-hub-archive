@@ -1,3 +1,5 @@
+'use memo';
+
 import { useMemo, useEffect, useState } from 'react';
 import { RAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
 import ChartResourceType from '@modules/charts-generic/enums/ChartResourceType';
@@ -12,7 +14,7 @@ import { getAtomicMetricsFromMetricLike } from '../types/ComputedMetric';
 import type RAQIV2TableColumnSpec from '../types/RAQIV2TableColumnSpec';
 import useRAQIV2PredefinedWarningsRenderBundle from './useRAQIV2PredefinedWarningsRenderBundle';
 import useStatusConfigChartWarning from './useStatusConfigChartWarning';
-import useTimeSeriesAnnotations from './useTimeSeriesAnnotations';
+import { useTimeSeriesAnnotations } from './useTimeSeriesAnnotations';
 
 const useRAQIV2PredefinedWarnings = (chartSpecs: RAQIV2TableColumnSpec[]) => {
   const { resource } = chartSpecs[0];

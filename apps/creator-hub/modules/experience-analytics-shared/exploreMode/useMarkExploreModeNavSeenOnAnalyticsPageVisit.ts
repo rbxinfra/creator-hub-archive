@@ -1,3 +1,5 @@
+'use memo';
+
 import { useEffect } from 'react';
 import { useAuthentication } from '@modules/authentication/providers';
 import {

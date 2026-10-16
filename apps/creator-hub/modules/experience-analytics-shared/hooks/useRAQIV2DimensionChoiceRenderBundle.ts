@@ -1,3 +1,5 @@
+'use memo';
+
 import { useMemo, useCallback } from 'react';
 import {
   RAQIV2BreakdownValueOrder,

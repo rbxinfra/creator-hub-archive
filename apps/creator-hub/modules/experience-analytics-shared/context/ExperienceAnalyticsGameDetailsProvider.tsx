@@ -1,6 +1,9 @@
+'use memo';
+
 import type { FC } from 'react';
 import React, { useContext, useMemo } from 'react';
 import type { FormattedText } from '@modules/analytics-translations/types';
+import { brandUntranslatableText } from '@modules/analytics-translations/wrapperFunctions';
 import { uninitializedUniverseId } from '@modules/miscellaneous/common';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
 
@@ -15,7 +18,7 @@ export const ExperienceAnalyticsGameDetailsContext =
   React.createContext<ExperienceAnalyticsGameDetailsContextType>({
     universeId: uninitializedUniverseId,
     rootPlaceId: uninitializedUniverseId,
-    universeName: '' as FormattedText,
+    universeName: brandUntranslatableText(''),
     isLoadingGame: true,
   });
 
@@ -25,7 +28,7 @@ export const useExperienceAnalyticsGameDetails = (): ExperienceAnalyticsGameDeta
 
 const ExperienceAnalyticsGameDetailsProvider: FC<React.PropsWithChildren> = ({ children }) => {
   const { gameDetails, isLoadingGame } = useCurrentGame();
-  const universeName = (gameDetails?.name ?? '') as FormattedText;
+  const universeName = brandUntranslatableText(gameDetails?.name ?? '');
   const universeId = gameDetails?.id ?? uninitializedUniverseId;
   const rootPlaceId = gameDetails?.rootPlaceId ?? uninitializedUniverseId;
   const context = useMemo(() => {

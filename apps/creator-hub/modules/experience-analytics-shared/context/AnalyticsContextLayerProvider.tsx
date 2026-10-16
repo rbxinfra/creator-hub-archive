@@ -1,3 +1,5 @@
+'use memo';
+
 /**
  * Analytics Context Layer Provider
  *

@@ -1,3 +1,5 @@
+'use memo';
+
 import { useMemo } from 'react';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import type { TimeSeriesAnnotation } from '@modules/charts-generic/charts/types/Annotations';

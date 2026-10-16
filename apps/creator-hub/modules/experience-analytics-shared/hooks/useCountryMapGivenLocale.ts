@@ -1,3 +1,5 @@
+'use memo';
+
 import { useEffect, useMemo, useState } from 'react';
 import { toRobloxLocale, Locale } from '@rbx/intl';
 import type { CountryRegionsRequest } from '@modules/clients/countryRegions';
@@ -33,7 +35,7 @@ function useCountryMapGivenLocale(givenLocale: Locale | null): Map<string, strin
       }
     }
 
-    getLocalizedCountryNames();
+    void getLocalizedCountryNames();
   }, [getCountryRegionsRequest, locale]);
 
   return countryNamesMap;

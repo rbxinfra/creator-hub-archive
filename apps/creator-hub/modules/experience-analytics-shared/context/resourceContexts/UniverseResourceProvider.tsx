@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FunctionComponent } from 'react';
 import React, { createContext, useCallback, useMemo } from 'react';
 import ChartResourceType from '@modules/charts-generic/enums/ChartResourceType';

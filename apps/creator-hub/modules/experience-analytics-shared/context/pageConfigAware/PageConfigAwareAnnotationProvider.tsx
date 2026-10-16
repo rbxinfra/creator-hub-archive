@@ -1,3 +1,5 @@
+'use memo';
+
 /**
  * Layer 2: Page Config Aware Annotation Provider
  *

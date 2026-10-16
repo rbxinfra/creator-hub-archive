@@ -1,3 +1,5 @@
+'use memo';
+
 /**
  * Layer 1: Raw Analytics Query Params Provider
  *

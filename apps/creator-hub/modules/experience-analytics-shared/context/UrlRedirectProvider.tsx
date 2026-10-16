@@ -1,8 +1,10 @@
+'use memo';
+
 import type { ParsedUrlQuery } from 'node:querystring';
-import { parseUrl } from 'next/dist/shared/lib/router/utils/parse-url';
-import { useRouter } from 'next/router';
 import type { FC } from 'react';
-import React, { Fragment, useEffect } from 'react';
+import React, { useEffect } from 'react';
+import { useRouter } from 'next/router';
+import { parseUrl } from 'next/dist/shared/lib/router/utils/parse-url';
 import type { TUrlRedirectSetting } from '../constants/urlRedirectSettings';
 import urlRedirectSettings from '../constants/urlRedirectSettings';
 
@@ -23,7 +25,7 @@ const UrlRedirectProvider: FC<React.PropsWithChildren> = ({ children }) => {
     }
 
     if (!matchedUrlRedirectSetting.preserveQueryParams) {
-      router.push(newUrl);
+      void router.push(newUrl);
       return;
     }
 
@@ -33,7 +35,7 @@ const UrlRedirectProvider: FC<React.PropsWithChildren> = ({ children }) => {
       (param) => delete filteredRouterQuery[param],
     );
     const query: ParsedUrlQuery = { ...parsedUrl.query, ...filteredRouterQuery };
-    router.push({ ...parsedUrl, query });
+    void router.push({ ...parsedUrl, query });
   }, [router]);
 
   return <>{children}</>;

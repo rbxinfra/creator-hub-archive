@@ -1,3 +1,5 @@
+'use memo';
+
 import { useAnalyticsCurrentDateRangeBundle } from '@modules/charts-generic/context/AnalyticsQueryDateRangeBundleContext';
 import { getXAxisGranularity } from '@modules/charts-generic/enums/XAxisGranularity';
 

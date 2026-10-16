@@ -11,6 +11,8 @@ import { ThumbnailUrlsMapProvider } from '../context/ThumbnailUrlsMapProvider';
 import { UniverseNameMapProvider } from '../context/UniverseNameMapProvider';
 
 export const SharedAnalyticsPageProviders = ({ children }: { children: React.ReactNode }) => {
+  'use memo';
+
   return (
     <Authenticated>
       <LocaleProvider>

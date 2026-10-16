@@ -1,3 +1,5 @@
+'use memo';
+
 import { useCallback, useEffect, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {

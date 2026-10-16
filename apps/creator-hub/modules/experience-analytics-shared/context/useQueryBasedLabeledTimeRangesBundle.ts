@@ -1,3 +1,5 @@
+'use memo';
+
 import { useCallback, useMemo } from 'react';
 import AnalyticsQueryParams from '@modules/charts-generic/enums/AnalyticsQueryParams';
 import useQueryParams, { type TQueryParamValue } from '@modules/miscellaneous/hooks/useQueryParams';

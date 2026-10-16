@@ -1,3 +1,5 @@
+'use memo';
+
 import { createContext, useContext } from 'react';
 import { RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
 import emptyFunction from '../emptyFunction';

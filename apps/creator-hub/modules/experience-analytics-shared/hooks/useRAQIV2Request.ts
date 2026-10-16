@@ -1,3 +1,5 @@
+'use memo';
+
 import { useCallback, useMemo, useRef } from 'react';
 import type { ClientCacheStatus } from '../context/AnalyticsQueryGatewayProvider';
 import { useRAQIV2Client } from '../context/RAQIV2ClientProvider';

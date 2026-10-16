@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FunctionComponent } from 'react';
 import React, { useState, createContext, useContext, useCallback, useMemo, useRef } from 'react';
 import type { Watchlist, WatchlistType } from '@rbx/client-analytics-watchlists/v1';

@@ -1,3 +1,5 @@
+'use memo';
+
 import { useMemo } from 'react';
 import useAnalyticsAlertsListQuery from '@modules/experience-alerts/hooks/useAnalyticsAlertsListQuery';
 import type { TRAQIV2NumericUIMetric } from '../constants/AnalyticsMetricDisplayConfig';

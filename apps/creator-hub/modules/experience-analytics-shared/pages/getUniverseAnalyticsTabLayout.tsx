@@ -6,6 +6,8 @@ import { UniverseResourceProvider } from '../context/resourceContexts/UniverseRe
 import { SharedAnalyticsPageProviders } from './getSharedAnalyticsWrapper';
 
 export const UniverseAnalyticsTabLayoutProviders: FC<PropsWithChildren> = ({ children }) => {
+  'use memo';
+
   return (
     <SharedAnalyticsPageProviders>
       <AnalyticsContextLayerOuterProvider>

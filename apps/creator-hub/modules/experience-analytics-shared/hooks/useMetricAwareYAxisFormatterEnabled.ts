@@ -1,3 +1,5 @@
+'use memo';
+
 import { useFlag } from '@rbx/flags';
 import { isAnalyticsMetricAwareYAxisFormatterEnabled as isAnalyticsMetricAwareYAxisFormatterEnabledFlag } from '@generated/flags/creatorAnalytics';
 

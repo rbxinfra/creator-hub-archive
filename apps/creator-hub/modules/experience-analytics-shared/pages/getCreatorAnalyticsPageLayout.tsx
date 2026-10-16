@@ -7,6 +7,8 @@ import { CreatorResourceProvider } from '../context/resourceContexts/CreatorReso
 import getSharedAnalyticsWrapper from './getSharedAnalyticsWrapper';
 
 const CreatorAnalyticsPageLayoutProviders = ({ children }: { children: React.ReactNode }) => {
+  'use memo';
+
   // TODO(gperkins@20260115): Pull CreatorResourceProvider in to be a PageConfigAware provider DSA-5204
   return (
     <AnalyticsContextLayerOuterProvider>

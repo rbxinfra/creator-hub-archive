@@ -1,3 +1,5 @@
+'use memo';
+
 import { useQuery } from '@tanstack/react-query';
 import placeSafetyStatusApi from '@modules/clients/placeSafetyStatus';
 import { useExperienceAnalyticsGameDetails } from '../context/ExperienceAnalyticsGameDetailsProvider';

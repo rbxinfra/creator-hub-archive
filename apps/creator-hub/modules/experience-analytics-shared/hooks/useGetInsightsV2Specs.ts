@@ -1,3 +1,5 @@
+'use memo';
+
 import { useCallback } from 'react';
 import type { Insight } from '@modules/clients/analytics';
 import { InsightTypeV2 } from '@modules/clients/analytics';

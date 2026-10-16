@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC } from 'react';
 import React, { createContext, useContext, useMemo, useState, useCallback } from 'react';
 

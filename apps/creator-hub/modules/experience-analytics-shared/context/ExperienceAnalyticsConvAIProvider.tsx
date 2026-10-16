@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC, PropsWithChildren } from 'react';
 import { useCallback, useMemo } from 'react';
 import * as signalR from '@microsoft/signalr';

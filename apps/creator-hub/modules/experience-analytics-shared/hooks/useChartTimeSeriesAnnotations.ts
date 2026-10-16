@@ -1,3 +1,5 @@
+'use memo';
+
 import { useMemo } from 'react';
 import type { TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
 import type { TimeSeriesAnnotation } from '@modules/charts-generic/charts/types/Annotations';

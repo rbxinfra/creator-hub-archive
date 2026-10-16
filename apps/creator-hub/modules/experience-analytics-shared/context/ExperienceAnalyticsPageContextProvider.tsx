@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FunctionComponent } from 'react';
 import React from 'react';
 import { UniverseAnnotationsClientProvider } from '@modules/charts-generic/context/annotations/UniverseAnnotationsClientProvider';

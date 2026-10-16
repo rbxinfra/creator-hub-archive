@@ -1,3 +1,5 @@
+'use memo';
+
 import { createContext, useContext, useMemo } from 'react';
 import type { TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
 import type { ExperienceAnalyticsBreakdownBundle } from './useQueryBasedBreakdownBundle';

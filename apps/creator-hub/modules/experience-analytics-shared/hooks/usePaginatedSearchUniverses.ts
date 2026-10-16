@@ -1,3 +1,5 @@
+'use memo';
+
 import { useState, useCallback, useMemo } from 'react';
 import type { SearchUniversesResponse, Surface } from '@rbx/client-universes-api/v1';
 import { SearchCreatorType, SearchSortParameter, SortOrder } from '@rbx/client-universes-api/v1';

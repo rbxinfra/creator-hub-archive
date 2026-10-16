@@ -1,3 +1,5 @@
+'use memo';
+
 import { useMemo } from 'react';
 import type { RAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
 import type { RAQIV2BreakdownValue } from '@modules/clients/analytics';
@@ -14,16 +16,10 @@ const useRAQIV2ValidatedBreakdownValues = <T extends RAQIV2Dimension, TDimValues
 ): TValidatedRAQIV2BreakdownValue<T, TDimValues>[] => {
   const validatedBreakdownValues: TValidatedRAQIV2BreakdownValue<T, TDimValues>[] = useMemo(
     () =>
-      breakdownValues
-        .filter(
-          (value): value is RAQIV2BreakdownValue & { value: string } =>
-            value.dimension === dimension && value.value !== undefined,
-        )
-        .map((value) => ({
-          ...value,
-          dimension: value.dimension as T,
-          value: value.value as TDimValues,
-        })),
+      breakdownValues.filter(
+        (value): value is TValidatedRAQIV2BreakdownValue<T, TDimValues> =>
+          value.dimension === dimension && value.value !== undefined,
+      ),
     [breakdownValues, dimension],
   );
 

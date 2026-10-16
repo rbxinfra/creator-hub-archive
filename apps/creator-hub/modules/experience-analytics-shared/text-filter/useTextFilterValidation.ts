@@ -1,3 +1,5 @@
+'use memo';
+
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useDebouncedFunction } from '@modules/miscellaneous/hooks/useDebouncedFunction';
 import { useTextFilter } from './TextFilterContext';

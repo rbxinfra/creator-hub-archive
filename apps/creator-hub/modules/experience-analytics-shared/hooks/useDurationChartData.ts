@@ -1,3 +1,5 @@
+'use memo';
+
 import { useEffect, useMemo } from 'react';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import DurationChartExporter from '@modules/charts-generic/charts/exporters/DurationChartExporter';

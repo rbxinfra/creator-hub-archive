@@ -1,3 +1,5 @@
+'use memo';
+
 import { useCallback, useMemo } from 'react';
 import { subDays } from '@rbx/core';
 import {
@@ -17,6 +19,9 @@ import { snapToLatestEndTime, snapToLatestStartTime } from '../utils/snapToLates
 import useApiRequest from './useApiRequest';
 import { useUniverseResource } from './useChartResourceProvider';
 
+// Typed as string so the API's dimension name can be compared by exact equality.
+const placeVersionDimensionName: string = RAQIV2Dimension.PlaceVersion;
+
 const getNewestVersionFromResponse = (
   response: RAQIV2DimensionValuesResult | null | undefined,
 ): number | null => {
@@ -24,7 +29,7 @@ const getNewestVersionFromResponse = (
     return null;
   }
   const dimensionValues = response.values.find(
-    (v) => v.dimension && v.dimension.name && v.dimension.name === RAQIV2Dimension.PlaceVersion,
+    (v) => v.dimension && v.dimension.name && v.dimension.name === placeVersionDimensionName,
   )?.values;
   return (
     dimensionValues?.reduce<number | null>((currentMax, metricValue) => {

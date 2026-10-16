@@ -1,5 +1,7 @@
-import { useQuery } from '@tanstack/react-query';
+'use memo';
+
 import { useCallback } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import type { RobloxWebResponsesThumbnailsThumbnailResponse } from '@rbx/client-thumbnails/v1';
 import {
   V1AssetsGetFormatEnum,

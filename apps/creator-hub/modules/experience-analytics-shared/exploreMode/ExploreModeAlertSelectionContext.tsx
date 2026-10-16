@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC, PropsWithChildren } from 'react';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef } from 'react';
 import AnalyticsQueryParams from '@modules/charts-generic/enums/AnalyticsQueryParams';

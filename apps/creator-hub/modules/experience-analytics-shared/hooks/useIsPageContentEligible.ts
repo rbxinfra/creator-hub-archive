@@ -1,3 +1,5 @@
+'use memo';
+
 import RAQIV2EligibilityChecker from '../types/RAQIV2EligibilityChecker';
 import type { RAQIV2PageEligibilityConfig } from '../types/RAQIV2PageConfig';
 import { useAnalyticsExperiencePermissions } from './useAnalyticsPermissions';

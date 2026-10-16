@@ -1,3 +1,5 @@
+'use memo';
+
 import { useMemo } from 'react';
 
 const parseStringArray = <T extends string>(signature: string): readonly T[] => {

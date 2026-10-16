@@ -1,3 +1,5 @@
+'use memo';
+
 import { useCallback, useReducer, useMemo, useEffect, useState } from 'react';
 import { getResponseFromError } from '@modules/clients/utils';
 import { HttpStatusCodes } from '@modules/miscellaneous/common';
@@ -181,7 +183,7 @@ export type PaginatedRequestState<DataType> = {
 };
 
 const usePaginatedRequest = <RequestType, DataType>(
-  nonPaginatedRequest: NonPaginatedRequest<RequestType> | undefined,
+  nonPaginatedRequest: RequestType | undefined,
   fetchResponse: (request: RequestType) => Promise<PaginationResponse<DataType>>,
   initialPageSize: number | undefined,
   autoLoadAll?: boolean,
@@ -244,7 +246,7 @@ const usePaginatedRequest = <RequestType, DataType>(
       const paginatedRequest = {
         ...nonPaginatedRequest,
         ...paginationRequest,
-      } as RequestType;
+      };
 
       try {
         dispatch({ type: 'request', request: paginatedRequest });

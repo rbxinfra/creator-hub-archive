@@ -1,3 +1,5 @@
+'use memo';
+
 /**
  * Layer 2: Combined Page Config Aware Analytics Provider
  *

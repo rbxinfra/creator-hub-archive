@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC } from 'react';
 import React, { createContext, useContext } from 'react';
 import type { AnalyticsWatchlistsClient } from '@modules/clients/analytics/analyticsWatchlists';

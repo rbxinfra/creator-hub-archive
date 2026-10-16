@@ -1,3 +1,5 @@
+'use memo';
+
 import { useMemo } from 'react';
 import { RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
 import { useAnalyticsCurrentDateRangeBundle } from '@modules/charts-generic/context/AnalyticsQueryDateRangeBundleContext';
@@ -56,7 +58,7 @@ const useTimeAxisSpecFromChartContext = ({
         break;
       default: {
         const exhaustiveCheck: never = granularity;
-        throw new Error(`Unhandled granularity: ${exhaustiveCheck}`);
+        throw new Error(`Unhandled granularity: ${String(exhaustiveCheck)}`);
       }
     }
     return {

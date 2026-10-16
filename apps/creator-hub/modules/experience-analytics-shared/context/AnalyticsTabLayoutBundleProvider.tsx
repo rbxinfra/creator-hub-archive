@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FunctionComponent } from 'react';
 import React, { createContext, useContext, useMemo } from 'react';
 import AnalyticsQueryParams from '@modules/charts-generic/enums/AnalyticsQueryParams';
@@ -41,8 +43,7 @@ export function useAnalyticsEnumTabLayoutBundle<TTab extends string>(
 } {
   const { tabKeyRaw, onKnownTabChange } = useContext(AnalyticsTabLayoutBundleContext);
   return useMemo(() => {
-    const tabKeyTyped: TTab | null = tabKeyRaw as TTab | null;
-    const tabKey = tabKeyTyped && tabKeys.includes(tabKeyTyped) ? tabKeyTyped : null;
+    const tabKey = tabKeys.find((candidate) => candidate === tabKeyRaw) ?? null;
     const onTabChange = (tab: TTab) => onKnownTabChange(tab, tabKeys);
     return {
       tabKey: tabKey ?? tabKeys[0],

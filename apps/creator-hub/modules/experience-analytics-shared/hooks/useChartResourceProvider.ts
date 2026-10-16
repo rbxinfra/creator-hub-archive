@@ -1,3 +1,5 @@
+'use memo';
+
 import type { Context } from 'react';
 import { useContext, useMemo } from 'react';
 import ChartResourceType from '@modules/charts-generic/enums/ChartResourceType';
