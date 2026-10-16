@@ -369,6 +369,11 @@ const IphAgreementAlerts: React.FC<IphAgreementAlertsProps> = ({
   const { locale } = useLocalization();
   const { classes } = useStyles();
   const { logEvent } = useLicenseManagerLogger();
+  const dontAcceptLabel = tPendingTranslation(
+    "Don't accept",
+    'Button label for choosing not to accept.',
+    translationKey('Action.Reject', TranslationNamespace.AgreementsManager),
+  );
   const { ready: isImageAttachmentFlagReady, value: isImageAttachmentEnabled } = useFlag(
     isImageAttachmentEnabledInLicenseApplication,
   );
@@ -549,8 +554,8 @@ const IphAgreementAlerts: React.FC<IphAgreementAlertsProps> = ({
   let bodyText =
     content.bodyText === 'Message.DisputeAlertDescription'
       ? tPendingTranslation(
-          '{creatorName} disputed your license offer because "{disputeReason}". If you agree with their reasoning, you can accept the dispute or else you can reject the dispute.',
-          'Description alert text shown to rights holders when a Creator disputes their license offer for a stated reason',
+          '{creatorName} disputed your license offer because "{disputeReason}". If you agree with their reasoning, you can accept the dispute. If you do not agree, do not accept it.',
+          'Description alert text shown to rights holders when a creator disputes their license offer for a stated reason',
           translationKey('Message.DisputeAlertDescription', TranslationNamespace.AgreementsManager),
           bodyTranslationArgs,
         )
@@ -564,7 +569,37 @@ const IphAgreementAlerts: React.FC<IphAgreementAlertsProps> = ({
             ),
             bodyTranslationArgs,
           )
-        : translate(content.bodyText, bodyTranslationArgs);
+        : content.bodyText === 'Message.IphConditionalChangeRequestImplementedAlert'
+          ? tPendingTranslation(
+              "Review the changes, then accept or don't accept them.",
+              'Alert text prompting a rights holder to review and decide whether to accept changes made by a creator.',
+              translationKey(
+                'Message.IphConditionalChangeRequestImplementedAlert',
+                TranslationNamespace.AgreementsManager,
+              ),
+              bodyTranslationArgs,
+            )
+          : content.bodyText === 'Description.IphConditionalChangeRequestRejectedAlert'
+            ? tPendingTranslation(
+                'The change was not accepted by the rights holder.',
+                'Alert text shown when a rights holder did not accept a completed conditional change request.',
+                translationKey(
+                  'Description.IphConditionalChangeRequestRejectedAlert',
+                  TranslationNamespace.AgreementsManager,
+                ),
+                bodyTranslationArgs,
+              )
+            : content.bodyText === 'Description.ConditionalChangeRequestDisputedAlert'
+              ? tPendingTranslation(
+                  '{creatorName} disputed your conditional offer. If you agree with their reasoning, you can accept the dispute. If you do not agree, do not accept it.',
+                  'Alert text shown to rights holders when a creator disputes a conditional offer.',
+                  translationKey(
+                    'Description.ConditionalChangeRequestDisputedAlert',
+                    TranslationNamespace.AgreementsManager,
+                  ),
+                  bodyTranslationArgs,
+                )
+              : translate(content.bodyText, bodyTranslationArgs);
   if (content.bodyTextHasExternalInput) {
     bodyText = creatorNote;
   }
@@ -692,7 +727,7 @@ const IphAgreementAlerts: React.FC<IphAgreementAlertsProps> = ({
             color='inherit'
             size='small'
             onClick={handleRejectConditionalChangeRequest}>
-            {translate('Action.Reject')}
+            {dontAcceptLabel}
           </Button>
         </div>
       );

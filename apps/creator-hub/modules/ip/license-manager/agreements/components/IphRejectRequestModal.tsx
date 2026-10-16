@@ -41,6 +41,21 @@ const IphRejectRequestModal: React.FC<IphRejectRequestModalProps> = ({
   const { tPendingTranslation } = useTranslationWrapper(translation);
   const [moderationError, setModerationError] = useState<string | undefined>(undefined);
   const contentModerationMutation = useContentModerationMutation();
+  const dontAcceptRequestTitle = tPendingTranslation(
+    "Don't accept request?",
+    'Confirmation dialog title when a rights holder chooses not to accept a license request.',
+    translationKey('Heading.ConfirmRejectAgreement', TranslationNamespace.AgreementsManager),
+  );
+  const reasonForNotAcceptingLabel = tPendingTranslation(
+    'Reason for not accepting (optional)',
+    'Optional field label for feedback about why a rights holder did not accept a license request.',
+    translationKey('Label.RejectionReasonOptional', TranslationNamespace.AgreementsManager),
+  );
+  const dontAcceptLabel = tPendingTranslation(
+    "Don't accept",
+    'Button label for choosing not to accept.',
+    translationKey('Action.Reject', TranslationNamespace.AgreementsManager),
+  );
 
   const methods = useForm<IphRejectRequestFormData>({
     defaultValues: { feedback: '' },
@@ -97,12 +112,12 @@ const IphRejectRequestModal: React.FC<IphRejectRequestModalProps> = ({
       <DialogContent>
         <DialogBody className='flex flex-col gap-y-xsmall scroll-y min-height-[0px]'>
           <DialogTitle className='text-heading-small margin-y-none padding-bottom-xsmall'>
-            {translate('Heading.ConfirmRejectAgreement')}
+            {dontAcceptRequestTitle}
           </DialogTitle>
           <span className='text-body-medium content-default padding-bottom-small'>
             {tPendingTranslation(
-              'If you reject this license request, the creator will not receive permission to use the listed IP.',
-              'Confirmation warning before rejecting a creator’s license request.',
+              "If you don't accept this license request, the creator will not receive permission to use the listed IP.",
+              "Confirmation warning before a rights holder chooses not to accept a creator's license request.",
               translationKey(
                 'Message.ConfirmRejectAgreement',
                 TranslationNamespace.AgreementsManager,
@@ -133,7 +148,7 @@ const IphRejectRequestModal: React.FC<IphRejectRequestModalProps> = ({
 
             <div className='flex flex-col gap-y-xsmall'>
               <span className='text-label-medium padding-bottom-xsmall'>
-                {translate('Label.RejectionReasonOptional')}
+                {reasonForNotAcceptingLabel}
               </span>
               <FormProvider {...methods}>
                 <Controller
@@ -183,7 +198,7 @@ const IphRejectRequestModal: React.FC<IphRejectRequestModalProps> = ({
             loading={isSubmitting}
             variant='contained'
             color='destructive'>
-            {translate('Action.Reject')}
+            {dontAcceptLabel}
           </Button>
         </DialogFooter>
       </DialogContent>

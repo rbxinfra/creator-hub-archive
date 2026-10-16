@@ -50,7 +50,6 @@ const ExperienceSelector: FunctionComponent<ExperienceSelectorProps> = ({
   loadPageSize,
 }) => {
   const translation = useTranslation();
-  const { translate } = translation;
   const { tPendingTranslation } = useTranslationWrapper(translation);
   const { logOnce } = useLicenseManagerLoggerLogOnce();
   const logFailure = useLogCreatorLicenseRequestFailure();
@@ -65,6 +64,16 @@ const ExperienceSelector: FunctionComponent<ExperienceSelectorProps> = ({
     'Something went wrong while loading your experiences. Try again.',
     'Message shown when the creator license request flow cannot load experiences the creator can apply with.',
     translationKey('Message.CouldNotLoadExperiences', TranslationNamespace.Licenses),
+  );
+  const noExperiencesFoundTitle = tPendingTranslation(
+    'No games meet the license requirements',
+    'Empty-state title when a creator has no games that meet the selected license requirements.',
+    translationKey('Label.NoExperiencesFound', TranslationNamespace.Licenses),
+  );
+  const noExperiencesFoundDescription = tPendingTranslation(
+    'No games owned by the selected license owner meet the license requirements.',
+    'Empty-state description when a creator has no games that meet the selected license requirements.',
+    translationKey('Description.NoExperiencesFound', TranslationNamespace.Licenses),
   );
   const {
     classes: { borderContainer },
@@ -127,14 +136,14 @@ const ExperienceSelector: FunctionComponent<ExperienceSelectorProps> = ({
     return (
       <Flex classes={{ root: borderContainer }}>
         <EmptyState
-          title={translate('Label.NoExperiencesFound')}
-          description={translate('Description.NoExperiencesFound')}
+          title={noExperiencesFoundTitle}
+          description={noExperiencesFoundDescription}
           illustration='experiences'
           size='small'
         />
       </Flex>
     );
-  }, [translate, borderContainer]);
+  }, [borderContainer, noExperiencesFoundDescription, noExperiencesFoundTitle]);
 
   const handleFirstPageLoad = useCallback(
     (isEmpty: boolean) => {

@@ -50,6 +50,29 @@ const IphAgreementActions: React.FC<IphAgreementActionsProps> = ({ agreement }) 
   const { confirmWithLoading, confirmationContent } = useConfirmation();
   const [isChangeRequestDialogOpen, setIsChangeRequestDialogOpen] = useState(false);
   const [isRejectModalOpen, setIsRejectModalOpen] = useState(false);
+  const dontAcceptLabel = tPendingTranslation(
+    "Don't accept",
+    'Button label for choosing not to accept.',
+    translationKey('Action.Reject', TranslationNamespace.AgreementsManager),
+  );
+  const dontAcceptDisputeLabel = tPendingTranslation(
+    "Don't accept dispute",
+    'Button label for a rights holder choosing not to accept a creator dispute.',
+    translationKey('Action.RejectDispute', TranslationNamespace.AgreementsManager),
+  );
+  const dontAcceptDisputeTitle = tPendingTranslation(
+    "Don't accept dispute?",
+    'Confirmation dialog title when a rights holder chooses not to accept a creator dispute.',
+    translationKey('Heading.ConfirmRejectDispute', TranslationNamespace.AgreementsManager),
+  );
+  const dontAcceptConditionalOfferDisputeMessage = tPendingTranslation(
+    "If you don't accept the dispute, the conditional offer will be sent again.",
+    'Confirmation message when a rights holder chooses not to accept a dispute of a conditional offer.',
+    translationKey(
+      'Message.ConfirmRejectConditionalOfferDispute',
+      TranslationNamespace.AgreementsManager,
+    ),
+  );
 
   const approveMutation = useApproveLicenseApplicationMutation();
   const rejectMutation = useRejectLicenseApplicationMutation();
@@ -213,15 +236,15 @@ const IphAgreementActions: React.FC<IphAgreementActionsProps> = ({ agreement }) 
     const isConditionalOfferDisputeAlert = isConditionalOfferDispute;
 
     const [result, closeConfirmation] = await confirmWithLoading({
-      title: translate('Heading.ConfirmRejectDispute'),
+      title: dontAcceptDisputeTitle,
       description: isConditionalOfferDisputeAlert
-        ? translate('Message.ConfirmRejectConditionalOfferDispute')
+        ? dontAcceptConditionalOfferDisputeMessage
         : tPendingTranslation(
-            'Rejecting a dispute means the agreement will activate in 14 days unless the creator disputes again.',
-            'License agreement offers sent from a rights holder to a Creator can be disputed by the Creator. This text allows the rights holder to reject a dispute.',
+            "If you don't accept the dispute, the agreement will activate in 14 days unless the creator disputes again.",
+            'License agreement offers sent from a rights holder to a creator can be disputed by the creator. This text explains what happens when the rights holder does not accept a dispute.',
             translationKey('Message.ConfirmRejectDispute', TranslationNamespace.AgreementsManager),
           ),
-      primaryActionLabel: translate('Action.Reject'),
+      primaryActionLabel: dontAcceptLabel,
       isDangerous: true,
     });
 
@@ -317,7 +340,7 @@ const IphAgreementActions: React.FC<IphAgreementActionsProps> = ({ agreement }) 
           onClick={handleReject}
           disabled={isMutating}
           loading={isMutating}>
-          {translate('Action.Reject')}
+          {dontAcceptLabel}
         </Button>
       </>
     );
@@ -336,7 +359,7 @@ const IphAgreementActions: React.FC<IphAgreementActionsProps> = ({ agreement }) 
           color='secondary'
           onClick={handleRejectDispute}
           disabled={isMutating}>
-          {translate('Action.RejectDispute')}
+          {dontAcceptDisputeLabel}
         </Button>
       </>
     );

@@ -3,6 +3,8 @@ import { AgreementStatus, LicenseType } from '@rbx/client-content-licensing-api/
 import { Button as FoundationButton } from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { Typography, Tabs, Tab } from '@rbx/ui';
+import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
+import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { PageLoading } from '@modules/miscellaneous/components';
 import { Flex } from '@modules/miscellaneous/components/Flex';
 import { useQueryParams } from '@modules/miscellaneous/hooks';
@@ -50,11 +52,34 @@ function isAgreementDetailsTab(value: string | undefined): value is AgreementDet
 const IphAgreementDetailsContainer: React.FunctionComponent<IphAgreementDetailsContainerProps> = ({
   agreementId,
 }) => {
-  const { translate } = useTranslation();
+  const translation = useTranslation();
+  const { translate } = translation;
+  const { tPendingTranslation } = useTranslationWrapper(translation);
   const { logEvent } = useLicenseManagerLogger();
   const { enqueueErrorSnackbar, enqueueSuccessSnackbar } = useIpSnackbar();
   const { account } = useCurrentAccountContext();
   const accountId = account?.id;
+  const dontAcceptChangesDescription = tPendingTranslation(
+    "Don't accept changes made by the creator?",
+    'Confirmation message when a rights holder chooses not to accept changes made by a creator.',
+    translationKey(
+      'Description.IphConfirmRejectConditionalChangeRequest',
+      TranslationNamespace.AgreementsManager,
+    ),
+  );
+  const dontAcceptLabel = tPendingTranslation(
+    "Don't accept",
+    'Button label for choosing not to accept.',
+    translationKey('Action.Reject', TranslationNamespace.AgreementsManager),
+  );
+  const conditionalChangeNotAcceptedMessage = tPendingTranslation(
+    'Conditional offer change was not accepted',
+    'Success message after a rights holder chooses not to accept a conditional offer change.',
+    translationKey(
+      'Message.IphConditionalChangeRequestRejected',
+      TranslationNamespace.AgreementsManager,
+    ),
+  );
   const {
     confirmWithLoading: confirmMonetizationWithLoading,
     confirmationContent: monetizationConfirmationContent,
@@ -120,8 +145,8 @@ const IphAgreementDetailsContainer: React.FunctionComponent<IphAgreementDetailsC
   const handleRejectConditionalChangeRequest = useCallback(async () => {
     const [result, closeConfirmation] = await confirmConditionalChangeRequestWithLoading({
       title: '',
-      description: translate('Description.IphConfirmRejectConditionalChangeRequest'),
-      primaryActionLabel: translate('Action.Reject'),
+      description: dontAcceptChangesDescription,
+      primaryActionLabel: dontAcceptLabel,
       isDangerous: true,
     });
 
@@ -131,7 +156,11 @@ const IphAgreementDetailsContainer: React.FunctionComponent<IphAgreementDetailsC
 
     try {
       await rejectConditionalChangeRequestMutation.mutateAsync();
-      enqueueSuccessSnackbar('Message.IphConditionalChangeRequestRejected');
+      enqueueSuccessSnackbar(
+        'Message.IphConditionalChangeRequestRejected',
+        undefined,
+        conditionalChangeNotAcceptedMessage,
+      );
     } catch {
       enqueueErrorSnackbar();
     } finally {
@@ -139,10 +168,12 @@ const IphAgreementDetailsContainer: React.FunctionComponent<IphAgreementDetailsC
     }
   }, [
     confirmConditionalChangeRequestWithLoading,
+    conditionalChangeNotAcceptedMessage,
+    dontAcceptChangesDescription,
+    dontAcceptLabel,
     enqueueErrorSnackbar,
     enqueueSuccessSnackbar,
     rejectConditionalChangeRequestMutation,
-    translate,
   ]);
 
   const agreementDetailsRequest = useGetIphAgreementDetails({ agreementId });

@@ -104,13 +104,13 @@ const SelectApplyAsStep: FunctionComponent<SelectApplyAsStepProps> = ({
     translationKey('Message.CouldNotVerifyGroupOwnership', TranslationNamespace.Licenses),
   );
   const couldNotCheckEarningsTitle = tPendingTranslation(
-    "Couldn't check eligibility",
-    'Title shown when the creator license request flow cannot check Marketplace earnings eligibility.',
+    "Couldn't check Marketplace earnings",
+    'Title shown when the creator license request flow cannot check Marketplace earnings.',
     translationKey('Heading.CouldNotCheckEarnings', TranslationNamespace.Licenses),
   );
   const couldNotCheckEarningsMessage = tPendingTranslation(
     'Something went wrong while checking Marketplace earnings. Try again.',
-    'Message shown when the creator license request flow cannot check Marketplace earnings eligibility.',
+    'Message shown when the creator license request flow cannot check Marketplace earnings.',
     translationKey('Message.CouldNotCheckEarnings', TranslationNamespace.Licenses),
   );
 
@@ -173,7 +173,7 @@ const SelectApplyAsStep: FunctionComponent<SelectApplyAsStepProps> = ({
           data-testid='apply-as-eligibility-requirements'>
           <Typography variant='h6' component='h2' color='primary'>
             {tPendingTranslation(
-              'Your account and groups you own have been filtered to match the following eligibility requirements:',
+              'Your account and groups you own have been filtered to match the following license requirements:',
               'Heading above the pre-filtered list of accounts and groups on the license target select step.',
               translationKey(
                 'Label.LicenseOwnerEligibilityRequirements',
@@ -207,8 +207,8 @@ const SelectApplyAsStep: FunctionComponent<SelectApplyAsStepProps> = ({
       {currentCreator == null ? (
         <Alert variant='Feedback' severity='Error' hasCloseAffordance={false}>
           {tPendingTranslation(
-            'None of your accounts or groups meet the eligibility requirements',
-            'Error shown when none of the user or group accounts available as a license owner meet the license eligibility requirements.',
+            'None of your accounts or groups meet the license requirements',
+            'Error shown when none of the user or group accounts available as a license owner meet the license requirements.',
             translationKey(
               'Message.NoAccountsMatchEligibilityRequirements',
               TranslationNamespace.Licenses,

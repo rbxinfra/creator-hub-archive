@@ -30,7 +30,7 @@ import { JsonLd } from '../components/JsonLd';
 import LicensesList from '../components/LicensesList';
 import ShowcaseContentCarousel from '../components/ShowcaseContentCarousel';
 import ThumbnailCarousel from '../components/ThumbnailCarousel';
-import useGetIPListing from '../hooks/useGetIPListing';
+import { useGetIPListing } from '../hooks/useGetIPListing';
 import useGetPublicListingShowcaseContent from '../hooks/useGetPublicListingShowcaseContent';
 import useGetShowcaseExperienceDetails from '../hooks/useGetShowcaseExperienceDetails';
 import { useVisibleImpression } from '../hooks/useVisibleImpression';
@@ -98,6 +98,11 @@ const ListingDetailsContainer: FunctionComponent<ListingDetailsContainerProps> =
   const { status } = useRobloxAuthentication();
   const { ready: isShowcaseExperiencesFlagReady, value: isShowcaseExperiencesEnabled } = useFlag(
     isShowcaseExperiencesEnabledFlag,
+  );
+  const requestLicenseHeading = tPendingTranslation(
+    'Request a license',
+    'Section heading above the licenses available on an IP listing details page.',
+    translationKey('Heading.RequestALicense', TranslationNamespace.Licenses),
   );
   const spotlightedCreationsLabel = tPendingTranslation(
     'Featured creations',
@@ -473,7 +478,7 @@ const ListingDetailsContainer: FunctionComponent<ListingDetailsContainerProps> =
           )}
         <Grid item padding={0.5}>
           <Typography variant='h5' data-testid='explore-listing-details-licenses-heading'>
-            {translate('Heading.Licenses')}
+            {requestLicenseHeading}
           </Typography>
         </Grid>
         <Grid item>

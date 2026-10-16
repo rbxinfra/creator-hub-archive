@@ -196,15 +196,46 @@ const AgreementActivityStepper: FunctionComponent<AgreementActivityStepperProps>
           );
           const isRegisteredRevenueTarget =
             activity.transition === AgreementTransition.RegisterRevenueTarget;
+          const activityTranslationArgs = {
+            creator: creatorName
+              ? getCreatorDisplayName(creatorType, creatorName)
+              : translate('Label.Creator'),
+            ipListing: listingName ?? translate('Label.IpHolder'),
+            date: formatDate(getSpecificActivityExpireDate(activity), locale ?? Locale.English),
+          };
           const activityLabel = isRegisteredRevenueTarget
             ? getRegisteredRevenueTargetLabel(activityLabelKey)
-            : translate(activityLabelKey, {
-                creator: creatorName
-                  ? getCreatorDisplayName(creatorType, creatorName)
-                  : translate('Label.Creator'),
-                ipListing: listingName ?? translate('Label.IpHolder'),
-                date: formatDate(getSpecificActivityExpireDate(activity), locale ?? Locale.English),
-              });
+            : activityLabelKey === 'Label.ActivityIphRejectedDispute'
+              ? tPendingTranslation(
+                  'Dispute not accepted by {ipListing}',
+                  'Agreement activity label shown when a rights holder did not accept a creator dispute.',
+                  translationKey(
+                    'Label.ActivityIphRejectedDispute',
+                    TranslationNamespace.AgreementsManager,
+                  ),
+                  activityTranslationArgs,
+                )
+              : activityLabelKey === 'Label.ActivityIphRejectedRequest'
+                ? tPendingTranslation(
+                    'License request was not accepted by {ipListing}',
+                    'Agreement activity label shown when a rights holder did not accept a creator license request.',
+                    translationKey(
+                      'Label.ActivityIphRejectedRequest',
+                      TranslationNamespace.AgreementsManager,
+                    ),
+                    activityTranslationArgs,
+                  )
+                : activityLabelKey === 'Label.ActivityIphRejectedConditionalChangeRequest'
+                  ? tPendingTranslation(
+                      'Change not accepted by {ipListing}',
+                      'Agreement activity label shown when a rights holder did not accept a completed conditional change request.',
+                      translationKey(
+                        'Label.ActivityIphRejectedConditionalChangeRequest',
+                        TranslationNamespace.AgreementsManager,
+                      ),
+                      activityTranslationArgs,
+                    )
+                  : translate(activityLabelKey, activityTranslationArgs);
           const showNotes = shouldShowAgreementActivityNotesSection(
             activity,
             resolvedRegisteredRevenueTarget != null,

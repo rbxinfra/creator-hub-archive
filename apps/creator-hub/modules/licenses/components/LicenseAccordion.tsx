@@ -78,6 +78,11 @@ const LicenseAccordion: FunctionComponent<LicenseAccordionProps> = ({
   const translation = useTranslation();
   const { translate, translateWithNamespace } = translation;
   const { tPendingTranslation } = useTranslationWrapper(translation);
+  const sendRequestLabel = tPendingTranslation(
+    'Send request',
+    'Button label for starting a license request.',
+    translationKey('Button.RequestLicense', TranslationNamespace.Licenses),
+  );
   const { classes } = useStyles();
   const { isFetched } = useSettings();
   const { ready: isInGameSalesLicensingFlagReady, value: inGameSalesLicensingFlagValue } = useFlag(
@@ -348,7 +353,7 @@ const LicenseAccordion: FunctionComponent<LicenseAccordionProps> = ({
                       href: LICENSE_APPLY_HREF(listingId, licenseId, undefined, router.query),
                     }
                   : { onClick: () => login() })}>
-                {translate('Button.RequestLicense')}
+                {sendRequestLabel}
               </Button>
             </Grid>
             <Grid item>

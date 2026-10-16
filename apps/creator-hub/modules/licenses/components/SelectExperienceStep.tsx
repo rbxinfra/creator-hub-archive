@@ -69,6 +69,11 @@ const SelectExperienceStep: FunctionComponent<SelectExperienceStepProps> = ({
     'Message shown when the creator license request flow cannot load the groups the signed-in user belongs to.',
     translationKey('Message.CouldNotLoadGroups', TranslationNamespace.Licenses),
   );
+  const licenseRequirementsDescription = tPendingTranslation(
+    'Games have been filtered to match the following license requirements:',
+    'Heading above the games that meet the selected license requirements.',
+    translationKey('Description.SelectExperience', TranslationNamespace.Licenses),
+  );
 
   useLogCreatorLicenseRequestFailureOnce(isGroupsError ? groupsError : null, {
     step: CreatorLicenseRequestFailureStep.SelectExperience,
@@ -148,7 +153,7 @@ const SelectExperienceStep: FunctionComponent<SelectExperienceStepProps> = ({
     <Grid container flexDirection='column' padding={1.5} spacing={1} alignItems='left'>
       <Grid item marginBottom={2}>
         <Typography variant='h6' color='primary'>
-          {translate('Description.SelectExperience')}
+          {licenseRequirementsDescription}
         </Typography>
       </Grid>
       <Grid item container flexDirection='column'>

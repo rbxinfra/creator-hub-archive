@@ -53,9 +53,11 @@ const useIpSnackbar = () => {
   );
 
   const enqueueSuccessSnackbar = useCallback(
-    (successKey: string, vars?: Record<string, string>) => {
+    (successKey: string, vars?: Record<string, string>, translatedMessage?: string) => {
       enqueue({
-        children: <Alert severity='success'>{translate(successKey, vars)}</Alert>,
+        children: (
+          <Alert severity='success'>{translatedMessage ?? translate(successKey, vars)}</Alert>
+        ),
         ...defaults,
       });
     },
@@ -76,7 +78,7 @@ const useIpSnackbar = () => {
      * different error message.
      */
     enqueueErrorSnackbar,
-    /** Shows a success snackbar with the provided translation key */
+    /** Shows a success snackbar with the provided translation key or translated override */
     enqueueSuccessSnackbar,
     /**
      * Convenience method that provides default snackbar behavior. Useful for

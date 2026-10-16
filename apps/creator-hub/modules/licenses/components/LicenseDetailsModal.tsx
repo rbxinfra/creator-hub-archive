@@ -160,6 +160,16 @@ const LicenseDetailsModal: FunctionComponent<LicenseDetailsModalProps> = ({
   const { classes } = useStyles();
   const { logEvent } = useLicenseManagerLogger();
   const { isFetched } = useSettings();
+  const licenseRequirementsLabel = tPendingTranslation(
+    'License requirements',
+    'Section heading for the requirements a creator must meet to request a license.',
+    translationKey('Label.EligibilityRequirements', TranslationNamespace.Licenses),
+  );
+  const sendRequestLabel = tPendingTranslation(
+    'Send request',
+    'Button label for starting a license request.',
+    translationKey('Button.RequestLicense', TranslationNamespace.Licenses),
+  );
   const { ready: isInGameSalesLicensingFlagReady, value: inGameSalesLicensingFlagValue } = useFlag(
     isInGameSalesLicensingEnabledFlag,
   );
@@ -342,7 +352,7 @@ const LicenseDetailsModal: FunctionComponent<LicenseDetailsModalProps> = ({
             </Grid>
             <Grid item container flexDirection='column' spacing={1.5} className='width-full'>
               <Grid item>
-                <Typography variant='h5'>{translate('Label.EligibilityRequirements')}</Typography>
+                <Typography variant='h5'>{licenseRequirementsLabel}</Typography>
               </Grid>
               <Grid item>
                 <AmDivider />
@@ -529,12 +539,12 @@ const LicenseDetailsModal: FunctionComponent<LicenseDetailsModalProps> = ({
                     licenseId,
                   })
                 }>
-                {translate('Button.RequestLicense')}
+                {sendRequestLabel}
               </Button>
             </Link>
           ) : (
             <Button variant='contained' color='primaryBrand' disabled>
-              {translate('Button.RequestLicense')}
+              {sendRequestLabel}
             </Button>
           )}
           <Button variant='contained' color='secondary' onClick={() => setOpen(false)}>

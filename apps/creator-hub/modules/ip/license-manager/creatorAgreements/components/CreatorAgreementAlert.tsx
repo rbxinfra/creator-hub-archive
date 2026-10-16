@@ -13,6 +13,8 @@ import { useLocalStorage } from '@rbx/react-utilities';
 import { Alert, AlertTitle, Button, makeStyles } from '@rbx/ui';
 import { isImageAttachmentEnabledInLicenseApplication } from '@generated/flags/contentLicensing';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
+import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
+import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { isNonEmptyString } from '@modules/miscellaneous/utils';
 import AgreementDetailsTabs from '../../agreements/enums/AgreementDetailsTabs';
 import {
@@ -480,20 +482,58 @@ const CreatorAgreementAlert: React.FC<Props> = ({
 
   const content = statusToContent[alertType];
   const alertLocale = locale ?? Locale.English;
-  const headerText = content.headerText
-    ? translate(content.headerText, {
-        listingName,
-        date: formatDate(headerDate, alertLocale),
-      })
-    : undefined;
-  let bodyText = translate(content.bodyText, {
+  const translationArgs = {
     listingName,
     ipListing: listingName,
     date: formatDate(bodyDate, alertLocale),
     // The following fields are specific to IpRemovalAttestation{...} alerts
     expiryDate: formatDate(bodyDate, alertLocale),
     endDate: formatDate(headerDate, alertLocale),
-  });
+  };
+  const headerTranslationArgs = {
+    listingName,
+    date: formatDate(headerDate, alertLocale),
+  };
+  const headerText =
+    content.headerText === 'Heading.DisputeRejectedWithDate'
+      ? tPendingTranslation(
+          'Your dispute was not accepted by the rights holder on {date}',
+          'Alert heading shown to a creator when a rights holder did not accept their dispute.',
+          translationKey('Heading.DisputeRejectedWithDate', TranslationNamespace.AgreementsManager),
+          headerTranslationArgs,
+        )
+      : content.headerText === 'Heading.LicenseRejectedWithDate'
+        ? tPendingTranslation(
+            'License request was not accepted on {date}',
+            'Alert heading shown to a creator when a rights holder did not accept their license request.',
+            translationKey(
+              'Heading.LicenseRejectedWithDate',
+              TranslationNamespace.AgreementsManager,
+            ),
+            headerTranslationArgs,
+          )
+        : content.headerText
+          ? translate(content.headerText, headerTranslationArgs)
+          : undefined;
+  let bodyText =
+    content.bodyText === 'Description.DisputeRejected'
+      ? tPendingTranslation(
+          'Your dispute was not accepted because the rights holder believes you are using their IP.',
+          'Alert description shown to a creator when a rights holder did not accept their dispute.',
+          translationKey('Description.DisputeRejected', TranslationNamespace.AgreementsManager),
+          translationArgs,
+        )
+      : content.bodyText === 'Description.IphConditionalChangeRequestRejectedAlert'
+        ? tPendingTranslation(
+            'The change was not accepted by the rights holder.',
+            'Alert text shown when a rights holder did not accept a completed conditional change request.',
+            translationKey(
+              'Description.IphConditionalChangeRequestRejectedAlert',
+              TranslationNamespace.AgreementsManager,
+            ),
+            translationArgs,
+          )
+        : translate(content.bodyText, translationArgs);
 
   if (content.bodyTextHasReason) {
     if (alertType === AlertType.Cancelled) {
