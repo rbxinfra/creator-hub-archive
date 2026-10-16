@@ -43,8 +43,8 @@ interface ResumeStepInput {
 
 /**
  * The first step the creator has not finished. Preparation is informational,
- * so a resumed draft skips it, and the legal name row has no server state, so
- * met requirements alone are enough to move past VerifyInformation.
+ * so a resumed draft skips it, and met requirements, including a clear
+ * sanctions screening, move past VerifyInformation.
  */
 export function getResumeOnboardingStep({
   status,

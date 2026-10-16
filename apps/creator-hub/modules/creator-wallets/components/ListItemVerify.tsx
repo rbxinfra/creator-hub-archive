@@ -1,10 +1,11 @@
 import type { TTailwindIconClass } from '@rbx/foundation-tailwind/classes';
 import { Button, ListItem, ListItemLeadingIcon, VisuallyHidden } from '@rbx/foundation-ui';
 
-export type ListItemVerifyStatus = 'incomplete' | 'complete' | 'error';
+export type ListItemVerifyStatus = 'incomplete' | 'pending' | 'complete' | 'error';
 
 const StatusIcons: Record<ListItemVerifyStatus, { name: TTailwindIconClass; className: string }> = {
   incomplete: { name: 'icon-regular-circle-i', className: 'content-default' },
+  pending: { name: 'icon-regular-clock', className: 'content-default' },
   complete: { name: 'icon-filled-circle-check', className: 'content-emphasis' },
   error: { name: 'icon-filled-triangle-exclamation', className: 'content-system-alert' },
 };

@@ -1,4 +1,5 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { List, ProgressCircle } from '@rbx/foundation-ui';
 import { useLocalization, useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
@@ -6,15 +7,22 @@ import { translationKey } from '@modules/analytics-translations/wrapperFunctions
 import LoadError from '@modules/miscellaneous/error/LoadError';
 import TranslationNamespace from '@modules/miscellaneous/localization/enums/TranslationNamespace';
 import { getAccountSettingsUrl } from '@modules/miscellaneous/urls/www';
-import { useOnboardingRequirements } from '../../hooks/useCreatorWalletsApi';
+import {
+  creatorWalletsKeys,
+  useOnboardingRequirements,
+  useSanctionsScreening,
+} from '../../hooks/useCreatorWalletsApi';
 import { useEmailVerification } from '../../hooks/useEmailVerification';
-import { BirthdateRequirementStatus, isBirthdateEligible } from '../../types/creatorWalletsApi';
+import {
+  BirthdateRequirementStatus,
+  isBirthdateEligible,
+  isSanctionsScreeningClear,
+} from '../../types/creatorWalletsApi';
 import ListItemVerify, { type ListItemVerifyStatus } from '../ListItemVerify';
 import OnboardingStepLayout from './OnboardingStepLayout';
+import SanctionsScreeningRow from './SanctionsScreeningRow';
 
 interface VerifyInformationStepProps {
-  isLegalNameAdded: boolean;
-  onLegalNameAdded: () => void;
   onBack: () => void;
   onContinue: () => void;
   onCancel: () => void;
@@ -40,18 +48,30 @@ const getBirthdateRowStatus = (
   return isBirthdateEligible(status) ? 'complete' : 'incomplete';
 };
 
-const VerifyInformationStep = ({
-  isLegalNameAdded,
-  onLegalNameAdded,
-  onBack,
-  onContinue,
-  onCancel,
-}: VerifyInformationStepProps) => {
+const VerifyInformationStep = ({ onBack, onContinue, onCancel }: VerifyInformationStepProps) => {
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
   const { locale } = useLocalization();
   // Creators edit their birth date and email on roblox.com in another tab.
   const requirementsQuery = useOnboardingRequirements({ refetchOnWindowFocus: 'always' });
   const emailVerification = useEmailVerification();
+  const sanctionsScreeningQuery = useSanctionsScreening();
+  const queryClient = useQueryClient();
+  const screeningStatus = sanctionsScreeningQuery.data?.sanctionsScreening?.status;
+  const requirementsScreeningStatus =
+    requirementsQuery.data?.requirements?.sanctionsScreening?.status;
+  const isRequirementsLoaded = requirementsQuery.isSuccess;
+  // Resume reads the requirements' copy of the screening, so it is refreshed whenever the polled status moves on.
+  useEffect(() => {
+    if (
+      isRequirementsLoaded &&
+      screeningStatus !== undefined &&
+      screeningStatus !== requirementsScreeningStatus
+    ) {
+      queryClient
+        .invalidateQueries({ queryKey: creatorWalletsKeys.onboardingRequirements() })
+        .catch(() => undefined);
+    }
+  }, [isRequirementsLoaded, queryClient, requirementsScreeningStatus, screeningStatus]);
   const copy = useMemo(
     () => ({
       title: tPendingTranslation(
@@ -90,6 +110,11 @@ const VerifyInformationStep = ({
           'Accessible label for an account detail that is missing for Roblox Wallet setup.',
           translationKey('Label.BasicInformationIncomplete', TranslationNamespace.Wallet),
         ),
+        pending: tPendingTranslation(
+          'Verifying',
+          'Accessible label for an account detail that is being verified for Roblox Wallet setup.',
+          translationKey('Label.BasicInformationVerifying', TranslationNamespace.Wallet),
+        ),
         error: tPendingTranslation(
           'Needs attention',
           'Accessible label for an account detail that blocks Roblox Wallet setup.',
@@ -121,16 +146,6 @@ const VerifyInformationStep = ({
         'Explains why Roblox Wallet needs a verified email.',
         translationKey('Description.WalletVerifiedEmail', TranslationNamespace.Wallet),
       ),
-      legalNameTitle: tPendingTranslation(
-        'Legal name',
-        'Title of the legal name row during Roblox Wallet setup.',
-        translationKey('Label.WalletLegalName', TranslationNamespace.Wallet),
-      ),
-      legalNameDescription: tPendingTranslation(
-        "Make sure your name matches the name documented on your government ID. We'll verify your name as part of the setup process later.",
-        'Explains how the legal name is used during Roblox Wallet setup.',
-        translationKey('Description.WalletLegalName', TranslationNamespace.Wallet),
-      ),
     }),
     [tPendingTranslation],
   );
@@ -160,7 +175,10 @@ const VerifyInformationStep = ({
         )
       : undefined;
   const { isEmailVerified } = emailVerification;
-  const canContinue = isBirthdateReady && isEmailVerified && isLegalNameAdded;
+  const isLegalNameReady = isSanctionsScreeningClear(
+    sanctionsScreeningQuery.data?.sanctionsScreening,
+  );
+  const canContinue = isBirthdateReady && isEmailVerified && isLegalNameReady;
 
   const renderContent = () => {
     if (requirementsQuery.isLoading) {
@@ -200,17 +218,9 @@ const VerifyInformationStep = ({
             isActionLoading={emailVerification.isLoading}
             hasDivider
           />
-          {/* Identity verification locks the legal name, so it has no Edit once added. */}
-          <ListItemVerify
-            title={copy.legalNameTitle}
-            description={copy.legalNameDescription}
-            status={isLegalNameAdded ? 'complete' : 'incomplete'}
-            statusLabel={copy.statusLabels[isLegalNameAdded ? 'complete' : 'incomplete']}
-            actionLabel={isLegalNameAdded ? undefined : copy.add}
-            isActionEmphasized={!isLegalNameAdded}
-            onAction={onLegalNameAdded}
-            isActionDisabled={!isBirthdateReady}
-            hasDivider={false}
+          <SanctionsScreeningRow
+            statusLabels={copy.statusLabels}
+            isActionDisabled={!isBirthdateReady || !isEmailVerified}
           />
         </List>
         {birthdateRowStatus === 'error' && (

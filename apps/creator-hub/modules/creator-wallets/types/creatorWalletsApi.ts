@@ -1,6 +1,10 @@
-import { BirthdateRequirementStatus } from '@rbx/creator-wallets/core';
+import {
+  BirthdateRequirementStatus,
+  CreatorWalletSanctionsScreeningStatus,
+} from '@rbx/creator-wallets/core';
 import type {
   CreatorWalletOnboardingState,
+  CreatorWalletSanctionsScreening,
   EmailVerificationStatus,
   OnboardingDraft,
   OnboardingRequirements,
@@ -39,6 +43,7 @@ export type {
 export {
   AgeGroup,
   BirthdateRequirementStatus,
+  CreatorWalletSanctionsScreeningStatus,
   KycPrerequisite,
   moneyAttosToNumber,
   numberToMoneyAttos,
@@ -95,13 +100,20 @@ export function isBirthdateEligible(status: BirthdateRequirementStatus | undefin
   );
 }
 
-/** Whether the server-checked requirements (birth date and email) are met. */
+export function isSanctionsScreeningClear(
+  screening: CreatorWalletSanctionsScreening | undefined,
+): boolean {
+  return screening?.status === CreatorWalletSanctionsScreeningStatus.Clear;
+}
+
+/** Whether the server-checked requirements (birth date, email and sanctions screening) are met. */
 export function areOnboardingRequirementsMet(
   requirements: OnboardingRequirements | undefined,
 ): boolean {
   return (
     isBirthdateEligible(requirements?.birthdateStatus) &&
-    isEmailVerificationConfirmed(requirements?.emailVerificationStatus)
+    isEmailVerificationConfirmed(requirements?.emailVerificationStatus) &&
+    isSanctionsScreeningClear(requirements?.sanctionsScreening)
   );
 }
 

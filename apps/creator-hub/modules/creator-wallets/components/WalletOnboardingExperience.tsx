@@ -136,8 +136,6 @@ const WalletOnboardingExperience = () => {
     },
     [setIsSetupTitleShown],
   );
-  // The legal name row has no backend yet, so its completion only lives for this visit.
-  const [isLegalNameAdded, setIsLegalNameAdded] = useState(false);
   const status = onboardingState.data?.onboardingState
     ? getOnboardingStatus(onboardingState.data.onboardingState)
     : null;
@@ -209,7 +207,6 @@ const WalletOnboardingExperience = () => {
     );
   }, [draft, openRfi, requirements.data, showStep, status]);
   const startNewApplication = useCallback(() => showStep('accountType'), [showStep]);
-  const markLegalNameAdded = useCallback(() => setIsLegalNameAdded(true), []);
 
   useEffect(() => {
     if (isWalletAccountOpen(status) && view.type === 'step') {
@@ -252,8 +249,6 @@ const WalletOnboardingExperience = () => {
       case 'verifyInformation':
         return (
           <VerifyInformationStep
-            isLegalNameAdded={isLegalNameAdded}
-            onLegalNameAdded={markLegalNameAdded}
             onBack={goTo.preparation}
             onContinue={goTo.termsAndConditions}
             onCancel={showLanding}
