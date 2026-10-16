@@ -150,6 +150,15 @@ const WalletTransactionsTable: FC<WalletTransactionsTableProps> = ({
     ],
     [tPendingTranslation],
   );
+  // Banking can report several settled balance changes under one transaction ID.
+  const rowKeys = useMemo(() => {
+    const occurrences = new Map<string, number>();
+    return transactions.map(({ id }) => {
+      const occurrence = occurrences.get(id) ?? 0;
+      occurrences.set(id, occurrence + 1);
+      return occurrence === 0 ? id : `${id}:${occurrence}`;
+    });
+  }, [transactions]);
   const rangeStart = (page - 1) * pageSize + 1;
   const rangeEnd = rangeStart + transactions.length - 1;
   const knownTotal = getPaginationTotal({ rangeEnd, pageSize, hasNextPage, totalCount });
@@ -189,9 +198,9 @@ const WalletTransactionsTable: FC<WalletTransactionsTableProps> = ({
           <TableBody className='[&>tr>td]:!height-2000'>
             {isLoading && <TransactionTableSkeletonRows pageSize={pageSize} variant='wallet' />}
             {!isLoading &&
-              transactions.map((transaction) => (
+              transactions.map((transaction, index) => (
                 <TableRow
-                  key={transaction.id}
+                  key={rowKeys[index]}
                   isInteractive={onTransactionClick !== undefined}
                   isHoverable={onTransactionClick !== undefined}
                   role={onTransactionClick ? 'button' : undefined}

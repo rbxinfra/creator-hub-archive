@@ -3,6 +3,7 @@ import type {
   FiatTransactionDetail,
   FiatTransactionTotalsResponse,
   HolderType,
+  ListRecentFiatTransactionsResponse,
   SearchFiatPayoutSourcesResponse,
   SearchFiatTransactionsResponse,
   SearchVirtualTransactionsResponse,
@@ -10,6 +11,7 @@ import type {
   TransactionHistoryCreateTransactionExportRequest,
   TransactionHistoryGetFiatTransactionTotalsRequest,
   TransactionHistoryGetVirtualTransactionTotalsRequest,
+  TransactionHistoryListRecentFiatTransactionsRequest,
   TransactionHistoryListVirtualTransactionsByFiatTransactionRequest,
   TransactionHistorySearchFiatTransactionsRequest,
   TransactionHistorySearchVirtualTransactionsRequest,
@@ -39,6 +41,10 @@ export interface SearchVirtualTransactionsParams extends TransactionHolder {
 
 export interface SearchFiatTransactionsParams extends TransactionHolder {
   request: TransactionHistorySearchFiatTransactionsRequest;
+}
+
+export interface ListRecentFiatTransactionsParams extends TransactionHolder {
+  request: TransactionHistoryListRecentFiatTransactionsRequest;
 }
 
 export interface ListVirtualTransactionsByFiatParams extends TransactionHolder {
@@ -112,6 +118,20 @@ export const searchFiatTransactions = async (
       holderId,
       acceptLanguage,
       transactionHistorySearchFiatTransactionsRequest: request,
+    },
+    requestInit(signal),
+  );
+
+export const listRecentFiatTransactions = async (
+  { holderType, holderId, acceptLanguage, request }: ListRecentFiatTransactionsParams,
+  signal?: AbortSignal,
+): Promise<ListRecentFiatTransactionsResponse> =>
+  getTransactionHistoryClient().transactionHistoryListRecentFiatTransactions(
+    {
+      holderType,
+      holderId,
+      acceptLanguage,
+      transactionHistoryListRecentFiatTransactionsRequest: request,
     },
     requestInit(signal),
   );

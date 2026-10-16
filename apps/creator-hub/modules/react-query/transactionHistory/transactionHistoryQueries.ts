@@ -2,6 +2,7 @@ import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
 import type {
   FiatTransactionDetail,
   FiatTransactionTotalsResponse,
+  ListRecentFiatTransactionsResponse,
   SearchFiatPayoutSourcesResponse,
   SearchFiatTransactionsResponse,
   SearchVirtualTransactionsResponse,
@@ -14,6 +15,7 @@ import {
   getFiatTransactionTotals,
   getVirtualTransactionDetail,
   getVirtualTransactionTotals,
+  listRecentFiatTransactions,
   listVirtualTransactionsByFiat,
   searchFiatTransactions,
   searchVirtualTransactions,
@@ -23,6 +25,7 @@ import type {
   GetFiatTransactionTotalsParams,
   GetTransactionDetailParams,
   GetVirtualTransactionTotalsParams,
+  ListRecentFiatTransactionsParams,
   ListVirtualTransactionsByFiatParams,
   SearchFiatTransactionsParams,
   SearchVirtualTransactionsParams,
@@ -45,6 +48,8 @@ export const transactionHistoryKeys = {
     [...TransactionHistoryKey, 'virtual-search', params] as const,
   fiatSearch: (params: SearchFiatTransactionsParams) =>
     [...TransactionHistoryKey, 'fiat-search', params] as const,
+  fiatRecent: (params: ListRecentFiatTransactionsParams) =>
+    [...TransactionHistoryKey, 'fiat-recent', params] as const,
   fiatPayoutSources: (params: ListVirtualTransactionsByFiatParams) =>
     [...TransactionHistoryKey, 'fiat-payout-sources', params] as const,
   virtualDetail: (params: GetTransactionDetailParams) =>
@@ -127,6 +132,17 @@ export const useInfiniteSearchFiatTransactions = (
       ),
     initialPageParam: InitialCursor,
     getNextPageParam: (lastPage) => nextCursor(lastPage.pageInfo),
+    enabled: activation.enabled,
+  });
+
+/** First page of Banking-backed recent Fiat movements; the endpoint pages forward only. */
+export const useRecentFiatTransactions = (
+  params: ListRecentFiatTransactionsParams,
+  activation: TransactionQueryActivation,
+) =>
+  useQuery<ListRecentFiatTransactionsResponse>({
+    queryKey: transactionHistoryKeys.fiatRecent(params),
+    queryFn: ({ signal }) => listRecentFiatTransactions(params, signal),
     enabled: activation.enabled,
   });
 
