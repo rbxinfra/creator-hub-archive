@@ -47,6 +47,26 @@ const useDevelopmentItemsInventoryTranslations = () => {
       ),
     [tPendingTranslation],
   );
+  const assetTypesWithMore = useCallback(
+    (assetTypes: string, count: number) =>
+      tPendingTranslation(
+        '{assetTypes}, +{count} more',
+        'Active filter chip listing the first selected Development Items asset types, then how many more are selected.',
+        translationKey('Label.DevelopmentItems.AssetTypesWithMore', TranslationNamespace.Creations),
+        { assetTypes, count: count.toString() },
+      ),
+    [tPendingTranslation],
+  );
+  const assetTypeCount = useCallback(
+    (count: number) =>
+      tPendingTranslation(
+        '{count} types',
+        'Asset type filter text when the creator selects more than one Development Items asset type.',
+        translationKey('Label.DevelopmentItems.AssetTypeCount', TranslationNamespace.Creations),
+        { count: count.toString() },
+      ),
+    [tPendingTranslation],
+  );
   const searchSuggestion = useCallback(
     (query: string, assetType: string) =>
       tPendingTranslation(
@@ -57,7 +77,6 @@ const useDevelopmentItemsInventoryTranslations = () => {
       ),
     [tPendingTranslation],
   );
-
   return {
     actions: tPendingTranslation(
       'Actions',
@@ -65,6 +84,11 @@ const useDevelopmentItemsInventoryTranslations = () => {
       translationKey('Label.DevelopmentItems.Actions', TranslationNamespace.Creations),
     ),
     acquiredFromStore: translate('Label.CreatorStore'),
+    allAssetTypes: tPendingTranslation(
+      'All Types',
+      'Asset type filter text when every Development Items asset type is included.',
+      translationKey('Label.DevelopmentItems.AllAssetTypes', TranslationNamespace.Creations),
+    ),
     allSources: tPendingTranslation(
       'Any',
       'Source filter option that includes every Development Items source.',
@@ -72,10 +96,17 @@ const useDevelopmentItemsInventoryTranslations = () => {
     ),
     assetId: translate('Label.AssetID'),
     assetIdWithValue,
+    assetTypeCount,
+    assetTypesWithMore,
     assetType: tPendingTranslation(
       'Asset type',
       'Accessible label for the Development Items asset type filter.',
       translationKey('Label.DevelopmentItems.AssetType', TranslationNamespace.Creations),
+    ),
+    breadcrumbs: tPendingTranslation(
+      'Breadcrumbs',
+      'Accessible label for the page path shown above the Development Items page.',
+      translationKey('Label.DevelopmentItems.Breadcrumbs', TranslationNamespace.Creations),
     ),
     dateCreated: tPendingTranslation(
       'Date created',
@@ -123,6 +154,32 @@ const useDevelopmentItemsInventoryTranslations = () => {
       'Accessible label for the Development Items pagination next-page button.',
       translationKey('Action.DevelopmentItems.NextPage', TranslationNamespace.Creations),
     ),
+    noArchivedItemsDescription: tPendingTranslation(
+      'Items you archive will show up here.',
+      'Guidance shown when the Development Items Archived folder is empty.',
+      translationKey(
+        'Description.DevelopmentItems.NoArchivedItems',
+        TranslationNamespace.Creations,
+      ),
+    ),
+    noArchivedItems: tPendingTranslation(
+      'No archived items',
+      'Heading shown when the Development Items Archived folder is empty.',
+      translationKey('Heading.DevelopmentItems.NoArchivedItems', TranslationNamespace.Creations),
+    ),
+    noDevelopmentItemsDescription: tPendingTranslation(
+      'Upload assets to see them here.',
+      'Guidance shown when the creator has no Development Items across all asset types.',
+      translationKey(
+        'Description.DevelopmentItems.NoDevelopmentItems',
+        TranslationNamespace.Creations,
+      ),
+    ),
+    noDevelopmentItems: tPendingTranslation(
+      'No development items yet',
+      'Heading shown when the creator has no Development Items across all asset types.',
+      translationKey('Heading.DevelopmentItems.NoDevelopmentItems', TranslationNamespace.Creations),
+    ),
     noItemsDescription: tPendingTranslation(
       'Try another search or filter.',
       'Guidance shown when no Development Items match the current query and filters.',
@@ -155,10 +212,48 @@ const useDevelopmentItemsInventoryTranslations = () => {
         TranslationNamespace.Creations,
       ),
     ),
+    sortBestMatch: tPendingTranslation(
+      'Sort by: Best match',
+      'Development Items sort shown while a search query ranks results by relevance.',
+      translationKey('Label.DevelopmentItems.SortByBestMatch', TranslationNamespace.Creations),
+    ),
+    sortBy: tPendingTranslation(
+      'Sort by',
+      'Accessible label for the Development Items sort selector.',
+      translationKey('Label.DevelopmentItems.SortBy', TranslationNamespace.Creations),
+    ),
+    sortDateAddedAsc: tPendingTranslation(
+      'Sort by: Date added (Asc)',
+      'Development Items sort option listing the earliest created assets first. Asc is short for ascending.',
+      translationKey('Label.DevelopmentItems.SortByDateAddedAsc', TranslationNamespace.Creations),
+    ),
+    sortDateAddedDesc: tPendingTranslation(
+      'Sort by: Date added (Desc)',
+      'Development Items sort option listing the most recently created assets first. Desc is short for descending.',
+      translationKey('Label.DevelopmentItems.SortByDateAddedDesc', TranslationNamespace.Creations),
+    ),
+    sortUpdatedAsc: tPendingTranslation(
+      'Sort by: Updated (Asc)',
+      'Development Items sort option listing the least recently updated assets first. Asc is short for ascending.',
+      translationKey('Label.DevelopmentItems.SortByUpdatedAsc', TranslationNamespace.Creations),
+    ),
+    sortUpdatedDesc: tPendingTranslation(
+      'Sort by: Updated (Desc)',
+      'Development Items sort option listing the most recently updated assets first. Desc is short for descending.',
+      translationKey('Label.DevelopmentItems.SortByUpdatedDesc', TranslationNamespace.Creations),
+    ),
     sharedWithMe: tPendingTranslation(
       'Shared with me',
       'Source filter option for Development Items shared with the current creator.',
       translationKey('Label.DevelopmentItems.SharedWithMe', TranslationNamespace.Creations),
+    ),
+    showHiddenBreadcrumbs: tPendingTranslation(
+      'Show hidden pages',
+      'Accessible label for the button that expands collapsed pages in the Development Items breadcrumbs.',
+      translationKey(
+        'Action.DevelopmentItems.ShowHiddenBreadcrumbs',
+        TranslationNamespace.Creations,
+      ),
     ),
     unavailableDescription: tPendingTranslation(
       'Try again in a moment.',

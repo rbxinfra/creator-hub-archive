@@ -2,6 +2,7 @@ import type { QueryClient } from '@tanstack/react-query';
 import {
   CreatorInventorySourceType,
   type CreatorInventoryAssetType,
+  type CreatorInventoryOrderBy,
   type CreatorInventoryScope,
 } from '@modules/clients/creatorInventory';
 
@@ -129,13 +130,13 @@ const removeDevelopmentItemUploadOverride = (queryClient: QueryClient, assetId: 
 const isUploadedItemVisibleForInventory = (
   upload: OptimisticUploadedDevelopmentItem,
   {
-    assetType,
+    assetTypes,
     pageToken,
     query,
     scope,
     source,
   }: {
-    assetType: CreatorInventoryAssetType;
+    assetTypes: readonly CreatorInventoryAssetType[];
     pageToken?: string;
     query: string;
     scope?: CreatorInventoryScope;
@@ -145,23 +146,39 @@ const isUploadedItemVisibleForInventory = (
   pageToken == null &&
   scope?.type === upload.scope.type &&
   scope.id === upload.scope.id &&
-  assetType === upload.item.assetType &&
+  (assetTypes.length === 0 || assetTypes.includes(upload.item.assetType)) &&
   (source === CreatorInventorySourceType.Created || source === ALL_INVENTORY_SOURCES) &&
   upload.item.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase());
+
+const isInventoryQueryKey = (queryKey: readonly unknown[]): boolean =>
+  queryKey[0] === DEVELOPMENT_ITEMS_INVENTORY_QUERY_KEY[0];
+
+const NEWEST_UPDATED_FIRST_ORDER_BY: CreatorInventoryOrderBy = 'updateTime desc';
+
+/** Pages without an explicit order list the most recently updated items first. */
+export const isNewestUpdatedFirstOrderBy = (orderBy: unknown): boolean =>
+  orderBy == null || orderBy === NEWEST_UPDATED_FIRST_ORDER_BY;
+
+const isInventoryQueryNewestUpdatedFirst = (queryKey: readonly unknown[]): boolean =>
+  isNewestUpdatedFirstOrderBy(queryKey[9]);
 
 const isUploadedItemVisibleForInventoryQuery = (
   upload: OptimisticUploadedDevelopmentItem,
   queryKey: readonly unknown[],
 ): boolean => {
-  const [, scopeType, scopeId, assetType, source, query, , pageToken] = queryKey;
+  const [, scopeType, scopeId, assetTypes, source, query, , pageToken, isArchived, orderBy] =
+    queryKey;
   return (
-    queryKey[0] === DEVELOPMENT_ITEMS_INVENTORY_QUERY_KEY[0] &&
+    isInventoryQueryKey(queryKey) &&
     scopeType === upload.scope.type &&
     scopeId === upload.scope.id &&
-    assetType === upload.item.assetType &&
+    Array.isArray(assetTypes) &&
+    (assetTypes.length === 0 || assetTypes.includes(upload.item.assetType)) &&
     (source === CreatorInventorySourceType.Created || source === ALL_INVENTORY_SOURCES) &&
     typeof query === 'string' &&
     pageToken == null &&
+    isArchived !== true &&
+    (orderBy == null || (typeof orderBy === 'string' && orderBy.endsWith(' desc'))) &&
     upload.item.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())
   );
 };
@@ -318,26 +335,37 @@ export const cacheDevelopmentItemMetadataUpdate = (
     },
   );
 
-  queryClient.setQueriesData<CachedDevelopmentItemsPage>(
-    { queryKey: DEVELOPMENT_ITEMS_INVENTORY_QUERY_KEY },
-    (cachedPage) => {
+  const updateCachedPage =
+    (moveToTop: boolean) =>
+    (
+      cachedPage: CachedDevelopmentItemsPage | undefined,
+    ): CachedDevelopmentItemsPage | undefined => {
       const updatedItem = cachedPage?.items.find((item) => item.assetId === assetId);
       if (cachedPage == null || updatedItem == null) {
         return cachedPage;
       }
 
+      const nextItem = { ...updatedItem, name, updated };
       return {
         ...cachedPage,
-        items: [
-          {
-            ...updatedItem,
-            name,
-            updated,
-          },
-          ...cachedPage.items.filter((item) => item.assetId !== assetId),
-        ],
+        items: moveToTop
+          ? [nextItem, ...cachedPage.items.filter((item) => item.assetId !== assetId)]
+          : cachedPage.items.map((item) => (item.assetId === assetId ? nextItem : item)),
       };
+    };
+  queryClient.setQueriesData<CachedDevelopmentItemsPage>(
+    {
+      predicate: ({ queryKey }) =>
+        isInventoryQueryKey(queryKey) && isInventoryQueryNewestUpdatedFirst(queryKey),
     },
+    updateCachedPage(true),
+  );
+  queryClient.setQueriesData<CachedDevelopmentItemsPage>(
+    {
+      predicate: ({ queryKey }) =>
+        isInventoryQueryKey(queryKey) && !isInventoryQueryNewestUpdatedFirst(queryKey),
+    },
+    updateCachedPage(false),
   );
 
   void queryClient.invalidateQueries({
@@ -365,6 +393,7 @@ export const reconcileDevelopmentItemsInventoryMetadata = <TItem extends CachedD
   queryClient: QueryClient,
   items: readonly TItem[],
   serverMetadataByAssetId: ReadonlyMap<number, DevelopmentItemServerMetadata>,
+  { keepServerOrder = false }: { keepServerOrder?: boolean } = {},
 ): TItem[] => {
   const optimisticItems: TItem[] = [];
   const serverItems: TItem[] = [];
@@ -382,11 +411,12 @@ export const reconcileDevelopmentItemsInventoryMetadata = <TItem extends CachedD
       return;
     }
 
-    optimisticItems.push({
+    const optimisticItem = {
       ...item,
       name: override.name,
       updated: override.updated,
-    });
+    };
+    (keepServerOrder ? serverItems : optimisticItems).push(optimisticItem);
   });
 
   optimisticItems.sort(
@@ -399,13 +429,13 @@ export const reconcileDevelopmentItemsInventoryUploads = (
   queryClient: QueryClient,
   items: readonly CachedDevelopmentItemsInventoryItem[],
   {
-    assetType,
+    assetTypes,
     pageToken,
     query,
     scope,
     source,
   }: {
-    assetType: CreatorInventoryAssetType;
+    assetTypes: readonly CreatorInventoryAssetType[];
     pageToken?: string;
     query: string;
     scope?: CreatorInventoryScope;
@@ -428,7 +458,7 @@ export const reconcileDevelopmentItemsInventoryUploads = (
     }
     if (
       !isUploadedItemVisibleForInventory(upload, {
-        assetType,
+        assetTypes,
         pageToken,
         query,
         scope,

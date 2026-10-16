@@ -8,6 +8,7 @@ import type {
 } from '@rbx/client-creator-inventory-api/v1';
 import type {
   CreatorInventoryItem,
+  CreatorInventoryOrderBy,
   CreatorInventoryScope,
   CreatorInventorySource,
 } from '@modules/clients/creatorInventory';
@@ -22,9 +23,77 @@ export enum DevelopmentItemsSourceFilter {
   All = 'All',
 }
 
-// TODO: Add archive, sharing, and sorting when the Inventory API's new search index supports them.
+export enum DevelopmentItemsAssetTypeFilter {
+  All = 'All',
+}
 
-export type DevelopmentItemsAssetTypeSelection = CreatorInventoryAssetType;
+// TODO: Add sharing when the Inventory API's new search index supports it.
+
+export enum DevelopmentItemsSort {
+  CreatedNewest = 'created_desc',
+  CreatedOldest = 'created_asc',
+  UpdatedNewest = 'updated_desc',
+  UpdatedOldest = 'updated_asc',
+}
+
+export const DEFAULT_DEVELOPMENT_ITEMS_SORT = DevelopmentItemsSort.UpdatedNewest;
+
+export const developmentItemsSortOptions = [
+  DevelopmentItemsSort.UpdatedNewest,
+  DevelopmentItemsSort.UpdatedOldest,
+  DevelopmentItemsSort.CreatedNewest,
+  DevelopmentItemsSort.CreatedOldest,
+] as const;
+
+// The default sort is omitted because the API's browse order without orderBy is already newest
+// update first.
+const sortToOrderBy: Record<DevelopmentItemsSort, CreatorInventoryOrderBy | undefined> = {
+  [DevelopmentItemsSort.CreatedNewest]: 'createTime desc',
+  [DevelopmentItemsSort.CreatedOldest]: 'createTime',
+  [DevelopmentItemsSort.UpdatedNewest]: 'updateTime desc',
+  [DevelopmentItemsSort.UpdatedOldest]: 'updateTime',
+};
+
+export type DevelopmentItemsSortColumn = 'created' | 'updated';
+
+const columnSorts: Record<
+  DevelopmentItemsSortColumn,
+  { ascending: DevelopmentItemsSort; descending: DevelopmentItemsSort }
+> = {
+  created: {
+    ascending: DevelopmentItemsSort.CreatedOldest,
+    descending: DevelopmentItemsSort.CreatedNewest,
+  },
+  updated: {
+    ascending: DevelopmentItemsSort.UpdatedOldest,
+    descending: DevelopmentItemsSort.UpdatedNewest,
+  },
+};
+
+export const getDevelopmentItemsColumnSortDirection = (
+  sort: DevelopmentItemsSort,
+  column: DevelopmentItemsSortColumn,
+): 'ascending' | 'descending' | 'none' => {
+  if (sort === columnSorts[column].ascending) {
+    return 'ascending';
+  }
+  return sort === columnSorts[column].descending ? 'descending' : 'none';
+};
+
+/** Clicking the sorted column flips its direction; another column starts with newest first. */
+export const getNextDevelopmentItemsColumnSort = (
+  sort: DevelopmentItemsSort,
+  column: DevelopmentItemsSortColumn,
+): DevelopmentItemsSort =>
+  sort === columnSorts[column].descending
+    ? columnSorts[column].ascending
+    : columnSorts[column].descending;
+
+export type DevelopmentItemsAssetTypeSelection =
+  | CreatorInventoryAssetType
+  | DevelopmentItemsAssetTypeFilter;
+
+export type DevelopmentItemsAssetTypesSelection = readonly CreatorInventoryAssetType[];
 
 export type DevelopmentItemsInventorySource = Exclude<
   CreatorInventorySourceType,
@@ -195,12 +264,12 @@ export const getDevelopmentItemsAssetTypes = (
 
 /**
  * The scoped-search options: the active type first, then every other type the creator can see.
- * Gated types are excluded so search never offers a scope the tab row does not have.
+ * Gated types are excluded so search never offers a scope the asset type dropdown does not have.
  */
 export const getDevelopmentItemsSearchAssetTypes = (
-  activeAssetType: DevelopmentItemsAssetTypeSelection,
+  activeAssetType: CreatorInventoryAssetType,
   isTextDocumentEnabled?: boolean,
-): DevelopmentItemsAssetTypeSelection[] => [
+): CreatorInventoryAssetType[] => [
   activeAssetType,
   ...getDevelopmentItemsAssetTypes(isTextDocumentEnabled).filter(
     (assetType) => assetType !== activeAssetType,
@@ -248,6 +317,27 @@ export const isDevelopmentItemArchivedViewAvailable = (
 ): boolean => assetType != null && archivedViewDevelopmentItemsAssetTypes.has(assetType);
 
 /**
+ * The legacy archived view lists one asset type at a time. The search index filters any selection
+ * by archive state, so Archived stays selected while the asset type selection changes.
+ */
+export const isDevelopmentItemsArchivedViewAvailable = (
+  assetTypes: DevelopmentItemsAssetTypesSelection,
+  isSearchIndexArchiveFilterEnabled: boolean,
+): boolean =>
+  isSearchIndexArchiveFilterEnabled ||
+  isDevelopmentItemArchivedViewAvailable(assetTypes.length === 1 ? assetTypes[0] : undefined);
+
+export const isDevelopmentItemsSort = (value: string | undefined): value is DevelopmentItemsSort =>
+  developmentItemsSortOptions.some((option) => option === value);
+
+/** The API only orders browse results; a text query is always ranked by relevance. */
+export const getCreatorInventoryOrderBy = (
+  sort: DevelopmentItemsSort,
+  query: string,
+): CreatorInventoryOrderBy | undefined =>
+  query.trim().length > 0 ? undefined : sortToOrderBy[sort];
+
+/**
  * Whether an item's asset type has a Creator Store page worth linking to.
  *
  * Text documents are not listed on Creator Store, so "View Asset Details" would open a page that
@@ -276,10 +366,15 @@ export const isDevelopmentItemsAssetType = (
   return true;
 };
 
+export const isDevelopmentItemsAllAssetTypes = (
+  value: string | undefined,
+): value is DevelopmentItemsAssetTypeFilter.All => value === DevelopmentItemsAssetTypeFilter.All;
+
 export const isDevelopmentItemsAssetTypeSelection = (
   value: string | undefined,
   isTextDocumentEnabled?: boolean,
 ): value is DevelopmentItemsAssetTypeSelection =>
+  isDevelopmentItemsAllAssetTypes(value) ||
   isDevelopmentItemsAssetType(value, isTextDocumentEnabled);
 
 export const isDevelopmentItemsSourceSelection = (
@@ -290,9 +385,8 @@ export const isDevelopmentItemsSourceSelection = (
 export const isDevelopmentItemsView = (value: string | undefined): value is DevelopmentItemsView =>
   value === 'grid' || value === 'list';
 
-export const getLegacyDevelopmentItemsAssetType = (
-  assetType: DevelopmentItemsAssetTypeSelection,
-): Asset => developmentItemsAssetTypeToAsset[assetType];
+export const getLegacyDevelopmentItemsAssetType = (assetType: CreatorInventoryAssetType): Asset =>
+  developmentItemsAssetTypeToAsset[assetType];
 
 export const hasActiveDevelopmentItemsInventoryFilters = ({
   query,
@@ -314,13 +408,16 @@ export const filterDevelopmentItemsByArchivedState = (
 export const mergeOptimisticArchivedDevelopmentItems = (
   items: DevelopmentItemsInventoryItem[],
   optimisticItems: ReadonlyMap<number, DevelopmentItemsInventoryItem>,
-  assetType: DevelopmentItemsAssetTypeSelection,
+  assetTypes: DevelopmentItemsAssetTypesSelection,
 ): DevelopmentItemsInventoryItem[] => {
   const existingAssetIds = new Set(items.map((item) => item.assetId));
   return [
     ...items,
     ...[...optimisticItems.values()].filter(
-      (item) => item.assetType === assetType && !existingAssetIds.has(item.assetId),
+      (item) =>
+        item.assetType != null &&
+        (assetTypes.length === 0 || assetTypes.includes(item.assetType)) &&
+        !existingAssetIds.has(item.assetId),
     ),
   ];
 };
@@ -340,10 +437,12 @@ export const buildCreatorInventoryScope = (
 
 export const buildCreatorInventorySearchFilter = (
   scope: CreatorInventoryScope,
-  assetType: CreatorInventoryAssetType,
+  assetTypes: DevelopmentItemsAssetTypesSelection,
   source: DevelopmentItemsSourceSelection,
 ): SearchCreatorInventoryItemsFilter => ({
-  assetTypes: [assetTypeToApiAssetType[assetType]],
+  ...(assetTypes.length === 0
+    ? {}
+    : { assetTypes: assetTypes.map((assetType) => assetTypeToApiAssetType[assetType]) }),
   ...(scope.type === CreatorInventoryScopeType.Group
     ? { groupIds: [scope.id] }
     : { userIds: [scope.id] }),

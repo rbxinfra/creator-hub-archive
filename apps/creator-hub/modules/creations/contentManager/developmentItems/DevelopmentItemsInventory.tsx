@@ -42,6 +42,8 @@ import {
   logDevelopmentItemsRetry,
   logDevelopmentItemsSearch,
   logDevelopmentItemsViewChange,
+  type DevelopmentItemsBrowseContext,
+  type DevelopmentItemsFilterName,
 } from './developmentItemsAnalytics';
 import {
   buildCreatorInventoryScope,
@@ -55,11 +57,10 @@ import {
   hasDevelopmentItemThumbnail,
   isDevelopmentItemArchivedViewAvailable,
   isDevelopmentItemDirectlyArchivable,
-  isDevelopmentItemsAssetTypeSelection,
+  isDevelopmentItemsAssetType,
   isDevelopmentItemsSourceSelection,
   isDevelopmentItemsView,
   mergeOptimisticArchivedDevelopmentItems,
-  type DevelopmentItemsAssetTypeSelection,
   type DevelopmentItemsInventoryItem,
   type DevelopmentItemsSourceSelection,
   type DevelopmentItemsView,
@@ -207,12 +208,13 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
   );
 
   const queryAssetType = getQueryValue(queryParams.activeTab);
-  const assetType: DevelopmentItemsAssetTypeSelection = isDevelopmentItemsAssetTypeSelection(
+  const assetType: CreatorInventoryAssetType = isDevelopmentItemsAssetType(
     queryAssetType,
     isTextDocumentEnabled,
   )
     ? queryAssetType
     : CreatorInventoryAssetType.Model;
+  const assetTypes = useMemo(() => [assetType], [assetType]);
   const isArchiveFilterAvailable = isDevelopmentItemArchivedViewAvailable(assetType);
 
   const querySource = getQueryValue(queryParams.inventorySource);
@@ -280,6 +282,16 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
     [resetPagination, setQueryParams],
   );
 
+  const browseContext = useMemo<DevelopmentItemsBrowseContext>(
+    () => ({
+      assetTypes,
+      experience: 'legacy',
+      showArchived: isArchived,
+      source,
+    }),
+    [assetTypes, isArchived, source],
+  );
+
   const applySearch = useCallback(
     (value: string) => {
       if (isArchived && value.trim().length > 0) {
@@ -293,17 +305,18 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
     (value: string) => {
       const trimmedValue = value.trim();
       logDevelopmentItemsSearch({
+        ...browseContext,
         action: 'submit',
         assetType,
         queryLength: trimmedValue.length,
       });
       applySearch(trimmedValue);
     },
-    [applySearch, assetType],
+    [applySearch, assetType, browseContext],
   );
 
   const activeInventoryQuery = useDevelopmentItemsInventory({
-    assetType,
+    assetTypes,
     pageSize,
     pageToken: currentPageToken,
     query,
@@ -324,22 +337,21 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
     }
     hasLoggedPageView.current = true;
     logDevelopmentItemsPageView({
+      ...browseContext,
       assetType,
       creatorType: groupId == null ? 'user' : 'group',
       queryLength: query.length,
-      showArchived: isArchived,
-      source,
       view,
     });
-  }, [assetType, groupId, isArchived, query.length, scope, source, view]);
+  }, [assetType, browseContext, groupId, query.length, scope, view]);
   const { refetch: refetchInventory } = inventoryQuery;
   const handleBulkUploadComplete = useCallback(() => {
     void refetchInventory();
   }, [refetchInventory]);
   const handleRetry = useCallback(() => {
-    logDevelopmentItemsRetry({ assetType, showArchived: isArchived });
+    logDevelopmentItemsRetry({ ...browseContext, assetType });
     void refetchInventory();
-  }, [assetType, isArchived, refetchInventory]);
+  }, [assetType, browseContext, refetchInventory]);
   const handleArchiveStateChange = useCallback(
     (
       item: DevelopmentItemsInventoryItem,
@@ -404,7 +416,7 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
   const items = useMemo(() => {
     const queriedItems = inventoryQuery.data?.items ?? [];
     const mergedItems = isArchived
-      ? mergeOptimisticArchivedDevelopmentItems(queriedItems, optimisticArchivedItems, assetType)
+      ? mergeOptimisticArchivedDevelopmentItems(queriedItems, optimisticArchivedItems, assetTypes)
       : queriedItems;
     const inventoryItems = mergedItems.map((item) => {
       const overriddenState = archiveStateOverrides.get(item.assetId);
@@ -415,7 +427,7 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
     return filterDevelopmentItemsByArchivedState(inventoryItems, isArchived);
   }, [
     archiveStateOverrides,
-    assetType,
+    assetTypes,
     inventoryQuery.data?.items,
     isArchived,
     optimisticArchivedItems,
@@ -513,13 +525,14 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
   }, []);
   const handleClearSearch = useCallback(() => {
     logDevelopmentItemsSearch({
+      ...browseContext,
       action: 'clear',
       assetType,
       queryLength: searchInput.trim().length,
     });
     setSearchInput('');
     applySearch('');
-  }, [applySearch, assetType, searchInput]);
+  }, [applySearch, assetType, browseContext, searchInput]);
   const handleDismissSearch = useCallback(() => {
     setSearchInput(query);
   }, [query]);
@@ -530,14 +543,17 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
   );
   const handleSelectSearchScope = useCallback(
     (selectedScope: DevelopmentItemsSearchScope, value: string) => {
-      if (!isDevelopmentItemsAssetTypeSelection(selectedScope.value, isTextDocumentEnabled)) {
+      if (!isDevelopmentItemsAssetType(selectedScope.value, isTextDocumentEnabled)) {
         return;
       }
       logDevelopmentItemsSearch({
+        ...browseContext,
         action: 'scope_select',
         assetType,
+        assetTypes: [selectedScope.value],
         queryLength: value.trim().length,
         selectedAssetType: selectedScope.value,
+        showArchived: false,
       });
       setSearchInput(value);
       if (isArchived) {
@@ -548,22 +564,22 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
         inventoryQuery: value,
       });
     },
-    [assetType, isArchived, isTextDocumentEnabled, setIsArchived, updateQuery],
+    [assetType, browseContext, isArchived, isTextDocumentEnabled, setIsArchived, updateQuery],
   );
   const handleAssetTypeChange = useCallback(
     (value: string) => {
-      if (isDevelopmentItemsAssetTypeSelection(value, isTextDocumentEnabled)) {
+      if (isDevelopmentItemsAssetType(value, isTextDocumentEnabled)) {
         if (value === assetType) {
           return;
         }
-        logDevelopmentItemsAssetTypeChange({ from: assetType, to: value });
+        logDevelopmentItemsAssetTypeChange({ experience: 'legacy', from: assetTypes, to: [value] });
         if (value !== assetType && isArchived) {
           setIsArchived(false);
         }
         updateQuery({ activeTab: value });
       }
     },
-    [assetType, isArchived, isTextDocumentEnabled, setIsArchived, updateQuery],
+    [assetType, assetTypes, isArchived, isTextDocumentEnabled, setIsArchived, updateQuery],
   );
   const sheetFilters = useMemo<DevelopmentItemsSheetFilters>(
     () => ({ showArchived: isArchived, source }),
@@ -579,8 +595,14 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
       if (!sourceChanged && !archiveStatusChanged) {
         return;
       }
+      const changedFilters: DevelopmentItemsFilterName[] = [
+        ...(sourceChanged ? (['source'] as const) : []),
+        ...(archiveStatusChanged ? (['status'] as const) : []),
+      ];
       logDevelopmentItemsFilter({
+        ...browseContext,
         action,
+        changedFilters,
         showArchived: filters.showArchived,
         source: filters.source,
       });
@@ -602,7 +624,7 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
         setIsArchived(filters.showArchived);
       }
     },
-    [isArchived, setIsArchived, source, updateQuery],
+    [browseContext, isArchived, setIsArchived, source, updateQuery],
   );
   const applySheetFilters = useCallback(
     (filters: DevelopmentItemsSheetFilters) => {
@@ -614,12 +636,8 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
     [updateSheetFilters],
   );
   const handleOpenFilters = useCallback(() => {
-    logDevelopmentItemsFilter({
-      action: 'open',
-      showArchived: isArchived,
-      source,
-    });
-  }, [isArchived, source]);
+    logDevelopmentItemsFilter({ ...browseContext, action: 'open' });
+  }, [browseContext]);
   const resetSheetFilters = useCallback(() => {
     updateSheetFilters(DEFAULT_SHEET_FILTERS, 'reset');
   }, [updateSheetFilters]);

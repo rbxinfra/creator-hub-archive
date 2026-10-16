@@ -172,6 +172,8 @@ enum CreatorDashboardEventType {
   CreatorInventoryMenuOpen = 'creatorInventoryMenuOpen',
   CreatorInventoryMenuAction = 'creatorInventoryMenuAction',
   CreatorInventoryRetry = 'creatorInventoryRetry',
+  CreatorInventorySort = 'creatorInventorySort',
+  CreatorInventoryResults = 'creatorInventoryResults',
   CreatorInventoryBulkUploadAction = 'creatorInventoryBulkUploadAction',
   CreatorInventoryBulkUploadBatch = 'creatorInventoryBulkUploadBatch',
   CreatorInventoryBulkUploadError = 'creatorInventoryBulkUploadError',

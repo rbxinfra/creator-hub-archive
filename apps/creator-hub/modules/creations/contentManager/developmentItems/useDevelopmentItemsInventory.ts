@@ -1,15 +1,19 @@
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
-import creatorInventoryClient from '@modules/clients/creatorInventory';
-import type { CreatorInventoryScope } from '@modules/clients/creatorInventory';
+import { searchCreatorInventoryItems } from '@modules/clients/creatorInventory';
+import type {
+  CreatorInventoryOrderBy,
+  CreatorInventoryScope,
+} from '@modules/clients/creatorInventory';
 import {
   DEVELOPMENT_ITEMS_INVENTORY_QUERY_KEY,
+  isNewestUpdatedFirstOrderBy,
   reconcileDevelopmentItemsInventoryMetadata,
   reconcileDevelopmentItemsInventoryUploads,
 } from '../../common/utils/developmentItemsInventoryCache';
 import {
   buildCreatorInventorySearchFilter,
   mapCreatorInventoryItem,
-  type DevelopmentItemsAssetTypeSelection,
+  type DevelopmentItemsAssetTypesSelection,
   type DevelopmentItemsSourceSelection,
 } from './developmentItemsInventoryUtils';
 
@@ -18,51 +22,60 @@ const PAGE_SIZE_OPTIONS = [10, 25, 30, 50, 100, 250, 500] as const;
 // Avoid redundant requests during quick inventory interactions.
 const INVENTORY_STALE_TIME_MS = 30_000;
 
-const developmentItemsInventoryQueryKey = ({
-  assetType,
-  pageSize,
-  pageToken,
-  query,
-  scope,
-  source,
-}: {
-  assetType: DevelopmentItemsAssetTypeSelection;
+type DevelopmentItemsInventoryQuery = {
+  assetTypes: DevelopmentItemsAssetTypesSelection;
+  enabled?: boolean;
+  /** Omitted means archive state is not filtered by the API. */
+  isArchived?: boolean;
+  orderBy?: CreatorInventoryOrderBy;
   pageSize: number;
   pageToken?: string;
   query: string;
   scope?: CreatorInventoryScope;
   source: DevelopmentItemsSourceSelection;
-}) => [
+};
+
+// New keys go after pageToken: the upload cache reads the earlier positions by index.
+const developmentItemsInventoryQueryKey = ({
+  assetTypes,
+  isArchived,
+  orderBy,
+  pageSize,
+  pageToken,
+  query,
+  scope,
+  source,
+}: DevelopmentItemsInventoryQuery) => [
   ...DEVELOPMENT_ITEMS_INVENTORY_QUERY_KEY,
   scope?.type,
   scope?.id,
-  assetType,
+  assetTypes,
   source,
   query,
   pageSize,
   pageToken,
+  isArchived,
+  orderBy,
 ];
 
 const useDevelopmentItemsInventory = ({
-  assetType,
+  assetTypes,
+  enabled = true,
+  isArchived,
+  orderBy,
   pageSize,
   pageToken,
   query,
   scope,
   source,
-}: {
-  assetType: DevelopmentItemsAssetTypeSelection;
-  pageSize: number;
-  pageToken?: string;
-  query: string;
-  scope?: CreatorInventoryScope;
-  source: DevelopmentItemsSourceSelection;
-}) => {
+}: DevelopmentItemsInventoryQuery) => {
   const queryClient = useQueryClient();
 
   return useQuery({
     queryKey: developmentItemsInventoryQueryKey({
-      assetType,
+      assetTypes,
+      isArchived,
+      orderBy,
       pageSize,
       pageToken,
       query: query.trim(),
@@ -74,13 +87,14 @@ const useDevelopmentItemsInventory = ({
         throw new Error('A creator scope is required to load inventory.');
       }
 
-      const response = await creatorInventoryClient.creatorInventorySearchCreatorInventoryItems(
+      const response = await searchCreatorInventoryItems(
         {
           query: query.trim(),
-          filter: buildCreatorInventorySearchFilter(scope, assetType, source),
+          filter: buildCreatorInventorySearchFilter(scope, assetTypes, source),
           maxPageSize: pageSize,
           pageToken,
         },
+        { isArchived, orderBy },
         { signal },
       );
 
@@ -104,20 +118,26 @@ const useDevelopmentItemsInventory = ({
         queryClient,
         items,
         serverMetadataByAssetId,
+        { keepServerOrder: !isNewestUpdatedFirstOrderBy(orderBy) },
       );
 
+      // Fresh uploads are active and newest, so they only belong at the top of newest-first results.
+      const showsFreshUploads =
+        isArchived !== true && (orderBy == null || orderBy.endsWith(' desc'));
       return {
-        items: reconcileDevelopmentItemsInventoryUploads(queryClient, reconciledItems, {
-          assetType,
-          pageToken,
-          query,
-          scope,
-          source,
-        }),
+        items: showsFreshUploads
+          ? reconcileDevelopmentItemsInventoryUploads(queryClient, reconciledItems, {
+              assetTypes,
+              pageToken,
+              query,
+              scope,
+              source,
+            })
+          : reconciledItems,
         nextPageToken: response.nextPageToken,
       };
     },
-    enabled: scope != null,
+    enabled: enabled && scope != null,
     placeholderData: keepPreviousData,
     staleTime: INVENTORY_STALE_TIME_MS,
   });

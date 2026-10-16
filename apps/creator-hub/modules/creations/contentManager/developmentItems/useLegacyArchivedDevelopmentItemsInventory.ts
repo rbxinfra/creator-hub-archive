@@ -1,11 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import type { V1CreationsGetAssetsGetLimitEnum } from '@rbx/client-itemconfiguration/v1';
 import { CreatorInventorySourceType } from '@modules/clients/creatorInventory';
+import type { CreatorInventoryAssetType } from '@modules/clients/creatorInventory';
 import itemconfigurationClient from '@modules/clients/itemconfiguration';
 import {
   getLegacyDevelopmentItemsAssetType,
   isDevelopmentItemDirectlyArchivable,
-  type DevelopmentItemsAssetTypeSelection,
   type DevelopmentItemsInventoryItem,
 } from './developmentItemsInventoryUtils';
 import fetchDevelopmentItemAssetDetails from './fetchDevelopmentItemAssetDetails';
@@ -32,7 +32,7 @@ export const fetchLegacyArchivedDevelopmentItems = async ({
   pageToken,
   signal,
 }: {
-  assetType: DevelopmentItemsAssetTypeSelection;
+  assetType: CreatorInventoryAssetType;
   groupId?: number;
   pageSize: number;
   pageToken?: string;
@@ -99,7 +99,7 @@ const useLegacyArchivedDevelopmentItemsInventory = ({
   pageSize,
   pageToken,
 }: {
-  assetType: DevelopmentItemsAssetTypeSelection;
+  assetType: CreatorInventoryAssetType;
   enabled: boolean;
   groupId?: number;
   pageSize: number;
