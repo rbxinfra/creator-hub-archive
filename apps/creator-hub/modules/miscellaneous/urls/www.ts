@@ -1,3 +1,4 @@
+import { resolveUrl } from '@rbx/env-utils';
 import Creator from '../common/enums/Creator';
 
 const basePath = `https://www.${process.env.robloxSiteDomain}`;
@@ -5,6 +6,8 @@ const baseAdsManagerPath = `https://advertise.${process.env.robloxSiteDomain}`;
 export const getUrl = () => basePath;
 export const getHomeUrl = () => `${basePath}/home`;
 export const getGameDetailsUrl = (rootPlaceId: number) => `${basePath}/games/${rootPlaceId}`;
+export const getPlayOnWebUrl = (rootPlaceId: number) =>
+  `${resolveUrl('playRobloxUrl', process.env.targetEnvironment, process.env.buildTarget)}/games/start?placeId=${rootPlaceId}`;
 export const getCatalogUrl = (catalogId: number) => `${basePath}/catalog/${catalogId}`;
 export const getBundleUrl = (bundleId: number) => `${basePath}/bundles/${bundleId}`;
 export const getLookUrl = (lookId: number) => `${basePath}/looks/${lookId}`;

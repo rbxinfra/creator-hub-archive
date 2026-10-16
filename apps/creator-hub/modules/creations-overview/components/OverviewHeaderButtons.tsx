@@ -1,8 +1,12 @@
 import type { FC } from 'react';
 import { useCallback, useMemo } from 'react';
 import Router from 'next/router';
+import { useFlag } from '@rbx/flags';
+import { Button as FoundationButton } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import { Button, Grid, useMediaQuery } from '@rbx/ui';
+import { tryOnWebButtonEnabled } from '@generated/flags/creatorPlatform';
+import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { IXPLayers } from '@modules/clients/ixpExperiments';
 import useRAQIV2TranslationDependencies from '@modules/experience-analytics-shared/hooks/useRAQIV2TranslationDependencies';
@@ -12,10 +16,12 @@ import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLo
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { getUrlForItemType } from '@modules/miscellaneous/urls';
 import { dashboard } from '@modules/miscellaneous/urls/creatorHub';
+import { getPlayOnWebUrl } from '@modules/miscellaneous/urls/www';
 import useOverviewVariant, { OverviewVariant } from '../hooks/useOverviewVariant';
 import {
   logEditDetailsClick,
   logEditInStudioClick,
+  logTryOnWebClick,
   logViewOnRobloxClick,
 } from '../utils/OverviewSummaryLogger';
 import EditInStudioButton from './EditInStudioButton';
@@ -34,9 +40,12 @@ const OverviewHeaderButtons: FC<OverviewHeaderButtonsProps> = ({
   enableAudienceReachOnOverviewPage,
 }) => {
   const { translate: RQAItranslate } = useRAQIV2TranslationDependencies();
-  const { translate } = useTranslation();
+  const translation = useTranslation();
+  const { translate } = translation;
+  const { tPendingTranslation } = useTranslationWrapper(translation);
   const { classes: styles } = useOverviewHeaderStyles();
   const { unifiedLogger } = useUnifiedLoggerProvider();
+  const { ready: isTryOnWebFlagReady, value: isTryOnWebEnabled } = useFlag(tryOnWebButtonEnabled);
   const {
     params: { showEditInStudioButton },
   } = useIXPParameters(IXPLayers.CreatorHubNavigationUser);
@@ -57,6 +66,10 @@ const OverviewHeaderButtons: FC<OverviewHeaderButtonsProps> = ({
     logEditInStudioClick(unifiedLogger, { universeId, placeId: rootPlaceId });
   }, [unifiedLogger, universeId, rootPlaceId]);
 
+  const logTryOnWeb = useCallback(() => {
+    logTryOnWebClick(unifiedLogger, { universeId, placeId: rootPlaceId });
+  }, [unifiedLogger, universeId, rootPlaceId]);
+
   const editDetails = useCallback(() => {
     logEditDetailsClick(unifiedLogger, { universeId, placeId: rootPlaceId });
     void Router.push(dashboard.getConfigureExperienceUrl(universeId));
@@ -71,6 +84,11 @@ const OverviewHeaderButtons: FC<OverviewHeaderButtonsProps> = ({
     }
     return 'large';
   }, [isMobileView, showInsightsV2Overview]);
+
+  const foundationButtonSize = isMobileView ? 'Small' : showInsightsV2Overview ? 'Medium' : 'Large';
+
+  const shouldShowTryOnWeb =
+    isTryOnWebFlagReady && isTryOnWebEnabled && process.env.buildTarget !== 'luobu';
 
   return (
     <Grid
@@ -107,6 +125,24 @@ const OverviewHeaderButtons: FC<OverviewHeaderButtonsProps> = ({
             </Button>
           )}
         </Grid>
+        {shouldShowTryOnWeb && (
+          <Grid item>
+            <FoundationButton
+              as='a'
+              href={getPlayOnWebUrl(rootPlaceId)}
+              target='_blank'
+              rel='noreferrer'
+              size={foundationButtonSize}
+              variant='Standard'
+              onClick={logTryOnWeb}>
+              {tPendingTranslation(
+                'Try on web (beta)',
+                'Button that opens an experience in the web client beta',
+                translationKey('Action.TryOnWebBeta', TranslationNamespace.Creations),
+              )}
+            </FoundationButton>
+          </Grid>
+        )}
         {showEditInStudioButton && (
           <OverviewHeaderContextMenu universeId={universeId} rootPlaceId={rootPlaceId} />
         )}

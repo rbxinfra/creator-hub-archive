@@ -12,6 +12,22 @@ type TUrlMap = {
 };
 
 const URL_MAP: TUrlMap = {
+  playRobloxUrl: {
+    global: {
+      development: 'https://play.sitetest3.robloxlabs.com',
+      sitetest3: 'https://play.sitetest3.robloxlabs.com',
+      sitetest2: 'https://play.sitetest2.robloxlabs.com',
+      sitetest1: 'https://play.sitetest1.robloxlabs.com',
+      production: 'https://play.roblox.com',
+    },
+    luobu: {
+      development: '',
+      sitetest3: '',
+      sitetest2: '',
+      sitetest1: '',
+      production: '',
+    },
+  },
   accountSessionProtectionHelpArticle: {
     global: {
       development: 'https://help.roblox.com/hc/articles/18765146769812-Account-Session-Protection',

@@ -7,3 +7,8 @@ export const isUpdatedPublishingFlowEnabled = defineFlag({
     name: 'isUpdatedPublishingFlowEnabled',
     defaultValue: false,
   });
+export const tryOnWebButtonEnabled = defineFlag({
+    namespace: 'creator-platform',
+    name: 'tryOnWebButtonEnabled',
+    defaultValue: false,
+  });

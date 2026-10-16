@@ -881,6 +881,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: creatorPlatformFlags.tryOnWebButtonEnabled,
+      metadata: {
+        namespace: 'creator-platform',
+        name: 'tryOnWebButtonEnabled',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
       flag: creatorRoadmapFlags.creatorRoadmapEnabled,
       metadata: {
         namespace: 'creator-roadmap',

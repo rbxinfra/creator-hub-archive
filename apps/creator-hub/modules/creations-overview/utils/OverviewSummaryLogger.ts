@@ -3,6 +3,7 @@ import type { UnifiedLogger } from '@rbx/unified-logger';
 export enum OverviewSummaryEventName {
   EditInStudioClick = 'analytics/overviewSummary/editInStudioClick',
   ViewOnRobloxClick = 'analytics/overviewSummary/viewOnRobloxClick',
+  TryOnWebClick = 'analytics/overviewSummary/tryOnWebClick',
   EditDetailsClick = 'analytics/overviewSummary/viewEditDetails',
 }
 
@@ -30,6 +31,20 @@ export const logEditInStudioClick = (
   { universeId, placeId }: OverviewSummaryButtonLogFields,
 ) => {
   const eventName = OverviewSummaryEventName.EditInStudioClick;
+  client.logClickEvent({
+    eventName,
+    parameters: {
+      universe_id: `${universeId}`,
+      place_id: `${placeId}`,
+    },
+  });
+};
+
+export const logTryOnWebClick = (
+  client: UnifiedLogger,
+  { universeId, placeId }: OverviewSummaryButtonLogFields,
+) => {
+  const eventName = OverviewSummaryEventName.TryOnWebClick;
   client.logClickEvent({
     eventName,
     parameters: {
