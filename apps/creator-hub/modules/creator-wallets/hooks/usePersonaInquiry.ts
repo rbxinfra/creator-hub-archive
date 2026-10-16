@@ -1,5 +1,7 @@
 import { useEffect, useEffectEvent } from 'react';
 import type { SanctionsScreeningSession } from '@rbx/creator-wallets/core';
+import { useLocalization } from '@rbx/intl';
+import { useThemeMode } from '@rbx/settings';
 
 export interface PersonaInquiryHandlers {
   onComplete: () => void;
@@ -9,7 +11,8 @@ export interface PersonaInquiryHandlers {
 
 /**
  * Opens Persona's Embedded Flow modal for an inquiry the backend already created, while `session` is set. Persona
- * draws its own overlay. Completion only means the creator submitted, so callers poll the backend for the result.
+ * draws its own overlay, in the theme set variant and language that match the creator's settings. Completion only
+ * means the creator submitted, so callers poll the backend for the result.
  */
 export function usePersonaInquiry(
   session: SanctionsScreeningSession | null,
@@ -18,6 +21,13 @@ export function usePersonaInquiry(
   const handleComplete = useEffectEvent(onComplete);
   const handleCancel = useEffectEvent(onCancel);
   const handleError = useEffectEvent(onError);
+  const { themeMode } = useThemeMode();
+  const { locale } = useLocalization();
+  // Read when Persona opens, so switching theme or language mid-form does not reopen it and lose the creator's input.
+  const getAppearance = useEffectEvent(() => ({
+    styleVariant: themeMode === 'dark' ? 'dark' : 'light',
+    ...(locale ? { language: locale } : {}),
+  }));
   const inquiryId = session?.inquiryId;
   const sessionToken = session?.sessionToken;
 
@@ -37,6 +47,7 @@ export function usePersonaInquiry(
         const personaClient = new Client({
           inquiryId,
           sessionToken,
+          ...getAppearance(),
           onReady: () => personaClient.open(),
           onComplete: () => handleComplete(),
           onCancel: () => handleCancel(),
