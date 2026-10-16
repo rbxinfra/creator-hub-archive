@@ -7,6 +7,7 @@ import { showOct20ShutoffBanner } from '@generated/flags/financialPlatform';
 import type { GetDevExInfoResponse } from '@modules/clients/economy';
 import { IXPLayers } from '@modules/clients/ixpExperiments';
 import { useIXPParameters } from '@modules/miscellaneous/hooks';
+import { useDevexWithholdingEnabled } from '../../cashOut/hooks/useDevexWithholdingEnabled';
 import {
   getDevexTermsURL,
   getDevexInfoURL,
@@ -43,7 +44,8 @@ const Devex: FunctionComponent<React.PropsWithChildren<DevexProps>> = ({
   const { locale } = useLocalization();
   const { ready: isShutoffBannerReady, value: isShutoffBannerEnabled } =
     useFlag(showOct20ShutoffBanner);
-  const showShutoffBanner = isShutoffBannerReady && isShutoffBannerEnabled;
+  const isWithholdingEnabled = useDevexWithholdingEnabled();
+  const showShutoffBanner = isShutoffBannerReady && isShutoffBannerEnabled && !isWithholdingEnabled;
   const { isFetched: isIXPFetched, params: ixpParams } = useIXPParameters(
     IXPLayers.CreatorDashboard,
   );

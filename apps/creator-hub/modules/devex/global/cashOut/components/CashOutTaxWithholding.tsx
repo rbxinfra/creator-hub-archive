@@ -13,7 +13,8 @@ export type CashOutWithholdingEstimate = Omit<DevexWithholdingEstimate, 'userId'
 
 const CashOutTaxWithholding: FunctionComponent<{
   estimate: CashOutWithholdingEstimate;
-}> = ({ estimate }) => {
+  isTreatyEligible?: boolean;
+}> = ({ estimate, isTreatyEligible = false }) => {
   const { locale } = useLocalization();
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
   const withholdingRate = new Intl.NumberFormat(locale ?? undefined, {
@@ -21,6 +22,7 @@ const CashOutTaxWithholding: FunctionComponent<{
   }).format(estimate.withholdingRateBps / BASIS_POINTS_PER_PERCENT);
   // Show zero withholding as a deduction too (-$0.00).
   const deduction = String(numberFormatter(-Math.abs(estimate.withheldAmountUsd), 'currency'));
+  const taxInformationColor = isTreatyEligible ? 'content-system-warning' : 'content-muted';
 
   return (
     <div className='flex items-start justify-between gap-small width-full'>
@@ -32,7 +34,7 @@ const CashOutTaxWithholding: FunctionComponent<{
             translationKey('Description.USTaxWithholding', TranslationNamespace.DevEx),
           )}
         </div>
-        <div className='text-caption-medium content-muted'>
+        <div className={`text-caption-medium ${taxInformationColor}`}>
           {estimate.basis === 'US_SOURCE'
             ? tPendingTranslation(
                 '{withholdingRate}% of U.S. source',
@@ -52,7 +54,7 @@ const CashOutTaxWithholding: FunctionComponent<{
         </div>
         <div className='flex items-start gap-xsmall text-caption-medium content-muted'>
           <Icon name='icon-regular-circle-i' size='Small' className='shrink-0' />
-          <span>
+          <span className={taxInformationColor}>
             {tPendingTranslation(
               'This is based on your current tax information.',
               'A subtitle on the displayed withheld amount explaining where this comes from.',

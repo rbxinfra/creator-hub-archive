@@ -78,6 +78,7 @@ export type CashOutRobuxRateBreakdownProps = {
   r38UsdPerRobuxRate: number;
   /** When false, withholding rows are hidden and the total keeps its original label. */
   showWithholding?: boolean;
+  isTreatyEligible?: boolean;
   /** Omit until an authoritative withholding estimate is available for this cash-out. */
   withholdingEstimate?: CashOutWithholdingEstimate;
   isWithholdingLoading?: boolean;
@@ -93,6 +94,7 @@ const CashOutRobuxRateBreakdown: FunctionComponent<CashOutRobuxRateBreakdownProp
   totalUsd,
   r38UsdPerRobuxRate,
   showWithholding = false,
+  isTreatyEligible = false,
   withholdingEstimate,
   isWithholdingLoading = false,
   withholdingError,
@@ -287,7 +289,10 @@ const CashOutRobuxRateBreakdown: FunctionComponent<CashOutRobuxRateBreakdownProp
         withholdingEstimate.usdAmountMicro === totalUsdAmountMicro ? (
         <>
           <Grid item>
-            <CashOutTaxWithholding estimate={withholdingEstimate} />
+            <CashOutTaxWithholding
+              estimate={withholdingEstimate}
+              isTreatyEligible={isTreatyEligible}
+            />
           </Grid>
           <Grid item className={dividerWrapper}>
             <Divider />

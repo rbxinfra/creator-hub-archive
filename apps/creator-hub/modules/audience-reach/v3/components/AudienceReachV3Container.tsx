@@ -232,6 +232,7 @@ const AudienceReachV3Container: FC<TPublishingAudienceReachProps> = ({
           state: highlyEngagedPlayers.state,
           incompleteOffer: highlyEngagedPlayers.incompleteOffer,
           isRated16Plus: highlyEngagedPlayers.isRated16Plus,
+          minimumAge: highlyEngagedPlayers.minimumAge,
           count: highlyEngagedPlayers.count,
           updatedAt: highlyEngagedPlayers.updatedAt,
           refundEligibleAt: highlyEngagedPlayers.refundEligibleAt,
@@ -319,7 +320,7 @@ const AudienceReachV3Container: FC<TPublishingAudienceReachProps> = ({
       <ExpeditedReviewDialog
         universeId={universeId}
         isAccountAllAgesTier={audienceReach.creatorReach.creatorTier === CreatorTierEnum.Everyone}
-        isRated={!audienceReach.contentMaturity.isUnrated}
+        isRated={!audienceReach.contentMaturity.isUnrated && !isContentMayVary}
         expeditedPublishingFee={audienceReach.expeditedPublishingFee}
         open={isExpeditedDialogOpen}
         onOpenChange={setIsExpeditedDialogOpen}

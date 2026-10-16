@@ -25,6 +25,7 @@ import { getResponseFromError } from '@modules/clients/utils';
 import { getDevexTermsURL, getDevexInfoURL } from '../../constants/externalLinkConstants';
 import { isCashOutBlockedBySuspension } from '../../devex/utils/devexEligibility';
 import { getCashOutPayoutInfoLastUpdatedLabel } from '../constants/payoutInfoBannerConstants';
+import { useCashOutWithholding } from '../hooks/useCashOutWithholding';
 import {
   allocateDevexWatermarkBuckets,
   normalizeEstimatedFiatResponse,
@@ -56,6 +57,7 @@ type FormData = {
 };
 
 type SubmitErrorBody = { errors?: Array<{ code: number }> };
+
 const isSubmitErrorBody = (v: unknown): v is SubmitErrorBody =>
   typeof v === 'object' && v !== null && 'errors' in v;
 
@@ -227,6 +229,20 @@ const Form: FunctionComponent<React.PropsWithChildren<FormProps>> = ({
       rateBreakdownTiers: tiers,
     };
   }, [estimate, tempRobuxAmount]);
+
+  const {
+    showWithholding,
+    isTreatyEligible,
+    withholdingEstimate,
+    isWithholdingLoading,
+    withholdingError,
+    retryWithholding,
+  } = useCashOutWithholding({
+    robuxAmount: tempRobuxAmount,
+    minRobuxAmount: formValidation.validateRobux.min.value,
+    maxRobuxAmount: formValidation.validateRobux.max.value,
+    fiatAllocation: estimate === null ? null : fiatAllocation,
+  });
 
   const availableRobux =
     validUserCashoutRobux() && formValidation.userRobux !== undefined
@@ -419,6 +435,12 @@ const Form: FunctionComponent<React.PropsWithChildren<FormProps>> = ({
                   totalRobux={fiatAllocation.totalRobux}
                   totalUsd={fiatAllocation.totalUsd}
                   r38UsdPerRobuxRate={estimate?.robuxAt38ToUsdRate ?? 0}
+                  showWithholding={showWithholding}
+                  isTreatyEligible={isTreatyEligible}
+                  withholdingEstimate={withholdingEstimate}
+                  isWithholdingLoading={isWithholdingLoading}
+                  withholdingError={withholdingError}
+                  onRetryWithholding={retryWithholding}
                 />
               </div>
             </Collapse>

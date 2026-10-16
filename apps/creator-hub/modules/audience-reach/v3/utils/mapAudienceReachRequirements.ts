@@ -165,20 +165,23 @@ const KIDS_AND_SELECT_MAXIMUM_MINIMUM_AGE = 16;
 
 /**
  * core-content reports NotApplicable whenever the engagement threshold doesn't apply. Being unrated,
- * private, rated 16+, or restricted is temporary (the creator can rate, publish, re-rate, or lift
- * the restriction on the game), so the review is still ahead of them. Only a Select N/A game will
- * never need it.
+ * rated Content May Vary, private, rated 16+, or restricted is temporary (the creator can rate,
+ * finish the questionnaire, publish, re-rate, or lift the restriction on the game), so the review
+ * is still ahead of them. Only a Select N/A game will never need it.
  */
 const isEngagementThresholdPending = (
   reach: TPublishingAudienceReach,
   noticeKeys: Set<AudienceReachNoticeKeyEnum>,
+  isContentMayVary: boolean,
 ): boolean =>
   reach.contentMaturity.isUnrated ||
+  isContentMayVary ||
   reach.universeAudienceReach === UniverseAudienceReachEnum.Private ||
   reach.contentMaturity.minimumAge >= KIDS_AND_SELECT_MAXIMUM_MINIMUM_AGE ||
   noticeKeys.has(AudienceReachNoticeKeyEnum.Restricted);
 
-const isRated16Plus = (reach: TPublishingAudienceReach): boolean =>
+const isRated16Plus = (reach: TPublishingAudienceReach, isContentMayVary: boolean): boolean =>
+  !isContentMayVary &&
   !reach.contentMaturity.isUnrated &&
   reach.contentMaturity.minimumAge >= KIDS_AND_SELECT_MAXIMUM_MINIMUM_AGE;
 
@@ -186,6 +189,7 @@ const mapHighlyEngagedPlayers = (
   reach: TPublishingAudienceReach,
   noticeKeys: Set<AudienceReachNoticeKeyEnum>,
   now: number,
+  isContentMayVary: boolean,
 ): TAudienceReachRequirementsModel['highlyEngagedPlayers'] => {
   const expeditedFee = reach.expeditedPublishingFee;
   // Only a paid fee can be refunded, so other statuses get neither the refund copy nor the action.
@@ -196,8 +200,12 @@ const mapHighlyEngagedPlayers = (
   // Matches v2: allowlist self-enrollment replaces the paid expedite upsell when both would apply.
   const canEnrollAllowlist = noticeKeys.has(AudienceReachNoticeKeyEnum.AllowlistSelfEnrollment);
   const hasExpeditedUpsell = noticeKeys.has(AudienceReachNoticeKeyEnum.ExpeditedUpsell);
-  const canExpedite = hasExpeditedUpsell && expeditedFee.canPay && !canEnrollAllowlist;
-  const isOwnerOnlyExpedite = hasExpeditedUpsell && !expeditedFee.canPay && !canEnrollAllowlist;
+  // A simplified rating is stored as rated Moderate with no ExpeditedUpsell notice, so Content May
+  // Vary still has to open the same expedite destination an unrated upsell would.
+  const canExpedite =
+    (hasExpeditedUpsell || isContentMayVary) && expeditedFee.canPay && !canEnrollAllowlist;
+  const isOwnerOnlyExpedite =
+    (hasExpeditedUpsell || isContentMayVary) && !expeditedFee.canPay && !canEnrollAllowlist;
   const isExpedited =
     expeditedFee.status === PublishingFeeStatusEnum.Paid ||
     noticeKeys.has(AudienceReachNoticeKeyEnum.ExpeditedPending) ||
@@ -216,7 +224,7 @@ const mapHighlyEngagedPlayers = (
   } else if (
     players.status === HighlyEngagedPlayersStatusEnum.Exempt ||
     (players.status === HighlyEngagedPlayersStatusEnum.NotApplicable &&
-      !isEngagementThresholdPending(reach, noticeKeys))
+      !isEngagementThresholdPending(reach, noticeKeys, isContentMayVary))
   ) {
     state = 'Exempt';
   } else if (players.status === HighlyEngagedPlayersStatusEnum.Eligible) {
@@ -240,7 +248,9 @@ const mapHighlyEngagedPlayers = (
         : destination === AudienceReachDestination.ExpediteReview
           ? 'Expedite'
           : undefined,
-    ...(isRated16Plus(reach) ? { isRated16Plus: true } : {}),
+    ...(isRated16Plus(reach, isContentMayVary)
+      ? { isRated16Plus: true, minimumAge: reach.contentMaturity.minimumAge }
+      : {}),
     count: players.engagedPlayersCount ?? 0,
     updatedAt: parseAudienceReachUtcDate(players.updatedAt),
     refundEligibleAt: state === 'ExpeditedReview' ? refundEligibleAt : undefined,
@@ -320,7 +330,12 @@ export const mapAudienceReachRequirements = (
         input.reach.contentMaturity.isUnrated || input.isContentMayVary ? 'Incomplete' : 'Complete',
       destination: AudienceReachDestination.Questionnaire,
     },
-    highlyEngagedPlayers: mapHighlyEngagedPlayers(input.reach, noticeKeys, input.now),
+    highlyEngagedPlayers: mapHighlyEngagedPlayers(
+      input.reach,
+      noticeKeys,
+      input.now,
+      input.isContentMayVary,
+    ),
     publishingFee: mapPublishingFee(input),
   };
 };

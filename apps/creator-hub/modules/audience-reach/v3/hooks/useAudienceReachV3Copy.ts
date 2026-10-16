@@ -276,6 +276,7 @@ const useAudienceReachV3Copy = ({
             description: translateWithNamespace(
               TranslationNamespace.AudienceReach,
               'Description.V3.NotEligibleForKidsAndSelect',
+              { minimumAge: String(requirements.highlyEngagedPlayers.minimumAge) },
             ),
             status: 'Incomplete',
           }
