@@ -337,8 +337,6 @@ const EditApiKeyForm = ({
       await onRegenerate();
     } else if (dialogMode === EditDialogMode.Disable) {
       await onSaveChanges(translate('Message.DisableKeySuccess'), false);
-    } else if (dialogMode === EditDialogMode.Enable) {
-      await onSaveChanges(translate('Message.EnableKeySuccess'), true);
     } else if (dialogMode === EditDialogMode.Delete) {
       await onDeleteKey();
     } else if (dialogMode === EditDialogMode.ExitPageOnDirtyValid) {
@@ -439,7 +437,7 @@ const EditApiKeyForm = ({
   const onChecked = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { checked } = e.target;
     if (checked) {
-      openConfirmationDialog(EditDialogMode.Enable);
+      void onSaveChanges(translate('Message.EnableKeySuccess'), true);
     } else {
       openConfirmationDialog(EditDialogMode.Disable);
     }

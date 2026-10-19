@@ -1015,7 +1015,7 @@ export const generatedFlags = [
       metadata: {
         namespace: 'game-discovery-serving',
         name: 'isAcquisitionThumbnailUpsellEnabled',
-        defaultValue: false,
+        defaultValue: true,
         valueType: 'boolean',
         contextType: 'universe',
       },

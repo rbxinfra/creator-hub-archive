@@ -66,13 +66,6 @@ const editModeTranslationMap: { [key in EditDialogMode]: DialogControlsMetadata 
     firstContentKey: 'Message.ImmediateEffectWarning',
     secondContentKey: 'Message.ConfirmKeyDisable',
   },
-  [EditDialogMode.Enable]: {
-    titleKeys: { titleKey: 'Heading.ConfirmKeyDialogMode', modeKey: 'Message.ModeEnable' },
-    confirmBtnKey: 'Button.Continue',
-    cancelBtnKey: 'Action.Cancel',
-    firstContentKey: 'Message.ImmediateEffectWarning',
-    secondContentKey: 'Message.ConfirmKeyEnable',
-  },
   [EditDialogMode.Delete]: {
     titleKeys: { titleKey: 'Heading.ConfirmKeyDialogMode', modeKey: 'Message.ModeDelete' },
     confirmBtnKey: 'Action.Delete',

@@ -5,7 +5,7 @@ import { defineFlag } from '@rbx/flags';
 export const isAcquisitionThumbnailUpsellEnabled = defineFlag({
     namespace: 'game-discovery-serving',
     name: 'isAcquisitionThumbnailUpsellEnabled',
-    defaultValue: false,
+    defaultValue: true,
   });
 export const isHomeAcquisitionSignalsLayoutRefreshEnabled = defineFlag({
     namespace: 'game-discovery-serving',
