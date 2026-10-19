@@ -5,7 +5,7 @@ import { useAuthentication } from '@modules/authentication/providers';
 import { notificationsClient } from '@modules/clients/notifications';
 import { getResponseFromError } from '@modules/clients/utils';
 import { useEventTrackerProvider } from '@modules/eventStream/eventTrackerProvider';
-import { useUniverseIdDeprecatedFromAnalytics as useUniverseID } from '@modules/experience-analytics-shared/context/useUniverseID';
+import { useUniverseResource } from '@modules/experience-analytics-shared/hooks/useChartResourceProvider';
 import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
 import createNotificationAnalyticsViewEvent from '../../constants/notificationAnalyticsEventConstant';
 import type {
@@ -86,7 +86,7 @@ const NotificationsAnalyticsProvider: FunctionComponent<React.PropsWithChildren>
   children,
 }) => {
   const router = useRouter();
-  const universeId = useUniverseID();
+  const { id: universeId } = useUniverseResource();
   if (!universeId) {
     void router.push('/dashboard/creations');
   }

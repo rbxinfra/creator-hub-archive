@@ -5,7 +5,7 @@ import {
   updateDraft,
   publishDraft,
 } from '@modules/clients/creatorConfigsPublicApi';
-import { useUniverseIdDeprecatedFromAnalytics as useUniverseId } from '@modules/experience-analytics-shared/context/useUniverseID';
+import { useUniverseResource } from '@modules/experience-analytics-shared/hooks/useChartResourceProvider';
 
 const JOURNEY_REPOSITORY = 'JourneysConfig' as const;
 
@@ -88,7 +88,7 @@ export function useCurrentJourneyConfig(
 type SaveJourneyConfigVariables = JourneyEntry & { originalName?: string };
 
 export function useSaveJourneyConfig() {
-  const universeId = useUniverseId();
+  const { id: universeId } = useUniverseResource();
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -108,7 +108,7 @@ export function useSaveJourneyConfig() {
 }
 
 export function useDeleteJourneyConfig(universeIdOverride?: number) {
-  const contextUniverseId = useUniverseId();
+  const { id: contextUniverseId } = useUniverseResource();
   const universeId = universeIdOverride ?? contextUniverseId;
   const queryClient = useQueryClient();
 

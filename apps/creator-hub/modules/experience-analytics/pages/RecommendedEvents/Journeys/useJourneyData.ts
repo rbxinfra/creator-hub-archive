@@ -9,7 +9,7 @@ import { useAnalyticsCurrentDateRangeBundle } from '@modules/charts-generic/cont
 import ChartResourceType from '@modules/charts-generic/enums/ChartResourceType';
 import type { RAQIV2QueryFilter } from '@modules/clients/analytics';
 import { useRAQIV2Client } from '@modules/experience-analytics-shared/context/RAQIV2ClientProvider';
-import { useUniverseIdDeprecatedFromAnalytics as useUniverseId } from '@modules/experience-analytics-shared/context/useUniverseID';
+import { useUniverseResource } from '@modules/experience-analytics-shared/hooks/useChartResourceProvider';
 import makeRAQIV2Request from '@modules/experience-analytics-shared/utils/makeRAQIV2Request';
 import { adaptJourneyAPIResponse } from './adapters/journeyTransitionAdapter';
 import type { JourneyData, SankeyLink, SankeyNode } from './types';
@@ -26,7 +26,7 @@ export function useJourneyTransitions(
   refetch: () => void;
 } {
   const { client } = useRAQIV2Client(false);
-  const universeId = useUniverseId();
+  const { id: universeId } = useUniverseResource();
   const { startDate, endDate } = useAnalyticsCurrentDateRangeBundle();
 
   const { isLoading, error, data, refetch } = useQuery({
