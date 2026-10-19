@@ -9,19 +9,25 @@ import {
   AccordionItemTrigger,
   Badge,
   FeedbackBanner,
+  TableBody,
+  TableHeader,
+  TableRow,
 } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
-import { Table, TableHead, TableBody, TableRow, TableCell } from '@rbx/ui';
 import type { GetDetailedGuidelinesResponseV2 } from '../../clients/experienceGuidelinesService';
 import ContextBanner from '../../components/ContextBanner';
 import Link from '../../components/shared/Link';
+import {
+  QuestionnaireTable,
+  QuestionnaireTableCell,
+  QuestionnaireTableHeaderCell,
+} from '../../components/shared/QuestionnaireTable';
 import { CONTENT_UNRATED } from '../../constants/links';
 import {
   ACCORDION_DIVIDER_CLASS_NAME,
   ACCORDION_TRIGGER_CLASS_NAME,
 } from '../../constants/questionnaireConstants';
 import { TranslationNamespace } from '../../constants/translationNamespaces';
-import useCommonTableStyles from '../../utils/commonTableStyles';
 
 export type BadgeStatus = 'NotStarted' | 'Assigned' | 'Pending' | 'Rejected';
 
@@ -59,9 +65,6 @@ const RatingsContent: FunctionComponent<RatingsContentProps> = ({
   detailedGuidelines,
   isOverEighteenQuestionnaire,
 }) => {
-  const {
-    classes: { borderedTable },
-  } = useCommonTableStyles();
   const { translate, translateHTML, translateWithNamespace } = useTranslation();
 
   const descriptorUsages =
@@ -145,29 +148,23 @@ const RatingsContent: FunctionComponent<RatingsContentProps> = ({
               {/* <span className='text-body-medium content-default'>
               {translate('Description.RobloxMaturityLabel')}
             </span> */}
-              <Table className={`${borderedTable} radius-medium clip`}>
-                <TableHead>
+              <QuestionnaireTable>
+                <TableHeader>
                   <TableRow>
-                    <TableCell>
-                      <div className='flex items-center gap-small'>
-                        <span className='text-label-medium'>{translate('Label.Rating')}</span>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <div className='flex items-center gap-small'>
-                        <span className='text-label-medium'>
-                          {translate('TableHead.Descriptors')}
-                        </span>
-                      </div>
-                    </TableCell>
+                    <QuestionnaireTableHeaderCell>
+                      {translate('Label.Rating')}
+                    </QuestionnaireTableHeaderCell>
+                    <QuestionnaireTableHeaderCell>
+                      {translate('TableHead.Descriptors')}
+                    </QuestionnaireTableHeaderCell>
                   </TableRow>
-                </TableHead>
+                </TableHeader>
                 <TableBody>
                   <TableRow>
-                    <TableCell>
+                    <QuestionnaireTableCell>
                       <span className='text-body-medium'>{contentMaturityLabel || '—'}</span>
-                    </TableCell>
-                    <TableCell>
+                    </QuestionnaireTableCell>
+                    <QuestionnaireTableCell>
                       <div className='flex flex-col'>
                         {descriptorUsages
                           .map((usage) => usage.experienceDescriptor?.displayName)
@@ -181,10 +178,10 @@ const RatingsContent: FunctionComponent<RatingsContentProps> = ({
                           <span className='text-body-medium'>—</span>
                         )}
                       </div>
-                    </TableCell>
+                    </QuestionnaireTableCell>
                   </TableRow>
                 </TableBody>
-              </Table>
+              </QuestionnaireTable>
             </div>
           </AccordionItemContent>
         </AccordionItem>
@@ -222,48 +219,32 @@ const RatingsContent: FunctionComponent<RatingsContentProps> = ({
                     severity='Info'
                   />
                 ))}
-              <Table className={`${borderedTable} radius-medium clip`}>
-                <TableHead>
+              <QuestionnaireTable>
+                <TableHeader>
                   <TableRow>
-                    <TableCell>
-                      <div className='flex items-center gap-small'>
-                        <span className='text-label-medium'>{translate('Label.RatingSystem')}</span>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <div className='flex items-center gap-small'>
-                        <span className='text-label-medium'>{translate('Label.Rating')}</span>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <div className='flex items-center gap-small'>
-                        <span className='text-label-medium'>
-                          {translate('Label.InteractiveElements')}
-                        </span>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <div className='flex items-center gap-small'>
-                        <span className='text-label-medium'>
-                          {translate('Label.IARCDescriptors')}
-                        </span>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <div className='flex items-center gap-small'>
-                        <span className='text-label-medium'>
-                          {translate('Label.RobloxDescriptors')}
-                        </span>
-                      </div>
-                    </TableCell>
+                    <QuestionnaireTableHeaderCell>
+                      {translate('Label.RatingSystem')}
+                    </QuestionnaireTableHeaderCell>
+                    <QuestionnaireTableHeaderCell>
+                      {translate('Label.Rating')}
+                    </QuestionnaireTableHeaderCell>
+                    <QuestionnaireTableHeaderCell>
+                      {translate('Label.InteractiveElements')}
+                    </QuestionnaireTableHeaderCell>
+                    <QuestionnaireTableHeaderCell>
+                      {translate('Label.IARCDescriptors')}
+                    </QuestionnaireTableHeaderCell>
+                    <QuestionnaireTableHeaderCell>
+                      {translate('Label.RobloxDescriptors')}
+                    </QuestionnaireTableHeaderCell>
                   </TableRow>
-                </TableHead>
+                </TableHeader>
                 <TableBody>
                   {sortedRatingEntries.length > 0 ? (
                     sortedRatingEntries.map(({ product, rating }) => (
                       <TableRow
                         key={`${product.productId ?? ''}-${rating.ratingAuthorityID ?? ''}-${rating.ageRatingID ?? ''}`}>
-                        <TableCell>
+                        <QuestionnaireTableCell>
                           <div className='flex flex-col gap-xsmall'>
                             <span className='text-body-medium'>
                               {rating.ratingAuthorityShortText ?? '—'}
@@ -274,9 +255,9 @@ const RatingsContent: FunctionComponent<RatingsContentProps> = ({
                               </span>
                             )}
                           </div>
-                        </TableCell>
-                        <TableCell>
-                          <div className='flex items-center gap-small'>
+                        </QuestionnaireTableCell>
+                        <QuestionnaireTableCell>
+                          <div className='flex wrap items-center gap-small'>
                             {rating.ageRatingIconUrl && (
                               <img
                                 src={rating.ageRatingIconUrl}
@@ -288,8 +269,8 @@ const RatingsContent: FunctionComponent<RatingsContentProps> = ({
                               {rating.localizedDisplayText ?? '—'}
                             </span>
                           </div>
-                        </TableCell>
-                        <TableCell>
+                        </QuestionnaireTableCell>
+                        <QuestionnaireTableCell>
                           <div className='flex flex-col'>
                             {(rating.interactiveElementList ?? [])
                               .map((el) => el.localizedDisplayText ?? el.interactiveElementText)
@@ -303,15 +284,15 @@ const RatingsContent: FunctionComponent<RatingsContentProps> = ({
                               <span className='text-body-medium'>—</span>
                             )}
                           </div>
-                        </TableCell>
-                        <TableCell>
+                        </QuestionnaireTableCell>
+                        <QuestionnaireTableCell>
                           <span className='text-body-medium'>
                             {rating.descriptorList
                               ?.map((d) => d.localizedDisplayText ?? d.descriptorText)
                               .join(', ') ?? '—'}
                           </span>
-                        </TableCell>
-                        <TableCell>
+                        </QuestionnaireTableCell>
+                        <QuestionnaireTableCell>
                           <div className='flex flex-col'>
                             {robloxDescriptors.map((name) => (
                               <span key={name} className='text-body-medium'>
@@ -322,30 +303,30 @@ const RatingsContent: FunctionComponent<RatingsContentProps> = ({
                               <span className='text-body-medium'>—</span>
                             )}
                           </div>
-                        </TableCell>
+                        </QuestionnaireTableCell>
                       </TableRow>
                     ))
                   ) : (
                     <TableRow>
-                      <TableCell>
+                      <QuestionnaireTableCell>
                         <span className='text-body-medium'>—</span>
-                      </TableCell>
-                      <TableCell>
+                      </QuestionnaireTableCell>
+                      <QuestionnaireTableCell>
                         <span className='text-body-medium'>—</span>
-                      </TableCell>
-                      <TableCell>
+                      </QuestionnaireTableCell>
+                      <QuestionnaireTableCell>
                         <span className='text-body-medium'>—</span>
-                      </TableCell>
-                      <TableCell>
+                      </QuestionnaireTableCell>
+                      <QuestionnaireTableCell>
                         <span className='text-body-medium'>—</span>
-                      </TableCell>
-                      <TableCell>
+                      </QuestionnaireTableCell>
+                      <QuestionnaireTableCell>
                         <span className='text-body-medium'>—</span>
-                      </TableCell>
+                      </QuestionnaireTableCell>
                     </TableRow>
                   )}
                 </TableBody>
-              </Table>
+              </QuestionnaireTable>
             </div>
           </AccordionItemContent>
         </AccordionItem>
@@ -380,72 +361,62 @@ const RatingsContent: FunctionComponent<RatingsContentProps> = ({
                   },
                 ])}
               </span>
-              <Table className={`${borderedTable} radius-medium clip`}>
-                <TableHead>
+              <QuestionnaireTable>
+                <TableHeader>
                   <TableRow>
-                    <TableCell>
-                      <div className='flex items-center gap-small'>
-                        <span className='text-label-medium'>{translate('Title.Location')}</span>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <div className='flex items-center gap-small'>
-                        <span className='text-label-medium'>
-                          {translate('TableHead.Descriptors')}
-                        </span>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <div className='flex items-center gap-small'>
-                        <span className='text-label-medium'>
-                          {translate('Title.GuidelinesAgeRestriction')}
-                        </span>
-                      </div>
-                    </TableCell>
+                    <QuestionnaireTableHeaderCell>
+                      {translate('Title.Location')}
+                    </QuestionnaireTableHeaderCell>
+                    <QuestionnaireTableHeaderCell>
+                      {translate('TableHead.Descriptors')}
+                    </QuestionnaireTableHeaderCell>
+                    <QuestionnaireTableHeaderCell>
+                      {translate('Title.GuidelinesAgeRestriction')}
+                    </QuestionnaireTableHeaderCell>
                   </TableRow>
-                </TableHead>
+                </TableHeader>
                 <TableBody>
                   {restrictedCountries.length > 0 ? (
                     restrictedCountries.map((country, index) => (
                       <TableRow key={country.countryCode ?? index}>
-                        <TableCell>
+                        <QuestionnaireTableCell>
                           <span className='text-body-medium'>
                             {country.countryDisplayName ?? '—'}
                           </span>
-                        </TableCell>
-                        <TableCell>
+                        </QuestionnaireTableCell>
+                        <QuestionnaireTableCell>
                           <span className='text-body-medium'>
                             {country.experienceDescriptorUsages
                               ?.map((d) => d.descriptorDisplayName)
                               .filter(Boolean)
                               .join(', ') ?? '—'}
                           </span>
-                        </TableCell>
-                        <TableCell>
+                        </QuestionnaireTableCell>
+                        <QuestionnaireTableCell>
                           <span className='text-body-medium'>
                             {country.experienceDescriptorUsages
                               ?.map((d) => d.ageRangeDisplayName)
                               .filter(Boolean)
                               .join(', ') ?? '—'}
                           </span>
-                        </TableCell>
+                        </QuestionnaireTableCell>
                       </TableRow>
                     ))
                   ) : (
                     <TableRow>
-                      <TableCell>
+                      <QuestionnaireTableCell>
                         <span className='text-body-medium'>—</span>
-                      </TableCell>
-                      <TableCell>
+                      </QuestionnaireTableCell>
+                      <QuestionnaireTableCell>
                         <span className='text-body-medium'>—</span>
-                      </TableCell>
-                      <TableCell>
+                      </QuestionnaireTableCell>
+                      <QuestionnaireTableCell>
                         <span className='text-body-medium'>—</span>
-                      </TableCell>
+                      </QuestionnaireTableCell>
                     </TableRow>
                   )}
                 </TableBody>
-              </Table>
+              </QuestionnaireTable>
             </div>
           </AccordionItemContent>
         </AccordionItem>

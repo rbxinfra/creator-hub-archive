@@ -9,14 +9,22 @@ import {
   AccordionItemTrigger,
   Button,
   SystemBanner,
+  TableBody,
+  TableHeader,
+  TableRow,
 } from '@rbx/foundation-ui';
 import { withTranslation, useLocalization, useTranslation } from '@rbx/intl';
-import { Grid, Typography, Table, TableHead, TableBody, TableRow, TableCell } from '@rbx/ui';
+import { Grid, Typography } from '@rbx/ui';
 import type { PreviewSubmissionsResponse } from '../../../clients/experienceQuestionnaire';
 import ContextBanner from '../../../components/ContextBanner';
 import FailureView from '../../../components/shared/FailureView';
 import Link from '../../../components/shared/Link';
 import PageLoading from '../../../components/shared/PageLoading';
+import {
+  QuestionnaireTable,
+  QuestionnaireTableCell,
+  QuestionnaireTableHeaderCell,
+} from '../../../components/shared/QuestionnaireTable';
 import {
   ACCORDION_DIVIDER_CLASS_NAME,
   ACCORDION_TRIGGER_CLASS_NAME,
@@ -24,7 +32,6 @@ import {
 } from '../../../constants/questionnaireConstants';
 import { TranslationNamespace } from '../../../constants/translationNamespaces';
 import useQuestionnaireToast from '../../../hooks/useQuestionnaireToast';
-import useCommonTableStyles from '../../../utils/commonTableStyles';
 import { usePublishQuestionnaires, usePreviewMultiQuestionnaireV2 } from '../../../utils/queries';
 
 interface QuestionnairePreviewV2Props {
@@ -60,25 +67,6 @@ const gridContentStyle: CSSProperties = {
   gridTemplateColumns: 'minmax(0, 1fr)',
   gap: 'var(--gap-large)',
 };
-
-const scrollableTableStyle: CSSProperties = {
-  overflowX: 'auto',
-  maxWidth: '100%',
-};
-
-const HeaderCell = ({ children }: { children: ReactNode }) => (
-  <TableCell>
-    <div className='flex items-center gap-small'>
-      <span className='text-label-medium'>{children}</span>
-    </div>
-  </TableCell>
-);
-
-const ScrollableTable = ({ children, className }: { children: ReactNode; className: string }) => (
-  <div style={scrollableTableStyle}>
-    <Table className={className}>{children}</Table>
-  </div>
-);
 
 const generateVersions = (policyList: { id: string; label: string }[]) => {
   const numPolicies = policyList.length;
@@ -204,10 +192,6 @@ const QuestionnairePreviewV2: FunctionComponent<QuestionnairePreviewV2Props> = (
   const { mutateAsync: publishQuestionnaires, isPending: isPublishing } =
     usePublishQuestionnaires(universeId);
 
-  const {
-    classes: { borderedTable },
-  } = useCommonTableStyles();
-
   const handlePublish = async () => {
     if (!mainQuestionnaireId || !additionalQuestionnaireId) {
       showToastUserError('Error.Unexpected', 'Message.PleaseTryAgain');
@@ -313,15 +297,19 @@ const QuestionnairePreviewV2: FunctionComponent<QuestionnairePreviewV2Props> = (
               </Typography>
             </div>
 
-            <ScrollableTable className={`${borderedTable} radius-medium clip`}>
-              <TableHead>
+            <QuestionnaireTable>
+              <TableHeader>
                 <TableRow>
-                  <HeaderCell>{translate('Label.QuestionnaireVersionColumn')}</HeaderCell>
+                  <QuestionnaireTableHeaderCell>
+                    {translate('Label.QuestionnaireVersionColumn')}
+                  </QuestionnaireTableHeaderCell>
                   {policies.map((policy) => (
-                    <HeaderCell key={policy.id}>{policy.label}</HeaderCell>
+                    <QuestionnaireTableHeaderCell key={policy.id}>
+                      {policy.label}
+                    </QuestionnaireTableHeaderCell>
                   ))}
                 </TableRow>
-              </TableHead>
+              </TableHeader>
               <TableBody>
                 {versions.map((version, index) => {
                   const versionKey = `version-${index}-${policies
@@ -329,21 +317,21 @@ const QuestionnairePreviewV2: FunctionComponent<QuestionnairePreviewV2Props> = (
                     .join('')}`;
                   return (
                     <TableRow key={versionKey}>
-                      <TableCell>
+                      <QuestionnaireTableCell>
                         <span className='text-body-medium'>{formatVersionLabel(index)}</span>
-                      </TableCell>
+                      </QuestionnaireTableCell>
                       {policies.map((policy) => (
-                        <TableCell key={policy.id}>
+                        <QuestionnaireTableCell key={policy.id}>
                           <span className='text-body-medium'>
                             {formatPolicyValue(version[policy.id])}
                           </span>
-                        </TableCell>
+                        </QuestionnaireTableCell>
                       ))}
                     </TableRow>
                   );
                 })}
               </TableBody>
-            </ScrollableTable>
+            </QuestionnaireTable>
           </>
         ) : (
           <div className='flex flex-col gap-medium'>
@@ -375,19 +363,23 @@ const QuestionnairePreviewV2: FunctionComponent<QuestionnairePreviewV2Props> = (
                       {translate('Description.RobloxMaturityLabel')}
                     </Typography>
 
-                    <ScrollableTable className={`${borderedTable} radius-medium clip`}>
-                      <TableHead>
+                    <QuestionnaireTable>
+                      <TableHeader>
                         <TableRow>
-                          <HeaderCell>{translate('Label.Rating')}</HeaderCell>
-                          <HeaderCell>{translate('TableHead.Descriptors')}</HeaderCell>
+                          <QuestionnaireTableHeaderCell>
+                            {translate('Label.Rating')}
+                          </QuestionnaireTableHeaderCell>
+                          <QuestionnaireTableHeaderCell>
+                            {translate('TableHead.Descriptors')}
+                          </QuestionnaireTableHeaderCell>
                         </TableRow>
-                      </TableHead>
+                      </TableHeader>
                       <TableBody>
                         <TableRow>
-                          <TableCell>
+                          <QuestionnaireTableCell>
                             <span className='text-body-medium'>{contentMaturityLabel || '—'}</span>
-                          </TableCell>
-                          <TableCell>
+                          </QuestionnaireTableCell>
+                          <QuestionnaireTableCell>
                             <div className='flex flex-col'>
                               {descriptorUsages
                                 .map((usage) => usage.descriptor?.displayName)
@@ -401,10 +393,10 @@ const QuestionnairePreviewV2: FunctionComponent<QuestionnairePreviewV2Props> = (
                                 <span className='text-body-medium'>—</span>
                               )}
                             </div>
-                          </TableCell>
+                          </QuestionnaireTableCell>
                         </TableRow>
                       </TableBody>
-                    </ScrollableTable>
+                    </QuestionnaireTable>
                   </div>
                 </AccordionItemContent>
               </AccordionItem>
@@ -444,21 +436,31 @@ const QuestionnairePreviewV2: FunctionComponent<QuestionnairePreviewV2Props> = (
                       />
                     )}
 
-                    <ScrollableTable className={`${borderedTable} radius-medium clip`}>
-                      <TableHead>
+                    <QuestionnaireTable>
+                      <TableHeader>
                         <TableRow>
-                          <HeaderCell>{translate('Label.RatingSystem')}</HeaderCell>
-                          <HeaderCell>{translate('Label.Rating')}</HeaderCell>
-                          <HeaderCell>{translate('Label.InteractiveElements')}</HeaderCell>
-                          <HeaderCell>{translate('Label.IARCDescriptors')}</HeaderCell>
-                          <HeaderCell>{translate('Label.RobloxDescriptors')}</HeaderCell>
+                          <QuestionnaireTableHeaderCell>
+                            {translate('Label.RatingSystem')}
+                          </QuestionnaireTableHeaderCell>
+                          <QuestionnaireTableHeaderCell>
+                            {translate('Label.Rating')}
+                          </QuestionnaireTableHeaderCell>
+                          <QuestionnaireTableHeaderCell>
+                            {translate('Label.InteractiveElements')}
+                          </QuestionnaireTableHeaderCell>
+                          <QuestionnaireTableHeaderCell>
+                            {translate('Label.IARCDescriptors')}
+                          </QuestionnaireTableHeaderCell>
+                          <QuestionnaireTableHeaderCell>
+                            {translate('Label.RobloxDescriptors')}
+                          </QuestionnaireTableHeaderCell>
                         </TableRow>
-                      </TableHead>
+                      </TableHeader>
                       <TableBody>
                         {sortedRatings.length > 0 ? (
                           sortedRatings.map((rating: RatingEntry) => (
                             <TableRow key={`${rating.systemName}-${rating.ratingCode}`}>
-                              <TableCell>
+                              <QuestionnaireTableCell>
                                 <div className='flex flex-col gap-xsmall'>
                                   <span className='text-body-medium'>{rating.systemName}</span>
                                   {rating.regionName && (
@@ -467,9 +469,9 @@ const QuestionnairePreviewV2: FunctionComponent<QuestionnairePreviewV2Props> = (
                                     </span>
                                   )}
                                 </div>
-                              </TableCell>
-                              <TableCell>
-                                <div className='flex items-center gap-small'>
+                              </QuestionnaireTableCell>
+                              <QuestionnaireTableCell>
+                                <div className='flex wrap items-center gap-small'>
                                   {rating.ageRatingIconUrl && (
                                     <img
                                       src={rating.ageRatingIconUrl}
@@ -479,16 +481,16 @@ const QuestionnairePreviewV2: FunctionComponent<QuestionnairePreviewV2Props> = (
                                   )}
                                   <span className='text-body-medium'>{rating.ratingLabel}</span>
                                 </div>
-                              </TableCell>
-                              <TableCell>
+                              </QuestionnaireTableCell>
+                              <QuestionnaireTableCell>
                                 <span className='text-body-medium'>
                                   {rating.interactiveElements}
                                 </span>
-                              </TableCell>
-                              <TableCell>
+                              </QuestionnaireTableCell>
+                              <QuestionnaireTableCell>
                                 <span className='text-body-medium'>{rating.iarcDescriptors}</span>
-                              </TableCell>
-                              <TableCell>
+                              </QuestionnaireTableCell>
+                              <QuestionnaireTableCell>
                                 <div className='flex flex-col'>
                                   {rating.robloxDescriptors.map((name) => (
                                     <span key={name} className='text-body-medium'>
@@ -499,30 +501,30 @@ const QuestionnairePreviewV2: FunctionComponent<QuestionnairePreviewV2Props> = (
                                     <span className='text-body-medium'>—</span>
                                   )}
                                 </div>
-                              </TableCell>
+                              </QuestionnaireTableCell>
                             </TableRow>
                           ))
                         ) : (
                           <TableRow>
-                            <TableCell>
+                            <QuestionnaireTableCell>
                               <span className='text-body-medium'>—</span>
-                            </TableCell>
-                            <TableCell>
+                            </QuestionnaireTableCell>
+                            <QuestionnaireTableCell>
                               <span className='text-body-medium'>—</span>
-                            </TableCell>
-                            <TableCell>
+                            </QuestionnaireTableCell>
+                            <QuestionnaireTableCell>
                               <span className='text-body-medium'>—</span>
-                            </TableCell>
-                            <TableCell>
+                            </QuestionnaireTableCell>
+                            <QuestionnaireTableCell>
                               <span className='text-body-medium'>—</span>
-                            </TableCell>
-                            <TableCell>
+                            </QuestionnaireTableCell>
+                            <QuestionnaireTableCell>
                               <span className='text-body-medium'>—</span>
-                            </TableCell>
+                            </QuestionnaireTableCell>
                           </TableRow>
                         )}
                       </TableBody>
-                    </ScrollableTable>
+                    </QuestionnaireTable>
                   </div>
                 </AccordionItemContent>
               </AccordionItem>
@@ -553,50 +555,56 @@ const QuestionnairePreviewV2: FunctionComponent<QuestionnairePreviewV2Props> = (
                       ])}
                     </Typography>
 
-                    <ScrollableTable className={`${borderedTable} radius-medium clip`}>
-                      <TableHead>
+                    <QuestionnaireTable>
+                      <TableHeader>
                         <TableRow>
-                          <HeaderCell>{translate('Title.Location')}</HeaderCell>
-                          <HeaderCell>{translate('TableHead.Descriptors')}</HeaderCell>
-                          <HeaderCell>{translate('Title.GuidelinesAgeRestriction')}</HeaderCell>
+                          <QuestionnaireTableHeaderCell>
+                            {translate('Title.Location')}
+                          </QuestionnaireTableHeaderCell>
+                          <QuestionnaireTableHeaderCell>
+                            {translate('TableHead.Descriptors')}
+                          </QuestionnaireTableHeaderCell>
+                          <QuestionnaireTableHeaderCell>
+                            {translate('Title.GuidelinesAgeRestriction')}
+                          </QuestionnaireTableHeaderCell>
                         </TableRow>
-                      </TableHead>
+                      </TableHeader>
                       <TableBody>
                         {restrictedCountries.length > 0 ? (
                           restrictedCountries.map((country, index) => (
                             <TableRow key={country.countryCode ?? index}>
-                              <TableCell>
+                              <QuestionnaireTableCell>
                                 <span className='text-body-medium'>
                                   {country.displayCountryName ?? '—'}
                                 </span>
-                              </TableCell>
-                              <TableCell>
+                              </QuestionnaireTableCell>
+                              <QuestionnaireTableCell>
                                 <span className='text-body-medium'>
                                   {country.displayDescriptorName ?? '—'}
                                 </span>
-                              </TableCell>
-                              <TableCell>
+                              </QuestionnaireTableCell>
+                              <QuestionnaireTableCell>
                                 <span className='text-body-medium'>
                                   {country.displayAgeRangeName ?? '—'}
                                 </span>
-                              </TableCell>
+                              </QuestionnaireTableCell>
                             </TableRow>
                           ))
                         ) : (
                           <TableRow>
-                            <TableCell>
+                            <QuestionnaireTableCell>
                               <span className='text-body-medium'>—</span>
-                            </TableCell>
-                            <TableCell>
+                            </QuestionnaireTableCell>
+                            <QuestionnaireTableCell>
                               <span className='text-body-medium'>—</span>
-                            </TableCell>
-                            <TableCell>
+                            </QuestionnaireTableCell>
+                            <QuestionnaireTableCell>
                               <span className='text-body-medium'>—</span>
-                            </TableCell>
+                            </QuestionnaireTableCell>
                           </TableRow>
                         )}
                       </TableBody>
-                    </ScrollableTable>
+                    </QuestionnaireTable>
                   </div>
                 </AccordionItemContent>
               </AccordionItem>

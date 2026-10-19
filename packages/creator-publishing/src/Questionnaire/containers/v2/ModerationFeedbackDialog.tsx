@@ -8,10 +8,16 @@ import {
   DialogTitle,
   DialogFooter,
   Button,
+  TableBody,
+  TableHeader,
+  TableRow,
 } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
-import { Table, TableHead, TableBody, TableRow, TableCell } from '@rbx/ui';
-import useCommonTableStyles from '../../utils/commonTableStyles';
+import {
+  QuestionnaireTable,
+  QuestionnaireTableCell,
+  QuestionnaireTableHeaderCell,
+} from '../../components/shared/QuestionnaireTable';
 
 export interface ModerationFeedbackDialogProps {
   open: boolean;
@@ -25,9 +31,6 @@ const ModerationFeedbackDialog: FunctionComponent<ModerationFeedbackDialogProps>
   moderation,
 }) => {
   const { translate } = useTranslation();
-  const {
-    classes: { borderedTable },
-  } = useCommonTableStyles();
 
   const feedbackRows = useMemo(() => {
     const reasoning = moderation.moderatorReasoning ?? [];
@@ -93,37 +96,33 @@ const ModerationFeedbackDialog: FunctionComponent<ModerationFeedbackDialogProps>
               'Description.ModerationFeedbackInaccurate' /* in TranslationNamespace.DeveloperQuestionnaire */,
             )}
           </span>
-          <div style={{ overflowY: 'auto', minHeight: 0 }}>
-            <Table className={`${borderedTable} radius-medium clip`}>
-              <TableHead>
+          <div className='scroll-y min-height-[0px]'>
+            <QuestionnaireTable>
+              <TableHeader>
                 <TableRow>
-                  <TableCell>
-                    <span className='text-label-medium'>
-                      {translate(
-                        'TableHead.YourResponse' /* in TranslationNamespace.DeveloperQuestionnaire */,
-                      )}
-                    </span>
-                  </TableCell>
-                  <TableCell>
-                    <span className='text-label-medium'>
-                      {translate(
-                        'TableHead.ModeratorFeedback' /* in TranslationNamespace.DeveloperQuestionnaire */,
-                      )}
-                    </span>
-                  </TableCell>
+                  <QuestionnaireTableHeaderCell>
+                    {translate(
+                      'TableHead.YourResponse' /* in TranslationNamespace.DeveloperQuestionnaire */,
+                    )}
+                  </QuestionnaireTableHeaderCell>
+                  <QuestionnaireTableHeaderCell>
+                    {translate(
+                      'TableHead.ModeratorFeedback' /* in TranslationNamespace.DeveloperQuestionnaire */,
+                    )}
+                  </QuestionnaireTableHeaderCell>
                 </TableRow>
-              </TableHead>
+              </TableHeader>
               <TableBody>
                 {feedbackRows.length > 0 ? (
                   feedbackRows.map((row) => (
                     <TableRow key={row.descriptorName}>
-                      <TableCell>
+                      <QuestionnaireTableCell>
                         <div className='flex flex-col'>
                           <span className='text-label-medium'>{row.descriptorLabel}</span>
                           <span className='text-body-medium'>{row.creatorDisplayName}</span>
                         </div>
-                      </TableCell>
-                      <TableCell>
+                      </QuestionnaireTableCell>
+                      <QuestionnaireTableCell>
                         <div className='flex flex-col'>
                           <span className='text-label-medium'>{row.descriptorLabel}</span>
                           <span className='text-body-medium'>{row.moderatorDisplayName}</span>
@@ -131,21 +130,21 @@ const ModerationFeedbackDialog: FunctionComponent<ModerationFeedbackDialogProps>
                             <span className='text-body-small content-default'>{row.reasoning}</span>
                           )}
                         </div>
-                      </TableCell>
+                      </QuestionnaireTableCell>
                     </TableRow>
                   ))
                 ) : (
                   <TableRow>
-                    <TableCell>
+                    <QuestionnaireTableCell>
                       <span className='text-body-medium'>—</span>
-                    </TableCell>
-                    <TableCell>
+                    </QuestionnaireTableCell>
+                    <QuestionnaireTableCell>
                       <span className='text-body-medium'>—</span>
-                    </TableCell>
+                    </QuestionnaireTableCell>
                   </TableRow>
                 )}
               </TableBody>
-            </Table>
+            </QuestionnaireTable>
           </div>
         </DialogBody>
         <DialogFooter className='flex items-center justify-end gap-small'>

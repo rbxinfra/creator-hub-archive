@@ -2002,6 +2002,9 @@
 .no-clip-x {
   overflow-x: visible;
 }
+.\!scroll-x {
+  overflow-x: auto !important;
+}
 .scroll-x {
   overflow-x: auto;
 }
@@ -5559,6 +5562,10 @@
 .\[height\:auto\] {
   height: auto;
 }
+.\[hyphens\:auto\] {
+  -webkit-hyphens: auto;
+          hyphens: auto;
+}
 .\[inset\:0\] {
   inset: 0;
 }
@@ -8019,6 +8026,11 @@ html.studio-webview.dark-theme,
 
 .\[\&_\.text-title-medium\]\:\[opacity\:0\.5\] .text-title-medium {
   opacity: 0.5;
+}
+
+.\[\&_\.text-truncate-end\]\:text-truncate-none .text-truncate-end {
+  overflow: visible;
+  text-overflow: clip;
 }
 
 .\[\&_\[data-publishing-transition-content\]\]\:transition-opacity [data-publishing-transition-content] {
