@@ -9,12 +9,13 @@ import { MediaType } from '@modules/creations/placeThumbnails/types/Media';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { creatorHub } from '@modules/miscellaneous/urls';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
+import useHasHomepageThumbnailsQuery from '@modules/react-query/thumbnailPersonalization/useHasHomepageThumbnailsQuery';
 
 /**
  * Banner to direct creators to the Place -> Thumbnails tab to upload a thumbnail for their experience.
  *
- * This banner shows on the Home Recommendations tab while the root place still uses the default
- * thumbnail, which makes the experience ineligible for home recommendations.
+ * This banner shows on the Home Recommendations tab when neither the Experience Detail nor Home
+ * thumbnail settings contain an uploaded image.
  */
 const AcquisitionPageThumbnailBanner: FC = () => {
   const { tPendingTranslation, tPendingHtmlTranslation } = useTranslationWrapper(useTranslation());
@@ -34,6 +35,15 @@ const AcquisitionPageThumbnailBanner: FC = () => {
     enabled: canConfigure === true && Boolean(universeId && rootPlaceId && userId),
   });
 
+  const hasPlaceThumbnail = placeMedia?.some((item) => item.type === MediaType.Image);
+  const {
+    data: hasHomepageThumbnails,
+    isFetching: isHomepageThumbnailsFetching,
+    isError: isHomepageThumbnailsFetchError,
+  } = useHasHomepageThumbnailsQuery(
+    canConfigure === true && rootPlaceId && userId && !hasPlaceThumbnail ? universeId : undefined,
+  );
+
   if (canConfigure !== true || !universeId || !rootPlaceId || !userId) {
     return null;
   }
@@ -42,8 +52,16 @@ const AcquisitionPageThumbnailBanner: FC = () => {
     return null;
   }
 
-  if (placeMedia === undefined || placeMedia.some((item) => item.type === MediaType.Image)) {
-    // Do not show the banner unless we know the root place has no thumbnail images
+  if (placeMedia === undefined || hasPlaceThumbnail) {
+    return null;
+  }
+
+  if (
+    isHomepageThumbnailsFetching ||
+    isHomepageThumbnailsFetchError ||
+    hasHomepageThumbnails !== false
+  ) {
+    // Only show the upload prompt after both thumbnail sources are confirmed empty.
     return null;
   }
 

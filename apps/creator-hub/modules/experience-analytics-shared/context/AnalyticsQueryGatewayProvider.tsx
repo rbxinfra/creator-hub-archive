@@ -153,7 +153,12 @@ const getDimensionValuesQueryKey = (request: AnalyticsQueryGatewayGetDimensionVa
     dimension,
     startTime,
     endTime,
-    filter,
+    filter
+      ?.map((entry) => ({
+        ...entry,
+        values: [...entry.values].sort(),
+      }))
+      .sort(compareQueryFilters),
     granularity,
     metrics.sort(),
   ]);
