@@ -1371,6 +1371,9 @@
 .bottom-\[8px\] {
   bottom: 8px;
 }
+.bottom-\[var\(--padding-large\)\] {
+  bottom: var(--padding-large);
+}
 .bottom-\[var\(--size-50\)\] {
   bottom: var(--size-50);
 }

@@ -29,6 +29,7 @@ export type AdaptiveDataTableColumnBlueprint = {
 
 type MeasuredColumn = {
   readonly isString: boolean;
+  readonly isTruncated: boolean;
   readonly minimumWidth: number;
   readonly preferredWidth: number;
 };
@@ -63,7 +64,7 @@ const measureColumn = <TRow extends AdaptiveDataTableRow>(
 
   if (column.cell.type === 'display') {
     const width = Math.max(MenuColumnWidth, Math.ceil(headerWidth));
-    return { isString: false, minimumWidth: width, preferredWidth: width };
+    return { isString: false, isTruncated: false, minimumWidth: width, preferredWidth: width };
   }
 
   const valueWidth = rows.reduce((longestWidth, row) => {
@@ -84,21 +85,29 @@ const measureColumn = <TRow extends AdaptiveDataTableRow>(
   const intrinsicWidth = Math.max(MinimumValueColumnWidth, contentWidth);
 
   if (!isString) {
-    return { isString, minimumWidth: intrinsicWidth, preferredWidth: intrinsicWidth };
+    return {
+      isString,
+      isTruncated: false,
+      minimumWidth: intrinsicWidth,
+      preferredWidth: intrinsicWidth,
+    };
   }
 
   const preferredWidth = Math.min(MaximumPreferredStringColumnWidth, intrinsicWidth);
   return {
     isString,
+    isTruncated: column.cell.textOverflow === 'truncate',
     minimumWidth: MinimumValueColumnWidth,
     preferredWidth,
   };
 };
 
 /**
- * Reserves display, boolean, and number widths first, then gives each string column its
- * measured width from left to right while preserving the minimums of later string columns.
- * Surplus width goes to the rightmost string, or the final column when no string exists.
+ * Reserves display, boolean, and number widths first, then grows string columns from their
+ * minimums toward their measured widths from left to right. Strings that wrap grow before
+ * truncated strings, because a narrow truncated string only loses its end while a narrow wrapping
+ * string makes its rows taller. Surplus width goes to the rightmost string, or the final column
+ * when no string exists.
  */
 const allocateColumnWidths = (
   columns: readonly MeasuredColumn[],
@@ -125,28 +134,21 @@ const allocateColumnWidths = (
   }
 
   const minimumTableWidth = columns.reduce((total, column) => total + column.minimumWidth, 0);
-  const widthToAllocate = Math.max(availableWidth, minimumTableWidth);
-  const fixedWidth = columns.reduce(
-    (total, column) => total + (column.isString ? 0 : column.preferredWidth),
-    0,
+  const widths = columns.map((column) => column.minimumWidth);
+  let remainingWidth = Math.max(availableWidth, minimumTableWidth) - minimumTableWidth;
+  const stringColumns = columns.flatMap((column, index) =>
+    column.isString ? [{ column, index }] : [],
   );
-  let laterStringMinimumWidth = columns.reduce(
-    (total, column) => total + (column.isString ? column.minimumWidth : 0),
-    0,
-  );
-  let remainingWidth = widthToAllocate - fixedWidth;
-  return columns.map((column) => {
-    if (!column.isString) {
-      return column.preferredWidth;
-    }
-    laterStringMinimumWidth -= column.minimumWidth;
-    const width = Math.min(
-      column.preferredWidth,
-      Math.max(column.minimumWidth, remainingWidth - laterStringMinimumWidth),
-    );
-    remainingWidth -= width;
-    return width;
-  });
+  const growthOrder = [
+    ...stringColumns.filter(({ column }) => !column.isTruncated),
+    ...stringColumns.filter(({ column }) => column.isTruncated),
+  ];
+  for (const { column, index } of growthOrder) {
+    const growth = Math.min(column.preferredWidth - column.minimumWidth, remainingWidth);
+    widths[index] += growth;
+    remainingWidth -= growth;
+  }
+  return widths;
 };
 
 /**
@@ -156,7 +158,8 @@ const allocateColumnWidths = (
  * Display controls reserve their known control/header width, while booleans and numbers keep the
  * full measured width of their display strings. Strings receive the remaining viewport width from
  * left to right, between a 128px minimum and a 640px content-preferred width, while preserving the
- * minimums of later strings. If the minimums do not fit, the table becomes horizontally
+ * minimums of later strings; truncated strings are served after the strings that wrap. If the
+ * minimums do not fit, the table becomes horizontally
  * scrollable. If space remains after every preferred width is satisfied, the rightmost string (or
  * final column) expands so the table stays 100% wide.
  */

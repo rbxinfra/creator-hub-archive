@@ -1,18 +1,20 @@
+/* oxlint-disable typescript/no-deprecated -- Client Sessions explicitly opts into evaluating the experimental AdaptiveDataTable. */
+
 import type { FC } from 'react';
 import { useCallback, useEffect, useMemo } from 'react';
-import NextLink from 'next/link';
+import { useRouter } from 'next/router';
+import type { AdaptiveDataTableNavigation, AdaptiveDataTableValueCell } from '@rbx/analytics-ui';
+import { AdaptiveDataTable } from '@rbx/analytics-ui';
 import { StatusBadge, Tooltip, TooltipTrigger } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import { useLocalStorage } from '@rbx/react-utilities';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import withNamespaceSwitchedTranslation from '@modules/analytics-translations/withNamespaceSwitchedTranslation';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
-import type { GenericTablePaginationSpec } from '@modules/charts-generic/tables/GenericTablePagination';
-import GenericTableV2 from '@modules/charts-generic/tables/GenericTableV2';
+import type { TFormattingSpec } from '@modules/charts-generic/charts/numberFormatters';
+import { formatNumberWithSpec } from '@modules/charts-generic/charts/numberFormatters';
+import useCommonAdaptiveDataTableLabels from '@modules/charts-generic/constants/useCommonAdaptiveDataTableLabels';
 import useLocalPaginatedAdapter from '@modules/charts-generic/tables/hooks/useLocalPaginatedAdapter';
-import type { TableColumnConfig } from '@modules/charts-generic/tables/types/GenericColumnType';
-import { ColumnType } from '@modules/charts-generic/tables/types/GenericColumnType';
-import type { CellDataType } from '@modules/charts-generic/tables/types/GenericTableType';
 import useRAQIV2TranslationDependencies from '@modules/experience-analytics-shared/hooks/useRAQIV2TranslationDependencies';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { dashboard } from '@modules/miscellaneous/urls/creatorHub';
@@ -36,18 +38,16 @@ const DEFAULT_PAGE_SIZE = 10;
 const ROWS_PER_PAGE_OPTIONS = [10, 25, 50];
 const PAGE_SIZE_STORAGE_KEY = 'creator-hub:client-session-browser-page-size';
 
-enum ClientSessionBrowserColumnKey {
-  Status = 'status',
-  SessionId = 'sessionId',
-  Device = 'device',
-  SessionStart = 'sessionStart',
-  SessionDuration = 'sessionDuration',
-  MinFps = 'minFps',
-  MaxMemoryUsage = 'maxMemoryUsage',
-  Place = 'place',
-}
-
-type ClientSessionBrowserRow = Map<ClientSessionBrowserColumnKey, CellDataType>;
+type ClientSessionBrowserRow = {
+  readonly status: AdaptiveDataTableValueCell<string>;
+  readonly sessionId: AdaptiveDataTableValueCell<string>;
+  readonly device: AdaptiveDataTableValueCell<string>;
+  readonly sessionStart: AdaptiveDataTableValueCell<number>;
+  readonly sessionDuration: AdaptiveDataTableValueCell<number>;
+  readonly minFps: AdaptiveDataTableValueCell<number>;
+  readonly maxMemoryUsage: AdaptiveDataTableValueCell<number>;
+  readonly place: AdaptiveDataTableValueCell<string>;
+};
 
 type ClientSessionBrowserTableProps = {
   readonly universeId: number;
@@ -58,9 +58,19 @@ type ClientSessionBrowserTableProps = {
   readonly onPageChange?: (page: number) => void;
 };
 
-const numberCell = (value: number | null): CellDataType => ({
-  type: ColumnType.Number,
+const getRowId = (row: ClientSessionBrowserRow): string => row.sessionId.value;
+
+const numberCell = (
+  header: string,
+  value: number | null,
+  displayString: string,
+): AdaptiveDataTableValueCell<number> => ({
+  type: 'value',
+  header,
   value: value ?? Number.NaN,
+  displayString: () => displayString,
+  align: 'end',
+  sortable: false,
 });
 
 const ClientSessionBrowserTable: FC<ClientSessionBrowserTableProps> = ({
@@ -69,7 +79,8 @@ const ClientSessionBrowserTable: FC<ClientSessionBrowserTableProps> = ({
   initialPage,
   onPageChange,
 }) => {
-  const { tPendingTranslation } = useTranslationWrapper(useTranslation());
+  const router = useRouter();
+  const { tPendingTranslation, translate } = useTranslationWrapper(useTranslation());
   const { data, isError, isPending } = useClientSessions({ universeId, ...queryOptions });
   const statusLabels = useClientSessionStatusLabels();
   const raqiTranslationDependencies = useRAQIV2TranslationDependencies();
@@ -131,59 +142,11 @@ const ClientSessionBrowserTable: FC<ClientSessionBrowserTableProps> = ({
     }),
     [tPendingTranslation],
   );
-
-  const columnConfigs = useMemo<TableColumnConfig<ClientSessionBrowserColumnKey>[]>(
-    () => [
-      {
-        columnKey: ClientSessionBrowserColumnKey.Status,
-        // Design calls for StatusBadge; ColumnType.Status renders a plain Badge without the status dot.
-        columnType: ColumnType.Other,
-        titleKey: columnLabels.status,
-      },
-      {
-        columnKey: ClientSessionBrowserColumnKey.SessionId,
-        columnType: ColumnType.Other,
-        titleKey: columnLabels.sessionId,
-      },
-      {
-        columnKey: ClientSessionBrowserColumnKey.Device,
-        columnType: ColumnType.Text,
-        titleKey: columnLabels.device,
-      },
-      {
-        columnKey: ClientSessionBrowserColumnKey.SessionStart,
-        // ColumnType.Timestamp can't render a tooltip, so the local time + UTC tooltip is an
-        // Other cell, which GenericTableV2 can't sort. If this column ever needs sorting, migrate
-        // this table to AdaptiveDataTable, whose renderContainer keeps the cell value sortable.
-        columnType: ColumnType.Other,
-        titleKey: columnLabels.sessionStart,
-      },
-      {
-        columnKey: ClientSessionBrowserColumnKey.SessionDuration,
-        columnType: ColumnType.Number,
-        titleKey: columnLabels.sessionDuration,
-        analyticsNumberFormattingSpec: CLIENT_SESSION_DURATION_FORMATTING_SPEC,
-      },
-      {
-        columnKey: ClientSessionBrowserColumnKey.MinFps,
-        columnType: ColumnType.Number,
-        titleKey: columnLabels.minFps,
-        analyticsNumberFormattingSpec: CLIENT_SESSION_MIN_FPS_FORMATTING_SPEC,
-      },
-      {
-        columnKey: ClientSessionBrowserColumnKey.MaxMemoryUsage,
-        columnType: ColumnType.Number,
-        titleKey: columnLabels.maxMemoryUsage,
-        analyticsNumberFormattingSpec: CLIENT_SESSION_MEMORY_USAGE_FORMATTING_SPEC,
-      },
-      {
-        columnKey: ClientSessionBrowserColumnKey.Place,
-        columnType: ColumnType.Text,
-        titleKey: columnLabels.place,
-      },
-    ],
-    [columnLabels],
-  );
+  const noDataLabel = translate(translationKey('Label.NoData', TranslationNamespace.Analytics));
+  const tableLabels = useCommonAdaptiveDataTableLabels({
+    error: translate(translationKey('Message.RequestFailure', TranslationNamespace.Analytics)),
+    emptyState: translate(translationKey('Message.NoDataReturn', TranslationNamespace.Analytics)),
+  });
 
   const sessions = useMemo<ClientSession[]>(() => [...(data ?? [])], [data]);
   const [storedPageSize, setStoredPageSize] = useLocalStorage<number>(
@@ -216,119 +179,140 @@ const ClientSessionBrowserTable: FC<ClientSessionBrowserTableProps> = ({
     onPageChange?.(currentPage);
   }, [currentPage, onPageChange]);
 
-  const rowData = useMemo<ClientSessionBrowserRow[]>(
-    () =>
-      paginatedData.map((session: ClientSession) => {
-        const statusBadge = getClientSessionStatusBadge(session.exitReason, statusLabels);
-        const deviceLabel = formatDeviceLabel(session, raqiTranslationDependencies);
-        const placeLabel = formatPlaceLabel(
-          session.placeName === '' ? null : session.placeName,
-          session.placeVersion,
-          raqiTranslationDependencies,
-        );
-        const sessionDetailsHref = dashboard.getClientSessionDetailsUrl(universeId, session.id);
-        const durationMinutes = durationMillisecondsToMinutes(session.durationMilliseconds);
-        const localStartTime = formatClientSessionStartTime(
-          session.startedTime,
-          raqiTranslationDependencies,
-        );
-        const utcStartTime = formatClientSessionStartTimeUtc(
-          session.startedTime,
-          raqiTranslationDependencies,
-        );
+  const rows = useMemo<ClientSessionBrowserRow[]>(() => {
+    const formatNumber = (value: number | null, formattingSpec: TFormattingSpec): string =>
+      value === null
+        ? noDataLabel
+        : formatNumberWithSpec(value, formattingSpec, raqiTranslationDependencies);
 
-        return new Map<ClientSessionBrowserColumnKey, CellDataType>([
-          [
-            ClientSessionBrowserColumnKey.Status,
-            {
-              type: ColumnType.Other,
-              value: (
-                <StatusBadge label={statusBadge.label} variant={statusBadge.variant} size='Small' />
-              ),
-            },
-          ],
-          [
-            ClientSessionBrowserColumnKey.SessionId,
-            {
-              type: ColumnType.Other,
-              value: (
-                <NextLink
-                  href={sessionDetailsHref}
-                  className='block text-truncate-end text-no-wrap content-inherit no-underline hover:underline'>
-                  {session.id}
-                </NextLink>
-              ),
-            },
-          ],
-          [
-            ClientSessionBrowserColumnKey.Device,
-            {
-              type: ColumnType.Text,
-              value: deviceLabel,
-            },
-          ],
-          [
-            ClientSessionBrowserColumnKey.SessionStart,
-            {
-              type: ColumnType.Other,
-              value: (
-                <Tooltip position='top-center' title={utcStartTime}>
-                  <TooltipTrigger className='bg-none stroke-none padding-none cursor-help [font:inherit] [color:inherit]'>
-                    <time dateTime={session.startedTime.toISOString()}>{localStartTime}</time>
-                  </TooltipTrigger>
-                </Tooltip>
-              ),
-            },
-          ],
-          [ClientSessionBrowserColumnKey.SessionDuration, numberCell(durationMinutes)],
-          [ClientSessionBrowserColumnKey.MinFps, numberCell(session.minFps)],
-          [
-            ClientSessionBrowserColumnKey.MaxMemoryUsage,
-            numberCell(session.clientUsedMemoryMegabytes),
-          ],
-          [
-            ClientSessionBrowserColumnKey.Place,
-            {
-              type: ColumnType.Text,
-              value: placeLabel,
-            },
-          ],
-        ]);
-      }),
-    [paginatedData, raqiTranslationDependencies, statusLabels, universeId],
+    return paginatedData.map((session: ClientSession) => {
+      const statusBadge = getClientSessionStatusBadge(session.exitReason, statusLabels);
+      const durationMinutes = durationMillisecondsToMinutes(session.durationMilliseconds);
+      const localStartTime = formatClientSessionStartTime(
+        session.startedTime,
+        raqiTranslationDependencies,
+      );
+      const utcStartTime = formatClientSessionStartTimeUtc(
+        session.startedTime,
+        raqiTranslationDependencies,
+      );
+
+      return {
+        status: {
+          type: 'value',
+          header: columnLabels.status,
+          value: statusBadge.label,
+          renderContainer: () => (
+            <StatusBadge label={statusBadge.label} variant={statusBadge.variant} size='Small' />
+          ),
+          sortable: false,
+        },
+        sessionId: {
+          type: 'value',
+          header: columnLabels.sessionId,
+          value: session.id,
+          textOverflow: 'truncate',
+          sortable: false,
+        },
+        device: {
+          type: 'value',
+          header: columnLabels.device,
+          value: formatDeviceLabel(session, raqiTranslationDependencies),
+          sortable: false,
+        },
+        sessionStart: {
+          type: 'value',
+          header: columnLabels.sessionStart,
+          value: session.startedTime.getTime(),
+          displayString: () => localStartTime,
+          // Raised above the clickable row so hovering the time still shows it in UTC.
+          renderContainer: ({ children }) => (
+            <Tooltip position='top-center' title={utcStartTime}>
+              <TooltipTrigger className='relative [z-index:1] bg-none stroke-none padding-none cursor-help [font:inherit] [color:inherit]'>
+                <time dateTime={session.startedTime.toISOString()}>{children}</time>
+              </TooltipTrigger>
+            </Tooltip>
+          ),
+          sortable: false,
+        },
+        sessionDuration: numberCell(
+          columnLabels.sessionDuration,
+          durationMinutes,
+          formatNumber(durationMinutes, CLIENT_SESSION_DURATION_FORMATTING_SPEC),
+        ),
+        minFps: numberCell(
+          columnLabels.minFps,
+          session.minFps,
+          formatNumber(session.minFps, CLIENT_SESSION_MIN_FPS_FORMATTING_SPEC),
+        ),
+        maxMemoryUsage: numberCell(
+          columnLabels.maxMemoryUsage,
+          session.clientUsedMemoryMegabytes,
+          formatNumber(
+            session.clientUsedMemoryMegabytes,
+            CLIENT_SESSION_MEMORY_USAGE_FORMATTING_SPEC,
+          ),
+        ),
+        place: {
+          type: 'value',
+          header: columnLabels.place,
+          value: formatPlaceLabel(
+            session.placeName === '' ? null : session.placeName,
+            session.placeVersion,
+            raqiTranslationDependencies,
+          ),
+          sortable: false,
+        },
+      };
+    });
+  }, [columnLabels, noDataLabel, paginatedData, raqiTranslationDependencies, statusLabels]);
+
+  const getSessionDetailsPath = useCallback(
+    (row: ClientSessionBrowserRow) =>
+      dashboard.getClientSessionDetailsUrl(universeId, row.sessionId.value),
+    [universeId],
+  );
+  // The browser opens a row's link as is, so it carries the base path that `router.push` adds.
+  const getRowHref = useCallback(
+    (row: ClientSessionBrowserRow) => `${router.basePath}${getSessionDetailsPath(row)}`,
+    [getSessionDetailsPath, router.basePath],
+  );
+  // The row is also a link to the same page, so Ctrl/Cmd-click and middle-click still open it in
+  // a new tab; a plain click navigates client-side.
+  const handleRowClick = useCallback(
+    (row: ClientSessionBrowserRow) => {
+      void router.push(getSessionDetailsPath(row));
+    },
+    [getSessionDetailsPath, router],
   );
 
-  const getRowKey = useCallback(
-    (_rowInfo: ClientSessionBrowserRow, index: number) => paginatedData[index]?.id ?? String(index),
-    [paginatedData],
-  );
-
-  const pagination = useMemo<GenericTablePaginationSpec>(
+  const navigation = useMemo<AdaptiveDataTableNavigation>(
     () => ({
-      page,
-      total,
+      mode: 'pagination',
+      pageIndex: page,
       pageSize,
-      pageSizeOptions: ROWS_PER_PAGE_OPTIONS,
-      setPageSize,
-      onNextPage,
+      totalRowCount: total,
+      hasPreviousPage: hasPrevious,
+      // Every session is already loaded, so the next page needs no cursor beyond its index.
+      nextCursor: hasNext ? String(page + 1) : null,
       onPreviousPage,
-      hasNext,
-      hasPrevious,
+      onNextPage,
+      rowsPerPageOptions: ROWS_PER_PAGE_OPTIONS,
+      onPageSizeChange: setPageSize,
     }),
     [hasNext, hasPrevious, onNextPage, onPreviousPage, page, pageSize, setPageSize, total],
   );
 
   return (
-    <GenericTableV2
-      columnConfigs={columnConfigs}
-      getRowKey={getRowKey}
-      isDataLoading={isPending}
-      isResponseFailed={isError}
-      isUserForbidden={false}
-      pagination={pagination}
-      rowData={rowData}
-      showNoDataMessage={!isPending && sessions.length === 0}
-      tableConfig={{ hover: true, stickyHeader: true }}
+    <AdaptiveDataTable
+      getRowHref={getRowHref}
+      getRowId={getRowId}
+      isError={isError}
+      isLoading={isPending}
+      labels={tableLabels}
+      navigation={navigation}
+      onRowClick={handleRowClick}
+      rows={rows}
     />
   );
 };

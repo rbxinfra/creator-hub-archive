@@ -290,6 +290,24 @@ export type AdaptiveDataTableProps<
    */
   readonly onVisibleRowRangeChange?: (range: AdaptiveDataTableVisibleRowRange) => void;
   /**
+   * Makes rows clickable. The whole row highlights on hover, and a click anywhere on it, or Enter
+   * or Space while it has focus, calls this with the row.
+   *
+   * Menus and expansion toggles keep their own clicks. Interactive content in a `renderContainer`
+   * needs `relative` and a positive `z-index` to stay clickable above the row. Keep the function
+   * stable so rows are not rendered again.
+   */
+  readonly onRowClick?: (row: TRow) => void;
+  /**
+   * The page a row opens, for rows that navigate. The row becomes a real link under the pointer,
+   * so Ctrl/Cmd-click and middle-click open the page in a new tab. A plain click calls
+   * `onRowClick` when it is given, which is where a router navigates client-side, and otherwise
+   * follows the link. The browser opens this URL as is, so include any base path the router adds
+   * to its own routes. Return `undefined` for a row that does not navigate. Keep the function
+   * stable so rows are not rendered again.
+   */
+  readonly getRowHref?: (row: TRow) => string | undefined;
+  /**
    * Applies a coordinated visual preset. Explicit `size` and `variant` values override the
    * corresponding preset values.
    */

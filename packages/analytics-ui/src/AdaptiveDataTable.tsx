@@ -1,4 +1,11 @@
-import type { CSSProperties, FC, ReactNode, Ref } from 'react';
+import type {
+  CSSProperties,
+  FC,
+  KeyboardEvent as ReactKeyboardEvent,
+  MouseEvent as ReactMouseEvent,
+  ReactNode,
+  Ref,
+} from 'react';
 import React, {
   useCallback,
   useEffect,
@@ -12,6 +19,7 @@ import type { ExpandedState, Row } from '@tanstack/react-table';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import {
   Button,
+  clsx,
   Dropdown,
   IconButton,
   Menu,
@@ -108,7 +116,6 @@ const getInfiniteBodyMaxHeight = (
   return typeof height === 'number' ? height - headerHeight : `calc(${height} - ${headerHeight}px)`;
 };
 
-const TruncatedCellClassName = 'text-truncate-end';
 const PaginationClassName = 'flex items-center justify-end';
 const PaginationWithRowsPerPageClassName = 'flex items-center justify-end gap-small';
 const PaginationContentClassName = 'flex items-center gap-large';
@@ -152,6 +159,18 @@ const MenuGroupClassName = 'padding-small';
 const MenuTriggerTooltipClassName = 'inline-flex';
 const MenuItemTooltipClassName = 'width-full';
 const CompactRowClassName = 'padding-bottom-large';
+// A clickable row is covered by a surface rendered inside its first cell, which is not positioned,
+// so the surface spans the whole row rather than that cell. Only clicks that land on the surface
+// belong to the row, so controls raised above it, and menus portaled out of it, keep their own.
+const RowSurfaceClassName = 'absolute inset-[0]';
+// Stacked rows end in the unpainted gap that separates them, which their surface leaves out.
+const CompactRowSurfaceClassName =
+  'absolute top-[0] right-[0] bottom-[var(--padding-large)] left-[0]';
+const RaisedCellContentClassName = 'relative inline-flex [z-index:1]';
+// Foundation's own focus outline for rows is too faint to find on a dark surface, so clickable
+// rows use its standard focus ring, drawn inside the row so the table cannot clip it.
+const ClickableRowClassName =
+  'focus-visible:outline-focus focus-visible:[outline-offset:calc(var(--stroke-thicker)*-1)]';
 // Foundation's table paints a surface on a wrapper element it owns. Compact mode clears it so the
 // gap between stacked rows stays transparent while each row paints its own surface, and minimal
 // mode clears it so the table inherits the surface of whatever contains it.
@@ -199,6 +218,7 @@ const InfiniteHeaderStyle: CSSProperties = {
 };
 const BodyStyle: CSSProperties = { display: 'grid' };
 const GridRowStyle: CSSProperties = { display: 'grid' };
+const ClickableRowStyle: CSSProperties = { position: 'relative' };
 const GridCellStyle: CSSProperties = {
   alignItems: 'center',
   display: 'flex',
@@ -302,6 +322,10 @@ const TruncatedCellStyle: CSSProperties = {
   textOverflow: 'ellipsis',
   whiteSpace: 'nowrap',
 };
+// A cell lays its content out as a flex item, which `text-overflow` does not reach, so truncated
+// text sits in an element of its own that can shrink below the width of its text. The cell itself
+// leaves its overflow visible so nothing else it holds, like a clickable row's surface, is clipped.
+const TruncatedContentStyle: CSSProperties = { ...TruncatedCellStyle, minWidth: 0 };
 const WrappedCellStyle: CSSProperties = {
   overflowWrap: 'anywhere',
   whiteSpace: 'normal',
@@ -657,9 +681,7 @@ const ExpandedRowsTable = <TExpandedRow extends AdaptiveDataTableRow>({
                           ? cellIndex === 0
                             ? CompactPrimaryCellClassName
                             : CompactCellClassName
-                          : shouldTruncate
-                            ? TruncatedCellClassName
-                            : undefined
+                          : undefined
                       }
                       key={id}
                       style={
@@ -670,11 +692,7 @@ const ExpandedRowsTable = <TExpandedRow extends AdaptiveDataTableRow>({
                             )
                           : {
                               ...GridCellStyle,
-                              ...(shouldWrap
-                                ? WrappedCellStyle
-                                : shouldTruncate
-                                  ? TruncatedCellStyle
-                                  : UnbrokenCellStyle),
+                              ...(shouldWrap ? WrappedCellStyle : UnbrokenCellStyle),
                               ...(canRowWrap
                                 ? { height: 'auto', minHeight: RowHeightBySize[size] }
                                 : undefined),
@@ -698,6 +716,8 @@ const ExpandedRowsTable = <TExpandedRow extends AdaptiveDataTableRow>({
                             </div>
                           </div>
                         </>
+                      ) : shouldTruncate ? (
+                        <span style={TruncatedContentStyle}>{content}</span>
                       ) : (
                         content
                       )}
@@ -725,23 +745,80 @@ type DataRowProps<TRow extends AdaptiveDataTableRow> = {
   readonly measureElement?: (node: HTMLTableRowElement | null) => void;
   readonly measurementCellRef?: Ref<HTMLTableCellElement>;
   readonly minimumHeight: number;
+  readonly getRowHref?: AdaptiveDataTableProps<TRow>['getRowHref'];
+  readonly onRowClick?: AdaptiveDataTableProps<TRow>['onRowClick'];
   readonly transform?: string;
   readonly virtualIndex?: number;
 };
+
+/**
+ * Ctrl/Cmd-, Shift-, and Alt-clicks, and clicks with a button other than the primary one, ask the
+ * browser to open a link elsewhere or download it.
+ */
+const isBrowserOwnedClick = (event: ReactMouseEvent): boolean =>
+  event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
 
 const DataRowContent = <TRow extends AdaptiveDataTableRow>({
   canExpand,
   isExpanded,
   columnGrid,
+  getRowHref,
   isSmallScreen,
   isVirtual = false,
   measureElement,
   measurementCellRef,
   minimumHeight,
+  onRowClick,
   row,
   transform,
   virtualIndex,
 }: DataRowProps<TRow>) => {
+  const href = getRowHref?.(row.original);
+  const isClickable = onRowClick !== undefined || href !== undefined;
+  const handleSurfaceClick = useCallback(
+    (event: ReactMouseEvent) => {
+      if (href !== undefined && isBrowserOwnedClick(event)) {
+        return;
+      }
+      if (onRowClick) {
+        event.preventDefault();
+        onRowClick(row.original);
+      }
+    },
+    [href, onRowClick, row.original],
+  );
+  const handleRowKeyDown = useCallback(
+    (event: ReactKeyboardEvent<HTMLTableRowElement>) => {
+      if (event.target !== event.currentTarget || (event.key !== 'Enter' && event.key !== ' ')) {
+        return;
+      }
+      event.preventDefault();
+      if (onRowClick) {
+        onRowClick(row.original);
+      } else if (href !== undefined) {
+        window.location.assign(href);
+      }
+    },
+    [href, onRowClick, row.original],
+  );
+  const surfaceClassName = isSmallScreen ? CompactRowSurfaceClassName : RowSurfaceClassName;
+  // The row takes focus and handles Enter and Space itself, so the surface is hidden from
+  // assistive technology and only gives the pointer something to click.
+  const rowSurface = !isClickable ? null : href === undefined ? (
+    <span
+      aria-hidden
+      className={`${surfaceClassName} cursor-pointer`}
+      onClick={handleSurfaceClick}
+    />
+  ) : (
+    <a
+      aria-hidden
+      className={surfaceClassName}
+      href={href}
+      onClick={handleSurfaceClick}
+      tabIndex={-1}
+    />
+  );
   const visibleCells = row.getVisibleCells();
   const canRowWrap = visibleCells.some((cell) => {
     const cellConfig = row.original[cell.column.id];
@@ -777,19 +854,30 @@ const DataRowContent = <TRow extends AdaptiveDataTableRow>({
 
   return (
     <TableRow
-      className={isSmallScreen ? CompactRowClassName : undefined}
+      className={clsx(isSmallScreen && CompactRowClassName, isClickable && ClickableRowClassName)}
       data-index={virtualIndex ?? row.index}
+      // Stacked cells paint their own surfaces, which would hide a row highlight.
+      isHoverable={isClickable && !isSmallScreen}
+      onKeyDown={isClickable ? handleRowKeyDown : undefined}
       ref={measureElement}
       style={{
         ...(isVirtual ? VirtualRowStyle : GridRowStyle),
+        ...(isClickable && !isVirtual ? ClickableRowStyle : undefined),
         ...(isSmallScreen ? CompactRowStyle : { gridTemplateColumns: columnGrid }),
         transform,
-      }}>
-      {renderedCells.map(({ cell, cellConfig, content }, cellIndex) => {
+      }}
+      tabIndex={isClickable ? 0 : undefined}>
+      {renderedCells.map(({ cell, cellConfig, content: renderedContent }, cellIndex) => {
         const alignment = cellConfig.align ?? (cellConfig.type === 'display' ? 'end' : 'start');
         const isStringValue = cellConfig.type === 'value' && typeof cellConfig.value === 'string';
         const shouldTruncate = isStringValue && cellConfig.textOverflow === 'truncate';
         const shouldWrap = isStringValue && !shouldTruncate;
+        const content =
+          isClickable && cellConfig.type === 'display' ? (
+            <span className={RaisedCellContentClassName}>{renderedContent}</span>
+          ) : (
+            renderedContent
+          );
         return (
           <TableCell
             align={isSmallScreen ? 'start' : alignment}
@@ -798,9 +886,7 @@ const DataRowContent = <TRow extends AdaptiveDataTableRow>({
                 ? cellIndex === 0
                   ? CompactPrimaryCellClassName
                   : CompactCellClassName
-                : shouldTruncate
-                  ? TruncatedCellClassName
-                  : undefined
+                : undefined
             }
             key={cell.id}
             ref={cellIndex === 0 ? measurementCellRef : undefined}
@@ -809,11 +895,7 @@ const DataRowContent = <TRow extends AdaptiveDataTableRow>({
                 ? getCompactCellStyle(cellIndex === 0, cellIndex === renderedCells.length - 1)
                 : {
                     ...GridCellStyle,
-                    ...(shouldWrap
-                      ? WrappedCellStyle
-                      : shouldTruncate
-                        ? TruncatedCellStyle
-                        : UnbrokenCellStyle),
+                    ...(shouldWrap ? WrappedCellStyle : UnbrokenCellStyle),
                     ...(canRowWrap ? { height: 'auto', minHeight: minimumHeight } : undefined),
                     justifyContent: GridCellJustificationByAlignment[alignment],
                   }
@@ -835,9 +917,12 @@ const DataRowContent = <TRow extends AdaptiveDataTableRow>({
                   </div>
                 </div>
               </>
+            ) : shouldTruncate ? (
+              <span style={TruncatedContentStyle}>{content}</span>
             ) : (
               content
             )}
+            {cellIndex === 0 ? rowSurface : null}
           </TableCell>
         );
       })}
@@ -979,12 +1064,14 @@ const AdaptiveDataTable = <
   TExpandedRow extends AdaptiveDataTableRow = TRow,
 >({
   getExpandedRowId,
+  getRowHref,
   getRowId,
   height,
   isError = false,
   isLoading = false,
   labels,
   navigation,
+  onRowClick,
   onSortChange,
   onVisibleRowRangeChange,
   rows,
@@ -1754,6 +1841,8 @@ const AdaptiveDataTable = <
                         }
                         measurementCellRef={virtualRowIndex === 0 ? cellMeasurementRef : undefined}
                         minimumHeight={RowHeightBySize[size]}
+                        getRowHref={getRowHref}
+                        onRowClick={onRowClick}
                         row={row}
                         transform={`translateY(${virtualRow.start}px)`}
                         virtualIndex={virtualRow.index}
@@ -1784,6 +1873,8 @@ const AdaptiveDataTable = <
                         key={getDataRowKey(renderItem.row.id)}
                         measurementCellRef={rowIndex === 0 ? cellMeasurementRef : undefined}
                         minimumHeight={RowHeightBySize[size]}
+                        getRowHref={getRowHref}
+                        onRowClick={onRowClick}
                         row={renderItem.row}
                       />
                     ),

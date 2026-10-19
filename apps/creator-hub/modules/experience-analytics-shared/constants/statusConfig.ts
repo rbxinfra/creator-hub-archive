@@ -14,7 +14,6 @@ export enum BannerKey {
   MiddleEastTakedown = 'MiddleEastTakedown',
   MessagingServiceServersConnectedIssue = 'MessagingServiceServersConnectedIssue',
   ExperienceAlertsIssue = 'ExperienceAlertsIssue',
-  DiscoveryTelemetryMigration = 'DiscoveryTelemetryMigration',
 }
 
 export enum BannerCustomTarget {
@@ -105,23 +104,6 @@ export const bannerConfig: Record<BannerKey, BannerConfigurationWithoutKeyAndCat
       TranslationNamespace.Analytics,
     ),
     severity: BannerSeverity.Warning,
-  },
-  [BannerKey.DiscoveryTelemetryMigration]: {
-    titleKey: translationKey(
-      'Title.DiscoveryTelemetryMigrationBanner',
-      TranslationNamespace.Analytics,
-    ),
-    descriptionKey: translationKey(
-      'Description.DiscoveryTelemetryMigrationBanner',
-      TranslationNamespace.Analytics,
-    ),
-    severity: BannerSeverity.Info,
-    primaryActionConfig: {
-      text: translationKey('Action.LearnMore', TranslationNamespace.Analytics),
-      link: 'https://devforum.roblox.com/t/improved-discovery-measurement-in-creator-analytics/4930122',
-    },
-    logKey: 'discoveryTelemetryMigration',
-    dismissalKey: 'discoveryTelemetryMigration',
   },
 };
 

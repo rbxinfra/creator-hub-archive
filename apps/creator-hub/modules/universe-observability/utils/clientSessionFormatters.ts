@@ -62,8 +62,6 @@ const DEVICE_MEMORY_FORMATTING_SPEC: TFormattingSpec = {
 };
 
 // An em dash is punctuation rather than prose, so it stays out of the translation layer.
-// GenericTableV2 renders this same literal for its own unparseable timestamps, which keeps
-// the text columns here consistent with the timestamp column beside them.
 export const MISSING_VALUE_PLACEHOLDER = '\u2014';
 
 export const durationMillisecondsToMinutes = (
