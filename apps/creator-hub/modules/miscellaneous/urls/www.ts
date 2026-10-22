@@ -43,5 +43,7 @@ export const getSupportFormUrl = () => `${basePath}/support`;
 export const BUY_ROBUX_CTX_CREATOR_HUB = 'creatorhub';
 export const getBuyRobuxUrl = (ctx: string) =>
   `${basePath}/upgrades/robux?ctx=${encodeURIComponent(ctx)}`;
+export const getPaymentMethodsUrl = (productId: number) =>
+  `${basePath}/upgrades/paymentmethods?ap=${encodeURIComponent(productId)}`;
 export const getConfigureGroupRolesUrl = (groupId: string) =>
   `${basePath}/groups/configure?id=${groupId}#!/roles`;

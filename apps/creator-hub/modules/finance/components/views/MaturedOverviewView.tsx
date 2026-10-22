@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import { useQueryClient } from '@tanstack/react-query';
 import type { WalletTarget } from '@rbx/creator-wallets/core';
 import { moneyAttosToNumber } from '@rbx/creator-wallets/core';
@@ -13,6 +14,8 @@ import InfoTooltip from '@modules/creator-wallets/components/InfoTooltip';
 import { useWalletBalance } from '@modules/creator-wallets/hooks/useCreatorWalletsApi';
 import { useWorkspaceRobuxBalance } from '@modules/creator-wallets/hooks/useWorkspaceRobuxBalance';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import { BUY_ROBUX_CTX_CREATOR_HUB, getBuyRobuxUrl } from '@modules/miscellaneous/urls/www';
+import { useEventListener } from '@modules/monetization-shared/useEventListener';
 import { transactionHistoryKeys } from '@modules/react-query/transactionHistory/transactionHistoryQueries';
 import BalanceNumber from '../BalanceNumber';
 import BuyRobuxDialog from '../BuyRobuxDialog';
@@ -26,12 +29,14 @@ import RecentWalletTransactions from '../RecentWalletTransactions';
 import AccountSecurityOffAlert from '../setup/AccountSecurityOffAlert';
 import UpcomingWalletPayoutCard, { type PayoutPausedReason } from '../UpcomingWalletPayoutCard';
 import { useCanManageFinanceActions } from '../useCanManageFinanceActions';
+import { usePreferentialRateProducts } from '../usePreferentialRateProducts';
 import { useUpcomingWalletPayout } from '../useUpcomingWalletPayout';
 import { useWalletTransferCopy } from '../useWalletTransferCopy';
 import { AvailableBalanceSkeleton, PendingBalanceSkeleton } from '../WalletBalanceSkeletons';
 import WalletCardCarousel, { WalletCardSlot } from '../WalletCardCarousel';
 
 const TRANSACTIONS_HREF = '/dashboard/transactions';
+const BUY_ROBUX_HREF = getBuyRobuxUrl(BUY_ROBUX_CTX_CREATOR_HUB);
 const FIAT_CURRENCY_SCALE = 2;
 
 type MaturedOverviewViewProps = {
@@ -123,6 +128,28 @@ const MaturedOverviewView: React.FC<MaturedOverviewViewProps> = ({
     isError: isWorkspaceRobuxError,
     refetch: refetchWorkspaceRobux,
   } = useWorkspaceRobuxBalance();
+  const isGroupWallet = Boolean(walletTarget?.groupId);
+  const canBuyRobux = canManageFinanceActions && !isFinanceActionsPermissionError;
+  // Preferential-rate packages are sold to the signed-in creator only; groups use the Buy Robux page.
+  const preferentialProducts = usePreferentialRateProducts({
+    enabled: canBuyRobux && !isGroupWallet,
+  });
+  const buyRobuxProducts = isGroupWallet ? [] : (preferentialProducts.data ?? []);
+  const awaitingPurchaseReturn = useRef(false);
+  const handlePurchaseStarted = useCallback(() => {
+    awaitingPurchaseReturn.current = true;
+  }, []);
+  // Checkout opens in a new tab and the app disables refetch on focus, so refresh on every return
+  // once a purchase has started: the creator may come back before finishing checkout.
+  const refreshAfterPurchase = useCallback(() => {
+    if (!awaitingPurchaseReturn.current) {
+      return;
+    }
+    refetchWalletBalance().catch(() => undefined);
+    refetchWorkspaceRobux().catch(() => undefined);
+    queryClient.invalidateQueries({ queryKey: transactionHistoryKeys.all }).catch(() => undefined);
+  }, [queryClient, refetchWalletBalance, refetchWorkspaceRobux]);
+  useEventListener('focus', refreshAfterPurchase);
   const usdBalance = useMemo(
     () =>
       walletBalance.data?.balances?.find(
@@ -151,6 +178,11 @@ const MaturedOverviewView: React.FC<MaturedOverviewViewProps> = ({
   const retryUpcomingPayout = useCallback(() => {
     refetchUpcomingPayout().catch(() => undefined);
   }, [refetchUpcomingPayout]);
+  const buyRobuxLabel = tPendingTranslation(
+    'Buy Robux',
+    'Button that opens the Robux purchase page.',
+    translationKey('Action.BuyRobux', TranslationNamespace.Wallet),
+  );
   const previousCardLabel = tPendingTranslation(
     'Show previous wallet card',
     'Accessible label for the previous wallet summary card button.',
@@ -266,19 +298,21 @@ const MaturedOverviewView: React.FC<MaturedOverviewViewProps> = ({
                 )}
               </div>
             </div>
-            {isFinanceActionsPermissionLoading ? (
+            {isFinanceActionsPermissionLoading || preferentialProducts.isLoading ? (
               <FinanceActionSkeleton />
-            ) : canManageFinanceActions && !isFinanceActionsPermissionError ? (
+            ) : canBuyRobux && buyRobuxProducts.length > 0 ? (
               <Button
                 variant='Standard'
                 size='Medium'
                 className='width-full'
                 onClick={() => setIsBuyRobuxOpen(true)}>
-                {tPendingTranslation(
-                  'Buy Robux',
-                  'Button that opens the Robux purchase page.',
-                  translationKey('Action.BuyRobux', TranslationNamespace.Wallet),
-                )}
+                {buyRobuxLabel}
+              </Button>
+            ) : canBuyRobux ? (
+              <Button asChild variant='Standard' size='Medium' className='width-full'>
+                <Link href={BUY_ROBUX_HREF} target='_blank' rel='noopener noreferrer'>
+                  {buyRobuxLabel}
+                </Link>
               </Button>
             ) : null}
           </WalletCardSlot>
@@ -325,7 +359,14 @@ const MaturedOverviewView: React.FC<MaturedOverviewViewProps> = ({
         </div>
       ) : null}
 
-      <BuyRobuxDialog open={isBuyRobuxOpen} onOpenChange={setIsBuyRobuxOpen} />
+      {buyRobuxProducts.length > 0 ? (
+        <BuyRobuxDialog
+          open={isBuyRobuxOpen}
+          onOpenChange={setIsBuyRobuxOpen}
+          products={buyRobuxProducts}
+          onPurchaseStarted={handlePurchaseStarted}
+        />
+      ) : null}
       {usdBalance?.availableAmount && isTransferCopyReady ? (
         <WalletTransferDialog
           open={withdrawOpen}
