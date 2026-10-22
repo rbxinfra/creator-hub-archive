@@ -320,6 +320,9 @@ export const BeneficiaryForm = forwardRef<BeneficiaryFormHandle, BeneficiaryForm
             appearance: getBeneficiaryFormAppearance(container),
             customizations: {
               minHeight: BENEFICIARY_FORM_MIN_HEIGHT,
+              ui: {
+                hideFeeConfig: true,
+              },
             },
           });
           ownedElement = element;
