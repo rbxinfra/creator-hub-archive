@@ -204,7 +204,11 @@ const PlayerSupportPage: React.FunctionComponent = () => {
     queryParams.sortOrder === CreatorTicketUpdateTimeSortOrder.Asc
       ? CreatorTicketUpdateTimeSortOrder.Asc
       : CreatorTicketUpdateTimeSortOrder.Desc;
-  const [actionToast, setActionToast] = useState<{ id: number; message: string }>();
+  const [actionToast, setActionToast] = useState<{
+    id: number;
+    message: string;
+    isInfo?: boolean;
+  }>();
   const [searchState, setSearchState] = useState(() => ({
     externalValue: query,
     inputValue: query,
@@ -332,12 +336,35 @@ const PlayerSupportPage: React.FunctionComponent = () => {
       !error &&
       !isSearchPending,
   });
-  const { isError: isTranslationError } = translation;
+  const { errorSessionKey, isUnavailableOnly } = translation;
+  const notifiedTranslationError = useRef<string | undefined>(undefined);
+  const translationFailureMessage = tPendingTranslation(
+    'Some tickets couldn’t be translated. Their original text is shown.',
+    'One notification after a ticket title translation batch has unavailable or failed results',
+    translationKey('Message.TicketTranslationIncomplete', TranslationNamespace.PlayerFeedback),
+  );
   useEffect(() => {
-    if (isTranslationError) {
-      showSnackbarMessage('error', translate('Heading.PlayerSupport.SomethingWentWrong'));
+    if (!errorSessionKey) {
+      notifiedTranslationError.current = undefined;
+      return;
     }
-  }, [isTranslationError, showSnackbarMessage, translate]);
+    if (notifiedTranslationError.current !== errorSessionKey) {
+      notifiedTranslationError.current = errorSessionKey;
+      if (isUnavailableOnly) {
+        // oxlint-disable-next-line react/set-state-in-effect -- notify once when the translation batch completes
+        setActionToast((previous) => ({
+          id: (previous?.id ?? 0) + 1,
+          message: translationFailureMessage,
+          isInfo: true,
+        }));
+      } else {
+        showSnackbarMessage('error', translationFailureMessage, 'filled', {
+          vertical: 'bottom',
+          horizontal: 'center',
+        });
+      }
+    }
+  }, [errorSessionKey, isUnavailableOnly, showSnackbarMessage, translationFailureMessage]);
   const currentPageTicketIds = useMemo(
     () => tickets.flatMap(({ creatorTicketId }) => (creatorTicketId ? [creatorTicketId] : [])),
     [tickets],
@@ -701,7 +728,13 @@ const PlayerSupportPage: React.FunctionComponent = () => {
       <Snackbar
         key={actionToast.id}
         title={actionToast.message}
-        className={ARCHIVE_TOAST_CLASS}
+        icon={actionToast.isInfo ? 'icon-regular-circle-i' : undefined}
+        className={actionToast.isInfo ? '[&_.text-truncate-end]:text-wrap' : ARCHIVE_TOAST_CLASS}
+        closeIconAriaLabel={
+          actionToast.isInfo
+            ? localization.translateWithNamespace(TranslationNamespace.Controls, 'Action.Close')
+            : undefined
+        }
         shouldAutoDismiss
         autoDismissDurationMs={ARCHIVE_TOAST_LIFETIME_MS}
         onClose={handleActionToastClose}

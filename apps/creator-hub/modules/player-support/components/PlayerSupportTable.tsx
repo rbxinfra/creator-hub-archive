@@ -121,7 +121,7 @@ const TicketRow = ({
               />
             </span>
           )}
-          <div className='items-center min-width-0 gap-medium flex'>
+          <div className='items-center min-width-0 grow-1 gap-medium flex'>
             {isReportedToRoblox && (
               <Badge
                 label={translate('Label.PlayerSupport.ReportedByYou')}
@@ -137,8 +137,10 @@ const TicketRow = ({
               />
             )}
             {translation.isPending(ticketId) && !isContentHidden ? (
-              <output aria-label={translate('Action.Translating')} className='min-width-0 clip'>
-                <Skeleton width={420} height={12} className='max-width-full' />
+              <output
+                aria-label={translate('Action.Translating')}
+                className='min-width-0 width-full clip'>
+                <Skeleton width='100%' height={12} />
               </output>
             ) : (
               <span className='text-no-wrap text-truncate-end min-width-0'>{displayTitle}</span>
@@ -244,7 +246,7 @@ const MobileTicketCard = ({
         <div className='items-center justify-between gap-small flex'>
           <div
             className={clsx(
-              'items-center min-width-0 flex [transition:gap_300ms_ease] motion-reduce:[transition:none]',
+              'items-center min-width-0 grow-1 flex [transition:gap_300ms_ease] motion-reduce:[transition:none]',
               isSelectionMode ? 'gap-large' : 'gap-[0px]',
             )}>
             <span
@@ -261,7 +263,7 @@ const MobileTicketCard = ({
                 isDisabled={isSelectionDisabled || !isSelectionMode}
               />
             </span>
-            <div className='items-start min-width-0 gap-xsmall flex flex-col'>
+            <div className='items-start min-width-0 grow-1 gap-xsmall flex flex-col'>
               {isReportedToRoblox && (
                 /* TODO: update this to 20% opacity when Foundation Web is updated. */
                 <Badge
@@ -277,11 +279,11 @@ const MobileTicketCard = ({
                   icon='icon-filled-flag'
                 />
               )}
-              <span className='items-center min-width-0 max-width-full gap-xsmall flex'>
-                <span className='content-emphasis text-body-medium min-width-0 clip [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2]'>
+              <span className='items-center min-width-0 width-full gap-xsmall flex'>
+                <span className='content-emphasis text-body-medium min-width-0 grow-1 clip [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2]'>
                   {translation.isPending(ticketId) && !isContentHidden ? (
                     <output aria-label={translate('Action.Translating')}>
-                      <Skeleton width={420} height={12} className='max-width-full' />
+                      <Skeleton width='100%' height={12} />
                     </output>
                   ) : (
                     displayTitle

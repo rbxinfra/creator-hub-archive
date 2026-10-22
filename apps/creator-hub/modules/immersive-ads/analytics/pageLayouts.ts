@@ -162,14 +162,23 @@ export const makeRewardItemPerformanceSection = (
 // Managed Rewarded page layout: the Roblox-owned product type of the rewarded
 // video tab, covering Play with Reward placements. Unlike the In-game custom
 // product type this is a short page — one summary row, earnings and impressions
-// side by side, then CTR — and it carries no section titles.
+// side by side, then CTR.
 //
-// The summary row deliberately carries no CTR card. CTR keeps its full-width
-// chart below, and that chart's own average is where the aggregate number
-// lives, so the card was a duplicate of it.
+// Without the reward item section, the summary row deliberately carries no CTR
+// card. CTR keeps its full-width chart below, and that chart's own average is
+// where the aggregate number lives, so the card would be a duplicate of it.
 //
 // The reward item performance section is appended behind
-// `isRewardItemAnalyticsEnabled`; see `makeRewardItemPerformanceSection`.
+// `isRewardItemAnalyticsEnabled`; see `makeRewardItemPerformanceSection`. It
+// replaces the CTR chart rather than following it, because its CTR by reward
+// chart carries the same benchmark band and would otherwise read as a
+// duplicate. It is shown even when a placement has a single reward item, as
+// the reward name on the line and in the funnel table is useful on its own.
+//
+// The CTR by reward chart only covers one placement and its current reward
+// items, so it misses placements without rewards, removed rewards, and rows
+// logged without a reward id. The CTR card takes over the aggregate in that
+// case, so the tab still has a CTR that covers all of its traffic.
 //
 // The Video2D metrics behind this layout blend Play with Reward with
 // in-experience rewarded video, so the product type is scoped by a page-level
@@ -191,6 +200,7 @@ export const makeManagedRewardedPageLayout = (
       cardConfigs.totalEarningsCardConfig,
       cardConfigs.totalImpressionsCardConfig,
       cardConfigs.epmCardConfig,
+      ...(rewardItemSection.length > 0 ? [cardConfigs.ctrCardConfig] : []),
     ],
   },
   {
@@ -201,11 +211,14 @@ export const makeManagedRewardedPageLayout = (
     ],
     stackOnCompact: true,
   },
-  {
-    type: RAQIV2SpecialLayoutType.FullWidthLayout,
-    items: [managedRewardedChartConfigs.makeManagedRewardedCtrChartConfig(ctrBenchmark)],
-  },
-  ...rewardItemSection,
+  ...(rewardItemSection.length > 0
+    ? rewardItemSection
+    : [
+        {
+          type: RAQIV2SpecialLayoutType.FullWidthLayout as const,
+          items: [managedRewardedChartConfigs.makeManagedRewardedCtrChartConfig(ctrBenchmark)],
+        },
+      ]),
 ];
 
 export const managedRewardedPageLayout: RAQIV2UIComponent[] =

@@ -5,6 +5,7 @@ import creatorCommunicationApi, {
   type CreatorTicket,
   type GetTicketAsCreatorResponse,
   type TicketComment,
+  TranslationStatus,
 } from '@modules/clients/creatorCommunication';
 import {
   TICKET_TRANSLATION_MAX_REQUESTS,
@@ -29,6 +30,8 @@ interface TranslationSession {
 interface TranslationData {
   messages: (string | undefined)[];
   pendingMessages: boolean[];
+  notTranslatableMessages: boolean[];
+  failedMessages: boolean[];
   sourceLanguageCode: string | undefined;
   complete: boolean;
   sourceChanged: boolean;
@@ -63,7 +66,12 @@ const useTicketTranslationQuery = ({
 }: TicketTranslationOptions) => {
   const queryClient = useQueryClient();
   const universeId = ticket?.summary?.universeId ?? 0;
-  const [savedTranslateAll] = useTicketTranslationPreference(creatorId, universeId);
+  const { translateAll: savedTranslateAll, ticketSelections } = useTicketTranslationPreference(
+    creatorId,
+    universeId,
+    locale,
+  );
+  const shouldTranslate = ticketId ? (ticketSelections[ticketId] ?? savedTranslateAll) : false;
   const [session, setSession] = useState<TranslationSession>();
   const requestCount = useRef(0);
   const sourceSnapshot = getSourceSnapshot(ticket?.comments);
@@ -127,9 +135,25 @@ const useTicketTranslationQuery = ({
                 ? translated
                 : previous?.messages[index];
             });
+      const notTranslatableMessages = eligibleComments.map(
+        (eligible, index) =>
+          eligible &&
+          (returned?.comments?.[index]?.translationStatus === TranslationStatus.NotTranslatable ||
+            previous?.notTranslatableMessages[index] === true),
+      );
+      const failedMessages = eligibleComments.map(
+        (eligible, index) =>
+          eligible &&
+          messages[index] == null &&
+          !returned?.comments?.[index]?.translatedMessage &&
+          (returned?.comments?.[index]?.translationStatus === TranslationStatus.Failed ||
+            previous?.failedMessages[index] === true),
+      );
       const pendingMessages = eligibleComments.map(
         (eligible, index) =>
           eligible &&
+          !notTranslatableMessages[index] &&
+          !failedMessages[index] &&
           messages[index] == null &&
           !returned?.comments?.[index]?.translatedMessage &&
           previous?.pendingMessages[index] !== false,
@@ -142,6 +166,8 @@ const useTicketTranslationQuery = ({
       return {
         messages,
         pendingMessages,
+        notTranslatableMessages: redacted || sourceChanged ? [] : notTranslatableMessages,
+        failedMessages: redacted || sourceChanged ? [] : failedMessages,
         sourceLanguageCode:
           !redacted && !sourceChanged && sourceLanguages.size === 1
             ? sourceLanguages.values().next().value
@@ -226,11 +252,11 @@ const useTicketTranslationQuery = ({
   }, [canTranslate, isTranslating, scope]);
 
   useEffect(() => {
-    if (canTranslate && !currentSession && savedTranslateAll) {
+    if (canTranslate && !currentSession && shouldTranslate) {
       // oxlint-disable-next-line react/set-state-in-effect -- restore the saved preference with one bounded session after the ticket loads
       startTranslation();
     }
-  }, [canTranslate, currentSession, savedTranslateAll, startTranslation]);
+  }, [canTranslate, currentSession, shouldTranslate, startTranslation]);
 
   const toggleOriginal = useCallback(() => {
     setSession((previous) =>
@@ -239,6 +265,9 @@ const useTicketTranslationQuery = ({
   }, [scope]);
 
   const hasTranslation = Boolean(!isAccessDenied && data?.messages.some(Boolean));
+  const hasUnavailableTranslation = Boolean(
+    !isAccessDenied && data?.notTranslatableMessages.some(Boolean),
+  );
   return {
     canTranslate,
     startTranslation,
@@ -251,9 +280,18 @@ const useTicketTranslationQuery = ({
       !isAccessDenied &&
       !data?.sourceChanged &&
       !data?.redactedTicket &&
-      (query.isError || currentSession.stopped || data?.pendingMessages.some(Boolean)),
+      (query.isError ||
+        currentSession.stopped ||
+        data?.pendingMessages.some(Boolean) === true ||
+        data?.failedMessages.some(Boolean) === true),
     ),
     hasTranslation,
+    hasUnavailableTranslation,
+    isTranslationUnavailable:
+      hasUnavailableTranslation &&
+      !hasTranslation &&
+      !data?.pendingMessages.some(Boolean) &&
+      !data?.failedMessages.some(Boolean),
     showOriginal: currentSession?.showOriginal ?? false,
     messages: hasTranslation && !currentSession?.showOriginal ? data?.messages : undefined,
     pendingMessages:

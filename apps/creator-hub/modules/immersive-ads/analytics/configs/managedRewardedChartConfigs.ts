@@ -48,8 +48,10 @@ const ctrBenchmarkBandCopy = {
 } as const satisfies Omit<ConstantBandConfig, 'low' | 'high'>;
 
 // Full-width CTR chart — impressions / fills, the definition of CTR for Play
-// with Reward. This is the tab's only CTR surface; the summary row carries no
-// CTR card, so the chart's own average is where the aggregate number lives.
+// with Reward. Without the reward item section this is the tab's only CTR
+// surface; the summary row carries no CTR card, so the chart's own average is
+// where the aggregate number lives. With the section, the CTR card in the
+// summary row replaces this chart (see `makeManagedRewardedPageLayout`).
 //
 // Play with Reward scoping is not an override here: it is a page-level filter on
 // placement id, applied in `AnalyticsPageContentV2`. See

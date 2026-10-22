@@ -467,9 +467,9 @@ const ActivitySection: React.FunctionComponent<{
   const renderMessage = (message: string, index: number) =>
     pendingMessages?.[index] ? (
       <output aria-label={translate('Action.Translating')} className='gap-xsmall flex flex-col'>
-        <Skeleton variant='Text' height='var(--size-400)' />
-        <Skeleton variant='Text' width='89%' height='var(--size-400)' />
-        <Skeleton variant='Text' width='73%' height='var(--size-400)' />
+        <Skeleton variant='Text' width='100%' height='var(--size-400)' />
+        <Skeleton variant='Text' width='100%' height='var(--size-400)' />
+        <Skeleton variant='Text' width='100%' height='var(--size-400)' />
       </output>
     ) : (
       <p className='content-default text-body-medium margin-none [overflow-wrap:anywhere]'>
@@ -1472,6 +1472,12 @@ const TicketDetailsPage: React.FunctionComponent = () => {
                   hasTranslation={translation.hasTranslation}
                   showOriginal={translation.showOriginal}
                   isTranslating={translation.isTranslating}
+                  hasUnavailableTranslation={
+                    translation.hasUnavailableTranslation &&
+                    !translation.isTranslating &&
+                    !translation.isError
+                  }
+                  isTranslationUnavailable={translation.isTranslationUnavailable}
                   onClick={handleTranslationClick}
                 />
               )

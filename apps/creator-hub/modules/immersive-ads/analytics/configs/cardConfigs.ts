@@ -158,6 +158,24 @@ const rewardRateCardConfig = {
   showComparisonChip: true,
 } as const satisfies AnalyticsSummaryCardConfig;
 
+// Managed Rewarded CTR across every Play with Reward placement. Same metric as
+// the show rate card, labelled as CTR because that is what impressions / fills
+// measures for Play with Reward.
+const ctrCardConfig = {
+  type: AnalyticsComponentType.SummaryCard,
+  cardType: RAQIV2SummaryCardType.Metric,
+  metric: RAQIV2Metric.AdsPublisherReportingVideo2DConversionRate,
+  summaryType: { type: RAQIV2SummaryType.Average },
+  label: {
+    key: configConstants.ClickThroughRateTitleKey,
+    tooltip: configConstants.ClickThroughRateDescriptionKey,
+    type: 'simple',
+  },
+  fullWidth: false,
+  overrides: {},
+  showComparisonChip: true,
+} as const satisfies AnalyticsSummaryCardConfig;
+
 export default {
   totalImpressionsCardConfig,
   epmCardConfig,
@@ -168,4 +186,5 @@ export default {
   optInRateCardConfig,
   showRateCardConfig,
   rewardRateCardConfig,
+  ctrCardConfig,
 };

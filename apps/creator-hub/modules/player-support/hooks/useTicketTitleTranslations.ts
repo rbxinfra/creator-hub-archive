@@ -18,12 +18,17 @@ interface TranslationSession {
   id: number;
   ticketIds: string[];
   titles: Record<string, string>;
+  notTranslatableIds: string[];
+  failedIds: string[];
   startedAt: number;
   stopped: boolean;
+  isAutomatic: boolean;
 }
 
 interface TranslationResult {
   titles: Record<string, string>;
+  notTranslatableIds: string[];
+  failedIds: string[];
   complete: boolean;
 }
 
@@ -49,10 +54,13 @@ const useTicketTitleTranslations = ({
   const [originalIds, setOriginalIds] = useState<string[]>([]);
   const [translateAll, setTranslateAll] = useState(false);
   const requestCount = useRef(0);
-  const [savedTranslateAll, setSavedTranslateAll] = useTicketTranslationPreference(
-    creatorId,
-    universeId,
-  );
+  const {
+    translateAll: savedTranslateAll,
+    setTranslateAll: setSavedTranslateAll,
+    ticketSelections,
+    setTicketSelections,
+    clearTicketSelections,
+  } = useTicketTranslationPreference(creatorId, universeId, locale);
   const sources = useMemo(
     () =>
       Object.fromEntries(
@@ -100,38 +108,61 @@ const useTicketTitleTranslations = ({
         throw new Error('Missing title translation session');
       }
       requestCount.current++;
-      const previous =
-        queryClient.getQueryData<TranslationResult>(queryKey)?.titles ?? currentSession.titles;
+      const previous = queryClient.getQueryData<TranslationResult>(queryKey) ?? currentSession;
       const creatorTicketIds = currentSession.ticketIds.filter(
-        (id) => sources[id] && !previous[id],
+        (id) =>
+          sources[id] &&
+          !previous.titles[id] &&
+          !previous.notTranslatableIds.includes(id) &&
+          !previous.failedIds.includes(id),
       );
       if (creatorTicketIds.length === 0) {
-        return { titles: previous, complete: true };
+        return {
+          titles: previous.titles,
+          notTranslatableIds: previous.notTranslatableIds,
+          failedIds: previous.failedIds,
+          complete: true,
+        };
       }
       const response =
         await creatorCommunicationApi.v1beta1CreatorCommunicationApiCreatorTicketsTranslateTitlesPost(
           { translateTicketTitlesRequest: { universeId, creatorTicketIds } },
           { signal },
         );
-      const titles = { ...previous };
+      const titles = { ...previous.titles };
+      const notTranslatableIds = new Set(previous.notTranslatableIds);
+      const failedIds = new Set(previous.failedIds);
       for (const id of creatorTicketIds) {
         const title = response.translatedTitleByTicketId?.[id];
         if (title?.trim()) {
           titles[id] = title;
+        } else if (response.notTranslatableTicketIds?.includes(id)) {
+          notTranslatableIds.add(id);
+        } else if (response.failedTicketIds?.includes(id)) {
+          failedIds.add(id);
         }
       }
       return {
         titles,
+        notTranslatableIds: [...notTranslatableIds],
+        failedIds: [...failedIds],
         complete:
-          currentSession.ticketIds.every((id) => !sources[id] || titles[id]) ||
-          requestCount.current >= TICKET_TRANSLATION_MAX_REQUESTS,
+          currentSession.ticketIds.every(
+            (id) => !sources[id] || titles[id] || notTranslatableIds.has(id) || failedIds.has(id),
+          ) || requestCount.current >= TICKET_TRANSLATION_MAX_REQUESTS,
       };
     },
     enabled: Boolean(currentSession && !currentSession.stopped),
     refetchInterval: ({ state }) =>
       state.status === 'error' ||
       state.data?.complete ||
-      !currentSession?.ticketIds.some((id) => sources[id] && !state.data?.titles[id]) ||
+      !currentSession?.ticketIds.some(
+        (id) =>
+          sources[id] &&
+          !state.data?.titles[id] &&
+          !state.data?.notTranslatableIds.includes(id) &&
+          !state.data?.failedIds.includes(id),
+      ) ||
       requestCount.current >= TICKET_TRANSLATION_MAX_REQUESTS
         ? false
         : TICKET_TRANSLATION_POLL_INTERVAL_MS,
@@ -147,8 +178,22 @@ const useTicketTitleTranslations = ({
     () => (currentSession && !accessDenied ? (query.data?.titles ?? currentSession.titles) : {}),
     [currentSession, accessDenied, query.data],
   );
-  const hasPendingTitles = Boolean(
+  const notTranslatableIds = currentSession
+    ? (query.data?.notTranslatableIds ?? currentSession.notTranslatableIds)
+    : undefined;
+  const failedIds = currentSession ? query.data?.failedIds : undefined;
+  const hasUntranslatedTitles = Boolean(
     currentSession?.ticketIds.some((id) => sources[id] && !titles[id] && !originalIds.includes(id)),
+  );
+  const hasPendingTitles = Boolean(
+    currentSession?.ticketIds.some(
+      (id) =>
+        sources[id] &&
+        !titles[id] &&
+        !originalIds.includes(id) &&
+        !notTranslatableIds?.includes(id) &&
+        !failedIds?.includes(id),
+    ),
   );
   const isTranslating = Boolean(
     currentSession &&
@@ -157,9 +202,19 @@ const useTicketTitleTranslations = ({
     !query.data?.complete &&
     hasPendingTitles,
   );
-  const isError = hasPendingTitles && !isTranslating && !accessDenied;
+  const isError = hasUntranslatedTitles && !isTranslating && !accessDenied;
+  const isUnavailableOnly =
+    isError &&
+    !query.isError &&
+    !currentSession?.ticketIds.some(
+      (id) =>
+        sources[id] &&
+        !titles[id] &&
+        !originalIds.includes(id) &&
+        !notTranslatableIds?.includes(id),
+    );
 
-  if (translateAll && (isError || accessDenied)) {
+  if (translateAll && accessDenied) {
     setTranslateAll(false);
   }
 
@@ -182,7 +237,7 @@ const useTicketTitleTranslations = ({
   }, [currentSession, isTranslating, queryClient, queryKey, scope]);
 
   const startTranslation = useCallback(
-    (ticketIds: string[]) => {
+    (ticketIds: string[], isAutomatic = false) => {
       if (!canTranslate || isTranslating || ticketIds.length === 0) {
         return;
       }
@@ -192,19 +247,29 @@ const useTicketTitleTranslations = ({
         id: (previous?.id ?? 0) + 1,
         ticketIds,
         titles,
+        notTranslatableIds: notTranslatableIds ?? [],
+        failedIds: [],
         startedAt: Date.now(),
         stopped: false,
+        isAutomatic,
       }));
     },
-    [canTranslate, isTranslating, scope, titles],
+    [canTranslate, isTranslating, scope, titles, notTranslatableIds],
   );
   const toggleTicket = useCallback(
     (ticketId: string) => {
       if (!canTranslate || !sources[ticketId]) {
         return;
       }
-      setSavedTranslateAll(false);
-      setTranslateAll(false);
+      const showTranslation = !titles[ticketId] || originalIds.includes(ticketId);
+      if (!showTranslation) {
+        setSavedTranslateAll(false);
+        setTranslateAll(false);
+      }
+      setTicketSelections({
+        ...Object.fromEntries(Object.keys(titles).map((id) => [id, !originalIds.includes(id)])),
+        [ticketId]: showTranslation,
+      });
       if (titles[ticketId]) {
         setOriginalIds((previous) =>
           previous.includes(ticketId)
@@ -216,7 +281,15 @@ const useTicketTitleTranslations = ({
         startTranslation([ticketId]);
       }
     },
-    [canTranslate, sources, titles, startTranslation, setSavedTranslateAll],
+    [
+      canTranslate,
+      sources,
+      titles,
+      originalIds,
+      startTranslation,
+      setSavedTranslateAll,
+      setTicketSelections,
+    ],
   );
   const toggleAll = useCallback(
     (checked: boolean) => {
@@ -224,6 +297,7 @@ const useTicketTitleTranslations = ({
         return;
       }
       setSavedTranslateAll(checked);
+      clearTicketSelections();
       setTranslateAll(checked);
       setOriginalIds(checked ? [] : Object.keys(currentSnapshot));
       if (checked) {
@@ -242,14 +316,33 @@ const useTicketTitleTranslations = ({
       queryClient,
       queryKey,
       setSavedTranslateAll,
+      clearTicketSelections,
     ],
   );
   useEffect(() => {
-    if (canTranslate && !currentSession && savedTranslateAll) {
-      // oxlint-disable-next-line react/set-state-in-effect -- restore localStorage by starting one bounded session after tickets load
-      toggleAll(true);
+    if (!canTranslate || currentSession) {
+      return;
     }
-  }, [canTranslate, currentSession, savedTranslateAll, toggleAll]);
+    if (savedTranslateAll) {
+      // oxlint-disable-next-line react/set-state-in-effect -- restore the saved preference with one bounded session
+      setTranslateAll(true);
+      clearTicketSelections();
+      startTranslation(Object.keys(sources), true);
+    } else {
+      const selectedIds = Object.keys(sources).filter((id) => ticketSelections[id]);
+      if (selectedIds.length > 0) {
+        startTranslation(selectedIds, true);
+      }
+    }
+  }, [
+    canTranslate,
+    currentSession,
+    savedTranslateAll,
+    sources,
+    ticketSelections,
+    clearTicketSelections,
+    startTranslation,
+  ]);
 
   const getTitle = (ticketId: string) =>
     !sources[ticketId] || originalIds.includes(ticketId) ? undefined : titles[ticketId];
@@ -258,6 +351,8 @@ const useTicketTitleTranslations = ({
     !!sources[ticketId] &&
     !!currentSession?.ticketIds.includes(ticketId) &&
     !titles[ticketId] &&
+    !notTranslatableIds?.includes(ticketId) &&
+    !failedIds?.includes(ticketId) &&
     !originalIds.includes(ticketId);
 
   return {
@@ -265,12 +360,18 @@ const useTicketTitleTranslations = ({
     translateAll,
     isTranslating,
     isError,
+    isUnavailableOnly,
+    errorSessionKey:
+      isError && (!isUnavailableOnly || !currentSession?.isAutomatic)
+        ? hashKey(queryKey)
+        : undefined,
     toggleTicket,
     toggleAll,
     getTitle,
     isPending,
     canTranslateTicket: (id: string) => canTranslate && !!sources[id],
-    isTicketDisabled: (id: string) => isTranslating && !titles[id],
+    isTicketDisabled: (id: string) =>
+      Boolean(notTranslatableIds?.includes(id)) || (isTranslating && !titles[id]),
   };
 };
 

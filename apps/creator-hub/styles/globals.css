@@ -7558,6 +7558,9 @@ html.studio-webview,
 .\[\&_\.text-title-medium\]\:\[opacity\:0\.5\] .text-title-medium {
   opacity: 0.5;
 }
+.\[\&_\.text-truncate-end\]\:text-wrap .text-truncate-end {
+  white-space: normal;
+}
 .\[\&_\.text-truncate-end\]\:text-truncate-none .text-truncate-end {
   overflow: visible;
   text-overflow: clip;
