@@ -104,23 +104,26 @@ const TicketRow = ({
       // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a `<tr>` cannot be replaced with `<a>`; the row is intentionally clickable.
       role='link'
       tabIndex={0}>
-      {/* oxlint-disable-next-line jsx-a11y/control-has-associated-label -- the row is labeled via aria-label above; the visible title text is nested in an inner flex div, deeper than the rule's lookup depth. */}
-      <td className='content-default text-body-medium max-width-0 padding-x-medium'>
-        <div className='items-center min-width-0 gap-small flex'>
-          <span className='items-center justify-center size-200 shrink-0 flex'>
-            {!ticket.viewedByCreator && (
-              <span className='bg-action-emphasis size-200 radius-circle' />
-            )}
-          </span>
-          {isBulkManagementEnabled && (
-            <span className='margin-right-small shrink-0'>
-              <PlayerSupportTableRowCheckbox
-                ticket={ticket}
-                ariaLabel={displayTitle}
-                isDisabled={isSelectionDisabled}
-              />
-            </span>
+      <td className='width-[1%] padding-left-medium padding-right-none'>
+        <span className='items-center justify-center size-200 shrink-0 flex'>
+          {!ticket.viewedByCreator && (
+            <span className='bg-action-emphasis size-200 radius-circle' />
           )}
+        </span>
+      </td>
+      {isBulkManagementEnabled && (
+        <td className='width-[1%] padding-none'>
+          <PlayerSupportTableRowCheckbox
+            ticket={ticket}
+            ariaLabel={displayTitle}
+            isDisabled={isSelectionDisabled}
+            cellHitAreaClassName='height-1500'
+          />
+        </td>
+      )}
+      {/* oxlint-disable-next-line jsx-a11y/control-has-associated-label -- the row is labeled via aria-label above; the visible title text is nested in an inner flex div, deeper than the rule's lookup depth. */}
+      <td className='content-default text-body-medium max-width-0 padding-left-small padding-right-medium'>
+        <div className='items-center min-width-0 gap-small flex'>
           <div className='items-center min-width-0 grow-1 gap-medium flex'>
             {isReportedToRoblox && (
               <Badge
@@ -410,19 +413,20 @@ const PlayerSupportTable = ({
       <table className='width-full ![border-collapse:collapse]'>
         <thead>
           <tr className='height-1200 [border-bottom:var(--stroke-thin)_solid_var(--color-stroke-default)]'>
-            <th className='content-emphasis text-label-medium text-align-x-left width-[50%] padding-x-medium'>
-              <span className='items-center gap-small flex'>
-                <span className='size-200 shrink-0' aria-hidden />
-                {isBulkManagementEnabled && (
-                  <span className='margin-right-small shrink-0'>
-                    <PlayerSupportTableHeaderCheckbox
-                      ariaLabel={translate('Title.Table.Details')}
-                      isDisabled={isBulkActionPending}
-                    />
-                  </span>
-                )}
-                {translate('Title.Table.Details')}
-              </span>
+            <th className='width-[1%] padding-left-medium padding-right-none' aria-hidden='true'>
+              <span className='size-200 shrink-0 block' />
+            </th>
+            {isBulkManagementEnabled && (
+              <th className='width-[1%] padding-none'>
+                <PlayerSupportTableHeaderCheckbox
+                  ariaLabel={translate('Title.Table.Details')}
+                  isDisabled={isBulkActionPending}
+                  cellHitAreaClassName='height-1200'
+                />
+              </th>
+            )}
+            <th className='content-emphasis text-label-medium text-align-x-left width-[50%] padding-left-small padding-right-medium'>
+              {translate('Title.Table.Details')}
             </th>
             <th className='content-emphasis text-label-medium text-no-wrap text-align-x-left width-[176px] padding-x-medium'>
               {translate('Label.PlayerSupport.Filter.Category')}

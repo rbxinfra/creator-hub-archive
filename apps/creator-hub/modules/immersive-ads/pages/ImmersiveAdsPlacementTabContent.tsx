@@ -782,7 +782,7 @@ const ImmersiveAdsPlacementTabContent: React.FC<ImmersiveAdsPlacementTabContentP
     ),
     lastUpdate: formatLastUpdate(placement.updatedTimestampMs),
     actions: (
-      <div className='flex width-full items-center justify-end'>
+      <div className='flex width-full items-center justify-end gap-xsmall'>
         <FoundationButton
           variant='Standard'
           size='Medium'
@@ -791,6 +791,19 @@ const ImmersiveAdsPlacementTabContent: React.FC<ImmersiveAdsPlacementTabContentP
             translationKey('Action.Manage', TranslationNamespace.ImmersiveAdsAnalytics),
           )}
         </FoundationButton>
+        {/* Template rows have no row menu yet. This hidden copy of the menu button keeps
+            Manage lined up with the Play with Reward row, whose menu button takes up space
+            even while it's hidden until hover. */}
+        <span aria-hidden className='invisible'>
+          <FoundationIconButton
+            as='button'
+            variant='Utility'
+            size='Medium'
+            icon='icon-regular-three-dots-vertical'
+            ariaLabel=''
+            tabIndex={-1}
+          />
+        </span>
       </div>
     ),
   }));
