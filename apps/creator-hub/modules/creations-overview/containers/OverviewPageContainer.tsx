@@ -7,6 +7,7 @@ import { useTranslation, withTranslation } from '@rbx/intl';
 import type { TPageSettledOutcome } from '@rbx/unified-logger';
 import { usePageSettled } from '@rbx/unified-logger/react';
 import { useAuthentication } from '@modules/authentication/providers';
+import type { GameDetailResponse } from '@modules/clients/games';
 import groupsClient from '@modules/clients/groups';
 import type { TransferHold } from '@modules/clients/ownershipTransferApi';
 import ownershipTransferClient from '@modules/clients/ownershipTransferApi';
@@ -43,13 +44,32 @@ const OverviewPageContainer: FC = () => {
 
   const [targetGroupOwnerId, setTargetGroupOwnerId] = useState<number>();
   const [transferDetails, setTransferDetails] = useState<TransferHold>();
+  const [transferGameDetails, setTransferGameDetails] = useState<GameDetailResponse | null>(null);
+  const [isLoadingTransfer, setIsLoadingTransfer] = useState(true);
+
+  // The games API doesn't return a private experience to its transfer recipient, so fall back to the URL.
+  const routeUniverseId =
+    typeof router.query.id === 'string' && /^\d+$/.test(router.query.id)
+      ? Number(router.query.id)
+      : undefined;
+  const universeId = gameDetails?.id ?? routeUniverseId;
+
+  // Reset during render so no frame pairs the new universe with the previous transfer state.
+  const [transferUniverseId, setTransferUniverseId] = useState(universeId);
+  if (transferUniverseId !== universeId) {
+    setTransferUniverseId(universeId);
+    setTargetGroupOwnerId(undefined);
+    setTransferDetails(undefined);
+    setTransferGameDetails(null);
+    setIsLoadingTransfer(true);
+  }
 
   const loadTransfer = useCallback(async () => {
-    if (gameDetails?.id) {
+    if (universeId) {
       try {
         const getTransferResponse = await ownershipTransferClient.getLatestTransfer({
           resourceType: ResourceType.Universe,
-          resourceId: gameDetails?.id ?? 0,
+          resourceId: universeId,
         });
 
         setTransferDetails((prevDetails: TransferHold | undefined) => {
@@ -72,14 +92,23 @@ const OverviewPageContainer: FC = () => {
           const groupInfo = await groupsClient.getGroupInfo(
             getTransferResponse.targetCreator.creatorId,
           );
-          setTargetGroupOwnerId(groupInfo?.owner?.userId);
+          const groupOwnerId = groupInfo?.owner?.userId;
+          setTargetGroupOwnerId(groupOwnerId);
+
+          // The backend only returns these details to the recipient of a pending transfer.
+          if (getTransferResponse.holdState === HoldState.Pending && groupOwnerId === user?.id) {
+            setTransferGameDetails(
+              await ownershipTransferClient.getUniverseDetails(universeId).catch(() => null),
+            );
+          }
         }
       } catch {
         // Any error means no valid pending hold
       }
     }
+    setIsLoadingTransfer(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- NOTE (andrewwan, 11/01/2024): Router should not be part of the dependency list
-  }, [gameDetails, user]);
+  }, [universeId, user]);
 
   useEffect(() => {
     void loadTransfer();
@@ -92,17 +121,23 @@ const OverviewPageContainer: FC = () => {
   const isCurrentOwner =
     gameDetails?.creator?.type === CreatorType.User && user?.id === gameDetails?.creator?.id;
 
+  const recipientGameDetails = transferGameDetails ?? gameDetails;
+
+  // The receive dialog needs the universe details to accept or decline.
   const isTransferPage =
     isTargetGroupOwner &&
     !isCurrentOwner &&
     (transferDetails?.holdState === HoldState.Accepted ||
-      transferDetails?.holdState === HoldState.Pending);
+      (transferDetails?.holdState === HoldState.Pending && recipientGameDetails !== null));
+
   // Permission queries are disabled without a valid universe; their pending status
   // must not keep a terminal game error in the loading state.
+  // A private experience is hidden from its recipient, so wait for the transfer before a 403.
   const isPageLoading =
     isLoadingGame ||
     (gameDetails?.id !== undefined &&
-      (isPendingAnalyticsExperiencePermissions || isVariantLoading));
+      (isPendingAnalyticsExperiencePermissions || isVariantLoading)) ||
+    (gameDetails === null && !isErrorLoadingGame && isLoadingTransfer);
   const isPageError =
     !isTransferPage &&
     ((!isErrorLoadingGame && gameDetails === null) ||
@@ -132,7 +167,14 @@ const OverviewPageContainer: FC = () => {
       return <InProgressTransferPage loadTransfer={loadTransfer} />;
     }
     if (transferDetails?.holdState === HoldState.Pending) {
-      return <ReceiveTransferBanner onSubmit={loadTransfer} />;
+      return (
+        <>
+          <ReceiveTransferBanner onSubmit={loadTransfer} gameDetails={recipientGameDetails} />
+          {recipientGameDetails && (
+            <OverviewHeader universeDetails={recipientGameDetails} disableButtons />
+          )}
+        </>
+      );
     }
   }
 
@@ -154,7 +196,7 @@ const OverviewPageContainer: FC = () => {
             <InProgressTransferPage loadTransfer={loadTransfer} compact />
           )}
           {transferDetails?.holdState === HoldState.Pending && (
-            <ReceiveTransferBanner onSubmit={loadTransfer} />
+            <ReceiveTransferBanner onSubmit={loadTransfer} gameDetails={gameDetails} />
           )}
         </>
       )}

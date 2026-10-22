@@ -30,12 +30,14 @@ type OverviewHeaderButtonsProps = {
   universeId: number;
   rootPlaceId: number;
   enableAudienceReachOnOverviewPage: boolean;
+  disableButtons?: boolean;
 };
 
 const OverviewHeaderButtons: FC<OverviewHeaderButtonsProps> = ({
   universeId,
   rootPlaceId,
   enableAudienceReachOnOverviewPage,
+  disableButtons,
 }) => {
   const { translate: RQAItranslate } = useRAQIV2TranslationDependencies();
   const { translate, translateWithNamespace } = useTranslation();
@@ -98,6 +100,7 @@ const OverviewHeaderButtons: FC<OverviewHeaderButtonsProps> = ({
             placeId={rootPlaceId}
             onClick={logEditInStudio}
             enableAudienceReachOnOverviewPage={enableAudienceReachOnOverviewPage}
+            disabled={disableButtons}
           />
         </Grid>
         <Grid item>
@@ -106,7 +109,8 @@ const OverviewHeaderButtons: FC<OverviewHeaderButtonsProps> = ({
               size={buttonSize}
               color={enableAudienceReachOnOverviewPage ? 'secondary' : 'primary'}
               variant={enableAudienceReachOnOverviewPage ? 'contained' : 'text'}
-              onClick={editDetails}>
+              onClick={editDetails}
+              disabled={disableButtons}>
               {translate('Action.EditDetails')}
             </Button>
           ) : (
@@ -114,7 +118,8 @@ const OverviewHeaderButtons: FC<OverviewHeaderButtonsProps> = ({
               size={buttonSize}
               color={enableAudienceReachOnOverviewPage ? 'secondary' : 'primary'}
               variant={enableAudienceReachOnOverviewPage ? 'contained' : 'text'}
-              onClick={viewOnRoblox}>
+              onClick={viewOnRoblox}
+              disabled={disableButtons}>
               {RQAItranslate(translationKey('Label.ViewOnRoblox', TranslationNamespace.Creations))}
             </Button>
           )}
@@ -129,7 +134,8 @@ const OverviewHeaderButtons: FC<OverviewHeaderButtonsProps> = ({
               size={buttonSize}
               color='secondary'
               variant='contained'
-              onClick={logTryOnWeb}>
+              onClick={logTryOnWeb}
+              disabled={disableButtons}>
               {translateWithNamespace(
                 TranslationNamespace.ExperienceDetails,
                 'PlayButtonText.PlayOnWeb',

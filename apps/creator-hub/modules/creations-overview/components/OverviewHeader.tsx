@@ -14,9 +14,10 @@ import UniverseOverviewThumbnail from './UniverseOverviewThumbnail';
 
 type OverviewHeaderProps = {
   universeDetails: GameDetailResponse;
+  disableButtons?: boolean;
 };
 
-const OverviewHeader: FC<OverviewHeaderProps> = ({ universeDetails }) => {
+const OverviewHeader: FC<OverviewHeaderProps> = ({ universeDetails, disableButtons }) => {
   const { classes: styles } = useOverviewHeaderStyles();
   const {
     params: { enableAudienceReachOnOverviewPage },
@@ -89,6 +90,7 @@ const OverviewHeader: FC<OverviewHeaderProps> = ({ universeDetails }) => {
                 universeId={universeDetails.id}
                 rootPlaceId={universeDetails.rootPlaceId}
                 enableAudienceReachOnOverviewPage={!!enableAudienceReachOnOverviewPage}
+                disableButtons={disableButtons}
               />
             )}
           </Grid>

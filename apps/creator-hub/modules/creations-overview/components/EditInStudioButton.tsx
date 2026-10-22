@@ -15,6 +15,7 @@ type EditInStudioButtonProps = {
   onClick?: () => void;
   size: 'small' | 'medium' | 'large';
   enableAudienceReachOnOverviewPage: boolean;
+  disabled?: boolean;
 };
 
 const EditInStudioButton: FC<EditInStudioButtonProps> = ({
@@ -23,6 +24,7 @@ const EditInStudioButton: FC<EditInStudioButtonProps> = ({
   size,
   onClick,
   enableAudienceReachOnOverviewPage,
+  disabled,
 }) => {
   const { translate } = useRAQIV2TranslationDependencies();
   const { launch, dialog, isCompatible } = useStudioEditPlaceLauncher();
@@ -42,7 +44,8 @@ const EditInStudioButton: FC<EditInStudioButtonProps> = ({
         color={enableAudienceReachOnOverviewPage ? 'primaryBrand' : 'secondary'}
         variant='contained'
         href={docs.getSettingUpStudioUrl()}
-        component='a'>
+        component='a'
+        disabled={disabled}>
         {translate(translationKey('Action.EditInStudio', TranslationNamespace.Creations))}
       </Button>
     );
@@ -53,7 +56,8 @@ const EditInStudioButton: FC<EditInStudioButtonProps> = ({
         size={size}
         variant='contained'
         color={enableAudienceReachOnOverviewPage ? 'primaryBrand' : 'secondary'}
-        onClick={launchStudio}>
+        onClick={launchStudio}
+        disabled={disabled}>
         {translate(translationKey('Action.EditInStudio', TranslationNamespace.Creations))}
       </Button>
       {dialog}

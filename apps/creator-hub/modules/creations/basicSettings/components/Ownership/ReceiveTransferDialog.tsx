@@ -13,12 +13,12 @@ import {
   useSnackbar,
 } from '@rbx/ui';
 import { AccountSettingsClient } from '@modules/clients/accountSettings';
+import type { GameDetailResponse } from '@modules/clients/games';
 import ownershipTransferClient from '@modules/clients/ownershipTransferApi';
 import tryParseResponseError from '@modules/clients/utils/tryParseResponseError';
 import { toastDurationTime } from '@modules/miscellaneous/common';
 import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLoggerProvider';
 import useFormSubmissionAnalytics from '@modules/miscellaneous/hooks/useFormSubmissionAnalytics';
-import { useCurrentGame } from '@modules/providers/game/GameProvider';
 import OwnershipEvents from '../../constants/OwnershipEvents';
 import ReceiveTransferVerificationContent from './ReceiveTransferVerificationContent';
 import TransferDisclaimerContent from './TransferDisclaimerContent';
@@ -35,6 +35,7 @@ export type ReceiveTransferDialogProps = {
   setNameVerificationText: React.Dispatch<React.SetStateAction<string>>;
   onSubmit?: () => void;
   setIsBannerButtonLoading: React.Dispatch<React.SetStateAction<boolean>>;
+  gameDetails: GameDetailResponse | null;
 };
 
 const ReceiveTransferDialog: FunctionComponent<
@@ -50,8 +51,8 @@ const ReceiveTransferDialog: FunctionComponent<
   setNameVerificationText,
   onSubmit,
   setIsBannerButtonLoading,
+  gameDetails,
 }) => {
-  const { gameDetails } = useCurrentGame();
   const { translate, translateHTML } = useTranslation();
   const { enqueue, close } = useSnackbar();
   const { unifiedLogger } = useUnifiedLoggerProvider();

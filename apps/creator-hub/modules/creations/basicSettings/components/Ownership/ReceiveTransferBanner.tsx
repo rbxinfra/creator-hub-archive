@@ -1,22 +1,22 @@
 import type { FunctionComponent } from 'react';
-import React, { Fragment, useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { ReturnPolicy, ThumbnailClient, ThumbnailFormat, ThumbnailTypes } from '@rbx/thumbnails';
 import { Banner, Grid } from '@rbx/ui';
+import type { GameDetailResponse } from '@modules/clients/games';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import { useCurrentGame } from '@modules/providers/game/GameProvider';
 import ReceiveTransferDialog from './ReceiveTransferDialog';
 import type { ReceiveTransferDialogStage } from './types';
 
 export type ReceiveTransferBannerProps = {
   onSubmit?: () => void;
+  gameDetails: GameDetailResponse | null;
 };
 
 const ReceiveTransferBanner: FunctionComponent<
   React.PropsWithChildren<ReceiveTransferBannerProps>
-> = ({ onSubmit }) => {
+> = ({ onSubmit, gameDetails }) => {
   const { translate } = useTranslation();
-  const { gameDetails } = useCurrentGame();
 
   // States are controlled here so the button will properly reset states without flashing
   const [dialogOpen, setDialogOpen] = useState<boolean>(false);
@@ -43,7 +43,7 @@ const ReceiveTransferBanner: FunctionComponent<
         setThumbnail(thumbnailUrl?.imageUrl ?? '');
       }
     };
-    getThumbnail();
+    void getThumbnail();
   }, [gameDetails?.id]);
 
   return (
@@ -79,6 +79,7 @@ const ReceiveTransferBanner: FunctionComponent<
         setNameVerificationText={setNameVerificationText}
         setIsBannerButtonLoading={setIsBannerButtonLoading}
         onSubmit={onSubmit}
+        gameDetails={gameDetails}
       />
     </>
   );

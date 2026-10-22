@@ -12,6 +12,7 @@ import {
   CreatorType,
   type ResourceType as TResourceType,
 } from '@rbx/client-ownership-transfer-api/v1';
+import type { GameDetailResponse } from './games';
 import { createClientConfiguration } from './utils/createClientConfiguration';
 
 export { ResourceType as TransferResourceType, CreatorType as TransferCreatorType };
@@ -94,6 +95,35 @@ export class TransferClient {
     return this.transferApi.transferGetGroupEligibility({
       groupId,
     });
+  }
+
+  /**
+   * Mirrors the games API details. Includes private universes, but only for the recipient of a
+   * pending transfer.
+   */
+  async getUniverseDetails(universeId: number): Promise<GameDetailResponse | null> {
+    const { id, rootPlaceId, name, description, creator, playing, visits, updated } =
+      await this.transferApi.transferGetUniverseDetails({ universeId });
+    if (id === undefined) {
+      return null;
+    }
+    return {
+      id,
+      rootPlaceId: rootPlaceId ?? undefined,
+      name: name ?? undefined,
+      description: description ?? undefined,
+      creator: creator
+        ? {
+            id: creator.id,
+            name: creator.name ?? undefined,
+            type: creator.type ?? undefined,
+            hasVerifiedBadge: creator.hasVerifiedBadge,
+          }
+        : undefined,
+      playing,
+      visits,
+      updated,
+    };
   }
 }
 
