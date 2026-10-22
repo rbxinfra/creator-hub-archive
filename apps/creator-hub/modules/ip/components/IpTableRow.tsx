@@ -26,15 +26,18 @@ const useStyles = makeStyles()((theme) => ({
 
 interface IpTableRowProps extends Omit<TTableRowProps, 'onClick' | 'onKeyDown'> {
   onActivate?: () => void;
+  isInteractive?: boolean;
   isSelected?: boolean;
 }
 
 /**
  * A table row component that can be made clickable by providing an onActivate prop.
- * When onActivate is provided, it handles both click and keyboard events, along with focus outline.
+ * Standalone activatable rows handle keyboard input directly. Linked rows pass isInteractive and
+ * delegate keyboard input to their focusable native link instead of adding a second tab stop.
  */
 const IpTableRow: React.FC<IpTableRowProps> = ({
   onActivate,
+  isInteractive,
   isSelected,
   children,
   className,
@@ -55,9 +58,10 @@ const IpTableRow: React.FC<IpTableRowProps> = ({
     }
   };
 
+  const isRowInteractive = onActivate !== undefined || isInteractive === true;
   const rowClassName = cx(
     classes.row,
-    onActivate && classes.clickableRow,
+    isRowInteractive && classes.clickableRow,
     isSelected && classes.selectedRow,
     className,
   );
@@ -67,8 +71,8 @@ const IpTableRow: React.FC<IpTableRowProps> = ({
       className={rowClassName}
       onClick={handleClick}
       onKeyDown={handleKeyDown}
-      tabIndex={onActivate ? 0 : undefined}
-      data-ip-table-row-activatable={onActivate ? true : undefined}
+      tabIndex={onActivate && !isInteractive ? 0 : undefined}
+      data-ip-table-row-activatable={isRowInteractive ? true : undefined}
       {...props}>
       {children}
     </TableRow>

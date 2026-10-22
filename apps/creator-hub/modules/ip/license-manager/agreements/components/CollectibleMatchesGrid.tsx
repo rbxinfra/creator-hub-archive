@@ -5,6 +5,7 @@ import { Button, Skeleton } from '@rbx/ui';
 import { isAvatarItemLicensingEnabled as isAvatarItemLicensingEnabledFlag } from '@generated/flags/contentLicensing';
 import CellError from '../../../components/error/CellError';
 import { CollectibleItemTile } from '../../components/CollectibleItemTile';
+import { IPH_AGREEMENT_CANDIDATE_DETAILS_HREF } from '../../urls';
 import useCollectibleMatchItemDetails from '../hooks/useCollectibleMatchItemDetails';
 import type {
   CollectibleMatchCandidate,
@@ -79,6 +80,9 @@ const CollectibleMatchesGrid = ({
         match.candidateContentCreatorType ?? undefined,
         match.priceRobux,
       );
+      const matchDetailsHref = match.id
+        ? IPH_AGREEMENT_CANDIDATE_DETAILS_HREF(match.id)
+        : undefined;
       return (
         <CollectibleItemTile
           key={match.id}
@@ -90,7 +94,21 @@ const CollectibleMatchesGrid = ({
           limitedType={presentation.isLimited ? 'limited' : undefined}
           isSelected={match.id != null && match.id === selectedMatchId}
           interactionVariant='selectionOnHover'
-          onClick={() => onSelectMatch(match)}
+          href={matchDetailsHref}
+          onClick={(event) => {
+            if (
+              matchDetailsHref &&
+              (event.altKey ||
+                event.ctrlKey ||
+                event.metaKey ||
+                event.shiftKey ||
+                event.button !== 0)
+            ) {
+              return;
+            }
+            event.preventDefault();
+            onSelectMatch(match);
+          }}
         />
       );
     });

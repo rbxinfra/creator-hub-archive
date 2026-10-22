@@ -1,4 +1,4 @@
-import type { FunctionComponent } from 'react';
+import type { FunctionComponent, MouseEvent } from 'react';
 import { useRouter } from 'next/router';
 import {
   LicenseDurationType,
@@ -16,6 +16,7 @@ import useTranslationWrapper from '@modules/analytics-translations/useTranslatio
 import { formatRoyaltyRate } from '@modules/licenses/utils/format';
 import { formatDate } from '@modules/miscellaneous/utils/dateUtils';
 import CellError from '../../../components/error/CellError';
+import IpTableCellLink from '../../../components/IpTableCellLink';
 import IpTableRow from '../../../components/IpTableRow';
 import CreationCell from '../../agreements/components/CreationCell';
 import LicenseCell from '../../agreements/components/LicenseCell';
@@ -65,7 +66,7 @@ const CreatorAgreementRow: FunctionComponent<CreateAgreementRowProps> = ({ agree
     (showLicenseTypeColumn ? 1 : 0) -
     (isAvatarItemLicensingEnabled ? 1 : 0);
 
-  const handleActivate = () => {
+  const handleLinkClick = (event: MouseEvent<HTMLAnchorElement>) => {
     const agreementId = agreement.id;
     if (!agreementId) {
       return;
@@ -73,6 +74,10 @@ const CreatorAgreementRow: FunctionComponent<CreateAgreementRowProps> = ({ agree
     logEvent(LicenseManagerClickEvent.CreatorAgreementsTableViewAgreementClickEvent, {
       agreementId,
     });
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.button !== 0) {
+      return;
+    }
+    event.preventDefault();
     void router.push(CREATOR_AGREEMENT_DETAILS_HREF(agreementId));
   };
 
@@ -203,10 +208,19 @@ const CreatorAgreementRow: FunctionComponent<CreateAgreementRowProps> = ({ agree
   }
 
   const thumbnailAssetId = listing.thumbnailAssetIds[0];
+  const agreementDetailsHref =
+    agreement.id === null || agreement.id === undefined
+      ? undefined
+      : CREATOR_AGREEMENT_DETAILS_HREF(agreement.id);
+  const agreementLink = (label?: string) =>
+    agreementDetailsHref ? (
+      <IpTableCellLink href={agreementDetailsHref} label={label} onClick={handleLinkClick} />
+    ) : null;
 
   return (
-    <IpTableRow onActivate={handleActivate}>
-      <TableCell>
+    <IpTableRow isInteractive={agreementDetailsHref !== undefined}>
+      <TableCell className='relative'>
+        {agreementLink(license.name ?? translate('Label.Unknown'))}
         {universe?.id !== undefined && universe.name !== undefined ? (
           <CreationCell
             universeId={universe.id}
@@ -227,40 +241,47 @@ const CreatorAgreementRow: FunctionComponent<CreateAgreementRowProps> = ({ agree
           </Typography>
         )}
       </TableCell>
-      <TableCell>
+      <TableCell className='relative'>
+        {agreementLink()}
         <LicenseCell thumbnailAssetId={thumbnailAssetId} licenseName={license.name ?? ''} />
       </TableCell>
       {showLicenseTypeColumn && (
-        <TableCell>
+        <TableCell className='relative'>
+          {agreementLink()}
           <Typography variant='body2' color='primary'>
             {getLicenseTypeTableLabel(license.licenseType, translate, tPendingTranslation)}
           </Typography>
         </TableCell>
       )}
-      <TableCell>
+      <TableCell className='relative'>
+        {agreementLink()}
         <Typography variant='body2' color='primary'>
           {license.licenseDuration?.durationType === LicenseDurationType.TimeLimited
             ? getDateRangeLabel(agreement.startTime, agreement.endTime, locale ?? Locale.English)
             : translate('Label.Perpetual')}
         </Typography>
       </TableCell>
-      <TableCell>
+      <TableCell className='relative'>
+        {agreementLink()}
         <Typography variant='body2' color='primary'>
           {license.royaltyRate && license.royaltyRate > 0
             ? formatRoyaltyRate(license.royaltyRate)
             : translate('Label.NotMonetized')}
         </Typography>
       </TableCell>
-      <TableCell>
+      <TableCell className='relative'>
+        {agreementLink()}
         <Typography variant='body2' color='primary'>
           {translate(getRevShareTimingKey(agreement))}
         </Typography>
       </TableCell>
-      <TableCell>
+      <TableCell className='relative'>
+        {agreementLink()}
         <CreatorAgreementStatusLabel agreement={agreementData} isCompact />
       </TableCell>
       {!isAvatarItemLicensingEnabled && (
-        <TableCell>
+        <TableCell className='relative'>
+          {agreementLink()}
           <Typography variant='body2' color='primary'>
             {agreement.updatedAt
               ? formatDate(agreement.updatedAt, locale ?? Locale.English)

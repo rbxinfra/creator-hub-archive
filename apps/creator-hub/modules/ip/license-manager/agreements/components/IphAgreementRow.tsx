@@ -1,4 +1,4 @@
-import type { FunctionComponent } from 'react';
+import type { FunctionComponent, MouseEvent } from 'react';
 import { useRouter } from 'next/router';
 import {
   LicenseDurationType,
@@ -16,6 +16,7 @@ import useTranslationWrapper from '@modules/analytics-translations/useTranslatio
 import { formatRoyaltyRate } from '@modules/licenses/utils/format';
 import { formatDate } from '@modules/miscellaneous/utils/dateUtils';
 import CellError from '../../../components/error/CellError';
+import IpTableCellLink from '../../../components/IpTableCellLink';
 import IpTableRow from '../../../components/IpTableRow';
 import { useIpFamilyQuery } from '../../../ipFamilies/hooks/ipFamily';
 import { useGetAccountOwnerCreator } from '../../creatorAgreements/hooks/useGetAccountOwnerCreator';
@@ -67,7 +68,7 @@ const IphAgreementRow: FunctionComponent<IphAgreementRowProps> = ({ agreement })
     ? 6
     : IPH_AGREEMENTS_TABLE_BASE_COLUMN_COUNT + (showLicenseTypeColumn ? 1 : 0);
 
-  const handleActivate = () => {
+  const handleLinkClick = (event: MouseEvent<HTMLAnchorElement>) => {
     const agreementId = agreement.id;
     if (!agreementId) {
       return;
@@ -75,6 +76,10 @@ const IphAgreementRow: FunctionComponent<IphAgreementRowProps> = ({ agreement })
     logEvent(LicenseManagerClickEvent.IphAgreementsTableViewAgreementClickEvent, {
       agreementId,
     });
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.button !== 0) {
+      return;
+    }
+    event.preventDefault();
     void router.push(IPH_AGREEMENT_DETAILS_HREF(agreementId));
   };
 
@@ -222,10 +227,19 @@ const IphAgreementRow: FunctionComponent<IphAgreementRowProps> = ({ agreement })
   }
 
   const thumbnailAssetId = listing.thumbnailAssetIds[0];
+  const agreementDetailsHref =
+    agreement.id === null || agreement.id === undefined
+      ? undefined
+      : IPH_AGREEMENT_DETAILS_HREF(agreement.id);
+  const agreementLink = (label?: string) =>
+    agreementDetailsHref ? (
+      <IpTableCellLink href={agreementDetailsHref} label={label} onClick={handleLinkClick} />
+    ) : null;
 
   return (
-    <IpTableRow onActivate={handleActivate}>
-      <TableCell>
+    <IpTableRow isInteractive={agreementDetailsHref !== undefined}>
+      <TableCell className='relative'>
+        {agreementLink(license.name ?? translate('Label.Unknown'))}
         {gameData?.id !== undefined && gameData.name !== undefined ? (
           <CreationCell
             universeId={gameData.id}
@@ -246,11 +260,13 @@ const IphAgreementRow: FunctionComponent<IphAgreementRowProps> = ({ agreement })
           </Typography>
         )}
       </TableCell>
-      <TableCell>
+      <TableCell className='relative'>
+        {agreementLink()}
         <LicenseCell thumbnailAssetId={thumbnailAssetId} licenseName={license.name ?? ''} />
       </TableCell>
       {!isAvatarItemLicensingEnabled && (
-        <TableCell>
+        <TableCell className='relative'>
+          {agreementLink()}
           <Typography
             variant='body2'
             color='primary'
@@ -260,18 +276,21 @@ const IphAgreementRow: FunctionComponent<IphAgreementRowProps> = ({ agreement })
         </TableCell>
       )}
       {showLicenseTypeColumn && (
-        <TableCell>
+        <TableCell className='relative'>
+          {agreementLink()}
           <Typography variant='body2' color='primary'>
             {getLicenseTypeTableLabel(license.licenseType, translate, tPendingTranslation)}
           </Typography>
         </TableCell>
       )}
       {isAvatarItemLicensingEnabled && (
-        <TableCell>
+        <TableCell className='relative'>
+          {agreementLink()}
           <IphAgreementStatusLabel agreement={agreement} isCompact />
         </TableCell>
       )}
-      <TableCell>
+      <TableCell className='relative'>
+        {agreementLink()}
         <Typography variant='body2' color='primary'>
           {license.licenseDuration?.durationType === LicenseDurationType.TimeLimited
             ? getDateRangeLabel(agreement.startTime, agreement.endTime, locale ?? Locale.English)
@@ -280,19 +299,22 @@ const IphAgreementRow: FunctionComponent<IphAgreementRowProps> = ({ agreement })
       </TableCell>
       {!isAvatarItemLicensingEnabled && (
         <>
-          <TableCell>
+          <TableCell className='relative'>
+            {agreementLink()}
             <Typography variant='body2' color='primary'>
               {license.royaltyRate && license.royaltyRate > 0
                 ? formatRoyaltyRate(license.royaltyRate)
                 : translate('Label.NotMonetized')}
             </Typography>
           </TableCell>
-          <TableCell>
+          <TableCell className='relative'>
+            {agreementLink()}
             <Typography variant='body2' color='primary'>
               {translate(getRevShareTimingKey(agreement))}
             </Typography>
           </TableCell>
-          <TableCell>
+          <TableCell className='relative'>
+            {agreementLink()}
             <Typography variant='body2' color='primary'>
               {translate(
                 usesUniverseTarget
@@ -303,12 +325,14 @@ const IphAgreementRow: FunctionComponent<IphAgreementRowProps> = ({ agreement })
               )}
             </Typography>
           </TableCell>
-          <TableCell>
+          <TableCell className='relative'>
+            {agreementLink()}
             <IphAgreementStatusLabel agreement={agreement} isCompact />
           </TableCell>
         </>
       )}
-      <TableCell>
+      <TableCell className='relative'>
+        {agreementLink()}
         <Typography variant='body2' color='primary'>
           {agreement.updatedAt
             ? formatDate(agreement.updatedAt, locale ?? Locale.English)

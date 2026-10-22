@@ -28,8 +28,10 @@ import { translationKey } from '@modules/analytics-translations/wrapperFunctions
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { formatDate } from '@modules/miscellaneous/utils/dateUtils';
 import CellError from '../../../components/error/CellError';
+import IpTableCellLink from '../../../components/IpTableCellLink';
 import IpTableRow from '../../../components/IpTableRow';
 import { CollectibleItemLimitedLabel } from '../../components/CollectibleItemTile';
+import { IPH_AGREEMENT_CANDIDATE_DETAILS_HREF } from '../../urls';
 import useCollectibleMatchItemDetails, {
   type CollectibleMatchItemDetails,
 } from '../hooks/useCollectibleMatchItemDetails';
@@ -86,6 +88,18 @@ const CollectibleMatchRow = ({
     match.candidateContentCreatorType ?? undefined,
     match.priceRobux,
   );
+  const matchDetailsHref = match.id ? IPH_AGREEMENT_CANDIDATE_DETAILS_HREF(match.id) : undefined;
+  const handleLinkClick = (event: React.MouseEvent<HTMLAnchorElement>) => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.button !== 0) {
+      return;
+    }
+    event.preventDefault();
+    onActivate();
+  };
+  const matchLink = (label?: string) =>
+    matchDetailsHref ? (
+      <IpTableCellLink href={matchDetailsHref} label={label} onClick={handleLinkClick} />
+    ) : null;
   let priceContent: React.ReactNode;
   if (presentation.price == null) {
     priceContent = translate('Label.Unknown');
@@ -100,8 +114,13 @@ const CollectibleMatchRow = ({
     );
   }
   return (
-    <IpTableRow onActivate={onActivate} isSelected={isSelected} aria-selected={isSelected}>
-      <TableCell className={ITEM_COLUMN_MIN_WIDTH_CLASS}>
+    <IpTableRow
+      onActivate={onActivate}
+      isInteractive={matchDetailsHref !== undefined}
+      isSelected={isSelected}
+      aria-selected={isSelected}>
+      <TableCell className={`${ITEM_COLUMN_MIN_WIDTH_CLASS} relative`}>
+        {matchLink(presentation.name ?? translate('Label.Unknown'))}
         <div className='flex items-center gap-small'>
           <div className='relative height-[42px] width-[42px] shrink-0 clip'>
             <Thumbnail2d
@@ -133,19 +152,28 @@ const CollectibleMatchRow = ({
           </div>
         </div>
       </TableCell>
-      <TableCell>
+      <TableCell className='relative'>
+        {matchLink()}
         {getCollectibleItemTypeLabel(details, translateCreations, tPendingTranslation)}
       </TableCell>
-      <TableCell>{match.ipFamilyName ?? translate('Label.Unknown')}</TableCell>
-      <TableCell>{priceContent}</TableCell>
-      <TableCell>
+      <TableCell className='relative'>
+        {matchLink()}
+        {match.ipFamilyName ?? translate('Label.Unknown')}
+      </TableCell>
+      <TableCell className='relative'>
+        {matchLink()}
+        {priceContent}
+      </TableCell>
+      <TableCell className='relative'>
+        {matchLink()}
         {getCreatorEarningsBucketLabel(
           match.creatorEarningsBucket,
           translate,
           tPendingTranslation,
         ) ?? translate('Label.Unknown')}
       </TableCell>
-      <TableCell>
+      <TableCell className='relative'>
+        {matchLink()}
         {match.discoveredAt
           ? formatDate(match.discoveredAt, locale ?? Locale.English)
           : translate('Label.Unknown')}

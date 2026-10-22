@@ -1,4 +1,4 @@
-import type { FunctionComponent, ReactNode } from 'react';
+import type { FunctionComponent, MouseEventHandler, ReactNode } from 'react';
 import { Icon, Link, VisuallyHidden, clsx } from '@rbx/foundation-ui';
 import { useTranslation, useTranslationWithNamespace } from '@rbx/intl';
 import {
@@ -66,7 +66,7 @@ export interface CollectibleItemTileProps {
   price?: number | null;
   limitedType?: CollectibleItemLimitedType;
   href?: string;
-  onClick?: () => void;
+  onClick?: MouseEventHandler<HTMLElement>;
   isSelected?: boolean;
   interactionVariant?: CollectibleItemTileInteractionVariant;
   metadataTextSize?: CollectibleItemTileMetadataTextSize;
@@ -178,6 +178,8 @@ export const CollectibleItemTile: FunctionComponent<CollectibleItemTileProps> = 
         href={href}
         target='_blank'
         rel='noopener noreferrer'
+        aria-current={isSelected ? true : undefined}
+        data-ip-table-row-activatable
         isExternal={false}
         underline='none'
         onClick={onClick}>

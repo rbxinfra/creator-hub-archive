@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import React from 'react';
 import { AgreementStatus } from '@rbx/client-content-licensing-api/v1';
 import { useTranslation } from '@rbx/intl';
@@ -154,13 +154,21 @@ export const AgreementStatusFromBatchMaps: React.FC<AgreementStatusFromBatchMaps
 interface IphMatchStatusLabelProps {
   agreementId: string | null | undefined;
   column: AgreementStatusesColumnProps;
+  cellClassName?: string;
+  cellLink?: ReactNode;
 }
 
 /**
  * Table cell for IPH matches: batch agreement status, loading, error, or “no offer sent”.
  */
-const IphMatchStatusLabel: React.FC<IphMatchStatusLabelProps> = ({ agreementId, column }) => (
-  <TableCell>
+const IphMatchStatusLabel: React.FC<IphMatchStatusLabelProps> = ({
+  agreementId,
+  column,
+  cellClassName,
+  cellLink,
+}) => (
+  <TableCell className={cellClassName}>
+    {cellLink}
     <AgreementStatusFromBatchMaps agreementId={agreementId} column={column} />
   </TableCell>
 );

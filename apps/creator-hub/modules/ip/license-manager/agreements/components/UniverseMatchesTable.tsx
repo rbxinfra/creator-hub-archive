@@ -20,8 +20,10 @@ import {
 } from '@rbx/ui';
 import { formatDate } from '@modules/miscellaneous/utils/dateUtils';
 import CellError from '../../../components/error/CellError';
+import IpTableCellLink from '../../../components/IpTableCellLink';
 import IpTableRow from '../../../components/IpTableRow';
 import { useIpFamilyQuery } from '../../../ipFamilies/hooks/ipFamily';
+import { IPH_AGREEMENT_CANDIDATE_DETAILS_HREF } from '../../urls';
 import { getCreatorDisplayName, normalizeCreatorType } from '../../utils/creatorName';
 import {
   getCreationDauRangeLabelFromEnum,
@@ -105,6 +107,14 @@ const MatchRow: React.FC<MatchRowProps> = ({
 
   const handleActivate = () => {
     onSelectMatch(match);
+  };
+
+  const handleLinkClick = (event: React.MouseEvent<HTMLAnchorElement>) => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.button !== 0) {
+      return;
+    }
+    event.preventDefault();
+    handleActivate();
   };
 
   // Skip pending checks for data that's already available from the match prop
@@ -204,10 +214,19 @@ const MatchRow: React.FC<MatchRowProps> = ({
 
   const creatorName = gameRequest.data?.creator?.name;
   const ipFamilyName = ipFamilyRequest.data?.name ?? translate('Label.Unknown');
+  const matchDetailsHref = match.id ? IPH_AGREEMENT_CANDIDATE_DETAILS_HREF(match.id) : undefined;
+  const matchLink = (label?: string) =>
+    matchDetailsHref ? (
+      <IpTableCellLink href={matchDetailsHref} label={label} onClick={handleLinkClick} />
+    ) : null;
 
   return (
-    <IpTableRow onActivate={handleActivate} isSelected={isSelected}>
-      <TableCell className={classes.experienceColumn}>
+    <IpTableRow
+      onActivate={handleActivate}
+      isInteractive={matchDetailsHref !== undefined}
+      isSelected={isSelected}>
+      <TableCell className={`${classes.experienceColumn} relative`}>
+        {matchLink(gameRequest.data?.name ?? translate('Label.Unknown'))}
         <div className={classes.experienceCell}>
           <Thumbnail2d
             alt={gameRequest.data?.name ?? ''}
@@ -237,18 +256,34 @@ const MatchRow: React.FC<MatchRowProps> = ({
           </div>
         </div>
       </TableCell>
-      <TableCell>{ipFamilyName}</TableCell>
+      <TableCell className='relative'>
+        {matchLink()}
+        {ipFamilyName}
+      </TableCell>
       {agreementStatusesColumn && (
-        <IphMatchStatusLabel agreementId={match.agreementId} column={agreementStatusesColumn} />
+        <IphMatchStatusLabel
+          agreementId={match.agreementId}
+          column={agreementStatusesColumn}
+          cellClassName='relative'
+          cellLink={matchLink()}
+        />
       )}
-      <TableCell>{translate(getCreationDauRangeLabelFromEnum(match.dau7DayBucket))}</TableCell>
-      <TableCell>
+      <TableCell className='relative'>
+        {matchLink()}
+        {translate(getCreationDauRangeLabelFromEnum(match.dau7DayBucket))}
+      </TableCell>
+      <TableCell className='relative'>
+        {matchLink()}
         {translate(
           getLifetimeVisitsRangeLabelFromEnum(match.creatorLifetimeVisitBucket ?? undefined),
         )}
       </TableCell>
-      <TableCell>{contentMaturity}</TableCell>
-      <TableCell>
+      <TableCell className='relative'>
+        {matchLink()}
+        {contentMaturity}
+      </TableCell>
+      <TableCell className='relative'>
+        {matchLink()}
         {match.discoveredAt
           ? formatDate(match.discoveredAt, locale ?? Locale.English)
           : translate('Label.Unknown')}
