@@ -10,6 +10,7 @@ export enum MomentsCreationsOperation {
   LoadLocalVideoMedia = 'loadLocalVideoMedia',
   EnrichExperienceNames = 'enrichExperienceNames',
   CopyShareLink = 'copyShareLink',
+  ListViolations = 'listViolations',
 }
 
 export type MomentsCreationsContext = {

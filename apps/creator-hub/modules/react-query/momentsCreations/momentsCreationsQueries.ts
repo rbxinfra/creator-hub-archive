@@ -1,10 +1,17 @@
 import { useCallback } from 'react';
-import { skipToken, useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import {
+  skipToken,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import type { InfiniteData, QueryClient } from '@tanstack/react-query';
 import { useLocalization, useTranslation } from '@rbx/intl';
 import { useAuthentication } from '@modules/authentication/providers';
 import momentsCreationsClient from '@modules/creations/moments/clients/momentsCreationsClient';
 import { deleteMoment as deleteMomentRequest } from '@modules/creations/moments/clients/momentsDeleteClient';
+import { listUserViolations } from '@modules/creations/moments/clients/momentsModerationClient';
 import { publishMoment as publishMomentRequest } from '@modules/creations/moments/clients/momentsPublishClient';
 import {
   createMomentShareLink as createMomentShareLinkRequest,
@@ -82,6 +89,21 @@ export function useMomentsCreations() {
           }
         : undefined,
     enabled: userId != null,
+  });
+}
+
+export const getUserViolationsQueryKey = (userId?: number) => ['userViolations', userId] as const;
+
+/** Lists every violation for the current user, for the Moderated tab. */
+export function useUserViolations({ enabled }: { enabled: boolean }) {
+  const { user } = useAuthentication();
+  const userId = user?.id;
+
+  return useQuery({
+    queryKey: getUserViolationsQueryKey(userId),
+    queryFn: userId != null && enabled ? () => listUserViolations(userId) : skipToken,
+    staleTime: Infinity,
+    retry: false,
   });
 }
 

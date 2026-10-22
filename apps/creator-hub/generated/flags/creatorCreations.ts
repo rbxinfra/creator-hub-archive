@@ -42,3 +42,8 @@ export const isMomentsPostCreationEnabled = defineFlag({
     name: 'isMomentsPostCreationEnabled',
     defaultValue: false,
   });
+export const isMomentsModeratedTabEnabled = defineFlag({
+    namespace: 'creator-creations',
+    name: 'isMomentsModeratedTabEnabled',
+    defaultValue: false,
+  });

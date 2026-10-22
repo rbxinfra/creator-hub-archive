@@ -781,6 +781,16 @@ export const generatedFlags = [
       },
     },
     {
+      flag: creatorCreationsFlags.isMomentsModeratedTabEnabled,
+      metadata: {
+        namespace: 'creator-creations',
+        name: 'isMomentsModeratedTabEnabled',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
       flag: creatorGameopsFlags.enablePlayerSupport,
       metadata: {
         namespace: 'creator-gameops',

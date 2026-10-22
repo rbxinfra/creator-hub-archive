@@ -4,21 +4,21 @@ import { useAuthentication } from '@modules/authentication/providers';
 import { useQueryParams } from '@modules/miscellaneous/hooks';
 import { getMomentsCreationsQueryKeyPrefix } from '@modules/react-query/momentsCreations/momentsCreationsQueries';
 import {
+  getMomentCreationStatusFilterTabs,
   MomentCreationStatus,
   type MomentCreationStatusFilterTab,
-  MomentCreationStatusFilterTabs,
 } from '../types/MomentCreation';
-
-const isMomentCreationStatusFilterTab = (value: string): value is MomentCreationStatusFilterTab =>
-  MomentCreationStatusFilterTabs.some((tab) => tab === value);
+import useMomentsModeratedTabEnabled from './useMomentsModeratedTabEnabled';
 
 const parseMomentStatusFilter = (
   value: string | string[] | undefined | null,
+  enabledTabs: readonly MomentCreationStatusFilterTab[],
 ): MomentCreationStatusFilterTab => {
   const raw = value == null ? undefined : Array.isArray(value) ? value[0] : value;
+  const matchedTab = enabledTabs.find((tab) => tab === raw);
 
-  if (typeof raw === 'string' && isMomentCreationStatusFilterTab(raw)) {
-    return raw;
+  if (matchedTab) {
+    return matchedTab;
   }
 
   return MomentCreationStatus.DRAFT;
@@ -28,8 +28,11 @@ export const useMomentsStatusFilter = () => {
   const [{ momentStatus }, setQueryParams] = useQueryParams(['momentStatus']);
   const queryClient = useQueryClient();
   const { user } = useAuthentication();
+  const isModeratedTabEnabled = useMomentsModeratedTabEnabled();
+  const statusTabs = getMomentCreationStatusFilterTabs(isModeratedTabEnabled);
 
-  const statusTab = parseMomentStatusFilter(momentStatus);
+  // A `?momentStatus=moderated` link falls back to Draft while the flag is off or still resolving.
+  const statusTab = parseMomentStatusFilter(momentStatus, statusTabs);
 
   const setStatusTab = useCallback(
     (status: MomentCreationStatusFilterTab) => {
@@ -46,5 +49,5 @@ export const useMomentsStatusFilter = () => {
     [queryClient, setQueryParams, user?.id],
   );
 
-  return { statusTab, setStatusTab };
+  return { statusTab, statusTabs, setStatusTab };
 };

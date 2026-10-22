@@ -9,10 +9,12 @@ import { useCreatorEligibility } from '@modules/publishing-permissions/hooks/use
 import {
   useMomentsDelete,
   useMomentsPublish,
+  useUserViolations,
 } from '@modules/react-query/momentsCreations/momentsCreationsQueries';
 import { useClearMomentsLocalDataOnAuthChange } from '../hooks/useClearMomentsLocalDataOnAuthChange';
 import { useMomentsCreationsList } from '../hooks/useMomentsCreationsList';
 import { useMomentsLocalMoments } from '../hooks/useMomentsLocalMoments';
+import useMomentsModeratedTabEnabled from '../hooks/useMomentsModeratedTabEnabled';
 import { useMomentsStatusFilter } from '../hooks/useMomentsStatusFilter';
 import {
   logMomentsCreationsError,
@@ -29,6 +31,7 @@ import type { MomentMetadataOverride } from '../utils/momentsCreationsMergeUtils
 import { applyMomentMetadataOverrides } from '../utils/momentsCreationsMergeUtils';
 import { getMomentRowKey } from '../utils/momentsIdentityUtils';
 import type { MomentMetadataUpdate } from '../utils/momentsLocalDraftStorage';
+import { parseViolationToModeratedCreation } from '../utils/momentsModerationUtils';
 import { getMomentExperienceId } from '../utils/momentToExperienceStub';
 import { openCreateMomentsDialog } from './CreateMomentsDialog';
 import EditMomentDrawer from './EditMomentDrawer';
@@ -68,6 +71,7 @@ const MomentsCreationsPanel = () => {
   const publishLockRef = useRef(false);
   const { deleteMoment, deletingMomentKey } = useMomentsDelete();
   const { statusTab } = useMomentsStatusFilter();
+  const isModeratedTabEnabled = useMomentsModeratedTabEnabled();
   const {
     serverMoments,
     isAllServerMomentsLoaded,
@@ -83,16 +87,43 @@ const MomentsCreationsPanel = () => {
     serverPageSize,
   } = useMomentsCreationsList();
   const isDraftTab = statusTab === MomentCreationStatus.DRAFT;
+  const isModeratedTab = isModeratedTabEnabled && statusTab === MomentCreationStatus.MODERATED;
+  const {
+    data: userViolations,
+    isPending: isUserViolationsPending,
+    error: userViolationsError,
+    refetch: refetchUserViolations,
+  } = useUserViolations({ enabled: isModeratedTab });
+  const moderatedMoments = useMemo(
+    () => (userViolations ?? []).map(parseViolationToModeratedCreation),
+    [userViolations],
+  );
+  const handleReloadUserViolations = useCallback(() => {
+    void refetchUserViolations();
+  }, [refetchUserViolations]);
+
+  useEffect(() => {
+    if (userViolationsError) {
+      logMomentsCreationsError(MomentsCreationsErrorOperation.ListViolations, userViolationsError, {
+        userId,
+      });
+    }
+  }, [userId, userViolationsError]);
 
   const moments = useMemo(() => {
     const mergedMoments: MomentCreation[] = [...serverMoments, ...localMoments];
     return applyMomentMetadataOverrides(mergedMoments, serverMomentOverrides);
   }, [localMoments, serverMomentOverrides, serverMoments]);
 
-  const tableMoments = useMemo(
-    () => moments.filter((moment) => moment.status !== MomentCreationStatus.MODERATED),
-    [moments],
-  );
+  // `item.type` moderated rows stay hidden; the Moderated tab lists the user's violations. They are
+  // appended only on that tab: the violations stay cached after leaving it, and counting them on
+  // Active or Draft would hide those tabs' empty state and moments-list load error.
+  const tableMoments = useMemo(() => {
+    const visibleMoments = moments.filter(
+      (moment) => moment.status !== MomentCreationStatus.MODERATED,
+    );
+    return isModeratedTab ? [...visibleMoments, ...moderatedMoments] : visibleMoments;
+  }, [isModeratedTab, moderatedMoments, moments]);
   const hasMoments = tableMoments.length > 0;
 
   const lastLoggedListErrorUpdatedAtRef = useRef(0);
@@ -315,11 +346,11 @@ const MomentsCreationsPanel = () => {
     [handlePublishMoment],
   );
 
-  if (error && !isDraftTab && !hasMoments) {
-    return <LoadError onReload={handleReload} />;
+  if (isModeratedTab && userViolationsError) {
+    return <LoadError onReload={handleReloadUserViolations} />;
   }
 
-  if (isPending && !hasMoments) {
+  if (isModeratedTab && isUserViolationsPending) {
     return (
       <div className='flex grow-1 flex-col items-center justify-center self-stretch width-full'>
         <ProgressCircle
@@ -331,7 +362,25 @@ const MomentsCreationsPanel = () => {
     );
   }
 
-  if (!isAllServerMomentsLoaded && !hasMoments) {
+  // Past its own loading and error states, the Moderated tab always renders the table (with its
+  // "No moments in Moderated" row when empty), independent of the moments-list request.
+  if (error && !isDraftTab && !isModeratedTab && !hasMoments) {
+    return <LoadError onReload={handleReload} />;
+  }
+
+  if (isPending && !isModeratedTab && !hasMoments) {
+    return (
+      <div className='flex grow-1 flex-col items-center justify-center self-stretch width-full'>
+        <ProgressCircle
+          ariaLabel={translate('Label.Loading')}
+          size='Large'
+          variant='Indeterminate'
+        />
+      </div>
+    );
+  }
+
+  if (!isAllServerMomentsLoaded && !isModeratedTab && !hasMoments) {
     return (
       <div className='flex grow-1 flex-col items-center justify-center self-stretch width-full'>
         <ProgressCircle
@@ -349,7 +398,7 @@ const MomentsCreationsPanel = () => {
         <MomentsCreatorEligibilityErrorBanner onRetry={handleRefetchCreatorEligibility} />
       ) : null}
       {showIdVerificationBanner ? <MomentsIdVerificationBanner /> : null}
-      {hasMoments ? (
+      {hasMoments || isModeratedTab ? (
         <MomentsCreationsTable
           moments={tableMoments}
           hasNextPage={hasNextPage}

@@ -3,9 +3,8 @@ import { Chip } from '@rbx/foundation-ui';
 import type { MomentCreationStatusFilterTab } from '../types/MomentCreation';
 import { MomentCreationStatusFilterTabs } from '../types/MomentCreation';
 
-const STATUS_PILLS: MomentCreationStatusFilterTab[] = MomentCreationStatusFilterTabs;
-
 type MomentsStatusFilterPillsProps = {
+  tabs?: readonly MomentCreationStatusFilterTab[];
   selected: MomentCreationStatusFilterTab;
   onChange: (status: MomentCreationStatusFilterTab) => void;
   labels: Record<MomentCreationStatusFilterTab, string>;
@@ -13,6 +12,7 @@ type MomentsStatusFilterPillsProps = {
 };
 
 const MomentsStatusFilterPills: FC<MomentsStatusFilterPillsProps> = ({
+  tabs = MomentCreationStatusFilterTabs,
   selected,
   onChange,
   labels,
@@ -24,7 +24,7 @@ const MomentsStatusFilterPills: FC<MomentsStatusFilterPillsProps> = ({
       data-testid='moments-status-filter-pills'
       role='radiogroup'
       aria-label={groupLabel}>
-      {STATUS_PILLS.map((status) => (
+      {tabs.map((status) => (
         <Chip
           key={status}
           data-testid={`moments-status-pill-${status}`}

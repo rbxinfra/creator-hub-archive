@@ -13,12 +13,27 @@ export type MomentCreationStatusTab = MomentCreationStatus;
 
 export type MomentCreationStatusFilterTab =
   | typeof MomentCreationStatus.ACTIVE
-  | typeof MomentCreationStatus.DRAFT;
+  | typeof MomentCreationStatus.DRAFT
+  | typeof MomentCreationStatus.MODERATED;
 
 export const MomentCreationStatusFilterTabs: MomentCreationStatusFilterTab[] = [
   MomentCreationStatus.ACTIVE,
   MomentCreationStatus.DRAFT,
 ];
+
+/** Filter tabs when `isMomentsModeratedTabEnabled` is on. */
+export const MomentCreationStatusFilterTabsWithModerated: MomentCreationStatusFilterTab[] = [
+  MomentCreationStatus.ACTIVE,
+  MomentCreationStatus.MODERATED,
+  MomentCreationStatus.DRAFT,
+];
+
+export const getMomentCreationStatusFilterTabs = (
+  isModeratedTabEnabled: boolean,
+): MomentCreationStatusFilterTab[] =>
+  isModeratedTabEnabled
+    ? MomentCreationStatusFilterTabsWithModerated
+    : MomentCreationStatusFilterTabs;
 
 /** Fields shared by local drafts and server-backed moments. Carries no identifier. */
 export type MomentCreationBase = {
@@ -60,8 +75,20 @@ export type DraftMomentCreation = MomentCreationBase & {
  * one `isMomentsFeedIdEnabled` selects is present — rows missing it are dropped — so exactly one is
  * safe to rely on at a time. Use `getMomentRowKey` for client-side identity instead of picking one.
  */
+/** Moderation details for a Moderated tab row, from moderation-appeal-service. */
+export type MomentModerationDetails = {
+  /** The violation `uid`, which identifies it in the report and appeals portal. */
+  violationUid: string;
+  /** `Feature.NotApproved` translation keys, one per abuse type. */
+  abuseTypeLabelKeys: string[];
+  /** ISO timestamp of the moderated upload, when the violation's evidence includes one. */
+  uploadedAt?: string;
+};
+
 export type ServerMomentCreation = MomentCreationBase & {
   status: Exclude<MomentCreationStatus, typeof MomentCreationStatus.DRAFT>;
+  /** Set only on Moderated tab rows built from a violation. */
+  moderation?: MomentModerationDetails;
   /** `items[].feedItemId`. The delete key when `isMomentsFeedIdEnabled` is on. */
   feedItemId?: string;
   /** `items[].id`. The delete key when the flag is off; disappears with the API change. */

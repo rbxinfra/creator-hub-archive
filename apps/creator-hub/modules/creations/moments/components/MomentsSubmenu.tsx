@@ -8,7 +8,7 @@ import MomentsStatusFilterPills from './MomentsStatusFilterPills';
 
 const MomentsSubmenu: FC = () => {
   const { translate } = useTranslation();
-  const { statusTab, setStatusTab } = useMomentsStatusFilter();
+  const { statusTab, statusTabs, setStatusTab } = useMomentsStatusFilter();
 
   const statusTabLabels = useMemo(
     (): Record<MomentCreationStatusFilterTab, string> => ({
@@ -18,6 +18,9 @@ const MomentsSubmenu: FC = () => {
       [MomentCreationStatus.DRAFT]: translate(
         'MomentsTable.Pills.Draft' /* TranslationNamespace.Creations */,
       ),
+      [MomentCreationStatus.MODERATED]: translate(
+        'MomentsTable.Pills.Moderated' /* TranslationNamespace.Creations */,
+      ),
     }),
     [translate],
   );
@@ -26,6 +29,7 @@ const MomentsSubmenu: FC = () => {
     <div className='flex max-width-full relative max-large:padding-top-[24px]'>
       <MomentsStatusFilterPills
         groupLabel={translate('MomentsTable.Header.Status')}
+        tabs={statusTabs}
         labels={statusTabLabels}
         selected={statusTab}
         onChange={setStatusTab}

@@ -12,6 +12,23 @@ type TUrlMap = {
 };
 
 const URL_MAP: TUrlMap = {
+  /** Report and appeals portal on the Roblox website. Append `#/v/{violationUid}` for a violation. */
+  reportAppealsUrl: {
+    global: {
+      development: 'https://www.sitetest3.robloxlabs.com/report-appeals',
+      sitetest3: 'https://www.sitetest3.robloxlabs.com/report-appeals',
+      sitetest2: 'https://www.sitetest2.robloxlabs.com/report-appeals',
+      sitetest1: 'https://www.sitetest1.robloxlabs.com/report-appeals',
+      production: 'https://www.roblox.com/report-appeals',
+    },
+    luobu: {
+      development: '',
+      sitetest3: '',
+      sitetest2: '',
+      sitetest1: '',
+      production: '',
+    },
+  },
   playRobloxUrl: {
     global: {
       development: 'https://play.sitetest3.robloxlabs.com',
