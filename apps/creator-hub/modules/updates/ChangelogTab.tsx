@@ -4,9 +4,7 @@ import { captureException } from '@sentry/nextjs';
 import { Chip, Icon, IconButton, Menu, MenuItem, SearchInput } from '@rbx/foundation-ui';
 import { Locale, withTranslation, useLocalization, useTranslation } from '@rbx/intl';
 import { Typography } from '@rbx/ui';
-import { getChangelogPosts, getPinnedChangelogPosts } from '@modules/clients/creatorUpdatesApi';
 import { IXPLayers } from '@modules/clients/ixpExperiments';
-import { getDevForumAnnouncements, type TDevForumAnnouncement } from '@modules/home/utils/apiUtils';
 import { useIXPParameters } from '@modules/miscellaneous/hooks';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import localeNameMapping from '@modules/miscellaneous/localization/constants/localeNameMapping';
@@ -14,11 +12,10 @@ import ChangelogPost, { type ChangelogPostAnnouncement } from './ChangelogPost';
 import useChangelogTabStyles from './ChangelogTab.styles';
 import { CHANGELOG_MORE_TAG_OPTIONS, normalizeChangelogTag } from './ChangelogTags';
 import { captureUpdatesPageEvent, EUpdatesPageSection } from './eventUtils';
+import { useChangelogPosts } from './hooks/useChangelogPosts';
 import { getOrFetchTakeaways, type TakeawaysPayload } from './takeaways';
 
-const cachedAnnouncementsByTag = new Map<string, ChangelogPostAnnouncement[]>();
-const cachedPinnedAnnouncementsByLang = new Map<string, ChangelogPostAnnouncement[]>();
-
+const EMPTY_ANNOUNCEMENTS: ChangelogPostAnnouncement[] = [];
 const DEFAULT_CHANGELOG_LANG = 'en_us';
 const SUPPORTED_CHANGELOG_LANGS = new Set([
   DEFAULT_CHANGELOG_LANG,
@@ -64,26 +61,6 @@ const getSearchTopicIds = (value: unknown): Set<string> => {
   );
 };
 
-const mapDevForumAnnouncementToChangelogPost = (
-  announcement: TDevForumAnnouncement,
-): ChangelogPostAnnouncement => ({
-  id: announcement.id.toString(),
-  title: announcement.title,
-  createdAt: announcement.createdAt,
-  updatedAt: announcement.bumpedAt ?? announcement.createdAt,
-  primaryLinkUrl: announcement.url,
-  primaryLinkLabel: null,
-  postCount: announcement.postsCount,
-  likeCount: announcement.likeCount,
-  tags: announcement.tags,
-  author: announcement.author,
-  imageUrl: announcement.imageUrl,
-  youtubeUrl: null,
-  views: announcement.views,
-  keyTakeaways: announcement.excerpt,
-  devForumAnnouncement: announcement,
-});
-
 const ChangelogTab: FunctionComponent = () => {
   const { classes, cx } = useChangelogTabStyles();
   const { translate } = useTranslation();
@@ -100,10 +77,19 @@ const ChangelogTab: FunctionComponent = () => {
   } = useIXPParameters(IXPLayers.CreatorHubChangelog, { restoreInitialValueFromCache: true });
   const useChangelogCMS = enableChangelogCMS === true;
   const [selectedFilter, setSelectedFilter] = useState('all');
-  const [announcements, setAnnouncements] = useState<ChangelogPostAnnouncement[] | null>(null);
-  const [pinnedAnnouncements, setPinnedAnnouncements] = useState<
-    ChangelogPostAnnouncement[] | null
-  >(null);
+  const postsQuery = useChangelogPosts({
+    enabled: isChangelogCMSFetched,
+    useChangelogCMS,
+    lang: changelogLang,
+    tag: selectedFilter,
+  });
+  const pinnedAnnouncements =
+    useChangelogCMS && isChangelogCMSFetched
+      ? (postsQuery.data?.pinnedPosts ?? (postsQuery.isError ? EMPTY_ANNOUNCEMENTS : null))
+      : null;
+  const announcements = isChangelogCMSFetched
+    ? (postsQuery.data?.posts ?? (postsQuery.isError ? EMPTY_ANNOUNCEMENTS : null))
+    : null;
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const filterWrapperRef = useRef<HTMLDivElement>(null);
   const [searchInput, setSearchInput] = useState('');
@@ -112,83 +98,6 @@ const ChangelogTab: FunctionComponent = () => {
   const [isSearching, setIsSearching] = useState(false);
   const takeawaysCache = useRef(new Map<string, TakeawaysPayload>());
   const takeawaysInFlight = useRef(new Map<string, Promise<TakeawaysPayload>>());
-
-  useEffect(() => {
-    if (!isChangelogCMSFetched) {
-      // oxlint-disable-next-line react/set-state-in-effect -- pre-existing lint exception; scoped from the removed broad suppression
-      setAnnouncements(null);
-      setPinnedAnnouncements(null);
-      return undefined;
-    }
-
-    const cacheKey = `${useChangelogCMS ? `cms:${changelogLang}` : 'devforum'}:${selectedFilter}`;
-    const cachedAnnouncements = cachedAnnouncementsByTag.get(cacheKey);
-    const cachedPinnedAnnouncements = cachedPinnedAnnouncementsByLang.get(changelogLang);
-    if (cachedAnnouncements && (!useChangelogCMS || cachedPinnedAnnouncements)) {
-      setAnnouncements(cachedAnnouncements);
-      setPinnedAnnouncements(useChangelogCMS ? (cachedPinnedAnnouncements ?? []) : []);
-      return undefined;
-    }
-
-    setAnnouncements(null);
-    setPinnedAnnouncements(useChangelogCMS ? null : []);
-    let isMounted = true;
-    const fetchAnnouncements = async () => {
-      try {
-        if (useChangelogCMS) {
-          const [postsResult, pinnedPostsResult] = await Promise.allSettled([
-            getChangelogPosts({
-              tag: selectedFilter === 'all' ? undefined : selectedFilter,
-              lang: changelogLang,
-            }),
-            getPinnedChangelogPosts({ lang: changelogLang }),
-          ]);
-          if (postsResult.status === 'rejected') {
-            throw postsResult.reason;
-          }
-          if (pinnedPostsResult.status === 'rejected') {
-            captureException(pinnedPostsResult.reason);
-          }
-          const posts = postsResult.value;
-          const pinnedPosts =
-            pinnedPostsResult.status === 'fulfilled' ? pinnedPostsResult.value : [];
-          cachedAnnouncementsByTag.set(cacheKey, posts);
-          cachedPinnedAnnouncementsByLang.set(changelogLang, pinnedPosts);
-          if (isMounted) {
-            setAnnouncements(posts);
-            setPinnedAnnouncements(pinnedPosts);
-          }
-          return;
-        }
-
-        const posts = (await getDevForumAnnouncements('')).topics
-          .filter((announcement) => {
-            return (
-              selectedFilter === 'all' ||
-              announcement.tags.some((tag) => normalizeChangelogTag(tag) === selectedFilter)
-            );
-          })
-          .map(mapDevForumAnnouncementToChangelogPost);
-        cachedAnnouncementsByTag.set(cacheKey, posts);
-        if (isMounted) {
-          setAnnouncements(posts);
-          setPinnedAnnouncements([]);
-        }
-      } catch (error) {
-        captureException(error);
-        cachedAnnouncementsByTag.set(cacheKey, []);
-        if (isMounted) {
-          setAnnouncements([]);
-          setPinnedAnnouncements([]);
-        }
-      }
-    };
-
-    void fetchAnnouncements();
-    return () => {
-      isMounted = false;
-    };
-  }, [changelogLang, isChangelogCMSFetched, selectedFilter, useChangelogCMS]);
 
   useEffect(() => {
     if (!searchInput.trim()) {
