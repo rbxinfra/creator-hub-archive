@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import {
   Currency,
+  EstimatedArrivalUnavailableReason,
   moneyAttosToNumber,
   type GetWalletEarningsEstimateResponse,
   type MoneyAttos,
@@ -28,6 +29,10 @@ export function toUpcomingPayout(estimate: GetWalletEarningsEstimateResponse) {
   return {
     status: gross === 0 ? ('none' as const) : ('active' as const),
     amountUsd: Math.round(net * 100) / 100,
+    estimatedArrival: estimate.estimatedArrivalTime,
+    payoutsPaused:
+      estimate.estimatedArrivalUnavailableReason ===
+      EstimatedArrivalUnavailableReason.PayoutsPaused,
   };
 }
 

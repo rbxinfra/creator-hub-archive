@@ -20,6 +20,7 @@ import FinanceActionSkeleton from '../FinanceActionSkeleton';
 import FinanceActionsPermissionAlert from '../FinanceActionsPermissionAlert';
 import FinanceLoadError from '../FinanceLoadError';
 import OverviewSectionHeading from '../OverviewSectionHeading';
+import PayoutsPausedAlert from '../PayoutsPausedAlert';
 import RecentWalletAnalytics from '../RecentWalletAnalytics';
 import RecentWalletTransactions from '../RecentWalletTransactions';
 import AccountSecurityOffAlert from '../setup/AccountSecurityOffAlert';
@@ -167,6 +168,7 @@ const MaturedOverviewView: React.FC<MaturedOverviewViewProps> = ({
         {onTurnOnAccountSecurity ? (
           <AccountSecurityOffAlert onTurnOn={onTurnOnAccountSecurity} />
         ) : null}
+        {upcomingPayout.data?.payoutsPaused ? <PayoutsPausedAlert /> : null}
         {isFinanceActionsPermissionError ? (
           <FinanceActionsPermissionAlert onRetry={retryFinanceActionsPermission} />
         ) : null}

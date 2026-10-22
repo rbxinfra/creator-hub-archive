@@ -15,15 +15,15 @@ import PaymentPausedDialog from './PaymentPausedDialog';
 export type PayoutPausedReason = 'taxIncomplete' | 'taxUnderReview';
 
 type UpcomingWalletPayoutCardProps = {
-  payout: Pick<UpcomingWalletPayoutMock, 'status' | 'amountUsd'> & { estimatedArrival?: string };
+  payout: Pick<UpcomingWalletPayoutMock, 'status' | 'amountUsd'> & { estimatedArrival?: Date };
   /** Why a paused payout is paused. @default 'taxIncomplete' */
   pausedReason?: PayoutPausedReason;
   canManageActions?: boolean;
   isManageActionsLoading?: boolean;
 };
 
-const formatArrival = (iso: string, locale: Locale): string =>
-  new Date(`${iso}T00:00:00`).toLocaleDateString(locale, {
+const formatArrival = (date: Date, locale: Locale): string =>
+  date.toLocaleDateString(locale, {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
