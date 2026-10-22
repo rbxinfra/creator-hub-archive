@@ -10,7 +10,6 @@ import { Button, Icon, Skeleton, Snackbar } from '@rbx/foundation-ui';
 import { Locale, useLocalization, useTranslation, withTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
-import InfoTooltip from '@modules/creator-wallets/components/InfoTooltip';
 import { useWalletBalance } from '@modules/creator-wallets/hooks/useCreatorWalletsApi';
 import { useWorkspaceRobuxBalance } from '@modules/creator-wallets/hooks/useWorkspaceRobuxBalance';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
@@ -32,7 +31,7 @@ import { useCanManageFinanceActions } from '../useCanManageFinanceActions';
 import { usePreferentialRateProducts } from '../usePreferentialRateProducts';
 import { useUpcomingWalletPayout } from '../useUpcomingWalletPayout';
 import { useWalletTransferCopy } from '../useWalletTransferCopy';
-import { AvailableBalanceSkeleton, PendingBalanceSkeleton } from '../WalletBalanceSkeletons';
+import { AvailableBalanceSkeleton } from '../WalletBalanceSkeletons';
 import WalletCardCarousel, { WalletCardSlot } from '../WalletCardCarousel';
 
 const TRANSACTIONS_HREF = '/dashboard/transactions';
@@ -85,11 +84,6 @@ const MaturedOverviewView: React.FC<MaturedOverviewViewProps> = ({
     isFinanceActionsPermissionLoading,
     retryFinanceActionsPermission,
   } = useCanManageFinanceActions();
-  const pendingBalanceTooltip = tPendingTranslation(
-    'Still processing. Not in your available balance yet.',
-    'Tooltip explaining that pending wallet funds are still processing and are not yet available',
-    translationKey('Description.PendingBalanceNotAvailable', TranslationNamespace.Wallet),
-  );
   const sourceWallet = useMemo(
     () => ({
       label: walletTarget?.groupId
@@ -152,14 +146,11 @@ const MaturedOverviewView: React.FC<MaturedOverviewViewProps> = ({
   useEventListener('focus', refreshAfterPurchase);
   const usdBalance = useMemo(
     () =>
-      walletBalance.data?.balances?.find(
-        ({ availableAmount, pendingAmount }) =>
-          availableAmount !== undefined || pendingAmount !== undefined,
-      ) ?? null,
+      walletBalance.data?.balances?.find(({ availableAmount }) => availableAmount !== undefined) ??
+      null,
     [walletBalance.data?.balances],
   );
   const availableBalance = moneyAttosToNumber(usdBalance?.availableAmount);
-  const pendingBalance = moneyAttosToNumber(usdBalance?.pendingAmount);
   const formattedLiveAvailableBalance =
     availableBalance === null
       ? tPendingTranslation(
@@ -223,42 +214,6 @@ const MaturedOverviewView: React.FC<MaturedOverviewViewProps> = ({
               )}
             </div>
             <div className='flex width-full flex-col gap-medium'>
-              {walletBalance.isLoading || walletBalance.isSuccess ? (
-                <div className='flex items-center gap-xsmall'>
-                  {walletBalance.isLoading ? (
-                    <PendingBalanceSkeleton labelClassName='content-muted' />
-                  ) : (
-                    <span className='text-label-small content-muted'>
-                      {pendingBalance === null
-                        ? tPendingTranslation(
-                            'Pending: —',
-                            'Pending creator wallet balance when the amount is unavailable',
-                            translationKey(
-                              'Label.PendingWalletBalanceUnavailable',
-                              TranslationNamespace.Wallet,
-                            ),
-                          )
-                        : tPendingTranslation(
-                            'Pending: {amount}',
-                            'Pending wallet amount beneath the available balance.',
-                            translationKey(
-                              'Label.PendingBalanceAmount',
-                              TranslationNamespace.Wallet,
-                            ),
-                            { amount: currencyFormatter.format(pendingBalance) },
-                          )}
-                    </span>
-                  )}
-                  <InfoTooltip
-                    position='right-center'
-                    title={pendingBalanceTooltip}
-                    ariaLabel={pendingBalanceTooltip}
-                    contentClassName='text-wrap text-truncate-none no-clip text-align-x-left max-width-[300px]'
-                    iconAriaLabel={pendingBalanceTooltip}
-                    iconClassName='content-muted cursor-help'
-                  />
-                </div>
-              ) : null}
               {isFinanceActionsPermissionLoading ? (
                 <FinanceActionSkeleton />
               ) : canManageFinanceActions && !isFinanceActionsPermissionError ? (

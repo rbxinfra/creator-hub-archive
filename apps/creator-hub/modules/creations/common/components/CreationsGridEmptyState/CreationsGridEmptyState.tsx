@@ -87,6 +87,7 @@ const CreationsGridEmptyState: FunctionComponent<
         }),
       }}>
       <EmptyState
+        key={emptyStateProps.description}
         size='small'
         {...emptyStateProps}
         title={translate(emptyStateProps.title)}

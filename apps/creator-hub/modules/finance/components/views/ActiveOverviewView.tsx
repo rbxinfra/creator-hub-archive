@@ -22,7 +22,7 @@ import RecentWalletAnalytics from '../RecentWalletAnalytics';
 import WalletSetupCard from '../setup/WalletSetupCard';
 import { useCanManageFinanceActions } from '../useCanManageFinanceActions';
 import { useWalletTransferCopy } from '../useWalletTransferCopy';
-import { AvailableBalanceSkeleton, PendingBalanceSkeleton } from '../WalletBalanceSkeletons';
+import { AvailableBalanceSkeleton } from '../WalletBalanceSkeletons';
 import WalletCardCarousel, { WalletCardSlot } from '../WalletCardCarousel';
 
 const BUY_ROBUX_HREF = getBuyRobuxUrl(BUY_ROBUX_CTX_CREATOR_HUB);
@@ -80,14 +80,10 @@ const ActiveOverviewView: React.FC<ActiveOverviewViewProps> = ({
     locale === Locale.SimplifiedChineseJV ? Locale.SimplifiedChinese : (locale ?? Locale.English);
   const balance = React.useMemo(
     () =>
-      walletBalance.data?.balances?.find(
-        ({ availableAmount, pendingAmount }) =>
-          availableAmount !== undefined || pendingAmount !== undefined,
-      ),
+      walletBalance.data?.balances?.find(({ availableAmount }) => availableAmount !== undefined),
     [walletBalance.data?.balances],
   );
   const availableAmount = balance?.availableAmount;
-  const pendingAmount = balance?.pendingAmount;
   const formatAmount = (amount: typeof availableAmount) =>
     amount
       ? transferCopy.formatMoney(amount)
@@ -240,27 +236,6 @@ const ActiveOverviewView: React.FC<ActiveOverviewViewProps> = ({
                       ),
                     )}
                   </span>
-                </div>
-              ) : walletBalance.isLoading || walletBalance.isSuccess ? (
-                <div className='flex items-center gap-xsmall'>
-                  <Icon
-                    name='icon-regular-circle-i'
-                    size='XSmall'
-                    className='content-default'
-                    aria-hidden='true'
-                  />
-                  {walletBalance.isLoading ? (
-                    <PendingBalanceSkeleton labelClassName='content-default' />
-                  ) : (
-                    <span className='text-label-small content-default'>
-                      {tPendingTranslation(
-                        'Pending: {amount}',
-                        'Pending wallet amount beneath the available balance.',
-                        translationKey('Label.PendingBalanceAmount', TranslationNamespace.Wallet),
-                        { amount: formatAmount(pendingAmount) },
-                      )}
-                    </span>
-                  )}
                 </div>
               ) : null}
               {/*
