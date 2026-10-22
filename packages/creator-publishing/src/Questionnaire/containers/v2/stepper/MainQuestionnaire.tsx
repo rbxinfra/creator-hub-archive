@@ -1,9 +1,8 @@
 import type { FunctionComponent } from 'react';
 import React, { useState, useCallback, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import { Button } from '@rbx/foundation-ui';
+import { Button, Icon } from '@rbx/foundation-ui';
 import { withTranslation, useLocalization, useTranslation } from '@rbx/intl';
-import { Grid, CheckIcon } from '@rbx/ui';
 import type { Question, Section } from '../../../clients/experienceQuestionnaire';
 import QuestionnaireAccordions from '../../../components/QuestionnaireAccordions';
 import PageLoading from '../../../components/shared/PageLoading';
@@ -345,7 +344,7 @@ const MainQuestionnaire: FunctionComponent<MainQuestionnaireProps> = ({
           </Button>
           {saveStatusLabel && (
             <span className='flex items-center gap-xsmall text-body-small content-muted'>
-              {saveStatus === 'saved' && <CheckIcon fontSize='small' />}
+              {saveStatus === 'saved' && <Icon name='icon-regular-check' size='Small' />}
               {saveStatusLabel}
             </span>
           )}
@@ -367,7 +366,7 @@ const MainQuestionnaire: FunctionComponent<MainQuestionnaireProps> = ({
   }
 
   return (
-    <Grid container flexDirection='column' gap='var(--gap-xxlarge)'>
+    <div className='flex flex-col gap-xxlarge width-full'>
       {isStep0 && initialQuestion && (
         <>
           <QuestionnaireQuestionContainer
@@ -460,7 +459,7 @@ const MainQuestionnaire: FunctionComponent<MainQuestionnaireProps> = ({
           )}
         </>
       )}
-    </Grid>
+    </div>
   );
 };
 

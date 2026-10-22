@@ -1,6 +1,5 @@
 import type { ForwardedRef } from 'react';
 import React, { forwardRef } from 'react';
-import useQuestionnaireStyles from './QuestionnaireContainer.styles';
 
 export interface QuestionnaireQuestionSectionProps {
   isSubQuestion?: boolean;
@@ -11,11 +10,11 @@ const QuestionnaireQuestionSection = (
   { isSubQuestion, children }: QuestionnaireQuestionSectionProps,
   ref: ForwardedRef<HTMLElement>,
 ) => {
-  const {
-    classes: { sectionQuestion, sectionSubQuestion },
-  } = useQuestionnaireStyles();
   return (
-    <section ref={ref} className={isSubQuestion ? sectionSubQuestion : sectionQuestion}>
+    // Sub-questions sit 20px below their parent question; top-level questions 8px.
+    <section
+      ref={ref}
+      className={isSubQuestion ? 'margin-top-small' : 'margin-top-[var(--gap-small)]'}>
       {children}
     </section>
   );

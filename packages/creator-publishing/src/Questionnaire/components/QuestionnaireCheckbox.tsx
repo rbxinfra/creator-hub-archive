@@ -2,7 +2,6 @@
 import type { FunctionComponent } from 'react';
 import React from 'react';
 import { Checkbox as FoundationCheckbox } from '@rbx/foundation-ui';
-import { Grid } from '@rbx/ui';
 import type { Question, Section } from '../clients/experienceQuestionnaire';
 import QuestionnaireSubSectionContainer from '../containers/QuestionnaireSubSectionContainer';
 import QuestionnaireSubSectionContainerV2 from '../containers/QuestionnaireSubSectionContainerV2';
@@ -107,7 +106,7 @@ const QuestionnaireCheckbox: FunctionComponent<
   // before, doesn't show per-option help buttons.
   return (
     <section>
-      <Grid container direction='column'>
+      <div className='flex flex-col width-full'>
         <QuestionLabel questionText={question.text} helpInfo={question.helpInfo}>
           {error && <QuestionnaireRequiredText translationKey='Message.MustChooseOption' />}
         </QuestionLabel>
@@ -134,7 +133,7 @@ const QuestionnaireCheckbox: FunctionComponent<
             </div>
           ))}
         </div>
-      </Grid>
+      </div>
       {childQuestions.map((childQuestion) => (
         <QuestionComponent
           key={childQuestion.id}

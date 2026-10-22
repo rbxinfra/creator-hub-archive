@@ -2,7 +2,6 @@
 import type { FunctionComponent } from 'react';
 import React from 'react';
 import { Radio as FoundationRadio, RadioGroup as FoundationRadioGroup } from '@rbx/foundation-ui';
-import { Grid } from '@rbx/ui';
 import QuestionnaireSubSectionContainer from '../containers/QuestionnaireSubSectionContainer';
 import QuestionnaireSubSectionContainerV2 from '../containers/QuestionnaireSubSectionContainerV2';
 import type { QuestionnaireQuestionComponent } from '../containers/types';
@@ -117,11 +116,11 @@ const QuestionnaireRadioButton: FunctionComponent<
   // as before, doesn't show per-option help buttons.
   return (
     <section>
-      <Grid container direction='column'>
+      <div className='flex flex-col width-full'>
         <QuestionLabel questionText={question.text} helpInfo={question.helpInfo}>
           {error && <QuestionnaireRequiredText translationKey='Message.MustChooseOption' />}
         </QuestionLabel>
-        {/* A plain div avoids MUI Grid's margin reset; physical margins support older WebViews. */}
+        {/* Physical margins support older WebViews. */}
         <div className='margin-y-[var(--gap-medium)]'>
           {/* `''` (nothing selected) keeps the group controlled before the first answer; `undefined` made React warn about switching from uncontrolled to controlled. */}
           <FoundationRadioGroup
@@ -138,7 +137,7 @@ const QuestionnaireRadioButton: FunctionComponent<
             ))}
           </FoundationRadioGroup>
         </div>
-      </Grid>
+      </div>
       {conditionalContent}
     </section>
   );

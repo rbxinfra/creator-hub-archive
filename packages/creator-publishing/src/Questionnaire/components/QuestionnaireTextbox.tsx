@@ -3,7 +3,6 @@ import type { FunctionComponent } from 'react';
 import React from 'react';
 import { TextInput } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
-import { Grid } from '@rbx/ui';
 import { TextBoxValidationType } from '../clients/experienceQuestionnaire';
 import type {
   QuestionnaireResponseErrors,
@@ -41,7 +40,7 @@ const QuestionnaireTextbox: FunctionComponent<
 
   return (
     <section>
-      <Grid container direction='column'>
+      <div className='flex flex-col width-full'>
         <QuestionLabel questionText={question.text} helpInfo={question.helpInfo}>
           {error && answer.length === 0 && (
             <QuestionnaireRequiredText translationKey='Message.TextBoxNotEmpty' />
@@ -50,7 +49,7 @@ const QuestionnaireTextbox: FunctionComponent<
             <QuestionnaireRequiredText translationKey='Message.TextBoxNotValidEmail' />
           )}
         </QuestionLabel>
-        <Grid item>
+        <div>
           <TextInput
             id={question.id}
             value={answer}
@@ -64,8 +63,8 @@ const QuestionnaireTextbox: FunctionComponent<
                 : undefined
             }
           />
-        </Grid>
-      </Grid>
+        </div>
+      </div>
     </section>
   );
 };

@@ -12,9 +12,9 @@ import {
   TooltipTrigger,
 } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
-import { useMediaQuery } from '@rbx/ui';
 import Link from '../../../components/shared/Link';
 import { ROBLOX_COMMUNITY_STANDARDS } from '../../../constants/links';
+import useIsBelowMediumViewport from '../../../hooks/useIsBelowMediumViewport';
 import useMarkdownParser from '../../../parser/useMarkdownParser';
 
 function findScrollParent(node: HTMLElement): HTMLElement | null {
@@ -54,7 +54,7 @@ const GuidanceSideSheet: FunctionComponent<GuidanceSideSheetProps> = ({
 }) => {
   const { translate, translateHTML } = useTranslation();
   const { parseText } = useMarkdownParser();
-  const isMobile = useMediaQuery('(max-width: 600px)');
+  const isMobile = useIsBelowMediumViewport();
   const renderedGuidance = useMemo(() => parseText(robloxGuidance), [parseText, robloxGuidance]);
 
   const violatingWarning = useMemo(
@@ -244,7 +244,7 @@ export const GuidanceFloatingButton: FunctionComponent<GuidanceFloatingButtonPro
   onClick,
   actionBarContainer,
 }) => {
-  const isMobile = useMediaQuery('(max-width: 600px)');
+  const isMobile = useIsBelowMediumViewport();
   const [actionBarHeight, setActionBarHeight] = useState(0);
 
   useEffect(() => {

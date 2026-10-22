@@ -13,7 +13,6 @@ import {
   TableRow,
 } from '@rbx/foundation-ui';
 import { withTranslation, useLocalization, useTranslation } from '@rbx/intl';
-import { Grid, Typography } from '@rbx/ui';
 import type { PreviewSubmissionsResponse } from '../../../clients/experienceQuestionnaire';
 import ContextBanner from '../../../components/ContextBanner';
 import FailureView from '../../../components/shared/FailureView';
@@ -280,20 +279,16 @@ const QuestionnairePreviewV2: FunctionComponent<QuestionnairePreviewV2Props> = (
 
   return (
     <>
-      <Grid
-        container
-        flexDirection='column'
-        gap='var(--gap-xxlarge)'
-        style={{ minWidth: 0, overflow: 'hidden' }}>
+      <div className='flex flex-col gap-xxlarge width-full min-width-0 clip'>
         {isVersionsPage ? (
           <>
             <div style={gridContentStyle}>
-              <Typography variant='h5'>
+              <h2 className='text-heading-small content-emphasis margin-none'>
                 {translate('Title.ReviewQuestionnaireVersionsMarch')}
-              </Typography>
-              <Typography className='content-muted'>
+              </h2>
+              <p className='text-body-large content-emphasis margin-none'>
                 {translate('Description.ReviewQuestionnaireVersionsMarch')}
-              </Typography>
+              </p>
             </div>
 
             <QuestionnaireTable>
@@ -360,9 +355,9 @@ const QuestionnairePreviewV2: FunctionComponent<QuestionnairePreviewV2Props> = (
                 </AccordionItemTrigger>
                 <AccordionItemContent className='padding-x-medium'>
                   <div style={gridContentStyle}>
-                    <Typography className='content-muted'>
+                    <p className='text-body-large content-emphasis margin-none'>
                       {translate('Description.RobloxMaturityLabel')}
-                    </Typography>
+                    </p>
 
                     <QuestionnaireTable>
                       <TableHeader>
@@ -410,7 +405,7 @@ const QuestionnairePreviewV2: FunctionComponent<QuestionnairePreviewV2Props> = (
                 </AccordionItemTrigger>
                 <AccordionItemContent className='padding-x-medium'>
                   <div style={gridContentStyle}>
-                    <Typography className='content-muted'>
+                    <p className='text-body-large content-emphasis margin-none'>
                       {translateHTML('Description.ReviewRatingsMarch', [
                         {
                           opening: 'PolicyServiceApiLinkStart',
@@ -424,7 +419,7 @@ const QuestionnairePreviewV2: FunctionComponent<QuestionnairePreviewV2Props> = (
                           },
                         },
                       ])}
-                    </Typography>
+                    </p>
 
                     {isU18 && (
                       <ContextBanner
@@ -538,7 +533,7 @@ const QuestionnairePreviewV2: FunctionComponent<QuestionnairePreviewV2Props> = (
                 </AccordionItemTrigger>
                 <AccordionItemContent className='padding-x-medium'>
                   <div style={gridContentStyle}>
-                    <Typography className='content-muted'>
+                    <p className='text-body-large content-emphasis margin-none'>
                       {translateHTML('Description.NonCompliantRegions', [
                         {
                           opening: 'policyApisLinkStart',
@@ -554,7 +549,7 @@ const QuestionnairePreviewV2: FunctionComponent<QuestionnairePreviewV2Props> = (
                           },
                         },
                       ])}
-                    </Typography>
+                    </p>
 
                     <QuestionnaireTable>
                       <TableHeader>
@@ -612,7 +607,7 @@ const QuestionnairePreviewV2: FunctionComponent<QuestionnairePreviewV2Props> = (
             </Accordion>
           </div>
         )}
-      </Grid>
+      </div>
       {actionBarContainer && createPortal(actionBar, actionBarContainer)}
     </>
   );

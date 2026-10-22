@@ -1,9 +1,8 @@
 import type { FunctionComponent } from 'react';
 import React, { useState, useCallback, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import { Button } from '@rbx/foundation-ui';
+import { Button, Icon } from '@rbx/foundation-ui';
 import { withTranslation, useLocalization, useTranslation } from '@rbx/intl';
-import { Grid, CheckIcon } from '@rbx/ui';
 import QuestionnaireAccordions from '../../../components/QuestionnaireAccordions';
 import PageLoading from '../../../components/shared/PageLoading';
 import { QUESTIONNAIRE_TRANSLATION_KEYS } from '../../../constants/questionnaireConstants';
@@ -203,7 +202,7 @@ const AdditionalQuestionnaire: FunctionComponent<AdditionalQuestionnaireProps> =
   }
 
   return (
-    <Grid container flexDirection='column' gap='var(--gap-xxlarge)'>
+    <div className='flex flex-col gap-xxlarge width-full'>
       {translate('Progress.SectionsCompleted', {
         completed: completedSectionsCount.toString(),
         total: totalSectionsCount.toString(),
@@ -236,7 +235,7 @@ const AdditionalQuestionnaire: FunctionComponent<AdditionalQuestionnaireProps> =
               )}
               {!isSaving && saveStatus === 'saved' && (
                 <span className='flex items-center gap-xsmall text-body-small content-muted'>
-                  <CheckIcon fontSize='small' />
+                  <Icon name='icon-regular-check' size='Small' />
                   {translate('Label.Saved')}
                 </span>
               )}
@@ -262,7 +261,7 @@ const AdditionalQuestionnaire: FunctionComponent<AdditionalQuestionnaireProps> =
           </div>,
           actionBarContainer,
         )}
-    </Grid>
+    </div>
   );
 };
 

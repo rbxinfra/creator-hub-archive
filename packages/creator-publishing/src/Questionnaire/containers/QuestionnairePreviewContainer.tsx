@@ -12,7 +12,6 @@ import type {
 } from '@rbx/client-experience-questionnaire/v1';
 import { Alert, Button } from '@rbx/foundation-ui';
 import { useTranslation, useLocalization } from '@rbx/intl';
-import { Grid, Typography } from '@rbx/ui';
 import experienceGuidelinesClient from '../clients/experienceGuidelinesService';
 import experienceQuestionnaireClient from '../clients/experienceQuestionnaire';
 import QuestionnairePreviewCommonText from '../components/QuestionnairePreviewCommonText';
@@ -28,7 +27,6 @@ import {
   extractAgeDisplayNameFromEQS,
 } from '../utils/experienceRestrictionsUtils';
 import convertToRobloxLocale from '../utils/localizationHelper';
-import useExperienceGuidelinesStyles from './ExperienceGuidelines.styles';
 import ExperienceGuidelinesTables from './ExperienceGuidelinesTables';
 
 const RESTRICTED_MINIMUM_AGE = 18;
@@ -61,9 +59,6 @@ const QuestionnairePreviewContainer: FunctionComponent<
 }) => {
   const { parseText } = useMarkdownParser();
   const { translate } = useTranslation();
-  const {
-    classes: { sectionLabel, mainGrid },
-  } = useExperienceGuidelinesStyles();
   const { showToastUserError } = useQuestionnaireToast();
   const { locale } = useLocalization();
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -191,72 +186,68 @@ const QuestionnairePreviewContainer: FunctionComponent<
 
   return (
     <section>
-      <Grid container direction='column' className={mainGrid}>
-        <Grid item className='margin-bottom-small'>
-          <>
-            <Typography variant='h2' className={sectionLabel}>
-              {translate('Title.GuidelinesPreview')}
-            </Typography>
-            <ExperienceGuidelinesTables
-              universeId={universeId}
-              restrictedCountries={restrictedCountries}
-              ageDisplay={ageDisplay}
-              ageContentDescriptors={ageContentDescriptors}
-              creatorOverrides={creatorOverrides}
-              isContentMaturityEnabled={isContentMaturityEnabled}
-              isIncreaseMaturityEnabled={isIncreaseMaturityEnabled}
-            />
-            <QuestionnairePreviewCommonText isContentMaturityEnabled={isContentMaturityEnabled} />
-            {isRestricted ? (
-              // The service's info message already explains the 18+ consequences, so it becomes the
-              // restricted-content warning rather than a second alert.
-              <Grid item className='margin-bottom-small'>
-                <Alert severity='Warning' variant='Feedback' hasCloseAffordance={false}>
-                  {previewInfoMessage ? (
-                    <div className='flex flex-col gap-xsmall text-body-small content-default'>
-                      <div>
-                        {parseText(previewInfoMessage, { renderBody: renderAlertBodyText })}
-                      </div>
-                      <div>{learnMoreLink}</div>
-                    </div>
-                  ) : (
-                    <div className='text-body-small content-default'>
-                      {translate('Description.RestrictedContentPreview')} {learnMoreLink}
-                    </div>
-                  )}
+      <div className='flex flex-col width-full height-full max-width-[700px] min-width-0 margin-top-[var(--gap-small)]'>
+        <div>
+          <h2 className='text-heading-medium content-emphasis margin-none'>
+            {translate('Title.GuidelinesPreview')}
+          </h2>
+          <ExperienceGuidelinesTables
+            universeId={universeId}
+            restrictedCountries={restrictedCountries}
+            ageDisplay={ageDisplay}
+            ageContentDescriptors={ageContentDescriptors}
+            creatorOverrides={creatorOverrides}
+            isContentMaturityEnabled={isContentMaturityEnabled}
+            isIncreaseMaturityEnabled={isIncreaseMaturityEnabled}
+          />
+          <QuestionnairePreviewCommonText isContentMaturityEnabled={isContentMaturityEnabled} />
+          {isRestricted ? (
+            // The service's info message already explains the 18+ consequences, so it becomes the
+            // restricted-content warning rather than a second alert.
+            <div>
+              <Alert severity='Warning' variant='Feedback' hasCloseAffordance={false}>
+                {previewInfoMessage ? (
+                  <div className='flex flex-col gap-xsmall text-body-small content-default'>
+                    <div>{parseText(previewInfoMessage, { renderBody: renderAlertBodyText })}</div>
+                    <div>{learnMoreLink}</div>
+                  </div>
+                ) : (
+                  <div className='text-body-small content-default'>
+                    {translate('Description.RestrictedContentPreview')} {learnMoreLink}
+                  </div>
+                )}
+              </Alert>
+            </div>
+          ) : (
+            previewInfoMessage && (
+              <div>
+                <Alert severity='Info' variant='Feedback' hasCloseAffordance={false}>
+                  <div>{parseText(previewInfoMessage)}</div>
                 </Alert>
-              </Grid>
-            ) : (
-              previewInfoMessage && (
-                <Grid item className='margin-bottom-small'>
-                  <Alert severity='Info' variant='Feedback' hasCloseAffordance={false}>
-                    <div>{parseText(previewInfoMessage)}</div>
-                  </Alert>
-                </Grid>
-              )
-            )}
-          </>
-        </Grid>
+              </div>
+            )
+          )}
+        </div>
         {minimumAge === 18 && ( // Bug fix for UCS-2219
-          <Grid item className='margin-bottom-small'>
+          <div>
             <SeventeenPlusRestrictedCountriesText
               isContentMaturityEnabled={isContentMaturityEnabled}
             />
-          </Grid>
+          </div>
         )}
         {previewErrorMessage && (
-          <Grid item className='margin-bottom-small'>
+          <div>
             <Alert severity='Error' variant='Feedback' hasCloseAffordance={false}>
               <div>{parseText(previewErrorMessage)}</div>
             </Alert>
-          </Grid>
+          </div>
         )}
         {previewWarningMessage && (
-          <Grid item className='margin-bottom-small'>
+          <div>
             <Alert severity='Warning' variant='Feedback' hasCloseAffordance={false}>
               <div>{parseText(previewWarningMessage)}</div>
             </Alert>
-          </Grid>
+          </div>
         )}
         <div className='flex gap-small margin-top-small'>
           <Button
@@ -271,7 +262,7 @@ const QuestionnairePreviewContainer: FunctionComponent<
             {translate('Button.BackToEdit')}
           </Button>
         </div>
-      </Grid>
+      </div>
     </section>
   );
 };

@@ -3,11 +3,11 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { TStepperStep } from '@rbx/foundation-ui';
 import { Stepper } from '@rbx/foundation-ui';
 import { withTranslation, useLocalization, useTranslation } from '@rbx/intl';
-import { useMediaQuery, useTheme } from '@rbx/ui';
 import FailureView from '../../../components/shared/FailureView';
 import PageLoading from '../../../components/shared/PageLoading';
 import { TranslationNamespace } from '../../../constants/translationNamespaces';
 import { useQuestionnaireHost } from '../../../contexts/QuestionnaireHostContext';
+import useIsBelowMediumViewport from '../../../hooks/useIsBelowMediumViewport';
 import convertToRobloxLocale from '../../../utils/localizationHelper';
 import { useLatestQuestionnaireId, useQuestionnaire } from '../../../utils/queries';
 import AdditionalQuestionnaire from './AdditionalQuestionnaire';
@@ -83,8 +83,7 @@ const QuestionnaireStepperV2: FunctionComponent<QuestionnaireStepperV2Props> = (
   const [activeStep, setActiveStep] = useState(0);
   const [mainQuestionnaireId, setMainQuestionnaireId] = useState<string | null>(null);
   const [additionalQuestionnaireId, setAdditionalQuestionnaireId] = useState<string | null>(null);
-  const isMobile = useMediaQuery('(max-width: 600px)');
-  const theme = useTheme();
+  const isMobile = useIsBelowMediumViewport();
   const [isSideSheetOpen, setIsSideSheetOpen] = useState(!isMobile);
   const [activeSectionId, setActiveSectionId] = useState<string | null>(null);
   const [actionBarContainer, setActionBarContainer] = useState<HTMLDivElement | null>(null);
@@ -240,12 +239,8 @@ const QuestionnaireStepperV2: FunctionComponent<QuestionnaireStepperV2Props> = (
       <div className='flex gap-xlarge fill' style={{ alignItems: 'flex-start' }}>
         <div className='flex flex-col gap-xlarge min-width-[0px] fill'>
           <div
-            className='sticky top-[0px] padding-y-medium'
-            style={{
-              zIndex: 10,
-              backgroundColor: theme.palette.navigation.default,
-              overflow: 'hidden',
-            }}>
+            className='sticky top-[0px] padding-y-medium bg-surface-0 clip'
+            style={{ zIndex: 10 }}>
             {/* Stepper hides its scrollbar only via `scrollbar-width`, which WebKit < 18.2 ignores. */}
             <Stepper
               className='[&::-webkit-scrollbar]:[display:none]'
@@ -338,11 +333,8 @@ const QuestionnaireStepperV2: FunctionComponent<QuestionnaireStepperV2Props> = (
         ref={(node: HTMLDivElement | null) => {
           setActionBarContainer(node);
         }}
-        className='sticky bottom-[0px] padding-y-large'
-        style={{
-          zIndex: 10,
-          backgroundColor: theme.palette.navigation.default,
-        }}
+        className='sticky bottom-[0px] padding-y-large bg-surface-0'
+        style={{ zIndex: 10 }}
       />
     </div>
   );

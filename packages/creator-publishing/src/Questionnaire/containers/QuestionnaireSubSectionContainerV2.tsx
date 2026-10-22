@@ -1,6 +1,5 @@
 import type { FunctionComponent } from 'react';
 import React, { useMemo } from 'react';
-import { Step, StepLabel, Typography } from '@rbx/ui';
 import type { ValidatedAnswer, ValidatedSection } from '../interfaces/types';
 import { validateQuestions } from '../utils/validationHelpers';
 import type { QuestionnaireQuestionComponent } from './types';
@@ -34,10 +33,8 @@ const QuestionnaireSubSectionContainerV2: FunctionComponent<
   );
 
   return (
-    <Step className='margin-top-medium'>
-      <StepLabel>
-        <Typography variant='h6'>{section.name}</Typography>
-      </StepLabel>
+    <div className='margin-top-medium'>
+      <h2 className='text-title-large content-emphasis margin-none'>{section.name}</h2>
       {validatedQuestions.map((question) => (
         <QuestionComponent
           key={question.id}
@@ -48,7 +45,7 @@ const QuestionnaireSubSectionContainerV2: FunctionComponent<
           depth={depth}
         />
       ))}
-    </Step>
+    </div>
   );
 };
 

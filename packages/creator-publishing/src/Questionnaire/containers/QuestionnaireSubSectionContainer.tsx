@@ -1,6 +1,8 @@
 import type { FunctionComponent } from 'react';
 import React, { useMemo } from 'react';
-import { CircularProgress, Step, StepLabel, Typography } from '@rbx/ui';
+import { ProgressCircle } from '@rbx/foundation-ui';
+import { useTranslation, withTranslation } from '@rbx/intl';
+import { TranslationNamespace } from '../constants/translationNamespaces';
 import type { ValidatedAnswer, ValidatedSection } from '../interfaces/types';
 import { validateQuestions } from '../utils/validationHelpers';
 import type { QuestionnaireQuestionComponent } from './types';
@@ -18,6 +20,20 @@ export interface QuestionnaireSubSectionContainerProps {
   questionComponent: QuestionnaireQuestionComponent;
 }
 
+const SubSectionLoading: FunctionComponent = () => {
+  const { translate } = useTranslation();
+
+  return (
+    <ProgressCircle ariaLabel={translate('Label.Loading')} size='Large' variant='Indeterminate' />
+  );
+};
+
+// Scope the loading namespace to the spinner: wrapping the section would replace the
+// questionnaire translations inherited by its questions and validation messages.
+const TranslatedSubSectionLoading = withTranslation(SubSectionLoading, [
+  TranslationNamespace.CommonUIControls,
+]);
+
 const QuestionnaireSubSectionContainer: FunctionComponent<
   React.PropsWithChildren<QuestionnaireSubSectionContainerProps>
 > = ({
@@ -34,12 +50,10 @@ const QuestionnaireSubSectionContainer: FunctionComponent<
   );
 
   return (
-    <Step>
-      <StepLabel>
-        <Typography variant='h1'>{section.name}</Typography>
-      </StepLabel>
+    <div>
+      <h2 className='text-heading-large content-emphasis margin-none'>{section.name}</h2>
       {validatedQuestions.length === 0 ? (
-        <CircularProgress />
+        <TranslatedSubSectionLoading />
       ) : (
         validatedQuestions.map((question) => (
           <QuestionComponent
@@ -52,7 +66,7 @@ const QuestionnaireSubSectionContainer: FunctionComponent<
           />
         ))
       )}
-    </Step>
+    </div>
   );
 };
 
