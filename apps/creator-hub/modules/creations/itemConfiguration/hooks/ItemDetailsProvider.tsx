@@ -1,8 +1,12 @@
 import type { FunctionComponent } from 'react';
-import React, { useCallback, useMemo } from 'react';
+import React, { useMemo } from 'react';
 import { useRouter } from 'next/router';
 import ItemDetailsContext from './ItemDetailsContext';
-import { useCollectiblesMetadataQuery, useItemQuery } from './itemDetailsQueries';
+import {
+  useCollectiblesMetadataQuery,
+  useItemQuery,
+  useRefreshItemDetails,
+} from './itemDetailsQueries';
 
 const ItemDetailsProvider: FunctionComponent<React.PropsWithChildren> = ({ children }) => {
   const router = useRouter();
@@ -13,18 +17,12 @@ const ItemDetailsProvider: FunctionComponent<React.PropsWithChildren> = ({ child
 
   const metadataQuery = useCollectiblesMetadataQuery(ready);
   const itemQuery = useItemQuery(isBundle, id, ready && id !== '');
-
-  const { refetch: refetchMetadata } = metadataQuery;
-  const { refetch: refetchItem } = itemQuery;
-  const refreshItemDetails = useCallback(() => {
-    void refetchMetadata();
-    void refetchItem();
-  }, [refetchMetadata, refetchItem]);
+  const refreshItemDetails = useRefreshItemDetails();
 
   const contextValue = useMemo(
     () => ({
       isLoadingItem: metadataQuery.isPending || itemQuery.isPending,
-      isErrorLoadingItem: itemQuery.data === null,
+      isErrorLoadingItem: itemQuery.isError || itemQuery.data === null,
       refreshItemDetails,
       collectiblesMetadata: metadataQuery.data,
       marketplaceItemDetails: itemQuery.data,
@@ -32,6 +30,7 @@ const ItemDetailsProvider: FunctionComponent<React.PropsWithChildren> = ({ child
     [
       metadataQuery.isPending,
       itemQuery.isPending,
+      itemQuery.isError,
       refreshItemDetails,
       metadataQuery.data,
       itemQuery.data,

@@ -1,11 +1,14 @@
-import { skipToken, useQuery } from '@tanstack/react-query';
+import { useCallback } from 'react';
+import { skipToken, useQuery, useQueryClient } from '@tanstack/react-query';
 import itemconfigurationClient from '@modules/clients/itemconfiguration';
 import unifiedLoggerClient from '@modules/eventStream/unifiedLoggerClient';
 
 const collectiblesMetadataQueryKey = ['itemConfiguration', 'collectiblesMetadata'] as const;
 
+const itemQueryKeyPrefix = ['itemConfiguration', 'item'] as const;
+
 const getItemQueryKey = (isBundle: boolean, id: string) =>
-  ['itemConfiguration', 'item', isBundle, id] as const;
+  [...itemQueryKeyPrefix, isBundle, id] as const;
 
 const logLoadFailure = (failedCall: string, error: unknown) => {
   unifiedLoggerClient.logErrorEvent({
@@ -49,4 +52,12 @@ export function useItemQuery(isBundle: boolean, id: string, enabled: boolean) {
       : skipToken,
     gcTime: 0,
   });
+}
+
+export function useRefreshItemDetails() {
+  const queryClient = useQueryClient();
+  return useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: collectiblesMetadataQueryKey, exact: true });
+    void queryClient.invalidateQueries({ queryKey: itemQueryKeyPrefix });
+  }, [queryClient]);
 }
