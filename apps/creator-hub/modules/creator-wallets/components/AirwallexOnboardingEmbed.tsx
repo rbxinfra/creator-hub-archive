@@ -285,17 +285,17 @@ const AirwallexOnboardingEmbed = ({
   if (state === 'error') {
     return (
       <div className='flex width-full justify-center'>
-        <div className='flex width-full max-width-[536px] flex-col items-center padding-top-[160px]'>
+        <div className='flex width-full max-width-[536px] flex-col items-center padding-top-[var(--size-2400)]'>
           <div className='margin-bottom-large flex width-full flex-col items-center'>
             <Icon
               name='icon-regular-triangle-exclamation'
-              className='content-emphasis margin-bottom-large size-[48px]'
+              className='content-emphasis margin-bottom-large !size-2400'
             />
             <div className='flex width-full flex-col items-center'>
               <span className='text-heading-medium content-emphasis margin-bottom-small text-align-x-center'>
                 {translateDescriptor(Copy.ErrorTitle)}
               </span>
-              <span className='text-body-large content-emphasis text-align-x-center'>
+              <span className='text-body-large content-default text-align-x-center'>
                 {translateDescriptor(mode === 'kyc' ? Copy.KycErrorBody : Copy.RfiErrorBody)}
               </span>
             </div>

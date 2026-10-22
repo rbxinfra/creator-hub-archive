@@ -1304,6 +1304,9 @@
 .\!margin-left-auto {
   margin-left: auto !important;
 }
+.margin-bottom-\[-12px\] {
+  margin-bottom: -12px;
+}
 .margin-bottom-\[0\.35em\] {
   margin-bottom: 0.35em;
 }
@@ -1803,6 +1806,10 @@
 .\!size-1800 {
   width: var(--size-1800) !important;
   height: var(--size-1800) !important;
+}
+.\!size-2400 {
+  width: var(--size-2400) !important;
+  height: var(--size-2400) !important;
 }
 .\!size-500 {
   width: var(--size-500) !important;
@@ -3376,6 +3383,10 @@
   padding-top: var(--padding-xsmall) !important;
   padding-bottom: var(--padding-xsmall) !important;
 }
+.padding-x-\[28px\] {
+  padding-left: 28px;
+  padding-right: 28px;
+}
 .padding-x-\[48px\] {
   padding-left: 48px;
   padding-right: 48px;
@@ -3640,6 +3651,9 @@
 .padding-top-\[var\(--size-150\)\] {
   padding-top: var(--size-150);
 }
+.padding-top-\[var\(--size-2400\)\] {
+  padding-top: var(--size-2400);
+}
 .padding-top-\[var\(--size-350\)\] {
   padding-top: var(--size-350);
 }
@@ -3801,9 +3815,6 @@
 }
 .\!content-inherit {
   color: inherit !important;
-}
-.\!content-link {
-  color: var(--color-content-link) !important;
 }
 .\!content-muted {
   color: var(--color-content-muted) !important;

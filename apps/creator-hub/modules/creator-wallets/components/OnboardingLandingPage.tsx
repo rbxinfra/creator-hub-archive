@@ -24,6 +24,7 @@ import useTranslationWrapper from '@modules/analytics-translations/useTranslatio
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import TranslationNamespace from '@modules/miscellaneous/localization/enums/TranslationNamespace';
 import { getUrl } from '@modules/miscellaneous/urls/www';
+import AirwallexDisclosure from './AirwallexDisclosure';
 import ChildAgeBlockDialog from './ChildAgeBlockDialog';
 import ContinueApplicationDialog from './ContinueApplicationDialog';
 import MinorParentSetupDialog from './MinorParentSetupDialog';
@@ -376,9 +377,22 @@ const OnboardingLandingPage = ({
             translationKey('Faq.Eligibility.Question', TranslationNamespace.Wallet),
           ),
           answer: tPendingTranslation(
-            "Roblox Wallets are rolling out gradually. If you're eligible, you'll see the option to set one up right here.",
-            'Answer explaining current Roblox Wallet eligibility.',
-            translationKey('Faq.Eligibility.RobloxWalletAnswer', TranslationNamespace.Wallet),
+            'Roblox Wallet is currently open to U.S. residents who are 18 or older and earn as independent creators (sole proprietors). Groups and incorporated businesses, like LLCs, can’t open one yet. We’re rolling out in waves, so you’ll get a notification when it’s your turn.',
+            'Answer explaining who can open a Roblox Wallet today.',
+            translationKey('Faq.Eligibility.SoleProprietorAnswer', TranslationNamespace.Wallet),
+          ),
+        },
+        {
+          key: 'optional',
+          question: tPendingTranslation(
+            'Do I have to open a Roblox Wallet?',
+            'Frequently asked question about whether opening a Roblox Wallet is required.',
+            translationKey('Faq.Optional.OpenWalletQuestion', TranslationNamespace.Wallet),
+          ),
+          answer: tPendingTranslation(
+            'No. If you don’t open a Wallet, you keep earning Robux the same way you do today. We do plan to retire DevEx in the U.S. in mid-2027, and after that, Earned Robux can’t be exchanged for USD. We’ll share the exact date well ahead of time. Once you open a Wallet, all new sales will be paid out in USD, every business day.',
+            'Answer explaining that Roblox Wallet is optional and that DevEx will be retired in the U.S.',
+            translationKey('Faq.Optional.DevExRetirementAnswer', TranslationNamespace.Wallet),
           ),
         },
         {
@@ -389,48 +403,35 @@ const OnboardingLandingPage = ({
             translationKey('Faq.ExistingRobux.Question', TranslationNamespace.Wallet),
           ),
           answer: tPendingTranslation(
-            "Your existing Robux balance stays exactly where it is — setting up a Roblox Wallet doesn't move or change it.",
-            'Answer explaining how wallet setup affects existing Robux.',
-            translationKey('Faq.ExistingRobux.RobloxWalletAnswer', TranslationNamespace.Wallet),
+            'It stays in your account as Robux. You can keep exchanging it through DevEx under today’s rules, including the 30,000 Earned Robux minimum, until DevEx ends. Because you stop earning Robux once you open a Wallet, that balance won’t grow. The exception to this is sales already pending when you open your Wallet - these will be paid out in Robux. Only new sales after having a Wallet are paid out in USD.',
+            'Answer explaining what happens to Robux earned before opening a Roblox Wallet.',
+            translationKey('Faq.ExistingRobux.DevExBalanceAnswer', TranslationNamespace.Wallet),
           ),
         },
         {
-          key: 'optional',
+          key: 'groupEarnings',
           question: tPendingTranslation(
-            'Do I have to switch?',
-            'Frequently asked question about whether Roblox Wallet is optional.',
-            translationKey('Faq.Optional.Question', TranslationNamespace.Wallet),
+            'What if most of my earnings are in a group?',
+            'Frequently asked question about creators whose earnings are mostly in a group.',
+            translationKey('Faq.GroupEarnings.Question', TranslationNamespace.Wallet),
           ),
           answer: tPendingTranslation(
-            "No. Roblox Wallets are optional, and you can keep using DevEx for as long as it's available.",
-            'Answer explaining that Roblox Wallet is optional.',
-            translationKey('Faq.Optional.RobloxWalletAnswer', TranslationNamespace.Wallet),
+            'Groups can’t open their own Wallet yet, so your group keeps earning Robux and paying people the same way it does today. When your group pays you after you open a Wallet, the money arrives in your Wallet as USD after a hold. The same goes for anyone on your team who has a Wallet, and everyone else still gets Robux. Wallets for groups and businesses are coming soon.',
+            'Answer explaining how group earnings and payouts work with Roblox Wallet.',
+            translationKey('Faq.GroupEarnings.Answer', TranslationNamespace.Wallet),
           ),
         },
         {
-          key: 'groupPayments',
+          key: 'moneySafety',
           question: tPendingTranslation(
-            'How does this affect paying my group or team?',
-            'Frequently asked question about group and team payments.',
-            translationKey('Faq.GroupPayments.Question', TranslationNamespace.Wallet),
+            'Is my money safe?',
+            'Frequently asked question about the safety of money in a Roblox Wallet.',
+            translationKey('Faq.MoneySafety.Question', TranslationNamespace.Wallet),
           ),
           answer: tPendingTranslation(
-            'Group and team payouts continue to work the way they do today. More tools for splitting payments are coming soon.',
-            'Answer explaining how Roblox Wallet affects group and team payments.',
-            translationKey('Faq.GroupPayments.Answer', TranslationNamespace.Wallet),
-          ),
-        },
-        {
-          key: 'devexSunset',
-          question: tPendingTranslation(
-            'When is DevEx going away?',
-            'Frequently asked question about the future of DevEx.',
-            translationKey('Faq.DevExSunset.Question', TranslationNamespace.Wallet),
-          ),
-          answer: tPendingTranslation(
-            "DevEx isn't going away right now. We'll give plenty of notice before making any changes.",
-            'Answer explaining the current future of DevEx.',
-            translationKey('Faq.DevExSunset.Answer', TranslationNamespace.Wallet),
+            'Your Wallet is provided by our financial partner, Airwallex US, LLC, a licensed money transmitter. To protect your balance, 2-step verification has to be on before you can get paid or withdraw, and risky withdrawals trigger an extra security check. If your Roblox account is ever suspended or banned, money in your balances stays available for you to withdraw.',
+            'Answer explaining how money in a Roblox Wallet is protected.',
+            translationKey('Faq.MoneySafety.Answer', TranslationNamespace.Wallet),
           ),
         },
       ] satisfies FaqItem[],
@@ -589,14 +590,7 @@ const OnboardingLandingPage = ({
                 {copy.rows.map((row) => (
                   <TableRow key={row.key}>
                     <TableHeaderCell scope='row'>
-                      <span className='flex items-center gap-small'>
-                        <span className='text-title-medium content-emphasis'>{row.title}</span>
-                        <Icon
-                          name='icon-regular-circle-i'
-                          size='Medium'
-                          className='content-emphasis'
-                        />
-                      </span>
+                      <span className='text-title-medium content-emphasis'>{row.title}</span>
                     </TableHeaderCell>
                     <TableCell align='center'>{row.devex}</TableCell>
                     <TableCell align='center' className='bg-shift-100'>
@@ -673,6 +667,9 @@ const OnboardingLandingPage = ({
         onPrimaryAction={handleSetUp}
         announcementLabel={copy.viewAnnouncement}
       />
+      <div className={styles.disclosure}>
+        <AirwallexDisclosure paddingTopClassName='padding-top-xxlarge' />
+      </div>
 
       <MinorParentSetupDialog
         open={isMinorDialogOpen}

@@ -4,6 +4,7 @@ import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import TranslationNamespace from '@modules/miscellaneous/localization/enums/TranslationNamespace';
+import AirwallexDisclosure from '../AirwallexDisclosure';
 
 export interface OnboardingStepLayoutProps {
   title: string;
@@ -71,8 +72,8 @@ const OnboardingStepLayout = ({
   }
 
   return (
-    <div className='flex justify-center padding-xxlarge width-full'>
-      <div className='flex flex-col gap-[48px] width-full max-width-[560px]'>
+    <div className='flex flex-col items-center width-full min-height-full'>
+      <div className='flex flex-col gap-[48px] width-full max-width-[560px] padding-xxlarge'>
         <div className='flex flex-col gap-xlarge'>
           <div className='flex flex-col'>
             <h1 className='text-heading-small content-emphasis margin-none padding-bottom-xsmall'>
@@ -108,6 +109,9 @@ const OnboardingStepLayout = ({
             </Button>
           </div>
         </div>
+      </div>
+      <div className='width-full margin-top-auto'>
+        <AirwallexDisclosure />
       </div>
     </div>
   );

@@ -40,7 +40,7 @@ const AccountTypeStep = ({ onContinue, onCancel }: AccountTypeStepProps) => {
         translationKey('Heading.WalletAccountType', TranslationNamespace.Wallet),
       ),
       description: tPendingTranslation(
-        'The Roblox Wallet is currently available to individual creators (sole proprietors) in the U.S. who are 18 or older. If you’re not eligible yet, check back as Roblox Wallets is rolled out to more users.',
+        'The Roblox Wallet is currently available to individual creators (sole proprietors) in the U.S. who are 18 or older. If you’re not eligible yet, check back as Roblox Wallet is rolled out to more users.',
         'Explains who can choose an account type during Roblox Wallet setup.',
         translationKey('Description.WalletAccountType', TranslationNamespace.Wallet),
       ),

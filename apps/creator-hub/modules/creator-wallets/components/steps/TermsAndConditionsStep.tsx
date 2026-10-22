@@ -8,17 +8,20 @@ import {
   AirwallexConnectedAccountAgreementVersion,
   CreatorWalletTermsVersion,
 } from '../../consts/onboardingTerms';
+import {
+  AirwallexConnectedAccountAgreementUrl,
+  AirwallexPrivacyPolicyUrl,
+  CreatorWalletTermsUrl,
+  RobloxPrivacyPolicyUrl,
+} from '../../consts/walletLegalLinks';
 import { useAcceptOnboardingTerms } from '../../hooks/useCreatorWalletsApi';
 import OnboardingStepLayout from './OnboardingStepLayout';
-import TermsDocumentDialog from './TermsDocumentDialog';
 
 interface TermsAndConditionsStepProps {
   onBack: () => void;
   onContinue: () => void;
   onCancel: () => void;
 }
-
-type TermsDocument = 'creatorWalletTerms' | 'connectedAccountAgreement';
 
 interface TermsCheckboxProps {
   isChecked: boolean;
@@ -48,19 +51,23 @@ const TermsCheckbox = ({ isChecked, onCheckedChange, label }: TermsCheckboxProps
   );
 };
 
+const renderDocumentLink = (href: string) => (chunks: ReactNode) => (
+  <Link
+    href={href}
+    target='_blank'
+    rel='noreferrer'
+    variant='Inline'
+    underline='always'
+    isExternal={false}>
+    {chunks}
+  </Link>
+);
+
 const TermsAndConditionsStep = ({ onBack, onContinue, onCancel }: TermsAndConditionsStepProps) => {
   const { tPendingTranslation, tPendingHtmlTranslation } = useTranslationWrapper(useTranslation());
   const acceptTerms = useAcceptOnboardingTerms();
   const [hasAcceptedWalletTerms, setHasAcceptedWalletTerms] = useState(false);
   const [hasAcceptedAgreement, setHasAcceptedAgreement] = useState(false);
-  const [openDocument, setOpenDocument] = useState<TermsDocument | null>(null);
-  const openWalletTerms = useCallback(() => setOpenDocument('creatorWalletTerms'), []);
-  const openAgreement = useCallback(() => setOpenDocument('connectedAccountAgreement'), []);
-  const handleDialogOpenChange = useCallback((isOpen: boolean) => {
-    if (!isOpen) {
-      setOpenDocument(null);
-    }
-  }, []);
   const copy = useMemo(
     () => ({
       title: tPendingTranslation(
@@ -69,64 +76,46 @@ const TermsAndConditionsStep = ({ onBack, onContinue, onCancel }: TermsAndCondit
         translationKey('Heading.WalletTermsAndConditions', TranslationNamespace.Wallet),
       ),
       description: tPendingTranslation(
-        'Please review and accept the terms to continue setting up Roblox Wallet.',
-        'Introduces the documents the creator accepts during Roblox Wallet setup.',
-        translationKey('Description.WalletTermsAndConditions', TranslationNamespace.Wallet),
-      ),
-      close: tPendingTranslation(
-        'Close',
-        'Button that closes a Roblox Wallet terms document.',
-        translationKey('Action.CloseWalletTermsDocument', TranslationNamespace.Wallet),
-      ),
-      walletTermsTitle: tPendingTranslation(
-        'Creator Wallet Terms',
-        'Title of the Creator Wallet Terms document.',
-        translationKey('Heading.CreatorWalletTerms', TranslationNamespace.Wallet),
-      ),
-      walletTermsBody: tPendingTranslation(
-        'The Creator Wallet Terms will be available here soon.',
-        'Placeholder shown until the Creator Wallet Terms document is published.',
-        translationKey('Description.CreatorWalletTermsPlaceholder', TranslationNamespace.Wallet),
-      ),
-      agreementTitle: tPendingTranslation(
-        'Airwallex Connected Account Agreement',
-        'Title of the Airwallex Connected Account Agreement document.',
-        translationKey('Heading.AirwallexAccountAgreement', TranslationNamespace.Wallet),
-      ),
-      agreementBody: tPendingTranslation(
-        'The Airwallex Connected Account Agreement will be available here soon.',
-        'Placeholder shown until the Airwallex Connected Account Agreement is published.',
-        translationKey('Description.AirwallexAgreementPlaceholder', TranslationNamespace.Wallet),
+        'By clicking “Continue”, I agree to the following terms and conditions and to provide additional information in order to complete my application to open a Roblox Wallet.',
+        'Introduces the documents the creator agrees to in the Roblox Wallet setup terms step.',
+        translationKey('Description.WalletTermsAgreement', TranslationNamespace.Wallet),
       ),
     }),
     [tPendingTranslation],
   );
-  const renderDocumentLink = useCallback(
-    (onOpen: () => void) => (chunks: ReactNode) => (
-      <Link
-        as='button'
-        type='button'
-        variant='Inline'
-        underline='always'
-        isExternal={false}
-        className='!content-link'
-        onClick={onOpen}>
-        {chunks}
-      </Link>
-    ),
-    [],
-  );
   const walletTermsLabel = tPendingHtmlTranslation(
-    'I have read and agree to the {linkStart}Creator Wallet Terms{linkEnd}.',
-    'Checkbox label accepting the Creator Wallet Terms; the link opens the document.',
-    translationKey('Label.AcceptCreatorWalletTerms', TranslationNamespace.Wallet),
-    [{ opening: 'linkStart', closing: 'linkEnd', content: renderDocumentLink(openWalletTerms) }],
+    'I have read and agree to the {linkStart}Creator Wallet Terms{linkEnd} and {privacyLinkStart}Roblox Privacy Policy{privacyLinkEnd}.',
+    'Checkbox label accepting the Creator Wallet Terms and Roblox Privacy Policy; each name links to its document.',
+    translationKey('Label.AcceptCreatorWalletTermsAndPrivacy', TranslationNamespace.Wallet),
+    [
+      {
+        opening: 'linkStart',
+        closing: 'linkEnd',
+        content: renderDocumentLink(CreatorWalletTermsUrl),
+      },
+      {
+        opening: 'privacyLinkStart',
+        closing: 'privacyLinkEnd',
+        content: renderDocumentLink(RobloxPrivacyPolicyUrl),
+      },
+    ],
   );
   const agreementLabel = tPendingHtmlTranslation(
-    'I have read and agree to the {linkStart}Airwallex Connected Account Agreement{linkEnd}.',
-    'Checkbox label accepting the Airwallex Connected Account Agreement; the link opens it.',
-    translationKey('Label.AcceptAirwallexAgreement', TranslationNamespace.Wallet),
-    [{ opening: 'linkStart', closing: 'linkEnd', content: renderDocumentLink(openAgreement) }],
+    'I have read and agree to the {linkStart}Airwallex Connected Account Agreement{linkEnd} and {privacyLinkStart}Airwallex Privacy Policy{privacyLinkEnd}.',
+    'Checkbox label accepting the Airwallex Connected Account Agreement and Airwallex Privacy Policy; each name links to its document.',
+    translationKey('Label.AcceptAirwallexAgreementAndPrivacy', TranslationNamespace.Wallet),
+    [
+      {
+        opening: 'linkStart',
+        closing: 'linkEnd',
+        content: renderDocumentLink(AirwallexConnectedAccountAgreementUrl),
+      },
+      {
+        opening: 'privacyLinkStart',
+        closing: 'privacyLinkEnd',
+        content: renderDocumentLink(AirwallexPrivacyPolicyUrl),
+      },
+    ],
   );
   const { mutate } = acceptTerms;
   const handleContinue = useCallback(() => {
@@ -161,20 +150,6 @@ const TermsAndConditionsStep = ({ onBack, onContinue, onCancel }: TermsAndCondit
           label={agreementLabel}
         />
       </div>
-      <TermsDocumentDialog
-        open={openDocument === 'creatorWalletTerms'}
-        onOpenChange={handleDialogOpenChange}
-        title={copy.walletTermsTitle}
-        body={copy.walletTermsBody}
-        closeLabel={copy.close}
-      />
-      <TermsDocumentDialog
-        open={openDocument === 'connectedAccountAgreement'}
-        onOpenChange={handleDialogOpenChange}
-        title={copy.agreementTitle}
-        body={copy.agreementBody}
-        closeLabel={copy.close}
-      />
     </OnboardingStepLayout>
   );
 };

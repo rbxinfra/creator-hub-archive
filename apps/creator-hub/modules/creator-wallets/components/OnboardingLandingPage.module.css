@@ -13,16 +13,24 @@
 }
 
 /* The page scroll container pads by 32px (20px below 601px) and clips horizontal overflow, so the
-   banner bleeds by exactly that gutter to keep its own padding visible on both sides. */
-.draftBanner {
+   banner and disclosure bleed by exactly that gutter to keep their own padding visible. */
+.draftBanner,
+.disclosure {
   --page-gutter: 32px;
   margin-left: calc(var(--page-gutter) * -1);
   margin-right: calc(var(--page-gutter) * -1);
   width: calc(100% + var(--page-gutter) * 2);
 }
 
+/* The affixed banner is sticky at Foundation's z-index 1; the doubled class outranks that so
+   the banner stays above the panels it scrolls over. */
+.draftBanner.draftBanner {
+  z-index: 2;
+}
+
 @media (max-width: 600.95px) {
-  .draftBanner {
+  .draftBanner,
+  .disclosure {
     --page-gutter: 20px;
   }
 }
@@ -33,6 +41,8 @@
   align-items: center;
   background: #101116;
   display: flex;
+  /* Keeps the panel content's z-index from competing with the sticky draft banner. */
+  isolation: isolate;
   justify-content: center;
   margin-left: -48px;
   margin-right: -48px;
