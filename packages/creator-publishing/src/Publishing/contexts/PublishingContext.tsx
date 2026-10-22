@@ -45,11 +45,14 @@ import {
   type TPublishingPlatform,
 } from '../../telemetry/publishingEvents';
 import { usePublishingTelemetry } from '../../telemetry/PublishingTelemetryContext';
+import { getHttpStatusFallbackTranslationKey } from '../../utils/getHttpStatusFallbackTranslationKey';
 import {
   getAgeVerificationUrl,
   getIdVerificationUrl,
   type TAgeVerificationMethod,
 } from '../age-verification/getAgeVerificationUrl';
+import { getHostedVerificationQrUrl } from '../age-verification/getVerificationQrUrl';
+import { startPersonaVerificationSession } from '../age-verification/startPersonaVerificationSession';
 import {
   AgeVerificationPollingStopReason,
   type TAgeVerificationPollingStopReason,
@@ -206,6 +209,9 @@ export type TPublishingFlow = {
     isInvitingEarlyTesters: boolean;
     isAgeVerificationPolling: boolean;
     verificationMethod: TAgeVerificationMethod;
+    verificationQrUrl: string | undefined;
+    verificationSessionFailed: boolean;
+    isWwwFallback: boolean;
     isUnrated: boolean;
     publishErrorKey: string | undefined;
   };
@@ -220,6 +226,8 @@ export type TPublishingFlow = {
     renderAudienceReach: TPublishingAudienceReachRenderer | undefined;
   };
 };
+
+type TAgeVerificationOrigin = 'invite' | 'publish' | 'identity';
 
 const AgeVerificationOperationStatus = {
   [AgeVerificationPollingStopReason.Verified]: PublishingOperationStatus.Success,
@@ -304,9 +312,8 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
   const canSkipAgeVerification =
     skipAgeVerification ||
     (ageVerification.status !== undefined && ageVerification.status !== false);
-  const [ageVerificationOrigin, setAgeVerificationOrigin] = useState<
-    'invite' | 'publish' | 'identity'
-  >('publish');
+  const [ageVerificationOrigin, setAgeVerificationOrigin] =
+    useState<TAgeVerificationOrigin>('publish');
   const [verificationMethod, setVerificationMethod] =
     useState<TAgeVerificationMethod>(defaultVerificationMethod);
   const [ageVerificationBaseDestination, setAgeVerificationBaseDestination] =
@@ -351,6 +358,11 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
   const gameDetailsOperationStartedAt = useRef<number | null>(null);
   const publishOperationStartedAt = useRef<number | null>(null);
   const ageVerificationOperationStartedAt = useRef<number | null>(null);
+  const verificationPollActiveRef = useRef(false);
+  const verificationAttemptRef = useRef(0);
+  const [verificationQrUrl, setVerificationQrUrl] = useState<string | undefined>();
+  const [verificationSessionFailed, setVerificationSessionFailed] = useState(false);
+  const [isWwwFallback, setIsWwwFallback] = useState(false);
   const publishAwaitingAgeVerification = useRef(false);
   const hasCompletedFlow = useRef(false);
   const hasExitedFlow = useRef(false);
@@ -510,6 +522,143 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
     setState({ step: 'status', editor: 'closed' });
   }, [telemetry]);
 
+  const beginAgeVerificationPolling = useCallback(
+    (method: TAgeVerificationMethod, origin: TAgeVerificationOrigin) => {
+      const startedAt = Date.now();
+      ageVerificationOperationStartedAt.current = startedAt;
+      startOperation(PublishingOperation.FacialAgeEstimation);
+      ageVerification.startPolling({
+        idVerificationUserId:
+          method === 'id' && experienceOwnerId !== undefined ? experienceOwnerId : undefined,
+        onStopped: (reason) => {
+          verificationPollActiveRef.current = false;
+          if (ageVerificationOperationStartedAt.current !== startedAt) {
+            return;
+          }
+          completeOperation(
+            PublishingOperation.FacialAgeEstimation,
+            startedAt,
+            AgeVerificationOperationStatus[reason],
+          );
+          ageVerificationOperationStartedAt.current = null;
+          if (reason !== AgeVerificationPollingStopReason.Verified) {
+            return;
+          }
+
+          // Keep the screen in a publishing state from verification through publication.
+          setIsPublishing(true);
+          void (async () => {
+            if (origin === 'identity') {
+              await Promise.all([
+                refreshVerificationStatus(queryClient, universeId),
+                onIdentityVerified(),
+              ]);
+              if (!isMounted.current) {
+                return;
+              }
+              telemetry.logStepViewed({ step: PublishingStep.Initial });
+              setState({ step: 'status', editor: 'closed' });
+              return;
+            }
+
+            const ageStatus = await queryClient.fetchQuery({
+              ...getUniverseAgeEstimationStatusQueryOptions(universeId),
+              staleTime: 0,
+            });
+
+            if (!isMounted.current) {
+              return;
+            }
+            if (origin === 'invite') {
+              if (ageStatus.canInvitePlaytesters) {
+                setState({ step: 'invite', editor: 'closed' });
+                return;
+              }
+              telemetry.logStepViewed({ step: PublishingStep.Initial });
+              setPublishErrorKey(InviteAgeRequirementTranslationKey);
+              setState({ step: 'status', editor: 'closed' });
+              return;
+            }
+
+            try {
+              publishAwaitingAgeVerification.current = false;
+              await updateAudience(releaseTypeToAudiences('Public'));
+              await activateUniverse();
+              completePublishOperation(PublishingOperationStatus.Success);
+              finishFlow();
+            } catch (error) {
+              completePublishOperation(PublishingOperationStatus.Failure);
+              if (isMounted.current) {
+                setPublishErrorKey(getPublishErrorTranslationKey(error));
+                if (hasCompletedQuestionnaire) {
+                  telemetry.logStepViewed({ step: PublishingStep.Initial });
+                  setState({ step: 'status', editor: 'closed' });
+                }
+              }
+            }
+          })().finally(() => {
+            if (isMounted.current) {
+              setIsPublishing(false);
+            }
+          });
+        },
+      });
+    },
+    [
+      activateUniverse,
+      ageVerification,
+      completeOperation,
+      completePublishOperation,
+      experienceOwnerId,
+      finishFlow,
+      hasCompletedQuestionnaire,
+      onIdentityVerified,
+      queryClient,
+      startOperation,
+      telemetry,
+      universeId,
+      updateAudience,
+    ],
+  );
+
+  const startAgeVerification = useCallback(
+    (method: TAgeVerificationMethod, origin: TAgeVerificationOrigin) => {
+      if (verificationPollActiveRef.current || isAgeVerificationBlocked) {
+        return;
+      }
+      const attempt = verificationAttemptRef.current + 1;
+      verificationAttemptRef.current = attempt;
+      const fail = (error?: unknown) => {
+        if (!isMounted.current || verificationAttemptRef.current !== attempt) {
+          return;
+        }
+        setVerificationSessionFailed(true);
+        setIsWwwFallback(false);
+        setPublishErrorKey(getHttpStatusFallbackTranslationKey(error));
+      };
+      setVerificationSessionFailed(false);
+      setIsWwwFallback(false);
+      setVerificationQrUrl(undefined);
+      void startPersonaVerificationSession(method)
+        .then((session) => {
+          if (!isMounted.current || verificationAttemptRef.current !== attempt) {
+            return;
+          }
+          const qrUrl = getHostedVerificationQrUrl(session.verificationLink);
+          if ((session.daysUntilNextVerification ?? 0) > 0 || qrUrl === undefined) {
+            fail();
+            return;
+          }
+          verificationPollActiveRef.current = true;
+          setVerificationQrUrl(qrUrl);
+          onStartAgeVerification();
+          beginAgeVerificationPolling(method, origin);
+        })
+        .catch(fail);
+    },
+    [beginAgeVerificationPolling, isAgeVerificationBlocked, onStartAgeVerification],
+  );
+
   const finishOrVerifyAge = useCallback(() => {
     if (!isMounted.current) {
       return;
@@ -530,11 +679,13 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
     setAgeVerificationOrigin('publish');
     telemetry.logStepViewed({ step: PublishingStep.FacialAgeEstimation });
     setState({ step: 'ageVerification', editor: 'closed' });
+    startAgeVerification(defaultVerificationMethod, 'publish');
   }, [
     canSkipAgeVerification,
     defaultVerificationMethod,
     finishFlow,
     isUnpublished,
+    startAgeVerification,
     state.step,
     telemetry,
   ]);
@@ -728,6 +879,11 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
 
   const handleBackFromAgeVerification = useCallback(() => {
     ageVerification.stopPolling();
+    verificationAttemptRef.current += 1;
+    verificationPollActiveRef.current = false;
+    setVerificationQrUrl(undefined);
+    setVerificationSessionFailed(false);
+    setIsWwwFallback(false);
     if (publishOperationStartedAt.current !== null) {
       completePublishOperation(PublishingOperationStatus.Failure);
     }
@@ -754,114 +910,35 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
 
   const handleContinueAgeVerification = useCallback(() => {
     telemetry.logActionClicked(PublishingAction.Continue);
-    // Stop any in-flight poll so a Continue retry attaches fresh callbacks instead of no-op'ing.
-    ageVerification.stopPolling();
     setPublishErrorKey(undefined);
-    // Studio's WebView cannot host the camera flow, so verification always opens in the browser.
-    window.open(
-      verificationMethod === 'id' ? getIdVerificationUrl() : getAgeVerificationUrl(),
-      '_blank',
-      'noopener,noreferrer',
-    );
-    onStartAgeVerification();
-
-    const startedAt = Date.now();
-    ageVerificationOperationStartedAt.current = startedAt;
-    startOperation(PublishingOperation.FacialAgeEstimation);
-    ageVerification.startPolling({
-      idVerificationUserId:
-        verificationMethod === 'id' && experienceOwnerId !== undefined
-          ? experienceOwnerId
-          : undefined,
-      onStopped: (reason) => {
-        if (ageVerificationOperationStartedAt.current !== startedAt) {
-          return;
-        }
-        completeOperation(
-          PublishingOperation.FacialAgeEstimation,
-          startedAt,
-          AgeVerificationOperationStatus[reason],
-        );
-        ageVerificationOperationStartedAt.current = null;
-        if (reason !== AgeVerificationPollingStopReason.Verified) {
-          return;
-        }
-
-        // Keep Continue loading from verification through publication.
-        setIsPublishing(true);
-        void (async () => {
-          if (ageVerificationOrigin === 'identity') {
-            await Promise.all([
-              refreshVerificationStatus(queryClient, universeId),
-              onIdentityVerified(),
-            ]);
-            if (!isMounted.current) {
-              return;
-            }
-            telemetry.logStepViewed({ step: PublishingStep.Initial });
-            setState({ step: 'status', editor: 'closed' });
-            return;
-          }
-
-          const ageStatus = await queryClient.fetchQuery({
-            ...getUniverseAgeEstimationStatusQueryOptions(universeId),
-            staleTime: 0,
-          });
-
-          if (!isMounted.current) {
-            return;
-          }
-          if (ageVerificationOrigin === 'invite') {
-            if (ageStatus.canInvitePlaytesters) {
-              setState({ step: 'invite', editor: 'closed' });
-              return;
-            }
-            telemetry.logStepViewed({ step: PublishingStep.Initial });
-            setPublishErrorKey(InviteAgeRequirementTranslationKey);
-            setState({ step: 'status', editor: 'closed' });
-            return;
-          }
-
-          try {
-            publishAwaitingAgeVerification.current = false;
-            await updateAudience(releaseTypeToAudiences('Public'));
-            await activateUniverse();
-            completePublishOperation(PublishingOperationStatus.Success);
-            finishFlow();
-          } catch (error) {
-            completePublishOperation(PublishingOperationStatus.Failure);
-            if (isMounted.current) {
-              setPublishErrorKey(getPublishErrorTranslationKey(error));
-              if (hasCompletedQuestionnaire) {
-                telemetry.logStepViewed({ step: PublishingStep.Initial });
-                setState({ step: 'status', editor: 'closed' });
-              }
-            }
-          }
-        })().finally(() => {
-          if (isMounted.current) {
-            setIsPublishing(false);
-          }
-        });
-      },
-    });
+    if (verificationSessionFailed) {
+      if (verificationPollActiveRef.current || isAgeVerificationBlocked) {
+        return;
+      }
+      ageVerification.stopPolling();
+      window.open(
+        verificationMethod === 'id' ? getIdVerificationUrl() : getAgeVerificationUrl(),
+        '_blank',
+        'noopener,noreferrer',
+      );
+      setVerificationSessionFailed(false);
+      setIsWwwFallback(true);
+      verificationPollActiveRef.current = true;
+      onStartAgeVerification();
+      beginAgeVerificationPolling(verificationMethod, ageVerificationOrigin);
+      return;
+    }
+    startAgeVerification(verificationMethod, ageVerificationOrigin);
   }, [
-    activateUniverse,
     ageVerification,
     ageVerificationOrigin,
-    completeOperation,
-    completePublishOperation,
-    experienceOwnerId,
-    finishFlow,
+    beginAgeVerificationPolling,
+    isAgeVerificationBlocked,
     onStartAgeVerification,
-    onIdentityVerified,
-    hasCompletedQuestionnaire,
-    queryClient,
-    startOperation,
+    startAgeVerification,
     telemetry,
-    universeId,
-    updateAudience,
     verificationMethod,
+    verificationSessionFailed,
   ]);
 
   const handleEditGameDetails = useCallback(() => {
@@ -878,10 +955,17 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
       setAgeVerificationOrigin('invite');
       telemetry.logStepViewed({ step: PublishingStep.FacialAgeEstimation });
       setState({ step: 'ageVerification', editor: 'closed' });
+      startAgeVerification(defaultVerificationMethod, 'invite');
       return;
     }
     setState({ step: 'invite', editor: 'closed' });
-  }, [ageVerification.status, defaultVerificationMethod, isUnpublished, telemetry]);
+  }, [
+    ageVerification.status,
+    defaultVerificationMethod,
+    isUnpublished,
+    startAgeVerification,
+    telemetry,
+  ]);
 
   const handleInviteToPlaytest = useCallback(() => {
     telemetry.logActionClicked(PublishingAction.InvitePlaytesters);
@@ -982,8 +1066,9 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
       setPublishErrorKey(undefined);
       telemetry.logStepViewed({ step: PublishingStep.FacialAgeEstimation });
       setState({ step: 'ageVerification', editor: 'closed' });
+      startAgeVerification(method, 'identity');
     },
-    [isUnpublished, telemetry],
+    [isUnpublished, startAgeVerification, telemetry],
   );
 
   const handleOpenQuestionnaireForRating = useCallback(() => {
@@ -1140,6 +1225,9 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
         isInvitingEarlyTesters: ageVerificationOrigin === 'invite',
         isAgeVerificationPolling: ageVerification.isPolling,
         verificationMethod,
+        verificationQrUrl,
+        verificationSessionFailed,
+        isWwwFallback,
         isUnrated,
         publishErrorKey,
       },
@@ -1197,6 +1285,9 @@ export const PublishingProvider: FunctionComponent<TPublishingProviderProps> = (
       renderAudienceReach,
       renderQuestionnaire,
       releaseType,
+      verificationQrUrl,
+      verificationSessionFailed,
+      isWwwFallback,
       state,
       universeId,
       verificationMethod,

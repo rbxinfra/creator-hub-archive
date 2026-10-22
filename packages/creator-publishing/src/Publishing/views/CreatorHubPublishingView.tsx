@@ -296,6 +296,9 @@ const CreatorHubPublishingView: FunctionComponent = () => {
         isInvitingEarlyTesters={configuration.isInvitingEarlyTesters}
         publishErrorKey={configuration.publishErrorKey}
         verificationMethod={configuration.verificationMethod}
+        verificationQrUrl={configuration.verificationQrUrl}
+        verificationSessionFailed={configuration.verificationSessionFailed}
+        isWwwFallback={configuration.isWwwFallback}
       />
       {invite !== undefined ? (
         <InviteDialog

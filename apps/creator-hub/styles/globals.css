@@ -1920,6 +1920,10 @@
   width: 12px;
   height: 12px;
 }
+.size-\[176px\] {
+  width: 176px;
+  height: 176px;
+}
 .size-\[1em\] {
   width: 1em;
   height: 1em;
@@ -4831,6 +4835,9 @@
 }
 .\[background-color\:\#fff\] {
   background-color: #fff;
+}
+.\[background-color\:\#ffffff\] {
+  background-color: #ffffff;
 }
 .\[background-color\:rgb\(12\2c 12\2c 15\)\] {
   background-color: rgb(12,12,15);

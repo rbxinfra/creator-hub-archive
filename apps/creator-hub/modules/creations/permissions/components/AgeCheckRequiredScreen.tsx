@@ -76,6 +76,7 @@ const AgeCheckRequiredScreen: FC<AgeCheckRequiredScreenProps> = ({
         onContinue={handleContinue}
         isLoading={ageVerification.isPolling}
         isInvitingEarlyTesters
+        isWwwFallback
       />
     </>
   );

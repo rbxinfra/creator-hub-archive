@@ -1,8 +1,10 @@
 import type { FunctionComponent, ReactNode } from 'react';
 import React from 'react';
-import { Button } from '@rbx/foundation-ui';
-import { Translate } from '@rbx/intl';
+import { Button, ProgressCircle } from '@rbx/foundation-ui';
+import { Translate, useTranslation } from '@rbx/intl';
 import PublishingErrorAlert from '../PublishingErrorAlert';
+import AgeVerificationQrCode from './AgeVerificationQrCode';
+import AgeVerificationQrLink from './AgeVerificationQrLink';
 import type { TAgeVerificationMethod } from './getAgeVerificationUrl';
 
 const PublishingNamespace = 'CreatorDashboard.Publishing';
@@ -16,6 +18,9 @@ export type TFacialAgeEstimationProps = {
   isLoading?: boolean;
   isAgeVerificationBlocked?: boolean;
   isInvitingEarlyTesters?: boolean;
+  verificationQrUrl?: string;
+  verificationSessionFailed?: boolean;
+  isWwwFallback?: boolean;
   publishErrorKey?: string;
 };
 
@@ -59,10 +64,58 @@ const FacialAgeEstimation: FunctionComponent<TFacialAgeEstimationProps> = ({
   isLoading = false,
   isAgeVerificationBlocked = false,
   isInvitingEarlyTesters = false,
+  verificationQrUrl,
+  verificationSessionFailed = false,
+  isWwwFallback = false,
   publishErrorKey,
 }) => {
+  const { translateWithNamespace } = useTranslation();
   const isDialog = variant === 'Dialog';
   const isIdVerification = verificationMethod === 'id';
+  const headingKey = isIdVerification
+    ? 'Heading.VerifyIdentityToReachMorePlayers'
+    : isInvitingEarlyTesters
+      ? 'Heading.VerifyAgeBeforeInvitingEarlyTesters'
+      : 'Heading.VerifyHumanAndPublish';
+  const showPreQrDescription = verificationSessionFailed || isWwwFallback;
+  const descriptionKey = showPreQrDescription
+    ? isIdVerification
+      ? 'Description.IdVerification'
+      : 'Description.FacialAgeEstimation'
+    : 'Description.ScanQrWithPhoneUnderMinute';
+  const isStartingSession =
+    !isAgeVerificationBlocked &&
+    verificationQrUrl === undefined &&
+    !verificationSessionFailed &&
+    !isWwwFallback &&
+    publishErrorKey === undefined;
+  const isContinueLoading = isLoading || isStartingSession;
+  const startingVerificationLabel = translateWithNamespace(
+    PublishingNamespace,
+    'Label.StartingVerification',
+  );
+  const scanLine = translateWithNamespace(
+    PublishingNamespace,
+    'Description.ScanQrWithPhoneUnderMinute',
+  );
+  const description = translateWithNamespace(PublishingNamespace, descriptionKey);
+  const refreshHint = translateWithNamespace(
+    PublishingNamespace,
+    'Description.PageRefreshesWhenVerificationDone',
+  );
+  let verificationContent = <FacialAgeEstimationIllustration />;
+  if (!isAgeVerificationBlocked && verificationQrUrl !== undefined) {
+    verificationContent = (
+      <div className='flex flex-col items-center gap-medium'>
+        <AgeVerificationQrCode value={verificationQrUrl} label={scanLine} />
+        <AgeVerificationQrLink value={verificationQrUrl} />
+      </div>
+    );
+  } else if (isStartingSession) {
+    verificationContent = (
+      <ProgressCircle variant='Indeterminate' size='Large' ariaLabel={startingVerificationLabel} />
+    );
+  }
 
   return (
     <div className='flex height-[560px] max-width-[640px] flex-col'>
@@ -73,58 +126,43 @@ const FacialAgeEstimation: FunctionComponent<TFacialAgeEstimationProps> = ({
               ? 'flex min-height-full flex-col gap-medium'
               : 'flex min-height-full flex-col gap-medium padding-x-xxlarge padding-top-small [.studio-webview_&]:padding-top-none'
           }>
-          {publishErrorKey !== undefined && (
+          {publishErrorKey !== undefined && !verificationSessionFailed && (
             <PublishingErrorAlert translationKey={publishErrorKey} />
           )}
           <div className='flex flex-col gap-xxsmall'>
             <h1 className='text-title-large content-emphasis margin-none'>
-              <Translate
-                namespace={PublishingNamespace}
-                translationKey={
-                  isIdVerification
-                    ? 'Heading.VerifyIdentityToReachMorePlayers'
-                    : isInvitingEarlyTesters
-                      ? 'Heading.VerifyAgeBeforeInvitingEarlyTesters'
-                      : 'Heading.VerifyHumanAndPublish'
-                }
-              />
+              <Translate namespace={PublishingNamespace} translationKey={headingKey} />
             </h1>
-            <p className='text-body-medium content-muted margin-none'>
-              <Translate
-                namespace={PublishingNamespace}
-                translationKey={
-                  isIdVerification
-                    ? 'Description.IdVerification'
-                    : 'Description.FacialAgeEstimation'
-                }
-              />
-            </p>
+            <p className='text-body-medium content-muted margin-none'>{description}</p>
           </div>
-          <div className='flex grow items-center justify-center'>
-            <FacialAgeEstimationIllustration />
-          </div>
+          <div className='flex grow items-center justify-center'>{verificationContent}</div>
         </div>
       </div>
       <footer
         className={
           isDialog
-            ? 'flex shrink-0 items-center justify-end gap-small padding-top-medium padding-bottom-xlarge'
-            : 'flex shrink-0 items-center justify-end gap-small padding-x-xxlarge padding-top-medium padding-bottom-xxlarge [.studio-webview_&]:padding-bottom-none'
+            ? `flex shrink-0 items-center gap-small padding-top-medium padding-bottom-xlarge ${isAgeVerificationBlocked ? 'justify-end' : 'justify-between'}`
+            : `flex shrink-0 items-center gap-small padding-x-xxlarge padding-top-medium padding-bottom-xxlarge [.studio-webview_&]:padding-bottom-none ${isAgeVerificationBlocked ? 'justify-end' : 'justify-between'}`
         }>
-        <Button type='button' size='Small' variant='Standard' onClick={onBack}>
-          <Translate namespace={ControlsNamespace} translationKey='Action.Back' />
-        </Button>
         {!isAgeVerificationBlocked && (
-          <Button
-            type='button'
-            size='Small'
-            variant='Emphasis'
-            isLoading={isLoading}
-            isDisabled={isLoading}
-            onClick={onContinue}>
-            <Translate namespace={ControlsNamespace} translationKey='Action.Continue' />
-          </Button>
+          <p className='text-body-small content-muted margin-none'>{refreshHint}</p>
         )}
+        <div className='flex shrink-0 items-center justify-end gap-small'>
+          <Button type='button' size='Small' variant='Standard' onClick={onBack}>
+            <Translate namespace={ControlsNamespace} translationKey='Action.Back' />
+          </Button>
+          {!isAgeVerificationBlocked && (
+            <Button
+              type='button'
+              size='Small'
+              variant='Emphasis'
+              isLoading={isContinueLoading}
+              isDisabled={isContinueLoading}
+              onClick={onContinue}>
+              <Translate namespace={ControlsNamespace} translationKey='Action.Continue' />
+            </Button>
+          )}
+        </div>
       </footer>
     </div>
   );
