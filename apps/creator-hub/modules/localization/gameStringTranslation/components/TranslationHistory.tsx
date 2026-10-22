@@ -1,11 +1,12 @@
 import type { FunctionComponent } from 'react';
 import React, { Fragment, useCallback } from 'react';
 import { dateTimeFormatter } from '@rbx/core';
+import { useFlag } from '@rbx/flags';
 import { useLocalization, useTranslation } from '@rbx/intl';
 import { Link, Divider, Grid, List, Typography, ReportProblemOutlinedIcon } from '@rbx/ui';
+import { enableSharedTranslationListComponents } from '@generated/flags/localization';
 import { PageLoading } from '@modules/miscellaneous/components';
 import { www } from '@modules/miscellaneous/urls';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import Panel from '../../common/components/Panel';
 import SharedTranslationHistory from '../../translation/components/shared/TranslationHistory';
 import type { HistoryEntry } from '../types';
@@ -136,14 +137,16 @@ const StringTranslationHistory: FunctionComponent<
   );
 };
 
-// Gated by the `enableSharedTranslationListComponents` client setting: renders the shared,
+// Gated by the `enableSharedTranslationListComponents` runtime flag: renders the shared,
 // generic TranslationHistory when on, otherwise the original local implementation.
 const TranslationHistory: FunctionComponent<React.PropsWithChildren<TranslationHistoryProps>> = (
   props,
 ) => {
-  const { settings } = useSettings();
+  const { value: isSharedTranslationListComponentsEnabled } = useFlag(
+    enableSharedTranslationListComponents,
+  );
 
-  if (settings.enableSharedTranslationListComponents) {
+  if (isSharedTranslationListComponentsEnabled) {
     return <StringTranslationHistory {...props} />;
   }
 

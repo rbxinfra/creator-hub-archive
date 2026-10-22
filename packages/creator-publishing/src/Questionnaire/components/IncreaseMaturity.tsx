@@ -1,134 +1,54 @@
-/* oxlint-disable rbx/no-hardcoded-translation-string, typescript/no-unsafe-type-assertion -- Lifted verbatim from apps/creator-hub/modules/questionnaire during package extraction; pre-existing findings tracked for follow-up cleanup. */
 import type { FunctionComponent } from 'react';
-import React from 'react';
-import type {
-  V1Beta1AgeRecommendation as AgeRecommendation,
-  V1Beta1CreatorOverrides as CreatorOverrides,
-} from '@rbx/client-experience-guidelines-service/v1';
-import { Radio as FoundationRadio, RadioGroup as FoundationRadioGroup } from '@rbx/foundation-ui';
-import { useTranslation } from '@rbx/intl';
+import React, { useEffect, useRef } from 'react';
+import type { V1Beta1CreatorOverrides as CreatorOverrides } from '@rbx/client-experience-guidelines-service/v1';
 import {
   Button,
   Dialog,
-  DialogActions,
+  DialogBody,
   DialogContent,
-  DialogContentText,
+  DialogFooter,
   DialogTitle,
-  FormControlLabel,
   Radio,
   RadioGroup,
   Tooltip,
-  Typography,
-} from '@rbx/ui';
+  TooltipTrigger,
+} from '@rbx/foundation-ui';
+import { useTranslation, withTranslation } from '@rbx/intl';
+import { TranslationNamespace } from '../constants/translationNamespaces';
+import useTooltipInteractions from '../hooks/useTooltipInteractions';
 
 interface IncreaseMaturityButtonProps {
   disabled?: boolean;
   tooltipMsg?: string;
   onClick?: () => void;
 }
+
 const IncreaseMaturityButton: FunctionComponent<
   React.PropsWithChildren<IncreaseMaturityButtonProps>
 > = ({ disabled, tooltipMsg, onClick }) => {
   const { translate } = useTranslation();
-
-  let button = (
-    <Button
-      size='small'
-      color='secondary'
-      variant='contained'
-      disabled={disabled}
-      onClick={onClick}>
-      {translate('Title.IncreaseMaturity') || 'Increase maturity'}
-    </Button>
-  );
-
-  if (tooltipMsg !== undefined && disabled) {
-    button = (
-      <Tooltip data-testid='button-toolTip' title={tooltipMsg} arrow>
-        <span>{button}</span>
-      </Tooltip>
+  const { tooltipProps, triggerProps } = useTooltipInteractions();
+  const label = translate('Title.IncreaseMaturity');
+  if (tooltipMsg === undefined || !disabled) {
+    return (
+      <Button variant='Standard' size='Small' isDisabled={disabled} onClick={onClick}>
+        {label}
+      </Button>
     );
   }
-
-  return button;
-};
-interface IncreaseMaturityDialogProps {
-  open: boolean;
-  creatorOverrides: CreatorOverrides;
-  onCancel: () => void;
-  onSubmit: () => void;
-  isSubmitting: boolean;
-  onSelectionChange: (event: React.ChangeEvent<HTMLInputElement>, value: string) => void;
-  selected: string;
-}
-
-const IncreaseMaturityDialog: FunctionComponent<
-  React.PropsWithChildren<IncreaseMaturityDialogProps>
-> = ({ open, creatorOverrides, onCancel, onSubmit, isSubmitting, onSelectionChange, selected }) => {
-  const { translate } = useTranslation();
-
+  // A natively disabled button gets no pointer or focus events, so the reason would be unreachable.
+  // `asChild` renders it `aria-disabled` instead (no maturity action), so the reason remains
+  // reachable with mouse, touch, keyboard, and screen readers.
   return (
-    <Dialog open={open} maxWidth='Medium' onClose={onCancel}>
-      <DialogTitle>
-        {translate('Title.IncreaseMaturityDialog') ||
-          'Please indicate your preferred Content Maturity'}
-      </DialogTitle>
-      <DialogContent>
-        <DialogContentText id='dialog-content-text-describe-id'>
-          <Typography align='center'>
-            {translate('Message.IncreaseMaturityDialog') ||
-              'The content maturity label displayed for your experience will always be the higher label between the questionnaire result and the content maturity label selected here.'}
-          </Typography>
-        </DialogContentText>
-        <RadioGroup value={selected} onChange={onSelectionChange}>
-          {creatorOverrides?.allowedCreatorOverratedAgeRecommendations &&
-            creatorOverrides?.allowedCreatorOverratedAgeRecommendations?.map(
-              (ageRecommendation: AgeRecommendation) => {
-                return (
-                  <FormControlLabel
-                    key={ageRecommendation.displayName}
-                    value={ageRecommendation.minimumAge}
-                    label={
-                      <Typography variant='body1' color='primary'>
-                        {ageRecommendation.displayName}
-                      </Typography>
-                    }
-                    control={<Radio aria-label={ageRecommendation.displayName as string} />}
-                  />
-                );
-              },
-            )}
-          <FormControlLabel
-            value='-1'
-            label={
-              <Typography variant='body1' color='primary'>
-                Use questionnaire result
-              </Typography>
-            }
-            control={<Radio aria-label='Use questionnaire result' />}
-          />
-        </RadioGroup>
-      </DialogContent>
-      <DialogActions>
-        <Button
-          size='large'
-          variant='contained'
-          aria-label='Cancel'
-          color='secondary'
-          onClick={onCancel}>
-          Cancel
+    <Tooltip position='bottom-center' title={tooltipMsg} {...tooltipProps}>
+      <TooltipTrigger asChild>
+        <Button asChild variant='Standard' size='Small' isDisabled>
+          <button type='button' {...triggerProps}>
+            {label}
+          </button>
         </Button>
-        <Button
-          size='large'
-          variant='contained'
-          aria-label={translate('Button.Submit')}
-          color='primaryBrand'
-          loading={isSubmitting}
-          onClick={onSubmit}>
-          {translate('Button.Submit')}
-        </Button>
-      </DialogActions>
-    </Dialog>
+      </TooltipTrigger>
+    </Tooltip>
   );
 };
 
@@ -141,29 +61,34 @@ interface IncreaseMaturityOptionsProps {
   selected: string;
   onSelectionChange: (value: string) => void;
   isDisabled?: boolean;
+  /** Hosts that already title the choice (e.g. a dialog's `DialogTitle`) hide the inline heading. */
+  showHeading?: boolean;
 }
 
 /**
- * `IncreaseMaturityDialog`'s content in Foundation, for hosts that show it as a step of their own
- * dialog: a nested `@rbx/ui` dialog can't take pointer or keyboard input over a Foundation modal.
+ * The increase-maturity choice: the allowed higher maturities plus "use questionnaire result". Used
+ * by `IncreaseMaturityDialog`, and directly by hosts that show it as a step of their own dialog.
  */
 const IncreaseMaturityOptions: FunctionComponent<IncreaseMaturityOptionsProps> = ({
   creatorOverrides,
   selected,
   onSelectionChange,
   isDisabled = false,
+  showHeading = true,
 }) => {
   const { translate } = useTranslation();
 
   return (
     <div className='flex flex-col gap-medium'>
-      <h3 className='margin-none text-title-large content-emphasis'>
-        {translate('Title.IncreaseMaturityDialog')}
-      </h3>
+      {showHeading && (
+        <h3 className='margin-none text-title-large content-emphasis'>
+          {translate('Title.IncreaseMaturityDialog')}
+        </h3>
+      )}
       <p className='margin-none text-body-medium content-default'>
         {translate('Message.IncreaseMaturityDialog')}
       </p>
-      <FoundationRadioGroup
+      <RadioGroup
         value={selected}
         onValueChange={onSelectionChange}
         isDisabled={isDisabled}
@@ -172,21 +97,106 @@ const IncreaseMaturityOptions: FunctionComponent<IncreaseMaturityOptionsProps> =
         className='gap-small'>
         {(creatorOverrides?.allowedCreatorOverratedAgeRecommendations ?? []).map(
           (ageRecommendation) => (
-            <FoundationRadio
+            <Radio
               key={ageRecommendation.minimumAge}
               value={String(ageRecommendation.minimumAge)}
               label={ageRecommendation.displayName ?? ''}
             />
           ),
         )}
-        <FoundationRadio
-          value='-1'
-          label={translate('Label.UseQuestionnaireResult') || 'Use questionnaire result'}
-        />
-      </FoundationRadioGroup>
+        <Radio value='-1' label={translate('Label.UseQuestionnaireResult')} />
+      </RadioGroup>
     </div>
   );
 };
+
+interface IncreaseMaturityDialogProps {
+  open: boolean;
+  creatorOverrides: CreatorOverrides | null;
+  onCancel: () => void;
+  onSubmit: () => void;
+  isSubmitting: boolean;
+  onSelectionChange: (value: string) => void;
+  selected: string;
+}
+
+const IncreaseMaturityDialogContent: FunctionComponent<IncreaseMaturityDialogProps> = ({
+  open,
+  creatorOverrides,
+  onCancel,
+  onSubmit,
+  isSubmitting,
+  onSelectionChange,
+  selected,
+}) => {
+  const { translate } = useTranslation();
+  // Opened from state rather than a Radix `DialogTrigger`, so the dialog has no trigger to return
+  // focus to on close; restore it to whatever opened the dialog (the Increase maturity button).
+  const returnFocusRef = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (open) {
+      returnFocusRef.current =
+        document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      return undefined;
+    }
+    const element = returnFocusRef.current;
+    returnFocusRef.current = null;
+    if (!element) {
+      return undefined;
+    }
+    const frame = requestAnimationFrame(() => element.focus());
+    return () => cancelAnimationFrame(frame);
+  }, [open]);
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(isOpen) => {
+        // Escape, the backdrop, and the close button can't abandon a save in progress.
+        if (!isOpen && !isSubmitting) {
+          onCancel();
+        }
+      }}
+      size='Medium'
+      isModal
+      hasCloseAffordance={!isSubmitting}
+      closeLabel={translate('Action.Close' /* in TranslationNamespace.Controls */)}>
+      <DialogContent>
+        <DialogBody className='flex flex-col gap-medium'>
+          <DialogTitle className='text-heading-small margin-none'>
+            {translate('Title.IncreaseMaturityDialog')}
+          </DialogTitle>
+          <IncreaseMaturityOptions
+            creatorOverrides={creatorOverrides}
+            selected={selected}
+            onSelectionChange={onSelectionChange}
+            isDisabled={isSubmitting}
+            showHeading={false}
+          />
+        </DialogBody>
+        <DialogFooter className='flex items-center justify-end gap-small'>
+          <Button variant='Standard' size='Medium' isDisabled={isSubmitting} onClick={onCancel}>
+            {translate('Button.Cancel')}
+          </Button>
+          <Button
+            variant='Emphasis'
+            size='Medium'
+            isLoading={isSubmitting}
+            isDisabled={isSubmitting}
+            onClick={onSubmit}>
+            {translate('Button.Submit')}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+};
+
+// The V1 landing page that opens this dialog doesn't load `Controls` (the close label) itself.
+const IncreaseMaturityDialog = withTranslation(IncreaseMaturityDialogContent, [
+  TranslationNamespace.DeveloperQuestionnaire,
+  TranslationNamespace.Controls,
+]);
 
 export {
   IncreaseMaturityButton,

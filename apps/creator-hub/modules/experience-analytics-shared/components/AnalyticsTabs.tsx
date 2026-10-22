@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC } from 'react';
 import { Divider, Tab, Tabs } from '@rbx/ui';
 import type { FormattedText } from '@modules/analytics-translations/types';

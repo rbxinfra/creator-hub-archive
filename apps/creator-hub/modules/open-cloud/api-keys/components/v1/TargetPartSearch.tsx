@@ -1,4 +1,4 @@
-import { Fragment, useState, useCallback, useMemo, useRef, useEffect } from 'react';
+import { useState, useCallback, useMemo, useRef, useEffect } from 'react';
 import type { V1SearchUniversesGetLimitEnum } from '@rbx/client-develop/v1';
 import { SearchCreatorType } from '@rbx/client-universes-api/v1';
 import { useTranslation } from '@rbx/intl';
@@ -6,7 +6,6 @@ import { Autocomplete, CircularProgress, TextField, SearchIcon, InputAdornment }
 import { useAuthentication } from '@modules/authentication/providers';
 import { getResponseFromError } from '@modules/clients/utils';
 import { useGroups } from '@modules/providers/groups/GroupsProvider';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import TargetPartNames from '../../enums/TargetPartNames';
 import useScopeFormState from '../../hooks/useScopeFormState';
 import type TargetPartMetadata from '../../interfaces/TargetPartMetadata';
@@ -35,10 +34,10 @@ const TargetPartSearch = ({
   onChange,
   creatorType,
   creatorTargetId,
+  // oxlint-disable-next-line react/no-object-type-as-default-prop -- pre-existing; surfaced by CI whole-file lint during clientsettings removal
   selectedIds = [],
   disabled = false,
 }: TargetPartSearchProps) => {
-  const { settings } = useSettings();
   const [open, setOpen] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(false);
   const [universeOptions, setUniverseOptions] = useState<TargetPartWithCreatorType[]>([]);
@@ -54,6 +53,7 @@ const TargetPartSearch = ({
   const { user } = useAuthentication();
   const { groups } = useGroups();
 
+  // oxlint-disable-next-line typescript/no-unsafe-enum-comparison -- pre-existing; surfaced by CI whole-file lint during clientsettings removal
   const isCreatorTarget = targetPartName === TargetPartNames.Creator;
 
   const translationKeys = useMemo(
@@ -118,6 +118,7 @@ const TargetPartSearch = ({
     const searchLower = inputVal.toLowerCase();
     return creatorOptions.filter(
       (option) =>
+        // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- pre-existing; surfaced by CI whole-file lint during clientsettings removal
         option.name?.toLowerCase().includes(searchLower) ||
         String(option.id).toLowerCase().includes(searchLower),
     );
@@ -140,7 +141,7 @@ const TargetPartSearch = ({
         return;
       }
 
-      const searchTerm = keyword !== undefined ? keyword : inputVal;
+      const searchTerm = keyword ?? inputVal;
       const getTargets = getTargetPartListApi(targetPartName);
 
       if (getTargets) {
@@ -150,8 +151,8 @@ const TargetPartSearch = ({
             creatorType,
             creatorTargetId,
             queryString: searchTerm,
+            // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- pre-existing; surfaced by CI whole-file lint during clientsettings removal
             limit: loadCount as V1SearchUniversesGetLimitEnum,
-            settings,
           });
 
           const userExperiences: TargetPartWithCreatorType[] = (userExperience.data ?? []).map(
@@ -171,8 +172,8 @@ const TargetPartSearch = ({
                   creatorType: SearchCreatorType.Group,
                   creatorTargetId: group.id,
                   queryString: searchTerm,
+                  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- pre-existing; surfaced by CI whole-file lint during clientsettings removal
                   limit: loadCount as V1SearchUniversesGetLimitEnum,
-                  settings,
                 }),
               ),
             );
@@ -209,10 +210,13 @@ const TargetPartSearch = ({
           }
         } catch (e) {
           const response = getResponseFromError(e);
+          // oxlint-disable-next-line typescript/no-unsafe-assignment -- pre-existing; surfaced by CI whole-file lint during clientsettings removal
           const responseBody = await response?.json();
           setErrorText(
+            // oxlint-disable-next-line typescript/no-unsafe-member-access, typescript/no-unsafe-argument -- pre-existing; surfaced by CI whole-file lint during clientsettings removal
             responseBody && responseBody.message
-              ? responseBody.message
+              ? // oxlint-disable-next-line typescript/no-unsafe-member-access -- pre-existing; surfaced by CI whole-file lint during clientsettings removal
+                responseBody.message
               : translate(
                   translationKeys?.autoCompleteKeys?.errorKey ?? 'Message.GenericSearchError',
                 ),
@@ -230,13 +234,12 @@ const TargetPartSearch = ({
       initialQueryMade,
       translationKeys,
       targetPartName,
-      settings,
       groups,
     ],
   );
 
   const handleChange = useCallback(
-    (event: React.SyntheticEvent<Element>, value: TargetPartMetadata | null) => {
+    (event: React.SyntheticEvent, value: TargetPartMetadata | null) => {
       if (onChange) {
         if (value && typeof value.id !== 'undefined') {
           const id = String(value.id);
@@ -256,7 +259,7 @@ const TargetPartSearch = ({
           setInputVal('');
           setSelectedValue(null);
           if (!isCreatorTarget) {
-            fetchData('');
+            void fetchData('');
           }
         }
       }
@@ -266,7 +269,7 @@ const TargetPartSearch = ({
 
   useEffect(() => {
     if (!isCreatorTarget) {
-      fetchData('');
+      void fetchData('');
     } else {
       setInitialQueryMade(true);
     }
@@ -274,7 +277,7 @@ const TargetPartSearch = ({
   }, [isCreatorTarget]);
 
   const handleInputChange = useCallback(
-    (event: React.SyntheticEvent<Element>, value: string) => {
+    (event: React.SyntheticEvent, value: string) => {
       setInputVal(value);
 
       if (debounceTimeoutRef.current) {
@@ -283,7 +286,7 @@ const TargetPartSearch = ({
 
       if (!isCreatorTarget) {
         debounceTimeoutRef.current = setTimeout(() => {
-          fetchData(value);
+          void fetchData(value);
         }, 300);
       }
     },
@@ -309,18 +312,20 @@ const TargetPartSearch = ({
   // Use creator options for creator target, otherwise use universe options
   // Cast to handle the union type (number | string IDs)
   const options: Array<TargetPartMetadata> = isCreatorTarget
-    ? (filteredCreatorOptions as Array<TargetPartMetadata>)
+    ? // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- pre-existing; surfaced by CI whole-file lint during clientsettings removal
+      (filteredCreatorOptions as Array<TargetPartMetadata>)
     : universeOptions;
 
   // Group by ownership when creatorType is User and targetPartName is Universe
   const groupBy = useMemo(() => {
+    // oxlint-disable-next-line typescript/no-unsafe-enum-comparison -- pre-existing; surfaced by CI whole-file lint during clientsettings removal
     if (creatorType === SearchCreatorType.User && targetPartName === TargetPartNames.Universe) {
       return (option: TargetPartWithCreatorType) =>
         option.ownership === SearchCreatorType.Group
           ? translate('Label.GroupOwnedExperiences')
           : translate('Label.UserOwnedExperiences');
     }
-    return;
+    return undefined;
   }, [creatorType, targetPartName, translate]);
 
   return (

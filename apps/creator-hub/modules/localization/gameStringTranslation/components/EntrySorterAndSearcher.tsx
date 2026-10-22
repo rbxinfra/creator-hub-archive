@@ -1,5 +1,6 @@
 import type { FunctionComponent, ChangeEvent } from 'react';
 import React, { useCallback, useState, useRef, useEffect } from 'react';
+import { useFlag } from '@rbx/flags';
 import { useTranslation } from '@rbx/intl';
 import {
   CircularProgress,
@@ -14,12 +15,12 @@ import {
   CloseIcon,
   Menu,
 } from '@rbx/ui';
+import { enableSharedTranslationListComponents } from '@generated/flags/localization';
 import type { TrackerClientRequest } from '@modules/eventStream/constants/eventConstants';
 import CreatorDashboardContext from '@modules/eventStream/enum/CreatorDashboardContext';
 import CreatorDashboardEventType from '@modules/eventStream/enum/CreatorDashboardEventType';
 import CreatorDashboardSource from '@modules/eventStream/enum/CreatorDashboardSource';
 import { useEventTrackerProvider } from '@modules/eventStream/eventTrackerProvider';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import type {
   EntrySorterAndSearcherRenderFilterArgs,
   EntrySorterAndSearcherRenderMenuArgs,
@@ -274,14 +275,16 @@ const LegacyEntrySorterAndSearcher: FunctionComponent<
   );
 };
 
-// Gated by the `enableSharedTranslationListComponents` client setting: composes the shared,
+// Gated by the `enableSharedTranslationListComponents` runtime flag: composes the shared,
 // generic EntrySorterAndSearcher shell when on, otherwise the original local implementation.
 const EntrySorterAndSearcher: FunctionComponent<
   React.PropsWithChildren<EntrySorterAndSearcherProps>
 > = (props) => {
-  const { settings } = useSettings();
+  const { value: isSharedTranslationListComponentsEnabled } = useFlag(
+    enableSharedTranslationListComponents,
+  );
 
-  if (settings.enableSharedTranslationListComponents) {
+  if (isSharedTranslationListComponentsEnabled) {
     return <StringEntrySorterAndSearcher {...props} />;
   }
 

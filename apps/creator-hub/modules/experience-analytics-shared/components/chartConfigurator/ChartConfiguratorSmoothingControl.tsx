@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC } from 'react';
 import { Radio, RadioGroup } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';

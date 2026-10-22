@@ -1,3 +1,5 @@
+'use memo';
+
 import { createElement, type FC, useMemo } from 'react';
 import { ChartType } from '@modules/charts-generic/charts/types/ChartTypes';
 import useRAQIV2PredefinedWarnings from '../../hooks/useRAQIV2PredefinedWarnings';

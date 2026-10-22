@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC, ReactNode, RefObject } from 'react';
 import { useCallback, useMemo } from 'react';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';

@@ -1,7 +1,7 @@
-import { useQuery } from '@tanstack/react-query';
-import { useRouter } from 'next/router';
 import type { FunctionComponent } from 'react';
 import { useCallback, useMemo } from 'react';
+import { useRouter } from 'next/router';
+import { useQuery } from '@tanstack/react-query';
 import { Requirements } from '@rbx/client-affiliate-links-api/v1';
 import { useTranslation } from '@rbx/intl';
 import { Button, Grid, makeStyles, OpenInNewIcon, Typography } from '@rbx/ui';
@@ -10,7 +10,6 @@ import { EligibilityStatus } from '@modules/eligibility/components/EligibilityRo
 import { PageLoading } from '@modules/miscellaneous/components';
 import { www } from '@modules/miscellaneous/urls';
 import { getRequirements } from '@modules/react-query/affiliateLinks/affiliateLinksRequests';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import type { EligibilityCheckProps } from '../constants/AffiliateProgramChecksConstants';
 import { EligibilityCheckType } from '../constants/AffiliateProgramChecksConstants';
 import { eligibilitySettingsLinkCreatorRewards } from '../constants/links';
@@ -55,7 +54,6 @@ const AffiliateProgramChecks: FunctionComponent<AffiliateProgramChecksProps> = (
   const { user } = useAuthentication();
 
   const router = useRouter();
-  const { isFetched: isSettingsFetched } = useSettings();
 
   const { data: requirementsResponse, isLoading } = useQuery({
     queryKey: ['affiliateLinkRequirements', user?.id],
@@ -72,7 +70,7 @@ const AffiliateProgramChecks: FunctionComponent<AffiliateProgramChecksProps> = (
   }, []);
 
   const onEligibilitySettingsClick = useCallback(() => {
-    router.push(eligibilitySettingsLinkCreatorRewards);
+    void router.push(eligibilitySettingsLinkCreatorRewards);
   }, [router]);
 
   const areEligibilityChecksLoading = !areTranslationsReady || isLoading;
@@ -102,7 +100,7 @@ const AffiliateProgramChecks: FunctionComponent<AffiliateProgramChecksProps> = (
     ]);
   }, [isCardComponent, isIdVerified, isModerationHistoryClean, onClickVerifyLink]);
 
-  if (areEligibilityChecksLoading || !isSettingsFetched) {
+  if (areEligibilityChecksLoading) {
     return <PageLoading />;
   }
 
@@ -129,6 +127,7 @@ const AffiliateProgramChecks: FunctionComponent<AffiliateProgramChecksProps> = (
             key={check}
             eligibilityCheckType={check}
             isCardComponent={isCardComponent}
+            // oxlint-disable-next-line typescript/no-non-null-assertion -- pre-existing; surfaced by CI whole-file lint during clientsettings removal
             {...eligibilityCheckPropsMap.get(check)!}
           />
         );

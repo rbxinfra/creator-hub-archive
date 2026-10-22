@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC } from 'react';
 import { useCallback, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';

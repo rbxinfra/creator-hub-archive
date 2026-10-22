@@ -1,3 +1,5 @@
+'use memo';
+
 import React, { useMemo } from 'react';
 import { Grid, Typography } from '@rbx/ui';
 import useIsPageContentEligible from '../../../hooks/useIsPageContentEligible';

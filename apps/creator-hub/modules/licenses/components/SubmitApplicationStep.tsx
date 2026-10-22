@@ -19,11 +19,9 @@ import {
 } from '@modules/ip/license-manager/utils/logger';
 import { getDateRangeLabel } from '@modules/ip/license-manager/utils/timeLimitedLicense';
 import CreatorThumbnailContainer from '@modules/miscellaneous/common/containers/CreatorThumbnailContainer';
-import { PageLoading } from '@modules/miscellaneous/components';
 import FailureView from '@modules/miscellaneous/components/FailureView/FailureView';
 import { Flex } from '@modules/miscellaneous/components/Flex';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import SelectedCreatorContext from '../context/SelectedCreatorContext';
 import SelectedExperienceContext from '../context/SelectedExperienceContext';
 import useApplyToPublicLicenseMutation from '../hooks/useApplyToLicenseMutation';
@@ -85,7 +83,6 @@ const SubmitApplicationStep: FunctionComponent<SubmitApplicationStepProps> = ({
   const { translate } = translation;
   const { tPendingTranslation } = useTranslationWrapper(translation);
   const { locale } = useLocalization();
-  const { isFetched } = useSettings();
   const { ready: isImageAttachmentFlagReady, value: isImageAttachmentEnabled } = useFlag(
     isImageAttachmentEnabledInLicenseApplication,
   );
@@ -224,10 +221,6 @@ const SubmitApplicationStep: FunctionComponent<SubmitApplicationStepProps> = ({
         message={translate('Message.FailedToLoadPage')}
       />
     );
-  }
-
-  if (!isFetched) {
-    return <PageLoading />;
   }
 
   return (

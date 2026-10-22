@@ -1,3 +1,5 @@
+'use memo';
+
 import { memo, useCallback, useMemo } from 'react';
 import { RAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';

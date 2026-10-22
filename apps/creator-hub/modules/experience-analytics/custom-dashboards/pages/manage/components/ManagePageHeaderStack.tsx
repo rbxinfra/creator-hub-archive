@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC } from 'react';
 import { OverflowTitle } from '@rbx/analytics-ui';
 import { Button, Link } from '@rbx/foundation-ui';

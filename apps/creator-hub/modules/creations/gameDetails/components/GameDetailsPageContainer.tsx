@@ -21,7 +21,7 @@ import {
   useGetExperienceGenre,
   useUpdateExperienceGenre,
 } from '@modules/react-query/experienceGenre/experienceGenreQueries';
-import { useUniversePermissions } from '@modules/react-query/organizations';
+import { useUniversePermissions } from '@modules/react-query/groups/resolvedPermissionsQueries';
 import {
   useGameDetailsPageData,
   useUpdateGameDetailsConfiguration,
@@ -56,7 +56,7 @@ const GameDetailsPageContainer: FunctionComponent = () => {
   const { data: universePermissions, isPending: isPendingUniversePermissions } =
     useUniversePermissions(gameDetails?.id);
   const canViewAudienceReach =
-    userCanViewAnalyticsForUniverse || universePermissions?.publish === true;
+    userCanViewAnalyticsForUniverse || universePermissions?.canPublish === true;
   const promotionalTextFlag = useFlag(isPromotionalTextEnabledFlag);
   const isPromotionalTextEnabled =
     promotionalTextFlag.ready &&

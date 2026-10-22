@@ -8,9 +8,6 @@ const useListDataStoresViewStyles = makeStyles()(() => {
       height: '100%',
       width: '100%',
     },
-    listManagerContainer: {
-      paddingBottom: 16,
-    },
     loadingProgress: {
       paddingTop: 96,
       height: '50%',

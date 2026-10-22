@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC } from 'react';
 import { Button } from '@rbx/foundation-ui';
 import { CustomDashboardNotAvailableError } from '../../../errors';

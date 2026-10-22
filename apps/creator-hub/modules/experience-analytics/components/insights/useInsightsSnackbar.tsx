@@ -1,3 +1,5 @@
+'use memo';
+
 import type { ReactNode } from 'react';
 import React, { useCallback } from 'react';
 import { makeStyles, useSnackbar } from '@rbx/ui';

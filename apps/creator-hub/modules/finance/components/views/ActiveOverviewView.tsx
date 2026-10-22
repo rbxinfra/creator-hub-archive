@@ -16,10 +16,10 @@ import CashIllustrationLight from '../../images/cash_light.svg';
 import BalanceNumber from '../BalanceNumber';
 import EmptyStatePanel, { svgHref } from '../EmptyStatePanel';
 import FinanceActionSkeleton from '../FinanceActionSkeleton';
-import FinanceActionsPermissionAlert from '../FinanceActionsPermissionAlert';
 import FinanceLoadError from '../FinanceLoadError';
 import OverviewSectionHeading from '../OverviewSectionHeading';
 import RecentWalletAnalytics from '../RecentWalletAnalytics';
+import WalletSetupCard from '../setup/WalletSetupCard';
 import { useCanManageFinanceActions } from '../useCanManageFinanceActions';
 import { useWalletTransferCopy } from '../useWalletTransferCopy';
 import { AvailableBalanceSkeleton, PendingBalanceSkeleton } from '../WalletBalanceSkeletons';
@@ -42,14 +42,25 @@ const BUY_ROBUX_HREF = getBuyRobuxUrl(BUY_ROBUX_CTX_CREATOR_HUB);
  *   - Section headings                         : text-heading-small / content-emphasis
  *   - Empty-state body                         : text-body-medium   / content-default
  */
+export type ActiveOverviewSetup = {
+  isSecurityOn: boolean;
+  isTaxSubmitted: boolean;
+  isError: boolean;
+  onRetry: () => void;
+  onStart: () => void;
+};
+
 type ActiveOverviewViewProps = {
   showNewTransactionLinks: boolean;
   walletTarget?: WalletTarget;
+  /** Self wallets show the "Set up your wallet" checklist; group wallets keep the static card. */
+  setup?: ActiveOverviewSetup;
 };
 
 const ActiveOverviewView: React.FC<ActiveOverviewViewProps> = ({
   showNewTransactionLinks,
   walletTarget,
+  setup,
 }) => {
   const walletBalance = useWalletBalance(walletTarget);
   const { refetch: refetchWalletBalance } = walletBalance;
@@ -60,7 +71,6 @@ const ActiveOverviewView: React.FC<ActiveOverviewViewProps> = ({
     canManageFinanceActions,
     isFinanceActionsPermissionError,
     isFinanceActionsPermissionLoading,
-    retryFinanceActionsPermission,
   } = useCanManageFinanceActions();
   const transferLockedDescriptionId = useId();
   const { locale } = useLocalization();
@@ -136,49 +146,60 @@ const ActiveOverviewView: React.FC<ActiveOverviewViewProps> = ({
   return (
     <div className='flex width-full flex-col [gap:var(--size-800)]'>
       <div className='flex width-full flex-col gap-medium'>
-        {isFinanceActionsPermissionError ? (
-          <FinanceActionsPermissionAlert onRetry={retryFinanceActionsPermission} />
-        ) : null}
         <WalletCardCarousel previousLabel={previousCardLabel} nextLabel={nextCardLabel}>
-          {/* Card 1 — Complete account setting (Figma 29293:810822) */}
-          <WalletCardSlot className='!bg-shift-300'>
-            <div className='flex flex-col gap-large'>
-              <span className='text-heading-small content-emphasis'>
-                {tPendingTranslation(
-                  'Complete account settings',
-                  'Heading for the wallet account setup checklist',
-                  translationKey('Heading.CompleteAccountSettings', TranslationNamespace.Wallet),
-                )}
-              </span>
-              <div className='flex flex-col gap-medium'>
-                {accountSettingTasks.map((task) => (
-                  <div key={task} className='flex items-center gap-small'>
-                    <Icon
-                      name='icon-regular-circle-check'
-                      size='Medium'
-                      className='content-muted'
-                    />
-                    <span className='text-body-medium content-emphasis'>{task}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-            {isFinanceActionsPermissionLoading ? (
-              <FinanceActionSkeleton />
-            ) : canManageFinanceActions && !isFinanceActionsPermissionError ? (
-              <Button asChild variant='Emphasis' size='Medium' className='width-full'>
-                <Link
-                  href='/dashboard/account-information'
-                  className='flex width-full items-center justify-center text-align-x-center [text-decoration:none]'>
+          {setup ? (
+            <WalletCardSlot className='!bg-shift-300'>
+              <WalletSetupCard
+                isSecurityOn={setup.isSecurityOn}
+                isTaxSubmitted={setup.isTaxSubmitted}
+                isError={setup.isError}
+                onRetry={setup.onRetry}
+                onStart={setup.onStart}
+                canManageActions={canManageFinanceActions && !isFinanceActionsPermissionError}
+                isManageActionsLoading={isFinanceActionsPermissionLoading}
+              />
+            </WalletCardSlot>
+          ) : (
+            /* Card 1 — Complete account setting (Figma 29293:810822) */
+            <WalletCardSlot className='!bg-shift-300'>
+              <div className='flex flex-col gap-large'>
+                <span className='text-heading-small content-emphasis'>
                   {tPendingTranslation(
-                    'Start',
-                    'Button that starts account setup from the account checklist.',
-                    translationKey('Action.FinishAccountSetup', TranslationNamespace.Wallet),
+                    'Complete account settings',
+                    'Heading for the wallet account setup checklist',
+                    translationKey('Heading.CompleteAccountSettings', TranslationNamespace.Wallet),
                   )}
-                </Link>
-              </Button>
-            ) : null}
-          </WalletCardSlot>
+                </span>
+                <div className='flex flex-col gap-medium'>
+                  {accountSettingTasks.map((task) => (
+                    <div key={task} className='flex items-center gap-small'>
+                      <Icon
+                        name='icon-regular-circle-check'
+                        size='Medium'
+                        className='content-muted'
+                      />
+                      <span className='text-body-medium content-emphasis'>{task}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              {isFinanceActionsPermissionLoading ? (
+                <FinanceActionSkeleton />
+              ) : canManageFinanceActions && !isFinanceActionsPermissionError ? (
+                <Button asChild variant='Emphasis' size='Medium' className='width-full'>
+                  <Link
+                    href='/dashboard/account-information'
+                    className='flex width-full items-center justify-center text-align-x-center [text-decoration:none]'>
+                    {tPendingTranslation(
+                      'Start',
+                      'Button that starts account setup from the account checklist.',
+                      translationKey('Action.FinishAccountSetup', TranslationNamespace.Wallet),
+                    )}
+                  </Link>
+                </Button>
+              ) : null}
+            </WalletCardSlot>
+          )}
 
           {/* Card 2 — Available balance (Figma 29293:810862) */}
           <WalletCardSlot className='!bg-shift-300' contentClassName='gap-medium'>
@@ -199,7 +220,28 @@ const ActiveOverviewView: React.FC<ActiveOverviewViewProps> = ({
               )}
             </div>
             <div className='flex width-full flex-col gap-medium'>
-              {walletBalance.isLoading || walletBalance.isSuccess ? (
+              {setup ? (
+                <div className='flex items-center gap-xsmall'>
+                  <Icon
+                    name='icon-regular-lock-closed'
+                    size='XSmall'
+                    className='content-default'
+                    aria-hidden='true'
+                  />
+                  <span
+                    id={transferLockedDescriptionId}
+                    className='text-label-small content-default'>
+                    {tPendingTranslation(
+                      'Set up your wallet to unlock all features.',
+                      'Explains that wallet features unlock once the wallet setup steps are done.',
+                      translationKey(
+                        'Description.SetUpWalletToUnlock',
+                        TranslationNamespace.Wallet,
+                      ),
+                    )}
+                  </span>
+                </div>
+              ) : walletBalance.isLoading || walletBalance.isSuccess ? (
                 <div className='flex items-center gap-xsmall'>
                   <Icon
                     name='icon-regular-circle-i'
@@ -242,18 +284,20 @@ const ActiveOverviewView: React.FC<ActiveOverviewViewProps> = ({
                       translationKey('Action.WalletTransfer', TranslationNamespace.Wallet),
                     )}
                   </Button>
-                  <span
-                    id={transferLockedDescriptionId}
-                    className='text-label-small content-default'>
-                    {tPendingTranslation(
-                      'To transfer, finish your tax information and turn on 2-step verification.',
-                      'Explains why Transfer is locked on a new Roblox Wallet and how to unlock it.',
-                      translationKey(
-                        'Description.WalletTransferLocked',
-                        TranslationNamespace.Wallet,
-                      ),
-                    )}
-                  </span>
+                  {setup ? null : (
+                    <span
+                      id={transferLockedDescriptionId}
+                      className='text-label-small content-default'>
+                      {tPendingTranslation(
+                        'To transfer, finish your tax information and turn on 2-step verification.',
+                        'Explains why Transfer is locked on a new Roblox Wallet and how to unlock it.',
+                        translationKey(
+                          'Description.WalletTransferLocked',
+                          TranslationNamespace.Wallet,
+                        ),
+                      )}
+                    </span>
+                  )}
                 </div>
               ) : null}
             </div>

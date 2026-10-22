@@ -5,7 +5,7 @@ import useTranslationWrapper from '@modules/analytics-translations/useTranslatio
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
-import { useUniversePermissions } from '@modules/react-query/organizations';
+import { useUniversePermissions } from '@modules/react-query/groups/resolvedPermissionsQueries';
 
 export type CanConfigureResult = {
   canConfigure: boolean;
@@ -30,8 +30,8 @@ const useCanConfigureOrPublish = (): CanConfigureResult => {
               TranslationNamespace.UniverseConfigAndExperimentation,
             ),
           ),
-      canPublish: !!permissions?.publish,
-      publishErrorMessage: permissions?.publish
+      canPublish: !!permissions?.canPublish,
+      publishErrorMessage: permissions?.canPublish
         ? undefined
         : translate(
             translationKey(
@@ -40,7 +40,7 @@ const useCanConfigureOrPublish = (): CanConfigureResult => {
             ),
           ),
     };
-  }, [canConfigure, permissions?.publish, translate]);
+  }, [canConfigure, permissions?.canPublish, translate]);
 };
 
 export default useCanConfigureOrPublish;

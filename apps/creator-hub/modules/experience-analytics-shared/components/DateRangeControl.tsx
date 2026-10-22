@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC, ReactNode } from 'react';
 import React, { useCallback, useMemo } from 'react';
 import { RAQIV2DateRangeType } from '@rbx/creator-hub-analytics-config';

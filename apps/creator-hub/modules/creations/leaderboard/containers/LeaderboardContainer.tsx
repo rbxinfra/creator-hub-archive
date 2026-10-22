@@ -12,7 +12,7 @@ import { ErrorPage } from '@modules/miscellaneous/error';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { toast } from '@modules/monetization-shared/snackbar/actions';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
-import { useUniversePermissions } from '@modules/react-query/organizations';
+import { useUniversePermissions } from '@modules/react-query/groups/resolvedPermissionsQueries';
 import LeaderboardConfigsView from '../components/LeaderboardConfigsView/LeaderboardConfigsView';
 import LeaderboardEmptyState from '../components/LeaderboardEmptyState/LeaderboardEmptyState';
 import LeaderboardFormSheet from '../components/LeaderboardFormSheet/LeaderboardFormSheet';
@@ -176,7 +176,7 @@ const LeaderboardContainer: FunctionComponent = () => {
     );
   }
 
-  if ((isError && isForbiddenError(error)) || (permissions != null && !permissions.publish)) {
+  if ((isError && isForbiddenError(error)) || (permissions != null && !permissions.canPublish)) {
     return <ErrorPage errorCode={StatusCodes.FORBIDDEN} />;
   }
 

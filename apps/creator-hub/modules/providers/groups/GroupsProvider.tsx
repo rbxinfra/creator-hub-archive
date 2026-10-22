@@ -3,7 +3,17 @@ import React, { useEffect, useContext, createContext, useMemo, useCallback } fro
 import { useRobloxAuthentication as useAuthentication } from '@rbx/auth';
 import type { Group as TGroup } from '@rbx/client-creator-home-api/v1';
 import { useLocalStorage } from '@rbx/react-utilities';
+import type {
+  getResolvedRolePermissions,
+  GroupResolvedPermissions,
+} from '@modules/clients/groupResolvedPermissions';
+import type { getUniversePermissions } from '@modules/clients/universePermissions';
 import useGetGroupsList from '@modules/react-query/creatorHome/creatorHomeQueries';
+import {
+  useGroupOwnershipQuery,
+  useGroupPermissionFetchers,
+  useGroupResolvedPermissionsQuery,
+} from '@modules/react-query/groups/resolvedPermissionsQueries';
 import calculatePriorityValue from './utils/calculatePriorityValue';
 import isCachedGroupList from './utils/isCachedGroupList';
 
@@ -16,6 +26,14 @@ type GroupData = Record<
 >;
 
 export type TGroupsContext = {
+  fetchGroupPermissions?: (groupId: number) => Promise<GroupResolvedPermissions>;
+  fetchRolePermissions?: typeof getResolvedRolePermissions;
+  fetchUniversePermissions?: typeof getUniversePermissions;
+  permissions?: GroupResolvedPermissions;
+  isPermissionsLoading?: boolean;
+  permissionsError?: Error | null;
+  refreshPermissions?: () => Promise<unknown>;
+  isOwner?: boolean;
   groups: TGroup[] | null;
   isFetched: boolean;
   groupData: GroupData;
@@ -51,6 +69,7 @@ export const MockedGroupsProvider: FunctionComponent<React.PropsWithChildren<TGr
 
 export const GroupsProvider: FunctionComponent<React.PropsWithChildren> = ({ children }) => {
   const { user } = useAuthentication();
+  const permissionFetchers = useGroupPermissionFetchers();
   const { data, isLoading, refetch } = useGetGroupsList();
   const [cachedGroups, setCachedGroups] = useLocalStorage<TGroup[] | string | null>(
     `creatorHubGroups.${user?.id}`,
@@ -118,6 +137,27 @@ export const GroupsProvider: FunctionComponent<React.PropsWithChildren> = ({ chi
     return currentGroupId ? (groups.find(({ id }) => id === currentGroupId) ?? null) : null;
   }, [currentGroupId, groups]);
 
+  const selectedGroupId = currentGroup?.id;
+  const userId = user?.id;
+  const {
+    data: permissions,
+    error: permissionsError,
+    isPending: isPermissionsPending,
+    refetch: refetchPermissions,
+  } = useGroupResolvedPermissionsQuery(selectedGroupId, userId);
+  const {
+    data: ownership,
+    isPending: isOwnershipPending,
+    refetch: refetchOwnership,
+  } = useGroupOwnershipQuery(selectedGroupId, userId);
+
+  const refreshPermissions = useCallback(() => {
+    if (selectedGroupId == null || userId == null) {
+      return Promise.resolve();
+    }
+    return Promise.all([refetchPermissions(), refetchOwnership()]);
+  }, [refetchOwnership, refetchPermissions, selectedGroupId, userId]);
+
   useEffect(() => {
     if (user?.id && data?.groups && !isLoading) {
       setCachedGroups(data?.groups);
@@ -129,11 +169,32 @@ export const GroupsProvider: FunctionComponent<React.PropsWithChildren> = ({ chi
       groups,
       currentGroup,
       groupData,
-      isFetched: !isLoading && Boolean(user?.id),
+      isFetched: !isLoading && Boolean(userId),
       refreshGroups: refetch,
       setCurrentGroup,
+      ...permissionFetchers,
+      permissions,
+      isOwner: userId != null && ownership?.owner?.userId === userId,
+      isPermissionsLoading: currentGroup != null && (isPermissionsPending || isOwnershipPending),
+      permissionsError,
+      refreshPermissions,
     }),
-    [currentGroup, groupData, groups, isLoading, refetch, setCurrentGroup, user?.id],
+    [
+      currentGroup,
+      groupData,
+      groups,
+      isLoading,
+      isOwnershipPending,
+      isPermissionsPending,
+      ownership,
+      permissionFetchers,
+      permissions,
+      permissionsError,
+      refetch,
+      refreshPermissions,
+      setCurrentGroup,
+      userId,
+    ],
   );
   return <GroupsContext.Provider value={value}>{children}</GroupsContext.Provider>;
 };

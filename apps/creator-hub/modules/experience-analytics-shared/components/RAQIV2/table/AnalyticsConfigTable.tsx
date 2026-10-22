@@ -1,3 +1,5 @@
+'use memo';
+
 import React, { type FC, useMemo } from 'react';
 import { SingleChartCardContainer } from '@rbx/analytics-ui';
 import type GenericCsvExporter from '@modules/charts-generic/charts/exporters/GenericCsvExporter';

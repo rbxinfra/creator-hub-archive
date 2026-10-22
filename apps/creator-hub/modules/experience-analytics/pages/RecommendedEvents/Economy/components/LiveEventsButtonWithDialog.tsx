@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC } from 'react';
 import React, { useCallback } from 'react';
 import type { TButtonProps } from '@rbx/ui';

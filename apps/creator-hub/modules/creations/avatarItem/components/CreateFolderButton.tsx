@@ -1,7 +1,7 @@
 import type { FunctionComponent } from 'react';
 import { useCallback, useState } from 'react';
+import { Button } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
-import { Button, Grid } from '@rbx/ui';
 import CreateFolderDialog from './CreateFolderDialog';
 
 export interface CreateFolderButtonProps {
@@ -35,14 +35,13 @@ const CreateFolderButton: FunctionComponent<CreateFolderButtonProps> = ({
 
   return (
     <>
-      <Grid item>
-        <Button
-          variant={isRenameMode ? 'outlined' : 'contained'}
-          size='large'
-          onClick={() => setIsDialogOpen(true)}>
-          {isRenameMode ? translate('Action.RenameFolder') : translate('Action.CreateFolder')}
-        </Button>
-      </Grid>
+      <Button
+        variant={isRenameMode ? 'Standard' : 'Emphasis'}
+        size='Large'
+        type='button'
+        onClick={() => setIsDialogOpen(true)}>
+        {isRenameMode ? translate('Action.RenameFolder') : translate('Action.CreateFolder')}
+      </Button>
       {isDialogOpen && (
         <CreateFolderDialog
           open

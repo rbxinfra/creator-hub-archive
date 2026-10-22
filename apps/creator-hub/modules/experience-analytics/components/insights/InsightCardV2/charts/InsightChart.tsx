@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC } from 'react';
 import type { InsightCardSpec } from '@modules/experience-analytics-shared/types/insights';
 import { InsightTypeV2 } from '@modules/experience-analytics-shared/types/insights';
@@ -32,7 +34,7 @@ const InsightChart: FC<{ spec: InsightCardSpec }> = ({ spec }) => {
     }
     default: {
       const exhaustiveCheck: never = insightType;
-      throw new Error(`Unhandled Insight type ${exhaustiveCheck}`);
+      throw new Error(`Unhandled Insight type ${String(exhaustiveCheck)}`);
     }
   }
 };

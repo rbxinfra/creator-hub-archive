@@ -12,7 +12,7 @@ import {
 } from '@rbx/client-content-licensing-api/v1';
 import type { RobloxApiDevelopModelsUniverseModel } from '@rbx/client-develop/v1';
 import { useFlag } from '@rbx/flags';
-import { Icon, ProgressCircle } from '@rbx/foundation-ui';
+import { Icon } from '@rbx/foundation-ui';
 import { Locale, useLocalization, useTranslation } from '@rbx/intl';
 import { Typography } from '@rbx/ui';
 import {
@@ -29,7 +29,6 @@ import {
 } from '@modules/licenses/utils/licenseTypeTranslationKeys';
 import { Flex } from '@modules/miscellaneous/components/Flex';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import LinkButton from '../../../components/LinkButton';
 import AgreementCreatorLink from '../../components/AgreementCreatorLink';
 import AmDivider from '../../components/AmDivider';
@@ -201,7 +200,6 @@ const AgreementDetailsTab: FunctionComponent<AgreementDetailsTabProps> = ({
   const translation = useTranslation();
   const { translate } = translation;
   const { tPendingTranslation } = useTranslationWrapper(translation);
-  const { isFetched } = useSettings();
   const { ready: isInGameSalesLicensingFlagReady, value: inGameSalesLicensingFlagValue } = useFlag(
     isInGameSalesLicensingEnabledFlag,
   );
@@ -242,7 +240,7 @@ const AgreementDetailsTab: FunctionComponent<AgreementDetailsTabProps> = ({
     effectiveLicenseType,
     inGameSalesLicensingEnabled: isInGameSalesLicensingEnabled,
     inGameSalesLicensingFlagReady: isInGameSalesLicensingFlagReady,
-    isPageReady: isFetched,
+    isPageReady: true,
     licenseType: license.licenseType,
   });
 
@@ -253,18 +251,6 @@ const AgreementDetailsTab: FunctionComponent<AgreementDetailsTabProps> = ({
   let mediumValue = 6;
   if (((license.royaltyRate ?? 0) > 0 && transactionsCard) || isTimeLimitedLicense) {
     mediumValue = 4;
-  }
-
-  if (!isFetched) {
-    return (
-      <div className='flex justify-center padding-large'>
-        <ProgressCircle
-          variant='Indeterminate'
-          ariaLabel={translate('Label.Loading')}
-          size='Medium'
-        />
-      </div>
-    );
   }
 
   return (

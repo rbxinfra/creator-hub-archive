@@ -1,3 +1,5 @@
+'use memo';
+
 import ContentRestrictionBanner from '@modules/experience-analytics-shared/components/Banners/ContentRestrictionBanner';
 import { useUniverseResource } from '@modules/experience-analytics-shared/hooks/useChartResourceProvider';
 

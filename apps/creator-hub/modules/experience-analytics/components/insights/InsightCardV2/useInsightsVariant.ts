@@ -31,6 +31,8 @@ export const isAssistantRecommendationsCompatibleSpec = (
 };
 
 const useInsightVariant = (insightCardSpecs: NonEmptyArray<InsightCardSpec>) => {
+  'use memo';
+
   const hasAssistantReportCardSpec = useMemo(
     () => insightCardSpecs.some(isAssistantRecommendationsCompatibleSpec),
     [insightCardSpecs],

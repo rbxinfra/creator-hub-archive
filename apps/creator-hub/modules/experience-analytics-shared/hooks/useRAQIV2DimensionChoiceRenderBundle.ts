@@ -30,6 +30,10 @@ const sortByBreakdownOrdering = <T extends string>(
   values: T[],
   breakdownOrdering: RAQIV2BreakdownValueOrder | TDimensionSortConfig<string>,
 ): T[] => {
+  // Option lists have no metric values to sum, so SortBySum keeps the incoming order.
+  if (breakdownOrdering === RAQIV2BreakdownValueOrder.SortBySum) {
+    return values;
+  }
   const completeOrPartialOrder =
     typeof breakdownOrdering === 'string'
       ? []

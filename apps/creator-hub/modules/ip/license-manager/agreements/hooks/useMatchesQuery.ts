@@ -14,19 +14,17 @@ import type {
   AgreementCandidateResponse,
   AvatarCategory,
   IndexedAgreementCandidateResponse,
-  ListAgreementCandidatesResponse,
+  ListIndexedAgreementCandidatesResponse,
   UniverseContentMaturity,
 } from '@rbx/client-content-licensing-api/v1';
 import {
   AgreementCandidateIndexOfferStatusFilter as IndexedOfferStatusFilter,
   AgreementCandidateType,
-  AgreementStatus,
   CreatorEarningsBucket,
   DauBucket,
   LifetimeVisitBucket,
 } from '@rbx/client-content-licensing-api/v1';
 import contentLicensingClient from '@modules/clients/contentLicensing';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import { useCurrentAccountContext } from '../../../components/AccountProvider';
 import { MATCHES_QUERY_KEY } from '../../queryKeys';
 import { DauRange } from '../components/DauRangeFilterChip';
@@ -35,96 +33,10 @@ import { LifetimeVisitsRange } from '../components/LifetimeVisitsRangeFilterChip
 import { MatchCandidateOfferStatusFilter } from '../components/MatchCandidateOfferStatusFilterChip';
 import { useAgreementStatusesByIdsQuery } from './useAgreementStatusesByIdsQuery';
 
-/** Agreement statuses that render as “No offer sent” in the matches status column (see IphMatchStatusLabel). */
-const AGREEMENT_STATUSES_UI_NO_OFFER_SENT: readonly AgreementStatus[] = [
-  AgreementStatus.Archived,
-  AgreementStatus.Cancelled,
-  AgreementStatus.Expired,
-  AgreementStatus.Terminated,
-  AgreementStatus.Unsuccessful,
-];
-
-/** Agreement statuses that render as an active IPH agreement row (not “No offer sent” / not “Unknown”). */
-const AGREEMENT_STATUSES_UI_HAS_AGREEMENT: readonly AgreementStatus[] = [
-  AgreementStatus.ConditionalOffer,
-  AgreementStatus.Disputed,
-  AgreementStatus.Inquired,
-  AgreementStatus.Accepted,
-];
-
-interface AgreementStatusesForOfferFilter {
-  statusesByAgreementId: Record<string, AgreementStatus> | undefined;
-  errorsByAgreementId: AgreementStatusesColumnProps['errorsByAgreementId'];
-  isPending: boolean;
-}
-
-/**
- * Whether a candidate should be included for the offer-status chip filters, using the same rules as
- * IphMatchStatusLabel / AgreementStatusFromBatchMaps.
- */
-const agreementCandidateMatchesOfferStatusFilter = (
-  candidate: AgreementCandidateResponse,
-  filter: MatchCandidateOfferStatusFilter,
-  batch: AgreementStatusesForOfferFilter | undefined,
-): boolean => {
-  if (
-    filter !== MatchCandidateOfferStatusFilter.NoOfferSent &&
-    filter !== MatchCandidateOfferStatusFilter.HasAgreement
-  ) {
-    return true;
-  }
-
-  // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- whitespace-only IDs trim to `""`; `??` would keep empty string
-  const agreementId = candidate.agreementId?.trim() || undefined;
-  const hasAgreementId = !!agreementId;
-
-  if (!batch) {
-    return filter === MatchCandidateOfferStatusFilter.HasAgreement
-      ? hasAgreementId
-      : !hasAgreementId;
-  }
-
-  if (filter === MatchCandidateOfferStatusFilter.NoOfferSent) {
-    if (!hasAgreementId) {
-      return true;
-    }
-    if (agreementId && batch.errorsByAgreementId?.[agreementId]) {
-      return false;
-    }
-    const status = agreementId ? batch.statusesByAgreementId?.[agreementId] : undefined;
-    if (status !== undefined) {
-      return AGREEMENT_STATUSES_UI_NO_OFFER_SENT.includes(status);
-    }
-    if (batch.isPending) {
-      return false;
-    }
-    return false;
-  }
-
-  // HasAgreement — same inclusion as a row that would show Disputed / Inquired / Accepted
-  if (!hasAgreementId || !agreementId) {
-    return false;
-  }
-  if (batch.errorsByAgreementId?.[agreementId]) {
-    return false;
-  }
-  const status = batch.statusesByAgreementId?.[agreementId];
-  if (status !== undefined) {
-    return AGREEMENT_STATUSES_UI_HAS_AGREEMENT.includes(status);
-  }
-  if (batch.isPending) {
-    return true;
-  }
-  return false;
-};
-
 export interface MatchesCandidatesRequestMetrics {
   activeFilterCount: number;
   candidateType: AgreementCandidateType;
-  clientAppliedFilterCount: number;
   contentMaturityFilterCount: number;
-  dataSource: 'indexed' | 'legacy';
-  endpoint: 'listIndexedAgreementCandidatesByAccount' | 'listAgreementCandidatesByAccount';
   filterMode: 'filtered' | 'unfiltered';
   hasAvatarCategoryFilter: boolean;
   hasContentMaturityFilter: boolean;
@@ -141,7 +53,6 @@ export interface MatchesCandidatesRequestMetrics {
   requestDurationMs: number;
   requestPage: 'initial' | 'loadMore';
   responseResultCount: number;
-  serverAppliedFilterCount: number;
 }
 
 type MatchesCandidatesRequestContext = Omit<
@@ -272,7 +183,7 @@ const normalizeIndexedAgreementCandidate = ({
   };
 };
 
-type MatchesQueryPage = Omit<ListAgreementCandidatesResponse, 'agreementCandidates'> & {
+type MatchesQueryPage = Omit<ListIndexedAgreementCandidatesResponse, 'agreementCandidates'> & {
   agreementCandidates?: MatchesAgreementCandidate[] | null;
 };
 
@@ -311,8 +222,6 @@ const useIgnoredMatchCandidateIds = (): string[] =>
 export const useMatchesQuery = (options: MatchesQueryOptions): MatchesQueryResult => {
   const { account } = useCurrentAccountContext();
   const accountId = account?.id;
-  const { settings, isFetched: isSettingsFetched } = useSettings();
-  const useIndexedMatches = settings.enableIpPlatformMatchesTableEsIndexImprovements;
 
   const {
     pageSize,
@@ -337,28 +246,19 @@ export const useMatchesQuery = (options: MatchesQueryOptions): MatchesQueryResul
     queryKey: [
       ...MATCHES_QUERY_KEY,
       accountId,
-      useIndexedMatches,
       pageSize,
       ipFamilyId,
       dauRange,
       lifetimeVisitsRange,
       contentMaturityRatings,
-      useIndexedMatches ? offerStatusFilter : undefined,
-      useIndexedMatches ? sortBy : undefined,
-      useIndexedMatches ? sortDirection : undefined,
-      useIndexedMatches ? candidateType : undefined,
-      useIndexedMatches && candidateType === AgreementCandidateType.Collectible
-        ? creatorEarningsBucket
-        : undefined,
-      useIndexedMatches && candidateType === AgreementCandidateType.Collectible
-        ? avatarCategories
-        : undefined,
-      useIndexedMatches && candidateType === AgreementCandidateType.Collectible
-        ? priceMin
-        : undefined,
-      useIndexedMatches && candidateType === AgreementCandidateType.Collectible
-        ? priceMax
-        : undefined,
+      offerStatusFilter,
+      sortBy,
+      sortDirection,
+      candidateType,
+      candidateType === AgreementCandidateType.Collectible ? creatorEarningsBucket : undefined,
+      candidateType === AgreementCandidateType.Collectible ? avatarCategories : undefined,
+      candidateType === AgreementCandidateType.Collectible ? priceMin : undefined,
+      candidateType === AgreementCandidateType.Collectible ? priceMax : undefined,
     ],
     queryFn: async ({ pageParam }: { pageParam: string | undefined }) => {
       if (!accountId) {
@@ -376,9 +276,7 @@ export const useMatchesQuery = (options: MatchesQueryOptions): MatchesQueryResul
       const hasCreatorEarningsFilter =
         candidateType === AgreementCandidateType.Collectible && creatorEarningsBucket !== undefined;
       const hasAvatarCategoryFilter =
-        useIndexedMatches &&
-        candidateType === AgreementCandidateType.Collectible &&
-        Boolean(avatarCategories?.length);
+        candidateType === AgreementCandidateType.Collectible && Boolean(avatarCategories?.length);
       const hasPriceFilter =
         candidateType === AgreementCandidateType.Collectible &&
         (priceMin !== undefined || priceMax !== undefined);
@@ -392,20 +290,10 @@ export const useMatchesQuery = (options: MatchesQueryOptions): MatchesQueryResul
         hasCreatorEarningsFilter,
         hasPriceFilter,
       ].filter(Boolean).length;
-      const serverAppliedFilterCount = useIndexedMatches
-        ? activeFilterCount
-        : [hasIpFamilyFilter, hasDauFilter, hasContentMaturityFilter].filter(Boolean).length;
-      const dataSource = useIndexedMatches ? 'indexed' : 'legacy';
-      const endpoint = useIndexedMatches
-        ? 'listIndexedAgreementCandidatesByAccount'
-        : 'listAgreementCandidatesByAccount';
       const requestContext: MatchesCandidatesRequestContext = {
         activeFilterCount,
         candidateType: candidateType ?? AgreementCandidateType.Universe,
-        clientAppliedFilterCount: activeFilterCount - serverAppliedFilterCount,
         contentMaturityFilterCount: contentMaturityRatings?.length ?? 0,
-        dataSource,
-        endpoint,
         filterMode: activeFilterCount > 0 ? ('filtered' as const) : ('unfiltered' as const),
         hasAvatarCategoryFilter,
         hasContentMaturityFilter,
@@ -415,10 +303,9 @@ export const useMatchesQuery = (options: MatchesQueryOptions): MatchesQueryResul
         hasLifetimeVisitsFilter,
         hasOfferStatusFilter,
         hasPriceFilter,
-        hasSort: useIndexedMatches && sortBy != null,
+        hasSort: sortBy != null,
         pageSize,
         requestPage: pageParam == null ? ('initial' as const) : ('loadMore' as const),
-        serverAppliedFilterCount,
       };
       const executeRequest = async <
         T extends {
@@ -451,104 +338,39 @@ export const useMatchesQuery = (options: MatchesQueryOptions): MatchesQueryResul
         }
       };
 
-      if (useIndexedMatches) {
-        const response = await executeRequest(() =>
-          contentLicensingClient.listIndexedAgreementCandidatesByAccount(
-            accountId,
-            pageSize,
-            pageParam,
-            false,
-            ipFamilyId,
-            dau7DayBuckets,
-            convertLifetimeVisitsRangeToLifetimeVisitBucket(lifetimeVisitsRange),
-            contentMaturityRatings?.length ? contentMaturityRatings : undefined,
-            convertOfferStatusFilter(offerStatusFilter),
-            sortBy,
-            sortDirection,
-            candidateType,
-            candidateType === AgreementCandidateType.Collectible
-              ? convertMinimumCreatorEarningsBucketToBuckets(creatorEarningsBucket)
-              : undefined,
-            candidateType === AgreementCandidateType.Collectible ? avatarCategories : undefined,
-            candidateType === AgreementCandidateType.Collectible ? priceMin : undefined,
-            candidateType === AgreementCandidateType.Collectible ? priceMax : undefined,
-          ),
-        );
-
-        return {
-          nextPageToken: response.nextPageToken,
-          agreementCandidates:
-            response.agreementCandidates?.map(normalizeIndexedAgreementCandidate) ?? [],
-        };
-      }
-
-      // TODO - when cleaning up useIndexedMatches aka enableIpPlatformMatchesTableEsIndexImprovements, we should also
-      // clean-up the old `listAgreementCandidatesByAccount` API and remove the filter-building logic below.
-      // The new API supports all of these filters directly.
-
-      const filters = ['archived=false'];
-
-      if (ipFamilyId) {
-        filters.push(`ip_family_id="${ipFamilyId}"`);
-      }
-
-      if (contentMaturityRatings && contentMaturityRatings.length) {
-        if (contentMaturityRatings.length === 1) {
-          filters.push(`universe_content_maturity="${contentMaturityRatings[0]}"`);
-        } else {
-          const maturityFilters = contentMaturityRatings.map(
-            (rating) => `universe_content_maturity="${rating}"`,
-          );
-          filters.push(`(${maturityFilters.join(' || ')})`);
-        }
-      }
-
-      const dauFilters = dau7DayBuckets?.map((bucket) => `dau_7_day_bucket="${bucket}"`);
-      if (dauFilters && dauFilters.length > 0) {
-        if (dauFilters.length === 1) {
-          filters.push(dauFilters[0]);
-        } else {
-          filters.push(`(${dauFilters.join(' || ')})`);
-        }
-      }
-
-      const filter = filters.join(' AND ');
-
-      const response: ListAgreementCandidatesResponse = await executeRequest(() =>
-        contentLicensingClient.listAgreementCandidatesByAccount(
+      const response = await executeRequest(() =>
+        contentLicensingClient.listIndexedAgreementCandidatesByAccount(
           accountId,
           pageSize,
           pageParam,
-          filter,
+          false,
+          ipFamilyId,
+          dau7DayBuckets,
+          convertLifetimeVisitsRangeToLifetimeVisitBucket(lifetimeVisitsRange),
+          contentMaturityRatings?.length ? contentMaturityRatings : undefined,
+          convertOfferStatusFilter(offerStatusFilter),
+          sortBy,
+          sortDirection,
+          candidateType,
+          candidateType === AgreementCandidateType.Collectible
+            ? convertMinimumCreatorEarningsBucketToBuckets(creatorEarningsBucket)
+            : undefined,
+          candidateType === AgreementCandidateType.Collectible ? avatarCategories : undefined,
+          candidateType === AgreementCandidateType.Collectible ? priceMin : undefined,
+          candidateType === AgreementCandidateType.Collectible ? priceMax : undefined,
         ),
       );
 
-      let agreementCandidates: AgreementCandidateResponse[] = response.agreementCandidates ?? [];
-
-      // Only filter when a selection for lifetimeVisitsRange is made
-      if (
-        options.lifetimeVisitsRange === LifetimeVisitsRange.High ||
-        options.lifetimeVisitsRange === LifetimeVisitsRange.Low
-      ) {
-        // MUS-2432 - TODO - dminnerly - Since we've already established a page size
-        // when calling `listAgreementCandidatesByAccount` any filtering that
-        // happens at this point will result in inconsistently sized pages.
-        agreementCandidates = agreementCandidates?.filter((agreementCandidate) => {
-          return convertLifetimeVisitsRangeToLifetimeVisitBucket(lifetimeVisitsRange)?.some(
-            (option) => option === agreementCandidate.creatorLifetimeVisitBucket,
-          );
-        });
-      }
-
       return {
-        ...response,
-        agreementCandidates,
+        nextPageToken: response.nextPageToken,
+        agreementCandidates:
+          response.agreementCandidates?.map(normalizeIndexedAgreementCandidate) ?? [],
       };
     },
     initialPageParam: undefined,
     // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- API may return `""` when there is no next page; `??` would keep fetching
     getNextPageParam: (lastPage) => lastPage.nextPageToken || undefined,
-    enabled: enabled && !!accountId && isSettingsFetched,
+    enabled: enabled && !!accountId,
     // in order to avoid jank when filtering we'll keep the previous data
     // in the table until the new data is loaded
     placeholderData: keepPreviousData,
@@ -580,33 +402,6 @@ export const useMatchesQuery = (options: MatchesQueryOptions): MatchesQueryResul
       loadAgreementStatuses && agreementIdsForStatuses.length > 0 && !!request.data?.pages?.length,
   });
 
-  const allAgreementCandidates: AgreementCandidateResponse[] = useMemo(() => {
-    if (
-      useIndexedMatches ||
-      (offerStatusFilter !== MatchCandidateOfferStatusFilter.NoOfferSent &&
-        offerStatusFilter !== MatchCandidateOfferStatusFilter.HasAgreement)
-    ) {
-      return rawAgreementCandidates;
-    }
-    const batch: AgreementStatusesForOfferFilter | undefined = loadAgreementStatuses
-      ? {
-          statusesByAgreementId: agreementStatusesQuery.data?.statusesByAgreementId,
-          errorsByAgreementId: agreementStatusesQuery.data?.errorsByAgreementId,
-          isPending: agreementStatusesQuery.isPending,
-        }
-      : undefined;
-    return rawAgreementCandidates.filter((candidate) =>
-      agreementCandidateMatchesOfferStatusFilter(candidate, offerStatusFilter, batch),
-    );
-  }, [
-    rawAgreementCandidates,
-    useIndexedMatches,
-    offerStatusFilter,
-    loadAgreementStatuses,
-    agreementStatusesQuery.data,
-    agreementStatusesQuery.isPending,
-  ]);
-
   const agreementStatusesColumn: AgreementStatusesColumnProps | undefined = useMemo(
     () =>
       loadAgreementStatuses
@@ -629,7 +424,7 @@ export const useMatchesQuery = (options: MatchesQueryOptions): MatchesQueryResul
   return {
     // oxlint-disable-next-line @tanstack/query/no-rest-destructuring -- composed return; spreading query is intentional here
     ...request,
-    allAgreementCandidates,
+    allAgreementCandidates: rawAgreementCandidates,
     agreementStatusesColumn,
   } as MatchesQueryResult;
   /* oxlint-enable typescript/no-unsafe-type-assertion */

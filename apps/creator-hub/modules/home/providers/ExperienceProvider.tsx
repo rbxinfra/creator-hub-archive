@@ -8,6 +8,8 @@ import {
   SortOrder,
   Surface,
 } from '@rbx/client-universes-api/v1';
+import type { TPageSettledOutcome } from '@rbx/unified-logger';
+import { usePageSettled } from '@rbx/unified-logger/react';
 import coreContentClient from '@modules/clients/coreContent';
 import type { UniverseResponse } from '@modules/clients/develop';
 import experienceGuidelinesServiceApiClient from '@modules/clients/experienceGuidelinesService';
@@ -120,6 +122,7 @@ export const ExperienceProvider: FunctionComponent<
   React.PropsWithChildren<TExperienceProviderProps>
 > = ({ context, window, children }) => {
   const { client } = useRAQIV2Client(false);
+  const [pageState, setPageState] = useState<TPageSettledOutcome | undefined>(undefined);
   const translationDependency = useRAQIV2TranslationDependencies();
 
   const {
@@ -174,48 +177,42 @@ export const ExperienceProvider: FunctionComponent<
 
   const getExperiences = useCallback(
     async (creatorContext: TCreator) => {
-      try {
-        const creatorType =
-          creatorContext.type === CreatorType.User
-            ? SearchCreatorType.User
-            : SearchCreatorType.Group;
+      const creatorType =
+        creatorContext.type === CreatorType.User ? SearchCreatorType.User : SearchCreatorType.Group;
 
-        const searchRequest: V1SearchUniversesRequest = {
-          search: undefined,
-          creatorType,
-          creatorTargetId: Number(creatorContext.id),
-          isArchived: false,
-          isPublic: undefined,
-          sortOrder: SortOrder.Desc,
-          sortParam: SearchSortParameter.LastUpdated,
-          surface: Surface.CreatorHubHome,
-          pageSize: 25,
-          needsAssetOptions: true,
-          needsReachStatus: true,
-        };
-        const response = await universesClient.searchUniverses(searchRequest);
+      const searchRequest: V1SearchUniversesRequest = {
+        search: undefined,
+        creatorType,
+        creatorTargetId: Number(creatorContext.id),
+        isArchived: false,
+        isPublic: undefined,
+        sortOrder: SortOrder.Desc,
+        sortParam: SearchSortParameter.LastUpdated,
+        surface: Surface.CreatorHubHome,
+        pageSize: 25,
+        needsAssetOptions: true,
+        needsReachStatus: true,
+      };
+      const response = await universesClient.searchUniverses(searchRequest);
 
-        const { data } = response;
+      const { data } = response;
 
-        return (
-          data?.map((universe: UniverseModel) => ({
-            ...universe,
-            name: universe.name ?? undefined,
-            description: universe.description ?? undefined,
-            rootPlaceId: universe.rootPlaceId ?? undefined,
-            privacyType: universe.privacyType ?? undefined,
-            isFriendsOnly: universe.isFriendsOnly ?? undefined,
-            isActive: universe.privacyType?.toLowerCase() === 'public',
-            audiences: enableAudiencesReplacement ? (universe.audiences ?? undefined) : undefined,
-            id: universe.id ?? 0,
-            creatorType: creatorContext.type,
-            creatorName: creatorContext.name,
-            reachStatus: universe.reachStatus,
-          })) ?? []
-        );
-      } catch {
-        return [];
-      }
+      return (
+        data?.map((universe: UniverseModel) => ({
+          ...universe,
+          name: universe.name ?? undefined,
+          description: universe.description ?? undefined,
+          rootPlaceId: universe.rootPlaceId ?? undefined,
+          privacyType: universe.privacyType ?? undefined,
+          isFriendsOnly: universe.isFriendsOnly ?? undefined,
+          isActive: universe.privacyType?.toLowerCase() === 'public',
+          audiences: enableAudiencesReplacement ? (universe.audiences ?? undefined) : undefined,
+          id: universe.id ?? 0,
+          creatorType: creatorContext.type,
+          creatorName: creatorContext.name,
+          reachStatus: universe.reachStatus,
+        })) ?? []
+      );
     },
     [enableAudiencesReplacement],
   );
@@ -235,6 +232,7 @@ export const ExperienceProvider: FunctionComponent<
 
   useEffect(() => {
     const loadData = async () => {
+      let isError = false;
       let loadedExperiences: TExperience[] = [];
       setExperiences(null);
       setExperiencesAnalytics(null);
@@ -252,6 +250,7 @@ export const ExperienceProvider: FunctionComponent<
           }, {}),
         );
       } catch {
+        isError = true;
         setExperiences([]);
       }
 
@@ -297,19 +296,30 @@ export const ExperienceProvider: FunctionComponent<
         }),
       );
 
-      const [
-        analyticsResult,
-        detailsResult,
-        maturityResult,
-        eligibilityResult,
-        sequestrationResult,
-      ] = await Promise.allSettled([
+      const requests = await Promise.allSettled([
         analyticsPromise,
         detailsPromise,
         maturityPromise,
         eligibilityPromise,
         sequestrationPromise,
       ]);
+
+      const isDegraded = requests.some((request) => request.status === 'rejected');
+      if (isError) {
+        setPageState('error');
+      } else if (isDegraded) {
+        setPageState('degraded');
+      } else {
+        setPageState('ready');
+      }
+
+      const [
+        analyticsResult,
+        detailsResult,
+        maturityResult,
+        eligibilityResult,
+        sequestrationResult,
+      ] = requests;
 
       if (analyticsResult.status === 'fulfilled') {
         setExperiencesAnalytics(
@@ -372,6 +382,7 @@ export const ExperienceProvider: FunctionComponent<
         setExperiencesSequestration({});
       }
     };
+
     void loadData();
   }, [context, getExperienceAnalytics, getExperiences, enableAudiencesReplacement]);
 
@@ -400,28 +411,30 @@ export const ExperienceProvider: FunctionComponent<
     [experiences],
   );
 
+  usePageSettled(pageState);
+
   const value = useMemo(
     () => ({
       experiences,
       visibleExperiences,
+      experiencesAgeRecommendation,
       experiencesAnalytics,
-      experiencesDetails,
       experiencesContentMaturity,
       experiencesCoreContentEligibility,
+      experiencesDetails,
       experiencesSequestration,
-      experiencesAgeRecommendation,
       removeExperience,
       updateExperience,
     }),
     [
       experiences,
       visibleExperiences,
+      experiencesAgeRecommendation,
       experiencesAnalytics,
-      experiencesDetails,
       experiencesContentMaturity,
       experiencesCoreContentEligibility,
+      experiencesDetails,
       experiencesSequestration,
-      experiencesAgeRecommendation,
       removeExperience,
       updateExperience,
     ],

@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC, ComponentProps, ComponentType } from 'react';
 import {
   Card,

@@ -12,7 +12,7 @@ import { ExperienceAnalyticsTabbedPageLayout } from '@modules/experience-analyti
 import { Item } from '@modules/miscellaneous/common';
 import { EmptyGrid } from '@modules/miscellaneous/components';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import { useUniversePermissions } from '@modules/react-query/organizations';
+import { useUniversePermissions } from '@modules/react-query/groups/resolvedPermissionsQueries';
 import ItemMonetizationTabs from '../../constants/ItemMonetizationTabs';
 import { useItemMonetizationClient } from '../../context/ItemMonetizationClientProvider';
 import useExperienceTransactionPageUrl from '../../hooks/useExperienceTransactionPageUrl';
@@ -52,7 +52,7 @@ function AvatarItemsPageContent() {
 
   const orderedTabs = useMemo(() => {
     const tabs = [];
-    if (permissions?.monetizeExperience) {
+    if (permissions?.canMonetize) {
       tabs.push(creationsTab);
     }
     if (userCanViewAnalyticsForUniverse) {

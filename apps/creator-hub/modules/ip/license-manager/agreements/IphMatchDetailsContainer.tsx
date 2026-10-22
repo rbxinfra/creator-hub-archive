@@ -23,7 +23,6 @@ import { PageLoading } from '@modules/miscellaneous/components';
 import { PageNotFound } from '@modules/miscellaneous/error';
 import { useQueryParams } from '@modules/miscellaneous/hooks';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import IpLoadError from '../../components/error/IpLoadError';
 import { useIpLayoutContext } from '../../IpAppNavigationLayout';
 import AmDivider from '../components/AmDivider';
@@ -79,7 +78,6 @@ const UniverseMatchDetailsContainer: FunctionComponent<IphMatchDetailsContainerP
   agreementCandidateId,
 }) => {
   const { translate } = useTranslation();
-  const { isFetched } = useSettings();
   const { setPageTitle } = useIpLayoutContext();
   const { logEvent } = useLicenseManagerLogger();
   const { logOnce } = useLicenseManagerLoggerLogOnce();
@@ -244,8 +242,7 @@ const UniverseMatchDetailsContainer: FunctionComponent<IphMatchDetailsContainerP
     !!universe &&
     !!gameName &&
     isExperiencePreviewFlagReady &&
-    isExperiencePreviewEnabled &&
-    isFetched;
+    isExperiencePreviewEnabled;
 
   useEffect(() => {
     if (!isContentReady || !analyticsContext || isImageDeepLink) {
@@ -279,8 +276,7 @@ const UniverseMatchDetailsContainer: FunctionComponent<IphMatchDetailsContainerP
   if (
     candidateQuery.isPending ||
     (hasValidExperienceId && universeQuery.isPending) ||
-    (hasValidExperienceId && !isExperiencePreviewFlagReady) ||
-    !isFetched
+    (hasValidExperienceId && !isExperiencePreviewFlagReady)
   ) {
     return <PageLoading />;
   }

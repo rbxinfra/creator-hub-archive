@@ -1,5 +1,7 @@
+'use memo';
+
 import type { ReactNode } from 'react';
-import React, { Fragment, useMemo } from 'react';
+import React, { useMemo } from 'react';
 import useOnSelectChartRegion from '../../../hooks/useOnSelectChartRegion';
 import type RAQIV2ChartContext from '../../../types/RAQIV2ChartContext';
 import type { RAQIV2PreControlComponent } from '../../../types/RAQIV2PageConfig';

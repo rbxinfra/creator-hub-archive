@@ -5,7 +5,7 @@ import { useGetManagedPricingStatus } from '@modules/managed-pricing/queries/use
 import AccessDeniedPage from '@modules/miscellaneous/error/components/AccessDeniedPage';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { ProgressCircleLoader } from '@modules/monetization-shared/loaders';
-import { useUniversePermissions } from '@modules/react-query/organizations';
+import { useUniversePermissions } from '@modules/react-query/groups/resolvedPermissionsQueries';
 import { usePersonalizedShop } from '@modules/shops/hooks/usePersonalizedShop';
 import { useAvailableCategories } from '@modules/shops/item-catalog/hooks/useAvailableCategories';
 import CreateDeveloperProductFormV3 from '../components/CreateDeveloperProductFormV3/CreateDeveloperProductFormV3';
@@ -40,7 +40,7 @@ function CreateDeveloperProductContainer({ universeId }: Props) {
     return <ProgressCircleLoader />;
   }
 
-  if (permissions?.monetizeExperience === false) {
+  if (permissions?.canMonetize === false) {
     return <AccessDeniedPage />;
   }
 

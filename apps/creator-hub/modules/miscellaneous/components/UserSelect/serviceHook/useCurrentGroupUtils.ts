@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { V2GroupsGroupIdUsersGetLimitEnum } from '@rbx/client-groups/v2';
 import { useAuthentication } from '@modules/authentication/providers';
 import groupsClient from '@modules/clients/groups';
 import organizationApiClient from '@modules/clients/organizationApi';
@@ -6,32 +7,27 @@ import type { User } from '@modules/clients/users';
 import usersClient from '@modules/clients/users';
 import useCurrentOrganization from '@modules/group/hooks/useCurrentOrganization';
 import useGetUsersFriends from '@modules/react-query/friends/friendsQuery';
+import { useGetGroupMembers } from '@modules/react-query/groupMembers/groupMembersQueries';
 import { useGetInvitationsByOrganizationId } from '@modules/react-query/groupMembers/invitationsQueries';
-import { useGetInvitationsByRole } from '@modules/react-query/groupMembers/rolesQueries';
-import { useGetUsersByOrganizationId } from '@modules/react-query/groupMembers/usersQueries';
 import useFriendsBatchRequester from './useFriendsBatchRequester';
 
-const MAX_FETCH_SIZE = 100;
+const MAX_FETCH_SIZE = V2GroupsGroupIdUsersGetLimitEnum.NUMBER_100;
 
 type TUseCurrentGroupUtilsProps = {
-  roleId?: string;
   overrideFetchAllInvitedUsersAndMembers?: boolean;
 };
 
 const useCurrentGroupUtils = ({
-  roleId,
   overrideFetchAllInvitedUsersAndMembers,
 }: TUseCurrentGroupUtilsProps = {}) => {
   const cacheState = useRef<{
     invitations: boolean;
     membership: boolean;
     friendship: boolean;
-    inviteRoles: boolean;
   }>({
     invitations: false,
     membership: false,
     friendship: false,
-    inviteRoles: false,
   });
 
   const [allInvitedUsersAndMembers, setAllInvitedUsersAndMembers] = useState<User[] | undefined>();
@@ -41,7 +37,6 @@ const useCurrentGroupUtils = ({
     useState(false);
 
   const orgMembersCache = useRef<Map<string, boolean>>(new Map());
-  const orgRoleCache = useRef<Map<string, boolean>>(new Map());
   const orgInvitationsCache = useRef<Map<string, string | undefined>>(new Map());
   const orgFriendshipCache = useRef<Map<string, boolean>>(new Map());
 
@@ -55,15 +50,8 @@ const useCurrentGroupUtils = ({
 
   const { data: invitations, isFetching: isInvitationsFetching } =
     useGetInvitationsByOrganizationId(organization?.id, undefined, MAX_FETCH_SIZE);
-  const { data: orgUsers, isFetching: isUsersFetching } = useGetUsersByOrganizationId(
-    organization?.id,
-    undefined,
-    MAX_FETCH_SIZE,
-  );
-  const { data: invitationsByRole, isFetching: isUsersWithRoleFetching } = useGetInvitationsByRole(
-    organization?.id,
-    roleId,
-    undefined,
+  const { data: groupMembers, isFetching: isGroupMembersFetching } = useGetGroupMembers(
+    organization?.groupId,
     MAX_FETCH_SIZE,
   );
   const { data: friends, isFetching: isFriendsFetching } = useGetUsersFriends(authenticatedUserId);
@@ -73,8 +61,7 @@ const useCurrentGroupUtils = ({
     !organizationId ||
     !authenticatedUserId ||
     isInvitationsFetching ||
-    isUsersFetching ||
-    isUsersWithRoleFetching ||
+    isGroupMembersFetching ||
     isFriendsFetching;
 
   const fetchAllInvitedUsersAndMembers = useCallback(async () => {
@@ -92,8 +79,7 @@ const useCurrentGroupUtils = ({
     }
   }, []);
 
-  const shouldFetchAllInvitedUsersAndMembers =
-    overrideFetchAllInvitedUsersAndMembers === true ? true : !!roleId;
+  const shouldFetchAllInvitedUsersAndMembers = overrideFetchAllInvitedUsersAndMembers === true;
 
   const isUserInGroup = useCallback(
     async (userId: number): Promise<boolean> => {
@@ -158,58 +144,6 @@ const useCurrentGroupUtils = ({
     [checkFriendship],
   );
 
-  const isUserInRole = useCallback(
-    async (userId: number): Promise<boolean> => {
-      if (!roleId) {
-        throw new Error('Role ID is required for this function');
-      }
-
-      if (orgRoleCache.current.has(userId.toString())) {
-        return orgRoleCache.current.get(userId.toString()) ?? false;
-      }
-
-      if (cacheState.current.membership && orgMembersCache.current.has(userId.toString())) {
-        return orgRoleCache.current.get(userId.toString()) ?? false;
-      }
-
-      if (cacheState.current.inviteRoles && orgInvitationsCache.current.has(userId.toString())) {
-        return orgRoleCache.current.get(userId.toString()) ?? false;
-      }
-
-      try {
-        const invitationId = await getUserInvitationId(userId);
-        if (invitationId && organizationId) {
-          const { roleIds } = await organizationApiClient.invitationClient.getRoleIdsByInvitationId(
-            organizationId,
-            invitationId,
-          );
-          const roleIdsSet = new Set(roleIds);
-          return roleIdsSet.has(roleId);
-        }
-      } catch {}
-
-      if (cacheState.current.membership) {
-        // all members are fetched and we already fetched invitation roles, so we do not have to query any more.
-        return false;
-      }
-
-      if (!organizationId) {
-        return false;
-      }
-
-      try {
-        const { roles } = await organizationApiClient.userClient.getUserRoles(
-          organizationId,
-          `${userId}`,
-        );
-        const roleIdsSet = new Set(roles.map((role) => role.id));
-        return roleIdsSet.has(roleId);
-      } catch {}
-      return false;
-    },
-    [roleId, organizationId, getUserInvitationId],
-  );
-
   useEffect(() => {
     if (isFetching) {
       return;
@@ -217,16 +151,15 @@ const useCurrentGroupUtils = ({
 
     cacheState.current = {
       invitations: !!invitations && invitations.invitations.length < MAX_FETCH_SIZE,
-      membership: !!orgUsers && orgUsers.users.length < MAX_FETCH_SIZE,
+      membership: !!groupMembers && (groupMembers.data?.length ?? 0) < MAX_FETCH_SIZE,
       friendship: !!friends && friends.length < 200, // useGetUsersFriends returns max 200 friends
-      inviteRoles: !!invitationsByRole && invitationsByRole.invitations.length < MAX_FETCH_SIZE,
     };
 
     // set cache values
     orgMembersCache.current = new Map(
-      orgUsers?.users
-        .filter((orgUser): orgUser is typeof orgUser & { userId: string } => orgUser.userId != null)
-        .map((orgUser) => [orgUser.userId, true]) ?? [],
+      groupMembers?.data?.flatMap((member) =>
+        member.user?.userId != null ? [[member.user.userId.toString(), true] as const] : [],
+      ),
     );
 
     orgInvitationsCache.current = new Map(
@@ -237,22 +170,6 @@ const useCurrentGroupUtils = ({
         )
         .map((invitation) => [invitation.recipientUserId, invitation.id]) ?? [],
     );
-
-    orgRoleCache.current = new Map(
-      orgUsers?.users
-        .filter(
-          (roleUser): roleUser is typeof roleUser & { userId: string } => roleUser.userId != null,
-        )
-        .map((roleUser) => [
-          roleUser.userId,
-          roleUser.roles?.some((role) => role.id === roleId) ?? false,
-        ]) ?? [],
-    );
-    invitationsByRole?.invitations.forEach((invitation) => {
-      if (invitation.recipientUserId != null) {
-        orgRoleCache.current.set(invitation.recipientUserId, true);
-      }
-    });
 
     orgFriendshipCache.current = new Map(
       friends
@@ -276,9 +193,7 @@ const useCurrentGroupUtils = ({
     fetchAllInvitedUsersAndMembers,
     friends,
     invitations,
-    invitationsByRole,
-    orgUsers,
-    roleId,
+    groupMembers,
     shouldFetchAllInvitedUsersAndMembers,
   ]);
 
@@ -293,7 +208,6 @@ const useCurrentGroupUtils = ({
       isUserInGroup,
       isUserInvited,
       isUserFriend,
-      isUserInRole,
       allInvitedUsersAndMembers,
       isLoadingAllInvitedUsersAndMembers,
       isFetching,
@@ -302,7 +216,6 @@ const useCurrentGroupUtils = ({
       isUserInGroup,
       isUserInvited,
       isUserFriend,
-      isUserInRole,
       allInvitedUsersAndMembers,
       isLoadingAllInvitedUsersAndMembers,
       isFetching,

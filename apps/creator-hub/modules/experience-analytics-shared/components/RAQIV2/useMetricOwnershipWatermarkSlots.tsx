@@ -1,3 +1,5 @@
+'use memo';
+
 import { useMemo } from 'react';
 import type { ChartCardSlots } from '@rbx/analytics-ui';
 import type { TRAQIV2UIMetric } from '@rbx/creator-hub-analytics-config';

@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC } from 'react';
 import { useCallback, useMemo } from 'react';
 import { subDays } from '@rbx/core';

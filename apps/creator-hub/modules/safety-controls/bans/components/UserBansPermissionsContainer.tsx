@@ -5,7 +5,7 @@ import Authenticated from '@modules/authentication/Authenticated';
 import { PageLoading } from '@modules/miscellaneous/components';
 import { ErrorPage } from '@modules/miscellaneous/error';
 import LoadError from '@modules/miscellaneous/error/LoadError';
-import { useUniversePermissions } from '@modules/react-query/organizations/organizationsQueries';
+import { useUniversePermissions } from '@modules/react-query/groups/resolvedPermissionsQueries';
 import { getExperienceIdFromQueryParams } from '../utils/userBansDataUtils';
 
 const UserBansPermissionsContainer: FunctionComponent<PropsWithChildren> = ({ children }) => {
@@ -27,7 +27,7 @@ const UserBansPermissionsContainer: FunctionComponent<PropsWithChildren> = ({ ch
     return <LoadError onReload={refetch} />;
   }
 
-  if (!data?.manageBans) {
+  if (!data?.canManageBans) {
     return <ErrorPage errorCode={StatusCodes.FORBIDDEN} />;
   }
 

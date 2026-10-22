@@ -1,5 +1,5 @@
 import type { FunctionComponent } from 'react';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
 import { HubMeta, buildBreadcrumb, buildTitle } from '@rbx/creator-hub-history';
 import { useTranslation, withTranslation } from '@rbx/intl';
@@ -15,8 +15,14 @@ import unifiedLoggerClient from '@modules/eventStream/unifiedLoggerClient';
 import { toastDurationTime } from '@modules/miscellaneous/common';
 import { PageLoading } from '@modules/miscellaneous/components';
 import FailureView from '@modules/miscellaneous/components/FailureView/FailureView';
+import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLoggerProvider';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import CashoutForm from '../../cashOut/components/Form';
+import {
+  type CashOutValidationErrors,
+  getCashOutFailureReason,
+  getCashOutValidationParameters,
+} from '../../cashOut/utils/cashOutTelemetry';
 import DevexLanding from '../../devex/components/Devex';
 import DevExModerationDialogs from '../../devex/components/DevExModerationDialogs';
 import { useDevexEligibility } from '../../devex/hooks/useDevexEligibility';
@@ -29,6 +35,13 @@ import { useTaxDocumentationAccess } from '../../taxes/hooks/useTaxDocumentation
 import { useTaxFormDeliveryConsentEnabled } from '../../taxes/hooks/useTaxFormDeliveryConsentEnabled';
 import { useGetTaxOnboardingStatus } from '../../taxes/queries/useGetTaxOnboardingStatus';
 import { isTaxFormDeliveryConsentEligible } from '../../taxes/utils/taxDocumentationStatus';
+import { useDevexTaxImpressionState } from '../../telemetry/hooks/useDevexTaxImpressionState';
+import { useTaxImpression } from '../../telemetry/hooks/useTaxImpression';
+import {
+  type DevexCashOutAttempt,
+  logDevexCashOutStep,
+} from '../../telemetry/utils/devexTelemetry';
+import { getDevexEligibilityForImpression } from '../../telemetry/utils/taxImpressionState';
 
 /** Delay before a second economy refetch so AMP suspension flags can propagate. */
 const MODERATION_REFETCH_PROPAGATION_DELAY_MS = 750;
@@ -36,7 +49,10 @@ const MODERATION_REFETCH_PROPAGATION_DELAY_MS = 750;
 const DevexContainer: FunctionComponent<React.PropsWithChildren> = () => {
   const { reload: reloadPage } = useRouter();
 
-  const [showCashoutForm, setShowCashoutForm] = useState<boolean>(false);
+  const [cashOutAttempt, setCashOutAttempt] = useState<DevexCashOutAttempt>();
+  const showCashoutForm = cashOutAttempt !== undefined;
+  const actionImpressionRef = useRef<string | undefined>(undefined);
+  const { unifiedLogger } = useUnifiedLoggerProvider();
 
   const { user } = useAuthentication();
   const { state: devexEligibility } = useDevexEligibility();
@@ -60,11 +76,52 @@ const DevexContainer: FunctionComponent<React.PropsWithChildren> = () => {
   const { data: taxOnboardingStatus } = useGetTaxOnboardingStatus({
     enabled: canAccessTaxDocumentation && isConsentEnabled,
   });
+  const taxImpressionState = useDevexTaxImpressionState();
+  const pageImpressionParameters = useMemo<Record<string, string> | undefined>(() => {
+    if (!ready) {
+      return undefined;
+    }
+    if (errorLoading || (!devexEligibility.isLoading && devexEligibility.isUnavailable)) {
+      return { page_state: 'error' };
+    }
+    if (!cashoutInfo || devexEligibility.isLoading || !taxImpressionState) {
+      return undefined;
+    }
+    return {
+      page_state: 'ready',
+      ...taxImpressionState,
+      ...getDevexEligibilityForImpression(devexEligibility, cashoutInfo),
+    };
+  }, [ready, errorLoading, devexEligibility, cashoutInfo, taxImpressionState]);
+  useTaxImpression('devex_page_impression', pageImpressionParameters);
+
   const submitCashoutRequest = async (request: DevexRequest) => {
     unifiedLoggerClient.logClickEvent({ eventName: 'clickSubmitCashoutRequest' });
-    await billingClient.DevexAPI.v1DeveloperExchangeRequestPost(request);
+    const submissionId = crypto.randomUUID();
+    logDevexCashOutStep(unifiedLogger, cashOutAttempt, {
+      step: 'submit_attempted',
+      submission_id: submissionId,
+    });
+    const startedAt = performance.now();
+    try {
+      await billingClient.DevexAPI.v1DeveloperExchangeRequestPost(request);
+    } catch (error) {
+      const durationMs = Math.max(0, Math.round(performance.now() - startedAt));
+      logDevexCashOutStep(unifiedLogger, cashOutAttempt, {
+        step: 'submit_failed',
+        submission_id: submissionId,
+        duration_ms: String(durationMs),
+        failure_reason: await getCashOutFailureReason(error),
+      });
+      throw error;
+    }
+    logDevexCashOutStep(unifiedLogger, cashOutAttempt, {
+      step: 'submit_succeeded',
+      submission_id: submissionId,
+      duration_ms: String(Math.max(0, Math.round(performance.now() - startedAt))),
+    });
 
-    setShowCashoutForm(false);
+    setCashOutAttempt(undefined);
     setCashoutInfo(undefined);
     setPageLoadIntervention(undefined);
     setCashoutSuccess(true);
@@ -79,11 +136,27 @@ const DevexContainer: FunctionComponent<React.PropsWithChildren> = () => {
       return;
     }
     unifiedLoggerClient.logClickEvent({ eventName: 'clickCashoutBox' });
-    setShowCashoutForm(true);
+    const attempt = {
+      id: crypto.randomUUID(),
+      context: {
+        ...(taxImpressionState ?? { tax_status: 'loading' }),
+        ...(cashoutInfo ? getDevexEligibilityForImpression(devexEligibility, cashoutInfo) : {}),
+      },
+    };
+    logDevexCashOutStep(unifiedLogger, attempt, { step: 'started' });
+    setCashOutAttempt(attempt);
   };
 
   const onCancelCashout = () => {
-    setShowCashoutForm(false);
+    logDevexCashOutStep(unifiedLogger, cashOutAttempt, { step: 'cancelled' });
+    setCashOutAttempt(undefined);
+  };
+
+  const onValidationFailed = (errors: CashOutValidationErrors) => {
+    logDevexCashOutStep(unifiedLogger, cashOutAttempt, {
+      step: 'validation_failed',
+      ...getCashOutValidationParameters(errors),
+    });
   };
 
   const fetchCashoutInfoSnapshot = useCallback(async (): Promise<
@@ -225,8 +298,10 @@ const DevexContainer: FunctionComponent<React.PropsWithChildren> = () => {
       {showCashoutForm && devexEligibility.isCashOutAllowed ? (
         <CashoutForm
           cashoutInfo={cashoutInfo}
+          cashOutAttemptId={cashOutAttempt.id}
           submitRequest={submitCashoutRequest}
           onCancelCashout={onCancelCashout}
+          onValidationFailed={onValidationFailed}
         />
       ) : (
         <DevexLanding
@@ -234,6 +309,8 @@ const DevexContainer: FunctionComponent<React.PropsWithChildren> = () => {
           userRobux={userRobux}
           onCashoutClick={onCashoutClick}
           devexEligibility={devexEligibility}
+          taxStatus={taxImpressionState?.tax_status ?? 'loading'}
+          actionImpressionRef={actionImpressionRef}
         />
       )}
     </>

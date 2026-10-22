@@ -6,14 +6,14 @@ import { CircularProgress, Grid } from '@rbx/ui';
 import { useAuthentication } from '@modules/authentication/providers';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import GroupMembersV2 from '../components/groupMembersV2/GroupMembersV2';
-import useCurrentOrganization from '../hooks/useCurrentOrganization';
+import useCurrentGroup from '../hooks/useCurrentGroup';
 
 const GroupMembersContainer: FunctionComponent<React.PropsWithChildren> = () => {
-  const { organization, permissions } = useCurrentOrganization();
+  const { group, isOwner } = useCurrentGroup();
   const { user } = useAuthentication();
-  const groupId = organization?.groupId ? Number(organization.groupId) : undefined;
+  const groupId = group?.id;
 
-  if (!organization) {
+  if (!group) {
     return (
       <Grid container justifyContent='center'>
         <CircularProgress />
@@ -23,7 +23,7 @@ const GroupMembersContainer: FunctionComponent<React.PropsWithChildren> = () => 
 
   return (
     <>
-      {groupId && user?.id && permissions?.isOwner && (
+      {groupId && user?.id && isOwner && (
         <UnificationOptInModal groupId={groupId} userId={user.id} />
       )}
       <GroupMembersV2 />

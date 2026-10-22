@@ -1,8 +1,9 @@
 import type { FunctionComponent } from 'react';
 import React from 'react';
+import { useFlag } from '@rbx/flags';
 import { useTranslation } from '@rbx/intl';
 import { Typography, Grid } from '@rbx/ui';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
+import { enableSharedTranslationListComponents } from '@generated/flags/localization';
 import Panel from '../../common/components/Panel';
 import SharedMoreInformation from '../../translation/components/shared/MoreInformation';
 import useMoreInformationStyles from './MoreInformation.styles';
@@ -67,7 +68,7 @@ const LegacyMoreInformation: FunctionComponent<React.PropsWithChildren<MoreInfor
   );
 };
 
-// Gated by the `enableSharedTranslationListComponents` client setting: renders the shared,
+// Gated by the `enableSharedTranslationListComponents` runtime flag: renders the shared,
 // generic MoreInformation (fed pre-resolved labels/values) when on, otherwise the original
 // local implementation.
 const MoreInformation: FunctionComponent<React.PropsWithChildren<MoreInformationProps>> = ({
@@ -76,9 +77,11 @@ const MoreInformation: FunctionComponent<React.PropsWithChildren<MoreInformation
   translationKey,
   translationLocation,
 }) => {
-  const { settings } = useSettings();
+  const { value: isSharedTranslationListComponentsEnabled } = useFlag(
+    enableSharedTranslationListComponents,
+  );
 
-  if (settings.enableSharedTranslationListComponents) {
+  if (isSharedTranslationListComponentsEnabled) {
     return (
       <SharedMoreInformation
         translationContext={translationContext}

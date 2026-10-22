@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC } from 'react';
 import React, { useCallback, useEffect, useRef } from 'react';
 import { makeStyles } from '@rbx/ui';

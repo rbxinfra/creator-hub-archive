@@ -1,5 +1,6 @@
 import type { FunctionComponent } from 'react';
 import React, { useMemo, useRef, useState } from 'react';
+import { useFlag } from '@rbx/flags';
 import { useTranslation } from '@rbx/intl';
 import {
   Divider,
@@ -13,6 +14,7 @@ import {
   MoreHorizIcon,
   ListItemButton,
 } from '@rbx/ui';
+import { enableImageTranslationEnrollment as enableImageTranslationEnrollmentFlag } from '@generated/flags/localization';
 import type { TrackerClientRequest } from '@modules/eventStream/constants/eventConstants';
 import {
   manageSupportedLanguageEventModel,
@@ -25,7 +27,6 @@ import CreatorDashboardSource from '@modules/eventStream/enum/CreatorDashboardSo
 import CreatorDashboardUserResponse from '@modules/eventStream/enum/CreatorDashboardUserResponse';
 import { useEventTrackerProvider } from '@modules/eventStream/eventTrackerProvider';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import useImageTranslationAllowlist from '../../../common/hooks/useImageTranslationAllowlist';
 import useLanguageManagement from '../../hooks/useLanguageManagement';
 
@@ -75,10 +76,12 @@ const LanguageItemMenu: FunctionComponent<React.PropsWithChildren<LanguageItemMe
   const [isAutoTranslationImageDeleteDialogOpen, setIsAutoTranslationImageDeleteDialogOpen] =
     useState<boolean>(false);
   const { gameDetails } = useCurrentGame();
-  const { settings } = useSettings();
+  const { value: isImageTranslationEnrollmentEnabled } = useFlag(
+    enableImageTranslationEnrollmentFlag,
+  );
   const { inAllowlist: inImageTranslationAllowlist } = useImageTranslationAllowlist();
   const enableImageTranslationEnrollment =
-    (settings?.enableImageTranslationEnrollment ?? false) || inImageTranslationAllowlist;
+    (isImageTranslationEnrollmentEnabled ?? false) || inImageTranslationAllowlist;
 
   const gameId = useMemo(() => {
     return gameDetails?.id;

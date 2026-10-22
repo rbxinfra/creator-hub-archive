@@ -85,6 +85,8 @@ const DashboardLayoutNodeView: FC<DashboardLayoutNodeViewProps> = ({
   controlOverrides,
   componentNodeClassName = DASHBOARD_BODY_COMPONENT_NODE_CLASSES,
 }) => {
+  'use memo';
+
   const unavailableValue = useDashboardSummaryUnavailableValue();
   const isSummaryComponentNode =
     componentNodeClassName === DASHBOARD_BODY_SUMMARY_COMPONENT_NODE_CLASSES;
@@ -216,6 +218,8 @@ type DashboardLayoutBodyProps = {
 };
 
 const DashboardLayoutBody: FC<DashboardLayoutBodyProps> = ({ config, pageConfig, synthesis }) => {
+  'use memo';
+
   const { chartContext } = useRAQIV2PredefinedSurfaceControlsBundle(pageConfig);
   const componentByTileId = useMemo(() => buildComponentByTileId(synthesis), [synthesis]);
   const controlOverrides = useMemo(

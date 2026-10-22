@@ -1,3 +1,5 @@
+'use memo';
+
 import { useCallback } from 'react';
 import type {
   ChartConfiguratorGranularityControlsProps,

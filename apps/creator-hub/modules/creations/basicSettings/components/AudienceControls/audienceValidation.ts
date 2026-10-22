@@ -1,6 +1,6 @@
 import { CreatorTierEnum, ReasonEnum, SelectStatusEnum } from '@rbx/client-core-content-api/v1';
 import { Ages16PlusThreshold } from '@modules/audience-reach/v1/constants/audienceReachConstants';
-import { Audience } from '../ConfigureExperienceTypes';
+import { Audience } from '../../../common/audiences';
 
 export type AudienceValidationInput = {
   audiences: Audience[] | undefined;

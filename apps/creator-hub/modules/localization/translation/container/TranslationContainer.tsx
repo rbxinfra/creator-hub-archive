@@ -3,14 +3,15 @@ import { useMemo } from 'react';
 import { useRouter } from 'next/router';
 import { StatusCodes } from '@rbx/core';
 import { buildTitle, HubMeta } from '@rbx/creator-hub-history';
+import { useFlag } from '@rbx/flags';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { Grid, Typography } from '@rbx/ui';
+import { enableImageTranslationListingTab as enableImageTranslationListingTabFlag } from '@generated/flags/localization';
 import { UserRoleType } from '@modules/clients/translationRoles';
 import { PageLoading } from '@modules/miscellaneous/components';
 import { ErrorPage } from '@modules/miscellaneous/error';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import useLocalizationLayoutStyles from '../../common/components/LocalizationLayout.styles';
 import useImageTranslationAllowlist from '../../common/hooks/useImageTranslationAllowlist';
 import GameImagesTranslationManagementContainer from '../../gameImageTranslation/containers/GameImagesTranslationManagementContainer';
@@ -39,10 +40,12 @@ const tabLabelKeys: Record<string, string> = {
 const TranslationContainer: FunctionComponent<React.PropsWithChildren> = () => {
   const { translate } = useTranslation();
   const { isLoadingGame, canConfigure, gameDetails } = useCurrentGame();
-  const { settings } = useSettings();
+  const { value: isImageTranslationListingTabEnabled } = useFlag(
+    enableImageTranslationListingTabFlag,
+  );
   const { inAllowlist: inImageTranslationAllowlist } = useImageTranslationAllowlist();
   const enableImageTranslationListingTab =
-    (settings?.enableImageTranslationListingTab ?? false) || inImageTranslationAllowlist;
+    (isImageTranslationListingTabEnabled ?? false) || inImageTranslationAllowlist;
   const {
     userRoles,
     roleLoading,

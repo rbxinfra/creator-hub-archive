@@ -1,15 +1,15 @@
 import type { FunctionComponent } from 'react';
 import React, { useCallback } from 'react';
-import { useTranslation } from '@rbx/intl';
 import {
   Button,
   Dialog,
-  DialogActions,
+  DialogBody,
   DialogContent,
+  DialogFooter,
   DialogTitle,
-  Typography,
-  useSnackbar,
-} from '@rbx/ui';
+} from '@rbx/foundation-ui';
+import { useTranslation } from '@rbx/intl';
+import { useSnackbar } from '@rbx/ui';
 import useDeleteFolderMutation from '../hooks/useDeleteFolderMutation';
 
 export interface DeleteFolderDialogProps {
@@ -53,25 +53,40 @@ const DeleteFolderDialog: FunctionComponent<DeleteFolderDialogProps> = ({
   }, [deleteFolder, selectedFolderId]);
 
   return (
-    <Dialog open onClose={onClose} fullWidth>
-      <DialogTitle>{translate('Action.Confirm')}</DialogTitle>
+    <Dialog
+      open
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) {
+          onClose();
+        }
+      }}
+      size='Medium'
+      isModal
+      hasCloseAffordance={false}>
       <DialogContent>
-        <Typography>{translate('Message.ConfirmFolderDeletion')}</Typography>
+        <DialogBody className='flex flex-col gap-medium'>
+          <DialogTitle className='text-heading-small margin-y-none'>
+            {translate('Action.Confirm')}
+          </DialogTitle>
+          <span className='text-body-medium content-default'>
+            {translate('Message.ConfirmFolderDeletion')}
+          </span>
+        </DialogBody>
+        <DialogFooter className='flex flex-row items-center justify-end gap-small'>
+          <Button variant='Standard' type='button' size='Medium' onClick={onClose}>
+            {translate('Action.Cancel')}
+          </Button>
+          <Button
+            variant='Alert'
+            type='button'
+            size='Medium'
+            isDisabled={isDeletingFolder}
+            isLoading={isDeletingFolder}
+            onClick={handleConfirm}>
+            {translate('Action.Delete')}
+          </Button>
+        </DialogFooter>
       </DialogContent>
-      <DialogActions>
-        <Button variant='outlined' color='secondary' size='large' onClick={onClose}>
-          {translate('Action.Cancel')}
-        </Button>
-        <Button
-          variant='contained'
-          color='destructive'
-          size='large'
-          disabled={isDeletingFolder}
-          loading={isDeletingFolder}
-          onClick={handleConfirm}>
-          {translate('Action.Delete')}
-        </Button>
-      </DialogActions>
     </Dialog>
   );
 };

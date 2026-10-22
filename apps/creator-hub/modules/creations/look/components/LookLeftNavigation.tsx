@@ -9,7 +9,6 @@ import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import type Feature from '@modules/navigation/feature/interfaces/Feature';
 import Features from '@modules/navigation/leftNavigation/components/Features';
 import useLeftNavigationStyles from '@modules/navigation/leftNavigation/components/LeftNavigation.styles';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import getRouteToAvatarItemCreationsPage from '../../avatarItem/utils/avatarMenuNavigationUtils';
 import useCurrentLook from '../hooks/useCurrentLook';
 import lookFeatureManager, { LookNavigationSectionTitleKeys } from './lookFeatureManager';
@@ -18,13 +17,12 @@ import LookLeftNavigationMenu from './LookLeftNavigationMenu';
 const LookLeftNavigation: FunctionComponent<React.PropsWithChildren> = () => {
   const { translate } = useTranslation();
   const router = useRouter();
-  const { settings } = useSettings();
   const { lookDetail } = useCurrentLook();
 
   const allFeatures = lookFeatureManager.getAllFeatures();
 
   const features = allFeatures.reduce((enabledFeatures, currentFeature) => {
-    if (currentFeature.isEnabledOnSettings?.(settings) ?? true) {
+    if (currentFeature.isEnabledOnSettings?.() ?? true) {
       let feature = currentFeature;
       if (currentFeature.getExternalPath) {
         feature = {

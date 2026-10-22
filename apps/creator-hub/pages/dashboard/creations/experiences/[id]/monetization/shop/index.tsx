@@ -3,7 +3,7 @@ import { StatusCodes } from '@rbx/core';
 import getCreationsPageLayout from '@modules/creations/common/implementations/getCreationsPageLayout';
 import { ErrorPage } from '@modules/miscellaneous/error';
 import { useUniverseId } from '@modules/monetization-shared/route/useUniverseId';
-import { useUniversePermissions } from '@modules/react-query/organizations';
+import { useUniversePermissions } from '@modules/react-query/groups/resolvedPermissionsQueries';
 import PersonalizedShopsPageContent from '@modules/shops/pages/PersonalizedShopsPageContent';
 import PersonalizedShopsPageTitle from '@modules/shops/pages/PersonalizedShopsPageTitle';
 
@@ -15,7 +15,7 @@ const PersonalizedShopsPage: NextLayoutPage = () => {
     return null;
   }
 
-  if (!permissions?.monetizeExperience && !permissions?.viewAnalytics) {
+  if (!permissions?.canMonetize && !permissions?.canViewAnalytics) {
     return <ErrorPage errorCode={StatusCodes.FORBIDDEN} />;
   }
 

@@ -1,3 +1,5 @@
+'use memo';
+
 import { type ChangeEvent, type FC, useCallback } from 'react';
 import { IconButton, TextInput } from '@rbx/foundation-ui';
 import { useManagePageTranslations } from '../useManagePageTranslations';

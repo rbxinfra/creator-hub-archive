@@ -1,5 +1,5 @@
 import type { FunctionComponent } from 'react';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { SubmitHandler, ControllerRenderProps } from 'react-hook-form';
 import { useForm, Controller } from 'react-hook-form';
 import { useTranslation } from '@rbx/intl';
@@ -40,7 +40,7 @@ import type {
   GroupIcon,
 } from '../../ConfigureGroupTypes';
 import { GroupNameChangeCost } from '../../constants/groupConstants';
-import useCurrentOrganization from '../../hooks/useCurrentOrganization';
+import useCurrentGroup from '../../hooks/useCurrentGroup';
 import GroupErrorCodes from '../../interface/GroupErrorCodes';
 import { OrganizationsEventName, logOrganizationsEvent } from '../../utils/eventUtils';
 import { validateGroupSocialLink } from '../../utils/groupUtils';
@@ -114,6 +114,16 @@ const useConfigureGroupFormStyles = makeStyles()((theme) => ({
     },
   },
 
+  floatingFooter: {
+    backgroundColor: theme.palette.surface[0],
+    transition: 'opacity 0.2s, display 0.2s allow-discrete',
+    opacity: 1,
+    '&[hidden]': {
+      opacity: 0,
+      pointerEvents: 'none',
+    },
+  },
+
   alertContainer: {
     marginTop: 8,
   },
@@ -168,6 +178,7 @@ const ConfigureGroupForm: FunctionComponent<React.PropsWithChildren<ConfigureGro
       configureButton,
       errorMessageStyles,
       buttonContainer,
+      floatingFooter,
       alertContainer,
       descriptionField,
       priceIcon,
@@ -178,13 +189,13 @@ const ConfigureGroupForm: FunctionComponent<React.PropsWithChildren<ConfigureGro
   const { translate } = useTranslation();
   const { enqueue, close } = useSnackbar();
   const { unifiedLogger } = useUnifiedLoggerProvider();
-  const { refreshPermission, permissions } = useCurrentOrganization();
+  const { refreshPermission, isOwner } = useCurrentGroup();
 
   const { title: ageVerificationUpsellTitle, description: ageVerificationUpsellDescription } =
     getSocialLinksUpsellCopy(
       groupConfiguration.groupSocialLinksAgeVerificationStatus,
       'community',
-      permissions?.isOwner ?? false,
+      isOwner,
     );
 
   const {
@@ -662,6 +673,114 @@ const ConfigureGroupForm: FunctionComponent<React.PropsWithChildren<ConfigureGro
     }
   }, [configureGroupFormDefaultValue, reset]);
 
+  const needsConfirmation = dirtyFieldsRequiringConfirmation.length > 0;
+  const handleSaveClick = useCallback(() => {
+    if (needsConfirmation) {
+      setConfirmationDialogOpen(true);
+    } else {
+      void handleSubmit(handleFormSubmit)();
+    }
+  }, [needsConfirmation, handleSubmit, handleFormSubmit, setConfirmationDialogOpen]);
+
+  const isSaveDisabled = !isDirty || (!isValidating && !isValid) || hasError || disabled;
+  const isSaveLoading = isSubmitting || !isGroupConfigurationReady;
+  const handleViewGroupClick = useCallback(() => {
+    window.open(
+      `https://www.${process.env.robloxSiteDomain}/groups/${groupConfiguration.id}`,
+      '_blank',
+    );
+  }, [groupConfiguration.id]);
+
+  // TODO: Reuse @rbx/ui StickyFooter after adding an optional custom-content slot in
+  // Roblox/foundation-web, preserving its existing button-slot defaults. Publish and
+  // update @rbx/ui, pass renderFooterActions, and remove the local observers, bounds,
+  // visibility state, and transition styles. Preserve this footer's action/tab order,
+  // responsive spacing, and scroll-position regression coverage in the shared component.
+  const footerAnchorRef = useRef<HTMLDivElement>(null);
+  const [isFooterFloating, setIsFooterFloating] = useState(false);
+  const [footerPosition, setFooterPosition] = useState({ left: 0, width: 0 });
+
+  useEffect(() => {
+    const anchor = footerAnchorRef.current;
+    if (readOnly || !anchor) {
+      return undefined;
+    }
+
+    const updatePosition = () => {
+      const { left, width } = anchor.getBoundingClientRect();
+      setFooterPosition((previous) =>
+        previous.left === left && previous.width === width ? previous : { left, width },
+      );
+    };
+    updatePosition();
+
+    const intersectionObserver = new IntersectionObserver(([entry]) => {
+      if (entry) {
+        updatePosition();
+        setIsFooterFloating(!entry.isIntersecting && entry.boundingClientRect.bottom >= 0);
+      }
+    });
+    const resizeObserver = new ResizeObserver(updatePosition);
+    intersectionObserver.observe(anchor);
+    resizeObserver.observe(anchor);
+    window.addEventListener('resize', updatePosition);
+    window.addEventListener('scroll', updatePosition, { capture: true, passive: true });
+
+    return () => {
+      intersectionObserver.disconnect();
+      resizeObserver.disconnect();
+      window.removeEventListener('resize', updatePosition);
+      window.removeEventListener('scroll', updatePosition, true);
+    };
+  }, [readOnly]);
+
+  // Both versions use the original footer markup and responsive spacing.
+  const renderFooterActions = (isFloating: boolean) => (
+    <>
+      <Grid item XSmall={12}>
+        <Divider />
+      </Grid>
+      <Grid container item XSmall={12} className={buttonContainer}>
+        {!readOnly && (
+          <>
+            <Button
+              variant='outlined'
+              color='primary'
+              size='large'
+              onClick={handleFormCancel}
+              disabled={isSubmitting || disabled}>
+              {translate('Action.Cancel')}
+            </Button>
+            <Button
+              className={configureButton}
+              data-testid={isFloating ? undefined : 'configure-group-button'}
+              variant='contained'
+              size='large'
+              disabled={isSaveDisabled}
+              onClick={handleSaveClick}
+              loading={isSaveLoading}>
+              {translate('Action.SaveChanges')}
+            </Button>
+          </>
+        )}
+        <Grid item wrap='nowrap'>
+          <Button
+            data-testid={isFloating ? undefined : 'view-group-button'}
+            variant='text'
+            color='primary'
+            size='large'
+            onClick={handleViewGroupClick}
+            startIcon={<LaunchIcon color='secondary' />}>
+            {translate('Action.ViewGroupExternal')}
+          </Button>
+        </Grid>
+        {formSubmissionErrorMsg && (
+          <FormHelperText className={errorMessageStyles}>{formSubmissionErrorMsg}</FormHelperText>
+        )}
+      </Grid>
+    </>
+  );
+
   return (
     <Grid container item className={formContainer}>
       <Grid item>
@@ -681,7 +800,7 @@ const ConfigureGroupForm: FunctionComponent<React.PropsWithChildren<ConfigureGro
           )}
         />
       </Grid>
-      <Grid container item XSmall={12} XLarge={6} className={inputFormPadding}>
+      <Grid container item XSmall={12} className={inputFormPadding}>
         <Grid item XSmall={12}>
           <Controller
             name='name'
@@ -853,61 +972,18 @@ const ConfigureGroupForm: FunctionComponent<React.PropsWithChildren<ConfigureGro
           />
         </Grid>
       </Grid>
-      <Grid container item XSmall={12} XLarge={8}>
-        <Grid item XSmall={12}>
-          <Divider />
-        </Grid>
-        <Grid container item XSmall={12} className={buttonContainer}>
-          {!readOnly && (
-            <>
-              <Button
-                variant='outlined'
-                color='primary'
-                size='large'
-                onClick={handleFormCancel}
-                disabled={isSubmitting || disabled}>
-                {translate('Action.Cancel')}
-              </Button>
-              <Button
-                className={configureButton}
-                data-testid='configure-group-button'
-                variant='contained'
-                size='large'
-                disabled={!isDirty || (!isValidating && !isValid) || hasError || disabled}
-                onClick={
-                  dirtyFieldsRequiringConfirmation.length > 0
-                    ? () => {
-                        setConfirmationDialogOpen(true);
-                      }
-                    : handleSubmit(handleFormSubmit)
-                }
-                loading={isSubmitting || !isGroupConfigurationReady}>
-                {translate('Action.SaveChanges')}
-              </Button>
-            </>
-          )}
-
-          <Grid item wrap='nowrap'>
-            <Button
-              data-testid='view-group-button'
-              variant='text'
-              color='primary'
-              size='large'
-              onClick={() =>
-                window.open(
-                  `https://www.${process.env.robloxSiteDomain}/groups/${groupConfiguration.id}`,
-                  '_blank',
-                )
-              }
-              startIcon={<LaunchIcon color='secondary' />}>
-              {translate('Action.ViewGroupExternal')}
-            </Button>
-          </Grid>
-
-          {formSubmissionErrorMsg && (
-            <FormHelperText className={errorMessageStyles}>{formSubmissionErrorMsg}</FormHelperText>
-          )}
-        </Grid>
+      <Grid container item XSmall={12}>
+        <div ref={footerAnchorRef} className='width-full' />
+        {!readOnly && (
+          <div
+            data-testid='floating-group-footer'
+            className={`${floatingFooter} fixed bottom-[0px] [z-index:10]`}
+            hidden={!isFooterFloating}
+            style={footerPosition}>
+            {renderFooterActions(true)}
+          </div>
+        )}
+        {renderFooterActions(false)}
         {!!groupConfiguration.id && (
           <Grid container item XSmall={12} alignItems='center' gap={0.5}>
             <Typography variant='captionBody' color='primary'>

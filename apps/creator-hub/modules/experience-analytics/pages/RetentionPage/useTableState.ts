@@ -1,3 +1,5 @@
+'use memo';
+
 import { useMemo } from 'react';
 import type { GenericChartState } from '@modules/charts-generic/charts/types/ChartTypes';
 import {
@@ -13,7 +15,7 @@ const useTableState = ({
   summaryRowState?: GenericChartState;
 }) => {
   const tableState = useMemo(() => {
-    const error = regularRowsState.error || summaryRowState?.error;
+    const error = regularRowsState.error ?? summaryRowState?.error;
     let showNoDataMessage = false;
     let isResponseFailed =
       regularRowsState.isResponseFailed || (summaryRowState?.isResponseFailed ?? false);

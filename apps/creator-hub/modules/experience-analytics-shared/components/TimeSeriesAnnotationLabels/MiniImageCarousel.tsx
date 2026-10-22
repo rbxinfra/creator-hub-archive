@@ -1,3 +1,5 @@
+'use memo';
+
 import type { UIEvent, ForwardRefRenderFunction, SyntheticEvent } from 'react';
 import { useState, useCallback, useRef, useMemo, forwardRef } from 'react';
 import {
@@ -7,7 +9,7 @@ import {
   NavigateNextIcon,
   makeStyles,
 } from '@rbx/ui';
-import Flex from '@modules/miscellaneous/components/Flex';
+import { Flex } from '@modules/miscellaneous/components/Flex';
 
 const buttonWidth = 24;
 
@@ -35,10 +37,6 @@ const useStyles = makeStyles()((theme) => ({
     overflowX: 'scroll',
     whiteSpace: 'nowrap',
     scrollSnapType: 'x mandatory',
-    msScrollSnapType: 'mandatory',
-    scrollSnapTypeX: 'mandatory',
-    scrollSnapPointsX: 'repeat(100%)',
-    msScrollSnapPointsX: 'repeat(100%)',
     WebkitOverflowScrolling: 'touch',
     scrollbarWidth: 'none',
     margin: `0`,

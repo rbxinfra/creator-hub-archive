@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC, ReactElement } from 'react';
 import { Grid, useMediaQuery } from '@rbx/ui';
 import type FilterDrawerButton from '@modules/charts-generic/components/FilterDrawer/FilterDrawerButton';

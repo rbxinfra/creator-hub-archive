@@ -22,6 +22,10 @@ import {
   TaxOnboardingStatus,
   TaxOnboardingTokenBlockedReason,
 } from '@modules/clients/creatorTaxApi';
+import {
+  getTaxSubmissionDoneHref,
+  getTaxSubmissionExitHref,
+} from '@modules/creator-wallets/consts/walletSetupNavigation';
 import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLoggerProvider';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import TaxesErrorState from '../../taxes/components/TaxesErrorState';
@@ -196,6 +200,8 @@ const TaxbitTaxSubmissionCompleteScreen: FunctionComponent<
 
 const TaxbitTaxSubmissionPageTitleContent: FunctionComponent = () => {
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
+  const router = useRouter();
+  const breadcrumbHref = getTaxSubmissionExitHref(router.query, TAXES_ROUTE);
 
   const taxesLabel = tPendingTranslation(
     'Taxes',
@@ -214,7 +220,7 @@ const TaxbitTaxSubmissionPageTitleContent: FunctionComponent = () => {
       className='flex items-center gap-small'
       data-taxbit-tax-submission-breadcrumb>
       <Link
-        href={TAXES_ROUTE}
+        href={breadcrumbHref}
         className='text-body-medium content-default'
         style={{ textDecoration: 'none' }}>
         {taxesLabel}
@@ -261,6 +267,8 @@ const TaxbitTaxSubmissionPage: FunctionComponent = () => {
   const sdkToken = taxOnboarding?.sdkToken;
   const tokenExpiryTime = taxOnboarding?.tokenExpiryTime;
   const forceNewForm = router.query.forceNewForm === '1';
+  const exitHref = getTaxSubmissionExitHref(router.query, TAXES_ROUTE);
+  const doneHref = getTaxSubmissionDoneHref(router.query, TAXES_ROUTE);
   const submissionMode = resolveTaxbitSubmissionMode(
     taxOnboardingStatus?.onboardingStatus,
     forceNewForm,
@@ -352,8 +360,8 @@ const TaxbitTaxSubmissionPage: FunctionComponent = () => {
     void refetchTaxOnboarding();
   }, [refetchTaxOnboarding]);
   const closeAccountChangedDialog = useCallback(() => {
-    void router.push(TAXES_ROUTE);
-  }, [router]);
+    void router.push(exitHref);
+  }, [exitHref, router]);
   const handleFlowReady = useCallback(() => {
     if (hasLoggedFlowStarted.current) {
       return;
@@ -385,11 +393,11 @@ const TaxbitTaxSubmissionPage: FunctionComponent = () => {
     void queryClient.invalidateQueries({
       queryKey: getWithholdingRateQueryKey(PaymentType.Royalty),
     });
-    void router.push(TAXES_ROUTE);
-  }, [queryClient, router]);
+    void router.push(doneHref);
+  }, [doneHref, queryClient, router]);
   const handleSessionExpiredConfirm = useCallback(() => {
-    void router.push(TAXES_ROUTE);
-  }, [router]);
+    void router.push(exitHref);
+  }, [exitHref, router]);
 
   useEffect(() => {
     flowStartedAtMs.current = undefined;
@@ -418,8 +426,15 @@ const TaxbitTaxSubmissionPage: FunctionComponent = () => {
       isTaxOnboardingStatusError ? 'submission_status_load' : 'onboarding_unavailable',
       errorFlowType,
     );
-    void router.push(TAXES_ROUTE);
-  }, [errorFlowType, isTaxOnboardingStatusError, router, shouldRedirectToTaxes, unifiedLogger]);
+    void router.push(exitHref);
+  }, [
+    errorFlowType,
+    exitHref,
+    isTaxOnboardingStatusError,
+    router,
+    shouldRedirectToTaxes,
+    unifiedLogger,
+  ]);
 
   useEffect(() => {
     if (isPageLoading || !isPasswordChangedBlocked || hasLoggedAccountChanged.current) {

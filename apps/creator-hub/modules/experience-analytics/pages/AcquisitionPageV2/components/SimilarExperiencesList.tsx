@@ -1,6 +1,6 @@
-import { useQuery } from '@tanstack/react-query';
 import type { FunctionComponent } from 'react';
 import { useCallback } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { ReturnPolicy, Thumbnail2d, ThumbnailTypes } from '@rbx/thumbnails';
 import { Grid, makeStyles, Typography } from '@rbx/ui';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
@@ -38,7 +38,7 @@ const fetchSimilarExperiencesPages = async (
     if (!response.nextPaginationKey) {
       return newResults;
     }
-    return fetchSimilarExperiencesPages(
+    return await fetchSimilarExperiencesPages(
       universeId,
       remainingPages - 1,
       response.nextPaginationKey,
@@ -51,9 +51,11 @@ const fetchSimilarExperiencesPages = async (
 
 const useSimilarExperiences = (
   universeId: number,
-  isSimilarBenchmark: boolean = false,
+  isSimilarBenchmark = false,
   maxPages: number = MAX_SIMILAR_EXPERIENCES_PAGES,
 ) => {
+  'use memo';
+
   const select = useCallback(
     (
       universeDetails: RecommendedGameDetail[],
@@ -67,20 +69,24 @@ const useSimilarExperiences = (
       if (universeDetails.length === 0) {
         return [];
       }
-      return universeDetails
-        .filter(
-          (game) =>
-            game.universeId &&
-            game.name &&
-            game.placeId &&
-            !uniqueUniverseIds.has(game.universeId) &&
-            uniqueUniverseIds.add(game.universeId),
-        )
-        .map((game) => ({
-          universeId: game.universeId!,
-          universeName: game.name!,
-          placeId: game.placeId!,
-        }));
+      return universeDetails.flatMap((game) => {
+        if (
+          !game.universeId ||
+          !game.name ||
+          !game.placeId ||
+          uniqueUniverseIds.has(game.universeId)
+        ) {
+          return [];
+        }
+        uniqueUniverseIds.add(game.universeId);
+        return [
+          {
+            universeId: game.universeId,
+            universeName: game.name,
+            placeId: game.placeId,
+          },
+        ];
+      });
     },
     [],
   );
@@ -122,6 +128,8 @@ const SimilarExperienceTile: FunctionComponent<{
   universeName: string;
   placeId: number;
 }> = ({ universeId, universeName, placeId }) => {
+  'use memo';
+
   const {
     classes: { thumbnailContainerClass, cardContainer, nameContainer },
   } = useStyles();
@@ -145,6 +153,8 @@ const SimilarExperienceTile: FunctionComponent<{
 };
 
 const SimilarExperiencesList: FunctionComponent = () => {
+  'use memo';
+
   const {
     classes: { mainContainer },
   } = useStyles();

@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC } from 'react';
 import React, { useCallback } from 'react';
 import { RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
@@ -34,6 +36,10 @@ type CohortTimeIntervalSelectorProps = {
   onTimeIntervalUpdate: (timeInterval: CohortTimeInterval) => void;
 };
 
+const cohortTimeIntervalValues: readonly string[] = cohortTimeIntervals;
+const isCohortTimeInterval = (value: string): value is CohortTimeInterval =>
+  cohortTimeIntervalValues.includes(value);
+
 const CohortTimeIntervalSelector: FC<CohortTimeIntervalSelectorProps> = ({
   timeInterval,
   onTimeIntervalUpdate,
@@ -45,8 +51,10 @@ const CohortTimeIntervalSelector: FC<CohortTimeIntervalSelectorProps> = ({
 
   const handleTimeIntervalChange = useCallback(
     (event: React.ChangeEvent<{ value: string }>) => {
-      const given = event.target.value as CohortTimeInterval;
-      onTimeIntervalUpdate(given);
+      const selectedInterval = event.target.value;
+      if (isCohortTimeInterval(selectedInterval)) {
+        onTimeIntervalUpdate(selectedInterval);
+      }
     },
     [onTimeIntervalUpdate],
   );

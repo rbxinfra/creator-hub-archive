@@ -9,6 +9,16 @@ export type ReachStatus = UniverseModelReachStatus;
 const isBadgeVariant = (variant: string): variant is TBadgeVariant =>
   badgeVariants.some((badgeVariant) => badgeVariant === variant);
 
+// Tailwind only emits icon classes it finds as literals, so the server-driven icons must be listed here.
+const reachStatusIcons = [
+  'icon-filled-lock-closed',
+  'icon-filled-triangle-exclamation',
+  'icon-filled-globe-detailed',
+] as const satisfies readonly TTailwindIconClass[];
+
+const isReachStatusIcon = (iconName: string): iconName is (typeof reachStatusIcons)[number] =>
+  reachStatusIcons.some((icon) => icon === iconName);
+
 export function isReachStatusReady(
   reachStatus: UniverseModelReachStatus | null | undefined,
 ): reachStatus is UniverseModelReachStatus & {
@@ -33,8 +43,7 @@ const ReachStatusBadge: FunctionComponent<ReachStatusBadgeProps> = ({ reachStatu
   return (
     <Badge
       label={translatedStatus}
-      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- server returns a Foundation icon class name
-      icon={iconName as TTailwindIconClass}
+      icon={isReachStatusIcon(iconName) ? iconName : undefined}
       variant={isBadgeVariant(variant) ? variant : undefined}
     />
   );

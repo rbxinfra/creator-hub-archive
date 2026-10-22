@@ -7,7 +7,7 @@ import { useTranslation, withTranslation } from '@rbx/intl';
 import { Grid, Link, Tab, Tabs, Typography } from '@rbx/ui';
 import { useAuthentication } from '@modules/authentication/providers';
 import { useAnalyticsExperiencePermissions } from '@modules/experience-analytics-shared/hooks/useAnalyticsPermissions';
-import useCurrentOrganization from '@modules/group/hooks/useCurrentOrganization';
+import useCurrentGroup from '@modules/group/hooks/useCurrentGroup';
 import { uninitializedUniverseId } from '@modules/miscellaneous/common';
 import type { Asset } from '@modules/miscellaneous/common';
 import { PageLoading } from '@modules/miscellaneous/components';
@@ -15,7 +15,6 @@ import { ErrorPage } from '@modules/miscellaneous/error';
 import { useQueryParams } from '@modules/miscellaneous/hooks';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
-import type { TSettings } from '@modules/settings/SettingsProvider/settingsHelpers';
 import type { AssetSorts } from '../../../common/interfaces/CreationsFilters';
 import EventAnalyticsTabContent from '../EventAnalytics/EventAnalyticsTabContent';
 import EventsListContainer from '../EventsListContainer/EventsListContainer';
@@ -36,7 +35,6 @@ export interface ExperienceEventsPagingParameters extends PagingParameters {
   sortOrder: SortOrder;
   isClickable: boolean;
   fromUtc?: Date;
-  settings?: TSettings;
 }
 
 const ExperienceEventsContainer = () => {
@@ -44,12 +42,12 @@ const ExperienceEventsContainer = () => {
   const [query, setQuery] = useQueryParams(['activeTab']);
   const { gameDetails } = useCurrentGame();
   const { user } = useAuthentication();
-  const { permissions: orgPermissions } = useCurrentOrganization();
+  const { permissions: groupPermissions } = useCurrentGroup();
   const canConfigureEvents = useMemo(() => {
     const isOwnedByUser =
       gameDetails?.creator?.type === 'User' && gameDetails?.creator?.id === user?.id;
-    return isOwnedByUser || orgPermissions?.canManageExperienceEvents;
-  }, [orgPermissions, gameDetails, user]);
+    return isOwnedByUser || groupPermissions?.canManageExperienceEvents;
+  }, [groupPermissions, gameDetails, user]);
   const { userCanViewAnalyticsForUniverse, isPending: isPendingAnalyticsExperiencePermissions } =
     useAnalyticsExperiencePermissions(gameDetails?.id ?? uninitializedUniverseId);
 

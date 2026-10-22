@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC } from 'react';
 import { useMemo, useRef } from 'react';
 import { Grid } from '@rbx/ui';
@@ -58,7 +60,7 @@ const InsightCardV2Container: FC<{ insightCardSpecs: NonEmptyArray<InsightCardSp
       }
       default: {
         const exhaustiveCheck: never = insightVariant;
-        throw new Error(`Unknown insight variant: ${exhaustiveCheck}`);
+        throw new Error(`Unknown insight variant: ${String(exhaustiveCheck)}`);
       }
     }
   }, [insightCardSpecs, insightVariant, numOfCardsPerRow]);

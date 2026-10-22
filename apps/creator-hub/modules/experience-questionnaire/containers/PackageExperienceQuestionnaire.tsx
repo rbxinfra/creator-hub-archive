@@ -9,7 +9,6 @@ import {
 import { IXPLayers } from '@modules/clients/ixpExperiments';
 import { SCROLL_CONTAINER_ID } from '@modules/creator-hub-layout/CreatorHubLayoutInner';
 import { useIXPParameters } from '@modules/miscellaneous/hooks';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import useQuestionnaireV2Gate from '../hooks/useQuestionnaireV2Gate';
 import showQuestionnaireNotification from '../utils/showQuestionnaireNotification';
 
@@ -33,12 +32,11 @@ const PackageQuestionnaireV2: FunctionComponent<PackageQuestionnaireProps> = ({
   const { isFetched: isIXPFetched } = useIXPParameters(IXPLayers.CreatorHubNavigationUser, {
     restoreInitialValueFromCache: true,
   });
-  const { isFetched: isSettingsFetched } = useSettings();
 
   return (
     <QuestionnaireHostProvider
       scrollContainerId={SCROLL_CONTAINER_ID}
-      isHostReady={isIXPFetched && isSettingsFetched}
+      isHostReady={isIXPFetched}
       onNotify={onNotify}
       questionnaireStepper={{ size: 'Medium' as const }}
       questionnaireTypography={{ questionPrompt: 'BodyLarge' as const }}

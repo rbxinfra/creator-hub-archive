@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC } from 'react';
 import { useCallback } from 'react';
 import { Dropdown, Menu, MenuItem } from '@rbx/foundation-ui';

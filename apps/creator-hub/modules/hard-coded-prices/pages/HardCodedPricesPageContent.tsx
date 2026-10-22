@@ -7,7 +7,7 @@ import AccessDeniedPage from '@modules/miscellaneous/error/components/AccessDeni
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { ProgressCircleLoader } from '@modules/monetization-shared/loaders';
 import useCurrentGame from '@modules/providers/game/hooks/useCurrentGame';
-import { useUniversePermissions } from '@modules/react-query/organizations';
+import { useUniversePermissions } from '@modules/react-query/groups/resolvedPermissionsQueries';
 import HardCodedPricesTableContainer from '../containers/HardCodedPricesTableContainer';
 import { useGetHardCodedPricesSummary } from '../queries/useGetHardCodedPricesSummary';
 
@@ -45,8 +45,7 @@ function HardCodedPricesPageContent({ universeId }: { universeId: number }) {
     );
   }
 
-  const hasPermission =
-    permissions?.monetizeExperience === true || permissions?.viewAnalytics === true;
+  const hasPermission = permissions?.canMonetize === true || permissions?.canViewAnalytics === true;
   if (permissions !== undefined && !hasPermission) {
     return <AccessDeniedPage />;
   }

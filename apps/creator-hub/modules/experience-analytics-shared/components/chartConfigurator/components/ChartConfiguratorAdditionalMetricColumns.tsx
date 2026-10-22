@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC, KeyboardEvent, MouseEvent, ReactNode } from 'react';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';

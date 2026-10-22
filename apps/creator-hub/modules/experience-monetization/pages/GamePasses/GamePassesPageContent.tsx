@@ -15,7 +15,7 @@ import GenericTabbedPageLayout, {
   type TabConfig,
 } from '@modules/monetization-shared/tabs/GenericTabbedPageLayout';
 import GamePassesTableContainer from '@modules/passes/containers/GamePassesTableContainer';
-import { useUniversePermissions } from '@modules/react-query/organizations';
+import { useUniversePermissions } from '@modules/react-query/groups/resolvedPermissionsQueries';
 import ItemMonetizationTabs from '../../constants/ItemMonetizationTabs';
 import { useItemMonetizationClient } from '../../context/ItemMonetizationClientProvider';
 import useExperienceTransactionPageUrl from '../../hooks/useExperienceTransactionPageUrl';
@@ -71,7 +71,7 @@ function GamePassesPageContent({ universeId }: { universeId: number }) {
 
   const orderedTabs = useMemo(() => {
     const tabs: TabConfig<ItemMonetizationTabs>[] = [];
-    if (permissions?.monetizeExperience) {
+    if (permissions?.canMonetize) {
       tabs.push(creationsTab);
     }
     if (userCanViewAnalyticsForUniverse) {

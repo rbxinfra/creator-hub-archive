@@ -1,3 +1,5 @@
+'use memo';
+
 import { type FC, type MouseEvent, type ReactNode, useCallback } from 'react';
 import { OverflowTitle } from '@rbx/analytics-ui';
 import { Button, TableCell, TableRow, Toggle, Tooltip, TooltipTrigger } from '@rbx/foundation-ui';

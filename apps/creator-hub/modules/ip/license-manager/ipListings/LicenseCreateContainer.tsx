@@ -11,7 +11,6 @@ import {
 import { withTranslation, useTranslation } from '@rbx/intl';
 import { Grid, Typography, CircularProgress } from '@rbx/ui';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import useIpSnackbar from '../../hooks/useIpSnackbar';
 import { useIpLayoutContext } from '../../IpAppNavigationLayout';
 import useConfirmation from '../agreements/hooks/useConfirmation';
@@ -52,7 +51,6 @@ const LicenseCreateContainer = () => {
   const { enqueueErrorSnackbar } = useIpSnackbar();
   const { logEvent } = useLicenseManagerLogger();
   const { confirm, confirmationContent } = useConfirmation();
-  const { isFetched } = useSettings();
   const { isCollabLicenseCreationFlagReady, isCollabLicenseCreationEnabled } =
     useCollabCreationEnabled();
 
@@ -242,7 +240,7 @@ const LicenseCreateContainer = () => {
     void router.push(IP_LISTING_DETAILS_HREF(ipListingId));
   };
 
-  if (!isFetched || !isCollabLicenseCreationFlagReady || isIpListingLoading || isCopyLoading) {
+  if (!isCollabLicenseCreationFlagReady || isIpListingLoading || isCopyLoading) {
     return <CircularProgress />;
   }
 

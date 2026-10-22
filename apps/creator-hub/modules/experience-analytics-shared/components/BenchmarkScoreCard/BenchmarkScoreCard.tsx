@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC } from 'react';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { subDays } from '@rbx/core';
@@ -10,9 +12,9 @@ import type { GenericChartState } from '@modules/charts-generic/charts/types/Cha
 import GenericBenchmarkScoreCard from '@modules/charts-generic/components/BenchmarkScoreCard/BenchmarkScoreCard';
 import useComponentSize from '@modules/charts-generic/components/useComponentSize';
 import { getComparisonChipTooltip } from '@modules/charts-generic/utils/comparisonChipUtils';
-import Flex from '@modules/miscellaneous/components/Flex';
+import { Flex } from '@modules/miscellaneous/components/Flex';
 import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLoggerProvider';
-import useDebouncedFunction from '@modules/miscellaneous/hooks/useDebouncedFunction';
+import { useDebouncedFunction } from '@modules/miscellaneous/hooks/useDebouncedFunction';
 import getAnalyticsMetricDisplayConfig from '../../constants/AnalyticsMetricDisplayConfig';
 import type { ChartConfig } from '../../constants/RAQIV2PredefinedChartConfig';
 import {

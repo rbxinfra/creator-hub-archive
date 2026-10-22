@@ -5,10 +5,9 @@ import type {
 } from '@rbx/client-content-licensing-api/v1';
 import { AgreementStatus, LicenseDurationType } from '@rbx/client-content-licensing-api/v1';
 import { useTranslation } from '@rbx/intl';
-import { Button, CircularProgress, Tooltip } from '@rbx/ui';
-import Flex from '@modules/miscellaneous/components/Flex';
+import { Button, Tooltip } from '@rbx/ui';
+import { Flex } from '@modules/miscellaneous/components/Flex';
 import { isNonEmptyString } from '@modules/miscellaneous/utils';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import useIpSnackbar from '../../../hooks/useIpSnackbar';
 import { LicenseManagerClickEvent, useLicenseManagerLogger } from '../../utils/logger';
 import { isWithinThreeDaysOfDate } from '../../utils/timeLimitedLicense';
@@ -26,7 +25,6 @@ interface CreatorAgreementActionsProps {
  */
 const CreatorAgreementActions: React.FC<CreatorAgreementActionsProps> = ({ agreement }) => {
   const { translate } = useTranslation();
-  const { isFetched } = useSettings();
   const { enqueueErrorSnackbar, enqueueSuccessSnackbar } = useIpSnackbar();
   const { logEvent } = useLicenseManagerLogger();
 
@@ -81,10 +79,6 @@ const CreatorAgreementActions: React.FC<CreatorAgreementActionsProps> = ({ agree
     withinThreeDaysOfActivation || !isDeepScanFound
       ? 'Tooltip.UnableToCancelTimeLimitedAgreement'
       : 'Tooltip.IpUseDetected';
-
-  if (!isFetched) {
-    return <CircularProgress />;
-  }
 
   let buttons: React.ReactNode = null;
   if (agreement.status === AgreementStatus.Inquired) {

@@ -1,3 +1,5 @@
+'use memo';
+
 import { useId, type FC } from 'react';
 import {
   Button,

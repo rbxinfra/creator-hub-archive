@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC } from 'react';
 import { ChartStyleMode } from '@rbx/analytics-ui';
 import AnalyticsConfigChart from '@modules/experience-analytics-shared/components/RAQIV2/AnalyticsConfigChart';

@@ -1,16 +1,19 @@
 import type { FunctionComponent } from 'react';
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useRouter } from 'next/router';
 import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLoggerProvider';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import { useTaxImpression } from '../../telemetry/hooks/useTaxImpression';
+import { getTaxStatusForImpression } from '../../telemetry/utils/taxImpressionState';
 import { useGetTaxOnboardingStatus } from '../queries/useGetTaxOnboardingStatus';
 import {
   isTaxFormDeliveryConsentEligible,
   resolveTaxDocumentationStatusVariant,
 } from '../utils/taxDocumentationStatus';
-import { logTaxHubErrorOut } from '../utils/taxTelemetry';
+import { getTaxHubNavigationSource, logTaxHubErrorOut } from '../utils/taxTelemetry';
 import TaxesErrorState from './TaxesErrorState';
 import TaxesLoading from './TaxesLoading';
 import TaxesPageContent from './TaxesPage';
@@ -19,6 +22,24 @@ const TaxesPageContainer: FunctionComponent = () => {
   const { ready, tPendingTranslation } = useTranslationWrapper(useTranslation());
   const { unifiedLogger } = useUnifiedLoggerProvider();
   const { data, isError, isFetching, isLoading, refetch } = useGetTaxOnboardingStatus();
+  const { query, isReady: isRouterReady } = useRouter();
+  const statusImpressionRef = useRef<string | undefined>(undefined);
+  const taxStatus = isError ? 'unavailable' : getTaxStatusForImpression(data?.onboardingStatus);
+  const isCertificationExpired = data?.activeCertificationStatus === 'CERTIFICATION_STATUS_EXPIRED';
+  const source = getTaxHubNavigationSource(query.source);
+  const pageImpressionParameters = useMemo(
+    () =>
+      !ready || !isRouterReady || isLoading
+        ? undefined
+        : {
+            page_state: isError ? 'error' : 'ready',
+            tax_status: taxStatus,
+            certification_expired: String(isCertificationExpired),
+            source,
+          },
+    [ready, isRouterReady, isLoading, isError, taxStatus, isCertificationExpired, source],
+  );
+  useTaxImpression('tax_hub_page_impression', pageImpressionParameters);
   const hasLoggedLoadError = useRef(false);
   const isRetryingLoadError = isError && isFetching;
   const handleRetry = useCallback(() => {
@@ -72,9 +93,11 @@ const TaxesPageContainer: FunctionComponent = () => {
 
   return (
     <TaxesPageContent
+      isCertificationExpired={isCertificationExpired}
       hasTaxProfile={isTaxFormDeliveryConsentEligible(data?.onboardingStatus)}
       lastUpdatedTime={data?.lastUpdatedTime}
       statusVariant={statusVariant}
+      statusImpressionRef={statusImpressionRef}
     />
   );
 };

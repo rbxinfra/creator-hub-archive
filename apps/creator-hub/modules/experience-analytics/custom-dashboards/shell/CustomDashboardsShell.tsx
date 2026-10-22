@@ -1,3 +1,5 @@
+'use memo';
+
 import React, { type FC, type ReactNode, useMemo } from 'react';
 import wellKnownAnalyticsTranslationNamespaces from '@modules/analytics-translations/wellKnownAnalyticsTranslationNamespaces';
 import withNamespaceSwitchedTranslation from '@modules/analytics-translations/withNamespaceSwitchedTranslation';

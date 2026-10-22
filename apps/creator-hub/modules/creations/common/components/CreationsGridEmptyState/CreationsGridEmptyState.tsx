@@ -4,12 +4,12 @@ import { useTranslation } from '@rbx/intl';
 import { Link, makeStyles } from '@rbx/ui';
 import AssetCreationEntryway from '@modules/asset-creation/components/AssetCreationEntryway';
 import { isCreateAssetAvailable } from '@modules/asset-creation/constants/AssetTypeConstants';
-import useCurrentOrganization from '@modules/group/hooks/useCurrentOrganization';
+import useCurrentGroup from '@modules/group/hooks/useCurrentGroup';
 import type { Asset } from '@modules/miscellaneous/common';
 import { Item, assetTypeToItemType } from '@modules/miscellaneous/common';
 import type Look from '@modules/miscellaneous/common/enums/Look';
 import EmptyState from '@modules/miscellaneous/components/EmptyState/EmptyState';
-import Flex from '@modules/miscellaneous/components/Flex';
+import { Flex } from '@modules/miscellaneous/components/Flex';
 import getEmptyStateProps from './assetConstants';
 
 type TCreationsGridEmptyStateProps = {
@@ -40,7 +40,7 @@ const CreationsGridEmptyState: FunctionComponent<
   preserveUploadAssetCta = false,
 }) => {
   const { translate, translateHTML } = useTranslation();
-  const { organization, permissions } = useCurrentOrganization();
+  const { group, permissions } = useCurrentGroup();
 
   const {
     classes: { emptyStateContainer, withBorder },
@@ -66,14 +66,14 @@ const CreationsGridEmptyState: FunctionComponent<
     const hasFileUpload = isCreateAssetAvailable(assetType);
     const itemType = assetTypeToItemType[assetType];
 
-    if (itemType === Item.LibraryAsset && organization?.groupId !== undefined) {
+    if (itemType === Item.LibraryAsset && group != null) {
       // Library assets, within groups, are only available to users with the correct permissions
-      return hasFileUpload && permissions?.canCreateAssets;
+      return hasFileUpload && permissions?.canCreateDevelopmentItems;
     }
 
     // User assets or non-library group assets are always creatable if hasFileUpload
     return hasFileUpload;
-  }, [assetType, organization?.groupId, permissions?.canCreateAssets]);
+  }, [assetType, group, permissions?.canCreateDevelopmentItems]);
   const showAssetCreationEntryway = canCreateAsset && !hideAssetCreationEntryway;
 
   return (

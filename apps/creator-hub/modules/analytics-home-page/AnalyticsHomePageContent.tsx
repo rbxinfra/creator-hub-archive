@@ -28,7 +28,6 @@ import { useCurrentAccount } from '@modules/ip/rights/hooks/useCurrentAccount';
 import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLoggerProvider';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import MigratedAvatarTabContent from './AvatarTab/MigratedAvatarTabContent';
 import CommunityAnalyticsTabContent from './CommunityTab/CommunityAnalyticsTabContent';
 import ExperiencesTabContentContainer from './ExperienceTab/ExperiencesTabContentContainer';
@@ -52,7 +51,6 @@ const AnalyticsHomePageContent: FunctionComponent = () => {
   const isGeneralBreakglassBannerOn = useIsGeneralBreakglassBannerOn();
   const isMonetizationBreakglassBannerOn = useIsMonetizationBreakglassBannerOn();
   const { data: activeBanners } = useAnalyticsBannerConfiguration(analyticsHomeBannerTargets);
-  const { isFetched: isSettingsFetched } = useSettings();
   const { features: accountFeatures } = useCurrentAccount();
   const currentGroup = useCurrentGroup();
 
@@ -69,21 +67,13 @@ const AnalyticsHomePageContent: FunctionComponent = () => {
   }, [analyticsHomeApiClient, owner, unifiedLogger]);
   const { data: tabOrder, isResponseFailed } = useApiRequest(fetchTabOrder);
 
-  const avatarTabContent = useMemo(() => {
-    if (!isSettingsFetched) {
-      // Render empty element while settings are loading to prevent flicker
-      return <div />;
-    }
-    return <MigratedAvatarTabContent />;
-  }, [isSettingsFetched]);
-
   const avatarTab = useMemo(
     () => ({
       key: AnalyticsHomeTab.Avatar,
       label: translate(translationKey('Heading.AvatarItems', TranslationNamespace.AvatarAnalytics)),
-      content: avatarTabContent,
+      content: <MigratedAvatarTabContent />,
     }),
-    [translate, avatarTabContent],
+    [translate],
   );
 
   const experiencesTab = useMemo(

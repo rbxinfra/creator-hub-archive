@@ -11,13 +11,13 @@ import LeftNavigationMenuV2, {
   type TMenuItem,
 } from '@modules/navigation/leftNavigation/components/LeftNavigationMenuV2';
 import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import {
   AVATAR_ITEMS_ACTIVE_TAB,
   isRecentsActiveTab,
   isTaxonomyActiveTab,
   TAXONOMY_HOST_ASSET,
 } from '../../avatarItem/utils/taxonomyRoutingUtils';
+import { DevelopmentItemsAssetTypeFilter } from '../../contentManager/developmentItems/developmentItemsInventoryUtils';
 import useTaxonomyDashboardGate from '../../home/hooks/useTaxonomyDashboardGate';
 import menuItems from '../../menu/constants/MenuConstants';
 import creationsMenuManager from '../../menu/implementations/CreationsMenuManager';
@@ -38,14 +38,17 @@ const parseActiveTabQueryParam = (value: string | string[] | undefined): Asset |
   return raw !== undefined && isValidEnumValue(Asset, raw) ? raw : undefined;
 };
 
+const DEVELOPMENT_ITEMS_MENU_KEY = `${CREATION_MENU_ITEM_PREFIX}${Asset.Decal}`;
+
 export function useCreationsNavigation(): {
   activeItem: TMenuItem | undefined;
   activeKey: string;
+  homeHref: string;
+  isDevelopmentItemsActive: boolean;
   items: TMenuItem[];
 } {
   const router = useRouter();
   const { translate } = useTranslation();
-  const { settings } = useSettings();
   const currentGroup = useCurrentGroup();
   const isMomentsTabEnabled = useMomentsGate();
   const { value: isAAREnabled } = useFlag(isAssetAccessRequestsEnabled);
@@ -53,7 +56,7 @@ export function useCreationsNavigation(): {
 
   const creationHref = useMemo(
     () =>
-      (activeTab?: Asset | string, filterIndex?: number): string => {
+      (activeTab?: Asset | string, filterIndex?: number, inventoryAssetTypes?: string): string => {
         const params = new URLSearchParams();
         const groupId = readQueryValue(router.query.groupId);
 
@@ -62,6 +65,9 @@ export function useCreationsNavigation(): {
         }
         if (activeTab) {
           params.set('activeTab', activeTab);
+        }
+        if (inventoryAssetTypes) {
+          params.set('inventoryAssetTypes', inventoryAssetTypes);
         }
         if (filterIndex !== undefined) {
           params.set('filterIndex', String(filterIndex));
@@ -79,7 +85,6 @@ export function useCreationsNavigation(): {
       .filter((menuItem) =>
         creationsMenuManager.isMenuItemEnabled(
           menuItem,
-          settings,
           currentGroup,
           undefined,
           undefined,
@@ -87,6 +92,7 @@ export function useCreationsNavigation(): {
         ),
       )
       .map((menuItem) => {
+        const isDevelopmentItems = menuItem.type === Asset.Decal;
         const activeTab = menuItem.submenuItems?.[0]?.type ?? menuItem.type;
         const labelKey = creationMenuLabelKeys[menuItem.type];
         const isAvatarItems = menuItem.type === Asset.TShirt;
@@ -104,18 +110,11 @@ export function useCreationsNavigation(): {
               : creationHref(
                   isAvatarItems ? avatarItemsActiveTab : activeTab,
                   isAvatarItems ? 0 : undefined,
+                  isDevelopmentItems ? DevelopmentItemsAssetTypeFilter.All : undefined,
                 ),
         };
       });
-  }, [
-    creationHref,
-    currentGroup,
-    isAAREnabled,
-    isMomentsTabEnabled,
-    isTaxonomyEnabled,
-    settings,
-    translate,
-  ]);
+  }, [creationHref, currentGroup, isAAREnabled, isMomentsTabEnabled, isTaxonomyEnabled, translate]);
 
   const activeKey = useMemo(() => {
     const isHostedTab =
@@ -132,7 +131,13 @@ export function useCreationsNavigation(): {
     [activeKey, items],
   );
 
-  return { activeItem, activeKey, items };
+  return {
+    activeItem,
+    activeKey,
+    homeHref: creationHref(),
+    isDevelopmentItemsActive: activeKey === DEVELOPMENT_ITEMS_MENU_KEY,
+    items,
+  };
 }
 
 const CreationsIALeftNav: FunctionComponent = () => {

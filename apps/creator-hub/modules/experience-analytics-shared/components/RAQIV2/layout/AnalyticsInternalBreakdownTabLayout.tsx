@@ -1,3 +1,5 @@
+'use memo';
+
 import { useMemo } from 'react';
 import type { RAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
 import { Button, CircularProgress, Grid } from '@rbx/ui';

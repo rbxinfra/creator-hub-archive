@@ -125,6 +125,8 @@ function isAggregationOption(value: string): value is SummaryCardEditorAggregati
 }
 
 function useSummaryCardDialogTranslations() {
+  'use memo';
+
   const { tPendingTranslation, translate } = useTranslationWrapper(useTranslation());
   return {
     metricLabel: tPendingTranslation(
@@ -261,6 +263,8 @@ const AddSummaryCardDialog: FC<AddSummaryCardDialogProps> = ({
   onCancel,
   onConfirm,
 }) => {
+  'use memo';
+
   const t = useEditPageTranslations();
   const { maxTileTitleLength } = useCustomDashboardLimits();
   const summaryT = useSummaryCardDialogTranslations();

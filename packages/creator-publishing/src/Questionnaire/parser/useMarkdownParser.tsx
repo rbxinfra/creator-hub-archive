@@ -14,7 +14,7 @@ enum MarkdownTypes {
   OrderedList = 6,
 }
 
-type MarkdownTextKind = 'body' | 'title';
+export type MarkdownTextKind = 'body' | 'title';
 
 type ParseTextOptions = {
   includeLineBreaks?: boolean;

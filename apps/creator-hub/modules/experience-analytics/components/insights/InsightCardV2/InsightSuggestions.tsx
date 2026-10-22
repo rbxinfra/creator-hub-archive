@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC } from 'react';
 import { useCallback, useMemo } from 'react';
 import { Grid, InsightsIcon, Typography } from '@rbx/ui';
@@ -31,7 +33,7 @@ const InsightSuggestions: FC<{ spec: InsightCardSpec }> = ({ spec }) => {
     const insightType = spec.type;
     switch (insightType) {
       case InsightTypeV2.PercentChange: {
-        return;
+        return undefined;
       }
       case InsightTypeV2.LowEndAndroidCrashRate: {
         return {
@@ -47,11 +49,11 @@ const InsightSuggestions: FC<{ spec: InsightCardSpec }> = ({ spec }) => {
       case InsightTypeV2.PlayerFeedbackReport28Days:
       case InsightTypeV2.ExperienceQuality:
       case InsightTypeV2.AdsPerformance7Days: {
-        return;
+        return undefined;
       }
       default: {
         const exhaustiveCheck: never = insightType;
-        throw new Error(`Exhaustive check: ${exhaustiveCheck}`);
+        throw new Error(`Exhaustive check: ${String(exhaustiveCheck)}`);
       }
     }
   }, [locale, spec, translate]);

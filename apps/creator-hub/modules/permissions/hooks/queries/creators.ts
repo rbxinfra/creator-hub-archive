@@ -1,11 +1,12 @@
 import type { UseQueryResult } from '@tanstack/react-query';
 import { useQuery } from '@tanstack/react-query';
 import { PermissionsApi } from '@rbx/client-develop/v2';
-import type { PermissionsResponseModel } from '@rbx/client-organizations-service-api/v1';
 import { RoleApi } from '@rbx/client-organizations-service-api/v1';
+import type { GroupResolvedPermissions } from '@modules/clients/groupResolvedPermissions';
 import type { Organization } from '@modules/clients/organizationApi';
 import { createClientConfiguration } from '@modules/clients/utils/createClientConfiguration';
 import { DefaultMemberRoleId } from '@modules/group/constants/groupConstants';
+import { useGroupPermissionFetchers } from '@modules/react-query/groups/resolvedPermissionsQueries';
 import { CreatorTypes, EntityTypes } from '../../utils/enums';
 import type {
   CreatorFilter,
@@ -21,28 +22,36 @@ const organizationRolesApi = new RoleApi(createClientConfiguration('orgs', 'bede
 
 async function getOrganizationRoles(
   organizationId: string,
-  permissions?: PermissionsResponseModel,
+  groupId: number,
+  fetchRolePermissions: ReturnType<typeof useGroupPermissionFetchers>['fetchRolePermissions'],
 ): Promise<CreatorGroupDetails> {
-  const assignableRoles = new Set([
-    ...(permissions?.assignableRoleIds ?? []),
-    ...(permissions?.permissionEditableRoleIds ?? []),
-    ...(permissions?.metadataEditableRoleIds ?? []),
-  ]);
-
   const response = await organizationRolesApi.v1OrganizationsOrganizationIdRolesGet({
     organizationId,
   });
 
-  const creatorsList = response.roles
-    ?.filter((role) => role.id && role.id !== DefaultMemberRoleId)
-    .map((role) => ({
-      id: role.id,
-      name: role.name,
-      color: role.color,
-      disabled: !assignableRoles.has(role.id),
-      type: CreatorTypes.ROLE,
-      link: `/dashboard/group/roles/${role.id}`,
-    }));
+  const rolePermissions = await fetchRolePermissions(groupId);
+  const permissionsByRoleId = new Map(
+    rolePermissions.map((role) => [role.entityId, role.permissions]),
+  );
+
+  const creatorsList =
+    response.roles
+      ?.filter((role) => role.id && role.id !== DefaultMemberRoleId)
+      .map((role) => {
+        const permissions = permissionsByRoleId.get(role.id);
+        return {
+          id: role.id,
+          name: role.name,
+          color: role.color,
+          disabled: !(
+            permissions?.canAssign === true ||
+            permissions?.canEditPermissions === true ||
+            permissions?.canEditMetadata === true
+          ),
+          type: CreatorTypes.ROLE,
+          link: `/dashboard/group/roles/${role.id}`,
+        };
+      }) ?? [];
 
   return {
     type: CreatorTypes.ROLE,
@@ -117,8 +126,9 @@ export default function useGetAllCreators(
   creatorFilter?: CreatorFilter,
   entity?: EntityDetails,
   organization?: Organization,
-  permissions?: PermissionsResponseModel,
+  permissions?: GroupResolvedPermissions,
 ): UseQueryResult<CreatorGroupDetails[] | undefined> {
+  const { fetchRolePermissions } = useGroupPermissionFetchers();
   return useQuery({
     queryKey: getQueryKey(creatorFilter, entity, organization),
     enabled: !!(
@@ -133,7 +143,9 @@ export default function useGetAllCreators(
       const allPromises = [];
 
       if (creatorFilter.includes(CreatorTypes.ROLE) && organization?.id) {
-        allPromises.push(getOrganizationRoles(organization.id, permissions));
+        allPromises.push(
+          getOrganizationRoles(organization.id, Number(organization.groupId), fetchRolePermissions),
+        );
       }
       if (
         entity.type === EntityTypes.UNIVERSE &&

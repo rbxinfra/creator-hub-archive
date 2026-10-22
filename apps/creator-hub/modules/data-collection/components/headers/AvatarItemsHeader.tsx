@@ -17,7 +17,6 @@ import { translateBundleTypeToBundleTypeString } from '@modules/creations/unifie
 import { Asset, Item } from '@modules/miscellaneous/common';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import CreatorSelect from '../common/CreatorSelect';
 import useHeaderStyles from './Header.styles';
 
@@ -66,7 +65,6 @@ const AvatarItemsHeader: FC<AvatarItemsHeaderProps> = ({
   const { translate } = useTranslation();
 
   const group = useCurrentGroup();
-  const { settings } = useSettings();
 
   const [pillSelection, setPillSelection] = useState<MenuItem | undefined>(undefined);
   const [allowedAssetTypes, setAllowedAssetTypes] = useState<Set<Asset>>(new Set<Asset>());
@@ -94,12 +92,11 @@ const AvatarItemsHeader: FC<AvatarItemsHeaderProps> = ({
         menuItem.type !== Asset.AvatarLooks &&
         creationsMenuManager.isMenuItemEnabled(
           menuItem,
-          settings,
           group,
           allowedAssetTypes.has(menuItem.type),
         ),
     );
-  }, [allowedAssetTypes, settings, group]);
+  }, [allowedAssetTypes, group]);
 
   // Until the user picks a pill, the first available item is the active one.
   const selectedPill = pillSelection ?? avatarMenuItems[0];

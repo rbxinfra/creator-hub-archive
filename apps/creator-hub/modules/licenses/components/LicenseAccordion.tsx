@@ -31,7 +31,6 @@ import {
 import { getDurationRangeLabel } from '@modules/ip/license-manager/utils/timeLimitedLicense';
 import { Link, PageLoading } from '@modules/miscellaneous/components';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import { useVisibleImpression } from '../hooks/useVisibleImpression';
 import { LICENSE_APPLY_HREF } from '../urls';
 import { formatRoyaltyRate } from '../utils/format';
@@ -84,7 +83,6 @@ const LicenseAccordion: FunctionComponent<LicenseAccordionProps> = ({
     translationKey('Button.RequestLicense', TranslationNamespace.Licenses),
   );
   const { classes } = useStyles();
-  const { isFetched } = useSettings();
   const { ready: isInGameSalesLicensingFlagReady, value: inGameSalesLicensingFlagValue } = useFlag(
     isInGameSalesLicensingEnabledFlag,
   );
@@ -113,7 +111,6 @@ const LicenseAccordion: FunctionComponent<LicenseAccordionProps> = ({
     logLicenseImpression,
     licenseId !== '' &&
       isAuthenticationResolved &&
-      isFetched &&
       isInGameSalesLicensingFlagReady &&
       isAvatarItemLicensingFlagReady,
   );
@@ -136,7 +133,7 @@ const LicenseAccordion: FunctionComponent<LicenseAccordionProps> = ({
     return null;
   }
 
-  if (!isFetched || !isInGameSalesLicensingFlagReady || !isAvatarItemLicensingFlagReady) {
+  if (!isInGameSalesLicensingFlagReady || !isAvatarItemLicensingFlagReady) {
     return <PageLoading />;
   }
 

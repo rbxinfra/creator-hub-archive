@@ -5,7 +5,6 @@ import { useFlag } from '@rbx/flags';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { CircularProgress } from '@rbx/ui';
 import { presetChatEnabled } from '@generated/flags/presetChat';
-import CommunicationSettingsContainer from '@modules/communication-settings/CommunicationSettingsContainer';
 import { EmptyGrid } from '@modules/miscellaneous/components/EmptyGrid';
 import { ErrorPage } from '@modules/miscellaneous/error';
 import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLoggerProvider';
@@ -14,6 +13,7 @@ import useQueryParams, {
 } from '@modules/miscellaneous/hooks/useQueryParams';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
+import CommunicationSettingsContainer from '../communication-settings/CommunicationSettingsContainer';
 import ChatTabOptions from '../enums/ChatTabOptions';
 import QuickWordsTab from '../preset-chat/components/QuickWordsTab';
 import { logChatSelectTab } from '../utils/chatAnalytics';

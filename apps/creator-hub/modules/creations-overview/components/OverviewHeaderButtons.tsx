@@ -2,11 +2,9 @@ import type { FC } from 'react';
 import { useCallback, useMemo } from 'react';
 import Router from 'next/router';
 import { useFlag } from '@rbx/flags';
-import { Button as FoundationButton } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import { Button, Grid, useMediaQuery } from '@rbx/ui';
 import { tryOnWebButtonEnabled } from '@generated/flags/creatorPlatform';
-import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { IXPLayers } from '@modules/clients/ixpExperiments';
 import useRAQIV2TranslationDependencies from '@modules/experience-analytics-shared/hooks/useRAQIV2TranslationDependencies';
@@ -40,9 +38,7 @@ const OverviewHeaderButtons: FC<OverviewHeaderButtonsProps> = ({
   enableAudienceReachOnOverviewPage,
 }) => {
   const { translate: RQAItranslate } = useRAQIV2TranslationDependencies();
-  const translation = useTranslation();
-  const { translate } = translation;
-  const { tPendingTranslation } = useTranslationWrapper(translation);
+  const { translate, translateWithNamespace } = useTranslation();
   const { classes: styles } = useOverviewHeaderStyles();
   const { unifiedLogger } = useUnifiedLoggerProvider();
   const { ready: isTryOnWebFlagReady, value: isTryOnWebEnabled } = useFlag(tryOnWebButtonEnabled);
@@ -85,8 +81,6 @@ const OverviewHeaderButtons: FC<OverviewHeaderButtonsProps> = ({
     return 'large';
   }, [isMobileView, showInsightsV2Overview]);
 
-  const foundationButtonSize = isMobileView ? 'Small' : showInsightsV2Overview ? 'Medium' : 'Large';
-
   const shouldShowTryOnWeb =
     isTryOnWebFlagReady && isTryOnWebEnabled && process.env.buildTarget !== 'luobu';
 
@@ -127,20 +121,20 @@ const OverviewHeaderButtons: FC<OverviewHeaderButtonsProps> = ({
         </Grid>
         {shouldShowTryOnWeb && (
           <Grid item>
-            <FoundationButton
-              as='a'
+            <Button
+              component='a'
               href={getPlayOnWebUrl(rootPlaceId)}
               target='_blank'
               rel='noreferrer'
-              size={foundationButtonSize}
-              variant='Standard'
+              size={buttonSize}
+              color='secondary'
+              variant='contained'
               onClick={logTryOnWeb}>
-              {tPendingTranslation(
-                'Try on web (beta)',
-                'Button that opens an experience in the web client beta',
-                translationKey('Action.TryOnWebBeta', TranslationNamespace.Creations),
+              {translateWithNamespace(
+                TranslationNamespace.ExperienceDetails,
+                'PlayButtonText.PlayOnWeb',
               )}
-            </FoundationButton>
+            </Button>
           </Grid>
         )}
         {showEditInStudioButton && (

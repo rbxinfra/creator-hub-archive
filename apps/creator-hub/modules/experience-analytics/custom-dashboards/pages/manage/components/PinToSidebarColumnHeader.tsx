@@ -1,5 +1,7 @@
+'use memo';
+
 import type { FC } from 'react';
-import { Icon, Tooltip, TooltipTrigger } from '@rbx/foundation-ui';
+import { IconButton, Tooltip, TooltipTrigger } from '@rbx/foundation-ui';
 import { useManagePageTranslations } from '../useManagePageTranslations';
 
 const PinToSidebarColumnHeader: FC = () => {
@@ -10,12 +12,13 @@ const PinToSidebarColumnHeader: FC = () => {
       <span>{t.columnPinToSidebar}</span>
       <Tooltip title={t.columnPinToSidebarTooltip} position='top-center'>
         <TooltipTrigger asChild>
-          <button
-            type='button'
-            className='inline-flex content-muted cursor-help stroke-none bg-none padding-none'
-            aria-label={t.columnPinToSidebarTooltip}>
-            <Icon name='icon-regular-circle-i' size='Small' />
-          </button>
+          <IconButton
+            icon='icon-regular-circle-i'
+            variant='Utility'
+            size='XSmall'
+            className='!cursor-help [&_.icon]:content-muted'
+            ariaLabel={t.columnPinToSidebarTooltip}
+          />
         </TooltipTrigger>
       </Tooltip>
     </span>

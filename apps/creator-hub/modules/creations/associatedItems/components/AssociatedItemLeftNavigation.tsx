@@ -15,7 +15,6 @@ import { dashboard } from '@modules/miscellaneous/urls/creatorHub';
 import { useUniverseId } from '@modules/monetization-shared/route/useUniverseId';
 import Features from '@modules/navigation/leftNavigation/components/Features';
 import useLeftNavigationStyles from '@modules/navigation/leftNavigation/components/LeftNavigation.styles';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import { FROM_SHOP } from '@modules/shops/constants';
 import {
   badgeItemFeatureManager,
@@ -33,7 +32,6 @@ const getReturnToShopLink = (universeId: number) =>
 const AssociatedItemLeftNavigation = () => {
   const { translate } = useTranslation();
   const router = useRouter();
-  const { settings } = useSettings();
   const { classes: styles } = useLeftNavigationStyles();
 
   const { universeId } = useUniverseId();
@@ -64,9 +62,7 @@ const AssociatedItemLeftNavigation = () => {
     return badgeItemFeatureManager.getAllFeatures();
   }, [currentItemType]);
 
-  const features = getCurrentFeatures.filter(
-    (feature) => feature.isEnabledOnSettings?.(settings) ?? true,
-  );
+  const features = getCurrentFeatures.filter((feature) => feature.isEnabledOnSettings?.() ?? true);
 
   const activeFeature = useMemo(
     () => features.find((feature) => feature.path && router.pathname.endsWith(feature.path)),

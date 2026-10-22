@@ -1,3 +1,5 @@
+'use memo';
+
 import { type FC, useCallback } from 'react';
 import { useRouter } from 'next/router';
 import { analyticsCustomDashboardsManageNavigationItem } from '@modules/charts-generic/constants/analyticsNavigationItems';

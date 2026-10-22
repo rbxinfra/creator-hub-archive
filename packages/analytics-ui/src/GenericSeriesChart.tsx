@@ -211,6 +211,18 @@ export const createChartOptions = (
   );
 };
 
+export const subscribeToChartTooltipDismissal = (chart: Highcharts.Chart): (() => void) => {
+  const hideTooltip = () => {
+    chart.pointer?.reset(false, 0);
+  };
+  document.addEventListener('scroll', hideTooltip, { capture: true, passive: true });
+  window.addEventListener('resize', hideTooltip);
+  return () => {
+    document.removeEventListener('scroll', hideTooltip, true);
+    window.removeEventListener('resize', hideTooltip);
+  };
+};
+
 // DO NOT DIRECTLY USE THIS CHART COMPONENT
 // This component is a generic chart component that should be used as a base for other chart components
 const GenericSeriesChart: FC<GenericSeriesChartProps> = ({
@@ -289,31 +301,16 @@ const GenericSeriesChart: FC<GenericSeriesChartProps> = ({
     [chartUpdatePolicy],
   );
 
-  // On touch devices, chart tooltips typically remain visible until the user clicks outside the chart area.
-  // This effect uses an IntersectionObserver to hide tooltips when the chart is partially scrolled out of view
-  // (when less than 50% of the chart is visible in the viewport)
-  // Runs again once the modules load, since the chart only exists from then on.
+  // Touch tooltips can remain open after a tap. Outside/split tooltip labels are positioned
+  // separately from the chart, so dismiss them as soon as the page or a nested scroller moves.
   useEffect(() => {
-    const chartContainer = chartComponentRef.current?.container.current;
     const chart = chartComponentRef.current?.chart;
-    // IntersectionObserver may be unavailable in test environments (JSDOM).
-    if (!modulesReady || !chartContainer || !chart || typeof IntersectionObserver === 'undefined') {
+    if (!modulesReady || !chart) {
       return;
     }
 
-    const intersectionObserver = new IntersectionObserver(
-      (entries) => {
-        if (entries[0].intersectionRatio <= 0.5) {
-          chart.tooltip?.hide();
-        }
-      },
-      { threshold: 0.5 },
-    );
-    intersectionObserver.observe(chartContainer);
     // oxlint-disable-next-line typescript/consistent-return -- React effect cleanup returns a function.
-    return () => {
-      intersectionObserver.disconnect();
-    };
+    return subscribeToChartTooltipDismissal(chart);
   }, [modulesReady]);
 
   if (!modulesReady) {

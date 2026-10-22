@@ -12,7 +12,6 @@ import type Feature from '@modules/navigation/feature/interfaces/Feature';
 import Features from '@modules/navigation/leftNavigation/components/Features';
 import useLeftNavigationStyles from '@modules/navigation/leftNavigation/components/LeftNavigation.styles';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import type { PlaceFeatureSettings } from './placeFeatureManager';
 import placeFeatureManager, { PlaceLeftNavigationSectionTitleKeys } from './placeFeatureManager';
 import PlaceStatus from './PlaceStatus';
@@ -20,7 +19,6 @@ import PlaceStatus from './PlaceStatus';
 const PlaceLeftNavigation: FunctionComponent<PropsWithChildren> = () => {
   const { translate } = useTranslation();
   const router = useRouter();
-  const { settings, isFetched } = useSettings();
   const { id, placeId } = router.query;
   const { gameDetails, isLoadingGame } = useCurrentGame();
   const { classes: styles } = useLeftNavigationStyles();
@@ -33,9 +31,8 @@ const PlaceLeftNavigation: FunctionComponent<PropsWithChildren> = () => {
   }, [isLoadingGame, gameDetails, router]);
 
   const enabledFeatures = useMemo(() => {
-    const mergedSettings = !isFetched ? undefined : { ...settings, ...isRootPlace };
     return placeFeatureManager.getAllFeatures().reduce((features, currentFeature) => {
-      if (currentFeature.isEnabledOnSettings?.(mergedSettings) ?? true) {
+      if (currentFeature.isEnabledOnSettings?.(isRootPlace) ?? true) {
         let feature = currentFeature;
         if (currentFeature.key === 'editInStudio') {
           feature = {
@@ -48,7 +45,7 @@ const PlaceLeftNavigation: FunctionComponent<PropsWithChildren> = () => {
       }
       return features;
     }, [] as Feature<PlaceFeatureSettings>[]);
-  }, [settings, isFetched, isRootPlace, id, placeId, launch]);
+  }, [isRootPlace, id, placeId, launch]);
 
   const activeFeature = useMemo(
     () => enabledFeatures.find((feature) => feature.path && router.pathname.endsWith(feature.path)),
@@ -60,7 +57,10 @@ const PlaceLeftNavigation: FunctionComponent<PropsWithChildren> = () => {
       <Grid item container direction='column'>
         <Link
           className={styles.backButton}
-          href={`/dashboard/creations/experiences/${id?.toString() ?? ''}/places`}>
+          href={{
+            pathname: `/dashboard/creations/experiences/[id]/places`,
+            query: { id: id?.toString() ?? '' },
+          }}>
           <Button color='primary' size='small' startIcon={<ArrowBackIcon />}>
             {translate('Action.BackToPlaces')}
           </Button>

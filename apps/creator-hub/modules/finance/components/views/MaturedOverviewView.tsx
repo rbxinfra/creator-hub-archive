@@ -22,7 +22,8 @@ import FinanceLoadError from '../FinanceLoadError';
 import OverviewSectionHeading from '../OverviewSectionHeading';
 import RecentWalletAnalytics from '../RecentWalletAnalytics';
 import RecentWalletTransactions from '../RecentWalletTransactions';
-import UpcomingWalletPayoutCard from '../UpcomingWalletPayoutCard';
+import AccountSecurityOffAlert from '../setup/AccountSecurityOffAlert';
+import UpcomingWalletPayoutCard, { type PayoutPausedReason } from '../UpcomingWalletPayoutCard';
 import { useCanManageFinanceActions } from '../useCanManageFinanceActions';
 import { useUpcomingWalletPayout } from '../useUpcomingWalletPayout';
 import { useWalletTransferCopy } from '../useWalletTransferCopy';
@@ -35,11 +36,22 @@ const FIAT_CURRENCY_SCALE = 2;
 type MaturedOverviewViewProps = {
   showNewTransactionLinks: boolean;
   walletTarget?: WalletTarget;
+  /** Shows the upcoming payout as paused for this reason instead of the estimate. */
+  payoutPausedReason?: PayoutPausedReason;
+  /** Recipients can be managed, but withdrawals stay locked until the wallet is verified. */
+  isWithdrawalLocked?: boolean;
+  /** Set when account security is off; Transfer stays locked until it is back on. */
+  onTurnOnAccountSecurity?: () => void;
 };
+
+const PAUSED_PAYOUT = { status: 'paused', amountUsd: 0 } as const;
 
 const MaturedOverviewView: React.FC<MaturedOverviewViewProps> = ({
   showNewTransactionLinks,
   walletTarget,
+  payoutPausedReason,
+  isWithdrawalLocked = false,
+  onTurnOnAccountSecurity,
 }) => {
   const queryClient = useQueryClient();
   const walletBalance = useWalletBalance(walletTarget);
@@ -152,6 +164,9 @@ const MaturedOverviewView: React.FC<MaturedOverviewViewProps> = ({
   return (
     <div className='flex width-full max-width-[1085px] flex-col [gap:var(--size-800)]'>
       <div className='flex width-full flex-col gap-medium'>
+        {onTurnOnAccountSecurity ? (
+          <AccountSecurityOffAlert onTurnOn={onTurnOnAccountSecurity} />
+        ) : null}
         {isFinanceActionsPermissionError ? (
           <FinanceActionsPermissionAlert onRetry={retryFinanceActionsPermission} />
         ) : null}
@@ -216,7 +231,7 @@ const MaturedOverviewView: React.FC<MaturedOverviewViewProps> = ({
                 <Button
                   variant='Emphasis'
                   size='Medium'
-                  isDisabled={walletBalanceUnavailable}
+                  isDisabled={walletBalanceUnavailable || onTurnOnAccountSecurity !== undefined}
                   className='width-full'
                   onClick={() => setWithdrawOpen(true)}>
                   {tPendingTranslation(
@@ -270,7 +285,14 @@ const MaturedOverviewView: React.FC<MaturedOverviewViewProps> = ({
             variant='Standard'
             className='!bg-surface-0 !stroke-thin !stroke-emphasis'
             contentClassName='gap-medium'>
-            {upcomingPayout.isError ? (
+            {payoutPausedReason ? (
+              <UpcomingWalletPayoutCard
+                payout={PAUSED_PAYOUT}
+                pausedReason={payoutPausedReason}
+                canManageActions={canManageFinanceActions}
+                isManageActionsLoading={isFinanceActionsPermissionLoading}
+              />
+            ) : upcomingPayout.isError ? (
               <FinanceLoadError onRetry={retryUpcomingPayout} />
             ) : !upcomingPayout.data ? (
               <Skeleton variant='Text' isAnimated className='width-full height-full' />
@@ -312,6 +334,18 @@ const MaturedOverviewView: React.FC<MaturedOverviewViewProps> = ({
           currencyScale={FIAT_CURRENCY_SCALE}
           copy={transferCopy}
           walletTarget={walletTarget}
+          withdrawalLockedNotice={
+            isWithdrawalLocked
+              ? tPendingTranslation(
+                  'You can send money once your tax information is validated.',
+                  'Explains in the transfer dialog that recipients can be added but withdrawals unlock after tax review.',
+                  translationKey(
+                    'Description.WithdrawalLockedTaxReview',
+                    TranslationNamespace.Wallet,
+                  ),
+                )
+              : undefined
+          }
           onSubmitted={() => {
             queryClient
               .invalidateQueries({ queryKey: transactionHistoryKeys.all })

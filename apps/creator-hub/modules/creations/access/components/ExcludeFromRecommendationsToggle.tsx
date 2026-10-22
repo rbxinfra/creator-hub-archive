@@ -1,9 +1,7 @@
 import type { FC } from 'react';
 import { useCallback, useState } from 'react';
 import { ReleaseStatus, ReleaseTransitionError } from '@rbx/client-experience-releases-api/v1';
-import { useFlag } from '@rbx/flags';
 import { useTranslation, withTranslation } from '@rbx/intl';
-import { isUpdatedPublishingFlowEnabled as isUpdatedPublishingFlowEnabledFlag } from '@generated/flags/creatorPlatform';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import {
   useCanSetExperienceReleasesQuery,
@@ -19,9 +17,6 @@ type Props = {
 
 const ExcludeFromRecommendationsToggle: FC<Props> = ({ universeId, canManage }) => {
   const { translateWithNamespace } = useTranslation();
-  const { ready: isFlagReady, value: isUpdatedPublishingFlowEnabled } = useFlag(
-    isUpdatedPublishingFlowEnabledFlag,
-  );
   const {
     data: releaseStatusData,
     isLoading: isReleaseStatusLoading,
@@ -57,7 +52,7 @@ const ExcludeFromRecommendationsToggle: FC<Props> = ({ universeId, canManage }) 
     [canEdit, isPending, mutateAsync],
   );
 
-  if (!isFlagReady || !isUpdatedPublishingFlowEnabled || !canManage) {
+  if (!canManage) {
     return null;
   }
 

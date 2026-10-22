@@ -8,3 +8,6 @@
 export const CreatorWalletTermsVersion = 'creator-wallet-terms@1';
 
 export const AirwallexConnectedAccountAgreementVersion = 'airwallex-caa@1';
+
+/** The combined version the onboarding service stores on the draft once both documents are accepted. */
+export const AcceptedOnboardingTermsVersion = `${CreatorWalletTermsVersion};${AirwallexConnectedAccountAgreementVersion}`;

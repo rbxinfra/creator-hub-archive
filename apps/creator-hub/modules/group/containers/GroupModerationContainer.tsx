@@ -9,15 +9,15 @@ import { enableGroupModerationPage } from '@generated/flags/groups';
 import { ErrorPage } from '@modules/miscellaneous/error';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import GroupModeration from '../components/moderation/GroupModeration';
-import useCurrentOrganization from '../hooks/useCurrentOrganization';
+import useCurrentGroup from '../hooks/useCurrentGroup';
 
 const GroupModerationContainer: FunctionComponent<React.PropsWithChildren> = () => {
-  const { organization, permissions } = useCurrentOrganization();
+  const { group, permissions, isPermissionsLoading } = useCurrentGroup();
   const { ready: isModerationFlagReady, value: isGroupModerationPageEnabled } =
     useFlag(enableGroupModerationPage);
   const router = useRouter();
 
-  if (!organization || !isModerationFlagReady) {
+  if (!group || isPermissionsLoading || !isModerationFlagReady) {
     return (
       <div className='flex justify-center'>
         <ProgressCircle ariaLabel='Progress' />

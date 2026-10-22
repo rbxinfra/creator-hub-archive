@@ -13,6 +13,7 @@ import BreadcrumbItemType from '@modules/navigation/layout/enums/BreadcrumbsItem
 import useBreadcrumbRegistration from '@modules/navigation/layout/hooks/useBreadcrumbRegistration';
 import useGameViolations from '../hooks/useGameViolations';
 import useViolationText from '../hooks/useViolationText';
+import ViolationAppealSection from './ViolationAppealSection';
 
 type ViolationDetailsProps = {
   universeId: number;
@@ -91,6 +92,7 @@ const ViolationDetails: FC<ViolationDetailsProps> = ({ universeId, violationId }
             <span className='content-emphasis text-title-medium'>{getLabel(violation)}</span>
           </Card>
         </section>
+        <ViolationAppealSection universeId={universeId} violationId={violationId} />
       </div>
       <Card
         density='Compact'
@@ -121,4 +123,6 @@ export default withTranslation(ViolationDetails, [
   TranslationNamespace.SafetyControls,
   TranslationNamespace.AppealsPortal,
   TranslationNamespace.NotApproved,
+  TranslationNamespace.Controls,
+  TranslationNamespace.Error,
 ]);

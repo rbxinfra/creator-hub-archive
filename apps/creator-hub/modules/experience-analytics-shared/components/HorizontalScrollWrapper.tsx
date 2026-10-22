@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FunctionComponent, ReactNode } from 'react';
 import React from 'react';
 import { Grid } from '@rbx/ui';

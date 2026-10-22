@@ -40,7 +40,7 @@ const StudioV2: FunctionComponent = () => {
         <Grid className={content} container direction='column' wrap='nowrap' alignItems='center'>
           {/* oxlint-disable rbx/no-hardcoded-translation-string -- pre-existing promo banner; strings not yet registered in Translations Hub */}
           <div
-            className='dark-theme bg-surface-100 stroke-thin stroke-emphasis radius-medium padding-large flex flex-col medium:flex-row medium:items-center gap-medium'
+            className='color-mode-dark bg-surface-100 stroke-thin stroke-emphasis radius-medium padding-large flex flex-col medium:flex-row medium:items-center gap-medium'
             style={{ maxWidth: 780, width: '100%', boxSizing: 'border-box' }}>
             <div className='flex flex-col gap-xsmall' style={{ flex: '1 1 0%', minWidth: 0 }}>
               <div className='flex items-center gap-small wrap'>

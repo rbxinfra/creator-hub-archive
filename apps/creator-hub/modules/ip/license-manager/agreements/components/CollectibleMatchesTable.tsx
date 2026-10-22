@@ -187,7 +187,6 @@ interface CollectibleMatchesTableProps {
   onLoadMore?: () => void;
   onSelectMatch: (match: CollectibleMatchCandidate) => void;
   selectedMatchId?: string;
-  sortingEnabled?: boolean;
   sortBy?: AgreementCandidateIndexSortBy;
   sortDirection?: AgreementCandidateIndexSortDirection;
   onSort?: (sortBy: AgreementCandidateIndexSortBy) => void;
@@ -201,7 +200,6 @@ const CollectibleMatchesTable = ({
   onLoadMore,
   onSelectMatch,
   selectedMatchId,
-  sortingEnabled = false,
   sortBy,
   sortDirection,
   onSort,
@@ -291,7 +289,6 @@ const CollectibleMatchesTable = ({
               <SortableMatchesHeader
                 label={translate('Label.DateMatched')}
                 sortKey={AgreementCandidateIndexSortBy.DiscoveredAt}
-                sortingEnabled={sortingEnabled}
                 activeSortBy={sortBy}
                 sortDirection={sortDirection}
                 onSort={onSort}

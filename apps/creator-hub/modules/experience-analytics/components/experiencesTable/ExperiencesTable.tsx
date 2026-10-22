@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC } from 'react';
 import React, { Children } from 'react';
 import { Table, TableCell, TableContainer, TableHead, TableRow } from '@rbx/ui';

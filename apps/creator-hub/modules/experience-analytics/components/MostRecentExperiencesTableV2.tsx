@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC } from 'react';
 import { useCallback, useEffect, useMemo } from 'react';
 import { Surface } from '@rbx/client-universes-api/v1';
@@ -32,7 +34,9 @@ const MostRecentExperiencesTableV2: FC = () => {
 
   const mostRecentExperiencesIds = useMemo(
     () =>
-      (mostRecentExperiencesData?.data?.map((exp) => exp.id).filter((id) => id) ?? []) as number[],
+      mostRecentExperiencesData?.data
+        ?.map((experience) => experience.id)
+        .filter((id): id is number => id !== undefined) ?? [],
     [mostRecentExperiencesData],
   );
 

@@ -1,8 +1,10 @@
+'use memo';
+
 import type { FC } from 'react';
 import { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Control, UseFormGetValues, UseFormTrigger } from 'react-hook-form';
-import { Controller, useFieldArray, useForm } from 'react-hook-form';
+import { Controller, useFieldArray, useForm, useFormState } from 'react-hook-form';
 import {
   Accordion,
   AccordionItem,
@@ -171,16 +173,11 @@ const JourneyForm: FC<JourneyFormProps> = ({
   const { tPendingTranslation, translate } = useTranslationWrapper(useTranslation());
   const { mutateAsync: saveConfig } = useSaveJourneyConfig();
 
-  const {
-    control,
-    handleSubmit,
-    getValues,
-    trigger,
-    formState: { isSubmitting, isDirty, isValid },
-  } = useForm<JourneyFormValues>({
+  const { control, handleSubmit, getValues, trigger } = useForm<JourneyFormValues>({
     defaultValues,
     mode: 'onChange',
   });
+  const { isSubmitting, isDirty, isValid } = useFormState({ control });
 
   const {
     fields: stages,

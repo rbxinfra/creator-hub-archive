@@ -1,9 +1,7 @@
 import { useCallback } from 'react';
+import { useAuthentication } from '@modules/authentication/providers';
 import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
-import {
-  useGetOrganizationMapping,
-  useGetOrganizationPermissionsByGroupId,
-} from '@modules/react-query/organizations/organizationsQueries';
+import { useGroupResolvedPermissionsQuery } from '@modules/react-query/groups/resolvedPermissionsQueries';
 
 type FinanceActionsPermission = {
   canManageFinanceActions: boolean;
@@ -14,30 +12,18 @@ type FinanceActionsPermission = {
 
 export const useCanManageFinanceActions = (): FinanceActionsPermission => {
   const group = useCurrentGroup();
-  const groupMappingQuery = useGetOrganizationMapping(group?.id);
-  const permissionsQuery = useGetOrganizationPermissionsByGroupId(group?.id);
+  const { user } = useAuthentication();
+  const permissionsQuery = useGroupResolvedPermissionsQuery(group?.id, user?.id);
   const isGroup = group !== null;
-  const refetchGroupMapping = groupMappingQuery.refetch;
-  const refetchPermissions = permissionsQuery.refetch;
+  const { refetch } = permissionsQuery;
   const retryFinanceActionsPermission = useCallback(() => {
-    if (groupMappingQuery.isError) {
-      void refetchGroupMapping();
-      return;
-    }
-    void refetchPermissions();
-  }, [groupMappingQuery.isError, refetchGroupMapping, refetchPermissions]);
+    void refetch();
+  }, [refetch]);
 
   return {
-    canManageFinanceActions:
-      !isGroup ||
-      permissionsQuery.data?.isOwner === true ||
-      permissionsQuery.data?.canConfigureRevenueDetails === true,
-    isFinanceActionsPermissionError:
-      isGroup && (groupMappingQuery.isError || permissionsQuery.isError),
-    isFinanceActionsPermissionLoading:
-      isGroup &&
-      (groupMappingQuery.isPending ||
-        (groupMappingQuery.data?.id !== undefined && permissionsQuery.isPending)),
+    canManageFinanceActions: !isGroup || permissionsQuery.data?.canConfigurePayouts === true,
+    isFinanceActionsPermissionError: isGroup && permissionsQuery.isError,
+    isFinanceActionsPermissionLoading: isGroup && permissionsQuery.isPending,
     retryFinanceActionsPermission,
   };
 };

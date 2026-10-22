@@ -368,6 +368,8 @@ export const getTabbedPageConfig = (
   };
 };
 const AcquisitionPageContent: FC = () => {
+  'use memo';
+
   const { id: universeId } = useUniverseResource();
   const {
     ready: isHomeAcquisitionSignalsLayoutRefreshReady,

@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC } from 'react';
 import { dateTimeFormatter } from '@rbx/core';
 import type { RAQIV2Metric } from '@rbx/creator-hub-analytics-config';

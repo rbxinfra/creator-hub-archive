@@ -1,3 +1,5 @@
+'use memo';
+
 import type { ReactElement } from 'react';
 import { Tooltip, TooltipTrigger } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';

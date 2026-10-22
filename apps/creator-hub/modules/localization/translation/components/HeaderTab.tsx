@@ -1,10 +1,11 @@
 import type { FunctionComponent } from 'react';
 import React from 'react';
+import { useFlag } from '@rbx/flags';
 import { useTranslation } from '@rbx/intl';
 import type { TTabsProps } from '@rbx/ui';
 import { Tab, Tabs } from '@rbx/ui';
+import { enableImageTranslationListingTab as enableImageTranslationListingTabFlag } from '@generated/flags/localization';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import useImageTranslationAllowlist from '../../common/hooks/useImageTranslationAllowlist';
 import { translationTabMap } from '../constants';
 import TranslationFeatureOptions from '../enums/TranslationFeatureOptions';
@@ -20,10 +21,12 @@ const HeaderTab: FunctionComponent<React.PropsWithChildren<TranslationNavigation
   onTabChange,
 }) => {
   const { translate, translateWithNamespace } = useTranslation();
-  const { settings } = useSettings();
+  const { value: isImageTranslationListingTabEnabled } = useFlag(
+    enableImageTranslationListingTabFlag,
+  );
   const { inAllowlist: inImageTranslationAllowlist } = useImageTranslationAllowlist();
   const enableImageTranslationListingTab =
-    (settings?.enableImageTranslationListingTab ?? false) || inImageTranslationAllowlist;
+    (isImageTranslationListingTabEnabled ?? false) || inImageTranslationAllowlist;
   const {
     classes: { tab, stringsTab },
   } = useHeaderTabStyle();

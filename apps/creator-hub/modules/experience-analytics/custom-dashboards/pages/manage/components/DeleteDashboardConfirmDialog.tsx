@@ -1,3 +1,5 @@
+'use memo';
+
 import { type FC, useCallback } from 'react';
 import { Button, Dialog, DialogBody, DialogContent, DialogTitle } from '@rbx/foundation-ui';
 import type { CustomDashboardListItem } from '../../../types';

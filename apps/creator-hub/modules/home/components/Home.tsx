@@ -151,7 +151,12 @@ const Home: FunctionComponent = () => {
         const posts = await getChangelogPosts();
         setChangelogPosts(posts);
       } catch (error) {
-        captureException(`Creator Hub Home: Error fetching announcements: ${String(error)}`);
+        captureException(error, {
+          tags: {
+            module: 'home',
+            operation: 'fetchAnnouncements',
+          },
+        });
         setChangelogPosts([]);
       }
     };

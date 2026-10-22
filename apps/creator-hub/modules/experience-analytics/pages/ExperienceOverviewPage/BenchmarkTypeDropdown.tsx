@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC } from 'react';
 import React, { useState, useCallback } from 'react';
 import { BenchmarkType } from '@rbx/client-universe-analytics-insights/v1';
@@ -16,16 +18,6 @@ const useStyles = makeStyles()({
   menuPaper: {
     marginTop: '4px',
     width: 'auto',
-  },
-  button: {
-    display: 'inline-block',
-    cursor: 'pointer',
-    border: 'none',
-    background: 'none',
-    padding: 0,
-    margin: 0,
-    font: 'inherit',
-    color: 'inherit',
   },
 });
 
@@ -46,7 +38,7 @@ const BenchmarkTypeDropdown: FC<BenchmarkTypeDropdownProps> = ({
   const [anchorEl, setAnchorEl] = useState<HTMLButtonElement | null>(null);
   const open = !!anchorEl;
   const {
-    classes: { menuPaper, button },
+    classes: { menuPaper },
   } = useStyles();
 
   const getDisplayName = useCallback(
@@ -101,23 +93,18 @@ const BenchmarkTypeDropdown: FC<BenchmarkTypeDropdownProps> = ({
 
   return (
     <>
-      <button
-        onClick={handleButtonClick}
-        className={button}
-        type='button'
+      <Chip
+        variant='Standard'
+        size='Medium'
+        text={getDisplayName(selectedType)}
+        isChecked={false}
+        trailingIconName='icon-filled-chevron-large-down'
+        className='inline-flex'
+        onClickCapture={handleButtonClick}
         aria-haspopup='listbox'
         {...(open && { 'aria-expanded': true })}
-        aria-label='Select benchmark type'>
-        <Chip
-          variant='Standard'
-          size='Medium'
-          text={getDisplayName(selectedType)}
-          isChecked={false}
-          trailingIconName='icon-filled-chevron-large-down'
-          className='cursor-pointer pointer-events-none'
-          tabIndex={-1}
-        />
-      </button>
+        aria-label='Select benchmark type'
+      />
       <Menu
         open={open}
         anchorEl={anchorEl}

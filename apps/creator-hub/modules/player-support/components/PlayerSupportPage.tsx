@@ -184,8 +184,10 @@ const PlayerSupportPage: React.FunctionComponent = () => {
   const isSpamTab = selectedTab === PlayerSupportTab.Spam;
   const selectedStatus =
     selectedTab === PlayerSupportTab.Archived ? TicketStatus.Archived : TicketStatus.NeedsAction;
+  // Archived lists every archived ticket, spam included, because the spam tab only shows
+  // tickets that still need action.
   let spamFilter: CreatorTicketSpamFilter | undefined;
-  if (isSpamManagementEnabled === true) {
+  if (isSpamManagementEnabled === true && selectedTab !== PlayerSupportTab.Archived) {
     spamFilter = isSpamTab ? CreatorTicketSpamFilter.PotentialSpam : CreatorTicketSpamFilter.Normal;
   }
   const query =

@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC, KeyboardEvent, MouseEvent, ReactNode, TransitionEvent } from 'react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {

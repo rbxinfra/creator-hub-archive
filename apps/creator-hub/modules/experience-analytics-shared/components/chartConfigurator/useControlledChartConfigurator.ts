@@ -1,3 +1,5 @@
+'use memo';
+
 import { useCallback, useMemo, useState } from 'react';
 import {
   RAQIV2AggregationType,

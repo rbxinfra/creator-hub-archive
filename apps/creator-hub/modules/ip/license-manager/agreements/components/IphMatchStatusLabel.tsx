@@ -66,7 +66,7 @@ const statusToContent: { [key in AgreementStatus]: content } = {
   Expired: noOfferSentContent,
   Terminated: noOfferSentContent,
   Unsuccessful: noOfferSentContent,
-  // The following statuses should not appear in the returned response when ListAgreementCandidatesByAccount is called
+  // The following statuses should not appear in the returned response when ListIndexedAgreementCandidatesByAccount is called
   Active: unknownContent,
   Invalid: unknownContent,
   None: unknownContent,

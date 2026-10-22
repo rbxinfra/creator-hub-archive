@@ -21,6 +21,8 @@ const isSeriesWithThumbnailAssetBreakdown = (
 };
 
 const useLoadThumbnailAssetIdsForData = (raqiData: RAQIV2QueryResponses | null) => {
+  'use memo';
+
   const { addAssetIds } = useThumbnailUrlsMapFromContext();
   const thumbnailAssetIds = useMemo(() => {
     const data = raqiData?.response?.values;

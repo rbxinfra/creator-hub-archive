@@ -1,3 +1,5 @@
+'use memo';
+
 import { useMemo } from 'react';
 import { subDays } from '@rbx/core';
 import {

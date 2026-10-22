@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC } from 'react';
 import { TableHeader, TableHeaderCell, TableRow } from '@rbx/foundation-ui';
 import { useManagePageTranslations } from '../useManagePageTranslations';

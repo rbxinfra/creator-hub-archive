@@ -1,6 +1,7 @@
 import type { FunctionComponent } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
+import { useQueryClient } from '@tanstack/react-query';
 import { StatusCodes } from '@rbx/core';
 import { Alert, clsx, ProgressCircle, SegmentedControl } from '@rbx/foundation-ui';
 import type { TSegmentedControlIconItem } from '@rbx/foundation-ui';
@@ -16,15 +17,17 @@ import { useQueryParams } from '@modules/miscellaneous/hooks';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { creatorHub } from '@modules/miscellaneous/urls';
 import useCreationsFilters from '../../common/hooks/useCreationsFilters';
+import useEnableMultiAssetSearch from '../../common/hooks/useEnableMultiAssetSearch';
+import { cacheDevelopmentItemArchiveState } from '../../common/utils/developmentItemsInventoryCache';
 import { addPublishingConsolidationReturnTo } from '../../common/utils/publishingConsolidationNavigation';
 import useTextDocumentGate from '../../home/hooks/useTextDocumentGate';
 import { DevelopmentItemsBulkUpload } from './bulkUpload/DevelopmentItemsBulkUpload';
 import DevelopmentItemsActiveFiltersRow from './components/DevelopmentItemsActiveFiltersRow';
-import type { DevelopmentItemsActiveFilterChip } from './components/DevelopmentItemsActiveFiltersRow';
+import DevelopmentItemsAssetTypeDropdown from './components/DevelopmentItemsAssetTypeDropdown';
 import DevelopmentItemsEmptyState from './components/DevelopmentItemsEmptyState';
 import DevelopmentItemsFilterSheet from './components/DevelopmentItemsFilterSheet';
-import type { DevelopmentItemsSheetFilters } from './components/DevelopmentItemsFilterSheet';
 import DevelopmentItemsGrid from './components/DevelopmentItemsGrid';
+import DevelopmentItemsInventoryHeader from './components/DevelopmentItemsInventoryHeader';
 import DevelopmentItemsLegacyEntryPoints from './components/DevelopmentItemsLegacyEntryPoints';
 import DevelopmentItemsList from './components/DevelopmentItemsList';
 import type { DevelopmentItemsListLabels } from './components/DevelopmentItemsList';
@@ -39,20 +42,23 @@ import DevelopmentItemsToolbar from './components/DevelopmentItemsToolbar';
 import InventoryFilterDropdown from './components/InventoryFilterDropdown';
 import {
   logDevelopmentItemsAssetTypeChange,
-  logDevelopmentItemsFilter,
   logDevelopmentItemsPageView,
   logDevelopmentItemsPagination,
+  logDevelopmentItemsResults,
   logDevelopmentItemsRetry,
   logDevelopmentItemsSearch,
   logDevelopmentItemsViewChange,
   type DevelopmentItemsBrowseContext,
-  type DevelopmentItemsFilterName,
 } from './developmentItemsAnalytics';
 import {
   buildCreatorInventoryScope,
   canConfigureDevelopmentItem,
+  DEFAULT_DEVELOPMENT_ITEMS_SORT,
+  DevelopmentItemsAssetTypeFilter,
+  type DevelopmentItemsSort,
   DevelopmentItemsSourceFilter,
   filterDevelopmentItemsByArchivedState,
+  getCreatorInventoryOrderBy,
   getDevelopmentItemsAssetTypes,
   getDevelopmentItemsSearchAssetTypes,
   hasActiveDevelopmentItemsInventoryFilters,
@@ -60,21 +66,26 @@ import {
   hasDevelopmentItemThumbnail,
   isDevelopmentItemArchivedViewAvailable,
   isDevelopmentItemDirectlyArchivable,
+  isDevelopmentItemsAllAssetTypes,
   isDevelopmentItemsAssetType,
+  isDevelopmentItemsSort,
   isDevelopmentItemsSourceSelection,
   isDevelopmentItemsView,
   mergeOptimisticArchivedDevelopmentItems,
   type DevelopmentItemsAssetTypesSelection,
+  type DevelopmentItemsAssetTypeSelection,
   type DevelopmentItemsInventoryItem,
   type DevelopmentItemsSourceSelection,
   type DevelopmentItemsView,
 } from './developmentItemsInventoryUtils';
 import useDevelopmentItemArchivableAssetIds from './useDevelopmentItemArchivableAssetIds';
+import useDevelopmentItemsFilters from './useDevelopmentItemsFilters';
 import useDevelopmentItemsInventory, {
   DEFAULT_PAGE_SIZE,
   PAGE_SIZE_OPTIONS,
 } from './useDevelopmentItemsInventory';
 import useDevelopmentItemsInventoryTranslations from './useDevelopmentItemsInventoryTranslations';
+import useDevelopmentItemsSort from './useDevelopmentItemsSort';
 import useDevelopmentItemThumbnailUrls from './useDevelopmentItemThumbnailUrls';
 import useDevelopmentItemToolboxIds, { EMPTY_TOOLBOX_IDS } from './useDevelopmentItemToolboxIds';
 import useLegacyArchivedDevelopmentItemsInventory, {
@@ -84,10 +95,13 @@ import useLegacyArchivedDevelopmentItemsInventory, {
 
 const INVENTORY_QUERY_KEYS = [
   'activeTab',
+  'inventoryAssetType',
+  'inventoryAssetTypes',
   'inventoryPage',
   'inventoryPageSize',
   'inventoryPageToken',
   'inventoryQuery',
+  'inventorySort',
   'inventorySource',
   'inventoryView',
 ] as const;
@@ -108,22 +122,15 @@ const assetTypeLabelKeys: Record<CreatorInventoryAssetType, string> = {
   [CreatorInventoryAssetType.Video]: 'Label.Videos',
 };
 
-const FILTER_DROPDOWN_CLASS = '[width:192px]';
+const LEGACY_ASSET_TYPE_DROPDOWN_CLASS = '[width:192px]';
 const EMPTY_ARCHIVABLE_ASSET_IDS: ReadonlySet<number> = new Set();
+const EMPTY_ASSET_TYPES: DevelopmentItemsAssetTypesSelection = [];
 const PAGE_SIZE_OPTION_SET = new Set<number>(PAGE_SIZE_OPTIONS);
 const LEGACY_ARCHIVED_PAGE_SIZE_OPTION_SET = new Set<number>(LEGACY_ARCHIVED_PAGE_SIZE_OPTIONS);
 
 export const isDevelopmentItemsInventoryAccessDenied = (error: unknown) =>
   getResponseFromError(error)?.status === StatusCodes.FORBIDDEN ||
   (typeof error === 'object' && error !== null && 'status' in error && error.status === 403);
-
-const EMPTY_ASSET_TYPES: DevelopmentItemsAssetTypesSelection = [];
-
-const DEFAULT_SHEET_FILTERS: DevelopmentItemsSheetFilters = {
-  assetTypes: EMPTY_ASSET_TYPES,
-  showArchived: false,
-  source: CreatorInventorySourceType.Created,
-};
 
 const getQueryValue = (value: string | string[] | undefined | null) => {
   const result = Array.isArray(value) ? value[0] : value;
@@ -153,10 +160,19 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
 }) => {
   const router = useRouter();
   const { translate } = useTranslation();
+  const queryClient = useQueryClient();
   const isTextDocumentEnabled = useTextDocumentGate();
+  // Waiting for IXP keeps the legacy inventory from loading only to be swapped for the new one.
+  const { isEnabled: isMultiAssetSearchEnabled, isReady: isSearchExperienceReady } =
+    useEnableMultiAssetSearch();
+  const searchExperience = isMultiAssetSearchEnabled ? 'multi_asset' : 'legacy';
   const { isArchived, setIsArchived } = useCreationsFilters();
+  const usesLegacyArchivedView = isArchived && !isMultiAssetSearchEnabled;
+  // The search index filters any asset type selection by archive state, so its archived view
+  // narrows the selection to the types that can be archived instead of requiring a single one.
+  const narrowsArchivedAssetTypes = isArchived && isMultiAssetSearchEnabled;
   const translations = useDevelopmentItemsInventoryTranslations();
-  const { inventorySourceFilter, searchSuggestion } = translations;
+  const { searchSuggestion } = translations;
   const listLabels = useMemo<DevelopmentItemsListLabels>(
     () => ({
       actions: translations.actions,
@@ -216,15 +232,58 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
     [translations.grid, translations.list],
   );
 
-  const queryAssetType = getQueryValue(queryParams.activeTab);
-  const assetType: CreatorInventoryAssetType = isDevelopmentItemsAssetType(
-    queryAssetType,
+  const activeTab = getQueryValue(queryParams.activeTab);
+  const queryAssetTypes =
+    getQueryValue(queryParams.inventoryAssetTypes) ??
+    getQueryValue(queryParams.inventoryAssetType) ??
+    activeTab;
+  const assetTypes = useMemo<DevelopmentItemsAssetTypesSelection>(() => {
+    if (!isMultiAssetSearchEnabled) {
+      return [
+        isDevelopmentItemsAssetType(activeTab, isTextDocumentEnabled)
+          ? activeTab
+          : CreatorInventoryAssetType.Model,
+      ];
+    }
+    if (queryAssetTypes == null || isDevelopmentItemsAllAssetTypes(queryAssetTypes)) {
+      return EMPTY_ASSET_TYPES;
+    }
+    return [
+      ...new Set(
+        queryAssetTypes
+          .split(',')
+          .filter((value) => isDevelopmentItemsAssetType(value, isTextDocumentEnabled))
+          .filter(
+            (value) => !narrowsArchivedAssetTypes || isDevelopmentItemArchivedViewAvailable(value),
+          ),
+      ),
+    ];
+  }, [
+    activeTab,
+    isMultiAssetSearchEnabled,
     isTextDocumentEnabled,
-  )
-    ? queryAssetType
-    : CreatorInventoryAssetType.Model;
-  const assetTypes = useMemo(() => [assetType], [assetType]);
-  const isArchiveFilterAvailable = isDevelopmentItemArchivedViewAvailable(assetType);
+    narrowsArchivedAssetTypes,
+    queryAssetTypes,
+  ]);
+  // The search index returns every asset type when the request has no asset type filter, so an
+  // All request lists the ungated types while Text Documents are off. An archived All request lists
+  // only the types the archived view offers, because the index leaves out some archived items when
+  // the request also includes types that cannot be archived.
+  const inventoryAssetTypes = useMemo(() => {
+    if (assetTypes.length > 0) {
+      return assetTypes;
+    }
+    if (narrowsArchivedAssetTypes) {
+      return getDevelopmentItemsAssetTypes(isTextDocumentEnabled).filter(
+        isDevelopmentItemArchivedViewAvailable,
+      );
+    }
+    return isTextDocumentEnabled === true ? assetTypes : getDevelopmentItemsAssetTypes(false);
+  }, [assetTypes, isTextDocumentEnabled, narrowsArchivedAssetTypes]);
+  const selectedAssetType = assetTypes.length === 1 ? assetTypes[0] : undefined;
+  const assetType: DevelopmentItemsAssetTypeSelection =
+    selectedAssetType ?? DevelopmentItemsAssetTypeFilter.All;
+  const legacyAssetType = selectedAssetType ?? CreatorInventoryAssetType.Model;
 
   const querySource = getQueryValue(queryParams.inventorySource);
   const source: DevelopmentItemsSourceSelection = isDevelopmentItemsSourceSelection(querySource)
@@ -242,10 +301,17 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
       ? storedView
       : DEFAULT_INVENTORY_VIEW;
   const query = getQueryValue(queryParams.inventoryQuery) ?? '';
+  const isSearching = query.trim().length > 0;
+  const querySort = getQueryValue(queryParams.inventorySort);
+  const sort =
+    isMultiAssetSearchEnabled && isDevelopmentItemsSort(querySort)
+      ? querySort
+      : DEFAULT_DEVELOPMENT_ITEMS_SORT;
+  const orderBy = isMultiAssetSearchEnabled ? getCreatorInventoryOrderBy(sort, query) : undefined;
   const page = getPage(getQueryValue(queryParams.inventoryPage));
   const pageSize = getPageSize(getQueryValue(queryParams.inventoryPageSize));
   const effectivePageSize =
-    isArchived && !LEGACY_ARCHIVED_PAGE_SIZE_OPTION_SET.has(pageSize)
+    usesLegacyArchivedView && !LEGACY_ARCHIVED_PAGE_SIZE_OPTION_SET.has(pageSize)
       ? LEGACY_ARCHIVED_DEFAULT_PAGE_SIZE
       : pageSize;
   const pageToken = getQueryValue(queryParams.inventoryPageToken);
@@ -294,21 +360,22 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
   const browseContext = useMemo<DevelopmentItemsBrowseContext>(
     () => ({
       assetTypes,
-      experience: 'legacy',
+      experience: searchExperience,
       showArchived: isArchived,
+      sort: isMultiAssetSearchEnabled ? sort : undefined,
       source,
     }),
-    [assetTypes, isArchived, source],
+    [assetTypes, isArchived, isMultiAssetSearchEnabled, searchExperience, sort, source],
   );
 
   const applySearch = useCallback(
     (value: string) => {
-      if (isArchived && value.trim().length > 0) {
+      if (usesLegacyArchivedView && value.trim().length > 0) {
         setIsArchived(false);
       }
       updateQuery({ inventoryQuery: value.trim() || null });
     },
-    [isArchived, setIsArchived, updateQuery],
+    [setIsArchived, updateQuery, usesLegacyArchivedView],
   );
   const commitSearch = useCallback(
     (value: string) => {
@@ -325,23 +392,28 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
   );
 
   const activeInventoryQuery = useDevelopmentItemsInventory({
-    assetTypes,
+    assetTypes: inventoryAssetTypes,
+    // Waiting for the Text Document gate keeps an All request from loading twice.
+    enabled: isSearchExperienceReady && (assetTypes.length > 0 || isTextDocumentEnabled != null),
+    isArchived: isMultiAssetSearchEnabled ? isArchived : undefined,
+    orderBy,
     pageSize,
     pageToken: currentPageToken,
     query,
-    scope: isArchived ? undefined : scope,
-    source,
+    scope: usesLegacyArchivedView ? undefined : scope,
+    // Only uploaded items can be archived, matching the legacy archived view.
+    source: isArchived ? CreatorInventorySourceType.Created : source,
   });
   const archivedInventoryQuery = useLegacyArchivedDevelopmentItemsInventory({
-    assetType,
-    enabled: isArchived && scope != null,
+    assetType: legacyAssetType,
+    enabled: isSearchExperienceReady && usesLegacyArchivedView && scope != null,
     groupId,
     pageSize: effectivePageSize,
     pageToken: currentPageToken,
   });
-  const inventoryQuery = isArchived ? archivedInventoryQuery : activeInventoryQuery;
+  const inventoryQuery = usesLegacyArchivedView ? archivedInventoryQuery : activeInventoryQuery;
   useEffect(() => {
-    if (hasLoggedPageView.current || scope == null) {
+    if (hasLoggedPageView.current || scope == null || !isSearchExperienceReady) {
       return;
     }
     hasLoggedPageView.current = true;
@@ -352,7 +424,7 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
       queryLength: query.length,
       view,
     });
-  }, [assetType, browseContext, groupId, query.length, scope, view]);
+  }, [assetType, browseContext, groupId, isSearchExperienceReady, query.length, scope, view]);
   const { refetch: refetchInventory } = inventoryQuery;
   const handleBulkUploadComplete = useCallback(() => {
     void refetchInventory();
@@ -366,6 +438,10 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
       item: DevelopmentItemsInventoryItem,
       state: NonNullable<DevelopmentItemsInventoryItem['state']>,
     ) => {
+      if (isMultiAssetSearchEnabled) {
+        cacheDevelopmentItemArchiveState(queryClient, { assetId: item.assetId, state });
+        return;
+      }
       setArchiveStateOverrides((currentOverrides) => {
         const nextOverrides = new Map(currentOverrides);
         nextOverrides.set(item.assetId, state);
@@ -382,7 +458,7 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
       });
       void refetchInventory();
     },
-    [refetchInventory],
+    [isMultiAssetSearchEnabled, queryClient, refetchInventory],
   );
   const availablePageTokens = useMemo(() => {
     const nextTokens = new Map(pageTokens);
@@ -441,6 +517,32 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
     isArchived,
     optimisticArchivedItems,
   ]);
+  const loggedResultsKey = useRef<string | null>(null);
+  const hasNextResultsPage = inventoryQuery.data?.nextPageToken != null;
+  useEffect(() => {
+    if (currentPage !== 0 || !inventoryQuery.isSuccess || inventoryQuery.isPlaceholderData) {
+      return;
+    }
+    const resultsKey = JSON.stringify([browseContext, query]);
+    if (loggedResultsKey.current === resultsKey) {
+      return;
+    }
+    loggedResultsKey.current = resultsKey;
+    logDevelopmentItemsResults({
+      ...browseContext,
+      hasMoreResults: hasNextResultsPage,
+      queryLength: query.length,
+      resultCount: items.length,
+    });
+  }, [
+    browseContext,
+    currentPage,
+    hasNextResultsPage,
+    inventoryQuery.isPlaceholderData,
+    inventoryQuery.isSuccess,
+    items.length,
+    query,
+  ]);
   const thumbnailAssetIds = useMemo(
     () =>
       items
@@ -455,12 +557,12 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
         .map((item) => item.assetId),
     [items],
   );
-  const { data: activeArchivableAssetIds } = useDevelopmentItemArchivableAssetIds(
-    isArchived ? [] : archiveCandidateAssetIds,
+  const { data: searchIndexArchivableAssetIds } = useDevelopmentItemArchivableAssetIds(
+    usesLegacyArchivedView ? [] : archiveCandidateAssetIds,
   );
-  const archivableAssetIds = isArchived
+  const archivableAssetIds = usesLegacyArchivedView
     ? (archivedInventoryQuery.data?.archivableAssetIds ?? EMPTY_ARCHIVABLE_ASSET_IDS)
-    : (activeArchivableAssetIds ?? EMPTY_ARCHIVABLE_ASSET_IDS);
+    : (searchIndexArchivableAssetIds ?? EMPTY_ARCHIVABLE_ASSET_IDS);
   const { data: thumbnailUrls } = useDevelopmentItemThumbnailUrls(thumbnailAssetIds);
   const { data: toolboxIdsByAssetId = EMPTY_TOOLBOX_IDS } = useDevelopmentItemToolboxIds(items);
 
@@ -502,21 +604,39 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
     () => getDevelopmentItemsAssetTypes(isTextDocumentEnabled),
     [isTextDocumentEnabled],
   );
-  const assetTypeOptions = useMemo(
-    () =>
-      availableAssetTypes.map((option) => ({
-        label: translate(assetTypeLabelKeys[option]),
-        value: option,
-      })),
-    [availableAssetTypes, translate],
+  const getAssetTypeLabel = useCallback(
+    (value: CreatorInventoryAssetType | undefined) =>
+      value == null ? translate('Label.Unknown') : translate(assetTypeLabelKeys[value]),
+    [translate],
   );
-  const scopedSearchOptions = useMemo<DevelopmentItemsSearchScope[]>(
-    () =>
-      getDevelopmentItemsSearchAssetTypes(assetType, isTextDocumentEnabled).map((option) => ({
-        label: translate(assetTypeLabelKeys[option]),
+  const getMixedResultsAssetTypeLabel = selectedAssetType == null ? getAssetTypeLabel : undefined;
+  const assetTypeOptions = useMemo(
+    () => [
+      {
+        label: translate('Label.All'),
+        value: DevelopmentItemsAssetTypeFilter.All,
+      },
+      ...availableAssetTypes.map((option) => ({
+        label: getAssetTypeLabel(option),
         value: option,
       })),
-    [assetType, isTextDocumentEnabled, translate],
+    ],
+    [availableAssetTypes, getAssetTypeLabel, translate],
+  );
+  const quickFilterAssetTypeOptions = useMemo(
+    () =>
+      narrowsArchivedAssetTypes
+        ? assetTypeOptions.filter(
+            (option) =>
+              option.value === DevelopmentItemsAssetTypeFilter.All ||
+              isDevelopmentItemArchivedViewAvailable(option.value),
+          )
+        : assetTypeOptions,
+    [assetTypeOptions, narrowsArchivedAssetTypes],
+  );
+  const legacyAssetTypeOptions = useMemo(
+    () => assetTypeOptions.filter((option) => option.value !== DevelopmentItemsAssetTypeFilter.All),
+    [assetTypeOptions],
   );
   const sourceOptions = useMemo(
     () =>
@@ -563,150 +683,72 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
       if (isArchived) {
         setIsArchived(false);
       }
-      updateQuery({
-        activeTab: selectedScope.value,
-        inventoryQuery: value,
-      });
+      updateQuery({ activeTab: selectedScope.value, inventoryQuery: value });
     },
     [assetType, browseContext, isArchived, isTextDocumentEnabled, setIsArchived, updateQuery],
   );
-  const scopeSuggestions = useMemo<DevelopmentItemsSearchScopeSuggestions>(
-    () => ({
-      getLabel: (value, selectedScope) => searchSuggestion(value, selectedScope.label),
-      label: translations.searchWithinAssetType,
-      onSelect: handleSelectSearchScope,
-      scopes: scopedSearchOptions,
-    }),
+  const scopeSuggestions = useMemo<DevelopmentItemsSearchScopeSuggestions | undefined>(
+    () =>
+      isMultiAssetSearchEnabled
+        ? undefined
+        : {
+            getLabel: (value, selectedScope) => searchSuggestion(value, selectedScope.label),
+            label: translations.searchWithinAssetType,
+            onSelect: handleSelectSearchScope,
+            scopes: getDevelopmentItemsSearchAssetTypes(legacyAssetType, isTextDocumentEnabled).map(
+              (value) => ({ label: getAssetTypeLabel(value), value }),
+            ),
+          },
     [
+      getAssetTypeLabel,
       handleSelectSearchScope,
-      scopedSearchOptions,
+      isMultiAssetSearchEnabled,
+      isTextDocumentEnabled,
+      legacyAssetType,
       searchSuggestion,
       translations.searchWithinAssetType,
     ],
   );
-  const handleAssetTypeChange = useCallback(
+  const handleLegacyAssetTypeChange = useCallback(
     (value: string) => {
-      if (isDevelopmentItemsAssetType(value, isTextDocumentEnabled)) {
-        if (value === assetType) {
-          return;
-        }
-        logDevelopmentItemsAssetTypeChange({ experience: 'legacy', from: assetTypes, to: [value] });
-        if (value !== assetType && isArchived) {
-          setIsArchived(false);
-        }
-        updateQuery({ activeTab: value });
-      }
-    },
-    [assetType, assetTypes, isArchived, isTextDocumentEnabled, setIsArchived, updateQuery],
-  );
-  const sheetFilters = useMemo<DevelopmentItemsSheetFilters>(
-    () => ({ assetTypes, showArchived: isArchived, source }),
-    [assetTypes, isArchived, source],
-  );
-  const updateSheetFilters = useCallback(
-    (
-      filters: DevelopmentItemsSheetFilters,
-      action: 'apply' | 'clear_archived' | 'clear_source' | 'reset',
-    ) => {
-      const sourceChanged = filters.source !== source;
-      const archiveStatusChanged = filters.showArchived !== isArchived;
-      if (!sourceChanged && !archiveStatusChanged) {
+      if (!isDevelopmentItemsAssetType(value, isTextDocumentEnabled) || value === legacyAssetType) {
         return;
       }
-      const changedFilters: DevelopmentItemsFilterName[] = [
-        ...(sourceChanged ? (['source'] as const) : []),
-        ...(archiveStatusChanged ? (['status'] as const) : []),
-      ];
-      logDevelopmentItemsFilter({
-        ...browseContext,
-        action,
-        changedFilters,
-        showArchived: filters.showArchived,
-        source: filters.source,
+      logDevelopmentItemsAssetTypeChange({
+        experience: searchExperience,
+        from: assetTypes,
+        to: [value],
       });
-
-      const queryUpdates: Partial<
-        Record<(typeof INVENTORY_QUERY_KEYS)[number], string | number | null>
-      > = {};
-      if (sourceChanged) {
-        queryUpdates.inventorySource =
-          filters.source === DEFAULT_SHEET_FILTERS.source ? null : filters.source;
+      if (isArchived) {
+        setIsArchived(false);
       }
-      if (archiveStatusChanged && filters.showArchived) {
-        setSearchInput('');
-        queryUpdates.inventoryQuery = null;
-      }
-
-      updateQuery(queryUpdates);
-      if (archiveStatusChanged) {
-        setIsArchived(filters.showArchived);
-      }
+      updateQuery({ activeTab: value });
     },
-    [browseContext, isArchived, setIsArchived, source, updateQuery],
+    [
+      assetTypes,
+      isArchived,
+      isTextDocumentEnabled,
+      legacyAssetType,
+      searchExperience,
+      setIsArchived,
+      updateQuery,
+    ],
   );
-  const sheetDefaultFilters = useMemo<DevelopmentItemsSheetFilters>(
-    () => ({ ...DEFAULT_SHEET_FILTERS, assetTypes }),
-    [assetTypes],
-  );
-  const applySheetFilters = useCallback(
-    (filters: DevelopmentItemsSheetFilters) => {
-      const isReset =
-        filters.source === DEFAULT_SHEET_FILTERS.source &&
-        filters.showArchived === DEFAULT_SHEET_FILTERS.showArchived;
-      updateSheetFilters(filters, isReset ? 'reset' : 'apply');
-    },
-    [updateSheetFilters],
-  );
-  const handleOpenFilters = useCallback(() => {
-    logDevelopmentItemsFilter({ ...browseContext, action: 'open' });
-  }, [browseContext]);
-  const resetSheetFilters = useCallback(() => {
-    updateSheetFilters(DEFAULT_SHEET_FILTERS, 'reset');
-  }, [updateSheetFilters]);
-  const clearSourceFilter = useCallback(() => {
-    updateSheetFilters(
-      {
-        ...sheetFilters,
-        source: DEFAULT_SHEET_FILTERS.source,
-      },
-      'clear_source',
-    );
-  }, [sheetFilters, updateSheetFilters]);
-  const clearArchivedFilter = useCallback(() => {
-    updateSheetFilters(
-      {
-        ...sheetFilters,
-        showArchived: false,
-      },
-      'clear_archived',
-    );
-  }, [sheetFilters, updateSheetFilters]);
-  const activeSheetFilterChips = useMemo<DevelopmentItemsActiveFilterChip[]>(() => {
-    const chips: DevelopmentItemsActiveFilterChip[] = [];
-    if (!isArchived && source !== DEFAULT_SHEET_FILTERS.source) {
-      chips.push({
-        id: 'inventory-source',
-        label: inventorySourceFilter(sourceLabels[source]),
-        onClear: clearSourceFilter,
-      });
-    }
-    if (isArchived) {
-      chips.push({
-        id: 'inventory-archived',
-        label: translate('Label.Archived'),
-        onClear: clearArchivedFilter,
-      });
-    }
-    return chips;
-  }, [
-    clearArchivedFilter,
-    clearSourceFilter,
-    inventorySourceFilter,
+  const clearSearchInput = useCallback(() => {
+    setSearchInput('');
+  }, []);
+  const filters = useDevelopmentItemsFilters({
+    assetTypes,
+    browseContext,
+    clearSearchInput,
+    getAssetTypeLabel,
     isArchived,
+    isMultiAssetSearchEnabled,
+    setIsArchived,
     source,
     sourceLabels,
-    translate,
-  ]);
+    updateQuery,
+  });
   const handleViewChange = useCallback(
     (value: string) => {
       if (isDevelopmentItemsView(value)) {
@@ -720,11 +762,25 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
     },
     [setStoredView, updateQuery, view],
   );
+  const handleSortChange = useCallback(
+    (value: DevelopmentItemsSort) => {
+      updateQuery({ inventorySort: value === DEFAULT_DEVELOPMENT_ITEMS_SORT ? null : value });
+    },
+    [updateQuery],
+  );
+  const { listSorting, sortMenu } = useDevelopmentItemsSort({
+    browseContext,
+    isEnabled: isMultiAssetSearchEnabled,
+    isSearching,
+    onSortChange: handleSortChange,
+    sort,
+  });
   const hasActiveFilters = hasActiveDevelopmentItemsInventoryFilters({
     query,
     showArchived: isArchived,
     source,
   });
+  const isEmptyArchivedView = isArchived && !isSearching && assetTypes.length === 0;
 
   const inventoryPagination = useMemo<DevelopmentItemsPaginationProps>(
     () => ({
@@ -767,7 +823,8 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
         });
         updateQuery({
           inventoryPageSize:
-            nextPageSize === (isArchived ? LEGACY_ARCHIVED_DEFAULT_PAGE_SIZE : DEFAULT_PAGE_SIZE)
+            nextPageSize ===
+            (usesLegacyArchivedView ? LEGACY_ARCHIVED_DEFAULT_PAGE_SIZE : DEFAULT_PAGE_SIZE)
               ? null
               : nextPageSize,
         });
@@ -775,14 +832,15 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
       page: currentPage,
       pageSize: effectivePageSize,
       pageTokens: availablePageTokens,
-      rowsPerPageOptions: isArchived ? LEGACY_ARCHIVED_PAGE_SIZE_OPTIONS : PAGE_SIZE_OPTIONS,
+      rowsPerPageOptions: usesLegacyArchivedView
+        ? LEGACY_ARCHIVED_PAGE_SIZE_OPTIONS
+        : PAGE_SIZE_OPTIONS,
     }),
     [
       availablePageTokens,
       currentPage,
       effectivePageSize,
       inventoryQuery.data?.nextPageToken,
-      isArchived,
       items.length,
       translate,
       translations.firstPage,
@@ -791,6 +849,7 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
       translations.previousPage,
       translations.rowsPerPage,
       updateQuery,
+      usesLegacyArchivedView,
     ],
   );
 
@@ -798,84 +857,118 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
     return <AccessDeniedPage />;
   }
 
+  const bulkUploadControl = (
+    <DevelopmentItemsBulkUpload
+      groupId={groupId}
+      onUploadComplete={handleBulkUploadComplete}
+      userId={userId}
+    />
+  );
+  const filterSheetControl = (
+    <DevelopmentItemsFilterSheet
+      applyLabel={translate('Action.Apply')}
+      archiveFilter={{
+        activeLabel: translate('Label.Active'),
+        archivedLabel: translate('Label.Archived'),
+        sectionLabel: translate('Label.Status'),
+      }}
+      assetTypeLabel={translations.assetType}
+      assetTypeOptions={isMultiAssetSearchEnabled ? assetTypeOptions : undefined}
+      closeLabel={translate('Action.Close')}
+      defaultFilters={filters.defaultFilters}
+      filters={filters.filters}
+      isArchivedViewAvailable={filters.isArchivedViewAvailable}
+      narrowsArchivedAssetTypes={isMultiAssetSearchEnabled}
+      onFiltersChange={filters.applyFilters}
+      onOpen={filters.logFiltersOpen}
+      resetLabel={translate('Action.ResetAll')}
+      sourceLabel={translations.inventorySource}
+      sourceOptions={sourceOptions}
+      title={translations.filterBy}
+      triggerLabel={translations.filterBy}
+    />
+  );
+  const searchControl = (
+    <DevelopmentItemsScopedSearch
+      ariaLabel={translations.search}
+      clearLabel={translations.clearSearch}
+      onChange={handleSearchChange}
+      onClear={handleClearSearch}
+      onCommit={commitSearch}
+      onDismiss={handleDismissSearch}
+      placeholder={translations.search}
+      scopeSuggestions={scopeSuggestions}
+      value={searchInput}
+    />
+  );
+  const viewControl = (
+    <SegmentedControl
+      aria-label={translations.viewSelector}
+      className='shrink-0 !padding-x-none'
+      fillBehaviour='Hug'
+      fillStyle='Utility'
+      items={viewItems}
+      onValueChange={handleViewChange}
+      size='Medium'
+      value={view}
+      variant='Icon'
+    />
+  );
+
   return (
     <div
       className={clsx(
         'flex flex-col gap-large width-full min-width-0',
         useTabNavigationSpacing ? 'padding-top-xlarge' : 'padding-top-small',
       )}>
-      <DevelopmentItemsToolbar
-        actionControl={
-          <DevelopmentItemsBulkUpload
-            groupId={groupId}
-            onUploadComplete={handleBulkUploadComplete}
-            userId={userId}
-          />
-        }
-        assetTypeControl={
-          <InventoryFilterDropdown
-            ariaLabel={translations.assetType}
-            className={FILTER_DROPDOWN_CLASS}
-            onChange={handleAssetTypeChange}
-            options={assetTypeOptions}
-            value={assetType}
-          />
-        }
-        filterControl={
-          <DevelopmentItemsFilterSheet
-            applyLabel={translate('Action.Apply')}
-            archiveFilter={
-              isArchiveFilterAvailable
-                ? {
-                    activeLabel: translate('Label.Active'),
-                    archivedLabel: translate('Label.Archived'),
-                    sectionLabel: translate('Label.Status'),
-                  }
-                : undefined
+      {/* Held back until the rollout value is known so the header does not swap layouts. */}
+      {isSearchExperienceReady &&
+        (isMultiAssetSearchEnabled ? (
+          <DevelopmentItemsInventoryHeader
+            actionControl={bulkUploadControl}
+            filterControl={filterSheetControl}
+            quickFilterControl={
+              <DevelopmentItemsAssetTypeDropdown
+                ariaLabel={translations.assetType}
+                assetTypeOptions={quickFilterAssetTypeOptions}
+                formatSelectedCount={translations.assetTypeCount}
+                onAssetTypesChange={filters.applyAssetTypeQuickFilter}
+                placeholder={translations.allAssetTypes}
+                selectedAssetTypes={assetTypes}
+              />
             }
-            closeLabel={translate('Action.Close')}
-            defaultFilters={sheetDefaultFilters}
-            filters={sheetFilters}
-            onFiltersChange={applySheetFilters}
-            onOpen={handleOpenFilters}
-            resetLabel={translate('Action.ResetAll')}
-            sourceLabel={translations.inventorySource}
-            sourceOptions={sourceOptions}
-            title={translations.filterBy}
-            triggerLabel={translations.filterBy}
+            searchControl={searchControl}
+            sortControl={
+              <InventoryFilterDropdown
+                {...sortMenu}
+                ariaLabel={translations.sortBy}
+                menuClassName='!width-max'
+              />
+            }
+            title={translate('Label.DevelopmentItems')}
+            viewControl={viewControl}
           />
-        }
-        searchControl={
-          <DevelopmentItemsScopedSearch
-            ariaLabel={translations.search}
-            clearLabel={translations.clearSearch}
-            onChange={handleSearchChange}
-            onClear={handleClearSearch}
-            onCommit={commitSearch}
-            onDismiss={handleDismissSearch}
-            placeholder={translations.search}
-            scopeSuggestions={scopeSuggestions}
-            value={searchInput}
+        ) : (
+          <DevelopmentItemsToolbar
+            actionControl={bulkUploadControl}
+            assetTypeControl={
+              <InventoryFilterDropdown
+                ariaLabel={translations.assetType}
+                className={LEGACY_ASSET_TYPE_DROPDOWN_CLASS}
+                onChange={handleLegacyAssetTypeChange}
+                options={legacyAssetTypeOptions}
+                value={legacyAssetType}
+              />
+            }
+            filterControl={filterSheetControl}
+            searchControl={searchControl}
+            viewControl={viewControl}
           />
-        }
-        viewControl={
-          <SegmentedControl
-            aria-label={translations.viewSelector}
-            className='shrink-0 !padding-x-none'
-            fillBehaviour='Hug'
-            fillStyle='Utility'
-            items={viewItems}
-            onValueChange={handleViewChange}
-            size='Medium'
-            value={view}
-            variant='Icon'
-          />
-        }
-      />
+        ))}
       <DevelopmentItemsActiveFiltersRow
-        chips={activeSheetFilterChips}
+        chips={filters.activeFilterChips}
         clearFilterLabel={translations.clearFilter}
-        onReset={resetSheetFilters}
+        onReset={filters.resetFilters}
         resetLabel={translate('Action.ResetAll')}
       />
 
@@ -906,30 +999,54 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
         </Alert>
       )}
 
-      {scope != null && inventoryQuery.isSuccess && items.length === 0 && !hasActiveFilters && (
-        <DevelopmentItemsLegacyEntryPoints assetType={assetType} hasItems={false} />
-      )}
+      {scope != null &&
+        inventoryQuery.isSuccess &&
+        items.length === 0 &&
+        !hasActiveFilters &&
+        selectedAssetType != null && (
+          <DevelopmentItemsLegacyEntryPoints assetType={selectedAssetType} hasItems={false} />
+        )}
 
-      {scope != null && inventoryQuery.isSuccess && items.length === 0 && hasActiveFilters && (
-        <DevelopmentItemsEmptyState
-          {...(!isArchived && query.length > 0
-            ? {
-                actionLabel: translations.clearSearch,
-                onAction: handleClearSearch,
-              }
-            : {})}
-          description={translations.noItemsDescription}
-          title={translations.noItems}
-        />
-      )}
+      {scope != null &&
+        inventoryQuery.isSuccess &&
+        items.length === 0 &&
+        (hasActiveFilters || selectedAssetType == null) && (
+          <DevelopmentItemsEmptyState
+            {...(!usesLegacyArchivedView && query.length > 0
+              ? {
+                  actionLabel: translations.clearSearch,
+                  onAction: handleClearSearch,
+                }
+              : {})}
+            description={
+              isEmptyArchivedView
+                ? translations.noArchivedItemsDescription
+                : selectedAssetType == null && !hasActiveFilters
+                  ? translations.noDevelopmentItemsDescription
+                  : translations.noItemsDescription
+            }
+            title={
+              isEmptyArchivedView
+                ? translations.noArchivedItems
+                : selectedAssetType == null && !hasActiveFilters
+                  ? translations.noDevelopmentItems
+                  : translations.noItems
+            }
+          />
+        )}
 
-      {!isArchived && scope != null && inventoryQuery.isSuccess && items.length > 0 && (
-        <DevelopmentItemsLegacyEntryPoints assetType={assetType} hasItems />
-      )}
+      {!isArchived &&
+        scope != null &&
+        inventoryQuery.isSuccess &&
+        items.length > 0 &&
+        selectedAssetType != null && (
+          <DevelopmentItemsLegacyEntryPoints assetType={selectedAssetType} hasItems />
+        )}
 
       {scope != null && inventoryQuery.isSuccess && items.length > 0 && view === 'grid' && (
         <DevelopmentItemsGrid
           archivableAssetIds={archivableAssetIds}
+          getAssetTypeLabel={getMixedResultsAssetTypeLabel}
           getConfigureAssetUrl={getConfigureAssetUrl}
           getItemUrl={getItemUrl}
           items={items}
@@ -946,6 +1063,7 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
       {scope != null && inventoryQuery.isSuccess && items.length > 0 && view === 'list' && (
         <DevelopmentItemsList
           archivableAssetIds={archivableAssetIds}
+          getAssetTypeLabel={getMixedResultsAssetTypeLabel}
           getSourceLabel={getSourceLabel}
           getConfigureAssetUrl={getConfigureAssetUrl}
           getItemUrl={getItemUrl}
@@ -954,6 +1072,7 @@ const DevelopmentItemsInventory: FunctionComponent<DevelopmentItemsInventoryProp
           onArchiveStateChange={handleArchiveStateChange}
           onSelectItem={handleSelectItem}
           pagination={inventoryPagination}
+          sorting={listSorting}
           thumbnailUrls={thumbnailUrls}
           toolboxIdsByAssetId={toolboxIdsByAssetId}
         />

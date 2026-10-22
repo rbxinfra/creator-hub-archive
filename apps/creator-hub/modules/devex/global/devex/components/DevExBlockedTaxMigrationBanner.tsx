@@ -4,12 +4,16 @@ import { useTranslation, withTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import { useTaxImpression } from '../../telemetry/hooks/useTaxImpression';
+
+const impressionParameters = { surface: 'devex', variant: 'migration_blocked' };
 
 const sourceTitle =
   'DevEx requests are temporarily unavailable until Nov 1 due to a tax migration.';
 
 const DevExBlockedTaxMigrationBanner: FunctionComponent = () => {
   const { ready, tPendingTranslation } = useTranslationWrapper(useTranslation());
+  useTaxImpression('devex_tax_banner_impression', ready ? impressionParameters : undefined);
   const title = tPendingTranslation(
     'DevEx requests are temporarily unavailable until Nov 1 due to a tax migration.',
     'Banner letting users know they cannot submit devex requests',

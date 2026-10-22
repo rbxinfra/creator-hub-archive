@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState, Fragment } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import {
   ProgressCircle,
   Dialog,
@@ -19,18 +19,17 @@ import {
   useSetGroupFeatures,
 } from '@modules/react-query/groupFeatures/groupFeaturesQueries';
 import useBottomToast from '../../hooks/useBottomToast';
-import useCurrentOrganization from '../../hooks/useCurrentOrganization';
+import useCurrentGroup from '../../hooks/useCurrentGroup';
 import BlockedFeaturesTableRow from './BlockedFeaturesTableRow';
 
 const BlockedFeaturesTable = () => {
   const { translate, translateHTML } = useTranslation();
-  const { organization } = useCurrentOrganization();
+  const { group } = useCurrentGroup();
+  const groupId = group?.id?.toString();
   const [pendingFeature, setPendingFeature] = useState<GroupFeatureResponseItem | null>(null);
   const { showBottomToast } = useBottomToast();
 
-  const { data: groupFeatures, isFetching: isFeaturesFetching } = useGetGroupFeatures(
-    organization?.groupId,
-  );
+  const { data: groupFeatures, isFetching: isFeaturesFetching } = useGetGroupFeatures(groupId);
   const { mutate: setGroupFeatures, isPending: isSetGroupFeaturesPending } = useSetGroupFeatures();
 
   const isGroupLocked = useMemo(() => {
@@ -38,7 +37,7 @@ const BlockedFeaturesTable = () => {
   }, [groupFeatures]);
 
   const handleConfirmUnblock = useCallback(async () => {
-    if (!pendingFeature?.feature || !organization?.groupId) {
+    if (!pendingFeature?.feature || !groupId) {
       return;
     }
 
@@ -63,7 +62,7 @@ const BlockedFeaturesTable = () => {
 
     setGroupFeatures(
       {
-        groupId: organization.groupId,
+        groupId,
         features,
       },
       {
@@ -78,7 +77,7 @@ const BlockedFeaturesTable = () => {
         },
       },
     );
-  }, [pendingFeature, organization, setGroupFeatures, showBottomToast, translate]);
+  }, [pendingFeature, groupId, setGroupFeatures, showBottomToast, translate]);
 
   const handleCancelUnblock = useCallback(() => {
     setPendingFeature(null);
@@ -99,8 +98,12 @@ const BlockedFeaturesTable = () => {
   return (
     <>
       <div
-        className='table radius-medium'
-        style={{ width: 'fit-content', border: '1px solid var(--color-stroke-default)' }}>
+        className='radius-medium'
+        style={{
+          display: 'table',
+          width: 'fit-content',
+          border: '1px solid var(--color-stroke-default)',
+        }}>
         <table style={{ borderCollapse: 'collapse', minWidth: '500px' }}>
           <thead>
             <tr>
@@ -139,7 +142,9 @@ const BlockedFeaturesTable = () => {
         size='Medium'
         hasCloseAffordance={false}
         onOpenChange={(open: boolean) => {
-          if (!open) handleCancelUnblock();
+          if (!open) {
+            handleCancelUnblock();
+          }
         }}>
         <DialogContent>
           <DialogBody className='flex flex-col gap-y-xsmall'>

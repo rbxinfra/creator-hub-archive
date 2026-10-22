@@ -4,7 +4,7 @@ import { CircularProgress, Grid } from '@rbx/ui';
 import AccessDeniedPage from '@modules/miscellaneous/error/components/AccessDeniedPage';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useGetPassMetadata } from '@modules/passes/queries/useGetPassMetadata';
-import { useUniversePermissions } from '@modules/react-query/organizations';
+import { useUniversePermissions } from '@modules/react-query/groups/resolvedPermissionsQueries';
 import { usePersonalizedShop } from '@modules/shops/hooks/usePersonalizedShop';
 import { useAvailableCategories } from '@modules/shops/item-catalog/hooks/useAvailableCategories';
 import CreatePassForm from '../components/CreatePassForm/CreatePassForm';
@@ -32,7 +32,7 @@ const CreatePassContainer = ({ universeId }: Props) => {
     );
   }
 
-  if (permissions?.monetizeExperience === false) {
+  if (permissions?.canMonetize === false) {
     return <AccessDeniedPage />;
   }
 

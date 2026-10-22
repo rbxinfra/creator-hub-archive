@@ -1,13 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
-import type { ResolvedUniversePermissionsResponse } from '@rbx/client-organizations-service-api/v1';
 import { SearchCreatorType } from '@rbx/client-universes-api/v1';
 import { useAuthentication } from '@modules/authentication/providers';
 import { IXPLayers } from '@modules/clients/ixpExperiments';
+import type { UniversePermissions } from '@modules/clients/universePermissions';
 import type CreationData from '@modules/creations/common/interfaces/CreationData';
 import { useIXPParameters } from '@modules/miscellaneous/hooks';
 import { useGroups } from '@modules/providers/groups/GroupsProvider';
-import { getUniversePermissions } from '@modules/react-query/organizations/organizationsRequest';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
+import { useGroupPermissionFetchers } from '@modules/react-query/groups/resolvedPermissionsQueries';
 import {
   canAccessDevExO18LandingPage,
   type DevExO18ExperienceOption,
@@ -30,6 +29,9 @@ export const devExO18SelectableExperiencesQueryKey = (
 
 async function toSelectableOptions(
   experiences: CreationData[],
+  fetchUniversePermissions: ReturnType<
+    typeof useGroupPermissionFetchers
+  >['fetchUniversePermissions'],
 ): Promise<DevExO18ExperienceOption[]> {
   const permissionResults = await Promise.all(
     experiences.map(async (experience) => {
@@ -38,9 +40,9 @@ async function toSelectableOptions(
         return null;
       }
 
-      let permissions: ResolvedUniversePermissionsResponse | undefined;
+      let permissions: UniversePermissions | undefined;
       try {
-        permissions = await getUniversePermissions(universeId);
+        permissions = await fetchUniversePermissions(universeId);
       } catch {
         return null;
       }
@@ -60,9 +62,9 @@ async function toSelectableOptions(
 }
 
 function useDevExO18SelectableExperiences() {
+  const { fetchUniversePermissions } = useGroupPermissionFetchers();
   const { user } = useAuthentication();
   const { currentGroup, isFetched: isGroupsFetched } = useGroups();
-  const { settings } = useSettings();
   const userId = user?.id;
   const currentGroupId = currentGroup?.id;
   const creatorType = currentGroupId != null ? SearchCreatorType.Group : SearchCreatorType.User;
@@ -85,10 +87,9 @@ function useDevExO18SelectableExperiences() {
       const experiences = await loadAllMyExperiences(
         creatorType,
         creatorTargetId,
-        settings,
         enableAudiencesReplacement,
       );
-      return toSelectableOptions(experiences);
+      return toSelectableOptions(experiences, fetchUniversePermissions);
     },
     enabled: creatorTargetId != null && isGroupsFetched && isIxpFetched,
     staleTime: STALE_TIME_MS,

@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC } from 'react';
 import { useCallback, useEffect, useMemo } from 'react';
 import type { ChartColor, SingleAreaSeries } from '@rbx/analytics-ui';

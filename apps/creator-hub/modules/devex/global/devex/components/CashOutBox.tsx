@@ -1,9 +1,9 @@
-import type { FunctionComponent } from 'react';
-import React, { useState, useEffect, useCallback } from 'react';
+import type { FunctionComponent, RefObject } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { numberFormatter } from '@rbx/core';
 import { useFlag } from '@rbx/flags';
 import { Button as FoundationButton } from '@rbx/foundation-ui';
-import { useTranslation } from '@rbx/intl';
+import { useLocalization, useTranslation } from '@rbx/intl';
 import { Button, Grid, Typography, Link, RobuxIcon, CircularProgress } from '@rbx/ui';
 import { shouldUseWatermarkFiatCalculation } from '@generated/flags/devex';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
@@ -21,9 +21,16 @@ import {
 } from '../../cashOut/utils/devexWatermarkUtil';
 import { SETTINGS_URL } from '../../constants/externalLinkConstants';
 import { useGetDevexEligibleRobux } from '../../queries/useGetDevexEligibleRobux';
-import { logTaxHubEntryClick } from '../../taxes/utils/taxTelemetry';
+import { useTaxImpression } from '../../telemetry/hooks/useTaxImpression';
+import {
+  type TaxImpressionStatus,
+  getTaxHubRoute,
+  logDevexTaxEntryClick,
+} from '../../telemetry/utils/devexTelemetry';
+import { getDevexEligibilityForImpression } from '../../telemetry/utils/taxImpressionState';
 import type { DevexEligibilityState } from '../hooks/useDevexEligibility';
 import { isCashOutBlockedBySuspension, isDevExSuspended } from '../utils/devexEligibility';
+import { getIntlLocale } from '../utils/getIntlLocale';
 import useCashOutBoxStyles from './CashOutBox.styles';
 import EarnedRatesDialog from './EarnedRatesDialog';
 import ProgressCircle from './ProgressCircle';
@@ -34,6 +41,8 @@ interface CashOutBoxProps {
   onCashoutClick: () => void;
   devexEligibility?: Extract<DevexEligibilityState, { isLoading: false }>;
   canAccessTaxDocumentation?: boolean;
+  taxStatus?: TaxImpressionStatus;
+  actionImpressionRef?: RefObject<string | undefined>;
 }
 
 const CashOutBox: FunctionComponent<React.PropsWithChildren<CashOutBoxProps>> = ({
@@ -42,6 +51,8 @@ const CashOutBox: FunctionComponent<React.PropsWithChildren<CashOutBoxProps>> = 
   onCashoutClick,
   devexEligibility,
   canAccessTaxDocumentation = false,
+  taxStatus = 'loading',
+  actionImpressionRef,
 }) => {
   const {
     classes: {
@@ -59,6 +70,7 @@ const CashOutBox: FunctionComponent<React.PropsWithChildren<CashOutBoxProps>> = 
   const translation = useTranslation();
   const { translate, translateHTML } = translation;
   const { tPendingTranslation } = useTranslationWrapper(translation);
+  const { locale } = useLocalization();
   const { unifiedLogger } = useUnifiedLoggerProvider();
   const isCashOutOtherwiseAllowed =
     cashoutInfo.canProceedToCashout === true && !isCashOutBlockedBySuspension(cashoutInfo);
@@ -66,14 +78,51 @@ const CashOutBox: FunctionComponent<React.PropsWithChildren<CashOutBoxProps>> = 
     canAccessTaxDocumentation &&
     devexEligibility?.isCashOutAllowed === false &&
     devexEligibility.ineligibilityReason === TAX_ONBOARDING_INCOMPLETE;
+  const eligibilityParameters = useMemo(
+    () =>
+      devexEligibility
+        ? getDevexEligibilityForImpression(devexEligibility, cashoutInfo)
+        : undefined,
+    [devexEligibility, cashoutInfo],
+  );
+  const actionImpressionParameters = useMemo(
+    () =>
+      translation.ready
+        ? {
+            action: showCompleteTaxInfo ? 'complete_tax_info' : 'cash_out',
+            tax_status: taxStatus,
+            ...eligibilityParameters,
+            enabled: String(
+              showCompleteTaxInfo ||
+                (isCashOutOtherwiseAllowed && devexEligibility?.isCashOutAllowed !== false),
+            ),
+          }
+        : undefined,
+    [
+      translation.ready,
+      showCompleteTaxInfo,
+      taxStatus,
+      eligibilityParameters,
+      isCashOutOtherwiseAllowed,
+      devexEligibility?.isCashOutAllowed,
+    ],
+  );
+  useTaxImpression(
+    'devex_cash_out_action_impression',
+    actionImpressionParameters,
+    actionImpressionRef,
+  );
   const completeTaxInfoLabel = tPendingTranslation(
     'Complete tax info',
     'Button that directs people to taxes page.',
     translationKey('Action.CompleteTaxInfo', TranslationNamespace.DevEx),
   );
   const onCompleteTaxInfoClick = useCallback(() => {
-    logTaxHubEntryClick(unifiedLogger, { entryPoint: 'devex_cash_out', action: 'view' });
-  }, [unifiedLogger]);
+    logDevexTaxEntryClick(unifiedLogger, {
+      taxStatus,
+      eligibility: eligibilityParameters,
+    });
+  }, [unifiedLogger, taxStatus, eligibilityParameters]);
 
   const { data: devexEligibleData, isSuccess: isEligibleRobuxLoaded } = useGetDevexEligibleRobux();
 
@@ -205,7 +254,10 @@ const CashOutBox: FunctionComponent<React.PropsWithChildren<CashOutBoxProps>> = 
                       {
                         opening: 'robuxStart',
                         closing: 'robuxEnd',
-                        content: () => (devexEligibleData?.eligibleRobux ?? 0).toLocaleString(),
+                        content: () =>
+                          (devexEligibleData?.eligibleRobux ?? 0).toLocaleString(
+                            getIntlLocale(locale),
+                          ),
                       },
                     ])}
                   </Typography>
@@ -229,7 +281,7 @@ const CashOutBox: FunctionComponent<React.PropsWithChildren<CashOutBoxProps>> = 
         {showCompleteTaxInfo ? (
           <FoundationButton
             as='a'
-            href='/dashboard/devex/taxes'
+            href={getTaxHubRoute('devex_cash_out')}
             variant='Standard'
             size='Large'
             className='width-full'

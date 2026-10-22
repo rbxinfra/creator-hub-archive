@@ -1,3 +1,5 @@
+'use memo';
+
 import { useMemo } from 'react';
 import { RAQIV2DateRangeType } from '@rbx/creator-hub-analytics-config';
 import { InfoOutlinedIcon } from '@rbx/ui';

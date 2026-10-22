@@ -25,6 +25,7 @@ import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { creatorHub, www } from '@modules/miscellaneous/urls';
 import OwnershipContainer from '../../basicSettings/components/Ownership/OwnershipContainer';
 import hasInvalidNameCharacters from '../../basicSettings/utils/hasInvalidNameCharacters';
+import GamePreviewVideoTile from '../../placeThumbnails/components/GamePreviewVideoTile';
 import { isConfigureItemErrorKey } from '../utils/getConfigureUniverseErrorKey';
 
 const ExperienceNameMaxLength = 50;
@@ -271,7 +272,7 @@ const GameDetailsPageForm: FunctionComponent<TGameDetailsPageFormProps> = ({
       onSubmit={handleFormSubmit}>
       <div className='flex max-width-[618px] flex-col gap-xxlarge'>
         <div className='flex flex-col gap-xsmall'>
-          <div className='grid gap-large [grid-template-columns:1fr_2fr] max-[720px]:[grid-template-columns:1fr]'>
+          <div className='grid gap-large min-width-0 [grid-template-columns:1fr_1.777fr_1.777fr] max-[720px]:[grid-template-columns:1fr_1.777fr] max-[720px]:[&>:nth-child(3)]:[grid-column:1] max-[720px]:[&>:nth-child(3)]:width-[177.777%]'>
             <MediaPreview
               src={iconUrl}
               href={iconHref}
@@ -287,9 +288,10 @@ const GameDetailsPageForm: FunctionComponent<TGameDetailsPageFormProps> = ({
                 'Action.EditThumbnails',
               )}
             />
+            <GamePreviewVideoTile placeId={rootPlaceId} universeId={universeId} />
           </div>
           <span className='text-body-small content-muted'>
-            {translateConfigureItem('Description.IconAndThumbnail')}
+            {translateConfigureItem('Description.IconThumbnailAndVideo')}
           </span>
         </div>
 

@@ -17,6 +17,8 @@ const getUniverseIdFromBreakdownValue = (breakdownValue: RAQIV2BreakdownValue): 
 };
 
 export const useLoadUniverseIds = () => {
+  'use memo';
+
   const { addUniverseIds } = useUniverseNameMapFromContext();
   const [universeIds, setUniverseIds] = useState<number[]>([]);
 

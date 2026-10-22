@@ -1,15 +1,16 @@
 import type { FunctionComponent } from 'react';
 import React, { useCallback, useState } from 'react';
-import { useTranslation } from '@rbx/intl';
 import {
   Button,
   Dialog,
-  DialogActions,
+  DialogBody,
   DialogContent,
+  DialogFooter,
   DialogTitle,
-  TextField,
-  useSnackbar,
-} from '@rbx/ui';
+  TextInput,
+} from '@rbx/foundation-ui';
+import { useTranslation } from '@rbx/intl';
+import { useSnackbar } from '@rbx/ui';
 import itemconfigurationClient from '@modules/clients/itemconfiguration';
 import tryParseResponseError from '@modules/clients/utils/tryParseResponseError';
 import { toastDurationTime } from '@modules/miscellaneous/common';
@@ -133,45 +134,46 @@ const CreateFolderDialog: FunctionComponent<React.PropsWithChildren<CreateFolder
   );
 
   return (
-    <Dialog open={open} onClose={onClose} fullWidth>
-      <DialogTitle>
-        {isRenameMode ? translate('Action.RenameFolder') : translate('Action.CreateFolder')}
-      </DialogTitle>
-      <DialogContent>
-        <form onSubmit={handleSubmit} id='create-folder-form'>
-          <TextField
-            id='folderName'
-            label={translate('Label.FolderName')}
-            value={folderName}
-            onChange={(e) => setFolderName(e.target.value)}
-            // Stop keystrokes from bubbling to a parent context menu's type-ahead handler when the
-            // dialog is opened from within the item context menu, but let Escape through so it can
-            // still close the dialog.
-            onKeyDown={(e) => {
-              if (e.key !== 'Escape') {
-                e.stopPropagation();
-              }
-            }}
-            fullWidth
-            margin='dense'
-            placeholder={translate('Label.FolderName')}
-          />
-        </form>
+    <Dialog
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) {
+          onClose();
+        }
+      }}
+      size='Large'
+      isModal
+      hasCloseAffordance={false}>
+      <DialogContent className='width-full'>
+        <DialogBody className='flex flex-col gap-medium'>
+          <DialogTitle className='text-heading-small margin-y-none'>
+            {isRenameMode ? translate('Action.RenameFolder') : translate('Action.CreateFolder')}
+          </DialogTitle>
+          <form onSubmit={handleSubmit} id='create-folder-form'>
+            <TextInput
+              id='folderName'
+              label={translate('Label.FolderName')}
+              placeholder={translate('Label.FolderName')}
+              value={folderName}
+              onChange={(e) => setFolderName(e.target.value)}
+            />
+          </form>
+        </DialogBody>
+        <DialogFooter className='flex flex-row items-center justify-end gap-small'>
+          <Button variant='Standard' type='button' size='Medium' onClick={onClose}>
+            {translate('Action.Cancel')}
+          </Button>
+          <Button
+            type='submit'
+            form='create-folder-form'
+            variant='Emphasis'
+            size='Medium'
+            isDisabled={isPending}
+            isLoading={isPending}>
+            {isRenameMode ? translate('Action.Update') : translate('Action.Create')}
+          </Button>
+        </DialogFooter>
       </DialogContent>
-      <DialogActions>
-        <Button variant='outlined' color='secondary' size='large' onClick={onClose}>
-          {translate('Action.Cancel')}
-        </Button>
-        <Button
-          type='submit'
-          form='create-folder-form'
-          variant='contained'
-          size='large'
-          disabled={isPending}
-          loading={isPending}>
-          {isRenameMode ? translate('Action.Update') : translate('Action.Create')}
-        </Button>
-      </DialogActions>
     </Dialog>
   );
 };

@@ -85,6 +85,8 @@ const OpenExploreModeAlertsSubmenuPopover: FC<OpenExploreModeAlertsSubmenuPopove
   selectedAlertIds,
   onToggleAlertId,
 }) => {
+  'use memo';
+
   const { translate } = useRAQIV2TranslationDependencies();
 
   const [position, setPosition] = useState<ContentPosition | null>(null);
@@ -174,6 +176,8 @@ const ExploreModeAlertsSubmenuPopover: FC<ExploreModeAlertsSubmenuPopoverProps> 
   open,
   ...props
 }) => {
+  'use memo';
+
   if (!open) {
     return null;
   }

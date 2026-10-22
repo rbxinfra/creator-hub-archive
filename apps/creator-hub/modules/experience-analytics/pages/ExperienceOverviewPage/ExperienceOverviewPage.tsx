@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC } from 'react';
 import React from 'react';
 import type { OverviewVariant } from '@modules/creations-overview/hooks/useOverviewVariant';

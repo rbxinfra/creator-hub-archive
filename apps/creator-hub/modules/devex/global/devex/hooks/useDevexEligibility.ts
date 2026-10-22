@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { useFlag } from '@rbx/flags';
 import { devexFinancialPolicyRolloutPercentage } from '@generated/flags/financialPlatform';
 import { useAuthentication } from '@modules/authentication/providers';
@@ -26,19 +27,21 @@ export function useDevexEligibility(): { state: DevexEligibilityState } {
       (percentage > 0 && user?.id === undefined) ||
       (devexFinancialPolicyEnabled && query.isPending));
 
-  if (isLoading) {
-    return { state: { isLoading: true } };
-  }
+  return useMemo<{ state: DevexEligibilityState }>(() => {
+    if (isLoading) {
+      return { state: { isLoading: true } };
+    }
 
-  // A failed background refresh keeps the last decision so an open form stays mounted.
-  return {
-    state: {
-      isLoading: false,
-      isCashOutAllowed: !devexFinancialPolicyEnabled || query.data?.isEligible === true,
-      ineligibilityReason: devexFinancialPolicyEnabled
-        ? query.data?.ineligibilityReason
-        : undefined,
-      isUnavailable: devexFinancialPolicyEnabled && query.isError && query.data === undefined,
-    },
-  };
+    // A failed background refresh keeps the last decision so an open form stays mounted.
+    return {
+      state: {
+        isLoading: false,
+        isCashOutAllowed: !devexFinancialPolicyEnabled || query.data?.isEligible === true,
+        ineligibilityReason: devexFinancialPolicyEnabled
+          ? query.data?.ineligibilityReason
+          : undefined,
+        isUnavailable: devexFinancialPolicyEnabled && query.isError && query.data === undefined,
+      },
+    };
+  }, [isLoading, devexFinancialPolicyEnabled, query.data, query.isError]);
 }

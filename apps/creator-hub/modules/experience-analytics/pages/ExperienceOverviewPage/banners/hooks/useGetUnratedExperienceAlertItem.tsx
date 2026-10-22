@@ -1,3 +1,5 @@
+'use memo';
+
 import { useMemo } from 'react';
 import { useTranslation } from '@rbx/intl';
 import { Link, Typography } from '@rbx/ui';

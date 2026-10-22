@@ -1,3 +1,5 @@
+'use memo';
+
 import { useCallback, useMemo } from 'react';
 import type { TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
 import logAnalyticsError from '@modules/charts-generic/utils/logAnalyticsError';

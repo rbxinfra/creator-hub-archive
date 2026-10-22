@@ -356,73 +356,66 @@ export async function loadCreationsByFolder(
   let formattedData: CreationData[] = [];
   let nextCursorResponse: string | undefined;
 
-  try {
-    if (avatarItem.folderId) {
-      const response = await itemConfigurationApi.getFolderItems(
-        avatarItem.folderId,
-        creationsParameters.cursor,
-        FolderItemsApiLimit,
-      );
+  if (avatarItem.folderId) {
+    const response = await itemConfigurationApi.getFolderItems(
+      avatarItem.folderId,
+      creationsParameters.cursor,
+      FolderItemsApiLimit,
+    );
 
-      // The API returns an empty cursor on the last page; normalize it to undefined so the grid
-      // stops paginating instead of re-requesting the same empty page forever.
-      nextCursorResponse = response.nextCursor === '' ? undefined : response.nextCursor;
+    // The API returns an empty cursor on the last page; normalize it to undefined so the grid
+    // stops paginating instead of re-requesting the same empty page forever.
+    nextCursorResponse = response.nextCursor === '' ? undefined : response.nextCursor;
 
-      if (!response.items) {
-        return { items: [], nextPageCursor: undefined };
-      }
-
-      formattedData = response.items.map((item) => {
-        const { marketplaceItem } = item;
-        const isAsset = marketplaceItem?.marketplaceItemDetails?.assetDetails !== undefined;
-        const assetType = isAsset
-          ? mapNumericAssetTypeToAsset(
-              marketplaceItem?.marketplaceItemDetails?.assetDetails?.assetType,
-            )
-          : undefined;
-        const isDirectlyArchivable =
-          !isAsset || assetType === undefined
-            ? false
-            : creationsMenuManager.isAssetTypeDirectlyArchivable(assetType);
-
-        return {
-          itemType: isAsset ? Item.CatalogAsset : Item.Bundle,
-          assetType,
-          assetId: isAsset ? item.id : undefined,
-          bundleId: isAsset ? undefined : item.id,
-          name: marketplaceItem?.name,
-          price: marketplaceItem?.price,
-          isDirectlyArchivable: isAsset ? isDirectlyArchivable : false,
-          isArchived: creationsParameters.isArchived,
-          isClickable: creationsParameters.isClickable,
-          created: marketplaceItem?.createdTime,
-          status: translateItemStatus(
-            marketplaceItem?.saleStatus,
-            marketplaceItem?.moderationStatus,
-          ),
-          isLimited2: marketplaceItem?.collectibleItemType === CollectibleItemType.NUMBER_1,
-          isDelisted: marketplaceItem?.delistingStatus?.status === 1,
-          saleLocationType: marketplaceItem?.saleLocation?.saleLocationType,
-          isCreatedForBundle: marketplaceItem?.cannotBePublishedReason === 3,
-          scheduledStartDate: getDateForScheduledRelease(
-            marketplaceItem?.scheduledRelease?.onSaleTime,
-          ),
-          scheduledEndDate: getDateForScheduledRelease(
-            marketplaceItem?.scheduledRelease?.offSaleTime,
-          ),
-          bundleModerationStatus: marketplaceItem?.moderationStatus,
-          isUpdating: marketplaceItem?.isUpdating,
-          hidePricingInfo: shouldHidePricing(marketplaceItem?.moderationStatus),
-          isSellable: marketplaceItem?.cannotBePublishedReason === 0,
-          isCollectible: marketplaceItem?.collectibleItemType !== 0,
-          collectibleItemId: marketplaceItem?.collectibleDetails?.collectibleItemId,
-          containingFolderId: avatarItem.folderId,
-          userId,
-        };
-      });
+    if (!response.items) {
+      return { items: [], nextPageCursor: undefined };
     }
-  } catch {
-    formattedData = [];
+
+    formattedData = response.items.map((item) => {
+      const { marketplaceItem } = item;
+      const isAsset = marketplaceItem?.marketplaceItemDetails?.assetDetails !== undefined;
+      const assetType = isAsset
+        ? mapNumericAssetTypeToAsset(
+            marketplaceItem?.marketplaceItemDetails?.assetDetails?.assetType,
+          )
+        : undefined;
+      const isDirectlyArchivable =
+        !isAsset || assetType === undefined
+          ? false
+          : creationsMenuManager.isAssetTypeDirectlyArchivable(assetType);
+
+      return {
+        itemType: isAsset ? Item.CatalogAsset : Item.Bundle,
+        assetType,
+        assetId: isAsset ? item.id : undefined,
+        bundleId: isAsset ? undefined : item.id,
+        name: marketplaceItem?.name,
+        price: marketplaceItem?.price,
+        isDirectlyArchivable: isAsset ? isDirectlyArchivable : false,
+        isArchived: creationsParameters.isArchived,
+        isClickable: creationsParameters.isClickable,
+        created: marketplaceItem?.createdTime,
+        status: translateItemStatus(marketplaceItem?.saleStatus, marketplaceItem?.moderationStatus),
+        isLimited2: marketplaceItem?.collectibleItemType === CollectibleItemType.NUMBER_1,
+        isDelisted: marketplaceItem?.delistingStatus?.status === 1,
+        saleLocationType: marketplaceItem?.saleLocation?.saleLocationType,
+        isCreatedForBundle: marketplaceItem?.cannotBePublishedReason === 3,
+        scheduledStartDate: getDateForScheduledRelease(
+          marketplaceItem?.scheduledRelease?.onSaleTime,
+        ),
+        scheduledEndDate: getDateForScheduledRelease(
+          marketplaceItem?.scheduledRelease?.offSaleTime,
+        ),
+        bundleModerationStatus: marketplaceItem?.moderationStatus,
+        isUpdating: marketplaceItem?.isUpdating,
+        hidePricingInfo: shouldHidePricing(marketplaceItem?.moderationStatus),
+        isSellable: marketplaceItem?.cannotBePublishedReason === 0,
+        isCollectible: marketplaceItem?.collectibleItemType !== 0,
+        collectibleItemId: marketplaceItem?.collectibleDetails?.collectibleItemId,
+        containingFolderId: avatarItem.folderId,
+        userId,
+      };
+    });
   }
 
   return { nextPageCursor: nextCursorResponse, items: formattedData };

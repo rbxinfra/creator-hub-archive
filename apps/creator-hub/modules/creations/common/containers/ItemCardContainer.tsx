@@ -15,7 +15,9 @@ import { Link } from '@modules/miscellaneous/components';
 import useStudio, { EStudioTaskType } from '@modules/miscellaneous/hooks/useStudio';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { getUrlForItemType } from '@modules/miscellaneous/urls';
+import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
 import MarketplaceShareLinkDialog from '@modules/share-links/components/MarketplaceShareLinkDialog';
+import AddItemToFolderModal from '../../avatarItem/components/AddItemToFolderModal';
 import {
   useItemShareLinkTarget,
   usePrefetchItemShareLinks,
@@ -54,7 +56,6 @@ const ItemCardContainer: FunctionComponent<React.PropsWithChildren<ItemCardConta
   const { translate } = useTranslation();
   const { creatorEligibility, getCreatorEligibility, setCreatorEligibility } =
     useCreatorEligibility(item.ageRecommendation?.contentMaturity);
-  const [isHoverOnItemCard, setIsHoverOnItemCard] = useState<boolean>(false);
   const [menuAnchorEl, setMenuAnchorEl] = useState<HTMLButtonElement | null>(null);
   const [isMenuOpen, setIsMenuOpen] = useState<boolean>(false);
   const { isCompatible, open, dialog } = useStudio();
@@ -198,13 +199,20 @@ const ItemCardContainer: FunctionComponent<React.PropsWithChildren<ItemCardConta
     setIsMenuOpen(false);
   }, []);
 
-  // A Foundation dialog inside the @rbx/ui menu would sit under it and lose focus to it.
+  // Foundation dialogs inside the @rbx/ui menu would sit under it and lose focus to it.
   const [isShareLinkDialogOpen, setIsShareLinkDialogOpen] = useState(false);
   const openShareLinkDialog = useCallback(() => {
     setIsShareLinkDialogOpen(true);
     setIsMenuOpen(false);
   }, []);
   const closeShareLinkDialog = useCallback(() => setIsShareLinkDialogOpen(false), []);
+  const [isAddToFolderDialogOpen, setIsAddToFolderDialogOpen] = useState(false);
+  const openAddToFolderDialog = useCallback(() => {
+    setIsAddToFolderDialogOpen(true);
+    setIsMenuOpen(false);
+  }, []);
+  const closeAddToFolderDialog = useCallback(() => setIsAddToFolderDialogOpen(false), []);
+  const currentGroup = useCurrentGroup();
   const shareLinkTarget = useItemShareLinkTarget(item);
   const prefetchShareLinks = usePrefetchItemShareLinks(shareLinkTarget);
   const isShareLinkBundle = item.itemType === Item.Bundle;
@@ -266,14 +274,11 @@ const ItemCardContainer: FunctionComponent<React.PropsWithChildren<ItemCardConta
     getIsDurableType(item.assetType, item.bundleType) && !item.isLimited2 && item.isCollectible;
 
   return (
-    <div
-      className={itemCardContainer}
-      onMouseEnter={() => setIsHoverOnItemCard(true)}
-      onMouseLeave={() => setIsHoverOnItemCard(false)}>
+    <div className={itemCardContainer}>
       {itemCardContent}
       {!isLoading && (
         <>
-          <div className={cx({ [hidden]: !isHoverOnItemCard }, moreButtonContainer)}>
+          <div className={cx({ [hidden]: !isMenuOpen }, moreButtonContainer)}>
             {isCompatible &&
               (item.itemType === ItemType.Game || item.itemType === ItemType.Places) && (
                 <Tooltip title={translate('Action.EditInStudio')} arrow>
@@ -333,7 +338,16 @@ const ItemCardContainer: FunctionComponent<React.PropsWithChildren<ItemCardConta
             isMarketplaceAssetType={isMarketplaceAssetType}
             isVariantAllowed={isVariantAllowed}
             openShareLinkDialog={shareLinkTargetId === undefined ? undefined : openShareLinkDialog}
+            openAddToFolderDialog={openAddToFolderDialog}
           />
+          {isAddToFolderDialogOpen && (
+            <AddItemToFolderModal
+              open
+              onClose={closeAddToFolderDialog}
+              creation={item}
+              groupId={currentGroup?.id}
+            />
+          )}
           {shareLinkTargetId !== undefined && !item.isIEC && (
             <MarketplaceShareLinkDialog
               open={isShareLinkDialogOpen}

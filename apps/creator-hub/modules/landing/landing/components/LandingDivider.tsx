@@ -21,7 +21,7 @@ const LandingDivider: FunctionComponent<React.PropsWithChildren<TLandingDividerP
       <div className={logo}>
         <Icon
           name='icon-regular-tilt'
-          className='dark-theme content-emphasis height-1000 width-1000'
+          className='color-mode-dark content-emphasis height-1000 width-1000'
         />
       </div>
       {showHighlight && <Grid className={highlight} />}

@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC } from 'react';
 import React, { useCallback, useState, useMemo } from 'react';
 import { Grid } from '@rbx/ui';

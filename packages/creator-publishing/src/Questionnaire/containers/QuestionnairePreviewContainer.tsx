@@ -10,9 +10,9 @@ import type {
   PreviewSubmissionResponse,
   RestrictedCountry,
 } from '@rbx/client-experience-questionnaire/v1';
-import { Button } from '@rbx/foundation-ui';
+import { Alert, Button } from '@rbx/foundation-ui';
 import { useTranslation, useLocalization } from '@rbx/intl';
-import { Alert, Grid, Typography } from '@rbx/ui';
+import { Grid, Typography } from '@rbx/ui';
 import experienceGuidelinesClient from '../clients/experienceGuidelinesService';
 import experienceQuestionnaireClient from '../clients/experienceQuestionnaire';
 import QuestionnairePreviewCommonText from '../components/QuestionnairePreviewCommonText';
@@ -21,6 +21,7 @@ import Link from '../components/shared/Link';
 import PageLoading from '../components/shared/PageLoading';
 import useQuestionnaireToast from '../hooks/useQuestionnaireToast';
 import networkRequestManager from '../implementations/QuestionnaireNetworkRequestManager';
+import renderAlertBodyText from '../parser/renderAlertBodyText';
 import useMarkdownParser from '../parser/useMarkdownParser';
 import {
   extractExperienceDescriptorsFromEQSAgeRecommendation,
@@ -210,24 +211,26 @@ const QuestionnairePreviewContainer: FunctionComponent<
               // The service's info message already explains the 18+ consequences, so it becomes the
               // restricted-content warning rather than a second alert.
               <Grid item className='margin-bottom-small'>
-                <Alert severity='warning' variant='standard'>
+                <Alert severity='Warning' variant='Feedback' hasCloseAffordance={false}>
                   {previewInfoMessage ? (
-                    <>
-                      <Typography>{parseText(previewInfoMessage)}</Typography>
-                      <Typography>{learnMoreLink}</Typography>
-                    </>
+                    <div className='flex flex-col gap-xsmall text-body-small content-default'>
+                      <div>
+                        {parseText(previewInfoMessage, { renderBody: renderAlertBodyText })}
+                      </div>
+                      <div>{learnMoreLink}</div>
+                    </div>
                   ) : (
-                    <Typography>
+                    <div className='text-body-small content-default'>
                       {translate('Description.RestrictedContentPreview')} {learnMoreLink}
-                    </Typography>
+                    </div>
                   )}
                 </Alert>
               </Grid>
             ) : (
               previewInfoMessage && (
                 <Grid item className='margin-bottom-small'>
-                  <Alert severity='info' variant='standard'>
-                    <Typography>{parseText(previewInfoMessage)}</Typography>
+                  <Alert severity='Info' variant='Feedback' hasCloseAffordance={false}>
+                    <div>{parseText(previewInfoMessage)}</div>
                   </Alert>
                 </Grid>
               )
@@ -243,15 +246,15 @@ const QuestionnairePreviewContainer: FunctionComponent<
         )}
         {previewErrorMessage && (
           <Grid item className='margin-bottom-small'>
-            <Alert severity='error' variant='standard'>
-              <Typography>{parseText(previewErrorMessage)}</Typography>
+            <Alert severity='Error' variant='Feedback' hasCloseAffordance={false}>
+              <div>{parseText(previewErrorMessage)}</div>
             </Alert>
           </Grid>
         )}
         {previewWarningMessage && (
           <Grid item className='margin-bottom-small'>
-            <Alert severity='warning' variant='standard'>
-              <Typography>{parseText(previewWarningMessage)}</Typography>
+            <Alert severity='Warning' variant='Feedback' hasCloseAffordance={false}>
+              <div>{parseText(previewWarningMessage)}</div>
             </Alert>
           </Grid>
         )}

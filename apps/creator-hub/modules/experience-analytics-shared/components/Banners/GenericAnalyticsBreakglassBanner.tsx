@@ -1,3 +1,5 @@
+'use memo';
+
 import type { ReactNode } from 'react';
 import React, { useMemo, useCallback, useRef } from 'react';
 import { useLocalStorage } from '@rbx/react-utilities';
@@ -5,7 +7,7 @@ import { Alert, AlertTitle, Typography, Button, Link, IconButton, CloseIcon } fr
 import type { FormattedText } from '@modules/analytics-translations/types';
 import { useAuthentication } from '@modules/authentication/providers';
 import useImpressionObserver from '@modules/charts-generic/charts/hooks/useImpressionObserver';
-import Flex from '@modules/miscellaneous/components/Flex';
+import { Flex } from '@modules/miscellaneous/components/Flex';
 import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLoggerProvider';
 import { useUniverseResource } from '../../hooks/useChartResourceProvider';
 

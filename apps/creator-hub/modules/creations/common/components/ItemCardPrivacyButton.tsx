@@ -1,9 +1,7 @@
 import type { FunctionComponent } from 'react';
 import React, { useCallback, useState, useMemo, useEffect } from 'react';
-import { useFlag } from '@rbx/flags';
 import { useTranslation } from '@rbx/intl';
 import { DialogTemplate, Typography, useDialog, useSnackbar } from '@rbx/ui';
-import { enableReachStatusBadge } from '@generated/flags/creatorGameops';
 import coreContentClient from '@modules/clients/coreContent';
 import developClient from '@modules/clients/develop';
 import { toastDurationTime } from '@modules/miscellaneous/common';
@@ -25,9 +23,6 @@ const ItemCardPrivacyButton: FunctionComponent<
   const { open, close: closeDialog, configure } = useDialog();
   const { translate } = useTranslation();
   const { enqueue, close: closeSnackbar } = useSnackbar();
-  const { ready: isReachStatusBadgeFlagReady, value: isReachStatusBadgeEnabled } =
-    useFlag(enableReachStatusBadge);
-  const showReachStatusBadge = isReachStatusBadgeFlagReady && isReachStatusBadgeEnabled;
 
   const showBottomMsg = useCallback(
     (msg: string) => {
@@ -55,7 +50,7 @@ const ItemCardPrivacyButton: FunctionComponent<
       await privacyPromise;
       const universeId = creation.universeId;
       let reachStatus: ReachStatus | undefined;
-      if (showReachStatusBadge && universeId) {
+      if (universeId) {
         try {
           const chipStatus = await coreContentClient.coreContentGetUniverseChipStatus({
             universeId,
@@ -76,15 +71,7 @@ const ItemCardPrivacyButton: FunctionComponent<
       handleDialogClose();
       handleClose();
     }
-  }, [
-    creation,
-    handleDialogClose,
-    showBottomMsg,
-    translate,
-    handleClose,
-    updateItemPrivacy,
-    showReachStatusBadge,
-  ]);
+  }, [creation, handleDialogClose, showBottomMsg, translate, handleClose, updateItemPrivacy]);
 
   const confirmMakePrivateDialog = useMemo(() => {
     return (

@@ -137,6 +137,8 @@ const useExploreModeLastSourcePersistence = ({
   filters,
   hasCustomEvents,
 }: ExploreModeLastSourcePersistenceArgs): ExploreModeLastSourcePersistenceResult => {
+  'use memo';
+
   const restoredRef = useRef(false);
   const [didAutoSelectCustomEvents, setDidAutoSelectCustomEvents] = useState(false);
   const lastPersistedRef = useRef<LastSelectedExploreSource | null>(null);

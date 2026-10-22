@@ -2,30 +2,21 @@ import type { FunctionComponent } from 'react';
 import React, { useCallback, useMemo, useState } from 'react';
 import Link from 'next/link';
 import Router from 'next/router';
-import { SelectStatusEnum } from '@rbx/client-core-content-api/v1';
-import type { SearchCreatorType } from '@rbx/client-universes-api/v1';
 import { getPrettifiedNumber } from '@rbx/core';
-import { useFlag } from '@rbx/flags';
 import { Badge, Button, Icon, Tooltip, TooltipTrigger } from '@rbx/foundation-ui';
 import { withTranslation, useTranslation } from '@rbx/intl';
 import { Thumbnail2d, ThumbnailTypes, ReturnPolicy } from '@rbx/thumbnails';
 import { IconButton, MoreVertIcon } from '@rbx/ui';
-import { enableReachStatusBadge } from '@generated/flags/creatorGameops';
 import {
   analyticsExploreNavigationItem,
   analyticsAssistantNavigationItem,
 } from '@modules/charts-generic/constants/analyticsNavigationItems';
 import AnalyticsQueryParams from '@modules/charts-generic/enums/AnalyticsQueryParams';
 import buildExperienceAnalyticsUrlWithParams from '@modules/charts-generic/utils/analyticsUrlBuilder';
-import {
-  CreatorHubCreationsPermissionParameters,
-  IXPLayers,
-} from '@modules/clients/ixpExperiments';
 import ItemCardContextMenu from '@modules/creations/common/components/ItemCardContextMenu';
-import PrivacyStatusBadge from '@modules/creations/common/components/PrivacyStatusBadge';
 import ReachStatusBadge from '@modules/creations/common/components/ReachStatusBadge';
 import { Item } from '@modules/miscellaneous/common';
-import { useConversionTracker, useIXPParameters } from '@modules/miscellaneous/hooks';
+import { useConversionTracker } from '@modules/miscellaneous/hooks';
 import useStudioEditPlaceLauncher from '@modules/miscellaneous/hooks/useStudioEditPlaceLauncher';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { creatorHub } from '@modules/miscellaneous/urls';
@@ -49,7 +40,6 @@ const EXPERIENCE_TILE_HOVER_Z_INDEX = 1048;
 export type TExperienceDataTileV2Props = {
   data: TExperience;
   insight?: TExperienceInsight | null;
-  isBeta?: boolean;
 };
 
 const getMetricChange = (metric: TExperienceMetricAnalytics | undefined) => {
@@ -68,9 +58,8 @@ const getMetricChange = (metric: TExperienceMetricAnalytics | undefined) => {
 
 const ExperienceDataTileV2: FunctionComponent<
   React.PropsWithChildren<TExperienceDataTileV2Props>
-> = ({ data, insight, isBeta }) => {
-  const { id, name, isActive, isArchived, rootPlaceId, isFriendsOnly, audiences, creatorType } =
-    data;
+> = ({ data, insight }) => {
+  const { id, name, isActive, isArchived, rootPlaceId } = data;
   const { translate, translateWithNamespace } = useTranslation();
   const [menu, setMenu] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
@@ -78,37 +67,9 @@ const ExperienceDataTileV2: FunctionComponent<
   const [menuAnchorEl, setMenuAnchorEl] = useState<HTMLButtonElement | null>(null);
   const { launch: launchStudio, dialog } = useStudioEditPlaceLauncher();
   const { permissions } = useCreator();
-  const { params: creationsPermissionParams, isFetched: isCreationsPermissionIxpFetched } =
-    useIXPParameters(IXPLayers.CreatorHubCreationsPermission);
-  const enableNewBadgePattern =
-    creationsPermissionParams[CreatorHubCreationsPermissionParameters.EnableNewBadgePattern];
-  const enableAtRiskAnnotation =
-    creationsPermissionParams[
-      CreatorHubCreationsPermissionParameters.EnableAtRiskAnnotationOnExperiences
-    ];
-  const showNewBadgePattern = isCreationsPermissionIxpFetched && enableNewBadgePattern === true;
-  const { ready: isReachStatusBadgeFlagReady, value: isReachStatusBadgeEnabled } =
-    useFlag(enableReachStatusBadge);
-  const showReachStatusBadge = isReachStatusBadgeFlagReady && isReachStatusBadgeEnabled;
-  const {
-    experiencesDetails,
-    experiencesContentMaturity,
-    experiencesAnalytics,
-    experiencesCoreContentEligibility,
-    experiencesSequestration,
-    experiencesAgeRecommendation,
-    removeExperience,
-    updateExperience,
-  } = useExperience();
+  const { experiencesDetails, experiencesAnalytics, removeExperience, updateExperience } =
+    useExperience();
   const concurrentUserCount = experiencesDetails?.[id]?.playing;
-  const contentMaturity = experiencesContentMaturity?.[id];
-  const ageRecommendationValue = experiencesAgeRecommendation?.[id] ?? null;
-  const placeSafetyFlags = experiencesSequestration?.[id];
-  const isPlaceSequestered = placeSafetyFlags?.isSequestered ?? false;
-  const isPlaceDiscoveryBlocked = placeSafetyFlags?.isDiscoveryBlocked ?? false;
-
-  const coreContentEligibility = experiencesCoreContentEligibility?.[id];
-  const isSelect = coreContentEligibility?.selectStatus === SelectStatusEnum.Eligible;
   const comparisonTooltip = useMemo(() => {
     const { startDate, endDate, comparisonStartDate, comparisonEndDate } =
       getAnalyticsDateRange(ANALYTICS_WINDOW_DAYS);
@@ -134,11 +95,6 @@ const ExperienceDataTileV2: FunctionComponent<
   const { ref: cardRef, onConvert } = useConversionTracker<HTMLDivElement>('homeExperienceTile', {
     additionalParams: conversionParams,
   });
-
-  const isSelectAtRisk =
-    enableAtRiskAnnotation === true &&
-    isSelect &&
-    (coreContentEligibility?.reasons.length ?? 0) > 0;
 
   const handleOpenInStudio = useCallback(
     (e: React.MouseEvent) => {
@@ -461,26 +417,7 @@ const ExperienceDataTileV2: FunctionComponent<
 
   const statusAndMenu = (
     <div className='flex items-center justify-between'>
-      {showReachStatusBadge ? (
-        <ReachStatusBadge reachStatus={data.reachStatus} />
-      ) : (
-        <PrivacyStatusBadge
-          universeId={id}
-          isActive={isActive}
-          isFriendsOnly={isFriendsOnly}
-          audiences={audiences}
-          // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- creatorType comes from same API type
-          creatorType={creatorType as unknown as SearchCreatorType}
-          contentMaturity={contentMaturity}
-          isBeta={isBeta}
-          isSelect={isSelect}
-          isSelectAtRisk={isSelectAtRisk}
-          useNewBadgePattern={showNewBadgePattern}
-          ageRecommendation={ageRecommendationValue}
-          isSequestered={isPlaceSequestered}
-          isDiscoveryBlocked={isPlaceDiscoveryBlocked}
-        />
-      )}
+      <ReachStatusBadge reachStatus={data.reachStatus} />
       <IconButton
         ref={setMenuAnchorEl}
         onClick={(e) => {

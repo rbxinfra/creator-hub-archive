@@ -86,6 +86,9 @@ export interface TransactionFiltersDrawerProps {
   onReset: () => void;
 }
 
+// Aligns a radio's nested field with the radio label (Medium control + label gap).
+const NESTED_FIELD_CLASS_NAME = 'padding-left-[calc(var(--size-600)+var(--gap-medium))]';
+
 const isStringArray = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((item) => typeof item === 'string');
 
@@ -552,6 +555,7 @@ const TransactionFiltersDrawer: FC<TransactionFiltersDrawerProps> = ({
                       placeholder={sourceIdLabel}
                       ariaLabel={sourceIdLabel}
                       helperText={multipleIdsHelper}
+                      className={NESTED_FIELD_CLASS_NAME}
                     />
                   )}
                 </div>
@@ -571,6 +575,7 @@ const TransactionFiltersDrawer: FC<TransactionFiltersDrawerProps> = ({
                       placeholder={sourceIdLabel}
                       ariaLabel={sourceIdLabel}
                       helperText={multipleIdsHelper}
+                      className={NESTED_FIELD_CLASS_NAME}
                     />
                   )}
                 </div>
@@ -677,6 +682,7 @@ const TransactionFiltersDrawer: FC<TransactionFiltersDrawerProps> = ({
                         placeholder={walletIdLabel}
                         ariaLabel={walletIdLabel}
                         helperText={multipleTransactionIdsHelper}
+                        className={NESTED_FIELD_CLASS_NAME}
                       />
                     )}
                   </div>

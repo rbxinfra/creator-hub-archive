@@ -1,3 +1,5 @@
+'use memo';
+
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { SelectionCallback } from '@rbx/analytics-ui';
 import { subDays } from '@rbx/core';

@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC } from 'react';
 import { RAQIV2MetricGranularity, RAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
 import { withTranslation } from '@rbx/intl';

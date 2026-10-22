@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC } from 'react';
 import { RAQIV2DateRangeType } from '@rbx/creator-hub-analytics-config';
 import { Grid } from '@rbx/ui';

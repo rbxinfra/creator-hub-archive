@@ -14,7 +14,6 @@ import {
   Typography,
 } from '@rbx/ui';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import { SettingsProvider } from '@modules/settings/SettingsProvider/SettingsProvider';
 import { ThumbnailImage } from '../../ThumbnailImage';
 import AvatarItemFormV2 from './form/AvatarItemFormV2';
 import DeveloperProductForm from './form/DeveloperProductForm';
@@ -59,6 +58,7 @@ const VirtualBenefitModal = ({
     if (isFirstRender.current) {
       isFirstRender.current = false;
       if (selectedBenefitType === GrantableType.DeveloperProduct) {
+        // oxlint-disable-next-line react/set-state-in-effect -- pre-existing; surfaced by CI whole-file lint during clientsettings removal
         setShowDeveloperProductDraftForm(true);
       }
       return;
@@ -181,11 +181,7 @@ const VirtualBenefitModal = ({
               <GrantableTypeSelect />
             </Grid>
             {(selectedBenefitType === GrantableType.AvatarItem ||
-              selectedBenefitType === GrantableType.Bundle) && (
-              <SettingsProvider>
-                <AvatarItemFormV2 />
-              </SettingsProvider>
-            )}
+              selectedBenefitType === GrantableType.Bundle) && <AvatarItemFormV2 />}
             {selectedBenefitType === GrantableType.DeveloperProduct && (
               <Grid item mb={2}>
                 <Button

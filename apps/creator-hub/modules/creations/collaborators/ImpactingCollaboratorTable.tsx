@@ -89,6 +89,7 @@ const ImpactingCollaboratorTable: FunctionComponent<ImpactingCollaboratorTablePr
         emptyState
       ) : (
         <TablePagination
+          paginationAriaLabel='Pagination' // TODO: fix me!
           page={page}
           rowsPerPage={rowsPerPage}
           totalRows={data.length}

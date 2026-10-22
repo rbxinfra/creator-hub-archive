@@ -1,3 +1,5 @@
+'use memo';
+
 import React from 'react';
 import type { SelectionCallback } from '@rbx/analytics-ui';
 import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';

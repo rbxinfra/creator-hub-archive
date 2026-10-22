@@ -11,7 +11,7 @@ import { CircularProgress, Grid, Typography } from '@rbx/ui';
 import { useAuthentication } from '@modules/authentication/providers';
 import groupsClient from '@modules/clients/groups';
 import type { Organization } from '@modules/clients/organizationApi';
-import useCurrentOrganization from '@modules/group/hooks/useCurrentOrganization';
+import useCurrentGroup from '@modules/group/hooks/useCurrentGroup';
 import { logOrganizationsEvent, OrganizationsEventName } from '@modules/group/utils/eventUtils';
 import { HttpStatusCodes } from '@modules/miscellaneous/common';
 import { ErrorPage } from '@modules/miscellaneous/error';
@@ -31,7 +31,7 @@ const GroupPayoutsView: FunctionComponent<GroupPayoutsViewProps> = ({
 }) => {
   const { translate } = useTranslation();
   const { unifiedLogger } = useUnifiedLoggerProvider();
-  const { permissions } = useCurrentOrganization();
+  const { permissions } = useCurrentGroup();
   const { user: currentUser } = useAuthentication();
 
   const [groupPayouts, setGroupPayouts] = useState<PayoutsBase[] | null>(null);
@@ -45,11 +45,7 @@ const GroupPayoutsView: FunctionComponent<GroupPayoutsViewProps> = ({
       const groupPayoutsResponse = await groupsClient.getGroupPayouts(groupId);
 
       let payouts: PayoutsBase[] = [];
-      if (
-        permissions?.isOwner ||
-        permissions?.canViewRevenueDetails ||
-        permissions?.canConfigureRevenueDetails
-      ) {
+      if (permissions?.canViewRevenueDetails || permissions?.canConfigurePayouts) {
         payouts =
           groupPayoutsResponse.data
             ?.filter(
@@ -57,8 +53,8 @@ const GroupPayoutsView: FunctionComponent<GroupPayoutsViewProps> = ({
             )
             ?.map((payout) => {
               return {
-                creatorId: (payout.user?.userId as number).toString(),
-                percentage: (payout.percentage as number)?.toString(),
+                creatorId: String(payout.user?.userId),
+                percentage: payout.percentage?.toString() ?? '',
               };
             }) ?? [];
       } else {
@@ -71,15 +67,23 @@ const GroupPayoutsView: FunctionComponent<GroupPayoutsViewProps> = ({
             )
             ?.map((payout) => {
               return {
-                creatorId: (payout.user?.userId as number).toString(),
-                percentage: (payout.percentage as number)?.toString(),
+                creatorId: String(payout.user?.userId),
+                percentage: payout.percentage?.toString() ?? '',
               };
             }) ?? [];
       }
 
       setGroupPayouts(payouts);
     } catch (e) {
-      if ((e as { response: Response })?.response?.status === HttpStatusCodes.FORBIDDEN) {
+      if (
+        e != null &&
+        typeof e === 'object' &&
+        'response' in e &&
+        e.response != null &&
+        typeof e.response === 'object' &&
+        'status' in e.response &&
+        e.response.status === HttpStatusCodes.FORBIDDEN
+      ) {
         setAccessDenied(true);
       } else {
         setError(translate('Error.FailedToLoadGroupPayouts'));
@@ -89,7 +93,8 @@ const GroupPayoutsView: FunctionComponent<GroupPayoutsViewProps> = ({
   }, [organization.groupId, translate, permissions, currentUser?.id]);
 
   useEffect(() => {
-    fetchData();
+    // oxlint-disable-next-line react/set-state-in-effect -- existing asynchronous payout fetch updates state after the response
+    void fetchData();
   }, [fetchData]);
 
   const onSave = useCallback(
@@ -130,13 +135,36 @@ const GroupPayoutsView: FunctionComponent<GroupPayoutsViewProps> = ({
         return { updateSucceeded: true, translatedErrorMessage: null };
       } catch (e: unknown) {
         // Groups api returns its already translated user facing error message
-        const errorResponse = await (e as { response: Response }).response.json();
-        const updateErrorMessage = errorResponse?.errors?.[0]?.userFacingMessage;
+        let updateErrorMessage = '';
+        if (
+          e != null &&
+          typeof e === 'object' &&
+          'response' in e &&
+          e.response instanceof Response
+        ) {
+          const errorResponse: unknown = await e.response.json();
+          if (
+            errorResponse != null &&
+            typeof errorResponse === 'object' &&
+            'errors' in errorResponse &&
+            Array.isArray(errorResponse.errors)
+          ) {
+            const payoutError: unknown = errorResponse.errors[0];
+            if (
+              payoutError != null &&
+              typeof payoutError === 'object' &&
+              'userFacingMessage' in payoutError &&
+              typeof payoutError.userFacingMessage === 'string'
+            ) {
+              updateErrorMessage = payoutError.userFacingMessage;
+            }
+          }
+        }
         // Error will be shown in ConfigurePayoutsForm
-        return { updateSucceeded: false, translatedErrorMessage: updateErrorMessage as string };
+        return { updateSucceeded: false, translatedErrorMessage: updateErrorMessage };
       }
     },
-    [organization.groupId, unifiedLogger],
+    [organization, unifiedLogger],
   );
 
   return (

@@ -7,7 +7,6 @@ import {
   itemFullNameKeys,
   assetTypeToItemType,
 } from '@modules/miscellaneous/common';
-import type { TSettings } from '@modules/settings/SettingsProvider/settingsHelpers';
 import { AvatarMenuMap } from '../../avatarItem/constants/avatarItemConstants';
 import MenuItems, {
   allowedAssetTypesForDirectArchiving,
@@ -46,9 +45,6 @@ const SHOWCASE_ASSET_TYPE = Asset.Showcase;
 const creationsMenuManager: MenuManager = {
   isMenuItemEnabled(
     menuItem: MenuItem | undefined,
-    settings: TSettings,
-    // NOTE (jcountryman, 04/17/24): Disabled to check in settings deletion
-    // Codeowner is responsible for fixing errors.
     group: TGroup | null,
     isMarketplaceAssetType?: boolean,
     allowedAssetTypes?: Set<Asset>,
@@ -104,7 +100,6 @@ const creationsMenuManager: MenuManager = {
   getValidMenuState(
     menuItems: MenuItem[],
     menuState: MenuState,
-    settings: TSettings,
     group: TGroup | null,
     isMarketplaceAssetType?: boolean,
     allowedAssetTypes?: Set<Asset>,
@@ -127,7 +122,6 @@ const creationsMenuManager: MenuManager = {
       typeof menuState.menuItem !== 'undefined' &&
       !this.isMenuItemEnabled(
         menuState.menuItem,
-        settings,
         group,
         isMarketplaceAssetType,
         allowedAssetTypes,
@@ -143,7 +137,6 @@ const creationsMenuManager: MenuManager = {
       shouldValidateSubmenuItem &&
       !this.isMenuItemEnabled(
         menuState.submenuItem,
-        settings,
         group,
         isMarketplaceAssetType,
         allowedAssetTypes,
@@ -159,7 +152,6 @@ const creationsMenuManager: MenuManager = {
           if (
             this.isMenuItemEnabled(
               menuState.menuItem.submenuItems[submenuSeekIndex],
-              settings,
               group,
               isMarketplaceAssetType,
               allowedAssetTypes,

@@ -2,7 +2,7 @@
 import type { FunctionComponent } from 'react';
 import React from 'react';
 import { Radio as FoundationRadio, RadioGroup as FoundationRadioGroup } from '@rbx/foundation-ui';
-import { FormControlLabel, Grid, makeStyles, Radio, RadioGroup, Typography } from '@rbx/ui';
+import { Grid } from '@rbx/ui';
 import QuestionnaireSubSectionContainer from '../containers/QuestionnaireSubSectionContainer';
 import QuestionnaireSubSectionContainerV2 from '../containers/QuestionnaireSubSectionContainerV2';
 import type { QuestionnaireQuestionComponent } from '../containers/types';
@@ -13,12 +13,6 @@ import { validateQuestions, validateSections } from '../utils/validationHelpers'
 import AnswerHelpButton from './AnswerHelpButton';
 import QuestionLabel from './QuestionLabel';
 import QuestionnaireRequiredText from './QuestionnaireRequiredText';
-
-const useQuestionnaireRadioButtonStyles = makeStyles()(() => ({
-  radioGroupContainer: {
-    margin: 'var(--gap-medium) 0',
-  },
-}));
 
 export interface QuestionnaireRadioButtonProps {
   validatedAnswers: ValidatedAnswer[];
@@ -88,13 +82,6 @@ const QuestionnaireRadioButton: FunctionComponent<
     });
   }, [optionId]);
 
-  const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    handleValueChange(event.target.value);
-  };
-
-  const {
-    classes: { radioGroupContainer },
-  } = useQuestionnaireRadioButtonStyles();
   const SubSectionContainer = shouldUseV2
     ? QuestionnaireSubSectionContainerV2
     : QuestionnaireSubSectionContainer;
@@ -126,56 +113,31 @@ const QuestionnaireRadioButton: FunctionComponent<
       </div>
     ) : null;
 
-  if (shouldUseV2) {
-    return (
-      <section>
-        <Grid container direction='column'>
-          <QuestionLabel questionText={question.text} helpInfo={question.helpInfo}>
-            {error && <QuestionnaireRequiredText translationKey='Message.MustChooseOption' />}
-          </QuestionLabel>
-          <Grid className={radioGroupContainer} item>
-            <FoundationRadioGroup
-              value={optionId ?? undefined}
-              onValueChange={handleValueChange}
-              size='Medium'
-              placement='Start'
-              className='gap-small'>
-              {question.options.map((option) => (
-                <div key={option.id}>
-                  <FoundationRadio value={option.id ?? ''} label={option.text ?? ''} />
-                  {option.helpInfo && <AnswerHelpButton helpInfo={option.helpInfo} />}
-                </div>
-              ))}
-            </FoundationRadioGroup>
-          </Grid>
-        </Grid>
-        {conditionalContent}
-      </section>
-    );
-  }
-
+  // V1 and V2 share the Foundation controls. V1 keeps its own sub-section container (above) and,
+  // as before, doesn't show per-option help buttons.
   return (
     <section>
       <Grid container direction='column'>
         <QuestionLabel questionText={question.text} helpInfo={question.helpInfo}>
           {error && <QuestionnaireRequiredText translationKey='Message.MustChooseOption' />}
         </QuestionLabel>
-        <Grid className={radioGroupContainer} item>
-          <RadioGroup name='overview' value={optionId} onChange={handleChange}>
+        {/* A plain div avoids MUI Grid's margin reset; physical margins support older WebViews. */}
+        <div className='margin-y-[var(--gap-medium)]'>
+          {/* `''` (nothing selected) keeps the group controlled before the first answer; `undefined` made React warn about switching from uncontrolled to controlled. */}
+          <FoundationRadioGroup
+            value={optionId ?? ''}
+            onValueChange={handleValueChange}
+            size='Medium'
+            placement='Start'
+            className='gap-small'>
             {question.options.map((option) => (
-              <FormControlLabel
-                key={option.id}
-                value={option.id}
-                control={<Radio aria-label={option.text ?? 'Error'} />}
-                label={
-                  <Typography variant='body1' color='primary'>
-                    {option.text}
-                  </Typography>
-                }
-              />
+              <div key={option.id}>
+                <FoundationRadio value={option.id ?? ''} label={option.text ?? ''} />
+                {shouldUseV2 && option.helpInfo && <AnswerHelpButton helpInfo={option.helpInfo} />}
+              </div>
             ))}
-          </RadioGroup>
-        </Grid>
+          </FoundationRadioGroup>
+        </div>
       </Grid>
       {conditionalContent}
     </section>

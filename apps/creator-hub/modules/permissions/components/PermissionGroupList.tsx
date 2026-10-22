@@ -15,7 +15,7 @@ import {
   useMediaQuery,
 } from '@rbx/ui';
 import groupsClient from '@modules/clients/groups';
-import useCurrentOrganization from '@modules/group/hooks/useCurrentOrganization';
+import useCurrentGroup from '@modules/group/hooks/useCurrentGroup';
 import LoadError from '@modules/miscellaneous/error/LoadError';
 import { useCreatorGameopsFlags } from '@modules/player-support/flags/useCreatorGameopsFlags';
 import usePermissions from '../hooks/usePermissions';
@@ -93,7 +93,8 @@ const PermissionGroupList: FunctionComponent<PermissionGroupListProps> = ({ crea
   const { showRevokeAllButton, showConfirmationOnSave } = useUiConfig();
   const isMobile = useMediaQuery((theme) => theme.breakpoints.down('Medium'));
   const { translate, displayMessage } = useTranslationContext();
-  const { organization } = useCurrentOrganization();
+  const { group } = useCurrentGroup();
+  const groupId = group?.id;
   const universeId = entity?.type === EntityTypes.UNIVERSE ? Number.parseInt(entity.id, 10) : 0;
   const { enablePlayerSupport } = useCreatorGameopsFlags('enablePlayerSupport', { universeId });
 
@@ -128,13 +129,13 @@ const PermissionGroupList: FunctionComponent<PermissionGroupListProps> = ({ crea
 
   useEffect(() => {
     async function fetchMemberCount() {
-      const groupInfo = await groupsClient.getGroupInfo(Number(organization?.groupId));
+      const groupInfo = await groupsClient.getGroupInfo(Number(groupId));
       setMemberCount(groupInfo.memberCount ?? 0);
     }
     if (entity?.type === EntityTypes.ORGANIZATION && creator?.type === CreatorTypes.MEMBER_ROLE) {
       void fetchMemberCount();
     }
-  }, [entity?.type, creator?.type, organization]);
+  }, [entity?.type, creator?.type, groupId]);
 
   const onPermissionChange = useCallback(
     (permissionId: string, isGranted: boolean) => {

@@ -6,7 +6,7 @@ import { EmptyGrid } from '@modules/miscellaneous/components/EmptyGrid';
 import FailureView from '@modules/miscellaneous/components/FailureView/FailureView';
 import { ErrorPage } from '@modules/miscellaneous/error';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import { useUniversePermissions } from '@modules/react-query/organizations';
+import { useUniversePermissions } from '@modules/react-query/groups/resolvedPermissionsQueries';
 import SubscriptionsTable from '../components/SubscriptionsTable';
 import SubscriptionsTableEmptyState from '../components/SubscriptionsTableEmptyState';
 import { useLoadInitialSubscriptions } from '../hooks/usePaginatedSubscriptions';
@@ -45,7 +45,7 @@ function SubscriptionsTableContainer({ universeId }: Props) {
     );
   }
 
-  if (permissions?.monetizeExperience === false) {
+  if (permissions?.canMonetize === false) {
     return <ErrorPage errorCode={StatusCodes.FORBIDDEN} />;
   }
 

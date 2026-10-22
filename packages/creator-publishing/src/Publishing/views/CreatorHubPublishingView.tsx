@@ -197,6 +197,8 @@ const CreatorHubPublishingView: FunctionComponent = () => {
                 onPlaytest={noopPlaytest}
                 useCreatorHubStatusLayout
                 hideActions
+                onManageAccess={host.onManageAccess === undefined ? undefined : handleManageAccess}
+                isUnrated={configuration.isUnrated}
                 isRestricted={isRestricted}
               />
             )}

@@ -140,11 +140,12 @@ const PublishingTelemetryWrapper: FunctionComponent<TPublishingTelemetryWrapperP
     }
 
     return {
+      universeId,
       initialPublishState: publishStatusVariant,
       ageVerified: ageVerificationStatus,
       platform,
     };
-  }, [ageVerificationStatus, platform, publishStatusVariant]);
+  }, [ageVerificationStatus, platform, publishStatusVariant, universeId]);
 
   return (
     <PublishingTelemetryProvider

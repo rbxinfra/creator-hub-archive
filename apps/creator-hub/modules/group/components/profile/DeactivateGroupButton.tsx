@@ -8,7 +8,7 @@ import { creatorHub } from '@modules/miscellaneous/urls';
 import { useGroups } from '@modules/providers/groups/GroupsProvider';
 import { DeactivateGroupError } from '@modules/react-query/groups/deactivateGroupErrors';
 import { useDeactivateGroup } from '@modules/react-query/groups/groupQueries';
-import useCurrentOrganization from '../../hooks/useCurrentOrganization';
+import useCurrentGroup from '../../hooks/useCurrentGroup';
 import { OrganizationsEventName, logOrganizationsEvent } from '../../utils/eventUtils';
 import DeactivateGroupDialog, {
   type DeactivateGroupDialogCloseReason,
@@ -25,7 +25,7 @@ const DeactivateGroupButton: FunctionComponent<DeactivateGroupButtonProps> = ({
 }) => {
   const { translate } = useTranslation();
   const { unifiedLogger } = useUnifiedLoggerProvider();
-  const { permissions } = useCurrentOrganization();
+  const { isOwner } = useCurrentGroup();
   const { setCurrentGroup } = useGroups();
   const router = useRouter();
 
@@ -100,7 +100,7 @@ const DeactivateGroupButton: FunctionComponent<DeactivateGroupButtonProps> = ({
     }
   }, [deactivateGroup, groupId, router, setCurrentGroup, unifiedLogger]);
 
-  if (!permissions?.isOwner) {
+  if (!isOwner) {
     return null;
   }
 

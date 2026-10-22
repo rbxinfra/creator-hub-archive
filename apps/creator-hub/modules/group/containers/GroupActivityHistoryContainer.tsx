@@ -5,22 +5,19 @@ import { UnificationOptInModal } from '@rbx/group-management';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { CircularProgress, Typography, Grid, useMediaQuery, useTheme } from '@rbx/ui';
 import { useAuthentication } from '@modules/authentication/providers';
-import useActivityFeedStyles from '@modules/creations/activityFeed/components/ActivityFeed.styles';
 import { EmptyGrid } from '@modules/miscellaneous/components';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import GroupActivityHistory from '../components/GroupActivityHistory';
 import PermissionDeniedPage from '../components/PermissionDeniedPage';
+import useCurrentGroup from '../hooks/useCurrentGroup';
 import useCurrentOrganization from '../hooks/useCurrentOrganization';
 
 const GroupActivityHistoryContainer: FunctionComponent<PropsWithChildren> = () => {
-  const {
-    classes: { section },
-  } = useActivityFeedStyles();
-
   const { translate } = useTranslation();
-  const { organization, permissions, refreshPermission } = useCurrentOrganization();
+  const { organization } = useCurrentOrganization();
+  const { group, permissions, isOwner, refreshPermission } = useCurrentGroup();
   const { user } = useAuthentication();
-  const groupId = organization?.groupId ? Number(organization.groupId) : undefined;
+  const groupId = group?.id;
 
   const theme = useTheme();
   const isSmallScreen = useMediaQuery(theme.breakpoints.down('Small'));
@@ -45,13 +42,13 @@ const GroupActivityHistoryContainer: FunctionComponent<PropsWithChildren> = () =
         </Grid>
       ) : (
         <>
-          {groupId && user?.id && permissions?.isOwner && (
+          {groupId && user?.id && isOwner && (
             <UnificationOptInModal groupId={groupId} userId={user.id} />
           )}
-          {!permissions?.isOwner && !permissions?.canViewAuditLogs ? (
+          {!permissions?.canViewAuditLogs ? (
             <PermissionDeniedPage />
           ) : (
-            <section className={section}>
+            <section className='width-full max-width-[1200px]'>
               <Grid container>
                 {typeof organization === 'undefined' ||
                 organization === null ||

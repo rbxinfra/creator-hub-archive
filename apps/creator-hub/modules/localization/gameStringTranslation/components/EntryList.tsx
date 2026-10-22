@@ -1,5 +1,6 @@
 import type { FunctionComponent } from 'react';
 import React, { useRef, useMemo, useState } from 'react';
+import { useFlag } from '@rbx/flags';
 import {
   IconButton,
   Pagination,
@@ -12,7 +13,7 @@ import {
   Grid,
   List,
 } from '@rbx/ui';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
+import { enableSharedTranslationListComponents } from '@generated/flags/localization';
 import SharedEntryList from '../../translation/components/shared/EntryList';
 import { entryListPageSize } from '../constants';
 import type { EntryBriefInfo } from '../types';
@@ -114,12 +115,14 @@ const LegacyEntryList: FunctionComponent<React.PropsWithChildren<EntryListProps>
   );
 };
 
-// Gated by the `enableSharedTranslationListComponents` client setting: renders the shared,
+// Gated by the `enableSharedTranslationListComponents` runtime flag: renders the shared,
 // generic EntryList when on, otherwise the original local implementation.
 const EntryList: FunctionComponent<React.PropsWithChildren<EntryListProps>> = (props) => {
-  const { settings } = useSettings();
+  const { value: isSharedTranslationListComponentsEnabled } = useFlag(
+    enableSharedTranslationListComponents,
+  );
 
-  if (settings.enableSharedTranslationListComponents) {
+  if (isSharedTranslationListComponentsEnabled) {
     return (
       <SharedEntryList
         entries={props.entries}

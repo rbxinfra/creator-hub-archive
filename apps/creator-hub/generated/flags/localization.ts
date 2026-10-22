@@ -12,3 +12,18 @@ export const imageTranslationAllowlist = defineFlag({
     name: 'imageTranslationAllowlist',
     defaultValue: false,
   });
+export const enableImageTranslationEnrollment = defineFlag({
+    namespace: 'localization',
+    name: 'enableImageTranslationEnrollment',
+    defaultValue: false,
+  });
+export const enableImageTranslationListingTab = defineFlag({
+    namespace: 'localization',
+    name: 'enableImageTranslationListingTab',
+    defaultValue: false,
+  });
+export const enableSharedTranslationListComponents = defineFlag({
+    namespace: 'localization',
+    name: 'enableSharedTranslationListComponents',
+    defaultValue: false,
+  });

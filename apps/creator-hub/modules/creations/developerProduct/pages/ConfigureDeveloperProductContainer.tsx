@@ -8,7 +8,7 @@ import FailureView from '@modules/miscellaneous/components/FailureView/FailureVi
 import AccessDeniedPage from '@modules/miscellaneous/error/components/AccessDeniedPage';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { ProgressCircleLoader } from '@modules/monetization-shared/loaders';
-import { useUniversePermissions } from '@modules/react-query/organizations';
+import { useUniversePermissions } from '@modules/react-query/groups/resolvedPermissionsQueries';
 import { usePersonalizedShop } from '@modules/shops/hooks/usePersonalizedShop';
 import ConfigureDeveloperProductFormV3 from '../components/ConfigureDeveloperProductFormV3/ConfigureDeveloperProductFormV3';
 import { parseDeveloperProductConfig } from '../utils/developerProductUtils';
@@ -35,7 +35,7 @@ function ConfigureDeveloperProductContainer({ universeId, productId }: Props) {
   );
 
   const { data: { giftingTradingStatus } = {} } = useGetGiftingTradingStatus(universeId, {
-    enabled: !!permissions?.monetizeExperience,
+    enabled: !!permissions?.canMonetize,
   });
 
   const { data: managedPricingOnboardingStatus, isLoading: isLoadingManagedPricingStatus } =
@@ -56,7 +56,7 @@ function ConfigureDeveloperProductContainer({ universeId, productId }: Props) {
     return <ProgressCircleLoader />;
   }
 
-  if (permissions?.monetizeExperience === false) {
+  if (permissions?.canMonetize === false) {
     return <AccessDeniedPage />;
   }
 

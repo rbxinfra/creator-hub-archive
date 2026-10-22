@@ -7,7 +7,7 @@ import FailureView from '@modules/miscellaneous/components/FailureView/FailureVi
 import ErrorPage from '@modules/miscellaneous/error/components/ErrorPage';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { ProgressCircleLoader } from '@modules/monetization-shared/loaders';
-import { useUniversePermissions } from '@modules/react-query/organizations';
+import { useUniversePermissions } from '@modules/react-query/groups/resolvedPermissionsQueries';
 import ConfigurePromotionsForm from '../ConfigurePromotionsForm/ConfigurePromotionsForm';
 
 type Props = {
@@ -43,7 +43,7 @@ function ConfigurePassPromotionsContainer({ universeId, passId }: Props) {
     );
   }
 
-  if (permissions?.monetizeExperience === false) {
+  if (permissions?.canMonetize === false) {
     return <ErrorPage errorCode={StatusCodes.FORBIDDEN} />;
   }
 

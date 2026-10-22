@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC } from 'react';
 import React, { useCallback } from 'react';
 import { Button, CircularProgress } from '@rbx/ui';

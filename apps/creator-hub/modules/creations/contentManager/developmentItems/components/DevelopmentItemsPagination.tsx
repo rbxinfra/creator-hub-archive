@@ -89,6 +89,7 @@ const DevelopmentItemsPagination: FunctionComponent<DevelopmentItemsPaginationPr
   return (
     <div className='width-full min-width-0 scroll-x padding-top-large'>
       <TablePagination
+        paginationAriaLabel='Pagination' // TODO: fix me!
         className='!padding-x-none max-width-full [&_button:last-child]:hidden'
         firstPageLabel={labels.firstPage}
         lastPageLabel={labels.lastPage}

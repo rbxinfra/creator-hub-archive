@@ -16,18 +16,18 @@ import {
   isLimitedAnalyticsAdminMonitoringNavigationEnabled as isLimitedAnalyticsAdminMonitoringNavigationEnabledFlag,
   showVideoServiceDashboard as showVideoServiceDashboardFlag,
 } from '@generated/flags/creatorAnalytics';
-import { isUpdatedPublishingFlowEnabled as isUpdatedPublishingFlowEnabledFlag } from '@generated/flags/creatorPlatform';
 import { isLeaderboardConfigsEnabled as isLeaderboardConfigsEnabledFlag } from '@generated/flags/leaderboards';
 import { presetChatEnabled as presetChatEnabledFlag } from '@generated/flags/presetChat';
 import { useAuthentication } from '@modules/authentication/providers';
 import coreContentClient from '@modules/clients/coreContent';
+import { IXPLayers } from '@modules/clients/ixpExperiments';
 import { TransferCreatorType, TransferResourceType } from '@modules/clients/ownershipTransferApi';
 import { useAnalyticsExperiencePermissions } from '@modules/experience-analytics-shared/hooks/useAnalyticsPermissions';
 import { usePinnedDashboardsQuery } from '@modules/experience-analytics/custom-dashboards/hooks/usePinnedDashboardsQuery';
-import useQuestionnaireV2Gate from '@modules/experience-questionnaire/hooks/useQuestionnaireV2Gate';
-import useCurrentOrganization from '@modules/group/hooks/useCurrentOrganization';
+import useCurrentGroupPermissions from '@modules/group/hooks/useCurrentGroup';
 import { uninitializedUniverseId } from '@modules/miscellaneous/common';
 import { useStudioEditPlaceLauncher } from '@modules/miscellaneous/hooks';
+import useIXPParameters from '@modules/miscellaneous/hooks/useIXPParameters';
 import useStudio from '@modules/miscellaneous/hooks/useStudio';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import NavigationFeatureManager from '@modules/navigation/feature/implementations/NavigationFeatureManager';
@@ -37,9 +37,8 @@ import { useCreatorGameopsFlags } from '@modules/player-support/flags/useCreator
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
 import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
 import { useGetGroupInfo } from '@modules/react-query/groupMembers';
-import { useUniversePermissions } from '@modules/react-query/organizations';
+import { useUniversePermissions } from '@modules/react-query/groups/resolvedPermissionsQueries';
 import { useGetLatestTransfer } from '@modules/react-query/ownershipTransfer/ownershipTransferQueries';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import useSocialLinksBehavior from '@modules/social-links/hooks/useSocialLinksBehavior';
 import GameStatus from '../../game/components/GameStatus';
 import type { CreationsFeatureSettings } from '../creationsFeatureManager';
@@ -94,13 +93,11 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
   const { data: permissions } = useUniversePermissions(gameDetails?.id);
   const { user } = useAuthentication();
   const currentGroup = useCurrentGroup();
-  const { permissions: orgPermissions } = useCurrentOrganization();
-  const { shouldUseV2: shouldUseQuestionnaireV2 } = useQuestionnaireV2Gate();
+  const { permissions: groupPermissions } = useCurrentGroupPermissions();
   const {
     data: { shouldHideSocialLinksSection },
   } = useSocialLinksBehavior();
 
-  const { settings, isFetched } = useSettings();
   const creationsCustomSettings = useCreationsCustomSettings();
   const {
     isPending: isPendingAnalyticsExperiencePermissions,
@@ -152,13 +149,12 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
     ready: isLimitedAnalyticsAdminMonitoringNavigationReady,
     value: isLimitedAnalyticsAdminMonitoringNavigationEnabled,
   } = useFlag(isLimitedAnalyticsAdminMonitoringNavigationEnabledFlag);
-  const { ready: isUpdatedPublishingFlowEnabledReady, value: isUpdatedPublishingFlowEnabled } =
-    useFlag(isUpdatedPublishingFlowEnabledFlag);
   const { ready: enableEnvironmentsReady, value: enableEnvironmentsValue } =
     useFlag(enableEnvironmentsFlag);
   const { ready: showVideoServiceDashboardReady, value: showVideoServiceDashboardValue } = useFlag(
     showVideoServiceDashboardFlag,
   );
+  const { params: gameAppealsParams } = useIXPParameters(IXPLayers.CreatorHubGameAppeals);
   const { launch } = useStudioEditPlaceLauncher();
   const { data: eligibilityData } = useQuery({
     queryKey: ['coreContentBatchGetUniversePublishEligibility', gameDetails?.id ?? 0],
@@ -195,14 +191,11 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
       gameDetails?.creator?.type === 'User' && gameDetails?.creator?.id === user?.id;
     const isExperienceCreatedByCurrentGroup =
       gameDetails?.creator?.type === 'Group' && gameDetails?.creator?.id === currentGroup?.id;
-    const canManageWebhooks =
-      isExperienceCreatedByCurrentUser ||
-      (permissions != null && 'manageWebhooks' in permissions && permissions.manageWebhooks);
+    const canManageWebhooks = permissions?.canManageWebhooks === true;
     const mergedSettings =
-      (!isFetched || isPendingAnalyticsExperiencePermissions) && canConfigure !== null
+      isPendingAnalyticsExperiencePermissions && canConfigure !== null
         ? undefined
         : {
-            ...settings,
             ...creationsCustomSettings,
             ...analyticsUserPermissions,
             isAnalyticsAssistantChatEnabled:
@@ -226,21 +219,18 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
             permissions: permissions ?? null,
             canConfigureExperienceEvents:
               isExperienceCreatedByCurrentUser ||
-              orgPermissions?.canManageExperienceEvents === true,
+              groupPermissions?.canManageExperienceEvents === true,
             canManageWebhooks,
             locale,
             isExperienceCreatedByCurrentUserOrGroup:
               isExperienceCreatedByCurrentUser || isExperienceCreatedByCurrentGroup,
-            shouldUseQuestionnaireV2,
             shouldHideSocialLinksSection,
             canGetSelectEligibilityData,
-            isUpdatedPublishingFlowEnabled:
-              isUpdatedPublishingFlowEnabledReady && isUpdatedPublishingFlowEnabled,
             enableEnvironments: enableEnvironmentsReady && enableEnvironmentsValue,
+            isGameAppealsEnabled: gameAppealsParams.gameAppealsEnabled ?? false,
+            isGroupOwnedGame: gameDetails?.creator?.type === 'Group',
           };
     const filterFeatures = filterDisabledItems(allFeatures, mergedSettings);
-    const publishingFlowEnabled =
-      isUpdatedPublishingFlowEnabledReady && isUpdatedPublishingFlowEnabled;
 
     const mapFeature = (currentFeature: Feature<CreationsFeatureSettings>) => {
       switch (currentFeature.key) {
@@ -288,11 +278,11 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
       }
       feature = mapFeature(feature);
 
-      if (publishingFlowEnabled && feature.key === 'configureCategory') {
+      if (feature.key === 'configureCategory') {
         feature = { ...feature, nameKey: 'Heading.Configurations' };
       }
 
-      if (!publishingFlowEnabled || feature.key !== 'safetyCategory') {
+      if (feature.key !== 'safetyCategory') {
         return [feature];
       }
 
@@ -313,9 +303,7 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
     gameDetails,
     user?.id,
     currentGroup?.id,
-    isFetched,
     canConfigure,
-    settings,
     creationsCustomSettings,
     analyticsUserPermissions,
     isPendingAnalyticsExperiencePermissions,
@@ -339,18 +327,16 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
     enablePlayerSupport,
     isCompatible,
     permissions,
-    orgPermissions?.canManageExperienceEvents,
+    groupPermissions?.canManageExperienceEvents,
     locale,
-    shouldUseQuestionnaireV2,
     allFeatures,
     launch,
     shouldHideSocialLinksSection,
     canGetSelectEligibilityData,
     pinnedDashboardFeatures,
-    isUpdatedPublishingFlowEnabledReady,
-    isUpdatedPublishingFlowEnabled,
     enableEnvironmentsReady,
     enableEnvironmentsValue,
+    gameAppealsParams.gameAppealsEnabled,
   ]);
 
   const activeFeature = useMemo(() => {
@@ -373,10 +359,9 @@ const GameLeftNavigation: FunctionComponent<React.PropsWithChildren<GameLeftNavi
     [setExpandedItemsBySection],
   );
 
-  // Wait for settings/permissions before painting the feature tree so ungated
+  // Wait for permissions before painting the feature tree so ungated
   // items (Overview, Activity, Safety) don't flash before gated sections appear.
   const isNavLoading =
-    !isFetched ||
     isPendingAnalyticsExperiencePermissions ||
     isLoadingGame ||
     canConfigure === null ||

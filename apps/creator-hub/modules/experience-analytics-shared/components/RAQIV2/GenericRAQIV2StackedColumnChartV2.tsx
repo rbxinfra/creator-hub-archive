@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC } from 'react';
 import { useEffect, useMemo } from 'react';
 import { ChartStyleMode, ColumnChart, SeriesDataTypes } from '@rbx/analytics-ui';

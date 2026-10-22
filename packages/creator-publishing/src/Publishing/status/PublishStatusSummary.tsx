@@ -32,7 +32,7 @@ type TPublishStatusSummaryProps = {
   onManageAccess?: VoidFunction;
   /** Ready to test hides Manage access only while unrated. Content May Vary is rated. */
   isUnrated?: boolean;
-  /** Hides playtest/edit/copy buttons, Creator Hub overflow menu, and Manage. */
+  /** Hides playtest/edit/copy and the Creator Hub overflow menu. Manage access stays up when passed. */
   hideActions?: boolean;
   /** Creator Hub only: the experience was sequestered for a policy violation. */
   isRestricted?: boolean;
@@ -259,7 +259,7 @@ const PublishStatusSummary: FunctionComponent<TPublishStatusSummaryProps> = ({
           )}
         </div>
 
-        {!hideActions && !useCreatorHubStatusLayout && (isPrivate || experienceUrl) && (
+        {!hideActions && !useCreatorHubStatusLayout && (
           <div className='flex gap-small'>
             {isPrivate ? (
               <>
@@ -278,35 +278,42 @@ const PublishStatusSummary: FunctionComponent<TPublishStatusSummaryProps> = ({
               </>
             ) : (
               <>
-                <Button
-                  type='button'
-                  variant='Standard'
-                  size='XSmall'
-                  className='min-width-[118px] max-width-full shrink-0'
-                  icon={
-                    hasCopiedExperienceUrl ? 'icon-filled-circle-check' : 'icon-regular-chain-link'
-                  }
-                  aria-label={
-                    hasCopiedExperienceUrl
-                      ? copiedLabel
-                      : `${translateWithNamespace(ControlsNamespace, 'Action.Copy')} ${experienceUrl}`
-                  }
-                  onClick={handleCopyExperienceUrl}>
-                  <span className='inline-grid max-width-full'>
-                    <span
-                      aria-hidden={!hasCopiedExperienceUrl}
-                      className={clsx('text-truncate-end', !hasCopiedExperienceUrl && 'invisible')}
-                      style={{ gridArea: '1 / 1' }}>
-                      {copiedLabel}
+                {experienceUrl && (
+                  <Button
+                    type='button'
+                    variant='Standard'
+                    size='XSmall'
+                    className='min-width-[118px] max-width-full shrink-0'
+                    icon={
+                      hasCopiedExperienceUrl
+                        ? 'icon-filled-circle-check'
+                        : 'icon-regular-chain-link'
+                    }
+                    aria-label={
+                      hasCopiedExperienceUrl
+                        ? copiedLabel
+                        : `${translateWithNamespace(ControlsNamespace, 'Action.Copy')} ${experienceUrl}`
+                    }
+                    onClick={handleCopyExperienceUrl}>
+                    <span className='inline-grid max-width-full'>
+                      <span
+                        aria-hidden={!hasCopiedExperienceUrl}
+                        className={clsx(
+                          'text-truncate-end',
+                          !hasCopiedExperienceUrl && 'invisible',
+                        )}
+                        style={{ gridArea: '1 / 1' }}>
+                        {copiedLabel}
+                      </span>
+                      <span
+                        aria-hidden={hasCopiedExperienceUrl}
+                        className={clsx('text-truncate-end', hasCopiedExperienceUrl && 'invisible')}
+                        style={{ gridArea: '1 / 1' }}>
+                        {copyGameLinkLabel}
+                      </span>
                     </span>
-                    <span
-                      aria-hidden={hasCopiedExperienceUrl}
-                      className={clsx('text-truncate-end', hasCopiedExperienceUrl && 'invisible')}
-                      style={{ gridArea: '1 / 1' }}>
-                      {copyGameLinkLabel}
-                    </span>
-                  </span>
-                </Button>
+                  </Button>
+                )}
                 <Button type='button' variant='Standard' size='XSmall' onClick={onEditDetails}>
                   {editDetailsLabel}
                 </Button>
@@ -315,10 +322,7 @@ const PublishStatusSummary: FunctionComponent<TPublishStatusSummaryProps> = ({
           </div>
         )}
       </div>
-      {!hideActions &&
-      useCreatorHubStatusLayout &&
-      onManageAccess !== undefined &&
-      !(isPrivate && isUnrated) ? (
+      {useCreatorHubStatusLayout && onManageAccess !== undefined && !(isPrivate && isUnrated) ? (
         <Button type='button' variant='Standard' size='Medium' onClick={onManageAccess}>
           <Translate translationKey='Action.ManageAccess' namespace={PublishingNamespace} />
         </Button>

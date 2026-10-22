@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react';
+import { type KeyboardEvent, useCallback, useMemo, useState } from 'react';
 import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
@@ -7,6 +7,22 @@ import { useSelectOnboardingAccountType } from '../../hooks/useCreatorWalletsApi
 import { OnboardingAccountType } from '../../types/creatorWalletsApi';
 import AccountTypeOption from './AccountTypeOption';
 import OnboardingStepLayout from './OnboardingStepLayout';
+
+type SelectableAccountType =
+  | typeof OnboardingAccountType.SoleProprietor
+  | typeof OnboardingAccountType.IncorporatedCompany;
+
+const ACCOUNT_TYPE_ORDER: readonly SelectableAccountType[] = [
+  OnboardingAccountType.SoleProprietor,
+  OnboardingAccountType.IncorporatedCompany,
+];
+
+const ARROW_KEY_STEPS: Partial<Record<string, number>> = {
+  ArrowDown: 1,
+  ArrowRight: 1,
+  ArrowUp: -1,
+  ArrowLeft: -1,
+};
 
 interface AccountTypeStepProps {
   onContinue: () => void;
@@ -61,10 +77,43 @@ const AccountTypeStep = ({ onContinue, onCancel }: AccountTypeStepProps) => {
     }),
     [tPendingTranslation],
   );
+  const [selectedAccountType, setSelectedAccountType] = useState<SelectableAccountType>(
+    OnboardingAccountType.SoleProprietor,
+  );
   const { mutate } = selectAccountType;
   const handleContinue = useCallback(() => {
-    mutate({ accountType: OnboardingAccountType.SoleProprietor }, { onSuccess: onContinue });
-  }, [mutate, onContinue]);
+    if (selectedAccountType !== OnboardingAccountType.SoleProprietor) {
+      return;
+    }
+    mutate({ accountType: selectedAccountType }, { onSuccess: onContinue });
+  }, [mutate, onContinue, selectedAccountType]);
+
+  const selectSoleProprietor = useCallback(
+    () => setSelectedAccountType(OnboardingAccountType.SoleProprietor),
+    [],
+  );
+  const selectIncorporatedCompany = useCallback(
+    () => setSelectedAccountType(OnboardingAccountType.IncorporatedCompany),
+    [],
+  );
+
+  const handleOptionKeyDown = useCallback(
+    (event: KeyboardEvent<HTMLDivElement>) => {
+      const step = ARROW_KEY_STEPS[event.key];
+      if (step === undefined || event.altKey || event.ctrlKey || event.metaKey) {
+        return;
+      }
+      event.preventDefault();
+      const currentIndex = ACCOUNT_TYPE_ORDER.indexOf(selectedAccountType);
+      const nextIndex =
+        (currentIndex + step + ACCOUNT_TYPE_ORDER.length) % ACCOUNT_TYPE_ORDER.length;
+      setSelectedAccountType(ACCOUNT_TYPE_ORDER[nextIndex]);
+      const options =
+        event.currentTarget.parentElement?.querySelectorAll<HTMLElement>('[role="radio"]');
+      options?.[nextIndex]?.focus();
+    },
+    [selectedAccountType],
+  );
 
   return (
     <OnboardingStepLayout
@@ -72,6 +121,7 @@ const AccountTypeStep = ({ onContinue, onCancel }: AccountTypeStepProps) => {
       description={copy.description}
       onContinue={handleContinue}
       onCancel={onCancel}
+      isContinueDisabled={selectedAccountType !== OnboardingAccountType.SoleProprietor}
       isContinueLoading={selectAccountType.isPending}
       hasError={selectAccountType.isError}>
       <div role='radiogroup' aria-label={copy.title} className='flex flex-col gap-xxlarge'>
@@ -80,15 +130,19 @@ const AccountTypeStep = ({ onContinue, onCancel }: AccountTypeStepProps) => {
           badgeLabel={copy.availableNow}
           label={copy.soleProprietor}
           description={copy.soleProprietorDescription}
-          isSelected
+          isSelected={selectedAccountType === OnboardingAccountType.SoleProprietor}
+          onSelect={selectSoleProprietor}
+          onKeyDown={handleOptionKeyDown}
         />
         <AccountTypeOption
           icon='icon-regular-three-people'
           badgeLabel={copy.comingSoon}
           label={copy.incorporatedCompany}
           description={copy.incorporatedCompanyDescription}
-          isSelected={false}
-          isDisabled
+          isSelected={selectedAccountType === OnboardingAccountType.IncorporatedCompany}
+          isAvailable={false}
+          onSelect={selectIncorporatedCompany}
+          onKeyDown={handleOptionKeyDown}
         />
       </div>
     </OnboardingStepLayout>

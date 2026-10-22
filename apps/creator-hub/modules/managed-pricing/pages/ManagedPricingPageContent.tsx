@@ -9,7 +9,7 @@ import { ProgressCircleLoader } from '@modules/monetization-shared/loaders';
 import GenericTabbedPageLayout, {
   type TabConfig,
 } from '@modules/monetization-shared/tabs/GenericTabbedPageLayout';
-import { useUniversePermissions } from '@modules/react-query/organizations';
+import { useUniversePermissions } from '@modules/react-query/groups/resolvedPermissionsQueries';
 import ManagedPricingPromotionBanner from '../banners/ManagedPricingPromotionBanner';
 import { useHasSeenManagedPricing } from '../common/useHasSeenManagedPricing';
 import { isManagedPricingAvailable } from '../hooks/useIsManagedPricingAvailable';
@@ -69,8 +69,7 @@ function ManagedPricingPageContent({ universeId }: { universeId: number }) {
     );
   }
 
-  const hasPermission =
-    permissions?.monetizeExperience === true || permissions?.viewAnalytics === true;
+  const hasPermission = permissions?.canMonetize === true || permissions?.canViewAnalytics === true;
   if (permissions !== undefined && !hasPermission) {
     return <AccessDeniedPage />;
   }

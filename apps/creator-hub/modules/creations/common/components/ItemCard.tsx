@@ -1,15 +1,10 @@
 import type { FunctionComponent } from 'react';
 import React, { useMemo, useEffect, useState, useRef } from 'react';
 import { useRouter } from 'next/router';
-import { useFlag } from '@rbx/flags';
 import { useTranslation } from '@rbx/intl';
 import type { ReturnPolicy } from '@rbx/thumbnails';
 import { Grid, Typography } from '@rbx/ui';
-import { enableReachStatusBadge } from '@generated/flags/creatorGameops';
-import {
-  CreatorHubCreationsPermissionParameters,
-  IXPLayers,
-} from '@modules/clients/ixpExperiments';
+import { IXPLayers } from '@modules/clients/ixpExperiments';
 import {
   Item as ItemType,
   itemTypeToThumbnailType,
@@ -62,21 +57,8 @@ const ItemCard: FunctionComponent<React.PropsWithChildren<ItemCardProps>> = ({
   const router = useRouter();
   const { enabledItemTypesMetadata } = useEnabledIecItemTypes();
   const {
-    params: {
-      [CreatorHubCreationsPermissionParameters.EnableNewBadgePattern]: enableNewBadgePattern,
-      [CreatorHubCreationsPermissionParameters.EnableAtRiskAnnotationOnExperiences]:
-        enableAtRiskAnnotation,
-      enableAudiencesReplacement,
-    },
-    isFetched: isCreationsPermissionIxpFetched,
+    params: { enableAudiencesReplacement },
   } = useIXPParameters(IXPLayers.CreatorHubCreationsPermission);
-  // The react-compiler analyzer throws an internal Invariant (InferMutationAliasingEffects) on the
-  // line below (pre-existing, from #13796 / CSGO-1946), crashing check:ci for any PR that edits this
-  // file. Suppress until the analyzer bug is fixed.
-  const showNewBadgePattern = isCreationsPermissionIxpFetched && enableNewBadgePattern === true;
-  const { ready: isReachStatusBadgeFlagReady, value: isReachStatusBadgeEnabled } =
-    useFlag(enableReachStatusBadge);
-  const showReachStatusBadge = isReachStatusBadgeFlagReady && isReachStatusBadgeEnabled;
   const shouldRenderStatusBadge =
     item.itemType === ItemType.Game &&
     (enableAudiencesReplacement === true
@@ -148,24 +130,7 @@ const ItemCard: FunctionComponent<React.PropsWithChildren<ItemCardProps>> = ({
   const itemCardDescription = (
     <div className={itemCardInfoContainer}>
       {shouldRenderStatusBadge && (
-        <ItemCardCoreContentStatus
-          universeId={item.universeId ?? 0}
-          contentMaturity={item.ageRecommendation?.contentMaturity}
-          isActive={item.isActive ?? false}
-          isLoading={isLoading}
-          releaseStatus={item.releaseStatus}
-          isFriendsOnly={item.isFriendsOnly}
-          audiences={item.audiences}
-          creatorType={item.creatorType}
-          coreContentEligibility={item.coreContentEligibility}
-          enableAtRiskAnnotation={enableAtRiskAnnotation === true}
-          useNewBadgePattern={showNewBadgePattern}
-          enableReachStatusBadge={showReachStatusBadge}
-          ageRecommendation={item.ageRecommendation?.minimumAge ?? null}
-          isSequestered={item.isSequestered}
-          isDiscoveryBlocked={item.isDiscoveryBlocked}
-          reachStatus={item.reachStatus}
-        />
+        <ItemCardCoreContentStatus isLoading={isLoading} reachStatus={item.reachStatus} />
       )}
 
       {/* Spacer between status pill and title — kept separate from the badge

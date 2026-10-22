@@ -2,7 +2,7 @@
 import type { FunctionComponent } from 'react';
 import React from 'react';
 import { Checkbox as FoundationCheckbox } from '@rbx/foundation-ui';
-import { Checkbox, FormControlLabel, Grid, Typography } from '@rbx/ui';
+import { Grid } from '@rbx/ui';
 import type { Question, Section } from '../clients/experienceQuestionnaire';
 import QuestionnaireSubSectionContainer from '../containers/QuestionnaireSubSectionContainer';
 import QuestionnaireSubSectionContainerV2 from '../containers/QuestionnaireSubSectionContainerV2';
@@ -99,129 +99,64 @@ const QuestionnaireCheckbox: FunctionComponent<
     ]);
   };
 
-  const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    if (event.target.checked) {
-      onUpdateAnswerCheckBox(question.id, [...answers, event.target.name]);
-    } else {
-      onUpdateAnswerCheckBox(
-        question.id,
-        answers.filter((singleAnswer) => singleAnswer !== event.target.name),
-      );
-    }
-  };
+  const SubSectionContainer = shouldUseV2
+    ? QuestionnaireSubSectionContainerV2
+    : QuestionnaireSubSectionContainer;
 
-  if (shouldUseV2) {
-    return (
-      <section>
-        <Grid container direction='column'>
-          <QuestionLabel questionText={question.text} helpInfo={question.helpInfo}>
-            {error && <QuestionnaireRequiredText translationKey='Message.MustChooseOption' />}
-          </QuestionLabel>
-          <div className='flex flex-col gap-small margin-top-small'>
-            {question.options.map((option) => (
-              <div key={option.id}>
-                <FoundationCheckbox
-                  label={option.text ?? ''}
-                  size='Medium'
-                  placement='Start'
-                  isChecked={answers && option.id ? answers.includes(option.id) : false}
-                  onCheckedChange={(checked) => {
-                    if (checked) {
-                      onUpdateAnswerCheckBox(question.id, [...answers, option.id ?? '']);
-                    } else {
-                      onUpdateAnswerCheckBox(
-                        question.id,
-                        answers.filter((singleAnswer) => singleAnswer !== option.id),
-                      );
-                    }
-                  }}
-                />
-                {option.helpInfo && <AnswerHelpButton helpInfo={option.helpInfo} />}
-              </div>
-            ))}
-          </div>
-        </Grid>
-        {childQuestions.length > 0 &&
-          childQuestions.map((childQuestion) => (
-            <QuestionComponent
-              key={childQuestion.id}
-              validatedAnswers={validatedAnswers}
-              errors={errors}
-              question={childQuestion}
-              updateAnswer={updateAnswer}
-              depth={depth + 1}
-              isSubQuestion
-            />
-          ))}
-        {childSections.length > 0 &&
-          childSections.map((childSection) => {
-            return (
-              <QuestionnaireSubSectionContainerV2
-                validatedAnswers={validatedAnswers}
-                errors={errors}
-                updateAnswer={updateAnswer}
-                section={childSection}
-                depth={depth + 1}
-                key={childSection.id}
-                questionComponent={QuestionComponent}
-              />
-            );
-          })}
-      </section>
-    );
-  }
-
+  // V1 and V2 share the Foundation controls. V1 keeps its own sub-section container and, as
+  // before, doesn't show per-option help buttons.
   return (
     <section>
       <Grid container direction='column'>
         <QuestionLabel questionText={question.text} helpInfo={question.helpInfo}>
           {error && <QuestionnaireRequiredText translationKey='Message.MustChooseOption' />}
         </QuestionLabel>
-        {question.options.map((option) => (
-          <FormControlLabel
-            key={option.id}
-            value={option.id}
-            control={
-              <Checkbox
-                checked={answers && option.id ? answers.includes(option.id) : false}
-                onChange={handleChange}
-                name={option.id}
+        <div className='flex flex-col gap-small margin-top-small'>
+          {question.options.map((option) => (
+            <div key={option.id}>
+              <FoundationCheckbox
+                label={option.text ?? ''}
+                size='Medium'
+                placement='Start'
+                isChecked={answers && option.id ? answers.includes(option.id) : false}
+                onCheckedChange={(checked) => {
+                  if (checked) {
+                    onUpdateAnswerCheckBox(question.id, [...answers, option.id ?? '']);
+                  } else {
+                    onUpdateAnswerCheckBox(
+                      question.id,
+                      answers.filter((singleAnswer) => singleAnswer !== option.id),
+                    );
+                  }
+                }}
               />
-            }
-            label={
-              <Typography variant='body1' color='primary'>
-                {option.text}
-              </Typography>
-            }
-          />
-        ))}
+              {shouldUseV2 && option.helpInfo && <AnswerHelpButton helpInfo={option.helpInfo} />}
+            </div>
+          ))}
+        </div>
       </Grid>
-      {childQuestions.length > 0 &&
-        childQuestions.map((childQuestion) => (
-          <QuestionComponent
-            key={childQuestion.id}
-            validatedAnswers={validatedAnswers}
-            errors={errors}
-            question={childQuestion}
-            updateAnswer={updateAnswer}
-            depth={depth + 1}
-            isSubQuestion
-          />
-        ))}
-      {childSections.length > 0 &&
-        childSections.map((childSection) => {
-          return (
-            <QuestionnaireSubSectionContainer
-              validatedAnswers={validatedAnswers}
-              errors={errors}
-              updateAnswer={updateAnswer}
-              section={childSection}
-              depth={depth + 1}
-              key={childSection.id}
-              questionComponent={QuestionComponent}
-            />
-          );
-        })}
+      {childQuestions.map((childQuestion) => (
+        <QuestionComponent
+          key={childQuestion.id}
+          validatedAnswers={validatedAnswers}
+          errors={errors}
+          question={childQuestion}
+          updateAnswer={updateAnswer}
+          depth={depth + 1}
+          isSubQuestion
+        />
+      ))}
+      {childSections.map((childSection) => (
+        <SubSectionContainer
+          validatedAnswers={validatedAnswers}
+          errors={errors}
+          updateAnswer={updateAnswer}
+          section={childSection}
+          depth={depth + 1}
+          key={childSection.id}
+          questionComponent={QuestionComponent}
+        />
+      ))}
     </section>
   );
 };

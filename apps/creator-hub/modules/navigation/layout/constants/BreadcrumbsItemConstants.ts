@@ -36,8 +36,6 @@ export type BreadcrumbItemDetails = {
 export type getDisplayNameParams = {
   translate: (key: string, args?: { [key: string]: string }) => string;
   itemType?: Item;
-  enableQuestionnaireV2?: boolean;
-  isUpdatedPublishingFlowEnabled?: boolean;
   pathname?: string;
   itemName?: string;
 };
@@ -742,14 +740,8 @@ export const RouterParseItemToBreadcrumbItemDetails: { [key: string]: Breadcrumb
     },
   },
   'experience-questionnaire': {
-    displayName: ({ translate, enableQuestionnaireV2, isUpdatedPublishingFlowEnabled }) => {
-      let key = 'Heading.ExperienceQuestionnaire';
-      if (isUpdatedPublishingFlowEnabled) {
-        key = 'Heading.ContentRating';
-      } else if (enableQuestionnaireV2) {
-        key = 'Heading.ContentRatings';
-      }
-      return createNameWithTranslate({ key }, translate);
+    displayName: ({ translate }) => {
+      return createNameWithTranslate({ key: 'Heading.ContentRating' }, translate);
     },
     breadcrumbType: BreadcrumbItemType.Questionnaire,
   },
@@ -1040,6 +1032,21 @@ export const RouterParseItemToBreadcrumbItemDetails: { [key: string]: Breadcrumb
       return creatorHub.dashboard.getAntiCheatUrl(Number(getLinkPathParams.baseId));
     },
   },
+  'issues-and-appeals': {
+    displayName: ({ translate }) => {
+      return createNameWithTranslate({ key: 'Heading.IssuesAndAppeals' }, translate);
+    },
+    breadcrumbType: BreadcrumbItemType.IssuesAndAppeals,
+    getLinkPath: (getLinkPathParams) => {
+      return creatorHub.dashboard.getIssuesAndAppealsUrl(Number(getLinkPathParams.baseId));
+    },
+  },
+  '[violationId]': {
+    // The details page registers the issue type through useBreadcrumbRegistration.
+    displayName: () => '',
+    breadcrumbType: BreadcrumbItemType.GameViolation,
+    withId: true,
+  },
   add: {
     displayName: ({ translate }) => {
       return createNameWithTranslate({ key: 'Heading.AddUsersToBan' }, translate);
@@ -1153,47 +1160,26 @@ export const RouterParseItemToBreadcrumbItemDetails: { [key: string]: Breadcrumb
     breadcrumbType: BreadcrumbItemType.GameDetails,
   },
   'content-rating': {
-    displayName: ({ translate, enableQuestionnaireV2, isUpdatedPublishingFlowEnabled }) => {
-      let key = 'Heading.ExperienceQuestionnaire';
-      if (isUpdatedPublishingFlowEnabled) {
-        key = 'Heading.ContentRating';
-      } else if (enableQuestionnaireV2) {
-        key = 'Heading.ContentRatings';
-      }
-      return createNameWithTranslate({ key }, translate);
+    displayName: ({ translate }) => {
+      return createNameWithTranslate({ key: 'Heading.ContentRating' }, translate);
     },
     breadcrumbType: BreadcrumbItemType.ContentRating,
   },
   'advanced-settings': {
-    displayName: ({ translate, isUpdatedPublishingFlowEnabled }) => {
-      return createNameWithTranslate(
-        {
-          key: isUpdatedPublishingFlowEnabled
-            ? 'Heading.AdvancedSettings'
-            : 'Heading.AccessSettings',
-        },
-        translate,
-      );
+    displayName: ({ translate }) => {
+      return createNameWithTranslate({ key: 'Heading.AdvancedSettings' }, translate);
     },
     breadcrumbType: BreadcrumbItemType.AdvancedSettings,
   },
   'game-join': {
-    displayName: ({ translate, isUpdatedPublishingFlowEnabled }) => {
-      return createNameWithTranslate(
-        {
-          key: isUpdatedPublishingFlowEnabled ? 'Heading.AdvancedSettings' : 'Heading.GameAccess',
-        },
-        translate,
-      );
+    displayName: ({ translate }) => {
+      return createNameWithTranslate({ key: 'Heading.AdvancedSettings' }, translate);
     },
     breadcrumbType: BreadcrumbItemType.GameJoin,
   },
   'manage-audience': {
-    displayName: ({ translate, isUpdatedPublishingFlowEnabled }) => {
-      return createNameWithTranslate(
-        { key: isUpdatedPublishingFlowEnabled ? 'Heading.ManageAudience' : 'Heading.Publishing' },
-        translate,
-      );
+    displayName: ({ translate }) => {
+      return createNameWithTranslate({ key: 'Heading.ManageAudience' }, translate);
     },
     breadcrumbType: BreadcrumbItemType.Publishing,
   },

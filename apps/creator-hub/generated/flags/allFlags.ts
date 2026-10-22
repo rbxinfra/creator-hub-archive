@@ -821,16 +821,6 @@ export const generatedFlags = [
       },
     },
     {
-      flag: creatorGameopsFlags.enableReachStatusBadge,
-      metadata: {
-        namespace: 'creator-gameops',
-        name: 'enableReachStatusBadge',
-        defaultValue: false,
-        valueType: 'boolean',
-        contextType: 'static',
-      },
-    },
-    {
       flag: creatorGameopsFlags.enablePlayerSupportArchive,
       metadata: {
         namespace: 'creator-gameops',
@@ -865,16 +855,6 @@ export const generatedFlags = [
       metadata: {
         namespace: 'creator-gameops',
         name: 'enableEarlyTestersUserOwnedGame',
-        defaultValue: false,
-        valueType: 'boolean',
-        contextType: 'static',
-      },
-    },
-    {
-      flag: creatorPlatformFlags.isUpdatedPublishingFlowEnabled,
-      metadata: {
-        namespace: 'creator-platform',
-        name: 'isUpdatedPublishingFlowEnabled',
         defaultValue: false,
         valueType: 'boolean',
         contextType: 'static',
@@ -1165,6 +1145,36 @@ export const generatedFlags = [
       metadata: {
         namespace: 'localization',
         name: 'imageTranslationAllowlist',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
+      flag: localizationFlags.enableImageTranslationEnrollment,
+      metadata: {
+        namespace: 'localization',
+        name: 'enableImageTranslationEnrollment',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
+      flag: localizationFlags.enableImageTranslationListingTab,
+      metadata: {
+        namespace: 'localization',
+        name: 'enableImageTranslationListingTab',
+        defaultValue: false,
+        valueType: 'boolean',
+        contextType: 'static',
+      },
+    },
+    {
+      flag: localizationFlags.enableSharedTranslationListComponents,
+      metadata: {
+        namespace: 'localization',
+        name: 'enableSharedTranslationListComponents',
         defaultValue: false,
         valueType: 'boolean',
         contextType: 'static',

@@ -1,3 +1,5 @@
+'use memo';
+
 import { useState, useCallback } from 'react';
 import gamesClient from '@modules/clients/games';
 import useRAQIV2TranslationDependencies from '@modules/experience-analytics-shared/hooks/useRAQIV2TranslationDependencies';

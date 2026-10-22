@@ -68,27 +68,21 @@ type CSSStyleValue = string | number | undefined;
 type CSSStyleRule = Record<string, CSSStyleValue>;
 export type WebViewLoadingStyleMap = Record<string, CSSStyleRule>;
 export interface WebViewLoadingStyleOptions {
-  lightColor?: string;
-  darkColor?: string;
+  lightColor: string;
+  darkColor: string;
 }
 
-export function getWebViewLoadingStyles({
-  lightColor,
-  darkColor,
-}: WebViewLoadingStyleOptions = {}): WebViewLoadingStyleMap {
+export function getWebViewLoadingStyles(
+  options?: WebViewLoadingStyleOptions,
+): WebViewLoadingStyleMap {
   return {
     '.studio-webview &': {
       height: '100vh',
       position: 'fixed',
       width: '100vw',
-    },
-    '.dark-theme.studio-webview &': {
-      backgroundColor: '#191A1F',
-      color: darkColor,
-    },
-    '.light-theme.studio-webview &': {
-      backgroundColor: '#FFFFFF',
-      color: lightColor,
+      backgroundColor: 'light-dark(#FFFFFF, #191A1F)',
+      color:
+        options == null ? undefined : `light-dark(${options.lightColor}, ${options.darkColor})`,
     },
   };
 }

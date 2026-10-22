@@ -11,7 +11,6 @@ import { usePassId } from '@modules/monetization-shared/route/usePassId';
 import { useUniverseId } from '@modules/monetization-shared/route/useUniverseId';
 import Features from '@modules/navigation/leftNavigation/components/Features';
 import useLeftNavigationStyles from '@modules/navigation/leftNavigation/components/LeftNavigation.styles';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import { FROM_SHOP } from '@modules/shops/constants';
 import AssociatedItemStatus from '../../../associatedItems/components/AssociatedItemStatus';
 import { useCurrentPass } from '../../contexts/PassContext';
@@ -28,7 +27,6 @@ const getReturnToShopLink = (universeId: number) =>
 const PassItemLeftNavigation = () => {
   const { translate } = useTranslation();
   const router = useRouter();
-  const { settings } = useSettings();
   const { classes: styles } = useLeftNavigationStyles();
   const { passPromotionsStatus } = useCurrentPass();
 
@@ -43,7 +41,7 @@ const PassItemLeftNavigation = () => {
   const features = useMemo(
     () =>
       getCurrentFeatures
-        .filter((feature) => feature.isEnabledOnSettings?.(settings) ?? true)
+        .filter((feature) => feature.isEnabledOnSettings?.() ?? true)
         .map((feature) => {
           if (feature.getExternalPath) {
             return {
@@ -53,7 +51,7 @@ const PassItemLeftNavigation = () => {
           }
           return feature;
         }),
-    [getCurrentFeatures, passId, settings],
+    [getCurrentFeatures, passId],
   );
 
   const passFeatures = useMemo(

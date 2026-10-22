@@ -1,4 +1,4 @@
-import type { OrganizationPermissions } from '@modules/clients/organizationApi';
+import type { GroupResolvedPermissions } from '@modules/clients/groupResolvedPermissions';
 
 export type RevShareAccess = {
   canView: boolean;
@@ -11,10 +11,9 @@ export const FULL_REV_SHARE_ACCESS: RevShareAccess = {
 };
 
 export const resolveRevShareAccess = (
-  permissions: OrganizationPermissions | null | undefined,
+  permissions: GroupResolvedPermissions | null | undefined,
 ): RevShareAccess => {
-  const canManage =
-    permissions?.isOwner === true || permissions?.canConfigureRevenueDetails === true;
+  const canManage = permissions?.canConfigurePayouts === true;
   const canView = canManage || permissions?.canViewRevenueDetails === true;
   return { canView, canManage };
 };

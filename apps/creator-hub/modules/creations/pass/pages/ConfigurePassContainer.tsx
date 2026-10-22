@@ -6,7 +6,7 @@ import AccessDeniedPage from '@modules/miscellaneous/error/components/AccessDeni
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useMonetizationFlags } from '@modules/monetization-shared/flags/useMonetizationFlags';
 import { ProgressCircleLoader } from '@modules/monetization-shared/loaders';
-import { useUniversePermissions } from '@modules/react-query/organizations';
+import { useUniversePermissions } from '@modules/react-query/groups/resolvedPermissionsQueries';
 import { usePersonalizedShop } from '@modules/shops/hooks/usePersonalizedShop';
 import { useGetShopFeatureEligibility } from '@modules/shops/queries/useGetShopFeatureEligibility';
 import ConfigurePassForm from '../components/ConfigurePassForm/ConfigurePassForm';
@@ -69,7 +69,7 @@ const ConfigurePassContainer = ({ universeId, passId, pageType }: Props) => {
     );
   }
 
-  if (permissions?.monetizeExperience === false) {
+  if (permissions?.canMonetize === false) {
     return <AccessDeniedPage />;
   }
 

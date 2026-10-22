@@ -1,3 +1,5 @@
+'use memo';
+
 import { type FC, useMemo } from 'react';
 import {
   getFilterBarDimensionForRAQIV2Dimension,

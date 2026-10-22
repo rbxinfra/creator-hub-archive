@@ -16,6 +16,7 @@ export interface ChipsInputProps {
   allowSpacesInValues?: boolean;
   onReject?: (value: string, reason: 'duplicate' | 'empty') => void;
   chipAppearance?: FilterChipAppearance;
+  className?: string;
 }
 
 interface ChipsInputForm {
@@ -61,6 +62,7 @@ const ChipsInput: FC<ChipsInputProps> = ({
   allowSpacesInValues = false,
   onReject,
   chipAppearance = 'standard',
+  className,
 }) => {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const { control, getValues, setValue } = useForm<ChipsInputForm>({
@@ -155,7 +157,7 @@ const ChipsInput: FC<ChipsInputProps> = ({
   );
 
   return (
-    <div className='width-full' onPointerDown={handlePointerDown}>
+    <div className={`width-full ${className ?? ''}`} onPointerDown={handlePointerDown}>
       <TextInput
         ref={setInputRef}
         name={field.name}

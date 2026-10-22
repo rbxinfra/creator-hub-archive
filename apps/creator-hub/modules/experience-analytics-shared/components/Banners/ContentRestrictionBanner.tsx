@@ -1,3 +1,5 @@
+'use memo';
+
 import { getProductionCreatorHubUrl } from '@rbx/env-utils';
 import { useTranslation } from '@rbx/intl';
 import { Alert, Link, Typography } from '@rbx/ui';

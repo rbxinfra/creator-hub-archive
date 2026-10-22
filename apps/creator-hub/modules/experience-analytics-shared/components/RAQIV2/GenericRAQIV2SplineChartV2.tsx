@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC } from 'react';
 import { useCallback, useEffect, useMemo } from 'react';
 import type { LineRange } from '@rbx/analytics-ui';

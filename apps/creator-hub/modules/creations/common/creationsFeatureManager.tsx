@@ -1,5 +1,3 @@
-/* oxlint-disable typescript/prefer-nullish-coalescing -- this file inherits master's `||` defaults for `boolean | undefined` setting chains; flipping every site to `??` would change semantics. Justified per file-level rather than annotating each site. */
-import type { ResolvedUniversePermissionsResponse } from '@rbx/client-organizations-service-api/v1';
 import type { Locale } from '@rbx/intl';
 import { OpenInNewIcon } from '@rbx/ui';
 import {
@@ -37,6 +35,8 @@ import {
   analyticsUserAcquisitionNavigationItem,
   analyticsAlertsNavigationItem,
 } from '@modules/charts-generic/constants/analyticsNavigationItems';
+/* oxlint-disable typescript/prefer-nullish-coalescing -- this file inherits master's `||` defaults for `boolean | undefined` setting chains; flipping every site to `??` would change semantics. Justified per file-level rather than annotating each site. */
+import type { UniversePermissions } from '@modules/clients/universePermissions';
 import AnalyticsNavigationNewBadge from '@modules/experience-analytics-shared/components/AnalyticsNavigationNewBadge';
 import ExploreModeNewChip from '@modules/experience-analytics-shared/components/ExploreModeNewChip';
 import type { AnalyticsExperiencePermissions } from '@modules/experience-analytics-shared/hooks/useAnalyticsPermissions';
@@ -47,36 +47,34 @@ import { www } from '@modules/miscellaneous/urls';
 import NavigationFeatureManager from '@modules/navigation/feature/implementations/NavigationFeatureManager';
 import type Feature from '@modules/navigation/feature/interfaces/Feature';
 import PlayerSupportNewChip from '@modules/player-support/components/PlayerSupportNewChip';
-import type { TSettings } from '@modules/settings/SettingsProvider/settingsHelpers';
 import PersonalizedShopsNewChip from '@modules/shops/components/PersonalizedShopsNewChip';
 import AnalyticsPageNewChip from './components/AnalyticsPageNewChip';
 import type CreationsCustomSettings from './interfaces/CreationsCustomSettings';
 
 const { getSponsorExperienceUrl } = www;
-export type CreationsFeatureSettings = TSettings &
-  CreationsCustomSettings & {
-    canConfigure: boolean;
-    canConfigureExperienceEvents: boolean;
-    isStudioCompatible: boolean;
-    permissions: ResolvedUniversePermissionsResponse | null;
-    canManageWebhooks: boolean;
-    locale: Locale | null;
-    shouldUseQuestionnaireV2?: boolean;
-    shouldHideSocialLinksSection: boolean;
-    canGetSelectEligibilityData: boolean;
-    isClientSessionsEnabled: boolean;
-    enablePlayerSupport: boolean;
-    isAnalyticsAssistantChatEnabled: boolean;
-    isLeaderboardConfigsEnabled: boolean;
-    isPresetChatEnabled: boolean;
-    showVideoServiceDashboard: boolean;
-    isJourneysEnabled: boolean;
-    canViewMonitoringNavigation: boolean;
-    isOwnershipTransferTarget: boolean;
-    isUpdatedPublishingFlowEnabled: boolean;
-    enableEnvironments: boolean;
-    isEnhancedAntiCheatEnabled: boolean;
-  } & Pick<
+export type CreationsFeatureSettings = CreationsCustomSettings & {
+  canConfigure: boolean;
+  canConfigureExperienceEvents: boolean;
+  isStudioCompatible: boolean;
+  permissions: UniversePermissions | null;
+  canManageWebhooks: boolean;
+  locale: Locale | null;
+  shouldHideSocialLinksSection: boolean;
+  canGetSelectEligibilityData: boolean;
+  isClientSessionsEnabled: boolean;
+  enablePlayerSupport: boolean;
+  isAnalyticsAssistantChatEnabled: boolean;
+  isLeaderboardConfigsEnabled: boolean;
+  isPresetChatEnabled: boolean;
+  showVideoServiceDashboard: boolean;
+  isJourneysEnabled: boolean;
+  canViewMonitoringNavigation: boolean;
+  isOwnershipTransferTarget: boolean;
+  enableEnvironments: boolean;
+  isEnhancedAntiCheatEnabled: boolean;
+  isGameAppealsEnabled: boolean;
+  isGroupOwnedGame: boolean;
+} & Pick<
     AnalyticsExperiencePermissions,
     'userCanViewAnalyticsForUniverse' | 'userCanManageAnalyticsAlertForUniverse'
   >;
@@ -121,22 +119,17 @@ const publishingFeature: Feature<CreationsFeatureSettings> = {
   key: 'publishing',
   nameKey: 'Heading.ManageAudience',
   path: '/manage-audience',
-  isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
-    (settings?.canConfigure ?? false) && (settings?.isUpdatedPublishingFlowEnabled ?? false),
+  isEnabledOnSettings: (settings?: CreationsFeatureSettings) => settings?.canConfigure ?? false,
 };
 
 // Settings
-
-const canViewAudienceReach = (settings?: CreationsFeatureSettings) =>
-  (settings?.userCanViewAnalyticsForUniverse ?? false) || (settings?.permissions?.publish ?? false);
 
 const gameDetailsFeature: Feature<CreationsFeatureSettings> = {
   key: 'gameDetails',
   nameKey: 'Heading.GameDetails',
   path: '/game-details',
   sectionTitleKey: 'Heading.Settings',
-  isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
-    (settings?.canConfigure ?? false) && (settings?.isUpdatedPublishingFlowEnabled ?? false),
+  isEnabledOnSettings: (settings?: CreationsFeatureSettings) => settings?.canConfigure ?? false,
 };
 
 const contentRatingFeature: Feature<CreationsFeatureSettings> = {
@@ -145,9 +138,7 @@ const contentRatingFeature: Feature<CreationsFeatureSettings> = {
   path: '/content-rating',
   sectionTitleKey: 'Heading.Settings',
   isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
-    process.env.buildTarget !== 'luobu' &&
-    (settings?.canConfigure ?? false) &&
-    (settings?.isUpdatedPublishingFlowEnabled ?? false),
+    process.env.buildTarget !== 'luobu' && (settings?.canConfigure ?? false),
 };
 
 const gameJoinFeature: Feature<CreationsFeatureSettings> = {
@@ -156,20 +147,10 @@ const gameJoinFeature: Feature<CreationsFeatureSettings> = {
   path: '/advanced-settings',
   sectionTitleKey: 'Heading.Settings',
   isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
-    process.env.buildTarget !== 'luobu' &&
-    (settings?.canConfigure ?? false) &&
-    (settings?.isUpdatedPublishingFlowEnabled ?? false),
+    process.env.buildTarget !== 'luobu' && (settings?.canConfigure ?? false),
 };
 
 // Content
-
-const contentSettingsFeature: Feature<CreationsFeatureSettings> = {
-  key: 'contentSettings',
-  nameKey: 'Heading.ContentSettings',
-  path: '/configure',
-  sectionTitleKey: 'Heading.Content',
-  isEnabledOnSettings: (settings?: CreationsFeatureSettings) => settings?.canConfigure ?? false,
-};
 
 const placesFeature: Feature<CreationsFeatureSettings> = {
   key: 'places',
@@ -223,17 +204,6 @@ const playerSupportFeature: Feature<CreationsFeatureSettings> = {
 };
 
 // Access
-
-const accessFeature: Feature<CreationsFeatureSettings> = {
-  key: 'access',
-  nameKey: 'Heading.AccessSettings',
-  path: '/access',
-  sectionTitleKey: 'Heading.Access',
-  isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
-    process.env.buildTarget !== 'luobu' &&
-    (settings?.canConfigure ?? false) &&
-    !(settings?.isUpdatedPublishingFlowEnabled ?? false),
-};
 
 const communicationSettingsFeature: Feature<CreationsFeatureSettings> = {
   key: 'communication-settings',
@@ -325,7 +295,7 @@ const leaderboardFeature: Feature<CreationsFeatureSettings> = {
   sectionTitleKey: 'Heading.Access',
   isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
     process.env.buildTarget !== 'luobu' &&
-    (settings?.permissions?.publish ?? false) &&
+    (settings?.permissions?.canPublish ?? false) &&
     (settings?.isLeaderboardConfigsEnabled ?? false),
 };
 
@@ -336,30 +306,6 @@ const extendedServicesUnlockFeature: Feature<CreationsFeatureSettings> = {
   sectionTitleKey: 'Heading.Access',
   isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
     process.env.buildTarget !== 'luobu' && (settings?.canConfigure ?? false),
-};
-
-const experienceQuestionnaireFeature: Feature<CreationsFeatureSettings> = {
-  key: 'experienceQuestionnaire',
-  nameKey: 'Heading.ExperienceQuestionnaire',
-  path: '/experience-questionnaire',
-  sectionTitleKey: 'Heading.Access',
-  isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
-    process.env.buildTarget !== 'luobu' &&
-    (settings?.canConfigure ?? false) &&
-    !settings?.shouldUseQuestionnaireV2 &&
-    !(settings?.isUpdatedPublishingFlowEnabled ?? false),
-};
-
-const maturityAndComplianceFeature: Feature<CreationsFeatureSettings> = {
-  key: 'maturityAndCompliance',
-  nameKey: 'Heading.MaturityAndComplianceQuestionnaireV2',
-  path: '/experience-questionnaire',
-  sectionTitleKey: 'Heading.Access',
-  isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
-    process.env.buildTarget !== 'luobu' &&
-    (settings?.canConfigure ?? false) &&
-    (settings?.shouldUseQuestionnaireV2 ?? false) &&
-    !(settings?.isUpdatedPublishingFlowEnabled ?? false),
 };
 
 const feedbackFeature: Feature<CreationsFeatureSettings> = {
@@ -545,8 +491,8 @@ const monetizationManagedPricingFeature: Feature<CreationsFeatureSettings> = {
   path: '/monetization/managed-pricing',
   sectionTitleKey: 'Heading.Monetization',
   isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
-    (((settings?.permissions?.monetizeExperience ?? false) ||
-      (settings?.permissions?.viewAnalytics ?? false)) &&
+    (((settings?.permissions?.canMonetize ?? false) ||
+      (settings?.permissions?.canViewAnalytics ?? false)) &&
       settings?.isManagedPricingEnabled) ??
     false,
   adornment: <ManagedPricingNewChip />,
@@ -558,7 +504,7 @@ const monetizationPersonalizedShopFeature: Feature<CreationsFeatureSettings> = {
   path: '/monetization/shop',
   sectionTitleKey: 'Heading.Monetization',
   isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
-    (settings?.permissions?.monetizeExperience || settings?.permissions?.viewAnalytics) ?? false,
+    (settings?.permissions?.canMonetize || settings?.permissions?.canViewAnalytics) ?? false,
   adornment: <PersonalizedShopsNewChip />,
 };
 
@@ -569,7 +515,7 @@ const monetizationDeveloperProductsFeature: Feature<CreationsFeatureSettings> = 
   subPath: '/monetization/developer-products/external-purchase-settings',
   sectionTitleKey: 'Heading.Monetization',
   isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
-    (settings?.permissions?.monetizeExperience ?? false) ||
+    (settings?.permissions?.canMonetize ?? false) ||
     (settings?.userCanViewAnalyticsForUniverse ?? false),
 };
 
@@ -579,7 +525,7 @@ const monetizationGamePassesFeature: Feature<CreationsFeatureSettings> = {
   path: '/monetization/passes',
   sectionTitleKey: 'Heading.Monetization',
   isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
-    (settings?.permissions?.monetizeExperience ?? false) ||
+    (settings?.permissions?.canMonetize ?? false) ||
     (settings?.userCanViewAnalyticsForUniverse ?? false),
 };
 
@@ -589,7 +535,7 @@ const monetizationAvatarItemsFeature: Feature<CreationsFeatureSettings> = {
   path: '/monetization/avatar-items',
   sectionTitleKey: 'Heading.Monetization',
   isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
-    (settings?.permissions?.monetizeExperience ?? false) ||
+    (settings?.permissions?.canMonetize ?? false) ||
     (settings?.userCanViewAnalyticsForUniverse ?? false),
 };
 
@@ -607,7 +553,7 @@ const monetizationSubscriptionsFeature: Feature<CreationsFeatureSettings> = {
   path: '/monetization/subscriptions',
   sectionTitleKey: 'Heading.Monetization',
   isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
-    (settings?.permissions?.monetizeExperience ?? false) ||
+    (settings?.permissions?.canMonetize ?? false) ||
     (settings?.userCanViewAnalyticsForUniverse ?? false),
   adornment: <SubscriptionsNewChip />,
 };
@@ -799,6 +745,17 @@ const safetyCollaboratorsFeature: Feature<CreationsFeatureSettings> = {
   sectionTitleKey: 'Heading.Safety',
 };
 
+// Game appeals are only for group-owned games so far.
+const issuesAndAppealsFeature: Feature<CreationsFeatureSettings> = {
+  key: 'issuesAndAppeals',
+  nameKey: 'Heading.IssuesAndAppeals',
+  path: '/safety/issues-and-appeals',
+  altMatchPaths: [/\/safety\/issues-and-appeals\/[^/]+$/],
+  sectionTitleKey: 'Heading.Safety',
+  isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
+    (settings?.isGameAppealsEnabled ?? false) && (settings?.isGroupOwnedGame ?? false),
+};
+
 // ============= V2 Nav Layout ========================================
 // Overview
 creationsFeatureManager.addFeature(overviewFeature);
@@ -817,13 +774,6 @@ const topLevelSettingsFeature: Feature<CreationsFeatureSettings> = {
 creationsFeatureManager.addFeature(topLevelSettingsFeature);
 
 // Configure
-const contentSettingsFeatureV2 = {
-  ...contentSettingsFeature,
-  nameKey: 'Heading.Settings',
-  isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
-    (settings?.canConfigure ?? false) && !(settings?.isUpdatedPublishingFlowEnabled ?? false),
-};
-
 const chatCategoryFeature: Feature<CreationsFeatureSettings> = {
   key: 'chat',
   nameKey: 'Heading.Chat',
@@ -836,7 +786,6 @@ const configureCategoryFeature: Feature<CreationsFeatureSettings> = {
   key: 'configureCategory',
   nameKey: 'Heading.Configure',
   subFeatures: [
-    contentSettingsFeatureV2,
     placesFeature,
     chatCategoryFeature,
     environmentsFeature,
@@ -851,8 +800,6 @@ const configureCategoryFeature: Feature<CreationsFeatureSettings> = {
     dataStoresManagerFeature,
     leaderboardFeature,
     extendedServicesUnlockFeature,
-    experienceQuestionnaireFeature,
-    maturityAndComplianceFeature,
   ],
   isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
     configureCategoryFeature.subFeatures
@@ -976,22 +923,12 @@ creationsFeatureManager.addFeature(monitorCategoryFeature);
 creationsFeatureManager.addFeature(activityFeedFeature);
 
 // Audience
-const reachFeature: Feature<CreationsFeatureSettings> = {
-  key: 'reach',
-  nameKey: 'Heading.Reach',
-  path: '/audience-reach',
-  isEnabledOnSettings: (settings) =>
-    !(settings?.isUpdatedPublishingFlowEnabled ?? false) && canViewAudienceReach(settings),
-};
-
 const audienceCategoryFeature: Feature<CreationsFeatureSettings> = {
   key: 'audienceCategory',
   nameKey: 'Heading.Audience',
   subFeatures: [
-    reachFeature,
     feedbackFeature,
     playerSupportFeature,
-    accessFeature,
     communicationSettingsFeature,
     localizationFeature,
     gameJoinFeature,
@@ -1046,7 +983,13 @@ creationsFeatureManager.addFeature(engagementCategoryFeature);
 const safetyFeature: Feature<CreationsFeatureSettings> = {
   key: 'safetyCategory',
   nameKey: 'Heading.Safety',
-  subFeatures: [safetyOverviewFeature, bansFeature, antiCheatFeature, safetyCollaboratorsFeature],
+  subFeatures: [
+    safetyOverviewFeature,
+    bansFeature,
+    antiCheatFeature,
+    safetyCollaboratorsFeature,
+    issuesAndAppealsFeature,
+  ],
   isEnabledOnSettings: (settings?: CreationsFeatureSettings) =>
     safetyFeature.subFeatures
       ? isSomeSubFeaturesEnabled(safetyFeature.subFeatures, settings)

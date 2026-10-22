@@ -1,3 +1,5 @@
+'use memo';
+
 import { type FC, useCallback } from 'react';
 import GenericTablePagination, {
   unknownDueToCursorBasedPagination,

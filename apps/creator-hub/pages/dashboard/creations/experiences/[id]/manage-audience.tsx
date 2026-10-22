@@ -14,7 +14,6 @@ import type {
 import { useFlag } from '@rbx/flags';
 import { Translate } from '@rbx/intl';
 import { enableEarlyTestersUserOwnedGame } from '@generated/flags/creatorGameops';
-import { isUpdatedPublishingFlowEnabled } from '@generated/flags/creatorPlatform';
 import { enableGroupGameEarlyTesters } from '@generated/flags/groups';
 import { openChangeAccessDialog } from '@modules/audience-reach/v2/components/ChangeAccessDialog';
 import AudienceReachV3Container from '@modules/audience-reach/v3/components/AudienceReachV3Container';
@@ -194,7 +193,6 @@ const PublishingPage: NextLayoutPage = () => {
 
 PublishingPage.getPageLayout = (page: ReactNode) =>
   getCreationsPageLayout(page, {
-    flag: isUpdatedPublishingFlowEnabled,
     title: (
       <Translate
         translationKey='Heading.ManageAudience'

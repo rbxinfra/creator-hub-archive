@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC } from 'react';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import type { SingleLineSeries, YAxisConfig } from '@rbx/analytics-ui';

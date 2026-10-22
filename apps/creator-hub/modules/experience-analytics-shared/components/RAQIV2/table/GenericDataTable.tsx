@@ -1,3 +1,5 @@
+'use memo';
+
 import React, { useMemo, useCallback, useState } from 'react';
 import type { GenericTablePaginationSpec } from '@modules/charts-generic/tables/GenericTablePagination';
 import GenericTableV2 from '@modules/charts-generic/tables/GenericTableV2';

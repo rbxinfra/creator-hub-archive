@@ -1,3 +1,5 @@
+'use memo';
+
 import RecommendedEventsLiveStatsClientProvider from '@modules/experience-analytics-shared/context/RecommendedEventsLiveStatsClientProvider';
 import FunnelsPageContent from './FunnelsPageContent';
 

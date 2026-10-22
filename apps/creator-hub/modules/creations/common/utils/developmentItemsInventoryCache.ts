@@ -31,6 +31,11 @@ type CachedDevelopmentItemsInventoryItem = CachedDevelopmentItem & {
   state?: 'Active' | 'Archived';
 };
 
+type CachedDevelopmentItemsInventoryPage = {
+  items: CachedDevelopmentItemsInventoryItem[];
+  nextPageToken?: string;
+};
+
 type DevelopmentItemServerMetadata = {
   description?: string | null;
   name?: string;
@@ -479,6 +484,39 @@ export const reconcileDevelopmentItemsInventoryUploads = (
     (left, right) => (right.updated?.getTime() ?? 0) - (left.updated?.getTime() ?? 0),
   );
   return [...optimisticItems, ...items];
+};
+
+/**
+ * Sets an archived or restored item's new state on every cached inventory page, so it leaves its
+ * current list. Search can return the old state for a short while after the change, so the pages
+ * refetch the next time they're shown instead of right away.
+ */
+export const cacheDevelopmentItemArchiveState = (
+  queryClient: QueryClient,
+  {
+    assetId,
+    state,
+  }: {
+    assetId: number;
+    state: NonNullable<CachedDevelopmentItemsInventoryItem['state']>;
+  },
+): void => {
+  queryClient.setQueriesData<CachedDevelopmentItemsInventoryPage>(
+    { queryKey: DEVELOPMENT_ITEMS_INVENTORY_QUERY_KEY },
+    (cachedPage) =>
+      cachedPage == null
+        ? cachedPage
+        : {
+            ...cachedPage,
+            items: cachedPage.items.map((item) =>
+              item.assetId === assetId ? { ...item, state } : item,
+            ),
+          },
+  );
+  void queryClient.invalidateQueries({
+    queryKey: DEVELOPMENT_ITEMS_INVENTORY_QUERY_KEY,
+    refetchType: 'none',
+  });
 };
 
 export const reconcileDeveloperItemDetailsMetadata = <

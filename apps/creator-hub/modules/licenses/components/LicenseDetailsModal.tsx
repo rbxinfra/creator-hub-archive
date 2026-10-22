@@ -28,7 +28,6 @@ import { getMaturityRatingLabel } from '@modules/ip/license-manager/utils/maturi
 import { getDurationRangeLabel } from '@modules/ip/license-manager/utils/timeLimitedLicense';
 import { Link, PageLoading } from '@modules/miscellaneous/components';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import { LICENSE_APPLY_HREF, type LicenseRequestCancelReturnToValue } from '../urls';
 import { getCreatorEarningsRequirementText } from '../utils/creatorEarningsRequirementText';
 import { formatRoyaltyRate } from '../utils/format';
@@ -159,7 +158,6 @@ const LicenseDetailsModal: FunctionComponent<LicenseDetailsModalProps> = ({
   const { tPendingTranslation } = useTranslationWrapper(translation);
   const { classes } = useStyles();
   const { logEvent } = useLicenseManagerLogger();
-  const { isFetched } = useSettings();
   const licenseRequirementsLabel = tPendingTranslation(
     'License requirements',
     'Section heading for the requirements a creator must meet to request a license.',
@@ -181,7 +179,7 @@ const LicenseDetailsModal: FunctionComponent<LicenseDetailsModalProps> = ({
     return null;
   }
 
-  if (!isFetched || !isInGameSalesLicensingFlagReady || !isAvatarItemLicensingFlagReady) {
+  if (!isInGameSalesLicensingFlagReady || !isAvatarItemLicensingFlagReady) {
     return <PageLoading />;
   }
 

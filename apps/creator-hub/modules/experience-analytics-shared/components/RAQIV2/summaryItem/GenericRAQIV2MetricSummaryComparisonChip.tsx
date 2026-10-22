@@ -1,8 +1,10 @@
+'use memo';
+
 import type { FC } from 'react';
 import { useCallback, useMemo } from 'react';
 import ComparisonChip from '@modules/charts-generic/charts/ComparisonChip';
 import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLoggerProvider';
-import useDebouncedFunction from '@modules/miscellaneous/hooks/useDebouncedFunction';
+import { useDebouncedFunction } from '@modules/miscellaneous/hooks/useDebouncedFunction';
 import getAnalyticsMetricDisplayConfig from '../../../constants/AnalyticsMetricDisplayConfig';
 import type { RAQIV2PredefinedSummaryItemKey } from '../../../constants/RAQIV2PredefinedSummaryItemConfig';
 import RAQIV2PredefinedSummaryItemConfig from '../../../constants/RAQIV2PredefinedSummaryItemConfig';

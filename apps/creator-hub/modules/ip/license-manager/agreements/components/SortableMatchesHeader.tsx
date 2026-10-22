@@ -8,7 +8,6 @@ import { TableCell, TableSortLabel } from '@rbx/ui';
 interface SortableMatchesHeaderProps {
   label: string;
   sortKey: AgreementCandidateIndexSortBy;
-  sortingEnabled: boolean;
   activeSortBy?: AgreementCandidateIndexSortBy;
   sortDirection?: AgreementCandidateIndexSortDirection;
   onSort?: (sortBy: AgreementCandidateIndexSortBy) => void;
@@ -17,12 +16,11 @@ interface SortableMatchesHeaderProps {
 const SortableMatchesHeader = ({
   label,
   sortKey,
-  sortingEnabled,
   activeSortBy,
   sortDirection,
   onSort,
 }: SortableMatchesHeaderProps) => {
-  if (!sortingEnabled || !onSort) {
+  if (!onSort) {
     return <TableCell>{label}</TableCell>;
   }
 

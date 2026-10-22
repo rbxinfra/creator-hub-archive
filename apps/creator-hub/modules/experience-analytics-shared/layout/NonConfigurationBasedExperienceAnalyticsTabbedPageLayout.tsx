@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC, ReactElement } from 'react';
 import type { FormattedText } from '@modules/analytics-translations/types';
 import { useExperienceAnalyticsGameDetails } from '../context/ExperienceAnalyticsGameDetailsProvider';

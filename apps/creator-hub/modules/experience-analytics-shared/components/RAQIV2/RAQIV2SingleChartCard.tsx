@@ -1,3 +1,5 @@
+'use memo';
+
 import type { ComponentProps, ReactNode } from 'react';
 import { SingleChartCardContainer, type SingleChartCardContainerProps } from '@rbx/analytics-ui';
 import type { TSystemBannerProps } from '@rbx/foundation-ui';

@@ -247,6 +247,8 @@ function useSummaryRowColumnCapacity(): {
   readonly ref: (element: HTMLElement | null) => void;
   readonly columnCapacity: number;
 } {
+  'use memo';
+
   const rowRef = useRef<HTMLElement | null>(null);
   const [columnCapacity, setColumnCapacity] = useState(0);
 
@@ -287,6 +289,8 @@ function useSummaryRowColumnCapacity(): {
 }
 
 function useStableChartContext(chartContext: RAQIV2ChartContext): RAQIV2ChartContext {
+  'use memo';
+
   const fingerprint = chartContextFingerprint(chartContext);
   const [stableChartContext, setStableChartContext] = useState<{
     readonly fingerprint: string;
@@ -299,6 +303,8 @@ function useStableChartContext(chartContext: RAQIV2ChartContext): RAQIV2ChartCon
 }
 
 function useLatestRef<T>(value: T): { current: T } {
+  'use memo';
+
   const ref = useRef(value);
   useLayoutEffect(() => {
     ref.current = value;
@@ -409,6 +415,8 @@ function createCanvasSelectionStore(): CanvasSelectionStore {
 const CanvasSelectionStoreContext = createContext<CanvasSelectionStore | null>(null);
 
 function useCanvasTileIsSelected(tile: SelectedCanvasTile): boolean {
+  'use memo';
+
   const store = useContext(CanvasSelectionStoreContext);
   if (!store) {
     throw new Error('CanvasSelectionStoreContext is missing');
@@ -454,27 +462,35 @@ const getResizeActionForDrag = (
 const SummaryCardAddPlaceholder: FC<{
   readonly label: string;
   readonly onClick: () => void;
-}> = ({ label, onClick }) => (
-  <Button
-    variant='Utility'
-    size='XSmall'
-    aria-label={label}
-    onClick={onClick}
-    className='flex-col items-start [&>span>span]:!padding-none'
-    style={summaryAddPlaceholderStyle}>
-    <span className='flex flex-col items-start gap-small'>
-      <span className='text-body-large'>{label}</span>
-      <span
-        aria-hidden='true'
-        className='bg-action-standard content-action-standard'
-        style={summaryAddPlaceholderIconStyle}>
-        <Icon name='icon-filled-plus-large' size='Medium' />
-      </span>
-    </span>
-  </Button>
-);
+}> = ({ label, onClick }) => {
+  'use memo';
 
-const SummaryCardSkeleton: FC = () => <div aria-hidden='true' style={summarySkeletonStyle} />;
+  return (
+    <Button
+      variant='Utility'
+      size='XSmall'
+      aria-label={label}
+      onClick={onClick}
+      className='flex-col items-start [&>span>span]:!padding-none'
+      style={summaryAddPlaceholderStyle}>
+      <span className='flex flex-col items-start gap-small'>
+        <span className='text-body-large'>{label}</span>
+        <span
+          aria-hidden='true'
+          className='bg-action-standard content-action-standard'
+          style={summaryAddPlaceholderIconStyle}>
+          <Icon name='icon-filled-plus-large' size='Medium' />
+        </span>
+      </span>
+    </Button>
+  );
+};
+
+const SummaryCardSkeleton: FC = () => {
+  'use memo';
+
+  return <div aria-hidden='true' style={summarySkeletonStyle} />;
+};
 
 type SummaryAddTrailerProps = {
   readonly configuredCount: number;
@@ -490,6 +506,8 @@ const SummaryAddTrailer: FC<SummaryAddTrailerProps> = ({
   onAddPlaceholder,
   addPlaceholderLabel,
 }) => {
+  'use memo';
+
   const { maxSummaryCardsPerDashboard } = useCustomDashboardLimits();
   const { addPlaceholderAllowed, skeletonCount } = getSummaryTrailerCounts(
     configuredCount,
@@ -518,6 +536,8 @@ const DroppableChartSkeleton: FC<{
   readonly isActiveDropTarget: boolean;
   readonly layoutStyle?: CSSProperties;
 }> = ({ id, isActiveDropTarget, layoutStyle }) => {
+  'use memo';
+
   const { ref } = useDroppable({
     id,
     collisionDetector: closestCenter,
@@ -537,9 +557,11 @@ const DroppableChartSkeleton: FC<{
   );
 };
 
-const ChartSkeleton: FC<{ readonly layoutStyle?: CSSProperties }> = ({ layoutStyle }) => (
-  <div aria-hidden='true' className={styles.chartSkeleton} style={layoutStyle} />
-);
+const ChartSkeleton: FC<{ readonly layoutStyle?: CSSProperties }> = ({ layoutStyle }) => {
+  'use memo';
+
+  return <div aria-hidden='true' className={styles.chartSkeleton} style={layoutStyle} />;
+};
 
 type ChartAddPlaceholderCardProps = {
   readonly onAddPlaceholder: () => void;
@@ -563,6 +585,8 @@ const ChartAddPlaceholderCard: FC<ChartAddPlaceholderCardProps> = ({
   isActiveDropTarget = false,
   layoutStyle,
 }) => {
+  'use memo';
+
   const headlineId = useId();
   const descriptionId = useId();
   const { ref } = useDroppable({
@@ -626,20 +650,24 @@ const ChartAddRowAffordance: FC<
   addChartLearnMoreLabel,
   addChartButtonLabel,
   isNarrowViewport,
-}) => (
-  <>
-    <ChartAddPlaceholderCard
-      onAddPlaceholder={onAddPlaceholder}
-      illustrationLabel={illustrationLabel}
-      addChartHeadline={addChartHeadline}
-      addChartDescription={addChartDescription}
-      addChartLearnMoreLabel={addChartLearnMoreLabel}
-      addChartButtonLabel={addChartButtonLabel}
-      layoutStyle={isNarrowViewport ? chartFullWidthCellStyle : chartHalfWidthCellStyle}
-    />
-    {isNarrowViewport ? null : <ChartSkeleton layoutStyle={chartHalfWidthCellStyle} />}
-  </>
-);
+}) => {
+  'use memo';
+
+  return (
+    <>
+      <ChartAddPlaceholderCard
+        onAddPlaceholder={onAddPlaceholder}
+        illustrationLabel={illustrationLabel}
+        addChartHeadline={addChartHeadline}
+        addChartDescription={addChartDescription}
+        addChartLearnMoreLabel={addChartLearnMoreLabel}
+        addChartButtonLabel={addChartButtonLabel}
+        layoutStyle={isNarrowViewport ? chartFullWidthCellStyle : chartHalfWidthCellStyle}
+      />
+      {isNarrowViewport ? null : <ChartSkeleton layoutStyle={chartHalfWidthCellStyle} />}
+    </>
+  );
+};
 
 type ChartCanvasEmptyStateProps = ChartAddPlaceholderCardProps & {
   readonly sectionLabel: string;
@@ -666,22 +694,26 @@ const ChartCanvasEmptyState: FC<ChartCanvasEmptyStateProps> = ({
   addChartButtonLabel,
   sectionLabel,
   isNarrowViewport,
-}) => (
-  <section
-    aria-label={sectionLabel}
-    className='width-full'
-    style={buildRowGridStyle(isNarrowViewport ? 1 : 2)}>
-    <ChartAddPlaceholderCard
-      onAddPlaceholder={onAddPlaceholder}
-      illustrationLabel={illustrationLabel}
-      addChartHeadline={addChartHeadline}
-      addChartDescription={addChartDescription}
-      addChartLearnMoreLabel={addChartLearnMoreLabel}
-      addChartButtonLabel={addChartButtonLabel}
-    />
-    {isNarrowViewport ? null : <ChartSkeleton />}
-  </section>
-);
+}) => {
+  'use memo';
+
+  return (
+    <section
+      aria-label={sectionLabel}
+      className='width-full'
+      style={buildRowGridStyle(isNarrowViewport ? 1 : 2)}>
+      <ChartAddPlaceholderCard
+        onAddPlaceholder={onAddPlaceholder}
+        illustrationLabel={illustrationLabel}
+        addChartHeadline={addChartHeadline}
+        addChartDescription={addChartDescription}
+        addChartLearnMoreLabel={addChartLearnMoreLabel}
+        addChartButtonLabel={addChartButtonLabel}
+      />
+      {isNarrowViewport ? null : <ChartSkeleton />}
+    </section>
+  );
+};
 
 /**
  * Editor tile chrome.
@@ -714,6 +746,8 @@ const TileEditMenu: FC<{
   onRemove,
   variant = 'inline',
 }) => {
+  'use memo';
+
   const [open, setOpen] = useState(false);
   const isSummaryVariant = variant === 'summary';
 
@@ -810,6 +844,8 @@ const SummaryCardMountInner: FC<SummaryCardMountProps> = ({
   onDuplicate,
   onRemove,
 }) => {
+  'use memo';
+
   const unavailableValue = useDashboardSummaryUnavailableValue();
   const issues = getDashboardControlIssuesForComponent(
     entry.component,
@@ -893,6 +929,8 @@ const SummaryCardMountInner: FC<SummaryCardMountProps> = ({
 const SummaryCardMount = memo(SummaryCardMountInner);
 
 const SelectableSummaryCardMount: FC<Omit<SummaryCardMountProps, 'isSelected'>> = (props) => {
+  'use memo';
+
   const isSelected = useCanvasTileIsSelected({
     type: 'SummaryCard',
     tileId: props.entry.tileId,
@@ -968,6 +1006,8 @@ const ChartTileMountInner: FC<ChartTileMountProps> = ({
   onDuplicate,
   onRemove,
 }) => {
+  'use memo';
+
   const renderableEntry = useMemo(
     () => getRenderableChartEntry(entry, chartContext),
     [chartContext, entry],
@@ -1085,6 +1125,8 @@ const ChartTileMountInner: FC<ChartTileMountProps> = ({
 const ChartTileMount = memo(ChartTileMountInner);
 
 const SelectableChartTileMount: FC<Omit<ChartTileMountProps, 'isSelected'>> = (props) => {
+  'use memo';
+
   const isSelected = useCanvasTileIsSelected({
     type: 'Chart',
     tileId: props.entry.tileId,
@@ -1095,6 +1137,8 @@ const SelectableChartTileMount: FC<Omit<ChartTileMountProps, 'isSelected'>> = (p
 const ChartTilePreviewProxy: FC<{
   readonly tile: CustomDashboardChartRow['tiles'][number];
 }> = ({ tile }) => {
+  'use memo';
+
   const title = tile.title?.trim();
   return (
     <div className={styles.chartPreviewTile} aria-hidden='true'>
@@ -1111,41 +1155,47 @@ const ChartTilePreviewProxy: FC<{
 const ChartDragPreviewOverlay: FC<{
   readonly rows: ReadonlyArray<CustomDashboardChartRow>;
   readonly activeTileId: TileId;
-}> = ({ rows, activeTileId }) => (
-  <div className={styles.chartDragPreviewOverlay} aria-hidden='true'>
-    {rows.map((row, rowIndex) => {
-      const tiles = getChartRowTiles(row);
-      const columnCount = getChartRowColumnCount(row);
-      const placeholders = Math.max(
-        columnCount - tiles.length,
-        tiles.length === 0 ? columnCount : 0,
-      );
-      return (
-        <div
-          // eslint-disable-next-line react/no-array-index-key -- overlay rows are render-only preview geometry
-          key={`chart-drag-preview-row-${rowIndex}`}
-          data-raqi-layout='preview-row'
-          className={
-            columnCount === 1 ? styles.chartPreviewRowSingleColumn : styles.chartPreviewRowTwoColumn
-          }>
-          {tiles.map((tile) =>
-            tile.tileId === activeTileId ? (
-              <ChartTilePreviewProxy key={tile.tileId} tile={tile} />
-            ) : (
-              <div key={tile.tileId} className={styles.chartPreviewSpacer} />
-            ),
-          )}
-          {Array.from({ length: placeholders }, (_, placeholderIndex) => (
-            <div
-              key={`chart-drag-preview-spacer-${placeholderIndex}`}
-              className={styles.chartPreviewSpacer}
-            />
-          ))}
-        </div>
-      );
-    })}
-  </div>
-);
+}> = ({ rows, activeTileId }) => {
+  'use memo';
+
+  return (
+    <div className={styles.chartDragPreviewOverlay} aria-hidden='true'>
+      {rows.map((row, rowIndex) => {
+        const tiles = getChartRowTiles(row);
+        const columnCount = getChartRowColumnCount(row);
+        const placeholders = Math.max(
+          columnCount - tiles.length,
+          tiles.length === 0 ? columnCount : 0,
+        );
+        return (
+          <div
+            // eslint-disable-next-line react/no-array-index-key -- overlay rows are render-only preview geometry
+            key={`chart-drag-preview-row-${rowIndex}`}
+            data-raqi-layout='preview-row'
+            className={
+              columnCount === 1
+                ? styles.chartPreviewRowSingleColumn
+                : styles.chartPreviewRowTwoColumn
+            }>
+            {tiles.map((tile) =>
+              tile.tileId === activeTileId ? (
+                <ChartTilePreviewProxy key={tile.tileId} tile={tile} />
+              ) : (
+                <div key={tile.tileId} className={styles.chartPreviewSpacer} />
+              ),
+            )}
+            {Array.from({ length: placeholders }, (_, placeholderIndex) => (
+              <div
+                key={`chart-drag-preview-spacer-${placeholderIndex}`}
+                className={styles.chartPreviewSpacer}
+              />
+            ))}
+          </div>
+        );
+      })}
+    </div>
+  );
+};
 
 type DashboardCanvasBodyProps = {
   readonly pageConfig: CreatorAnalyticsUntabbedPageConfig;
@@ -1192,6 +1242,8 @@ const DashboardCanvasBodyInner: FC<DashboardCanvasBodyProps> = ({
   onRemoveSummaryCard,
   onRemoveChart,
 }) => {
+  'use memo';
+
   const t = useEditPageTranslations();
   const { chartContext: rawChartContext } = useRAQIV2PredefinedSurfaceControlsBundle(pageConfig);
   const chartContext = useStableChartContext(rawChartContext);
@@ -1377,6 +1429,8 @@ const EditPageCanvas: FC<EditPageCanvasProps> = ({
   onUndo,
   onRedo,
 }) => {
+  'use memo';
+
   const t = useEditPageTranslations();
   const isNarrowViewport = useIsCustomDashboardNarrowViewport();
   const limits = useCustomDashboardLimits();

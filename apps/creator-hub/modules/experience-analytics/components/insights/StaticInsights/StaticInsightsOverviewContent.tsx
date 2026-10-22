@@ -1,3 +1,5 @@
+'use memo';
+
 import type { ReactElement } from 'react';
 import React, { useMemo } from 'react';
 import { withTranslation } from '@rbx/intl';

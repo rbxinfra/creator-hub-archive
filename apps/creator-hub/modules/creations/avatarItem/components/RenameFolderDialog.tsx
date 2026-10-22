@@ -1,15 +1,16 @@
 import type { FunctionComponent } from 'react';
 import React, { useCallback, useState } from 'react';
-import { useTranslation } from '@rbx/intl';
 import {
   Button,
   Dialog,
-  DialogActions,
+  DialogBody,
   DialogContent,
+  DialogFooter,
   DialogTitle,
-  TextField,
-  useSnackbar,
-} from '@rbx/ui';
+  TextInput,
+} from '@rbx/foundation-ui';
+import { useTranslation } from '@rbx/intl';
+import { useSnackbar } from '@rbx/ui';
 import useUpdateFolderMutation from '../hooks/useUpdateFolderMutation';
 
 export interface RenameFolderDialogProps {
@@ -73,35 +74,46 @@ const RenameFolderDialog: FunctionComponent<RenameFolderDialogProps> = ({
   );
 
   return (
-    <Dialog open onClose={onClose} fullWidth>
-      <DialogTitle>{translate('Action.RenameFolder')}</DialogTitle>
-      <DialogContent>
-        <form onSubmit={handleSubmit} id='rename-folder-form'>
-          <TextField
-            id='newFolderName'
-            label={translate('Label.FolderName')}
-            value={newFolderName}
-            onChange={(e) => setNewFolderName(e.target.value)}
-            fullWidth
-            placeholder={translate('Label.FolderName')}
-            margin='dense'
-          />
-        </form>
+    <Dialog
+      open
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) {
+          onClose();
+        }
+      }}
+      size='Large'
+      isModal
+      hasCloseAffordance={false}>
+      <DialogContent className='width-full'>
+        <DialogBody className='flex flex-col gap-medium'>
+          <DialogTitle className='text-heading-small margin-y-none'>
+            {translate('Action.RenameFolder')}
+          </DialogTitle>
+          <form onSubmit={handleSubmit} id='rename-folder-form'>
+            <TextInput
+              id='newFolderName'
+              label={translate('Label.FolderName')}
+              placeholder={translate('Label.FolderName')}
+              value={newFolderName}
+              onChange={(e) => setNewFolderName(e.target.value)}
+            />
+          </form>
+        </DialogBody>
+        <DialogFooter className='flex flex-row items-center justify-end gap-small'>
+          <Button variant='Standard' type='button' size='Medium' onClick={onClose}>
+            {translate('Action.Cancel')}
+          </Button>
+          <Button
+            type='submit'
+            form='rename-folder-form'
+            isDisabled={isUpdatingFolder}
+            variant='Emphasis'
+            size='Medium'
+            isLoading={isUpdatingFolder}>
+            {translate('Action.Update')}
+          </Button>
+        </DialogFooter>
       </DialogContent>
-      <DialogActions>
-        <Button variant='outlined' color='secondary' size='large' onClick={onClose}>
-          {translate('Action.Cancel')}
-        </Button>
-        <Button
-          type='submit'
-          form='rename-folder-form'
-          disabled={isUpdatingFolder}
-          variant='contained'
-          size='large'
-          loading={isUpdatingFolder}>
-          {translate('Action.Update')}
-        </Button>
-      </DialogActions>
     </Dialog>
   );
 };

@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC } from 'react';
 import BreadcrumbItemType from '@modules/navigation/layout/enums/BreadcrumbsItemType';
 import useBreadcrumbRegistration from '@modules/navigation/layout/hooks/useBreadcrumbRegistration';

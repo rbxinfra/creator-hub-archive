@@ -43,8 +43,10 @@ interface ResumeStepInput {
 
 /**
  * The first step the creator has not finished. Preparation is informational,
- * so a resumed draft skips it, and met requirements, including a clear
- * sanctions screening, move past VerifyInformation.
+ * so a resumed draft skips it. The KYC gate re-checks the requirements and the
+ * terms on every call, so a draft with accepted terms still resumes at
+ * VerifyInformation until the requirements, including a clear sanctions
+ * screening, are met.
  */
 export function getResumeOnboardingStep({
   status,
@@ -57,13 +59,13 @@ export function getResumeOnboardingStep({
   if (!draft) {
     return 'accountType';
   }
-  if (hasAcceptedOnboardingTerms(draft)) {
-    return 'kyc';
+  if (!areOnboardingRequirementsMet(requirements)) {
+    return 'verifyInformation';
   }
-  if (areOnboardingRequirementsMet(requirements)) {
+  if (!hasAcceptedOnboardingTerms(draft)) {
     return 'termsAndConditions';
   }
-  return 'verifyInformation';
+  return 'kyc';
 }
 
 /** `landing` means onboarding cannot continue from any step, e.g. for a group wallet. */

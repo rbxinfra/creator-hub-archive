@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC } from 'react';
 import React, { useMemo } from 'react';
 import dynamic from 'next/dynamic';

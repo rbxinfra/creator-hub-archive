@@ -1,3 +1,5 @@
+'use memo';
+
 import React, { useCallback } from 'react';
 import { Select, MenuItem, Checkbox } from '@rbx/ui';
 import useRAQIV2TranslationDependencies from '../../hooks/useRAQIV2TranslationDependencies';
@@ -51,8 +53,9 @@ const FilterBarMultiSelector = <T extends string>({
   });
   const onChange = useCallback(
     (event: React.ChangeEvent<{ value: unknown }>) => {
-      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a multiple Select emits its selected values as string[]
-      const given = event.target.value as string[];
+      const given = Array.isArray(event.target.value)
+        ? event.target.value.filter((value): value is string => typeof value === 'string')
+        : [];
       const newValues = getNewFilterValues(current, given, blankOption, defaultOptions);
       const newFilters = updateFilterValues(filters, dimension, newValues);
       onFiltersChange(newFilters);

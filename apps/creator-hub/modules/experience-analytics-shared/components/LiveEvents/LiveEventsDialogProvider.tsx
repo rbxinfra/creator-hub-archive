@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC } from 'react';
 import React, { useMemo } from 'react';
 import type { RecommendedEventType } from '@modules/clients/analytics';

@@ -77,6 +77,7 @@ enum BreadcrumbItemType {
   PriceCheck = 'price-check',
   Bans = 'bans',
   AntiCheat = 'anti-cheat',
+  IssuesAndAppeals = 'issues-and-appeals',
   Add = 'add',
   Reorder = 'reorder',
   AvatarCreationTokens = 'avatar-creation-tokens',

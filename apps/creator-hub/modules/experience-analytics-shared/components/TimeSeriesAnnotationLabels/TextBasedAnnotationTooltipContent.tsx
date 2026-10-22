@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC, ReactElement } from 'react';
 import React from 'react';
 import type { Typography } from '@rbx/ui';

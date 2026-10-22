@@ -1,3 +1,5 @@
+'use memo';
+
 import { useCallback, useMemo, useState, type MouseEvent } from 'react';
 import type { ChartCardHeaderAction } from '@rbx/analytics-ui';
 import { useTranslation } from '@rbx/intl';

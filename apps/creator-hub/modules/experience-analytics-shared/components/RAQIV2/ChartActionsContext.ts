@@ -1,3 +1,5 @@
+'use memo';
+
 import { createContext, useContext } from 'react';
 import type { ChartCardHeaderAction } from '@rbx/analytics-ui';
 

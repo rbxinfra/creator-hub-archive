@@ -6,6 +6,7 @@ import {
   type ListUniverseViolationsResponse,
   type Violation,
 } from '@rbx/client-creator-transparency-service/v1';
+import { BaseAPI } from '@rbx/clients-core';
 import { createClientConfiguration } from './utils/createClientConfiguration';
 
 export type {
@@ -15,12 +16,13 @@ export type {
   Violation,
 };
 
-class CreatorTransparencyClient {
+class CreatorTransparencyClient extends BaseAPI {
   private api: DefaultApi;
 
   constructor() {
     const configuration = createClientConfiguration('creator-transparency-service', 'bedev2');
 
+    super(configuration);
     this.api = new DefaultApi(configuration);
   }
 
@@ -63,6 +65,21 @@ class CreatorTransparencyClient {
     initOverrides?: RequestInit,
   ): Promise<ListUniverseViolationsResponse> {
     return this.api.creatorTransparencyServiceListUniverseViolations({ universeId }, initOverrides);
+  }
+
+  // The generated client doesn't have the appeals route yet.
+  async createUniverseViolationAppeal(
+    universeId: number,
+    violationId: string,
+    message: string,
+  ): Promise<void> {
+    await this.request({
+      path: `/v1/universes/${universeId}/violations/${encodeURIComponent(violationId)}/appeals`,
+      schemaPath: '/v1/universes/{universe_id}/violations/{violation_id}/appeals',
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: { message },
+    });
   }
 }
 

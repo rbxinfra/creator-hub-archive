@@ -40,6 +40,8 @@ const userDisplayNamesQueryKey = (userIds: ReadonlyArray<number>) =>
 
 /** Batch-resolves user ids to display names, falling back to usernames when necessary. */
 export const useUserDisplayNamesQuery = (userIds: ReadonlyArray<number>) => {
+  'use memo';
+
   const normalizedUserIds = useMemo(() => normalizeUserIds(userIds), [userIds]);
 
   return useQuery({

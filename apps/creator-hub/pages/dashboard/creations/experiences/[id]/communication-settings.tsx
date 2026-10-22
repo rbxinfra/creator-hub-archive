@@ -4,8 +4,8 @@ import { useRouter } from 'next/router';
 import { useFlag } from '@rbx/flags';
 import { presetChatEnabled } from '@generated/flags/presetChat';
 import Authenticated from '@modules/authentication/Authenticated';
+import CommunicationSettingsContainer from '@modules/chat/communication-settings/CommunicationSettingsContainer';
 import ChatTabOptions from '@modules/chat/enums/ChatTabOptions';
-import CommunicationSettingsContainer from '@modules/communication-settings/CommunicationSettingsContainer';
 import getCreationsPageLayout from '@modules/creations/common/implementations/getCreationsPageLayout';
 import { PageLoading } from '@modules/miscellaneous/components';
 

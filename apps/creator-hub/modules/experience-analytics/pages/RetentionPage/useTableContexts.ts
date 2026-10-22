@@ -1,3 +1,5 @@
+'use memo';
+
 import { useMemo } from 'react';
 import { RAQIV2DateRangeType, RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
 import { TableSortOrder } from '@modules/charts-generic/tables/types/TableSort';

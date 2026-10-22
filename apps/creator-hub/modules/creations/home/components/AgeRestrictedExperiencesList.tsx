@@ -6,7 +6,6 @@ import CreatorDashboardEventType from '@modules/eventStream/enum/CreatorDashboar
 import { PageLoading } from '@modules/miscellaneous/components';
 import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLoggerProvider';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import ItemGrid from '../../common/components/ItemGrid';
 import ItemCardContainer from '../../common/containers/ItemCardContainer';
 import type { TItemPagerLoadState } from '../../common/hooks/useItemPager';
@@ -32,9 +31,7 @@ const AgeRestrictedExperiencesList: FunctionComponent<AgeRestrictedExperiencesLi
   const [exhausted, setExhausted] = useState(false);
   const [gaveUp, setGaveUp] = useState(false);
   const fetchIdRef = useRef(0);
-  const { status } = useSettings();
   const { unifiedLogger } = useUnifiedLoggerProvider();
-  const isSettingsLoaded = status === 'success';
 
   const maxConsecutiveEmptyPages = 10;
 
@@ -143,7 +140,7 @@ const AgeRestrictedExperiencesList: FunctionComponent<AgeRestrictedExperiencesLi
     handleLoadMore();
   }, [unifiedLogger, items, handleLoadMore]);
 
-  if ((isLoading || !isSettingsLoaded) && items.length === 0) {
+  if (isLoading && items.length === 0) {
     return <PageLoading />;
   }
 

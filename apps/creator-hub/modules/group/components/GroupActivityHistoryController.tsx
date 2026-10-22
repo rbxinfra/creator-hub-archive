@@ -7,7 +7,6 @@ import type {
   GroupActivityHistoryFilterDimensions,
 } from '../constants/groupConstants';
 import { getEndOfDay } from '../constants/groupConstants';
-import useGroupActivityHistoryControllerStyles from './GroupActivityHistoryController.styles';
 import GroupActivityHistoryFilterChips from './GroupActivityHistoryFilterChips';
 import GroupActivityHistoryFilterDrawer from './GroupActivityHistoryFilterDrawer';
 
@@ -39,9 +38,6 @@ const GroupActivityHistoryController = ({
   endDate,
   setEndDate,
 }: GroupActivityHistoryControllerProps) => {
-  const {
-    classes: { controlBarPadding },
-  } = useGroupActivityHistoryControllerStyles();
   const isCompactView = useMediaQuery((theme) => theme.breakpoints.down('Small'));
 
   const handleDateRangeChange = useCallback(
@@ -57,12 +53,12 @@ const GroupActivityHistoryController = ({
   );
 
   return (
-    <Grid paddingBottom={1}>
+    <div className='flex flex-col gap-small width-full padding-top-medium'>
       <Grid
         container
         direction={isCompactView ? 'column' : 'row'}
         justifyContent='space-between'
-        className={controlBarPadding}
+        className='gap-large'
         alignItems={isCompactView ? 'left' : 'center'}>
         <Grid item>
           <Grid container justifyContent='flex-start' direction='row' gap={1} alignItems='center'>
@@ -91,7 +87,7 @@ const GroupActivityHistoryController = ({
         usernames={usernames}
         setUsernames={setUsernames}
       />
-    </Grid>
+    </div>
   );
 };
 

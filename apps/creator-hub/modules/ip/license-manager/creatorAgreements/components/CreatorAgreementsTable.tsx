@@ -20,7 +20,6 @@ import {
 } from '@generated/flags/contentLicensing';
 import EmptyState from '@modules/miscellaneous/components/EmptyState/EmptyState';
 import EmptyStateBorder from '@modules/miscellaneous/components/EmptyState/EmptyStateBorder';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import IpLoadError from '../../../components/error/IpLoadError';
 import {
   IP_AGREEMENTS_TABLE_CREATION_COL_WIDTH_PX,
@@ -88,7 +87,6 @@ const CreatorAgreementsTable: FunctionComponent<CreatorAgreementsTableProps> = (
   const { translate } = useTranslation();
   const { classes } = useStyles();
   const { logOnce } = useLicenseManagerLoggerLogOnce();
-  const { isFetched } = useSettings();
   const { ready: isInGameSalesLicensingFlagReady, value: inGameSalesLicensingFlagValue } = useFlag(
     isInGameSalesLicensingEnabledFlag,
   );
@@ -104,7 +102,6 @@ const CreatorAgreementsTable: FunctionComponent<CreatorAgreementsTableProps> = (
   });
 
   if (
-    !isFetched ||
     creatorAgreementsRequest.isPending ||
     !isInGameSalesLicensingFlagReady ||
     !isAvatarItemLicensingFlagReady

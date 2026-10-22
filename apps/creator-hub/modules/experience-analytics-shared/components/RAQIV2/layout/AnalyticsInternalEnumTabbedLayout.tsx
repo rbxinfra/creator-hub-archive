@@ -1,3 +1,5 @@
+'use memo';
+
 import React, { useMemo } from 'react';
 import useRAQIV2TranslationDependencies from '../../../hooks/useRAQIV2TranslationDependencies';
 import type { AnalyticsTabConfig } from '../../../layout/GenericAnalyticsTabbedPageLayout';

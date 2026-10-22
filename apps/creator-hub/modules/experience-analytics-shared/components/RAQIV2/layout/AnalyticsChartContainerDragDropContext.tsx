@@ -1,3 +1,5 @@
+'use memo';
+
 import React, { createContext, useContext } from 'react';
 import type {
   ChartCardDropIndicator,

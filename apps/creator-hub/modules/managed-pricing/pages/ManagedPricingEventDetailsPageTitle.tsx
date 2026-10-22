@@ -7,7 +7,7 @@ import TranslationNamespace from '@modules/miscellaneous/localization/enums/Tran
 import { useEventId } from '@modules/monetization-shared/route/useEventId';
 import { useUniverseId } from '@modules/monetization-shared/route/useUniverseId';
 import PageTitle from '@modules/monetization-shared/title';
-import { useUniversePermissions } from '@modules/react-query/organizations';
+import { useUniversePermissions } from '@modules/react-query/groups/resolvedPermissionsQueries';
 import EventStatusBadge from '../common/EventStatusBadge';
 import { PriceExperimentTitleAction } from '../experiment-details/components/PriceExperimentTitleAction';
 import { useGetManagedPricingEvent } from '../queries/useGetManagedPricingEvent';
@@ -48,8 +48,7 @@ function ManagedPricingEventDetailsPageTitle() {
   const { data: permissions } = useUniversePermissions(universeId);
   const { data: event } = useGetManagedPricingEvent({ universeId, eventId });
 
-  const hasPermission =
-    permissions?.monetizeExperience === true || permissions?.viewAnalytics === true;
+  const hasPermission = permissions?.canMonetize === true || permissions?.canViewAnalytics === true;
   if (!hasPermission || !event || !universeId || !eventId) {
     // Note: this is the title component, which will not be rendered under certain conditions
     return null;
@@ -75,7 +74,7 @@ function ManagedPricingEventDetailsPageTitle() {
           <PriceExperimentTitleAction
             universeId={universeId}
             event={event}
-            disabled={!permissions?.monetizeExperience}
+            disabled={!permissions?.canMonetize}
             className='width-full medium:width-fit'
           />
         ) : undefined

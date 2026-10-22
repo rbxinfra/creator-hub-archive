@@ -1,6 +1,6 @@
 import type { FunctionComponent } from 'react';
 import React, { useCallback, useEffect, useMemo } from 'react';
-import type { FieldPath, ErrorOption } from 'react-hook-form';
+import type { FieldPath } from 'react-hook-form';
 import { Controller, useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from '@rbx/intl';
 import {
@@ -31,8 +31,16 @@ export interface FormItemProps {
 
 const FormItem: FunctionComponent<React.PropsWithChildren<FormItemProps>> = (props) => {
   const { index, linkMetadata, disableDelete, onDelete, onValidateInput } = props;
-  const { control, formState, setValue, getValues, setError, clearErrors, register } =
-    useFormContext<SocialLinkFormType>();
+  const {
+    control,
+    formState,
+    setValue,
+    getValues,
+    getFieldState,
+    setError,
+    clearErrors,
+    register,
+  } = useFormContext<SocialLinkFormType>();
   const { translate } = useTranslation();
   const { getTranslatedSocialLinkName } = useTranslatedSocialLinkNames();
   const {
@@ -46,25 +54,19 @@ const FormItem: FunctionComponent<React.PropsWithChildren<FormItemProps>> = (pro
   const urlKey: FieldPath<SocialLinkFormType> = `socialLink.${index}.url`;
 
   const deletionFailed = useMemo(() => {
-    const error = formState.errors.socialLink?.[index] as ErrorOption | undefined;
+    const error = formState.errors.socialLink?.[index];
     return error && error.type === SocialLinkFormErrors.DeletionError.toString();
   }, [formState.errors.socialLink, index]);
 
   const getLinkType = useCallback((url: string): SocialLinkTypes | null => {
-    const typeIndex = Object.values(SocialLinkTypesPattern).findIndex((typeRegExp) =>
-      typeRegExp.test(url),
+    return (
+      Object.values(SocialLinkTypes).find((type) => SocialLinkTypesPattern[type]?.test(url)) ?? null
     );
-    if (typeIndex !== -1) {
-      return SocialLinkTypes[
-        Object.keys(SocialLinkTypesPattern)[typeIndex] as keyof typeof SocialLinkTypes
-      ];
-    }
-    return null;
   }, []);
 
   const validateLink = useCallback(
-    (linkType: SocialLinkTypes, url: string) => {
-      const result = SocialLinkTypesPattern[linkType || 'default']?.test(url);
+    (linkType: SocialLinkTypes | null, url: string) => {
+      const result = SocialLinkTypesPattern[linkType ?? 'default']?.test(url);
       if (!result) {
         return {
           message: translate('Error.LinkTypeUrlMismatch'),
@@ -84,7 +86,7 @@ const FormItem: FunctionComponent<React.PropsWithChildren<FormItemProps>> = (pro
       const newLinkType = getLinkType(formValue.url);
       if (newLinkType !== null && typeof newLinkType !== 'undefined') {
         setValue(`socialLink.${index}.linkType`, newLinkType);
-        onValidateInput();
+        void onValidateInput();
       }
     }
   }, [formValue, getLinkType, index, onValidateInput, setValue]);
@@ -109,10 +111,12 @@ const FormItem: FunctionComponent<React.PropsWithChildren<FormItemProps>> = (pro
                   if (!url) {
                     return true;
                   }
-                  const err = validateLink(value as SocialLinkTypes, url);
+                  const err = validateLink(value, url);
                   if (err !== null) {
                     setError(urlKey, err);
-                  } else {
+                  } else if (
+                    getFieldState(urlKey).error?.type !== SocialLinkFormErrors.BackendFeedback
+                  ) {
                     clearErrors(urlKey);
                   }
                   return true;
@@ -143,7 +147,7 @@ const FormItem: FunctionComponent<React.PropsWithChildren<FormItemProps>> = (pro
             render={(linkTypeProps) => (
               <Select
                 {...linkTypeProps.field}
-                value={linkTypeProps.field.value || ''}
+                value={linkTypeProps.field.value ?? ''}
                 data-testid='select-link-type'
                 required
                 fullWidth
@@ -151,7 +155,7 @@ const FormItem: FunctionComponent<React.PropsWithChildren<FormItemProps>> = (pro
                 size='small'
                 onChange={(e) => {
                   linkTypeProps.field.onChange(e);
-                  onValidateInput();
+                  void onValidateInput();
                 }}
                 SelectProps={{
                   MenuProps: {
@@ -168,7 +172,7 @@ const FormItem: FunctionComponent<React.PropsWithChildren<FormItemProps>> = (pro
                 label={translate('Label.LinkType')}
                 InputLabelProps={{ shrink: !!linkTypeProps.field.value }}
                 error={!!formState.errors.socialLink?.[index]?.linkType}>
-                {Object.keys(SocialLinkTypes)
+                {Object.values(SocialLinkTypes)
                   .filter((linkEnum) => {
                     if (linkEnum === SocialLinkTypes.Amazon) {
                       return linkMetadata?.amazonStoreLinksEnabledForUser;
@@ -178,7 +182,7 @@ const FormItem: FunctionComponent<React.PropsWithChildren<FormItemProps>> = (pro
                   })
                   .map((linkType) => (
                     <MenuItem key={linkType} value={linkType}>
-                      {getTranslatedSocialLinkName(linkType as SocialLinkTypes)}
+                      {getTranslatedSocialLinkName(linkType)}
                     </MenuItem>
                   ))}
               </Select>
@@ -199,7 +203,7 @@ const FormItem: FunctionComponent<React.PropsWithChildren<FormItemProps>> = (pro
               ...SocialLinkFormRules.url,
               validate: (value) => {
                 const linkType = getValues(`socialLink.${index}.linkType`);
-                const err = validateLink(linkType as SocialLinkTypes, value as string);
+                const err = validateLink(linkType, typeof value === 'string' ? value : '');
                 if (err !== null) {
                   return err.message;
                 }
@@ -225,11 +229,10 @@ const FormItem: FunctionComponent<React.PropsWithChildren<FormItemProps>> = (pro
                   multiline
                   error={typeof urlErrorMessage !== 'undefined'}
                   helperText={
-                    urlErrorMessage?.message
-                      ? urlErrorMessage.message
-                      : translate('Label.CharacterLimit', {
-                          number: maxUrlLength.toString(),
-                        })
+                    urlErrorMessage?.message ??
+                    translate('Label.CharacterLimit', {
+                      number: maxUrlLength.toString(),
+                    })
                   }
                 />
               );
@@ -255,11 +258,10 @@ const FormItem: FunctionComponent<React.PropsWithChildren<FormItemProps>> = (pro
                   multiline
                   error={titleErrorMessage !== undefined}
                   helperText={
-                    titleErrorMessage?.message
-                      ? titleErrorMessage.message
-                      : translate('Label.CharacterLimit', {
-                          number: maxTitleLength.toString(),
-                        })
+                    titleErrorMessage?.message ??
+                    translate('Label.CharacterLimit', {
+                      number: maxTitleLength.toString(),
+                    })
                   }
                 />
               );

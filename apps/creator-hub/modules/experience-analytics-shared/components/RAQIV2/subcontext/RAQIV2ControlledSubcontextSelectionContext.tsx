@@ -1,3 +1,5 @@
+'use memo';
+
 import { createContext, useContext, useMemo, useRef } from 'react';
 import type { PropsWithChildren } from 'react';
 

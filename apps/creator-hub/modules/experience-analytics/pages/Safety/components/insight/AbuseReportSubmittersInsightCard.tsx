@@ -1,3 +1,5 @@
+'use memo';
+
 import type { ReactNode } from 'react';
 import { useCallback, useMemo, useRef } from 'react';
 import { RAQIV2Dimension, RAQIV2AbuseChannel } from '@rbx/creator-hub-analytics-config';
@@ -10,7 +12,7 @@ import type { AnalyticsDocLink } from '@modules/charts-generic/types/AnalyticsDo
 import getDimensionRenderer from '@modules/experience-analytics-shared/components/getDimensionRenderer';
 import { useRAQIAnalyticsCurrentFilterBundle } from '@modules/experience-analytics-shared/context/AnalyticsCurrentFilterBundleProvider';
 import useRAQIV2TranslationDependencies from '@modules/experience-analytics-shared/hooks/useRAQIV2TranslationDependencies';
-import Flex from '@modules/miscellaneous/components/Flex';
+import { Flex } from '@modules/miscellaneous/components/Flex';
 import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLoggerProvider';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import type { AbuseReportSubmittersInsightSpec } from '../../hooks/useGetAbuseReportInsight';
@@ -171,13 +173,13 @@ const AbuseReportSubmittersInsightCard = (props: AbuseReportSubmittersInsightCar
   // Build comma-separated list of breakdown channel names for Total insights
   const breakdownChannelNames = useMemo(() => {
     if (abuseChannelValue !== 'Total') {
-      return;
+      return undefined;
     }
 
     const { subChannels } = props;
 
     if (subChannels.length === 0) {
-      return;
+      return undefined;
     }
 
     return subChannels
@@ -234,7 +236,7 @@ const AbuseReportSubmittersInsightCard = (props: AbuseReportSubmittersInsightCar
             </Link>
           );
         },
-      })) || [],
+      })) ?? [],
     [content.descriptionLinks],
   );
 

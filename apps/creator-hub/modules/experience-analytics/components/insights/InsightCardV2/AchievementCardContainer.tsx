@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC } from 'react';
 import { Grid } from '@rbx/ui';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';

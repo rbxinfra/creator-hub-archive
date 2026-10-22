@@ -102,4 +102,5 @@ export default withTranslation(OverviewHeader, [
   TranslationNamespace.Creations,
   TranslationNamespace.Access,
   TranslationNamespace.AudienceReach,
+  TranslationNamespace.ExperienceDetails,
 ]);

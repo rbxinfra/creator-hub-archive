@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FunctionComponent, ReactNode } from 'react';
 import { Grid, Link, makeStyles, Typography } from '@rbx/ui';
 import type { TranslationKey } from '@modules/analytics-translations/types';

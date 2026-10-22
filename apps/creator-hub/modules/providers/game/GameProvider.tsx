@@ -23,6 +23,7 @@ const GameProvider: FunctionComponent<React.PropsWithChildren<GameProviderProps>
   const [canConfigure, setCanConfigure] = useState<boolean | null>(null);
   const [gameDetails, setGameDetails] = useState<GameDetailResponse | null>(null);
   const [isErrorLoadingGame, setIsErrorLoadingGame] = useState<boolean>(false);
+  const [settledGameId, setSettledGameId] = useState<number>();
   const gameRequestSequence = useRef(0);
 
   const getGame = useCallback(async (id: number, isDataRefreshed = false) => {
@@ -51,6 +52,7 @@ const GameProvider: FunctionComponent<React.PropsWithChildren<GameProviderProps>
       setIsErrorLoadingGame(false);
       setGameDetails(null);
     }
+    setSettledGameId(id);
     setIsLoadingGame(false);
   }, []);
 
@@ -79,10 +81,12 @@ const GameProvider: FunctionComponent<React.PropsWithChildren<GameProviderProps>
   useEffect(() => {
     try {
       if (typeof gameId !== 'undefined' && !Number.isNaN(gameId) && gameId > 0) {
+        // oxlint-disable-next-line react/set-state-in-effect -- Synchronize the route with external game APIs; results update state after awaiting the requests.
         void getGame(gameId);
         return;
       }
       gameRequestSequence.current += 1;
+      setSettledGameId(undefined);
       setCanConfigure(null);
       setGameDetails(null);
       setIsErrorLoadingGame(false);
@@ -92,15 +96,18 @@ const GameProvider: FunctionComponent<React.PropsWithChildren<GameProviderProps>
     }
   }, [gameId, getGame]);
 
+  const isLoadingCurrentGame =
+    isLoadingGame ||
+    (gameId !== undefined && !Number.isNaN(gameId) && gameId > 0 && settledGameId !== gameId);
   const gameContextProviderValue = useMemo(
     () => ({
-      isLoadingGame,
+      isLoadingGame: isLoadingCurrentGame,
       canConfigure,
       gameDetails,
       isErrorLoadingGame,
       refreshGameDetails,
     }),
-    [isLoadingGame, canConfigure, gameDetails, isErrorLoadingGame, refreshGameDetails],
+    [isLoadingCurrentGame, canConfigure, gameDetails, isErrorLoadingGame, refreshGameDetails],
   );
   return <gameContext.Provider value={gameContextProviderValue}>{children}</gameContext.Provider>;
 };

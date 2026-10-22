@@ -7,7 +7,7 @@ import { dashboard, docs } from '@modules/miscellaneous/urls/creatorHub';
 import { useUniverseId } from '@modules/monetization-shared/route/useUniverseId';
 import PageTitle from '@modules/monetization-shared/title';
 import PassesOptionsMenu from '@modules/passes/components/PassesOptionsMenu';
-import { useUniversePermissions } from '@modules/react-query/organizations';
+import { useUniversePermissions } from '@modules/react-query/groups/resolvedPermissionsQueries';
 
 const gamePassesDocLink = docs.getPassesMonetizationUrl();
 const getCreatePassLink = dashboard.getCreatePassUrl;
@@ -36,7 +36,7 @@ function GamePassesPageTitle() {
             variant='Emphasis'
             size='Medium'
             isLoading={isLoadingPermissions}
-            isDisabled={!permissions?.monetizeExperience}>
+            isDisabled={!permissions?.canMonetize}>
             <NextLink href={getCreatePassLink(universeId)}>
               {translate('Action.CreatePass')}
             </NextLink>

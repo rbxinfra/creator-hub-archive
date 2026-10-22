@@ -17,7 +17,7 @@ import { toastDurationTime } from '@modules/miscellaneous/common';
 import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLoggerProvider';
 import { creatorHub, www } from '@modules/miscellaneous/urls';
 import { GroupMembersMenuState, InviteQueryKey } from '../../constants/groupConstants';
-import useCurrentOrganization from '../../hooks/useCurrentOrganization';
+import useCurrentGroup from '../../hooks/useCurrentGroup';
 import MaintenanceBanner from '../MaintenanceBanner';
 
 const useStyles = makeStyles()((theme) => ({
@@ -36,11 +36,11 @@ const GroupMembers: FunctionComponent = () => {
     classes: { container },
   } = useStyles();
 
-  const { organization } = useCurrentOrganization();
+  const { group } = useCurrentGroup();
   const { user } = useAuthentication();
   const { unifiedLogger } = useUnifiedLoggerProvider();
   const { enqueue, close } = useSnackbar();
-  const groupId = organization?.groupId ? Number.parseInt(organization.groupId, 10) : undefined;
+  const groupId = group?.id;
 
   const [menuState, setMenuState] = useState(GroupMembersMenuState.Members);
 
@@ -80,7 +80,7 @@ const GroupMembers: FunctionComponent = () => {
     [enqueue, close],
   );
 
-  if (!organization) {
+  if (!group) {
     return (
       <Grid container justifyContent='center'>
         <ProgressCircle ariaLabel={translate('Label.Loading')} />
@@ -89,27 +89,29 @@ const GroupMembers: FunctionComponent = () => {
   }
 
   return (
-    <Grid container className={container}>
-      <HubMeta
-        title={buildTitle(translate('Heading.Members'))}
-        breadcrumb={buildBreadcrumb(translate('Label.Group'), translate('Heading.Members'))}
-      />
-      <MaintenanceBanner />
-      <GroupManagementProvider
-        surface={GroupManagementSurface.Creator}
-        group={groupProp}
-        navigation={navigationProp}
-        user={userProp}
-        showToast={showToast}
-        unifiedLogger={unifiedLogger}>
-        <UnifiedGroupMembersMenu menuState={menuState} onMenuStateChange={setMenuState} />
-        <UnifiedGroupMembersTable
-          menuState={menuState}
-          toolbarStart={<UnifiedGroupInviteButton />}
-          emptyStateAction={<UnifiedGroupInviteButton />}
+    <div className='width-full max-width-[1200px]'>
+      <Grid container className={container}>
+        <HubMeta
+          title={buildTitle(translate('Heading.Members'))}
+          breadcrumb={buildBreadcrumb(translate('Label.Group'), translate('Heading.Members'))}
         />
-      </GroupManagementProvider>
-    </Grid>
+        <MaintenanceBanner />
+        <GroupManagementProvider
+          surface={GroupManagementSurface.Creator}
+          group={groupProp}
+          navigation={navigationProp}
+          user={userProp}
+          showToast={showToast}
+          unifiedLogger={unifiedLogger}>
+          <UnifiedGroupMembersMenu menuState={menuState} onMenuStateChange={setMenuState} />
+          <UnifiedGroupMembersTable
+            menuState={menuState}
+            toolbarStart={<UnifiedGroupInviteButton variant='Standard' />}
+            emptyStateAction={<UnifiedGroupInviteButton />}
+          />
+        </GroupManagementProvider>
+      </Grid>
+    </div>
   );
 };
 

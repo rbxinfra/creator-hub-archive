@@ -49,6 +49,8 @@ const ExploreModeAnnotationsControl: FC<ExploreModeAnnotationsControlProps> = ({
   selectedAnnotationOptions: controlledSelectedAnnotationOptions,
   onAnnotationOptionsChange: controlledOnAnnotationOptionsChange,
 }) => {
+  'use memo';
+
   const { translate } = useRAQIV2TranslationDependencies();
 
   const {
@@ -317,6 +319,8 @@ const ExploreModeAlertsCascadingMenuRow: FC<ExploreModeAlertsCascadingMenuRowPro
   title,
   onOpenSubmenu,
 }) => {
+  'use memo';
+
   const handleKeyDown = useCallback(
     (event: React.KeyboardEvent<HTMLDivElement>) => {
       if (event.key === 'Enter' || event.key === ' ') {

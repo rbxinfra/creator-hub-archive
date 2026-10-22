@@ -1,9 +1,6 @@
 import { useMemo } from 'react';
 import { useRouter } from 'next/router';
-import { useFlag } from '@rbx/flags';
 import { useTranslation } from '@rbx/intl';
-import { isUpdatedPublishingFlowEnabled as isUpdatedPublishingFlowEnabledFlag } from '@generated/flags/creatorPlatform';
-import useQuestionnaireV2Gate from '@modules/experience-questionnaire/hooks/useQuestionnaireV2Gate';
 import type {
   getDisplayNameParams,
   getLinkPathParams,
@@ -13,14 +10,12 @@ import useNavigationItemGroupState from './useNavigationItemGroupState';
 export default function useAppBreadcrumbsData() {
   const { pathname } = useRouter();
   const { translate } = useTranslation();
-  const { shouldUseV2: enableQuestionnaireV2 } = useQuestionnaireV2Gate();
-  const { ready: isUpdatedPublishingFlowEnabledReady, value: isUpdatedPublishingFlowEnabled } =
-    useFlag(isUpdatedPublishingFlowEnabledFlag);
   const {
     itemNameMapping,
     currentItemType,
     currentItemGroupId,
     isCurrentItemLoading,
+    hasCurrentItemLoadError,
     id,
     badgeId,
     passId,
@@ -38,19 +33,9 @@ export default function useAppBreadcrumbsData() {
     return {
       translate,
       itemType: currentItemType,
-      enableQuestionnaireV2,
-      isUpdatedPublishingFlowEnabled:
-        isUpdatedPublishingFlowEnabledReady && isUpdatedPublishingFlowEnabled,
       pathname,
     };
-  }, [
-    currentItemType,
-    enableQuestionnaireV2,
-    isUpdatedPublishingFlowEnabled,
-    isUpdatedPublishingFlowEnabledReady,
-    pathname,
-    translate,
-  ]);
+  }, [currentItemType, pathname, translate]);
 
   const pathLinkParams: getLinkPathParams = useMemo(() => {
     return {
@@ -93,5 +78,6 @@ export default function useAppBreadcrumbsData() {
     currentItemType,
     currentItemGroupId,
     isCurrentItemLoading,
+    hasCurrentItemLoadError,
   };
 }

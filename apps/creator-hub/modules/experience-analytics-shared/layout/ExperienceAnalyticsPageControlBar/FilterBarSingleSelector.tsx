@@ -1,3 +1,5 @@
+'use memo';
+
 import React, { useCallback } from 'react';
 import { Select, MenuItem } from '@rbx/ui';
 import useRAQIV2TranslationDependencies from '../../hooks/useRAQIV2TranslationDependencies';

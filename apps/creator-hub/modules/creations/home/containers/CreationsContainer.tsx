@@ -18,7 +18,6 @@ import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import { readQueryValue } from '@modules/miscellaneous/utils/queryToString';
 import { useGroups } from '@modules/providers/groups/GroupsProvider';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import ToolboxServiceApiRoot from '@modules/toolboxService/ToolboxServiceApiProvider';
 import { isOnItemTab } from '../../avatarItem/utils/avatarMenuMapUtils';
 import {
@@ -122,7 +121,6 @@ const CreationsContainer: FunctionComponent<React.PropsWithChildren<CreationsCon
 }) => {
   const [query, setQueryParams] = useQueryParams(['activeTab', 'filterIndex']);
   const { resetAllFilters } = useCreationsFilters();
-  const { settings, isFetched: areSettingsReady } = useSettings();
   const { isFetched: areGroupsReady } = useGroups();
   const { isResolving: isResolvingCreatorContext } = useContext(CreatorContextResolutionContext);
   const isMomentsTabEnabled = useMomentsGate();
@@ -236,7 +234,6 @@ const CreationsContainer: FunctionComponent<React.PropsWithChildren<CreationsCon
     const validMenuState = creationsMenuManager.getValidMenuState(
       filteredMenuItems,
       menuState,
-      settings,
       currentGroup,
       undefined,
       undefined,
@@ -262,7 +259,6 @@ const CreationsContainer: FunctionComponent<React.PropsWithChildren<CreationsCon
     menuState,
     isTaxonomyTab,
     query.activeTab,
-    settings,
     currentGroup,
     isMomentsTabEnabled,
     isTextDocumentEnabled,
@@ -378,7 +374,6 @@ const CreationsContainer: FunctionComponent<React.PropsWithChildren<CreationsCon
         creatorType={currentGroup?.id ? SearchCreatorType.Group : SearchCreatorType.User}
         creatorTargetId={currentGroup?.id ?? currentUser?.id ?? 0}
         isTelemetryReady={
-          areSettingsReady &&
           areGroupsReady &&
           areTranslationsReady &&
           !isResolvingCreatorContext &&
@@ -394,7 +389,6 @@ const CreationsContainer: FunctionComponent<React.PropsWithChildren<CreationsCon
     isMarketplaceAssetType,
     showDevelopmentItemsInventory,
     translate,
-    areSettingsReady,
     areGroupsReady,
     areTranslationsReady,
     isResolvingCreatorContext,

@@ -1,12 +1,14 @@
 'use client';
 
-import { useMonaco } from '@monaco-editor/react';
 import dynamic from 'next/dynamic';
 import { CircularProgress } from '@rbx/ui';
-import { EmptyGrid } from '@modules/miscellaneous/components';
+import { EmptyGrid } from '@modules/miscellaneous/components/EmptyGrid';
 
-if (typeof window !== 'undefined' && process.env.NODE_ENV !== 'test') {
-  import('@monaco-editor/react').then((mod) => {
+let monacoImportPromise: Promise<typeof import('@monaco-editor/react')> | undefined;
+
+// Both editor components and inline highlighting use the same lazy setup.
+export const importMonaco = () => {
+  monacoImportPromise ??= import('@monaco-editor/react').then(async (mod) => {
     const { loader } = mod;
     loader.config({
       paths: {
@@ -15,98 +17,99 @@ if (typeof window !== 'undefined' && process.env.NODE_ENV !== 'test') {
       },
     });
 
-    loader.init().then(async (monaco) => {
-      // We need to set up custom JSON tokenizer because the default one is not tokenizing on colorizeElement.
-      // This is needed for CodeColumnCell to work. Before removing this, make sure CodeColumnCell is highlighting json correctly.
-      // See https://github.com/microsoft/monaco-editor/issues/3105
-      monaco.languages.json.jsonDefaults.setModeConfiguration({ tokens: false });
+    const monaco = await loader.init();
+    // We need to set up custom JSON tokenizer because the default one is not tokenizing on colorizeElement.
+    // This is needed for CodeColumnCell to work. Before removing this, make sure CodeColumnCell is highlighting json correctly.
+    // See https://github.com/microsoft/monaco-editor/issues/3105
+    monaco.languages.json.jsonDefaults.setModeConfiguration({ tokens: false });
 
-      // Set up JSON tokens provider
-      monaco.languages.setMonarchTokensProvider('json', {
-        defaultToken: '',
-        tokenPostfix: '.json',
+    // Set up JSON tokens provider
+    monaco.languages.setMonarchTokensProvider('json', {
+      defaultToken: '',
+      tokenPostfix: '.json',
 
-        keywords: ['true', 'false', 'null'],
-        symbols: /[{}[\],:]/,
-        escapes: /\\(?:["\\/bfnrt]|u[0-9A-Fa-f]{4})/,
+      keywords: ['true', 'false', 'null'],
+      symbols: /[{}[\],:]/,
+      escapes: /\\(?:["\\/bfnrt]|u[0-9A-Fa-f]{4})/,
 
-        brackets: [
-          { open: '{', close: '}', token: 'delimiter.curly' },
-          { open: '[', close: ']', token: 'delimiter.bracket' },
-          { open: '(', close: ')', token: 'delimiter.parenthesis' },
+      brackets: [
+        { open: '{', close: '}', token: 'delimiter.curly' },
+        { open: '[', close: ']', token: 'delimiter.bracket' },
+        { open: '(', close: ')', token: 'delimiter.parenthesis' },
+      ],
+      autoClosingPairs: [
+        { open: '{', close: '}' },
+        { open: '[', close: ']' },
+        { open: '(', close: ')' },
+      ],
+
+      tokenizer: {
+        root: [
+          { include: '@whitespace' },
+          { include: '@numbers' },
+          { include: '@strings' },
+
+          [/[,:]/, 'delimiter'],
+          [/[[\]]/, 'delimiter.bracket'],
+          [/[{}]/, 'delimiter.curly'],
+
+          [/@symbols/, { cases: { '@keywords': 'keyword', '@default': '' } }],
         ],
-        autoClosingPairs: [
-          { open: '{', close: '}' },
-          { open: '[', close: ']' },
-          { open: '(', close: ')' },
+
+        strings: [
+          [/"([^"\\]|\\.)*$/, 'string.invalid'],
+          [/"/, { token: 'string.key', next: '@stringKey' }],
         ],
 
-        tokenizer: {
-          root: [
-            { include: '@whitespace' },
-            { include: '@numbers' },
-            { include: '@strings' },
+        stringKey: [
+          [/[^\\"]+/, 'string.key'],
+          [/@escapes/, 'string.escape'],
+          [/\\./, 'string.escape.invalid'],
+          [/"/, { token: 'string.key', next: '@afterKey' }],
+        ],
 
-            [/[,:]/, 'delimiter'],
-            [/[[\]]/, 'delimiter.bracket'],
-            [/[{}]/, 'delimiter.curly'],
+        afterKey: [{ include: '@whitespace' }, [/:/, { token: 'delimiter', next: '@value' }]],
 
-            [/@symbols/, { cases: { '@keywords': 'keyword', '@default': '' } }],
-          ],
+        stringValueStart: [
+          [/"([^"\\]|\\.)*$/, 'string.invalid'],
+          [/"/, { token: 'string.value', next: '@stringValue' }],
+        ],
 
-          strings: [
-            [/"([^"\\]|\\.)*$/, 'string.invalid'],
-            [/"/, { token: 'string.key', next: '@stringKey' }],
-          ],
+        stringValue: [
+          [/[^\\"]+/, 'string.value'],
+          [/@escapes/, 'string.escape'],
+          [/\\./, 'string.escape.invalid'],
+          [/"/, { token: 'string.value', next: '@pop' }],
+        ],
 
-          stringKey: [
-            [/[^\\"]+/, 'string.key'],
-            [/@escapes/, 'string.escape'],
-            [/\\./, 'string.escape.invalid'],
-            [/"/, { token: 'string.key', next: '@afterKey' }],
-          ],
-
-          afterKey: [{ include: '@whitespace' }, [/:/, { token: 'delimiter', next: '@value' }]],
-
-          stringValueStart: [
-            [/"([^"\\]|\\.)*$/, 'string.invalid'],
-            [/"/, { token: 'string.value', next: '@stringValue' }],
-          ],
-
-          stringValue: [
-            [/[^\\"]+/, 'string.value'],
-            [/@escapes/, 'string.escape'],
-            [/\\./, 'string.escape.invalid'],
-            [/"/, { token: 'string.value', next: '@pop' }],
-          ],
-
-          value: [
-            { include: '@whitespace' },
-            [/[{}]/, { token: 'delimiter.curly', next: '@root' }],
-            [/[[\]]/, { token: 'delimiter.bracket', next: '@root' }],
-            [/,/, { token: 'delimiter', next: '@root' }],
-            { include: '@numbers' },
-            { include: '@stringValueStart' },
-            // identifiers and keywords
-            [
-              /#?[a-z_$][\w$]*/,
-              {
-                cases: {
-                  '@keywords': 'keyword',
-                  '@default': 'identifier',
-                },
+        value: [
+          { include: '@whitespace' },
+          [/[{}]/, { token: 'delimiter.curly', next: '@root' }],
+          [/[[\]]/, { token: 'delimiter.bracket', next: '@root' }],
+          [/,/, { token: 'delimiter', next: '@root' }],
+          { include: '@numbers' },
+          { include: '@stringValueStart' },
+          // identifiers and keywords
+          [
+            /#?[a-z_$][\w$]*/,
+            {
+              cases: {
+                '@keywords': 'keyword',
+                '@default': 'identifier',
               },
-            ],
+            },
           ],
+        ],
 
-          whitespace: [[/[ \t\r\n]+/, '']],
+        whitespace: [[/[ \t\r\n]+/, '']],
 
-          numbers: [[/-?\d+/, 'number']],
-        },
-      });
+        numbers: [[/-?\d+/, 'number']],
+      },
     });
+    return mod;
   });
-}
+  return monacoImportPromise;
+};
 
 export const MonacoLoading = () => (
   <EmptyGrid>
@@ -114,17 +117,12 @@ export const MonacoLoading = () => (
   </EmptyGrid>
 );
 
-export const DynamicCodeEditor = dynamic(() => import('@monaco-editor/react'), {
+export const DynamicCodeEditor = dynamic(importMonaco, {
   ssr: false,
   loading: () => <MonacoLoading />,
 });
 
-export const DynamicDiffEditor = dynamic(
-  () => import('@monaco-editor/react').then((mod) => mod.DiffEditor),
-  {
-    ssr: false,
-    loading: () => <MonacoLoading />,
-  },
-);
-
-export { useMonaco };
+export const DynamicDiffEditor = dynamic(() => importMonaco().then((mod) => mod.DiffEditor), {
+  ssr: false,
+  loading: () => <MonacoLoading />,
+});

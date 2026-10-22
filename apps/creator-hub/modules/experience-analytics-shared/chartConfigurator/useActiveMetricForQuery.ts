@@ -1,3 +1,5 @@
+'use memo';
+
 import { useMemo } from 'react';
 import { isComputedMetric, type ComputedMetric, type MetricLike } from '../types/ComputedMetric';
 

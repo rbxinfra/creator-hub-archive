@@ -1,4 +1,3 @@
-/* oxlint-disable typescript/no-deprecated -- Lifted verbatim from apps/creator-hub/modules/questionnaire during package extraction; pre-existing findings tracked for follow-up cleanup. */
 import type { FunctionComponent } from 'react';
 import React from 'react';
 import { V2Beta1ModerationStatus } from '@rbx/client-experience-guidelines-service/v1';
@@ -7,8 +6,8 @@ import {
   AccordionItem,
   AccordionItemContent,
   AccordionItemTrigger,
+  Alert,
   Badge,
-  FeedbackBanner,
   TableBody,
   TableHeader,
   TableRow,
@@ -211,13 +210,9 @@ const RatingsContent: FunctionComponent<RatingsContentProps> = ({
                     )}
                   />
                 ) : (
-                  <FeedbackBanner
-                    title=''
-                    description={translate('Description.PendingRatingsAutoUpdate')}
-                    layout='Inline'
-                    variant='Standard'
-                    severity='Info'
-                  />
+                  <Alert severity='Info' variant='Feedback' hasCloseAffordance={false}>
+                    {translate('Description.PendingRatingsAutoUpdate')}
+                  </Alert>
                 ))}
               <QuestionnaireTable>
                 <TableHeader>

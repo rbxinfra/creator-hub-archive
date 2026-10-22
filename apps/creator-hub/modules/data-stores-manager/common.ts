@@ -1,8 +1,7 @@
-import { UniversesApi } from '@rbx/client-organizations-service-api/v1';
 import { Locale } from '@rbx/intl';
 import type { V2CloudProtos } from '@rbx/open-cloud';
 import { google } from '@rbx/open-cloud/dist/v2/protos/protos';
-import { createClientConfiguration } from '@modules/clients/utils/createClientConfiguration';
+import type { UniversePermissions } from '@modules/clients/universePermissions';
 
 export const PERMISSION_DENIED_ERROR_CODE = 16;
 
@@ -41,10 +40,6 @@ export async function loadCursorPage<TResponse, TItem>(
       items.length < pageSize && cursor !== null && pagesLoaded === MAX_AUTOMATIC_CURSOR_PAGES,
   };
 }
-
-const orgApiConfiguration = createClientConfiguration('orgs', 'bedev2');
-
-const universesApi = new UniversesApi(orgApiConfiguration);
 
 export function createTimestamp(seconds: number, nanos: number): google.protobuf.ITimestamp {
   const timestamp = new google.protobuf.Timestamp();
@@ -235,23 +230,23 @@ export function parseValueAndMetadataForDiff(data: V2CloudProtos.IDataStoreEntry
 
 export async function doesUserHaveDeleteDataStoreEntryPermission(
   universeId: number,
+  fetchPermissions: (universeId: number) => Promise<UniversePermissions>,
 ): Promise<boolean> {
   try {
-    const result = await universesApi.v2UniversesUniverseIdPermissionsResolvedGet({
-      universeId: universeId.toString(),
-    });
-    return result.deleteDataStoreEntry;
+    const result = await fetchPermissions(universeId);
+    return result.canDeleteDataStoreEntries === true;
   } catch {
     return false;
   }
 }
 
-export async function doesUserHaveDeleteDataStoresPermission(universeId: number): Promise<boolean> {
+export async function doesUserHaveDeleteDataStoresPermission(
+  universeId: number,
+  fetchPermissions: (universeId: number) => Promise<UniversePermissions>,
+): Promise<boolean> {
   try {
-    const result = await universesApi.v2UniversesUniverseIdPermissionsResolvedGet({
-      universeId: universeId.toString(),
-    });
-    return result.deleteDataStore;
+    const result = await fetchPermissions(universeId);
+    return result.canDeleteDataStores === true;
   } catch {
     return false;
   }

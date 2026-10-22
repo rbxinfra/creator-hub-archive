@@ -1,9 +1,10 @@
 import type { FunctionComponent } from 'react';
-import { Fragment, useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { buildBreadcrumb, buildTitle, HubMeta } from '@rbx/creator-hub-history';
 import { withTranslation, useTranslation } from '@rbx/intl';
 import { Grid, CircularProgress } from '@rbx/ui';
 import groupsClient from '@modules/clients/groups';
+import useCurrentGroup from '@modules/group/hooks/useCurrentGroup';
 import useCurrentOrganization from '@modules/group/hooks/useCurrentOrganization';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import GroupPayouts from '../components/GroupPayouts';
@@ -11,7 +12,8 @@ import NonPermissionedGroupPayouts from '../components/NonPermissionedGroupPayou
 
 const PayoutsContainer: FunctionComponent = () => {
   const { translate } = useTranslation();
-  const { organization, permissions } = useCurrentOrganization();
+  const { organization } = useCurrentOrganization();
+  const { permissions } = useCurrentGroup();
 
   const [canUseOneTimePayout, setCanUseOneTimePayout] = useState<boolean | null>(null);
   const [canUseRecurringPayout, setCanUseRecurringPayout] = useState<boolean | null>(null);
@@ -21,11 +23,7 @@ const PayoutsContainer: FunctionComponent = () => {
       return;
     }
 
-    if (
-      permissions?.isOwner ||
-      permissions?.canConfigureRevenueDetails ||
-      permissions?.canViewRevenueDetails
-    ) {
+    if (permissions?.canConfigurePayouts || permissions?.canViewRevenueDetails) {
       const result = await groupsClient.getGroupPayoutRestriction(Number(organization.groupId));
       setCanUseOneTimePayout(result.canUseOneTimePayout ?? false);
       setCanUseRecurringPayout(result.canUseRecurringPayout ?? false);
@@ -38,7 +36,8 @@ const PayoutsContainer: FunctionComponent = () => {
   }, [organization, permissions]);
 
   useEffect(() => {
-    fetchGroupEligibility();
+    // oxlint-disable-next-line react/set-state-in-effect -- existing asynchronous eligibility fetch updates state after the response
+    void fetchGroupEligibility();
   }, [fetchGroupEligibility]);
 
   return (
@@ -56,10 +55,8 @@ const PayoutsContainer: FunctionComponent = () => {
           <CircularProgress />
         </Grid>
       ) : (
-        <Fragment>
-          {permissions.isOwner ||
-          permissions.canConfigureRevenueDetails ||
-          permissions.canViewRevenueDetails ? (
+        <>
+          {permissions.canConfigurePayouts || permissions.canViewRevenueDetails ? (
             <GroupPayouts
               organization={organization}
               permissions={permissions}
@@ -72,7 +69,7 @@ const PayoutsContainer: FunctionComponent = () => {
               canUseRecurringPayout={canUseRecurringPayout}
             />
           )}
-        </Fragment>
+        </>
       )}
     </>
   );

@@ -1,17 +1,8 @@
-/* oxlint-disable typescript/no-deprecated -- Lifted verbatim from apps/creator-hub/modules/questionnaire during package extraction; pre-existing findings tracked for follow-up cleanup. */
 import type { FunctionComponent } from 'react';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
 import { V2Beta1ModerationStatus } from '@rbx/client-experience-guidelines-service/v1';
-import {
-  Button,
-  Tabs,
-  TabsList,
-  TabsTrigger,
-  TabsContent,
-  FeedbackBanner,
-  SystemBanner,
-} from '@rbx/foundation-ui';
+import { Alert, Button, Tabs, TabsList, TabsTrigger, TabsContent } from '@rbx/foundation-ui';
 import { withTranslation, useTranslation, useLocalization } from '@rbx/intl';
 import { MetadataStatus } from '../../clients/experienceQuestionnaire';
 import Link from '../../components/shared/Link';
@@ -27,6 +18,16 @@ import {
 import ModerationFeedbackDialog from './ModerationFeedbackDialog';
 import RatingsContent, { type BadgeStatus } from './RatingsContent';
 import Timeline from './Timeline';
+
+const CONTENT_RATINGS_DOCS_URL =
+  'https://create.roblox.com/docs/production/publishing/content-ratings';
+
+/** A real link (Ctrl/middle-click work) for an `Alert` action that opens in a new tab. */
+const newTabLink = (href: string, label: string) => (
+  <a href={href} target='_blank' rel='noopener noreferrer'>
+    {label}
+  </a>
+);
 
 interface QuestionnaireOverviewV2Props {
   universeId: number;
@@ -121,79 +122,82 @@ const QuestionnaireOverviewV2: FunctionComponent<QuestionnaireOverviewV2Props> =
   return (
     <div className='flex flex-col gap-xxlarge'>
       {showSubmissionSuccessAlert && (
-        <FeedbackBanner
-          title={translate('Alert.QuestionnaireSubmittedTitle')}
-          description={translate('Alert.QuestionnaireSubmittedResponse')}
-          layout='Inline'
-          variant='Standard'
+        <Alert
           severity='Success'
+          variant='Feedback'
           onDismiss={onDismissSubmissionSuccessAlert}
-        />
+          closeLabel={translate('Action.Close' /* in TranslationNamespace.Controls */)}>
+          {/* One inline run: the Alert message is a flex row, which drops a bare space between spans. */}
+          <span>
+            <span className='text-label-medium content-emphasis'>
+              {translate('Alert.QuestionnaireSubmittedTitle')}
+            </span>{' '}
+            {translate('Alert.QuestionnaireSubmittedResponse')}
+          </span>
+        </Alert>
       )}
 
       {showInfoBanner && (
-        <FeedbackBanner
-          title=''
-          description={translate('Description.IARCQuestionnaireOverviewBannerMarch')}
-          layout='Inline'
-          variant='Emphasis'
+        <Alert
           severity='Info'
+          variant='Feedback'
           primaryActionLabel={translate('Action.ViewDetails')}
-          onPrimaryAction={() =>
-            window.open(
-              'https://create.roblox.com/docs/production/publishing/content-ratings',
-              '_blank',
-            )
-          }
+          primaryActionLinkTarget={newTabLink(
+            CONTENT_RATINGS_DOCS_URL,
+            translate('Action.ViewDetails'),
+          )}
           onDismiss={() => setShowInfoBanner(false)}
-        />
+          closeLabel={translate('Action.Close' /* in TranslationNamespace.Controls */)}>
+          {translate('Description.IARCQuestionnaireOverviewBannerMarch')}
+        </Alert>
       )}
 
       {hasModerationFeedback && showModerationBanner && (
-        <FeedbackBanner
-          title=''
-          description={
-            detailedGuidelines?.submitBy
-              ? translate(
-                  'Description.ModerationBannerWillBeUnrated' /* in TranslationNamespace.DeveloperQuestionnaire */,
-                  {
-                    moderationGracePeriodEnd: new Intl.DateTimeFormat(locale ?? undefined, {
-                      dateStyle: 'medium',
-                      timeStyle: 'short',
-                    }).format(new Date(detailedGuidelines.submitBy)),
-                  },
-                )
-              : translate(
-                  'Description.ModerationBannerUnrated' /* in TranslationNamespace.DeveloperQuestionnaire */,
-                )
-          }
-          layout='Inline'
-          variant='Emphasis'
+        <Alert
           severity='Warning'
+          variant='Feedback'
           primaryActionLabel={translate(
             'Action.LearnMore' /* in TranslationNamespace.DeveloperQuestionnaire */,
           )}
-          onPrimaryAction={() =>
-            window.open(
-              'https://create.roblox.com/docs/production/publishing/content-ratings',
-              '_blank',
-            )
-          }
+          primaryActionLinkTarget={newTabLink(
+            CONTENT_RATINGS_DOCS_URL,
+            translate('Action.LearnMore' /* in TranslationNamespace.DeveloperQuestionnaire */),
+          )}
           onDismiss={() => setShowModerationBanner(false)}
-        />
+          closeLabel={translate('Action.Close' /* in TranslationNamespace.Controls */)}>
+          {detailedGuidelines?.submitBy
+            ? translate(
+                'Description.ModerationBannerWillBeUnrated' /* in TranslationNamespace.DeveloperQuestionnaire */,
+                {
+                  moderationGracePeriodEnd: new Intl.DateTimeFormat(locale ?? undefined, {
+                    dateStyle: 'medium',
+                    timeStyle: 'short',
+                  }).format(new Date(detailedGuidelines.submitBy)),
+                },
+              )
+            : translate(
+                'Description.ModerationBannerUnrated' /* in TranslationNamespace.DeveloperQuestionnaire */,
+              )}
+        </Alert>
       )}
 
       {isMetadataIncomplete && (
-        <SystemBanner
-          title={translate('Alert.QuestionnaireMetadataIncompleteTitle')}
-          description={translate('Alert.QuestionnaireMetadataIncompleteMessage')}
-          variant='Standard'
+        <Alert
           severity='Warning'
+          variant='System'
+          hasCloseAffordance={false}
           primaryActionLabel={translate('Action.AddNow')}
-          onPrimaryAction={() =>
-            window.open(`/dashboard/creations/experiences/${universeId}/configure`, '_blank')
-          }
-        />
+          primaryActionLinkTarget={newTabLink(
+            `/dashboard/creations/experiences/${universeId}/configure`,
+            translate('Action.AddNow'),
+          )}>
+          <span className='flex flex-col'>
+            <span className='text-label-medium content-emphasis'>
+              {translate('Alert.QuestionnaireMetadataIncompleteTitle')}
+            </span>
+            <span>{translate('Alert.QuestionnaireMetadataIncompleteMessage')}</span>
+          </span>
+        </Alert>
       )}
 
       <h1 className='text-heading-large margin-none'>
@@ -280,4 +284,6 @@ export default withTranslation(QuestionnaireOverviewV2, [
   TranslationNamespace.Navigation,
   TranslationNamespace.DeveloperQuestionnaire,
   TranslationNamespace.Error,
+  // `Action.Close` for the alerts' and the moderation feedback dialog's close buttons.
+  TranslationNamespace.Controls,
 ]);

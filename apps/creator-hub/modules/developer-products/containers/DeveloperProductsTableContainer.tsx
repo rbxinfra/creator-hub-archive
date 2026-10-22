@@ -6,7 +6,7 @@ import FailureView from '@modules/miscellaneous/components/FailureView/FailureVi
 import AccessDeniedPage from '@modules/miscellaneous/error/components/AccessDeniedPage';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { ARCHIVE_VIEWS, useView } from '@modules/monetization-shared/views/useView';
-import { useUniversePermissions } from '@modules/react-query/organizations';
+import { useUniversePermissions } from '@modules/react-query/groups/resolvedPermissionsQueries';
 import DeveloperProductsTable from '../components/DeveloperProductsTable';
 import DeveloperProductsTableEmptyState from '../components/DeveloperProductsTableEmptyState';
 import DeveloperProductsTableLoading from '../components/DeveloperProductsTableLoading';
@@ -63,7 +63,7 @@ function DeveloperProductsTableContainer({
       );
     }
 
-    if (permissions?.monetizeExperience === false) {
+    if (permissions?.canMonetize === false) {
       return <AccessDeniedPage />;
     }
   }

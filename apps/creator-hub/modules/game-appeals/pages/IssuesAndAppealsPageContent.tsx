@@ -6,18 +6,25 @@ import { PageNotFound } from '@modules/miscellaneous/error';
 import useIXPParameters from '@modules/miscellaneous/hooks/useIXPParameters';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { getSupportFormUrl } from '@modules/miscellaneous/urls/www';
-import { useGroups } from '@modules/providers/groups/GroupsProvider';
-import GroupViolationsList from '../components/GroupViolationsList';
+import { useUniverseId } from '@modules/monetization-shared/route/useUniverseId';
+import { useCurrentGame } from '@modules/providers/game/GameProvider';
+import GameViolationsList from '../components/GameViolationsList';
 
 const IssuesAndAppealsPageContent = withTranslation(() => {
   const { ready, translateWithNamespace, translateWithNamespaceHTML } = useTranslation();
   const { isFetched, params } = useIXPParameters(IXPLayers.CreatorHubGameAppeals);
-  const { currentGroup, isFetched: areGroupsFetched } = useGroups();
+  const { gameDetails, isLoadingGame } = useCurrentGame();
+  // games-api gives restricted games an ID of 0, so the ID comes from the route.
+  const { universeId, isLoading: isLoadingUniverseId } = useUniverseId();
 
-  if (!isFetched || !ready || (!currentGroup && !areGroupsFetched)) {
+  if (!isFetched || !ready || isLoadingGame || isLoadingUniverseId) {
     return <PageLoading />;
   }
-  if (!params.gameAppealsEnabled || !currentGroup) {
+  if (
+    !params.gameAppealsEnabled ||
+    gameDetails?.creator?.type !== 'Group' ||
+    universeId === undefined
+  ) {
     return <PageNotFound />;
   }
   return (
@@ -48,7 +55,7 @@ const IssuesAndAppealsPageContent = withTranslation(() => {
           )}
         </p>
       </div>
-      <GroupViolationsList key={currentGroup.id} groupId={currentGroup.id} />
+      <GameViolationsList universeId={universeId} />
     </div>
   );
 }, [TranslationNamespace.SafetyControls, TranslationNamespace.Navigation]);

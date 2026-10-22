@@ -130,6 +130,28 @@ export default function initClient({
 
       const exception = hint.originalException;
       const modifiedEvent = event;
+      if (
+        typeof HTMLScriptElement !== 'undefined' &&
+        exception instanceof Event &&
+        exception.type === 'error' &&
+        exception.target instanceof HTMLScriptElement &&
+        exception.target.getAttribute('src')
+      ) {
+        try {
+          const url = new URL(exception.target.src);
+          if (url.protocol === 'https:' || url.protocol === 'http:') {
+            modifiedEvent.contexts = {
+              ...modifiedEvent.contexts,
+              script_load_error: {
+                ...modifiedEvent.contexts?.script_load_error,
+                src: `${url.origin}${url.pathname}`,
+              },
+            };
+          }
+        } catch {
+          // Keep the original event if the script URL is invalid.
+        }
+      }
 
       if (isResponseError(exception)) {
         const status = exception.response?.status;

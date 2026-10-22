@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC } from 'react';
 import React, { useCallback, useState } from 'react';
 import { Chip } from '@rbx/foundation-ui';

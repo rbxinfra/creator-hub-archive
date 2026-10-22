@@ -30,6 +30,8 @@ export const getAnnouncementBreakdownIds = (data: RAQIV2QueryResponses | null): 
 };
 
 const useLoadAnnouncementIdsForData = (raqiData: RAQIV2QueryResponses | null) => {
+  'use memo';
+
   const { addAnnouncementIds } = useAnnouncementNameMapFromContext();
   const announcementIds = useMemo(() => {
     return getAnnouncementBreakdownIds(raqiData);
@@ -43,6 +45,8 @@ const useLoadAnnouncementIdsForData = (raqiData: RAQIV2QueryResponses | null) =>
 };
 
 export const useLoadAnnouncementIds = () => {
+  'use memo';
+
   const { addAnnouncementIds } = useAnnouncementNameMapFromContext();
   const seenIdsRef = useRef<Set<string>>(new Set());
 

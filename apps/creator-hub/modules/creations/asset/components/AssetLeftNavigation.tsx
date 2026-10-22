@@ -1,6 +1,6 @@
-import { useRouter } from 'next/router';
 import type { FunctionComponent } from 'react';
-import React, { Fragment, useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo } from 'react';
+import { useRouter } from 'next/router';
 import {
   RobloxItemConfigurationApiAssetDetailsAssetTypeEnum,
   RobloxItemConfigurationApiMarketplaceItemCannotBePublishedReasonEnum,
@@ -12,8 +12,6 @@ import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import type Feature from '@modules/navigation/feature/interfaces/Feature';
 import Features from '@modules/navigation/leftNavigation/components/Features';
 import useLeftNavigationStyles from '@modules/navigation/leftNavigation/components/LeftNavigation.styles';
-import type { TSettings } from '@modules/settings/SettingsProvider/settingsHelpers';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import getRouteToAvatarItemCreationsPage from '../../avatarItem/utils/avatarMenuNavigationUtils';
 import useCurrentItem from '../../itemConfiguration/hooks/useCurrentItem';
 import {
@@ -28,12 +26,11 @@ import AssetStatus from './AssetStatus';
 const AssetLeftNavigation: FunctionComponent<React.PropsWithChildren> = () => {
   const { translate } = useTranslation();
   const router = useRouter();
-  const { settings } = useSettings();
   const { marketplaceItemDetails } = useCurrentItem();
 
   useEffect(() => {
-    getValidWearTimeTypes();
-    getValidTimedOptionsTypes();
+    void getValidWearTimeTypes();
+    void getValidTimedOptionsTypes();
   }, []);
 
   const allFeatures = assetFeatureManager.getAllFeatures();
@@ -41,14 +38,14 @@ const AssetLeftNavigation: FunctionComponent<React.PropsWithChildren> = () => {
     marketplaceItemDetails?.item?.marketplaceItemDetails?.assetDetails?.assetType;
 
   const features = allFeatures.reduce((enabledFeatures, currentFeature) => {
-    if (currentFeature.isEnabledOnSettings?.(settings) ?? true) {
+    if (currentFeature.isEnabledOnSettings?.() ?? true) {
       let feature = currentFeature;
       if (currentFeature.getExternalPath) {
         feature = {
           ...currentFeature,
           getExternalPath: () =>
             currentFeature.getExternalPath
-              ? currentFeature.getExternalPath(parseInt(router.query.id as string, 10))
+              ? currentFeature.getExternalPath(parseInt(router.query.id?.toString() ?? '', 10))
               : '',
         };
       }

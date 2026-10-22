@@ -1,3 +1,5 @@
+'use memo';
+
 import React, { useCallback, useMemo, useRef } from 'react';
 import { Icon } from '@rbx/foundation-ui';
 import { Card, Typography, Grid, Button } from '@rbx/ui';

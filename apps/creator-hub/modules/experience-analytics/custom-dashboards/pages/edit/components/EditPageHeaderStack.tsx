@@ -80,6 +80,8 @@ const EditPageHeaderStack: FC<EditPageHeaderStackProps> = ({
   primaryActionLabel,
   onRenameDashboard,
 }) => {
+  'use memo';
+
   const t = useEditPageTranslations();
   const { maxDashboardNameLength } = useCustomDashboardLimits();
   const inputRef = useRef<HTMLInputElement | null>(null);

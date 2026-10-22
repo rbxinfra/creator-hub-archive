@@ -77,6 +77,7 @@ const GamePreviewVideoTile: FC<GamePreviewVideoTileProps> = ({
             size='Small'
             icon='icon-regular-pencil'
             ariaLabel={translate('Action.Edit')}
+            isCircular
           />
         </div>
       ) : null}

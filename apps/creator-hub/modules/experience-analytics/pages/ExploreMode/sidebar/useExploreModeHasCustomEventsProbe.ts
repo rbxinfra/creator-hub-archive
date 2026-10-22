@@ -1,3 +1,5 @@
+'use memo';
+
 import { useEffect, useState } from 'react';
 import {
   RAQIV2Dimension,

@@ -13,7 +13,6 @@ import { withTranslation, useTranslation } from '@rbx/intl';
 import { Grid, Typography } from '@rbx/ui';
 import { PageLoading } from '@modules/miscellaneous/components';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import IpLoadError from '../../components/error/IpLoadError';
 import useIpSnackbar from '../../hooks/useIpSnackbar';
 import { useIpLayoutContext } from '../../IpAppNavigationLayout';
@@ -57,7 +56,6 @@ const LicenseEditContainer = ({ licenseId }: Props) => {
   const { enqueueErrorSnackbar, enqueueSuccessSnackbar } = useIpSnackbar();
   const { logEvent } = useLicenseManagerLogger();
   const { confirm, confirmationContent } = useConfirmation();
-  const { isFetched } = useSettings();
   const { isCollabLicenseCreationFlagReady, isCollabLicenseCreationEnabled } =
     useCollabCreationEnabled();
 
@@ -115,7 +113,6 @@ const LicenseEditContainer = ({ licenseId }: Props) => {
   }
 
   if (
-    !isFetched ||
     !isCollabLicenseCreationFlagReady ||
     licenseReq.isPending ||
     ipListingReq.isPending ||

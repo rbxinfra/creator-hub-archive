@@ -17,6 +17,7 @@ import Link from '../components/shared/Link';
 import PageLoading from '../components/shared/PageLoading';
 import networkRequestManager from '../implementations/QuestionnaireNetworkRequestManager';
 import type { ValidatedAnswer } from '../interfaces/types';
+import renderAlertBodyText from '../parser/renderAlertBodyText';
 import useMarkdownParser from '../parser/useMarkdownParser';
 import {
   extractAgeDisplayNameFromEQS,
@@ -49,18 +50,6 @@ export interface PublishingQuestionnairePreviewProps {
   /** `Submit` saves the rating without publishing, so it drops the publish copy. */
   submitAction?: 'Publish' | 'Submit';
 }
-
-// The restricted-content warning uses the design's small body text instead of the parser's
-// legacy typography; a service-provided heading keeps its emphasis at the same size.
-const renderWarningText = (content: ReactNode, key: number, kind: 'body' | 'title') => (
-  <span
-    key={key}
-    className={
-      kind === 'title' ? 'text-caption-medium content-emphasis' : 'text-body-small content-default'
-    }>
-    {content}
-  </span>
-);
 
 const PublishingQuestionnairePreview: FunctionComponent<PublishingQuestionnairePreviewProps> = ({
   universeId,
@@ -259,7 +248,7 @@ const PublishingQuestionnairePreview: FunctionComponent<PublishingQuestionnaireP
             <Alert severity='Warning' variant='Feedback' hasCloseAffordance={false}>
               {previewInfoMessage ? (
                 <div className='flex flex-col gap-xsmall text-body-small content-default'>
-                  <div>{parseText(previewInfoMessage, { renderBody: renderWarningText })}</div>
+                  <div>{parseText(previewInfoMessage, { renderBody: renderAlertBodyText })}</div>
                   <div>{learnMoreLink}</div>
                 </div>
               ) : (

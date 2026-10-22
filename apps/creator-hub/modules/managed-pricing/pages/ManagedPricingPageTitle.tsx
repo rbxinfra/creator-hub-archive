@@ -7,7 +7,7 @@ import { docs } from '@modules/miscellaneous/urls/creatorHub';
 import { useUniverseId } from '@modules/monetization-shared/route/useUniverseId';
 import { useTabs } from '@modules/monetization-shared/tabs/useTabs';
 import PageTitle from '@modules/monetization-shared/title';
-import { useUniversePermissions } from '@modules/react-query/organizations';
+import { useUniversePermissions } from '@modules/react-query/groups/resolvedPermissionsQueries';
 import { useGetManagedPricingStatus } from '../queries/useGetManagedPricingStatus';
 import { MANAGED_PRICING_TABS } from '../types';
 
@@ -22,8 +22,7 @@ function ManagedPricingPageTitle() {
 
   const { activeTab, setActiveTab } = useTabs(MANAGED_PRICING_TABS, 'overview');
 
-  const hasPermission =
-    permissions?.monetizeExperience === true || permissions?.viewAnalytics === true;
+  const hasPermission = permissions?.canMonetize === true || permissions?.canViewAnalytics === true;
   const shouldShowPageContent = managedPricingStatus?.status === 'Accepted';
   if (!hasPermission || !shouldShowPageContent) {
     // Note: this is the title component, which will not be rendered under certain conditions

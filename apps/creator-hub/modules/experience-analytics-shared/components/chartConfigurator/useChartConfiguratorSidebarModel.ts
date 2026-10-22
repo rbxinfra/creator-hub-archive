@@ -1,3 +1,5 @@
+'use memo';
+
 import { useCallback, useMemo } from 'react';
 import { RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';
 import type { TranslationKey } from '@modules/analytics-translations/types';

@@ -4,6 +4,9 @@ import { useTranslation, withTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import { useTaxImpression } from '../../telemetry/hooks/useTaxImpression';
+
+const impressionParameters = { surface: 'devex', variant: 'planned_interruption' };
 
 const sourceTitle =
   'DevEx will experience a temporary planned service interruption from Oct 20–31 due to our tax migration.';
@@ -12,6 +15,7 @@ const sourceReturningDevExers = 'Returning DevExers: Submit before Oct 27.';
 
 const DevExOct20ShutoffBanner: FunctionComponent = () => {
   const { ready, tPendingTranslation } = useTranslationWrapper(useTranslation());
+  useTaxImpression('devex_tax_banner_impression', ready ? impressionParameters : undefined);
   const title = tPendingTranslation(
     'DevEx will experience a temporary planned service interruption from Oct 20–31 due to our tax migration.',
     'New banner line starting the 20th as we shut off DevEx capabilities for some users for maintenance',

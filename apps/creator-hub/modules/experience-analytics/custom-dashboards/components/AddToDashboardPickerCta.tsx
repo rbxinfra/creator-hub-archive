@@ -126,6 +126,8 @@ export const AddToDashboardPickerCtaInner: FC<AddToDashboardPickerCtaProps> = ({
   onRequestOpenChange,
   renderTrigger,
 }) => {
+  'use memo';
+
   const router = useRouter();
   const { tPendingTranslation, translate } = useTranslationWrapper(useTranslation());
   const service = useCustomDashboardService();
@@ -663,12 +665,16 @@ export const AddToDashboardPickerCtaInner: FC<AddToDashboardPickerCtaProps> = ({
 
 // The picker is mounted, closed, beside every chart that offers it. Its list
 // query supplies capabilities when the dialog opens, so mounting costs nothing.
-const AddToDashboardPickerCta: FC<AddToDashboardPickerCtaProps> = (props) => (
-  <CustomDashboardsShell universeId={props.universeId}>
-    <CustomDashboardCapabilitiesFromList>
-      <AddToDashboardPickerCtaInner {...props} />
-    </CustomDashboardCapabilitiesFromList>
-  </CustomDashboardsShell>
-);
+const AddToDashboardPickerCta: FC<AddToDashboardPickerCtaProps> = (props) => {
+  'use memo';
+
+  return (
+    <CustomDashboardsShell universeId={props.universeId}>
+      <CustomDashboardCapabilitiesFromList>
+        <AddToDashboardPickerCtaInner {...props} />
+      </CustomDashboardCapabilitiesFromList>
+    </CustomDashboardsShell>
+  );
+};
 
 export default AddToDashboardPickerCta;

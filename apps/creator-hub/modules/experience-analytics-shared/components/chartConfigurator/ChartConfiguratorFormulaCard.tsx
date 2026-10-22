@@ -1,3 +1,5 @@
+'use memo';
+
 import type { CSSProperties, FC } from 'react';
 import React, { useCallback, useMemo } from 'react';
 import { Badge, IconButton, TextArea, TextInput } from '@rbx/foundation-ui';

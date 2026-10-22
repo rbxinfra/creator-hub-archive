@@ -21,7 +21,6 @@ import type {
   ListingsCreateListingRequest,
   ListingsUpdateListingRequest,
   ListAgreementActivitiesByAccountResponse,
-  ListAgreementCandidatesResponse,
   AgreementCandidateResponse,
   AgreementStatus,
   GetAgreementCountByStatusResponse,
@@ -1092,23 +1091,6 @@ export class ContentLicensingApiClient {
       accountId,
       listingId,
       listingsUpdateListingRequest: listingRequest,
-    });
-  }
-
-  /**
-   * As an IP Holder, lists agreement candidates by given accountId and parameters.
-   */
-  async listAgreementCandidatesByAccount(
-    accountId: string,
-    pageSize?: number,
-    pageToken?: string,
-    filter?: string,
-  ): Promise<ListAgreementCandidatesResponse> {
-    return this.agreementCandidatesApi.agreementCandidatesListAgreementCandidatesByAccount({
-      accountId,
-      pageSize,
-      pageToken,
-      filter,
     });
   }
 

@@ -10,7 +10,6 @@ import { Link } from '@modules/miscellaneous/components';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import Features from '@modules/navigation/leftNavigation/components/Features';
 import useLeftNavigationStyles from '@modules/navigation/leftNavigation/components/LeftNavigation.styles';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import {
   getPublishingConsolidationReturnTo,
   PUBLISHING_CONSOLIDATION_RETURN_TO_QUERY_KEY,
@@ -39,7 +38,6 @@ import DeveloperItemStatus from './DeveloperItemStatus';
 const DeveloperItemLeftNavigation: FunctionComponent<React.PropsWithChildren> = () => {
   const { translate } = useTranslation();
   const router = useRouter();
-  const { settings } = useSettings();
   const { value: isDependenciesViewerEnabled } = useFlag(isAssetDependenciesViewerEnabled);
   const { developerItemDetails } = useCurrentDeveloperItem();
   const { creatingUniverse } = useCurrentDeveloperItemPublishAttribution();
@@ -48,7 +46,7 @@ const DeveloperItemLeftNavigation: FunctionComponent<React.PropsWithChildren> = 
     () =>
       allFeatures
         .filter((feature) => {
-          let filter = feature.isEnabledOnSettings?.(settings) ?? true;
+          let filter = feature.isEnabledOnSettings?.() ?? true;
           if (filter && feature.key === versionHistoryFeature.key) {
             filter = !!(
               developerItemDetails?.type &&
@@ -108,7 +106,6 @@ const DeveloperItemLeftNavigation: FunctionComponent<React.PropsWithChildren> = 
       developerItemDetails,
       isDependenciesViewerEnabled,
       router.query.id,
-      settings,
     ],
   );
 

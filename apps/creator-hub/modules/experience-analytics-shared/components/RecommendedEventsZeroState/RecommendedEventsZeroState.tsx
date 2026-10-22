@@ -1,3 +1,5 @@
+'use memo';
+
 import type { ReactElement } from 'react';
 import { useMemo } from 'react';
 import { useThemeMode } from '@rbx/settings';

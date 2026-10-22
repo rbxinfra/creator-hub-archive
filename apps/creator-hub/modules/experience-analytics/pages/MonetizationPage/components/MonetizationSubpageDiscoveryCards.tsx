@@ -1,3 +1,5 @@
+'use memo';
+
 import type { ComponentProps, FC } from 'react';
 import { useCallback, useMemo } from 'react';
 import {
@@ -36,14 +38,11 @@ import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLo
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { creatorHub } from '@modules/miscellaneous/urls';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
-import type { TSettings } from '@modules/settings/SettingsProvider/settingsHelpers';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import useMonetizationSubpageDiscoveryCardsStyles from './MonetizationSubpageDiscoveryCards.styles';
 
 type AllowedIcons = FC<ComponentProps<typeof TokenIcon>>;
 
-type FeatureSettings = TSettings &
-  CreationsCustomSettings & { canConfigure: boolean } & Pick<
+type FeatureSettings = CreationsCustomSettings & { canConfigure: boolean } & Pick<
     AnalyticsExperiencePermissions,
     'userCanViewAnalyticsForUniverse' | 'userCanManageAnalyticsAlertForUniverse'
   >;
@@ -117,14 +116,12 @@ const MonetizationSubpageDiscoveryCards = () => {
   const { translate } = useRAQIV2TranslationDependencies();
   const { id: universeId } = useUniverseResource();
 
-  const { settings } = useSettings();
   const creationsCustomSettings = useCreationsCustomSettings();
   const { canConfigure } = useCurrentGame();
   const { userCanViewAnalyticsForUniverse, userCanManageAnalyticsAlertForUniverse } =
     useAnalyticsExperiencePermissions(universeId);
   const mergedSettings = useMemo(
     () => ({
-      ...settings,
       ...creationsCustomSettings,
       userCanViewAnalyticsForUniverse,
       userCanManageAnalyticsAlertForUniverse,
@@ -133,7 +130,6 @@ const MonetizationSubpageDiscoveryCards = () => {
     [
       canConfigure,
       creationsCustomSettings,
-      settings,
       userCanManageAnalyticsAlertForUniverse,
       userCanViewAnalyticsForUniverse,
     ],

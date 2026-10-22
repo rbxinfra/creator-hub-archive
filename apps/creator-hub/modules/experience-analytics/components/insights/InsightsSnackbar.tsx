@@ -1,3 +1,5 @@
+'use memo';
+
 import type { ReactNode } from 'react';
 import React from 'react';
 import { Grid, Typography, CheckCircleOutlineIcon, ErrorOutlineOutlinedIcon } from '@rbx/ui';

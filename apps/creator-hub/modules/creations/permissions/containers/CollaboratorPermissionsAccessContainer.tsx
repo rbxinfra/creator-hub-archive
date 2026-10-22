@@ -14,7 +14,7 @@ import { withTranslation } from '@rbx/intl';
 import { useMediaQuery, useSnackbar } from '@rbx/ui';
 import { enableGroupGameEarlyTesters } from '@generated/flags/groups';
 import { useAuthentication } from '@modules/authentication/providers';
-import useCurrentOrganization from '@modules/group/hooks/useCurrentOrganization';
+import useCurrentGroup from '@modules/group/hooks/useCurrentGroup';
 import { CreatorType, toastDurationTime } from '@modules/miscellaneous/common';
 import { PageLoading } from '@modules/miscellaneous/components';
 import { ErrorPage } from '@modules/miscellaneous/error';
@@ -27,6 +27,7 @@ import { PermissionsContainer } from '@modules/permissions/containers/Permission
 import { CreatorTypes, EntityTypes } from '@modules/permissions/utils/enums';
 import { useCreatorGameopsFlags } from '@modules/player-support/flags/useCreatorGameopsFlags';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
+import { useGroupRolesResolvedPermissions } from '@modules/react-query/groups/resolvedPermissionsQueries';
 import { useIsCreatorAgeEligible } from '../hooks/useIsCreatorAgeEligible';
 
 type CollaboratorPermissionsContentProps = {
@@ -37,7 +38,7 @@ const CollaboratorPermissionsContent: FunctionComponent<CollaboratorPermissionsC
   universeId,
 }) => {
   const { gameDetails, isLoadingGame, isErrorLoadingGame } = useCurrentGame();
-  const { isOrganizationLoading, permissions = null, organization } = useCurrentOrganization();
+  const { group: currentGroup, permissions = null } = useCurrentGroup();
   const router = useRouter();
   const isMobile = useMediaQuery((theme) => theme.breakpoints.down('Medium'));
   const { user } = useAuthentication();
@@ -50,8 +51,9 @@ const CollaboratorPermissionsContent: FunctionComponent<CollaboratorPermissionsC
   const { ready: isEarlyTestersFlagReady, value: isEarlyTestersEnabled } = useFlag(
     enableGroupGameEarlyTesters,
   );
-  const groupId = organization?.groupId ? Number.parseInt(organization.groupId, 10) : undefined;
-  const hasGroupManagementContext = organization != null && user != null;
+  const groupId = currentGroup?.id;
+  const hasGroupManagementContext = groupId != null && user != null;
+  const { data: rolePermissions } = useGroupRolesResolvedPermissions(groupId);
   const {
     eligibilityResponse: ownerAgeEligibility,
     isError: isOwnerAgeVerifiedError,
@@ -124,11 +126,7 @@ const CollaboratorPermissionsContent: FunctionComponent<CollaboratorPermissionsC
     [enqueue, close],
   );
 
-  if (
-    isLoadingGame ||
-    isOrganizationLoading ||
-    (gameDetails?.creator?.type === CreatorType.Group && !permissions)
-  ) {
+  if (isLoadingGame || (gameDetails?.creator?.type === CreatorType.Group && !permissions)) {
     return <PageLoading />;
   }
 
@@ -139,10 +137,12 @@ const CollaboratorPermissionsContent: FunctionComponent<CollaboratorPermissionsC
   if (
     gameDetails.creator?.type === CreatorType.Group &&
     !hasGroupManagementContext &&
-    !permissions?.isOwner &&
-    !permissions?.assignableRoleIds?.length &&
-    !permissions?.permissionEditableRoleIds?.length &&
-    !permissions?.metadataEditableRoleIds.length
+    !rolePermissions?.some(
+      (role) =>
+        role.permissions?.canAssign === true ||
+        role.permissions?.canEditPermissions === true ||
+        role.permissions?.canEditMetadata === true,
+    )
   ) {
     return <ErrorPage errorCode={StatusCodes.FORBIDDEN} />;
   }

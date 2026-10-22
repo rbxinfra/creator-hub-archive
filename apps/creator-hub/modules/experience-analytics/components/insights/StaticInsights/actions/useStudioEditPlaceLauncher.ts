@@ -1,3 +1,5 @@
+'use memo';
+
 import { useCallback, useState } from 'react';
 import gamejoinClient from '@modules/clients/gamejoin';
 import gamesClient from '@modules/clients/games';

@@ -1,3 +1,5 @@
+'use memo';
+
 import { useRouter } from 'next/router';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';

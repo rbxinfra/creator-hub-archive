@@ -21,7 +21,7 @@ import AnalyticsTabContent from '@modules/experience-subscriptions/pages/Experie
 import HistoryTabContent from '@modules/experience-subscriptions/pages/ExperienceSubscriptionsPage/HistoryTabContent';
 import { EmptyGrid } from '@modules/miscellaneous/components';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import { useUniversePermissions } from '@modules/react-query/organizations';
+import { useUniversePermissions } from '@modules/react-query/groups/resolvedPermissionsQueries';
 
 enum SubscriptionsPageTabKey {
   Creations = 'Creations',
@@ -122,7 +122,7 @@ function SubscriptionsPageContent() {
 
   const orderedTabs = useMemo(() => {
     const tabs = [];
-    if (permissions?.monetizeExperience) {
+    if (permissions?.canMonetize) {
       tabs.push(creationsTab);
     }
     if (userCanViewAnalyticsForUniverse) {
@@ -151,6 +151,7 @@ function SubscriptionsPageContent() {
   };
 
   const robuxBannerElement = !isRobuxBannerDismissed ? (
+    // eslint-disable-next-line @typescript-eslint/no-deprecated -- existing subscriptions banner; migrating its UI is separate from the permissions refactor
     <FeedbackBanner
       title={translate(
         translationKey(

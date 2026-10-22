@@ -1,3 +1,5 @@
+'use memo';
+
 import { useCallback, useEffect, useMemo } from 'react';
 import { RAQIV2DimensionDisplayConfig } from '@rbx/creator-hub-analytics-config';
 import type { FormattedText } from '@modules/analytics-translations/types';

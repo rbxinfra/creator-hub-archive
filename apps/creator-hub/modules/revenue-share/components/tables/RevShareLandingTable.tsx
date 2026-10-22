@@ -424,6 +424,7 @@ const RevShareLandingTable: FunctionComponent<RevShareLandingTableProps> = (prop
       ) : null}
       {pagination && pagination.totalRows > 0 ? (
         <TablePagination
+          paginationAriaLabel='Pagination' // TODO: fix me!
           size='Medium'
           page={pagination.page}
           rowsPerPage={pagination.rowsPerPage}

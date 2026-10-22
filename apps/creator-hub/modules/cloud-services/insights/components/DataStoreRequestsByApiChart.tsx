@@ -53,7 +53,7 @@ const DataStoreRequestOperationGroupFilters = {
   [DataStoreRequestOperationGroup.Remove]: ['RemoveAsync'],
 } as const satisfies Record<DataStoreRequestOperationGroup, readonly string[] | null>;
 
-const ChartControlClassName = '[min-width:180px] padding-top-small';
+const ChartControlClassName = 'width-[180px] max-width-full min-width-0 padding-top-small';
 const HiddenChartControlClassName = `${ChartControlClassName} pointer-events-none invisible`;
 
 const getOperationGroupTranslationKey = (operationGroup: DataStoreRequestOperationGroup) => {

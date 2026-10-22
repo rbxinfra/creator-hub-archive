@@ -4,12 +4,14 @@ import type { ItemConfigurationCollectiblesMetadataResponse } from '@modules/cli
 
 export interface ItemDetailsContextValue {
   isLoadingItem: boolean;
+  isErrorLoadingItem: boolean;
   refreshItemDetails: () => void;
   collectiblesMetadata: ItemConfigurationCollectiblesMetadataResponse | undefined | null;
   marketplaceItemDetails: RobloxItemConfigurationApiGetItemResponse | undefined | null;
 }
 const defaultDetails: ItemDetailsContextValue = {
   isLoadingItem: false,
+  isErrorLoadingItem: false,
   refreshItemDetails: () => {
     throw new Error('function is not implemented');
   },

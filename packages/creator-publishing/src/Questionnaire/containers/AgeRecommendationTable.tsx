@@ -10,7 +10,11 @@ import type {
 import { V1Beta1CreatorOverridesFromJSON } from '@rbx/client-experience-guidelines-service/v1';
 import { useTranslation } from '@rbx/intl';
 import experienceGuidelinesServiceApiClient from '../clients/experienceGuidelinesService';
-import { IncreaseMaturityButton, IncreaseMaturityDialog } from '../components/IncreaseMaturity';
+import {
+  IncreaseMaturityButton,
+  IncreaseMaturityDialog,
+  getSelectedMaturity,
+} from '../components/IncreaseMaturity';
 import InfoTooltip from '../components/InfoTooltip';
 import useQuestionnaireToast from '../hooks/useQuestionnaireToast';
 import networkRequestManager from '../implementations/QuestionnaireNetworkRequestManager';
@@ -42,22 +46,18 @@ const AgeRecommendationTable: FunctionComponent<
   const router = useRouter();
 
   const [isIncreaseMaturityDialogOpen, setIsIncreaseMaturityDialogOpen] = useState<boolean>(false);
-  const [increasedMaturity, setIncreasedMaturity] = useState<string>(
-    (creatorOverrides?.creatorOverratedAgeRecommendation?.minimumAge ?? -1).toString(),
+  const [increasedMaturity, setIncreasedMaturity] = useState<string>(() =>
+    getSelectedMaturity(creatorOverrides),
   );
 
   const openIncreaseMaturityDialog = useCallback(() => {
-    setIncreasedMaturity(
-      (creatorOverrides?.creatorOverratedAgeRecommendation?.minimumAge ?? -1).toString(),
-    );
+    setIncreasedMaturity(getSelectedMaturity(creatorOverrides));
     setIsIncreaseMaturityDialogOpen(true);
   }, [creatorOverrides]);
 
   const onIncreaseMaturityDialogCancel = useCallback(() => {
     setIsIncreaseMaturityDialogOpen(false);
-    setIncreasedMaturity(
-      (creatorOverrides?.creatorOverratedAgeRecommendation?.minimumAge ?? -1).toString(),
-    );
+    setIncreasedMaturity(getSelectedMaturity(creatorOverrides));
   }, [creatorOverrides]);
 
   const attemptSaveCreatorOverrides = useCallback(async () => {
@@ -73,9 +73,9 @@ const AgeRecommendationTable: FunctionComponent<
       );
     } catch (e) {
       networkRequestManager.handleNetworkRequestFailure(e, showToastUserError);
+      // Rethrow so a failed save keeps the dialog open with the selection instead of reloading.
+      throw e;
     }
-    // NOTE (jcountryman, 2/6/24): Turned off to check in @rbx/ui upgrade. Codeowners is
-    // responsible for triaging issue.
   }, [universeId, showToastUserError, increasedMaturity]);
 
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
@@ -90,16 +90,16 @@ const AgeRecommendationTable: FunctionComponent<
       }
     }
 
-    beginSaving().then(() => {
-      setIsIncreaseMaturityDialogOpen(false);
-      router.reload();
-    });
+    beginSaving().then(
+      () => {
+        setIsIncreaseMaturityDialogOpen(false);
+        router.reload();
+      },
+      // The error toast is already shown; the creator can retry or cancel.
+      () => undefined,
+    );
     // eslint-disable-next-line react-hooks/exhaustive-deps -- router.reload() is stable; adding router would cause unnecessary re-renders
   }, [attemptSaveCreatorOverrides]);
-
-  const onIncreaseMaturityChange = (event: React.ChangeEvent<HTMLInputElement>, value: string) => {
-    setIncreasedMaturity(value);
-  };
 
   return (
     <section className='grid gap-medium padding-y-large [grid-template-columns:repeat(2,minmax(0,1fr))]'>
@@ -156,11 +156,11 @@ const AgeRecommendationTable: FunctionComponent<
       {onIncreaseMaturity ? null : (
         <IncreaseMaturityDialog
           open={isIncreaseMaturityDialogOpen}
-          creatorOverrides={creatorOverrides as CreatorOverrides}
+          creatorOverrides={creatorOverrides}
           onCancel={onIncreaseMaturityDialogCancel}
           onSubmit={onIncreaseMaturityDialogSubmit}
           isSubmitting={isSubmitting}
-          onSelectionChange={onIncreaseMaturityChange}
+          onSelectionChange={setIncreasedMaturity}
           selected={increasedMaturity}
         />
       )}

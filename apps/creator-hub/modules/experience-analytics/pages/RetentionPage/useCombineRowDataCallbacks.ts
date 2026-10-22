@@ -1,3 +1,5 @@
+'use memo';
+
 import { useCallback } from 'react';
 import type { DataPoint } from '@rbx/client-analytics-query-gateway/v1';
 import { addDays } from '@rbx/core';

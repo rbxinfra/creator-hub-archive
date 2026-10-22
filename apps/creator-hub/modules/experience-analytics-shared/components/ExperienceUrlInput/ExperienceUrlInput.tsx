@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC } from 'react';
 import React, { useCallback, useMemo, useState } from 'react';
 import { Button, Grid, TextField } from '@rbx/ui';
@@ -74,32 +76,29 @@ const ExperienceUrlInput: FC<ExperienceUrlInputSpec> = ({ addExperience }) => {
     [onChangeUrl],
   );
 
+  // Resolves once the attempt settles and never rejects, so callers can fire and forget it.
+  // Unexpected failures surface as the same "could not find experience" warning.
   const addUrl = useCallback(async () => {
     const match = regexMatches.find(({ regex }) => Number(regex.exec(url)?.[1]));
     if (!match) {
       return;
     }
-    const matchId = Number(match?.regex.exec(url)?.[1]);
-    if (matchId) {
-      setIsLoading(true);
+    const matchId = Number(match.regex.exec(url)?.[1]);
+    if (!matchId) {
+      return;
+    }
+    setIsLoading(true);
+    try {
       switch (match.idType) {
         case regexUrlIdType.ExperienceId:
           await tryAddExperience(matchId);
           break;
-        case regexUrlIdType.PlaceId:
-          try {
-            const details = await gamesClient.multigetPlaceDetails([matchId]);
-            const universeId = details[0]?.universeId;
-            if (universeId) {
-              await tryAddExperience(universeId);
-            } else {
-              setWarningText(
-                translate(
-                  translationKey('Message.CouldNotFindExperience', TranslationNamespace.Analytics),
-                ),
-              );
-            }
-          } catch {
+        case regexUrlIdType.PlaceId: {
+          const details = await gamesClient.multigetPlaceDetails([matchId]);
+          const universeId = details[0]?.universeId;
+          if (universeId) {
+            await tryAddExperience(universeId);
+          } else {
             setWarningText(
               translate(
                 translationKey('Message.CouldNotFindExperience', TranslationNamespace.Analytics),
@@ -107,11 +106,17 @@ const ExperienceUrlInput: FC<ExperienceUrlInputSpec> = ({ addExperience }) => {
             );
           }
           break;
+        }
         default: {
           const exhaustiveCheck: never = match.idType;
-          throw new Error(`Unhandled idType: ${exhaustiveCheck}`);
+          throw new Error(`Unhandled idType: ${String(exhaustiveCheck)}`);
         }
       }
+    } catch {
+      setWarningText(
+        translate(translationKey('Message.CouldNotFindExperience', TranslationNamespace.Analytics)),
+      );
+    } finally {
       setIsLoading(false);
     }
   }, [translate, tryAddExperience, url]);
@@ -119,7 +124,7 @@ const ExperienceUrlInput: FC<ExperienceUrlInputSpec> = ({ addExperience }) => {
   const catchEnter = useCallback<NonNullable<React.ComponentProps<typeof TextField>['onKeyDown']>>(
     (ev) => {
       if (ev.key === 'Enter') {
-        addUrl();
+        void addUrl();
         ev.preventDefault();
       }
     },

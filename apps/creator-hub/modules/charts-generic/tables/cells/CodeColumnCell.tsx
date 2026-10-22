@@ -3,10 +3,11 @@
 import { useEffect, useMemo, useRef } from 'react';
 import type { TTheme } from '@rbx/ui';
 import { ErrorOutlineOutlinedIcon, makeStyles, Tooltip, useTheme, WarningIcon } from '@rbx/ui';
-import Flex from '@modules/miscellaneous/components/Flex';
+import { Flex } from '@modules/miscellaneous/components/Flex';
 import type CodeEditorSupportedLanguages from '../../components/CodeEditors/CodeEditorSupportedLanguages';
-import { useMonaco } from '../../components/CodeEditors/Monaco';
+import { importMonaco } from '../../components/CodeEditors/Monaco';
 import { registerThemes, useEditorTheme } from '../../components/CodeEditors/themes/registerThemes';
+import logAnalyticsError from '../../utils/logAnalyticsError';
 
 type CodeColumnCellProps = {
   value: string;
@@ -22,6 +23,7 @@ const useStyles = makeStyles()((theme: TTheme) => ({
     textOverflow: 'ellipsis',
     display: '-webkit-box',
     WebkitLineClamp: 3,
+    // oxlint-disable-next-line typescript/no-deprecated -- Required by the existing -webkit-line-clamp styling.
     WebkitBoxOrient: 'vertical',
   },
   monoFont: {
@@ -36,7 +38,6 @@ const FormatWithMonaco = ({
   value: string;
   language: CodeEditorSupportedLanguages;
 }) => {
-  const monaco = useMonaco();
   const theme = useTheme();
   const ref = useRef<HTMLDivElement>(null);
   const { classes } = useStyles();
@@ -44,13 +45,18 @@ const FormatWithMonaco = ({
   const editorTheme = useEditorTheme();
 
   useEffect(() => {
-    if (ref.current && monaco) {
-      registerThemes(monaco, theme);
-      monaco.editor.colorizeElement(ref.current, {
-        theme: editorTheme,
-      });
-    }
-  }, [editorTheme, monaco, theme, value]);
+    importMonaco()
+      .then(async ({ loader }) => {
+        const monaco = await loader.init();
+        if (ref.current) {
+          registerThemes(monaco, theme);
+          void monaco.editor.colorizeElement(ref.current, {
+            theme: editorTheme,
+          });
+        }
+      })
+      .catch(logAnalyticsError);
+  }, [editorTheme, theme, value]);
 
   return (
     <div ref={ref} data-lang={language} className={classes.code}>
@@ -83,7 +89,7 @@ const CodeColumnCell = ({ value, language, useMonoFont, tooltip }: CodeColumnCel
         return <WarningIcon color='warning' fontSize='small' />;
       default: {
         const exhaustiveCheck: never = severity;
-        throw new Error(`Unhandled severity: ${exhaustiveCheck}`);
+        throw new Error(`Unhandled severity: ${String(exhaustiveCheck)}`);
       }
     }
   }, [tooltip]);

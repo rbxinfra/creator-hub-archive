@@ -5,7 +5,7 @@ import { CircularProgress, Grid } from '@rbx/ui';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { useAuthentication } from '@modules/authentication/providers';
-import useCurrentOrganization from '@modules/group/hooks/useCurrentOrganization';
+import useCurrentGroup from '@modules/group/hooks/useCurrentGroup';
 import LoadError from '@modules/miscellaneous/error/LoadError';
 import { useQueryParams } from '@modules/miscellaneous/hooks';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
@@ -64,8 +64,8 @@ const RevShareGroupAgreementsContainer: FunctionComponent<
   const { locale } = useLocalization();
   const { user } = useAuthentication();
   const currentUserId = user?.id;
-  const { organization, isOrganizationLoading, refreshOrganization } = useCurrentOrganization();
-  const managingGroupId = organization?.groupId;
+  const { group, refreshPermission } = useCurrentGroup();
+  const managingGroupId = group?.id?.toString();
   const managerQuery = useRevShareForManager(managingGroupId);
   const groupRecipient = useMemo<RevShareRecipient | undefined>(
     () =>
@@ -224,7 +224,7 @@ const RevShareGroupAgreementsContainer: FunctionComponent<
   }, [selectedTarget, setQuery]);
 
   useEffect(() => {
-    if (isOrganizationLoading || !managingGroupId) {
+    if (!managingGroupId) {
       return;
     }
 
@@ -249,11 +249,10 @@ const RevShareGroupAgreementsContainer: FunctionComponent<
         { skipHistory: true },
       );
     }
-  }, [canManage, isOrganizationLoading, managingGroupId, selectedAction, selectedTarget, setQuery]);
+  }, [canManage, managingGroupId, selectedAction, selectedTarget, setQuery]);
 
   useEffect(() => {
     if (
-      isOrganizationLoading ||
       managerQuery.isLoading ||
       managerQuery.error ||
       (perspective === 'recipient' && (recipientQuery.isLoading || recipientQuery.error)) ||
@@ -348,7 +347,6 @@ const RevShareGroupAgreementsContainer: FunctionComponent<
     arePartyNamesLoading,
     hasActionQuery,
     hasTargetQuery,
-    isOrganizationLoading,
     managerQuery.error,
     managerQuery.isLoading,
     managingGroupId,
@@ -510,7 +508,6 @@ const RevShareGroupAgreementsContainer: FunctionComponent<
   }, [handleProposeExit]);
 
   if (
-    isOrganizationLoading ||
     managerQuery.isLoading ||
     (perspective === 'recipient' && recipientQuery.isLoading) ||
     arePartyNamesLoading
@@ -522,7 +519,7 @@ const RevShareGroupAgreementsContainer: FunctionComponent<
     );
   }
   if (!managingGroupId) {
-    return <LoadError onReload={refreshOrganization} />;
+    return <LoadError onReload={refreshPermission} />;
   }
   if (managerQuery.error) {
     return <LoadError onReload={managerQuery.refetch} />;

@@ -1,3 +1,5 @@
+'use memo';
+
 import { type FC, useCallback, useState } from 'react';
 import {
   IconButton,

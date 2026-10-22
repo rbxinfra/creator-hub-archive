@@ -11,7 +11,7 @@ import {
 } from '@modules/ip/license-manager/utils/logger';
 import { PageLoading } from '@modules/miscellaneous/components';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
+// oxlint-disable-next-line import/no-named-as-default -- pre-existing; surfaced by CI whole-file lint during clientsettings removal (named export is a type)
 import ToolboxServiceApiProvider from '@modules/toolboxService/ToolboxServiceApiProvider';
 import GridListViewToggle from '../components/GridListViewToggle';
 import ListingsGrid from '../components/ListingsGrid';
@@ -46,7 +46,6 @@ const LicensesContainer: FunctionComponent = () => {
   const { translate, translateHTML } = useTranslation();
   const { classes } = useStyles();
   const { isFetched: isAuthenticationFetched } = useAuthentication();
-  const { isFetched: isSettingsFetched } = useSettings();
   const { logEvent } = useLicenseManagerLogger();
   const { view, setView } = useExploreLicensesBrowseView();
 
@@ -91,7 +90,7 @@ const LicensesContainer: FunctionComponent = () => {
     [handleBrowseViewChange, showBrowseViewToggle, view],
   );
 
-  if (!isAuthenticationFetched || !isSettingsFetched) {
+  if (!isAuthenticationFetched) {
     return <PageLoading />;
   }
 

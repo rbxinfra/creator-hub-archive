@@ -106,6 +106,7 @@ export interface ItemCardContextMenuProps {
   isMarketplaceAssetType?: boolean;
   isVariantAllowed?: boolean;
   openShareLinkDialog?: () => void;
+  openAddToFolderDialog?: () => void;
 }
 
 const ItemCardContextMenu: FunctionComponent<React.PropsWithChildren<ItemCardContextMenuProps>> = ({
@@ -123,6 +124,7 @@ const ItemCardContextMenu: FunctionComponent<React.PropsWithChildren<ItemCardCon
   isMarketplaceAssetType,
   isVariantAllowed,
   openShareLinkDialog,
+  openAddToFolderDialog,
 }) => {
   const copyMenuItemRef = React.useRef<HTMLLIElement | null>(null);
   const [activeSubmenu, setActiveSubmenu] = useState('');
@@ -574,11 +576,11 @@ const ItemCardContextMenu: FunctionComponent<React.PropsWithChildren<ItemCardCon
 
       {!onlyShowToggleEnableMenuItem &&
         creation.containingFolderId === undefined &&
-        (itemType === Item.CatalogAsset || itemType === Item.Bundle) && (
+        (itemType === Item.CatalogAsset || itemType === Item.Bundle) &&
+        openAddToFolderDialog && (
           <ItemCardAddToFolderButton
             key='Action.AddToFolder'
-            creation={creation}
-            handleClose={handleClose}
+            onOpenDialog={openAddToFolderDialog}
           />
         )}
       {creation.containingFolderId !== undefined && (

@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC } from 'react';
 import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';

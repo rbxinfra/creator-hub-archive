@@ -1,0 +1,260 @@
+import { useCallback, useMemo } from 'react';
+import { useTranslation } from '@rbx/intl';
+import type { CreatorInventoryAssetType } from '@modules/clients/creatorInventory';
+import { CreatorInventorySourceType } from '@modules/clients/creatorInventory';
+import type { DevelopmentItemsActiveFilterChip } from './components/DevelopmentItemsActiveFiltersRow';
+import type { DevelopmentItemsSheetFilters } from './components/DevelopmentItemsFilterSheet';
+import {
+  logDevelopmentItemsAssetTypeChange,
+  logDevelopmentItemsFilter,
+  type DevelopmentItemsBrowseContext,
+  type DevelopmentItemsFilterName,
+} from './developmentItemsAnalytics';
+import {
+  DevelopmentItemsAssetTypeFilter,
+  isDevelopmentItemArchivedViewAvailable,
+  isDevelopmentItemsArchivedViewAvailable,
+  type DevelopmentItemsAssetTypesSelection,
+  type DevelopmentItemsSourceSelection,
+} from './developmentItemsInventoryUtils';
+import useDevelopmentItemsInventoryTranslations from './useDevelopmentItemsInventoryTranslations';
+
+const DEFAULT_FILTERS: DevelopmentItemsSheetFilters = {
+  assetTypes: [],
+  showArchived: false,
+  source: CreatorInventorySourceType.Created,
+};
+const VISIBLE_ASSET_TYPE_CHIP_COUNT = 3;
+
+type DevelopmentItemsFilterAction =
+  | 'apply'
+  | 'clear_archived'
+  | 'clear_asset_type'
+  | 'clear_source'
+  | 'quick_filter'
+  | 'reset';
+
+export type DevelopmentItemsFiltersQueryUpdates = Partial<
+  Record<
+    'inventoryAssetType' | 'inventoryAssetTypes' | 'inventoryQuery' | 'inventorySource',
+    string | null
+  >
+>;
+
+type UseDevelopmentItemsFiltersParams = {
+  assetTypes: DevelopmentItemsAssetTypesSelection;
+  browseContext: DevelopmentItemsBrowseContext;
+  clearSearchInput: () => void;
+  getAssetTypeLabel: (assetType: CreatorInventoryAssetType) => string;
+  isArchived: boolean;
+  isMultiAssetSearchEnabled: boolean;
+  setIsArchived: (isArchived: boolean) => void;
+  source: DevelopmentItemsSourceSelection;
+  sourceLabels: Record<DevelopmentItemsSourceSelection, string>;
+  updateQuery: (updates: DevelopmentItemsFiltersQueryUpdates) => void;
+};
+
+/**
+ * Filter sheet, asset type quick filter, and active filter chips state. The legacy experience picks
+ * its single asset type outside the sheet, so the sheet only changes asset types with multi asset
+ * search on.
+ */
+const useDevelopmentItemsFilters = ({
+  assetTypes,
+  browseContext,
+  clearSearchInput,
+  getAssetTypeLabel,
+  isArchived,
+  isMultiAssetSearchEnabled,
+  setIsArchived,
+  source,
+  sourceLabels,
+  updateQuery,
+}: UseDevelopmentItemsFiltersParams) => {
+  const { translate } = useTranslation();
+  const { assetTypesWithMore, inventorySourceFilter } = useDevelopmentItemsInventoryTranslations();
+  const isArchivedViewAvailable = useCallback(
+    (nextAssetTypes: DevelopmentItemsAssetTypesSelection) =>
+      isDevelopmentItemsArchivedViewAvailable(nextAssetTypes, isMultiAssetSearchEnabled),
+    [isMultiAssetSearchEnabled],
+  );
+  const filters = useMemo<DevelopmentItemsSheetFilters>(
+    () => ({ assetTypes, showArchived: isArchived, source }),
+    [assetTypes, isArchived, source],
+  );
+  const updateFilters = useCallback(
+    (nextFilters: DevelopmentItemsSheetFilters, action: DevelopmentItemsFilterAction) => {
+      const nextAssetTypes = !isMultiAssetSearchEnabled
+        ? assetTypes
+        : nextFilters.showArchived
+          ? nextFilters.assetTypes.filter(isDevelopmentItemArchivedViewAvailable)
+          : nextFilters.assetTypes;
+      const assetTypesChanged = nextAssetTypes.join(',') !== assetTypes.join(',');
+      const sourceChanged = nextFilters.source !== source;
+      const archiveStatusChanged = nextFilters.showArchived !== isArchived;
+      if (!assetTypesChanged && !sourceChanged && !archiveStatusChanged) {
+        return;
+      }
+      if (assetTypesChanged) {
+        logDevelopmentItemsAssetTypeChange({
+          experience: browseContext.experience,
+          from: assetTypes,
+          to: nextAssetTypes,
+        });
+      }
+      const changedFilters: DevelopmentItemsFilterName[] = [
+        ...(assetTypesChanged ? (['asset_type'] as const) : []),
+        ...(sourceChanged ? (['source'] as const) : []),
+        ...(archiveStatusChanged ? (['status'] as const) : []),
+      ];
+      logDevelopmentItemsFilter({
+        ...browseContext,
+        action,
+        assetTypes: nextAssetTypes,
+        changedFilters,
+        showArchived: nextFilters.showArchived,
+        source: nextFilters.source,
+      });
+
+      const queryUpdates: DevelopmentItemsFiltersQueryUpdates = {};
+      if (assetTypesChanged) {
+        queryUpdates.inventoryAssetType = null;
+        queryUpdates.inventoryAssetTypes =
+          nextAssetTypes.length === 0
+            ? DevelopmentItemsAssetTypeFilter.All
+            : nextAssetTypes.join(',');
+      }
+      if (sourceChanged) {
+        queryUpdates.inventorySource =
+          nextFilters.source === DEFAULT_FILTERS.source ? null : nextFilters.source;
+      }
+      if (archiveStatusChanged && nextFilters.showArchived && !isMultiAssetSearchEnabled) {
+        clearSearchInput();
+        queryUpdates.inventoryQuery = null;
+      }
+
+      updateQuery(queryUpdates);
+      if (archiveStatusChanged) {
+        setIsArchived(nextFilters.showArchived);
+      }
+    },
+    [
+      assetTypes,
+      browseContext,
+      clearSearchInput,
+      isArchived,
+      isMultiAssetSearchEnabled,
+      setIsArchived,
+      source,
+      updateQuery,
+    ],
+  );
+  const defaultFilters = useMemo<DevelopmentItemsSheetFilters>(
+    () => (isMultiAssetSearchEnabled ? DEFAULT_FILTERS : { ...DEFAULT_FILTERS, assetTypes }),
+    [assetTypes, isMultiAssetSearchEnabled],
+  );
+  const applyFilters = useCallback(
+    (nextFilters: DevelopmentItemsSheetFilters) => {
+      const isReset =
+        nextFilters.assetTypes.join(',') === defaultFilters.assetTypes.join(',') &&
+        nextFilters.source === defaultFilters.source &&
+        nextFilters.showArchived === defaultFilters.showArchived;
+      updateFilters(nextFilters, isReset ? 'reset' : 'apply');
+    },
+    [defaultFilters, updateFilters],
+  );
+  const applyAssetTypeQuickFilter = useCallback(
+    (nextAssetTypes: readonly CreatorInventoryAssetType[]) => {
+      updateFilters(
+        {
+          ...filters,
+          assetTypes: nextAssetTypes,
+          showArchived: filters.showArchived && isArchivedViewAvailable(nextAssetTypes),
+        },
+        'quick_filter',
+      );
+    },
+    [filters, isArchivedViewAvailable, updateFilters],
+  );
+  const logFiltersOpen = useCallback(() => {
+    logDevelopmentItemsFilter({ ...browseContext, action: 'open' });
+  }, [browseContext]);
+  const resetFilters = useCallback(() => {
+    updateFilters(DEFAULT_FILTERS, 'reset');
+  }, [updateFilters]);
+  const clearSourceFilter = useCallback(() => {
+    updateFilters({ ...filters, source: DEFAULT_FILTERS.source }, 'clear_source');
+  }, [filters, updateFilters]);
+  const clearAssetTypeFilter = useCallback(() => {
+    updateFilters(
+      {
+        ...filters,
+        assetTypes: DEFAULT_FILTERS.assetTypes,
+        showArchived: filters.showArchived && isArchivedViewAvailable(DEFAULT_FILTERS.assetTypes),
+      },
+      'clear_asset_type',
+    );
+  }, [filters, isArchivedViewAvailable, updateFilters]);
+  const clearArchivedFilter = useCallback(() => {
+    updateFilters({ ...filters, showArchived: false }, 'clear_archived');
+  }, [filters, updateFilters]);
+  const activeFilterChips = useMemo<DevelopmentItemsActiveFilterChip[]>(() => {
+    const chips: DevelopmentItemsActiveFilterChip[] = [];
+    if (isMultiAssetSearchEnabled && assetTypes.length > 0) {
+      const visibleAssetTypes = assetTypes
+        .slice(0, VISIBLE_ASSET_TYPE_CHIP_COUNT)
+        .map(getAssetTypeLabel)
+        .join(', ');
+      const remainingAssetTypeCount = assetTypes.length - VISIBLE_ASSET_TYPE_CHIP_COUNT;
+      chips.push({
+        id: 'inventory-asset-type',
+        label:
+          remainingAssetTypeCount > 0
+            ? assetTypesWithMore(visibleAssetTypes, remainingAssetTypeCount)
+            : visibleAssetTypes,
+        onClear: clearAssetTypeFilter,
+      });
+    }
+    if (!isArchived && source !== DEFAULT_FILTERS.source) {
+      chips.push({
+        id: 'inventory-source',
+        label: inventorySourceFilter(sourceLabels[source]),
+        onClear: clearSourceFilter,
+      });
+    }
+    if (isArchived) {
+      chips.push({
+        id: 'inventory-archived',
+        label: translate('Label.Archived'),
+        onClear: clearArchivedFilter,
+      });
+    }
+    return chips;
+  }, [
+    assetTypes,
+    assetTypesWithMore,
+    clearArchivedFilter,
+    clearAssetTypeFilter,
+    clearSourceFilter,
+    getAssetTypeLabel,
+    inventorySourceFilter,
+    isArchived,
+    isMultiAssetSearchEnabled,
+    source,
+    sourceLabels,
+    translate,
+  ]);
+
+  return {
+    activeFilterChips,
+    applyAssetTypeQuickFilter,
+    applyFilters,
+    defaultFilters,
+    filters,
+    isArchivedViewAvailable,
+    logFiltersOpen,
+    resetFilters,
+  };
+};
+
+export default useDevelopmentItemsFilters;

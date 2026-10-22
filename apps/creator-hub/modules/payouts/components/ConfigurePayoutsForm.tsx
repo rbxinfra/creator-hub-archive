@@ -30,7 +30,7 @@ import type { TGroup } from '@modules/authentication/types';
 import type { Organization } from '@modules/clients/organizationApi';
 import type { User } from '@modules/clients/users';
 import usersClient from '@modules/clients/users';
-import useCurrentOrganization from '@modules/group/hooks/useCurrentOrganization';
+import useCurrentGroupPermissions from '@modules/group/hooks/useCurrentGroup';
 import { CreatorType, FormMode, toastDurationTime } from '@modules/miscellaneous/common';
 import ThumbnailWithNames from '@modules/miscellaneous/components/ThumbnailWithNames';
 import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
@@ -175,7 +175,7 @@ const ConfigurePayoutsForm: FunctionComponent<ConfigurePayoutsFormProps> = ({
   const { translate } = useTranslation();
   const { enqueue, close } = useSnackbar();
   const currentGroup = useCurrentGroup();
-  const { permissions } = useCurrentOrganization();
+  const { permissions } = useCurrentGroupPermissions();
   const { user: currentUser } = useAuthentication();
 
   const theme = useTheme();
@@ -344,11 +344,7 @@ const ConfigurePayoutsForm: FunctionComponent<ConfigurePayoutsFormProps> = ({
   }, [assignColors, fetchUsers, initialPayouts]);
 
   const isPriviligedUser = useCallback(() => {
-    return (
-      permissions?.isOwner === true ||
-      permissions?.canConfigureRevenueDetails === true ||
-      permissions?.canViewRevenueDetails === true
-    );
+    return permissions?.canConfigurePayouts === true || permissions?.canViewRevenueDetails === true;
   }, [permissions]);
 
   const payoutRow = useCallback(
@@ -511,7 +507,7 @@ const ConfigurePayoutsForm: FunctionComponent<ConfigurePayoutsFormProps> = ({
         <Grid container justifyContent='space-between' wrap='nowrap' alignItems='center'>
           <Typography variant='h6'>{translate('Title.Splits')}</Typography>
 
-          {!isEditing && !disabled && permissions?.canConfigureRevenueDetails && (
+          {!isEditing && !disabled && permissions?.canConfigurePayouts && (
             <Grid container alignItems='center' justifyContent='flex-end'>
               <IconButton
                 aria-label='edit'
@@ -525,15 +521,7 @@ const ConfigurePayoutsForm: FunctionComponent<ConfigurePayoutsFormProps> = ({
         </Grid>
       </Grid>
     );
-  }, [
-    cx,
-    title,
-    leftColumn,
-    translate,
-    isEditing,
-    disabled,
-    permissions?.canConfigureRevenueDetails,
-  ]);
+  }, [cx, title, leftColumn, translate, isEditing, disabled, permissions?.canConfigurePayouts]);
 
   return (
     <Grid container className={root} wrap='wrap'>

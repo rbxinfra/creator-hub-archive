@@ -73,6 +73,8 @@ export const getHourlyComparisonTimestamp = (time: Date): number =>
   Math.floor(time.getTime() / hourInMilliseconds) * hourInMilliseconds;
 
 const PerformanceRealtimeCard: FC = () => {
+  'use memo';
+
   const {
     classes: {
       card,

@@ -6,7 +6,7 @@ import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { ProgressCircleLoader } from '@modules/monetization-shared/loaders';
 import PassesTableEmptyState from '@modules/passes/components/PassesTableEmptyState';
 import { useListAllPassesForUniverse } from '@modules/passes/queries/useListAllPassesForUniverse';
-import { useUniversePermissions } from '@modules/react-query/organizations';
+import { useUniversePermissions } from '@modules/react-query/groups/resolvedPermissionsQueries';
 import FreeTrialsAnalyticsSummary from '../components/FreeTrialsAnalyticsSummary';
 import FreeTrialsTable from '../components/FreeTrialsTable';
 
@@ -30,7 +30,7 @@ function FreeTrialsTabContainer({ universeId }: Props) {
   // Both are withheld until permissions resolve: the list query can fail fast for a universe
   // the creator cannot monetize, and the access-denied message is the more useful of the two.
   if (!isLoadingPermissions) {
-    if (permissions?.monetizeExperience === false) {
+    if (permissions?.canMonetize === false) {
       return <AccessDeniedPage />;
     }
 

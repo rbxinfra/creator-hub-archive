@@ -24,6 +24,7 @@ const ItemDetailsProvider: FunctionComponent<React.PropsWithChildren> = ({ child
   const contextValue = useMemo(
     () => ({
       isLoadingItem: metadataQuery.isPending || itemQuery.isPending,
+      isErrorLoadingItem: itemQuery.data === null,
       refreshItemDetails,
       collectiblesMetadata: metadataQuery.data,
       marketplaceItemDetails: itemQuery.data,

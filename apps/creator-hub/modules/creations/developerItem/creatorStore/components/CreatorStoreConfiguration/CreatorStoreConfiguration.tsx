@@ -5,6 +5,7 @@ import type { SubmitHandler, FormState } from 'react-hook-form';
 import { FormProvider, useForm, useWatch } from 'react-hook-form';
 import { ModerationState, AssetType } from '@rbx/client-assets-upload-api/v1';
 import { Restriction } from '@rbx/client-marketplace-publishing-requirements-api/v1';
+import { useFlag } from '@rbx/flags';
 import { useTranslation } from '@rbx/intl';
 import { ReturnPolicy, ThumbnailTypes } from '@rbx/thumbnails';
 import {
@@ -17,6 +18,7 @@ import {
   useSnackbar,
   VisuallyHidden,
 } from '@rbx/ui';
+import { isModelCustomThumbnailUploadEnabled } from '@generated/flags/contentAccessAndInventory';
 import type { Money } from '@modules/clients/creatorStoreProduct/openCloudCreatorStoreProduct';
 import type { DeveloperItemDistributionQuota } from '@modules/clients/publish';
 import { DataSharingLicenseType } from '@modules/clients/resourceSettings';
@@ -98,8 +100,9 @@ const VIDEO_PREVIEW_TYPE = AssetType.StorePreviewVideo;
 
 const CreatorStoreConfiguration: FunctionComponent<
   React.PropsWithChildren<TConfigureDeveloperItemProps>
-> = ({ developerItemDetails, enableAssetAccessForm, onDataFetchFailed }) => {
+> = ({ developerItemDetails, enableAssetAccessForm, onDataFetchFailed, onPageSettled }) => {
   const { frontendFlags, loadingFrontendFlags } = useToolboxServiceApiProvider();
+  const modelCustomThumbnailFlag = useFlag(isModelCustomThumbnailUploadEnabled);
   // Simple data fetches and hooks go here
   const { creator, id: assetId, type: assetType } = developerItemDetails;
 
@@ -118,7 +121,11 @@ const CreatorStoreConfiguration: FunctionComponent<
     assetToMprsAsset(assetType),
     parseInt(assetId, 10),
   );
-  const { data: toolboxItemDetails } = useFetchItemDetails(parseInt(assetId, 10), true);
+  const {
+    data: toolboxItemDetails,
+    isPending: isToolboxItemDetailsPending,
+    isError: isToolboxItemDetailsFetchFailed,
+  } = useFetchItemDetails(parseInt(assetId, 10), true);
   const areCompositeAssetChecksPending =
     (assetConfigurationRequirements?.publishing?.restrictions?.includes(
       Restriction.CompositeAssetSubcomponentsEligibilityPending,
@@ -128,11 +135,17 @@ const CreatorStoreConfiguration: FunctionComponent<
       Restriction.CompositeAssetLatestVersionUnverified,
     ) ??
       false);
-  const { data: dataSharingPreference, isPending: isDataSharingPreferenceLoading } =
-    useGetCreatorStoreDataSharingPreference(true);
-  const { data: wasDataSharingEnabled, isPending: isWasDataSharingEnabledLoading } =
-    useGetWasDataSharingEnabled(parseInt(assetId, 10), assetType);
-  const { translate, translateHTML } = useTranslation();
+  const {
+    data: dataSharingPreference,
+    isPending: isDataSharingPreferenceLoading,
+    isError: isDataSharingPreferenceFetchFailed,
+  } = useGetCreatorStoreDataSharingPreference(true);
+  const {
+    data: wasDataSharingEnabled,
+    isPending: isWasDataSharingEnabledLoading,
+    isError: isWasDataSharingEnabledFetchFailed,
+  } = useGetWasDataSharingEnabled(parseInt(assetId, 10), assetType);
+  const { translate, translateHTML, ready: areTranslationsReady } = useTranslation();
   const queryClient = useQueryClient();
   const { enqueue } = useSnackbar();
   const { configureProduct } = useMarketplaceFiatServiceProvider();
@@ -789,6 +802,29 @@ const CreatorStoreConfiguration: FunctionComponent<
     isWasDataSharingEnabledLoading ||
     (isPaidModelConfirmationWarningEligibilityRequired &&
       isPaidModelConfirmationWarningEligibilityPending);
+  const isAnyDataNull =
+    !quota ||
+    !developerItemDetails ||
+    !assetConfigurationRequirements ||
+    !basePrices ||
+    !fiatProduct;
+  const isTelemetryPending =
+    isFormLoading ||
+    !areTranslationsReady ||
+    isToolboxItemDetailsPending ||
+    (assetType === Asset.Model && !modelCustomThumbnailFlag.ready);
+  const hasOptionalDataFetchFailed =
+    isToolboxItemDetailsFetchFailed ||
+    isDataSharingPreferenceFetchFailed ||
+    isWasDataSharingEnabledFetchFailed;
+  useEffect(() => {
+    if (isTelemetryPending || isAnyDataNull) {
+      onPageSettled?.(undefined);
+      return;
+    }
+    onPageSettled?.(hasOptionalDataFetchFailed ? 'degraded' : 'ready');
+  }, [isTelemetryPending, isAnyDataNull, hasOptionalDataFetchFailed, onPageSettled]);
+
   if (isFormLoading) {
     return (
       <EmptyGrid>
@@ -797,12 +833,6 @@ const CreatorStoreConfiguration: FunctionComponent<
     );
   }
 
-  const isAnyDataNull =
-    !quota ||
-    !developerItemDetails ||
-    !assetConfigurationRequirements ||
-    !basePrices ||
-    !fiatProduct;
   if (isAnyDataNull) {
     onDataFetchFailed();
     return null;

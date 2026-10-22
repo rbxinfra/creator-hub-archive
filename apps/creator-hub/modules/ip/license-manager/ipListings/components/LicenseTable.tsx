@@ -23,7 +23,6 @@ import {
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { formatRoyaltyRate } from '@modules/licenses/utils/format';
 import { PageLoading } from '@modules/miscellaneous/components';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import useIpSnackbar from '../../../hooks/useIpSnackbar';
 import GuidelinesAndRestrictionsSummaryModal from '../../components/GuidelinesAndRestrictionsSummaryModal';
 import { LICENSE_CREATE_HREF, LICENSE_EDIT_HREF } from '../../urls';
@@ -246,7 +245,6 @@ const LicenseTable = ({ licenses, ipListingId }: LicenseTableProps) => {
   const { classes, cx } = useStyles();
   const { logEvent } = useLicenseManagerLogger();
   const [openMenuLicenseId, setOpenMenuLicenseId] = React.useState<string | undefined>();
-  const { isFetched } = useSettings();
   const { isCollabLicenseCreationFlagReady, isCollabLicenseCreationEnabled } =
     useCollabCreationEnabled();
   const editLicenseLabel = translate('Action.Edit');
@@ -259,7 +257,7 @@ const LicenseTable = ({ licenses, ipListingId }: LicenseTableProps) => {
     });
   }, [licenses]);
 
-  if (!isFetched || !isCollabLicenseCreationFlagReady) {
+  if (!isCollabLicenseCreationFlagReady) {
     return <PageLoading />;
   }
 

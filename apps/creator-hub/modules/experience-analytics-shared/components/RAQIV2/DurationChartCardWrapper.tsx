@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC, ReactNode } from 'react';
 import type useDurationChartData from '../../hooks/useDurationChartData';
 import type GenericRAQIV2ChartProps from '../../types/GenericRAQIV2ChartProps';

@@ -1,3 +1,5 @@
+'use memo';
+
 import type { ReactNode } from 'react';
 import { useCallback, useMemo } from 'react';
 import { useMediaQuery } from '@rbx/ui';

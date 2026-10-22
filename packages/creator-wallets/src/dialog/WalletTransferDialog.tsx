@@ -116,6 +116,11 @@ export type WalletTransferDialogProps = {
     account: WalletTransferRecipientAccount,
   ) => void;
   walletTarget?: WalletTarget;
+  /**
+   * When set, the creator can still add and manage recipients, but cannot continue to the amount
+   * step; the notice explains why withdrawals are locked.
+   */
+  withdrawalLockedNotice?: string;
 };
 
 const OpenWalletTransferDialog: FunctionComponent<WalletTransferDialogProps> = ({
@@ -131,8 +136,10 @@ const OpenWalletTransferDialog: FunctionComponent<WalletTransferDialogProps> = (
   onReviewTermsOpen,
   onSubmitted,
   walletTarget,
+  withdrawalLockedNotice,
 }) => {
   const [state, dispatch] = useReducer(transferReducer, undefined, createInitialTransferState);
+  const isWithdrawalLocked = withdrawalLockedNotice !== undefined;
   const [beneficiaryStatus, setBeneficiaryStatus] = useState<BeneficiaryFormStatus>('initializing');
   const [archiveCandidate, setArchiveCandidate] = useState<WalletTransferRecipientAccount | null>(
     null,
@@ -344,6 +351,11 @@ const OpenWalletTransferDialog: FunctionComponent<WalletTransferDialogProps> = (
                 onTermsOpen={onAccountTermsOpen}
               />
             ) : null}
+            {state.step === 'chooseAccount' && isWithdrawalLocked ? (
+              <p className='text-body-medium content-default margin-none padding-top-medium'>
+                {withdrawalLockedNotice}
+              </p>
+            ) : null}
             {state.step === 'selectRecipient' ? (
               <RecipientStep
                 copy={copy}
@@ -426,6 +438,7 @@ const OpenWalletTransferDialog: FunctionComponent<WalletTransferDialogProps> = (
                 isBusy ||
                 ((state.step === 'chooseAccount' || state.step === 'selectRecipient') &&
                   !canContinue) ||
+                (state.step === 'chooseAccount' && isWithdrawalLocked) ||
                 (state.step === 'amount' && !isAmountValid) ||
                 (state.step === 'addBeneficiary' && !canSubmitBeneficiaryForm(beneficiaryStatus))
               }

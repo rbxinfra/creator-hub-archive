@@ -15,7 +15,6 @@ import {
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { formatRoyaltyRate } from '@modules/licenses/utils/format';
 import { formatDate } from '@modules/miscellaneous/utils/dateUtils';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import CellError from '../../../components/error/CellError';
 import IpTableRow from '../../../components/IpTableRow';
 import CreationCell from '../../agreements/components/CreationCell';
@@ -56,7 +55,6 @@ const CreatorAgreementRow: FunctionComponent<CreateAgreementRowProps> = ({ agree
   const {
     classes: { twoColumnGrid },
   } = useSharedAgreementRowStyles();
-  const { isFetched } = useSettings();
   const { value: inGameSalesLicensingFlagValue } = useFlag(isInGameSalesLicensingEnabledFlag);
   const { value: avatarItemLicensingFlagValue } = useFlag(isAvatarItemLicensingEnabledFlag);
   const isInGameSalesLicensingEnabled = inGameSalesLicensingFlagValue ?? false;
@@ -105,7 +103,6 @@ const CreatorAgreementRow: FunctionComponent<CreateAgreementRowProps> = ({ agree
     enabled: shouldResolveMarketplaceCreator,
   });
   const isRowPending =
-    !isFetched ||
     agreementDetailsRequest.isPending ||
     (usesUniverseTarget && universeRequest.isPending) ||
     marketplaceAssetCount.isPending ||

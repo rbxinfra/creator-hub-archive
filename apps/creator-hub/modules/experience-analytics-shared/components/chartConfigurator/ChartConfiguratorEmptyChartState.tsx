@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC } from 'react';
 import { useMemo } from 'react';
 import { SingleChartCardContainer, ChartAbnormalStatus, EmptyChart } from '@rbx/analytics-ui';

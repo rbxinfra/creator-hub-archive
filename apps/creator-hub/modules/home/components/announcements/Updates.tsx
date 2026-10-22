@@ -6,6 +6,7 @@ import {
   Chip,
   Dialog,
   DialogContent,
+  DialogTitle,
   Icon,
   Tooltip,
   TooltipTrigger,
@@ -531,9 +532,9 @@ const Updates: FunctionComponent<UpdatesProps> = ({
           {selectedAnnouncement && (
             <div ref={modalContentRef} className={classes.modalContent}>
               <div className={classes.modalHeader}>
-                <Typography variant='h4' classes={{ root: classes.modalTitle }} component='div'>
+                <DialogTitle className='text-heading-small [line-height:var(--line-height-140)] content-emphasis margin-none self-stretch min-width-0 padding-right-[var(--size-900)] text-truncate-end text-no-wrap max-medium:text-wrap max-medium:[display:-webkit-box] max-medium:[-webkit-box-orient:vertical] max-medium:[-webkit-line-clamp:2]'>
                   {selectedAnnouncement.title}
-                </Typography>
+                </DialogTitle>
                 {/* oxlint-disable-next-line react/forbid-elements -- this legacy modal control relies on custom icon-only styling. */}
                 <button
                   type='button'

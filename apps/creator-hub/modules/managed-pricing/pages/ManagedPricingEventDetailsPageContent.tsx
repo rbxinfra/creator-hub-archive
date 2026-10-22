@@ -7,7 +7,7 @@ import PageNotFound from '@modules/miscellaneous/error/components/PageNotFound';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useMonetizationFlags } from '@modules/monetization-shared/flags/useMonetizationFlags';
 import { ProgressCircleLoader } from '@modules/monetization-shared/loaders';
-import { useUniversePermissions } from '@modules/react-query/organizations';
+import { useUniversePermissions } from '@modules/react-query/groups/resolvedPermissionsQueries';
 import ExperimentProductDetailsTableContainer from '../experiment-details/containers/ExperimentProductDetailsTableContainer';
 import ExperimentSummaryContainer from '../experiment-details/containers/ExperimentSummaryContainer';
 import MockExperimentProductDetailsTableContainer from '../experiment-details/containers/MockExperimentProductDetailsTableContainer';
@@ -54,8 +54,7 @@ function ManagedPricingEventDetailsPageContent({ universeId, eventId }: Props) {
     );
   }
 
-  const hasPermission =
-    permissions?.monetizeExperience === true || permissions?.viewAnalytics === true;
+  const hasPermission = permissions?.canMonetize === true || permissions?.canViewAnalytics === true;
   if (permissions !== undefined && !hasPermission) {
     return <AccessDeniedPage />;
   }

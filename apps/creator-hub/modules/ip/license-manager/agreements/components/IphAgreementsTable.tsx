@@ -18,7 +18,6 @@ import {
 } from '@generated/flags/contentLicensing';
 import EmptyState from '@modules/miscellaneous/components/EmptyState/EmptyState';
 import EmptyStateBorder from '@modules/miscellaneous/components/EmptyState/EmptyStateBorder';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import IpLoadError from '../../../components/error/IpLoadError';
 import type { EmptyStateKeys } from '../../creatorAgreements/constants';
 import { useIpListingsQuery } from '../../ipListings/hooks/ipListings';
@@ -113,7 +112,6 @@ const IphAgreementsTable = () => {
     useAgreementFilters();
   const { logEvent } = useLicenseManagerLogger();
   const { logOnce } = useLicenseManagerLoggerLogOnce();
-  const { isFetched } = useSettings();
   const { ready: isInGameSalesLicensingFlagReady, value: inGameSalesLicensingFlagValue } = useFlag(
     isInGameSalesLicensingEnabledFlag,
   );
@@ -169,7 +167,7 @@ const IphAgreementsTable = () => {
   }
 
   // Show full loading state only when initial data (listings, counts) is loading
-  if (!isFetched || ipListingsReq.isPending || countsQuery.isPending) {
+  if (ipListingsReq.isPending || countsQuery.isPending) {
     return (
       <div className={classes.loading}>
         <CircularProgress />

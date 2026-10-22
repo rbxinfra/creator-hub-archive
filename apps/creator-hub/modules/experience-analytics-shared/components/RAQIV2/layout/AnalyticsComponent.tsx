@@ -1,3 +1,5 @@
+'use memo';
+
 import React from 'react';
 import RAQIV2PredefinedControlledSubcontext from '../subcontext/RAQIV2PredefinedControlledSubcontext';
 import RecursiveAnalyticsComponent, {

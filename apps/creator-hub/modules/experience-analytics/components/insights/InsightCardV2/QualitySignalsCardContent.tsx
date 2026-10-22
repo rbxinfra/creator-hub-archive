@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC } from 'react';
 import React, { useCallback, useMemo } from 'react';
 import { useTranslation } from '@rbx/intl';
@@ -19,7 +21,7 @@ import { translationKey } from '@modules/analytics-translations/wrapperFunctions
 import useImpressionObserver from '@modules/charts-generic/charts/hooks/useImpressionObserver';
 import { useExperienceAnalyticsGameDetails } from '@modules/experience-analytics-shared/context/ExperienceAnalyticsGameDetailsProvider';
 import type { QualitySignalCardsSpec } from '@modules/experience-analytics-shared/types/insights';
-import Flex from '@modules/miscellaneous/components/Flex';
+import { Flex } from '@modules/miscellaneous/components/Flex';
 import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLoggerProvider';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { logQualitySignalCardsImpression, logQualitySignalsClick } from '../InsightsLogger';

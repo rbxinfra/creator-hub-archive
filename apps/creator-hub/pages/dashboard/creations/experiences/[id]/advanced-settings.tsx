@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import type { NextLayoutPage } from 'next';
 import { Translate } from '@rbx/intl';
 import { SnackbarProvider } from '@rbx/ui';
-import { isUpdatedPublishingFlowEnabled } from '@generated/flags/creatorPlatform';
 import Authenticated from '@modules/authentication/Authenticated';
 /*
  * NOTE(lucaswang 02-15-2023): Part of the task https://roblox.atlassian.net/browse/DSA-900
@@ -27,7 +26,6 @@ const AdvancedSettings: NextLayoutPage = () => {
 
 AdvancedSettings.getPageLayout = (page: ReactNode) =>
   getCreationsPageLayout(page, {
-    flag: isUpdatedPublishingFlowEnabled,
     title: (
       <Translate
         namespace='CreatorDashboard.Navigation'

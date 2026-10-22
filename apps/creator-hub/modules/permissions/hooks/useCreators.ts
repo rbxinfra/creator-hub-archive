@@ -1,3 +1,4 @@
+import useCurrentGroup from '@modules/group/hooks/useCurrentGroup';
 import useCurrentOrganization from '@modules/group/hooks/useCurrentOrganization';
 import type { CreatorFilter, CreatorGroupDetails, EntityDetails } from '../utils/types';
 import useGetAllCreators from './queries/creators';
@@ -12,7 +13,8 @@ export default function useCreators(
   creatorFilter: CreatorFilter,
   entity: EntityDetails,
 ): UseCreatorsResult {
-  const { organization, permissions } = useCurrentOrganization();
+  const { organization } = useCurrentOrganization();
+  const { permissions } = useCurrentGroup();
   const {
     data: creatorData,
     isError,

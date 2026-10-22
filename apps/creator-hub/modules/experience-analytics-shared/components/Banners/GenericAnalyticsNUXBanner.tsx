@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC, ComponentPropsWithoutRef } from 'react';
 import React, { useMemo, useCallback, useRef } from 'react';
 import { startOfToday } from '@rbx/core';
@@ -17,7 +19,7 @@ import {
 import type { TranslationKey } from '@modules/analytics-translations/types';
 import { useAuthentication } from '@modules/authentication/providers';
 import useImpressionObserver from '@modules/charts-generic/charts/hooks/useImpressionObserver';
-import Flex from '@modules/miscellaneous/components/Flex';
+import { Flex } from '@modules/miscellaneous/components/Flex';
 import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLoggerProvider';
 import { useUniverseResource } from '../../hooks/useChartResourceProvider';
 import useRAQIV2TranslationDependencies from '../../hooks/useRAQIV2TranslationDependencies';

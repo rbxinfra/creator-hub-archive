@@ -2,24 +2,19 @@ import type { FunctionComponent } from 'react';
 import React, { useCallback, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { RobloxItemConfigurationApiModelsFolderFolderItemItemTypeEnum } from '@rbx/client-itemconfiguration/v1';
-import { Icon } from '@rbx/foundation-ui';
-import { useTranslation } from '@rbx/intl';
 import {
+  Autocomplete,
+  AutocompleteOption,
   Button,
-  CircularProgress,
   Dialog,
-  DialogActions,
+  DialogBody,
   DialogContent,
+  DialogFooter,
   DialogTitle,
-  Divider,
-  List,
-  ListItemButton,
-  ListItemText,
-  SearchIcon,
-  TextField,
-  Typography,
-  useSnackbar,
-} from '@rbx/ui';
+  ProgressCircle,
+} from '@rbx/foundation-ui';
+import { useTranslation } from '@rbx/intl';
+import { useSnackbar } from '@rbx/ui';
 import itemconfigurationClient from '@modules/clients/itemconfiguration';
 import tryParseResponseError from '@modules/clients/utils/tryParseResponseError';
 import { Item, toastDurationTime } from '@modules/miscellaneous/common';
@@ -58,6 +53,13 @@ const mapItemToFolderItemType = (
   return RobloxItemConfigurationApiModelsFolderFolderItemItemTypeEnum.Unknown;
 };
 
+const focusDialogInsteadOfFirstField = (event: Event) => {
+  event.preventDefault();
+  if (event.currentTarget instanceof HTMLElement) {
+    event.currentTarget.focus();
+  }
+};
+
 const AddItemToFolderModal: FunctionComponent<
   React.PropsWithChildren<AddItemToFolderModalProps>
 > = ({ open, onClose, creation, groupId }) => {
@@ -65,7 +67,8 @@ const AddItemToFolderModal: FunctionComponent<
   const { enqueue, close: closeSnackbar } = useSnackbar();
   const queryClient = useQueryClient();
 
-  const [search, setSearch] = useState<string>('');
+  // Undefined while not searching, so the field shows the picked folder.
+  const [searchText, setSearchText] = useState<string>();
   const [selectedFolderId, setSelectedFolderId] = useState<string>('');
   const [isNewFolderOpen, setIsNewFolderOpen] = useState<boolean>(false);
 
@@ -86,7 +89,7 @@ const AddItemToFolderModal: FunctionComponent<
   );
 
   const handleClose = useCallback(() => {
-    setSearch('');
+    setSearchText(undefined);
     setSelectedFolderId('');
     setIsNewFolderOpen(false);
     onClose();
@@ -129,7 +132,7 @@ const AddItemToFolderModal: FunctionComponent<
   const handleFolderCreated = useCallback(
     (folderId: string) => {
       setIsNewFolderOpen(false);
-      setSearch('');
+      setSearchText(undefined);
       void queryClient.invalidateQueries({ queryKey: getFoldersQueryKey(groupId) });
       if (folderId) {
         setSelectedFolderId(folderId);
@@ -144,20 +147,48 @@ const AddItemToFolderModal: FunctionComponent<
     );
   }, [data]);
 
+  const selectedFolderName =
+    folders.find((folder) => folder.folderId === selectedFolderId)?.name ?? '';
+
   const filteredFolders = useMemo(() => {
-    const query = search.trim().toLowerCase();
+    const query = (searchText ?? '').trim().toLowerCase();
     if (query.length === 0) {
       return folders;
     }
     return folders.filter((folder) => folder.name.toLowerCase().includes(query));
-  }, [folders, search]);
+  }, [folders, searchText]);
+
+  // Editing the picked folder's text means it's no longer the pick.
+  const onInputValueChange = useCallback(
+    (text: string) => {
+      setSearchText(text);
+      if (selectedFolderId && text !== selectedFolderName) {
+        setSelectedFolderId('');
+      }
+    },
+    [selectedFolderId, selectedFolderName],
+  );
+
+  // Picking also sets the input to the option's value, which isn't a search.
+  const onValueChange = useCallback((folderId: string | undefined) => {
+    setSearchText(undefined);
+    setSelectedFolderId(folderId ?? '');
+  }, []);
 
   const content = useMemo(() => {
     if (isLoading) {
-      return <CircularProgress aria-label={translate('Placeholder.SearchFolders')} />;
+      return (
+        <div className='flex justify-center padding-medium'>
+          <ProgressCircle
+            variant='Indeterminate'
+            size='Medium'
+            ariaLabel={translate('Placeholder.SearchFolders')}
+          />
+        </div>
+      );
     }
     if (isError) {
-      return <Typography>{translate('Error.LoadFoldersFailure')}</Typography>;
+      return <span className='text-body-medium'>{translate('Error.LoadFoldersFailure')}</span>;
     }
     if (folders.length === 0) {
       // Reuse the same illustration the rest of the avatar-items section uses for its empty states.
@@ -171,87 +202,79 @@ const AddItemToFolderModal: FunctionComponent<
       );
     }
     return (
-      <>
-        <TextField
-          id='folderSearch'
-          label=''
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          // Stop keystrokes from bubbling to the parent context menu's type-ahead handler (which
-          // steals focus when a letter matches a menu item), but let Escape through so it can still
-          // close the dialog.
-          onKeyDown={(e) => {
-            if (e.key !== 'Escape') {
-              e.stopPropagation();
-            }
-          }}
-          fullWidth
-          margin='dense'
-          InputProps={{
-            startAdornment: <SearchIcon />,
-            placeholder: translate('Placeholder.SearchFolders'),
-          }}
-        />
-        <div
-          className={
-            filteredFolders.length === 0
-              ? 'flex [flex:1] [min-height:0] items-center justify-center [overflow-y:auto]'
-              : '[flex:1] [min-height:0] [overflow-y:auto]'
-          }>
-          {filteredFolders.length === 0 ? (
-            <Typography>{translate('Label.NoMatchingFolders')}</Typography>
-          ) : (
-            <List>
-              {filteredFolders.map((folder, index) => {
-                const isSelected = folder.folderId === selectedFolderId;
-                return (
-                  <React.Fragment key={folder.folderId}>
-                    {index > 0 && <Divider component='li' />}
-                    <ListItemButton
-                      selected={isSelected}
-                      onClick={() => setSelectedFolderId(folder.folderId)}>
-                      <ListItemText primary={folder.name} />
-                      {isSelected && <Icon name='icon-regular-check' size='Small' aria-hidden />}
-                    </ListItemButton>
-                  </React.Fragment>
-                );
-              })}
-            </List>
-          )}
-        </div>
-      </>
+      <Autocomplete
+        label={translate('Label.Folder')}
+        placeholder={translate('Placeholder.SearchFolders')}
+        leadingIconName='icon-regular-magnifying-glass'
+        value={selectedFolderId}
+        inputValue={searchText ?? selectedFolderName}
+        onInputValueChange={onInputValueChange}
+        onValueChange={onValueChange}
+        emptyState={translate('Label.NoMatchingFolders')}>
+        {filteredFolders.map((folder) => (
+          <AutocompleteOption key={folder.folderId} value={folder.folderId} title={folder.name} />
+        ))}
+      </Autocomplete>
     );
-  }, [isLoading, isError, folders, filteredFolders, search, selectedFolderId, translate]);
+  }, [
+    isLoading,
+    isError,
+    folders,
+    filteredFolders,
+    searchText,
+    selectedFolderId,
+    selectedFolderName,
+    onInputValueChange,
+    onValueChange,
+    translate,
+  ]);
 
   return (
     <>
-      <Dialog open={open} onClose={handleClose} maxWidth='Medium' fullWidth>
-        <DialogTitle>{translate('Label.AddItemToFolder')}</DialogTitle>
-        <DialogContent
-          data-testid='add-item-folder-content'
-          className='flex [flex-direction:column] [height:400px]'>
-          {content}
+      <Dialog
+        open={open}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) {
+            handleClose();
+          }
+        }}
+        size='Large'
+        isModal
+        hasCloseAffordance={false}>
+        <DialogContent className='width-full' onOpenAutoFocus={focusDialogInsteadOfFirstField}>
+          <DialogBody className='flex flex-col gap-medium'>
+            <DialogTitle className='text-heading-small margin-y-none'>
+              {translate('Label.AddItemToFolder')}
+            </DialogTitle>
+            {content}
+          </DialogBody>
+          <DialogFooter className='flex flex-row items-center gap-small'>
+            <Button
+              variant='Standard'
+              size='Medium'
+              type='button'
+              onClick={() => setIsNewFolderOpen(true)}>
+              {translate('Action.NewFolder')}
+            </Button>
+            <Button
+              variant='Standard'
+              size='Medium'
+              type='button'
+              className='margin-left-auto'
+              onClick={handleClose}>
+              {translate('Action.Cancel')}
+            </Button>
+            <Button
+              variant='Emphasis'
+              size='Medium'
+              type='button'
+              isDisabled={!selectedFolderId || isPending}
+              isLoading={isPending}
+              onClick={handleAddItem}>
+              {translate('Action.AddItemToFolder')}
+            </Button>
+          </DialogFooter>
         </DialogContent>
-        <DialogActions>
-          <Button
-            variant='outlined'
-            size='large'
-            onClick={() => setIsNewFolderOpen(true)}
-            className='[margin-right:auto]'>
-            {translate('Action.NewFolder')}
-          </Button>
-          <Button variant='outlined' color='secondary' size='large' onClick={handleClose}>
-            {translate('Action.Cancel')}
-          </Button>
-          <Button
-            variant='contained'
-            size='large'
-            disabled={!selectedFolderId || isPending}
-            loading={isPending}
-            onClick={handleAddItem}>
-            {translate('Action.AddItemToFolder')}
-          </Button>
-        </DialogActions>
       </Dialog>
       {isNewFolderOpen && (
         <CreateFolderDialog

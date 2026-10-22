@@ -4,7 +4,7 @@ import { O18Eligibility } from '@modules/clients/creatorDevexApi';
 import PageLoading from '@modules/miscellaneous/components/PageLoading';
 import { ErrorPage, PageNotFound } from '@modules/miscellaneous/error';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import { useUniversePermissions } from '@modules/react-query/organizations';
+import { useUniversePermissions } from '@modules/react-query/groups/resolvedPermissionsQueries';
 import useDevExO18EligibilityState from '../../hooks/useDevExO18EligibilityState';
 import DevExO18AnalyticsSection from './DevExO18AnalyticsSection';
 import DevExO18CriteriaCard from './DevExO18CriteriaCard';
@@ -28,7 +28,7 @@ function DevExO18PageContent({ universeId }: DevExO18PageContentProps) {
     return <PageNotFound />;
   }
 
-  if (!permissions?.monetizeExperience && !permissions?.viewAnalytics) {
+  if (!permissions?.canMonetize && !permissions?.canViewAnalytics) {
     return <ErrorPage errorCode={StatusCodes.FORBIDDEN} />;
   }
 

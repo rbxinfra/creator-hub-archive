@@ -1,3 +1,5 @@
+'use memo';
+
 import { useMemo } from 'react';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import GenericTableV2 from '@modules/charts-generic/tables/GenericTableV2';

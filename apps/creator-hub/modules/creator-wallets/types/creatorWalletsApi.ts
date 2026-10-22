@@ -9,6 +9,7 @@ import type {
   OnboardingDraft,
   OnboardingRequirements,
 } from '@rbx/creator-wallets/core';
+import { AcceptedOnboardingTermsVersion } from '../consts/onboardingTerms';
 
 export type {
   AcceptOnboardingTermsRequest,
@@ -117,6 +118,7 @@ export function areOnboardingRequirementsMet(
   );
 }
 
+/** A draft that accepted older documents must accept the current ones before the KYC gate lets it through. */
 export function hasAcceptedOnboardingTerms(draft: OnboardingDraft | undefined): boolean {
-  return Boolean(draft?.acceptedTermsVersion);
+  return draft?.acceptedTermsVersion === AcceptedOnboardingTermsVersion;
 }

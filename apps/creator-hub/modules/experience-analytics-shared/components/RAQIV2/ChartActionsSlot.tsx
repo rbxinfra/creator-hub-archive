@@ -1,3 +1,5 @@
+'use memo';
+
 import { type ReactNode, useMemo } from 'react';
 import type { ChartCardHeaderAction } from '@rbx/analytics-ui';
 import type GenericCsvExporter from '@modules/charts-generic/charts/exporters/GenericCsvExporter';

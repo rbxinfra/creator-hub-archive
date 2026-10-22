@@ -14,7 +14,6 @@ import {
   isIgnoreMatchEnabled as isIgnoreMatchEnabledFlag,
 } from '@generated/flags/contentLicensing';
 import { Flex } from '@modules/miscellaneous/components/Flex';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import { useNeutralIpSnackbar } from '../../../hooks/useIpSnackbar';
 import { useIpFamilyQuery } from '../../../ipFamilies/hooks/ipFamily';
 import { ContentTile, ContentType } from '../../components/ContentTile';
@@ -95,7 +94,6 @@ const MatchDetailsPanelContent: FunctionComponent<MatchDetailsPanelContentProps>
   const { translate } = useTranslation();
   const { locale } = useLocalization();
   const resolvedLocale = locale ?? Locale.English;
-  const { isFetched } = useSettings();
   const enqueueNeutralSnackbar = useNeutralIpSnackbar();
   const { logEvent } = useLicenseManagerLogger();
   const panelStartedAtRef = useRef<number | null>(null);
@@ -243,8 +241,7 @@ const MatchDetailsPanelContent: FunctionComponent<MatchDetailsPanelContentProps>
     (gameRequest.error ?? maturityRequest.error ?? ipFamilyRequest.error) != null ||
     gameRequest.data === NO_GAME_FOUND_FOR_ID;
 
-  const isPanelLoading =
-    isPending || !isFetched || !isExperiencePreviewFlagReady || !isIgnoreMatchFlagReady;
+  const isPanelLoading = isPending || !isExperiencePreviewFlagReady || !isIgnoreMatchFlagReady;
   const hasLoadFailure =
     !isPanelLoading &&
     (hasError || gameRequest.data == null || gameRequest.data === NO_GAME_FOUND_FOR_ID);

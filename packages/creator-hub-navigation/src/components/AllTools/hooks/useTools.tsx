@@ -86,8 +86,7 @@ export const getCreatorWalletFinanceItems = (
 const useTools = (searchTerm = '') => {
   const { Dashboard, Documentation, Store, Ads, Roblox, Forum, Talent } = useProductUrls();
   const { currentWorkspace } = useWorkspaces();
-  const { creatorWalletsNavigation, enableTalentHubV2M2, disableProducts, enableGameAppeals } =
-    useNavigationConfigs();
+  const { creatorWalletsNavigation, enableTalentHubV2M2, disableProducts } = useNavigationConfigs();
   const { translate } = useTranslation();
   const debounceSearchTerm = useDebounce(searchTerm, 100);
   const talentHref = getTalentHref(Talent.home, enableTalentHubV2M2);
@@ -265,15 +264,6 @@ const useTools = (searchTerm = '') => {
             },
           ],
         },
-        ...(enableGameAppeals
-          ? {
-              issuesAndAppeals: {
-                key: 'issuesAndAppeals',
-                label: translate('Heading.IssuesAndAppeals'),
-                href: Dashboard.issuesAndAppeals,
-              },
-            }
-          : {}),
         intellectualProperty: {
           key: 'intellectualProperty',
           label: translate('Heading.IP'),
@@ -323,8 +313,6 @@ const useTools = (searchTerm = '') => {
       Dashboard.groupMembers,
       Dashboard.groupRoles,
       Dashboard.groupActivityHistory,
-      enableGameAppeals,
-      Dashboard.issuesAndAppeals,
       Dashboard.intellectualProperty,
       Dashboard.roadmap,
       Dashboard.updates,

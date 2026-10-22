@@ -2,7 +2,6 @@ import { useCallback } from 'react';
 import useRemoteConfigsPageBundle from '../hooks/useRemoteConfigsPageBundle';
 import generateSnippet from '../utils/generateSnippet';
 import StudioWidget from './components/StudioWidget';
-import { studioInputFocusStyles } from './styles/studioInputFocusStyles';
 
 const onHistoryClick = () => {
   // eslint-disable-next-line no-alert -- temporary for storybook
@@ -66,33 +65,30 @@ const CreatorConfigsStudioPageContent = () => {
   });
 
   return (
-    <>
-      <style>{studioInputFocusStyles}</style>
-      <StudioWidget
-        isEmptyDrafts={isEmptyDrafts}
-        isEmptyActiveConfigs={isEmptyActiveConfigs}
-        searchKey={searchKey}
-        handleSearchChange={handleSearchChange}
-        filteredStagedChanges={filteredStagedChanges}
-        stagedCount={stagedCount}
-        publishedCount={publishedCount}
-        publishedOverrides={publishedOverrides}
-        onHistory={onHistoryClick}
-        publish={publish}
-        publishAs={publishAs}
-        cancelPublish={cancelPublish}
-        discardDraft={discardDraft}
-        discardStagedChanges={discardStagedChanges}
-        forcePublish={forcePublish}
-        deleteConfigEntry={deleteConfigEntry}
-        updateDraft={updateDraft}
-        copySnippet={onCopySnippet}
-        editConfigEntry={editConfigEntry}
-        viewSnippet={viewSnippet}
-        refresh={refresh}
-        publishingMetadata={publishingMetadata}
-      />
-    </>
+    <StudioWidget
+      isEmptyDrafts={isEmptyDrafts}
+      isEmptyActiveConfigs={isEmptyActiveConfigs}
+      searchKey={searchKey}
+      handleSearchChange={handleSearchChange}
+      filteredStagedChanges={filteredStagedChanges}
+      stagedCount={stagedCount}
+      publishedCount={publishedCount}
+      publishedOverrides={publishedOverrides}
+      onHistory={onHistoryClick}
+      publish={publish}
+      publishAs={publishAs}
+      cancelPublish={cancelPublish}
+      discardDraft={discardDraft}
+      discardStagedChanges={discardStagedChanges}
+      forcePublish={forcePublish}
+      deleteConfigEntry={deleteConfigEntry}
+      updateDraft={updateDraft}
+      copySnippet={onCopySnippet}
+      editConfigEntry={editConfigEntry}
+      viewSnippet={viewSnippet}
+      refresh={refresh}
+      publishingMetadata={publishingMetadata}
+    />
   );
 };
 

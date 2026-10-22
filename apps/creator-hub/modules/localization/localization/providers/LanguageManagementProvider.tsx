@@ -1,6 +1,8 @@
 import type { FunctionComponent } from 'react';
 import React, { useCallback, useEffect, useState, useMemo } from 'react';
+import { useFlag } from '@rbx/flags';
 import { useLocalization, useTranslation } from '@rbx/intl';
+import { enableImageTranslationEnrollment as enableImageTranslationEnrollmentFlag } from '@generated/flags/localization';
 import type {
   SupportedLanguagesDataResponse,
   TransaltionCountsDataResponse,
@@ -13,7 +15,6 @@ import CreatorDashboardUserResponse from '@modules/eventStream/enum/CreatorDashb
 import { useEventTrackerProvider } from '@modules/eventStream/eventTrackerProvider';
 import { useMetricsMonitoring } from '@modules/miscellaneous/metricsMonitoring';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import useImageTranslationAllowlist from '../../common/hooks/useImageTranslationAllowlist';
 import useShowToastMessage from '../../common/hooks/useShowToastMessage';
 import { chineseSimplifiedLanguageCode } from '../constants/LocalizationConstants';
@@ -66,10 +67,11 @@ const LanguageManagementProvider: FunctionComponent<React.PropsWithChildren> = (
   const { showFailureToast } = useShowToastMessage();
   const { translate } = useTranslation();
   const { gameDetails } = useCurrentGame();
-  const { settings, isFetched } = useSettings();
+  const { ready: isImageTranslationEnrollmentReady, value: isImageTranslationEnrollmentEnabled } =
+    useFlag(enableImageTranslationEnrollmentFlag);
   const { inAllowlist: inImageTranslationAllowlist } = useImageTranslationAllowlist();
   const enableImageTranslationEnrollment =
-    (settings?.enableImageTranslationEnrollment ?? false) || inImageTranslationAllowlist;
+    (isImageTranslationEnrollmentEnabled ?? false) || inImageTranslationAllowlist;
 
   const gameId = useMemo(() => {
     return gameDetails?.id;
@@ -294,7 +296,7 @@ const LanguageManagementProvider: FunctionComponent<React.PropsWithChildren> = (
   );
 
   useEffect(() => {
-    if (!gameId || !isFetched) {
+    if (!gameId || !isImageTranslationEnrollmentReady) {
       return;
     }
 
@@ -304,7 +306,13 @@ const LanguageManagementProvider: FunctionComponent<React.PropsWithChildren> = (
     } else {
       void fetchResource(sourceLanguageCode, gameId);
     }
-  }, [fetchResource, gameId, getSourceLanguage, isFetched, sourceLanguageCode]);
+  }, [
+    fetchResource,
+    gameId,
+    getSourceLanguage,
+    isImageTranslationEnrollmentReady,
+    sourceLanguageCode,
+  ]);
 
   const eligibleLanguagesBriefInfoList = useMemo(() => {
     const briefInfoList: LanguageBriefInfo[] = [];

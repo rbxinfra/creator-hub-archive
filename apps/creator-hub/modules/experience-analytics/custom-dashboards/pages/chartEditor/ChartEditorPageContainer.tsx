@@ -10,8 +10,12 @@ type ChartEditorPageContainerProps = {
  * to the shared hook; this container only supplies cross-cutting services the
  * controls need.
  */
-const ChartEditorPageContainer: FC<ChartEditorPageContainerProps> = ({ children }) => (
-  <RecommendedEventsLiveStatsClientProvider>{children}</RecommendedEventsLiveStatsClientProvider>
-);
+const ChartEditorPageContainer: FC<ChartEditorPageContainerProps> = ({ children }) => {
+  'use memo';
+
+  return (
+    <RecommendedEventsLiveStatsClientProvider>{children}</RecommendedEventsLiveStatsClientProvider>
+  );
+};
 
 export default ChartEditorPageContainer;

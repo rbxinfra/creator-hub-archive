@@ -1,11 +1,10 @@
 import { OpenInNewIcon } from '@rbx/ui';
 import NavigationFeatureManager from '@modules/navigation/feature/implementations/NavigationFeatureManager';
 import type Feature from '@modules/navigation/feature/interfaces/Feature';
-import type { TSettings } from '@modules/settings/SettingsProvider/settingsHelpers';
 import VideosNewChip from '../../placeThumbnails/components/VideosNewChip';
 import type PlaceCustomSettings from '../interface/PlaceCustomSettings';
 
-export type PlaceFeatureSettings = TSettings & PlaceCustomSettings;
+export type PlaceFeatureSettings = PlaceCustomSettings;
 
 const placeFeatureManager = new NavigationFeatureManager<PlaceFeatureSettings>(
   '/dashboard/creations/experiences/[id]/places/[placeId]',

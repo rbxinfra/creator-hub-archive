@@ -30,19 +30,9 @@ function GroupActivityHistoryFilterChips({
   const { translate } = useTranslation();
 
   const chips = useMemo(() => {
-    const result = (
-      Object.entries(filters) as [
-        GroupActivityHistoryFilterDimensions,
-        GroupActivityHistoryFilterCategories[],
-      ][]
-    ).reduce(
-      (
-        components: React.ReactNode[],
-        [key, options]: [
-          GroupActivityHistoryFilterDimensions,
-          GroupActivityHistoryFilterCategories[],
-        ],
-      ) => {
+    const result = Object.values(GroupActivityHistoryFilterDimensions).reduce<React.ReactNode[]>(
+      (components, key) => {
+        const options = filters[key];
         const keyLabel = translate(GroupActivityHistoryFilterOptionsToTranslationKey[key]);
         if (key === GroupActivityHistoryFilterDimensions.Creator && usernames.length > 0) {
           components.push(
@@ -79,13 +69,7 @@ function GroupActivityHistoryFilterChips({
   }, [filters, onFilterChange, setUsernames, translate, usernames]);
 
   return chips.length ? (
-    <Grid
-      container
-      justifyContent='flex-start'
-      direction='row'
-      alignItems='center'
-      paddingBottom={2}
-      gap={1}>
+    <Grid container justifyContent='flex-start' direction='row' alignItems='center' gap={1}>
       {chips}
     </Grid>
   ) : null;

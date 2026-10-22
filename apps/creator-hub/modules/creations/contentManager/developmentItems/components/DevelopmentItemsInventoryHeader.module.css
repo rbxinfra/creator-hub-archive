@@ -1,0 +1,77 @@
+.container {
+  container-type: inline-size;
+  min-width: 0;
+  width: 100%;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-medium);
+  min-width: 0;
+  width: 100%;
+}
+
+.primaryControls {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-medium);
+  min-width: 0;
+}
+
+.search {
+  position: relative;
+  width: 320px;
+  max-width: 320px;
+  min-width: 0;
+}
+
+.quickFilter {
+  flex: 0 0 200px;
+  min-width: 0;
+}
+
+.filter,
+.view {
+  flex-shrink: 0;
+  min-width: 0;
+}
+
+.view {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-medium);
+  margin-left: auto;
+}
+
+/* Search, asset types, and filter share the first row; sort and view drop to the second. */
+@container (max-width: 860px) {
+  .toolbar {
+    flex-wrap: wrap;
+    row-gap: var(--gap-large);
+  }
+
+  .primaryControls {
+    flex: 1 1 100%;
+  }
+
+  .search {
+    flex: 1 1 auto;
+    width: auto;
+    max-width: none;
+  }
+
+  .quickFilter {
+    flex: 0 1 200px;
+    min-width: 120px;
+  }
+
+  .view {
+    flex: 1 1 100%;
+    margin-left: 0;
+  }
+
+  .view > :last-child {
+    margin-left: auto;
+  }
+}

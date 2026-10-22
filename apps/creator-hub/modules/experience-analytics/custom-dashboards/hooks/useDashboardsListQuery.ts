@@ -1,3 +1,5 @@
+'use memo';
+
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   useOptionalCustomDashboardService,

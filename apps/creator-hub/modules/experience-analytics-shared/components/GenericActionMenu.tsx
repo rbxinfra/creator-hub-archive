@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC } from 'react';
 import React, { useCallback, useState } from 'react';
 import { Menu, MenuItem, IconButton, MoreHorizIcon, MoreVertIcon } from '@rbx/ui';

@@ -23,6 +23,8 @@ const useRetentionCohortPagination = ({
   granularity: RAQIV2MetricGranularity;
   pageSize?: number;
 }): GenericTablePaginationSpec => {
+  'use memo';
+
   // Reset to the first page whenever the granularity changes. Setting state
   // during render is the React-recommended alternative to a reset effect:
   // the update commits immediately, before anything else can observe the

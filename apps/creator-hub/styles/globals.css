@@ -171,86 +171,135 @@
   --color-extended-yellow-700: rgb(174, 128, 11);
   --color-extended-yellow-800: rgb(151, 108, 0);
   --color-extended-yellow-900: rgb(129, 93, 0);
-  --config-text-font: "Builder Sans";
-  --config-text-interval: calc(var(--size-100) * var(--config-text-scale) * var(--config-text-nominal-scale));
-  --config-text-inverse-scale: calc(1 / var(--config-text-nominal-scale));
-  --config-text-nominal-scale: 1;
-  --config-text-scale: 1;
-  --config-theme-is-foundation: true;
-  --config-theme-is-uiblox: false;
-  --config-theme-name: Foundation;
-  --config-uiinterval: 4;
-  --config-uiscale: 1px;
-  --config-uistroke-base: 1;
-  --dark-mode-action-alert-background: var(--dark-mode-shift-300);
-  --dark-mode-action-alert-border: var(--dark-mode-none);
-  --dark-mode-action-alert-foreground: rgb(240, 68, 51);
-  --dark-mode-action-emphasis-background: var(--dark-mode-system-emphasis);
-  --dark-mode-action-emphasis-border: var(--dark-mode-none);
-  --dark-mode-action-emphasis-foreground: var(--dark-mode-content-emphasis);
-  --dark-mode-action-link-background: var(--dark-mode-none);
-  --dark-mode-action-link-border: var(--dark-mode-none);
-  --dark-mode-action-link-foreground: var(--dark-mode-content-emphasis);
-  --dark-mode-action-over-media-background: var(--dark-mode-system-contrast);
-  --dark-mode-action-over-media-border: var(--dark-mode-none);
-  --dark-mode-action-over-media-foreground: var(--light-mode-content-emphasis);
-  --dark-mode-action-soft-emphasis-background: color-mix(in srgb, var(--color-extended-blue-700) 40%, transparent);
-  --dark-mode-action-soft-emphasis-border: var(--dark-mode-none);
-  --dark-mode-action-soft-emphasis-foreground: var(--color-extended-blue-100);
-  --dark-mode-action-standard-background: var(--dark-mode-shift-300);
-  --dark-mode-action-standard-border: var(--dark-mode-none);
-  --dark-mode-action-standard-foreground: var(--dark-mode-content-emphasis);
-  --dark-mode-action-sub-emphasis-background: var(--dark-mode-action-over-media-background);
-  --dark-mode-action-sub-emphasis-border: var(--dark-mode-action-over-media-border);
-  --dark-mode-action-sub-emphasis-foreground: var(--dark-mode-action-over-media-foreground);
-  --dark-mode-action-subtle-background: var(--dark-mode-none);
-  --dark-mode-action-subtle-border: var(--dark-mode-content-default);
-  --dark-mode-action-subtle-foreground: var(--dark-mode-content-emphasis);
-  --dark-mode-action-utility-background: var(--dark-mode-none);
-  --dark-mode-action-utility-border: var(--dark-mode-none);
-  --dark-mode-action-utility-foreground: var(--dark-mode-content-emphasis);
-  --dark-mode-common-backdrop: rgba(10, 10, 14, 0.75);
-  --dark-mode-common-heavy-divider: var(--color-extended-black-50);
-  --dark-mode-common-navigation-bar: var(--dark-mode-surface-0);
-  --dark-mode-common-scrim: var(--dark-mode-common-backdrop);
-  --dark-mode-common-shadow: var(--color-extended-black-50);
-  --dark-mode-common-shimmer: var(--dark-mode-shift-300);
-  --dark-mode-content-default: var(--color-extended-gray-400);
-  --dark-mode-content-emphasis: var(--color-extended-gray-100);
-  --dark-mode-content-link: var(--color-extended-blue-600);
-  --dark-mode-content-muted: var(--color-extended-gray-500);
-  --dark-mode-none: rgba(0, 0, 0, 0);
-  --dark-mode-over-media-0: color-mix(in srgb, var(--dark-mode-surface-0) 92%, transparent);
-  --dark-mode-over-media-100: color-mix(in srgb, var(--dark-mode-surface-100) 92%, transparent);
-  --dark-mode-over-media-200: color-mix(in srgb, var(--dark-mode-surface-200) 92%, transparent);
-  --dark-mode-over-media-300: color-mix(in srgb, var(--dark-mode-surface-300) 92%, transparent);
-  --dark-mode-selection-end: var(--color-extended-white-100);
-  --dark-mode-selection-start: var(--color-extended-white-100);
-  --dark-mode-shift-100: rgba(208, 217, 251, 0.04);
-  --dark-mode-shift-200: rgba(208, 217, 251, 0.08);
-  --dark-mode-shift-300: rgba(208, 217, 251, 0.12);
-  --dark-mode-shift-400: rgba(208, 217, 251, 0.16);
-  --dark-mode-state-hover: var(--dark-mode-shift-200);
-  --dark-mode-state-idle: var(--color-extended-white-0);
-  --dark-mode-state-press: var(--dark-mode-shift-300);
-  --dark-mode-stroke-default: var(--dark-mode-shift-300);
-  --dark-mode-stroke-emphasis: var(--dark-mode-shift-400);
-  --dark-mode-stroke-muted: var(--dark-mode-shift-200);
-  --dark-mode-surface-0: var(--color-extended-gray-1200);
-  --dark-mode-surface-100: var(--color-extended-gray-1100);
-  --dark-mode-surface-200: var(--color-extended-gray-1000);
-  --dark-mode-surface-300: var(--color-extended-gray-900);
-  --dark-mode-system-alert: var(--color-extended-red-800);
-  --dark-mode-system-contrast: var(--dark-mode-content-emphasis);
-  --dark-mode-system-emphasis: var(--color-extended-blue-700);
-  --dark-mode-system-neutral: var(--color-extended-gray-500);
-  --dark-mode-system-success: var(--color-extended-green-500);
-  --dark-mode-system-warning: var(--color-extended-yellow-400);
+  --config-uiinterval: 4px;
+  --config-uiscale: 1;
+  --config-uistroke-base: 1px;
   --ease-expressive-in: cubic-bezier(0.25, 0, 0.5, -1);
   --ease-expressive-out: cubic-bezier(0.25, 1.5, 0.5, 1);
   --ease-linear: cubic-bezier(0, 0, 1, 1);
   --ease-standard-in: cubic-bezier(0.8, 0, 0.4, 1);
   --ease-standard-out: cubic-bezier(0.2, 0, 0, 1);
+  --gap-large: var(--size-400);
+  --gap-medium: var(--size-300);
+  --gap-none: var(--size-0);
+  --gap-small: var(--size-200);
+  --gap-xlarge: var(--size-500);
+  --gap-xsmall: var(--size-100);
+  --gap-xxlarge: var(--size-600);
+  --gap-xxsmall: var(--size-50);
+  --gutter-large: var(--size-400);
+  --gutter-medium: var(--size-300);
+  --gutter-none: var(--size-0);
+  --gutter-small: var(--size-200);
+  --gutter-xlarge: var(--size-500);
+  --gutter-xxlarge: var(--size-600);
+  --icon-size-large: var(--size-600);
+  --icon-size-medium: var(--size-500);
+  --icon-size-small: var(--size-400);
+  --icon-size-xlarge: var(--size-700);
+  --icon-size-xsmall: var(--size-300);
+  --icon-size-xxlarge: var(--size-800);
+  --input-size-large: var(--size-1200);
+  --input-size-medium: var(--size-1000);
+  --input-size-small: var(--size-800);
+  --input-size-xsmall: var(--size-600);
+  --letter-spacing-default: 0em;
+  --letter-spacing-loose: 0.01em;
+  --letter-spacing-tight: -0.01em;
+  --margin-large: var(--size-1200);
+  --margin-medium: var(--size-600);
+  --margin-none: var(--size-0);
+  --margin-small: var(--size-500);
+  --padding-large: var(--size-400);
+  --padding-medium: var(--size-300);
+  --padding-none: var(--size-0);
+  --padding-small: var(--size-200);
+  --padding-xlarge: var(--size-500);
+  --padding-xsmall: var(--size-100);
+  --padding-xxlarge: var(--size-600);
+  --padding-xxsmall: var(--size-50);
+  --radius-circle: calc(var(--config-uiscale) * 9999px);
+  --radius-large: var(--size-400);
+  --radius-medium: var(--size-200);
+  --radius-none: var(--size-0);
+  --radius-small: var(--size-100);
+  --radius-xsmall: var(--size-50);
+  --size-0: calc(var(--size-100) * 0);
+  --size-100: calc(var(--config-uiscale) * var(--config-uiinterval));
+  --size-1000: calc(var(--size-100) * 10);
+  --size-1100: calc(var(--size-100) * 11);
+  --size-1200: calc(var(--size-100) * 12);
+  --size-1300: calc(var(--size-100) * 13);
+  --size-1400: calc(var(--size-100) * 14);
+  --size-150: calc(var(--size-100) * 1.5);
+  --size-1500: calc(var(--size-100) * 15);
+  --size-1600: calc(var(--size-100) * 16);
+  --size-1700: calc(var(--size-100) * 17);
+  --size-1800: calc(var(--size-100) * 18);
+  --size-1900: calc(var(--size-100) * 19);
+  --size-200: calc(var(--size-100) * 2);
+  --size-2000: calc(var(--size-100) * 20);
+  --size-2100: calc(var(--size-100) * 21);
+  --size-2200: calc(var(--size-100) * 22);
+  --size-2300: calc(var(--size-100) * 23);
+  --size-2400: calc(var(--size-100) * 24);
+  --size-250: calc(var(--size-100) * 2.5);
+  --size-2500: calc(var(--size-100) * 25);
+  --size-2600: calc(var(--size-100) * 26);
+  --size-2700: calc(var(--size-100) * 27);
+  --size-2800: calc(var(--size-100) * 28);
+  --size-2900: calc(var(--size-100) * 29);
+  --size-300: calc(var(--size-100) * 3);
+  --size-3000: calc(var(--size-100) * 30);
+  --size-350: calc(var(--size-100) * 3.5);
+  --size-400: calc(var(--size-100) * 4);
+  --size-450: calc(var(--size-100) * 4.5);
+  --size-50: calc(var(--size-100) * 0.5);
+  --size-500: calc(var(--size-100) * 5);
+  --size-550: calc(var(--size-100) * 5.5);
+  --size-600: calc(var(--size-100) * 6);
+  --size-700: calc(var(--size-100) * 7);
+  --size-800: calc(var(--size-100) * 8);
+  --size-850: calc(var(--size-100) * 8.5);
+  --size-900: calc(var(--size-100) * 9);
+  --stroke-none: calc(var(--stroke-standard) * 0);
+  --stroke-standard: calc(var(--config-uistroke-base) * var(--config-uiscale));
+  --stroke-thick: calc(var(--stroke-standard) * 1.5);
+  --stroke-thicker: calc(var(--stroke-standard) * 3);
+  --stroke-thin: calc(var(--stroke-standard) * 0.5);
+  --time-100: 0.1s;
+  --time-1000: 1s;
+  --time-200: 0.2s;
+  --time-300: 0.3s;
+  --time-400: 0.4s;
+  --time-50: 0.05s;
+  --time-500: 0.5s;
+  --time-600: 0.6s;
+  --time-700: 0.7s;
+  --time-800: 0.8s;
+  --time-900: 0.9s;
+  --toggle-size-large: var(--size-700);
+  --toggle-size-medium: var(--size-600);
+  --toggle-size-small: var(--size-500);
+  --toggle-size-xsmall: var(--size-400);
+  --breakpoint-xsmall: 360px;
+  --breakpoint-small: 600px;
+  --breakpoint-medium: 1140px;
+  --breakpoint-large: 1520px;
+  --breakpoint-xlarge: 1920px;
+  --config-text-font: var(--config-theme-text-font);
+  --config-text-interval: calc(var(--size-100) * var(--config-text-scale) * var(--config-text-nominal-scale));
+  --config-text-inverse-scale: calc(1 / var(--config-text-nominal-scale));
+  --config-text-nominal-scale: var(--config-theme-text-nominal-scale);
+  --config-text-scale: 1;
+  --config-theme-text-font: "Builder Sans";
+  --config-theme-text-font-weight-300: 300;
+  --config-theme-text-font-weight-400: 400;
+  --config-theme-text-font-weight-500: 500;
+  --config-theme-text-font-weight-600: 600;
+  --config-theme-text-font-weight-700: 700;
+  --config-theme-text-font-weight-800: 800;
+  --config-theme-text-nominal-scale: 1;
   --font-size-1000: calc(var(--config-text-interval) * 10);
   --font-size-1100: calc(var(--config-text-interval) * 11);
   --font-size-1200: calc(var(--config-text-interval) * 12);
@@ -282,39 +331,52 @@
   --font-size-700: calc(var(--config-text-interval) * 7);
   --font-size-800: calc(var(--config-text-interval) * 8);
   --font-size-900: calc(var(--config-text-interval) * 9);
-  --font-weight-300: 300;
-  --font-weight-400: 400;
-  --font-weight-500: 500;
-  --font-weight-600: 600;
-  --font-weight-700: 700;
-  --font-weight-800: 800;
-  --gap-large: var(--size-400);
-  --gap-medium: var(--size-300);
-  --gap-none: var(--size-0);
-  --gap-small: var(--size-200);
-  --gap-xlarge: var(--size-500);
-  --gap-xsmall: var(--size-100);
-  --gap-xxlarge: var(--size-600);
-  --gap-xxsmall: var(--size-50);
-  --gutter-large: var(--size-400);
-  --gutter-medium: var(--size-300);
-  --gutter-none: var(--size-0);
-  --gutter-small: var(--size-200);
-  --gutter-xlarge: var(--size-500);
-  --gutter-xxlarge: var(--size-600);
-  --icon-size-large: var(--size-600);
-  --icon-size-medium: var(--size-500);
-  --icon-size-small: var(--size-400);
-  --icon-size-xlarge: var(--size-700);
-  --icon-size-xsmall: var(--size-300);
-  --icon-size-xxlarge: var(--size-800);
-  --input-size-large: var(--size-1200);
-  --input-size-medium: var(--size-1000);
-  --input-size-small: var(--size-800);
-  --input-size-xsmall: var(--size-600);
-  --letter-spacing-default: 0em;
-  --letter-spacing-loose: 0.01em;
-  --letter-spacing-tight: -0.01em;
+  --font-weight-300: var(--config-theme-text-font-weight-300);
+  --font-weight-400: var(--config-theme-text-font-weight-400);
+  --font-weight-500: var(--config-theme-text-font-weight-500);
+  --font-weight-600: var(--config-theme-text-font-weight-600);
+  --font-weight-700: var(--config-theme-text-font-weight-700);
+  --font-weight-800: var(--config-theme-text-font-weight-800);
+  --line-height-100: calc(100% * var(--config-text-inverse-scale));
+  --line-height-120: calc(120% * var(--config-text-inverse-scale));
+  --line-height-130: calc(130% * var(--config-text-inverse-scale));
+  --line-height-140: calc(140% * var(--config-text-inverse-scale));
+  --typography-body-large-font: var(--font-weight-400) var(--font-size-400)/calc(5.5/(4 * var(--config-text-scale) * var(--config-text-nominal-scale))) var(--config-text-font);
+  --typography-body-large-letter-spacing: var(--letter-spacing-default);
+  --typography-body-medium-font: var(--font-weight-400) var(--font-size-350)/calc(5/(3.5 * var(--config-text-scale) * var(--config-text-nominal-scale))) var(--config-text-font);
+  --typography-body-medium-letter-spacing: var(--letter-spacing-default);
+  --typography-body-small-font: var(--font-weight-400) var(--font-size-300)/calc(4.5/(3 * var(--config-text-scale) * var(--config-text-nominal-scale))) var(--config-text-font);
+  --typography-body-small-letter-spacing: var(--letter-spacing-default);
+  --typography-caption-large-font: var(--font-weight-600) var(--font-size-350)/calc(5/(3.5 * var(--config-text-scale) * var(--config-text-nominal-scale))) var(--config-text-font);
+  --typography-caption-large-letter-spacing: var(--letter-spacing-default);
+  --typography-caption-medium-font: var(--font-weight-600) var(--font-size-300)/calc(4.5/(3 * var(--config-text-scale) * var(--config-text-nominal-scale))) var(--config-text-font);
+  --typography-caption-medium-letter-spacing: var(--letter-spacing-default);
+  --typography-caption-small-font: var(--font-weight-600) var(--font-size-250)/calc(3.5/(2.5 * var(--config-text-scale) * var(--config-text-nominal-scale))) var(--config-text-font);
+  --typography-caption-small-letter-spacing: var(--letter-spacing-default);
+  --typography-display-large-font: var(--font-weight-700) var(--font-size-2000)/calc(24/(20 * var(--config-text-scale) * var(--config-text-nominal-scale))) var(--config-text-font);
+  --typography-display-large-letter-spacing: var(--letter-spacing-tight);
+  --typography-display-medium-font: var(--font-weight-700) var(--font-size-1400)/calc(17/(14 * var(--config-text-scale) * var(--config-text-nominal-scale))) var(--config-text-font);
+  --typography-display-medium-letter-spacing: var(--letter-spacing-tight);
+  --typography-display-small-font: var(--font-weight-700) var(--font-size-1000)/calc(12/(10 * var(--config-text-scale) * var(--config-text-nominal-scale))) var(--config-text-font);
+  --typography-display-small-letter-spacing: var(--letter-spacing-tight);
+  --typography-heading-large-font: var(--font-weight-700) var(--font-size-700)/calc(8.5/(7 * var(--config-text-scale) * var(--config-text-nominal-scale))) var(--config-text-font);
+  --typography-heading-large-letter-spacing: var(--letter-spacing-tight);
+  --typography-heading-medium-font: var(--font-weight-700) var(--font-size-600)/calc(8/(6 * var(--config-text-scale) * var(--config-text-nominal-scale))) var(--config-text-font);
+  --typography-heading-medium-letter-spacing: var(--letter-spacing-tight);
+  --typography-heading-small-font: var(--font-weight-700) var(--font-size-500)/calc(6/(5 * var(--config-text-scale) * var(--config-text-nominal-scale))) var(--config-text-font);
+  --typography-heading-small-letter-spacing: var(--letter-spacing-tight);
+  --typography-label-large-font: var(--font-weight-600) var(--font-size-400)/calc(4/(4 * var(--config-text-scale) * var(--config-text-nominal-scale))) var(--config-text-font);
+  --typography-label-large-letter-spacing: var(--letter-spacing-default);
+  --typography-label-medium-font: var(--font-weight-600) var(--font-size-350)/calc(3.5/(3.5 * var(--config-text-scale) * var(--config-text-nominal-scale))) var(--config-text-font);
+  --typography-label-medium-letter-spacing: var(--letter-spacing-default);
+  --typography-label-small-font: var(--font-weight-600) var(--font-size-300)/calc(3/(3 * var(--config-text-scale) * var(--config-text-nominal-scale))) var(--config-text-font);
+  --typography-label-small-letter-spacing: var(--letter-spacing-default);
+  --typography-title-large-font: var(--font-weight-700) var(--font-size-400)/calc(5.5/(4 * var(--config-text-scale) * var(--config-text-nominal-scale))) var(--config-text-font);
+  --typography-title-large-letter-spacing: var(--letter-spacing-default);
+  --typography-title-medium-font: var(--font-weight-700) var(--font-size-350)/calc(5/(3.5 * var(--config-text-scale) * var(--config-text-nominal-scale))) var(--config-text-font);
+  --typography-title-medium-letter-spacing: var(--letter-spacing-default);
+  --typography-title-small-font: var(--font-weight-700) var(--font-size-300)/calc(4.5/(3 * var(--config-text-scale) * var(--config-text-nominal-scale))) var(--config-text-font);
+  --typography-title-small-letter-spacing: var(--letter-spacing-default);
   --light-mode-action-alert-background: var(--light-mode-shift-300);
   --light-mode-action-alert-border: var(--light-mode-none);
   --light-mode-action-alert-foreground: rgb(217, 28, 21);
@@ -379,395 +441,199 @@
   --light-mode-system-neutral: var(--color-extended-gray-700);
   --light-mode-system-success: var(--color-extended-green-500);
   --light-mode-system-warning: var(--color-extended-yellow-400);
-  --line-height-100: calc(100% * var(--config-text-inverse-scale));
-  --line-height-120: calc(120% * var(--config-text-inverse-scale));
-  --line-height-130: calc(130% * var(--config-text-inverse-scale));
-  --line-height-140: calc(140% * var(--config-text-inverse-scale));
-  --margin-large: var(--size-1200);
-  --margin-medium: var(--size-600);
-  --margin-none: var(--size-0);
-  --margin-small: var(--size-500);
-  --padding-large: var(--size-400);
-  --padding-medium: var(--size-300);
-  --padding-none: var(--size-0);
-  --padding-small: var(--size-200);
-  --padding-xlarge: var(--size-500);
-  --padding-xsmall: var(--size-100);
-  --padding-xxlarge: var(--size-600);
-  --padding-xxsmall: var(--size-50);
-  --platform-base: var(--config-uiinterval);
-  --platform-rem: var(--size-200);
-  --platform-scale: var(--config-uiscale);
-  --radius-circle: calc(var(--config-uiscale) * 9999);
-  --radius-large: var(--size-400);
-  --radius-medium: var(--size-200);
-  --radius-none: var(--size-0);
-  --radius-small: var(--size-100);
-  --radius-xsmall: var(--size-50);
-  --size-0: calc(var(--size-100) * 0);
-  --size-100: calc(var(--config-uiscale) * var(--config-uiinterval));
-  --size-1000: calc(var(--size-100) * 10);
-  --size-1100: calc(var(--size-100) * 11);
-  --size-1200: calc(var(--size-100) * 12);
-  --size-1300: calc(var(--size-100) * 13);
-  --size-1400: calc(var(--size-100) * 14);
-  --size-150: calc(var(--size-100) * 1.5);
-  --size-1500: calc(var(--size-100) * 15);
-  --size-1600: calc(var(--size-100) * 16);
-  --size-1700: calc(var(--size-100) * 17);
-  --size-1800: calc(var(--size-100) * 18);
-  --size-1900: calc(var(--size-100) * 19);
-  --size-200: calc(var(--size-100) * 2);
-  --size-2000: calc(var(--size-100) * 20);
-  --size-2100: calc(var(--size-100) * 21);
-  --size-2200: calc(var(--size-100) * 22);
-  --size-2300: calc(var(--size-100) * 23);
-  --size-2400: calc(var(--size-100) * 24);
-  --size-250: calc(var(--size-100) * 2.5);
-  --size-2500: calc(var(--size-100) * 25);
-  --size-2600: calc(var(--size-100) * 26);
-  --size-2700: calc(var(--size-100) * 27);
-  --size-2800: calc(var(--size-100) * 28);
-  --size-2900: calc(var(--size-100) * 29);
-  --size-300: calc(var(--size-100) * 3);
-  --size-3000: calc(var(--size-100) * 30);
-  --size-350: calc(var(--size-100) * 3.5);
-  --size-400: calc(var(--size-100) * 4);
-  --size-50: calc(var(--size-100) * 0.5);
-  --size-500: calc(var(--size-100) * 5);
-  --size-600: calc(var(--size-100) * 6);
-  --size-700: calc(var(--size-100) * 7);
-  --size-800: calc(var(--size-100) * 8);
-  --size-900: calc(var(--size-100) * 9);
-  --stroke-none: calc(var(--stroke-standard) * 0);
-  --stroke-standard: calc(var(--config-uistroke-base) * var(--config-uiscale));
-  --stroke-thick: calc(var(--stroke-standard) * 1.5);
-  --stroke-thicker: calc(var(--stroke-standard) * 3);
-  --stroke-thin: calc(var(--stroke-standard) * 0.5);
-  --time-100: 0.1s;
-  --time-1000: 1s;
-  --time-200: 0.2s;
-  --time-300: 0.3s;
-  --time-400: 0.4s;
-  --time-50: 0.05s;
-  --time-500: 0.5s;
-  --time-600: 0.6s;
-  --time-700: 0.7s;
-  --time-800: 0.8s;
-  --time-900: 0.9s;
-  --toggle-size-large: var(--size-700);
-  --toggle-size-medium: var(--size-600);
-  --toggle-size-small: var(--size-500);
-  --toggle-size-xsmall: var(--size-400);
-  --typography-body-large-font: var(--font-weight-400) var(--font-size-400)/var(--line-height-140) var(--config-text-font);
-  --typography-body-large-letter-spacing: var(--letter-spacing-default);
-  --typography-body-medium-font: var(--font-weight-400) var(--font-size-350)/var(--line-height-140) var(--config-text-font);
-  --typography-body-medium-letter-spacing: var(--letter-spacing-default);
-  --typography-body-small-font: var(--font-weight-400) var(--font-size-300)/var(--line-height-140) var(--config-text-font);
-  --typography-body-small-letter-spacing: var(--letter-spacing-default);
-  --typography-caption-large-font: var(--font-weight-600) var(--font-size-350)/var(--line-height-140) var(--config-text-font);
-  --typography-caption-large-letter-spacing: var(--letter-spacing-default);
-  --typography-caption-medium-font: var(--font-weight-600) var(--font-size-300)/var(--line-height-140) var(--config-text-font);
-  --typography-caption-medium-letter-spacing: var(--letter-spacing-default);
-  --typography-caption-small-font: var(--font-weight-600) var(--font-size-250)/var(--line-height-140) var(--config-text-font);
-  --typography-caption-small-letter-spacing: var(--letter-spacing-default);
-  --typography-display-large-font: var(--font-weight-700) var(--font-size-2000)/var(--line-height-120) var(--config-text-font);
-  --typography-display-large-letter-spacing: var(--letter-spacing-tight);
-  --typography-display-medium-font: var(--font-weight-700) var(--font-size-1400)/var(--line-height-120) var(--config-text-font);
-  --typography-display-medium-letter-spacing: var(--letter-spacing-tight);
-  --typography-display-small-font: var(--font-weight-700) var(--font-size-1000)/var(--line-height-120) var(--config-text-font);
-  --typography-display-small-letter-spacing: var(--letter-spacing-tight);
-  --typography-heading-large-font: var(--font-weight-700) var(--font-size-700)/var(--line-height-120) var(--config-text-font);
-  --typography-heading-large-letter-spacing: var(--letter-spacing-tight);
-  --typography-heading-medium-font: var(--font-weight-700) var(--font-size-600)/var(--line-height-120) var(--config-text-font);
-  --typography-heading-medium-letter-spacing: var(--letter-spacing-tight);
-  --typography-heading-small-font: var(--font-weight-700) var(--font-size-500)/var(--line-height-120) var(--config-text-font);
-  --typography-heading-small-letter-spacing: var(--letter-spacing-tight);
-  --typography-label-large-font: var(--font-weight-600) var(--font-size-400)/var(--line-height-100) var(--config-text-font);
-  --typography-label-large-letter-spacing: var(--letter-spacing-default);
-  --typography-label-medium-font: var(--font-weight-600) var(--font-size-350)/var(--line-height-100) var(--config-text-font);
-  --typography-label-medium-letter-spacing: var(--letter-spacing-default);
-  --typography-label-small-font: var(--font-weight-600) var(--font-size-300)/var(--line-height-100) var(--config-text-font);
-  --typography-label-small-letter-spacing: var(--letter-spacing-default);
-  --typography-title-large-font: var(--font-weight-700) var(--font-size-400)/var(--line-height-140) var(--config-text-font);
-  --typography-title-large-letter-spacing: var(--letter-spacing-default);
-  --typography-title-medium-font: var(--font-weight-700) var(--font-size-350)/var(--line-height-140) var(--config-text-font);
-  --typography-title-medium-letter-spacing: var(--letter-spacing-default);
-  --typography-title-small-font: var(--font-weight-700) var(--font-size-300)/var(--line-height-140) var(--config-text-font);
-  --typography-title-small-letter-spacing: var(--letter-spacing-default);
-  --breakpoint-xsmall: 360px;
-  --breakpoint-small: 600px;
-  --breakpoint-medium: 1140px;
-  --breakpoint-large: 1520px;
-  --breakpoint-xlarge: 1920px;
+  --dark-mode-action-alert-background: var(--dark-mode-shift-300);
+  --dark-mode-action-alert-border: var(--dark-mode-none);
+  --dark-mode-action-alert-foreground: rgb(240, 68, 51);
+  --dark-mode-action-emphasis-background: var(--dark-mode-system-emphasis);
+  --dark-mode-action-emphasis-border: var(--dark-mode-none);
+  --dark-mode-action-emphasis-foreground: var(--dark-mode-content-emphasis);
+  --dark-mode-action-link-background: var(--dark-mode-none);
+  --dark-mode-action-link-border: var(--dark-mode-none);
+  --dark-mode-action-link-foreground: var(--dark-mode-content-emphasis);
+  --dark-mode-action-over-media-background: var(--dark-mode-system-contrast);
+  --dark-mode-action-over-media-border: var(--dark-mode-none);
+  --dark-mode-action-over-media-foreground: var(--light-mode-content-emphasis);
+  --dark-mode-action-soft-emphasis-background: color-mix(in srgb, var(--color-extended-blue-700) 40%, transparent);
+  --dark-mode-action-soft-emphasis-border: var(--dark-mode-none);
+  --dark-mode-action-soft-emphasis-foreground: var(--color-extended-blue-100);
+  --dark-mode-action-standard-background: var(--dark-mode-shift-300);
+  --dark-mode-action-standard-border: var(--dark-mode-none);
+  --dark-mode-action-standard-foreground: var(--dark-mode-content-emphasis);
+  --dark-mode-action-sub-emphasis-background: var(--dark-mode-action-over-media-background);
+  --dark-mode-action-sub-emphasis-border: var(--dark-mode-action-over-media-border);
+  --dark-mode-action-sub-emphasis-foreground: var(--dark-mode-action-over-media-foreground);
+  --dark-mode-action-subtle-background: var(--dark-mode-none);
+  --dark-mode-action-subtle-border: var(--dark-mode-content-default);
+  --dark-mode-action-subtle-foreground: var(--dark-mode-content-emphasis);
+  --dark-mode-action-utility-background: var(--dark-mode-none);
+  --dark-mode-action-utility-border: var(--dark-mode-none);
+  --dark-mode-action-utility-foreground: var(--dark-mode-content-emphasis);
+  --dark-mode-common-backdrop: rgba(10, 10, 14, 0.75);
+  --dark-mode-common-heavy-divider: var(--color-extended-black-50);
+  --dark-mode-common-navigation-bar: var(--dark-mode-surface-0);
+  --dark-mode-common-scrim: var(--dark-mode-common-backdrop);
+  --dark-mode-common-shadow: var(--color-extended-black-50);
+  --dark-mode-common-shimmer: var(--dark-mode-shift-300);
+  --dark-mode-content-default: var(--color-extended-gray-400);
+  --dark-mode-content-emphasis: var(--color-extended-gray-100);
+  --dark-mode-content-link: var(--color-extended-blue-600);
+  --dark-mode-content-muted: var(--color-extended-gray-500);
+  --dark-mode-none: rgba(0, 0, 0, 0);
+  --dark-mode-over-media-0: color-mix(in srgb, var(--dark-mode-surface-0) 92%, transparent);
+  --dark-mode-over-media-100: color-mix(in srgb, var(--dark-mode-surface-100) 92%, transparent);
+  --dark-mode-over-media-200: color-mix(in srgb, var(--dark-mode-surface-200) 92%, transparent);
+  --dark-mode-over-media-300: color-mix(in srgb, var(--dark-mode-surface-300) 92%, transparent);
+  --dark-mode-selection-end: var(--color-extended-white-100);
+  --dark-mode-selection-start: var(--color-extended-white-100);
+  --dark-mode-shift-100: rgba(208, 217, 251, 0.04);
+  --dark-mode-shift-200: rgba(208, 217, 251, 0.08);
+  --dark-mode-shift-300: rgba(208, 217, 251, 0.12);
+  --dark-mode-shift-400: rgba(208, 217, 251, 0.16);
+  --dark-mode-state-hover: var(--dark-mode-shift-200);
+  --dark-mode-state-idle: var(--color-extended-white-0);
+  --dark-mode-state-press: var(--dark-mode-shift-300);
+  --dark-mode-stroke-default: var(--dark-mode-shift-300);
+  --dark-mode-stroke-emphasis: var(--dark-mode-shift-400);
+  --dark-mode-stroke-muted: var(--dark-mode-shift-200);
+  --dark-mode-surface-0: var(--color-extended-gray-1200);
+  --dark-mode-surface-100: var(--color-extended-gray-1100);
+  --dark-mode-surface-200: var(--color-extended-gray-1000);
+  --dark-mode-surface-300: var(--color-extended-gray-900);
+  --dark-mode-system-alert: var(--color-extended-red-800);
+  --dark-mode-system-contrast: var(--dark-mode-content-emphasis);
+  --dark-mode-system-emphasis: var(--color-extended-blue-700);
+  --dark-mode-system-neutral: var(--color-extended-gray-500);
+  --dark-mode-system-success: var(--color-extended-green-500);
+  --dark-mode-system-warning: var(--color-extended-yellow-400);
+  --color-action-alert-background: light-dark(var(--light-mode-action-alert-background), var(--dark-mode-action-alert-background));
+  --inverse-action-alert-background: light-dark(var(--dark-mode-action-alert-background), var(--light-mode-action-alert-background));
+  --color-action-alert-border: light-dark(var(--light-mode-action-alert-border), var(--dark-mode-action-alert-border));
+  --inverse-action-alert-border: light-dark(var(--dark-mode-action-alert-border), var(--light-mode-action-alert-border));
+  --color-action-alert-foreground: light-dark(var(--light-mode-action-alert-foreground), var(--dark-mode-action-alert-foreground));
+  --inverse-action-alert-foreground: light-dark(var(--dark-mode-action-alert-foreground), var(--light-mode-action-alert-foreground));
+  --color-action-emphasis-background: light-dark(var(--light-mode-action-emphasis-background), var(--dark-mode-action-emphasis-background));
+  --inverse-action-emphasis-background: light-dark(var(--dark-mode-action-emphasis-background), var(--light-mode-action-emphasis-background));
+  --color-action-emphasis-border: light-dark(var(--light-mode-action-emphasis-border), var(--dark-mode-action-emphasis-border));
+  --inverse-action-emphasis-border: light-dark(var(--dark-mode-action-emphasis-border), var(--light-mode-action-emphasis-border));
+  --color-action-emphasis-foreground: light-dark(var(--light-mode-action-emphasis-foreground), var(--dark-mode-action-emphasis-foreground));
+  --inverse-action-emphasis-foreground: light-dark(var(--dark-mode-action-emphasis-foreground), var(--light-mode-action-emphasis-foreground));
+  --color-action-link-background: light-dark(var(--light-mode-action-link-background), var(--dark-mode-action-link-background));
+  --inverse-action-link-background: light-dark(var(--dark-mode-action-link-background), var(--light-mode-action-link-background));
+  --color-action-link-border: light-dark(var(--light-mode-action-link-border), var(--dark-mode-action-link-border));
+  --inverse-action-link-border: light-dark(var(--dark-mode-action-link-border), var(--light-mode-action-link-border));
+  --color-action-link-foreground: light-dark(var(--light-mode-action-link-foreground), var(--dark-mode-action-link-foreground));
+  --inverse-action-link-foreground: light-dark(var(--dark-mode-action-link-foreground), var(--light-mode-action-link-foreground));
+  --color-action-over-media-background: light-dark(var(--light-mode-action-over-media-background), var(--dark-mode-action-over-media-background));
+  --inverse-action-over-media-background: light-dark(var(--dark-mode-action-over-media-background), var(--light-mode-action-over-media-background));
+  --color-action-over-media-border: light-dark(var(--light-mode-action-over-media-border), var(--dark-mode-action-over-media-border));
+  --inverse-action-over-media-border: light-dark(var(--dark-mode-action-over-media-border), var(--light-mode-action-over-media-border));
+  --color-action-over-media-foreground: light-dark(var(--light-mode-action-over-media-foreground), var(--dark-mode-action-over-media-foreground));
+  --inverse-action-over-media-foreground: light-dark(var(--dark-mode-action-over-media-foreground), var(--light-mode-action-over-media-foreground));
+  --color-action-soft-emphasis-background: light-dark(var(--light-mode-action-soft-emphasis-background), var(--dark-mode-action-soft-emphasis-background));
+  --inverse-action-soft-emphasis-background: light-dark(var(--dark-mode-action-soft-emphasis-background), var(--light-mode-action-soft-emphasis-background));
+  --color-action-soft-emphasis-border: light-dark(var(--light-mode-action-soft-emphasis-border), var(--dark-mode-action-soft-emphasis-border));
+  --inverse-action-soft-emphasis-border: light-dark(var(--dark-mode-action-soft-emphasis-border), var(--light-mode-action-soft-emphasis-border));
+  --color-action-soft-emphasis-foreground: light-dark(var(--light-mode-action-soft-emphasis-foreground), var(--dark-mode-action-soft-emphasis-foreground));
+  --inverse-action-soft-emphasis-foreground: light-dark(var(--dark-mode-action-soft-emphasis-foreground), var(--light-mode-action-soft-emphasis-foreground));
+  --color-action-standard-background: light-dark(var(--light-mode-action-standard-background), var(--dark-mode-action-standard-background));
+  --inverse-action-standard-background: light-dark(var(--dark-mode-action-standard-background), var(--light-mode-action-standard-background));
+  --color-action-standard-border: light-dark(var(--light-mode-action-standard-border), var(--dark-mode-action-standard-border));
+  --inverse-action-standard-border: light-dark(var(--dark-mode-action-standard-border), var(--light-mode-action-standard-border));
+  --color-action-standard-foreground: light-dark(var(--light-mode-action-standard-foreground), var(--dark-mode-action-standard-foreground));
+  --inverse-action-standard-foreground: light-dark(var(--dark-mode-action-standard-foreground), var(--light-mode-action-standard-foreground));
+  --color-action-sub-emphasis-background: light-dark(var(--light-mode-action-sub-emphasis-background), var(--dark-mode-action-sub-emphasis-background));
+  --inverse-action-sub-emphasis-background: light-dark(var(--dark-mode-action-sub-emphasis-background), var(--light-mode-action-sub-emphasis-background));
+  --color-action-sub-emphasis-border: light-dark(var(--light-mode-action-sub-emphasis-border), var(--dark-mode-action-sub-emphasis-border));
+  --inverse-action-sub-emphasis-border: light-dark(var(--dark-mode-action-sub-emphasis-border), var(--light-mode-action-sub-emphasis-border));
+  --color-action-sub-emphasis-foreground: light-dark(var(--light-mode-action-sub-emphasis-foreground), var(--dark-mode-action-sub-emphasis-foreground));
+  --inverse-action-sub-emphasis-foreground: light-dark(var(--dark-mode-action-sub-emphasis-foreground), var(--light-mode-action-sub-emphasis-foreground));
+  --color-action-subtle-background: light-dark(var(--light-mode-action-subtle-background), var(--dark-mode-action-subtle-background));
+  --inverse-action-subtle-background: light-dark(var(--dark-mode-action-subtle-background), var(--light-mode-action-subtle-background));
+  --color-action-subtle-border: light-dark(var(--light-mode-action-subtle-border), var(--dark-mode-action-subtle-border));
+  --inverse-action-subtle-border: light-dark(var(--dark-mode-action-subtle-border), var(--light-mode-action-subtle-border));
+  --color-action-subtle-foreground: light-dark(var(--light-mode-action-subtle-foreground), var(--dark-mode-action-subtle-foreground));
+  --inverse-action-subtle-foreground: light-dark(var(--dark-mode-action-subtle-foreground), var(--light-mode-action-subtle-foreground));
+  --color-action-utility-background: light-dark(var(--light-mode-action-utility-background), var(--dark-mode-action-utility-background));
+  --inverse-action-utility-background: light-dark(var(--dark-mode-action-utility-background), var(--light-mode-action-utility-background));
+  --color-action-utility-border: light-dark(var(--light-mode-action-utility-border), var(--dark-mode-action-utility-border));
+  --inverse-action-utility-border: light-dark(var(--dark-mode-action-utility-border), var(--light-mode-action-utility-border));
+  --color-action-utility-foreground: light-dark(var(--light-mode-action-utility-foreground), var(--dark-mode-action-utility-foreground));
+  --inverse-action-utility-foreground: light-dark(var(--dark-mode-action-utility-foreground), var(--light-mode-action-utility-foreground));
+  --color-common-backdrop: light-dark(var(--light-mode-common-backdrop), var(--dark-mode-common-backdrop));
+  --inverse-common-backdrop: light-dark(var(--dark-mode-common-backdrop), var(--light-mode-common-backdrop));
+  --color-common-heavy-divider: light-dark(var(--light-mode-common-heavy-divider), var(--dark-mode-common-heavy-divider));
+  --inverse-common-heavy-divider: light-dark(var(--dark-mode-common-heavy-divider), var(--light-mode-common-heavy-divider));
+  --color-common-navigation-bar: light-dark(var(--light-mode-common-navigation-bar), var(--dark-mode-common-navigation-bar));
+  --inverse-common-navigation-bar: light-dark(var(--dark-mode-common-navigation-bar), var(--light-mode-common-navigation-bar));
+  --color-common-scrim: light-dark(var(--light-mode-common-scrim), var(--dark-mode-common-scrim));
+  --inverse-common-scrim: light-dark(var(--dark-mode-common-scrim), var(--light-mode-common-scrim));
+  --color-common-shadow: light-dark(var(--light-mode-common-shadow), var(--dark-mode-common-shadow));
+  --inverse-common-shadow: light-dark(var(--dark-mode-common-shadow), var(--light-mode-common-shadow));
+  --color-common-shimmer: light-dark(var(--light-mode-common-shimmer), var(--dark-mode-common-shimmer));
+  --inverse-common-shimmer: light-dark(var(--dark-mode-common-shimmer), var(--light-mode-common-shimmer));
+  --color-content-default: light-dark(var(--light-mode-content-default), var(--dark-mode-content-default));
+  --inverse-content-default: light-dark(var(--dark-mode-content-default), var(--light-mode-content-default));
+  --color-content-emphasis: light-dark(var(--light-mode-content-emphasis), var(--dark-mode-content-emphasis));
+  --inverse-content-emphasis: light-dark(var(--dark-mode-content-emphasis), var(--light-mode-content-emphasis));
+  --color-content-link: light-dark(var(--light-mode-content-link), var(--dark-mode-content-link));
+  --inverse-content-link: light-dark(var(--dark-mode-content-link), var(--light-mode-content-link));
+  --color-content-muted: light-dark(var(--light-mode-content-muted), var(--dark-mode-content-muted));
+  --inverse-content-muted: light-dark(var(--dark-mode-content-muted), var(--light-mode-content-muted));
+  --color-none: light-dark(var(--light-mode-none), var(--dark-mode-none));
+  --inverse-none: light-dark(var(--dark-mode-none), var(--light-mode-none));
+  --color-over-media-0: light-dark(var(--light-mode-over-media-0), var(--dark-mode-over-media-0));
+  --inverse-over-media-0: light-dark(var(--dark-mode-over-media-0), var(--light-mode-over-media-0));
+  --color-over-media-100: light-dark(var(--light-mode-over-media-100), var(--dark-mode-over-media-100));
+  --inverse-over-media-100: light-dark(var(--dark-mode-over-media-100), var(--light-mode-over-media-100));
+  --color-over-media-200: light-dark(var(--light-mode-over-media-200), var(--dark-mode-over-media-200));
+  --inverse-over-media-200: light-dark(var(--dark-mode-over-media-200), var(--light-mode-over-media-200));
+  --color-over-media-300: light-dark(var(--light-mode-over-media-300), var(--dark-mode-over-media-300));
+  --inverse-over-media-300: light-dark(var(--dark-mode-over-media-300), var(--light-mode-over-media-300));
+  --color-selection-end: light-dark(var(--light-mode-selection-end), var(--dark-mode-selection-end));
+  --inverse-selection-end: light-dark(var(--dark-mode-selection-end), var(--light-mode-selection-end));
+  --color-selection-start: light-dark(var(--light-mode-selection-start), var(--dark-mode-selection-start));
+  --inverse-selection-start: light-dark(var(--dark-mode-selection-start), var(--light-mode-selection-start));
+  --color-shift-100: light-dark(var(--light-mode-shift-100), var(--dark-mode-shift-100));
+  --inverse-shift-100: light-dark(var(--dark-mode-shift-100), var(--light-mode-shift-100));
+  --color-shift-200: light-dark(var(--light-mode-shift-200), var(--dark-mode-shift-200));
+  --inverse-shift-200: light-dark(var(--dark-mode-shift-200), var(--light-mode-shift-200));
+  --color-shift-300: light-dark(var(--light-mode-shift-300), var(--dark-mode-shift-300));
+  --inverse-shift-300: light-dark(var(--dark-mode-shift-300), var(--light-mode-shift-300));
+  --color-shift-400: light-dark(var(--light-mode-shift-400), var(--dark-mode-shift-400));
+  --inverse-shift-400: light-dark(var(--dark-mode-shift-400), var(--light-mode-shift-400));
+  --color-state-hover: light-dark(var(--light-mode-state-hover), var(--dark-mode-state-hover));
+  --inverse-state-hover: light-dark(var(--dark-mode-state-hover), var(--light-mode-state-hover));
+  --color-state-idle: light-dark(var(--light-mode-state-idle), var(--dark-mode-state-idle));
+  --inverse-state-idle: light-dark(var(--dark-mode-state-idle), var(--light-mode-state-idle));
+  --color-state-press: light-dark(var(--light-mode-state-press), var(--dark-mode-state-press));
+  --inverse-state-press: light-dark(var(--dark-mode-state-press), var(--light-mode-state-press));
+  --color-stroke-default: light-dark(var(--light-mode-stroke-default), var(--dark-mode-stroke-default));
+  --inverse-stroke-default: light-dark(var(--dark-mode-stroke-default), var(--light-mode-stroke-default));
+  --color-stroke-emphasis: light-dark(var(--light-mode-stroke-emphasis), var(--dark-mode-stroke-emphasis));
+  --inverse-stroke-emphasis: light-dark(var(--dark-mode-stroke-emphasis), var(--light-mode-stroke-emphasis));
+  --color-stroke-muted: light-dark(var(--light-mode-stroke-muted), var(--dark-mode-stroke-muted));
+  --inverse-stroke-muted: light-dark(var(--dark-mode-stroke-muted), var(--light-mode-stroke-muted));
+  --color-surface-0: light-dark(var(--light-mode-surface-0), var(--dark-mode-surface-0));
+  --inverse-surface-0: light-dark(var(--dark-mode-surface-0), var(--light-mode-surface-0));
+  --color-surface-100: light-dark(var(--light-mode-surface-100), var(--dark-mode-surface-100));
+  --inverse-surface-100: light-dark(var(--dark-mode-surface-100), var(--light-mode-surface-100));
+  --color-surface-200: light-dark(var(--light-mode-surface-200), var(--dark-mode-surface-200));
+  --inverse-surface-200: light-dark(var(--dark-mode-surface-200), var(--light-mode-surface-200));
+  --color-surface-300: light-dark(var(--light-mode-surface-300), var(--dark-mode-surface-300));
+  --inverse-surface-300: light-dark(var(--dark-mode-surface-300), var(--light-mode-surface-300));
+  --color-system-alert: light-dark(var(--light-mode-system-alert), var(--dark-mode-system-alert));
+  --inverse-system-alert: light-dark(var(--dark-mode-system-alert), var(--light-mode-system-alert));
+  --color-system-contrast: light-dark(var(--light-mode-system-contrast), var(--dark-mode-system-contrast));
+  --inverse-system-contrast: light-dark(var(--dark-mode-system-contrast), var(--light-mode-system-contrast));
+  --color-system-emphasis: light-dark(var(--light-mode-system-emphasis), var(--dark-mode-system-emphasis));
+  --inverse-system-emphasis: light-dark(var(--dark-mode-system-emphasis), var(--light-mode-system-emphasis));
+  --color-system-neutral: light-dark(var(--light-mode-system-neutral), var(--dark-mode-system-neutral));
+  --inverse-system-neutral: light-dark(var(--dark-mode-system-neutral), var(--light-mode-system-neutral));
+  --color-system-success: light-dark(var(--light-mode-system-success), var(--dark-mode-system-success));
+  --inverse-system-success: light-dark(var(--dark-mode-system-success), var(--light-mode-system-success));
+  --color-system-warning: light-dark(var(--light-mode-system-warning), var(--dark-mode-system-warning));
+  --inverse-system-warning: light-dark(var(--dark-mode-system-warning), var(--light-mode-system-warning));
   color-scheme: light dark;
-  --color-action-alert-background: var(--light-mode-action-alert-background);
-  --color-action-alert-border: var(--light-mode-action-alert-border);
-  --color-action-alert-foreground: var(--light-mode-action-alert-foreground);
-  --color-action-emphasis-background: var(--light-mode-action-emphasis-background);
-  --color-action-emphasis-border: var(--light-mode-action-emphasis-border);
-  --color-action-emphasis-foreground: var(--light-mode-action-emphasis-foreground);
-  --color-action-link-background: var(--light-mode-action-link-background);
-  --color-action-link-border: var(--light-mode-action-link-border);
-  --color-action-link-foreground: var(--light-mode-action-link-foreground);
-  --color-action-over-media-background: var(--light-mode-action-over-media-background);
-  --color-action-over-media-border: var(--light-mode-action-over-media-border);
-  --color-action-over-media-foreground: var(--light-mode-action-over-media-foreground);
-  --color-action-soft-emphasis-background: var(--light-mode-action-soft-emphasis-background);
-  --color-action-soft-emphasis-border: var(--light-mode-action-soft-emphasis-border);
-  --color-action-soft-emphasis-foreground: var(--light-mode-action-soft-emphasis-foreground);
-  --color-action-standard-background: var(--light-mode-action-standard-background);
-  --color-action-standard-border: var(--light-mode-action-standard-border);
-  --color-action-standard-foreground: var(--light-mode-action-standard-foreground);
-  --color-action-sub-emphasis-background: var(--light-mode-action-sub-emphasis-background);
-  --color-action-sub-emphasis-border: var(--light-mode-action-sub-emphasis-border);
-  --color-action-sub-emphasis-foreground: var(--light-mode-action-sub-emphasis-foreground);
-  --color-action-subtle-background: var(--light-mode-action-subtle-background);
-  --color-action-subtle-border: var(--light-mode-action-subtle-border);
-  --color-action-subtle-foreground: var(--light-mode-action-subtle-foreground);
-  --color-action-utility-background: var(--light-mode-action-utility-background);
-  --color-action-utility-border: var(--light-mode-action-utility-border);
-  --color-action-utility-foreground: var(--light-mode-action-utility-foreground);
-  --color-common-backdrop: var(--light-mode-common-backdrop);
-  --color-common-heavy-divider: var(--light-mode-common-heavy-divider);
-  --color-common-navigation-bar: var(--light-mode-common-navigation-bar);
-  --color-common-scrim: var(--light-mode-common-backdrop);
-  --color-common-shadow: var(--light-mode-common-shadow);
-  --color-common-shimmer: var(--light-mode-common-shimmer);
-  --color-content-default: var(--light-mode-content-default);
-  --color-content-emphasis: var(--light-mode-content-emphasis);
-  --color-content-link: var(--light-mode-content-link);
-  --color-content-muted: var(--light-mode-content-muted);
-  --color-none: var(--light-mode-none);
-  --color-over-media-0: var(--light-mode-over-media-0);
-  --color-over-media-100: var(--light-mode-over-media-100);
-  --color-over-media-200: var(--light-mode-over-media-200);
-  --color-over-media-300: var(--light-mode-over-media-300);
-  --color-selection-end: var(--light-mode-selection-end);
-  --color-selection-start: var(--light-mode-selection-start);
-  --color-shift-100: var(--light-mode-shift-100);
-  --color-shift-200: var(--light-mode-shift-200);
-  --color-shift-300: var(--light-mode-shift-300);
-  --color-shift-400: var(--light-mode-shift-400);
-  --color-state-hover: var(--light-mode-state-hover);
-  --color-state-idle: var(--light-mode-state-idle);
-  --color-state-press: var(--light-mode-state-press);
-  --color-stroke-default: var(--light-mode-stroke-default);
-  --color-stroke-emphasis: var(--light-mode-stroke-emphasis);
-  --color-stroke-muted: var(--light-mode-stroke-muted);
-  --color-surface-0: var(--light-mode-surface-0);
-  --color-surface-100: var(--light-mode-surface-100);
-  --color-surface-200: var(--light-mode-surface-200);
-  --color-surface-300: var(--light-mode-surface-300);
-  --color-system-alert: var(--light-mode-system-alert);
-  --color-system-contrast: var(--light-mode-system-contrast);
-  --color-system-emphasis: var(--light-mode-system-emphasis);
-  --color-system-neutral: var(--light-mode-system-neutral);
-  --color-system-success: var(--light-mode-system-success);
-  --color-system-warning: var(--light-mode-system-warning);
-  --config-color-mode-is-dark: false;
-  --config-color-mode-is-light: true;
-  --config-color-mode-name: Light;
-  --inverse-action-alert-background: var(--dark-mode-action-alert-background);
-  --inverse-action-alert-border: var(--dark-mode-action-alert-border);
-  --inverse-action-alert-foreground: var(--dark-mode-action-alert-foreground);
-  --inverse-action-emphasis-background: var(--dark-mode-action-emphasis-background);
-  --inverse-action-emphasis-border: var(--dark-mode-action-emphasis-border);
-  --inverse-action-emphasis-foreground: var(--dark-mode-action-emphasis-foreground);
-  --inverse-action-link-background: var(--dark-mode-action-link-background);
-  --inverse-action-link-border: var(--dark-mode-action-link-border);
-  --inverse-action-link-foreground: var(--dark-mode-action-link-foreground);
-  --inverse-action-over-media-background: var(--dark-mode-action-over-media-background);
-  --inverse-action-over-media-border: var(--dark-mode-action-over-media-border);
-  --inverse-action-over-media-foreground: var(--dark-mode-action-over-media-foreground);
-  --inverse-action-soft-emphasis-background: var(--dark-mode-action-soft-emphasis-background);
-  --inverse-action-soft-emphasis-border: var(--dark-mode-action-soft-emphasis-border);
-  --inverse-action-soft-emphasis-foreground: var(--dark-mode-action-soft-emphasis-foreground);
-  --inverse-action-standard-background: var(--dark-mode-action-standard-background);
-  --inverse-action-standard-border: var(--dark-mode-action-standard-border);
-  --inverse-action-standard-foreground: var(--dark-mode-action-standard-foreground);
-  --inverse-action-sub-emphasis-background: var(--dark-mode-action-sub-emphasis-background);
-  --inverse-action-sub-emphasis-border: var(--dark-mode-action-sub-emphasis-border);
-  --inverse-action-sub-emphasis-foreground: var(--dark-mode-action-sub-emphasis-foreground);
-  --inverse-action-subtle-background: var(--dark-mode-action-subtle-background);
-  --inverse-action-subtle-border: var(--dark-mode-action-subtle-border);
-  --inverse-action-subtle-foreground: var(--dark-mode-action-subtle-foreground);
-  --inverse-action-utility-background: var(--dark-mode-action-utility-background);
-  --inverse-action-utility-border: var(--dark-mode-action-utility-border);
-  --inverse-action-utility-foreground: var(--dark-mode-action-utility-foreground);
-  --inverse-common-backdrop: var(--dark-mode-common-backdrop);
-  --inverse-common-heavy-divider: var(--dark-mode-common-heavy-divider);
-  --inverse-common-navigation-bar: var(--dark-mode-common-navigation-bar);
-  --inverse-common-scrim: var(--dark-mode-common-backdrop);
-  --inverse-common-shadow: var(--dark-mode-common-shadow);
-  --inverse-common-shimmer: var(--dark-mode-common-shimmer);
-  --inverse-content-default: var(--dark-mode-content-default);
-  --inverse-content-emphasis: var(--dark-mode-content-emphasis);
-  --inverse-content-link: var(--dark-mode-content-link);
-  --inverse-content-muted: var(--dark-mode-content-muted);
-  --inverse-none: var(--dark-mode-none);
-  --inverse-over-media-0: var(--dark-mode-over-media-0);
-  --inverse-over-media-100: var(--dark-mode-over-media-100);
-  --inverse-over-media-200: var(--dark-mode-over-media-200);
-  --inverse-over-media-300: var(--dark-mode-over-media-300);
-  --inverse-selection-end: var(--dark-mode-selection-end);
-  --inverse-selection-start: var(--dark-mode-selection-start);
-  --inverse-shift-100: var(--dark-mode-shift-100);
-  --inverse-shift-200: var(--dark-mode-shift-200);
-  --inverse-shift-300: var(--dark-mode-shift-300);
-  --inverse-shift-400: var(--dark-mode-shift-400);
-  --inverse-state-hover: var(--dark-mode-state-hover);
-  --inverse-state-idle: var(--dark-mode-state-idle);
-  --inverse-state-press: var(--dark-mode-state-press);
-  --inverse-stroke-default: var(--dark-mode-stroke-default);
-  --inverse-stroke-emphasis: var(--dark-mode-stroke-emphasis);
-  --inverse-stroke-muted: var(--dark-mode-stroke-muted);
-  --inverse-surface-0: var(--dark-mode-surface-0);
-  --inverse-surface-100: var(--dark-mode-surface-100);
-  --inverse-surface-200: var(--dark-mode-surface-200);
-  --inverse-surface-300: var(--dark-mode-surface-300);
-  --inverse-system-alert: var(--dark-mode-system-alert);
-  --inverse-system-contrast: var(--dark-mode-system-contrast);
-  --inverse-system-emphasis: var(--dark-mode-system-emphasis);
-  --inverse-system-neutral: var(--dark-mode-system-neutral);
-  --inverse-system-success: var(--dark-mode-system-success);
-  --inverse-system-warning: var(--dark-mode-system-warning);
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark light;
-    --color-action-alert-background: var(--dark-mode-action-alert-background);
-    --color-action-alert-border: var(--dark-mode-action-alert-border);
-    --color-action-alert-foreground: var(--dark-mode-action-alert-foreground);
-    --color-action-emphasis-background: var(--dark-mode-action-emphasis-background);
-    --color-action-emphasis-border: var(--dark-mode-action-emphasis-border);
-    --color-action-emphasis-foreground: var(--dark-mode-action-emphasis-foreground);
-    --color-action-link-background: var(--dark-mode-action-link-background);
-    --color-action-link-border: var(--dark-mode-action-link-border);
-    --color-action-link-foreground: var(--dark-mode-action-link-foreground);
-    --color-action-over-media-background: var(--dark-mode-action-over-media-background);
-    --color-action-over-media-border: var(--dark-mode-action-over-media-border);
-    --color-action-over-media-foreground: var(--dark-mode-action-over-media-foreground);
-    --color-action-soft-emphasis-background: var(--dark-mode-action-soft-emphasis-background);
-    --color-action-soft-emphasis-border: var(--dark-mode-action-soft-emphasis-border);
-    --color-action-soft-emphasis-foreground: var(--dark-mode-action-soft-emphasis-foreground);
-    --color-action-standard-background: var(--dark-mode-action-standard-background);
-    --color-action-standard-border: var(--dark-mode-action-standard-border);
-    --color-action-standard-foreground: var(--dark-mode-action-standard-foreground);
-    --color-action-sub-emphasis-background: var(--dark-mode-action-sub-emphasis-background);
-    --color-action-sub-emphasis-border: var(--dark-mode-action-sub-emphasis-border);
-    --color-action-sub-emphasis-foreground: var(--dark-mode-action-sub-emphasis-foreground);
-    --color-action-subtle-background: var(--dark-mode-action-subtle-background);
-    --color-action-subtle-border: var(--dark-mode-action-subtle-border);
-    --color-action-subtle-foreground: var(--dark-mode-action-subtle-foreground);
-    --color-action-utility-background: var(--dark-mode-action-utility-background);
-    --color-action-utility-border: var(--dark-mode-action-utility-border);
-    --color-action-utility-foreground: var(--dark-mode-action-utility-foreground);
-    --color-common-backdrop: var(--dark-mode-common-backdrop);
-    --color-common-heavy-divider: var(--dark-mode-common-heavy-divider);
-    --color-common-navigation-bar: var(--dark-mode-common-navigation-bar);
-    --color-common-scrim: var(--dark-mode-common-backdrop);
-    --color-common-shadow: var(--dark-mode-common-shadow);
-    --color-common-shimmer: var(--dark-mode-common-shimmer);
-    --color-content-default: var(--dark-mode-content-default);
-    --color-content-emphasis: var(--dark-mode-content-emphasis);
-    --color-content-link: var(--dark-mode-content-link);
-    --color-content-muted: var(--dark-mode-content-muted);
-    --color-none: var(--dark-mode-none);
-    --color-over-media-0: var(--dark-mode-over-media-0);
-    --color-over-media-100: var(--dark-mode-over-media-100);
-    --color-over-media-200: var(--dark-mode-over-media-200);
-    --color-over-media-300: var(--dark-mode-over-media-300);
-    --color-selection-end: var(--dark-mode-selection-end);
-    --color-selection-start: var(--dark-mode-selection-start);
-    --color-shift-100: var(--dark-mode-shift-100);
-    --color-shift-200: var(--dark-mode-shift-200);
-    --color-shift-300: var(--dark-mode-shift-300);
-    --color-shift-400: var(--dark-mode-shift-400);
-    --color-state-hover: var(--dark-mode-state-hover);
-    --color-state-idle: var(--dark-mode-state-idle);
-    --color-state-press: var(--dark-mode-state-press);
-    --color-stroke-default: var(--dark-mode-stroke-default);
-    --color-stroke-emphasis: var(--dark-mode-stroke-emphasis);
-    --color-stroke-muted: var(--dark-mode-stroke-muted);
-    --color-surface-0: var(--dark-mode-surface-0);
-    --color-surface-100: var(--dark-mode-surface-100);
-    --color-surface-200: var(--dark-mode-surface-200);
-    --color-surface-300: var(--dark-mode-surface-300);
-    --color-system-alert: var(--dark-mode-system-alert);
-    --color-system-contrast: var(--dark-mode-system-contrast);
-    --color-system-emphasis: var(--dark-mode-system-emphasis);
-    --color-system-neutral: var(--dark-mode-system-neutral);
-    --color-system-success: var(--dark-mode-system-success);
-    --color-system-warning: var(--dark-mode-system-warning);
-    --config-color-mode-is-dark: true;
-    --config-color-mode-is-light: false;
-    --config-color-mode-name: Dark;
-    --inverse-action-alert-background: var(--light-mode-action-alert-background);
-    --inverse-action-alert-border: var(--light-mode-action-alert-border);
-    --inverse-action-alert-foreground: var(--light-mode-action-alert-foreground);
-    --inverse-action-emphasis-background: var(--light-mode-action-emphasis-background);
-    --inverse-action-emphasis-border: var(--light-mode-action-emphasis-border);
-    --inverse-action-emphasis-foreground: var(--light-mode-action-emphasis-foreground);
-    --inverse-action-link-background: var(--light-mode-action-link-background);
-    --inverse-action-link-border: var(--light-mode-action-link-border);
-    --inverse-action-link-foreground: var(--light-mode-action-link-foreground);
-    --inverse-action-over-media-background: var(--light-mode-action-over-media-background);
-    --inverse-action-over-media-border: var(--light-mode-action-over-media-border);
-    --inverse-action-over-media-foreground: var(--light-mode-action-over-media-foreground);
-    --inverse-action-soft-emphasis-background: var(--light-mode-action-soft-emphasis-background);
-    --inverse-action-soft-emphasis-border: var(--light-mode-action-soft-emphasis-border);
-    --inverse-action-soft-emphasis-foreground: var(--light-mode-action-soft-emphasis-foreground);
-    --inverse-action-standard-background: var(--light-mode-action-standard-background);
-    --inverse-action-standard-border: var(--light-mode-action-standard-border);
-    --inverse-action-standard-foreground: var(--light-mode-action-standard-foreground);
-    --inverse-action-sub-emphasis-background: var(--light-mode-action-sub-emphasis-background);
-    --inverse-action-sub-emphasis-border: var(--light-mode-action-sub-emphasis-border);
-    --inverse-action-sub-emphasis-foreground: var(--light-mode-action-sub-emphasis-foreground);
-    --inverse-action-subtle-background: var(--light-mode-action-subtle-background);
-    --inverse-action-subtle-border: var(--light-mode-action-subtle-border);
-    --inverse-action-subtle-foreground: var(--light-mode-action-subtle-foreground);
-    --inverse-action-utility-background: var(--light-mode-action-utility-background);
-    --inverse-action-utility-border: var(--light-mode-action-utility-border);
-    --inverse-action-utility-foreground: var(--light-mode-action-utility-foreground);
-    --inverse-common-backdrop: var(--light-mode-common-backdrop);
-    --inverse-common-heavy-divider: var(--light-mode-common-heavy-divider);
-    --inverse-common-navigation-bar: var(--light-mode-common-navigation-bar);
-    --inverse-common-scrim: var(--light-mode-common-backdrop);
-    --inverse-common-shadow: var(--light-mode-common-shadow);
-    --inverse-common-shimmer: var(--light-mode-common-shimmer);
-    --inverse-content-default: var(--light-mode-content-default);
-    --inverse-content-emphasis: var(--light-mode-content-emphasis);
-    --inverse-content-link: var(--light-mode-content-link);
-    --inverse-content-muted: var(--light-mode-content-muted);
-    --inverse-none: var(--light-mode-none);
-    --inverse-over-media-0: var(--light-mode-over-media-0);
-    --inverse-over-media-100: var(--light-mode-over-media-100);
-    --inverse-over-media-200: var(--light-mode-over-media-200);
-    --inverse-over-media-300: var(--light-mode-over-media-300);
-    --inverse-selection-end: var(--light-mode-selection-end);
-    --inverse-selection-start: var(--light-mode-selection-start);
-    --inverse-shift-100: var(--light-mode-shift-100);
-    --inverse-shift-200: var(--light-mode-shift-200);
-    --inverse-shift-300: var(--light-mode-shift-300);
-    --inverse-shift-400: var(--light-mode-shift-400);
-    --inverse-state-hover: var(--light-mode-state-hover);
-    --inverse-state-idle: var(--light-mode-state-idle);
-    --inverse-state-press: var(--light-mode-state-press);
-    --inverse-stroke-default: var(--light-mode-stroke-default);
-    --inverse-stroke-emphasis: var(--light-mode-stroke-emphasis);
-    --inverse-stroke-muted: var(--light-mode-stroke-muted);
-    --inverse-surface-0: var(--light-mode-surface-0);
-    --inverse-surface-100: var(--light-mode-surface-100);
-    --inverse-surface-200: var(--light-mode-surface-200);
-    --inverse-surface-300: var(--light-mode-surface-300);
-    --inverse-system-alert: var(--light-mode-system-alert);
-    --inverse-system-contrast: var(--light-mode-system-contrast);
-    --inverse-system-emphasis: var(--light-mode-system-emphasis);
-    --inverse-system-neutral: var(--light-mode-system-neutral);
-    --inverse-system-success: var(--light-mode-system-success);
-    --inverse-system-warning: var(--light-mode-system-warning);
-  }
 }
 .\!icon {
   display: inline-block !important;
@@ -793,543 +659,398 @@
   -webkit-mask-size: 100% 100%;
   mask-size: 100% 100%;
 }
-.light-theme {
+.color-mode-light {
   color-scheme: light;
-  --color-action-alert-background: var(--light-mode-action-alert-background);
-  --color-action-alert-border: var(--light-mode-action-alert-border);
-  --color-action-alert-foreground: var(--light-mode-action-alert-foreground);
-  --color-action-emphasis-background: var(--light-mode-action-emphasis-background);
-  --color-action-emphasis-border: var(--light-mode-action-emphasis-border);
-  --color-action-emphasis-foreground: var(--light-mode-action-emphasis-foreground);
-  --color-action-link-background: var(--light-mode-action-link-background);
-  --color-action-link-border: var(--light-mode-action-link-border);
-  --color-action-link-foreground: var(--light-mode-action-link-foreground);
-  --color-action-over-media-background: var(--light-mode-action-over-media-background);
-  --color-action-over-media-border: var(--light-mode-action-over-media-border);
-  --color-action-over-media-foreground: var(--light-mode-action-over-media-foreground);
-  --color-action-soft-emphasis-background: var(--light-mode-action-soft-emphasis-background);
-  --color-action-soft-emphasis-border: var(--light-mode-action-soft-emphasis-border);
-  --color-action-soft-emphasis-foreground: var(--light-mode-action-soft-emphasis-foreground);
-  --color-action-standard-background: var(--light-mode-action-standard-background);
-  --color-action-standard-border: var(--light-mode-action-standard-border);
-  --color-action-standard-foreground: var(--light-mode-action-standard-foreground);
-  --color-action-sub-emphasis-background: var(--light-mode-action-sub-emphasis-background);
-  --color-action-sub-emphasis-border: var(--light-mode-action-sub-emphasis-border);
-  --color-action-sub-emphasis-foreground: var(--light-mode-action-sub-emphasis-foreground);
-  --color-action-subtle-background: var(--light-mode-action-subtle-background);
-  --color-action-subtle-border: var(--light-mode-action-subtle-border);
-  --color-action-subtle-foreground: var(--light-mode-action-subtle-foreground);
-  --color-action-utility-background: var(--light-mode-action-utility-background);
-  --color-action-utility-border: var(--light-mode-action-utility-border);
-  --color-action-utility-foreground: var(--light-mode-action-utility-foreground);
-  --color-common-backdrop: var(--light-mode-common-backdrop);
-  --color-common-heavy-divider: var(--light-mode-common-heavy-divider);
-  --color-common-navigation-bar: var(--light-mode-common-navigation-bar);
-  --color-common-scrim: var(--light-mode-common-backdrop);
-  --color-common-shadow: var(--light-mode-common-shadow);
-  --color-common-shimmer: var(--light-mode-common-shimmer);
-  --color-content-default: var(--light-mode-content-default);
-  --color-content-emphasis: var(--light-mode-content-emphasis);
-  --color-content-link: var(--light-mode-content-link);
-  --color-content-muted: var(--light-mode-content-muted);
-  --color-none: var(--light-mode-none);
-  --color-over-media-0: var(--light-mode-over-media-0);
-  --color-over-media-100: var(--light-mode-over-media-100);
-  --color-over-media-200: var(--light-mode-over-media-200);
-  --color-over-media-300: var(--light-mode-over-media-300);
-  --color-selection-end: var(--light-mode-selection-end);
-  --color-selection-start: var(--light-mode-selection-start);
-  --color-shift-100: var(--light-mode-shift-100);
-  --color-shift-200: var(--light-mode-shift-200);
-  --color-shift-300: var(--light-mode-shift-300);
-  --color-shift-400: var(--light-mode-shift-400);
-  --color-state-hover: var(--light-mode-state-hover);
-  --color-state-idle: var(--light-mode-state-idle);
-  --color-state-press: var(--light-mode-state-press);
-  --color-stroke-default: var(--light-mode-stroke-default);
-  --color-stroke-emphasis: var(--light-mode-stroke-emphasis);
-  --color-stroke-muted: var(--light-mode-stroke-muted);
-  --color-surface-0: var(--light-mode-surface-0);
-  --color-surface-100: var(--light-mode-surface-100);
-  --color-surface-200: var(--light-mode-surface-200);
-  --color-surface-300: var(--light-mode-surface-300);
-  --color-system-alert: var(--light-mode-system-alert);
-  --color-system-contrast: var(--light-mode-system-contrast);
-  --color-system-emphasis: var(--light-mode-system-emphasis);
-  --color-system-neutral: var(--light-mode-system-neutral);
-  --color-system-success: var(--light-mode-system-success);
-  --color-system-warning: var(--light-mode-system-warning);
-  --config-color-mode-is-dark: false;
-  --config-color-mode-is-light: true;
-  --config-color-mode-name: Light;
-  --inverse-action-alert-background: var(--dark-mode-action-alert-background);
-  --inverse-action-alert-border: var(--dark-mode-action-alert-border);
-  --inverse-action-alert-foreground: var(--dark-mode-action-alert-foreground);
-  --inverse-action-emphasis-background: var(--dark-mode-action-emphasis-background);
-  --inverse-action-emphasis-border: var(--dark-mode-action-emphasis-border);
-  --inverse-action-emphasis-foreground: var(--dark-mode-action-emphasis-foreground);
-  --inverse-action-link-background: var(--dark-mode-action-link-background);
-  --inverse-action-link-border: var(--dark-mode-action-link-border);
-  --inverse-action-link-foreground: var(--dark-mode-action-link-foreground);
-  --inverse-action-over-media-background: var(--dark-mode-action-over-media-background);
-  --inverse-action-over-media-border: var(--dark-mode-action-over-media-border);
-  --inverse-action-over-media-foreground: var(--dark-mode-action-over-media-foreground);
-  --inverse-action-soft-emphasis-background: var(--dark-mode-action-soft-emphasis-background);
-  --inverse-action-soft-emphasis-border: var(--dark-mode-action-soft-emphasis-border);
-  --inverse-action-soft-emphasis-foreground: var(--dark-mode-action-soft-emphasis-foreground);
-  --inverse-action-standard-background: var(--dark-mode-action-standard-background);
-  --inverse-action-standard-border: var(--dark-mode-action-standard-border);
-  --inverse-action-standard-foreground: var(--dark-mode-action-standard-foreground);
-  --inverse-action-sub-emphasis-background: var(--dark-mode-action-sub-emphasis-background);
-  --inverse-action-sub-emphasis-border: var(--dark-mode-action-sub-emphasis-border);
-  --inverse-action-sub-emphasis-foreground: var(--dark-mode-action-sub-emphasis-foreground);
-  --inverse-action-subtle-background: var(--dark-mode-action-subtle-background);
-  --inverse-action-subtle-border: var(--dark-mode-action-subtle-border);
-  --inverse-action-subtle-foreground: var(--dark-mode-action-subtle-foreground);
-  --inverse-action-utility-background: var(--dark-mode-action-utility-background);
-  --inverse-action-utility-border: var(--dark-mode-action-utility-border);
-  --inverse-action-utility-foreground: var(--dark-mode-action-utility-foreground);
-  --inverse-common-backdrop: var(--dark-mode-common-backdrop);
-  --inverse-common-heavy-divider: var(--dark-mode-common-heavy-divider);
-  --inverse-common-navigation-bar: var(--dark-mode-common-navigation-bar);
-  --inverse-common-scrim: var(--dark-mode-common-backdrop);
-  --inverse-common-shadow: var(--dark-mode-common-shadow);
-  --inverse-common-shimmer: var(--dark-mode-common-shimmer);
-  --inverse-content-default: var(--dark-mode-content-default);
-  --inverse-content-emphasis: var(--dark-mode-content-emphasis);
-  --inverse-content-link: var(--dark-mode-content-link);
-  --inverse-content-muted: var(--dark-mode-content-muted);
-  --inverse-none: var(--dark-mode-none);
-  --inverse-over-media-0: var(--dark-mode-over-media-0);
-  --inverse-over-media-100: var(--dark-mode-over-media-100);
-  --inverse-over-media-200: var(--dark-mode-over-media-200);
-  --inverse-over-media-300: var(--dark-mode-over-media-300);
-  --inverse-selection-end: var(--dark-mode-selection-end);
-  --inverse-selection-start: var(--dark-mode-selection-start);
-  --inverse-shift-100: var(--dark-mode-shift-100);
-  --inverse-shift-200: var(--dark-mode-shift-200);
-  --inverse-shift-300: var(--dark-mode-shift-300);
-  --inverse-shift-400: var(--dark-mode-shift-400);
-  --inverse-state-hover: var(--dark-mode-state-hover);
-  --inverse-state-idle: var(--dark-mode-state-idle);
-  --inverse-state-press: var(--dark-mode-state-press);
-  --inverse-stroke-default: var(--dark-mode-stroke-default);
-  --inverse-stroke-emphasis: var(--dark-mode-stroke-emphasis);
-  --inverse-stroke-muted: var(--dark-mode-stroke-muted);
-  --inverse-surface-0: var(--dark-mode-surface-0);
-  --inverse-surface-100: var(--dark-mode-surface-100);
-  --inverse-surface-200: var(--dark-mode-surface-200);
-  --inverse-surface-300: var(--dark-mode-surface-300);
-  --inverse-system-alert: var(--dark-mode-system-alert);
-  --inverse-system-contrast: var(--dark-mode-system-contrast);
-  --inverse-system-emphasis: var(--dark-mode-system-emphasis);
-  --inverse-system-neutral: var(--dark-mode-system-neutral);
-  --inverse-system-success: var(--dark-mode-system-success);
-  --inverse-system-warning: var(--dark-mode-system-warning);
+  --color-action-alert-background: light-dark(var(--light-mode-action-alert-background), var(--dark-mode-action-alert-background));
+  --inverse-action-alert-background: light-dark(var(--dark-mode-action-alert-background), var(--light-mode-action-alert-background));
+  --color-action-alert-border: light-dark(var(--light-mode-action-alert-border), var(--dark-mode-action-alert-border));
+  --inverse-action-alert-border: light-dark(var(--dark-mode-action-alert-border), var(--light-mode-action-alert-border));
+  --color-action-alert-foreground: light-dark(var(--light-mode-action-alert-foreground), var(--dark-mode-action-alert-foreground));
+  --inverse-action-alert-foreground: light-dark(var(--dark-mode-action-alert-foreground), var(--light-mode-action-alert-foreground));
+  --color-action-emphasis-background: light-dark(var(--light-mode-action-emphasis-background), var(--dark-mode-action-emphasis-background));
+  --inverse-action-emphasis-background: light-dark(var(--dark-mode-action-emphasis-background), var(--light-mode-action-emphasis-background));
+  --color-action-emphasis-border: light-dark(var(--light-mode-action-emphasis-border), var(--dark-mode-action-emphasis-border));
+  --inverse-action-emphasis-border: light-dark(var(--dark-mode-action-emphasis-border), var(--light-mode-action-emphasis-border));
+  --color-action-emphasis-foreground: light-dark(var(--light-mode-action-emphasis-foreground), var(--dark-mode-action-emphasis-foreground));
+  --inverse-action-emphasis-foreground: light-dark(var(--dark-mode-action-emphasis-foreground), var(--light-mode-action-emphasis-foreground));
+  --color-action-link-background: light-dark(var(--light-mode-action-link-background), var(--dark-mode-action-link-background));
+  --inverse-action-link-background: light-dark(var(--dark-mode-action-link-background), var(--light-mode-action-link-background));
+  --color-action-link-border: light-dark(var(--light-mode-action-link-border), var(--dark-mode-action-link-border));
+  --inverse-action-link-border: light-dark(var(--dark-mode-action-link-border), var(--light-mode-action-link-border));
+  --color-action-link-foreground: light-dark(var(--light-mode-action-link-foreground), var(--dark-mode-action-link-foreground));
+  --inverse-action-link-foreground: light-dark(var(--dark-mode-action-link-foreground), var(--light-mode-action-link-foreground));
+  --color-action-over-media-background: light-dark(var(--light-mode-action-over-media-background), var(--dark-mode-action-over-media-background));
+  --inverse-action-over-media-background: light-dark(var(--dark-mode-action-over-media-background), var(--light-mode-action-over-media-background));
+  --color-action-over-media-border: light-dark(var(--light-mode-action-over-media-border), var(--dark-mode-action-over-media-border));
+  --inverse-action-over-media-border: light-dark(var(--dark-mode-action-over-media-border), var(--light-mode-action-over-media-border));
+  --color-action-over-media-foreground: light-dark(var(--light-mode-action-over-media-foreground), var(--dark-mode-action-over-media-foreground));
+  --inverse-action-over-media-foreground: light-dark(var(--dark-mode-action-over-media-foreground), var(--light-mode-action-over-media-foreground));
+  --color-action-soft-emphasis-background: light-dark(var(--light-mode-action-soft-emphasis-background), var(--dark-mode-action-soft-emphasis-background));
+  --inverse-action-soft-emphasis-background: light-dark(var(--dark-mode-action-soft-emphasis-background), var(--light-mode-action-soft-emphasis-background));
+  --color-action-soft-emphasis-border: light-dark(var(--light-mode-action-soft-emphasis-border), var(--dark-mode-action-soft-emphasis-border));
+  --inverse-action-soft-emphasis-border: light-dark(var(--dark-mode-action-soft-emphasis-border), var(--light-mode-action-soft-emphasis-border));
+  --color-action-soft-emphasis-foreground: light-dark(var(--light-mode-action-soft-emphasis-foreground), var(--dark-mode-action-soft-emphasis-foreground));
+  --inverse-action-soft-emphasis-foreground: light-dark(var(--dark-mode-action-soft-emphasis-foreground), var(--light-mode-action-soft-emphasis-foreground));
+  --color-action-standard-background: light-dark(var(--light-mode-action-standard-background), var(--dark-mode-action-standard-background));
+  --inverse-action-standard-background: light-dark(var(--dark-mode-action-standard-background), var(--light-mode-action-standard-background));
+  --color-action-standard-border: light-dark(var(--light-mode-action-standard-border), var(--dark-mode-action-standard-border));
+  --inverse-action-standard-border: light-dark(var(--dark-mode-action-standard-border), var(--light-mode-action-standard-border));
+  --color-action-standard-foreground: light-dark(var(--light-mode-action-standard-foreground), var(--dark-mode-action-standard-foreground));
+  --inverse-action-standard-foreground: light-dark(var(--dark-mode-action-standard-foreground), var(--light-mode-action-standard-foreground));
+  --color-action-sub-emphasis-background: light-dark(var(--light-mode-action-sub-emphasis-background), var(--dark-mode-action-sub-emphasis-background));
+  --inverse-action-sub-emphasis-background: light-dark(var(--dark-mode-action-sub-emphasis-background), var(--light-mode-action-sub-emphasis-background));
+  --color-action-sub-emphasis-border: light-dark(var(--light-mode-action-sub-emphasis-border), var(--dark-mode-action-sub-emphasis-border));
+  --inverse-action-sub-emphasis-border: light-dark(var(--dark-mode-action-sub-emphasis-border), var(--light-mode-action-sub-emphasis-border));
+  --color-action-sub-emphasis-foreground: light-dark(var(--light-mode-action-sub-emphasis-foreground), var(--dark-mode-action-sub-emphasis-foreground));
+  --inverse-action-sub-emphasis-foreground: light-dark(var(--dark-mode-action-sub-emphasis-foreground), var(--light-mode-action-sub-emphasis-foreground));
+  --color-action-subtle-background: light-dark(var(--light-mode-action-subtle-background), var(--dark-mode-action-subtle-background));
+  --inverse-action-subtle-background: light-dark(var(--dark-mode-action-subtle-background), var(--light-mode-action-subtle-background));
+  --color-action-subtle-border: light-dark(var(--light-mode-action-subtle-border), var(--dark-mode-action-subtle-border));
+  --inverse-action-subtle-border: light-dark(var(--dark-mode-action-subtle-border), var(--light-mode-action-subtle-border));
+  --color-action-subtle-foreground: light-dark(var(--light-mode-action-subtle-foreground), var(--dark-mode-action-subtle-foreground));
+  --inverse-action-subtle-foreground: light-dark(var(--dark-mode-action-subtle-foreground), var(--light-mode-action-subtle-foreground));
+  --color-action-utility-background: light-dark(var(--light-mode-action-utility-background), var(--dark-mode-action-utility-background));
+  --inverse-action-utility-background: light-dark(var(--dark-mode-action-utility-background), var(--light-mode-action-utility-background));
+  --color-action-utility-border: light-dark(var(--light-mode-action-utility-border), var(--dark-mode-action-utility-border));
+  --inverse-action-utility-border: light-dark(var(--dark-mode-action-utility-border), var(--light-mode-action-utility-border));
+  --color-action-utility-foreground: light-dark(var(--light-mode-action-utility-foreground), var(--dark-mode-action-utility-foreground));
+  --inverse-action-utility-foreground: light-dark(var(--dark-mode-action-utility-foreground), var(--light-mode-action-utility-foreground));
+  --color-common-backdrop: light-dark(var(--light-mode-common-backdrop), var(--dark-mode-common-backdrop));
+  --inverse-common-backdrop: light-dark(var(--dark-mode-common-backdrop), var(--light-mode-common-backdrop));
+  --color-common-heavy-divider: light-dark(var(--light-mode-common-heavy-divider), var(--dark-mode-common-heavy-divider));
+  --inverse-common-heavy-divider: light-dark(var(--dark-mode-common-heavy-divider), var(--light-mode-common-heavy-divider));
+  --color-common-navigation-bar: light-dark(var(--light-mode-common-navigation-bar), var(--dark-mode-common-navigation-bar));
+  --inverse-common-navigation-bar: light-dark(var(--dark-mode-common-navigation-bar), var(--light-mode-common-navigation-bar));
+  --color-common-scrim: light-dark(var(--light-mode-common-scrim), var(--dark-mode-common-scrim));
+  --inverse-common-scrim: light-dark(var(--dark-mode-common-scrim), var(--light-mode-common-scrim));
+  --color-common-shadow: light-dark(var(--light-mode-common-shadow), var(--dark-mode-common-shadow));
+  --inverse-common-shadow: light-dark(var(--dark-mode-common-shadow), var(--light-mode-common-shadow));
+  --color-common-shimmer: light-dark(var(--light-mode-common-shimmer), var(--dark-mode-common-shimmer));
+  --inverse-common-shimmer: light-dark(var(--dark-mode-common-shimmer), var(--light-mode-common-shimmer));
+  --color-content-default: light-dark(var(--light-mode-content-default), var(--dark-mode-content-default));
+  --inverse-content-default: light-dark(var(--dark-mode-content-default), var(--light-mode-content-default));
+  --color-content-emphasis: light-dark(var(--light-mode-content-emphasis), var(--dark-mode-content-emphasis));
+  --inverse-content-emphasis: light-dark(var(--dark-mode-content-emphasis), var(--light-mode-content-emphasis));
+  --color-content-link: light-dark(var(--light-mode-content-link), var(--dark-mode-content-link));
+  --inverse-content-link: light-dark(var(--dark-mode-content-link), var(--light-mode-content-link));
+  --color-content-muted: light-dark(var(--light-mode-content-muted), var(--dark-mode-content-muted));
+  --inverse-content-muted: light-dark(var(--dark-mode-content-muted), var(--light-mode-content-muted));
+  --color-none: light-dark(var(--light-mode-none), var(--dark-mode-none));
+  --inverse-none: light-dark(var(--dark-mode-none), var(--light-mode-none));
+  --color-over-media-0: light-dark(var(--light-mode-over-media-0), var(--dark-mode-over-media-0));
+  --inverse-over-media-0: light-dark(var(--dark-mode-over-media-0), var(--light-mode-over-media-0));
+  --color-over-media-100: light-dark(var(--light-mode-over-media-100), var(--dark-mode-over-media-100));
+  --inverse-over-media-100: light-dark(var(--dark-mode-over-media-100), var(--light-mode-over-media-100));
+  --color-over-media-200: light-dark(var(--light-mode-over-media-200), var(--dark-mode-over-media-200));
+  --inverse-over-media-200: light-dark(var(--dark-mode-over-media-200), var(--light-mode-over-media-200));
+  --color-over-media-300: light-dark(var(--light-mode-over-media-300), var(--dark-mode-over-media-300));
+  --inverse-over-media-300: light-dark(var(--dark-mode-over-media-300), var(--light-mode-over-media-300));
+  --color-selection-end: light-dark(var(--light-mode-selection-end), var(--dark-mode-selection-end));
+  --inverse-selection-end: light-dark(var(--dark-mode-selection-end), var(--light-mode-selection-end));
+  --color-selection-start: light-dark(var(--light-mode-selection-start), var(--dark-mode-selection-start));
+  --inverse-selection-start: light-dark(var(--dark-mode-selection-start), var(--light-mode-selection-start));
+  --color-shift-100: light-dark(var(--light-mode-shift-100), var(--dark-mode-shift-100));
+  --inverse-shift-100: light-dark(var(--dark-mode-shift-100), var(--light-mode-shift-100));
+  --color-shift-200: light-dark(var(--light-mode-shift-200), var(--dark-mode-shift-200));
+  --inverse-shift-200: light-dark(var(--dark-mode-shift-200), var(--light-mode-shift-200));
+  --color-shift-300: light-dark(var(--light-mode-shift-300), var(--dark-mode-shift-300));
+  --inverse-shift-300: light-dark(var(--dark-mode-shift-300), var(--light-mode-shift-300));
+  --color-shift-400: light-dark(var(--light-mode-shift-400), var(--dark-mode-shift-400));
+  --inverse-shift-400: light-dark(var(--dark-mode-shift-400), var(--light-mode-shift-400));
+  --color-state-hover: light-dark(var(--light-mode-state-hover), var(--dark-mode-state-hover));
+  --inverse-state-hover: light-dark(var(--dark-mode-state-hover), var(--light-mode-state-hover));
+  --color-state-idle: light-dark(var(--light-mode-state-idle), var(--dark-mode-state-idle));
+  --inverse-state-idle: light-dark(var(--dark-mode-state-idle), var(--light-mode-state-idle));
+  --color-state-press: light-dark(var(--light-mode-state-press), var(--dark-mode-state-press));
+  --inverse-state-press: light-dark(var(--dark-mode-state-press), var(--light-mode-state-press));
+  --color-stroke-default: light-dark(var(--light-mode-stroke-default), var(--dark-mode-stroke-default));
+  --inverse-stroke-default: light-dark(var(--dark-mode-stroke-default), var(--light-mode-stroke-default));
+  --color-stroke-emphasis: light-dark(var(--light-mode-stroke-emphasis), var(--dark-mode-stroke-emphasis));
+  --inverse-stroke-emphasis: light-dark(var(--dark-mode-stroke-emphasis), var(--light-mode-stroke-emphasis));
+  --color-stroke-muted: light-dark(var(--light-mode-stroke-muted), var(--dark-mode-stroke-muted));
+  --inverse-stroke-muted: light-dark(var(--dark-mode-stroke-muted), var(--light-mode-stroke-muted));
+  --color-surface-0: light-dark(var(--light-mode-surface-0), var(--dark-mode-surface-0));
+  --inverse-surface-0: light-dark(var(--dark-mode-surface-0), var(--light-mode-surface-0));
+  --color-surface-100: light-dark(var(--light-mode-surface-100), var(--dark-mode-surface-100));
+  --inverse-surface-100: light-dark(var(--dark-mode-surface-100), var(--light-mode-surface-100));
+  --color-surface-200: light-dark(var(--light-mode-surface-200), var(--dark-mode-surface-200));
+  --inverse-surface-200: light-dark(var(--dark-mode-surface-200), var(--light-mode-surface-200));
+  --color-surface-300: light-dark(var(--light-mode-surface-300), var(--dark-mode-surface-300));
+  --inverse-surface-300: light-dark(var(--dark-mode-surface-300), var(--light-mode-surface-300));
+  --color-system-alert: light-dark(var(--light-mode-system-alert), var(--dark-mode-system-alert));
+  --inverse-system-alert: light-dark(var(--dark-mode-system-alert), var(--light-mode-system-alert));
+  --color-system-contrast: light-dark(var(--light-mode-system-contrast), var(--dark-mode-system-contrast));
+  --inverse-system-contrast: light-dark(var(--dark-mode-system-contrast), var(--light-mode-system-contrast));
+  --color-system-emphasis: light-dark(var(--light-mode-system-emphasis), var(--dark-mode-system-emphasis));
+  --inverse-system-emphasis: light-dark(var(--dark-mode-system-emphasis), var(--light-mode-system-emphasis));
+  --color-system-neutral: light-dark(var(--light-mode-system-neutral), var(--dark-mode-system-neutral));
+  --inverse-system-neutral: light-dark(var(--dark-mode-system-neutral), var(--light-mode-system-neutral));
+  --color-system-success: light-dark(var(--light-mode-system-success), var(--dark-mode-system-success));
+  --inverse-system-success: light-dark(var(--dark-mode-system-success), var(--light-mode-system-success));
+  --color-system-warning: light-dark(var(--light-mode-system-warning), var(--dark-mode-system-warning));
+  --inverse-system-warning: light-dark(var(--dark-mode-system-warning), var(--light-mode-system-warning));
 }
-.dark-theme {
+.color-mode-dark {
   color-scheme: dark;
-  --color-action-alert-background: var(--dark-mode-action-alert-background);
-  --color-action-alert-border: var(--dark-mode-action-alert-border);
-  --color-action-alert-foreground: var(--dark-mode-action-alert-foreground);
-  --color-action-emphasis-background: var(--dark-mode-action-emphasis-background);
-  --color-action-emphasis-border: var(--dark-mode-action-emphasis-border);
-  --color-action-emphasis-foreground: var(--dark-mode-action-emphasis-foreground);
-  --color-action-link-background: var(--dark-mode-action-link-background);
-  --color-action-link-border: var(--dark-mode-action-link-border);
-  --color-action-link-foreground: var(--dark-mode-action-link-foreground);
-  --color-action-over-media-background: var(--dark-mode-action-over-media-background);
-  --color-action-over-media-border: var(--dark-mode-action-over-media-border);
-  --color-action-over-media-foreground: var(--dark-mode-action-over-media-foreground);
-  --color-action-soft-emphasis-background: var(--dark-mode-action-soft-emphasis-background);
-  --color-action-soft-emphasis-border: var(--dark-mode-action-soft-emphasis-border);
-  --color-action-soft-emphasis-foreground: var(--dark-mode-action-soft-emphasis-foreground);
-  --color-action-standard-background: var(--dark-mode-action-standard-background);
-  --color-action-standard-border: var(--dark-mode-action-standard-border);
-  --color-action-standard-foreground: var(--dark-mode-action-standard-foreground);
-  --color-action-sub-emphasis-background: var(--dark-mode-action-sub-emphasis-background);
-  --color-action-sub-emphasis-border: var(--dark-mode-action-sub-emphasis-border);
-  --color-action-sub-emphasis-foreground: var(--dark-mode-action-sub-emphasis-foreground);
-  --color-action-subtle-background: var(--dark-mode-action-subtle-background);
-  --color-action-subtle-border: var(--dark-mode-action-subtle-border);
-  --color-action-subtle-foreground: var(--dark-mode-action-subtle-foreground);
-  --color-action-utility-background: var(--dark-mode-action-utility-background);
-  --color-action-utility-border: var(--dark-mode-action-utility-border);
-  --color-action-utility-foreground: var(--dark-mode-action-utility-foreground);
-  --color-common-backdrop: var(--dark-mode-common-backdrop);
-  --color-common-heavy-divider: var(--dark-mode-common-heavy-divider);
-  --color-common-navigation-bar: var(--dark-mode-common-navigation-bar);
-  --color-common-scrim: var(--dark-mode-common-backdrop);
-  --color-common-shadow: var(--dark-mode-common-shadow);
-  --color-common-shimmer: var(--dark-mode-common-shimmer);
-  --color-content-default: var(--dark-mode-content-default);
-  --color-content-emphasis: var(--dark-mode-content-emphasis);
-  --color-content-link: var(--dark-mode-content-link);
-  --color-content-muted: var(--dark-mode-content-muted);
-  --color-none: var(--dark-mode-none);
-  --color-over-media-0: var(--dark-mode-over-media-0);
-  --color-over-media-100: var(--dark-mode-over-media-100);
-  --color-over-media-200: var(--dark-mode-over-media-200);
-  --color-over-media-300: var(--dark-mode-over-media-300);
-  --color-selection-end: var(--dark-mode-selection-end);
-  --color-selection-start: var(--dark-mode-selection-start);
-  --color-shift-100: var(--dark-mode-shift-100);
-  --color-shift-200: var(--dark-mode-shift-200);
-  --color-shift-300: var(--dark-mode-shift-300);
-  --color-shift-400: var(--dark-mode-shift-400);
-  --color-state-hover: var(--dark-mode-state-hover);
-  --color-state-idle: var(--dark-mode-state-idle);
-  --color-state-press: var(--dark-mode-state-press);
-  --color-stroke-default: var(--dark-mode-stroke-default);
-  --color-stroke-emphasis: var(--dark-mode-stroke-emphasis);
-  --color-stroke-muted: var(--dark-mode-stroke-muted);
-  --color-surface-0: var(--dark-mode-surface-0);
-  --color-surface-100: var(--dark-mode-surface-100);
-  --color-surface-200: var(--dark-mode-surface-200);
-  --color-surface-300: var(--dark-mode-surface-300);
-  --color-system-alert: var(--dark-mode-system-alert);
-  --color-system-contrast: var(--dark-mode-system-contrast);
-  --color-system-emphasis: var(--dark-mode-system-emphasis);
-  --color-system-neutral: var(--dark-mode-system-neutral);
-  --color-system-success: var(--dark-mode-system-success);
-  --color-system-warning: var(--dark-mode-system-warning);
-  --config-color-mode-is-dark: true;
-  --config-color-mode-is-light: false;
-  --config-color-mode-name: Dark;
-  --inverse-action-alert-background: var(--light-mode-action-alert-background);
-  --inverse-action-alert-border: var(--light-mode-action-alert-border);
-  --inverse-action-alert-foreground: var(--light-mode-action-alert-foreground);
-  --inverse-action-emphasis-background: var(--light-mode-action-emphasis-background);
-  --inverse-action-emphasis-border: var(--light-mode-action-emphasis-border);
-  --inverse-action-emphasis-foreground: var(--light-mode-action-emphasis-foreground);
-  --inverse-action-link-background: var(--light-mode-action-link-background);
-  --inverse-action-link-border: var(--light-mode-action-link-border);
-  --inverse-action-link-foreground: var(--light-mode-action-link-foreground);
-  --inverse-action-over-media-background: var(--light-mode-action-over-media-background);
-  --inverse-action-over-media-border: var(--light-mode-action-over-media-border);
-  --inverse-action-over-media-foreground: var(--light-mode-action-over-media-foreground);
-  --inverse-action-soft-emphasis-background: var(--light-mode-action-soft-emphasis-background);
-  --inverse-action-soft-emphasis-border: var(--light-mode-action-soft-emphasis-border);
-  --inverse-action-soft-emphasis-foreground: var(--light-mode-action-soft-emphasis-foreground);
-  --inverse-action-standard-background: var(--light-mode-action-standard-background);
-  --inverse-action-standard-border: var(--light-mode-action-standard-border);
-  --inverse-action-standard-foreground: var(--light-mode-action-standard-foreground);
-  --inverse-action-sub-emphasis-background: var(--light-mode-action-sub-emphasis-background);
-  --inverse-action-sub-emphasis-border: var(--light-mode-action-sub-emphasis-border);
-  --inverse-action-sub-emphasis-foreground: var(--light-mode-action-sub-emphasis-foreground);
-  --inverse-action-subtle-background: var(--light-mode-action-subtle-background);
-  --inverse-action-subtle-border: var(--light-mode-action-subtle-border);
-  --inverse-action-subtle-foreground: var(--light-mode-action-subtle-foreground);
-  --inverse-action-utility-background: var(--light-mode-action-utility-background);
-  --inverse-action-utility-border: var(--light-mode-action-utility-border);
-  --inverse-action-utility-foreground: var(--light-mode-action-utility-foreground);
-  --inverse-common-backdrop: var(--light-mode-common-backdrop);
-  --inverse-common-heavy-divider: var(--light-mode-common-heavy-divider);
-  --inverse-common-navigation-bar: var(--light-mode-common-navigation-bar);
-  --inverse-common-scrim: var(--light-mode-common-backdrop);
-  --inverse-common-shadow: var(--light-mode-common-shadow);
-  --inverse-common-shimmer: var(--light-mode-common-shimmer);
-  --inverse-content-default: var(--light-mode-content-default);
-  --inverse-content-emphasis: var(--light-mode-content-emphasis);
-  --inverse-content-link: var(--light-mode-content-link);
-  --inverse-content-muted: var(--light-mode-content-muted);
-  --inverse-none: var(--light-mode-none);
-  --inverse-over-media-0: var(--light-mode-over-media-0);
-  --inverse-over-media-100: var(--light-mode-over-media-100);
-  --inverse-over-media-200: var(--light-mode-over-media-200);
-  --inverse-over-media-300: var(--light-mode-over-media-300);
-  --inverse-selection-end: var(--light-mode-selection-end);
-  --inverse-selection-start: var(--light-mode-selection-start);
-  --inverse-shift-100: var(--light-mode-shift-100);
-  --inverse-shift-200: var(--light-mode-shift-200);
-  --inverse-shift-300: var(--light-mode-shift-300);
-  --inverse-shift-400: var(--light-mode-shift-400);
-  --inverse-state-hover: var(--light-mode-state-hover);
-  --inverse-state-idle: var(--light-mode-state-idle);
-  --inverse-state-press: var(--light-mode-state-press);
-  --inverse-stroke-default: var(--light-mode-stroke-default);
-  --inverse-stroke-emphasis: var(--light-mode-stroke-emphasis);
-  --inverse-stroke-muted: var(--light-mode-stroke-muted);
-  --inverse-surface-0: var(--light-mode-surface-0);
-  --inverse-surface-100: var(--light-mode-surface-100);
-  --inverse-surface-200: var(--light-mode-surface-200);
-  --inverse-surface-300: var(--light-mode-surface-300);
-  --inverse-system-alert: var(--light-mode-system-alert);
-  --inverse-system-contrast: var(--light-mode-system-contrast);
-  --inverse-system-emphasis: var(--light-mode-system-emphasis);
-  --inverse-system-neutral: var(--light-mode-system-neutral);
-  --inverse-system-success: var(--light-mode-system-success);
-  --inverse-system-warning: var(--light-mode-system-warning);
+  --color-action-alert-background: light-dark(var(--light-mode-action-alert-background), var(--dark-mode-action-alert-background));
+  --inverse-action-alert-background: light-dark(var(--dark-mode-action-alert-background), var(--light-mode-action-alert-background));
+  --color-action-alert-border: light-dark(var(--light-mode-action-alert-border), var(--dark-mode-action-alert-border));
+  --inverse-action-alert-border: light-dark(var(--dark-mode-action-alert-border), var(--light-mode-action-alert-border));
+  --color-action-alert-foreground: light-dark(var(--light-mode-action-alert-foreground), var(--dark-mode-action-alert-foreground));
+  --inverse-action-alert-foreground: light-dark(var(--dark-mode-action-alert-foreground), var(--light-mode-action-alert-foreground));
+  --color-action-emphasis-background: light-dark(var(--light-mode-action-emphasis-background), var(--dark-mode-action-emphasis-background));
+  --inverse-action-emphasis-background: light-dark(var(--dark-mode-action-emphasis-background), var(--light-mode-action-emphasis-background));
+  --color-action-emphasis-border: light-dark(var(--light-mode-action-emphasis-border), var(--dark-mode-action-emphasis-border));
+  --inverse-action-emphasis-border: light-dark(var(--dark-mode-action-emphasis-border), var(--light-mode-action-emphasis-border));
+  --color-action-emphasis-foreground: light-dark(var(--light-mode-action-emphasis-foreground), var(--dark-mode-action-emphasis-foreground));
+  --inverse-action-emphasis-foreground: light-dark(var(--dark-mode-action-emphasis-foreground), var(--light-mode-action-emphasis-foreground));
+  --color-action-link-background: light-dark(var(--light-mode-action-link-background), var(--dark-mode-action-link-background));
+  --inverse-action-link-background: light-dark(var(--dark-mode-action-link-background), var(--light-mode-action-link-background));
+  --color-action-link-border: light-dark(var(--light-mode-action-link-border), var(--dark-mode-action-link-border));
+  --inverse-action-link-border: light-dark(var(--dark-mode-action-link-border), var(--light-mode-action-link-border));
+  --color-action-link-foreground: light-dark(var(--light-mode-action-link-foreground), var(--dark-mode-action-link-foreground));
+  --inverse-action-link-foreground: light-dark(var(--dark-mode-action-link-foreground), var(--light-mode-action-link-foreground));
+  --color-action-over-media-background: light-dark(var(--light-mode-action-over-media-background), var(--dark-mode-action-over-media-background));
+  --inverse-action-over-media-background: light-dark(var(--dark-mode-action-over-media-background), var(--light-mode-action-over-media-background));
+  --color-action-over-media-border: light-dark(var(--light-mode-action-over-media-border), var(--dark-mode-action-over-media-border));
+  --inverse-action-over-media-border: light-dark(var(--dark-mode-action-over-media-border), var(--light-mode-action-over-media-border));
+  --color-action-over-media-foreground: light-dark(var(--light-mode-action-over-media-foreground), var(--dark-mode-action-over-media-foreground));
+  --inverse-action-over-media-foreground: light-dark(var(--dark-mode-action-over-media-foreground), var(--light-mode-action-over-media-foreground));
+  --color-action-soft-emphasis-background: light-dark(var(--light-mode-action-soft-emphasis-background), var(--dark-mode-action-soft-emphasis-background));
+  --inverse-action-soft-emphasis-background: light-dark(var(--dark-mode-action-soft-emphasis-background), var(--light-mode-action-soft-emphasis-background));
+  --color-action-soft-emphasis-border: light-dark(var(--light-mode-action-soft-emphasis-border), var(--dark-mode-action-soft-emphasis-border));
+  --inverse-action-soft-emphasis-border: light-dark(var(--dark-mode-action-soft-emphasis-border), var(--light-mode-action-soft-emphasis-border));
+  --color-action-soft-emphasis-foreground: light-dark(var(--light-mode-action-soft-emphasis-foreground), var(--dark-mode-action-soft-emphasis-foreground));
+  --inverse-action-soft-emphasis-foreground: light-dark(var(--dark-mode-action-soft-emphasis-foreground), var(--light-mode-action-soft-emphasis-foreground));
+  --color-action-standard-background: light-dark(var(--light-mode-action-standard-background), var(--dark-mode-action-standard-background));
+  --inverse-action-standard-background: light-dark(var(--dark-mode-action-standard-background), var(--light-mode-action-standard-background));
+  --color-action-standard-border: light-dark(var(--light-mode-action-standard-border), var(--dark-mode-action-standard-border));
+  --inverse-action-standard-border: light-dark(var(--dark-mode-action-standard-border), var(--light-mode-action-standard-border));
+  --color-action-standard-foreground: light-dark(var(--light-mode-action-standard-foreground), var(--dark-mode-action-standard-foreground));
+  --inverse-action-standard-foreground: light-dark(var(--dark-mode-action-standard-foreground), var(--light-mode-action-standard-foreground));
+  --color-action-sub-emphasis-background: light-dark(var(--light-mode-action-sub-emphasis-background), var(--dark-mode-action-sub-emphasis-background));
+  --inverse-action-sub-emphasis-background: light-dark(var(--dark-mode-action-sub-emphasis-background), var(--light-mode-action-sub-emphasis-background));
+  --color-action-sub-emphasis-border: light-dark(var(--light-mode-action-sub-emphasis-border), var(--dark-mode-action-sub-emphasis-border));
+  --inverse-action-sub-emphasis-border: light-dark(var(--dark-mode-action-sub-emphasis-border), var(--light-mode-action-sub-emphasis-border));
+  --color-action-sub-emphasis-foreground: light-dark(var(--light-mode-action-sub-emphasis-foreground), var(--dark-mode-action-sub-emphasis-foreground));
+  --inverse-action-sub-emphasis-foreground: light-dark(var(--dark-mode-action-sub-emphasis-foreground), var(--light-mode-action-sub-emphasis-foreground));
+  --color-action-subtle-background: light-dark(var(--light-mode-action-subtle-background), var(--dark-mode-action-subtle-background));
+  --inverse-action-subtle-background: light-dark(var(--dark-mode-action-subtle-background), var(--light-mode-action-subtle-background));
+  --color-action-subtle-border: light-dark(var(--light-mode-action-subtle-border), var(--dark-mode-action-subtle-border));
+  --inverse-action-subtle-border: light-dark(var(--dark-mode-action-subtle-border), var(--light-mode-action-subtle-border));
+  --color-action-subtle-foreground: light-dark(var(--light-mode-action-subtle-foreground), var(--dark-mode-action-subtle-foreground));
+  --inverse-action-subtle-foreground: light-dark(var(--dark-mode-action-subtle-foreground), var(--light-mode-action-subtle-foreground));
+  --color-action-utility-background: light-dark(var(--light-mode-action-utility-background), var(--dark-mode-action-utility-background));
+  --inverse-action-utility-background: light-dark(var(--dark-mode-action-utility-background), var(--light-mode-action-utility-background));
+  --color-action-utility-border: light-dark(var(--light-mode-action-utility-border), var(--dark-mode-action-utility-border));
+  --inverse-action-utility-border: light-dark(var(--dark-mode-action-utility-border), var(--light-mode-action-utility-border));
+  --color-action-utility-foreground: light-dark(var(--light-mode-action-utility-foreground), var(--dark-mode-action-utility-foreground));
+  --inverse-action-utility-foreground: light-dark(var(--dark-mode-action-utility-foreground), var(--light-mode-action-utility-foreground));
+  --color-common-backdrop: light-dark(var(--light-mode-common-backdrop), var(--dark-mode-common-backdrop));
+  --inverse-common-backdrop: light-dark(var(--dark-mode-common-backdrop), var(--light-mode-common-backdrop));
+  --color-common-heavy-divider: light-dark(var(--light-mode-common-heavy-divider), var(--dark-mode-common-heavy-divider));
+  --inverse-common-heavy-divider: light-dark(var(--dark-mode-common-heavy-divider), var(--light-mode-common-heavy-divider));
+  --color-common-navigation-bar: light-dark(var(--light-mode-common-navigation-bar), var(--dark-mode-common-navigation-bar));
+  --inverse-common-navigation-bar: light-dark(var(--dark-mode-common-navigation-bar), var(--light-mode-common-navigation-bar));
+  --color-common-scrim: light-dark(var(--light-mode-common-scrim), var(--dark-mode-common-scrim));
+  --inverse-common-scrim: light-dark(var(--dark-mode-common-scrim), var(--light-mode-common-scrim));
+  --color-common-shadow: light-dark(var(--light-mode-common-shadow), var(--dark-mode-common-shadow));
+  --inverse-common-shadow: light-dark(var(--dark-mode-common-shadow), var(--light-mode-common-shadow));
+  --color-common-shimmer: light-dark(var(--light-mode-common-shimmer), var(--dark-mode-common-shimmer));
+  --inverse-common-shimmer: light-dark(var(--dark-mode-common-shimmer), var(--light-mode-common-shimmer));
+  --color-content-default: light-dark(var(--light-mode-content-default), var(--dark-mode-content-default));
+  --inverse-content-default: light-dark(var(--dark-mode-content-default), var(--light-mode-content-default));
+  --color-content-emphasis: light-dark(var(--light-mode-content-emphasis), var(--dark-mode-content-emphasis));
+  --inverse-content-emphasis: light-dark(var(--dark-mode-content-emphasis), var(--light-mode-content-emphasis));
+  --color-content-link: light-dark(var(--light-mode-content-link), var(--dark-mode-content-link));
+  --inverse-content-link: light-dark(var(--dark-mode-content-link), var(--light-mode-content-link));
+  --color-content-muted: light-dark(var(--light-mode-content-muted), var(--dark-mode-content-muted));
+  --inverse-content-muted: light-dark(var(--dark-mode-content-muted), var(--light-mode-content-muted));
+  --color-none: light-dark(var(--light-mode-none), var(--dark-mode-none));
+  --inverse-none: light-dark(var(--dark-mode-none), var(--light-mode-none));
+  --color-over-media-0: light-dark(var(--light-mode-over-media-0), var(--dark-mode-over-media-0));
+  --inverse-over-media-0: light-dark(var(--dark-mode-over-media-0), var(--light-mode-over-media-0));
+  --color-over-media-100: light-dark(var(--light-mode-over-media-100), var(--dark-mode-over-media-100));
+  --inverse-over-media-100: light-dark(var(--dark-mode-over-media-100), var(--light-mode-over-media-100));
+  --color-over-media-200: light-dark(var(--light-mode-over-media-200), var(--dark-mode-over-media-200));
+  --inverse-over-media-200: light-dark(var(--dark-mode-over-media-200), var(--light-mode-over-media-200));
+  --color-over-media-300: light-dark(var(--light-mode-over-media-300), var(--dark-mode-over-media-300));
+  --inverse-over-media-300: light-dark(var(--dark-mode-over-media-300), var(--light-mode-over-media-300));
+  --color-selection-end: light-dark(var(--light-mode-selection-end), var(--dark-mode-selection-end));
+  --inverse-selection-end: light-dark(var(--dark-mode-selection-end), var(--light-mode-selection-end));
+  --color-selection-start: light-dark(var(--light-mode-selection-start), var(--dark-mode-selection-start));
+  --inverse-selection-start: light-dark(var(--dark-mode-selection-start), var(--light-mode-selection-start));
+  --color-shift-100: light-dark(var(--light-mode-shift-100), var(--dark-mode-shift-100));
+  --inverse-shift-100: light-dark(var(--dark-mode-shift-100), var(--light-mode-shift-100));
+  --color-shift-200: light-dark(var(--light-mode-shift-200), var(--dark-mode-shift-200));
+  --inverse-shift-200: light-dark(var(--dark-mode-shift-200), var(--light-mode-shift-200));
+  --color-shift-300: light-dark(var(--light-mode-shift-300), var(--dark-mode-shift-300));
+  --inverse-shift-300: light-dark(var(--dark-mode-shift-300), var(--light-mode-shift-300));
+  --color-shift-400: light-dark(var(--light-mode-shift-400), var(--dark-mode-shift-400));
+  --inverse-shift-400: light-dark(var(--dark-mode-shift-400), var(--light-mode-shift-400));
+  --color-state-hover: light-dark(var(--light-mode-state-hover), var(--dark-mode-state-hover));
+  --inverse-state-hover: light-dark(var(--dark-mode-state-hover), var(--light-mode-state-hover));
+  --color-state-idle: light-dark(var(--light-mode-state-idle), var(--dark-mode-state-idle));
+  --inverse-state-idle: light-dark(var(--dark-mode-state-idle), var(--light-mode-state-idle));
+  --color-state-press: light-dark(var(--light-mode-state-press), var(--dark-mode-state-press));
+  --inverse-state-press: light-dark(var(--dark-mode-state-press), var(--light-mode-state-press));
+  --color-stroke-default: light-dark(var(--light-mode-stroke-default), var(--dark-mode-stroke-default));
+  --inverse-stroke-default: light-dark(var(--dark-mode-stroke-default), var(--light-mode-stroke-default));
+  --color-stroke-emphasis: light-dark(var(--light-mode-stroke-emphasis), var(--dark-mode-stroke-emphasis));
+  --inverse-stroke-emphasis: light-dark(var(--dark-mode-stroke-emphasis), var(--light-mode-stroke-emphasis));
+  --color-stroke-muted: light-dark(var(--light-mode-stroke-muted), var(--dark-mode-stroke-muted));
+  --inverse-stroke-muted: light-dark(var(--dark-mode-stroke-muted), var(--light-mode-stroke-muted));
+  --color-surface-0: light-dark(var(--light-mode-surface-0), var(--dark-mode-surface-0));
+  --inverse-surface-0: light-dark(var(--dark-mode-surface-0), var(--light-mode-surface-0));
+  --color-surface-100: light-dark(var(--light-mode-surface-100), var(--dark-mode-surface-100));
+  --inverse-surface-100: light-dark(var(--dark-mode-surface-100), var(--light-mode-surface-100));
+  --color-surface-200: light-dark(var(--light-mode-surface-200), var(--dark-mode-surface-200));
+  --inverse-surface-200: light-dark(var(--dark-mode-surface-200), var(--light-mode-surface-200));
+  --color-surface-300: light-dark(var(--light-mode-surface-300), var(--dark-mode-surface-300));
+  --inverse-surface-300: light-dark(var(--dark-mode-surface-300), var(--light-mode-surface-300));
+  --color-system-alert: light-dark(var(--light-mode-system-alert), var(--dark-mode-system-alert));
+  --inverse-system-alert: light-dark(var(--dark-mode-system-alert), var(--light-mode-system-alert));
+  --color-system-contrast: light-dark(var(--light-mode-system-contrast), var(--dark-mode-system-contrast));
+  --inverse-system-contrast: light-dark(var(--dark-mode-system-contrast), var(--light-mode-system-contrast));
+  --color-system-emphasis: light-dark(var(--light-mode-system-emphasis), var(--dark-mode-system-emphasis));
+  --inverse-system-emphasis: light-dark(var(--dark-mode-system-emphasis), var(--light-mode-system-emphasis));
+  --color-system-neutral: light-dark(var(--light-mode-system-neutral), var(--dark-mode-system-neutral));
+  --inverse-system-neutral: light-dark(var(--dark-mode-system-neutral), var(--light-mode-system-neutral));
+  --color-system-success: light-dark(var(--light-mode-system-success), var(--dark-mode-system-success));
+  --inverse-system-success: light-dark(var(--dark-mode-system-success), var(--light-mode-system-success));
+  --color-system-warning: light-dark(var(--light-mode-system-warning), var(--dark-mode-system-warning));
+  --inverse-system-warning: light-dark(var(--dark-mode-system-warning), var(--light-mode-system-warning));
 }
-.system-theme {
+.color-mode-system {
   color-scheme: light dark;
-  --color-action-alert-background: var(--light-mode-action-alert-background);
-  --color-action-alert-border: var(--light-mode-action-alert-border);
-  --color-action-alert-foreground: var(--light-mode-action-alert-foreground);
-  --color-action-emphasis-background: var(--light-mode-action-emphasis-background);
-  --color-action-emphasis-border: var(--light-mode-action-emphasis-border);
-  --color-action-emphasis-foreground: var(--light-mode-action-emphasis-foreground);
-  --color-action-link-background: var(--light-mode-action-link-background);
-  --color-action-link-border: var(--light-mode-action-link-border);
-  --color-action-link-foreground: var(--light-mode-action-link-foreground);
-  --color-action-over-media-background: var(--light-mode-action-over-media-background);
-  --color-action-over-media-border: var(--light-mode-action-over-media-border);
-  --color-action-over-media-foreground: var(--light-mode-action-over-media-foreground);
-  --color-action-soft-emphasis-background: var(--light-mode-action-soft-emphasis-background);
-  --color-action-soft-emphasis-border: var(--light-mode-action-soft-emphasis-border);
-  --color-action-soft-emphasis-foreground: var(--light-mode-action-soft-emphasis-foreground);
-  --color-action-standard-background: var(--light-mode-action-standard-background);
-  --color-action-standard-border: var(--light-mode-action-standard-border);
-  --color-action-standard-foreground: var(--light-mode-action-standard-foreground);
-  --color-action-sub-emphasis-background: var(--light-mode-action-sub-emphasis-background);
-  --color-action-sub-emphasis-border: var(--light-mode-action-sub-emphasis-border);
-  --color-action-sub-emphasis-foreground: var(--light-mode-action-sub-emphasis-foreground);
-  --color-action-subtle-background: var(--light-mode-action-subtle-background);
-  --color-action-subtle-border: var(--light-mode-action-subtle-border);
-  --color-action-subtle-foreground: var(--light-mode-action-subtle-foreground);
-  --color-action-utility-background: var(--light-mode-action-utility-background);
-  --color-action-utility-border: var(--light-mode-action-utility-border);
-  --color-action-utility-foreground: var(--light-mode-action-utility-foreground);
-  --color-common-backdrop: var(--light-mode-common-backdrop);
-  --color-common-heavy-divider: var(--light-mode-common-heavy-divider);
-  --color-common-navigation-bar: var(--light-mode-common-navigation-bar);
-  --color-common-scrim: var(--light-mode-common-backdrop);
-  --color-common-shadow: var(--light-mode-common-shadow);
-  --color-common-shimmer: var(--light-mode-common-shimmer);
-  --color-content-default: var(--light-mode-content-default);
-  --color-content-emphasis: var(--light-mode-content-emphasis);
-  --color-content-link: var(--light-mode-content-link);
-  --color-content-muted: var(--light-mode-content-muted);
-  --color-none: var(--light-mode-none);
-  --color-over-media-0: var(--light-mode-over-media-0);
-  --color-over-media-100: var(--light-mode-over-media-100);
-  --color-over-media-200: var(--light-mode-over-media-200);
-  --color-over-media-300: var(--light-mode-over-media-300);
-  --color-selection-end: var(--light-mode-selection-end);
-  --color-selection-start: var(--light-mode-selection-start);
-  --color-shift-100: var(--light-mode-shift-100);
-  --color-shift-200: var(--light-mode-shift-200);
-  --color-shift-300: var(--light-mode-shift-300);
-  --color-shift-400: var(--light-mode-shift-400);
-  --color-state-hover: var(--light-mode-state-hover);
-  --color-state-idle: var(--light-mode-state-idle);
-  --color-state-press: var(--light-mode-state-press);
-  --color-stroke-default: var(--light-mode-stroke-default);
-  --color-stroke-emphasis: var(--light-mode-stroke-emphasis);
-  --color-stroke-muted: var(--light-mode-stroke-muted);
-  --color-surface-0: var(--light-mode-surface-0);
-  --color-surface-100: var(--light-mode-surface-100);
-  --color-surface-200: var(--light-mode-surface-200);
-  --color-surface-300: var(--light-mode-surface-300);
-  --color-system-alert: var(--light-mode-system-alert);
-  --color-system-contrast: var(--light-mode-system-contrast);
-  --color-system-emphasis: var(--light-mode-system-emphasis);
-  --color-system-neutral: var(--light-mode-system-neutral);
-  --color-system-success: var(--light-mode-system-success);
-  --color-system-warning: var(--light-mode-system-warning);
-  --config-color-mode-is-dark: false;
-  --config-color-mode-is-light: true;
-  --config-color-mode-name: Light;
-  --inverse-action-alert-background: var(--dark-mode-action-alert-background);
-  --inverse-action-alert-border: var(--dark-mode-action-alert-border);
-  --inverse-action-alert-foreground: var(--dark-mode-action-alert-foreground);
-  --inverse-action-emphasis-background: var(--dark-mode-action-emphasis-background);
-  --inverse-action-emphasis-border: var(--dark-mode-action-emphasis-border);
-  --inverse-action-emphasis-foreground: var(--dark-mode-action-emphasis-foreground);
-  --inverse-action-link-background: var(--dark-mode-action-link-background);
-  --inverse-action-link-border: var(--dark-mode-action-link-border);
-  --inverse-action-link-foreground: var(--dark-mode-action-link-foreground);
-  --inverse-action-over-media-background: var(--dark-mode-action-over-media-background);
-  --inverse-action-over-media-border: var(--dark-mode-action-over-media-border);
-  --inverse-action-over-media-foreground: var(--dark-mode-action-over-media-foreground);
-  --inverse-action-soft-emphasis-background: var(--dark-mode-action-soft-emphasis-background);
-  --inverse-action-soft-emphasis-border: var(--dark-mode-action-soft-emphasis-border);
-  --inverse-action-soft-emphasis-foreground: var(--dark-mode-action-soft-emphasis-foreground);
-  --inverse-action-standard-background: var(--dark-mode-action-standard-background);
-  --inverse-action-standard-border: var(--dark-mode-action-standard-border);
-  --inverse-action-standard-foreground: var(--dark-mode-action-standard-foreground);
-  --inverse-action-sub-emphasis-background: var(--dark-mode-action-sub-emphasis-background);
-  --inverse-action-sub-emphasis-border: var(--dark-mode-action-sub-emphasis-border);
-  --inverse-action-sub-emphasis-foreground: var(--dark-mode-action-sub-emphasis-foreground);
-  --inverse-action-subtle-background: var(--dark-mode-action-subtle-background);
-  --inverse-action-subtle-border: var(--dark-mode-action-subtle-border);
-  --inverse-action-subtle-foreground: var(--dark-mode-action-subtle-foreground);
-  --inverse-action-utility-background: var(--dark-mode-action-utility-background);
-  --inverse-action-utility-border: var(--dark-mode-action-utility-border);
-  --inverse-action-utility-foreground: var(--dark-mode-action-utility-foreground);
-  --inverse-common-backdrop: var(--dark-mode-common-backdrop);
-  --inverse-common-heavy-divider: var(--dark-mode-common-heavy-divider);
-  --inverse-common-navigation-bar: var(--dark-mode-common-navigation-bar);
-  --inverse-common-scrim: var(--dark-mode-common-backdrop);
-  --inverse-common-shadow: var(--dark-mode-common-shadow);
-  --inverse-common-shimmer: var(--dark-mode-common-shimmer);
-  --inverse-content-default: var(--dark-mode-content-default);
-  --inverse-content-emphasis: var(--dark-mode-content-emphasis);
-  --inverse-content-link: var(--dark-mode-content-link);
-  --inverse-content-muted: var(--dark-mode-content-muted);
-  --inverse-none: var(--dark-mode-none);
-  --inverse-over-media-0: var(--dark-mode-over-media-0);
-  --inverse-over-media-100: var(--dark-mode-over-media-100);
-  --inverse-over-media-200: var(--dark-mode-over-media-200);
-  --inverse-over-media-300: var(--dark-mode-over-media-300);
-  --inverse-selection-end: var(--dark-mode-selection-end);
-  --inverse-selection-start: var(--dark-mode-selection-start);
-  --inverse-shift-100: var(--dark-mode-shift-100);
-  --inverse-shift-200: var(--dark-mode-shift-200);
-  --inverse-shift-300: var(--dark-mode-shift-300);
-  --inverse-shift-400: var(--dark-mode-shift-400);
-  --inverse-state-hover: var(--dark-mode-state-hover);
-  --inverse-state-idle: var(--dark-mode-state-idle);
-  --inverse-state-press: var(--dark-mode-state-press);
-  --inverse-stroke-default: var(--dark-mode-stroke-default);
-  --inverse-stroke-emphasis: var(--dark-mode-stroke-emphasis);
-  --inverse-stroke-muted: var(--dark-mode-stroke-muted);
-  --inverse-surface-0: var(--dark-mode-surface-0);
-  --inverse-surface-100: var(--dark-mode-surface-100);
-  --inverse-surface-200: var(--dark-mode-surface-200);
-  --inverse-surface-300: var(--dark-mode-surface-300);
-  --inverse-system-alert: var(--dark-mode-system-alert);
-  --inverse-system-contrast: var(--dark-mode-system-contrast);
-  --inverse-system-emphasis: var(--dark-mode-system-emphasis);
-  --inverse-system-neutral: var(--dark-mode-system-neutral);
-  --inverse-system-success: var(--dark-mode-system-success);
-  --inverse-system-warning: var(--dark-mode-system-warning);
-}
-@media (prefers-color-scheme: dark) {
-  .system-theme {
-    color-scheme: dark light;
-    --color-action-alert-background: var(--dark-mode-action-alert-background);
-    --color-action-alert-border: var(--dark-mode-action-alert-border);
-    --color-action-alert-foreground: var(--dark-mode-action-alert-foreground);
-    --color-action-emphasis-background: var(--dark-mode-action-emphasis-background);
-    --color-action-emphasis-border: var(--dark-mode-action-emphasis-border);
-    --color-action-emphasis-foreground: var(--dark-mode-action-emphasis-foreground);
-    --color-action-link-background: var(--dark-mode-action-link-background);
-    --color-action-link-border: var(--dark-mode-action-link-border);
-    --color-action-link-foreground: var(--dark-mode-action-link-foreground);
-    --color-action-over-media-background: var(--dark-mode-action-over-media-background);
-    --color-action-over-media-border: var(--dark-mode-action-over-media-border);
-    --color-action-over-media-foreground: var(--dark-mode-action-over-media-foreground);
-    --color-action-soft-emphasis-background: var(--dark-mode-action-soft-emphasis-background);
-    --color-action-soft-emphasis-border: var(--dark-mode-action-soft-emphasis-border);
-    --color-action-soft-emphasis-foreground: var(--dark-mode-action-soft-emphasis-foreground);
-    --color-action-standard-background: var(--dark-mode-action-standard-background);
-    --color-action-standard-border: var(--dark-mode-action-standard-border);
-    --color-action-standard-foreground: var(--dark-mode-action-standard-foreground);
-    --color-action-sub-emphasis-background: var(--dark-mode-action-sub-emphasis-background);
-    --color-action-sub-emphasis-border: var(--dark-mode-action-sub-emphasis-border);
-    --color-action-sub-emphasis-foreground: var(--dark-mode-action-sub-emphasis-foreground);
-    --color-action-subtle-background: var(--dark-mode-action-subtle-background);
-    --color-action-subtle-border: var(--dark-mode-action-subtle-border);
-    --color-action-subtle-foreground: var(--dark-mode-action-subtle-foreground);
-    --color-action-utility-background: var(--dark-mode-action-utility-background);
-    --color-action-utility-border: var(--dark-mode-action-utility-border);
-    --color-action-utility-foreground: var(--dark-mode-action-utility-foreground);
-    --color-common-backdrop: var(--dark-mode-common-backdrop);
-    --color-common-heavy-divider: var(--dark-mode-common-heavy-divider);
-    --color-common-navigation-bar: var(--dark-mode-common-navigation-bar);
-    --color-common-scrim: var(--dark-mode-common-backdrop);
-    --color-common-shadow: var(--dark-mode-common-shadow);
-    --color-common-shimmer: var(--dark-mode-common-shimmer);
-    --color-content-default: var(--dark-mode-content-default);
-    --color-content-emphasis: var(--dark-mode-content-emphasis);
-    --color-content-link: var(--dark-mode-content-link);
-    --color-content-muted: var(--dark-mode-content-muted);
-    --color-none: var(--dark-mode-none);
-    --color-over-media-0: var(--dark-mode-over-media-0);
-    --color-over-media-100: var(--dark-mode-over-media-100);
-    --color-over-media-200: var(--dark-mode-over-media-200);
-    --color-over-media-300: var(--dark-mode-over-media-300);
-    --color-selection-end: var(--dark-mode-selection-end);
-    --color-selection-start: var(--dark-mode-selection-start);
-    --color-shift-100: var(--dark-mode-shift-100);
-    --color-shift-200: var(--dark-mode-shift-200);
-    --color-shift-300: var(--dark-mode-shift-300);
-    --color-shift-400: var(--dark-mode-shift-400);
-    --color-state-hover: var(--dark-mode-state-hover);
-    --color-state-idle: var(--dark-mode-state-idle);
-    --color-state-press: var(--dark-mode-state-press);
-    --color-stroke-default: var(--dark-mode-stroke-default);
-    --color-stroke-emphasis: var(--dark-mode-stroke-emphasis);
-    --color-stroke-muted: var(--dark-mode-stroke-muted);
-    --color-surface-0: var(--dark-mode-surface-0);
-    --color-surface-100: var(--dark-mode-surface-100);
-    --color-surface-200: var(--dark-mode-surface-200);
-    --color-surface-300: var(--dark-mode-surface-300);
-    --color-system-alert: var(--dark-mode-system-alert);
-    --color-system-contrast: var(--dark-mode-system-contrast);
-    --color-system-emphasis: var(--dark-mode-system-emphasis);
-    --color-system-neutral: var(--dark-mode-system-neutral);
-    --color-system-success: var(--dark-mode-system-success);
-    --color-system-warning: var(--dark-mode-system-warning);
-    --config-color-mode-is-dark: true;
-    --config-color-mode-is-light: false;
-    --config-color-mode-name: Dark;
-    --inverse-action-alert-background: var(--light-mode-action-alert-background);
-    --inverse-action-alert-border: var(--light-mode-action-alert-border);
-    --inverse-action-alert-foreground: var(--light-mode-action-alert-foreground);
-    --inverse-action-emphasis-background: var(--light-mode-action-emphasis-background);
-    --inverse-action-emphasis-border: var(--light-mode-action-emphasis-border);
-    --inverse-action-emphasis-foreground: var(--light-mode-action-emphasis-foreground);
-    --inverse-action-link-background: var(--light-mode-action-link-background);
-    --inverse-action-link-border: var(--light-mode-action-link-border);
-    --inverse-action-link-foreground: var(--light-mode-action-link-foreground);
-    --inverse-action-over-media-background: var(--light-mode-action-over-media-background);
-    --inverse-action-over-media-border: var(--light-mode-action-over-media-border);
-    --inverse-action-over-media-foreground: var(--light-mode-action-over-media-foreground);
-    --inverse-action-soft-emphasis-background: var(--light-mode-action-soft-emphasis-background);
-    --inverse-action-soft-emphasis-border: var(--light-mode-action-soft-emphasis-border);
-    --inverse-action-soft-emphasis-foreground: var(--light-mode-action-soft-emphasis-foreground);
-    --inverse-action-standard-background: var(--light-mode-action-standard-background);
-    --inverse-action-standard-border: var(--light-mode-action-standard-border);
-    --inverse-action-standard-foreground: var(--light-mode-action-standard-foreground);
-    --inverse-action-sub-emphasis-background: var(--light-mode-action-sub-emphasis-background);
-    --inverse-action-sub-emphasis-border: var(--light-mode-action-sub-emphasis-border);
-    --inverse-action-sub-emphasis-foreground: var(--light-mode-action-sub-emphasis-foreground);
-    --inverse-action-subtle-background: var(--light-mode-action-subtle-background);
-    --inverse-action-subtle-border: var(--light-mode-action-subtle-border);
-    --inverse-action-subtle-foreground: var(--light-mode-action-subtle-foreground);
-    --inverse-action-utility-background: var(--light-mode-action-utility-background);
-    --inverse-action-utility-border: var(--light-mode-action-utility-border);
-    --inverse-action-utility-foreground: var(--light-mode-action-utility-foreground);
-    --inverse-common-backdrop: var(--light-mode-common-backdrop);
-    --inverse-common-heavy-divider: var(--light-mode-common-heavy-divider);
-    --inverse-common-navigation-bar: var(--light-mode-common-navigation-bar);
-    --inverse-common-scrim: var(--light-mode-common-backdrop);
-    --inverse-common-shadow: var(--light-mode-common-shadow);
-    --inverse-common-shimmer: var(--light-mode-common-shimmer);
-    --inverse-content-default: var(--light-mode-content-default);
-    --inverse-content-emphasis: var(--light-mode-content-emphasis);
-    --inverse-content-link: var(--light-mode-content-link);
-    --inverse-content-muted: var(--light-mode-content-muted);
-    --inverse-none: var(--light-mode-none);
-    --inverse-over-media-0: var(--light-mode-over-media-0);
-    --inverse-over-media-100: var(--light-mode-over-media-100);
-    --inverse-over-media-200: var(--light-mode-over-media-200);
-    --inverse-over-media-300: var(--light-mode-over-media-300);
-    --inverse-selection-end: var(--light-mode-selection-end);
-    --inverse-selection-start: var(--light-mode-selection-start);
-    --inverse-shift-100: var(--light-mode-shift-100);
-    --inverse-shift-200: var(--light-mode-shift-200);
-    --inverse-shift-300: var(--light-mode-shift-300);
-    --inverse-shift-400: var(--light-mode-shift-400);
-    --inverse-state-hover: var(--light-mode-state-hover);
-    --inverse-state-idle: var(--light-mode-state-idle);
-    --inverse-state-press: var(--light-mode-state-press);
-    --inverse-stroke-default: var(--light-mode-stroke-default);
-    --inverse-stroke-emphasis: var(--light-mode-stroke-emphasis);
-    --inverse-stroke-muted: var(--light-mode-stroke-muted);
-    --inverse-surface-0: var(--light-mode-surface-0);
-    --inverse-surface-100: var(--light-mode-surface-100);
-    --inverse-surface-200: var(--light-mode-surface-200);
-    --inverse-surface-300: var(--light-mode-surface-300);
-    --inverse-system-alert: var(--light-mode-system-alert);
-    --inverse-system-contrast: var(--light-mode-system-contrast);
-    --inverse-system-emphasis: var(--light-mode-system-emphasis);
-    --inverse-system-neutral: var(--light-mode-system-neutral);
-    --inverse-system-success: var(--light-mode-system-success);
-    --inverse-system-warning: var(--light-mode-system-warning);
-  }
+  --color-action-alert-background: light-dark(var(--light-mode-action-alert-background), var(--dark-mode-action-alert-background));
+  --inverse-action-alert-background: light-dark(var(--dark-mode-action-alert-background), var(--light-mode-action-alert-background));
+  --color-action-alert-border: light-dark(var(--light-mode-action-alert-border), var(--dark-mode-action-alert-border));
+  --inverse-action-alert-border: light-dark(var(--dark-mode-action-alert-border), var(--light-mode-action-alert-border));
+  --color-action-alert-foreground: light-dark(var(--light-mode-action-alert-foreground), var(--dark-mode-action-alert-foreground));
+  --inverse-action-alert-foreground: light-dark(var(--dark-mode-action-alert-foreground), var(--light-mode-action-alert-foreground));
+  --color-action-emphasis-background: light-dark(var(--light-mode-action-emphasis-background), var(--dark-mode-action-emphasis-background));
+  --inverse-action-emphasis-background: light-dark(var(--dark-mode-action-emphasis-background), var(--light-mode-action-emphasis-background));
+  --color-action-emphasis-border: light-dark(var(--light-mode-action-emphasis-border), var(--dark-mode-action-emphasis-border));
+  --inverse-action-emphasis-border: light-dark(var(--dark-mode-action-emphasis-border), var(--light-mode-action-emphasis-border));
+  --color-action-emphasis-foreground: light-dark(var(--light-mode-action-emphasis-foreground), var(--dark-mode-action-emphasis-foreground));
+  --inverse-action-emphasis-foreground: light-dark(var(--dark-mode-action-emphasis-foreground), var(--light-mode-action-emphasis-foreground));
+  --color-action-link-background: light-dark(var(--light-mode-action-link-background), var(--dark-mode-action-link-background));
+  --inverse-action-link-background: light-dark(var(--dark-mode-action-link-background), var(--light-mode-action-link-background));
+  --color-action-link-border: light-dark(var(--light-mode-action-link-border), var(--dark-mode-action-link-border));
+  --inverse-action-link-border: light-dark(var(--dark-mode-action-link-border), var(--light-mode-action-link-border));
+  --color-action-link-foreground: light-dark(var(--light-mode-action-link-foreground), var(--dark-mode-action-link-foreground));
+  --inverse-action-link-foreground: light-dark(var(--dark-mode-action-link-foreground), var(--light-mode-action-link-foreground));
+  --color-action-over-media-background: light-dark(var(--light-mode-action-over-media-background), var(--dark-mode-action-over-media-background));
+  --inverse-action-over-media-background: light-dark(var(--dark-mode-action-over-media-background), var(--light-mode-action-over-media-background));
+  --color-action-over-media-border: light-dark(var(--light-mode-action-over-media-border), var(--dark-mode-action-over-media-border));
+  --inverse-action-over-media-border: light-dark(var(--dark-mode-action-over-media-border), var(--light-mode-action-over-media-border));
+  --color-action-over-media-foreground: light-dark(var(--light-mode-action-over-media-foreground), var(--dark-mode-action-over-media-foreground));
+  --inverse-action-over-media-foreground: light-dark(var(--dark-mode-action-over-media-foreground), var(--light-mode-action-over-media-foreground));
+  --color-action-soft-emphasis-background: light-dark(var(--light-mode-action-soft-emphasis-background), var(--dark-mode-action-soft-emphasis-background));
+  --inverse-action-soft-emphasis-background: light-dark(var(--dark-mode-action-soft-emphasis-background), var(--light-mode-action-soft-emphasis-background));
+  --color-action-soft-emphasis-border: light-dark(var(--light-mode-action-soft-emphasis-border), var(--dark-mode-action-soft-emphasis-border));
+  --inverse-action-soft-emphasis-border: light-dark(var(--dark-mode-action-soft-emphasis-border), var(--light-mode-action-soft-emphasis-border));
+  --color-action-soft-emphasis-foreground: light-dark(var(--light-mode-action-soft-emphasis-foreground), var(--dark-mode-action-soft-emphasis-foreground));
+  --inverse-action-soft-emphasis-foreground: light-dark(var(--dark-mode-action-soft-emphasis-foreground), var(--light-mode-action-soft-emphasis-foreground));
+  --color-action-standard-background: light-dark(var(--light-mode-action-standard-background), var(--dark-mode-action-standard-background));
+  --inverse-action-standard-background: light-dark(var(--dark-mode-action-standard-background), var(--light-mode-action-standard-background));
+  --color-action-standard-border: light-dark(var(--light-mode-action-standard-border), var(--dark-mode-action-standard-border));
+  --inverse-action-standard-border: light-dark(var(--dark-mode-action-standard-border), var(--light-mode-action-standard-border));
+  --color-action-standard-foreground: light-dark(var(--light-mode-action-standard-foreground), var(--dark-mode-action-standard-foreground));
+  --inverse-action-standard-foreground: light-dark(var(--dark-mode-action-standard-foreground), var(--light-mode-action-standard-foreground));
+  --color-action-sub-emphasis-background: light-dark(var(--light-mode-action-sub-emphasis-background), var(--dark-mode-action-sub-emphasis-background));
+  --inverse-action-sub-emphasis-background: light-dark(var(--dark-mode-action-sub-emphasis-background), var(--light-mode-action-sub-emphasis-background));
+  --color-action-sub-emphasis-border: light-dark(var(--light-mode-action-sub-emphasis-border), var(--dark-mode-action-sub-emphasis-border));
+  --inverse-action-sub-emphasis-border: light-dark(var(--dark-mode-action-sub-emphasis-border), var(--light-mode-action-sub-emphasis-border));
+  --color-action-sub-emphasis-foreground: light-dark(var(--light-mode-action-sub-emphasis-foreground), var(--dark-mode-action-sub-emphasis-foreground));
+  --inverse-action-sub-emphasis-foreground: light-dark(var(--dark-mode-action-sub-emphasis-foreground), var(--light-mode-action-sub-emphasis-foreground));
+  --color-action-subtle-background: light-dark(var(--light-mode-action-subtle-background), var(--dark-mode-action-subtle-background));
+  --inverse-action-subtle-background: light-dark(var(--dark-mode-action-subtle-background), var(--light-mode-action-subtle-background));
+  --color-action-subtle-border: light-dark(var(--light-mode-action-subtle-border), var(--dark-mode-action-subtle-border));
+  --inverse-action-subtle-border: light-dark(var(--dark-mode-action-subtle-border), var(--light-mode-action-subtle-border));
+  --color-action-subtle-foreground: light-dark(var(--light-mode-action-subtle-foreground), var(--dark-mode-action-subtle-foreground));
+  --inverse-action-subtle-foreground: light-dark(var(--dark-mode-action-subtle-foreground), var(--light-mode-action-subtle-foreground));
+  --color-action-utility-background: light-dark(var(--light-mode-action-utility-background), var(--dark-mode-action-utility-background));
+  --inverse-action-utility-background: light-dark(var(--dark-mode-action-utility-background), var(--light-mode-action-utility-background));
+  --color-action-utility-border: light-dark(var(--light-mode-action-utility-border), var(--dark-mode-action-utility-border));
+  --inverse-action-utility-border: light-dark(var(--dark-mode-action-utility-border), var(--light-mode-action-utility-border));
+  --color-action-utility-foreground: light-dark(var(--light-mode-action-utility-foreground), var(--dark-mode-action-utility-foreground));
+  --inverse-action-utility-foreground: light-dark(var(--dark-mode-action-utility-foreground), var(--light-mode-action-utility-foreground));
+  --color-common-backdrop: light-dark(var(--light-mode-common-backdrop), var(--dark-mode-common-backdrop));
+  --inverse-common-backdrop: light-dark(var(--dark-mode-common-backdrop), var(--light-mode-common-backdrop));
+  --color-common-heavy-divider: light-dark(var(--light-mode-common-heavy-divider), var(--dark-mode-common-heavy-divider));
+  --inverse-common-heavy-divider: light-dark(var(--dark-mode-common-heavy-divider), var(--light-mode-common-heavy-divider));
+  --color-common-navigation-bar: light-dark(var(--light-mode-common-navigation-bar), var(--dark-mode-common-navigation-bar));
+  --inverse-common-navigation-bar: light-dark(var(--dark-mode-common-navigation-bar), var(--light-mode-common-navigation-bar));
+  --color-common-scrim: light-dark(var(--light-mode-common-scrim), var(--dark-mode-common-scrim));
+  --inverse-common-scrim: light-dark(var(--dark-mode-common-scrim), var(--light-mode-common-scrim));
+  --color-common-shadow: light-dark(var(--light-mode-common-shadow), var(--dark-mode-common-shadow));
+  --inverse-common-shadow: light-dark(var(--dark-mode-common-shadow), var(--light-mode-common-shadow));
+  --color-common-shimmer: light-dark(var(--light-mode-common-shimmer), var(--dark-mode-common-shimmer));
+  --inverse-common-shimmer: light-dark(var(--dark-mode-common-shimmer), var(--light-mode-common-shimmer));
+  --color-content-default: light-dark(var(--light-mode-content-default), var(--dark-mode-content-default));
+  --inverse-content-default: light-dark(var(--dark-mode-content-default), var(--light-mode-content-default));
+  --color-content-emphasis: light-dark(var(--light-mode-content-emphasis), var(--dark-mode-content-emphasis));
+  --inverse-content-emphasis: light-dark(var(--dark-mode-content-emphasis), var(--light-mode-content-emphasis));
+  --color-content-link: light-dark(var(--light-mode-content-link), var(--dark-mode-content-link));
+  --inverse-content-link: light-dark(var(--dark-mode-content-link), var(--light-mode-content-link));
+  --color-content-muted: light-dark(var(--light-mode-content-muted), var(--dark-mode-content-muted));
+  --inverse-content-muted: light-dark(var(--dark-mode-content-muted), var(--light-mode-content-muted));
+  --color-none: light-dark(var(--light-mode-none), var(--dark-mode-none));
+  --inverse-none: light-dark(var(--dark-mode-none), var(--light-mode-none));
+  --color-over-media-0: light-dark(var(--light-mode-over-media-0), var(--dark-mode-over-media-0));
+  --inverse-over-media-0: light-dark(var(--dark-mode-over-media-0), var(--light-mode-over-media-0));
+  --color-over-media-100: light-dark(var(--light-mode-over-media-100), var(--dark-mode-over-media-100));
+  --inverse-over-media-100: light-dark(var(--dark-mode-over-media-100), var(--light-mode-over-media-100));
+  --color-over-media-200: light-dark(var(--light-mode-over-media-200), var(--dark-mode-over-media-200));
+  --inverse-over-media-200: light-dark(var(--dark-mode-over-media-200), var(--light-mode-over-media-200));
+  --color-over-media-300: light-dark(var(--light-mode-over-media-300), var(--dark-mode-over-media-300));
+  --inverse-over-media-300: light-dark(var(--dark-mode-over-media-300), var(--light-mode-over-media-300));
+  --color-selection-end: light-dark(var(--light-mode-selection-end), var(--dark-mode-selection-end));
+  --inverse-selection-end: light-dark(var(--dark-mode-selection-end), var(--light-mode-selection-end));
+  --color-selection-start: light-dark(var(--light-mode-selection-start), var(--dark-mode-selection-start));
+  --inverse-selection-start: light-dark(var(--dark-mode-selection-start), var(--light-mode-selection-start));
+  --color-shift-100: light-dark(var(--light-mode-shift-100), var(--dark-mode-shift-100));
+  --inverse-shift-100: light-dark(var(--dark-mode-shift-100), var(--light-mode-shift-100));
+  --color-shift-200: light-dark(var(--light-mode-shift-200), var(--dark-mode-shift-200));
+  --inverse-shift-200: light-dark(var(--dark-mode-shift-200), var(--light-mode-shift-200));
+  --color-shift-300: light-dark(var(--light-mode-shift-300), var(--dark-mode-shift-300));
+  --inverse-shift-300: light-dark(var(--dark-mode-shift-300), var(--light-mode-shift-300));
+  --color-shift-400: light-dark(var(--light-mode-shift-400), var(--dark-mode-shift-400));
+  --inverse-shift-400: light-dark(var(--dark-mode-shift-400), var(--light-mode-shift-400));
+  --color-state-hover: light-dark(var(--light-mode-state-hover), var(--dark-mode-state-hover));
+  --inverse-state-hover: light-dark(var(--dark-mode-state-hover), var(--light-mode-state-hover));
+  --color-state-idle: light-dark(var(--light-mode-state-idle), var(--dark-mode-state-idle));
+  --inverse-state-idle: light-dark(var(--dark-mode-state-idle), var(--light-mode-state-idle));
+  --color-state-press: light-dark(var(--light-mode-state-press), var(--dark-mode-state-press));
+  --inverse-state-press: light-dark(var(--dark-mode-state-press), var(--light-mode-state-press));
+  --color-stroke-default: light-dark(var(--light-mode-stroke-default), var(--dark-mode-stroke-default));
+  --inverse-stroke-default: light-dark(var(--dark-mode-stroke-default), var(--light-mode-stroke-default));
+  --color-stroke-emphasis: light-dark(var(--light-mode-stroke-emphasis), var(--dark-mode-stroke-emphasis));
+  --inverse-stroke-emphasis: light-dark(var(--dark-mode-stroke-emphasis), var(--light-mode-stroke-emphasis));
+  --color-stroke-muted: light-dark(var(--light-mode-stroke-muted), var(--dark-mode-stroke-muted));
+  --inverse-stroke-muted: light-dark(var(--dark-mode-stroke-muted), var(--light-mode-stroke-muted));
+  --color-surface-0: light-dark(var(--light-mode-surface-0), var(--dark-mode-surface-0));
+  --inverse-surface-0: light-dark(var(--dark-mode-surface-0), var(--light-mode-surface-0));
+  --color-surface-100: light-dark(var(--light-mode-surface-100), var(--dark-mode-surface-100));
+  --inverse-surface-100: light-dark(var(--dark-mode-surface-100), var(--light-mode-surface-100));
+  --color-surface-200: light-dark(var(--light-mode-surface-200), var(--dark-mode-surface-200));
+  --inverse-surface-200: light-dark(var(--dark-mode-surface-200), var(--light-mode-surface-200));
+  --color-surface-300: light-dark(var(--light-mode-surface-300), var(--dark-mode-surface-300));
+  --inverse-surface-300: light-dark(var(--dark-mode-surface-300), var(--light-mode-surface-300));
+  --color-system-alert: light-dark(var(--light-mode-system-alert), var(--dark-mode-system-alert));
+  --inverse-system-alert: light-dark(var(--dark-mode-system-alert), var(--light-mode-system-alert));
+  --color-system-contrast: light-dark(var(--light-mode-system-contrast), var(--dark-mode-system-contrast));
+  --inverse-system-contrast: light-dark(var(--dark-mode-system-contrast), var(--light-mode-system-contrast));
+  --color-system-emphasis: light-dark(var(--light-mode-system-emphasis), var(--dark-mode-system-emphasis));
+  --inverse-system-emphasis: light-dark(var(--dark-mode-system-emphasis), var(--light-mode-system-emphasis));
+  --color-system-neutral: light-dark(var(--light-mode-system-neutral), var(--dark-mode-system-neutral));
+  --inverse-system-neutral: light-dark(var(--dark-mode-system-neutral), var(--light-mode-system-neutral));
+  --color-system-success: light-dark(var(--light-mode-system-success), var(--dark-mode-system-success));
+  --inverse-system-success: light-dark(var(--dark-mode-system-success), var(--light-mode-system-success));
+  --color-system-warning: light-dark(var(--light-mode-system-warning), var(--dark-mode-system-warning));
+  --inverse-system-warning: light-dark(var(--dark-mode-system-warning), var(--light-mode-system-warning));
 }
 .\!absolute {
   position: absolute !important;
@@ -1428,6 +1149,9 @@
 .right-\[8px\] {
   right: 8px;
 }
+.right-\[var\(--padding-medium\)\] {
+  right: var(--padding-medium);
+}
 .right-\[var\(--padding-xlarge\)\] {
   right: var(--padding-xlarge);
 }
@@ -1466,6 +1190,9 @@
 }
 .top-\[8px\] {
   top: 8px;
+}
+.top-\[var\(--padding-medium\)\] {
+  top: var(--padding-medium);
 }
 .top-\[var\(--padding-xlarge\)\] {
   top: var(--padding-xlarge);
@@ -1557,6 +1284,10 @@
 .margin-y-\[6px\] {
   margin-top: 6px;
   margin-bottom: 6px;
+}
+.margin-y-\[var\(--gap-medium\)\] {
+  margin-top: var(--gap-medium);
+  margin-bottom: var(--gap-medium);
 }
 .margin-y-medium {
   margin-top: var(--margin-medium);
@@ -2032,9 +1763,6 @@
 .grow-1 {
   flex-grow: 1;
 }
-.grow-2 {
-  flex-grow: 2;
-}
 .grow-4 {
   flex-grow: 4;
 }
@@ -2055,6 +1783,12 @@
 }
 .basis-\[220px\] {
   flex-basis: 220px;
+}
+.basis-\[240px\] {
+  flex-basis: 240px;
+}
+.basis-\[320px\] {
+  flex-basis: 320px;
 }
 .basis-auto {
   flex-basis: auto;
@@ -2082,10 +1816,6 @@
 .\!size-800 {
   width: var(--size-800) !important;
   height: var(--size-800) !important;
-}
-.size-0 {
-  width: var(--size-0);
-  height: var(--size-0);
 }
 .size-100 {
   width: var(--size-100);
@@ -2567,11 +2297,14 @@
 .max-height-\[calc\(\(var\(--size-600\)\+var\(--gap-medium\)\)\*15-var\(--gap-medium\)\)\] {
   max-height: calc((var(--size-600) + var(--gap-medium)) * 15 - var(--gap-medium));
 }
+.max-height-\[calc\(var\(--size-400\)\*3\+var\(--gap-xsmall\)\*2\)\] {
+  max-height: calc(var(--size-400) * 3 + var(--gap-xsmall) * 2);
+}
+.max-height-\[calc\(var\(--size-500\)\*3\+var\(--gap-small\)\*2\)\] {
+  max-height: calc(var(--size-500) * 3 + var(--gap-small) * 2);
+}
 .max-height-\[calc\(var\(--size-600\)\*3\+var\(--gap-small\)\*2\)\] {
   max-height: calc(var(--size-600) * 3 + var(--gap-small) * 2);
-}
-.max-height-\[calc\(var\(--size-600\)\*3\+var\(--gap-xsmall\)\*2\)\] {
-  max-height: calc(var(--size-600) * 3 + var(--gap-xsmall) * 2);
 }
 .max-height-\[calc\(var\(--size-800\)\*3\+var\(--gap-small\)\*2\)\] {
   max-height: calc(var(--size-800) * 3 + var(--gap-small) * 2);
@@ -2759,8 +2492,14 @@
 .max-width-\[calc\(var\(--size-100\)\*50\)\] {
   max-width: calc(var(--size-100) * 50);
 }
+.max-width-\[min\(300px\2c calc\(100vw-32px\)\2c var\(--radix-tooltip-content-available-width\)\)\] {
+  max-width: min(300px, calc(100vw - 32px), var(--radix-tooltip-content-available-width));
+}
 .max-width-\[min\(300px\2c var\(--radix-tooltip-content-available-width\)\)\] {
   max-width: min(300px, var(--radix-tooltip-content-available-width));
+}
+.max-width-\[min\(320px\2c 90vw\)\] {
+  max-width: min(320px, 90vw);
 }
 .max-width-\[var\(--radix-popover-content-available-width\)\] {
   max-width: var(--radix-popover-content-available-width);
@@ -3105,9 +2844,6 @@
 }
 .width-200 {
   width: var(--size-200);
-}
-.width-2100 {
-  width: var(--size-2100);
 }
 .width-2200 {
   width: var(--size-2200);
@@ -3858,6 +3594,9 @@
 .padding-right-\[var\(--size-250\)\] {
   padding-right: var(--size-250);
 }
+.padding-right-\[var\(--size-900\)\] {
+  padding-right: var(--size-900);
+}
 .padding-right-large {
   padding-right: var(--padding-large);
 }
@@ -4028,6 +3767,10 @@
   -webkit-text-decoration-skip: ink;
           text-decoration-skip-ink: auto;
 }
+.line-through {
+  -webkit-text-decoration-line: line-through;
+          text-decoration-line: line-through;
+}
 .uppercase {
   text-transform: uppercase;
 }
@@ -4081,6 +3824,9 @@
 }
 .content-\[var\(--inverse-surface-0\)\] {
   color: var(--inverse-surface-0);
+}
+.content-\[var\(--light-mode-content-emphasis\)\] {
+  color: var(--light-mode-content-emphasis);
 }
 .content-action-alert {
   color: var(--color-action-alert-foreground);
@@ -4226,6 +3972,9 @@
 .bg-\[var\(--fui-future-alpha-color-system-progress\)\] {
   background-color: var(--fui-future-alpha-color-system-progress);
 }
+.bg-\[var\(--light-mode-over-media-0\)\] {
+  background-color: var(--light-mode-over-media-0);
+}
 .bg-action-alert {
   background-color: var(--color-action-alert-background);
 }
@@ -4342,6 +4091,9 @@
 }
 .opacity-\[50\%\] {
   opacity: 50%;
+}
+.\!cursor-help {
+  cursor: help !important;
 }
 .cursor-default {
   cursor: default;
@@ -5367,9 +5119,6 @@
 .\[filter\:invert\(1\)_brightness\(3\.5\)_contrast\(12\)\] {
   filter: invert(1) brightness(3.5) contrast(12);
 }
-.\[flex-direction\:column\] {
-  flex-direction: column;
-}
 .\[flex-grow\:1\] {
   flex-grow: 1;
 }
@@ -5481,11 +5230,14 @@
 .\[grid-template-columns\:1fr\] {
   grid-template-columns: 1fr;
 }
+.\[grid-template-columns\:1fr_1\.777fr_1\.777fr\] {
+  grid-template-columns: 1fr 1.777fr 1.777fr;
+}
 .\[grid-template-columns\:1fr_1fr\] {
   grid-template-columns: 1fr 1fr;
 }
-.\[grid-template-columns\:1fr_2fr\] {
-  grid-template-columns: 1fr 2fr;
+.\[grid-template-columns\:216px_minmax\(0\2c 1fr\)\] {
+  grid-template-columns: 216px minmax(0,1fr);
 }
 .\[grid-template-columns\:7fr_5fr\] {
   grid-template-columns: 7fr 5fr;
@@ -5526,6 +5278,9 @@
 .\[grid-template-columns\:repeat\(auto-fill\2c minmax\(min\(290px\2c 100\%\)\2c 1fr\)\)\] {
   grid-template-columns: repeat(auto-fill,minmax(min(290px, 100%),1fr));
 }
+.\[grid-template-columns\:repeat\(auto-fill\2c minmax\(min\(var\(--foundation-web-collection-grid-min-item-width\)\2c 100\%\)\2c 1fr\)\)\] {
+  grid-template-columns: repeat(auto-fill,minmax(min(var(--foundation-web-collection-grid-min-item-width), 100%),1fr));
+}
 .\[grid-template-columns\:repeat\(auto-fit\2c minmax\(200px\2c 1fr\)\)\] {
   grid-template-columns: repeat(auto-fit,minmax(200px,1fr));
 }
@@ -5546,9 +5301,6 @@
 }
 .\[height\:2px\] {
   height: 2px;
-}
-.\[height\:400px\] {
-  height: 400px;
 }
 .\[height\:50\%\] {
   height: 50%;
@@ -5617,6 +5369,9 @@
 .\[left\:var\(--license-hero-side-space\)\] {
   left: var(--license-hero-side-space);
 }
+.\[left\:var\(--padding-medium\)\] {
+  left: var(--padding-medium);
+}
 .\[letter-spacing\:-0\.01em\] {
   letter-spacing: -0.01em;
 }
@@ -5637,6 +5392,9 @@
 }
 .\[line-height\:clamp\(36px\2c 4\.8vw\2c 48px\)\] {
   line-height: clamp(36px, 4.8vw, 48px);
+}
+.\[line-height\:var\(--line-height-140\)\] {
+  line-height: var(--line-height-140);
 }
 .\[list-style-position\:inside\] {
   list-style-position: inside;
@@ -5682,6 +5440,9 @@
 }
 .\[margin-left\:6px\] {
   margin-left: 6px;
+}
+.\[margin-left\:var\(--gap-small\)\] {
+  margin-left: var(--gap-small);
 }
 .\[margin-right\:5px\] {
   margin-right: 5px;
@@ -5830,9 +5591,6 @@
 .\[min-width\:140px\] {
   min-width: 140px;
 }
-.\[min-width\:180px\] {
-  min-width: 180px;
-}
 .\[min-width\:184px\] {
   min-width: 184px;
 }
@@ -5967,6 +5725,9 @@
 }
 .\[resize\:none\] {
   resize: none;
+}
+.\[resize\:vertical\] {
+  resize: vertical;
 }
 .\[right\:0\] {
   right: 0;
@@ -6288,79 +6049,60 @@
 }
 
 /* Studio WebView background colors. Studio applies the "studio-webview" class
-   to the root HTML element of WebViews, and either "light-theme" or "dark-theme"
-   depending on the user's theme settings. This needs to be done in global CSS so
-   that it applies during the initial SSR/SSG render to prevent a flash of
-   incorrect background color.
+   to the root HTML element of WebViews and one of the Tailwind color mode classes.
+   This needs to be done in global CSS so that it applies during the initial SSR/SSG render
+   to prevent a flash of incorrect background color.
 */
-html.studio-webview.light-theme,
-.studio-webview.light-theme body {
-  background-color: #fff;
+html.studio-webview,
+.studio-webview body {
+  background-color: light-dark(#fff, #191a1f);
 }
-
-html.studio-webview.dark-theme,
-.studio-webview.dark-theme body {
-  background-color: #191a1f;
-}
-
 .placeholder\:text-body-large::placeholder {
   font: var(--typography-body-large-font);
   letter-spacing: var(--typography-body-large-letter-spacing);
 }
-
 .placeholder\:text-body-medium::placeholder {
   font: var(--typography-body-medium-font);
   letter-spacing: var(--typography-body-medium-letter-spacing);
 }
-
 .placeholder\:text-body-small::placeholder {
   font: var(--typography-body-small-font);
   letter-spacing: var(--typography-body-small-letter-spacing);
 }
-
 .placeholder\:content-muted::placeholder {
   color: var(--color-content-muted);
 }
-
 .before\:absolute::before {
   content: var(--tw-content);
   position: absolute;
 }
-
 .before\:\[content\:\'\'\]::before {
   content: '';
 }
-
 .before\:\[height\:var\(--annotation-icon-size\)\]::before {
   content: var(--tw-content);
   height: var(--annotation-icon-size);
 }
-
 .before\:\[left\:calc\(-1\*var\(--annotation-hit-box-extension\)\)\]::before {
   content: var(--tw-content);
   left: calc(-1 * var(--annotation-hit-box-extension));
 }
-
 .before\:\[width\:var\(--annotation-hit-box-extension\)\]::before {
   content: var(--tw-content);
   width: var(--annotation-hit-box-extension);
 }
-
 .after\:absolute::after {
   content: var(--tw-content);
   position: absolute;
 }
-
 .after\:inset-\[0\]::after {
   content: var(--tw-content);
   inset: 0;
 }
-
 .after\:pointer-events-none::after {
   content: var(--tw-content);
   pointer-events: none;
 }
-
 .after\:transition-colors::after {
   content: var(--tw-content);
   transition-property: color, background-color, border-color, fill, stroke, -webkit-text-decoration-color;
@@ -6369,418 +6111,321 @@ html.studio-webview.dark-theme,
   transition-timing-function: var(--ease-linear);
   transition-duration: var(--time-100);
 }
-
 .after\:\[content\:\'\'\]::after {
   content: '';
 }
-
 .after\:\[height\:var\(--annotation-hit-box-extension\)\]::after {
   content: var(--tw-content);
   height: var(--annotation-hit-box-extension);
 }
-
 .after\:\[top\:calc\(-1\*var\(--annotation-hit-box-extension\)\)\]::after {
   content: var(--tw-content);
   top: calc(-1 * var(--annotation-hit-box-extension));
 }
-
 .after\:\[width\:var\(--annotation-icon-size\)\]::after {
   content: var(--tw-content);
   width: var(--annotation-icon-size);
 }
-
 .last\:stroke-none:last-child {
   border-style: solid;
   border-width: var(--stroke-none);
   box-sizing: border-box;
 }
-
 .last\:\[border-bottom\:none\]:last-child {
   border-bottom: none;
 }
-
 .focus-within\:stroke-system-alert:focus-within {
   border-color: var(--color-system-alert);
 }
-
 .focus-within\:stroke-system-emphasis:focus-within {
   border-color: var(--color-system-emphasis);
 }
-
 .focus-within\:outline-focus:focus-within {
   outline: var(--stroke-thicker) solid var(--color-selection-start);
   outline-offset: var(--stroke-thicker);
 }
-
 .focus-within\:opacity-\[1\]:focus-within {
   opacity: 1;
 }
-
 .hover\:underline:hover {
   -webkit-text-decoration-line: underline;
           text-decoration-line: underline;
   -webkit-text-decoration-skip-ink: none;
           text-decoration-skip-ink: none;
 }
-
 .hover\:\!content-default:hover {
   color: var(--color-content-default) !important;
 }
-
 .hover\:\!content-emphasis:hover {
   color: var(--color-content-emphasis) !important;
 }
-
 .hover\:content-default:hover {
   color: var(--color-content-default);
 }
-
 .hover\:content-emphasis:hover {
   color: var(--color-content-emphasis);
 }
-
 .hover\:content-link:hover {
   color: var(--color-content-link);
 }
-
 .hover\:\!bg-shift-100:hover {
   background-color: var(--color-shift-100) !important;
 }
-
 .hover\:bg-\[var\(--color-state-hover\)\]:hover {
   background-color: var(--color-state-hover);
 }
-
 .hover\:bg-none:hover {
   background-color: var(--color-none);
 }
-
 .hover\:bg-shift-100:hover {
   background-color: var(--color-shift-100);
 }
-
 .hover\:bg-shift-200:hover {
   background-color: var(--color-shift-200);
 }
-
 .hover\:bg-shift-300:hover {
   background-color: var(--color-shift-300);
 }
-
 .hover\:bg-surface-200:hover {
   background-color: var(--color-surface-200);
 }
-
 .hover\:bg-surface-300:hover {
   background-color: var(--color-surface-300);
 }
-
 .hover\:opacity-\[1\]:hover {
   opacity: 1;
 }
-
 .hover\:cursor-pointer:hover {
   cursor: pointer;
 }
-
 .hover\:\[background-image\:linear-gradient\(var\(--color-state-hover\)\2c var\(--color-state-hover\)\)\]:hover {
   background-image: linear-gradient(var(--color-state-hover),var(--color-state-hover));
 }
-
 .hover\:\[opacity\:0\.8\]:hover {
   opacity: 0.8;
 }
-
 .hover\:\!\[opacity\:1\]:hover {
   opacity: 1 !important;
 }
-
 .hover\:\[text-decoration\:none\]:hover {
   text-decoration: none;
 }
-
 .hover\:\[text-decoration\:underline\]:hover {
   text-decoration: underline;
 }
-
 .hover\:after\:bg-\[color-mix\(in_srgb\2c currentColor_18\%\2c transparent\)\]:hover::after {
   content: var(--tw-content);
   background-color: color-mix(in srgb,currentColor 18%,transparent);
 }
-
 .focus\:outline-focus:focus {
   outline: var(--stroke-thicker) solid var(--color-selection-start);
   outline-offset: var(--stroke-thicker);
 }
-
 .focus-visible\:block:focus-visible {
   display: block;
 }
-
 .focus-visible\:outline-focus:focus-visible {
   outline: var(--stroke-thicker) solid var(--color-selection-start);
   outline-offset: var(--stroke-thicker);
 }
-
 .focus-visible\:\!outline-none:focus-visible {
   outline: var(--stroke-none) solid var(--color-none) !important;
 }
-
 .focus-visible\:underline:focus-visible {
   -webkit-text-decoration-line: underline;
           text-decoration-line: underline;
   -webkit-text-decoration-skip-ink: none;
           text-decoration-skip-ink: none;
 }
-
 .focus-visible\:bg-surface-200:focus-visible {
   background-color: var(--color-surface-200);
 }
-
 .focus-visible\:\[outline-color\:var\(--color-system-emphasis\)\]:focus-visible {
   outline-color: var(--color-system-emphasis);
 }
-
 .focus-visible\:\[outline-offset\:calc\(var\(--stroke-thicker\)\*-1\)\]:focus-visible {
   outline-offset: calc(var(--stroke-thicker) * -1);
 }
-
 .focus-visible\:\[outline-style\:solid\]:focus-visible {
   outline-style: solid;
 }
-
 .focus-visible\:\[outline-width\:var\(--stroke-standard\)\]:focus-visible {
   outline-width: var(--stroke-standard);
 }
-
 .focus-visible\:after\:bg-\[color-mix\(in_srgb\2c currentColor_18\%\2c transparent\)\]:focus-visible::after {
   content: var(--tw-content);
   background-color: color-mix(in srgb,currentColor 18%,transparent);
 }
-
 .focus-visible\:hover\:outline-none:hover:focus-visible {
   outline: var(--stroke-none) solid var(--color-none);
 }
-
 .active\:bg-none:active {
   background-color: var(--color-none);
 }
-
 .active\:bg-shift-300:active {
   background-color: var(--color-shift-300);
 }
-
 .active\:bg-surface-300:active {
   background-color: var(--color-surface-300);
 }
-
 .active\:\[background-image\:linear-gradient\(var\(--color-state-press\)\2c var\(--color-state-press\)\)\]:active {
   background-image: linear-gradient(var(--color-state-press),var(--color-state-press));
 }
-
 .enabled\:cursor-pointer:enabled {
   cursor: pointer;
 }
-
 .disabled\:outline-none:disabled {
   outline: var(--stroke-none) solid var(--color-none);
 }
-
 .disabled\:cursor-default:disabled {
   cursor: default;
 }
-
 .disabled\:cursor-not-allowed:disabled {
   cursor: not-allowed;
 }
-
 .group\/timeline-item:first-child .group-first\/timeline-item\:invisible {
   visibility: hidden;
 }
-
 .group\/timeline-item:last-child .group-last\/timeline-item\:invisible {
   visibility: hidden;
 }
-
 .group\/interactable:focus-within .group-focus-within\/interactable\:visible {
   visibility: visible;
 }
-
 .group:focus-within .group-focus-within\:visible {
   visibility: visible;
 }
-
 .group\/interactable:hover .group-hover\/interactable\:visible {
   visibility: visible;
 }
-
 .group\/row:hover .group-hover\/row\:visible {
   visibility: visible;
 }
-
 .group:hover .group-hover\:visible {
   visibility: visible;
 }
-
 .group\/category-row:hover .group-hover\/category-row\:invisible {
   visibility: hidden;
 }
-
 .group\/category-row:hover .group-hover\/category-row\:flex {
   display: flex;
 }
-
 .group:hover .group-hover\:underline {
   -webkit-text-decoration-line: underline;
           text-decoration-line: underline;
   -webkit-text-decoration-skip-ink: none;
           text-decoration-skip-ink: none;
 }
-
 .group:hover .group-hover\:\!content-default {
   color: var(--color-content-default) !important;
 }
-
 .group\/card:hover .group-hover\/card\:bg-\[var\(--color-state-hover\)\] {
   background-color: var(--color-state-hover);
 }
-
 .group\/collectible-tile:hover .group-hover\/collectible-tile\:bg-shift-200 {
   background-color: var(--color-shift-200);
 }
-
 .group\/interactable:hover .group-hover\/interactable\:bg-\[var\(--color-state-hover\)\] {
   background-color: var(--color-state-hover);
 }
-
 .group:hover .group-hover\:opacity-\[1\] {
   opacity: 1;
 }
-
 .group\/collectible-tile:hover .group-hover\/collectible-tile\:\[transform\:scale\(1\.05\)\] {
   transform: scale(1.05);
 }
-
 .group\/card:active .group-active\/card\:bg-\[var\(--color-state-press\)\] {
   background-color: var(--color-state-press);
 }
-
 .group\/interactable:active .group-active\/interactable\:bg-\[var\(--color-state-press\)\] {
   background-color: var(--color-state-press);
 }
-
 .group\/card:disabled .group-disabled\/card\:bg-none {
   background-color: var(--color-none);
 }
-
 .group\/interactable:disabled .group-disabled\/interactable\:bg-none {
   background-color: var(--color-none);
 }
-
 .data-\[state\=checked\]\:stroke-none[data-state="checked"] {
   border-style: solid;
   border-width: var(--stroke-none);
   box-sizing: border-box;
 }
-
 .data-\[state\=indeterminate\]\:stroke-none[data-state="indeterminate"] {
   border-style: solid;
   border-width: var(--stroke-none);
   box-sizing: border-box;
 }
-
 .data-\[state\=unchecked\]\:stroke-standard[data-state="unchecked"] {
   border-style: solid;
   border-width: var(--stroke-standard);
   box-sizing: border-box;
 }
-
 .data-\[state\=open\]\:stroke-system-emphasis[data-state="open"] {
   border-color: var(--color-system-emphasis);
 }
-
 .data-\[state\=active\]\:content-inverse-emphasis[data-state="active"] {
   color: var(--inverse-content-emphasis);
 }
-
 .data-\[state\=active\]\:bg-inverse-surface-0[data-state="active"] {
   background-color: var(--inverse-surface-0);
 }
-
 .data-\[state\=checked\]\:bg-\[var\(--inverse-content-emphasis\)\][data-state="checked"] {
   background-color: var(--inverse-content-emphasis);
 }
-
 .data-\[state\=checked\]\:bg-action-sub-emphasis[data-state="checked"] {
   background-color: var(--color-action-sub-emphasis-background);
 }
-
 .data-\[state\=checked\]\:bg-system-contrast[data-state="checked"] {
   background-color: var(--color-system-contrast);
 }
-
 .data-\[state\=inactive\]\:bg-\[var\(--color-state-hover\)\][data-state="inactive"] {
   background-color: var(--color-state-hover);
 }
-
 .data-\[state\=indeterminate\]\:bg-system-contrast[data-state="indeterminate"] {
   background-color: var(--color-system-contrast);
 }
-
 .data-\[state\=unchecked\]\:bg-\[var\(--color-content-emphasis\)\][data-state="unchecked"] {
   background-color: var(--color-content-emphasis);
 }
-
 .data-\[state\=unchecked\]\:bg-action-standard[data-state="unchecked"] {
   background-color: var(--color-action-standard-background);
 }
-
 .data-\[state\=unchecked\]\:bg-none[data-state="unchecked"] {
   background-color: var(--color-none);
 }
-
 .data-\[state\=checked\]\:icon-filled-check[data-state="checked"] {
   --svg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' width='32' height='32'%3E%3Cpath d='M24.0607 9.93934C23.4749 9.35355 22.5251 9.35355 21.9393 9.93934L13 18.8787L10.0607 15.9393C9.47487 15.3536 8.52513 15.3536 7.93934 15.9393C7.35355 16.5251 7.35355 17.4749 7.93934 18.0607L11.9393 22.0607C12.5251 22.6464 13.4749 22.6464 14.0607 22.0607L24.0607 12.0607C24.6464 11.4749 24.6464 10.5251 24.0607 9.93934Z' fill='black'/%3E%3C/svg%3E");
 }
-
 .data-\[state\=indeterminate\]\:icon-filled-minus[data-state="indeterminate"] {
   --svg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' width='32' height='32'%3E%3Cpath d='M23.5 14.5C24.3284 14.5 25 15.1716 25 16C25 16.8284 24.3284 17.5 23.5 17.5C13.0512 17.5 19.8215 17.5 8.5 17.5C7.67157 17.5 7 16.8284 7 16C7 15.1716 7.67157 14.5 8.5 14.5C19.1461 14.5 11.9213 14.5 23.5 14.5Z' fill='black'/%3E%3C/svg%3E");
 }
-
 .data-\[state\=unchecked\]\:\[border-color\:var\(--color-stroke-contrast-alpha\)\][data-state="unchecked"] {
   border-color: var(--color-stroke-contrast-alpha);
 }
-
 .group\/toggle[data-state="checked"] .group-data-\[state\=checked\]\/toggle\:fill {
   flex: 1 1 auto;
 }
-
 .group\/toggle[data-state="unchecked"] .group-data-\[state\=unchecked\]\/toggle\:fill {
   flex: 1 1 auto;
 }
-
 .group\/toggle[data-state="checked"] .group-data-\[state\=checked\]\/toggle\:size-0 {
   width: var(--size-0);
   height: var(--size-0);
 }
-
 .group\/toggle[data-state="unchecked"] .group-data-\[state\=unchecked\]\/toggle\:size-0 {
   width: var(--size-0);
   height: var(--size-0);
 }
-
 .group\/toggle[data-state="checked"] .group-data-\[state\=checked\]\/toggle\:opacity-\[1\] {
   opacity: 1;
 }
-
 .group\/toggle[data-state="unchecked"] .group-data-\[state\=unchecked\]\/toggle\:opacity-\[0\] {
   opacity: 0;
 }
-
 .group\/toggle[data-state="checked"] .group-data-\[state\=checked\]\/toggle\:\[transition-delay\:50ms\] {
   transition-delay: 50ms;
 }
-
 @media (prefers-reduced-motion: no-preference) {
   .motion-safe\:transition-opacity {
     transition-property: opacity;
@@ -6799,13 +6444,11 @@ html.studio-webview.dark-theme,
     transition-property: all;
   }
 }
-
 @media (prefers-reduced-motion: reduce) {
   .motion-reduce\:\[transition\:none\] {
     transition: none;
   }
 }
-
 @media not all and (min-width: 1141px) {
   .max-large\:padding-top-\[24px\] {
     padding-top: 24px;
@@ -6814,7 +6457,6 @@ html.studio-webview.dark-theme,
     display: none;
   }
 }
-
 @media (max-width: 1140.95px) {
   .max-\[1140\.95px\]\:max-width-\[600px\] {
     max-width: 600px;
@@ -6823,7 +6465,6 @@ html.studio-webview.dark-theme,
     width: 600px;
   }
 }
-
 @media (max-width: 990px) {
   .max-\[990px\]\:margin-bottom-none {
     margin-bottom: var(--margin-none);
@@ -6838,7 +6479,6 @@ html.studio-webview.dark-theme,
     padding-top: var(--padding-xxlarge);
   }
 }
-
 @media (max-width: 900px) {
   .max-\[900px\]\:max-width-full {
     max-width: 100%;
@@ -6853,7 +6493,6 @@ html.studio-webview.dark-theme,
     grid-template-columns: minmax(0,1fr);
   }
 }
-
 @media (max-width: 800px) {
   .max-\[800px\]\:grow-0 {
     flex-grow: 0;
@@ -6865,13 +6504,11 @@ html.studio-webview.dark-theme,
     width: 100%;
   }
 }
-
 @media (max-width: 768px) {
   .max-\[768px\]\:\[grid-template-columns\:minmax\(0\2c 1fr\)\] {
     grid-template-columns: minmax(0,1fr);
   }
 }
-
 @media (max-width: 720px) {
   .max-\[720px\]\:absolute {
     position: absolute;
@@ -6959,6 +6596,9 @@ html.studio-webview.dark-theme,
   .max-\[720px\]\:\[grid-template-columns\:1fr\] {
     grid-template-columns: 1fr;
   }
+  .max-\[720px\]\:\[grid-template-columns\:1fr_1\.777fr\] {
+    grid-template-columns: 1fr 1.777fr;
+  }
   .max-\[720px\]\:\[height\:auto\] {
     height: auto;
   }
@@ -6999,7 +6639,6 @@ html.studio-webview.dark-theme,
     width: auto;
   }
 }
-
 @media not all and (min-width: 601px) {
   .max-medium\:wrap {
     flex-wrap: wrap;
@@ -7007,11 +6646,22 @@ html.studio-webview.dark-theme,
   .max-medium\:gap-y-small {
     row-gap: var(--gap-small);
   }
+  .max-medium\:text-wrap {
+    white-space: normal;
+  }
   .max-medium\:width-full {
     width: 100%;
   }
+  .max-medium\:\[-webkit-box-orient\:vertical\] {
+    -webkit-box-orient: vertical;
+  }
+  .max-medium\:\[-webkit-line-clamp\:2\] {
+    -webkit-line-clamp: 2;
+  }
+  .max-medium\:\[display\:-webkit-box\] {
+    display: -webkit-box;
+  }
 }
-
 @media (max-width: 600.95px) {
   .max-\[600\.95px\]\:margin-x-none {
     margin-left: var(--margin-none);
@@ -7037,7 +6687,6 @@ html.studio-webview.dark-theme,
     width: 100%;
   }
 }
-
 @media (max-width: 400px) {
   .max-\[400px\]\:flex-col {
     flex-direction: column;
@@ -7052,13 +6701,6 @@ html.studio-webview.dark-theme,
     width: 100%;
   }
 }
-
-@media not all and (min-width: 361px) {
-  .max-small\:flex-col {
-    flex-direction: column;
-  }
-}
-
 @media (min-width: 361px) {
   .small\:justify-self-end {
     justify-self: end;
@@ -7122,8 +6764,10 @@ html.studio-webview.dark-theme,
     width: 50%;
   }
 }
-
 @media (min-width: 601px) {
+  .medium\:self-auto {
+    align-self: auto;
+  }
   .medium\:self-end {
     align-self: flex-end;
   }
@@ -7364,13 +7008,11 @@ html.studio-webview.dark-theme,
     max-width: calc(5 / 12 * 100%);
   }
 }
-
 @media (min-width: 900px) {
   .min-\[900px\]\:items-end {
     align-items: flex-end;
   }
 }
-
 @media (min-width: 1141px) {
   .large\:margin-left-auto {
     margin-left: auto;
@@ -7455,7 +7097,6 @@ html.studio-webview.dark-theme,
     max-width: 58.333%;
   }
 }
-
 @media (min-width: 1521px) {
   .xlarge\:width-\[50\%\] {
     width: 50%;
@@ -7464,7 +7105,6 @@ html.studio-webview.dark-theme,
     max-width: calc(10 / 12 * 100%);
   }
 }
-
 @media (min-width: 1921px) {
   .xxlarge\:padding-right-\[10\%\] {
     padding-right: 10%;
@@ -7473,853 +7113,685 @@ html.studio-webview.dark-theme,
     grid-template-columns: repeat(10,minmax(150px,1fr));
   }
 }
-
 .\[\&\:\:-webkit-scrollbar-thumb\]\:radius-\[10px\]::-webkit-scrollbar-thumb {
   border-radius: 10px;
 }
-
 .\[\&\:\:-webkit-scrollbar-thumb\]\:bg-\[var\(--color-shift-300\)\]::-webkit-scrollbar-thumb {
   background-color: var(--color-shift-300);
 }
-
 .\[\&\:\:-webkit-scrollbar-thumb\]\:\[border\:3px_solid_var\(--color-surface-100\)\]::-webkit-scrollbar-thumb {
   border: 3px solid var(--color-surface-100);
 }
-
 .\[\&\:\:-webkit-scrollbar\]\:hidden::-webkit-scrollbar {
   display: none;
 }
-
 .\[\&\:\:-webkit-scrollbar\]\:width-\[12px\]::-webkit-scrollbar {
   width: 12px;
 }
-
 .\[\&\:\:-webkit-scrollbar\]\:bg-\[transparent\]::-webkit-scrollbar {
   background-color: transparent;
 }
-
 .\[\&\:\:-webkit-scrollbar\]\:\[display\:none\]::-webkit-scrollbar {
   display: none;
 }
-
 .\[\&\:\:-webkit-search-cancel-button\]\:hidden::-webkit-search-cancel-button {
   display: none;
 }
-
 .\[\&\:\:-webkit-search-decoration\]\:hidden::-webkit-search-decoration {
   display: none;
 }
-
 .\[\&\:\:-webkit-search-results-button\]\:hidden::-webkit-search-results-button {
   display: none;
 }
-
 .\[\&\:\:-webkit-search-results-decoration\]\:hidden::-webkit-search-results-decoration {
   display: none;
 }
-
 .\[\&\:\:after\]\:absolute::after {
   position: absolute;
 }
-
 .\[\&\:\:after\]\:inset-\[0\]::after {
   inset: 0;
 }
-
 .\[\&\:\:after\]\:\[animation\:foundation-web-skeleton-shimmer_1\.5s_linear_infinite\]::after {
   animation: foundation-web-skeleton-shimmer 1.5s linear infinite;
 }
-
 .\[\&\:\:after\]\:\[background\:linear-gradient\(90deg\2c var\(--color-extended-white-0\)_0\%\2c var\(--color-extended-white-20\)_50\%\2c var\(--color-extended-white-0\)_100\%\)\]::after {
   background: linear-gradient(90deg,var(--color-extended-white-0) 0%,var(--color-extended-white-20) 50%,var(--color-extended-white-0) 100%);
 }
-
 .\[\&\:\:after\]\:\[content\:\'\'\]::after {
   content: '';
 }
-
 @media (prefers-reduced-motion: reduce) {
   .motion-reduce\:\[\&\:\:after\]\:\[content\:none\]::after {
     content: none;
   }
 }
-
 .\[\&\:focus-within\]\:\!\[border-color\:inherit\]:focus-within {
   border-color: inherit !important;
 }
-
 .\[\&\:focus-within\]\:\!\[box-shadow\:none\]:focus-within {
   box-shadow: none !important;
 }
-
 .\[\&\:not\(\:first-child\)\]\:\[border-top-style\:solid\]:not(:first-child) {
   border-top-style: solid;
 }
-
 .\[\&\:not\(\:first-child\)\]\:\[border-top-width\:1px\]:not(:first-child) {
   border-top-width: 1px;
 }
-
 .\[\&\:not\(\:has\(img\2c svg\2c video\2c picture\2c canvas\2c \[style\*\=background-image\]\)\)\]\:padding-bottom-\[3px\]:not(:has(img,svg,video,picture,canvas,[style*=background-image])) {
   padding-bottom: 3px;
 }
-
 .\[\&\:not\(\:has\(img\2c svg\2c video\2c picture\2c canvas\2c \[style\*\=background-image\]\)\)\]\:hover\:underline:hover:not(:has(img,svg,video,picture,canvas,[style*=background-image])) {
   -webkit-text-decoration-line: underline;
           text-decoration-line: underline;
   -webkit-text-decoration-skip-ink: none;
           text-decoration-skip-ink: none;
 }
-
 .\[\&\:not\(\:has\(img\2c svg\2c video\2c picture\2c canvas\2c \[style\*\=background-image\]\)\)\]\:focus-visible\:underline:focus-visible:not(:has(img,svg,video,picture,canvas,[style*=background-image])) {
   -webkit-text-decoration-line: underline;
           text-decoration-line: underline;
   -webkit-text-decoration-skip-ink: none;
           text-decoration-skip-ink: none;
 }
-
 .\[\&\:not\(\:hover\)\:not\(\:active\)\>div\]\:bg-none:not(:hover):not(:active)>div {
   background-color: var(--color-none);
 }
-
 .\[\&\:not\(\:last-child\)\]\:stroke-emphasis:not(:last-child) {
   border-color: var(--color-stroke-emphasis);
 }
-
 .\[\&\:not\(\:last-child\)\]\:\[border-bottom-style\:solid\]:not(:last-child) {
   border-bottom-style: solid;
 }
-
 .\[\&\:not\(\:last-child\)\]\:\[border-bottom-width\:var\(--stroke-standard\)\]:not(:last-child) {
   border-bottom-width: var(--stroke-standard);
 }
-
 .\[\&\>\*\+\*\]\:\[border-top\:var\(--stroke-standard\)_solid_var\(--color-stroke-default\)\]>*+* {
   border-top: var(--stroke-standard) solid var(--color-stroke-default);
 }
-
 .\[\&\>\*\+\*\]\:\[border-top\:var\(--stroke-thin\)_solid_var\(--color-stroke-default\)\]>*+* {
   border-top: var(--stroke-thin) solid var(--color-stroke-default);
 }
-
 .\[\&\>\*\:not\(\:last-child\)\]\:\[border-bottom\:1px_solid_var\(--color-stroke-default\)\]>*:not(:last-child) {
   border-bottom: 1px solid var(--color-stroke-default);
 }
-
 .\[\&\>\*\]\:max-height-full>* {
   max-height: 100%;
 }
-
 .\[\&\>\*\]\:max-width-full>* {
   max-width: 100%;
 }
-
 .\[\&\>\*\]\:min-height-0>* {
   min-height: var(--size-0);
 }
-
 .\[\&\>\*\]\:\[border-top\:var\(--stroke-standard\)_solid_var\(--color-stroke-default\)\]>* {
   border-top: var(--stroke-standard) solid var(--color-stroke-default);
 }
-
 .\[\&\>\.foundation-web-input\]\:\!stroke-default>.foundation-web-input {
   border-color: var(--color-stroke-default) !important;
 }
-
 .\[\&\>\.foundation-web-input\]\:\!outline-none>.foundation-web-input {
   outline: var(--stroke-none) solid var(--color-none) !important;
 }
-
 .\[\&\>\.foundation-web-input\]\:\!\[box-shadow\:none\]>.foundation-web-input {
   box-shadow: none !important;
 }
-
 .\[\&\>\.icon\]\:\!size-300>.icon {
   width: var(--size-300) !important;
   height: var(--size-300) !important;
 }
-
 .\[\&\>\.icon\]\:\!size-900>.icon {
   width: var(--size-900) !important;
   height: var(--size-900) !important;
 }
-
 .\[\&\>\.icon\]\:\!bg-system-neutral>.icon {
   background-color: var(--color-system-neutral) !important;
 }
-
+@media (max-width: 720px) {
+  .max-\[720px\]\:\[\&\>\:nth-child\(3\)\]\:width-\[177\.777\%\]>:nth-child(3) {
+    width: 177.777%;
+  }
+  .max-\[720px\]\:\[\&\>\:nth-child\(3\)\]\:\[grid-column\:1\]>:nth-child(3) {
+    grid-column: 1;
+  }
+}
 .\[\&\>button\]\:\!stroke-default>button {
   border-color: var(--color-stroke-default) !important;
 }
-
 .\[\&\>button\]\:\!radius-circle>button {
   border-radius: var(--radius-circle) !important;
 }
-
 .\[\&\>button\]\:padding-medium>button {
   padding: var(--padding-medium);
 }
-
 .\[\&\>button\]\:\!text-label-small>button {
   font: var(--typography-label-small-font) !important;
   letter-spacing: var(--typography-label-small-letter-spacing) !important;
 }
-
 .\[\&\>div\:first-child\]\:hidden>div:first-child {
   display: none;
 }
-
 .\[\&\>div\:first-child\]\:gap-medium>div:first-child {
   gap: var(--gap-medium);
 }
-
 .\[\&\>div\:first-child\]\:fill>div:first-child {
   flex: 1 1 auto;
 }
-
 .\[\&\>div\:first-child\]\:radius-none>div:first-child {
   border-radius: var(--radius-none);
 }
-
 .\[\&\>div\:first-child\]\:\!bg-\[rgb\(from_var\(--color-system-emphasis\)_r_g_b\/0\.05\)\]>div:first-child {
   background-color: rgb(from var(--color-system-emphasis) r g b/0.05) !important;
 }
-
 .\[\&\>div\:has\(\.member-picker-chips\)\]\:fill>div:has(.member-picker-chips) {
   flex: 1 1 auto;
 }
-
 .\[\&\>div\:last-child\>button\:last-child\]\:hidden>div:last-child>button:last-child {
   display: none;
 }
-
 .\[\&\>div\:last-child\>div\:last-child\]\:padding-bottom-\[40px\]>div:last-child>div:last-child {
   padding-bottom: 40px;
 }
-
 .\[\&\>div\:last-child\>div\:last-child\]\:padding-top-none>div:last-child>div:last-child {
   padding-top: var(--padding-none);
 }
-
 .\[\&\>div\:last-child\]\:hidden>div:last-child {
   display: none;
 }
-
 .\[\&\>div\:last-child\]\:justify-start>div:last-child {
   justify-content: flex-start;
 }
-
 .\[\&\>div\:last-child\]\:width-full>div:last-child {
   width: 100%;
 }
-
 .\[\&\>div\:nth-child\(2\)\>div\:first-child\]\:\[align-self\:center\]>div:nth-child(2)>div:first-child {
   align-self: center;
 }
-
 .\[\&\>div\:nth-child\(2\)\>div\:first-child_\[data-testid\=foundation-web-icon\]\]\:\!size-\[var\(--icon-size-large\)\]>div:nth-child(2)>div:first-child [data-testid=foundation-web-icon] {
   width: var(--icon-size-large) !important;
   height: var(--icon-size-large) !important;
 }
-
 .\[\&\>div\:nth-child\(2\)\>div\:nth-child\(2\)\>div\:first-child\]\:\[padding-top\:0\]>div:nth-child(2)>div:nth-child(2)>div:first-child {
   padding-top: 0;
 }
-
 .\[\&\>div\:nth-child\(2\)\>div\:nth-child\(2\)\]\:items-center>div:nth-child(2)>div:nth-child(2) {
   align-items: center;
 }
-
 .\[\&\>div\:nth-child\(2\)\]\:items-center>div:nth-child(2) {
   align-items: center;
 }
-
 .\[\&\>div\:nth-child\(3\)\]\:hidden>div:nth-child(3) {
   display: none;
 }
-
 .\[\&\>div\>div\:first-child\]\:text-title-medium>div>div:first-child {
   font: var(--typography-title-medium-font);
   letter-spacing: var(--typography-title-medium-letter-spacing);
 }
-
 .\[\&\>div\>div\:first-child\]\:\!\[line-height\:100\%\]>div>div:first-child {
   line-height: 100% !important;
 }
-
 .\[\&\>div\>div\>div\]\:fill>div>div>div {
   flex: 1 1 auto;
 }
-
 .\[\&\>div\>div\>div\]\:height-200>div>div>div {
   height: var(--size-200);
 }
-
 .\[\&\>div\>div\]\:height-200>div>div {
   height: var(--size-200);
 }
-
 .\[\&\>div\>div\]\:\!padding-x-xxlarge>div>div {
   padding-left: var(--padding-xxlarge) !important;
   padding-right: var(--padding-xxlarge) !important;
 }
-
 .\[\&\>div\>div\]\:\!\[padding-block\:var\(--size-800\)\]>div>div {
   padding-block: var(--size-800) !important;
 }
-
 .\[\&\>div\>span\]\:grow-1>div>span {
   flex-grow: 1;
 }
-
 .\[\&\>div\[aria-hidden\=true\]\]\:\!bg-shift-100>div[aria-hidden=true] {
   background-color: var(--color-shift-100) !important;
 }
-
 .\[\&\>div\[aria-hidden\]\]\:hidden>div[aria-hidden] {
   display: none;
 }
-
 .\[\&\>div\[role\=presentation\]\]\:\!bg-none>div[role=presentation] {
   background-color: var(--color-none) !important;
 }
-
 .\[\&\>div\[role\=presentation\]\]\:\!transition-none>div[role=presentation] {
   transition-property: none !important;
 }
-
 .\[\&\>div\]\:hidden>div {
   display: none;
 }
-
+.\[\&\>div\]\:text-wrap>div {
+  white-space: normal;
+}
 .\[\&\>div\]\:\!scroll-x>div {
   overflow-x: auto !important;
 }
-
 .\[\&\>div\]\:fill>div {
   flex: 1 1 auto;
 }
-
 .\[\&\>div\]\:height-full>div {
   height: 100%;
 }
-
 .\[\&\>div\]\:max-width-full>div {
   max-width: 100%;
 }
-
 .\[\&\>div\]\:width-full>div {
   width: 100%;
 }
-
 .\[\&\>div\]\:padding-\[9px\]>div {
   padding: 9px;
 }
-
 .\[\&\>div\]\:\!padding-y-none>div {
   padding-top: var(--padding-none) !important;
   padding-bottom: var(--padding-none) !important;
 }
-
 .\[\&\>div\]\:\!text-caption-large>div {
   font: var(--typography-caption-large-font) !important;
   letter-spacing: var(--typography-caption-large-letter-spacing) !important;
 }
-
 .\[\&\>div\]\:\!content-emphasis>div {
   color: var(--color-content-emphasis) !important;
 }
-
 .\[\&\>div\]\:content-emphasis>div {
   color: var(--color-content-emphasis);
 }
-
 .\[\&\>div\]\:\!bg-none>div {
   background-color: var(--color-none) !important;
 }
-
 .\[\&\>div\]\:bg-none>div {
   background-color: var(--color-none);
 }
-
 .\[\&\>div\]\:\!transition-none>div {
   transition-property: none !important;
 }
-
 .\[\&\>div\]\:\[background\:transparent_\!important\]>div {
   background: transparent !important;
 }
-
 .\[\&\>div\]\:\[overflow-wrap\:anywhere\]>div {
   overflow-wrap: anywhere;
 }
-
 .\[\&\>input\]\:grow>input {
   flex: 1 0 auto;
 }
-
 .\[\&\>input\]\:min-width-\[80px\]>input {
   min-width: 80px;
 }
-
 .\[\&\>input\]\:\!\[width\:auto\]>input {
   width: auto !important;
 }
-
 .\[\&\>label\>span\]\:margin-y-auto>label>span {
   margin-top: auto;
   margin-bottom: auto;
 }
-
 .\[\&\>label\>span\]\:padding-none>label>span {
   padding: var(--padding-none);
 }
-
 .\[\&\>label\>span\]\:text-body-small>label>span {
   font: var(--typography-body-small-font);
   letter-spacing: var(--typography-body-small-letter-spacing);
 }
-
 .\[\&\>span\:nth-child\(2\)\>span\:nth-child\(1\)\]\:text-wrap>span:nth-child(2)>span:nth-child(1) {
   white-space: normal;
 }
-
 .\[\&\>span\:nth-child\(2\)\>span\:nth-child\(1\)\]\:text-truncate-none>span:nth-child(2)>span:nth-child(1) {
   overflow: visible;
   text-overflow: clip;
 }
-
 .\[\&\>span\:nth-child\(2\)\>span\:nth-child\(1\)\]\:width-full>span:nth-child(2)>span:nth-child(1) {
   width: 100%;
 }
-
 .\[\&\>span\:nth-child\(2\)\]\:grow-1>span:nth-child(2) {
   flex-grow: 1;
 }
-
 .\[\&\>span\:nth-child\(2\)\]\:max-width-full>span:nth-child(2) {
   max-width: 100%;
 }
-
 .\[\&\>span\:nth-child\(2\)\]\:min-width-0>span:nth-child(2) {
   min-width: var(--size-0);
 }
-
 .\[\&\>span\>span\]\:\!padding-none>span>span {
   padding: var(--padding-none) !important;
 }
-
 .\[\&\>span\]\:flex>span {
   display: flex;
 }
-
 .\[\&\>span\]\:items-center>span {
   align-items: center;
 }
-
 .\[\&\>span\]\:height-600>span {
   height: var(--size-600);
 }
-
 .\[\&\>span\]\:\!padding-x-none>span {
   padding-left: var(--padding-none) !important;
   padding-right: var(--padding-none) !important;
 }
-
 .\[\&\>span\]\:\!content-\[var\(--ALPHA-Color-AlertStandard-Foreground\2c \#FD7968\)\]>span {
   color: var(--ALPHA-Color-AlertStandard-Foreground,#FD7968) !important;
 }
-
 .\[\&\>span\]\:\!content-action-utility>span {
   color: var(--color-action-utility-foreground) !important;
 }
-
 .\[\&\>tr\>td\]\:\!height-2000>tr>td {
   height: var(--size-2000) !important;
 }
-
 .\[\&_\*\]\:max-width-full * {
   max-width: 100%;
 }
-
 .\[\&_\*\]\:min-width-0 * {
   min-width: var(--size-0);
 }
-
 .\[\&_\*\]\:\!content-default * {
   color: var(--color-content-default) !important;
 }
-
 .\[\&_\.MuiBreadcrumbs-separator\]\:\!inline-flex .MuiBreadcrumbs-separator {
   display: inline-flex !important;
 }
-
 .\[\&_\.MuiBreadcrumbs-separator\]\:\!items-center .MuiBreadcrumbs-separator {
   align-items: center !important;
 }
-
 .\[\&_\.MuiTab-root\.Mui-selected\]\:content-emphasis .MuiTab-root.Mui-selected {
   color: var(--color-content-emphasis);
 }
-
 .\[\&_\.MuiTab-root\]\:\!padding-bottom-medium .MuiTab-root {
   padding-bottom: var(--padding-medium) !important;
 }
-
 .\[\&_\.MuiTab-root\]\:text-body-large .MuiTab-root {
   font: var(--typography-body-large-font);
   letter-spacing: var(--typography-body-large-letter-spacing);
 }
-
 .\[\&_\.MuiTab-root\]\:content-emphasis .MuiTab-root {
   color: var(--color-content-emphasis);
 }
-
 .\[\&_\.content-default\]\:content-muted .content-default {
   color: var(--color-content-muted);
 }
-
 .\[\&_\.content-emphasis\]\:content-default .content-emphasis {
   color: var(--color-content-default);
 }
-
 .\[\&_\.content-emphasis\]\:content-muted .content-emphasis {
   color: var(--color-content-muted);
 }
-
 .\[\&_\.content-system-alert\]\:text-caption-medium .content-system-alert {
   font: var(--typography-caption-medium-font);
   letter-spacing: var(--typography-caption-medium-letter-spacing);
 }
-
 .\[\&_\.foundation-web-close-affordance_\[data-testid\=foundation-web-icon\]\]\:\!size-\[var\(--icon-size-small\)\] .foundation-web-close-affordance [data-testid=foundation-web-icon] {
   width: var(--icon-size-small) !important;
   height: var(--icon-size-small) !important;
 }
-
 .\[\&_\.foundation-web-input\:focus-within\:not\(\:has\(\:focus-visible\)\)\]\:\[border-color\:var\(--color-stroke-contrast-alpha\)\] .foundation-web-input:focus-within:not(:has(:focus-visible)) {
   border-color: var(--color-stroke-contrast-alpha);
 }
-
 .\[\&_\.foundation-web-input\:focus-within\:not\(\:has\(\:focus-visible\)\)\]\:\[box-shadow\:none\] .foundation-web-input:focus-within:not(:has(:focus-visible)) {
   box-shadow: none;
 }
-
 .\[\&_\.icon\]\:content-\[color-mix\(in_srgb\2c var\(--color-system-success\)_80\%\2c var\(--color-content-emphasis\)\)\] .icon {
   color: color-mix(in srgb,var(--color-system-success) 80%,var(--color-content-emphasis));
 }
-
 .\[\&_\.icon\]\:content-muted .icon {
   color: var(--color-content-muted);
 }
-
 .\[\&_\.padding-y-large\]\:padding-y-medium .padding-y-large {
   padding-top: var(--padding-medium);
   padding-bottom: var(--padding-medium);
 }
-
 .\[\&_\.text-body-small\]\:\[opacity\:0\.5\] .text-body-small {
   opacity: 0.5;
 }
-
 .\[\&_\.text-heading-small\]\:\!text-title-large .text-heading-small {
   font: var(--typography-title-large-font) !important;
   letter-spacing: var(--typography-title-large-letter-spacing) !important;
 }
-
 .\[\&_\.text-title-medium\]\:\[opacity\:0\.5\] .text-title-medium {
   opacity: 0.5;
 }
-
 .\[\&_\.text-truncate-end\]\:text-truncate-none .text-truncate-end {
   overflow: visible;
   text-overflow: clip;
 }
-
 .\[\&_\[data-publishing-transition-content\]\]\:transition-opacity [data-publishing-transition-content] {
   transition-property: opacity;
   transition-timing-function: var(--ease-linear);
   transition-duration: var(--time-100);
 }
-
 .\[\&_\[data-publishing-transition-content\]\]\:duration-200 [data-publishing-transition-content] {
   transition-duration: var(--time-200);
 }
-
 .\[\&_\[data-publishing-transition-content\]\]\:ease-standard-out [data-publishing-transition-content] {
   transition-timing-function: var(--ease-standard-out);
 }
-
 .\[\&_\[data-publishing-transition-content\]\]\:\[opacity\:0\] [data-publishing-transition-content] {
   opacity: 0;
 }
-
 .\[\&_\[data-publishing-transition-content\]\]\:\[opacity\:1\] [data-publishing-transition-content] {
   opacity: 1;
 }
-
 @media (prefers-reduced-motion: reduce) {
   .motion-reduce\:\[\&_\[data-publishing-transition-content\]\]\:\[transition-duration\:0ms\] [data-publishing-transition-content] {
     transition-duration: 0ms;
   }
 }
-
-.\[\&_\[data-radix-popper-content-wrapper\]\]\:\!\[z-index\:1500\] [data-radix-popper-content-wrapper] {
-  z-index: 1500 !important;
-}
-
 .\[\&_\[data-slot\=checkbox\]\]\:\!\[border-color\:white\] [data-slot=checkbox] {
   border-color: white !important;
 }
-
 .\[\&_\[role\=listitem\]\:has\(\.icon-filled-check\)\]\:cursor-pointer [role=listitem]:has(.icon-filled-check) {
   cursor: pointer;
 }
-
 .\[\&_\[role\=listitem\]\>\.flex-col\]\:max-width-\[max\(250px\2c calc\(100cqw\/var\(--questionnaire-step-count\)_-_40px\)\)\] [role=listitem]>.flex-col {
   max-width: max(250px, calc(100cqw / var(--questionnaire-step-count) - 40px));
 }
-
 .\[\&_a\]\:\[pointer-events\:auto\] a {
   pointer-events: auto;
 }
-
 .\[\&_button\:focus\:not\(\:focus-visible\)\]\:outline-none button:focus:not(:focus-visible) {
   outline: var(--stroke-none) solid var(--color-none);
 }
-
 .\[\&_button\:last-child\]\:hidden button:last-child {
   display: none;
 }
-
+.\[\&_button\[role\=combobox\]\]\:\[padding-left\:calc\(var\(--padding-medium\)\+2\*var\(--size-400\)\+2\*var\(--gap-small\)\)\] button[role=combobox] {
+  padding-left: calc(var(--padding-medium) + 2 * var(--size-400) + 2 * var(--gap-small));
+}
+.\[\&_button\[role\=combobox\]\]\:\[padding-left\:calc\(var\(--padding-medium\)\+var\(--size-400\)\+var\(--gap-small\)\)\] button[role=combobox] {
+  padding-left: calc(var(--padding-medium) + var(--size-400) + var(--gap-small));
+}
 .\[\&_h2\]\:margin-none h2 {
   margin: var(--margin-none);
 }
-
 .\[\&_h6\]\:\!text-title-large h6 {
   font: var(--typography-title-large-font) !important;
   letter-spacing: var(--typography-title-large-letter-spacing) !important;
 }
-
 .\[\&_img\]\:block img {
   display: block;
 }
-
 .\[\&_img\]\:max-height-\[68px\] img {
   max-height: 68px;
 }
-
 .\[\&_img\]\:max-width-\[136px\] img {
   max-width: 136px;
 }
-
 .\[\&_img\]\:radius-small img {
   border-radius: var(--radius-small);
 }
-
 .\[\&_img\]\:\[object-fit\:contain\] img {
   object-fit: contain;
 }
-
 .\[\&_input\]\:max-width-full input {
   max-width: 100%;
 }
-
 .\[\&_input\]\:text-body-medium input {
   font: var(--typography-body-medium-font);
   letter-spacing: var(--typography-body-medium-letter-spacing);
 }
-
 .\[\&_input\]\:text-heading-large input {
   font: var(--typography-heading-large-font);
   letter-spacing: var(--typography-heading-large-letter-spacing);
 }
-
 .\[\&_input\]\:content-emphasis input {
   color: var(--color-content-emphasis);
 }
-
 .\[\&_input\]\:\[cursor\:default\] input {
   cursor: default;
 }
-
 .\[\&_input\]\:\[cursor\:text\] input {
   cursor: text;
 }
-
 .\[\&_input\]\:\[field-sizing\:content\] input {
   field-sizing: content;
 }
-
 .\[\&_input\]\:\[font-weight\:600\] input {
   font-weight: 600;
 }
-
 .\[\&_input\]\:\[text-align\:right\] input {
   text-align: right;
 }
-
 .\[\&_input\]\:\[width\:6ch\] input {
   width: 6ch;
 }
-
 .\[\&_input\]\:\!\[width\:auto\] input {
   width: auto !important;
 }
-
 .\[\&_label\>span\]\:padding-top-none label>span {
   padding-top: var(--padding-none);
 }
-
 .\[\&_label\>span\]\:text-body-large label>span {
   font: var(--typography-body-large-font);
   letter-spacing: var(--typography-body-large-letter-spacing);
 }
-
 .\[\&_label\]\:text-body-large label {
   font: var(--typography-body-large-font);
   letter-spacing: var(--typography-body-large-letter-spacing);
 }
-
 .\[\&_li\>div\>div\:first-child\]\:width-500 li>div>div:first-child {
   width: var(--size-500);
 }
-
 .\[\&_li\]\:\!inline-flex li {
   display: inline-flex !important;
 }
-
 .\[\&_li\]\:\!items-center li {
   align-items: center !important;
 }
-
 .\[\&_ol\]\:\!items-center ol {
   align-items: center !important;
 }
-
 .\[\&_p\]\:margin-none p {
   margin: var(--margin-none);
 }
-
 .\[\&_p\]\:inline p {
   display: inline;
 }
-
 .\[\&_span\]\:text-body-small span {
   font: var(--typography-body-small-font);
   letter-spacing: var(--typography-body-small-letter-spacing);
 }
-
 .\[\&_span\]\:\!\[overflow\:visible\] span {
   overflow: visible !important;
 }
-
 .\[\&_span_span\]\:padding-y-none span span {
   padding-top: var(--padding-none);
   padding-bottom: var(--padding-none);
 }
-
+.\[\&_table\]\:\!margin-top-none table {
+  margin-top: var(--margin-none) !important;
+}
 .\[\&_td\:first-child\]\:\[min-width\:260px\] td:first-child {
   min-width: 260px;
 }
-
 .\[\&_textarea\]\:min-height-1600 textarea {
   min-height: var(--size-1600);
 }
-
 .\[\&_textarea\]\:\[field-sizing\:content\] textarea {
   field-sizing: content;
 }
-
 .\[\&_textarea\]\:\[resize\:none\] textarea {
   resize: none;
 }
-
 .\[\&_th\:first-child\]\:\[min-width\:260px\] th:first-child {
   min-width: 260px;
 }
-
 .\[\&_tr\:last-child\>td\]\:\[vertical-align\:top\] tr:last-child>td {
   vertical-align: top;
 }
-
 .\[\&_video\]\:height-full video {
   height: 100%;
 }
-
 .\[\&_video\]\:width-full video {
   width: 100%;
 }
-
 .studio-webview .\[\.studio-webview_\&\]\:gap-medium {
   gap: var(--gap-medium);
 }
-
 .studio-webview .\[\.studio-webview_\&\]\:size-1000 {
   width: var(--size-1000);
   height: var(--size-1000);
 }
-
 .studio-webview .\[\.studio-webview_\&\]\:size-2300 {
   width: var(--size-2300);
   height: var(--size-2300);
 }
-
 .studio-webview .\[\.studio-webview_\&\]\:height-\[100vh\] {
   height: 100vh;
 }
-
 .studio-webview .\[\.studio-webview_\&\]\:height-\[110px\] {
   height: 110px;
 }
-
 .studio-webview .\[\.studio-webview_\&\]\:width-\[110px\] {
   width: 110px;
 }
-
 .studio-webview .\[\.studio-webview_\&\]\:width-\[196px\] {
   width: 196px;
 }
-
 .studio-webview .\[\.studio-webview_\&\]\:padding-none {
   padding: var(--padding-none);
 }
-
 .studio-webview .\[\.studio-webview_\&\]\:padding-x-xxlarge {
   padding-left: var(--padding-xxlarge);
   padding-right: var(--padding-xxlarge);
 }
-
 .studio-webview .\[\.studio-webview_\&\]\:padding-y-none {
   padding-top: var(--padding-none);
   padding-bottom: var(--padding-none);
 }
-
 .studio-webview .\[\.studio-webview_\&\]\:padding-bottom-none {
   padding-bottom: var(--padding-none);
 }
-
 .studio-webview .\[\.studio-webview_\&\]\:padding-top-none {
   padding-top: var(--padding-none);
 }
-
 .studio-webview .\[\.studio-webview_\&\]\:text-title-large {
   font: var(--typography-title-large-font);
   letter-spacing: var(--typography-title-large-letter-spacing);
 }
-
 .studio-webview .\[\.studio-webview_\&\]\:content-muted {
   color: var(--color-content-muted);
 }
-
 .studio-webview .\[\.studio-webview_\&\]\:bg-\[var\(--studio-background-color\)\] {
   background-color: var(--studio-background-color);
 }
-
 .studio-webview .\[\.studio-webview_\&\]\:\[object-fit\:contain\] {
   object-fit: contain;
 }
-
+@container(max-width:680px) {
+  .\[\@container\(max-width\:680px\)\]\:flex-col {
+    flex-direction: column;
+  }
+  .\[\@container\(max-width\:680px\)\]\:no-wrap {
+    flex-wrap: nowrap;
+  }
+  .\[\@container\(max-width\:680px\)\]\:items-stretch {
+    align-items: stretch;
+  }
+  .\[\@container\(max-width\:680px\)\]\:grow-1 {
+    flex-grow: 1;
+  }
+  .\[\@container\(max-width\:680px\)\]\:width-full {
+    width: 100%;
+  }
+}
 @container(min-width:900px) {
   .\[\@container\(min-width\:900px\)\]\:block {
     display: block;
@@ -8331,7 +7803,6 @@ html.studio-webview.dark-theme,
     padding-right: max(22%, 300px);
   }
 }
-
 @media(hover:hover) {
   .\[\@media\(hover\:hover\)\]\:invisible {
     visibility: hidden;
@@ -8361,7 +7832,6 @@ html.studio-webview.dark-theme,
     opacity: 1;
   }
 }
-
 @media(hover:none) {
   .\[\@media\(hover\:none\)\]\:opacity-\[1\] {
     opacity: 1;
@@ -8370,8 +7840,13 @@ html.studio-webview.dark-theme,
     pointer-events: auto;
   }
 }
-
 @media(pointer:coarse) {
+  .\[\@media\(pointer\:coarse\)\]\:min-height-1100 {
+    min-height: var(--size-1100);
+  }
+  .\[\@media\(pointer\:coarse\)\]\:min-width-1100 {
+    min-width: var(--size-1100);
+  }
   .\[\@media\(pointer\:coarse\)\]\:after\:absolute::after {
     content: var(--tw-content);
     position: absolute;

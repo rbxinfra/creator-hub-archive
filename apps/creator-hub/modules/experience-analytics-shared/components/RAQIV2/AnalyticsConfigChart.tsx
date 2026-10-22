@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC } from 'react';
 import { useEffect, useMemo, useState } from 'react';
 import { Grid } from '@rbx/ui';

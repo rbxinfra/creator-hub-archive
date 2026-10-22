@@ -2,9 +2,9 @@ import { useSyncExternalStore } from 'react';
 import { getMediaQueryList } from '../utils/useMediaQuery';
 import type { ChartColorMode } from './chartTheme';
 
-const DarkThemeClass = 'dark-theme';
-const LightThemeClass = 'light-theme';
-const ThemeClasses = [DarkThemeClass, LightThemeClass, 'system-theme'];
+const DarkThemeClass = 'color-mode-dark';
+const LightThemeClass = 'color-mode-light';
+const ThemeClasses = [DarkThemeClass, LightThemeClass, 'color-mode-system'];
 const PrefersDarkQuery = '(prefers-color-scheme: dark)';
 
 /**

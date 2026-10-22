@@ -14,6 +14,7 @@ import { ErrorPage } from '@modules/miscellaneous/error';
 import { useQueryParams } from '@modules/miscellaneous/hooks';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
+import { useGroupPermissionFetchers } from '@modules/react-query/groups/resolvedPermissionsQueries';
 import {
   MAX_PAGE_SIZE,
   PERMISSION_DENIED_ERROR_CODE,
@@ -39,6 +40,7 @@ const isDataStoresTab = (value: unknown): value is DataStoresTabs =>
   typeof value === 'string' && DATA_STORES_TAB_VALUES.has(value);
 
 const DataStoresMainPageContainer: FunctionComponent = () => {
+  const { fetchUniversePermissions } = useGroupPermissionFetchers();
   const { locale } = useLocalization();
   const router = useRouter();
   const { translate } = useTranslation();
@@ -99,41 +101,50 @@ const DataStoresMainPageContainer: FunctionComponent = () => {
     [setQueryParamValues],
   );
 
-  const loadPageData = useCallback(async (uId: number) => {
-    try {
-      const storageResponse = await getUniverseStorage(uId);
-      setUniverseStorage(storageResponse);
-      const response = await getDataStoreStorage(
-        uId,
-        true,
-        MAX_PAGE_SIZE,
-        undefined,
-        undefined,
-        true,
-      );
-      setListData(response.dataStores);
-      setDataStoresCursor(response.cursor ?? '');
-      setUseDataStoresStorageEndpoint(response.storageTracking);
+  const loadPageData = useCallback(
+    async (uId: number) => {
+      try {
+        const storageResponse = await getUniverseStorage(uId);
+        setUniverseStorage(storageResponse);
+        const response = await getDataStoreStorage(
+          uId,
+          true,
+          MAX_PAGE_SIZE,
+          undefined,
+          undefined,
+          true,
+        );
+        setListData(response.dataStores);
+        setDataStoresCursor(response.cursor ?? '');
+        setUseDataStoresStorageEndpoint(response.storageTracking);
 
-      // Check permissions
-      const deletePermission = await doesUserHaveDeleteDataStoresPermission(uId);
-      setUserHasDeletePermission(deletePermission);
-      const deleteEntryPermission = await doesUserHaveDeleteDataStoreEntryPermission(uId);
-      setUserHasEditPermission(deleteEntryPermission);
-      setUniverseId(uId);
-      setPageInitFailed(false);
-    } catch (error) {
-      if (
-        !(error instanceof OpenCloudError) ||
-        Number(error.code) !== PERMISSION_DENIED_ERROR_CODE
-      ) {
-        setUserNotAuthorized(true);
+        // Check permissions
+        const deletePermission = await doesUserHaveDeleteDataStoresPermission(
+          uId,
+          fetchUniversePermissions,
+        );
+        setUserHasDeletePermission(deletePermission);
+        const deleteEntryPermission = await doesUserHaveDeleteDataStoreEntryPermission(
+          uId,
+          fetchUniversePermissions,
+        );
+        setUserHasEditPermission(deleteEntryPermission);
+        setUniverseId(uId);
+        setPageInitFailed(false);
+      } catch (error) {
+        if (
+          !(error instanceof OpenCloudError) ||
+          Number(error.code) !== PERMISSION_DENIED_ERROR_CODE
+        ) {
+          setUserNotAuthorized(true);
+        }
+        setPageInitFailed(true);
+      } finally {
+        setIsLoading(false);
       }
-      setPageInitFailed(true);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+    },
+    [fetchUniversePermissions],
+  );
 
   useEffect(() => {
     if (gameDetails?.id) {

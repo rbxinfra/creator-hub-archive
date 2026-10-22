@@ -1,8 +1,9 @@
 /* oxlint-disable typescript/no-unnecessary-type-conversion -- Lifted verbatim from apps/creator-hub/modules/questionnaire during package extraction; pre-existing findings tracked for follow-up cleanup. */
 import type { FunctionComponent } from 'react';
 import React from 'react';
+import { TextInput } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
-import { Grid, Input, Typography } from '@rbx/ui';
+import { Grid } from '@rbx/ui';
 import { TextBoxValidationType } from '../clients/experienceQuestionnaire';
 import type {
   QuestionnaireResponseErrors,
@@ -50,17 +51,20 @@ const QuestionnaireTextbox: FunctionComponent<
           )}
         </QuestionLabel>
         <Grid item>
-          <Input id={question.id} value={answer} onChange={handleChange} error={error} />
+          <TextInput
+            id={question.id}
+            value={answer}
+            onChange={handleChange}
+            hasError={error}
+            helperText={
+              question.maxInputLength && answer.length >= question.maxInputLength
+                ? translate('Message.MaxLengthTextInput', {
+                    length: question.maxInputLength.toString(),
+                  })
+                : undefined
+            }
+          />
         </Grid>
-        {question.maxInputLength && answer.length >= question.maxInputLength && (
-          <Grid item>
-            <Typography variant='body2' color='secondary'>
-              {translate('Message.MaxLengthTextInput', {
-                length: question.maxInputLength.toString(),
-              })}
-            </Typography>
-          </Grid>
-        )}
       </Grid>
     </section>
   );

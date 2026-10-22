@@ -15,7 +15,6 @@ const { dashboard } = creatorHub;
 type TExperienceTileProps = {
   data: (TExperience & { type: 'data' }) | TShowMoreTile;
   insight?: TExperienceInsight | null;
-  isBeta?: boolean;
 };
 
 const isShowMore = (data: TExperienceTileProps['data']): data is TShowMoreTile =>
@@ -23,7 +22,6 @@ const isShowMore = (data: TExperienceTileProps['data']): data is TShowMoreTile =
 const ExperienceTile: FunctionComponent<React.PropsWithChildren<TExperienceTileProps>> = ({
   data,
   insight,
-  isBeta,
 }) => {
   const { translate } = useTranslation();
   if (isShowMore(data)) {
@@ -38,7 +36,7 @@ const ExperienceTile: FunctionComponent<React.PropsWithChildren<TExperienceTileP
       />
     );
   }
-  return <ExperienceDataTileV2 data={data} insight={insight} isBeta={isBeta} />;
+  return <ExperienceDataTileV2 data={data} insight={insight} />;
 };
 
 export default withTranslation(ExperienceTile, [TranslationNamespace.Home]);

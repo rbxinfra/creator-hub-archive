@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC } from 'react';
 import { useMemo } from 'react';
 import type { SingleAreaSeries } from '@rbx/analytics-ui';

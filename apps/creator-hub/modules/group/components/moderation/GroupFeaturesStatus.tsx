@@ -5,10 +5,10 @@ import { withTranslation, useTranslation } from '@rbx/intl';
 import { enableGroupModerationPage } from '@generated/flags/groups';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useGetGroupFeaturesStatus } from '@modules/react-query/groupFeatures/groupFeaturesQueries';
-import useCurrentOrganization from '../../hooks/useCurrentOrganization';
+import useCurrentGroup from '../../hooks/useCurrentGroup';
 
 const GroupFeaturesStatus = () => {
-  const { organization, permissions } = useCurrentOrganization();
+  const { group, permissions } = useCurrentGroup();
   const { ready: isModerationFlagReady, value: isGroupModerationPageEnabled } =
     useFlag(enableGroupModerationPage);
   const { translate } = useTranslation();
@@ -17,7 +17,7 @@ const GroupFeaturesStatus = () => {
     data: groupFeaturesStatus,
     isFetching: isFeaturesStatusFetching,
     isError: isFeaturesStatusError,
-  } = useGetGroupFeaturesStatus(organization?.groupId);
+  } = useGetGroupFeaturesStatus(group?.id?.toString());
 
   const isGroupBlocked = useMemo(() => {
     return groupFeaturesStatus?.hasFeaturesBlocked;

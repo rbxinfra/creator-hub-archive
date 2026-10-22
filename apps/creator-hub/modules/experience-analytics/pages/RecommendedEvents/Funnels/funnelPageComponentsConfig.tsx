@@ -1,3 +1,5 @@
+'use memo';
+
 import { RAQIV2Metric } from '@rbx/creator-hub-analytics-config';
 import { Chip } from '@rbx/foundation-ui';
 import AnalyticsComponentType from '@modules/analytics-configurations/AnalyticsComponentType';

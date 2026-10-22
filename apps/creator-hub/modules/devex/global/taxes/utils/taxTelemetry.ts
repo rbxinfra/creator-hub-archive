@@ -16,6 +16,7 @@ export type TaxEntryPoint =
   | 'devex_banner'
   | 'devex_cash_out'
   | 'tax_status_card'
+  | 'tax_status_banner'
   | 'replace_form_dialog';
 export type TaxEntryAction = 'view' | 'start' | 'continue' | 'new_form' | 'replace_form';
 export type TaxFlowType = 'tax_form' | 'curing';
@@ -119,6 +120,18 @@ export const mapTaxbitProgressToTaxFlowStep = (
   }
 };
 
+export function getTaxHubNavigationSource(source: string | string[] | undefined) {
+  switch (source) {
+    case 'devex_banner':
+    case 'cash_out_banner':
+    case 'devex_cash_out':
+      return source;
+    case undefined:
+    default:
+      return 'direct_or_other';
+  }
+}
+
 export const logTaxHubEntryClick = (
   logger: TaxTelemetryLogger,
   {
@@ -139,7 +152,11 @@ export const logTaxHubEntryClick = (
 
 export const logDevExTaxHubEntryClick = (
   logger: TaxTelemetryLogger,
-  parameters: Omit<TaxEntryClickParameters, 'entryPoint'>,
+  parameters: Omit<TaxEntryClickParameters, 'entryPoint'> & {
+    surface?: 'devex' | 'cash_out';
+    bannerVariant?: string;
+    cashOutAttemptId?: string;
+  },
 ) => {
   logger.logClickEvent({
     eventName: TAX_HUB_ENTRY_CLICK_EVENT,
@@ -147,6 +164,9 @@ export const logDevExTaxHubEntryClick = (
       entry_point: 'devex_banner',
       action: parameters.action,
       tax_status: parameters.taxStatus,
+      ...(parameters.surface ? { surface: parameters.surface } : {}),
+      ...(parameters.bannerVariant ? { banner_variant: parameters.bannerVariant } : {}),
+      ...(parameters.cashOutAttemptId ? { attempt_id: parameters.cashOutAttemptId } : {}),
     },
     tags: ['tax-hub'],
   });

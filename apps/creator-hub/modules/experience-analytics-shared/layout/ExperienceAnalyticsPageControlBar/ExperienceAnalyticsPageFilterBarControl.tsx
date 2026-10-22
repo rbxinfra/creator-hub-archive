@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC } from 'react';
 import React, { useMemo, useCallback } from 'react';
 import { CircularProgress, Grid, MenuItem, Select } from '@rbx/ui';

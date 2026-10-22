@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { TGroup } from '@modules/authentication/types';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import useTextDocumentGate from '../../home/hooks/useTextDocumentGate';
 import useMomentsGate from '../../moments/hooks/useMomentsGate';
 import useShowcasesGate from '../../showcase/hooks/useShowcasesGate';
@@ -19,7 +18,6 @@ import type MenuState from '../interfaces/MenuState';
  * list rather than the definition, or it can land them on a tab that is not there.
  */
 const useEnabledSubmenuItems = (menuState: MenuState, group: TGroup | null): MenuItem[] => {
-  const { settings } = useSettings();
   const isMomentsTabEnabled = useMomentsGate();
   const isShowcasesEnabled = useShowcasesGate();
   const isTextDocumentEnabled = useTextDocumentGate();
@@ -38,7 +36,6 @@ const useEnabledSubmenuItems = (menuState: MenuState, group: TGroup | null): Men
       menuState.menuItem.submenuItems?.filter((submenuItem) =>
         creationsMenuManager.isMenuItemEnabled(
           submenuItem,
-          settings,
           group,
           // Only set isMarketplaceAssetType on the Avatar Items menu.
           menuState.menuItem.nameKey === 'Label.AvatarItems'
@@ -53,7 +50,6 @@ const useEnabledSubmenuItems = (menuState: MenuState, group: TGroup | null): Men
     [
       menuState.menuItem.submenuItems,
       menuState.menuItem.nameKey,
-      settings,
       group,
       allowedAssetTypes,
       isMomentsTabEnabled,

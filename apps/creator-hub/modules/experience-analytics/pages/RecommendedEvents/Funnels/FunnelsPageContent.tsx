@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC } from 'react';
 import { withTranslation } from '@rbx/intl';
 import { RecommendedEventType } from '@modules/clients/analytics';

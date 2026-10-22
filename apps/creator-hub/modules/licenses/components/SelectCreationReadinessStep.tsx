@@ -20,10 +20,8 @@ import {
   LicenseManagerImpressionEvent,
   useLicenseManagerLoggerLogOnce,
 } from '@modules/ip/license-manager/utils/logger';
-import { PageLoading } from '@modules/miscellaneous/components';
 import { Flex } from '@modules/miscellaneous/components/Flex';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import SelectedCreatorContext from '../context/SelectedCreatorContext';
 import SelectedExperienceContext from '../context/SelectedExperienceContext';
 import useContentModerationMutation from '../hooks/useContentModerationMutation';
@@ -110,7 +108,6 @@ const SelectCreationReadinessStep: FunctionComponent<SelectCreationReadinessStep
   const translation = useTranslation();
   const { translate } = translation;
   const { tPendingHtmlTranslation, tPendingTranslation } = useTranslationWrapper(translation);
-  const { isFetched } = useSettings();
   const { selectedCreator } = useContext(SelectedCreatorContext);
   const { selectedExperienceId } = useContext(SelectedExperienceContext);
   const logFailure = useLogCreatorLicenseRequestFailure();
@@ -248,10 +245,6 @@ const SelectCreationReadinessStep: FunctionComponent<SelectCreationReadinessStep
   const handleClickNext = useCallback(() => {
     void onClickNext();
   }, [onClickNext]);
-
-  if (!isFetched) {
-    return <PageLoading />;
-  }
 
   return (
     <Grid container flexDirection='column' padding={1.5} spacing={2} width='50%'>

@@ -58,9 +58,12 @@ import {
 import type {
   RobloxWebWebAPIModelsApiArrayResponseRobloxGroupsApiGroupMembershipResponse,
   RobloxWebWebAPIModelsApiArrayResponseRobloxWebResponsesGroupsGroupResponseV2,
+  RobloxWebWebAPIModelsApiPageResponseRobloxGroupsApiUserGroupRolesResponse,
+  V2GroupsGroupIdUsersGetRequest,
 } from '@rbx/client-groups/v2';
 import {
   GroupsV2Api as GroupsApiV2,
+  MembershipV2Api,
   V2UsersUserIdGroupsRolesGetDiscoveryTypeEnum,
 } from '@rbx/client-groups/v2';
 import type { RobloxWebWebAPIModelsApiArrayResponseRobloxWebResponsesThumbnailsThumbnailResponse } from '@rbx/client-thumbnails/v1';
@@ -136,6 +139,7 @@ const groupApiV2 = new GroupsApiV2(configuration);
 const groupFeaturesApi = new GroupFeaturesApi(configuration);
 const roleApi = new RolesApi(configuration);
 const membershipApi = new MembershipApi(configuration);
+const membershipV2Api = new MembershipV2Api(configuration);
 const socialLinksApi = new SocialLinksApi(configuration);
 const revenueApi = new RevenueApi(configuration);
 
@@ -205,6 +209,9 @@ export interface GroupsClient {
   getUsersGroupRoles(
     userId: number,
   ): Promise<RobloxWebWebAPIModelsApiArrayResponseRobloxGroupsApiGroupMembershipDetailResponse>;
+  getGroupUsersWithRoles(
+    params: V2GroupsGroupIdUsersGetRequest,
+  ): Promise<RobloxWebWebAPIModelsApiPageResponseRobloxGroupsApiUserGroupRolesResponse>;
   getUsersGroupRolesV2(
     userId: number,
     includeLocked: boolean,
@@ -305,6 +312,9 @@ const groupsClient: GroupsClient = {
     return membershipApi.v1UsersUserIdGroupsRolesGet({
       userId,
     });
+  },
+  getGroupUsersWithRoles(params: V2GroupsGroupIdUsersGetRequest) {
+    return membershipV2Api.v2GroupsGroupIdUsersGet(params);
   },
   getUsersGroupRolesV2(
     userId: number,

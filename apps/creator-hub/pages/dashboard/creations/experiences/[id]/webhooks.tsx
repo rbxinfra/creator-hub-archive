@@ -10,21 +10,23 @@ import ExperienceWebhooksMetadataContainer from '@modules/creator-settings/conta
 import PageLoading from '@modules/miscellaneous/components/PageLoading';
 import { PageNotFound } from '@modules/miscellaneous/error';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
-import { useUniversePermissions } from '@modules/react-query/organizations';
+import { useUniversePermissions } from '@modules/react-query/groups/resolvedPermissionsQueries';
 
 const Webhooks: NextLayoutPage = () => {
   const { isFetched, isExperienceWebhooksEnabled } = useCreationsCustomSettings();
   const { user } = useAuthentication();
   const { gameDetails } = useCurrentGame();
-  const { data: universePermissions } = useUniversePermissions(gameDetails?.id);
+  const { data: universePermissions, isLoading: isLoadingPermissions } = useUniversePermissions(
+    gameDetails?.id,
+  );
   const router = useRouter();
   const universeId = parseInt(String(router.query.id), 10);
 
   const isOwnedByUser =
     gameDetails?.creator?.type === 'User' && gameDetails?.creator?.id === user?.id;
-  const canManageWebhooks = isOwnedByUser || universePermissions?.manageWebhooks === true;
+  const canManageWebhooks = isOwnedByUser || universePermissions?.canManageWebhooks === true;
 
-  if (!isFetched) {
+  if (!isFetched || isLoadingPermissions) {
     return <PageLoading />;
   }
 

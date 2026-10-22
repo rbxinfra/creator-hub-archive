@@ -4,7 +4,7 @@ import { useTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { useAuthentication } from '@modules/authentication/providers';
-import useCurrentOrganization from '@modules/group/hooks/useCurrentOrganization';
+import useCurrentGroupPermissions from '@modules/group/hooks/useCurrentGroup';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
 import ImportQueue from '../../../manager/prototype/components/ImportQueue';
@@ -102,7 +102,7 @@ export const DevelopmentItemsBulkUpload: FunctionComponent<DevelopmentItemsBulkU
   props,
 ) => {
   const { groupId, userId } = props;
-  const { permissions } = useCurrentOrganization();
+  const { permissions } = useCurrentGroupPermissions();
   const inventoryOwnerKey = groupId == null ? `user-${userId ?? 0}` : `group-${groupId}`;
   const persistenceOwner = useMemo<ImportQueuePersistenceOwner | undefined>(
     () =>
@@ -114,7 +114,7 @@ export const DevelopmentItemsBulkUpload: FunctionComponent<DevelopmentItemsBulkU
     [groupId, userId],
   );
 
-  if (groupId != null && !permissions?.canCreateAssets) {
+  if (groupId != null && !permissions?.canCreateDevelopmentItems) {
     return null;
   }
 

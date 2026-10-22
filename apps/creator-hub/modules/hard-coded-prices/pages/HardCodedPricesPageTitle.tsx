@@ -5,7 +5,7 @@ import { useLocalization, useTranslation, withTranslation } from '@rbx/intl';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useUniverseId } from '@modules/monetization-shared/route/useUniverseId';
 import PageTitle from '@modules/monetization-shared/title';
-import { useUniversePermissions } from '@modules/react-query/organizations';
+import { useUniversePermissions } from '@modules/react-query/groups/resolvedPermissionsQueries';
 import { useGetHardCodedPricesSummary } from '../queries/useGetHardCodedPricesSummary';
 
 const DATE_FORMAT_OPTIONS = {
@@ -36,8 +36,7 @@ function HardCodedPricesPageTitle() {
 
   const locale = useLocalization().locale ?? undefined;
 
-  const hasPermission =
-    permissions?.monetizeExperience === true || permissions?.viewAnalytics === true;
+  const hasPermission = permissions?.canMonetize === true || permissions?.canViewAnalytics === true;
   if (!hasPermission) {
     // Note: this is the title component, which will not be rendered under certain conditions
     return null;

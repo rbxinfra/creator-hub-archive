@@ -7,7 +7,7 @@ import TranslationNamespace from '@modules/miscellaneous/localization/enums/Tran
 import { dashboard, docs } from '@modules/miscellaneous/urls/creatorHub';
 import { useUniverseId } from '@modules/monetization-shared/route/useUniverseId';
 import PageTitle from '@modules/monetization-shared/title';
-import { useUniversePermissions } from '@modules/react-query/organizations';
+import { useUniversePermissions } from '@modules/react-query/groups/resolvedPermissionsQueries';
 
 const developerProductsDocLink = docs.getDeveloperProductsMonetizationUrl();
 const getCreateDeveloperProductLink = dashboard.getCreateDeveloperProductUrl;
@@ -36,7 +36,7 @@ function DeveloperProductsPageTitle() {
             variant='Emphasis'
             size='Medium'
             isLoading={isLoadingPermissions}
-            isDisabled={!permissions?.monetizeExperience}>
+            isDisabled={!permissions?.canMonetize}>
             <NextLink href={getCreateDeveloperProductLink(universeId)}>
               {translate('Action.CreateDeveloperProduct')}
             </NextLink>

@@ -4,7 +4,7 @@ import { useForm, FormProvider, useFieldArray, useWatch } from 'react-hook-form'
 import { useTranslation } from '@rbx/intl';
 import { Grid, Button, Typography, Divider, DialogTemplate, useDialog, useSnackbar } from '@rbx/ui';
 import type { SocialLinksMetadata } from '@modules/clients/develop';
-import type { SocialLinksData, SocialLinkTypes } from '@modules/clients/games';
+import type { SocialLinksData } from '@modules/clients/games';
 import { toastDurationTime } from '@modules/miscellaneous/common';
 import FormMode from '@modules/miscellaneous/common/enums/FormMode';
 import useSocialLinksBehavior from '@modules/social-links/hooks/useSocialLinksBehavior';
@@ -60,9 +60,18 @@ const SocialLinkConfigurationForm: FunctionComponent<
     reValidateMode: FormMode.OnChange,
     defaultValues: { socialLink: defaultValue },
   });
-  const { formState, control, getValues, handleSubmit, reset, setError, clearErrors, trigger } =
-    formMethods;
-  const { fields, append, update, remove, replace } = useFieldArray({
+  const {
+    formState,
+    control,
+    getValues,
+    setValue,
+    handleSubmit,
+    reset,
+    setError,
+    clearErrors,
+    trigger,
+  } = formMethods;
+  const { fields, append, remove } = useFieldArray({
     control,
     shouldUnregister: true,
     name: 'socialLink',
@@ -186,10 +195,24 @@ const SocialLinkConfigurationForm: FunctionComponent<
     translate,
   ]);
 
+  const refetchSavedLink = useCallback(
+    async (item: SocialLinksData) => {
+      const { socialLink } = await onRefetchLinks();
+      const savedLink = socialLink.find((link) =>
+        item.linkId !== null ? link.linkId === item.linkId : link.linkType === item.linkType,
+      );
+      if (!savedLink) {
+        throw new Error('Error.UnknownError');
+      }
+      return savedLink;
+    },
+    [onRefetchLinks],
+  );
+
   const addToServerAndUpdateDefaultValue = useCallback(
     async (item: SocialLinksData, index: number) => {
-      const response = await onAdd(item);
-      await onRefetchLinks();
+      await onAdd(item);
+      const response = await refetchSavedLink(item);
       setDefaultValue((oldValue) => {
         if (oldValue.length >= maxLinkCount) {
           throw new Error('value out of range');
@@ -199,16 +222,16 @@ const SocialLinkConfigurationForm: FunctionComponent<
         newValue.splice(index, 0, response);
         return newValue;
       });
-      update(index, response);
+      setValue(`socialLink.${index}`, response);
       return response;
     },
-    [onAdd, onRefetchLinks, update],
+    [onAdd, refetchSavedLink, setValue],
   );
 
   const updateToServerAndUpdateDefaultValue = useCallback(
-    async (item: SocialLinksData) => {
-      const response = await onSave(item);
-      await onRefetchLinks();
+    async (item: SocialLinksData, index: number) => {
+      await onSave(item);
+      const response = await refetchSavedLink(item);
       setDefaultValue((oldValue) => {
         return oldValue.map((row) => {
           if (row.linkId === item.linkId) {
@@ -217,9 +240,10 @@ const SocialLinkConfigurationForm: FunctionComponent<
           return row;
         }, []);
       });
+      setValue(`socialLink.${index}`, response);
       return response;
     },
-    [onRefetchLinks, onSave],
+    [onSave, refetchSavedLink, setValue],
   );
 
   const handleSubmitForm = handleSubmit(async (data) => {
@@ -233,7 +257,7 @@ const SocialLinkConfigurationForm: FunctionComponent<
       if (!item.linkId) {
         promises.push(addToServerAndUpdateDefaultValue(item, index));
       } else {
-        promises.push(updateToServerAndUpdateDefaultValue(item));
+        promises.push(updateToServerAndUpdateDefaultValue(item, index));
       }
       triggerRequestIndex.push(index);
     });
@@ -247,27 +271,29 @@ const SocialLinkConfigurationForm: FunctionComponent<
     responses.forEach((response, promiseIndex) => {
       const realIndex = triggerRequestIndex[promiseIndex];
       if (response.status === 'fulfilled' && response.value !== null) {
-        const linkType = response.value.linkType?.toString() ?? '';
-        successLinks.push(getTranslatedSocialLinkName(linkType as SocialLinkTypes));
+        const { linkType } = response.value;
+        successLinks.push(linkType ? getTranslatedSocialLinkName(linkType) : '');
       }
       if (response.status === 'rejected') {
-        if (response.reason.message === 'Error.TitleModerated') {
+        const reason: unknown = response.reason;
+        const errorKey = reason instanceof Error ? reason.message : 'Error.UnknownError';
+        if (errorKey === 'Error.TitleModerated') {
           setError(`socialLink.${realIndex}.title`, {
             type: SocialLinkFormErrors.BackendFeedback,
-            message: translate(response.reason.message),
+            message: translate(errorKey),
           });
         }
         if (
-          response.reason.message === 'Error.UrlWrongFormat' ||
-          response.reason.message === 'Error.InsufficientGroupPermission'
+          errorKey === 'Error.UrlWrongFormat' ||
+          errorKey === 'Error.InsufficientGroupPermission'
         ) {
           setError(`socialLink.${realIndex}.url`, {
             type: SocialLinkFormErrors.BackendFeedback,
-            message: translate(response.reason.message),
+            message: translate(errorKey),
           });
         }
-        const linkType = data.socialLink[realIndex].linkType?.toString() ?? '';
-        failedLinks.push(getTranslatedSocialLinkName(linkType as SocialLinkTypes));
+        const { linkType } = data.socialLink[realIndex];
+        failedLinks.push(linkType ? getTranslatedSocialLinkName(linkType) : '');
       }
     });
     if (failedLinks.length > 0) {
@@ -297,7 +323,7 @@ const SocialLinkConfigurationForm: FunctionComponent<
         content={
           <span className={dialogText}>
             {translate('Label.DeleteLinkConfirmation', {
-              url: rowToDelete?.item.url || '',
+              url: rowToDelete?.item.url ?? '',
             })}
           </span>
         }
@@ -318,15 +344,11 @@ const SocialLinkConfigurationForm: FunctionComponent<
   ]);
 
   useEffect(() => {
-    // for reset form default value after everytime submit to server
     if (submitSuccess) {
-      const currentValue = getValues(`socialLink`);
-      reset({ socialLink: defaultValue }, { keepErrors: true });
-      // below line is for rewrit current values into the form since `keepValue` of `reset` method is kind of buggy
-      // maybe need to to below operation in next tick if the behaviour becomes wired
-      replace(currentValue);
+      // Successful rows already contain the refetched server values. Retain other edits and errors.
+      reset({ socialLink: defaultValue }, { keepValues: true, keepErrors: true });
     }
-  }, [defaultValue, getValues, replace, reset, submitSuccess]);
+  }, [defaultValue, reset, submitSuccess]);
 
   useEffect(() => {
     // for auto insert new row when all deleted
@@ -337,7 +359,7 @@ const SocialLinkConfigurationForm: FunctionComponent<
 
   useEffect(() => {
     // should trigger validation on deletion
-    triggerInputValidation();
+    void triggerInputValidation();
   }, [formValue?.length, triggerInputValidation]);
 
   return (
@@ -397,7 +419,7 @@ const SocialLinkConfigurationForm: FunctionComponent<
           loading={formState.isSubmitting}
           onClick={() => {
             clearErrors();
-            handleSubmitForm();
+            void handleSubmitForm();
           }}>
           {translate('Label.Save')}
         </Button>

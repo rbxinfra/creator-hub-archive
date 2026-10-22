@@ -1,3 +1,5 @@
+'use memo';
+
 import { type FC, useCallback, useMemo } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { TextFilterProvider } from '@modules/experience-analytics-shared/text-filter/TextFilterContext';

@@ -22,7 +22,6 @@ import { CreatorType } from '@modules/miscellaneous/common';
 import { PageLoading } from '@modules/miscellaneous/components';
 import FailureView from '@modules/miscellaneous/components/FailureView/FailureView';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import type { ReviewTermsState } from '../components/ReviewTermsStep';
 import ReviewTermsStep from '../components/ReviewTermsStep';
 import SelectApplyAsStep from '../components/SelectApplyAsStep';
@@ -161,7 +160,6 @@ const ApplyToLicenseContainer: FunctionComponent<ApplyToLicenseContainerProps> =
     translationKey('Label.ApplyAs', TranslationNamespace.Licenses),
   );
   const { logEvent } = useLicenseManagerLogger();
-  const { isFetched } = useSettings();
   const { ready: isInGameSalesLicensingFlagReady, value: inGameSalesLicensingFlagValue } = useFlag(
     isInGameSalesLicensingEnabledFlag,
   );
@@ -223,7 +221,7 @@ const ApplyToLicenseContainer: FunctionComponent<ApplyToLicenseContainerProps> =
     refetch: refetchLicense,
   } = useGetPublicLicenseById({ licenseId });
   const isLicenseRequestReady =
-    isFetched && isInGameSalesLicensingFlagReady && isAvatarItemLicensingFlagReady && !isPending;
+    isInGameSalesLicensingFlagReady && isAvatarItemLicensingFlagReady && !isPending;
   const emptyLicenseError = useMemo(() => new Error('License response was empty'), []);
   const couldNotLoadLicenseTitle = tPendingTranslation(
     "Couldn't load this license",
@@ -350,12 +348,7 @@ const ApplyToLicenseContainer: FunctionComponent<ApplyToLicenseContainerProps> =
     setIsCancelConfirmationModalOpen(false);
   }, [activeStep, activeStepKey, licenseId, logEvent, selectedExperienceId]);
 
-  if (
-    !isFetched ||
-    !isInGameSalesLicensingFlagReady ||
-    !isAvatarItemLicensingFlagReady ||
-    isPending
-  ) {
+  if (!isInGameSalesLicensingFlagReady || !isAvatarItemLicensingFlagReady || isPending) {
     return <PageLoading />;
   }
 

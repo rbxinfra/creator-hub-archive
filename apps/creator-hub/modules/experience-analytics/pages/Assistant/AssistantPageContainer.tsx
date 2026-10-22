@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC } from 'react';
 import AssistantPage from '@modules/analytics-assistant/components/layout/AssistantPage';
 import { AssistantSurfaceProvider } from '@modules/analytics-assistant/context/AssistantSurfaceContextProvider';

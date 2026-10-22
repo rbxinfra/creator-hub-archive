@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC, ReactNode } from 'react';
 import { RAQIV2ConfigurablePageSurfaceContextProvider } from '@modules/experience-analytics-shared/components/RAQIV2/layout/RAQIV2ConfigurablePageContext';
 import type { SynthesizeResult } from '../synthesis/synthesize';

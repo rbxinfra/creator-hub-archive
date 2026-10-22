@@ -1,3 +1,5 @@
+'use memo';
+
 import React, { useMemo, useState } from 'react';
 import type { SelectionCallback } from '@rbx/analytics-ui';
 import type { TGridProps } from '@rbx/ui';

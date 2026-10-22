@@ -15,7 +15,6 @@ import CashAnalyticsIllustrationDark from '../../images/cashanalytics_dark.svg';
 import CashAnalyticsIllustrationLight from '../../images/cashanalytics_light.svg';
 import BalanceNumber, { DISPLAY_FONT_CLASS } from '../BalanceNumber';
 import FinanceActionSkeleton from '../FinanceActionSkeleton';
-import FinanceActionsPermissionAlert from '../FinanceActionsPermissionAlert';
 import FinanceLoadError from '../FinanceLoadError';
 import { useCanManageFinanceActions } from '../useCanManageFinanceActions';
 import WalletCardCarousel, { WalletCardSlot } from '../WalletCardCarousel';
@@ -58,7 +57,6 @@ const UnverifiedOverviewView: React.FC = () => {
     canManageFinanceActions,
     isFinanceActionsPermissionError,
     isFinanceActionsPermissionLoading,
-    retryFinanceActionsPermission,
   } = useCanManageFinanceActions();
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
   const resolvedLocale =
@@ -94,9 +92,6 @@ const UnverifiedOverviewView: React.FC = () => {
   return (
     <div className='flex width-full flex-col [gap:var(--size-800)]'>
       <div className='flex width-full flex-col gap-medium'>
-        {isFinanceActionsPermissionError ? (
-          <FinanceActionsPermissionAlert onRetry={retryFinanceActionsPermission} />
-        ) : null}
         <WalletCardCarousel previousLabel={previousCardLabel} nextLabel={nextCardLabel}>
           <WalletCardSlot>
             <div className='flex flex-col gap-xsmall'>

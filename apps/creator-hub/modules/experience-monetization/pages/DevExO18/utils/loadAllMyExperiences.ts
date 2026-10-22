@@ -5,14 +5,12 @@ import type CreationData from '@modules/creations/common/interfaces/CreationData
 import type { CreationsGridPagingParameters } from '@modules/creations/home/types/CreationsGridPagingParameters';
 import loadCreationsForAssetType from '@modules/creations/home/utils/loadCreationsUtils';
 import { Asset } from '@modules/miscellaneous/common';
-import type { TSettings } from '@modules/settings/SettingsProvider/settingsHelpers';
 
 const EXPERIENCES_PAGE_SIZE = 50;
 
 async function loadAllMyExperiences(
   creatorType: SearchCreatorType,
   creatorTargetId: number,
-  settings: TSettings | undefined,
   enableAudiencesReplacement: boolean,
 ): Promise<CreationData[]> {
   const accumulated: CreationData[] = [];
@@ -30,7 +28,6 @@ async function loadAllMyExperiences(
       sortOrder: SortOrder.Desc,
       isClickable: false,
       fromUtc,
-      settings,
       isOwnerViewEnabled: true,
       enableAccessAnnotationUpdate: true,
       enableAudiencesReplacement,

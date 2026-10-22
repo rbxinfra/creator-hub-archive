@@ -3,11 +3,7 @@ import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import Router, { useRouter } from 'next/router';
 import { withTranslation } from '@rbx/intl';
 import { useAuthentication } from '@modules/authentication/providers';
-import type {
-  OrganizationPermissions,
-  Organization,
-  Invitation,
-} from '@modules/clients/organizationApi';
+import type { Organization, Invitation } from '@modules/clients/organizationApi';
 import organizationApiClient, { InvitationStatusType } from '@modules/clients/organizationApi';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import useAppBreadcrumbsData from '@modules/navigation/layout/hooks/useAppBreadcrumbsData';
@@ -24,7 +20,6 @@ const OrganizationProvider: FunctionComponent<React.PropsWithChildren> = ({ chil
   const { currentItemGroupId } = useAppBreadcrumbsData();
 
   const [organization, setOrganization] = useState<Organization | undefined | null>();
-  const [permissions, setPermissions] = useState<OrganizationPermissions | undefined | null>();
   const [invitation, setInvitation] = useState<Invitation | undefined | null>();
   const [isOrganizationRefreshRequired, setIsOrganizationRefreshRequired] =
     useState<boolean>(false);
@@ -66,27 +61,6 @@ const OrganizationProvider: FunctionComponent<React.PropsWithChildren> = ({ chil
     [userId, redirectToDashboard],
   );
 
-  const getPermissions = useCallback(
-    async (organizationId: string) => {
-      if (!userId) {
-        setPermissions(null);
-        return;
-      }
-
-      try {
-        const permissionsResponse = await organizationApiClient.userClient.getUserPermissions(
-          organizationId,
-          userId.toString(),
-        );
-
-        setPermissions(permissionsResponse);
-      } catch {
-        setPermissions(null);
-      }
-    },
-    [userId],
-  );
-
   const getOrganization = useCallback(async () => {
     if (!isRouterReady) {
       return;
@@ -114,9 +88,8 @@ const OrganizationProvider: FunctionComponent<React.PropsWithChildren> = ({ chil
           currentGroupId.toString(),
         );
 
-        // User authorized as group, set organization and fetch permissions
+        // User authorized as group, set organization
         setOrganization(organizationResponse);
-        await getPermissions(organizationResponse.id);
       } else {
         setOrganization(undefined);
       }
@@ -124,43 +97,25 @@ const OrganizationProvider: FunctionComponent<React.PropsWithChildren> = ({ chil
       setIsOrganizationRefreshRequired(false);
     } catch {
       setOrganization(null);
-      setPermissions(null);
       setInvitation(null);
     } finally {
       setIsOrganizationLoading(false);
     }
-  }, [currentGroupId, getInvitation, getPermissions, invitationOrganizationId, isRouterReady]);
+  }, [currentGroupId, getInvitation, invitationOrganizationId, isRouterReady]);
 
   const refreshOrganization = useCallback(() => {
     setIsOrganizationRefreshRequired(true);
     void getOrganization();
   }, [getOrganization]);
 
-  const refreshPermission = useCallback(async () => {
-    if (!organization?.id) {
-      return;
-    }
-
-    await getPermissions(organization?.id);
-  }, [getPermissions, organization?.id]);
-
   const memoizedValue = useMemo(() => {
     return {
       organization,
-      permissions,
       refreshOrganization,
-      refreshPermission,
       isOrganizationRefreshRequired,
       isOrganizationLoading,
     };
-  }, [
-    organization,
-    permissions,
-    refreshOrganization,
-    refreshPermission,
-    isOrganizationRefreshRequired,
-    isOrganizationLoading,
-  ]);
+  }, [organization, refreshOrganization, isOrganizationRefreshRequired, isOrganizationLoading]);
 
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect -- initial fetch sets the loading state before starting its asynchronous request

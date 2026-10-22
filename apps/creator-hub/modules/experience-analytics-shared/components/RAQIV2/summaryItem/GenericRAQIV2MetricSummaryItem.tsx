@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC } from 'react';
 import { useMemo, useRef } from 'react';
 import type { FormattedText, TranslationKey } from '@modules/analytics-translations/types';

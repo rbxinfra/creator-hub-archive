@@ -1,4 +1,4 @@
-import type { FunctionComponent } from 'react';
+import type { FunctionComponent, RefObject } from 'react';
 import React from 'react';
 import { useFlag } from '@rbx/flags';
 import { useTranslation, useLocalization } from '@rbx/intl';
@@ -15,12 +15,18 @@ import {
   // DEVEX_UPDATES_URL,
 } from '../../constants/externalLinkConstants';
 import { useTaxDocumentationAccess } from '../../taxes/hooks/useTaxDocumentationAccess';
+import { useGetTaxOnboardingStatus } from '../../taxes/queries/useGetTaxOnboardingStatus';
+import { resolveTaxDocumentationBannerVariant } from '../../taxes/utils/taxDocumentationBanner';
+import { resolveTaxDocumentationStatusVariant } from '../../taxes/utils/taxDocumentationStatus';
+import type { TaxImpressionStatus } from '../../telemetry/utils/devexTelemetry';
 import type { DevexEligibilityState } from '../hooks/useDevexEligibility';
-import { isDevExSuspended } from '../utils/devexEligibility';
+import { isCashOutBlockedBySuspension, isDevExSuspended } from '../utils/devexEligibility';
+import { getIntlLocale } from '../utils/getIntlLocale';
 import CashOutBox from './CashOutBox';
 import useDevexStyles from './Devex.styles';
 import DevExBlockedTaxMigrationBanner from './DevExBlockedTaxMigrationBanner';
 import DevExOct20ShutoffBanner from './DevExOct20ShutoffBanner';
+import DevExTaxDocumentationBanner from './DevExTaxDocumentationBanner';
 import RequestStatusMessage from './RequestStatusMessage';
 
 interface DevexProps {
@@ -28,6 +34,8 @@ interface DevexProps {
   userRobux?: number;
   onCashoutClick: () => void;
   devexEligibility?: Extract<DevexEligibilityState, { isLoading: false }>;
+  taxStatus?: TaxImpressionStatus;
+  actionImpressionRef?: RefObject<string | undefined>;
 }
 
 const Devex: FunctionComponent<React.PropsWithChildren<DevexProps>> = ({
@@ -35,6 +43,8 @@ const Devex: FunctionComponent<React.PropsWithChildren<DevexProps>> = ({
   userRobux,
   onCashoutClick,
   devexEligibility,
+  taxStatus,
+  actionImpressionRef,
 }) => {
   const {
     classes: { root, cashOutBoxContainer, marginBottom, bulletListIcon, bulletListItem },
@@ -49,7 +59,35 @@ const Devex: FunctionComponent<React.PropsWithChildren<DevexProps>> = ({
   const { isFetched: isIXPFetched, params: ixpParams } = useIXPParameters(
     IXPLayers.CreatorDashboard,
   );
-  const { canAccessTaxDocumentation } = useTaxDocumentationAccess();
+
+  const { canAccessTaxDocumentation, hasDevexed } = useTaxDocumentationAccess();
+  const {
+    data: taxOnboardingStatus,
+    isError: isTaxStatusUnavailable,
+    isLoading: isTaxStatusLoading,
+  } = useGetTaxOnboardingStatus({
+    enabled: isWithholdingEnabled && canAccessTaxDocumentation,
+  });
+  const taxDocumentationStatusVariant = resolveTaxDocumentationStatusVariant(
+    taxOnboardingStatus?.onboardingStatus,
+  );
+  const taxDocumentationBannerVariant =
+    !isWithholdingEnabled ||
+    !canAccessTaxDocumentation ||
+    isTaxStatusLoading ||
+    isTaxStatusUnavailable ||
+    taxOnboardingStatus?.onboardingStatus === undefined
+      ? undefined
+      : resolveTaxDocumentationBannerVariant(taxDocumentationStatusVariant);
+
+  const canShowSubmitTaxInformation =
+    hasDevexed &&
+    cashoutInfo.canProceedToCashout === true &&
+    !isCashOutBlockedBySuspension(cashoutInfo) &&
+    devexEligibility?.isCashOutAllowed !== false;
+  const showTaxDocumentationBanner =
+    taxDocumentationBannerVariant !== undefined &&
+    (taxDocumentationBannerVariant !== 'actionRequired' || canShowSubmitTaxInformation);
 
   const isBlockedByTaxMigration =
     devexEligibility?.isCashOutAllowed === false &&
@@ -66,6 +104,14 @@ const Devex: FunctionComponent<React.PropsWithChildren<DevexProps>> = ({
           ) : (
             <DevExOct20ShutoffBanner />
           )}
+        </Grid>
+      )}
+      {!showShutoffBanner && showTaxDocumentationBanner && (
+        <Grid item>
+          <DevExTaxDocumentationBanner
+            variant={taxDocumentationBannerVariant}
+            statusVariant={taxDocumentationStatusVariant}
+          />
         </Grid>
       )}
       {/* NOTE (jcountryman, 04/24/2024): Requested by the team to comment out instead of removing in setting deletion exercise */}
@@ -102,6 +148,8 @@ const Devex: FunctionComponent<React.PropsWithChildren<DevexProps>> = ({
           cashoutInfo={cashoutInfo}
           onCashoutClick={onCashoutClick}
           devexEligibility={devexEligibility}
+          taxStatus={taxStatus}
+          actionImpressionRef={actionImpressionRef}
           canAccessTaxDocumentation={canAccessTaxDocumentation}
         />
         {isIXPFetched && ixpParams?.enableDevexEarnedRobux && (
@@ -119,7 +167,8 @@ const Devex: FunctionComponent<React.PropsWithChildren<DevexProps>> = ({
             null,
             {
               lineBreak: <br />,
-              minCashoutValue: cashoutInfo.minRobuxToCashOut?.toLocaleString() ?? 'Undefined',
+              minCashoutValue:
+                cashoutInfo.minRobuxToCashOut?.toLocaleString(getIntlLocale(locale)) ?? '—',
             },
           )}
         </Typography>
@@ -137,7 +186,8 @@ const Devex: FunctionComponent<React.PropsWithChildren<DevexProps>> = ({
             </ListItemIcon>
             <Typography color='secondary' variant='body1'>
               {translate('Label.BalanceRequirementV2', {
-                minCashoutValue: cashoutInfo.minRobuxToCashOut?.toLocaleString() ?? 'Undefined',
+                minCashoutValue:
+                  cashoutInfo.minRobuxToCashOut?.toLocaleString(getIntlLocale(locale)) ?? '—',
               })}
             </Typography>
           </ListItem>

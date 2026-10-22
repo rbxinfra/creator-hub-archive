@@ -1,5 +1,6 @@
 import type { FunctionComponent } from 'react';
 import React, { useCallback, useState } from 'react';
+import { useFlag } from '@rbx/flags';
 import { useTranslation } from '@rbx/intl';
 import {
   FormControlLabel,
@@ -11,7 +12,7 @@ import {
   InfoOutlinedIcon,
   Tooltip,
 } from '@rbx/ui';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
+import { enableSharedTranslationListComponents } from '@generated/flags/localization';
 import SharedSorterAndFilter from '../../translation/components/shared/SorterAndFilter';
 import { sortingOptionsLabelMap } from '../constants';
 import EntryFilterOptions from '../enums/EntryFilterOptions';
@@ -211,15 +212,17 @@ const StringSorterAndFilter: FunctionComponent<React.PropsWithChildren<SorterAnd
   );
 };
 
-// Gated by the `enableSharedTranslationListComponents` client setting: renders the shared,
+// Gated by the `enableSharedTranslationListComponents` runtime flag: renders the shared,
 // generic SorterAndFilter (fed pre-resolved labels + filter sections) when on, otherwise the
 // original local implementation.
 const SorterAndFilter: FunctionComponent<React.PropsWithChildren<SorterAndFilterProps>> = (
   props,
 ) => {
-  const { settings } = useSettings();
+  const { value: isSharedTranslationListComponentsEnabled } = useFlag(
+    enableSharedTranslationListComponents,
+  );
 
-  if (settings.enableSharedTranslationListComponents) {
+  if (isSharedTranslationListComponentsEnabled) {
     return <StringSorterAndFilter {...props} />;
   }
 

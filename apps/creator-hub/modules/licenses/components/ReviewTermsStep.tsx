@@ -12,10 +12,9 @@ import {
   LicenseManagerImpressionEvent,
   useLicenseManagerLoggerLogOnce,
 } from '@modules/ip/license-manager/utils/logger';
-import { Link, PageLoading } from '@modules/miscellaneous/components';
+import { Link } from '@modules/miscellaneous/components';
 import { Flex } from '@modules/miscellaneous/components/Flex';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import useApplyToLicenseContainerStyles from '../containers/ApplyToLicenseContainer.styles';
 import { MARKETPLACE_FEES_AND_COMMISSIONS_HREF } from '../urls';
 
@@ -47,7 +46,6 @@ const ReviewTermsStep: FunctionComponent<ReviewTermsStepProps> = ({
   const { translate, translateHTML } = translation;
   const { tPendingHtmlTranslation, tPendingTranslation } = useTranslationWrapper(translation);
   const { classes } = useApplyToLicenseContainerStyles();
-  const { isFetched } = useSettings();
   const guidelinesCheckboxLabelId = useId();
   const consentCheckboxLabelId = useId();
 
@@ -153,10 +151,6 @@ const ReviewTermsStep: FunctionComponent<ReviewTermsStepProps> = ({
       },
     },
   ];
-
-  if (!isFetched) {
-    return <PageLoading />;
-  }
 
   return (
     <>

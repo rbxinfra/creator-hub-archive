@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC } from 'react';
 import JourneysFlagGate from '../Journeys/components/JourneysFlagGate';
 import JourneyConfigWizard from './components/JourneyConfigWizard';

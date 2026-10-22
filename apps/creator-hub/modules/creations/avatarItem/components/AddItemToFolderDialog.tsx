@@ -1,19 +1,20 @@
 import type { FunctionComponent } from 'react';
 import React, { useCallback, useState } from 'react';
 import { RobloxItemConfigurationApiModelsFolderFolderItemItemTypeEnum } from '@rbx/client-itemconfiguration/v1';
-import { useTranslation } from '@rbx/intl';
 import {
-  Grid,
   Button,
   Dialog,
-  DialogActions,
+  DialogBody,
   DialogContent,
+  DialogFooter,
   DialogTitle,
+  Dropdown,
+  Menu,
   MenuItem,
-  Select,
-  TextField,
-  useSnackbar,
-} from '@rbx/ui';
+  TextArea,
+} from '@rbx/foundation-ui';
+import { useTranslation } from '@rbx/intl';
+import { useSnackbar } from '@rbx/ui';
 import { MaxItemsPerFolderAddRequest } from '../constants/avatarItemConstants';
 import useAddItemToFolderMutation from '../hooks/useAddItemToFolderMutation';
 
@@ -110,66 +111,71 @@ const AddItemToFolderDialog: FunctionComponent<AddItemToFolderDialogProps> = ({
   );
 
   return (
-    <Dialog open onClose={onClose} fullWidth>
-      <DialogTitle>{translate('Label.AddItemsToFolder')}</DialogTitle>
-      <DialogContent>
-        <form onSubmit={handleSubmit} id='add-item-form'>
-          <Grid container direction='column' spacing={2} className='padding-top-small'>
-            <Grid item>
-              <TextField
+    <Dialog
+      open
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) {
+          onClose();
+        }
+      }}
+      size='Large'
+      isModal
+      hasCloseAffordance={false}>
+      <DialogContent className='width-full'>
+        <DialogBody className='flex flex-col gap-medium'>
+          <DialogTitle className='text-heading-small margin-y-none'>
+            {translate('Label.AddItemsToFolder')}
+          </DialogTitle>
+          <form onSubmit={handleSubmit} id='add-item-form'>
+            <div className='flex flex-col gap-medium padding-top-small'>
+              <TextArea
                 id='itemIds'
                 label={translate('Label.ItemIds')}
                 value={itemIdsInput}
                 onChange={(e) => setItemIdsInput(e.target.value)}
-                fullWidth
-                multiline
-                minRows={ItemIdsInputRows}
+                rows={ItemIdsInputRows}
+                textareaClassName='[resize:vertical]'
                 placeholder={translate('Placeholder.ItemIdsCsv')}
-                margin='dense'
-                InputLabelProps={{ shrink: true }}
               />
-            </Grid>
-            <Grid item>
-              <Select
-                id='itemType'
+              <Dropdown
                 label={translate('Label.ItemType')}
+                placeholder={translate('Label.ItemType')}
+                size='Medium'
                 value={itemType}
-                onChange={(e) => {
-                  const { value } = e.target;
+                onValueChange={(value) => {
                   if (isFolderItemType(value)) {
                     setItemType(value);
                   }
-                }}
-                fullWidth
-                size='medium'
-                variant='outlined'>
-                <MenuItem
-                  value={RobloxItemConfigurationApiModelsFolderFolderItemItemTypeEnum.Asset}>
-                  {translate('Label.Asset')}
-                </MenuItem>
-                <MenuItem
-                  value={RobloxItemConfigurationApiModelsFolderFolderItemItemTypeEnum.Bundle}>
-                  {translate('Label.Bundle')}
-                </MenuItem>
-              </Select>
-            </Grid>
-          </Grid>
-        </form>
+                }}>
+                <Menu>
+                  <MenuItem
+                    value={RobloxItemConfigurationApiModelsFolderFolderItemItemTypeEnum.Asset}
+                    title={translate('Label.Asset')}
+                  />
+                  <MenuItem
+                    value={RobloxItemConfigurationApiModelsFolderFolderItemItemTypeEnum.Bundle}
+                    title={translate('Label.Bundle')}
+                  />
+                </Menu>
+              </Dropdown>
+            </div>
+          </form>
+        </DialogBody>
+        <DialogFooter className='flex flex-row items-center justify-end gap-small'>
+          <Button variant='Standard' type='button' size='Medium' onClick={onClose}>
+            {translate('Action.Cancel')}
+          </Button>
+          <Button
+            type='submit'
+            form='add-item-form'
+            isDisabled={isAddingItems}
+            variant='Emphasis'
+            size='Medium'
+            isLoading={isAddingItems}>
+            {translate('Action.AddItemsToFolder')}
+          </Button>
+        </DialogFooter>
       </DialogContent>
-      <DialogActions>
-        <Button variant='outlined' color='secondary' size='large' onClick={onClose}>
-          {translate('Action.Cancel')}
-        </Button>
-        <Button
-          type='submit'
-          form='add-item-form'
-          disabled={isAddingItems}
-          variant='contained'
-          size='large'
-          loading={isAddingItems}>
-          {translate('Action.AddItemsToFolder')}
-        </Button>
-      </DialogActions>
     </Dialog>
   );
 };

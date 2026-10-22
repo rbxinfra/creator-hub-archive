@@ -19,14 +19,14 @@ import ConfigureGroupForm from '../components/profile/ConfigureGroupForm';
 import GroupOwnershipTransferAlert from '../components/profile/GroupOwnershipTransferAlert';
 import type { GroupConfiguration } from '../ConfigureGroupTypes';
 import useCanAccessGroupProfile from '../hooks/useCanAccessGroupProfile';
-import useCurrentOrganization from '../hooks/useCurrentOrganization';
+import useCurrentGroupPermissions from '../hooks/useCurrentGroup';
 
 const GroupProfileContainer: FunctionComponent<React.PropsWithChildren> = () => {
   const { translate } = useTranslation();
   const currentGroup = useCurrentGroup();
   const { user } = useAuthentication();
   const { canAccess, isLoading: isLoadingAccess } = useCanAccessGroupProfile(currentGroup?.id);
-  const { permissions } = useCurrentOrganization();
+  const { permissions, isOwner } = useCurrentGroupPermissions();
   const { data: assetPrivacyDefault, isFetching: assetPrivacyDefaultFetching } =
     useGetGroupAssetPrivacyDefault(currentGroup?.id ?? -1, !!currentGroup?.id);
 
@@ -97,18 +97,18 @@ const GroupProfileContainer: FunctionComponent<React.PropsWithChildren> = () => 
   }
 
   return (
-    <>
+    <div className='width-full max-width-[1200px]'>
       <HubMeta
         title={buildTitle(translate('Label.GroupProfile'))}
         breadcrumb={buildBreadcrumb(translate('Label.Group'), translate('Label.GroupProfile'))}
       />
       <GroupOwnershipTransferAlert groupConfiguration={groupConfiguration} />
-      {currentGroup?.id && user?.id && permissions?.isOwner && (
+      {currentGroup?.id && user?.id && isOwner && (
         <UnificationOptInModal groupId={currentGroup.id} userId={user.id} />
       )}
       {!canAccess && (
         <Grid container>
-          <Grid item XSmall={12} XLarge={6} className='padding-bottom-large'>
+          <Grid item XSmall={12} className='padding-bottom-large'>
             <Alert severity='info' variant='standard' data-testid='group-profile-read-only-notice'>
               <strong>{translate('Description.AccessDenied')}</strong>
               <div>{translate('Label.AccessDenied')}</div>
@@ -120,11 +120,11 @@ const GroupProfileContainer: FunctionComponent<React.PropsWithChildren> = () => 
         groupConfiguration={groupConfiguration}
         refreshGroupConfiguration={refreshGroupConfiguration}
         isGroupConfigurationReady
-        enableCreatorPrivacySettings={canAccess === true && permissions?.isOwner === true}
-        disabled={!canAccess || !permissions?.canConfigureOrganization}
+        enableCreatorPrivacySettings={canAccess === true && isOwner}
+        disabled={!canAccess || !permissions?.canConfigureGroupProfile}
         readOnly={!canAccess}
       />
-    </>
+    </div>
   );
 };
 

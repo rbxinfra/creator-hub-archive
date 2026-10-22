@@ -1,19 +1,16 @@
-import type { ResolvedUniversePermissionsResponse } from '@rbx/client-organizations-service-api/v1';
+import type { UniversePermissions } from '@modules/clients/universePermissions';
 
 export type DevExO18ExperienceOption = {
   universeId: number;
   name: string;
 };
 
-type DevExO18LandingPagePermissions = Pick<
-  ResolvedUniversePermissionsResponse,
-  'monetizeExperience' | 'viewAnalytics'
->;
+type DevExO18LandingPagePermissions = Pick<UniversePermissions, 'canMonetize' | 'canViewAnalytics'>;
 
 export function canAccessDevExO18LandingPage(
   permissions: DevExO18LandingPagePermissions | undefined,
 ): boolean {
-  return permissions?.monetizeExperience === true || permissions?.viewAnalytics === true;
+  return permissions?.canMonetize === true || permissions?.canViewAnalytics === true;
 }
 
 export function parseUniverseIdQueryParam(

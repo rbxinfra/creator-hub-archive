@@ -46,6 +46,8 @@ const ExperienceAnalyticsExploreModePageContent: FC<{
 const ExperienceAnalyticsExploreModePageWithFlags: FC<{ universeId: number }> = ({
   universeId,
 }) => {
+  'use memo';
+
   const { ready: isRotraceMetricReady, value: isRotraceMetricEnabledValue } = useFlag(
     isRotraceMetricEnabledFlag,
     {
@@ -93,6 +95,8 @@ const ExperienceAnalyticsExploreModePageWithFlags: FC<{ universeId: number }> = 
 };
 
 const ExperienceAnalyticsExploreModePageContainer: FC = () => {
+  'use memo';
+
   const { id: universeId, isLoading: isUniverseLoading } = useUniverseResource();
 
   // Contextual flags must not be evaluated with the placeholder universe ID.

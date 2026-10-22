@@ -1,6 +1,7 @@
 import type { FunctionComponent } from 'react';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { SearchAudioTypeModel } from '@rbx/client-toolbox-service/v1';
+import { useTranslation } from '@rbx/intl';
 import { CircularProgress } from '@rbx/ui';
 import developClient, { type DevelopAssetDetailsResponse } from '@modules/clients/develop';
 import {
@@ -69,7 +70,8 @@ async function hydrateSongArtists(artists: ArtistAttribution[]): Promise<SongArt
 
 const ConfigureMediaFiatContainer: FunctionComponent<
   React.PropsWithChildren<TConfigureDeveloperItemProps>
-> = ({ developerItemDetails, enableAssetAccessForm, onDataFetchFailed }) => {
+> = ({ developerItemDetails, enableAssetAccessForm, onDataFetchFailed, onPageSettled }) => {
+  const { ready: areTranslationsReady } = useTranslation();
   const { type: assetType } = developerItemDetails;
   const { refreshDeveloperItemDetails } = useCurrentDeveloperItem();
   const isAudioRevampEnabled = assetType === Asset.Audio;
@@ -86,10 +88,11 @@ const ConfigureMediaFiatContainer: FunctionComponent<
   const [distributionQuota, setDistributionQuota] = useState<
     DeveloperItemDistributionQuota | undefined
   >();
-  const { data: itemDetails, isLoading: isItemDetailsLoading } = useFetchItemDetails(
-    parseInt(developerItemDetails.id, 10),
-    isAudioRevampEnabled,
-  );
+  const {
+    data: itemDetails,
+    isLoading: isItemDetailsLoading,
+    isError: isItemDetailsFetchFailed,
+  } = useFetchItemDetails(parseInt(developerItemDetails.id, 10), isAudioRevampEnabled);
   const isSfx =
     isAudioRevampEnabled && isSoundEffectAudioType(itemDetails?.asset?.audioDetails?.audioType);
   const { fetchAssetConfigurationRestrictions } = useMarketplacePublishingRequirementsProvider();
@@ -233,7 +236,23 @@ const ConfigureMediaFiatContainer: FunctionComponent<
     void fetchData();
   }, [fetchData]);
 
-  if (isPageInitializing || (isAudioRevampEnabled && isItemDetailsLoading)) {
+  const isPageLoading = isPageInitializing || (isAudioRevampEnabled && isItemDetailsLoading);
+  useEffect(() => {
+    if (isPageLoading || !areTranslationsReady || !assetConfigurationRestrictions) {
+      onPageSettled?.(undefined);
+      return;
+    }
+    onPageSettled?.(isAudioRevampEnabled && isItemDetailsFetchFailed ? 'degraded' : 'ready');
+  }, [
+    isPageLoading,
+    areTranslationsReady,
+    assetConfigurationRestrictions,
+    isAudioRevampEnabled,
+    isItemDetailsFetchFailed,
+    onPageSettled,
+  ]);
+
+  if (isPageLoading) {
     return (
       <EmptyGrid>
         <CircularProgress />

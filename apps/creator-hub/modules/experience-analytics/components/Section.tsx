@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC } from 'react';
 import React from 'react';
 import { Grid, InfoOutlinedIcon, Tooltip, Typography, makeStyles } from '@rbx/ui';

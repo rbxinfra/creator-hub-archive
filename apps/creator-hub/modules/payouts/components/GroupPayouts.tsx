@@ -15,10 +15,11 @@ import {
   ExpandLessIcon,
 } from '@rbx/ui';
 import economyClient from '@modules/clients/economy';
-import type { Organization, OrganizationPermissions } from '@modules/clients/organizationApi';
+import type { GroupResolvedPermissions } from '@modules/clients/groupResolvedPermissions';
+import type { Organization } from '@modules/clients/organizationApi';
 import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
 import { SupportedPayoutTypes } from '../constants/payoutsConstants';
-import useGroupDevExWatermarks from '../hooks/useGroupDevExWatermarks';
+import { useGroupDevExWatermarks } from '../hooks/useGroupDevExWatermarks';
 import PayoutType from '../interface/PayoutType';
 import { allocatePayoutWatermarkBuckets } from '../utils/groupWatermarkUtils';
 import ExperiencePayoutsView from './ExperiencePayoutsView';
@@ -80,7 +81,7 @@ const useGroupPayoutsStyles = makeStyles()((theme) => ({
 
 export type GroupPayoutsProps = {
   organization: Organization;
-  permissions: OrganizationPermissions;
+  permissions: GroupResolvedPermissions;
   canUseOneTimePayout: boolean;
   canUseRecurringPayout: boolean;
   disabled?: boolean;
@@ -116,6 +117,7 @@ const GroupPayouts: FunctionComponent<GroupPayoutsProps> = ({
   }, [organization]);
 
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- existing asynchronous funds fetch updates state after the response
     void fetchGroupFunds();
   }, [fetchGroupFunds]);
 
@@ -189,13 +191,13 @@ const GroupPayouts: FunctionComponent<GroupPayoutsProps> = ({
                 )}
                 {allocation &&
                   (isBreakdownExpanded ? (
-                    <ExpandLessIcon className='size-500 ml-1 content-muted' />
+                    <ExpandLessIcon className='size-500 margin-left-small content-muted' />
                   ) : (
-                    <ExpandMoreIcon className='size-500 ml-1 content-muted' />
+                    <ExpandMoreIcon className='size-500 margin-left-small content-muted' />
                   ))}
               </Grid>
               {fiatEstimateUsd != null && (
-                <Typography variant='subtitle2' className='mt-0.5 padding-left-xxlarge'>
+                <Typography variant='subtitle2' className='margin-top-small padding-left-xxlarge'>
                   {String(numberFormatter(fiatEstimateUsd, 'currency'))}
                 </Typography>
               )}
@@ -219,7 +221,7 @@ const GroupPayouts: FunctionComponent<GroupPayoutsProps> = ({
                 disabled ||
                 groupFunds === 0 ||
                 !canUseOneTimePayout ||
-                !permissions.canConfigureRevenueDetails
+                !permissions.canConfigurePayouts
               }
               loading={!Number.isInteger(groupFunds)}
               groupFunds={groupFunds}

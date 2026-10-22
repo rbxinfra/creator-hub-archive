@@ -89,6 +89,7 @@ export type TInviteOperationCounts = {
 };
 
 export type TPublishingEventContext = {
+  universeId: number;
   initialPublishState: TPublishStatusVariant;
   ageVerified: TPublishingAgeVerificationStatus;
   platform: TPublishingPlatform;
@@ -108,6 +109,7 @@ const PublishingEventSchemaVersion = '1';
 
 const getCommonParameters = (context: TPublishingEventContext): Record<string, string> => ({
   schemaVersion: PublishingEventSchemaVersion,
+  universeId: String(context.universeId),
   initialPublishState: context.initialPublishState,
   ageVerified: String(context.ageVerified),
   platform: context.platform,

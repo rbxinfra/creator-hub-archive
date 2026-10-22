@@ -23,9 +23,13 @@ import billingClient from '@modules/clients/billing';
 import type { GetDevExInfoResponse } from '@modules/clients/economy';
 import { getResponseFromError } from '@modules/clients/utils';
 import { getDevexTermsURL, getDevexInfoURL } from '../../constants/externalLinkConstants';
+import DevExTaxDocumentationBanner from '../../devex/components/DevExTaxDocumentationBanner';
 import { isCashOutBlockedBySuspension } from '../../devex/utils/devexEligibility';
+import { useDevexTaxImpressionState } from '../../telemetry/hooks/useDevexTaxImpressionState';
+import { useTaxImpression } from '../../telemetry/hooks/useTaxImpression';
 import { getCashOutPayoutInfoLastUpdatedLabel } from '../constants/payoutInfoBannerConstants';
 import { useCashOutWithholding } from '../hooks/useCashOutWithholding';
+import type { CashOutValidationErrors } from '../utils/cashOutTelemetry';
 import {
   allocateDevexWatermarkBuckets,
   normalizeEstimatedFiatResponse,
@@ -42,8 +46,10 @@ import useFormStyles from './Form.styles';
 
 interface FormProps {
   cashoutInfo: GetDevExInfoResponse;
+  cashOutAttemptId?: string;
   submitRequest: (request: DevexRequest) => Promise<void>;
   onCancelCashout: () => void;
+  onValidationFailed?: (errors: CashOutValidationErrors) => void;
 }
 
 type FormData = {
@@ -63,8 +69,10 @@ const isSubmitErrorBody = (v: unknown): v is SubmitErrorBody =>
 
 const Form: FunctionComponent<React.PropsWithChildren<FormProps>> = ({
   cashoutInfo,
+  cashOutAttemptId,
   submitRequest,
   onCancelCashout,
+  onValidationFailed,
 }) => {
   const {
     register,
@@ -76,8 +84,19 @@ const Form: FunctionComponent<React.PropsWithChildren<FormProps>> = ({
   const [submitErrorCode, setSubmitErrorCode] = useState<number | null>(null);
   const [estimate, setEstimate] = useState<NormalizedEstimatedFiat | null>(null);
   const [robuxRateBreakdownExpanded, setRobuxRateBreakdownExpanded] = useState(false);
-
-  const { translate, translateHTML } = useTranslation();
+  const { translate, translateHTML, ready } = useTranslation();
+  const taxImpressionState = useDevexTaxImpressionState();
+  const cashOutImpressionParameters = useMemo(
+    () =>
+      ready && taxImpressionState
+        ? {
+            ...taxImpressionState,
+            ...(cashOutAttemptId ? { attempt_id: cashOutAttemptId } : {}),
+          }
+        : undefined,
+    [ready, taxImpressionState, cashOutAttemptId],
+  );
+  useTaxImpression('devex_cash_out_impression', cashOutImpressionParameters);
   const { locale } = useLocalization();
   const {
     classes: {
@@ -262,13 +281,23 @@ const Form: FunctionComponent<React.PropsWithChildren<FormProps>> = ({
   const robuxAmountRegistration = register('robuxAmount', formValidation.validateRobux);
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} data-testid='devex-cashout-form'>
+    <form onSubmit={handleSubmit(onSubmit, onValidationFailed)} data-testid='devex-cashout-form'>
       <Grid container className={root} spacing={3}>
         <Grid item>
           <Typography variant={isCompactView ? 'h3' : 'h1'}>
             {translate('Heading.DevExV2')}
           </Typography>
         </Grid>
+        {showWithholding && isTreatyEligible && (
+          <Grid item>
+            <DevExTaxDocumentationBanner
+              surface='cash_out'
+              cashOutAttemptId={cashOutAttemptId}
+              variant='treatyEligible'
+              statusVariant='additionalInfoNeeded'
+            />
+          </Grid>
+        )}
         <Grid item>
           <Typography color='secondary' variant='body1'>
             {translateHTML('Description.FormInstructionV2', [

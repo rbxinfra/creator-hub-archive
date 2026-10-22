@@ -1,6 +1,5 @@
 import type {
   Organization as OrganizationResponseModel,
-  PermissionsResponseModel,
   RoleMetadata as RoleMetadataModel,
   Member as MemberModel,
   Invitation as InvitationModel,
@@ -10,7 +9,6 @@ import type {
   CreateInvitationRequestModel,
   AllRolesResponseModel,
   CreateOrUpdateRoleRequestModel,
-  AllUsersResponseModel,
   V1OrganizationsOrganizationIdPayoutsUniverseIdGetRequest,
   AllGroupUniversePayoutsResponseModel,
   V1OrganizationsOrganizationIdPayoutsUniverseIdPatchRequest,
@@ -41,7 +39,6 @@ const roleApi = new RoleApi(configuration);
 const userApi = new UserApi(configuration);
 const groupUniversePayoutApi = new GroupUniversePayoutApi(configuration);
 
-export type OrganizationPermissions = PermissionsResponseModel;
 export type Organization = OrganizationResponseModel;
 export type RoleMetadata = RoleMetadataModel;
 export type Member = MemberModel;
@@ -176,21 +173,6 @@ const roleClient = {
       maxPageSize,
     });
   },
-  getUsersWithRole: async (
-    organizationId: string,
-    roleId: string,
-    pageToken?: string,
-    maxPageSize?: number,
-    isDefault?: boolean,
-  ): Promise<AllUsersResponseModel> => {
-    return roleApi.v1OrganizationsOrganizationIdRolesRoleIdUsersGet({
-      organizationId,
-      roleId,
-      pageToken,
-      maxPageSize,
-      isDefault,
-    });
-  },
   deleteRole: async (organizationId: string, roleId: string): Promise<SuccessResponse> => {
     return roleApi.v1OrganizationsOrganizationIdRolesRoleIdDelete({
       organizationId,
@@ -213,26 +195,6 @@ const roleClient = {
 };
 
 const userClient = {
-  getUsersByOrganization: async (
-    organizationId: string,
-    pageToken?: string,
-    maxPageSize?: number,
-  ): Promise<AllUsersResponseModel> => {
-    return userApi.v1OrganizationsOrganizationIdUsersGet({
-      organizationId,
-      pageToken,
-      maxPageSize,
-    });
-  },
-  removeUserFromOrganization: async (
-    organizationId: string,
-    userId: string,
-  ): Promise<SuccessResponse> => {
-    return userApi.v1OrganizationsOrganizationIdUsersUserIdDelete({
-      organizationId,
-      userId,
-    });
-  },
   getUserInvitationByOrganization: async (
     organizationId: string,
     userId: string,
@@ -242,31 +204,6 @@ const userClient = {
       userId,
     });
   },
-  getUserPermissions: async (
-    organizationId: string,
-    userId: string,
-  ): Promise<OrganizationPermissions> => {
-    const { raw } = await userApi.v1OrganizationsOrganizationIdUsersUserIdPermissionsGetRaw({
-      organizationId,
-      userId,
-    });
-
-    // oxlint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- raw.json() is untyped
-    return (await raw.json()) as OrganizationPermissions;
-  },
-  getUserRoles: async (
-    organizationId: string,
-    userId: string,
-    pageToken?: string,
-    maxPageSize?: number,
-  ): Promise<AllRolesResponseModel> => {
-    return userApi.v1OrganizationsOrganizationIdUsersUserIdRolesGet({
-      organizationId,
-      userId,
-      pageToken,
-      maxPageSize,
-    });
-  },
   addUserToOrganization: async (
     organizationId: string,
     userId: string,
@@ -274,28 +211,6 @@ const userClient = {
     return userApi.v1OrganizationsOrganizationIdUsersUserIdPost({
       organizationId,
       userId,
-    });
-  },
-  addUserToRole: async (
-    organizationId: string,
-    userId: string,
-    roleId: string,
-  ): Promise<SuccessResponse> => {
-    return userApi.v1OrganizationsOrganizationIdUsersUserIdRolesRoleIdPost({
-      organizationId,
-      userId,
-      roleId,
-    });
-  },
-  removeUserFromRole: async (
-    organizationId: string,
-    userId: string,
-    roleId: string,
-  ): Promise<SuccessResponse> => {
-    return userApi.v1OrganizationsOrganizationIdUsersUserIdRolesRoleIdDelete({
-      organizationId,
-      userId,
-      roleId,
     });
   },
 };

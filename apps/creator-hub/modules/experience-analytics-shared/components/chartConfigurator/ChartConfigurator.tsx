@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC, ReactNode } from 'react';
 import { TableColumnDragLinkProvider } from '@modules/charts-generic/tables/TableColumnDragLinkContext';
 import ChartConfiguratorSidebar, {

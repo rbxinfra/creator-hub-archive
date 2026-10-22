@@ -35,7 +35,6 @@ import downloadPdf from '@modules/licenses/utils/downloadPdf';
 import { PageLoading } from '@modules/miscellaneous/components';
 import { Flex } from '@modules/miscellaneous/components/Flex';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import {
   TextFieldWithEnhancedHelperText,
   getMaxLengthValidationRule,
@@ -473,7 +472,6 @@ const LicenseForm = ({
   const { enqueueErrorSnackbar } = useIpSnackbar();
   const { logEvent } = useLicenseManagerLogger();
   const { logOnce } = useLicenseManagerLoggerLogOnce();
-  const { isFetched } = useSettings();
   const { isCollabLicenseCreationFlagReady, isCollabLicenseCreationEnabled } =
     useCollabCreationEnabled();
   const unknownDurationLabel = translate('Label.Unknown');
@@ -659,7 +657,7 @@ const LicenseForm = ({
   );
 
   useEffect(() => {
-    if (!isFetched || !isCollabLicenseCreationFlagReady || !analyticsContext) {
+    if (!isCollabLicenseCreationFlagReady || !analyticsContext) {
       return;
     }
     logOnce(
@@ -674,7 +672,6 @@ const LicenseForm = ({
     analyticsContext,
     defaultValues,
     licenseCategory,
-    isFetched,
     isCollabLicenseCreationEnabled,
     isCollabLicenseCreationFlagReady,
     logOnce,
@@ -809,7 +806,7 @@ const LicenseForm = ({
     onCancel();
   }, [analyticsContext, getValues, logEvent, onCancel]);
 
-  if (!isFetched || !isCollabLicenseCreationFlagReady) {
+  if (!isCollabLicenseCreationFlagReady) {
     return <PageLoading />;
   }
 

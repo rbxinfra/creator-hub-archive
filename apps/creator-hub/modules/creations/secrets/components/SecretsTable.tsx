@@ -1,5 +1,5 @@
 import type { FunctionComponent } from 'react';
-import React, { Fragment, useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import _sodium from 'libsodium-wrappers';
 import { getProductionCreatorHubUrl } from '@rbx/env-utils';
 import { useTranslation } from '@rbx/intl';
@@ -29,7 +29,7 @@ import {
 import type { Secret } from '@modules/clients/secrets';
 import secretsClient from '@modules/clients/secrets';
 import { EmptyState } from '@modules/miscellaneous/components';
-import { useUniversePermissions } from '@modules/react-query/organizations/organizationsQueries';
+import { useUniversePermissions } from '@modules/react-query/groups/resolvedPermissionsQueries';
 import {
   MAX_SECRETS,
   SECRETS_TABLE_ROWS_PER_PAGE_OPTIONS,
@@ -43,17 +43,23 @@ import useSecretsTableStyles from './SecretsTable.styles';
 type Order = TTableSortLabelProps['direction'];
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- There is no single root for exceptions
-async function translateError(err: any): Promise<ApiError> {
-  if ('response' in err) {
-    const response = err.response as Response;
+async function translateError(err: unknown): Promise<ApiError> {
+  if (
+    err != null &&
+    typeof err === 'object' &&
+    'response' in err &&
+    err.response instanceof Response
+  ) {
+    const response = err.response;
     try {
-      const body = await response.json();
+      const rawBody: unknown = await response.json();
+      const body = rawBody != null && typeof rawBody === 'object' ? rawBody : {};
       // may have "body" and "title" - but may also NOT have any of it
       let detail = '';
-      if (body.title) {
+      if ('title' in body && typeof body.title === 'string') {
         detail = `${detail} ${body.title}`;
       }
-      if (body.detail) {
+      if ('detail' in body && typeof body.detail === 'string') {
         detail = `${detail} (${body.detail})`;
       }
       const args = { url: response.url, code: response.status.toString() };
@@ -62,7 +68,7 @@ async function translateError(err: any): Promise<ApiError> {
         args,
         code: response.status,
         detail,
-        field: body.field,
+        field: 'field' in body && typeof body.field === 'string' ? body.field : undefined,
       };
     } catch {
       // no response body, or failed to receive it. Report whatever we have.
@@ -135,7 +141,7 @@ const SecretsTable: FunctionComponent<React.PropsWithChildren<SecretsTableProps>
   // - Use permissions?.editSecrets to show/hide the "Edit" button,
   // - Use permissions?.deleteSecrets to show/hide the "Delete" button.
   const { data: permissions } = useUniversePermissions(universeId);
-  const canManageSecrets = permissions?.createSecrets;
+  const canManageSecrets = permissions?.canCreateSecrets;
 
   const {
     classes: {
@@ -211,7 +217,7 @@ const SecretsTable: FunctionComponent<React.PropsWithChildren<SecretsTableProps>
       setIsLoading(false);
     }
 
-    loadSecrets();
+    void loadSecrets();
   }, [universeId]);
 
   const { open, close, configure } = useDialog();
@@ -281,6 +287,7 @@ const SecretsTable: FunctionComponent<React.PropsWithChildren<SecretsTableProps>
     open();
   };
 
+  // oxlint-disable-next-line react/no-unstable-nested-components -- existing event handler configures a delete dialog for the selected secret
   const OnDeleteSecret = (id: string) => {
     configure(
       <DeleteSecretDialog
@@ -379,7 +386,7 @@ const SecretsTable: FunctionComponent<React.PropsWithChildren<SecretsTableProps>
                           {row.label}
                         </TableSortLabel>
                       ) : (
-                        <Fragment>{row.label}</Fragment>
+                        <>{row.label}</>
                       )}
                     </TableCell>
                   ))}
@@ -407,8 +414,9 @@ const SecretsTable: FunctionComponent<React.PropsWithChildren<SecretsTableProps>
                         <TableCell className={actionsCell} align='left'>
                           <Button
                             onClick={() => {
-                              if (secret.id && secret.id != null)
+                              if (secret.id && secret.id != null) {
                                 onEditSecret(secret.id, secret.domain ?? undefined);
+                              }
                             }}
                             variant='text'
                             color='primary'
@@ -419,7 +427,9 @@ const SecretsTable: FunctionComponent<React.PropsWithChildren<SecretsTableProps>
                           </Button>
                           <Button
                             onClick={() => {
-                              if (secret.id && secret.id != null) OnDeleteSecret(secret.id);
+                              if (secret.id && secret.id != null) {
+                                OnDeleteSecret(secret.id);
+                              }
                             }}
                             variant='text'
                             color='primary'

@@ -5,8 +5,11 @@ import {
   DialogBody,
   DialogFooter,
   DialogTitle,
+  IconButton,
   ProgressCircle,
   TextInput,
+  Tooltip,
+  TooltipTrigger,
 } from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import type { CreatorLink, CreatorLinkTargetType } from '@modules/clients/creatorLinks';
@@ -94,6 +97,8 @@ const CreateMarketplaceShareLinkDialog: FunctionComponent<
         return translate('Error.NotItemCreator');
       case 'notEligible':
         return translate('Error.ItemNotEligible');
+      case 'free':
+        return translate('Error.ItemIsFree');
       default:
         return translate('Label.SomethingWentWrong');
     }
@@ -149,6 +154,11 @@ const CreateMarketplaceShareLinkDialog: FunctionComponent<
           return {
             field: 'form',
             message: translate('Error.ItemNotEligible'),
+          };
+        case CreatorLinkErrorCode.ItemFree:
+          return {
+            field: 'form',
+            message: translate('Error.ItemIsFree'),
           };
         case CreatorLinkErrorCode.ItemLinkLimitReached:
           return {
@@ -281,7 +291,7 @@ const CreateMarketplaceShareLinkDialog: FunctionComponent<
           />
         )}
       </DialogBody>
-      <DialogFooter className='flex flex-row justify-end gap-small'>
+      <DialogFooter className='flex flex-row items-center justify-end gap-small'>
         <Button variant='Standard' size='Medium' onClick={close}>
           {translate('Action.Cancel')}
         </Button>
@@ -293,6 +303,17 @@ const CreateMarketplaceShareLinkDialog: FunctionComponent<
           isLoading={isCreating}>
           {translate('Action.GenerateLink')}
         </Button>
+        <Tooltip position='top-end' title={translate('Description.AvatarItemShareLinkLimit')}>
+          <TooltipTrigger asChild>
+            <IconButton
+              ariaLabel={translate('Description.AvatarItemShareLinkLimit')}
+              icon='icon-regular-circle-i'
+              variant='Utility'
+              size='Small'
+              type='button'
+            />
+          </TooltipTrigger>
+        </Tooltip>
       </DialogFooter>
     </>
   );

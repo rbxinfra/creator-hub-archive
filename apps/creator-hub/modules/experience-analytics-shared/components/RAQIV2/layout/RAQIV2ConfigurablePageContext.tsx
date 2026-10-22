@@ -1,3 +1,5 @@
+'use memo';
+
 import React, { useMemo } from 'react';
 import type { TRAQIV2APIMetric, RAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
 import type { BannerConfiguration } from '@modules/charts-generic/components/StatusBanner';

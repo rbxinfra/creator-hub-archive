@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC } from 'react';
 import React, { useEffect, useMemo, useRef } from 'react';
 import { withTranslation } from '@rbx/intl';

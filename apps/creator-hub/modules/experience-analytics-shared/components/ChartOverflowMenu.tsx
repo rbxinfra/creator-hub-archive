@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC } from 'react';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { ChartCardHeaderAction, ChartCardHeaderMenuAction } from '@rbx/analytics-ui';

@@ -367,6 +367,7 @@ const MomentsCreationsTable: FC<MomentsCreationsTableProps> = ({
           </Table>
           {filteredMoments.length > 0 ? (
             <TablePagination
+              paginationAriaLabel='Pagination' // TODO: fix me!
               page={page}
               rowsPerPage={rowsPerPage}
               totalRows={filteredMoments.length}

@@ -70,6 +70,8 @@ export type FiringAlertRowsResult = {
  * sorted SEV_0 -> SEV_1 -> SEV_2 (most to least severe), then by `lastFiredAt` desc.
  */
 const useFiringAlertRows = (maxItems: number): FiringAlertRowsResult => {
+  'use memo';
+
   const { id: universeId } = useUniverseResource();
   const translationDependencies = useRAQIV2TranslationDependencies();
   const { translate } = translationDependencies;

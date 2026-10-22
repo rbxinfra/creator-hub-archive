@@ -128,6 +128,7 @@ const PlaceIdSelector: FunctionComponent<React.PropsWithChildren<TPlaceSelectorI
         multiSelectLayout='None'
         isDisabled={disabled}
         label={translate('Label.PlaceID')}
+        removeLabel={(selected) => translate('Action.RemovePlaceID', { placeId: selected })}
         hasError={selectedPlaces.length === 0}
         value={selectedPlaces}
         inputValue={inputValue}

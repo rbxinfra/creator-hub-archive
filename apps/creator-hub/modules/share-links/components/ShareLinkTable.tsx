@@ -15,7 +15,7 @@ import type {
   CellDataType,
 } from '@modules/charts-generic/tables/types/GenericTableType';
 import buildExperienceAnalyticsUrlWithParams from '@modules/charts-generic/utils/analyticsUrlBuilder';
-import useCurrentOrganization from '@modules/group/hooks/useCurrentOrganization';
+import useCurrentGroup from '@modules/group/hooks/useCurrentGroup';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { formatDate } from '@modules/miscellaneous/utils/dateUtils';
 import getShareLink from './getShareLink';
@@ -96,13 +96,13 @@ const ShareLinkTable: FunctionComponent<TShareLinkTableProps> = ({
 }) => {
   const { translate, translateWithNamespace } = useTranslation();
   const { locale } = useLocalization();
-  const { organization, permissions, isOrganizationLoading } = useCurrentOrganization();
+  const { group, permissions, isPermissionsLoading: isGroupLoading } = useCurrentGroup();
   const router = useRouter();
 
-  // User can view analytics if they are in a user context or group context with canViewAnalytics eligibility
-  const canViewAnalytics = isOrganizationLoading
+  // User can view analytics if they are in a user context or group context with canViewUniverseAnalytics eligibility
+  const canViewAnalytics = isGroupLoading
     ? undefined
-    : !organization?.groupId || permissions?.canViewAnalytics === true;
+    : group == null || permissions?.canViewUniverseAnalytics === true;
 
   const onClickViewAcquisition = useCallback(
     (affiliateLink: AffiliateLink) => {

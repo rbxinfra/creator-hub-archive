@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC } from 'react';
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/router';

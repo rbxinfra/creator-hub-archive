@@ -26,7 +26,7 @@ const SortOrders: readonly TransactionSortOrder[] = [
   'amount_desc',
   'amount_asc',
 ];
-const AllTimeThreshold = new Date(2010, 0, 1).getTime();
+const AllTimeYears = 10;
 const DateFormatOptions: Intl.DateTimeFormatOptions = {
   month: 'short',
   day: 'numeric',
@@ -63,7 +63,13 @@ const previousWeek = (): [Date, Date] => {
   return [start, end];
 };
 
-const getAllTimePresetRange = (): [Date, Date] => [new Date(0), daysAgo(0)];
+const getAllTimeStart = (): Date => {
+  const start = daysAgo(0);
+  start.setFullYear(start.getFullYear() - AllTimeYears);
+  return start;
+};
+
+const getAllTimePresetRange = (): [Date, Date] => [getAllTimeStart(), daysAgo(0)];
 
 const formatRangeLabel = (
   range: TransactionDateRange,
@@ -343,10 +349,15 @@ const WalletFiltersBar: FC<WalletFiltersBarProps> = ({
     }),
     [tPendingTranslation],
   );
+  const selectableDateRange = useMemo(
+    () => (dateOpen ? { startDate: getAllTimeStart(), endDate: daysAgo(0) } : undefined),
+    [dateOpen],
+  );
   const handleDateChanged = useCallback(
     (start: Date | null | undefined, end: Date | null | undefined) => {
+      const [allTimeStart, allTimeEnd] = getAllTimePresetRange();
       onDateRangeChange(
-        start && start.getTime() < AllTimeThreshold
+        start?.getTime() === allTimeStart.getTime() && end?.getTime() === allTimeEnd.getTime()
           ? { start: null, end: null }
           : { start: start ?? null, end: end ?? null },
       );
@@ -425,6 +436,7 @@ const WalletFiltersBar: FC<WalletFiltersBarProps> = ({
               dateRange.start && dateRange.end ? [dateRange.start, dateRange.end] : undefined
             }
             labels={datePickerLabels}
+            selectableDateRange={selectableDateRange}
             presets={datePresets}
             onChanged={handleDateChanged}
             onCancel={handleDateCancel}

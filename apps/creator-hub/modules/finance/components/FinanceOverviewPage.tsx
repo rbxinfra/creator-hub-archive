@@ -1,16 +1,25 @@
 import { type FunctionComponent, useCallback, useMemo } from 'react';
+import { useRouter } from 'next/router';
 import { useFlag } from '@rbx/flags';
 import { ProgressCircle } from '@rbx/foundation-ui';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { newTransactionsFlag } from '@generated/flags/creatorBusiness';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
+import { FinanceOverviewRoute } from '@modules/creator-wallets/consts/robloxWalletRoutes';
+import { isWalletSetupTaxSubmitted } from '@modules/creator-wallets/consts/walletSetupNavigation';
 import { useOnboardingState } from '@modules/creator-wallets/hooks/useCreatorWalletsApi';
-import { getOnboardingStatus } from '@modules/creator-wallets/types/creatorWalletsApi';
+import {
+  getOnboardingStatus,
+  isWalletAccountOpen,
+} from '@modules/creator-wallets/types/creatorWalletsApi';
 import LoadError from '@modules/miscellaneous/error/LoadError';
 import TranslationNamespace from '@modules/miscellaneous/localization/enums/TranslationNamespace';
 import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
-import ActiveOverviewView from './views/ActiveOverviewView';
+import { useWalletSetupStatus } from '../hooks/useWalletSetupStatus';
+import { useWalletSetupFlow } from './setup/useWalletSetupFlow';
+import WalletSetupDialogs from './setup/WalletSetupDialogs';
+import ActiveOverviewView, { type ActiveOverviewSetup } from './views/ActiveOverviewView';
 import MaturedOverviewView from './views/MaturedOverviewView';
 import UnverifiedOverviewView from './views/UnverifiedOverviewView';
 
@@ -21,6 +30,7 @@ const FinanceOverviewPage: FunctionComponent = () => {
     'Accessible label while the wallet finance overview loads.',
     translationKey('Label.LoadingOverview', TranslationNamespace.Wallet),
   );
+  const router = useRouter();
   const currentGroup = useCurrentGroup();
   const walletTarget = useMemo(
     () => (currentGroup ? { groupId: String(currentGroup.id) } : undefined),
@@ -36,7 +46,37 @@ const FinanceOverviewPage: FunctionComponent = () => {
     onboardingState.refetch().catch(() => undefined);
   }, [onboardingState]);
 
-  if (onboardingState.isLoading) {
+  const isSelfOpenWallet = !walletTarget && isWalletAccountOpen(onboardingStatus);
+  const setupStatus = useWalletSetupStatus({ enabled: isSelfOpenWallet });
+  const setupFlow = useWalletSetupFlow(setupStatus);
+  const isSetupFinished = setupStatus.isSecurityOn && setupStatus.isTaxSubmitted;
+  const isTaxReturnReady =
+    isSelfOpenWallet && isSetupFinished && isWalletSetupTaxSubmitted(router.query);
+  const dismissTaxReturn = useCallback(() => {
+    router.replace(FinanceOverviewRoute, undefined, { shallow: true }).catch(() => undefined);
+  }, [router]);
+  const activeSetup = useMemo<ActiveOverviewSetup | undefined>(
+    () =>
+      isSelfOpenWallet
+        ? {
+            isSecurityOn: setupStatus.isSecurityOn,
+            isTaxSubmitted: setupStatus.isTaxSubmitted,
+            isError: setupStatus.isError,
+            onRetry: setupStatus.retry,
+            onStart: setupFlow.openSetup,
+          }
+        : undefined,
+    [
+      isSelfOpenWallet,
+      setupFlow.openSetup,
+      setupStatus.isError,
+      setupStatus.isSecurityOn,
+      setupStatus.isTaxSubmitted,
+      setupStatus.retry,
+    ],
+  );
+
+  if (onboardingState.isLoading || setupStatus.isLoading) {
     return (
       <div className='flex min-height-[60vh] items-center justify-center'>
         <ProgressCircle ariaLabel={loadingLabel} size='Large' variant='Indeterminate' />
@@ -52,14 +92,47 @@ const FinanceOverviewPage: FunctionComponent = () => {
     showNewTransactionLinks: isTransactionsFlagReady && showNewTransactionLinks,
     walletTarget,
   };
+  const isTaxUnderReview =
+    isSelfOpenWallet && setupStatus.isTaxSubmitted && !setupStatus.isTaxComplete;
 
+  const isSecurityOff =
+    isSelfOpenWallet && setupStatus.hasSecurityStatus && !setupStatus.isSecurityOn;
+
+  let view;
   if (onboardingStatus === 'verified') {
-    return <MaturedOverviewView {...viewProps} />;
+    view = (
+      <MaturedOverviewView
+        {...viewProps}
+        payoutPausedReason={isTaxUnderReview ? 'taxUnderReview' : undefined}
+        onTurnOnAccountSecurity={isSecurityOff ? setupFlow.openUnlock : undefined}
+      />
+    );
+  } else if (onboardingStatus === 'accountCreated' && isSelfOpenWallet && isSetupFinished) {
+    view = (
+      <MaturedOverviewView
+        {...viewProps}
+        payoutPausedReason={isTaxUnderReview ? 'taxUnderReview' : undefined}
+        isWithdrawalLocked
+      />
+    );
+  } else if (onboardingStatus === 'accountCreated') {
+    view = <ActiveOverviewView {...viewProps} setup={activeSetup} />;
+  } else {
+    view = <UnverifiedOverviewView />;
   }
-  if (onboardingStatus === 'accountCreated') {
-    return <ActiveOverviewView {...viewProps} />;
-  }
-  return <UnverifiedOverviewView />;
+
+  return (
+    <>
+      {view}
+      {isSelfOpenWallet ? (
+        <WalletSetupDialogs
+          flow={setupFlow}
+          isTaxReturnReady={isTaxReturnReady}
+          onTaxReturnDismissed={dismissTaxReturn}
+        />
+      ) : null}
+    </>
+  );
 };
 
 export default withTranslation(FinanceOverviewPage, [TranslationNamespace.Wallet]);

@@ -73,6 +73,8 @@ const ChartEditorPageContent: FC<ChartEditorPageContentProps> = ({
   allowedMetrics,
   onBackToEditor,
 }) => {
+  'use memo';
+
   const t = useEditPageTranslations();
   const [activeSession, setActiveSession] = useState<EditorWorkingCopy | null>(() =>
     getEditorWorkingCopy(draftId),
@@ -292,6 +294,8 @@ const ChartEditorSurface: FC<ChartEditorSurfaceProps> = ({
   draft,
   onBackToEditor,
 }) => {
+  'use memo';
+
   const t = useEditPageTranslations();
   const { maxChartTilesPerDashboard, maxTileTitleLength } = useCustomDashboardLimits();
   const resource = useUniverseResource();
@@ -683,6 +687,8 @@ const ChartEditorStatus: FC<{
   readonly children: React.ReactNode;
   readonly variant: 'status' | 'alert';
 }> = ({ children, variant }) => {
+  'use memo';
+
   const className = 'flex flex-col items-center text-align-x-center padding-y-xlarge gap-small';
   if (variant === 'status') {
     return <output className={className}>{children}</output>;

@@ -4,7 +4,7 @@ import { useTranslation } from '@rbx/intl';
 import { Button, OpenInNewIcon } from '@rbx/ui';
 import AssetCreationEntryway from '@modules/asset-creation/components/AssetCreationEntryway';
 import { isCreateAssetAvailable } from '@modules/asset-creation/constants/AssetTypeConstants';
-import useCurrentOrganization from '@modules/group/hooks/useCurrentOrganization';
+import useCurrentGroup from '@modules/group/hooks/useCurrentGroup';
 import type { Asset } from '@modules/miscellaneous/common';
 import { creatorHub } from '@modules/miscellaneous/urls';
 import creationsMenuManager from '../../../../menu/implementations/CreationsMenuManager';
@@ -22,10 +22,10 @@ const UploadAssetButton: FunctionComponent<React.PropsWithChildren<TUploadAssetB
   const { assetType, hasIcon = true, preserveUploadAssetCta = false } = props;
   const { translate } = useTranslation();
 
-  const { organization, permissions } = useCurrentOrganization();
+  const { group, permissions } = useCurrentGroup();
 
   // If the developer item is owned by a group and the user does not have permission to create assets, return null
-  if (organization?.groupId && !permissions?.canCreateAssets) {
+  if (group != null && !permissions?.canCreateDevelopmentItems) {
     return null;
   }
 

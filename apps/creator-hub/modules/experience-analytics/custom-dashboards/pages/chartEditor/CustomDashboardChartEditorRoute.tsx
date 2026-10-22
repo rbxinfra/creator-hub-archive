@@ -1,3 +1,5 @@
+'use memo';
+
 import type { NextLayoutPage } from 'next';
 import { analyticsCustomDashboardsManageNavigationItem } from '@modules/charts-generic/constants/analyticsNavigationItems';
 import getAnalyticsPageLayout from '@modules/experience-analytics-shared/pages/getUniverseAnalyticsPageLayout';

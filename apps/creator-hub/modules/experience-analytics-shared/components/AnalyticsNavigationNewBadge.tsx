@@ -1,3 +1,5 @@
+'use memo';
+
 import { type FC, useEffect } from 'react';
 import { Badge } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';

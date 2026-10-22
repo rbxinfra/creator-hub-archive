@@ -12,8 +12,12 @@ import BalanceNumber, { DISPLAY_FONT_CLASS } from './BalanceNumber';
 import FinanceActionSkeleton from './FinanceActionSkeleton';
 import PaymentPausedDialog from './PaymentPausedDialog';
 
+export type PayoutPausedReason = 'taxIncomplete' | 'taxUnderReview';
+
 type UpcomingWalletPayoutCardProps = {
   payout: Pick<UpcomingWalletPayoutMock, 'status' | 'amountUsd'> & { estimatedArrival?: string };
+  /** Why a paused payout is paused. @default 'taxIncomplete' */
+  pausedReason?: PayoutPausedReason;
   canManageActions?: boolean;
   isManageActionsLoading?: boolean;
 };
@@ -51,6 +55,7 @@ const UnavailablePayoutAmount = ({ formatter }: { formatter: Intl.NumberFormat }
 
 const UpcomingWalletPayoutCard: React.FC<UpcomingWalletPayoutCardProps> = ({
   payout,
+  pausedReason = 'taxIncomplete',
   canManageActions = true,
   isManageActionsLoading = false,
 }) => {
@@ -77,6 +82,37 @@ const UpcomingWalletPayoutCard: React.FC<UpcomingWalletPayoutCardProps> = ({
     'Tooltip explaining that the upcoming wallet payout is an estimate',
     translationKey('Description.UpcomingWalletPayoutEstimate', TranslationNamespace.Wallet),
   );
+
+  if (payout.status === 'paused' && pausedReason === 'taxUnderReview') {
+    return (
+      <div className='flex height-full flex-col justify-between gap-medium'>
+        <div className='flex items-start justify-between gap-small'>
+          <div className='flex flex-col gap-small'>
+            <span className='text-title-medium content-muted'>{title}</span>
+            <UnavailablePayoutAmount formatter={currencyFormatter} />
+          </div>
+          <Badge
+            label={tPendingTranslation(
+              'Paused',
+              'Status shown when daily wallet payouts are paused',
+              translationKey('Label.Paused', TranslationNamespace.Wallet),
+            )}
+            variant='Warning'
+            size='Small'
+            shape='Pill'
+            icon='icon-filled-triangle-exclamation'
+          />
+        </div>
+        <span className='text-label-small content-default'>
+          {tPendingTranslation(
+            "Your tax information is under review. This may take several days. Payouts resume automatically once it's validated.",
+            'Explains that wallet payouts are paused while the creator’s tax information is reviewed',
+            translationKey('Description.PayoutPausedTaxReview', TranslationNamespace.Wallet),
+          )}
+        </span>
+      </div>
+    );
+  }
 
   if (payout.status === 'paused') {
     return (

@@ -9,7 +9,7 @@ import { docs } from '@modules/miscellaneous/urls/creatorHub';
 import { Link } from '@modules/monetization-shared/link';
 import { ProgressCircleLoader } from '@modules/monetization-shared/loaders';
 import { useIsPriceOptimizationActive } from '@modules/price-optimization/queries/useIsPriceOptimizationActive';
-import { useUniversePermissions } from '@modules/react-query/organizations';
+import { useUniversePermissions } from '@modules/react-query/groups/resolvedPermissionsQueries';
 import PriceTestActiveAlert from '../components/PriceTestActiveAlert/PriceTestActiveAlert';
 import PriceValidationExamples from '../components/PriceValidationExamples/PriceValidationExamples';
 import PriceValidationForm from '../components/PriceValidationForm/PriceValidationForm';
@@ -54,7 +54,7 @@ function DynamicPriceCheckPageContent({ universeId }: { universeId: number }) {
     }
   }, [isError]);
 
-  if (permissions?.monetizeExperience === false) {
+  if (permissions?.canMonetize === false) {
     return <ErrorPage errorCode={StatusCodes.FORBIDDEN} />;
   }
 

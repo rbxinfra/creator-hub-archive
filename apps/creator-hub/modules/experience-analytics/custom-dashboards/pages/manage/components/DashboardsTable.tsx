@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC, ReactNode } from 'react';
 import { Table, TableBody, TableCell, TableRow } from '@rbx/foundation-ui';
 import type { UserDisplayNamesById } from '../../../hooks/useUserDisplayNamesQuery';

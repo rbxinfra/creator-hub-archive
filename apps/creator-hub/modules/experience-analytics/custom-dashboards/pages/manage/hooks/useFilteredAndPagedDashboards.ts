@@ -60,6 +60,8 @@ export function useFilteredAndPagedDashboards(
   pageSize: number,
   userDisplayNamesById: UserDisplayNamesById,
 ): FilteredAndPagedDashboards {
+  'use memo';
+
   return useMemo<FilteredAndPagedDashboards>(() => {
     const items = allItems ?? [];
     const normalizedQuery = searchQuery.trim().toLowerCase();

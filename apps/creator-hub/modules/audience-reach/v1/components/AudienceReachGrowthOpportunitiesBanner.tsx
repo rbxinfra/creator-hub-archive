@@ -132,7 +132,7 @@ const AudienceReachGrowthOpportunitiesBanner: FC<AudienceReachGrowthOpportunitie
         <div
           className={clsx(
             styles.heroTextContent,
-            'dark-theme relative flex flex-col gap-medium padding-[32px]',
+            'color-mode-dark relative flex flex-col gap-medium padding-[32px]',
           )}>
           <div>
             <div className='text-heading-medium content-emphasis'>

@@ -1,7 +1,9 @@
+'use memo';
+
 import type { FC } from 'react';
 import React, { useMemo } from 'react';
 import type { AnalyticsSummaryCardConfig } from '../../../constants/RAQIV2PredefinedSummaryCardConfig';
-import RAQIV2SummaryCardType from '../../../constants/RAQIV2SummaryCardType';
+import { RAQIV2SummaryCardType } from '../../../constants/RAQIV2SummaryCardType';
 import type RAQIV2ChartContext from '../../../types/RAQIV2ChartContext';
 import computeRAQIV2SpecOverride from '../../../utils/computeRAQIV2SpecOverride';
 import GenericRAQIV2ItemSummaryCard from './GenericRAQIV2ItemSummaryCard';

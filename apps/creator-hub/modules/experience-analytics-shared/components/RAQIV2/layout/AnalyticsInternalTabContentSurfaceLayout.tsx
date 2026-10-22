@@ -1,3 +1,5 @@
+'use memo';
+
 import React, { useMemo, useState } from 'react';
 import AnalyticsTabContentLayoutV2 from '../../../layout/AnalyticsTabContentLayoutV2';
 import type { CreatorAnalyticsPageSurfaceConfig } from '../../../types/RAQIV2PageConfig';

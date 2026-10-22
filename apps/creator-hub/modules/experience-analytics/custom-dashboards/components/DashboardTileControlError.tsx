@@ -153,6 +153,8 @@ export function getDashboardControlIssuesForComponent(
 }
 
 export const useDashboardSummaryUnavailableValue = () => {
+  'use memo';
+
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
   return tPendingTranslation(
     'N/A',
@@ -176,6 +178,8 @@ export const DashboardSummaryUnavailableValue: FC = () => (
  * Centered empty-state chrome matches Figma 2384-62450 (Finding #2).
  */
 export const DashboardTileRenderError: FC = () => {
+  'use memo';
+
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
   return (
     <div role='alert' className={DASHBOARD_TILE_EMPTY_STATE_CLASSES}>

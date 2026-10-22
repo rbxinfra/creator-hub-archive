@@ -1,6 +1,6 @@
-import { useRouter } from 'next/router';
 import type { FunctionComponent } from 'react';
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
+import { useRouter } from 'next/router';
 import { StatusCodes } from '@rbx/core';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { CircularProgress } from '@rbx/ui';
@@ -11,7 +11,6 @@ import FailureView from '@modules/miscellaneous/components/FailureView/FailureVi
 import { ErrorPage } from '@modules/miscellaneous/error';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import {
   defaultCustomSocialSlots,
   defaultHasPlaceOverride,
@@ -25,7 +24,6 @@ import { PlaceAccessSocialSlotStrategy, PlaceJoinRestrictionType } from '../comp
 
 const PlaceAccessContainer: FunctionComponent<React.PropsWithChildren> = () => {
   const { translate } = useTranslation();
-  const { isFetched } = useSettings();
   const { query: routerQuery, isReady: isRouterReady } = useRouter();
   const { canConfigure, isLoadingGame, gameDetails, refreshGameDetails } = useCurrentGame();
   const [isDataFetched, setIsDataFetched] = useState<boolean>(false);
@@ -48,7 +46,7 @@ const PlaceAccessContainer: FunctionComponent<React.PropsWithChildren> = () => {
   const placeId = useMemo(() => {
     if (isRouterReady) {
       const { placeId: routerPlaceId } = routerQuery;
-      const parsedId = parseInt(routerPlaceId as string, 10);
+      const parsedId = parseInt(routerPlaceId?.toString() ?? '', 10);
       return parsedId > 0 ? parsedId : undefined;
     }
     return null;
@@ -66,6 +64,7 @@ const PlaceAccessContainer: FunctionComponent<React.PropsWithChildren> = () => {
       setMaxPlayerCount(response.maxPlayerCount ?? defaultMaxPlayerCount);
       setCustomSocialSlotsCount(response.customSocialSlotsCount ?? defaultCustomSocialSlots);
       setSocialSlotStrategy(
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- pre-existing; surfaced by CI whole-file lint during clientsettings removal
         (response.socialSlotType ?? 'Automatic') as PlaceAccessSocialSlotStrategy,
       );
       setIsRootPlace(response.isRootPlace ?? defaultIsRootPlace);
@@ -81,6 +80,7 @@ const PlaceAccessContainer: FunctionComponent<React.PropsWithChildren> = () => {
           defaultIsSpecificJoinToNonRootPlacesAllowed;
 
         let joinRestrictionType;
+        // oxlint-disable-next-line typescript/no-unsafe-enum-comparison -- pre-existing; surfaced by CI whole-file lint during clientsettings removal
         if (!responseType || responseType === PlaceJoinRestrictionType.Default) {
           joinRestrictionType = isAllowed
             ? PlaceJoinRestrictionType.Open
@@ -91,6 +91,7 @@ const PlaceAccessContainer: FunctionComponent<React.PropsWithChildren> = () => {
 
         setPlaceJoinRestrictionType(joinRestrictionType);
         setIsSpecificJoinToNonRootPlacesAllowed(
+          // oxlint-disable-next-line typescript/no-unsafe-enum-comparison -- pre-existing; surfaced by CI whole-file lint during clientsettings removal
           joinRestrictionType === PlaceJoinRestrictionType.Open,
         );
         setHasPlaceOverride(
@@ -108,16 +109,17 @@ const PlaceAccessContainer: FunctionComponent<React.PropsWithChildren> = () => {
     setFailedToGetData(false);
     setIsDataFetched(false);
     await refreshGameDetails();
-    getPlaceAccessSettings();
+    void getPlaceAccessSettings();
   }, [getPlaceAccessSettings, refreshGameDetails]);
 
   useEffect(() => {
     if (placeId) {
-      getPlaceAccessSettings();
+      // oxlint-disable-next-line react/set-state-in-effect -- pre-existing; surfaced by CI whole-file lint during clientsettings removal
+      void getPlaceAccessSettings();
     }
   }, [getPlaceAccessSettings, placeId]);
 
-  if (isLoadingGame || !isFetched || (!isDataFetched && !failedToGetData)) {
+  if (isLoadingGame || (!isDataFetched && !failedToGetData)) {
     return (
       <EmptyGrid>
         <CircularProgress />

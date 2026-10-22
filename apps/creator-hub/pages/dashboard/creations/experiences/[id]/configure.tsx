@@ -1,27 +1,19 @@
 import { useEffect } from 'react';
 import type { NextLayoutPage } from 'next';
 import { useRouter } from 'next/router';
-import { useFlag } from '@rbx/flags';
 import { Translate } from '@rbx/intl';
-import { SnackbarProvider } from '@rbx/ui';
-import { isUpdatedPublishingFlowEnabled } from '@generated/flags/creatorPlatform';
-import Authenticated from '@modules/authentication/Authenticated';
-import ConfigureContainer from '@modules/creations/basicSettings/components/ConfigureExperienceContainer/ConfigureExperienceContainer';
 import getCreationsPageLayout from '@modules/creations/common/implementations/getCreationsPageLayout';
 import { PageLoading } from '@modules/miscellaneous/components';
 
 /**
- * Legacy experience-level `/configure` route: when the updated publishing flow is on,
- * Game Details lives at `/game-details`. Nested configure routes are unchanged.
+ * Legacy experience-level `/configure` route: Game Details lives at `/game-details`.
+ * Nested configure routes are unchanged.
  */
 const Configure: NextLayoutPage = () => {
   const router = useRouter();
-  const { ready, value: isUpdatedPublishingFlowEnabledValue } = useFlag(
-    isUpdatedPublishingFlowEnabled,
-  );
 
   useEffect(() => {
-    if (!router.isReady || !ready || !isUpdatedPublishingFlowEnabledValue) {
+    if (!router.isReady) {
       return;
     }
 
@@ -34,19 +26,9 @@ const Configure: NextLayoutPage = () => {
       pathname: `/dashboard/creations/experiences/${id}/game-details`,
       query,
     });
-  }, [router, ready, isUpdatedPublishingFlowEnabledValue]);
+  }, [router]);
 
-  if (!ready || isUpdatedPublishingFlowEnabledValue) {
-    return <PageLoading />;
-  }
-
-  return (
-    <Authenticated>
-      <SnackbarProvider>
-        <ConfigureContainer />
-      </SnackbarProvider>
-    </Authenticated>
-  );
+  return <PageLoading />;
 };
 
 Configure.getPageLayout = (page) =>

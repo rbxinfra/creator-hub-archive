@@ -8,7 +8,7 @@ import { CreatorType } from '@modules/miscellaneous/common';
 import { EmptyGrid } from '@modules/miscellaneous/components';
 import { ErrorPage } from '@modules/miscellaneous/error';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
-import { useGetOrganizationPermissionsByGroupId } from '@modules/react-query/organizations/organizationsQueries';
+import { useGroupResolvedPermissionsQuery } from '@modules/react-query/groups/resolvedPermissionsQueries';
 import { ASSET_ACCESS_FORM_ASSETS } from '../../constants';
 import { useCurrentDeveloperItem } from '../DeveloperItemProvider';
 import PermissionDeveloperItemWithTabs from './V2Form/PermissionDeveloperItemWithTabs';
@@ -16,11 +16,13 @@ import PermissionDeveloperItemWithTabs from './V2Form/PermissionDeveloperItemWit
 const PermissionDeveloperItemContainer: FunctionComponent<React.PropsWithChildren> = () => {
   const { canConfigureDeveloperItem, developerItemDetails, isLoadingDeveloperItem } =
     useCurrentDeveloperItem();
+  const { user, isFetched } = useAuthentication();
 
-  const { data: userPermissions } = useGetOrganizationPermissionsByGroupId(
+  const { data: groupPermissions } = useGroupResolvedPermissionsQuery(
     developerItemDetails?.creator?.type === CreatorType.Group
       ? developerItemDetails?.creator?.id
       : 0,
+    user?.id,
   );
 
   const canConfigureDeveloperItemPermissions = useMemo(() => {
@@ -30,11 +32,14 @@ const PermissionDeveloperItemContainer: FunctionComponent<React.PropsWithChildre
     // NOTE(@rvaughan, 2025-10-16): This call for group permisisons will become unnecessary after asset-permissions-api
     // adds an endpoint to return if a user can configure asset permissions for a given asset.
     return (
-      canConfigureDeveloperItem === true || userPermissions?.canManageAssetPermissions === true
+      canConfigureDeveloperItem === true || groupPermissions?.canManageAssetPermissions === true
     );
-  }, [canConfigureDeveloperItem, developerItemDetails, userPermissions?.canManageAssetPermissions]);
+  }, [
+    canConfigureDeveloperItem,
+    developerItemDetails,
+    groupPermissions?.canManageAssetPermissions,
+  ]);
 
-  const { user, isFetched } = useAuthentication();
   if (isLoadingDeveloperItem || !isFetched) {
     return (
       <EmptyGrid>

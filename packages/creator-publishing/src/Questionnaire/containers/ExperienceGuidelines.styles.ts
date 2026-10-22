@@ -19,11 +19,6 @@ const useExperienceGuidelinesStyles = makeStyles()((theme) => ({
     fontWeight: 'bold',
     marginBottom: theme.spacing(1),
   },
-
-  tooltipIcon: {
-    marginLeft: '8px',
-    flexShrink: 0,
-  },
 }));
 
 export default useExperienceGuidelinesStyles;

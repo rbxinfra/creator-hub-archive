@@ -1,3 +1,5 @@
+'use memo';
+
 import type { ReactElement, ReactNode } from 'react';
 import React from 'react';
 import { Button, Grid, NavigateNextIcon, Typography } from '@rbx/ui';

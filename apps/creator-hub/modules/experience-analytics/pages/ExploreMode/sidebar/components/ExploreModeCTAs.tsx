@@ -139,6 +139,8 @@ function useTransientFeedback(): {
   activeLabel: FormattedText | null;
   trigger: (label: FormattedText, durationMs: number) => void;
 } {
+  'use memo';
+
   const [activeLabel, setActiveLabel] = useState<FormattedText | null>(null);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -176,6 +178,8 @@ const FeedbackButton: FC<{
   onClick: CtaActionCallback;
   feedback: ExploreModeCtaButtonFeedback;
 }> = ({ variant, label, disabled, onClick, feedback }) => {
+  'use memo';
+
   const { activeLabel: activeFeedbackLabel, trigger: triggerFeedback } = useTransientFeedback();
   const [isHover, setIsHover] = useState(false);
 
@@ -249,6 +253,8 @@ function renderInlineButton(action: ExploreModeCtaInlineAction): ReactNode {
 }
 
 const ExploreModeCTAs: FC<ExploreModeCTAsProps> = ({ actions, moreOptionsLabel }) => {
+  'use memo';
+
   // Radix Popover does not dismiss when the user picks an item inside
   // `PopoverContent` — only outside clicks / Escape close it by default.
   // Track `open` explicitly so every menu selection closes the overflow

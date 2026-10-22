@@ -12,7 +12,6 @@ import { Asset, assetTypeToItemType, Item } from '@modules/miscellaneous/common'
 import { useIXPParameters } from '@modules/miscellaneous/hooks';
 import useStudio, { EStudioTaskType } from '@modules/miscellaneous/hooks/useStudio';
 import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import type { IdToActiveUsers } from '../../collaborativeTools/utils/loadActiveUsers';
 import loadActiveUsersForGames from '../../collaborativeTools/utils/loadActiveUsers';
 import CreationsGridEmptyState from '../../common/components/CreationsGridEmptyState/CreationsGridEmptyState';
@@ -54,7 +53,6 @@ const CreationsGridContainer: FunctionComponent<
     parameters: CreationsGridPagingParameters;
     state: TItemPagerLoadState;
   }>();
-  const { settings } = useSettings();
   const [fromUtc] = useState(() => new Date());
   const presenceRef = useRef<IdToActiveUsers>({} as IdToActiveUsers);
   const { trackerClient } = useEventTrackerProvider();
@@ -77,13 +75,11 @@ const CreationsGridContainer: FunctionComponent<
       sortOrder,
       isClickable: false,
       fromUtc,
-      settings,
       isOwnerViewEnabled: true,
       enableAccessAnnotationUpdate: true,
       enableAudiencesReplacement: enableAudiencesReplacement ?? false,
     };
   }, [
-    settings,
     assetType,
     creatorType,
     creatorTargetId,

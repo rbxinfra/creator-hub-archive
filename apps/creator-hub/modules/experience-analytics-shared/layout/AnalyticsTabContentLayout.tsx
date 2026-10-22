@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FunctionComponent } from 'react';
 import React from 'react';
 import type { TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
@@ -44,7 +46,8 @@ const AnalyticsTabContentLayoutDeprecated: FunctionComponent<
   } = useAnalyticsPageStyles();
   const isCompactView = useMediaQuery((theme) => theme.breakpoints.down('Medium'));
 
-  const hasFilterDimensions = filterDimensions?.length || raqiDimensions?.length;
+  const hasFilterDimensions =
+    (filterDimensions?.length ?? 0) > 0 || (raqiDimensions?.length ?? 0) > 0;
   const controlBar = hasFilterDimensions ? (
     <ExperienceAnalyticsRAQIV2FilterDrawerControls
       controls={controls}

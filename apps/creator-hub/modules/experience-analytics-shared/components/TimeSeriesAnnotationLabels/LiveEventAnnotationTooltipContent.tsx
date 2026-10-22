@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC } from 'react';
 import { useMemo } from 'react';
 import { dateTimeFormatter } from '@rbx/core';
@@ -10,7 +12,7 @@ import type { TimeSeriesAnnotation } from '@modules/charts-generic/charts/types/
 import useLocale from '@modules/charts-generic/context/useLocale';
 import type { AnnotationType } from '@modules/clients/analytics';
 import { Link } from '@modules/miscellaneous/components';
-import Flex from '@modules/miscellaneous/components/Flex';
+import { Flex } from '@modules/miscellaneous/components/Flex';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { getEventUrl } from '@modules/miscellaneous/urls/www';
 

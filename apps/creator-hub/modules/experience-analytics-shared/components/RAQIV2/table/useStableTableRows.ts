@@ -1,3 +1,5 @@
+'use memo';
+
 import { useCallback, useMemo } from 'react';
 import type { CellDataType } from '@modules/charts-generic/tables/types/GenericTableType';
 import type { RowDataResponse } from './GenericDataTable';

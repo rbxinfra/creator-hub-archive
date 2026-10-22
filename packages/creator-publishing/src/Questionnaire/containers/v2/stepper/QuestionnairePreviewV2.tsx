@@ -1,4 +1,3 @@
-/* oxlint-disable typescript/no-deprecated -- Lifted verbatim from apps/creator-hub/modules/questionnaire during package extraction; pre-existing findings tracked for follow-up cleanup. */
 import type { CSSProperties, FunctionComponent, ReactNode } from 'react';
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -7,8 +6,8 @@ import {
   AccordionItem,
   AccordionItemContent,
   AccordionItemTrigger,
+  Alert,
   Button,
-  SystemBanner,
   TableBody,
   TableHeader,
   TableRow,
@@ -336,19 +335,21 @@ const QuestionnairePreviewV2: FunctionComponent<QuestionnairePreviewV2Props> = (
         ) : (
           <div className='flex flex-col gap-medium'>
             {isRestricted && (
-              <SystemBanner
-                title=''
-                description={translate('Description.RestrictedContentPreview')}
-                variant='Standard'
+              <Alert
                 severity='Warning'
+                variant='System'
+                hasCloseAffordance={false}
                 primaryActionLabel={translate('Action.LearnMore')}
-                onPrimaryAction={() =>
-                  window.open(
-                    'https://en.help.roblox.com/hc/en-us/articles/15869919570708-Restricted-Content-Policy',
-                    '_blank',
-                  )
-                }
-              />
+                primaryActionLinkTarget={
+                  <a
+                    href='https://en.help.roblox.com/hc/en-us/articles/15869919570708-Restricted-Content-Policy'
+                    target='_blank'
+                    rel='noopener noreferrer'>
+                    {translate('Action.LearnMore')}
+                  </a>
+                }>
+                {translate('Description.RestrictedContentPreview')}
+              </Alert>
             )}
             <Accordion size='Large' isContained className='gap-medium'>
               <AccordionItem defaultOpen className={ACCORDION_DIVIDER_CLASS_NAME}>

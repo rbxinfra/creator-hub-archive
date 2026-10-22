@@ -1,3 +1,5 @@
+'use memo';
+
 import { useCallback, useState } from 'react';
 
 export const MANAGE_PAGE_SIZE_OPTIONS = [10, 25, 50, 100] as const;

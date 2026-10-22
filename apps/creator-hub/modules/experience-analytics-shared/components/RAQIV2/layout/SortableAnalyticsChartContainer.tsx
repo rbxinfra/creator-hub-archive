@@ -1,3 +1,5 @@
+'use memo';
+
 import React, { useCallback, useMemo } from 'react';
 import { closestCenter } from '@dnd-kit/collision';
 import { Feedback } from '@dnd-kit/dom';

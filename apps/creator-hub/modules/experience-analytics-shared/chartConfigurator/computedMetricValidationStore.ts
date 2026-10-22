@@ -1,3 +1,5 @@
+'use memo';
+
 import { useSyncExternalStore } from 'react';
 
 type Store<T extends object> = {

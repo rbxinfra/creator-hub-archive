@@ -74,7 +74,6 @@ const ListDataStoresView: FunctionComponent<DataStoresListProps> = ({
     classes: {
       searchInputAdornment,
       cancelInputAdornment,
-      listManagerContainer,
       dsCard,
       actionMenuCell,
       tableCellContainer,
@@ -673,8 +672,8 @@ const ListDataStoresView: FunctionComponent<DataStoresListProps> = ({
 
   return (
     <Grid container XSmall={12}>
-      <Grid container item XSmall={12} alignItems='center' className={listManagerContainer}>
-        <Grid item XSmall={10}>
+      <div className='flex width-full flex-col gap-medium padding-bottom-medium medium:flex-row medium:items-center'>
+        <div className='grow-1 min-width-0'>
           <TextField
             fullWidth
             size='small'
@@ -698,21 +697,19 @@ const ListDataStoresView: FunctionComponent<DataStoresListProps> = ({
             id='search-data-stores'
             value={dataStoresSearchBoxValue}
           />
-        </Grid>
-        <Grid item XSmall={2}>
-          <Grid container alignItems='center' justifyContent='flex-end'>
-            <Switch
-              aria-label='switch'
-              checked={showDeleted}
-              onChange={(e) => handleToggleShowDeleted(e)}
-              size='small'
-            />
-            <Typography variant='smallLabel1' color='secondary'>
-              {translate('Label.ShowDeleted')}
-            </Typography>
-          </Grid>
-        </Grid>
-      </Grid>
+        </div>
+        <div className='flex shrink-0 items-center gap-xsmall text-no-wrap self-start medium:self-auto'>
+          <Switch
+            aria-label={translate('Label.ShowDeleted')}
+            checked={showDeleted}
+            onChange={(e) => handleToggleShowDeleted(e)}
+            size='small'
+          />
+          <Typography variant='smallLabel1' color='secondary'>
+            {translate('Label.ShowDeleted')}
+          </Typography>
+        </div>
+      </div>
       <Grid container item XSmall={12}>
         <Card variant='outlined' className={dsCard}>
           <CardContent>{content}</CardContent>

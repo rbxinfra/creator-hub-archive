@@ -68,6 +68,7 @@ const LaunchDataSwitch: FunctionComponent<TLaunchDataSwitchProps> = ({ disabled 
           id='launchData'
           label={translate('Label.LaunchDataParameter')}
           rows={2}
+          textareaClassName='[resize:vertical]'
           hasError={Boolean(launchDataError)}
           helperText={launchDataError}
         />

@@ -127,7 +127,7 @@ const SocialLinksTable: FunctionComponent<React.PropsWithChildren<SocialLinksTab
       <Grid item>
         <Button
           variant='contained'
-          color='primary'
+          color='secondary'
           size='medium'
           onClick={() => {
             const newSocialLinks = [

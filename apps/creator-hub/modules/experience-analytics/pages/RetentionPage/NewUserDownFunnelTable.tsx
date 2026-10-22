@@ -1,10 +1,14 @@
+'use memo';
+
 import type { FC } from 'react';
 import { useMemo } from 'react';
 import type { GenericTablePaginationSpec } from '@modules/charts-generic/tables/GenericTablePagination';
 import GenericTableV2 from '@modules/charts-generic/tables/GenericTableV2';
 import type { TableColumnConfig } from '@modules/charts-generic/tables/types/GenericColumnType';
-import type { CellDataType } from '@modules/charts-generic/tables/types/GenericTableType';
-import { type TableConfig } from '@modules/charts-generic/tables/types/GenericTableType';
+import type {
+  CellDataType,
+  TableConfig,
+} from '@modules/charts-generic/tables/types/GenericTableType';
 import type { TableSortOrder } from '@modules/charts-generic/tables/types/TableSort';
 import type RAQIV2TableContext from '@modules/experience-analytics-shared/types/RAQIV2TableContext';
 import computeRAQIV2MetricColumnConfigOverride from '@modules/experience-analytics-shared/utils/computeRAQIV2MetricColumnConfigOverride';

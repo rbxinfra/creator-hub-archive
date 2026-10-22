@@ -9,9 +9,7 @@ import {
   LicenseManagerImpressionEvent,
   useLicenseManagerLoggerLogOnce,
 } from '@modules/ip/license-manager/utils/logger';
-import { PageLoading } from '@modules/miscellaneous/components';
 import { Flex } from '@modules/miscellaneous/components/Flex';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import SelectedExperienceContext from '../context/SelectedExperienceContext';
 import useSalesAvenueStepValidation from '../hooks/useSalesAvenueStepValidation';
 import { getApplyFlowRevShareOnActivation } from '../utils/getApplyFlowRevShareOnActivation';
@@ -72,7 +70,6 @@ const SetLicenseRequirementsStep: FunctionComponent<SetLicenseRequirementsStepPr
   licenseId,
 }) => {
   const { translate } = useTranslation();
-  const { isFetched } = useSettings();
   const { selectedExperienceId } = useContext(SelectedExperienceContext);
 
   const { logOnce } = useLicenseManagerLoggerLogOnce();
@@ -187,10 +184,6 @@ const SetLicenseRequirementsStep: FunctionComponent<SetLicenseRequirementsStepPr
   const handleRevShareTimingChange = useCallback((timingEnum: RevShareTiming) => {
     setIsRevShareNowTimingPreferredInternal(timingEnum);
   }, []);
-
-  if (!isFetched) {
-    return <PageLoading />;
-  }
 
   return (
     <Grid container flexDirection='column' padding={1.5} spacing={2} width='50%'>

@@ -1,3 +1,5 @@
+'use memo';
+
 import React, { memo, useMemo, useEffect } from 'react';
 import type { FormattedText, TranslationKey } from '@modules/analytics-translations/types';
 import ChartHeader from '@modules/charts-generic/charts/ChartHeader';

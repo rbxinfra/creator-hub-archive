@@ -8,8 +8,7 @@ import type {
 import { ContentStandardAnswer } from '@rbx/client-content-licensing-api/v1';
 import { Dialog, DialogBody, DialogContent, DialogFooter, DialogTitle } from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
-import { Button, CircularProgress, FormHelperText, Link, MenuItem, Select } from '@rbx/ui';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
+import { Button, FormHelperText, Link, MenuItem, Select } from '@rbx/ui';
 import GenericStandardsAccordion from '../../components/GenericStandardsAccordion';
 import useGuidelinesAndRestrictionsModalStyles from '../../components/GuidelinesAndRestrictionsSummaryModal.styles';
 import { COMMUNITY_STANDARDS_HREF } from '../../urls';
@@ -309,11 +308,6 @@ const ContentStandardsDropdownSelectionModal: FunctionComponent<
 > = (props) => {
   const { isOpen } = props;
   const { classes } = useGuidelinesAndRestrictionsModalStyles();
-  const { isFetched } = useSettings();
-
-  if (!isFetched) {
-    return <CircularProgress />;
-  }
 
   return (
     <Dialog open={isOpen} size='Large' isModal hasCloseAffordance={false}>

@@ -40,6 +40,8 @@ function isJourneyConfigPayload(value: unknown): value is JourneyConfigPayload {
 }
 
 export function useJourneyConfigs(universeId: number | undefined) {
+  'use memo';
+
   return useQuery({
     queryKey: journeyConfigQueryKey(universeId),
     queryFn: async (): Promise<JourneyEntry[]> => {
@@ -75,6 +77,8 @@ export function useCurrentJourneyConfig(
   universeId: number,
   journeyName: string | undefined,
 ): UseCurrentJourneyConfigResult {
+  'use memo';
+
   const { data: configs, isLoading, isFetched, isError } = useJourneyConfigs(universeId);
 
   const data = useMemo(
@@ -88,6 +92,8 @@ export function useCurrentJourneyConfig(
 type SaveJourneyConfigVariables = JourneyEntry & { originalName?: string };
 
 export function useSaveJourneyConfig() {
+  'use memo';
+
   const { id: universeId } = useUniverseResource();
   const queryClient = useQueryClient();
 
@@ -108,6 +114,8 @@ export function useSaveJourneyConfig() {
 }
 
 export function useDeleteJourneyConfig(universeIdOverride?: number) {
+  'use memo';
+
   const { id: contextUniverseId } = useUniverseResource();
   const universeId = universeIdOverride ?? contextUniverseId;
   const queryClient = useQueryClient();

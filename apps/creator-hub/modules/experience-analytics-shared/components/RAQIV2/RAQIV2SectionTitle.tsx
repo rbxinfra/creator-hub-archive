@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FunctionComponent } from 'react';
 import React from 'react';
 import { InfoOutlinedIcon, makeStyles, Tooltip, Typography, Grid } from '@rbx/ui';

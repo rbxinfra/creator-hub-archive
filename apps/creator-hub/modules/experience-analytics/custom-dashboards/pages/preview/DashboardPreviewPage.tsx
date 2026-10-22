@@ -49,6 +49,8 @@ type DashboardPreviewPageProps = {
 };
 
 function usePreviewTranslations() {
+  'use memo';
+
   const { tPendingTranslation } = useTranslationWrapper(useTranslation());
   return {
     editLabel: tPendingTranslation(
@@ -176,6 +178,8 @@ function getSaveErrorLabel(
 const EMPTY_USER_DISPLAY_NAMES: UserDisplayNamesById = new Map();
 
 const DashboardPreviewPage: FC<DashboardPreviewPageProps> = ({ draftId, onBackToEditor }) => {
+  'use memo';
+
   const t = usePreviewTranslations();
   const router = useRouter();
   const service = useCustomDashboardService();

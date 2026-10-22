@@ -1,3 +1,5 @@
+'use memo';
+
 import { ReturnPolicy, Thumbnail2d, ThumbnailTypes } from '@rbx/thumbnails';
 import {
   Grid,

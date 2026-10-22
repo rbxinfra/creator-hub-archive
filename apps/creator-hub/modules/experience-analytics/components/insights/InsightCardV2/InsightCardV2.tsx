@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC } from 'react';
 import React, { useCallback, useMemo } from 'react';
 import { useRouter } from 'next/router';
@@ -33,7 +35,7 @@ import {
   InsightTypeV2,
 } from '@modules/experience-analytics-shared/types/insights';
 import { Link } from '@modules/miscellaneous/components';
-import Flex from '@modules/miscellaneous/components/Flex';
+import { Flex } from '@modules/miscellaneous/components/Flex';
 import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLoggerProvider';
 import { creatorHub, www } from '@modules/miscellaneous/urls';
 import { useSnoozeInsight } from '@modules/react-query/universeAnalyticsInsights';

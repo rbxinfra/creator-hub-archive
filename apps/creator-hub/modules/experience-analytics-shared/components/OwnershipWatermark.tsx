@@ -1,3 +1,5 @@
+'use memo';
+
 import type { TRAQIV2UIMetric } from '@rbx/creator-hub-analytics-config';
 import {
   teamOwnershipByMetric,

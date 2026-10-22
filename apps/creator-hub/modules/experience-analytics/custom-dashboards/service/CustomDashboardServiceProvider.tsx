@@ -224,6 +224,8 @@ export const CustomDashboardServiceProvider: React.FC<ProviderProps> = ({
   canMutateDashboards = true,
   children,
 }) => {
+  'use memo';
+
   const queryClient = useQueryClient();
   const [ownedBackends] = useState(() => createOwnedBackends(queryClient));
   useEffect(() => ownedBackends.dispose, [ownedBackends]);
@@ -258,6 +260,8 @@ export const CustomDashboardServiceProvider: React.FC<ProviderProps> = ({
 };
 
 function useUniverseIdFromRouter(): number {
+  'use memo';
+
   return parseExperienceUniverseIdFromRouter(useRouter());
 }
 
@@ -292,6 +296,8 @@ function chooseBackendMode({
 export const UniverseFlaggedCustomDashboardProvider: React.FC<React.PropsWithChildren> = ({
   children,
 }) => {
+  'use memo';
+
   const parent = useContext(CustomDashboardServiceContext);
   if (!parent) {
     throw new Error(
@@ -372,9 +378,17 @@ const CapabilitiesFromListContext = createContext(false);
 /** Wrap the list consumer itself so its capability hooks use the list response. */
 export const CustomDashboardCapabilitiesFromList: React.FC<React.PropsWithChildren> = ({
   children,
-}) => <CapabilitiesFromListContext.Provider value>{children}</CapabilitiesFromListContext.Provider>;
+}) => {
+  'use memo';
+
+  return (
+    <CapabilitiesFromListContext.Provider value>{children}</CapabilitiesFromListContext.Provider>
+  );
+};
 
 export function useCustomDashboardService(): CustomDashboardService {
+  'use memo';
+
   const ctx = useContext(CustomDashboardServiceContext);
   if (!ctx) {
     throw new Error(
@@ -385,10 +399,14 @@ export function useCustomDashboardService(): CustomDashboardService {
 }
 
 export function useOptionalCustomDashboardService(): CustomDashboardService | null {
+  'use memo';
+
   return useContext(CustomDashboardServiceContext)?.service ?? null;
 }
 
 export function useCustomDashboardsBackendState(): { readonly isReady: boolean } {
+  'use memo';
+
   const ctx = useContext(CustomDashboardServiceContext);
   if (!ctx) {
     throw new Error(
@@ -399,6 +417,8 @@ export function useCustomDashboardsBackendState(): { readonly isReady: boolean }
 }
 
 export function useOptionalCustomDashboardsBackendState(): { readonly isReady: boolean } {
+  'use memo';
+
   const ctx = useContext(CustomDashboardServiceContext);
   return { isReady: ctx?.isReady ?? false };
 }
@@ -408,6 +428,8 @@ function useCapabilityState(
   ctx: CustomDashboardServiceContextValue | null,
   isRequested: boolean,
 ): CapabilityState {
+  'use memo';
+
   const isSuppliedByList = useContext(CapabilitiesFromListContext);
   const source = ctx?.capabilitySource ?? PENDING_SOURCE;
   const serverSource = source.kind === 'fixed' ? null : source;
@@ -436,6 +458,8 @@ function useCapabilityState(
 
 /** Per-action write availability; fetches unless a surrounding list supplies it. */
 export function useCustomDashboardActions(): DashboardActionAvailability {
+  'use memo';
+
   const ctx = useContext(CustomDashboardServiceContext);
   const { actions } = useCapabilityState(ctx, true);
   if (!ctx) {
@@ -448,6 +472,8 @@ export function useCustomDashboardActions(): DashboardActionAvailability {
 
 /** Whether the write answer has arrived, for routes that show an access-denied state. */
 export function useCustomDashboardActionsResolved(): boolean {
+  'use memo';
+
   const ctx = useContext(CustomDashboardServiceContext);
   const { isResolved } = useCapabilityState(ctx, true);
   if (!ctx) {
@@ -469,6 +495,8 @@ export function useOptionalCustomDashboardActionState({
 }: {
   readonly isRequested: boolean;
 }): DashboardActionState {
+  'use memo';
+
   const ctx = useContext(CustomDashboardServiceContext);
   const { actions, isResolved } = useCapabilityState(ctx, isRequested);
   return useMemo(
@@ -479,6 +507,8 @@ export function useOptionalCustomDashboardActionState({
 
 /** Effective write caps for the current universe; fetches unless a list supplies them. */
 export function useCustomDashboardLimits(): EffectiveDashboardLimits {
+  'use memo';
+
   const ctx = useContext(CustomDashboardServiceContext);
   const { limits } = useCapabilityState(ctx, true);
   if (!ctx) {

@@ -1,3 +1,5 @@
+'use memo';
+
 import type { ReactNode } from 'react';
 import { useCallback, useMemo, useState } from 'react';
 import { TabbedTimeComparatorChartsCardContainer } from '@rbx/analytics-ui';

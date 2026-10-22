@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC } from 'react';
 import { useMemo } from 'react';
 import { RAQIV2MetricToSupportsPeriodSummary } from '@rbx/creator-hub-analytics-config';

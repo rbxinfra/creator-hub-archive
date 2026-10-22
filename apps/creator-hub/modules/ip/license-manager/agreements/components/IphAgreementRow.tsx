@@ -15,7 +15,6 @@ import {
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { formatRoyaltyRate } from '@modules/licenses/utils/format';
 import { formatDate } from '@modules/miscellaneous/utils/dateUtils';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import CellError from '../../../components/error/CellError';
 import IpTableRow from '../../../components/IpTableRow';
 import { useIpFamilyQuery } from '../../../ipFamilies/hooks/ipFamily';
@@ -59,7 +58,6 @@ const IphAgreementRow: FunctionComponent<IphAgreementRowProps> = ({ agreement })
     classes: { truncateTwoLines, ipFamilyName, twoColumnGrid },
   } = useSharedAgreementRowStyles();
   const { logEvent } = useLicenseManagerLogger();
-  const { isFetched } = useSettings();
   const { value: inGameSalesLicensingFlagValue } = useFlag(isInGameSalesLicensingEnabledFlag);
   const { value: avatarItemLicensingFlagValue } = useFlag(isAvatarItemLicensingEnabledFlag);
   const isInGameSalesLicensingEnabled = inGameSalesLicensingFlagValue ?? false;
@@ -104,7 +102,6 @@ const IphAgreementRow: FunctionComponent<IphAgreementRowProps> = ({ agreement })
     enabled: shouldResolveMarketplaceCreator,
   });
   const isRowPending =
-    !isFetched ||
     ipListingRequest.isPending ||
     ipFamilyRequest.isPending ||
     (usesUniverseTarget && gameDetailsRequest.isPending) ||

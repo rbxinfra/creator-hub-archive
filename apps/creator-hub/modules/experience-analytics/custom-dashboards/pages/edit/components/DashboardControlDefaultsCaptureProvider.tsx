@@ -136,6 +136,8 @@ const DashboardControlDefaultsCaptureProvider: FC<DashboardControlDefaultsCaptur
   onConfigChange,
   children,
 }) => {
+  'use memo';
+
   const controls = getDashboardSurface(config).controls;
   const defaultDateRange =
     controls.timeRangeOptions?.type === 'DateRange'

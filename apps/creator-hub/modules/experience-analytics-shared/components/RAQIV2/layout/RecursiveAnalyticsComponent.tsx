@@ -1,3 +1,5 @@
+'use memo';
+
 import React from 'react';
 import type { ChartStyleMode, SelectionCallback } from '@rbx/analytics-ui';
 import AnalyticsComponentType from '@modules/analytics-configurations/AnalyticsComponentType';

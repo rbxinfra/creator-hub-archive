@@ -1,3 +1,5 @@
+'use memo';
+
 import { type FC, type ReactNode, useMemo } from 'react';
 import { ChartStyleMode } from '@rbx/analytics-ui';
 import type { RAQIV2DateRangeType } from '@rbx/creator-hub-analytics-config';

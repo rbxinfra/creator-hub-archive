@@ -1,3 +1,5 @@
+'use memo';
+
 import { type FC, useMemo } from 'react';
 import useRAQIV2PredefinedSurfaceControlsBundle from '@modules/experience-analytics-shared/components/RAQIV2/layout/useRAQIV2PredefinedSurfaceControlsBundle';
 import {

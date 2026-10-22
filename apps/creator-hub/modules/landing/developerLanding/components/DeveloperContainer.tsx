@@ -23,7 +23,7 @@ const DeveloperContainer: FunctionComponent<React.PropsWithChildren> = () => {
   }, []);
 
   return (
-    <div className={`${root} dark-theme`}>
+    <div className={`${root} color-mode-dark`}>
       <div className={fullWidthContainer}>
         <Hero />
         <DeveloperExperiences />

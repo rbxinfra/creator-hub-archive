@@ -1,3 +1,5 @@
+'use memo';
+
 import { useCallback, useMemo } from 'react';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { keepPreviousData, useQueries } from '@tanstack/react-query';
@@ -73,7 +75,7 @@ const useCohortRowData = <ColumnKey extends string>({
         });
       } else if (isValidEnumValue(RAQIV2Metric, columnKey)) {
         let { filter } = tableContext;
-        if (columnKey === RAQIV2Metric.UniqueUsersWithPlaySessions) {
+        if (Object.is(columnKey, RAQIV2Metric.UniqueUsersWithPlaySessions)) {
           filter = [
             ...(filter ?? []),
             { dimension: RAQIV2Dimension.IsNewUser, values: [RAQIV2IsNewUser.New] },

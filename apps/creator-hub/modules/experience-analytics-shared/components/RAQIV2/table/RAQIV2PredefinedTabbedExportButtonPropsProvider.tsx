@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FunctionComponent } from 'react';
 import React, { createContext, useCallback, useMemo, useState } from 'react';
 import type { TableExportButtonProps } from '@modules/charts-generic/charts/TableExportButton';

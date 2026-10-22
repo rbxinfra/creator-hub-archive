@@ -1,10 +1,8 @@
 import type { FC } from 'react';
 import { useMemo } from 'react';
 import { numberFormatter } from '@rbx/core';
-import { useFlag } from '@rbx/flags';
 import { useTranslation } from '@rbx/intl';
 import { Grid, Link, PeopleIcon, ThumbUpIcon, Typography } from '@rbx/ui';
-import { isUpdatedPublishingFlowEnabled as isUpdatedPublishingFlowEnabledFlag } from '@generated/flags/creatorPlatform';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { useAudienceReachData } from '@modules/audience-reach/v1/hooks/useAudienceReachData';
 import { ReachLevel } from '@modules/audience-reach/v1/types/audienceReach';
@@ -32,10 +30,6 @@ const OverviewHeaderInfoSection: FC<OverviewHeaderInfoSectionProps> = ({
 }) => {
   const { translate: RAQITranslate } = useRAQIV2TranslationDependencies();
   const { translate } = useTranslation();
-  const { ready: isUpdatedPublishingFlowEnabledReady, value: isUpdatedPublishingFlowEnabled } =
-    useFlag(isUpdatedPublishingFlowEnabledFlag);
-  const useChangeAccessIngress =
-    isUpdatedPublishingFlowEnabledReady && isUpdatedPublishingFlowEnabled;
   const { classes: styles } = useOverviewHeaderStyles();
   const { state: audienceReachState } = useAudienceReachData(universeDetails.id ?? 0);
   const { data, isLoading: isUniverseConfigLoading } = useGetUniverseConfiguration(
@@ -95,29 +89,18 @@ const OverviewHeaderInfoSection: FC<OverviewHeaderInfoSectionProps> = ({
       }
     }
 
-    const accessHref = useChangeAccessIngress
-      ? `/dashboard/creations/experiences/${universeDetails?.id}/audience-reach`
-      : `/dashboard/creations/experiences/${universeDetails?.id}/configure`;
-    const accessLevelLabel = useChangeAccessIngress
-      ? translate('Label.GameAccess')
-      : translate('Label.AccessLevel');
-
     return (
       <Typography variant='body1' color='secondary'>
-        {accessLevelLabel}{' '}
-        <Link color='inherit' underline='always' href={accessHref}>
+        {translate('Label.GameAccess')}{' '}
+        <Link
+          color='inherit'
+          underline='always'
+          href={`/dashboard/creations/experiences/${universeDetails?.id}/audience-reach`}>
           {accessLabel}
         </Link>
       </Typography>
     );
-  }, [
-    translate,
-    universeDetails,
-    isEditorsOnly,
-    isPublic,
-    isUniverseConfigLoading,
-    useChangeAccessIngress,
-  ]);
+  }, [translate, universeDetails, isEditorsOnly, isPublic, isUniverseConfigLoading]);
 
   const audienceReach = useMemo(() => {
     let reachLabel = '';

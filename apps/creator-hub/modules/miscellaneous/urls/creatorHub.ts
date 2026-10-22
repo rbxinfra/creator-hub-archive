@@ -105,6 +105,10 @@ export const dashboard = {
     `/dashboard/creations/experiences/${universeId}/safety/bans/add`,
   getAntiCheatUrl: (universeId: number) =>
     `/dashboard/creations/experiences/${universeId}/safety/anti-cheat`,
+  getIssuesAndAppealsUrl: (universeId: number) =>
+    `/dashboard/creations/experiences/${universeId}/safety/issues-and-appeals`,
+  getGameViolationUrl: (universeId: number, violationId: string) =>
+    `/dashboard/creations/experiences/${universeId}/safety/issues-and-appeals/${encodeURIComponent(violationId)}`,
   getAnalyticsOverviewUrl: () => `/dashboard/analytics`,
   getAnalyticsUrl: (experienceId: number) =>
     `/dashboard/creations/experiences/${experienceId}/analytics`,

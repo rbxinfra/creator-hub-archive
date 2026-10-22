@@ -92,12 +92,11 @@ const useStyles = makeStyles<{ height: number; isV2: boolean }>()((theme, { heig
 
 type TExperienceCarouselProps = {
   data?: TExperience;
-  isBeta?: boolean;
 };
 
 const ExperienceUpsellCarousel: FunctionComponent<
   React.PropsWithChildren<TExperienceCarouselProps>
-> = ({ data, isBeta = false }) => {
+> = ({ data }) => {
   const [tileHeight, setTileHeight] = useState<number>(ExperienceWithAnalyticsTileSizeV2.height);
   const {
     classes: {
@@ -139,7 +138,7 @@ const ExperienceUpsellCarousel: FunctionComponent<
       <div className={tileContainer}>
         {data && (
           <div ref={ref} className={tileCard}>
-            <ExperienceDataTileV2 data={data} isBeta={isBeta} />
+            <ExperienceDataTileV2 data={data} />
           </div>
         )}
         {showUpsell && (

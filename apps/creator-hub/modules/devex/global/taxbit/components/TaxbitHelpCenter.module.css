@@ -85,7 +85,7 @@
   z-index: 1100;
 }
 
-:global(.dark-theme) .panel {
+:global(.color-mode-dark) .panel {
   box-shadow:
     var(--size-0) var(--size-0) var(--size-100) var(--size-0) var(--alpha-color-shadow-subtle),
     var(--size-0) var(--size-0) var(--size-500) var(--size-0) var(--alpha-color-shadow-subtle),

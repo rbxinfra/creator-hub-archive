@@ -3,7 +3,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { StatusCodes } from '@rbx/core';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { CircularProgress } from '@rbx/ui';
-import type { SocialLinkTypesForRequest } from '@modules/clients/develop';
 import developClient, {
   ConfigureSocialLinkErrorCodes,
   type SaveSocialLinkResponse,
@@ -15,7 +14,7 @@ import gamesClient, {
   type SocialLinksData,
 } from '@modules/clients/games';
 import tryParseResponseError from '@modules/clients/utils/tryParseResponseError';
-import useCurrentOrganization from '@modules/group/hooks/useCurrentOrganization';
+import useCurrentGroup from '@modules/group/hooks/useCurrentGroup';
 import { uninitializedUniverseId } from '@modules/miscellaneous/common';
 import { EmptyGrid } from '@modules/miscellaneous/components';
 import FailureView from '@modules/miscellaneous/components/FailureView/FailureView';
@@ -31,17 +30,21 @@ import { maxTitleLength, maxUrlLength, SocialLinkFormRules } from '../formConfig
 import SocialLinkConfigurationForm from './SocialLinkConfigurationForm';
 import useSocialLinksContainerStyles from './SocialLinksContainer.styles';
 
-const serverDataTransfer = (serverResponse: SaveSocialLinkResponse, rawData: SocialLinksData) => {
+const serverDataTransfer = (
+  serverResponse: SaveSocialLinkResponse,
+  rawData: SocialLinksData,
+): SocialLinksData => {
   const url = rawData.url.trim();
   const formattedUrl = `https://${url.replace('www.', '').replace('https://', '')}`;
   return {
     linkId: serverResponse.id ?? rawData.linkId,
-    linkType: serverResponse.type
-      ? SocialLinkTypes[serverResponse.type.toString() as keyof typeof SocialLinkTypesForRequest]
-      : rawData.linkType,
+    linkType:
+      Object.values(SocialLinkTypes).find(
+        (type) => type.localeCompare(serverResponse.type ?? '') === 0,
+      ) ?? rawData.linkType,
     url: serverResponse.url ?? formattedUrl,
     title: serverResponse.title ?? rawData.title,
-  } as SocialLinksData;
+  };
 };
 
 const SocialLinksContainer: FunctionComponent = () => {
@@ -63,14 +66,10 @@ const SocialLinksContainer: FunctionComponent = () => {
     isPending: isSocialLinksBehaviorLoading,
   } = useSocialLinksBehavior();
 
-  const { permissions } = useCurrentOrganization();
+  const { isOwner } = useCurrentGroup();
 
   const { title: ageVerificationUpsellTitle, description: ageVerificationUpsellDescription } =
-    getSocialLinksUpsellCopy(
-      socialLinksVerificationStatus,
-      'experiences',
-      permissions?.isOwner ?? false,
-    );
+    getSocialLinksUpsellCopy(socialLinksVerificationStatus, 'experiences', isOwner);
 
   const universeId = useMemo(() => gameDetails?.id ?? uninitializedUniverseId, [gameDetails?.id]);
 
@@ -108,7 +107,7 @@ const SocialLinksContainer: FunctionComponent = () => {
     setIsLinkDataReady(false);
     setFailedToGetLinkData(false);
     await refreshGameDetails();
-    initializeData();
+    await initializeData();
   }, [initializeData, refreshGameDetails]);
 
   const handleRemove = useCallback(
@@ -123,14 +122,12 @@ const SocialLinksContainer: FunctionComponent = () => {
 
   const handleAdd = useCallback(
     async (row: SocialLinksData) => {
+      if (row.linkType === null) {
+        throw new Error('Bad LinkType');
+      }
       try {
         return serverDataTransfer(
-          await developClient.saveSocialLink(
-            universeId,
-            row.linkType as SocialLinkTypes,
-            row.url,
-            row.title,
-          ),
+          await developClient.saveSocialLink(universeId, row.linkType, row.url, row.title),
           row,
         );
       } catch (errRes) {
@@ -138,10 +135,10 @@ const SocialLinksContainer: FunctionComponent = () => {
         if (error !== null) {
           const nameOfError = getEnumKeyByValue(ConfigureSocialLinkErrorCodes, error.code);
           if (nameOfError !== null) {
-            return Promise.reject(new Error(`Error.${nameOfError}`));
+            throw new Error(`Error.${nameOfError}`, { cause: errRes });
           }
         }
-        return Promise.reject(new Error(`Error.UnknownError`));
+        throw new Error('Error.UnknownError', { cause: errRes });
       }
     },
     [universeId],
@@ -152,12 +149,15 @@ const SocialLinksContainer: FunctionComponent = () => {
       if (row.linkId === null) {
         throw new Error('Bad LinkID');
       }
+      if (row.linkType === null) {
+        throw new Error('Bad LinkType');
+      }
       try {
         return serverDataTransfer(
           await developClient.updateSocialLink(
             universeId,
             row.linkId,
-            row.linkType as SocialLinkTypes,
+            row.linkType,
             row.url.trim(),
             row.title.trim(),
           ),
@@ -168,10 +168,10 @@ const SocialLinksContainer: FunctionComponent = () => {
         if (error !== null) {
           const nameOfError = getEnumKeyByValue(ConfigureSocialLinkErrorCodes, error.code);
           if (nameOfError !== null) {
-            return Promise.reject(new Error(`Error.${nameOfError}`));
+            throw new Error(`Error.${nameOfError}`, { cause: errRes });
           }
         }
-        return Promise.reject(new Error(`Error.UnknownError`));
+        throw new Error('Error.UnknownError', { cause: errRes });
       }
     },
     [universeId],
@@ -188,7 +188,8 @@ const SocialLinksContainer: FunctionComponent = () => {
       SocialLinkFormRules.title.maxLength.message = translate('Label.MaxTitleLength', {
         number: maxTitleLength.toString(),
       });
-      initializeData();
+      // oxlint-disable-next-line react/set-state-in-effect -- existing asynchronous initialization updates state after fetching links
+      void initializeData();
     }
   }, [initializeData, translate, universeId]);
 

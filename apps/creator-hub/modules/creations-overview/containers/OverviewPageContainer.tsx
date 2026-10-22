@@ -3,7 +3,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
 import { CreatorType, HoldState, ResourceType } from '@rbx/client-ownership-transfer-api/v1';
 import { StatusCodes } from '@rbx/core';
-import { withTranslation } from '@rbx/intl';
+import { useTranslation, withTranslation } from '@rbx/intl';
+import type { TPageSettledOutcome } from '@rbx/unified-logger';
+import { usePageSettled } from '@rbx/unified-logger/react';
 import { useAuthentication } from '@modules/authentication/providers';
 import groupsClient from '@modules/clients/groups';
 import type { TransferHold } from '@modules/clients/ownershipTransferApi';
@@ -15,11 +17,10 @@ import { useAnalyticsExperiencePermissions } from '@modules/experience-analytics
 import { defaultAnalyticsPageSurfaceConfig } from '@modules/experience-analytics-shared/types/RAQIV2PageConfig';
 import ExperienceOverviewPage from '@modules/experience-analytics/pages/ExperienceOverviewPage/ExperienceOverviewPage';
 import { uninitializedUniverseId } from '@modules/miscellaneous/common';
-import { PageLoading } from '@modules/miscellaneous/components';
-import { ErrorPage } from '@modules/miscellaneous/error';
+import PageLoading from '@modules/miscellaneous/components/PageLoading';
+import ErrorPage from '@modules/miscellaneous/error/components/ErrorPage';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import OverviewHeader from '../components/OverviewHeader';
 import useOverviewVariant from '../hooks/useOverviewVariant';
 
@@ -27,14 +28,16 @@ import useOverviewVariant from '../hooks/useOverviewVariant';
  * Container and entry point for the experience overview page.
  */
 const OverviewPageContainer: FC = () => {
+  const { ready: areTranslationsReady } = useTranslation();
   const { canConfigure, isLoadingGame, isErrorLoadingGame, gameDetails } = useCurrentGame();
   const { userCanViewAnalyticsForUniverse, isPending: isPendingAnalyticsExperiencePermissions } =
     useAnalyticsExperiencePermissions(gameDetails?.id ?? uninitializedUniverseId);
-  const { variant, isLoading: isVariantLoading } = useOverviewVariant(
-    gameDetails?.id ?? uninitializedUniverseId,
-  );
+  const {
+    variant,
+    isLoading: isVariantLoading,
+    isError: isVariantError,
+  } = useOverviewVariant(gameDetails?.id ?? uninitializedUniverseId);
   const { user } = useAuthentication();
-  const { settings } = useSettings();
 
   const router = useRouter();
 
@@ -76,15 +79,11 @@ const OverviewPageContainer: FC = () => {
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- NOTE (andrewwan, 11/01/2024): Router should not be part of the dependency list
-  }, [gameDetails, settings, user]);
+  }, [gameDetails, user]);
 
   useEffect(() => {
     void loadTransfer();
   }, [loadTransfer]);
-
-  if (isPendingAnalyticsExperiencePermissions || isLoadingGame || isVariantLoading) {
-    return <PageLoading />;
-  }
 
   const isTargetGroupOwner = targetGroupOwnerId !== undefined && user?.id === targetGroupOwnerId;
 
@@ -93,7 +92,42 @@ const OverviewPageContainer: FC = () => {
   const isCurrentOwner =
     gameDetails?.creator?.type === CreatorType.User && user?.id === gameDetails?.creator?.id;
 
-  if (isTargetGroupOwner && !isCurrentOwner) {
+  const isTransferPage =
+    isTargetGroupOwner &&
+    !isCurrentOwner &&
+    (transferDetails?.holdState === HoldState.Accepted ||
+      transferDetails?.holdState === HoldState.Pending);
+  // Permission queries are disabled without a valid universe; their pending status
+  // must not keep a terminal game error in the loading state.
+  const isPageLoading =
+    isLoadingGame ||
+    (gameDetails?.id !== undefined &&
+      (isPendingAnalyticsExperiencePermissions || isVariantLoading));
+  const isPageError =
+    !isTransferPage &&
+    ((!isErrorLoadingGame && gameDetails === null) ||
+      (!canConfigure && !userCanViewAnalyticsForUniverse));
+  const isTelemetryPending =
+    isPageLoading ||
+    !areTranslationsReady ||
+    (gameDetails?.id !== undefined && String(gameDetails.id) !== router.query.id);
+  let pageSettledOutcome: TPageSettledOutcome | undefined;
+  if (isTelemetryPending) {
+    pageSettledOutcome = undefined;
+  } else if (isPageError) {
+    pageSettledOutcome = 'error';
+  } else if ((isErrorLoadingGame || isVariantError) && !isTransferPage) {
+    pageSettledOutcome = 'degraded';
+  } else {
+    pageSettledOutcome = 'ready';
+  }
+  usePageSettled(pageSettledOutcome);
+
+  if (isPageLoading) {
+    return <PageLoading />;
+  }
+
+  if (isTransferPage) {
     if (transferDetails?.holdState === HoldState.Accepted) {
       return <InProgressTransferPage loadTransfer={loadTransfer} />;
     }

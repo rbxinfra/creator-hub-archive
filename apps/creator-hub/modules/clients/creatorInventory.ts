@@ -37,6 +37,7 @@ export type CreatorInventoryScope = {
   id: number;
 };
 
+// TODO: STM-9666 Use the generated client's orderBy once creator-inventory documents it.
 /** AIP-132 ordering; ascending unless suffixed with ` desc`. */
 export type CreatorInventoryOrderBy =
   | 'createTime'
@@ -44,6 +45,8 @@ export type CreatorInventoryOrderBy =
   | 'updateTime'
   | 'updateTime desc';
 
+// TODO: STM-9665 Drop these options and the URL middleware below for the generated client's
+// isArchived filter and orderBy once creator-inventory documents them.
 /**
  * Search parameters served only by the new search index. The API leaves them out of its published
  * OpenAPI doc until that index serves every scope, so the generated client cannot send them yet.

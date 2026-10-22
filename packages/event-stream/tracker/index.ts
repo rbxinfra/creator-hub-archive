@@ -41,6 +41,7 @@ class Tracker {
     url.searchParams.append('evt', eventType);
     url.searchParams.append('ctx', context);
     url.searchParams.append('lt', lt);
+    // oxlint-disable-next-line typescript/prefer-nullish-coalescing
     url.searchParams.append('url', currentUrl || window.location.href);
 
     // optional
@@ -66,6 +67,42 @@ class Tracker {
     requestParameters: TrackerRequest,
     callback?: (status: boolean) => void,
   ): HTMLImageElement {
+    const url = this.buildEventUrl(requestParameters);
+    const img = new Image();
+    img.src = url.href;
+    // oxlint-disable-next-line unicorn/prefer-add-event-listener
+    img.onload = () => {
+      if (typeof callback !== 'undefined') {
+        callback(true);
+      }
+    };
+
+    // oxlint-disable-next-line unicorn/prefer-add-event-listener
+    img.onerror = () => {
+      if (typeof callback !== 'undefined') {
+        callback(false);
+      }
+    };
+    return img;
+  }
+
+  async sendEventViaFetch(
+    requestParameters: TrackerRequest,
+    callback?: (status: boolean) => void,
+  ): Promise<void> {
+    const url = this.buildEventUrl(requestParameters);
+    const ok = await fetch(url.href, {
+      mode: 'cors',
+      credentials: 'include',
+      keepalive: true,
+    }).then(
+      (response) => response.ok,
+      () => false,
+    );
+    callback?.(ok);
+  }
+
+  private buildEventUrl(requestParameters: TrackerRequest): URL {
     const {
       localTime,
       target,
@@ -83,6 +120,7 @@ class Tracker {
     url.searchParams.append('evt', eventType);
     url.searchParams.append('ctx', context);
     url.searchParams.append('lt', lt);
+    // oxlint-disable-next-line typescript/prefer-nullish-coalescing
     url.searchParams.append('url', currentUrl || window.location.href);
 
     // optional
@@ -97,20 +135,7 @@ class Tracker {
         url.searchParams.append(key, (additionalProperties[key] ?? '').toString());
       });
     }
-    const img = new Image();
-    img.src = url.href;
-    img.onload = () => {
-      if (typeof callback !== 'undefined') {
-        callback(true);
-      }
-    };
-
-    img.onerror = () => {
-      if (typeof callback !== 'undefined') {
-        callback(false);
-      }
-    };
-    return img;
+    return url;
   }
 }
 

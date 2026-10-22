@@ -50,6 +50,7 @@ export function useTaxDocumentationAccess() {
   }
 
   return {
+    hasDevexed,
     canAccessTaxDocumentation: isLoading ? false : canAccessTaxDocumentation,
     isLoading,
   };

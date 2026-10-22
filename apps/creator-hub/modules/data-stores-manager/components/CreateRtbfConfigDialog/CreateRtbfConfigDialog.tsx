@@ -1,6 +1,14 @@
 import type { FunctionComponent } from 'react';
-import { Fragment, useState, useEffect } from 'react';
-import { Button, Dialog, DialogContent, Dropdown, Menu, MenuItem } from '@rbx/foundation-ui';
+import { useState, useEffect } from 'react';
+import {
+  Button,
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  Dropdown,
+  Menu,
+  MenuItem,
+} from '@rbx/foundation-ui';
 import { useTranslation } from '@rbx/intl';
 import { Card, CardContent, TextField, Typography } from '@rbx/ui';
 import type { RtbfTemplateRow } from '../../types';
@@ -20,6 +28,16 @@ const isKeyType = (type: RtbfConfigType) =>
 
 const USERID_PLACEHOLDER = '{UserId}';
 const DUMMY_USERID = '12345678';
+// Identifier examples retain their literal data store syntax across locales.
+const DATA_STORE_PATTERN_EXAMPLE = 'Creations_{UserId}';
+const DATA_STORE_NAME_EXAMPLE = 'PlayerData';
+const KEY_PATTERN_EXAMPLE = 'Player_{UserId}';
+const DEFAULT_SCOPE = 'global';
+const RTBF_CONFIG_TYPES = new Set<string>(Object.values(RtbfConfigType));
+
+const isRtbfConfigType = (value: string): value is RtbfConfigType => RTBF_CONFIG_TYPES.has(value);
+
+const createTemplateId = () => `tmpl-${Date.now()}`;
 
 type FieldErrors = {
   dataStorePattern?: string;
@@ -103,7 +121,7 @@ export function buildPreview(
   keyPattern: string,
   scopePattern: string,
 ): string {
-  const replace = (s: string) => s.replaceAll(/\{UserId\}/g, DUMMY_USERID);
+  const replace = (s: string) => s.replaceAll(USERID_PLACEHOLDER, DUMMY_USERID);
 
   if (type === RtbfConfigType.StandardDataStore) {
     if (dataStorePattern.trim() === '') {
@@ -155,6 +173,7 @@ const RtbfConfigDialog: FunctionComponent<RtbfConfigDialogProps> = ({
 
   useEffect(() => {
     if (open && editingRow) {
+      // oxlint-disable-next-line react/set-state-in-effect -- synchronize the form with the template whenever the dialog opens
       setSelectedType(editingRow.configType);
       setDataStorePattern(editingRow.dataStorePattern);
       setDataStoreName(editingRow.dataStoreName);
@@ -211,7 +230,7 @@ const RtbfConfigDialog: FunctionComponent<RtbfConfigDialogProps> = ({
 
     const type = selectedType;
     const row: RtbfTemplateRow = {
-      id: editingRow?.id ?? `tmpl-${Date.now()}`,
+      id: editingRow?.id ?? createTemplateId(),
       configType: type,
       dataStoreName: type === RtbfConfigType.StandardDataStore ? '' : dataStoreName.trim(),
       keyPattern: type === RtbfConfigType.StandardDataStore ? '' : keyPattern.trim(),
@@ -224,7 +243,10 @@ const RtbfConfigDialog: FunctionComponent<RtbfConfigDialogProps> = ({
   };
 
   const handleTypeChange = (value: string) => {
-    setSelectedType(value as RtbfConfigType);
+    if (!isRtbfConfigType(value)) {
+      return;
+    }
+    setSelectedType(value);
     setSubmitErrors({});
   };
 
@@ -265,11 +287,11 @@ const RtbfConfigDialog: FunctionComponent<RtbfConfigDialogProps> = ({
       hasCloseAffordance={false}>
       <DialogContent>
         <div className={dialogContent}>
-          <Typography variant='h5' className={heading}>
+          <DialogTitle className={`text-heading-medium margin-top-none ${heading}`}>
             {isEditing
               ? translate('Heading.RtbfEditTemplate')
               : translate('Heading.RtbfCreateTemplate')}
-          </Typography>
+          </DialogTitle>
 
           {atLimit && (
             <Typography variant='body1' color='error'>
@@ -295,10 +317,10 @@ const RtbfConfigDialog: FunctionComponent<RtbfConfigDialogProps> = ({
               id='rtbf-data-store-pattern'
               label={translate('Label.RtbfDsPattern')}
               size='medium'
-              placeholder='Creations_{UserId}'
+              placeholder={DATA_STORE_PATTERN_EXAMPLE}
               value={dataStorePattern}
               error={!!displayErrors.dataStorePattern}
-              helperText={displayErrors.dataStorePattern || translate('Label.RtbfKeyPatternHint')}
+              helperText={displayErrors.dataStorePattern ?? translate('Label.RtbfKeyPatternHint')}
               fullWidth
               onChange={(e) => {
                 setDataStorePattern(e.target.value);
@@ -314,7 +336,7 @@ const RtbfConfigDialog: FunctionComponent<RtbfConfigDialogProps> = ({
                 label={translate('Label.RtbfDataStore')}
                 className={fieldSpacing}
                 size='medium'
-                placeholder='PlayerData'
+                placeholder={DATA_STORE_NAME_EXAMPLE}
                 value={dataStoreName}
                 error={!!displayErrors.dataStoreName}
                 helperText={displayErrors.dataStoreName}
@@ -330,10 +352,10 @@ const RtbfConfigDialog: FunctionComponent<RtbfConfigDialogProps> = ({
                 label={translate('Label.RtbfKeyPattern')}
                 className={fieldSpacing}
                 size='medium'
-                placeholder='Player_{UserId}'
+                placeholder={KEY_PATTERN_EXAMPLE}
                 value={keyPattern}
                 error={!!displayErrors.keyPattern}
-                helperText={displayErrors.keyPattern || translate('Label.RtbfKeyPatternHint')}
+                helperText={displayErrors.keyPattern ?? translate('Label.RtbfKeyPatternHint')}
                 fullWidth
                 onChange={(e) => {
                   setKeyPattern(e.target.value);
@@ -345,10 +367,10 @@ const RtbfConfigDialog: FunctionComponent<RtbfConfigDialogProps> = ({
                 id='rtbf-scope-pattern'
                 label={translate('Label.RtbfScope')}
                 size='medium'
-                placeholder='global'
+                placeholder={DEFAULT_SCOPE}
                 value={scopePattern}
                 error={!!displayErrors.scopePattern}
-                helperText={displayErrors.scopePattern || translate('Label.RtbfScopeHint')}
+                helperText={displayErrors.scopePattern ?? translate('Label.RtbfScopeHint')}
                 fullWidth
                 onChange={(e) => {
                   setScopePattern(e.target.value);

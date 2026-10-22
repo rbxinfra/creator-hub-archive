@@ -1,3 +1,5 @@
+'use memo';
+
 import type { ReactNode } from 'react';
 import React, { useCallback, useMemo, useState } from 'react';
 import { RAQIV2MetricGranularity } from '@rbx/creator-hub-analytics-config';

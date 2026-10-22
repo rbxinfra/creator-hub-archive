@@ -26,6 +26,7 @@ import type {
   BannerConfiguration,
   ChartWarningConfiguration,
 } from '@modules/clients/analytics/analyticsQueryGateway';
+import getResponseFromError from '@modules/clients/utils/getResponseFromError';
 import { isValidEnumValue } from '@modules/miscellaneous/utils/enumUtils';
 import type { TChartWarningConfig } from '../constants/statusConfig';
 import {
@@ -57,7 +58,10 @@ const useStatusConfiguration = (rawUniverseId?: number) => {
     initialDataUpdatedAt: 0,
     staleTime: 180_000, // 3 minutes
     throwOnError: (error) => {
-      logAnalyticsError(`${error}`);
+      // Viewers without analytics access on the universe get a 403; they just see no status configs.
+      if (getResponseFromError(error)?.status !== 403) {
+        logAnalyticsError(`${error}`);
+      }
       return false;
     },
   });

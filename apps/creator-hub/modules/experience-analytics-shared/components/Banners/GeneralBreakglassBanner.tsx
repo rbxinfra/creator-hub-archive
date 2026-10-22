@@ -1,3 +1,5 @@
+'use memo';
+
 import React, { useMemo } from 'react';
 import { useFlag } from '@rbx/flags';
 import { useTranslation } from '@rbx/intl';

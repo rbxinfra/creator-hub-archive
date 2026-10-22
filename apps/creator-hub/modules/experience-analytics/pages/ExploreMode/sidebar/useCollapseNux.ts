@@ -1,3 +1,5 @@
+'use memo';
+
 import { useCallback, useEffect } from 'react';
 import { useLocalStorage } from '@rbx/react-utilities';
 

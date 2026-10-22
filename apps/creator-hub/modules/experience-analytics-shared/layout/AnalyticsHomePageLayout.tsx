@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FunctionComponent, ReactElement } from 'react';
 import React, { useMemo } from 'react';
 import { buildBreadcrumb, buildTitle, HubMeta } from '@rbx/creator-hub-history';

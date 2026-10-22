@@ -1,15 +1,16 @@
 import type { FunctionComponent } from 'react';
 import React, { useCallback, useEffect, useState } from 'react';
 import { StatusCodes } from '@rbx/core';
+import { useFlag } from '@rbx/flags';
 import { withTranslation } from '@rbx/intl';
 import { Grid } from '@rbx/ui';
+import { enableImageTranslationEnrollment as enableImageTranslationEnrollmentFlag } from '@generated/flags/localization';
 import type { TranslationFeatureStatusResponse } from '@modules/clients/gameInternationalization';
 import gameInternationalizationClient from '@modules/clients/gameInternationalization';
 import { PageLoading } from '@modules/miscellaneous/components';
 import { ErrorPage } from '@modules/miscellaneous/error';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import useLocalizationLayoutStyles from '../../common/components/LocalizationLayout.styles';
 import useImageTranslationAllowlist from '../../common/hooks/useImageTranslationAllowlist';
 import LocalizationTableEntriesProvider from '../../gameStringTranslation/providers/LocalizationTableEntriesProvider';
@@ -30,10 +31,11 @@ import QuotaContainer from './QuotaContainer';
 
 const LocalizationContainer: FunctionComponent<React.PropsWithChildren> = () => {
   const { isLoadingGame, canConfigure, gameDetails } = useCurrentGame();
-  const { settings, isFetched } = useSettings();
+  const { ready: isImageTranslationEnrollmentReady, value: isImageTranslationEnrollmentEnabled } =
+    useFlag(enableImageTranslationEnrollmentFlag);
   const { inAllowlist: inImageTranslationAllowlist } = useImageTranslationAllowlist();
   const enableImageTranslationEnrollment =
-    (settings?.enableImageTranslationEnrollment ?? false) || inImageTranslationAllowlist;
+    (isImageTranslationEnrollmentEnabled ?? false) || inImageTranslationAllowlist;
   const {
     classes: { body, hidden },
   } = useLocalizationLayoutStyles();
@@ -93,13 +95,18 @@ const LocalizationContainer: FunctionComponent<React.PropsWithChildren> = () => 
 
   useEffect(() => {
     const gameId = gameDetails?.id;
-    if (!gameId || !isFetched) {
+    if (!gameId || !isImageTranslationEnrollmentReady) {
       return;
     }
     // oxlint-disable-next-line react/set-state-in-effect -- pre-existing: data fetch on mount
     void getFeatureStatus(gameId);
     void fetchIsATEnabledForAnyLanguage(gameId);
-  }, [fetchIsATEnabledForAnyLanguage, gameDetails, getFeatureStatus, isFetched]);
+  }, [
+    fetchIsATEnabledForAnyLanguage,
+    gameDetails,
+    getFeatureStatus,
+    isImageTranslationEnrollmentReady,
+  ]);
 
   const handleSelectTab = (value: LocalizationFeatureOptions) => {
     setTabValue(value);

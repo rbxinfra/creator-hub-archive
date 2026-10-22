@@ -196,6 +196,8 @@ const StorageFailureToastSlot: FC<StorageFailureToastSlotProps> = ({
   writeOperation,
   onClearWriteError,
 }) => {
+  'use memo';
+
   const t = useManagePageTranslations();
 
   const activeReadCauses = useMemo<ReadonlyArray<ReadCause>>(() => {

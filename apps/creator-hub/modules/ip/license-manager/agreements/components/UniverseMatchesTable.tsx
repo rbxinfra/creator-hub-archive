@@ -262,7 +262,6 @@ interface UniverseMatchesTableProps {
   onSelectMatch: (match: AgreementCandidateResponse) => void;
   agreementStatusesColumn?: AgreementStatusesColumnProps;
   selectedMatchId?: string;
-  sortingEnabled?: boolean;
   sortBy?: AgreementCandidateIndexSortBy;
   sortDirection?: AgreementCandidateIndexSortDirection;
   onSort?: (sortBy: AgreementCandidateIndexSortBy) => void;
@@ -277,7 +276,6 @@ const UniverseMatchesTable: React.FC<UniverseMatchesTableProps> = ({
   onSelectMatch,
   agreementStatusesColumn,
   selectedMatchId,
-  sortingEnabled = false,
   sortBy,
   sortDirection,
   onSort,
@@ -302,7 +300,6 @@ const UniverseMatchesTable: React.FC<UniverseMatchesTableProps> = ({
               <SortableMatchesHeader
                 label={translate('Label.DauRange')}
                 sortKey={AgreementCandidateIndexSortBy.Dau7DayBucket}
-                sortingEnabled={sortingEnabled}
                 activeSortBy={sortBy}
                 sortDirection={sortDirection}
                 onSort={onSort}
@@ -310,7 +307,6 @@ const UniverseMatchesTable: React.FC<UniverseMatchesTableProps> = ({
               <SortableMatchesHeader
                 label={translate('Label.LifetimeVisitsRange')}
                 sortKey={AgreementCandidateIndexSortBy.CreatorLifetimeVisitBucket}
-                sortingEnabled={sortingEnabled}
                 activeSortBy={sortBy}
                 sortDirection={sortDirection}
                 onSort={onSort}
@@ -318,7 +314,6 @@ const UniverseMatchesTable: React.FC<UniverseMatchesTableProps> = ({
               <SortableMatchesHeader
                 label={translate('Label.ContentMaturity')}
                 sortKey={AgreementCandidateIndexSortBy.ContentMaturity}
-                sortingEnabled={sortingEnabled}
                 activeSortBy={sortBy}
                 sortDirection={sortDirection}
                 onSort={onSort}
@@ -326,7 +321,6 @@ const UniverseMatchesTable: React.FC<UniverseMatchesTableProps> = ({
               <SortableMatchesHeader
                 label={translate('Label.DateMatched')}
                 sortKey={AgreementCandidateIndexSortBy.DiscoveredAt}
-                sortingEnabled={sortingEnabled}
                 activeSortBy={sortBy}
                 sortDirection={sortDirection}
                 onSort={onSort}

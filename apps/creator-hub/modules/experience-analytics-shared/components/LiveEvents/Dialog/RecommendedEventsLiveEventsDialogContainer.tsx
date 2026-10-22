@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC } from 'react';
 import { useState } from 'react';
 import RecommendedEventsLiveEventsApiDataContextProvider from '../../../context/dataProviders/RecommendedEventsLiveEventsApiDataProvider';

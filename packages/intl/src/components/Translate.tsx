@@ -24,12 +24,16 @@ const TranslateInner = ({
 }: TranslateInnerProps) => {
   const { translateWithNamespace, ready } = useTranslation();
 
-  if (!ready) {
-    return fallback;
+  const result = ready ? translateWithNamespace(namespace, translationKey, args) : '';
+  const content = result || fallback;
+
+  // Protect translated text and text fallbacks when browser translation replaces text nodes.
+  // Preserve element fallbacks and avoid introducing empty layout items.
+  if (typeof content === 'string' || typeof content === 'number' || typeof content === 'bigint') {
+    return content === '' ? null : <span>{content}</span>;
   }
 
-  const result = translateWithNamespace(namespace, translationKey, args);
-  return result || fallback;
+  return content;
 };
 
 export interface TranslateProps<NS extends TranslationNamespace = TranslationNamespace> {

@@ -1,3 +1,5 @@
+'use memo';
+
 import { useQuery } from '@tanstack/react-query';
 import { CustomDashboardNotFoundError } from '../../../errors';
 import {

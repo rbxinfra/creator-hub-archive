@@ -1,3 +1,5 @@
+'use memo';
+
 import { useMemo, useCallback, useEffect } from 'react';
 import type { TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';
 import { RAQIV2Dimension, RAQIV2DimensionDisplayConfig } from '@rbx/creator-hub-analytics-config';

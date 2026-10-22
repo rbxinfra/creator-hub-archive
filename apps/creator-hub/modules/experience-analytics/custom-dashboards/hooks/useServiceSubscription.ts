@@ -1,3 +1,5 @@
+'use memo';
+
 import { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCustomDashboardService } from '../service/CustomDashboardServiceProvider';

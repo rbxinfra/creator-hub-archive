@@ -1,3 +1,5 @@
+'use memo';
+
 import { type FC, useCallback, useEffect, useRef, useState } from 'react';
 import {
   Button,

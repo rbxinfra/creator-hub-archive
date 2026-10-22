@@ -1,9 +1,7 @@
 import type { FunctionComponent } from 'react';
-import React, { useEffect, useMemo, useState } from 'react';
-import { ReleaseStatus } from '@rbx/client-experience-releases-api/v1';
+import React, { useMemo } from 'react';
 import { withTranslation, useTranslation } from '@rbx/intl';
 import { useMediaQuery, Button, LaunchIcon } from '@rbx/ui';
-import { multiGetExperienceReleaseStatuses } from '@modules/clients/experienceReleasesRequests';
 import { CreatorType } from '@modules/miscellaneous/common';
 import { Carousel, LoadingCarousel } from '@modules/miscellaneous/components';
 import useStudio, { EStudioTaskType } from '@modules/miscellaneous/hooks/useStudio';
@@ -42,27 +40,6 @@ const Experiences: FunctionComponent<React.PropsWithChildren> = () => {
 
   const experienceInsights = useExperienceInsights(visibleAnalytics);
 
-  const [betaUniverseIds, setBetaUniverseIds] = useState<Set<number>>(new Set());
-  useEffect(() => {
-    if (!visibleExperiences || visibleExperiences.length === 0) {
-      return;
-    }
-    const universeIds = visibleExperiences.map((exp) => exp.id);
-    multiGetExperienceReleaseStatuses({
-      multiGetReleaseStatusesRequest: { universeIds },
-    })
-      .then((response) => {
-        const betaIds = new Set<number>();
-        response.universeIds?.forEach((uid, index) => {
-          if (response.releaseTypes?.[index] === ReleaseStatus.Beta) {
-            betaIds.add(uid);
-          }
-        });
-        setBetaUniverseIds(betaIds);
-      })
-      .catch(() => {});
-  }, [visibleExperiences]);
-
   const renderContent = useMemo(() => {
     if (visibleExperiences === null) {
       return (
@@ -76,12 +53,7 @@ const Experiences: FunctionComponent<React.PropsWithChildren> = () => {
     }
 
     if (visibleExperiences.length <= 1) {
-      return (
-        <ExperienceEmptyState
-          data={visibleExperiences[0]}
-          isBeta={betaUniverseIds.has(visibleExperiences[0]?.id)}
-        />
-      );
+      return <ExperienceEmptyState data={visibleExperiences[0]} />;
     }
 
     const tiles = [
@@ -101,12 +73,11 @@ const Experiences: FunctionComponent<React.PropsWithChildren> = () => {
             key={data.id}
             data={data}
             insight={experienceInsights?.[data.id] ?? undefined}
-            isBeta={betaUniverseIds.has(data.id)}
           />
         ))}
       </Carousel>
     );
-  }, [visibleExperiences, experienceInsights, betaUniverseIds]);
+  }, [visibleExperiences, experienceInsights]);
 
   return (
     <Section>

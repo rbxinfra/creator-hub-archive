@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC } from 'react';
 import { useCallback, useMemo } from 'react';
 import type { SingleTreemapSeries, TreemapTooltipContext } from '@rbx/analytics-ui';
@@ -174,6 +176,7 @@ const GenericTreemapChart: FC<GenericTreemapChartProps> = ({
   return (
     <SingleChartCardContainer
       downloadAction={downloadAction}
+      // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- an empty titleLabel should also fall back to the translated titleKey
       titleLabel={titleLabel || translate(titleKey)}
       titleTooltipLabel={definitionTooltipKey ? translate(definitionTooltipKey) : undefined}
       chartSummarySpecs={chartSummarySpecs}

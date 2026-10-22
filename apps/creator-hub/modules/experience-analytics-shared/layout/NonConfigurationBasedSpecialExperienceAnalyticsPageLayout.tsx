@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC } from 'react';
 import { useExperienceAnalyticsGameDetails } from '../context/ExperienceAnalyticsGameDetailsProvider';
 import type { GenericFullAnalyticsPageLayoutProps } from './GenericFullAnalyticsPageLayout';

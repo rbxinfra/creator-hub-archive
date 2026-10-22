@@ -1,3 +1,5 @@
+'use memo';
+
 import React from 'react';
 import { Grid, useMediaQuery } from '@rbx/ui';
 import type { ExperienceAnalyticsPageControl } from './ExperienceAnalyticsPageControlBar';

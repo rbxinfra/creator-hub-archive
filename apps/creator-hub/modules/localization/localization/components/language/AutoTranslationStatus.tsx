@@ -1,8 +1,9 @@
 import type { FunctionComponent } from 'react';
 import React, { useMemo } from 'react';
+import { useFlag } from '@rbx/flags';
 import { useTranslation } from '@rbx/intl';
 import { Typography, Grid, CircularProgress, InfoOutlinedIcon, Tooltip } from '@rbx/ui';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
+import { enableImageTranslationEnrollment as enableImageTranslationEnrollmentFlag } from '@generated/flags/localization';
 import useImageTranslationAllowlist from '../../../common/hooks/useImageTranslationAllowlist';
 import uselanguageManagement from '../../hooks/useLanguageManagement';
 import useSupportedLanguageListStyles from './SupportedLanguageList.styles';
@@ -39,10 +40,12 @@ const AutoTranslationStatus: FunctionComponent<
     },
   } = useSupportedLanguageListStyles();
   const { translate } = useTranslation();
-  const { settings } = useSettings();
+  const { value: isImageTranslationEnrollmentEnabled } = useFlag(
+    enableImageTranslationEnrollmentFlag,
+  );
   const { inAllowlist: inImageTranslationAllowlist } = useImageTranslationAllowlist();
   const enableImageTranslationEnrollment =
-    (settings?.enableImageTranslationEnrollment ?? false) || inImageTranslationAllowlist;
+    (isImageTranslationEnrollmentEnabled ?? false) || inImageTranslationAllowlist;
   const { langCodeListInATUpdate, langCodeListInInfoATUpdate, langCodeListInImageATUpdate } =
     uselanguageManagement();
 

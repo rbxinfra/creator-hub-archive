@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import useCurrentOrganization from '@modules/group/hooks/useCurrentOrganization';
+import useCurrentGroup from '@modules/group/hooks/useCurrentGroup';
 import { CreatorType } from '@modules/miscellaneous/common';
 import {
   AssetPrivacyLevel,
@@ -36,11 +36,11 @@ const useAssetPrivacyEnrollmentInformation = ({
   creator,
   enabled = true,
 }: UseAssetPrivacyEnrollmentInformationParams): AssetPrivacyEnrollmentInformation => {
-  const { permissions } = useCurrentOrganization();
+  const { isOwner } = useCurrentGroup();
 
   const creatorId = creator.id ?? -1;
   const isCreatorGroup = creator.type === CreatorType.Group;
-  const isCreatorGroupOwner = (isCreatorGroup && permissions?.isOwner) ?? false;
+  const isCreatorGroupOwner = isCreatorGroup && isOwner;
 
   // Only users and group owners can enroll groups
   const shouldFetchPrivacyEnrollmentInformation =

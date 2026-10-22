@@ -56,6 +56,7 @@ function ExperienceAccessRegionV2({ methods: { control }, allCountries }: Props)
                 value={selectedValues}
                 placeholder={translate('Label.AllRegions')}
                 listboxAriaLabel={translate('Label.Regions')}
+                removeLabel={(selected) => `Remove ${selected}`} // TODO: fix me!
                 hasError={allowedCountries.length === 0}
                 error={allowedCountries.length === 0 ? translate('Message.NoRegions') : undefined}
                 onValueChange={(newValue) => {

@@ -1,3 +1,5 @@
+'use memo';
+
 import { useEffect, useRef } from 'react';
 import { useRailContext } from '@rbx/creator-hub-navigation';
 

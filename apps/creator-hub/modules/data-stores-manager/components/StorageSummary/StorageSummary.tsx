@@ -69,7 +69,7 @@ const StorageSummary: FunctionComponent<StorageSummaryProps> = ({
         </Grid>
       )}
       {isStorageQuotaExceeded && (
-        <Grid item XSmall={2} className={storageCard}>
+        <Grid item XSmall={6} Medium={3} Large={2} className={storageCard}>
           <Card variant='outlined' data-testid='estimated-cost' className={errorCard}>
             <Grid item>
               <Typography variant='captionBody' color='secondary'>
@@ -84,7 +84,7 @@ const StorageSummary: FunctionComponent<StorageSummaryProps> = ({
           </Card>
         </Grid>
       )}
-      <Grid item XSmall={2} className={storageCard}>
+      <Grid item XSmall={6} Medium={3} Large={2} className={storageCard}>
         <Card
           variant='outlined'
           data-testid='total-size'
@@ -101,7 +101,7 @@ const StorageSummary: FunctionComponent<StorageSummaryProps> = ({
           </Grid>
         </Card>
       </Grid>
-      <Grid item XSmall={2} className={storageCard}>
+      <Grid item XSmall={6} Medium={3} Large={2} className={storageCard}>
         <Card variant='outlined' data-testid='storage-limits' className={cardSize}>
           <Grid item>
             <Typography variant='captionBody' color='secondary'>
@@ -115,7 +115,7 @@ const StorageSummary: FunctionComponent<StorageSummaryProps> = ({
           </Grid>
         </Card>
       </Grid>
-      <Grid item XSmall={2} className={storageCard}>
+      <Grid item XSmall={6} Medium={3} Large={2} className={storageCard}>
         <Card variant='outlined' data-testid='num-datastores' className={cardSize}>
           <Grid item>
             <Typography variant='captionBody' color='secondary'>
@@ -129,7 +129,7 @@ const StorageSummary: FunctionComponent<StorageSummaryProps> = ({
           </Grid>
         </Card>
       </Grid>
-      <Grid item XSmall={2} className={storageCard}>
+      <Grid item XSmall={6} Medium={3} Large={2} className={storageCard}>
         <Card variant='outlined' data-testid='num-keys' className={cardSize}>
           <Grid item>
             <Typography variant='captionBody' color='secondary'>

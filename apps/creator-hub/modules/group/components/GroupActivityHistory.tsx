@@ -20,7 +20,6 @@ import {
 } from '../hooks/useOrganizationActivityFeedItemInfo';
 import GroupActivityEventsListOrMessage from './GroupActivityEventsListOrMessage';
 import GroupActivityHistoryController from './GroupActivityHistoryController';
-import useGroupActivityHistoryControllerStyles from './GroupActivityHistoryController.styles';
 
 export interface GroupActivityHistoryProps {
   isSmallScreen: boolean;
@@ -54,9 +53,6 @@ const defaultDrawerChoices: FilterDrawerChoicesType = {
 export const GroupActivityHistoryContent: FunctionComponent<
   React.PropsWithChildren<GroupActivityHistoryContentProps>
 > = ({ isSmallScreen, organization }) => {
-  const {
-    classes: { smallScreenMargin },
-  } = useGroupActivityHistoryControllerStyles();
   // oxlint-disable-next-line react/purity -- pre-existing; surfaced by flag-cleanup touching this file
   const [startDate, setStartDate] = useState<Date>(new Date(Date.now() - THIRTY_DAYS));
   const [endDate, setEndDate] = useState<Date>(getEndOfDay(new Date()));
@@ -144,7 +140,7 @@ export const GroupActivityHistoryContent: FunctionComponent<
   }, [filteredItems]);
 
   return (
-    <Grid container justifyContent='flex-start' className={isSmallScreen ? smallScreenMargin : ''}>
+    <div className='flex flex-col gap-medium width-full'>
       <GroupActivityHistoryController
         filterDimensions={filterDimensions}
         filters={drawerChoices}
@@ -157,7 +153,7 @@ export const GroupActivityHistoryContent: FunctionComponent<
         endDate={endDate}
         setEndDate={setEndDate}
       />
-      <Grid container direction='column' alignItems='center'>
+      <Grid container direction='column' alignItems='center' className='[&_table]:!margin-top-none'>
         <GroupActivityEventsListOrMessage
           error={error}
           activityFeedLoading={activityFeedLoading || getActivityFeedLoading || getAuditLogLoading}
@@ -181,7 +177,7 @@ export const GroupActivityHistoryContent: FunctionComponent<
           />
         </Grid>
       </Grid>
-    </Grid>
+    </div>
   );
 };
 

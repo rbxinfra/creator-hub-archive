@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC } from 'react';
 import { makeStyles } from '@rbx/ui';
 import type { TimeSeriesAnnotation } from '@modules/charts-generic/charts/types/Annotations';

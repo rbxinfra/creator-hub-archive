@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC, MouseEventHandler } from 'react';
 import { useMemo, useCallback, useEffect, useRef, useState } from 'react';
 import { Button, makeStyles, Typography, Tooltip, Grid, CloseIcon, IconButton } from '@rbx/ui';

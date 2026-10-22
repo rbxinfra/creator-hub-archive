@@ -5,7 +5,7 @@ import FailureView from '@modules/miscellaneous/components/FailureView/FailureVi
 import AccessDeniedPage from '@modules/miscellaneous/error/components/AccessDeniedPage';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { ARCHIVE_VIEWS, useView } from '@modules/monetization-shared/views/useView';
-import { useUniversePermissions } from '@modules/react-query/organizations';
+import { useUniversePermissions } from '@modules/react-query/groups/resolvedPermissionsQueries';
 import GamePassesViewLayout from '../components/GamePassesViewLayout';
 import PassesTable from '../components/PassesTable';
 import PassesTableEmptyState from '../components/PassesTableEmptyState';
@@ -53,7 +53,7 @@ function GamePassesTableContainer({
   // Both are withheld until permissions resolve: the list query can fail fast for a universe
   // the creator cannot monetize, and the access-denied message is the more useful of the two.
   if (!isLoadingPermissions) {
-    if (permissions?.monetizeExperience === false) {
+    if (permissions?.canMonetize === false) {
       return <AccessDeniedPage />;
     }
 

@@ -5,7 +5,7 @@ import TranslationNamespace from '@modules/miscellaneous/localization/enums/Tran
 import { dashboard } from '@modules/miscellaneous/urls/creatorHub';
 import { useUniverseId } from '@modules/monetization-shared/route/useUniverseId';
 import PageTitle from '@modules/monetization-shared/title';
-import { useUniversePermissions } from '@modules/react-query/organizations';
+import { useUniversePermissions } from '@modules/react-query/groups/resolvedPermissionsQueries';
 
 // TODO: move to central URLs
 const subscriptionsDocLink = '/docs/production/monetization/subscriptions';
@@ -30,7 +30,7 @@ function SubscriptionsPageTitle() {
         asChild: true,
         variant: 'Emphasis',
         isLoading: isLoadingPermissions,
-        isDisabled: !permissions?.monetizeExperience,
+        isDisabled: !permissions?.canMonetize,
         children: (
           <NextLink href={createSubscriptionLink(universeId)}>
             {translate('Action.CreateSubscription')}

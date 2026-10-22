@@ -9,7 +9,7 @@ import withNamespaceSwitchedTranslation from '@modules/analytics-translations/wi
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
-import { useUniversePermissions } from '@modules/react-query/organizations';
+import { useUniversePermissions } from '@modules/react-query/groups/resolvedPermissionsQueries';
 import { fetchLeaderboardConfig, getLeaderboardConfigQueryKey } from '../leaderboardConfigApi';
 import { useLeaderboardCreateAction } from '../queries/useLeaderboardCreateAction';
 import LeaderboardFormSheet from './LeaderboardFormSheet/LeaderboardFormSheet';
@@ -23,7 +23,7 @@ const LeaderboardTitleInner: FC = () => {
   const { gameDetails } = useCurrentGame();
   const universeId = gameDetails?.id;
   const { data: permissions } = useUniversePermissions(universeId);
-  const canManageLeaderboards = permissions?.publish === true;
+  const canManageLeaderboards = permissions?.canPublish === true;
 
   // Shares the React Query cache key with LeaderboardContainer so this is a deduped subscription.
   const { data } = useQuery({

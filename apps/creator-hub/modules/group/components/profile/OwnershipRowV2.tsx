@@ -5,7 +5,7 @@ import { makeStyles, Tooltip } from '@rbx/ui';
 import type { User } from '@modules/clients/users';
 import { CreatorType } from '@modules/miscellaneous/common';
 import ThumbnailWithNames from '@modules/miscellaneous/components/ThumbnailWithNames';
-import useCurrentOrganization from '../../hooks/useCurrentOrganization';
+import useCurrentGroup from '../../hooks/useCurrentGroup';
 import OwnershipTransferButton from './OwnershipTransferButton';
 
 const useStyles = makeStyles()(() => {
@@ -38,10 +38,10 @@ const OwnershipRow: FunctionComponent<React.PropsWithChildren<OwnershipRowProps>
   const { classes } = useStyles();
 
   const { translate } = useTranslation();
-  const { permissions } = useCurrentOrganization();
+  const { isOwner } = useCurrentGroup();
 
   const isDisplayingGroupOwner = currentGroupOwner.id === userToDisplay.id;
-  const canUpdateOwnership = permissions?.isOwner ?? false;
+  const canUpdateOwnership = isOwner;
 
   const transferButton = useMemo(() => {
     if (!canUpdateOwnership) {

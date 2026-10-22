@@ -127,9 +127,13 @@ const ChartCard: FC<React.PropsWithChildren<ChartCardProps>> = ({
       : resolvedActionItems.length > 0;
 
     return (
-      <div className='flex justify-between gap-small'>
-        <h6 className='flex items-center min-width-0 min-height-[34px] clip margin-none text-heading-small content-emphasis'>
-          <OverflowTitle text={titleLabel} />
+      <div className='flex flex-col gap-small medium:flex-row medium:justify-between'>
+        <h6 className='flex items-center min-width-0 min-height-[34px] margin-none text-heading-small content-emphasis'>
+          {isCompactView ? (
+            <span className='min-width-0 [overflow-wrap:anywhere]'>{titleLabel}</span>
+          ) : (
+            <OverflowTitle text={titleLabel} />
+          )}
           {titleTooltipLabel ? <InfoTooltipIcon tooltip={titleTooltipLabel} size='Medium' /> : null}
           {titleSuffix}
         </h6>
@@ -149,6 +153,7 @@ const ChartCard: FC<React.PropsWithChildren<ChartCardProps>> = ({
     downloadAction,
     headerActionItems,
     headerActions,
+    isCompactView,
     overflowMenuContent,
     secondaryAction,
     titleLabel,

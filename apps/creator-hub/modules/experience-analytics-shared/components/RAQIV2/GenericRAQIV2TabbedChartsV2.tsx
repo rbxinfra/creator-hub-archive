@@ -1,3 +1,5 @@
+'use memo';
+
 import React, { useCallback, useMemo, useState } from 'react';
 import { TabbedChartsCardContainer } from '@rbx/analytics-ui';
 import { Grid, makeStyles } from '@rbx/ui';

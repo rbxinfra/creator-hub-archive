@@ -320,6 +320,8 @@ export const SidebarPageContent: FC<SidebarPageContentProps> = ({
   priorUri,
   clearPreset,
 }) => {
+  'use memo';
+
   const {
     classes: {
       root,
@@ -2088,6 +2090,8 @@ const ExploreModeSidebarPage: FC<ExploreModeSidebarPageProps> = ({
   allowedMetrics,
   launchIntent,
 }) => {
+  'use memo';
+
   const { preset, priorUri, clearPreset } = launchIntent;
   const controlledConfigurator = useExploreControlledChartConfiguratorCoreUrlSync({
     allowedMetrics,

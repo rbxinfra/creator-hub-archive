@@ -21,8 +21,8 @@ import BreadcrumbItemType from '../enums/BreadcrumbsItemType';
 
 export default function useNavigationItemGroupState() {
   const { translate } = useTranslation();
-  const { gameDetails, isLoadingGame } = useCurrentGame();
-  const { isLoadingItem, marketplaceItemDetails } = useCurrentItem();
+  const { gameDetails, isLoadingGame, isErrorLoadingGame } = useCurrentGame();
+  const { isLoadingItem, isErrorLoadingItem, marketplaceItemDetails } = useCurrentItem();
   const { badgeDetails } = useCurrentBadge();
   const { developerProductDetails } = useCurrentDeveloperProduct();
   const { passDetails } = useCurrentPass();
@@ -185,11 +185,17 @@ export default function useNavigationItemGroupState() {
   const {
     currentItemGroupId,
     isCurrentItemLoading,
-  }: { currentItemGroupId: number | undefined; isCurrentItemLoading: boolean } = useMemo(() => {
+    hasCurrentItemLoadError,
+  }: {
+    currentItemGroupId: number | undefined;
+    isCurrentItemLoading: boolean;
+    hasCurrentItemLoadError: boolean;
+  } = useMemo(() => {
     if (currentItemType === Item.Bundle || currentItemType === Item.CatalogAsset) {
       return {
         currentItemGroupId: getMarketplaceItemGroupId ?? groupId,
         isCurrentItemLoading: isLoadingItem,
+        hasCurrentItemLoadError: isErrorLoadingItem,
       };
     }
 
@@ -200,6 +206,7 @@ export default function useNavigationItemGroupState() {
             ? developerItemDetails?.creator?.id
             : groupId,
         isCurrentItemLoading: isLoadingDeveloperItem,
+        hasCurrentItemLoadError: false,
       };
     }
 
@@ -208,6 +215,7 @@ export default function useNavigationItemGroupState() {
         currentItemGroupId:
           eventDetails?.host?.hostType === HostType.Group ? eventDetails?.host?.hostId : groupId,
         isCurrentItemLoading: isLoadingEvent,
+        hasCurrentItemLoadError: false,
       };
     }
 
@@ -216,15 +224,21 @@ export default function useNavigationItemGroupState() {
         currentItemGroupId:
           lookDetail?.curator?.type === Creator.Group ? lookDetail?.curator?.id : groupId,
         isCurrentItemLoading: isLoadingLook,
+        hasCurrentItemLoadError: false,
       };
     }
 
-    return { currentItemGroupId: groupId, isCurrentItemLoading: isLoadingGame };
+    return {
+      currentItemGroupId: groupId,
+      isCurrentItemLoading: isLoadingGame,
+      hasCurrentItemLoadError: isErrorLoadingGame ?? false,
+    };
   }, [
     currentItemType,
     getMarketplaceItemGroupId,
     groupId,
     isLoadingItem,
+    isErrorLoadingItem,
     developerItemDetails?.creator?.type,
     developerItemDetails?.creator?.id,
     isLoadingDeveloperItem,
@@ -232,6 +246,7 @@ export default function useNavigationItemGroupState() {
     eventDetails?.host?.hostId,
     isLoadingEvent,
     isLoadingGame,
+    isErrorLoadingGame,
     lookDetail?.curator?.type,
     lookDetail?.curator?.id,
     isLoadingLook,
@@ -242,6 +257,7 @@ export default function useNavigationItemGroupState() {
     currentItemType,
     currentItemGroupId,
     isCurrentItemLoading,
+    hasCurrentItemLoadError,
     pathname,
     id,
     badgeId,

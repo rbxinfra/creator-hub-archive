@@ -1,5 +1,5 @@
-import type { FunctionComponent, MouseEvent, ReactNode } from 'react';
-import { useCallback, useState } from 'react';
+import type { FunctionComponent, MouseEvent, ReactNode, RefObject } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import {
   Button,
   Dialog,
@@ -12,13 +12,15 @@ import {
   Icon,
   Link,
 } from '@rbx/foundation-ui';
-import { useLocalization, useTranslation } from '@rbx/intl';
+import { useLocalization, useTranslation, withTranslation } from '@rbx/intl';
 import useTranslationWrapper from '@modules/analytics-translations/useTranslationWrapper';
 import { translationKey } from '@modules/analytics-translations/wrapperFunctions';
 import { WithholdingBasis } from '@modules/clients/creatorTaxApi';
 import { useUnifiedLoggerProvider } from '@modules/miscellaneous/hooks/UnifiedLoggerProvider';
 import { TranslationNamespace } from '@modules/miscellaneous/localization';
+import { useDevexWithholdingRollout } from '../../cashOut/hooks/useDevexWithholdingEnabled';
 import { DEVEX_TAX_HELP_URL } from '../../constants/externalLinkConstants';
+import { useTaxImpression } from '../../telemetry/hooks/useTaxImpression';
 import { useGetWithholdingRate } from '../queries/useGetWithholdingRate';
 import {
   CURRENT_TAX_DOCUMENTATION_STATUS,
@@ -31,6 +33,7 @@ import {
 } from '../utils/taxTelemetry';
 import AutomaticTaxFormDeliveryConsentDialog from './AutomaticTaxFormDeliveryConsentDialog';
 import PaperlessDeliveryField from './PaperlessDeliveryField';
+import TaxesStatusBanner from './TaxesStatusBanner';
 
 const TAX_SUBMISSION_ROUTE = '/dashboard/devex/taxes/taxsubmission';
 const NEW_TAX_FORM_ROUTE = `${TAX_SUBMISSION_ROUTE}?forceNewForm=1`;
@@ -101,14 +104,19 @@ const TaxesPageContent: FunctionComponent<{
   hasTaxProfile?: boolean;
   statusVariant?: TaxDocumentationStatusVariant;
   lastUpdatedTime?: Date;
+  isCertificationExpired?: boolean;
+  statusImpressionRef?: RefObject<string | undefined>;
 }> = ({
   hasTaxProfile = false,
+  isCertificationExpired = false,
   lastUpdatedTime,
   statusVariant = CURRENT_TAX_DOCUMENTATION_STATUS,
+  statusImpressionRef,
 }) => {
-  const { tPendingTranslation } = useTranslationWrapper(useTranslation());
+  const { ready, tPendingTranslation } = useTranslationWrapper(useTranslation());
   const { locale } = useLocalization();
   const { unifiedLogger } = useUnifiedLoggerProvider();
+  const { ready: isWithholdingReady, enabled: showTaxStatusBanners } = useDevexWithholdingRollout();
   const [isReplaceFormDialogOpen, setIsReplaceFormDialogOpen] = useState(false);
   const isApproved = statusVariant === 'approved';
   const isUnderReview = statusVariant === 'underReview';
@@ -403,7 +411,7 @@ const TaxesPageContent: FunctionComponent<{
       : withholdingRateData?.rate
         ? (determinedWithholdingRate ?? unavailableWithholdingRate)
         : withholdingRate;
-  const openReplaceFormDialog = useCallback((event?: MouseEvent<HTMLAnchorElement>) => {
+  const openReplaceFormDialog = useCallback((event?: MouseEvent<HTMLElement>) => {
     event?.preventDefault();
     setIsReplaceFormDialogOpen(true);
   }, []);
@@ -414,6 +422,44 @@ const TaxesPageContent: FunctionComponent<{
     setIsReplaceFormDialogOpen(isOpen);
   }, []);
   const taxStatus = mapTaxDocumentationStatusToTelemetryStatus(statusVariant);
+  const statusImpressionParameters = useMemo(
+    () =>
+      ready && isWithholdingReady
+        ? {
+            tax_status: taxStatus,
+            treaty_eligible: String(isAdditionalInfoNeeded),
+            certification_expired: String(isCertificationExpired),
+            banner: !showTaxStatusBanners
+              ? `legacy_${taxStatus}`
+              : isCertificationExpired || statusVariant === 'notStarted' || isCuringRequired
+                ? 'action_required'
+                : isApproved
+                  ? 'none'
+                  : taxStatus,
+            status_action: !isSubmitted
+              ? 'start'
+              : isFailed
+                ? 'new_form'
+                : isCuringRequired
+                  ? 'continue'
+                  : 'none',
+          }
+        : undefined,
+    [
+      ready,
+      isWithholdingReady,
+      taxStatus,
+      isAdditionalInfoNeeded,
+      isCertificationExpired,
+      showTaxStatusBanners,
+      statusVariant,
+      isCuringRequired,
+      isApproved,
+      isSubmitted,
+      isFailed,
+    ],
+  );
+  useTaxImpression('tax_hub_status_impression', statusImpressionParameters, statusImpressionRef);
   const handleTaxStatusCardClick = useCallback(() => {
     let action: TaxEntryAction = 'start';
     if (isFailed) {
@@ -435,51 +481,73 @@ const TaxesPageContent: FunctionComponent<{
       taxStatus,
     });
   }, [taxStatus, unifiedLogger]);
+  const handleTaxStatusBannerClick = useCallback(() => {
+    logTaxHubEntryClick(unifiedLogger, {
+      entryPoint: 'tax_status_banner',
+      action: 'new_form',
+      taxStatus,
+    });
+  }, [taxStatus, unifiedLogger]);
+  const handleTreatyBannerClick = useCallback(() => {
+    handleTaxStatusBannerClick();
+    openReplaceFormDialog();
+  }, [handleTaxStatusBannerClick, openReplaceFormDialog]);
 
   return (
     <div className='flex flex-col gap-xlarge' style={{ maxWidth: 628 }}>
       <section className='flex flex-col gap-large'>
         <h2 className='text-heading-small content-default margin-none'>{taxInformationHeading}</h2>
-        {/* eslint-disable-next-line typescript/no-deprecated -- Preserve the existing tax-status design; migrate FeedbackBanner separately. */}
-        <FeedbackBanner
-          severity={
-            isApproved
-              ? 'Success'
-              : isUnderReview || isAdditionalInfoNeeded
-                ? 'Info'
-                : isFailed
-                  ? 'Error'
-                  : 'Warning'
-          }
-          variant='Emphasis'
-          layout='Stacked'
-          title={
-            isApproved
-              ? approvedBannerTitle
-              : isUnderReview
-                ? underReviewBannerTitle
-                : isAdditionalInfoNeeded
-                  ? additionalInfoNeededBannerMessage
-                  : isCuringRequired
-                    ? curingRequiredBannerTitle
+        {isWithholdingReady &&
+          (showTaxStatusBanners ? (
+            <TaxesStatusBanner
+              statusVariant={statusVariant}
+              isCertificationExpired={isCertificationExpired}
+              newTaxFormHref={NEW_TAX_FORM_ROUTE}
+              onNewTaxFormClick={handleTaxStatusBannerClick}
+              onReplaceForm={handleTreatyBannerClick}
+            />
+          ) : (
+            // eslint-disable-next-line typescript/no-deprecated -- The legacy rollout retains its existing banner design.
+            <FeedbackBanner
+              severity={
+                isApproved
+                  ? 'Success'
+                  : isUnderReview || isAdditionalInfoNeeded
+                    ? 'Info'
                     : isFailed
-                      ? failedBannerTitle
-                      : bannerTitle
-          }
-          description={
-            isApproved || isUnderReview || isAdditionalInfoNeeded ? undefined : (
-              <span className='block' style={{ maxWidth: 440 }}>
-                {isCuringRequired
-                  ? curingRequiredBannerDescription
-                  : isFailed
-                    ? failedBannerDescription
-                    : bannerDescription}
-              </span>
-            )
-          }
-          primaryActionLabel={isAdditionalInfoNeeded ? newTaxFormLabel : undefined}
-          onPrimaryAction={isAdditionalInfoNeeded ? openReplaceFormDialog : undefined}
-        />
+                      ? 'Error'
+                      : 'Warning'
+              }
+              variant='Emphasis'
+              layout='Stacked'
+              title={
+                isApproved
+                  ? approvedBannerTitle
+                  : isUnderReview
+                    ? underReviewBannerTitle
+                    : isAdditionalInfoNeeded
+                      ? additionalInfoNeededBannerMessage
+                      : isCuringRequired
+                        ? curingRequiredBannerTitle
+                        : isFailed
+                          ? failedBannerTitle
+                          : bannerTitle
+              }
+              description={
+                isApproved || isUnderReview || isAdditionalInfoNeeded ? undefined : (
+                  <span className='block' style={{ maxWidth: 440 }}>
+                    {isCuringRequired
+                      ? curingRequiredBannerDescription
+                      : isFailed
+                        ? failedBannerDescription
+                        : bannerDescription}
+                  </span>
+                )
+              }
+              primaryActionLabel={isAdditionalInfoNeeded ? newTaxFormLabel : undefined}
+              onPrimaryAction={isAdditionalInfoNeeded ? handleTreatyBannerClick : undefined}
+            />
+          ))}
         <div
           className='flex flex-col gap-large bg-shift-100 radius-medium'
           style={{ padding: isFailed ? 16 : 20 }}>
@@ -651,4 +719,4 @@ const TaxesPageContent: FunctionComponent<{
   );
 };
 
-export default TaxesPageContent;
+export default withTranslation(TaxesPageContent, [TranslationNamespace.TaxDocumentation]);

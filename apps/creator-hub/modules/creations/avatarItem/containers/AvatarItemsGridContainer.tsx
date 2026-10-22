@@ -35,6 +35,7 @@ import {
 import AvatarItemsDropdownCategorySubmenu from '../components/AvatarItemsDropdownCategorySubmenu';
 import CreateFolderButton from '../components/CreateFolderButton';
 import FolderActionsMenu from '../components/FolderActionsMenu';
+import FolderEmptyState from '../components/FolderEmptyState';
 import TaxonomyCategorySelector from '../components/TaxonomyCategorySelector';
 import type { AvatarItemDropdown, BundleType } from '../constants/avatarItemConstants';
 import {
@@ -394,6 +395,19 @@ const AvatarItemsGridContainer: FunctionComponent<
     setLastModified(Date.now());
   }, []);
 
+  const selectedFolderId = selectedAvatarItemDropdown.folderId;
+  const emptyContent = useMemo(() => {
+    if (isAssetAll && selectedFolderId) {
+      return (
+        <FolderEmptyState
+          selectedFolderId={selectedFolderId}
+          onFolderContentsUpdated={handleFolderContentsUpdated}
+        />
+      );
+    }
+    return errorContent;
+  }, [isAssetAll, selectedFolderId, handleFolderContentsUpdated, errorContent]);
+
   const handleFolderUpdated = useCallback(
     async (updatedFolderId: string) => {
       if (isAssetAll && updatedFolderId) {
@@ -492,7 +506,7 @@ const AvatarItemsGridContainer: FunctionComponent<
           </Grid>
           {isAssetAll && !isTaxonomyView && (
             <Grid item className={folderActionContainer}>
-              <Grid container item direction='row' spacing={2} justifyContent='flex-end'>
+              <div className='flex justify-end'>
                 {selectedAvatarItemDropdown.folderId ? (
                   // Inside a folder: rename / add / delete collapse into one folder-level gear menu.
                   <FolderActionsMenu
@@ -514,7 +528,7 @@ const AvatarItemsGridContainer: FunctionComponent<
                     groupId={groupId}
                   />
                 )}
-              </Grid>
+              </div>
             </Grid>
           )}
         </Grid>
@@ -536,7 +550,7 @@ const AvatarItemsGridContainer: FunctionComponent<
             getItemKey={(item) => item.assetId ?? item.bundleId ?? item.lookId ?? 0}
             GridItemComponent={ItemCardContainer}
             errorMessage={translate('Message.LoadItemsError', { itemType: loadErrorItemLabel })}
-            emptyMessage={errorContent}
+            emptyMessage={emptyContent}
             onLoad={onLoad}
             useWideIcons={itemType === Item.Event}
           />

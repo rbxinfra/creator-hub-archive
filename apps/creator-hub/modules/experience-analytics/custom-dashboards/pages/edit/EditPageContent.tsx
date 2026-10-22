@@ -125,6 +125,8 @@ const EditPageContent: FC<EditPageContentProps> = ({
   onOpenView,
   onDraftSessionReady,
 }) => {
+  'use memo';
+
   const t = useEditPageTranslations();
   const service = useCustomDashboardService();
   const actions = useCustomDashboardActions();

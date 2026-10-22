@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FunctionComponent, ReactElement } from 'react';
 import React, { useMemo } from 'react';
 import type { TRAQIV2Dimension } from '@rbx/creator-hub-analytics-config';

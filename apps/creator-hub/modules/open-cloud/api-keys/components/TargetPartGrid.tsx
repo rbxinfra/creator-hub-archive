@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import type { V1SearchUniversesGetLimitEnum } from '@rbx/client-develop/v1';
 import { SearchCreatorType } from '@rbx/client-universes-api/v1';
 import type { PageResponse, PagingParameters } from '@rbx/core';
@@ -7,7 +7,6 @@ import { useTranslation } from '@rbx/intl';
 import { SearchIcon, Input, Grid } from '@rbx/ui';
 import { useAuthentication } from '@modules/authentication/providers';
 import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
-import { useSettings } from '@modules/settings/SettingsProvider/SettingsProvider';
 import ItemGridContainer from '../../common/containers/ItemGridContainer';
 import targetPartItemGridConstants from '../constants/targetPartItemGridConstants';
 import type TargetPartMetadata from '../interfaces/TargetPartMetadata';
@@ -38,7 +37,6 @@ const TargetPartGridSelector = ({
   isTargetValueSelected,
   gridPageWidthGetter,
 }: TargetPartGridSelectorProps) => {
-  const { settings } = useSettings();
   const {
     classes: { inputContainer, startAdornment },
   } = useTargetPartGridStyles();
@@ -71,19 +69,19 @@ const TargetPartGridSelector = ({
       const getTargets = getTargetPartListApi(targetPartName);
       const targetsResponse = await getTargets?.({
         creatorType: currentGroup?.id ? SearchCreatorType.Group : SearchCreatorType.User,
-        creatorTargetId: currentGroup?.id || user?.id,
+        creatorTargetId: currentGroup?.id ?? user?.id,
         queryString: parameters.queryString,
         parentTargetId: parameters.parentTargetId,
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- pre-existing; surfaced by CI whole-file lint during clientsettings removal
         limit: parameters.count as V1SearchUniversesGetLimitEnum,
         cursor: parameters.cursor,
-        settings,
       });
       return {
         items: targetsResponse?.data ?? [],
         nextPageCursor: targetsResponse?.nextPageCursor,
       };
     },
-    [currentGroup?.id, settings, targetPartName, user?.id],
+    [currentGroup?.id, targetPartName, user?.id],
   );
 
   // grid item 'add' button was clicked
@@ -103,6 +101,7 @@ const TargetPartGridSelector = ({
         isTargetValueSelected(item.name);
         return;
       }
+      // oxlint-disable-next-line typescript/consistent-return -- pre-existing; surfaced by CI whole-file lint during clientsettings removal (the selected-check result above is discarded; flagged for the owner)
       return false;
     },
     [isTargetValueSelected],
@@ -129,6 +128,7 @@ const TargetPartGridSelector = ({
             startAdornment={<SearchIcon className={startAdornment} />}
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={(event) => {
+              // oxlint-disable-next-line typescript/no-unsafe-enum-comparison -- pre-existing; surfaced by CI whole-file lint during clientsettings removal
               if (event.key === Key.Enter) {
                 setEmptyMsg(
                   translationKeys?.gridKeys?.noResultsTextKey

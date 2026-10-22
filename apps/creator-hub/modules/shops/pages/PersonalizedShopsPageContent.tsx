@@ -10,7 +10,7 @@ import { ProgressCircleLoader } from '@modules/monetization-shared/loaders';
 import GenericTabbedPageLayout, {
   type TabConfig,
 } from '@modules/monetization-shared/tabs/GenericTabbedPageLayout';
-import { useUniversePermissions } from '@modules/react-query/organizations';
+import { useUniversePermissions } from '@modules/react-query/groups/resolvedPermissionsQueries';
 import PersonalizedShopPromotionBanner from '../banners/PersonalizedShopPromotionBanner';
 import ExternalEligibilityWarningBanner from '../components/ExternalEligibilityWarningBanner';
 import { GLOBAL_ICON_ENTRY_POINT_NAME } from '../constants';
@@ -43,8 +43,8 @@ function PersonalizedShopsPageContent({ universeId }: { universeId: number }) {
   const { mutate: updateEntryPoints } = useUpdateEntryPoints(universeId);
 
   const shopIsMissing = !isShopLoading && !isShopError && !shop;
-  const canMonetize = !!permissions?.monetizeExperience;
-  const canViewShop = !!permissions?.viewAnalytics;
+  const canMonetize = !!permissions?.canMonetize;
+  const canViewShop = !!permissions?.canViewAnalytics;
   const shopId = shop?.shopId;
   const { isLoading: isShopConfigLoading, isError: isShopConfigError } =
     useGetCreatorShopConfig(shopId);

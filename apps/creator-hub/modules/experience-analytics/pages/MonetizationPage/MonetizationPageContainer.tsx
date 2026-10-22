@@ -1,3 +1,5 @@
+'use memo';
+
 import MonetizationPageRAQIV2 from './MonetizationPageRAQIV2';
 
 const MonetizationPageContainer = () => {

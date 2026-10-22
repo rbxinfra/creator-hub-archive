@@ -1,8 +1,11 @@
 import type { FunctionComponent } from 'react';
 import React, { useCallback, useState } from 'react';
+import { useRouter } from 'next/router';
 import { StatusCodes } from '@rbx/core';
 import { useTranslation, withTranslation } from '@rbx/intl';
 import { CircularProgress } from '@rbx/ui';
+import type { TPageSettledOutcome } from '@rbx/unified-logger';
+import { usePageSettled } from '@rbx/unified-logger/react';
 import { assetToMprsAsset } from '@modules/marketplacePublishingRequirements/MarketplacePublishingRequirementsProvider';
 import { useFetchUserCanManageCreatorStoreAsset } from '@modules/marketplacePublishingRequirements/MarketplacePublishingRequirementsQueries';
 import { Asset } from '@modules/miscellaneous/common';
@@ -38,7 +41,8 @@ const getDeveloperItemTypeToContainer = (): DeveloperItemTypeToContainerType => 
 };
 
 const ConfigureDeveloperItemContainer: FunctionComponent<React.PropsWithChildren> = () => {
-  const { translate } = useTranslation();
+  const { translate, ready: areTranslationsReady } = useTranslation();
+  const router = useRouter();
 
   const {
     canConfigureDeveloperItem,
@@ -56,12 +60,15 @@ const ConfigureDeveloperItemContainer: FunctionComponent<React.PropsWithChildren
     assetType !== undefined && EDIT_PERMISSION_ASSETS.includes(assetType);
   const shouldCheckIfUserCanManageAsset =
     userCanConfigureDeveloperItem && assetTypeRequiresManagePermissionCheck;
-  const { data: userCanManageAssetWithEditPermissions, isPending: isUserCanManageAssetLoading } =
-    useFetchUserCanManageCreatorStoreAsset(
-      assetToMprsAsset(assetType),
-      assetId,
-      shouldCheckIfUserCanManageAsset,
-    );
+  const {
+    data: userCanManageAssetWithEditPermissions,
+    isPending: isUserCanManageAssetLoading,
+    isError: isUserCanManageAssetFetchFailed,
+  } = useFetchUserCanManageCreatorStoreAsset(
+    assetToMprsAsset(assetType),
+    assetId,
+    shouldCheckIfUserCanManageAsset,
+  );
   const userCanManageAsset =
     userCanConfigureDeveloperItem &&
     (!shouldCheckIfUserCanManageAsset || userCanManageAssetWithEditPermissions);
@@ -78,6 +85,20 @@ const ConfigureDeveloperItemContainer: FunctionComponent<React.PropsWithChildren
 
   const [isDeveloperItemInfoFetchFailed, setIsDeveloperItemInfoFetchFailed] =
     useState<boolean>(false);
+  const [settledForm, setSettledForm] = useState<{
+    assetId: string;
+    outcome: TPageSettledOutcome | undefined;
+  }>();
+
+  const developerItemId = developerItemDetails?.id;
+  const handlePageSettled = useCallback(
+    (outcome: TPageSettledOutcome | undefined) => {
+      if (developerItemId !== undefined) {
+        setSettledForm({ assetId: developerItemId, outcome });
+      }
+    },
+    [developerItemId],
+  );
 
   const handleDataFetchFailed = useCallback(() => {
     setIsDeveloperItemInfoFetchFailed(true);
@@ -88,11 +109,44 @@ const ConfigureDeveloperItemContainer: FunctionComponent<React.PropsWithChildren
     return refreshDeveloperItemDetails();
   }, [refreshDeveloperItemDetails]);
 
-  if (
+  const isPageLoading =
     isLoadingDeveloperItem ||
     (shouldCheckIfUserCanManageAsset && isUserCanManageAssetLoading) ||
-    (enableAssetAccessForm && isAssetOpenUseLoading)
-  ) {
+    (enableAssetAccessForm && isAssetOpenUseLoading);
+  let DeveloperItemContainer: DeveloperItemTypeToContainerType[string] | undefined;
+  if (developerItemDetails) {
+    DeveloperItemContainer = ConfigureGenericNoDistributionContainer;
+    if (userCanManageAsset) {
+      DeveloperItemContainer = getDeveloperItemTypeToContainer()[developerItemDetails.type];
+    }
+  }
+  const isPageError =
+    canConfigureDeveloperItem === false ||
+    !developerItemDetails ||
+    isDeveloperItemInfoFetchFailed ||
+    (enableAssetAccessForm && isAssetOpenUseFetchFailed) ||
+    !DeveloperItemContainer;
+  const isTelemetryPending =
+    isPageLoading ||
+    !areTranslationsReady ||
+    (developerItemId !== undefined && developerItemId !== String(router.query.id));
+  // Rich forms load additional initial data after the outer permissions gates resolve.
+  let pageSettledOutcome: TPageSettledOutcome | undefined;
+  if (!isTelemetryPending) {
+    if (isPageError) {
+      pageSettledOutcome = 'error';
+    } else if (DeveloperItemContainer === ConfigureGenericNoDistributionContainer) {
+      pageSettledOutcome = 'ready';
+      if (shouldCheckIfUserCanManageAsset && isUserCanManageAssetFetchFailed) {
+        pageSettledOutcome = 'degraded';
+      }
+    } else if (settledForm?.assetId === developerItemId) {
+      pageSettledOutcome = settledForm?.outcome;
+    }
+  }
+  usePageSettled(pageSettledOutcome);
+
+  if (isPageLoading) {
     return (
       <EmptyGrid>
         <CircularProgress />
@@ -109,15 +163,14 @@ const ConfigureDeveloperItemContainer: FunctionComponent<React.PropsWithChildren
     !isDeveloperItemInfoFetchFailed &&
     (!enableAssetAccessForm || !isAssetOpenUseFetchFailed)
   ) {
-    const DeveloperItemContainer = userCanManageAsset
-      ? getDeveloperItemTypeToContainer()[developerItemDetails.type]
-      : ConfigureGenericNoDistributionContainer;
     if (DeveloperItemContainer) {
       return (
         <DeveloperItemContainer
+          key={developerItemDetails.id}
           developerItemDetails={developerItemDetails}
           enableAssetAccessForm={enableAssetAccessForm}
           onDataFetchFailed={handleDataFetchFailed}
+          onPageSettled={handlePageSettled}
         />
       );
     }

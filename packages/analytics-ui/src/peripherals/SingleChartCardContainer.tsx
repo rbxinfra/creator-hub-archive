@@ -1,5 +1,6 @@
 import type { FC } from 'react';
 import React, { memo, useMemo } from 'react';
+import useMediaQuery, { breakpointDown } from '../utils/useMediaQuery';
 import type { ChartCardProps } from './ChartCard';
 import ChartCard from './ChartCard';
 import ChartCardDragAndResizeContainer from './ChartCardDragAndResizeContainer';
@@ -32,15 +33,16 @@ const SingleChartCardContainer: FC<React.PropsWithChildren<SingleChartCardContai
   chartBanner,
   slots,
 }) => {
+  const isCompactView = useMediaQuery(breakpointDown('Medium'));
   const subTitle = useMemo(() => {
-    if (chartSummarySpecs.length === 0 && !chartControl) {
+    if (chartSummarySpecs.length === 0 && (isCompactView || !chartControl)) {
       return null;
     }
     // Bottom-aligned so a control's field lines up with the summary value, whether or not
     // the control has a label above it.
     return (
-      <div className='flex justify-between items-end padding-top-medium padding-bottom-small'>
-        <div className='flex justify-start wrap gap-x-large gap-y-small'>
+      <div className='flex wrap justify-between items-end gap-small padding-top-medium padding-bottom-small'>
+        <div className='flex min-width-0 max-width-full justify-start wrap gap-x-large gap-y-small'>
           {chartSummarySpecs.map((chartSummarySpec) => (
             <ChartSummary
               {...chartSummarySpec}
@@ -49,12 +51,14 @@ const SingleChartCardContainer: FC<React.PropsWithChildren<SingleChartCardContai
             />
           ))}
         </div>
-        {chartControl && (
-          <div className='flex max-small:flex-col gap-small padding-left-large'>{chartControl}</div>
+        {!isCompactView && chartControl && (
+          <div className='flex wrap min-width-0 max-width-full gap-small padding-left-large'>
+            {chartControl}
+          </div>
         )}
       </div>
     );
-  }, [abnormalState?.status, chartControl, chartSummarySpecs]);
+  }, [abnormalState?.status, chartControl, chartSummarySpecs, isCompactView]);
 
   return (
     <ChartCardDragAndResizeContainer
@@ -70,6 +74,7 @@ const SingleChartCardContainer: FC<React.PropsWithChildren<SingleChartCardContai
         overflowMenuContent={overflowMenuContent}
         footerContent={footerContent}
         subTitle={subTitle}
+        chartControl={isCompactView ? chartControl : undefined}
         abnormalState={abnormalState}
         chartBanner={chartBanner}
         slots={slots}>

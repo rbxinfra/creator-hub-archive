@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC, ForwardedRef, HTMLAttributes, JSXElementConstructor, ReactNode } from 'react';
 import React, { forwardRef, useCallback, useMemo, useState } from 'react';
 // TODO: Replace with `@rbx/ui` or `@rbx/foundation-ui` import — `ClickAwayListener` is not yet exported from either

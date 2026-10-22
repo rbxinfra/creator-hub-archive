@@ -1,3 +1,5 @@
+'use memo';
+
 import React, { useMemo } from 'react';
 import type { SelectionCallback } from '@rbx/analytics-ui';
 import { SingleChartCardContainer } from '@rbx/analytics-ui';

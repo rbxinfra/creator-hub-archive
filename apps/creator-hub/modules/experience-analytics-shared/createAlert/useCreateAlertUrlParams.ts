@@ -1,3 +1,5 @@
+'use memo';
+
 import { useMemo } from 'react';
 import type { AnalyticsSearchParams } from '@modules/charts-generic/utils/analyticsUrlBuilder';
 import {

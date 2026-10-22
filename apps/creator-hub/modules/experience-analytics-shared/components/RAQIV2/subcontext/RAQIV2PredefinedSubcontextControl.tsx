@@ -1,3 +1,5 @@
+'use memo';
+
 import type { FC } from 'react';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { RAQIV2DimensionDisplayConfig } from '@rbx/creator-hub-analytics-config';
@@ -24,6 +26,7 @@ const subcontextControlWidth = '220px';
 export const useStyles = makeStyles()(() => ({
   controlContainer: {
     width: subcontextControlWidth,
+    maxWidth: '100%',
     paddingTop: '8px',
   },
 }));
