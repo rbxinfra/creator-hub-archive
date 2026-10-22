@@ -90,7 +90,7 @@ import {
   getArchiveToastMessage,
 } from '../utils/archiveToast';
 import { PlayerSupportSpamChange } from '../utils/spamTicketCache';
-import { getSpamChangeMessage } from '../utils/spamToast';
+import { setPendingSpamChangeToast } from '../utils/spamToast';
 import { updateTicketDetailCache } from '../utils/updateTicketDetailCache';
 import TicketActionsMenu from './TicketActionsMenu';
 import TicketTranslationButton from './TicketTranslationButton';
@@ -1231,7 +1231,6 @@ const TicketDetailsPage: React.FunctionComponent = () => {
   const locale = useLocale();
   const queryClient = useQueryClient();
   const isMobile = useMediaQuery((theme: TTheme) => theme.breakpoints.down('Medium'));
-  const { enqueue, close } = useSnackbar();
   const { value: isSpamManagementEnabled } = useFlag(enablePlayerSupportSpamManagement);
 
   const { data, isPending, error, refetch } = useTicketDetailQuery(ticketId);
@@ -1243,21 +1242,10 @@ const TicketDetailsPage: React.FunctionComponent = () => {
     ticket.summary.status !== TicketStatus.Archived;
 
   // The ticket leaves the list this page came from, so return to the list it now belongs
-  // in. The toast is enqueued globally so it outlives this page.
+  // in, which shows the toast after navigating.
   const handleSpamChange = useCallback(
     (change: PlayerSupportSpamChange) => {
-      enqueue({
-        children: (
-          <div className='bg-inverse-surface-0 content-inverse-default radius-medium padding-x-medium padding-y-small text-body-medium'>
-            {getSpamChangeMessage(translate, change, 1)}
-          </div>
-        ),
-        anchorOrigin: SNACKBAR_ANCHOR,
-        autoHideDuration: toastDurationTime,
-        autoHide: true,
-        onClose: close,
-        className: 'margin-bottom-large',
-      });
+      setPendingSpamChangeToast(change);
       const routeUniverseId = typeof router.query.id === 'string' ? router.query.id : '';
       const tabQuery =
         change === PlayerSupportSpamChange.MarkedAsSpam ? '' : `?status=${PlayerSupportTab.Spam}`;
@@ -1265,7 +1253,7 @@ const TicketDetailsPage: React.FunctionComponent = () => {
         `/dashboard/creations/experiences/${routeUniverseId}/player-support${tabQuery}`,
       );
     },
-    [close, enqueue, router, translate],
+    [router],
   );
 
   const { mutate: markAsNotSpam, isPending: isMarkingAsNotSpam } = useSpamOverrideMutation({
@@ -1441,6 +1429,7 @@ const TicketDetailsPage: React.FunctionComponent = () => {
           </div>
           {isSpamTicket && (
             <ContextBanner
+              className='!bg-surface-100'
               trailing={
                 <Button
                   variant='Standard'

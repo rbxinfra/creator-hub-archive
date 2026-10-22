@@ -20,3 +20,17 @@ export const getSpamChangeMessage = (
     ? translate('Message.PlayerSupport.SupportRequestDeleted')
     : translate('Message.PlayerSupport.SupportRequestsDeleted', args);
 };
+
+let pendingSpamChange: PlayerSupportSpamChange | undefined;
+
+/** Hands a spam change made on the ticket details page to the list page it navigates to. */
+export const setPendingSpamChangeToast = (change: PlayerSupportSpamChange) => {
+  pendingSpamChange = change;
+};
+
+export const getPendingSpamChangeToast = (): PlayerSupportSpamChange | undefined =>
+  pendingSpamChange;
+
+export const clearPendingSpamChangeToast = () => {
+  pendingSpamChange = undefined;
+};

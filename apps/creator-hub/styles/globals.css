@@ -7559,6 +7559,10 @@ html.studio-webview,
 .\[\&_\.text-body-small\]\:\[opacity\:0\.5\] .text-body-small {
   opacity: 0.5;
 }
+.\[\&_\.text-caption-large\]\:text-body-medium .text-caption-large {
+  font: var(--typography-body-medium-font);
+  letter-spacing: var(--typography-body-medium-letter-spacing);
+}
 .\[\&_\.text-heading-small\]\:\!text-title-large .text-heading-small {
   font: var(--typography-title-large-font) !important;
   letter-spacing: var(--typography-title-large-letter-spacing) !important;

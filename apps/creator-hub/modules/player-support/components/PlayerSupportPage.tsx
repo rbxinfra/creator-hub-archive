@@ -10,7 +10,7 @@ import { useRouter } from 'next/router';
 import { downloadBlob } from '@rbx/core';
 import { useFlag } from '@rbx/flags';
 import {
-  ContextBanner,
+  Alert,
   Icon,
   ProgressCircle,
   Snackbar,
@@ -79,7 +79,11 @@ import {
   parseDateParam,
 } from '../utils/playerSupportDateRange';
 import type { PlayerSupportSpamChange } from '../utils/spamTicketCache';
-import { getSpamChangeMessage } from '../utils/spamToast';
+import {
+  clearPendingSpamChangeToast,
+  getPendingSpamChangeToast,
+  getSpamChangeMessage,
+} from '../utils/spamToast';
 import { getSelectedTicketIds, getTicketId, isTicketSelectable } from '../utils/ticketSelection';
 import PlayerSupportBulkActions from './PlayerSupportBulkActions';
 import PlayerSupportExportMenu, {
@@ -148,6 +152,8 @@ const writePrevTokens = (universeId: number, tab: PlayerSupportTab, tokens: stri
   }
 };
 
+const getNextActionToastId = (previous?: { id: number }) => (previous?.id ?? 0) + 1;
+
 const PlayerSupportPage: React.FunctionComponent = () => {
   const localization = useTranslation();
   const { translate } = localization;
@@ -204,11 +210,22 @@ const PlayerSupportPage: React.FunctionComponent = () => {
     queryParams.sortOrder === CreatorTicketUpdateTimeSortOrder.Asc
       ? CreatorTicketUpdateTimeSortOrder.Asc
       : CreatorTicketUpdateTimeSortOrder.Desc;
-  const [actionToast, setActionToast] = useState<{
-    id: number;
-    message: string;
-    isInfo?: boolean;
-  }>();
+  const [actionToast, setActionToast] = useState<
+    | {
+        id: number;
+        message: string;
+        isInfo?: boolean;
+      }
+    | undefined
+  >(() => {
+    const pendingSpamChange = getPendingSpamChangeToast();
+    return pendingSpamChange === undefined
+      ? undefined
+      : {
+          id: getNextActionToastId(),
+          message: getSpamChangeMessage(translate, pendingSpamChange, 1),
+        };
+  });
   const [searchState, setSearchState] = useState(() => ({
     externalValue: query,
     inputValue: query,
@@ -353,7 +370,7 @@ const PlayerSupportPage: React.FunctionComponent = () => {
       if (isUnavailableOnly) {
         // oxlint-disable-next-line react/set-state-in-effect -- notify once when the translation batch completes
         setActionToast((previous) => ({
-          id: (previous?.id ?? 0) + 1,
+          id: getNextActionToastId(previous),
           message: translationFailureMessage,
           isInfo: true,
         }));
@@ -695,7 +712,7 @@ const PlayerSupportPage: React.FunctionComponent = () => {
     </div>
   );
   const showActionToast = useCallback((message: string) => {
-    setActionToast((previous) => ({ id: (previous?.id ?? 0) + 1, message }));
+    setActionToast((previous) => ({ id: getNextActionToastId(previous), message }));
   }, []);
   const showArchiveToast = useCallback(
     (count: number) => showActionToast(getArchiveToastMessage(translate, count)),
@@ -706,6 +723,9 @@ const PlayerSupportPage: React.FunctionComponent = () => {
       showActionToast(getSpamChangeMessage(translate, change, count)),
     [showActionToast, translate],
   );
+  useEffect(() => {
+    clearPendingSpamChangeToast();
+  }, []);
   const handleTicketArchived = useCallback(() => showArchiveToast(1), [showArchiveToast]);
   const handleTicketSpamChange = useCallback(
     (change: PlayerSupportSpamChange) => showSpamChangeToast(change, 1),
@@ -811,19 +831,13 @@ const PlayerSupportPage: React.FunctionComponent = () => {
               </Tabs>
             </div>
             {isSpamTab && (
-              <ContextBanner
-                className='margin-top-medium'
-                leading={
-                  <Icon
-                    name='icon-filled-circle-i'
-                    size='Small'
-                    className='content-system-emphasis'
-                  />
-                }>
-                <span className='text-body-medium'>
-                  {translate('Description.PlayerSupport.SpamAutoDelete')}
-                </span>
-              </ContextBanner>
+              <Alert
+                variant='Feedback'
+                severity='Info'
+                hasCloseAffordance={false}
+                className='margin-top-medium'>
+                {translate('Description.PlayerSupport.SpamAutoDelete')}
+              </Alert>
             )}
             {isSearchAndFiltersEnabled && (
               <PlayerSupportToolbar
