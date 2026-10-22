@@ -1,4 +1,4 @@
-import type { FunctionComponent } from 'react';
+import type { FunctionComponent, ReactNode } from 'react';
 import React, { useCallback, useState } from 'react';
 import type { AgreementCandidateType } from '@rbx/client-content-licensing-api/v1';
 import { Button } from '@rbx/foundation-ui';
@@ -21,6 +21,8 @@ interface IgnoreMatchPanelContentProps {
   /** Agreement candidate id to ignore. */
   candidateId: string | null | undefined;
   candidateType: AgreementCandidateType;
+  /** Tile identifying the creation that will be ignored. */
+  creationTile: ReactNode;
   additionalAnalyticsContext?: Record<string, string | number | boolean | Date>;
   /** Return to the previous view (e.g. the match details) without ignoring. */
   onBack: () => void;
@@ -34,6 +36,7 @@ interface IgnoreMatchPanelContentProps {
 const IgnoreMatchPanelContent: FunctionComponent<IgnoreMatchPanelContentProps> = ({
   candidateId,
   candidateType,
+  creationTile,
   additionalAnalyticsContext,
   onBack,
   onClose,
@@ -175,6 +178,10 @@ const IgnoreMatchPanelContent: FunctionComponent<IgnoreMatchPanelContentProps> =
       buttons={ignoreReasonFooter}>
       <div className='flex flex-col gap-medium'>
         <Typography variant='body1'>{ignoreMatchDescription}</Typography>
+        <div className='flex flex-col gap-small'>
+          <Typography variant='h6'>{translate('Label.Creation')}</Typography>
+          <div>{creationTile}</div>
+        </div>
         <Typography variant='h6'>{translate('Label.IgnoreMatchReasonPrompt')}</Typography>
         <RadioGroup value={selectedIgnoreReason ?? ''} onChange={handleReasonChange}>
           {ignoreReasonOptions.map((option) => (

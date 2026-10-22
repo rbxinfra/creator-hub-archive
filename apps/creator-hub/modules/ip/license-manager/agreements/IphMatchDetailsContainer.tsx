@@ -26,6 +26,7 @@ import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import IpLoadError from '../../components/error/IpLoadError';
 import { useIpLayoutContext } from '../../IpAppNavigationLayout';
 import AmDivider from '../components/AmDivider';
+import { ContentTile, ContentType } from '../components/ContentTile';
 import { EXTERNAL_EXPERIENCE_HREF, IP_MATCHES_HREF, IPH_AGREEMENT_DETAILS_HREF } from '../urls';
 import { getCreatorDisplayName, normalizeCreatorType } from '../utils/creatorName';
 import {
@@ -302,6 +303,15 @@ const UniverseMatchDetailsContainer: FunctionComponent<IphMatchDetailsContainerP
     : '';
   const rootPlaceId =
     universe.rootPlaceId != null && universe.rootPlaceId > 0 ? universe.rootPlaceId : undefined;
+  const creationTile = (
+    <ContentTile
+      header={gameName}
+      subheader={creatorName}
+      thumbnailTargetId={experienceId}
+      type={ContentType.Universe}
+      link={rootPlaceId != null ? EXTERNAL_EXPERIENCE_HREF(rootPlaceId) : undefined}
+    />
+  );
 
   const statusFromList = agreementId
     ? statusQuery.data?.statusesByAgreementId[agreementId]
@@ -472,6 +482,7 @@ const UniverseMatchDetailsContainer: FunctionComponent<IphMatchDetailsContainerP
           <IgnoreMatchPanelContent
             candidateId={candidate.id}
             candidateType={candidate.candidateType ?? AgreementCandidateType.Universe}
+            creationTile={creationTile}
             onBack={handleCloseIgnorePanel}
             onClose={handleCloseIgnorePanel}
             onIgnored={handleMatchIgnored}

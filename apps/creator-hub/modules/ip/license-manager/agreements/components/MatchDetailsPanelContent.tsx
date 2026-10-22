@@ -560,12 +560,32 @@ const MatchDetailsPanelContent: FunctionComponent<MatchDetailsPanelContentProps>
     src: item.imageUrl,
     assetId: item.assetId,
   }));
+  const creationTile = (
+    <ContentTile
+      header={game.name ?? ''}
+      subheader={
+        game.creator?.name
+          ? getCreatorDisplayName(normalizeCreatorType(game.creator.type), game.creator.name)
+          : ''
+      }
+      thumbnailTargetId={game.id ?? experienceId}
+      type={ContentType.Universe}
+      link={game.rootPlaceId != null ? EXTERNAL_EXPERIENCE_HREF(game.rootPlaceId) : undefined}
+      onLinkClick={() =>
+        logEvent(LicenseManagerClickEvent.MatchDetailsPanelViewCreationClickEvent, {
+          ...matchPanelAnalyticsContext,
+          destination: 'experienceDetails',
+        })
+      }
+    />
+  );
 
   if (isIgnoreReasonViewOpen) {
     return (
       <IgnoreMatchPanelContent
         candidateId={candidateId}
         candidateType={AgreementCandidateType.Universe}
+        creationTile={creationTile}
         onBack={handleIgnoreBack}
         onClose={onClose}
         onIgnored={handlePanelIgnored}
@@ -583,30 +603,7 @@ const MatchDetailsPanelContent: FunctionComponent<MatchDetailsPanelContentProps>
         {rowError && <Alert severity='error'>{translate('Label.ErrorFetchingStatus')}</Alert>}
         <div className='flex flex-col gap-large'>
           <Typography variant='h6'>{translate('Label.Creation')}</Typography>
-          <div>
-            <ContentTile
-              header={game.name ?? ''}
-              subheader={
-                game.creator?.name
-                  ? getCreatorDisplayName(
-                      normalizeCreatorType(game.creator.type),
-                      game.creator.name,
-                    )
-                  : ''
-              }
-              thumbnailTargetId={game.id ?? experienceId}
-              type={ContentType.Universe}
-              link={
-                game.rootPlaceId != null ? EXTERNAL_EXPERIENCE_HREF(game.rootPlaceId) : undefined
-              }
-              onLinkClick={() =>
-                logEvent(LicenseManagerClickEvent.MatchDetailsPanelViewCreationClickEvent, {
-                  ...matchPanelAnalyticsContext,
-                  destination: 'experienceDetails',
-                })
-              }
-            />
-          </div>
+          <div>{creationTile}</div>
 
           <KeyValuePairContainer itemSpacing='large'>
             <KeyValuePair

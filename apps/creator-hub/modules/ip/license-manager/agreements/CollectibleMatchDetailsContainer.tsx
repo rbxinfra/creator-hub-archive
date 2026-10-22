@@ -38,7 +38,10 @@ import IpLoadError from '../../components/error/IpLoadError';
 import { useIpLayoutContext } from '../../IpAppNavigationLayout';
 import { useIpFamilyQuery } from '../../ipFamilies/hooks/ipFamily';
 import AmDivider from '../components/AmDivider';
-import { CollectibleItemLimitedLabel } from '../components/CollectibleItemTile';
+import {
+  CollectibleItemLimitedLabel,
+  CollectibleItemTile,
+} from '../components/CollectibleItemTile';
 import { KeyValuePair, KeyValuePairContainer } from '../components/KeyValuePair';
 import { IP_MATCHES_HREF, IPH_AGREEMENT_DETAILS_HREF } from '../urls';
 import {
@@ -352,6 +355,21 @@ const CollectibleMatchDetailsContainer: FunctionComponent<
       : presentation.isBundle
         ? getBundleUrl(presentation.targetId)
         : getCatalogUrl(presentation.targetId);
+  const creationTile = (
+    <div className='margin-x-[calc(-1*var(--padding-small))] width-[calc(100%+2*var(--padding-small))]'>
+      <CollectibleItemTile
+        thumbnailTargetId={presentation.thumbnailTargetId}
+        itemType={presentation.isBundle ? 'bundle' : 'asset'}
+        name={presentation.name ?? translate('Label.Unknown')}
+        creatorDisplayName={presentation.creatorDisplayName}
+        price={presentation.price}
+        limitedType={presentation.isLimited ? 'limited' : undefined}
+        metadataTextSize='large'
+        href={itemHref}
+        interactionVariant='selectionOnHover'
+      />
+    </div>
+  );
 
   let primaryCta: ReactNode;
   if (waitingOnAgreementStatus) {
@@ -541,6 +559,7 @@ const CollectibleMatchDetailsContainer: FunctionComponent<
           <IgnoreMatchPanelContent
             candidateId={candidate.id}
             candidateType={AgreementCandidateType.Collectible}
+            creationTile={creationTile}
             additionalAnalyticsContext={ignoreAnalyticsContext}
             onBack={() => setIsIgnorePanelOpen(false)}
             onClose={() => setIsIgnorePanelOpen(false)}

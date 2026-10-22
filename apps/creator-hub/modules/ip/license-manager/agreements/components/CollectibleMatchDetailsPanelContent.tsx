@@ -291,11 +291,45 @@ const CollectibleMatchDetailsPanelContent: FunctionComponent<
     );
   }
 
+  const creationTile = (
+    <div
+      className='margin-x-[calc(-1*var(--padding-small))] width-[calc(100%+2*var(--padding-small))]'
+      data-testid='collectible-details-creation-tile-wrapper'>
+      <CollectibleItemTile
+        thumbnailTargetId={presentation.thumbnailTargetId}
+        itemType={presentation.isBundle ? 'bundle' : 'asset'}
+        name={presentation.name ?? translate('Label.Unknown')}
+        creatorDisplayName={presentation.creatorDisplayName}
+        price={presentation.price}
+        limitedType={presentation.isLimited ? 'limited' : undefined}
+        metadataTextSize='large'
+        href={
+          presentation.targetId == null
+            ? undefined
+            : presentation.isBundle
+              ? getBundleUrl(presentation.targetId)
+              : getCatalogUrl(presentation.targetId)
+        }
+        interactionVariant='selectionOnHover'
+        onClick={
+          presentation.targetId == null
+            ? undefined
+            : () =>
+                logEvent(LicenseManagerClickEvent.MatchDetailsPanelViewCreationClickEvent, {
+                  ...analyticsContext,
+                  destination: presentation.isBundle ? 'bundleDetails' : 'catalogDetails',
+                })
+        }
+      />
+    </div>
+  );
+
   if (isIgnoreReasonViewOpen) {
     return (
       <IgnoreMatchPanelContent
         candidateId={candidate.id}
         candidateType={AgreementCandidateType.Collectible}
+        creationTile={creationTile}
         additionalAnalyticsContext={ignoreAnalyticsContext}
         onBack={handleIgnoreBack}
         onClose={onClose}
@@ -399,36 +433,7 @@ const CollectibleMatchDetailsPanelContent: FunctionComponent<
       headerControls={headerControls}
       buttons={footerButtons}>
       <div className='flex flex-col gap-large'>
-        <div
-          className='margin-x-[calc(-1*var(--padding-small))] width-[calc(100%+2*var(--padding-small))]'
-          data-testid='collectible-details-creation-tile-wrapper'>
-          <CollectibleItemTile
-            thumbnailTargetId={presentation.thumbnailTargetId}
-            itemType={presentation.isBundle ? 'bundle' : 'asset'}
-            name={presentation.name ?? translate('Label.Unknown')}
-            creatorDisplayName={presentation.creatorDisplayName}
-            price={presentation.price}
-            limitedType={presentation.isLimited ? 'limited' : undefined}
-            metadataTextSize='large'
-            href={
-              presentation.targetId == null
-                ? undefined
-                : presentation.isBundle
-                  ? getBundleUrl(presentation.targetId)
-                  : getCatalogUrl(presentation.targetId)
-            }
-            interactionVariant='selectionOnHover'
-            onClick={
-              presentation.targetId == null
-                ? undefined
-                : () =>
-                    logEvent(LicenseManagerClickEvent.MatchDetailsPanelViewCreationClickEvent, {
-                      ...analyticsContext,
-                      destination: presentation.isBundle ? 'bundleDetails' : 'catalogDetails',
-                    })
-            }
-          />
-        </div>
+        {creationTile}
         <KeyValuePairContainer itemSpacing='large'>
           <KeyValuePair
             label={translate('Label.Description')}
