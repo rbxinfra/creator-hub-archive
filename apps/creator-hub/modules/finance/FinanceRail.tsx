@@ -15,6 +15,7 @@ import { TranslationNamespace } from '@modules/miscellaneous/localization';
 import LeftNavigationMenuV2 from '@modules/navigation/leftNavigation/components/LeftNavigationMenuV2';
 import { useCurrentGroup } from '@modules/providers/groups/GroupsProvider';
 import getFinanceActiveKey from './getFinanceActiveKey';
+import useWalletAccountAccess from './hooks/useWalletAccountAccess';
 
 const FinanceRail: React.FC = () => {
   const translation = useTranslation();
@@ -27,6 +28,7 @@ const FinanceRail: React.FC = () => {
   const pathname = usePathname();
   const hasGroup = Boolean(group);
   const showCreatorWallets = creatorWalletsReady && creatorWalletsEnabled;
+  const { hasWalletAccount } = useWalletAccountAccess({ enabled: showCreatorWallets });
   const taxesLabel = tPendingTranslation(
     'Taxes',
     'Page title / navigation label for the DevEx taxes page.',
@@ -48,18 +50,18 @@ const FinanceRail: React.FC = () => {
     const bottomMenuItems = [];
     const baseUrl = '/dashboard';
     if (showCreatorWallets) {
-      topMenuItems.push(
-        {
-          key: 'overview',
-          href: `${baseUrl}/finance/overview`,
-          label: overviewLabel,
-        },
-        {
+      topMenuItems.push({
+        key: 'overview',
+        href: `${baseUrl}/finance/overview`,
+        label: overviewLabel,
+      });
+      if (hasWalletAccount) {
+        topMenuItems.push({
           key: 'analytics',
           href: `${baseUrl}/finance/analytics`,
           label: analyticsLabel,
-        },
-      );
+        });
+      }
     }
     topMenuItems.push({
       key: 'devex',
@@ -141,6 +143,7 @@ const FinanceRail: React.FC = () => {
     analyticsLabel,
     canAccessTaxDocumentation,
     hasGroup,
+    hasWalletAccount,
     overviewLabel,
     revShareAgreementsEnabled,
     showCreatorWallets,
