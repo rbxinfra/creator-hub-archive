@@ -58,8 +58,9 @@ const useStatusConfiguration = (rawUniverseId?: number) => {
     initialDataUpdatedAt: 0,
     staleTime: 180_000, // 3 minutes
     throwOnError: (error) => {
-      // Viewers without analytics access on the universe get a 403; they just see no status configs.
-      if (getResponseFromError(error)?.status !== 403) {
+      // Authentication or analytics access failures (401/403) leave viewers without status configs.
+      const status = getResponseFromError(error)?.status;
+      if (status !== 401 && status !== 403) {
         logAnalyticsError(`${error}`);
       }
       return false;
