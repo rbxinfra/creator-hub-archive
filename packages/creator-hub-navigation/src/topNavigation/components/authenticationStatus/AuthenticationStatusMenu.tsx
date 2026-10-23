@@ -80,7 +80,11 @@ const AuthenticationStatusMenu: FunctionComponent<TAuthenticationStatusMenuProps
   const onClickLogout = useCallback(async () => {
     sendEvent(clickNavLogOutEventModel);
     setIsLogoutInProgress(true);
-    localStorage.removeItem(RAIL_ICON_ONLY_STORAGE_KEY);
+    try {
+      localStorage.removeItem(RAIL_ICON_ONLY_STORAGE_KEY);
+    } catch {
+      // A persisted rail preference must not prevent logout.
+    }
     try {
       await logout();
     } catch {

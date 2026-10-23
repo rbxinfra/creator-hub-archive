@@ -1,3 +1,4 @@
+import withLocalStorage from '../utils/withLocalStorage';
 import {
   COLLAPSED_SIZE,
   DEFAULT_POSITION,
@@ -9,16 +10,11 @@ import type { Position, RecentEntry } from './widgetTypes';
 const isBrowser = () => typeof window !== 'undefined';
 
 const getStorageItem = (key: string): string | null => {
-  if (!isBrowser()) {
-    return null;
-  }
-  return localStorage.getItem(key);
+  return withLocalStorage((storage) => storage.getItem(key));
 };
 
 export const setStorageItem = (key: string, value: string): void => {
-  if (isBrowser()) {
-    localStorage.setItem(key, value);
-  }
+  withLocalStorage((storage) => storage.setItem(key, value));
 };
 
 function readStoredValue(key: string): unknown {
@@ -58,32 +54,28 @@ export function readRecentEntries(): RecentEntry[] {
 }
 
 export function readPosition(): Position {
-  if (!isBrowser()) {
-    return DEFAULT_POSITION;
-  }
+  return (
+    withLocalStorage((storage) => {
+      const raw = storage.getItem(POSITION_STORAGE_KEY);
+      if (raw === null) {
+        return { x: window.innerWidth - COLLAPSED_SIZE - 20, y: 60 };
+      }
 
-  const raw = localStorage.getItem(POSITION_STORAGE_KEY);
-  if (raw === null) {
-    return { x: window.innerWidth - COLLAPSED_SIZE - 20, y: 60 };
-  }
+      const parsed: unknown = JSON.parse(raw);
+      if (
+        typeof parsed === 'object' &&
+        parsed !== null &&
+        'x' in parsed &&
+        'y' in parsed &&
+        typeof parsed.x === 'number' &&
+        typeof parsed.y === 'number'
+      ) {
+        return { x: parsed.x, y: parsed.y };
+      }
 
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    if (
-      typeof parsed === 'object' &&
-      parsed !== null &&
-      'x' in parsed &&
-      'y' in parsed &&
-      typeof parsed.x === 'number' &&
-      typeof parsed.y === 'number'
-    ) {
-      return { x: parsed.x, y: parsed.y };
-    }
-  } catch {
-    // Ignore malformed persisted positions.
-  }
-
-  return DEFAULT_POSITION;
+      return DEFAULT_POSITION;
+    }) ?? DEFAULT_POSITION
+  );
 }
 
 export function writePosition(position: Position): void {

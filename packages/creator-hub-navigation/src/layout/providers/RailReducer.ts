@@ -29,7 +29,12 @@ const getStoredIconOnly = (): boolean => {
   if (typeof window === 'undefined') {
     return false;
   }
-  return localStorage.getItem(RAIL_ICON_ONLY_STORAGE_KEY) === 'true';
+
+  try {
+    return localStorage.getItem(RAIL_ICON_ONLY_STORAGE_KEY) === 'true';
+  } catch {
+    return false;
+  }
 };
 
 export const createInitialState = ({ screenSize }: { screenSize: ScreenSize }): RailState => {

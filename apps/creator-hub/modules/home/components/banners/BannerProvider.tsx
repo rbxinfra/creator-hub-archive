@@ -1,7 +1,15 @@
+import React, { createContext, useCallback, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/router';
-import React, { createContext, useCallback, useEffect, useRef, useState } from 'react';
-import type { BannerConfiguration } from '@rbx/client-creator-home-api/v1';
-import { CreatorHomeClient } from '@modules/clients/creatorHome';
+import { useQueryClient } from '@tanstack/react-query';
+import {
+  type BannerConfiguration,
+  BannerConfigurationFromJSON,
+} from '@rbx/client-creator-home-api/v1';
+import { useLocalStorage } from '@rbx/react-utilities';
+import Creator from '@modules/miscellaneous/common/enums/Creator';
+import useGetCreatorHubFeatures, {
+  getCreatorHubFeaturesQueryKey,
+} from '@modules/react-query/creatorHome/useGetCreatorHubFeatures';
 import { useCreator } from '../../providers/CreatorProvider';
 
 type TCachedBanner = BannerConfiguration & { creatorHubId: string; bannerCacheExpiry?: string };
@@ -20,94 +28,68 @@ const HOUR_IN_MS = 60 * 60 * 1000;
 const BannerProvider: React.FC<React.PropsWithChildren> = ({ children }) => {
   const { context } = useCreator();
   const router = useRouter();
-  const [bannerData, setBannerData] = useState<BannerConfiguration | undefined>(undefined);
-  const loadBannerAttemptContextId = useRef<string>('');
+  const queryClient = useQueryClient();
+  const [cachedBanner, setCachedBanner] = useLocalStorage<TCachedBanner | null>(
+    `creatorHubBanner.${context.id}`,
+    null,
+  );
+  const enabled =
+    router.isReady && !(router.query.groupId && context.type === Creator.User) && !!context.id;
+  const initialBanner = useMemo(() => {
+    if (
+      typeof cachedBanner === 'object' &&
+      cachedBanner !== null &&
+      typeof cachedBanner.banner === 'string' &&
+      'creatorHubId' in cachedBanner &&
+      cachedBanner.creatorHubId === context.id &&
+      'expiry' in cachedBanner &&
+      typeof cachedBanner.expiry === 'string' &&
+      new Date(cachedBanner.expiry) > new Date() &&
+      'bannerCacheExpiry' in cachedBanner &&
+      typeof cachedBanner.bannerCacheExpiry === 'string' &&
+      new Date(cachedBanner.bannerCacheExpiry) > new Date()
+    ) {
+      return BannerConfigurationFromJSON(cachedBanner);
+    }
+    return undefined;
+  }, [cachedBanner, context.id]);
+  const { data, dataUpdatedAt, isPending, isError, isFetched } = useGetCreatorHubFeatures(
+    context.id,
+    context.type,
+    enabled,
+  );
+  const bannerData = !enabled
+    ? undefined
+    : isPending || isError
+      ? (data?.banners[0] ?? initialBanner)
+      : data?.banners[0];
 
   useEffect(() => {
-    if (!router.isReady || (router.query.groupId && context.type === 'User') || !context?.id) {
+    if (!isFetched || isError) {
       return;
     }
-
-    if (loadBannerAttemptContextId.current !== context?.id) {
-      setBannerData(undefined);
-    }
-
-    let cachedBannerLoaded = false;
-    const cachedBanner =
-      typeof window !== 'undefined' ? localStorage.getItem(`creatorHubBanner.${context.id}`) : null;
-    if (cachedBanner) {
-      const deserializedCachedBanner: TCachedBanner = JSON.parse(cachedBanner);
-
-      if (
-        deserializedCachedBanner &&
-        deserializedCachedBanner?.creatorHubId === context.id &&
-        deserializedCachedBanner?.expiry &&
-        new Date(deserializedCachedBanner.expiry) > new Date() &&
-        deserializedCachedBanner?.bannerCacheExpiry &&
-        new Date(deserializedCachedBanner?.bannerCacheExpiry) > new Date()
-      ) {
-        setBannerData(deserializedCachedBanner);
-        cachedBannerLoaded = true;
-        loadBannerAttemptContextId.current = context.id;
-      }
-    }
-
-    let getBannerPromise: Promise<{ banners: BannerConfiguration[] }>;
-    if (context.type === 'User') {
-      getBannerPromise =
-        CreatorHomeClient.creatorHomeContentApi.creatorHomeContentGetCreatorHubFeaturesByUser({
-          userId: Number(context.id),
-        });
-    } else {
-      getBannerPromise =
-        CreatorHomeClient.creatorHomeContentApi.creatorHomeContentGetCreatorHubFeaturesByGroup({
-          groupId: Number(context.id),
-        });
-    }
-
-    const runBannerPromise = async () => {
-      try {
-        const response = await getBannerPromise;
-        if (response.banners.length === 0) {
-          return;
-        }
-
-        const banner = response.banners[0];
-        if (typeof window !== 'undefined') {
-          const newCachedBanner: TCachedBanner = {
+    const banner = data?.banners[0];
+    setCachedBanner(
+      banner
+        ? {
             ...banner,
             creatorHubId: context.id,
-            bannerCacheExpiry: new Date(Date.now() + HOUR_IN_MS).toString(),
-          };
-          localStorage.setItem(`creatorHubBanner.${context.id}`, JSON.stringify(newCachedBanner));
-        }
-        if (!cachedBannerLoaded) {
-          setBannerData(banner);
-          loadBannerAttemptContextId.current = context.id;
-        }
-      } catch {
-        // Do nothing
-      }
-    };
-
-    runBannerPromise();
-  }, [context.id, context.type, router.isReady, router.query.groupId]);
+            bannerCacheExpiry: new Date(dataUpdatedAt + HOUR_IN_MS).toString(),
+          }
+        : null,
+    );
+  }, [data, dataUpdatedAt, isFetched, isError, context.id, setCachedBanner]);
 
   const clearBannerData = useCallback(
     (bannerId: string | undefined) => {
-      if (typeof window !== 'undefined') {
-        const cachedBanner = localStorage.getItem(`creatorHubBanner.${context.id}`);
-        if (cachedBanner && bannerId) {
-          const deserializedCachedBanner: TCachedBanner = JSON.parse(cachedBanner);
-          if (deserializedCachedBanner?.banner === bannerId) {
-            localStorage.setItem(`creatorHubBanner.${context.id}`, '');
-          }
-        }
-      }
-
-      setBannerData(undefined);
+      const queryKey = getCreatorHubFeaturesQueryKey(context.id, context.type);
+      void queryClient.cancelQueries({ queryKey, exact: true });
+      queryClient.setQueryData(queryKey, { banners: [] });
+      setCachedBanner((currentBanner) =>
+        currentBanner?.banner === bannerId ? null : currentBanner,
+      );
     },
-    [context.id],
+    [context.id, context.type, queryClient, setCachedBanner],
   );
 
   const bannerContextValue = React.useMemo(() => {

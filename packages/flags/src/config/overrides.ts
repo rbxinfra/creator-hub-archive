@@ -1,5 +1,6 @@
 import type { z } from 'zod';
 import type { overrideResponseSchema } from '../schema';
+import withLocalStorage from '../utils/withLocalStorage';
 
 declare global {
   interface Window {
@@ -49,11 +50,7 @@ export function subscribe(callback: () => void): () => void {
 }
 
 export function getOverride(namespace: string, name: string): unknown {
-  if (typeof window === 'undefined') {
-    return undefined;
-  }
-
-  const raw = localStorage.getItem(formatStorageKey(namespace, name));
+  const raw = withLocalStorage((storage) => storage.getItem(formatStorageKey(namespace, name)));
   if (raw === null) {
     return undefined;
   }
@@ -72,42 +69,62 @@ export function register(serverOverrides?: TServerOverrides): void {
 
   window.rbxFlags = {
     set(namespace: string, name: string, value: unknown) {
-      const key = formatStorageKey(namespace, name);
-      const newValue = JSON.stringify(value);
+      const changed = withLocalStorage((storage) => {
+        const key = formatStorageKey(namespace, name);
+        const newValue = JSON.stringify(value);
 
-      if (localStorage.getItem(key) === newValue) {
-        return;
+        if (storage.getItem(key) === newValue) {
+          return false;
+        }
+
+        storage.setItem(key, newValue);
+        return true;
+      });
+      if (changed) {
+        emit();
       }
-
-      localStorage.setItem(key, newValue);
-      emit();
     },
     clear() {
-      const keys = Array.from({ length: localStorage.length }, (_, i) =>
-        localStorage.key(i),
-      ).filter((key): key is string => key != null && key.startsWith(`${STORAGE_PREFIX}:`));
+      const keys =
+        withLocalStorage((storage) =>
+          Array.from({ length: storage.length }, (_, i) => storage.key(i)).filter(
+            (key): key is string => key != null && key.startsWith(`${STORAGE_PREFIX}:`),
+          ),
+        ) ?? [];
 
-      keys.forEach((key) => localStorage.removeItem(key));
+      let changed = false;
+      keys.forEach((key) => {
+        if (withLocalStorage((storage) => storage.removeItem(key)) !== null) {
+          changed = true;
+        }
+      });
 
-      if (keys.length > 0) {
+      if (changed) {
         emit();
       }
     },
     delete(namespace: string, name: string) {
-      const key = formatStorageKey(namespace, name);
+      const changed = withLocalStorage((storage) => {
+        const key = formatStorageKey(namespace, name);
 
-      if (localStorage.getItem(key) === null) {
-        return;
+        if (storage.getItem(key) === null) {
+          return false;
+        }
+
+        storage.removeItem(key);
+        return true;
+      });
+      if (changed) {
+        emit();
       }
-
-      localStorage.removeItem(key);
-      emit();
     },
   };
 
   serverOverrides?.forEach(({ namespace, flags }) => {
     Object.entries(flags).forEach(([name, value]) => {
-      localStorage.setItem(formatStorageKey(namespace, name), JSON.stringify(value));
+      withLocalStorage((storage) =>
+        storage.setItem(formatStorageKey(namespace, name), JSON.stringify(value)),
+      );
     });
   });
 

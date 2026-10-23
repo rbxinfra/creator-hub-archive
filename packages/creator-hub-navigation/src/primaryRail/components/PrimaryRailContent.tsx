@@ -234,7 +234,11 @@ export const PrimaryRailContent: React.FC<TPrimaryRailContentProps> = ({
     const next = !iconOnly;
     sendEvent(clickNavPrimaryRailCollapseEventModel(next ? 'collapse' : 'expand'));
     setIconOnly(next);
-    localStorage.setItem(RAIL_ICON_ONLY_STORAGE_KEY, String(next));
+    try {
+      localStorage.setItem(RAIL_ICON_ONLY_STORAGE_KEY, String(next));
+    } catch {
+      // Keep the sidebar usable when its preference cannot be persisted.
+    }
   };
 
   return (

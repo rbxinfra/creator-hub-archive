@@ -1,13 +1,12 @@
 import type { FC } from 'react';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo } from 'react';
 import { useTranslation } from '@rbx/intl';
 import { makeStyles } from '@rbx/ui';
 import type { UnifiedLogger } from '@rbx/unified-logger';
 import { KnowledgeFeedEvent } from '../../constants/eventParams';
-import { formatKnowledgeFeedLocalStorageKey } from '../../constants/feedConstants';
+import useKnowledgeFeedQuery from '../../hooks/useKnowledgeFeedQuery';
 import type { TFeedItemData } from '../../types';
-import createFetcher from '../../utilities/fetchUtils';
-import BaseCarousel from '../BaseCarousel/BaseCarousel';
+import { BaseCarousel } from '../BaseCarousel/BaseCarousel';
 import FeedTile from '../FeedTile/FeedTile';
 import LoadingTile from '../LoadingTile/LoadingTile';
 import SectionHeader from '../SectionHeader/SectionHeader';
@@ -54,16 +53,11 @@ const KnowledgeFeed: FC<React.PropsWithChildren<KnowledgeFeedProps>> = ({
   viewAllUrl,
   showMore,
 }) => {
-  const fetcher = useMemo(() => createFetcher(robloxSiteDomain), [robloxSiteDomain]);
-  const [loading, setLoading] = useState<boolean>(true);
-  const [data, setData] = useState<TFeedItemData[]>([]);
-  const [error, setError] = useState<boolean>(false);
-
-  useEffect(() => {
-    if (!surfaceType) {
-      setError(true);
-    }
-  }, [surfaceType]);
+  const { data, isPending, isError } = useKnowledgeFeedQuery(
+    robloxSiteDomain,
+    surfaceType,
+    feedTypes,
+  );
 
   const eventParams = useMemo(
     () => ({
@@ -116,30 +110,6 @@ const KnowledgeFeed: FC<React.PropsWithChildren<KnowledgeFeedProps>> = ({
     [eventParams, robloxSiteDomain, handleClickFeedTile, unifiedLoggerClient],
   );
 
-  const loadFeedsData = useCallback(async () => {
-    const localStorageKey = formatKnowledgeFeedLocalStorageKey(surfaceType, feedTypes);
-    try {
-      const feedItems = await fetcher.fetchFeedItems(surfaceType, feedTypes);
-      setLoading(false);
-      setData(feedItems);
-      // cache data in localStorage
-      localStorage.setItem(localStorageKey, JSON.stringify(feedItems));
-    } catch {
-      // get last cached successful feed data
-      const localStorageData = localStorage.getItem(localStorageKey);
-      if (localStorageData) {
-        setData(JSON.parse(localStorageData));
-        setLoading(false);
-      } else {
-        setError(true);
-      }
-    }
-  }, [surfaceType, feedTypes, fetcher]);
-
-  useEffect(() => {
-    loadFeedsData();
-  }, [loadFeedsData]);
-
   useEffect(() => {
     unifiedLoggerClient.logImpressionEvent({
       eventName: KnowledgeFeedEvent.CarouselImpression,
@@ -147,7 +117,7 @@ const KnowledgeFeed: FC<React.PropsWithChildren<KnowledgeFeedProps>> = ({
     });
   }, [unifiedLoggerClient, eventParams]);
 
-  return error ? null : (
+  return !surfaceType || (isError && !data) ? null : (
     <div className={sectionClass} data-testid='feed'>
       {headerKey && (
         <SectionHeader
@@ -158,7 +128,7 @@ const KnowledgeFeed: FC<React.PropsWithChildren<KnowledgeFeedProps>> = ({
       )}
       <BaseCarousel
         data={data}
-        loading={loading}
+        loading={isPending}
         LoadingTileComponent={LoadingTile}
         TileComponent={FeedTileComponent}
         onClickPrevious={() => {

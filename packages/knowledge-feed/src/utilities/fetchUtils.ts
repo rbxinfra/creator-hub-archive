@@ -30,7 +30,11 @@ export default function createFetcher(robloxSiteDomain: string) {
   const docSiteFeedAPI = new DocSiteFeedApi(configuration);
 
   return {
-    async fetchFeedItems(surfaceType: string, feedTypes?: string[]): Promise<TFeedItemData[]> {
+    async fetchFeedItems(
+      surfaceType: string,
+      feedTypes?: string[],
+      signal?: AbortSignal,
+    ): Promise<TFeedItemData[]> {
       const requestParams: DocSiteFeedGetFeedsRequest = {
         surfaceType,
       };
@@ -38,7 +42,7 @@ export default function createFetcher(robloxSiteDomain: string) {
       if (feedTypes && feedTypes.length > 0) {
         requestParams.feedTypes = feedTypes.join(',');
       }
-      const { feedItems } = await docSiteFeedAPI.docSiteFeedGetFeeds(requestParams);
+      const { feedItems } = await docSiteFeedAPI.docSiteFeedGetFeeds(requestParams, { signal });
 
       // TODO(@zwang, 02/20/25): remove or update after BE swagger tweaks
       // eslint-disable-next-line typescript/no-unsafe-type-assertion -- pending BE swagger fix
