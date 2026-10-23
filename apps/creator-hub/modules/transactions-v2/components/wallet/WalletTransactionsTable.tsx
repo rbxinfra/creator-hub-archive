@@ -13,7 +13,6 @@ import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-  Skeleton,
   StatusBadge,
   type TStatusBadgeVariant,
   Table,
@@ -243,22 +242,9 @@ const WalletTransactionsTable: FC<WalletTransactionsTableProps> = ({
                           { name: sourceLabel(transaction.source) },
                         )}
                       />
-                      {transaction.source.displayNamePending ? (
-                        <>
-                          <Skeleton
-                            variant='Text'
-                            width={96}
-                            height={16}
-                            aria-hidden='true'
-                            data-testid='beneficiary-name-skeleton'
-                          />
-                          <VisuallyHidden>{sourceLabel(transaction.source)}</VisuallyHidden>
-                        </>
-                      ) : (
-                        <span className='text-title-medium content-default text-truncate-end'>
-                          {sourceLabel(transaction.source)}
-                        </span>
-                      )}
+                      <span className='text-title-medium content-default text-truncate-end'>
+                        {sourceLabel(transaction.source)}
+                      </span>
                     </span>
                   </TableCell>
                   <TableCell className={BodyCellClass}>

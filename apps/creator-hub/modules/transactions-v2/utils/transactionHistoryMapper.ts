@@ -77,6 +77,7 @@ const IdentifiedSourceKinds: Partial<Record<string, TransactionSource['kind']>> 
   [EntityReferenceType.User]: 'user',
   [EntityReferenceType.Group]: 'group',
   [EntityReferenceType.Experience]: 'experience',
+  [EntityReferenceType.Beneficiary]: 'beneficiary',
 };
 
 const mapSource = (reference: EntityReference | null | undefined): TransactionSource => {
@@ -97,22 +98,6 @@ const mapSource = (reference: EntityReference | null | undefined): TransactionSo
     id: reference.id,
     displayName: displayName?.length ? displayName : reference.id,
   };
-};
-
-const mapFiatSource = (transaction: FiatTransactionSummary): TransactionSource => {
-  const reference = transaction.source ?? transaction.counterparty;
-  if (reference == null && transaction.beneficiary != null) {
-    const id = transaction.beneficiary.id?.trim();
-    const displayName = transaction.beneficiary.displayName?.trim();
-    if (id || displayName) {
-      return {
-        kind: 'beneficiary',
-        ...(id ? { id } : {}),
-        displayName: displayName?.length ? displayName : (id ?? ''),
-      };
-    }
-  }
-  return mapSource(reference);
 };
 
 const mapLocation = (transaction: VirtualTransactionSummary) => {
@@ -155,7 +140,7 @@ export const mapVirtualTransaction = (
     return null;
   }
 
-  const source = mapSource(transaction.source ?? transaction.counterparty);
+  const source = mapSource(transaction.counterparty);
   const amount = mapAmount(originalRobuxAmount, 'Robux', true);
   if (amount === null || amount.currency !== 'Robux') {
     return null;
@@ -229,7 +214,7 @@ export const mapFiatTransaction = (transaction: FiatTransactionSummary): FiatTra
     return null;
   }
 
-  const source = mapFiatSource(transaction);
+  const source = mapSource(transaction.counterparty);
   const amount = mapAmount(transaction.amount?.value, transaction.amount?.currency, false);
   const earningsSources = transaction.earningsSources ?? [];
   const relatedCount = transaction.payoutSourceSummary?.sourceReferenceCount;
@@ -260,28 +245,6 @@ export const mapFiatTransactions = (
     const mapped = mapFiatTransaction(transaction);
     return mapped ? [mapped] : [];
   }) ?? [];
-
-/**
- * Replaces a beneficiary source's ID fallback with the creator's nickname when one is known, or
- * marks the name pending while the nickname lookup is still loading.
- */
-export const applyBeneficiaryNickname = <T extends FiatTransaction>(
-  transaction: T,
-  nicknames: ReadonlyMap<string, string> | undefined,
-  pending = false,
-): T => {
-  const { source } = transaction;
-  if (source.kind !== 'beneficiary' || !source.id || source.displayName !== source.id) {
-    return transaction;
-  }
-  const nickname = nicknames?.get(source.id);
-  if (nickname !== undefined) {
-    return { ...transaction, source: { ...source, displayName: nickname } };
-  }
-  return pending
-    ? { ...transaction, source: { ...source, displayNamePending: true } }
-    : transaction;
-};
 
 const mapAmountBreakdown = (
   breakdown: FiatTransactionDetail['amountBreakdown'],

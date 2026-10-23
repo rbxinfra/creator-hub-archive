@@ -13,12 +13,8 @@ import TransactionsEmptyState, {
   TransactionsLoadingState,
 } from '@modules/transactions-v2/components/shared/TransactionsEmptyState';
 import WalletTransactionsTable from '@modules/transactions-v2/components/wallet/WalletTransactionsTable';
-import useBeneficiaryNicknames from '@modules/transactions-v2/hooks/useBeneficiaryNicknames';
 import type { FiatTransaction } from '@modules/transactions-v2/types';
-import {
-  applyBeneficiaryNickname,
-  mapFiatTransactions,
-} from '@modules/transactions-v2/utils/transactionHistoryMapper';
+import { mapFiatTransactions } from '@modules/transactions-v2/utils/transactionHistoryMapper';
 
 const RECENT_TRANSACTION_LIMIT = 10;
 const TRANSACTIONS_HREF = '/dashboard/transactions';
@@ -41,14 +37,9 @@ const RecentWalletTransactions: FC<RecentWalletTransactionsProps> = ({ groupId }
     [holderId, holderType],
   );
   const recent = useRecentFiatTransactions(recentParams, { enabled: holderId.length > 0 });
-  const beneficiaryNicknames = useBeneficiaryNicknames({ holderType, holderId, enabled: true });
-  const nicknamesPending = beneficiaryNicknames.isLoading;
   const transactions = useMemo(
-    () =>
-      mapFiatTransactions(recent.data?.transactions).map((transaction) =>
-        applyBeneficiaryNickname(transaction, beneficiaryNicknames.data, nicknamesPending),
-      ),
-    [beneficiaryNicknames.data, nicknamesPending, recent.data?.transactions],
+    () => mapFiatTransactions(recent.data?.transactions),
+    [recent.data?.transactions],
   );
   const groupQuery = groupId ? `&groupId=${encodeURIComponent(groupId)}` : '';
   const walletTransactionsHref = `${TRANSACTIONS_HREF}?tab=wallet${groupQuery}`;

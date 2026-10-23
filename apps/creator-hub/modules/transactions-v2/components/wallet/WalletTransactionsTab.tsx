@@ -19,7 +19,6 @@ import {
   useInfiniteListVirtualTransactionsByFiat,
   useInfiniteSearchFiatTransactions,
 } from '@modules/react-query/transactionHistory/transactionHistoryQueries';
-import useBeneficiaryNicknames from '../../hooks/useBeneficiaryNicknames';
 import {
   EMPTY_WALLET_FILTER_STATE,
   type FiatTransaction,
@@ -35,7 +34,6 @@ import {
   sameSourceFilters,
 } from '../../utils/transactionFilters';
 import {
-  applyBeneficiaryNickname,
   mapFiatTransactionDetail,
   mapFiatTransactions,
   mapVirtualTransactions,
@@ -156,26 +154,14 @@ const WalletTransactionsWorkspace: FC<WalletTransactionsWorkspaceProps> = ({
       selectedTransaction !== null &&
       (selectedTransaction.relatedVirtualTransactionCount ?? 0) > 0,
   });
-  const pageTransactions = useMemo(
+  const transactions = useMemo(
     () => (matchesNothing ? [] : mapFiatTransactions(search.data?.pages[page - 1]?.transactions)),
     [matchesNothing, page, search.data?.pages],
   );
-  // Fetched alongside the search rather than after it, so names are usually ready when rows are.
-  const beneficiaryNicknames = useBeneficiaryNicknames({ holderType, holderId, enabled });
-  const nicknamesPending = beneficiaryNicknames.isLoading;
-  const transactions = useMemo(
-    () =>
-      pageTransactions.map((transaction) =>
-        applyBeneficiaryNickname(transaction, beneficiaryNicknames.data, nicknamesPending),
-      ),
-    [beneficiaryNicknames.data, nicknamesPending, pageTransactions],
+  const selectedDetail = useMemo(
+    () => mapFiatTransactionDetail(detail.data) ?? selectedTransaction,
+    [detail.data, selectedTransaction],
   );
-  const selectedDetail = useMemo(() => {
-    const selected = mapFiatTransactionDetail(detail.data) ?? selectedTransaction;
-    return (
-      selected && applyBeneficiaryNickname(selected, beneficiaryNicknames.data, nicknamesPending)
-    );
-  }, [beneficiaryNicknames.data, detail.data, nicknamesPending, selectedTransaction]);
   // Wallet recents share the open row's movement type, and its counterparty when that is searchable.
   const recentFilters = useMemo((): WalletFilterState | null => {
     if (selectedTransaction === null) {
@@ -206,11 +192,8 @@ const WalletTransactionsWorkspace: FC<WalletTransactionsWorkspaceProps> = ({
     enabled: enabled && recentFilters !== null,
   });
   const recentTransactions = useMemo(
-    () =>
-      mapFiatTransactions(recentSearch.data?.pages[0]?.transactions).map((transaction) =>
-        applyBeneficiaryNickname(transaction, beneficiaryNicknames.data),
-      ),
-    [beneficiaryNicknames.data, recentSearch.data?.pages],
+    () => mapFiatTransactions(recentSearch.data?.pages[0]?.transactions),
+    [recentSearch.data?.pages],
   );
   const mappedPayoutSources = useMemo(
     () =>
