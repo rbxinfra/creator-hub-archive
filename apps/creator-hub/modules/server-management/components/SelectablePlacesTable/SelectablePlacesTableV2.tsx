@@ -22,6 +22,8 @@ import {
   TablePagination,
   Card,
 } from '@rbx/ui';
+import type { TPageSettledOutcome } from '@rbx/unified-logger';
+import { usePageSettled } from '@rbx/unified-logger/react';
 import { useQueryParams } from '@modules/miscellaneous/hooks';
 import { dashboard } from '@modules/miscellaneous/urls/creatorHub';
 import { useCurrentGame } from '@modules/providers/game/GameProvider';
@@ -53,6 +55,7 @@ const SelectablePlacesTableV2: FunctionComponent<Props> = ({
 }) => {
   const { classes } = useSelectablePlacesTableV2Styles();
   const { gameDetails } = useCurrentGame();
+  const [resetState, setResetState] = useState<TPageSettledOutcome | undefined>();
   const { translate } = useTranslation();
   const { locale } = useLocalization();
 
@@ -93,6 +96,20 @@ const SelectablePlacesTableV2: FunctionComponent<Props> = ({
   const [isRestarting, setIsRestarting] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const showToast = useToast();
+
+  const pageState = useMemo(() => {
+    if (isPlacesLoading) {
+      return undefined;
+    }
+
+    if (getPlacesError) {
+      return 'error';
+    }
+
+    return resetState;
+  }, [isPlacesLoading, getPlacesError, resetState]);
+
+  usePageSettled(pageState);
 
   const handleRestartServers = useCallback(() => {
     if (selected.length === 0) {
@@ -169,8 +186,10 @@ const SelectablePlacesTableV2: FunctionComponent<Props> = ({
     let placeForecasts: Record<string, PlaceSummaryV2> | null | undefined = null;
     try {
       const forecastResponse = await handleForecastRestart();
+      setResetState((prev) => prev ?? 'ready');
       placeForecasts = forecastResponse.placeForecasts;
     } catch {
+      setResetState((prev) => prev ?? 'error');
       // Fall through with null placeForecasts so places still render with default values
     }
 
@@ -210,12 +229,14 @@ const SelectablePlacesTableV2: FunctionComponent<Props> = ({
   }, [gameDetails?.id, handleForecastRestart, placesInfo]);
 
   useEffect(() => {
-    // oxlint-disable-next-line react/set-state-in-effect -- pre-existing initial load updates local places state asynchronously
-    void fetchPlaces();
-  }, [fetchPlaces]);
+    if (!isPlacesLoading) {
+      // oxlint-disable-next-line react/set-state-in-effect -- pre-existing initial load updates local places state asynchronously
+      void fetchPlaces();
+    }
+  }, [fetchPlaces, isPlacesLoading]);
 
   useEffect(() => {
-    if (gameDetails?.id) {
+    if (gameDetails?.id && !isPlacesLoading) {
       const interval = setInterval(() => {
         void fetchPlaces();
       }, POLLING_CONSTANTS.INTERVAL_MS);
@@ -223,7 +244,7 @@ const SelectablePlacesTableV2: FunctionComponent<Props> = ({
       return () => clearInterval(interval);
     }
     return undefined;
-  }, [fetchPlaces, gameDetails?.id]);
+  }, [fetchPlaces, gameDetails?.id, isPlacesLoading]);
 
   useEffect(() => {
     if (clearSelectionTrigger && clearSelectionTrigger > 0) {

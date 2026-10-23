@@ -17,6 +17,9 @@ import {
   Button,
   TablePagination,
 } from '@rbx/ui';
+import type { TPageSettledOutcome } from '@rbx/unified-logger';
+import { usePageSettled } from '@rbx/unified-logger/react';
+import { useCurrentGame } from '@modules/providers/game/GameProvider';
 import { UI_CONSTANTS, PAGINATION_CONSTANTS } from '../../constants';
 import useServerManagementV2 from '../../hooks/useServerManagementV2';
 import useUniversePlaces from '../../hooks/useUniversePlaces';
@@ -39,8 +42,21 @@ type RestartActivityCardV2Props = {
   className?: string;
 };
 
+const getIndicatorClass = (phase: 'inProgress' | 'completed' | 'unknown') => {
+  switch (phase) {
+    case 'inProgress':
+      return styles.statusIndicatorInProgress;
+    case 'completed':
+      return styles.statusIndicatorCompleted;
+    case 'unknown':
+    default:
+      return styles.statusIndicatorUnknown;
+  }
+};
+
 const RestartActivityCardV2: React.FC<RestartActivityCardV2Props> = () => {
   const { handleListRestartStatuses } = useServerManagementV2();
+  const { isLoadingGame } = useCurrentGame();
   const { placesInfo } = useUniversePlaces();
   const { translate } = useTranslation();
 
@@ -50,7 +66,7 @@ const RestartActivityCardV2: React.FC<RestartActivityCardV2Props> = () => {
     Array<{ id: number; name: string; version: string }>
   >([]);
   const [selectedUpdateIndex, setSelectedUpdateIndex] = useState(-1);
-
+  const [pageState, setPageState] = useState<TPageSettledOutcome | undefined>();
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(10);
 
@@ -58,6 +74,7 @@ const RestartActivityCardV2: React.FC<RestartActivityCardV2Props> = () => {
     const fetchUpdateStatus = async () => {
       try {
         const response = await handleListRestartStatuses();
+        setPageState((prev) => prev ?? 'ready');
         if (response) {
           setUpdateStatus((prevStatus) => {
             const prevEntries = prevStatus?.restartStatuses;
@@ -74,26 +91,23 @@ const RestartActivityCardV2: React.FC<RestartActivityCardV2Props> = () => {
           });
         }
       } catch {
+        setPageState((prev) => prev ?? 'error');
         // Do nothing on error
       }
     };
-    fetchUpdateStatus();
 
-    const interval = setInterval(() => fetchUpdateStatus(), 5000);
+    if (!isLoadingGame) {
+      void fetchUpdateStatus();
 
-    return () => clearInterval(interval);
-  }, [handleListRestartStatuses]);
+      const interval = setInterval(() => fetchUpdateStatus(), 5000);
 
-  const getIndicatorClass = (phase: 'inProgress' | 'completed' | 'unknown') => {
-    switch (phase) {
-      case 'inProgress':
-        return styles.statusIndicatorInProgress;
-      case 'completed':
-        return styles.statusIndicatorCompleted;
-      default:
-        return styles.statusIndicatorUnknown;
+      return () => clearInterval(interval);
     }
-  };
+
+    return undefined;
+  }, [isLoadingGame, handleListRestartStatuses]);
+
+  usePageSettled(pageState);
 
   const renderPlaceData = (placesData: RestartPlaceData, update: RestartStatus) => {
     const morePlacesButton = (
