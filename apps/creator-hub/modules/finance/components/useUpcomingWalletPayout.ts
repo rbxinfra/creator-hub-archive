@@ -10,6 +10,20 @@ import {
 import creatorWalletsClient from '@modules/clients/creatorWallets';
 import { creatorWalletsKeys } from '@modules/creator-wallets/hooks/useCreatorWalletsApi';
 
+// The estimate identifies the disbursement day by its UTC date; payouts start at Disbursement
+// Orchestrator's daily 17:00 UTC opening, so that is the moment shown in the user's time zone.
+const PAYOUT_OPENING_UTC_HOUR = 17;
+
+const toPayoutOpening = (disbursementDay: Date): Date =>
+  new Date(
+    Date.UTC(
+      disbursementDay.getUTCFullYear(),
+      disbursementDay.getUTCMonth(),
+      disbursementDay.getUTCDate(),
+      PAYOUT_OPENING_UTC_HOUR,
+    ),
+  );
+
 const usdAmount = (money: MoneyAttos | undefined): number => {
   if (!money || money.currency !== Currency.Usd) {
     throw new TypeError('Missing USD earnings amount');
@@ -29,7 +43,8 @@ export function toUpcomingPayout(estimate: GetWalletEarningsEstimateResponse) {
   return {
     status: gross === 0 ? ('none' as const) : ('active' as const),
     amountUsd: Math.round(net * 100) / 100,
-    estimatedArrival: estimate.estimatedArrivalTime,
+    estimatedArrival:
+      estimate.estimatedArrivalTime && toPayoutOpening(estimate.estimatedArrivalTime),
     payoutsPaused:
       estimate.estimatedArrivalUnavailableReason ===
       EstimatedArrivalUnavailableReason.PayoutsPaused,
