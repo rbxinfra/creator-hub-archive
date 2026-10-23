@@ -6,7 +6,7 @@ import ClientSessionBrowserExitReasonFilter from './ClientSessionBrowserExitReas
 import ClientSessionBrowserFilterChips from './ClientSessionBrowserFilterChips';
 import ClientSessionBrowserFilterDrawer from './ClientSessionBrowserFilterDrawer';
 import ClientSessionBrowserTable from './ClientSessionBrowserTable';
-import DateRangeControl from './DateRangeControl';
+import SessionBrowserTimeRangeControl from './SessionBrowserTimeRangeControl';
 
 const ClientSessionBrowserPageContent: FC<{ universeId: number }> = ({ universeId }) => {
   const {
@@ -37,7 +37,7 @@ const ClientSessionBrowserPageContent: FC<{ universeId: number }> = ({ universeI
   return (
     <div className='flex flex-col gap-medium padding-top-small'>
       <div className='flex flex-col gap-medium width-full large:flex-row large:items-end'>
-        <DateRangeControl value={dateRange} onChange={updateDateRange} />
+        <SessionBrowserTimeRangeControl value={dateRange} onChange={updateDateRange} />
         <ClientSessionBrowserExitReasonFilter
           filters={sessionFilters}
           onChange={updateSessionFilters}

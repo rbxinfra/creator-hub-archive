@@ -1,34 +1,36 @@
+/* oxlint-disable react/forbid-elements -- Foundation Button adds its own chrome. These rows match the preset menu trigger and cannot be Foundation Buttons. */
 import type { FC, ReactNode } from 'react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { Divider } from '@rbx/foundation-ui';
 
 /*
- * Forked from
- * `@modules/experience-analytics-shared/components/datePopover/DatePresetPopoverControl`.
+ * Forked from `@rbx/date-range-picker`'s `DatePresetPopoverControl`. The server
+ * logs control used to keep its own copy for the same reason.
  *
- * The server logs custom date view uses the legacy `@rbx/ui` (MUI) DateTimePicker,
- * whose calendar opens in its own Popper portal at `document.body` — outside this
- * popover's content. The shared shell's outside-click/Escape dismissal treats those
- * interactions as "outside" and collapses the popover, making the calendar unusable.
- * This fork bakes in a guard (`isInsideMuiPickerPortal`) so interactions landing in
- * MUI's calendar portal do not dismiss the popover. Keep this in sync with the shared
- * shell if its chrome changes.
+ * The custom view uses the legacy `@rbx/ui` (MUI) DateTimePicker, whose calendar
+ * opens in its own Popper portal at `document.body` — outside this popover's
+ * content. A Foundation popover treats those clicks as outside and collapses.
+ * `isInsideMuiPickerPortal` keeps calendar interactions inside the popover.
  */
 
 const INTERACTABLE =
   'relative clip group/interactable focus-visible:outline-focus disabled:outline-none';
 
+const VIEWPORT_EDGE_GAP_PX = 8;
+const POPOVER_Z_INDEX = 1050;
+
 // MUI's date picker mounts its calendar/clock in a portal at document.body using one
 // of these root classes. Interactions there are logically "inside" our popover.
 const MUI_PICKER_PORTAL_SELECTOR = '.MuiPickersPopper-root, .MuiPopover-root, .MuiDialog-root';
 
-function isInsideMuiPickerPortal(target: Node): boolean {
+const isInsideMuiPickerPortal = (target: Node): boolean => {
   return target instanceof Element && !!target.closest(MUI_PICKER_PORTAL_SELECTOR);
-}
+};
 
-function isMuiPickerPortalOpen(): boolean {
+const isMuiPickerPortalOpen = (): boolean => {
   return typeof document !== 'undefined' && !!document.querySelector(MUI_PICKER_PORTAL_SELECTOR);
-}
+};
 
 const FoundationStateLayer = () => (
   <div
@@ -45,7 +47,7 @@ const MENU_SHADOW = [
 ].join(', ');
 
 /** A selectable preset row rendered in the popover menu. */
-export type TDatePresetOption = {
+export type TTimeRangePresetOption = {
   /** Stable identity for the React key. */
   key: string;
   /** Localized, user-facing label. */
@@ -57,41 +59,39 @@ export type TDatePresetOption = {
 };
 
 /** Helpers handed to `renderPicker` so the custom date view can control the popover. */
-export type TDatePresetPopoverPickerHelpers = {
+export type TTimeRangePopoverPickerHelpers = {
   /** Apply finished — close the whole popover. */
   closePopover: () => void;
   /** Cancel the picker — return to the preset list. */
   backToPresets: () => void;
 };
 
-type ServerLogDateRangePopoverProps = {
+type TimeRangePopoverProps = {
   /** Label rendered above the trigger and used as its accessible name. */
   label: string;
   /** Current value text shown inside the trigger button. */
   triggerLabel: string;
   /** Preset rows shown at the top of the menu. */
-  presets: readonly TDatePresetOption[];
+  presets: readonly TTimeRangePresetOption[];
   /**
    * When provided, a "custom" row is appended below the presets that opens the
-   * date picker view returned by {@link renderPicker}. Omit to hide the row
-   * (e.g. when custom dates are not supported).
+   * date picker view returned by {@link renderPicker}. Omit to hide the row.
    */
   customLabel?: string;
   /** Whether the custom row is the active selection (renders a check). */
   customSelected?: boolean;
   /** Extra classes applied to the outer wrapper (width, gutter margins, etc.). */
   className?: string;
-  /** Renders the legacy `@rbx/ui` `DateTimePicker` for the custom date view. */
-  renderPicker: (helpers: TDatePresetPopoverPickerHelpers) => ReactNode;
+  /** Renders the legacy `@rbx/ui` `DateTimePicker`s for the custom date view. */
+  renderPicker: (helpers: TTimeRangePopoverPickerHelpers) => ReactNode;
 };
 
 /**
- * Preset-driven date range popover for the server logs control. Owns the trigger
- * button, the portalled menu of presets + optional custom row, and the swap to a
- * `DateTimePicker` for custom selection. Date-model wiring lives in the thin
- * wrapper that consumes this component.
+ * Preset-driven time range popover. Owns the trigger button, the portalled menu
+ * of presets plus an optional custom row, and the swap to date-time pickers.
+ * Date-model wiring lives in `TimeRangePicker`.
  */
-const ServerLogDateRangePopover: FC<ServerLogDateRangePopoverProps> = ({
+const TimeRangePopover: FC<TimeRangePopoverProps> = ({
   label,
   triggerLabel,
   presets,
@@ -104,7 +104,7 @@ const ServerLogDateRangePopover: FC<ServerLogDateRangePopoverProps> = ({
   const [showPicker, setShowPicker] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
-  const labelId = useRef(`date-preset-label-${Math.random().toString(36).slice(2)}`).current;
+  const labelId = useId();
   const [contentPosition, setContentPosition] = useState({
     top: 0,
     left: 0,
@@ -121,32 +121,36 @@ const ServerLogDateRangePopover: FC<ServerLogDateRangePopoverProps> = ({
       top: rect.bottom,
       left: rect.left,
       width: rect.width,
-      maxHeight: Math.max(0, window.innerHeight - rect.bottom - 8),
+      maxHeight: Math.max(0, window.innerHeight - rect.bottom - VIEWPORT_EDGE_GAP_PX),
     });
+  }, []);
+
+  const closeMenu = useCallback(() => {
+    setOpen(false);
+    setShowPicker(false);
   }, []);
 
   const handleOpenChange = useCallback(
     (isOpen: boolean) => {
       if (isOpen) {
         updatePosition();
+        setOpen(true);
+        return;
       }
-      setOpen(isOpen);
-      if (!isOpen) {
-        setShowPicker(false);
-      }
+      closeMenu();
     },
-    [updatePosition],
+    [closeMenu, updatePosition],
   );
 
   useEffect(() => {
     if (!open) {
       return undefined;
     }
-    const handlePointerDown = (e: PointerEvent) => {
-      if (!(e.target instanceof Node)) {
+    const handlePointerDown = (event: PointerEvent) => {
+      if (!(event.target instanceof Node)) {
         return;
       }
-      const target = e.target;
+      const target = event.target;
       if (triggerRef.current?.contains(target)) {
         return;
       }
@@ -180,14 +184,14 @@ const ServerLogDateRangePopover: FC<ServerLogDateRangePopoverProps> = ({
     if (!open) {
       return undefined;
     }
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
         // Let MUI's calendar handle Escape (close the calendar) before we act on
         // the popover itself.
         if (isMuiPickerPortalOpen()) {
           return;
         }
-        e.stopPropagation();
+        event.stopPropagation();
         if (showPicker) {
           setShowPicker(false);
         } else {
@@ -208,8 +212,8 @@ const ServerLogDateRangePopover: FC<ServerLogDateRangePopoverProps> = ({
     [handleOpenChange],
   );
 
-  const pickerHelpers: TDatePresetPopoverPickerHelpers = {
-    closePopover: () => handleOpenChange(false),
+  const pickerHelpers: TTimeRangePopoverPickerHelpers = {
+    closePopover: closeMenu,
     backToPresets: () => setShowPicker(false),
   };
 
@@ -225,6 +229,7 @@ const ServerLogDateRangePopover: FC<ServerLogDateRangePopoverProps> = ({
         aria-haspopup='listbox'
         aria-expanded={open ? 'true' : 'false'}
         onClick={() => handleOpenChange(!open)}
+        // oxlint-disable-next-line better-tailwindcss/no-unknown-classes -- supplied by @rbx/foundation-ui internal/Common.css but not exported by Foundation Tailwind
         className={`${INTERACTABLE} flex items-center justify-between gap-x-small width-full bg-none stroke-standard cursor-pointer radius-medium height-1000 padding-x-medium text-body-medium stroke-contrast-alpha content-default`}>
         <FoundationStateLayer />
         <div className='grow-1 text-truncate-split text-align-x-left'>
@@ -243,26 +248,26 @@ const ServerLogDateRangePopover: FC<ServerLogDateRangePopoverProps> = ({
             className='padding-y-small'
             style={{
               position: 'fixed',
-              zIndex: 1050,
+              zIndex: POPOVER_Z_INDEX,
               top: contentPosition.top,
               left: contentPosition.left,
               maxHeight: contentPosition.maxHeight > 0 ? contentPosition.maxHeight : undefined,
             }}>
             {showPicker ? (
-              <div
-                className='bg-surface-200 radius-large overflow-clip'
-                style={{ boxShadow: MENU_SHADOW }}>
+              <div className='bg-surface-200 radius-large clip' style={{ boxShadow: MENU_SHADOW }}>
                 {renderPicker(pickerHelpers)}
               </div>
             ) : (
               <div
-                className='bg-surface-100 stroke-standard stroke-default radius-large overflow-auto'
+                className='bg-surface-100 stroke-standard stroke-default radius-large [overflow:auto]'
                 style={{
                   boxShadow: MENU_SHADOW,
                   minWidth: contentPosition.width ? `${contentPosition.width}px` : undefined,
                   width: 'max-content',
                   maxHeight:
-                    contentPosition.maxHeight > 0 ? contentPosition.maxHeight - 8 : undefined,
+                    contentPosition.maxHeight > 0
+                      ? contentPosition.maxHeight - VIEWPORT_EDGE_GAP_PX
+                      : undefined,
                 }}>
                 <div className='padding-small'>
                   {presets.map((preset) => (
@@ -285,7 +290,7 @@ const ServerLogDateRangePopover: FC<ServerLogDateRangePopoverProps> = ({
                   ))}
                   {customLabel !== undefined && (
                     <>
-                      <hr className='margin-y-xsmall border-0 border-t border-stroke-default' />
+                      <Divider className='margin-y-small' />
                       <button
                         type='button'
                         onClick={() => setShowPicker(true)}
@@ -317,4 +322,4 @@ const ServerLogDateRangePopover: FC<ServerLogDateRangePopoverProps> = ({
   );
 };
 
-export default ServerLogDateRangePopover;
+export default TimeRangePopover;

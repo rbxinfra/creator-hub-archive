@@ -1397,6 +1397,9 @@
 .margin-right-medium {
   margin-right: var(--margin-medium);
 }
+.margin-right-none {
+  margin-right: var(--margin-none);
+}
 .margin-right-small {
   margin-right: var(--margin-small);
 }
@@ -7509,6 +7512,9 @@ html.studio-webview,
 }
 .\[\&_\.MuiBreadcrumbs-separator\]\:\!items-center .MuiBreadcrumbs-separator {
   align-items: center !important;
+}
+.\[\&_\.MuiIconButton-edgeEnd\]\:margin-right-none .MuiIconButton-edgeEnd {
+  margin-right: var(--margin-none);
 }
 .\[\&_\.MuiTab-root\.Mui-selected\]\:content-emphasis .MuiTab-root.Mui-selected {
   color: var(--color-content-emphasis);

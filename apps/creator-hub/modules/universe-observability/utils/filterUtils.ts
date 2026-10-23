@@ -4,13 +4,6 @@ const MILLISECONDS_PER_HOUR = 60 * 60 * 1000;
 const MILLISECONDS_PER_DAY = 24 * MILLISECONDS_PER_HOUR;
 const DAYS_PER_WEEK = 7;
 
-const getEndOfUtcDay = (date: Date): Date =>
-  new Date(
-    Math.floor(date.getTime() / MILLISECONDS_PER_DAY) * MILLISECONDS_PER_DAY +
-      MILLISECONDS_PER_DAY -
-      1,
-  );
-
 export const getDateRangeBounds = (
   dateRangeSelection: DateRangeSelection,
   now: Date = new Date(),
@@ -34,7 +27,7 @@ export const getDateRangeBounds = (
     case DateRangePreset.Custom:
       return {
         min: dateRangeSelection.customStart,
-        max: getEndOfUtcDay(dateRangeSelection.customEnd),
+        max: dateRangeSelection.customEnd,
       };
     case DateRangePreset.All:
       return undefined;
